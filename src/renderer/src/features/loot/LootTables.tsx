@@ -9,7 +9,7 @@ import { useHeldWhere } from '../inventory/useHeldWhere'
 import type { GroupRow, KeyedLoot } from './lootGrouping'
 import { EngineFlatRow, FlatRow, GroupedRow, estimateOf } from './lootRows'
 import type { LootSort, LootSortKey } from './lootSort'
-import { SortHeadCell } from '../../lib/SortHeadCell'
+import { SORT_ICON_SX, SortHeadCell } from '../../lib/SortHeadCell'
 import { useColumnSort, type ColumnSortSpec, type ColumnSortState } from '../../lib/useTableSort'
 import { namesUpNumbersDown, sortByColumn, TABLE_SORT_KEYS, type ColumnSort, type SortValue } from '@shared/tableSort'
 import { itemDisplayName } from '@shared/itemDisplayName'
@@ -235,6 +235,7 @@ function GroupedHead({ sort, onSort }: { sort: LootSort; onSort: (key: LootSortK
             sortDirection={sort.key === c.key ? sort.dir : false}
           >
             <TableSortLabel
+              sx={SORT_ICON_SX}
               active={sort.key === c.key}
               direction={sort.key === c.key ? sort.dir : 'asc'}
               onClick={() => onSort(c.key)}

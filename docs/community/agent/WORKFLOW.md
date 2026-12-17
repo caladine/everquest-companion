@@ -615,7 +615,9 @@ through a version that requires a reread"). A version change alone no longer re-
   `lib/textWidth.ts` in the theme font) + `FitColGroup.tsx` (`<colgroup>` and `fitTableSx`: fixed layout, the
   columns' sum as `minWidth`). A column is as wide as its header and its widest cell over EVERY row (not the drawn
   window), up to its kind's max (`FIT_MAX_PX`: name 280, place 200, text 260, number 120, chip 220, control 200), never
-  under its header's longest word; one flex column (the name) takes the rest. A wider table scrolls sideways in its
+  under its header's longest word; cells 8 px a side and headers 4 (`fitTableSx`, 2026-12-17: "as SMALL and SHORT as
+  possible, without sacrificing UI/UX and information"), and a word column whose cells say themselves on hover may fit
+  its typical text (`cover`) instead of its longest; one flex column (the name) takes the rest. A wider table scrolls sideways in its
   own `overflow: auto` box, never the page. A user's dragged width wins inside the same bounds (Gear:
   `gearHeaders.statedColumnPx`). A grid list takes `fitGridTemplate`. Text past a max ellipsises with a `title`
   (or a hover card, marked `data-hover-card`). Guard: `tests/e2e/clipGuards.mts` `expectNoCutText(page, root,

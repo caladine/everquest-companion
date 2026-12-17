@@ -62,6 +62,14 @@ const SORT: ColumnSortSpec<HeldCol> = {
 const RIGHT: ReadonlySet<HeldCol> = new Set(['count', 'ac'])
 const MAX_PX: Partial<Record<HeldCol, number>> = { name: 380, use: 380, spot: 240, stats: 420, drops: 300, flags: 300 }
 
+/**
+ * A word column fits its TYPICAL cell, not its longest (owner, 2026-12-17, on Where sized for the 95 "In <item>" socket
+ * rows of 1,389 and Count and Mark pushed off a 1100 px window: "do we really need that min width here?"; "as SMALL and
+ * SHORT as possible, without sacrificing UI/UX and information"). The long tail is cut short with the whole of it on
+ * hover. Numbers fit every cell.
+ */
+const TYPICAL = 0.9
+
 const EXPORT_WHY = 'This list is your last export. What you looted, sold or moved since is not in it.'
 
 /** A plain column: its words, cut short with the whole of them on hover. */
@@ -73,6 +81,7 @@ function textColumn(id: HeldColumn): CarryColumn<JudgedItem, HeldCol> {
     sortable: true,
     size: 13,
     max: MAX_PX[id],
+    ...(RIGHT.has(id) || id === 'count' ? {} : { cover: TYPICAL }),
     ...(RIGHT.has(id) ? { align: 'right' as const } : {}),
     cell: (it) => cellText(it, id),
     draw: (it) => (
@@ -89,6 +98,7 @@ const NAME_COLUMN: CarryColumn<JudgedItem, HeldCol> = {
   kind: 'name',
   sortable: true,
   max: MAX_PX.name,
+  cover: 0.95,
   extra: CARRY_NAME_EXTRA,
   cell: (it) => it.name,
   draw: (it) => <CarryNameCell shown={it.name} item={it.item} />
@@ -100,6 +110,7 @@ const USE_COLUMN: CarryColumn<JudgedItem, HeldCol> = {
   kind: 'chip',
   sortable: true,
   max: MAX_PX.use,
+  cover: TYPICAL,
   cell: (it) => tagPieces(it, (i) => epicChipLabel(i.epics)),
   draw: (it) => (
     <TableCell data-testid="inventory-use">
@@ -153,7 +164,8 @@ function useColumns(chosen: readonly HeldColumn[], keep: KeepMarks): readonly Ca
         label: HELD_COLUMN_LABEL.mark,
         kind: 'control' as const,
         sortable: true,
-        extra: 100,
+        // two 18 px tags, "Keep" and "Junk", and their 4 px gaps
+        extra: 84,
         draw: (it: JudgedItem) => (
           <TableCell>
             <MarkButtons it={it} keep={keep} />

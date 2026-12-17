@@ -20,8 +20,9 @@ import type { FitColumn } from '../../lib/columnFit'
 import { useColumnFit } from '../../lib/useColumnFit'
 import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
 
-/** Dense row height (px), MUI `size="small"` — the number the windowing hook is handed. */
-const ROW_HEIGHT = 37
+/** The row height (px), the number the windowing hook is handed: a 20 px icon or an 18 px tag and 6 px a side
+ *  (owner, 2026-12-17: "as SMALL and SHORT as possible"; MUI's small row was 37). */
+const ROW_HEIGHT = 32
 
 /** The fixed-height contract as CSS — see lootRows.tsx, which states why every clause is here. */
 const FIXED_ROW = {

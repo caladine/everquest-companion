@@ -14,10 +14,13 @@ export interface SortLabelProps<K extends string> {
   testid?: string
 }
 
+/** The arrow's size: what `columnFit.SORT_ARROW_PX` pays for beside every sortable header (MUI's is 18 + 4 a side). */
+export const SORT_ICON_SX = { '& .MuiTableSortLabel-icon': { fontSize: 14, mx: '2px' } } as const
+
 export function SortLabel<K extends string>({ col, state, children, testid }: SortLabelProps<K>): JSX.Element {
   const active = state.sort?.key === col
   return (
-    <TableSortLabel active={active} direction={active && state.sort !== null ? state.sort.dir : state.natural(col)} onClick={() => state.onSort(col)} data-testid={testid}>
+    <TableSortLabel sx={SORT_ICON_SX} active={active} direction={active && state.sort !== null ? state.sort.dir : state.natural(col)} onClick={() => state.onSort(col)} data-testid={testid}>
       {children}
     </TableSortLabel>
   )

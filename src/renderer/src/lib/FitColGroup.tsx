@@ -20,7 +20,22 @@ export function FitColGroup({ ids, fit, flex }: { ids: readonly string[]; fit: F
   )
 }
 
-/** The table's own style under fitted columns (see the file header). */
-export function fitTableSx(fit: FitWidths): { tableLayout: 'fixed'; width: '100%'; minWidth: number } {
-  return { tableLayout: 'fixed', width: '100%', minWidth: fit.total }
+/**
+ * A cell that states its own side padding (an indented group row) carries this attribute, and the table's padding
+ * below leaves it alone.
+ */
+export const OWN_PAD = 'data-own-pad'
+
+/**
+ * The table's own style under fitted columns (see the file header), with the cell padding `MUI_TABLE_METRICS` measures
+ * with: 8 px a side in the body, 4 in the header.
+ */
+export function fitTableSx(fit: FitWidths): Record<string, unknown> {
+  return {
+    tableLayout: 'fixed',
+    width: '100%',
+    minWidth: fit.total,
+    [`& tbody td:not([${OWN_PAD}])`]: { paddingLeft: '8px', paddingRight: '8px' },
+    [`& thead th:not([${OWN_PAD}])`]: { paddingLeft: '4px', paddingRight: '4px' }
+  }
 }

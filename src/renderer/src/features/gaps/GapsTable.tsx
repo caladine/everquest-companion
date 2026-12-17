@@ -73,6 +73,7 @@ import { GAP_JOB_LABEL } from '@shared/gapJob'
 import type { FitColumn } from '../../lib/columnFit'
 import { useColumnFit } from '../../lib/useColumnFit'
 import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
+import { SORT_ICON_SX } from '../../lib/SortHeadCell'
 import { shownName } from '@shared/gapEdits'
 import type { PageEraPick } from '@shared/wikiPageEra'
 import { useHistoryState } from '../../lib/useViewHistory'
@@ -126,7 +127,7 @@ const GapTableRow = memo(function GapTableRow({
 }): JSX.Element {
   return (
     <TableRow hover selected={open} onClick={() => onToggle(row.name)} sx={{ cursor: 'pointer', height: ROW_HEIGHT, opacity: done ? 0.5 : 1 }} data-testid="gaps-row">
-      <TableCell sx={{ ...CLIP, fontWeight: 600, pl: depth > 0 ? 3 + depth * 2 : undefined }}>
+      <TableCell data-own-pad={depth > 0 ? '' : undefined} sx={{ ...CLIP, fontWeight: 600, pl: depth > 0 ? 3 + depth * 2 : undefined }}>
         <GapNameCell row={row} verdict={verdict} need={need} chipContext={chipContext} held={held} depth={depth} />
       </TableCell>
       {/* Beside the name (owner, 2026-10-19): the work buttons where the eye already is. */}
@@ -306,6 +307,7 @@ function SortHeader({ sort, onSort, nameLead, figures }: { sort: GapSort; onSort
           <TableCell key={key} align={align} sortDirection={sort.key === key ? sort.dir : false} sx={{ whiteSpace: 'nowrap' }}>
             {i === 0 && nameLead}
             <TableSortLabel
+              sx={SORT_ICON_SX}
               active={sort.key === key}
               direction={sort.key === key ? sort.dir : 'asc'}
               onClick={() => {
@@ -319,7 +321,7 @@ function SortHeader({ sort, onSort, nameLead, figures }: { sort: GapSort; onSort
           // The Work column sits right after Name, as the row's buttons do; it sorts by the Done mark.
           i === 0 ? (
             <TableCell key="work" sortDirection={sort.key === 'work' ? sort.dir : false} sx={{ whiteSpace: 'nowrap' }}>
-              <TableSortLabel active={sort.key === 'work'} direction={sort.key === 'work' ? sort.dir : 'asc'} onClick={() => onSort('work')} data-testid="gaps-sort-work">
+              <TableSortLabel sx={SORT_ICON_SX} active={sort.key === 'work'} direction={sort.key === 'work' ? sort.dir : 'asc'} onClick={() => onSort('work')} data-testid="gaps-sort-work">
                 Work
               </TableSortLabel>
             </TableCell>
@@ -358,7 +360,7 @@ function GroupRow({
       sx={{ height: ROW_HEIGHT, cursor: 'pointer', bgcolor: zone ? 'action.selected' : 'action.hover' }}
       data-testid={`gaps-group-${entry.kind}`}
     >
-      <TableCell colSpan={COLUMNS} sx={{ ...CLIP, fontWeight: zone ? 700 : 600, pl: zone ? 1 : 4 }}>
+      <TableCell colSpan={COLUMNS} data-own-pad="" sx={{ ...CLIP, fontWeight: zone ? 700 : 600, pl: zone ? 1 : 4 }}>
         <Box component="span" sx={{ color: 'text.secondary', mr: 1 }}>
           {folded ? '▸' : '▾'}
         </Box>

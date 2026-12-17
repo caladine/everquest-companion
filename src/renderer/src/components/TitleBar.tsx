@@ -13,6 +13,7 @@ import { shownCharacterName } from '@shared/characterAliases'
 // The on/off rows under their group headers and the action rows below them, shared with
 // Preferences and the sidebar's Overlays page (owner, 2026-11-28).
 import { overlayActionItems, overlayToggleItems, useCloseToTrayMirror } from './OverlayToggleList'
+import { useOverlayList } from './useOverlayList'
 import { OverlayResetDialog, useOverlayReset } from './OverlayResetDialog'
 import PerfChip from './PerfChip'
 import LootSendChip from './LootSendChip'
@@ -93,6 +94,7 @@ function OverlayMenu({ overlayState }: { overlayState: Record<OverlayKind, boole
   const btnRef = useRef<HTMLButtonElement>(null)
   const anyOverlayOpen = Object.values(overlayState).some(Boolean)
   const [tray, setTray] = useCloseToTrayMirror()
+  const list = useOverlayList('menu')
   const reset = useOverlayReset(() => {
     setAnchor(null)
   })
@@ -148,8 +150,9 @@ function OverlayMenu({ overlayState }: { overlayState: Record<OverlayKind, boole
         onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ paper: { sx: { width: 'min(540px, calc(100vw - 16px))' } } }}
       >
-        {overlayToggleItems({ overlayState, onToggle: toggle, reset, testid: 'overlay-menu' })}
+        {overlayToggleItems({ overlayState, onToggle: toggle, reset, testid: 'overlay-menu', list })}
         {overlayActionItems({ tray, setTray, reset, testid: 'overlay-menu' })}
       </Menu>
       <OverlayResetDialog reset={reset} />
