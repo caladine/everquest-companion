@@ -101,11 +101,15 @@ export interface FitMetrics {
   cover?: number
 }
 
-/** MUI's `size="small"` table cell. */
-export const MUI_TABLE_METRICS: FitMetrics = { size: 14, headSize: 14, headWeight: 500, pad: 32, headPad: 32 }
+/**
+ * MUI's `size="small"` table cell, at the padding `fitTableSx` (FitColGroup.tsx) draws: 8 px a side in the body, 4 in
+ * the header (owner, 2026-12-17: "i want them to be able to be as SMALL and SHORT as possible, without sacrificing
+ * UI/UX and information"; MUI's own 16 a side made a header like "Times looted" 141 px over counts 55 px wide).
+ */
+export const MUI_TABLE_METRICS: FitMetrics = { size: 14, headSize: 14, headWeight: 500, pad: 16, headPad: 8 }
 
-/** The sort arrow beside a header label: MUI's 18px icon and its 4px margin each side. */
-export const SORT_ARROW_PX = 26
+/** The sort arrow beside a header label: a 14px icon and 2px each side (lib/SortHeadCell.tsx `SORT_ICON_SX`). */
+export const SORT_ARROW_PX = 18
 
 /** The widest a header's whole label may make its column; a longer header wraps at its spaces. */
 export const HEADER_MAX_PX = 200

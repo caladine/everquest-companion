@@ -13,6 +13,7 @@ import { AaRowDetail, type SetPick } from './AaRowDetail'
 import { namesUpNumbersDown, nextSort } from '@shared/tableSort'
 import { fitGridTemplate, type FitColumn, type FitMetrics } from '../../lib/columnFit'
 import { useColumnFit } from '../../lib/useColumnFit'
+import { SORT_ICON_SX } from '../../lib/SortHeadCell'
 
 /**
  * Name · level · pips · rank · effect · points · next, each column as wide as its header and its widest
@@ -91,7 +92,7 @@ function HeaderRow({ sort, setSort, grid }: { sort?: AaSort; setSort?: (s: AaSor
       setSort(nextSort<AaSortKey>(sort, key, AA_NATURAL, AA_WIKI_ORDER))
     }
     return (
-      <TableSortLabel active={active} direction={active ? sort.dir : AA_NATURAL(key)} onClick={next} data-testid={`aa-sort-${key}`}>
+      <TableSortLabel sx={SORT_ICON_SX} active={active} direction={active ? sort.dir : AA_NATURAL(key)} onClick={next} data-testid={`aa-sort-${key}`}>
         {label}
       </TableSortLabel>
     )

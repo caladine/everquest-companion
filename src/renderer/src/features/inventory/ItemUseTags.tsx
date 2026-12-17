@@ -56,13 +56,13 @@ function otherTitle(it: JudgedItem): string | undefined {
 export function ItemUseTags({ it }: { it: JudgedItem }): JSX.Element {
   if (it.uses.length === 0) {
     return (
-      <Box component="span" title={otherTitle(it)} sx={{ color: 'text.secondary', fontSize: 12 }}>
+      <Box component="span" title={otherTitle(it) ?? (cellText(it, 'use') || undefined)} sx={{ color: 'text.secondary', fontSize: 12 }}>
         {cellText(it, 'use')}
       </Box>
     )
   }
   return (
-    <Box component="span" sx={{ display: 'inline-flex', gap: 0.5, alignItems: 'center', maxWidth: '100%', overflow: 'hidden', verticalAlign: 'middle' }}>
+    <Box component="span" title={it.uses.length > 1 ? tagWords(it) : undefined} sx={{ display: 'inline-flex', gap: 0.5, alignItems: 'center', maxWidth: '100%', overflow: 'hidden', verticalAlign: 'middle' }}>
       {it.uses.map((u) => (
         <UseTag key={u} it={it} use={u} />
       ))}
@@ -72,8 +72,16 @@ export function ItemUseTags({ it }: { it: JudgedItem }): JSX.Element {
 
 const TAG_WORDS: Readonly<Record<Exclude<ItemUse, 'epic'>, string>> = { sky: 'PoSky', quest: 'quest', tradeskill: 'tradeskill', none: 'No known use', nopage: 'Not on the wiki' }
 
+/** Every tag of a row, for the hover of a cell too narrow for them all. */
+function tagWords(it: JudgedItem): string {
+  return it.uses.map((u) => (u === 'epic' ? 'Epic' : TAG_WORDS[u])).join(', ')
+}
+
+/** A tag's drawn width beside its word: 6 px of padding a side and its border (lib/TagChip.tsx), and the 4 px gap. */
+const TAG_PAD_PX = 18
+
 /** The cell as the column fit measures it: each tag's word, its padding and the gap. */
 export function tagPieces(it: JudgedItem, epicWords: (it: JudgedItem) => string): readonly FitPiece[] {
   if (it.uses.length === 0) return [{ text: cellText(it, 'use'), size: 12 }]
-  return it.uses.map((u) => ({ text: u === 'epic' ? epicWords(it) : TAG_WORDS[u], size: 11, pad: 24 }))
+  return it.uses.map((u) => ({ text: u === 'epic' ? epicWords(it) : TAG_WORDS[u], size: 11, pad: TAG_PAD_PX }))
 }

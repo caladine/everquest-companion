@@ -96,7 +96,7 @@ test('cover: a big table fits a share of its non-empty cells, so a rare long tai
   assert.equal(fitColumnPx({ ...NAME, max: 1000 }, tail, measure), 30 * 7 + PAD, 'without cover the widest cell wins')
   assert.equal(fitColumnPx({ ...NAME, label: '', max: 1000 }, tail, measure, m), 3 * 7 + PAD, 'with it, the 1% tail ellipsizes')
   const empty = rows(['', '', ''])
-  assert.equal(fitColumnPx({ ...NAME, label: 'Own' }, empty, measure, m), headerFloorPx({ ...NAME, label: 'Own' }, measure), 'an all-empty column is its header')
+  assert.equal(fitColumnPx({ ...NAME, label: 'Own' }, empty, measure, m), Math.max(FIT_MIN_PX, headerFloorPx({ ...NAME, label: 'Own' }, measure)), 'an all-empty column is its header, never under the least width')
 })
 
 test("a column's own cover wins over the table's: a side column fits its typical text, the rest keep the table's", () => {

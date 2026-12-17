@@ -44,7 +44,8 @@ test('App draws the page above the no-characters gate, as it does Preferences', 
 })
 
 test('the page draws the shared rows and actions under its own test id', () => {
-  assert.match(PAGE, /overlayToggleItems\(\{[^}]*testid: OVERLAYS_PAGE_LIST \}\)/)
+  assert.match(PAGE, /<OverlayListPanel overlayState=\{open\} onToggle=\{toggle\} reset=\{reset\} testid=\{OVERLAYS_PAGE_LIST\} list=\{list\} \/>/)
+  assert.match(PAGE, /const list = useOverlayList\('page'\)/, 'the page keeps its own folds and Favorites only')
   assert.match(PAGE, /overlayActionItems\(\{[^}]*testid: OVERLAYS_PAGE_LIST \}\)/)
   assert.match(PAGE, /export const OVERLAYS_PAGE_LIST = 'overlays-page-list'/)
   assert.match(PAGE, /<OverlayResetDialog reset=\{reset\} \/>/, 'the reset buttons ask before they reset')
@@ -64,7 +65,8 @@ test('the page embeds the Preferences cards themselves, behind the Preferences g
 })
 
 test('the title bar menu keeps its rows and its action rows, now from the shared list', () => {
-  assert.match(BAR, /overlayToggleItems\(\{[^}]*testid: 'overlay-menu' \}\)/)
+  assert.match(BAR, /overlayToggleItems\(\{[^}]*testid: 'overlay-menu', list \}\)/)
+  assert.match(BAR, /const list = useOverlayList\('menu'\)/, 'the menu keeps its own folds and Favorites only')
   assert.match(BAR, /overlayActionItems\(\{ tray, setTray, reset, testid: 'overlay-menu' \}\)/)
   assert.match(BAR, /const \[tray, setTray\] = useCloseToTrayMirror\(\)/, 'read in the button, before the menu opens')
   // The menu's test ids are the same strings they were: <testid>-close-to-tray, -raise, -reset.
@@ -75,10 +77,11 @@ test('the title bar menu keeps its rows and its action rows, now from the shared
 
 test('rows sit a little in from their group header; headers and actions stay flush', () => {
   assert.match(LIST, /const GROUP_ROW_SX = \{ pl: '28px' \}/, 'the 16px gutter plus 12px')
-  const row = LIST.slice(LIST.indexOf('function OverlayRow('), LIST.indexOf('export function overlayToggleItems'))
-  assert.match(row, /<MenuItem dense data-testid=\{`\$\{props\.testid\}-\$\{kind\}`\} sx=\{GROUP_ROW_SX\}/)
-  const header = LIST.slice(LIST.indexOf('<ListSubheader'), LIST.indexOf('</ListSubheader>'))
-  assert.doesNotMatch(header, /\bpl:/, 'the header keeps its own gutter')
+  assert.match(LIST, /const ROW_SX = \{ \.\.\.GROUP_ROW_SX,/, 'a row takes the indent')
+  const row = LIST.slice(LIST.indexOf('function OverlayRow('), LIST.indexOf('function GroupHeader('))
+  assert.match(row, /<MenuItem dense data-testid=\{`\$\{props\.testid\}-\$\{kind\}`\} sx=\{ROW_SX\}/)
+  const header = LIST.slice(LIST.indexOf('function GroupHeader('), LIST.indexOf('function FavoritesOnlyRow('))
+  assert.doesNotMatch(header, /\bpl:|GROUP_ROW_SX/, 'the header keeps its own gutter')
   const actions = LIST.slice(LIST.indexOf('export function overlayActionItems'))
   assert.doesNotMatch(actions, /GROUP_ROW_SX|\bpl:/, 'the action rows keep theirs')
 })

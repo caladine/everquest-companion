@@ -147,7 +147,7 @@ const CELL = { py: 0.25, px: 1, fontSize: 12, whiteSpace: 'nowrap', overflow: 'h
  */
 const MOTE_IDS: readonly MoteCol[] = ['motes', 'item', 'slot', 'gain', 'changes', 'hours', 'source']
 /** `CELL`: 12 px text and 8 px padding a side, header and body alike. */
-const MOTE_METRICS: FitMetrics = { size: 12, headSize: 12, headWeight: 500, pad: 16, headPad: 16 }
+const MOTE_METRICS: FitMetrics = { size: 12, headSize: 12, headWeight: 500, pad: 16, headPad: 8 }
 function moteFit(plan: readonly MotePlanStep[], target: MoteTarget): FitColumn<MoteAdvice>[] {
   const tier = (a: MoteAdvice): string => `+${String(a.tier)}→+${String(planTierOf(plan, a))}`
   return [

@@ -10979,3 +10979,24 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   goes as soon as the library changes, or its Undo would take back a later change.
 - TRAP: a drag starts in one `ButtonGrid` and may end in the other: its state is one `useButtonDrag` over both
   (`buttonDrag.tsx`), never per grid. Same for what is open on a button (`useShelfPlacing`).
+
+## Compact tables and the overlay list (2026-12-17, branch `table-compact-1217`; requirements/catch_all.md, inventory.md, overlay-reset.md)
+
+- The fit's metrics are the drawn padding: `MUI_TABLE_METRICS` (body 16 = 8 a side, header 8) is what `fitTableSx`
+  draws on `tbody td` and `thead th`. A cell that states its own side padding (Gaps' indented group rows) carries
+  `data-own-pad` (`FitColGroup.OWN_PAD`), or the table's rule overrides it. `SORT_ARROW_PX` 18 is
+  `SortHeadCell.SORT_ICON_SX` (every sortable header, fitted or not). Gear keeps its own metrics and arrow.
+- Inventory: word columns `cover` 0.9, Item 0.95; numbers fit every cell. Every cut cell has its title (ItemUseTags'
+  plain words too, and a row with several tags names them all).
+- REVIEW at 1100 x 700 on the owner's last 30 MB of log and his exports (throwaway probe: every nav tab and sub-tab,
+  every `<table>` and every sideways scroller), BEFORE this branch, px past the pane: Spellbook 895 (every column at
+  its content: Line 419, Grants 254), Pets storage 813 / wish 255 / plan 142 / facts 116 / exaltations 107, Wiki Gaps
+  563 (Name 420), Leveling zone stats 479 (14 columns of ~90-118 px headers over 37 px numbers; not on the fit), Loot
+  ledger 329 (Times looted 141, In inventory 170 over counts 55 and 71), Void motes 271, Inventory 235, Gear 158 (fits
+  1280 only), AA class list 120, PoSky quest list 68, Buff timing stats 26, Alerts 10; Maps voidlings' wiki box 536.
+  The ones not on `columnFit` (Leveling zone stats, Spellbook, Pet facts and exaltations, Buff stats, PoSky, Alerts)
+  are the next step; re-measure after this branch first.
+- Overlay list: one star list (`eq.overlays.favorites`), and Favorites only and the folds per place
+  (`eq.overlays.<menu|page>.favoritesOnly`, `.folded`); Preferences shares the page's. Headers are `MenuItem`s so the
+  menu's arrow keys reach them (`aria-expanded`); Favorites only is a `menuitemcheckbox` row in the menu and the
+  FilterChip on the page.
