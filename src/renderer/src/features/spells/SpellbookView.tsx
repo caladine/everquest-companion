@@ -87,6 +87,10 @@ import { spellSellerFromText, spellSourceText } from '@shared/spellSource'
 import { judgedVendorRowsBySpell } from '@shared/spellVendorStock'
 import { copperText, SPELL_VENDORS_MODULE, type SpellVendorsSnap } from '@shared/spellVendors'
 import SpellbookToolbar from './SpellbookToolbar'
+import type { FitColumn, FitMetrics } from '../../lib/columnFit'
+import { useColumnFit } from '../../lib/useColumnFit'
+import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
+import { SORT_ICON_SX } from '../../lib/SortHeadCell'
 import SpellIcon from './SpellIcon'
 import { SPELL_ROW_HEIGHT } from './SpellsTypography'
 import {
@@ -137,6 +141,33 @@ const NO_ROWS: SpellbookRow[] = []
 
 /** How many columns a spacer has to span. */
 const COLUMN_COUNT = 11
+
+/**
+ * THE COLUMNS FIT THEIR CONTENT (lib/columnFit.ts; owner, 2026-12-17: "i want them to be able to be as SMALL and SHORT
+ * as possible, without sacrificing UI/UX and information"). The table was laid out by the browser over the rows on
+ * screen, so a long Line or Grants text widened its column to the whole sentence (895 px past the pane at a 1100 px
+ * window). Every column is now measured over every spell at the tier and class picks (not the filtered rows, so typing
+ * moves no column), in the area's own type (a size up, SpellsTypography); the word columns fit their typical text and
+ * the rest is cut short, each of those cells saying itself whole on hover. Grants takes the room left.
+ */
+const BODY_PX = 16.1
+const SPELL_FIT_METRICS: FitMetrics = { size: BODY_PX, headSize: BODY_PX, headWeight: 500, pad: 16, headPad: 8 }
+const TYPICAL = 0.9
+const SPELL_FIT: readonly FitColumn<SpellbookRow>[] = [
+  { id: 'name', label: 'Spell', kind: 'name', sortable: true, max: 260, cover: TYPICAL, extra: 26, cell: (r) => [{ text: r.name, size: 18.4, weight: 600 }] },
+  { id: 'level', label: 'Classes', kind: 'text', sortable: true, max: 220, cover: TYPICAL, cell: (r) => classesText(r.shownAt, 3) },
+  { id: 'kind', label: 'Kind', kind: 'place', sortable: true, max: 160, cover: TYPICAL, cell: (r) => UPGRADE_CATEGORY_LABEL[r.category] },
+  { id: 'line', label: 'Line', kind: 'text', sortable: true, max: 200, cover: TYPICAL, cell: (r) => r.line ?? UNSTATED },
+  { id: 'grants', label: 'Grants', kind: 'text', sortable: true, max: 240, cover: TYPICAL, cell: (r) => grantsText(r.grants) },
+  { id: 'figure', label: 'Dmg / heal', kind: 'number', sortable: true, cell: (r) => headlineFigure(r).value },
+  { id: 'mana', label: 'Mana', kind: 'number', sortable: true, cell: (r) => whole(r.mana) },
+  { id: 'cast', label: 'Cast', kind: 'number', sortable: true, cell: (r) => seconds(r.castSeconds) },
+  { id: 'duration', label: 'Lasts', kind: 'number', sortable: true, cell: (r) => ticksText(r.durationTicks) },
+  // five monospace letters a size up, 2 px apart
+  { id: 'upgrade', label: 'Upgrade', kind: 'control', sortable: true, extra: 60 },
+  { id: 'source', label: 'Source', kind: 'place', sortable: true, max: 180, cover: TYPICAL, cell: (r) => spellSourceText(r.source) }
+]
+const SPELL_FIT_IDS = SPELL_FIT.map((c) => c.id)
 
 /** The spacer rows that reserve the full scroll height - see `useWindowedRows`. */
 function PadRow({ height }: { height: number }): JSX.Element | null {
@@ -216,7 +247,7 @@ const SpellRow = memo(function SpellRow({ row }: { row: SpellbookRow }): JSX.Ele
             <Typography
               variant="body1"
               noWrap
-              sx={{ color: era ? 'warning.main' : undefined, fontWeight: 600 }}
+              sx={{ color: era ? 'warning.main' : undefined, fontWeight: 600, minWidth: 0 }}
               title={era ? 'the wiki places this spell out of era' : undefined}
               data-testid={era ? 'spellbook-out-of-era' : undefined}
             >
@@ -237,7 +268,7 @@ const SpellRow = memo(function SpellRow({ row }: { row: SpellbookRow }): JSX.Ele
         </Typography>
       </TableCell>
       <TableCell>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap data-testid="spellbook-category">
+        <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap title={UPGRADE_CATEGORY_LABEL[row.category]} data-testid="spellbook-category">
           {UPGRADE_CATEGORY_LABEL[row.category]}
         </Typography>
       </TableCell>
@@ -332,6 +363,7 @@ function SortCell({
       data-testid={`spellbook-sort-${id}`}
     >
       <TableSortLabel
+        sx={SORT_ICON_SX}
         active={active}
         direction={active && desc ? 'desc' : 'asc'}
         onClick={() =>
@@ -421,6 +453,9 @@ export default function SpellbookView(): JSX.Element {
     [spells, deferredTier, deferredQuery.classes, seen]
   )
   const rows = useMemo(() => spellbookRowsOf(corpus, deferredQuery, owned), [corpus, deferredQuery, owned])
+  // The widths are the whole corpus's, so a keystroke that narrows the list moves no column.
+  const everyRow = useMemo(() => corpus.map((e) => e.row), [corpus])
+  const fit = useColumnFit(SPELL_FIT, everyRow, SPELL_FIT_METRICS)
   // THE SCREENFUL MOUNTS AFTER THE SHELL HAS PAINTED (the lag sweep, 2026-10-11). The open was one
   // 62-93 ms task, nearly all of it the first screenful's styling; in a transition React slices the
   // row render between tasks and the commit is the rows alone. Mount-only - afterwards a
@@ -454,7 +489,8 @@ export default function SpellbookView(): JSX.Element {
         </Typography>
       ) : (
         <TableContainer ref={scrollRef} sx={{ flexGrow: 1, minHeight: 0 }}>
-          <Table size="small" stickyHeader>
+          <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid="spellbook-table">
+            <FitColGroup ids={SPELL_FIT_IDS} fit={fit} flex="grants" />
             <TableHead>
               <TableRow>
                 <SortCell id="name" label="Spell" query={query} onQuery={setQuery} />

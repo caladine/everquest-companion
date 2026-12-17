@@ -25,7 +25,9 @@ import { SORT_ICON_SX } from '../../lib/SortHeadCell'
  */
 const IDS = ['name', 'level', 'ranks', 'have', 'effect', 'points', 'next'] as const
 /** The grid's gap (1.5) and side padding (1 each side), px: what the list adds to its columns. */
-const GAP_PX = 12
+/** 8 px between columns (owner, 2026-12-17: "as SMALL and SHORT as possible"; 12 put the Class list 112 px past the
+ *  pane at a 1100 px window). The grids' `gap: 1` below. */
+const GAP_PX = 8
 const SIDE_PX = 16
 /** A grid list: no cell padding (the gap is between), caption text, caption headers. */
 const AA_METRICS: FitMetrics = { size: 12, headSize: 12, headWeight: 400, pad: 0, headPad: 0 }
@@ -33,21 +35,29 @@ const effectText = (b: AaBoardRow): string => {
   const line = aaEffectLine(b.effect, b.usable ? b.r.rank : 0, b.max)
   return [line.label, line.now ?? '', line.first === null ? '' : `rank 1: ${line.first}`].filter((t) => t !== '').join(' ')
 }
-const AA_FIT: readonly FitColumn<AaBoardRow>[] = [
+/**
+ * The columns, with the class beside a name only where the list shows it. A name and "What it does" fit their typical
+ * text: both say themselves whole on hover.
+ */
+const aaFit = (showClass: boolean): readonly FitColumn<AaBoardRow>[] => [
   {
     id: 'name',
     label: 'Name',
     kind: 'name',
     sortable: true,
-    cell: (b) => [{ text: b.r.key, size: 14, weight: 500 }, ...(b.r.row.class === undefined ? [] : [{ text: b.r.row.class, size: 12, pad: 6 }])]
+    cover: 0.95,
+    cell: (b) => [{ text: b.r.key, size: 14, weight: 500 }, ...(!showClass || b.r.row.class === undefined ? [] : [{ text: b.r.row.class, size: 12, pad: 6 }])]
   },
   { id: 'level', label: 'Lvl', kind: 'number', sortable: true, cell: (b) => String(aaStartLevel(b) ?? '?') },
   { id: 'ranks', label: 'Ranks', kind: 'control', sortable: true, extra: 10 * 11 },
   { id: 'have', label: 'Have', kind: 'number', sortable: true, cell: (b) => `${String(b.r.rank)}/${String(b.max)} ${b.r.unknown === true ? "can't tell" : SOURCE_WORD[b.r.source]}` },
-  { id: 'effect', label: 'What it does', kind: 'text', sortable: true, max: 220, cell: effectText },
+  { id: 'effect', label: 'What it does', kind: 'text', sortable: true, max: 220, cover: 0.9, cell: effectText },
   { id: 'points', label: 'Points', kind: 'number', sortable: true, cell: (b) => (b.cost !== null ? aaCostText(b.cost, b.r.rank, b.max) : '') },
   { id: 'next', label: 'Next', kind: 'number', sortable: true, cell: (b) => `next ${String(b.cost?.next ?? '?')} pts` }
 ]
+
+const AA_FIT = aaFit(false)
+const AA_FIT_CLASS = aaFit(true)
 
 /** The list's grid: its columns' template and the width under which it scrolls sideways. */
 interface AaGrid {
@@ -99,7 +109,7 @@ function HeaderRow({ sort, setSort, grid }: { sort?: AaSort; setSort?: (s: AaSor
   }
   const level = head('level', 'Lvl')
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: grid.template, gap: 1.5, px: 1, pb: 0.25, whiteSpace: 'nowrap', borderBottom: 1, borderColor: 'divider', typography: 'caption', color: 'text.disabled' }} data-testid="aa-list-head">
+    <Box sx={{ display: 'grid', gridTemplateColumns: grid.template, gap: 1, px: 1, pb: 0.25, whiteSpace: 'nowrap', borderBottom: 1, borderColor: 'divider', typography: 'caption', color: 'text.disabled' }} data-testid="aa-list-head">
       {head('name', 'Name')}
       <Tooltip title={LEVEL_TIP}>{level}</Tooltip>
       {head('ranks', 'Ranks')}
@@ -228,7 +238,7 @@ function AaLine({ b, classes, setPick, showClass, grid }: { b: AaBoardRow; class
             nav.toggle(id)
           }
         }}
-        sx={{ display: 'grid', gridTemplateColumns: grid.template, gap: 1.5, alignItems: 'center', px: 1, py: 0.6, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
+        sx={{ display: 'grid', gridTemplateColumns: grid.template, gap: 1, alignItems: 'center', px: 1, py: 0.6, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
       >
         <Typography variant="body2" noWrap title={b.r.key} sx={{ fontWeight: 500, ...dim, ...(b.r.row.removed === undefined ? {} : { textDecoration: 'line-through' }) }}>
           {b.r.key}
@@ -249,7 +259,8 @@ function AaLine({ b, classes, setPick, showClass, grid }: { b: AaBoardRow; class
 /** The groups of one list, each under its quiet heading. */
 export function AaList({ groups, classes, setPick, showClass = false, sort, setSort, empty }: { groups: AaListGroup[]; classes: readonly ClassAbbr[]; setPick: SetPick; showClass?: boolean; sort?: AaSort; setSort?: (s: AaSort) => void; empty: string }): JSX.Element {
   const all = useMemo(() => ({ sections: groups.map((g) => g.rows) }), [groups])
-  const fit = useColumnFit(AA_FIT, all, AA_METRICS)
+  const cols = useMemo(() => (showClass ? AA_FIT_CLASS : AA_FIT), [showClass])
+  const fit = useColumnFit(cols, all, AA_METRICS)
   const grid = useMemo<AaGrid>(() => ({ template: fitGridTemplate(IDS, fit, 'effect'), minWidth: fit.total + GAP_PX * (IDS.length - 1) + SIDE_PX }), [fit])
   if (groups.length === 0) {
     return (

@@ -107,7 +107,9 @@ function ForTheWiki({ spots }: { spots: readonly VoidlingSpot[] }): JSX.Element 
           {copied === true ? 'Copied' : copied === false ? 'Copy failed' : 'Copy wikitext'}
         </Button>
       </Box>
-      <Box component="pre" sx={{ m: 0, p: 1, fontSize: 11, bgcolor: 'action.hover', borderRadius: 1, overflow: 'auto', maxHeight: 220, whiteSpace: 'pre' }}>
+      {/* Wrapped on screen, never in what Copy takes (`text`): a wikitext line is a whole table row, so whiteSpace pre made
+          the box 536 px wider than the pane (2026-12-17). */}
+      <Box component="pre" data-testid="voidlings-wiki-text" sx={{ m: 0, p: 1, fontSize: 11, bgcolor: 'action.hover', borderRadius: 1, overflow: 'auto', maxHeight: 220, whiteSpace: 'pre-wrap' }}>
         {text}
       </Box>
     </Paper>
