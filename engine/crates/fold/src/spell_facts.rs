@@ -206,6 +206,9 @@ pub struct SpellRow {
     /// ever uses it in.
     pub msg_cast_on_other_suffix: Option<String>,
     pub msg_wears_off: Option<String>,
+    /// The catalog's `Pet` / `Summoned Pet` target: the game lands it on your pet and nothing else
+    /// (Burnout). The Buffs overlay's missing-buff reminder looks for it on the pet, never on you.
+    pub pet_only: bool,
 }
 
 /// The projected catalog. An empty one is exactly the TS's absent `db?`: every read answers
@@ -265,6 +268,10 @@ impl SpellFacts {
                         .as_deref()
                         .and_then(cast_on_other_suffix),
                     msg_wears_off: s.msg_wears_off.clone(),
+                    pet_only: s.target_type.as_deref().is_some_and(|t| {
+                        let t = t.trim();
+                        t.eq_ignore_ascii_case("pet") || t.eq_ignore_ascii_case("summoned pet")
+                    }),
                 },
             );
         }

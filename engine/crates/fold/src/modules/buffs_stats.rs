@@ -166,6 +166,9 @@ pub struct BuffStat {
     /// What the automatic estimate would give, sent only while a player's choice overrides it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub auto_estimate_ms: Option<i64>,
+    /// The spell lands only on your pet (the catalog's target). Sent only when true.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pet_only: bool,
 }
 
 /// What the estimator answered.
@@ -491,6 +494,7 @@ impl SpellStats {
             last_seen_ms: self.last_seen.get(key).copied(),
             log_estimate_ms: window_median_ms(&self.clean_window_for(key, caster)),
             auto_estimate_ms: self.auto_while_chosen(key, caster),
+            pet_only: self.row_of(key).is_some_and(|r| r.pet_only),
         })
     }
 
@@ -650,7 +654,6 @@ impl SpellStats {
             let st = match self.stat_for(key, SELF_CASTER) {
                 Some(st) => st,
                 None => {
-                    let db_ms = self.db_duration_for(key);
                     // No samples, so the estimate is the floor alone, unless the player typed one.
                     let est = self.estimate_for(key, SELF_CASTER);
                     BuffStat {
@@ -666,12 +669,13 @@ impl SpellStats {
                         p75: None,
                         min_ms: None,
                         max_ms: None,
-                        db_duration_ms: db_ms,
+                        db_duration_ms: self.db_duration_for(key),
                         estimate_ms: est.ms,
                         estimator_source: est.source,
                         last_seen_ms: self.last_seen.get(key).copied(),
                         log_estimate_ms: None,
                         auto_estimate_ms: self.auto_while_chosen(key, SELF_CASTER),
+                        pet_only: self.row_of(key).is_some_and(|r| r.pet_only),
                     }
                 }
             };

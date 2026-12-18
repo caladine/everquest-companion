@@ -55,6 +55,7 @@ import {
 // THE TRACKING ALLOW-LIST (JOS-168). The controls are on the Buffs TAB — this window only obeys
 // them, which is why the hook is handed the overlay bridge (no setter on it, by construction).
 import type { BuffAllowPrefs } from '@shared/buffAllow'
+import { applyBuffOverlayOptions, runningRowCount } from '@shared/buffOverlayOptions'
 import { useBuffAllow } from '../features/buffs/useBuffAllow'
 import { useSecondsClock } from '../lib/useSecondsClock'
 import { useTimerDismissals } from './useTimerDismissals'
@@ -483,8 +484,11 @@ function groupRows(
  * subject (JOS-119), and then the two DISPLAY filters run BEFORE the sort so everything downstream
  * — the groups, the header's count, the drop flash — is talking about what is on screen: the
  * permanent roster (JOS-215) and the tracking allow-list (JOS-168). Both remove rows the model
- * still believes in, and neither reaches the model. The dismissals (JOS-203) are LAST, over the
- * ordered rows, because a verdict names one reading of one row.
+ * still believes in, and neither reaches the model. The buffs window's two saved options come next
+ * (fork PR #37, `shared/buffOverlayOptions.ts`): your rows only, and a red 0s reminder for a checked
+ * buff that is not on you (the header's count leaves those out: it counts what is running). The
+ * dismissals (JOS-203) are LAST, over the ordered rows, because a verdict names one reading of one
+ * row.
  *
  * A function beside the component rather than lines inside it: the component is at the repo's
  * measured 100-line-per-function ceiling, and the answer is a split (AGENTS.md's rule, one
@@ -501,7 +505,8 @@ function drawnRows(
 ): BuffTimerRow[] {
   const mine = rowsForSurface(buildTimerRows(model.buffs, model.timers), model.kind)
   const shown = filterAllowedRows(filterPermanentRows(mine, view.showPermanent), view.allow)
-  return dismissTimerRows(orderTimerRows(shown, view.grouping), view.dismissals)
+  const rows = model.kind === 'buffs' ? applyBuffOverlayOptions(shown, model.buffs, view.allow) : shown
+  return dismissTimerRows(orderTimerRows(rows, view.grouping), view.dismissals)
 }
 
 export default function BuffsOverlay({ kind }: { kind: TimerOverlayKind }): JSX.Element {
@@ -576,7 +581,7 @@ export default function BuffsOverlay({ kind }: { kind: TimerOverlayKind }): JSX.
         tag={surface.tag}
         title={surface.title}
         titleColor={surface.accent}
-        tail={String(rows.length)}
+        tail={String(runningRowCount(rows))}
         tailTitle={surface.tailTitle}
         tailColor="rgba(255,255,255,0.5)"
         chrome={{ locked, hovering, dragRegion, noDrag, toggleLock }}
