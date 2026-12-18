@@ -36,6 +36,7 @@ import {
   HELD_COLUMN_LABEL,
   HELD_COLUMNS,
   heldSortValue,
+  isPriceColumn,
   placeName,
   readHeldColumns,
   SOCKET_LANE,
@@ -48,8 +49,8 @@ import {
 import { ItemUseTags, tagPieces } from './ItemUseTags'
 import type { HeldMark, KeepMarks } from './keepMarks'
 import { useHeldItems } from './useHeldItems'
-import { PRICE_EXTRA, PRICE_WORD_PX, PriceCell } from './PriceCell'
-import { PRICE_SOURCE_WORD, priceText } from '@shared/itemPrice'
+import { PRICE_EXTRA, PriceCell } from './PriceCell'
+import type { PriceColumn } from '@shared/itemPrice'
 
 /** Which columns the table draws: a display choice, kept across restarts. */
 const COLUMNS_KEY = 'eq.inventory.columns'
@@ -155,18 +156,18 @@ function MarkButtons({ it, keep }: { it: JudgedItem; keep: KeepMarks }): JSX.Ele
   )
 }
 
-/** What one is worth and where that came from; a click types his own price (PriceCell.tsx). */
-function priceColumn(setPrice: (name: string, price: number | null) => void): CarryColumn<JudgedItem, HeldCol> {
+/** One price column, its source in its header (shared/itemPrice.ts); Manual types his own price (PriceCell.tsx). */
+function priceColumn(col: PriceColumn, setPrice: (name: string, price: number | null) => void): CarryColumn<JudgedItem, HeldCol> {
   return {
-    id: 'price',
-    label: HELD_COLUMN_LABEL.price,
+    id: col,
+    label: HELD_COLUMN_LABEL[col],
     kind: 'number',
     sortable: true,
     size: 13,
     align: 'right',
-    extra: PRICE_EXTRA,
-    cell: (it) => (it.price ? [{ text: priceText(it.price) }, { text: PRICE_SOURCE_WORD[it.price.source], size: PRICE_WORD_PX, pad: 4 }] : ''),
-    draw: (it) => <PriceCell it={it} onSet={setPrice} />
+    ...(col === 'manual' ? { extra: PRICE_EXTRA } : {}),
+    cell: (it) => cellText(it, col),
+    draw: (it) => <PriceCell it={it} col={col} onSet={setPrice} />
   }
 }
 
@@ -175,7 +176,7 @@ function useColumns(chosen: readonly HeldColumn[], keep: KeepMarks, setPrice: (n
   return useMemo(
     () => [
       NAME_COLUMN,
-      ...chosen.map((c) => (c === 'use' ? USE_COLUMN : c === 'price' ? priceColumn(setPrice) : textColumn(c))),
+      ...chosen.map((c) => (c === 'use' ? USE_COLUMN : isPriceColumn(c) ? priceColumn(c, setPrice) : textColumn(c))),
       {
         id: 'mark' as const,
         label: HELD_COLUMN_LABEL.mark,
@@ -271,7 +272,7 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
                 optionLabel={(c) => HELD_COLUMN_LABEL[c]}
                 chosen={chosen}
                 fallback={DEFAULT_HELD_COLUMNS}
-                resetLabel="Back to Used for, Where, Count and Price"
+                resetLabel="Back to Used for, Where, Count, Vendor and Manual"
                 toggle={(base, c) => toggleInOrder(HELD_COLUMNS, base, c)}
                 onChange={(next) => setStored(next === null ? null : JSON.stringify(next))}
               />

@@ -24,6 +24,8 @@ pub mod alerts_rules;
 /// `auctionHouse`: the player's own Auction House sales, purchases and take-downs, and what merchants
 /// offered, for the Auction House tab.
 pub mod auction_house;
+/// What merchants paid or offered for one, at the most: the Inventory tab's Vendor price.
+pub mod auction_house_vendor;
 pub mod bazaar;
 mod bazaar_index;
 pub mod bazaar_offers;

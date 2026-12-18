@@ -78,7 +78,8 @@ test('the item parser carries soldBy last, and only when the page lists a mercha
   const page = `<onlyinclude>{{Itempage\n|itemname = Lime Coated Meshing\n|statsblock = WT: 1.0 Size: SMALL\n${LIME}`
   const parsed = parseItemWikitext('Lime Coated Meshing', page)
   assert.equal(parsed.soldBy?.length, 3)
-  assert.equal(Object.keys(parsed).at(-1), 'soldBy')
+  // after every older field; only the newer ones (merchantValue, 2026-12-17) follow it
+  assert.deepEqual(Object.keys(parsed).slice(-2), ['soldBy', 'merchantValue'])
   assert.equal(parseItemWikitext('X', '<onlyinclude>{{Itempage\n|statsblock = WT: 1.0\n|soldby = \n}}</onlyinclude>').soldBy, undefined)
 })
 

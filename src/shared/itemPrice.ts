@@ -1,31 +1,27 @@
-// shared/itemPrice.ts — WHAT ONE OF AN ITEM IS WORTH, to help put it up at the Auction House: the Inventory tab's
-// Price column (owner, 2026-12-17: "if a user sells an item, the wiki contains the price, or the user types the price
+// shared/itemPrice.ts — WHAT ONE OF AN ITEM IS WORTH, to help put it up at the Auction House: the Inventory tab's four
+// price columns (owner, 2026-12-17: "if a user sells an item, the wiki contains the price, or the user types the price
 // in, we should show the price for items in the inventory tab to help them put items up for auction"; "or a vendor
-// OFFERS a price"). Pure, relative imports.
+// OFFERS a price"; "sold should be the highest VENDOR SOLD or VENDOR OFFEREED price"; then "so 4 columns (hideable):
+// VENDOR | WIKI | BAZAAR | Manual"). Pure, relative imports.
 //
-// THE RULE (owner, 2026-12-17: "use the highest value found from SOLD or VENDOR OFFERED if available; (SOLD or VENDOR
-// OFFERED) then wiki value unless manually provided an override"):
-//   1. the price the player typed (`yours`) overrides everything;
-//   2. else the HIGHER of what he last sold one for at the Auction House (`sold`) and what a merchant last offered
-//      for one (`vendor`); a tie names the sale;
-//   3. else the wiki's merchant value (`wiki`);
-//   4. else nothing: no guess.
-// SOLD is the Auction House only. A merchant sale's coin line names no count (`for the <item>(s)`), so it cannot say
-// what one went for; the offer the game prints when the item is put in the sell slot is for one and is the vendor's
-// price. Trade chat's offers are not a price here: they are someone's asking, not what the item fetched.
-//
-// One store for the typed price: the Auction House watchlist (shared/bazaarWatch.ts `price`), so the price typed on
-// either tab is the other's too.
+// EACH COLUMN SAYS ITS OWN SOURCE, empty when it knows nothing, all in platinum for one:
+//   vendor  the HIGHEST a merchant paid him (a sale, priced for one off the offer before it) or offered him for one,
+//           over the whole log (engine `auction_house_vendor.rs`); a price of nothing is no price;
+//   wiki    the item page's `|merchant_value` (items.json `merchantValue`, copper; `absolutely nothing` is none);
+//   bazaar  his newest own Auction House sale, for one (the hover lists them);
+//   manual  the price he typed, kept in the Auction House watchlist (shared/bazaarWatch.ts `price`), so the price
+//           typed on either tab is the other's too.
+// No column picks among the others: nothing needs one combined price since the owner split them.
+// Trade chat's offers are not a price here: they are someone's asking, not what the item fetched.
 
-import type { AhRow, AuctionHouseSnap } from './auctionHouse'
+import type { AhRow, AuctionHouseSnap, MerchantPrice, VendorBest, VendorPaid } from './auctionHouse'
 import { coinText } from './auctionLedger'
 import { findWatch, setWatch, type BazaarWatch, type BazaarWatchlist } from './bazaarWatch'
-import { wikiCoin } from './itemPageShot'
+import { merchantValueText } from './itemPageShot'
 
-export type PriceSource = 'yours' | 'sold' | 'vendor' | 'wiki'
-
-/** The word the cell names its source by. */
-export const PRICE_SOURCE_WORD: Readonly<Record<PriceSource, string>> = { yours: 'yours', sold: 'sold', vendor: 'vendor', wiki: 'wiki' }
+/** The four price columns, in the owner's order. */
+export const PRICE_COLUMNS = ['vendor', 'wiki', 'bazaar', 'manual'] as const
+export type PriceColumn = (typeof PRICE_COLUMNS)[number]
 
 /** One of the player's own Auction House sales of the item. */
 export interface OwnSale {
@@ -37,10 +33,10 @@ export interface OwnSale {
   count: number
 }
 
-/** What a merchant last said it would pay for one. */
-export interface VendorOffer {
-  copper: number
-  ts: number
+/** The most a merchant paid and offered for one, in copper. */
+export interface VendorFacts {
+  offered?: VendorPaid
+  sold?: VendorPaid
 }
 
 /** Everything known about an item's price; `sales` newest first. */
@@ -48,32 +44,36 @@ export interface PriceFacts {
   /** platinum for one, as he typed it */
   typed: number | null
   sales: readonly OwnSale[]
-  vendor: VendorOffer | null
+  vendor: VendorFacts | null
   /** the wiki page's `merchant_value`, in copper */
   wiki: number | null
 }
 
 export const NO_PRICE_FACTS: PriceFacts = { typed: null, sales: [], vendor: null, wiki: null }
 
-export interface ItemPrice {
-  source: PriceSource
-  /** platinum for one */
-  each: number
-  facts: PriceFacts
+/** The higher of a merchant's best sale and best offer for one, in copper; null when neither paid anything. */
+export function vendorCopper(v: VendorFacts | null): number | null {
+  const best = Math.max(v?.sold?.copper ?? 0, v?.offered?.copper ?? 0)
+  return best > 0 ? best : null
 }
 
-/** The price the rule picks, or null when nothing is known. */
-export function itemPrice(f: PriceFacts): ItemPrice | null {
-  if (f.typed !== null && f.typed > 0) return { source: 'yours', each: f.typed, facts: f }
-  const sold = f.sales[0]?.each ?? null
-  const vendor = f.vendor !== null && f.vendor.copper > 0 ? f.vendor.copper / 1000 : null
-  if (vendor !== null && (sold === null || vendor > sold)) return { source: 'vendor', each: vendor, facts: f }
-  if (sold !== null) return { source: 'sold', each: sold, facts: f }
-  if (f.wiki !== null && f.wiki > 0) return { source: 'wiki', each: f.wiki / 1000, facts: f }
-  return null
+const plat = (copper: number | null): number | null => (copper !== null && copper > 0 ? copper / 1000 : null)
+
+/** The column's price for one, in platinum; null when it knows none. */
+export function priceEach(f: PriceFacts, col: PriceColumn): number | null {
+  switch (col) {
+    case 'vendor':
+      return plat(vendorCopper(f.vendor))
+    case 'wiki':
+      return plat(f.wiki)
+    case 'bazaar':
+      return f.sales[0]?.each ?? null
+    case 'manual':
+      return f.typed !== null && f.typed > 0 ? f.typed : null
+  }
 }
 
-// ---- the log's side: his sales and the merchants' offers, by item ----------------------------------------
+// ---- the log's side: his sales and the merchants' prices, by item ----------------------------------------
 
 /** How a price is looked up: the name as the item pages and the log spell it, ` +N` and all (no ` +0`), lower case. */
 export function priceKey(name: string): string {
@@ -84,7 +84,7 @@ const keyOf = (item: string, tier: number | undefined): string => priceKey(tier 
 
 export interface LogPrices {
   sales: ReadonlyMap<string, readonly OwnSale[]>
-  vendor: ReadonlyMap<string, VendorOffer>
+  vendor: ReadonlyMap<string, VendorFacts>
 }
 
 /** A sale's item and price for one; null for a sale made while away (no item), a purchase or a take-down. */
@@ -95,20 +95,41 @@ function saleOf(r: AhRow): { key: string; sale: OwnSale } | null {
   return { key: keyOf(r.item, r.tier), sale: { day: r.day, at: r.at, each: gross / count, count } }
 }
 
-/** Every item's own sales (newest first) and merchant offer, keyed by `priceKey`. */
-export function logPrices(ah: AuctionHouseSnap | null): LogPrices {
+/** The higher of two prices for one; a tie keeps the first. */
+const higher = (a: VendorPaid | undefined, b: VendorPaid | undefined): VendorPaid | undefined => (a === undefined || (b !== undefined && b.copper > a.copper) ? b : a)
+
+/** His own Auction House sales by item, newest first. */
+function ownSales(rows: readonly AhRow[]): Map<string, OwnSale[]> {
   const sales = new Map<string, OwnSale[]>()
-  for (const r of ah?.rows ?? []) {
+  for (const r of rows) {
     const s = saleOf(r)
     if (s !== null) sales.set(s.key, [s.sale, ...(sales.get(s.key) ?? [])])
   }
-  const vendor = new Map<string, VendorOffer>()
-  for (const m of ah?.merchant ?? []) {
+  return sales
+}
+
+/**
+ * The merchants' best sale and offer by item. A merchant's latest offer (`merchant`) stands in as the offer for an
+ * item `vendor` lacks: state folded before the engine kept `vendor`.
+ */
+function vendorPrices(best: readonly VendorBest[], latest: readonly MerchantPrice[]): Map<string, VendorFacts> {
+  const vendor = new Map<string, VendorFacts>()
+  for (const v of best) {
+    const k = priceKey(v.item)
+    const had = vendor.get(k)
+    vendor.set(k, { offered: higher(had?.offered, v.offered), sold: higher(had?.sold, v.sold) })
+  }
+  for (const m of latest) {
     const k = priceKey(m.item)
     const had = vendor.get(k)
-    if (had === undefined || m.ts > had.ts) vendor.set(k, { copper: m.copper, ts: m.ts })
+    if (had?.offered === undefined && m.copper > 0) vendor.set(k, { ...had, offered: { copper: m.copper, ts: m.ts } })
   }
-  return { sales, vendor }
+  return vendor
+}
+
+/** Every item's own sales (newest first) and merchant prices, keyed by `priceKey`. */
+export function logPrices(ah: AuctionHouseSnap | null): LogPrices {
+  return { sales: ownSales(ah?.rows ?? []), vendor: vendorPrices(ah?.vendor ?? [], ah?.merchant ?? []) }
 }
 
 // ---- the typed price, in the watchlist ---------------------------------------------------------------------
@@ -140,27 +161,64 @@ export function withTypedPrice(list: BazaarWatchlist, name: string, price: numbe
   return setWatch(list, next)
 }
 
-// ---- what the cell says ---------------------------------------------------------------------------------
+// ---- what the cells say ---------------------------------------------------------------------------------
 
-/** The cell's number: platinum in full, under a silver in copper (`coinText`, the Auction House tab's own). */
-export const priceText = (p: ItemPrice): string => coinText(p.each)
+/** A cell's number: platinum in full, under a silver in copper (`coinText`, the Auction House tab's own). */
+export const priceText = (each: number): string => coinText(each)
 
-const dayOf = (ts: number): string => new Date(ts).toISOString().slice(0, 10)
+/** The column's cell text: its price for one, or nothing. */
+export function priceCell(f: PriceFacts, col: PriceColumn): string {
+  const each = priceEach(f, col)
+  return each === null ? '' : priceText(each)
+}
 
-/** The hover: what won, then every other price found, and the stack's worth. */
-export function priceTitle(p: ItemPrice | null, count: number): string {
-  const f = p?.facts ?? NO_PRICE_FACTS
+const pad2 = (n: number): string => String(n).padStart(2, '0')
+/** The player's own date of a log time. */
+const dayOf = (ts: number): string => {
+  const d = new Date(ts)
+  return `${String(d.getFullYear())}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+}
+
+/** Auction House sales listed in the hover before "and N more". */
+const SALES_SHOWN = 6
+
+function vendorLines(v: VendorFacts | null): string[] {
   const lines: string[] = []
-  if (f.typed !== null) lines.push(`Your price: ${coinText(f.typed)} each`)
-  const last = f.sales[0]
-  if (last !== undefined) {
-    const each = f.sales.map((s) => s.each)
-    const range = f.sales.length > 1 ? ` (${String(f.sales.length)} sales, ${coinText(Math.min(...each))} to ${coinText(Math.max(...each))})` : ''
-    lines.push(`Last sold at the Auction House ${last.day}: ${coinText(last.each)} each${range}`)
+  const sold = v?.sold
+  if (sold !== undefined) {
+    const many = (sold.count ?? 1) > 1 ? `, ${String(sold.count)} sold` : ''
+    lines.push(`Most a merchant paid you for one: ${priceText(sold.copper / 1000)} (${dayOf(sold.ts)}${many})`)
   }
-  if (f.vendor !== null) lines.push(`A merchant offered ${wikiCoin(f.vendor.copper)} for one (${dayOf(f.vendor.ts)})`)
-  if (f.wiki !== null) lines.push(`Wiki merchant value: ${wikiCoin(f.wiki)}`)
-  if (p !== null && count > 1) lines.push(`${String(count)} of them: ${coinText(p.each * count)}`)
-  lines.push(f.typed === null ? 'Click to type your price' : 'Click to change your price')
-  return lines.join('\n')
+  if (v?.offered !== undefined) lines.push(`Most a merchant offered for one: ${priceText(v.offered.copper / 1000)} (${dayOf(v.offered.ts)})`)
+  return lines.length > 0 ? lines : ['No merchant has paid or offered anything for it in your log']
+}
+
+function bazaarLines(sales: readonly OwnSale[]): string[] {
+  if (sales.length === 0) return ['You have not sold it at the Auction House']
+  const each = sales.map((s) => s.each)
+  const range = sales.length > 1 ? `, ${priceText(Math.min(...each))} to ${priceText(Math.max(...each))}` : ''
+  const head = `Your Auction House sales, for one (${String(sales.length)} sale${sales.length > 1 ? 's' : ''}${range}):`
+  const rows = sales.slice(0, SALES_SHOWN).map((s) => `${s.day}: ${String(s.count)} at ${priceText(s.each)} each`)
+  const more = sales.length > SALES_SHOWN ? [`and ${String(sales.length - SALES_SHOWN)} more`] : []
+  return [head, ...rows, ...more]
+}
+
+function columnLines(f: PriceFacts, col: PriceColumn): string[] {
+  switch (col) {
+    case 'vendor':
+      return vendorLines(f.vendor)
+    case 'wiki':
+      return [f.wiki === null ? 'The wiki gives no merchant value' : `Wiki merchant value: ${merchantValueText(f.wiki)}`]
+    case 'bazaar':
+      return bazaarLines(f.sales)
+    case 'manual':
+      return [f.typed === null ? 'No price of your own. Click to type one' : `Your price for one: ${priceText(f.typed)}. Click to change it`]
+  }
+}
+
+/** The column's hover: where its price came from, and the stack's worth at it. */
+export function priceTitle(f: PriceFacts, col: PriceColumn, count: number): string {
+  const each = priceEach(f, col)
+  const stack = each !== null && count > 1 ? [`${String(count)} of them: ${priceText(each * count)}`] : []
+  return [...columnLines(f, col), ...stack].join('\n')
 }

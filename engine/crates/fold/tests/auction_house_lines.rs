@@ -272,7 +272,10 @@ fn players_talking_about_it_change_nothing() {
         "[Sat Dec 12 13:48:25 2026] Soandso tells you, 'hands you the Money (95p) that was sent from Auction House.'",
         "[Sat Dec 12 13:48:26 2026] The Auction House is closed.",
     ]);
-    assert_eq!(s, json!({ "rows": [], "merchant": [], "listed": 0 }));
+    assert_eq!(
+        s,
+        json!({ "rows": [], "merchant": [], "listed": 0, "vendor": [] })
+    );
 }
 
 /// The owner's whole history: `AH_LOG=<a file of his log lines> cargo test -p fold --test
@@ -308,6 +311,9 @@ fn the_owners_log() {
         "merchant prices {}",
         s["merchant"].as_array().unwrap().len()
     );
+    let vendor = s["vendor"].as_array().unwrap();
+    let sold = vendor.iter().filter(|v| v.get("sold").is_some()).count();
+    println!("vendor prices {}, with a sale {sold}", vendor.len());
     let unnamed = rows
         .iter()
         .filter(|r| r["kind"] == "down" && r.get("item").is_none());
@@ -316,4 +322,89 @@ fn the_owners_log() {
         .iter()
         .filter(|r| r["kind"] == "buy" && r.get("gross").is_none());
     println!("purchases with no price {}", unpaid.count());
+}
+
+/// `vendor`'s rows as (item, offered for one, sold for one, sale count).
+fn vendor(s: &Value) -> Vec<(String, Option<i64>, Option<i64>, Option<i64>)> {
+    (s["vendor"].as_array().unwrap().iter())
+        .map(|v| {
+            (
+                v["item"].as_str().unwrap().to_string(),
+                v["offered"]["copper"].as_i64(),
+                v["sold"]["copper"].as_i64(),
+                v["sold"]["count"].as_i64(),
+            )
+        })
+        .collect()
+}
+
+const ROBES_OFFER: &str = "[Sat Dec 12 12:00:12 2026] Klok Sass told you, 'I'll give you 4 platinum for the Noble's Robes +4.'";
+const ROBES_SALE: &str =
+    "[Sat Dec 12 12:00:13 2026] You receive 4 platinum from Klok Sass for the Noble's Robes +4(s).";
+
+#[test]
+fn a_sale_after_a_for_the_offer_is_one_item_at_its_coin() {
+    let s = state(&[ROBES_OFFER, ROBES_SALE]);
+    assert_eq!(
+        vendor(&s),
+        [("Noble's Robes +4".into(), Some(4_000), Some(4_000), Some(1))]
+    );
+    assert!(s["vendor"][0]["sold"]["ts"].is_i64());
+}
+
+#[test]
+fn a_stack_sold_after_a_per_offer_is_priced_for_one_by_the_offer() {
+    // The owner's log, 2026-08-20: 3,906 copper per Pearl, 7 platinum 8 gold 1 silver 2 copper for two.
+    let s = state(&[
+        "[Thu Aug 20 20:33:54 2026] Klok Koglin told you, 'I'll give you 3 platinum 9 gold 6 copper per Pearl'",
+        "[Thu Aug 20 20:33:55 2026] You receive 7 platinum 8 gold 1 silver 2 copper from Klok Koglin for the Pearl(s).",
+    ]);
+    assert_eq!(
+        vendor(&s),
+        [("Pearl".into(), Some(3_906), Some(3_906), Some(2))]
+    );
+}
+
+#[test]
+fn a_sale_whose_count_cannot_be_told_is_left_out() {
+    let s = state(&[
+        // No offer before it.
+        "[Sat Dec 12 12:00:00 2026] You receive 5 gold from Klok Sass for the Bone Chips(s).",
+        // The offer came from another merchant.
+        "[Sat Dec 12 12:01:00 2026] Klok Sass told you, 'I'll give you 3 copper per Pearl'",
+        "[Sat Dec 12 12:01:01 2026] You receive 6 copper from Klok Koglin for the Pearl(s).",
+        // Not a whole multiple of the offer.
+        "[Sat Dec 12 12:02:00 2026] Klok Sass told you, 'I'll give you 3 copper per Ruby'",
+        "[Sat Dec 12 12:02:01 2026] You receive 7 copper from Klok Sass for the Ruby(s).",
+        // The offer is too old.
+        "[Sat Dec 12 12:03:00 2026] Klok Sass told you, 'I'll give you 4 platinum for the Rusty Axe.'",
+        "[Sat Dec 12 13:03:00 2026] You receive 4 platinum from Klok Sass for the Rusty Axe(s).",
+    ]);
+    let sold: Vec<_> = vendor(&s).into_iter().filter(|v| v.2.is_some()).collect();
+    assert_eq!(sold, []);
+}
+
+#[test]
+fn the_highest_offer_and_the_highest_sale_are_kept_whatever_came_last() {
+    let s = state(&[
+        "[Sat Dec 12 12:00:00 2026] Klok Sass told you, 'I'll give you 2 platinum for the Rusty Axe.'",
+        "[Sat Dec 12 12:00:01 2026] You receive 2 platinum from Klok Sass for the Rusty Axe(s).",
+        "[Sun Dec 13 12:00:00 2026] Klok Koglin told you, 'I'll give you 5 platinum for the Rusty Axe.'",
+        "[Mon Dec 14 12:00:00 2026] Klok Sass told you, 'I'll give you 3 platinum for the Rusty Axe.'",
+        "[Mon Dec 14 12:00:01 2026] You receive 3 platinum from Klok Sass for the Rusty Axe(s).",
+        "[Tue Dec 15 12:00:00 2026] Klok Sass told you, 'I'll give you 1 platinum for the Rusty Axe.'",
+        "[Tue Dec 15 12:00:01 2026] You receive 1 platinum from Klok Sass for the Rusty Axe(s).",
+        "[Tue Dec 15 12:00:09 2026] Klok Sass told you, 'I'll give you absolutely nothing for the Rusty Axe.'",
+    ]);
+    assert_eq!(
+        vendor(&s),
+        [("Rusty Axe".into(), Some(5_000), Some(3_000), Some(1))]
+    );
+}
+
+#[test]
+fn vendor_prices_read_twice_are_the_same() {
+    let once = state(&[ROBES_OFFER, ROBES_SALE]);
+    let twice = state(&[ROBES_OFFER, ROBES_SALE, ROBES_OFFER, ROBES_SALE]);
+    assert_eq!(once, twice);
 }

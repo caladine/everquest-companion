@@ -1,6 +1,6 @@
 // BazaarWatchPanel — the picked item's watch: on or off, this tier or every tier, and whether a WTS,
 // a WTB, both or neither alert, each with its optional price (shared/bazaarWatch.ts says what each
-// means), and his own price for one, the one the Inventory tab's Price column shows (shared/itemPrice.ts). How an alert sounds and looks is the Alerts tab's "Bazaar watchlist match" alert, the
+// means), and his own price for one, the one the Inventory tab's Manual column shows (shared/itemPrice.ts). How an alert sounds and looks is the Alerts tab's "Bazaar watchlist match" alert, the
 // same as every other alert's.
 
 import { type JSX, useEffect, useState } from 'react'
@@ -40,7 +40,7 @@ function Tick({ label, checked, onChange, testId }: { label: string; checked: bo
   return <FormControlLabel control={<Checkbox size="small" checked={checked} onChange={(_e, on) => onChange(on)} data-testid={testId} />} label={label} sx={{ minWidth: 270 }} />
 }
 
-/** His own price for one of this tier (shared/itemPrice.ts): the Inventory tab's Price column shows the same. */
+/** His own price for one of this tier (shared/itemPrice.ts): the Inventory tab's Manual column shows the same. */
 function OwnPrice({ item }: { item: BazaarItem }): JSX.Element {
   const { list, setPrice } = useBazaarWatch()
   const named = item.tier > 0 ? `${item.item} +${String(item.tier)}` : item.item

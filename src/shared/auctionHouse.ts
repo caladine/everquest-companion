@@ -39,12 +39,52 @@ export interface MerchantPrice {
   ts: number
 }
 
+/** One price for one, in copper, and when; a sale also says how many it was. */
+export interface VendorPaid {
+  copper: number
+  ts: number
+  count?: number
+}
+
+/**
+ * The most a merchant offered (`offered`) and paid (`sold`) for ONE of an item over the log (engine
+ * `auction_house_vendor.rs`: a sale is priced for one off the offer the game printed just before it).
+ */
+export interface VendorBest {
+  /** As the line spells it, ` +N` and all. */
+  item: string
+  offered?: VendorPaid
+  sold?: VendorPaid
+}
+
 export interface AuctionHouseSnap {
   /** In log order. */
   rows: AhRow[]
   merchant: MerchantPrice[]
   /** Listings put up; the line names none of them. */
   listed: number
+  /** Absent from an archive folded before 2026-12-17. */
+  vendor?: VendorBest[]
+}
+
+/** The higher of two prices for one; a tie keeps the newer. */
+function higher(a: VendorPaid | undefined, b: VendorPaid | undefined): VendorPaid | undefined {
+  if (a === undefined) return b
+  if (b === undefined) return a
+  return b.copper > a.copper || (b.copper === a.copper && b.ts > a.ts) ? b : a
+}
+
+/** Two logs' vendor prices as one: each item's highest offer and highest sale across both. */
+export function mergeVendor(older: readonly VendorBest[], newer: readonly VendorBest[]): VendorBest[] {
+  const by = new Map<string, VendorBest>()
+  for (const v of [...older, ...newer]) {
+    const k = v.item.toLowerCase()
+    const had = by.get(k)
+    const offered = higher(had?.offered, v.offered)
+    const sold = higher(had?.sold, v.sold)
+    by.set(k, { item: had?.item ?? v.item, ...(offered === undefined ? {} : { offered }), ...(sold === undefined ? {} : { sold }) })
+  }
+  return [...by.values()]
 }
 
 /** What the Auction House keeps of a sale. Checked on 38 sale lines: 75 gives 71, 1,350 gives 1,282. */
@@ -82,5 +122,6 @@ export function mergeAuctionHouse(older: unknown, newer: unknown): AuctionHouseS
     const had = merchant.get(m.item.toLowerCase())
     if (had === undefined || had.ts <= m.ts) merchant.set(m.item.toLowerCase(), m)
   }
-  return { rows, merchant: [...merchant.values()], listed: older.listed + newer.listed }
+  const vendor = mergeVendor(older.vendor ?? [], newer.vendor ?? [])
+  return { rows, merchant: [...merchant.values()], listed: older.listed + newer.listed, vendor }
 }

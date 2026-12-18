@@ -11010,6 +11010,15 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   alerts on nothing (and shows under My watchlist); `MAX_WATCHES` went 300 to 1,000 for it. A merchant SALE is not a
   price for one (its coin line names no count); the offer line is. Lookups key on `priceKey` (` +N` kept, ` +0` dropped).
   The wiki leg is wired in the rule but empty: `itemLookupParse.ts` skips `|merchant_value` (about 1,500 pages carry it).
+- Four price columns (2026-12-17, branch `inventory-price-vendor-1217`; owner: "VENDOR | WIKI | BAZAAR | Manual"): no
+  combined price any more; `itemPrice.ts priceEach(facts, col)`. VENDOR SALES are read in the engine beside the offers,
+  `fold/src/modules/auction_house_vendor.rs` (state field `vendor`, `ARCHIVE_REREAD_EPOCH` 6): the sale line names no count,
+  so it is priced for one off the offer the game prints just before it (same merchant, same item, within 10 min): `for the`
+  = one item, `per` = coin / offer of them. Owner's whole log: 2,565 sales, every one after such an offer (max 117 s), all
+  exact; a sale with none, or not a whole multiple, is left out. A merchant's latest offer (`merchant`) stands in where an
+  older state has no `vendor`. WIKI: `|merchant_value` parsed by `main/itemMerchantValue.ts` (first run of coin; plural
+  word lists under a CHA heading too; `absolutely nothing`/`will not buy` = 0, shown as no price), taken offline into
+  items.json with `items-new-field.mts` (1,519 records, 1,506 pages, 0 left).
 
 ## Macros side by side (2026-12-16, branch `macros-side-by-side-1216`; requirements/macro-editor.md, fork #32)
 

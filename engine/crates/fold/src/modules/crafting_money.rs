@@ -90,7 +90,7 @@ pub fn consumed_of(text: &str) -> Option<Consumed<'_>> {
 }
 
 /// The coin of a vendor sale line, in copper: the clause between `You receive ` and ` from `.
-fn sale_copper(text: &str) -> Option<i64> {
+pub(crate) fn sale_copper(text: &str) -> Option<i64> {
     let clause = text.strip_prefix("You receive ")?.split(" from ").next()?;
     coin_of(clause).map(|(_, copper)| copper)
 }
