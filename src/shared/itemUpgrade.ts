@@ -132,7 +132,8 @@
 // tunic below is Kunark-bannered and old), so the split is NEW SINCE THE LAUNCH: an item stating a penalty that no
 // item in the last pre-launch items.json (522e695ed, 2026-12-07) did, under its name (main/itemLaunchClass.ts, a
 // baked list), plus the items a window showed growing though their page predates the launch (Rod of Annihilation;
-// `MEASURED_GROW` there). Everything else shrinks, an unknown item included. Set on the block where it meets its item
+// `MEASURED_GROW` there), less the new pages a window showed shrinking (Tainted Shield of Blessed Faith, 2026-12-17;
+// `MEASURED_SHRINK` there). Everything else shrinks, an unknown item included. Set on the block where it meets its item
 // (`withPenaltyRule`), on the gear row (`GearRow.penaltiesGrow`) and on the served knowledge (`ItemKnowledge`).
 // The item IDs fit a cleaner split (MEASURED.md "Penalties"): the growing Bracer is 181451, the four shrinking items
 // 2735, 5716, 6205 and 14761. The app has no ID for an item nobody holds, so the names stay the rule.
@@ -731,13 +732,22 @@ function withWeaponAccuracy(block: ItemStatBlock, stats: ItemStat[], state: Item
  * skill, Dmg Bon, Size, effects, exaltation sockets and `extras`. BACKSTAB scales and an upgraded
  * WEAPON gains an `Accuracy` line, both read off the game (`scaleBackstab`, `weaponAccuracy`).
  */
+/**
+ * The scaled lines the window draws: a penalty that shrank to 0 has no line (the owner's Tainted Shield of Blessed
+ * Faith, 2026-12-17: page CHA -5, the +4 window reads Charisma -1, the +5 window has no Charisma line). `scaled[i]` is
+ * `source[i]` scaled.
+ */
+function shownLines(source: readonly ItemStat[], scaled: ItemStat[]): ItemStat[] {
+  return scaled.filter((x, i) => !((statNumber(source[i].value) ?? 0) < 0 && statNumber(x.value) === 0))
+}
+
 export function scaleStatBlock(block: ItemStatBlock, state: ItemUpgradeState): ItemStatBlock {
   // An item that cannot be leveled up (shared/itemNotUpgradeable.ts) reads its base numbers at any state.
   const s = normalizeUpgradeState(block.notUpgradeable === true ? ITEM_UPGRADE_BASE : state)
   const grow = block.penaltiesGrow === true
   // Ammunition's stats read the empty slot's state; only its Void reads the amplified one (+11 header, AMMO).
   const st = amplifiedStatState(s, isAmmoOnly(block.slot))
-  const saves = block.saves.map((sv) => scaleStat(sv, st, grow))
+  const saves = shownLines(block.saves, block.saves.map((sv) => scaleStat(sv, st, grow)))
   const statesVoid = block.saves.some((sv) => normalizeStatKey(sv.key) === 'SV_VOID')
   const voidSave = statesVoid ? undefined : voidSaveAt(synthesizesVoidSave(block, s), s)
   if (voidSave !== undefined) saves.push({ key: 'SV VOID', value: `+${String(voidSave)}` })
@@ -746,7 +756,7 @@ export function scaleStatBlock(block: ItemStatBlock, state: ItemUpgradeState): I
 
   return {
     ...block,
-    stats: withWeaponAccuracy(block, block.stats.map((x) => scaleStat(x, st, grow)), s),
+    stats: withWeaponAccuracy(block, shownLines(block.stats, block.stats.map((x) => scaleStat(x, st, grow))), s),
     saves,
     ...(block.ac === undefined ? {} : { ac: scalePrimary(block.ac, s, grow) + amp('AC', block.ac) }),
     ...(block.dmg === undefined ? {} : { dmg: scaleDamage(block.dmg, s) + amp('DMG', block.dmg) }),

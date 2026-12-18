@@ -26,13 +26,13 @@ test('THE INVERSE AGREES WITH THE FORWARD RULE: A BASE SCALED UP AND TAKEN BACK 
   for (const tier of [1, 3, 10]) {
     const fwd = scaleStatBlock({ stats: [{ key: 'STR', value: '+12' }, { key: 'HP', value: '+40' }], saves: [{ key: 'SV FIRE', value: '-8' }], flags: [], effects: [], exaltationSlots: [], extras: [], ac: 25 } as never, { full: tier, fraction: 0 })
     const block = `\nAC: ${String(fwd.ac)}<br>\n${fwd.stats.map((s) => `${s.key}: ${s.value}`).join('  ')}<br>\n${fwd.saves.filter((s) => s.key !== 'SV VOID').map((s) => `${s.key}: ${s.value}`).join('  ')}<br>`
-    // The Tier bar's progress read: one state, every number back exactly; at +10 the -8 penalty reads 0,
-    // which every penalty of ten or less (and more) gives, so it alone is left `?`.
-    const fire = tier === 10 ? '?' : '-8'
-    assert.equal(delevel(block, tier, 0).block, `\nAC: 25<br>\nSTR: +12  HP: +40<br>\nSV FIRE: ${fire}<br>`, `tier ${String(tier)}`)
+    // The Tier bar's progress read: one state, every number back exactly; at +10 the -8 penalty reads 0 and the
+    // window draws no line for it (the Tainted Shield's +5, 2026-12-17), so there is nothing to take back.
+    const fire = tier === 10 ? '' : 'SV FIRE: -8<br>'
+    assert.equal(delevel(block, tier, 0).block, `\nAC: 25<br>\nSTR: +12  HP: +40<br>\n${fire}`, `tier ${String(tier)}`)
     // Unread below the cap: a stat over ten that another fraction explains as well is left `?`, never guessed.
     const back = delevel(block, tier)
-    if (back.exact) assert.equal(back.block, `\nAC: 25<br>\nSTR: +12  HP: +40<br>\nSV FIRE: ${fire}<br>`, `tier ${String(tier)}`)
+    if (back.exact) assert.equal(back.block, `\nAC: 25<br>\nSTR: +12  HP: +40<br>\n${fire}`, `tier ${String(tier)}`)
     else assert.ok(back.inexact.length > 0 && (back.block ?? '').includes('?'))
   }
 })

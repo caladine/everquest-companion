@@ -337,7 +337,26 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
   `data/penalty-items-before-kunark.json` (342 names; `scripts/community/gen-penalty-items-before-kunark.mts`;
   pinned, so a delta needs no re-run). Unknown items shrink. The era banner does NOT split them: the tunic below
   is Kunark-bannered and old. Plus `MEASURED_GROW` (same file): pages that predate the launch but whose window
-  grew (Rod of Annihilation, 2026-12-14).
+  grew (Rod of Annihilation, 2026-12-14), and its mirror `MEASURED_SHRINK`: pages new since the launch whose window
+  shrank (Tainted Shield of Blessed Faith, 2026-12-17, below).
+  - **Tainted Shield of Blessed Faith, a new page that shrinks** (2026-12-17, the owner's two windows, "weird these
+    items don't get worse"). Page (id 74217, Kunark banner, written after the launch; not in the baseline, so the app
+    grew it): AC 10, STR +5, CHA -5, HP -10, Mana -10, SV Disease +10, WT 6.0, WAR CLR PAL SHD BRD ROG SHM BST. +4:
+    Lore Equipped, No Trade, Quest, Placeable, Secondary, MEDIUM, Weight 3.7, AC 14, HP -6, Mana -6, Strength 9,
+    Charisma -1, SV Disease 14, SV Void 4. +5 (Tier 5, 5/32): Weight 3.2, AC 15, HP -5, Mana -5, Strength 10, NO
+    Charisma line, SV Disease 15, SV Void 5. Every number is the SHRINK rule (the app's GROW read HP/Mana -14 and
+    -15, CHA -9 and -10); Weight 3.7 says the +4 was at 4 or 5 of 16. **A penalty shrunk to 0 has no line**: the
+    block drops it (`itemUpgrade.ts shownLines`; Stonemelder's Band +10 likewise, the de-level has nothing to take
+    back). Built (`itemLaunchClass.ts MEASURED_SHRINK`, branch `penalty-shrink-1218`).
+  - **The proxy's misses, measured** (2026-12-17, items.json of that day): 6 items class GROW, all Kunark-bannered.
+    2 pages predate the launch, and both had their stats rewritten at it (Rod of Annihilation INT -50 -> INT -200,
+    Mana -500, window: grows; Iksar Hide Manual INT +5 -> INT/WIS +8, CHA -9, no window); no pre-launch page with a
+    penalty changed it otherwise (325 SHRINK items with a penalty, 0 changed since the baseline). 4 pages are new:
+    Bracer of the Witless and of the Feeble (page ids 73774/73773, mirror twins; the Witless is EQL's ID 181451, grows), Tainted Shield
+    (74217, shrinks) and Demi Lich Skullcap (74231, the classic Necromancer 50th-circle quest cap, CHA -5; no window).
+    So the miss is not pre-launch pages: it is classic Kunark items the wiki wrote up after the launch (1 proven, the
+    Skullcap the one suspect). Proposal, not built: a Demi Lich Skullcap or Bracer of the Feeble window decides it;
+    and "a pre-launch page whose penalties changed at the launch grows" would cover the Rod without `MEASURED_GROW`.
   - SHRINK: `-10 <= base < 0` -> `min(0, base + full)`; `base < -10` ->
     `min(0, base + floor(|base| * log2(totalProgression) / 10))` since 2026-12-14 (the bonus rule's floor and curve,
     mirrored; it was the wiki slider's `round` on the straight line). Windows: Hammered Golden Hoop +0 -> +1
