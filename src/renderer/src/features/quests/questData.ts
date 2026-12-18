@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { QuestData, QuestEntry } from '@shared/types'
 import { loadQuestPack } from '../../../../shared/quests/questPackCodec'
+import { withCabilisTrialSteps } from '../../../../shared/quests/questTrials'
 import type { QuestDetailIndex, QuestItemIndex, QuestNpcIndex } from '@shared/quests/types'
 
 export interface QuestTabData {
@@ -37,7 +38,8 @@ async function readQuestFiles(): Promise<QuestTabData> {
   return {
     quests,
     byPage: new Map(quests.map((q) => [q.page, q])),
-    details: pack.details,
+    // a Trial of Cabilis whose reward no step yields ends in a derived "Currently Unknown" step (questTrials.ts)
+    details: withCabilisTrialSteps(quests, pack.details),
     items: pack.items,
     npcs: pack.npcs
   }

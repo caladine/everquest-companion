@@ -1,8 +1,8 @@
 // A step of tests/e2e/quests-ui.e2e.mts: the "Trials of Cabilis" tag (Malkil 2026-12-18; shared/quests/questTrials.ts).
 // The list's chip keeps the six trials, each row wears its label, a trial's page carries the chip and, where the wiki
-// gives no steps for the last rewards (Warrior Pike Quests), the "Currently Unknown" note after the known steps; a
-// trial whose steps reach its reward (Crusader's Tests) has none. WIRING ONLY: the list and the note's words are
-// unit-tested (questsTrials.test.mts).
+// gives no steps for the last rewards (Warrior Pike Quests), a "Currently Unknown" step as the quest's last box (owner
+// 2026-12-18: a real step, so the trial stays open); a trial whose steps reach its reward (Crusader's Tests) has none.
+// WIRING ONLY: the list, the step's words and its place are unit-tested (questsTrials.test.mts).
 //
 // No named inner functions in a page.evaluate: the test bundler wraps them in __name (BRANCH_NOTES, Quests tab traps).
 
@@ -11,7 +11,9 @@ import { check, settle } from './appHarness.mjs'
 import { NODE, SEARCH, openQuest, shoot } from './questsSteps.mjs'
 
 const CHIP = '[data-testid="quests-chip-trials"]'
-const UNKNOWN = '[data-testid="quest-steps-unknown"]'
+/** Warrior Pike Quests' last box: the quest's root node, the derived Currently Unknown step */
+const WAR_END = '[data-testid="quest-node"][data-key="r:Warrior Pike Quests"]'
+const unknownBoxes = (page: Page): Promise<number> => page.evaluate(() => [...document.querySelectorAll('[data-testid="quest-node"]')].filter((n) => (n.textContent ?? '').includes('Currently Unknown')).length)
 
 const toList = async (page: Page): Promise<void> => {
   if (await page.$('[data-testid="quests-to-list"]')) await page.click('[data-testid="quests-to-list"]')
@@ -36,18 +38,19 @@ export async function stepTrials(page: Page): Promise<void> {
   await page.mouse.move(0, 0)
   await shoot(page, 'trials-list', '[data-testid="quests-list"]')
   if (await openQuest(page, 'Warrior Pike Quests')) {
-    const note = await settle(() => page.evaluate((s) => document.querySelector(s)?.textContent ?? '', UNKNOWN), (t) => t !== '', { timeoutMs: 10_000 })
+    const end = await settle(() => page.evaluate((s) => document.querySelector(s)?.textContent ?? '', WAR_END), (t) => t !== '', { timeoutMs: 15_000 })
+    const count = (await page.textContent('[data-testid="quest-steps-count"]')) ?? ''
     check(
-      "a trial whose last rewards have no steps ends in a Currently Unknown note naming them, and its page wears the chip",
-      note.startsWith('Currently Unknown') && note.includes("Champion's Mancatcher, Warlord Mancatcher and Pride of the Legion") && (await header(page)).includes('Trial of Cabilis'),
-      note
+      'a trial whose last rewards have no steps ends in a Currently Unknown box, not all done, and its page wears the chip',
+      end.includes('Currently Unknown') && /steps/.test(count) && !/^(\d+) of \1 steps done/.test(count) && (await header(page)).includes('Trial of Cabilis'),
+      `end "${end}"; count "${count}"`
     )
-    await shoot(page, 'trials-unknown', UNKNOWN)
+    await shoot(page, 'trials-unknown', WAR_END)
   } else check('Warrior Pike Quests opens from the trials list', false)
   if (await openQuest(page, "Crusader's Tests")) {
     // its steps drawn first, so the note's absence is not just a page still loading
     await page.waitForSelector(NODE, { timeout: 15_000 })
-    check("a trial whose steps reach its reward (Crusader's Tests, Greenmist) has no Currently Unknown note", (await page.$(UNKNOWN)) === null)
+    check("a trial whose steps reach its reward (Crusader's Tests, Greenmist) has no Currently Unknown box", (await unknownBoxes(page)) === 0)
   } else check("Crusader's Tests opens from the trials list", false)
   await toList(page)
   await page.fill(SEARCH, '')
