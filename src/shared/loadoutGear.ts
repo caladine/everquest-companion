@@ -50,6 +50,11 @@ export interface LoadoutGear extends GearSnapshot {
 export interface LoadoutGearState {
   loadouts: LoadoutGear[]
   pending: GearSnapshot[]
+  /**
+   * The newest export time ever kept. The export file is read again at every startup and character switch, so
+   * without it a loadout or pending export the player forgot came back on the next read (`noteExport`).
+   */
+  seen?: number
 }
 
 /** Every character's, by main's `characterId`. */
@@ -121,7 +126,7 @@ const newestFirst = <T extends { at: number }>(list: T[]): T[] => list.sort((a, 
 
 export function normalizeLoadoutGearState(raw: unknown): LoadoutGearState {
   if (raw === null || typeof raw !== 'object') return EMPTY_LOADOUT_GEAR
-  const { loadouts, pending } = raw as { loadouts?: unknown; pending?: unknown }
+  const { loadouts, pending, seen: seenAt } = raw as { loadouts?: unknown; pending?: unknown; seen?: unknown }
   const byKey = new Map<string, LoadoutGear>()
   for (const l of Array.isArray(loadouts) ? loadouts : []) {
     const ok = normalizeLoadout(l)
@@ -139,7 +144,14 @@ export function normalizeLoadoutGearState(raw: unknown): LoadoutGearState {
     seen.add(ok.at)
     waiting.push(ok)
   }
-  return { loadouts: newestFirst([...byKey.values()]).slice(0, LOADOUTS_CAP), pending: newestFirst(waiting).slice(0, PENDING_CAP) }
+  return withSeen({ loadouts: newestFirst([...byKey.values()]).slice(0, LOADOUTS_CAP), pending: newestFirst(waiting).slice(0, PENDING_CAP) }, seenAt)
+}
+
+/** `seen`: the stored one or the newest export kept, whichever is later; absent while nothing was ever kept. */
+function withSeen(kept: LoadoutGearState, raw: unknown): LoadoutGearState {
+  const stored = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0
+  const newest = Math.max(stored, ...kept.loadouts.map((l) => l.at), ...kept.pending.map((p) => p.at))
+  return newest > 0 ? { ...kept, seen: newest } : kept
 }
 
 export function normalizeLoadoutGearStore(raw: unknown): LoadoutGearStore {
@@ -160,12 +172,13 @@ export function withCharacter(store: LoadoutGearStore, who: string, state: Loado
 // ---- the moves ------------------------------------------------------------------------------------------------
 
 /**
- * An export was read: keep it as pending, unless that very export (its time) is already kept, filed or not.
- * The same state object comes back when nothing changed, so the caller writes only on a change.
+ * An export was read: keep it as pending, unless it is no newer than the newest export ever kept (`seen`): that very
+ * file read again (a startup, a switch back), kept or filed or FORGOTTEN, is not news. The same state object comes
+ * back when nothing changed, so the caller writes only on a change.
  */
 export function noteExport(state: LoadoutGearState, snap: GearSnapshot): LoadoutGearState {
-  if (state.loadouts.some((l) => l.at === snap.at) || state.pending.some((p) => p.at === snap.at)) return state
-  return normalizeLoadoutGearState({ loadouts: state.loadouts, pending: [snap, ...state.pending] })
+  if (snap.at <= (state.seen ?? 0) || state.loadouts.some((l) => l.at === snap.at) || state.pending.some((p) => p.at === snap.at)) return state
+  return normalizeLoadoutGearState({ ...state, pending: [snap, ...state.pending] })
 }
 
 /**
@@ -178,14 +191,15 @@ export function fileExport(state: LoadoutGearState, at: number, classes: readonl
   const pending = state.pending.filter((p) => p.at !== at)
   const k = loadoutKey(classes)
   const had = state.loadouts.find((l) => loadoutKey(l.classes) === k)
-  if (had !== undefined && had.at >= at) return normalizeLoadoutGearState({ loadouts: state.loadouts, pending })
+  if (had !== undefined && had.at >= at) return normalizeLoadoutGearState({ ...state, pending })
   const loadouts = [...state.loadouts.filter((l) => l !== had), { ...snap, classes: [...classes] }]
-  return normalizeLoadoutGearState({ loadouts, pending })
+  return normalizeLoadoutGearState({ ...state, loadouts, pending })
 }
 
 /** Forget a filed loadout (by `loadoutKey`) or a pending export (by its time). */
 export function forgetGear(state: LoadoutGearState, what: { loadout?: string; pending?: number }): LoadoutGearState {
   return normalizeLoadoutGearState({
+    ...state,
     loadouts: state.loadouts.filter((l) => loadoutKey(l.classes) !== what.loadout),
     pending: state.pending.filter((p) => p.at !== what.pending)
   })

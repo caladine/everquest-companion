@@ -27,7 +27,7 @@ import {
   type GearSnapshot,
   type LoadoutGearState
 } from '../src/shared/loadoutGear'
-import { cellText, defaultHeldColumns, DEFAULT_HELD_COLUMNS, filterHeld, HELD_COLUMNS, judge, type JudgedItem } from '../src/renderer/src/features/inventory/heldItems'
+import { cellText, DEFAULT_HELD_COLUMNS, filterHeld, HELD_COLUMNS, judge, SOCKET_LANE, withLoadouts, type JudgedItem } from '../src/renderer/src/features/inventory/heldItems'
 
 const H = 3_600_000
 const T0 = Date.UTC(2026, 11, 18, 12)
@@ -149,10 +149,9 @@ test('the tags: each item names the loadouts wearing it, matched on its name wit
   assert.equal(gearItemKey('Cloak of Flames +7 (Exaltation)'), 'cloak of flames +7')
 })
 
-test('Equipped in: a picker column, a default once a loadout is remembered, and a filter that counts', () => {
+test('Equipped in: a picker column, not a default (the defaults fit 1100 px), and a filter that counts', () => {
   assert.ok(HELD_COLUMNS.includes('loadouts'))
-  assert.deepEqual(defaultHeldColumns(false), DEFAULT_HELD_COLUMNS)
-  assert.deepEqual(defaultHeldColumns(true), [...DEFAULT_HELD_COLUMNS, 'loadouts'])
+  assert.ok(!DEFAULT_HELD_COLUMNS.includes('loadouts'))
   const row = (name: string, loadouts?: JudgedItem['loadouts']): JudgedItem => ({
     ...judge({ id: `bags|${name}`, name, item: name, lane: 'bags', count: 1, spots: [], hosts: [] }, undefined, new Map(), new Map()),
     ...(loadouts === undefined ? {} : { loadouts })
@@ -163,4 +162,30 @@ test('Equipped in: a picker column, a default once a loadout is remembered, and 
   const view = filterHeld(items, { query: '', place: null, use: 'loadout' })
   assert.deepEqual(view.shown.map((i) => i.name), ['Sword'])
   assert.equal(filterHeld(items, { query: '', place: null, use: null }).uses.get('loadout'), 1)
+})
+
+test('a row is tagged by the item it is: a spare copy is, a socket\'s content and an exaltation or ornament never are', () => {
+  let s = noteExport(EMPTY_LOADOUT_GEAR, { at: T0, slots: [{ slot: 'face', name: 'Polished Mithril Mask' }] })
+  s = fileExport(s, T0, ['WAR', 'BER'])
+  const tags = loadoutTags(s)
+  const row = (name: string, lane: string, gem?: 'Exaltation' | 'Ornament'): JudgedItem =>
+    judge({ id: `${lane}|${name}`, name, item: name, lane, count: 1, spots: [], hosts: [], ...(gem === undefined ? {} : { gem }) }, undefined, new Map(), new Map())
+  assert.equal(gearItemKey('Polished Mithril Mask (Exaltation)'), gearItemKey('Polished Mithril Mask'), 'the key alone cannot tell them apart')
+  assert.deepEqual(withLoadouts(row('Polished Mithril Mask', 'bank'), tags).loadouts?.map((t) => t.label), ['WAR/BER'])
+  assert.equal(withLoadouts(row('Polished Mithril Mask (Exaltation)', 'keyring', 'Exaltation'), tags).loadouts, undefined, 'a spare exaltation is not the worn mask')
+  assert.equal(withLoadouts(row('Polished Mithril Mask', SOCKET_LANE), tags).loadouts, undefined)
+})
+
+test('a forgotten loadout or pending export stays forgotten when the same export file is read again', () => {
+  const read = snap(T0, 'Sword')
+  let s = fileExport(noteExport(EMPTY_LOADOUT_GEAR, read), T0, ['WAR', 'CLR'])
+  s = forgetGear(s, { loadout: loadoutKey(['WAR', 'CLR']) })
+  assert.equal(s.seen, T0, 'forgetting keeps the newest export time')
+  assert.equal(noteExport(s, read), s, 'the next startup reads the same file: not kept again')
+  let p = noteExport(s, snap(T0 + H, 'Axe'))
+  p = forgetGear(p, { pending: T0 + H })
+  assert.equal(noteExport(p, snap(T0 + H, 'Axe')), p, 'nor a forgotten pending export')
+  assert.equal(noteExport(p, snap(T0 + 2 * H, 'Axe')).pending.length, 1, 'a newer export is')
+  assert.equal(normalizeLoadoutGearState({ loadouts: [], pending: [], seen: T0 }).seen, T0, 'kept in the store')
+  assert.equal(normalizeLoadoutGearState({ loadouts: [], pending: [], seen: 'x' }).seen, undefined)
 })

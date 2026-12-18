@@ -13,7 +13,10 @@
  *   - a column's grip resizes it, the width survives a reload, a double-click and the picker's reset put it back;
  *   - the four price columns (Vendor and Manual by default, Wiki and Bazaar in the picker) read the merchants' best
  *     sale or offer, the wiki's merchant value and his own Auction House sale, the defaults fit 1100 px, and a price
- *     typed in a Manual cell lands in the Auction House watchlist (the values: tests/itemPrice.test.mts).
+ *     typed in a Manual cell lands in the Auction House watchlist (the values: tests/itemPrice.test.mts);
+ *   - what each loadout has equipped (fork #43): a `/who` then an export files the worn slots under the loadout, the
+ *     Equipped in column (picker only: the defaults fit 1100 px) names it, its use button lists it and stays drawn
+ *     while pressed after Forget (the rules: tests/loadoutGear.test.mts).
  *
  * Run: `npm run test:e2e -- inventory-tab`. `EQ_E2E_SHOTS=<folder>` takes pictures; `EQ_E2E_INVENTORY=<file>`
  * lists another export instead (pictures only, no counts checked).
@@ -56,6 +59,7 @@ const LISTED = 12
 const ALL = LISTED + 45
 
 let APP: ElectronApplication | null = null
+let LOG: FixtureLog | null = null
 
 /**
  * "No known use" moves with the wiki (Minotaur Blood was its example until its page took the Ingredient category,
@@ -395,6 +399,51 @@ async function stepDoors(p: Page): Promise<void> {
   check('with a way back to Character', (await text(p, at('inventory-back'))).toLowerCase().includes('back to character'))
 }
 
+/**
+ * WHAT EACH LOADOUT HAS EQUIPPED (fork #43): the player's own `/who` row, then the export rewritten, files its worn
+ * slots under PAL/MNK/ENC; the Equipped in column is not a default (the defaults stay as they fit 1100 px) and, picked,
+ * names the loadout on the worn crown (never on the exaltation socketed in it); the use button lists it, and stays
+ * pressed and drawn after the loadout is forgotten.
+ */
+async function stepLoadouts(p: Page): Promise<void> {
+  if (LOG === null) return
+  check('no loadout remembered before a /who', (await text(p, at('inventory-loadouts-chip'))) === 'Loadouts (0)', await text(p, at('inventory-loadouts-chip')))
+  LOG.append('[50 PAL/MNK/ENC] Primitive (Dark Elf)  ZONE: East Freeport (freportn)')
+  await new Promise((r) => setTimeout(r, 1_500))
+  writeFileSync(join(LOG.installDir, 'Primitive_freeport-Inventory.txt'), DUMP)
+  const chip = await settle(() => text(p, at('inventory-loadouts-chip')), (t) => t === 'Loadouts (1)', { timeoutMs: 30_000 })
+  if (!check('the export after a /who is filed under its loadout', chip === 'Loadouts (1)', chip)) return
+  await p.click(at('inventory-columns-toggle'))
+  const reset = p.locator(at('inventory-columns-reset'))
+  if ((await reset.getAttribute('aria-disabled')) !== 'true') await reset.click()
+  await p.keyboard.press('Escape')
+  check('Equipped in is not a default column', (await countOf(p, at('inventory-sort-loadouts'))) === 0)
+  await pick(p, ['loadouts'])
+  check('…and the picker draws it', await appears(p, at('inventory-sort-loadouts'), 8_000))
+  const crown = await settle(() => rowOf(p, 'Crown of Rile').locator(at('inventory-loadouts')).innerText().then((t) => t.trim()), (t) => t === 'PAL/MNK/ENC', { timeoutMs: 10_000 })
+  check('the worn crown is Equipped in PAL/MNK/ENC', crown === 'PAL/MNK/ENC', crown)
+  const gem = (await rowOf(p, 'Batfang Headband').locator(at('inventory-loadouts')).innerText()).trim()
+  check('the exaltation in its socket is not', gem === '', gem)
+  await shoot(p, '10-loadouts', 1100)
+  check('the use button counts it', (await text(p, at('inventory-use-chip-loadout'))) === 'Equipped in a loadout (1)', await text(p, at('inventory-use-chip-loadout')))
+  await p.click(at('inventory-use-chip-loadout'))
+  check('…and lists it', (await counted(p, `1 of ${String(ALL)}`)).startsWith('1 of') && (await rowOf(p, 'Crown of Rile').count()) === 1, await text(p, COUNT))
+  await p.click(at('inventory-loadouts-chip'))
+  const listed = await text(p, at('inventory-loadouts-list'))
+  check('the Loadouts list names it and says how to add one', listed.includes('PAL/MNK/ENC') && listed.includes('/who'), listed.replace(/\n/g, ' | '))
+  await shoot(p, '10-loadouts-list', 1100)
+  await p.click(at('inventory-loadouts-back'))
+  const gone = await settle(() => text(p, at('inventory-loadouts-chip')), (t) => t === 'Loadouts (0)', { timeoutMs: 8_000 })
+  check('Forget takes it off', gone === 'Loadouts (0)', gone)
+  // the emptied list has nothing focused for Escape to reach: its backdrop closes it
+  await p.locator('.MuiPopover-root .MuiBackdrop-root').click({ position: { x: 5, y: 5 } })
+  await settle(() => countOf(p, at('inventory-loadouts-list')), (n) => n === 0, { timeoutMs: 5_000 })
+  const pressed = await countOf(p, `${at('inventory-use-chip-loadout')}[aria-pressed="true"]`)
+  check('the pressed use button stays drawn with nothing left to list', pressed === 1 && (await counted(p, `0 of ${String(ALL)}`)).startsWith('0 of'), `${String(pressed)}; ${await text(p, COUNT)}`)
+  await p.click(at('inventory-clear-filters'))
+  check('Clear filters lists everything again, and the button goes', (await counted(p, `${String(ALL)} of ${String(ALL)}`)).startsWith(String(ALL)) && (await countOf(p, at('inventory-use-chip-loadout'))) === 0)
+}
+
 /** Pictures of another export: the widest table at two window widths. */
 async function tour(p: Page): Promise<void> {
   await settle(() => text(p, at('inventory-use-chip-none')), (t) => !t.includes('…'), { timeoutMs: 60_000 })
@@ -420,6 +469,7 @@ async function main(): Promise<void> {
   buildIfStale()
   const other = process.env.EQ_E2E_INVENTORY
   const log = stageFixture('e2e-copy.log', { inventory: 'Primitive_freeport-Inventory.txt' })
+  LOG = log
   writeFileSync(join(log.installDir, 'Primitive_freeport-Inventory.txt'), other === undefined ? DUMP : readFileSync(other))
   if (other === undefined) prices(log)
   try {
@@ -432,7 +482,7 @@ async function main(): Promise<void> {
         if (m.type() === 'error') errors.push(m.text())
       })
       page.on('pageerror', (e) => errors.push(String(e)))
-      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepCurrencies, stepUsedFor, stepResize, stepDoors] : [tour])
+      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepCurrencies, stepUsedFor, stepResize, stepDoors, stepLoadouts] : [tour])
       check('no renderer console errors', errors.length === 0, errors.slice(0, 3).join(' | '))
       await dumpArtifacts(page, failures.length ? 'inventory-tab-FAIL' : 'inventory-tab-pass')
     } finally {

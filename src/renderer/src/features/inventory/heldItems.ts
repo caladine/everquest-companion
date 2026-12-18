@@ -22,7 +22,7 @@ import { matchWords } from '../../../../shared/searchTerms'
 import { priceCell, priceEach, type PriceColumn, type PriceFacts } from '../../../../shared/itemPrice'
 import type { SortValue } from '../../../../shared/tableSort'
 import type { HeldMark } from './keepMarks'
-import type { LoadoutTag } from '../../../../shared/loadoutGear'
+import { gearItemKey, type LoadoutTag } from '../../../../shared/loadoutGear'
 
 /** The place of what sits in a socket. */
 export const SOCKET_LANE = 'socket'
@@ -122,6 +122,17 @@ export function judge(it: HeldItem, facts: ItemRowFacts | undefined, epicIndex: 
   return { ...it, facts, epics, quests, uses: ready ? usesOf(facts, ctx) : [], mark: marks.get(it.item.toLowerCase()), searchKey: words.join('\n').toLowerCase() }
 }
 
+/**
+ * The remembered loadouts wearing it (fork #43; `loadoutTags`). A socket's content is not worn, the item it is in is;
+ * and an exaltation or ornament is not the item it is named after: `gearItemKey` drops ` (Exaltation)`, so a spare
+ * `Polished Mithril Mask (Exaltation)` in storage would otherwise read as equipped wherever the mask is worn.
+ */
+export function withLoadouts(it: JudgedItem, tags: ReadonlyMap<string, readonly LoadoutTag[]>): JudgedItem {
+  if (it.lane === SOCKET_LANE || it.gem !== undefined) return it
+  const loadouts = tags.get(gearItemKey(it.name))
+  return loadouts === undefined ? it : { ...it, loadouts }
+}
+
 /** What the use buttons filter by: a use, the player's own mark, or equipped in a remembered loadout (fork #43). */
 export type UseFilter = ItemUse | HeldMark | 'loadout'
 const USE_FILTERS: readonly UseFilter[] = [...ITEM_USES, 'keep', 'junk', 'loadout']
@@ -199,11 +210,11 @@ export const HELD_COLUMN_LABEL: Readonly<Record<HeldCol, string>> = {
   mark: 'Mark'
 }
 
+/**
+ * The columns drawn while none are chosen; they fit a 1100 px window. Equipped in (fork #43) is in the picker only:
+ * as a default it made the table scroll 82 px sideways at 1100 with the Item at its floor (inventory-tab e2e).
+ */
 export const DEFAULT_HELD_COLUMNS: readonly HeldColumn[] = ['use', 'where', 'count', 'vendor', 'manual']
-const WITH_LOADOUTS: readonly HeldColumn[] = [...DEFAULT_HELD_COLUMNS, 'loadouts']
-
-/** The columns drawn while none are chosen: Equipped in joins them once a loadout is remembered (fork #43). */
-export const defaultHeldColumns = (hasLoadouts: boolean): readonly HeldColumn[] => (hasLoadouts ? WITH_LOADOUTS : DEFAULT_HELD_COLUMNS)
 
 /** The price columns (shared/itemPrice.ts), each its own source. */
 export const isPriceColumn = (c: HeldCol): c is PriceColumn => c === 'vendor' || c === 'wiki' || c === 'bazaar' || c === 'manual'

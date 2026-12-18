@@ -11202,4 +11202,18 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
 - Filing runs only while the Inventory tab is mounted (useHeldItems); pending exports wait in the store until then.
 - Store: settings key `loadoutGear` by `characterId`, additive (the `buffCastOn` precedent); push `loadoutGear:changed` to the
   main window. A loadout's key is its sorted class set (`loadoutKey`); its label keeps the `/who` order of its newest export.
-- Tags match on `gearItemKey` (name with its ` +N`, ` +0` dropped, `*` and ` (Exaltation)` off). A socket row is never tagged.
+- Tags match on `gearItemKey` (name with its ` +N`, ` +0` dropped, `*` and ` (Exaltation)` off). A socket row is never tagged,
+  nor an exaltation or ornament row (`heldItems.ts withLoadouts`: the key alone cannot tell `X (Exaltation)` from `X`).
+- TRAP: the startup read in `attachCharacter` runs BEFORE `onCharacter` (session.ts `storeThenSignal`), so it must not push
+  `loadoutGear:changed`: the window would join the new character's export to the OLD character's combo intervals and
+  file it under the wrong loadout (main files under `activeCharId()`, already the new one). `noteInventoryGear(..,
+  announce)` is false there; the window asks again on `onCharacter`. Watch reads and the manual Reload push.
+- `seen` (the newest export time ever kept) makes Forget stick: the same export file is read again at every startup and
+  switch, and was kept again as pending (then filed again). `noteExport` takes only an export newer than `seen`.
+- Equipped in is a picker column only: as a default the 1100 px table scrolled 82 px sideways (inventory-tab e2e
+  `stepLoadouts`, which plays a `/who` and rewrites the export).
+- KNOWN GAP (review 2026-12-18): "inference never files" holds only once the engine has cut the swap. Filing is done at
+  once, against the OPEN interval: an export after a silent swap and before any new evidence lands on the open interval
+  stated by the last `/who`, so it is filed under the old loadout. A real guard needs the `/who` row times (the combo
+  snapshot does not carry them) or filing only exports bracketed by agreeing statements. Deferred filing (tab not
+  mounted) also joins against intervals recomputed since, where a boundary's own window may straddle the export.

@@ -33,7 +33,7 @@ import { CountChips, type CountChip } from './CountChips'
 import {
   cellText,
   cellTitle,
-  defaultHeldColumns,
+  DEFAULT_HELD_COLUMNS,
   filterHeld,
   HELD_COLUMN_LABEL,
   HELD_COLUMNS,
@@ -231,7 +231,7 @@ const USE_TITLE: Partial<Record<UseFilter, string>> = {
   loadout: 'Items a remembered loadout had equipped in its last export'
 }
 
-/** `loadouts`: a remembered loadout exists, so its button shows (fork #43). */
+/** `loadouts`: a remembered loadout exists or its button is pressed, so the button shows (fork #43). */
 function useChips(view: HeldView, judged: boolean, loadouts: boolean): { places: CountChip[]; uses: CountChip[] } {
   return useMemo(() => {
     const mine = (u: UseFilter): boolean => u === 'keep' || u === 'junk' || u === 'loadout'
@@ -257,8 +257,7 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
   // The table's dragged widths: the table reads them, the Columns picker forgets them (one key, two readers in step).
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.inventory)
   const chosen = useMemo(() => readInventoryColumns(stored), [stored])
-  const fallback = defaultHeldColumns(remembered)
-  const picked = chosen ?? fallback
+  const picked = chosen ?? DEFAULT_HELD_COLUMNS
   const sort = useColumnSort(TABLE_SORT_KEYS.inventory, SORT)
   const scrollRef = useRef<HTMLDivElement>(null)
   const typed = useDeferredValue(query)
@@ -273,7 +272,9 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
     setPrice
   )
   const columns = useMemo(() => withCurrencyCells(itemColumns, picked.filter(isCurrencyColumn), currencies.never), [itemColumns, picked, currencies.never])
-  const chips = useChips(view, judged, remembered)
+  // The button stays while it is pressed, so a filter left on after the last loadout is forgotten (or on a character
+  // with none) is never an empty list with nothing on screen saying why (AGENTS.md, NOTHING IS HIDDEN).
+  const chips = useChips(view, judged, remembered || use === 'loadout')
   useHistoryScroll('inventory', 'scroll', scrollRef, rows.length > 0)
   const open = useCallback((it: JudgedItem) => onOpenLoot(it.item), [onOpenLoot])
 
@@ -306,8 +307,8 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
                 options={INVENTORY_COLUMNS}
                 optionLabel={(c: InventoryColumn) => inventoryColumnLabel(c)}
                 chosen={chosen}
-                fallback={fallback}
-                resetLabel={remembered ? 'Back to Used for, Where, Count, Vendor, Manual and Equipped in' : 'Back to Used for, Where, Count, Vendor and Manual'}
+                fallback={DEFAULT_HELD_COLUMNS}
+                resetLabel="Back to Used for, Where, Count, Vendor and Manual"
                 toggle={(base, c) => toggleInOrder(INVENTORY_COLUMNS, base, c)}
                 onChange={(next) => setStored(next === null ? null : JSON.stringify(next))}
                 action={{ label: RESET_WIDTHS_LABEL, testId: 'inventory-reset-widths', disabled: !widths.resized, onClick: widths.resetAll }}
