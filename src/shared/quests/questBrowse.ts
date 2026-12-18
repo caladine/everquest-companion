@@ -12,6 +12,9 @@
 // 2026-12-02): not listed, not counted in `scope`, not in the facet counts. A pinned one stays listed; a
 // bare `{{Delete}}` stays listed (the UI marks it).
 //
+// TRIALS OF CABILIS (Malkil 2026-12-18, questTrials.ts): a row tag and a chip like the epics', from a curated list
+// keyed by page; no era exception (the trials are Kunark quests and follow the era rule like any other).
+//
 // PINNED = FAVORITE (owner, 2026-12-04; questFavorites.ts): the star's stored list. "Favorites only" lists
 // the favorites alone.
 
@@ -23,6 +26,7 @@ import { questOutOfEra } from '../questEra'
 import type { QuestEntry } from '../types'
 import type { QuestDetail, QuestDetailIndex } from './types'
 import type { QuestHereMatch } from './questHere'
+import { isCabilisTrial } from './questTrials'
 import { questHiddenByDefault, questWikiDeletedHasReason, questWikiDeletedLabel, questWikiDeletedReason } from './questWikiDeleted'
 
 // ---- classes ----------------------------------------------------------------------------------
@@ -133,6 +137,8 @@ export interface QuestFilters {
   minLevel: number | null
   maxLevel: number | null
   epic: boolean
+  /** "Trials of Cabilis": only the Iksar class trials (questTrials.ts; Malkil 2026-12-18); absent / false = any */
+  trials?: boolean
   repeatable: boolean
   exp: boolean
   steps: boolean
@@ -158,6 +164,7 @@ export const EMPTY_QUEST_FILTERS: QuestFilters = {
   minLevel: null,
   maxLevel: null,
   epic: false,
+  trials: false,
   repeatable: false,
   exp: false,
   steps: false,
@@ -184,6 +191,7 @@ export function sanitizeQuestFilters(raw: unknown): QuestFilters {
     minLevel: level(r.minLevel),
     maxLevel: level(r.maxLevel),
     epic: bool(r.epic),
+    trials: bool(r.trials),
     repeatable: bool(r.repeatable),
     exp: bool(r.exp),
     steps: bool(r.steps),
@@ -238,9 +246,15 @@ interface RowFacts {
   pinned: boolean
 }
 
-function flagsMatch(q: QuestEntry, f: QuestFilters, facts: RowFacts): boolean {
+/** The tag chips: Favorites only, Epic quests, Trials of Cabilis. */
+function tagsMatch(q: QuestEntry, f: QuestFilters, facts: RowFacts): boolean {
   if (f.favorites && !facts.pinned) return false
   if (f.epic && !facts.epic) return false
+  return f.trials !== true || isCabilisTrial(q)
+}
+
+function flagsMatch(q: QuestEntry, f: QuestFilters, facts: RowFacts): boolean {
+  if (!tagsMatch(q, f, facts)) return false
   if (f.repeatable && q.repeatable !== true) return false
   if (f.exp && q.expReward !== true) return false
   return !f.steps || (facts.detail?.steps?.length ?? 0) > 0
@@ -271,6 +285,8 @@ export interface QuestBrowseRow {
   quest: QuestEntry
   pinned: boolean
   epic: boolean
+  /** one of the Trials of Cabilis (questTrials.ts): the row's "Trial of Cabilis" label */
+  trial?: true
   /** set when the quest is out of era (listed only under the Epic chip): "Dec 8" */
   lock?: string
   /** the item the search matched, when it matched no name, giver or zone */
@@ -373,6 +389,7 @@ function rowOf(q: QuestEntry, run: BrowseRun): QuestBrowseRow | null | undefined
     quest: q,
     pinned,
     epic,
+    ...(isCabilisTrial(q) ? { trial: true as const } : {}),
     rank: hit.rank,
     ...(out ? { lock: questLockLabel(q.eraTag, run.now) } : {}),
     ...(hit.item === undefined ? {} : { hit: hit.item }),

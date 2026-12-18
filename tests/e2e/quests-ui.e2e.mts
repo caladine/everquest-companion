@@ -3,7 +3,8 @@
  * the list's foot linking eqlwiki.com, the ONE Factions panel on the quest page and the Plan ("Needs" a section
  * of its own, a need per line), the side panel's header doors and its edge, full width and dock below, and an
  * item shown by its real name. WIRING ONLY (WORKFLOW.md, "What belongs in e2e"); the logic is unit-tested
- * (questsFactionPanel, dockPanel, questsEpicsBanner, questPackSpelling). Steps: questUiSteps.mts.
+ * (questsFactionPanel, dockPanel, questsEpicsBanner, questPackSpelling). Steps: questUiSteps.mts. Also the Trials of
+ * Cabilis chip, row label and Currently Unknown note (2026-12-18, questTrialsSteps.mts).
  *
  * Run: `npm run test:e2e -- quests-ui`. Set `EQ_E2E_SHOTS=<folder>` for screenshots to look at; nothing asserts on them.
  */
@@ -15,6 +16,7 @@ import { makeUserData, mainWindow, removeUserData } from './appWindow.mjs'
 import { launchOnFixture, stageFixture, type FixtureLog } from './logFixture.mjs'
 import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { stepEpicsBanner, stepFactionPanel, stepFootLink, stepFullerRedirect, stepGuideDock, stepKunarkGiveMerge, stepMetNeeds, stepPlanFactionPanel, stepRealNames } from './questUiSteps.mjs'
+import { stepTrials } from './questTrialsSteps.mjs'
 
 /** The quests spec's faction dump (quests.e2e.mts), so a need reads met or not met. */
 function stageFactionDump(log: FixtureLog): void {
@@ -46,6 +48,7 @@ async function main(): Promise<void> {
       if (!(await openTab(page))) throw new Error('the Quests tab never listed quests - nothing below can be asserted')
       await stepEpicsBanner(page)
       await stepFootLink(page)
+      await stepTrials(page)
       await stepRealNames(page)
       await stepFactionPanel(page)
       await stepGuideDock(page)
