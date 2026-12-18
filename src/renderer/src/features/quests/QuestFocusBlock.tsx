@@ -160,7 +160,7 @@ function ToLine({ f, n, data, links }: FocusProps): JSX.Element | null {
   return (
     <Box data-testid="quest-focus-to" sx={{ mt: 1, fontSize: 13 }}>
       <Box component="span" sx={dim}>{`${to.word}: `}</Box>
-      {to.who !== undefined && <NameLink text={to.who} onOpen={() => links.onOpenNpc(to.who ?? '')} />}
+      {to.who !== undefined && <NameLink text={to.whoShown ?? to.who} onOpen={() => links.onOpenNpc(to.who ?? '')} />}
       {to.who !== undefined && questZoneList(to).length > 0 && ' · '}
       {questZoneList(to).length > 0 && <ZoneNameLinks at={to} onOpen={links.onOpenZone} />}
       {way !== undefined && (

@@ -18,6 +18,7 @@ import { nodeSel, openQuest } from './questsSteps.mjs'
 import { stepLargest } from './questEarlierLargeSteps.mjs'
 import { capture, resize, type App } from './questEarlierShots.mjs'
 import { stepOneOf, stepPlanOptional, stepWays } from './questWaysSteps.mjs'
+import { stepKaiaren } from './questKaiarenSteps.mjs'
 import { stepGrab, stepGrabOverlay } from './questGrabSteps.mjs'
 
 const MONK = 'Monk Epic Quest'
@@ -207,6 +208,7 @@ async function firstRun(log: FixtureLog, userData: string): Promise<void> {
     if (!check('the Monk Epic Quest opens', await openEpic(page))) throw new Error('nothing below can be asserted')
     await stepWays(app.app, page)
     await stepOnePlace(page)
+    await stepKaiaren(app.app, page)
     await capture(app.app, page, 'monk-graph-2300')
     await page.click('[data-testid="quest-mode-list"]')
     await capture(app.app, page, 'monk-list-2300')

@@ -23,7 +23,7 @@ import { logFactionLine, logFactionWords } from '@shared/quests/questLogHits'
 import { nodeTickKeys, nodeTickOf, ticksFull } from '@shared/quests/questProgressStore'
 import { formatQuestLoc, questLocNumbers, standingFor } from '@shared/quests/questPageView'
 import { questConWord, questGateSure, questGateYou, questPointsWords } from '@shared/quests/questFactionCon'
-import type { QuestEvidence, QuestLogFaction, QuestProgressState } from '@shared/quests/types'
+import type { QuestEvidence, QuestLoc, QuestLogFaction, QuestProgressState } from '@shared/quests/types'
 import { questNodeWay } from '@shared/quests/questWay'
 import { questZoneList } from '@shared/quests/questZoneWords'
 import { questNpcPage } from '@shared/quests/questWikiPage'
@@ -156,12 +156,15 @@ function NpcOrSources(b: BodyProps): JSX.Element | null {
   )
 }
 
+/** The NPC record's spot, unless the step states its own (two NPCs of one name, Monk Epic's Kaiaren: questNpcQualifier.ts). */
+const npcRecordLoc = (n: QuestGraphNode, data: QuestTabData): QuestLoc | undefined => (n.npc === undefined || questNodeWay(n, data)?.from === 'step' ? undefined : data.npcs[n.npc]?.loc)
+
 function Npc({ n, data, links }: BodyProps): JSX.Element | null {
   if (n.npc === undefined) return null
   const npc = n.npc
   const info = data.npcs[npc]
   const zone = info?.zones?.[0]
-  const loc = formatQuestLoc(info?.loc)
+  const at = npcRecordLoc(n, data)
   return (
     <Section title={n.kind === 'kill' ? 'Kill' : 'NPC'}>
       <NameLink text={npc} onOpen={() => links.onOpenNpc(npc)} />
@@ -173,11 +176,11 @@ function Npc({ n, data, links }: BodyProps): JSX.Element | null {
         </>
       )}
       {info?.level !== undefined && <Box component="span" sx={dim}>{` · L${info.level}`}</Box>}
-      {loc !== undefined && info?.loc !== undefined && (
+      {at !== undefined && (
         <Box component="span" sx={dim}>
           {' · loc '}
-          <CopyLoc loc={questLocNumbers(info.loc)} mob={npc} {...(zone === undefined ? {} : { zone })} testId="quest-node-npc-loc">
-            {loc}
+          <CopyLoc loc={questLocNumbers(at)} mob={npc} {...(zone === undefined ? {} : { zone })} testId="quest-node-npc-loc">
+            {formatQuestLoc(at)}
           </CopyLoc>
         </Box>
       )}
