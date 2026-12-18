@@ -100,3 +100,17 @@ test('the route scores a melee weapon stating RANGE as the stat item it is there
   const [cand] = candidatePool({ classes: ['CLR'], role: 'dps', eraOnly: false }, corpora)
   assert.equal(cand.score, roleValue(DAGGER, 'dps', { slot: 'CHEST', classes: ['CLR'] }))
 })
+
+test('CELESTIAL FISTS: the equip advisory weighs a banked weapon for a bare hand against the fists worn in Hands (Malkil, 2026-12-18)', () => {
+  const fists = row({ key: 'celestial fists', name: 'Celestial Fists', slots: ['HANDS'], skill: 'Hand to Hand', stats: { DMG: 22, DELAY: 26, STR: 20 } })
+  const weak = row({ key: 'weak fist', name: 'Weak Fist', slots: ['PRIMARY', 'SECONDARY'], skill: 'Hand to Hand', stats: { DMG: 10, DELAY: 26 } })
+  const strong = row({ key: 'strong fist', name: 'Strong Fist', slots: ['PRIMARY', 'SECONDARY'], skill: 'Hand to Hand', stats: { DMG: 40, DELAY: 20 } })
+  const byKey = new Map([fists, weak, strong].map((r) => [r.key, r]))
+  const monk = { role: 'dps' as const, classes: ['MNK' as const] }
+  const advice = (banked: GearRow): string[] => {
+    const keys = ownedKeysOf(new Map([[fists.key, own({ facts: [at('equipped')] })], [banked.key, own({ facts: [at('bank')] })]]))
+    return ownedUpgrades(keys, byKey, ownedSide(keys, byKey, monk), monk).map((u) => `${u.name} ${u.slot}`)
+  }
+  assert.deepEqual(advice(weak), [], 'a weaker ratio than the fists is no upgrade for a hand they swing in')
+  assert.ok(advice(strong).some((a) => a.startsWith('Strong Fist')), advice(strong).join(' | '))
+})
