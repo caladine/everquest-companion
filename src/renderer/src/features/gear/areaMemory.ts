@@ -85,6 +85,8 @@ import {
   type GearWeaponPick
 } from './gearFilter'
 import { GEAR_ZONE_STEMS } from './gearZones'
+import { savedName, type AliasAware } from '../../../../shared/characterAliases'
+import { sameClasses } from '../planner/plannerClasses'
 
 // ---- the tier table ---------------------------------------------------------------------------
 
@@ -160,6 +162,14 @@ export const AREA_FORM_TIER = {
    * silently re-filter the other. The SHAPE is shared (`useFollowingClasses`) - the state is not.
    */
   'eq.spells.classes': 'restart',
+  // ---- the Pet Den ----
+  /**
+   * The Pet Den's classes SET BY HAND per character, or absent while it follows detection (Malkil,
+   * 2026-12-18: "allow the user to override their character's classes by selecting them manually").
+   * Its own key: the Pet Den's slot count, class rule and pet spells read it, and nothing else does,
+   * so a pick here never re-filters Gear or the Spellbook. The SHAPE is `useFollowingClasses`'.
+   */
+  'eq.pets.classes': 'restart',
   // ---- the Alt. Advancement tab ----
   /**
    * The class combo the tab is PLANNING for, or absent while it follows detection. Session-scoped:
@@ -406,6 +416,47 @@ export function readClassPins(
 ): GearClassPins | null {
   if (raw === null && key === 'eq.planner.classPins') return readLegacy()
   return sanitizeGearClassPins(raw)
+}
+
+/** What one surface's class pick reads for one character (`useFollowingClasses`). */
+export interface ClassPinRead {
+  /** the classes the surface reads for: the pin, else detection */
+  classes: ClassAbbr[]
+  /** true while no pin applies, so detection is read live */
+  following: boolean
+  /** the detected classes, when pinned to a different list and detection knows any */
+  offer: ClassAbbr[] | null
+}
+
+/**
+ * THE RESOLUTION, PURE: the character's own pin (read under `savedName`, so an alias's older pin
+ * still reads), else the `'*'` every-character fallback, else detection. A pinned EMPTY list is a
+ * pin (the absent-is-not-empty rule above); `who` null reads the `'*'` entry only.
+ */
+export function readClassPin(pins: GearClassPins | null, who: AliasAware | null, detected: ClassAbbr[]): ClassPinRead {
+  const pinned = pins === null ? null : (pins[who === null ? '*' : savedName(pins, who)] ?? pins['*'] ?? null)
+  const classes = pinned ?? detected
+  const offer = pinned !== null && detected.length > 0 && !sameClasses(pinned, detected) ? detected : null
+  return { classes, following: pinned === null, offer }
+}
+
+/** The pins with one character's list set; `me` is the name pins are written under (`primaryName`, or `'*'`). */
+export function withClassPin(pins: GearClassPins | null, me: string, next: ClassAbbr[]): GearClassPins {
+  return { ...(pins ?? {}), [me]: next }
+}
+
+/**
+ * The pins with this character's own list gone, so it follows detection again: the entry under its
+ * primary and the one an alias saved under its own name. `who` null drops the `'*'` entry. Another
+ * character's pin is kept; `null` (the key removed) when nothing is left. A `'*'` fallback still
+ * applies to a named character after this, which is why the Pet Den writes no pin without a name.
+ */
+export function withoutClassPin(pins: GearClassPins | null, who: AliasAware | null, me: string): GearClassPins | null {
+  if (pins === null) return null
+  const drop = new Set(who === null ? ['*'] : [me, who.name])
+  const out: GearClassPins = {}
+  for (const [k, v] of Object.entries(pins)) if (!drop.has(k)) out[k] = v
+  return Object.keys(out).length > 0 ? out : null
 }
 
 /**

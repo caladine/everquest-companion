@@ -20,9 +20,9 @@ import type { CharacterSheet } from '@shared/characterSheet'
 import { useModule } from '../../lib/useModule'
 import { useObservedSpellRanks } from '../../lib/useObservedSpellRanks'
 import { useBoolPref, useRawPref } from '../combat/useCombatPrefs'
-import { currentClassesOf, useComboSnap } from '../profiles/ClassComboData'
+import { useComboSnap } from '../profiles/ClassComboData'
 import { useCharacterSheet } from '../character/useCharacterSheet'
-import { useGearIndex, useGearOwnership } from '../gear/gearData'
+import { useFollowingClasses, useGearIndex, useGearOwnership } from '../gear/gearData'
 import { parseStored, useKeptPetGear } from './keptPetGear'
 import { useAutoReadout, usePetSockets, type PetSocketsApi } from './usePetSockets'
 
@@ -37,8 +37,17 @@ export interface PetsData {
   /** your live claimed pets by name; empty when none is claimed yet */
   pets: OwnPet[]
   level: number | null
+  /** the classes the Pet Den reads for: the ones set by hand on this tab, else the detected loadout */
   mine: ClassAbbr[]
-  /** when the loadout those classes come from began (the class detection's current interval), or null */
+  /** the loadout the app detects (log or /who), whether or not the tab follows it */
+  detected: ClassAbbr[]
+  /** true while the classes are set by hand for this character (Malkil, 2026-12-18); the tab says so */
+  classesByHand: boolean
+  /** set the classes by hand: kept per character under `eq.pets.classes`, read by the Pet Den only */
+  setClasses: (next: ClassAbbr[]) => void
+  /** drop the hand-set classes, so the tab follows detection again */
+  followDetected: () => void
+  /** when the DETECTED loadout began (the class detection's current interval), or null */
   mineSince: number | null
   /** your observed rank number of a spell line (the cast line's suffix), or undefined */
   rankOf: (spell: string) => number | undefined
@@ -159,7 +168,15 @@ export function usePets(): PetsData {
   const { sheet, ready: sheetReady } = useCharacterSheet()
   const index = useGearIndex()
   const level = who?.level?.level ?? null
-  const mine = currentClassesOf(combo)
+  // THE PET DEN'S OWN CLASS PICK (Malkil, 2026-12-18): the shared per-character pin under the tab's
+  // own key, so a pick here moves the slot count, the class rule and the pet spells here only. While
+  // nothing is set it follows the detected loadout, the same array as before.
+  const classPick = useFollowingClasses('eq.pets.classes')
+  const mine = classPick.classes
+  const detected = classPick.detected
+  const classesByHand = !classPick.following
+  const setClasses = classPick.set
+  const followDetected = classPick.follow
   const byKey = useMemo(() => gearByKey(index.rows), [index.rows])
   const rows = useMemo(() => petWornRows(gear, byKey, sockets.record), [gear, byKey, sockets.record])
   const carry = usePetCarry(sheet, sockets, gear)
@@ -187,7 +204,7 @@ export function usePets(): PetsData {
   // One object while nothing in it changed: the Pet Den's sections are memoized on it, so a section
   // switch re-renders only the section coming into view (PetsView `Kept`).
   return useMemo(
-    () => ({ character, pets, level, mine, mineSince, rankOf, gear, sockets, worn, storage, gems, carry, dumpAt, ready, types, setTypes, setup, mode, setMode, includeWorn, setIncludeWorn, measuredDw, setMeasuredDw }),
-    [character, pets, level, mine, mineSince, rankOf, gear, sockets, worn, storage, gems, carry, dumpAt, ready, types, setTypes, setup, mode, setMode, includeWorn, setIncludeWorn, measuredDw, setMeasuredDw]
+    () => ({ character, pets, level, mine, detected, classesByHand, setClasses, followDetected, mineSince, rankOf, gear, sockets, worn, storage, gems, carry, dumpAt, ready, types, setTypes, setup, mode, setMode, includeWorn, setIncludeWorn, measuredDw, setMeasuredDw }),
+    [character, pets, level, mine, detected, classesByHand, setClasses, followDetected, mineSince, rankOf, gear, sockets, worn, storage, gems, carry, dumpAt, ready, types, setTypes, setup, mode, setMode, includeWorn, setIncludeWorn, measuredDw, setMeasuredDw]
   )
 }
