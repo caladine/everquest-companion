@@ -48,6 +48,30 @@ export interface QuestStillToGetRow {
   fromQuest: boolean
   /** done, held or covered: nothing left to do for it */
   settled: boolean
+  /** why it is settled (present exactly when `settled`): the row's state tag (`QUEST_SETTLED_TAG`) */
+  settledWhy?: QuestSettledWhy
+}
+
+/** Why an Items needed row has nothing left to do (owner 2026-12-17, "the dim is confusing, can we do more"):
+ *  held: the count held covers the need; covered: a later step's item is held, so this one is not needed;
+ *  done: its own step is done, or the step that used it is. */
+export type QuestSettledWhy = 'held' | 'done' | 'covered'
+
+/** The row's state tag beside Have, said once (QuestPlanParts.tsx). */
+export const QUEST_SETTLED_TAG: Readonly<Record<QuestSettledWhy, string>> = { held: '✓ enough', done: 'done', covered: 'covered' }
+
+/** A node's settled reason, from its state: held is held; done by a held parent (questState.ts `parentVerdict`) is
+ *  covered; any other done (a hand-in, a tick, a kill, the step that used it done) is done. Open: undefined. */
+export function questSettledWhy(n: Pick<QuestGraphNode, 'state' | 'why' | 'evidence'>): QuestSettledWhy | undefined {
+  if (OPEN.has(n.state)) return undefined
+  if (n.state === 'held') return 'held'
+  return n.why === 'parent' && n.evidence?.source === 'held' ? 'covered' : 'done'
+}
+
+/** Items needed in two runs: the rows still needed first, then the settled ones, each in its own order (the table has no
+ *  header sort; the settled rows stay listed under their own line, never hidden). */
+export function questNeededFirst<R extends Pick<QuestStillToGetRow, 'settled'>>(rows: readonly R[]): { needed: R[]; settled: R[] } {
+  return { needed: rows.filter((r) => !r.settled), settled: rows.filter((r) => r.settled) }
 }
 
 export interface QuestZoneGroup {
@@ -136,6 +160,7 @@ const whereGot = (n: QuestGraphNode, items: QuestItemIndex): string => {
 function rowsOf(n: QuestGraphNode, plan: readonly string[], items: QuestItemIndex): QuestStillToGetRow[] {
   const yields = n.yields && n.yields.length > 1 ? n.yields : [n.item ?? '']
   const where = whereGot(n, items)
+  const why = questSettledWhy(n)
   return yields.map((item, i) => {
     const have = i === 0 ? n.have : (n.yieldsHave?.[i] ?? 0)
     // what the steps still open ask for: a copy a done step used up is not kept twice
@@ -151,7 +176,8 @@ function rowsOf(n: QuestGraphNode, plan: readonly string[], items: QuestItemInde
       where,
       for: plan.filter((q) => n.qs.includes(q)),
       fromQuest: n.kind !== 'item' && n.kind !== 'kill' && n.kind !== 'quest',
-      settled: !isOpen(n)
+      settled: why !== undefined,
+      ...(why === undefined ? {} : { settledWhy: why })
     }
   })
 }

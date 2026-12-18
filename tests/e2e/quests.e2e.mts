@@ -48,6 +48,7 @@ import { stepFocusBlock } from './questFocusSteps.mjs'
 import { stepWikiGuide } from './questWikiGuideSteps.mjs'
 import { stepScrollSpell, stepShownName } from './questShownNameSteps.mjs'
 import { stepYieldSplit, stepYieldSplitKept } from './questYieldSplitSteps.mjs'
+import { stepItemsSettled } from './questItemsSettledSteps.mjs'
 
 const ROW = '[data-testid="quests-row"]'
 const TICK_KEY = 'i:spider venom sac'
@@ -454,6 +455,7 @@ async function main(): Promise<void> {
       await stepCraftLink(page)
       await stepHide(page)
       await stepLog(page, log)
+      await stepItemsSettled(page)
       await stepHandInFactions(page, log)
       await stepKillEvidence(page, log)
       await stepGateName(page)

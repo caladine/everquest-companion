@@ -9,7 +9,7 @@ import { questGoneMark, type QuestGoneMark } from '@shared/quests/questBrowse'
 import { type JSX, useMemo } from 'react'
 import { Box, IconButton, Stack, Typography } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
-import type { QuestConflict, QuestPlanStats, QuestStillToGetRow } from '@shared/quests/questPlan'
+import { QUEST_SETTLED_TAG, questNeededFirst, type QuestConflict, type QuestPlanStats, type QuestStillToGetRow } from '@shared/quests/questPlan'
 import type { QuestEvidence } from '@shared/quests/types'
 import { questExportLine, questLootedSince } from '@shared/quests/questHeld'
 import { questCountKey } from '@shared/quests/questEvidence'
@@ -158,12 +158,21 @@ export interface QuestStillToGetProps {
 
 const CELL = { px: 1, py: 0.5, borderBottom: 1, borderColor: 'divider', textAlign: 'left', verticalAlign: 'top' } as const
 
-/** The Have cell: the count, and under it where it came from ("export, Dec 1" / "log"), the full words on hover. */
+/** The Have cell: the count with the row's state tag beside it when nothing is left to do ("✓ enough" / "done" /
+ *  "covered", owner 2026-12-17: the 60% dim alone left him asking "why are these items grey?"), and under it where the
+ *  count came from ("export, Dec 1" / "log"), the full words on hover. */
 function HaveCell({ row, ev }: { row: QuestStillToGetRow; ev: QuestEvidence }): JSX.Element {
   const w = questHeldWords(row.item, row.have, ev)
   return (
     <Box component="td" title={w.caption === '' ? undefined : w.caption} data-testid="quest-still-have">
-      {row.have}
+      <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+        {row.have}
+        {row.settledWhy !== undefined && (
+          <Box component="span" data-testid="quest-still-settled" data-why={row.settledWhy} sx={{ color: 'success.main', fontSize: 11, fontWeight: 600, border: 1, borderColor: 'success.main', borderRadius: 1, px: 0.5, ml: 0.75, lineHeight: '15px', display: 'inline-block' }}>
+            {QUEST_SETTLED_TAG[row.settledWhy]}
+          </Box>
+        )}
+      </Box>
       {w.tag !== '' && <Box sx={{ ...dim, fontSize: 11, lineHeight: '14px', whiteSpace: 'nowrap' }}>{w.tag}</Box>}
     </Box>
   )
@@ -172,6 +181,24 @@ function HaveCell({ row, ev }: { row: QuestStillToGetRow; ev: QuestEvidence }): 
 /** The item table the plan ("Still to get") and a quest page ("Items needed") share. */
 export function QuestStillToGet({ rows, plan, data, colors, onOpenItem, title = 'Still to get', empty = 'Nothing left to gather: every item is held or done.', testId = 'quest-still-to-get' }: QuestStillToGetProps): JSX.Element {
   const ev = useQuestStepView().evidence
+  const groups = questNeededFirst(rows)
+  const cols = plan === undefined ? 4 : 5
+  const row = (r: QuestStillToGetRow): JSX.Element => (
+    // a settled row reads in the secondary colour, its tag beside Have says why (no fade)
+    <Box component="tr" key={r.key} data-testid="quest-still-row" data-key={r.key} data-settled={r.settled ? 'true' : undefined} sx={r.settled ? { color: 'text.secondary' } : undefined}>
+      <td>
+        <QuestItemButton name={r.item} info={data.items[r.item]} fromThisQuest={r.fromQuest} onOpen={onOpenItem} />
+      </td>
+      <td>{r.need}</td>
+      <HaveCell row={r} ev={ev} />
+      <Box component="td" sx={{ color: 'text.secondary' }}>{r.fromQuest ? 'An earlier step gives it' : r.where}</Box>
+      {plan !== undefined && (
+        <td>
+          <PlanDotRow qs={r.for} plan={plan} colors={colors} />
+        </td>
+      )}
+    </Box>
+  )
   return (
     <Box component="details" open data-testid={testId} sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 2, px: 1.5, py: 1, my: 1.25 }}>
       <Box component="summary" sx={{ cursor: 'pointer', fontWeight: 600 }}>
@@ -192,21 +219,15 @@ export function QuestStillToGet({ rows, plan, data, colors, onOpenItem, title = 
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <Box component="tr" key={r.key} data-testid="quest-still-row" data-key={r.key} sx={{ opacity: r.settled ? 0.6 : 1 }}>
-                  <td>
-                    <QuestItemButton name={r.item} info={data.items[r.item]} fromThisQuest={r.fromQuest} onOpen={onOpenItem} />
-                  </td>
-                  <td>{r.need}</td>
-                  <HaveCell row={r} ev={ev} />
-                  <Box component="td" sx={{ color: 'text.secondary' }}>{r.fromQuest ? 'An earlier step gives it' : r.where}</Box>
-                  {plan !== undefined && (
-                    <td>
-                      <PlanDotRow qs={r.for} plan={plan} colors={colors} />
-                    </td>
-                  )}
-                </Box>
-              ))}
+              {groups.needed.map(row)}
+              {groups.settled.length > 0 && (
+                <tr data-testid="quest-still-settled-line">
+                  <Box component="td" colSpan={cols} sx={{ ...dim, fontSize: 11, fontWeight: 600, pt: 1.25 }}>
+                    Nothing left to get ({groups.settled.length})
+                  </Box>
+                </tr>
+              )}
+              {groups.settled.map(row)}
             </tbody>
           </Box>
           <Typography variant="caption" component="div" data-testid="quest-export-line" sx={{ ...dim, mt: 0.75 }}>
