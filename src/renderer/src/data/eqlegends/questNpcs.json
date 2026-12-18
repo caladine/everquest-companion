@@ -2143,7 +2143,7 @@
 "a froglok tad": {"zones":["Upper Guk","Innothule Swamp","The Feerrott","Swamp of No Hope"],"level":"1-2 or 1-5","class":"Warrior","factions":["Frogloks of Guk"]},
 "a froglok tonta knight": {"zones":["Upper Guk"],"level":"28","loc":{"y":612,"x":-48},"class":"Warrior","factions":["Frogloks of Guk"]},
 "a froglok tuk warrior": {"zones":["Upper Guk"],"level":"11 - 13","class":"Warrior","factions":["Frogloks of Guk"]},
-"a froglok tuk warrior (Swamp of No Hope)": {"zones":["Upper Guk"],"level":"11 - 13","class":"Warrior","factions":["Frogloks of Guk"]},
+"a froglok tuk warrior (Swamp of No Hope)": {"zones":["Swamp of No Hope"],"level":"11 - 13","class":"Warrior","factions":["Frogloks of Kunark"],"page":"Froglok tuk warrior"},
 "a froglok yun shaman": {"zones":["Lower Guk"],"level":"36-40","class":"Shaman","factions":["Frogloks of Guk"]},
 "a frost giant scout": {"zones":["Iceclad Ocean","Great Divide"],"level":"Iceclad Ocean 30 - 34, Great Divide: 34 - 36, Eastern Wastes 35 to 36","loc":{"y":-167,"x":5916},"class":"Warrior","factions":["Kromrif","Kromzek","Claws of Veeshan","Coldain"]},
 "a frost giant wolf tamer": {"zones":["Kael Drakkel"],"level":"52-53","loc":{"y":-1113,"x":1722},"class":"Ranger","factions":["King Tormax","Kromrif","Kromzek","Claws of Veeshan","Coldain"]},
