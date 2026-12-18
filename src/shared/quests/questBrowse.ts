@@ -344,7 +344,7 @@ interface BrowseRun {
 }
 
 export interface QuestGoneMark {
-  /** "No longer in game" / "Marked for deletion on the wiki" */
+  /** "The wiki has this page marked for deletion", led by "No longer in game" when its reason says so (questWikiDeleted.ts) */
   label: string
   /** the hover: the wiki's reason, or that it gives none */
   hover: string
@@ -355,7 +355,7 @@ export interface QuestGoneMark {
 export function questGoneMark(detail: QuestDetail | undefined): QuestGoneMark | undefined {
   const label = questWikiDeletedLabel(detail)
   if (label === undefined) return undefined
-  const hover = questWikiDeletedHasReason(detail) ? `The wiki marks this page for deletion: ${questWikiDeletedReason(detail) ?? ''}` : 'The wiki marks this page for deletion (it gives no reason)'
+  const hover = questWikiDeletedHasReason(detail) ? `The wiki's reason: ${questWikiDeletedReason(detail) ?? ''}` : 'The wiki gives no reason'
   return { label, hover }
 }
 

@@ -27,6 +27,7 @@ import { questSayCommand, questSayTip } from '@shared/quests/questSay'
 import { GOOD_BAD_STANDARD, goodBadVar } from '@shared/goodBad'
 import { questRaidShort } from '@shared/quests/questRaidMark'
 import { questZonesFull } from '@shared/quests/questZoneWords'
+import { QUEST_WIKI_DELETED_MARK } from '@shared/quests/questWikiDeleted'
 
 const DIM = 'rgba(255,255,255,0.5)'
 const TEXT = '#f2f2f2'
@@ -106,7 +107,7 @@ function RowCard({ row, m, listed }: { row: QuestOverlayViewRow; m: QuestMarkCol
         </div>
       ))}
       {row.quests.length > 0 && <div style={{ ...line, color: DIM }}>{`${row.quests.length === 1 ? 'Quest' : 'Quests'}: ${row.quests.join(', ')}`}</div>}
-      {row.gone === true && <div style={{ ...line, color: SHORT }}>No longer in game (the wiki marks the quest for deletion)</div>}
+      {row.gone === true && <div style={{ ...line, color: SHORT }}>{QUEST_WIKI_DELETED_MARK}</div>}
       {(listed ? [] : (row.says ?? [])).map((s, i) => (
         <div key={`s${String(i)}`} data-testid="quest-overlay-card-say" style={{ ...line, fontFamily: 'Consolas, "Cascadia Mono", monospace' }}>
           {questSayCommand(s)}

@@ -215,17 +215,18 @@ async function reloadToList(page: Page): Promise<void> {
 /** Owner, relayed 2026-12-02: pages the wiki tags {{Delete}} are hidden by default, "as long as there
  *  is a (show not in game) or something so they can toggle them on". On the shipped data: a tag with a
  *  reason (Become PvP (Qeynos)) is hidden until the chip is on; a bare tag (Qeynos Badge Quests) stays
- *  listed with its mark; the chip names how many it hides; the choice survives a reload. */
+ *  listed with its mark (owner 2026-12-18: "The wiki has this page marked for deletion" on every one); the chip names how
+ *  many it hides; the choice survives a reload. */
 export async function stepNotInGame(page: Page): Promise<void> {
   if (await page.$('[data-testid="quests-to-list"]')) await page.click('[data-testid="quests-to-list"]')
   await page.fill(SEARCH, 'Qeynos')
   const bare = await settle(() => rowText(page, BARE), (t) => t !== null, { timeoutMs: 15_000 })
   const hidden = await rowText(page, GONE)
   const chip = (await page.textContent(CHIP)) ?? ''
-  check('by default a reasoned {{Delete}} page is hidden and the chip says how many; a bare tag stays, marked', hidden === null && /Show not in game \(\d+\)/.test(chip) && (bare ?? '').includes('Marked for deletion on the wiki'), `chip "${chip}"; bare "${String(bare)}"`)
+  check('by default a reasoned {{Delete}} page is hidden and the chip says how many; a bare tag stays, marked', hidden === null && /Show not in game \(\d+\)/.test(chip) && (bare ?? '').includes('The wiki has this page marked for deletion'), `chip "${chip}"; bare "${String(bare)}"`)
   await page.click(CHIP)
   const shown = await settle(() => rowText(page, GONE), (t) => t !== null, { timeoutMs: 10_000 })
-  check('"Show not in game" lists it with its "No longer in game" mark', (shown ?? '').includes('No longer in game'), String(shown))
+  check('"Show not in game" lists it with its "No longer in game (the wiki has this page marked for deletion)" mark', (shown ?? '').includes('No longer in game (the wiki has this page marked for deletion)'), String(shown))
   await page.mouse.move(0, 0)
   await shoot(page, 'browse-not-in-game', '[data-testid="quests-list"]')
   await reloadToList(page)
