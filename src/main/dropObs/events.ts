@@ -7,7 +7,8 @@
 // `kill-line`): the kills the log credits to the player, a killing blow of their own or their bound
 // pet's (killRows.ts). Not sent: a destroyed item, Reward Chest loot, loot with no source, a player's
 // corpse or a player slain (the player's own characters and the group's members), a row folded before
-// the log reached a zone line. No `characterName`, ever.
+// the log reached a zone line. `characterName` only with the player's consent, put on when a batch
+// is built (`nextBatch`, `creditName`), never on the event itself: off by default (2026-12-17).
 //
 // WHAT EACH FIELD SAYS (2026-12-04 audit and the owner's answers, requirements rows of that date):
 // the zone as the log names it without its instance tail (a city's quarter stays itself, `East
@@ -65,6 +66,9 @@ export interface LootObsEvent {
   instance: ObsInstance
   sourceKind: 'explicit-corpse'
   catalogVersion?: string
+  /** The player's character, only with their consent (the credit switch) and only when the wiki's
+   *  status advertises it; put on at batch time (`nextBatch`), omitted (never null) otherwise. */
+  characterName?: string
 }
 
 /** A schema 1 kill event: an NPC, no item, quantity 1, from the kill line. */
@@ -81,6 +85,8 @@ export interface KillObsEvent {
   instance: ObsInstance
   sourceKind: 'kill-line'
   catalogVersion?: string
+  /** As on a loot event. */
+  characterName?: string
 }
 
 export type ObsEvent = LootObsEvent | KillObsEvent
@@ -113,9 +119,9 @@ export interface EventContext {
 }
 
 /** The wiki's limits (schema 1): names 230, server 80, catalog version 120, client version 40
- *  (`ObservationPayload::batch`: a longer one refuses the whole batch), quantity 1..1000, event 4096
- *  bytes as the wiki normalizes it (`admittedBytes`). */
-export const LIMITS = { name: 230, server: 80, catalogVersion: 120, clientVersion: 40, maxQuantity: 1000, eventBytes: 4096, events: 100, bytes: 262_144 } as const
+ *  (`ObservationPayload::batch`: a longer one refuses the whole batch), character name 1..120
+ *  characters, quantity 1..1000, event 4096 bytes as the wiki normalizes it (`admittedBytes`). */
+export const LIMITS = { name: 230, server: 80, catalogVersion: 120, clientVersion: 40, characterName: 120, maxQuantity: 1000, eventBytes: 4096, events: 100, bytes: 262_144 } as const
 
 /** A kill ID's prefix (a loot ID's is `eqc-`): the status counts kills by it. */
 export const KILL_ID_PREFIX = 'eqck-'
@@ -327,6 +333,31 @@ export function fitClientVersion(version: string): string {
   return Array.from(clean(version)).slice(0, LIMITS.clientVersion).join('').trim()
 }
 
+/**
+ * The name the credit switch sends, as the schema takes it (API_Documentation, schema 1: 1 to 120
+ * Unicode characters, without controls, paths or URLs), or undefined when there is none or it
+ * does not qualify: then the field is left off, never null (a default null changes the wiki's hashes).
+ */
+export function creditName(name: string | null | undefined): string | undefined {
+  const n = clean(name ?? '')
+  const length = Array.from(n).length
+  if (length < 1 || length > LIMITS.characterName) return undefined
+  if (/[/\\]|:\/\/|^www\./i.test(n)) return undefined
+  return n
+}
+
+/** The event with the name added last, or the event as it is when there is none. */
+function named(event: ObsEvent, name: string | undefined): ObsEvent {
+  return name === undefined ? event : { ...event, characterName: name }
+}
+
+/** The event without a name: the credit switch turned off after its batch was built. */
+export function unnamed(event: ObsEvent): ObsEvent {
+  if (!('characterName' in event)) return event
+  const { characterName: _gone, ...rest } = event
+  return rest
+}
+
 /** The batch ID: the hash of everything else in the batch. */
 export function batchIdFor(clientVersion: string, events: readonly ObsEvent[]): string {
   return `eqcb-${sha(JSON.stringify([1, clientVersion, events])).slice(0, 40)}`
@@ -338,8 +369,11 @@ export interface BatchLimits {
   eventBytes: number
 }
 
-/** The next batch from `ready` (already newest first), within the limits; null when nothing fits. */
-export function nextBatch(ready: readonly ObsEvent[], appVersion: string, limits: BatchLimits): ObservationBatch | null {
+/** The next batch from `ready` (already newest first), within the limits; null when nothing fits.
+ *  `characterName`: the credit switch's name (`creditName`), on every event of the batch; absent,
+ *  none. Sized with the name on, so a named batch keeps within the limits too. */
+export function nextBatch(ready: readonly ObsEvent[], appVersion: string, limits: BatchLimits, characterName?: string): ObservationBatch | null {
+  const name = creditName(characterName)
   const clientVersion = fitClientVersion(appVersion)
   const maxEvents = Math.min(LIMITS.events, Math.max(1, limits.events))
   const maxBytes = Math.min(LIMITS.bytes, limits.bytes)
@@ -347,8 +381,9 @@ export function nextBatch(ready: readonly ObsEvent[], appVersion: string, limits
   // The envelope with a placeholder ID of the real ID's length, so the byte count is exact.
   let bytes = bytesOf({ schemaVersion: 1, batchId: 'x'.repeat(45), clientVersion, events: [] })
   const events: ObsEvent[] = []
-  for (const event of ready) {
+  for (const plain of ready) {
     if (events.length >= maxEvents) break
+    const event = named(plain, name)
     if (admittedBytes(event) > maxEventBytes) continue
     const size = bytesOf(event)
     if (bytes + size + 1 > maxBytes) break
@@ -357,4 +392,13 @@ export function nextBatch(ready: readonly ObsEvent[], appVersion: string, limits
   }
   if (events.length === 0) return null
   return { schemaVersion: 1, batchId: batchIdFor(clientVersion, events), clientVersion, events }
+}
+
+/** A built batch with every name taken off, under the new content's ID; the batch as it is when it
+ *  carries none. The drain's answer to the switch turned off while a named batch waits for its
+ *  answer (drain.ts). */
+export function unnamedBatch(batch: ObservationBatch): ObservationBatch {
+  if (!batch.events.some((e) => 'characterName' in e)) return batch
+  const events = batch.events.map(unnamed)
+  return { ...batch, batchId: batchIdFor(batch.clientVersion, events), events }
 }

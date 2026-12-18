@@ -36,8 +36,19 @@
 // and rejected, for the same batch and account; otherwise nothing is booked and the batch is retried
 // as it was. Only accepted and duplicates count as delivered; conflicts and rejections are kept with
 // their codes. A batch refused whole (`eoz-invalid-batch`, `eoz-batch-conflict`) is kept whole.
+//
+// THE CHARACTER NAME (owner, 2026-12-17, "sure" to an opt-in credit switch; the spec: "only with
+// explicit consent ... and only when authenticated status advertises
+// limits.optionalEventFields:["characterName"]"): decided when a batch is built, from the switch as it
+// is then (`creditName` in the deps), so every batch built after the switch goes off carries no name.
+// The one exception to "resent exactly": a batch in flight that carries a name while the switch is
+// off (or the wiki no longer advertises the field) has the name taken off before it goes again, under
+// a new batch ID (`unnamedBatch`), so a name never leaves after the player withdrew it. Its event IDs
+// stay, so nothing is counted twice; if the wiki had already stored the named copy, those events come
+// back as conflicts and are kept, and that copy keeps its name (stored reports are never changed).
+// Turning it on never touches a batch already built: that one goes again exactly, without a name.
 
-import { legacyIdsOf, nextBatch, type ObsEvent, type ObservationBatch } from './events'
+import { creditName, legacyIdsOf, nextBatch, unnamedBatch, type ObsEvent, type ObservationBatch } from './events'
 import { WikiRefusal, WikiUncertain, type Account, type ObsClient, type ObsLimits, type StatusReply, type SubmitReply } from './client'
 import type { BatchStamp, KeptEvent, ObsState } from './state'
 
@@ -98,6 +109,9 @@ export interface DrainDeps {
   now: () => number
   /** The last status answer and when it came; owned by the caller, kept across steps. */
   cache: StatusCache
+  /** The name the credit switch sends right now, read when a batch is built: null (or absent) when
+   *  the switch is off or no character is attached. */
+  creditName?: () => string | null
 }
 
 export interface StatusCache {
@@ -320,6 +334,20 @@ function waitForTurn(d: DrainDeps, hourly: number): boolean {
   return true
 }
 
+/** The name a batch built now carries: the switch's, when the wiki's status lists `characterName`
+ *  among the optional fields and the name qualifies (events.ts `creditName`); else none. */
+export function nameToSend(d: Pick<DrainDeps, 'creditName'>, st: Pick<StatusReply, 'limits'>): string | undefined {
+  if (st.limits.optionalEventFields?.includes('characterName') !== true) return undefined
+  return creditName(d.creditName?.() ?? null)
+}
+
+/** `nameToSend`, after taking a withdrawn name off the batch in flight (THE CHARACTER NAME above). */
+function nameForStep(d: DrainDeps, st: StatusReply): string | undefined {
+  const name = nameToSend(d, st)
+  if (name === undefined && d.state.inFlight !== null) d.state.inFlight = unnamedBatch(d.state.inFlight)
+  return name
+}
+
 /** One drain step. Never throws. */
 export async function drainOnce(d: DrainDeps): Promise<DrainOutcome> {
   const s = d.state
@@ -339,8 +367,9 @@ export async function drainOnce(d: DrainDeps): Promise<DrainOutcome> {
   try {
     const st = await signedInStatus(d)
     const hourly = hourlyOf(st.limits)
+    const name = nameForStep(d, st)
     if (waitForTurn(d, hourly)) return 'waiting'
-    s.inFlight ??= nextBatch(ready, d.clientVersion, st.limits)
+    s.inFlight ??= nextBatch(ready, d.clientVersion, st.limits, name)
     if (s.inFlight === null) return 'idle'
     const batch = s.inFlight
     // Saved the moment its POST leaves, BEFORE the request: an answer lost to a crash or a timeout

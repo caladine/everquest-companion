@@ -1,5 +1,6 @@
 // dropObs/state.ts — what the drop-database submission keeps on this machine, in userData
-// (`wiki-observations.json` and two files beside it, THREE FILES below): the switch, the Bot
+// (`wiki-observations.json` and two files beside it, THREE FILES below): the switch, the credit
+// switch (the character's name with each report, 2026-12-17), the Bot
 // password's user name and its encrypted password, the IDs the wiki took, the events it refused
 // or found in conflict (kept for review with their
 // codes), the batch in flight, the retry schedule, when the last batch went out (so a restart or a
@@ -82,6 +83,10 @@ export interface ObsState {
    *  again once it has gone, so the next batch waits the spacing from it even across a restart, a
    *  crash mid-submit or a Sign in again. Files from before this existed read 0. */
   lastSubmitAt: number
+  /** The player's consent to send their character's name with each report (`characterName`),
+   *  owner 2026-12-17. Off by default; files from before this existed read false. Read when a batch
+   *  is built and before a batch in flight goes again (drain.ts), so turning it off stops it at once. */
+  creditName: boolean
 }
 
 export function defaultState(): ObsState {
@@ -101,7 +106,8 @@ export function defaultState(): ObsState {
     signedInAs: '',
     manual: false,
     recentBatches: [],
-    lastSubmitAt: 0
+    lastSubmitAt: 0,
+    creditName: false
   }
 }
 
@@ -134,7 +140,8 @@ export function asState(raw: unknown): ObsState {
     signedInAs: s(raw.signedInAs),
     manual: raw.manual === true,
     recentBatches: stamps.map((b) => ({ id: b.id, at: b.at })),
-    lastSubmitAt: num(raw.lastSubmitAt, 0)
+    lastSubmitAt: num(raw.lastSubmitAt, 0),
+    creditName: raw.creditName === true
   }
 }
 
