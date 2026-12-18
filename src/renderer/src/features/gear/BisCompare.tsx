@@ -24,7 +24,7 @@ import { cellValues, itemBudget, modelOffHand, type TierModel } from '@shared/pl
 import { sourceMob, sourceText } from '@shared/planner/sourceText'
 import { equipSlotOf, isAnyCell } from '@shared/planner/types'
 import { weaponSkillGap } from '@shared/planner/meleeModel'
-import { handsWeaponLabel } from '@shared/planner/handsWeapon'
+import { handSwingRow, handsWeaponLabel } from '@shared/planner/handsWeapon'
 import { skillModParts, type SkillModBoard, type SkillModPart } from '@shared/planner/bisSkillMods'
 import { budgetText, capsLine, compareHints, compareRows, hasteNote, mainHandText, offHandText, plusNote, weaponSkillText, type CompareRow, type Tone } from './bisText'
 import { wornName, type WornCell } from './gearCompare'
@@ -50,6 +50,8 @@ export interface BisCompareProps {
   level?: number
   /** the item's label: "Best:" for the slot's pick, "Next best:" when a runner-up is hovered */
   label?: string
+  /** a bare hand swings the weapon worn in Hands (Celestial Fists; `gearCompare.handsSwingWorn`): that worn copy, the worn side then its swing */
+  fromHands?: WornCell
 }
 
 const TONE_COLOUR: Readonly<Record<Tone, string>> = { good: 'success.main', warn: 'warning.main', plain: 'text.secondary' }
@@ -98,9 +100,9 @@ function tableRows({ cell, model, setup, classes }: Pick<BisCompareProps, 'cell'
   })
 }
 
-function compareModel({ cell, worn, model, setup, classes, hasteRoom, level, label }: BisCompareProps): CompareModel {
+function compareModel({ cell, worn, model, setup, classes, hasteRoom, level, label, fromHands }: BisCompareProps): CompareModel {
   const pick = cell.pick
-  const wornRow = worn?.row
+  const wornRow = worn?.row ?? (fromHands?.row === undefined ? undefined : handSwingRow(fromHands.row))
   const wornScore = wornRow === undefined ? undefined : cellScore(wornRow, cell.cell, cell, { model, setup, classes, hasteRoom })
   const same = pick !== undefined && wornRow?.key === pick.row.key
   const rows = tableRows({ cell, model, setup, classes }, wornRow)
@@ -212,7 +214,7 @@ export default function BisCompare(props: BisCompareProps): JSX.Element {
   ]
   return (
     <Stack spacing={0.5} sx={{ p: 0.5, minWidth: 260, maxWidth: 380 }} data-testid="bis-compare">
-      <WornPart worn={worn} score={m.wornScore?.score} same={m.same} />
+      <WornPart worn={worn} score={m.wornScore?.score} same={m.same} fromHands={props.fromHands} />
       {pick !== undefined && <CompareLine label={props.label ?? 'Best:'} name={pick.row.name} score={pick.score} />}
       {m.rows.length > 0 && !m.same && <CompareTable rows={m.rows} head={(props.label ?? 'Best:').replace(/:$/, '')} />}
       {m.caps !== undefined && (

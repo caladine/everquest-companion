@@ -63,7 +63,7 @@ import { gearRatio, scaleGearRow } from '../../../../shared/planner/gearScale'
 import { withWornSocket } from '../../../../shared/planner/wornEffect'
 import { itemTierKey } from '../../../../shared/itemStats'
 import { handsRatio, type OffHand, type Swing } from '../../../../shared/planner/meleeModel'
-import { effectiveHands, handsWeaponLabel } from '../../../../shared/planner/handsWeapon'
+import { effectiveHands, handSwingRow, handsWeaponLabel } from '../../../../shared/planner/handsWeapon'
 import type { PlannerInventoryHost } from '../../../../shared/planner/inventorySlots'
 import { gearHandedness } from '../../../../shared/planner/roleWeights'
 import { cellsForSlot, planSlotLabel, type EquipSlot, type PlanSlotId } from '../../../../shared/planner/types'
@@ -288,31 +288,31 @@ export interface WornPlace extends EquippedCell {
   fromHands?: WornCell
 }
 
-/** The weapon block a hand takes from the weapon worn in Hands: DMG and delay only (its other stats stay worn whatever the hand holds). */
-function handsSwing(stats: GearStats): GearStats {
-  return { ...(stats.DMG === undefined ? {} : { DMG: stats.DMG }), ...(stats.DELAY === undefined ? {} : { DELAY: stats.DELAY }) }
-}
-
-/** What a place's worn side reads: its worn copy, or for a bare hand the Hands weapon's swing, or nothing. */
+/** What a place's worn side reads: its worn copy, or for a bare hand the Hands weapon's swing (its DMG and delay alone: its other stats stay worn whatever the hand holds), or nothing. */
 function placeStats(place: WornPlace): GearStats | undefined {
   if (place.worn !== undefined) return place.worn.row?.stats
-  const fists = place.fromHands?.row
-  return fists === undefined ? undefined : handsSwing(fists.stats)
+  return place.fromHands?.row === undefined ? undefined : handSwingRow(place.fromHands.row).stats
 }
 
 /**
- * A BARE HAND SWINGS THE WEAPON WORN IN HANDS (Malkil, 2026-12-18; `handsWeapon.effectiveHands`): the worn
- * Hands copy when this hand is bare, open (no two-hander in the main hand) and Hands holds a weapon.
+ * A BARE HAND SWINGS THE WEAPON WORN IN HANDS (Malkil, 2026-12-18; `handsWeapon.effectiveHands`): the worn Hands copy
+ * when `cell` is a bare, open hand (no two-hander in the main hand) and Hands holds a weapon. `wornAt` reads what is worn
+ * in a cell. The Gear hover and the Best in slot hover both ask it.
  */
-function handsFor(cell: PlanSlotId, data: CompareInputs): WornCell | undefined {
-  if ((cell !== 'PRIMARY' && cell !== 'SECONDARY') || data.equipped.has(cell)) return undefined
-  const handsHost = data.equipped.get('HANDS')
-  if (handsHost === undefined) return undefined
-  const hands = wornCell(handsHost, data.byKey, data.state)
-  const mainHost = cell === 'SECONDARY' ? data.equipped.get('PRIMARY') : undefined
-  const main = mainHost === undefined ? undefined : wornCell(mainHost, data.byKey, data.state).row
-  const eff = effectiveHands({ primary: main, hands: hands.row })
+export function handsSwingWorn(cell: PlanSlotId, wornAt: (cell: PlanSlotId) => WornCell | undefined): WornCell | undefined {
+  if ((cell !== 'PRIMARY' && cell !== 'SECONDARY') || wornAt(cell) !== undefined) return undefined
+  const hands = wornAt('HANDS')
+  if (hands === undefined) return undefined
+  const eff = effectiveHands({ primary: cell === 'SECONDARY' ? wornAt('PRIMARY')?.row : undefined, hands: hands.row })
   return (cell === 'PRIMARY' ? eff.primary : eff.secondary).from === 'hands' ? hands : undefined
+}
+
+/** `handsSwingWorn` over the dump's hosts, each read at the slider. */
+function handsFor(cell: PlanSlotId, data: CompareInputs): WornCell | undefined {
+  return handsSwingWorn(cell, (at) => {
+    const host = data.equipped.get(at)
+    return host === undefined ? undefined : wornCell(host, data.byKey, data.state)
+  })
 }
 
 /** One way the hovered item could go on: one place, or both hands for a two-hander; and its table. */
