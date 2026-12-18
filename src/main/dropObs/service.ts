@@ -20,6 +20,11 @@
 // for: every character in the Logs folder and the group roster's members. Each event carries the wiki
 // page our committed data names for its zone, NPC and item when it names one for certain (titles.ts),
 // and the stamp of that data (`catalogVersion`).
+//
+// THE CHARACTER NAME (owner, 2026-12-17): sent only while the player's credit switch is on
+// (`setDropObsCreditName`, off by default), as `characterName` on each event of a batch built then
+// (drain.ts, THE CHARACTER NAME). The name is the one the events were read for (the attached log's
+// character, `readEvents`), so a batch never carries another character's name.
 
 import { app, safeStorage } from 'electron'
 import { join } from 'node:path'
@@ -168,9 +173,15 @@ async function readKills(): Promise<ReturnType<typeof killRows>> {
  *  the owner's history held main about 1.2 s, once per batch (2026-12-05). */
 const eventCache = createEventCache()
 
+/** The events a read found, and the character they are (the name the credit switch would send). */
+interface EventsRead {
+  events: ObsEvent[]
+  character: string
+}
+
 /** Every sendable event in the loot and kills the engine serves, newest first; null when the loot
  *  cannot be read (kills that cannot be read are simply none this time). */
-async function readEvents(): Promise<ObsEvent[] | null> {
+async function readEvents(): Promise<EventsRead | null> {
   const ch = getActiveCharacter()
   if (ch === null) return null
   const snap = await serveModuleSnapshot(LOOT_MODULE)
@@ -178,7 +189,7 @@ async function readEvents(): Promise<ObsEvent[] | null> {
   const rows = (snap.state as unknown[]).filter(isRow)
   const kills = await readKills()
   const ctx = { server: ch.server, character: ch.name, names: ch.aliases ?? [], players: await playerNames(), now: Date.now(), titles: titleResolver(), catalogVersion: catalogVersion() }
-  return eventCache.events(rows, ctx, kills)
+  return { events: await eventCache.events(rows, ctx, kills), character: ch.name }
 }
 
 /** The modules a new event can come from without its cursor moving nothing else would (drain.ts
@@ -199,15 +210,15 @@ function readKey(): string {
  * too. Read again every IDLE_RECHECK_MS regardless, for drain.ts `IdleMark`'s reasons (a cursor
  * missed while the engine restarts, a credited kill a beat after its cursor, the history switch).
  */
-let eventsMemo: { at: number; key: string; events: ObsEvent[] } | null = null
+let eventsMemo: { at: number; key: string; read: EventsRead } | null = null
 
-async function currentEvents(): Promise<ObsEvent[] | null> {
+async function currentEvents(): Promise<EventsRead | null> {
   // Taken BEFORE the read: a cursor that moves during it makes the next key differ, never hides.
   const key = readKey()
-  if (eventsMemo !== null && eventsMemo.key === key && Date.now() - eventsMemo.at < IDLE_RECHECK_MS) return eventsMemo.events
-  const events = await readEvents()
-  eventsMemo = events === null ? null : { at: Date.now(), key, events }
-  return events
+  if (eventsMemo !== null && eventsMemo.key === key && Date.now() - eventsMemo.at < IDLE_RECHECK_MS) return eventsMemo.read
+  const read = await readEvents()
+  eventsMemo = read === null ? null : { at: Date.now(), key, read }
+  return read
 }
 
 /** The newest refused reports, newest first, for the card's list. */
@@ -276,9 +287,12 @@ async function tick(): Promise<void> {
 /** One drain step: read the events (none while a batch is in flight), send, book. `key` is
  *  `idleKey` when the events are read, null when they are not. */
 async function step(s: ObsState, key: string | null): Promise<void> {
-  const events = s.inFlight === null ? await currentEvents() : []
+  const read = s.inFlight === null ? await currentEvents() : { events: [], character: '' }
+  const events = read === null ? null : read.events
   const nothingReady = key !== null && events !== null && readyEvents(s, events).length === 0
-  const deps: DrainDeps = { state: s, save: saveDrainStep, client, events: () => events, credentials, clientVersion: clientVersion(), now: Date.now, cache }
+  // The switch is read when the batch is built (drain.ts), for the character these events are.
+  const creditName = (): string | null => (s.creditName && read !== null && read.character !== '' ? read.character : null)
+  const deps: DrainDeps = { state: s, save: saveDrainStep, client, events: () => events, credentials, clientVersion: clientVersion(), now: Date.now, cache, creditName }
   const before = { delivered: s.delivered.length, kept: Object.keys(s.kept).length }
   const outcome = await drainOnce(deps)
   idleMark = nothingReady && outcome === 'idle' ? { key, at: Date.now() } : null
@@ -323,7 +337,7 @@ function counts(s: ObsState, events: ObsEvent[] | null): Pick<DropObsStatus, 're
 
 export async function dropObsStatus(): Promise<DropObsStatus> {
   const s = st()
-  const events = await currentEvents()
+  const events = (await currentEvents())?.events ?? null
   const counted = counts(s, events)
   return {
     mode: modeOf(s),
@@ -340,7 +354,9 @@ export async function dropObsStatus(): Promise<DropObsStatus> {
     lastSuccessAt: s.lastSuccessAt,
     msLeft: msLeft(s, counted.ready),
     signedInAs: s.signedInAs,
-    keptItems: keptItems(s)
+    keptItems: keptItems(s),
+    creditName: s.creditName,
+    creditAs: getActiveCharacter()?.name ?? ''
   }
 }
 
@@ -415,6 +431,15 @@ export async function setDropObsMode(mode: DropObsMode): Promise<DropObsReply> {
   save()
   if (mode === 'background') kick(1000)
   return reply(true, MODE_SAID[mode])
+}
+
+/** The credit switch (owner, 2026-12-17): the character's name goes with each batch built while it is
+ *  on; off, a batch in flight loses its name before it goes again (drain.ts). Sends nothing itself. */
+export async function setDropObsCreditName(on: boolean): Promise<DropObsReply> {
+  const s = st()
+  s.creditName = on
+  save()
+  return reply(true, on ? 'Your character name goes with your reports from now on.' : 'Your character name is no longer sent.')
 }
 
 /** Manual mode's button: send everything waiting at the drain's pace (a batch every 30 s, drain.ts,

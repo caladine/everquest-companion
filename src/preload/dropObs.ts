@@ -17,5 +17,7 @@ export const dropObsBridge = {
    *  session ended (Publish too), sending off. */
   dropObsForget: (): Promise<DropObsReply> => ipcRenderer.invoke(IPC.dropObsForget),
   /** Sign out: every wiki session ended (Publish too), sending off; the saved Bot password kept. */
-  dropObsSignOut: (): Promise<DropObsReply> => ipcRenderer.invoke(IPC.dropObsSignOut)
+  dropObsSignOut: (): Promise<DropObsReply> => ipcRenderer.invoke(IPC.dropObsSignOut),
+  /** The credit switch: the character's name with each report, only while on. */
+  dropObsSetCreditName: (on: boolean): Promise<DropObsReply> => ipcRenderer.invoke(IPC.dropObsSetCreditName, on)
 }

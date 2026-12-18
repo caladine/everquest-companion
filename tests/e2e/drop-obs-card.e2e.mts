@@ -18,14 +18,15 @@
  * launch is in "Send in the background" but STOPPED (a blocked account), and the drain sends nothing
  * while it is stopped; Sign in again is never pressed. The fourth launch (the 2026-12-07 row) presses
  * Sign out, then Delete stored credentials: neither reaches the wiki, and the file on disk is read
- * after each.
+ * after each. The 2026-12-17 row: the credit switch (the character's name with each report) is on the
+ * card, off by default; turning it on only writes the setting (the drain never runs in manual mode).
  *
  * Run: `npm run test:e2e -- drop-obs-card`
  */
-import type { Page } from 'playwright-core'
-import { readFileSync, writeFileSync } from 'node:fs'
+import type { ElectronApplication, Page } from 'playwright-core'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DROP_OBS_NEVER_SENT, DROP_OBS_SENT } from '../../src/shared/dropObs'
+import { CREDIT_NAME_SAID, DROP_OBS_NEVER_SENT, DROP_OBS_SENT } from '../../src/shared/dropObs'
 import { buildIfStale, check, reportRun } from './appHarness.mjs'
 import { mainWindow, makeUserData, removeUserData } from './appWindow.mjs'
 import { launchOnFixture } from './logFixture.mjs'
@@ -41,6 +42,40 @@ interface CardText {
   signedIn: string
   hasSteps: boolean
 }
+
+/** A picture of the hidden window, `selector` scrolled into the middle, when `EQ_E2E_SHOTS` names a
+ *  folder (docs/community/agent/WORKFLOW.md, "Screenshots of the hidden app"). A gate takes none. */
+async function shoot(app: ElectronApplication, page: Page, name: string, selector: string): Promise<void> {
+  const dir = process.env.EQ_E2E_SHOTS
+  if (dir === undefined || dir === '') return
+  try {
+    await page.evaluate((sel) => document.querySelector(sel)?.scrollIntoView({ block: 'center' }), selector)
+    const win = await app.browserWindow(page)
+    const b64 = await win.evaluate(async (w) => {
+      w.setContentSize(1100, 760)
+      const b = w.getContentBounds()
+      const rect = { x: 0, y: 0, width: b.width, height: b.height }
+      for (const ms of [300, 300]) {
+        w.webContents.invalidate()
+        await w.webContents.capturePage(rect, { stayHidden: true })
+        await new Promise((r) => setTimeout(r, ms))
+      }
+      w.webContents.invalidate()
+      return (await w.webContents.capturePage(rect, { stayHidden: true })).toPNG().toString('base64')
+    })
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, `${name}.png`), Buffer.from(b64, 'base64'))
+  } catch (e) {
+    console.log(`shot ${name} failed: ${String(e)}`)
+  }
+}
+
+const creditText = (page: Page): Promise<{ label: string; as: string; on: boolean | null }> =>
+  page.evaluate(() => ({
+    label: document.querySelector('[data-testid="drop-obs-credit"]')?.textContent ?? '',
+    as: document.querySelector('[data-testid="drop-obs-credit-as"]')?.textContent ?? '',
+    on: (document.querySelector('input[data-testid="drop-obs-credit-name"]') as HTMLInputElement | null)?.checked ?? null
+  }))
 
 async function openCard(page: Page): Promise<void> {
   await page.waitForSelector('[data-testid="nav-overview"]', { timeout: 60_000 })
@@ -108,6 +143,8 @@ async function freshPlayer(): Promise<void> {
       const mode = document.querySelector('[data-testid="drop-obs-mode"]')
       return { text: list?.textContent ?? '', above: list !== null && mode !== null && (list.compareDocumentPosition(mode) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 }
     })
+    const credit = await creditText(page)
+    check('the credit switch is on the card, off by default, in one plain sentence', credit.on === false && credit.label.includes(CREDIT_NAME_SAID) && credit.as === 'Off. Your reports go without a name.', JSON.stringify(credit))
     check('…and lists every field that can be sent and what never is, above How to send', sent.above && DROP_OBS_SENT.every((l) => sent.text.includes(l.words)) && sent.text.includes(DROP_OBS_NEVER_SENT), sent.text.slice(0, 300))
   } finally {
     await launched.close()
@@ -138,6 +175,14 @@ async function signedInPlayer(): Promise<void> {
       .catch(() => undefined)
     const after = await readCard(page)
     check('the reports the wiki did not take open as a list, with a reason in words', after.status.includes('Bone Chips from a skeleton') && after.status.includes('already reported with different details'), after.status)
+    // The 2026-12-17 row: the credit switch turned on says which name goes, and is saved; nothing is sent (manual mode, no Send).
+    await page.click('input[data-testid="drop-obs-credit-name"]')
+    await page.waitForFunction(() => (document.querySelector('[data-testid="drop-obs-credit-as"]')?.textContent ?? '').startsWith('Sent as'), undefined, { timeout: 10_000 }).catch(() => undefined)
+    const credit = await creditText(page)
+    check('the credit switch turned on names the character whose name goes', credit.on === true && /^Sent as \S.*\.$/.test(credit.as), JSON.stringify(credit))
+    const savedCredit = (JSON.parse(readFileSync(join(userData, 'wiki-observations.json'), 'utf8')) as { creditName?: unknown }).creditName
+    check('…and is saved with the other wiki settings', savedCredit === true, String(savedCredit))
+    await shoot(launched.app, page, 'drop-obs-credit-on', '[data-testid="drop-obs-credit"]')
     await page.click('text=Change')
     await page.waitForSelector('[data-testid="drop-obs-user"]', { timeout: 5000 })
     const editing = await readCard(page)

@@ -15,13 +15,16 @@
 // count at its end and the time left beside it (2026-11-28), and the same status can put a small
 // copy in the title bar if the player turns that on (dropObsLive.ts, components/LootSendChip.tsx).
 //
+// THE CREDIT SWITCH (owner, 2026-12-17, "sure"): under What can be sent, off by default; on, each
+// report carries the attached character's name (`characterName`), the one shown under the switch.
+//
 // The password is encrypted on this computer and never shown again. Links open the system browser
 // (main's window-open handler), like every other wiki link in the app.
 
 import { type JSX, type ReactNode, useCallback, useEffect, useState } from 'react'
 import { Alert, Box, Button, Collapse, FormControlLabel, LinearProgress, Link, Radio, RadioGroup, Stack, Switch, TextField, Typography } from '@mui/material'
 import { WikiSignInLine } from '../../components/WikiSignInLine'
-import { BOT_PASSWORDS_URL, DROP_DATABASE_URL, type DropObsMode, type DropObsReply, type DropObsStatus } from '@shared/dropObs'
+import { BOT_PASSWORDS_URL, CREDIT_NAME_SAID, DROP_DATABASE_URL, type DropObsMode, type DropObsReply, type DropObsStatus } from '@shared/dropObs'
 import { fmtCount, keptLabel, keptReason, progressView, sendBar, setupStage, type ProgressTone } from './dropObsView'
 import { publishDropObsStatus, useDropObsInTitleBar } from './dropObsLive'
 import { DropObsSentList } from './DropObsSentList'
@@ -216,6 +219,29 @@ function TitleBarSwitch(): JSX.Element {
   )
 }
 
+/** The credit switch: the character's name with each report, off by default (owner, 2026-12-17). */
+function CreditNameSwitch(props: { st: DropObsStatus; run: Run }): JSX.Element {
+  const { st, run } = props
+  return (
+    <Stack spacing={0.25} data-testid="drop-obs-credit">
+      <FormControlLabel
+        control={
+          <Switch
+            size="small"
+            checked={st.creditName}
+            onChange={(e) => void run(window.eq.dropObsSetCreditName(e.target.checked))}
+            slotProps={{ input: { 'data-testid': 'drop-obs-credit-name' } as object }}
+          />
+        }
+        label={<Typography variant="body2">{CREDIT_NAME_SAID}</Typography>}
+      />
+      <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="drop-obs-credit-as">
+        {!st.creditName ? 'Off. Your reports go without a name.' : st.creditAs !== '' ? `Sent as ${st.creditAs}.` : 'Sent as the character whose log is attached.'}
+      </Typography>
+    </Stack>
+  )
+}
+
 /** The live status, the Sign in again button after a stop, and the reports the wiki did not take. */
 function StatusBox(props: { st: DropObsStatus; run: Run }): JSX.Element {
   const { st, run } = props
@@ -397,6 +423,7 @@ export function DropObsSetting(): JSX.Element {
       )}
 
       <DropObsSentList />
+      <CreditNameSwitch st={st} run={run} />
       <ModeChoice st={st} run={run} locked={stage === 'no-sign-in'} />
 
       <StatusBox st={st} run={run} />

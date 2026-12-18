@@ -1233,6 +1233,8 @@ export const IPC = {
   dropObsForget: 'dropObs:forget',
   // Sign out: every wiki session (loot and Publish) ended and sending off; the saved Bot password kept.
   dropObsSignOut: 'dropObs:signOut',
+  // Arg: boolean. The credit switch: send the character's name with each report (off by default).
+  dropObsSetCreditName: 'dropObs:setCreditName',
 
   // ---- Publish to wiki from the Gaps tab (main/ipc/wikiPublish.ts; plans/2026-11-29-gaps-publish.md) ----
   // renderer -> main. Status and sign-in (the saved Bot password, its edit and create grants checked)
