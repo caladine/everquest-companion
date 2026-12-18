@@ -34,9 +34,28 @@ export function questWithShortcuts(steps: QuestStep[]): QuestStep[] {
     out.push(s)
     const part = s.part === undefined ? undefined : heads.get(s.part)
     const way = part?.at(-1) === s ? shortcutOf(part) : undefined
-    if (way !== undefined) out.push(way)
+    if (way !== undefined) out.push(withWrittenMarks(way, steps.filter((k) => written.has(k) && k.part === s.part)))
   }
   return out
+}
+
+/** The written kill's own note and danger ride on the shortcut that stands for it ("or Brother Qwinn, or perform the
+ *  following sub-quest"): folding the step never drops what the page says on it. */
+function withWrittenMarks(way: QuestStep, kills: readonly QuestStep[]): QuestStep {
+  const join = (xs: (string | undefined)[]): string | undefined => {
+    const said = xs.filter((x): x is string => x !== undefined && x !== '')
+    return said.length > 0 ? said.join(' ') : undefined
+  }
+  const note = join([way.note, ...kills.map((k) => k.note)])
+  const warn = join([way.warn, ...kills.map((k) => k.warn)])
+  return { ...way, ...(note !== undefined ? { note } : {}), ...(warn !== undefined ? { warn } : {}) }
+}
+
+/** The steps the shortcut stands for: the heading's kills written out in their own parts (none, mostly). */
+export function questShortcutFolded(steps: QuestStep[]): Set<string> {
+  const heads = new Map<string, QuestStep[]>()
+  for (const s of steps) if (s.part !== undefined && SHORTCUT.test(sentence(s.part))) heads.set(s.part, [...(heads.get(s.part) ?? []), s])
+  return new Set([...writtenKills(heads)].map((s) => s.id))
 }
 
 /** The heading's kills written out in their parts, each part then without them; only where the rest still makes the item. */
