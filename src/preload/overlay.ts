@@ -24,6 +24,7 @@ import type { OverlayBgAlphaPrefs } from '../shared/overlayBgAlpha'
 import type { ExpansionPrefs } from '../shared/expansions'
 import type { ScopeSelection } from '../shared/scopeSelection'
 import type { BuffAllowPrefs } from '../shared/buffAllow'
+import type { CastOnMap } from '../shared/buffCastOn'
 import type { ToastPayload } from '../shared/toast'
 import type { AlertBannerPayload } from '../shared/alertBanner'
 import type { ConCardPayload } from '../shared/conCard'
@@ -288,6 +289,19 @@ const overlayApi = {
     const listener = (_e: unknown, p: BuffAllowPrefs): void => cb(p)
     ipcRenderer.on(IPC.onBuffAllow, listener)
     return () => ipcRenderer.removeListener(IPC.onBuffAllow, listener)
+  },
+  // ---- where each checked buff was last cast (owner 2026-12-17; shared/buffCastOn.ts) ----
+  // Not a preference: a fact this window reads off the landings it draws, so it is the one that
+  // notes it. Main files it under the tailed character.
+  /** The tailed character's memory. */
+  getBuffCastOn: (): Promise<CastOnMap> => ipcRenderer.invoke(IPC.buffCastOnGet),
+  /** Newer casts seen landing; returns the stored memory. */
+  noteBuffCastOn: (notes: CastOnMap): Promise<CastOnMap> => ipcRenderer.invoke(IPC.buffCastOnNote, notes),
+  /** The memory changed (a note from this window, after main stored it). */
+  onBuffCastOn: (cb: (m: CastOnMap) => void): (() => void) => {
+    const listener = (_e: unknown, m: CastOnMap): void => cb(m)
+    ipcRenderer.on(IPC.onBuffCastOn, listener)
+    return () => ipcRenderer.removeListener(IPC.onBuffCastOn, listener)
   },
 
   /** Set locked (click-through) vs interactive for this kind. Persisted + applied to the window. */

@@ -12,11 +12,18 @@
 // missing from each pet of yours that does not have it, drawn in that pet's block; with no pet of
 // yours in the model it is not missing from anything, and it is never missing on you.
 //
+// WHERE IT WAS LAST CAST decides it first (owner, 2026-12-17: "it should remember where we cast
+// it, unless it was quick buff or group buff right?"; shared/buffCastOn.ts). A buff last cast on
+// your pet is missing from your pet (from nothing with no pet), one last cast on another player is
+// missing from that player (hidden, like their rows, by "Only show my buffs"), one last cast on you
+// from you. A group buff, and a buff never seen cast, keep the rule above.
+//
 // Like the permanent and allow-list filters this is DISPLAY only: it reads the model's snapshot and
 // never writes to it, so the tracked buffs and the learned durations are untouched.
 import { buffAllowAllowed, type BuffAllowPrefs } from './buffAllow'
 import type { ActiveBuff, BuffsSnap } from './buffTypes'
 import { entityKeyOf, timerNameKey, type BuffTimerRow } from './buffTimers'
+import type { CastOnMap } from './buffCastOn'
 
 /** The spell lines one active instance could be: a family counts for each of its candidates. */
 function linesOf(buff: ActiveBuff): string[] {
@@ -29,26 +36,34 @@ interface Holder {
 }
 
 /**
- * Who holds what: you, and each pet of yours. A pet is a target the model bound as summoned or
- * charmed, or one carrying a pet-only buff (only a pet can).
+ * Who holds what: you, each pet of yours, and every other target by its entity key. A pet is a
+ * target the model bound as summoned or charmed, or one carrying a pet-only buff (only a pet can).
  */
-function holders(buffs: BuffsSnap, petOnly: ReadonlySet<string>): { self: Set<string>; pets: Map<string, Holder> } {
+function holders(
+  buffs: BuffsSnap,
+  petOnly: ReadonlySet<string>
+): { self: Set<string>; pets: Map<string, Holder>; others: Map<string, Set<string>> } {
   const self = new Set<string>()
   const pets = new Map<string, Holder>()
+  const others = new Map<string, Set<string>>()
   for (const buff of buffs.active) {
     const lines = linesOf(buff)
     if (buff.self) {
       for (const k of lines) self.add(k)
       continue
     }
-    const isPet = buff.disposition === 'summoned' || buff.disposition === 'charmed' || lines.some((k) => petOnly.has(k))
-    if (!isPet || buff.target == null) continue
+    if (buff.target == null) continue
     const key = entityKeyOf(buff.target)
+    const held = others.get(key) ?? new Set<string>()
+    for (const k of lines) held.add(k)
+    others.set(key, held)
+    const isPet = buff.disposition === 'summoned' || buff.disposition === 'charmed' || lines.some((k) => petOnly.has(k))
+    if (!isPet) continue
     const pet = pets.get(key) ?? { target: buff.target, lines: new Set<string>() }
     for (const k of lines) pet.lines.add(k)
     pets.set(key, pet)
   }
-  return { self, pets }
+  return { self, pets, others }
 }
 
 function reminder(key: string, name: string, on?: { targetKey: string; target: string }): BuffTimerRow {
@@ -59,30 +74,53 @@ function reminder(key: string, name: string, on?: { targetKey: string; target: s
   }
 }
 
+interface Checked {
+  name: string
+  petOnly: boolean
+  group: boolean
+}
+
+/** Where one checked line belongs: its remembered cast (not for a group buff), else pet-only or you. */
+function placeOf(key: string, c: Checked, castOn: CastOnMap): 'self' | 'pet' | { other: string } {
+  const last = c.group ? undefined : castOn[key]
+  if (last?.on === 'other') return { other: last.name }
+  if (last) return last.on
+  return c.petOnly ? 'pet' : 'self'
+}
+
+/** One checked line's reminders at its place: none when it is there. */
+function remindersOf(
+  key: string,
+  name: string,
+  place: ReturnType<typeof placeOf>,
+  held: ReturnType<typeof holders>
+): BuffTimerRow[] {
+  if (place === 'self') return held.self.has(key) ? [] : [reminder(key, name)]
+  if (place === 'pet') {
+    return [...held.pets]
+      .filter(([, pet]) => !pet.lines.has(key))
+      .map(([targetKey, pet]) => reminder(key, name, { targetKey, target: pet.target }))
+  }
+  const targetKey = entityKeyOf(place.other)
+  return held.others.get(targetKey)?.has(key) ? [] : [reminder(key, name, { targetKey, target: place.other })]
+}
+
 /**
  * The reminder rows, one per checked beneficial line of this character's roster (`buffs.stats`) and
- * per place it can land and is not. Presence is read from the model (`buffs.active`), not from
+ * per place it belongs and is not. Presence is read from the model (`buffs.active`), not from
  * `shown`, so a buff hidden for display (a permanent one, with the perm chip off) is never missing.
  */
-function missingRows(buffs: BuffsSnap, prefs: BuffAllowPrefs): BuffTimerRow[] {
-  const checked = new Map<string, { name: string; petOnly: boolean }>()
+function missingRows(buffs: BuffsSnap, prefs: BuffAllowPrefs, castOn: CastOnMap): BuffTimerRow[] {
+  const checked = new Map<string, Checked>()
   for (const stat of Object.values(buffs.stats)) {
     const key = timerNameKey(stat.spell)
     if (stat.cls !== 'buff' || checked.has(key) || !buffAllowAllowed(prefs, key)) continue
-    checked.set(key, { name: stat.spell, petOnly: stat.petOnly === true })
+    checked.set(key, { name: stat.spell, petOnly: stat.petOnly === true, group: stat.landsOnGroup === true })
   }
   const petOnly = new Set([...checked].filter(([, c]) => c.petOnly).map(([k]) => k))
-  const { self, pets } = holders(buffs, petOnly)
+  const held = holders(buffs, petOnly)
   const out: BuffTimerRow[] = []
-  for (const [key, c] of checked) {
-    if (!c.petOnly) {
-      if (!self.has(key)) out.push(reminder(key, c.name))
-      continue
-    }
-    for (const [targetKey, pet] of pets) {
-      if (!pet.lines.has(key)) out.push(reminder(key, c.name, { targetKey, target: pet.target }))
-    }
-  }
+  for (const [key, c] of checked) out.push(...remindersOf(key, c.name, placeOf(key, c, castOn), held))
   return out.sort((a, b) => a.name.localeCompare(b.name))
 }
 
@@ -103,12 +141,20 @@ function placeReminders(rows: BuffTimerRow[], missing: BuffTimerRow[]): BuffTime
   return out
 }
 
-/** `shown` with the two options applied. Both off (the shipped answer) returns `shown` itself. */
-export function applyBuffOverlayOptions(shown: BuffTimerRow[], buffs: BuffsSnap, prefs: BuffAllowPrefs): BuffTimerRow[] {
+/**
+ * `shown` with the two options applied. Both off (the shipped answer) returns `shown` itself.
+ * `castOn` is this character's remembered casts (shared/buffCastOn.ts); none keeps the first rule.
+ */
+export function applyBuffOverlayOptions(
+  shown: BuffTimerRow[],
+  buffs: BuffsSnap,
+  prefs: BuffAllowPrefs,
+  castOn: CastOnMap = {}
+): BuffTimerRow[] {
   const selfOnly = prefs.selfOnly === true
   const rows = selfOnly ? shown.filter((row) => row.group === 'self') : shown
   if (!prefs.optIn || prefs.showMissing !== true) return rows
-  const missing = missingRows(buffs, prefs).filter((r) => !selfOnly || r.group === 'self')
+  const missing = missingRows(buffs, prefs, castOn).filter((r) => !selfOnly || r.group === 'self')
   if (missing.length === 0) return rows
   return placeReminders(rows, missing)
 }

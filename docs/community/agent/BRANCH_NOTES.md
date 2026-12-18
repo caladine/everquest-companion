@@ -11085,3 +11085,18 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
 - The door from elsewhere: `lib/currenciesLink.tsx` (context, published in appLinks) `rememberFilter('inventory',
   'place', CURRENCY_LANE)` then `openViewBack('inventory')`. The old sort key `TABLE_SORT_KEYS.lootCurrencies` is left
   unused (a stored pref nobody reads).
+
+## Missing buffs where they were cast (2026-12-17, branch `buff-missing-where-1217`; requirements/buff-tracking.md)
+
+- The Buffs overlay remembers, per checked line, where your own last cast landed (`shared/buffCastOn.ts`
+  `noteCastTargets`, `{ on: 'self' | 'pet' | 'other', name?, ts }`); `applyBuffOverlayOptions` takes it as a 4th
+  argument and places the reminder there (`placeOf`). The overlay notes newer landings over `buffCastOn:note`; main files
+  them under `activeCharId()` in the settings store key `buffCastOn` (beside `buffAllow`) and pushes `buffCastOn:changed`
+  to the buffs window only. The merge keeps the newer `ts`, so an early note (before the first read), a repeat, or an
+  older instance still up on the pet never moves it. Only lines checked in opt-in mode are noted.
+- A pet is stored as `pet`, not its name, so a re-summoned pet inherits the memory. A group buff is never remembered:
+  the engine's `landsOnGroup` on the stats (`spell_facts.rs lands_on_group`: Group, Group v1/v2, Party, any AE target;
+  not `Group Member` or `Target Group Member or Self`). Quick Buff (the AA) is read as a burst: the newest landing with
+  another target's landing of the same line within `BURST_MS` (3 s), or `count > 1`, or a family, notes nothing.
+- The memory is noted only while the overlay is open: a cast that landed and faded while it was closed is not seen.
+

@@ -117,6 +117,12 @@ export interface BuffStat {
    * pet, never on you (fork PR #37).
    */
   petOnly?: true
+  /**
+   * The spell lands on a group or an area (the catalog's `Group`, `Group v1/v2`, `Party` or an AE
+   * target). Sent by the engine only when true. The missing-buff reminder judges it on you and never
+   * remembers where it was cast (`shared/buffCastOn.ts`).
+   */
+  landsOnGroup?: true
 }
 
 /** A currently-active (landed, not yet faded) buff INSTANCE = (spell, target entity). */

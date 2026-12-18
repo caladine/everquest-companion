@@ -58,7 +58,7 @@ use crate::modules::buffs_shapes::{
     corroborated_max, learn_key, percentile, tier_of, BuffClass, DurationSample, EstimatorSource,
     SpellSamples, RECENT_SAMPLE_WINDOW, SELF_CASTER, UNKNOWN_CASTER,
 };
-use crate::spell_facts::{Nature, SpellFacts, SpellRow};
+use crate::spell_facts::{Nature, SpellFacts, SpellRow, TargetFacts};
 use eqlog::jsstr::js_trim;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -166,9 +166,9 @@ pub struct BuffStat {
     /// What the automatic estimate would give, sent only while a player's choice overrides it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub auto_estimate_ms: Option<i64>,
-    /// The spell lands only on your pet (the catalog's target). Sent only when true.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub pet_only: bool,
+    /// Where the catalog's target lands it: only on your pet, or on a group (each sent only when true).
+    #[serde(flatten)]
+    pub target: TargetFacts,
 }
 
 /// What the estimator answered.
@@ -494,7 +494,7 @@ impl SpellStats {
             last_seen_ms: self.last_seen.get(key).copied(),
             log_estimate_ms: window_median_ms(&self.clean_window_for(key, caster)),
             auto_estimate_ms: self.auto_while_chosen(key, caster),
-            pet_only: self.row_of(key).is_some_and(|r| r.pet_only),
+            target: self.row_of(key).map(|r| r.target).unwrap_or_default(),
         })
     }
 
@@ -675,7 +675,7 @@ impl SpellStats {
                         last_seen_ms: self.last_seen.get(key).copied(),
                         log_estimate_ms: None,
                         auto_estimate_ms: self.auto_while_chosen(key, SELF_CASTER),
-                        pet_only: self.row_of(key).is_some_and(|r| r.pet_only),
+                        target: self.row_of(key).map(|r| r.target).unwrap_or_default(),
                     }
                 }
             };
