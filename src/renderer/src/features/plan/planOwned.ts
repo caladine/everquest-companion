@@ -43,7 +43,7 @@ import {
 import { statsWithWorn } from '../../../../shared/planner/wornEffect'
 import { ROLE_WEAPON_POLICY, policyAdmits } from '../../../../shared/planner/roleWeights'
 import { isLoreRow } from '../../../../shared/planner/bisSheet'
-import { collectionOnly, type GearOwnershipMap, type OwnedFact } from '../gear/gearOwnership'
+import { collectionOnly, wornHasteAt, type GearOwnershipMap, type OwnedFact } from '../gear/gearOwnership'
 import { ownedNote, type OwnedNote } from '../../../../shared/owned'
 
 /** The two sets — see the header for why they differ. */
@@ -60,6 +60,9 @@ export interface OwnedKeys {
   /** how many copies of each `worn` key the dump files in real cells: two identical rings are two
    *  FINGER copies, which a paired slot's bar needs (`ownedSide`). A key it does not name is one. */
   wornCopies?: ReadonlyMap<string, number>
+  /** each `worn`/`wornAny` key's EQUIPPED facts (+N, amplified): what its owned haste is read at (`ownedSide`,
+   *  `wornHasteAt`). A key it does not name reads its base haste. */
+  wornFacts?: ReadonlyMap<string, readonly OwnedFact[]>
   /** held ONLY in the collection book (shared/owned.ts): the advice says to take it out first */
   collected?: ReadonlySet<string>
   /** held ONLY as a melted exaltation: HELD (not a farm target) but no copy you can put on — the
@@ -87,12 +90,15 @@ export function ownedKeysOf(map: GearOwnershipMap | null): OwnedKeys {
   const worn = new Set<string>()
   const wornAny = new Set<string>()
   const wornCopies = new Map<string, number>()
+  const wornFacts = new Map<string, readonly OwnedFact[]>()
   const collected = new Set<string>()
   const meltedOnly = new Set<string>()
   const spare = new Map<string, number>()
   if (map !== null) {
     for (const [key, o] of map) {
       fileWorn(key, o.facts, { worn, wornAny, wornCopies, spare })
+      const equipped = o.facts.filter((fact) => fact.place === 'equipped')
+      if (equipped.length > 0) wornFacts.set(key, equipped)
       if (o.owned || o.exaltations > 0) held.add(key)
       if (!o.owned && o.exaltations > 0) meltedOnly.add(key)
       if (collectionOnly(o)) collected.add(key)
@@ -103,6 +109,7 @@ export function ownedKeysOf(map: GearOwnershipMap | null): OwnedKeys {
     worn,
     wornAny,
     wornCopies,
+    ...(wornFacts.size > 0 ? { wornFacts } : {}),
     ...(collected.size > 0 ? { collected } : {}),
     ...(meltedOnly.size > 0 ? { meltedOnly } : {}),
     ...(spare.size > 0 ? { spare } : {})
@@ -153,8 +160,9 @@ export interface OwnedSide {
  * be used, that's fine, because we can upgrade"*). `useGearIndex` hands out the UNSCALED corpus, so
  * this is base-against-base by construction — and it has to be, because the owned copy's real `+N`
  * is a fact off the dump while a drop's tier is a thing you have not earned yet. Scoring the owned
- * side at its merged tier would raise every bar past every drop and empty the route. Haste is a
- * percentage the `+N` tier does not move, so base is not even an approximation there.
+ * side at its merged tier would raise every bar past every drop and empty the route. HASTE is apart: the owned
+ * haste is the haste you wear, so it is read at the worn copy's `+N` and amplification (`wornHasteAt`, the Gear
+ * tab's `equippedHaste` rule; +1 a tier, and an amplified +11 adds 10% of its +11 value).
  *
  * THE SAME CLASS GATE THE CANDIDATES ARE READ THROUGH (fold rule 13) — a bar and the item measured
  * against it must agree on which stats are live, or a warrior's INT glove would set a bar its own
@@ -170,7 +178,7 @@ export interface OwnedSide {
  * and the bars are scored afterwards because a bar's haste term needs every source known first.
  */
 export function ownedSide(
-  keys: Pick<OwnedKeys, 'worn' | 'wornAny' | 'wornCopies'>,
+  keys: Pick<OwnedKeys, 'worn' | 'wornAny' | 'wornCopies' | 'wornFacts'>,
   byKey: ReadonlyMap<string, GearRow>,
   scope: Pick<PlanScope, 'role' | 'classes' | 'manaStat' | 'survivability'>
 ): OwnedSide {
@@ -190,8 +198,11 @@ export function ownedSide(
     // included. What changed is the other side: `roleValue` prices haste at NOTHING on a weapon
     // row, so a blade never wins or loses the HAND comparison on a stat the loadout keeps anyway.
     // The worn effect's haste is the item's haste too (owner, 2026-12-14; `wornEffect.ts`).
-    const h = statsWithWorn(row).HASTE
-    if (h !== undefined && h > 0) haste.push({ haste: h, slots: row.slots })
+    // Read at the worn copy's +N and amplification, as the Gear tab's `equippedHaste` reads it (`wornHasteAt`):
+    // Belt of the Four Winds +11 amplified is 57%. A key with no equipped facts given reads its base haste.
+    const facts = keys.wornFacts?.get(key)
+    const h = facts === undefined ? (statsWithWorn(row).HASTE ?? 0) : Math.max(0, ...facts.map((fact) => wornHasteAt(row, fact.tier, fact.amplified === true)))
+    if (h > 0) haste.push({ haste: h, slots: row.slots })
   }
   return { bars: barsOf(rows, haste, scope), haste, worn: ownedWornOf(effects) }
 }

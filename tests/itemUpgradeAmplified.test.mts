@@ -54,6 +54,10 @@ const ROD_OF_ANNIHILATION = withPenaltyRule(
 // Malkil's arrows (via the owner, 2026-12-15): the committed pages' statsBlock, verbatim.
 const GUARDIAN_ARROWS = parseStatsBlock('MAGIC ITEM\n\nSlot: AMMO\n\nDMG: 11\n\nCold DMG: 4\n\nDeity: Karana\n\nWT: 0.1 Range: 150 Size: SMALL\n\nClass: WAR PAL RNG ROG\n\nRace: ALL')
 const CHAMPION_ARROWS = parseStatsBlock('Slot: AMMO\n\nSkill: Archery Atk Delay: 0\n\nDMG: 11 Fire DMG: 4\n\nWT: 0.1 Range: 170 Size: SMALL\n\nClass: WAR PAL RNG\n\nRace: ALL\n\nTunare')
+// The owner's (2026-12-18): the committed page's statsBlock, verbatim.
+const FOUR_WINDS = parseStatsBlock(
+  'Lore Equipped, No Trade\n\nSlot: WAIST\n\nAC: 5\n\nSTR: +12 STA: +12 AGI: +6 DEX: +6\n\nSV MAGIC: +5\n\nHaste: +41%\n\nSize: MEDIUM WT: 2.0\n\nClass: WAR\n\nRace: ALL'
+)
 const BO_STAFF = parseStatsBlock('MAGIC ITEM LORE ITEM NO DROP\n\nSlot: PRIMARY\n\nSkill: 2H Blunt Atk Delay: 35\n\nDMG: 42 \n\nSTR: +10 STA: +10\n\nWT: 5.0 Size: MEDIUM\n\nClass: MNK\n\nRace: ALL')
 
 test("ENGINEER'S RING +11, AMPLIFICATION EMPTY (THE OWNER'S, 2026-12-12): AC 42, HP 16, MANA/END 42, EACH ATTRIBUTE 16, VOID 11", () => {
@@ -171,9 +175,39 @@ test('THE GEAR TABLE AND BEST IN SLOT READ THE SAME AMPLIFIED NUMBERS (scaleGear
   assert.equal(scaleGearStats({ STR: 15, SV_VOID: 30 }, AMPLIFIED, false).SV_VOID, 41)
 })
 
-test('THE FIVE RESISTS AND A GROWING PENALTY TAKE THE 20%; NOTHING ON REGENS, HASTE, ACCURACY, RANGE, WEIGHT, A STATED VOID OR A SHRINKING PENALTY', () => {
+test("BELT OF THE FOUR WINDS +11, AMPLIFICATION EMPTY (THE OWNER'S, 2026-12-18): AC 16, HASTE 52%, STR/STA 25, AGI/DEX 17, SV MAGIC 16, VOID 11, WT 0.1", () => {
+  const s = scaleStatBlock(FOUR_WINDS, EMPTY)
+  assert.equal(s.ac, 16)
+  assert.deepEqual(['HASTE', 'SV MAGIC', 'SV VOID'].map((k) => stat(s, k)), [{ key: 'HASTE', value: '+52%' }, { key: 'SV MAGIC', value: '+16' }, { key: 'SV VOID', value: '+11' }])
+  for (const [k, v] of [['STR', '+25'], ['STA', '+25'], ['AGI', '+17'], ['DEX', '+17']]) assert.deepEqual(stat(s, k), { key: k, value: v }, k)
+  assert.equal(s.weight, '0.1')
+  assert.equal(amplificationText(FOUR_WINDS, EMPTY), undefined)
+})
+
+test("BELT OF THE FOUR WINDS +11 AMPLIFIED (THE OWNER'S, 2026-12-18): AC 17, HASTE 57%, STR/STA 25 +2, AGI/DEX 17 +1, SV MAGIC 17, VOID 13", () => {
+  // 20% of each +0 value (AC 5 -> 1, 12 -> 2, 6 -> 1, SV Magic 5 -> 1); Haste is floor(10% of its +11 value 52) = 5,
+  // where 20% of the page's 41 would be 8.
+  const s = scaleStatBlock(FOUR_WINDS, AMPLIFIED)
+  assert.equal(s.ac, 17)
+  assert.deepEqual(stat(s, 'HASTE'), { key: 'HASTE', value: '+57%', amplified: 5 })
+  // The window draws Haste whole (57%), no yellow part; the attributes' parts apart.
+  assert.deepEqual(amplifiedParts(stat(s, 'HASTE')!), { value: '+57%' })
+  for (const [k, whole, apart] of [['STR', '+25', '+2'], ['STA', '+25', '+2'], ['AGI', '+17', '+1'], ['DEX', '+17', '+1']]) {
+    assert.deepEqual(amplifiedParts(stat(s, k)!), { value: whole, apart }, k)
+  }
+  assert.deepEqual([valueOf(s, 'SV MAGIC'), valueOf(s, 'SV VOID'), s.weight], ['+17', '+13', '0.1'])
+  assert.equal(amplificationText(FOUR_WINDS, AMPLIFIED), 'Amplified: +1 AC, +5 Haste, +1 SV Magic, +2 SV Void')
+  // The Gear tab, Best in slot and the worn-haste reads take the same numbers off the row's vector.
+  const belt = { AC: 5, STR: 12, STA: 12, AGI: 6, DEX: 6, SV_MAGIC: 5, HASTE: 41, WEIGHT: 2 }
+  assert.deepEqual(scaleGearStats(belt, AMPLIFIED, true), { AC: 17, STR: 27, STA: 27, AGI: 18, DEX: 18, SV_MAGIC: 17, SV_VOID: 13, HASTE: 57, WEIGHT: 0.1 })
+  assert.deepEqual(scaleGearStats(belt, EMPTY, true), { AC: 16, STR: 25, STA: 25, AGI: 17, DEX: 17, SV_MAGIC: 16, SV_VOID: 11, HASTE: 52, WEIGHT: 0.1 })
+})
+
+test('THE FIVE RESISTS AND A GROWING PENALTY TAKE THE 20%; NOTHING ON REGENS, ACCURACY, RANGE, WEIGHT, A STATED VOID OR A SHRINKING PENALTY', () => {
   for (const k of ['SV FIRE', 'SV_COLD', 'SV POISON', 'SV_MAGIC', 'SV DISEASE']) assert.equal(amplification(k, 40, AMPLIFIED), 8, k)
-  for (const k of ['SV VOID', 'HP REGEN', 'MANA_REGEN', 'HASTE', 'RANGE', 'WEIGHT', 'ACCURACY', 'DELAY']) assert.equal(amplification(k, 40, AMPLIFIED), 0, k)
+  for (const k of ['SV VOID', 'HP REGEN', 'MANA_REGEN', 'RANGE', 'WEIGHT', 'ACCURACY', 'DELAY']) assert.equal(amplification(k, 40, AMPLIFIED), 0, k)
+  // Haste: floor(10% of its +11 value) (Belt of the Four Winds): 41 -> 52 -> +5; 40 -> 51 -> +5; a penalty nothing.
+  assert.deepEqual([amplification('Haste', 41, AMPLIFIED), amplification('HASTE', 40, AMPLIFIED), amplification('HASTE', 41, EMPTY), amplification('HASTE', -10, AMPLIFIED, true)], [5, 5, 0, 0])
   assert.equal(amplification('CHA', -30, AMPLIFIED), 0, 'a shrinking penalty gains nothing')
   assert.equal(amplification('CHA', -30, AMPLIFIED, true), -6, 'a growing penalty grows by its 20%')
   assert.equal(amplification('SV FIRE', -17, AMPLIFIED, true), -3, 'its size floored, toward zero, as the grow rule rounds')
