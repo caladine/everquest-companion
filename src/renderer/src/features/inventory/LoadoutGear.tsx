@@ -1,90 +1,157 @@
 // inventory/LoadoutGear.tsx — what each class loadout has equipped, on the Inventory tab (fork #43; the rules are
-// shared/loadoutGear.ts, the data useLoadoutGear.ts). Two pieces: the "Loadouts (n)" chip, whose list names each
-// remembered loadout with the time of its export (so a stale one shows) and forgets one, and says how to add one;
-// and the Equipped in column, each loadout wearing the item with its slots and its export's time on hover.
+// shared/loadoutGear.ts, the words loadoutWords.ts, the data useLoadoutGear.ts). The "Loadouts (n)" chip and its list
+// (each loadout the player named, its classes, its last export's age and any stale warning, Rename and Forget, Add);
+// the Equipped in column; the note beside the tags. The pending exports are PendingExports.tsx.
 
 import { useMemo, useState, type JSX } from 'react'
-import { Chip, TableCell, Typography } from '@mui/material'
-import { SHEET_SLOTS } from '@shared/characterSheet'
-import { loadoutKey, loadoutLabel, loadoutsByLabel, type LoadoutTag } from '@shared/loadoutGear'
-import { formatAge, formatDateTime } from '../../lib/formatDate'
-import { GameCommand } from '../../lib/GameCommand'
-import { MarksList, type MarkRow } from '../gear/BisExcluded'
+import { Button, Chip, Popover, Stack, TableCell, TextField, Typography } from '@mui/material'
+import { loadoutsByName, type Loadout, type LoadoutGearState } from '@shared/loadoutGear'
 import type { CarryColumn } from './CarryTable'
 import { cellText, HELD_COLUMN_LABEL, type HeldCol, type JudgedItem } from './heldItems'
+import { asOf, HOW_TO_FILE, loadoutsHover, loadoutTitle, NO_SNAPSHOT, staleWords, TAGS_NOTE } from './loadoutWords'
 import type { LoadoutGearView } from './useLoadoutGear'
 
-const SLOT_LABEL = new Map(SHEET_SLOTS.map((s) => [s.id, s.label]))
-const slotLabel = (id: string): string => SLOT_LABEL.get(id) ?? id
-
-/** "export of 12/18/2026, 12:40 AM (2d ago)": when the snapshot was taken, so a stale one reads stale. */
-export const asOf = (at: number, now: number = Date.now()): string => `export of ${formatDateTime(at)} (${formatAge(at, now)})`
-
-/** The hover of an Equipped in cell: each loadout, the slots it wears the item in, and its export's time. */
-export function loadoutsTitle(tags: readonly LoadoutTag[], now: number = Date.now()): string | undefined {
-  if (tags.length === 0) return undefined
-  const lines = tags.map((t) => `${t.label}: ${[...new Set(t.slots.map(slotLabel))].join(', ')}, ${asOf(t.at, now)}`)
-  return ['Equipped in these loadouts, as their last export showed:', ...lines].join('\n')
+/** The Equipped in column: the names of the loadouts wearing it; the hover has their slots, ages, warnings and the note. */
+export function loadoutsColumn(state: LoadoutGearState, now: number): CarryColumn<JudgedItem, HeldCol> {
+  return {
+    id: 'loadouts',
+    label: HELD_COLUMN_LABEL.loadouts,
+    title: 'The loadouts that had it equipped in the last export you filed under each. Loadouts (the chip above) lists them.',
+    kind: 'text',
+    sortable: true,
+    size: 13,
+    max: 260,
+    cover: 0.9,
+    cell: (it) => cellText(it, 'loadouts'),
+    draw: (it) => (
+      <TableCell data-testid="inventory-loadouts" title={loadoutsHover(it.loadouts ?? [], state, now)} sx={{ fontSize: 13, color: 'text.secondary' }}>
+        {cellText(it, 'loadouts')}
+      </TableCell>
+    )
+  }
 }
 
-export const LOADOUTS_COLUMN: CarryColumn<JudgedItem, HeldCol> = {
-  id: 'loadouts',
-  label: HELD_COLUMN_LABEL.loadouts,
-  title: 'The loadouts that had it equipped in their last export. Loadouts (the chip above) lists them.',
-  kind: 'text',
-  sortable: true,
-  size: 13,
-  max: 260,
-  cover: 0.9,
-  cell: (it) => cellText(it, 'loadouts'),
-  draw: (it) => (
-    <TableCell data-testid="inventory-loadouts" title={loadoutsTitle(it.loadouts ?? [])} sx={{ fontSize: 13, color: 'text.secondary' }}>
-      {cellText(it, 'loadouts')}
-    </TableCell>
+/** The one line beside the tags (owner: warnings, and the app touches nothing). */
+export function LoadoutsNote(): JSX.Element {
+  return (
+    <Typography variant="caption" data-testid="inventory-loadouts-note" sx={{ color: 'text.secondary', flexShrink: 0 }}>
+      {TAGS_NOTE}
+    </Typography>
   )
 }
 
-const HOW = (
-  <Typography variant="caption" component="div" sx={{ color: 'text.secondary', pt: 0.5 }} data-testid="inventory-loadouts-how">
-    To remember a loadout: switch to it in game, type <GameCommand cmd="/who" /> so your log names its classes, then{' '}
-    <GameCommand cmd="/outputfile inventory" />. Its equipped items are kept under it, and its next export replaces them. Two
-    loadouts with the same classes count as one.
-  </Typography>
-)
+/** A name field with its button; Enter does the same. */
+function NameField({ initial, label, action, onDone, testId }: { initial: string; label: string; action: string; onDone: (name: string) => void; testId: string }): JSX.Element {
+  const [name, setName] = useState(initial)
+  const ok = name.trim() !== ''
+  return (
+    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+      <TextField
+        size="small"
+        label={label}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && ok) onDone(name)
+        }}
+        slotProps={{ htmlInput: { maxLength: 40, 'data-testid': `${testId}-name` } }}
+        sx={{ flex: 1 }}
+      />
+      <Button size="small" disabled={!ok} onClick={() => onDone(name)} data-testid={`${testId}-ok`}>
+        {action}
+      </Button>
+    </Stack>
+  )
+}
 
-/** "Loadouts (n)": the remembered loadouts and the exports not filed yet, each with a Forget. */
+/** One loadout in the list: its name and classes, its export's age or that it has none, a stale warning, Rename, Forget. */
+function LoadoutRow({ l, gear, now }: { l: Loadout; gear: LoadoutGearView; now: number }): JSX.Element {
+  const [renaming, setRenaming] = useState(false)
+  const stale = staleWords(gear.state, l, now)
+  return (
+    <Stack spacing={0.25} data-testid="inventory-loadouts-row">
+      {renaming ? (
+        <NameField
+          initial={l.name}
+          label="Name"
+          action="Save"
+          testId="inventory-loadouts-rename"
+          onDone={(name) => {
+            gear.rename(l.id, name)
+            setRenaming(false)
+          }}
+        />
+      ) : (
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+          <Typography variant="body2" sx={{ flex: 1 }}>
+            {loadoutTitle(l)}
+          </Typography>
+          <Button size="small" onClick={() => setRenaming(true)} data-testid="inventory-loadouts-rename">
+            Rename
+          </Button>
+          <Button size="small" onClick={() => gear.forget({ loadout: l.id })} data-testid="inventory-loadouts-forget">
+            Forget
+          </Button>
+        </Stack>
+      )}
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        {l.snapshot === null ? NO_SNAPSHOT : `${String(l.snapshot.slots.length)} equipped, ${asOf(l.snapshot.at, now)}`}
+      </Typography>
+      {stale !== null && (
+        <Typography variant="caption" sx={{ color: 'warning.main' }} data-testid="inventory-loadouts-stale">
+          {stale}
+        </Typography>
+      )}
+    </Stack>
+  )
+}
+
+/** "Loadouts (n)": every loadout the player named, with Rename and Forget, and a way to add one. */
 export function LoadoutGearChip({ gear }: { gear: LoadoutGearView }): JSX.Element {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const { loadouts, pending } = gear.state
-  const rows = useMemo((): MarkRow[] => {
-    const now = Date.now()
-    return [
-      ...loadoutsByLabel(gear.state).map((l) => ({ id: `l:${loadoutKey(l.classes)}`, name: loadoutLabel(l.classes), note: `${String(l.slots.length)} equipped, ${asOf(l.at, now)}` })),
-      ...pending.map((p) => ({ id: `p:${String(p.at)}`, name: 'Not filed yet', note: `${asOf(p.at, now)}: no /who named the loadout` }))
-    ]
-  }, [gear.state, pending])
-  const forget = (id: string): void => gear.forget(id.startsWith('l:') ? { loadout: id.slice(2) } : { pending: Number(id.slice(2)) })
+  const [adding, setAdding] = useState(false)
+  const list = useMemo(() => loadoutsByName(gear.state), [gear.state])
+  const now = Date.now()
   return (
     <>
       <Chip
         size="small"
         variant="outlined"
-        label={`Loadouts (${String(loadouts.length)})`}
-        title="What each class loadout had equipped in its last export, so you can see what is safe to destroy."
+        label={`Loadouts (${String(list.length)})`}
+        title="What each of your loadouts had equipped in the last export you filed under it, so you can see what it still wears."
         data-testid="inventory-loadouts-chip"
         onClick={(e) => setAnchor(e.currentTarget)}
       />
       {anchor !== null && (
-        <MarksList
-          heading="Loadouts remembered"
-          anchor={anchor}
-          onClose={() => setAnchor(null)}
-          rows={rows}
-          action={{ label: 'Forget', run: forget }}
-          testId="inventory-loadouts"
-          icons={false}
-          footer={HOW}
-        />
+        <Popover open anchorEl={anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}>
+          <Stack spacing={1} sx={{ p: 1.5, width: 380, maxHeight: 460, overflow: 'auto' }} data-testid="inventory-loadouts-list">
+            <Typography variant="overline" sx={{ color: 'text.secondary' }}>
+              Your loadouts
+            </Typography>
+            {list.map((l) => (
+              <LoadoutRow key={l.id} l={l} gear={gear} now={now} />
+            ))}
+            {adding ? (
+              <NameField
+                initial=""
+                label="New loadout's name"
+                action="Add"
+                testId="inventory-loadouts-add"
+                onDone={(name) => {
+                  gear.add(name)
+                  setAdding(false)
+                }}
+              />
+            ) : (
+              <Button size="small" onClick={() => setAdding(true)} sx={{ alignSelf: 'flex-start' }} data-testid="inventory-loadouts-add">
+                Add a loadout
+              </Button>
+            )}
+            <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }} data-testid="inventory-loadouts-how">
+              {HOW_TO_FILE} {TAGS_NOTE}
+            </Typography>
+          </Stack>
+        </Popover>
       )}
     </>
   )

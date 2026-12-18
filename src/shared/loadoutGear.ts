@@ -5,27 +5,22 @@
 // WHERE A LOADOUT'S GEAR COMES FROM. The game keeps no list of it anywhere a program can read: the
 // `<Name>_<server>_LO<n>.ini` files hold each loadout's hot buttons, spell sets and auto skills, the `UI_`
 // files its window positions, and the inventory export lists only what is worn NOW (checked 2026-12-18 on the
-// owner's install). So the app remembers: every `/outputfile inventory` it reads is kept as a SNAPSHOT of the
-// worn slots (main, `noteExport`), and is then FILED under the loadout that was in force when the file was
-// written (`fileExport`), replacing that loadout's older one.
+// owner's install). So the app remembers: every `/outputfile inventory` it reads is kept as a PENDING snapshot of
+// the worn slots (main, `noteExport`), with the character's own `/who` row nearest before it (classes and race,
+// shared/loadoutWho.ts). The app only READS the export and the log; it writes nothing to the game's files.
 //
-// WHICH LOADOUT. The log never prints a loadout swap or a loadout's name; the character's own `/who` row is the
-// one line that names its classes (shared/classCombo.ts). An export is filed only when the class-combo interval
-// covering its time has every slot STATED (a `/who` row or the player's own correction), never on inference
-// (`statedClassesAt`): an export taken after a swap that printed nothing would otherwise land on the old
-// loadout, hide that loadout's real gear, and tell the player a piece no loadout wears is free to destroy.
-// An export no stated loadout covers stays PENDING (listed, with how to file the next one) until the player
-// forgets it or the cap drops it.
+// THE PLAYER FILES EVERY EXPORT (owner, 2026-12-18, "option D"). The log never prints a loadout swap, so no export
+// is filed on a guess: the Inventory tab shows each pending export as a card, pre-selects the likeliest loadout
+// (`guessLoadout`: the gear that overlaps most, then the `/who` classes and race, else a new loadout named after the
+// classes) and files it only on the player's click. Nothing is tagged from an export until then.
 //
-// A LOADOUT IS ITS CLASS SET (`loadoutKey`, sorted): two loadouts with the same three classes are one here
-// (an owner question, requirements/inventory.md 2026-12-18). The label keeps the `/who` order.
+// A LOADOUT IS THE PLAYER'S: an id and a name ("Tank", "DPS"), with the classes and race of the `/who` behind its
+// last filed export shown beside it. Two loadouts with the same classes stay two.
 //
-// THE FILING IS A TIME JOIN DONE ONCE, then kept (`classes` on the stored loadout). The combo module's intervals
-// are not kept across a log archive, so a join redone later could find no interval at all; a snapshot filed
-// while its `/who` was in the folded history keeps its loadout after that history is archived.
+// WARNINGS, never silence: a snapshot's age is always shown, and `staleReason` says when it is older than an
+// unfiled export of the same classes or older than STALE_DAYS; a loadout with no export filed says so.
 
-import { isClassAbbr, resolvedClasses, MAX_COMBO_SLOTS, type ClassAbbr, type ComboInterval } from './classCombo'
-import { comboAt, loadoutUncertain } from './comboIndex'
+import { isClassAbbr, MAX_COMBO_SLOTS, type ClassAbbr } from './classCombo'
 import { sheetCells } from './characterSheet'
 import type { InventoryDump } from './outputs/inventory'
 
@@ -41,18 +36,35 @@ export interface GearSnapshot {
   slots: GearSlot[]
 }
 
-/** A snapshot filed under the loadout in force at its time; `classes` in the `/who` row's order. */
-export interface LoadoutGear extends GearSnapshot {
+/** The character's own `/who` row: when it was printed, its classes in the row's order, and its race. */
+export interface WhoStated {
+  at: number
   classes: ClassAbbr[]
+  race?: string
 }
 
-/** One character's memory: the filed loadouts (one per class set) and the exports not filed yet. */
+/** An export not filed yet, with the `/who` row nearest before it (absent when the log tail had none). */
+export interface PendingExport extends GearSnapshot {
+  who?: WhoStated
+}
+
+/** A loadout the player named. `snapshot` is its last filed export, null until one is filed. */
+export interface Loadout {
+  id: string
+  name: string
+  /** the classes of the `/who` behind its last filed export, in the row's order; empty when none was found */
+  classes: ClassAbbr[]
+  race?: string
+  snapshot: GearSnapshot | null
+}
+
+/** One character's memory. */
 export interface LoadoutGearState {
-  loadouts: LoadoutGear[]
-  pending: GearSnapshot[]
+  loadouts: Loadout[]
+  pending: PendingExport[]
   /**
    * The newest export time ever kept. The export file is read again at every startup and character switch, so
-   * without it a loadout or pending export the player forgot came back on the next read (`noteExport`).
+   * without it a loadout or pending export the player dismissed came back on the next read (`noteExport`).
    */
   seen?: number
 }
@@ -68,18 +80,16 @@ export const PENDING_CAP = 12
 export const LOADOUTS_CAP = 40
 /** Characters kept; the longest-unseen one goes first. */
 export const CHARACTERS_CAP = 30
-/** Worn slots in one snapshot: the sheet's 24 cells and room for a token it has no cell for. */
+/** A snapshot older than this many days is called stale. */
+export const STALE_DAYS = 7
+const DAY_MS = 86_400_000
 const SLOTS_CAP = 40
+const NAME_MAX = 40
 
-/** A loadout's identity: its classes as a set. */
-export function loadoutKey(classes: readonly string[]): string {
-  return [...classes].sort().join('/')
-}
-
-/** What a loadout is called on screen: its classes in the `/who` row's order. */
-export function loadoutLabel(classes: readonly string[]): string {
-  return classes.join('/')
-}
+/** A set of classes as one key, order ignored. */
+export const classKey = (classes: readonly string[]): string => [...classes].sort().join('/')
+/** Classes as the `/who` row spells them. */
+export const classLabel = (classes: readonly string[]): string => classes.join('/')
 
 /** An export's worn slots at its time: every grid cell that holds something, then anything worn the grid has no cell for. */
 export function wornSnapshot(dump: InventoryDump, at: number): GearSnapshot {
@@ -101,12 +111,13 @@ function slotsOf(raw: unknown): GearSlot[] | null {
   return out
 }
 
+const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
+
 export function normalizeSnapshot(raw: unknown): GearSnapshot | null {
   if (raw === null || typeof raw !== 'object') return null
   const { at, slots } = raw as { at?: unknown; slots?: unknown }
   const s = slotsOf(slots)
-  if (typeof at !== 'number' || !Number.isFinite(at) || at <= 0 || s === null) return null
-  return { at, slots: s }
+  return isTime(at) && s !== null ? { at, slots: s } : null
 }
 
 /** 1-3 distinct class codes, or null; anything else is refused whole. */
@@ -116,10 +127,46 @@ export function normalizeClasses(raw: unknown): ClassAbbr[] | null {
   return raw.every(isClassAbbr) ? [...raw] : null
 }
 
-function normalizeLoadout(raw: unknown): LoadoutGear | null {
+/** A loadout's name as typed: trimmed, inner runs of space folded, at most NAME_MAX; null for nothing. */
+export function normalizeName(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const name = raw.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX)
+  return name === '' ? null : name
+}
+
+const raceOf = (raw: unknown): string | undefined => (typeof raw === 'string' && raw.trim() !== '' ? raw.trim().slice(0, NAME_MAX) : undefined)
+
+function normalizeWho(raw: unknown): WhoStated | undefined {
+  if (raw === null || typeof raw !== 'object') return undefined
+  const { at, classes, race } = raw as { at?: unknown; classes?: unknown; race?: unknown }
+  const ok = normalizeClasses(classes)
+  if (!isTime(at) || ok === null) return undefined
+  const r = raceOf(race)
+  return r === undefined ? { at, classes: ok } : { at, classes: ok, race: r }
+}
+
+function normalizePending(raw: unknown): PendingExport | null {
   const snap = normalizeSnapshot(raw)
-  const classes = normalizeClasses((raw as { classes?: unknown } | null)?.classes)
-  return snap === null || classes === null ? null : { ...snap, classes }
+  if (snap === null) return null
+  const who = normalizeWho((raw as { who?: unknown }).who)
+  return who === undefined ? snap : { ...snap, who }
+}
+
+/** A loadout kept by the first build of this branch (classes and a snapshot, no id or name): named by its classes. */
+function legacyLoadout(raw: object, classes: ClassAbbr[]): Loadout | null {
+  const snapshot = classes.length > 0 ? normalizeSnapshot(raw) : null
+  return snapshot === null ? null : { id: `c:${classKey(classes)}`, name: classLabel(classes), classes, snapshot }
+}
+
+function normalizeLoadout(raw: unknown): Loadout | null {
+  if (raw === null || typeof raw !== 'object') return null
+  const r = raw as { id?: unknown; name?: unknown; classes?: unknown; race?: unknown; snapshot?: unknown }
+  const classes = normalizeClasses(r.classes) ?? []
+  if (r.id === undefined) return legacyLoadout(raw, classes)
+  const name = normalizeName(r.name)
+  if (typeof r.id !== 'string' || r.id === '' || name === null) return null
+  const race = raceOf(r.race)
+  return { id: r.id, name, classes, ...(race === undefined ? {} : { race }), snapshot: normalizeSnapshot(r.snapshot) }
 }
 
 const newestFirst = <T extends { at: number }>(list: T[]): T[] => list.sort((a, b) => b.at - a.at)
@@ -127,30 +174,28 @@ const newestFirst = <T extends { at: number }>(list: T[]): T[] => list.sort((a, 
 export function normalizeLoadoutGearState(raw: unknown): LoadoutGearState {
   if (raw === null || typeof raw !== 'object') return EMPTY_LOADOUT_GEAR
   const { loadouts, pending, seen: seenAt } = raw as { loadouts?: unknown; pending?: unknown; seen?: unknown }
-  const byKey = new Map<string, LoadoutGear>()
+  const byId = new Map<string, Loadout>()
   for (const l of Array.isArray(loadouts) ? loadouts : []) {
     const ok = normalizeLoadout(l)
-    if (ok === null) continue
-    const k = loadoutKey(ok.classes)
-    const had = byKey.get(k)
-    if (had === undefined || had.at < ok.at) byKey.set(k, ok)
+    if (ok !== null && !byId.has(ok.id)) byId.set(ok.id, ok)
   }
-  const filedAt = new Set([...byKey.values()].map((l) => l.at))
-  const seen = new Set<number>()
-  const waiting: GearSnapshot[] = []
+  const kept = [...byId.values()].slice(0, LOADOUTS_CAP)
+  const filedAt = new Set(kept.flatMap((l) => (l.snapshot === null ? [] : [l.snapshot.at])))
+  const times = new Set<number>()
+  const waiting: PendingExport[] = []
   for (const p of Array.isArray(pending) ? pending : []) {
-    const ok = normalizeSnapshot(p)
-    if (ok === null || filedAt.has(ok.at) || seen.has(ok.at)) continue
-    seen.add(ok.at)
+    const ok = normalizePending(p)
+    if (ok === null || filedAt.has(ok.at) || times.has(ok.at)) continue
+    times.add(ok.at)
     waiting.push(ok)
   }
-  return withSeen({ loadouts: newestFirst([...byKey.values()]).slice(0, LOADOUTS_CAP), pending: newestFirst(waiting).slice(0, PENDING_CAP) }, seenAt)
+  return withSeen({ loadouts: kept, pending: newestFirst(waiting).slice(0, PENDING_CAP) }, seenAt)
 }
 
 /** `seen`: the stored one or the newest export kept, whichever is later; absent while nothing was ever kept. */
 function withSeen(kept: LoadoutGearState, raw: unknown): LoadoutGearState {
-  const stored = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0
-  const newest = Math.max(stored, ...kept.loadouts.map((l) => l.at), ...kept.pending.map((p) => p.at))
+  const stored = isTime(raw) ? raw : 0
+  const newest = Math.max(stored, ...kept.loadouts.map((l) => l.snapshot?.at ?? 0), ...kept.pending.map((p) => p.at))
   return newest > 0 ? { ...kept, seen: newest } : kept
 }
 
@@ -169,81 +214,71 @@ export function withCharacter(store: LoadoutGearStore, who: string, state: Loado
   return normalizeLoadoutGearStore({ ...rest, [who]: state })
 }
 
-// ---- the moves ------------------------------------------------------------------------------------------------
+// ---- the moves (each returns the same object when nothing changed, so the caller writes only on a change) ----
 
-/**
- * An export was read: keep it as pending, unless it is no newer than the newest export ever kept (`seen`): that very
- * file read again (a startup, a switch back), kept or filed or FORGOTTEN, is not news. The same state object comes
- * back when nothing changed, so the caller writes only on a change.
- */
-export function noteExport(state: LoadoutGearState, snap: GearSnapshot): LoadoutGearState {
-  if (snap.at <= (state.seen ?? 0) || state.loadouts.some((l) => l.at === snap.at) || state.pending.some((p) => p.at === snap.at)) return state
+/** An export was read: keep it as pending, unless it is no newer than the newest export ever kept (`seen`). */
+export function noteExport(state: LoadoutGearState, snap: PendingExport): LoadoutGearState {
+  if (snap.at <= (state.seen ?? 0) || state.pending.some((p) => p.at === snap.at)) return state
   return normalizeLoadoutGearState({ ...state, pending: [snap, ...state.pending] })
 }
 
+/** Where the player files an export: a loadout they have, or a new one by this name. */
+export type FileTarget = { id: string } | { name: string }
+
+/** A new loadout's id: unique in the state, readable in the store. */
+function newId(state: LoadoutGearState, at: number): string {
+  let id = `l${String(at)}`
+  while (state.loadouts.some((l) => l.id === id)) id = `${id}x`
+  return id
+}
+
 /**
- * File a pending export under `classes`: it replaces that loadout's snapshot when it is newer, and is dropped
- * when the loadout already holds a newer one. An `at` that is not pending changes nothing.
+ * File a pending export, on the player's click only. Under a loadout they have, it replaces that loadout's snapshot
+ * unless the loadout already holds a NEWER one (then nothing changes: the card offers it disabled). Under a new name
+ * it makes the loadout. The loadout takes the export's `/who` classes and race. An `at` that is not pending changes
+ * nothing.
  */
-export function fileExport(state: LoadoutGearState, at: number, classes: readonly ClassAbbr[]): LoadoutGearState {
+export function fileExport(state: LoadoutGearState, at: number, target: FileTarget): LoadoutGearState {
   const snap = state.pending.find((p) => p.at === at)
-  if (snap === undefined || classes.length === 0) return state
+  if (snap === undefined) return state
   const pending = state.pending.filter((p) => p.at !== at)
-  const k = loadoutKey(classes)
-  const had = state.loadouts.find((l) => loadoutKey(l.classes) === k)
-  if (had !== undefined && had.at >= at) return normalizeLoadoutGearState({ ...state, pending })
-  const loadouts = [...state.loadouts.filter((l) => l !== had), { ...snap, classes: [...classes] }]
+  const gear: GearSnapshot = { at: snap.at, slots: snap.slots }
+  const who = snap.who === undefined ? {} : { classes: snap.who.classes, ...(snap.who.race === undefined ? {} : { race: snap.who.race }) }
+  if ('id' in target) {
+    const had = state.loadouts.find((l) => l.id === target.id)
+    if (had === undefined || (had.snapshot !== null && had.snapshot.at >= at)) return state
+    const next: Loadout = { ...had, ...who, snapshot: gear }
+    return normalizeLoadoutGearState({ ...state, loadouts: state.loadouts.map((l) => (l === had ? next : l)), pending })
+  }
+  const name = normalizeName(target.name)
+  if (name === null) return state
+  const made: Loadout = { id: newId(state, at), name, classes: [], ...who, snapshot: gear }
+  return normalizeLoadoutGearState({ ...state, loadouts: [...state.loadouts, made], pending })
+}
+
+/** Name a loadout before any export is filed under it (it says so until one is). */
+export function addLoadout(state: LoadoutGearState, rawName: unknown, now: number): LoadoutGearState {
+  const name = normalizeName(rawName)
+  if (name === null) return state
+  return normalizeLoadoutGearState({ ...state, loadouts: [...state.loadouts, { id: newId(state, now), name, classes: [], snapshot: null }] })
+}
+
+export function renameLoadout(state: LoadoutGearState, id: string, rawName: unknown): LoadoutGearState {
+  const name = normalizeName(rawName)
+  const had = state.loadouts.find((l) => l.id === id)
+  if (name === null || had === undefined || had.name === name) return state
+  return normalizeLoadoutGearState({ ...state, loadouts: state.loadouts.map((l) => (l === had ? { ...l, name } : l)) })
+}
+
+/** Forget a loadout (by id) or dismiss a pending export (by its time). */
+export function forgetGear(state: LoadoutGearState, what: { loadout?: string; pending?: number }): LoadoutGearState {
+  const loadouts = state.loadouts.filter((l) => l.id !== what.loadout)
+  const pending = state.pending.filter((p) => p.at !== what.pending)
+  if (loadouts.length === state.loadouts.length && pending.length === state.pending.length) return state
   return normalizeLoadoutGearState({ ...state, loadouts, pending })
 }
 
-/** Forget a filed loadout (by `loadoutKey`) or a pending export (by its time). */
-export function forgetGear(state: LoadoutGearState, what: { loadout?: string; pending?: number }): LoadoutGearState {
-  return normalizeLoadoutGearState({
-    ...state,
-    loadouts: state.loadouts.filter((l) => loadoutKey(l.classes) !== what.loadout),
-    pending: state.pending.filter((p) => p.at !== what.pending)
-  })
-}
-
-// ---- the join -------------------------------------------------------------------------------------------------
-
-/**
- * The loadout STATED at `ts`: the classes of the combo interval covering it when every slot holds one class and
- * at least one was named by a `/who` row or the player (never inference alone), else null.
- */
-export function statedClassesAt(intervals: readonly ComboInterval[], ts: number): ClassAbbr[] | null {
-  const interval = comboAt(intervals, ts)
-  if (interval === null || interval.slots.length === 0 || loadoutUncertain(interval)) return null
-  if (interval.slots.some((s) => s.candidates.length !== 1 || s.provenance === 'inferred')) return null
-  return resolvedClasses(interval)
-}
-
-/** One filing the renderer asks main for. */
-export interface Filing {
-  at: number
-  classes: ClassAbbr[]
-}
-
-/** A filing's identity, so the renderer asks each once. */
-export const filingKey = (f: Filing): string => `${String(f.at)}|${f.classes.join('/')}`
-
-/**
- * Each pending export a stated loadout now covers, with its classes: what the renderer asks main to file. `asked`
- * (filing keys) are left out: an answer that still lists one pending must not be asked again in a loop.
- */
-export function filings(state: LoadoutGearState, intervals: readonly ComboInterval[], asked: ReadonlySet<string> = new Set()): Filing[] {
-  const out: Filing[] = []
-  for (const p of state.pending) {
-    const classes = statedClassesAt(intervals, p.at)
-    if (classes !== null && !asked.has(filingKey({ at: p.at, classes }))) out.push({ at: p.at, classes })
-  }
-  return out
-}
-
-/** The filed loadouts in label order, as the Loadouts list draws them. */
-export function loadoutsByLabel(state: LoadoutGearState): LoadoutGear[] {
-  return [...state.loadouts].sort((a, b) => loadoutLabel(a.classes).localeCompare(loadoutLabel(b.classes)))
-}
+// ---- the guess, the warnings, the tags -----------------------------------------------------------------------
 
 /** The key an item is matched on across the export and the Inventory tab: its name with its ` +N`, lowercased. */
 export function gearItemKey(name: string): string {
@@ -256,30 +291,95 @@ export function gearItemKey(name: string): string {
   return (n === 0 ? base : `${base} +${String(n)}`).toLowerCase()
 }
 
+/** How many of the export's worn slots hold the same item in the snapshot. */
+export function gearOverlap(exp: GearSnapshot, snap: GearSnapshot): { match: number; of: number } {
+  const bySlot = new Map(snap.slots.map((s) => [s.slot, gearItemKey(s.name)]))
+  const match = exp.slots.filter((s) => bySlot.get(s.slot) === gearItemKey(s.name)).length
+  return { match, of: exp.slots.length }
+}
+
+/** The gear must match at least this share of the export's worn slots to be the guess. */
+export const GEAR_MATCH_SHARE = 0.6
+
+/** What the pending card pre-selects, and why, in words the card shows. */
+export type LoadoutGuess =
+  | { kind: 'gear'; id: string; match: number; of: number }
+  | { kind: 'who'; id: string }
+  | { kind: 'new'; name: string }
+
+const sameRace = (a: string | undefined, b: string | undefined): boolean => a === undefined || b === undefined || a.toLowerCase() === b.toLowerCase()
+
+/**
+ * The pre-selected loadout for a pending export, never a filing: (a) the loadout whose last snapshot shares the most
+ * worn items slot by slot, when it shares at least GEAR_MATCH_SHARE of them and no other ties it; (b) else the one
+ * loadout whose classes (and race, when both are known) are the export's `/who`'s; (c) else a new loadout named
+ * after the `/who` classes, or "Loadout <n>" with none.
+ */
+export function guessLoadout(state: LoadoutGearState, exp: PendingExport): LoadoutGuess {
+  const scored = state.loadouts.flatMap((l) => (l.snapshot === null ? [] : [{ id: l.id, ...gearOverlap(exp, l.snapshot) }]))
+  const best = scored.reduce<(typeof scored)[number] | null>((a, b) => (a === null || b.match > a.match ? b : a), null)
+  const tied = best === null ? 0 : scored.filter((s) => s.match === best.match).length
+  if (best !== null && best.of > 0 && tied === 1 && best.match / best.of >= GEAR_MATCH_SHARE) return { kind: 'gear', id: best.id, match: best.match, of: best.of }
+  const who = exp.who
+  if (who !== undefined) {
+    const same = state.loadouts.filter((l) => l.classes.length > 0 && classKey(l.classes) === classKey(who.classes) && sameRace(l.race, who.race))
+    if (same.length === 1) return { kind: 'who', id: same[0].id }
+  }
+  const base = who === undefined ? `Loadout ${String(state.loadouts.length + 1)}` : classLabel(who.classes)
+  let name = base
+  for (let n = 2; state.loadouts.some((l) => l.name.toLowerCase() === name.toLowerCase()); n++) name = `${base} (${String(n)})`
+  return { kind: 'new', name }
+}
+
+/** Why a loadout's snapshot should be checked, or null: an unfiled export of the same classes is newer, or it is old. */
+export function staleReason(state: LoadoutGearState, l: Loadout, now: number): { kind: 'newer'; at: number } | { kind: 'old'; days: number } | null {
+  if (l.snapshot === null) return null
+  const at = l.snapshot.at
+  const newer = l.classes.length === 0 ? [] : state.pending.filter((p) => p.at > at && p.who !== undefined && classKey(p.who.classes) === classKey(l.classes))
+  if (newer.length > 0) return { kind: 'newer', at: Math.max(...newer.map((p) => p.at)) }
+  const days = Math.floor((now - at) / DAY_MS)
+  return days >= STALE_DAYS ? { kind: 'old', days } : null
+}
+
 /** One loadout an item is worn in. */
 export interface LoadoutTag {
-  key: string
+  id: string
+  /** the player's name for it */
   label: string
+  /** its classes as the `/who` spelled them; '' when none was found */
+  classes: string
   /** the snapshot's export time */
   at: number
   /** the slots it is worn in there (`primary`, `ear1`, …) */
   slots: string[]
 }
 
-/** item key (`gearItemKey`) -> the loadouts wearing it, in the loadouts' label order. */
+/** The loadouts in name order, as the list and the tags draw them. */
+export function loadoutsByName(state: LoadoutGearState): Loadout[] {
+  return [...state.loadouts].sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** The loadouts with no export filed yet, in name order: their gear is not checked, and the screen says so. */
+export function unfiledLoadouts(state: LoadoutGearState): Loadout[] {
+  return loadoutsByName(state).filter((l) => l.snapshot === null)
+}
+
+/** item key (`gearItemKey`) -> the loadouts wearing it, in name order. A loadout with no snapshot tags nothing. */
 export function loadoutTags(state: LoadoutGearState): ReadonlyMap<string, readonly LoadoutTag[]> {
   const out = new Map<string, LoadoutTag[]>()
-  for (const l of loadoutsByLabel(state)) {
-    const key = loadoutKey(l.classes)
-    const label = loadoutLabel(l.classes)
-    for (const s of l.slots) {
+  for (const l of loadoutsByName(state)) {
+    if (l.snapshot === null) continue
+    for (const s of l.snapshot.slots) {
       const item = gearItemKey(s.name)
       const tags = out.get(item) ?? []
-      const mine = tags.find((t) => t.key === key)
-      if (mine === undefined) tags.push({ key, label, at: l.at, slots: [s.slot] })
+      const mine = tags.find((t) => t.id === l.id)
+      if (mine === undefined) tags.push({ id: l.id, label: l.name, classes: classLabel(l.classes), at: l.snapshot.at, slots: [s.slot] })
       else mine.slots.push(s.slot)
       out.set(item, tags)
     }
   }
   return out
 }
+
+/** Does any loadout hold a filed export? (The Equipped in column is a default from then: the player opted in.) */
+export const hasFiledGear = (state: LoadoutGearState): boolean => state.loadouts.some((l) => l.snapshot !== null)

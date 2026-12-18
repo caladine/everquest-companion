@@ -11190,30 +11190,34 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   file per loadout with `[HotButtons*]`, `[Socials]`, `[SpellLoadouts]`, `[Combat] AutoSkillsLO<n>` and no item; the `UI_`
   files hold window places (`[LoadoutWnd]`, `[BandolierWnd]`); the inventory export lists only what is worn now, one set of
   equipment rows. `eqstr_us.txt` has no loadout-swap or loadout-name message. Which `_LO<n>.ini` was written last is not
-  proof of the loadout in play (the game writes them on its own schedule), so nothing reads it.
-- The rules: `shared/loadoutGear.ts`. Main keeps every export's worn slots as PENDING (`InventoryLoadResult.worn`, built by
-  `wornSnapshot` in `main/inventory/parseInventory.ts`, the one existing loader: `tests/ownedSeam.test.mts` caps who may call
-  `loadInventoryDump(`; `main/loadoutGear.ts noteInventoryGear` from session.ts `loadInventoryNow`). The renderer files each
-  (`useLoadoutGear` -> `loadoutGear:file`) once the combo module covers its time with a STATED loadout (`statedClassesAt`:
-  every slot one class, at least one from `/who` or a user correction, not `loadoutUncertain`). Filing is done once and kept
-  (`classes` on the stored loadout) because the combo intervals do not survive a log archive.
-- LAW: inference never files. A swap prints nothing, so an export after a silent swap would land on the old loadout, hide its
-  real gear, and let the player destroy what a loadout wears. Pending keeps 12, newest first.
-- Filing runs only while the Inventory tab is mounted (useHeldItems); pending exports wait in the store until then.
-- Store: settings key `loadoutGear` by `characterId`, additive (the `buffCastOn` precedent); push `loadoutGear:changed` to the
-  main window. A loadout's key is its sorted class set (`loadoutKey`); its label keeps the `/who` order of its newest export.
+  proof of the loadout in play (the game writes them on its own schedule), so nothing reads it. The app only READS the
+  export and the log; it writes nothing to game files.
+- OPTION D (owner, 2026-12-18): NOTHING IS FILED WITHOUT THE PLAYER'S CLICK. Every export read (`InventoryLoadResult.worn`,
+  built by `wornSnapshot` in `main/inventory/parseInventory.ts`, the one existing loader: `tests/ownedSeam.test.mts` caps
+  who may call `loadInventoryDump(`) is kept PENDING by `main/loadoutGear.ts noteInventoryGear`, with the character's own
+  `/who` row nearest before it (`shared/loadoutWho.ts`, from the last 8 MB of the live log, `logOutflow.readTail`). The
+  Inventory tab shows it as a card (`PendingExports.tsx`) and files it only on File. This closes the first build's KNOWN
+  GAP (an export after a silent swap filed at once under the old loadout): the class-combo module is no longer read here.
+- A loadout is the player's: `id` + `name`, with the classes and race of the `/who` behind its last filed export shown beside
+  it. Two loadouts with the same classes stay two. Rename, Forget and Add (a name with no export yet) in the Loadouts list.
+- The card's pre-selection (`guessLoadout`): (a) the loadout whose snapshot matches the most worn slots, slot by slot, if at
+  least `GEAR_MATCH_SHARE` (60%) and no tie; (b) the one loadout with the `/who` classes (and race when both are known);
+  (c) "New loadout" named after the `/who` classes ("Loadout <n>" without one). A loadout whose snapshot is newer than the
+  export is offered disabled ("has a newer export"): an older export never replaces a newer one.
+- The `/who` RACE is read from the log's text here: the engine's `who.rs` parses it, but the combo module keeps only classes.
+- Warnings (words in `inventory/loadoutWords.ts`, pinned by tests/loadoutGear.test.mts): the card's PENDING_WARNING; each
+  snapshot's age in the list and the Equipped in hover; `staleWords` when an UNFILED export of the same classes is newer
+  (a filed one under another loadout is the player's own choice and does not count) or the snapshot is `STALE_DAYS` (7)
+  old; TAGS_NOTE beside the tags (shown once anything is filed); NO_SNAPSHOT for a loadout with no export, in the list and
+  as "not checked" lines in the hover.
+- Equipped in is a default once an export is filed (`defaultHeldColumns(hasFiledGear)`): the player opted in. Before that
+  the five defaults fit 1100 px (inventory-tab e2e stepPrice, run with the startup export's pending card on screen).
+- Store: settings key `loadoutGear` by `characterId`, additive (the `buffCastOn` precedent); push `loadoutGear:changed` to
+  the main window. A stored loadout from the first build (classes + snapshot, no id) reads as one named by its classes.
 - Tags match on `gearItemKey` (name with its ` +N`, ` +0` dropped, `*` and ` (Exaltation)` off). A socket row is never tagged,
   nor an exaltation or ornament row (`heldItems.ts withLoadouts`: the key alone cannot tell `X (Exaltation)` from `X`).
-- TRAP: the startup read in `attachCharacter` runs BEFORE `onCharacter` (session.ts `storeThenSignal`), so it must not push
-  `loadoutGear:changed`: the window would join the new character's export to the OLD character's combo intervals and
-  file it under the wrong loadout (main files under `activeCharId()`, already the new one). `noteInventoryGear(..,
-  announce)` is false there; the window asks again on `onCharacter`. Watch reads and the manual Reload push.
-- `seen` (the newest export time ever kept) makes Forget stick: the same export file is read again at every startup and
-  switch, and was kept again as pending (then filed again). `noteExport` takes only an export newer than `seen`.
-- Equipped in is a picker column only: as a default the 1100 px table scrolled 82 px sideways (inventory-tab e2e
-  `stepLoadouts`, which plays a `/who` and rewrites the export).
-- KNOWN GAP (review 2026-12-18): "inference never files" holds only once the engine has cut the swap. Filing is done at
-  once, against the OPEN interval: an export after a silent swap and before any new evidence lands on the open interval
-  stated by the last `/who`, so it is filed under the old loadout. A real guard needs the `/who` row times (the combo
-  snapshot does not carry them) or filing only exports bracketed by agreeing statements. Deferred filing (tab not
-  mounted) also joins against intervals recomputed since, where a boundary's own window may straddle the export.
+- TRAP: the startup read in `attachCharacter` runs BEFORE `onCharacter` (session.ts `storeThenSignal`), so it does not push
+  `loadoutGear:changed` (`noteInventoryGear(.., announce)` false there); the window asks again on `onCharacter`. Watch reads
+  and the manual Reload push.
+- `seen` (the newest export time ever kept) makes Forget and Dismiss stick: the same export file is read again at every
+  startup and switch. `noteExport` takes only an export newer than `seen`, and main skips the log read for one that is not.

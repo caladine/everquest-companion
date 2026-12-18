@@ -4,7 +4,7 @@
 // its list for any per-character set of items on the sheet: the Locked chip (BisLocked.tsx) is the other.
 // `MarksList` is the list alone, which the Gaps tab's marked players open from their count (gaps/MarkedPlayers.tsx).
 
-import { useMemo, useState, type JSX, type MouseEvent, type ReactNode } from 'react'
+import { useMemo, useState, type JSX, type MouseEvent } from 'react'
 import { Button, Chip, IconButton, Link, Popover, Stack, Tooltip, Typography } from '@mui/material'
 import BlockIcon from '@mui/icons-material/Block'
 import type { GearRow } from '@shared/planner/gear'
@@ -77,12 +77,10 @@ export interface MarksListProps<Id extends string> extends Omit<MarksChipProps<I
   onClose: () => void
   /** an item's icon before its name; off for a list that is not of items (the Gaps tab's marked players) */
   icons?: boolean
-  /** words under the rows: what the list is and how a row gets on it (the Inventory tab's loadouts) */
-  footer?: ReactNode
 }
 
 /** The list a marks chip opens, each row with its way back; also opened by a count's Show (the Gaps tab's marked players). */
-export function MarksList<Id extends string>({ heading, anchor, onClose, rows, action, all, testId, onOpenLoot, icons = true, footer }: MarksListProps<Id>): JSX.Element {
+export function MarksList<Id extends string>({ heading, anchor, onClose, rows, action, all, testId, onOpenLoot, icons = true }: MarksListProps<Id>): JSX.Element {
   return (
     <Popover open anchorEl={anchor} onClose={onClose} anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}>
       <Stack spacing={0.5} sx={{ p: 1.5, width: 340, maxHeight: 420, overflow: 'auto' }} data-testid={`${testId}-list`}>
@@ -106,7 +104,6 @@ export function MarksList<Id extends string>({ heading, anchor, onClose, rows, a
             <Button size="small" onClick={() => action.run(i.id)} data-testid={`${testId}-back`}>{action.label}</Button>
           </Stack>
         ))}
-        {footer}
       </Stack>
     </Popover>
   )

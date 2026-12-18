@@ -603,9 +603,9 @@ function loadInventoryNow(ref: CharacterRef, why: 'startup' | 'watch'): void {
   // The buff engine's proc gate (upstream issue #69) reads the same dump through `buffTrust.define`
   // and has no such gap: the push goes out the moment the counts do.
   pushAppKnowledge('buffTrust.define')
-  // …and the export's worn slots, kept for the loadout in force at its time (fork #43, main/loadoutGear.ts). Not pushed
-  // on the startup read: it runs before `onCharacter`, while the window still holds the last character's combo intervals.
-  noteInventoryGear(activeCharId(), res.worn, why === 'watch')
+  // …and the export's worn slots, kept for the player to file under a loadout (fork #43, main/loadoutGear.ts). Not pushed
+  // on the startup read: it runs before `onCharacter`, while the window still shows the last character.
+  noteInventoryGear(activeCharId(), res.worn, why === 'watch', who)
   logInfo(
     `[everquest-companion] Inventory ${why === 'startup' ? 'loaded at startup' : 'auto-reloaded'}: ${res.path}`
   )

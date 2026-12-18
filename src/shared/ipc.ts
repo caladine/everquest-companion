@@ -1140,11 +1140,13 @@ export const IPC = {
   crawlMarksPut: 'crawlMarks:put',
 
   // ---- what each class loadout has equipped (fork #43; shared/loadoutGear.ts, main/ipc/loadoutGear.ts) ----
-  // renderer -> main: the active character's filed loadouts and pending exports. Returns LoadoutGearState.
+  // renderer -> main: the active character's loadouts and pending exports. Returns LoadoutGearState.
   loadoutGearGet: 'loadoutGear:get',
-  // renderer -> main: file a pending export under a stated loadout. Payload: { at, classes }. Returns the state after.
+  // renderer -> main: file a pending export, on the player's click. Payload: { at, to: { id } | { name } }. Returns the state after.
   loadoutGearFile: 'loadoutGear:file',
-  // renderer -> main: forget a loadout (by its key) or a pending export (by its time). Payload: { loadout?, pending? }.
+  // renderer -> main: add a loadout by name or rename one. Payload: { add: true, name } | { rename: id, name }. Returns the state after.
+  loadoutGearEdit: 'loadoutGear:edit',
+  // renderer -> main: forget a loadout (its id) or dismiss a pending export (its time). Payload: { loadout?, pending? }.
   loadoutGearForget: 'loadoutGear:forget',
   // main -> the main window: the active character's state after an export was kept or a change. Payload: LoadoutGearState.
   onLoadoutGear: 'loadoutGear:changed',

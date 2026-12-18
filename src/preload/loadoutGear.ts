@@ -3,15 +3,16 @@
 
 import { ipcRenderer } from 'electron'
 import { IPC } from '../shared/ipc'
-import type { ClassAbbr } from '../shared/classCombo'
-import type { LoadoutGearState } from '../shared/loadoutGear'
+import type { FileTarget, LoadoutGearState } from '../shared/loadoutGear'
 
 export const loadoutGearBridge = {
-  /** The active character's filed loadouts and pending exports. */
+  /** The active character's loadouts and pending exports. */
   getLoadoutGear: (): Promise<LoadoutGearState> => ipcRenderer.invoke(IPC.loadoutGearGet),
-  /** File a pending export under the loadout stated at its time; resolves to the state after. */
-  fileLoadoutGear: (at: number, classes: ClassAbbr[]): Promise<LoadoutGearState> => ipcRenderer.invoke(IPC.loadoutGearFile, { at, classes }),
-  /** Forget a loadout (`loadoutKey`) or a pending export (its time); resolves to the state after. */
+  /** File a pending export under a loadout (`{ id }`) or a new one (`{ name }`); resolves to the state after. */
+  fileLoadoutGear: (at: number, to: FileTarget): Promise<LoadoutGearState> => ipcRenderer.invoke(IPC.loadoutGearFile, { at, to }),
+  /** Add a loadout by name (`{ add: true, name }`) or rename one (`{ rename: id, name }`); resolves to the state after. */
+  editLoadoutGear: (edit: { add: true; name: string } | { rename: string; name: string }): Promise<LoadoutGearState> => ipcRenderer.invoke(IPC.loadoutGearEdit, edit),
+  /** Forget a loadout (its id) or dismiss a pending export (its time); resolves to the state after. */
   forgetLoadoutGear: (what: { loadout?: string; pending?: number }): Promise<LoadoutGearState> => ipcRenderer.invoke(IPC.loadoutGearForget, what),
   /** The state after an export was kept or a change. Returns the unsubscribe. */
   onLoadoutGear: (cb: (s: LoadoutGearState) => void): (() => void) => {

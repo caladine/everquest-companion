@@ -211,10 +211,17 @@ export const HELD_COLUMN_LABEL: Readonly<Record<HeldCol, string>> = {
 }
 
 /**
- * The columns drawn while none are chosen; they fit a 1100 px window. Equipped in (fork #43) is in the picker only:
- * as a default it made the table scroll 82 px sideways at 1100 with the Item at its floor (inventory-tab e2e).
+ * The columns drawn while none are chosen and nothing is filed under a loadout; they fit a 1100 px window.
  */
 export const DEFAULT_HELD_COLUMNS: readonly HeldColumn[] = ['use', 'where', 'count', 'vendor', 'manual']
+const WITH_LOADOUTS: readonly HeldColumn[] = [...DEFAULT_HELD_COLUMNS, 'loadouts']
+
+/**
+ * The columns drawn while none are chosen. Equipped in joins them once the player has filed an export under a loadout
+ * (owner, 2026-12-18: they opted in by filing; no width cap on the player, BRANCH_NOTES "Compact tables"); before that
+ * the defaults are the five above, which fit 1100 px.
+ */
+export const defaultHeldColumns = (filed: boolean): readonly HeldColumn[] => (filed ? WITH_LOADOUTS : DEFAULT_HELD_COLUMNS)
 
 /** The price columns (shared/itemPrice.ts), each its own source. */
 export const isPriceColumn = (c: HeldCol): c is PriceColumn => c === 'vendor' || c === 'wiki' || c === 'bazaar' || c === 'manual'

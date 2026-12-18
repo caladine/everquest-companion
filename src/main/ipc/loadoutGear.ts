@@ -1,28 +1,39 @@
 // IPC: what each class loadout has equipped (fork #43; shared/loadoutGear.ts, main/loadoutGear.ts). Read the active
-// character's memory, file a pending export under a loadout, forget a loadout or a pending export. Every payload is
-// the renderer's, so it is checked here; a refused one changes nothing and answers the state as it is.
+// character's memory; file a pending export (the player's click, never a guess); add, rename or forget a loadout;
+// dismiss a pending export. Every payload is the renderer's, so it is checked here; a refused one changes nothing
+// and answers the state as it is. Nothing here touches the game's files.
 
 import { ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc'
-import { fileExport, forgetGear, normalizeClasses } from '../../shared/loadoutGear'
+import { addLoadout, fileExport, forgetGear, renameLoadout, type FileTarget } from '../../shared/loadoutGear'
 import { getLoadoutGear, updateLoadoutGear } from '../loadoutGear'
 import { activeCharId } from '../session'
+
+/** `{ id }` or `{ name }` from the renderer, or null. */
+function target(raw: unknown): FileTarget | null {
+  if (raw === null || typeof raw !== 'object') return null
+  const { id, name } = raw as { id?: unknown; name?: unknown }
+  if (typeof id === 'string' && id !== '') return { id }
+  return typeof name === 'string' ? { name } : null
+}
 
 export function registerLoadoutGearIpc(): void {
   ipcMain.handle(IPC.loadoutGearGet, () => getLoadoutGear(activeCharId()))
   ipcMain.handle(IPC.loadoutGearFile, (_e, payload: unknown) => {
-    const { at, classes } = (payload ?? {}) as { at?: unknown; classes?: unknown }
-    const ok = normalizeClasses(classes)
-    if (typeof at !== 'number' || ok === null) return getLoadoutGear(activeCharId())
-    return updateLoadoutGear(activeCharId(), (s) => fileExport(s, at, ok))
+    const { at, to } = (payload ?? {}) as { at?: unknown; to?: unknown }
+    const where = target(to)
+    if (typeof at !== 'number' || where === null) return getLoadoutGear(activeCharId())
+    return updateLoadoutGear(activeCharId(), (s) => fileExport(s, at, where))
+  })
+  ipcMain.handle(IPC.loadoutGearEdit, (_e, payload: unknown) => {
+    const { add, rename, name } = (payload ?? {}) as { add?: unknown; rename?: unknown; name?: unknown }
+    if (add === true) return updateLoadoutGear(activeCharId(), (s) => addLoadout(s, name, Date.now()))
+    if (typeof rename === 'string') return updateLoadoutGear(activeCharId(), (s) => renameLoadout(s, rename, name))
+    return getLoadoutGear(activeCharId())
   })
   ipcMain.handle(IPC.loadoutGearForget, (_e, payload: unknown) => {
     const { loadout, pending } = (payload ?? {}) as { loadout?: unknown; pending?: unknown }
     const what = { ...(typeof loadout === 'string' ? { loadout } : {}), ...(typeof pending === 'number' ? { pending } : {}) }
-    if (what.loadout === undefined && what.pending === undefined) return getLoadoutGear(activeCharId())
-    return updateLoadoutGear(activeCharId(), (s) => {
-      const next = forgetGear(s, what)
-      return next.loadouts.length === s.loadouts.length && next.pending.length === s.pending.length ? s : next
-    })
+    return updateLoadoutGear(activeCharId(), (s) => forgetGear(s, what))
   })
 }
