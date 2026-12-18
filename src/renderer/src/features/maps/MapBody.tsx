@@ -49,6 +49,7 @@ import { Tooltip } from '../../lib/Tooltip'
 import UnreleasedSlayerMap from '../../unreleasedSlayerMap'
 import MapZoneSize from './MapZoneSize'
 import { MapVoidlingMark } from './MapVoidlingMark'
+import { MapSuccorMark } from './MapSuccorMark'
 import { ZoneMapLegend, useZoneMarks } from './ZoneMapLegend'
 import { EMPTY_ZONE_LOOT_HERE, ZoneLootHereContext, ZoneLootHereSource } from './useZoneLootHere'
 import { ZonePlaceContext } from './zonePlace'
@@ -293,7 +294,8 @@ function MapSurface({
       {locMarker != null && <MapLocMarker at={mapFromLoc(locMarker)} loc={locMarker} vp={vp} heading={locHeading} />}
       {/* A raid voidling in this zone: a pin at its /loc, else a badge (shared/voidlings.ts). */}
       <MapVoidlingMark zone={data.zone} vp={vp} onJump={onJump} />
-      <ZoneMapLegend zone={data.zone} marks={marks} />
+      <MapSuccorMark zone={data.zone} bounds={data.bounds} vp={vp} />
+      <ZoneMapLegend zone={data.zone} bounds={data.bounds} marks={marks} />
       {/* The picked Slayer counters, shaded where their mobs spawn. */}
       <UnreleasedSlayerMap zone={data.zone} vp={vp} />
     </Box>

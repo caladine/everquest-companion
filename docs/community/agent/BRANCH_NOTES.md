@@ -1062,6 +1062,21 @@ where one exists.
   owner's maps: Skyfire 8,727 units (3:44 run), Dreadlands 20,618 (8:49; 8,491 from the druid ring to the Burning
   Wood line). Test: `tests/closestPortRoutes.test.mts` (fixture from the default pack's labels; owner-maps check skips
   without the client).
+- SUCCOR POINTS AND PICK DIFFICULTY (fork #42, eekwon, 2026-12-18; requirements/map-improvements.md; branch
+  `succor-points-1218`). Data: the wiki zone pages' `Succor/Evacuate:` infobox row, read from the page cache by
+  `scripts/community/gen-succor-points.mts` into `src/shared/succorPoints.json` (55 zones, 2026-12-18); NEVER a coordinate
+  the wiki did not write, and the log cannot teach one (no line places a pick: MEASURED.md "Pick Difficulty and the succor
+  point"). The numbers are a /loc, Y first: map spot (-second, -first), the ports' rule. A sub-zone label resolves under its
+  page's name (Neriak's `''Commons''` is `neriakb`, never the Commonlands). A point the maps refute goes in `succor.ts OFF_MAP`
+  with why (Nektropos Castle). `tests/succor.test.mts` fails when the committed file is not the cache's: re-run after a delta.
+  Zone map: `MapSuccorMark` (a cyan S and "Succor", hover with the wiki's words, the /loc and the page; not drawn off the
+  map's extent) and an icon legend row. Route: `routeTime.landingEstimate(landing, graph, succorPointOf)` lets ONE leg start at
+  its zone's succor point when that saves more than `PICK_COST_UNITS` (20 s at run 39/s: the pick and its 10 to 19 s load);
+  ONE because a pick waits about five minutes after the last. The row reads "walk to The Burning Wood → Pick Difficulty →
+  walk to The Dreadlands" (hover: the step in plain words), the time's hover names the leg. Not used: the World map's route
+  (it counts zone lines; a pick changes no zone), and Pick Difficulty from where you stand now (the card's routes begin with a
+  port). Unproven: that a pick lands at the succor point in every zone (the reporter's word; the owner's Timorous Deep instance
+  did, his Skyfire one after a voidling did not).
 - Item ports (2026-12-04): a spell whose class line says "cast by NPCs only" is kept for the item join and
   never offered as a cast; every port potion's spell is one (`Field of Bone Port`, `Frost Port`, `Swamp Port`,
   `Thurgadin Gate`), and they were all dropped until then. A click written with its level (`Cazic Gate  as

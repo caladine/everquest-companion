@@ -595,6 +595,10 @@ in `spellCorrectionsList.ts` and `engine/crates/eqlog/data/spell-overlay.json`
 A spell re-derive or a delta that moves an AC effect line turns `tests/spellAcUnits.test.mts` red (a stale row);
 re-run `node --import tsx scripts/community/gen-spell-ac-units.mts "<EQ install>/spells_us.txt"` in the same change
 (BRANCH_NOTES "Spell AC lines in the game window's numbers").
+A delta that changes a zone page's Succor/Evacuate row turns `tests/succor.test.mts` red (the committed
+`src/shared/succorPoints.json` differs from the page cache); re-run
+`node --import tsx scripts/community/gen-succor-points.mts --maps "<EQ install>/maps"` in the same change and read what it
+prints (entries left out, points off their map) (BRANCH_NOTES "Maps", SUCCOR POINTS).
 
 `mobs.json` spawn facts (`placeholders`, `respawn`, `despawn`; since 2026-12-08, owner on Brother
 Balatin: "why doesn't our info say there is a Placeholder?"): the delta writes them through

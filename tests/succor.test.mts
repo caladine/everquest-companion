@@ -1,0 +1,133 @@
+// Succor points (fork issue #42): the wiki's Succor/Evacuate row read into a point per zone, the committed file
+// matching the page cache, and the route estimate taking Pick Difficulty where it saves running.
+
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { buildSuccor, parseSuccor, succorPointOf, succorSpot, succorStepText, whoName, type SuccorPoint } from '../src/shared/succor'
+import { landingEstimate, PICK_COST_UNITS } from '../src/shared/routeTime'
+import { rankLandings, routeLine, tripWhy, walkChain } from '../src/shared/travelRoute'
+import { landings, nearestPorts, type ZoneExit, type ZoneGraph, type ZonePort } from '../src/shared/zoneTravel'
+import { cachedPages, succorJson } from '../scripts/community/gen-succor-points.mts'
+
+const page = (rows: string): string => `{|\n! ''' Name in /who: '''\n| burningwood\n|-\n! '''Succor/Evacuate:'''\n${rows}\n|-\n! ZEM\n|100\n|}`
+
+test('the Succor/Evacuate row reads as a /loc with its words', () => {
+  assert.deepEqual(parseSuccor(page('| 1362, -417 (Zone line to Field of Bone)')), [{ label: '', loc: [1362, -417], note: 'Zone line to Field of Bone' }])
+  assert.deepEqual(parseSuccor(page('| (-4942, -821, 200) (Zone line to Dreadlands)')), [{ label: '', loc: [-4942, -821, 200], note: 'Zone line to Dreadlands' }])
+  assert.deepEqual(parseSuccor(page('| -1140 , -4290 (Zone line to Overthere)')), [{ label: '', loc: [-1140, -4290], note: 'Zone line to Overthere' }])
+  assert.deepEqual(parseSuccor(page('| 8, 90 (Zone line to [[Warsliks Woods]])'))[0].note, 'Zone line to Warsliks Woods', 'a wiki link is flattened')
+  assert.deepEqual(parseSuccor(page('| -1201, --259 (Southeast of the bridge)'))[0].loc, [-1201, -259], "the wiki's doubled minus")
+  assert.equal(whoName(page('| 0, 0')), 'burningwood')
+})
+
+test('the axes named are put in /loc order, Y first', () => {
+  assert.deepEqual(parseSuccor(page('| X (1800) Y (1319) Z (-13) - East of the teleporter to/from [[Surefall Glade]]')), [
+    { label: '', loc: [1319, 1800, -13], note: 'East of the teleporter to/from Surefall Glade' }
+  ])
+})
+
+test('a page for several zones names each, and a row with no numbers gives no point', () => {
+  const rows = parseSuccor(page("| ''North Felwithe'' -25, 94 (Zone line to Greater Faydark<br>\n''South Felwithe'' 320, -790 (Zone line to Northern Felwithe)"))
+  assert.deepEqual(rows, [
+    { label: 'North Felwithe', loc: [-25, 94], note: 'Zone line to Greater Faydark' },
+    { label: 'South Felwithe', loc: [320, -790], note: 'Zone line to Northern Felwithe' }
+  ])
+  assert.deepEqual(parseSuccor(page('| ?')), [{ label: '', loc: null, note: '?' }])
+  assert.deepEqual(parseSuccor('no infobox here'), [])
+})
+
+test("a sub-zone resolves under its page's name: Neriak's Commons is not the Commonlands", () => {
+  const text = page("| ''Foreign Quarter'' -3, 157 (Zone line to Nektulos Forest)<br>\n''Commons'' 3, -500 (x)<br>\n''Third Gate'' 892, -969 (y)")
+  const b = buildSuccor([{ title: 'Neriak', text }])
+  assert.deepEqual(b.points.map((p) => p.zone), ['neriaka', 'neriakb', 'neriakc'])
+  const q = buildSuccor([{ title: 'Qeynos', text: page("| ''North Qeynos'' 678, 114 (Outside city gates)<br>\n''South Qeynos'' 14, 186 (Northern pier)") }])
+  assert.deepEqual(q.points.map((p) => p.zone), ['qeynos', 'qeynos2'])
+})
+
+test('the committed succor points are the page cache read today (re-run gen-succor-points.mts after a delta)', () => {
+  const committed = readFileSync(new URL('../src/shared/succorPoints.json', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  assert.equal(committed, succorJson(buildSuccor(cachedPages())))
+})
+
+test("the wiki's numbers are a /loc: the map spot is (-second, -first), beside the zone line they name", () => {
+  const sky = succorPointOf('skyfire')
+  assert.ok(sky !== undefined)
+  // skyfire.txt places to_The_Overthere at (4260.0, 1144.3); the wiki says "Zone line to Overthere"
+  const s = succorSpot(sky)
+  assert.deepEqual(s, { x: 4290, y: 1140 })
+  assert.ok(Math.hypot(s.x - 4260.0288, s.y - 1144.28) < 50)
+  assert.ok((succorPointOf('burningwood')?.note ?? '').includes('Dreadlands'))
+})
+
+// ---- the route ----------------------------------------------------------------------------------
+
+const walk = (zone: string, name: string, x: number, y: number): ZoneExit => ({ zone, name, kind: 'walk', label: `to_${name.replace(/ /g, '_')}`, at: [{ x, y }] })
+
+/** The zone lines as the owner's default pack places them (dreadlands.txt, skyfire.txt, burningwood.txt, karnor.txt). */
+const GRAPH: ZoneGraph = new Map([
+  ['dreadlands', [walk('burningwood', 'The Burning Woods', 748.1314, -3150.6938), walk('karnor', "Karnor's Castle", 1864.5841, -599.1642)]],
+  ['skyfire', [walk('burningwood', 'The Burning Woods', -1701.5132, 5540.1533)]],
+  ['burningwood', [walk('dreadlands', 'The Dreadlands', 766.6312, 4606.4272), walk('skyfire', 'Skyfire Mountains', -1735.2186, -5039.7461)]],
+  ['karnor', [walk('dreadlands', 'The Dreadlands', -370.0889, -117.9271)]]
+])
+
+const port = (zone: string, spell: string, level: number, at: { x: number; y: number }): ZonePort => ({ zone, zoneName: zone, via: 'druid', spell, level, group: true, at })
+
+/** The druid ring into The Dreadlands and Wind of the North into Skyfire, at their spells' landing spots. */
+const PORTS: ZonePort[] = [port('dreadlands', 'Ring of the Combines', 24, { x: -7717, y: -2484 }), port('skyfire', 'Wind of the North', 39, { x: -2732, y: 3186 })]
+
+const into = (succor?: (z: string) => SuccorPoint | undefined): ReturnType<typeof landings> =>
+  landings(nearestPorts(GRAPH, PORTS, 'karnor', { eraOnly: false })).map((l) => ({ ...l, estimate: landingEstimate(l, GRAPH, succor) }))
+
+test("issue #42's route: Skyfire, The Burning Wood, Pick Difficulty, The Dreadlands, Karnor's Castle beats the Dreadlands port", () => {
+  const plain = into()
+  const dl = plain.find((l) => l.zone === 'dreadlands')
+  const sky = plain.find((l) => l.zone === 'skyfire')
+  assert.ok(dl?.estimate && sky?.estimate)
+  assert.ok(sky.estimate.units > dl.estimate.units, 'walking all of The Burning Wood, Skyfire is the slower route')
+  assert.ok(sky.estimate.legs.every((l) => l.pick === undefined), 'no succor points given: no Pick Difficulty')
+
+  const picked = into(succorPointOf)
+  const sky2 = picked.find((l) => l.zone === 'skyfire')
+  const dl2 = picked.find((l) => l.zone === 'dreadlands')
+  assert.ok(sky2?.estimate && dl2?.estimate)
+  const bw = sky2.estimate.legs.find((l) => l.zone === 'burningwood')
+  assert.equal(bw?.pick?.zone, 'burningwood', 'The Burning Wood leg starts at its succor point')
+  // succor (821, 4942) to the Dreadlands line (766.6, 4606.4), plus the load
+  assert.ok(Math.abs((bw?.units ?? 0) - (Math.hypot(821 - 766.6312, 4942 - 4606.4272) + PICK_COST_UNITS)) < 1)
+  assert.ok(sky2.estimate.units < dl2.estimate.units, 'with Pick Difficulty, Skyfire is the quicker route')
+
+  const ranked = rankLandings(picked, { classes: ['DRU'] })
+  assert.equal(ranked[0].landing.zone, 'skyfire', 'and it ranks first')
+})
+
+test('the route says the step in plain words', () => {
+  const sky = into(succorPointOf).find((l) => l.zone === 'skyfire')
+  assert.ok(sky?.estimate)
+  assert.equal(walkChain(sky.path, sky.estimate.legs), "walk to The Burning Wood → Pick Difficulty → walk to The Dreadlands → walk to Karnor's Castle")
+  assert.match(routeLine(sky), /The Burning Wood → Pick Difficulty → walk to The Dreadlands/)
+  assert.match(tripWhy(sky, { ups: 39, measured: false }), /Pick Difficulty first: you land at the succor point \(by the zone line to Dreadlands\), the load counted as 20 s/)
+  const bw = succorPointOf('burningwood')
+  assert.ok(bw !== undefined)
+  assert.equal(succorStepText(bw), 'Pick Difficulty: you land at the succor point (by the zone line to Dreadlands)')
+})
+
+test('Pick Difficulty is not taken where it saves less than its load', () => {
+  // a succor point 100 units from where you came in: walking from the entry is as good
+  const near: SuccorPoint = { zone: 'dreadlands', loc: [3150, -700], note: 'x', page: 'x' }
+  const est = into((z) => (z === 'dreadlands' ? near : undefined)).find((l) => l.zone === 'skyfire')?.estimate
+  assert.ok(est)
+  assert.ok(est.legs.every((l) => l.pick === undefined))
+})
+
+test('a route takes one Pick Difficulty at most (a pick waits five minutes after the last): the one that saves the most', () => {
+  // a made-up point in The Dreadlands beside the Karnor line, saving less than The Burning Wood's
+  const dl: SuccorPoint = { zone: 'dreadlands', loc: [599, -1800], note: "Zone line to Karnor's Castle", page: 'x' }
+  const est = into((z) => (z === 'dreadlands' ? dl : succorPointOf(z))).find((l) => l.zone === 'skyfire')?.estimate
+  assert.ok(est)
+  assert.deepEqual(
+    est.legs.filter((l) => l.pick !== undefined).map((l) => l.zone),
+    ['burningwood']
+  )
+})

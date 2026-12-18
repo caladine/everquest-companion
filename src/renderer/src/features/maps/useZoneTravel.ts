@@ -44,6 +44,7 @@ import {
 } from '@shared/zoneTravel'
 import { metVersion } from '@shared/metInLog'
 import { landingEstimate } from '@shared/routeTime'
+import { succorPointOf } from '@shared/succor'
 import type { ZoneLevelBand } from '@shared/zoneLevels'
 import { zoneBandOf } from './zoneBands'
 import { watchZonePorts } from './zonePortsPull'
@@ -159,8 +160,9 @@ export function useZoneTravel(stem: string | null, zoneName: string | null, data
     // The map on screen is the seed graph until the full one lands; either way, one search.
     const seed: ZoneGraph = graph ?? new Map([[stem, exits]])
     // Each route's walk measured on the maps (owner, 2026-12-16: the Dreadlands route into Chardok is as few zones as
-    // Skyfire's and far longer), so the list ranks the quicker one first (`shared/routeTime.ts`).
-    return landings(nearestPorts(seed, ports, stem, { eraOnly })).map((l) => ({ ...l, estimate: landingEstimate(l, seed) }))
+    // Skyfire's and far longer), so the list ranks the quicker one first (`shared/routeTime.ts`). A leg may start with
+    // Pick Difficulty at the zone's succor point when that saves running (fork issue #42, `shared/succor.ts`).
+    return landings(nearestPorts(seed, ports, stem, { eraOnly })).map((l) => ({ ...l, estimate: landingEstimate(l, seed, succorPointOf) }))
   }, [stem, exits, ports, graph, eraOnly])
 
   const rides = useMemo(() => travelSeams(exits, eraOnly), [exits, eraOnly])
