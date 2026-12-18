@@ -60,6 +60,8 @@ export interface JudgedItem extends HeldItem {
   prices?: PriceFacts
   /** the remembered loadouts that have it equipped (shared/loadoutGear.ts); absent or empty for none */
   loadouts?: readonly LoadoutTag[]
+  /** with `loadouts`: how many of it the player holds in all, every place (the hover's "you hold 3") */
+  heldTotal?: number
 }
 
 const isOrnament = (name: string): boolean => name.endsWith(ORNAMENT)
@@ -122,15 +124,22 @@ export function judge(it: HeldItem, facts: ItemRowFacts | undefined, epicIndex: 
   return { ...it, facts, epics, quests, uses: ready ? usesOf(facts, ctx) : [], mark: marks.get(it.item.toLowerCase()), searchKey: words.join('\n').toLowerCase() }
 }
 
+/** How many of each item (`gearItemKey`) the player holds, every place and socket together. */
+export function heldTotals(items: readonly HeldItem[]): ReadonlyMap<string, number> {
+  const out = new Map<string, number>()
+  for (const it of items) out.set(gearItemKey(it.name), (out.get(gearItemKey(it.name)) ?? 0) + it.count)
+  return out
+}
+
 /**
- * The remembered loadouts wearing it (fork #43; `loadoutTags`). A socket's content is not worn, the item it is in is;
- * and an exaltation or ornament is not the item it is named after: `gearItemKey` drops ` (Exaltation)`, so a spare
- * `Polished Mithril Mask (Exaltation)` in storage would otherwise read as equipped wherever the mask is worn.
+ * The remembered loadouts wearing it (fork #43; `loadoutTags`), with how many the player holds in all. An exaltation or
+ * ornament socketed in worn gear is worn too (owner, 2026-12-18); its key keeps its suffix (`gearItemKey`), so a spare
+ * `Polished Mithril Mask (Exaltation)` is never the worn mask, and the counts tell a spare gem from the socketed one.
  */
-export function withLoadouts(it: JudgedItem, tags: ReadonlyMap<string, readonly LoadoutTag[]>): JudgedItem {
-  if (it.lane === SOCKET_LANE || it.gem !== undefined) return it
-  const loadouts = tags.get(gearItemKey(it.name))
-  return loadouts === undefined ? it : { ...it, loadouts }
+export function withLoadouts(it: JudgedItem, tags: ReadonlyMap<string, readonly LoadoutTag[]>, totals: ReadonlyMap<string, number>): JudgedItem {
+  const key = gearItemKey(it.name)
+  const loadouts = tags.get(key)
+  return loadouts === undefined ? it : { ...it, loadouts, heldTotal: totals.get(key) ?? it.count }
 }
 
 /** What the use buttons filter by: a use, the player's own mark, or equipped in a remembered loadout (fork #43). */

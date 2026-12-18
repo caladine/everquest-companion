@@ -42,6 +42,8 @@ export interface ItemRowFacts {
   /** the page's own note, when that is all it says */
   note?: string
   slot?: string
+  /** the classes that can wear it, as class codes; absent for ALL, NONE or a list the page spells unclearly (fork #43's class check) */
+  classes?: string[]
   ac?: number
   dmg?: number
   delay?: number
