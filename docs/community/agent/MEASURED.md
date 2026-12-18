@@ -2344,6 +2344,21 @@ respawn, killed, its zone left, the player back BEFORE it was due; how much late
   latest time. The 14 named before the earliest, all in instances #81, #87 and #88, were picks read as the instance (fixed the same
   day: "A pick or a step into the instance").
 
+### Pick Difficulty and the succor point (2026-12-18, fork #42)
+
+Issue #42 (eekwon): Pick Difficulty puts you at the zone's succor point ("Burning Woods, Pick Difficulty which puts you by the
+DL zoneline"). The owner's log, archives and `.bak`, Aug 12 to Dec 18:
+- No line states where a pick or a new instance puts you: `/pickzone` prints LOADING and the tiered zone line, `creating
+  instance` the same; only a `/loc` typed after it places you. Load (LOADING to the tiered zone line): 10 to 19 s, median 12
+  (56, live log).
+- 478 open-tier changes; ONE with a `/loc` within 90 s (North Qeynos to +1, Dec 16: 386, -175 24 s after; the wiki's
+  succor is 678, 114). 18 instance creations; 4 with a `/loc` within 2 minutes. Timorous Deep (Dec 8): -6322, 2831 74 s after,
+  the wiki's succor -5392, 2194 ("Coast of chessboard island"), and the owner said in General "creating an instace puts you on
+  the island". Skyfire (Dec 9, after hailing a voidling): 2126, 2799 93 s after, 600 units from where he stood before, far from
+  the wiki's -1140, -4290; that one may be the voidling's instance, not a pick. Not proven either way from the log.
+- The wiki's Succor/Evacuate numbers are a `/loc` (Y first): read so, 28 of 32 that name a zone line land within 400 units of
+  it on the owner's maps (Cabilis 6, Skyfire 30, Burning Wood 340; of the four past 400, Halas and Lesser Faydark say "across the lake from" and "south of", Emerald Jungle is 624 and The Overthere 2,232 off); swapped, 12 do, all in small zones. Shipped: `shared/succor.ts`.
+
 ## Spells offered in ordinary chat (2026-12-16, the owner's log, archives and .bak, Aug 12 to Dec 16, Malkil's Aug 7 to Dec 5)
 
 293,037 different chat lines on every channel, own lines included. For BRANCH_NOTES "Spells to share".

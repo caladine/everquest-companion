@@ -17,7 +17,8 @@ import type { Landing, ZonePort } from '@shared/zoneTravel'
 import { resolveZone } from '@shared/zoneTravel'
 import { questCountKey } from '@shared/quests/questEvidence'
 import type { ProgressionSnap } from '@shared/types'
-import { blockedWhy, castTitle, needLabel, rankLandings, routeLine, seamWord, tripText, tripWhy, type RankedLanding, type RouteReach } from '@shared/travelRoute'
+import { blockedWhy, castTitle, needLabel, PICK_WORD, rankLandings, routeLine, seamWord, tripText, tripWhy, type RankedLanding, type RouteReach } from '@shared/travelRoute'
+import { succorStepText, type SuccorPoint } from '@shared/succor'
 import { RUN_UPS, fastestMeasured } from '@shared/zoneSize'
 import { SpellTooltip } from '../../lib/SpellCard'
 import { ItemIcon } from '../../lib/ItemIcon'
@@ -239,6 +240,17 @@ function TripChip({ ranked, speed, plain }: { ranked: RankedLanding; speed: Rout
   return <Tooltip title={tripWhy(landing, speed)}>{chip}</Tooltip>
 }
 
+/** " → Pick Difficulty" in a route row, where the estimate starts the next leg at the zone's succor point (fork issue
+ *  #42); its hover is the step in plain words. Nothing for a plain walk. */
+function PickStep({ pick }: { pick: SuccorPoint | undefined }): JSX.Element | null {
+  if (pick === undefined) return null
+  return (
+    <Box component="span" title={succorStepText(pick)} data-testid="map-travel-pick" sx={{ color: 'info.main' }}>
+      {` → ${PICK_WORD}`}
+    </Box>
+  )
+}
+
 /** The whole row in words, its hover: the route, what it needs, and every item that lands here. */
 function rowTitle(ranked: RankedLanding): string {
   const need = needLabel(ranked)
@@ -294,8 +306,10 @@ export function RouteRow({
             ))}
           </>
         )}
-        {landing.path.map((step) => (
+        {landing.path.map((step, i) => (
           <span key={step.zone}>
+            {/* Pick Difficulty before this step: the estimate starts the leg at the zone's succor point (issue #42). */}
+            <PickStep pick={landing.estimate?.legs[i]?.pick} />
             {` → ${seamWord(step.kind)} `}
             <ZoneLink zone={step.zone} name={step.name} onPick={onPick} />
           </span>
