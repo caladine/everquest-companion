@@ -1722,6 +1722,23 @@ Traps
   the whole family pulled the Affliction Efficiency II beside a locked I.
 - Recommended view = `socketDiff.boardDiff(plan)`; the panel's moves/clears lines are now the grid's
   red/green chips and their hovers. View choice per viewer: `eq.character.exaltView`.
+- WANTED FAMILIES (2026-12-17, branch `exalt-wanted-1217`; requirements/exaltation-clarity.md):
+  `socketOptimize.planBoardFor({ ..., wanted })` sorts wanted claims first in the player's order,
+  then today's order. Kuhn never unseats a matched claim, so earlier wanted families keep a seat
+  whenever one exists AND the matching stays maximum. `bestSeating` scores wanted-placed x1000 +
+  placed (= the count alone with nothing wanted). `planBoard` = `planBoardFor` with nothing wanted;
+  `tests/socketWanted.test.mts` pins "empty list = today's plan". `ContestedFamily.settled`: every
+  seat it fits is held by a wanted family and it is not wanted itself -> its own list, no "Your call".
+  `socketWanted.wantedOutcomes` (seated/benched/noSeat/unusable/none), `socketPlanSteps.planSteps`
+  (the steps), `focusFamilies` (picker options). Pref: `eq.exalt.wanted.<characterKey>` via
+  `useRawPref` (`exaltPrefs.useWantedFocus`). Pets tab not wired (player only, by default).
+- WHAT AN EFFECT DOES (2026-12-17): `effectText.effectSummary(spell.effects)` -> `EffectFacts.spellDoes`,
+  joined in `effectIndex.buildSpellFacts`, so donor rows and `GearEffect`s both carry it (no
+  `GEAR_INDEX_VERSION` bump: an added optional field). `effectOneLiner` shows it ALONE for a focus
+  (`socket === 'focus'`), else leads with it. Donor `searchKey` includes it. Ranks of one family
+  share the % in this corpus and differ by "spells to L<cap>": that is why the level cap is kept.
+- The cleanup panel is full width under the sheet (was the 340 px right column) and is drawn
+  whenever the sheet and corpus are read (the picker lives there), not only when there is advice.
 
 ## Spells, upgrades and Loadout (was spell-upgrades)
 

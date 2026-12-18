@@ -94,7 +94,7 @@ import { buildEraDerivations } from './eraDerive'
 import { eraEvidenceOf, type EraEvidence } from './eraEvidence'
 import type { EraDerivation } from '../../shared/planner/era'
 import { deitiesOf } from '../../shared/planner/deity'
-import type { EffectFacts } from '../../shared/planner/effectText'
+import { effectSummary, type EffectFacts } from '../../shared/planner/effectText'
 import type { ClassAbbr } from '../../shared/classCombo'
 import type { ItemEffect } from '../../shared/itemStats'
 import type { ItemDropSource, SpellDbFile, SpellEntry } from '../../shared/types'
@@ -220,7 +220,13 @@ export function buildSpellFacts(spells: readonly SpellEntry[]): SpellFactsIndex 
   for (const s of spells) {
     const key = s.name.trim().toLowerCase()
     if (key === '' || out.has(key)) continue
-    out.set(key, { spellType: s.spellType, spellTarget: s.targetType, spellDuration: s.durationText })
+    const does = effectSummary(s.effects)
+    out.set(key, {
+      ...(does === '' ? {} : { spellDoes: does }),
+      spellType: s.spellType,
+      spellTarget: s.targetType,
+      spellDuration: s.durationText
+    })
   }
   return out
 }
@@ -500,7 +506,7 @@ export function buildPlannerIndex(
       ...acc.stats,
       // Counted on the EMITTED rows, after both dedupes: the join's usefulness is how many rows
       // the browser can actually describe, not how many times the lookup was consulted.
-      spellJoined: donors.filter((d) => d.spellType !== undefined || d.spellDuration !== undefined).length,
+      spellJoined: donors.filter((d) => d.spellDoes !== undefined || d.spellType !== undefined || d.spellDuration !== undefined).length,
       unknownSlotTokens: [...acc.unknownSlots]
     }
   }
