@@ -130,6 +130,10 @@ export interface QuestStep {
    *  Stated only by an AI reading (plan Q4); absent, the app's rules decide (questStepRole.ts). Outside
    *  `rulesHash`, like `note`. */
   role?: 'action' | 'advice' | 'story'
+  /** the era token of the page part the step is in, when the page tags that part with its own era (`{{Velious Era
+   *  Inline}}` under Monk Shackle Quests' Steel heading: `Velious`), the banner's spelling; read at today's era by
+   *  questStepEra.ts (scripts/sources/questPartEra.ts). Outside `rulesHash`, like `note`. */
+  era?: string
 }
 
 /** One exchange of the start conversation. */

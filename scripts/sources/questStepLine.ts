@@ -26,6 +26,7 @@ import { factionGateIn } from './questFactionGate'
 import { mobAtStart, splitLead, splitZone } from './questStepLead'
 import { coinOf, firstSentence, itemLike, itemPage, known, M, MARK_G, npcLike, prereqIn, re, scope, zoneIn } from './questStepShared'
 import type { Fields, Line, LineContext, StepDraft } from './questStepShared'
+import { talkWords } from './questStepSaid'
 
 export type { LineContext, StepDraft }
 
@@ -66,18 +67,18 @@ function isBare(line: Line, body: string): boolean {
   return !known(names, link.target) && BARE_TAIL_RE.test(body.slice(m[0].length))
 }
 
-function verbOf(line: Line, body: string): { verb: Verb; rest: string } {
+function verbOf(line: Line, body: string): { verb: Verb; rest: string; word: string } {
   for (const [pattern, verb] of VERBS) {
     const m = pattern.exec(body)
-    if (m) return { verb, rest: body.slice(m[0].length).trim() }
+    if (m) return { verb, rest: body.slice(m[0].length).trim(), word: m[0] }
   }
-  return { verb: isBare(line, body) ? 'bare' : 'other', rest: body }
+  return { verb: isBare(line, body) ? 'bare' : 'other', rest: body, word: '' }
 }
 
 // ---- what a step yields -----------------------------------------------------------------------
 
 const RECEIVE = String.raw`\(?\s*\bto\s+(?:receive|recieve|receieve|get|obtain|loot|yield|make|create|acquire|produce|form)\b|\brewards?\s+you\b(?:\s+with)?|\b(?:will\s+)?results?\s+in\b|\b(?:will\s+)?(?:gets?|earns?|grants?|nets?)\s+you\b|[,.;:–-]["']?\s*(?:and\s+|you\s+|then\s+)?(?:receive|recieve|receieve)s?\b:?|\b(?:and|then|you|you'll|will)\s+(?:receive|recieve|receieve|get back)s?\b|\brec(?:ei|ie)ve:|\bin (?:exchange|return) for\b|\b(?:for|as)\s+(?:your|a|the)\s+(?:final\s+)?reward\b|\b(?:he|she|they|and)\s+(?:will\s+)?(?:give|hand|return)s?\s+(?:you|it|them)\b(?:\s+back)?|\b(?:and\s+)?you(?:'ll| will)?\s+get\b`
-const FOR_LINK = String.raw`\bfor\s+(?:a\s+|an\s+|the\s+|your\s+)?(?:\w+\s+of\s+)?(?=\uE000)`
+const FOR_LINK = String.raw`\bfor\s+(?:a\s+|an\s+|the\s+|your\s+|another\s+)?(?:\w+\s+of\s+)?(?=\uE000)`
 const RECEIVE_RE = re(RECEIVE)
 const GIVE_RECEIVE_RE = re(String.raw`${RECEIVE}|\band\s+get\b|${FOR_LINK}`)
 const KILL_RECEIVE_RE = re(String.raw`${RECEIVE}|(?:,\s*|\band\s+|\bthen\s+)?\bloots?\b|${FOR_LINK}`)
@@ -308,21 +309,11 @@ function readKill(line: Line, rest: string): Fields {
   return { kind: 'kill', npc, receives: itemsIn(line, cut.tail) }
 }
 
-const QUOTE_RES = [/"([^"]{2,90})"/, /(?:^|[\s(,])'([^']{2,90})'(?=$|[\s),.])/]
-
-function saidIn(text: string): string | undefined {
-  for (const pattern of QUOTE_RES) {
-    const m = pattern.exec(text)
-    if (m) return m[1].replace(/[,.]+$/, '').trim() || undefined
-  }
-  return undefined
-}
-
-function readTalk(line: Line, rest: string): Fields {
+function readTalk(line: Line, rest: string, word = ''): Fields {
   const cut = splitAtReceive(rest, TALK_RECEIVE_RE)
   // Who is spoken to stands before what the words set off: `say "..." to spawn [[Eejag]]`.
   const npc = firstNpc(line, clip(cut.head)) ?? line.leadNpc
-  const say = saidIn(display(rest, line.tok.links))
+  const say = talkWords(line, word, rest)
   const receives = itemsIn(line, cut.tail)
   if (npc === undefined && say === undefined) return { kind: 'other', receives }
   return { kind: 'talk', npc, say, receives }
@@ -462,14 +453,14 @@ function readTravel(line: Line, rest: string): Fields {
   return { kind: 'travel', npc: npc?.target ?? plain, receives: itemsIn(line, splitAtReceive(rest, RECEIVE_RE).tail) }
 }
 
-function readByVerb(line: Line, verb: Verb, rest: string): Fields {
+function readByVerb(line: Line, verb: Verb, rest: string, word = ''): Fields {
   switch (verb) {
     case 'give':
       return readGive(line, rest)
     case 'kill':
       return readKill(line, rest)
     case 'talk':
-      return readTalk(line, rest)
+      return readTalk(line, rest, word)
     case 'loot':
       return readLoot(line, rest)
     case 'get':
@@ -560,8 +551,8 @@ interface Read {
 }
 
 function readBody(line: Line, body: string): Read {
-  const { verb, rest } = verbOf(line, body)
-  return { verb, f: readByVerb(line, verb, rest) }
+  const { verb, rest, word } = verbOf(line, body)
+  return { verb, f: readByVerb(line, verb, rest, word) }
 }
 
 const LATER_GIVE_RE = /[.!]\s+((?:give|hand in|hand|turn in)\b[^.]*)/i

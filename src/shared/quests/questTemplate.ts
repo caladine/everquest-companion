@@ -78,6 +78,8 @@ export interface TNode {
   warn?: string
   /** a plain tip the page states for the step, no danger (`QuestStep.note`) */
   note?: string
+  /** the era the page tags the step's part with (`QuestStep.era`) */
+  era?: string
   /** steps of one quest sharing this number can be done in any order (`QuestStep.group`) */
   group?: number
   /** the NPCs the step says it spawns that a step of its quest names (questSpawn.ts) */

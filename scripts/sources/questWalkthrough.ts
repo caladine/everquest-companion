@@ -81,6 +81,14 @@ interface Walk {
   inFacblock: boolean
   /** say, NPC and item of each say-then-receive talk read (audit B7): one step per act */
   talked: Set<string>
+  /** a hand-in to a named NPC whose thing is unread is kept in the page's words (WalkOptions) */
+  unreadGives?: boolean
+}
+
+export interface WalkOptions {
+  /** keep a hand-in to a named NPC whose thing no name reads, in the page's own words (`Give the summons to Grand Master
+   *  Glox`), as a checklist line is: for a quest section of a checklisted page (questSectionSteps.ts) */
+  unreadGives?: boolean
 }
 
 /** The sentence only says what the one before it yields: the line reader took it with that one. */
@@ -120,7 +128,7 @@ function addStep(w: Walk, text: string): void {
 
 function pushStep(w: Walk, d: StepDraft): void {
   // A hand-in with a thing left unread would be written here as less than the page asks for.
-  const said = d.kind === 'give' && d.unread ? undefined : describe(d)
+  const said = d.kind === 'give' && d.unread ? (w.unreadGives === true && d.npc !== undefined ? pageWords(d.text) : undefined) : describe(d)
   if (said === undefined) return
   const id = stepId(w.part, said)
   if (w.seen.has(id)) return
@@ -388,12 +396,15 @@ function bodyLines(wikitext: string): string[] {
 }
 
 /** The steps a page with no checklist states as instructions; [] when it states none that read whole. */
-export function stepsFromWalkthrough(wikitext: string, seeds: StepSeeds): QuestStep[] {
+/** A line's own words as a step's text: shown, no closing full stop. */
+const pageWords = (text: string): string => stripMarkup(text).replace(/[.!]+\s*$/, '').trim()
+
+export function stepsFromWalkthrough(wikitext: string, seeds: StepSeeds, opts: WalkOptions = {}): QuestStep[] {
   const memory = new StepMemory()
   for (const npc of seeds.npcs) memory.noteNpc(npc)
   for (const item of seeds.items ?? []) memory.noteNamed(item)
   const known = new Map(seeds.npcs.map((n) => [titleKey(n), n]))
-  const w: Walk = { seeds, known, memory, steps: [], seen: new Set(), inFacblock: false, talked: new Set() }
+  const w: Walk = { seeds, known, memory, steps: [], seen: new Set(), inFacblock: false, talked: new Set(), unreadGives: opts.unreadGives }
   const lines = bodyLines(wikitext)
   for (let i = 0; i < lines.length; i++) walkLine(w, lines, i)
   return w.steps

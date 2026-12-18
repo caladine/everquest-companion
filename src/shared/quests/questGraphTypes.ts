@@ -176,6 +176,9 @@ export interface QuestGraphNode {
   warn?: string
   /** a plain tip the page states for the step, no danger (`QuestStep.note`): said quietly, never marked */
   note?: string
+  /** the era the page tags the step's part with (`QuestStep.era`): marked out of era by questStepEra.ts when today's era
+   *  has not reached it; never hidden */
+  era?: string
   /** the page numbers this step with others of its quest that can be done in any order (`QuestStep.group`) */
   group?: number
   /** the NPCs this step says it spawns that a step of its quest names ("to spawn Miragul", questSpawn.ts) */

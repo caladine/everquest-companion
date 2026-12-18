@@ -612,7 +612,8 @@ export function rulesHash(detail: QuestDetail): string {
   // A step's `note` is a `warn` the triage moved (questWarnTriage.ts): outside it the same way.
   // A step's `role` (an AI reading's action / advice label, 2026-12-03) is no reading of the rules: outside
   // it too. No rule-read step states one, so leaving it out moved no stored hash (no `rehash`).
-  const read = steps ? { ...rest, steps: steps.map(({ id: _id, order: _o, factions: _f, warn: _w, note: _n, role: _ro, ...s }) => s) } : rest
+  // A step's `era` (a part's own `{{X Era Inline}}`, questPartEra.ts, 2026-12-18) is set on the final steps: outside it too.
+  const read = steps ? { ...rest, steps: steps.map(({ id: _id, order: _o, factions: _f, warn: _w, note: _n, role: _ro, era: _e, ...s }) => s) } : rest
   return createHash('sha1').update(JSON.stringify(stable(read))).digest('hex').slice(0, 12)
 }
 
