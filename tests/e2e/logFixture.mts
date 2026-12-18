@@ -245,6 +245,21 @@ export function writeInventoryDump(installDir: string, fixture: string): string 
 }
 
 /**
+ * Stage a `/outputfile spellbook` dump as if the player had just typed it: `writeInventoryDump`'s terms (the
+ * character's own name, a fresh mtime), with the class token the game puts in a spellbook export's name
+ * (`<Name>_<server>-<CLS>-Spellbook.txt`). The app's watcher loads it by itself (src/main/outputs/spellbookWatch.ts).
+ */
+export function writeSpellbookDump(installDir: string, fixture: string, cls = 'WAR'): string {
+  const dump = join(FIXTURES, fixture)
+  if (!existsSync(dump)) throw new Error(`e2e: no such fixture — ${dump}`)
+  const at = join(installDir, `Primitive_${SERVER}-${cls}-Spellbook.txt`)
+  copyFileSync(dump, at)
+  const now = new Date()
+  utimesSync(at, now, now)
+  return at
+}
+
+/**
  * Write an `/outputfile inventory` dump holding these items, one per bag slot, as if the player had
  * just typed the command (held counts come from the export only since 2026-12-06, so a spec that
  * loots an item and wants it held exports it too). Same name and fresh mtime as `writeInventoryDump`;

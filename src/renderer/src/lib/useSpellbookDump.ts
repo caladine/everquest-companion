@@ -2,7 +2,8 @@
 // plus every spell the log saw scribed after it (shared/ownedLog.ts; the dump stays the authority when
 // newer). The Spellbook's "I have" chips and the World map's ports read it here.
 //
-// Asked fresh when `on` turns true, on Refresh and on a character switch. An answer belongs to the
+// Asked fresh when `on` turns true, on Refresh, on a character switch, and whenever the game writes the export again
+// (main follows the file, src/main/outputs/spellbookWatch.ts; owner, 2026-12-17: "just update?"). An answer belongs to the
 // character it was asked for (characterEpoch.ts) and to the last ask, so a late reply shows nobody
 // else's book.
 
@@ -38,6 +39,7 @@ export function useSpellbookDump(on = true): SpellbookDump {
   const [asks, setAsks] = useState(0)
   const refresh = useCallback(() => setAsks((n) => n + 1), [])
   useEffect(() => (on ? window.eq.onCharacter(refresh) : undefined), [on, refresh])
+  useEffect(() => (on ? window.eq.onSpellbookChanged(refresh) : undefined), [on, refresh])
   useEffect(() => {
     if (!on) return undefined
     let live = true

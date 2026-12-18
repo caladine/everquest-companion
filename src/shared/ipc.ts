@@ -42,6 +42,9 @@ export const IPC = {
   onProgress: 'progress:changed',
   // main -> renderer: the active character's *-Inventory.txt was auto-reloaded.
   onInventoryReload: 'inventory:autoReloaded',
+  // main -> renderer: the active character's `/outputfile spellbook` was written again (no payload: the
+  // Spellbook's readers ask `mapsSpellbook` afresh, src/main/outputs/spellbookWatch.ts).
+  onSpellbookChanged: 'spellbook:changed',
 
   // ---- the Achievements tab ----
   // renderer -> main: the active character's `/outputfile achievements` dump as the tree the

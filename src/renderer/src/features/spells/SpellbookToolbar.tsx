@@ -78,6 +78,8 @@ export interface SpellbookToolbarProps {
   total: number
   /** A spellbook export of this character has been read, so what is missing can be told. */
   bookKnown: boolean
+  /** The Columns picker, drawn beside the count (it shapes the table, it narrows nothing). */
+  columns?: JSX.Element
 }
 
 /** The props the two rows share. Split out so neither row re-declares the query contract. */
@@ -88,7 +90,13 @@ const OWNERSHIP_CHIPS = [
   { id: 'missing', label: "I don't have", title: 'Only spells not in your spellbook, on any loadout. Pick your classes to see what you could still get.' }
 ] as const
 
-/** In the book, or not (PR #31). Greyed with no export, which alone proves a spell missing; one already on can always be turned off. */
+/** What the greyed chips need, said beside them (owner, 2026-12-17): the app reads the export by itself once it is written. */
+export const OWNERSHIP_HINT = 'Type /outputfile spellbook in game to use these'
+
+/**
+ * In the book, or not (PR #31). Greyed with no export, which alone proves a spell missing; one already on can always be
+ * turned off. While greyed, one line beside them says what to type: a player could not tell why they did nothing.
+ */
 function OwnershipChips({ query, onQuery, bookKnown }: RowProps & { bookKnown: boolean }): JSX.Element {
   return (
     <>
@@ -100,12 +108,17 @@ function OwnershipChips({ query, onQuery, bookKnown }: RowProps & { bookKnown: b
             label={c.label}
             on={on}
             onChange={(next) => onQuery({ ...query, ownership: next ? c.id : undefined })}
-            title={bookKnown ? c.title : 'Type /outputfile spellbook in game first, then Refresh below.'}
+            title={bookKnown ? c.title : `${OWNERSHIP_HINT}.`}
             disabled={!bookKnown && !on}
             testId={`spellbook-${c.id}`}
           />
         )
       })}
+      {!bookKnown && (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="spellbook-ownership-hint">
+          {OWNERSHIP_HINT}
+        </Typography>
+      )}
     </>
   )
 }
@@ -216,13 +229,15 @@ function TierRow({
   tier,
   onTier,
   shown,
-  total
+  total,
+  columns
 }: {
   categories: readonly UpgradeCategory[]
   tier: number
   onTier: (next: number) => void
   shown: number
   total: number
+  columns?: JSX.Element
 }): JSX.Element {
   return (
     <SpellTierSlider
@@ -231,9 +246,12 @@ function TierRow({
       note={tierEffectNote(categories)}
       testId="spellbook-tier-slider"
       trailing={
-        <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="spellbook-count">
-          {shown === total ? `${String(total)} spells` : `${String(shown)} of ${String(total)} spells`}
-        </Typography>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          {columns}
+          <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="spellbook-count">
+            {shown === total ? `${String(total)} spells` : `${String(shown)} of ${String(total)} spells`}
+          </Typography>
+        </Stack>
       }
     />
   )
@@ -247,7 +265,8 @@ export default function SpellbookToolbar({
   classes,
   shown,
   total,
-  bookKnown
+  bookKnown,
+  columns
 }: SpellbookToolbarProps): JSX.Element {
   return (
     <Stack spacing={1} sx={{ mb: 1 }} data-testid="spellbook-toolbar">
@@ -258,6 +277,7 @@ export default function SpellbookToolbar({
         onTier={onTier}
         shown={shown}
         total={total}
+        columns={columns}
       />
     </Stack>
   )
