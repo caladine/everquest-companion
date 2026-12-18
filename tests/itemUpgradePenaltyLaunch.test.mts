@@ -83,8 +83,32 @@ test("STONEMELDER'S BAND +6 AT 8/64 (THE OWNER'S WINDOW, 2026-12-10): AN OLD ITE
   const s = scaledAs(BAND, BAND_PAGE, at(6, 8))
   assert.equal(s.ac, 29)
   assert.deepEqual(['DEX', 'AGI'].map((k) => statOf(s, k)), ['-14', '-14'])
-  // And the owner's first reading of it (2026-09-28): both read 0 at +10.
-  assert.deepEqual(['DEX', 'AGI'].map((k) => statOf(scaledAs(BAND, BAND_PAGE, at(10)), k)), ['0', '0'])
+  // And the owner's first reading of it (2026-09-28): both read 0 at +10, so the window draws no line for either
+  // (a penalty shrunk to 0 has none: the Tainted Shield's +5 below).
+  assert.deepEqual(['DEX', 'AGI'].map((k) => statOf(scaledAs(BAND, BAND_PAGE, at(10)), k)), [undefined, undefined])
+})
+
+// Tainted Shield of Blessed Faith, its wiki page (page 74217, written after the launch for a classic Kunark item).
+const SHIELD = 'Tainted Shield of Blessed Faith'
+const SHIELD_PAGE = parseStatsBlock(
+  'Lore Equipped, No Trade, Quest, Placeable\n\nSlot: SECONDARY Type: Shield\n\nAC: 10\n\nSTR: +5 CHA: -5 HP: -10 MANA: -10\n\n' +
+    'SV Disease: +10\n\nSize: MEDIUM WT: 6.0\n\nClass: WAR CLR PAL SHD BRD ROG SHM BST\n\nRace: ALL'
+)
+/** Every stat line of a block, in order: AC, the attributes, the saves, the weight. */
+const lines = (b: ItemStatBlock): string[] => [`AC ${String(b.ac)}`, ...[...b.stats, ...b.saves].map((x) => `${x.key.toUpperCase()} ${x.value}`), `WT ${String(b.weight)}`]
+
+test("TAINTED SHIELD OF BLESSED FAITH +4 AND +5 (THE OWNER'S WINDOWS, 2026-12-17): A PAGE NEW SINCE THE LAUNCH WHOSE PENALTIES SHRINK", () => {
+  // The baseline calls it new (no pre-launch page), so it grew until `MEASURED_SHRINK` named it.
+  assert.ok(!baseline.keys.includes(SHIELD.toLowerCase()))
+  assert.equal(penaltiesGrowFor(`${SHIELD} +4`, SHIELD, SHIELD_PAGE), false)
+  // +4 (the tier bar not read; Weight 3.7 says 4 or 5 of 16): AC 14, HP -6, Mana -6, Strength 9, Charisma -1,
+  // SV Disease 14, SV Void 4, Weight 3.7.
+  assert.deepEqual(lines(scaledAs(SHIELD, SHIELD_PAGE, at(4, 4))), ['AC 14', 'STR +9', 'CHA -1', 'HP -6', 'MANA -6', 'SV DISEASE +14', 'SV VOID +4', 'WT 3.7'])
+  // +5 at 5/32: AC 15, HP -5, Mana -5, Strength 10, no Charisma line, SV Disease 15, SV Void 5, Weight 3.2.
+  assert.deepEqual(lines(scaledAs(SHIELD, SHIELD_PAGE, at(5, 5))), ['AC 15', 'STR +10', 'HP -5', 'MANA -5', 'SV DISEASE +15', 'SV VOID +5', 'WT 3.2'])
+  // The growing rule it had read HP/Mana -14 and -15, Charisma -9 and -10.
+  const grown = scaleStatBlock(withPenaltyRule(SHIELD_PAGE, true), at(5, 5))
+  assert.deepEqual(['HP', 'MANA', 'CHA'].map((k) => statOf(grown, k)), ['-15', '-15', '-10'])
 })
 
 test('FUNGUS COVERED SCALE TUNIC: A KUNARK BANNER AND A PRE-LAUNCH PAGE, SO IT SHRINKS', () => {

@@ -15,7 +15,9 @@
 // What the windows fit is the item ID (MEASURED.md "Penalties"): the growing Bracer of the Witless is 181451, the
 // shrinking Fungus Covered Scale Tunic 2735, Hammered Golden Hoop 5716, Poison Wind Censer 6205 and Stonemelder's
 // Band 14761. The app holds no ID for an item nobody owns, so `MEASURED_GROW` lists the items an owner's window
-// showed growing though their page predates the launch. Add a name only from a game window.
+// showed growing though their page predates the launch, and `MEASURED_SHRINK` the mirror: items a window showed
+// shrinking though their page is new since the launch (a classic Kunark item whose wiki page was first written after
+// it). Add a name to either only from a game window.
 
 import baseline from './data/penalty-items-before-kunark.json'
 import { itemKey } from './itemsDb'
@@ -31,13 +33,22 @@ const BEFORE_LAUNCH: ReadonlySet<string> = new Set(baseline.keys)
 const MEASURED_GROW: ReadonlySet<string> = new Set(['rod of annihilation'])
 
 /**
+ * Pages new since the launch whose penalties a game window showed SHRINKING: classic Kunark items the wiki wrote up
+ * only after the launch, so the baseline calls them new. Tainted Shield of Blessed Faith (owner, 2026-12-17; page
+ * 74217, AC 10, STR +5, CHA -5, HP -10, Mana -10, SV Disease +10): +4 read HP/Mana -6, CHA -1; +5 at 5/32 HP/Mana -5
+ * and no Charisma line (growing would say -14 and -9, -15 and -10).
+ */
+const MEASURED_SHRINK: ReadonlySet<string> = new Set(['tainted shield of blessed faith'])
+
+/**
  * Whether this item's penalties GROW with the tier: the app knows its page (`page`, undefined for an unknown item),
- * its block states a penalty, and either a window showed it growing (`MEASURED_GROW`) or no pre-launch item stating
- * a penalty went by its name or its page's title. `name` as written, ` +N` or not.
+ * its block states a penalty, no window showed it shrinking (`MEASURED_SHRINK`), and either a window showed it growing
+ * (`MEASURED_GROW`) or no pre-launch item stating a penalty went by its name or its page's title. `name` as written, ` +N` or not.
  */
 export function penaltiesGrowFor(name: string, page: string | undefined, stats: ItemStatBlock | undefined): boolean {
   if (page === undefined || stats === undefined || !statesPenalty(stats)) return false
   const keys = [itemKey(name), itemKey(page)]
+  if (keys.some((k) => MEASURED_SHRINK.has(k))) return false
   if (keys.some((k) => MEASURED_GROW.has(k))) return true
   return !keys.some((k) => BEFORE_LAUNCH.has(k))
 }

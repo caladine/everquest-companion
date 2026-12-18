@@ -228,7 +228,7 @@ test('a negative stat SHRINKS toward zero by the tier and stops there', () => {
   assert.equal(statOf(s, 'WIS'), '-3')
   assert.equal(statOf(s, 'INT'), '-3')
   assert.equal(scaleStatBlock(AXE, at(5)).ac, 0)
-  assert.equal(statOf(scaleStatBlock(AXE, at(6)), 'WIS'), '0')
+  assert.equal(statOf(scaleStatBlock(AXE, at(6)), 'WIS'), undefined) // shrunk to 0: no line, as the window draws none
   assert.equal(statOf(scaleStatBlock(GHOUL_HEART, at(3)), 'CHA'), '-7')
 })
 
@@ -247,8 +247,8 @@ test('a penalty past ten shrinks by a tenth of itself a tier, floored, and reads
 
   const band = scaleStatBlock(parseStatsBlock('AC: 18\n\nDEX: -35 AGI: -35'), at(10))
   assert.equal(band.ac, 36)
-  assert.equal(statOf(band, 'DEX'), '0')
-  assert.equal(statOf(band, 'AGI'), '0')
+  assert.equal(statOf(band, 'DEX'), undefined) // 0: the window draws no line (Tainted Shield's +5, 2026-12-17)
+  assert.equal(statOf(band, 'AGI'), undefined)
 })
 
 test('base 0 stays 0, and base 1..10 is a flat +tier that ignores the fraction', () => {

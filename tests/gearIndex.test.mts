@@ -238,7 +238,8 @@ function compareOneBlock(
   const slow = vectorOf(scaleStatBlock(block, state))
   let compared = 0
   for (const [key, value] of Object.entries(fast)) {
-    assert.equal(value, slow[key], `${name} ${key} at +${state.full}.${state.fraction}`)
+    // A penalty shrunk to 0 is a 0 in the row's vector and no line in the window's block (`scaleStatBlock`).
+    assert.equal(value, slow[key] ?? (value === 0 ? 0 : undefined), `${name} ${key} at +${state.full}.${state.fraction}`)
     compared++
   }
   // The slow path can read a key the fast one cannot: a value the BASE parse refused
