@@ -138,3 +138,13 @@ export function effectSummary(lines: readonly string[] | undefined): string {
   // Page text can carry the long dashes the app's copy never prints (AGENTS.md, no em dashes).
   return [said.join('; '), ...limitWords(limits), ...more].join(', ').replace(/\s*[\u2013\u2014]\s*/g, ' - ')
 }
+
+/**
+ * What a focus does WITHOUT its level cap: "Spell damage +20%, DoTs only (24s+)". Every rank of a
+ * family says the same thing but for "spells to L20 / L44 / L60", so the family's header and the
+ * wanted picker state this part once (2026-12-17, owner: a collapsed family header shows the effect
+ * "without the per-rank level cap").
+ */
+export function withoutLevelCap(does: string): string {
+  return does.replace(/,\s*spells to L\d+/g, '')
+}

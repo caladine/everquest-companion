@@ -1744,6 +1744,17 @@ Traps
   `socketWanted.wantedOutcomes` (seated/benched/noSeat/unusable/none), `socketPlanSteps.planSteps`
   (the steps), `focusFamilies` (picker options). Pref: `eq.exalt.wanted.<characterKey>` via
   `useRawPref` (`exaltPrefs.useWantedFocus`). Pets tab not wired (player only, by default).
+- WANTED FOLLOW-UPS (2026-12-17, branch `exalt-followups-1217`): `WantedOutcome.why` is the ONE
+  reason a wanted family did not seat (`socketWanted.WantedWhy`: class/benefit/deity of the best owned
+  gem via `unusableReasons`, noDonor = owned none and `familyBlocks` says no donor is usable, noSeat,
+  benched, unplaced, yours = pet board only); `wantedWarning` words it, never "or". `familyBlocks` /
+  `socketPlanSteps.markFamilies` grey the picker (`FocusFamilyOption.cant`). The panel and the Pets tab
+  share `ExaltPlanSteps.WantedSection` (picker `WantedPicker.tsx`, notes above the numbered steps,
+  `useWantedWish` for "Add to Wish list"). Pets: `pets/petWanted.ts` builds `SocketHostCell`s from the
+  pet's open Focus sockets with `itemKey: ''` (no host class check) and its own list
+  `eq.exalt.petWanted.<characterKey>` (`useWantedFocus('pet')`); it subtracts the Character tab plan's
+  placements (`spentByYou`) so one copy is never offered to both boards. Reorder is the shared
+  `lib/useChipReorder.ts` (browser drag + arrow keys) over `shared/listMove.ts`.
 - WHAT AN EFFECT DOES (2026-12-17): `effectText.effectSummary(spell.effects)` -> `EffectFacts.spellDoes`,
   joined in `effectIndex.buildSpellFacts`, so donor rows and `GearEffect`s both carry it (no
   `GEAR_INDEX_VERSION` bump: an added optional field). `effectOneLiner` shows it ALONE for a focus

@@ -29,8 +29,7 @@ import type { BoardPlan } from './socketOptimize'
 import type { BoardDiff } from './socketDiff'
 import type { ExaltView } from './exaltPrefs'
 import { GameCommand } from '../../lib/GameCommand'
-import { PlanStepList, WantedPicker } from './ExaltPlanSteps'
-import type { FocusFamilyOption, PlanStep } from './socketPlanSteps'
+import { effectSays, WantedSection, type EffectSays, type WantedProps } from './ExaltPlanSteps'
 
 /** An item name that opens the same hover card every other item name in the app opens. */
 function Name({ children }: { children: string }): JSX.Element {
@@ -42,17 +41,6 @@ function Name({ children }: { children: string }): JSX.Element {
       </Typography>
     </KnownItemTooltip>
   )
-}
-
-/** An effect as the lists print it: its name, then what it does when the spell page said
- *  ("Burning Affliction III: Spell damage +20%, DoTs only (24s+), spells to L60"). */
-type EffectSays = (effect: string) => string
-
-function effectSays(doesOf: (effect: string) => string | undefined): EffectSays {
-  return (effect) => {
-    const does = doesOf(effect)
-    return does === undefined ? effect : `${effect}: ${does}`
-  }
 }
 
 /** One list under one verb - nothing at all when the list is empty. A real list (2026-12-17, a
@@ -303,16 +291,6 @@ export interface ExaltationAuditProps {
   wanted: WantedProps
 }
 
-export interface WantedProps {
-  families: readonly FocusFamilyOption[]
-  list: readonly string[]
-  canEdit: boolean
-  onChange: (next: string[]) => void
-  steps: readonly PlanStep[]
-  /** open the Exaltations browser searched for a family */
-  onFind: (family: string) => void
-}
-
 export default function ExaltationAuditPanel({
   recs,
   audit,
@@ -331,8 +309,6 @@ export default function ExaltationAuditPanel({
   const settled = plan === null ? [] : settledLines(plan, say)
   const lists = detailLists(recs, audit, plan, say)
   const changes = diff?.bySeat.size ?? 0
-  const familyName = new Map(wanted.families.map((f) => [f.key, f.name]))
-  const nameOf = (k: string): string => familyName.get(k) ?? k
   // Always drawn once the sheet and corpus are read (2026-12-17): the wanted picker lives here, so a
   // tidy board still shows it beside the one line that says the board is tidy.
   return (
@@ -345,8 +321,7 @@ export default function ExaltationAuditPanel({
         <Typography variant="body2" data-testid="exaltation-plan-summary">
           {summaryOf(diff, view)}
         </Typography>
-        <WantedPicker families={wanted.families} value={wanted.list} onChange={wanted.onChange} disabled={!wanted.canEdit} />
-        <PlanStepList steps={wanted.steps} say={say} nameOf={nameOf} onFind={wanted.onFind} />
+        <WantedSection wanted={wanted} say={say} />
         <Section title="Benched - your call" lines={benched} testId="exaltation-benched" />
         <Section title="Benched for what you want" lines={settled} testId="exaltation-settled" />
         {lockedCount > 0 && (

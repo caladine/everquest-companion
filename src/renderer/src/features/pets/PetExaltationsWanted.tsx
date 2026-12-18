@@ -1,0 +1,65 @@
+// pets/PetExaltationsWanted.tsx: the Pet Den's wanted focus effects (owner, 2026-12-17, "uh sure"
+// to the Pets tab getting the Character tab's wanted-focus picker and priority, per character, for
+// the pet's sockets). The same picker, notes and steps as the Exaltation cleanup
+// (character/ExaltPlanSteps.tsx `WantedSection`); the plan is pets/petWanted.ts over the pet's open
+// Focus sockets; the list is the character's own pet list (`useWantedFocus('pet')`).
+
+import { useContext, useMemo, type JSX } from 'react'
+import { Paper, Stack, Typography } from '@mui/material'
+import { socketVerdict } from '@shared/pets/petExalt'
+import { useGearIndex } from '../gear/gearData'
+import { presetPlannerFocusSearch } from '../gear/useAreaMemory'
+import { effectSays, WantedSection, type WantedProps } from '../character/ExaltPlanSteps'
+import { useExaltLocks, useWantedFocus } from '../character/exaltPrefs'
+import { wantedWarning } from '../character/socketWanted'
+import { useDoesOf, useExaltLoadout, useFocusFamilies, useSocketAdvice } from '../character/useSocketAdvice'
+import { useCharacterSheet } from '../character/useCharacterSheet'
+import { useWantedWish } from '../character/useWantedWish'
+import { PetsNavContext } from './petsBits'
+import { petWantedSteps } from './petWanted'
+import type { PetExaltData } from './PetExaltationsData'
+
+/** The focus verdict on pet gear, as each socket cell says it. */
+const FOCUS_ON_PET = socketVerdict('Focus', { name: '', kind: 'focus' }, null)?.text ?? ''
+
+export function PetExaltationsWanted({ x }: { x: PetExaltData }): JSX.Element {
+  const gear = useGearIndex()
+  const loadout = useExaltLoadout()
+  const families = useFocusFamilies(gear.rows, loadout)
+  const wanted = useWantedFocus('pet')
+  const nav = useContext(PetsNavContext)
+  const wish = useWantedWish(gear.rows, loadout)
+  const say = effectSays(useDoesOf(gear.rows))
+  // Your own board's plan, so a gem it puts in your gear is not offered to the pet too.
+  const { sheet } = useCharacterSheet()
+  const yours = useSocketAdvice(sheet, useExaltLocks(), useWantedFocus('you').list).plan
+  const spentByYou = useMemo(() => (yours?.placements ?? []).map((p) => p.gemName), [yours])
+  const steps = useMemo(
+    () => petWantedSteps({ items: x.items, gems: x.gems, rows: gear.rows, loadout, wanted: wanted.list, spentByYou }),
+    [x.items, x.gems, gear.rows, loadout, wanted.list, spentByYou]
+  )
+  const props: WantedProps = {
+    families,
+    list: wanted.list,
+    canEdit: wanted.canEdit,
+    onChange: wanted.set,
+    steps,
+    onFind: (family) => {
+      presetPlannerFocusSearch(family)
+      nav.openView?.('planner')
+    },
+    warn: (why, family) => wantedWarning(why, family, loadout, 'pet'),
+    wish
+  }
+  return (
+    <Paper variant="outlined" sx={{ p: 2 }} data-testid="pets-exalt-wanted">
+      <Stack spacing={0.75}>
+        <Stack direction="row" sx={{ gap: 1.5, alignItems: 'baseline', flexWrap: 'wrap' }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Wanted focus effects on your pet&apos;s gear</Typography>
+          <Typography variant="caption" color="text.secondary">{`A focus there ${FOCUS_ON_PET}.`}</Typography>
+        </Stack>
+        <WantedSection wanted={props} say={say} />
+      </Stack>
+    </Paper>
+  )
+}

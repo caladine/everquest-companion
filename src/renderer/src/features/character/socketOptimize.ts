@@ -43,7 +43,7 @@ import { bestEffectFor, helps, usable, type KindEffect, type Loadout } from './e
 // are the recommender's"; until now it said so while carrying its own copy of them.
 import { inForcePerSeat, narrowedHost, seatFits, seatIsLive, type SocketHostCell } from './socketRecommend'
 import { idleOf, lockedPlacements, lockedSeated, lockedSeats, type PlanIdle } from './socketFixed'
-import { SOCKET_TYPES as TYPES, wantedOutcomes } from './socketWanted'
+import { SOCKET_TYPES as TYPES, wantedOutcomes, type WantedWhy } from './socketWanted'
 
 /** A donor gem and the socket type it serves. */
 interface Donor {
@@ -115,6 +115,9 @@ export interface WantedOutcome {
   /** the best owned gem of it, when one is owned */
   gemName?: string
   effect?: string
+  /** the ONE reason it is not seated (socketWanted.wantedWarning words it); absent when seated, and
+   *  for a family owned by no copy that some donor would let this character use */
+  why?: WantedWhy
 }
 
 /** A seat the plan VACATES: its gem's family now lives elsewhere, so leaving it would keep a
@@ -662,6 +665,6 @@ export function planBoardFor({ owned, rows, loadout, sockets, wanted = [] }: Pla
     clears: clearsOf(placements, sockets, rowByKey),
     contested,
     idle: idleOf(placements, sockets, rowByKey, loadout),
-    wanted: wantedOutcomes(want, placements, contested, { list: owned, rowByKey })
+    wanted: wantedOutcomes(want, placements, contested, { list: owned, rowByKey, loadout })
   }
 }
