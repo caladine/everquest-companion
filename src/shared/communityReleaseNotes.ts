@@ -28,6 +28,137 @@ export interface CommunityRelease {
 
 export const COMMUNITY_RELEASE_NOTES: readonly CommunityRelease[] = [
   {
+    "version": "0.1.79",
+    "date": "2026-12-18",
+    "title": "Inventory prices, Parcels window, overlay favorites, column widths and quest fixes",
+    "groups": [
+      {
+        "heading": "Inventory",
+        "items": [
+          {
+            "text": "Currencies moved here from the Loot tab (the Loot tab points to it)."
+          },
+          {
+            "text": "Four price columns: Vendor (what a merchant offered or paid you), Wiki, Auction House and your own Manual price, to help you price what you put up for sale."
+          },
+          {
+            "text": "Used for never cuts a tag short."
+          }
+        ]
+      },
+      {
+        "heading": "Auction House",
+        "items": [
+          {
+            "text": "A picture of the Merchant window's Parcels tab names the sales made while you were away."
+          }
+        ]
+      },
+      {
+        "heading": "Tables everywhere",
+        "items": [
+          {
+            "text": "Tables are more compact, and you can drag a column's edge to set its width."
+          }
+        ]
+      },
+      {
+        "heading": "Overlays",
+        "items": [
+          {
+            "text": "The overlay list folds by group, and you can star favorites and show only those."
+          }
+        ]
+      },
+      {
+        "heading": "Quests",
+        "items": [
+          {
+            "text": "The List view reads in order; the old view is now Tree."
+          },
+          {
+            "text": "Items needed says why a row is settled."
+          },
+          {
+            "text": "A quest item counts under the name the game gives it; the two Metal Pipes are told apart."
+          },
+          {
+            "text": "The Monk epic's mad and sane Kaiaren are two steps in two places, and the Shackle quests read more cleanly."
+          }
+        ]
+      },
+      {
+        "heading": "Buffs (thanks to alathon)",
+        "items": [
+          {
+            "text": "The Buffs overlay shows checked buffs you are missing, can hide pet buffs, and tells you a missing buff where you last cast it."
+          }
+        ]
+      },
+      {
+        "heading": "Mobs and respawns",
+        "items": [
+          {
+            "text": "A mob written *Name (named or loot-locked) matches its page, counts its kills and starts its respawn timer. Loot-locked mobs draw a con card, and an unknown mob still gets one."
+          }
+        ]
+      },
+      {
+        "heading": "Exaltations and Best in slot",
+        "items": [
+          {
+            "text": "Wanted focus effects: a plan of what to put where, why a pick cannot be used, drag to reorder, and a wanted list for pets."
+          },
+          {
+            "text": "Best in slot places an item once unless you hold more copies, and keeps a worn item in its slot."
+          }
+        ]
+      },
+      {
+        "heading": "Items",
+        "items": [
+          {
+            "text": "An amplified +11 adds 10% of its Haste (Belt of the Four Winds: 57%)."
+          },
+          {
+            "text": "Tainted Shield of Blessed Faith's penalties shrink as it upgrades; a penalty at 0 is not shown."
+          }
+        ]
+      },
+      {
+        "heading": "Also",
+        "items": [
+          {
+            "text": "The Spellbook loads its export as soon as the game writes it and has a Columns picker."
+          },
+          {
+            "text": "Factions list your own kills as ways to raise them."
+          },
+          {
+            "text": "Loot to the wiki can credit your character name (off unless you turn it on)."
+          },
+          {
+            "text": "Alternate Advancement follows the wiki's newest AA page; the Kunark class AAs are no longer listed twice."
+          },
+          {
+            "text": "Zone suggestions at level 55 show the wiki's level marks for classic and Planes zones again."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "A Defense skill mod on gear is still scored from an estimate: it has not been measured in game yet."
+          },
+          {
+            "text": "A worn amplified item can score above its own Best in slot pick on the card."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.78",
     "date": "2026-12-17",
     "title": "Auction House, Inventory, Mote calculator, quest graph and respawn timer fixes",
