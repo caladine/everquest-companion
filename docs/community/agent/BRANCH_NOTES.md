@@ -10560,19 +10560,34 @@ performance". Every-30-minutes was turned down: it delays a rare con reaching th
   Conjuration VII pets fired a level 37 proc while his log said 17 to 30). Pet facts caps at its
   "your level" slider.
 - **No pet picked** (no pet class seen): the rule falls back to WAR (every summoned pet is a Warrior).
-- **Classes set by hand** (Malkil, 2026-12-18, branch `pets-class-override-1218`; requirements/pets.md): the loadout
+- **Classes set by hand** (Malkil, 2026-12-18, branches `pets-class-override-1218` and `-2-1218`; requirements/pets.md): the loadout
   line is a `ChipMultiSelect` capped at `MAX_COMBO_SLOTS` (3). It is the shared per-character pin
   (`useFollowingClasses('eq.pets.classes')`, gearData.ts) under the Pet Den's own key, so a pick moves only `d.mine` here:
-  slot count, class rule, `petSetup` (the cast's NEC/SHD read, default pets), Best in slot, Pet facts. Never Gear, the
-  Spellbook or the Exaltations browser, which keep their own keys. "Classes set by hand" (`pets-classes-byhand`) shows
-  while a pin applies; "Detected: X / Y / Z" stays in view; "Use detected classes" calls `follow()`, which REMOVES the
-  pin (`withoutClassPin`, also the alias's own older entry), never pins today's trio, so a later swap is read again.
-  An empty pick is a pin to no classes (4 base slots), not "follow". The resolution is pure in areaMemory.ts
-  (`readClassPin`, `withClassPin`, `withoutClassPin`), tests `tests/petClassOverride.test.mts`.
+  slot count, class rule, `petSetup` (the cast's NEC/SHD read, default pets), Best in slot, Pet facts, and the
+  Exaltations section's "Wanted focus effects on your pet's gear" (`petClassPick` `withClasses` over `useExaltLoadout`,
+  the deity kept; owner 2026-12-18, so the whole Pet Den agrees). Never Gear, the Spellbook or the Exaltations browser,
+  which keep their own keys. "Classes set by hand" (`pets-classes-byhand`) and "Use detected classes" show while a pin
+  applies. "Use detected classes" calls `follow()`, which REMOVES the pin (`withoutClassPin`, also the alias's own older
+  entry), never pins today's trio, so a later swap is read again. The resolution is pure in areaMemory.ts
+  (`readClassPin`, `withClassPin`, `withoutClassPin`), the Pet Den's rules in `pets/petClassPick.ts`, the hook
+  `pets/usePetClasses.ts`; tests `tests/petClassOverride.test.mts`, e2e `pets-tab` (`stepClassesByHand`,
+  `stepClassesMoved`).
+  - THE OWNER'S RULES (2026-12-18): "manually set values should override for that session sure, but always prompt if
+    we detect something different after that point"; "show classes using, and show detected classes only if they
+    differ". So: `eq.pets.classes` is SESSION-scoped (a restart follows detection again; a window reload keeps it).
+    "Detected: X / Y / Z" shows only when detection knows a loadout and it is not the one in use (`showDetected`).
+  - THE PROMPT: `eq.pets.classesSeen` (session, per character, the pins' shape) holds the loadout detected when the
+    first pick was made (editing a pick keeps it). When detection then reports other classes (order ignored; an empty
+    record and a loadout detected since counts) the line shows "Detected classes changed to X / Y / Z. Use them?" with
+    "Use detected" (`follow()`, the record dropped) and "Keep mine" (the record becomes today's detection, so it asks
+    again only at the next change). `movedTo`.
+  - REMOVING EVERY CHIP goes back to the detected classes, the same as "Use detected classes" (`pickMeansFollow`; the
+    owner's simple rule, 2026-12-18). There is no pin to "no classes". Changing a one-class pick to another class means
+    adding the new one before removing the old.
   - With no character known there is no picker (the bold classes as before): a pin written as `'*'` would be the
     every-character fallback, and `follow()` on a named character could not remove it.
-  - Not moved by it: Exaltations' "Wanted focus effects on your pet's gear" (`useExaltLoadout`, the Character tab's
-    seam, shared with your own board's plan beside it), and the hover "Loadout seen" time, which is detection's.
+  - Not moved by it: your own board's plan beside the wanted focus card (`spentByYou`, the Character tab's, on the
+    detected loadout), and the hover "Loadout seen" time, which is detection's.
   - TRAP: `useFollowingClasses` keeps its character as one object while the names stay the same (`whoKey`). The
     character snapshot is a fresh copy on every zone or /loc; `follow` keyed on it changed identity each time, and the
     Pet Den's data object, memoized on its setters, would have rebuilt every section on every zone.
@@ -10673,6 +10688,12 @@ performance". Every-30-minutes was turned down: it delays a rare con reaching th
   when it opens, when a new check lands and on window focus; it never polls the meter. A pet is named
   only once it is claimed (`/pet leader`, a Master tell, a pet buff landing). `combat/mod.rs` sits at
   its factoring ceiling, so the snapshot field is put by `ownpets::put_own_pets` in one line.
+- **LORE IS PER HOLDER** (owner's game fact, 2026-12-18: "lore pertains to the player and pet seperately, each can
+  contain a single lore item themselves"). The pet may wear a Lore item (Celestial Fists) while you wear or hold one too.
+  The pet's limit is one copy on the pet (`petPlan` `canPlace` over the pet's own picks, `petSheet` `canDouble`, one
+  copy in the Best in slot pool); nothing on the tab refuses or warns on a Lore item because you hold one (checked
+  2026-12-18; test petPlan "LORE IS PER HOLDER"). Not built, a consequence: the bag readout needs the pet's items in
+  YOUR bag, and you cannot take the pet's copy of a Lore item you already hold, so it stays in the readout's `missing`.
 - **Pets is "(beta)"** in the nav (`BETA_VIEWS`, owner 2026-12-04).
 - **TRAP, fixed 2026-12-04 (owner: "WORSE pet damage"): never pick an item alone before the set.** Worn
   haste does not stack, so a weapon's haste is worth nothing beside a hastier belt; the first plan chose
