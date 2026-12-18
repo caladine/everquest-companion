@@ -10528,6 +10528,22 @@ performance". Every-30-minutes was turned down: it delays a rare con reaching th
   Conjuration VII pets fired a level 37 proc while his log said 17 to 30). Pet facts caps at its
   "your level" slider.
 - **No pet picked** (no pet class seen): the rule falls back to WAR (every summoned pet is a Warrior).
+- **Classes set by hand** (Malkil, 2026-12-18, branch `pets-class-override-1218`; requirements/pets.md): the loadout
+  line is a `ChipMultiSelect` capped at `MAX_COMBO_SLOTS` (3). It is the shared per-character pin
+  (`useFollowingClasses('eq.pets.classes')`, gearData.ts) under the Pet Den's own key, so a pick moves only `d.mine` here:
+  slot count, class rule, `petSetup` (the cast's NEC/SHD read, default pets), Best in slot, Pet facts. Never Gear, the
+  Spellbook or the Exaltations browser, which keep their own keys. "Classes set by hand" (`pets-classes-byhand`) shows
+  while a pin applies; "Detected: X / Y / Z" stays in view; "Use detected classes" calls `follow()`, which REMOVES the
+  pin (`withoutClassPin`, also the alias's own older entry), never pins today's trio, so a later swap is read again.
+  An empty pick is a pin to no classes (4 base slots), not "follow". The resolution is pure in areaMemory.ts
+  (`readClassPin`, `withClassPin`, `withoutClassPin`), tests `tests/petClassOverride.test.mts`.
+  - With no character known there is no picker (the bold classes as before): a pin written as `'*'` would be the
+    every-character fallback, and `follow()` on a named character could not remove it.
+  - Not moved by it: Exaltations' "Wanted focus effects on your pet's gear" (`useExaltLoadout`, the Character tab's
+    seam, shared with your own board's plan beside it), and the hover "Loadout seen" time, which is detection's.
+  - TRAP: `useFollowingClasses` keeps its character as one object while the names stay the same (`whoKey`). The
+    character snapshot is a fresh copy on every zone or /loc; `follow` keyed on it changed identity each time, and the
+    Pet Den's data object, memoized on its setters, would have rebuilt every section on every zone.
 - **The pet you run comes from your own summon cast, not your level** (2026-12-05, Malkil's log).
   Engine `fold/src/modules/pet_summons.rs`: your newest `You begin casting <a pet summon>.` per spell
   line (`is_pet_summon_spell`, rank tail kept, 12 lines, newest first), published on `character` as

@@ -114,9 +114,10 @@ test('the restart split is a table, and every key in it is on one of exactly two
   // `eq.plan.reach`) made thirteen, its survivability dial makes fourteen, and the Spellbook's own
   // class trio (`eq.spells.classes`, 2026-09-10) makes fifteen, the Alt. Advancement tab's planned combo
   // (`eq.aa.classes`, 2026-11-25) sixteen, the Exaltations browser's per-character pins
-  // (`eq.planner.classPins`, 2026-11-27) seventeen. The number is here so a key added
+  // (`eq.planner.classPins`, 2026-11-27) seventeen, the Pet Den's classes set by hand
+  // (`eq.pets.classes`, 2026-12-18) eighteen. The number is here so a key added
   // without a row in `READERS` below fails TWICE — once on the count, once on the coverage sweep.
-  assert.equal(keys.length, 17, 'seventeen fields are stored — update this test when an eighteenth is')
+  assert.equal(keys.length, 18, 'eighteen fields are stored — update this test when a nineteenth is')
   for (const key of keys) {
     const tier = tierOf(key)
     assert.ok(tier === 'restart' || tier === 'session', `${key} is on an unknown tier ${tier}`)
@@ -152,7 +153,9 @@ test('WHAT YOU CHOSE IS RESTART-SCOPED — including the slider, whose old law s
     'eq.plan.survivability',
     // The Spellbook's own trio. Same shape and same tier as the Gear tab's, a DIFFERENT key on
     // purpose - `useFollowingClasses` states why two surfaces must not re-filter each other.
-    'eq.spells.classes'
+    'eq.spells.classes',
+    // The Pet Den's classes set by hand (Malkil, 2026-12-18): a pick, so it comes back next launch.
+    'eq.pets.classes'
   ]
   for (const key of chosen) assert.equal(tierOf(key), 'restart', `${key} must survive a restart`)
 })
@@ -208,6 +211,7 @@ const READERS: Reader[] = [
   // and only the surface differs. `useFollowingClasses` takes the key as its parameter.
   { key: 'eq.spells.classes', read: sanitizeGearClassPins, fallback: null },
   { key: 'eq.aa.classes', read: sanitizeGearClassPins, fallback: null },
+  { key: 'eq.pets.classes', read: sanitizeGearClassPins, fallback: null },
   // The Exaltations browser's pins (2026-11-27). Garbage in the NEW key sanitizes like the others;
   // only an ABSENT key consults the old machine-wide pair (`readClassPins`, tested below).
   { key: 'eq.planner.classPins', read: sanitizeGearClassPins, fallback: null },
@@ -520,6 +524,7 @@ test('the Exaltations browser`s old machine-wide pin becomes the every-character
   // No other surface inherits the Exaltations pin.
   assert.equal(readClassPins('eq.gear.classes', null, legacy), null)
   assert.equal(readClassPins('eq.spells.classes', null, legacy), null)
+  assert.equal(readClassPins('eq.pets.classes', null, legacy), null)
 })
 
 test('the `plan` view is LABELLED Recommended (owner, 2026-08-22) while its id and keys stay `plan`', () => {
