@@ -25,6 +25,13 @@ pub struct SummonedPet {
     pub acted_ts: i64,
 }
 
+/// One live pet of yours in the buffs snapshot: its display name and how it is yours.
+#[derive(serde::Serialize)]
+pub struct LivePet<'a> {
+    pub name: &'a str,
+    pub disposition: &'static str,
+}
+
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct PetEntities {
     pub charmed_key: Option<String>,
@@ -85,6 +92,21 @@ impl PetEntities {
     /// Your live pets' keys, summoned before charmed.
     pub fn pet_keys(&self) -> impl Iterator<Item = &str> {
         (self.summoned.iter().map(|p| p.key.as_str())).chain(self.charmed_key.as_deref())
+    }
+
+    /// Your live pets as the buffs snapshot names them (`pets`), summoned before charmed: whether or
+    /// not they carry a buff, so the Buffs overlay's missing reminder has a pet to draw under. A charm
+    /// that broke is not one.
+    pub fn live_pets(&self) -> Vec<LivePet<'_>> {
+        let summoned = (self.summoned.iter()).map(|p| LivePet {
+            name: &p.display,
+            disposition: "summoned",
+        });
+        let charmed = (self.charmed_display.as_deref()).map(|name| LivePet {
+            name,
+            disposition: "charmed",
+        });
+        summoned.chain(charmed).collect()
     }
 
     /// A claim on a summoned pet you already hold: it is the same pet, seen now.

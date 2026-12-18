@@ -217,3 +217,31 @@ fn the_other_suffix_test_needs_something_in_front_of_the_tail() {
         "'s eyes glow."
     ));
 }
+
+/// The missing-buff reminder's group rule (owner, 2026-12-17): a group or area target covers you,
+/// one target does not.
+#[test]
+fn a_group_or_area_target_lands_on_a_group_and_one_target_does_not() {
+    for t in [
+        "Group",
+        "Group v1",
+        "Group v2",
+        "Party",
+        "PB AE",
+        "Targeted AE",
+        "AE Bard",
+        "PBAOE",
+    ] {
+        assert!(lands_on_group(t), "{t}");
+    }
+    for t in [
+        "Single",
+        "Self",
+        "Pet",
+        "Group Member",
+        "Target Group Member or Self",
+        "Single Friendly (or Self)",
+    ] {
+        assert!(!lands_on_group(t), "{t}");
+    }
+}

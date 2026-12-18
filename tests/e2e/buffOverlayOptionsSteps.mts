@@ -7,9 +7,11 @@
 // tests/buffOverlayPrefs.test.mts. What only the running app can show is the WIRING: the two
 // switches on the Buffs tab reach the overlay's own window through main's store and broadcast.
 // "Only show my buffs" takes a pet's row off the overlay and raises no drop notice; "Show checked
-// buffs when missing", with the opt-in mode on and a buff checked that is up on the pet but not on
-// you, draws that buff under Your buffs in red at 0s; a checked pet-only buff (Burnout) that wears off
-// the pet is missing in the pet's block, never on you.
+// buffs when missing", with the opt-in mode on, remembers where a checked buff was last cast (owner,
+// 2026-12-17, shared/buffCastOn.ts): Avatar cast on the pet is not missing on you, and once it wears
+// off the pet it is missing in the pet's block, red at 0s; a checked pet-only buff (Burnout) that
+// wears off the pet is missing there too, the block kept by the pet's binding with no buff left on
+// it, and gone once the pet dies; Avatar cast on you and worn off is missing on you only.
 //
 // Runs after stepUnknownSource (the opt-in mode off, Valor's explicit allow kept) and ends the same
 // way, both switches back off and the Avatar verdict withdrawn, so nothing downstream inherits it.
@@ -43,6 +45,15 @@ function castBurnoutOnPet(log: FixtureLog): void {
   log.appendAt(at, `You begin casting ${PET_ONLY}.`)
   log.appendAt(new Date(at.getTime() + 1_000), `${PET} goes berserk.`)
   log.appendAt(new Date(at.getTime() + 2_000), `${PET} told you, 'Attacking a gnoll Master.'`)
+}
+
+/** Avatar on you: your own cast and the catalog's landing sentence. Returns the landing's time. */
+function castAvatarOnYou(log: FixtureLog): Date {
+  const at = new Date()
+  const landed = new Date(at.getTime() + 1_000)
+  log.appendAt(at, `You begin casting ${SPELL}.`)
+  log.appendAt(landed, `Your body screams with the power of an ${SPELL}.`)
+  return landed
 }
 
 /** A switch's own state, read off the element (the mode switch names it `data-opt-in`). */
@@ -95,11 +106,33 @@ async function shootTab(app: ElectronApplication, page: Page, name: string): Pro
   await shootWindow(app, page, name)
 }
 
+/** A reminder of one of this step's two spells (another step's checked buff may be missing too). */
+const ours = (r: string): boolean => r.startsWith(`${SPELL}|`) || r.startsWith(`${PET_ONLY}|`)
+
 const onPet = (spell: string) => (r: { name: string; target: string }): boolean => r.name === spell && r.target === PET
 
 /**
- * A pet-only buff (Burnout) checked: up on the pet it is not missing; once it wears off the pet it is
- * missing in the pet's block, and never on you. Enters with the mode and "missing" on, Avatar checked.
+ * Avatar cast on you after the pet: remembered on you, so once it departs it is missing on you and
+ * not on the pet. Enters with Avatar missing on the pet.
+ */
+async function stepCastOnYou(app: ElectronApplication, overlay: Page, log: FixtureLog): Promise<void> {
+  const landed = castAvatarOnYou(log)
+  const mine = (r: { name: string; target: string }): boolean => r.name === SPELL && r.target === ''
+  const up = await settle(() => timerRows(overlay), (r) => r.some(mine), { timeoutMs: 30_000 })
+  if (!check(`${SPELL} cast on you draws on you`, up.some(mine), JSON.stringify(up))) return
+  const whileUp = await settleStable(() => reminders(overlay), { timeoutMs: 5_000 })
+  check(`…and while it is up it is missing nowhere`, !whileUp.some(ours), JSON.stringify(whileUp))
+  log.appendAt(new Date(landed.getTime() + 1_000), 'The Avatar departs.')
+  const gone = await settle(() => reminders(overlay), (r) => r.includes(`${SPELL}|0s|`), { timeoutMs: 30_000 })
+  check(`…and once it departs it is missing on you`, gone.includes(`${SPELL}|0s|`), JSON.stringify(gone))
+  check(`…and not on ${PET}`, !gone.includes(`${SPELL}|0s|${PET}`), JSON.stringify(gone))
+  await shootWindow(app, overlay, '8-overlay-avatar-cast-on-you-missing')
+}
+
+/**
+ * Avatar and a pet-only buff (Burnout) cast on the pet, both checked: up on the pet neither is
+ * missing; worn off the pet each is missing in the pet's block, red at 0s, never on you. Enters with
+ * the mode and "missing" on, Avatar checked.
  */
 async function stepPetOnly(app: ElectronApplication, overlay: Page, page: Page, log: FixtureLog): Promise<void> {
   castBurnoutOnPet(log)
@@ -108,19 +141,32 @@ async function stepPetOnly(app: ElectronApplication, overlay: Page, page: Page, 
   const up = await settle(() => timerRows(overlay), (r) => r.some(onPet(PET_ONLY)), { timeoutMs: 30_000 })
   check(`${PET_ONLY} (pet-only, checked) draws on ${PET}`, up.some(onPet(PET_ONLY)), JSON.stringify(up))
   const whileUp = await settleStable(() => reminders(overlay), { timeoutMs: 5_000 })
-  check(`…and while it is up on the pet it is not missing anywhere`, !whileUp.some((r) => r.startsWith(`${PET_ONLY}|`)), JSON.stringify(whileUp))
+  check(`…and while both are up on the pet neither is missing anywhere`, !whileUp.some(ours), JSON.stringify(whileUp))
 
-  await setBox(page, SPELL, false)
+  log.appendAt(new Date(), `Your pet's ${SPELL} spell has worn off.`)
+  const avatar = await settle(() => reminders(overlay), (r) => r.includes(`${SPELL}|0s|${PET}`), { timeoutMs: 30_000 })
+  check(`${SPELL}, last cast on ${PET}, worn off: missing in ${PET}'s block at 0s`, avatar.includes(`${SPELL}|0s|${PET}`), JSON.stringify(avatar))
+  check(`…and not on you`, !avatar.includes(`${SPELL}|0s|`), JSON.stringify(avatar))
+  const red = await overlay.evaluate(() => {
+    const row = document.querySelector('[data-testid="buff-timer-row"][data-missing="true"]')
+    return row === null ? '' : getComputedStyle(row).borderLeftColor
+  })
+  check('…in red', red === 'rgb(224, 122, 106)', red)
+  await shootWindow(app, overlay, '6-overlay-avatar-remembered-on-pet-missing')
+
+  // Burnout off too leaves no buff on Vaner, but the engine still binds it as your pet (the
+  // snapshot's `pets`), so both are missing under it.
   log.appendAt(new Date(), `Your pet's ${PET_ONLY} spell has worn off.`)
-  const gone = await settle(() => reminders(overlay), (r) => r.includes(`${PET_ONLY}|0s|${PET}`), { timeoutMs: 30_000 })
-  check(`worn off the pet, ${PET_ONLY} is missing in ${PET}'s block at 0s`, gone.includes(`${PET_ONLY}|0s|${PET}`), JSON.stringify(gone))
-  check(`…and never on you`, !gone.includes(`${PET_ONLY}|0s|`), JSON.stringify(gone))
-  await shootWindow(app, overlay, '6-overlay-pet-only-missing')
+  const both = await settle(() => reminders(overlay), (r) => r.includes(`${PET_ONLY}|0s|${PET}`), { timeoutMs: 30_000 })
+  check(`with no buff left on ${PET}, ${SPELL} and ${PET_ONLY} are missing under it`, both.includes(`${SPELL}|0s|${PET}`) && both.includes(`${PET_ONLY}|0s|${PET}`), JSON.stringify(both))
+  check(`…and neither on you`, !both.some((r) => ours(r) && r.endsWith('|')), JSON.stringify(both))
+  await shootWindow(app, overlay, '9-overlay-pet-no-buffs-avatar-missing')
 
-  await setBox(page, SPELL, true)
-  const both = await settle(() => reminders(overlay), (r) => r.includes(`${SPELL}|0s|`), { timeoutMs: 20_000 })
-  check(`with ${SPELL} checked again, a self buff and a pet-only buff are missing side by side`, both.includes(`${SPELL}|0s|`) && both.includes(`${PET_ONLY}|0s|${PET}`), JSON.stringify(both))
-  await shootWindow(app, overlay, '7-overlay-self-and-pet-only-missing')
+  // The pet dies: no pet bound, so a buff remembered on it is missing from nothing, and never on you.
+  log.appendAt(new Date(), `${PET} has been slain by a gnoll!`)
+  const none = await settle(() => reminders(overlay), (r) => !r.some(ours), { timeoutMs: 30_000 })
+  check(`${PET} slain: neither buff is missing anywhere`, !none.some(ours), JSON.stringify(none))
+  await shootWindow(app, overlay, '7-overlay-pet-gone-no-reminder')
 }
 
 export async function stepOverlayOptions(app: ElectronApplication, page: Page, overlay: Page, log: FixtureLog): Promise<void> {
@@ -155,29 +201,22 @@ export async function stepOverlayOptions(app: ElectronApplication, page: Page, o
   check('"when missing" can be pressed once the mode is on', (await countOf(page, `${MISSING}.Mui-disabled`)) === 0)
   check('…and before it is, a checked buff that is not on you draws nothing', (await reminders(overlay)).length === 0)
   await toggle(page, MISSING, true)
-  const shown = await settle(() => reminders(overlay), (r) => r.length > 0, { timeoutMs: 20_000 })
-  check(
-    `with it on, ${SPELL} (up on the pet, not on you) draws as a reminder at 0s`,
-    shown.includes(`${SPELL}|0s|`) && shown.length === 1,
-    JSON.stringify(shown)
-  )
-  const red = await overlay.evaluate(() => {
-    const row = document.querySelector('[data-testid="buff-timer-row"][data-missing="true"]')
-    return row === null ? '' : getComputedStyle(row).borderLeftColor
-  })
-  check('…in red', red === 'rgb(224, 122, 106)', red)
+  // Avatar is up on the pet, where it was cast: it is remembered there, so it is not missing on you.
+  const shown = await settleStable(() => reminders(overlay), { timeoutMs: 8_000 })
+  check(`with it on, ${SPELL} (cast on the pet, not on you) is not missing on you`, !shown.includes(`${SPELL}|0s|`), JSON.stringify(shown))
   await shootTab(app, page, '4-buffs-tab-options-on')
   await shootWindow(app, overlay, '5-overlay-missing-and-self-only')
 
-  // ---- 3. A PET-ONLY BUFF ----------------------------------------------------------------------
+  // ---- 3. WHERE IT WAS CAST: THE PET, A PET-ONLY BUFF, THEN YOU ---------------------------------
   await toggle(page, SELF_ONLY, false)
   await stepPetOnly(app, overlay, page, log)
+  await stepCastOnYou(app, overlay, log)
 
   // ---- 4. PUT IT BACK ------------------------------------------------------------------------
   await toggle(page, MISSING, false)
   await setBox(page, SPELL, false)
   await setBox(page, PET_ONLY, false)
   await toggle(page, MODE, false)
-  const back = await settle(() => timerRows(overlay), (r) => r.some(onPet(SPELL)), { timeoutMs: 20_000 })
-  check('switched back off, the pet\'s row is drawn again and no reminder is left', back.some(onPet(SPELL)) && (await reminders(overlay)).length === 0, JSON.stringify(back))
+  const back = await settle(() => reminders(overlay), (r) => r.length === 0, { timeoutMs: 20_000 })
+  check('switched back off, no reminder is left', back.length === 0, JSON.stringify(back))
 }

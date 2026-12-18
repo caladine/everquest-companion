@@ -19,6 +19,7 @@ import type { ExpansionPrefs } from '../shared/expansions'
 import type { GraphicsPrefs } from '../shared/graphicsPrefs'
 import type { BuffTrustPrefs } from '../shared/buffTrust'
 import type { BuffAllowPrefs } from '../shared/buffAllow'
+import type { CastOnMap } from '../shared/buffCastOn'
 import type { LogArchivePrefs } from '../shared/logArchive/prefs'
 import type { RespawnPrefs } from '../shared/respawn'
 import type { RespawnAlertSetting } from '../shared/respawnAlert'
@@ -280,6 +281,12 @@ export interface StoreShape {
    * feature (electron-store rewrites the whole parsed object, so the key round-trips untouched).
    */
   buffAllow?: BuffAllowPrefs
+  /**
+   * Where each checked buff was last cast, per character (main's `characterId`), for the Buffs
+   * overlay's missing reminder (owner, 2026-12-17; shared/buffCastOn.ts). Additive and optional
+   * like `buffAllow` above: absent reads as nothing remembered, which is the rule before it.
+   */
+  buffCastOn?: Record<string, CastOnMap>
   /**
    * Which mobs get a respawn clock, and the numbers the user typed for them (JOS-194;
    * shared/respawn.ts). ABSENT MEANS THE SHIPPED DEFAULT — no watches at all, because tracking is

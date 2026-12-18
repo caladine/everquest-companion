@@ -11124,3 +11124,21 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   list, so its memo still holds. The fit runs over the picked columns only (`useSpellbookColumns().fitCols`, one identity
   per pick). At 1100 px with the nav rail open the pane is 824 px: Line max 170, Grants max 140 (the flex column, its
   floor only) make the default five 802 px.
+
+## Missing buffs where they were cast (2026-12-17, branch `buff-missing-where-1217`; requirements/buff-tracking.md)
+
+- The Buffs overlay remembers, per checked line, where your own last cast landed (`shared/buffCastOn.ts`
+  `noteCastTargets`, `{ on: 'self' | 'pet' | 'other', name?, ts }`); `applyBuffOverlayOptions` takes it as a 4th
+  argument and places the reminder there (`placeOf`). The overlay notes newer landings over `buffCastOn:note`; main files
+  them under `activeCharId()` in the settings store key `buffCastOn` (beside `buffAllow`) and pushes `buffCastOn:changed`
+  to the buffs window only. The merge keeps the newer `ts`, so an early note (before the first read), a repeat, or an
+  older instance still up on the pet never moves it. Only lines checked in opt-in mode are noted.
+- A pet is stored as `pet`, not its name, so a re-summoned pet inherits the memory. A group buff is never remembered:
+  the engine's `landsOnGroup` on the stats (`spell_facts.rs lands_on_group`: Group, Group v1/v2, Party, any AE target;
+  not `Group Member` or `Target Group Member or Self`). Quick Buff (the AA) is read as a burst: the newest landing with
+  another target's landing of the same line within `BURST_MS` (3 s), or `count > 1`, or a family, notes nothing.
+- The memory is noted only while the overlay is open: a cast that landed and faded while it was closed is not seen.
+- The pet's block exists from the engine's binding, not only from its buffs: the buffs snapshot carries `pets`
+  (`buffs_entities.rs live_pets`: summoned, then charmed; a broken charm left out), and `holders` seeds a pet from it.
+  Claim, charm, uncharm, death and zone already publish the buffs module, so the list follows them. Before it a pet
+  whose last buff wore off left the model, and a buff remembered on it was missing from nothing.

@@ -57,6 +57,8 @@ import {
 import type { BuffAllowPrefs } from '@shared/buffAllow'
 import { applyBuffOverlayOptions, runningRowCount } from '@shared/buffOverlayOptions'
 import { useBuffAllow } from '../features/buffs/useBuffAllow'
+import { useBuffCastOn } from './useBuffCastOn'
+import type { CastOnMap } from '@shared/buffCastOn'
 import { useSecondsClock } from '../lib/useSecondsClock'
 import { useTimerDismissals } from './useTimerDismissals'
 import { logSwitch } from './logSwitch'
@@ -499,15 +501,19 @@ function drawnRows(
   view: {
     showPermanent: boolean
     allow: BuffAllowPrefs
+    castOn: CastOnMap
     grouping: TimerGrouping
     dismissals: TimerDismissals
   }
 ): BuffTimerRow[] {
   const mine = rowsForSurface(buildTimerRows(model.buffs, model.timers), model.kind)
   const shown = filterAllowedRows(filterPermanentRows(mine, view.showPermanent), view.allow)
-  const rows = model.kind === 'buffs' ? applyBuffOverlayOptions(shown, model.buffs, view.allow) : shown
+  const rows = model.kind === 'buffs' ? applyBuffOverlayOptions(shown, model.buffs, view.allow, view.castOn) : shown
   return dismissTimerRows(orderTimerRows(rows, view.grouping), view.dismissals)
 }
+
+/** The debuffs window notes no casts: the missing reminder is the buffs window's alone. */
+const NO_TRACKING: BuffAllowPrefs = { optIn: false, lines: {} }
 
 export default function BuffsOverlay({ kind }: { kind: TimerOverlayKind }): JSX.Element {
   const surface = SURFACE[kind]
@@ -530,10 +536,12 @@ export default function BuffsOverlay({ kind }: { kind: TimerOverlayKind }): JSX.
   // main whenever a box on the Buffs tab moves. Shipped-default until somebody sets it, which is
   // what makes this whole feature invisible to a user who never opens it.
   const { prefs: allow } = useBuffAllow(window.eqOverlay)
+  // Where each checked buff was last cast (owner 2026-12-17): the missing reminder's target.
+  const castOn = useBuffCastOn(buffs, kind === 'buffs' ? allow : NO_TRACKING)
   const { dismissals, changes: dismissalChanges, dismiss } = useTimerDismissals()
   const rows = useMemo(
-    () => drawnRows({ buffs, timers, kind }, { showPermanent, allow, grouping, dismissals }),
-    [buffs, timers, kind, grouping, showPermanent, allow, dismissals]
+    () => drawnRows({ buffs, timers, kind }, { showPermanent, allow, castOn, grouping, dismissals }),
+    [buffs, timers, kind, grouping, showPermanent, allow, castOn, dismissals]
   )
   const groups = useMemo(() => groupRows(rows, surface.selfLabel, grouping), [rows, surface.selfLabel, grouping])
   // ONE COUNTER OVER BOTH MODULES: either one re-hydrating is a rebuilt row set, and the two

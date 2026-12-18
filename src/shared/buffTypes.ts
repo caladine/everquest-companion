@@ -117,6 +117,12 @@ export interface BuffStat {
    * pet, never on you (fork PR #37).
    */
   petOnly?: true
+  /**
+   * The spell lands on a group or an area (the catalog's `Group`, `Group v1/v2`, `Party` or an AE
+   * target). Sent by the engine only when true. The missing-buff reminder judges it on you and never
+   * remembers where it was cast (`shared/buffCastOn.ts`).
+   */
+  landsOnGroup?: true
 }
 
 /** A currently-active (landed, not yet faded) buff INSTANCE = (spell, target entity). */
@@ -331,6 +337,12 @@ export interface MessageOverlay {
 export interface BuffsSnap {
   active: ActiveBuff[]
   stats: Record<string, BuffStat>
+  /**
+   * Your live pets, buffs or not (the engine's pet binding, `buffs_entities.rs live_pets`): summoned
+   * before charmed, a broken charm left out. The Buffs overlay's missing reminder draws under them
+   * (owner, 2026-12-17). Absent from a snapshot made before it.
+   */
+  pets?: { name: string; disposition: 'summoned' | 'charmed' }[]
   /**
    * The observed-message overlay (Task #36). Served apart as `messageOverlay` (buffsMessageOverlay.ts);
    * only a captured segment's `buffs` state carries it.

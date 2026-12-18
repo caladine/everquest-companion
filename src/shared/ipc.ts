@@ -997,6 +997,15 @@ export const IPC = {
   // `BuffAllowPrefs`. This is the half that makes a checkbox reach an ALREADY-OPEN overlay within
   // one delta rather than at the next launch.
   onBuffAllow: 'buffAllow:changed',
+  // WHERE EACH CHECKED BUFF WAS LAST CAST (owner 2026-12-17, shared/buffCastOn.ts), beside the
+  // overlay options in the same store, filed per character by main (`activeCharId`).
+  // renderer(buffs overlay) -> main: the tailed character's memory. Returns CastOnMap.
+  buffCastOnGet: 'buffCastOn:get',
+  // renderer(buffs overlay) -> main: newer casts it saw land. Merged (a newer landing wins),
+  // persisted under the tailed character, and pushed back. Returns the stored CastOnMap.
+  buffCastOnNote: 'buffCastOn:note',
+  // main -> the buffs overlay: the tailed character's memory changed. Payload: CastOnMap.
+  onBuffCastOn: 'buffCastOn:changed',
 
   // ---- respawn clocks (JOS-194 — shared/respawn.ts) -------------------------------------
   //

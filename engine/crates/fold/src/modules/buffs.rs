@@ -477,6 +477,7 @@ impl BuffsModule {
         json!({
             "active": active,
             "stats": self.stats_memo(stats),
+            "pets": self.pets.live_pets(),
         })
     }
 
