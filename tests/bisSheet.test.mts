@@ -43,15 +43,18 @@ function sheet(rows: GearRow[], s: TierSetup, extra: Partial<BisOptions> = {}): 
 
 const RINGS: PlanSlotId[] = ['FINGER', 'FINGER2', 'ANY1', 'ANY2']
 
-test('two plain rings fill both fingers', () => {
-  const s = sheet([row('Plain Ring', { stats: { STR: 10 } }), row('Lesser Ring', { stats: { STR: 2 } })], setup({ STR: 'S' }))
+/** Held four times each: an item not held is placed once (`bisSheet.copiesOf`, owner 2026-12-17), so a test of another rule that fills several cells with one item holds it. */
+const held4 = (...names: string[]): Map<string, number> => new Map(names.map((n) => [n.toLowerCase(), 4]))
+
+test('two plain rings held fill both fingers', () => {
+  const s = sheet([row('Plain Ring', { stats: { STR: 10 } }), row('Lesser Ring', { stats: { STR: 2 } })], setup({ STR: 'S' }), { held: new Map([['plain ring', 2]]) })
   assert.equal(pickOf(s, 'FINGER'), 'Plain Ring')
   assert.equal(pickOf(s, 'FINGER2'), 'Plain Ring')
 })
 
 test('a Lore Equipped ring is placed once across the sheet, ANY cells included (Malkil)', () => {
   const lore = row('Lore Ring', { flags: ['Magic Item', 'Lore Equipped'], stats: { STR: 20 } })
-  const s = sheet([lore, row('Plain Ring', { stats: { STR: 5 } })], setup({ STR: 'S' }))
+  const s = sheet([lore, row('Plain Ring', { stats: { STR: 5 } })], setup({ STR: 'S' }), { held: held4('Lore Ring', 'Plain Ring') })
   assert.equal(RINGS.filter((c) => pickOf(s, c) === 'Lore Ring').length, 1)
   assert.equal(RINGS.filter((c) => pickOf(s, c) === 'Plain Ring').length, 3)
   assert.ok(isLoreRow(row('x', { flags: ['LORE EQUPPED'] })), "the wiki's misspelling is lore too")
@@ -60,7 +63,7 @@ test('a Lore Equipped ring is placed once across the sheet, ANY cells included (
 
 test('a weapon in an ANY cell scores no ratio, whatever the ratio lane (Malkil)', () => {
   const sword = row('Big Sword', { slots: ['PRIMARY'], skill: '1H Slashing', stats: { DMG: 40, DELAY: 20, STR: 1 } })
-  const swordOnly = sheet([sword], setup({ RATIO_1H: 'S', STR: 'C' }))
+  const swordOnly = sheet([sword], setup({ RATIO_1H: 'S', STR: 'C' }), { held: held4('Big Sword') })
   assert.equal(pickOf(swordOnly, 'PRIMARY'), 'Big Sword')
   const any = swordOnly.cells.find((c) => c.cell === 'ANY1')?.pick
   assert.equal(any?.score, 1, 'in ANY the sword is its STR alone')
@@ -76,7 +79,7 @@ test('a two-hander closes the offhand, and is weighed against a one-hander plus 
   assert.equal(pickOf(axeWins, 'SECONDARY'), undefined)
   assert.equal(axeWins.cells.find((c) => c.cell === 'SECONDARY')?.closedByTwoHander, true)
   assert.equal(pickOf(sheet([axe, sword, shield], setup({ RATIO_2H: 'S', RATIO_1H: 'S', AC: 'S' }), { classes: ['CLR'] }), 'PRIMARY'), 'Greataxe', 'ratios in S: damage first, the shield cannot buy it back')
-  const shieldWins = sheet([axe, sword, shield], setup({ RATIO_2H: 'A', RATIO_1H: 'A', AC: 'S' }), { classes: ['CLR'] })
+  const shieldWins = sheet([axe, sword, shield], setup({ RATIO_2H: 'A', RATIO_1H: 'A', AC: 'S' }), { classes: ['CLR'], held: held4('Tower Shield') })
   assert.equal(pickOf(shieldWins, 'PRIMARY'), 'Sword')
   assert.equal(pickOf(shieldWins, 'SECONDARY'), 'Tower Shield')
 })
@@ -101,7 +104,7 @@ test('haste is counted once per loadout: a second haste item is worth only its o
   const belt = row('Haste Belt', { slots: ['WAIST'], stats: { HASTE: 30 } })
   const hasteCloak = row('Haste Cloak', { slots: ['BACK'], stats: { HASTE: 30, AC: 1 } })
   const acCloak = row('Plated Cloak', { slots: ['BACK'], stats: { AC: 5 } })
-  const s = sheet([belt, hasteCloak, acCloak], setup({ HASTE: 'S', AC: 'C' }))
+  const s = sheet([belt, hasteCloak, acCloak], setup({ HASTE: 'S', AC: 'C' }), { held: held4('Plated Cloak') })
   assert.equal(pickOf(s, 'WAIST'), 'Haste Belt')
   assert.equal(pickOf(s, 'BACK'), 'Plated Cloak')
   assert.equal(s.total, 64 * 30 + 3 * 5, 'the belt once; the plated cloak in BACK and both ANY cells')
@@ -157,7 +160,7 @@ test('damage first: with the 1H ratio in S, the best ratio wins the hands over a
   const wu = row("Wu's Fist", { slots: ['PRIMARY', 'SECONDARY'], skill: 'Hand to Hand', stats: { DMG: 16, DELAY: 22 } })
   const blood = row("Blood's Unity", { slots: ['PRIMARY'], skill: '1H Slashing', stats: { DMG: 11, DELAY: 20, STR: 15, STA: 15, AGI: 15 } })
   const lanes = { RATIO_1H: 'S' as const, STR: 'S' as const, AGI: 'S' as const }
-  const s = sheet([wu, blood], setup(lanes), { classes: ['MNK'] })
+  const s = sheet([wu, blood], setup(lanes), { classes: ['MNK'], held: held4("Wu's Fist") })
   assert.equal(pickOf(s, 'PRIMARY'), "Wu's Fist")
   assert.equal(pickOf(s, 'SECONDARY'), "Wu's Fist", 'a monk dual wields it')
   const primary = s.cells.find((c) => c.cell === 'PRIMARY')
@@ -185,7 +188,7 @@ test('the haste cap by level less spell haste: item haste counts only up to the 
   const lanes = setup({ HASTE: 'S', AC: 'C' })
   assert.equal(pickOf(sheet([fast, plated], lanes), 'WAIST'), 'Fast Belt', 'no spell haste field: all 40% counts')
   const room = itemHasteRoom(50, 50)
-  const s = sheet([fast, plated], lanes, { hasteRoom: room })
+  const s = sheet([fast, plated], lanes, { hasteRoom: room, held: held4('Plated Belt') })
   assert.equal(room, 25)
   assert.equal(pickOf(s, 'WAIST'), 'Plated Belt', 'only 25% can count, so its AC decides')
   assert.equal(s.total, 64 * 25 + 3 * 2, 'haste once, at the room; the AC in WAIST and both ANY cells')
@@ -200,9 +203,9 @@ test('the haste cap by level less spell haste: item haste counts only up to the 
 test('a cap stops a stat counting above it, and the loadout fills with other stats instead (owner)', () => {
   const dex = row('Dex Ring', { stats: { DEX: 10 } })
   const ac = row('Plated Ring', { stats: { AC: 10 } })
-  const free = sheet([dex, ac], setup({ DEX: 'S', AC: 'C' }))
+  const free = sheet([dex, ac], setup({ DEX: 'S', AC: 'C' }), { held: held4('Dex Ring', 'Plated Ring') })
   assert.equal(RINGS.filter((c) => pickOf(free, c) === 'Dex Ring').length, 4)
-  const capped = sheet([dex, ac], setup({ DEX: 'S', AC: 'C' }, { caps: { DEX: 10 } }))
+  const capped = sheet([dex, ac], setup({ DEX: 'S', AC: 'C' }, { caps: { DEX: 10 } }), { held: held4('Dex Ring', 'Plated Ring') })
   assert.equal(RINGS.filter((c) => pickOf(capped, c) === 'Dex Ring').length, 1)
   assert.equal(RINGS.filter((c) => pickOf(capped, c) === 'Plated Ring').length, 3)
   assert.equal(capped.totals.DEX, 10)
@@ -264,7 +267,7 @@ test('a bow the caps pass moves into Range still gets its arrow in Ammo (audit 2
   const arrow = row('Dull Arrow', { slots: ['AMMO'], skill: 'Archery', stats: { HP: -1, DMG: 3 } })
   const ring = row('Str Ring', { stats: { STR: 100 } })
   const lanes = setup({ STR: 'S', HP: 'S' }, { caps: { STR: 100 } })
-  const s = sheet([sling, bow, arrow, ring], lanes)
+  const s = sheet([sling, bow, arrow, ring], lanes, { held: held4('Hp Bow', 'Str Ring') })
   assert.equal(pickOf(s, 'RANGE'), 'Hp Bow', 'STR is past its cap, so the HP bow beats the STR sling')
   const ammo = s.cells.find((c) => c.cell === 'AMMO')
   assert.equal(ammo?.pick?.row.name, 'Dull Arrow', 'a bow in Range puts an arrow in Ammo, in the caps pass too')
@@ -277,11 +280,11 @@ test("attributes stop at eqlwiki's hard cap, 510, with no click; a cap the playe
   const str = row('Str Ring', { stats: { STR: 300 } })
   const ac = row('Plated Ring', { stats: { AC: 10 } })
   const lanes = setup({ STR: 'S', AC: 'C' })
-  const byDefault = sheet([str, ac], lanes)
+  const byDefault = sheet([str, ac], lanes, { held: held4('Str Ring', 'Plated Ring') })
   assert.equal(RINGS.filter((c) => pickOf(byDefault, c) === 'Str Ring').length, 2, 'a third 300 STR ring would be past 510')
   assert.equal(byDefault.total, 64 * 510 + 2 * 10)
   assert.equal(byDefault.totals.STR, 600, 'the totals stay what the gear gives')
-  const own = sheet([str, ac], setup({ STR: 'S', AC: 'C' }, { caps: { STR: 1000 } }))
+  const own = sheet([str, ac], setup({ STR: 'S', AC: 'C' }, { caps: { STR: 1000 } }), { held: held4('Str Ring', 'Plated Ring') })
   assert.equal(RINGS.filter((c) => pickOf(own, c) === 'Str Ring').length, 4, "the player's 1000 replaces the 510")
   assert.equal(own.total, 64 * 1000)
   assert.deepEqual(defaultChipCaps(), { STR: 510, AGI: 510, DEX: 510, CHA: 510, END_REGEN: 15 })
@@ -293,14 +296,14 @@ test('a soft cap counts each point above it at its rate: the seam for reincarnat
   assert.equal(countedAmount(400, { value: 510, over: 0 }), 400)
   assert.equal(HARD_STAT_CAPS.WIS?.value, 510)
   const str = row('Str Ring', { stats: { STR: 300 } })
-  const s = sheet([str, row('Plated Ring', { stats: { AC: 10 } })], setup({ STR: 'S', AC: 'C' }), { statCaps: { STR: { value: 510, over: 0.2 } } })
+  const s = sheet([str, row('Plated Ring', { stats: { AC: 10 } })], setup({ STR: 'S', AC: 'C' }), { statCaps: { STR: { value: 510, over: 0.2 } }, held: held4('Str Ring', 'Plated Ring') })
   assert.equal(RINGS.filter((c) => pickOf(s, c) === 'Str Ring').length, 4)
   assert.equal(s.total, round3(64 * (510 + 690 * 0.2)), 'above 510 a point counts a fifth')
 })
 
 test('STA, INT and WIS are capped inside HP and Mana: STA above 510 adds no HP', () => {
   const sta = row('Sta Ring', { stats: { STA: 300 } })
-  const s = sheet([sta, row('Plated Ring', { stats: { AC: 10 } })], setup({ HP: 'S', AC: 'C' }), { classes: ['WAR'] })
+  const s = sheet([sta, row('Plated Ring', { stats: { AC: 10 } })], setup({ HP: 'S', AC: 'C' }), { classes: ['WAR'], held: held4('Sta Ring', 'Plated Ring') })
   assert.equal(RINGS.filter((c) => pickOf(s, c) === 'Sta Ring').length, 2)
   assert.equal(s.total, 64 * 510 * 6 + 2 * 10, 'a warrior at 60: 6 HP a point of STA, 510 of them')
 })
@@ -308,7 +311,7 @@ test('STA, INT and WIS are capped inside HP and Mana: STA above 510 adds no HP',
 test('under a binding cap the weapon is still ranked damage first', () => {
   const wu = row("Wu's Fist", { slots: ['PRIMARY', 'SECONDARY'], skill: 'Hand to Hand', stats: { DMG: 16, DELAY: 22 } })
   const blood = row("Blood's Unity", { slots: ['PRIMARY'], skill: '1H Slashing', stats: { DMG: 11, DELAY: 20, STR: 15, AGI: 15 } })
-  const s = sheet([wu, blood], setup({ RATIO_1H: 'S', STR: 'S', AGI: 'S' }), { classes: ['MNK'], statCaps: { STR: { value: 20, over: 0 } } })
+  const s = sheet([wu, blood], setup({ RATIO_1H: 'S', STR: 'S', AGI: 'S' }), { classes: ['MNK'], statCaps: { STR: { value: 20, over: 0 } }, held: held4("Wu's Fist") })
   assert.equal(pickOf(s, 'PRIMARY'), "Wu's Fist")
   assert.ok(s.total > 0 && s.total < DAMAGE_FIRST, 'the ranking weight is taken back out of a capped total too')
 })

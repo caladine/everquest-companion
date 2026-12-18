@@ -28,7 +28,7 @@ import { arrowRank, isArrow, isBow } from './bisArrows'
 import { aimReadings, aimSetup, aimTerms, aimsInForce, type AimReading, type AimRest, type AimTargets } from './aimStats'
 import { aimLoadout, mostOfEach, type AimAnswer, type AimProblem } from './bisAims'
 import { countedBeside, manaPair, othersHaste, restOfEach, wornPart, wornRepeatCells, type CapRules, type FoldedCap, type LoadoutRest } from './bisCaps'
-import { chooseLoadout, searchOrder, type Scored } from './bisLoadout'
+import { chooseLoadout, namedBeforeAny, searchOrder, type Scored } from './bisLoadout'
 import type { BisLocks } from './bisLocks'
 import { lockedLists, markLocked, onLists } from './bisLockSearch'
 import { planByMana, type ManaVerdict } from './bisMana'
@@ -179,14 +179,17 @@ export function fitsCell(row: Pick<GearRow, 'slots' | 'skill'>, cell: PlanSlotId
  * How many cells one item may fill. Lore: one. Owned-only: the copies owned. Best overall: an item no player can obtain
  * (or a replaced one) only as held; AN ITEM THE CHARACTER HOLDS, no more times than held (owner, 2026-12-17, both Any
  * slots and Secondary on his one Shield of Rainbow Hues, each card "owned": "it's recommending 2 of these and it won't
- * show me the blood"), as the Next best lists already did (`takenElsewhere`); an item held by nobody, any number.
+ * show me the blood"); AN ITEM THE CHARACTER DOES NOT HOLD, once, the second ring, ear, wrist or Any slot taking its next best
+ * (owner, 2026-12-17, asked whether a target should be suggested in one slot only: "sure"); an arrow, a stack, any
+ * number, so a bow's Ammo is never left empty by an Any slot taking the one arrow. The Next best lists'
+ * `takenElsewhere` follows the same rule.
  */
 function copiesOf(row: GearRow, opts: Pick<BisOptions, 'owned' | 'held'>): number {
   const cap = isLoreRow(row) ? 1 : Number.POSITIVE_INFINITY
   if (opts.owned !== undefined) return Math.min(cap, opts.owned.get(row.key) ?? 0)
   const held = opts.held?.get(row.key) ?? 0
-  if (!isObtainable(row) || isReplaced(row) || held > 0) return Math.min(cap, held)
-  return cap
+  if (!isObtainable(row) || isReplaced(row)) return Math.min(cap, held)
+  return isArrow(row) ? cap : Math.min(cap, Math.max(1, held))
 }
 
 function hastePerPercent(opts: Pick<BisOptions, 'setup' | 'model'>): number {
@@ -475,7 +478,7 @@ function readCell(cell: PlanSlotId, list: readonly Scored[], index: number, { ot
 
 /**
  * Per cell, the item keys a runner-up list must not offer: planned in its paired cell (`PAIRS`) and no second copy
- * to put here. Lore is always one; a plain item needs two held (`owned`, else `held`; none known = one).
+ * to put here. Lore is always one; a plain item needs two held (`owned`, else `held`; none known = one), as `copiesOf`.
  * Owner, 2026-12-11: *"no reason to recommend bashing on the other ear if it's already on."*
  */
 function takenElsewhere(order: readonly PlanSlotId[], picks: readonly (Scored | undefined)[], opts: BisOptions): ReadonlySet<string>[] {
@@ -585,11 +588,14 @@ function choose(opts: BisOptions, c: Candidates): Chosen {
   const problem = aimProblem(opts, c, rules)
   if (problem !== undefined) {
     const aimed = aimLoadout(problem, tier.choice)
-    return onLists(c.lists, c.search, { choice: aimed.choice, worth: aimed.total, surplus: aimed.ranked, priced, aimed: { ...aimed, aims: problem.aims } })
+    // an item in its own slot before an Any slot; what the other cells give towards the targets moves with it
+    const laid = namedBeforeAny(c.order, c.search, aimed.choice)
+    const rests = laid.from.map((k) => aimed.rests[k])
+    return onLists(c.lists, c.search, { choice: laid.choice, worth: aimed.total, surplus: aimed.ranked, priced, aimed: { ...aimed, choice: laid.choice, rests, aims: problem.aims } })
   }
   // The damage-first weight ranks (a lock's weight with it); it is no part of what the loadout is worth.
   const ranked = c.search.reduce((sum, list, i) => sum + (tier.choice[i] >= 0 ? list[tier.choice[i]].prio : 0), 0)
-  return onLists(c.lists, c.search, { choice: tier.choice, worth: tier.total - ranked * DAMAGE_FIRST, surplus: tier.surplus, rules, priced })
+  return onLists(c.lists, c.search, { choice: namedBeforeAny(c.order, c.search, tier.choice).choice, worth: tier.total - ranked * DAMAGE_FIRST, surplus: tier.surplus, rules, priced })
 }
 
 /** The one cell holding the kept haste, when another item there outscores it but for its haste: its card says so. */

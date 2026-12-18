@@ -179,8 +179,8 @@ test('damage first: a lower-ratio weapon is no upgrade over the worn one, whatev
   // The case as reported: on points alone the Skullsplitter's resists outscore the Wu's off-hand ratio by a mile.
   assert.ok(cellScore(SKULL, 'SECONDARY', off, ask.opts).score > cellScore(WU, 'SECONDARY', off, ask.opts).score + 100)
   assert.equal(wornUpgrade(SKULL, ask), undefined, 'ratio 1.04 against 1.64 in either hand: the sheet ranks it below, so no upgrade')
-  // The sheet itself, given both, keeps the Wu in both hands: the hint and the sheet agree.
-  const sheet = buildBisSheet({ rows: [WU, SKULL], setup: RATIO_AND_RESISTS, model: flatModel(), classes: [] })
+  // The sheet itself, given both, keeps the Wu (his two, worn in both hands) in both hands: the hint and the sheet agree.
+  const sheet = buildBisSheet({ rows: [WU, SKULL], setup: RATIO_AND_RESISTS, model: flatModel(), classes: [], held: new Map([[WU.key, 2]]) })
   assert.equal(sheet.cells.find((c) => c.cell === 'SECONDARY')?.pick?.row.name, "Wu's Fist of Mastery")
 })
 

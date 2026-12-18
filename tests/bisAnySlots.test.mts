@@ -72,12 +72,14 @@ test("his export: the first Any Slot row is Any 1's worn item and the second is 
 
 test('best overall: a plain item the character holds once is placed once, never in both Any slots', () => {
   const free = sheet()
-  assert.equal(count(free, 'Shield of Rainbow Hues'), 3, 'held by nobody: Secondary and both Any slots, copies can still be had')
+  assert.equal(count(free, 'Shield of Rainbow Hues'), 1, 'held by nobody: one cell too (owner, 2026-12-17)')
   const once = sheet({ held: HIS })
   assert.equal(count(once, 'Shield of Rainbow Hues'), 1, 'his one shield fills one cell')
   assert.equal(count(once, "Blood's Unity"), 1, 'the blood is on the sheet, once (Lore)')
   assert.notDeepEqual(anyPicks(once), ['Shield of Rainbow Hues', 'Shield of Rainbow Hues'])
-  assert.ok(once.total < free.total, 'the second and third shield are no longer counted')
+  const thrice = sheet({ held: new Map([['shield of rainbow hues', 3]]) })
+  assert.equal(count(thrice, 'Shield of Rainbow Hues'), 3, 'three held: Secondary and both Any slots')
+  assert.ok(once.total < thrice.total, 'the second and third shield count only when held')
   const twice = sheet({ held: new Map([['shield of rainbow hues', 2]]) })
   assert.equal(count(twice, 'Shield of Rainbow Hues'), 2, 'two held, two placed')
 })
@@ -101,7 +103,7 @@ test('laid on the worn side: picks the search put in either order face the Any s
 })
 
 test('the two Any picks trade once they differ; two of one item never could (why "move" did nothing)', () => {
-  assert.equal(canSwap(sheet(), 'ANY1', 'ANY2'), false, 'the same item in both: nothing to trade')
+  assert.equal(canSwap(sheet({ held: new Map([['shield of rainbow hues', 3]]) }), 'ANY1', 'ANY2'), false, 'the same item in both: nothing to trade')
   const once = sheet({ held: HIS, locked: { ANY1: 'shield of rainbow hues' } })
   const unlocked: BisSheet = { ...once, cells: once.cells.map((c) => ({ ...c, locked: undefined })) }
   assert.equal(canSwap(unlocked, 'ANY1', 'ANY2'), true, pickOf(unlocked, 'ANY2'))
@@ -122,7 +124,7 @@ test('locking the worn Blood\'s Unity in Any 2 keeps it there and fills the rest
 const GREEN = row('Shield of the Green Dragon', { flags: ['Lore Item'], stats: { AC: 10 } })
 
 test('his one shield is laid in Any 1, where he wears it, whichever cell the search gave it; the total does not move', () => {
-  const opts: BisOptions = { rows: [...ROWS, GREEN], setup: BOARD, model: flatModel(), classes: [], held: HIS }
+  const opts: BisOptions = { rows: [...ROWS, GREEN], setup: BOARD, model: flatModel(), classes: [], held: new Map([...HIS, ['plain ring', 4]]) }
   const plan = planBisSheet(opts)
   const worn: Partial<Record<PlanSlotId, string>> = { ANY1: 'shield of rainbow hues', ANY2: "blood's unity" }
   const base = readBisSheet(plan)
@@ -160,4 +162,49 @@ test('a weapon worn in an Any slot stays in the hand where its ratio counts: a m
   const laid = keepWornInPlace(plan, s, (cell) => (cell === 'ANY1' ? 'fine sword' : undefined))
   assert.equal(pickOf(laid, 'PRIMARY'), 'Fine Sword', 'its ratio counts only in the hand')
   assert.equal(laid.total, s.total)
+})
+
+// ONE SLOT FOR AN ITEM NOT HELD (owner, 2026-12-17, asked "should a target also be suggested in one slot only, with the
+// second slot getting its next-best item?": "sure"). `bisSheet.copiesOf`: not held, one cell; held, as many as held;
+// Lore once. `bisLoadout.namedBeforeAny`: that one copy sits in its own slot, the first of a pair, before an Any slot.
+
+const PAIRED = [
+  row('Best Ring', { slots: ['FINGER'], stats: { AC: 10 } }),
+  row('Next Ring', { slots: ['FINGER'], stats: { AC: 5 } }),
+  row('Best Earring', { slots: ['EAR'], stats: { AC: 10 } }),
+  row('Next Earring', { slots: ['EAR'], stats: { AC: 5 } }),
+  row('Best Bracer', { slots: ['WRIST'], stats: { AC: 10 } }),
+  row('Next Bracer', { slots: ['WRIST'], stats: { AC: 5 } })
+]
+const paired = (extra: Partial<BisOptions> = {}): BisSheet => buildBisSheet({ rows: PAIRED, setup: BOARD, model: flatModel(), classes: [], ...extra })
+const pairPicks = (s: BisSheet): (string | undefined)[] => (['FINGER', 'FINGER2', 'EAR', 'EAR2', 'WRIST', 'WRIST2'] as PlanSlotId[]).map((c) => pickOf(s, c))
+
+test('a target not held fills one slot: the second ring, ear and wrist get the next best, and Any slots nothing of it', () => {
+  const s = paired()
+  assert.deepEqual(pairPicks(s), ['Best Ring', 'Next Ring', 'Best Earring', 'Next Earring', 'Best Bracer', 'Next Bracer'])
+  for (const name of ['Best Ring', 'Best Earring', 'Best Bracer']) assert.equal(count(s, name), 1, name)
+  assert.deepEqual(anyPicks(s), [undefined, undefined], 'each item placed once, nothing is left for the Any slots')
+  assert.ok(!(s.cells.find((c) => c.cell === 'FINGER2')?.runnersUp ?? []).some((r) => r.row.name === 'Best Ring'), 'Ring 2 does not offer the ring Ring 1 holds')
+})
+
+test('two held copies fill two slots; the next best moves to an Any slot', () => {
+  const s = paired({ held: new Map([['best ring', 2]]) })
+  assert.deepEqual([pickOf(s, 'FINGER'), pickOf(s, 'FINGER2')], ['Best Ring', 'Best Ring'])
+  assert.equal(count(s, 'Best Ring'), 2)
+  assert.equal(pickOf(s, 'ANY1'), 'Next Ring', 'Any 1 before Any 2, the better item first')
+})
+
+test('Lore once, held twice or not', () => {
+  const lore = { ...PAIRED[0], flags: ['Lore Equipped'] }
+  for (const held of [new Map([['best ring', 2]]), undefined]) {
+    const s = buildBisSheet({ rows: [lore, ...PAIRED.slice(1)], setup: BOARD, model: flatModel(), classes: [], ...(held === undefined ? {} : { held }) })
+    assert.equal(count(s, 'Best Ring'), 1)
+    assert.equal(pickOf(s, 'FINGER2'), 'Next Ring')
+  }
+})
+
+test('two locks on one item not held hold two copies: the lock is the player\'s word', () => {
+  const s = paired({ locked: { FINGER: 'best ring', FINGER2: 'best ring' } })
+  assert.deepEqual([pickOf(s, 'FINGER'), pickOf(s, 'FINGER2')], ['Best Ring', 'Best Ring'])
+  assert.equal(count(s, 'Best Ring'), 2)
 })

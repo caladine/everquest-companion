@@ -160,7 +160,8 @@ test('Best in slot: a 0.80 two-hander now beats a 0.55 / 0.55 pair for a level-5
   const classes: ClassAbbr[] = ['WAR']
   const pick = (rows: GearRow[]): { primary?: string; secondary?: string; closed: boolean } => {
     const model = buildTierModel(rows, classes, 50)
-    const s = buildBisSheet({ rows, setup, model, classes })
+    // two Pair Blades held: an item not held is placed once (bisSheet.copiesOf, owner 2026-12-17)
+    const s = buildBisSheet({ rows, setup, model, classes, held: new Map([['pair blade', 2]]) })
     const sec = s.cells.find((c) => c.cell === 'SECONDARY')
     return { primary: s.cells.find((c) => c.cell === 'PRIMARY')?.pick?.row.name, secondary: sec?.pick?.row.name, closed: sec?.closedByTwoHander === true }
   }
@@ -205,7 +206,7 @@ test('Best in slot: twelve better-ratio two-handers do not crowd the pair out of
   const rows = [pairBlade, ...greats]
   const classes: ClassAbbr[] = ['WAR']
   const setup = { board: { ...uniformBoard('Off'), RATIO_1H: 'S' as const, RATIO_2H: 'S' as const }, step: 4 as const, split: false, caps: {} }
-  const s = buildBisSheet({ rows, setup, model: buildTierModel(rows, classes, 50), classes })
+  const s = buildBisSheet({ rows, setup, model: buildTierModel(rows, classes, 50), classes, held: new Map([['pair blade', 2]]) })
   // 1H 1.00 + 0.25 bonus + 0.52 x 1.00 off hand = 1.77 against a two-hander's ~1.37.
   assert.equal(s.cells.find((c) => c.cell === 'PRIMARY')?.pick?.row.name, 'Pair Blade')
   assert.equal(s.cells.find((c) => c.cell === 'SECONDARY')?.pick?.row.name, 'Pair Blade')

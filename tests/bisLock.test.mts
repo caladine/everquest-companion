@@ -37,12 +37,15 @@ function sheet(rows: GearRow[], s: TierSetup, extra: Partial<BisOptions> = {}): 
 const cellOf = (s: BisSheet, cell: PlanSlotId) => s.cells.find((c) => c.cell === cell)
 const pickOf = (s: BisSheet, cell: PlanSlotId): string | undefined => cellOf(s, cell)?.pick?.row.name
 const RINGS: PlanSlotId[] = ['FINGER', 'FINGER2', 'ANY1', 'ANY2']
+/** Held four times each: an item not held is placed once (`bisSheet.copiesOf`, owner 2026-12-17), so a lock test that fills several cells with one item holds it. */
+const held4 = (...names: string[]): Map<string, number> => new Map(names.map((n) => [n.toLowerCase(), 4]))
 
 test('a locked runner-up becomes the pick, the cell is marked locked, and its Next best list still holds what it gave up', () => {
   const rows = [row('Big Boots', { slots: ['FEET'], stats: { STR: 10 } }), row('Small Boots', { slots: ['FEET'], stats: { STR: 2 } })]
-  const free = sheet(rows, setup({ STR: 'S' }))
+  const held = held4('Big Boots')
+  const free = sheet(rows, setup({ STR: 'S' }), { held })
   assert.equal(pickOf(free, 'FEET'), 'Big Boots')
-  const s = sheet(rows, setup({ STR: 'S' }), { locked: { FEET: 'small boots' } })
+  const s = sheet(rows, setup({ STR: 'S' }), { held, locked: { FEET: 'small boots' } })
   assert.equal(pickOf(s, 'FEET'), 'Small Boots')
   assert.equal(cellOf(s, 'FEET')?.locked, true)
   assert.equal(cellOf(s, 'ANY1')?.locked, undefined, 'only the locked cell says so')
@@ -54,7 +57,7 @@ test('a locked runner-up becomes the pick, the cell is marked locked, and its Ne
 test('a locked Lore item is placed once, in its cell, and every other cell is chosen around it', () => {
   const lore = row('Lore Ring', { flags: ['Lore Equipped'], stats: { STR: 20 } })
   const rows = [lore, row('Plain Ring', { stats: { STR: 5 } })]
-  const s = sheet(rows, setup({ STR: 'S' }), { locked: { ANY2: 'lore ring' } })
+  const s = sheet(rows, setup({ STR: 'S' }), { locked: { ANY2: 'lore ring' }, held: held4('Plain Ring') })
   assert.equal(pickOf(s, 'ANY2'), 'Lore Ring')
   assert.equal(RINGS.filter((c) => pickOf(s, c) === 'Lore Ring').length, 1, 'Lore still places it once')
   assert.deepEqual(['FINGER', 'FINGER2', 'ANY1'].map((c) => pickOf(s, c as PlanSlotId)), ['Plain Ring', 'Plain Ring', 'Plain Ring'])
@@ -66,7 +69,7 @@ test('a locked two-hander takes both hands; a locked off hand keeps a two-hander
   const shield = row('Tower Shield', { slots: ['SECONDARY'], stats: { AC: 4 } })
   const rows = [axe, sword, shield]
   const pair = setup({ RATIO_2H: 'A', RATIO_1H: 'A', AC: 'S' })
-  assert.equal(pickOf(sheet(rows, pair, { classes: ['CLR'] }), 'PRIMARY'), 'Sword', 'unlocked, the sword and shield win')
+  assert.equal(pickOf(sheet(rows, pair, { classes: ['CLR'], held: held4('Tower Shield') }), 'PRIMARY'), 'Sword', 'unlocked, the sword and shield win')
   const axed = sheet(rows, pair, { classes: ['CLR'], locked: { PRIMARY: 'greataxe' } })
   assert.equal(pickOf(axed, 'PRIMARY'), 'Greataxe')
   assert.equal(pickOf(axed, 'SECONDARY'), undefined)
@@ -83,7 +86,7 @@ test('haste is counted once with the locked item in place: another haste item ad
   const belt = row('Haste Belt', { slots: ['WAIST'], stats: { HASTE: 30 } })
   const hasteCloak = row('Haste Cloak', { slots: ['BACK'], stats: { HASTE: 30, AC: 1 } })
   const acCloak = row('Plated Cloak', { slots: ['BACK'], stats: { AC: 5 } })
-  const s = sheet([belt, hasteCloak, acCloak], setup({ HASTE: 'S', AC: 'C' }), { locked: { BACK: 'haste cloak' } })
+  const s = sheet([belt, hasteCloak, acCloak], setup({ HASTE: 'S', AC: 'C' }), { locked: { BACK: 'haste cloak' }, held: held4('Plated Cloak') })
   assert.equal(pickOf(s, 'BACK'), 'Haste Cloak')
   assert.equal(s.totals.HASTE, 30)
   assert.equal(s.total, 64 * 30 + 1 + 5 + 5, "the haste once, the locked cloak's AC, the plated cloak in both Any slots")
@@ -115,7 +118,7 @@ test('a lock beats the gates: an excluded item, or one the classes cannot use, i
 test('an Any slot takes a locked weapon as a stat stick; a lock that cannot be met changes nothing', () => {
   const sword = row('Big Sword', { slots: ['PRIMARY'], skill: '1H Slashing', stats: { DMG: 40, DELAY: 20, STR: 1 } })
   const ring = row('Big Ring', { stats: { STR: 10 } })
-  const s = sheet([sword, ring], setup({ RATIO_1H: 'S', STR: 'C' }), { locked: { ANY1: 'big sword' } })
+  const s = sheet([sword, ring], setup({ RATIO_1H: 'S', STR: 'C' }), { locked: { ANY1: 'big sword' }, held: held4('Big Ring') })
   assert.equal(pickOf(s, 'ANY1'), 'Big Sword')
   assert.equal(cellOf(s, 'ANY1')?.pick?.score, 1, 'no ratio in an Any slot: its STR alone')
   assert.equal(pickOf(s, 'ANY2'), 'Big Ring')
