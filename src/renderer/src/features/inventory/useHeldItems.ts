@@ -1,8 +1,8 @@
 // inventory/useHeldItems.ts — the Inventory tab's list, live: the newest export's rows through the owned seam
 // (the sheet's carry rows plus the collection book's pieces, as the Pet Den reads them; shared/owned.ts), what
 // main says each is for (`items:rowFacts`, asked once per name and kept for the window), the epic list, the
-// player's own marks, and what one is worth (shared/itemPrice.ts: his typed price from the Auction House watchlist,
-// his own Auction House sales and the merchants' offers from the log).
+// player's own marks, and what is known of its price (shared/itemPrice.ts: the most merchants paid or offered and
+// his own Auction House sales from the log, the wiki's merchant value, his typed price from the Auction House watchlist).
 
 import { useEffect, useMemo, useState } from 'react'
 import { collectionCarryRows } from '@shared/owned'
@@ -10,7 +10,7 @@ import type { CarryRow } from '@shared/carryAll'
 import type { ItemRowFacts } from '@shared/itemUse'
 import { AUCTION_HOUSE_MODULE, type AuctionHouseSnap } from '@shared/auctionHouse'
 import type { BazaarWatchlist } from '@shared/bazaarWatch'
-import { itemPrice, logPrices, priceKey, typedPrice, type LogPrices } from '@shared/itemPrice'
+import { logPrices, priceKey, typedPrice, type LogPrices } from '@shared/itemPrice'
 import { useModule } from '../../lib/useModule'
 import { useBazaarWatch } from '../bazaar/useBazaarWatch'
 import { useCharacterSheet } from '../character/useCharacterSheet'
@@ -54,12 +54,12 @@ export function useFacts(items: readonly HeldItem[]): ReadonlyMap<string, ItemRo
   return missing.length === 0 || answered === items ? FACTS : null
 }
 
-/** One row's price; a socket's content has none, it goes with the item it is in. */
+/** One row's prices; a socket's content has none, it goes with the item it is in. */
 function priced(it: JudgedItem, log: LogPrices, watch: BazaarWatchlist): JudgedItem {
   if (it.lane === SOCKET_LANE) return it
   const k = priceKey(it.item)
-  // The wiki's `merchant_value` is not in the committed item data yet (the page parser leaves it out), so no row has one.
-  return { ...it, price: itemPrice({ typed: typedPrice(watch, it.item), sales: log.sales.get(k) ?? [], vendor: log.vendor.get(k) ?? null, wiki: null }) }
+  const wiki = it.facts?.merchantValue ?? null
+  return { ...it, prices: { typed: typedPrice(watch, it.item), sales: log.sales.get(k) ?? [], vendor: log.vendor.get(k) ?? null, wiki } }
 }
 
 export interface HeldItemsState {

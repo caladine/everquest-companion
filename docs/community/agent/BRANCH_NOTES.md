@@ -321,6 +321,18 @@ where one exists.
   - Kept laws: ratios only in the hands (1H, 2H) and RANGE (ranged), never ANY or other cells; a 1H
     ratio in SECONDARY only for a dual-wield class; Lore = any flag starting "Lore" (`LORE EQUPPED`
     too), one cell in the whole sheet; `TEXT_KEYS` order IS the text format: append, never insert.
+  - COPIES (`bisSheet.copiesOf`; owner, 2026-12-17, both Any slots and Secondary on his one Shield of Rainbow Hues, each
+    card "owned": "it's recommending 2 of these and it won't show me the blood"): Lore one; owned-only the copies owned;
+    best overall an item the character HOLDS no more cells than held, an item held by nobody any number. Same rule as
+    the Next best lists' `takenElsewhere`. Two of one item in both Any cells also made the swap impossible (`canSwap`
+    refuses equal keys). The Any worn join was right (dump order, `equippedHosts`): his "You already wear this item
+    here" hover was Any 1's.
+  - THE KEPT COPY SITS WHERE IT IS WORN (`bisWornSide.keepWornInPlace`, run in `useBisSheet` after `alignPairsToWorn`,
+    before the player's arrangement): the search lays one copy among equal cells arbitrarily (his shield came out in
+    Secondary, Any 1 then offered a worse shield against it). The step trades, or turns three picks, so the worn item is
+    in its worn cell, only through `readBisSheet` with a placement and only at no cost (a weapon's ratio in a hand
+    refuses it); the result drops `arranged` (the sheet's own layout). Tests `bisAnySlots.test.mts`, e2e
+    `bis-any-slots.e2e.mts` (his two Any rows, Resists-only board).
   - TRAP: branch and bound over the cells blew a 400k-node budget (ANY cells double-count lore picks
     in the bound). The assignment (Hungarian) plus enumeration is exact and fast.
   - AMMO GIVES NO STATS (owner, 2026-12-13: "all ammo slot items give no stats when in ammo"; chat example: Shissar
@@ -11010,6 +11022,15 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   alerts on nothing (and shows under My watchlist); `MAX_WATCHES` went 300 to 1,000 for it. A merchant SALE is not a
   price for one (its coin line names no count); the offer line is. Lookups key on `priceKey` (` +N` kept, ` +0` dropped).
   The wiki leg is wired in the rule but empty: `itemLookupParse.ts` skips `|merchant_value` (about 1,500 pages carry it).
+- Four price columns (2026-12-17, branch `inventory-price-vendor-1217`; owner: "VENDOR | WIKI | BAZAAR | Manual"): no
+  combined price any more; `itemPrice.ts priceEach(facts, col)`. VENDOR SALES are read in the engine beside the offers,
+  `fold/src/modules/auction_house_vendor.rs` (state field `vendor`, `ARCHIVE_REREAD_EPOCH` 6): the sale line names no count,
+  so it is priced for one off the offer the game prints just before it (same merchant, same item, within 10 min): `for the`
+  = one item, `per` = coin / offer of them. Owner's whole log: 2,565 sales, every one after such an offer (max 117 s), all
+  exact; a sale with none, or not a whole multiple, is left out. A merchant's latest offer (`merchant`) stands in where an
+  older state has no `vendor`. WIKI: `|merchant_value` parsed by `main/itemMerchantValue.ts` (first run of coin; plural
+  word lists under a CHA heading too; `absolutely nothing`/`will not buy` = 0, shown as no price), taken offline into
+  items.json with `items-new-field.mts` (1,519 records, 1,506 pages, 0 left).
 
 ## Macros side by side (2026-12-16, branch `macros-side-by-side-1216`; requirements/macro-editor.md, fork #32)
 

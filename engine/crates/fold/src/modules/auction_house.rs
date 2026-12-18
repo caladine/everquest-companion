@@ -20,8 +20,11 @@
 //!   pickups of 95 platinum in one second are two sales.
 //! - Merchant offers (`I'll give you ...`, `gaps_offers.rs`) keep the latest price per item name, and
 //!   outlive a rebirth: they are the merchant's, not the character's.
+//! - What merchants paid or offered for ONE, at the most (`vendor`, the Inventory tab's Vendor
+//!   price): `auction_house_vendor.rs`. It outlives a rebirth too: it is the item's price.
 //! - Nothing here reads chat, and no other player's listing is ever printed.
 
+use super::auction_house_vendor::VendorPrices;
 use super::bazaar::{day_of, time_of};
 use super::gaps_offers::offer_of;
 use crate::event::{Event, Kind};
@@ -93,6 +96,9 @@ pub struct AuctionHouseModule {
     /// In log order.
     rows: Vec<AhRow>,
     merchant: BTreeMap<String, MerchantPrice>,
+    /// The highest a merchant paid or offered for one, per item.
+    #[serde(default)]
+    vendor: VendorPrices,
     /// Listings put up.
     listed: u32,
     /// Sale rows whose money has not been picked up, oldest first.
@@ -290,12 +296,16 @@ impl AuctionHouseModule {
     }
 
     fn offered(&mut self, ev: &Event, text: &str) -> bool {
-        let Some(o) = offer_of(text).filter(|o| o.copper > 0) else {
+        let Some(o) = offer_of(text) else {
             return false;
         };
+        let best = self.vendor.offered(&o, ev.ts());
+        if o.copper <= 0 {
+            return best;
+        }
         let key = o.item.to_lowercase();
         if (self.merchant.get(&key)).is_some_and(|m| m.ts > ev.ts() || m.copper == o.copper) {
-            return false;
+            return best;
         }
         let price = MerchantPrice {
             item: o.item.to_string(),
@@ -342,9 +352,11 @@ impl AuctionHouseModule {
 
     fn clear(&mut self) {
         let merchant = std::mem::take(&mut self.merchant);
+        let vendor = std::mem::take(&mut self.vendor);
         let (seq, announce) = (self.seq, self.announce);
         *self = Self {
             merchant,
+            vendor,
             seq,
             announce,
             ..Self::default()
@@ -375,6 +387,7 @@ impl EqModule for AuctionHouseModule {
             }
             Kind::Unknown => self.line(ev),
             Kind::ItemReceived => self.parcel(ev),
+            Kind::Coin => self.vendor.sold(ev),
             _ => false,
         };
         if changed {
@@ -388,9 +401,11 @@ impl EqModule for AuctionHouseModule {
     }
 
     /// `{ rows: [{ ts, day, at, kind, item?, tier?, count?, gross?, net?, who?, paid?, sentTo? }],
-    ///    merchant: [{ item, copper, ts }], listed }`, rows in log order.
+    ///    merchant: [{ item, copper, ts }], listed, vendor: [{ item, offered?: { copper, ts },
+    ///    sold?: { copper, ts, count } }] }`, rows in log order; `vendor` in copper for one.
     fn snapshot(&self) -> Value {
         let merchant: Vec<&MerchantPrice> = self.merchant.values().collect();
-        json!({ "seq": self.seq, "state": { "rows": self.rows, "merchant": merchant, "listed": self.listed } })
+        let (rows, listed, vendor) = (&self.rows, self.listed, self.vendor.rows());
+        json!({ "seq": self.seq, "state": { "rows": rows, "merchant": merchant, "listed": listed, "vendor": vendor } })
     }
 }

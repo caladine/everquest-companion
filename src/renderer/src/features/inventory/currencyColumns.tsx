@@ -179,10 +179,12 @@ export function withCurrencyCells(base: readonly CarryColumn<JudgedItem, HeldCol
       }
     }
     if (c.id === 'use') {
-      // the tags its page gives it, and always the currency's own words (Spell and gear upgrades, Plane of Sky tests)
+      // the tags its page gives it, and always the currency's own words (Spell and gear upgrades, Plane of Sky tests). The
+      // column is measured by the tags alone: the words take what room is left, the whole on hover, so the Currencies
+      // place still fits a 1100 px window.
       return {
         ...c,
-        ...(cell === undefined ? {} : { cell: (it: JudgedItem) => (isCurrency(it) && it.uses.length > 0 ? [...tagPieces(it, (i) => epicChipLabel(i.epics)), { text: currencyUse(it.currency), size: 12, pad: 4 }] : cell(it)) }),
+        ...(cell === undefined ? {} : { cell: (it: JudgedItem) => (isCurrency(it) && it.uses.length > 0 ? tagPieces(it, (i) => epicChipLabel(i.epics)) : cell(it)) }),
         draw: (it) => (isCurrency(it) && it.uses.length > 0 && currencyUse(it.currency) !== '' ? <CurrencyUse it={it} /> : c.draw(it))
       }
     }

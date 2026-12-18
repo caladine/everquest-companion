@@ -4,7 +4,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { listedPriceOf, mergeAuctionHouse, type AhRow, type AuctionHouseSnap } from '../src/shared/auctionHouse'
+import { listedPriceOf, mergeAuctionHouse, mergeVendor, type AhRow, type AuctionHouseSnap } from '../src/shared/auctionHouse'
 import { CAPTURED_MODULES } from '../src/shared/logArchive/modules'
 import { mergeModule } from '../src/shared/logArchive/mergeRules'
 
@@ -49,4 +49,16 @@ test('an archive captures the module and joins it to the live log; anything else
   assert.equal((mergeModule('auctionHouse', [snap([sale(1, 95)])], live).state as AuctionHouseSnap).rows.length, 1)
   assert.equal(mergeAuctionHouse({}, live), null)
   assert.equal(mergeAuctionHouse([], live), null)
+})
+
+test('vendor prices join across logs: each item keeps its highest offer and highest sale for one, an old archive none', () => {
+  const older = snap([], { vendor: [{ item: 'Rusty Axe', offered: { copper: 5000, ts: 1 }, sold: { copper: 2000, ts: 1, count: 1 } }, { item: 'Pearl', offered: { copper: 3906, ts: 2 } }] })
+  const newer = snap([], { vendor: [{ item: 'rusty axe', offered: { copper: 3000, ts: 9 }, sold: { copper: 3000, ts: 9, count: 1 } }] })
+  const merged = mergeAuctionHouse(older, newer)
+  assert.deepEqual(merged?.vendor, [
+    { item: 'Rusty Axe', offered: { copper: 5000, ts: 1 }, sold: { copper: 3000, ts: 9, count: 1 } },
+    { item: 'Pearl', offered: { copper: 3906, ts: 2 } }
+  ])
+  assert.deepEqual(mergeAuctionHouse(snap([]), newer)?.vendor, newer.vendor, 'an archive folded before the field joins as none')
+  assert.deepEqual(mergeVendor([{ item: 'A', offered: { copper: 5, ts: 1 } }], [{ item: 'a', offered: { copper: 5, ts: 4 } }]), [{ item: 'A', offered: { copper: 5, ts: 4 } }], 'a tie keeps the newer date')
 })
