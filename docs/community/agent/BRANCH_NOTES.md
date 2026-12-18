@@ -11236,6 +11236,14 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   - Worn compares: `gearCompare.handsSwingWorn` (the Gear hover's caption "In place of Celestial Fists (Hands)", its
     table against the fists' DMG and delay, the Both hands row) and the Best in slot hover (`BisCompare.fromHands`);
     `bisUpgrade.swungIn` (Zone page upgrades); the Plan tab's equip advisory bars (`planOwned.bareHands`).
+  - THE MIRROR (review, 2026-12-18): an item in place of the worn Hands weapon takes its swing out of each bare hand.
+    Zone page upgrades count it on the worn side in HANDS (`bisUpgrade.handsSwingsLost`: the swing's score and
+    damage-first ratio in each bare hand), and the Plan advisory's HANDS bar is the fists' own score plus their swings
+    (`planOwned.barsOf`). Before, plain gloves with 5 more STR were called an upgrade over the worn fists with both
+    hands bare (both readers). Tests: `bisHandsWeapon.test.mts` "THE MIRROR", `planWeaponRatioSlot.test.mts`.
+  - E2E: `bis-sheet.e2e.mts`'s trio (WAR/MNK/SHM) now leaves Secondary empty, so the shield the swap step drags from
+    ANY1 had no Secondary pick to trade with and the drag went back onto ANY2, undoing the swap (no arrangement, no
+    Reset). `bisSwapSteps.dragPlan` drags ANY1, else ANY2, onto a target other than the other Any slot.
 - **NOT MEASURED.** The rule is the tester's word, not a log measure. Pets: whether a pet's off hand swings the fists
   (the pet off hand swings only beside a one-hand main hand, petScore) is assumed from "applies to pets". The item
   window's Dmg Bonus for the fists is the one-hand model's (`windowDamageBonus`), unchanged.

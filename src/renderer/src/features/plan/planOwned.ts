@@ -235,9 +235,7 @@ function barsOf(
       tops.set(slot, kept.sort((a, b) => b - a).slice(0, 2))
     }
   }
-  // A bare hand swings the weapon worn in Hands (Malkil, 2026-12-18; Celestial Fists, handsWeapon.ts): its swing is that hand's bar.
-  const fists = rows.find(({ row }) => isHandsWeapon(row))?.row
-  if (fists !== undefined) for (const slot of bareHands(rows)) tops.set(slot, [scoreIn(handSwingRow(fists), slot)])
+  handsWeaponBars(rows, tops, scoreIn)
   const bars = new Map<EquipSlot, number>()
   for (const [slot, [best, second]] of tops) {
     if (!isPaired(slot)) bars.set(slot, best)
@@ -246,6 +244,20 @@ function barsOf(
   const offhand = tops.get('SECONDARY')?.[1]
   if (wornBothHands(rows) >= 2 && offhand !== undefined) bars.set('SECONDARY', offhand)
   return bars
+}
+
+/**
+ * A bare hand swings the weapon worn in Hands (Malkil, 2026-12-18; Celestial Fists, handsWeapon.ts): its swing is that
+ * hand's bar. The mirror: an item in place of it in HANDS takes those swings away, so HANDS's bar is the weapon's own
+ * score plus them (else gloves with a little more STR were "equip it" advice that leaves both hands with nothing).
+ */
+function handsWeaponBars(rows: readonly WornRow[], tops: Map<EquipSlot, number[]>, scoreIn: (row: GearRow, slot: EquipSlot) => number): void {
+  const fists = rows.find(({ row }) => isHandsWeapon(row))?.row
+  if (fists === undefined) return
+  const swings = bareHands(rows).map((slot) => [slot, scoreIn(handSwingRow(fists), slot)] as const)
+  for (const [slot, score] of swings) tops.set(slot, [score])
+  const withSwings = scoreIn(fists, 'HANDS') + swings.reduce((sum, [, score]) => sum + score, 0)
+  tops.set('HANDS', [Math.max(tops.get('HANDS')?.[0] ?? 0, withSwings)])
 }
 
 /**

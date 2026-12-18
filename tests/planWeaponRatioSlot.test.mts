@@ -114,3 +114,18 @@ test('CELESTIAL FISTS: the equip advisory weighs a banked weapon for a bare hand
   assert.deepEqual(advice(weak), [], 'a weaker ratio than the fists is no upgrade for a hand they swing in')
   assert.ok(advice(strong).some((a) => a.startsWith('Strong Fist')), advice(strong).join(' | '))
 })
+
+test('CELESTIAL FISTS, THE MIRROR: banked gloves are no equip advice over the fists while their swing fills the bare hands', () => {
+  const fists = row({ key: 'celestial fists', name: 'Celestial Fists', slots: ['HANDS'], skill: 'Hand to Hand', stats: { DMG: 22, DELAY: 26, STR: 20 } })
+  const gloves = row({ key: 'gloves', name: 'Gloves', slots: ['HANDS'], stats: { STR: 25 } })
+  const blade = row({ key: 'blade', name: 'Blade', slots: ['PRIMARY', 'SECONDARY'], skill: '1H Slashing', stats: { DMG: 30, DELAY: 25 } })
+  const byKey = new Map([fists, gloves, blade].map((r) => [r.key, r]))
+  const monk = { role: 'dps' as const, classes: ['MNK' as const] }
+  const advice = (equipped: readonly GearRow[]): string[] => {
+    const keys = ownedKeysOf(new Map([...equipped.map((r) => [r.key, own({ facts: [at('equipped', r === blade ? 2 : 1)] })] as const), [gloves.key, own({ facts: [at('bank')] })]]))
+    return ownedUpgrades(keys, byKey, ownedSide(keys, byKey, monk), monk).map((u) => `${u.name} ${u.slot}`)
+  }
+  assert.deepEqual(advice([fists]), [], 'more STR does not pay for both hands losing their weapon')
+  // Both hands hold a blade: the fists swing nowhere, and the gloves' STR is the plain upgrade it was.
+  assert.deepEqual(advice([fists, blade]), ['Gloves HANDS'])
+})

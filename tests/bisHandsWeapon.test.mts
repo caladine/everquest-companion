@@ -101,3 +101,15 @@ test('THE WORN COMPARE: a weapon for a bare hand is weighed against the fists wo
   assert.equal(wornUpgrade(weak('Weak Fist'), gloved)?.worn, undefined)
   assert.ok(wornUpgrade(weak('Weak Fist'), gloved) !== undefined)
 })
+
+test('THE MIRROR: gloves in place of the worn fists take their swing out of the bare hands, so they are no upgrade there', () => {
+  const o = opts([FISTS, GLOVES, STRONG, weak('Weak Fist')])
+  const s = buildBisSheet(o)
+  const bare = { cells: s.cells, wornIn: (c: PlanSlotId) => (c === 'HANDS' ? FISTS : undefined), opts: o }
+  assert.equal(wornUpgrade(GLOVES, bare), undefined, 'more STR does not pay for both hands losing their weapon')
+  // Both hands hold a weapon: the fists swing nowhere, and the gloves' STR is a plain upgrade.
+  const full = new Map<PlanSlotId, GearRow>([['HANDS', FISTS], ['PRIMARY', STRONG], ['SECONDARY', weak('Weak Fist')]])
+  const held = { ...bare, wornIn: (c: PlanSlotId) => full.get(c) }
+  assert.equal(wornUpgrade(GLOVES, held)?.cell, 'HANDS')
+  assert.equal(wornUpgrade(GLOVES, held)?.worn, 'Celestial Fists')
+})
