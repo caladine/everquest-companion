@@ -23,7 +23,8 @@
 //   |playercrafted = how this item is itself made (see shapes below)
 //   |foraged       = * [[Zone]] bullets (PARSED — see `parseForaged`)
 //   |soldby        = {{ItemWhereTable}} rows (PARSED — itemSoldByParse.ts)
-//   |merchant_value, |bookcontents,
+//   |merchant_value = what a merchant pays for one, hand-typed (PARSED — itemMerchantValue.ts, copper)
+//   |bookcontents,
 //   |second_image / |third_image  (present in the template; not consumed here)
 //
 // One piece of knowledge lives OUTSIDE the template: the page-top `{{Velious Era}}` banner that
@@ -188,6 +189,7 @@ import { itemPageMarkers } from './itemPageCategories'
 import { readCraftRecipes } from './itemCraftParse'
 import { parseSoldBy } from './itemSoldByParse'
 import { replacementFields } from './itemReplacedParse'
+import { merchantValueCopper } from './itemMerchantValue'
 import { EXCLUDED_NS, TRIVIAL_RE, bulletLines, firstLink } from './itemWikiLines'
 
 // The namespace skip list lives in the shared leaf; its readers still import it from here.
@@ -495,6 +497,12 @@ export function parseForaged(block: string): { zones: string[]; note?: string } 
 }
 
 /** `|soldby`: the merchants the page lists (itemSoldByParse.ts); undefined when it lists none. */
+/** `|merchant_value` in copper; absent when the page states none (itemMerchantValue.ts). */
+function merchantValueField(wikitext: string): number | undefined {
+  const raw = templateField(wikitext, 'merchant_value')
+  return raw === null ? undefined : merchantValueCopper(raw)
+}
+
 function soldByField(wikitext: string): ItemSoldBy[] | undefined {
   const rows = parseSoldBy(templateField(wikitext.replace(HTML_COMMENT_RE, ''), 'soldby') ?? '')
   return rows.length > 0 ? rows : undefined
@@ -871,6 +879,7 @@ export function parseItemWikitext(
   | 'soldBy'
   | 'replaces'
   | 'replacedBy'
+  | 'merchantValue'
 > {
   if (isUnfilledItemBlueprint(wikitext)) return { lore: false, quest: false, questUses: [], dropsFrom: [] }
   const statsBlock = templateField(wikitext, 'statsblock') ?? undefined
@@ -912,6 +921,7 @@ export function parseItemWikitext(
     // last, so a record re-derived with it (DATA_REFRESH.md, a new field) keeps its other keys in place
     soldBy: soldByField(wikitext),
     // after soldBy, the newest fields last (the same re-derive rule)
-    ...replacementFields(wikitext, notesRaw)
+    ...replacementFields(wikitext, notesRaw),
+    merchantValue: merchantValueField(wikitext)
   }
 }

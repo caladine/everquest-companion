@@ -19,7 +19,7 @@ import { ITEM_USES, otherQuests, usesOf, type ItemRowFacts, type ItemUse } from 
 import { epicOwnersOf, epicShortName, type EpicOwner, type EpicOwnersIndex } from '../../../../shared/quests/questEpicKeep'
 import { eraRank, ERA_LABEL } from '../../../../shared/planner/era'
 import { matchWords } from '../../../../shared/searchTerms'
-import { PRICE_SOURCE_WORD, priceText, type ItemPrice } from '../../../../shared/itemPrice'
+import { priceCell, priceEach, type PriceColumn, type PriceFacts } from '../../../../shared/itemPrice'
 import type { SortValue } from '../../../../shared/tableSort'
 import type { HeldMark } from './keepMarks'
 
@@ -55,8 +55,8 @@ export interface JudgedItem extends HeldItem {
   mark: HeldMark | undefined
   /** what the search box looks through, lowercased: the name, its quests, the mobs that drop it */
   searchKey: string
-  /** what one is worth (shared/itemPrice.ts); null when nothing is known, absent for a socket's content */
-  price?: ItemPrice | null
+  /** what is known of its price (shared/itemPrice.ts); absent for a socket's content, which goes with its item */
+  prices?: PriceFacts
 }
 
 const isOrnament = (name: string): boolean => name.endsWith(ORNAMENT)
@@ -167,7 +167,7 @@ export function filterHeld(items: readonly JudgedItem[], f: HeldFilter): HeldVie
 // ---- the columns -------------------------------------------------------------------------
 
 /** The columns the picker offers, in draw order; the item's name is always drawn, first. */
-export const HELD_COLUMNS = ['use', 'where', 'count', 'price', 'spot', 'slot', 'ac', 'dmg', 'stats', 'era', 'drops', 'flags'] as const
+export const HELD_COLUMNS = ['use', 'where', 'count', 'vendor', 'wiki', 'bazaar', 'manual', 'spot', 'slot', 'ac', 'dmg', 'stats', 'era', 'drops', 'flags'] as const
 export type HeldColumn = (typeof HELD_COLUMNS)[number]
 /** Every column the table can have: the name first and the marks last are always drawn. */
 export type HeldCol = HeldColumn | 'name' | 'mark'
@@ -177,7 +177,10 @@ export const HELD_COLUMN_LABEL: Readonly<Record<HeldCol, string>> = {
   use: 'Used for',
   where: 'Where',
   count: 'Count',
-  price: 'Price',
+  vendor: 'Vendor',
+  wiki: 'Wiki',
+  bazaar: 'Bazaar',
+  manual: 'Manual',
   spot: 'Exact slot',
   slot: 'Worn on',
   ac: 'AC',
@@ -189,7 +192,10 @@ export const HELD_COLUMN_LABEL: Readonly<Record<HeldCol, string>> = {
   mark: 'Mark'
 }
 
-export const DEFAULT_HELD_COLUMNS: readonly HeldColumn[] = ['use', 'where', 'count', 'price']
+export const DEFAULT_HELD_COLUMNS: readonly HeldColumn[] = ['use', 'where', 'count', 'vendor', 'manual']
+
+/** The price columns (shared/itemPrice.ts), each its own source. */
+export const isPriceColumn = (c: HeldCol): c is PriceColumn => c === 'vendor' || c === 'wiki' || c === 'bazaar' || c === 'manual'
 
 /** The stored choice, or null when none is stored or nothing in it is a column. */
 export function readHeldColumns(raw: string | null): HeldColumn[] | null {
@@ -205,13 +211,19 @@ const more = (list: readonly string[], shown = 1): string => (list.length > show
 
 const slotWords = (slot: string): string => slot.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).split(/\s+/).join(', ')
 
+const priceOf = (it: JudgedItem, col: PriceColumn): string => (it.prices === undefined ? '' : priceCell(it.prices, col))
+const eachOf = (it: JudgedItem, col: PriceColumn): number | undefined => (it.prices === undefined ? undefined : (priceEach(it.prices, col) ?? undefined))
+
 /** What a text column says about a row; '' for nothing. The `use` column draws tags, and this is their words. */
 const CELL_TEXT: Readonly<Record<HeldCol, (it: JudgedItem) => string>> = {
   name: (it) => it.name,
   use: (it) => it.gem ?? it.facts?.other ?? '',
   where: (it) => (it.lane === SOCKET_LANE ? `In ${more(it.hosts)}` : placeName(it.lane)),
   count: (it) => String(it.count),
-  price: (it) => (it.price ? `${priceText(it.price)} ${PRICE_SOURCE_WORD[it.price.source]}` : ''),
+  vendor: (it) => priceOf(it, 'vendor'),
+  wiki: (it) => priceOf(it, 'wiki'),
+  bazaar: (it) => priceOf(it, 'bazaar'),
+  manual: (it) => priceOf(it, 'manual'),
   spot: (it) => more(it.spots, 2),
   slot: (it) => (it.facts?.slot === undefined ? '' : slotWords(it.facts.slot)),
   ac: (it) => (it.facts?.ac === undefined ? '' : String(it.facts.ac)),
@@ -237,7 +249,10 @@ export function cellTitle(it: JudgedItem, col: HeldCol): string | undefined {
 const SORT_NUMBER: Partial<Record<HeldCol, (it: JudgedItem) => SortValue>> = {
   where: (it) => placeRank(it.lane),
   count: (it) => it.count,
-  price: (it) => it.price?.each,
+  vendor: (it) => eachOf(it, 'vendor'),
+  wiki: (it) => eachOf(it, 'wiki'),
+  bazaar: (it) => eachOf(it, 'bazaar'),
+  manual: (it) => eachOf(it, 'manual'),
   ac: (it) => it.facts?.ac,
   dmg: (it) => it.facts?.dmg,
   era: (it) => (it.facts?.eras.length ? Math.max(...it.facts.eras.map(eraRank)) : undefined)

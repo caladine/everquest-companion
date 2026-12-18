@@ -771,6 +771,11 @@ export interface ItemKnowledge {
    * and every page that says it replaces this one (main/itemReplaced.ts), so the hover says it either way.
    */
   replacedBy?: string[]
+  /**
+   * the page's `|merchant_value`, in copper (main/itemMerchantValue.ts): what a merchant pays for one, as an editor
+   * typed it; 0 for `absolutely nothing`. Absent when the page gives none or nothing readable as coin.
+   */
+  merchantValue?: number
   /** the page files itself under `[[Category:Foraged]]` */
   foragedCategory?: boolean
   /** the page files itself under `[[Category:Tradeskill Ingredient]]` */

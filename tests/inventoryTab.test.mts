@@ -158,7 +158,7 @@ test('nothing is judged before main and the epic list have answered', () => {
 })
 
 test('the columns: the default, a stored choice in draw order, numbers sort as numbers', () => {
-  assert.deepEqual(DEFAULT_HELD_COLUMNS, ['use', 'where', 'count', 'price'])
+  assert.deepEqual(DEFAULT_HELD_COLUMNS, ['use', 'where', 'count', 'vendor', 'manual'])
   assert.equal(readHeldColumns(null), null)
   assert.equal(readHeldColumns('{'), null)
   assert.deepEqual(readHeldColumns('["ac","use","gone"]'), ['use', 'ac'])

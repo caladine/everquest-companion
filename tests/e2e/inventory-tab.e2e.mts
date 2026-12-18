@@ -10,8 +10,9 @@
  *   - Keep and Junk stay over a reload, press off again, and never open the item;
  *   - a picked column is drawn and stays; a row opens the item's page and Back returns;
  *   - Gear > Character's line opens the tab;
- *   - the Price column reads the log's Auction House sale and merchant offers, and a price typed in a cell lands in
- *     the Auction House watchlist (the rule: tests/itemPrice.test.mts).
+ *   - the four price columns (Vendor and Manual by default, Wiki and Bazaar in the picker) read the merchants' best
+ *     sale or offer, the wiki's merchant value and his own Auction House sale, the defaults fit 1100 px, and a price
+ *     typed in a Manual cell lands in the Auction House watchlist (the values: tests/itemPrice.test.mts).
  *
  * Run: `npm run test:e2e -- inventory-tab`. `EQ_E2E_SHOTS=<folder>` takes pictures; `EQ_E2E_INVENTORY=<file>`
  * lists another export instead (pictures only, no counts checked).
@@ -53,11 +54,18 @@ let APP: ElectronApplication | null = null
 
 const HOUR = 3_600_000
 
-/** What the log knows of prices: an Auction House sale of ten Spider Silk, and two merchants' offers. */
+/**
+ * What the log knows of prices: an Auction House sale of ten Spider Silk and a merchant's lower offer for it; three
+ * offers for Minotaur Blood, the best one not taken, and a sale at a lower one; a stack of Bone Chips sold, priced for
+ * one by the offer before it.
+ */
 function prices(log: FixtureLog): void {
   const now = Date.now()
   log.appendAt(new Date(now - 30 * HOUR), 'Your Auction House listing of Spider Silk x10 sold for 50 platinum. After commission, 47 platinum has been sent to your parcels.')
   log.appendAt(new Date(now - 29 * HOUR), "Klok Koglin told you, 'I'll give you 2 gold per Spider Silk'", "Klok Koglin told you, 'I'll give you 1 platinum 5 gold for the Minotaur Blood.'")
+  log.appendAt(new Date(now - 28 * HOUR), "Klok Sass told you, 'I'll give you 2 platinum 5 gold for the Minotaur Blood.'")
+  log.appendAt(new Date(now - 27 * HOUR), "Klok Koglin told you, 'I'll give you 2 platinum for the Minotaur Blood.'", 'You receive 2 platinum from Klok Koglin for the Minotaur Blood(s).')
+  log.appendAt(new Date(now - 26 * HOUR), "Klok Koglin told you, 'I'll give you 3 copper per Bone Chips'", 'You receive 6 copper from Klok Koglin for the Bone Chips(s).')
 }
 
 /** A picture of the hidden window (docs/community/agent/WORKFLOW.md, "Screenshots of the hidden app"), at `width` x 860 when given. */
@@ -146,36 +154,76 @@ async function stepMarks(p: Page): Promise<void> {
   check('pressed again the mark goes', off === 'Marked junk (0)', off)
 }
 
-/** The Price column: the log's sale and offers, and a price typed in place. */
-async function stepPrice(p: Page): Promise<void> {
-  const cell = (name: string) => rowOf(p, name).locator(at('inventory-price'))
-  const reads = (name: string, want: RegExp): Promise<string> => settle(() => cell(name).innerText(), (t) => want.test(t), { timeoutMs: 15_000 })
-  const silk = await reads('Spider Silk', /^5p\s*sold$/)
-  check("the sale beats the merchant's lower offer", /^5p\s*sold$/.test(silk), silk)
-  const blood = await reads('Minotaur Blood', /^1\.5p\s*vendor$/)
-  check("a merchant's offer, with no sale", /^1\.5p\s*vendor$/.test(blood), blood)
-  check('no price, nothing drawn', (await cell('Spacious Rucksack').innerText()).trim() === '')
-  await shoot(p, '4-price', 1100)
-  await shoot(p, '4-price', 1600)
+/** The window's content at `width` x 860. */
+async function sized(p: Page, width: number): Promise<void> {
+  if (APP === null) return
+  const win = await APP.browserWindow(p)
+  await win.evaluate((w, size) => w.setContentSize(size, 860), width)
+}
+
+/** The columns picker: each named column pressed once (on to off, or off to on). */
+async function pick(p: Page, cols: readonly string[]): Promise<void> {
+  await p.click(at('inventory-columns-toggle'))
+  for (const c of cols) await p.click(at(`inventory-columns-option-${c}`))
+  await p.keyboard.press('Escape')
+}
+
+/** Each header's drawn width, `Vendor 60`, and how far the list scrolls sideways. */
+async function widths(p: Page): Promise<{ heads: string; over: number }> {
+  const heads = await p.$$eval(`${at('inventory-table')} thead th`, (ths) => ths.map((th) => `${(th as HTMLElement).innerText.trim() || '-'} ${String(Math.round(th.getBoundingClientRect().width))}`).join(', '))
   const over = await p.$eval(at('inventory-list'), (el) => el.scrollWidth - el.clientWidth)
-  check('at 1600 the table needs no sideways scroll', over <= 0, String(over))
-  await cell('Bone Chips').click()
+  return { heads, over }
+}
+
+/** The four price columns: each its own source, the defaults at 1100 px, a price typed in place. */
+async function stepPrice(p: Page): Promise<void> {
+  await pick(p, ['ac'])
+  const cell = (name: string, col: string) => rowOf(p, name).locator(at(`inventory-price-${col}`))
+  const reads = async (name: string, col: string, want: string): Promise<boolean> => {
+    const got = await settle(() => cell(name, col).innerText().then((t) => t.trim()), (t) => t === want, { timeoutMs: 15_000 })
+    return check(`${col} of ${name} reads ${want || 'nothing'}`, got === want, got)
+  }
+  check('Vendor and Manual are on by default, Wiki and Bazaar are not', (await countOf(p, at('inventory-sort-vendor'))) === 1 && (await countOf(p, at('inventory-sort-manual'))) === 1 && (await countOf(p, at('inventory-sort-wiki'))) === 0 && (await countOf(p, at('inventory-sort-bazaar'))) === 0)
+  await reads('Minotaur Blood', 'vendor', '2.5p')
+  await reads('Spider Silk', 'vendor', '0.2p')
+  await reads('Bone Chips', 'vendor', '3c')
+  await reads('Spacious Rucksack', 'vendor', '')
+  const hover = (await cell('Minotaur Blood', 'vendor').getAttribute('title')) ?? ''
+  check('the Vendor hover names the best sale and the best offer', hover.includes('Most a merchant paid you for one: 2p') && hover.includes('Most a merchant offered for one: 2.5p'), hover)
+  console.log(`vendor hover: ${hover.replace(/\n/g, ' | ')}`)
+  await sized(p, 1100)
+  const small = await settle(() => widths(p), (w) => w.over <= 0, { timeoutMs: 5_000 })
+  console.log(`1100 default columns: ${small.heads}; over ${String(small.over)}`)
+  check('at 1100 the default table needs no sideways scroll', small.over <= 0, String(small.over))
+  await shoot(p, '7-vendor-defaults', 1100)
+  await pick(p, ['wiki', 'bazaar'])
+  await reads('Minotaur Blood', 'wiki', '4p')
+  await reads('Cloak of Flames', 'wiki', '51.4p')
+  await reads('Cloak of Flames', 'vendor', '')
+  await reads('Spider Silk', 'bazaar', '5p')
+  check('the Auction House sale is Bazaar, never Vendor', (await cell('Spider Silk', 'vendor').innerText()).trim() === '0.2p')
+  await sized(p, 1600)
+  const wide = await settle(() => widths(p), (w) => w.over <= 0, { timeoutMs: 5_000 })
+  console.log(`1600 all four: ${wide.heads}; over ${String(wide.over)}`)
+  check('at 1600 all four need no sideways scroll', wide.over <= 0, String(wide.over))
+  await shoot(p, '7-vendor-all', 1600)
+  await cell('Bone Chips', 'manual').click()
   await p.fill(at('inventory-price-input'), '2.5k')
-  await shoot(p, '5-price-edit', 1100)
+  await shoot(p, '7-vendor-manual-edit', 1100)
   await p.keyboard.press('Enter')
-  const chips = await reads('Bone Chips', /^2,500p\s*yours$/)
-  check('a typed price is drawn as yours', /^2,500p\s*yours$/.test(chips), chips)
-  const hover = (await cell('Bone Chips').getAttribute('title')) ?? ''
-  check('the hover has the stack', hover.includes('27 of them: 67,500p'), hover)
+  await reads('Bone Chips', 'manual', '2,500p')
+  check('a typed price is Manual only', (await cell('Bone Chips', 'vendor').innerText()).trim() === '3c')
+  const stack = (await cell('Bone Chips', 'manual').getAttribute('title')) ?? ''
+  check('the hover has the stack', stack.includes('27 of them: 67,500p'), stack)
   const stored = await p.evaluate(async () => (await window.eq.getBazaarWatch()).entries.map((w) => `${w.item}|${String(w.tier)}|${String(w.price)}`))
   check('…kept in the Auction House watchlist', stored.includes('Bone Chips|0|2500'), stored.join(', '))
-  await shoot(p, '6-price-typed', 1100)
-  await shoot(p, '6-price-typed', 1600)
-  await cell('Bone Chips').click()
+  await cell('Bone Chips', 'manual').click()
   await p.fill(at('inventory-price-input'), '9k')
   await p.keyboard.press('Escape')
-  const kept = await reads('Bone Chips', /^2,500p\s*yours$/)
-  check('Escape leaves the price as it was', /^2,500p\s*yours$/.test(kept) && (await countOf(p, at('inventory-price-input'))) === 0, kept)
+  const kept = await reads('Bone Chips', 'manual', '2,500p')
+  check('Escape leaves the price as it was', kept && (await countOf(p, at('inventory-price-input'))) === 0)
+  await pick(p, ['wiki', 'bazaar'])
+  check('Wiki and Bazaar hide again', (await countOf(p, at('inventory-sort-wiki'))) === 0 && (await countOf(p, at('inventory-sort-bazaar'))) === 0)
 }
 
 async function stepDoors(p: Page): Promise<void> {

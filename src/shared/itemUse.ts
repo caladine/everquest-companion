@@ -49,6 +49,8 @@ export interface ItemRowFacts {
   flags: string[]
   eras: Era[]
   drops: ItemRowDrop[]
+  /** the page's `|merchant_value`, in copper (0: `absolutely nothing`); absent when the page gives none */
+  merchantValue?: number
 }
 
 /** The use buttons, in order. */

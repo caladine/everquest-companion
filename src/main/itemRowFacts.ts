@@ -134,6 +134,10 @@ function materialOf(key: string, record: Omit<ItemKnowledge, 'cached'> | null): 
   }
 }
 
+/** The page's `|merchant_value` (the Inventory tab's Wiki price), when it gives one. */
+const merchantValueOf = (record: Omit<ItemKnowledge, 'cached'> | null): Pick<ItemRowFacts, 'merchantValue'> =>
+  record?.merchantValue === undefined ? {} : { merchantValue: record.merchantValue }
+
 /** One name's facts. */
 function factsOf(name: string): ItemRowFacts {
   const base = itemBaseName(name)
@@ -152,7 +156,8 @@ function factsOf(name: string): ItemRowFacts {
     ...(record?.summary === undefined ? {} : { note: record.summary }),
     ...facts,
     eras: itemMarks([base])[base]?.eras ?? [],
-    drops: dropsOf(base, record)
+    drops: dropsOf(base, record),
+    ...merchantValueOf(record)
   }
 }
 

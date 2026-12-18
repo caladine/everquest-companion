@@ -8,7 +8,7 @@
 //     price (someone wants it; the price is a conversation); with no price set, any WTB.
 // Either, both or neither: with neither the item is only watched (the My watchlist filter).
 // A watch also keeps the player's own price for one, the one he would list it at (`price`, owner 2026-12-17:
-// "or the user types the price in"): typed on the Inventory tab's Price column or in the watch panel, one store
+// "or the user types the price in"): typed in the Inventory tab's Manual column or in the watch panel, one store
 // for both, and it alerts on nothing.
 // What an alert sounds and looks like is not here: it fires the 'bazaarWatch' app signal, and the
 // Alerts tab's "Bazaar watchlist match" alert says it, like any other alert.
