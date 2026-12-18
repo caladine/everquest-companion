@@ -25,6 +25,7 @@ import { hydrateQuestPack } from '../src/shared/quests/questPackCodec'
 import { questItemsNeeded, questStillToGet } from '../src/shared/quests/questPlan'
 import { decodeTickKey, encodeTickKey } from '../src/shared/quests/questProgressKeys'
 import { setTicks } from '../src/shared/quests/questProgressStore'
+import { questWithShortcuts } from '../src/shared/quests/questShortcut'
 import { EMPTY_QUEST_EVIDENCE, EMPTY_QUEST_PROGRESS, type QuestEvidence } from '../src/shared/quests/types'
 import type { QuestEntry } from '../src/shared/types'
 
@@ -74,20 +75,34 @@ const pressed = (g: QuestGraph, at: QuestGraphNode, ticks: Record<string, boolea
   return s.ticks
 }
 
+/** How many steps the long way to the robe is, counted by another route: the steps a press on the kill brings into view
+ *  (the robe and all under it). It moves with the wiki (2026-12-18: the sewing kit both combines are made in, 12 to 13), so
+ *  the tests below say it from this and a floor, never a pin: the intent kept is that the box and its other way name the
+ *  same, whole run. */
+function longWay(): number {
+  const g = graph([MONK])
+  const seen = new Set(g.nodes.map((n) => n.key))
+  const quest = graph([MONK], { ticks: pressed(g, kill(g)) })
+  const n = quest.nodes.filter((x) => !seen.has(x.key)).length
+  assert.ok(n >= 12, `the long way is ${String(n)} steps`)
+  return n
+}
+
 test('the Monk Epic: the kill stands alone for the robe, and no step, count or table asks for the long way', () => {
   const g = graph([MONK])
   const k = kill(g)
+  const long = String(longWay())
   assert.deepEqual([k.lines, k.need, k.optional], [['Kill Brother Zephyl · 1 more', 'Robe of the Lost Circle', 'The Rathe Mountains · L61'], 1, undefined])
   for (const gone of [ROBE, BAND, 'q:Monk Sash Quests', 'i:needle of the void', 'i:the idol', 'i:silk swatch']) assert.equal(g.byKey.has(gone), false, gone)
-  assert.deepEqual(questWayLines(k).map((l) => l.text), ['Replaces 12 quest steps', 'Faction hit unknown, /con first', 'or do the quest, 0 of 12 steps done'])
-  assert.equal(questWayLines(k, true).at(-1)?.text, 'or do the quest, 0 of 12 done')
+  assert.deepEqual(questWayLines(k).map((l) => l.text), [`Replaces ${long} quest steps`, 'Faction hit unknown, /con first', `or do the quest, 0 of ${long} steps done`])
+  assert.equal(questWayLines(k, true).at(-1)?.text, `or do the quest, 0 of ${long} done`)
   assert.equal(questStepCount(g).total, g.nodes.length)
   const rows = [...questItemsNeeded(g, [], PACK.items), ...questStillToGet(g, [], PACK.items)].map((r) => r.item)
   assert.ok(rows.includes('Robe of the Lost Circle') && !rows.some((i) => ['Purple Headband', 'The Idol', 'Silk Swatch', 'Needle of the Void'].includes(i)), rows.join(', '))
   const tile = questNextSteps(g, { items: PACK.items, npcs: PACK.npcs }, 3).find((t) => t.key === k.key)
-  assert.deepEqual([tile?.text, tile?.way, tile?.whom], ['Robe of the Lost Circle: kill Brother Zephyl or Brother Qwinn', 'Replaces 12 quest steps · level 61 · faction hit unknown, /con first', ['Brother Zephyl', 'Brother Qwinn']])
+  assert.deepEqual([tile?.text, tile?.way, tile?.whom], ['Robe of the Lost Circle: kill Brother Zephyl or Brother Qwinn', `Replaces ${long} quest steps · level 61 · faction hit unknown, /con first`, ['Brother Zephyl', 'Brother Qwinn']])
   const row = questOverlayRows({ graph: g, standings: {}, ticks: {}, full: false, loading: false, npcs: PACK.npcs, recent: [], items: PACK.items }).find((r) => r.key === k.key)
-  assert.deepEqual([row?.verb, row?.warns], ['Kill Brother Zephyl or Brother Qwinn for Robe of the Lost Circle', ['Replaces 12 quest steps · Faction hit unknown, /con first']])
+  assert.deepEqual([row?.verb, row?.warns], ['Kill Brother Zephyl or Brother Qwinn for Robe of the Lost Circle', [`Replaces ${long} quest steps · Faction hit unknown, /con first`]])
 })
 
 test('a press shows the quest instead, the same press on its box goes back, and a pick is kept by page id', () => {
@@ -112,7 +127,7 @@ test('a press shows the quest instead, the same press on its box goes back, and 
 test('progress on the quest is said on the kill, never switched to; a robe made is a robe had; ticks off the graph are kept', () => {
   const ticks = { [`${MONK}|i:needle of the void`]: true }
   const g = graph([MONK], { ticks, held: { 'the idol': 1 } })
-  assert.deepEqual(kill(g).ways?.others.map((o) => o.words), ['or do the quest, 4 of 12 steps done'], 'the needle, the two steps it covers, the idol')
+  assert.deepEqual(kill(g).ways?.others.map((o) => o.words), [`or do the quest, 4 of ${String(longWay())} steps done`], 'the needle, the two steps it covers, the idol')
   assert.deepEqual(questOldSteps({ ...EMPTY_QUEST_PROGRESS, ticks }, g, [MONK]), [], 'a tick on the way not shown is no old step')
   const made = graph([MONK], { ticks: { [`${MONK}|${ROBE}`]: true } })
   assert.equal(must(made.byKey, ROBE).state, 'done')
@@ -258,4 +273,24 @@ test('a mark whose line lost the page\'s word: only where the page was read', ()
   assert.equal(sword.optionalSteps, 6, 'the notes')
   assert.ok(sword.nodes.some((n) => n.item === "Nobleman's Bag"), 'the bag is needed, whatever its mark')
   assert.equal(graph(['Terrorantula Quest']).optionalSteps, undefined)
+})
+
+test("the heading's kill written out as a step of its own part is the shortcut, never a second way beside it", () => {
+  // 2026-12-18, the AI review of the Monk Epic wrote the heading's line as the part's first step: the robe was then asked
+  // for twice (Brother Balatin, "Robe of the Lost Circle ×2") and the kill no longer stood alone
+  const part = 'Kill Brother Zephyl or Brother Qwinn and loot Robe of the Lost Circle OR perform the following sub-quest'
+  const steps = [
+    { id: 'k', order: 0, part, kind: 'kill' as const, npc: 'Brother Zephyl', receives: ['Robe of the Lost Circle'], text: 'Kill Brother Zephyl and loot Robe of the Lost Circle' },
+    { id: 'a', order: 1, part, kind: 'get' as const, needs: [{ item: 'Purple Headband' }], text: 'Obtain Purple Headband via quests.' },
+    { id: 'b', order: 2, part, kind: 'craft' as const, needs: [{ item: 'Shadow Silk' }], receives: ['Robe of the Lost Circle'], text: 'Combine ... to make Robe of the Lost Circle' },
+    { id: 'c', order: 3, part: 'Next', kind: 'give' as const, npc: 'Brother Balatin', gives: [{ item: 'Robe of the Lost Circle' }], text: 'Turn in the robe' }
+  ]
+  const out = questWithShortcuts(steps)
+  assert.deepEqual(out.map((x) => x.id), ['a', 'b', 'a~or', 'c'], 'the written kill gives way; the shortcut keeps the id it had without it')
+  assert.deepEqual([out[2].kind, out[2].npc, out[2].optional, out[2].receives], ['kill', 'Brother Zephyl', true, ['Robe of the Lost Circle']])
+  // a kill of another mob, or of another item, in that part is a step of its own
+  const other = [{ ...steps[0], npc: 'Brother Balatin' }, ...steps.slice(1)]
+  assert.deepEqual(questWithShortcuts(other).map((x) => x.id), ['k', 'a', 'b', 'k~or', 'c'])
+  // no other step of the part makes the item: the written kill is the only way, and stays
+  assert.ok(questWithShortcuts([steps[0], steps[1], steps[3]]).some((x) => x.id === 'k'))
 })
