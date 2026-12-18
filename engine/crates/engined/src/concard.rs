@@ -127,6 +127,8 @@ pub fn card(ev: &ConEvent, knowledge: &dyn Knowledge) -> Option<ConCardMessage> 
         // the verdict means is the app's to draw, from the words.
         faction: present(&ev.faction),
         difficulty: present(&ev.difficulty),
+        // Absent rather than false, as `rare` is.
+        loot_locked: ev.loot_locked.then_some(true),
         chips: chips(),
         spell_data: false,
     })
@@ -153,6 +155,7 @@ mod tests {
             zone: Some("Nagafen's Lair".to_owned()),
             faction: "scowls".to_owned(),
             difficulty: "looks like quite a gamble.".to_owned(),
+            loot_locked: false,
         }
     }
 
@@ -200,6 +203,23 @@ mod tests {
         assert_eq!(a.id, b.id);
         // …and the display name is untouched by any of it.
         assert_eq!(a.name, "Innoruuk`s Chosen");
+    }
+
+    /// The owner's con that drew nothing (2026-12-17, Lake of Ill Omen): `*Xenevorash ... (Lvl: 65)
+    /// (loot locked)`. The star is the game's named-mob mark: the card keys and finds the page
+    /// without it, and draws the name as the line printed it, with the loot-locked tail.
+    #[test]
+    fn a_starred_loot_locked_mob_gets_its_pages_card() {
+        use fold::knowledge::Knowledge;
+        let mut ev = con("*Xenevorash");
+        ev.loot_locked = true;
+        let starred = card(&ev, &*corpus()).expect("a card");
+        assert_eq!(starred.id, "xenevorash");
+        assert_eq!(starred.name, "*Xenevorash");
+        assert_eq!(starred.loot_locked, Some(true));
+        assert!(corpus().known_mob("*Xenevorash"), "the catalog's Xenevorash");
+        let plain = card(&con("a sand giant"), &*corpus()).expect("a card");
+        assert_eq!(plain.loot_locked, None, "absent rather than false");
     }
 
     #[test]

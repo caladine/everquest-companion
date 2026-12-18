@@ -178,3 +178,18 @@ test('the real files: The Torrid Corruptor, Kill Lord Grimrot ticks from the own
   assert.equal(kill(evidence({ held }))?.why, 'loot', 'the drops held: done with no kill row (owner, 2026-12-05)')
   assert.equal(kill(evidence({ held, loot: corpseLoot }))?.why, 'corpse', "the log's corpse speaks first")
 })
+
+// The game stars a named or quest mob on every line about it (owner's log, 2026-12-17, the Monk epic's
+// `Kill Deep`): `You have slain *Deep!`, `--You have looted a X from *Trunt's corpse.--`. The step names
+// the mob without the star, and the star is no part of the key either side joins on.
+test('a starred kill and a starred corpse meet the step that names the mob without the star', () => {
+  const starredKills = { ...petKills, killCredit: [0, 0], killNames: ['*Lord Grimrot pet', '*Lord Grimrot'] }
+  assert.deepEqual(Object.keys(creditedKillsFrom(starredKills)).sort(), ['lord grimrot', 'lord grimrot pet'])
+  const killed = must(graph(evidence({ kills: starredKills, held: SCYTHE })).byKey, KILL)
+  assert.equal(killed.state, 'done')
+  assert.equal(killed.why, 'kill')
+  const starredLoot = corpseLoot.map((l) => ({ ...l, source: '*Lord Grimrot' }))
+  const looted = must(graph(evidence({ loot: starredLoot, held: { 'pestilence scythe': 2 } })).byKey, KILL)
+  assert.equal(looted.state, 'done')
+  assert.equal(looted.why, 'corpse')
+})

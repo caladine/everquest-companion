@@ -8,7 +8,7 @@
 // schema edit that lands without regenerating turns tests/protocolSchema.test.mts red on the
 // TypeScript side and the protocol-codegen staleness test red on the Rust side.
 //
-// schema-digest: sha256:1ef88419afb859bdbd3cf02fe08733b9734349333462e5af6a06a496ac8693ec
+// schema-digest: sha256:bcc80d5222c62ede418fc7ce11ce613414a1846fc525382858ceda0781512d66
 
 /**
  * Anything that can travel the wire, in either direction. The transport adapters are generic over exactly this: a transport moves ProtocolMessages and knows nothing else about the protocol.
@@ -1648,6 +1648,10 @@ export interface ConCardMessage {
    * The ` - a rare creature - ` infix was on the line. Absent rather than false when it was not, which is the shape the app's payload has.
    */
   rare?: boolean
+  /**
+   * The line ended ` (loot locked)`, the game's tail on a starred named mob's con (`*Deep scowls at you, ... (Lvl: 58) (loot locked)`). Absent rather than false when it did not, as `rare` is.
+   */
+  lootLocked?: boolean
   /**
    * The faction rung the line printed (`scowls`, `threatening`, `amiably`, `ally`, ...), the parser's 1:1 key for the phrase, never inferred. Absent when the event carried none. The card shows it so a player chatting in another window still sees their standing (upstream issue #75).
    */

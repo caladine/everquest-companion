@@ -4,7 +4,7 @@
 use super::{
     base_of, id_key, MobHistory, RespawnModule, RespawnRow, RespawnWatchPref, SHARED_NAME_FLOOR_MS,
 };
-use crate::modules::respawn_wiki::{floor_of, resolve_respawn, wiki};
+use crate::modules::respawn_wiki::{floor_of, resolve_respawn, wiki_row};
 
 impl RespawnModule {
     /// Every history entry of these mob keys as a row, as if each mob were watched with no time of
@@ -36,7 +36,7 @@ impl RespawnModule {
     /// One history entry as the row this watch would give it.
     pub(super) fn row_with(&self, h: &MobHistory, watch: &RespawnWatchPref) -> RespawnRow {
         let custom_ms = watch.custom_sec.map(|s| s * 1000);
-        let wiki_row = wiki().get(&h.key);
+        let wiki_row = wiki_row(&h.key);
         let wiki_ms = wiki_row.and_then(|w| w.seconds).map(|s| s * 1000);
         // A shared name's short gaps are two spawns mixed (owner, 2026-11-09): only the gaps of ten
         // minutes or more count, and the lowest of those is the estimate.

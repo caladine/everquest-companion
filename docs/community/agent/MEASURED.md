@@ -762,6 +762,16 @@ that has only AC gives the rate past the AC cap and the units the cap is in.
   Zahal the Vile, every guard): its absence says nothing of named. Often on `a`/`an` names (A Spectral
   Handmaiden, a ghoul sage). One name can be both (`a death beetle`: plain in Unrest, marked in
   Nagafen's Lair). Code: `shared/planner/namedVerdict.ts`.
+- **A leading `*` on a mob name, and `(loot locked)` on its con** (2026-12-17, owner's logs and
+  archives Aug 12 to Dec 17): the game stars some named and quest mobs (`*Deep`, `*Trunt`,
+  `*Xenevorash`, `*General V`ghera`, `*Guard Willia`, `*Miragul`, `*Inte Akera`) on EVERY line about
+  them: the con, combat (`You punch *Deep for 67 points of damage.`), `You have slain *Deep!`,
+  `*Trunt has been slain by Malkil!`, `--You have looted a Trunt's Head from *Trunt's corpse.--`,
+  `... from *Vorash's corpse and stored it in your currency`, corpse speech. A starred mob's con ends
+  `(Lvl: N) (loot locked)`: every such line is a starred mob's (25 in the live log on 2026-12-17,
+  against about 3,900 cons that end at `(Lvl: N)`); before this the parser read none of them. No wiki title or quest step carries the star, so `mobKey` / `consider::mob_key` drop
+  it (the join key) while the display keeps it, which also keeps a one-word named mob from reading as
+  a player (`is_player_shaped_name`). The con's `lootLocked` flag rides the event and the con card.
 - **Faction:** the log prints numeric receipts (`has been adjusted by N`) and cap lines
   (`could not possibly get any better/worse`), no classic better/worse wording.
   `/outputfile faction` (singular) writes `<Char>_<server>-<CLASS>-Factions.txt` in the install

@@ -286,6 +286,12 @@ export interface ConCardPayload {
   spellData: boolean
   /** The factions a kill of this mob moves, as its wiki page states them (owner, 2026-10-23). */
   killHits?: ConCardKillHit[]
+  /** The line ended ` (loot locked)`, the game's tail on a starred named mob's con (`*Deep`). */
+  lootLocked?: true
+  /** The app's mob catalog holds no page for this name (owner, 2026-12-17: "we should show the con
+   *  card with just 'unknown mob' or something so the user knows"). The card still draws what the
+   *  line said and says so in one quiet line. Absent for a mob the catalog knows. */
+  unknown?: true
 }
 
 /** One faction a kill moves: `+10`, `-30..-10`, or `-`/`+` when the page states no amount. */
@@ -319,6 +325,11 @@ function hitAmount(stored: string | undefined): Pick<ConCardKillHit, 'amount' | 
 }
 
 /** What killing this mob does to the player's factions, off its catalog entry; absent when the page names none. */
+/** What the catalog's entry (or its absence) puts on the card: the kill hits, or the unknown mark. */
+export function conCardCatalogFacts(found: object | null | undefined): Pick<ConCardPayload, 'killHits' | 'unknown'> {
+  return found === null || found === undefined ? { unknown: true } : conCardKillHits(found)
+}
+
 export function conCardKillHits(found: object | null | undefined): Pick<ConCardPayload, 'killHits'> {
   const entry = found as KillHitSource | null | undefined
   const names = entry?.factions ?? []

@@ -1452,6 +1452,8 @@ export interface ConsiderEvent extends LogEventBase {
   faction: ConsiderFaction
   /** the difficulty clause, VERBATIM (gendered variants preserved). See considerDifficultyShort. */
   difficulty: string
+  /** the line ended ` (loot locked)`: a starred named mob (`*Deep`). Absent when it did not. */
+  lootLocked?: true
 }
 
 // ---------------------------------------------------------------------------
