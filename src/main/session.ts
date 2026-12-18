@@ -42,6 +42,7 @@ import { baseName } from '../shared/outputs/baseline'
 import { loadInventory } from './inventory/parseInventory'
 import { movedRuleFor } from './inventory/logOutflow'
 import { loadAchievements, loadFactions, watchOutputKind, type OutputKindWatch } from './outputs'
+import { followSpellbook } from './outputs/spellbookWatch'
 import { sendWorldRebuilt } from './worldRebuilt'
 import {
   clearActiveLogPath,
@@ -215,6 +216,7 @@ export async function applyEqDirChange(): Promise<EqConfig> {
     achievementsWatch = null
     factionsWatch?.close()
     factionsWatch = null
+    followSpellbook(null, () => false)
     character = null
     // The saved pick goes with it, or the next launch would start from the log just left behind.
     clearActiveLogPath()
@@ -504,6 +506,9 @@ function attachCharacter(ref: CharacterRef): void {
   // The third graduated kind (factions), same two steps.
   loadFactionsNow(ref, 'startup')
   startFactionsWatch(ref)
+
+  // The spellbook export is read by its readers on demand (lib/useSpellbookDump.ts); main only follows it and says so.
+  followSpellbook({ name: ref.name, server: ref.server }, () => character?.logPath === ref.logPath)
 }
 
 /**
@@ -728,6 +733,7 @@ export function stopSession(): void {
   inventoryWatch?.close()
   achievementsWatch?.close()
   factionsWatch?.close()
+  followSpellbook(null, () => false)
   stopWatchingForFirstLog()
   stopWatchingForQuietSwitch()
 }

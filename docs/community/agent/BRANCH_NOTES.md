@@ -11085,3 +11085,19 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
 - The door from elsewhere: `lib/currenciesLink.tsx` (context, published in appLinks) `rememberFilter('inventory',
   'place', CURRENCY_LANE)` then `openViewBack('inventory')`. The old sort key `TABLE_SORT_KEYS.lootCurrencies` is left
   unused (a stored pref nobody reads).
+
+## The Spellbook follows its export, and its Columns picker (2026-12-17, branch `spellbook-1217`; requirements/spell-upgrades.md)
+
+- The export was read only on mount, Refresh and a character switch (`lib/useSpellbookDump.ts`), so the chips woke only
+  when a tab switch remounted the view ("after clicking around"). Main follows the file now
+  (`main/outputs/spellbookWatch.ts`, the registry's `watchOutputKind('spellbook')`, armed in `session.ts attachCharacter`,
+  closed with the other kinds) and pushes `IPC.onSpellbookChanged` (no payload) to the main window; every
+  `useSpellbookDump` asks `mapsSpellbook` again. Main stores nothing. Overlays have no `getSpellbook`, so the push is
+  `sendToMain` only. Startup is the app-wide `SpellOfferWatcher`'s mount.
+- e2e: `logFixture.writeSpellbookDump(installDir, fixture, cls)` stages `<Name>_<server>-<CLS>-Spellbook.txt` with a fresh
+  mtime; the watcher sees it in about a second.
+- Columns: `spells/spellbookColumns.ts` (pure; `eq.spells.columns`), the row and its cells moved to `SpellbookRow.tsx`
+  (`CELLS` by column id; SpellbookView was at the 400-code-line ceiling). `SpellRow` takes the view's memoised `shown`
+  list, so its memo still holds. The fit runs over the picked columns only (`useSpellbookColumns().fitCols`, one identity
+  per pick). At 1100 px with the nav rail open the pane is 824 px: Line max 170, Grants max 140 (the flex column, its
+  floor only) make the default five 802 px.
