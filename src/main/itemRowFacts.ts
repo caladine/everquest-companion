@@ -7,6 +7,7 @@ import type { ItemKnowledge, ItemQuestUse, PoskyData } from '../shared/types'
 import type { ItemRowDrop, ItemRowFacts } from '../shared/itemUse'
 import { noteSaysSomething } from '../shared/itemUse'
 import { itemBaseName, itemTierFromName, statLabel, type ItemStatBlock } from '../shared/itemStats'
+import { isClassAbbr } from '../shared/classCombo'
 import { scaleStatBlock, upgradeStateForTier, withPenaltyRule } from '../shared/itemUpgrade'
 import { withUpgradeRule } from '../shared/itemNotUpgradeable'
 import { mergeItemSources, sourceItemKey } from '../shared/itemSources'
@@ -90,13 +91,20 @@ function blockAt(name: string, k: Omit<ItemKnowledge, 'cached'>): ItemStatBlock 
   return scaleStatBlock(ruled, upgradeStateForTier(itemTierFromName(name)))
 }
 
+/** The page's class list as class codes, only when every entry is one (not ALL, NONE or a misspelt token). */
+function wearers(block: ItemStatBlock): Pick<ItemRowFacts, 'classes'> {
+  const list = block.classes ?? []
+  return list.length > 0 && list.every(isClassAbbr) ? { classes: [...list] } : {}
+}
+
 /** The numbers and words a column shows. */
-function blockFacts(block: ItemStatBlock | undefined): Pick<ItemRowFacts, 'slot' | 'ac' | 'dmg' | 'delay' | 'stats' | 'flags'> {
+function blockFacts(block: ItemStatBlock | undefined): Pick<ItemRowFacts, 'slot' | 'classes' | 'ac' | 'dmg' | 'delay' | 'stats' | 'flags'> {
   if (block === undefined) return { flags: [] }
   const stats = [...block.stats, ...block.saves].map((s) => `${statLabel(s.key)} ${s.value}`).join(', ')
   return {
     flags: block.flags,
     ...(block.slot === undefined ? {} : { slot: block.slot }),
+    ...wearers(block),
     ...(block.ac === undefined ? {} : { ac: block.ac }),
     ...(block.dmg === undefined ? {} : { dmg: block.dmg }),
     ...(block.atkDelay === undefined ? {} : { delay: block.atkDelay }),

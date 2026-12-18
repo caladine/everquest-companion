@@ -18,11 +18,14 @@
 // last filed export shown beside it. Two loadouts with the same classes stay two.
 //
 // WARNINGS, never silence: a snapshot's age is always shown, and `staleReason` says when it is older than an
-// unfiled export of the same classes or older than STALE_DAYS; a loadout with no export filed says so.
+// unfiled export of the same classes or older than the player's stale setting (STALE_DAYS until set); a loadout with no
+// export filed says so. The whole feature is marked beta (owner, 2026-12-18: "make sure it's listed as in beta").
+//
+// The guess and the class check are shared/loadoutGuess.ts.
 
 import { isClassAbbr, MAX_COMBO_SLOTS, type ClassAbbr } from './classCombo'
-import { sheetCells } from './characterSheet'
-import type { InventoryDump } from './outputs/inventory'
+import { SHEET_SLOTS } from './characterSheet'
+import { PRIMARY_ITEM_SECTION, type InventoryDump } from './outputs/inventory'
 
 /** One worn slot of an export: the sheet's cell id (`primary`, `ear1`, …) and the name as the export wrote it. */
 export interface GearSlot {
@@ -41,6 +44,8 @@ export interface WhoStated {
   at: number
   classes: ClassAbbr[]
   race?: string
+  /** not a `/who`: the class detection's classes at the export's time (the card's fallback; never stored) */
+  guessed?: true
 }
 
 /** An export not filed yet, with the `/who` row nearest before it (absent when the log tail had none). */
@@ -80,8 +85,11 @@ export const PENDING_CAP = 12
 export const LOADOUTS_CAP = 40
 /** Characters kept; the longest-unseen one goes first. */
 export const CHARACTERS_CAP = 30
-/** A snapshot older than this many days is called stale. */
+/** A snapshot older than this many days is called stale, until the player sets their own (the Loadouts list). */
 export const STALE_DAYS = 7
+/** The stale setting's bounds, in days. */
+export const STALE_DAYS_MIN = 1
+export const STALE_DAYS_MAX = 365
 const DAY_MS = 86_400_000
 const SLOTS_CAP = 40
 const NAME_MAX = 40
@@ -91,10 +99,31 @@ export const classKey = (classes: readonly string[]): string => [...classes].sor
 /** Classes as the `/who` row spells them. */
 export const classLabel = (classes: readonly string[]): string => classes.join('/')
 
-/** An export's worn slots at its time: every grid cell that holds something, then anything worn the grid has no cell for. */
+/** An exaltation's or an ornament's name suffix, as the export writes it. */
+const GEM = / \((Exaltation|Ornamentation)\)$/
+
+/** A socket slot is `<cell>/<socket index>` (`head/7`); an item slot is the cell id alone. */
+export const isSocketSlot = (slot: string): boolean => slot.includes('/')
+
+/**
+ * An export's worn slots at its time: every equipment row of the `Location` table that holds something, by the sheet's
+ * cell id (`ear1`, `primary`; a token the sheet has no cell for keeps `<token>#<n>`, as `sheetCells` names it), then
+ * each exaltation or ornament socketed in it as `<cell>/<socket>` (owner, 2026-12-18: "everything that is specific to
+ * that loadout that is an equiped item like gear or exaltations").
+ */
 export function wornSnapshot(dump: InventoryDump, at: number): GearSnapshot {
-  const { cells, unplaced } = sheetCells(dump)
-  const slots = [...cells, ...unplaced].flatMap((c) => (c.item === null ? [] : [{ slot: c.id, name: c.item.name }]))
+  const slots: GearSlot[] = []
+  const seen = new Map<string, number>()
+  for (const e of dump.items) {
+    if (e.section !== PRIMARY_ITEM_SECTION || e.path.length !== 0 || e.place.kind !== 'equip') continue
+    const token = e.place.raw
+    const nth = seen.get(token) ?? 0
+    seen.set(token, nth + 1)
+    if (e.empty) continue
+    const cell = SHEET_SLOTS.find((c) => c.token === token && c.nth === nth)?.id ?? `${token}#${String(nth)}`
+    slots.push({ slot: cell, name: e.name })
+    for (const c of e.children) if (!c.empty && GEM.test(c.name)) slots.push({ slot: `${cell}/${String(c.path[c.path.length - 1] ?? 0)}`, name: c.name })
+  }
   return { at, slots }
 }
 
@@ -280,65 +309,39 @@ export function forgetGear(state: LoadoutGearState, what: { loadout?: string; pe
 
 // ---- the guess, the warnings, the tags -----------------------------------------------------------------------
 
-/** The key an item is matched on across the export and the Inventory tab: its name with its ` +N`, lowercased. */
+/**
+ * The key an item is matched on across the export and the Inventory tab: its name with its ` +N` (` +0` dropped),
+ * lowercased, `*` off. An exaltation or ornament KEEPS its suffix: `X (Exaltation)` is the gem, never the item `X` it
+ * is named after, so a spare gem never reads as the worn item (nor the item as the gem).
+ */
 export function gearItemKey(name: string): string {
   let base = name.trim()
-  if (base.endsWith(' (Exaltation)')) base = base.slice(0, -' (Exaltation)'.length)
+  const gem = GEM.exec(base)
+  if (gem !== null) base = base.slice(0, gem.index)
   if (base.endsWith('*')) base = base.slice(0, -1)
   const tier = / \+(\d+)$/.exec(base)
   const n = tier === null ? 0 : Number.parseInt(tier[1], 10)
   if (tier !== null) base = base.slice(0, tier.index)
-  return (n === 0 ? base : `${base} +${String(n)}`).toLowerCase()
+  return `${n === 0 ? base : `${base} +${String(n)}`}${gem === null ? '' : ` (${gem[1]})`}`.toLowerCase()
 }
 
-/** How many of the export's worn slots hold the same item in the snapshot. */
-export function gearOverlap(exp: GearSnapshot, snap: GearSnapshot): { match: number; of: number } {
-  const bySlot = new Map(snap.slots.map((s) => [s.slot, gearItemKey(s.name)]))
-  const match = exp.slots.filter((s) => bySlot.get(s.slot) === gearItemKey(s.name)).length
-  return { match, of: exp.slots.length }
+/** The player's stale setting, as stored (a number of days as text), within its bounds; STALE_DAYS when unset or bad. */
+export function staleDaysOf(raw: string | null): number {
+  const n = raw === null ? Number.NaN : Number.parseInt(raw, 10)
+  return Number.isFinite(n) ? Math.min(STALE_DAYS_MAX, Math.max(STALE_DAYS_MIN, n)) : STALE_DAYS
 }
-
-/** The gear must match at least this share of the export's worn slots to be the guess. */
-export const GEAR_MATCH_SHARE = 0.6
-
-/** What the pending card pre-selects, and why, in words the card shows. */
-export type LoadoutGuess =
-  | { kind: 'gear'; id: string; match: number; of: number }
-  | { kind: 'who'; id: string }
-  | { kind: 'new'; name: string }
-
-const sameRace = (a: string | undefined, b: string | undefined): boolean => a === undefined || b === undefined || a.toLowerCase() === b.toLowerCase()
 
 /**
- * The pre-selected loadout for a pending export, never a filing: (a) the loadout whose last snapshot shares the most
- * worn items slot by slot, when it shares at least GEAR_MATCH_SHARE of them and no other ties it; (b) else the one
- * loadout whose classes (and race, when both are known) are the export's `/who`'s; (c) else a new loadout named
- * after the `/who` classes, or "Loadout <n>" with none.
+ * Why a loadout's snapshot should be checked, or null: an unfiled export of the same classes is newer, or it is
+ * `staleDays` old (the player's setting).
  */
-export function guessLoadout(state: LoadoutGearState, exp: PendingExport): LoadoutGuess {
-  const scored = state.loadouts.flatMap((l) => (l.snapshot === null ? [] : [{ id: l.id, ...gearOverlap(exp, l.snapshot) }]))
-  const best = scored.reduce<(typeof scored)[number] | null>((a, b) => (a === null || b.match > a.match ? b : a), null)
-  const tied = best === null ? 0 : scored.filter((s) => s.match === best.match).length
-  if (best !== null && best.of > 0 && tied === 1 && best.match / best.of >= GEAR_MATCH_SHARE) return { kind: 'gear', id: best.id, match: best.match, of: best.of }
-  const who = exp.who
-  if (who !== undefined) {
-    const same = state.loadouts.filter((l) => l.classes.length > 0 && classKey(l.classes) === classKey(who.classes) && sameRace(l.race, who.race))
-    if (same.length === 1) return { kind: 'who', id: same[0].id }
-  }
-  const base = who === undefined ? `Loadout ${String(state.loadouts.length + 1)}` : classLabel(who.classes)
-  let name = base
-  for (let n = 2; state.loadouts.some((l) => l.name.toLowerCase() === name.toLowerCase()); n++) name = `${base} (${String(n)})`
-  return { kind: 'new', name }
-}
-
-/** Why a loadout's snapshot should be checked, or null: an unfiled export of the same classes is newer, or it is old. */
-export function staleReason(state: LoadoutGearState, l: Loadout, now: number): { kind: 'newer'; at: number } | { kind: 'old'; days: number } | null {
+export function staleReason(state: LoadoutGearState, l: Loadout, now: number, staleDays: number = STALE_DAYS): { kind: 'newer'; at: number } | { kind: 'old'; days: number } | null {
   if (l.snapshot === null) return null
   const at = l.snapshot.at
   const newer = l.classes.length === 0 ? [] : state.pending.filter((p) => p.at > at && p.who !== undefined && classKey(p.who.classes) === classKey(l.classes))
   if (newer.length > 0) return { kind: 'newer', at: Math.max(...newer.map((p) => p.at)) }
   const days = Math.floor((now - at) / DAY_MS)
-  return days >= STALE_DAYS ? { kind: 'old', days } : null
+  return days >= staleDays ? { kind: 'old', days } : null
 }
 
 /** One loadout an item is worn in. */

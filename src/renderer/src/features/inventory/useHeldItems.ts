@@ -4,7 +4,7 @@
 // player's own marks, and what is known of its price (shared/itemPrice.ts: the most merchants paid or offered and
 // his own Auction House sales from the log, the wiki's merchant value, his typed price from the Auction House watchlist).
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { collectionCarryRows } from '@shared/owned'
 import type { CarryRow } from '@shared/carryAll'
 import type { ItemRowFacts } from '@shared/itemUse'
@@ -15,7 +15,7 @@ import { useAuctionHouseSnap } from '../bazaar/useParcelReads'
 import { useCharacterSheet } from '../character/useCharacterSheet'
 import { useGearOwnership } from '../gear/useGearOwnership'
 import { useEpicOwners } from '../quests/questEpicKeepData'
-import { heldItems, judge, namesToAsk, SOCKET_LANE, withLoadouts, type HeldItem, type JudgedItem } from './heldItems'
+import { heldItems, heldTotals, judge, namesToAsk, pageName, SOCKET_LANE, withLoadouts, type HeldItem, type JudgedItem } from './heldItems'
 import { useKeepMarks, type KeepMarks } from './keepMarks'
 import { useLoadoutGear, type LoadoutGearView } from './useLoadoutGear'
 
@@ -75,6 +75,8 @@ export interface HeldItemsState {
   setPrice: (name: string, price: number | null) => void
   /** what each remembered loadout has equipped (useLoadoutGear.ts) */
   gear: LoadoutGearView
+  /** the classes that can wear an item, by the export's name, when its page lists them (the pending card's class check) */
+  classesOf: (name: string) => readonly string[] | undefined
 }
 
 export function useHeldItems(): HeldItemsState {
@@ -91,8 +93,12 @@ export function useHeldItems(): HeldItemsState {
   const watch = useBazaarWatch()
   const gear = useLoadoutGear()
   const items = useMemo(
-    () => held.map((it) => withLoadouts(priced(judge(it, facts?.get(it.item), epics, keep.marks), log, watch.list), gear.tags)),
+    () => {
+      const totals = heldTotals(held)
+      return held.map((it) => withLoadouts(priced(judge(it, facts?.get(it.item), epics, keep.marks), log, watch.list), gear.tags, totals))
+    },
     [held, facts, epics, keep.marks, log, watch.list, gear.tags]
   )
-  return { items, ready, exported: sheet !== null, judged: facts !== null && epics.size > 0, keep, setPrice: watch.setPrice, gear }
+  const classesOf = useCallback((name: string) => facts?.get(pageName(name))?.classes, [facts])
+  return { items, ready, exported: sheet !== null, judged: facts !== null && epics.size > 0, keep, setPrice: watch.setPrice, gear, classesOf }
 }

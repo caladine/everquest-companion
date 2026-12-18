@@ -192,11 +192,11 @@ function priceColumn(col: PriceColumn, setPrice: (name: string, price: number | 
 }
 
 /** The table's columns for the picker's choice: the name, the chosen ones, then the marks. */
-function useColumns(chosen: readonly HeldColumn[], keep: KeepMarks, setPrice: (name: string, price: number | null) => void, gear: LoadoutGearState): readonly CarryColumn<JudgedItem, HeldCol>[] {
+function useColumns(chosen: readonly HeldColumn[], keep: KeepMarks, setPrice: (name: string, price: number | null) => void, gear: { state: LoadoutGearState; staleDays: number }): readonly CarryColumn<JudgedItem, HeldCol>[] {
   return useMemo(
     () => [
       NAME_COLUMN,
-      ...chosen.map((c) => (c === 'use' ? USE_COLUMN : c === 'loadouts' ? loadoutsColumn(gear, Date.now()) : isPriceColumn(c) ? priceColumn(c, setPrice) : textColumn(c))),
+      ...chosen.map((c) => (c === 'use' ? USE_COLUMN : c === 'loadouts' ? loadoutsColumn(gear.state, Date.now(), gear.staleDays) : isPriceColumn(c) ? priceColumn(c, setPrice) : textColumn(c))),
       {
         id: 'mark' as const,
         label: HELD_COLUMN_LABEL.mark,
@@ -247,7 +247,7 @@ function useChips(view: HeldView, judged: boolean, loadouts: boolean): { places:
 }
 
 export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpenLoot: (item: string) => void }): JSX.Element {
-  const { items: held, ready, exported, judged, keep, setPrice, gear } = useHeldItems()
+  const { items: held, ready, exported, judged, keep, setPrice, gear, classesOf } = useHeldItems()
   const filed = hasFiledGear(gear.state)
   const fallback = defaultHeldColumns(filed)
   // the currency window's items and the tokens: a place of their own, counted everywhere (useCurrencyItems.ts)
@@ -273,7 +273,7 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
     useMemo(() => picked.filter((c): c is HeldColumn => !isCurrencyColumn(c)), [picked]),
     keep,
     setPrice,
-    gear.state
+    useMemo(() => ({ state: gear.state, staleDays: gear.staleDays }), [gear.state, gear.staleDays])
   )
   const columns = useMemo(() => withCurrencyCells(itemColumns, picked.filter(isCurrencyColumn), currencies.never), [itemColumns, picked, currencies.never])
   // The button stays while it is pressed, so a filter left on after the last loadout is forgotten (or on a character
@@ -325,7 +325,7 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
           <CountChips label="Where it is" chips={chips.places} value={here} onPick={setPlace} testId="inventory-place" all={{ label: 'Everywhere', count: view.everywhere }} />
           <CountChips label="What it is for" chips={chips.uses} value={use} onPick={(id) => setUse(id as UseFilter | null)} testId="inventory-use-chip" />
           {here === CURRENCY_LANE && <CurrencyPasteBar never={currencies.never} />}
-          <PendingExports gear={gear} />
+          <PendingExports gear={gear} classesOf={classesOf} />
           {filed && <LoadoutsNote />}
           <CarryTable
             testId="inventory"

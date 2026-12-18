@@ -409,10 +409,11 @@ async function stepDoors(p: Page): Promise<void> {
  */
 async function stepLoadouts(p: Page): Promise<void> {
   if (LOG === null) return
-  check('no loadout before the player files one', (await text(p, at('inventory-loadouts-chip'))) === 'Loadouts (0)', await text(p, at('inventory-loadouts-chip')))
+  check('no loadout before the player files one, and the feature reads beta', (await text(p, at('inventory-loadouts-chip'))).startsWith('Loadouts (0)') && (await text(p, at('inventory-loadouts-beta'))) === '(beta)', await text(p, at('inventory-loadouts-chip')))
   check('the startup export waits as a card', await appears(p, at('inventory-pending'), 10_000))
   const warning = await text(p, at('inventory-pending-warning'))
   check('…with the warning', warning === "Check this is the loadout you're wearing. The app can't see loadout swaps.", warning)
+  check('the card reads beta too', (await text(p, at('inventory-pending-beta'))) === '(beta)')
   check('nothing is tagged before a filing: Equipped in is not a default', (await countOf(p, at('inventory-sort-loadouts'))) === 0 && (await countOf(p, at('inventory-loadouts-note'))) === 0)
   LOG.append('[50 PAL/MNK/ENC] Primitive (Dark Elf)  ZONE: East Freeport (freportn)')
   await new Promise((r) => setTimeout(r, 1_500))
@@ -426,8 +427,8 @@ async function stepLoadouts(p: Page): Promise<void> {
   await shoot(p, '10-loadouts-pending', 1100)
   await p.fill(at('inventory-pending-name'), 'Tank')
   await p.click(at('inventory-pending-file'))
-  const chip = await settle(() => text(p, at('inventory-loadouts-chip')), (t) => t === 'Loadouts (1)', { timeoutMs: 10_000 })
-  if (!check('File makes the loadout', chip === 'Loadouts (1)', chip)) return
+  const chip = await settle(() => text(p, at('inventory-loadouts-chip')), (t) => t.startsWith('Loadouts (1)'), { timeoutMs: 10_000 })
+  if (!check('File makes the loadout', chip.startsWith('Loadouts (1)'), chip)) return
   await p.click(at('inventory-columns-toggle'))
   const reset = p.locator(at('inventory-columns-reset'))
   if ((await reset.getAttribute('aria-disabled')) !== 'true') await reset.click()
@@ -440,28 +441,39 @@ async function stepLoadouts(p: Page): Promise<void> {
   const hover = (await rowOf(p, 'Crown of Rile').locator(at('inventory-loadouts')).getAttribute('title')) ?? ''
   check('its hover names the slot, the export\'s age and the note', hover.includes('Tank (PAL/MNK/ENC): Head, export of') && hover.includes('check it in game'), hover.replace(/\n/g, ' | '))
   const gem = (await rowOf(p, 'Batfang Headband').locator(at('inventory-loadouts')).innerText()).trim()
-  check('the exaltation in its socket is not', gem === '', gem)
+  check('the exaltation socketed in it is worn by Tank too', gem === 'Tank', gem)
+  const gemHover = (await rowOf(p, 'Batfang Headband').locator(at('inventory-loadouts')).getAttribute('title')) ?? ''
+  check('…its hover counts worn against held', gemHover.includes('Head socket') && gemHover.includes('Tank wears 1 · you hold 1'), gemHover.replace(/\n/g, ' | '))
   const older = await text(p, at('inventory-pending-why'))
-  check('the older card guesses Tank by its gear', /\d+ of \d+ slots match Tank's last export/.test(older), older)
+  check('the older card guesses Tank by its gear', older.includes("Picked because its gear matches Tank's last export."), older)
   check('…and cannot file over a newer export', (await p.locator(at('inventory-pending-file')).isDisabled()) === true)
   await shoot(p, '10-loadouts', 1100)
   await p.click(at('inventory-pending-dismiss'))
   check('Dismiss takes the card off', await settle(() => countOf(p, at('inventory-pending')), (n) => n === 0, { timeoutMs: 8_000 }).then((n) => n === 0))
-  check('the use button counts it', (await text(p, at('inventory-use-chip-loadout'))) === 'Equipped in a loadout (1)', await text(p, at('inventory-use-chip-loadout')))
+  check('the use button counts the crown and its socketed exaltation', (await text(p, at('inventory-use-chip-loadout'))) === 'Equipped in a loadout (2)', await text(p, at('inventory-use-chip-loadout')))
   await p.click(at('inventory-use-chip-loadout'))
-  check('…and lists it', (await counted(p, `1 of ${String(ALL)}`)).startsWith('1 of') && (await rowOf(p, 'Crown of Rile').count()) === 1, await text(p, COUNT))
+  check('…and lists them', (await counted(p, `2 of ${String(ALL)}`)).startsWith('2 of') && (await rowOf(p, 'Crown of Rile').count()) === 1 && (await rowOf(p, 'Batfang Headband').count()) === 1, await text(p, COUNT))
+}
+
+/** The Loadouts list (fork #43): its words, the player's stale days, Rename on the tags, Forget, the pressed filter left. */
+async function stepLoadoutList(p: Page): Promise<void> {
+  if (LOG === null) return
   await p.click(at('inventory-loadouts-chip'))
   const listed = await text(p, at('inventory-loadouts-list'))
   check('the list names it with its classes and race, its export and how to add one', listed.includes('Tank (PAL/MNK/ENC, Dark Elf)') && listed.includes('equipped, export of') && listed.includes('/who'), listed.replace(/\n/g, ' | '))
   await shoot(p, '10-loadouts-list', 1100)
+  check('the stale setting starts at 7 days', (await p.inputValue(at('inventory-loadouts-stale-days'))) === '7')
+  await p.fill(at('inventory-loadouts-stale-days'), '14')
+  const kept = await p.evaluate(() => localStorage.getItem('eq.inventory.loadoutStaleDays'))
+  check('…and keeps the player\'s days for every character', kept === '14' && (await p.inputValue(at('inventory-loadouts-stale-days'))) === '14', String(kept))
   await p.click(at('inventory-loadouts-rename'))
   await p.fill(at('inventory-loadouts-rename-name'), 'Main')
   await p.click(at('inventory-loadouts-rename-ok'))
   const renamed = await settle(() => rowOf(p, 'Crown of Rile').locator(at('inventory-loadouts')).innerText().then((t) => t.trim()), (t) => t === 'Main', { timeoutMs: 8_000 })
   check('Rename shows on the tags', renamed === 'Main', renamed)
   await p.click(at('inventory-loadouts-forget'))
-  const gone = await settle(() => text(p, at('inventory-loadouts-chip')), (t) => t === 'Loadouts (0)', { timeoutMs: 8_000 })
-  check('Forget takes it off', gone === 'Loadouts (0)', gone)
+  const gone = await settle(() => text(p, at('inventory-loadouts-chip')), (t) => t.startsWith('Loadouts (0)'), { timeoutMs: 8_000 })
+  check('Forget takes it off', gone.startsWith('Loadouts (0)'), gone)
   await p.keyboard.press('Escape')
   await p.locator('.MuiPopover-root .MuiBackdrop-root').click({ position: { x: 5, y: 5 } }).catch(() => undefined)
   await settle(() => countOf(p, at('inventory-loadouts-list')), (n) => n === 0, { timeoutMs: 5_000 })
@@ -509,7 +521,7 @@ async function main(): Promise<void> {
         if (m.type() === 'error') errors.push(m.text())
       })
       page.on('pageerror', (e) => errors.push(String(e)))
-      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepCurrencies, stepUsedFor, stepResize, stepDoors, stepLoadouts] : [tour])
+      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepCurrencies, stepUsedFor, stepResize, stepDoors, stepLoadouts, stepLoadoutList] : [tour])
       check('no renderer console errors', errors.length === 0, errors.slice(0, 3).join(' | '))
       await dumpArtifacts(page, failures.length ? 'inventory-tab-FAIL' : 'inventory-tab-pass')
     } finally {
