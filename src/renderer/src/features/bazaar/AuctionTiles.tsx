@@ -3,7 +3,7 @@
 
 import type { JSX } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
-import { coinText, ledgerTotals, signedCoin, type Ledger } from '@shared/auctionLedger'
+import { awaySales, coinText, ledgerTotals, NAME_AWAY_SALES, signedCoin, type Ledger } from '@shared/auctionLedger'
 import type { TradeSource } from '@shared/bazaarSavedSearch'
 import { StatTile } from '../../lib/StatTile'
 
@@ -12,6 +12,7 @@ const many = (n: number, one: string): string => `${n.toLocaleString()} ${one}${
 export function AuctionTiles({ ledger, src }: { ledger: Ledger; src: TradeSource }): JSX.Element {
   const t = ledgerTotals(ledger.rows)
   const net = t.in - t.out
+  const away = src === 'chat' ? 0 : awaySales(ledger)
   return (
     <Stack spacing={0.75}>
       <Box sx={{ display: 'grid', gap: 1, gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }} data-testid="bazaar-tiles">
@@ -28,6 +29,11 @@ export function AuctionTiles({ ledger, src }: { ledger: Ledger; src: TradeSource
         <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="bazaar-left-out">
           {many(ledger.leftOut, 'sale')} made while you were away, {coinText(ledger.leftOutNet)}, {ledger.leftOut === 1 ? 'is' : 'are'} left out: the log does not name {ledger.leftOut === 1 ? 'its item' : 'their items'}, so an item filter cannot keep{' '}
           {ledger.leftOut === 1 ? 'it' : 'them'}.
+        </Typography>
+      )}
+      {away > 0 && (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="bazaar-name-away">
+          {many(away, 'sale')} made while you were away {away === 1 ? 'has' : 'have'} no item name. To name such sales: {NAME_AWAY_SALES}
         </Typography>
       )}
     </Stack>

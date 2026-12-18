@@ -30,6 +30,9 @@ export interface AhRow {
   paid?: number
   /** The sale's money went to this other character's parcels. */
   sentTo?: string
+  /** Not the log's alone: a sale made while away that a read of the Parcels window named, or a trade only that read
+   *  shows (shared/auctionParcels.ts). */
+  parcels?: 'named' | 'added'
 }
 
 /** What a merchant last said it would pay for one, in copper; `item` as the line spells it, ` +N` and all. */

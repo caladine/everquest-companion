@@ -76,13 +76,15 @@ function windowPng(img: Rgba, box: Box): Uint8Array | undefined {
 }
 
 /** One grab of the game's window, read; an open currency window's rows go to the Loot tab's Currencies table (owner,
- *  2026-12-06). What becomes of the item windows is the caller's. */
+ *  2026-12-06), an open Parcels window's to the Auction House ledger. What becomes of the item windows is the caller's. */
 async function readGame(readers: ShotReaders): Promise<{ name: string; img: Rgba; read: CaptureRead } | { error: string }> {
   const got = await grabGame()
   if ('error' in got) return got
   if (got.img === null) return { error: 'The capture was empty.' }
   const read = await readCapture(got.img, readers)
   if (read.currency !== undefined) tellMain(IPC.onShotCurrency, { ...read.currency, at: Date.now() })
+  // An open Parcels window's rows go to the Auction House ledger (owner, 2026-12-18).
+  if (read.parcels !== undefined) tellMain(IPC.onShotParcels, read.parcels)
   return { name: got.name, img: got.img, read }
 }
 
@@ -113,7 +115,7 @@ async function capture(via: 'macro' | 'overlay'): Promise<void> {
       return
     }
     const { read } = got
-    if (read.windows.length === 0 && read.currency === undefined) keep({ at: new Date().toISOString(), via, window: got.name, ms: ms(), error: 'No item window found: snip it and paste on the row.' })
+    if (read.windows.length === 0 && read.currency === undefined && read.parcels === undefined) keep({ at: new Date().toISOString(), via, window: got.name, ms: ms(), error: 'No item window found: snip it and paste on the row.' })
     // Two windows open side by side are two readings, each filed on its own row.
     for (const w of read.windows) {
       const png = windowPng(got.img, w.box)

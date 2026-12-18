@@ -15,6 +15,8 @@ import { popupRead, readPopup, withPopup, withoutPopup, type QuestPopup } from '
 import { shotKind } from '@shared/itemShotKeep'
 import { looksLikeCurrencyWindow } from '@shared/currencyWindow'
 import { recordCurrencyShot } from '../loot/useCurrencyReads'
+import { looksLikeParcelsWindow } from '@shared/parcelsWindow'
+import { parcelsNote, recordParcelsShot } from '../bazaar/useParcelReads'
 import type { ItemShotReply } from '@shared/itemWindow'
 import { fileOneCapture } from './CaptureBar'
 import { keepPartPicture, questJournalByKey, setMobPicture, setQuestJournal, setSpellShot } from './itemShotsStore'
@@ -31,7 +33,7 @@ export type Snap = GapsSnap & TalkSnap & { questThreads?: ThreadLike[] }
 
 /** What became of one picture: where it went, for the note and the batch summary. */
 export interface Outcome {
-  kind: 'quest' | 'chain' | 'unsorted' | 'journal' | 'item' | 'spell' | 'nameplate' | 'currency' | 'unknown' | 'error'
+  kind: 'quest' | 'chain' | 'unsorted' | 'journal' | 'item' | 'spell' | 'nameplate' | 'currency' | 'parcels' | 'unknown' | 'error'
   text: string
   undo?: () => void
   move?: { popup: QuestPopup; from: string; picks: RouteHit[] }
@@ -180,6 +182,14 @@ async function currencyWindow(png: Uint8Array): Promise<Outcome> {
   return n === 0 ? { kind: 'error', text: "Couldn't read a Currencies window in that image" } : { kind: 'currency', text: `Currencies updated: ${String(n)} rows (Inventory > Currencies)` }
 }
 
+/** The game's Merchant > Parcels window: its sales and purchases kept for the Auction House tab (owner, 2026-12-18). */
+async function parcelsWindow(png: Uint8Array): Promise<Outcome> {
+  const read = await window.eq.shotReadParcels(png)
+  if (read.error !== undefined) return { kind: 'error', text: read.error }
+  const { n, undo } = recordParcelsShot(read)
+  return n === 0 ? { kind: 'error', text: "Couldn't read a sale or purchase in that Parcels window" } : { kind: 'parcels', text: parcelsNote(n), undo }
+}
+
 /** One picture, read and sent: what became of it. Logged with its source either way. */
 export async function readAndRoute(png: Uint8Array, journals: Readonly<Record<string, QuestJournalFacts>>, source: PictureSource, label = ''): Promise<Outcome> {
   const t0 = performance.now()
@@ -192,6 +202,7 @@ async function classifyAndRoute(png: Uint8Array, journals: Readonly<Record<strin
   const look = await window.eq.shotReadText(png, 'popup')
   if (look.error !== undefined) return { kind: 'error', text: look.error }
   if (looksLikeCurrencyWindow(look.lines)) return currencyWindow(png)
+  if (looksLikeParcelsWindow(look.lines)) return parcelsWindow(png)
   const popup = readPopup(popupRead(look))
   const kind = pictureKind(look.lines, popup)
   if (kind === 'journal') return journal(png)
@@ -238,6 +249,7 @@ export function batchSummary(outcomes: readonly Outcome[]): string {
     [n(['spell']), 'spell window', 'spell windows'],
     [n(['nameplate']), 'nameplate to save', 'nameplates to save'],
     [n(['currency']), 'currency window', 'currency windows'],
+    [n(['parcels']), 'Parcels window', 'Parcels windows'],
     [n(['unknown', 'error']), 'not read', 'not read']
   ] as const
   const said = parts.filter(([c]) => c > 0).map(([c, one, many]) => counted(c, one, many))
