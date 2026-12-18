@@ -29,6 +29,8 @@ import type { BoardPlan } from './socketOptimize'
 import type { BoardDiff } from './socketDiff'
 import type { ExaltView } from './exaltPrefs'
 import { GameCommand } from '../../lib/GameCommand'
+import { PlanStepList, WantedPicker } from './ExaltPlanSteps'
+import type { FocusFamilyOption, PlanStep } from './socketPlanSteps'
 
 /** An item name that opens the same hover card every other item name in the app opens. */
 function Name({ children }: { children: string }): JSX.Element {
@@ -164,10 +166,23 @@ function scrapLines(audit: ExaltationAudit, spending: ReadonlySet<string>, say: 
     ))
 }
 
+/** Families benched only by ones the player wants: their list decided it, nothing left to judge. */
+function settledLines(plan: BoardPlan, say: EffectSays): JSX.Element[] {
+  return plan.contested
+    .filter((c) => !c.noSeat && c.settled)
+    .map((c, i) => (
+      <Typography key={`w${String(i)}`} variant="body2" sx={{ color: 'text.secondary' }} data-testid="exaltation-plan-settled">
+        {'Benched: '}
+        <Name>{c.gemName}</Name>
+        {` (${say(c.effect)}) - ${c.options.map((o) => `${o.cellLabel} holds ${o.heldBy}`).join('; ')}, which you want.`}
+      </Typography>
+    ))
+}
+
 /** The trade-offs only a player can judge: a family benched because its seats hold others. */
 function benchedLines(plan: BoardPlan, say: EffectSays): JSX.Element[] {
   return plan.contested
-    .filter((c) => !c.noSeat)
+    .filter((c) => !c.noSeat && !c.settled)
     .map((c, i) => (
       <Typography key={`c${String(i)}`} variant="body2" sx={{ color: 'text.secondary' }} data-testid="exaltation-plan-contested">
         {'Benched: '}
@@ -284,6 +299,18 @@ export interface ExaltationAuditProps {
   lockedCount: number
   /** what an effect does, by name (`useSocketAdvice.doesOf`) */
   doesOf: (effect: string) => string | undefined
+  /** the wanted focus families: the picker's options, the player's list, and the plan's steps */
+  wanted: WantedProps
+}
+
+export interface WantedProps {
+  families: readonly FocusFamilyOption[]
+  list: readonly string[]
+  canEdit: boolean
+  onChange: (next: string[]) => void
+  steps: readonly PlanStep[]
+  /** open the Exaltations browser searched for a family */
+  onFind: (family: string) => void
 }
 
 export default function ExaltationAuditPanel({
@@ -295,14 +322,19 @@ export default function ExaltationAuditPanel({
   view,
   onView,
   lockedCount,
-  doesOf
+  doesOf,
+  wanted
 }: ExaltationAuditProps): JSX.Element | null {
   if (recs === null || audit === null) return null
   const say = effectSays(doesOf)
   const benched = plan === null ? [] : benchedLines(plan, say)
+  const settled = plan === null ? [] : settledLines(plan, say)
   const lists = detailLists(recs, audit, plan, say)
   const changes = diff?.bySeat.size ?? 0
-  if (changes + benched.length + countOf(lists) + lockedCount === 0) return null
+  const familyName = new Map(wanted.families.map((f) => [f.key, f.name]))
+  const nameOf = (k: string): string => familyName.get(k) ?? k
+  // Always drawn once the sheet and corpus are read (2026-12-17): the wanted picker lives here, so a
+  // tidy board still shows it beside the one line that says the board is tidy.
   return (
     <Paper variant="outlined" data-testid="exaltation-audit" sx={{ p: 1.5 }}>
       <Stack spacing={0.5}>
@@ -313,7 +345,10 @@ export default function ExaltationAuditPanel({
         <Typography variant="body2" data-testid="exaltation-plan-summary">
           {summaryOf(diff, view)}
         </Typography>
+        <WantedPicker families={wanted.families} value={wanted.list} onChange={wanted.onChange} disabled={!wanted.canEdit} />
+        <PlanStepList steps={wanted.steps} say={say} nameOf={nameOf} onFind={wanted.onFind} />
         <Section title="Benched - your call" lines={benched} testId="exaltation-benched" />
+        <Section title="Benched for what you want" lines={settled} testId="exaltation-settled" />
         {lockedCount > 0 && (
           <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="exaltation-locked-count">
             {`${String(lockedCount)} locked - the layout works around ${lockedCount === 1 ? 'it' : 'them'}.`}

@@ -66,7 +66,8 @@ import CarryAll from './CarryAll'
 import CharacterIdentity from './CharacterIdentity'
 import ExaltationAuditPanel from './ExaltationAuditPanel'
 import { useSocketAdvice } from './useSocketAdvice'
-import { useExaltLocks, useExaltView } from './exaltPrefs'
+import { useExaltLocks, useExaltView, useWantedFocus } from './exaltPrefs'
+import { presetPlannerFocusSearch } from '../gear/useAreaMemory'
 import GearStats from './GearStats'
 import SlotGrid from './SlotGrid'
 // The per-slot exaltation join (owner ask 2026-08-23): the wish list against the two corpus
@@ -134,7 +135,9 @@ export default function CharacterView({ onOpenView }: { onOpenView: (view: View)
   // state the grid was already in, and a build that cannot read its corpus should not half-answer.
   const settled = wishes.ready && gear.ready && donors.ready && !gear.refused
   // The socket recommender, computed once for the grid's red cards and the panel's lists.
-  const socket = useSocketAdvice(sheet, useExaltLocks())
+  // The wanted focus families (2026-12-17), per character: seated first, in the player's order.
+  const wanted = useWantedFocus()
+  const socket = useSocketAdvice(sheet, useExaltLocks(), wanted.list)
   // Current or Recommended on the grid (owner ask 2026-10-26), remembered per viewer. Recommended
   // draws only while the plan changes something; otherwise the grid is today's board either way.
   const [view, setView] = useExaltView()
@@ -207,6 +210,17 @@ export default function CharacterView({ onOpenView }: { onOpenView: (view: View)
           onView={setView}
           lockedCount={socket.lockedCount}
           doesOf={socket.doesOf}
+          wanted={{
+            families: socket.families,
+            list: wanted.list,
+            canEdit: wanted.canEdit,
+            onChange: wanted.set,
+            steps: socket.steps,
+            onFind: (family) => {
+              presetPlannerFocusSearch(family)
+              onOpenView('planner')
+            }
+          }}
         />
       )}
 
