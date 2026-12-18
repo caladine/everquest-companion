@@ -321,6 +321,18 @@ where one exists.
   - Kept laws: ratios only in the hands (1H, 2H) and RANGE (ranged), never ANY or other cells; a 1H
     ratio in SECONDARY only for a dual-wield class; Lore = any flag starting "Lore" (`LORE EQUPPED`
     too), one cell in the whole sheet; `TEXT_KEYS` order IS the text format: append, never insert.
+  - COPIES (`bisSheet.copiesOf`; owner, 2026-12-17, both Any slots and Secondary on his one Shield of Rainbow Hues, each
+    card "owned": "it's recommending 2 of these and it won't show me the blood"): Lore one; owned-only the copies owned;
+    best overall an item the character HOLDS no more cells than held, an item held by nobody any number. Same rule as
+    the Next best lists' `takenElsewhere`. Two of one item in both Any cells also made the swap impossible (`canSwap`
+    refuses equal keys). The Any worn join was right (dump order, `equippedHosts`): his "You already wear this item
+    here" hover was Any 1's.
+  - THE KEPT COPY SITS WHERE IT IS WORN (`bisWornSide.keepWornInPlace`, run in `useBisSheet` after `alignPairsToWorn`,
+    before the player's arrangement): the search lays one copy among equal cells arbitrarily (his shield came out in
+    Secondary, Any 1 then offered a worse shield against it). The step trades, or turns three picks, so the worn item is
+    in its worn cell, only through `readBisSheet` with a placement and only at no cost (a weapon's ratio in a hand
+    refuses it); the result drops `arranged` (the sheet's own layout). Tests `bisAnySlots.test.mts`, e2e
+    `bis-any-slots.e2e.mts` (his two Any rows, Resists-only board).
   - TRAP: branch and bound over the cells blew a 400k-node budget (ANY cells double-count lore picks
     in the bound). The assignment (Hungarian) plus enumeration is exact and fast.
   - AMMO GIVES NO STATS (owner, 2026-12-13: "all ammo slot items give no stats when in ammo"; chat example: Shissar

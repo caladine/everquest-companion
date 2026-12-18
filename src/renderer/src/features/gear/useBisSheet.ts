@@ -13,6 +13,7 @@ import { alignPairsToWorn, defaultChipCaps, itemHasteCap, planBisSheet, readBisS
 import { aimSetup } from '@shared/planner/aimStats'
 import { higherMana, manaTotals } from '@shared/planner/manaStat'
 import { arrangementApplies, placementOf, type BisArrangement } from '@shared/planner/bisArrange'
+import { keepWornInPlace } from '@shared/planner/bisWornSide'
 import type { GearRow } from '@shared/planner/gear'
 import type { BisLocks } from '@shared/planner/bisLocks'
 import type { OutsideStats } from '@shared/planner/statOutside'
@@ -140,7 +141,9 @@ export function useBisSheet(rows: readonly GearRow[], prefs: BisPrefs, { classes
     const sums = manaTotals(worn.rows, outside.total)
     return { best: built.mana, ...(worn.rows.length === 0 ? {} : { worn: { stat: higherMana(sums, statCaps, built.mana.stat), totals: sums } }) }
   }, [built, worn, outside, statCaps])
-  const chosen = useMemo(() => alignPairsToWorn(built, (cell) => worn.cells.get(cell)?.row, model), [built, worn, model])
+  // Pairs on the side worn, then a kept item in the cell it is worn in where that costs nothing (owner, 2026-12-17: "the
+  // app should compare like for like"; `planner/bisWornSide.ts`).
+  const chosen = useMemo(() => keepWornInPlace(plan, alignPairsToWorn(built, (cell) => worn.cells.get(cell)?.row, model), (cell) => worn.cells.get(cell)?.row?.key), [plan, built, worn, model])
   const { sheet, applied } = useArranged(plan, chosen, prefs.arrangement)
   const hasteCap = itemHasteCap({ setup: ranked, hasteRoom })
   const totals = useMemo(() => {
