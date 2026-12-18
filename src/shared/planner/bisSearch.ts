@@ -4,7 +4,8 @@
 // WHAT MAKES IT MORE THAN "THE TOP ROW OF EVERY CELL": three couplings between cells. (1) An item
 // flagged Lore is placed at most once across the whole sheet, ANY cells included (Malkil,
 // 2026-11-24: *"respect Lore Equipped when determining if multiple of a single item can be
-// equipped"*), and in owned-only mode an item fills at most as many cells as copies owned. (2) A
+// equipped"*), and in owned-only mode an item fills at most as many cells as copies owned (in best overall, an
+// item the character holds as many as held: `bisSheet.copiesOf`, owner 2026-12-17). (2) A
 // two-hander in PRIMARY closes SECONDARY. (3) Worn haste does not stack, so the loadout is paid for
 // its single best haste once, not once per item. (4) A bow in RANGE puts the cell's arrow in AMMO
 // (owner, 2026-11-25: *"If a bow is equipped in the ranged slot an arrow should be equipped in the

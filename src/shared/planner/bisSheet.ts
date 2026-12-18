@@ -175,9 +175,18 @@ export function fitsCell(row: Pick<GearRow, 'slots' | 'skill'>, cell: PlanSlotId
   return !(slot === 'SECONDARY' && gearHandedness(row.skill) === '2h')
 }
 
-function copiesOf(row: GearRow, owned: ReadonlyMap<string, number> | undefined): number {
+/**
+ * How many cells one item may fill. Lore: one. Owned-only: the copies owned. Best overall: an item no player can obtain
+ * (or a replaced one) only as held; AN ITEM THE CHARACTER HOLDS, no more times than held (owner, 2026-12-17, both Any
+ * slots and Secondary on his one Shield of Rainbow Hues, each card "owned": "it's recommending 2 of these and it won't
+ * show me the blood"), as the Next best lists already did (`takenElsewhere`); an item held by nobody, any number.
+ */
+function copiesOf(row: GearRow, opts: Pick<BisOptions, 'owned' | 'held'>): number {
   const cap = isLoreRow(row) ? 1 : Number.POSITIVE_INFINITY
-  return owned === undefined ? cap : Math.min(cap, owned.get(row.key) ?? 0)
+  if (opts.owned !== undefined) return Math.min(cap, opts.owned.get(row.key) ?? 0)
+  const held = opts.held?.get(row.key) ?? 0
+  if (!isObtainable(row) || isReplaced(row) || held > 0) return Math.min(cap, held)
+  return cap
 }
 
 function hastePerPercent(opts: Pick<BisOptions, 'setup' | 'model'>): number {
@@ -290,7 +299,7 @@ function scoreCell(cell: PlanSlotId, rows: readonly GearRow[], opts: BisOptions)
     const stats = round3(terms.reduce((sum, t) => sum + t.points, 0))
     const haste = cell === 'AMMO' ? 0 : underCap(statsWithWorn(row).HASTE ?? 0, cap)
     const prio = damageFirst(row, cell, opts)
-    out.push({ key: row.key, row, terms, base: stats + prio * DAMAGE_FIRST, prio, haste, copies: copiesOf(row, opts.owned ?? (isObtainable(row) && !isReplaced(row) ? undefined : opts.held)), twoHand: gearHandedness(row.skill) === '2h', bow: isBow(row), attrs: cell === 'AMMO' ? {} : statsWithWorn(row), display: round3(stats + Math.max(0, haste) * rate), ...(cell === 'AMMO' ? {} : wornPart(row, ctx)) })
+    out.push({ key: row.key, row, terms, base: stats + prio * DAMAGE_FIRST, prio, haste, copies: copiesOf(row, opts), twoHand: gearHandedness(row.skill) === '2h', bow: isBow(row), attrs: cell === 'AMMO' ? {} : statsWithWorn(row), display: round3(stats + Math.max(0, haste) * rate), ...(cell === 'AMMO' ? {} : wornPart(row, ctx)) })
   }
   return out.sort((a, b) => b.prio - a.prio || b.display - a.display || a.row.name.localeCompare(b.row.name))
 }
