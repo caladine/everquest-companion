@@ -11243,7 +11243,9 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
     hands bare (both readers). Tests: `bisHandsWeapon.test.mts` "THE MIRROR", `planWeaponRatioSlot.test.mts`.
   - E2E: `bis-sheet.e2e.mts`'s trio (WAR/MNK/SHM) now leaves Secondary empty, so the shield the swap step drags from
     ANY1 had no Secondary pick to trade with and the drag went back onto ANY2, undoing the swap (no arrangement, no
-    Reset). `bisSwapSteps.dragPlan` drags ANY1, else ANY2, onto a target other than the other Any slot.
+    Reset). `bisSwapSteps.dragPlan` drags ANY1, else ANY2, onto a target other than the other Any slot. ANY2 to Chest
+    spans the one-column sheet, and a pointer drag that must scroll mid-drag never drops: that drag's drop is dispatched
+    on the card (same handlers); ANY1's keeps the pointer drag.
 - **NOT MEASURED.** The rule is the tester's word, not a log measure. Pets: whether a pet's off hand swings the fists
   (the pet off hand swings only beside a one-hand main hand, petScore) is assumed from "applies to pets". The item
   window's Dmg Bonus for the fists is the one-hand model's (`windowDamageBonus`), unchanged.

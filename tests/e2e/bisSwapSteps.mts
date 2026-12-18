@@ -98,13 +98,22 @@ export async function stepSwap(page: Page, shoot: (page: Page, name: string) => 
   const [now, there, total2] = [await cellItem(page, from), await cellItem(page, next), await boardTotal(page)]
   const card = (c: string): string => `[data-testid="bis-cell"][data-cell="${c}"]`
   // A drag in progress: the cards it may go to are outlined, and no other.
-  await page.dispatchEvent(card(from), 'dragstart', { dataTransfer: await page.evaluateHandle(() => new DataTransfer()) })
+  const dataTransfer = await page.evaluateHandle(() => new DataTransfer())
+  await page.dispatchEvent(card(from), 'dragstart', { dataTransfer })
   const drops = await settle(() => page.evaluate(() => [...document.querySelectorAll('[data-testid="bis-cell"][data-drop]')].map((el) => el.getAttribute('data-cell') ?? '')), (d) => d.length > 0, { timeoutMs: 5_000 })
   check('a dragged card outlines exactly the cards its swap button offers', drops.length > 0 && drops.join(' ') === offered.join(' '), `${drops.join(' ')} / ${offered.join(' ')}`)
   await page.locator(card(next)).scrollIntoViewIfNeeded()
   await shoot(page, 'swap-1-dragging')
-  await page.dispatchEvent(card(from), 'dragend')
-  await page.dragAndDrop(card(from), card(next), { sourcePosition: { x: 12, y: 8 }, targetPosition: { x: 12, y: 8 } })
+  if (from === 'ANY1') {
+    await page.dispatchEvent(card(from), 'dragend')
+    await page.dragAndDrop(card(from), card(next), { sourcePosition: { x: 12, y: 8 }, targetPosition: { x: 12, y: 8 } })
+  } else {
+    // ANY2 to Chest is the length of the one-column sheet: a pointer drag would have to scroll mid-drag, which Chromium's
+    // drag and drop does not follow. The drop is dispatched on the card instead (the same handlers).
+    await page.dispatchEvent(card(next), 'dragover', { dataTransfer })
+    await page.dispatchEvent(card(next), 'drop', { dataTransfer })
+    await page.dispatchEvent(card(from), 'dragend', { dataTransfer })
+  }
   await expectSwapped(page, `a drag of ${from} onto ${next}`, [from, next], [now, there, total2])
   await page.locator(card(next)).scrollIntoViewIfNeeded()
   await page.mouse.move(5, 5)
