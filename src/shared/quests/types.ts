@@ -316,6 +316,10 @@ export interface QuestItemInfo {
    *  on page `Pen Key No. 7`). The key stays the quest's words, so no step id, graph node key or saved tick
    *  moves. */
   realName?: true
+  /** the game's own name for the item (the page's `|itemname`) when it is neither the quest's words nor `page`:
+   *  what the inventory export and the loot lines write (`A Sarnak War Braid` is `Sarnak War Braid` in game).
+   *  Only matched, never shown (questItemSpelling.ts `questItemGameSpelling`). */
+  gameName?: string
 }
 
 /** questItems.json: keyed by the item name as quest pages write it. */

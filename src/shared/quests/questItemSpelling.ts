@@ -22,11 +22,13 @@ export function questArticleSpelling(name: string, info: Pick<QuestItemInfo, 'no
 }
 
 /**
- * The name the game writes for a quest item when it is not the quest's words: the item page the pack found for a looser
- * spelling (`QuestItemInfo.page`: the page writes `Head`, the game loots `Head of Sir Edwin Motte`), else a no-record
- * name without its article (`questArticleSpelling`). Undefined when the quest's words are the game's.
+ * The name the game writes for a quest item when it is not the quest's words: the in-game name the item's page states
+ * (`QuestItemInfo.gameName`: the quest links `A Sarnak War Braid`, the game and the export write `Sarnak War Braid`),
+ * else the item page the pack found for a looser spelling (`QuestItemInfo.page`: the page writes `Head`, the game loots
+ * `Head of Sir Edwin Motte`), else a no-record name without its article (`questArticleSpelling`). Undefined when the
+ * quest's words are the game's.
  */
-export function questItemGameSpelling(name: string, info: Pick<QuestItemInfo, 'noPage' | 'page'> | undefined): string | undefined {
+export function questItemGameSpelling(name: string, info: Pick<QuestItemInfo, 'noPage' | 'page' | 'gameName'> | undefined): string | undefined {
   if (info === undefined) return undefined
-  return info.page ?? questArticleSpelling(name, info)
+  return info.gameName ?? info.page ?? questArticleSpelling(name, info)
 }
