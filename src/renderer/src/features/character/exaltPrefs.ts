@@ -111,6 +111,10 @@ export function useExaltLocks(): ExaltLocks {
  */
 export const WANTED_KEY = 'eq.exalt.wanted.'
 
+/** The pet's own list (owner, 2026-12-17, "uh sure": the Pets tab gets the same picker), per
+ *  character too, apart from the player's: the two boards seat different gems. */
+export const PET_WANTED_KEY = 'eq.exalt.petWanted.'
+
 /** The stored list read back: an array of non-empty strings, anything else is empty. */
 export function parseWanted(raw: string | null): string[] {
   try {
@@ -130,12 +134,12 @@ export interface WantedFocus {
   set: (next: readonly string[]) => void
 }
 
-/** The current character's wanted focus families. */
-export function useWantedFocus(): WantedFocus {
+/** The current character's wanted focus families, for its own board or its pet's. */
+export function useWantedFocus(board: 'you' | 'pet' = 'you'): WantedFocus {
   const snap = useModule<CharacterSnap>('character')
   const c = useAliasAware(snap?.character ?? null)
   const who = c === null ? '' : characterKey(c)
-  const [raw, setRaw] = useRawPref(`${WANTED_KEY}${who}`)
+  const [raw, setRaw] = useRawPref(`${board === 'pet' ? PET_WANTED_KEY : WANTED_KEY}${who}`)
   const list = useMemo(() => (who === '' ? [] : parseWanted(raw)), [raw, who])
   const set = useCallback(
     (next: readonly string[]) => {

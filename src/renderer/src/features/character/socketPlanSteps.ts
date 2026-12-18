@@ -11,8 +11,11 @@
 // Pure and node-tested (tests/socketWanted.test.mts).
 
 import type { OwnedExaltation } from '../../../../shared/characterSheet'
+import { withoutLevelCap } from '../../../../shared/planner/effectText'
+import type { Loadout } from './exaltationAudit'
 import type { BoardPlan, Placement, WantedOutcome } from './socketOptimize'
 import type { SocketHostCell } from './socketRecommend'
+import { blockLabel, type FamilyBlock, type WantedWhy } from './socketWanted'
 
 /** One step of the plan, in the order a player does them. */
 export type PlanStep =
@@ -39,6 +42,8 @@ export type PlanStep =
       status: Exclude<WantedOutcome['status'], 'seated'>
       gemName?: string
       effect?: string
+      /** the one reason it is not seated; absent only for "you own none" with a usable donor */
+      why?: WantedWhy
     }
 
 const fold = (s: string | null): string => (s ?? '').trim().toLowerCase()
@@ -98,7 +103,8 @@ export function planSteps(plan: BoardPlan, sockets: readonly SocketHostCell[], o
       family: w.family,
       status: w.status,
       ...(w.gemName === undefined ? {} : { gemName: w.gemName }),
-      ...(w.effect === undefined ? {} : { effect: w.effect })
+      ...(w.effect === undefined ? {} : { effect: w.effect }),
+      ...(w.why === undefined ? {} : { why: w.why })
     })
   })
   for (const p of plan.placements) {
@@ -120,6 +126,8 @@ export interface FocusFamilyOption {
   name: string
   /** what its best rank does, the level cap left out (it differs by rank): "Spell damage +20%, DoTs only (24s+)" */
   does: string
+  /** set when no donor of it is one this character can use: "not for WAR/MNK/SHM" (greyed, last) */
+  cant?: string
 }
 
 /**
@@ -134,7 +142,7 @@ function foldFamily(best: Map<string, { name: string; tier: number; does: string
   if (e.socket !== 'focus' || name === '') return
   const key = name.toLowerCase()
   const tier = e.familyTier ?? 0
-  const does = (e.spellDoes ?? '').replace(/,\s*spells to L\d+/g, '')
+  const does = withoutLevelCap(e.spellDoes ?? '')
   const held = best.get(key)
   if (held === undefined) {
     best.set(key, { name, tier, does })
@@ -150,4 +158,18 @@ export function focusFamilies(rows: readonly { effects: readonly FamilyEffect[] 
   return [...best.entries()]
     .map(([key, v]) => ({ key, name: v.name, does: v.does }))
     .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/**
+ * The picker's options for THIS character (owner, 2026-12-17: "why is it not more obvious that i
+ * can't use this on this screen?"): a family none of whose donors it can use carries its mark
+ * ("not for WAR/MNK/SHM") and sinks below every usable one, each half A to Z. Still offered: a
+ * player may want it for a class they are about to play.
+ */
+export function markFamilies(families: readonly FocusFamilyOption[], blocks: ReadonlyMap<string, FamilyBlock>, loadout: Loadout): FocusFamilyOption[] {
+  const marked = families.map((f) => {
+    const block = blocks.get(f.key)
+    return block === undefined ? f : { ...f, cant: blockLabel(block, loadout) }
+  })
+  return [...marked.filter((f) => f.cant === undefined), ...marked.filter((f) => f.cant !== undefined)]
 }

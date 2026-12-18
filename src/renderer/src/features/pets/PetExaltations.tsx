@@ -8,7 +8,8 @@
 // plan's "Open tests", not on the player's screen (owner, 2026-12-05).
 // The pet's own sockets come from a bag readout or a note by hand (owner, 2026-12-05;
 // PetSocketsRead.tsx, PetSocketNote.tsx). Derivations: shared/pets/petExalt*.ts, petSockets.ts.
-// Plan: plans/2026-12-04-pets-tab.md.
+// Plan: plans/2026-12-04-pets-tab.md. The wanted focus effects on the pet's gear (2026-12-17):
+// PetExaltationsWanted.tsx, the Character tab's picker over the pet's open Focus sockets.
 
 import { useMemo, type JSX } from 'react'
 import { Box, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
@@ -22,6 +23,7 @@ import { CopyPlace, ItemName, PetCheck } from './petsBits'
 import { PetExaltationsProcs, TONE_COLOR } from './PetExaltationsProcs'
 import { PetExaltationsWorn } from './PetExaltationsWorn'
 import { PetExaltationsWish } from './PetExaltationsWish'
+import { PetExaltationsWanted } from './PetExaltationsWanted'
 import { usePetExalt } from './PetExaltationsData'
 import { NotedFrom, PetSocketNote } from './PetSocketNote'
 import { PetSocketsRead } from './PetSocketsRead'
@@ -144,6 +146,7 @@ export function PetExaltations({ d, onOpenGear }: { d: PetsData; onOpenGear?: ()
         )}
       </Paper>
       <Recommended items={x.recommended} petLevel={petLevel} api={d.sockets} onOpenGear={onOpenGear} />
+      <PetExaltationsWanted x={x} />
       <PetExaltationsProcs procs={x.procs} petLevel={petLevel} worthOf={x.worthOf} onOpenGear={onOpenGear} />
       <PetExaltationsWish wish={x.wish} era={x.wishEra} petLevel={petLevel} />
       <PetExaltationsWorn worn={x.worn} rows={x.wornGems} mode={d.mode} />

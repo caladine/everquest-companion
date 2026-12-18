@@ -18,7 +18,8 @@ import { auditExaltations, bestEffectFor, helps, type ExaltationAudit, type Load
 import { useDeity } from './useDeity'
 import { recommendSockets, socketHosts, type Recommendations, type RedundantRec, type SocketHostCell } from './socketRecommend'
 import { planBoardFor, type BoardPlan } from './socketOptimize'
-import { focusFamilies, planSteps, type FocusFamilyOption, type PlanStep } from './socketPlanSteps'
+import { focusFamilies, markFamilies, planSteps, type FocusFamilyOption, type PlanStep } from './socketPlanSteps'
+import { familyBlocks } from './socketWanted'
 import { boardDiff, seatKey, type BoardDiff } from './socketDiff'
 import { lockId, type ExaltLocks } from './exaltPrefs'
 
@@ -43,8 +44,10 @@ export interface SocketAdviceState {
   doesOf: (effect: string) => string | undefined
   /** the plan as ordered steps, wanted families first (socketPlanSteps.ts) */
   steps: PlanStep[]
-  /** every focus family the wanted picker offers */
+  /** every focus family the wanted picker offers, the ones this character cannot use marked and last */
   families: FocusFamilyOption[]
+  /** who the advice is for: the classes and the deity every engine reads */
+  loadout: Loadout
 }
 
 const LOADOUT: Kept<Loadout> = { last: null }
@@ -57,6 +60,7 @@ const DIFF: Kept<BoardDiff | null> = { last: null }
 const DOES: Kept<Map<string, string>> = { last: null }
 const STEPS: Kept<PlanStep[]> = { last: null }
 const FAMILIES: Kept<FocusFamilyOption[]> = { last: null }
+const MARKED: Kept<FocusFamilyOption[]> = { last: null }
 
 /** Every effect name the gear index states, folded, to what its spell page says it does. */
 function doesIndex(rows: readonly GearRow[]): Map<string, string> {
@@ -88,8 +92,9 @@ function lockedHosts(hosts: SocketHostCell[], ids: readonly string[]): SocketHos
   return hosts.map((h) => (h.currentKey !== null && set.has(lockId(h.cellId, h.type, h.currentKey)) ? { ...h, locked: true } : h))
 }
 
-export function useSocketAdvice(sheet: CharacterSheet | null, locks: ExaltLocks, wanted: readonly string[] = []): SocketAdviceState {
-  const gear = useGearIndex()
+/** Who the exaltation engines advise: the current classes and the deity (the Pets tab's wanted
+ *  focus reads the same one). Kept by value, so one object while neither changes. */
+export function useExaltLoadout(): Loadout {
   const combo = useComboSnap()
   // Read once so the memos key on the VALUE (the gearData precedent).
   const current = combo.current
@@ -100,8 +105,26 @@ export function useSocketAdvice(sheet: CharacterSheet | null, locks: ExaltLocks,
   // carries the character epoch, so another character's answers are never reused.
   const epoch = characterEpoch()
   const resolved = current === null ? [] : resolvedClasses(current)
-  const loadout = kept(LOADOUT, [resolved.join(' '), deity, epoch], (): Loadout => ({ classes: resolved, deity }))
-  const classes = loadout.classes
+  return kept(LOADOUT, [resolved.join(' '), deity, epoch], (): Loadout => ({ classes: resolved, deity }))
+}
+
+/** The picker's options for this loadout: every focus family, the unusable ones marked and last. */
+export function useFocusFamilies(rows: readonly GearRow[], loadout: Loadout): FocusFamilyOption[] {
+  const allFamilies = kept(FAMILIES, [rows], () => focusFamilies(rows))
+  return kept(MARKED, [allFamilies, loadout], () => markFamilies(allFamilies, familyBlocks(rows, loadout), loadout))
+}
+
+/** What an effect does, by its name, from the gear index (undefined when the spell page never said). */
+export function useDoesOf(rows: readonly GearRow[]): (effect: string) => string | undefined {
+  const does = kept(DOES, [rows], () => doesIndex(rows))
+  return useCallback((effect: string) => does.get(effect.trim().toLowerCase()), [does])
+}
+
+export function useSocketAdvice(sheet: CharacterSheet | null, locks: ExaltLocks, wanted: readonly string[] = []): SocketAdviceState {
+  const gear = useGearIndex()
+  const loadout = useExaltLoadout()
+  const { classes, deity } = loadout
+  const epoch = characterEpoch()
   const rowByKey = kept(ROW_BY_KEY, [gear.rows, epoch], () => new Map(gear.rows.map((r) => [r.key, r])))
   const settled = sheet !== null && gear.ready && !gear.refused
   const hosts = kept(HOSTS, [sheet, locks.ids, epoch], () => (sheet === null ? [] : lockedHosts(socketHosts(sheet.cells), locks.ids)))
@@ -149,9 +172,8 @@ export function useSocketAdvice(sheet: CharacterSheet | null, locks: ExaltLocks,
     }
   }, [recs, rowByKey, hosts, diff, toggle, loadout])
   const lockedCount = hosts.filter((h) => h.locked === true).length
-  const does = kept(DOES, [gear.rows], () => doesIndex(gear.rows))
-  const doesOf = useCallback((effect: string) => does.get(effect.trim().toLowerCase()), [does])
+  const doesOf = useDoesOf(gear.rows)
   const steps = kept(STEPS, [plan, hosts, sheet], () => (plan === null || sheet === null ? [] : planSteps(plan, hosts, sheet.exaltations)))
-  const families = kept(FAMILIES, [gear.rows], () => focusFamilies(gear.rows))
-  return { advice, recs, plan, diff, lockedCount, audit, classes, deity, rows: gear.rows, doesOf, steps, families }
+  const families = useFocusFamilies(gear.rows, loadout)
+  return { advice, recs, plan, diff, lockedCount, audit, classes, deity, rows: gear.rows, doesOf, steps, families, loadout }
 }

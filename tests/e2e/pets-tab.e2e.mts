@@ -265,6 +265,7 @@ async function stepExaltations(p: Page): Promise<void> {
   check('the proc card draws', await appears(p, '[data-testid="pets-exalt-procs"]', 5_000))
   check('the worn card draws (the worn effects looked up)', await appears(p, '[data-testid="pets-exalt-worn"]', 5_000))
   check('the Proc Exaltations to go get card draws (the gear index reaches it)', await appears(p, '[data-testid="pets-exalt-wish"]', 5_000))
+  check("the wanted focus card draws its picker (2026-12-17, the Character tab's, for the pet's gear)", await appears(p, '[data-testid="pets-exalt-wanted"] [data-testid="exalt-wanted-picker"]', 5_000))
   check("no 'Tests to run' on the player's screen", (await countOf(p, '[data-testid="pets-exalt-tests"]')) === 0)
   const wornCap = await p.$eval('[data-testid="pets-exalt-worn"]', (el) => (el as HTMLElement).innerText).catch(() => '')
   check('the worn card sends nobody to a tests list', !/tests to run/i.test(wornCap), wornCap.slice(0, 160))

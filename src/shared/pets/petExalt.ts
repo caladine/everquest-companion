@@ -111,6 +111,12 @@ export function ownedGems(carry: readonly CarryRow[], byKey: ReadonlyMap<string,
   return out
 }
 
+/** The gems not in force on you: loose, or socketed in gear you do not wear (the pet's wanted
+ *  focus spends only these, pets/petWanted.ts). */
+export function gemsOffYou(gems: readonly OwnedGem[]): OwnedGem[] {
+  return gems.filter((g) => g.host?.worn !== true)
+}
+
 // ---- each pet item's sockets -------------------------------------------------------------------
 
 export type SocketContent =

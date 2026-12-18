@@ -66,6 +66,8 @@ import CarryAll from './CarryAll'
 import CharacterIdentity from './CharacterIdentity'
 import ExaltationAuditPanel from './ExaltationAuditPanel'
 import { useSocketAdvice } from './useSocketAdvice'
+import { useWantedWish } from './useWantedWish'
+import { wantedWarning } from './socketWanted'
 import { useExaltLocks, useExaltView, useWantedFocus } from './exaltPrefs'
 import { presetPlannerFocusSearch } from '../gear/useAreaMemory'
 import GearStats from './GearStats'
@@ -138,6 +140,8 @@ export default function CharacterView({ onOpenView }: { onOpenView: (view: View)
   // The wanted focus families (2026-12-17), per character: seated first, in the player's order.
   const wanted = useWantedFocus()
   const socket = useSocketAdvice(sheet, useExaltLocks(), wanted.list)
+  // "Add to Wish list" on a wanted family you own none of (owner, 2026-12-17: "sure").
+  const wish = useWantedWish(socket.rows, socket.loadout)
   // Current or Recommended on the grid (owner ask 2026-10-26), remembered per viewer. Recommended
   // draws only while the plan changes something; otherwise the grid is today's board either way.
   const [view, setView] = useExaltView()
@@ -219,7 +223,9 @@ export default function CharacterView({ onOpenView }: { onOpenView: (view: View)
             onFind: (family) => {
               presetPlannerFocusSearch(family)
               onOpenView('planner')
-            }
+            },
+            warn: (why, family) => wantedWarning(why, family, socket.loadout),
+            wish
           }}
         />
       )}
