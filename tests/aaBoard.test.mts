@@ -109,7 +109,8 @@ test('LISTS: Archetype splits mine and, with All, the rest; Class groups by clas
   assert.deepEqual(all.map((g) => g.kind), ['mine', 'other'])
   assert.ok(all[1].rows.some((b) => b.r.key === 'Exodus'))
   const classes = aaTabGroups(board, 'class', OWN, { scope: 'usable', query: '' })
-  assert.deepEqual(classes.map((g) => g.title), ['Warrior', 'Shaman', 'Monk', 'Warrior/Monk/Shaman'])
+  // The page names each Kunark class row's class since rev 215559: no unsplit Warrior/Monk/Shaman group.
+  assert.deepEqual(classes.map((g) => g.title), ['Warrior', 'Shaman', 'Monk'])
   const allClasses = aaTabGroups(board, 'class', OWN, { scope: 'all', query: '' })
   assert.ok(allClasses.some((g) => g.title === 'Bard · not for WAR/SHM/MNK' && g.kind === 'other'))
   const search = aaSearchGroups(board, 'usable', 'pottery')
@@ -118,21 +119,20 @@ test('LISTS: Archetype splits mine and, with All, the rest; Class groups by clas
   assert.equal(aaSearchGroups(board, 'all', 'group evac')[0].rows[0].r.key, 'Exodus', 'the effect label is searched')
 })
 
-test("KUNARK'S NEW CLASS AAS (2026-12-08) are unsplit Warrior/Monk/Shaman rows: the combo's own with all three, may apply with one", () => {
+test("KUNARK'S NEW CLASS AAS (2026-12-08): each its class's since the page split them (rev 215559); an unsplit row is the combo's own with all three, may apply with one", () => {
   const board = aaBoard(ranked(), own)
-  for (const key of ['Rabid Bear', 'Virulent Paralysis', 'Living Shield', 'Technique of Master Wu', 'Distant Strike']) {
+  for (const [key, cls] of [['Rabid Bear', 'Shaman'], ['Virulent Paralysis', 'Shaman'], ['Living Shield', 'Warrior'], ['Technique of Master Wu', 'Monk'], ['Distant Strike', 'Monk']] as const) {
     const b = find(board, key)
-    assert.deepEqual([b.r.row.class, b.fit, b.buyable], ['Warrior/Monk/Shaman', 'mine', true], key)
+    assert.deepEqual([b.r.row.class, b.fit, b.buyable], [cls, 'mine', true], key)
   }
   const war = aaBoard(ranked({}, ['WAR', 'CLR']), { classes: ['WAR', 'CLR'], own: true })
-  assert.deepEqual([find(war, 'Rabid Bear').fit, find(war, 'Rabid Bear').usable], ['mayApply', false])
-  const groups = aaTabGroups(war, 'class', ['WAR', 'CLR'], { scope: 'usable', query: '' })
-  const may = groups.find((g) => g.kind === 'may')
-  assert.equal(may?.title, 'Warrior/Monk/Shaman · may apply, not confirmed for your classes')
-  assert.ok(may.rows.some((b) => b.r.key === 'Rabid Bear'))
-  const none = aaBoard(ranked({}, ['WIZ', 'CLR']), { classes: ['WIZ', 'CLR'], own: true })
-  assert.equal(find(none, 'Rabid Bear').fit, 'other')
-  assert.ok(!aaTabGroups(none, 'class', ['WIZ', 'CLR'], { scope: 'usable', query: '' }).some((g) => g.kind === 'may'))
+  assert.deepEqual([find(war, 'Rabid Bear').fit, find(war, 'Living Shield').fit], ['other', 'mine'])
+  // The rule for a row the window places only within the combo (KUNARK_UNSPLIT_CLASS), on Rabid Bear as it read until rev 215559.
+  const bear = ranked().find((x) => x.key === 'Rabid Bear')!
+  const unsplit = { ...bear, row: { ...bear.row, class: 'Warrior/Monk/Shaman' } }
+  assert.equal(aaFit(unsplit, own), 'mine')
+  assert.equal(aaFit(unsplit, { classes: ['WAR', 'CLR'], own: true }), 'mayApply')
+  assert.equal(aaFit(unsplit, { classes: ['WIZ', 'CLR'], own: true }), 'other')
   // Level 51 from the Next Rank panel, never 1; the level filter keeps them out below 51.
   for (const key of ['Rabid Bear', 'Distant Strike', 'Planar Power', 'Strikethrough']) {
     assert.equal(aaStartLevel(find(board, key)), 51, key)
@@ -256,7 +256,7 @@ test("ANOTHER LOADOUT'S AAS: kept, marked, shown only with All, and out of every
   assert.deepEqual(aaStatTotals(board), aaStatTotals(clean))
   assert.ok(aaStatTotals(board).flatMap((g) => g.lines).every((l) => l.from.every((f) => !FOREIGN.includes(f.key))))
   const usable = aaTabGroups(board, 'class', OWN, { scope: 'usable', query: '' })
-  assert.deepEqual(usable.map((g) => g.title), ['Warrior', 'Shaman', 'Monk', 'Warrior/Monk/Shaman'])
+  assert.deepEqual(usable.map((g) => g.title), ['Warrior', 'Shaman', 'Monk'])
   const ranger = aaTabGroups(board, 'class', OWN, { scope: 'all', query: '' }).find((g) => g.title === 'Ranger · not for WAR/SHM/MNK')
   assert.equal(ranger?.kind, 'other')
   assert.ok(ranger?.rows.some((b) => b.r.key === "Hunter's Attack Power" && b.elsewhere))
@@ -280,10 +280,11 @@ test('LINKS: masteries to their workbench, stat AAs to Best in slot, activated A
   const labels = (key: string): string[] => aaLinks(find(board, key).r.row, key).map((l) => l.label)
   assert.deepEqual(labels('Pottery Mastery'), ['Pottery'])
   assert.deepEqual(labels('Innate Eminence'), ['Best in slot'], 'the page states its Kunark top since rev 205653: no correction left')
-  assert.ok(labels('First Aid').includes('Wiki Gaps · AAs'), 'the window price of rank 7 the page leaves out is a correction')
+  assert.ok(!labels('First Aid').includes('Wiki Gaps · AAs'), 'the page states the window price of rank 7 since rev 215559: no correction left')
+  assert.ok(labels('Unbound Alacrity').includes('Wiki Gaps · AAs'), "the log's rank 4 the page lacks is a correction")
   assert.deepEqual(labels('Mnemonic Retention'), ['Spells'])
   assert.deepEqual(labels('Gather Party'), ['Timers · 6 h'])
-  assert.ok(labels('Rampage').includes('Wiki Gaps · AAs'))
+  assert.ok(!labels('Rampage').includes('Wiki Gaps · AAs'), 'the page states the window since rev 215559')
   assert.ok(labels('Race Reincarnation: Half Elf').includes('Leveling · reincarnations'))
   assert.deepEqual(labels('Banestrike'), ['Slayer achievements'])
   assert.deepEqual(aaActivation('Ability Activation ID: 109 - Refresh Time: 0:10:00 - Ability Timer(s): 81. x'), { refresh: '10 min', timer: 81 })

@@ -885,6 +885,20 @@ where one exists.
   (10, 12), Symphonic Aura 6 and Reaching Notes 6 (Bard) and Unbound Versatility rank 4 come from the page
   with no correction. `Warriors Endurance` is now the page's spelling, the log's too: `aaEffectTable.ts` and
   `aaStats.ts` key on it.
+- THE WIKI CAUGHT UP A THIRD TIME (rev 215559, adopted 2026-12-18 on the delta branch `delta-2026-12-18`). Retired,
+  the page states them: every `KUNARK_RAISES` row (First Aid, Ambidexterity, Healing Boon, Quick Damage, Mastery of the
+  Past, Mental Clarity, Double Riposte, Purify Body, Improved Mend) with the window's price; every `KUNARK_ROWS` row, the
+  five class rows now each under its own class (Rabid Bear and Virulent Paralysis Shaman, Living Shield Warrior,
+  Technique of Master Wu and Distant Strike Monk), so the unsplit `Warrior/Monk/Shaman` row would have stood twice; all
+  five window timers; Strike As One's row; Rampage's rank 2 price and rank sentences; Quick Buff's four rules; Point
+  Blank Fire's classes; Unbound Destruction rank 4; Race Completionist; the Completionist rename (the entries now key on
+  `Reincarnation: Class Completionist`); Wrath, Cascade and Companion's list values. Malkil's 12-01 class-tab counts for
+  Improved Familiar, Unbound Companion and Unbound Destruction are dropped (the page's Kunark tops are higher). KEPT:
+  Turn Summoned's one rank, Unbound Alacrity rank 4 (the page still 3) and its value 12, the Steeds' removal, Drakkin,
+  Race 18, the Special header, Completionist's hotkey. The page's doubled `|-` separators (above Energetic Attunement,
+  above an Archetype row) read as a row named `-` until `aaCells` skipped a `|-` line. Critical Affliction reads 6
+  ranks priced `3/6/9/12/15/18` with its effect list still `3/6/9%`: the app shows no per-rank value for it until the
+  page writes `3/6/9/?/?/?%`.
 - UNBOUND DESTRUCTION RANK 4 (Daybreak's 2026-12-15 notes: "granted automatically"; the page still says 3
   ranks): `ranks: 4`, `costAt` rank 4 at 0, `levelAt` rank 4 at 55, so `aaGranted` grants it at 55. Level 50
   (rank 3's) until rev 207093: the page now grants Versatility, Cascade and Wrath rank 4 at 55, and the log
