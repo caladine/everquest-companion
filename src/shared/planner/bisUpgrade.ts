@@ -9,7 +9,10 @@
 // THE RULES, stated once:
 //   - only cells the item fits (`fitsCell`); never Ammo (no worn stats count there, owner 2026-12-13) and never an Any
 //     cell (gearCompare.ts decision 3: a cell that constrains no slot is not "the slot this item occupies");
-//   - a bare cell is worn score 0, so anything that scores there is an upgrade (the dump says the place is empty);
+//   - a bare cell is worn score 0, so anything that scores there is an upgrade (the dump says the place is empty), except
+//     a bare hand beside a weapon worn in Hands, which swings it (Celestial Fists; `swungIn`, handsWeapon.ts);
+//   - and the mirror: a Hands item in place of a worn Hands weapon also takes its swing out of each bare hand, so the
+//     worn side in HANDS is the weapon's own score plus its swing's in those hands (`handsSwingsLost`);
 //   - a two-hander in Primary replaces both hands, so the worn side is Primary's score plus Secondary's;
 //   - the item already worn in that cell is no upgrade there;
 //   - DAMAGE FIRST, as the sheet ranks a cell (`bisSheet.damageFirst`, owner 2026-11-24): where an S-lane ratio counts,
@@ -28,6 +31,7 @@
 import type { GearRow } from './gear'
 import { bisAdmits, cellScore, damageFirst, fitsCell, type BisCell, type BisOptions } from './bisSheet'
 import { gearHandedness } from './roleWeights'
+import { effectiveHands, handSwingRow, isHandsWeapon } from './handsWeapon'
 import { equipSlotOf, isAnyCell, type PlanSlotId } from './types'
 
 /** Below this many points over what is worn, an item is not called an upgrade. */
@@ -50,14 +54,23 @@ export interface UpgradeAsk {
   opts: Pick<BisOptions, 'setup' | 'model' | 'classes' | 'hasteRoom'>
 }
 
-/** The worn side's score and damage-first ratio in one cell: what is there, and for a two-hander in Primary the off hand too. */
-function wornScoreIn(c: BisCell, twoHander: boolean, ask: UpgradeAsk): { score: number; prio: number; worn?: string } {
-  const worn = ask.wornIn(c.cell)
+/**
+ * The worn side's score and damage-first ratio in one cell: what is there, for a two-hander in Primary the off hand too,
+ * and in HANDS, when `row` is no Hands weapon, the swings the worn Hands weapon gives the bare hands.
+ */
+function wornScoreIn(c: BisCell, row: GearRow, ask: UpgradeAsk): { score: number; prio: number; worn?: string } {
+  const twoHander = gearHandedness(row.skill) === '2h'
+  const worn = swungIn(c.cell, ask)
   let score = worn === undefined ? 0 : cellScore(worn, c.cell, c, ask.opts).score
   let prio = worn === undefined ? 0 : damageFirst(worn, c.cell, ask.opts)
+  if (equipSlotOf(c.cell) === 'HANDS' && !isHandsWeapon(row)) {
+    const lost = handsSwingsLost(ask)
+    score += lost.score
+    prio += lost.prio
+  }
   if (twoHander && equipSlotOf(c.cell) === 'PRIMARY') {
     const off = ask.cells.find((x) => equipSlotOf(x.cell) === 'SECONDARY')
-    const offWorn = off === undefined ? undefined : ask.wornIn(off.cell)
+    const offWorn = off === undefined ? undefined : swungIn(off.cell, ask)
     if (off !== undefined && offWorn !== undefined) {
       score += cellScore(offWorn, off.cell, off, ask.opts).score
       prio += damageFirst(offWorn, off.cell, ask.opts) // the search's two-hander variant: main hand plus weighted off hand
@@ -66,17 +79,51 @@ function wornScoreIn(c: BisCell, twoHander: boolean, ask: UpgradeAsk): { score: 
   return { score, prio, ...(worn === undefined ? {} : { worn: worn.name }) }
 }
 
+/**
+ * What the worn Hands weapon gives the hands it swings in (each bare, open hand; `swungIn`), as those cells score it:
+ * what an item in its place in HANDS takes away (Celestial Fists for gloves leaves both bare hands with nothing).
+ */
+function handsSwingsLost(ask: UpgradeAsk): { score: number; prio: number } {
+  let score = 0
+  let prio = 0
+  for (const hand of ask.cells) {
+    const slot = equipSlotOf(hand.cell)
+    if ((slot !== 'PRIMARY' && slot !== 'SECONDARY') || ask.wornIn(hand.cell) !== undefined) continue
+    const swing = swungIn(hand.cell, ask)
+    if (swing === undefined) continue
+    score += cellScore(swing, hand.cell, hand, ask.opts).score
+    prio += damageFirst(swing, hand.cell, ask.opts)
+  }
+  return { score, prio }
+}
+
+/**
+ * What a cell swings or wears: the worn item, or for a bare, open hand the weapon worn in Hands as that hand swings it
+ * (Malkil, 2026-12-18; `handsWeapon.handSwingRow`, named "Celestial Fists (Hands)"), so a weapon is weighed against it.
+ */
+function swungIn(cell: PlanSlotId, ask: UpgradeAsk): GearRow | undefined {
+  const worn = ask.wornIn(cell)
+  const slot = equipSlotOf(cell)
+  if (worn !== undefined || (slot !== 'PRIMARY' && slot !== 'SECONDARY')) return worn
+  const wornAt = (s: 'PRIMARY' | 'HANDS'): GearRow | undefined => {
+    const at = ask.cells.find((x) => equipSlotOf(x.cell) === s)
+    return at === undefined ? undefined : ask.wornIn(at.cell)
+  }
+  const hands = wornAt('HANDS')
+  const eff = effectiveHands({ primary: slot === 'SECONDARY' ? wornAt('PRIMARY') : undefined, hands })
+  return hands !== undefined && (slot === 'PRIMARY' ? eff.primary : eff.secondary).from === 'hands' ? handSwingRow(hands) : undefined
+}
+
 /** Below the worn ratio by more than float dust (both are kept to two places). */
 const RATIO_DUST = 1e-9
 
 /** The cell where the item beats what is worn by the most, or undefined when it beats it nowhere. */
 export function wornUpgrade(row: GearRow, ask: UpgradeAsk): WornUpgrade | undefined {
-  const twoHander = gearHandedness(row.skill) === '2h'
   let best: WornUpgrade | undefined
   for (const c of ask.cells) {
     if (c.cell === 'AMMO' || isAnyCell(c.cell) || !fitsCell(row, c.cell)) continue
     if (ask.wornIn(c.cell)?.key === row.key) continue
-    const worn = wornScoreIn(c, twoHander, ask)
+    const worn = wornScoreIn(c, row, ask)
     if (damageFirst(row, c.cell, ask.opts) < worn.prio - RATIO_DUST) continue // damage first (file header)
     const score = cellScore(row, c.cell, c, ask.opts).score
     const gain = Math.round((score - worn.score) * 1000) / 1000

@@ -4,6 +4,7 @@
 import type { GearRow, GearStatKey } from '../../../../shared/planner/gear'
 import type { EquipSlot } from '../../../../shared/planner/types'
 import { diffText } from '../gear/bisText'
+import { isHandsWeapon } from '../../../../shared/planner/handsWeapon'
 import { isTwoHand, meleeRatio, type PetMode, type PetScoreContext } from '../../../../shared/pets/petScore'
 
 /** One number the score reads. */
@@ -19,12 +20,19 @@ const PLAIN: Readonly<Record<PetMode, readonly (readonly [GearStatKey, string])[
 }
 const SAVES: readonly GearStatKey[] = ['SV_FIRE', 'SV_COLD', 'SV_MAGIC', 'SV_DISEASE', 'SV_POISON']
 
+/** The ratio line's words for a weapon worn in Hands: it swings only in a hand left empty (handsWeapon.ts). */
+export const HANDS_RATIO_LABEL = '1H ratio, in an empty hand'
+
+/** The hover line under a weapon worn in Hands (Malkil, 2026-12-18): why a set may leave a hand empty. */
+export const HANDS_WEAPON_WORDS = 'Worn in Hands, it swings in each hand the set leaves empty, the pet\'s main hand and its off hand beside a one-hander, with its own DMG and delay.'
+
 /** The weapon part: the ratio where the item swings, and Backstab for pets that backstab. */
 function weaponStats(row: GearRow, slot: EquipSlot, ctx: PetScoreContext): PetStat[] {
-  const swings = slot === 'PRIMARY' || slot === 'SECONDARY'
+  const fists = slot === 'HANDS' && isHandsWeapon(row)
+  const swings = slot === 'PRIMARY' || slot === 'SECONDARY' || fists
   const backstab = slot === 'PRIMARY' && ctx.backstab !== undefined ? (row.stats.BACKSTAB ?? 0) : 0
   return [
-    { key: 'RATIO', label: isTwoHand(row) ? '2H ratio' : '1H ratio', n: swings ? meleeRatio(row) : 0 },
+    { key: 'RATIO', label: fists ? HANDS_RATIO_LABEL : isTwoHand(row) ? '2H ratio' : '1H ratio', n: swings ? meleeRatio(row) : 0 },
     { key: 'HASTE', label: 'Haste', n: row.stats.HASTE ?? 0 },
     { key: 'BACKSTAB', label: 'Backstab', n: backstab }
   ]

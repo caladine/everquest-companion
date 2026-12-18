@@ -24,6 +24,7 @@ import { cellValues, itemBudget, modelOffHand, type TierModel } from '@shared/pl
 import { sourceMob, sourceText } from '@shared/planner/sourceText'
 import { equipSlotOf, isAnyCell } from '@shared/planner/types'
 import { weaponSkillGap } from '@shared/planner/meleeModel'
+import { handSwingRow, handsWeaponLabel } from '@shared/planner/handsWeapon'
 import { skillModParts, type SkillModBoard, type SkillModPart } from '@shared/planner/bisSkillMods'
 import { budgetText, capsLine, compareHints, compareRows, hasteNote, mainHandText, offHandText, plusNote, weaponSkillText, type CompareRow, type Tone } from './bisText'
 import { wornName, type WornCell } from './gearCompare'
@@ -49,6 +50,8 @@ export interface BisCompareProps {
   level?: number
   /** the item's label: "Best:" for the slot's pick, "Next best:" when a runner-up is hovered */
   label?: string
+  /** a bare hand swings the weapon worn in Hands (Celestial Fists; `gearCompare.handsSwingWorn`): that worn copy, the worn side then its swing */
+  fromHands?: WornCell
 }
 
 const TONE_COLOUR: Readonly<Record<Tone, string>> = { good: 'success.main', warn: 'warning.main', plain: 'text.secondary' }
@@ -97,9 +100,9 @@ function tableRows({ cell, model, setup, classes }: Pick<BisCompareProps, 'cell'
   })
 }
 
-function compareModel({ cell, worn, model, setup, classes, hasteRoom, level, label }: BisCompareProps): CompareModel {
+function compareModel({ cell, worn, model, setup, classes, hasteRoom, level, label, fromHands }: BisCompareProps): CompareModel {
   const pick = cell.pick
-  const wornRow = worn?.row
+  const wornRow = worn?.row ?? (fromHands?.row === undefined ? undefined : handSwingRow(fromHands.row))
   const wornScore = wornRow === undefined ? undefined : cellScore(wornRow, cell.cell, cell, { model, setup, classes, hasteRoom })
   const same = pick !== undefined && wornRow?.key === pick.row.key
   const rows = tableRows({ cell, model, setup, classes }, wornRow)
@@ -151,8 +154,10 @@ function ratioHint(rows: readonly CompareRow[], cell: BisCell['cell'], model: Ti
 }
 
 /** The worn line: the copy in the place (name, tier, Amplification), or that the place is bare. The Gear tab's hover names the place in `label`. */
-export function WornPart({ worn, score, same, label = 'Worn:' }: { worn: WornCell | undefined; score?: number; same: boolean; label?: string }): JSX.Element {
-  if (worn === undefined) return <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="compare-worn-empty">{label === 'Worn:' ? 'Nothing worn here' : `${label} nothing worn there`} (from your last /outputfile inventory).</Typography>
+export function WornPart({ worn, score, same, label = 'Worn:', fromHands }: { worn: WornCell | undefined; score?: number; same: boolean; label?: string; fromHands?: WornCell }): JSX.Element {
+  // A bare hand swings the weapon worn in Hands (Celestial Fists; planner/handsWeapon.ts): say so, since its numbers fill the Worn column.
+  const swings = fromHands === undefined ? '' : `: it swings ${handsWeaponLabel(wornName(fromHands))}`
+  if (worn === undefined) return <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="compare-worn-empty">{label === 'Worn:' ? 'Nothing worn here' : `${label} nothing worn there`}{swings} (from your last /outputfile inventory).</Typography>
   return (
     <>
       <CompareLine label={label} name={wornName(worn)} score={score} />
@@ -209,7 +214,7 @@ export default function BisCompare(props: BisCompareProps): JSX.Element {
   ]
   return (
     <Stack spacing={0.5} sx={{ p: 0.5, minWidth: 260, maxWidth: 380 }} data-testid="bis-compare">
-      <WornPart worn={worn} score={m.wornScore?.score} same={m.same} />
+      <WornPart worn={worn} score={m.wornScore?.score} same={m.same} fromHands={props.fromHands} />
       {pick !== undefined && <CompareLine label={props.label ?? 'Best:'} name={pick.row.name} score={pick.score} />}
       {m.rows.length > 0 && !m.same && <CompareTable rows={m.rows} head={(props.label ?? 'Best:').replace(/:$/, '')} />}
       {m.caps !== undefined && (

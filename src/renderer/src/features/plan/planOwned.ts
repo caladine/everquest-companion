@@ -41,7 +41,8 @@ import {
   type PlanScope
 } from '../../../../shared/planner/progressionPlan'
 import { statsWithWorn } from '../../../../shared/planner/wornEffect'
-import { ROLE_WEAPON_POLICY, policyAdmits } from '../../../../shared/planner/roleWeights'
+import { ROLE_WEAPON_POLICY, gearHandedness, policyAdmits } from '../../../../shared/planner/roleWeights'
+import { handSwingRow, isHandsWeapon } from '../../../../shared/planner/handsWeapon'
 import { isLoreRow } from '../../../../shared/planner/bisSheet'
 import { collectionOnly, wornHasteAt, type GearOwnershipMap, type OwnedFact } from '../gear/gearOwnership'
 import { ownedNote, type OwnedNote } from '../../../../shared/owned'
@@ -227,13 +228,14 @@ function barsOf(
 ): Map<EquipSlot, number> {
   const tops = new Map<EquipSlot, number[]>()
   const ctx = { classes: scope.classes, manaStat: scope.manaStat, survivability: scope.survivability }
+  const scoreIn = (row: GearRow, slot: EquipSlot): number => roleValue(statsWithWorn(row), scope.role, { ...ctx, slot, ownedHaste: ownedHasteOutside(haste, slot), skillMods: row.skillMods, skill: row.skill })
   for (const { row, copies } of rows) {
     for (const slot of row.slots) {
-      const score = roleValue(statsWithWorn(row), scope.role, { ...ctx, slot, ownedHaste: ownedHasteOutside(haste, slot), skillMods: row.skillMods, skill: row.skill })
-      const kept = [...(tops.get(slot) ?? []), ...Array<number>(Math.min(copies, 2)).fill(score)]
+      const kept = [...(tops.get(slot) ?? []), ...Array<number>(Math.min(copies, 2)).fill(scoreIn(row, slot))]
       tops.set(slot, kept.sort((a, b) => b - a).slice(0, 2))
     }
   }
+  handsWeaponBars(rows, tops, scoreIn)
   const bars = new Map<EquipSlot, number>()
   for (const [slot, [best, second]] of tops) {
     if (!isPaired(slot)) bars.set(slot, best)
@@ -242,6 +244,33 @@ function barsOf(
   const offhand = tops.get('SECONDARY')?.[1]
   if (wornBothHands(rows) >= 2 && offhand !== undefined) bars.set('SECONDARY', offhand)
   return bars
+}
+
+/**
+ * A bare hand swings the weapon worn in Hands (Malkil, 2026-12-18; Celestial Fists, handsWeapon.ts): its swing is that
+ * hand's bar. The mirror: an item in place of it in HANDS takes those swings away, so HANDS's bar is the weapon's own
+ * score plus them (else gloves with a little more STR were "equip it" advice that leaves both hands with nothing).
+ */
+function handsWeaponBars(rows: readonly WornRow[], tops: Map<EquipSlot, number[]>, scoreIn: (row: GearRow, slot: EquipSlot) => number): void {
+  const fists = rows.find(({ row }) => isHandsWeapon(row))?.row
+  if (fists === undefined) return
+  const swings = bareHands(rows).map((slot) => [slot, scoreIn(handSwingRow(fists), slot)] as const)
+  for (const [slot, score] of swings) tops.set(slot, [score])
+  const withSwings = scoreIn(fists, 'HANDS') + swings.reduce((sum, [, score]) => sum + score, 0)
+  tops.set('HANDS', [Math.max(tops.get('HANDS')?.[0] ?? 0, withSwings)])
+}
+
+/**
+ * THE HANDS THE DUMP LEAVES BARE, as far as it can tell (it names no hand per copy): no worn item fits a hand, both; one
+ * that is not a two-hander, the hand it does not take (the main hand when it fits there, else the off hand).
+ */
+function bareHands(rows: readonly WornRow[]): EquipSlot[] {
+  const held = rows.filter(({ row }) => row.slots.includes('PRIMARY') || row.slots.includes('SECONDARY'))
+  const count = held.reduce((sum, { copies }) => sum + Math.min(copies, 2), 0)
+  if (count === 0) return ['PRIMARY', 'SECONDARY']
+  const [one] = held
+  if (count > 1 || gearHandedness(one.row.skill) === '2h') return []
+  return one.row.slots.includes('PRIMARY') ? ['SECONDARY'] : ['PRIMARY']
 }
 
 /**

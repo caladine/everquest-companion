@@ -321,6 +321,7 @@ where one exists.
   - Kept laws: ratios only in the hands (1H, 2H) and RANGE (ranged), never ANY or other cells; a 1H
     ratio in SECONDARY only for a dual-wield class; Lore = any flag starting "Lore" (`LORE EQUPPED`
     too), one cell in the whole sheet; `TEXT_KEYS` order IS the text format: append, never insert.
+  - LAW: A WEAPON WORN IN HANDS SWINGS IN AN EMPTY HAND (Malkil, 2026-12-18; "Celestial Fists in an empty hand", below).
   - COPIES (`bisSheet.copiesOf`; owner, 2026-12-17, both Any slots and Secondary on his one Shield of Rainbow Hues, each
     card "owned": "it's recommending 2 of these and it won't show me the blood"): Lore one; owned-only the copies owned;
     best overall an item the character HOLDS no more cells than held, an item held by nobody any number. Same rule as
@@ -11230,3 +11231,56 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   anything is stored (`<testId>-reset-widths`).
 - e2e: inventory-tab.e2e `stepResize` at 2300 px (drag Used for +200 and the Item's edge -300, reload, an arrow key, a
   double-click, the picker's reset back to the very same header widths, no sideways scroll).
+
+## Celestial Fists in an empty hand (2026-12-18, branch `celestial-fists-1218`; requirements/bis-sheet.md, pets.md)
+
+- **THE LAW** (Malkil, tester, relayed by the owner: *"Celestial Fists can count as a weapon, despite being equipped in the
+  Hands slot. This means that if a Primary or Secondary slot is left empty, the character will use the Skill, Damage,
+  Delay, and Ratio from the Celestial Fists in the empty slot(s). This also applies to pets if they can equip them."*):
+  each hand swings its own weapon; an EMPTY hand swings the weapon worn in Hands; the off hand beside a two-hander is
+  closed whatever is in Hands; a shield fills the off hand. ONE helper, `shared/planner/handsWeapon.ts`
+  (`effectiveHands`, `isHandsWeapon`, `handSwingRow`, `handsWeaponLabel`); every reader that turns worn hands into a
+  number asks it. Never a second copy of the rule.
+- **DATA-DRIVEN, NOT KEYED TO THE NAME.** The page states no flag or effect for it; it carries the plain weapon block
+  under `Slot: HANDS` (`Skill: Hand to Hand Atk Delay: 26`, `DMG: 22`; items.json `skill`, `atkDelay`, `dmg`). So
+  `isHandsWeapon` = worn in HANDS, in no hand slot, a one-hand melee skill, DMG and delay. On the 2026-12-18 corpus
+  that is Celestial Fists alone (`handsWeapon.test.mts` pins it: a second such row is a new fact to check, not a bug).
+- **THE SWING** (`handSwingRow`): the Hands row's weapon block alone (skill, DMG, delay), worn in either hand, no stats,
+  worn effect, skill mods or flags (those stay with the item in Hands: nothing counts twice), its own key
+  (`#hand-swing`, so no Lore or copy rule sees a second item), named "Celestial Fists (Hands)". Every scorer that reads
+  a row in a hand is handed this row for a bare hand.
+- **The readers routed through it:**
+  - Pets: `petScore.roundHit` (via `petHands`): the pet's damage score, so the storage plan's climb, the Pet Den sheet,
+    its next best lists and the storage table's Damage column all follow. `petBestSet` tries every pair of hands with
+    an empty, open hand again with each Hands weapon pinned in Hands (`handSets`/`withFists`; the prefilter keeps its
+    ratio as a strength in HANDS), so it still equals the brute force (`petSheet.test.mts` has a fists row in the
+    random sets). Card words: "1H ratio, in an empty hand" and a hover line (`petBisText`).
+  - Best in slot: `bisHandsWeapon.ts`, a fifth coupling taken by enumeration: the sheet is searched again with the
+    Hands weapon alone in HANDS's search list and its swing as one more candidate in PRIMARY and SECONDARY (one copy
+    key per hand), scored by the sheet's own `scoreCell`; kept when `rankedWorth` (worth plus damage-first ratios)
+    is higher; a tie keeps the weapon; a player's HANDS lock to another item turns it off, and a hand locked to an item
+    gets no swing. HANDS locked to the Hands weapon itself keeps its lock entry in the search and still swings it (the
+    first cut turned any HANDS lock off, so locking the fists forced a weaker weapon into each hand). A hand that
+    took the swing reads EMPTY (`offSwing`), never as a pick; `markHandSwings` sets `BisCell.swingsFromHands` from the
+    final arrangement (rearranged too) and the card says "Left empty: Celestial Fists (Hands) swings here". About
+    +40 ms on a Monk sheet (92 to 135 ms, WAR/MNK/SHM, corpus).
+  - Worn compares: `gearCompare.handsSwingWorn` (the Gear hover's caption "In place of Celestial Fists (Hands)", its
+    table against the fists' DMG and delay, the Both hands row) and the Best in slot hover (`BisCompare.fromHands`);
+    `bisUpgrade.swungIn` (Zone page upgrades); the Plan tab's equip advisory bars (`planOwned.bareHands`).
+  - THE MIRROR (review, 2026-12-18): an item in place of the worn Hands weapon takes its swing out of each bare hand.
+    Zone page upgrades count it on the worn side in HANDS (`bisUpgrade.handsSwingsLost`: the swing's score and
+    damage-first ratio in each bare hand), and the Plan advisory's HANDS bar is the fists' own score plus their swings
+    (`planOwned.barsOf`). Before, plain gloves with 5 more STR were called an upgrade over the worn fists with both
+    hands bare (both readers). Tests: `bisHandsWeapon.test.mts` "THE MIRROR", `planWeaponRatioSlot.test.mts`.
+  - E2E: `bis-sheet.e2e.mts`'s trio (WAR/MNK/SHM) now leaves Secondary empty, so the shield the swap step drags from
+    ANY1 had no Secondary pick to trade with and the drag went back onto ANY2, undoing the swap (no arrangement, no
+    Reset). `bisSwapSteps.dragPlan` drags ANY1, else ANY2, onto a target other than the other Any slot. ANY2 to Chest
+    spans the one-column sheet, and a pointer drag that must scroll mid-drag never drops: that drag's drop is dispatched
+    on the card (same handlers); ANY1's keeps the pointer drag.
+- **NOT MEASURED.** The rule is the tester's word, not a log measure. Pets: whether a pet's off hand swings the fists
+  (the pet off hand swings only beside a one-hand main hand, petScore) is assumed from "applies to pets". The item
+  window's Dmg Bonus for the fists is the one-hand model's (`windowDamageBonus`), unchanged.
+- **WHAT THE PLAYER SEES CHANGE** (corpus, base tier, level 60, default board): a Monk sheet now leaves both hands empty
+  for Celestial Fists (ratio 22/26 = 0.85, 1.21 with the main-hand bonus) over Whistling Fists (15/20, 1.11), damage
+  first, and the stats total falls (WAR/MNK/SHM 9695.7 to 9334.9) because Whistling Fists' stats go. The Pet Den's
+  WAR/MNK/SHM 5-slot damage set drops the Bo Staff of Trorsmang for Celestial Fists with both hands empty (133.2 to 137.0).

@@ -34,6 +34,7 @@ import { REVAMP_ERA_TAGS, weaponKindOf, type TierModel } from '@shared/planner/t
 import type { PlanSlotId } from '@shared/planner/types'
 import { ownedNote } from '@shared/owned'
 import BisCompare, { type WornCell } from './BisCompare'
+import { handsSwingWorn } from './gearCompare'
 import { ItemLine, NextBestList, NextBestRow, SheetCard, SheetGrid, SwapMenu, useSheetCardMin, type CardMove, type ItemDoors, type LockDoor } from './BisParts'
 import { CardTags, marksOf, nameBadges, ownedTag, replacedTag, type CardTag, type LootedItem } from './BisTags'
 import { placeLabel, useItemPlaceOf } from '../../lib/mobPlaces'
@@ -228,7 +229,7 @@ function NextBest({ cell, worn, props, onInner }: { cell: BisCell; worn: WornCel
             score={r.score}
             doors={props}
             lock={lockOf(cell.cell, r.row, props.locks)}
-            compare={<BisCompare cell={{ ...cell, pick: { ...r, reasons: [] } }} worn={worn} model={props.model} setup={props.setup} classes={props.classes} plus={props.plus} amplified={props.amplified} hasteRoom={props.hasteRoom} level={props.level} label="Next best:" />}
+            compare={<BisCompare cell={{ ...cell, pick: { ...r, reasons: [] } }} worn={worn} fromHands={handsSwingWorn(cell.cell, (at) => props.worn.get(at))} model={props.model} setup={props.setup} classes={props.classes} plus={props.plus} amplified={props.amplified} hasteRoom={props.hasteRoom} level={props.level} label="Next best:" />}
             notes={
               (warn !== undefined || r.damageFirst !== undefined || estimate !== undefined || replaced !== null) && (
               <>
@@ -251,6 +252,13 @@ function NextBest({ cell, worn, props, onInner }: { cell: BisCell; worn: WornCel
   )
 }
 
+/** Why a cell is empty: closed by a two-hander, a hand swinging the weapon worn in Hands (Celestial Fists), or nothing helps. */
+function emptyCellText(cell: BisCell): string {
+  if (cell.closedByTwoHander === true) return 'Closed: the two-hander in Primary scores more than a one-hander and an offhand.'
+  if (cell.swingsFromHands !== undefined) return `Left empty: ${cell.swingsFromHands} swings here, with its own DMG and delay.`
+  return 'Nothing you could wear here adds to your board.'
+}
+
 /** The card's item half: the pick with its icon, tags and why, or why the cell is empty. */
 function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsProps; pickWorn: boolean }): JSX.Element {
   const pick = cell.pick
@@ -258,7 +266,7 @@ function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsPro
     return (
       <>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {cell.closedByTwoHander === true ? 'Closed: the two-hander in Primary scores more than a one-hander and an offhand.' : 'Nothing you could wear here adds to your board.'}
+          {emptyCellText(cell)}
         </Typography>
         <UnmetLock cell={cell} locks={props.locks} />
       </>
@@ -307,6 +315,7 @@ function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsPro
 function Card({ cell, props, open, onToggle, move }: { cell: BisCell; props: BisCellsProps; open: boolean; onToggle: () => void; move?: CardMove }): JSX.Element {
   const pick = cell.pick
   const worn = props.worn.get(cell.cell)
+  const fromHands = handsSwingWorn(cell.cell, (at) => props.worn.get(at))
   const pickWorn = pick !== undefined && isWorn(pick.row, worn)
   return (
     <SheetCard
@@ -317,7 +326,7 @@ function Card({ cell, props, open, onToggle, move }: { cell: BisCell; props: Bis
       worn={worn !== undefined}
       open={open}
       onToggle={onToggle}
-      compare={<BisCompare cell={cell} worn={worn} model={props.model} setup={props.setup} classes={props.classes} plus={props.plus} amplified={props.amplified} hasteRoom={props.hasteRoom} level={props.level} />}
+      compare={<BisCompare cell={cell} worn={worn} fromHands={fromHands} model={props.model} setup={props.setup} classes={props.classes} plus={props.plus} amplified={props.amplified} hasteRoom={props.hasteRoom} level={props.level} />}
       next={(onInner) => <NextBest cell={cell} worn={worn} props={props} onInner={onInner} />}
       move={move}
     >

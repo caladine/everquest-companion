@@ -9,7 +9,7 @@ import itemsJson from '../src/main/data/items.json'
 import type { ItemDbFile } from '../src/main/itemsDb'
 import { buildGearIndex } from '../src/main/planner/gearIndex'
 import { eraUnconfirmed } from '../src/renderer/src/features/planner/plannerData'
-import { petStatPairs, petStats } from '../src/renderer/src/features/pets/petBisText'
+import { petStatPairs, petStats, petStatText } from '../src/renderer/src/features/pets/petBisText'
 import { canPlace, gearByKey, petWornRows, petPlan, planValue, storageCandidates, type PetCandidate, type PetPick } from '../src/shared/pets/petPlan'
 import type { PetMode } from '../src/shared/pets/petScore'
 import { petSetup } from '../src/shared/pets/petSetup'
@@ -59,7 +59,9 @@ test('THE BEST SET: the sheet scores what trying every set scores, Damage and Ta
       row('Great Axe', ['PRIMARY'], { DMG: 30 + d(25), DELAY: 40, ...stats() }, { skill: '2H Slashing' }),
       // Some real items fit two wear slots, or a hand and a wear slot (Spirit Wracked Cord, Cinctured Whip).
       ...Array.from({ length: 5 }, (_, i) => row(`Armor ${String(i)}`, [...new Set([armor[d(4)], armor[d(4)]])], stats(), lore())),
-      sword('Whip', 5 + d(10), { slots: ['PRIMARY', 'SECONDARY', 'WAIST'] as never, flags: ['Lore Equipped'] }, stats())
+      sword('Whip', 5 + d(10), { slots: ['PRIMARY', 'SECONDARY', 'WAIST'] as never, flags: ['Lore Equipped'] }, stats()),
+      // A weapon worn in Hands swings in an empty hand (Malkil, 2026-12-18; Celestial Fists).
+      row('Fists', ['HANDS'], { DMG: 8 + d(16), DELAY: 20, ...stats() }, { skill: 'Hand to Hand', flags: ['Lore Equipped'] })
     ]
     for (const mode of ['damage', 'tank'] as const) {
       const s = petSheet(input(rows, { mode }))
@@ -177,6 +179,10 @@ test('the card words: the numbers the score reads, and the table pairs them', ()
     ['1H ratio', '-', '0.50', '\u22120.50', 'worn'],
     ['Haste', '-', '20%', '\u221220%', 'worn']
   ])
+  // A weapon worn in Hands shows its ratio, worded as the empty hand's (Malkil, 2026-12-18; Celestial Fists).
+  const fists = row('Celestial Fists', ['HANDS'], { DMG: 22, DELAY: 26, STR: 20 }, { skill: 'Hand to Hand' })
+  assert.deepEqual(petStats(fists, 'HANDS', 'damage', ctx).map((s) => [s.label, petStatText(s)]), [['1H ratio, in an empty hand', '0.85'], ['STR', '+20']])
+  assert.deepEqual(petStats(row('Gloves', ['HANDS'], { STR: 5 }), 'HANDS', 'damage', ctx).map((s) => s.label), ['STR'])
 })
 
 // ---- the real corpus --------------------------------------------------------------------------
