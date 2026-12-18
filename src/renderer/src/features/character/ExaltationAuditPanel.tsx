@@ -18,7 +18,7 @@
 // notes, and the lists above sit behind Details, every line kept (rule 19).
 
 import { useState, type JSX } from 'react'
-import { Button, Collapse, Paper, Stack, Typography } from '@mui/material'
+import { Box, Button, Collapse, Paper, Stack, Typography } from '@mui/material'
 import { ownershipKey } from '@shared/planner/ownership'
 import { ViewToggle, type ViewChoiceOption } from '../../components/ViewToggle'
 import { ItemIcon } from '../../lib/ItemIcon'
@@ -42,18 +42,32 @@ function Name({ children }: { children: string }): JSX.Element {
   )
 }
 
-/** One list under one verb - nothing at all when the list is empty. */
-function Section({ title, lines }: { title: string; lines: JSX.Element[] }): JSX.Element | null {
+/** One list under one verb - nothing at all when the list is empty. A real list (2026-12-17, a
+ *  player: the panel read as wrapped prose): one bullet per line, the count in the heading. */
+function Section({ title, lines, testId }: { title: string; lines: JSX.Element[]; testId?: string }): JSX.Element | null {
   if (lines.length === 0) return null
   return (
-    <>
+    <Box data-testid={testId} sx={{ minWidth: 0 }}>
       <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-        {title}
+        {`${title} (${String(lines.length)})`}
       </Typography>
-      {lines}
-    </>
+      <Box component="ul" sx={{ m: 0, pl: 2.5, '& > li': { mb: 0.25 } }}>
+        {lines.map((l, i) => (
+          <li key={l.key ?? i}>{l}</li>
+        ))}
+      </Box>
+    </Box>
   )
 }
+
+/** Sections side by side where the panel is wide, one under another where it is not. */
+const SECTION_GRID = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(420px, 1fr))',
+  columnGap: 3,
+  rowGap: 1,
+  alignItems: 'start'
+} as const
 
 function swapLines(recs: Recommendations): JSX.Element[] {
   return recs.swaps.map((s, i) => (
@@ -227,12 +241,14 @@ function Details({ lists }: { lists: DetailLists }): JSX.Element | null {
       </Button>
       <Collapse in={open} unmountOnExit>
         <Stack spacing={0.5}>
-          <Section title="Swap (the red cards)" lines={lists.swaps} />
-          <Section title="Dead sockets (it does not stack, or helps no class you play)" lines={lists.redundant} />
-          <Section title="Fill an empty socket" lines={lists.fills} />
-          <Section title="No socket fits" lines={lists.noSeat} />
-          <Section title="Scrap candidates" lines={lists.scrap} />
-          <Section title="Copies" lines={lists.copies} />
+          <Box sx={SECTION_GRID} data-testid="exaltation-details">
+            <Section title="Swap (the red cards)" lines={lists.swaps} />
+            <Section title="Dead sockets (it does not stack, or helps no class you play)" lines={lists.redundant} />
+            <Section title="Fill an empty socket" lines={lists.fills} />
+            <Section title="No socket fits" lines={lists.noSeat} />
+            <Section title="Scrap candidates" lines={lists.scrap} />
+            <Section title="Copies" lines={lists.copies} />
+          </Box>
           <Typography variant="caption" sx={{ color: 'text.disabled' }}>
             Assumes same-name effects do not stack (only the highest applies), except a proc, which
             counts per weapon: one in each hand both fire. Upgrades compare within one effect family
@@ -282,7 +298,7 @@ export default function ExaltationAuditPanel({
         <Typography variant="body2" data-testid="exaltation-plan-summary">
           {summaryOf(diff, view)}
         </Typography>
-        {benched}
+        <Section title="Benched - your call" lines={benched} testId="exaltation-benched" />
         {lockedCount > 0 && (
           <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="exaltation-locked-count">
             {`${String(lockedCount)} locked - the layout works around ${lockedCount === 1 ? 'it' : 'them'}.`}

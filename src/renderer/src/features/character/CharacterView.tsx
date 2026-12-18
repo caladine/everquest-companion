@@ -186,21 +186,27 @@ export default function CharacterView({ onOpenView }: { onOpenView: (view: View)
           </Box>
           <Stack spacing={1} sx={{ width: { xs: '100%', lg: 340 }, flexShrink: 0 }}>
             <GearStats totals={sheet.totals} />
-            {/* The cleanup advisor (fork ask 2026-09-09): swaps, fills, scrap and copies,
-                the same recommender the grid's red cards read. Renders nothing when tidy. */}
-            <ExaltationAuditPanel
-              recs={socket.recs}
-              audit={socket.audit}
-              plan={socket.plan}
-              diff={socket.diff}
-              deity={socket.deity}
-              view={view}
-              onView={setView}
-              lockedCount={socket.lockedCount}
-            />
             <Unplaced cells={sheet.unplaced} />
           </Stack>
         </Stack>
+      )}
+
+      {/* The cleanup advisor (fork ask 2026-09-09): swaps, fills, scrap and copies, the same
+          recommender the grid's red cards read. Renders nothing when tidy. FULL WIDTH under the
+          sheet since 2026-12-17 (a player, relayed by the owner: "the whole recommendation pane is
+          shuffled out to the right and isn't expanding properly"): in the 340 px column beside the
+          grid its sentences wrapped into a tall strip below the fold. */}
+      {sheet && (
+        <ExaltationAuditPanel
+          recs={socket.recs}
+          audit={socket.audit}
+          plan={socket.plan}
+          diff={socket.diff}
+          deity={socket.deity}
+          view={view}
+          onView={setView}
+          lockedCount={socket.lockedCount}
+        />
       )}
 
       {/* …and the rest of the same dump (JOS-327). It is the one panel here that GROWS with what
