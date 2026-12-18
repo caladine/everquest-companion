@@ -17,6 +17,7 @@ import { buildQuestEvidence, questCountKey } from '../src/shared/quests/questEvi
 import { buildQuestOverlayPayload, parseQuestOverlay, questOverlayRows } from '../src/shared/quests/questOverlay'
 import { hydrateQuestPack, type QuestPackFiles } from '../src/shared/quests/questPackCodec'
 import { QUEST_RAID_MARK, questRaidLine, questRaidMobs, questRaidShort } from '../src/shared/quests/questRaidMark'
+import { QUEST_ERA_MARK, questStepEraLine, questStepOutOfEra } from '../src/shared/quests/questStepEra'
 import type { QuestNpcIndex } from '../src/shared/quests/types'
 import type { QuestEntry } from '../src/shared/types'
 
@@ -84,4 +85,31 @@ test('only a fight is marked: never a hand-in or a talk to a raid target, never 
   assert.deepEqual(questRaidMobs({ kind: 'kill', npc: 'Mook', sources }, npcs), ['Boss'])
   assert.deepEqual(questRaidMobs({ kind: 'kill', npc: 'Mook', sources: { shown: [{ name: 'Boss', named: false }], total: 2 } }, npcs), [])
   assert.equal(questRaidShort(undefined), '')
+})
+
+// A step of a part the page tags with its own era (owner yes, 2026-12-17): Monk Shackle Quests is bannered Kunark and its
+// Steel section `{{Velious Era Inline}}`. The pack puts the tag on the step (scripts/sources/questPartEra.ts), the graph on
+// the node, and the panel and the list say it beside the raid mark (QuestEraMark.tsx). Nothing is hidden.
+test("Monk Shackle Quests' Steel steps say they are out of era until Velious; the rest say nothing", () => {
+  const page = 'Monk Shackle Quests'
+  const q = must(CAT, page)
+  const evidence = buildQuestEvidence({ held: {}, turnIns: [], loot: [], standings: {}, itemKey: questCountKey })
+  const g = buildQuestGraph({ quests: [q], catalog: (p) => CAT.get(p), details: FULL.details, items: FULL.items, npcs: FULL.npcs, inPlan: new Set([page]), progress: { ticks: {}, plan: [page], pins: [] }, evidence, options: { countKey: questCountKey } })
+  const nodes = [...g.byKey.values()]
+  const steel = nodes.filter((n) => n.era === 'Velious')
+  assert.ok(steel.length > 0, 'a Steel step node')
+  assert.ok(steel.some((n) => n.npc === 'an iksar slave' || n.npc === 'an Iksar slave'), 'the Veltar hand-in or talk')
+  for (const n of steel) {
+    assert.equal(questStepOutOfEra(n.era, 'kunark'), true)
+    assert.equal(questStepEraLine(n, 'kunark'), `${QUEST_ERA_MARK}: the page marks this part Velious`)
+    assert.equal(questStepEraLine(n, 'velious'), '')
+  }
+  // the Dust to Bronze steps carry no era of their own: no mark, even in classic
+  const rest = nodes.filter((n) => n.era === undefined && n.step !== undefined)
+  assert.ok(rest.length > 0)
+  for (const n of rest) assert.equal(questStepEraLine(n, 'classic'), '')
+  // an absent or in-era tag is no verdict
+  assert.equal(questStepOutOfEra(undefined, 'classic'), false)
+  assert.equal(questStepOutOfEra('Classic', 'classic'), false)
+  assert.equal(questStepOutOfEra('Kunark', 'kunark'), false)
 })

@@ -375,6 +375,19 @@ all 913 pages, the stored reviews re-compared by `prepare` with no model):
   and that a kill's drops are never its `needs` (the run that followed:
   [history](../history/QUEST_REVIEW.md#parser-rules-the-first-reviews-overrides-asked-for-runs-2026-12-05)).
 
+- 2026-12-18 (owner yes to the Monk Shackle Quests review, A to E; measured on all quest pages, only that page reads
+  differently, its override unchanged): A, a generic `=== Checklist ===` / `=== Checkbox ===` over a block names its part
+  by the `==` section above it (`questChecklist.ts headingAbove`); B, on a page whose `==` sections each hold a checklist
+  and name a quest of it, a quest section with none is read from its walkthrough, a hand-in whose thing no name reads
+  kept in the page's words (`questSectionSteps.ts`; Quest No. 0 (Dust)); C, `Talk to [[an Iksar master]] "Rinmark"`:
+  a capitalised name quoted right after an NPC link, with no verb of saying, is a nickname, not a say (`questStepSaid.ts
+  withoutNickname`); D, `{{X Era Inline}}` under a heading gives that part's steps `era` (`questPartEra.ts`, on the final
+  steps, outside `rulesHash`), and the Quests tab marks them "Out of era" by `eraBadgeOverrides` at today's era, hidden
+  never (`questStepEra.ts`, `QuestEraMark.tsx`); E, `for another [[X]]` is a loot (`FOR_LINK`). Not reached: Clay's
+  hand-in (prose after Clay's own checklist) and Copper's `;*` lines (read as `;` titles, so the section has no steps).
+  The override `15184.json`, written by an agent and stored `by: "owner"`, is stored `by: "ai"` since (its note says
+  so): it now applies only at its `rulesHash`, `redecide` re-stamps it with no model while the rules only add to it,
+  and it retires by itself once the rules read all it states (an owner override never does).
 - 2026-12-05 (owner F6, audit B9): a combine's ingredients are its needs (questCombine.ts `withRecipeNeeds`). A
   combine step (or a plain line that says combine and yields one item) whose result has ONE items.json recipe takes
   it as `needs` (summed quantities, the container when it is an item one holds: `Tome Binder`, never `Dalnir

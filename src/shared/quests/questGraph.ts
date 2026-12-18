@@ -421,6 +421,7 @@ function toNode(a: Acc, w: Walker): QuestGraphNode {
     factions: t.factions,
     warn: t.warn,
     ...(t.note === undefined ? {} : { note: t.note }),
+    ...(t.era === undefined ? {} : { era: t.era }),
     ...(t.group === undefined ? {} : { group: t.group }),
     ...spawnFields(t, (x) => w.keyOf(x)),
     ...talkFields(t),

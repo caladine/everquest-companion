@@ -1,6 +1,6 @@
 {
-  "by": "owner",
-  "note": "Written by an agent, 2026-12-17, not by the owner: the AI override read at 175519 kept. The page's only change is the dancing skeleton's say line, taken in. The new reading lost the mobs the four sack items drop from and the Shackle of Clay the pack hand-in gives.",
+  "by": "ai",
+  "note": "Written by an agent on 2026-12-17, not by the owner: the AI override read at 175519 kept (stored by: owner until 2026-12-18, now by: ai). The page's only change is the dancing skeleton's say line, taken in. The new reading lost the mobs the four sack items drop from and the Shackle of Clay the pack hand-in gives.",
   "override": {
     "handIns": [
       {
@@ -879,8 +879,8 @@
   "pageRev": 209563,
   "pageid": 15184,
   "reason": "prose",
-  "reviewedAt": "2026-12-17",
-  "rulesHash": "e67ebdfa4d2a",
+  "reviewedAt": "2026-12-18",
+  "rulesHash": "80669503c3c8",
   "validation": {
     "ok": true,
     "unmatched": [],

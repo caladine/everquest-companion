@@ -18,6 +18,7 @@ import { buildQuestItems, findItem, itemNameIndex, itemSpellingFix } from './que
 import type { ItemWhereFile } from './questItemWhere'
 import { buildQuestNpcs, mobNameIndex, npcSpellingFixes, questNpcMobs } from './questNpcPack'
 import { questWikitext } from './questPackInputs'
+import { withPartEras } from './questPartEra'
 import type { QuestPackInputs } from './questPackInputs'
 import { titleKey } from './questPage'
 import { applyQuestReviews, withReadingRoles, type QuestReview } from './questReviewStore'
@@ -151,6 +152,16 @@ function withSpawnTips(details: QuestDetailIndex, facts: FactsOf): QuestDetailIn
   for (const [page, d] of Object.entries(details)) {
     const lines = facts.get(page)?.spawn ?? []
     out[page] = d.steps && lines.length > 0 ? { ...d, steps: withSpawnNotes(d.steps, lines) } : d
+  }
+  return out
+}
+
+/** questPartEra.ts on the FINAL steps: an override's steps carry no era of their own. */
+function withEras(details: QuestDetailIndex, facts: FactsOf): QuestDetailIndex {
+  const out: QuestDetailIndex = {}
+  for (const [page, d] of Object.entries(details)) {
+    const f = facts.get(page)
+    out[page] = f ? withPartEras(d, f.wikitext) : d
   }
   return out
 }
@@ -381,7 +392,9 @@ export function buildQuestPack(inp: QuestPackInputs, where: ItemWhereFile, revie
   const settledSteps = settleOverridden(labelled, applied.applied, new Set(inp.quests.map((q) => q.page)), facts)
   const summed = opts.statedCounts === false ? settledSteps : withPageCounts(settledSteps, facts)
   const tipped = opts.spawnNotes === false ? summed : withSpawnTips(summed, facts)
-  const spelt = withSpellings(withResolvedNames(tipped, fold), inp, itemIx)
+  // a part the page tags with its own era (`{{Velious Era Inline}}`): its steps carry it, on the final steps (questPartEra.ts)
+  const dated = withEras(tipped, facts)
+  const spelt = withSpellings(withResolvedNames(dated, fold), inp, itemIx)
   const fixed = spellingTables(spelt)
   const settled = opts.fixSpellings === false ? spelt : withFixedNames(spelt, inp, fold)
   const npcSrc = { quests: inp.quests, details: settled, mobs: inp.mobs, redirects: inp.redirects, fixed: fixed.npc }

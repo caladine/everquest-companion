@@ -47,7 +47,7 @@ import { QuestRecipeDoor } from './QuestRecipeDoor'
 import { useQuestMarkColors } from './questMarkColors'
 import { NameLink, QuestItemButton, QuestWikiLink, ZoneNameLink, ZoneNameLinks } from './questUi'
 import { QuestSpawnLine } from './QuestSpawnLine'
-import { QuestRaidMark } from './QuestRaidMark'
+import { QuestStepFlags } from './QuestEraMark'
 import { QuestWayPanel } from './QuestWayLines'
 import { questStepGoneWords, questStepOrWay } from '@shared/quests/questOtherWays'
 import { GameCommand } from '../../lib/GameCommand'
@@ -499,7 +499,7 @@ export function QuestNodeBody({ nodeKey, ctx, data, links }: { nodeKey: string; 
   return (
     <Box data-testid="quest-node-panel" data-key={n.key} data-state={n.state}>
       <QuestFocusBlock n={n} graph={ctx.graph} standings={ctx.evidence.standings} data={data} links={links} done={<Done {...b} />} />
-      <QuestRaidMark n={n} />
+      <QuestStepFlags n={n} />
       <TicksFull {...b} />
       <QuestWayPanel n={n} />
       <Details {...b} />
