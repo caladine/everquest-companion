@@ -72,7 +72,18 @@ export interface LedgerLine {
   msg: string | null
   /** A sale made while away: its price is worked out from its money, for the whole listing, however many it held. */
   away: boolean
+  /** A trade a read of the Parcels window named (a sale made while away) or added (shared/auctionParcels.ts). */
+  parcels?: 'named' | 'added'
 }
+
+/** What the line under a name says of a trade the Parcels window named or added. */
+export const PARCELS_NOTE: Record<'named' | 'added', string> = {
+  named: 'Sold while you were away: named from the Parcels window',
+  added: 'From the Parcels window'
+}
+
+/** How to name the sales made while away (owner, 2026-12-18): a read of the Parcels window before the money is taken. */
+export const NAME_AWAY_SALES = 'Open Merchant > Parcels in game and press the camera on the Event Log overlay (or paste a screenshot) before you retrieve the money: a retrieved parcel leaves the window.'
 
 /** A trade's money. A sale made while away has only what it paid, so its price is worked out from that. */
 function moneyOf(r: AhRow): Pick<LedgerLine, 'dir' | 'price' | 'net' | 'gross' | 'away'> {
@@ -88,7 +99,8 @@ function moneyOf(r: AhRow): Pick<LedgerLine, 'dir' | 'price' | 'net' | 'gross' |
 }
 
 function ownLine(r: AhRow, i: number): LedgerLine {
-  return { id: `a${String(i)}`, src: 'ah', day: r.day, at: r.at, item: r.item ?? null, tier: r.tier ?? 0, count: r.count ?? null, who: r.who ?? null, msg: null, ...moneyOf(r) }
+  const line: LedgerLine = { id: `a${String(i)}`, src: 'ah', day: r.day, at: r.at, item: r.item ?? null, tier: r.tier ?? 0, count: r.count ?? null, who: r.who ?? null, msg: null, ...moneyOf(r) }
+  return r.parcels === undefined ? line : { ...line, parcels: r.parcels }
 }
 
 /** Oldest first; his own trade before a chat line of the same second. */

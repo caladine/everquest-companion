@@ -10,6 +10,7 @@
 
 import { type JSX, useCallback, useEffect, useRef, useState } from 'react'
 import { recordCurrencyShot } from '../loot/useCurrencyReads'
+import { parcelsNote, recordParcelsShot } from '../bazaar/useParcelReads'
 import { Button, IconButton, Menu, MenuItem, Snackbar } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import { useQuestJournals } from './itemShotsStore'
@@ -85,6 +86,16 @@ export default function GlobalPaste(): JSX.Element {
       window.eq.onShotCurrency((read) => {
         const n = recordCurrencyShot(read, read.at)
         if (n > 0) show({ kind: 'currency', text: `Currencies updated: ${String(n)} rows (Inventory > Currencies)` })
+      }),
+    [show]
+  )
+  // A capture that found the Merchant window's Parcels tab open: its sales and purchases go to the Auction House tab
+  // (owner, 2026-12-18: "also if someone shows the auction window it will help us with items sold when offline").
+  useEffect(
+    () =>
+      window.eq.onShotParcels((read) => {
+        const { n, undo } = recordParcelsShot(read)
+        if (n > 0) show({ kind: 'parcels', text: parcelsNote(n), undo })
       }),
     [show]
   )

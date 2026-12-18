@@ -11,7 +11,7 @@
 // across visits by useModule), the shape switches as primitives, and the character epoch.
 
 import { useMemo } from 'react'
-import { AUCTION_HOUSE_MODULE, type AuctionHouseSnap } from '@shared/auctionHouse'
+import type { AuctionHouseSnap } from '@shared/auctionHouse'
 import { summarizeAuctionItems } from '@shared/auctionItems'
 import { BAZAAR_MODULE_ID, countBazaarItems, selectBazaarItems, type BazaarItems, type BazaarQuery, type BazaarSnap, type BazaarSummary } from '@shared/bazaar'
 import type { FactsFilter } from '@shared/bazaarFacts'
@@ -20,6 +20,7 @@ import { useModule } from '../../lib/useModule'
 import { kept, type Kept } from '../../lib/kept'
 import { characterEpoch } from '../../lib/characterEpoch'
 import { keepOf, type BazaarKeep } from './bazaarKeep'
+import { useAuctionHouseSnap } from './useParcelReads'
 import type { ItemFacts } from './useItemFacts'
 
 /** What the log has of both: trade chat and the player's own trades. Null until each module answers. */
@@ -30,7 +31,8 @@ export interface TradeSnaps {
 
 export function useTradeSnaps(): TradeSnaps {
   const chat = useModule<BazaarSnap>(BAZAAR_MODULE_ID)
-  const ah = useModule<AuctionHouseSnap>(AUCTION_HOUSE_MODULE)
+  // With the Parcels window's reads put to it (useParcelReads.ts).
+  const ah = useAuctionHouseSnap()
   return useMemo(() => ({ chat, ah }), [chat, ah])
 }
 

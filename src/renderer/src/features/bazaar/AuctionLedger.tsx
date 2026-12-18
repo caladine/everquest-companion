@@ -11,7 +11,7 @@
 
 import { type JSX, type ReactNode, memo, useMemo, useRef } from 'react'
 import { Autocomplete, Box, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
-import { AWAY_SALE, DEFAULT_LEDGER_SORT, LEDGER_SRC_LABEL, coinText, firstLedgerSortDir, ledgerBy, ledgerPeople, sortLedger, type Ledger, type LedgerRow, type LedgerSortKey } from '@shared/auctionLedger'
+import { AWAY_SALE, PARCELS_NOTE, DEFAULT_LEDGER_SORT, LEDGER_SRC_LABEL, coinText, firstLedgerSortDir, ledgerBy, ledgerPeople, sortLedger, type Ledger, type LedgerRow, type LedgerSortKey } from '@shared/auctionLedger'
 import { formatPlat } from '@shared/bazaar'
 import type { TradeSource } from '@shared/bazaarSavedSearch'
 import { TABLE_SORT_KEYS } from '@shared/tableSort'
@@ -84,8 +84,9 @@ function priceOf(r: LedgerRow): JSX.Element {
   )
 }
 
-/** The line under a name: what was said in chat, and in the folded table who it was. */
+/** The line under a name: what was said in chat, and in the folded table who it was; a trade the Parcels window named. */
 function underName(r: LedgerRow, narrow: boolean): string | null {
+  if (r.parcels !== undefined) return PARCELS_NOTE[r.parcels]
   if (!narrow || r.who === null) return r.msg
   return r.msg === null ? `from ${r.who}` : `${r.who}: ${r.msg}`
 }

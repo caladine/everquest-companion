@@ -226,6 +226,14 @@ export const knowledgeBridge = {
     ipcRenderer.on(IPC.onShotCurrency, listener)
     return () => ipcRenderer.removeListener(IPC.onShotCurrency, listener)
   },
+  /** A pasted picture read as the Merchant > Parcels window, on this machine: each parcel's row (main/shot/parcelsShot.ts). */
+  shotReadParcels: (png: Uint8Array): Promise<import('../shared/parcelsWindow').ParcelsShotReply> => ipcRenderer.invoke(IPC.shotReadParcels, png),
+  /** A capture read the Parcels window; the returned function stops listening. */
+  onShotParcels: (cb: (read: import('../shared/parcelsWindow').ParcelsShotReply) => void): (() => void) => {
+    const listener = (_e: unknown, read: import('../shared/parcelsWindow').ParcelsShotReply): void => cb(read)
+    ipcRenderer.on(IPC.onShotParcels, listener)
+    return () => ipcRenderer.removeListener(IPC.onShotParcels, listener)
+  },
   /** The captures (the macro's line, an overlay's button) waiting to be filed; the call takes them. */
   shotCaptures: (): Promise<import('../shared/shotTrigger').Captured[]> => ipcRenderer.invoke(IPC.shotCaptures),
   /** The latest Channels line's numbers by channel name, for the capture macro. */

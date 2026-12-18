@@ -1321,6 +1321,11 @@ export const IPC = {
   shotReadCurrency: 'shot:readCurrency',
   // main -> renderer: a capture found the currency window open and read it. Payload: CurrencyShotReply & { at: number }.
   onShotCurrency: 'shot:currency',
+  // A pasted picture read as the game's Merchant > Parcels window (src/main/shot/parcelsShot.ts): each parcel's row.
+  // Payload: (png: Uint8Array). Answers ParcelsShotReply (shared/parcelsWindow.ts).
+  shotReadParcels: 'shot:readParcels',
+  // main -> renderer: a capture found the Parcels window open and read it. Payload: ParcelsShotReply.
+  onShotParcels: 'shot:parcels',
   // overlay -> main: capture the EverQuest window now (an overlay's camera button; shotCapture.ts). Payload: none.
   shotCaptureNow: 'shot:captureNow',
   // The mote calculator's Read screen: one capture, its item windows and currency rows answered to the caller, nothing

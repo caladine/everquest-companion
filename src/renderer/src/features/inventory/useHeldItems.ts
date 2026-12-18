@@ -8,11 +8,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { collectionCarryRows } from '@shared/owned'
 import type { CarryRow } from '@shared/carryAll'
 import type { ItemRowFacts } from '@shared/itemUse'
-import { AUCTION_HOUSE_MODULE, type AuctionHouseSnap } from '@shared/auctionHouse'
 import type { BazaarWatchlist } from '@shared/bazaarWatch'
 import { logPrices, priceKey, typedPrice, type LogPrices } from '@shared/itemPrice'
-import { useModule } from '../../lib/useModule'
 import { useBazaarWatch } from '../bazaar/useBazaarWatch'
+import { useAuctionHouseSnap } from '../bazaar/useParcelReads'
 import { useCharacterSheet } from '../character/useCharacterSheet'
 import { useGearOwnership } from '../gear/useGearOwnership'
 import { useEpicOwners } from '../quests/questEpicKeepData'
@@ -83,7 +82,8 @@ export function useHeldItems(): HeldItemsState {
   const facts = useFacts(held)
   const epics = useEpicOwners()
   const keep = useKeepMarks()
-  const ah = useModule<AuctionHouseSnap>(AUCTION_HOUSE_MODULE)
+  // His sales with the Parcels window's reads put to them: a sale made while away it named has its price here too.
+  const ah = useAuctionHouseSnap()
   const log = useMemo(() => logPrices(ah), [ah])
   const watch = useBazaarWatch()
   const items = useMemo(() => held.map((it) => priced(judge(it, facts?.get(it.item), epics, keep.marks), log, watch.list)), [held, facts, epics, keep.marks, log, watch.list])
