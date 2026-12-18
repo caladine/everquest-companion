@@ -12,6 +12,7 @@ import type { QuestEntry } from '@shared/types'
 import type { QuestDetail, QuestEvidence, QuestProgressState } from '@shared/quests/types'
 import type { QuestGraph } from '@shared/quests/questGraphTypes'
 import { isEpicQuest, questClassesLabel, questLockLabel } from '@shared/quests/questBrowse'
+import { CABILIS_TRIAL_LABEL, isCabilisTrial } from '@shared/quests/questTrials'
 import { questStepsProvenance } from '@shared/quests/questPageView'
 import { questSayLinesHeard } from '@shared/quests/questTalk'
 import { questOutOfEra } from '@shared/questEra'
@@ -69,6 +70,7 @@ function HeaderChips({ quest, epic, detail }: { quest: QuestEntry; epic: boolean
       {quest.repeatable === true && chip('Repeatable')}
       {quest.coin !== undefined && chip(`Coin: ${quest.coin}`)}
       {epic && chip('Epic', true)}
+      {isCabilisTrial(quest) && chip(CABILIS_TRIAL_LABEL, true)}
       {gone !== undefined && <Chip label={gone.label} size="small" variant="outlined" color="warning" title={gone.hover} data-testid="quests-not-in-game" />}
     </Stack>
   )

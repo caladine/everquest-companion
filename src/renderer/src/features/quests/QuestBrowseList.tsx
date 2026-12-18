@@ -14,6 +14,7 @@ import { type JSX, memo } from 'react'
 import { Box, Button, ButtonBase, Typography } from '@mui/material'
 import { questClassesLabel, type QuestBrowseRow } from '@shared/quests/questBrowse'
 import { questRewardLine, type QuestSortKey } from '@shared/quests/questBrowseSort'
+import { CABILIS_TRIAL_LABEL } from '@shared/quests/questTrials'
 import { SortLabel } from '../../lib/SortHeadCell'
 import type { ColumnSortState } from '../../lib/useTableSort'
 import { questHereWhy } from '@shared/quests/questHere'
@@ -89,12 +90,13 @@ function Subtitle({ row }: { row: QuestBrowseRow }): JSX.Element {
   )
 }
 
-/** The mini labels after a quest's name: Epic, its era's day, Repeatable, Exp, No longer in game. */
+/** The mini labels after a quest's name: Epic, Trial of Cabilis, its era's day, Repeatable, Exp, No longer in game. */
 function RowLabels({ row }: { row: QuestBrowseRow }): JSX.Element {
   const q = row.quest
   return (
     <>
       {row.epic && <MiniLabel label="Epic" tone="epic" />}
+      {row.trial === true && <MiniLabel label={CABILIS_TRIAL_LABEL} tone="epic" title="One of the Iksar class trials of Cabilis" />}
       {row.lock !== undefined && <MiniLabel label={row.lock} tone="lock" title="Opens with its expansion" />}
       {q.repeatable === true && <MiniLabel label="Repeatable" />}
       {q.expReward === true && <MiniLabel label="Exp" title="The page says it gives experience" />}

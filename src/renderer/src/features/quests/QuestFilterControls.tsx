@@ -7,6 +7,7 @@ import { type JSX, memo } from 'react'
 import { Box, Button, MenuItem, Stack, TextField } from '@mui/material'
 import type { ClassAbbr } from '@shared/classCombo'
 import { QUEST_CLASS_OPTIONS, type QuestFacetOption, type QuestFacets, type QuestFilters } from '@shared/quests/questBrowse'
+import { CABILIS_TRIALS_LABEL } from '@shared/quests/questTrials'
 import { FilterChip } from '../../components/FilterChip'
 import { LevelRange } from '../../components/LevelRange'
 
@@ -71,6 +72,7 @@ export const QuestFlagChips = memo(function QuestFlagChips({ f, set, myClasses, 
       <FilterChip label="Favorites only" on={f.favorites} onChange={() => set({ favorites: !f.favorites })} title="Only the quests you starred as favorites" testId="quests-chip-favorites" />
       <FilterChip label="My classes" on={f.mine} onChange={() => set({ mine: !f.mine })} title={mineTitle} testId="quests-chip-mine" disabled={myClasses.length === 0 && !f.mine} />
       <FilterChip label="Epic quests" on={f.epic} onChange={() => set({ epic: !f.epic })} testId="quests-chip-epic" />
+      <FilterChip label={CABILIS_TRIALS_LABEL} on={f.trials === true} onChange={() => set({ trials: f.trials !== true })} title="The Iksar class trials of Cabilis, one per class" testId="quests-chip-trials" />
       <FilterChip label="Repeatable" on={f.repeatable} onChange={() => set({ repeatable: !f.repeatable })} testId="quests-chip-repeatable" />
       <FilterChip label="Gives exp" on={f.exp} onChange={() => set({ exp: !f.exp })} testId="quests-chip-exp" />
       <HereChip on={f.hereOnly} here={here} onClick={() => set({ hereOnly: !f.hereOnly })} />
