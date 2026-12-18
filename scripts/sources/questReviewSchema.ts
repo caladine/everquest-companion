@@ -213,8 +213,10 @@ const STEP_SPEC: Record<string, Field> = {
 }
 const step = obj(STEP_SPEC)
 /** An owner step may name the stored step it stands for (`id`): it keeps that id and its own text (questReviewStore.ts
- *  `toOverrideSteps`), so a hand-written override never re-pairs a tick key to another step's text. A reader writes none. */
-const ownerStep = obj({ ...STEP_SPEC, id: [str, 'opt'] })
+ *  `toOverrideSteps`), so a hand-written override never re-pairs a tick key to another step's text. A reader writes none.
+ *  It may state the step's own `loc` (`QuestStep.loc`, the page's numbers only: questReviewValidate.ts `locFault`), for two
+ *  NPCs of one name the NPC record cannot tell apart (Monk Epic's mad Kaiaren in the ruins, sane Kaiaren at the lake hut). */
+const ownerStep = obj({ ...STEP_SPEC, id: [str, 'opt'], loc: [loc, 'opt'] })
 const fieldsOf = (stepCheck: Check): Check =>
   obj({
     steps: [arr(stepCheck), 'opt'],

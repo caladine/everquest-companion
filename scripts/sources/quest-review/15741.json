@@ -1,9 +1,6 @@
 {
-  "by": "ai",
-  "models": [
-    "haiku"
-  ],
-  "note": "Losing Celestial Fists (book) means Sane Kaiaren cannot be spawned again for the final turn-in, and the page says to wait a month or more for a reimbursement petition. Sane Kaiaren's spawn is given as p305, p2470 in an empty hut in the checklist and as approximately +300, +2400 in a building by the lake in the Final Turn-in section. Mad Kaiaren is located at Loc -1609, -2679 in the undead ruins in the Long Walkthrough only; the checklist gives no location for him. The 'Save this' line does not name the item it refers to. The closing NOTE says that if Demon Fangs were handed in along with the Celestial Fists (book) at step 3, the Book of Celestial Fists can be handed back for the epic; no step 3 is numbered on the page. The checklist names only Xenevorash for the Fist of Water kills; the Long Walkthrough says Vorash and Deep must also die, and the summary lists them as defeated. The Trunt's Head turn-in to Deep is marked OPTIONAL; the Astral Projection (Overthere) hand-in is the required path.",
+  "by": "owner",
+  "note": "WRITTEN BY AN AI AGENT (Claude), NOT BY THE OWNER, at the owner's request on 2026-12-17 (he is mid-quest and the Quests tab put the walkthrough's \"Do NOT hand this book in yet\" NOTE and the hut's 305, 2470 on the mad Kaiaren hand-in), at page revision 204227. Stored as by: owner only because the owner-override format has no other hand-written value. It is the AI override of 2026-12-13 with one fix: the page has two NPCs both linked [[Kaiaren]] (mad Kaiaren in the undead ruins at Loc -1609, -2679; sane Kaiaren, who spawns at the lake hut p305, p2470 after the mad hand-in and despawns in about 30 minutes), and our single NPC record cannot tell them apart. So each Kaiaren step states its own loc, the SUPER DUPER warning is said on the sane hand-in, the sane hand-in says \"I got it from Lheao\" (so the walkthrough's NOTE on that hand-in lands on it), and the final hand-in (Book of Celestial Fists + Demon Fangs) carries the page's warning about mad Kaiaren eating the items. Retire it once the page names the two NPCs apart (wikiFix).",
   "override": {
     "handIns": [
       {
@@ -468,14 +465,6 @@
         "zone": "Lake of Ill Omen"
       },
       {
-        "id": "143790ca",
-        "kind": "other",
-        "order": 27,
-        "part": "Book Conversion (Dealing with Kaiaren)",
-        "text": "SUPER DUPER IMPORTANT: If you are doing/receiving an MQ or you do not have your Demon Fangs in hand and ready, do NOT turn in Celestial Fists (book) to Sane Kaiaran and receive Book of Celestial Fists because Sane Kaiaren will despawn within 30 minutes. If yo…",
-        "warn": "Sane Kaiaren will despawn within 30 minutes"
-      },
-      {
         "gives": [
           {
             "item": "Celestial Fists (book)"
@@ -483,9 +472,13 @@
         ],
         "id": "8f2c2bb0",
         "kind": "give",
-        "note": "Mad Kaiaren hands the book back, then punches you; kill him or feign off the aggro",
+        "loc": {
+          "x": -2679,
+          "y": -1609
+        },
+        "note": "In the undead ruins at Loc -1609, -2679; he hands the book back, then punches you: kill him or feign off the aggro",
         "npc": "Kaiaren",
-        "order": 28,
+        "order": 27,
         "part": "Book Conversion (Dealing with Kaiaren)",
         "text": "Give Celestial Fists (book) to mad Kaiaren at the ruins near Sebilis in Trakanon's Teeth and he hands you back the book, then he punches you in the face - you can either kill him or feign off the aggro.",
         "zone": "Trakanon's Teeth"
@@ -493,9 +486,13 @@
       {
         "id": "7d04b92a",
         "kind": "travel",
+        "loc": {
+          "x": 2470,
+          "y": 305
+        },
         "note": "spawns over by the lake in TT (p305, p2470 in an empty hut)",
         "npc": "Kaiaren",
-        "order": 29,
+        "order": 28,
         "part": "Book Conversion (Dealing with Kaiaren)",
         "text": "Go to sane Kaiaren, who spawns over by the lake in TT (p305, p2470 in an empty hut) after you hand in Celestial Fists (book) to mad Kaiaren.",
         "zone": "Trakanon's Teeth"
@@ -508,14 +505,27 @@
         ],
         "id": "0f667895",
         "kind": "give",
+        "loc": {
+          "x": 2470,
+          "y": 305
+        },
         "npc": "Kaiaren",
-        "order": 30,
+        "order": 29,
         "part": "Book Conversion (Dealing with Kaiaren)",
         "receives": [
           "Book of Celestial Fists"
         ],
+        "say": "I got it from Lheao",
         "text": "Hand Celestial Fists (book) to sane Kaiaren and he hands you back a slightly different book called Book of Celestial Fists.",
         "zone": "Trakanon's Teeth"
+      },
+      {
+        "id": "143790ca",
+        "kind": "other",
+        "order": 30,
+        "part": "Book Conversion (Dealing with Kaiaren)",
+        "text": "SUPER DUPER IMPORTANT: If you are doing/receiving an MQ or you do not have your Demon Fangs in hand and ready, do NOT turn in Celestial Fists (book) to Sane Kaiaran and receive Book of Celestial Fists because Sane Kaiaren will despawn within 30 minutes. If yo…",
+        "warn": "Sane Kaiaren will despawn within 30 minutes"
       },
       {
         "gives": [
@@ -528,6 +538,10 @@
         ],
         "id": "72349305",
         "kind": "give",
+        "loc": {
+          "x": 2470,
+          "y": 305
+        },
         "npc": "Kaiaren",
         "order": 31,
         "part": "Final Turn-in",
@@ -535,6 +549,7 @@
           "Celestial Fists"
         ],
         "text": "Turn in the modified Book of Celestial Fists and Demon Fangs to sane Kaiaren to receive the monk epic, Celestial Fists.",
+        "warn": "Turning your final pieces in to mad Kaiaren instead of sane Kaiaren will cause your items to be lost",
         "zone": "Trakanon's Teeth"
       }
     ]
@@ -542,504 +557,14 @@
   "page": "Monk Epic Quest",
   "pageRev": 204227,
   "pageid": 15741,
-  "reading": {
-    "factionGates": [],
-    "handIns": [
-      {
-        "item": "Purple Headband"
-      },
-      {
-        "item": "Code of Zan Fi"
-      },
-      {
-        "item": "Red Sash of Order"
-      },
-      {
-        "item": "The Idol"
-      },
-      {
-        "item": "A Metal Pipe"
-      },
-      {
-        "item": "Robe of the Lost Circle"
-      },
-      {
-        "item": "Immortals"
-      },
-      {
-        "item": "Danl's Reference"
-      },
-      {
-        "item": "Robe of the Whistling Fists"
-      },
-      {
-        "item": "Charred Scale"
-      },
-      {
-        "item": "Breath of Gwan"
-      },
-      {
-        "item": "Trunt's Head"
-      },
-      {
-        "item": "Eye of Kaiaren"
-      },
-      {
-        "item": "Celestial Fists (book)"
-      },
-      {
-        "item": "Book of Celestial Fists"
-      },
-      {
-        "item": "Demon Fangs"
-      }
-    ],
-    "page": "Monk Epic Quest",
-    "pageRev": 204227,
-    "prereqQuests": [
-      "Monk Sash Quests",
-      "Monk Headband Quests",
-      "Monks of The Whistling Fist",
-      "The Lost Circle"
-    ],
-    "problems": [
-      "Losing Celestial Fists (book) means Sane Kaiaren cannot be spawned again for the final turn-in, and the page says to wait a month or more for a reimbursement petition.",
-      "Sane Kaiaren's spawn is given as p305, p2470 in an empty hut in the checklist and as approximately +300, +2400 in a building by the lake in the Final Turn-in section.",
-      "Mad Kaiaren is located at Loc -1609, -2679 in the undead ruins in the Long Walkthrough only; the checklist gives no location for him.",
-      "The 'Save this' line does not name the item it refers to.",
-      "The closing NOTE says that if Demon Fangs were handed in along with the Celestial Fists (book) at step 3, the Book of Celestial Fists can be handed back for the epic; no step 3 is numbered on the page.",
-      "The checklist names only Xenevorash for the Fist of Water kills; the Long Walkthrough says Vorash and Deep must also die, and the summary lists them as defeated.",
-      "The Trunt's Head turn-in to Deep is marked OPTIONAL; the Astral Projection (Overthere) hand-in is the required path."
-    ],
-    "steps": [
-      {
-        "kind": "get",
-        "needs": [
-          {
-            "item": "Purple Headband"
-          }
-        ],
-        "part": "Robe of the Lost Circle sub-quest",
-        "text": "Obtain Purple Headband via quests"
-      },
-      {
-        "kind": "get",
-        "needs": [
-          {
-            "item": "Red Sash of Order"
-          }
-        ],
-        "part": "Robe of the Lost Circle sub-quest",
-        "text": "Obtain Red Sash of Order via quests"
-      },
-      {
-        "kind": "kill",
-        "note": "King room",
-        "npc": "Targin the Rock",
-        "part": "Robe of the Lost Circle sub-quest",
-        "receives": [
-          "Code of Zan Fi"
-        ],
-        "text": "Kill Targin the Rock in Nagafen's Lair to get Code of Zan Fi",
-        "zone": "Nagafen's Lair"
-      },
-      {
-        "kind": "kill",
-        "npc": "Raster of Guk",
-        "part": "Robe of the Lost Circle sub-quest",
-        "receives": [
-          "The Idol"
-        ],
-        "text": "Kill Raster of Guk in Lower Guk to get The Idol",
-        "warn": "you CANNOT MQ the idol and sash to Brother Zephyl",
-        "zone": "Lower Guk"
-      },
-      {
-        "gives": [
-          {
-            "item": "Purple Headband"
-          },
-          {
-            "item": "Code of Zan Fi"
-          }
-        ],
-        "kind": "give",
-        "note": "This turn-in was successfully multiquested (MQ'd) as of 2024-09-14.",
-        "npc": "Brother Qwinn",
-        "part": "Robe of the Lost Circle sub-quest",
-        "receives": [
-          "Needle of the Void"
-        ],
-        "text": "Turn in Purple Headband and Code of Zan Fi to Brother Qwinn to get Needle of the Void",
-        "zone": "Southern Karana"
-      },
-      {
-        "gives": [
-          {
-            "item": "Red Sash of Order"
-          },
-          {
-            "item": "The Idol"
-          }
-        ],
-        "kind": "give",
-        "npc": "Brother Zephyl",
-        "part": "Robe of the Lost Circle sub-quest",
-        "receives": [
-          "Rare Robe Pattern"
-        ],
-        "text": "Turn in Red Sash of Order and The Idol to Brother Zephyl to get Rare Robe Pattern",
-        "zone": "Rathe Mountains"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Shadow Wolf Pelt"
-          },
-          {
-            "item": "Silk Swatch"
-          },
-          {
-            "item": "Spell: Gather Shadows"
-          }
-        ],
-        "note": "Tailoring 36",
-        "part": "Robe of the Lost Circle sub-quest",
-        "receives": [
-          "Shadow Silk"
-        ],
-        "text": "Combine Shadow Wolf Pelt, Silk Swatch, and Spell: Gather Shadows in a sewing kit to make Shadow Silk"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Shadow Silk"
-          },
-          {
-            "item": "Needle of the Void"
-          },
-          {
-            "item": "Rare Robe Pattern"
-          },
-          {
-            "item": "Song: Jonthan's Whistling Warsong"
-          }
-        ],
-        "note": "no skill check",
-        "part": "Robe of the Lost Circle sub-quest",
-        "receives": [
-          "Robe of the Lost Circle"
-        ],
-        "text": "Combine Shadow Silk, Needle of the Void, Rare Robe Pattern, and Song: Jonthan's Whistling Warsong in a sewing kit to make Robe of the Lost Circle"
-      },
-      {
-        "kind": "kill",
-        "note": "(Fi)",
-        "npc": "an iksar betrayer",
-        "part": "Robe of the Whistling Fists sub-quest",
-        "receives": [
-          "A Metal Pipe"
-        ],
-        "text": "Kill an iksar betrayer in Chardok and loot A Metal Pipe",
-        "zone": "Chardok"
-      },
-      {
-        "kind": "kill",
-        "note": "(Zan)",
-        "npc": "a drolvarg pawbuster",
-        "part": "Robe of the Whistling Fists sub-quest",
-        "receives": [
-          "A Metal Pipe"
-        ],
-        "text": "Kill a drolvarg pawbuster in Karnor's Castle and loot A Metal Pipe",
-        "zone": "Karnor's Castle"
-      },
-      {
-        "gives": [
-          {
-            "item": "A Metal Pipe"
-          },
-          {
-            "item": "Robe of the Lost Circle"
-          }
-        ],
-        "kind": "give",
-        "note": "Charm and sneak both work.",
-        "npc": "Brother Balatin",
-        "part": "Robe of the Whistling Fists sub-quest",
-        "receives": [
-          "Robe of the Whistling Fists"
-        ],
-        "text": "Turn in the two pipes and Robe of the Lost Circle to Brother Balatin in Dreadlands to receive Robe of the Whistling Fists",
-        "warn": "Must not be aggro'd; pacify does NOT work",
-        "zone": "Dreadlands"
-      },
-      {
-        "kind": "get",
-        "needs": [
-          {
-            "item": "Immortals"
-          }
-        ],
-        "part": "First Book",
-        "text": "Get an Immortals book from any named mob in Skyfire",
-        "zone": "Skyfire"
-      },
-      {
-        "gives": [
-          {
-            "item": "Immortals"
-          }
-        ],
-        "kind": "give",
-        "npc": "Tomekeeper Danl",
-        "part": "First Book",
-        "receives": [
-          "Danl's Reference"
-        ],
-        "text": "Turn in Immortals to Tomekeeper Danl in the Erudin library for Danl's Reference",
-        "warn": "Do not turn in while Feigned Death. Danl will eat your turn in.",
-        "zone": "Erudin"
-      },
-      {
-        "kind": "other",
-        "note": "so you may keep your robe longer",
-        "part": "First Book",
-        "role": "advice",
-        "text": "Save this until the final turn in"
-      },
-      {
-        "gives": [
-          {
-            "item": "Danl's Reference"
-          },
-          {
-            "item": "Robe of the Whistling Fists"
-          }
-        ],
-        "kind": "give",
-        "npc": "Lheao",
-        "part": "First Book",
-        "receives": [
-          "Celestial Fists (book)"
-        ],
-        "text": "Find Lheao in the hidden cove and turn in Danl's Reference and Robe of the Whistling Fists",
-        "zone": "Timorous Deep"
-      },
-      {
-        "kind": "talk",
-        "npc": "a fire sprite",
-        "part": "Fist of Fire",
-        "say": "I challenge Eejag",
-        "text": "Find a fire sprite in Lavastorm Mountains and say \"I challenge Eejag\" to spawn Eejag",
-        "zone": "Lavastorm Mountains"
-      },
-      {
-        "kind": "kill",
-        "note": "Cannot be pulled; fight him where he is, in the lava",
-        "npc": "Eejag",
-        "part": "Fist of Fire",
-        "receives": [
-          "Charred Scale"
-        ],
-        "text": "Kill Eejag and loot Charred Scale",
-        "zone": "Lavastorm Mountains"
-      },
-      {
-        "gives": [
-          {
-            "item": "Charred Scale"
-          }
-        ],
-        "kind": "give",
-        "npc": "a presence",
-        "part": "Fist of Air",
-        "text": "Go to Dojorn's Island (Isle 1.5) and hand the Charred Scale to a presence to spawn Gwan",
-        "zone": "Plane of Sky"
-      },
-      {
-        "kind": "kill",
-        "note": "Telling him \"I am prepared\" causes him to attack",
-        "npc": "Gwan",
-        "part": "Fist of Air",
-        "receives": [
-          "Breath of Gwan"
-        ],
-        "text": "Kill Gwan and loot Breath of Gwan",
-        "warn": "Gwan procs Fist of Air, which can knock you backwards",
-        "zone": "Plane of Sky"
-      },
-      {
-        "gives": [
-          {
-            "item": "Breath of Gwan"
-          }
-        ],
-        "kind": "give",
-        "note": "a sleeping ogre must con indifferently; use sneak from behind to turn in",
-        "npc": "a sleeping ogre",
-        "part": "Fist of Earth",
-        "text": "Hand Breath of Gwan to a sleeping ogre in Mines of Nurga to spawn Trunt",
-        "zone": "Mines of Nurga"
-      },
-      {
-        "kind": "kill",
-        "npc": "Trunt",
-        "part": "Fist of Earth",
-        "receives": [
-          "Trunt's Head"
-        ],
-        "text": "Kill Trunt and loot Trunt's Head",
-        "warn": "He is immune to magic and a tougher fight than the previous ones",
-        "zone": "Mines of Nurga"
-      },
-      {
-        "gives": [
-          {
-            "item": "Trunt's Head"
-          }
-        ],
-        "kind": "give",
-        "note": "She will give it back then despawn.",
-        "npc": "Deep",
-        "optional": true,
-        "part": "Fist of Water",
-        "text": "Find the dark elf named Deep in Lake Rathetear and turn in Trunt's Head",
-        "zone": "Lake Rathetear"
-      },
-      {
-        "gives": [
-          {
-            "item": "Trunt's Head"
-          }
-        ],
-        "kind": "give",
-        "npc": "Astral Projection (Overthere)",
-        "part": "Fist of Water",
-        "receives": [
-          "Eye of Kaiaren"
-        ],
-        "text": "Find Astral Projection (Overthere) and hand him Trunt's Head to receive Eye of Kaiaren",
-        "zone": "Overthere"
-      },
-      {
-        "gives": [
-          {
-            "item": "Eye of Kaiaren"
-          }
-        ],
-        "kind": "give",
-        "note": "It's on the platform",
-        "npc": "Astral Projection (LOIO)",
-        "part": "Fist of Water",
-        "text": "Give the Eye of Kaiaren to Astral Projection (LOIO) on the platform to spawn Vorash and Deep",
-        "zone": "Lake of Ill Omen"
-      },
-      {
-        "kind": "kill",
-        "note": "Once Vorash dies, Xenevorash will spawn",
-        "npc": "Vorash",
-        "part": "Fist of Water",
-        "text": "Kill Vorash",
-        "zone": "Lake of Ill Omen"
-      },
-      {
-        "kind": "kill",
-        "npc": "Deep",
-        "part": "Fist of Water",
-        "text": "Kill Deep",
-        "zone": "Lake of Ill Omen"
-      },
-      {
-        "kind": "kill",
-        "note": "Spawns on the platform, regardless of where Vorash dies",
-        "npc": "Xenevorash",
-        "part": "Fist of Water",
-        "receives": [
-          "Demon Fangs"
-        ],
-        "text": "Kill Xenevorash and loot Demon Fangs",
-        "zone": "Lake of Ill Omen"
-      },
-      {
-        "kind": "other",
-        "part": "Book Conversion (Dealing with Kaiaren)",
-        "text": "Wait to turn in Celestial Fists (book) to sane Kaiaren until Demon Fangs are in hand",
-        "warn": "Sane Kaiaren will despawn within 30 minutes"
-      },
-      {
-        "gives": [
-          {
-            "item": "Celestial Fists (book)"
-          }
-        ],
-        "kind": "give",
-        "note": "Mad Kaiaren hands the book back, then punches you; kill him or feign off the aggro",
-        "npc": "Kaiaren",
-        "part": "Book Conversion (Dealing with Kaiaren)",
-        "text": "Give Celestial Fists (book) to mad Kaiaren at the ruins near Sebilis in Trakanon's Teeth",
-        "zone": "Trakanon's Teeth"
-      },
-      {
-        "kind": "travel",
-        "note": "spawns over by the lake in TT (p305, p2470 in an empty hut)",
-        "npc": "Kaiaren",
-        "part": "Book Conversion (Dealing with Kaiaren)",
-        "text": "Go to sane Kaiaren by the lake in Trakanon's Teeth after handing the book to mad Kaiaren",
-        "zone": "Trakanon's Teeth"
-      },
-      {
-        "gives": [
-          {
-            "item": "Celestial Fists (book)"
-          }
-        ],
-        "kind": "give",
-        "npc": "Kaiaren",
-        "part": "Book Conversion (Dealing with Kaiaren)",
-        "receives": [
-          "Book of Celestial Fists"
-        ],
-        "text": "Hand Celestial Fists (book) to sane Kaiaren and receive Book of Celestial Fists",
-        "zone": "Trakanon's Teeth"
-      },
-      {
-        "gives": [
-          {
-            "item": "Book of Celestial Fists"
-          },
-          {
-            "item": "Demon Fangs"
-          }
-        ],
-        "kind": "give",
-        "npc": "Kaiaren",
-        "part": "Final Turn-in",
-        "receives": [
-          "Celestial Fists"
-        ],
-        "text": "Turn in the modified Book of Celestial Fists and Demon Fangs to sane Kaiaren to receive the monk epic, Celestial Fists",
-        "zone": "Trakanon's Teeth"
-      }
-    ],
-    "wikiFix": "Add the Vorash and Deep kills to the checklist, name the item in the 'Save this' line, and number the steps the closing NOTE refers to."
-  },
-  "reason": "prose",
-  "reviewedAt": "2026-12-13",
+  "reason": "ambiguous",
+  "reviewedAt": "2026-12-18",
   "rulesHash": "2b0b89cccc0d",
-  "signals": [
-    "proseSteps",
-    "pageChanged"
-  ],
   "validation": {
     "ok": true,
     "unmatched": [],
-    "unresolved": [
-      "count 2 of \"A Metal Pipe\": not stated with it on the page, dropped"
-    ]
+    "unresolved": []
   },
   "verdict": "override",
-  "wikiFix": "Add the Vorash and Deep kills to the checklist, name the item in the 'Save this' line, and number the steps the closing NOTE refers to."
+  "wikiFix": "Name the two NPCs apart where the steps send the player: \"mad [[Kaiaren]] (undead ruins near Sebilis, Loc -1609, -2679)\" and \"sane [[Kaiaren]] (lake hut, p305, p2470)\", in the checklist and the Final Turn-in list; move the parenthesised NOTE (\"The book you handed in was called ... Do NOT hand this book in yet\") under the sane hand-in it describes."
 }

@@ -40,6 +40,7 @@ import { standingFor } from './questPageView'
 import { questKidLack, questSpawnFirstLine, questSpawnLacks } from './questReady'
 import { questSpawnsLine } from './questSpawn'
 import { questLineRole } from './questStepRole'
+import { questNpcQualifier } from './questNpcQualifier'
 import { questInHand, questInputDone, questStepGives } from './questTakes'
 import { questAwayTag, questAwayWords, questFetchWords, type QuestAway } from './questAway'
 import { shortTitle } from './questText'
@@ -90,7 +91,7 @@ export interface QuestFocus {
    *  (Kill Miragul: Loot Miragul's Robe 1 of 1 + Miragul's Head 0 of 1); absent otherwise */
   outTallies?: string[]
   /** where to go: "To: Inte Akera · The Plane of Sky" */
-  to?: QuestZoneNames & { word: 'To' | 'At' | 'For'; who?: string }
+  to?: QuestZoneNames & { word: 'To' | 'At' | 'For'; who?: string; /** "mad Kaiaren": the page's word for which of two NPCs of one name (questNpcQualifier.ts) */ whoShown?: string }
   status: QuestFocusStatus
   /** "Spawn first: give … (spawns Miragul)" while a step spawning this step's NPC is open (questSpawn.ts) */
   spawnFirst?: string
@@ -252,10 +253,14 @@ export function questBeforeStepWords(k: Pick<QuestGraphNode, 'kind' | 'lines' | 
 /** The step's zones, its NPC's home when it names none. */
 const zoneOf = (n: QuestGraphNode, ctx: QuestFocusCtx): QuestZoneNames => questStepPlace(n, ctx.npcs ?? {})
 
-function toOf(word: 'To' | 'At' | 'For', who: string | undefined, at: QuestZoneNames): Pick<QuestFocus, 'to'> {
+function toOf(word: 'To' | 'At' | 'For', who: string | undefined, at: QuestZoneNames, qualifier?: string): Pick<QuestFocus, 'to'> {
   if (who === undefined && questZoneList(at).length === 0) return {}
-  return { to: { word, ...(who === undefined ? {} : { who }), ...questZonesOf(at) } }
+  const shown = who === undefined || qualifier === undefined ? {} : { whoShown: `${qualifier} ${who}` }
+  return { to: { word, ...(who === undefined ? {} : { who }), ...shown, ...questZonesOf(at) } }
 }
+
+/** The word the page puts before the step's NPC to tell it from another of that name ("mad", "sane"), if any. */
+const qualifierOf = (n: QuestGraphNode, ctx: QuestFocusCtx): string | undefined => (n.step === undefined ? undefined : questNpcQualifier(ctx.details, n.step.page, n.step.id))
 
 /** A plain step's own kind in the quest data (a travel line draws a plain `other` node). */
 export function questNodeStepKind(n: Pick<QuestGraphNode, 'step'>, details: QuestDetailIndex | undefined): QuestStepKind | undefined {
@@ -270,7 +275,7 @@ const self = (n: QuestGraphNode, name: string): QuestFocusInput => ({ name, done
 
 function handShape(n: QuestGraphNode, ctx: QuestFocusCtx): Shape {
   const outputs = questStepGives(n)
-  return { inVerb: 'Turn in', inputs: handInputs(n, ctx), outVerb: outputs.length > 0 ? 'Reward' : '', outputs, ...toOf('To', n.npc, zoneOf(n, ctx)) }
+  return { inVerb: 'Turn in', inputs: handInputs(n, ctx), outVerb: outputs.length > 0 ? 'Reward' : '', outputs, ...toOf('To', n.npc, zoneOf(n, ctx), qualifierOf(n, ctx)) }
 }
 
 function killShape(n: QuestGraphNode, ctx: QuestFocusCtx): Shape {
@@ -291,7 +296,7 @@ function itemShape(n: QuestGraphNode, ctx: QuestFocusCtx): Shape {
 
 function talkShape(n: QuestGraphNode, ctx: QuestFocusCtx): Shape {
   const outputs = questStepGives(n)
-  const out = { outVerb: outputs.length > 0 ? 'Reward' : '', outputs, ...toOf('To', n.npc, zoneOf(n, ctx)) }
+  const out = { outVerb: outputs.length > 0 ? 'Reward' : '', outputs, ...toOf('To', n.npc, zoneOf(n, ctx), qualifierOf(n, ctx)) }
   if (n.say !== undefined) return { inVerb: 'Say', inputs: [self(n, `'${n.say}'`)], ...(n.npc === undefined ? {} : { tail: 'to ' + n.npc }), ...out }
   return { inVerb: 'Talk to', inputs: [self(n, n.npc ?? shortTitle(n.text ?? 'the NPC', 60))], ...out }
 }
@@ -520,5 +525,5 @@ export function questFocusLine(f: Pick<QuestFocus, 'inVerb' | 'inputs' | 'inHand
 /** "To: Inte Akera · The Plane of Sky", or '' when the step names neither. */
 export function questFocusToWords(f: Pick<QuestFocus, 'to'>): string {
   if (f.to === undefined) return ''
-  return `${f.to.word}: ` + [f.to.who, questZonesShort(f.to)].filter((x) => x !== undefined && x !== '').join(' · ')
+  return `${f.to.word}: ` + [f.to.whoShown ?? f.to.who, questZonesShort(f.to)].filter((x) => x !== undefined && x !== '').join(' · ')
 }
