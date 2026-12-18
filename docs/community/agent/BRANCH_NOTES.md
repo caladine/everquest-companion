@@ -11127,6 +11127,11 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
 
 ## Compact tables and the overlay list (2026-12-17, branch `table-compact-1217`; requirements/catch_all.md, inventory.md, overlay-reset.md)
 
+- NO WIDTH CAP ON THE PLAYER (owner, 2026-12-18: "We shouldn't be restricting the max width, if a user has a wide
+  screen and they want 4000 columns that their choice"): a width target (1100, 1280) decides only which columns a
+  fresh install shows. It never removes a column from the Columns picker, never caps how many a player turns on,
+  and never stops a table growing past the window with its own sideways scroll. A column left out of the defaults
+  for width stays one click away in the picker.
 - The fit's metrics are the drawn padding: `MUI_TABLE_METRICS` (body 16 = 8 a side, header 8) is what `fitTableSx`
   draws on `tbody td` and `thead th`. A cell that states its own side padding (Gaps' indented group rows) carries
   `data-own-pad` (`FitColGroup.OWN_PAD`), or the table's rule overrides it. `SORT_ARROW_PX` 18 is
