@@ -18,7 +18,7 @@ export interface Job {
   done?: (ok: boolean, why: string) => void
 }
 
-/** A row's own paste box is open, or a section that reads its own pictures is on screen (the Loot tab's Currencies,
+/** A row's own paste box is open, or a section that reads its own pictures is on screen (the Inventory tab's Currencies,
  *  `data-paste-owner`): that one takes the paste and the drop (PasteZone.tsx, loot/useCurrencyPaste.ts). */
 const zoneOpen = (): boolean => document.querySelector('[data-testid="gaps-shot-zone"], [data-paste-owner]') !== null
 

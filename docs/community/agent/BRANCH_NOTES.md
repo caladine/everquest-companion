@@ -11045,3 +11045,22 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   (`eq.overlays.<menu|page>.favoritesOnly`, `.folded`); Preferences shares the page's. Headers are `MenuItem`s so the
   menu's arrow keys reach them (`aria-expanded`); Favorites only is a `menuitemcheckbox` row in the menu and the
   FilterChip on the page.
+
+## Currencies on the Inventory tab (2026-12-17, branch `inventory-currencies-1217`; requirements/inventory.md, loot-currencies.md)
+
+- The Loot tab's Currencies section moved to the Inventory tab as the place `Currencies` (`shared/currencyPlace.ts`
+  `CURRENCY_LANE`; its id IS its label, since `laneLabel` names an unknown lane by its id, so `heldItems.ts` is
+  untouched). The rows are still `currencyRows` (shared/currencyWindow.ts); `inventory/useCurrencyItems.ts` gathers its
+  inputs (was CurrenciesView's `useRows`) and judges each row like an item (the exported `useFacts` of useHeldItems).
+- New code sits in its own files so the price work on InventoryView/heldItems merges cleanly: `currencyColumns.tsx`
+  (`withCurrencyCells` draws currency rows in the table's own columns and blanks every column it has nothing for, a
+  price included, whatever its id; `CURRENCY_COLUMNS` "Total acquired" and "From" join the picker after `HELD_COLUMNS`),
+  `CurrencyPasteBar.tsx` (mounted only with Currencies pressed: its window paste and drop listeners and
+  `data-paste-owner` would otherwise take every picture pasted on the tab).
+- TRAP: the table is windowed at 32 px rows, so a row's note sits beside its name, not under it, and an e2e step finds a
+  row by typing it in the search first (tests/e2e/inventory-currencies.e2e.mts `rowOf`), never by scrolling.
+- Never read = no stored read at all for the character (`neverRead(useCurrencyReads())`). A token never asks for a
+  picture (its count is the export's).
+- The door from elsewhere: `lib/currenciesLink.tsx` (context, published in appLinks) `rememberFilter('inventory',
+  'place', CURRENCY_LANE)` then `openViewBack('inventory')`. The old sort key `TABLE_SORT_KEYS.lootCurrencies` is left
+  unused (a stored pref nobody reads).

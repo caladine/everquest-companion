@@ -59,7 +59,7 @@ export interface HeldItems {
   net: Record<string, number>
   inventoryRows: InventoryRow[]
   lastLootedAt: Record<string, number>
-  /** the currency ledger (Wind Runes; shared/currencyLedger.ts), the one fold the Loot tab's Currencies table reads too */
+  /** the currency ledger (Wind Runes; shared/currencyLedger.ts), the one fold the Inventory tab's Currencies read too */
   currency: Readonly<Record<string, CurrencyLedgerEntry>>
 }
 

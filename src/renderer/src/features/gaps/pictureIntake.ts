@@ -172,12 +172,12 @@ async function spellWindow(png: Uint8Array): Promise<Outcome> {
   return { kind: 'spell', text: row === undefined ? `Spell window: ${name} (kept for when its row comes).` : `Spell window → ${row}.` }
 }
 
-/** The game's currency window: its rows kept for the Loot tab's Currencies table, only the rows read (owner, 2026-12-06). */
+/** The game's currency window: its rows kept for the Inventory tab's Currencies, only the rows read (owner, 2026-12-06). */
 async function currencyWindow(png: Uint8Array): Promise<Outcome> {
   const read = await window.eq.shotReadCurrency(png)
   if (read.error !== undefined) return { kind: 'error', text: read.error }
   const n = recordCurrencyShot(read, Date.now())
-  return n === 0 ? { kind: 'error', text: "Couldn't read a Currencies window in that image" } : { kind: 'currency', text: `Currencies updated: ${String(n)} rows (Loot > Currencies)` }
+  return n === 0 ? { kind: 'error', text: "Couldn't read a Currencies window in that image" } : { kind: 'currency', text: `Currencies updated: ${String(n)} rows (Inventory > Currencies)` }
 }
 
 /** One picture, read and sent: what became of it. Logged with its source either way. */

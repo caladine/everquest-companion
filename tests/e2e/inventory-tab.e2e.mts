@@ -48,6 +48,8 @@ const DUMP = [
 
 /** One row per name and place: the eleven rows above, less one (two stacks of Bone Chips are one). */
 const LISTED = 10
+/** Everywhere: those, and the Currencies place's window rows and tokens (37 + 8; tests/e2e/inventory-currencies.e2e.mts). */
+const ALL = LISTED + 45
 
 let APP: ElectronApplication | null = null
 
@@ -101,10 +103,10 @@ async function openTab(p: Page): Promise<boolean> {
 }
 
 async function stepLists(p: Page): Promise<void> {
-  const all = `${String(LISTED)} of ${String(LISTED)}`
+  const all = `${String(ALL)} of ${String(ALL)}`
   check('one row per item and place', (await counted(p, all)) === all, await text(p, COUNT))
   check("the export's age is shown", await appears(p, at('inventory-outputfile'), 10_000))
-  for (const place of ['worn', 'bags', 'bank', 'depot', 'hoard', 'keyring', 'socket']) check(`a ${place} button`, (await countOf(p, at(`inventory-place-${place}`))) === 1)
+  for (const place of ['worn', 'bags', 'bank', 'depot', 'hoard', 'keyring', 'socket', 'Currencies']) check(`a ${place} button`, (await countOf(p, at(`inventory-place-${place}`))) === 1)
   const none = await settle(() => text(p, at('inventory-use-chip-none')), (t) => !t.includes('…'), { timeoutMs: 30_000 })
   check('No known use counts the two Minotaur Blood rows', none === 'No known use (2)', none)
   check('a made-up item reads Not on the wiki', (await rowOf(p, 'An Item Nobody Wrote Down').innerText()).includes('Not on the wiki'))
@@ -115,14 +117,14 @@ async function stepLists(p: Page): Promise<void> {
 
 async function stepFilters(p: Page): Promise<void> {
   await p.click(at('inventory-use-chip-none'))
-  check('No known use lists its two rows', (await counted(p, `2 of ${String(LISTED)}`)).startsWith('2 of'))
+  check('No known use lists its two rows', (await counted(p, `2 of ${String(ALL)}`)).startsWith('2 of'))
   await p.click(at('inventory-place-bank'))
-  check('…and the bank one of them', (await counted(p, `1 of ${String(LISTED)}`)).startsWith('1 of'))
+  check('…and the bank one of them', (await counted(p, `1 of ${String(ALL)}`)).startsWith('1 of'))
   check('the pressed buttons say so', (await p.$$eval(`${VIEW} [aria-pressed="true"]`, (els) => els.length)) === 2)
   await p.click(at('inventory-clear-filters'))
-  check('Clear filters lists everything again', (await counted(p, `${String(LISTED)} of ${String(LISTED)}`)).startsWith(String(LISTED)))
+  check('Clear filters lists everything again', (await counted(p, `${String(ALL)} of ${String(ALL)}`)).startsWith(String(ALL)))
   await p.fill(at('inventory-search'), 'phara dar')
-  check('a mob in the search finds what it drops', (await counted(p, `1 of ${String(LISTED)}`)).startsWith('1 of') && (await rowOf(p, 'Crown of Rile').count()) === 1)
+  check('a mob in the search finds what it drops', (await counted(p, `1 of ${String(ALL)}`)).startsWith('1 of') && (await rowOf(p, 'Crown of Rile').count()) === 1)
   await p.click(at('inventory-search-clear'))
 }
 

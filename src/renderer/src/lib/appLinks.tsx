@@ -13,6 +13,7 @@ import { askMotesSection } from '../features/loot/lootSection'
 import { FactionLinkProvider } from './factionLink'
 import { MapZoneContext } from './mapZoneLink'
 import { MotesLinkContext } from './motesLink'
+import { CurrenciesLinkContext, pressCurrenciesPlace } from './currenciesLink'
 import { PetsLinkProvider } from './petsLink'
 import { PrefsLinkContext, type OpenPrefsSection } from './prefsLink'
 import { QuestPageLinkProvider } from './questPageLink'
@@ -27,6 +28,10 @@ export function AppLinkProvider({ routing, openPrefs, children }: { routing: App
     askMotesSection()
     openViewBack('loot')
   }, [openViewBack])
+  const openCurrencies = useCallback(() => {
+    pressCurrenciesPlace()
+    openViewBack('inventory')
+  }, [openViewBack])
   return (
     <SpellLinkProvider open={routing.openSpell}>
       <TradeskillLinkProvider open={routing.openTradeskills}>
@@ -38,7 +43,10 @@ export function AppLinkProvider({ routing, openPrefs, children }: { routing: App
                 {/* A section of Preferences (the Era menu's "Preferences > Expansions"). */}
                 <PrefsLinkContext.Provider value={openPrefs}>
                   {/* The mote calculator (an item page's "Mote cost"). */}
-                  <MotesLinkContext.Provider value={openMotes}>{children}</MotesLinkContext.Provider>
+                  <MotesLinkContext.Provider value={openMotes}>
+                    {/* The Inventory tab's Currencies (an item page's "How many you have" for a currency). */}
+                    <CurrenciesLinkContext.Provider value={openCurrencies}>{children}</CurrenciesLinkContext.Provider>
+                  </MotesLinkContext.Provider>
                 </PrefsLinkContext.Provider>
               </MapZoneContext.Provider>
             </PetsLinkProvider>
