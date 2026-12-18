@@ -5,7 +5,7 @@
 // flagged Lore is placed at most once across the whole sheet, ANY cells included (Malkil,
 // 2026-11-24: *"respect Lore Equipped when determining if multiple of a single item can be
 // equipped"*), and in owned-only mode an item fills at most as many cells as copies owned (in best overall, an
-// item the character holds as many as held: `bisSheet.copiesOf`, owner 2026-12-17). (2) A
+// item the character holds as many as held, one not held once: `bisSheet.copiesOf`, owner 2026-12-17). (2) A
 // two-hander in PRIMARY closes SECONDARY. (3) Worn haste does not stack, so the loadout is paid for
 // its single best haste once, not once per item. (4) A bow in RANGE puts the cell's arrow in AMMO
 // (owner, 2026-11-25: *"If a bow is equipped in the ranged slot an arrow should be equipped in the
@@ -239,7 +239,8 @@ function hasteChoices(lists: readonly (readonly Option[])[], rate: HasteRate): (
 
 function solve(lists: readonly (readonly Option[])[], forced: Forced | null, rate: HasteRate): Omit<SearchResult, 'bow'> {
   const left = new Map<string, number>()
-  for (const list of lists) for (const o of list) left.set(o.cand.key, o.cand.copies)
+  // the most any entry allows: a locked entry may allow more copies than the same item elsewhere (`lockedLists`)
+  for (const list of lists) for (const o of list) left.set(o.cand.key, Math.max(left.get(o.cand.key) ?? 0, o.cand.copies))
   let total = 0
   if (forced !== null) {
     const c = forced.option.cand

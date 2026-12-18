@@ -105,11 +105,13 @@ test('a target on a stat in Unassigned is not aimed for; with none left the shee
   assert.deepEqual(names(none), names(buildBisSheet({ rows: MIXED, setup: setup({ AC: 'S' }), model: model(), classes: [] })))
 })
 
-test('a Lore item is worn once, however much a target wants it; a plain one twice', () => {
+test('a Lore item is worn once, however much a target wants it; a plain one held as often as held, once if not held', () => {
   const plain = row('Plain Ring', ['FINGER'], { STR: 10 }, { flags: [] })
-  const s = aimed([row('Lore Ring', ['FINGER'], { STR: 50 }), plain], setup({ STR: 'S' }), { STR: 500 })
+  const rings = [row('Lore Ring', ['FINGER'], { STR: 50 }), plain]
+  const s = aimed(rings, setup({ STR: 'S' }), { STR: 500 }, { held: new Map([['lore ring', 4], ['plain ring', 4]]) })
   assert.equal(names(s).filter((n) => n === 'Lore Ring').length, 1)
   assert.equal(names(s).filter((n) => n === 'Plain Ring').length, 3, 'the other finger and both Any')
+  assert.equal(names(aimed(rings, setup({ STR: 'S' }), { STR: 500 })).filter((n) => n === 'Plain Ring').length, 1, 'not held: once (owner, 2026-12-17)')
   const owned = aimed([plain], setup({ STR: 'S' }), { STR: 500 }, { owned: new Map([['plain ring', 1]]) })
   assert.equal(names(owned).length, 1, 'as many as are owned')
 })

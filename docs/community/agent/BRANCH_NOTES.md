@@ -327,6 +327,18 @@ where one exists.
     the Next best lists' `takenElsewhere`. Two of one item in both Any cells also made the swap impossible (`canSwap`
     refuses equal keys). The Any worn join was right (dump order, `equippedHosts`): his "You already wear this item
     here" hover was Any 1's.
+  - AN ITEM NOT HELD, ONCE (owner, 2026-12-17, asked whether a target should be suggested in one slot only: "sure"):
+    `copiesOf` gives an obtainable item nobody holds 1 (was unlimited); an ARROW keeps any number (a stack; else an Any
+    slot taking the arrow for its stats left a bow's Ammo empty, since Ammo offers only the top arrow). Fallout:
+    - TIE PLACEMENT: one copy among cells that score it the same landed anywhere (best ring in Any 1, next best on Ring
+      1). `bisLoadout.namedBeforeAny`, run in `bisSheet.choose` on both the tier and the targets' choice, trades each
+      item into an earlier non-Any cell of `searchOrder` (Any 1 before Any 2) whose list ranks it above the item there,
+      only at equal `base`; hands, Range, Ammo and locked cells never move. On the targets' path the AimRest of a cell
+      MOVES WITH ITS ITEM (`from`): left in place, the helm moved to Head read its own STR as already given.
+    - LOCKS: `lockedLists` gives a locked entry as many copies as cells locked to that key, and `bisSearch.solve` takes
+      the most any entry allows (was last-wins), so two locks on one unheld item both hold.
+    - TESTS: ~35 fixtures of other rules (caps, haste, pairs of one weapon, Wu's Fist dual wield) leaned on unlimited
+      copies; they now pass `held` (`held4` in bisSheet/bisLock tests). Write new fixtures the same way.
   - THE KEPT COPY SITS WHERE IT IS WORN (`bisWornSide.keepWornInPlace`, run in `useBisSheet` after `alignPairsToWorn`,
     before the player's arrangement): the search lays one copy among equal cells arbitrarily (his shield came out in
     Secondary, Any 1 then offered a worse shield against it). The step trades, or turns three picks, so the worn item is

@@ -36,8 +36,8 @@ function outside(cell: PlanSlotId, key: string, { rows, score }: Pick<LockScorin
 }
 
 /**
- * The lists the searches choose from: a locked cell offers only its item, at `LOCK_PRIO` and at least one copy, so the
- * cell holds it or nothing, and every search holds it. A locked item the gates left out of its cell's list (excluded,
+ * The lists the searches choose from: a locked cell offers only its item, at `LOCK_PRIO` and at least one copy per cell
+ * locked to it, so the cell holds it or nothing, and every search holds it. A locked item the gates left out of its cell's list (excluded,
  * another release, a class the picks lack, not owned in Owned only) is scored there and added to that list first,
  * so the sheet reads it back: the lock is the player's own word. `lists` itself when nothing is locked. Never Ammo.
  */
@@ -51,7 +51,9 @@ export function lockedLists(order: readonly PlanSlotId[], lists: Scored[][], loc
     if (own === undefined) return lists[i]
     if (!lists[i].includes(own)) lists[i].push(own)
     any = true
-    return [{ ...own, prio: own.prio + LOCK_PRIO, base: own.base + LOCK_PRIO * prioWeight, copies: Math.max(1, own.copies) }]
+    // as many copies as cells locked to it: an item not held is placed once (`bisSheet.copiesOf`), but two locks are two
+    const copies = Math.max(own.copies, order.filter((c) => c !== 'AMMO' && locked[c] === key).length)
+    return [{ ...own, prio: own.prio + LOCK_PRIO, base: own.base + LOCK_PRIO * prioWeight, copies }]
   })
   return any ? out : lists
 }

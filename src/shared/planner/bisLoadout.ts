@@ -189,3 +189,46 @@ export function solveWithCaps(lists: readonly Scored[][], start: readonly number
   const priced = cells.map((c, i) => (i === ammo && !c.list.includes(arrow) ? { ...c, list: [...c.list, arrow] } : c))
   return { choice: out, total: cappedValue(priced, out.map((idx, i) => (idx < 0 ? -1 : priced[i].list.indexOf(lists[i][idx]))), rules) }
 }
+
+/** Cells `namedBeforeAny` never moves an item into or out of: the hands and Range carry the two-hander and bow rules, Ammo gives no stats. */
+const KEPT_CELLS: ReadonlySet<PlanSlotId> = new Set(['PRIMARY', 'SECONDARY', 'RANGE', 'AMMO'])
+
+/**
+ * AN ITEM IN ITS OWN SLOT BEFORE AN ANY SLOT, THE BETTER OF A PAIR FIRST. An item not held is placed once
+ * (`bisSheet.copiesOf`; owner, 2026-12-17: "sure" to a target in one slot only), and the search lays that one copy among
+ * cells that score it the same: the best ring could come out in Any 1, or Ring 2, with the next best on Ring 1. Each
+ * item is traded into an earlier cell of `order` (Any cells come last; Any 1 before Any 2), never from a slot of its own
+ * kind into an Any slot, where that cell lists it
+ * before the item there (best-first: damage first, then stats with its own haste), both lists hold the other's item and the trade costs nothing (`base`, damage first
+ * included; haste and attributes are the item's wherever it sits). Hands, Range and Ammo stay as chosen; a locked
+ * cell's search list holds only its item, so it never trades. `order` and `lists` are the search's; returns the new choice
+ * and, per cell, the cell its pick was chosen in (what the other cells give moves with the item: `AimAnswer.rests`).
+ */
+export function namedBeforeAny(order: readonly PlanSlotId[], lists: readonly Scored[][], choice: readonly number[]): { choice: number[]; from: number[] } {
+  const out = [...choice]
+  const from = order.map((_, i) => i)
+  order.forEach((cell, i) => {
+    if (KEPT_CELLS.has(cell) || out[i] < 0) return
+    for (let j = 0; j < i; j++) {
+      if (KEPT_CELLS.has(order[j]) || (isAnyCell(order[j]) && !isAnyCell(cell))) continue
+      const trade = tradeOf(lists, out, i, j)
+      if (trade === undefined) continue
+      ;[out[j], out[i]] = trade
+      ;[from[i], from[j]] = [from[j], from[i]]
+      return
+    }
+  })
+  return { choice: out, from }
+}
+
+/** The indices that put cell i's item in cell j and j's (if any) in i, when j lists it first and the trade costs nothing. */
+function tradeOf(lists: readonly Scored[][], out: readonly number[], i: number, j: number): [number, number] | undefined {
+  const x = lists[i][out[i]]
+  const xAt = lists[j].findIndex((s) => s.key === x.key)
+  const y = out[j] >= 0 ? lists[j][out[j]] : undefined
+  if (xAt < 0 || (y !== undefined && xAt >= out[j])) return undefined
+  const yAt = y === undefined ? -1 : lists[i].findIndex((s) => s.key === y.key)
+  if (y !== undefined && yAt < 0) return undefined
+  const before = x.base + (y?.base ?? 0)
+  return lists[j][xAt].base + (yAt >= 0 ? lists[i][yAt].base : 0) < before - 1e-6 ? undefined : [xAt, yAt]
+}
