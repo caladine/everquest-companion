@@ -10,7 +10,8 @@
 // when it is not on you (the same buff on your pet does not count). A buff the catalog lands only on
 // a pet (`BuffStat.petOnly`, the engine's read of the `Pet` / `Summoned Pet` target: Burnout) is
 // missing from each pet of yours that does not have it, drawn in that pet's block; with no pet of
-// yours in the model it is not missing from anything, and it is never missing on you.
+// yours in the model it is not missing from anything, and it is never missing on you. A pet is in the
+// model while the engine binds it (`buffs.pets`), so one whose last buff wore off still has a block.
 //
 // WHERE IT WAS LAST CAST decides it first (owner, 2026-12-17: "it should remember where we cast
 // it, unless it was quick buff or group buff right?"; shared/buffCastOn.ts). A buff last cast on
@@ -35,9 +36,15 @@ interface Holder {
   lines: Set<string>
 }
 
+/** On a target bound as your pet, or carrying a pet-only buff (only a pet can). */
+function isPetBuff(buff: ActiveBuff, lines: string[], petOnly: ReadonlySet<string>): boolean {
+  return buff.disposition === 'summoned' || buff.disposition === 'charmed' || lines.some((k) => petOnly.has(k))
+}
+
 /**
- * Who holds what: you, each pet of yours, and every other target by its entity key. A pet is a
- * target the model bound as summoned or charmed, or one carrying a pet-only buff (only a pet can).
+ * Who holds what: you, each pet of yours, and every other target by its entity key. A pet is one the
+ * engine has bound as yours (`buffs.pets`, there whether or not it carries a buff), a target the model
+ * bound as summoned or charmed, or one carrying a pet-only buff (only a pet can).
  */
 function holders(
   buffs: BuffsSnap,
@@ -46,6 +53,7 @@ function holders(
   const self = new Set<string>()
   const pets = new Map<string, Holder>()
   const others = new Map<string, Set<string>>()
+  for (const pet of buffs.pets ?? []) pets.set(entityKeyOf(pet.name), { target: pet.name, lines: new Set<string>() })
   for (const buff of buffs.active) {
     const lines = linesOf(buff)
     if (buff.self) {
@@ -57,8 +65,7 @@ function holders(
     const held = others.get(key) ?? new Set<string>()
     for (const k of lines) held.add(k)
     others.set(key, held)
-    const isPet = buff.disposition === 'summoned' || buff.disposition === 'charmed' || lines.some((k) => petOnly.has(k))
-    if (!isPet) continue
+    if (!isPetBuff(buff, lines, petOnly)) continue
     const pet = pets.get(key) ?? { target: buff.target, lines: new Set<string>() }
     for (const k of lines) pet.lines.add(k)
     pets.set(key, pet)

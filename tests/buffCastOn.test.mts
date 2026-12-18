@@ -83,3 +83,15 @@ test('the stored memory is rebuilt, never trusted', () => {
   assert.deepEqual(normalizeCastOnStore([1]), {})
   assert.deepEqual(normalizeCastOnStore({ vaner_server: { avatar: { on: 'self', ts: 3 } } }), { vaner_server: { avatar: { on: 'self', ts: 3 } } })
 })
+
+test('a pet the engine binds with no buff on it: a buff remembered on it and worn off is missing under it', () => {
+  const buffs: BuffsSnap = { ...snap([on('Valor', 'self')]), pets: [{ name: 'Vaner', disposition: 'summoned' }] }
+  assert.deepEqual(missing(buffs, { avatar: { on: 'pet', ts: 1 } }), ['Avatar@Vaner', 'Burnout@Vaner'])
+  const rows = applyBuffOverlayOptions(buildTimerRows(buffs, { holds: [], ends: [] }), buffs, prefs, { avatar: { on: 'pet', ts: 1 } })
+  assert.deepEqual(rows.filter((r) => r.missing).map((r) => [r.group, r.targetKey]), [['target', 'vaner'], ['target', 'vaner']], 'a block of its own')
+})
+
+test('no pet bound and none carrying a buff: a buff remembered on the pet is missing nowhere', () => {
+  const buffs: BuffsSnap = { ...snap([on('Valor', 'self')]), pets: [] }
+  assert.deepEqual(missing(buffs, { avatar: { on: 'pet', ts: 1 } }), [])
+})

@@ -11099,4 +11099,8 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   not `Group Member` or `Target Group Member or Self`). Quick Buff (the AA) is read as a burst: the newest landing with
   another target's landing of the same line within `BURST_MS` (3 s), or `count > 1`, or a family, notes nothing.
 - The memory is noted only while the overlay is open: a cast that landed and faded while it was closed is not seen.
+- The pet's block exists from the engine's binding, not only from its buffs: the buffs snapshot carries `pets`
+  (`buffs_entities.rs live_pets`: summoned, then charmed; a broken charm left out), and `holders` seeds a pet from it.
+  Claim, charm, uncharm, death and zone already publish the buffs module, so the list follows them. Before it a pet
+  whose last buff wore off left the model, and a buff remembered on it was missing from nothing.
 

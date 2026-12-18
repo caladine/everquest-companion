@@ -10,7 +10,8 @@
 // buffs when missing", with the opt-in mode on, remembers where a checked buff was last cast (owner,
 // 2026-12-17, shared/buffCastOn.ts): Avatar cast on the pet is not missing on you, and once it wears
 // off the pet it is missing in the pet's block, red at 0s; a checked pet-only buff (Burnout) that
-// wears off the pet is missing there too; Avatar cast on you and worn off is missing on you only.
+// wears off the pet is missing there too, the block kept by the pet's binding with no buff left on
+// it, and gone once the pet dies; Avatar cast on you and worn off is missing on you only.
 //
 // Runs after stepUnknownSource (the opt-in mode off, Valor's explicit allow kept) and ends the same
 // way, both switches back off and the Avatar verdict withdrawn, so nothing downstream inherits it.
@@ -153,13 +154,18 @@ async function stepPetOnly(app: ElectronApplication, overlay: Page, page: Page, 
   check('…in red', red === 'rgb(224, 122, 106)', red)
   await shootWindow(app, overlay, '6-overlay-avatar-remembered-on-pet-missing')
 
-  // Burnout off too leaves nothing on Vaner, and the model knows a pet only by what it carries:
-  // with no pet in it, a buff remembered on the pet is missing from nothing, and never on you.
+  // Burnout off too leaves no buff on Vaner, but the engine still binds it as your pet (the
+  // snapshot's `pets`), so both are missing under it.
   log.appendAt(new Date(), `Your pet's ${PET_ONLY} spell has worn off.`)
-  const noPet = await settle(() => timerRows(overlay), (r) => !r.some((x) => x.target === PET), { timeoutMs: 30_000 })
-  check(`worn off the pet, ${PET_ONLY} leaves nothing on ${PET}`, !noPet.some((x) => x.target === PET), JSON.stringify(noPet))
-  const none = await settleStable(() => reminders(overlay), { timeoutMs: 5_000 })
-  check(`…and with no pet in the model neither buff is missing anywhere`, !none.some(ours), JSON.stringify(none))
+  const both = await settle(() => reminders(overlay), (r) => r.includes(`${PET_ONLY}|0s|${PET}`), { timeoutMs: 30_000 })
+  check(`with no buff left on ${PET}, ${SPELL} and ${PET_ONLY} are missing under it`, both.includes(`${SPELL}|0s|${PET}`) && both.includes(`${PET_ONLY}|0s|${PET}`), JSON.stringify(both))
+  check(`…and neither on you`, !both.some((r) => ours(r) && r.endsWith('|')), JSON.stringify(both))
+  await shootWindow(app, overlay, '9-overlay-pet-no-buffs-avatar-missing')
+
+  // The pet dies: no pet bound, so a buff remembered on it is missing from nothing, and never on you.
+  log.appendAt(new Date(), `${PET} has been slain by a gnoll!`)
+  const none = await settle(() => reminders(overlay), (r) => !r.some(ours), { timeoutMs: 30_000 })
+  check(`${PET} slain: neither buff is missing anywhere`, !none.some(ours), JSON.stringify(none))
   await shootWindow(app, overlay, '7-overlay-pet-gone-no-reminder')
 }
 
