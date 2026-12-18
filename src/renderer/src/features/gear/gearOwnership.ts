@@ -72,6 +72,9 @@ export interface OwnedFact {
    *  OCCUPY its native slot, so it must not set that slot's bar (fork report, kaltinril
    *  2026-09-04: a resist shield parked in Any Slot barred the offhand it was not in). */
   wildcard?: true
+  /** an EQUIPPED +11 whose Amplification slot holds an exaltation (its `-Slot11` row, `amplifiedLines`): it reads
+   *  amplified (itemUpgrade.ts "THE AMPLIFIED +11"; its worn haste, `wornHasteAt`) */
+  amplified?: true
 }
 
 /** Everything this app can say about one candidate item. */
@@ -137,20 +140,16 @@ export function placeLabel(place: OwnershipPlace): string {
  * The grouping key joins on `|`, which no member of the closed `OwnershipPlace` union contains.
  * (Not a NUL: this repo has spelled that byte into a source file twice and had to respell it.)
  */
-export function ownedFacts(rows: readonly OwnershipRow[]): OwnedFact[] {
+export function ownedFacts(rows: readonly OwnershipRow[], amplified: ReadonlySet<number> = NO_LINES): OwnedFact[] {
   const groups = new Map<string, OwnedFact>()
   for (const row of rows) {
     if (row.exaltation) continue
     const wildcard = row.place === 'equipped' && row.slot === null ? true : undefined
-    const key = `${row.place}|${row.tier === undefined ? '' : String(row.tier)}|${wildcard === undefined ? '' : 'any'}`
+    const amp = amplified.has(row.line) ? true : undefined
+    const key = `${row.place}|${row.tier === undefined ? '' : String(row.tier)}|${wildcard === undefined ? '' : 'any'}|${amp === undefined ? '' : 'amp'}`
     const seen = groups.get(key)
     if (seen) seen.count += row.count
-    else {
-      const fact: OwnedFact = { place: row.place, count: row.count }
-      if (row.tier !== undefined) fact.tier = row.tier
-      if (wildcard) fact.wildcard = true
-      groups.set(key, fact)
-    }
+    else groups.set(key, factOf(row, wildcard, amp))
   }
   // Place first (the reading order above), then plus-state ascending with "stated nothing" first:
   // the row that says least is the weakest claim and belongs at the front of the sentence.
@@ -159,9 +158,20 @@ export function ownedFacts(rows: readonly OwnershipRow[]): OwnedFact[] {
   )
 }
 
-/** One key's whole answer, from its dump rows and whether the log ever saw it looted. */
-export function gearOwnershipOf(rows: readonly OwnershipRow[], looted: boolean): GearOwnership {
-  const facts = ownedFacts(rows)
+const NO_LINES: ReadonlySet<number> = new Set()
+
+/** A new fact for the first row of its group. */
+function factOf(row: OwnershipRow, wildcard: true | undefined, amplified: true | undefined): OwnedFact {
+  const fact: OwnedFact = { place: row.place, count: row.count }
+  if (row.tier !== undefined) fact.tier = row.tier
+  if (wildcard) fact.wildcard = true
+  if (amplified) fact.amplified = true
+  return fact
+}
+
+/** One key's whole answer, from its dump rows and whether the log ever saw it looted (`amplified`: `amplifiedLines`). */
+export function gearOwnershipOf(rows: readonly OwnershipRow[], looted: boolean, amplified: ReadonlySet<number> = NO_LINES): GearOwnership {
+  const facts = ownedFacts(rows, amplified)
   return {
     facts,
     // eslint-disable-next-line eqc/no-domain-munging -- JOS-459 cutover ledger item 8: OwnershipRow comes from a corpus still bundled in the renderer (mobs/posky/bosses JSON). Moves behind knowledge queries when that surface cuts over.
@@ -191,8 +201,9 @@ export function gearOwnershipMap(
   const looted = new Set<string>()
   for (const name of lootedNames) looted.add(ownershipForLootName(index, name).key)
 
+  const amplified = amplifiedLines(entries)
   const out = new Map<string, GearOwnership>()
-  for (const [key, rows] of index) out.set(key, gearOwnershipOf(rows, looted.has(key)))
+  for (const [key, rows] of index) out.set(key, gearOwnershipOf(rows, looted.has(key), amplified))
   // A looted key the dump never names has no entry above — and it is the whole point of rule 4.
   for (const key of looted) if (!out.has(key)) out.set(key, gearOwnershipOf([], true))
   return out
@@ -248,17 +259,25 @@ export function equippedHaste(entries: readonly OwnershipEntry[], byKey: Readonl
   let best = 0
   for (const [key, rows] of entries) {
     const item = byKey.get(key)
-    const fixed = item?.notUpgradeable === true
-    const haste = item?.stats.HASTE
-    const worn = wornHaste(item)
-    if (haste === undefined && worn <= 0) continue
+    if (item?.stats.HASTE === undefined && wornHaste(item) <= 0) continue
     for (const row of rows) {
       if (row.place !== 'equipped') continue
-      const state = upgradeStateForTier(fixed ? 0 : row.tier, !fixed && amplified.has(row.line))
-      best = Math.max(best, haste === undefined ? 0 : scaleGearStat('HASTE', haste, state), worn)
+      best = Math.max(best, wornHasteAt(item, row.tier, amplified.has(row.line)))
     }
   }
   return best
+}
+
+/**
+ * One worn copy's haste: the item's stated HASTE at the copy's ` +N` (the flat rule) and amplification, or its worn
+ * effect's (unscaled), the higher. 0 for an item the corpus does not know. `equippedHaste` and the Plan tab's owned
+ * haste (`planOwned.ts ownedSide`) both read it, so the two agree (Belt of the Four Winds +11 amplified: 57%).
+ */
+export function wornHasteAt(item: GearRow | undefined, tier: number | undefined, amplified: boolean): number {
+  const fixed = item?.notUpgradeable === true
+  const haste = item?.stats.HASTE
+  const scaled = haste === undefined ? 0 : scaleGearStat('HASTE', haste, upgradeStateForTier(fixed ? 0 : tier, !fixed && amplified))
+  return Math.max(scaled, wornHaste(item))
 }
 
 /**
@@ -266,7 +285,7 @@ export function equippedHaste(entries: readonly OwnershipEntry[], byKey: Readonl
  * `<location>-Slot11` (inventorySlots.ts `AMPLIFICATION_SOCKET_INDEX`) belongs to the nearest equipped row above it at
  * `<location>` (two worn rings share one location; the dump prints a socket under its item). Empty slots are no row.
  */
-function amplifiedLines(entries: readonly OwnershipEntry[]): Set<number> {
+export function amplifiedLines(entries: readonly OwnershipEntry[]): Set<number> {
   const suffix = `-Slot${String(AMPLIFICATION_SOCKET_INDEX)}`
   const all: OwnershipRow[] = []
   for (const [, rows] of entries) all.push(...rows)

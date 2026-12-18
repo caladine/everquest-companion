@@ -12,7 +12,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { OwnershipEntry, OwnershipRow } from '../src/shared/planner/ownership'
 import type { GearRow } from '../src/shared/planner/gear'
-import { equippedHaste } from '../src/renderer/src/features/gear/gearOwnership'
+import { equippedHaste, gearOwnershipMap } from '../src/renderer/src/features/gear/gearOwnership'
+import { ownedKeysOf, ownedSide } from '../src/renderer/src/features/plan/planOwned'
 import { scaleGearStat } from '../src/shared/planner/gearScale'
 import { upgradeStateForTier } from '../src/shared/itemUpgrade'
 
@@ -96,4 +97,18 @@ test('a worn +11 whose Amplification slot holds an exaltation reads its amplifie
   const other = row({ key: BELT, place: 'equipped', location: 'Primary-Slot11', exaltation: true, containment: 'socket', line: 15 })
   assert.equal(equippedHaste([[BELT, [worn, other]]], byKey), 52)
   assert.equal(equippedHaste([[BELT, [{ ...worn, tier: 10 }, socket]]], byKey), 51)
+})
+
+test('the Plan tab reads worn haste as the Gear tab does (ownedSide, wornHasteAt): the belt +11 amplified 57%, empty 52%, +3 44%', () => {
+  const BELT = 'belt of the four winds'
+  const byKey = new Map<string, GearRow>([[BELT, { ...gear(BELT), slots: ['WAIST'], stats: { AC: 5, HASTE: 41 } }]])
+  const worn = row({ key: BELT, place: 'equipped', location: 'Waist', tier: 11, slot: 'WAIST', line: 10 })
+  const socket = row({ key: BELT, place: 'equipped', location: 'Waist-Slot11', exaltation: true, containment: 'socket', parentName: BELT, line: 15 })
+  const read = (rows: OwnershipRow[]): [number, number] => {
+    const side = ownedSide(ownedKeysOf(gearOwnershipMap([[BELT, rows]], [])), byKey, { role: 'tank', classes: ['WAR'] })
+    return [side.haste[0]?.haste ?? 0, equippedHaste([[BELT, rows]], byKey)]
+  }
+  assert.deepEqual(read([worn, socket]), [57, 57], 'amplified: 41 + 11 + floor(10% of 52)')
+  assert.deepEqual(read([worn]), [52, 52], 'Amplification empty: the +11 rule')
+  assert.deepEqual(read([{ ...worn, tier: 3 }]), [44, 44], 'a +3: +1 a tier')
 })
