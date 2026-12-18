@@ -9,6 +9,10 @@ use crate::EqModule;
 #[path = "respawn_places_tests.rs"]
 mod places;
 
+/// A starred named mob (`*Deep`) on the clock of its page name's watch (2026-12-17).
+#[path = "respawn_star_tests.rs"]
+mod star;
+
 /// The zone line the stay begins with. Every timestamp below is derived from this one, so the
 /// arithmetic in the assertions reads instead of being a set of magic epochs.
 const T_ZONE: i64 = 1_787_181_000_000;

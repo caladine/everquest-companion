@@ -4,6 +4,7 @@
 use super::{
     base_of, id_key, MobHistory, RespawnModule, RespawnRow, RespawnWatchPref, SHARED_NAME_FLOOR_MS,
 };
+use crate::modules::consider::mob_key;
 use crate::modules::respawn_wiki::{floor_of, resolve_respawn, wiki_row};
 
 impl RespawnModule {
@@ -15,12 +16,13 @@ impl RespawnModule {
     /// the live watch list for batches of these keys, which every window watching the list could see
     /// for those seconds; this is the same row, cut from the same history, with nothing swapped. Not
     /// ordered and not capped: the caller keys the rows by id, and bounds the keys it asks about.
+    /// A key asked as an older fold wrote it (`*deep`) is read through the mob key, as history is.
     #[must_use]
     pub fn history_rows(&self, keys: &[String]) -> Vec<RespawnRow> {
-        let wanted: std::collections::HashSet<&str> = keys.iter().map(String::as_str).collect();
+        let wanted: std::collections::HashSet<String> = keys.iter().map(|k| mob_key(k)).collect();
         self.history
             .values()
-            .filter(|h| wanted.contains(h.key.as_str()))
+            .filter(|h| wanted.contains(&h.key))
             .map(|h| {
                 let watch = RespawnWatchPref {
                     key: h.key.clone(),

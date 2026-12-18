@@ -35,13 +35,14 @@
 use crate::event::{Event, Kind};
 use crate::jsmap::JsMap;
 use crate::message_overlay::message_text_of;
+use crate::modules::consider::{mob_key, mob_key_ref};
 use crate::modules::loot_place::PlaceTrack;
 use crate::modules::respawn_away::Absences;
 use crate::modules::respawn_learned::{LearnedStore, WikiSays};
 use crate::modules::respawn_seen::seen_names_of;
 use crate::modules::respawn_wiki::wiki_row;
 use crate::EqModule;
-use eqlog::names::{id_key, id_key_ref};
+use eqlog::names::id_key;
 use serde::Serialize;
 use serde_json::{json, Value};
 
@@ -157,7 +158,7 @@ struct RespawnCandidate {
 #[derive(Debug, Clone, Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RespawnWatchPref {
-    /// Canonical (lowercased) mob name — what a death line's name canonicalizes to.
+    /// The mob key (`consider::mob_key`) — what a death line's name canonicalizes to.
     pub key: String,
     /// The name as the log printed it, for display.
     pub display: String,
@@ -182,7 +183,7 @@ impl RespawnPrefs {
     ///
     /// It normalizes as `shared/respawn.ts normalizeRespawnPrefs` does, because an engine that
     /// trusted the wire would be a third place with its own idea of what a watch is. The key is
-    /// lowercased and capped, a watch with no key or a duplicate key is dropped, an out-of-range
+    /// the mob key (`canonRespawnKey`) and capped, a watch with no key or a duplicate key is dropped, an out-of-range
     /// `customSec` is dropped (reading as "use what you learn", never as zero), and the list is
     /// capped.
     ///
@@ -206,12 +207,9 @@ impl RespawnPrefs {
             .into_iter()
             .flatten()
         {
-            let key: String = w
-                .get("key")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .trim()
-                .to_lowercase()
+            // The mob key (`consider::mob_key`), so a watch stored as `deep`, as `*deep` (from a
+            // starred kill's row) or with a backtick meets the clock its kills key to.
+            let key: String = mob_key(w.get("key").and_then(Value::as_str).unwrap_or_default())
                 .chars()
                 .take(MAX_NAME)
                 .collect();
@@ -403,8 +401,8 @@ impl RespawnModule {
             return;
         }
         // Borrowed: the name is already its own key on nearly every line, and both refusals below
-        // are lookups.
-        let key = id_key_ref(name);
+        // are lookups. The mob key, so `*Deep` on a combat line is the `deep` a watch names.
+        let key = mob_key_ref(name);
         self.named_up(&key, ts);
         if self.watch_of(&key).is_none() {
             // Not watched: only the learned evidence wants this line, and only for a mob that died in
@@ -766,7 +764,9 @@ impl EqModule for RespawnModule {
             }
             Kind::Death if is_counted_kill(ev) => {
                 let name = ev.str("name").unwrap_or_default();
-                self.record_death(&id_key(name), name, ev.ts());
+                // Keyed by the mob key (`*Deep` is `deep`, the page's and the watch's key); the row
+                // still draws the name as the log wrote it.
+                self.record_death(&mob_key(name), name, ev.ts());
             }
             _ => {}
         }

@@ -352,6 +352,7 @@
 // watches and sets aside the number of one it stopped watching (`respawnWithWatchList`).
 
 import { respawnLateMs, respawnRangeText } from './respawnLate'
+import { mobKey } from './mobKey'
 
 /** Which rung of the ladder produced the estimate on a row. `'none'` = no rung had anything. */
 export type RespawnSource = 'custom' | 'observed' | 'wiki' | 'none'
@@ -522,12 +523,16 @@ export function normalizeRespawnPrefs(raw: unknown): RespawnPrefs {
 }
 
 /**
- * The ONE spelling of a stored mob key: trimmed, lowercased, at most 64 chars, `''` for anything
- * that is not a string. Every write in shared/respawnWatchList.ts lands on it, so a row's `key`, a
- * hand-edited settings file and a kept number all meet on the same entry (world-model law 2).
+ * The ONE spelling of a stored mob key: the mob key (`mobKey`: trimmed, lowercased, quotes folded,
+ * the named-mob `*` dropped), at most 64 chars, `''` for anything that is not a string. Every write
+ * in shared/respawnWatchList.ts lands on it, so a row's `key`, a hand-edited settings file and a
+ * kept number all meet on the same entry (world-model law 2). The engine keys its clocks and reads
+ * the stored list through the same fold (`respawn.rs`), so a watch on `Deep` (its page, the Maps tab)
+ * starts on `You have slain *Deep!`, and a watch stored before 2026-12-17 as `*deep` or with a
+ * backtick reads as the key its kills now carry, with nothing rewritten.
  */
 export function canonRespawnKey(raw: unknown): string {
-  return typeof raw === 'string' ? raw.trim().toLowerCase().slice(0, 64) : ''
+  return typeof raw === 'string' ? mobKey(raw).slice(0, 64) : ''
 }
 
 /** A typed respawn in whole seconds, or undefined when it is not one the editor would accept. */

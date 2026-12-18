@@ -13,6 +13,7 @@
 
 import type { GapAction, GapRow } from './gaps'
 import { wikiEditUrl } from './gapUrls'
+import { mobKey } from './mobKey'
 import { mobPageFinder } from './mobPageTitle'
 import { AGREES_MS, RULE_WORDS, verdictFor, verdictsOf, wikiRespawnText, type LearnedEvidence, type RespawnVerdict } from './respawnLearn'
 
@@ -123,7 +124,7 @@ function respawnRow(page: string, e: LearnedEvidence, v: RespawnVerdict): GapRow
 /** A Mobs row (a mob with no page) with the respawn its kills agree on, for its new page. */
 export function withLearnedRespawn(row: GapRow, learned: readonly LearnedEvidence[]): GapRow {
   if (row.domain !== 'mob' || row.respawn !== undefined) return row
-  const best = verdictFor(learned, row.name.trim().toLowerCase())
+  const best = verdictFor(learned, mobKey(row.name))
   return best === null ? row : { ...row, respawn: factOf(best.verdict) }
 }
 

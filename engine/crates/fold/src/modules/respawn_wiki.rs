@@ -38,9 +38,10 @@ pub fn wiki() -> &'static std::collections::HashMap<String, WikiRespawn> {
     })
 }
 
-/// The wiki row for a clock's key (`id_key` of the log's spelling). Tried as it is, then through
-/// [`mob_key`], the join key the catalog's rows were written in: a starred named mob's key
-/// (`*deep`, `*Deep` on every line) has no row of its own but is the page `Deep`.
+/// The wiki row for a clock's key (the mob key since 2026-12-17, so `*Deep`'s clock is `deep`).
+/// Tried as it is, then through [`mob_key`], the join key the catalog's rows were written in, for a
+/// caller holding a key an older fold wrote (`*deep`), which has no row of its own but is the page
+/// `Deep`.
 pub fn wiki_row(key: &str) -> Option<&'static WikiRespawn> {
     let rows = wiki();
     rows.get(key).or_else(|| rows.get(&mob_key(key)))
