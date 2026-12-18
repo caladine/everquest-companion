@@ -71,6 +71,9 @@ export interface ParsedQuestPage extends QuestTopTable {
 }
 
 const TOP_TABLE_RE = /\{\|[^\n]*questTopTable[^\n]*\n([\s\S]*?)\n\|\}/i
+/** Whether the page opens a quest's `{| class="questTopTable"` header block (deltaQuests.ts: a quest page the wiki files
+ *  in no quest category, such as Claw of the Spiritual Elder Quest on 2026-12-18). */
+export const hasQuestTopTable = (wikitext: string): boolean => TOP_TABLE_RE.test(wikitext)
 /** `Beastlord Epic Quest`: a class's epic, its class in the title. */
 export const EPIC_PAGE_RE = /^(.+) Epic Quest$/
 const NAMESPACED = /^(file|image|category|template|help|user|special|talk|media|mediawiki)\s*:/i
