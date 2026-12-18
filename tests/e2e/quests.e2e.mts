@@ -3,8 +3,9 @@
  *
  * WIRING ONLY (WORKFLOW.md, "What belongs in e2e"): the tab mounts from the nav and lists quests,
  * typing reaches the list, a quest page shows its start card and graph, the plan page shows what was
- * added, a hand tick survives a remount and a relaunch, the Graph / List switch sits on the left, a
- * node's Done box ticks it without opening the panel, the legend's colour editor recolours a mark and
+ * added, a hand tick survives a remount and a relaunch, the Graph / List / Tree switch sits on the left (the List
+ * numbered, the final hand-in last; the Tree from the reward down: issue #40), a node's Done box ticks it without
+ * opening the panel, the legend's colour editor recolours a mark and
  * puts it back, a faction ignored from a step's panel quiets its node and shows ticked on the Factions
  * tab (one list, plan D32) and unticking it there brings the mark back, an item name opens the app's
  * item card and a node naming no item opens none, a crafted item's "Open in Tradeskills" opens its
@@ -193,6 +194,19 @@ async function stepDoneBox(page: Page): Promise<void> {
   const rows = await settle(() => page.evaluate((s) => document.querySelectorAll(`[data-testid="quest-list"] ${s}`).length, DONE_BOX), (n) => n > 0, { timeoutMs: 10_000 })
   check('list rows carry the Done box too', rows > 0, `boxes=${String(rows)}`)
   await shoot(page, 'soulfire-list', '[data-testid="quest-steps"]')
+  // issue #40: the List reads first step first, numbered, the reward's hand-in last; the Tree from the reward down
+  const keysOf = (): Promise<{ view: string; keys: string[]; first: string }> =>
+    page.evaluate(() => ({
+      view: document.querySelector('[data-testid="quest-list"]')?.getAttribute('data-view') ?? '',
+      keys: [...document.querySelectorAll('[data-testid="quest-list"] [data-testid="quest-list-row"]')].map((e) => e.getAttribute('data-key') ?? ''),
+      first: document.querySelector('[data-testid="quest-list-num"]')?.textContent ?? ''
+    }))
+  const list = await keysOf()
+  check('the List is numbered and ends on the final hand-in', list.view === 'list' && list.first === '1.' && (list.keys.at(-1) ?? '').startsWith('r:') && !(list.keys[0] ?? '').startsWith('r:'), `${list.view} ${list.first} ${list.keys.join(',')}`)
+  await page.click('[data-testid="quest-mode-tree"]')
+  const tree = await settle(keysOf, (t) => t.view === 'tree', { timeoutMs: 10_000 })
+  check('the Tree starts at the reward, unnumbered', (tree.keys[0] ?? '').startsWith('r:') && tree.first === '', `${tree.view} ${tree.keys.join(',')}`)
+  await shoot(page, 'soulfire-tree', '[data-testid="quest-steps"]')
   await page.click('[data-testid="quest-mode-graph"]')
   await page.waitForSelector(NODE, { timeout: 10_000 })
   await shoot(page, 'soulfire-page', '[data-testid="quests-page"]')

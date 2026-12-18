@@ -1,5 +1,5 @@
 // quests/QuestWhatToDo.tsx — the "What to do" section a quest page and the plan share (the mockup's
-// `graphSection`): Graph | List and Group by zone on the LEFT (plan D21: on the right players missed
+// `graphSection`): Graph | List | Tree and Group by zone on the LEFT (plan D21: on the right players missed
 // them), "N of M steps done" with a caution when the reading may miss steps and the wiki link, the
 // Next / Then tiles, the graph or the list, the legend, and the old-steps fold.
 //
@@ -14,7 +14,8 @@
 // in the quest page's header (QuestPage.tsx; this header's copy went, owner via the coordinator 2026-12-05).
 //
 // PAGE STATE (Back / Forward restores it): `open` (expanded sub-quests and recipes), `mode` (absent
-// = the width decides: the graph at normal width, the list when narrow, the only view on a phone) and
+// = the width decides: the graph at normal width, the list when narrow; no graph on a phone. The List reads
+// first step first, the Tree from the reward down: issue #40, 2026-12-17) and
 // `zones`. Hide complete is NOT page state: one app-wide choice, remembered across restarts (owner,
 // relayed 2026-12-02; questViewPrefs.ts). This zone (the plan page and every quest page, owner 2026-12-08) is one too: it
 // draws only the steps in the character's current zone (QuestPlanHere.tsx), after Hide complete.
@@ -147,7 +148,7 @@ function StepsPane({ p, shown, grouped, mode, width, colors, onNode, usedByName,
       ) : mode === 'graph' ? (
         <QuestGraphChart graph={shown} width={width} grouped={grouped} next={next} usedByName={usedByName} usedByReward={usedByReward} onExpandNext={onExpandNext} plan={p.plan} colors={colors} onNode={onNode} onOpenQuest={p.onOpenQuest} />
       ) : (
-        <QuestStepList graph={shown} grouped={grouped} plan={p.plan} colors={colors} onNode={p.onOpenNode} />
+        <QuestStepList graph={shown} view={mode} grouped={grouped} plan={p.plan} colors={colors} onNode={p.onOpenNode} />
       )}
       {!allDone && undrawn.length > 0 && list('Next in chain')}
     </>

@@ -1,15 +1,18 @@
-// quests/QuestStepList.tsx — the list view (the mockup's `renderTree`): the graph as an indented tree
-// from the reward down, a node met again said once as "(shown above)"; with Group by zone on, the
-// travel plan instead: zone headers ("N to do of M", the zone's level band), each step's verb line.
+// quests/QuestStepList.tsx — the List and Tree views. The List (issue #40, 2026-12-17: "the checklist is
+// backwards, with the end at the top and the start at the bottom"; owner: "have the LIST just be a list of steps (in
+// order)"): every step once, numbered, in the order you do them (questStepOrder: a step's feeders before it, the
+// final hand-in last), each row its verb line and place, like the wiki's checklist. The Tree (the List until then,
+// the mockup's `renderTree`): the graph as an indented tree from the reward down, a node met again said once as
+// "(shown above)". With Group by zone on, both draw the travel plan instead: zone headers ("N to do of M", the zone's level band), each step's verb line.
 // Every row but a "(shown above)" repeat leads with its Done box (plan D22) and ends with the step's
 // faction and danger marks in words (plan D20); a step that lowers a faction or carries a danger also
 // wears a stripe down its left (solid: lowers, dashed: danger). A step with words to say ends in a `/say` chip that
 // copies the game command (QuestSayCommands.tsx), beside the row's button, never inside it.
 
-import { type JSX, type ReactNode, memo } from 'react'
+import { type JSX, type ReactNode, memo, useMemo } from 'react'
 import { Box } from '@mui/material'
 import type { QuestGraph, QuestGraphNode } from '@shared/quests/questGraphTypes'
-import { questTree, type QuestTreeItem } from '@shared/quests/questGraphView'
+import { questStepOrder, questTree, type QuestTreeItem } from '@shared/quests/questGraphView'
 import { questNodeItems } from '@shared/quests/questItemCard'
 import { questZoneGroups, type QuestZoneGroup } from '@shared/quests/questPlan'
 import { questInHand, questMakeWords } from '@shared/quests/questTakes'
@@ -37,6 +40,8 @@ import { bandText, ZoneNameLink } from './questUi'
 
 export interface QuestStepListProps {
   graph: QuestGraph
+  /** the List (steps in doing order) or the Tree (from the reward down); Group by zone draws the same for both */
+  view: 'list' | 'tree'
   grouped: boolean
   plan: readonly string[] | undefined
   colors: QuestColors
@@ -76,8 +81,9 @@ function StateIcon({ n, m }: { n: QuestGraphNode; m: QuestMarkColors }): JSX.Ele
 /** A finished row's text steps back, as a finished node's does (its state mark, box and marks do not). */
 const DIM_ROW = { '& .ql-t': { color: QUEST_DIM_TEXT.title }, '& .ql-s': { color: QUEST_DIM_TEXT.sub } } as const
 
-/** A row: the Done box beside the row's button (never inside it), so a tick does not open the panel. */
-function Row({ n, p, pl, children }: { n: QuestGraphNode; p: ListCtx; pl: number | string; children: ReactNode }): JSX.Element {
+/** A row: the Done box beside the row's button (never inside it), so a tick does not open the panel; `lead` (the
+ *  List's number) sits between them, outside the button's stripe, so the numbers line up. */
+function Row({ n, p, pl, lead, children }: { n: QuestGraphNode; p: ListCtx; pl: number | string; lead?: ReactNode; children: ReactNode }): JSX.Element {
   const marks = p.marks.get(n.key) ?? NO_MARKS
   const stripe = marks.danger !== undefined ? `3px dashed ${p.m.danger}` : caredHurts(marks).length > 0 ? `3px solid ${p.m.hurts}` : undefined
   const ring = useQuestGuideRing<HTMLDivElement>(n.key)
@@ -86,6 +92,7 @@ function Row({ n, p, pl, children }: { n: QuestGraphNode; p: ListCtx; pl: number
       <Box sx={{ width: QUEST_DONE_BOX, flex: 'none', display: 'flex' }}>
         <QuestDoneCheck node={n} color={p.m.done} />
       </Box>
+      {lead}
       <Box component="button" type="button" onClick={() => p.onNode(n.key)} title={marks.note === undefined ? undefined : noteWords(marks.note)} data-testid="quest-list-row" data-key={n.key} data-state={n.state} sx={{ ...ROW, ...(stripe === undefined ? {} : { borderLeft: stripe, pl: 0.75 }), ...(questNodeFinished(n.state) ? DIM_ROW : {}) }}>
         {children}
         {n.afterLead !== undefined && (
@@ -196,15 +203,65 @@ function ZoneGroup({ group, p }: { group: QuestZoneGroup; p: ListCtx }): JSX.Ele
   )
 }
 
+/** A List row's place in the order: "1." in a fixed column, so the words line up down the list. */
+function StepNum({ num }: { num: number }): JSX.Element {
+  return (
+    <Box component="span" data-testid="quest-list-num" sx={{ minWidth: 26, flex: 'none', textAlign: 'right', color: 'text.secondary', fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>
+      {`${String(num)}.`}
+    </Box>
+  )
+}
+
+/** "· Everfrost Peaks · L53" after a List row's verb: the step's place line, or its zones when it has several. */
+function PlaceLine({ n }: { n: QuestGraphNode }): JSX.Element | null {
+  const place = n.zones === undefined ? n.lines[2] : questZonesShort(n)
+  if (place === '') return null
+  return (
+    <Box component="span" className="ql-s" data-testid="quest-list-place" sx={{ color: 'text.secondary', fontSize: 12 }}>
+      {` · ${place}`}
+    </Box>
+  )
+}
+
+/** The List: every step once, numbered, first step at the top and the final hand-in last (questStepOrder). */
+function StepOrder({ p }: { p: ListCtx }): JSX.Element {
+  const keys = useMemo(() => questStepOrder(p.graph), [p.graph])
+  return (
+    <Box component="ol" data-testid="quest-step-order" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+      {keys.map((key, i) => {
+        const n = p.graph.byKey.get(key)
+        if (n === undefined) return null
+        return (
+          <Box component="li" key={key} sx={{ my: 0.5 }}>
+            <Row n={n} p={p} pl={0} lead={<StepNum num={i + 1} />}>
+              <StateIcon n={n} m={p.m} />
+              <span>
+                <span className="ql-t">
+                  <QuestItemText text={n.verb} items={questNodeItems(n)} />
+                </span>
+                <PlaceLine n={n} />
+                <InHand n={n} />
+                <PlanDotRow qs={n.qs} plan={p.plan} colors={p.colors} />
+              </span>
+            </Row>
+          </Box>
+        )
+      })}
+    </Box>
+  )
+}
+
 export const QuestStepList = memo(function QuestStepList(props: QuestStepListProps): JSX.Element {
   const marks = useGraphMarks(props.graph)
   const m = useQuestMarkColors()
   const p: ListCtx = { ...props, marks, m }
   return (
-    <Box data-testid="quest-list" sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 2, px: 1.75, py: 1.5, fontSize: 14 }}>
+    <Box data-testid="quest-list" data-view={p.view} sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 2, px: 1.75, py: 1.5, fontSize: 14 }}>
       {p.grouped
         ? questZoneGroups(p.graph).map((g) => <ZoneGroup key={g.zone ?? ''} group={g} p={p} />)
-        : <TreeList items={questTree(p.graph)} p={p} />}
+        : p.view === 'list'
+          ? <StepOrder p={p} />
+          : <TreeList items={questTree(p.graph)} p={p} />}
     </Box>
   )
 })

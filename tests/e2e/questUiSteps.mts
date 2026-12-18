@@ -285,8 +285,9 @@ export async function stepKunarkGiveMerge(page: Page): Promise<void> {
   const on = await setKunark(page, true)
   check('ticked again, the reminder keeps the close it was given', on === '', on)
   if (!check('Warrior Pike Quests opens with Kunark in play', await openQuest(page, 'Warrior Pike Quests'))) return
-  // the turn-in to Warlord Hikyg (the List view's "Trooper Head Plans" row): its Turn in names the head once, counted
-  await page.click('[data-testid="quest-mode-list"]')
+  // the turn-in to Warlord Hikyg (the Tree view's "Trooper Head Plans" row; the List names a step by its verb since issue
+  // #40): its Turn in names the head once, counted
+  await page.click('[data-testid="quest-mode-tree"]')
   const row = page.locator('[data-testid="quest-list-row"]', { hasText: 'Trooper Head Plans' }).first()
   if (!check('the turn-in to Warlord Hikyg is listed', await row.waitFor({ timeout: 15_000 }).then(() => true).catch(() => false))) return
   await row.click()

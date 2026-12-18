@@ -3473,6 +3473,15 @@ Where things are
   carry rows, so a place from an older export names none. Its graph (`useGrabGraph`) opens every earlier quest and shuts
   every recipe. The log prints a take only for the Tradeskill Depot (`ownedLog.ts`); a bank or Hoard row is ticked by
   hand, kept under `eq.quests.grabbed` with the export's time, shared by the tab and the overlay.
+- LIST AND TREE (issue #40, TobyCatVA, 2026-12-17: "the checklist is backwards"; owner: "move the LIST format to the TREE
+  tab, and have the LIST just be a list of steps (in order)"; branch `issue-40-1217`): three views, [Graph | List | Tree]
+  (`QuestViewMode`). List = `questStepOrder` (questGraphView.ts): the Tree (`questTree`) walked kids first, repeats dropped,
+  so every step once, a feeder before the step it feeds, the final hand-in last; numbered by position in what is drawn
+  (Hide complete and This zone renumber), each row the node's `verb` line + place (`QuestStepList.tsx` `StepOrder`, the
+  same `Row` as the Tree: Done box, marks, `/say`, other ways). Tree = the old List, unchanged. Group by zone draws the
+  travel plan in both. A page state saved as `mode: 'list'` before this opens the new List; a phone gets List and Tree,
+  no Graph. Row testids are shared (`quest-list-row`, `data-key`), so specs that pick a row work in either; the list box
+  carries `data-view`. The overlay's Next sort already read in this doing order (questOverlayTree.ts) and is untouched.
 
 Laws
 - A player is never told a quest or a step is done when it is not. Holding a reward proves a quest
