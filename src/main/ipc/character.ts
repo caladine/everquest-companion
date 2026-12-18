@@ -14,6 +14,7 @@ import { loadInventory } from '../inventory/parseInventory'
 import { movedRuleFor } from '../inventory/logOutflow'
 import { storagesBeforeRead } from '../logArchive/exportKeepNow'
 import { pushAppKnowledge } from '../dataServer/definePush'
+import { noteInventoryGear } from '../loadoutGear'
 import {
   activeCharId,
   applyEqDirChange,
@@ -132,6 +133,8 @@ export function registerCharacterIpc(): void {
     setInventory(activeCharId(), res.counts, res.source, res.storages)
     // …and the same news for the buff engine's proc gate, exactly as `loadInventoryNow` sends it.
     pushAppKnowledge('buffTrust.define')
+    // …and its worn slots for the player to file under a loadout (fork #43), as `loadInventoryNow`'s watch read keeps them.
+    noteInventoryGear(activeCharId(), res.worn, true, active)
     const progress = getProgress(activeCharId())
     // A MANUAL RE-READ IS THE SAME NEWS AS AN AUTOMATIC ONE (JOS-431). This pushed `progress` and
     // nothing else, so the surfaces that read the FILE's own status — the `/outputfile` freshness

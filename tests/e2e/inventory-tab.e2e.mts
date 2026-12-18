@@ -13,7 +13,10 @@
  *   - a column's grip resizes it, the width survives a reload, a double-click and the picker's reset put it back;
  *   - the four price columns (Vendor and Manual by default, Wiki and Bazaar in the picker) read the merchants' best
  *     sale or offer, the wiki's merchant value and his own Auction House sale, the defaults fit 1100 px, and a price
- *     typed in a Manual cell lands in the Auction House watchlist (the values: tests/itemPrice.test.mts).
+ *     typed in a Manual cell lands in the Auction House watchlist (the values: tests/itemPrice.test.mts);
+ *   - what each loadout has equipped (fork #43): an export waits as a card until the player files it under a loadout
+ *     (a new one suggested from the `/who`), then Equipped in is a default and names it, rename and forget work, and
+ *     the use button stays drawn while pressed after Forget (the rules: tests/loadoutGear.test.mts).
  *
  * Run: `npm run test:e2e -- inventory-tab`. `EQ_E2E_SHOTS=<folder>` takes pictures; `EQ_E2E_INVENTORY=<file>`
  * lists another export instead (pictures only, no counts checked).
@@ -56,6 +59,7 @@ const LISTED = 12
 const ALL = LISTED + 45
 
 let APP: ElectronApplication | null = null
+let LOG: FixtureLog | null = null
 
 /**
  * "No known use" moves with the wiki (Minotaur Blood was its example until its page took the Ingredient category,
@@ -395,6 +399,78 @@ async function stepDoors(p: Page): Promise<void> {
   check('with a way back to Character', (await text(p, at('inventory-back'))).toLowerCase().includes('back to character'))
 }
 
+/**
+ * WHAT EACH LOADOUT HAS EQUIPPED (fork #43, owner's "option D"): nothing is filed without the player's click. The
+ * startup export waits as a pending card with its warning; a `/who` then a rewritten export brings a newer card that
+ * suggests a new loadout named after the `/who` classes; filed as "Tank", Equipped in becomes a default (the player
+ * opted in) and names it on the worn crown (never on the exaltation socketed in it), with the note beside the tags.
+ * The older card's guess is Tank by its gear, which it cannot replace (Tank's export is newer), so it is dismissed.
+ * Rename shows on the tags; Forget takes it off, and the pressed use button stays drawn.
+ */
+async function stepLoadouts(p: Page): Promise<void> {
+  if (LOG === null) return
+  check('no loadout before the player files one', (await text(p, at('inventory-loadouts-chip'))) === 'Loadouts (0)', await text(p, at('inventory-loadouts-chip')))
+  check('the startup export waits as a card', await appears(p, at('inventory-pending'), 10_000))
+  const warning = await text(p, at('inventory-pending-warning'))
+  check('…with the warning', warning === "Check this is the loadout you're wearing. The app can't see loadout swaps.", warning)
+  check('nothing is tagged before a filing: Equipped in is not a default', (await countOf(p, at('inventory-sort-loadouts'))) === 0 && (await countOf(p, at('inventory-loadouts-note'))) === 0)
+  LOG.append('[50 PAL/MNK/ENC] Primitive (Dark Elf)  ZONE: East Freeport (freportn)')
+  await new Promise((r) => setTimeout(r, 1_500))
+  writeFileSync(join(LOG.installDir, 'Primitive_freeport-Inventory.txt'), DUMP)
+  const more = await settle(() => text(p, at('inventory-pending-more')), (t) => t.startsWith('Show 1 older'), { timeoutMs: 30_000 })
+  check('the new export is a second card, the older folded', more.startsWith('Show 1 older'), more)
+  const why = await text(p, at('inventory-pending-why'))
+  check('the card names its /who, classes and race, and suggests a new loadout', why.includes('PAL/MNK/ENC, Dark Elf') && why.includes('a new one is suggested'), why)
+  const suggested = await p.inputValue(at('inventory-pending-name'))
+  check('…named after the classes', suggested === 'PAL/MNK/ENC', suggested)
+  await shoot(p, '10-loadouts-pending', 1100)
+  await p.fill(at('inventory-pending-name'), 'Tank')
+  await p.click(at('inventory-pending-file'))
+  const chip = await settle(() => text(p, at('inventory-loadouts-chip')), (t) => t === 'Loadouts (1)', { timeoutMs: 10_000 })
+  if (!check('File makes the loadout', chip === 'Loadouts (1)', chip)) return
+  await p.click(at('inventory-columns-toggle'))
+  const reset = p.locator(at('inventory-columns-reset'))
+  if ((await reset.getAttribute('aria-disabled')) !== 'true') await reset.click()
+  await p.keyboard.press('Escape')
+  check('once filed, Equipped in is a default', await appears(p, at('inventory-sort-loadouts'), 8_000))
+  const note = await text(p, at('inventory-loadouts-note'))
+  check('…with the note beside the tags', note.startsWith('Tags come from your last export of each loadout. Before destroying an item, check it in game.'), note)
+  const crown = await settle(() => rowOf(p, 'Crown of Rile').locator(at('inventory-loadouts')).innerText().then((t) => t.trim()), (t) => t === 'Tank', { timeoutMs: 10_000 })
+  check('the worn crown is Equipped in Tank', crown === 'Tank', crown)
+  const hover = (await rowOf(p, 'Crown of Rile').locator(at('inventory-loadouts')).getAttribute('title')) ?? ''
+  check('its hover names the slot, the export\'s age and the note', hover.includes('Tank (PAL/MNK/ENC): Head, export of') && hover.includes('check it in game'), hover.replace(/\n/g, ' | '))
+  const gem = (await rowOf(p, 'Batfang Headband').locator(at('inventory-loadouts')).innerText()).trim()
+  check('the exaltation in its socket is not', gem === '', gem)
+  const older = await text(p, at('inventory-pending-why'))
+  check('the older card guesses Tank by its gear', /\d+ of \d+ slots match Tank's last export/.test(older), older)
+  check('…and cannot file over a newer export', (await p.locator(at('inventory-pending-file')).isDisabled()) === true)
+  await shoot(p, '10-loadouts', 1100)
+  await p.click(at('inventory-pending-dismiss'))
+  check('Dismiss takes the card off', await settle(() => countOf(p, at('inventory-pending')), (n) => n === 0, { timeoutMs: 8_000 }).then((n) => n === 0))
+  check('the use button counts it', (await text(p, at('inventory-use-chip-loadout'))) === 'Equipped in a loadout (1)', await text(p, at('inventory-use-chip-loadout')))
+  await p.click(at('inventory-use-chip-loadout'))
+  check('…and lists it', (await counted(p, `1 of ${String(ALL)}`)).startsWith('1 of') && (await rowOf(p, 'Crown of Rile').count()) === 1, await text(p, COUNT))
+  await p.click(at('inventory-loadouts-chip'))
+  const listed = await text(p, at('inventory-loadouts-list'))
+  check('the list names it with its classes and race, its export and how to add one', listed.includes('Tank (PAL/MNK/ENC, Dark Elf)') && listed.includes('equipped, export of') && listed.includes('/who'), listed.replace(/\n/g, ' | '))
+  await shoot(p, '10-loadouts-list', 1100)
+  await p.click(at('inventory-loadouts-rename'))
+  await p.fill(at('inventory-loadouts-rename-name'), 'Main')
+  await p.click(at('inventory-loadouts-rename-ok'))
+  const renamed = await settle(() => rowOf(p, 'Crown of Rile').locator(at('inventory-loadouts')).innerText().then((t) => t.trim()), (t) => t === 'Main', { timeoutMs: 8_000 })
+  check('Rename shows on the tags', renamed === 'Main', renamed)
+  await p.click(at('inventory-loadouts-forget'))
+  const gone = await settle(() => text(p, at('inventory-loadouts-chip')), (t) => t === 'Loadouts (0)', { timeoutMs: 8_000 })
+  check('Forget takes it off', gone === 'Loadouts (0)', gone)
+  await p.keyboard.press('Escape')
+  await p.locator('.MuiPopover-root .MuiBackdrop-root').click({ position: { x: 5, y: 5 } }).catch(() => undefined)
+  await settle(() => countOf(p, at('inventory-loadouts-list')), (n) => n === 0, { timeoutMs: 5_000 })
+  const pressed = await countOf(p, `${at('inventory-use-chip-loadout')}[aria-pressed="true"]`)
+  check('the pressed use button stays drawn with nothing left to list', pressed === 1 && (await counted(p, `0 of ${String(ALL)}`)).startsWith('0 of'), `${String(pressed)}; ${await text(p, COUNT)}`)
+  await p.click(at('inventory-clear-filters'))
+  check('Clear filters lists everything again, and the button goes', (await counted(p, `${String(ALL)} of ${String(ALL)}`)).startsWith(String(ALL)) && (await countOf(p, at('inventory-use-chip-loadout'))) === 0)
+}
+
 /** Pictures of another export: the widest table at two window widths. */
 async function tour(p: Page): Promise<void> {
   await settle(() => text(p, at('inventory-use-chip-none')), (t) => !t.includes('…'), { timeoutMs: 60_000 })
@@ -420,6 +496,7 @@ async function main(): Promise<void> {
   buildIfStale()
   const other = process.env.EQ_E2E_INVENTORY
   const log = stageFixture('e2e-copy.log', { inventory: 'Primitive_freeport-Inventory.txt' })
+  LOG = log
   writeFileSync(join(log.installDir, 'Primitive_freeport-Inventory.txt'), other === undefined ? DUMP : readFileSync(other))
   if (other === undefined) prices(log)
   try {
@@ -432,7 +509,7 @@ async function main(): Promise<void> {
         if (m.type() === 'error') errors.push(m.text())
       })
       page.on('pageerror', (e) => errors.push(String(e)))
-      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepCurrencies, stepUsedFor, stepResize, stepDoors] : [tour])
+      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepCurrencies, stepUsedFor, stepResize, stepDoors, stepLoadouts] : [tour])
       check('no renderer console errors', errors.length === 0, errors.slice(0, 3).join(' | '))
       await dumpArtifacts(page, failures.length ? 'inventory-tab-FAIL' : 'inventory-tab-pass')
     } finally {

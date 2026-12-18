@@ -58,6 +58,7 @@ import { registerUiScaleIpc } from './uiScale'
 import { registerOverviewLayoutIpc } from './overviewLayout'
 import { registerRaidNotesIpc } from './raidNotes'
 import { registerCrawlMarksIpc } from './crawlMarks'
+import { registerLoadoutGearIpc } from './loadoutGear'
 import { registerGapVerdictsIpc } from './gapVerdicts'
 import { registerGapsCharactersIpc } from '../gapsCharacters'
 import { registerShotIpc } from './shotIpc'
@@ -154,6 +155,7 @@ export function registerIpc(): void {
   registerOverviewLayoutIpc()
   registerRaidNotesIpc()
   registerCrawlMarksIpc()
+  registerLoadoutGearIpc()
   registerGapVerdictsIpc()
   registerGapsCharactersIpc()
   registerShotIpc()

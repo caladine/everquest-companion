@@ -22,6 +22,7 @@ import { matchWords } from '../../../../shared/searchTerms'
 import { priceCell, priceEach, type PriceColumn, type PriceFacts } from '../../../../shared/itemPrice'
 import type { SortValue } from '../../../../shared/tableSort'
 import type { HeldMark } from './keepMarks'
+import { gearItemKey, type LoadoutTag } from '../../../../shared/loadoutGear'
 
 /** The place of what sits in a socket. */
 export const SOCKET_LANE = 'socket'
@@ -57,6 +58,8 @@ export interface JudgedItem extends HeldItem {
   searchKey: string
   /** what is known of its price (shared/itemPrice.ts); absent for a socket's content, which goes with its item */
   prices?: PriceFacts
+  /** the remembered loadouts that have it equipped (shared/loadoutGear.ts); absent or empty for none */
+  loadouts?: readonly LoadoutTag[]
 }
 
 const isOrnament = (name: string): boolean => name.endsWith(ORNAMENT)
@@ -119,9 +122,20 @@ export function judge(it: HeldItem, facts: ItemRowFacts | undefined, epicIndex: 
   return { ...it, facts, epics, quests, uses: ready ? usesOf(facts, ctx) : [], mark: marks.get(it.item.toLowerCase()), searchKey: words.join('\n').toLowerCase() }
 }
 
-/** What the use buttons filter by: a use, or the player's own mark. */
-export type UseFilter = ItemUse | HeldMark
-const USE_FILTERS: readonly UseFilter[] = [...ITEM_USES, 'keep', 'junk']
+/**
+ * The remembered loadouts wearing it (fork #43; `loadoutTags`). A socket's content is not worn, the item it is in is;
+ * and an exaltation or ornament is not the item it is named after: `gearItemKey` drops ` (Exaltation)`, so a spare
+ * `Polished Mithril Mask (Exaltation)` in storage would otherwise read as equipped wherever the mask is worn.
+ */
+export function withLoadouts(it: JudgedItem, tags: ReadonlyMap<string, readonly LoadoutTag[]>): JudgedItem {
+  if (it.lane === SOCKET_LANE || it.gem !== undefined) return it
+  const loadouts = tags.get(gearItemKey(it.name))
+  return loadouts === undefined ? it : { ...it, loadouts }
+}
+
+/** What the use buttons filter by: a use, the player's own mark, or equipped in a remembered loadout (fork #43). */
+export type UseFilter = ItemUse | HeldMark | 'loadout'
+const USE_FILTERS: readonly UseFilter[] = [...ITEM_USES, 'keep', 'junk', 'loadout']
 
 export interface HeldFilter {
   query: string
@@ -129,7 +143,10 @@ export interface HeldFilter {
   use: UseFilter | null
 }
 
-const hasUse = (it: JudgedItem, use: UseFilter): boolean => (use === 'keep' || use === 'junk' ? it.mark === use : it.uses.includes(use))
+function hasUse(it: JudgedItem, use: UseFilter): boolean {
+  if (use === 'loadout') return (it.loadouts?.length ?? 0) > 0
+  return use === 'keep' || use === 'junk' ? it.mark === use : it.uses.includes(use)
+}
 
 /** Every word typed must be in the item's name, a quest of it, or a mob that drops it. */
 function searchTest(query: string): (it: JudgedItem) => boolean {
@@ -167,7 +184,7 @@ export function filterHeld(items: readonly JudgedItem[], f: HeldFilter): HeldVie
 // ---- the columns -------------------------------------------------------------------------
 
 /** The columns the picker offers, in draw order; the item's name is always drawn, first. */
-export const HELD_COLUMNS = ['use', 'where', 'count', 'vendor', 'wiki', 'bazaar', 'manual', 'spot', 'slot', 'ac', 'dmg', 'stats', 'era', 'drops', 'flags'] as const
+export const HELD_COLUMNS = ['use', 'where', 'count', 'vendor', 'wiki', 'bazaar', 'manual', 'loadouts', 'spot', 'slot', 'ac', 'dmg', 'stats', 'era', 'drops', 'flags'] as const
 export type HeldColumn = (typeof HELD_COLUMNS)[number]
 /** Every column the table can have: the name first and the marks last are always drawn. */
 export type HeldCol = HeldColumn | 'name' | 'mark'
@@ -181,6 +198,7 @@ export const HELD_COLUMN_LABEL: Readonly<Record<HeldCol, string>> = {
   wiki: 'Wiki',
   bazaar: 'Bazaar',
   manual: 'Manual',
+  loadouts: 'Equipped in',
   spot: 'Exact slot',
   slot: 'Worn on',
   ac: 'AC',
@@ -192,7 +210,18 @@ export const HELD_COLUMN_LABEL: Readonly<Record<HeldCol, string>> = {
   mark: 'Mark'
 }
 
+/**
+ * The columns drawn while none are chosen and nothing is filed under a loadout; they fit a 1100 px window.
+ */
 export const DEFAULT_HELD_COLUMNS: readonly HeldColumn[] = ['use', 'where', 'count', 'vendor', 'manual']
+const WITH_LOADOUTS: readonly HeldColumn[] = [...DEFAULT_HELD_COLUMNS, 'loadouts']
+
+/**
+ * The columns drawn while none are chosen. Equipped in joins them once the player has filed an export under a loadout
+ * (owner, 2026-12-18: they opted in by filing; no width cap on the player, BRANCH_NOTES "Compact tables"); before that
+ * the defaults are the five above, which fit 1100 px.
+ */
+export const defaultHeldColumns = (filed: boolean): readonly HeldColumn[] => (filed ? WITH_LOADOUTS : DEFAULT_HELD_COLUMNS)
 
 /** The price columns (shared/itemPrice.ts), each its own source. */
 export const isPriceColumn = (c: HeldCol): c is PriceColumn => c === 'vendor' || c === 'wiki' || c === 'bazaar' || c === 'manual'
@@ -224,6 +253,7 @@ const CELL_TEXT: Readonly<Record<HeldCol, (it: JudgedItem) => string>> = {
   wiki: (it) => priceOf(it, 'wiki'),
   bazaar: (it) => priceOf(it, 'bazaar'),
   manual: (it) => priceOf(it, 'manual'),
+  loadouts: (it) => (it.loadouts ?? []).map((l) => l.label).join(', '),
   spot: (it) => more(it.spots, 2),
   slot: (it) => (it.facts?.slot === undefined ? '' : slotWords(it.facts.slot)),
   ac: (it) => (it.facts?.ac === undefined ? '' : String(it.facts.ac)),

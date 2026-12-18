@@ -98,6 +98,7 @@ import { overviewLayoutBridge } from './overviewLayout'
 // …and the Raid Targets notepad (./raidNotes.ts), likewise.
 import { raidNotesBridge } from './raidNotes'
 import { crawlMarksBridge } from './crawlMarks'
+import { loadoutGearBridge } from './loadoutGear'
 // …and the overlay-snapping preference (./overlaySnap.ts), likewise (JOS-217).
 import { overlaySnapBridge } from './overlaySnap'
 // The dev-only restart button's one method (JOS-61), split out for the same file-mass reason.
@@ -228,6 +229,8 @@ const api = {
   ...raidNotesBridge,
   // …and the Dungeon Crawl 100% marks (./crawlMarks.ts).
   ...crawlMarksBridge,
+  // …and what each class loadout has equipped (./loadoutGear.ts).
+  ...loadoutGearBridge,
   // …and the overlay-snapping switch (./overlaySnap.ts), likewise.
   ...overlaySnapBridge,
   // …and `restartApp` (./dev.ts), whose handler refuses in a packaged build.

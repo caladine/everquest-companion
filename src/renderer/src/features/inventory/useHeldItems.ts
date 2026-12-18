@@ -15,8 +15,9 @@ import { useAuctionHouseSnap } from '../bazaar/useParcelReads'
 import { useCharacterSheet } from '../character/useCharacterSheet'
 import { useGearOwnership } from '../gear/useGearOwnership'
 import { useEpicOwners } from '../quests/questEpicKeepData'
-import { heldItems, judge, namesToAsk, SOCKET_LANE, type HeldItem, type JudgedItem } from './heldItems'
+import { heldItems, judge, namesToAsk, SOCKET_LANE, withLoadouts, type HeldItem, type JudgedItem } from './heldItems'
 import { useKeepMarks, type KeepMarks } from './keepMarks'
+import { useLoadoutGear, type LoadoutGearView } from './useLoadoutGear'
 
 const NO_ROWS: readonly CarryRow[] = []
 
@@ -72,6 +73,8 @@ export interface HeldItemsState {
   keep: KeepMarks
   /** sets or (null) takes off his price for one of the named item, in the Auction House watchlist */
   setPrice: (name: string, price: number | null) => void
+  /** what each remembered loadout has equipped (useLoadoutGear.ts) */
+  gear: LoadoutGearView
 }
 
 export function useHeldItems(): HeldItemsState {
@@ -86,6 +89,10 @@ export function useHeldItems(): HeldItemsState {
   const ah = useAuctionHouseSnap()
   const log = useMemo(() => logPrices(ah), [ah])
   const watch = useBazaarWatch()
-  const items = useMemo(() => held.map((it) => priced(judge(it, facts?.get(it.item), epics, keep.marks), log, watch.list)), [held, facts, epics, keep.marks, log, watch.list])
-  return { items, ready, exported: sheet !== null, judged: facts !== null && epics.size > 0, keep, setPrice: watch.setPrice }
+  const gear = useLoadoutGear()
+  const items = useMemo(
+    () => held.map((it) => withLoadouts(priced(judge(it, facts?.get(it.item), epics, keep.marks), log, watch.list), gear.tags)),
+    [held, facts, epics, keep.marks, log, watch.list, gear.tags]
+  )
+  return { items, ready, exported: sheet !== null, judged: facts !== null && epics.size > 0, keep, setPrice: watch.setPrice, gear }
 }

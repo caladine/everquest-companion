@@ -24,13 +24,13 @@ const OFFER = /^You offered (\d+) (.+) to .+\.$/
 const LINE_BREAK = /\r?\n/
 const SALE = /^You receive .+ from .+ for the (.+?)\(s\)\.$/
 
-/** The tail of a file as text, and whether it is the whole file. */
-function readTail(path: string): { text: string; whole: boolean } | null {
+/** The tail of a file (at most `bytes`) as text, and whether it is the whole file. Also read for an export's `/who` (main/loadoutGear.ts). */
+export function readTail(path: string, bytes: number = TAIL_BYTES): { text: string; whole: boolean } | null {
   let fd: number | null = null
   try {
     fd = openSync(path, 'r')
     const size = fstatSync(fd).size
-    const len = Math.min(size, TAIL_BYTES)
+    const len = Math.min(size, bytes)
     const buf = Buffer.alloc(len)
     readSync(fd, buf, 0, len, size - len)
     return { text: buf.toString('utf8'), whole: len === size }

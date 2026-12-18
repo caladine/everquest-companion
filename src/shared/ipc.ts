@@ -1139,6 +1139,18 @@ export const IPC = {
   // renderer -> main: keep one mark. Returns the marks after.
   crawlMarksPut: 'crawlMarks:put',
 
+  // ---- what each class loadout has equipped (fork #43; shared/loadoutGear.ts, main/ipc/loadoutGear.ts) ----
+  // renderer -> main: the active character's loadouts and pending exports. Returns LoadoutGearState.
+  loadoutGearGet: 'loadoutGear:get',
+  // renderer -> main: file a pending export, on the player's click. Payload: { at, to: { id } | { name } }. Returns the state after.
+  loadoutGearFile: 'loadoutGear:file',
+  // renderer -> main: add a loadout by name or rename one. Payload: { add: true, name } | { rename: id, name }. Returns the state after.
+  loadoutGearEdit: 'loadoutGear:edit',
+  // renderer -> main: forget a loadout (its id) or dismiss a pending export (its time). Payload: { loadout?, pending? }.
+  loadoutGearForget: 'loadoutGear:forget',
+  // main -> the main window: the active character's state after an export was kept or a change. Payload: LoadoutGearState.
+  onLoadoutGear: 'loadoutGear:changed',
+
   // ---- dev restart (JOS-61, JOS-63 — src/main/devRestart.ts) ----------------------------
   //
   // renderer -> main: restart the app. Hand-testing startup performance means restarting it
