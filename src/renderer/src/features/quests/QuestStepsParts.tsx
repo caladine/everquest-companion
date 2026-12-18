@@ -1,5 +1,5 @@
 // quests/QuestStepsParts.tsx — the small pieces around the step graph: the Next / Then tiles, the
-// [Graph | List] and [Group by zone | This zone] pairs, the Hide complete / One step per source chips, and the "Old steps" fold (the legend is QuestGraphLegend.tsx) (ticks a page edit left
+// [Graph | List | Tree] and [Group by zone | This zone] pairs, the Hide complete / One step per source chips, and the "Old steps" fold (the legend is QuestGraphLegend.tsx) (ticks a page edit left
 // behind: plan F3.1, never silently dropped).
 
 import { type JSX, memo, type ReactNode } from 'react'
@@ -103,13 +103,15 @@ function OptionalToggle({ on, count, onToggle }: { on: boolean; count: number; o
   return <Toggle label={`Optional steps (${String(count)})`} on={on} onClick={() => onToggle(!on)} title={title} testId="quest-optional-steps" />
 }
 
-/** [Graph | List]: one choice, joined like the app's other two-way switches (MUI's exclusive group; the
- *  pressed one stays pressed). */
-function ModePair({ mode, onMode }: { mode: QuestViewMode; onMode: (m: QuestViewMode) => void }): JSX.Element {
+/** [Graph | List | Tree]: one choice, joined like the app's other two-way switches (MUI's exclusive group; the
+ *  pressed one stays pressed). The List reads in doing order, first step at the top; the Tree is the indented tree
+ *  from the reward down (issue #40, 2026-12-17). No Graph where the width cannot draw it (a phone). */
+function ModePair({ mode, onMode, graphAllowed }: { mode: QuestViewMode; onMode: (m: QuestViewMode) => void; graphAllowed: boolean }): JSX.Element {
   return (
     <ToggleButtonGroup exclusive size="small" value={mode} onChange={(_e, v: QuestViewMode | null) => v !== null && onMode(v)} aria-label="View" data-testid="quest-mode">
-      <ToggleButton value="graph" title="Show the steps as a chart, first steps on the left" data-testid="quest-mode-graph" sx={PAIR_SX}>Graph</ToggleButton>
-      <ToggleButton value="list" title="Show the steps as an indented list from the reward down" data-testid="quest-mode-list" sx={PAIR_SX}>List</ToggleButton>
+      {graphAllowed && <ToggleButton value="graph" title="Show the steps as a chart, first steps on the left" data-testid="quest-mode-graph" sx={PAIR_SX}>Graph</ToggleButton>}
+      <ToggleButton value="list" title="Show the steps in the order you do them, first step at the top, each with its Done box" data-testid="quest-mode-list" sx={PAIR_SX}>List</ToggleButton>
+      <ToggleButton value="tree" title="Show the steps as an indented tree from the reward down: each step under the step it is for" data-testid="quest-mode-tree" sx={PAIR_SX}>Tree</ToggleButton>
     </ToggleButtonGroup>
   )
 }
@@ -165,7 +167,7 @@ export interface QuestModeTogglesProps {
 export function QuestModeToggles(p: QuestModeTogglesProps): JSX.Element {
   return (
     <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-      {p.graphAllowed && <ModePair mode={p.mode} onMode={p.onMode} />}
+      <ModePair mode={p.mode} onMode={p.onMode} graphAllowed={p.graphAllowed} />
       <ZonePair {...p.zoneChoice} />
       <Toggle label="Hide complete" on={p.hideDone} onClick={() => p.onHideDone(!p.hideDone)} title="Finished steps leave the graph and the list, a few seconds after you finish them" testId="quest-hide-done" />
       {p.combine !== undefined && <CombineToggle {...p.combine} />}

@@ -13,8 +13,14 @@ import { shortTitle } from './questText'
 import { questHiddenByDefault } from './questWikiDeleted'
 import type { QuestDetailIndex, QuestItemIndex, QuestProgressState, QuestStep } from './types'
 
-/** Graph or List: the only views (the Wiki guide opens in the side panel, secondary; owner 2026-12-05). */
-export type QuestViewMode = 'graph' | 'list'
+/** Graph, List or Tree: the only views (the Wiki guide opens in the side panel, secondary; owner 2026-12-05). The List
+ *  is the steps in the order you do them, first step at the top; the Tree is the indented tree from the reward down,
+ *  the List view until 2026-12-17 (issue #40, TobyCatVA: "the checklist is backwards, with the end at the top and the
+ *  start at the bottom"; owner's reply: "I'll move the LIST format to the TREE tab, and have the LIST just be a list of
+ *  steps (in order)"). A page state saved as `list` before then now opens the new List. */
+export type QuestViewMode = 'graph' | 'list' | 'tree'
+
+const VIEW_MODES: readonly QuestViewMode[] = ['graph', 'list', 'tree']
 
 /** Below this the graph is not offered (a phone); below the narrow width the list is the default. */
 export const QUEST_PHONE_WIDTH = 600
@@ -40,14 +46,15 @@ function readOpen(raw: unknown): Record<string, boolean> {
 
 /** The page state read back: anything malformed is the default. */
 export function readQuestGraphState(ps: Readonly<Record<string, unknown>>): QuestGraphPageState {
-  const mode = ps.mode === 'graph' || ps.mode === 'list' ? ps.mode : undefined
+  const mode = VIEW_MODES.find((m) => m === ps.mode)
   return { open: readOpen(ps.open), shut: readOpen(ps.shut), zones: ps.zones === true, ...(mode === undefined ? {} : { mode }) }
 }
 
-/** The view a width shows: the saved pick, else list when narrow; only the list on a phone. 0 = not measured yet. */
+/** The view a width shows: the saved pick, else list when narrow; no graph on a phone (the List, or the Tree when
+ *  picked). 0 = not measured yet. */
 export function questViewMode(saved: QuestViewMode | undefined, width: number): { mode: QuestViewMode; graphAllowed: boolean } {
   const w = width > 0 ? width : QUEST_NARROW_WIDTH
-  if (w < QUEST_PHONE_WIDTH) return { mode: 'list', graphAllowed: false }
+  if (w < QUEST_PHONE_WIDTH) return { mode: saved === 'tree' ? 'tree' : 'list', graphAllowed: false }
   return { mode: saved ?? (w < QUEST_NARROW_WIDTH ? 'list' : 'graph'), graphAllowed: true }
 }
 
@@ -99,6 +106,22 @@ export function questTree(g: Pick<QuestGraph, 'byKey' | 'roots'>, starts: readon
     return { key, repeat: false, level, kids: kids.map((k) => visit(k, next)) }
   }
   return piecesInPageOrder(starts).map((k) => visit(k, 0))
+}
+
+/** The List view's order (issue #40, 2026-12-17: "have the LIST just be a list of steps (in order)"): the Tree walked
+ *  kids first, so the steps that feed a step come before it and each quest's final hand-in comes last, the way a
+ *  wiki checklist reads. Each step once, where the Tree expands it (its "(shown above)" repeats are dropped), so a
+ *  step two quests share sits before the first step that needs it. The overlay's Next sort reads in the same doing
+ *  order (questOverlayTree.ts). */
+export function questStepOrder(g: Pick<QuestGraph, 'byKey' | 'roots'>): string[] {
+  const out: string[] = []
+  const walk = (it: QuestTreeItem): void => {
+    if (it.repeat) return
+    for (const kid of it.kids) walk(kid)
+    if (g.byKey.has(it.key)) out.push(it.key)
+  }
+  for (const it of questTree(g)) walk(it)
+  return out
 }
 
 /** An armour set's main root (`r:<page>`) is its LAST piece, walked first, so the graph lists it before the others

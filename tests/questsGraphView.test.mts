@@ -15,6 +15,7 @@ import {
   questOldSteps,
   questPlanEntries,
   questStepCount,
+  questStepOrder,
   questTabOrder,
   questTree,
   questUsedBy,
@@ -60,6 +61,13 @@ test('view mode: list only on a phone, list by default when narrow, the saved pi
   assert.equal(questViewMode(undefined, 0).graphAllowed, true)
 })
 
+test('view mode: the Tree (the List until issue #40) is a pick of its own, kept on a phone; the graph is not', () => {
+  assert.deepEqual(readQuestGraphState({ mode: 'tree' }), { open: {}, shut: {}, mode: 'tree', zones: false })
+  assert.deepEqual(questViewMode('tree', 1200), { mode: 'tree', graphAllowed: true })
+  assert.deepEqual(questViewMode('tree', 480), { mode: 'tree', graphAllowed: false })
+  assert.deepEqual(questViewMode('list', 480), { mode: 'list', graphAllowed: false })
+})
+
 test('view mode: Graph and List are the only views; a guide pick saved before the guide moved to the side panel is no pick', () => {
   // owner, 2026-12-05: "Guide needs to be optional ... just not the primary thing" (it opens in the side panel)
   assert.deepEqual(readQuestGraphState({ mode: 'guide' }), { open: {}, shut: {}, zones: false })
@@ -89,6 +97,26 @@ test('the indented list: every node once from the reward down, a shared one agai
   assert.equal(soul.length, 2)
   assert.deepEqual(soul.map((r) => r.repeat), [false, true])
   assert.deepEqual(soul[1].kids, [])
+})
+
+test('the List reads in doing order (issue #40): every step once, the steps that feed one before it, the reward last', () => {
+  const one = buildQuestGraph(input([zimel]))
+  const order = questStepOrder(one)
+  assert.equal(order[order.length - 1], RZ, 'the final hand-in comes last')
+  assert.deepEqual(new Set(order), new Set(one.nodes.map((n) => n.key)), 'every step is listed')
+  assert.equal(order.length, one.nodes.length, 'and only once')
+  const at = new Map(order.map((k, i) => [k, i]))
+  for (const n of one.nodes) for (const kid of n.kids) assert.ok((at.get(kid) ?? -1) < (at.get(n.key) ?? -1), `${kid} comes before ${n.key}, the step it feeds`)
+
+  // a sub-quest two planned quests share: listed once, before the first step that needs it
+  const plan = [fiery, torrid]
+  const g = buildQuestGraph(input(plan, { inPlan: new Set(plan.map((q) => q.page)), open: { ['q:' + ZIMEL]: true } }))
+  const all = questStepOrder(g)
+  assert.equal(all.filter((k) => k === 'q:' + ZIMEL).length, 1)
+  const pos = new Map(all.map((k, i) => [k, i]))
+  for (const n of g.nodes) for (const kid of n.kids) if (pos.has(kid) && pos.has(n.key)) assert.ok((pos.get(kid) ?? -1) < (pos.get(n.key) ?? -1), `${kid} before ${n.key}`)
+  // the Tree and the List hold the same steps
+  assert.deepEqual(new Set(all), new Set(flat(questTree(g)).filter((r) => !r.repeat).map((r) => r.key)))
 })
 
 test('used by: the item list when it has one, else the catalog quests requiring the reward; never itself', () => {
@@ -282,6 +310,22 @@ test('an armour set lists its pieces in page order: the main root (the last piec
   assert.deepEqual([...listed].sort(), [...g.roots].sort(), 'every root listed once')
   // a plain quest keeps its order; explicit starts (the overlay passes [main, ...pieces]) are reordered like roots
   assert.deepEqual(questTree({ byKey: g.byKey, roots: ['x'] }, [main + '#dark runed crown', main]).map((r) => r.key), [main + '#dark runed crown', main])
+})
+
+test('every quest in the pack: the List puts each step after every step that feeds it, and holds what the Tree does', () => {
+  // issue #40 (2026-12-17): the List reads first step first, the final hand-in last
+  let late = 0
+  let differ = 0
+  for (const q of packCat.values()) {
+    const g = packGraph(q)
+    const order = questStepOrder(g)
+    const at = new Map(order.map((k, i) => [k, i]))
+    late += order.flatMap((k) => (g.byKey.get(k)?.kids ?? []).filter((kid) => at.has(kid) && (at.get(kid) ?? 0) > (at.get(k) ?? 0))).length
+    const tree = new Set(flat(questTree(g)).filter((r) => !r.repeat && g.byKey.has(r.key)).map((r) => r.key))
+    if (tree.size !== order.length || order.some((k) => !tree.has(k))) differ++
+  }
+  assert.equal(late, 0, 'no step is listed before a step that feeds it')
+  assert.equal(differ, 0, 'the List and the Tree hold the same steps')
 })
 
 test('every quest in the pack: each listed kid sits one level under its parent (capped at ten)', () => {
