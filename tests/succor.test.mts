@@ -5,7 +5,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildSuccor, parseSuccor, succorPointOf, succorSpot, succorStepText, succorWhere, whoName, type SuccorPoint } from '../src/shared/succor'
-import { landingEstimate, PICK_COST_UNITS } from '../src/shared/routeTime'
+import { castUnits, landingEstimate, PICK_COST_UNITS, TRICK_MIN_SAVE_UNITS, type SuccorAt, type SuccorTricks } from '../src/shared/routeTime'
+import { SUCCOR_SPELLS, type SuccorSpell } from '../src/shared/succorSpells'
 import { rankLandings, routeLine, tripWhy, walkChain } from '../src/shared/travelRoute'
 import { landings, nearestPorts, type ZoneExit, type ZoneGraph, type ZonePort } from '../src/shared/zoneTravel'
 import { cachedPages, succorJson } from '../scripts/community/gen-succor-points.mts'
@@ -77,8 +78,8 @@ const port = (zone: string, spell: string, level: number, at: { x: number; y: nu
 /** The druid ring into The Dreadlands and Wind of the North into Skyfire, at their spells' landing spots. */
 const PORTS: ZonePort[] = [port('dreadlands', 'Ring of the Combines', 24, { x: -7717, y: -2484 }), port('skyfire', 'Wind of the North', 39, { x: -2732, y: 3186 })]
 
-const into = (succor?: (z: string) => SuccorPoint | undefined): ReturnType<typeof landings> =>
-  landings(nearestPorts(GRAPH, PORTS, 'karnor', { eraOnly: false })).map((l) => ({ ...l, estimate: landingEstimate(l, GRAPH, succor) }))
+const into = (succor?: SuccorAt): ReturnType<typeof landings> =>
+  landings(nearestPorts(GRAPH, PORTS, 'karnor', { eraOnly: false })).map((l) => ({ ...l, estimate: landingEstimate(l, GRAPH, succor === undefined ? undefined : { at: succor, pick: true, spells: [] }) }))
 
 test("issue #42's route: Skyfire, The Burning Wood, Pick Difficulty, The Dreadlands, Karnor's Castle beats the Dreadlands port", () => {
   const plain = into()
@@ -86,14 +87,14 @@ test("issue #42's route: Skyfire, The Burning Wood, Pick Difficulty, The Dreadla
   const sky = plain.find((l) => l.zone === 'skyfire')
   assert.ok(dl?.estimate && sky?.estimate)
   assert.ok(sky.estimate.units > dl.estimate.units, 'walking all of The Burning Wood, Skyfire is the slower route')
-  assert.ok(sky.estimate.legs.every((l) => l.pick === undefined), 'no succor points given: no Pick Difficulty')
+  assert.ok(sky.estimate.legs.every((l) => l.hop === undefined), 'no succor points given: no Pick Difficulty')
 
   const picked = into(succorPointOf)
   const sky2 = picked.find((l) => l.zone === 'skyfire')
   const dl2 = picked.find((l) => l.zone === 'dreadlands')
   assert.ok(sky2?.estimate && dl2?.estimate)
   const bw = sky2.estimate.legs.find((l) => l.zone === 'burningwood')
-  assert.equal(bw?.pick?.zone, 'burningwood', 'The Burning Wood leg starts at its succor point')
+  assert.equal(bw?.hop?.point.zone, 'burningwood', 'The Burning Wood leg starts at its succor point')
   // succor (821, 4942) to the Dreadlands line (766.6, 4606.4), plus the load
   assert.ok(Math.abs((bw?.units ?? 0) - (Math.hypot(821 - 766.6312, 4942 - 4606.4272) + PICK_COST_UNITS)) < 1)
   assert.ok(sky2.estimate.units < dl2.estimate.units, 'with Pick Difficulty, Skyfire is the quicker route')
@@ -128,16 +129,60 @@ test('Pick Difficulty is not taken where it saves less than its load', () => {
   const near: SuccorPoint = { zone: 'dreadlands', loc: [3150, -700], note: 'x', page: 'x' }
   const est = into((z) => (z === 'dreadlands' ? near : undefined)).find((l) => l.zone === 'skyfire')?.estimate
   assert.ok(est)
-  assert.ok(est.legs.every((l) => l.pick === undefined))
+  assert.ok(est.legs.every((l) => l.hop === undefined))
 })
 
-test('a route takes one Pick Difficulty at most (a pick waits five minutes after the last): the one that saves the most', () => {
+test('a route takes one trick at most (a pick waits five minutes; a chain of tricks is hard to read): the one that saves the most', () => {
   // a made-up point in The Dreadlands beside the Karnor line, saving less than The Burning Wood's
   const dl: SuccorPoint = { zone: 'dreadlands', loc: [599, -1800], note: "Zone line to Karnor's Castle", page: 'x' }
   const est = into((z) => (z === 'dreadlands' ? dl : succorPointOf(z))).find((l) => l.zone === 'skyfire')?.estimate
   assert.ok(est)
   assert.deepEqual(
-    est.legs.filter((l) => l.pick !== undefined).map((l) => l.zone),
+    est.legs.filter((l) => l.hop !== undefined).map((l) => l.zone),
     ['burningwood']
   )
+})
+
+// ---- succor spells (round 2: "or the user can cast lesser succur") ------------------------------
+
+const LESSER: SuccorSpell = SUCCOR_SPELLS.find((s) => s.name === 'Lesser Succor') as SuccorSpell
+const DL_POINT: SuccorPoint = { zone: 'dreadlands', loc: [599, -1800], note: "Zone line to Karnor's Castle", page: 'x' }
+const withDl: SuccorAt = (z) => (z === 'dreadlands' ? DL_POINT : succorPointOf(z))
+const tricked = (tricks: SuccorTricks | undefined): ReturnType<typeof landings> =>
+  landings(nearestPorts(GRAPH, PORTS, 'karnor', { eraOnly: false })).map((l) => ({ ...l, estimate: landingEstimate(l, GRAPH, tricks) }))
+
+test('a succor spell beats the pick (10.5 s against 20), its cast time the cost; still one trick a route', () => {
+  const est = tricked({ at: withDl, pick: true, spells: [LESSER] }).find((l) => l.zone === 'skyfire')?.estimate
+  assert.ok(est)
+  const hops = est.legs.filter((l) => l.hop !== undefined)
+  assert.deepEqual(hops.map((l) => [l.zone, l.hop?.spell?.name]), [['burningwood', 'Lesser Succor']], 'The Dreadlands leg would save too, less: one trick only')
+  const bw = hops[0]
+  assert.ok(Math.abs(bw.units - (Math.hypot(821 - 766.6312, 4942 - 4606.4272) + castUnits(LESSER))) < 1)
+})
+
+test('the spell step says the spell: "Cast Lesser Succor"', () => {
+  const sky = tricked({ at: succorPointOf, pick: true, spells: [LESSER] }).find((l) => l.zone === 'skyfire')
+  assert.ok(sky?.estimate)
+  assert.equal(walkChain(sky.path, sky.estimate.legs), "walk to The Burning Wood → Cast Lesser Succor → walk to The Dreadlands → walk to Karnor's Castle")
+  assert.match(tripWhy(sky, { ups: 39, measured: false }), /Cast Lesser Succor first: you land at the succor point \(by the zone line to Dreadlands\), its 10.5 s cast counted/)
+  const bw = succorPointOf('burningwood')
+  assert.ok(bw !== undefined)
+  const egress = SUCCOR_SPELLS.find((s) => s.name === 'Egress')
+  assert.equal(succorStepText(bw, egress), 'Cast Egress: you land at the succor point (by the zone line to Dreadlands) (you alone, not your group)')
+})
+
+test('succor tricks off: the routes as before the feature; on with no pick and no spell: the same', () => {
+  const off = tricked(undefined).find((l) => l.zone === 'skyfire')?.estimate
+  const none = tricked({ at: succorPointOf, pick: false, spells: [] }).find((l) => l.zone === 'skyfire')?.estimate
+  assert.ok(off && none)
+  assert.ok(off.legs.every((l) => l.hop === undefined) && none.legs.every((l) => l.hop === undefined))
+  assert.equal(off.units, none.units)
+})
+
+test('a trick that saves under 30 s at run speed is left out', () => {
+  // 1,500 units from the Karnor line: 1,500 + the load (780) against walking 2,785 from the Burning Wood seam saves 505 (13 s)
+  const est = tricked({ at: (z) => (z === 'dreadlands' ? { zone: 'dreadlands', loc: [2099.1642, -1864.5841], note: 'x', page: 'x' } : undefined), pick: true, spells: [] }).find((l) => l.zone === 'skyfire')?.estimate
+  assert.ok(est)
+  assert.ok(est.legs.every((l) => l.hop === undefined))
+  assert.equal(TRICK_MIN_SAVE_UNITS, 30 * 39)
 })

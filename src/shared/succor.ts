@@ -209,8 +209,15 @@ export function succorWhere(p: SuccorPoint): string {
   return p.note.charAt(0).toLowerCase() + p.note.slice(1)
 }
 
-/** The route step in plain words: "Pick Difficulty: you land at the succor point (by the zone line to Dreadlands)". */
-export function succorStepText(p: SuccorPoint): string {
+/** The step's short word: "Pick Difficulty", or "Cast Lesser Succor" for a spell. */
+export function succorHopWord(spell?: { name: string }): string {
+  return spell === undefined ? 'Pick Difficulty' : `Cast ${spell.name}`
+}
+
+/** The route step in plain words: "Pick Difficulty: you land at the succor point (by the zone line to Dreadlands)",
+ *  "Cast Lesser Succor: you land at ..." for a spell (a self-only one says so). */
+export function succorStepText(p: SuccorPoint, spell?: { name: string; group: boolean }): string {
   const where = succorWhere(p)
-  return `Pick Difficulty: you land at the succor point${where === '' ? '' : ` (${where})`}`
+  const self = spell !== undefined && !spell.group ? ' (you alone, not your group)' : ''
+  return `${succorHopWord(spell)}: you land at the succor point${where === '' ? '' : ` (${where})`}${self}`
 }

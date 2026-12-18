@@ -17,21 +17,31 @@
 // (2026-12-16), into Chardok: via The Dreadlands 20,618 units (8,491 from the druid ring to the Burning Wood line, then
 // 12,127 across The Burning Wood), 8:49 at run 39/s; via Skyfire 8,727 units (2,570 + 6,157), 3:44.
 //
-// PICK DIFFICULTY (fork issue #42, 2026-12-18: "port to Skyfire, go to Burning Woods, Pick Difficulty which puts you by
-// the DL zoneline"): creating an instance of the zone you stand in puts you at its succor point (shared/succor.ts).
-// Given the points, a leg may start there instead, when that is shorter by more than the load: PICK_COST_UNITS. Pure.
+// SUCCOR TRICKS (fork issue #42, 2026-12-18: "port to Skyfire, go to Burning Woods, Pick Difficulty which puts you by
+// the DL zoneline"; owner: "When you change diffiuclty, you end up at the succor point", "or the user can cast lesser
+// succur"): Pick Difficulty, and a succor or evacuate spell the character has (shared/succorSpells.ts), put you at the
+// zone's succor point (shared/succor.ts). Given the points, a leg may start there instead, when that is shorter by more
+// than the hop costs: a spell its cast time, a pick PICK_COST_UNITS. ONE trick a route, the one that saves the most, and
+// only when it saves TRICK_MIN_SAVE_UNITS (owner: "don't make it annoying ... it may get too confusing"). Pure.
 
 import type { Landing, MapSpot, ZoneGraph } from './zoneTravel'
 import type { ZoneShort } from './maps'
 import { succorSpot, type SuccorPoint } from './succor'
+import type { SuccorSpell } from './succorSpells'
 import { RUN_UPS } from './zoneSize'
 
 export interface RouteLeg {
   zone: ZoneShort
-  /** straight-line map units walked in this zone; with `pick`, from the succor point, plus PICK_COST_UNITS */
+  /** straight-line map units walked in this zone; with `hop`, from the succor point, plus the hop's cost */
   units: number
-  /** Pick Difficulty first: this leg starts at the zone's succor point */
-  pick?: SuccorPoint
+  /** a succor trick first: this leg starts at the zone's succor point */
+  hop?: SuccorHop
+}
+
+/** How a leg reaches the zone's succor point: a spell the character casts, or Pick Difficulty (no spell). */
+export interface SuccorHop {
+  point: SuccorPoint
+  spell?: SuccorSpell
 }
 
 /**
@@ -46,6 +56,18 @@ export const PICK_COST_UNITS = PICK_SECONDS * RUN_UPS
 
 /** A zone's succor point, or undefined: where Pick Difficulty would put you (shared/succor.succorPointOf). */
 export type SuccorAt = (zone: ZoneShort) => SuccorPoint | undefined
+
+/** What the route may use to reach a zone's succor point ("Include succor tricks"). */
+export interface SuccorTricks {
+  at: SuccorAt
+  /** Pick Difficulty (at most one a route) */
+  pick: boolean
+  /** the spells the character has, quickest cast first (succorSpells.succorSpellsFor) */
+  spells: readonly SuccorSpell[]
+}
+
+/** A spell hop's cost, in map units: its cast time at run speed. */
+export const castUnits = (s: SuccorSpell): number => (s.castMs / 1000) * RUN_UPS
 
 export interface RouteEstimate {
   /** the legs summed */
@@ -76,37 +98,62 @@ function middleOf(graph: ZoneGraph, zone: ZoneShort): MapSpot[] {
   return [{ x: spots.reduce((s, p) => s + p.x, 0) / spots.length, y: spots.reduce((s, p) => s + p.y, 0) / spots.length }]
 }
 
-/** The estimate for one landing's route, or null when a zone line on the way is not on its map. With `succor`, a
- *  leg starts at its zone's succor point (Pick Difficulty) when that is shorter by more than the load. */
-export function landingEstimate(landing: Landing, graph: ZoneGraph, succor?: SuccorAt): RouteEstimate | null {
+/** The estimate for one landing's route, or null when a zone line on the way is not on its map. With `tricks`, ONE
+ *  leg (the one that saves the most) starts at its zone's succor point, by the quickest spell or Pick Difficulty. */
+export function landingEstimate(landing: Landing, graph: ZoneGraph, tricks?: SuccorTricks): RouteEstimate | null {
   const zones = [landing.zone, ...landing.path.map((s) => s.zone)]
   const stated = [...landing.wizard, ...landing.druid, ...landing.items].flatMap((p) => (p.at === undefined ? [] : [p.at]))
   const landingGuessed = stated.length === 0
   let entry: MapSpot[] = landingGuessed ? middleOf(graph, landing.zone) : stated
   const legs: RouteLeg[] = []
-  let best: { at: number; leg: RouteLeg; saves: number } | null = null
   for (let i = 0; i < zones.length - 1; i++) {
     const zone = zones[i]
     if (i > 0) entry = seamSpots(graph, zone, zones[i - 1])
-    const exit = seamSpots(graph, zone, zones[i + 1])
-    const units = nearest(entry, exit)
+    const units = nearest(entry, seamSpots(graph, zone, zones[i + 1]))
     if (units === null) return null
     legs.push({ zone, units })
-    const pick = pickLeg(zone, units, exit, succor)
-    if (pick !== null && (best === null || units - pick.units > best.saves)) best = { at: i, leg: pick, saves: units - pick.units }
   }
+  const best = tricks === undefined ? null : bestTrick(legs.map((l, i) => ({ ...l, exit: seamSpots(graph, l.zone, zones[i + 1]) })), tricks)
   if (best !== null) legs[best.at] = best.leg
   return { units: legs.reduce((s, l) => s + l.units, 0), legs, landingGuessed }
 }
 
-/** The leg from the zone's succor point, when Pick Difficulty there beats walking `units` by more than its load. */
-function pickLeg(zone: ZoneShort, units: number, exit: readonly MapSpot[], succor: SuccorAt | undefined): RouteLeg | null {
-  const point = succor?.(zone)
-  if (point === undefined) return null
-  const from = nearest([succorSpot(point)], exit)
-  if (from === null || from + PICK_COST_UNITS >= units) return null
-  return { zone, units: from + PICK_COST_UNITS, pick: point }
+/** A walk across one zone, toward the zone line at `exit`. */
+export interface ZoneWalk {
+  zone: ZoneShort
+  units: number
+  exit: readonly MapSpot[]
 }
+
+/** The walk that a succor trick shortens the most, as its leg (`at` = its index); null when none saves
+ *  TRICK_MIN_SAVE_UNITS. One a route: a pick waits five minutes, and a chain of tricks is hard to read (owner). */
+export function bestTrick(walks: readonly ZoneWalk[], tricks: SuccorTricks): { at: number; leg: RouteLeg; saves: number } | null {
+  let best: { at: number; leg: RouteLeg; saves: number } | null = null
+  walks.forEach((w, at) => {
+    const leg = hopLeg(w, tricks)
+    if (leg !== null && w.units - leg.units >= TRICK_MIN_SAVE_UNITS && (best === null || w.units - leg.units > best.saves)) best = { at, leg, saves: w.units - leg.units }
+  })
+  return best
+}
+
+/** The walk from the zone's succor point by the cheaper hop the tricks allow (the quickest spell, or Pick Difficulty),
+ *  when that is shorter than walking; null otherwise. */
+function hopLeg(w: ZoneWalk, tricks: SuccorTricks): RouteLeg | null {
+  const point = tricks.at(w.zone)
+  if (point === undefined) return null
+  const from = nearest([succorSpot(point)], w.exit)
+  if (from === null) return null
+  const spell = tricks.spells[0]
+  const viaSpell = spell === undefined ? Infinity : castUnits(spell)
+  const viaPick = tricks.pick ? PICK_COST_UNITS : Infinity
+  const cost = Math.min(viaSpell, viaPick)
+  if (!Number.isFinite(cost) || from + cost >= w.units) return null
+  return { zone: w.zone, units: from + cost, hop: spell !== undefined && viaSpell <= viaPick ? { point, spell } : { point } }
+}
+
+/** The least a trick must save, in map units: 30 s at run speed. Less is not worth a step in the route (owner,
+ *  2026-12-18: "just maybe don't make it annoying"). */
+export const TRICK_MIN_SAVE_UNITS = 30 * RUN_UPS
 
 /** "3:45" for `units` at `ups` units a second. */
 export function clockOf(units: number, ups: number): string {

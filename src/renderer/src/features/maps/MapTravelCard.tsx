@@ -91,6 +91,8 @@ import { ZoneKeyLine } from './ZoneKeyLine'
 import { ZoneSwapLine } from './ZoneSwapLine'
 // "Can use" on the head, remembered; off by default so nothing is hidden until asked (owner, 2026-12-16).
 import { saveCanUse, useCanUse } from './travelCanUse'
+// "Succor tricks" on the head, remembered; ON by default (fork #42, travelSuccorTricks.ts).
+import { SUCCOR_TRICKS_HINT, saveSuccorTricks, useSuccorTricksOn } from './travelSuccorTricks'
 
 /** The row's head: one line, never wrapped, so its height is known before any fact is. */
 const HEAD_H = '1.5rem'
@@ -223,6 +225,7 @@ function HeadControls({ landings, canUse, onCanUse, more, showAll, onShowAll }: 
             sx={{ ...TINY, flexShrink: 0 }}
           />
         )}
+        {landings > 0 && <SuccorTricksChip />}
         {more > 0 && (
           <Link
             component="button"
@@ -237,6 +240,26 @@ function HeadControls({ landings, canUse, onCanUse, more, showAll, onShowAll }: 
           </Link>
         )}
     </>
+  )
+}
+
+/** "Succor tricks": routes may start a leg at a zone's succor point by a succor spell or Pick Difficulty (fork #42). */
+function SuccorTricksChip(): JSX.Element {
+  const on = useSuccorTricksOn()
+  return (
+    <Chip
+      size="small"
+      variant={on ? 'filled' : 'outlined'}
+      color={on ? 'info' : 'default'}
+      label="Succor tricks"
+      data-testid="map-travel-succor-tricks"
+      aria-pressed={on}
+      title={SUCCOR_TRICKS_HINT}
+      onClick={() => {
+        saveSuccorTricks(!on)
+      }}
+      sx={{ ...TINY, flexShrink: 0 }}
+    />
   )
 }
 
