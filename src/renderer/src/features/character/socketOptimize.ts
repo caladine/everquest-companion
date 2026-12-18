@@ -26,6 +26,14 @@
 // SINCE 2026-10-26 (Malkil via the owner): a gem that helps no class of the loadout claims nothing
 // (`exaltationAudit.helps`), and a LOCKED seat is fixed before the matching (socketFixed.ts).
 //
+// SINCE 2026-12-17, WANTED FAMILIES (a player relayed by the owner: "I would like these X different
+// focus effects, take a look at what I have available, and tell me what to equip where"). The
+// player's ordered list of wanted families goes to the matching FIRST, in their order; the rest
+// follow in today's order. Kuhn's algorithm never unseats a claim it has seated (an augmenting path
+// only moves it), so an earlier wanted family keeps a seat whenever one exists, and the matching is
+// still MAXIMUM: wanting costs no other family a seat it could have had. A family benched only by
+// wanted holders is settled, not "your call". An empty list is today's plan exactly.
+//
 // Pure and node-tested (tests/socketOptimize.test.mts, tests/exaltRecommend.test.mts).
 
 import type { GearRow } from '../../../../shared/planner/gear'
@@ -35,6 +43,7 @@ import { bestEffectFor, helps, usable, type KindEffect, type Loadout } from './e
 // are the recommender's"; until now it said so while carrying its own copy of them.
 import { inForcePerSeat, narrowedHost, seatFits, seatIsLive, type SocketHostCell } from './socketRecommend'
 import { idleOf, lockedPlacements, lockedSeated, lockedSeats, type PlanIdle } from './socketFixed'
+import { SOCKET_TYPES as TYPES, wantedOutcomes } from './socketWanted'
 
 /** A donor gem and the socket type it serves. */
 interface Donor {
@@ -88,6 +97,24 @@ export interface ContestedFamily {
   options: { cellLabel: string; type: string; heldBy: string }[]
   /** true when it has NO legal seat at all on the current board */
   noSeat: boolean
+  /** the family key (`KindEffect.family`) */
+  family: string
+  /** every seat it could take holds a family the player WANTS: the player's list decided it */
+  settled: boolean
+}
+
+/** What became of one wanted family, in the player's order. */
+export interface WantedOutcome {
+  /** the family key, lower case */
+  family: string
+  /** seated: the plan holds it (the placement says where); benched: every seat it fits went to a
+   *  family wanted earlier; noSeat: nothing worn has a socket it fits; unusable: owned, but no copy
+   *  this character can use or that helps a class it plays; none: no copy owned */
+  status: 'seated' | 'benched' | 'noSeat' | 'unusable' | 'none'
+  placement?: Placement
+  /** the best owned gem of it, when one is owned */
+  gemName?: string
+  effect?: string
 }
 
 /** A seat the plan VACATES: its gem's family now lives elsewhere, so leaving it would keep a
@@ -111,6 +138,8 @@ export interface BoardPlan {
   clears: PlanClear[]
   contested: ContestedFamily[]
   idle: PlanIdle[]
+  /** the player's wanted families, in their order (empty when none are picked) */
+  wanted: WantedOutcome[]
 }
 
 /** Copies per donor key, socketed and loose alike — the plan reseats everything owned — less the
@@ -454,8 +483,12 @@ function heldByOf(m: MatchOutcome, u: number, v: number, byCell: ReadonlyMap<str
     : 'nothing (its only copy is seated elsewhere)'
 }
 
-function contestedOf(m: MatchOutcome, placements: readonly Placement[]): ContestedFamily[] {
+function contestedOf(m: MatchOutcome, placements: readonly Placement[], wanted: ReadonlySet<string>): ContestedFamily[] {
   const byCell = new Map(placements.map((p) => [`${p.cellId}|${p.type}`, p]))
+  const wantedHolds = (v: number): boolean => {
+    const held = byCell.get(`${m.sockets[v].cellId}|${m.sockets[v].type}`)
+    return held !== undefined && wanted.has(held.family)
+  }
   const out: ContestedFamily[] = []
   for (let u = 0; u < m.claims.length; u++) {
     if (m.placed[u] !== -1) continue
@@ -464,11 +497,14 @@ function contestedOf(m: MatchOutcome, placements: readonly Placement[]): Contest
       type: m.sockets[v].type,
       heldBy: heldByOf(m, u, v, byCell)
     }))
+    const seats = [...m.adj[u], ...m.lockedAdj[u]]
     out.push({
       effect: m.claims[u].eff.effect,
       gemName: m.claims[u].gemName,
       options,
-      noSeat: options.length === 0
+      noSeat: options.length === 0,
+      family: m.claims[u].family,
+      settled: seats.length > 0 && !wanted.has(m.claims[u].family) && seats.every(wantedHolds)
     })
   }
   return out
@@ -491,6 +527,8 @@ interface SeatingInput {
   sockets: readonly SocketHostCell[]
   base: PlanContext
   owned: readonly OwnedExaltation[]
+  /** the player's wanted families: a run that seats more of them wins before one that seats more */
+  wanted: ReadonlySet<string>
 }
 
 /** Runs past this many refusals stop branching and simply drop the refused edge. */
@@ -557,16 +595,25 @@ function bestSeating(input: SeatingInput, adj: readonly number[][], budget: { ru
   for (const [u, v] of tries) {
     const next = adj.map((a, i) => (i === u ? a.filter((x) => x !== v) : a))
     const run = bestSeating(input, next, budget)
-    if (run.placements.length > bestCount) {
+    // Wanted families first, then the count; with nothing wanted this is the count alone.
+    const score = run.placements.filter((p) => input.wanted.has(p.family)).length * 1000 + run.placements.length
+    if (score > bestCount) {
       best = run
-      bestCount = run.placements.length
+      bestCount = score
     }
   }
   return best
 }
 
-/** The four transferable socket types, as the sheet spells them. */
-const TYPES = ['Focus', 'Click', 'Worn', 'Proc']
+
+/** One plan's inputs. `wanted` is the player's ordered list of family keys; absent = none. */
+export interface PlanInput {
+  owned: readonly OwnedExaltation[]
+  rows: readonly GearRow[]
+  loadout: Loadout
+  sockets: readonly SocketHostCell[]
+  wanted?: readonly string[]
+}
 
 /**
  * The whole plan: the matching, the diff from today, and the contests only a player can judge.
@@ -578,6 +625,14 @@ export function planBoard(
   loadout: Loadout,
   sockets: readonly SocketHostCell[]
 ): BoardPlan {
+  return planBoardFor({ owned, rows, loadout, sockets })
+}
+
+/** `planBoard` with the player's wanted families seated first (header, "SINCE 2026-12-17"). */
+export function planBoardFor({ owned, rows, loadout, sockets, wanted = [] }: PlanInput): BoardPlan {
+  const want = [...new Set(wanted.map((f) => f.trim().toLowerCase()).filter((f) => f !== ''))]
+  const wantRank = new Map(want.map((f, i) => [f, i]))
+  const rankOf = (c: FamilyClaim): number => wantRank.get(c.family) ?? want.length
   const rowByKey = new Map(rows.map((r) => [r.key, r]))
   const ctx: PlanContext = { rowByKey, loadout, left: copyCounts(owned, sockets), seated: lockedSeated(sockets, rowByKey) }
   const locked = lockedPlacements(sockets, rowByKey, loadout)
@@ -591,19 +646,22 @@ export function planBoard(
   const keeps = claims.map((c) => currentSeatExists(c, sockets, ctx))
   const order = claims
     .map((c, i) => ({ c, i }))
-    .sort((a, b) => b.c.eff.tier - a.c.eff.tier || Number(keeps[b.i]) - Number(keeps[a.i]))
+    .sort((a, b) => rankOf(a.c) - rankOf(b.c) || b.c.eff.tier - a.c.eff.tier || Number(keeps[b.i]) - Number(keeps[a.i]))
     .map((x) => x.c)
   const adj = edges(order, sockets, ctx)
+  const wantedSet = new Set(want)
   // The contests are the MATCHING's: a spare proc copy going unseated is not one.
-  const run = bestSeating({ order, sockets, base: ctx, owned }, adj, { runs: SEARCH_BUDGET })
+  const run = bestSeating({ order, sockets, base: ctx, owned, wanted: wantedSet }, adj, { runs: SEARCH_BUDGET })
   const placements = [...locked.placements, ...run.placements]
   placements.push(...secondHand(order, sockets, run.seatOf, (c, v) => placementOf(c, sockets[v], run.ctx)))
   const lockedAdj = edges(order, sockets, ctx, true)
+  const contested = contestedOf({ claims: order, placed: run.placed, adj, sockets, left: run.ctx.left, lockedAdj }, placements, wantedSet)
   return {
     placements,
     moves: movesOf(placements, sockets, rowByKey),
     clears: clearsOf(placements, sockets, rowByKey),
-    contested: contestedOf({ claims: order, placed: run.placed, adj, sockets, left: run.ctx.left, lockedAdj }, placements),
-    idle: idleOf(placements, sockets, rowByKey, loadout)
+    contested,
+    idle: idleOf(placements, sockets, rowByKey, loadout),
+    wanted: wantedOutcomes(want, placements, contested, { list: owned, rowByKey })
   }
 }
