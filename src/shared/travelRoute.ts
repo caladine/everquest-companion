@@ -34,8 +34,8 @@ import type { ClassAbbr } from './classCombo'
 import type { ExitKind, Landing, RouteStep, ZonePort } from './zoneTravel'
 import { resolveZone } from './zoneTravel'
 import { unusableReasons, type UnusableReason } from './planner/usability'
-import { clockOf, PICK_SECONDS } from './routeTime'
-import { succorStepText, type SuccorPoint } from './succor'
+import { clockOf, PICK_SECONDS, type SuccorHop } from './routeTime'
+import { succorHopWord, succorStepText } from './succor'
 
 /** What the app knows of the character the route is for. */
 export interface RouteReach {
@@ -118,12 +118,12 @@ export function seamWord(kind: ExitKind): string {
 
 /** The walk after landing as "walk to Erudin → translocator to Erud's Crossing"; '' when it lands here. A leg the
  *  estimate starts with Pick Difficulty says so before its step: "Pick Difficulty → walk to The Dreadlands". */
-export function walkChain(path: readonly RouteStep[], legs?: readonly { pick?: unknown }[]): string {
-  return path.map((s, i) => `${legs?.[i]?.pick === undefined ? '' : `${PICK_WORD} → `}${seamWord(s.kind)} ${s.name}`).join(' → ')
+export function walkChain(path: readonly RouteStep[], legs?: readonly { hop?: SuccorHop }[]): string {
+  return path.map((s, i) => {
+    const hop = legs?.[i]?.hop
+    return `${hop === undefined ? '' : `${succorHopWord(hop.spell)} → `}${seamWord(s.kind)} ${s.name}`
+  }).join(' → ')
 }
-
-/** The step's short word in a route row; its hover is `succorStepText`. */
-export const PICK_WORD = 'Pick Difficulty'
 
 /** The ways onto the port, in words: "Wizard L19/28/37, Druid L17/25/32, item: 10 Dose Potion of the Bone Field". */
 export function portMeans(landing: Landing): string {
@@ -265,16 +265,19 @@ export function tripWhy(landing: Landing, speed: { ups: number; measured: boolea
   const pace = speed.measured ? `your measured ${String(Math.round(speed.ups))} units a second` : `run speed (${String(speed.ups)} units a second; no measured speed yet)`
   if (e == null) return 'No time estimate: a zone line on this route is not placed on its map, so it is ranked by the zones walked.'
   if (e.legs.length === 0) return 'The port lands in this zone: no walk.'
-  const legs = e.legs.map((l) => `${resolveZone(l.zone)?.name ?? l.zone} ${clockOf(l.units, speed.ups)}${pickWhy(l.pick)}`).join(' + ')
+  const legs = e.legs.map((l) => `${resolveZone(l.zone)?.name ?? l.zone} ${clockOf(l.units, speed.ups)}${hopWhy(l.hop)}`).join(' + ')
   const from = e.landingGuessed ? 'from the middle of the landing zone (the port states no landing spot)' : 'from where the port lands'
   return `Estimate at ${pace}, in straight lines on the zone maps ${from} to each zone line on the way: ${legs}. Walls, hills and water make the real trip longer.`
 }
 
-/** A leg's Pick Difficulty in the estimate's hover: " (Pick Difficulty first: you land at the succor point (by the zone
- *  line to Dreadlands), the load counted as 20 s)"; '' for a plain walk. */
-function pickWhy(pick: SuccorPoint | undefined): string {
-  if (pick === undefined) return ''
-  return ` (${succorStepText(pick).replace(/^Pick Difficulty:/, 'Pick Difficulty first:')}, the load counted as ${String(PICK_SECONDS)} s)`
+/** A leg's succor trick in the estimate's hover: " (Pick Difficulty first: you land at the succor point (by the zone
+ *  line to Dreadlands), the load counted as 20 s)", " (Cast Lesser Succor first: ..., its 10.5 s cast counted)"; '' for
+ *  a plain walk. */
+function hopWhy(hop: SuccorHop | undefined): string {
+  if (hop === undefined) return ''
+  const word = succorHopWord(hop.spell)
+  const cost = hop.spell === undefined ? `the load counted as ${String(PICK_SECONDS)} s` : `its ${String(hop.spell.castMs / 1000)} s cast counted`
+  return ` (${succorStepText(hop.point, hop.spell).replace(`${word}:`, `${word} first:`)}, ${cost})`
 }
 
 /** The short mark a row wears for its need; null when nothing is known or nothing needs saying. */

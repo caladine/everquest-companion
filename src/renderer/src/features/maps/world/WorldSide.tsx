@@ -13,6 +13,7 @@ import { KnownItemTooltip } from '../../../lib/KnownItemTooltip'
 import type { WorldNet } from '@shared/worldMap/net'
 import { worldFurther, worldNeighbours, worldPlainRows, worldStopRows, worldTotals } from '@shared/worldMap/panel'
 import type { Route, RouteMode } from '@shared/worldMap/route'
+import type { RouteTrick } from '@shared/worldMap/routeTricks'
 import { bindLine, gateText, ritualSourceText, type MyPorts } from '@shared/worldMap/routePorts'
 import { formatDate } from '../../../lib/formatDate'
 import { worldLeftovers, worldZoneSteps, type WorldStep } from '@shared/worldMap/steps'
@@ -37,6 +38,8 @@ export interface SideProps {
   plan: readonly string[]
   questName: (page: string) => string
   route: Route | null
+  /** the route's one succor trick, or null ("Succor tricks" off, or none saves enough) */
+  trick: RouteTrick | null
   /** Use my ports is on: the ports the route may take and what they rest on */
   myPorts?: MyPorts
   mode: RouteMode
@@ -121,7 +124,7 @@ function Leftovers({ p, routed }: { p: SideProps; routed: ReadonlySet<string> })
 }
 
 function RouteSide({ p }: { p: SideProps }): JSX.Element {
-  const stops = useMemo(() => (p.route === null ? [] : worldStopRows(p.route, p.steps, p.net)), [p.route, p.steps, p.net])
+  const stops = useMemo(() => (p.route === null ? [] : worldStopRows(p.route, p.steps, p.net, p.trick)), [p.route, p.steps, p.net, p.trick])
   const routed = useMemo(() => new Set(p.route?.at.keys() ?? []), [p.route])
   const startName = p.start === null ? 'nowhere yet' : (p.net.byId.get(p.start)?.name ?? p.start)
   return (

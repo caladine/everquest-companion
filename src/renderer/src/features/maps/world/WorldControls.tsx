@@ -15,6 +15,7 @@ import { setWorldPrefs, useWorldPrefs } from './worldPrefs'
 import { WorldLineSettings } from './WorldLineSettings'
 import { WorldFilters, type FiltersProps } from './WorldFilters'
 import { FilterChip } from '../../../components/FilterChip'
+import { SUCCOR_TRICKS_HINT, saveSuccorTricks, useSuccorTricksOn } from '../travelSuccorTricks'
 
 const MODE_LABEL: Readonly<Record<RouteMode, string>> = { short: 'Fewest hops', near: 'Nearest next', gain: 'Most per hop' }
 const MODE_HINT: Readonly<Record<RouteMode, string>> = {
@@ -76,8 +77,15 @@ function PlanControls({ options, start, here, onStart, known }: Omit<ControlsPro
       {prefs.route && (
         <Toggle label="Use my ports" on={prefs.myPorts && known !== null && known > 0} onClick={() => setWorldPrefs({ myPorts: !prefs.myPorts })} testId="world-route-ports" title={portsHint(prefs.myPorts ? known : null)} />
       )}
+      {prefs.route && <SuccorTricksToggle />}
     </Stack>
   )
+}
+
+/** "Succor tricks", the Closest port row's own switch (one choice for both, travelSuccorTricks.ts; fork #42). */
+function SuccorTricksToggle(): JSX.Element {
+  const on = useSuccorTricksOn()
+  return <Toggle label="Succor tricks" on={on} onClick={() => saveSuccorTricks(!on)} testId="world-route-succor-tricks" title={SUCCOR_TRICKS_HINT} />
 }
 
 export function WorldControls({ filters, ...plan }: ControlsProps): JSX.Element {

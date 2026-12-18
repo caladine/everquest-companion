@@ -1071,13 +1071,24 @@ where one exists.
   page's name (Neriak's `''Commons''` is `neriakb`, never the Commonlands). A point the maps refute goes in `succor.ts OFF_MAP`
   with why (Nektropos Castle). `tests/succor.test.mts` fails when the committed file is not the cache's: re-run after a delta.
   Zone map: `MapSuccorMark` (a cyan S and "Succor", hover with the wiki's words, the /loc and the page; not drawn off the
-  map's extent) and an icon legend row. Route: `routeTime.landingEstimate(landing, graph, succorPointOf)` lets ONE leg start at
-  its zone's succor point when that saves more than `PICK_COST_UNITS` (20 s at run 39/s: the pick and its 10 to 19 s load);
-  ONE because a pick waits about five minutes after the last. The row reads "walk to The Burning Wood → Pick Difficulty →
-  walk to The Dreadlands" (hover: the step in plain words), the time's hover names the leg. Not used: the World map's route
-  (it counts zone lines; a pick changes no zone), and Pick Difficulty from where you stand now (the card's routes begin with a
-  port). Unproven: that a pick lands at the succor point in every zone (the reporter's word; the owner's Timorous Deep instance
-  did, his Skyfire one after a voidling did not).
+  map's extent) and an icon legend row. OWNER'S GAME FACT (2026-12-18): Pick Difficulty lands at the succor point in every
+  zone, and so does a succor or evacuate spell; a raid exit returns you to the voidling and is not a pick.
+  SUCCOR TRICKS (round 2, branch `succor-2-1218`; owner: "maybe add options they can include like 'include succur tricks'",
+  "just maybe don't make it annoying and we need an opt out, it may get too confusing"): ONE switch, "Succor tricks"
+  (`maps/travelSuccorTricks.ts`, `eq.maps.travel.succorTricks`, ON by default, only off stored), on the Closest port head and
+  beside the World map's route controls. On: `routeTime.SuccorTricks` = the succor points, Pick Difficulty, and the
+  character's succor spells (`shared/succorSpells.ts`: Lesser Succor, Egress, Succor, Lesser Evacuate, Abscond, Evacuate, the
+  corpus rows whose effect evacuates within the zone, pinned by `tests/succorSpells.test.mts`; Levant left out, its effect is a
+  travel-guide spot; who has one: the spellbook export, else the DRU and WIZ classes the log has seen at the stated level, the
+  Rituals rule). A hop costs a spell's cast time or the pick's 20 s at run 39/s; the quickest wins. LAWS: ONE TRICK A ROUTE
+  (`routeTime.bestTrick`: the walk it shortens the most), and only when it saves `TRICK_MIN_SAVE_UNITS` (30 s at run speed);
+  never a chain of tricks. Closest port: the row reads "walk to The Burning Wood → Pick Difficulty → walk to ..." or "→ Cast
+  Lesser Succor →", the hover is the step in plain words ("Cast Egress: ... (you alone, not your group)" for a self spell).
+  World map (`shared/worldMap/routeTricks.ts`): the route is built as before (a trick changes no zone), then the one walk
+  is named on its stop as "Pick Difficulty in The Burning Wood, saves ~3:46" (`world-stop-trick`, detail on hover). A walk is
+  measured only where both ends are on the map: in by a zone line, or from your last /loc for the route's first walk out of
+  the zone you stand in (`useWorldData.standAt`); a walk starting where a stop's steps were done or a port lands is never
+  offered. Off: routes exactly as before the feature. Not counted: the Quick Evacuation AA's shorter cast, mana.
 - Item ports (2026-12-04): a spell whose class line says "cast by NPCs only" is kept for the item join and
   never offered as a cast; every port potion's spell is one (`Field of Bone Port`, `Frost Port`, `Swamp Port`,
   `Thurgadin Gate`), and they were all dropped until then. A click written with its level (`Cazic Gate  as

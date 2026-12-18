@@ -55,6 +55,8 @@ import { WorldLegend } from './WorldLegend'
 import { WorldSheetWords, WorldZoneWords } from './WorldSheet'
 import { WorldControls } from './WorldControls'
 import { WorldSide } from './WorldSide'
+import { useSuccorTricks } from '../travelSuccorTricks'
+import { routeTrick, type RouteTrick } from '@shared/worldMap/routeTricks'
 import { useVoidlingsByStem } from '../useVoidlings'
 import type { VoidlingSpot } from '@shared/voidlings'
 
@@ -170,7 +172,7 @@ interface RouteAsk {
 
 /** The suggested route, taking the character's ports when Use my ports is on and some are known
  *  (routePorts.ts); `mine` is what the ports rest on, for the chip and the panel. */
-function useWorldRoute(a: RouteAsk): { route: Route | null; mine: MyPorts | undefined } {
+function useWorldRoute(a: RouteAsk): { route: Route | null; mine: MyPorts | undefined; trick: RouteTrick | null } {
   const { d, steps, start, mode } = a
   const mine = useMyPorts(a.on && a.myPorts, { rows: a.rows, net: d.net, owned: d.owned, level: a.level, bind: d.bind })
   const hops = a.myPorts ? mine?.hops : undefined
@@ -179,7 +181,11 @@ function useWorldRoute(a: RouteAsk): { route: Route | null; mine: MyPorts | unde
     if (!a.on || !d.linked || start === null) return null
     return buildRoute({ steps, adj: d.net.adj, start, mode, open: (z) => d.net.byId.has(z), ...(using ? { ports: hops } : {}) })
   }, [a.on, d.linked, d.net, steps, start, mode, using, hops])
-  return { route, mine }
+  // "Succor tricks" (travelSuccorTricks.ts): the one walk a succor spell or Pick Difficulty shortens most (routeTricks.ts)
+  const tricks = useSuccorTricks()
+  const { graph, standAt } = d
+  const trick = useMemo(() => (route === null || graph === null || tricks === undefined ? null : routeTrick(route, graph, tricks, standAt)), [route, graph, tricks, standAt])
+  return { route, mine, trick }
 }
 
 export default function WorldMapView(p: WorldMapProps): JSX.Element {
@@ -206,7 +212,7 @@ export default function WorldMapView(p: WorldMapProps): JSX.Element {
   const k = vp.view.k
   const regions = useMemo(() => worldRegions(ids, d.net.adj, (id) => d.net.byId.get(id)?.kunark === true), [ids, d.net])
   const routed = planOn && prefs.route
-  const { route, mine } = useWorldRoute({ on: routed, d, steps: fl.steps, start, mode: prefs.mode, myPorts: prefs.myPorts, rows, level: levelOf })
+  const { route, mine, trick } = useWorldRoute({ on: routed, d, steps: fl.steps, start, mode: prefs.mode, myPorts: prefs.myPorts, rows, level: levelOf })
   const places = usePlaceMarks(d, prefs.ports)
   const scene = useMemo(() => worldScene({ net: d.net, layout, counts, regions, route, sel, hover, start, k, dim: fl.dim, ...marks, ...places }), [d.net, layout, counts, regions, route, sel, hover, start, k, fl.dim, marks, places])
   const reserved = useMemo(() => continentBoxes(layout.sheet, kunark), [layout, kunark])
@@ -273,6 +279,7 @@ export default function WorldMapView(p: WorldMapProps): JSX.Element {
             plan={d.plan}
             questName={d.questName}
             route={route}
+            trick={trick}
             {...(prefs.myPorts && mine !== undefined ? { myPorts: mine } : {})}
             mode={prefs.mode}
             start={start}
