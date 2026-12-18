@@ -31,6 +31,7 @@ import { countedBeside, manaPair, othersHaste, restOfEach, wornPart, wornRepeatC
 import { chooseLoadout, namedBeforeAny, searchOrder, type Scored } from './bisLoadout'
 import type { BisLocks } from './bisLocks'
 import { lockedLists, markLocked, onLists } from './bisLockSearch'
+import { handsVariant, markHandSwings, offSwing, rankedWorth } from './bisHandsWeapon'
 import { planByMana, type ManaVerdict } from './bisMana'
 import { PAIRS } from './bisPairs'
 import { rearrange, type Rearranged } from './bisRearrange'
@@ -121,6 +122,8 @@ export interface BisCell {
   aim?: AimRest
   /** SECONDARY left empty because a two-hander sits in PRIMARY */
   closedByTwoHander?: true
+  /** an empty hand that swings the weapon in HANDS, its label (`Celestial Fists (Hands)`; `bisHandsWeapon.markHandSwings`) */
+  swingsFromHands?: string
   /** the haste percent its item is kept for: the one item holding the loadout's haste, and it would lose the slot without it (`hasteFloor`) */
   keptForHaste?: number
   /** AMMO holds the best arrow because RANGE holds a bow; runners-up are the next arrows */
@@ -632,8 +635,22 @@ export interface BisPlan {
 export function planBisSheet(opts: BisOptions): BisPlan {
   return planByMana(opts, (side) => {
     const candidates = candidatesOf(side)
-    return { opts: side, candidates, chosen: choose(side, candidates) }
+    return withHandsWeapon({ opts: side, candidates, chosen: choose(side, candidates) })
   })
+}
+
+/**
+ * THE HANDS WEAPON (Malkil, 2026-12-18: Celestial Fists swing in an empty hand; `bisHandsWeapon.ts`): the loadout searched
+ * again with it held in HANDS and its swing offered in each hand, kept when it ranks higher; its hands read empty.
+ */
+function withHandsWeapon(plan: BisPlan): BisPlan {
+  const { opts, candidates: c } = plan
+  const variant = handsVariant(c, (cell, one) => scoreCell(cell, one, opts), opts.locked?.HANDS !== undefined)
+  if (variant === undefined) return plan
+  const alt = choose(opts, { ...c, lists: variant.lists, search: variant.search })
+  if (rankedWorth(alt, variant.lists, DAMAGE_FIRST) <= rankedWorth(plan.chosen, c.lists, DAMAGE_FIRST) + 1e-6) return plan
+  const back = offSwing(alt, variant, c.lists, c.order)
+  return back === undefined ? plan : { ...plan, chosen: back }
 }
 
 /**
@@ -664,6 +681,7 @@ export function readBisSheet(plan: BisPlan, placed?: BisPlacement): BisSheet {
   if (totals.HASTE !== undefined) totals.HASTE = underCap(totals.HASTE, itemHasteCap(opts))
   markKeptForHaste(byCell, candidates.hasteFloor, opts)
   markLocked(byCell, opts.locked)
+  markHandSwings(byCell)
   const secondary = byCell.get('SECONDARY')
   if (secondary !== undefined && gearHandedness(byCell.get('PRIMARY')?.pick?.row.skill) === '2h') secondary.closedByTwoHander = true
   const cellsOut = PLAN_SLOTS.map((cell) => byCell.get(cell) ?? { cell, runnersUp: [], otherHaste: 0 })

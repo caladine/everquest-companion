@@ -17,6 +17,7 @@
 //
 // PURE, relative value imports (the shared/planner house rule) so the node test runner loads it.
 
+import type { GearRow } from './gear'
 import type { EquipSlot } from './types'
 import { gearHandedness } from './weaponType'
 
@@ -66,4 +67,27 @@ export function effectiveHands<T extends HandsItem>(worn: WornHands<T>): { prima
 /** The words beside a stat taken from the Hands slot's weapon, so the player sees why an empty hand has a ratio. */
 export function handsWeaponLabel(name: string): string {
   return `${name} (Hands)`
+}
+
+/** What the key of a hand's swing of the Hands weapon ends with: never an item's own key. */
+export const HAND_SWING_KEY = '#hand-swing'
+
+/**
+ * THE HANDS WEAPON AS A HAND SWINGS IT, for a scorer that reads a row in a hand (the Best in slot sheet's
+ * cells, its worn compare): the weapon block alone (skill, DMG, delay), worn in either hand. Its stats, worn
+ * effect, skill mods and flags stay with the item in Hands, so nothing is counted twice; its key is its own
+ * (`HAND_SWING_KEY`), so no copy or Lore rule counts it as a second item; its name is the labelled one.
+ */
+export function handSwingRow(row: GearRow): GearRow {
+  const { worn: _worn, skillMods: _mods, ...rest } = row
+  const { DMG, DELAY } = row.stats
+  return {
+    ...rest,
+    key: `${row.key}${HAND_SWING_KEY}`,
+    name: handsWeaponLabel(row.name),
+    slots: ['PRIMARY', 'SECONDARY'],
+    flags: [],
+    stats: { ...(DMG === undefined ? {} : { DMG }), ...(DELAY === undefined ? {} : { DELAY }) },
+    effects: []
+  }
 }

@@ -251,6 +251,13 @@ function NextBest({ cell, worn, props, onInner }: { cell: BisCell; worn: WornCel
   )
 }
 
+/** Why a cell is empty: closed by a two-hander, a hand swinging the weapon worn in Hands (Celestial Fists), or nothing helps. */
+function emptyCellText(cell: BisCell): string {
+  if (cell.closedByTwoHander === true) return 'Closed: the two-hander in Primary scores more than a one-hander and an offhand.'
+  if (cell.swingsFromHands !== undefined) return `Left empty: ${cell.swingsFromHands} swings here, with its own DMG and delay.`
+  return 'Nothing you could wear here adds to your board.'
+}
+
 /** The card's item half: the pick with its icon, tags and why, or why the cell is empty. */
 function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsProps; pickWorn: boolean }): JSX.Element {
   const pick = cell.pick
@@ -258,7 +265,7 @@ function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsPro
     return (
       <>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {cell.closedByTwoHander === true ? 'Closed: the two-hander in Primary scores more than a one-hander and an offhand.' : 'Nothing you could wear here adds to your board.'}
+          {emptyCellText(cell)}
         </Typography>
         <UnmetLock cell={cell} locks={props.locks} />
       </>
