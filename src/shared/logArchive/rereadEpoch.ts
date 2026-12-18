@@ -29,10 +29,12 @@
 //   6  2026-12-17  auctionHouse `vendor` (auction_house_vendor.rs: the highest a merchant paid or offered for one, per
 //                  item): an archive folded before carries none, and the Inventory tab's Vendor price would know only
 //                  the live log's merchants.
+//   7  2026-12-17  respawn clocks keyed by the mob key (respawn.rs: `*Deep` is `deep`): an archive folded before keys a
+//                  starred mob's history and learned gaps `*deep`, so a watch on `Deep` would not find them.
 
 import type { Segment } from './segment'
 
-export const ARCHIVE_REREAD_EPOCH = 6
+export const ARCHIVE_REREAD_EPOCH = 7
 
 /** The epoch an archive was folded at: 0 for one written before the epoch existed. */
 export function segmentEpoch(s: Pick<Segment, 'producedBy'>): number {

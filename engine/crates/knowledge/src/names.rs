@@ -4,30 +4,10 @@
 //! item DB, the quest index, the posky index and the runtime overlay must key an item the same way
 //! four times, or a lookup answers for one spelling and not another.
 
-use eqlog::jsstr::js_trim;
-use fold::modules::consider::mob_key;
-use std::borrow::Cow;
-
-/// [`mob_key`], borrowed where the name is already its own key: trimmed, all ASCII with no
-/// uppercase letter, no backtick, no control character and no run of two spaces, not starting
-/// with `*` and not ending in `)`. Those are the only things the fold touches (ASCII case, the
-/// three quote marks, runs of whitespace, the named-mob star, a trailing copy number), so on such a
-/// name the key is the trimmed name itself; any other name takes the owned path. Every mob lookup
-/// keys through this.
-#[must_use]
-pub fn mob_key_ref(name: &str) -> Cow<'_, str> {
-    let n = js_trim(name);
-    let plain = n.bytes().all(|b| {
-        b == b' ' || (b.is_ascii() && !b.is_ascii_uppercase() && !b.is_ascii_control() && b != b'`')
-    }) && !n.contains("  ")
-        && !n.starts_with('*')
-        && !n.ends_with(')');
-    if plain {
-        Cow::Borrowed(n)
-    } else {
-        Cow::Owned(mob_key(name))
-    }
-}
+/// `consider::mob_key`, borrowed where the name is already its own key. Defined beside it in the
+/// fold crate, whose respawn clock keys every named line through it; every mob lookup here keys
+/// through the same function.
+pub use fold::modules::consider::mob_key_ref;
 
 /// Strip a trailing ` +N` item-level suffix, then trim.
 ///
@@ -79,7 +59,8 @@ pub fn quest_item_key(name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{item_base_name, item_key, mob_key, mob_key_ref, quest_item_key};
+    use super::{item_base_name, item_key, mob_key_ref, quest_item_key};
+    use fold::modules::consider::mob_key;
     use std::borrow::Cow;
 
     /// The borrowed key is the fold's key, over every fold the fold makes and the names it leaves

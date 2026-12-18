@@ -78,6 +78,28 @@ pub fn mob_key(name: &str) -> String {
     spaces.replace_all(&c, " ").into_owned()
 }
 
+/// [`mob_key`], borrowed where the name is already its own key: trimmed, all ASCII with no
+/// uppercase letter, no backtick, no control character and no run of two spaces, not starting
+/// with `*` and not ending in `)`. Those are the only things the fold touches (ASCII case, the
+/// three quote marks, runs of whitespace, the named-mob star, a trailing copy number), so on such a
+/// name the key is the trimmed name itself; any other name takes the owned path. Every mob lookup
+/// keys through this, and the respawn fold asks it on every named line (`respawn.rs mark_seen`),
+/// which is why it lives beside [`mob_key`] in this crate (the `knowledge` crate re-exports it).
+#[must_use]
+pub fn mob_key_ref(name: &str) -> std::borrow::Cow<'_, str> {
+    let n = js_trim(name);
+    let plain = n.bytes().all(|b| {
+        b == b' ' || (b.is_ascii() && !b.is_ascii_uppercase() && !b.is_ascii_control() && b != b'`')
+    }) && !n.contains("  ")
+        && !n.starts_with('*')
+        && !n.ends_with(')');
+    if plain {
+        std::borrow::Cow::Borrowed(n)
+    } else {
+        std::borrow::Cow::Owned(mob_key(name))
+    }
+}
+
 /// Pick the display name to keep for a mob seen under two casings.
 ///
 /// A lowercase-initial spelling is the mob's true name ("a zol ghoul knight"); a sentence-start
