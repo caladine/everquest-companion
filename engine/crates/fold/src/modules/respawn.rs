@@ -39,7 +39,7 @@ use crate::modules::loot_place::PlaceTrack;
 use crate::modules::respawn_away::Absences;
 use crate::modules::respawn_learned::{LearnedStore, WikiSays};
 use crate::modules::respawn_seen::seen_names_of;
-use crate::modules::respawn_wiki::wiki;
+use crate::modules::respawn_wiki::wiki_row;
 use crate::EqModule;
 use eqlog::names::{id_key, id_key_ref};
 use serde::Serialize;
@@ -639,7 +639,7 @@ impl RespawnModule {
             "recent": recent,
             "prefs": self.prefs,
             // Every mob's gaps, watched or not, with what its wiki page says (respawn_learned.rs).
-            "learned": self.learned.published(|key| wiki().get(key).map(|w| WikiSays {
+            "learned": self.learned.published(|key| wiki_row(key).map(|w| WikiSays {
                 text: w.text.clone(),
                 ms: w.seconds.map(|s| s * 1000),
                 page: w.page.clone(),
@@ -695,7 +695,7 @@ impl RespawnModule {
                 }
             }
             if recent.len() < RESPAWN_MAX_RECENT {
-                let wiki_row = wiki().get(&h.key);
+                let wiki_row = wiki_row(&h.key);
                 recent.push(RespawnCandidate {
                     key: h.key.clone(),
                     display: h.display.clone(),

@@ -409,6 +409,8 @@ pub enum Key {
     Killer,
     Kind,
     Level,
+    /// A con line's ` (loot locked)` tail, written only when the line carried it.
+    LootLocked,
     Mob,
     Modifier,
     Modifiers,
@@ -506,6 +508,7 @@ impl Key {
             Key::Killer => "killer",
             Key::Kind => "kind",
             Key::Level => "level",
+            Key::LootLocked => "lootLocked",
             Key::Mob => "mob",
             Key::Modifier => "modifier",
             Key::Modifiers => "modifiers",
@@ -605,6 +608,7 @@ impl Key {
             "killer" => Key::Killer,
             "kind" => Key::Kind,
             "level" => Key::Level,
+            "lootLocked" => Key::LootLocked,
             "mob" => Key::Mob,
             "modifier" => Key::Modifier,
             "modifiers" => Key::Modifiers,
@@ -655,7 +659,7 @@ impl Key {
     }
 
     /// Every key, for the round-trip test.
-    pub const ALL: [Key; 89] = [
+    pub const ALL: [Key; 90] = [
         Key::AbilitiesAllow,
         Key::Ability,
         Key::Action,
@@ -700,6 +704,7 @@ impl Key {
         Key::Killer,
         Key::Kind,
         Key::Level,
+        Key::LootLocked,
         Key::Mob,
         Key::Modifier,
         Key::Modifiers,

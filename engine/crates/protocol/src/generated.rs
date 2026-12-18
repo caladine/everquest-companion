@@ -8,7 +8,7 @@
 //! and a schema edit that lands without regenerating turns the protocol-codegen staleness
 //! test red on this side and tests/protocolSchema.test.mts red on the other.
 //!
-//! schema-digest: sha256:1ef88419afb859bdbd3cf02fe08733b9734349333462e5af6a06a496ac8693ec
+//! schema-digest: sha256:bcc80d5222c62ede418fc7ce11ce613414a1846fc525382858ceda0781512d66
 #![allow(missing_docs, clippy::all, clippy::pedantic)]
 
 ///One alert, EXACTLY AS THE STORE HOLDS IT — `src/shared/alertTypes.ts AlertDef`. The protocol states nothing about its shape, and that is the `ModuleState`/`Cells` argument at full strength rather than a shortcut. Two reasons, and the second is the load-bearing one. (1) The field set is the STORE's contract: a def carries an id, a name, an enabled flag, a trigger grammar and a sound reference that the engine's evaluator reads, plus volume, audio channel, speech phrase, banner colour, notes and the early-warning offset that belong entirely to the app — and an alert growing a field must not be a protocol change or turn a whole push into `badParams`. (2) A DEFINITION ROUND-TRIPS: the fold republishes the pushed list as the `alerts` module's own `defs`, which is what the app's alert list is drawn from, so a typed protocol shape that quietly dropped an unlisted field would REWRITE THE USER'S ALERTS as they passed through the engine. Typed-where-cheap is not cheap here. The engine reads what it needs with its own reader (`fold::modules::alerts_rules::Rule::compile`), exactly as the fold reads an event.
@@ -1031,6 +1031,12 @@ pub struct ConCardMessage {
     ///The level the con line stated. Every con line in the real log states one; absent when this one did not.
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub level: ::std::option::Option<i64>,
+    ///The line ended ` (loot locked)`, the game's tail on a starred named mob's con (`*Deep scowls at you, ... (Lvl: 58) (loot locked)`). Absent rather than false when it did not, as `rare` is.
+    #[serde(
+        rename = "lootLocked",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub loot_locked: ::std::option::Option<bool>,
     ///The mob's display name as the log printed it, whitespace-collapsed and capped (`cappedName`) — a rendering guarantee, not taste: a 40 kB mob name cannot push a card off the screen.
     pub name: ::std::string::String,
     ///The ` - a rare creature - ` infix was on the line. Absent rather than false when it was not, which is the shape the app's payload has.

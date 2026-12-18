@@ -138,8 +138,11 @@ impl WorldRes {
             .unwrap(),
             item_merge_fail: Regex::new(r"^Your request to merge (.+?) with (.+?) failed\. ")
                 .unwrap(),
+            // ` (loot locked)` after the level: the game's tail on a starred named mob's con
+            // (`*Deep scowls at you, ... (Lvl: 58) (loot locked)`, owner's log 2026-12-17; every
+            // such line in his logs is a starred mob). Without it the con read as nothing. Group 6.
             consider: Regex::new(&format!(
-                r"^(.+?)( - a rare creature -)? ({rungs}) -- (.+?){s}*\(Lvl: ([0-9]+)\)$"
+                r"^(.+?)( - a rare creature -)? ({rungs}) -- (.+?){s}*\(Lvl: ([0-9]+)\)({s}+\(loot locked\))?$"
             ))
             .unwrap(),
             item_tier: Regex::new(r" \+([0-9]+)$").unwrap(),
@@ -221,6 +224,9 @@ pub fn classify_consider(r: &WorldRes, c: &Ctx, out: &mut Ev) -> bool {
     out.i(Key::Level, m[5].parse().unwrap_or(0));
     out.s(Key::Faction, faction);
     out.s(Key::Difficulty, js_trim(&m[4]));
+    if m.get(6).is_some() {
+        out.b(Key::LootLocked, true);
+    }
     true
 }
 

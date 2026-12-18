@@ -143,8 +143,8 @@ impl MobNames {
 
 /// `Cazic-Thule (God)` → `cazic thule`, `a fire giant warrior` → `fire giant warrior`.
 fn mob_loose(name: &str) -> String {
-    // The game stars some guards (`*Guard Willia`); no wiki title carries the star.
-    let key = mob_key(name.trim_start_matches('*'));
+    // The game stars some guards (`*Guard Willia`); `mob_key` drops the star no wiki title carries.
+    let key = mob_key(name);
     let bare = match key.rfind(" (") {
         Some(i) if key.ends_with(')') => &key[..i],
         _ => key.as_str(),

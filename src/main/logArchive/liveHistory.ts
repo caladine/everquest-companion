@@ -12,6 +12,7 @@ import { logArchiveOn } from '../storeLogArchive'
 import { createHistoryMerge, readHeadBytes } from './history'
 import { prewarmSegments } from './segmentStore'
 import respawnsJson from '../data/respawns.json'
+import { mobKey } from '../../shared/mobKey'
 
 /** The pages' respawn statements by mob key: the same committed file the engine embeds. */
 const RESPAWN_WIKI = new Map(respawnsJson.rows.map((r) => [r.key, r]))
@@ -38,7 +39,8 @@ export const liveHistory = createHistoryMerge({
   },
   readHead: (path, n) => readHeadBytes(path, n),
   comboCorrections: () => getComboCorrections(activeCharId()),
-  respawnWiki: (key) => RESPAWN_WIKI.get(key),
+  // As the engine's `respawn_wiki::wiki_row`: the key as it is, then through `mobKey` (a starred named mob's `*deep`).
+  respawnWiki: (key) => RESPAWN_WIKI.get(key) ?? RESPAWN_WIKI.get(mobKey(key)),
   prewarm: () => {
     if (logArchiveOn()) void prewarmSegments(logArchiveDir())
   },

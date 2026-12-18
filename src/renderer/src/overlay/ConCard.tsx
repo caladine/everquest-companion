@@ -120,6 +120,7 @@ function Identity({ payload, linked }: { payload: ConCardPayload; linked: boolea
   const facts = [
     payload.level === undefined ? null : `Level ${String(payload.level)}`,
     payload.rare === true ? 'rare creature' : null,
+    payload.lootLocked === true ? 'loot locked' : null,
     payload.zone ?? null
   ].filter((f): f is string => f !== null)
   return (
@@ -148,6 +149,13 @@ function Identity({ payload, linked }: { payload: ConCardPayload; linked: boolea
       {facts.length > 0 && (
         <div data-testid="con-card-facts" style={{ color: MUTED, fontSize: 11, marginTop: 1 }}>
           {facts.join(' · ')}
+        </div>
+      )}
+      {/* A con never draws nothing (owner, 2026-12-17): a name the catalog lacks still gets the
+          line's own facts above, and this one quiet line says why there is no more. */}
+      {payload.unknown === true && (
+        <div data-testid="con-card-unknown" style={{ color: DIM, fontSize: 11, marginTop: 1 }}>
+          Unknown mob · not in the app&apos;s mob data
         </div>
       )}
     </div>

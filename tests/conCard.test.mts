@@ -24,6 +24,7 @@ import {
   cappedName,
   conCardChips,
   conCardHoldMs,
+  conCardCatalogFacts,
   conCardKillHits,
   OLD_CON_CARD_AUTO_HIDE_MS,
   CON_CARD_CONFIG_VERSION,
@@ -57,6 +58,7 @@ import {
   type ResistTag
 } from '../src/shared/resistTypes'
 import type { ConCardChip, ConCardPayload } from '../src/shared/conCard'
+import { mobKey } from '../src/shared/mobKey'
 
 // ---- the kind ---------------------------------------------------------------------------
 
@@ -533,4 +535,20 @@ test('THE SECOND PASS KEEPS THE MOB LEVEL THE FIRST PASS RESOLVED (2026-10-28, C
   assert.match(enrichBody, /chipsFor\(base\.name, level\)/)
   assert.match(src, /enrich\(base, key, level\)/)
   assert.match(src, /return openCard\(payload, card\.id, now, level\)/)
+})
+
+test('A CON NEVER DRAWS NOTHING: a name the catalog lacks is marked unknown, a known one carries its page', () => {
+  // owner, 2026-12-17: "we should show the con card with just 'unknown mob' or something so the user knows".
+  assert.deepEqual(conCardCatalogFacts(null), { unknown: true })
+  assert.deepEqual(conCardCatalogFacts(undefined), { unknown: true })
+  assert.deepEqual(conCardCatalogFacts({ factions: [] }), {}, 'a known page with no factions: neither mark')
+  assert.deepEqual(conCardCatalogFacts({ factions: ['Lone'] }), { killHits: [{ faction: 'Lone', amount: '?' }] })
+})
+
+test('a starred, loot-locked mob is a mob and keys as its page (owner, 2026-12-17: *Xenevorash)', () => {
+  // The star is the game's named-mob mark; it is what keeps a one-word name from reading as a player.
+  assert.equal(conCardIsPlayer('*Xenevorash', () => false), false)
+  assert.equal(mobKey('*Xenevorash'), 'xenevorash')
+  assert.equal(mobKey(' *Guard Willia (2) '), 'guard willia')
+  assert.equal(mobKey('a rat*'), 'a rat*', 'only a leading star')
 })
