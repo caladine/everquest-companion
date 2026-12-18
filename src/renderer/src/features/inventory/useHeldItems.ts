@@ -35,7 +35,7 @@ async function askFacts(names: readonly string[]): Promise<void> {
 }
 
 /** The facts for these items: null until every name has its answer (a failed ask stays null). */
-function useFacts(items: readonly HeldItem[]): ReadonlyMap<string, ItemRowFacts> | null {
+export function useFacts(items: readonly HeldItem[]): ReadonlyMap<string, ItemRowFacts> | null {
   const [answered, setAnswered] = useState<readonly HeldItem[] | null>(null)
   const missing = useMemo(() => namesToAsk(items).filter((n) => !FACTS.has(n)), [items])
   useEffect(() => {

@@ -49,6 +49,8 @@ const DUMP = [
 
 /** One row per name and place: the eleven rows above, less one (two stacks of Bone Chips are one). */
 const LISTED = 10
+/** Everywhere: those, and the Currencies place's window rows and tokens (37 + 8; tests/e2e/inventory-currencies.e2e.mts). */
+const ALL = LISTED + 45
 
 let APP: ElectronApplication | null = null
 
@@ -109,10 +111,10 @@ async function openTab(p: Page): Promise<boolean> {
 }
 
 async function stepLists(p: Page): Promise<void> {
-  const all = `${String(LISTED)} of ${String(LISTED)}`
+  const all = `${String(ALL)} of ${String(ALL)}`
   check('one row per item and place', (await counted(p, all)) === all, await text(p, COUNT))
   check("the export's age is shown", await appears(p, at('inventory-outputfile'), 10_000))
-  for (const place of ['worn', 'bags', 'bank', 'depot', 'hoard', 'keyring', 'socket']) check(`a ${place} button`, (await countOf(p, at(`inventory-place-${place}`))) === 1)
+  for (const place of ['worn', 'bags', 'bank', 'depot', 'hoard', 'keyring', 'socket', 'Currencies']) check(`a ${place} button`, (await countOf(p, at(`inventory-place-${place}`))) === 1)
   const none = await settle(() => text(p, at('inventory-use-chip-none')), (t) => !t.includes('…'), { timeoutMs: 30_000 })
   check('No known use counts the two Minotaur Blood rows', none === 'No known use (2)', none)
   check('a made-up item reads Not on the wiki', (await rowOf(p, 'An Item Nobody Wrote Down').innerText()).includes('Not on the wiki'))
@@ -123,14 +125,14 @@ async function stepLists(p: Page): Promise<void> {
 
 async function stepFilters(p: Page): Promise<void> {
   await p.click(at('inventory-use-chip-none'))
-  check('No known use lists its two rows', (await counted(p, `2 of ${String(LISTED)}`)).startsWith('2 of'))
+  check('No known use lists its two rows', (await counted(p, `2 of ${String(ALL)}`)).startsWith('2 of'))
   await p.click(at('inventory-place-bank'))
-  check('…and the bank one of them', (await counted(p, `1 of ${String(LISTED)}`)).startsWith('1 of'))
+  check('…and the bank one of them', (await counted(p, `1 of ${String(ALL)}`)).startsWith('1 of'))
   check('the pressed buttons say so', (await p.$$eval(`${VIEW} [aria-pressed="true"]`, (els) => els.length)) === 2)
   await p.click(at('inventory-clear-filters'))
-  check('Clear filters lists everything again', (await counted(p, `${String(LISTED)} of ${String(LISTED)}`)).startsWith(String(LISTED)))
+  check('Clear filters lists everything again', (await counted(p, `${String(ALL)} of ${String(ALL)}`)).startsWith(String(ALL)))
   await p.fill(at('inventory-search'), 'phara dar')
-  check('a mob in the search finds what it drops', (await counted(p, `1 of ${String(LISTED)}`)).startsWith('1 of') && (await rowOf(p, 'Crown of Rile').count()) === 1)
+  check('a mob in the search finds what it drops', (await counted(p, `1 of ${String(ALL)}`)).startsWith('1 of') && (await rowOf(p, 'Crown of Rile').count()) === 1)
   await p.click(at('inventory-search-clear'))
 }
 
@@ -226,6 +228,24 @@ async function stepPrice(p: Page): Promise<void> {
   check('Wiki and Bazaar hide again', (await countOf(p, at('inventory-sort-wiki'))) === 0 && (await countOf(p, at('inventory-sort-bazaar'))) === 0)
 }
 
+/** The Currencies place beside the price columns (2026-12-17): its rows draw nothing in the four price columns, and the
+ *  default table, Everywhere and Currencies pressed, still fits 1100 px. */
+async function stepCurrencies(p: Page): Promise<void> {
+  await sized(p, 1100)
+  const all = await settle(() => widths(p), (w) => w.over <= 0, { timeoutMs: 5_000 })
+  check('Everywhere, the default columns with the currency rows fit 1100', all.over <= 0, `${all.heads}; over ${String(all.over)}`)
+  await shoot(p, '4-everywhere-prices', 1100)
+  await p.click(at('inventory-place-Currencies'))
+  await settle(() => countOf(p, at('currency-paste-bar')), (n) => n === 1, { timeoutMs: 10_000 })
+  const cur = await settle(() => widths(p), (w) => w.over <= 0, { timeoutMs: 5_000 })
+  check('Currencies pressed, the default table fits 1100', cur.over <= 0, `${cur.heads}; over ${String(cur.over)}`)
+  const prices = await p.$$eval(`${ROW}[data-lane="Currencies"] td[data-testid^="inventory-price-"], ${ROW}[data-lane="Currencies"] td`, (tds) => tds.length)
+  const filled = await p.$$eval(`${ROW}[data-lane="Currencies"]`, (trs) => trs.filter((tr) => [...tr.querySelectorAll('td')].slice(-3).some((td) => (td.textContent ?? '').trim() !== '')).length)
+  check('a currency row draws nothing in Vendor, Manual or Mark', prices > 0 && filled === 0, String(filled))
+  await shoot(p, '5-currencies-prices', 1100)
+  await p.click(at('inventory-place-Currencies'))
+}
+
 async function stepDoors(p: Page): Promise<void> {
   await rowOf(p, 'Crown of Rile').click()
   const title = await p.waitForSelector(at('loot-detail-title'), { timeout: 15_000 }).then((e) => e.textContent(), () => null)
@@ -278,7 +298,7 @@ async function main(): Promise<void> {
         if (m.type() === 'error') errors.push(m.text())
       })
       page.on('pageerror', (e) => errors.push(String(e)))
-      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepDoors] : [tour])
+      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepCurrencies, stepDoors] : [tour])
       check('no renderer console errors', errors.length === 0, errors.slice(0, 3).join(' | '))
       await dumpArtifacts(page, failures.length ? 'inventory-tab-FAIL' : 'inventory-tab-pass')
     } finally {

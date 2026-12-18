@@ -35,6 +35,8 @@ const FIXED_ROW = {
 export interface CarryColumn<R, K extends string> extends FitColumn<R> {
   id: K
   align?: 'right'
+  /** the header's hover, when its label needs one */
+  title?: string
   /** the whole cell, a `<TableCell>` (the name's is the hover card's anchor) */
   draw: (row: R) => ReactNode
 }
@@ -70,12 +72,13 @@ function PadRow({ height, span }: { height: number; span: number }): JSX.Element
  * An item's name with its icon: `shown` verbatim, ` +N` and all (shared/carryAll.ts header). The card is the
  * click-through one (JOS-181; owner ask, 2026-10-03): it opens below the row and takes no pointer events.
  */
-export function CarryNameCell({ shown, item }: { shown: string; item: string }): JSX.Element {
+export function CarryNameCell({ shown, item, children }: { shown: string; item: string; children?: ReactNode }): JSX.Element {
   return (
     <KnownItemTooltip name={item} clickThrough>
       <TableCell sx={{ color: EQ_ITEM_COLORS.name }}>
         <ItemIcon name={item} size={20} inline sx={{ mr: 0.75 }} />
         {shown}
+        {children}
       </TableCell>
     </KnownItemTooltip>
   )
@@ -96,7 +99,7 @@ export function CarryTable<R, K extends string>({ rows, columns, flex, sort, row
             {columns.map((c) =>
               c.sortable === true ? (
                 <SortHeadCell key={c.id} col={c.id} state={sort} align={c.align} testid={`${testId}-sort-${c.id}`}>
-                  {c.label}
+                  {c.title === undefined ? c.label : <span title={c.title}>{c.label}</span>}
                 </SortHeadCell>
               ) : (
                 <TableCell key={c.id}>{c.label}</TableCell>

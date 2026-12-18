@@ -513,7 +513,7 @@ function useProgressCore(opts?: UseProgressOptions): ProgressCore {
   }
 }
 
-/** What the Loot tab's Currencies table reads: the held counts' own currency ledger (not a second fold) and the progress store. */
+/** What the Inventory tab's Currencies read: the held counts' own currency ledger (not a second fold) and the progress store. */
 export function useCurrencyInputs(): { currency: ProgressCore['currency']; progress: ProgressState | null } {
   const { currency, progress } = useProgressCore()
   return { currency, progress }

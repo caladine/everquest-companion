@@ -35,10 +35,8 @@ import {
   filterHeld,
   HELD_COLUMN_LABEL,
   HELD_COLUMNS,
-  heldSortValue,
   isPriceColumn,
   placeName,
-  readHeldColumns,
   SOCKET_LANE,
   type HeldCol,
   type HeldColumn,
@@ -51,15 +49,19 @@ import type { HeldMark, KeepMarks } from './keepMarks'
 import { useHeldItems } from './useHeldItems'
 import { PRICE_EXTRA, PriceCell } from './PriceCell'
 import type { PriceColumn } from '@shared/itemPrice'
+import { CURRENCY_LANE } from '@shared/currencyPlace'
+import { CURRENCY_COLUMNS, INVENTORY_COLUMNS, inventoryColumnLabel, inventorySortValue, isCurrencyColumn, readInventoryColumns, withCurrencyCells, type InventoryCol, type InventoryColumn } from './currencyColumns'
+import { CurrencyPasteBar } from './CurrencyPasteBar'
+import { useCurrencyItems } from './useCurrencyItems'
 
 /** Which columns the table draws: a display choice, kept across restarts. */
 const COLUMNS_KEY = 'eq.inventory.columns'
 
 /** The export's order until a header is pressed, and again on its third press. */
-const SORT: ColumnSortSpec<HeldCol> = {
-  keys: ['name', ...HELD_COLUMNS, 'mark'],
+const SORT: ColumnSortSpec<InventoryCol> = {
+  keys: ['name', ...HELD_COLUMNS, ...CURRENCY_COLUMNS, 'mark'],
   initial: null,
-  natural: namesUpNumbersDown<HeldCol>(['name', 'use', 'where', 'spot', 'slot', 'stats', 'era', 'drops', 'flags', 'mark'])
+  natural: namesUpNumbersDown<InventoryCol>(['name', 'use', 'where', 'spot', 'slot', 'stats', 'era', 'drops', 'flags', 'from', 'mark'])
 }
 
 const RIGHT: ReadonlySet<HeldCol> = new Set(['count', 'ac'])
@@ -129,7 +131,7 @@ const MARKS: readonly { mark: HeldMark; label: string; color: 'success' | 'error
 
 /** Keep and Junk on one row. A socket's content has none: it goes with the item it is in. */
 function MarkButtons({ it, keep }: { it: JudgedItem; keep: KeepMarks }): JSX.Element | null {
-  if (it.lane === SOCKET_LANE) return null
+  if (it.lane === SOCKET_LANE || it.lane === CURRENCY_LANE) return null
   return (
     <>
       {MARKS.map((m) => {
@@ -224,12 +226,16 @@ function useChips(view: HeldView, judged: boolean): { places: CountChip[]; uses:
 }
 
 export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpenLoot: (item: string) => void }): JSX.Element {
-  const { items, ready, exported, judged, keep, setPrice } = useHeldItems()
+  const { items: held, ready, exported, judged, keep, setPrice } = useHeldItems()
+  // the currency window's items and the tokens: a place of their own, counted everywhere (useCurrencyItems.ts)
+  const currencies = useCurrencyItems()
+  const items = useMemo(() => [...held, ...currencies.items], [held, currencies.items])
   const [query, setQuery] = useFilterState('inventory', 'query', '')
   const [place, setPlace] = useFilterState<string | null>('inventory', 'place', null)
   const [use, setUse] = useFilterState<UseFilter | null>('inventory', 'use', null)
   const [stored, setStored] = useRawPref(COLUMNS_KEY)
-  const chosen = useMemo(() => readHeldColumns(stored), [stored])
+  const chosen = useMemo(() => readInventoryColumns(stored), [stored])
+  const picked = chosen ?? DEFAULT_HELD_COLUMNS
   const sort = useColumnSort(TABLE_SORT_KEYS.inventory, SORT)
   const scrollRef = useRef<HTMLDivElement>(null)
   const typed = useDeferredValue(query)
@@ -237,8 +243,13 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
   // A place this export has no rows for (the hoard was closed this time) lists everywhere instead of nothing.
   const here = place !== null && items.some((it) => it.lane === place) ? place : null
   const view = useMemo(() => filterHeld(items, { query: typed, place: here, use }), [items, typed, here, use])
-  const rows = useMemo(() => sortByColumn(view.shown, sort.sort, heldSortValue, (it) => it.name), [view, sort.sort])
-  const columns = useColumns(chosen ?? DEFAULT_HELD_COLUMNS, keep, setPrice)
+  const rows = useMemo(() => sortByColumn(view.shown, sort.sort, inventorySortValue, (it) => it.name), [view, sort.sort])
+  const itemColumns = useColumns(
+    useMemo(() => picked.filter((c): c is HeldColumn => !isCurrencyColumn(c)), [picked]),
+    keep,
+    setPrice
+  )
+  const columns = useMemo(() => withCurrencyCells(itemColumns, picked.filter(isCurrencyColumn), currencies.never), [itemColumns, picked, currencies.never])
   const chips = useChips(view, judged)
   useHistoryScroll('inventory', 'scroll', scrollRef, rows.length > 0)
   const open = useCallback((it: JudgedItem) => onOpenLoot(it.item), [onOpenLoot])
@@ -248,7 +259,7 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
       <AreaTitle title="Inventory" caption="Everything you hold and what each item is for." start={<OriginBack nav={nav} testId="inventory-back" />} />
       {exported && <OutputKindLine kind="inventory" why={EXPORT_WHY} testId="inventory-outputfile" />}
       {ready && !exported && <NoExport />}
-      {exported && (
+      {(exported || currencies.items.length > 0) && (
         <>
           {/* One row each, so a count that grows or a Clear filters that appears moves no button. */}
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, flexShrink: 0 }}>
@@ -268,12 +279,12 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
                 label="Columns"
                 testId="inventory-columns"
                 hint="Which columns the table draws. Every one of them sorts."
-                options={HELD_COLUMNS}
-                optionLabel={(c) => HELD_COLUMN_LABEL[c]}
+                options={INVENTORY_COLUMNS}
+                optionLabel={(c: InventoryColumn) => inventoryColumnLabel(c)}
                 chosen={chosen}
                 fallback={DEFAULT_HELD_COLUMNS}
                 resetLabel="Back to Used for, Where, Count, Vendor and Manual"
-                toggle={(base, c) => toggleInOrder(HELD_COLUMNS, base, c)}
+                toggle={(base, c) => toggleInOrder(INVENTORY_COLUMNS, base, c)}
                 onChange={(next) => setStored(next === null ? null : JSON.stringify(next))}
               />
               <Typography variant="caption" data-testid="inventory-count" sx={{ color: 'text.secondary' }}>
@@ -283,6 +294,7 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
           </Box>
           <CountChips label="Where it is" chips={chips.places} value={here} onPick={setPlace} testId="inventory-place" all={{ label: 'Everywhere', count: view.everywhere }} />
           <CountChips label="What it is for" chips={chips.uses} value={use} onPick={(id) => setUse(id as UseFilter | null)} testId="inventory-use-chip" />
+          {here === CURRENCY_LANE && <CurrencyPasteBar never={currencies.never} />}
           <CarryTable
             testId="inventory"
             rows={rows}

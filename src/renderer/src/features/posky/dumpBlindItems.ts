@@ -43,7 +43,7 @@ export function isDumpBlindItem(name: string): boolean {
  * and the last sentence is the one they act on. Plain dashes, per JOS-106.
  */
 export const DUMP_BLIND_ITEM_NOTE =
-  "Currency isn't in /outputfile inventory: runes count from your log; paste a Currencies screenshot (Loot > Currencies) for motes, or use the pencil."
+  "Currency isn't in /outputfile inventory: runes count from your log; paste a Currencies screenshot (Inventory > Currencies) for motes, or use the pencil."
 
 /**
  * The same fact on the READY tab, where the consequence is a quest that is MISSING rather than a

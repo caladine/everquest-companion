@@ -4,10 +4,11 @@
 // newest export's own. The number is that column's own, so what the log saw come and go since the export counts. Motes, fragments and runes are in no export: the log's own count answers for those.
 
 import { useMemo, type JSX } from 'react'
-import { Typography } from '@mui/material'
+import { Link, Typography } from '@mui/material'
 import { heldLines, heldSlots, heldTotal, unseenStorages, type HeldLine } from '@shared/itemPage'
 import { parseItemName } from '@shared/outputs/inventory'
 import { GameCommand } from '../../../lib/GameCommand'
+import { useCurrenciesLink } from '../../../lib/currenciesLink'
 import { itemCountKey } from '../../../lib/itemName'
 import { useCharacterSheet } from '../../character/useCharacterSheet'
 import type { InventoryRow } from '../../inventory/reconcile'
@@ -43,10 +44,19 @@ function Line({ line, newest }: { line: HeldLine; newest: number | undefined }):
 /** The currency window's items, which no export lists: the log's count, when the Loot tab works one out. */
 function Currency({ row }: { row: InventoryRow | undefined }): JSX.Element {
   const counted = row?.ledger === true
+  const open = useCurrenciesLink()
   return (
     <ItemPanel title={counted ? `You have ${row.net.toLocaleString()}` : 'How many you have'} testId="item-held">
       <Typography variant="caption" sx={SUB_SX}>
-        {counted ? 'Counted from your log: an inventory export never lists these.' : 'An inventory export never lists these. See Loot > Currencies.'}
+        {counted ? 'Counted from your log: an inventory export never lists these.' : 'An inventory export never lists these. See '}
+        {!counted &&
+          (open === null ? (
+            'Inventory > Currencies.'
+          ) : (
+            <Link component="button" variant="caption" onClick={open} data-testid="item-held-currencies" sx={{ verticalAlign: 'baseline' }}>
+              Inventory &gt; Currencies
+            </Link>
+          ))}
       </Typography>
     </ItemPanel>
   )
