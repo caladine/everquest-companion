@@ -4746,6 +4746,22 @@ Traps
 - The item, mob and EoZ caches are gitignored; `|soldby` and ground-spawn text ride in the committed
   extract `scripts/sources/cache/quest-pack/item-where.json`, rewritten when a tree has the cache.
 
+- A QUEST PAGE WITH NO QUEST CATEGORY (2026-12-18, the Beastlord Trial of Cabilis): `Claw of the Spiritual Elder Quest`
+  had a `questTopTable` header and no `[[Category:...]]`, so the delta kept it in the page cache and the tab never had it.
+  `deltaQuests.ts isQuestPageText`: a read page joins the quest list by a quest category OR the header table. Pages
+  already held do not move until edited, so the four held then (that one, Beastlord Patriarch Tests, Aid the Kerrans of
+  Kerra Isle, Patriarch Armor Quest) were moved by hand with the delta's own `foldQuests` / `writeQuestCache` /
+  `writePageCache` (zero requests). Trap: a fresh `scrape:quests` re-list (after deleting `quest-pages.json`) walks
+  categories only and drops such pages again until the wiki files them in a quest category.
+- TRIALS OF CABILIS (Malkil 2026-12-18; `shared/quests/questTrials.ts`): a curated list keyed by wiki page (the wiki has
+  no category for them), the chip `trials` beside Epic quests, a row label and a page chip. "Currently Unknown" is read
+  from the data, never stored: no step yields the trial's reward -> the page's rewards after the last one a step yields,
+  up to it (Warrior: Champion's, Warlord, Pride of the Legion), or the reward alone when the page never names it (Monk
+  Whistling Fists, Shaman Skyiron Cudgel of the Ancients). LAW: a page that links the reward outside its reward list says
+  nothing (its steps may be there unread: the Beastlord page's rule reading had 4 of 45). Drawn after the steps on the
+  quest page only (`QuestWhatToDo` `unknownNote`), not on the Plan page; the quest's step count can still reach "all
+  done" with the reward unknown.
+
 ## Quest overlay (plan D30; requirements/quests.md) — built 2026-12-02, seen in e2e screenshots only
 
 Kind `quests`, off by default, Overlay menu "Quests" (World & loot). Own spot: top-right, left of the
