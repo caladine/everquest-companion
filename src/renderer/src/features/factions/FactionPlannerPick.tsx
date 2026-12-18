@@ -22,6 +22,7 @@ import type { RowDerived } from './factionDerive'
 import type { FactionRowVm } from './useFactionRows'
 import type { RaiseContext } from './useFactionKills'
 import { useFactionWays, waysOf } from './FactionWaysList'
+import { plannableWays } from '@shared/factionLogWays'
 
 /** What MUI hands `renderOption`, with its `any`-typed `key` pinned to what it actually is. */
 type OptionProps = HTMLAttributes<HTMLLIElement> & { key: Key }
@@ -88,14 +89,15 @@ export default function FactionPlannerPick(p: PlannerPickProps): JSX.Element {
     [rows, derived, killCounts, target.faction]
   )
   const ways = useFactionWays({ name: target.faction, toMax: row?.toMax ?? 0, work: row === undefined ? null : (derived.get(row.id)?.work ?? null), raise })
-  const wayOpts = useMemo(() => plannerWayOptions(ways, target), [ways, target])
+  // a kill only the player's log saw has no wiki page to plan from: the planner offers the wiki's ways
+  const wayOpts = useMemo(() => plannerWayOptions(plannableWays(ways), target), [ways, target])
   // both lists always hold the target (plannerFactionOptions / plannerWayOptions keep it); the fallbacks only satisfy the types
   const faction = factions.find((o) => sameFaction(o.faction, target.faction)) ?? { faction: target.faction, ways: 0 }
   const way = wayOpts.find((w) => isPlannedWay(w, target)) ?? bareWay(target)
   const pickFaction = (f: string): void => {
     const r = rowOf(rows, f)
     if (r === undefined) return
-    const next = plannerBestTarget(r.name, waysOf({ name: r.name, toMax: r.toMax, work: derived.get(r.id)?.work ?? null, raise }))
+    const next = plannerBestTarget(r.name, plannableWays(waysOf({ name: r.name, toMax: r.toMax, work: derived.get(r.id)?.work ?? null, raise })))
     if (next !== undefined) onPlan(next)
   }
   return (

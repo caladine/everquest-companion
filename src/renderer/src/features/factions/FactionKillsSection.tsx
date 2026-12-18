@@ -7,7 +7,9 @@
 // on the quest receipt's line (red/green, free losses dimmed; owner, 2026-12-04). A click opens the family's mobs (FactionKillMobs.tsx). Best first until a header is
 // clicked (costing nothing you care about, then gain, then level: the Quests tab fold's order); the best 10
 // families, then "Show all N". "No loss I care about" filters these too; "Around my level" (off by default)
-// keeps the mobs within 5 levels of the level the log last stated.
+// keeps the mobs within 5 levels of the level the log last stated. The kills the player's own log saw raise the faction
+// that no wiki page lists are rows too, "seen in your log" (shared/factionLogWays.ts `killRowsWithLog`), so this table,
+// its count on the switch and the Best ways list name the same kills (review, 2026-12-17).
 
 import { type JSX, useMemo, useState } from 'react'
 import { Box, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
@@ -21,7 +23,9 @@ import FactionKillMobs, { levelText } from './FactionKillMobs'
 import { HitList } from './FactionReceipt'
 import { ShowAllButton } from '../../components/ShowAllButton'
 import { type WorkPanelLinks } from './FactionWorkPanel'
-import { killsOf, type RaiseContext } from './useFactionKills'
+import { killsOf, logKillsOf, type RaiseContext } from './useFactionKills'
+import { killRowsWithLog, wikiMobKeys } from '@shared/factionLogWays'
+import { LogSeenChip, LogSeenNote } from './FactionLogSeen'
 import { FilterChip } from '../../components/FilterChip'
 
 /** How many families the table shows before "Show all N" (owner, 2026-12-04: the best 10). */
@@ -60,8 +64,10 @@ function ZonesCell({ zones }: { zones: readonly string[] }): JSX.Element {
   )
 }
 
-function GroupRow({ g, open, onToggle, links }: { g: KillGroup; open: boolean; onToggle: () => void; links: WorkPanelLinks }): JSX.Element {
+function GroupRow({ g, open, onToggle, links, faction }: { g: KillGroup; open: boolean; onToggle: () => void; links: WorkPanelLinks; faction: string }): JSX.Element {
   const Chevron = open ? KeyboardArrowUpIcon : KeyboardArrowDownIcon
+  // a family of one says what the player's log saw of its kill (a mob only the log knows is always one)
+  const only = g.kills.length === 1 ? g.kills[0] : undefined
   return (
     <>
       <TableRow
@@ -78,9 +84,11 @@ function GroupRow({ g, open, onToggle, links }: { g: KillGroup; open: boolean; o
         <TableCell sx={{ ...CELL, color: g.clean ? 'success.main' : 'text.secondary', fontWeight: 600, whiteSpace: 'nowrap', textAlign: 'right' }}>{g.gain}</TableCell>
         <TableCell sx={CELL}>
           <Chevron sx={{ fontSize: 16, verticalAlign: 'text-bottom', mr: 0.5, opacity: open ? 1 : 0.5 }} />
+          {only?.logOnly === true && only.seen !== undefined && <LogSeenChip seen={only.seen} faction={faction} />}
           <Box component="span" title={g.byRace ? undefined : 'no race on its wiki page: a family of one'}>
             {g.label}
           </Box>
+          {only?.seen !== undefined && <LogSeenNote seen={only.seen} />}
         </TableCell>
         <TableCell sx={{ ...CELL, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{g.kills.length}</TableCell>
         <TableCell sx={{ ...CELL, whiteSpace: 'nowrap', color: 'text.secondary' }}>{levelText(g.lo, g.hi)}</TableCell>
@@ -94,7 +102,7 @@ function GroupRow({ g, open, onToggle, links }: { g: KillGroup; open: boolean; o
       {open && (
         <TableRow>
           <TableCell colSpan={COLUMNS} sx={{ p: 0 }}>
-            <FactionKillMobs kills={g.kills} links={links} />
+            <FactionKillMobs kills={g.kills} links={links} faction={faction} />
           </TableCell>
         </TableRow>
       )}
@@ -134,7 +142,12 @@ export default function FactionKillsSection({ faction, ctx, links }: { faction: 
   const [all, setAll] = useState(false)
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const raw = killsOf(ctx.index, faction)
-  const groups = useMemo(() => groupKills(factionKillRows(raw, ctx.care, ctx.filters), ctx.raceOf), [raw, ctx.care, ctx.filters, ctx.raceOf])
+  const log = logKillsOf(ctx.log, faction)
+  // the wiki's kills, then the log's own (shared/factionLogWays.ts): the same rows the Ways list and the count read
+  const groups = useMemo(
+    () => groupKills(killRowsWithLog(factionKillRows(raw, ctx.care, ctx.filters), { log, wikiMobs: wikiMobKeys(raw), care: ctx.care, clean: ctx.filters.clean }), ctx.raceOf),
+    [raw, log, ctx.care, ctx.filters, ctx.raceOf]
+  )
   const sorted = useMemo(() => sortByColumn(groups, state.sort, killGroupSortValue, (g) => g.label), [groups, state.sort])
   const toggle = (key: string): void =>
     setOpen((cur) => {
@@ -151,7 +164,7 @@ export default function FactionKillsSection({ faction, ctx, links }: { faction: 
       <AroundSwitch ctx={ctx} />
       {groups.length === 0 ? (
         <Typography variant="caption" data-testid="factions-kills-empty" sx={{ color: 'text.secondary', display: 'block', py: 0.5 }}>
-          {emptyWords(raw.length, ctx)}
+          {emptyWords(raw.length + log.length, ctx)}
         </Typography>
       ) : (
         <>
@@ -168,7 +181,7 @@ export default function FactionKillsSection({ faction, ctx, links }: { faction: 
             </TableHead>
             <TableBody>
               {(all ? sorted : sorted.slice(0, GROUP_CAP)).map((g) => (
-                <GroupRow key={g.key} g={g} open={open.has(g.key)} onToggle={() => toggle(g.key)} links={links} />
+                <GroupRow key={g.key} g={g} open={open.has(g.key)} onToggle={() => toggle(g.key)} links={links} faction={faction} />
               ))}
             </TableBody>
           </Table>

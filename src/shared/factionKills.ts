@@ -26,6 +26,7 @@ import { byRaiseBest, levelSpan, onePerName, type RaiseKill } from './quests/que
 import { factionNameKey } from './outputs/factions'
 import { factionSquash, isIgnored } from './quests/questMarks'
 import type { SortValue } from './tableSort'
+import type { WaySeen } from './factionWays'
 
 /** The bottom of the scale: a faction there cannot fall further, so a loss on it costs nothing. */
 const FLOOR = -2000
@@ -94,6 +95,10 @@ export interface FactionKill extends Omit<RaiseKill, 'hits'> {
   sides: KillSide[]
   /** how many of its losses land on a faction you care about */
   losses: number
+  /** what the player's own log saw of this kill raising the faction (shared/factionLogWays.ts) */
+  seen?: WaySeen
+  /** no wiki page lists it: only the player's log saw the kill raise the faction */
+  logOnly?: true
 }
 
 const signed = (n: number): string => (n > 0 ? `+${String(n)}` : n < 0 ? `−${String(-n)}` : '0')
