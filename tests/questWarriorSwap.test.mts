@@ -34,11 +34,22 @@ function lastSteps() {
   return steps.slice(-3)
 }
 
+// Intent kept: the page's last three steps are still the make / split / join combines in the Red Scabbard (the graph
+// reads the swap from them). Checked by what each step takes and gives, not its wording: the wiki and the quest review
+// reword it ("in the Red Scabbard" became "in Red Scabbard", 2026-12-18, rev 210889).
 test('the page still states the three combines (the data is unchanged; the graph reads the swap)', () => {
   const [make, split, join] = lastSteps()
-  assert.match(make.text, /^Combine both hilts and both blades in Red Scabbard/)
-  assert.match(split.text, /^Combine Jagged Blade of War in the Red Scabbard/)
-  assert.match(join.text, /^Combine Blade of Strategy and Blade of Tactics in the Red Scabbard/)
+  const takes = (x: QuestStep): string[] => [...(x.needs ?? []).map((n) => n.item), ...(x.container ? [x.container] : [])].sort()
+  for (const x of [make, split, join]) {
+    assert.equal(x.kind, 'craft', x.text)
+    assert.match(x.text, /^Combine .*Red Scabbard/, x.text)
+    assert.ok(takes(x).includes('Red Scabbard'), x.text)
+  }
+  assert.deepEqual(make.receives, ['Jagged Blade of War'])
+  assert.deepEqual(takes(split), ['Jagged Blade of War', 'Red Scabbard'])
+  assert.deepEqual([...(split.receives ?? [])].sort(), ['Blade of Strategy', 'Blade of Tactics'])
+  assert.deepEqual(takes(join), ['Blade of Strategy', 'Blade of Tactics', 'Red Scabbard'])
+  assert.deepEqual(join.receives, ['Jagged Blade of War'])
 })
 
 test('the last node is combine 1, the Jagged Blade of War: no Kargek Redblade final turn-in', () => {

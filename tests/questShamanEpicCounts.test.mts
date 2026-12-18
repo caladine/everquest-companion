@@ -64,8 +64,17 @@ for (const combine of [false, true]) {
 
   test(`Warrior Epic Quest (${mode}): the Red Scabbard chain is asked once and the last node is combine 1`, () => {
     const g = graphOf('Warrior Epic Quest', combine)
-    // the only count the page states: "two(2) Rebreathers"
-    assert.deepEqual(multiples(g), ['i:rebreather ×2'])
+    // Intent kept: nothing on the chain is asked more than once unless the page states that count (it once read
+    // "i:rebreather ×2", the "two(2) Rebreathers" of Option 2; the 2026-12-18 review marks Option 2 optional, so the graph
+    // drops it). Each multiple must match a count a step states; the Red Scabbard and its hand-ins stay at one.
+    const stated = new Map<string, number>()
+    for (const s of FULL.details['Warrior Epic Quest']?.steps ?? []) {
+      for (const x of [...(s.needs ?? []), ...(s.gives ?? [])]) if ((x.count ?? 1) > 1) stated.set(`i:${x.item.toLowerCase()}`, x.count ?? 1)
+    }
+    for (const n of g.nodes.filter((x) => x.kind !== 'gate' && x.need > 1)) assert.equal(n.need, stated.get(n.key), `${n.key} ×${String(n.need)}`)
+    for (const k of ['i:red scabbard', 'i:tenal`s note to kargek', 'i:spiroc wingblade', 'i:totem of the freezing war', "i:redblade's legacy"]) {
+      assert.equal(must(g.byKey, k).need, 1, k)
+    }
     const root = must(g.byKey, 'r:Warrior Epic Quest')
     assert.equal(root.kind, 'combine')
     assert.equal(root.item, 'Jagged Blade of War')

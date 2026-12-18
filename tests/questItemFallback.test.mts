@@ -27,10 +27,10 @@ const FULL = hydrateQuestPack(REAL)
 const CAT = new Map<string, QuestEntry>(REAL.quests.map((x) => [x.page, x as QuestEntry]))
 const PAGE = 'Warrior Epic Quest'
 
-function warriorEpic() {
+function warriorEpic(everyWay = false) {
   const q = must(CAT, PAGE)
   const evidence = buildQuestEvidence({ held: {}, turnIns: [], loot: [], standings: {}, itemKey: questCountKey })
-  return buildQuestGraph({ quests: [q], catalog: (p) => CAT.get(p), details: FULL.details, items: FULL.items, npcs: FULL.npcs, inPlan: new Set([PAGE]), progress: { ticks: {}, plan: [PAGE], pins: [] }, evidence, options: { countKey: questCountKey } })
+  return buildQuestGraph({ quests: [q], catalog: (p) => CAT.get(p), details: FULL.details, items: FULL.items, npcs: FULL.npcs, inPlan: new Set([PAGE]), progress: { ticks: {}, plan: [PAGE], pins: [] }, evidence, options: { countKey: questCountKey, everyWay } })
 }
 
 const itemNode = (g: ReturnType<typeof warriorEpic>, item: string) => {
@@ -98,8 +98,11 @@ test('a quest page zone wins over the item data; the item data answers what the 
   assert.deepEqual(itemStepSource({ item: 'Keg of Vox Tail Ale' }, items, {}), { who: 'a clockwork merchant', zone: "Ak'Anon" })
 })
 
+// The Keg's buy step is Option 2 of the Ancient Sword Blade, which the quest review marks optional since the 2026-12-18
+// delta (rev 210889), and the other way (kill Denken) is the one shown: the step is read from the graph nothing is left
+// out of (`everyWay`). Intent kept: the buy step's sources and card.
 test('a buy step lists who sells it, with zones and locs, and its card says At: the first merchant', () => {
-  const g = warriorEpic()
+  const g = warriorEpic(true)
   const keg = itemNode(g, 'Keg of Vox Tail Ale')
   const get = questGetSources(keg, FULL.items)
   assert.equal(get?.title, 'Sold by')
