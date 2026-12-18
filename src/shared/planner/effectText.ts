@@ -84,31 +84,34 @@ function limitSeconds(limits: readonly string[], name: string): number | null {
   return null
 }
 
+/** Which spells a focus touches, by its type and duration limits: "DoTs only (24s+)", "instant only". */
+function kindWords(limits: readonly string[]): string | null {
+  const has = (re: RegExp): boolean => limits.some((l) => re.test(l))
+  const minDur = limitSeconds(limits, 'Min Duration') ?? 0
+  const instant = limitSeconds(limits, 'Max Duration') === 0
+  if (has(/^Limit Type:\s*Detrimental/i)) {
+    if (minDur > 0) return `DoTs only (${String(minDur)}s+)`
+    return instant ? 'direct damage only' : 'detrimental only'
+  }
+  if (has(/^Limit Type:\s*Beneficial/i)) {
+    if (instant) return 'instant only'
+    return minDur > 0 ? `buffs only (${String(minDur)}s+)` : 'beneficial only'
+  }
+  return instant ? 'instant only' : null
+}
+
 /** The limits a player chooses a focus by, in a few words each. Exclusions are left out. */
 function limitWords(limits: readonly string[]): string[] {
-  const has = (re: RegExp): boolean => limits.some((l) => re.test(l))
-  const minDur = limitSeconds(limits, 'Min Duration')
-  const maxDur = limitSeconds(limits, 'Max Duration')
   const out: string[] = []
-  if (has(/^Limit Type:\s*Detrimental/i)) {
-    if (minDur !== null && minDur > 0) out.push(`DoTs only (${String(minDur)}s+)`)
-    else if (maxDur === 0) out.push('direct damage only')
-    else out.push('detrimental only')
-  } else if (has(/^Limit Type:\s*Beneficial/i)) {
-    if (maxDur === 0) out.push('instant only')
-    else if (minDur !== null && minDur > 0) out.push(`buffs only (${String(minDur)}s+)`)
-    else out.push('beneficial only')
-  } else if (maxDur === 0) {
-    out.push('instant only')
-  }
+  const kind = kindWords(limits)
+  if (kind !== null) out.push(kind)
   const resist = limits.map((l) => /^Limit Resist:\s*([A-Za-z]+)\s*$/i.exec(l)?.[1]).find((r) => r !== undefined)
   if (resist !== undefined) out.push(`${resist.toLowerCase()} spells only`)
-  if (has(/^Limit Effect:\s*Summon (Skeleton )?Pet/i)) out.push('pet summons only')
+  if (limits.some((l) => /^Limit Effect:\s*Summon (Skeleton )?Pet/i.test(l))) out.push('pet summons only')
   const cast = limitSeconds(limits, 'Min Casting Time')
   if (cast !== null && cast > 0) out.push(`casts of ${String(cast)}s+`)
-  const lvl = /^Limit Max Level:\s*(\d+)/i
   for (const l of limits) {
-    const m = lvl.exec(l)
+    const m = /^Limit Max Level:\s*(\d+)/i.exec(l)
     if (m !== null) out.push(`spells to L${m[1]}`)
   }
   return out
