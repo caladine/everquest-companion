@@ -11,6 +11,7 @@ import type { ClassAbbr } from '../src/shared/classCombo'
 import { readClassPin, withClassPin, withoutClassPin, type GearClassPins } from '../src/renderer/src/features/gear/areaMemory'
 import { petSlotCount } from '../src/shared/pets/petFacts'
 import { petSetup } from '../src/shared/pets/petSetup'
+import { movedTo, pickMeansFollow, seenOf, showDetected, withClasses, withSeen, withoutSeen } from '../src/renderer/src/features/pets/petClassPick'
 
 const DETECTED: ClassAbbr[] = ['RNG', 'WIZ', 'MAG']
 const malkil = { name: 'Malkil', server: 'legends' }
@@ -79,4 +80,55 @@ test('the hand-set classes move the Pet Den`s own inputs: the slot count and the
   assert.equal(petSlotCount(byHand), 5, 'set by hand WAR/MNK/SHM: 4 base + SHM 1')
   const rankOf = (): number | undefined => undefined
   assert.deepEqual(petSetup(['shm'], byHand, 50, rankOf).rule.mine, ['WAR', 'MNK', 'SHM'], 'the class rule reads the hand-set classes')
+})
+
+// ---- round 2, the owner's answers (2026-12-18) ----
+
+test('"show classes using, and show detected classes only if they differ"', () => {
+  assert.equal(showDetected(DETECTED, DETECTED), false, 'following detection: one line')
+  assert.equal(showDetected(['MAG', 'RNG', 'WIZ'], DETECTED), false, 'the same classes in another order: no line')
+  assert.equal(showDetected(['WAR', 'MNK', 'SHM'], DETECTED), true, 'set by hand to others: Detected shows')
+  assert.equal(showDetected(['MAG'], []), false, 'detection knows no loadout: nothing to show')
+})
+
+test('an empty pick goes back to the detected classes, like Use detected classes', () => {
+  assert.equal(pickMeansFollow([]), true)
+  assert.equal(pickMeansFollow(['MAG']), false)
+})
+
+test('"always prompt if we detect something different after that point"', () => {
+  // The loadout detected when the pick was made is the record; the same detection never asks.
+  assert.equal(movedTo(true, DETECTED, DETECTED), null)
+  assert.equal(movedTo(true, ['WIZ', 'MAG', 'RNG'], DETECTED), null, 'order does not count as a change')
+  // Detection moves: the prompt offers the new classes.
+  const swapped: ClassAbbr[] = ['RNG', 'WIZ', 'ENC']
+  assert.equal(movedTo(true, DETECTED, swapped), swapped)
+  // Nothing detected when the pick was made, a loadout detected since: that is a change too.
+  assert.equal(movedTo(true, [], DETECTED), DETECTED)
+  // Following detection, no record, or detection lost: nothing to ask.
+  assert.equal(movedTo(false, DETECTED, swapped), null)
+  assert.equal(movedTo(true, null, swapped), null)
+  assert.equal(movedTo(true, DETECTED, []), null)
+})
+
+test('Keep mine holds until the NEXT detection change; Use detected forgets the record', () => {
+  const swapped: ClassAbbr[] = ['RNG', 'WIZ', 'ENC']
+  let seen = withSeen(null, 'Malkil', DETECTED)
+  seen = withSeen(seen, 'Twink', ['DRU'])
+  assert.equal(movedTo(true, seenOf(seen, 'Malkil'), swapped), swapped, 'asked')
+  // Keep mine: the record becomes today's detection, so the same detection asks no more...
+  seen = withSeen(seen, 'Malkil', swapped)
+  assert.equal(movedTo(true, seenOf(seen, 'Malkil'), swapped), null)
+  // ...and the next change asks again.
+  const again: ClassAbbr[] = ['RNG', 'WIZ', 'NEC']
+  assert.equal(movedTo(true, seenOf(seen, 'Malkil'), again), again)
+  // Use detected drops this character's record only.
+  assert.deepEqual(withoutSeen(seen, 'Malkil'), { Twink: ['DRU'] })
+  assert.equal(withoutSeen(withSeen(null, 'Malkil', DETECTED), 'Malkil'), null, 'nothing left: the key is removed')
+})
+
+test('the wanted focus card reads the hand-set classes, the rest of its loadout kept', () => {
+  const base = { classes: DETECTED, deity: 'Tunare' }
+  assert.equal(withClasses(base, null), base, 'following detection: the same object')
+  assert.deepEqual(withClasses(base, ['WAR', 'MNK', 'SHM']), { classes: ['WAR', 'MNK', 'SHM'], deity: 'Tunare' })
 })

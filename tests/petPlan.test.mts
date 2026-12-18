@@ -199,6 +199,18 @@ test('Lore Equipped: the pet wears one copy, so two copies never fill both hands
   assert.deepEqual(picks.map((p) => p.slot).sort(), ['PRIMARY', 'SECONDARY'])
 })
 
+test('LORE IS PER HOLDER: a copy you wear never keeps the pet from its own (owner, 2026-12-18)', () => {
+  // "lore pertains to the player and pet seperately, each can contain a single lore item themselves".
+  // The pet's own copy and yours: the pet keeps one, and the copy on you is not counted against it.
+  const FISTS = withExtra(row('Lore Fists', ['HANDS'], ['MNK', 'WAR'], { DMG: 20, DELAY: 20 }), { skill: 'Hand to Hand', flags: ['Lore Equipped'] })
+  const onPet: PetCandidate = { ...cand(FISTS, 'On your pet'), onPet: true }
+  const yours = cand(FISTS, 'Worn: Hands', true)
+  const picks = petPlan({ pool: [onPet, yours], slots: 4, mode: 'damage', ctx })
+  assert.equal(picks.filter((p) => p.cand.row.name === 'Lore Fists').length, 1, 'one copy on the pet')
+  // Yours alone: the pet may take it too; nothing refuses a Lore item because you hold one.
+  assert.equal(petPlan({ pool: [yours], slots: 4, mode: 'damage', ctx }).filter((p) => p.cand.row.name === 'Lore Fists').length, 1)
+})
+
 test('haste does not add up: the highest worn haste counts', () => {
   const a = damageValue([{ slot: 'WAIST', row: BELT }], ctx)
   const both = damageValue([{ slot: 'WAIST', row: BELT }, { slot: 'PRIMARY', row: MONSOON }], ctx)

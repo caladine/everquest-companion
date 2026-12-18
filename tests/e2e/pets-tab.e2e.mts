@@ -11,7 +11,10 @@
  *   - the plan card draws, and the pet picker reaches it;
  *   - the check survives a reload;
  *   - classes set by hand (Malkil, 2026-12-18): a pick in the loadout line's picker moves the slot
- *     count, says "Classes set by hand", survives a reload, and "Use detected classes" goes back;
+ *     count, says "Classes set by hand", survives a reload in the session, and "Use detected classes"
+ *     or emptying the picker goes back; at the end, a /who that changes the detected loadout after a
+ *     pick asks "Detected classes changed to ... Use them?", Keep mine holds until the next change,
+ *     Use detected goes back (owner, 2026-12-18);
  *   - the gear index reaches the pet wishlist;
  *   - an out-link opens its tab (Pet buffs to Buffs) and the nav brings the Pet Den back;
  *   - the Pet facts section draws, and its level slider changes the pet spell;
@@ -157,9 +160,8 @@ async function stepClassesByHand(p: Page): Promise<void> {
   const slotsText = (): Promise<string> => p.$eval('[data-testid="pets-slots"]', (el) => (el as HTMLElement).innerText).catch(() => '')
   if (!check('the loadout line holds a class picker', await appears(p, PICK, 15_000))) return
   check('following detection, nothing says set by hand', (await countOf(p, BYHAND)) === 0)
+  check('following detection, no second "Detected:" line (owner: only if they differ)', (await countOf(p, '[data-testid="pets-classes-detected"]')) === 0)
   const before = await slotsText()
-  const detected = await p.$eval('[data-testid="pets-classes-detected"]', (el) => (el as HTMLElement).innerText).catch(() => '')
-  check('the detected loadout is in view', detected.startsWith('Detected:'), detected)
   await clearPicks(p, PICK)
   await pickIn(p, PICK, 'Magician')
   const slots = await settle(slotsText, (t) => t.startsWith('7 pet slots'), { timeoutMs: 8_000 })
@@ -167,12 +169,53 @@ async function stepClassesByHand(p: Page): Promise<void> {
   check('the line says "Classes set by hand"', (await settle(() => countOf(p, BYHAND), (n) => n === 1, { timeoutMs: 8_000 })) === 1)
   await p.reload()
   if (!(await openTab(p))) return
-  check('the classes set by hand survive a reload', (await settle(() => countOf(p, BYHAND), (n) => n === 1, { timeoutMs: 15_000 })) === 1)
+  check('the classes set by hand survive a reload in the same session', (await settle(() => countOf(p, BYHAND), (n) => n === 1, { timeoutMs: 15_000 })) === 1)
   check('...and still count', (await settle(slotsText, (t) => t.startsWith('7 pet slots'), { timeoutMs: 8_000 })).startsWith('7 pet slots'))
   await p.click('[data-testid="pets-classes-reset"]')
   check('Use detected classes drops the label', (await settle(() => countOf(p, BYHAND), (n) => n === 0, { timeoutMs: 8_000 })) === 0)
   const after = await settle(slotsText, (t) => t === before, { timeoutMs: 8_000 })
   check('...and the slot count is the detected one again', after === before, `${before} -> ${after}`)
+  // Emptying the picker is the same as Use detected classes (owner's simple rule, 2026-12-18).
+  await pickIn(p, PICK, 'Magician')
+  check('picked again', (await settle(() => countOf(p, BYHAND), (n) => n === 1, { timeoutMs: 8_000 })) === 1)
+  await clearPicks(p, PICK)
+  check('emptying the picker follows detection again', (await settle(() => countOf(p, BYHAND), (n) => n === 0, { timeoutMs: 8_000 })) === 0)
+  // Click off the picker, as a player's next click does. Left focused here, the wish card's era chip
+  // hung on its click four steps later (2026-12-18; the menu opened fine right after this, and after a
+  // section round trip, so it was not reproduced as a player's path; BRANCH_NOTES "Classes set by hand").
+  await p.click('[data-testid="pets-slots"]')
+}
+
+/**
+ * A detection change after a pick asks (owner, 2026-12-18: "always prompt if we detect something different
+ * after that point"). Last in the spec: the /who rows it plays change the loadout every other step reads.
+ */
+async function stepClassesMoved(p: Page, log: FixtureLog): Promise<void> {
+  const PICK = '[data-testid="pets-class-pick"]'
+  const MOVED = '[data-testid="pets-classes-moved"]'
+  const BYHAND = '[data-testid="pets-classes-byhand"]'
+  const textOf = (sel: string): Promise<string> => p.$eval(sel, (el) => (el as HTMLElement).innerText).catch(() => '')
+  await p.click('[data-testid="pets-section-gear"]')
+  if (!check('the class picker is back on Gear', await appears(p, PICK, 15_000))) return
+  await clearPicks(p, PICK)
+  await pickIn(p, PICK, 'Magician')
+  check('set by hand before the change', (await settle(() => countOf(p, BYHAND), (n) => n === 1, { timeoutMs: 8_000 })) === 1)
+  check('no prompt while detection has not moved', (await countOf(p, MOVED)) === 0)
+  log.append('[50 PAL/MNK/ENC] Primitive (Dark Elf)  ZONE: East Freeport (freportn)')
+  const asked = await settle(() => textOf(MOVED), (t) => t.includes('Detected classes changed to PAL / MNK / ENC. Use them?'), { timeoutMs: 30_000 })
+  check('a /who with other classes asks, in the owner`s words', asked.includes('Detected classes changed to PAL / MNK / ENC. Use them?'), asked)
+  const detected = await textOf('[data-testid="pets-classes-detected"]')
+  check('the Detected line shows now that it differs', detected.includes('PAL / MNK / ENC'), detected)
+  await p.click('[data-testid="pets-classes-moved-keep"]')
+  check('Keep mine puts the prompt away', (await settle(() => countOf(p, MOVED), (n) => n === 0, { timeoutMs: 8_000 })) === 0)
+  check('...and keeps the classes set by hand', (await countOf(p, BYHAND)) === 1)
+  log.append('[50 PAL/MNK/SHM] Primitive (Dark Elf)  ZONE: East Freeport (freportn)')
+  const again = await settle(() => textOf(MOVED), (t) => t.includes('PAL / MNK / SHM'), { timeoutMs: 30_000 })
+  check('the next detection change asks again', again.includes('Detected classes changed to PAL / MNK / SHM. Use them?'), again)
+  await p.click('[data-testid="pets-classes-moved-use"]')
+  check('Use detected follows detection', (await settle(() => countOf(p, BYHAND), (n) => n === 0, { timeoutMs: 8_000 })) === 0 && (await countOf(p, MOVED)) === 0)
+  const slots = await settle(() => textOf('[data-testid="pets-slots"]'), (t) => t.startsWith('5 pet slots'), { timeoutMs: 8_000 })
+  check('...and counts the detected loadout: 4 base + SHM 1', slots.startsWith('5 pet slots'), slots)
 }
 
 async function stepWishAndLinks(p: Page): Promise<void> {
@@ -434,6 +477,7 @@ async function main(): Promise<void> {
         await stepExaltations(page)
         await stepEraChips(page)
         await stepPetSockets(page, log)
+        await stepClassesMoved(page, log)
       }
       check('no renderer console errors', errors.length === 0, errors.slice(0, 3).join(' | '))
       await dumpArtifacts(page, failures.length ? 'pets-tab-FAIL' : 'pets-tab-pass')
