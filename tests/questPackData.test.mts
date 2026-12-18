@@ -164,7 +164,9 @@ test('the three files stay inside their size budget', () => {
   // (435 overrides, most adding steps where the rules read none): docs/community/audits/2026-12-02-quest-data.md, "Size".
   // 3,821,264 on 2026-12-08 when the row cap went per era (`capPerEra`: 1,885 rows a later release can lift, half
   // Velious; questItems.json's packed, shipped form 356,938 -> 417,935 bytes).
-  assert.ok(bytes.reduce((a, b) => a + b, 0) < 4_000_000, `quest pack is ${String(bytes.reduce((a, b) => a + b, 0))} bytes`)
+  // 3,996,824 on the trunk before the 2026-12-18 delta (4,776 pages changed, 9 overrides re-read) took it to
+  // 4,012,389: the wiki grows, so the budget moved to 4,250,000; a jump past it is still a pack-build change to look at.
+  assert.ok(bytes.reduce((a, b) => a + b, 0) < 4_250_000, `quest pack is ${String(bytes.reduce((a, b) => a + b, 0))} bytes`)
 })
 
 
