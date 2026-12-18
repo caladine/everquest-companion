@@ -48,6 +48,7 @@
 import type { GearRow } from '../../../../shared/planner/gear'
 import { scaleGearStat } from '../../../../shared/planner/gearScale'
 import { upgradeStateForTier } from '../../../../shared/itemUpgrade'
+import { AMPLIFICATION_SOCKET_INDEX } from '../../../../shared/planner/inventorySlots'
 import { IN_COLLECTION, ownedNote } from '../../../../shared/owned'
 import {
   ownershipForLootName,
@@ -238,9 +239,12 @@ const wornHaste = (row: GearRow | undefined): number => row?.worn?.stats?.HASTE 
  * that number is scaled to the ` +N` the dump printed (`scaleGearStat`, the flat rule — the same
  * floor `itemUpgrade.ts upgradeStateForTier` takes: the tier its name states, no banked fraction). A worn
  * item the corpus does not know, or one stating no haste line, contributes nothing (law 1).
- * A worn effect's haste counts too (`wornHaste`).
+ * A worn effect's haste counts too (`wornHaste`). A worn +11 whose Amplification slot holds an exaltation (its
+ * `-Slot11` socket row, `amplifiedLines`) reads amplified: Belt of the Four Winds +11 is 57%, not 52% (itemUpgrade.ts
+ * "HASTE TAKES 10% OF ITS +11 VALUE").
  */
 export function equippedHaste(entries: readonly OwnershipEntry[], byKey: ReadonlyMap<string, GearRow>): number {
+  const amplified = amplifiedLines(entries)
   let best = 0
   for (const [key, rows] of entries) {
     const item = byKey.get(key)
@@ -250,10 +254,31 @@ export function equippedHaste(entries: readonly OwnershipEntry[], byKey: Readonl
     if (haste === undefined && worn <= 0) continue
     for (const row of rows) {
       if (row.place !== 'equipped') continue
-      best = Math.max(best, haste === undefined ? 0 : scaleGearStat('HASTE', haste, upgradeStateForTier(fixed ? 0 : row.tier)), worn)
+      const state = upgradeStateForTier(fixed ? 0 : row.tier, !fixed && amplified.has(row.line))
+      best = Math.max(best, haste === undefined ? 0 : scaleGearStat('HASTE', haste, state), worn)
     }
   }
   return best
+}
+
+/**
+ * The dump lines of the EQUIPPED items whose Amplification slot holds an exaltation: an exaltation row at
+ * `<location>-Slot11` (inventorySlots.ts `AMPLIFICATION_SOCKET_INDEX`) belongs to the nearest equipped row above it at
+ * `<location>` (two worn rings share one location; the dump prints a socket under its item). Empty slots are no row.
+ */
+function amplifiedLines(entries: readonly OwnershipEntry[]): Set<number> {
+  const suffix = `-Slot${String(AMPLIFICATION_SOCKET_INDEX)}`
+  const all: OwnershipRow[] = []
+  for (const [, rows] of entries) all.push(...rows)
+  const out = new Set<number>()
+  for (const socket of all) {
+    if (!socket.exaltation || socket.containment !== 'socket' || !socket.location.endsWith(suffix)) continue
+    const host = socket.location.slice(0, -suffix.length)
+    let parent: OwnershipRow | undefined
+    for (const r of all) if (r.place === 'equipped' && r.location === host && r.line < socket.line && (parent === undefined || r.line > parent.line)) parent = r
+    if (parent !== undefined) out.add(parent.line)
+  }
+  return out
 }
 
 // ---- the words ------------------------------------------------------------------------------

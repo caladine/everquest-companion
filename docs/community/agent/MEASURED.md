@@ -299,7 +299,16 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
   Wu's Fist amplified (owner's window again, 2026-12-15): DMG 36, Delay 22, Dmg Bon 13, Ratio 1.636, SV Void 2, as
   built. Built (`itemUpgrade.ts amplification`, branch `amplified-stats-1215`). Still open: host vs donor base
   (every window holds the item's own exaltation), floor vs round (no fraction above .4 seen: 2.4, 3.2, 8.4), a
-  shrinking penalty, regens, Haste, a stated SV Void. The Rod's window reads Class: MAG (page NEC WIZ MAG ENC):
+  shrinking penalty, regens, a stated SV Void.
+  **Haste takes 10% of its +11 value** (2026-12-18, the owner's Belt of the Four Winds, two windows; page AC 5,
+  STR/STA +12, AGI/DEX +6, SV Magic +5, Haste +41%, WT 2.0): +11 Amplification EMPTY AC 16, Haste 52%, STR/STA 25,
+  AGI/DEX 17, SV Magic 16, SV Void 11, Weight 0.1; with its own exaltation AC 17, Haste 57%, STR/STA "25 +2", AGI/DEX
+  "17 +1", SV Magic 17, SV Void 13. Every line but Haste is the 20%-of-page rule (5 -> 1, 12 -> 2, 6 -> 1); Haste's +5
+  is floor(10% of the un-amplified +11 value 52), where 20% of the page's 41 says +8. The owner's reading "10% of the
+  +11 value, rounded down" fits Haste only: the Rod's Mana -1050 -> -1150 is 20% of the page's -500, not 10% of -1050.
+  The window draws Haste whole (57%, no yellow part). One Haste item, one window: a second would confirm the 10%.
+  Built (`itemUpgrade.ts AMPLIFIED_HASTE_PERCENT`; the worn-haste read `gearOwnership.ts equippedHaste` reads a worn
+  +11 amplified by its `-Slot11` row; branch `amplified-haste-1218`; `tests/itemUpgradeAmplified.test.mts`). The Rod's window reads Class: MAG (page NEC WIZ MAG ENC):
   filed as an owner observation in `itemsResearch.json` (`classes`).
   **Bo Staff of Trorsmang ladder, every number on the rules** (2026-12-15, the owner's four windows; page DMG 42,
   Delay 35, STR/STA 10, WT 5.0): +3 at 2/8 WT 3.6, Accuracy 8.3%, DMG 55, Dmg Bon 29, Ratio 1.571, STR/STA 13, Void 3;

@@ -79,15 +79,21 @@
 //     no 20% (`amplifiedStatState`). Not seen yet, so kept as before: a throwing weapon (RANGE AMMO, a ranged weapon
 //     with a delay) and a bow, which take the 20% on DMG like any weapon (Windstriker did). Elemental damage and
 //     Range take nothing on any item (no window shows them move).
+//   HASTE TAKES 10% OF ITS +11 VALUE (the owner's Belt of the Four Winds, 2026-12-18, one item, two windows; page AC 5,
+//     STR/STA 12, AGI/DEX 6, SV Magic 5, Haste 41%, WT 2.0): +11 empty AC 16, Haste 52%, STR/STA 25, AGI/DEX 17, SV
+//     Magic 16, Void 11, Weight 0.1; amplified with its own exaltation AC 17, Haste 57% (drawn whole, no yellow part),
+//     STR/STA "25 +2", AGI/DEX "17 +1", SV Magic 17, Void 13. Every line but Haste is the 20% of the +0 value; Haste's
+//     +5 is floor(10% of its un-amplified +11 value, 52), where 20% of the page's 41 would say +8 (`AMPLIFIED_HASTE`).
+//     One window settles it; a second Haste item would confirm the 10% against floor(20% of 41 / 2) and the like.
 // Readings these refute: "level 13 on each key's rule" (Backstab 19, attributes 18, Accuracy 32.5%, Range 330),
 // "10% of the +11 value" (Void +1, Backstab +1, Mana -105), "the exaltation's own item stats again" (+50 HP).
 // STILL OPEN, kept here and off the screen (owner, 2026-12-12: "stop saying that +10 confusing"): whether the 20% is of the HOST or of the slotted
 // exaltation's donor item (every window so far holds the item's own exaltation, so the host's +0 is used); floor or
-// round (no fraction above .4 seen yet: 2.4, 3.2, 8.4 all floor and round alike); the regens, Haste and a STATED SV
+// round (no fraction above .4 seen yet: 2.4, 3.2, 8.4 all floor and round alike); the regens and a STATED SV
 // Void (none amplified seen; they get nothing here), and a SHRINKING penalty (nothing). `amplified` is a fact about
 // one item: the slider's "Amplified" box at Tier 11 says it for every candidate, and a worn item's dump row says it
 // for that item (`-Slot11` holding an exaltation: inventorySlots.ts `amplificationOf`, `upgradeStateForTier`).
-// `tests/itemUpgradeAmplified.test.mts` pins the six windows.
+// `tests/itemUpgradeAmplified.test.mts` pins the seven windows.
 //
 // ALL OF +11 RUNS AT LEVEL 11 (owner, 2026-12-12, on "Some +11 stats shown at +10": "so if known, fix it, and stop
 // saying that +10 confusing right?", answered yes). The stats once held at +10 take their own +1..+10 rule one step on,
@@ -564,18 +570,27 @@ const AMPLIFIED_KEYS = new Set([
 const ATTRIBUTE_KEYS = new Set(['STR', 'STA', 'AGI', 'DEX', 'WIS', 'INT', 'CHA'])
 /** The share of the +0 value the amplification adds, in percent (+11 header: 20%, floored). */
 const AMPLIFIED_PERCENT = 20
+/**
+ * HASTE's share, in percent of its UN-AMPLIFIED +11 value, floored (+11 header, Belt of the Four Winds 2026-12-18: 41%
+ * reads 52% empty and 57% amplified, floor(5.2) = 5; 20% of the page's 41 would be 8). One window.
+ */
+const AMPLIFIED_HASTE_PERCENT = 10
 
 /**
  * What the Amplification Exaltation adds to `key` (a RAW key) whose +0 value is `base`, at `state`: floor(20% of
  * `base`) for the keys above on an amplified +11, else 0. The +0 value is the HOST's (every window so far holds the
  * item's own exaltation; donor or host is open), floored (round agrees on every window; open). A penalty on an item
  * whose penalties grow (`penaltiesGrow`) takes the same share, sign kept, its size floored (Rod of Annihilation:
- * INT -200 -> -40, Mana -500 -> -100); a shrinking penalty, a regen, Haste, Accuracy, Range and Weight take nothing
- * (+11 header: not known, or not moved).
+ * INT -200 -> -40, Mana -500 -> -100); a shrinking penalty, a regen, Accuracy, Range and Weight take nothing
+ * (+11 header: not known, or not moved). HASTE is apart: floor(10% of its un-amplified +11 value), not of `base`
+ * (Belt of the Four Winds 41% -> 52% -> 57%; `AMPLIFIED_HASTE_PERCENT`); a Haste penalty takes nothing.
  */
 export function amplification(key: string, base: number, state: ItemUpgradeState, penaltiesGrow = false): number {
   // Elemental damage (`COLD DMG`), Range and Weight are not in the set: no window shows the amplification move them.
-  if (base === 0 || !isAmplified(state) || !AMPLIFIED_KEYS.has(normalizeStatKey(key))) return 0
+  if (base === 0 || !isAmplified(state)) return 0
+  const k = normalizeStatKey(key)
+  if (k === 'HASTE') return base > 0 ? Math.floor((scaleFlat(base, state) * AMPLIFIED_HASTE_PERCENT) / 100) : 0
+  if (!AMPLIFIED_KEYS.has(k)) return 0
   if (base < 0) return penaltiesGrow ? -Math.floor((-base * AMPLIFIED_PERCENT) / 100) : 0
   return Math.floor((base * AMPLIFIED_PERCENT) / 100)
 }
