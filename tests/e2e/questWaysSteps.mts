@@ -26,15 +26,25 @@ const overlaps = (page: Page): Promise<string[]> =>
     return all.flatMap((a, i) => all.slice(i + 1).flatMap((b) => (a.r.right > b.r.left + 1 && b.r.right > a.r.left + 1 && a.r.bottom > b.r.top + 1 && b.r.bottom > a.r.top + 1 ? [`${a.key} / ${b.key}`] : [])))
   })
 
-async function stepDefault(app: App, page: Page): Promise<number> {
+/** The default view's step count, and how many quest steps the kill box says it replaces. */
+interface Default {
+  steps: number
+  replaced: number
+}
+
+async function stepDefault(app: App, page: Page): Promise<Default> {
   const words = await text(page, KILL)
-  check('the kill stands alone for the robe, and says what it replaces', words.startsWith('Kill Brother Zephyl') && words.includes('Replaces 12 quest steps') && words.includes('Faction hit unknown, /con first'), words)
-  check('the other way is on its box, with how far it is', /or do the quest, \d+ of 12 done/.test(await text(page, `${KILL} ${OTHER}`)), await text(page, `${KILL} ${OTHER}`))
+  // How many steps the kill replaces moves with the page and its review (12 to 13 on 2026-12-18, when the written
+  // Zephyl kill folded into the shortcut), so it is not pinned: it is read off the box, and every other place that
+  // says it must say the same number, and the swap must add exactly those steps less the kill.
+  const replaced = Number(/Replaces (\d+) quest steps/.exec(words)?.[1] ?? '0')
+  check('the kill stands alone for the robe, and says what it replaces', words.startsWith('Kill Brother Zephyl') && replaced > 1 && words.includes('Faction hit unknown, /con first'), words)
+  check('the other way is on its box, with how far it is', new RegExp(`or do the quest, \\d+ of ${String(replaced)} done`).test(await text(page, `${KILL} ${OTHER}`)), await text(page, `${KILL} ${OTHER}`))
   const note = await text(page, '[data-testid="quest-way-note"]')
-  check('the steps bar says what is hidden, and has the button', note === '12 quest steps hidden: kill Brother Zephyl or Brother Qwinn for Robe of the Lost Circle insteadShow the quest steps', note)
+  check('the steps bar says what is hidden, and has the button', note === `${String(replaced)} quest steps hidden: kill Brother Zephyl or Brother Qwinn for Robe of the Lost Circle insteadShow the quest steps`, note)
   check('the long way is not drawn', !(await has(page, nodeSel(ROBE))) && !(await has(page, nodeSel('q:Monk Headband Quests'))) && !(await has(page, nodeSel('q:Monk Sash Quests'))))
   const card = await text(page, '[data-testid="quest-next"][data-key$="~or"]')
-  check('its Next card says so too, with the level and the spawn', card.includes('kill Brother Zephyl or Brother Qwinn') && card.includes('Replaces 12 quest steps · level 61') && card.includes('Brother Qwinn: Rare spawn'), card)
+  check('its Next card says so too, with the level and the spawn', card.includes('kill Brother Zephyl or Brother Qwinn') && card.includes(`Replaces ${String(replaced)} quest steps · level 61`) && card.includes('Brother Qwinn: Rare spawn'), card)
   await page.evaluate(() => document.querySelector('[data-testid="quest-next"]')?.scrollIntoView({ block: 'start' }))
   await capture(app, page, 'ways-next-1300', { still: true })
   check('no item of the long way is asked for', !(await text(page, '[data-testid="quest-items-needed"]')).includes('Silk Swatch'))
@@ -44,7 +54,7 @@ async function stepDefault(app: App, page: Page): Promise<number> {
   check('a taller box covers no other with Group by zone', (await overlaps(page)).length === 0, (await overlaps(page)).join(', '))
   await capture(app, page, 'ways-kill-zones-1300')
   await page.click('[data-testid="quest-zones"]')
-  return stepsOf(page)
+  return { steps: await stepsOf(page), replaced }
 }
 
 /** "Optional steps (1)": the Head shown to Deep, only with the switch on. */
@@ -58,14 +68,14 @@ async function stepOptional(page: Page, steps: number): Promise<void> {
   check('off again', (await settle(() => stepsOf(page), (n) => n === steps, { timeoutMs: 10_000 })) === steps)
 }
 
-async function stepSwap(app: App, page: Page, steps: number): Promise<void> {
+async function stepSwap(app: App, page: Page, { steps, replaced }: Default): Promise<void> {
   // from the step's panel, then back from the box
   await page.click(`${KILL} [data-testid="quest-node"] .qn-k`)
   await page.waitForSelector('[data-testid="quest-way-panel"]', { timeout: 10_000 })
   await capture(app, page, 'ways-kill-panel-1300')
   await page.click(`[data-testid="quest-way-panel"] ${OTHER}`)
   const there = await comes(page, nodeSel(ROBE), true)
-  check('a press in the panel shows the quest way instead, and counts it', there && !(await has(page, KILL)) && (await stepsOf(page)) === steps + 11, String(await stepsOf(page)))
+  check('a press in the panel shows the quest way instead, and counts it', there && !(await has(page, KILL)) && (await stepsOf(page)) === steps + replaced - 1, `${String(steps)} + ${String(replaced)} - 1 -> ${String(await stepsOf(page))}`)
   check('the panel moves to the step that stands in its place', (await settle(() => page.getAttribute('[data-testid="quest-node-panel"]', 'data-key'), (k) => k === ROBE, { timeoutMs: 10_000 })) === ROBE)
   await page.keyboard.press('Escape')
   const box = `[data-testid="quest-node-box"][data-key="${ROBE}"]`
@@ -88,9 +98,9 @@ async function stepSwap(app: App, page: Page, steps: number): Promise<void> {
 
 export async function stepWays(app: App, page: Page): Promise<void> {
   await resize(app, 1300, 1100)
-  const steps = await stepDefault(app, page)
-  await stepOptional(page, steps)
-  await stepSwap(app, page, steps)
+  const shown = await stepDefault(app, page)
+  await stepOptional(page, shown.steps)
+  await stepSwap(app, page, shown)
   await resize(app, 2300, 1500)
 }
 
