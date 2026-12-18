@@ -617,7 +617,7 @@ export function rowRankLabel(name: string, castName: string | undefined): string
 }
 
 /** Canonical entity key (mirrors parseCommon.idKey for the same reason as above). */
-function entityKeyOf(name: string): string {
+export function entityKeyOf(name: string): string {
   return name.trim().toLowerCase()
 }
 

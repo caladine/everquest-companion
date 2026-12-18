@@ -89,3 +89,37 @@ test('missing reminders render red at 0s without a dismiss action', (t) => {
   assert.match(html, />0s</)
   assert.doesNotMatch(html, /buff-timer-dismiss/)
 })
+
+// WHERE A BUFF CAN LAND (the owner, 2026-12-17: a pet-only buff must not read as missing on you).
+const burnout = { ...stat('Burnout'), petOnly: true as const }
+const petSnap = (buffs: ActiveBuff[]): BuffsSnap => ({ active: buffs, stats: { clarity: stat('Clarity'), burnout } })
+const petPrefs = { optIn: true, showMissing: true, lines: { clarity: true, burnout: true } }
+const onPet = (spell: string, disposition?: ActiveBuff['disposition']): ActiveBuff => ({
+  ...active(spell, false), ...(disposition ? { disposition } : {})
+})
+
+test('a checked self buff that is not on you is missing on you', () => {
+  const buffs = petSnap([onPet('Haste', 'summoned')])
+  const missing = applyBuffOverlayOptions(rows(buffs), buffs, { ...petPrefs, lines: { clarity: true } }).filter((r) => r.missing)
+  assert.deepEqual(missing.map((r) => [r.name, r.group]), [['Clarity', 'self']])
+})
+
+test('a pet-only buff missing from your pet is drawn in the pet\'s block, never on you', () => {
+  const buffs = petSnap([active('Clarity'), onPet('Haste', 'summoned')])
+  const result = applyBuffOverlayOptions(rows(buffs), buffs, petPrefs)
+  const missing = result.filter((r) => r.missing)
+  assert.deepEqual(missing.map((r) => [r.name, r.group, r.target]), [['Burnout', 'target', 'Pet']])
+  assert.deepEqual(result.map((r) => `${r.name}${r.missing ? '!' : ''}`), ['Clarity', 'Burnout!', 'Haste'], 'it leads the pet\'s block')
+  assert.equal(applyBuffOverlayOptions(rows(buffs), buffs, { ...petPrefs, selfOnly: true }).some((r) => r.missing), false, 'hidden with your pet')
+})
+
+test('a pet-only buff with no pet of yours in the model is missing from nothing', () => {
+  for (const buffs of [petSnap([active('Clarity')]), petSnap([active('Clarity'), onPet('Haste')])]) {
+    assert.equal(applyBuffOverlayOptions(rows(buffs), buffs, petPrefs).some((r) => r.missing), false)
+  }
+})
+
+test('a pet-only buff up on your pet is not missing, and that target counts as your pet', () => {
+  const buffs = petSnap([active('Clarity'), onPet('Burnout')])
+  assert.equal(applyBuffOverlayOptions(rows(buffs), buffs, petPrefs).some((r) => r.missing), false)
+})

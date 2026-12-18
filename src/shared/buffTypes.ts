@@ -111,6 +111,12 @@ export interface BuffStat {
    * spells over merely-frequent ones). Absent when the spell was never seen live.
    */
   lastSeenMs?: number | null
+  /**
+   * The spell lands only on your pet: the catalog's `Pet` / `Summoned Pet` target (Burnout). Sent
+   * by the engine only when true. The Buffs overlay's missing-buff reminder looks for it on your
+   * pet, never on you (fork PR #37).
+   */
+  petOnly?: true
 }
 
 /** A currently-active (landed, not yet faded) buff INSTANCE = (spell, target entity). */
