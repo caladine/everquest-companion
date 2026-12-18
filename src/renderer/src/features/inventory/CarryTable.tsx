@@ -8,7 +8,7 @@
 // reach 1,379 rows on the owner's own export. The column widths are the content's (lib/columnFit.ts),
 // measured over every row, so a scroll never moves them.
 
-import type { JSX, ReactNode, RefObject } from 'react'
+import { useMemo, type JSX, type ReactNode, type RefObject } from 'react'
 import { Box, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { EQ_ITEM_COLORS } from '../../lib/ItemWindow'
 import { ItemIcon } from '../../lib/ItemIcon'
@@ -16,8 +16,9 @@ import { KnownItemTooltip } from '../../lib/KnownItemTooltip'
 import { SortHeadCell } from '../../lib/SortHeadCell'
 import type { ColumnSortState } from '../../lib/useTableSort'
 import { useWindowedRows } from '../../lib/useWindowedRows'
-import type { FitColumn } from '../../lib/columnFit'
+import { flexGivesWay, growIntoRoom, type FitColumn } from '../../lib/columnFit'
 import { useColumnFit } from '../../lib/useColumnFit'
+import { useElementWidth } from '../../lib/useElementWidth'
 import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
 
 /** The row height (px), the number the windowing hook is handed: a 20 px icon or an 18 px tag and 6 px a side
@@ -47,6 +48,14 @@ export interface CarryTableProps<R, K extends string> {
   columns: readonly CarryColumn<R, K>[]
   /** the column that takes the width the others leave */
   flex: K
+  /**
+   * Columns fitted to their typical cell that take the pane's spare room first, toward their widest cell (up to their
+   * max), before the flex column gets it (`growIntoRoom`). One identity: the widths are memoised on it.
+   */
+  roomy?: readonly K[]
+  /** when given, a pane narrower than the columns' sum takes its room from the flex column's fit, down to this many px,
+   *  before the table scrolls sideways (`flexGivesWay`) */
+  flexFloor?: number
   sort: ColumnSortState<K>
   rowKey: (row: R) => string | number
   lane: (row: R) => string
@@ -87,9 +96,18 @@ export function CarryNameCell({ shown, item, children }: { shown: string; item: 
 /** The name cell's room beside its text: the icon and its gap. */
 export const CARRY_NAME_EXTRA = 28
 
-export function CarryTable<R, K extends string>({ rows, columns, flex, sort, rowKey, lane, scrollRef, testId, onOpen, dim }: CarryTableProps<R, K>): JSX.Element {
+const NO_ROOMY: readonly never[] = []
+
+export function CarryTable<R, K extends string>({ rows, columns, flex, roomy = NO_ROOMY, flexFloor, sort, rowKey, lane, scrollRef, testId, onOpen, dim }: CarryTableProps<R, K>): JSX.Element {
   const win = useWindowedRows({ count: rows.length, rowHeight: ROW_HEIGHT, scrollRef })
-  const fit = useColumnFit(columns, rows)
+  const typical = useColumnFit(columns, rows)
+  const wholeCols = useMemo(() => columns.filter((c) => roomy.includes(c.id)).map((c) => ({ ...c, cover: 1 })), [columns, roomy])
+  const whole = useColumnFit(wholeCols, rows).widths
+  const pane = useElementWidth(scrollRef)
+  const fit = useMemo(
+    () => (flexFloor === undefined ? growIntoRoom(typical, whole, pane, roomy) : flexGivesWay(growIntoRoom(typical, whole, pane, roomy), flex, pane, flexFloor)),
+    [typical, whole, pane, roomy, flex, flexFloor]
+  )
   return (
     <Box ref={scrollRef} data-testid={`${testId}-list`} sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
       <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid={`${testId}-table`}>

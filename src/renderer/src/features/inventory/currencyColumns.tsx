@@ -15,9 +15,9 @@ import { CarryNameCell, type CarryColumn } from './CarryTable'
 import { HELD_COLUMN_LABEL, HELD_COLUMNS, heldSortValue, type HeldCol, type HeldColumn, type JudgedItem } from './heldItems'
 import { isCurrency } from './useCurrencyItems'
 import { WhereTip } from './WhereTip'
-import { ItemUseTags, tagPieces } from './ItemUseTags'
+import { ItemUseTags } from './ItemUseTags'
+import { currencyUseCell } from './usedForCell'
 import { exportTime } from './useHeldWhere'
-import { epicChipLabel } from '../loot/KnowledgeBadge'
 
 /** The columns only a currency fills, offered after the item columns. */
 export const CURRENCY_COLUMNS = ['acquired', 'from'] as const
@@ -98,15 +98,12 @@ function CurrencyCount({ it, never }: { it: JudgedItem; never: boolean }): JSX.E
   )
 }
 
-/** A currency's tags, then its own words. */
+/** A currency's tags, its own words on hover (`currencyUseCell`). */
 function CurrencyUse({ it }: { it: JudgedItem }): JSX.Element {
-  const words = isCurrency(it) ? currencyUse(it.currency) : ''
+  const cell = currencyUseCell(it.uses, isCurrency(it) ? currencyUse(it.currency) : '')
   return (
-    <TableCell data-testid="inventory-use" title={words}>
+    <TableCell data-testid="inventory-use" title={cell.title}>
       <ItemUseTags it={it} />
-      <Box component="span" sx={{ ml: 0.5, color: 'text.secondary', fontSize: 12 }}>
-        {words}
-      </Box>
     </TableCell>
   )
 }
@@ -179,12 +176,11 @@ export function withCurrencyCells(base: readonly CarryColumn<JudgedItem, HeldCol
       }
     }
     if (c.id === 'use') {
-      // the tags its page gives it, and always the currency's own words (Spell and gear upgrades, Plane of Sky tests). The
-      // column is measured by the tags alone: the words take what room is left, the whole on hover, so the Currencies
-      // place still fits a 1100 px window.
+      // the tags its page gives it, never cut, and the currency's own words (Spell and gear upgrades, Plane of Sky tests)
+      // in the hover (owner, 2026-12-17: "things are cut off", the cell read "PoSky Plane ..."). The column's own measure
+      // (`tagPieces`) takes the tags alone; a currency with no tag is its words (its other use), drawn as any item's.
       return {
         ...c,
-        ...(cell === undefined ? {} : { cell: (it: JudgedItem) => (isCurrency(it) && it.uses.length > 0 ? tagPieces(it, (i) => epicChipLabel(i.epics)) : cell(it)) }),
         draw: (it) => (isCurrency(it) && it.uses.length > 0 && currencyUse(it.currency) !== '' ? <CurrencyUse it={it} /> : c.draw(it))
       }
     }

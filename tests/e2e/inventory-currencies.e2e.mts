@@ -67,20 +67,29 @@ interface Row {
   acquired: string
   note: string
   text: string
+  /** the Used for cell's drawn words, its hover, and how many tags it wears */
+  use: string
+  useTitle: string
+  tags: number
 }
 
 /** The row's count, its "Total acquired" cell, its note and its whole text; null when it is not drawn. */
 function readRow(page: Page, item: string): Promise<Row | null> {
+  // eslint-disable-next-line complexity -- one page body: no named helper may be split out of it (below)
   return page.evaluate((name) => {
     const cell = document.querySelector(`[data-testid="currency-count"][data-item="${name}"]`)
     const tr = cell?.closest('tr')
-    if (!cell || !tr) return null
+    const use = tr?.querySelector('[data-testid="inventory-use"]')
+    if (!cell || !tr || !use) return null
     // no named helper in here: the bundler wraps one in `__name`, which the page does not have
     return {
       count: (cell.textContent ?? '').trim(),
       acquired: (tr.querySelector('[data-testid="currency-acquired"]')?.textContent ?? '').trim(),
       note: (tr.querySelector('[data-testid="currency-note"]')?.textContent ?? '').trim(),
-      text: tr.textContent ?? ''
+      text: tr.textContent ?? '',
+      use: (use.textContent ?? '').trim(),
+      useTitle: use.getAttribute('title') ?? '',
+      tags: use.querySelectorAll('.MuiChip-root').length
     }
   }, item)
 }
@@ -299,7 +308,10 @@ async function main(): Promise<void> {
     const ruled = await rowOf(page, 'Wind Rune Heda')
     check('…in plain words', ruled?.text.includes('From your log') === true && !ruled.text.includes('looted less'), JSON.stringify(ruled))
     const motes = await rowOf(page, 'Mote of Lesser Potential')
-    check('a mote says what it is for in its own words, beside its tags', motes?.text.includes('Spell and gear upgrades') === true, JSON.stringify(motes))
+    // its words beside its tags were cut ("quest Spell a...", owner 2026-12-17: "things are cut off"): with a tag they are
+    // the cell's hover; with none they are the cell
+    const said = motes !== null && (motes.tags > 0 ? motes.useTitle === 'Spell and gear upgrades' && !motes.use.includes('Spell and gear') : motes.use.includes('Spell and gear upgrades'))
+    check('a mote says what it is for in its own words: on hover beside its tags, else in the cell', said, JSON.stringify(motes))
     for (const item of ['Void-Touched Potential', 'Void Fragment of the Beyond']) {
       await page.fill(SEARCH, item)
       const vm = await settle(() => readRow(page as Page, item), (r) => r?.text.includes('Raid tasks this week: 2 of 3') === true, { timeoutMs: 45_000 })

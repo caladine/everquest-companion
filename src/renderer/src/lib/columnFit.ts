@@ -43,6 +43,11 @@ export interface FitPiece {
   weight?: number
   /** px drawn beside this piece: a chip's padding, a gap */
   pad?: number
+  /**
+   * A tag that is never cut (owner, 2026-12-17, the Inventory's Used for: "things are cut off"): a column fitted to
+   * its typical cell (`cover`) still holds every cell with a whole piece, up to its max.
+   */
+  whole?: boolean
 }
 
 /** What a cell draws on one line: one text, or pieces side by side (a name, then its chips). */
@@ -194,10 +199,14 @@ export function fitColumnPx<R>(col: FitColumn<R>, rows: FitRows<R>, measure: Mea
   return Math.max(clampColumnPx(col, Math.ceil(want)), Math.ceil(headerFloorPx(col, measure, m)))
 }
 
-/** The width that holds `m.cover` of the column's non-empty cells whole (each distinct text measured once). An all-empty column is 0: its header sets it. */
+/**
+ * The width that holds `m.cover` of the column's non-empty cells whole (each distinct text measured once), and every cell
+ * with a `whole` piece (a tag). An all-empty column is 0: its header sets it.
+ */
 function coverPx<R>(col: FitColumn<R>, cells: readonly FitCell[], measure: Measure, m: FitMetrics): number {
   const seen = new Map<string, number>()
   const widths: number[] = []
+  let whole = 0
   for (const c of cells) {
     if (lengthOf(c) === 0) continue
     const key = typeof c === 'string' ? c : c.map((p) => p.text).join('\u0000')
@@ -205,12 +214,13 @@ function coverPx<R>(col: FitColumn<R>, cells: readonly FitCell[], measure: Measu
     if (w === undefined) {
       w = cellPx(col, c, measure, m)
       seen.set(key, w)
+      if (typeof c !== 'string' && c.some((p) => p.whole === true)) whole = Math.max(whole, w)
     }
     widths.push(w)
   }
   if (widths.length === 0) return 0
   widths.sort((a, b) => a - b)
-  return widths[Math.min(widths.length - 1, Math.ceil(widths.length * (m.cover ?? 1)) - 1)] ?? 0
+  return Math.max(whole, widths[Math.min(widths.length - 1, Math.ceil(widths.length * (m.cover ?? 1)) - 1)] ?? 0)
 }
 
 /** How a table is measured: its text and padding, and the widths the user dragged. */
@@ -243,4 +253,48 @@ export function fitColumns<R>(cols: readonly FitColumn<R>[], rows: FitRows<R>, m
  */
 export function fitGridTemplate(ids: readonly string[], fit: FitWidths, flex?: string): string {
   return ids.map((id) => (id === flex ? `minmax(${String(fit.widths[id] ?? FIT_MIN_PX)}px, 1fr)` : `${String(fit.widths[id] ?? FIT_MIN_PX)}px`)).join(' ')
+}
+
+/** px the spread leaves unspent, so a rounding in the drawn table never scrolls it sideways. */
+export const ROOM_MARGIN_PX = 8
+
+/**
+ * THE PANE'S SPARE ROOM GOES TO A COLUMN FITTED TO ITS TYPICAL CELL BEFORE THE FLEX ONE (owner, 2026-12-17, the
+ * Inventory's Used for at a wide window: "things are cut off"; Gear's own `spreadSpareRoom` before it). `fit` is the
+ * table's fit, `whole` each roomy column's width over every cell (cover 1, up to its max), `pane` the list box's inner
+ * width (0 until measured). What the pane has past the columns' sum widens the `order` columns toward `whole`, in
+ * that order; the table never gets wider than the pane, so nothing scrolls that did not, and the flex column keeps
+ * the rest.
+ */
+export function growIntoRoom(fit: FitWidths, whole: Readonly<Record<string, number>>, pane: number, order: readonly string[]): FitWidths {
+  let spare = pane - ROOM_MARGIN_PX - fit.total
+  if (pane <= 0 || spare <= 0) return fit
+  const widths: Record<string, number> = { ...fit.widths }
+  let grown = 0
+  for (const id of order) {
+    const have = widths[id]
+    const want = whole[id]
+    if (have === undefined || want === undefined || want <= have) continue
+    const more = Math.min(want - have, spare)
+    widths[id] = have + more
+    grown += more
+    spare -= more
+    if (spare <= 0) break
+  }
+  return grown === 0 ? fit : { widths, total: fit.total + grown }
+}
+
+/**
+ * A NARROW PANE TAKES ITS ROOM FROM THE FLEX COLUMN'S FIT BEFORE IT SCROLLS SIDEWAYS (owner, 2026-12-17: the Inventory's
+ * Used for tags whole and the default columns still in a 1100 px window; Gear's `NAME_GIVES_TO_PX` before it). The flex
+ * column (a name, with its hover card for a cut tail) states no width and takes what the others leave; its fit only
+ * sets the table's floor (`total`). When the pane is narrower than that floor, the flex column's share of it gives way
+ * down to `floor` px, so the name is cut short instead of the table scrolling; under that, the table scrolls.
+ */
+export function flexGivesWay(fit: FitWidths, flex: string, pane: number, floor: number): FitWidths {
+  const over = fit.total - (pane - ROOM_MARGIN_PX)
+  const have = fit.widths[flex]
+  if (pane <= 0 || over <= 0 || have === undefined || have <= floor) return fit
+  const give = Math.min(over, have - floor)
+  return { widths: { ...fit.widths, [flex]: have - give }, total: fit.total - give }
 }

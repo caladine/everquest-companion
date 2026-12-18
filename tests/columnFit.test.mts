@@ -16,7 +16,11 @@ import {
   fitColumnPx,
   fitColumns,
   fitGridTemplate,
+  flexGivesWay,
+  growIntoRoom,
   headerFloorPx,
+  ROOM_MARGIN_PX,
+  type FitCell,
   type FitColumn
 } from '../src/renderer/src/lib/columnFit'
 
@@ -106,4 +110,40 @@ test("a column's own cover wins over the table's: a side column fits its typical
   assert.equal(fitColumnPx({ ...NAME, label: '', max: 1000 }, mixed, measure, m), 20 * 7 + PAD, "the table's cover")
   assert.equal(fitColumnPx({ ...NAME, label: '', max: 1000, cover: 0.7 }, mixed, measure, m), 3 * 7 + PAD, 'its own')
   assert.equal(fitColumnPx({ ...NAME, label: '', max: 1000, cover: 0.7 }, mixed, measure), 3 * 7 + PAD, 'its own, with no table cover at all')
+})
+
+test('a whole piece (a tag) is never cut: a column fitted to its typical cell still holds every tagged cell, up to its max', () => {
+  // 95 short words, 5 rows with a long tag: the 0.9 cover alone fits the words and cuts the tags (the owner's
+  // "Necromancer E...", 2026-12-17).
+  interface Tagged {
+    cell: FitCell
+  }
+  const many: Tagged[] = [...Array.from({ length: 95 }, () => ({ cell: 'abc' })), ...Array.from({ length: 5 }, () => ({ cell: [{ text: 'x'.repeat(16), pad: 16, whole: true }] }))]
+  const col: FitColumn<Tagged> = { id: 'use', label: '', kind: 'chip', max: 1000, cover: 0.9, cell: (r) => r.cell }
+  assert.equal(fitColumnPx(col, many, measure), 16 * 7 + 16 + PAD, 'the tags, whole')
+  const plain: Tagged[] = many.map((r) => (typeof r.cell === 'string' ? r : { cell: [{ ...(r.cell[0] as { text: string }), whole: false }] }))
+  assert.equal(fitColumnPx(col, plain, measure), 3 * 7 + PAD, 'the same pieces not whole: the typical cell')
+  assert.equal(fitColumnPx({ ...col, max: 100 }, many, measure), 100, 'still never past its max')
+})
+
+test("a pane's spare room widens the roomy columns toward their whole fit, never past the pane", () => {
+  const fit = { widths: { name: 200, use: 100, where: 80 }, total: 380 }
+  const whole = { use: 250 }
+  assert.equal(growIntoRoom(fit, whole, 0, ['use']), fit, 'an unmeasured pane changes nothing')
+  assert.equal(growIntoRoom(fit, whole, 380 + ROOM_MARGIN_PX, ['use']), fit, 'no spare room, nothing moves')
+  const some = growIntoRoom(fit, whole, 380 + ROOM_MARGIN_PX + 60, ['use'])
+  assert.deepEqual(some, { widths: { name: 200, use: 160, where: 80 }, total: 440 }, 'all of a little room')
+  const lots = growIntoRoom(fit, whole, 2000, ['use'])
+  assert.deepEqual(lots, { widths: { name: 200, use: 250, where: 80 }, total: 530 }, 'up to its whole fit; the flex column takes the rest')
+  assert.equal(growIntoRoom(fit, { use: 90 }, 2000, ['use']), fit, 'a column already at its whole fit stays')
+})
+
+test('a narrow pane takes its room from the flex column\'s fit down to its floor, then the table scrolls', () => {
+  const fit = { widths: { name: 258, use: 204, rest: 390 }, total: 852 }
+  assert.equal(flexGivesWay(fit, 'name', 0, 200), fit, 'an unmeasured pane changes nothing')
+  assert.equal(flexGivesWay(fit, 'name', 852 + ROOM_MARGIN_PX, 200), fit, 'a pane that holds it changes nothing')
+  assert.deepEqual(flexGivesWay(fit, 'name', 814, 200), { widths: { name: 212, use: 204, rest: 390 }, total: 814 - ROOM_MARGIN_PX }, 'the 1100 px window: the name gives 46')
+  assert.deepEqual(flexGivesWay(fit, 'name', 600, 200), { widths: { name: 200, use: 204, rest: 390 }, total: 794 }, 'never under its floor; past that the table scrolls')
+  const small = { widths: { name: 150 }, total: 150 }
+  assert.equal(flexGivesWay(small, 'name', 100, 200), small, 'a name already under its floor stays')
 })

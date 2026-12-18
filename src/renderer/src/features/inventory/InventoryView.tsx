@@ -44,7 +44,8 @@ import {
   type JudgedItem,
   type UseFilter
 } from './heldItems'
-import { ItemUseTags, tagPieces } from './ItemUseTags'
+import { ItemUseTags } from './ItemUseTags'
+import { tagPieces } from './usedForCell'
 import type { HeldMark, KeepMarks } from './keepMarks'
 import { useHeldItems } from './useHeldItems'
 import { PRICE_EXTRA, PriceCell } from './PriceCell'
@@ -108,6 +109,18 @@ const NAME_COLUMN: CarryColumn<JudgedItem, HeldCol> = {
   cell: (it) => it.name,
   draw: (it) => <CarryNameCell shown={it.name} item={it.item} />
 }
+
+/**
+ * Used for takes a wide window's spare room before the Item name, toward its longest words (owner, 2026-12-17, at a
+ * wide window: "things are cut off"). Its tags are never cut at any width (`tagPieces`).
+ */
+const ROOMY: readonly InventoryCol[] = ['use']
+
+/**
+ * The narrowest the Item name gives itself down to in a narrow window, so the whole tags and the default columns still
+ * fit 1100 px without a sideways scroll (owner, 2026-12-17): a cut name keeps its hover card, a cut tag said nothing.
+ */
+const NAME_GIVES_TO_PX = 200
 
 const USE_COLUMN: CarryColumn<JudgedItem, HeldCol> = {
   id: 'use',
@@ -300,6 +313,8 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
             rows={rows}
             columns={columns}
             flex="name"
+            roomy={ROOMY}
+            flexFloor={NAME_GIVES_TO_PX}
             sort={sort}
             rowKey={(it) => it.id}
             lane={(it) => it.lane}
