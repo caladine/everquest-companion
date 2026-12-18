@@ -116,7 +116,7 @@ export const DEFAULT_FILTERS: DonorFilters = {
 // ---- the fetch ----------------------------------------------------------------------
 
 function toRow(d: PlannerDonor): DonorRow {
-  return { ...d, searchKey: `${d.name} ${d.effect} ${d.detail ?? ''}`.toLowerCase() }
+  return { ...d, searchKey: `${d.name} ${d.effect} ${d.detail ?? ''} ${d.spellDoes ?? ''}`.toLowerCase() }
 }
 
 let CACHE: DonorRow[] | null = null

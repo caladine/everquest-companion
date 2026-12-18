@@ -206,6 +206,7 @@ export default function CharacterView({ onOpenView }: { onOpenView: (view: View)
           view={view}
           onView={setView}
           lockedCount={socket.lockedCount}
+          doesOf={socket.doesOf}
         />
       )}
 

@@ -42,6 +42,17 @@ function Name({ children }: { children: string }): JSX.Element {
   )
 }
 
+/** An effect as the lists print it: its name, then what it does when the spell page said
+ *  ("Burning Affliction III: Spell damage +20%, DoTs only (24s+), spells to L60"). */
+type EffectSays = (effect: string) => string
+
+function effectSays(doesOf: (effect: string) => string | undefined): EffectSays {
+  return (effect) => {
+    const does = doesOf(effect)
+    return does === undefined ? effect : `${effect}: ${does}`
+  }
+}
+
 /** One list under one verb - nothing at all when the list is empty. A real list (2026-12-17, a
  *  player: the panel read as wrapped prose): one bullet per line, the count in the heading. */
 function Section({ title, lines, testId }: { title: string; lines: JSX.Element[]; testId?: string }): JSX.Element | null {
@@ -69,29 +80,29 @@ const SECTION_GRID = {
   alignItems: 'start'
 } as const
 
-function swapLines(recs: Recommendations): JSX.Element[] {
+function swapLines(recs: Recommendations, say: EffectSays): JSX.Element[] {
   return recs.swaps.map((s, i) => (
     <Typography key={`s${String(i)}`} variant="body2" sx={{ color: 'text.secondary' }} data-testid="exaltation-swap">
       {`${s.cellLabel} ${s.type}: `}
       <Name>{s.fromName}</Name>
-      {` (${s.fromEffect}) → `}
+      {` (${say(s.fromEffect)}) → `}
       <Name>{s.toName}</Name>
-      {` (${s.toEffect}), copy in ${s.toWhere}`}
+      {` (${say(s.toEffect)}), copy in ${s.toWhere}`}
     </Typography>
   ))
 }
 
-function fillLines(recs: Recommendations): JSX.Element[] {
+function fillLines(recs: Recommendations, say: EffectSays): JSX.Element[] {
   return recs.fills.map((f, i) => (
     <Typography key={`f${String(i)}`} variant="body2" sx={{ color: 'text.secondary' }} data-testid="exaltation-fill">
       {`${f.cellLabel} ${f.type} is empty: socket `}
       <Name>{f.gemName}</Name>
-      {` (${f.effect}) from ${f.where}`}
+      {` (${say(f.effect)}) from ${f.where}`}
     </Typography>
   ))
 }
 
-function redundantLines(recs: Recommendations): JSX.Element[] {
+function redundantLines(recs: Recommendations, say: EffectSays): JSX.Element[] {
   return recs.redundant.map((r, i) => (
     <Typography key={`r${String(i)}`} variant="body2" sx={{ color: 'text.secondary' }} data-testid="exaltation-redundant">
       {r.noBenefit !== undefined
@@ -103,7 +114,7 @@ function redundantLines(recs: Recommendations): JSX.Element[] {
         <>
           {` → socket `}
           <Name>{r.replaceWith.name}</Name>
-          {` (${r.replaceWith.effect}) from ${r.replaceWith.where}`}
+          {` (${say(r.replaceWith.effect)}) from ${r.replaceWith.where}`}
         </>
       )}
     </Typography>
@@ -140,39 +151,39 @@ function inUse(recs: Recommendations, plan: BoardPlan | null): Set<string> {
 }
 
 /** Loose lower tiers only - the socketed ones are the SWAP list's and the red cards' job. */
-function scrapLines(audit: ExaltationAudit, spending: ReadonlySet<string>): JSX.Element[] {
+function scrapLines(audit: ExaltationAudit, spending: ReadonlySet<string>, say: EffectSays): JSX.Element[] {
   return audit.superseded
     .filter((f) => !f.socketed && !spending.has(ownershipKey(f.name)))
     .map((f, i) => (
       <Typography key={`x${String(i)}`} variant="body2" sx={{ color: 'text.secondary' }} data-testid="exaltation-scrap">
         <Name>{f.name}</Name>
-        {` (${f.effect}) in ${f.wheres.join(', ')} - outclassed by `}
+        {` (${say(f.effect)}) in ${f.wheres.join(', ')} - outclassed by `}
         <Name>{f.betterName}</Name>
-        {` (${f.betterEffect})`}
+        {` (${say(f.betterEffect)})`}
       </Typography>
     ))
 }
 
 /** The trade-offs only a player can judge: a family benched because its seats hold others. */
-function benchedLines(plan: BoardPlan): JSX.Element[] {
+function benchedLines(plan: BoardPlan, say: EffectSays): JSX.Element[] {
   return plan.contested
     .filter((c) => !c.noSeat)
     .map((c, i) => (
       <Typography key={`c${String(i)}`} variant="body2" sx={{ color: 'text.secondary' }} data-testid="exaltation-plan-contested">
         {'Benched: '}
         <Name>{c.gemName}</Name>
-        {` (${c.effect}) - ${c.options.map((o) => `${o.cellLabel} holds ${o.heldBy}`).join('; ')}. Your call.`}
+        {` (${say(c.effect)}) - ${c.options.map((o) => `${o.cellLabel} holds ${o.heldBy}`).join('; ')}. Your call.`}
       </Typography>
     ))
 }
 
 /** Gems with no legal socket on what you wear - a fact for Details, nothing to act on. */
-function noSeatLines(plan: BoardPlan): JSX.Element[] {
+function noSeatLines(plan: BoardPlan, say: EffectSays): JSX.Element[] {
   return plan.contested
     .filter((c) => c.noSeat)
     .map((c, i) => (
       <Typography key={`n${String(i)}`} variant="body2" sx={{ color: 'text.secondary' }} data-testid="exaltation-plan-noseat">
-        {`${c.effect} (`}
+        {`${say(c.effect)} (`}
         <Name>{c.gemName}</Name>
         {') has no legal socket on what you wear'}
       </Typography>
@@ -211,13 +222,13 @@ interface DetailLists {
   copies: JSX.Element[]
 }
 
-function detailLists(recs: Recommendations, audit: ExaltationAudit, plan: BoardPlan | null): DetailLists {
+function detailLists(recs: Recommendations, audit: ExaltationAudit, plan: BoardPlan | null, say: EffectSays): DetailLists {
   return {
-    swaps: swapLines(recs),
-    redundant: redundantLines(recs),
-    fills: fillLines(recs),
-    noSeat: plan === null ? [] : noSeatLines(plan),
-    scrap: scrapLines(audit, inUse(recs, plan)),
+    swaps: swapLines(recs, say),
+    redundant: redundantLines(recs, say),
+    fills: fillLines(recs, say),
+    noSeat: plan === null ? [] : noSeatLines(plan, say),
+    scrap: scrapLines(audit, inUse(recs, plan), say),
     copies: audit.duplicates.map(copyLine)
   }
 }
@@ -271,6 +282,8 @@ export interface ExaltationAuditProps {
   view: ExaltView
   onView: (v: ExaltView) => void
   lockedCount: number
+  /** what an effect does, by name (`useSocketAdvice.doesOf`) */
+  doesOf: (effect: string) => string | undefined
 }
 
 export default function ExaltationAuditPanel({
@@ -281,11 +294,13 @@ export default function ExaltationAuditPanel({
   deity,
   view,
   onView,
-  lockedCount
+  lockedCount,
+  doesOf
 }: ExaltationAuditProps): JSX.Element | null {
   if (recs === null || audit === null) return null
-  const benched = plan === null ? [] : benchedLines(plan)
-  const lists = detailLists(recs, audit, plan)
+  const say = effectSays(doesOf)
+  const benched = plan === null ? [] : benchedLines(plan, say)
+  const lists = detailLists(recs, audit, plan, say)
   const changes = diff?.bySeat.size ?? 0
   if (changes + benched.length + countOf(lists) + lockedCount === 0) return null
   return (

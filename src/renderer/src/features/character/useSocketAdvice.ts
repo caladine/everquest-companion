@@ -3,7 +3,7 @@
 // (the swap/fill/scrap lists). Computing it twice would invite the two to disagree about which
 // cell is red, which is the exact class of drift the controller pattern exists to prevent.
 
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { kept, type Kept } from '../../lib/kept'
 import { characterEpoch } from '../../lib/characterEpoch'
 import type { ClassAbbr } from '@shared/classCombo'
@@ -37,6 +37,9 @@ export interface SocketAdviceState {
   /** the FOLDED deity key, or null when no achievements dump has ever been read */
   deity: string | null
   rows: readonly GearRow[]
+  /** what an effect DOES, by its name ("Spell damage +20%, DoTs only ..."), or undefined when the
+   *  spell page never said (2026-12-17: the lists lead with what a gem does, not its spell's name) */
+  doesOf: (effect: string) => string | undefined
 }
 
 const LOADOUT: Kept<Loadout> = { last: null }
@@ -46,6 +49,18 @@ const AUDIT: Kept<ExaltationAudit | null> = { last: null }
 const PLAN: Kept<BoardPlan | null> = { last: null }
 const HOSTS: Kept<SocketHostCell[]> = { last: null }
 const DIFF: Kept<BoardDiff | null> = { last: null }
+const DOES: Kept<Map<string, string>> = { last: null }
+
+/** Every effect name the gear index states, folded, to what its spell page says it does. */
+function doesIndex(rows: readonly GearRow[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const r of rows) {
+    for (const e of r.effects) {
+      if (e.spellDoes !== undefined && e.spellDoes !== '') out.set(e.name.trim().toLowerCase(), e.spellDoes)
+    }
+  }
+  return out
+}
 
 /** A dead socket's sentence: a gem that helps no class you play, or a family already in force. */
 function deadReason(r: RedundantRec): string {
@@ -123,5 +138,7 @@ export function useSocketAdvice(sheet: CharacterSheet | null, locks: ExaltLocks)
     }
   }, [recs, rowByKey, hosts, diff, toggle, loadout])
   const lockedCount = hosts.filter((h) => h.locked === true).length
-  return { advice, recs, plan, diff, lockedCount, audit, classes, deity, rows: gear.rows }
+  const does = kept(DOES, [gear.rows], () => doesIndex(gear.rows))
+  const doesOf = useCallback((effect: string) => does.get(effect.trim().toLowerCase()), [does])
+  return { advice, recs, plan, diff, lockedCount, audit, classes, deity, rows: gear.rows, doesOf }
 }
