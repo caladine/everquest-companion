@@ -43,11 +43,13 @@ export interface HandsLists {
 
 /**
  * The variant to search, or undefined when there is none: no Hands weapon in HANDS's list, or the player locked HANDS
- * (`handsLocked`) to something. A hand locked to an item keeps its lock and gets no swing.
+ * (`handsLock`, the locked key) to another item. HANDS locked to the Hands weapon itself keeps its weighted lock entry
+ * and still swings it (else the lock forced a weaker weapon into a hand). A hand locked to an item keeps its lock and
+ * gets no swing.
  */
-export function handsVariant({ order, lists, search }: HandsLists, score: CellScorer, handsLocked: boolean): HandsVariant | undefined {
+export function handsVariant({ order, lists, search }: HandsLists, score: CellScorer, handsLock: string | undefined): HandsVariant | undefined {
   const h = order.indexOf('HANDS')
-  const fists = handsLocked || h < 0 ? undefined : lists[h].find((s) => isHandsWeapon(s.row))
+  const fists = h < 0 ? undefined : lists[h].find((s) => isHandsWeapon(s.row) && (handsLock === undefined || s.key === handsLock))
   if (fists === undefined) return undefined
   const swing = handSwingRow(fists.row)
   const swings = new Set<Scored>()
@@ -61,7 +63,7 @@ export function handsVariant({ order, lists, search }: HandsLists, score: CellSc
     return [...lists[i], one].sort(byRank)
   })
   if (swings.size === 0) return undefined
-  return { lists: withSwing, search: order.map((_, i) => (i === h ? [fists] : search[i] === lists[i] ? withSwing[i] : search[i])), swings }
+  return { lists: withSwing, search: order.map((_, i) => (i === h ? (handsLock === undefined ? [fists] : search[h]) : search[i] === lists[i] ? withSwing[i] : search[i])), swings }
 }
 
 /** What a chosen loadout is ranked by: its worth plus the damage-first ratios of its picks (the weight `choose` takes back out). */

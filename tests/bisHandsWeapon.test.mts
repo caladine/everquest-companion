@@ -2,7 +2,8 @@
 // bisUpgrade.ts; Malkil, 2026-12-18: "if a Primary or Secondary slot is left empty, the character will use the Skill,
 // Damage, Delay, and Ratio from the Celestial Fists in the empty slot(s)"). On synthetic rows: a hand is left empty
 // when the fists outrank every weapon there, a better weapon is kept, the off hand beside a one-hander, a tie keeps the
-// weapon, a HANDS lock turns it off, and a weapon is weighed against the fists a bare hand swings.
+// weapon, a HANDS lock to another item turns it off (one to the fists keeps the swing), and a weapon is weighed against
+// the fists a bare hand swings.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -72,6 +73,19 @@ test('a tie keeps the weapon, and a HANDS locked to the gloves turns the fists o
   assert.equal(pickOf(locked, 'HANDS'), 'Gloves')
   assert.equal(pickOf(locked, 'PRIMARY'), 'Weak Fist')
   assert.ok(locked.cells.every((c) => c.swingsFromHands === undefined))
+})
+
+test('HANDS locked to the fists themselves still lets an empty hand swing them (no weaker weapon forced in)', () => {
+  const s = buildBisSheet(opts([FISTS, GLOVES, weak('Weak Fist')], { locked: { HANDS: 'celestial fists' } }))
+  assert.equal(pickOf(s, 'HANDS'), 'Celestial Fists')
+  assert.equal(pickOf(s, 'PRIMARY'), undefined)
+  assert.equal(pickOf(s, 'SECONDARY'), undefined)
+  assert.equal(cellOf(s, 'PRIMARY')?.swingsFromHands, 'Celestial Fists (Hands)')
+  assert.equal(cellOf(s, 'HANDS')?.locked, true)
+  // A stronger weapon still wins its hand under the lock.
+  const strong = buildBisSheet(opts([FISTS, GLOVES, STRONG, weak('Weak Fist')], { locked: { HANDS: 'celestial fists' } }))
+  assert.equal(pickOf(strong, 'PRIMARY'), 'Strong Fist')
+  assert.equal(cellOf(strong, 'SECONDARY')?.swingsFromHands, 'Celestial Fists (Hands)')
 })
 
 test('THE WORN COMPARE: a weapon for a bare hand is weighed against the fists worn in Hands', () => {

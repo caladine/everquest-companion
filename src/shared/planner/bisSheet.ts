@@ -645,7 +645,7 @@ export function planBisSheet(opts: BisOptions): BisPlan {
  */
 function withHandsWeapon(plan: BisPlan): BisPlan {
   const { opts, candidates: c } = plan
-  const variant = handsVariant(c, (cell, one) => scoreCell(cell, one, opts), opts.locked?.HANDS !== undefined)
+  const variant = handsVariant(c, (cell, one) => scoreCell(cell, one, opts), opts.locked?.HANDS)
   if (variant === undefined) return plan
   const alt = choose(opts, { ...c, lists: variant.lists, search: variant.search })
   if (rankedWorth(alt, variant.lists, DAMAGE_FIRST) <= rankedWorth(plan.chosen, c.lists, DAMAGE_FIRST) + 1e-6) return plan

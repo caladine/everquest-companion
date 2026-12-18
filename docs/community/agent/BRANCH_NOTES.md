@@ -11227,7 +11227,9 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   - Best in slot: `bisHandsWeapon.ts`, a fifth coupling taken by enumeration: the sheet is searched again with the
     Hands weapon alone in HANDS's search list and its swing as one more candidate in PRIMARY and SECONDARY (one copy
     key per hand), scored by the sheet's own `scoreCell`; kept when `rankedWorth` (worth plus damage-first ratios)
-    is higher; a tie keeps the weapon; a player's HANDS lock, or a hand locked to an item, gets no swing. A hand that
+    is higher; a tie keeps the weapon; a player's HANDS lock to another item turns it off, and a hand locked to an item
+    gets no swing. HANDS locked to the Hands weapon itself keeps its lock entry in the search and still swings it (the
+    first cut turned any HANDS lock off, so locking the fists forced a weaker weapon into each hand). A hand that
     took the swing reads EMPTY (`offSwing`), never as a pick; `markHandSwings` sets `BisCell.swingsFromHands` from the
     final arrangement (rearranged too) and the card says "Left empty: Celestial Fists (Hands) swings here". About
     +40 ms on a Monk sheet (92 to 135 ms, WAR/MNK/SHM, corpus).
