@@ -10,11 +10,13 @@
 // THE SEARCH (`bestPetSet`). Damage is the hands' round times the set's percent times its HIGHEST
 // haste. So: take each item that could bring the haste (or none), fill the other wear slots with the
 // highest percents (`fillFor`), and try that under every pair of hands. Tank is plain addition: the
-// same with no haste.
+// same with no haste. A weapon worn in Hands (Celestial Fists) swings in an empty hand (handsWeapon.ts),
+// so every pair of hands with an empty, open hand is also tried with it pinned in Hands (`handSets`).
 
 import { EQUIP_SLOTS, PAIRED_SLOTS, type EquipSlot } from '../planner/types'
 import type { GearRow } from '../planner/gear'
 import type { PetCandidate, PetPick } from './petPlan'
+import { isHandsWeapon } from '../planner/handsWeapon'
 import { damageOf, damagePercent, isTwoHand, itemValue, meleeRatio, roundHit, tankValue, type PetMode, type PetScoreContext, type Placed } from './petScore'
 
 const EPS = 1e-9
@@ -33,6 +35,8 @@ function strengths(row: GearRow, slot: EquipSlot, mode: PetMode, ctx: PetScoreCo
   if (mode === 'tank') return [itemValue(row, 'tank', ctx)]
   const armor = [damagePercent(row), row.stats.HASTE ?? 0]
   if (slot === 'SECONDARY') return [meleeRatio(row), ...armor]
+  // A weapon worn in Hands swings in an empty hand (handsWeapon.ts): its ratio is a number its score rises with.
+  if (slot === 'HANDS') return [isHandsWeapon(row) ? meleeRatio(row) : 0, ...armor]
   return slot === 'PRIMARY' ? [meleeRatio(row), ...armor, ctx.backstab === undefined ? 0 : (row.stats.BACKSTAB ?? 0)] : armor
 }
 
@@ -83,8 +87,13 @@ const hasteOf = (c: PetCandidate | null): number => c?.row.stats.HASTE ?? 0
 
 type Seats = Map<EquipSlot, PetCandidate[]>
 
-/** Seat an item in one of its wear slots, moving others to another of theirs when that makes room. False when it cannot sit. */
-function seat(seats: Seats, cand: PetCandidate, tried = new Set<EquipSlot>()): boolean {
+/** The hands' weapon worn in Hands, seated before the fill and never moved out of Hands (it swings only from there). */
+function pinnedSeats(pinned: PetCandidate | null): Seats {
+  return new Map(pinned === null ? [] : [['HANDS', [pinned]]])
+}
+
+/** Seat an item in one of its wear slots, moving others (never `pinned`) to another of theirs when that makes room. False when it cannot sit. */
+function seat(seats: Seats, cand: PetCandidate, tried = new Set<EquipSlot>(), pinned: PetCandidate | null = null): boolean {
   for (const slot of cand.row.slots) {
     if (isHand(slot) || tried.has(slot)) continue
     tried.add(slot)
@@ -93,7 +102,7 @@ function seat(seats: Seats, cand: PetCandidate, tried = new Set<EquipSlot>()): b
       seats.set(slot, [...here, cand])
       return true
     }
-    const moved = here.find((other) => seat(seats, other, tried))
+    const moved = here.find((other) => other !== pinned && seat(seats, other, tried, pinned))
     if (moved === undefined) continue
     seats.set(slot, [...here.filter((x) => x !== moved), cand])
     return true
@@ -109,21 +118,30 @@ interface Fill {
 }
 
 /** The wear slots filled with the highest worths, `carrier` (the haste) seated first whatever it is worth. */
-function fillFor(carrier: PetCandidate | null, list: readonly PetCandidate[], worth: (row: GearRow) => number, slots: number): Fill {
-  const seats: Seats = new Map()
+/** How a fill is made: each item's worth, how many items at most, and the Hands weapon whose seat is taken (null: none). */
+interface FillAsk {
+  worth: (row: GearRow) => number
+  slots: number
+  pinned: PetCandidate | null
+}
+
+function fillFor(carrier: PetCandidate | null, list: readonly PetCandidate[], { worth, slots, pinned }: FillAsk): Fill {
+  const seats = pinnedSeats(pinned)
   const items: PetCandidate[] = []
   const sums = [0]
-  const add = (c: PetCandidate): void => {
-    if (!seat(seats, c)) return
+  const add = (c: PetCandidate): boolean => {
+    if (!seat(seats, c, undefined, pinned)) return false
     items.push(c)
     sums.push(sums[sums.length - 1] + worth(c.row))
+    return true
   }
-  if (carrier !== null) add(carrier)
+  // A carrier that cannot sit (Hands held by the pinned weapon) brings no haste: this fill is then the no-haste one.
+  const carried = carrier !== null && add(carrier)
   for (const c of list) {
     if (items.length >= slots) break
     if (c !== carrier && worth(c.row) > EPS) add(c)
   }
-  return { items, sums, haste: hasteOf(carrier) }
+  return { items, sums, haste: carried ? hasteOf(carrier) : 0 }
 }
 
 // ---- the search ----------------------------------------------------------------------------
@@ -134,20 +152,34 @@ interface Hands {
   placed: Placed[]
   /** one of them also fits beside the hands, so a fill may hold it too */
   shared: boolean
+  /** a weapon worn in Hands swinging in an empty hand (handsWeapon.ts): held, placed in HANDS, and the fill's Hands seat taken */
+  pinned: PetCandidate | null
 }
 
-/** Every way to fill the hands: none, one, or both (a two-hander closes the off hand). */
-function handSets(mains: readonly PetCandidate[], offs: readonly PetCandidate[], slots: number): Hands[] {
+/**
+ * Every way to fill the hands: none, one, or both (a two-hander closes the off hand). With `fists` (weapons
+ * worn in Hands, Damage only), each way that leaves a hand empty and open is also tried with each of them in
+ * Hands swinging there (Malkil, 2026-12-18; handsWeapon.ts): the one coupling between Hands and the hands.
+ */
+function handSets(mains: readonly PetCandidate[], offs: readonly PetCandidate[], slots: number, fists: readonly PetCandidate[] = []): Hands[] {
   const out: Hands[] = []
   for (const main of [null, ...mains]) {
     for (const off of [null, ...offs]) {
       if (main !== null && off !== null && (off.id === main.id || isTwoHand(main.row))) continue
       const held = [main, off].filter((c) => c !== null)
       if (held.length > slots) continue
-      out.push({ held, placed: [...(main ? [{ slot: 'PRIMARY' as const, row: main.row }] : []), ...(off ? [{ slot: 'SECONDARY' as const, row: off.row }] : [])], shared: held.some(fitsBeside) })
+      const placed: Placed[] = [...(main ? [{ slot: 'PRIMARY' as const, row: main.row }] : []), ...(off ? [{ slot: 'SECONDARY' as const, row: off.row }] : [])]
+      const hands: Hands = { held, placed, shared: held.some(fitsBeside), pinned: null }
+      out.push(hands, ...withFists(hands, main === null || (off === null && !isTwoHand(main.row)), fists, slots))
     }
   }
   return out
+}
+
+/** These hands again with each Hands weapon pinned in Hands, when a hand is empty and open and a slot is left for it. */
+function withFists(hands: Hands, openHand: boolean, fists: readonly PetCandidate[], slots: number): Hands[] {
+  if (!openHand || hands.held.length + 1 > slots) return []
+  return fists.map((f) => ({ held: [...hands.held, f], placed: [...hands.placed, { slot: 'HANDS' as const, row: f.row }], shared: true, pinned: f }))
 }
 
 /** The score of these hands with `sum` and `haste` from the rest of the set. */
@@ -164,9 +196,10 @@ function scorer(hands: Hands, { mode, ctx }: SetAsk): (sum: number, haste: numbe
 
 /** The picks in their wear slots, hands first, then head to feet. */
 function placedPicks(hands: Hands, beside: readonly PetCandidate[]): PetPick[] {
-  const seats: Seats = new Map()
-  for (const c of beside) seat(seats, c)
-  return [...hands.held.map((cand, i) => ({ cand, slot: hands.placed[i].slot })), ...EQUIP_SLOTS.filter((s) => !isHand(s)).flatMap((slot) => (seats.get(slot) ?? []).map((cand) => ({ cand, slot })))]
+  const seats = pinnedSeats(hands.pinned)
+  for (const c of beside) seat(seats, c, undefined, hands.pinned)
+  const inHands = hands.held.flatMap((cand, i) => (isHand(hands.placed[i].slot) ? [{ cand, slot: hands.placed[i].slot }] : []))
+  return [...inHands, ...EQUIP_SLOTS.filter((s) => !isHand(s)).flatMap((slot) => (seats.get(slot) ?? []).map((cand) => ({ cand, slot })))]
 }
 
 /** The best set of up to `slots` items. `cands` stand in order of preference: of two equal sets the earlier items win. */
@@ -177,9 +210,10 @@ export function bestPetSet(cands: readonly PetCandidate[], ranked: ReadonlyMap<E
   const keep = new Set(EQUIP_SLOTS.filter((s) => !isHand(s)).flatMap(needed))
   const beside = cands.filter((c) => keep.has(c)).sort((a, b) => worth(b.row) - worth(a.row))
   const carriers = [null, ...(mode === 'damage' ? beside.filter((c) => hasteOf(c) > 0) : [])]
-  const fills = carriers.map((c) => fillFor(c, beside, worth, slots))
+  const fills = carriers.map((c) => fillFor(c, beside, { worth, slots, pinned: null }))
   let best: { value: number; hands: Hands; items: PetCandidate[] } | null = null
-  for (const hands of handSets(needed('PRIMARY'), needed('SECONDARY'), slots)) {
+  const fists = mode === 'damage' ? needed('HANDS').filter((c) => isHandsWeapon(c.row)) : []
+  for (const hands of handSets(needed('PRIMARY'), needed('SECONDARY'), slots, fists)) {
     const score = scorer(hands, ask)
     const room = slots - hands.held.length
     fills.forEach((fill, i) => {
@@ -190,7 +224,7 @@ export function bestPetSet(cands: readonly PetCandidate[], ranked: ReadonlyMap<E
       // The hands' own item may be in the fill as well: fill again without it (the sum above was then at least the true one).
       const carrier = carriers[i]
       if (hands.shared && carrier !== null && hands.held.includes(carrier)) return
-      const own = hands.shared ? fillFor(carrier, beside.filter((c) => !hands.held.includes(c)), worth, slots) : fill
+      const own = hands.shared ? fillFor(carrier, beside.filter((c) => !hands.held.includes(c)), { worth, slots, pinned: hands.pinned }) : fill
       const value = valueOf(own)
       if (value > bar) best = { value, hands, items: own.items.slice(0, room) }
     })

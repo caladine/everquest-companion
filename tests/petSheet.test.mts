@@ -59,7 +59,9 @@ test('THE BEST SET: the sheet scores what trying every set scores, Damage and Ta
       row('Great Axe', ['PRIMARY'], { DMG: 30 + d(25), DELAY: 40, ...stats() }, { skill: '2H Slashing' }),
       // Some real items fit two wear slots, or a hand and a wear slot (Spirit Wracked Cord, Cinctured Whip).
       ...Array.from({ length: 5 }, (_, i) => row(`Armor ${String(i)}`, [...new Set([armor[d(4)], armor[d(4)]])], stats(), lore())),
-      sword('Whip', 5 + d(10), { slots: ['PRIMARY', 'SECONDARY', 'WAIST'] as never, flags: ['Lore Equipped'] }, stats())
+      sword('Whip', 5 + d(10), { slots: ['PRIMARY', 'SECONDARY', 'WAIST'] as never, flags: ['Lore Equipped'] }, stats()),
+      // A weapon worn in Hands swings in an empty hand (Malkil, 2026-12-18; Celestial Fists).
+      row('Fists', ['HANDS'], { DMG: 8 + d(16), DELAY: 20, ...stats() }, { skill: 'Hand to Hand', flags: ['Lore Equipped'] })
     ]
     for (const mode of ['damage', 'tank'] as const) {
       const s = petSheet(input(rows, { mode }))

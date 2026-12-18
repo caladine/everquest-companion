@@ -16,6 +16,9 @@
 // counts 1.25 times and a big main hand gains on a pair (owner, 2026-12-05, on counting it: "if we
 // know true numbers sure"). Delay is fixed per pet, so only haste speeds it up, cleave included,
 // and worn haste does not add up: the highest counts.
+// A weapon worn in Hands (Celestial Fists) swings in an empty hand, the pet's too (Malkil, 2026-12-18;
+// `petHands`, planner/handsWeapon.ts): with the main hand empty it is the main hand's weapon, with the
+// off hand empty beside a one-hander the off hand's. Not measured on a pet: the tester's word.
 // Backstab (a pet with Rogue in its pair, the water pet): its top is 8 x its fist, or 8 x the
 // main-hand weapon's Backstab when that is higher (Pet Guide "Backstab Damage"; petFacts
 // `petBackstab`). The bare pet's own backstab is in every set alike, so only a weapon's Backstab
@@ -36,6 +39,7 @@ import type { EquipSlot } from '../planner/types'
 import type { GearRow, GearStatKey, GearStats } from '../planner/gear'
 import { gearHandedness, isRangedWeapon } from '../planner/roleWeights'
 import { gearRatio } from '../planner/gearScale'
+import { effectiveHands, type EffectiveHand } from '../planner/handsWeapon'
 import { PET_BACKSTAB_TOP_X } from './petFacts'
 
 /**
@@ -104,19 +108,30 @@ export function isTwoHand(row: GearRow): boolean {
  * the main hand only, so it does not multiply the off-hand hits.
  */
 export function roundHit(set: readonly Placed[], ctx: PetScoreContext): number {
-  const main = set.find((p) => p.slot === 'PRIMARY')
-  const r = main !== undefined ? meleeRatio(main.row) : 0
-  const two = main !== undefined && isTwoHand(main.row)
+  const hands = petHands(set)
+  const main = hands.primary.row
+  const r = main !== undefined ? meleeRatio(main) : 0
+  const two = main !== undefined && isTwoHand(main)
   const mainHit = ctx.baseHit + r * (two ? PET_WEIGHTS.twoHand : PET_WEIGHTS.oneHand)
-  const off = two ? undefined : set.find((p) => p.slot === 'SECONDARY')
-  const offR = off !== undefined && !isTwoHand(off.row) ? meleeRatio(off.row) : 0
+  const off = hands.secondary.row
+  const offR = off !== undefined && !isTwoHand(off) ? meleeRatio(off) : 0
   const offHits = offR > 0 && r > 0 ? ctx.dw * (ctx.baseHit + offR * PET_WEIGHTS.oneHand) : 0
   return mainHit * (1 + ctx.cleave) + offHits + backstabGain(main, ctx)
 }
 
+/**
+ * EACH HAND'S EFFECTIVE WEAPON IN A PET SET (Malkil, 2026-12-18: Celestial Fists in Hands swing in an empty
+ * hand, "This also applies to pets if they can equip them"): `handsWeapon.effectiveHands` over the set's
+ * Primary, Secondary and Hands. The Pets tab's words read the same answer.
+ */
+export function petHands(set: readonly Placed[]): { primary: EffectiveHand<GearRow>; secondary: EffectiveHand<GearRow> } {
+  const at = (slot: EquipSlot): GearRow | undefined => set.find((p) => p.slot === slot)?.row
+  return effectiveHands({ primary: at('PRIMARY'), secondary: at('SECONDARY'), hands: at('HANDS') })
+}
+
 /** What the main-hand weapon's Backstab adds to a round: only the part above the pet's own (its fist). */
-function backstabGain(main: Placed | undefined, ctx: PetScoreContext): number {
-  const bs = main?.row.stats.BACKSTAB
+function backstabGain(main: GearRow | undefined, ctx: PetScoreContext): number {
+  const bs = main?.stats.BACKSTAB
   if (ctx.backstab === undefined || bs === undefined || bs <= ctx.backstab.fist) return 0
   return ctx.backstab.perSwing * PET_BACKSTAB_TOP_X * (bs - ctx.backstab.fist)
 }
