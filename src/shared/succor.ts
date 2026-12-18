@@ -199,11 +199,14 @@ export function succorSpot(p: SuccorPoint): MapSpot {
   return { x: -p.loc[1], y: -p.loc[0] }
 }
 
-/** The point's words for a hover or a step: "by the zone line to Field of Bone", or '' when the wiki gives none. */
+/** The point's words for a hover or a step: "by the zone line to Field of Bone", or '' when the wiki gives none. A
+ *  note that names its zone first keeps the name's capital: "by the Lake Rathetear zone line", "by the Frontier
+ *  Mountains zone line" (the wiki writes "zoneline" and "Zoneline" too), never "lake Rathetear". */
 export function succorWhere(p: SuccorPoint): string {
   if (p.note === '') return ''
-  const n = p.note.charAt(0).toLowerCase() + p.note.slice(1)
-  return /^zone line/i.test(p.note) ? `by the ${n}` : n
+  if (/^zone line/i.test(p.note)) return `by the ${p.note.charAt(0).toLowerCase()}${p.note.slice(1)}`
+  if (/\bzone ?line$/i.test(p.note)) return `by the ${p.note.replace(/\s*zone ?line$/i, ' zone line')}`
+  return p.note.charAt(0).toLowerCase() + p.note.slice(1)
 }
 
 /** The route step in plain words: "Pick Difficulty: you land at the succor point (by the zone line to Dreadlands)". */

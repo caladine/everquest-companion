@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { buildSuccor, parseSuccor, succorPointOf, succorSpot, succorStepText, whoName, type SuccorPoint } from '../src/shared/succor'
+import { buildSuccor, parseSuccor, succorPointOf, succorSpot, succorStepText, succorWhere, whoName, type SuccorPoint } from '../src/shared/succor'
 import { landingEstimate, PICK_COST_UNITS } from '../src/shared/routeTime'
 import { rankLandings, routeLine, tripWhy, walkChain } from '../src/shared/travelRoute'
 import { landings, nearestPorts, type ZoneExit, type ZoneGraph, type ZonePort } from '../src/shared/zoneTravel'
@@ -111,6 +111,16 @@ test('the route says the step in plain words', () => {
   const bw = succorPointOf('burningwood')
   assert.ok(bw !== undefined)
   assert.equal(succorStepText(bw), 'Pick Difficulty: you land at the succor point (by the zone line to Dreadlands)')
+})
+
+test("a note that names its zone first keeps the zone's capital", () => {
+  const at = (note: string): SuccorPoint => ({ zone: 'x', loc: [0, 0], note, page: 'x' })
+  assert.equal(succorWhere(at('Lake Rathetear zone line')), 'by the Lake Rathetear zone line')
+  assert.equal(succorWhere(at('Frontier Mountains Zoneline')), 'by the Frontier Mountains zone line')
+  assert.equal(succorWhere(at('East Commonlands zoneline')), 'by the East Commonlands zone line')
+  assert.equal(succorWhere(at('Zone line to Field of Bone')), 'by the zone line to Field of Bone')
+  assert.equal(succorWhere(at('Outside the gates')), 'outside the gates')
+  assert.equal(succorWhere(at('')), '')
 })
 
 test('Pick Difficulty is not taken where it saves less than its load', () => {
