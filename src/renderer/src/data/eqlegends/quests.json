@@ -328,6 +328,35 @@
       ]
     },
     {
+      "name": "Aid the Kerrans of Kerra Isle",
+      "page": "Aid the Kerrans of Kerra Isle",
+      "startZone": "Kerra Island",
+      "giver": "Hail any class guild master NPC",
+      "minLevel": 1,
+      "classes": [
+        "All"
+      ],
+      "relatedZones": [
+        "Kerra Island",
+        "Toxxulia Forest"
+      ],
+      "relatedNpcs": [
+        "Allix",
+        "Errrak Thickshank",
+        "Feren",
+        "Feskr Drinkmaker",
+        "Kerran tseq",
+        "Roary Fishpouncer",
+        "Shazda Asad",
+        "Thalith Mamluk",
+        "The Kerran Sha`rr",
+        "Urkath Greyface"
+      ],
+      "requiredItems": [
+        "Ajrah Leaf"
+      ]
+    },
+    {
       "name": "Air Tight Box Quest",
       "page": "Air Tight Box Quest",
       "eraTag": "Classic",
@@ -2055,6 +2084,48 @@
         "Gem of the Void",
         "Chunk of Dense Fungal Padding",
         "Shard of Skyiron"
+      ]
+    },
+    {
+      "name": "Beastlord Patriarch Tests",
+      "page": "Beastlord Patriarch Tests",
+      "eraTag": "Kunark",
+      "startZone": "Cabilis",
+      "giver": "Prime Patriarch Vuzx",
+      "classes": [
+        "Beastlord"
+      ],
+      "relatedZones": [
+        "Various Kunark Zones"
+      ],
+      "relatedNpcs": [
+        "Various"
+      ],
+      "requiredItems": [
+        "Leech Husk",
+        "Patriarch's Bracer",
+        "Spiderling Silk",
+        "Scarab Carapace",
+        "Patriarch's Cap",
+        "Watcher Signal Torch",
+        "Patriarch's Leggings",
+        "Goblin Hunter Javelin",
+        "Sarnak Broodling Fang",
+        "Patriarch's Claw",
+        "Froglok Tuk Buckler",
+        "Patriarch's Leather"
+      ],
+      "factions": [
+        {
+          "name": "Scaled Mystics",
+          "up": true,
+          "amount": 5
+        },
+        {
+          "name": "Legion of Cabilis",
+          "up": true,
+          "amount": 5
+        }
       ]
     },
     {
@@ -5178,6 +5249,62 @@
         "Water Ring",
         "Ring of Evoluoy",
         "Sapphire"
+      ]
+    },
+    {
+      "name": "Claw of the Spiritual Elder Quest",
+      "page": "Claw of the Spiritual Elder Quest",
+      "eraTag": "Kunark",
+      "startZone": "Cabilis",
+      "giver": "Prime Patriarch Vuzx and Elder Patriarch Ixthal",
+      "classes": [
+        "Beastlord"
+      ],
+      "relatedZones": [
+        "Various Kunark Zones"
+      ],
+      "relatedNpcs": [
+        "Various"
+      ],
+      "requiredItems": [
+        "Claw of the Cub",
+        "Claw of the Scout",
+        "Claw of the Apprentice",
+        "Claw of the Young Patriarch",
+        "Sarnak Raider Brain",
+        "Froglok Bounder Javelin",
+        "Iksar Bandit Mask",
+        "Mandible",
+        "Creeper Cabbage",
+        "Lichenclover",
+        "Noodles",
+        "Legion Lager",
+        "Deadbone Barley",
+        "Welgaz's Note",
+        "Spiritual Tome",
+        "Battle Plans",
+        "Hidden Plans",
+        "Symbol of Lativ",
+        "Claw of the Mature Patriarch",
+        "Lativ's Remains",
+        "Broken Seal",
+        "Vuzx's Container",
+        "Heady Kiola",
+        "Seal of Choatl",
+        "Sacred Figurine",
+        "Claw of the Spiritual Elder"
+      ],
+      "factions": [
+        {
+          "name": "Scaled Mystics",
+          "up": true,
+          "amount": 10
+        },
+        {
+          "name": "Legion of Cabilis",
+          "up": true,
+          "amount": 5
+        }
       ]
     },
     {
@@ -26010,6 +26137,47 @@
         {
           "name": "Hall of the Ebon Mask",
           "up": false
+        }
+      ]
+    },
+    {
+      "name": "Patriarch Armor Quest",
+      "page": "Patriarch Armor Quest",
+      "eraTag": "Kunark",
+      "startZone": "Cabilis",
+      "giver": "Prime Patriarch Vuzx",
+      "classes": [
+        "Beastlord"
+      ],
+      "relatedZones": [
+        "Various Kunark Zones"
+      ],
+      "relatedNpcs": [
+        "Various"
+      ],
+      "requiredItems": [
+        "Leech Husk",
+        "Patriarch's Bracer",
+        "Spiderling Silk",
+        "Scarab Carapace",
+        "Patriarch's Cap",
+        "Watcher Signal Torch",
+        "Patriarch's Leggings",
+        "Goblin Hunter Javelin",
+        "Sarnak Broodling Fang",
+        "Patriarch's Claw",
+        "Froglok Tuk Buckler"
+      ],
+      "factions": [
+        {
+          "name": "Scaled Mystics",
+          "up": true,
+          "amount": 5
+        },
+        {
+          "name": "Legion of Cabilis",
+          "up": true,
+          "amount": 5
         }
       ]
     },
