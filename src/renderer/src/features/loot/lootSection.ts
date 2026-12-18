@@ -4,7 +4,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-export type LootSection = 'ledger' | 'motes'
+export type LootSection = 'ledger' | 'currencies' | 'motes'
 
 let last: LootSection = 'ledger'
 let asks = 0

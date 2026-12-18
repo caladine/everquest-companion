@@ -239,14 +239,22 @@ async function tokenCard(page: Page): Promise<void> {
   check('the Inventory tab comes back on Currencies', await page.waitForSelector(at('currency-paste-bar'), { timeout: 30_000 }).then(() => true, () => false))
 }
 
-/** The Loot tab has Ledger and Motes, no Currencies; an item page's "Inventory > Currencies" opens the tab on it. */
+/** The Loot tab's Currencies section is one line and one link that opens Inventory > Currencies, Back returning to
+ *  it (owner, 2026-12-17: "put the currencies tab back and just say the 'moved to inventory' style link thing"); an
+ *  item page's "Inventory > Currencies" opens the tab on it too. */
 async function lootDoors(page: Page): Promise<void> {
   await page.click(PLACE) // let go: the door must press it again
   await page.click(NAV_LOOT, { timeout: 30_000 })
-  await page.waitForSelector(at('loot-tab-ledger'), { timeout: 30_000 })
-  check('the Loot tab has no Currencies section', (await countOf(page, at('loot-tab-currencies'))) === 0 && (await countOf(page, at('loot-tab-motes'))) === 1)
-  await shoot(page, '3-loot-no-currencies')
+  await page.click(at('loot-tab-currencies'), { timeout: 30_000 })
+  const moved = await page.waitForSelector(at('loot-currencies-moved'), { timeout: 15_000 }).then((e) => e.textContent(), () => null)
+  check('the Loot tab has its Currencies section, saying it moved to the Inventory tab', moved?.includes('moved to the Inventory tab') === true && (await countOf(page, at('loot-tab-motes'))) === 1, String(moved))
+  await shoot(page, '3-loot-currencies-moved')
+  await page.click(at('loot-currencies-open'))
+  check('…its link opens the Inventory tab with Currencies pressed', await page.waitForSelector(at('currency-paste-bar'), { timeout: 15_000 }).then(() => true, () => false))
+  await page.click(at('inventory-back'), { timeout: 15_000 })
+  check('…and Back returns to Loot > Currencies', await page.waitForSelector(at('loot-currencies-moved'), { timeout: 15_000 }).then(() => true, () => false))
   await page.click(NAV_INVENTORY, { timeout: 30_000 })
+  await page.click(PLACE) // let go again for the item page's door
   await page.fill(SEARCH, 'Mote of Major Potential')
   await settle(() => readRow(page, 'Mote of Major Potential'), (r) => r !== null, { timeoutMs: 10_000 })
   await page.click(ROW)
