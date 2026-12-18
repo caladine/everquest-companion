@@ -10,8 +10,7 @@
 
 import { type JSX, useMemo, useState } from 'react'
 import { Box, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
-import { factionKillRows } from '@shared/factionKills'
-import { factionWays, lossWords, repeatsWords, waySortValue, type FactionWay, type WayBuy, type WayColumn, type WayLoss } from '@shared/factionWays'
+import { lossWords, repeatsWords, waySortValue, type FactionWay, type WayBuy, type WayColumn, type WayLoss } from '@shared/factionWays'
 import { sortByColumn, TABLE_SORT_KEYS, type SortDir } from '@shared/tableSort'
 import { SortHeadCell } from '../../lib/SortHeadCell'
 import { useColumnSort, type ColumnSortSpec } from '../../lib/useTableSort'
@@ -22,7 +21,11 @@ import { HitList } from './FactionReceipt'
 import { ShowAllButton } from '../../components/ShowAllButton'
 import { type WorkPanelLinks } from './FactionWorkPanel'
 import type { FactionWork } from './factionQuests'
-import { killsOf, wayRankOf, type RaiseContext } from './useFactionKills'
+import type { RaiseContext } from './useFactionKills'
+import { waysFor, waysTotalFor } from './useFactionBestWays'
+import { NO_KNOWN_WAY } from './factionBestWays'
+import { HiddenByFiltersNote } from '../../components/HiddenByFiltersNote'
+import { LogSeenChip, LogSeenNote } from './FactionLogSeen'
 
 /** How many ways the list shows before "Show all N". */
 export const WAYS_CAP = 10
@@ -53,8 +56,7 @@ export interface WaysListProps {
 
 /** Every way for one faction, from the panel's own inputs (the planner's Faction picker reads it for a new pick). */
 export function waysOf(p: Pick<WaysListProps, 'name' | 'toMax' | 'work' | 'raise'>): FactionWay[] {
-  const kills = factionKillRows(killsOf(p.raise.index, p.name), p.raise.care, p.raise.filters)
-  return factionWays({ faction: p.name, toMax: p.toMax, quests: p.work?.raise ?? [], kills, rank: wayRankOf(p.raise) })
+  return waysFor(p.raise, p.name, p.toMax, p.work?.raise ?? [])
 }
 
 /** `waysOf`, kept while its inputs hold. */
@@ -88,20 +90,32 @@ export function RunLoss({ loss }: { loss: WayLoss }): JSX.Element {
   )
 }
 
+/** A way's marks before its name: the kind, the wiki's pick, buyable, and a kill only the player's log saw. */
+function WayMarks({ way, faction }: { way: FactionWay; faction: string }): JSX.Element {
+  return (
+    <>
+      <TagChip label={way.kind} variant="outlined" sx={{ mr: 0.75 }} color={way.kind === 'quest' ? 'primary' : 'default'} />
+      {way.wikiPick !== undefined && <WikiPickChip line={way.wikiPick} />}
+      {way.buy !== undefined && <BuyableChip buy={way.buy} />}
+      {way.logOnly === true && way.seen !== undefined && <LogSeenChip seen={way.seen} faction={faction} />}
+    </>
+  )
+}
+
 function WayRow({ way, faction, links, onPlan }: { way: FactionWay; faction: string; links: WorkPanelLinks; onPlan?: (t: PlannerTarget) => void }): JSX.Element {
-  const open = onPlan === undefined ? null : () => onPlan({ faction, kind: way.kind, name: way.name, page: way.page })
+  // a kill only the log saw has no wiki page for the planner to count from: its name is plain text
+  const open = onPlan === undefined || way.logOnly === true ? null : () => onPlan({ faction, kind: way.kind, name: way.name, page: way.page })
   return (
     <TableRow data-testid="factions-way" data-kind={way.kind} data-page={way.page}>
       <TableCell sx={CELL}>
-        <TagChip label={way.kind} variant="outlined" sx={{ mr: 0.75 }} color={way.kind === 'quest' ? 'primary' : 'default'} />
-        {way.wikiPick !== undefined && <WikiPickChip line={way.wikiPick} />}
-        {way.buy !== undefined && <BuyableChip buy={way.buy} />}
+        <WayMarks way={way} faction={faction} />
         {open === null ? way.name : <CellLink text={way.name} onOpen={open} />}
         {way.where !== '' && (
           <Typography component="span" variant="caption" sx={{ color: 'text.secondary', ml: 0.75 }}>
             · {way.where}
           </Typography>
         )}
+        {way.seen !== undefined && <LogSeenNote seen={way.seen} />}
       </TableCell>
       <TableCell sx={{ ...CELL, textAlign: 'right', color: 'success.main', fontWeight: 600, whiteSpace: 'nowrap' }}>{way.perWords}</TableCell>
       <TableCell sx={{ ...CELL, textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }} data-testid="factions-way-repeats" title={way.once === true ? 'a one-time quest: it raises the faction once' : undefined}>
@@ -123,18 +137,27 @@ function WayRow({ way, faction, links, onPlan }: { way: FactionWay; faction: str
   )
 }
 
+/** The empty list's sentence: still loading, nothing known at all, or every way set aside by the filters. */
+function noWaysWords(loading: boolean, hidden: number): string {
+  if (loading) return 'Loading the mobs…'
+  if (hidden > 0) return 'No quest or mob raises it with these filters.'
+  return `${NO_KNOWN_WAY}: no wiki quest or mob page raises it, and no kill in your log has.`
+}
+
 /** The list, fewest repeats first. Nothing when the faction is at max. */
 export default function FactionWaysList(p: WaysListProps): JSX.Element | null {
   const listed = useFactionWays(p)
   const state = useColumnSort(TABLE_SORT_KEYS.factionWays, WAY_SORT)
   const ways = useMemo(() => sortByColumn(listed, state.sort, waySortValue, (w) => w.name), [listed, state.sort])
   const [all, setAll] = useState(false)
+  const { raise, name } = p
+  const hidden = useMemo(() => waysTotalFor(raise, name) - listed.length, [raise, name, listed.length])
   if (p.toMax <= 0) return null
   return (
     <Box data-testid="factions-ways" sx={{ pb: 0.5 }}>
       {ways.length === 0 && (
-        <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }}>
-          {p.raise.index === null ? 'Loading the mobs…' : 'No quest or mob raises it with these filters.'}
+        <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }} data-testid="factions-ways-none">
+          {noWaysWords(p.raise.index === null, hidden)}
         </Typography>
       )}
       {ways.length > 0 && (
@@ -161,6 +184,9 @@ export default function FactionWaysList(p: WaysListProps): JSX.Element | null {
           <ShowAllButton all={all} total={ways.length} cap={WAYS_CAP} noun="ways" onToggle={() => setAll((v) => !v)} testId="factions-ways-all" />
         </>
       )}
+      <Box>
+        <HiddenByFiltersNote count={hidden} one="way" many="ways" {...(p.links.onShowWays === undefined ? {} : { onShow: p.links.onShowWays })} title="Quests and mobs the tab's filters set aside (quest filters, No loss I care about, Around my level)" testId="factions-ways-hidden" />
+      </Box>
     </Box>
   )
 }

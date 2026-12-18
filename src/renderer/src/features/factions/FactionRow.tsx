@@ -19,6 +19,7 @@
 import { type JSX, memo } from 'react'
 import { Box, Checkbox, TableCell, TableRow, Typography } from '@mui/material'
 import { TagChip } from '../../lib/TagChip'
+import { HiddenByFiltersNote } from '../../components/HiddenByFiltersNote'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import type { HeldCounts } from '@shared/types'
@@ -28,7 +29,7 @@ import type { WorkPanelLinks } from './FactionWorkPanel'
 import type { RowDerived } from './factionDerive'
 import type { FactionRowVm, RaceGate } from './useFactionRows'
 import type { RaiseContext } from './useFactionKills'
-import type { BestLine as BestLineVm } from './factionBestWays'
+import { noWayWords, type BestLine as BestLineVm } from './factionBestWays'
 
 /** The work panel's link handlers plus the held counts its turn-in lists draw with. */
 export interface WorkLinks extends WorkPanelLinks {
@@ -65,9 +66,31 @@ function bestTitle(best: BestLineVm): string {
     .join(' · ')
 }
 
-function BestLine({ best, toMax }: { best: BestLineVm | null; toMax: number }): JSX.Element {
+/** The hover on "No known way to raise this". */
+const NO_WAY_TITLE = 'No wiki quest or mob page raises this faction, and no kill in your log has raised it.'
+
+/** No way listed: the mobs still loading, every way set aside by the filters (how many, and Show), or none known. */
+function NoBestLine({ loading, hidden, onShow }: { loading: boolean; hidden: number; onShow: (() => void) | undefined }): JSX.Element {
+  if (loading) return <Box sx={{ ...BEST_LINE, color: 'text.secondary' }} data-testid="factions-best">looking for ways…</Box>
+  if (hidden <= 0) {
+    return (
+      <Box sx={{ ...BEST_LINE, color: 'text.secondary' }} data-testid="factions-best" title={NO_WAY_TITLE}>
+        {noWayWords(hidden)}
+      </Box>
+    )
+  }
+  return (
+    // the Show link switches filters, not the row: its click stays off the row's toggle
+    <Box sx={{ ...BEST_LINE, color: 'text.secondary' }} data-testid="factions-best" onClick={(e) => e.stopPropagation()}>
+      {noWayWords(hidden)}{' '}
+      <HiddenByFiltersNote count={hidden} one="way" many="ways" dot {...(onShow === undefined ? {} : { onShow })} testId="factions-best-hidden" />
+    </Box>
+  )
+}
+
+function BestLine({ best, toMax, none }: { best: BestLineVm | null; toMax: number; none: { loading: boolean; hidden: number; onShow: (() => void) | undefined } }): JSX.Element {
   if (toMax <= 0) return <Box sx={{ ...BEST_LINE, color: 'success.main' }}>maxed</Box>
-  if (best === null) return <Box sx={{ ...BEST_LINE, color: 'text.secondary' }} data-testid="factions-best">no known way with these filters</Box>
+  if (best === null) return <NoBestLine {...none} />
   return (
     <Box sx={{ ...BEST_LINE, color: 'text.secondary' }} title={bestTitle(best)} data-testid="factions-best">
       {best.text}
@@ -80,6 +103,11 @@ function BestLine({ best, toMax }: { best: BestLineVm | null; toMax: number }): 
 function BestMarks({ best }: { best: BestLineVm }): JSX.Element {
   return (
     <>
+      {best.log === true && (
+        <Box component="span" data-testid="factions-best-log" sx={{ color: 'warning.main', ml: 0.75 }} title="No wiki page lists this kill for the faction: your log saw it raise it">
+          · seen in your log
+        </Box>
+      )}
       {best.wiki !== undefined && (
         <Box component="span" data-testid="factions-best-wiki" sx={{ color: 'info.main', ml: 0.75 }}>
           · wiki pick
@@ -277,7 +305,8 @@ function FactionRow({
   links,
   raise,
   killCount,
-  best
+  best,
+  hiddenWays
 }: {
   row: FactionRowVm
   /** the filtered work plus everything the row states about it (factionDerive.ts) */
@@ -292,6 +321,8 @@ function FactionRow({
   killCount: number | null
   /** "Best: <way>, <cost>" and its marks (factionBestWays.ts `bestLineOf`); null when no way is known */
   best: BestLineVm | null
+  /** the ways the filters set aside (every way before the filters, less those listed) */
+  hiddenWays: number
 }): JSX.Element {
   const dontCare = links.dontCare?.has(row.key) === true
   return (
@@ -324,7 +355,7 @@ function FactionRow({
           <RecentChip recent={row.recent} />
           <NameSignals derived={derived} unlocks={row.unlocks} kills={killCount} toMax={row.toMax} />
           </Box>
-          <BestLine best={best} toMax={row.toMax} />
+          <BestLine best={best} toMax={row.toMax} none={{ loading: raise.index === null, hidden: hiddenWays, onShow: links.onShowWays }} />
         </TableCell>
         <IgnoreBox factionKey={row.key} marked={dontCare} links={links} />
         <TableCell sx={{ py: 0.5, width: 130, whiteSpace: 'nowrap' }}>

@@ -34,7 +34,8 @@ import type { RaceUnlockClaim } from '@shared/outputs/achievements'
 import type { PlannerTarget } from '@shared/factionPlanner'
 import { lossWords, type FactionWay } from '@shared/factionWays'
 import { useRawPref } from '../combat/useCombatPrefs'
-import { allFolded, bestWay, needsCaption, foldAllRaces, foldedRaces, raceCards, toggleFoldedRace, toggleOpenedRace, type RaceCard, type RaceNeed } from './factionBestWays'
+import { HiddenByFiltersNote } from '../../components/HiddenByFiltersNote'
+import { allFolded, bestWay, plannableWay, needsCaption, noWayWords, foldAllRaces, foldedRaces, raceCards, toggleFoldedRace, toggleOpenedRace, type RaceCard, type RaceNeed } from './factionBestWays'
 import type { FactionRowVm } from './useFactionRows'
 import { PROGRESS_TRACK_SX } from '../../components/progressTrack'
 
@@ -47,7 +48,11 @@ interface CardLinks {
   /** reveal a required faction's row in the table below */
   onFind?: (name: string) => void
   waysById: ReadonlyMap<number, readonly FactionWay[]>
+  /** each row's ways before the filters (useFactionBestWays.ts `useWayTotals`): none known, or how many are hidden */
+  waysTotal: ReadonlyMap<number, number>
   onPlan?: (t: PlannerTarget) => void
+  /** the hidden-ways line's Show: every filter that sets a way aside, off */
+  onShowWays?: () => void
 }
 
 /** The Faction Planner's target for a faction's way (the Plan icon and the Plan → link open the same one). */
@@ -72,7 +77,7 @@ const PLAN_ICON_SX = {
  *  line, for a faction missing from the export, or with no known way. */
 function NeedPlanIcon({ need, links }: { need: RaceNeed; links: CardLinks }): JSX.Element | null {
   const { onPlan } = links
-  const best = need.done || need.row === undefined || onPlan === undefined ? null : bestWay(links.waysById.get(need.row.id) ?? [])
+  const best = need.done || need.row === undefined || onPlan === undefined ? null : plannableWay(links.waysById.get(need.row.id) ?? [])
   if (best === null || onPlan === undefined) return null
   return (
     <Tooltip title={`Plan: ${best.way.name}`} describeChild>
@@ -138,6 +143,52 @@ function NeedBar({ need, links }: { need: RaceNeed; links: CardLinks }): JSX.Ele
   )
 }
 
+/** A missing faction with no way listed: not in the export, every way set aside by the filters (how many, and Show),
+ *  or none known at all. */
+function NoWay({ listed, hidden, onShow }: { listed: boolean; hidden: number; onShow: (() => void) | undefined }): JSX.Element {
+  if (!listed) return <>not in your faction export</>
+  if (hidden <= 0) return <span title="No wiki quest or mob page raises this faction, and no kill in your log has raised it.">{noWayWords(hidden)}</span>
+  return (
+    // the Show link switches filters, not the card: its click stays off the card's own
+    <span onClick={(e) => e.stopPropagation()}>
+      {noWayWords(hidden)}{' '}
+      <HiddenByFiltersNote count={hidden} one="way" many="ways" dot {...(onShow === undefined ? {} : { onShow })} testId="factions-race-best-hidden" />
+    </span>
+  )
+}
+
+/** The marks after a race card's best way: seen only in your log, the wiki's pick, buyable, the run's loss. */
+function BestWayMarks({ way }: { way: FactionWay }): JSX.Element {
+  return (
+    <>
+      {way.logOnly === true && (
+        <Box component="span" sx={{ color: 'warning.main' }} title="No wiki page lists this kill for the faction: your log saw it raise it">
+          {' '}
+          · seen in your log
+        </Box>
+      )}
+      {way.wikiPick !== undefined && (
+        <Box component="span" sx={{ color: 'info.main' }} title={`The wiki: "${way.wikiPick}"`}>
+          {' '}
+          · wiki pick
+        </Box>
+      )}
+      {way.buy !== undefined && (
+        <Box component="span" sx={{ color: 'success.main' }} title={way.buy.at === undefined ? undefined : `buy at ${way.buy.at}`}>
+          {' '}
+          · buyable
+        </Box>
+      )}
+      {way.loss !== undefined && (
+        <Box component="span" sx={{ color: 'error.main' }}>
+          {' '}
+          · {lossWords(way.loss)}
+        </Box>
+      )}
+    </>
+  )
+}
+
 /** The opened card's lines: each missing faction's best way and its Plan link. */
 function BestLines({ card, links }: { card: RaceCard; links: CardLinks }): JSX.Element {
   return (
@@ -145,34 +196,20 @@ function BestLines({ card, links }: { card: RaceCard; links: CardLinks }): JSX.E
       {card.needs
         .filter((n) => !n.done)
         .map((n) => {
-          const best = n.row === undefined ? null : bestWay(links.waysById.get(n.row.id) ?? [])
+          const ways = n.row === undefined ? [] : (links.waysById.get(n.row.id) ?? [])
+          const best = bestWay(ways)
+          const plan = plannableWay(ways)
+          const hidden = n.row === undefined ? 0 : (links.waysTotal.get(n.row.id) ?? 0) - ways.length
           return (
             <Stack key={n.name} direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'baseline', py: 0.25 }}>
               <Typography variant="caption" sx={{ minWidth: 0 }}>
                 <b>{n.name}:</b>{' '}
                 <Box component="span" sx={{ color: 'text.secondary' }}>
-                  {best === null ? 'no known way with these filters' : `${best.way.name}, ${best.cost}`}
+                  {best === null ? <NoWay listed={n.row !== undefined} hidden={hidden} onShow={links.onShowWays} /> : `${best.way.name}, ${best.cost}`}
                 </Box>
-                {best?.way.wikiPick !== undefined && (
-                  <Box component="span" sx={{ color: 'info.main' }} title={`The wiki: "${best.way.wikiPick}"`}>
-                    {' '}
-                    · wiki pick
-                  </Box>
-                )}
-                {best?.way.buy !== undefined && (
-                  <Box component="span" sx={{ color: 'success.main' }} title={best.way.buy.at === undefined ? undefined : `buy at ${best.way.buy.at}`}>
-                    {' '}
-                    · buyable
-                  </Box>
-                )}
-                {best?.way.loss !== undefined && (
-                  <Box component="span" sx={{ color: 'error.main' }}>
-                    {' '}
-                    · {lossWords(best.way.loss)}
-                  </Box>
-                )}
+                {best !== null && <BestWayMarks way={best.way} />}
               </Typography>
-              {best !== null && links.onPlan !== undefined && (
+              {plan !== null && links.onPlan !== undefined && (
                 <Link
                   component="button"
                   variant="caption"
@@ -180,7 +217,7 @@ function BestLines({ card, links }: { card: RaceCard; links: CardLinks }): JSX.E
                   data-testid="factions-race-plan"
                   onClick={(e) => {
                     e.stopPropagation()
-                    links.onPlan?.(planTarget(n.name, best.way))
+                    links.onPlan?.(planTarget(n.name, plan.way))
                   }}
                   sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}
                 >

@@ -19,6 +19,7 @@
 //               folded; a garbled value reads as none folded rather than throwing in a render.
 
 import { lossWords, type FactionWay, type WayBuy } from '../../../../shared/factionWays'
+import { plannableWays } from '../../../../shared/factionLogWays'
 import { factionNameKey } from '../../../../shared/outputs/factions'
 import type { RaceUnlockClaim } from '../../../../shared/outputs/achievements'
 import { CONSIDER_FACTION_LABEL } from '../../../../shared/considerFaction'
@@ -176,6 +177,8 @@ export interface BestLine {
   loss?: string
   /** the faction's wiki page names this way as its best: the sentence */
   wiki?: string
+  /** the way is a kill only the player's own log saw raise the faction (shared/factionLogWays.ts) */
+  log?: true
 }
 
 export function bestLineOf(ways: readonly FactionWay[]): BestLine | null {
@@ -186,8 +189,26 @@ export function bestLineOf(ways: readonly FactionWay[]): BestLine | null {
     text: `Best: ${way.name}, ${best.cost}`,
     ...(way.buy === undefined ? {} : { buy: way.buy }),
     ...(way.loss === undefined ? {} : { loss: lossWords(way.loss) }),
-    ...(way.wikiPick === undefined ? {} : { wiki: way.wikiPick })
+    ...(way.wikiPick === undefined ? {} : { wiki: way.wikiPick }),
+    ...(way.logOnly === true ? { log: true as const } : {})
   }
+}
+
+/** No way listed and nothing known at all, before any filter: neither the wiki nor the player's log raises it (owner,
+ *  2026-12-17, of Frogloks of Kunark: "sure [change the wording]"). */
+export const NO_KNOWN_WAY = 'No known way to raise this'
+/** No way listed, but the filters set ways aside: the line goes on to say how many, with Show. */
+export const NO_WAY_WITH_FILTERS = 'no known way with these filters'
+
+/** The best line's words when no way is listed: `hidden` is how many ways the filters set aside (total less listed). */
+export function noWayWords(hidden: number): string {
+  return hidden > 0 ? NO_WAY_WITH_FILTERS : NO_KNOWN_WAY
+}
+
+/** The way the Faction Planner opens on: the first the planner can count, never a kill only the log saw (it has no
+ *  wiki page to plan from); null for none. */
+export function plannableWay(ways: readonly FactionWay[]): { way: FactionWay; cost: string } | null {
+  return bestWay(plannableWays(ways))
 }
 
 export interface QuickWin {

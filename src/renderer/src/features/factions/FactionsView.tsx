@@ -34,7 +34,7 @@ import OutputKindChips from '../../components/OutputKindChips'
 import { FactionTableHead, FilterBar } from './FactionControls'
 import FactionQuickWins from './FactionQuickWins'
 import { bestLineOf, type BestLine } from './factionBestWays'
-import { useQuickWins, useWaysById } from './useFactionBestWays'
+import { useQuickWins, useWayTotals, useWaysById } from './useFactionBestWays'
 import { LadderLegend } from './FactionLadder'
 import FactionRow, { FactionPadRow, ROW_HEIGHT } from './FactionRow'
 import RaceUnlocksPanel from './RaceUnlocksPanel'
@@ -71,6 +71,8 @@ export default function FactionsView(props: FactionsViewProps): JSX.Element {
   const slice = c.expanded.size === 0 ? win : wholeList(win, c.rows.length)
   const planning = c.planner !== null
   const waysById = useWaysById(c.all, c.baseDerived, c.kills)
+  // every way before the filters: 0 is "no known way to raise this", more than listed is a count the filters hide
+  const waysTotal = useWayTotals(c.all, c.kills)
   const wins = useQuickWins(c.all, waysById, c.links.dontCare)
   // one object per row per ways change, so a memoised row is not redrawn by a new but equal line
   const bestById = useMemo(() => {
@@ -117,7 +119,7 @@ export default function FactionsView(props: FactionsViewProps): JSX.Element {
         <NoDump />
       ) : (
         <>
-          <RaceUnlocksPanel races={c.raceUnlocks} rows={c.all} onFind={c.reveal} waysById={waysById} onPlan={c.openPlanner} />
+          <RaceUnlocksPanel races={c.raceUnlocks} rows={c.all} onFind={c.reveal} waysById={waysById} waysTotal={waysTotal} onPlan={c.openPlanner} {...(c.links.onShowWays === undefined ? {} : { onShowWays: c.links.onShowWays })} />
           <FactionQuickWins wins={wins} onOpen={c.openRow} />
           <FilterBar {...c.bar} work={c.work} />
           <LadderLegend />
@@ -141,6 +143,7 @@ export default function FactionsView(props: FactionsViewProps): JSX.Element {
                     raise={c.kills}
                     killCount={c.killCounts === null ? null : (c.killCounts.get(row.id) ?? 0)}
                     best={bestById.get(row.id) ?? null}
+                    hiddenWays={(waysTotal.get(row.id) ?? 0) - (waysById.get(row.id)?.length ?? 0)}
                   />
                 ))}
                 <FactionPadRow height={slice.bottomPad} />

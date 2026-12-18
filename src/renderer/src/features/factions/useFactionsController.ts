@@ -288,6 +288,29 @@ function useExpandedRows(reveal: (name: string) => void): {
   return { expanded, toggleRow, openRow, onCollapseAll }
 }
 
+/** "Show" on a "N ways hidden by filters" line: every filter that sets a way to raise aside, off (the quest filters,
+ *  No loss I care about, Around my level). The rows' own filters (hide untouched, maxed, the search) stay. */
+function useShowWays(set: {
+  setClassSel: (v: ClassAbbr[]) => void
+  setSlot: (v: SlotFilter) => void
+  setCoinOnly: (v: boolean) => void
+  setRepeatableOnly: (v: boolean) => void
+  setFavoritesOnly: (v: boolean) => void
+  setCleanOnly: (v: boolean) => void
+  onAround: (on: boolean) => void
+}): () => void {
+  const { setClassSel, setSlot, setCoinOnly, setRepeatableOnly, setFavoritesOnly, setCleanOnly, onAround } = set
+  return useCallback(() => {
+    setClassSel([])
+    setSlot('ANY')
+    setCoinOnly(false)
+    setRepeatableOnly(false)
+    setFavoritesOnly(false)
+    setCleanOnly(false)
+    onAround(false)
+  }, [setClassSel, setSlot, setCoinOnly, setRepeatableOnly, setFavoritesOnly, setCleanOnly, onAround])
+}
+
 export function useFactionsController(props: FactionsViewProps): FactionsController {
   const { onOpenLoot, onOpenMob, onOpenMapZone: onOpenZone } = props
   const { query, rowFilters, onQuery, toggles, reveal, recentMinutes } = useRowFilterState()
@@ -321,6 +344,8 @@ export function useFactionsController(props: FactionsViewProps): FactionsControl
     () => new Set(wishlist.list.entries.map((e) => e.itemKey)),
     [wishlist.list.entries]
   )
+  const kills = useFactionKills(all, care, cleanOnly)
+  const onShowWays = useShowWays({ setClassSel, setSlot, setCoinOnly, setRepeatableOnly, setFavoritesOnly, setCleanOnly, onAround: kills.ctx.onAround })
   const links: WorkLinks = useMemo(
     () => ({
       onOpenLoot,
@@ -334,9 +359,10 @@ export function useFactionsController(props: FactionsViewProps): FactionsControl
       care,
       raisable: raisedFactionKeys(),
       favorites,
-      onPlan: planner.onPlan
+      onPlan: planner.onPlan,
+      onShowWays
     }),
-    [onOpenLoot, onOpenMob, onOpenZone, held, wishKeys, dontCare.keys, dontCare.toggle, dontCare.blocked, care, favorites, planner.onPlan]
+    [onOpenLoot, onOpenMob, onOpenZone, held, wishKeys, dontCare.keys, dontCare.toggle, dontCare.blocked, care, favorites, planner.onPlan, onShowWays]
   )
   const joins = useMemo<DeriveJoins>(
     () => ({ maps: kept(GEAR_MAPS, [gearIndex.rows], () => gearMaps(gearIndex.rows)), wishKeys }),
@@ -352,7 +378,6 @@ export function useFactionsController(props: FactionsViewProps): FactionsControl
     [classSel, slot, coinOnly, repeatableOnly, cleanOnly, care, favoriteSet]
   )
   const tableFilters = useMemo(() => ({ rows: rowFilters, sort, work: workFilters, marks: dontCare.keys }), [rowFilters, sort, workFilters, dontCare.keys])
-  const kills = useFactionKills(all, care, cleanOnly)
   const { rows, derivedById, base: baseDerived } = useTableRows(all, tableFilters, joins, kills.counts)
   const raceOptions = useRaceOptions(raceUnlocks)
   const tallies = useTallies(all)

@@ -63,6 +63,9 @@ export interface WorkPanelLinks extends ReceiptLinks {
   favorites?: QuestFavorites
   /** open the Faction Planner on a quest or mob of the Ways list (FactionWaysList.tsx); absent = plain names */
   onPlan?: (t: PlannerTarget) => void
+  /** switch off every filter that sets a way to raise aside (the quest filters, No loss I care about, Around my
+   *  level): the "N ways hidden by filters · Show" line's way back; absent = no Show */
+  onShowWays?: () => void
 }
 
 /**

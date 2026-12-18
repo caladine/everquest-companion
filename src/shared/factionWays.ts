@@ -135,6 +135,21 @@ export interface FactionWay {
   loss?: WayLoss
   /** the faction's wiki page names this way as its best: the sentence, plain text */
   wikiPick?: string
+  /** what the player's own log saw of this kill raising the faction (shared/factionLogWays.ts) */
+  seen?: WaySeen
+  /** no wiki page lists it: only the player's log saw the kill raise the faction */
+  logOnly?: true
+}
+
+/** The player's own kills of a mob whose faction line raised the faction (shared/factionLogWays.ts `LogKill`). */
+export interface WaySeen {
+  kills: number
+  /** the zone of the last such kill; '' when none was in a zone */
+  zone: string
+  /** the newest kill of the mob (the kills module), ms */
+  lastTs?: number
+  /** the amount most of its lines stated; absent when every line was the at-max line */
+  amount?: number
 }
 
 const signed = (n: number): string => (n > 0 ? `+${String(n)}` : n < 0 ? `−${String(-n)}` : '0')
