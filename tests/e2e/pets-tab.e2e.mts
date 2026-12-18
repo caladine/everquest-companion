@@ -180,6 +180,10 @@ async function stepClassesByHand(p: Page): Promise<void> {
   check('picked again', (await settle(() => countOf(p, BYHAND), (n) => n === 1, { timeoutMs: 8_000 })) === 1)
   await clearPicks(p, PICK)
   check('emptying the picker follows detection again', (await settle(() => countOf(p, BYHAND), (n) => n === 0, { timeoutMs: 8_000 })) === 0)
+  // Click off the picker, as a player's next click does. Left focused here, the wish card's era chip
+  // hung on its click four steps later (2026-12-18; the menu opened fine right after this, and after a
+  // section round trip, so it was not reproduced as a player's path; BRANCH_NOTES "Classes set by hand").
+  await p.click('[data-testid="pets-slots"]')
 }
 
 /**

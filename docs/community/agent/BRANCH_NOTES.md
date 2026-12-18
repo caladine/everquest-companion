@@ -10588,6 +10588,12 @@ performance". Every-30-minutes was turned down: it delays a rare con reaching th
     every-character fallback, and `follow()` on a named character could not remove it.
   - Not moved by it: your own board's plan beside the wanted focus card (`spentByYou`, the Character tab's, on the
     detected loadout), and the hover "Loadout seen" time, which is detection's.
+  - E2E TRAP (2026-12-18, open): `pets-tab` left the class picker focused after emptying it, and four steps later
+    (links out and back, Best in slot, Exaltations) the wish card's era chip hung on its click (Playwright "performing
+    click action", 15 s); main_community passed the same spec. Clicking the era chip right after emptying the picker,
+    and after a Pet facts round trip, both worked, so no player's path is known to hit it. The step now clicks off the
+    picker (`pets-slots`) before going on. If a player reports an era chip or menu that will not open on the Pet Den,
+    start here.
   - TRAP: `useFollowingClasses` keeps its character as one object while the names stay the same (`whoKey`). The
     character snapshot is a fresh copy on every zone or /loc; `follow` keyed on it changed identity each time, and the
     Pet Den's data object, memoized on its setters, would have rebuilt every section on every zone.
