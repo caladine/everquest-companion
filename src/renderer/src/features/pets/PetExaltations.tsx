@@ -146,7 +146,7 @@ export function PetExaltations({ d, onOpenGear }: { d: PetsData; onOpenGear?: ()
         )}
       </Paper>
       <Recommended items={x.recommended} petLevel={petLevel} api={d.sockets} onOpenGear={onOpenGear} />
-      <PetExaltationsWanted x={x} />
+      <PetExaltationsWanted x={x} classes={d.classesByHand ? d.mine : null} />
       <PetExaltationsProcs procs={x.procs} petLevel={petLevel} worthOf={x.worthOf} onOpenGear={onOpenGear} />
       <PetExaltationsWish wish={x.wish} era={x.wishEra} petLevel={petLevel} />
       <PetExaltationsWorn worn={x.worn} rows={x.wornGems} mode={d.mode} />

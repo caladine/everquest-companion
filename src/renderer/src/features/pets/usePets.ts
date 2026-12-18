@@ -22,7 +22,8 @@ import { useObservedSpellRanks } from '../../lib/useObservedSpellRanks'
 import { useBoolPref, useRawPref } from '../combat/useCombatPrefs'
 import { useComboSnap } from '../profiles/ClassComboData'
 import { useCharacterSheet } from '../character/useCharacterSheet'
-import { useFollowingClasses, useGearIndex, useGearOwnership } from '../gear/gearData'
+import { useGearIndex, useGearOwnership } from '../gear/gearData'
+import { usePetClasses } from './usePetClasses'
 import { parseStored, useKeptPetGear } from './keptPetGear'
 import { useAutoReadout, usePetSockets, type PetSocketsApi } from './usePetSockets'
 
@@ -43,10 +44,14 @@ export interface PetsData {
   detected: ClassAbbr[]
   /** true while the classes are set by hand for this character (Malkil, 2026-12-18); the tab says so */
   classesByHand: boolean
-  /** set the classes by hand: kept per character under `eq.pets.classes`, read by the Pet Den only */
+  /** set the classes by hand for this session: per character under `eq.pets.classes`, read by the Pet Den only; an empty list follows detection */
   setClasses: (next: ClassAbbr[]) => void
   /** drop the hand-set classes, so the tab follows detection again */
   followDetected: () => void
+  /** keep the hand-set classes past the detection change the prompt asks about */
+  keepClasses: () => void
+  /** detection moved off the loadout it had when the classes were set by hand: the new classes, for the prompt; else null */
+  classesMoved: ClassAbbr[] | null
   /** when the DETECTED loadout began (the class detection's current interval), or null */
   mineSince: number | null
   /** your observed rank number of a spell line (the cast line's suffix), or undefined */
@@ -169,14 +174,11 @@ export function usePets(): PetsData {
   const index = useGearIndex()
   const level = who?.level?.level ?? null
   // THE PET DEN'S OWN CLASS PICK (Malkil, 2026-12-18): the shared per-character pin under the tab's
-  // own key, so a pick here moves the slot count, the class rule and the pet spells here only. While
-  // nothing is set it follows the detected loadout, the same array as before.
-  const classPick = useFollowingClasses('eq.pets.classes')
-  const mine = classPick.classes
-  const detected = classPick.detected
-  const classesByHand = !classPick.following
-  const setClasses = classPick.set
-  const followDetected = classPick.follow
+  // own key, for the session, so a pick here moves the slot count, the class rule, the pet spells and
+  // the wanted focus card here only. While nothing is set it follows the detected loadout, the same
+  // array as before. A detection change after a pick is asked about (usePetClasses).
+  const classPick = usePetClasses()
+  const { mine, detected, byHand: classesByHand, set: setClasses, follow: followDetected, keep: keepClasses, moved: classesMoved } = classPick
   const byKey = useMemo(() => gearByKey(index.rows), [index.rows])
   const rows = useMemo(() => petWornRows(gear, byKey, sockets.record), [gear, byKey, sockets.record])
   const carry = usePetCarry(sheet, sockets, gear)
@@ -204,7 +206,7 @@ export function usePets(): PetsData {
   // One object while nothing in it changed: the Pet Den's sections are memoized on it, so a section
   // switch re-renders only the section coming into view (PetsView `Kept`).
   return useMemo(
-    () => ({ character, pets, level, mine, detected, classesByHand, setClasses, followDetected, mineSince, rankOf, gear, sockets, worn, storage, gems, carry, dumpAt, ready, types, setTypes, setup, mode, setMode, includeWorn, setIncludeWorn, measuredDw, setMeasuredDw }),
-    [character, pets, level, mine, detected, classesByHand, setClasses, followDetected, mineSince, rankOf, gear, sockets, worn, storage, gems, carry, dumpAt, ready, types, setTypes, setup, mode, setMode, includeWorn, setIncludeWorn, measuredDw, setMeasuredDw]
+    () => ({ character, pets, level, mine, detected, classesByHand, setClasses, followDetected, keepClasses, classesMoved, mineSince, rankOf, gear, sockets, worn, storage, gems, carry, dumpAt, ready, types, setTypes, setup, mode, setMode, includeWorn, setIncludeWorn, measuredDw, setMeasuredDw }),
+    [character, pets, level, mine, detected, classesByHand, setClasses, followDetected, keepClasses, classesMoved, mineSince, rankOf, gear, sockets, worn, storage, gems, carry, dumpAt, ready, types, setTypes, setup, mode, setMode, includeWorn, setIncludeWorn, measuredDw, setMeasuredDw]
   )
 }

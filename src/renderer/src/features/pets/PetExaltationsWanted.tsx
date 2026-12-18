@@ -2,7 +2,9 @@
 // to the Pets tab getting the Character tab's wanted-focus picker and priority, per character, for
 // the pet's sockets). The same picker, notes and steps as the Exaltation cleanup
 // (character/ExaltPlanSteps.tsx `WantedSection`); the plan is pets/petWanted.ts over the pet's open
-// Focus sockets; the list is the character's own pet list (`useWantedFocus('pet')`).
+// Focus sockets; the list is the character's own pet list (`useWantedFocus('pet')`). Classes set by
+// hand on the Pet Den are read here too (owner, 2026-12-18, so the whole Pet Den agrees); your own
+// board's plan beside it (`spentByYou`) stays the Character tab's, on the detected loadout.
 
 import { useContext, useMemo, type JSX } from 'react'
 import { Paper, Stack, Typography } from '@mui/material'
@@ -18,13 +20,17 @@ import { useWantedWish } from '../character/useWantedWish'
 import { PetsNavContext } from './petsBits'
 import { petWantedSteps } from './petWanted'
 import type { PetExaltData } from './PetExaltationsData'
+import type { ClassAbbr } from '@shared/classCombo'
+import { withClasses } from './petClassPick'
 
 /** The focus verdict on pet gear, as each socket cell says it. */
 const FOCUS_ON_PET = socketVerdict('Focus', { name: '', kind: 'focus' }, null)?.text ?? ''
 
-export function PetExaltationsWanted({ x }: { x: PetExaltData }): JSX.Element {
+/** `classes`: the Pet Den's classes set by hand, or null while it follows detection. */
+export function PetExaltationsWanted({ x, classes }: { x: PetExaltData; classes: ClassAbbr[] | null }): JSX.Element {
   const gear = useGearIndex()
-  const loadout = useExaltLoadout()
+  const detected = useExaltLoadout()
+  const loadout = useMemo(() => withClasses(detected, classes), [detected, classes])
   const families = useFocusFamilies(gear.rows, loadout)
   const wanted = useWantedFocus('pet')
   const nav = useContext(PetsNavContext)

@@ -168,8 +168,16 @@ export const AREA_FORM_TIER = {
    * 2026-12-18: "allow the user to override their character's classes by selecting them manually").
    * Its own key: the Pet Den's slot count, class rule and pet spells read it, and nothing else does,
    * so a pick here never re-filters Gear or the Spellbook. The SHAPE is `useFollowingClasses`'.
+   * SESSION-SCOPED (owner, 2026-12-18: "manually set values should override for that session"): a
+   * restart comes back to the detected loadout.
    */
-  'eq.pets.classes': 'restart',
+  'eq.pets.classes': 'session',
+  /**
+   * The DETECTED loadout per character at the moment the classes were set by hand, or last kept by
+   * "Keep mine": the Pet Den asks again when detection moves off it (owner, 2026-12-18: "always prompt
+   * if we detect something different after that point"). Same shape as the pins; same session.
+   */
+  'eq.pets.classesSeen': 'session',
   // ---- the Alt. Advancement tab ----
   /**
    * The class combo the tab is PLANNING for, or absent while it follows detection. Session-scoped:

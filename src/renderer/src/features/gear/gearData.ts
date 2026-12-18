@@ -394,6 +394,8 @@ export interface GearClasses {
   adopt: () => void
   /** drop this character's own pin, so the surface follows detection again (the Pet Den's "Use detected classes") */
   follow: () => void
+  /** the name this character's pin is written under (the alias group's primary), `'*'` with no character */
+  keptAs: string
 }
 
 /**
@@ -480,5 +482,5 @@ export function useFollowingClasses(
   }, [pins, setPins, who, me])
 
   const { classes, following, offer } = readClassPin(pins, who, detected)
-  return { classes, detected, following, offer, set, adopt, follow }
+  return { classes, detected, following, offer, set, adopt, follow, keptAs: me }
 }
