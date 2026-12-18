@@ -225,13 +225,13 @@
           <li style="margin: 3px 0;">[[Dreadlands]]</li>
           <li style="margin: 3px 0;">[[Emerald Jungle]]</li>
           <li style="margin: 3px 0;">[[Field of Bone]]</li>
-          <li style="margin: 3px 0;">[[Firiona Vie]]</li>
           <li style="margin: 3px 0;">[[Frontier Mountains]]</li>
           <li style="margin: 3px 0;">[[Lake of Ill Omen]]</li>
           <li style="margin: 3px 0;">[[The Overthere]]</li>
           <li style="margin: 3px 0;">[[Skyfire Mountains]]</li>
           <li style="margin: 3px 0;">[[Swamp of No Hope]]</li>
           <li style="margin: 3px 0;">[[Timorous Deep]]</li>
+          <li style="margin: 3px 0;">[[Tomar's Terrorfields]] ([[Firiona Vie]])</li>
           <li style="margin: 3px 0;">[[Trakanon's Teeth]]</li>
           <li style="margin: 3px 0;">[[Warsliks Woods]]</li>
         </ul>

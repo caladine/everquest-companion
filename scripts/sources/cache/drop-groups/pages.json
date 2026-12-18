@@ -960,6 +960,10 @@
   "content": ""
  },
  {
+  "title": "Swamp Leather Skullcap",
+  "content": ""
+ },
+ {
   "title": "Tanned Splitpaw Skin",
   "content": "{{Disambig3|[[Tanned Split Paw Skin (lore)]]}}\n{{Classic Era}}\n\n<onlyinclude>{{Itempage\n|notes       = '''Note:''' This item is not the same as what's required for [[Gem Inlaid Gauntlets Quest]] or [[Tesch Val Scrolls]]. These are essentially worthless. The ones you need look like rolled-up scrolls. See [[Tanned Split Paw Skin (lore)]]\n|itemname    = Tanned Split Paw Skin\n|merchant_value = 9c\n|lucy_img_ID = 504\n|statsblock  = \nQuest<br>\nSize: TINY  WT: 0.1<br>\n|merchant_value = 1s\n|dropsfrom = \n\n[[Southern Karana]]\n\n* Various Gnolls\n\n[[Splitpaw Lair]]\n\n* Various Gnolls\n* [[a Tesch Mas Gnoll]]\n\n|bookcontents = \n\n'''1'''\n\nFear not, my brethren! We have taken this home and we shall make it our own! Use what resources we have to establish ourselves here. Care not about the Theth, for they are our inferiors. Use their goods, use their services, and use their skins if need be. In time, we shall feel our former glory! Ishk kal hobra!\n\n'''2'''\n\nTesch Val, you must recover, from the archives, the incantation to speed our transit to the new continent. Let not one of the council members see you, or you will surely be slain. You must complete this task I have laid before you, or they will eventually find and slay us. The accursed council knows of my location, so I must be off. Slay the messenger of this note when you have finished reading it. Good journey to you, my faithful. Ishva\n\n'''3'''\n\nRosch Val, our plans have failed. We must escape this continent or risk being slain by the other elders on the council. My place upon the council was forfeit once it became known that I practiced the dark magiks. We must quicken our search for the maps. If we are unable to find the spell which will open the gate to Antonica, then we must acquire another means of travel. Ishva \n\n}}</onlyinclude>\n\n\n[[Category:Splitpaw Lair]]\n[[Category:Southern Karana]]"
  },
@@ -969,7 +973,7 @@
  },
  {
   "title": "Teir`Dal Arcane Insignia",
-  "content": ""
+  "content": "<onlyinclude>{{Itempage\n|notes       = \n|itemname    = Tier'Dal Arcane Insignia\n|lucy_img_ID = 935\n|statsblock  = \nNO TRADE QUEST ITEM<br>\nWT: 0.1  Size: TINY<br>\n|dropsfrom=\n[[A Tier'Dal Spellbinder]]\n|relatedquests = \n[[Soldier's Brooch Quest]]\n\n}}</onlyinclude>\n\n\n[[Category:Quest Items]]"
  },
  {
   "title": "Tier'Dal Chainmail Tunic",

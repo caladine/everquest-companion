@@ -231,7 +231,9 @@ test('the class table covers the whole committed corpus', () => {
   // Case is folded here as the table folds it, so `War` and `All` are the codes they spell.
   // `RND`: Bracers of Erollisi's typo for RNG (2026-10-10 delta), folded by CLASS_RENAMES.
   // `BERBR>`: Coif of Wrath's broken `BER<br>` (2026-12-17 delta), folded the same way.
-  const known = new Set<string>([...CLASS_ABBRS, 'ALL', 'NONE', 'EXCEPT', '(35)', '(48)', 'RND', 'BERBR>'])
+  // `BNRD`: Swamp Leather Mask's typo for BRD (2026-12-18 delta), folded the same way.
+  const known = new Set<string>([...CLASS_ABBRS, 'ALL', 'NONE', 'EXCEPT', '(35)', '(48)', 'RND', 'BERBR>', 'BNRD'])
+  assert.ok(normalizeClasses(['WAR', 'BNRD']).includes('BRD'), 'BNRD is read as BRD')
   const stray = [...seen].filter((t) => !known.has(t.toUpperCase()))
   assert.deepEqual(stray, [], 'corpus class token outside the measured set')
 })

@@ -3,7 +3,7 @@
   "models": [
     "haiku"
   ],
-  "note": "The checklist names the reagent item McArik Reagent Bag; the dialog calls it McArik Reagent Satchel. The infobox writes Disease-Ridden Gorills; the checklist and quest text write Disease-Ridden Gorilla. The checklist writes Berserkers Image; the infobox and link write Berserker's Image. Step text uses the infobox spelling. The Trial of Hunting dialog asks for a poison sac from a spider; the page then says the Scent Gland comes from a Reeking Skunk, not a spider. The checklist gives no zone for the Praklion of the Cauldron kill; the Dagnor's Cauldron zone comes from the Treanik note step. The checklist skips the scareling and Enraged Imp chain that the quest details describe before the Ireblind Imp; those kills are written from the quest details.",
+  "note": "The checklist's pre-lootable list is marked 'Likely not required any more due to Kunark release on Dec 08, 2026'; no step is made from it. The reagent container is 'McArik Reagent Bag' in the checklist and 'McArik Reagent Satchel' in the Quest Details prose. Praklion of the Cauldron's location is (-550, -1500) in the checklist and (-525, -1400) in the prose. Treanik Ireblade's location is (-1600, 200) in the checklist and (-1585, +210, +180) in the prose. Keras McArik's position is (-124, -3411, 240) in the checklist and (-110, -3400, +235) in the infobox and prose. The checklist lists four waves without their contents; the prose gives three waves of 'a frantic goblin' then one of three 'Ferocious Goblin'.",
   "override": {
     "handIns": [
       {
@@ -57,16 +57,18 @@
     ],
     "steps": [
       {
-        "id": "99beb224",
+        "id": "11615250",
         "kind": "talk",
+        "note": "-124, -3411, 240",
         "npc": "Keras McArik",
         "order": 0,
-        "part": "A Great Stride",
+        "part": "A Great Stride (Lake of Ill Omen)",
         "receives": [
           "Throwing Axe of the Spirit",
           "Medal of Blood"
         ],
-        "text": "Hail Keras McArik and follow the dialog",
+        "say": "great stride",
+        "text": "Hail Keras McArik (-124, -3411, 240) and follow the dialog (/say great stride) to receive Throwing Axe of the Spirit and Medal of Blood.",
         "zone": "Lake of Ill Omen"
       },
       {
@@ -75,29 +77,42 @@
             "item": "Throwing Axe of the Spirit"
           }
         ],
-        "id": "a00d3a2f",
+        "id": "fbfd1883",
         "kind": "give",
-        "note": "Impervious Bloodbeast will spawn a bit North",
+        "note": "67, 2459, 202",
         "npc": "Lingering Axefall",
         "order": 1,
-        "part": "Trial of Blood",
+        "part": "Trial of Blood (Lake of Ill Omen)",
         "receives": [
           "Bore Axes of the Spirit"
         ],
-        "text": "Give Throwing Axe of the Spirit to Lingering Axefall",
+        "text": "Give Lingering Axefall (67, 2459, 202) the Throwing Axe of the Spirit to receive Bore Axes of the Spirit.",
         "zone": "Lake of Ill Omen"
       },
       {
-        "id": "9552634b",
-        "kind": "kill",
-        "note": "The Bloodbeast does not aggro or summon",
-        "npc": "Impervious Bloodbeast",
+        "id": "1462d4cd",
+        "kind": "talk",
+        "note": "Lingering Axefall will follow you.",
+        "npc": "Lingering Axefall",
         "order": 2,
-        "part": "Trial of Blood",
+        "part": "Trial of Blood (Lake of Ill Omen)",
+        "say": "defeat",
+        "text": "Talk to Lingering Axefall to spawn Impervious Bloodbeast (/say defeat). Lingering Axefall will follow you.",
+        "zone": "Lake of Ill Omen"
+      },
+      {
+        "id": "ef5edabc",
+        "kind": "kill",
+        "note": "The Bloodbeast has an 800 dmg shield that is dispelled after 3 throws of the axe Lingering gives you",
+        "npc": "Impervious Bloodbeast",
+        "order": 3,
+        "part": "Trial of Blood (Lake of Ill Omen)",
         "receives": [
           "Bloodbeast Tooth"
         ],
-        "text": "Kill Impervious Bloodbeast"
+        "text": "Kill Impervious Bloodbeast and loot Bloodbeast Tooth. Dont let Lingering die. (If he does, wait for him to respawn and tell him \"defeat\" to try again.) The Bloodbeast has an 800 dmg shield that is dispelled after 3 throws of the axe Lingering gives you.",
+        "warn": "Dont let Lingering die.",
+        "zone": "Lake of Ill Omen"
       },
       {
         "gives": [
@@ -108,38 +123,30 @@
             "item": "Medal of Blood"
           }
         ],
-        "id": "67159713",
+        "id": "7b2b52ab",
         "kind": "give",
         "npc": "Keras McArik",
-        "order": 3,
-        "part": "Trial of Blood",
+        "order": 4,
+        "part": "Trial of Blood (Lake of Ill Omen)",
         "receives": [
           "McArik-Crafted Bandage",
           "Medal of Mirages"
         ],
-        "text": "Give Keras McArik Bloodbeast Tooth and Medal of Blood receive McArik-Crafted Bandage x3 and Medal of Mirages",
+        "text": "Return to Keras McArik and give him the Bloodbeast Tooth and Medal of Blood to receive McArik-Crafted Bandage x3 and Medal of Mirages",
         "zone": "Lake of Ill Omen"
       },
       {
-        "id": "bda06a60",
+        "id": "ef08ffe3",
         "kind": "talk",
         "npc": "Keras McArik",
-        "order": 4,
+        "order": 5,
         "part": "Trial of the Mirages",
         "receives": [
           "Sealed Note for Mardic"
         ],
-        "text": "Follow dialog with Keras McArik",
+        "say": "ready for this challenge",
+        "text": "Lake of Ill Omen: Talk to Keras McArik to receive Sealed Note for Mardic (/say ready for this challenge)",
         "zone": "Lake of Ill Omen"
-      },
-      {
-        "id": "d07f9210",
-        "kind": "talk",
-        "npc": "Mardic Crimsonsteel",
-        "order": 5,
-        "part": "Trial of the Mirages",
-        "text": "Hail Mardic Crimsonsteel",
-        "zone": "The Field of Bone"
       },
       {
         "gives": [
@@ -147,29 +154,29 @@
             "item": "Sealed Note for Mardic"
           }
         ],
-        "id": "5aab4cee",
+        "id": "b70651fc",
         "kind": "give",
-        "note": "You are teleported to a sealed room by yourself",
+        "note": "2103, 3637, -157; he will port you to room",
         "npc": "Mardic Crimsonsteel",
         "order": 6,
         "part": "Trial of the Mirages",
-        "text": "Give Sealed Note for Mardic to Mardic Crimsonsteel",
+        "text": "Field of Bone: Give Mardic Crimsonsteel (2103, 3637, -157) the Sealed Note for Mardic and he will port you to room",
         "zone": "The Field of Bone"
       },
       {
-        "id": "f2dfee9b",
+        "id": "cf14caa9",
         "kind": "kill",
-        "note": "Say 'Return' to return to Mardic Crimsonsteel",
+        "note": "/say return to leave the room.",
         "npc": "Berserker's Image",
         "order": 7,
         "part": "Trial of the Mirages",
         "receives": [
           "Axe of Lost Souls"
         ],
-        "text": "Kill Berserker's Image"
+        "text": "Kill Berserker's Image and loot Axe of Lost Souls. /say return to leave the room."
       },
       {
-        "id": "d07f9210-2",
+        "id": "c1631f54",
         "kind": "talk",
         "npc": "Mardic Crimsonsteel",
         "order": 8,
@@ -177,7 +184,8 @@
         "receives": [
           "Image Essence"
         ],
-        "text": "Hail Mardic Crimsonsteel"
+        "text": "Hail Mardic Crimsonsteel receive Image Essence",
+        "zone": "The Field of Bone"
       },
       {
         "gives": [
@@ -188,7 +196,7 @@
             "item": "Image Essence"
           }
         ],
-        "id": "5152a036",
+        "id": "1af75320",
         "kind": "give",
         "npc": "Keras McArik",
         "order": 9,
@@ -196,11 +204,11 @@
         "receives": [
           "Medal of Strategy"
         ],
-        "text": "Give Medal of Mirages and Image Essence to Keras McArik",
+        "text": "Lake of Ill Omen: Return to Keras McArik and give him the Medal of Mirages and Image Essence to receive the Medal of Strategy",
         "zone": "Lake of Ill Omen"
       },
       {
-        "id": "acc00075",
+        "id": "b480b3a7",
         "kind": "talk",
         "npc": "Keras McArik",
         "order": 10,
@@ -208,7 +216,8 @@
         "receives": [
           "Note for Treanik"
         ],
-        "text": "Follow dialog with Keras McArik",
+        "say": "strategize in battle",
+        "text": "LoIO: Talk to Keras McArik (/say strategize in battle) to receive the Note for Treanik",
         "zone": "Lake of Ill Omen"
       },
       {
@@ -217,25 +226,27 @@
             "item": "Note for Treanik"
           }
         ],
-        "id": "5c9369c2",
+        "id": "1d41f0a3",
         "kind": "give",
+        "note": "-1600, 200; follow dialog (/say sense of strategy)",
         "npc": "Treanik Ireblade",
         "order": 11,
         "part": "Trial of Strategy",
-        "text": "Give Note for Treanik to Treanik Ireblade",
+        "text": "Give Treanik Ireblade the Note for Treanik",
         "zone": "Dagnor's Cauldron"
       },
       {
-        "id": "9b61ba40",
+        "id": "44a89c8b",
         "kind": "kill",
-        "note": "It usually comes out when it dark out",
+        "note": "Praklion will swim away at 70% and 30% and complete heal. Follow him to his new location",
         "npc": "Praklion of the Cauldron",
         "order": 12,
         "part": "Trial of Strategy",
         "receives": [
           "Treaniks Tarnished Axe"
         ],
-        "text": "Kill Praklion of the Cauldron"
+        "text": "Kill Praklion of the Cauldron (-550, -1500) loot Treaniks Tarnished Axe. Praklion will swim away at 70% and 30% and complete heal. Let him and follow him to his new location to continue killing him.",
+        "zone": "Dagnor's Cauldron"
       },
       {
         "gives": [
@@ -243,7 +254,7 @@
             "item": "Treaniks Tarnished Axe"
           }
         ],
-        "id": "48b456b0",
+        "id": "e5383f7a",
         "kind": "give",
         "npc": "Treanik Ireblade",
         "order": 13,
@@ -251,7 +262,8 @@
         "receives": [
           "Bone Trinket"
         ],
-        "text": "Give Treaniks Tarnished Axe to Treanik Ireblade"
+        "text": "Return to Treanik Ireblade and give her the Treaniks Tarnished Axe to receive a Bone Trinket",
+        "zone": "Dagnor's Cauldron"
       },
       {
         "gives": [
@@ -262,7 +274,7 @@
             "item": "Medal of Strategy"
           }
         ],
-        "id": "f44ab1c2",
+        "id": "18335f2a",
         "kind": "give",
         "npc": "Keras McArik",
         "order": 14,
@@ -270,40 +282,41 @@
         "receives": [
           "Medal of Fervid Rage"
         ],
-        "text": "Give Bone Trinket and Medal of Strategy to Keras McArik",
+        "text": "LoIO: Return to Keras McArik and give him the Bone Trinket and Medal of Strategy to receive the Medal of Fervid Rage",
         "zone": "Lake of Ill Omen"
       },
       {
-        "id": "615f76ce",
+        "id": "07b0d114",
         "kind": "talk",
         "npc": "Keras McArik",
+        "optional": true,
         "order": 15,
         "part": "Trial of Fervid Rage",
-        "text": "Follow dialog with Keras McArik",
+        "say": "enraged essence",
+        "text": "Talk to Keras McArik",
         "zone": "Lake of Ill Omen"
       },
       {
-        "id": "74fccbcd",
+        "id": "a05887dd",
         "kind": "kill",
-        "note": "/cons scowling",
-        "npc": "a scareling",
+        "note": "Kill A Scareling (/cons scowling) until Enraged Imp (/cons indifferent) spawns",
+        "npc": "A Scareling",
         "order": 16,
         "part": "Trial of Fervid Rage",
-        "text": "Kill a scareling until Enraged Imp spawns",
-        "zone": "The Plane of Fear"
+        "text": "Plane of Fear: Kill A Scareling until a Enraged Imp spawns. From the Enraged Imp death, an Ireblind Imp will spawn. Kill it and loot Burning Essence of Rage.",
+        "zone": "Plane of Fear"
       },
       {
         "id": "78aaf798",
         "kind": "kill",
-        "note": "/cons indifferent until attacked",
         "npc": "Enraged Imp",
         "order": 17,
         "part": "Trial of Fervid Rage",
         "text": "Kill Enraged Imp to spawn Ireblind Imp",
-        "zone": "The Plane of Fear"
+        "zone": "Plane of Fear"
       },
       {
-        "id": "177c8bb9",
+        "id": "1a36a6fa",
         "kind": "kill",
         "note": "/cons scowling",
         "npc": "Ireblind Imp",
@@ -312,9 +325,9 @@
         "receives": [
           "Burning Essence of Rage"
         ],
-        "text": "Kill Ireblind Imp",
-        "warn": "Has near-zonewide aggro and nasty AE mez",
-        "zone": "The Plane of Fear"
+        "text": "Kill Ireblind Imp and loot Burning Essence of Rage",
+        "warn": "has near-zonewide aggro and nasty AE mez",
+        "zone": "Plane of Fear"
       },
       {
         "gives": [
@@ -325,7 +338,7 @@
             "item": "Medal of Fervid Rage"
           }
         ],
-        "id": "565b0b99",
+        "id": "ea59a154",
         "kind": "give",
         "npc": "Keras McArik",
         "order": 19,
@@ -333,11 +346,11 @@
         "receives": [
           "Medal of Hunting"
         ],
-        "text": "Give Burning Essence of Rage and Medal of Fervid Rage to Keras McArik",
+        "text": "LoIO: Return to Keras McArik and give him the Burning Essence of Rage and Medal of Fervid Rage to receive the Medal of Hunting",
         "zone": "Lake of Ill Omen"
       },
       {
-        "id": "32f461ef",
+        "id": "eada8780",
         "kind": "talk",
         "npc": "Keras McArik",
         "order": 20,
@@ -345,37 +358,38 @@
         "receives": [
           "McArik Reagent Bag"
         ],
-        "text": "Follow dialog with Keras McArik",
+        "say": "must do",
+        "text": "LoIO: Talk to Keras McArik to receive McArik Reagent Bag (/say must do)",
         "zone": "Lake of Ill Omen"
       },
       {
-        "id": "87979ab7",
+        "id": "e92f0b9e",
         "kind": "kill",
-        "note": "Placeholder is a tottering ape near -1525, -90",
+        "note": "-1530, -90. Roams. PH is a tottering ape. ~5 min respawn.",
         "npc": "Disease-Ridden Gorilla",
         "order": 21,
         "part": "Trial of Hunting",
         "receives": [
           "Decaying Liver"
         ],
-        "text": "Kill Disease-Ridden Gorilla",
+        "text": "Emerald Jungle: Kill Disease-Ridden Gorilla (-1530, -90) for Decaying Liver. Roams. PH is a tottering ape. ~5 min respawn.",
         "zone": "The Emerald Jungle"
       },
       {
-        "id": "3a03dd38",
+        "id": "9c2ea106",
         "kind": "kill",
-        "note": "Placeholder is A Kobold, a static spawn at +1885, +2340",
+        "note": "1900, 2350. PH is a kobold. ~5 min respawn.",
         "npc": "Gnashing Kobold",
         "order": 22,
         "part": "Trial of Hunting",
         "receives": [
           "Gnashing Kobold Paw"
         ],
-        "text": "Kill Gnashing Kobold",
+        "text": "Stonebrunt Mountains: Kill Gnashing Kobold (1900, 2350) for Gnashing Kobold Paw. PH is a kobold. ~5 min respawn.",
         "zone": "Stonebrunt Mountains"
       },
       {
-        "id": "9cdedb68",
+        "id": "5030ca96",
         "kind": "kill",
         "npc": "Reeking Skunk",
         "order": 23,
@@ -383,23 +397,25 @@
         "receives": [
           "Scent Gland"
         ],
-        "text": "Kill Reeking Skunk",
+        "text": "Toxxulia Forest: Kill Reeking Skunk for Scent Gland",
         "zone": "Toxxulia Forest"
       },
       {
-        "id": "f8257251",
-        "kind": "get",
+        "id": "bacdb4d3",
+        "kind": "buy",
         "needs": [
           {
             "item": "Gate Potion"
           }
         ],
+        "note": "(Alchemy)",
         "order": 24,
         "part": "Trial of Hunting",
-        "text": "Procure Gate Potion (Alchemy)"
+        "text": "Purchase or make Gate Potion (Alchemy)"
       },
       {
-        "id": "4dd27b5a",
+        "container": "McArik Reagent Bag",
+        "id": "39d135ab",
         "kind": "craft",
         "needs": [
           {
@@ -423,7 +439,7 @@
         "receives": [
           "Bag of Image Essence Dust"
         ],
-        "text": "Combine Decaying Liver, Gnashing Kobold Paw, Scent Gland, and Potion in McArik Reagent Bag receive Bag of Image Essence Dust"
+        "text": "Combine Decaying Liver, Gnashing Kobold Paw, Scent Gland, and Gate Potion in McArik Reagent Bag to create Bag of Image Essence Dust"
       },
       {
         "gives": [
@@ -434,7 +450,7 @@
             "item": "Medal of Hunting"
           }
         ],
-        "id": "aa33af8b",
+        "id": "4c82f779",
         "kind": "give",
         "npc": "Keras McArik",
         "order": 26,
@@ -442,7 +458,7 @@
         "receives": [
           "Medal of Mastery"
         ],
-        "text": "Give Bag of Image Essence Dust and Medal of Hunting to Keras McArik",
+        "text": "LoIO: Return to Keras McArik and give him the Bag of Image Essence Dust and Medal of Hunting to receive Medal of Mastery",
         "zone": "Lake of Ill Omen"
       },
       {
@@ -457,7 +473,6 @@
       {
         "id": "109ab079",
         "kind": "talk",
-        "note": "Spawns about 11 PM game time and despawns at 7 AM",
         "npc": "Lurking Hopeful",
         "order": 28,
         "part": "Trial of Mastery",
@@ -468,66 +483,68 @@
         "coin": "1000 platinum",
         "id": "52272328",
         "kind": "give",
+        "note": "to spawn Raving Goblinmaster to the North",
         "npc": "Lurking Hopeful",
         "order": 29,
         "part": "Trial of Mastery",
-        "text": "Give Lurking Hopeful 1000 platinum"
+        "text": "Give Lurking Hopeful 1000 platinum",
+        "zone": "Warsliks Woods"
       },
       {
-        "id": "26902420",
+        "id": "6b3f71c8",
         "kind": "talk",
-        "note": "Starts the timed event; 60 seconds per wave",
+        "note": "60 seconds per wave",
         "npc": "Raving Goblinmaster",
         "order": 30,
         "part": "Trial of Mastery",
         "say": "I am a berserker and I am ready",
-        "text": "Target Raving Goblinmaster and say the start line"
+        "text": "Target Raving Goblinmaster and say it to start the timed event",
+        "zone": "Warsliks Woods"
       },
       {
-        "id": "82eed281",
+        "id": "8d0ab4d5",
         "kind": "other",
-        "note": "Five of 'a frantic goblin' spawn near +1500, 0",
+        "note": "five of \"a frantic goblin\" will spawn",
         "order": 31,
-        "part": "A Great Stride",
+        "part": "Trial of Strategy",
         "role": "action",
-        "text": "Lake of Ill Omen (LoIO): Hail Keras McArik follow dialog receive Throwing Axe of the Spirit and Medal of Blood",
-        "warn": "They are highly magic resistant, so bring melee help"
+        "text": "Dagnors Cauldron: Give Treanik Ireblade ((-1600, 200) the Note for Treanik and follow dialog (/say sense of strategy)."
       },
       {
-        "id": "c6ced999",
+        "id": "961f9b0d",
         "kind": "other",
         "order": 32,
-        "part": "Trial of Blood",
+        "part": "Trial of Fervid Rage",
         "role": "action",
-        "text": "LoIO: Give Lingering Axefall Throwing Axe of the Spirit receive Bore Axes of the Spirit x3, Impervious Bloodbeast will spawn a bit North"
+        "text": "LoIO: Talk to Keras McArik (/say enraged essence) *optional"
       },
       {
-        "id": "fcb5c428",
+        "id": "25f256a3",
         "kind": "other",
         "order": 33,
-        "part": "Trial of Blood",
+        "part": "Trial of Mastery",
         "role": "action",
-        "text": "Kill Impervious Bloodbeast loot Bloodbeast Tooth"
+        "text": "LoIO: Follow dialog with Keras McArik"
       },
       {
-        "id": "536e061b",
+        "id": "64dd65a5",
         "kind": "other",
-        "note": "Three 'Ferocious Goblin' spawn; one minute to kill all three",
         "order": 34,
-        "part": "Trial of the Mirages",
+        "part": "Trial of Mastery",
         "role": "action",
-        "text": "LoIO: Follow dialog with Keras McArik receive Sealed Note for Mardic"
+        "text": "Warsliks Woods: Hail Lurking Hopeful"
       },
       {
-        "id": "e713023a",
+        "id": "93b69ea2",
         "kind": "talk",
         "npc": "Raving Goblinmaster",
         "order": 35,
         "part": "Trial of Mastery",
-        "text": "Move North and hail Raving Goblinmaster to start final fight"
+        "text": "Move North and hail Raving Goblinmaster to start the final fight",
+        "zone": "Warsliks Woods"
       },
       {
-        "id": "04b3e0ff",
+        "id": "68a170f5",
         "kind": "kill",
         "npc": "Raving Goblinmaster",
         "order": 36,
@@ -535,7 +552,8 @@
         "receives": [
           "Maniac's Garbled Tome"
         ],
-        "text": "Kill Raving Goblinmaster"
+        "text": "Kill Raving Goblinmaster and loot Maniac's Garbled Tome",
+        "zone": "Warsliks Woods"
       },
       {
         "gives": [
@@ -546,7 +564,7 @@
             "item": "Medal of Mastery"
           }
         ],
-        "id": "60085bdc",
+        "id": "2f30b268",
         "kind": "give",
         "npc": "Keras McArik",
         "order": 37,
@@ -554,13 +572,13 @@
         "receives": [
           "Kerasian Axe of Ire"
         ],
-        "text": "Give Maniac's Garbled Tome and Medal of Mastery to Keras McArik",
+        "text": "Give Keras McArik Maniac's Garbled Tome and Medal of Mastery",
         "zone": "Lake of Ill Omen"
       }
     ]
   },
   "page": "Berserker Epic Quest",
-  "pageRev": 204702,
+  "pageRev": 215562,
   "pageid": 56876,
   "reading": {
     "factionGates": [],
@@ -619,25 +637,27 @@
       }
     ],
     "page": "Berserker Epic Quest",
-    "pageRev": 204702,
+    "pageRev": 215562,
     "prereqQuests": [],
     "problems": [
-      "The checklist names the reagent item McArik Reagent Bag; the dialog calls it McArik Reagent Satchel.",
-      "The infobox writes Disease-Ridden Gorills; the checklist and quest text write Disease-Ridden Gorilla.",
-      "The checklist writes Berserkers Image; the infobox and link write Berserker's Image. Step text uses the infobox spelling.",
-      "The Trial of Hunting dialog asks for a poison sac from a spider; the page then says the Scent Gland comes from a Reeking Skunk, not a spider.",
-      "The checklist gives no zone for the Praklion of the Cauldron kill; the Dagnor's Cauldron zone comes from the Treanik note step.",
-      "The checklist skips the scareling and Enraged Imp chain that the quest details describe before the Ireblind Imp; those kills are written from the quest details."
+      "The checklist's pre-lootable list is marked 'Likely not required any more due to Kunark release on Dec 08, 2026'; no step is made from it.",
+      "The reagent container is 'McArik Reagent Bag' in the checklist and 'McArik Reagent Satchel' in the Quest Details prose.",
+      "Praklion of the Cauldron's location is (-550, -1500) in the checklist and (-525, -1400) in the prose.",
+      "Treanik Ireblade's location is (-1600, 200) in the checklist and (-1585, +210, +180) in the prose.",
+      "Keras McArik's position is (-124, -3411, 240) in the checklist and (-110, -3400, +235) in the infobox and prose.",
+      "The checklist lists four waves without their contents; the prose gives three waves of 'a frantic goblin' then one of three 'Ferocious Goblin'."
     ],
     "steps": [
       {
         "kind": "talk",
+        "note": "-124, -3411, 240",
         "npc": "Keras McArik",
-        "part": "A Great Stride",
+        "part": "A Great Stride (Lake of Ill Omen)",
         "receives": [
           "Throwing Axe of the Spirit",
           "Medal of Blood"
         ],
+        "say": "great stride",
         "text": "Hail Keras McArik and follow the dialog",
         "zone": "Lake of Ill Omen"
       },
@@ -648,24 +668,35 @@
           }
         ],
         "kind": "give",
-        "note": "Impervious Bloodbeast will spawn a bit North",
+        "note": "67, 2459, 202",
         "npc": "Lingering Axefall",
-        "part": "Trial of Blood",
+        "part": "Trial of Blood (Lake of Ill Omen)",
         "receives": [
           "Bore Axes of the Spirit"
         ],
-        "text": "Give Throwing Axe of the Spirit to Lingering Axefall",
+        "text": "Give Lingering Axefall the Throwing Axe of the Spirit",
+        "zone": "Lake of Ill Omen"
+      },
+      {
+        "kind": "talk",
+        "note": "Lingering Axefall will follow you.",
+        "npc": "Lingering Axefall",
+        "part": "Trial of Blood (Lake of Ill Omen)",
+        "say": "defeat",
+        "text": "Talk to Lingering Axefall to spawn Impervious Bloodbeast",
         "zone": "Lake of Ill Omen"
       },
       {
         "kind": "kill",
-        "note": "The Bloodbeast does not aggro or summon",
+        "note": "The Bloodbeast has an 800 dmg shield that is dispelled after 3 throws of the axe Lingering gives you",
         "npc": "Impervious Bloodbeast",
-        "part": "Trial of Blood",
+        "part": "Trial of Blood (Lake of Ill Omen)",
         "receives": [
           "Bloodbeast Tooth"
         ],
-        "text": "Kill Impervious Bloodbeast"
+        "text": "Kill Impervious Bloodbeast and loot Bloodbeast Tooth",
+        "warn": "Dont let Lingering die.",
+        "zone": "Lake of Ill Omen"
       },
       {
         "gives": [
@@ -678,12 +709,12 @@
         ],
         "kind": "give",
         "npc": "Keras McArik",
-        "part": "Trial of Blood",
+        "part": "Trial of Blood (Lake of Ill Omen)",
         "receives": [
           "McArik-Crafted Bandage",
           "Medal of Mirages"
         ],
-        "text": "Give Bloodbeast Tooth and Medal of Blood to Keras McArik",
+        "text": "Return to Keras McArik and give him the Bloodbeast Tooth and Medal of Blood",
         "zone": "Lake of Ill Omen"
       },
       {
@@ -693,15 +724,9 @@
         "receives": [
           "Sealed Note for Mardic"
         ],
-        "text": "Follow dialog with Keras McArik",
+        "say": "ready for this challenge",
+        "text": "Talk to Keras McArik to receive Sealed Note for Mardic",
         "zone": "Lake of Ill Omen"
-      },
-      {
-        "kind": "talk",
-        "npc": "Mardic Crimsonsteel",
-        "part": "Trial of the Mirages",
-        "text": "Hail Mardic Crimsonsteel",
-        "zone": "The Field of Bone"
       },
       {
         "gives": [
@@ -710,21 +735,21 @@
           }
         ],
         "kind": "give",
-        "note": "You are teleported to a sealed room by yourself",
+        "note": "2103, 3637, -157; he will port you to room",
         "npc": "Mardic Crimsonsteel",
         "part": "Trial of the Mirages",
-        "text": "Give Sealed Note for Mardic to Mardic Crimsonsteel",
+        "text": "Give Mardic Crimsonsteel the Sealed Note for Mardic",
         "zone": "The Field of Bone"
       },
       {
         "kind": "kill",
-        "note": "Say 'Return' to return to Mardic Crimsonsteel",
+        "note": "/say return to leave the room.",
         "npc": "Berserker's Image",
         "part": "Trial of the Mirages",
         "receives": [
           "Axe of Lost Souls"
         ],
-        "text": "Kill Berserker's Image"
+        "text": "Kill Berserker's Image and loot Axe of Lost Souls"
       },
       {
         "kind": "talk",
@@ -733,7 +758,8 @@
         "receives": [
           "Image Essence"
         ],
-        "text": "Hail Mardic Crimsonsteel"
+        "text": "Hail Mardic Crimsonsteel and receive Image Essence",
+        "zone": "The Field of Bone"
       },
       {
         "gives": [
@@ -750,7 +776,7 @@
         "receives": [
           "Medal of Strategy"
         ],
-        "text": "Give Medal of Mirages and Image Essence to Keras McArik",
+        "text": "Return to Keras McArik and give him the Medal of Mirages and Image Essence",
         "zone": "Lake of Ill Omen"
       },
       {
@@ -760,7 +786,8 @@
         "receives": [
           "Note for Treanik"
         ],
-        "text": "Follow dialog with Keras McArik",
+        "say": "strategize in battle",
+        "text": "Talk to Keras McArik to receive Note for Treanik",
         "zone": "Lake of Ill Omen"
       },
       {
@@ -770,20 +797,22 @@
           }
         ],
         "kind": "give",
+        "note": "-1600, 200; follow dialog (/say sense of strategy)",
         "npc": "Treanik Ireblade",
         "part": "Trial of Strategy",
-        "text": "Give Note for Treanik to Treanik Ireblade",
+        "text": "Give Treanik Ireblade the Note for Treanik",
         "zone": "Dagnor's Cauldron"
       },
       {
         "kind": "kill",
-        "note": "It usually comes out when it dark out",
+        "note": "Praklion will swim away at 70% and 30% and complete heal. Follow him to his new location",
         "npc": "Praklion of the Cauldron",
         "part": "Trial of Strategy",
         "receives": [
           "Treaniks Tarnished Axe"
         ],
-        "text": "Kill Praklion of the Cauldron"
+        "text": "Kill Praklion of the Cauldron and loot Treaniks Tarnished Axe",
+        "zone": "Dagnor's Cauldron"
       },
       {
         "gives": [
@@ -797,7 +826,8 @@
         "receives": [
           "Bone Trinket"
         ],
-        "text": "Give Treaniks Tarnished Axe to Treanik Ireblade"
+        "text": "Return to Treanik Ireblade and give her the Treaniks Tarnished Axe",
+        "zone": "Dagnor's Cauldron"
       },
       {
         "gives": [
@@ -814,31 +844,32 @@
         "receives": [
           "Medal of Fervid Rage"
         ],
-        "text": "Give Bone Trinket and Medal of Strategy to Keras McArik",
+        "text": "Return to Keras McArik and give him the Bone Trinket and Medal of Strategy",
         "zone": "Lake of Ill Omen"
       },
       {
         "kind": "talk",
         "npc": "Keras McArik",
+        "optional": true,
         "part": "Trial of Fervid Rage",
-        "text": "Follow dialog with Keras McArik",
+        "say": "enraged essence",
+        "text": "Talk to Keras McArik",
         "zone": "Lake of Ill Omen"
       },
       {
         "kind": "kill",
-        "note": "/cons scowling",
-        "npc": "a scareling",
+        "note": "Kill A Scareling (/cons scowling) until Enraged Imp (/cons indifferent) spawns",
+        "npc": "A Scareling",
         "part": "Trial of Fervid Rage",
-        "text": "Kill a scareling until Enraged Imp spawns",
-        "zone": "The Plane of Fear"
+        "text": "Kill A Scareling until an Enraged Imp spawns",
+        "zone": "Plane of Fear"
       },
       {
         "kind": "kill",
-        "note": "/cons indifferent until attacked",
         "npc": "Enraged Imp",
         "part": "Trial of Fervid Rage",
         "text": "Kill Enraged Imp to spawn Ireblind Imp",
-        "zone": "The Plane of Fear"
+        "zone": "Plane of Fear"
       },
       {
         "kind": "kill",
@@ -848,9 +879,9 @@
         "receives": [
           "Burning Essence of Rage"
         ],
-        "text": "Kill Ireblind Imp",
-        "warn": "Has near-zonewide aggro and nasty AE mez",
-        "zone": "The Plane of Fear"
+        "text": "Kill Ireblind Imp and loot Burning Essence of Rage",
+        "warn": "has near-zonewide aggro and nasty AE mez",
+        "zone": "Plane of Fear"
       },
       {
         "gives": [
@@ -867,7 +898,7 @@
         "receives": [
           "Medal of Hunting"
         ],
-        "text": "Give Burning Essence of Rage and Medal of Fervid Rage to Keras McArik",
+        "text": "Return to Keras McArik and give him the Burning Essence of Rage and Medal of Fervid Rage",
         "zone": "Lake of Ill Omen"
       },
       {
@@ -877,29 +908,30 @@
         "receives": [
           "McArik Reagent Bag"
         ],
-        "text": "Follow dialog with Keras McArik",
+        "say": "must do",
+        "text": "Talk to Keras McArik to receive McArik Reagent Bag",
         "zone": "Lake of Ill Omen"
       },
       {
         "kind": "kill",
-        "note": "Placeholder is a tottering ape near -1525, -90",
+        "note": "-1530, -90. Roams. PH is a tottering ape. ~5 min respawn.",
         "npc": "Disease-Ridden Gorilla",
         "part": "Trial of Hunting",
         "receives": [
           "Decaying Liver"
         ],
-        "text": "Kill Disease-Ridden Gorilla",
+        "text": "Kill Disease-Ridden Gorilla for Decaying Liver",
         "zone": "The Emerald Jungle"
       },
       {
         "kind": "kill",
-        "note": "Placeholder is A Kobold, a static spawn at +1885, +2340",
+        "note": "1900, 2350. PH is a kobold. ~5 min respawn.",
         "npc": "Gnashing Kobold",
         "part": "Trial of Hunting",
         "receives": [
           "Gnashing Kobold Paw"
         ],
-        "text": "Kill Gnashing Kobold",
+        "text": "Kill Gnashing Kobold for Gnashing Kobold Paw",
         "zone": "Stonebrunt Mountains"
       },
       {
@@ -909,18 +941,19 @@
         "receives": [
           "Scent Gland"
         ],
-        "text": "Kill Reeking Skunk",
+        "text": "Kill Reeking Skunk for Scent Gland",
         "zone": "Toxxulia Forest"
       },
       {
-        "kind": "get",
+        "kind": "buy",
         "needs": [
           {
             "item": "Gate Potion"
           }
         ],
+        "note": "(Alchemy)",
         "part": "Trial of Hunting",
-        "text": "Procure Gate Potion (Alchemy)"
+        "text": "Purchase or make Gate Potion"
       },
       {
         "kind": "craft",
@@ -945,7 +978,7 @@
         "receives": [
           "Bag of Image Essence Dust"
         ],
-        "text": "Combine Decaying Liver, Gnashing Kobold Paw, Scent Gland, and Potion in McArik Reagent Bag"
+        "text": "Combine the ingredients in McArik Reagent Bag to create Bag of Image Essence Dust"
       },
       {
         "gives": [
@@ -962,7 +995,7 @@
         "receives": [
           "Medal of Mastery"
         ],
-        "text": "Give Bag of Image Essence Dust and Medal of Hunting to Keras McArik",
+        "text": "Return to Keras McArik and give him the Bag of Image Essence Dust and Medal of Hunting",
         "zone": "Lake of Ill Omen"
       },
       {
@@ -974,7 +1007,6 @@
       },
       {
         "kind": "talk",
-        "note": "Spawns about 11 PM game time and despawns at 7 AM",
         "npc": "Lurking Hopeful",
         "part": "Trial of Mastery",
         "text": "Hail Lurking Hopeful",
@@ -983,50 +1015,52 @@
       {
         "coin": "1000 platinum",
         "kind": "give",
+        "note": "to spawn Raving Goblinmaster to the North",
         "npc": "Lurking Hopeful",
         "part": "Trial of Mastery",
-        "text": "Give Lurking Hopeful 1000 platinum"
+        "text": "Give Lurking Hopeful 1000 platinum",
+        "zone": "Warsliks Woods"
       },
       {
         "kind": "talk",
-        "note": "Starts the timed event; 60 seconds per wave",
+        "note": "60 seconds per wave",
         "npc": "Raving Goblinmaster",
         "part": "Trial of Mastery",
         "say": "I am a berserker and I am ready",
-        "text": "Target Raving Goblinmaster and say the start line"
+        "text": "Target Raving Goblinmaster and say it to start the timed event",
+        "zone": "Warsliks Woods"
       },
       {
         "kind": "other",
-        "note": "Five of 'a frantic goblin' spawn near +1500, 0",
+        "note": "five of \"a frantic goblin\" will spawn",
         "part": "Trial of Mastery",
         "role": "action",
-        "text": "Move North, defeat wave 1",
-        "warn": "They are highly magic resistant, so bring melee help"
-      },
-      {
-        "kind": "other",
-        "part": "Trial of Mastery",
-        "role": "action",
-        "text": "Move North, defeat wave 2"
+        "text": "Move North and defeat wave 1"
       },
       {
         "kind": "other",
         "part": "Trial of Mastery",
         "role": "action",
-        "text": "Move North, defeat wave 3"
+        "text": "Move North and defeat wave 2"
       },
       {
         "kind": "other",
-        "note": "Three 'Ferocious Goblin' spawn; one minute to kill all three",
         "part": "Trial of Mastery",
         "role": "action",
-        "text": "Move North, defeat wave 4"
+        "text": "Move North and defeat wave 3"
+      },
+      {
+        "kind": "other",
+        "part": "Trial of Mastery",
+        "role": "action",
+        "text": "Move North and defeat wave 4"
       },
       {
         "kind": "talk",
         "npc": "Raving Goblinmaster",
         "part": "Trial of Mastery",
-        "text": "Move North and hail Raving Goblinmaster to start final fight"
+        "text": "Move North and hail Raving Goblinmaster to start the final fight",
+        "zone": "Warsliks Woods"
       },
       {
         "kind": "kill",
@@ -1035,7 +1069,8 @@
         "receives": [
           "Maniac's Garbled Tome"
         ],
-        "text": "Kill Raving Goblinmaster"
+        "text": "Kill Raving Goblinmaster and loot Maniac's Garbled Tome",
+        "zone": "Warsliks Woods"
       },
       {
         "gives": [
@@ -1052,17 +1087,18 @@
         "receives": [
           "Kerasian Axe of Ire"
         ],
-        "text": "Give Maniac's Garbled Tome and Medal of Mastery to Keras McArik",
+        "text": "Give Keras McArik Maniac's Garbled Tome and Medal of Mastery",
         "zone": "Lake of Ill Omen"
       }
     ],
-    "wikiFix": "Use one spelling for McArik Reagent Bag/Satchel, Disease-Ridden Gorilla and Berserker's Image in the checklist and the dialog, and name the zone on the Praklion of the Cauldron checklist line."
+    "wikiFix": "Make the Praklion and Treanik coordinates match the Quest Details prose, and name the reagent container once in both places."
   },
   "reason": "prose",
-  "reviewedAt": "2026-12-14",
-  "rulesHash": "73d937d44387",
+  "reviewedAt": "2026-12-18",
+  "rulesHash": "9cb15d95744b",
   "signals": [
     "proseSteps",
+    "unaccountedItems",
     "factionWordNoGate",
     "pageChanged"
   ],
@@ -1070,39 +1106,12 @@
     "ok": true,
     "unmatched": [],
     "unresolved": [
-      "item \"Throwing Axe of the Spirit\": not in our data",
-      "item \"Medal of Blood\": not in our data",
-      "item \"Bore Axes of the Spirit\": not in our data",
-      "item \"Bloodbeast Tooth\": not in our data",
-      "item \"McArik-Crafted Bandage\": not in our data",
-      "item \"Medal of Mirages\": not in our data",
-      "item \"Sealed Note for Mardic\": not in our data",
-      "item \"Image Essence\": not in our data",
-      "item \"Medal of Strategy\": not in our data",
-      "item \"Note for Treanik\": not in our data",
-      "item \"Treaniks Tarnished Axe\": not in our data",
-      "item \"Bone Trinket\": not in our data",
-      "item \"Medal of Fervid Rage\": not in our data",
-      "item \"Medal of Hunting\": not in our data",
-      "item \"McArik Reagent Bag\": not in our data",
-      "item \"Decaying Liver\": not in our data",
-      "item \"Gnashing Kobold Paw\": not in our data",
-      "item \"Scent Gland\": not in our data",
-      "item \"Bag of Image Essence Dust\": not in our data",
-      "item \"Medal of Mastery\": not in our data",
       "item \"Maniac's Garbled Tome\": not in our data",
-      "npc \"Lingering Axefall\": not in our data",
-      "npc \"Impervious Bloodbeast\": not in our data",
-      "npc \"Mardic Crimsonsteel\": not in our data",
       "npc \"Treanik Ireblade\": not in our data",
-      "npc \"Praklion of the Cauldron\": not in our data",
-      "npc \"Disease-Ridden Gorilla\": not in our data",
-      "npc \"Gnashing Kobold\": not in our data",
-      "npc \"Reeking Skunk\": not in our data",
       "npc \"Lurking Hopeful\": not in our data",
       "npc \"Raving Goblinmaster\": not in our data"
     ]
   },
   "verdict": "override",
-  "wikiFix": "Use one spelling for McArik Reagent Bag/Satchel, Disease-Ridden Gorilla and Berserker's Image in the checklist and the dialog, and name the zone on the Praklion of the Cauldron checklist line."
+  "wikiFix": "Make the Praklion and Treanik coordinates match the Quest Details prose, and name the reagent container once in both places."
 }

@@ -34,23 +34,27 @@ async function dropInInbox(page: Page, app: Awaited<ReturnType<typeof launchOnFi
   await page.fill('[data-testid="gaps-search"]', ITEM)
 }
 
-async function stepRow(page: Page): Promise<boolean> {
+/** The wiki's flags as the details pane names them ('' when it names none), or null when there is no row. */
+async function stepRow(page: Page): Promise<string | null> {
   const rows = await settle(() => countOf(page, '[data-testid="gaps-row"]'), (n) => n === 1, { timeoutMs: 90_000 })
-  if (!check('the window of a known item makes one Items row', rows === 1, `${String(rows)} rows`)) return false
+  if (!check('the window of a known item makes one Items row', rows === 1, `${String(rows)} rows`)) return null
   check('…tagged Update page, since the wiki has the page', (await countOf(page, '[data-testid="gaps-row"] [data-testid="gaps-job-update"]')) === 1)
   await page.click('[data-testid="gaps-row"]')
   const pane = await settle(() => textOf(page, '[data-testid="gaps-details-pane"]'), (t) => t.includes('No Trade, Quest'), { timeoutMs: 15_000 })
-  check('…whose details say what differs', pane.includes('flags: wiki Magic Item, Lore Item, No Drop · game No Trade, Quest'), pane.slice(0, 400))
+  // The wiki side moves with the page (2026-12-18: "Lore Equipped, Magic Item, No Trade"), so it is not pinned:
+  // the intent kept is that the details name the flags field, the wiki's flags and the game's, and that they differ.
+  const wikiFlags = /flags: wiki (.+?) · game No Trade, Quest/.exec(pane)?.[1] ?? ''
+  check('…whose details say what differs', wikiFlags !== '' && wikiFlags !== 'No Trade, Quest', pane.slice(0, 400))
   check('…and asks nothing of where it comes from: the page has that already', !pane.includes('where it comes from'))
   check('…and whose Copy is the ordinary Copy wiki page', (await textOf(page, '[data-testid="gaps-details-pane"] [data-testid="gaps-copy-page"]')).includes('Copy wiki page'))
-  return true
+  return wikiFlags
 }
 
-async function stepCompare(page: Page): Promise<void> {
+async function stepCompare(page: Page, wikiFlags: string): Promise<void> {
   await page.click('[data-testid="gaps-details-pane"] [data-testid="gaps-window-compare"]')
   await page.waitForSelector('[data-testid="window-compare"]', { timeout: 10_000 })
   const diffs = await textOf(page, '[data-testid="window-compare-diffs"]')
-  check('<> Compare lists the field, what the wiki says and what the game shows', diffs.includes('Wiki says') && diffs.includes('Your game shows') && diffs.includes('Magic Item, Lore Item, No Drop') && diffs.includes('No Trade, Quest'), diffs)
+  check('<> Compare lists the field, what the wiki says and what the game shows', diffs.includes('Wiki says') && diffs.includes('Your game shows') && wikiFlags !== '' && diffs.includes(wikiFlags) && diffs.includes('No Trade, Quest'), diffs)
   const wiki = await textOf(page, '[data-testid="window-compare-wiki"]')
   const game = await textOf(page, '[data-testid="window-compare-game"]')
   check('…and both stat blocks whole, side by side', wiki.includes('MAGIC ITEM') && game.includes('No Trade, Quest') && game.includes('Size: SMALL'), `${wiki} | ${game}`)
@@ -67,7 +71,8 @@ async function main(): Promise<void> {
     try {
       await waitHydrated(page)
       await dropInInbox(page, launched.app)
-      if (await stepRow(page)) await stepCompare(page)
+      const wikiFlags = await stepRow(page)
+      if (wikiFlags !== null) await stepCompare(page, wikiFlags)
       if (failures.length > 0) await dumpArtifacts(page, 'gaps-window-compare')
     } finally {
       await launched.close()

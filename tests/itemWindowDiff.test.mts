@@ -32,7 +32,11 @@ test('his Unjeweled Dragon Head Hilt window: only the flags differ from the page
   assert.ok(wiki !== undefined, 'the item data holds the page')
   const diffs = itemWindowDiff(wiki, shot.read)
   assert.deepEqual(diffs.map((d) => d.field), ['flags'])
-  assert.equal(windowDiffLine(diffs), 'flags: wiki Magic Item, Lore Item, No Drop · game No Trade, Quest')
+  // The live page's flags move with the wiki (2026-12-18: "MAGIC ITEM, Lore Equipped, No Trade"), so against it
+  // only the game side is exact; the exact line is pinned on the page as it read when he took the shot.
+  assert.match(windowDiffLine(diffs), /^flags: wiki .+ · game No Trade, Quest$/)
+  const then = page('MAGIC ITEM LORE ITEM NO DROP\n\nWT: 0.5 Size: SMALL\n\nClass: ALL\n\nRace: ALL', { page: 'Unjeweled Dragon Head Hilt' })
+  assert.equal(windowDiffLine(itemWindowDiff(then, shot.read)), 'flags: wiki Magic Item, Lore Item, No Drop · game No Trade, Quest')
   const update = windowUpdateOf('Unjeweled Dragon Head Hilt', wiki, shot.read)
   assert.equal(update?.page, 'Unjeweled Dragon Head Hilt')
   assert.match(update?.gameStats ?? '', /No Trade, Quest/)

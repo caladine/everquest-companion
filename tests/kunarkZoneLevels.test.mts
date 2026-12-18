@@ -14,6 +14,7 @@ import { KUNARK_LAUNCH } from '../src/shared/planner/statCaps'
 import { worldWishes } from '../src/shared/worldMap/layers'
 import { rankZones } from '../src/shared/zoneAdvice'
 import { zoneOnlyByRetiredSpelling } from '../src/shared/zones'
+import { MOB_CATALOG } from '../src/renderer/src/features/mobs/mobSearch'
 import type { MobEntry } from '../src/shared/types'
 
 const AFTER = new Date(KUNARK_LAUNCH.getTime() + 24 * 3600_000)
@@ -50,11 +51,21 @@ test("Tomar's Terrorfields takes no band from Firiona Vie's mobs after launch, a
 // zone has a band of its own: only the mobs filed under Tomar's Terrorfields, never Firiona Vie's ~90.
 test("the committed bestiary: Tomar's Terrorfields takes no band from Firiona Vie's mobs after launch", () => {
   on(AFTER, () => {
+    // The band counts at most the mobs the wiki files under the new name, a count that grows with the wiki
+    // (8 on 2026-12-17, 12 on 2026-12-18 with its drolvargs), and never reaches Firiona Vie's own.
     const own = zoneBands(true).get(TOMAR)?.n ?? 0
-    assert.ok(own < 10, `only the mobs filed under the new name (${String(own)})`)
+    const filedNew = MOB_CATALOG.filter((m) => (m.zones ?? []).includes(TOMAR)).length
+    const oldOnly = MOB_CATALOG.filter((m) => (m.zones ?? []).includes('Firiona Vie') && !(m.zones ?? []).includes(TOMAR)).length
+    assert.ok(own <= filedNew, `only the mobs filed under the new name (${String(own)} of ${String(filedNew)})`)
+    assert.ok(oldOnly > 80 && own < oldOnly / 2, `none of Firiona Vie's ${String(oldOnly)} (${String(own)})`)
     assert.equal(zoneBands(false).get(TOMAR)?.n ?? 0, own, 'the era switch does not bring the old content back')
+    // The advice is the advice of a bestiary with Firiona Vie's mobs taken out: since 2026-12-18 the wiki's own
+    // Tomar's drolvargs (26-36) may advise the zone at 26, but the old zone's mobs never do.
+    const withoutOld = zoneBandsOf(MOB_CATALOG.filter((m) => !(m.zones ?? []).includes('Firiona Vie') || (m.zones ?? []).includes(TOMAR)), true)
+    assert.deepEqual(zoneBands(true).get(TOMAR), withoutOld.get(TOMAR), "the band is the new name's mobs alone")
     for (const level of [26, 35]) {
-      assert.ok(!rankZones(zoneBands(true), level, { min: 8 }).some((r) => r.zone === TOMAR), `not advised at ${String(level)} from the old zone's mobs`)
+      const advised = (bands: ReturnType<typeof zoneBands>): boolean => rankZones(bands, level, { min: 8 }).some((r) => r.zone === TOMAR)
+      assert.equal(advised(zoneBands(true)), advised(withoutOld), `at ${String(level)} the old zone's mobs change no advice`)
     }
   })
   on(BEFORE, () => {

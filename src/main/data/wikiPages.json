@@ -1,4 +1,4 @@
-{"scrapedAt":"2026-12-17T09:30:27.318Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1233,"pages":[
+{"scrapedAt":"2026-12-18T10:07:00.488Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1232,"pages":[
 {"title":"A drolvarg protector","categories":[]},
 {"title":"A froglok tuk warrior (Swamp of No Hope)","categories":[]},
 {"title":"A nisch mas mender","categories":[]},
@@ -216,7 +216,7 @@
 {"title":"Crazy Cleric Armor","categories":["Armor Sets"]},
 {"title":"Crescent Armor Set","categories":["Armor Sets"]},
 {"title":"Crimson Hands","categories":["Achievement Faction"]},
-{"title":"Crimson training tunic*","categories":["Cleric Equipment","Chest","Fashion: Cloth"]},
+{"title":"Crimson Training Tunic*","categories":["Cleric Equipment","Chest","Fashion: Cloth"]},
 {"title":"Crown Of Elemental Mastery","categories":["Magician Equipment","Head","Fashion: Cloth","Quest Items","Plane of Sky"]},
 {"title":"Crude Binding Powder","categories":[]},
 {"title":"Crusaders Of Greenmist","categories":["Significant Factions"]},
@@ -1085,7 +1085,6 @@
 {"title":"Tech Support: Graphics Problems","categories":["Technical","Tech Support"]},
 {"title":"Teir'dal","categories":["Lore"]},
 {"title":"Teir'Dal Adamantite Armor Set (Imbued)","categories":["Armor Sets"]},
-{"title":"Teir`Dal Arcane Insignia","categories":[]},
 {"title":"Tempered Velium Weapons","categories":["Armor Sets"]},
 {"title":"Temple of Droga","categories":["Zones","Loc Mapped"]},
 {"title":"Temple Of Sol Ro","categories":[]},

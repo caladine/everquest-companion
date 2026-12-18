@@ -278,20 +278,30 @@ export function zemFactor(zem: TableZone['zem']): number {
   return zem.source === 'est' ? 1 + (f - 1) / 2 : f
 }
 
-const LAST_COLUMN = new WeakMap<LevelTable, number>()
+const LAST_COLUMN = new WeakMap<LevelTable, Map<string, number>>()
 
-/** The last step the wiki's table has a column for (its marks stop at 50; the steps run to the cap). */
-function lastWikiColumn(t: LevelTable): number {
-  const known = LAST_COLUMN.get(t)
-  if (known !== undefined) return known
-  let last = -1
-  for (const z of t.zones) z.dots?.forEach((d, i) => d !== null && i > last && (last = i))
-  LAST_COLUMN.set(t, last)
-  return last
+/**
+ * The last step the zone's own wiki table has a column for: the furthest mark any zone under the same region
+ * heading carries. The page's tables differ (2026-12-18: Rulers of Kunark added a 55 column, the classic and
+ * Planes tables still end at 50), so one page-wide last column sent every classic zone's 55 to a blank.
+ */
+function lastWikiColumn(t: LevelTable, z: TableZone): number {
+  let byRegion = LAST_COLUMN.get(t)
+  if (byRegion === undefined) {
+    byRegion = new Map()
+    for (const x of t.zones) {
+      const key = x.region ?? ''
+      let last = byRegion.get(key) ?? -1
+      x.dots?.forEach((d, i) => d !== null && i > last && (last = i))
+      byRegion.set(key, last)
+    }
+    LAST_COLUMN.set(t, byRegion)
+  }
+  return byRegion.get(z.region ?? '') ?? -1
 }
 
 /**
- * The wiki's mark at the level. Past the table's last column (a level 55 read off a table whose columns end
+ * The wiki's mark at the level. Past its table's last column (a level 55 read off a table whose columns end
  * at 50) the wiki has said nothing either way, so the last column's mark stands while the level is still
  * inside the zone's wiki range (The Plane of Hate, 45-55, stays efficient at 55; Kedge Keep, 35-50, does
  * not carry its 50 mark to 55). 2026-12-10: a blank there read as "the wiki refuses" and sank every
@@ -299,7 +309,7 @@ function lastWikiColumn(t: LevelTable): number {
  */
 function wikiMark(t: LevelTable, z: TableZone, level: number, hi: number): LevelDot | null {
   const at = stepIndex(t.steps, level)
-  const last = lastWikiColumn(t)
+  const last = lastWikiColumn(t, z)
   if (at <= last || last < 0 || level > hi) return z.dots[at] ?? null
   return z.dots[last] ?? null
 }

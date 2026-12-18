@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { AA_SPELL_NAMES, aaBlockRank, aaListRead, aaRowListRank, aaUseCounts, type AaActivation, type AaListBlock, type AaListRun } from '../src/shared/aaList'
 import { aaKey, aaPickHeard, rankAasFrom, type AaLogInput, type AaPicks, type AaRanked } from '../src/shared/aaRanks'
-import { withGranted } from '../src/shared/aaGranted'
+import { aaRequirements, withGranted } from '../src/shared/aaGranted'
 import { aaBoard, aaCantTell, aaLeft } from '../src/shared/aaBoard'
 import { aaRecommend } from '../src/shared/aaRecommend'
 import { AA_CORRECTIONS, AA_ROWS, applyAaCorrections } from '../src/shared/aaOfficial'
@@ -156,8 +156,12 @@ test("A STALE LIST says nothing of the row it printed three times: the purchase 
 test("OWNER'S MAXED LIST (2026-11-25): only the Kunark patch's new ranks and rows are left to buy", () => {
   const board = aaBoard(ranks({ list: OWNER }), { classes: WSM, own: true })
   const recs = aaRecommend(board, 50)
-  // The patch's rows and ranks: a 2026-12-08 correction, or a rank the page (rev 205653) leaves unvalued (`?`).
-  const kunark = new Set(AA_ROWS.filter((r) => (r.marks ?? []).some((m) => m.date === '2026-12-08') || /\?/.test(`${r.cost} ${r.text}`)).map((r) => r.name))
+  // The patch's rows and ranks: a 2026-12-08 correction, a rank the page leaves unvalued (`?`), a rank past the old cap
+  // of 50 (the page states Unbound Cascade's rank 4 at 55 since rev 215559, so no correction or `?` names it), or a top
+  // the page raised in its prices only (Critical Affliction, rev 215559: 6 prices, its effect list still 3/6/9).
+  const lists = (t: string): number => Math.max(1, ...[...t.replace(/Requirements:.*$/, '').matchAll(/\d+(?:\/[\d?]+)+/g)].map((m) => m[0].split('/').length))
+  const pricedPast = (r: (typeof AA_ROWS)[number]): boolean => lists(r.text) > 1 && r.cost.split('/').length > lists(r.text)
+  const kunark = new Set(AA_ROWS.filter((r) => (r.marks ?? []).some((m) => m.date === '2026-12-08') || /\?/.test(`${r.cost} ${r.text}`) || (aaRequirements(r)?.levels ?? []).some((l) => l > 50) || pricedPast(r)).map((r) => r.name))
   assert.ok(recs.items.length > 0)
   for (const i of recs.items) assert.ok(kunark.has(i.b.r.row.name), i.b.r.key)
   assert.ok(aaLeft(board).count > 0)

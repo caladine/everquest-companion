@@ -20,18 +20,63 @@ export const isShortcutId = (id: string): boolean => id.endsWith(SHORTCUT_END)
 const lower = (s: string): string => s.toLowerCase()
 
 /** The steps, each part headed by such a line with its shortcut step after the part's last one. Only when a step of that
- *  part makes the item: anything else the line says stays a part's name. */
+ *  part makes the item: anything else the line says stays a part's name. The heading's kill written out as a step of its
+ *  own part (the AI review of 2026-12-18, Monk Epic: "Kill Brother Zephyl and loot Robe of the Lost Circle", first of the
+ *  part) is that line itself: it gives way to the shortcut, so the robe has one kill beside the written steps, never a
+ *  second counted copy, and the shortcut keeps its id (a pick is stored by it). */
 export function questWithShortcuts(steps: QuestStep[]): QuestStep[] {
   const out: QuestStep[] = []
   const heads = new Map<string, QuestStep[]>()
   for (const s of steps) if (s.part !== undefined && SHORTCUT.test(sentence(s.part))) heads.set(s.part, [...(heads.get(s.part) ?? []), s])
+  const written = writtenKills(heads)
   for (const s of steps) {
+    if (written.has(s)) continue
     out.push(s)
     const part = s.part === undefined ? undefined : heads.get(s.part)
     const way = part?.at(-1) === s ? shortcutOf(part) : undefined
-    if (way !== undefined) out.push(way)
+    if (way !== undefined) out.push(withWrittenMarks(way, steps.filter((k) => written.has(k) && k.part === s.part)))
   }
   return out
+}
+
+/** The written kill's own note and danger ride on the shortcut that stands for it ("or Brother Qwinn, or perform the
+ *  following sub-quest"): folding the step never drops what the page says on it. */
+function withWrittenMarks(way: QuestStep, kills: readonly QuestStep[]): QuestStep {
+  const join = (xs: (string | undefined)[]): string | undefined => {
+    const said = xs.filter((x): x is string => x !== undefined && x !== '')
+    return said.length > 0 ? said.join(' ') : undefined
+  }
+  const note = join([way.note, ...kills.map((k) => k.note)])
+  const warn = join([way.warn, ...kills.map((k) => k.warn)])
+  return { ...way, ...(note !== undefined ? { note } : {}), ...(warn !== undefined ? { warn } : {}) }
+}
+
+/** The steps the shortcut stands for: the heading's kills written out in their own parts (none, mostly). */
+export function questShortcutFolded(steps: QuestStep[]): Set<string> {
+  const heads = new Map<string, QuestStep[]>()
+  for (const s of steps) if (s.part !== undefined && SHORTCUT.test(sentence(s.part))) heads.set(s.part, [...(heads.get(s.part) ?? []), s])
+  return new Set([...writtenKills(heads)].map((s) => s.id))
+}
+
+/** The heading's kills written out in their parts, each part then without them; only where the rest still makes the item. */
+function writtenKills(heads: Map<string, QuestStep[]>): Set<QuestStep> {
+  const written = new Set<QuestStep>()
+  for (const [head, part] of heads) {
+    const kills = part.filter((s) => isHeadKill(head, s))
+    const rest = part.filter((s) => !kills.includes(s))
+    if (kills.length === 0 || rest.length === 0 || shortcutOf(rest) === undefined) continue
+    for (const s of kills) written.add(s)
+    heads.set(head, rest)
+  }
+  return written
+}
+
+/** A step that is the heading's own kill: a kill of one of the mobs it names, looting the item it names. */
+function isHeadKill(head: string, s: QuestStep): boolean {
+  const m = SHORTCUT.exec(sentence(head))
+  if (m === null || s.kind !== 'kill' || s.npc === undefined) return false
+  const whom = m[1].split(/\s+or\s+|,\s*/i).map((x) => lower(x.trim()))
+  return whom.includes(lower(s.npc)) && (s.receives ?? []).some((r) => lower(r) === lower(m[2]))
 }
 
 const GETS = new Set(['get', 'loot', 'buy'])

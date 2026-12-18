@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-15T09:28:31.486Z",
+  "scrapedAt": "2026-12-18T10:07:13.972Z",
   "names": {
     "BER": "Berserker",
     "BRD": "Bard",
@@ -774,6 +774,9 @@
     "Dead Mesmerization": [
       "NEC"
     ],
+    "Distant Strike": [
+      "MNK"
+    ],
     "Divine Stun": [
       "PAL"
     ],
@@ -849,6 +852,9 @@
     "Life Burn": [
       "NEC"
     ],
+    "Living Shield": [
+      "WAR"
+    ],
     "Mana Burn": [
       "WIZ"
     ],
@@ -871,6 +877,9 @@
       "DRU",
       "WIZ"
     ],
+    "Rabid Bear": [
+      "SHM"
+    ],
     "Rapid Feign": [
       "MNK"
     ],
@@ -892,11 +901,20 @@
     "Soul Abrasion": [
       "SHD"
     ],
+    "Strike As One": [
+      "BST"
+    ],
     "Strong Root": [
       "WIZ"
     ],
     "Symphonic Aura": [
       "BRD"
+    ],
+    "Technique of Master Wu": [
+      "MNK"
+    ],
+    "Theft of Life": [
+      "NEC"
     ],
     "Tireless Sprint": [
       "BER"
@@ -964,6 +982,9 @@
     "Valiant Steed": [
       "PAL"
     ],
+    "Virulent Paralysis": [
+      "SHM"
+    ],
     "War Cry": [
       "WAR"
     ],
@@ -1017,7 +1038,8 @@
       "group": "archetype",
       "activated": false,
       "levels": [
-        1
+        1,
+        51
       ]
     },
     "Area Taunt": {
@@ -1261,6 +1283,16 @@
         1
       ]
     },
+    "Distant Strike": {
+      "group": "class",
+      "classes": [
+        "MNK"
+      ],
+      "activated": false,
+      "levels": [
+        51
+      ]
+    },
     "Divine Aura": {
       "group": "class",
       "classes": [
@@ -1307,10 +1339,6 @@
       "levels": [
         40
       ]
-    },
-    "Energetic Attunement": {
-      "group": "general",
-      "activated": false
     },
     "Enhanced Root": {
       "group": "class",
@@ -1563,10 +1591,6 @@
         1
       ]
     },
-    "Innate Enlightenment": {
-      "group": "archetype",
-      "activated": false
-    },
     "Innate Fighters Tenacity": {
       "group": "class",
       "classes": [
@@ -1696,6 +1720,16 @@
         45
       ]
     },
+    "Living Shield": {
+      "group": "class",
+      "classes": [
+        "WAR"
+      ],
+      "activated": false,
+      "levels": [
+        51
+      ]
+    },
     "Mana Burn": {
       "group": "class",
       "classes": [
@@ -1809,7 +1843,10 @@
     },
     "Planar Power": {
       "group": "general",
-      "activated": false
+      "activated": false,
+      "levels": [
+        51
+      ]
     },
     "Playing Possum": {
       "group": "class",
@@ -1819,6 +1856,13 @@
       "activated": true,
       "levels": [
         46
+      ]
+    },
+    "Point Blank Fire": {
+      "group": "archetype",
+      "activated": false,
+      "levels": [
+        1
       ]
     },
     "Pottery Mastery": {
@@ -1882,6 +1926,16 @@
       "activated": false,
       "levels": [
         1
+      ]
+    },
+    "Rabid Bear": {
+      "group": "class",
+      "classes": [
+        "SHM"
+      ],
+      "activated": false,
+      "levels": [
+        51
       ]
     },
     "Race Reincarnation: Barbarian": {
@@ -1950,7 +2004,10 @@
     },
     "Radiant Cure": {
       "group": "archetype",
-      "activated": false
+      "activated": true,
+      "levels": [
+        51
+      ]
     },
     "Rampage": {
       "group": "archetype",
@@ -1979,7 +2036,11 @@
         1
       ]
     },
-    "Reincarnation: Completionist": {
+    "Reincarnation: Class Completionist": {
+      "group": "special",
+      "activated": false
+    },
+    "Reincarnation: Race Completionist": {
       "group": "special",
       "activated": false
     },
@@ -2075,9 +2136,23 @@
         1
       ]
     },
+    "Strike As One": {
+      "group": "class",
+      "classes": [
+        "BST"
+      ],
+      "activated": false,
+      "levels": [
+        35
+      ]
+    },
     "Strikethrough": {
       "group": "archetype",
-      "activated": false
+      "activated": false,
+      "levels": [
+        51,
+        53
+      ]
     },
     "Strong Root": {
       "group": "class",
@@ -2105,6 +2180,23 @@
       "levels": [
         1
       ]
+    },
+    "Technique of Master Wu": {
+      "group": "class",
+      "classes": [
+        "MNK"
+      ],
+      "activated": false,
+      "levels": [
+        51
+      ]
+    },
+    "Theft of Life": {
+      "group": "class",
+      "classes": [
+        "NEC"
+      ],
+      "activated": false
     },
     "Thief's Intuition": {
       "group": "archetype",
@@ -2162,7 +2254,8 @@
       "levels": [
         12,
         30,
-        50
+        50,
+        55
       ]
     },
     "Unbound Alacrity": {
@@ -2198,7 +2291,8 @@
       "levels": [
         12,
         30,
-        50
+        50,
+        55
       ]
     },
     "Unbound Clarity": {
@@ -2234,7 +2328,8 @@
       "levels": [
         12,
         30,
-        50
+        50,
+        55
       ]
     },
     "Unbound Drain": {
@@ -2246,7 +2341,8 @@
       "levels": [
         12,
         30,
-        50
+        50,
+        55
       ]
     },
     "Unbound Ferocity": {
@@ -2342,7 +2438,8 @@
       "levels": [
         12,
         30,
-        50
+        50,
+        55
       ]
     },
     "Unholy Steed": {
@@ -2361,6 +2458,16 @@
         "PAL"
       ],
       "activated": true
+    },
+    "Virulent Paralysis": {
+      "group": "class",
+      "classes": [
+        "SHM"
+      ],
+      "activated": false,
+      "levels": [
+        51
+      ]
     },
     "War Cry": {
       "group": "class",

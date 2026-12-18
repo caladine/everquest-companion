@@ -52,13 +52,15 @@ export function cellText(cell: string): string {
 
 /**
  * A row chunk's cells. The wiki writes a row on one line with `||` between cells, or one cell per
- * `|` line; a line that opens with neither continues the cell above it.
+ * `|` line; a line that opens with neither continues the cell above it. A doubled row separator
+ * (`|-` on two lines running, rev 215559, 2026-12-18, above Energetic Attunement) leaves its second
+ * `|-` at the chunk's head: it is no cell (it read as a row named `-` and lost the row).
  */
 export function aaCells(chunk: string): string[] {
   const cells: string[] = []
   for (const line of chunk.split('\n')) {
     if (line.startsWith('|}')) break
-    if (line.startsWith('!') || line.startsWith('|+')) continue
+    if (line.startsWith('!') || line.startsWith('|+') || line.startsWith('|-')) continue
     if (line.startsWith('|')) cells.push(...line.slice(1).split('||'))
     else if (line.trim() !== '' && cells.length > 0) cells[cells.length - 1] += ` ${line}`
   }

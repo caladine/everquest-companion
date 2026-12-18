@@ -1,7 +1,7 @@
 {
-  "scrapedAt": "2026-12-17T09:30:22.240Z",
+  "scrapedAt": "2026-12-18T10:06:55.251Z",
   "schema": 3,
-  "count": 2121,
+  "count": 2127,
   "withEffects": 2115,
   "spells": [
     {
@@ -1113,6 +1113,10 @@
       "instrumentEnhanced": "Yes (except attack speed)",
       "obtain": {
         "vendors": [
+          {
+            "zone": "New Sebilis Expedition",
+            "vendor": "Orator Zikorisy"
+          },
           {
             "zone": "Firiona Vie",
             "vendor": "Balik Wolftrot"
@@ -10246,6 +10250,10 @@
       "obtain": {
         "vendors": [
           {
+            "zone": "New Sebilis Expedition",
+            "vendor": "Orator Zikorisy"
+          },
+          {
             "zone": "Firiona Vie",
             "vendor": "Balik Wolftrot"
           }
@@ -11629,6 +11637,16 @@
       "effects": [
         "Decrease Hitpoints by 185 (L40) to 198 (L53) per tick"
       ]
+    },
+    {
+      "name": "Drolvarg Disguise",
+      "eraTag": "Kunark",
+      "durationMs": null,
+      "castTimeMs": 3000,
+      "msgCastOnYou": "You feel different.",
+      "msgCastOnOther": "Someone's image shimmers.",
+      "msgWearsOff": "Your illusion fades.",
+      "illusion": false
     },
     {
       "name": "Drones of Doom",
@@ -15692,7 +15710,7 @@
     },
     {
       "name": "Field of Bone Port",
-      "eraTag": "Velious",
+      "eraTag": "Kunark",
       "durationText": "Instant",
       "durationMs": null,
       "castTimeMs": 0,
@@ -24482,6 +24500,10 @@
       "obtain": {
         "vendors": [
           {
+            "zone": "New Sebilis Expedition",
+            "vendor": "Orator Zikorisy"
+          },
+          {
             "zone": "Firiona Vie",
             "vendor": "Balik Wolftrot"
           }
@@ -29695,6 +29717,10 @@
       "obtain": {
         "vendors": [
           {
+            "zone": "New Sebilis Expedition",
+            "vendor": "Orator Zikorisy"
+          },
+          {
             "zone": "Firiona Vie",
             "vendor": "Balik Wolftrot"
           }
@@ -30852,6 +30878,13 @@
       "effects": [
         "Increases the power of percussion instrument based bard songs by up to 160%"
       ]
+    },
+    {
+      "name": "Perfect Self",
+      "eraTag": "Kunark",
+      "durationMs": null,
+      "recastMs": 0,
+      "illusion": false
     },
     {
       "name": "Pet Illusion: Mummy",
@@ -32179,6 +32212,10 @@
       ],
       "obtain": {
         "vendors": [
+          {
+            "zone": "Cabilis",
+            "vendor": "Keeper Pain"
+          },
           {
             "zone": "The Overthere",
             "vendor": "Finlay Kitoran"
@@ -36578,6 +36615,19 @@
       ]
     },
     {
+      "name": "Shared Purity",
+      "eraTag": "Kunark",
+      "durationMs": null,
+      "castTimeMs": 4500,
+      "recastMs": 1500,
+      "classes": "* Cleric - Level 64",
+      "msgCastOnYou": "You feel resistant to corruption.",
+      "msgCastOnOther": "Someone is resistant to corruption.",
+      "msgWearsOff": "Your corruption resistance fades.",
+      "illusion": false,
+      "mana": 50
+    },
+    {
       "name": "Sharik's Replenishing",
       "eraTag": "Classic",
       "durationText": "Instant",
@@ -38282,6 +38332,18 @@
       ]
     },
     {
+      "name": "Skyfire Mountains Portal",
+      "eraTag": "Kunark",
+      "durationMs": null,
+      "castTimeMs": 9000,
+      "recastMs": 1500,
+      "classes": "* Wizard - Level 36",
+      "msgCastOnOther": "Someone creates a shimmering portal.",
+      "msgWearsOff": "The portal shimmers and fades.",
+      "illusion": false,
+      "mana": 300
+    },
+    {
       "name": "Slime Mist",
       "durationText": "1 ticks @L1 to 6.5 minutes @L65",
       "durationMs": 390000,
@@ -38543,6 +38605,10 @@
       "instrumentEnhanced": "Yes",
       "obtain": {
         "vendors": [
+          {
+            "zone": "New Sebilis Expedition",
+            "vendor": "Orator Zikorisy"
+          },
           {
             "zone": "Firiona Vie",
             "vendor": "Balik Wolftrot"
@@ -43395,6 +43461,16 @@
       "instrumentEnhanced": "No"
     },
     {
+      "name": "Table Flip",
+      "eraTag": "Classic",
+      "durationMs": null,
+      "castTimeMs": 10000,
+      "classes": "This spell is cast by NPCs only.",
+      "msgCastOnYou": "The Game Master has flipped the table on you.",
+      "msgCastOnOther": "Someone is crushed under the chess table.",
+      "illusion": false
+    },
+    {
       "name": "Tagar's Insects",
       "eraTag": "Classic",
       "durationText": "2 Min 30 Sec",
@@ -44454,6 +44530,17 @@
       }
     },
     {
+      "name": "Throw Pool Ball",
+      "eraTag": "Classic",
+      "durationMs": null,
+      "castTimeMs": 1000,
+      "recastMs": 1000,
+      "classes": "This spell is cast by NPCs only.",
+      "msgCastOnYou": "Your concentration wavers as you are stricken by a pool ball.",
+      "msgCastOnOther": "Someone staggers and winces in pain.",
+      "illusion": false
+    },
+    {
       "name": "Thunder Blast",
       "eraTag": "Velious",
       "durationText": "1 ticks @L1 to 6.5 minutes @L65",
@@ -44954,6 +45041,10 @@
       ],
       "obtain": {
         "vendors": [
+          {
+            "zone": "Cabilis",
+            "vendor": "Keeper Pain"
+          },
           {
             "zone": "The Overthere",
             "vendor": "Finlay Kitoran"

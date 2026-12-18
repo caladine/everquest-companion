@@ -199,8 +199,16 @@ test('at 45 the proven 172% Kedge Keep leads; at 55 the wiki range governs and t
     assert.ok(spans.length === 0 || top > 30, `${name} (wiki range topping out at ${String(top)}) is not a level 55 zone`)
   }
   const at = (name: string): number => (at55.includes(name) ? at55.indexOf(name) : Infinity)
+  // Thin mob data sits under every zone the wiki marks at 55, whichever those are: the set moves with the
+  // wiki (2026-12-18 it put Chardok at "50" with one mark, so Chardok is no longer a 55 zone), the rule does not.
+  const marked55 = ZONE_LEVEL_TABLE.zones
+    .filter((z) => z.dotSource === 'wiki' && at55.includes(z.zone))
+    .filter((z) => (judgeZone(ZONE_LEVEL_TABLE, zoneAt(z, 'kunark', ZONE_LEVEL_TABLE.steps.length), { level: 55, goal: 'exp' })?.dot ?? null) !== null)
+    .map((z) => z.zone)
+  assert.ok(marked55.length >= 3, `the wiki marks some zones at 55: ${marked55.join(', ')}`)
+  assert.ok(byZone.get(at55[0]!)?.dotSource === 'wiki', `${String(at55[0])} leads at 55 with no wiki mark`)
   for (const thin of ['Nektropos Castle', 'Lake Nerius']) {
-    assert.ok(at(thin) > at('Chardok') && at(thin) > at('Old Sebilis'), `${thin} is under Chardok and Old Sebilis`)
+    for (const zone of marked55) assert.ok(at(thin) > at(zone), `${thin} is under ${zone}, which the wiki marks at 55`)
   }
   for (const level of [10, 30, 55]) {
     const rows = appRank(level)
@@ -216,4 +224,17 @@ test("past the wiki table's last column (50) its last mark stands inside the zon
   }
   assert.equal(judge('The Plane of Hate').dot, 'efficient', 'Hate, 45-55: the 50 mark stands at 55')
   assert.equal(judge('Kedge Keep').dot, null, 'Kedge Keep, 35-50: no mark past its range')
+})
+
+test("each region's table has its own last column: a 55 column in one does not blank another's 55", () => {
+  // 2026-12-18: the page's Rulers of Kunark table took a 55 column (Old Sebilis gold there) while Planes still
+  // ends at 50. One page-wide last column read Hate's unwritten 55 as blank.
+  const at = (s: number, fit: 'efficient' | 'inefficient') => levelSteps(55).map((x) => (x === s ? fit : null))
+  const hate = zone({ zone: 'Hate', region: 'Planes', dotSource: 'wiki', dots: at(50, 'efficient'), wiki: { text: '45 - 55', spans: [{ min: 45, max: 55 }] } })
+  const seb = zone({ zone: 'Seb', region: 'Rulers of Kunark', dotSource: 'wiki', dots: at(55, 'inefficient'), wiki: { text: '45 - 50', spans: [{ min: 45, max: 50 }] } })
+  const dull = zone({ zone: 'Dull', region: 'Rulers of Kunark', dotSource: 'wiki', dots: at(50, 'efficient'), wiki: { text: '45 - 55', spans: [{ min: 45, max: 55 }] } })
+  const t = table([hate, seb, dull])
+  assert.equal(judgeZone(t, hate, { level: 55, goal: 'exp' })?.dot, 'efficient', 'Planes ends at 50: its 50 mark stands at 55')
+  assert.equal(judgeZone(t, seb, { level: 55, goal: 'exp' })?.dot, 'inefficient')
+  assert.equal(judgeZone(t, dull, { level: 55, goal: 'exp' })?.dot, null, 'Kunark has a 55 column: a blank there is the wiki’s own')
 })

@@ -44,7 +44,12 @@ test('a quest that takes it is a use; a quest that only hands it out, or a zone 
 })
 
 test('"No known use" needs a page that gives it no job at all', () => {
-  assert.deepEqual(uses('Minotaur Blood'), ['none'])
+  // A page that names only where it drops has no known use; the wiki filing it as an ingredient is a job. Built
+  // here, not read off a live page: Minotaur Blood was the example until its page took the Ingredient category
+  // (delta 2026-12-18), which moved the wiki, not the rule.
+  const bare: ItemRowFacts = { page: true, skyQuests: [], quests: [], rewardOf: [], recipes: [], tradeskills: [], flags: [], eras: ['classic'], drops: [{ mob: 'a minotaur elder', zone: 'Lower Guk' }] }
+  assert.deepEqual(usesOf(bare, NO_EPIC), ['none'])
+  assert.deepEqual(usesOf({ ...bare, ingredient: true }, NO_EPIC), ['tradeskill'], 'filed as an ingredient is a job')
   assert.deepEqual(uses('Size 5 Gizmo'), ['none'], 'its note says "No known use."')
   // Every one of these has a page with no quest, recipe or slot, and a use all the same.
   const jobs: Record<string, string> = {
@@ -135,7 +140,10 @@ test('every button’s count is the rows it would list', () => {
   assert.equal(open.shown.length, 5)
   for (const p of open.places) assert.equal(filterHeld(items, { ...base, place: p.id }).shown.length, p.count, p.id)
   for (const [use, n] of open.uses) assert.equal(filterHeld(items, { ...base, use }).shown.length, n, use)
-  assert.deepEqual([open.uses.get('epic'), open.uses.get('none'), open.uses.get('junk'), open.uses.get('keep')], [1, 2, 2, 0])
+  // epic, junk and keep come from this test's own epic list and marks; "No known use" moves with the wiki
+  // (Minotaur Blood took the Ingredient category, 2026-12-18), so its count is the rows judged so, read here.
+  const noUse = items.filter((i) => i.uses.includes('none')).length
+  assert.deepEqual([open.uses.get('epic'), open.uses.get('none') ?? 0, open.uses.get('junk'), open.uses.get('keep')], [1, noUse, 2, 0])
   const junkInBank = filterHeld(items, { query: '', place: 'bank', use: 'junk' })
   assert.deepEqual(junkInBank.shown.map((i) => i.name), ['Minotaur Blood'])
   assert.equal(junkInBank.places.length, open.places.length, 'a place with nothing left keeps its button')

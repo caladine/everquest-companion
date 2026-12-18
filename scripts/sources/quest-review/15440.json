@@ -457,16 +457,17 @@
     "wikiFix": "Name the item in 'You need to obtain ... and turn it in to Emperor Ganak' and give the zone of the Trakanon raid step."
   },
   "reason": "missing",
-  "reviewedAt": "2026-12-17",
-  "rulesHash": "30458d9d3742",
+  "reviewedAt": "2026-12-18",
+  "rulesHash": "2ffe8644ae13",
   "signals": [
-    "unaccountedItems",
-    "pageChanged"
+    "unaccountedItems"
   ],
   "validation": {
     "ok": true,
     "unmatched": [],
-    "unresolved": []
+    "unresolved": [
+      "item \"Drolvarg Disguise\": not in our data"
+    ]
   },
   "verdict": "override",
   "wikiFix": "Name the item in 'You need to obtain ... and turn it in to Emperor Ganak' and give the zone of the Trakanon raid step."

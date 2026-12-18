@@ -42,6 +42,7 @@ const DUMP = [
   'General 1-Slot4\tAn Item Nobody Wrote Down\t5\t1\t0',
   'General 1-Slot5\tHead of Sir Edwin Motte\t8\t1\t0',
   'Bank1\tMinotaur Blood\t4\t3\t0',
+  'Bank2\tSize 5 Gizmo\t9\t1\t0',
   'Personal-Depot1\tSpider Silk\t13099\t40\t0',
   'Hoard 1\tSilken Strands\t6\t1\t0',
   '',
@@ -49,12 +50,20 @@ const DUMP = [
   'Equipment\tCloak of Flames\t7'
 ].join('\r\n')
 
-/** One row per name and place: the twelve rows above, less one (two stacks of Bone Chips are one). */
-const LISTED = 11
+/** One row per name and place: the thirteen rows above, less one (two stacks of Bone Chips are one). */
+const LISTED = 12
 /** Everywhere: those, and the Currencies place's window rows and tokens (37 + 8; tests/e2e/inventory-currencies.e2e.mts). */
 const ALL = LISTED + 45
 
 let APP: ElectronApplication | null = null
+
+/**
+ * "No known use" moves with the wiki (Minotaur Blood was its example until its page took the Ingredient category,
+ * 2026-12-18), so its count is not pinned: it is read off the chip and the filter must list exactly that many. Size 5
+ * Gizmo, in the bank, keeps one row in it: its page says "No known use." (pinned in tests/inventoryTab.test.mts).
+ */
+const NO_USE_ITEM = 'Size 5 Gizmo'
+let noUseRows = 0
 
 const HOUR = 3_600_000
 
@@ -118,7 +127,8 @@ async function stepLists(p: Page): Promise<void> {
   check("the export's age is shown", await appears(p, at('inventory-outputfile'), 10_000))
   for (const place of ['worn', 'bags', 'bank', 'depot', 'hoard', 'keyring', 'socket', 'Currencies']) check(`a ${place} button`, (await countOf(p, at(`inventory-place-${place}`))) === 1)
   const none = await settle(() => text(p, at('inventory-use-chip-none')), (t) => !t.includes('…'), { timeoutMs: 30_000 })
-  check('No known use counts the two Minotaur Blood rows', none === 'No known use (2)', none)
+  noUseRows = Number(/^No known use \((\d+)\)$/.exec(none)?.[1] ?? '0')
+  check(`No known use counts its rows, ${NO_USE_ITEM} among them`, noUseRows >= 1, none)
   check('a made-up item reads Not on the wiki', (await rowOf(p, 'An Item Nobody Wrote Down').innerText()).includes('Not on the wiki'))
   check('a stack in two slots is one row', (await rowOf(p, 'Bone Chips').innerText()).includes('27'))
   check('an exaltation says what it is in', /Exaltation[\s\S]*In Crown of Rile \+4/.test(await rowOf(p, 'Batfang Headband').innerText()))
@@ -127,9 +137,14 @@ async function stepLists(p: Page): Promise<void> {
 
 async function stepFilters(p: Page): Promise<void> {
   await p.click(at('inventory-use-chip-none'))
-  check('No known use lists its two rows', (await counted(p, `2 of ${String(ALL)}`)).startsWith('2 of'))
+  const listed = `${String(noUseRows)} of ${String(ALL)}`
+  check('No known use lists the rows its chip counts', noUseRows >= 1 && (await counted(p, listed)) === listed && (await rowOf(p, NO_USE_ITEM).count()) === 1, await text(p, COUNT))
   await p.click(at('inventory-place-bank'))
-  check('…and the bank one of them', (await counted(p, `1 of ${String(ALL)}`)).startsWith('1 of'))
+  // Read once the bank button is pressed: the count may not change (every such row may be in the bank).
+  const bankOn = `${at('inventory-place-bank')}[aria-pressed="true"]`
+  const inBank = await settle(async () => ((await countOf(p, bankOn)) === 1 ? text(p, COUNT) : ''), (t) => t !== '', { timeoutMs: 15_000 })
+  const banked = Number(/^(\d+) of /.exec(inBank)?.[1] ?? '0')
+  check('…and the bank ones of them', banked >= 1 && banked <= noUseRows && (await rowOf(p, NO_USE_ITEM).count()) === 1, inBank)
   check('the pressed buttons say so', (await p.$$eval(`${VIEW} [aria-pressed="true"]`, (els) => els.length)) === 2)
   await p.click(at('inventory-clear-filters'))
   check('Clear filters lists everything again', (await counted(p, `${String(ALL)} of ${String(ALL)}`)).startsWith(String(ALL)))

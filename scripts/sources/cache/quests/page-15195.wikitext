@@ -39,7 +39,7 @@ __NOTOC__
 
 ''' Gleaming Crested Sword '''
 * [[Tainted Darksteel Sword]] - [[Keeper of the Tombs]], the Hole.
-* Tell [[a peasant woman]] in [[West Freeport]] at -190, -725 "I will take it to him." Receive: [[Bucket of Water]]
+* Tell [[peasant woman]] in [[West Freeport]] at -190, -725 "I will take it to him." Receive: [[Bucket of Water]]
 * Give the [[Bucket of Water]] to [[Joshua]] in [[West Freeport]] at -245, -710 in the back of the bakery. Receive: [[Bucket of Pure Water]]
 * Give the [[Tainted Darksteel Sword]] and [[Bucket of Pure Water]] to [[Reklon Gnallen]] in Quellious Temple in Erudin Recieve: [[Gleaming Crested Sword]].
 

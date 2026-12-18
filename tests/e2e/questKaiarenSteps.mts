@@ -3,11 +3,28 @@
 // spot, and the walkthrough's "Do NOT hand this book in yet" note is on the sane hand-in only. Used by quest-earlier.e2e.mts.
 
 import type { Page } from 'playwright-core'
+import questDetailsJson from '../../src/renderer/src/data/eqlegends/questDetails.json'
+import questItemsJson from '../../src/renderer/src/data/eqlegends/questItems.json'
+import questNpcsJson from '../../src/renderer/src/data/eqlegends/questNpcs.json'
+import questsJson from '../../src/renderer/src/data/eqlegends/quests.json'
+import { hydrateQuestPack, type QuestPackFiles } from '../../src/shared/quests/questPackCodec'
 import { check } from './appHarness.mjs'
 import { nodeSel } from './questsSteps.mjs'
 import { capture, type App } from './questEarlierShots.mjs'
 
-const MAD = 's:Monk Epic Quest:8f2c2bb0'
+/**
+ * The mad hand-in's step, found in the shipped pack: the give to Kaiaren the page calls mad. A step id moves when the
+ * quest review rewrites the step (8f2c2bb0 became be45bdb4 on 2026-12-18), so it is not pinned here.
+ */
+function madStepKey(): string {
+  const files: QuestPackFiles = { details: questDetailsJson as never, items: questItemsJson as never, npcs: questNpcsJson as never, quests: questsJson.quests }
+  const steps = hydrateQuestPack(files).details['Monk Epic Quest']?.steps ?? []
+  const mad = steps.filter((x) => x.kind === 'give' && x.npc === 'Kaiaren' && /\bmad Kaiaren\b/.test(x.text))
+  if (mad.length !== 1) throw new Error(`Monk Epic Quest: ${String(mad.length)} give steps to mad Kaiaren, want 1`)
+  return `s:Monk Epic Quest:${mad[0].id}`
+}
+
+const MAD = madStepKey()
 const SANE = 'i:book of celestial fists'
 const FINAL = 'r:Monk Epic Quest'
 
