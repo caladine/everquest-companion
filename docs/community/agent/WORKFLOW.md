@@ -618,8 +618,12 @@ through a version that requires a reread"). A version change alone no longer re-
   under its header's longest word; cells 8 px a side and headers 4 (`fitTableSx`, 2026-12-17: "as SMALL and SHORT as
   possible, without sacrificing UI/UX and information"), and a word column whose cells say themselves on hover may fit
   its typical text (`cover`) instead of its longest; one flex column (the name) takes the rest. A wider table scrolls sideways in its
-  own `overflow: auto` box, never the page. A user's dragged width wins inside the same bounds (Gear:
-  `gearHeaders.statedColumnPx`). A grid list takes `fitGridTemplate`. Text past a max ellipsises with a `title`
+  own `overflow: auto` box, never the page. A user's dragged width wins (owner, 2026-12-17: "allow useres to adjust
+  column widths if they want to"): every fitted table wraps its `<Table>` in `useColumnResize.tsx`'s
+  `ColumnResizeScope` with `useColumnWidths(TABLE_WIDTH_KEYS.<table>)` handed to `useColumnFit`, and each header cell
+  draws `<ColumnGrip col>` (`SortHeadCell` does it itself); the rule is `lib/columnResize.ts` (header floor to
+  `USER_MAX_PX` 900, the flex column's edge moves its neighbour) and the grip is `lib/ColumnResizeGrip.tsx`, the Gear
+  table's too (Gear keeps its own pixel mode: `gearHeaders.statedColumnPx`). Nothing stored is the fit, exactly. A grid list takes `fitGridTemplate`. Text past a max ellipsises with a `title`
   (or a hover card, marked `data-hover-card`). Guard: `tests/e2e/clipGuards.mts` `expectNoCutText(page, root,
   label)` (clipped text with no title, or a cell squeezed to a word a line); `table-fit.e2e.mts` runs it on every
   fitted table at 1280 and 1000 px. A new table uses the helper; no percentage widths. A screen's page-level check is

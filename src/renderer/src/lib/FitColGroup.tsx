@@ -4,6 +4,7 @@
 // it is `overflow: auto`) and never squeezes a column under its content.
 
 import type { JSX } from 'react'
+import { tableCellClasses } from '@mui/material'
 import type { FitWidths } from './columnFit'
 
 /**
@@ -36,6 +37,9 @@ export function fitTableSx(fit: FitWidths): Record<string, unknown> {
     width: '100%',
     minWidth: fit.total,
     [`& tbody td:not([${OWN_PAD}])`]: { paddingLeft: '8px', paddingRight: '8px' },
-    [`& thead th:not([${OWN_PAD}])`]: { paddingLeft: '4px', paddingRight: '4px' }
+    [`& thead th:not([${OWN_PAD}])`]: { paddingLeft: '4px', paddingRight: '4px' },
+    // The column grip (useColumnResize.tsx) sits at a header's right edge: a sticky header anchors it already, a
+    // table without one needs its header cells to.
+    [`& thead th:not(.${tableCellClasses.stickyHeader})`]: { position: 'relative' }
   }
 }

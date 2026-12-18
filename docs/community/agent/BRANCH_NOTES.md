@@ -11142,3 +11142,30 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   (`buffs_entities.rs live_pets`: summoned, then charmed; a broken charm left out), and `holders` seeds a pet from it.
   Claim, charm, uncharm, death and zone already publish the buffs module, so the list follows them. Before it a pet
   whose last buff wore off left the model, and a buff remembered on it was missing from nothing.
+
+## Column resize on every fitted table (2026-12-17, branch `column-resize-1217`; requirements/catch_all.md 2026-12-17)
+
+- The owner, on the Inventory at a very wide window: "allow useres to adjust column widths if they want to". The law
+  is in WORKFLOW.md, "Tables fit their content, up to a max". Pieces: `lib/columnResize.ts` (pure: `resizeColumn`,
+  `resetColumn`, `gripTarget`, `sanitizeUserWidths`, `TABLE_WIDTH_KEYS`; `tests/columnResize.test.mts`),
+  `lib/columnFit.ts` `userBounds` / `USER_MAX_PX` (900) / `clampToBounds` (a stored width is no longer capped at the
+  kind's fit max), `lib/ColumnResizeGrip.tsx` (the gesture and the look, moved out of gear/GearTableHead.tsx) and
+  `lib/useColumnResize.tsx` (`useColumnWidths` over `useRawPref`, `ColumnResizeScope`, `ColumnGrip`, the header
+  reset button).
+- The flex column states no width, so its own grip sizes the column to its RIGHT (drag the Item's edge left 100 px,
+  Used for gets 100 px wider) and stops at the flex column's fit; a flex column drawn last has no grip. Considered and
+  not taken: storing a width on the flex column itself, which leaves blank room at the table's right on a wide window.
+- Gear keeps its own model (every column snapshotted into `eq.gear.widths`, pixel mode, the DOM content fit on a
+  double-click, Alt+double-click clears): its specs and Fit columns lean on it. It only takes the shared grip, so the
+  look, the 8 px box and the keys are one: Left/Right step 8 px on a focused grip, Enter fits. The grip is 8 px wide
+  now (Gear's was 12, which sat over the 4 px header padding and the label's end).
+- `fitTableSx` gives a non-sticky header cell `position: relative` (the Pet Den's Best gear table), the grip's anchor.
+  `CarryTable` drops a column the user sized from `roomy` (`growIntoRoom` never overrides a dragged width).
+- Keys: `eq.inventory.widths`, `eq.character.carry.widths`, `eq.loot.grouped.widths`, `eq.loot.flat.widths`,
+  `eq.loot.engine.widths`, `eq.gaps.widths`, `eq.pets.plan.widths`, `eq.pets.storage.widths`, `eq.pets.wish.widths`,
+  `eq.gear.motes.widths`, `eq.spells.book.widths`. Not in `UI_PREF_SPECS` (no profile carries them, as with the sorts).
+- Reset: Inventory and Spellbook in their Columns picker (`GearPicker` `action`, test ids `inventory-reset-widths`,
+  `spellbook-reset-widths`); every other table a small RestartAlt button at the right of its flex column's header while
+  anything is stored (`<testId>-reset-widths`).
+- e2e: inventory-tab.e2e `stepResize` at 2300 px (drag Used for +200 and the Item's edge -300, reload, an arrow key, a
+  double-click, the picker's reset back to the very same header widths, no sideways scroll).

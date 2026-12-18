@@ -20,7 +20,9 @@ import { CopyPlace, ItemCell, PetCheck, PetModeToggle, SCORE_TIP } from './petsB
 import { ExaltLink } from './PetExaltationsProcs'
 import { usePetProcScale, useProcWorth } from './PetExaltationsData'
 import { usePetPlan } from './usePetPlan'
-import type { FitColumn, FitWidths } from '../../lib/columnFit'
+import { MUI_TABLE_METRICS, type FitColumn, type FitWidths } from '../../lib/columnFit'
+import { TABLE_WIDTH_KEYS } from '../../lib/columnResize'
+import { ColumnResizeScope, useColumnWidths, type ColumnWidths } from '../../lib/useColumnResize'
 import { useColumnFit } from '../../lib/useColumnFit'
 import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
 import type { PetsData } from './usePets'
@@ -69,7 +71,7 @@ const CARD_PX = 34
 /** The width the Best gear card wants: its table's columns, or the card's controls when there is no table. */
 export const planCardPx = (fit: FitWidths): number => Math.max(460, fit.total + CARD_PX)
 
-function PlanTable({ rows, outs, petLevel, fit }: { rows: PlanRow[]; outs: ReturnType<typeof takeOuts>; petLevel: number | null; fit: FitWidths }): JSX.Element {
+function PlanTable({ rows, outs, petLevel, fit, widths }: { rows: PlanRow[]; outs: ReturnType<typeof takeOuts>; petLevel: number | null; fit: FitWidths; widths: ColumnWidths }): JSX.Element {
   const sort = useColumnSort(TABLE_SORT_KEYS.petsPlan, PLAN_SORT)
   const shown = useMemo(() => sortByColumn(rows, sort.sort, planValueOf, (r) => r.pick.cand.label), [rows, sort.sort])
   const head = (col: PlanCol, label: string, right = false): JSX.Element => (
@@ -77,43 +79,45 @@ function PlanTable({ rows, outs, petLevel, fit }: { rows: PlanRow[]; outs: Retur
   )
   return (
     <Box sx={{ overflowX: 'auto' }}>
-      <Table size="small" data-testid="pets-plan" sx={fitTableSx(fit)}>
-        <FitColGroup ids={PLAN_IDS} fit={fit} flex="item" />
-        <TableHead>
-          <TableRow>{head('order', 'Pet slot', true)}{head('slot', 'Wears')}{head('item', 'Give the pet')}{head('from', 'From')}{head('score', 'Score', true)}{head('vs', 'vs now', true)}{head('todo', 'Do')}</TableRow>
-        </TableHead>
-        <TableBody>
-          {shown.map((r) => (
-            <TableRow key={r.pick.cand.id} data-testid="pets-plan-row">
-              <TableCell align="right" sx={{ color: 'text.secondary' }}>{r.order}</TableCell>
-              <TableCell sx={{ color: 'text.secondary' }}>{r.pick.slot}</TableCell>
-              <TableCell><ItemCell cand={r.pick.cand} label={r.pick.cand.label} petLevel={petLevel} /></TableCell>
-              <TableCell>{r.pick.cand.onPet ? <Typography variant="body2" color="text.secondary">On pet</Typography> : <CopyPlace label={r.pick.cand.label} where={r.pick.cand.where} />}</TableCell>
-              <TableCell align="right">{Math.round(r.score)}</TableCell>
-              <TableCell align="right" sx={{ color: r.vsNow === null ? undefined : r.vsNow >= 0 ? 'success.main' : LOSS }}>{r.vsNow === null ? '' : signed(r.vsNow)}</TableCell>
-              <TableCell sx={{ color: TODO_COLOR[r.todo] }}>
-                {r.todo}
-                {r.pick.cand.note && (
-                  <Tooltip title={r.pick.cand.note.why}>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }} data-testid="pets-plan-take-out">{actionSentence(r.pick.cand.note)}</Typography>
-                  </Tooltip>
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
-          {outs.map((w) => (
-            <TableRow key={`out:${w.slotWord}:${w.label}`} sx={{ opacity: 0.75 }} data-testid="pets-plan-out">
-              <TableCell />
-              <TableCell sx={{ color: 'text.secondary' }}>{w.slotWord}</TableCell>
-              <TableCell><ItemCell cand={w.candidate} label={w.label} petLevel={petLevel} /></TableCell>
-              <TableCell sx={{ color: 'text.secondary' }}>On pet</TableCell>
-              <TableCell />
-              <TableCell />
-              <TableCell sx={{ color: LOSS }}>Take out</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <ColumnResizeScope widths={widths} cols={PLAN_FIT} ids={PLAN_IDS} flex="item" fit={fit} testId="pets-plan">
+        <Table size="small" data-testid="pets-plan" sx={fitTableSx(fit)}>
+          <FitColGroup ids={PLAN_IDS} fit={fit} flex="item" />
+          <TableHead>
+            <TableRow>{head('order', 'Pet slot', true)}{head('slot', 'Wears')}{head('item', 'Give the pet')}{head('from', 'From')}{head('score', 'Score', true)}{head('vs', 'vs now', true)}{head('todo', 'Do')}</TableRow>
+          </TableHead>
+          <TableBody>
+            {shown.map((r) => (
+              <TableRow key={r.pick.cand.id} data-testid="pets-plan-row">
+                <TableCell align="right" sx={{ color: 'text.secondary' }}>{r.order}</TableCell>
+                <TableCell sx={{ color: 'text.secondary' }}>{r.pick.slot}</TableCell>
+                <TableCell><ItemCell cand={r.pick.cand} label={r.pick.cand.label} petLevel={petLevel} /></TableCell>
+                <TableCell>{r.pick.cand.onPet ? <Typography variant="body2" color="text.secondary">On pet</Typography> : <CopyPlace label={r.pick.cand.label} where={r.pick.cand.where} />}</TableCell>
+                <TableCell align="right">{Math.round(r.score)}</TableCell>
+                <TableCell align="right" sx={{ color: r.vsNow === null ? undefined : r.vsNow >= 0 ? 'success.main' : LOSS }}>{r.vsNow === null ? '' : signed(r.vsNow)}</TableCell>
+                <TableCell sx={{ color: TODO_COLOR[r.todo] }}>
+                  {r.todo}
+                  {r.pick.cand.note && (
+                    <Tooltip title={r.pick.cand.note.why}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }} data-testid="pets-plan-take-out">{actionSentence(r.pick.cand.note)}</Typography>
+                    </Tooltip>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+            {outs.map((w) => (
+              <TableRow key={`out:${w.slotWord}:${w.label}`} sx={{ opacity: 0.75 }} data-testid="pets-plan-out">
+                <TableCell />
+                <TableCell sx={{ color: 'text.secondary' }}>{w.slotWord}</TableCell>
+                <TableCell><ItemCell cand={w.candidate} label={w.label} petLevel={petLevel} /></TableCell>
+                <TableCell sx={{ color: 'text.secondary' }}>On pet</TableCell>
+                <TableCell />
+                <TableCell />
+                <TableCell sx={{ color: LOSS }}>Take out</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </ColumnResizeScope>
     </Box>
   )
 }
@@ -162,7 +166,8 @@ export function PetsPlan({ d }: { d: PetsData }): JSX.Element {
   const gemNames = useMemo(() => [...new Set(d.gems.map((g) => g.effect))].sort(), [d.gems])
   const worthOf = useProcWorth(gemNames, usePetProcScale(d, view.placed))
   const swaps = useMemo(() => procSwaps(view.picks, d.gems, petLevel, worthOf), [view.picks, d.gems, petLevel, worthOf])
-  const fit = useColumnFit(PLAN_FIT, view.rows)
+  const widths = useColumnWidths(TABLE_WIDTH_KEYS.petsPlan)
+  const fit = useColumnFit(PLAN_FIT, view.rows, MUI_TABLE_METRICS, widths.user)
   return (
     // Beside Your pets while both fit, below it when they do not (PetsView's flex row wraps it).
     <Paper variant="outlined" sx={{ p: 2, flex: `1 1 ${String(planCardPx(fit))}px`, minWidth: 0 }} data-testid="pets-best">
@@ -184,7 +189,7 @@ export function PetsPlan({ d }: { d: PetsData }): JSX.Element {
       {view.same ? (
         <Typography variant="body2" sx={{ color: 'success.main' }} data-testid="pets-plan-best">Your pet&apos;s gear is already the best from your storage.</Typography>
       ) : (
-        <PlanTable rows={view.rows} outs={view.outs} petLevel={petLevel} fit={fit} />
+        <PlanTable rows={view.rows} outs={view.outs} petLevel={petLevel} fit={fit} widths={widths} />
       )}
       <ProcSwaps swaps={swaps} worthOf={worthOf} />
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>

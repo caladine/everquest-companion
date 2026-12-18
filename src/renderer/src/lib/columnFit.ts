@@ -10,7 +10,8 @@
 //      past the maximum wraps at spaces or ellipsises with a hover title, as the table already does.
 //   3. It is never squeezed below that: the table states the sum as its `minWidth`, so a pane narrower than
 //      the columns scrolls the TABLE sideways inside its own box, never the page.
-//   4. A width the user dragged wins, still inside the column's min and max (`clampColumnPx`).
+//   4. A width the user dragged wins (owner, 2026-12-17: "allow users to adjust column widths if they want to"),
+//      never under the header's floor and up to `USER_MAX_PX`, wider than any kind's fit max (`userBounds`).
 // One column may be the FLEX column (usually the name): it states no width and takes what the others leave,
 // never less than its own fit.
 //
@@ -223,11 +224,40 @@ function coverPx<R>(col: FitColumn<R>, cells: readonly FitCell[], measure: Measu
   return Math.max(whole, widths[Math.min(widths.length - 1, Math.ceil(widths.length * (m.cover ?? 1)) - 1)] ?? 0)
 }
 
+/**
+ * THE WIDEST A USER MAY DRAG A COLUMN, px (owner, 2026-12-17, the Inventory at a very wide window: "allow users to
+ * adjust column widths if they want to"). Past every kind's fit max (a name's 280): the fit is what the app chooses,
+ * this is the room a player may give a column on purpose, a Used for with every tag on one line among them.
+ */
+export const USER_MAX_PX = 900
+
+/** A column's legal dragged width, px. */
+export interface ColumnBounds {
+  min: number
+  max: number
+}
+
+/**
+ * The bounds a dragged width is held in: never under the header's floor (its longest word, or its whole label when
+ * short: `headerFloorPx`), the column's own `min` or `FIT_MIN_PX`; never over `USER_MAX_PX` (or the column's fit
+ * max, when that is wider).
+ */
+export function userBounds<R>(col: FitColumn<R>, measure: Measure, m: FitMetrics = MUI_TABLE_METRICS): ColumnBounds {
+  const max = Math.max(USER_MAX_PX, col.max ?? FIT_MAX_PX[col.kind])
+  const min = Math.min(max, Math.max(FIT_MIN_PX, col.min ?? 0, Math.ceil(headerFloorPx(col, measure, m))))
+  return { min, max }
+}
+
+/** A width held inside its bounds, in whole px. */
+export function clampToBounds(px: number, b: ColumnBounds): number {
+  return Math.round(Math.min(b.max, Math.max(b.min, px)))
+}
+
 /** How a table is measured: its text and padding, and the widths the user dragged. */
 export interface FitOptions {
   /** the table's metrics; MUI's small cell unless said */
   metrics?: FitMetrics
-  /** a width map the user dragged: a column it names takes that width (inside its min and max) instead of its fit */
+  /** a width map the user dragged: a column it names takes that width (inside `userBounds`) instead of its fit */
   user?: Readonly<Record<string, number>> | null
 }
 
@@ -239,7 +269,7 @@ export function fitColumns<R>(cols: readonly FitColumn<R>[], rows: FitRows<R>, m
   let total = 0
   for (const c of cols) {
     const mine = user?.[c.id]
-    const w = mine === undefined ? fitColumnPx(c, rows, measure, m) : clampColumnPx(c, mine)
+    const w = mine === undefined ? fitColumnPx(c, rows, measure, m) : clampToBounds(mine, userBounds(c, measure, m))
     widths[c.id] = w
     total += w
   }
