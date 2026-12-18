@@ -38,6 +38,7 @@ import { itemRowNames } from '@shared/itemShotKeep'
 import { unbrokenDays } from '@shared/localDay'
 import GroupHeaderControls from './GroupHeaderControls'
 import { SpellFiguresLine } from './SpellFiguresLine'
+import { LootToWikiLine } from './LootToWikiLine'
 import { MarkedPlayers } from './MarkedPlayers'
 import { FilterChip, FilterChips } from '../../components/FilterChip'
 import { ViewToggle } from '../../components/ViewToggle'
@@ -321,6 +322,7 @@ export default function GapsView(): JSX.Element {
       {domain === 'quest' && <UnsortedLine />}
       {domain === 'item' && <CaptureBar rows={itemNames} />}
       {domain === 'figure' && <SpellFiguresLine />}
+      <LootToWikiLine domain={domain} />
       <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }} useFlexGap>
         <ShownLine counts={{ visible: visible.length, held, served, hidden, uncertain: sure.hidden }} domain={domain} zone={zone} mine={mineWords(mine.pick, mine.active, allChars.on) + GAP_SHOW_WORDS[job.show]} tail={allChars.caption} />
         <MarkedPlayers all={snap.rows} players={playerList} view={view} />

@@ -2502,6 +2502,13 @@ Traps
 
 ## Gaps tab (was gaps-tab, gaps-item-facts, gaps-all-characters, gaps-overlay)
 
+- 2026-12-17 THE DROPS TAB POINTS AT LOOT TO THE WIKI (fork issue #41, TobyCatVA: read Wiki Gaps as the whole wiki
+  tie-in and asked for a background or one-click send; the owner's reply named Preferences > Game > Loot to the wiki).
+  Branch `issue-41-1217`. `LootToWikiLine.tsx`, Drops domain only (the rows the drop database covers: a reported item
+  shows on the mob's loot list from its first report), one caption line, the link opens the `drop-obs` section through
+  `usePrefsLink`. It reads no status on purpose: `dropObsStatus()` reads the loot in main (up to 0.9 s on a big log),
+  too dear for a hint; the line says the same thing whether sending is on or off.
+
 - 2026-12-08 AN NPC EMOTE RUN INTO ITS SAY NAMES THE NPC (owner's screenshot: a Mobs row `Froham the Forgotten sighs
   heavily and`, needs level, location, factions, image). Branch `npc-emote-speaker-1208`. Every emote-say head in the
   owner's log and archives ends in ` and` (`... sighs heavily and says`, `... then laughs and says`, `... burps loudly
