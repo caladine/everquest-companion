@@ -19,6 +19,7 @@ import { ITEM_USES, otherQuests, usesOf, type ItemRowFacts, type ItemUse } from 
 import { epicOwnersOf, epicShortName, type EpicOwner, type EpicOwnersIndex } from '../../../../shared/quests/questEpicKeep'
 import { eraRank, ERA_LABEL } from '../../../../shared/planner/era'
 import { matchWords } from '../../../../shared/searchTerms'
+import { PRICE_SOURCE_WORD, priceText, type ItemPrice } from '../../../../shared/itemPrice'
 import type { SortValue } from '../../../../shared/tableSort'
 import type { HeldMark } from './keepMarks'
 
@@ -54,6 +55,8 @@ export interface JudgedItem extends HeldItem {
   mark: HeldMark | undefined
   /** what the search box looks through, lowercased: the name, its quests, the mobs that drop it */
   searchKey: string
+  /** what one is worth (shared/itemPrice.ts); null when nothing is known, absent for a socket's content */
+  price?: ItemPrice | null
 }
 
 const isOrnament = (name: string): boolean => name.endsWith(ORNAMENT)
@@ -164,7 +167,7 @@ export function filterHeld(items: readonly JudgedItem[], f: HeldFilter): HeldVie
 // ---- the columns -------------------------------------------------------------------------
 
 /** The columns the picker offers, in draw order; the item's name is always drawn, first. */
-export const HELD_COLUMNS = ['use', 'where', 'count', 'spot', 'slot', 'ac', 'dmg', 'stats', 'era', 'drops', 'flags'] as const
+export const HELD_COLUMNS = ['use', 'where', 'count', 'price', 'spot', 'slot', 'ac', 'dmg', 'stats', 'era', 'drops', 'flags'] as const
 export type HeldColumn = (typeof HELD_COLUMNS)[number]
 /** Every column the table can have: the name first and the marks last are always drawn. */
 export type HeldCol = HeldColumn | 'name' | 'mark'
@@ -174,6 +177,7 @@ export const HELD_COLUMN_LABEL: Readonly<Record<HeldCol, string>> = {
   use: 'Used for',
   where: 'Where',
   count: 'Count',
+  price: 'Price',
   spot: 'Exact slot',
   slot: 'Worn on',
   ac: 'AC',
@@ -185,7 +189,7 @@ export const HELD_COLUMN_LABEL: Readonly<Record<HeldCol, string>> = {
   mark: 'Mark'
 }
 
-export const DEFAULT_HELD_COLUMNS: readonly HeldColumn[] = ['use', 'where', 'count']
+export const DEFAULT_HELD_COLUMNS: readonly HeldColumn[] = ['use', 'where', 'count', 'price']
 
 /** The stored choice, or null when none is stored or nothing in it is a column. */
 export function readHeldColumns(raw: string | null): HeldColumn[] | null {
@@ -207,6 +211,7 @@ const CELL_TEXT: Readonly<Record<HeldCol, (it: JudgedItem) => string>> = {
   use: (it) => it.gem ?? it.facts?.other ?? '',
   where: (it) => (it.lane === SOCKET_LANE ? `In ${more(it.hosts)}` : placeName(it.lane)),
   count: (it) => String(it.count),
+  price: (it) => (it.price ? `${priceText(it.price)} ${PRICE_SOURCE_WORD[it.price.source]}` : ''),
   spot: (it) => more(it.spots, 2),
   slot: (it) => (it.facts?.slot === undefined ? '' : slotWords(it.facts.slot)),
   ac: (it) => (it.facts?.ac === undefined ? '' : String(it.facts.ac)),
@@ -228,22 +233,19 @@ export function cellTitle(it: JudgedItem, col: HeldCol): string | undefined {
   return cellText(it, col) || undefined
 }
 
+/** The columns that sort by a number, not their words. */
+const SORT_NUMBER: Partial<Record<HeldCol, (it: JudgedItem) => SortValue>> = {
+  where: (it) => placeRank(it.lane),
+  count: (it) => it.count,
+  price: (it) => it.price?.each,
+  ac: (it) => it.facts?.ac,
+  dmg: (it) => it.facts?.dmg,
+  era: (it) => (it.facts?.eras.length ? Math.max(...it.facts.eras.map(eraRank)) : undefined)
+}
+
 /** What a column sorts by: numbers as numbers, uses in the buttons' order (no use last), places in theirs. */
 export function heldSortValue(it: JudgedItem, col: HeldCol): SortValue {
-  switch (col) {
-    case 'use':
-      return it.uses.length > 0 ? ITEM_USES.indexOf(it.uses[0]) : cellText(it, col)
-    case 'where':
-      return placeRank(it.lane)
-    case 'count':
-      return it.count
-    case 'ac':
-      return it.facts?.ac
-    case 'dmg':
-      return it.facts?.dmg
-    case 'era':
-      return it.facts?.eras.length ? Math.max(...it.facts.eras.map(eraRank)) : undefined
-    default:
-      return cellText(it, col)
-  }
+  if (col === 'use') return it.uses.length > 0 ? ITEM_USES.indexOf(it.uses[0]) : cellText(it, col)
+  const n = SORT_NUMBER[col]
+  return n === undefined ? cellText(it, col) : n(it)
 }
