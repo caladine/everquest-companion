@@ -20,6 +20,7 @@ import {
   growIntoRoom,
   headerFloorPx,
   ROOM_MARGIN_PX,
+  USER_MAX_PX,
   type FitCell,
   type FitColumn
 } from '../src/renderer/src/lib/columnFit'
@@ -62,12 +63,12 @@ test('a header is never cut: whole when it fits HEADER_MAX_PX, else down to its 
   assert.equal(headerFloorPx(huge, measure), 4 * 7 + SORT_ARROW_PX + MUI_TABLE_METRICS.headPad)
 })
 
-test('a user width wins, inside the min and the max; the total is the sum', () => {
+test('a user width wins, inside the min and the dragged max (USER_MAX_PX, past the fit max); the total is the sum', () => {
   const cols: FitColumn<Row>[] = [NAME, { id: 'n', label: 'N', kind: 'number', cell: (r) => String(r.n) }]
   const fit = fitColumns(cols, rows(['Sword']), measure, { user: { name: 5000, n: 1 } })
-  assert.equal(fit.widths.name, FIT_MAX_PX.name)
+  assert.equal(fit.widths.name, USER_MAX_PX)
   assert.equal(fit.widths.n, FIT_MIN_PX)
-  assert.equal(fit.total, FIT_MAX_PX.name + FIT_MIN_PX)
+  assert.equal(fit.total, USER_MAX_PX + FIT_MIN_PX)
   assert.equal(clampColumnPx(NAME, 150.4), 150)
 })
 

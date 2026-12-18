@@ -10,6 +10,7 @@
  *   - Keep and Junk stay over a reload, press off again, and never open the item;
  *   - a picked column is drawn and stays; a row opens the item's page and Back returns;
  *   - Gear > Character's line opens the tab;
+ *   - a column's grip resizes it, the width survives a reload, a double-click and the picker's reset put it back;
  *   - the four price columns (Vendor and Manual by default, Wiki and Bazaar in the picker) read the merchants' best
  *     sale or offer, the wiki's merchant value and his own Auction House sale, the defaults fit 1100 px, and a price
  *     typed in a Manual cell lands in the Auction House watchlist (the values: tests/itemPrice.test.mts).
@@ -291,6 +292,79 @@ async function stepUsedFor(p: Page): Promise<void> {
   }
 }
 
+const WIDTHS_KEY = 'eq.inventory.widths'
+const GRIP = (col: string): string => `${at('inventory-table')} [data-testid="inventory-resize"][data-resize-col="${col}"]`
+/** A column's drawn width: its header cell, the grip's parent. */
+const colWidth = (p: Page, col: string): Promise<number> => p.$eval(GRIP(col), (g) => Math.round((g.parentElement as HTMLElement).getBoundingClientRect().width)).catch(() => -1)
+const storedWidths = (p: Page): Promise<string | null> => p.evaluate((k) => localStorage.getItem(k), WIDTHS_KEY)
+
+/** Drag a column's grip `dx` px with the mouse, in steps as a hand would. */
+async function drag(p: Page, col: string, dx: number): Promise<void> {
+  const box = await p.locator(GRIP(col)).boundingBox()
+  if (box === null) return
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await p.mouse.move(x, y)
+  await p.mouse.down()
+  await p.mouse.move(x + dx / 2, y, { steps: 4 })
+  await p.mouse.move(x + dx, y, { steps: 4 })
+  await p.mouse.up()
+}
+
+/**
+ * THE COLUMNS RESIZE (owner, 2026-12-17, the tab at a very wide window: "allow users to adjust column widths if they want
+ * to"): a grip on every header; a drag on Used for widens it and the Item takes the rest; the Item's own edge widens
+ * Used for; the widths survive a reload; a double-click puts a column back to its fit; an arrow key on a focused grip
+ * steps 8 px; the Columns picker's "Reset column widths" puts every one back, with no sideways scroll.
+ */
+async function stepResize(p: Page): Promise<void> {
+  await sized(p, 2300)
+  const base = await settle(() => widths(p), (w) => w.over <= 0, { timeoutMs: 5_000 })
+  check('nothing stored at first', (await storedWidths(p)) === null)
+  const grips = await countOf(p, `${at('inventory-table')} [data-testid="inventory-resize"]`)
+  const heads = await countOf(p, `${at('inventory-table')} thead th`)
+  check('every header has a grip', grips === heads && grips > 0, `${String(grips)} grips, ${String(heads)} headers`)
+  const use0 = await colWidth(p, 'use')
+  const name0 = await colWidth(p, 'name')
+  await drag(p, 'use', 200)
+  const use1 = await settle(() => colWidth(p, 'use'), (w) => Math.abs(w - (use0 + 200)) <= 2, { timeoutMs: 5_000 })
+  const name1 = await colWidth(p, 'name')
+  check('a drag on Used for widens it by the move', Math.abs(use1 - (use0 + 200)) <= 2, `${String(use0)} → ${String(use1)}`)
+  check('…and the Item takes the rest', Math.abs(name0 - name1 - (use1 - use0)) <= 2, `${String(name0)} → ${String(name1)}`)
+  await drag(p, 'name', -300)
+  const use2 = await settle(() => colWidth(p, 'use'), (w) => w > use1 + 250, { timeoutMs: 5_000 })
+  const name2 = await colWidth(p, 'name')
+  check("the Item's edge dragged left makes it narrower and Used for wider", use2 > use1 + 250 && name2 < name1 - 250, `Item ${String(name1)} → ${String(name2)}, Used for ${String(use1)} → ${String(use2)}`)
+  const dragged = await widths(p)
+  console.log(`2300 dragged: ${dragged.heads}; over ${String(dragged.over)}; stored ${String(await storedWidths(p))}`)
+  check('still no sideways scroll', dragged.over <= 0, String(dragged.over))
+  await shoot(p, '9-resize-dragged', 2300)
+  const box = await p.locator(GRIP('where')).boundingBox()
+  if (box !== null) await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await shoot(p, '9-resize-hover', 2300)
+  await p.mouse.move(10, 400)
+  await p.reload()
+  if (!(await openTab(p))) return
+  await sized(p, 2300)
+  const kept = await settle(() => colWidth(p, 'use'), (w) => Math.abs(w - use2) <= 1, { timeoutMs: 10_000 })
+  check('the dragged width survives a reload', Math.abs(kept - use2) <= 1, `${String(use2)} then ${String(kept)}`)
+  await p.focus(GRIP('vendor'))
+  const vendor0 = await colWidth(p, 'vendor')
+  await p.keyboard.press('ArrowRight')
+  const vendor1 = await settle(() => colWidth(p, 'vendor'), (w) => w === vendor0 + 8, { timeoutMs: 5_000 })
+  check('an arrow key on a focused grip steps 8 px', vendor1 === vendor0 + 8, `${String(vendor0)} → ${String(vendor1)}`)
+  await p.dblclick(GRIP('use'))
+  const back = await settle(() => colWidth(p, 'use'), (w) => w < use2 - 100, { timeoutMs: 5_000 })
+  const map = JSON.parse((await storedWidths(p)) ?? '{}') as Record<string, number>
+  check('a double-click puts Used for back to its fit', back < use2 - 100 && map.use === undefined && map.vendor === vendor1, `${String(use2)} → ${String(back)}; stored ${JSON.stringify(map)}`)
+  await p.click(at('inventory-columns-toggle'))
+  await p.click(at('inventory-reset-widths'))
+  await p.keyboard.press('Escape')
+  const reset = await settle(() => widths(p), (w) => w.heads === base.heads, { timeoutMs: 5_000 })
+  check('Reset column widths puts every column back to its fit', reset.heads === base.heads && (await storedWidths(p)) === null, `${base.heads} | ${reset.heads}`)
+  check('…with no sideways scroll', reset.over <= 0, String(reset.over))
+}
+
 async function stepDoors(p: Page): Promise<void> {
   await rowOf(p, 'Crown of Rile').click()
   const title = await p.waitForSelector(at('loot-detail-title'), { timeout: 15_000 }).then((e) => e.textContent(), () => null)
@@ -343,7 +417,7 @@ async function main(): Promise<void> {
         if (m.type() === 'error') errors.push(m.text())
       })
       page.on('pageerror', (e) => errors.push(String(e)))
-      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepCurrencies, stepUsedFor, stepDoors] : [tour])
+      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepCurrencies, stepUsedFor, stepResize, stepDoors] : [tour])
       check('no renderer console errors', errors.length === 0, errors.slice(0, 3).join(' | '))
       await dumpArtifacts(page, failures.length ? 'inventory-tab-FAIL' : 'inventory-tab-pass')
     } finally {

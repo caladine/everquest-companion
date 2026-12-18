@@ -7,8 +7,8 @@
 // are never cut off), and so is the arithmetic of the double-click fit and of Fit columns; this file
 // is the DOM half of both.
 
-import { memo, useEffect, useMemo, useRef, type JSX } from 'react'
-import { Box, TableCell, TableHead, TableRow, TableSortLabel, tableSortLabelClasses } from '@mui/material'
+import { memo, useMemo, type JSX } from 'react'
+import { TableCell, TableHead, TableRow, TableSortLabel, tableSortLabelClasses } from '@mui/material'
 import { type CellMeasure, type GearColumnWidths } from './gearPrefs'
 import {
   HEADER_PAD_PX,
@@ -22,9 +22,8 @@ import {
   statedColumnPx
 } from './gearHeaders'
 import type { GearSort, GearSortKey } from './gearFilter'
+import { ColumnResizeGrip } from '../../lib/ColumnResizeGrip'
 
-/** One clause (the tooltip diet): the two gestures, and nothing about where they are stored. */
-const RESIZE_HINT = 'Drag to resize, double-click to fit'
 /** BEST reads the Best in slot tab's board (plans/2026-11-24-bis-sheet.md). */
 const BEST_TITLE = 'Scored by your tier list (Best in slot tab)'
 
@@ -164,89 +163,50 @@ function gripTarget(e: { target: EventTarget | null }): { th: HTMLTableCellEleme
 
 /**
  * THE COLUMN RESIZE HANDLE (fork decision, kaltinril 2026-08-15: *resize and have the sizes stick*), one per
- * header cell, at its right edge.
+ * header cell, at its right edge. The grip itself (the gesture, the look, the keys) is the app's one
+ * (lib/ColumnResizeGrip.tsx, shared with every fitted table since 2026-12-17); what a move means here is Gear's own.
  *
  * THE FIRST GESTURE SNAPSHOTS EVERY COLUMN, not just the touched one: the automatic layout lets
  * the Item column take the slack, and converting one column to a stored width while the rest stay automatic would
- * reflow the whole row under the cursor mid-drag. So both gestures seed the whole map off the DOM
+ * reflow the whole row under the cursor mid-drag. So every gesture seeds the whole map off the DOM
  * (`seedWidths`) and the table is in stated-pixel mode from the first tick — nothing moves except
  * the edge being worked. DOUBLE-CLICK FITS THE COLUMN to its content (the second fork ask (kaltinril): stat
  * columns do not need their default room); Alt+double-click clears the map, the way back to
- * automatic.
+ * automatic. On a focused grip an arrow key moves the edge 8 px, as a drag would, and Enter fits.
  */
 function ResizeHandle({
+  id,
   onWidths,
   stated
 }: {
+  id: GearSortKey
   onWidths: (next: GearColumnWidths | null) => void
   stated: StatedWidths
 }): JSX.Element {
-  // THE DRAG IN FLIGHT, so an unmount mid-drag can end it. The two document listeners a drag
-  // installs used to be removed only by `mouseup`; a header that unmounted with the button still
-  // down (the table re-keyed under a character rebuild, a tab switch by keyboard) left both
-  // listeners on `document` forever, moving widths for a table that no longer existed.
-  const active = useRef<(() => void) | null>(null)
-  useEffect(() => () => active.current?.(), [])
+  // Never narrower than the header (2026-12-10): a move stops at the header floor.
+  const from = (grip: HTMLElement): ((dx: number) => void) | null => {
+    const hit = gripTarget({ target: grip })
+    if (hit === null) return null
+    const seed = seedWidths(hit.headRow, stated)
+    const startW = seed[hit.id] ?? 0
+    return (dx) => onWidths({ ...seed, [hit.id]: dragColumnPx(hit.id, startW + dx) })
+  }
+  const fit = (grip: HTMLElement): void => {
+    const hit = gripTarget({ target: grip })
+    if (hit !== null) onWidths({ ...seedWidths(hit.headRow, stated), [hit.id]: fitColumnPx(hit.id, columnCells(hit.th)) })
+  }
   return (
-    <Box
-      title={RESIZE_HINT}
-      data-testid="gear-col-resize"
+    <ColumnResizeGrip
+      col={id}
+      label={headerLabel(id)}
+      testId="gear-col-resize"
+      onDragStart={from}
+      onStep={(grip, dx) => from(grip)?.(dx)}
       onDoubleClick={(e) => {
-        e.stopPropagation()
-        if (e.altKey) {
-          onWidths(null)
-          return
-        }
-        const hit = gripTarget(e)
-        if (hit === null) return
-        onWidths({ ...seedWidths(hit.headRow, stated), [hit.id]: fitColumnPx(hit.id, columnCells(hit.th)) })
+        if (e.altKey) onWidths(null)
+        else fit(e.currentTarget)
       }}
-      onMouseDown={(e) => {
-        e.preventDefault()
-        e.stopPropagation()
-        const hit = gripTarget(e)
-        if (hit === null) return
-        const seed = seedWidths(hit.headRow, stated)
-        const startX = e.clientX
-        const startW = seed[hit.id] ?? 0
-        // Never narrower than the header (2026-12-10): the drag stops at the header floor.
-        const move = (ev: MouseEvent): void => {
-          onWidths({ ...seed, [hit.id]: dragColumnPx(hit.id, startW + ev.clientX - startX) })
-        }
-        const up = (): void => {
-          document.removeEventListener('mousemove', move)
-          document.removeEventListener('mouseup', up)
-          active.current = null
-        }
-        active.current?.()
-        active.current = up
-        document.addEventListener('mousemove', move)
-        document.addEventListener('mouseup', up)
-      }}
-      // A VISIBLE grip, not a bare hot zone (fork decision, kaltinril 2026-08-15: *i can't resize columns* —
-      // the mechanism worked, measured in a driven instance; what failed was an invisible 8px strip
-      // nobody could find). The drawn bar is the affordance; the 12px box around it is the target.
-      sx={{
-        position: 'absolute',
-        top: 0,
-        right: 0,
-        width: 12,
-        height: '100%',
-        cursor: 'col-resize',
-        zIndex: 1,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'flex-end',
-        '&::after': {
-          content: '""',
-          width: '3px',
-          height: '55%',
-          borderRadius: 1,
-          bgcolor: 'divider',
-          mr: '2px'
-        },
-        '&:hover::after': { bgcolor: 'primary.main' }
-      }}
+      onReset={fit}
     />
   )
 }
@@ -308,7 +268,7 @@ function SortHeader({
       >
         {headerLabel(id)}
       </TableSortLabel>
-      <ResizeHandle onWidths={onWidths} stated={stated} />
+      <ResizeHandle id={id} onWidths={onWidths} stated={stated} />
     </TableCell>
   )
 }

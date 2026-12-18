@@ -16,10 +16,11 @@ import { KnownItemTooltip } from '../../lib/KnownItemTooltip'
 import { SortHeadCell } from '../../lib/SortHeadCell'
 import type { ColumnSortState } from '../../lib/useTableSort'
 import { useWindowedRows } from '../../lib/useWindowedRows'
-import { flexGivesWay, growIntoRoom, type FitColumn } from '../../lib/columnFit'
+import { MUI_TABLE_METRICS, flexGivesWay, growIntoRoom, type FitColumn } from '../../lib/columnFit'
 import { useColumnFit } from '../../lib/useColumnFit'
 import { useElementWidth } from '../../lib/useElementWidth'
 import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
+import { ColumnGrip, ColumnResizeScope, useColumnWidths } from '../../lib/useColumnResize'
 
 /** The row height (px), the number the windowing hook is handed: a 20 px icon or an 18 px tag and 6 px a side
  *  (owner, 2026-12-17: "as SMALL and SHORT as possible"; MUI's small row was 37). */
@@ -56,6 +57,10 @@ export interface CarryTableProps<R, K extends string> {
   /** when given, a pane narrower than the columns' sum takes its room from the flex column's fit, down to this many px,
    *  before the table scrolls sideways (`flexGivesWay`) */
   flexFloor?: number
+  /** where the dragged widths are stored (`TABLE_WIDTH_KEYS`, lib/columnResize.ts) */
+  widthsKey: string
+  /** the caller's Columns picker offers "Reset column widths", so the header does not */
+  resetInMenu?: boolean
   sort: ColumnSortState<K>
   rowKey: (row: R) => string | number
   lane: (row: R) => string
@@ -98,52 +103,62 @@ export const CARRY_NAME_EXTRA = 28
 
 const NO_ROOMY: readonly never[] = []
 
-export function CarryTable<R, K extends string>({ rows, columns, flex, roomy = NO_ROOMY, flexFloor, sort, rowKey, lane, scrollRef, testId, onOpen, dim }: CarryTableProps<R, K>): JSX.Element {
+export function CarryTable<R, K extends string>(props: CarryTableProps<R, K>): JSX.Element {
+  const { rows, columns, flex, roomy = NO_ROOMY, flexFloor, sort, rowKey, lane, scrollRef, testId, onOpen, dim, widthsKey, resetInMenu } = props
   const win = useWindowedRows({ count: rows.length, rowHeight: ROW_HEIGHT, scrollRef })
-  const typical = useColumnFit(columns, rows)
-  const wholeCols = useMemo(() => columns.filter((c) => roomy.includes(c.id)).map((c) => ({ ...c, cover: 1 })), [columns, roomy])
+  const widths = useColumnWidths(widthsKey)
+  const typical = useColumnFit(columns, rows, MUI_TABLE_METRICS, widths.user)
+  // A column the user sized keeps that width: the spare room goes to the others (columnResize.ts).
+  const grows = useMemo(() => (widths.user === null ? roomy : roomy.filter((id) => widths.user?.[id] === undefined)), [roomy, widths.user])
+  const wholeCols = useMemo(() => columns.filter((c) => grows.includes(c.id)).map((c) => ({ ...c, cover: 1 })), [columns, grows])
   const whole = useColumnFit(wholeCols, rows).widths
   const pane = useElementWidth(scrollRef)
   const fit = useMemo(
-    () => (flexFloor === undefined ? growIntoRoom(typical, whole, pane, roomy) : flexGivesWay(growIntoRoom(typical, whole, pane, roomy), flex, pane, flexFloor)),
-    [typical, whole, pane, roomy, flex, flexFloor]
+    () => (flexFloor === undefined ? growIntoRoom(typical, whole, pane, grows) : flexGivesWay(growIntoRoom(typical, whole, pane, grows), flex, pane, flexFloor)),
+    [typical, whole, pane, grows, flex, flexFloor]
   )
+  const ids = useMemo(() => columns.map((c) => c.id), [columns])
   return (
     <Box ref={scrollRef} data-testid={`${testId}-list`} sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
-      <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid={`${testId}-table`}>
-        <FitColGroup ids={columns.map((c) => c.id)} fit={fit} flex={flex} />
-        <TableHead>
-          <TableRow>
-            {columns.map((c) =>
-              c.sortable === true ? (
-                <SortHeadCell key={c.id} col={c.id} state={sort} align={c.align} testid={`${testId}-sort-${c.id}`}>
-                  {c.title === undefined ? c.label : <span title={c.title}>{c.label}</span>}
-                </SortHeadCell>
-              ) : (
-                <TableCell key={c.id}>{c.label}</TableCell>
-              )
-            )}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          <PadRow height={win.topPad} span={columns.length} />
-          {rows.slice(win.start, win.end).map((r) => (
-            <TableRow
-              key={rowKey(r)}
-              hover
-              data-testid={`${testId}-row`}
-              data-lane={lane(r)}
-              onClick={onOpen === undefined ? undefined : () => onOpen(r)}
-              sx={{ ...FIXED_ROW, ...(onOpen === undefined ? {} : { cursor: 'pointer' }), ...(dim?.(r) === true ? { opacity: 0.55 } : {}) }}
-            >
-              {columns.map((c) => (
-                <Cell key={c.id}>{c.draw(r)}</Cell>
-              ))}
+      <ColumnResizeScope widths={widths} cols={columns} ids={ids} flex={flex} fit={fit} resetInMenu={resetInMenu} testId={testId}>
+        <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid={`${testId}-table`}>
+          <FitColGroup ids={ids} fit={fit} flex={flex} />
+          <TableHead>
+            <TableRow>
+              {columns.map((c) =>
+                c.sortable === true ? (
+                  <SortHeadCell key={c.id} col={c.id} state={sort} align={c.align} testid={`${testId}-sort-${c.id}`}>
+                    {c.title === undefined ? c.label : <span title={c.title}>{c.label}</span>}
+                  </SortHeadCell>
+                ) : (
+                  <TableCell key={c.id}>
+                    {c.label}
+                    <ColumnGrip col={c.id} />
+                  </TableCell>
+                )
+              )}
             </TableRow>
-          ))}
-          <PadRow height={win.bottomPad} span={columns.length} />
-        </TableBody>
-      </Table>
+          </TableHead>
+          <TableBody>
+            <PadRow height={win.topPad} span={columns.length} />
+            {rows.slice(win.start, win.end).map((r) => (
+              <TableRow
+                key={rowKey(r)}
+                hover
+                data-testid={`${testId}-row`}
+                data-lane={lane(r)}
+                onClick={onOpen === undefined ? undefined : () => onOpen(r)}
+                sx={{ ...FIXED_ROW, ...(onOpen === undefined ? {} : { cursor: 'pointer' }), ...(dim?.(r) === true ? { opacity: 0.55 } : {}) }}
+              >
+                {columns.map((c) => (
+                  <Cell key={c.id}>{c.draw(r)}</Cell>
+                ))}
+              </TableRow>
+            ))}
+            <PadRow height={win.bottomPad} span={columns.length} />
+          </TableBody>
+        </Table>
+      </ColumnResizeScope>
       {rows.length === 0 && (
         <Typography variant="caption" data-testid={`${testId}-empty`} sx={{ color: 'text.disabled', display: 'block', p: 1 }}>
           Nothing here matches.

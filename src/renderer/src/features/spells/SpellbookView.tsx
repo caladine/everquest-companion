@@ -66,6 +66,8 @@ import { SPELL_VENDORS_MODULE, type SpellVendorsSnap } from '@shared/spellVendor
 import SpellbookToolbar from './SpellbookToolbar'
 import { useColumnFit } from '../../lib/useColumnFit'
 import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
+import { TABLE_WIDTH_KEYS } from '../../lib/columnResize'
+import { ColumnGrip, ColumnResizeScope, RESET_WIDTHS_LABEL, useColumnWidths } from '../../lib/useColumnResize'
 import { SORT_ICON_SX } from '../../lib/SortHeadCell'
 import { useRawPref } from '../combat/useCombatPrefs'
 import { toggleInOrder } from '../gear/gearPrefs'
@@ -156,6 +158,7 @@ function SortCell({
       >
         {label}
       </TableSortLabel>
+      <ColumnGrip col={id} />
     </TableCell>
   )
 }
@@ -198,6 +201,7 @@ function useSpellbookColumns(): {
 
 /** The Columns chip: the Inventory tab's picker (GearPicker), over the Spellbook's columns. Spell is always drawn. */
 function ColumnsPicker({ chosen, onChange }: { chosen: SpellbookColumn[] | null; onChange: (next: SpellbookColumn[] | null) => void }): JSX.Element {
+  const widths = useColumnWidths(TABLE_WIDTH_KEYS.spellbook)
   return (
     <GearPicker
       label="Columns"
@@ -210,6 +214,7 @@ function ColumnsPicker({ chosen, onChange }: { chosen: SpellbookColumn[] | null;
       resetLabel={SPELLBOOK_COLUMNS_RESET}
       toggle={(base, c) => toggleInOrder(SPELLBOOK_COLUMNS, base, c)}
       onChange={onChange}
+      action={{ label: RESET_WIDTHS_LABEL, testId: 'spellbook-reset-widths', disabled: !widths.resized, onClick: widths.resetAll }}
     />
   )
 }
@@ -257,7 +262,8 @@ export default function SpellbookView(): JSX.Element {
   // The widths are the whole corpus's, so a keystroke that narrows the list moves no column.
   const everyRow = useMemo(() => corpus.map((e) => e.row), [corpus])
   const cols = useSpellbookColumns()
-  const fit = useColumnFit(cols.fitCols, everyRow, SPELL_FIT_METRICS)
+  const widths = useColumnWidths(TABLE_WIDTH_KEYS.spellbook)
+  const fit = useColumnFit(cols.fitCols, everyRow, SPELL_FIT_METRICS, widths.user)
   // THE SCREENFUL MOUNTS AFTER THE SHELL HAS PAINTED (the lag sweep, 2026-10-11). The open was one
   // 62-93 ms task, nearly all of it the first screenful's styling; in a transition React slices the
   // row render between tasks and the commit is the rows alone. Mount-only - afterwards a
@@ -292,23 +298,25 @@ export default function SpellbookView(): JSX.Element {
         </Typography>
       ) : (
         <TableContainer ref={scrollRef} sx={{ flexGrow: 1, minHeight: 0 }}>
-          <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid="spellbook-table">
-            <FitColGroup ids={cols.shown} fit={fit} flex={cols.flex} />
-            <TableHead>
-              <TableRow>
-                {cols.shown.map((c) => (
-                  <SortCell key={c} id={c} label={SPELLBOOK_COLUMN_LABEL[c]} align={HEAD[c]?.align} title={HEAD[c]?.title} query={query} onQuery={setQuery} />
+          <ColumnResizeScope widths={widths} cols={cols.fitCols} ids={cols.shown} flex={cols.flex} fit={fit} metrics={SPELL_FIT_METRICS} resetInMenu testId="spellbook">
+            <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid="spellbook-table">
+              <FitColGroup ids={cols.shown} fit={fit} flex={cols.flex} />
+              <TableHead>
+                <TableRow>
+                  {cols.shown.map((c) => (
+                    <SortCell key={c} id={c} label={SPELLBOOK_COLUMN_LABEL[c]} align={HEAD[c]?.align} title={HEAD[c]?.title} query={query} onQuery={setQuery} />
+                  ))}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                <PadRow height={win.topPad} span={cols.shown.length} />
+                {shown.slice(win.start, win.end).map((r) => (
+                  <SpellRow key={r.key} row={r} shown={cols.shown} />
                 ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              <PadRow height={win.topPad} span={cols.shown.length} />
-              {shown.slice(win.start, win.end).map((r) => (
-                <SpellRow key={r.key} row={r} shown={cols.shown} />
-              ))}
-              <PadRow height={win.bottomPad} span={cols.shown.length} />
-            </TableBody>
-          </Table>
+                <PadRow height={win.bottomPad} span={cols.shown.length} />
+              </TableBody>
+            </Table>
+          </ColumnResizeScope>
           {settled && rows.length === 0 && (
             <Box sx={{ p: 2 }}>
               <Typography variant="body2" sx={{ color: 'text.secondary' }} data-testid="spellbook-no-hits">

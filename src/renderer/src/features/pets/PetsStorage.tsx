@@ -21,7 +21,9 @@ import { useColumnSort, type ColumnSortSpec, type ColumnSortState } from '../../
 import { SortHeadCell } from '../../lib/SortHeadCell'
 import { GameCommand } from '../../lib/GameCommand'
 import { useMeasuredRows } from '../../lib/useMeasuredRows'
-import type { FitColumn } from '../../lib/columnFit'
+import { MUI_TABLE_METRICS, type FitColumn } from '../../lib/columnFit'
+import { TABLE_WIDTH_KEYS } from '../../lib/columnResize'
+import { ColumnResizeScope, useColumnWidths } from '../../lib/useColumnResize'
 import { useColumnFit } from '../../lib/useColumnFit'
 import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
 import { useResettable } from '../../lib/useViewHistory'
@@ -121,28 +123,31 @@ function StorageTable({ rows, sort, ask }: { rows: readonly PetTableRow[]; sort:
   const scrollRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLTableSectionElement>(null)
   const win = useMeasuredRows({ rows, keyOf, guess, scrollRef, bodyRef })
-  const fit = useColumnFit(STORAGE_FIT, rows)
+  const widths = useColumnWidths(TABLE_WIDTH_KEYS.petsStorage)
+  const fit = useColumnFit(STORAGE_FIT, rows, MUI_TABLE_METRICS, widths.user)
   return (
     <Box ref={scrollRef} sx={{ overflow: 'auto', maxHeight: 520 }}>
-      <Table size="small" stickyHeader data-testid="pets-storage-table" sx={fitTableSx(fit)}>
-        <FitColGroup ids={COLS} fit={fit} flex="item" />
-        <TableHead>
-          <TableRow>
-            {COLS.map((c) => (
-              <SortHeadCell key={c} col={c} state={sort} align={c === 'item' || c === 'slots' || c === 'where' ? 'left' : 'right'} testid={`pets-storage-sort-${c}`}>
-                {LABEL[c]}
-              </SortHeadCell>
+      <ColumnResizeScope widths={widths} cols={STORAGE_FIT} ids={COLS} flex="item" fit={fit} testId="pets-storage">
+        <Table size="small" stickyHeader data-testid="pets-storage-table" sx={fitTableSx(fit)}>
+          <FitColGroup ids={COLS} fit={fit} flex="item" />
+          <TableHead>
+            <TableRow>
+              {COLS.map((c) => (
+                <SortHeadCell key={c} col={c} state={sort} align={c === 'item' || c === 'slots' || c === 'where' ? 'left' : 'right'} testid={`pets-storage-sort-${c}`}>
+                  {LABEL[c]}
+                </SortHeadCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <Pad height={win.topPad} />
+          <TableBody ref={bodyRef}>
+            {rows.slice(win.start, win.end).map((r) => (
+              <StorageRow key={keyOf(r)} r={r} petLevel={ask.petLevel} cannot={!petTableWears(r, ask.slot)} />
             ))}
-          </TableRow>
-        </TableHead>
-        <Pad height={win.topPad} />
-        <TableBody ref={bodyRef}>
-          {rows.slice(win.start, win.end).map((r) => (
-            <StorageRow key={keyOf(r)} r={r} petLevel={ask.petLevel} cannot={!petTableWears(r, ask.slot)} />
-          ))}
-        </TableBody>
-        <Pad height={win.bottomPad} />
-      </Table>
+          </TableBody>
+          <Pad height={win.bottomPad} />
+        </Table>
+      </ColumnResizeScope>
     </Box>
   )
 }

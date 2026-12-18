@@ -44,6 +44,7 @@ import { normalizeQuery } from '../../lib/search'
 import { useRememberedSearch } from '../gear/useAreaMemory'
 import { namesUpNumbersDown, sortByColumn, TABLE_SORT_KEYS, type SortValue } from '@shared/tableSort'
 import { useColumnSort, type ColumnSortSpec } from '../../lib/useTableSort'
+import { TABLE_WIDTH_KEYS } from '../../lib/columnResize'
 import { ClearFilters } from '../../lib/ClearFilters'
 import { CARRY_NAME_EXTRA, CarryNameCell, CarryTable, type CarryColumn } from '../inventory/CarryTable'
 import { CountChips } from '../inventory/CountChips'
@@ -155,7 +156,7 @@ export default function CarryAll({ carry, onOpenInventory }: { carry: CarryAllDa
         </Typography>
       </Stack>
 
-      <CarryTable testId="character-carry" rows={rows} columns={COLUMNS} flex="name" sort={sort} rowKey={(r) => r.line} lane={(r) => r.lane} scrollRef={scrollRef} />
+      <CarryTable testId="character-carry" rows={rows} columns={COLUMNS} flex="name" widthsKey={TABLE_WIDTH_KEYS.carryAll} sort={sort} rowKey={(r) => r.line} lane={(r) => r.lane} scrollRef={scrollRef} />
     </Paper>
   )
 }

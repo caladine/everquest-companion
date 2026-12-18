@@ -6,6 +6,7 @@
 import type { JSX, ReactNode } from 'react'
 import { TableCell, TableSortLabel, type TableCellProps } from '@mui/material'
 import type { ColumnSortState } from './useTableSort'
+import { ColumnGrip } from './useColumnResize'
 
 export interface SortLabelProps<K extends string> {
   col: K
@@ -28,7 +29,10 @@ export function SortLabel<K extends string>({ col, state, children, testid }: So
 
 export type SortHeadCellProps<K extends string> = SortLabelProps<K> & Omit<TableCellProps, 'children'>
 
-/** A header cell whose label sorts its table by `col`. */
+/**
+ * A header cell whose label sorts its table by `col`. Inside a fitted table's `ColumnResizeScope` it also carries the
+ * column's resize grip, when `col` is one of the table's columns (lib/useColumnResize.tsx).
+ */
 export function SortHeadCell<K extends string>({ col, state, children, testid, ...cell }: SortHeadCellProps<K>): JSX.Element {
   const active = state.sort?.key === col
   return (
@@ -36,6 +40,7 @@ export function SortHeadCell<K extends string>({ col, state, children, testid, .
       <SortLabel col={col} state={state} testid={testid}>
         {children}
       </SortLabel>
+      <ColumnGrip col={col} />
     </TableCell>
   )
 }

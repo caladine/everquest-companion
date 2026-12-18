@@ -60,6 +60,16 @@ export interface GearPickerProps<T extends string> {
   testId: string
   /** a second list drawn above the options, with state of its own (the Columns picker's identity columns) */
   group?: PickerGroup
+  /** one more action under the reset (a fitted table's "Reset column widths", lib/useColumnResize.tsx) */
+  action?: PickerAction
+}
+
+/** An action row under a picker's reset: its words, its test id, whether there is anything to do. */
+export interface PickerAction {
+  label: string
+  testId: string
+  disabled: boolean
+  onClick: () => void
 }
 
 /**
@@ -94,7 +104,8 @@ export default function GearPicker<T extends string>({
   toggle,
   onChange,
   testId,
-  group
+  group,
+  action
 }: GearPickerProps<T>): JSX.Element {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const current = chosen ?? fallback
@@ -133,6 +144,13 @@ export default function GearPicker<T extends string>({
             {resetLabel}
           </Typography>
         </MenuItem>
+        {action !== undefined && (
+          <MenuItem data-testid={action.testId} disabled={action.disabled} onClick={action.onClick}>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {action.label}
+            </Typography>
+          </MenuItem>
+        )}
         <Divider />
         {group?.options.map((option) => (
           <PickerOption key={option} testId={`${testId}-option-${option}`} checked={group.on.has(option)} label={group.optionLabel(option)} onClick={() => group.onToggle(option)} />

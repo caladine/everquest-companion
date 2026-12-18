@@ -70,7 +70,9 @@ import { ZoneMapButton } from './ZoneMapLinks'
 import { SpellFigureCell, ZONE_LABEL_FIGURES } from './SpellFigureCell'
 import { figureCellText } from '@shared/gapSpellFigures'
 import { GAP_JOB_LABEL } from '@shared/gapJob'
-import type { FitColumn } from '../../lib/columnFit'
+import { MUI_TABLE_METRICS, type FitColumn } from '../../lib/columnFit'
+import { TABLE_WIDTH_KEYS } from '../../lib/columnResize'
+import { ColumnGrip, ColumnResizeScope, useColumnWidths } from '../../lib/useColumnResize'
 import { useColumnFit } from '../../lib/useColumnFit'
 import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
 import { SORT_ICON_SX } from '../../lib/SortHeadCell'
@@ -317,6 +319,7 @@ function SortHeader({ sort, onSort, nameLead, figures }: { sort: GapSort; onSort
             >
               {figures && key === 'zone' ? ZONE_LABEL_FIGURES : label}
             </TableSortLabel>
+            <ColumnGrip col={key} />
           </TableCell>,
           // The Work column sits right after Name, as the row's buttons do; it sorts by the Done mark.
           i === 0 ? (
@@ -324,6 +327,7 @@ function SortHeader({ sort, onSort, nameLead, figures }: { sort: GapSort; onSort
               <TableSortLabel sx={SORT_ICON_SX} active={sort.key === 'work'} direction={sort.key === 'work' ? sort.dir : 'asc'} onClick={() => onSort('work')} data-testid="gaps-sort-work">
                 Work
               </TableSortLabel>
+              <ColumnGrip col="work" />
             </TableCell>
           ) : null
         ])}
@@ -441,7 +445,9 @@ export default function GapsTable({
   const scrollRef = useRef<HTMLDivElement>(null)
   const win = useWindowedRows({ count: shown.length, rowHeight: ROW_HEIGHT, scrollRef })
   const figures = entries[0]?.kind === 'row' && entries[0].row.domain === 'figure'
-  const fit = useColumnFit(figures ? FIGURE_FIT : GAP_FIT, entries)
+  const widths = useColumnWidths(TABLE_WIDTH_KEYS.gaps)
+  const fitCols = figures ? FIGURE_FIT : GAP_FIT
+  const fit = useColumnFit(fitCols, entries, MUI_TABLE_METRICS, widths.user)
   if (entries.length === 0) {
     return (
       <Typography variant="body2" sx={{ color: 'text.secondary', py: 2 }} data-testid="gaps-empty">
@@ -457,21 +463,23 @@ export default function GapsTable({
     <Stack spacing={1.5} sx={{ flexGrow: 1, minHeight: 0 }}>
       {openedRow !== undefined && <DetailsPane row={openedRow} actions={{ pageText, pageEra, needed, done, onDone, onPlayer, seenBy, holding }} />}
       <Box ref={scrollRef} sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain' }} data-testid="gaps-scroll">
-        <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid="gaps-table">
-          <FitColGroup ids={GAP_IDS} fit={fit} flex="name" />
-          <SortHeader sort={sort} onSort={onSort} nameLead={nameLead} figures={figures} />
-          <TableBody>
-            <PadRow height={win.topPad} />
-            {shown.slice(win.start, win.end).map((e) =>
-              e.kind === 'row' ? (
-                <GapTableRow key={e.key} row={e.row} open={open === e.row.name} verdict={verdicts[e.row.name] ?? 'unchecked'} onToggle={onToggle} depth={e.depth} done={done.has(doneKey(e.row))} chipContext={chipContext} work={work} held={gapHeld(e.row, holding)} need={needsWords(needed(e.row))} />
-              ) : (
-                <GroupRow key={e.key} entry={e} folded={folded.has(e.key)} onFold={onFold} work={headingWork} />
-              )
-            )}
-            <PadRow height={win.bottomPad} />
-          </TableBody>
-        </Table>
+        <ColumnResizeScope widths={widths} cols={fitCols} ids={GAP_IDS} flex="name" fit={fit} testId="gaps">
+          <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid="gaps-table">
+            <FitColGroup ids={GAP_IDS} fit={fit} flex="name" />
+            <SortHeader sort={sort} onSort={onSort} nameLead={nameLead} figures={figures} />
+            <TableBody>
+              <PadRow height={win.topPad} />
+              {shown.slice(win.start, win.end).map((e) =>
+                e.kind === 'row' ? (
+                  <GapTableRow key={e.key} row={e.row} open={open === e.row.name} verdict={verdicts[e.row.name] ?? 'unchecked'} onToggle={onToggle} depth={e.depth} done={done.has(doneKey(e.row))} chipContext={chipContext} work={work} held={gapHeld(e.row, holding)} need={needsWords(needed(e.row))} />
+                ) : (
+                  <GroupRow key={e.key} entry={e} folded={folded.has(e.key)} onFold={onFold} work={headingWork} />
+                )
+              )}
+              <PadRow height={win.bottomPad} />
+            </TableBody>
+          </Table>
+        </ColumnResizeScope>
       </Box>
     </Stack>
   )

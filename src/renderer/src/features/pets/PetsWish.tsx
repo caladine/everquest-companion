@@ -22,7 +22,9 @@ import { wishFromGear } from '../wishlist/wishSearch'
 import { CopyButton } from '../combat/CopyButton'
 import { ItemName, PetsNavContext, type PetsFilter } from './petsBits'
 import type { PetsData } from './usePets'
-import type { FitColumn } from '../../lib/columnFit'
+import { MUI_TABLE_METRICS, type FitColumn } from '../../lib/columnFit'
+import { TABLE_WIDTH_KEYS } from '../../lib/columnResize'
+import { ColumnResizeScope, useColumnWidths } from '../../lib/useColumnResize'
 import { useColumnFit } from '../../lib/useColumnFit'
 import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
 
@@ -87,7 +89,8 @@ export function PetsWish({ d, filter }: { d: PetsData; filter: PetsFilter }): JS
   const head = (c: Col, label: string, right = false): JSX.Element => (
     <SortHeadCell col={c} state={sort} align={right ? 'right' : 'left'} testid={`pets-wish-sort-${c}`}>{label}</SortHeadCell>
   )
-  const fit = useColumnFit(WISH_FIT, all)
+  const widths = useColumnWidths(TABLE_WIDTH_KEYS.petsWish)
+  const fit = useColumnFit(WISH_FIT, all, MUI_TABLE_METRICS, widths.user)
   return (
     <Paper variant="outlined" sx={{ p: 2 }} data-testid="pets-wish">
       <Stack direction="row" sx={{ gap: 1.5, alignItems: 'baseline', flexWrap: 'wrap', mb: 1 }}>
@@ -98,32 +101,34 @@ export function PetsWish({ d, filter }: { d: PetsData; filter: PetsFilter }): JS
         <HiddenByFiltersNote count={notOut} reason="not out yet" onShow={() => era.setEraOnly(false)} testId="pets-wish-not-out-hidden" />
       </Stack>
       <Box sx={{ overflow: 'auto', maxHeight: 480 }}>
-        <Table size="small" stickyHeader data-testid="pets-wish-table" sx={fitTableSx(fit)}>
-          <FitColGroup ids={WISH_IDS} fit={fit} flex="item" />
-          <TableHead>
-            <TableRow>{head('item', 'Item')}{head('wears', 'Wears')}{head('score', 'Score', true)}{head('gain', 'Gain', true)}{head('mob', 'Drops from')}{head('zone', 'Zone')}{head('wish', 'Wish list')}</TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.map((r) => (
-              <TableRow key={r.row.key} data-testid="pets-wish-row">
-                <TableCell><ItemName label={r.row.name} /></TableCell>
-                <TableCell sx={{ color: 'text.secondary' }}>{r.slot}</TableCell>
-                <TableCell align="right">{Math.round(r.score)}</TableCell>
-                <TableCell align="right" sx={{ color: 'success.main' }}>{`+${String(Math.round(r.gain))}`}</TableCell>
-                <DropCells r={r} />
-                <TableCell>
-                  <WishToggle
-                    name={r.row.name}
-                    wished={wished.has(r.row.key)}
-                    compact
-                    testId="pets-wish-toggle"
-                    onToggle={() => (wished.has(r.row.key) ? wishes.remove(r.row.key) : wishes.add(wishFromGear(r.row, Date.now())))}
-                  />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <ColumnResizeScope widths={widths} cols={WISH_FIT} ids={WISH_IDS} flex="item" fit={fit} testId="pets-wish">
+          <Table size="small" stickyHeader data-testid="pets-wish-table" sx={fitTableSx(fit)}>
+            <FitColGroup ids={WISH_IDS} fit={fit} flex="item" />
+            <TableHead>
+              <TableRow>{head('item', 'Item')}{head('wears', 'Wears')}{head('score', 'Score', true)}{head('gain', 'Gain', true)}{head('mob', 'Drops from')}{head('zone', 'Zone')}{head('wish', 'Wish list')}</TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.row.key} data-testid="pets-wish-row">
+                  <TableCell><ItemName label={r.row.name} /></TableCell>
+                  <TableCell sx={{ color: 'text.secondary' }}>{r.slot}</TableCell>
+                  <TableCell align="right">{Math.round(r.score)}</TableCell>
+                  <TableCell align="right" sx={{ color: 'success.main' }}>{`+${String(Math.round(r.gain))}`}</TableCell>
+                  <DropCells r={r} />
+                  <TableCell>
+                    <WishToggle
+                      name={r.row.name}
+                      wished={wished.has(r.row.key)}
+                      compact
+                      testId="pets-wish-toggle"
+                      onToggle={() => (wished.has(r.row.key) ? wishes.remove(r.row.key) : wishes.add(wishFromGear(r.row, Date.now())))}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </ColumnResizeScope>
       </Box>
     </Paper>
   )

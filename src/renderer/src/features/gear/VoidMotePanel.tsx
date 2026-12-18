@@ -58,6 +58,8 @@ import { segmented } from '../combat/segmented'
 import { ItemIcon, ITEM_ICON_DENSE_PX } from '../../lib/ItemIcon'
 import { DonorName } from '../planner/PlannerChips'
 import type { FitColumn, FitMetrics } from '../../lib/columnFit'
+import { TABLE_WIDTH_KEYS } from '../../lib/columnResize'
+import { ColumnResizeScope, useColumnWidths } from '../../lib/useColumnResize'
 import { useColumnFit } from '../../lib/useColumnFit'
 import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
 import type { GearCompareData } from './gearData'
@@ -350,7 +352,8 @@ function MoteList({ list, plan, motes, hand, classes, onOpenLoot, onCost }: List
   const sort = useColumnSort(TABLE_SORT_KEYS.voidMotes, SORT)
   const rows = useMemo(() => sortByColumn(list, sort.sort, (a, k) => moteValue(a, k, plan), (a) => a.name), [list, sort.sort, plan])
   const fitCols = useMemo(() => moteFit(plan, motes.target), [plan, motes.target])
-  const fit = useColumnFit(fitCols, list, MOTE_METRICS)
+  const widths = useColumnWidths(TABLE_WIDTH_KEYS.voidMotes)
+  const fit = useColumnFit(fitCols, list, MOTE_METRICS, widths.user)
   return (
     <>
       {/* What the highlight means, said under every sort (Malkil, 2026-11-23). */}
@@ -360,23 +363,25 @@ function MoteList({ list, plan, motes, hand, classes, onOpenLoot, onCost }: List
         </Typography>
       )}
       <Box data-testid="gear-motes-list" sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto' }}>
-        <Table size="small" stickyHeader sx={fitTableSx(fit)}>
-          <FitColGroup ids={MOTE_IDS} fit={fit} flex="changes" />
-          <TableHead>
-            <TableRow>
-              {HEAD.map((h) => (
-                <SortHeadCell key={h.label} col={h.col} state={sort} title={h.col === 'gain' ? moteGainHint(motes.target, classes) : h.hint} align={h.align} sx={{ ...CELL, color: 'text.secondary' }} testid={`gear-motes-sort-${h.col}`}>
-                  {h.label}
-                </SortHeadCell>
+        <ColumnResizeScope widths={widths} cols={fitCols} ids={MOTE_IDS} flex="changes" fit={fit} metrics={MOTE_METRICS} testId="gear-motes">
+          <Table size="small" stickyHeader sx={fitTableSx(fit)}>
+            <FitColGroup ids={MOTE_IDS} fit={fit} flex="changes" />
+            <TableHead>
+              <TableRow>
+                {HEAD.map((h) => (
+                  <SortHeadCell key={h.label} col={h.col} state={sort} title={h.col === 'gain' ? moteGainHint(motes.target, classes) : h.hint} align={h.align} sx={{ ...CELL, color: 'text.secondary' }} testid={`gear-motes-sort-${h.col}`}>
+                    {h.label}
+                  </SortHeadCell>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((a) => (
+                <MoteRow key={a.cell} advice={a} picks={planMotesOn(plan, a.cell)} to={planTierOf(plan, a)} target={motes.target} onOpenLoot={onOpenLoot} onCost={onCost} />
               ))}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.map((a) => (
-              <MoteRow key={a.cell} advice={a} picks={planMotesOn(plan, a.cell)} to={planTierOf(plan, a)} target={motes.target} onOpenLoot={onOpenLoot} onCost={onCost} />
-            ))}
-          </TableBody>
-        </Table>
+            </TableBody>
+          </Table>
+        </ColumnResizeScope>
       </Box>
       {/* Why the motes go where they do, one line an item (Malkil, 2026-11-23): outside the scroller,
           so it stays in sight under a long list. */}

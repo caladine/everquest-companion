@@ -22,6 +22,8 @@ import { SearchField } from '../../lib/SearchField'
 import { TagChip } from '../../lib/TagChip'
 import { useFilterState, useHistoryScroll } from '../../lib/useViewHistory'
 import { useColumnSort, type ColumnSortSpec } from '../../lib/useTableSort'
+import { TABLE_WIDTH_KEYS } from '../../lib/columnResize'
+import { RESET_WIDTHS_LABEL, useColumnWidths } from '../../lib/useColumnResize'
 import { useRawPref } from '../combat/useCombatPrefs'
 import GearPicker from '../gear/GearPickers'
 import { toggleInOrder } from '../gear/gearPrefs'
@@ -247,6 +249,8 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
   const [place, setPlace] = useFilterState<string | null>('inventory', 'place', null)
   const [use, setUse] = useFilterState<UseFilter | null>('inventory', 'use', null)
   const [stored, setStored] = useRawPref(COLUMNS_KEY)
+  // The table's dragged widths: the table reads them, the Columns picker forgets them (one key, two readers in step).
+  const widths = useColumnWidths(TABLE_WIDTH_KEYS.inventory)
   const chosen = useMemo(() => readInventoryColumns(stored), [stored])
   const picked = chosen ?? DEFAULT_HELD_COLUMNS
   const sort = useColumnSort(TABLE_SORT_KEYS.inventory, SORT)
@@ -299,6 +303,7 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
                 resetLabel="Back to Used for, Where, Count, Vendor and Manual"
                 toggle={(base, c) => toggleInOrder(INVENTORY_COLUMNS, base, c)}
                 onChange={(next) => setStored(next === null ? null : JSON.stringify(next))}
+                action={{ label: RESET_WIDTHS_LABEL, testId: 'inventory-reset-widths', disabled: !widths.resized, onClick: widths.resetAll }}
               />
               <Typography variant="caption" data-testid="inventory-count" sx={{ color: 'text.secondary' }}>
                 {rows.length} of {items.length}
@@ -315,6 +320,8 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
             flex="name"
             roomy={ROOMY}
             flexFloor={NAME_GIVES_TO_PX}
+            widthsKey={TABLE_WIDTH_KEYS.inventory}
+            resetInMenu
             sort={sort}
             rowKey={(it) => it.id}
             lane={(it) => it.lane}
