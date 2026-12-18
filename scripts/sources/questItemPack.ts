@@ -31,6 +31,8 @@ import type { MobEntry } from '../../src/shared/mobTypes'
 import { buildSourceIndex, sourceItemKey, witnessedItemSources } from '../../src/shared/itemSources'
 import { QUEST_ITEM_SOURCE_ORDER } from '../../src/shared/quests/types'
 import { questRankRows } from '../../src/shared/quests/questSourceEra'
+import { pageNamedByIdOnly } from '../../src/shared/outputs/gameItemIds'
+import { questCountKey } from '../../src/shared/quests/questEvidence'
 import { zoneDisplayName, zoneEntryFromCatalog, zoneIsPlace } from '../../src/shared/zones'
 import type { QuestDetailIndex, QuestItemIndex, QuestItemInfo, QuestItemRecipe, QuestItemSourceKind, QuestItemSourceRow, QuestLoc, QuestStep } from '../../src/shared/quests/types'
 import { fromTuple } from './questItemWhere'
@@ -39,7 +41,7 @@ import type { QuestNames } from './questNames'
 import type { ItemRecord } from './questPackInputs'
 import { mobHomeZones } from './questNpcPack'
 import { titleKey } from './questPage'
-import { NameIndex, spellingWords } from './questResolve'
+import { NameIndex, articleKey, spellingWords } from './questResolve'
 
 /** The most rows of one kind an item carries. */
 export const MAX_ROWS = 5
@@ -171,6 +173,8 @@ interface Lookups {
   whereTitle: Map<string, string>
   /** the loose steps of questResolve.ts, for a name `findItem` does not know */
   byName: NameIndex<string>
+  /** an in-game name's held-count key -> the pages whose item the game names so (`gameNameIndex`) */
+  gameNamed: Map<string, string[]>
 }
 
 function lookups(src: ItemPackSources): Lookups {
@@ -186,7 +190,7 @@ function lookups(src: ItemPackSources): Lookups {
     for (const r of q.rewards ?? []) rewardOf.set(titleKey(r.name), [...(rewardOf.get(titleKey(r.name)) ?? []), q])
   }
   const whereTitle = new Map([...Object.keys(src.where.soldBy), ...Object.keys(src.where.ground)].map((t) => [titleKey(t), t]))
-  return { src, drops: buildSourceIndex(src.mobs), mobByKey, mobByPage, sellers, rewardOf, whereTitle, byName: itemNameIndex(src.items, src.names) }
+  return { src, drops: buildSourceIndex(src.mobs), mobByKey, mobByPage, sellers, rewardOf, whereTitle, byName: itemNameIndex(src.items, src.names), gameNamed: gameNameIndex(src.items) }
 }
 
 const locOfMob = (m: MobEntry | undefined): QuestLoc | undefined => {
@@ -395,7 +399,46 @@ function infoFor(l: Lookups, name: string, named: Named, cap: number): QuestItem
   if (!rec && !l.src.names.isItem(name) && !(loose !== undefined && l.src.names.isItem(loose))) info.noPage = true
   // a fuller redirect only names and links the record: its rows stay looked up as before
   notePage(info, name, info.noPage ? undefined : (loose ?? fuller ?? linkPage(l, name, rec)), loose !== undefined || fuller !== undefined)
-  return rec ? { ...info, ...pageFacts(rec) } : info
+  return rec ? { ...withGameName(info, l, name, rec), ...pageFacts(rec) } : info
+}
+
+/** The info with the record's in-game name noted when the game writes the item otherwise (`gameNameOf`). */
+function withGameName(info: QuestItemInfo, l: Lookups, name: string, rec: ItemRecord): QuestItemInfo {
+  const game = gameNameOf(rec, name, info.page, l.gameNamed)
+  return game === undefined ? info : { ...info, gameName: game }
+}
+
+/** The name the game writes for a record: its `|itemname`, else its page title. */
+const recordGameName = (key: string, rec: Pick<ItemRecord, 'name' | 'page'>): string => rec.name ?? rec.page ?? key
+
+/** Every record's in-game name, folded as the held counts fold it (`questCountKey`), to the pages that carry it. */
+export function gameNameIndex(items: Record<string, Pick<ItemRecord, 'name' | 'page'>>): Map<string, string[]> {
+  const out = new Map<string, string[]>()
+  for (const [key, rec] of Object.entries(items)) {
+    const k = questCountKey(recordGameName(key, rec))
+    out.set(k, [...(out.get(k) ?? []), rec.page ?? key])
+  }
+  return out
+}
+
+/**
+ * The record's in-game name (`|itemname`, items.json `name`) when it is neither the quest's words nor the linked page:
+ * what the inventory export and the loot lines write (owner, 2026-12-17: the quest links page `A Sarnak War Braid`, whose
+ * itemname is `Sarnak War Braid`; his export's five braids read 0 of 4).
+ *
+ * None when the name could be another item's. Another record the game names the same is the same item only when the two
+ * page titles differ by a leading article (`A Sarnak War Braid` / `Sarnak War Braid`, one ID 12982 in the export); a
+ * disambiguated twin is a different item (`Celestial Fists (book)` is no `Celestial Fists` weapon, `Preserved Eye (Left)`
+ * no `(Right)`), and so is a page whose itemname is another item's (`Frostbitten Hide` states `Thurgadin Resonance
+ * Crystal`). Never for a page the export tells from a same-named item by ID alone (gameItemIds.ts: both Monk Epic pipes
+ * are `A Metal Pipe` in game): the ID keys those rows.
+ */
+export function gameNameOf(rec: Pick<ItemRecord, 'name' | 'page'>, name: string, page: string | undefined, gameNamed: ReadonlyMap<string, readonly string[]>): string | undefined {
+  const game = rec.name
+  const own = rec.page ?? name
+  if (game === undefined || game === name || game === page || pageNamedByIdOnly(own)) return undefined
+  const twins = (gameNamed.get(questCountKey(game)) ?? []).filter((p) => p !== own)
+  return twins.every((p) => articleKey(p) === articleKey(own) && !pageNamedByIdOnly(p)) ? game : undefined
 }
 
 /** The page to link when the name is no page title. One record found by `recordFor` (a misspelling, a

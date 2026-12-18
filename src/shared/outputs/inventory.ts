@@ -98,6 +98,7 @@
 //   same reading applies to `Bank1..24` in a dump taken away from a banker.
 
 import type { HeldCounts } from '../types'
+import { exportRowName } from './gameItemIds'
 
 /**
  * The top-level Location tokens that are EQUIPMENT slots — a CLOSED set, measured from the
@@ -367,7 +368,9 @@ const HELD_KEYRING_SET: ReadonlySet<string> = new Set(HELD_KEYRING_CATEGORIES)
  *     themselves (`backpack*` is 3 in the real dump — three bags);
  *   * `Empty`/blank names never count;
  *   * the key is the RAW name lowercased — `+N` variants stay separate here and are folded
- *     onto the counting key downstream by `reconcile`/`itemCountKey` (law 2);
+ *     onto the counting key downstream by `reconcile`/`itemCountKey` (law 2). One exception: a
+ *     row whose ID names its wiki page is keyed by that page (`exportRowName`, gameItemIds.ts: two
+ *     items the game names alike, the Monk Epic's two `A Metal Pipe`s);
  *   * a Count of 0 or nonsense counts as 1 (the old parser's `count > 0 ? count : 1`);
  *   * a `KeyRing` row in a HELD category counts ONE (see HELD_KEYRING_CATEGORIES). The table
  *     has no Count column at all, and a copy is one row — the duplicate
@@ -385,12 +388,12 @@ export function heldCountsFromDump(dump: InventoryDump): HeldCounts {
   const counts: HeldCounts = {}
   for (const e of walkEntries(dump.items)) {
     if (e.empty) continue
-    const key = e.name.toLowerCase()
+    const key = exportRowName(e.name, e.itemId).toLowerCase()
     counts[key] = (counts[key] ?? 0) + (e.count > 0 ? e.count : 1)
   }
   for (const k of dump.keyRing) {
     if (!HELD_KEYRING_SET.has(k.category) || k.name === '' || k.name === 'Empty') continue
-    const key = k.name.toLowerCase()
+    const key = exportRowName(k.name, k.itemId).toLowerCase()
     counts[key] = (counts[key] ?? 0) + 1
   }
   return counts
