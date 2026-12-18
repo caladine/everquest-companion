@@ -3,7 +3,6 @@
 import type { QuestEntry } from '../types'
 import {
   addEdge,
-  addQuestExtras,
   coinNode,
   consumes,
   gateMerged,
@@ -12,7 +11,6 @@ import {
   itemKey,
   leafMetaFrom,
   leafNode,
-  markRoot,
   rewardQuestOf,
   sparseTemplate,
   stepNodeKind,
@@ -34,8 +32,7 @@ import { noteYieldEdge, splitYields } from './questYieldSplit'
 import { questPieceSteps, questRootStep } from './questRootStep'
 import { questLinkOneOf } from './questOneOf'
 import { questMarkSwap, questSwapSteps } from './questSwap'
-import { finalRoot, markPieces, syntheticRoot, type QuestIn } from './questTreeRoot'
-import { questFinalRewards } from './questFinalReward'
+import { questEndAfter, questEndSplit, questTreeEnd, syntheticRoot } from './questTreeRoot'
 import { placePrereqs } from './questPrereqPlace'
 import { isShortcutId, questGetsItself, questWithShortcuts } from './questShortcut'
 import type { QuestDetail, QuestFactionGate, QuestSayLine, QuestStep } from './types'
@@ -335,14 +332,17 @@ class StepTree {
     if (s.coin) addEdge(node, coinNode(s.coin, this.page))
     if (s.gate) addEdge(node, this.gate(s.gate))
   }
-  /** The root step (the last piece when there are several) and the pieces; all marked parented. */
+  /** The root step (the last piece when there are several) and the pieces; all marked parented. A step marked `end` (a
+   *  trial's Currently Unknown, questTrials.ts) is no candidate: it becomes the root after them (`questEndAfter`). */
   pickRoots(rewards: Set<string>): { pieces: QuestStep[]; rootStep: QuestStep | undefined; late: boolean } {
-    const found = questPieceSteps(this.steps, this.drawn, this.parented, rewards)
+    const { end, steps } = questEndSplit(this.steps, (s) => this.nodes.has(s.id))
+    const found = questPieceSteps(steps, this.drawn, this.parented, rewards)
     const pieces = found.length > 1 ? found : []
     // a sub-quest's node is another quest's: never this one's root
-    const last = questRootStep(this.steps.filter((s) => this.nodes.has(s.id) && !NO_ROOT.has(this.nodes.get(s.id)?.kind ?? 'gate')), rewards, (s) => this.afters.has(s.id))
+    const last = questRootStep(steps.filter((s) => this.nodes.has(s.id) && !NO_ROOT.has(this.nodes.get(s.id)?.kind ?? 'gate')), rewards, (s) => this.afters.has(s.id))
     const rootStep = pieces.length ? pieces[pieces.length - 1] : last.step
     for (const p of [...pieces, ...(rootStep ? [rootStep] : [])]) this.parented.add(p.id)
+    if (end !== undefined) return questEndAfter(end, pieces.length ? pieces : [rootStep], this.nodes, this.parented)
     return { pieces, rootStep, late: !pieces.length && last.late }
   }
 
@@ -594,20 +594,6 @@ function stepTemplate(q: QuestEntry, detail: QuestDetail | undefined, ctx: Templ
   questLendMarks(tree) // a needs-only line's note and danger on its item's node
   questPlaceAfters(tree.afters, tree.nodes, first, { parentsOf: (t) => tree.parentsOf(t, first), stepOf: (t) => withAfters.steps.find((s) => s.id === t.stepId) })
   questAddObserved(tree.nodes.values(), detail) // the owner's log notes on their steps
-  return endTree(first, multi ? pieces.slice(0, -1).flatMap((p) => tree.nodes.get(p.id) ?? []) : undefined, { q, detail, ctx, late })
+  return questTreeEnd(first, multi ? pieces.slice(0, -1).flatMap((p) => tree.nodes.get(p.id) ?? []) : undefined, { q, detail, ctx, late, endStep: rootStep })
 }
 
-/** The wired tree's end: its final step (or an armour set's `pieces`), what it gives, the page's gates and coin. */
-function endTree(first: TNode, pieces: TNode[] | undefined, x: QuestIn): TNode {
-  const listed = (x.q.rewards ?? []).map((r) => r.name)
-  const finals = pieces !== undefined ? listed : questFinalRewards(first, listed)
-  const root = pieces !== undefined ? first : finalRoot(first, x, finals)
-  addQuestExtras(root, x.q, x.detail)
-  // Keyed by page only now the tree is wired (edges hold the node itself, not its key).
-  // a turn-in the builder adds gives them in the page's order, unless some were on the way: then the last step's own
-  // first (Warrior Pike Quests ends in the Legionnaire's Mancatcher, not the Militia's Pike of its first steps)
-  markRoot(root, x.q, root === first || finals.length < listed.length ? finals : listed)
-  if (root !== first && pieces === undefined && root.item !== undefined) root.item = root.rewards?.[0] ?? root.item
-  if (pieces !== undefined) markPieces(root, pieces, x)
-  return root
-}

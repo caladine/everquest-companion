@@ -47,7 +47,6 @@ import { QuestModeToggles, QuestNextTiles, QuestOldSteps, type QuestEarlierContr
 import { QUEST_TICKS_PENDING, useQuestStepView } from './questStepContext'
 import { QuestGrabButton, type QuestGrabView } from './QuestGrabButton'
 import { QuestHereEmpty, QuestHereLine, useQuestPlanHere } from './QuestPlanHere'
-import { CURRENTLY_UNKNOWN } from '@shared/quests/questTrials'
 import { questZoneChoice, questZoneChoiceWrite, type QuestZoneChoice } from '@shared/quests/questViewPrefs'
 
 /** "N of M steps done", or, while the log's ticks are still coming, the total and that word. */
@@ -71,9 +70,6 @@ export interface QuestWhatToDoProps {
   warnNote?: string
   /** said when steps were built from an item list only */
   sparseNote?: string
-  /** a Trial of Cabilis whose last steps the wiki does not give (questTrials.ts `cabilisTrialUnknown`): drawn after the
-   *  steps, titled "Currently Unknown" */
-  unknownNote?: string
   /** the Grab from bank list (useQuestGrab.ts) */
   grab: QuestGrabView
   pageState: Readonly<Record<string, unknown>>
@@ -263,25 +259,9 @@ export function QuestWhatToDo(p: QuestWhatToDoProps): JSX.Element {
       <QuestHereEmpty h={zoned} plan={p.plan !== undefined} hidden={shown.nodes.length === 0} full={p.graph} npcs={data.npcs}>
         <StepsPane p={p} shown={zoned.graph} grouped={zone.grouped} mode={mode} width={width} colors={colors} onNode={onNode} usedByName={usedByName} usedByReward={usedByReward} next={next.links} onExpandNext={next.expand} />
       </QuestHereEmpty>
-      {p.unknownNote !== undefined && <UnknownNote text={p.unknownNote} />}
       <QuestGraphLegend zones={zone.grouped && mode === 'graph'} colors={colors} />
       <QuestPlanFactions graph={p.graph} quests={p.quests} />
       {p.onClearOld !== undefined && <QuestOldSteps keys={p.oldSteps ?? NO_PAGES} details={p.data.details} onClear={p.onClearOld} />}
-    </Box>
-  )
-}
-
-/** The warning-tone box: the partial note and the Currently Unknown note. */
-const WARN_NOTE_SX = { bgcolor: '#3a2a17', border: 1, borderColor: '#6b4a1f', color: '#f3d9ae', borderLeft: 3, borderLeftColor: 'warning.main', borderRadius: 1.5, px: 1.5, py: 1, my: 1, fontSize: 13 }
-
-/** After the known steps: what the wiki gives no steps for yet, in the warning tone of the partial note. */
-function UnknownNote({ text }: { text: string }): JSX.Element {
-  return (
-    <Box data-testid="quest-steps-unknown" sx={WARN_NOTE_SX}>
-      <Box component="strong" sx={{ display: 'block' }}>
-        {CURRENTLY_UNKNOWN}
-      </Box>
-      {text}
     </Box>
   )
 }
@@ -291,7 +271,7 @@ function Notes({ p }: { p: QuestWhatToDoProps }): JSX.Element {
   return (
     <>
       {p.warnNote !== undefined && (
-        <Box data-testid="quest-steps-partial" sx={WARN_NOTE_SX}>
+        <Box data-testid="quest-steps-partial" sx={{ bgcolor: '#3a2a17', border: 1, borderColor: '#6b4a1f', color: '#f3d9ae', borderLeft: 3, borderLeftColor: 'warning.main', borderRadius: 1.5, px: 1.5, py: 1, my: 1, fontSize: 13 }}>
           {p.warnNote}
         </Box>
       )}

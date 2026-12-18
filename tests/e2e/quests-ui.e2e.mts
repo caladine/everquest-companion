@@ -4,7 +4,7 @@
  * of its own, a need per line), the side panel's header doors and its edge, full width and dock below, and an
  * item shown by its real name. WIRING ONLY (WORKFLOW.md, "What belongs in e2e"); the logic is unit-tested
  * (questsFactionPanel, dockPanel, questsEpicsBanner, questPackSpelling). Steps: questUiSteps.mts. Also the Trials of
- * Cabilis chip, row label and Currently Unknown note (2026-12-18, questTrialsSteps.mts).
+ * Cabilis chip, row label and Currently Unknown step (2026-12-18, questTrialsSteps.mts).
  *
  * Run: `npm run test:e2e -- quests-ui`. Set `EQ_E2E_SHOTS=<folder>` for screenshots to look at; nothing asserts on them.
  */

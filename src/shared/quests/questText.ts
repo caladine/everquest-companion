@@ -10,6 +10,7 @@ import { questStepPlace } from './questZone'
 import { questZonesFull, questZonesShort } from './questZoneWords'
 import type { QuestGraphNode, QuestNodeKind } from './questGraphTypes'
 import type { QuestItemIndex, QuestNpcIndex } from './types'
+import { CURRENTLY_UNKNOWN, currentlyUnknownRest } from './questTrials'
 
 export interface TextCtx {
   items: QuestItemIndex
@@ -103,6 +104,9 @@ export function itemSourceWords(n: QuestGraphNode, items: QuestItemIndex, npcs: 
 }
 
 function itemLines(n: QuestGraphNode, ctx: TextCtx): Lines {
+  // a trial's Currently Unknown step yields its reward: the box says what it is, not the reward's sources
+  const unknown = currentlyUnknownRest(n.text)
+  if (unknown !== undefined) return [CURRENTLY_UNKNOWN, shortTitle(unknown), '']
   const parts = itemSourceLine(n, ctx.items).split(' · ')
   const recipe = n.expandable ? (n.open ? '  ▾ recipe' : '  ▸ recipe') : ''
   return [parts[0] + recipe, shownIn(ctx.items, n.item ?? '') + times(n.need), itemPlace(n, ctx.items, ctx.npcs).shown]
@@ -240,7 +244,7 @@ const VERBS: Record<QuestNodeKind, Verb> = {
   coin: (n, _kids, parents, items) => 'Bring ' + (n.coin ?? '') + coinFor(parents, items),
   quest: (n) => 'Quest: ' + (n.quest ?? ''),
   other: (n) => shortTitle(n.text ?? '', 90),
-  item: (n, _k, _p, items) => (n.how ?? 'Get') + ' ' + shownIn(items, n.item ?? '') + times(n.need) + (n.from ? ' from ' + n.from : '')
+  item: (n, _k, _p, items) => currentlyUnknownRest(n.text) !== undefined ? (n.text ?? '') : (n.how ?? 'Get') + ' ' + shownIn(items, n.item ?? '') + times(n.need) + (n.from ? ' from ' + n.from : '')
 }
 
 /**

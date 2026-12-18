@@ -134,6 +134,9 @@ export interface QuestStep {
    *  Inline}}` under Monk Shackle Quests' Steel heading: `Velious`), the banner's spelling; read at today's era by
    *  questStepEra.ts (scripts/sources/questPartEra.ts). Outside `rulesHash`, like `note`. */
   era?: string
+  /** the quest's end: drawn after every other step, its root (questStepTree.ts `pickRoots`). Only a step the loader
+   *  derives carries it (a Trial of Cabilis's "Currently Unknown", questTrials.ts); never in the pack. */
+  end?: true
 }
 
 /** One exchange of the start conversation. */

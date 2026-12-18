@@ -5,8 +5,9 @@
 import type { QuestEntry } from '../types'
 import { questGotCount } from './questStatedCount'
 import { questEndsHere } from './questSwap'
-import { addEdge, addQuestExtras, giverName, leafNode, questTreeItems, rootKey, type TemplateCtx, type TNode } from './questTemplate'
-import type { QuestDetail, QuestItemNeed } from './types'
+import { addEdge, addQuestExtras, giverName, leafNode, markRoot, questTreeItems, rootKey, type TemplateCtx, type TNode } from './questTemplate'
+import { questFinalRewards } from './questFinalReward'
+import type { QuestDetail, QuestItemNeed, QuestStep } from './types'
 
 const lower = (s: string): string => s.toLowerCase()
 
@@ -16,6 +17,51 @@ export interface QuestIn {
   detail: QuestDetail | undefined
   ctx: TemplateCtx
   late?: boolean // the root is a step after the one yielding the reward
+  endStep?: QuestStep // the root's step (questStepTree.ts `pickRoots`): one marked `end` is the last box as it stands
+}
+
+/** The step marked `end` (one with a node), and the steps without it: the root candidates. */
+export function questEndSplit(all: readonly QuestStep[], drawn: (s: QuestStep) => boolean): { end: QuestStep | undefined; steps: QuestStep[] } {
+  const end = all.find((s) => s.end === true && drawn(s))
+  return { end, steps: all.filter((s) => s !== end) }
+}
+
+/** A step marked `end` (a trial's Currently Unknown, questTrials.ts) as the tree's root: it waits (an order, no input) on
+ *  the step that would have been the root, or on each piece; all marked parented. */
+export function questEndAfter(end: QuestStep, before: readonly (QuestStep | undefined)[], nodes: ReadonlyMap<string, TNode>, parented: Set<string>): { pieces: QuestStep[]; rootStep: QuestStep; late: boolean } {
+  const node = nodes.get(end.id)
+  for (const s of before) {
+    const t = s === undefined ? undefined : nodes.get(s.id)
+    if (node !== undefined && t !== undefined) addEdge(node, t, 0, false)
+  }
+  parented.add(end.id)
+  return { pieces: [], rootStep: end, late: false }
+}
+
+/** The wired tree's end (questStepTree.ts `stepTemplate`): an `end` step as it stands, else `endTree`. */
+export function questTreeEnd(first: TNode, pieces: TNode[] | undefined, x: QuestIn): TNode {
+  return x.endStep?.end === true ? endStepRoot(first, x) : endTree(first, pieces, x)
+}
+
+/** The wired tree's end (moved from questStepTree.ts at its file ceiling): its final step (or an armour set's `pieces`), what it gives, the page's gates and coin. */
+function endTree(first: TNode, pieces: TNode[] | undefined, x: QuestIn): TNode {
+  const listed = (x.q.rewards ?? []).map((r) => r.name)
+  const finals = pieces !== undefined ? listed : questFinalRewards(first, listed)
+  const root = pieces !== undefined ? first : finalRoot(first, x, finals)
+  addQuestExtras(root, x.q, x.detail)
+  // Keyed by page only now the tree is wired (edges hold the node itself, not its key).
+  // a turn-in the builder adds gives them in the page's order, unless some were on the way: then the last step's own
+  // first (Warrior Pike Quests ends in the Legionnaire's Mancatcher, not the Militia's Pike of its first steps)
+  markRoot(root, x.q, root === first || finals.length < listed.length ? finals : listed)
+  if (root !== first && pieces === undefined && root.item !== undefined) root.item = root.rewards?.[0] ?? root.item
+  if (pieces !== undefined) markPieces(root, pieces, x)
+  return root
+}
+
+/** An `end` step's tree: the step as it stands is the last box, giving what it yields (the trial's reward), no turn-in added. */
+export function endStepRoot(root: TNode, x: QuestIn): TNode {
+  addQuestExtras(root, x.q, x.detail)
+  return markRoot(root, x.q, root.item === undefined ? [] : [root.item])
 }
 
 /** Hand-ins the page states that no node of the tree names. */

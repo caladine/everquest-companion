@@ -4785,9 +4785,22 @@ Traps
   from the data, never stored: no step yields the trial's reward -> the page's rewards after the last one a step yields,
   up to it (Warrior: Champion's, Warlord, Pride of the Legion), or the reward alone when the page never names it (Monk
   Whistling Fists, Shaman Skyiron Cudgel of the Ancients). LAW: a page that links the reward outside its reward list says
-  nothing (its steps may be there unread: the Beastlord page's rule reading had 4 of 45). Drawn after the steps on the
-  quest page only (`QuestWhatToDo` `unknownNote`), not on the Plan page; the quest's step count can still reach "all
-  done" with the reward unknown.
+  nothing (its steps may be there unread: the Beastlord page's rule reading had 4 of 45).
+- CURRENTLY UNKNOWN IS A STEP (owner 2026-12-18: "sure, for now, ultimately we need wiki updates from users"; was a note
+  after the steps): `withCabilisTrialSteps` in the loader (`questData.ts`) appends "Currently Unknown: the wiki doesn't
+  list the steps to <reward> yet. If you know them, add them to the wiki." (kind `other`, `receives` the trial's reward,
+  `end: true`), never written to the pack, so the first pack whose page yields the reward drops it. `end` (QuestStep) makes
+  the step tree's root that step, waiting (an order edge, count 0) on the root `pickRoots` would have chosen or on every
+  piece (`questTreeRoot.ts questEndAfter`), and the root stays as it stands, no builder turn-in (`endStepRoot`). Without
+  `end` a reward-yielding last step split Warrior into two roots and Monk / Shaman got a synthetic turn-in for every
+  shackle. So the trial is open until the reward is held or the box ticked, on the quest page, Plan and overlay alike.
+  The box is an item node: `questText.ts` reads "Currently Unknown" over the words there (`currentlyUnknownRest`), not the
+  reward's sources. Trap: `questStepTree.ts` sits at its 440-line ceiling; `endTree` moved to `questTreeRoot.ts`.
+- {{DELETE}} MARK (owner 2026-12-18, "make sure that we just indicate the same (wiki has this marked for deletion)"):
+  every tagged page's row, page and Plan mark read `QUEST_WIKI_DELETED_MARK` "The wiki has this page marked for
+  deletion", or `QUEST_GONE_MARK` "No longer in game (the wiki has this page marked for deletion)" when the reason says
+  gone; the hover is "The wiki's reason: ..." / "The wiki gives no reason"; the overlay line says the mark. Hiding is
+  unchanged: a reasoned tag is hidden behind "Show not in game (N)"; a bare tag (Patriarch Armor Quest) stays listed.
 
 ## Quest overlay (plan D30; requirements/quests.md) — built 2026-12-02, seen in e2e screenshots only
 

@@ -4,7 +4,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { EMPTY_QUEST_FILTERS, browseQuests, questClassSet, questFiltersActive, sanitizeQuestFilters } from '../src/shared/quests/questBrowse'
-import { CABILIS_TRIALS, cabilisTrialOf, cabilisTrialUnknown, isCabilisTrial } from '../src/shared/quests/questTrials'
+import { CABILIS_TRIALS, cabilisTrialOf, cabilisTrialUnknown, isCabilisTrial, withCabilisTrialSteps } from '../src/shared/quests/questTrials'
+import { loadQuestPack } from '../src/shared/quests/questPackCodec'
+import { buildQuestGraph } from '../src/shared/quests/questGraph'
+import { questCountKey } from '../src/shared/quests/questEvidence'
+import { questDone, questStepCount } from '../src/shared/quests/questGraphView'
+import type { QuestDetailIndex } from '../src/shared/quests/types'
+import { nodeTickKeys } from '../src/shared/quests/questProgressStore'
 import type { QuestEntry } from '../src/shared/types'
 import type { QuestDetail, QuestStep } from '../src/shared/quests/types'
 
@@ -69,7 +75,7 @@ test('Currently Unknown: the page does not list the reward at all, so only the r
   const q = { page: 'Shaman Skull Quests', rewards: rewards('Iron Cudgel of the Petitioner', 'Iron Cudgel of the Prophet', 'Iron Cudgel of the Channeler') }
   const u = cabilisTrialUnknown(q, { steps: [step(0, ['Iron Cudgel of the Prophet']), step(1)] })
   assert.deepEqual(u?.rewards, ['Skyiron Cudgel of the Ancients'])
-  assert.equal(u?.text, 'The wiki does not give the steps for Skyiron Cudgel of the Ancients yet. The steps above are the ones it gives.')
+  assert.equal(u?.text, "Currently Unknown: the wiki doesn't list the steps to Skyiron Cudgel of the Ancients yet. If you know them, add them to the wiki.")
 })
 
 test('no Currently Unknown once a step yields the reward (the wiki filled it in), nor on a quest that is no trial', () => {
@@ -81,4 +87,55 @@ test('no Currently Unknown once a step yields the reward (the wiki filled it in)
   assert.equal(cabilisTrialUnknown({ page: 'Claw of the Spiritual Elder Quest', requiredItems: ['Claw of the Spiritual Elder'] }, { steps: [step(0)] }), undefined)
   // A trial with no detail at all still says what is unknown.
   assert.deepEqual(cabilisTrialUnknown({ page: 'Monk Shackle Quests' }, undefined)?.rewards, ['Whistling Fists'])
+})
+
+test('the Currently Unknown STEP: added after the last step, yielding the reward, marked end; derived, never twice', () => {
+  const quests: QuestEntry[] = [
+    { name: 'Monk Shackle Quests', page: 'Monk Shackle Quests', rewards: rewards('Shackle of Steel') },
+    { name: "Crusader's Tests", page: "Crusader's Tests", rewards: rewards('Greenmist') },
+    { name: 'Bone Chips', page: 'Bone Chips' }
+  ]
+  const details: QuestDetailIndex = {
+    'Monk Shackle Quests': { pageId: 1, steps: [step(0), step(4, ['Shackle of Steel'])] },
+    "Crusader's Tests": { pageId: 2, steps: [step(0, ['Greenmist'])] },
+    'Bone Chips': { pageId: 3 }
+  }
+  const out = withCabilisTrialSteps(quests, details)
+  const end = out['Monk Shackle Quests'].steps?.at(-1)
+  assert.equal(end?.text, "Currently Unknown: the wiki doesn't list the steps to Whistling Fists yet. If you know them, add them to the wiki.")
+  assert.deepEqual([end?.order, end?.kind, end?.receives, end?.end], [5, 'other', ['Whistling Fists'], true])
+  assert.equal(out['Monk Shackle Quests'].pageId, 1, 'the rest of the detail kept')
+  assert.equal(out["Crusader's Tests"], details["Crusader's Tests"], 'a trial whose steps reach its reward: untouched')
+  assert.equal(out['Bone Chips'], details['Bone Chips'])
+  assert.equal(details['Monk Shackle Quests'].steps?.length, 2, 'the input is not changed')
+  assert.equal(withCabilisTrialSteps(quests, out)['Monk Shackle Quests'].steps?.length, 3, 'run again: no second step')
+  assert.equal(withCabilisTrialSteps([quests[1]], { "Crusader's Tests": details["Crusader's Tests"] })["Crusader's Tests"], details["Crusader's Tests"])
+})
+
+test("on the shipped data the Currently Unknown step is each open trial's last box, and the trial is not done", () => {
+  const rd = (p: string): unknown => JSON.parse(readFileSync(`src/renderer/src/data/eqlegends/${p}`, 'utf8'))
+  const quests = (rd('quests.json') as { quests: QuestEntry[] }).quests
+  const pack = loadQuestPack({ details: rd('questDetails.json'), items: rd('questItems.json'), npcs: rd('questNpcs.json'), quests })
+  const details = withCabilisTrialSteps(quests, pack.details)
+  const byPage = new Map(quests.map((q) => [q.page, q]))
+  for (const t of CABILIS_TRIALS) {
+    const q = byPage.get(t.page)
+    assert.ok(q)
+    const end = details[t.page]?.steps?.find((st) => st.end === true)
+    const g = buildQuestGraph({ quests: [q], catalog: (p) => byPage.get(p), details, items: pack.items, npcs: pack.npcs, options: { countKey: questCountKey } })
+    const root = g.byKey.get(g.questRoots[t.page])
+    if (end === undefined) {
+      assert.ok(!(root?.text ?? '').startsWith('Currently Unknown'), `${t.page}: no unknown step`)
+      continue
+    }
+    // one root, the unknown step, which every other box comes before
+    assert.deepEqual(g.questRootKeys[t.page]?.length, 1, `${t.page}: one end`)
+    assert.ok(root?.text?.startsWith('Currently Unknown'), `${t.page}: the last box is the unknown step, not ${String(root?.text)}`)
+    assert.deepEqual(root?.rewards, [t.reward])
+    // everything else ticked by hand: still not done while the unknown box is open
+    const ticks = Object.fromEntries(g.nodes.filter((n) => n.key !== root?.key).flatMap((n) => nodeTickKeys(n)).map((k) => [k, true]))
+    const ticked = buildQuestGraph({ quests: [q], catalog: (p) => byPage.get(p), details, items: pack.items, npcs: pack.npcs, progress: { ticks, plan: [t.page], pins: [] }, options: { countKey: questCountKey } })
+    assert.equal(questDone(ticked, t.page), false, `${t.page}: open while the unknown box is`)
+    assert.ok(questStepCount(ticked).total > 1)
+  }
 })

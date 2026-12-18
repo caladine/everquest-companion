@@ -12,7 +12,6 @@ import { questCountKey } from '@shared/quests/questEvidence'
 import type { QuestGraph } from '@shared/quests/questGraphTypes'
 import { questOldSteps, questStepCount, readQuestGraphState } from '@shared/quests/questGraphView'
 import { questAlsoMentioned, questItemsNeeded } from '@shared/quests/questPlan'
-import { cabilisTrialUnknown } from '@shared/quests/questTrials'
 import type { QuestTabData } from './questData'
 import { useQuestColors } from './questColors'
 import { QuestAlsoMentioned, QuestHeldExportNotice, QuestStillToGet } from './QuestPlanParts'
@@ -83,7 +82,6 @@ export function QuestStepsSection(p: QuestStepsSectionProps): JSX.Element {
   const grab = useQuestGrab({ page: quest.page, graph, data, progress, evidence: p.evidence })
   const prov = questStepsProvenance(p.detail)
   const steps = questStepCount(graph)
-  const unknown = cabilisTrialUnknown(quest, p.detail)
   return (
     <>
       <QuestWhatToDo
@@ -94,7 +92,6 @@ export function QuestStepsSection(p: QuestStepsSectionProps): JSX.Element {
         caution={graph.sparse ? '' : prov.caution}
         {...(prov.partialNote === undefined ? {} : { warnNote: prov.partialNote })}
         {...(graph.sparse ? { sparseNote: sparseNoteFor(p.detail) } : {})}
-        {...(unknown === undefined ? {} : { unknownNote: unknown.text })}
         grab={{ list: grab, title: quest.name, onOpenItem: p.onOpenItem }}
         pageState={p.pageState}
         onPageState={p.onPageState}
