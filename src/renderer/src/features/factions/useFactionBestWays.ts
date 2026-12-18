@@ -8,9 +8,8 @@
 
 import { useMemo } from 'react'
 import { factionKillRows } from '@shared/factionKills'
-import { factionWaysWithLog, waysBeforeFilters } from '@shared/factionLogWays'
+import { factionWaysWithLog, waysBeforeFilters, wikiMobKeys } from '@shared/factionLogWays'
 import type { FactionWay, WayQuestIn } from '@shared/factionWays'
-import { gapMobKey } from '@shared/gapMemo'
 import { factionNameKey } from '@shared/outputs/factions'
 import type { RowDerived } from './factionDerive'
 import { quickWins, type QuickWin } from './factionBestWays'
@@ -22,8 +21,8 @@ import type { FactionRowVm } from './useFactionRows'
 export type WaysContext = Pick<RaiseContext, 'index' | 'care' | 'buyOf' | 'filters' | 'log'>
 
 /** Every mob the wiki says raises the faction, before the filters, by `gapMobKey`. */
-function wikiMobsOf(raise: Pick<RaiseContext, 'index'>, faction: string): Set<string> {
-  return new Set(killsOf(raise.index, faction).map((k) => gapMobKey(k.mob)))
+export function wikiMobsOf(raise: Pick<RaiseContext, 'index'>, faction: string): Set<string> {
+  return wikiMobKeys(killsOf(raise.index, faction))
 }
 
 /** One faction's ways, the wiki's and the log's, after the filters: `quests` are its quests after the quest filters. */

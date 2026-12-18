@@ -28,7 +28,7 @@ export function seenWords(seen: WaySeen): string {
 }
 
 /** The mark on a way only the player's log knows. */
-export function LogSeenChip({ seen, faction }: { seen: WaySeen; faction: string }): JSX.Element {
+export function LogSeenChip({ seen, faction = 'this faction' }: { seen: WaySeen; faction?: string }): JSX.Element {
   const where = seen.zone === '' ? '' : ` in ${seen.zone}`
   const title = `No wiki page lists this kill for ${faction}. Your log saw it raise ${faction}${where}: ${saidWords(seen, faction)}`
   return <TagChip label="seen in your log" color="warning" variant="outlined" data-testid="factions-way-log" title={title} sx={{ mr: 0.75 }} />

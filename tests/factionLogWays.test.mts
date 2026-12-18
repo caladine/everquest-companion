@@ -5,10 +5,11 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { factionWaysWithLog, logRaiseIndex, pairRaised, plannableWays, waysBeforeFilters, type LogKill } from '../src/shared/factionLogWays'
+import { factionWaysWithLog, killRowsWithLog, logKillsShown, logRaiseIndex, pairRaised, plannableWays, waysBeforeFilters, wikiMobKeys, type LogKill } from '../src/shared/factionLogWays'
 import type { KillFaction } from '../src/shared/gapFactions'
 import type { WayKillIn } from '../src/shared/factionWays'
-import { careReader } from '../src/shared/factionKills'
+import { careReader, factionKillCount, factionKillRows } from '../src/shared/factionKills'
+import type { RaiseKill } from '../src/shared/quests/questFactionRaise'
 import { factionSquash } from '../src/shared/quests/questMarks'
 import { gapMobKey } from '../src/shared/gapMemo'
 import { NO_KNOWN_WAY, NO_WAY_WITH_FILTERS, bestLineOf, noWayWords, plannableWay } from '../src/renderer/src/features/factions/factionBestWays'
@@ -124,4 +125,38 @@ test('ways the filters hide are counted: quests, the wiki\'s mobs and the log\'s
   const listed = 0
   assert.equal(total - listed, 5)
   assert.equal(noWayWords(total - listed), NO_WAY_WITH_FILTERS)
+})
+
+// The Kills tab and its count read the same log kills as Best ways (coordinator review, 2026-12-17: the Ways list
+// showed two log kills while "Kills 0" said none).
+const WIKI_KILL: RaiseKill = { mob: 'a froglok forager', page: 'A froglok forager', zone: 'Swamp of No Hope', gain: '+5', gainRank: 5, lo: 20, hits: [] }
+
+for (const clean of [false, true]) {
+  test(`the Kills rows and the Kills count equal the mob ways Best ways lists (No loss I care about ${clean ? 'on' : 'off'})`, () => {
+    for (const wiki of [[], [WIKI_KILL]] as RaiseKill[][]) {
+      const filters = { clean, around: null }
+      const shown = factionKillRows(wiki, care, filters)
+      const wikiMobs = wikiMobKeys(wiki)
+      const rows = killRowsWithLog(shown, { log: frogLog(), wikiMobs, care, clean })
+      const count = factionKillCount(wiki, care, filters) + logKillsShown(frogLog(), wikiMobs, care, clean).length
+      const ways = factionWaysWithLog({ faction: FROGS, toMax: 2000, quests: [], kills: shown.map((k) => ({ mob: k.mob, page: k.page, gain: k.gain, gainRank: k.gainRank, sides: [] })), rank: { care }, log: frogLog(), wikiMobs, clean })
+      const mobWays = ways.filter((w) => w.kind === 'mob').map((w) => w.name).sort()
+      assert.deepEqual(rows.map((r) => r.mob).sort(), mobWays, JSON.stringify({ wiki: wiki.length, clean }))
+      assert.equal(count, mobWays.length)
+    }
+  })
+}
+
+test('a log-only kill on the Kills table: no page, the log\'s gain or "+?", tagged, its sides read by your care', () => {
+  const rows = killRowsWithLog([], { log: frogLog(), wikiMobs: new Set(), care, clean: false })
+  const forager = rows.find((r) => r.mob === 'a froglok forager')
+  assert.equal(forager?.logOnly, true)
+  assert.equal(forager?.gain, '+5')
+  assert.equal(forager?.seen?.kills, 12)
+  assert.equal(forager?.losses, 1, 'Lizardmen costs; Pests at the floor does not')
+  assert.equal(rows.find((r) => r.mob === 'a sarnak recruit')?.gain, '+?', 'the at-max line')
+  const marked = killRowsWithLog(factionKillRows([WIKI_KILL], care, { clean: false, around: null }), { log: frogLog(), wikiMobs: wikiMobKeys([WIKI_KILL]), care, clean: false })
+  const wikiRow = marked.find((r) => r.mob === 'a froglok forager')
+  assert.equal(wikiRow?.logOnly, undefined)
+  assert.equal(wikiRow?.seen?.kills, 12, 'the wiki\'s row wears the log\'s count')
 })

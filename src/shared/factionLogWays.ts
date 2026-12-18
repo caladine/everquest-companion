@@ -18,6 +18,7 @@ import { factionSquash } from './quests/questMarks'
 import { gapMobKey } from './gapMemo'
 import { factionNameKey } from './outputs/factions'
 import type { KillFaction } from './gapFactions'
+import type { CareOf, FactionKill, KillSide } from './factionKills'
 import { byBestWay, factionWays, repeatsToMax, runLoss, type FactionWay, type WayAlso, type WayRank, type WaySeen } from './factionWays'
 
 /** One other faction the log saw the mob's kills move. */
@@ -111,6 +112,11 @@ export type WaysInput = Parameters<typeof factionWays>[0] & {
   clean?: boolean
 }
 
+/** The wiki's mobs for a faction by `gapMobKey`: what a log kill is matched against. */
+export function wikiMobKeys(kills: readonly { mob: string }[]): Set<string> {
+  return new Set(kills.map((k) => gapMobKey(k.mob)))
+}
+
 /** The log's raising kills no wiki page lists for the faction (before any filter). */
 export function logOnlyKills(log: readonly LogKill[] | undefined, wikiMobs: ReadonlySet<string>): LogKill[] {
   return (log ?? []).filter((k) => !wikiMobs.has(gapMobKey(k.mob)))
@@ -127,11 +133,59 @@ export function factionWaysWithLog(x: WaysInput): FactionWay[] {
     const seen = w.kind === 'mob' ? bySeen.get(gapMobKey(w.name)) : undefined
     return seen === undefined ? w : { ...w, seen }
   })
-  const wikiMobs = x.wikiMobs ?? new Set(x.kills.map((k) => gapMobKey(k.mob)))
-  const own = logOnlyKills(log, wikiMobs)
-    .map((k) => logWay(k, x.toMax, rank))
-    .filter((w) => x.clean !== true || w.loss === undefined)
+  const wikiMobs = x.wikiMobs ?? wikiMobKeys(x.kills)
+  const own = logKillsShown(log, wikiMobs, rank.care, x.clean === true).map((k) => logWay(k, x.toMax, rank))
   return own.length === 0 ? marked : [...marked, ...own].sort(byBestWay)
+}
+
+/** Does a log kill lower a faction the player cares about (the tab's one "No loss I care about" rule)? */
+export function logKillCosts(k: LogKill, care: WayRank['care']): boolean {
+  return care !== undefined && k.sides.some((s) => !s.up && care(s.faction).tone === 'loss')
+}
+
+/**
+ * The log-only kills the kill filters keep: "Around my level" never sets one aside (no page states its level, the
+ * wiki kills' own rule), "No loss I care about" drops one that costs. The Ways list, the Kills table and the kill
+ * count all read this, so they agree.
+ */
+export function logKillsShown(log: readonly LogKill[] | undefined, wikiMobs: ReadonlySet<string>, care: WayRank['care'], clean: boolean): LogKill[] {
+  return logOnlyKills(log, wikiMobs).filter((k) => !clean || !logKillCosts(k, care))
+}
+
+/** A log-only kill as a Kills table row (shared/factionKills.ts `FactionKill`): no page, no level, the log's amount. */
+export function logKillRow(k: LogKill, care: CareOf): FactionKill {
+  const amount = k.seen.amount
+  const sides = k.sides.map((s): KillSide => {
+    const base = { faction: s.faction, key: factionNameKey(s.faction), words: s.amount === undefined ? (s.up ? '+?' : '−?') : signed(s.amount), ...(s.amount === undefined ? {} : { span: { lo: s.amount, hi: s.amount } }) }
+    if (s.up) return { ...base, tone: 'gain', why: 'also raised' }
+    const c = care(s.faction)
+    return { ...base, tone: c.tone, why: c.why }
+  })
+  return {
+    mob: k.mob,
+    page: '',
+    ...(k.seen.zone === '' ? {} : { zone: k.seen.zone }),
+    gain: amount !== undefined && amount > 0 ? signed(amount) : '+?',
+    gainRank: amount !== undefined && amount > 0 ? amount : -1,
+    lo: Number.MAX_SAFE_INTEGER,
+    hi: null,
+    sides: [...sides.filter((x) => x.tone === 'gain'), ...sides.filter((x) => x.tone !== 'gain')],
+    losses: sides.filter((x) => x.tone === 'loss').length,
+    seen: k.seen,
+    logOnly: true
+  }
+}
+
+/** The Kills table's rows: the wiki's after the filters, each wearing the log's count, then the log's own kills the
+ *  same filters keep (`logKillsShown`). */
+export function killRowsWithLog(rows: readonly FactionKill[], x: { log: readonly LogKill[]; wikiMobs: ReadonlySet<string>; care: CareOf; clean: boolean }): FactionKill[] {
+  if (x.log.length === 0) return [...rows]
+  const bySeen = new Map(x.log.map((k) => [gapMobKey(k.mob), k.seen]))
+  const marked = rows.map((r) => {
+    const seen = bySeen.get(gapMobKey(r.mob))
+    return seen === undefined ? r : { ...r, seen }
+  })
+  return [...marked, ...logKillsShown(x.log, x.wikiMobs, x.care, x.clean).map((k) => logKillRow(k, x.care))]
 }
 
 /** The ways the Faction Planner can plan: the wiki's. A kill only the log saw has no wiki page to count from. */

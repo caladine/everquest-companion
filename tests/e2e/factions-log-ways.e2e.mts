@@ -82,7 +82,25 @@ async function logWay(page: Page): Promise<void> {
   check('the Ways list has both log kills, each marked seen in your log', ways.length === 2 && ways.every((w) => w.includes('seen in your log')), JSON.stringify(ways))
   check('the at-max line is a way with no amount', ways.some((w) => w.includes('a goblin warrior') && w.includes('+?') && w.includes('your log: 1 kill')), JSON.stringify(ways))
   await shoot(page, 'factions-log-only-way')
+  await killsTab(page, ways.length)
   await page.click('[data-testid^="factions-row-"]', { timeout: 30_000 })
+}
+
+/** The Kills tab agrees with Best ways: its count and its families are the same two log kills, tagged. */
+async function killsTab(page: Page, ways: number): Promise<void> {
+  const count = await page.evaluate(() => document.querySelector('[data-testid="factions-raise-kills"]')?.textContent ?? '')
+  check('the Kills count equals the kill ways Best ways lists', count === `Kills${String(ways)}`, count)
+  await page.click('[data-testid="factions-raise-kills"]', { timeout: 30_000 })
+  const groups = await settle(
+    () => page.evaluate(() => [...document.querySelectorAll('[data-testid="factions-kill-group"]')].map((r) => r.textContent ?? '')),
+    (g) => g.length >= ways,
+    { timeoutMs: 30_000 }
+  )
+  console.log('[factions-log-ways] kills', JSON.stringify(groups))
+  check('the Kills tab lists the same log kills, tagged seen in your log', groups.length === ways && groups.every((g) => g.includes('seen in your log') && g.includes('your log: 1 kill')), JSON.stringify(groups))
+  check('…with the log\'s gain, or +? from the at-max line', groups.some((g) => g.startsWith('+3')) && groups.some((g) => g.startsWith('+?')), JSON.stringify(groups))
+  await shoot(page, 'factions-log-only-way-2')
+  await page.click('[data-testid="factions-raise-best"]', { timeout: 30_000 })
 }
 
 async function noWay(page: Page): Promise<void> {

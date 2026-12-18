@@ -25,7 +25,7 @@ import type { WayItemBuy, WayRank } from '@shared/factionWays'
 import type { FactionWikiPick } from '@shared/factionWikiPicks'
 import wikiPicksJson from '../../data/eqlegends/factionWikiPicks.json'
 import { useTurnInBuy } from './useTurnInBuy'
-import type { LogKill } from '@shared/factionLogWays'
+import { logKillsShown, wikiMobKeys, type LogKill } from '@shared/factionLogWays'
 import { useLogRaiseIndex } from './useLogRaiseIndex'
 
 /** The faction pages' best-way sentences (scripts/gen-faction-wiki-picks.mts, from the page cache). */
@@ -92,6 +92,12 @@ export function logKillsOf(log: RaiseContext['log'], faction: string): readonly 
 
 const NO_COUNTS: ReadonlyMap<number, number> = new Map()
 
+/** A faction's Kills count: the wiki's kills the filters keep, and the log's own kills they keep. */
+export function killCountOf(ctx: Pick<RaiseContext, 'index' | 'log' | 'care' | 'filters'>, faction: string): number {
+  const wiki = killsOf(ctx.index, faction)
+  return factionKillCount(wiki, ctx.care, ctx.filters) + logKillsShown(logKillsOf(ctx.log, faction), wikiMobKeys(wiki), ctx.care, ctx.filters.clean).length
+}
+
 /** The Kills way's state and every row's kill count (null while the catalog loads). */
 export function useFactionKills(
   all: readonly FactionRowVm[] | null,
@@ -116,13 +122,14 @@ export function useFactionKills(
     () => ({ clean, around: aroundOn && level !== null ? aroundLevel(level) : null }),
     [clean, aroundOn, level]
   )
+  const log = useLogRaiseIndex()
   const counts = useMemo(() => {
     if (index === null) return null
     if (all === null) return NO_COUNTS
-    return new Map(all.map((r) => [r.id, factionKillCount(killsOf(index, r.name), care, filters)]))
-  }, [index, all, care, filters])
+    // the wiki's kills the filters keep, plus the log's own the same filters keep: the Kills table's rows (factionLogWays.ts)
+    return new Map(all.map((r) => [r.id, killCountOf({ index, log, care, filters }, r.name)]))
+  }, [index, all, care, filters, log])
   const buyOf = useTurnInBuy()
-  const log = useLogRaiseIndex()
   const ctx = useMemo<RaiseContext>(
     () => ({ index, care, buyOf, raceOf: raceOfPage(), filters, level, aroundOn, onAround, view, onView, log }),
     [index, care, buyOf, filters, level, aroundOn, onAround, view, onView, log]
