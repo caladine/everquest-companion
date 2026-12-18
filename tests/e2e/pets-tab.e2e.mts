@@ -10,6 +10,8 @@
  *   - the `/outputfile inventory` dump reaches the storage table, and the search narrows it;
  *   - the plan card draws, and the pet picker reaches it;
  *   - the check survives a reload;
+ *   - classes set by hand (Malkil, 2026-12-18): a pick in the loadout line's picker moves the slot
+ *     count, says "Classes set by hand", survives a reload, and "Use detected classes" goes back;
  *   - the gear index reaches the pet wishlist;
  *   - an out-link opens its tab (Pet buffs to Buffs) and the nav brings the Pet Den back;
  *   - the Pet facts section draws, and its level slider changes the pet spell;
@@ -41,6 +43,7 @@ import { launchOnFixture, stageFixture, type FixtureLog } from './logFixture.mjs
 import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { expectAlignedCards, expectNamesOnOneLine, expectNoSidewaysScroll } from './pageGuards.mjs'
 import { eraChip, setEraRow } from './eraFilterSteps.mjs'
+import { clearPicks, pickIn } from './gearFilterSteps.mjs'
 
 const NAV = '[data-testid="nav-pets"]'
 const VIEW = '[data-testid="pets-view"]'
@@ -145,6 +148,31 @@ async function stepSurvivesReload(p: Page): Promise<void> {
   if (!(await openTab(p))) return
   const rows = await settle(() => countOf(p, WORN_ROW), (n) => n === 3, { timeoutMs: 30_000 })
   check('the check survives a reload', rows === 3, `rows ${String(rows)}`)
+}
+
+/** The Pet Den's classes set by hand (Malkil, 2026-12-18); the resolution is pinned in tests/petClassOverride.test.mts. */
+async function stepClassesByHand(p: Page): Promise<void> {
+  const PICK = '[data-testid="pets-class-pick"]'
+  const BYHAND = '[data-testid="pets-classes-byhand"]'
+  const slotsText = (): Promise<string> => p.$eval('[data-testid="pets-slots"]', (el) => (el as HTMLElement).innerText).catch(() => '')
+  if (!check('the loadout line holds a class picker', await appears(p, PICK, 15_000))) return
+  check('following detection, nothing says set by hand', (await countOf(p, BYHAND)) === 0)
+  const before = await slotsText()
+  const detected = await p.$eval('[data-testid="pets-classes-detected"]', (el) => (el as HTMLElement).innerText).catch(() => '')
+  check('the detected loadout is in view', detected.startsWith('Detected:'), detected)
+  await clearPicks(p, PICK)
+  await pickIn(p, PICK, 'Magician')
+  const slots = await settle(slotsText, (t) => t.startsWith('7 pet slots'), { timeoutMs: 8_000 })
+  check('a Magician set by hand gives 4 base + MAG 3 slots', slots.startsWith('7 pet slots'), slots)
+  check('the line says "Classes set by hand"', (await settle(() => countOf(p, BYHAND), (n) => n === 1, { timeoutMs: 8_000 })) === 1)
+  await p.reload()
+  if (!(await openTab(p))) return
+  check('the classes set by hand survive a reload', (await settle(() => countOf(p, BYHAND), (n) => n === 1, { timeoutMs: 15_000 })) === 1)
+  check('...and still count', (await settle(slotsText, (t) => t.startsWith('7 pet slots'), { timeoutMs: 8_000 })).startsWith('7 pet slots'))
+  await p.click('[data-testid="pets-classes-reset"]')
+  check('Use detected classes drops the label', (await settle(() => countOf(p, BYHAND), (n) => n === 0, { timeoutMs: 8_000 })) === 0)
+  const after = await settle(slotsText, (t) => t === before, { timeoutMs: 8_000 })
+  check('...and the slot count is the detected one again', after === before, `${before} -> ${after}`)
 }
 
 async function stepWishAndLinks(p: Page): Promise<void> {
@@ -400,6 +428,7 @@ async function main(): Promise<void> {
         await stepDumpReachesStorage(page)
         await stepPlanAndPicker(page)
         await stepSurvivesReload(page)
+        await stepClassesByHand(page)
         await stepWishAndLinks(page)
         await stepBestInSlot(page)
         await stepExaltations(page)

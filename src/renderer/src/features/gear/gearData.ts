@@ -28,7 +28,7 @@ import { useCurrentClasses } from '../profiles/ClassComboData'
 import { type Kept, kept } from '../../lib/kept'
 import { useModule } from '../../lib/useModule'
 import { useAliasAware } from '../../lib/activeAliases'
-import { primaryName, savedName } from '@shared/characterAliases'
+import { primaryName } from '@shared/characterAliases'
 import type { CharacterSnap } from '@shared/characterTypes'
 // JOS-338: the caller `features/planner/plannerInventory.ts` has been asking for since JOS-326 —
 // see `useGearCompare` for why this channel and not the ownership payload beside it.
@@ -45,10 +45,9 @@ import { equippedIndex, type EquippedIndex } from './gearCompare'
 import { eraHides, eraUnconfirmed, leftOutHere } from '../planner/plannerData'
 import type { EraView } from '@shared/eraView'
 import { sourceIndex } from '../planner/sourceIndex'
-import { sameClasses } from '../planner/plannerClasses'
 import { ownershipFor, type GearOwnershipMap } from './gearOwnership'
 // JOS-329: the two pieces of state below survive a tab switch now — see each one's own comment.
-import { legacyBrowseClassPins, readClassPins, sanitizeUpgrade, type GearClassPins } from './areaMemory'
+import { legacyBrowseClassPins, readClassPin, readClassPins, sanitizeUpgrade, withClassPin, withoutClassPin, type GearClassPins } from './areaMemory'
 import { useRemembered } from './useAreaMemory'
 import type { ZoneShort } from '@shared/maps'
 import { gearZoneOptions } from './gearZones'
@@ -393,6 +392,8 @@ export interface GearClasses {
   set: (next: ClassAbbr[]) => void
   /** take the detected trio and stay pinned to it (the offer chip) */
   adopt: () => void
+  /** drop this character's own pin, so the surface follows detection again (the Pet Den's "Use detected classes") */
+  follow: () => void
 }
 
 /**
@@ -430,7 +431,7 @@ export function useGearClasses(): GearClasses {
  * hide every Shaman spell in the Spellbook.
  */
 export function useFollowingClasses(
-  key: 'eq.gear.classes' | 'eq.spells.classes' | 'eq.aa.classes' | 'eq.planner.classPins'
+  key: 'eq.gear.classes' | 'eq.spells.classes' | 'eq.aa.classes' | 'eq.planner.classPins' | 'eq.pets.classes'
 ): GearClasses {
   // An unresolved slot contributes nothing, so a half-known combo yields the classes it does know
   // and nothing it does not (law 1).
@@ -450,26 +451,34 @@ export function useFollowingClasses(
   //
   // KEYED BY THE ALIAS GROUP'S PRIMARY (Rulers of Kunark aliases, BRANCH_NOTES "Character aliases"): an
   // alias is the same character. A pin an alias saved under its own name still reads (`savedName`).
-  const who = useAliasAware(useModule<CharacterSnap>('character')?.character ?? null)
+  const live = useAliasAware(useModule<CharacterSnap>('character')?.character ?? null)
+  // THE SAME OBJECT WHILE THE NAMES STAY THE SAME: every character snapshot (a zone, a /loc) hands a
+  // fresh copy, and `follow` keyed on a fresh `who` would hand callers a new function each time (the
+  // Pet Den memoizes its whole data object on these setters).
+  const whoKey = live === null ? '' : [live.name, live.server, live.primary ?? '', ...(live.aliases ?? [])].join('|')
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the key is the content
+  const who = useMemo(() => live, [whoKey])
   const me = who === null ? '*' : primaryName(who)
   const [pins, setPins] = useRemembered<GearClassPins | null>(key, (raw) =>
     readClassPins(key, raw, readLegacyBrowsePin)
   )
-  const pinned = pins === null ? null : (pins[who === null ? '*' : savedName(pins, who)] ?? pins['*'] ?? null)
-
   const set = useCallback(
     (next: ClassAbbr[]) => {
-      setPins({ ...(pins ?? {}), [me]: next })
+      setPins(withClassPin(pins, me, next))
     },
     [pins, setPins, me]
   )
   // ADOPTING THE OFFER PINS, and always did: taking today's detection is accepting one answer, not
   // handing the filter back to inference forever (V2's rule, `plannerClasses.ts`).
   const adopt = useCallback(() => {
-    setPins({ ...(pins ?? {}), [me]: detected })
+    setPins(withClassPin(pins, me, detected))
   }, [pins, detected, setPins, me])
+  // FOLLOWING AGAIN is the one way back to live detection (the Pet Den's reset, 2026-12-18): the pin
+  // is removed, not set to today's trio, so a later loadout swap is read again.
+  const follow = useCallback(() => {
+    setPins(withoutClassPin(pins, who, me))
+  }, [pins, setPins, who, me])
 
-  const classes = pinned ?? detected
-  const offer = pinned !== null && detected.length > 0 && !sameClasses(pinned, detected) ? detected : null
-  return { classes, detected, following: pinned === null, offer, set, adopt }
+  const { classes, following, offer } = readClassPin(pins, who, detected)
+  return { classes, detected, following, offer, set, adopt, follow }
 }

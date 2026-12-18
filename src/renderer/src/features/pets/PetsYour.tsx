@@ -4,7 +4,10 @@
 // a week old wears a warning chip (owner, 2026-12-05: less text on the face, the commands stand out).
 
 import { useMemo, type JSX } from 'react'
-import { Box, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { Box, Link, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { CLASS_ABBRS, MAX_COMBO_SLOTS } from '@shared/classCombo'
+import { classDisplayName } from '@shared/spellLevels'
+import ChipMultiSelect from '../../components/ChipMultiSelect'
 import { PET_FAMILIES, PET_SLOT_BONUS, PET_SLOTS_MAX, petSlotCount } from '@shared/pets/petFacts'
 import { petNotes, petUse, type PetWornRow } from '@shared/pets/petPlan'
 import { petCheckStale, togglePetType } from '@shared/pets/petSetup'
@@ -85,22 +88,58 @@ function SlotLine({ d }: { d: PetsData }): JSX.Element {
 
 /**
  * Which classes the class rule used; when the loadout was seen is the hover (owner, 2026-12-05:
- * "Your loadout: WAR/MNK/SHM      To update type /who", the date in the hover).
+ * "Your loadout: WAR/MNK/SHM      To update type /who", the date in the hover). Since 2026-12-18
+ * (Malkil: "allow the user to override their character's classes by selecting them manually") the
+ * classes are a picker holding a loadout's three: a pick is kept for this character and read by the
+ * Pet Den only, "Classes set by hand" says so while it is on, the detected loadout stays in view, and
+ * "Use detected classes" goes back to it. With no character known there is nothing to keep it under,
+ * so the line shows the detected classes as before.
  */
 function LoadoutLine({ d }: { d: PetsData }): JSX.Element {
-  const seen = d.mine.length === 0
+  const seen = d.detected.length === 0
     ? 'Not seen yet: items your classes wear count for the pet once the app has seen your loadout'
     : d.mineSince !== null ? `Loadout seen ${stamp(d.mineSince)}` : 'When the loadout was seen is not known'
+  const detected = d.detected.length ? d.detected.join(' / ') : 'not seen yet'
   return (
-    <Stack direction="row" sx={{ mb: 1, gap: 3, alignItems: 'baseline', flexWrap: 'wrap' }} data-testid="pets-classes">
-      <Tooltip title={seen}>
-        <Typography variant="body2" data-testid="pets-loadout">
-          <Box component="span" sx={{ color: 'text.secondary' }}>Your loadout: </Box>
-          <b>{d.mine.length ? d.mine.join('/') : 'not seen yet'}</b>
-        </Typography>
-      </Tooltip>
-      <Typography variant="body2" color="text.secondary">To update type <GameCommand cmd="/who" /></Typography>
-    </Stack>
+    <Box sx={{ mb: 1 }} data-testid="pets-classes">
+      <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', flexWrap: 'wrap', mb: 0.75 }}>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }} data-testid="pets-loadout">Your loadout:</Typography>
+        {d.character === null ? (
+          <Typography variant="body2"><b>{d.mine.length ? d.mine.join('/') : 'not seen yet'}</b></Typography>
+        ) : (
+          <ChipMultiSelect
+            options={CLASS_ABBRS}
+            value={d.mine}
+            onChange={d.setClasses}
+            label={d.classesByHand ? 'Classes (set by hand)' : 'Classes (detected)'}
+            placeholder={d.classesByHand ? 'no classes' : 'not seen yet'}
+            optionLabel={classDisplayName}
+            max={MAX_COMBO_SLOTS}
+            minWidth={300}
+            testId="pets-class-pick"
+          />
+        )}
+        {d.classesByHand && (
+          <Tooltip title="The Pet Den reads the classes you picked, not the loadout the app detects. Only the Pet Den uses them.">
+            <TagChip variant="outlined" color="warning" label="Classes set by hand" data-testid="pets-classes-byhand" />
+          </Tooltip>
+        )}
+      </Stack>
+      <Stack direction="row" sx={{ gap: 3, alignItems: 'baseline', flexWrap: 'wrap' }}>
+        <Tooltip title={seen}>
+          <Typography variant="body2" data-testid="pets-classes-detected">
+            <Box component="span" sx={{ color: 'text.secondary' }}>Detected: </Box>
+            {detected}
+          </Typography>
+        </Tooltip>
+        <Typography variant="body2" color="text.secondary">To update type <GameCommand cmd="/who" /></Typography>
+        {d.classesByHand && (
+          <Link component="button" type="button" underline="hover" onClick={d.followDetected} sx={{ fontSize: 14, verticalAlign: 'baseline' }} data-testid="pets-classes-reset">
+            Use detected classes
+          </Link>
+        )}
+      </Stack>
+    </Box>
   )
 }
 
