@@ -33,7 +33,7 @@ import { CountChips, type CountChip } from './CountChips'
 import {
   cellText,
   cellTitle,
-  DEFAULT_HELD_COLUMNS,
+  defaultHeldColumns,
   filterHeld,
   HELD_COLUMN_LABEL,
   HELD_COLUMNS,
@@ -55,6 +55,7 @@ import type { PriceColumn } from '@shared/itemPrice'
 import { CURRENCY_LANE } from '@shared/currencyPlace'
 import { CURRENCY_COLUMNS, INVENTORY_COLUMNS, inventoryColumnLabel, inventorySortValue, isCurrencyColumn, readInventoryColumns, withCurrencyCells, type InventoryCol, type InventoryColumn } from './currencyColumns'
 import { CurrencyPasteBar } from './CurrencyPasteBar'
+import { LOADOUTS_COLUMN, LoadoutGearChip } from './LoadoutGear'
 import { useCurrencyItems } from './useCurrencyItems'
 
 /** Which columns the table draws: a display choice, kept across restarts. */
@@ -193,7 +194,7 @@ function useColumns(chosen: readonly HeldColumn[], keep: KeepMarks, setPrice: (n
   return useMemo(
     () => [
       NAME_COLUMN,
-      ...chosen.map((c) => (c === 'use' ? USE_COLUMN : isPriceColumn(c) ? priceColumn(c, setPrice) : textColumn(c))),
+      ...chosen.map((c) => (c === 'use' ? USE_COLUMN : c === 'loadouts' ? LOADOUTS_COLUMN : isPriceColumn(c) ? priceColumn(c, setPrice) : textColumn(c))),
       {
         id: 'mark' as const,
         label: HELD_COLUMN_LABEL.mark,
@@ -226,22 +227,26 @@ const USE_TITLE: Partial<Record<UseFilter, string>> = {
   none: 'Its wiki page gives it no quest, recipe, effect or slot',
   nopage: 'The wiki pages this app has do not include it',
   keep: 'Items you marked Keep',
-  junk: 'Items you marked Junk. The app never sells or destroys anything'
+  junk: 'Items you marked Junk. The app never sells or destroys anything',
+  loadout: 'Items a remembered loadout had equipped in its last export'
 }
 
-function useChips(view: HeldView, judged: boolean): { places: CountChip[]; uses: CountChip[] } {
+/** `loadouts`: a remembered loadout exists, so its button shows (fork #43). */
+function useChips(view: HeldView, judged: boolean, loadouts: boolean): { places: CountChip[]; uses: CountChip[] } {
   return useMemo(() => {
-    const counted = (u: UseFilter): number | null => (judged || u === 'keep' || u === 'junk' ? (view.uses.get(u) ?? 0) : null)
+    const mine = (u: UseFilter): boolean => u === 'keep' || u === 'junk' || u === 'loadout'
+    const counted = (u: UseFilter): number | null => (judged || mine(u) ? (view.uses.get(u) ?? 0) : null)
     const chip = (u: UseFilter, label: string): CountChip => ({ id: u, label, count: counted(u), title: USE_TITLE[u] })
     return {
       places: view.places.map((p) => ({ id: p.id, label: placeName(p.id), count: p.count })),
-      uses: [...ITEM_USES.map((u) => chip(u, ITEM_USE_LABEL[u])), chip('keep', 'Marked keep'), chip('junk', 'Marked junk')]
+      uses: [...ITEM_USES.map((u) => chip(u, ITEM_USE_LABEL[u])), chip('keep', 'Marked keep'), chip('junk', 'Marked junk'), ...(loadouts ? [chip('loadout', 'Equipped in a loadout')] : [])]
     }
-  }, [view, judged])
+  }, [view, judged, loadouts])
 }
 
 export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpenLoot: (item: string) => void }): JSX.Element {
-  const { items: held, ready, exported, judged, keep, setPrice } = useHeldItems()
+  const { items: held, ready, exported, judged, keep, setPrice, gear } = useHeldItems()
+  const remembered = gear.state.loadouts.length > 0
   // the currency window's items and the tokens: a place of their own, counted everywhere (useCurrencyItems.ts)
   const currencies = useCurrencyItems()
   const items = useMemo(() => [...held, ...currencies.items], [held, currencies.items])
@@ -252,7 +257,8 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
   // The table's dragged widths: the table reads them, the Columns picker forgets them (one key, two readers in step).
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.inventory)
   const chosen = useMemo(() => readInventoryColumns(stored), [stored])
-  const picked = chosen ?? DEFAULT_HELD_COLUMNS
+  const fallback = defaultHeldColumns(remembered)
+  const picked = chosen ?? fallback
   const sort = useColumnSort(TABLE_SORT_KEYS.inventory, SORT)
   const scrollRef = useRef<HTMLDivElement>(null)
   const typed = useDeferredValue(query)
@@ -267,7 +273,7 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
     setPrice
   )
   const columns = useMemo(() => withCurrencyCells(itemColumns, picked.filter(isCurrencyColumn), currencies.never), [itemColumns, picked, currencies.never])
-  const chips = useChips(view, judged)
+  const chips = useChips(view, judged, remembered)
   useHistoryScroll('inventory', 'scroll', scrollRef, rows.length > 0)
   const open = useCallback((it: JudgedItem) => onOpenLoot(it.item), [onOpenLoot])
 
@@ -292,6 +298,7 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
             />
             <ClearFilters view="inventory" />
             <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 1 }}>
+              <LoadoutGearChip gear={gear} />
               <GearPicker
                 label="Columns"
                 testId="inventory-columns"
@@ -299,8 +306,8 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
                 options={INVENTORY_COLUMNS}
                 optionLabel={(c: InventoryColumn) => inventoryColumnLabel(c)}
                 chosen={chosen}
-                fallback={DEFAULT_HELD_COLUMNS}
-                resetLabel="Back to Used for, Where, Count, Vendor and Manual"
+                fallback={fallback}
+                resetLabel={remembered ? 'Back to Used for, Where, Count, Vendor, Manual and Equipped in' : 'Back to Used for, Where, Count, Vendor and Manual'}
                 toggle={(base, c) => toggleInOrder(INVENTORY_COLUMNS, base, c)}
                 onChange={(next) => setStored(next === null ? null : JSON.stringify(next))}
                 action={{ label: RESET_WIDTHS_LABEL, testId: 'inventory-reset-widths', disabled: !widths.resized, onClick: widths.resetAll }}

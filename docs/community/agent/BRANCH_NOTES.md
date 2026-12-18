@@ -11183,3 +11183,23 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   anything is stored (`<testId>-reset-widths`).
 - e2e: inventory-tab.e2e `stepResize` at 2300 px (drag Used for +200 and the Item's edge -300, reload, an arrow key, a
   double-click, the picker's reset back to the very same header widths, no sideways scroll).
+
+## What each loadout has equipped (2026-12-18, branch `loadout-gear-1218`, fork #43; requirements/inventory.md)
+
+- No game file holds a loadout's gear (checked read-only on the owner's install 2026-12-18): `<Name>_<server>_LO<n>.ini` is one
+  file per loadout with `[HotButtons*]`, `[Socials]`, `[SpellLoadouts]`, `[Combat] AutoSkillsLO<n>` and no item; the `UI_`
+  files hold window places (`[LoadoutWnd]`, `[BandolierWnd]`); the inventory export lists only what is worn now, one set of
+  equipment rows. `eqstr_us.txt` has no loadout-swap or loadout-name message. Which `_LO<n>.ini` was written last is not
+  proof of the loadout in play (the game writes them on its own schedule), so nothing reads it.
+- The rules: `shared/loadoutGear.ts`. Main keeps every export's worn slots as PENDING (`InventoryLoadResult.worn`, built by
+  `wornSnapshot` in `main/inventory/parseInventory.ts`, the one existing loader: `tests/ownedSeam.test.mts` caps who may call
+  `loadInventoryDump(`; `main/loadoutGear.ts noteInventoryGear` from session.ts `loadInventoryNow`). The renderer files each
+  (`useLoadoutGear` -> `loadoutGear:file`) once the combo module covers its time with a STATED loadout (`statedClassesAt`:
+  every slot one class, at least one from `/who` or a user correction, not `loadoutUncertain`). Filing is done once and kept
+  (`classes` on the stored loadout) because the combo intervals do not survive a log archive.
+- LAW: inference never files. A swap prints nothing, so an export after a silent swap would land on the old loadout, hide its
+  real gear, and let the player destroy what a loadout wears. Pending keeps 12, newest first.
+- Filing runs only while the Inventory tab is mounted (useHeldItems); pending exports wait in the store until then.
+- Store: settings key `loadoutGear` by `characterId`, additive (the `buffCastOn` precedent); push `loadoutGear:changed` to the
+  main window. A loadout's key is its sorted class set (`loadoutKey`); its label keeps the `/who` order of its newest export.
+- Tags match on `gearItemKey` (name with its ` +N`, ` +0` dropped, `*` and ` (Exaltation)` off). A socket row is never tagged.

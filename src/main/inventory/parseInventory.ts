@@ -25,6 +25,7 @@ import { flattenStorageSnapshots, mergeStorageSnapshots, type MovedRule, type St
 import { resolveInventoryBaseline, storagesCoveredBy } from '../../shared/outputs/baseline'
 import type { InventorySource } from '../../shared/outputs/baseline'
 import type { HeldCounts } from '../../shared/types'
+import { wornSnapshot, type GearSnapshot } from '../../shared/loadoutGear'
 
 export interface InventoryLoadResult {
   path: string
@@ -36,6 +37,8 @@ export interface InventoryLoadResult {
   loadedAt: string
   /** Exactly what gets persisted as `ProgressState.inventorySource` — path, mtime, baseline. */
   source: InventorySource
+  /** the dump's worn slots at the file's time, for what each loadout has equipped (fork #43, shared/loadoutGear.ts) */
+  worn: GearSnapshot
 }
 
 /**
@@ -103,6 +106,7 @@ export function loadInventory(
     counts: flattenStorageSnapshots(storages),
     storages,
     loadedAt: loaded.loadedAt,
-    source
+    source,
+    worn: wornSnapshot(loaded.dump, Date.parse(loaded.loadedAt))
   }
 }

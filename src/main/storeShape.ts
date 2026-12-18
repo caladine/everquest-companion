@@ -20,6 +20,7 @@ import type { GraphicsPrefs } from '../shared/graphicsPrefs'
 import type { BuffTrustPrefs } from '../shared/buffTrust'
 import type { BuffAllowPrefs } from '../shared/buffAllow'
 import type { CastOnMap } from '../shared/buffCastOn'
+import type { LoadoutGearStore } from '../shared/loadoutGear'
 import type { LogArchivePrefs } from '../shared/logArchive/prefs'
 import type { RespawnPrefs } from '../shared/respawn'
 import type { RespawnAlertSetting } from '../shared/respawnAlert'
@@ -287,6 +288,11 @@ export interface StoreShape {
    * like `buffAllow` above: absent reads as nothing remembered, which is the rule before it.
    */
   buffCastOn?: Record<string, CastOnMap>
+  /**
+   * What each class loadout has equipped, per character (fork #43; shared/loadoutGear.ts): the filed snapshots and the
+   * exports not filed yet. Additive and optional like `buffCastOn`: absent reads as nothing remembered.
+   */
+  loadoutGear?: LoadoutGearStore
   /**
    * Which mobs get a respawn clock, and the numbers the user typed for them (JOS-194;
    * shared/respawn.ts). ABSENT MEANS THE SHIPPED DEFAULT — no watches at all, because tracking is

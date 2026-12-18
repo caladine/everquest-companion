@@ -68,6 +68,7 @@ import { setAliasFollow, stopWatchingForQuietSwitch, watchForQuietSwitch } from 
 import { loadSlayer } from './outputs/slayer'
 import { setSlayer } from './storeSlayer'
 import { storagesBeforeRead } from './logArchive/exportKeepNow'
+import { noteInventoryGear } from './loadoutGear'
 // WHO OWNS THE WORLD RIGHT NOW (JOS-457). Every switch takes a turn and re-asks `owns()` after
 // every point it could have been suspended; a turn that has lost touches nothing shared and
 // returns. The whole argument — why a generation and not a queue or a mutex — is in that file.
@@ -602,6 +603,8 @@ function loadInventoryNow(ref: CharacterRef, why: 'startup' | 'watch'): void {
   // The buff engine's proc gate (upstream issue #69) reads the same dump through `buffTrust.define`
   // and has no such gap: the push goes out the moment the counts do.
   pushAppKnowledge('buffTrust.define')
+  // …and the export's worn slots, kept for the loadout in force at its time (fork #43, main/loadoutGear.ts).
+  noteInventoryGear(activeCharId(), res.worn)
   logInfo(
     `[everquest-companion] Inventory ${why === 'startup' ? 'loaded at startup' : 'auto-reloaded'}: ${res.path}`
   )

@@ -17,6 +17,8 @@ import { useGearOwnership } from '../gear/useGearOwnership'
 import { useEpicOwners } from '../quests/questEpicKeepData'
 import { heldItems, judge, namesToAsk, SOCKET_LANE, type HeldItem, type JudgedItem } from './heldItems'
 import { useKeepMarks, type KeepMarks } from './keepMarks'
+import { gearItemKey, type LoadoutTag } from '@shared/loadoutGear'
+import { useLoadoutGear, type LoadoutGearView } from './useLoadoutGear'
 
 const NO_ROWS: readonly CarryRow[] = []
 
@@ -61,6 +63,13 @@ function priced(it: JudgedItem, log: LogPrices, watch: BazaarWatchlist): JudgedI
   return { ...it, prices: { typed: typedPrice(watch, it.item), sales: log.sales.get(k) ?? [], vendor: log.vendor.get(k) ?? null, wiki } }
 }
 
+/** The remembered loadouts wearing it (fork #43); a socket's content is not worn, the item it is in is. */
+function worn(it: JudgedItem, tags: ReadonlyMap<string, readonly LoadoutTag[]>): JudgedItem {
+  if (it.lane === SOCKET_LANE) return it
+  const loadouts = tags.get(gearItemKey(it.name))
+  return loadouts === undefined ? it : { ...it, loadouts }
+}
+
 export interface HeldItemsState {
   items: readonly JudgedItem[]
   /** false until the export has been looked for */
@@ -72,6 +81,8 @@ export interface HeldItemsState {
   keep: KeepMarks
   /** sets or (null) takes off his price for one of the named item, in the Auction House watchlist */
   setPrice: (name: string, price: number | null) => void
+  /** what each remembered loadout has equipped (useLoadoutGear.ts) */
+  gear: LoadoutGearView
 }
 
 export function useHeldItems(): HeldItemsState {
@@ -86,6 +97,10 @@ export function useHeldItems(): HeldItemsState {
   const ah = useAuctionHouseSnap()
   const log = useMemo(() => logPrices(ah), [ah])
   const watch = useBazaarWatch()
-  const items = useMemo(() => held.map((it) => priced(judge(it, facts?.get(it.item), epics, keep.marks), log, watch.list)), [held, facts, epics, keep.marks, log, watch.list])
-  return { items, ready, exported: sheet !== null, judged: facts !== null && epics.size > 0, keep, setPrice: watch.setPrice }
+  const gear = useLoadoutGear()
+  const items = useMemo(
+    () => held.map((it) => worn(priced(judge(it, facts?.get(it.item), epics, keep.marks), log, watch.list), gear.tags)),
+    [held, facts, epics, keep.marks, log, watch.list, gear.tags]
+  )
+  return { items, ready, exported: sheet !== null, judged: facts !== null && epics.size > 0, keep, setPrice: watch.setPrice, gear }
 }
