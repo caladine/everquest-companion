@@ -10996,6 +10996,12 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   1280 only), AA class list 120, PoSky quest list 68, Buff timing stats 26, Alerts 10; Maps voidlings' wiki box 536.
   The ones not on `columnFit` (Leveling zone stats, Spellbook, Pet facts and exaltations, Buff stats, PoSky, Alerts)
   are the next step; re-measure after this branch first.
+- Pass 2 (branch `table-compact-2-1217`, not merged): the Spellbook is on `columnFit` (`SPELL_FIT`, measured over
+  the whole corpus at the tier and class picks, not the filtered rows, so typing moves no column; metrics at the area's
+  1.15 type, `SpellsTypography`). Its 11 columns still need ~1,450 px: at 1100 the table scrolls 630 px in its own box.
+  Fitting it means choosing columns (a picker like the Inventory tab's), an owner decision. Leveling zone stats, the
+  Pet facts and exaltation tables and Buff timing stats keep the browser's layout with tighter cell padding; the AA
+  grid's gap is 8 (`GAP_PX`). Alerts' 10 px: no descendant's box ends past the list, so not found by the probe.
 - Overlay list: one star list (`eq.overlays.favorites`), and Favorites only and the folds per place
   (`eq.overlays.<menu|page>.favoritesOnly`, `.folded`); Preferences shares the page's. Headers are `MenuItem`s so the
   menu's arrow keys reach them (`aria-expanded`); Favorites only is a `menuitemcheckbox` row in the menu and the

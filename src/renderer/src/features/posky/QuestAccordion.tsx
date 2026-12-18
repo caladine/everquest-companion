@@ -77,7 +77,7 @@ function ProgressBar({ q }: { q: QuestProgress }): JSX.Element {
   const pct = Math.round(q.ratio * 100)
   const color = pct === 0 ? 'inherit' : pct >= 100 ? 'success' : 'primary'
   return (
-    <Box sx={{ minWidth: 160 }}>
+    <Box sx={{ minWidth: 120 }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
           {q.haveCount}/{q.needCount} items
@@ -195,7 +195,9 @@ function QuestSummaryRow({
   onOpenLoot?: (item: string) => void
 }): JSX.Element {
   return (
-    <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+    // 8 px between the pieces (owner, 2026-12-17: "as SMALL and SHORT as possible"): at 16 the row was 68 px wider than
+    // the list at a 1100 px window. QuestItemChips' indent follows.
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       {/* Star + ignore lead every row, always visible — the quest-level
           controls the user could not find when the only star lived on an
           item row inside the expanded panel. */}
@@ -204,7 +206,7 @@ function QuestSummaryRow({
         <QuestIgnoreButton ignored={false} onToggle={onToggleIgnore} />
       </Stack>
       <Chip label={q.className} size="small" color="secondary" variant="outlined" sx={{ minWidth: 92 }} />
-      <Box sx={{ minWidth: 220 }}>
+      <Box sx={{ minWidth: 200 }}>
         <Typography variant="subtitle2">{q.name}</Typography>
         {q.reward && (
           <Typography variant="caption" sx={{ color: 'primary.main' }}>
@@ -264,7 +266,7 @@ function QuestItemChips({
 }): JSX.Element {
   return (
     // Indent tracks the header's leading columns (buttons + class chip).
-    <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap', pl: '164px' }}>
+    <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap', pl: '156px' }}>
       {[...q.items]
         .sort((a, b) => Number(isFavorite(b.name)) - Number(isFavorite(a.name)))
         .map((it) => {

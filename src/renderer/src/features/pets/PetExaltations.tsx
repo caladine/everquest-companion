@@ -54,7 +54,7 @@ function SocketCell({ it, s, petLevel, api }: CellProps): JSX.Element {
   // A pet copy's open socket: what sits in it can be set by hand (the check names no gems).
   const copy = it.cand.onPet && c.state !== 'closed' ? it.cand.sockets : undefined
   return (
-    <TableCell data-testid={`pets-exalt-socket-${s.kind}`} sx={{ fontSize: 12, minWidth: 140 }}>
+    <TableCell data-testid={`pets-exalt-socket-${s.kind}`} sx={{ fontSize: 12, minWidth: 120 }}>
       <Box sx={{ color: dim ? 'text.secondary' : 'text.primary' }}>
         {socketText(s)}
         {copy && <PetSocketNote at={{ item: it.cand.label, nth: copy.nth, kind: s.kind }} noted={c.state === 'noted' ? c : undefined} api={api} />}
@@ -77,7 +77,7 @@ function SocketsTable({ items, petLevel, api, testid = 'pets-exalt-sockets' }: {
   )
   return (
     <Box sx={{ overflowX: 'auto' }}>
-      <Table size="small" data-testid={testid}>
+      <Table size="small" data-testid={testid} sx={{ '& .MuiTableCell-root': { px: 1 } }}>
         <TableHead>
           <TableRow>
             {head('order', 'Pet slot', true)}
