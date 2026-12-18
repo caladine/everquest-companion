@@ -1,16 +1,22 @@
 // inventory/useHeldItems.ts — the Inventory tab's list, live: the newest export's rows through the owned seam
 // (the sheet's carry rows plus the collection book's pieces, as the Pet Den reads them; shared/owned.ts), what
-// main says each is for (`items:rowFacts`, asked once per name and kept for the window), the epic list and the
-// player's own marks.
+// main says each is for (`items:rowFacts`, asked once per name and kept for the window), the epic list, the
+// player's own marks, and what one is worth (shared/itemPrice.ts: his typed price from the Auction House watchlist,
+// his own Auction House sales and the merchants' offers from the log).
 
 import { useEffect, useMemo, useState } from 'react'
 import { collectionCarryRows } from '@shared/owned'
 import type { CarryRow } from '@shared/carryAll'
 import type { ItemRowFacts } from '@shared/itemUse'
+import { AUCTION_HOUSE_MODULE, type AuctionHouseSnap } from '@shared/auctionHouse'
+import type { BazaarWatchlist } from '@shared/bazaarWatch'
+import { itemPrice, logPrices, priceKey, typedPrice, type LogPrices } from '@shared/itemPrice'
+import { useModule } from '../../lib/useModule'
+import { useBazaarWatch } from '../bazaar/useBazaarWatch'
 import { useCharacterSheet } from '../character/useCharacterSheet'
 import { useGearOwnership } from '../gear/useGearOwnership'
 import { useEpicOwners } from '../quests/questEpicKeepData'
-import { heldItems, judge, namesToAsk, type HeldItem, type JudgedItem } from './heldItems'
+import { heldItems, judge, namesToAsk, SOCKET_LANE, type HeldItem, type JudgedItem } from './heldItems'
 import { useKeepMarks, type KeepMarks } from './keepMarks'
 
 const NO_ROWS: readonly CarryRow[] = []
@@ -48,6 +54,14 @@ function useFacts(items: readonly HeldItem[]): ReadonlyMap<string, ItemRowFacts>
   return missing.length === 0 || answered === items ? FACTS : null
 }
 
+/** One row's price; a socket's content has none, it goes with the item it is in. */
+function priced(it: JudgedItem, log: LogPrices, watch: BazaarWatchlist): JudgedItem {
+  if (it.lane === SOCKET_LANE) return it
+  const k = priceKey(it.item)
+  // The wiki's `merchant_value` is not in the committed item data yet (the page parser leaves it out), so no row has one.
+  return { ...it, price: itemPrice({ typed: typedPrice(watch, it.item), sales: log.sales.get(k) ?? [], vendor: log.vendor.get(k) ?? null, wiki: null }) }
+}
+
 export interface HeldItemsState {
   items: readonly JudgedItem[]
   /** false until the export has been looked for */
@@ -57,6 +71,8 @@ export interface HeldItemsState {
   /** false while main or the quest data has not said what the items are for */
   judged: boolean
   keep: KeepMarks
+  /** sets or (null) takes off his price for one of the named item, in the Auction House watchlist */
+  setPrice: (name: string, price: number | null) => void
 }
 
 export function useHeldItems(): HeldItemsState {
@@ -67,6 +83,9 @@ export function useHeldItems(): HeldItemsState {
   const facts = useFacts(held)
   const epics = useEpicOwners()
   const keep = useKeepMarks()
-  const items = useMemo(() => held.map((it) => judge(it, facts?.get(it.item), epics, keep.marks)), [held, facts, epics, keep.marks])
-  return { items, ready, exported: sheet !== null, judged: facts !== null && epics.size > 0, keep }
+  const ah = useModule<AuctionHouseSnap>(AUCTION_HOUSE_MODULE)
+  const log = useMemo(() => logPrices(ah), [ah])
+  const watch = useBazaarWatch()
+  const items = useMemo(() => held.map((it) => priced(judge(it, facts?.get(it.item), epics, keep.marks), log, watch.list)), [held, facts, epics, keep.marks, log, watch.list])
+  return { items, ready, exported: sheet !== null, judged: facts !== null && epics.size > 0, keep, setPrice: watch.setPrice }
 }

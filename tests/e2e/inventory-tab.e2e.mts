@@ -9,7 +9,9 @@
  *   - a place, a use, the search and Clear filters narrow the list and put it back;
  *   - Keep and Junk stay over a reload, press off again, and never open the item;
  *   - a picked column is drawn and stays; a row opens the item's page and Back returns;
- *   - Gear > Character's line opens the tab.
+ *   - Gear > Character's line opens the tab;
+ *   - the Price column reads the log's Auction House sale and merchant offers, and a price typed in a cell lands in
+ *     the Auction House watchlist (the rule: tests/itemPrice.test.mts).
  *
  * Run: `npm run test:e2e -- inventory-tab`. `EQ_E2E_SHOTS=<folder>` takes pictures; `EQ_E2E_INVENTORY=<file>`
  * lists another export instead (pictures only, no counts checked).
@@ -19,7 +21,7 @@ import { join } from 'node:path'
 import type { ElectronApplication, Page } from 'playwright-core'
 import { buildIfStale, check, countOf, dumpArtifacts, failures, reportRun, settle } from './appHarness.mjs'
 import { mainWindow } from './appWindow.mjs'
-import { launchOnFixture, stageFixture } from './logFixture.mjs'
+import { launchOnFixture, stageFixture, type FixtureLog } from './logFixture.mjs'
 
 const VIEW = '[data-testid="inventory-view"]'
 const ROW = '[data-testid="inventory-row"]'
@@ -49,13 +51,23 @@ const LISTED = 10
 
 let APP: ElectronApplication | null = null
 
-/** A picture of the hidden window (docs/community/agent/WORKFLOW.md, "Screenshots of the hidden app"). */
-async function shoot(p: Page, name: string): Promise<void> {
+const HOUR = 3_600_000
+
+/** What the log knows of prices: an Auction House sale of ten Spider Silk, and two merchants' offers. */
+function prices(log: FixtureLog): void {
+  const now = Date.now()
+  log.appendAt(new Date(now - 30 * HOUR), 'Your Auction House listing of Spider Silk x10 sold for 50 platinum. After commission, 47 platinum has been sent to your parcels.')
+  log.appendAt(new Date(now - 29 * HOUR), "Klok Koglin told you, 'I'll give you 2 gold per Spider Silk'", "Klok Koglin told you, 'I'll give you 1 platinum 5 gold for the Minotaur Blood.'")
+}
+
+/** A picture of the hidden window (docs/community/agent/WORKFLOW.md, "Screenshots of the hidden app"), at `width` x 860 when given. */
+async function shoot(p: Page, name: string, width?: number): Promise<void> {
   const dir = process.env.EQ_E2E_SHOTS
   if (dir === undefined || dir === '' || APP === null) return
   try {
     const win = await APP.browserWindow(p)
-    const b64 = await win.evaluate(async (w) => {
+    const b64 = await win.evaluate(async (w, size) => {
+      if (size !== undefined) w.setContentSize(size, 860)
       const b = w.getContentBounds()
       const rect = { x: 0, y: 0, width: b.width, height: b.height }
       for (const ms of [300, 300]) {
@@ -65,9 +77,9 @@ async function shoot(p: Page, name: string): Promise<void> {
       }
       w.webContents.invalidate()
       return (await w.webContents.capturePage(rect, { stayHidden: true })).toPNG().toString('base64')
-    })
+    }, width)
     mkdirSync(dir, { recursive: true })
-    writeFileSync(join(dir, `${name}.png`), Buffer.from(b64, 'base64'))
+    writeFileSync(join(dir, `${name}${width === undefined ? '' : `-${String(width)}`}.png`), Buffer.from(b64, 'base64'))
   } catch (err) {
     console.log(`shot ${name}: ${String(err)}`)
   }
@@ -134,6 +146,38 @@ async function stepMarks(p: Page): Promise<void> {
   check('pressed again the mark goes', off === 'Marked junk (0)', off)
 }
 
+/** The Price column: the log's sale and offers, and a price typed in place. */
+async function stepPrice(p: Page): Promise<void> {
+  const cell = (name: string) => rowOf(p, name).locator(at('inventory-price'))
+  const reads = (name: string, want: RegExp): Promise<string> => settle(() => cell(name).innerText(), (t) => want.test(t), { timeoutMs: 15_000 })
+  const silk = await reads('Spider Silk', /^5p\s*sold$/)
+  check("the sale beats the merchant's lower offer", /^5p\s*sold$/.test(silk), silk)
+  const blood = await reads('Minotaur Blood', /^1\.5p\s*vendor$/)
+  check("a merchant's offer, with no sale", /^1\.5p\s*vendor$/.test(blood), blood)
+  check('no price, nothing drawn', (await cell('Spacious Rucksack').innerText()).trim() === '')
+  await shoot(p, '4-price', 1100)
+  await shoot(p, '4-price', 1600)
+  const over = await p.$eval(at('inventory-list'), (el) => el.scrollWidth - el.clientWidth)
+  check('at 1600 the table needs no sideways scroll', over <= 0, String(over))
+  await cell('Bone Chips').click()
+  await p.fill(at('inventory-price-input'), '2.5k')
+  await shoot(p, '5-price-edit', 1100)
+  await p.keyboard.press('Enter')
+  const chips = await reads('Bone Chips', /^2,500p\s*yours$/)
+  check('a typed price is drawn as yours', /^2,500p\s*yours$/.test(chips), chips)
+  const hover = (await cell('Bone Chips').getAttribute('title')) ?? ''
+  check('the hover has the stack', hover.includes('27 of them: 67,500p'), hover)
+  const stored = await p.evaluate(async () => (await window.eq.getBazaarWatch()).entries.map((w) => `${w.item}|${String(w.tier)}|${String(w.price)}`))
+  check('…kept in the Auction House watchlist', stored.includes('Bone Chips|0|2500'), stored.join(', '))
+  await shoot(p, '6-price-typed', 1100)
+  await shoot(p, '6-price-typed', 1600)
+  await cell('Bone Chips').click()
+  await p.fill(at('inventory-price-input'), '9k')
+  await p.keyboard.press('Escape')
+  const kept = await reads('Bone Chips', /^2,500p\s*yours$/)
+  check('Escape leaves the price as it was', /^2,500p\s*yours$/.test(kept) && (await countOf(p, at('inventory-price-input'))) === 0, kept)
+}
+
 async function stepDoors(p: Page): Promise<void> {
   await rowOf(p, 'Crown of Rile').click()
   const title = await p.waitForSelector(at('loot-detail-title'), { timeout: 15_000 }).then((e) => e.textContent(), () => null)
@@ -175,6 +219,7 @@ async function main(): Promise<void> {
   const other = process.env.EQ_E2E_INVENTORY
   const log = stageFixture('e2e-copy.log', { inventory: 'Primitive_freeport-Inventory.txt' })
   writeFileSync(join(log.installDir, 'Primitive_freeport-Inventory.txt'), other === undefined ? DUMP : readFileSync(other))
+  if (other === undefined) prices(log)
   try {
     const launched = await launchOnFixture(log)
     APP = launched.app
@@ -185,7 +230,7 @@ async function main(): Promise<void> {
         if (m.type() === 'error') errors.push(m.text())
       })
       page.on('pageerror', (e) => errors.push(String(e)))
-      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepDoors] : [tour])
+      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepDoors] : [tour])
       check('no renderer console errors', errors.length === 0, errors.slice(0, 3).join(' | '))
       await dumpArtifacts(page, failures.length ? 'inventory-tab-FAIL' : 'inventory-tab-pass')
     } finally {

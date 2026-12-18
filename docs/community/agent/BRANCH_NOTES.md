@@ -11004,6 +11004,12 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   `questSides` drops zones and reads a Plane of Sky test's reward as a reward. A quest that only hands it out is not a use.
 - `Hoard <n>` is the `hoard` lane of `shared/carryAll.ts` since real exports showed it (base token, `Location` table). A row
   in a socket carries `socketOf`; the Inventory tab gives those a place of their own.
+- Price (2026-12-17, branch `inventory-price-1217`): the rule is `shared/itemPrice.ts itemPrice` (typed, else the higher
+  of his last Auction House sale and a merchant's offer, else the wiki, else nothing). ONE STORE for the typed price: the
+  Auction House watchlist (`BazaarWatch.price`, `withTypedPrice`), so a price typed on the Inventory tab makes a watch that
+  alerts on nothing (and shows under My watchlist); `MAX_WATCHES` went 300 to 1,000 for it. A merchant SALE is not a
+  price for one (its coin line names no count); the offer line is. Lookups key on `priceKey` (` +N` kept, ` +0` dropped).
+  The wiki leg is wired in the rule but empty: `itemLookupParse.ts` skips `|merchant_value` (about 1,500 pages carry it).
 
 ## Macros side by side (2026-12-16, branch `macros-side-by-side-1216`; requirements/macro-editor.md, fork #32)
 

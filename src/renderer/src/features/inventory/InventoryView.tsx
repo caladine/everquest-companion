@@ -48,6 +48,8 @@ import {
 import { ItemUseTags, tagPieces } from './ItemUseTags'
 import type { HeldMark, KeepMarks } from './keepMarks'
 import { useHeldItems } from './useHeldItems'
+import { PRICE_EXTRA, PRICE_WORD_PX, PriceCell } from './PriceCell'
+import { PRICE_SOURCE_WORD, priceText } from '@shared/itemPrice'
 
 /** Which columns the table draws: a display choice, kept across restarts. */
 const COLUMNS_KEY = 'eq.inventory.columns'
@@ -153,12 +155,27 @@ function MarkButtons({ it, keep }: { it: JudgedItem; keep: KeepMarks }): JSX.Ele
   )
 }
 
+/** What one is worth and where that came from; a click types his own price (PriceCell.tsx). */
+function priceColumn(setPrice: (name: string, price: number | null) => void): CarryColumn<JudgedItem, HeldCol> {
+  return {
+    id: 'price',
+    label: HELD_COLUMN_LABEL.price,
+    kind: 'number',
+    sortable: true,
+    size: 13,
+    align: 'right',
+    extra: PRICE_EXTRA,
+    cell: (it) => (it.price ? [{ text: priceText(it.price) }, { text: PRICE_SOURCE_WORD[it.price.source], size: PRICE_WORD_PX, pad: 4 }] : ''),
+    draw: (it) => <PriceCell it={it} onSet={setPrice} />
+  }
+}
+
 /** The table's columns for the picker's choice: the name, the chosen ones, then the marks. */
-function useColumns(chosen: readonly HeldColumn[], keep: KeepMarks): readonly CarryColumn<JudgedItem, HeldCol>[] {
+function useColumns(chosen: readonly HeldColumn[], keep: KeepMarks, setPrice: (name: string, price: number | null) => void): readonly CarryColumn<JudgedItem, HeldCol>[] {
   return useMemo(
     () => [
       NAME_COLUMN,
-      ...chosen.map((c) => (c === 'use' ? USE_COLUMN : textColumn(c))),
+      ...chosen.map((c) => (c === 'use' ? USE_COLUMN : c === 'price' ? priceColumn(setPrice) : textColumn(c))),
       {
         id: 'mark' as const,
         label: HELD_COLUMN_LABEL.mark,
@@ -173,7 +190,7 @@ function useColumns(chosen: readonly HeldColumn[], keep: KeepMarks): readonly Ca
         )
       }
     ],
-    [chosen, keep]
+    [chosen, keep, setPrice]
   )
 }
 
@@ -206,7 +223,7 @@ function useChips(view: HeldView, judged: boolean): { places: CountChip[]; uses:
 }
 
 export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpenLoot: (item: string) => void }): JSX.Element {
-  const { items, ready, exported, judged, keep } = useHeldItems()
+  const { items, ready, exported, judged, keep, setPrice } = useHeldItems()
   const [query, setQuery] = useFilterState('inventory', 'query', '')
   const [place, setPlace] = useFilterState<string | null>('inventory', 'place', null)
   const [use, setUse] = useFilterState<UseFilter | null>('inventory', 'use', null)
@@ -220,7 +237,7 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
   const here = place !== null && items.some((it) => it.lane === place) ? place : null
   const view = useMemo(() => filterHeld(items, { query: typed, place: here, use }), [items, typed, here, use])
   const rows = useMemo(() => sortByColumn(view.shown, sort.sort, heldSortValue, (it) => it.name), [view, sort.sort])
-  const columns = useColumns(chosen ?? DEFAULT_HELD_COLUMNS, keep)
+  const columns = useColumns(chosen ?? DEFAULT_HELD_COLUMNS, keep, setPrice)
   const chips = useChips(view, judged)
   useHistoryScroll('inventory', 'scroll', scrollRef, rows.length > 0)
   const open = useCallback((it: JudgedItem) => onOpenLoot(it.item), [onOpenLoot])
@@ -254,7 +271,7 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
                 optionLabel={(c) => HELD_COLUMN_LABEL[c]}
                 chosen={chosen}
                 fallback={DEFAULT_HELD_COLUMNS}
-                resetLabel="Back to Used for, Where and Count"
+                resetLabel="Back to Used for, Where, Count and Price"
                 toggle={(base, c) => toggleInOrder(HELD_COLUMNS, base, c)}
                 onChange={(next) => setStored(next === null ? null : JSON.stringify(next))}
               />
