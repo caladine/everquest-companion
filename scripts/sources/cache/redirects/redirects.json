@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-17T09:30:22.247Z",
+ "updatedAt": "2026-12-18T10:06:55.262Z",
  "redirects": [
   {
    "from": "1 Hand Blunt",
@@ -15962,12 +15962,20 @@
    "to": "Cultural Tradeskills: Dark Elf"
   },
   {
+   "from": "Teir`Dal Arcane Insignia",
+   "to": "Tier'Dal Arcane Insignia"
+  },
+  {
    "from": "Teir`Dal Chainmail",
    "to": "Cultural Tradeskills: Dark Elf"
   },
   {
    "from": "Teir`dal Forge",
    "to": "Forge"
+  },
+  {
+   "from": "Teir`Dal Priest Insignia",
+   "to": "Tier'Dal Priest Insignia"
   },
   {
    "from": "Teir`dal sai",

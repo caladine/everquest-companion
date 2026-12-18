@@ -1,6 +1,6 @@
 {{Kunark Era}}
 
-Tomar's Terrorfields is a zone in EverQuest Legends.
+Tomar's Terrorfields is a zone in EverQuest Legends which was previously known as [[Firiona Vie]] in the original EverQuest game.
 
 {|
 |rowspan="6" valign="top" width="160"| <div style='float:left;'>__TOC__</div>
@@ -31,10 +31,10 @@ Tomar's Terrorfields is a zone in EverQuest Legends.
 |Tomar's Terrorfields
 |-
 ! ''' [[Zone Spawn Timer]]: '''
-| @@RESPAWN_TIME@@
+| ~19 Minutes
 |-
 ! ''' Succor/Evacuate: '''
-| @@SUCCOR@@
+| (-2392, 1440) (Just outside gate to city)
 |-
 ! [[Recommended Levels and ZEM List|ZEM]] ''' Value:'''
 | @@ZEM@@
@@ -90,15 +90,23 @@ Tomar's Terrorfields is a zone in EverQuest Legends.
 
 == Dangers ==
 
-?
+Some areas are dense with hostiles. Random mobs throughout the zone can see through invisibility spells. 
 
 == Benefits ==
 
-?
+This zone provides a large number of creatures to hunt from. The Drolvarg own the island alternately known as "Firiona Vie", either in the past, future or another timeline.
 
 == Traveling To and From ==
 
-?
+The docks located at (-4400, 1400) do NOT have boats to take you to [[Timorous Deep]] and [[Butcherblock Mountains]] like they did in another time.
+
+To travel to [[Lake of Ill Omen]], follow the stream just west of the ramp to the mainland. This stream will take you into some hills and to the Lake at approximately (1290,3500). In the Lake the location is (1300, -4300).
+
+There are several zones to the [[Swamp of No Hope]] scattered across the northern edge of the forest.
+
+Zone Loc to [[Dreadlands]] is (299, 6010) but Tunnel Entrance is (-193, 3590)
+
+Zone Loc to [[Lake of Ill Omen]] is (1291, 3516)
 
 == What's in this zone? ==
 

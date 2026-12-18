@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-17T09:30:22.240Z",
+  "scrapedAt": "2026-12-18T10:06:55.251Z",
   "source": "eqlwiki.com — Category:Quests + quest subcategories + recentchanges delta (scripts/scrape-delta.mts)",
   "quests": [
     {
@@ -2374,7 +2374,8 @@
       ],
       "requiredItems": [
         "Gate Potion",
-        "Burning Essence of Rage"
+        "Burning Essence of Rage",
+        "Axe of Lost Souls"
       ],
       "expReward": true,
       "coin": "1000 platinum"
@@ -7218,11 +7219,13 @@
         },
         {
           "name": "Legion of Cabilis",
-          "up": true
+          "up": true,
+          "amount": 5
         },
         {
           "name": "Brood of Kotiz",
-          "up": true
+          "up": true,
+          "amount": 5
         },
         {
           "name": "Scaled Mystics",

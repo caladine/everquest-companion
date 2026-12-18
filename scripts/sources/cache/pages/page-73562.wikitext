@@ -91,13 +91,14 @@ These are required or useful components, but they are not ordinary mob-farming t
 {{CheckboxList}}
 * '''Wizard — [[Staff of the Four]] | '''
 ** Buy the potion called  [[Ro's Breath]] from  [[Dargon]], outside the shaman guild.
-*** Take the potion to [[Camin]] in [[Erudin]], receive potion back with the charge missing
-**** Hand the used potion to Dargon, who turns into Arantir Karondor. Hail him and receive the ring (note more than one wizard can hail Arantir after he has been triggered and each receive a ring).
-***** After Butcherblock
-***** Give [[Note to Arantir]] to [[Dargon]] to spawn [[Arantir Karondor]], then hail him. 
-***** Give him the [[Blue Crystal Staff]], [[Gnarled Staff]], and [[Staff of Gabstik]]. Receive a [[Magically Sealed Bag]].
-***** Give the [[Magically Sealed Bag]] to [[Solomen]], receive the [[Staff of the Four]]
+** Take the potion to [[Camin]] in [[Erudin]], receive potion back with the charge missing
+** Hand the used potion to Dargon, who turns into Arantir Karondor. Hail him and receive the ring (note more than one wizard can hail Arantir after he has been triggered and each receive a ring).
+* After Butcherblock
+** Give [[Note to Arantir]] to [[Dargon]] to spawn [[Arantir Karondor]], then hail him. 
+** Give him the [[Blue Crystal Staff]], [[Gnarled Staff]], and [[Staff of Gabstik]]. Receive a [[Magically Sealed Bag]].
+** Give the [[Magically Sealed Bag]] to [[Solomen]], receive the [[Staff of the Four]]
 {{End}}
+
 === [[Kithicor Forest]] ===
 {{CheckboxList}}
 * '''Magician — [[Orb of Mastery]] | Words of Magi'Kot'''

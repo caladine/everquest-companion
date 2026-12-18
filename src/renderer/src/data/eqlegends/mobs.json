@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-17T09:30:22.240Z",
+  "scrapedAt": "2026-12-18T10:06:55.251Z",
   "source": "eqlwiki.com — Category:NPCs/Named Mobs/Merchants/Raid Encounters ∪ embeddedin Template:Namedmobpage/MerchantPage, filtered to pages opening a mob template + recentchanges delta (scripts/scrape-delta.mts)",
   "mobs": [
     {
@@ -13684,7 +13684,7 @@
       "level": "29-33",
       "zones": [
         "Dreadlands",
-        "Firiona Vie"
+        "Tomar's Terrorfields"
       ],
       "drops": [
         "Lichenclover",
@@ -13871,7 +13871,7 @@
       "name": "a drolvarg savage",
       "level": "26",
       "zones": [
-        "Firiona Vie"
+        "Tomar's Terrorfields"
       ],
       "drops": [
         "Canine",
@@ -13894,7 +13894,7 @@
       "name": "a drolvarg scavenger",
       "level": "26",
       "zones": [
-        "Firiona Vie"
+        "Tomar's Terrorfields"
       ],
       "drops": [
         "Scarlet Stone",
@@ -13921,7 +13921,6 @@
         "Drolvarg Teeth",
         "Captain Nealith's Brother"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -13989,7 +13988,7 @@
       "name": "a drolvarg snarler",
       "level": "32-36",
       "zones": [
-        "Firiona Vie",
+        "Tomar's Terrorfields",
         "Dreadlands"
       ],
       "drops": [
@@ -14011,9 +14010,6 @@
         "Splinted Bronze Cloak"
       ],
       "outOfEra": true,
-      "otherNames": [
-        "Drolvarg Snarler"
-      ],
       "factions": [
         "Pack of Tomar"
       ],
@@ -14023,6 +14019,9 @@
       "image": "npc_a_drolvarg_snarler.png",
       "relatedQuests": [
         "Drolvarg Teeth"
+      ],
+      "otherNames": [
+        "Drolvarg Snarler"
       ],
       "class": "Warrior"
     },
@@ -14070,10 +14069,12 @@
       ],
       "outOfEra": true,
       "factions": [
-        "Venril Sathir"
+        "Venril Sathir",
+        "Pack of Tomar"
       ],
       "factionAmounts": [
-        "-30"
+        "-3",
+        "5"
       ],
       "image": "npc_a_drolvarg_warlord.png",
       "relatedQuests": [
@@ -17376,7 +17377,7 @@
         "The Kromdul"
       ],
       "factionAmounts": [
-        "-30"
+        "-4"
       ],
       "image": "npc_a_forest_giant_verdant.png",
       "noImage": true,
@@ -24365,10 +24366,6 @@
         }
       ],
       "image": "npc_a_giant_wasp_warrior.jpg",
-      "notices": [
-        "delete",
-        "DNE"
-      ],
       "noImage": true,
       "class": "Warrior"
     },
@@ -25043,25 +25040,33 @@
       "page": "A glowing cliff golem",
       "eraTag": "Kunark",
       "name": "a glowing cliff golem",
-      "level": "55",
+      "level": "54",
       "zones": [
         "The Overthere"
       ],
       "drops": [
         "Chunk of Tynnonium"
       ],
+      "loc": [
+        {
+          "ns": 2809,
+          "ew": 1637,
+          "z": -49
+        }
+      ],
       "outOfEra": true,
       "factions": [
-        "Venril Sathir"
+        "Venril Sathir",
+        "Pack of Tomar"
       ],
       "factionAmounts": [
-        "-600"
+        "-600",
+        "-5"
       ],
       "image": "npc_a_glowing_cliff_golem.png",
       "relatedQuests": [
         "Crusader's Tests"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -29416,6 +29421,16 @@
         "10"
       ],
       "image": "npc_a_goblin_slavedriver.png",
+      "commonDrops": [
+        "Mt. Death Mineral Salts",
+        "Brick of Deathsteel Ore",
+        "Grinning Goblin Brew"
+      ],
+      "commonRarity": [
+        "Rare",
+        "Rare",
+        "Rare"
+      ],
       "class": "Warrior"
     },
     {
@@ -41447,8 +41462,8 @@
         "Ring of Scale"
       ],
       "factionAmounts": [
-        "-30",
-        "-30"
+        "-2",
+        "-"
       ],
       "image": "npc_a_mature_chromadrac.png",
       "noImage": true,
@@ -43099,10 +43114,6 @@
         "High Quality Cat Pelt"
       ],
       "image": "npc_a_mountain_lion.png",
-      "notices": [
-        "delete",
-        "DNE"
-      ],
       "class": "Warrior"
     },
     {
@@ -58226,10 +58237,6 @@
         "High Quality Cat Pelt"
       ],
       "image": "npc_a_small_mountain_lion.png",
-      "notices": [
-        "delete",
-        "DNE"
-      ],
       "class": "Warrior"
     },
     {
@@ -67365,8 +67372,8 @@
         "Ring of Scale"
       ],
       "factionAmounts": [
-        "-30",
-        "-30"
+        "-1",
+        "-"
       ],
       "image": "npc_a_wurm.png",
       "noImage": true,
@@ -71667,7 +71674,8 @@
       "loc": [
         {
           "ns": 2488,
-          "ew": 1930
+          "ew": 1930,
+          "z": -49
         }
       ],
       "outOfEra": true,
@@ -71683,7 +71691,6 @@
       "relatedQuests": [
         "Crusader's Tests"
       ],
-      "noImage": true,
       "class": "Shaman"
     },
     {
@@ -85973,7 +85980,6 @@
         "10"
       ],
       "image": "npc_arch_duke_latol.png",
-      "noImage": true,
       "class": "Shadow Knight"
     },
     {
@@ -86005,7 +86011,6 @@
         "Crusader's Tests#Crusader's Test of the Lord (#7)",
         "Trooper Scale Armor Quests"
       ],
-      "noImage": true,
       "class": "GM Shadow Knight"
     },
     {
@@ -87331,7 +87336,7 @@
       "page": "Atrox Protector",
       "eraTag": "Kunark",
       "name": "Atrox Protector",
-      "level": "?",
+      "level": "59",
       "zones": [
         "Karnor's Castle - Solo"
       ],
@@ -87616,7 +87621,6 @@
       "relatedQuests": [
         "Cleric Epic Quest"
       ],
-      "noImage": true,
       "class": "Wizard"
     },
     {
@@ -93401,6 +93405,9 @@
         "None"
       ],
       "image": "npc_Bizzzzt.png",
+      "commonDrops": [
+        "Symbol of Marr"
+      ],
       "class": "Warrior"
     },
     {
@@ -93625,6 +93632,10 @@
       "level": "25",
       "zones": [
         "Swamp of No Hope"
+      ],
+      "drops": [
+        "Swamp Leather Tunic",
+        "Swamp Leather Wristbands"
       ],
       "loc": [
         {
@@ -94413,6 +94424,12 @@
         "Trakanasaur Hide Leggings",
         "Trakanasaur Hide Tunic"
       ],
+      "loc": [
+        {
+          "ns": 1620,
+          "ew": 2847
+        }
+      ],
       "outOfEra": true,
       "image": "npc_bloodeye.jpg",
       "noImage": true,
@@ -94453,6 +94470,11 @@
       "level": "23",
       "zones": [
         "Swamp of No Hope"
+      ],
+      "drops": [
+        "Swamp Leather Boots",
+        "Swamp Leather Gorget",
+        "Swamp Leather Tunic"
       ],
       "loc": [
         {
@@ -100091,7 +100113,9 @@
         "Words of Derivation",
         "Words of Materials",
         "Words of Reviviscence",
-        "Words of the Element"
+        "Words of the Element",
+        "Bone Chips",
+        "Rusty Weapons"
       ],
       "commonRarity": [
         "2.5%",
@@ -100111,7 +100135,9 @@
         "1.3%",
         "1.3%",
         "1.3%",
-        "1.3%"
+        "1.3%",
+        "Uncommon",
+        "Rare"
       ],
       "relatedQuests": [
         "Monk Shackle Quests"
@@ -112945,6 +112971,7 @@
       "page": "Crypt Guardian",
       "eraTag": "Classic",
       "name": "Crypt Guardian",
+      "level": "60",
       "zones": [
         "Nektropos Castle"
       ],
@@ -115924,7 +115951,8 @@
       ],
       "drops": [
         "Emerald",
-        "Deadeye Shortbow"
+        "Deadeye Shortbow",
+        "Swamp Leather Wristbands"
       ],
       "outOfEra": true,
       "factions": [
@@ -116525,8 +116553,7 @@
       "image": "npc_deep.png",
       "relatedQuests": [
         "Monk Epic Quest"
-      ],
-      "noImage": true
+      ]
     },
     {
       "page": "Deep Lava Basilisk",
@@ -126956,7 +126983,6 @@
         "10"
       ],
       "image": "npc_emperor_chottal.png",
-      "noImage": true,
       "class": "Necromancer"
     },
     {
@@ -127327,7 +127353,7 @@
       "page": "Enraged Pawbuster",
       "eraTag": "Kunark",
       "name": "Enraged Pawbuster",
-      "level": "?",
+      "level": "58",
       "zones": [
         "Karnor's Castle"
       ],
@@ -133053,7 +133079,9 @@
       "drops": [
         "Black Sapphire",
         "Crystallized Sulfur",
-        "Froglok Blood"
+        "Froglok Blood",
+        "Swamp Leather Cloak",
+        "Swamp Leather Gloves"
       ],
       "loc": [
         {
@@ -136091,6 +136119,10 @@
       "level": "?",
       "zones": [
         "Swamp of No Hope"
+      ],
+      "drops": [
+        "Swamp Leather Cloak",
+        "Swamp Leather Wristbands"
       ],
       "outOfEra": true,
       "factions": [
@@ -146039,7 +146071,10 @@
         "Swamp of No Hope"
       ],
       "drops": [
-        "Jasper"
+        "Jasper",
+        "Swamp Leather Gloves",
+        "Swamp Leather Shoulderpads",
+        "Swamp Leather Tunic"
       ],
       "loc": [
         {
@@ -146080,9 +146115,6 @@
           "ew": -1300
         }
       ],
-      "otherNames": [
-        "Grizzlenot"
-      ],
       "factions": [
         "Surefall Protected Animals",
         "Unkempt Druids",
@@ -146098,6 +146130,9 @@
       "image": "npc_grizzleknot.png",
       "relatedQuests": [
         "Totemic Breastplate"
+      ],
+      "otherNames": [
+        "Grizzlenot"
       ],
       "class": "Druid"
     },
@@ -146187,15 +146222,15 @@
       "merchant": true,
       "factions": [
         "Coalition of Tradefolk",
-        "Coalition of TradeFolk III",
+        "Coalition of Tradefolk Underground",
         "Knights of Truth",
         "Merchants of Qeynos"
       ],
       "factionAmounts": [
-        "-",
-        "-",
-        "-",
-        "-"
+        "-20",
+        "-20",
+        "-20",
+        "-15"
       ],
       "image": "npc_groflah_steadirt.png",
       "relatedQuests": [
@@ -165210,7 +165245,6 @@
         "10"
       ],
       "image": "npc_harbinger_freglor.png",
-      "noImage": true,
       "class": "Necromancer"
     },
     {
@@ -166709,7 +166743,7 @@
       "page": "Hierophant Oxyn",
       "eraTag": "Kunark",
       "name": "Hierophant Oxyn",
-      "level": "61",
+      "level": "70",
       "zones": [
         "East Cabilis"
       ],
@@ -166731,9 +166765,9 @@
       "image": "npc_hierophant_oxyn.png",
       "relatedQuests": [
         "Cursed Wafers",
-        "Shaman Skull Quests"
+        "Shaman Skull Quests",
+        "Crusader's Tests#Crusaders_of_Greenmist_(#8)"
       ],
-      "noImage": true,
       "class": "GM Shaman"
     },
     {
@@ -167683,6 +167717,12 @@
       "level": "55",
       "zones": [
         "Plane of Sky"
+      ],
+      "loc": [
+        {
+          "ns": 1356,
+          "ew": 613
+        }
       ],
       "factions": [
         "Inhabitants of Air"
@@ -173957,7 +173997,6 @@
         "Cleric Epic Quest"
       ],
       "raidTarget": true,
-      "noImage": true,
       "class": "Warrior",
       "raidZones": [
         "Burning Wood"
@@ -174298,7 +174337,6 @@
       "relatedQuests": [
         "Ranger Epic Quest"
       ],
-      "noImage": true,
       "class": "Necromancer"
     },
     {
@@ -174324,7 +174362,6 @@
       "relatedQuests": [
         "Ranger Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -184063,6 +184100,25 @@
         "Torch",
         "Tracker's Water Extractor"
       ],
+      "noImage": true,
+      "class": "Merchant"
+    },
+    {
+      "page": "Klok Greenscale",
+      "eraTag": "Kunark",
+      "name": "Klok Greenscale",
+      "zones": [
+        "Cabilis"
+      ],
+      "outOfEra": true,
+      "merchant": true,
+      "sells": [
+        "Heliotrope",
+        "Sandalwood",
+        "Sickle Leaf",
+        "Star Reach Clover"
+      ],
+      "image": "npc_klok_greenscale.png",
       "noImage": true,
       "class": "Merchant"
     },
@@ -196342,6 +196398,7 @@
       "page": "Lord Ollix Everling",
       "eraTag": "Classic",
       "name": "NPC Name",
+      "level": "65",
       "zones": [
         "Nektropos Castle"
       ],
@@ -207203,17 +207260,18 @@
           "ew": -1314
         }
       ],
-      "otherNames": [
-        "Mizr N'Mar"
-      ],
       "merchant": true,
+      "sells": [
+        "Rune of Fortune"
+      ],
       "image": "npc_mizr_n`mar.png",
       "relatedQuests": [
         "Coin of Tash (Tashania spell)",
-        "Incandescent Armor Quests"
+        "Incandescent Armor Quests",
+        "Beta Neutral"
       ],
-      "sells": [
-        "Rune of Fortune"
+      "otherNames": [
+        "Mizr N'Mar"
       ],
       "class": "Merchant"
     },
@@ -221684,7 +221742,6 @@
         "Shotglass",
         "White Wine"
       ],
-      "noImage": true,
       "class": "Merchant"
     },
     {
@@ -228274,6 +228331,7 @@
     {
       "page": "Retainer Ozval",
       "name": "Retainer Ozval",
+      "level": "65",
       "zones": [
         "Lake Nerius"
       ],
@@ -244485,11 +244543,11 @@
         "Freeport Militia"
       ],
       "factionAmounts": [
-        "-30",
-        "-30",
-        "-30",
-        "10",
-        "10"
+        "-20",
+        "-20",
+        "-100",
+        "15",
+        "15"
       ],
       "image": "npc_sir_edwin_motte.png",
       "relatedQuests": [
@@ -246083,6 +246141,13 @@
         "Tolan's Darkwood Boots",
         "Mrylokar's Gift",
         "Iksar Berserker Club"
+      ],
+      "loc": [
+        {
+          "ns": 87,
+          "ew": -546,
+          "z": -44
+        }
       ],
       "outOfEra": true,
       "image": "npc_skeletal_caretaker.png",
@@ -248373,7 +248438,11 @@
         "Blue Diamond",
         "Green Froglok Skin",
         "Rusty Dagger",
-        "Sapphire Necklace"
+        "Sapphire Necklace",
+        "Swamp Leather Boots",
+        "Swamp Leather Belt",
+        "Swamp Leather Gorget",
+        "Swamp Leather Tunic"
       ],
       "loc": [
         {
@@ -249596,29 +249665,24 @@
       ],
       "loc": [
         {
-          "ns": -1834,
-          "ew": -4368,
-          "pct": 16
+          "ns": 3700,
+          "ew": 2200
         },
         {
-          "ns": 3656,
-          "ew": 1039,
-          "pct": 16
+          "ns": 3625,
+          "ew": 1025
         },
         {
-          "ns": 2723,
-          "ew": 815,
-          "pct": 16
+          "ns": 3600,
+          "ew": 325
         },
         {
-          "ns": 2656,
-          "ew": 790,
-          "pct": 16
+          "ns": 2700,
+          "ew": 750
         },
         {
-          "ns": 3619,
-          "ew": 264,
-          "pct": 16
+          "ns": -2500,
+          "ew": 2500
         }
       ],
       "outOfEra": true,
@@ -249626,7 +249690,6 @@
       "relatedQuests": [
         "Beastlord Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -249639,15 +249702,31 @@
       ],
       "drops": [
         "Jarsath Battle Sword",
-        "Granite Face Grinder",
         "Blood Ember Bracer",
+        "Granite Face Grinder",
         "Spell: Manasink",
         "Gem of the Void"
       ],
       "loc": [
         {
-          "ns": 3670,
-          "ew": 1044
+          "ns": 3700,
+          "ew": 2200
+        },
+        {
+          "ns": 3625,
+          "ew": 1025
+        },
+        {
+          "ns": 3600,
+          "ew": 325
+        },
+        {
+          "ns": 2700,
+          "ew": 750
+        },
+        {
+          "ns": -2500,
+          "ew": 2500
         }
       ],
       "outOfEra": true,
@@ -249830,44 +249909,11 @@
       "zones": [
         "Trakanon's Teeth"
       ],
-      "drops": [
-        "Flawless Aquamarine",
-        "Onyx",
-        "Jasper",
-        "Emerald",
-        "Opal",
-        "Peridot",
-        "Black Pearl",
-        "Golden Pendant",
-        "Jade Ring",
-        "Pearl Ring",
-        "Pearl Earring",
-        "Crystallized Sulfur",
-        "Tears of Prexus",
-        "Glove of Rallos Zek",
-        "Flame of Vox",
-        "Breath of Ro (Item)",
-        "Rune of the Helix",
-        "Rune of Rathe",
-        "Words of the Psyche",
-        "Words of Bidding",
-        "Words of Obligation",
-        "Words of Seizure",
-        "Words of Collection (Caza)",
-        "Nilitim's Grimoire Pg. 300",
-        "Nilitim's Grimoire Pg. 35",
-        "Nilitim's Grimoire Pg. 352",
-        "Salil's Writ Pg. 153 (Right)",
-        "Salil's Writ Pg. 174 (Right)",
-        "Salil's Writ Pg. 288 (Left)",
-        "Rune of the Combine"
-      ],
       "outOfEra": true,
+      "image": "npc_spectral_keeper.png",
       "otherNames": [
         "Spectral Keepers"
       ],
-      "image": "npc_spectral_keeper.png",
-      "noImage": true,
       "class": "Wizard"
     },
     {
@@ -251125,7 +251171,8 @@
       ],
       "image": "npc_ssynthi.png",
       "relatedQuests": [
-        "Solusek's Flower"
+        "Solusek's Flower",
+        "Collect Drops of Shadow"
       ],
       "class": "Wizard"
     },
@@ -265656,11 +265703,11 @@
         "Ring of Scale"
       ],
       "factionAmounts": [
-        "-30",
-        "-30",
-        "-30",
-        "10",
-        "10"
+        "-1",
+        "-1",
+        "-2",
+        "5",
+        "5"
       ],
       "image": "npc_trolon_lightleer.png",
       "class": "Warrior"
@@ -268156,7 +268203,8 @@
       ],
       "image": "npc_trooper_mozo.png",
       "relatedQuests": [
-        "Bone Chips (Cabilis)"
+        "Bone Chips (Cabilis)",
+        "Bone Chips Field of Bone"
       ],
       "class": "Warrior"
     },
@@ -271498,6 +271546,9 @@
       ],
       "outOfEra": true,
       "image": "npc_name.png",
+      "relatedQuests": [
+        "Triumvirate Arte Quest"
+      ],
       "noImage": true,
       "class": "Wizard"
     },
@@ -274908,6 +274959,10 @@
       "level": "25",
       "zones": [
         "Swamp of No Hope"
+      ],
+      "drops": [
+        "Swamp Leather Skullcap",
+        "Swamp Leather Wristbands"
       ],
       "loc": [
         {
@@ -279004,6 +279059,37 @@
       "class": "Paladin"
     },
     {
+      "page": "Warder Cecilia",
+      "eraTag": "Kunark",
+      "name": "Warder Cecilia",
+      "level": "65",
+      "zones": [
+        "Skyfire Mountains"
+      ],
+      "drops": [
+        "None"
+      ],
+      "loc": [
+        {
+          "ns": 3011,
+          "ew": -3226,
+          "z": -148
+        }
+      ],
+      "outOfEra": true,
+      "factions": [
+        "Truespirit"
+      ],
+      "factionAmounts": [
+        "-"
+      ],
+      "image": "npc_warder_cecilia.png",
+      "relatedQuests": [
+        "Cleric Epic Quest"
+      ],
+      "class": "Warrior"
+    },
+    {
       "page": "Warder of Xalgoz",
       "eraTag": "Kunark",
       "name": "warder of Xalgoz",
@@ -282538,7 +282624,10 @@
         "Swamp of No Hope"
       ],
       "drops": [
-        "Mantrap Root"
+        "Mantrap Root",
+        "Swamp Leather Gloves",
+        "Swamp Leather Leggings",
+        "Swamp Leather Tunic"
       ],
       "outOfEra": true,
       "image": "npc_weeping_mantrap.png",
@@ -286615,6 +286704,10 @@
       "zones": [
         "Swamp of No Hope"
       ],
+      "drops": [
+        "Swamp Leather Mask",
+        "Swamp Leather Gorget"
+      ],
       "factions": [
         "The Forsaken",
         "Brood of Kotiz",
@@ -288692,7 +288785,6 @@
         "Cleric Epic Quest",
         "Bard Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {

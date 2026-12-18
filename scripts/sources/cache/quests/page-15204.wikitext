@@ -536,43 +536,42 @@ You say, 'Hail, Librarian Zimor'
 
 : Librarian Zimor says, 'Hail, citizen, I hope that you are here to assist, there is much to do! We are gathering Crusaders to make an assault on the Libraries of Chardok while the Animists of the Khati Sha are battling a different heinous foe.  The slave creations of Chardok have thrived in their sanctuary for too long.  The tomes and texts they have stolen to fill their library belong to us.  They are even rumored to have a text on the Sacred Khukri of Rile, the Greenmist.  If you see such a tome, you must bring it to me immediately.  May Cazic-Thule guide you!'
 
-'''Kill Loremaster Piza'Tak or Grand LoreMaster Di`Korr in Chardok library. Loot [[The History of the Greenmist]].'''
+Kill [[Loremaster Piza`tak]] or [[Grand LoreMaster Di`Korr]] in the [[Chardok]] raid library. Loot [[The History of the Greenmist]]. Go back to [[Cabilis]] and hand it to [[Librarian Zimor]].
 
-'''Hand The History of the Greenmist to Librarian Zimor.'''
-
-: Librarian Zimor looks disturbed as he examines the book. His hands tremble as he mouths the words on the ancient parchment pages. "This book may alter the reality you see before you, Klissar, "the scholar says as he continues to read the tome. "The information that has been waiting in this book may have been brought to us by your hand, but your fate has obviously been chosen by our Lord. Our mystics have conveyed a new vision to us in this most recent season. Please take this note to Hierophant Oxyn, while I continue to translate this tome." the Librarian hands you a note and turns his attention back to the book. 
+: Librarian Zimor looks disturbed as he examines the book.  His hands tremble as he mouths the words on the ancient parchment pages.  'This book may alter the reality you see before you, Mazirian, 'the scholar says as he continues to read the tome. 'The information that has been waiting in this book may have been brought to us by your hand, but your fate has obviously been chosen by our Lord.  Our mystics have conveyed a new vision to us in this most recent season.  Please take this note to Hierophant Oxyn, while I continue to translate this tome.' The Librarian hands you a note and turns his attention back to the book.
 
 <div class="facblock">
-* Your faction standing with [[Brood of Kotiz]] got better. 
-* Your faction standing with [[Legion of Cabilis]] got better. 
+* Your faction standing with [[Brood of Kotiz]] has been adjusted by 5.
+* Your faction standing with [[Legion of Cabilis]] has been adjusted by 5.
 </div>
 {{YouGainExperience}}
 
-'''You receive [[Note to Oxyn]], hand the Note from Zimor to [[Hierophant Oxyn]] whom is downstairs.'''
+'''You receive [[Note to Oxyn]].'''
 
-: Hierophant Oxyn takes the note and begins to howl into the air! "The visions are true! The new prophecy begins today, Crusader," the mystics growls with pleasure. He quickly turns and takes a bottle of murky liquid from one of his potion bags and hands it to you. "Take this and keep it safe. Our visions have told of this day. We have been able to learn of the metal of prophecy. This liquid will help us to locate it's true resting place! 
+Hand the Note to [[Hierophant Oxyn]] whom is downstairs in the [[Cabilis]] Shaman guild:
 
+: Hierophant Oxyn takes the note and begins to howl into the air!  'The visions are true! The new prophecy begins today, Crusader,' the mystic growls with pleasure.  He quickly turns and takes a bottle of murky liquid from one of his potion bags and hands it to you. 'Take this and keep it safe. Our visions have told of this day.  We have been able to learn of the metal of prophecy.  This liquid will help us to locate its true resting place!'
 {{YouGainExperience}}
 
 '''You receive a [[Bottle of Liquid Deklium]].'''
 
-You say ‘What is in this bottle of liquid?’ 
+You say, 'What is this bottle of liquid'
 
-: Heirophant Oxyn says "The bottle contains deklium in a liquid solution. The metal of prophecy has been determined to rest in a mass of living earth. Our scholars have written of a mass of ore that fell from the heavens. This ore was used in the creation of a blade of our father, Rile. We have been filled with visions of this blade. I have seen it in the hands of our Crusaders as they march towards the new age of Greenmist! Seek out the corrupted earth that guards the interlopers. We have an alchemist near there. He will be able to use the deklium to determine which golem contains the metal. Take care to go in force. I sense that there will be a battle. 
+: Hierophant Oxyn says, 'The bottle contains deklium in a liquid solution.  The metal of prophecy has been determined to rest in a mass of living earth.  Our scholars have written of a mass of ore that fell from the heavens.  This ore was used in the creation of the blade of our father, Rile.  We have been filled with visions of this blade.  I have seen it in the hands of our Crusaders as they march towards the new age of the Greenmist!  Seek out the corrupted earth that guards the interlopers. We have an alchemist near there.  He will be able to use the deklium to determine which golem contains the metal.  Take care to go in force.  I sense that there will be a battle.'
 
-'''Alchemist Granika is in The Overthere at location 2468, 1924, -48. '''
+Go to [[The Overthere]] and find [[Alchemist Granika]] in the northwest at location (2488, 1930, -49).
 
-You say ‘Hail Alchemist Granika’ 
+You say, 'Hail, Alchemist Granika'
 
-: Alchemist Granika says, 'If you were sent to me, show proof or be gone from my sight! 
+: Alchemist Granika says, 'If you were sent to me, show proof or begone from my sight.'
 
-'''Hand Alchemist Granika the Bottle of Liquid Deklium.'''
+Hand him the [[Bottle of Liquid Deklium]]:
 
-: Alchemist Granika says "If Heirophant Oxyn has sent this with you, I can assume that our visions were corect. The new age is calling us from the heavens. Prepare for battle. I will take this solution to the Outlander's gates and use it to reveal the location of the metal of prophecy. Should I not return, you will only need to find the creature that glows without the use of a torch. Deklium glows when it gets near the smallest trace of tynnomium. Prepare for battle, Crusader... I am off". 
+: Alchemist Granika says, 'If Hierophant Oxyn has sent this with you, I can assume that our visions were correct.  The new age is calling us from the heavens.  Prepare for battle.  I will take this solution to the ruined pyramid and use it to reveal the location of the metal of prophecy.  Should I not return, you will only need to find the creature that glows without the use of a torch.  Deklium glows when it gets near the smallest fleck of tynnonium.  Prepare for battle, Crusader... I am off!'
 
-'''[[A Glowing Cliff Golem]] spawns just inside the east exit of the Outpost. He and 5 skeletal guards walk straight out of the Outpost with the golem trailing, then form a defensive position with the golem in the rear. If you watch him for a moment, the golem will walk away from the other mobs and you can snag him easily by himself. Cliff Golem being Cliff Golem, expect a negative faction hit to Venril Sathir. Kill him and loot a [[Chunk of Tynnonium]].'''
+Granika despawns, and [[A Glowing Cliff Golem]] spawns just to the north. He paths a bit to the east and then waits. Cliff Golem being Cliff Golem, expect a negative faction hit to Venril Sathir. Kill him and loot a [[Chunk of Tynnonium]].
 
-'''Return to Cabilis and hand the Chunk of Tynnonium to Heirophant Oxyn.'''
+Return to [[Cabilis]] and hand the [[Chunk of Tynnonium]] to [[Hierophant Oxyn]]:
 
 : Heirophant Oxyn holds the ore in his hands and begins to chant. His eyes go white as he raises the chunk of ore above his head. He lowers his arms and shakes his head for a moment. His eyes return to their normal state as they focus on you. The shaman hands you the ore and says, 'Seek out the creator of Rile's blade. He is still on this plane. I have felt his torment. Take this note to Librarian Zimor. He learned a great deal from the tome and can instruct you further. Librarian Zimor says 'I am very glad you have returned. 
 
@@ -618,12 +617,12 @@ You say ‘Hail Alchemist Granika’
 
 * Kill [[Weaponsmith Ko`Zirr]] in Lake of Ill Omen. He's down the hall from the chancellor's room along with 3 imperial escorts.
 ** Loot [[Hammer of 1406]].
-* Kill [[An Apprentice Herbalist]] in Chardok lower caves.
+* Kill [[An Apprentice Herbalist]] or [[An Alchemist%60s Acolyte]] in Chardok lower caves.
 ** Loot the [[Greenish Metal Shard]].
 * Pick up [[Rile's Shattered Blade]] ("Shattered Blade of Rile") in Karnor's Castle. It is sitting on top of a large wooden box adjacent to the jail area where the Drovlarg Warlord spawns. (location 12 on the map) It looks like a dagger that's been dropped on the ground.
 * Kill [[Drusella Sathir]] in Howling Stones.
 ** Loot the [[Mirror of Self-loathing]].
-* In the necromancer guild in West Cabilis, purchase a parchment, and quill from Visar Glolith.
+* In the necromancer guild in West Cabilis, purchase a parchment, and quill from Visar Glolith. (2026-12-17: Visar does not stock this item, try Xylania Rainsparkle in Tox Forest. Unknown if she's on Heretics faction or one of the Erudin factions.)
 
 '''Head to Dalnir's Forge room, keep the room clear until [[a tormented tradesman]] spawns then hand him the Mirror of Self Loathing. He spawns The Haggle Baron Dalnir, the following text appears: '''
 

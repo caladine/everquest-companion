@@ -54,42 +54,42 @@ Pre-lootable: (Likely not required any more due to Kunark release on Dec 08, 202
 *[[Burning Essence of Rage]]
 
 {{CheckboxList}}
-*A Great Stride:
-:*Lake of Ill Omen (LoIO): Hail Keras McArik follow dialog receive Throwing Axe of the Spirit and Medal of Blood
+*A Great Stride (Lake of Ill Omen):
+:*Hail [[Keras McArik]] (-124, -3411, 240) and follow the dialog (/say great stride) to receive [[Throwing Axe of the Spirit]] and [[Medal of Blood]].  
 
-*Trial of Blood:
-:*LoIO: Give Lingering Axefall Throwing Axe of the Spirit receive Bore Axes of the Spirit x3, Impervious Bloodbeast will spawn a bit North
-:*Kill Impervious Bloodbeast loot Bloodbeast Tooth
-:*Give Keras McArik Bloodbeast Tooth and Medal of Blood receive McArik-Crafted Bandage x3 and Medal of Mirages
+*Trial of Blood (Lake of Ill Omen):
+:*Give [[Lingering Axefall]] (67, 2459, 202) the [[Throwing Axe of the Spirit]] to receive [[Bore Axes of the Spirit]].  
+:*Talk to [[Lingering Axefall]] to spawn [[Impervious Bloodbeast]] (/say defeat).  [[Lingering Axefall]] will follow you.  
+:*Kill [[Impervious Bloodbeast]] and loot [[Bloodbeast Tooth]].  Dont let Lingering die.  (If he does, wait for him to respawn and tell him "defeat" to try again.)  The Bloodbeast has an 800 dmg shield that is dispelled after 3 throws of the axe Lingering gives you.  
+:*Return to [[Keras McArik]] and give him the [[Bloodbeast Tooth]] and [[Medal of Blood]] to receive [[McArik-Crafted Bandage]] x3 and [[Medal of Mirages]]
 
 *Trial of the Mirages:
-:*LoIO: Follow dialog with Keras McArik receive Sealed Note for Mardic
-:*Field of Bone: Hail Mardic Crimsonsteel
-:*Give Mardic Crimsonsteel Sealed Note for Mardic and be ported to room with Berserkers Image
-:*Kill Berserkers Image loot Axe of Lost Souls. Say "Return" to return to Mardic Crimsonsteel
-:*Hail Mardic Crimsonsteel receive Image Essence
-:*LoIO: Give Keras McArik Medal of Mirages and Image Essence receive Medal of Strategy
+:*Lake of Ill Omen: Talk to [[Keras McArik]] to receive [[Sealed Note for Mardic]] (/say ready for this challenge)
+:*Field of Bone: Give [[Mardic Crimsonsteel]] (2103, 3637, -157) the [[Sealed Note for Mardic]] and he will port you to room
+:*Kill [[Berserker's Image]] and loot [[Axe of Lost Souls]]. /say return to leave the room.  
+:*Hail [[Mardic Crimsonsteel]] receive [[Image Essence]]
+:*Lake of Ill Omen:  Return to [[Keras McArik]] and give him the [[Medal of Mirages]] and [[Image Essence]] to receive the [[Medal of Strategy]]
 
 *Trial of Strategy:
-:*LoIO: Follow dialog with Keras McArik receive Note for Treanik
-:*Dagnors Cauldron: Give Treanik Ireblade Note for Treanik follow dialog
-:*Kill Praklion of the Cauldron loot Treaniks Tarnished Axe
-:*Give Treanik Ireblade Treaniks Tarnished Axe receive Bone Trinket
-:*LoIO: Give Keras McArik Bone Trinket and Medal of Strategy receive Medal of Fervid Rage
+:*LoIO: Talk to [[Keras McArik]] (/say strategize in battle) to receive the [[Note for Treanik]]
+:*Dagnors Cauldron: Give [[Treanik Ireblade]] ((-1600, 200) the [[Note for Treanik]] and follow dialog (/say sense of strategy).  
+:*Kill [[Praklion of the Cauldron]] (-550, -1500) loot [[Treaniks Tarnished Axe]].  Praklion will swim away at 70% and 30% and complete heal.  Let him and follow him to his new location to continue killing him.  
+:*Return to [[Treanik Ireblade]] and give her the [[Treaniks Tarnished Axe]] to receive a [[Bone Trinket]]
+:*LoIO: Return to [[Keras McArik]] and give him the [[Bone Trinket]] and [[Medal of Strategy]] to receive the [[Medal of Fervid Rage]]
 
 *Trial of Fervid Rage:
-:*LoIO: Follow dialog with Keras McArik
-:*Plane of Fear: Kill Ireblind Imp loot Burning Essence of Rage (a scareling > Enraged Imp (indifferent until attacked) > Ireblind Imp)
-:*LoIO: Give Keras McArik Burning Essence of Rage and Medal of Fervid Rage receive Medal of Hunting
+:*LoIO: Talk to [[Keras McArik]] (/say enraged essence)  *optional
+:*Plane of Fear: Kill [[A Scareling]] until a [[Enraged Imp]] spawns.  From the Enraged Imp death, an [[Ireblind Imp]] will spawn.  Kill it and loot [[Burning Essence of Rage]].
+:*LoIO: Return to [[Keras McArik]] and give him the [[Burning Essence of Rage]] and [[Medal of Fervid Rage]] to receive the [[Medal of Hunting]]
 
 *Trial of Hunting:
-:*LoIO: Follow dialog with Keras McArik receive McArik Reagent Bag
-:*Emerald Jungle: Kill Disease-Ridden Gorilla loot Decaying Liver
-:*Stonebrunt Mountains: Kill Gnashing Kobold loot Gnashing Kobold Paw
-:*Toxxulia Forest: Kill Reeking Skunk loot Scent Gland
-:*Procure [[Gate Potion]] (Alchemy)
-:*Combine Decaying Liver, Gnashing Kobold Paw, Scent Gland, and Potion in McArik Reagent Bag receive Bag of Image Essence Dust
-:*LoIO: Give Keras McArik Bag of Image Essence Dust and Medal of Hunting receive Medal of Mastery
+:*LoIO: Talk to [[Keras McArik]] to receive [[McArik Reagent Bag]] (/say must do)
+:*Emerald Jungle: Kill [[Disease-Ridden Gorilla]] (-1530, -90) for [[Decaying Liver]].  Roams.  PH is a tottering ape.  ~5 min respawn.
+:*Stonebrunt Mountains: Kill [[Gnashing Kobold]] (1900, 2350) for [[Gnashing Kobold Paw]].  PH is a kobold. ~5 min respawn.
+:*Toxxulia Forest: Kill [[Reeking Skunk]] for [[Scent Gland]]
+:*Purchase or make [[Gate Potion]] (Alchemy)
+:*Combine [[Decaying Liver]], [[Gnashing Kobold Paw]], [[Scent Gland]], and [[Gate Potion]] in [[McArik Reagent Bag]] to create [[Bag of Image Essence Dust]]
+:*LoIO: Return to [[Keras McArik]] and give him the [[Bag of Image Essence Dust]] and [[Medal of Hunting]] to receive [[Medal of Mastery]]
 
 *Trial of Mastery:
 :*LoIO: Follow dialog with Keras McArik

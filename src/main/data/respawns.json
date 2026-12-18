@@ -1,6 +1,6 @@
 {
  "source": "eqlwiki.com — |respawn_time on every page in the committed mob catalog",
- "scrapedAt": "2026-12-17",
+ "scrapedAt": "2026-12-18",
  "rows": [
   {
    "key": "a bandit",
@@ -3141,6 +3141,12 @@
    "page": "Wallin Slyfoot",
    "text": "6:40",
    "seconds": 400
+  },
+  {
+   "key": "warder cecilia",
+   "page": "Warder Cecilia",
+   "text": "15 minutes",
+   "seconds": 900
   },
   {
    "key": "warlord skargus",

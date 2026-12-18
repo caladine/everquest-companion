@@ -96,7 +96,7 @@ This section does not require completing the earlier section.
 * '''[[Hardened Mixture]] + [[Runecrested Bowl]] + [[Venril Sathir]] [[Pulsing Green Stone|Stone]] = [[Ancient Longsword]] = [[Swiftwind ]]'''
 ** Give the [[Hardened Mixture]] and [[Runecrested Bowl]] to Ella Foodcrafter, receiving a [[Softly glowing stone]].
 ** Slay [[Drusella Sathir]] in Karnor's Castle raid and loot a [[Pulsing Green Stone]].
-** Give [[Foloal Stormforest]] in [[Tomar's Terrorlands]] (in Dreadlands zone tunnel) the Pulsing Green Stone and Softly Glowing Stone, receiving a [[Warmly Glowing Stone]].
+** Give [[Foloal Stormforest]] in [[Tomar's Terrorfields]] (in Dreadlands zone tunnel) the Pulsing Green Stone and Softly Glowing Stone, receiving a [[Warmly Glowing Stone]].
 ** Give [[Telin Darkforest]] the [[Warmly Glowing Stone]] receiving an [[Ancient Longsword]].
 ** '''Check Below for How to Spawn Usbak the Old'''
 ** Hail [[Usbak the Old]] and give him the [[Ancient Longsword]] receiving a [[Refined Ancient Sword]].
