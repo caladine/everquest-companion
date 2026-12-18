@@ -8,8 +8,8 @@ import { Box } from '@mui/material'
 import type { ItemUse } from '@shared/itemUse'
 import { TagChip } from '../../lib/TagChip'
 import { EpicChip, QuestChip, SkyChip, TradeskillChip } from '../loot/KnowledgeBadge'
-import type { FitPiece } from '../../lib/columnFit'
 import { cellText, type JudgedItem } from './heldItems'
+import { TAG_WORDS } from './usedForCell'
 
 /** How many names a tag's hover lists before "+N more". */
 const LISTED = 10
@@ -70,18 +70,7 @@ export function ItemUseTags({ it }: { it: JudgedItem }): JSX.Element {
   )
 }
 
-const TAG_WORDS: Readonly<Record<Exclude<ItemUse, 'epic'>, string>> = { sky: 'PoSky', quest: 'quest', tradeskill: 'tradeskill', none: 'No known use', nopage: 'Not on the wiki' }
-
 /** Every tag of a row, for the hover of a cell too narrow for them all. */
 function tagWords(it: JudgedItem): string {
   return it.uses.map((u) => (u === 'epic' ? 'Epic' : TAG_WORDS[u])).join(', ')
-}
-
-/** A tag's drawn width beside its word: 6 px of padding a side and its border (lib/TagChip.tsx), and the 4 px gap. */
-const TAG_PAD_PX = 18
-
-/** The cell as the column fit measures it: each tag's word, its padding and the gap. */
-export function tagPieces(it: JudgedItem, epicWords: (it: JudgedItem) => string): readonly FitPiece[] {
-  if (it.uses.length === 0) return [{ text: cellText(it, 'use'), size: 12 }]
-  return it.uses.map((u) => ({ text: u === 'epic' ? epicWords(it) : TAG_WORDS[u], size: 11, pad: TAG_PAD_PX }))
 }

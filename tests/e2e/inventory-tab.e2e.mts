@@ -39,6 +39,7 @@ const DUMP = [
   'General 1-Slot2\tBone Chips\t13073\t7\t0',
   'General 1-Slot3\tMinotaur Blood\t4\t1\t0',
   'General 1-Slot4\tAn Item Nobody Wrote Down\t5\t1\t0',
+  'General 1-Slot5\tHead of Sir Edwin Motte\t8\t1\t0',
   'Bank1\tMinotaur Blood\t4\t3\t0',
   'Personal-Depot1\tSpider Silk\t13099\t40\t0',
   'Hoard 1\tSilken Strands\t6\t1\t0',
@@ -47,8 +48,8 @@ const DUMP = [
   'Equipment\tCloak of Flames\t7'
 ].join('\r\n')
 
-/** One row per name and place: the eleven rows above, less one (two stacks of Bone Chips are one). */
-const LISTED = 10
+/** One row per name and place: the twelve rows above, less one (two stacks of Bone Chips are one). */
+const LISTED = 11
 /** Everywhere: those, and the Currencies place's window rows and tokens (37 + 8; tests/e2e/inventory-currencies.e2e.mts). */
 const ALL = LISTED + 45
 
@@ -246,6 +247,50 @@ async function stepCurrencies(p: Page): Promise<void> {
   await p.click(at('inventory-place-Currencies'))
 }
 
+/** Every tag in the drawn Used for cells, and the ones cut: a chip past its cell's inner edge, or its label ellipsized;
+ *  and the Used for cells whose words are cut (wider than the cell). */
+async function usedForCut(p: Page): Promise<{ tags: string[]; cutTags: string[]; cutCells: string[] }> {
+  return p.$$eval(`${ROW} [data-testid="inventory-use"]`, (cells) => {
+    // no named helper in here: the bundler wraps one in `__name`, which the page does not have
+    const tags: string[] = []
+    const cutTags: string[] = []
+    const cutCells: string[] = []
+    for (const cell of cells) {
+      const box = cell.getBoundingClientRect()
+      const inner = box.right - parseFloat(getComputedStyle(cell).paddingRight)
+      for (const chip of Array.from(cell.querySelectorAll('.MuiChip-root'))) {
+        const label = chip.querySelector('.MuiChip-label')
+        const words = (chip.textContent ?? '').trim()
+        tags.push(words)
+        if (chip.getBoundingClientRect().right > inner + 0.5 || (label !== null && label.scrollWidth > label.clientWidth + 0.5)) cutTags.push(`${words} (${String(Math.round(box.width))} px)`)
+      }
+      if (cell.scrollWidth > cell.clientWidth + 1) cutCells.push(`${(cell.textContent ?? '').trim()} (${String(Math.round(box.width))} px)`)
+    }
+    return { tags, cutTags, cutCells }
+  })
+}
+
+/** USED FOR IS NEVER CUT (owner, 2026-12-17, at a wide window: "things are cut off"; the epic chip read "Necromancer
+ *  E...", a currency row "PoSky Plane ..."): at 1100 px every tag is whole and the defaults still need no sideways
+ *  scroll; at 1600 px nothing in the column is cut. Everywhere (the epic row) and Currencies pressed. */
+async function stepUsedFor(p: Page): Promise<void> {
+  for (const place of ['all', 'Currencies']) {
+    if (place === 'Currencies') await p.click(at('inventory-place-Currencies'))
+    for (const width of [1100, 1600]) {
+      await sized(p, width)
+      const w = await settle(() => widths(p), (x) => x.over <= 0, { timeoutMs: 5_000 })
+      const cut = await settle(() => usedForCut(p), (c) => c.tags.length > 0 && c.cutTags.length === 0, { timeoutMs: 5_000 })
+      console.log(`used for ${place} ${String(width)}: ${w.heads}; over ${String(w.over)}; ${String(cut.tags.length)} tags; cut cells ${cut.cutCells.join(' | ') || 'none'}`)
+      check(`${place} at ${String(width)}: no sideways scroll`, w.over <= 0, `${w.heads}; over ${String(w.over)}`)
+      check(`${place} at ${String(width)}: every tag in Used for is whole`, cut.tags.length > 0 && cut.cutTags.length === 0, cut.cutTags.join(' | '))
+      if (place === 'all') check(`${place} at ${String(width)}: the epic chip reads Necromancer Epic`, cut.tags.includes('Necromancer Epic'), cut.tags.join(', '))
+      if (width === 1600) check(`${place} at 1600: nothing in Used for is cut`, cut.cutCells.length === 0, cut.cutCells.join(' | '))
+      await shoot(p, `8-usedfor-${place === 'all' ? 'everywhere' : 'currencies'}`, width)
+    }
+    if (place === 'Currencies') await p.click(at('inventory-place-Currencies'))
+  }
+}
+
 async function stepDoors(p: Page): Promise<void> {
   await rowOf(p, 'Crown of Rile').click()
   const title = await p.waitForSelector(at('loot-detail-title'), { timeout: 15_000 }).then((e) => e.textContent(), () => null)
@@ -298,7 +343,7 @@ async function main(): Promise<void> {
         if (m.type() === 'error') errors.push(m.text())
       })
       page.on('pageerror', (e) => errors.push(String(e)))
-      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepCurrencies, stepDoors] : [tour])
+      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepCurrencies, stepUsedFor, stepDoors] : [tour])
       check('no renderer console errors', errors.length === 0, errors.slice(0, 3).join(' | '))
       await dumpArtifacts(page, failures.length ? 'inventory-tab-FAIL' : 'inventory-tab-pass')
     } finally {
