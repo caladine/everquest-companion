@@ -9,7 +9,7 @@ import itemsJson from '../src/main/data/items.json'
 import type { ItemDbFile } from '../src/main/itemsDb'
 import { buildGearIndex } from '../src/main/planner/gearIndex'
 import { eraUnconfirmed } from '../src/renderer/src/features/planner/plannerData'
-import { petStatPairs, petStats } from '../src/renderer/src/features/pets/petBisText'
+import { petStatPairs, petStats, petStatText } from '../src/renderer/src/features/pets/petBisText'
 import { canPlace, gearByKey, petWornRows, petPlan, planValue, storageCandidates, type PetCandidate, type PetPick } from '../src/shared/pets/petPlan'
 import type { PetMode } from '../src/shared/pets/petScore'
 import { petSetup } from '../src/shared/pets/petSetup'
@@ -179,6 +179,10 @@ test('the card words: the numbers the score reads, and the table pairs them', ()
     ['1H ratio', '-', '0.50', '\u22120.50', 'worn'],
     ['Haste', '-', '20%', '\u221220%', 'worn']
   ])
+  // A weapon worn in Hands shows its ratio, worded as the empty hand's (Malkil, 2026-12-18; Celestial Fists).
+  const fists = row('Celestial Fists', ['HANDS'], { DMG: 22, DELAY: 26, STR: 20 }, { skill: 'Hand to Hand' })
+  assert.deepEqual(petStats(fists, 'HANDS', 'damage', ctx).map((s) => [s.label, petStatText(s)]), [['1H ratio, in an empty hand', '0.85'], ['STR', '+20']])
+  assert.deepEqual(petStats(row('Gloves', ['HANDS'], { STR: 5 }), 'HANDS', 'damage', ctx).map((s) => s.label), ['STR'])
 })
 
 // ---- the real corpus --------------------------------------------------------------------------

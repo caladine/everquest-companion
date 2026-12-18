@@ -63,6 +63,7 @@ import { gearRatio, scaleGearRow } from '../../../../shared/planner/gearScale'
 import { withWornSocket } from '../../../../shared/planner/wornEffect'
 import { itemTierKey } from '../../../../shared/itemStats'
 import { handsRatio, type OffHand, type Swing } from '../../../../shared/planner/meleeModel'
+import { effectiveHands, handsWeaponLabel } from '../../../../shared/planner/handsWeapon'
 import type { PlannerInventoryHost } from '../../../../shared/planner/inventorySlots'
 import { gearHandedness } from '../../../../shared/planner/roleWeights'
 import { cellsForSlot, planSlotLabel, type EquipSlot, type PlanSlotId } from '../../../../shared/planner/types'
@@ -283,6 +284,35 @@ function bothHandsTitle(worn: ReturnType<typeof handsRatio>, mine: ReturnType<ty
 /** One place the dump says is worn (or bare), with the copy in it read at the slider. */
 export interface WornPlace extends EquippedCell {
   worn?: WornCell
+  /** a bare hand that swings the weapon worn in Hands (Celestial Fists; planner/handsWeapon.ts): that worn copy */
+  fromHands?: WornCell
+}
+
+/** The weapon block a hand takes from the weapon worn in Hands: DMG and delay only (its other stats stay worn whatever the hand holds). */
+function handsSwing(stats: GearStats): GearStats {
+  return { ...(stats.DMG === undefined ? {} : { DMG: stats.DMG }), ...(stats.DELAY === undefined ? {} : { DELAY: stats.DELAY }) }
+}
+
+/** What a place's worn side reads: its worn copy, or for a bare hand the Hands weapon's swing, or nothing. */
+function placeStats(place: WornPlace): GearStats | undefined {
+  if (place.worn !== undefined) return place.worn.row?.stats
+  const fists = place.fromHands?.row
+  return fists === undefined ? undefined : handsSwing(fists.stats)
+}
+
+/**
+ * A BARE HAND SWINGS THE WEAPON WORN IN HANDS (Malkil, 2026-12-18; `handsWeapon.effectiveHands`): the worn
+ * Hands copy when this hand is bare, open (no two-hander in the main hand) and Hands holds a weapon.
+ */
+function handsFor(cell: PlanSlotId, data: CompareInputs): WornCell | undefined {
+  if ((cell !== 'PRIMARY' && cell !== 'SECONDARY') || data.equipped.has(cell)) return undefined
+  const handsHost = data.equipped.get('HANDS')
+  if (handsHost === undefined) return undefined
+  const hands = wornCell(handsHost, data.byKey, data.state)
+  const mainHost = cell === 'SECONDARY' ? data.equipped.get('PRIMARY') : undefined
+  const main = mainHost === undefined ? undefined : wornCell(mainHost, data.byKey, data.state).row
+  const eff = effectiveHands({ primary: main, hands: hands.row })
+  return (cell === 'PRIMARY' ? eff.primary : eff.secondary).from === 'hands' ? hands : undefined
 }
 
 /** One way the hovered item could go on: one place, or both hands for a two-hander; and its table. */
@@ -308,7 +338,8 @@ export const IN_PLACE_OF = 'In place of'
  */
 export function placeCaption(place: WornPlace): { name: string; slot: string } {
   const slot = place.label.charAt(0) + place.label.slice(1).toLowerCase()
-  return { name: place.worn === undefined ? 'nothing' : wornName(place.worn), slot: ` · ${slot}` }
+  const bare = place.fromHands === undefined ? 'nothing' : handsWeaponLabel(wornName(place.fromHands))
+  return { name: place.worn === undefined ? bare : wornName(place.worn), slot: ` · ${slot}` }
 }
 
 /** What the choices are worked out from: the Gear tab's `GearCompareData`. */
@@ -331,7 +362,11 @@ export interface CompareInputs {
 export function compareChoices(row: GearRow, data: CompareInputs): CompareChoice[] {
   if (!data.ready || !data.hasDump) return []
   const cells = equippedCells(data.equipped, row.slots)
-  const place = (cell: EquippedCell): WornPlace => (cell.host === null ? cell : { ...cell, worn: wornCell(cell.host, data.byKey, data.state) })
+  const place = (cell: EquippedCell): WornPlace => {
+    if (cell.host !== null) return { ...cell, worn: wornCell(cell.host, data.byKey, data.state) }
+    const fromHands = handsFor(cell.cell, data)
+    return fromHands === undefined ? cell : { ...cell, fromHands }
+  }
   if (gearHandedness(row.skill) === '2h' && cells.some((c) => c.cell === 'PRIMARY')) {
     const hands = equippedCells(data.equipped, ['PRIMARY', 'SECONDARY']).map(place)
     return [choiceOf(row, hands, true, data.offHand)]
@@ -349,7 +384,7 @@ function choiceOf(row: GearRow, places: WornPlace[], twoHand: boolean, offHand?:
   const unknown = places.some((p) => p.worn !== undefined && p.worn.row === undefined)
   const same = !twoHand && places[0]?.host?.key === row.key
   if (unknown || same) return { places, same, unknown, twoHand, rows: [] }
-  const stats = places.map((p) => p.worn?.row?.stats)
+  const stats = places.map(placeStats)
   // In Ammo an item gives no stats (owner, 2026-12-13): the table reads an arrow's DMG only, which feeds the bow.
   if (!twoHand && places[0]?.cell === 'AMMO') return { places, same, unknown, twoHand, rows: gearCompareRows(ammoStats(row.stats), stats[0] === undefined ? undefined : ammoStats(stats[0])) }
   if (!twoHand) return { places, same, unknown, twoHand, rows: gearCompareRows(row.stats, stats[0]) }

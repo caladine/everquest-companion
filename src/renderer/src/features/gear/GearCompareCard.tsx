@@ -140,7 +140,7 @@ function ChoiceWorn({ choice, named }: { choice: CompareChoice; named: boolean }
     <>
       {choice.places.map((p) => (
         <Box key={p.cell} data-testid="gear-compare-worn" data-cell={p.cell} data-equipped={p.host?.key}>
-          <WornPart worn={p.worn} same={choice.same} label={named ? `Worn (${p.label}):` : 'Worn:'} />
+          <WornPart worn={p.worn} same={choice.same} label={named ? `Worn (${p.label}):` : 'Worn:'} fromHands={p.fromHands} />
         </Box>
       ))}
     </>

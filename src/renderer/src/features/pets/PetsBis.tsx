@@ -31,7 +31,8 @@ import { useGearIndex, useUpgradeState } from '../gear/gearData'
 import { EraFilterChip } from '../../components/EraFilterChip'
 import UpgradeSlider from '../gear/UpgradeSlider'
 import { useBisWishes } from '../gear/useBisWishes'
-import { petStatPairs, petStats, petStatText } from './petBisText'
+import { HANDS_WEAPON_WORDS, petStatPairs, petStats, petStatText } from './petBisText'
+import { isHandsWeapon } from '../../../../shared/planner/handsWeapon'
 import { NOTE_COLOR, PetCheck, PetModeToggle, PetsNavContext, SCORE_TIP } from './petsBits'
 import { useWhileShown } from './useWhileShown'
 import { usePetSheet } from './usePetSheet'
@@ -122,6 +123,7 @@ function PetCompare({ item, slot, worn, label, at }: { item: PetSheetItem; slot:
       <WornLines worn={worn} same={same} known={gear !== null} />
       <CompareLine label={`${label}:`} name={pairName(item)} score={item.score} />
       <PairLines item={item} at={at} />
+      {slot === 'HANDS' && isHandsWeapon(item.cand.row) && <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="pets-bis-hands-weapon">{HANDS_WEAPON_WORDS}</Typography>}
       {!same && pairs.length > 0 && <CompareTable rows={pairs} head={item.pair === undefined ? label : 'Primary'} against="On pet" />}
       {haste !== undefined && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{haste}</Typography>}
       {item.owned && <Typography variant="caption" sx={{ color: 'success.main' }}>{`You have one: ${item.cand.where}`}</Typography>}

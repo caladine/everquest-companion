@@ -24,6 +24,7 @@ import { cellValues, itemBudget, modelOffHand, type TierModel } from '@shared/pl
 import { sourceMob, sourceText } from '@shared/planner/sourceText'
 import { equipSlotOf, isAnyCell } from '@shared/planner/types'
 import { weaponSkillGap } from '@shared/planner/meleeModel'
+import { handsWeaponLabel } from '@shared/planner/handsWeapon'
 import { skillModParts, type SkillModBoard, type SkillModPart } from '@shared/planner/bisSkillMods'
 import { budgetText, capsLine, compareHints, compareRows, hasteNote, mainHandText, offHandText, plusNote, weaponSkillText, type CompareRow, type Tone } from './bisText'
 import { wornName, type WornCell } from './gearCompare'
@@ -151,8 +152,10 @@ function ratioHint(rows: readonly CompareRow[], cell: BisCell['cell'], model: Ti
 }
 
 /** The worn line: the copy in the place (name, tier, Amplification), or that the place is bare. The Gear tab's hover names the place in `label`. */
-export function WornPart({ worn, score, same, label = 'Worn:' }: { worn: WornCell | undefined; score?: number; same: boolean; label?: string }): JSX.Element {
-  if (worn === undefined) return <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="compare-worn-empty">{label === 'Worn:' ? 'Nothing worn here' : `${label} nothing worn there`} (from your last /outputfile inventory).</Typography>
+export function WornPart({ worn, score, same, label = 'Worn:', fromHands }: { worn: WornCell | undefined; score?: number; same: boolean; label?: string; fromHands?: WornCell }): JSX.Element {
+  // A bare hand swings the weapon worn in Hands (Celestial Fists; planner/handsWeapon.ts): say so, since its numbers fill the Worn column.
+  const swings = fromHands === undefined ? '' : `: it swings ${handsWeaponLabel(wornName(fromHands))}`
+  if (worn === undefined) return <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="compare-worn-empty">{label === 'Worn:' ? 'Nothing worn here' : `${label} nothing worn there`}{swings} (from your last /outputfile inventory).</Typography>
   return (
     <>
       <CompareLine label={label} name={wornName(worn)} score={score} />

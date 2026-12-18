@@ -234,3 +234,51 @@ test("several places: each caption names the worn copy it replaces, then the pla
     { name: 'Platinum Band', slot: ' · Finger 2' }
   ])
 })
+
+// ---- a bare hand swings the weapon worn in Hands (Malkil, 2026-12-18; planner/handsWeapon.ts) -------------
+
+const FISTS = gear('Celestial Fists', ['HANDS'], { STR: 20, HP: 100, DMG: 22, DELAY: 26, AC: 15 }, 'Hand to Hand')
+const SWORD = gear('Sword', ['PRIMARY', 'SECONDARY'], { DMG: 10, DELAY: 20 }, '1H Slashing')
+
+function fistInputs(hosts: PlannerInventoryHost[], extra: Partial<CompareInputs> = {}): CompareInputs {
+  const base = inputs(hosts, extra)
+  return { ...base, byKey: new Map([...base.byKey, [FISTS.key, FISTS], [SWORD.key, SWORD]]) }
+}
+
+test('CELESTIAL FISTS: a one-hander into a bare hand is weighed against the fists worn in Hands, labelled', () => {
+  const choices = compareChoices(SWORD, fistInputs([host(FISTS, 'HANDS'), host(WU, 'SECONDARY')]))
+  const primary = choices.find((c) => c.places[0].cell === 'PRIMARY')!
+  assert.equal(primary.places[0].fromHands?.name, 'Celestial Fists')
+  assert.equal(placeCaption(primary.places[0]).name, 'Celestial Fists (Hands)')
+  // Only the fists' DMG and delay: their STR, HP and AC stay worn whatever the hand holds.
+  assert.deepEqual(table(primary.rows), ['DMG 22 10 ' + MINUS + '12 worn', 'DELAY 26 20 ' + MINUS + '6 best', 'Ratio 0.85 0.50 ' + MINUS + '0.35 worn'])
+  // The Secondary holds Wu's Fist: its own weapon, the fists not read there.
+  const secondary = choices.find((c) => c.places[0].cell === 'SECONDARY')!
+  assert.equal(secondary.places[0].fromHands, undefined)
+  assert.equal(placeCaption(secondary.places[0]).name, "Wu's Fist of Mastery")
+})
+
+test('CELESTIAL FISTS: an empty off hand beside a one-hander swings the fists; beside a two-hander it is closed', () => {
+  const [, off] = compareChoices(SWORD, fistInputs([host(FISTS, 'HANDS'), host(WU, 'PRIMARY')]))
+  assert.equal(off.places[0].cell, 'SECONDARY')
+  assert.equal(off.places[0].fromHands?.name, 'Celestial Fists')
+  const [, closed] = compareChoices(SWORD, fistInputs([host(FISTS, 'HANDS'), host(BO_STAFF, 'PRIMARY')]))
+  assert.equal(closed.places[0].fromHands, undefined)
+  assert.equal(placeCaption(closed.places[0]).name, 'nothing')
+})
+
+test('CELESTIAL FISTS: a two-hander against both bare hands reads the fists in each, with a Both hands row', () => {
+  const offHand = offHandWeight(['MNK'], 50)
+  const [c] = compareChoices(BO_STAFF, fistInputs([host(FISTS, 'HANDS')], { offHand }))
+  assert.deepEqual(c.places.map((p) => p.fromHands?.name), ['Celestial Fists', 'Celestial Fists'])
+  assert.ok(table(c.rows).includes('Ratio 0.85 1.20 +0.35 best'), table(c.rows).join(' | '))
+  assert.ok(c.rows.some((r) => r.label === BOTH_HANDS_LABEL), 'the off hand swings the fists, so the Both hands row is drawn')
+})
+
+test('without a weapon in Hands a bare hand stays nothing', () => {
+  const gloves = gear('Gloves', ['HANDS'], { AC: 5 })
+  const data = fistInputs([host(gloves, 'HANDS')])
+  const [primary] = compareChoices(SWORD, { ...data, byKey: new Map([...data.byKey, [gloves.key, gloves]]) })
+  assert.equal(primary.places[0].fromHands, undefined)
+  assert.equal(placeCaption(primary.places[0]).name, 'nothing')
+})
