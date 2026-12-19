@@ -199,8 +199,9 @@ test('Lore Equipped: the pet wears one copy, so two copies never fill both hands
   assert.deepEqual(picks.map((p) => p.slot).sort(), ['PRIMARY', 'SECONDARY'])
 })
 
-test('LORE IS PER HOLDER: a copy you wear never keeps the pet from its own (owner, 2026-12-18)', () => {
-  // "lore pertains to the player and pet seperately, each can contain a single lore item themselves".
+test('LORE LIMITS WHAT IS EQUIPPED, per wearer: a copy you wear or hold never keeps the pet from its own (owner, 2026-12-18)', () => {
+  // "a player can have 1000 copies of a lore item, they just can't equip more than 1 on their character, and
+  // separately only 1 on the pet. 2 equipped total between the pet and player".
   // The pet's own copy and yours: the pet keeps one, and the copy on you is not counted against it.
   const FISTS = withExtra(row('Lore Fists', ['HANDS'], ['MNK', 'WAR'], { DMG: 20, DELAY: 20 }), { skill: 'Hand to Hand', flags: ['Lore Equipped'] })
   const onPet: PetCandidate = { ...cand(FISTS, 'On your pet'), onPet: true }
@@ -209,6 +210,10 @@ test('LORE IS PER HOLDER: a copy you wear never keeps the pet from its own (owne
   assert.equal(picks.filter((p) => p.cand.row.name === 'Lore Fists').length, 1, 'one copy on the pet')
   // Yours alone: the pet may take it too; nothing refuses a Lore item because you hold one.
   assert.equal(petPlan({ pool: [yours], slots: 4, mode: 'damage', ctx }).filter((p) => p.cand.row.name === 'Lore Fists').length, 1)
+  // You wear one and hold more in the bank: the pet takes one (its own limit), any of them; holding is no limit.
+  const banked = [cand(FISTS, 'Bank 1, slot 1'), cand(FISTS, 'Bank 1, slot 2')]
+  const fromBank = petPlan({ pool: [yours, ...banked], slots: 4, mode: 'damage', ctx }).filter((p) => p.cand.row.name === 'Lore Fists')
+  assert.equal(fromBank.length, 1, 'one on the pet, the rest stay yours')
 })
 
 test('haste does not add up: the highest worn haste counts', () => {

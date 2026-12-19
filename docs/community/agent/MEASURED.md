@@ -198,9 +198,9 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
   follows the weapon's ratio far more than its base damage. 10-22: fixes to that; pets gain mana
   from WIS and INT and HP from STA. 09-09: pets proc AoE spells again. 08-18: no secondary-only
   item beside a two-hander. 09-15: pets respect Lore Equipped.
-- **Lore is per holder (owner's game fact, 2026-12-18, trusted, not measured from a log):** "lore pertains to the
-  player and pet seperately, each can contain a single lore item themselves". A pet may wear one copy of a Lore item
-  while the player holds one too.
+- **Lore limits what is equipped, per wearer (owner's game fact, 2026-12-18, trusted, not measured from a log):** "a
+  player can have 1000 copies of a lore item, they just can't equip more than 1 on their character, and separately only
+  1 on the pet. 2 equipped total between the pet and player". The items read "Lore Equipped": holding has no limit.
 - **Pet procs, the owner's log (2026-11-14, measured):** an Animate Dead IV pet procced Winter's
   Roar (required level 30) 33 times in 21 minutes at 234, from a Shaman-only Garduk +10, while
   the owner was WAR/SHD/MNK. Spirit Strike (required level 35) fired once in two days. `Your

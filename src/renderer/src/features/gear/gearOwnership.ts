@@ -343,8 +343,8 @@ export function ownedCellTitle(o: GearOwnership): string {
   if (o.exaltations > 0) {
     parts.push(
       o.exaltations === 1
-        ? 'One (Exaltation) row names this item - that is the gem socketed into something, not a copy you can wear.'
-        : `${String(o.exaltations)} (Exaltation) rows name this item - those are gems socketed into other items, not copies you can wear.`
+        ? 'One (Exaltation) row names this item - that is the exaltation socketed into something, not a copy you can wear.'
+        : `${String(o.exaltations)} (Exaltation) rows name this item - those are exaltations socketed into other items, not copies you can wear.`
     )
   }
   if (o.lootedNotInDump) {

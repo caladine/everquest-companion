@@ -337,7 +337,7 @@ export default function ExaltationAuditPanel({
         {deity === null && (
           <Typography variant="caption" sx={{ color: 'text.disabled' }} data-testid="exaltation-deity-unknown">
             Deity is not checked yet: type <GameCommand cmd="/outputfile achievements" /> in game and this list will stop
-            offering gems your deity cannot use.
+            offering exaltations your deity cannot use.
           </Typography>
         )}
       </Stack>

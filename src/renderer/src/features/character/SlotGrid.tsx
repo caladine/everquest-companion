@@ -412,10 +412,10 @@ function Legend({
 }): JSX.Element | null {
   if (!sockets && !wishes) return null
   const parts: string[] = []
-  if (sockets && recommended) parts.push('Recommended layout: green goes in, red comes out. The padlock keeps a gem where it is.')
+  if (sockets && recommended) parts.push('Recommended layout: green goes in, red comes out. The padlock keeps an exaltation where it is.')
   else if (sockets)
     parts.push(
-      'Sockets: a filled chip names the effect socketed there (hover for the gem), a dimmed bare type is open and empty, "@+N" opens at that merge, red wants a swap, the padlock keeps a gem where it is.'
+      'Sockets: a filled chip names the effect socketed there (hover for the exaltation), a dimmed bare type is open and empty, "@+N" opens at that merge, red wants a swap, the padlock keeps an exaltation where it is.'
     )
   if (wishes) parts.push('Wish chips are your wish list - the Wish list tab has the route.')
   return (

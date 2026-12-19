@@ -18,7 +18,7 @@ const round1 = (n: number): string => (Math.abs(n) < 10 ? n.toFixed(1) : String(
 
 function Moves({ worn, mode }: { worn: WornAdvice[]; mode: PetMode }): JSX.Element {
   if (!worn.some((w) => w.best !== null)) {
-    return <Typography variant="body2" color="text.secondary">No worn gem you own adds more to the pet than what its items hold now.</Typography>
+    return <Typography variant="body2" color="text.secondary">No worn exaltation you own adds more to the pet than what its items hold now.</Typography>
   }
   return (
     <>
