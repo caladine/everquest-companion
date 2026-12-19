@@ -26,7 +26,10 @@ them; the by-hand commands stay here as the fallback.
 
 1. **Only on the owner's explicit word to make a GITHUB RELEASE, and his own request IS that word.**
    When his message asks for a release ("create a release", "cut a release", "release it", a
-   multi-step request that ends in a release), run the whole chain through the tag and the watched
+   multi-step request that ends in a release; and the nightly wrap-up, "get us finalized, so we can
+   do a release" with "close the issues ... and shut my computer down": owner, 2026-12-18, after an
+   agent read that as prep only, "Why was any of that I said suggesting otherwise? ... We do this every
+   night"), run the whole chain through the tag and the watched
    run WITHOUT a confirming question, even when he has gone (owner ruling, 2026-10-24: a release
    that stopped before the tag to ask "Publish GitHub release now?" sat unpublished for hours while
    he slept: "Why, i told you to do this and shut down?"). And never ask him "release now?"
