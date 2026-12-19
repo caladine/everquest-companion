@@ -29,6 +29,7 @@ import { useQuestMarkColors } from './questMarkColors'
 import { useGraphMarks } from './questMarksUi'
 import { useQuestPanelView } from './questPanelContext'
 import { useQuestGuideFocusKey } from './questGuideFocus'
+import { useWaysOnDone } from './QuestWayLines'
 
 export interface QuestGraphChartProps {
   graph: QuestGraph
@@ -167,7 +168,8 @@ function useKeepPlace(pane: RefObject<HTMLDivElement | null>, lay: QuestLayout):
 
 export const QuestGraphChart = memo(function QuestGraphChart(p: QuestGraphChartProps): JSX.Element {
   const { graph, width, grouped, next, colors: c } = p
-  const lay = useMemo(() => layoutQuestGraph(graph, { availWidth: width > 0 ? width - 2 : 1000, grouped, next }), [graph, width, grouped, next])
+  const waysOnDone = useWaysOnDone()
+  const lay = useMemo(() => layoutQuestGraph(graph, { availWidth: width > 0 ? width - 2 : 1000, grouped, next, waysOnDone }), [graph, width, grouped, next, waysOnDone])
   const order = useMemo(() => questTabOrder(lay), [lay])
   const pane = useRef<HTMLDivElement>(null)
   const boxes = useRef<HTMLDivElement>(null)

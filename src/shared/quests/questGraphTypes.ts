@@ -77,8 +77,10 @@ export type QuestNodeHow = 'Loot' | 'Buy'
 export interface QuestOtherWay {
   /** its step's key in the whole graph (`QuestGraph.full`) */
   key: string
-  /** "or kill Brother Zephyl or Brother Qwinn", "or do the quest, 5 of 12 steps done" */
+  /** "or kill Brother Zephyl or Brother Qwinn", "or give Small Lantern to Jyle Windshot (1 of 2 steps done)" */
   words: string
+  /** the same for a graph box (160 px a line): "or give 3 items to Denken Strongpick (4 steps)" */
+  brief: string
   /** "lowers Wolves of the North by 200", "faction hit unknown, /con first" */
   loss?: string
   /** tick keys: the pick that shows this way, and the picks it takes back */

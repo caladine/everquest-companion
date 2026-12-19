@@ -39,7 +39,7 @@ async function stepDefault(app: App, page: Page): Promise<Default> {
   // says it must say the same number, and the swap must add exactly those steps less the kill.
   const replaced = Number(/Replaces (\d+) quest steps/.exec(words)?.[1] ?? '0')
   check('the kill stands alone for the robe, and says what it replaces', words.startsWith('Kill Brother Zephyl') && replaced > 1 && words.includes('Faction hit unknown, /con first'), words)
-  check('the other way is on its box, with how far it is', new RegExp(`or do the quest, \\d+ of ${String(replaced)} done`).test(await text(page, `${KILL} ${OTHER}`)), await text(page, `${KILL} ${OTHER}`))
+  check('the other way is on its box, by its route, with how far it is', new RegExp(`^or .+ make Robe of the Lost Circle \\((\\d+ of ${String(replaced)} done|${String(replaced)} steps)\\)$`).test(await text(page, `${KILL} ${OTHER}`)), await text(page, `${KILL} ${OTHER}`))
   const note = await text(page, '[data-testid="quest-way-note"]')
   check('the steps bar says what is hidden, and has the button', note === `${String(replaced)} quest steps hidden: kill Brother Zephyl or Brother Qwinn for Robe of the Lost Circle insteadShow the quest steps`, note)
   check('the long way is not drawn', !(await has(page, nodeSel(ROBE))) && !(await has(page, nodeSel('q:Monk Headband Quests'))) && !(await has(page, nodeSel('q:Monk Sash Quests'))))
@@ -89,7 +89,7 @@ async function stepSwap(app: App, page: Page, { steps, replaced }: Default): Pro
   check('its button goes back', (await comes(page, KILL, true)) && (await stepsOf(page)) === steps)
   await page.click('[data-testid="quest-mode-list"]')
   const row = '[data-testid="quest-list-row"]'
-  check('the List has the same control beside the row', (await text(page, `[data-testid="quest-step-list"] ${OTHER}, ${OTHER}`)).startsWith('or do the quest') && !(await has(page, `${row}[data-key="${ROBE}"]`)))
+  check('the List has the same control beside the row', (await text(page, `[data-testid="quest-step-list"] ${OTHER}, ${OTHER}`)).includes(' make Robe of the Lost Circle (') && !(await has(page, `${row}[data-key="${ROBE}"]`)))
   await capture(app, page, 'ways-list-1300')
   await page.click(OTHER)
   check('and it works there', await comes(page, `${row}[data-key="${ROBE}"]`, true))

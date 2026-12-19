@@ -39,6 +39,8 @@ export interface QuestLayoutOptions {
   /** outer padding (14) and the widest column step (204) */
   pad?: number
   colMax?: number
+  /** finished steps keep their other ways' lines (Hide complete off; questOtherWays.ts `questWayLines`) */
+  waysOnDone?: boolean
 }
 
 export interface QuestLayoutNode {
@@ -166,8 +168,8 @@ function metrics(o: QuestLayoutOptions, cols: number): Metrics {
 export const WAY_LINE = 16
 
 /** Where a row's top is: rows are even, and a row holding a taller box pushes what is below it down by as much. */
-function rowTops(g: LayoutGraph, row: ReadonlyMap<string, number>): { extra: (n: LNode) => number; shift: (at: number) => number } {
-  const extra = (n: LNode): number => questWayLines(n, true).length * WAY_LINE
+function rowTops(g: LayoutGraph, row: ReadonlyMap<string, number>, keepDone: boolean): { extra: (n: LNode) => number; shift: (at: number) => number } {
+  const extra = (n: LNode): number => questWayLines(n, true, keepDone).length * WAY_LINE
   const tall = new Map<number, number>()
   for (const n of g.nodes) {
     const at = row.get(n.key) ?? 0
@@ -313,7 +315,7 @@ export function layoutQuestGraph(g: LayoutGraph, o: QuestLayoutOptions = {}): Qu
   const blocks = nextBlocks(links, (k) => placed.pass.get(passKey(k, g.maxDepth)) ?? placed.row.get(k), rows)
   const top = Math.max(0, -(blocks[0]?.top ?? 0))
   for (const b of blocks) b.top += top
-  const tall = rowTops(g, placed.row)
+  const tall = rowTops(g, placed.row, o.waysOnDone === true)
   const yOf = (row: number): number => m.PADT + row * m.RH + tall.shift(row - top)
   const nodes = g.nodes.map((n) => {
     const row = (placed.row.get(n.key) ?? 0) + top

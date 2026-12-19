@@ -2,7 +2,8 @@
 // 2026-12-16: "we just wasted time questing for the robe of the lost circle, only to find out, it's optional and we could
 // have just killed some dude for it"): how many steps this one replaces, what the other way is, and the press that shows
 // it. The same words on the graph's box, beside the List's row and in the step's panel; a pick is a tick of its own, so it
-// is kept per character and the overlay follows it.
+// is kept per character and the overlay follows it. With Hide complete off a done or had step keeps them (owner
+// 2026-12-18, the Warrior Epic done: "right but i have completed steps enabled"); with it on, done closes the choice.
 
 import type { JSX, MouseEvent } from 'react'
 import { Box, Button, Link } from '@mui/material'
@@ -10,6 +11,10 @@ import type { QuestGraph, QuestGraphNode } from '@shared/quests/questGraphTypes'
 import { questOptionalWords, questTakeWay, questWayLines, questWayNotes, type QuestWayLine } from '@shared/quests/questOtherWays'
 import { WAY_LINE } from '@shared/quests/questLayout'
 import { useQuestStepView } from './questStepContext'
+import { useQuestViewPrefs } from './questViewPrefs'
+
+/** Finished steps are drawn (Hide complete off), so theirs keep their other ways; the graph's layout reads the same. */
+export const useWaysOnDone = (): boolean => !useQuestViewPrefs().hideComplete
 
 type WayNode = Pick<QuestGraphNode, 'key' | 'ways' | 'optionalFor' | 'state'>
 
@@ -50,7 +55,7 @@ function Line({ n, l }: { n: WayNode; l: QuestWayLine }): JSX.Element {
 /** Under a graph box's three lines, a line each (questLayout.ts makes the box taller by as much). A press anywhere but on a
  *  way is the box's own: it opens the panel, where "or 3 others" has each of them. */
 export function QuestWayBoxLines({ n }: { n: WayNode }): JSX.Element | null {
-  const lines = questWayLines(n, true)
+  const lines = questWayLines(n, true, useWaysOnDone())
   if (lines.length === 0) return null
   return (
     <Box data-testid="quest-way-lines" sx={{ position: 'absolute', left: 8, right: 8, bottom: 5, fontSize: 11, lineHeight: `${String(WAY_LINE)}px`, pointerEvents: 'none', '& button': { pointerEvents: 'auto' } }}>
@@ -65,7 +70,7 @@ export function QuestWayBoxLines({ n }: { n: WayNode }): JSX.Element | null {
  *  enough when twelve steps went with it (owner 2026-12-16: "that is NOT obvious"). */
 export function QuestWayNotes({ graph }: { graph: QuestGraph }): JSX.Element | null {
   const { setTick, loading } = useQuestStepView()
-  const notes = questWayNotes(graph)
+  const notes = questWayNotes(graph, useWaysOnDone())
   if (notes.length === 0) return null
   return (
     <>
@@ -83,7 +88,7 @@ export function QuestWayNotes({ graph }: { graph: QuestGraph }): JSX.Element | n
 
 /** After a List row, on the same line. */
 export function QuestWayInline({ n }: { n: WayNode }): JSX.Element | null {
-  const lines = questWayLines(n)
+  const lines = questWayLines(n, false, useWaysOnDone())
   if (lines.length === 0) return null
   return (
     <Box component="span" data-testid="quest-way-lines" sx={{ display: 'inline-flex', flexWrap: 'wrap', columnGap: 1, fontSize: 12, '& > *': { overflow: 'visible' } }}>
@@ -96,7 +101,7 @@ export function QuestWayInline({ n }: { n: WayNode }): JSX.Element | null {
 
 /** In the step's panel, whole sentences. */
 export function QuestWayPanel({ n }: { n: WayNode }): JSX.Element | null {
-  const all = questWayLines(n)
+  const all = questWayLines(n, false, useWaysOnDone())
   if (all.length === 0) return null
   // the optional line is said in full above
   const lines = n.optionalFor === undefined ? all : all.slice(1)
