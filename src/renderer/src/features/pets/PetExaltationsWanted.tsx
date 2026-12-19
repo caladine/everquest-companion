@@ -3,8 +3,8 @@
 // the pet's sockets). The same picker, notes and steps as the Exaltation cleanup
 // (character/ExaltPlanSteps.tsx `WantedSection`); the plan is pets/petWanted.ts over the pet's open
 // Focus sockets; the list is the character's own pet list (`useWantedFocus('pet')`). Classes set by
-// hand on the Pet Den are read here too (owner, 2026-12-18, so the whole Pet Den agrees); your own
-// board's plan beside it (`spentByYou`) stays the Character tab's, on the detected loadout.
+// hand on the Pet Den are read here too (owner, 2026-12-18, so the whole Pet Den agrees), your own
+// board's plan beside it (`spentByYou`) included; the Character tab itself stays on the detected loadout.
 
 import { useContext, useMemo, type JSX } from 'react'
 import { Paper, Stack, Typography } from '@mui/material'
@@ -36,9 +36,10 @@ export function PetExaltationsWanted({ x, classes }: { x: PetExaltData; classes:
   const nav = useContext(PetsNavContext)
   const wish = useWantedWish(gear.rows, loadout)
   const say = effectSays(useDoesOf(gear.rows))
-  // Your own board's plan, so a gem it puts in your gear is not offered to the pet too.
+  // Your own board's plan, so an exaltation it puts in your gear is not offered to the pet too; read for the
+  // Pet Den's classes (the hand-set ones while set), like everything else on the tab.
   const { sheet } = useCharacterSheet()
-  const yours = useSocketAdvice(sheet, useExaltLocks(), useWantedFocus('you').list).plan
+  const yours = useSocketAdvice(sheet, useExaltLocks(), useWantedFocus('you').list, classes === null ? undefined : loadout).plan
   const spentByYou = useMemo(() => (yours?.placements ?? []).map((p) => p.gemName), [yours])
   const steps = useMemo(
     () => petWantedSteps({ items: x.items, gems: x.gems, rows: gear.rows, loadout, wanted: wanted.list, spentByYou }),

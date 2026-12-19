@@ -120,9 +120,14 @@ export function useDoesOf(rows: readonly GearRow[]): (effect: string) => string 
   return useCallback((effect: string) => does.get(effect.trim().toLowerCase()), [does])
 }
 
-export function useSocketAdvice(sheet: CharacterSheet | null, locks: ExaltLocks, wanted: readonly string[] = []): SocketAdviceState {
+/**
+ * `loadout` stands in for the detected one where a surface reads other classes: the Pet Den while its classes are set
+ * by hand (owner, 2026-12-18, so everything on the Pet Den follows them). The Character tab passes none.
+ */
+export function useSocketAdvice(sheet: CharacterSheet | null, locks: ExaltLocks, wanted: readonly string[] = [], loadoutHere?: Loadout): SocketAdviceState {
   const gear = useGearIndex()
-  const loadout = useExaltLoadout()
+  const detected = useExaltLoadout()
+  const loadout = loadoutHere ?? detected
   const { classes, deity } = loadout
   const epoch = characterEpoch()
   const rowByKey = kept(ROW_BY_KEY, [gear.rows, epoch], () => new Map(gear.rows.map((r) => [r.key, r])))
@@ -148,7 +153,7 @@ export function useSocketAdvice(sheet: CharacterSheet | null, locks: ExaltLocks,
     for (const w of recs.swaps) {
       reasons.set(
         `${w.cellId}|${ownershipKey(w.fromName)}`,
-        `Swap it: put the loose ${w.toName} gem from ${w.toWhere} into THIS socket - it grants ${w.toEffect}. (Gems are named after their source item; nothing you are wearing is touched.)`
+        `Swap it: put the loose ${w.toName} exaltation from ${w.toWhere} into THIS socket - it grants ${w.toEffect}. (Exaltations are named after their source item; nothing you are wearing is touched.)`
       )
     }
     for (const r of recs.redundant) reasons.set(`${r.cellId}|${ownershipKey(r.name)}`, deadReason(r))
