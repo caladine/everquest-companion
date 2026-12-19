@@ -201,6 +201,9 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
 - **Lore limits what is equipped, per wearer (owner's game fact, 2026-12-18, trusted, not measured from a log):** "a
   player can have 1000 copies of a lore item, they just can't equip more than 1 on their character, and separately only
   1 on the pet. 2 equipped total between the pet and player". The items read "Lore Equipped": holding has no limit.
+  EVERY Lore flag, "Lore Item" included, is this equip limit in EQ Legends; none limits holding. The owner's reason:
+  "the whole point is that you can take 2 of an item and combine them to get a +1 item, and then 2 more to get a +2, 4
+  more to get a +3, 8 more to get a +4" (item merges need many copies held at once).
 - **Pet procs, the owner's log (2026-11-14, measured):** an Animate Dead IV pet procced Winter's
   Roar (required level 30) 33 times in 21 minutes at 234, from a Shaman-only Garduk +10, while
   the owner was WAR/SHD/MNK. Spirit Strike (required level 35) fired once in two days. `Your

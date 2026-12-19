@@ -96,7 +96,7 @@ count, with the source "In collection" and the action "take it out of the collec
 | 22 | `main/dataServer/appKnowledge.ts:62`; `main/itemClickies.ts:208` `heldProcSpells` | buff engine | trusts procs from held items | B raw | no: a collected piece is not worn |
 | 23 | `features/character/CharacterView.tsx:120` (SlotGrid, CarryAll, GearStats) | Character | worn grid, carry-all ledger, gear totals | C | no: display only (a collection lane would be a nice-to-have) |
 | 24 | `features/character/useSocketAdvice.ts:87-90` | Character, Exaltation audit | socket layout from owned exaltations | C | maybe: only if a collection holds exaltations |
-| 25 | `features/pets/usePets.ts:154,187-188`; `shared/pets/petPlan.ts:121` `storageCandidates`; `petProcs.ts:115` `ownedProcGems`; `petExalt.ts:156` | Pets: "Best gear from your storage", procs you own | recommends owned gear and gems | C (CarryRow) | yes: the owner's named case |
+| 25 | `features/pets/usePets.ts:154,187-188`; `shared/pets/petPlan.ts:121` `storageCandidates`; `petProcs.ts:115` `ownedProcExaltations`; `petExalt.ts:156` | Pets: "Best gear from your storage", procs you own | recommends owned gear and gems | C (CarryRow) | yes: the owner's named case |
 | 26 | `features/pets/PetSocketsRead.tsx:40`; `usePetSockets.ts:48` | Pets | bag readout | C | no |
 | 27 | `features/posky/CleanupList.tsx:383`; `features/posky/cleanup.ts:396` | Sky cleanup | where to destroy from | C | no: a collected piece must never be offered for destruction (it is not in the export, so it is not) |
 | 28 | `features/gear/gearData.ts:356` (`useGearCompare`); `shared/planner/voidMotes.ts` | Gear compare, void motes | against what you wear | D | no: worn only |
@@ -129,7 +129,7 @@ Design:
    - `loadInventory` adds a `collection` storage to `inventoryStorages` and its counts to
      `inventory` (path B; `heldWhere` gets the label "In collection");
    - `characterSheet` hands `carryAll` a collection lane (path C), so Pets' `storageCandidates`
-     and `ownedProcGems` see the pieces with the lane "In collection";
+     and `ownedProcExaltations` see the pieces with the lane "In collection";
    - `plannerInventory` and `wornFocusCurrent` take `dump` only (worn only: no collection rows).
    Step 0 of S2 checks that main can read the `achievementLog` ledger; if it cannot, the renderer
    sends the done page ids to main over one IPC and main keeps them per character.
