@@ -19,7 +19,7 @@ import { questCountKey } from '@shared/quests/questEvidence'
 import type { ProgressionSnap } from '@shared/types'
 import { blockedWhy, castTitle, needLabel, rankLandings, routeLine, seamWord, tripText, tripWhy, type RankedLanding, type RouteReach } from '@shared/travelRoute'
 import { succorHopWord, succorStepText } from '@shared/succor'
-import type { SuccorHop } from '@shared/routeTime'
+import { hopSavingText, type SuccorHop } from '@shared/routeTime'
 import { RUN_UPS, fastestMeasured } from '@shared/zoneSize'
 import { SpellTooltip } from '../../lib/SpellCard'
 import { ItemIcon } from '../../lib/ItemIcon'
@@ -243,10 +243,10 @@ function TripChip({ ranked, speed, plain }: { ranked: RankedLanding; speed: Rout
 
 /** " → Pick Difficulty" or " → Cast Lesser Succor" in a route row, where the estimate starts the next leg at the zone's
  *  succor point (fork issue #42); its hover is the step in plain words. Nothing for a plain walk. */
-function HopStep({ hop }: { hop: SuccorHop | undefined }): JSX.Element | null {
+function HopStep({ hop, ups }: { hop: SuccorHop | undefined; ups: number }): JSX.Element | null {
   if (hop === undefined) return null
   return (
-    <Box component="span" title={succorStepText(hop.point, hop.spell)} data-testid="map-travel-pick" data-spell={hop.spell?.name ?? ''} sx={{ color: 'info.main' }}>
+    <Box component="span" title={`${succorStepText(hop.point, hop.spell)}. ${hopSavingText(hop, ups)}.`} data-testid="map-travel-pick" data-spell={hop.spell?.name ?? ''} sx={{ color: 'info.main' }}>
       {` → ${succorHopWord(hop.spell)}`}
     </Box>
   )
@@ -310,7 +310,7 @@ export function RouteRow({
         {landing.path.map((step, i) => (
           <span key={step.zone}>
             {/* Pick Difficulty before this step: the estimate starts the leg at the zone's succor point (issue #42). */}
-            <HopStep hop={landing.estimate?.legs[i]?.hop} />
+            <HopStep hop={landing.estimate?.legs[i]?.hop} ups={speed?.ups ?? RUN_UPS} />
             {` → ${seamWord(step.kind)} `}
             <ZoneLink zone={step.zone} name={step.name} onPick={onPick} />
           </span>

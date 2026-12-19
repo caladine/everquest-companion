@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildSuccor, parseSuccor, succorPointOf, succorSpot, succorStepText, succorWhere, whoName, type SuccorPoint } from '../src/shared/succor'
-import { castUnits, landingEstimate, PICK_COST_UNITS, TRICK_MIN_SAVE_UNITS, type SuccorAt, type SuccorTricks } from '../src/shared/routeTime'
+import { castUnits, clampMinSave, hopSavingText, landingEstimate, PICK_COST_UNITS, TRICK_MIN_SAVE_UNITS, type SuccorAt, type SuccorTricks } from '../src/shared/routeTime'
 import { SUCCOR_SPELLS, type SuccorSpell } from '../src/shared/succorSpells'
 import { rankLandings, routeLine, tripWhy, walkChain } from '../src/shared/travelRoute'
 import { landings, nearestPorts, type ZoneExit, type ZoneGraph, type ZonePort } from '../src/shared/zoneTravel'
@@ -108,7 +108,7 @@ test('the route says the step in plain words', () => {
   assert.ok(sky?.estimate)
   assert.equal(walkChain(sky.path, sky.estimate.legs), "walk to The Burning Wood → Pick Difficulty → walk to The Dreadlands → walk to Karnor's Castle")
   assert.match(routeLine(sky), /The Burning Wood → Pick Difficulty → walk to The Dreadlands/)
-  assert.match(tripWhy(sky, { ups: 39, measured: false }), /Pick Difficulty first: you land at the succor point \(by the zone line to Dreadlands\), the load counted as 20 s/)
+  assert.match(tripWhy(sky, { ups: 39, measured: false }), /Pick Difficulty first: you land at the succor point \(by the zone line to Dreadlands\)\. Saves about \d+:\d\d: \d+:\d\d of running cut to 0:\d\d after a 20 s difficulty change\)/)
   const bw = succorPointOf('burningwood')
   assert.ok(bw !== undefined)
   assert.equal(succorStepText(bw), 'Pick Difficulty: you land at the succor point (by the zone line to Dreadlands)')
@@ -164,7 +164,7 @@ test('the spell step says the spell: "Cast Lesser Succor"', () => {
   const sky = tricked({ at: succorPointOf, pick: true, spells: [LESSER] }).find((l) => l.zone === 'skyfire')
   assert.ok(sky?.estimate)
   assert.equal(walkChain(sky.path, sky.estimate.legs), "walk to The Burning Wood → Cast Lesser Succor → walk to The Dreadlands → walk to Karnor's Castle")
-  assert.match(tripWhy(sky, { ups: 39, measured: false }), /Cast Lesser Succor first: you land at the succor point \(by the zone line to Dreadlands\), its 10.5 s cast counted/)
+  assert.match(tripWhy(sky, { ups: 39, measured: false }), /Cast Lesser Succor first: you land at the succor point \(by the zone line to Dreadlands\)\. Saves about \d+:\d\d: \d+:\d\d of running cut to 0:\d\d after a 10\.5 s Lesser Succor cast\)/)
   const bw = succorPointOf('burningwood')
   assert.ok(bw !== undefined)
   const egress = SUCCOR_SPELLS.find((s) => s.name === 'Egress')
@@ -185,4 +185,25 @@ test('a trick that saves under 30 s at run speed is left out', () => {
   assert.ok(est)
   assert.ok(est.legs.every((l) => l.hop === undefined))
   assert.equal(TRICK_MIN_SAVE_UNITS, 30 * 39)
+})
+
+test("a trick's hover says how its saving was worked out: running before, running after, and the hop's own seconds", () => {
+  const point = succorPointOf('burningwood') as SuccorPoint
+  // 4:20 of running (260 s at 39/s) cut to 0:14 (14 s) after a 20 s difficulty change: 226 s saved
+  const pick = { point, walk: 260 * 39, run: 14 * 39 }
+  assert.equal(hopSavingText(pick, 39), 'Saves about 3:46: 4:20 of running cut to 0:14 after a 20 s difficulty change')
+  assert.equal(hopSavingText({ ...pick, spell: LESSER }, 39), 'Saves about 3:56: 4:20 of running cut to 0:14 after a 10.5 s Lesser Succor cast')
+  // at a measured 64/s the same walk is shorter, and so is the saving; the hop's seconds stay
+  assert.equal(hopSavingText(pick, 64), 'Saves about 2:10: 2:38 of running cut to 0:09 after a 20 s difficulty change')
+})
+
+test("the player's cutoff is honoured: a trick shows only when it saves at least that many seconds (5 to 600)", () => {
+  // The Burning Wood trick saves about 227 s at run speed (9,965 units walked against 340 + the 20 s pick)
+  const at = (min: number): ReturnType<typeof tricked>[number]['estimate'] => tricked({ at: succorPointOf, pick: true, spells: [], minSaveSeconds: min }).find((l) => l.zone === 'skyfire')?.estimate
+  assert.equal(at(200)?.legs.filter((l) => l.hop !== undefined).length, 1)
+  assert.equal(at(300)?.legs.filter((l) => l.hop !== undefined).length, 0)
+  assert.equal(clampMinSave(1), 5)
+  assert.equal(clampMinSave(10000), 600)
+  assert.equal(clampMinSave(Number.NaN), 30)
+  assert.equal(clampMinSave(44.6), 45)
 })

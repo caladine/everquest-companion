@@ -11,7 +11,7 @@
 // whose first stop is the zone you stand in (steps ready there) did steps first, so its first walk is not offered. Pure.
 
 import type { MapSpot, ZoneGraph } from '../zoneTravel'
-import { bestTrick, clockOf, seamSpots, type SuccorHop, type SuccorTricks, type ZoneWalk } from '../routeTime'
+import { bestTrick, clockOf, hopSavingText, seamSpots, type SuccorHop, type SuccorTricks, type ZoneWalk } from '../routeTime'
 import { succorHopWord, succorStepText } from '../succor'
 import { RUN_UPS } from '../zoneSize'
 import type { Route } from './route'
@@ -70,6 +70,6 @@ export function routeTrick(route: Route, graph: ZoneGraph, tricks: SuccorTricks,
 export function trickLine(t: RouteTrick, name: (zone: string) => string): { text: string; why: string } {
   return {
     text: `${succorHopWord(t.hop.spell)} in ${name(t.zone)}, saves ~${clockOf(t.saves, RUN_UPS)}`,
-    why: `${succorStepText(t.hop.point, t.hop.spell)}, then run on from there: about ${clockOf(t.saves, RUN_UPS)} less running at run speed (straight lines on the zone map). One succor trick a route at most; turn "Succor tricks" off to leave them out.`
+    why: `${succorStepText(t.hop.point, t.hop.spell)}. ${hopSavingText(t.hop, RUN_UPS)} (run speed, straight lines on the zone map). One succor trick a route at most; turn "Succor tricks" off to leave them out.`
   }
 }

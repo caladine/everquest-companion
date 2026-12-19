@@ -93,6 +93,7 @@ import { ZoneSwapLine } from './ZoneSwapLine'
 import { saveCanUse, useCanUse } from './travelCanUse'
 // "Succor tricks" on the head, remembered; ON by default (fork #42, travelSuccorTricks.ts).
 import { SUCCOR_TRICKS_HINT, saveSuccorTricks, useSuccorTricksOn } from './travelSuccorTricks'
+import { SuccorMinSaveField } from './SuccorMinSaveField'
 
 /** The row's head: one line, never wrapped, so its height is known before any fact is. */
 const HEAD_H = '1.5rem'
@@ -226,6 +227,7 @@ function HeadControls({ landings, canUse, onCanUse, more, showAll, onShowAll }: 
           />
         )}
         {landings > 0 && <SuccorTricksChip />}
+        {landings > 0 && <SuccorMinSaveWhenOn />}
         {more > 0 && (
           <Link
             component="button"
@@ -261,6 +263,11 @@ function SuccorTricksChip(): JSX.Element {
       sx={{ ...TINY, flexShrink: 0 }}
     />
   )
+}
+
+/** The player's cutoff beside the chip, while the tricks are on. */
+function SuccorMinSaveWhenOn(): JSX.Element | null {
+  return useSuccorTricksOn() ? <SuccorMinSaveField fontSize={11} /> : null
 }
 
 /** The "Closest port" head: the fold, the name, "Can use" and "+N more routes" open, the nearest landing folded. */

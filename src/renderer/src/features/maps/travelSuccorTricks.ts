@@ -7,10 +7,9 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { succorPointOf } from '@shared/succor'
 import { succorSpellsFor } from '@shared/succorSpells'
-import { classesPlayed } from '@shared/worldMap/routePorts'
-import type { SuccorTricks } from '@shared/routeTime'
+import { clampMinSave, TRICK_MIN_SAVE_SECONDS, type SuccorTricks } from '@shared/routeTime'
 import type { ProgressionSnap } from '@shared/types'
-import { useComboSnap } from '../profiles/ClassComboData'
+import { useCurrentClasses } from '../profiles/ClassComboData'
 import { useSpellbookDump } from '../../lib/useSpellbookDump'
 import { useModule } from '../../lib/useModule'
 import { EMPTY_PROGRESSION } from '../leveling/progressionDelta'
@@ -20,7 +19,7 @@ export const SUCCOR_TRICKS_KEY = 'eq.maps.travel.succorTricks'
 
 /** The switch's hover, on the Closest port row and the World map alike. */
 export const SUCCOR_TRICKS_HINT =
-  "Include succor tricks: a route may jump to a zone's succor point by a succor or evacuate spell you have, or by Pick Difficulty, when that saves 30 s or more of running. One a route at most; off leaves them out."
+  "Include succor tricks: a route may jump to a zone's succor point by a succor or evacuate spell your loadout on now can cast, or by Pick Difficulty, when that saves at least the seconds set beside it (30 by default). One a route at most; off leaves them out."
 
 /** This session's choice, which outlives a refused storage write; null until the first save. */
 let chosen: boolean | null = null
@@ -53,21 +52,54 @@ function subscribe(listener: () => void): () => void {
   }
 }
 
+/** The player's cutoff, seconds (owner 2026-12-18: "Can they define their own cutoff?"): a trick shows only when it saves
+ *  at least this much. Default 30, 5 to 600, remembered in `eq.maps.travel.succorMinSave` (only a non-default stored). */
+export const SUCCOR_MIN_SAVE_KEY = 'eq.maps.travel.succorMinSave'
+let chosenMin: number | null = null
+
+export function loadSuccorMinSave(): number {
+  if (chosenMin !== null) return chosenMin
+  try {
+    const raw = localStorage.getItem(SUCCOR_MIN_SAVE_KEY)
+    return raw === null ? TRICK_MIN_SAVE_SECONDS : clampMinSave(Number(raw))
+  } catch {
+    return TRICK_MIN_SAVE_SECONDS
+  }
+}
+
+export function saveSuccorMinSave(seconds: number): void {
+  const s = clampMinSave(seconds)
+  chosenMin = s
+  try {
+    if (s === TRICK_MIN_SAVE_SECONDS) localStorage.removeItem(SUCCOR_MIN_SAVE_KEY)
+    else localStorage.setItem(SUCCOR_MIN_SAVE_KEY, String(s))
+  } catch {
+    // Storage refused: the setting still works for this session.
+  }
+  for (const l of listeners) l()
+}
+
+/** The cutoff, live. */
+export function useSuccorMinSave(): number {
+  return useSyncExternalStore(subscribe, loadSuccorMinSave)
+}
+
 /** "Succor tricks", live. */
 export function useSuccorTricksOn(): boolean {
   return useSyncExternalStore(subscribe, loadSuccorTricks)
 }
 
 /** What the route may use to reach a succor point, or undefined with the switch off: Pick Difficulty, and the succor
- *  spells the character has (the spellbook export, else the druid and wizard classes the log has seen at its level). */
+ *  spells the loadout on now can cast (they are not rituals: shared/succorSpells.ts). */
 export function useSuccorTricks(): SuccorTricks | undefined {
   const on = useSuccorTricksOn()
+  const minSaveSeconds = useSuccorMinSave()
   const book = useSpellbookDump().book
-  const intervals = useComboSnap().intervals
+  const current = useCurrentClasses()
   const level = useStatedLevel(useModule<ProgressionSnap>('progression') ?? EMPTY_PROGRESSION).level
   return useMemo(() => {
     if (!on) return undefined
-    const { spells } = succorSpellsFor({ book: book ?? null, classes: classesPlayed(intervals), level: level ?? null })
-    return { at: succorPointOf, pick: true, spells }
-  }, [on, book, intervals, level])
+    const { spells } = succorSpellsFor({ book: book ?? null, current, level: level ?? null })
+    return { at: succorPointOf, pick: true, spells, minSaveSeconds }
+  }, [on, book, current, level, minSaveSeconds])
 }
