@@ -3,6 +3,7 @@
 import type { QuestEntry } from '../types'
 import {
   addEdge,
+  stepMarks,
   coinNode,
   consumes,
   gateMerged,
@@ -42,15 +43,6 @@ const lower = (s: string): string => s.toLowerCase()
 /** Node kinds no quest root is: a shared faction gate, another quest's node. */
 const NO_ROOT = new Set(['gate', 'quest'])
 
-/** The step's faction changes, danger (plan D20), quiet note and its part's own era, only when stated. */
-function stepMarks(s: QuestStep): Pick<TNode, 'factions' | 'warn' | 'note' | 'era'> {
-  return {
-    ...(s.factions !== undefined && s.factions.length > 0 ? { factions: s.factions } : {}),
-    ...(s.warn !== undefined && s.warn !== '' ? { warn: s.warn } : {}),
-    ...(s.note !== undefined && s.note !== '' ? { note: s.note } : {}),
-    ...(s.era !== undefined && s.era !== '' ? { era: s.era } : {})
-  }
-}
 
 class StepTree {
   readonly nodes = new Map<string, TNode>()

@@ -37,6 +37,8 @@ export interface GraphEvidenceRead {
   held: (number | undefined)[]
   from: (string | undefined)[]
   looted: (QuestLootEvidence | undefined)[]
+  /** each key's newest NPC hand-over (a trial's end step reads it with `looted`: questState.ts `endVerdict`) */
+  given: (number | undefined)[]
   /** every kill node's NPC (`mobKey`), its newest loot from its corpse and its newest credited kill */
   npcs: string[]
   corpses: (QuestCorpseEvidence | undefined)[]
@@ -49,6 +51,8 @@ export function graphItemKeys(g: QuestGraph, countKey: (name: string) => string)
   for (const n of g.nodes) {
     if (n.item) keys.add(countKey(n.item))
     for (const y of n.yields ?? []) keys.add(countKey(y))
+    // a trial's end step reads the receipts of its reward and of the reward before it
+    for (const r of n.end === undefined ? [] : [n.end.reward, n.end.after]) if (r !== undefined) keys.add(countKey(r))
   }
   return [...keys]
 }
@@ -77,6 +81,7 @@ export function graphEvidenceRead(g: QuestGraph, ev: QuestEvidence, countKey: (n
     held: keys.map((k) => ev.held[k]),
     from: keys.map((k) => ev.heldFrom?.[k]),
     looted: keys.map((k) => ev.looted[k]),
+    given: keys.map((k) => ev.given?.[k]),
     npcs,
     corpses: npcs.map((k) => ev.corpses?.[k]),
     kills: npcs.map((k) => ev.kills?.[k])
@@ -102,5 +107,5 @@ function sameKill(a: QuestKillEvidence | undefined, b: QuestKillEvidence | undef
 export function sameGraphEvidence(read: GraphEvidenceRead, ev: QuestEvidence): boolean {
   if (read.handIns !== ev.handIns || read.reads !== ev.reads || read.talks !== ev.talks || read.hails !== ev.hails || read.standings !== ev.standings || read.standingPoints !== ev.standingPoints || read.cons !== ev.cons || read.where !== ev.inventory?.where) return false
   if (!read.npcs.every((k, i) => sameCorpse(ev.corpses?.[k], read.corpses[i]) && sameKill(ev.kills?.[k], read.kills[i]))) return false
-  return read.keys.every((k, i) => ev.held[k] === read.held[i] && ev.heldFrom?.[k] === read.from[i] && sameLoot(ev.looted[k], read.looted[i]))
+  return read.keys.every((k, i) => ev.held[k] === read.held[i] && ev.heldFrom?.[k] === read.from[i] && sameLoot(ev.looted[k], read.looted[i]) && ev.given?.[k] === read.given[i])
 }

@@ -9,6 +9,7 @@ import type { QuestTakes } from './questWaitTime'
 import type {
   QuestCon,
   QuestDetailIndex,
+  QuestEndMark,
   QuestEvidence,
   QuestItemNeed,
   QuestItemIndex,
@@ -25,7 +26,7 @@ export type QuestNodeKind = 'hand' | 'kill' | 'item' | 'gate' | 'quest' | 'coin'
 export type QuestNodeState = 'done' | 'held' | 'met' | 'ready' | 'todo'
 
 /** Why a node is not todo: a tick, a logged hand-in, a held count, a standing, a done parent, or (ready) its kids. */
-export type QuestNodeWhy = 'tick' | 'handIn' | 'read' | 'talk' | 'held' | 'standing' | 'parent' | 'kids' | 'kill' | 'corpse' | 'loot'
+export type QuestNodeWhy = 'tick' | 'handIn' | 'read' | 'talk' | 'held' | 'standing' | 'parent' | 'kids' | 'kill' | 'corpse' | 'loot' | 'received'
 
 /** A step's standing change on a graph node: the data's (`QuestStepFaction`), or `from: 'log'` for a
  *  catalog hit this player's logged hand-in tied to the step (questLogHits.ts). */
@@ -179,6 +180,9 @@ export interface QuestGraphNode {
   /** the era the page tags the step's part with (`QuestStep.era`): marked out of era by questStepEra.ts when today's era
    *  has not reached it; never hidden */
   era?: string
+  /** a trial's derived "Currently Unknown" last step (`QuestStep.end`): closed only by a tick or the log's receipt of
+   *  `reward` after `after` (questState.ts `endVerdict`) */
+  end?: QuestEndMark
   /** the page numbers this step with others of its quest that can be done in any order (`QuestStep.group`) */
   group?: number
   /** the NPCs this step says it spawns that a step of its quest names ("to spawn Miragul", questSpawn.ts) */

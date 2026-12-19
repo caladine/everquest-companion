@@ -22,7 +22,7 @@ export interface QuestIn {
 
 /** The step marked `end` (one with a node), and the steps without it: the root candidates. */
 export function questEndSplit(all: readonly QuestStep[], drawn: (s: QuestStep) => boolean): { end: QuestStep | undefined; steps: QuestStep[] } {
-  const end = all.find((s) => s.end === true && drawn(s))
+  const end = all.find((s) => s.end !== undefined && drawn(s))
   return { end, steps: all.filter((s) => s !== end) }
 }
 
@@ -40,7 +40,7 @@ export function questEndAfter(end: QuestStep, before: readonly (QuestStep | unde
 
 /** The wired tree's end (questStepTree.ts `stepTemplate`): an `end` step as it stands, else `endTree`. */
 export function questTreeEnd(first: TNode, pieces: TNode[] | undefined, x: QuestIn): TNode {
-  return x.endStep?.end === true ? endStepRoot(first, x) : endTree(first, pieces, x)
+  return x.endStep?.end !== undefined ? endStepRoot(first, x) : endTree(first, pieces, x)
 }
 
 /** The wired tree's end (moved from questStepTree.ts at its file ceiling): its final step (or an armour set's `pieces`), what it gives, the page's gates and coin. */
@@ -58,10 +58,10 @@ function endTree(first: TNode, pieces: TNode[] | undefined, x: QuestIn): TNode {
   return root
 }
 
-/** An `end` step's tree: the step as it stands is the last box, giving what it yields (the trial's reward), no turn-in added. */
+/** An `end` step's tree: the step as it stands is the last box, ending in its mark's reward, no turn-in added. */
 export function endStepRoot(root: TNode, x: QuestIn): TNode {
   addQuestExtras(root, x.q, x.detail)
-  return markRoot(root, x.q, root.item === undefined ? [] : [root.item])
+  return markRoot(root, x.q, root.end === undefined ? [] : [root.end.reward])
 }
 
 /** Hand-ins the page states that no node of the tree names. */

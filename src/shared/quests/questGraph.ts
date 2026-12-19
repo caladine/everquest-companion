@@ -17,7 +17,7 @@ import { addKillSources, finalsOf, longestRunFirst, parentsFirst, placeFields, s
 import { questTreeNodes } from './questFinalReward'
 import { questGivenItems } from './questPrereqPlace'
 import { questTemplate } from './questStepTree'
-import { gateMerged, itemKey, leafNode, type TEdge, type TemplateCtx, type TNode } from './questTemplate'
+import { gateMerged, itemKey, leafNode, stepMarkFields, type TEdge, type TemplateCtx, type TNode } from './questTemplate'
 import { questApartKey, questChainOnly, questGivenApart, questTicksApart } from './questGraphApart'
 import { boxRoots, boxStandsFor, boxTakes, boxWith, joinedStep, otherPagesStep, pieceOf, plannedBoxEdges, StandIns, standInItem, standInStep, takenBy } from './questGraphStandIn'
 import { QuestNeeds } from './questGraphNeeds'
@@ -420,9 +420,7 @@ function toNode(a: Acc, w: Walker): QuestGraphNode {
     ...yieldSplitFields(t),
     factions: t.factions,
     warn: t.warn,
-    ...(t.note === undefined ? {} : { note: t.note }),
-    ...(t.era === undefined ? {} : { era: t.era }),
-    ...(t.group === undefined ? {} : { group: t.group }),
+    ...stepMarkFields(t),
     ...spawnFields(t, (x) => w.keyOf(x)),
     ...talkFields(t),
     step: t.stepId ? { page: t.page, id: t.stepId } : undefined,

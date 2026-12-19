@@ -136,7 +136,16 @@ export interface QuestStep {
   era?: string
   /** the quest's end: drawn after every other step, its root (questStepTree.ts `pickRoots`). Only a step the loader
    *  derives carries it (a Trial of Cabilis's "Currently Unknown", questTrials.ts); never in the pack. */
-  end?: true
+  end?: QuestEndMark
+}
+
+/** A derived last step's mark (questTrials.ts): the reward it ends in, and the reward the page's last known step gives.
+ *  The step is done only by a tick or by the log showing the reward received after `after` was (questState.ts
+ *  `endVerdict`, owner 2026-12-18: "possession doesn't mean their current quest adventure is complete always"). */
+export interface QuestEndMark {
+  reward: string
+  /** the page's last listed reward before the unknown part; absent when it lists none */
+  after?: string
 }
 
 /** One exchange of the start conversation. */
@@ -427,6 +436,9 @@ export interface QuestEvidence {
   heldFrom?: Record<string, 'loot' | 'inventory'>
   handIns: QuestHandInEvidence[]
   looted: Record<string, QuestLootEvidence>
+  /** item key -> the newest `You have been given: <item>` (an NPC handing it over; progression's arrivals, via `given`):
+   *  with `looted`, when the log last shows the item RECEIVED (questState.ts `endVerdict`) */
+  given?: Record<string, number>
   /** NPC (`mobKey`) -> the newest loot from its corpse (`--You have looted a X from <NPC>'s corpse.--`) */
   corpses?: Record<string, QuestCorpseEvidence>
   /** NPC (`mobKey`) -> the newest kill credited to the player or their bound pet (the Leveling tab's kills) */

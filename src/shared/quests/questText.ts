@@ -10,7 +10,7 @@ import { questStepPlace } from './questZone'
 import { questZonesFull, questZonesShort } from './questZoneWords'
 import type { QuestGraphNode, QuestNodeKind } from './questGraphTypes'
 import type { QuestItemIndex, QuestNpcIndex } from './types'
-import { CURRENTLY_UNKNOWN, currentlyUnknownRest } from './questTrials'
+import { STEP_MISSING_FROM_WIKI } from './questTrials'
 
 export interface TextCtx {
   items: QuestItemIndex
@@ -104,9 +104,6 @@ export function itemSourceWords(n: QuestGraphNode, items: QuestItemIndex, npcs: 
 }
 
 function itemLines(n: QuestGraphNode, ctx: TextCtx): Lines {
-  // a trial's Currently Unknown step yields its reward: the box says what it is, not the reward's sources
-  const unknown = currentlyUnknownRest(n.text)
-  if (unknown !== undefined) return [CURRENTLY_UNKNOWN, shortTitle(unknown), '']
   const parts = itemSourceLine(n, ctx.items).split(' · ')
   const recipe = n.expandable ? (n.open ? '  ▾ recipe' : '  ▸ recipe') : ''
   return [parts[0] + recipe, shownIn(ctx.items, n.item ?? '') + times(n.need), itemPlace(n, ctx.items, ctx.npcs).shown]
@@ -202,7 +199,8 @@ const LINES: Record<QuestNodeKind, (n: QuestGraphNode, ctx: TextCtx, kids: reado
   coin: (n) => ['Coin', n.coin ?? '', ''],
   // a talk split into one node per item it gives is named by its item (each node says which), else by what to say
   talk: (n, ctx) => ['Talk to ' + (n.npc ?? ''), n.say && !splitPart(n) ? '"' + n.say + '"' : nameOf(n, ctx.items), withFolds(n, place(n, ctx, false))],
-  other: (n) => ['Step', shortTitle(n.text ?? ''), n.zone ?? ''],
+  // a trial's derived last step (questTrials.ts): "Step missing from wiki" over the reward (owner 2026-12-18)
+  other: (n, ctx) => (n.end === undefined ? ['Step', shortTitle(n.text ?? ''), n.zone ?? ''] : [STEP_MISSING_FROM_WIKI, shownIn(ctx.items, n.end.reward), '']),
   item: itemLines
 }
 
@@ -243,8 +241,8 @@ const VERBS: Record<QuestNodeKind, Verb> = {
   gate: (n) => 'Raise ' + (n.faction ?? 'the faction') + ' to ' + (n.standing ?? ''),
   coin: (n, _kids, parents, items) => 'Bring ' + (n.coin ?? '') + coinFor(parents, items),
   quest: (n) => 'Quest: ' + (n.quest ?? ''),
-  other: (n) => shortTitle(n.text ?? '', 90),
-  item: (n, _k, _p, items) => currentlyUnknownRest(n.text) !== undefined ? (n.text ?? '') : (n.how ?? 'Get') + ' ' + shownIn(items, n.item ?? '') + times(n.need) + (n.from ? ' from ' + n.from : '')
+  other: (n) => (n.end === undefined ? shortTitle(n.text ?? '', 90) : (n.text ?? '')),
+  item: (n, _k, _p, items) => (n.how ?? 'Get') + ' ' + shownIn(items, n.item ?? '') + times(n.need) + (n.from ? ' from ' + n.from : '')
 }
 
 /**
