@@ -41,29 +41,34 @@ The order goes from north Antonica south and east, then Faydwer, then Kunark. Ch
 
 The walk north (the app's zone map): Surefall Glade, Qeynos Hills, Blackburrow, Everfrost Peaks, then Halas; Permafrost Keep also opens off Everfrost Peaks, so take Halas and Permafrost on the same trip.
 
-| # | Zone | Why | Zone page says | Travel Guide says | Your /loc |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Surefall Glade | sources disagree | 0, 0 | -66, 137 | |
-| 2 | Halas | no point | 0, 0 | 0, 0 | |
-| 3 | Permafrost Keep | no point | 0, 0 | 0, 0 | |
-| 4 | The Arena | sources disagree | -11, -824 | -41, 461 | |
-| 5 | Rathe Mountains | sources disagree | -757, 650 | 3825, 1831 | |
-| 6 | The Lair of the Splitpaw | sources disagree | -122, 63 | -79, -7 | |
-| 7 | Eastern Plains of Karana | sources disagree | 15, 865 | 0, 0 | |
-| 8 | Highpass Hold | sources disagree | 164, 74 | -14, -104 | |
-| 9 | Misty Thicket | no point | 0,0 | 0, 0 | |
-| 10 | East Commonlands | sources disagree | 8, 4947 | 9, -1485 | |
-| 11 | Nektulos Forest | sources disagree | -1201, --259 | 2055, -701 | |
-| 12 | Neriak Palace | no point | not on the Neriak page | no row | |
-| 13 | East Freeport | sources disagree | -599, -1023 | -1097, -648 | |
-| 14 | Plane of Sky | no point | "Island 1 near the Key Master", no numbers | struck through: "Does not work in this zone" | |
-| 15 | Northern Desert of Ro | sources disagree | 1904, 1575 | 3537, 299 | |
-| 16 | Oasis of Marr | sources disagree | 450, 904 | 490, 903 | |
-| 17 | Southern Desert of Ro | sources disagree | -1044, 124 | 1265, 286 | |
-| 18 | North Kaladim | sources disagree | 494, 300 | 414, -267 | |
-| 19 | Veksar | no point | no row in our caches | no row | |
-| 20 | Howling Stones | no point | 0, 0, 0 | 0, 0 | |
-| 21 | Chardok: The Halls of Betrayal | no point | no row in our caches | no row | |
+Closest port: worked out with the app's own Closest port routes (`main/zonePorts`, `shared/zoneTravel`, `shared/travelRoute`,
+`shared/routeTime`) on your map packs and client spell file, over the rituals in your spellbook export of 2026-12-17
+(`Drywrought_oggok-WAR-Spellbook.txt`, every loadout's rituals); item ports left out; times at run speed (39/s), none where a
+zone line on the way is not placed on its map. For Halas the app's quickest is Timorous Deep's portal room, not the walk above.
+
+| # | Zone | Why | Zone page says | Travel Guide says | Closest port | Your /loc |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Surefall Glade | sources disagree | 0, 0 | -66, 137 | Ring of Surefall Glade (Ritual): lands here | |
+| 2 | Halas | no point | 0, 0 | 0, 0 | Ring of Butcherblock (Ritual) to Butcherblock Mountains, translocator to Timorous Deep → portal to Halas | |
+| 3 | Permafrost Keep | no point | 0, 0 | 0, 0 | Ring of Surefall Glade (Ritual) to Surefall Glade, walk Qeynos Hills → Blackburrow → Everfrost Peaks → Permafrost Keep (~4:54 run) | |
+| 4 | The Arena | sources disagree | -11, -824 | -41, 461 | Ring of North Karana (Ritual) to The Northern Plains of Karana, walk The Southern Plains of Karana → Lake Rathetear → The Arena (~6:10 run) | |
+| 5 | Rathe Mountains | sources disagree | -757, 650 | 3825, 1831 | Cazic Temple Gate (Ritual) to Cazic-Thule, walk The Feerrott → The Rathe Mountains (~1:54 run) | |
+| 6 | The Lair of the Splitpaw | sources disagree | -122, 63 | -79, -7 | Ring of North Karana (Ritual) to The Northern Plains of Karana, walk The Southern Plains of Karana → The Lair of the Splitpaw (~2:50 run) | |
+| 7 | Eastern Plains of Karana | sources disagree | 15, 865 | 0, 0 | Succor: East Karana (Ritual): lands here | |
+| 8 | Highpass Hold | sources disagree | 164, 74 | -14, -104 | Ring of Misty Thicket (Ritual) to Misty Thicket, walk Rivervale → Kithicor Forest → Highpass Hold (~1:27 run) | |
+| 9 | Misty Thicket | no point | 0,0 | 0, 0 | Ring of Misty Thicket (Ritual): lands here | |
+| 10 | East Commonlands | sources disagree | 8, 4947 | 9, -1485 | North Ro Gate (Ritual) to The Northern Desert of Ro, walk East Commonlands (~1:00 run) | |
+| 11 | Nektulos Forest | sources disagree | -1201, --259 | 2055, -701 | Nektulos Gate (Ritual): lands here | |
+| 12 | Neriak Palace | no point | not on the Neriak page | no row | Ring of Toxxulia (Ritual) to Toxxulia Forest, walk Paineel → The Ruins of Old Paineel → portal to Neriak - Third Gate → walk Neriak Palace | |
+| 13 | East Freeport | sources disagree | -599, -1023 | -1097, -648 | North Ro Gate (Ritual) to The Northern Desert of Ro, walk East Freeport (~1:09 run) | |
+| 14 | Plane of Sky | no point | "Island 1 near the Key Master", no numbers | struck through: "Does not work in this zone" | Alter Plane: Sky (Ritual): lands here | |
+| 15 | Northern Desert of Ro | sources disagree | 1904, 1575 | 3537, 299 | North Ro Gate (Ritual): lands here | |
+| 16 | Oasis of Marr | sources disagree | 450, 904 | 490, 903 | Ring of South Ro (Ritual) to The Southern Desert of Ro, walk The Oasis of Marr (~1:03 run) | |
+| 17 | Southern Desert of Ro | sources disagree | -1044, 124 | 1265, 286 | Ring of South Ro (Ritual): lands here | |
+| 18 | North Kaladim | sources disagree | 494, 300 | 414, -267 | Ring of Butcherblock (Ritual) to Butcherblock Mountains, walk South Kaladim → North Kaladim (~2:39 run) | |
+| 19 | Veksar | no point | no row in our caches | no row | Circle of the Emerald Jungle (Ritual) to The Emerald Jungle, walk The Field of Bone → Cabilis → Lake of Ill Omen → Veksar (~7:48 run) | |
+| 20 | Howling Stones | no point | 0, 0, 0 | 0, 0 | Skyfire Mountains Portal (Ritual) to Skyfire Mountains, walk The Overthere → Howling Stones (~3:32 run) | |
+| 21 | Chardok: The Halls of Betrayal | no point | no row in our caches | no row | Skyfire Mountains Portal (Ritual) to Skyfire Mountains, walk The Burning Wood → Chardok → Chardok: The Halls of Betrayal (~4:05 run) | |
 
 Every other zone in the classic and Kunark eras has a point that both sources agree on, within 30 units, or that
 only one source states.
