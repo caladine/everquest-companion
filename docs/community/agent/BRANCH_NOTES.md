@@ -3703,6 +3703,20 @@ Laws
   on kill steps are 30, 6% are 100 or more; any loss with a faction the quest or plan needs; don't-care ones never), then a kill or
   loot, then the fewest steps left. A choice needs the page's words (`questWordedOtherWay`), a heading, or the optional mark with
   an NPC of its own; two unworded sources both stay. A law about the whole graph is tested with `options.everyWay`.
+- A DONE STEP KEEPS ITS OTHER WAYS WHILE FINISHED STEPS ARE SHOWN (owner 2026-12-18, the Warrior Epic done, Hide complete
+  off): `questWayLines(n, brief, keepDone)`, `questWayNotes(g, keepDone)` and the layout's `waysOnDone` take `keepDone` =
+  Hide complete off (`useWaysOnDone`, QuestWayLines.tsx); the box's height and its lines must read the same flag. With
+  Hide complete on, had or done closes the choice (2026-12-16).
+- AN OTHER WAY IS "Alternative: <route>" (`QUEST_ALTERNATIVE`, `routeWords`): the hand-in it ends in with every item
+  (`brief`: "3 items" past two), else its first (the deepest of its own steps) and last step; "(N steps)", "(d of N steps
+  done)". `QuestOtherWay.brief` is the graph box's form. On the graph it is a blue chip (`secondary.main`) UNDER the box's
+  border, in the box's slot: `QuestWayLine.below` marks the chip lines and their losses, `questWayRoom` sizes them
+  (`WAY_CHIP` 20 a chip, `WAY_LINE` 16 a line), the button stops above them (`useWayChipRoom`). List and Tree use the words
+  as a blue link.
+- ONE WORD, "OPTIONAL", FOR BOTH (owner 2026-12-18: "to me both are 'optional' you're splitting hairs about what optional
+  means just FYI"): the steps a page calls optional and the steps of a way not shown are one switch, "Optional steps (N)",
+  N their union (`optionalCount` in questGraphTrim.ts, `QuestWaysPicked.hidden[].own`). On, the whole graph is drawn
+  (every way, done or not, no `ways` on any box). Player-facing text never explains the difference between the two.
 - THE `optional` MARK PROVES NOTHING (the Shaman Epic's first four kills wore it; one of them is asked: `questOneOf.ts`). A step
   hides behind "Optional steps" only when its line or heading says the word, or it was read on the page (`questOptionalSteps.ts`
   `READ_ON_PAGE`), and no drawn step takes an item from it or waits on its spawn; what only passes through it is taken from
