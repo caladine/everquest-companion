@@ -92,6 +92,9 @@ them; the by-hand commands stay here as the fallback.
    (`release-bump.sh` and `release-tag.sh` print the same list.) In `git worktree list`,
    `.claude/worktrees/delta-gate` (detached) is the delta gate's own permanent worktree, reused by
    every `delta-gate.sh` run, not leftover work (DATA_REFRESH.md, "The delta gate's worktree").
+   **Open issues too** (owner, 2026-12-16): `gh issue list --repo kaltinril/everquest-companion`;
+   tell the owner which issues this release closes and which stay open, so none is dropped
+   silently (WORKFLOW.md, Owner rulings, "Review open issues").
 3. **Start the gate now, in the background, before the notes and the bump** (owner, 2026-12-15:
    "as long as it doesn't miss something"; RULES.md rule 11): once the trunk holds the release's
    last merge other than the bump (the delta and its quest review, the guides, the developer's
@@ -241,7 +244,11 @@ gh release edit "community-$v" --repo kaltinril/everquest-companion --latest
 ## 6. After
 
 Tell the owner the release URL (`https://github.com/kaltinril/everquest-companion/releases/latest`
-once promoted) and the run URL. Update the release memory.
+once promoted) and the run URL. The record of releases is GitHub itself (`gh release list --repo
+kaltinril/everquest-companion`) and the build commits on `main_community`; nothing goes to an
+agent's private memory. The issues this release fixed get their reply and close now, not before
+it shipped (owner, 2026-12-17): short, per WORKFLOW.md, Owner's working preferences, "Issue
+replies", once the owner gives the word for them.
 
 **Clean up the build and test data** (owner, 2026-11-27: "delete only on a release ... that's when
 you clean up the test data"; 2026-12-15: keep the build data when it is used every day). Once the release is out, in

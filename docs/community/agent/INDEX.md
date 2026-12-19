@@ -3,8 +3,10 @@
 Agent-facing notes for this fork. Humans read `docs/community/README.md`; agents read that, then
 these. Repo knowledge lives here, never only in an agent's private memory: anyone who clones the
 repo must get it. When you learn something a later session would need (a procedure, a trap, a
-measured fact, an owner ruling), add it to the right file below on a work branch off
-`main_community`, merge it, and push with the rest of the work.
+measured fact, an owner ruling, how the owner wants to be answered), add it to the right file
+below on a work branch off `main_community`, merge it, and push with the rest of the work. Private
+memory keeps only what is about one machine (local paths) and never anything a session on another
+machine would need; when unsure, it goes in the repo.
 
 **First session of the day: read the official patch notes** (owner, 2026-12-15: "maybe during our
 first interaction for the day in a new chat session"). Run `node scripts/community/patch-notes-check.mjs`
@@ -17,7 +19,7 @@ the agent docs are in [../history/](../history/): read them only to trace why a 
 | File | Read when |
 | --- | --- |
 | [../RULES.md](../RULES.md) | Always, first. The binding rules. |
-| [WORKFLOW.md](WORKFLOW.md) | Before any branch, merge, gate, build or push. Environment, traps, owner rulings. |
+| [WORKFLOW.md](WORKFLOW.md) | Before any branch, merge, gate, build or push. Environment, traps, owner rulings. At the start of every session: its "Owner's working preferences" (how to reply, label questions, delegate, hand over mockups and wikitext). |
 | [outside-pr skill](../../../.claude/skills/outside-pr/SKILL.md), `scripts/community/pr-scan.sh` | Before looking at any outside pull request (a contributor's, one on the original repo the owner asks about, dependabot): RULES.md rule 4 as a checklist and which steps need the owner's word; `pr-scan.sh <N>` is the intake's read-only scan. `gh` always takes `--repo`. |
 | [../research/race-unlocks-player-reports.md](../research/race-unlocks-player-reports.md) | Before building a race-unlock section or ranking faction work for one: what players report about each race unlock, quoted from public chat; reports, not facts. |
 | [BRANCH_NOTES.md](BRANCH_NOTES.md) | Before changing a feature. Design laws, traps, open items per feature area. |

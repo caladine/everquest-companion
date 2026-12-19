@@ -180,6 +180,24 @@ long gap. How to refresh the app's copy of the wiki: `DATA_REFRESH.md`.
   generated prose; the player finishes the page from a screenshot.
 - **Out-of-era content is not allowed on the wiki** (Help:Contents). Pages carry an era banner.
 
+## Handing wikitext to the owner
+
+The owner pastes our wikitext into the wiki by hand. Owner rulings (2026-10-24, 2026-11-17):
+
+- **An ask for wikitext is answered at once, as the last thing on screen.** One that lands mid-task
+  pauses the task: write the page, end the turn's visible answer with it, then resume (why: text
+  written between tool calls was not found, and one page took several asks).
+- **Look up how the wiki lays out that fact BEFORE the first version**: the cached pages under
+  `scripts/sources/cache/` (Conventions, below). An NPC who gave an item goes in `|dropsfrom` (zone
+  line, then `* [[NPC]] - Gives it to you when ...`), never in `|notes` prose.
+- **Change only what was asked.** No extra quest links, spelling fixes or reformatting riding along.
+  Facts only from the source the owner names (usually the owner's log).
+- **An edit link above each page's code**, labelled with the page name:
+  `https://eqlwiki.com/index.php?title=<Page_Title>&action=edit` (spaces as `_`); also for partial
+  edits ("replace the notes line"). One link per page.
+- **Coordinates in the template's order**: a mob's `|location` is `(y, x)`, the `/loc` order
+  (Conventions, "Location").
+
 ## Page types and their templates
 
 | Type | Template | Key fields | Our parser | Data file |
