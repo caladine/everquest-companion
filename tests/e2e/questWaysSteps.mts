@@ -13,9 +13,12 @@ const KILL = '[data-testid="quest-node-box"][data-key$="~or"]'
 const OTHER = '[data-testid="quest-way-other"]'
 const OPTIONAL = '[data-testid="quest-optional-steps"]'
 const COUNT = '[data-testid="quest-steps-count"]'
+/** The control on a step (owner 2026-12-18: "just put something on that step that says, show alternative option"). */
+const SHOW_ONE = 'Show alternative option'
 
 const has = (page: Page, sel: string): Promise<boolean> => page.evaluate((s) => document.querySelector(s) !== null, sel)
 const text = (page: Page, sel: string): Promise<string> => page.evaluate((s) => document.querySelector(s)?.textContent ?? '', sel)
+const tip = async (page: Page, sel: string): Promise<string> => (await page.getAttribute(sel, 'title')) ?? ''
 const comes = (page: Page, sel: string, there: boolean): Promise<boolean> => settle(() => has(page, sel), (h) => h === there, { timeoutMs: 15_000 }).then((h) => h === there)
 const stepsOf = async (page: Page): Promise<number> => Number(/of (\d+) steps/.exec(await text(page, COUNT))?.[1] ?? '0')
 
@@ -39,9 +42,10 @@ async function stepDefault(app: App, page: Page): Promise<Default> {
   // says it must say the same number, and the swap must add exactly those steps less the kill.
   const replaced = Number(/Replaces (\d+) quest steps/.exec(words)?.[1] ?? '0')
   check('the kill stands alone for the robe, and says what it replaces', words.startsWith('Kill Brother Zephyl') && replaced > 1 && words.includes('Faction hit unknown, /con first'), words)
-  check('the other way is a blue chip under its box, by its route, with how far it is', new RegExp(`^Alternative: .+ make Robe of the Lost Circle \\((\\d+ of ${String(replaced)} done|${String(replaced)} steps)\\)$`).test(await text(page, `${KILL} ${OTHER}`)), await text(page, `${KILL} ${OTHER}`))
-  const note = await text(page, '[data-testid="quest-way-note"]')
-  check('the steps bar says what is hidden, and has the button', note === `${String(replaced)} quest steps hidden: kill Brother Zephyl or Brother Qwinn for Robe of the Lost Circle insteadShow the quest steps`, note)
+  check('the other way is a blue chip under its box, "Show alternative option"', (await text(page, `${KILL} ${OTHER}`)) === SHOW_ONE, await text(page, `${KILL} ${OTHER}`))
+  const route = await tip(page, `${KILL} ${OTHER}`)
+  check('its hover names the route, with how far it is', new RegExp(`^Alternative: .+ make Robe of the Lost Circle \\((\\d+ of ${String(replaced)} steps done|${String(replaced)} steps)\\)\\n`).test(route), route)
+  check('the steps bar has no note of it: the offer is on the step', !(await has(page, '[data-testid="quest-way-note"]')))
   check('the long way is not drawn', !(await has(page, nodeSel(ROBE))) && !(await has(page, nodeSel('q:Monk Headband Quests'))) && !(await has(page, nodeSel('q:Monk Sash Quests'))))
   const card = await text(page, '[data-testid="quest-next"][data-key$="~or"]')
   check('its Next card says so too, with the level and the spawn', card.includes('kill Brother Zephyl or Brother Qwinn') && card.includes(`Replaces ${String(replaced)} quest steps · level 61`) && card.includes('Brother Qwinn: Rare spawn'), card)
@@ -82,17 +86,16 @@ async function stepSwap(app: App, page: Page, { steps, replaced }: Default): Pro
   check('the panel moves to the step that stands in its place', (await settle(() => page.getAttribute('[data-testid="quest-node-panel"]', 'data-key'), (k) => k === ROBE, { timeoutMs: 10_000 })) === ROBE)
   await page.keyboard.press('Escape')
   const box = `[data-testid="quest-node-box"][data-key="${ROBE}"]`
-  check('its box offers the kill back', (await text(page, `${box} ${OTHER}`)) === 'Alternative: kill Brother Zephyl or Brother Qwinn', await text(page, box))
+  check('its box offers the kill back, the same chip', (await text(page, `${box} ${OTHER}`)) === SHOW_ONE && (await tip(page, `${box} ${OTHER}`)).startsWith('Alternative: kill Brother Zephyl or Brother Qwinn\n'), await text(page, box))
   check('a taller box covers no other', (await overlaps(page)).length === 0, (await overlaps(page)).join(', '))
   await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: 'nearest', inline: 'center' }), box)
   await capture(app, page, 'ways-quest-1300')
-  const note = await text(page, '[data-testid="quest-way-note"]')
-  check('the steps bar offers the shortcut while the long way shows', note.startsWith('Shortcut: kill Brother Zephyl or Brother Qwinn for Robe of the Lost Circle') && note.endsWith('Use the shortcut'), note)
-  await page.click('[data-testid="quest-way-note-take"]')
-  check('its button goes back', (await comes(page, KILL, true)) && (await stepsOf(page)) === steps)
+  check('the steps bar has no note while the long way shows either', !(await has(page, '[data-testid="quest-way-note"]')))
+  await page.click(`${box} ${OTHER}`)
+  check('its chip goes back', (await comes(page, KILL, true)) && (await stepsOf(page)) === steps)
   await page.click('[data-testid="quest-mode-list"]')
   const row = '[data-testid="quest-list-row"]'
-  check('the List has the same control beside the row', (await text(page, `[data-testid="quest-step-list"] ${OTHER}, ${OTHER}`)).includes(' make Robe of the Lost Circle (') && !(await has(page, `${row}[data-key="${ROBE}"]`)))
+  check('the List has the same control beside the row', (await text(page, OTHER)) === SHOW_ONE && (await tip(page, OTHER)).includes(' make Robe of the Lost Circle (') && !(await has(page, `${row}[data-key="${ROBE}"]`)))
   await capture(app, page, 'ways-list-1300')
   await page.click(OTHER)
   check('and it works there', await comes(page, `${row}[data-key="${ROBE}"]`, true))
@@ -133,17 +136,19 @@ export async function stepPlanOptional(app: App, page: Page, openBand: () => Pro
   await capture(app, page, 'ways-plan-1300', { still: true })
 }
 
-/** The Shaman Epic's first kill: one of four, the others in its panel. */
+/** The Shaman Epic's first kill: one of four, one control for the other three, each press the next. */
 export async function stepOneOf(app: App, page: Page): Promise<void> {
   await resize(app, 1300, 1100)
-  const box = '[data-testid="quest-node-box"]:has([data-testid="quest-way-more"])'
+  const box = '[data-testid="quest-node-box"]:has([data-testid="quest-way-other"])'
   await page.waitForSelector(box, { timeout: 15_000 })
-  check('the Shaman Epic asks one of its four first kills', /^Kill Capt Surestout.*3 alternatives$/.test(await text(page, box)), await text(page, box))
+  check('the Shaman Epic asks one of its four first kills', /^Kill Capt Surestout.*Show alternative options \(3\)$/.test(await text(page, box)), await text(page, box))
+  const said = await tip(page, `${box} ${OTHER}`)
+  check('its hover lists the three, the next first', said.startsWith('Alternatives, in the order clicks show them:\n1. kill Blinde the Cutpurse'), said)
   await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: 'center', inline: 'center' }), box)
   await capture(app, page, 'ways-shaman-1300', { still: true })
   await page.click(`${box} [data-testid="quest-node"] .qn-k`)
-  const all = await settle(() => page.evaluate((s) => [...document.querySelectorAll(s)].map((b) => b.textContent ?? ''), `[data-testid="quest-way-panel"] ${OTHER}`), (l) => l.length === 3, { timeoutMs: 10_000 })
-  check('its panel has each of the others', all.length === 3 && all[0].includes('Blinde the Cutpurse'), all.join(' | '))
+  const panel = `[data-testid="quest-way-panel"] ${OTHER}`
+  check('its panel has the same one control', (await settle(() => text(page, panel), (t) => t !== '', { timeoutMs: 10_000 })) === 'Show alternative options (3)', await text(page, panel))
   await page.keyboard.press('Escape')
   await resize(app, 2300, 1500)
 }

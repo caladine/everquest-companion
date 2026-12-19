@@ -14,7 +14,7 @@
 //   3. one without a huge faction loss ("unless it has a huge faction hit"): `QUEST_HUGE_LOSS`, or any loss with a faction
 //      the quest or the plan needs a standing with; a faction the player marked don't care does not count;
 //   4. a kill or a loot before a run of steps; 5. the fewest steps still to do; 6. the one the page writes out.
-// Progress on a way not shown never switches to it: its control says how far it is.
+// Progress on a way not shown never switches to it: its control's hover says how far it is.
 
 import { factionSquash, graphNeeds, isIgnored, NO_IGNORED } from './questMarks'
 import type { QuestLinks } from './questGraphTrim'
@@ -225,28 +225,20 @@ function givenWords(n: QuestGraphNode): string {
   return many > 0 && many < 3 ? givenLabel(n, false) : 'items'
 }
 
-/** From this many steps on, a shown way is "quest steps" a kill may stand in for (the steps bar's shortcut). */
-const A_QUEST = 4
-
 /** A way's first step: the one deepest under it, the first met of those. */
 function firstStep(w: Way): QuestGraphNode | undefined {
   const before = w.own.filter((n) => n !== w.n)
   return before.reduce<QuestGraphNode | undefined>((a, n) => (a === undefined || n.depth > a.depth ? n : a), undefined)
 }
 
-/** What a hand-in takes, every item with its count ("Keg of Vox Tail Ale + Rebreather ×2"); `brief`, more than two are
- *  "3 items" (the hover has them). */
-function handItems(n: QuestGraphNode, brief: boolean): string {
-  const many = n.gives?.length ?? 0
-  if (many === 0) return 'items'
-  return brief && many > 2 ? `${String(many)} items` : givenLabel(n, true)
-}
+/** What a hand-in takes, every item with its count ("Keg of Vox Tail Ale + Rebreather ×2"). */
+const handItems = (n: QuestGraphNode): string => ((n.gives?.length ?? 0) === 0 ? 'items' : givenLabel(n, true))
 
 /** The route a way takes, by name (owner 2026-12-18: the rebreather way was only "do the quest"): the hand-in it ends in
  *  with its items, else its first and last step. */
-function routeWords(w: Way, brief: boolean): string {
+function routeWords(w: Way): string {
   const n = w.n
-  if (n.kind === 'hand' && asksQuest(n) === undefined) return `give ${handItems(n, brief)} to ${n.npc ?? n.from ?? 'the NPC'}`
+  if (n.kind === 'hand' && asksQuest(n) === undefined) return `give ${handItems(n)} to ${n.npc ?? n.from ?? 'the NPC'}`
   const first = firstStep(w)
   const [from, to] = [first === undefined ? '' : shortWords(first, true), shortWords(n, true)]
   // two talks to one NPC are one in a few words (Lion Meat Shipment Quest)
@@ -254,19 +246,19 @@ function routeWords(w: Way, brief: boolean): string {
   return `${from}${w.own.length > 2 ? ' … ' : ', then '}${to}`
 }
 
-/** How an other way's words start (owner 2026-12-18: "i should have a blue option below it, saying alternative or
- *  something"). */
+/** How an other way's words start, in the control's hover (owner 2026-12-18: "i should have a blue option below it,
+ *  saying alternative or something"). */
 export const QUEST_ALTERNATIVE = 'Alternative: '
 
 /** "Alternative: kill Mammoth in Surefall Glade"; a way of steps: its route and how far it is, "Alternative: give Keg of
- *  Vox Tail Ale + Rebreather ×2 + Block of Permafrost to Denken Strongpick (4 steps)", "(1 of 4 steps done)". `brief`: a
- *  graph box's (160 px a line, cut with the whole in the hover). */
-function optionWords(w: Way, brief: boolean): string {
+ *  Vox Tail Ale + Rebreather ×2 + Block of Permafrost to Denken Strongpick (4 steps)", "(1 of 4 steps done)". Said in the
+ *  hover of the control that takes it. */
+function optionWords(w: Way): string {
   const total = w.own.length
   if (total < 2) return QUEST_ALTERNATIVE + shortWords(w.n)
   const done = w.own.filter(finished).length
-  const count = done === 0 ? `${String(total)} steps` : `${String(done)} of ${String(total)}${brief ? '' : ' steps'} done`
-  return `${QUEST_ALTERNATIVE}${routeWords(w, brief)}${w.more ? ` for ${w.item}` : ''} (${count})`
+  const count = done === 0 ? `${String(total)} steps` : `${String(done)} of ${String(total)} steps done`
+  return `${QUEST_ALTERNATIVE}${routeWords(w)}${w.more ? ` for ${w.item}` : ''} (${count})`
 }
 
 // ---- the choice ---------------------------------------------------------------------------------
@@ -288,29 +280,19 @@ function firstOf(ways: readonly Way[], ticks: Readonly<Partial<Record<string, bo
   return [...ways].sort((a, b) => before(rank(a), rank(b)))[0]
 }
 
-/** The line above the graph: what is hidden and instead of what, or the shortcut not taken. */
-function noteOf(shown: Way, rest: readonly Way[], replaces: number): QuestNodeWays['note'] {
-  if (replaces > 0) {
-    const long = rest.find((w) => w.own.length === replaces)
-    return long === undefined ? undefined : { text: `${String(replaces)} quest steps hidden: ${shortWords(shown.n)} for ${shown.item} instead`, button: 'Show the quest steps', key: long.n.key }
-  }
-  const quick = shown.own.length < A_QUEST || finished(shown.n) ? undefined : rest.find((w) => plain(w) && !w.stays)
-  if (quick === undefined) return undefined
-  const loss = quick.loss === undefined ? '' : ` (${quick.loss.words})`
-  return { text: `Shortcut: ${shortWords(quick.n)} for ${shown.item}${loss}, in place of ${String(shown.own.length)} quest steps`, button: 'Use the shortcut', key: quick.n.key }
-}
-
-/** What the box of the way shown says, and each other way with the pick that takes it. */
+/** What the box of the way shown says, and each other way with the pick that takes it. The others start after the way
+ *  shown, in the page's order, so taking the first of them each time goes round every way and back (several ways: one
+ *  control, each press the next). */
 function wordsOf(shown: Way, ways: readonly Way[], ticks: Readonly<Partial<Record<string, boolean>>>): QuestNodeWays {
-  const rest = ways.filter((w) => w !== shown)
+  const at = ways.indexOf(shown)
+  const rest = [...ways.slice(at + 1), ...ways.slice(0, at)]
   const replaces = plain(shown) && !shown.stays ? Math.max(0, ...rest.filter((w) => w.own.length > 1).map((w) => w.own.length)) : 0
   const others = rest.map((w): QuestOtherWay => {
     const set = pickKeys(w.n)
     const loss = w.loss === undefined || !(w.loss.huge || w.n.kind === 'kill') ? {} : { loss: w.loss.words }
-    return { key: w.n.key, words: optionWords(w, false), brief: optionWords(w, true), ...loss, pick: { set, clear: ways.flatMap((o) => (o === w ? [] : pickKeys(o.n))).filter((k) => ticks[k] === true && !set.includes(k)) } }
+    return { key: w.n.key, words: optionWords(w), ...loss, pick: { set, clear: ways.flatMap((o) => (o === w ? [] : pickKeys(o.n))).filter((k) => ticks[k] === true && !set.includes(k)) } }
   })
-  const note = noteOf(shown, rest, replaces)
-  return { item: shown.item, ...(note === undefined ? {} : { note }), ...(replaces > 0 ? { replaces } : {}), ...(shown.loss === undefined || shown.n.kind !== 'kill' ? {} : { loss: shown.loss.words }), others }
+  return { item: shown.item, ...(replaces > 0 ? { replaces } : {}), ...(shown.loss === undefined || shown.n.kind !== 'kill' ? {} : { loss: shown.loss.words }), others }
 }
 
 interface Choice {
@@ -366,30 +348,43 @@ export function questPickWays(full: QuestGraph, links: QuestLinks, x: QuestWaysI
 
 /** One extra line under a box's own three. */
 export interface QuestWayLine {
-  kind: 'optional' | 'replaces' | 'loss' | 'other' | 'more'
+  kind: 'optional' | 'replaces' | 'loss' | 'other'
   text: string
-  /** about another way: on a graph box, drawn under the box as a blue chip (with its loss under it), not in it */
+  /** about another way: on a graph box, drawn under the box as a blue chip, not in it */
   below?: true
-  /** the way a press shows (`kind` other) */
+  /** the way a press shows (`kind` other): the next one */
   other?: QuestOtherWay
+  /** the hover (`kind` other): every other way by its route, with its loss, and what a press does */
+  tip?: string
 }
+
+/** The control's words (owner 2026-12-18, the steps bar's "4 quest steps hidden: ..." line: "This is confusing it doesn't
+ *  make sense, just put something on that step that says, show alternative option"): the route is in its hover. */
+export const questAlternativeWords = (count: number): string => (count === 1 ? 'Show alternative option' : `Show alternative options (${String(count)})`)
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** The lines a step with ways adds: "Replaces 12 quest steps", "Faction hit unknown, /con first", "Alternative: give Small
- *  Lantern to Jyle Windshot (2 steps)" (a press takes it), with that way's loss under it; and what makes a planned quest
- *  optional. A loss the wiki states is the step's own mark already. `brief` (a graph box, 160 px a line): the way's brief
- *  words, and more than two others are one line, "3 alternatives"; the step's panel has each in full. `keepDone`: finished steps are
- *  drawn (Hide complete off), so a done or had step still offers its other ways (owner 2026-12-18, the Warrior Epic done:
- *  "right but i have completed steps enabled"); with Hide complete on, had or done leaves nothing to choose (owner
- *  2026-12-16, the robe looted and its box still asking). */
-export function questWayLines(n: Pick<QuestGraphNode, 'ways' | 'optionalFor'> & Partial<Pick<QuestGraphNode, 'state'>>, brief = false, keepDone = false): QuestWayLine[] {
-  const optional: QuestWayLine[] = n.optionalFor === undefined ? [] : [{ kind: 'optional', text: `Optional for ${n.optionalFor.page}` }]
-  const closed = !keepDone && n.state !== undefined && questNodeFinished(n.state)
-  return n.ways === undefined || closed ? optional : [...optional, ...ownLines(n.ways), ...otherLines(n.ways.others, brief)]
+/** The hover: each other way by its route, in the order presses show them, its loss under it, and what a press does. */
+function alternativeTip(others: readonly QuestOtherWay[]): string {
+  const loss = (o: QuestOtherWay): string[] => (o.loss === undefined ? [] : [`    ${capital(o.loss)}`])
+  if (others.length === 1) return [others[0].words, ...loss(others[0]), 'Click to show that way; this step then offers this way back.'].join('\n')
+  const ways = others.flatMap((o, i) => [`${String(i + 1)}. ${o.words.slice(QUEST_ALTERNATIVE.length)}`, ...loss(o)])
+  return ['Alternatives, in the order clicks show them:', ...ways, 'Each click shows the next; the last brings this one back.'].join('\n')
 }
 
-/** A graph box's lines split: those in the box, and the other ways' chips and losses under it. */
+/** The lines a step with ways adds: "Replaces 12 quest steps", "Faction hit unknown, /con first", "Show alternative option"
+ *  (a press takes it; the route and its loss are in the hover); and what makes a planned quest optional. A loss the wiki
+ *  states is the step's own mark already. Several other ways are one control, "Show alternative options (3)", each press
+ *  the next way. `keepDone`: finished steps are drawn (Hide complete off), so a done or had step still offers its other ways
+ *  (owner 2026-12-18, the Warrior Epic done: "right but i have completed steps enabled"); with Hide complete on, had or done
+ *  leaves nothing to choose (owner 2026-12-16, the robe looted and its box still asking). */
+export function questWayLines(n: Pick<QuestGraphNode, 'ways' | 'optionalFor'> & Partial<Pick<QuestGraphNode, 'state'>>, keepDone = false): QuestWayLine[] {
+  const optional: QuestWayLine[] = n.optionalFor === undefined ? [] : [{ kind: 'optional', text: `Optional for ${n.optionalFor.page}` }]
+  const closed = !keepDone && n.state !== undefined && questNodeFinished(n.state)
+  return n.ways === undefined || closed ? optional : [...optional, ...ownLines(n.ways), ...otherLine(n.ways.others)]
+}
+
+/** A graph box's lines split: those in the box, and the other ways' chip under it. */
 export function questWayBoxSplit(lines: readonly QuestWayLine[]): { inside: QuestWayLine[]; below: QuestWayLine[] } {
   return { inside: lines.filter((l) => l.below !== true), below: lines.filter((l) => l.below === true) }
 }
@@ -401,19 +396,9 @@ function ownLines(w: QuestNodeWays): QuestWayLine[] {
   ]
 }
 
-function otherLines(others: readonly QuestOtherWay[], brief: boolean): QuestWayLine[] {
-  if (brief && others.length > 2) return [{ kind: 'more', text: `${String(others.length)} alternatives`, below: true }]
-  return others.flatMap((other): QuestWayLine[] => [{ kind: 'other', text: brief ? other.brief : other.words, other, below: true }, ...(other.loss === undefined ? [] : [{ kind: 'loss' as const, text: other.loss, below: true as const }])])
-}
-
-/** The notes the graph's steps carry, each with the way its button takes: the open steps', and with `keepDone` (Hide
- *  complete off) the finished ones' too, as `questWayLines`. */
-export function questWayNotes(g: Pick<QuestGraph, 'nodes'>, keepDone = false): { key: string; text: string; button: string; take: QuestOtherWay }[] {
-  return g.nodes.flatMap((n) => {
-    const note = n.ways?.note
-    const take = n.ways?.others.find((o) => o.key === note?.key)
-    return note === undefined || take === undefined || (finished(n) && !keepDone) ? [] : [{ key: n.key, text: note.text, button: note.button, take }]
-  })
+function otherLine(others: readonly QuestOtherWay[]): QuestWayLine[] {
+  const [next] = others
+  return next === undefined ? [] : [{ kind: 'other', text: questAlternativeWords(others.length), other: next, tip: alternativeTip(others), below: true }]
 }
 
 /** The overlay's one line of it: "Replaces 12 quest steps · Faction hit unknown, /con first". */

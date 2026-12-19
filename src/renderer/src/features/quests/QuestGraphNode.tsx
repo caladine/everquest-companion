@@ -240,7 +240,7 @@ export const QuestGraphNodeBox = memo(function QuestGraphNodeBox({ node: n, box,
       </Box>
       <QuestDoneCheck node={n} color={m.done} sx={{ position: 'absolute', right: 6, top: 6 }} />
       <QuestFirstPlan n={n} up={box.h - box.mid * 2} />
-      <QuestWayBoxLines n={n} onOpen={() => onClick(n.key)} />
+      <QuestWayBoxLines n={n} />
     </Box>
   )
 })

@@ -77,10 +77,9 @@ export type QuestNodeHow = 'Loot' | 'Buy'
 export interface QuestOtherWay {
   /** its step's key in the whole graph (`QuestGraph.full`) */
   key: string
-  /** "Alternative: kill Brother Zephyl or Brother Qwinn", "Alternative: give Small Lantern to Jyle Windshot (1 of 2 steps done)" */
+  /** "Alternative: kill Brother Zephyl or Brother Qwinn", "Alternative: give Small Lantern to Jyle Windshot (1 of 2 steps
+   *  done)": the hover of the step's "Show alternative option" */
   words: string
-  /** the same for a graph box (160 px a line): "Alternative: give 3 items to Denken Strongpick (4 steps)" */
-  brief: string
   /** "lowers Wolves of the North by 200", "faction hit unknown, /con first" */
   loss?: string
   /** tick keys: the pick that shows this way, and the picks it takes back */
@@ -90,13 +89,11 @@ export interface QuestOtherWay {
 /** A step whose item the page offers another way to: this way is shown, the others are on its box. */
 export interface QuestNodeWays {
   item: string
-  /** said above the graph, with a button: the quest steps this kill hides, or the kill that would replace these steps
-   *  (`key` of the other way). Owner 2026-12-16, twelve steps gone with one small link on a box: "that is NOT obvious" */
-  note?: { text: string; button: string; key: string }
   /** one kill or loot in place of this many quest steps */
   replaces?: number
   /** this way's own faction loss, in words (a kill) */
   loss?: string
+  /** the ways not shown, starting after this one in the page's order: the first is the next a press shows */
   others: QuestOtherWay[]
 }
 
