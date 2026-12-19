@@ -27,7 +27,7 @@ import { questAwayBadge, questAwayLine } from '@shared/quests/questAway'
 import { QUEST_AWAY_COLOR, questAwayTime } from './QuestAwayTag'
 import { QuestItemText } from './QuestItemText'
 import { QuestNodeBadges } from './QuestNodeMarks'
-import { QuestWayBoxLines } from './QuestWayLines'
+import { QuestWayBoxLines, useWayChipRoom } from './QuestWayLines'
 import { QuestPlanToggle } from './QuestPlanButton'
 import { useQuestStepView } from './questStepContext'
 import { linkKeyOf } from './QuestGraphHover'
@@ -166,6 +166,8 @@ export const QuestGraphNodeBox = memo(function QuestGraphNodeBox({ node: n, box,
   const v = nodeView(n, marks, dots.length, useQuestStepView().evidence)
   const [badge, badgeColor] = badgeOf(n, m)
   const ring = useQuestGuideRing<HTMLDivElement>(n.key)
+  // the other ways' blue chips stand under the box's border, in its slot (QuestWayLines.tsx)
+  const chips = useWayChipRoom(n)
   return (
     <Box
       ref={ring.ref}
@@ -195,7 +197,7 @@ export const QuestGraphNodeBox = memo(function QuestGraphNodeBox({ node: n, box,
           position: 'absolute',
           inset: 0,
           width: '100%',
-          height: '100%',
+          height: box.h - chips,
           boxSizing: 'border-box',
           border: '1px solid',
           borderRadius: '7px',
@@ -238,7 +240,7 @@ export const QuestGraphNodeBox = memo(function QuestGraphNodeBox({ node: n, box,
       </Box>
       <QuestDoneCheck node={n} color={m.done} sx={{ position: 'absolute', right: 6, top: 6 }} />
       <QuestFirstPlan n={n} up={box.h - box.mid * 2} />
-      <QuestWayBoxLines n={n} />
+      <QuestWayBoxLines n={n} onOpen={() => onClick(n.key)} />
     </Box>
   )
 })

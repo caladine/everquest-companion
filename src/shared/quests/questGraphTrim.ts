@@ -130,14 +130,21 @@ export function questTrimmed(draw: () => QuestGraph, map: Map<string, TrimAcc>, 
   // counted either way: the switch says how many there are
   const off = questHideOptional(full.nodes, optionalSteps === true ? links.copy() : links, new Set(roots), input.details)
   if (picked.ways.size === 0 && off.size === 0) return full
+  // on, every way is drawn as well, done or not, and none needs offering on a box (owner 2026-12-18)
+  if (optionalSteps === true) return { ...full, optionalSteps: optionalCount(off, picked) }
   writeBack(map, links, picked.ways)
   return withWays(draw(), full, { picked, off, links })
 }
+
+/** What "Optional steps" brings: the steps the page calls optional and those of every way not shown, each once (owner
+ *  2026-12-18: "to me both are 'optional'"). */
+const optionalCount = (off: ReadonlySet<string>, picked: QuestWaysPicked): number => new Set([...off, ...picked.hidden.flatMap((h) => h.own)]).size
 
 /** The trimmed graph with its words: the ways on their boxes, the quests that are optional now, the optional count. */
 function withWays(g: QuestGraph, full: QuestGraph, x: { picked: QuestWaysPicked; off: ReadonlySet<string>; links: QuestLinks }): QuestGraph {
   for (const [key, ways] of x.picked.ways) Object.assign(g.byKey.get(key) ?? {}, { ways })
   const optional = optionalQuests(full, x.links, x.picked)
   for (const [page, why] of Object.entries(optional)) for (const k of g.questRootKeys[page] ?? []) Object.assign(g.byKey.get(k) ?? {}, { optionalFor: why })
-  return { ...g, full, ...(x.off.size === 0 ? {} : { optionalSteps: x.off.size }), ...(Object.keys(optional).length === 0 ? {} : { optionalQuests: optional }) }
+  const steps = optionalCount(x.off, x.picked)
+  return { ...g, full, ...(steps === 0 ? {} : { optionalSteps: steps }), ...(Object.keys(optional).length === 0 ? {} : { optionalQuests: optional }) }
 }

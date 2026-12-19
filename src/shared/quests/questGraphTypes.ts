@@ -77,8 +77,10 @@ export type QuestNodeHow = 'Loot' | 'Buy'
 export interface QuestOtherWay {
   /** its step's key in the whole graph (`QuestGraph.full`) */
   key: string
-  /** "or kill Brother Zephyl or Brother Qwinn", "or do the quest, 5 of 12 steps done" */
+  /** "Alternative: kill Brother Zephyl or Brother Qwinn", "Alternative: give Small Lantern to Jyle Windshot (1 of 2 steps done)" */
   words: string
+  /** the same for a graph box (160 px a line): "Alternative: give 3 items to Denken Strongpick (4 steps)" */
+  brief: string
   /** "lowers Wolves of the North by 200", "faction hit unknown, /con first" */
   loss?: string
   /** tick keys: the pick that shows this way, and the picks it takes back */
@@ -316,7 +318,8 @@ export interface QuestGraph {
   recipeTicks?: ReadonlySet<string>
   /** every way and every optional step, when this graph leaves some out (questGraphTrim.ts) */
   full?: QuestGraph
-  /** how many steps the page calls optional, drawn or not (the "Optional steps" switch) */
+  /** how many steps the "Optional steps" switch brings, drawn or not: those the page calls optional and those of every
+   *  way to an item not shown; both are "optional" to the player (owner 2026-12-18) */
   optionalSteps?: number
   /** planned quests that only serve a way not shown, by page (`QuestGraphNode.optionalFor`) */
   optionalQuests?: Record<string, { page: string; instead: string }>
@@ -333,7 +336,8 @@ export interface QuestGraphOptions {
   countKey?: (name: string) => string
   /** one node for a step's several items (the "One step per source" switch, owner 2026-12-06); default one per item */
   combineYields?: boolean
-  /** draw the steps the page calls optional too (the "Optional steps" switch, owner 2026-12-16) */
+  /** the "Optional steps" switch (owner 2026-12-16): draw the steps the page calls optional, and every way to an item
+   *  (owner 2026-12-18, the Warrior Epic: "maybe i want to do all the old way"), counted as `optionalSteps` */
   optionalSteps?: boolean
   /** every way to an item and every optional step at once: the graph nothing is left out of */
   everyWay?: boolean

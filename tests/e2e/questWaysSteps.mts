@@ -39,7 +39,7 @@ async function stepDefault(app: App, page: Page): Promise<Default> {
   // says it must say the same number, and the swap must add exactly those steps less the kill.
   const replaced = Number(/Replaces (\d+) quest steps/.exec(words)?.[1] ?? '0')
   check('the kill stands alone for the robe, and says what it replaces', words.startsWith('Kill Brother Zephyl') && replaced > 1 && words.includes('Faction hit unknown, /con first'), words)
-  check('the other way is on its box, with how far it is', new RegExp(`or do the quest, \\d+ of ${String(replaced)} done`).test(await text(page, `${KILL} ${OTHER}`)), await text(page, `${KILL} ${OTHER}`))
+  check('the other way is a blue chip under its box, by its route, with how far it is', new RegExp(`^Alternative: .+ make Robe of the Lost Circle \\((\\d+ of ${String(replaced)} done|${String(replaced)} steps)\\)$`).test(await text(page, `${KILL} ${OTHER}`)), await text(page, `${KILL} ${OTHER}`))
   const note = await text(page, '[data-testid="quest-way-note"]')
   check('the steps bar says what is hidden, and has the button', note === `${String(replaced)} quest steps hidden: kill Brother Zephyl or Brother Qwinn for Robe of the Lost Circle insteadShow the quest steps`, note)
   check('the long way is not drawn', !(await has(page, nodeSel(ROBE))) && !(await has(page, nodeSel('q:Monk Headband Quests'))) && !(await has(page, nodeSel('q:Monk Sash Quests'))))
@@ -57,13 +57,16 @@ async function stepDefault(app: App, page: Page): Promise<Default> {
   return { steps: await stepsOf(page), replaced }
 }
 
-/** "Optional steps (1)": the Head shown to Deep, only with the switch on. */
-async function stepOptional(page: Page, steps: number): Promise<void> {
-  check('"Optional steps (1)" in the steps bar, off', (await text(page, OPTIONAL)) === 'Optional steps (1)' && (await page.getAttribute(OPTIONAL, 'aria-pressed')) === 'false')
+/** "Optional steps (N)": the Head shown to Deep and the robe's long way, only with the switch on; both are "optional" to
+ *  the player (owner 2026-12-18). */
+async function stepOptional(page: Page, { steps, replaced }: Default): Promise<void> {
+  const count = 1 + replaced
+  check(`"Optional steps (${String(count)})" in the steps bar, off`, (await text(page, OPTIONAL)) === `Optional steps (${String(count)})` && (await page.getAttribute(OPTIONAL, 'aria-pressed')) === 'false', await text(page, OPTIONAL))
   await page.click(OPTIONAL)
   const on = await settle(() => stepsOf(page), (n) => n > steps, { timeoutMs: 10_000 })
   const deep = await page.evaluate(() => [...document.querySelectorAll('[data-testid="quest-node"] .qn-k')].some((k) => k.textContent === 'Give to Deep'))
-  check('on: the step is drawn and counted', deep && on === steps + 1, `${String(steps)} -> ${String(on)}`)
+  check('on: the steps are drawn and counted', deep && on === steps + count, `${String(steps)} -> ${String(on)}`)
+  check('on: both ways to the robe are drawn, and no chip offers one', (await has(page, KILL)) && (await has(page, nodeSel(ROBE))) && !(await has(page, `${KILL} ${OTHER}`)))
   await page.click(OPTIONAL)
   check('off again', (await settle(() => stepsOf(page), (n) => n === steps, { timeoutMs: 10_000 })) === steps)
 }
@@ -79,7 +82,7 @@ async function stepSwap(app: App, page: Page, { steps, replaced }: Default): Pro
   check('the panel moves to the step that stands in its place', (await settle(() => page.getAttribute('[data-testid="quest-node-panel"]', 'data-key'), (k) => k === ROBE, { timeoutMs: 10_000 })) === ROBE)
   await page.keyboard.press('Escape')
   const box = `[data-testid="quest-node-box"][data-key="${ROBE}"]`
-  check('its box offers the kill back', (await text(page, `${box} ${OTHER}`)) === 'or kill Brother Zephyl or Brother Qwinn', await text(page, box))
+  check('its box offers the kill back', (await text(page, `${box} ${OTHER}`)) === 'Alternative: kill Brother Zephyl or Brother Qwinn', await text(page, box))
   check('a taller box covers no other', (await overlaps(page)).length === 0, (await overlaps(page)).join(', '))
   await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: 'nearest', inline: 'center' }), box)
   await capture(app, page, 'ways-quest-1300')
@@ -89,7 +92,7 @@ async function stepSwap(app: App, page: Page, { steps, replaced }: Default): Pro
   check('its button goes back', (await comes(page, KILL, true)) && (await stepsOf(page)) === steps)
   await page.click('[data-testid="quest-mode-list"]')
   const row = '[data-testid="quest-list-row"]'
-  check('the List has the same control beside the row', (await text(page, `[data-testid="quest-step-list"] ${OTHER}, ${OTHER}`)).startsWith('or do the quest') && !(await has(page, `${row}[data-key="${ROBE}"]`)))
+  check('the List has the same control beside the row', (await text(page, `[data-testid="quest-step-list"] ${OTHER}, ${OTHER}`)).includes(' make Robe of the Lost Circle (') && !(await has(page, `${row}[data-key="${ROBE}"]`)))
   await capture(app, page, 'ways-list-1300')
   await page.click(OTHER)
   check('and it works there', await comes(page, `${row}[data-key="${ROBE}"]`, true))
@@ -99,7 +102,7 @@ async function stepSwap(app: App, page: Page, { steps, replaced }: Default): Pro
 export async function stepWays(app: App, page: Page): Promise<void> {
   await resize(app, 1300, 1100)
   const shown = await stepDefault(app, page)
-  await stepOptional(page, shown.steps)
+  await stepOptional(page, shown)
   await stepSwap(app, page, shown)
   await resize(app, 2300, 1500)
 }
@@ -135,7 +138,7 @@ export async function stepOneOf(app: App, page: Page): Promise<void> {
   await resize(app, 1300, 1100)
   const box = '[data-testid="quest-node-box"]:has([data-testid="quest-way-more"])'
   await page.waitForSelector(box, { timeout: 15_000 })
-  check('the Shaman Epic asks one of its four first kills', /^Kill Capt Surestout.*or 3 others$/.test(await text(page, box)), await text(page, box))
+  check('the Shaman Epic asks one of its four first kills', /^Kill Capt Surestout.*3 alternatives$/.test(await text(page, box)), await text(page, box))
   await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: 'center', inline: 'center' }), box)
   await capture(app, page, 'ways-shaman-1300', { still: true })
   await page.click(`${box} [data-testid="quest-node"] .qn-k`)
