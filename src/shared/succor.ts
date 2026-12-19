@@ -179,9 +179,11 @@ function pageCandidates(title: string, text: string): Candidate[] {
   }))
 }
 
-/** Why a candidate is not taken, or null when it is. */
+/** Why a candidate is not taken, or null when it is. An exact 0, 0 is no data (coordinator 2026-12-18: almost certainly a
+ *  wiki placeholder), so the other source's real point, if any, is taken instead. */
 function whyLeftOut(c: Candidate, held: ReadonlySet<string>): string | null {
   if (c.loc === null) return 'no coordinates'
+  if (c.loc[0] === 0 && c.loc[1] === 0) return 'an exact 0, 0: a wiki placeholder, no data'
   if (c.zone === null) return 'zone not in the zone table'
   return OFF_MAP[c.zone.short] ?? (held.has(c.zone.short) ? `${c.zone.short} already has a point` : null)
 }

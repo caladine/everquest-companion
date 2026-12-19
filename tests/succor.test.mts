@@ -220,3 +220,19 @@ test("the Travel Guide's Evacuate Locations table fills the zones no zone page s
   const shipped = succorPointOf('dreadlands')
   assert.equal(shipped?.page, 'Travel Guide', 'The Dreadlands has a point now, from the guide')
 })
+
+test('an exact 0, 0 is a wiki placeholder, no data: the other source\'s real point wins, and a zone with only 0, 0 has none', () => {
+  const guide = `=== Evacuate Locations ===\n| A || [[Surefall Glade]] || {{Loc | Surefall Glade | -66, 137}} || Zone line\n| A || [[Eastern Plains of Karana]] || {{Loc | Eastern Plains of Karana | 0, 0}} || East of the bridge\n| A || [[Misty Thicket]] || {{Loc | Misty Thicket | 0, 0}} || Just outside the wall\n`
+  const b = buildSuccor([
+    { title: 'Surefall Glade', text: page('| 0, 0 (Outside the tunnel to Qeynos Hills)').replace('burningwood', 'qrg') },
+    { title: 'Eastern Plains of Karana', text: page('| 15, 865 (On the bridge to North Karana)').replace('burningwood', 'eastkarana') },
+    { title: 'Travel Guide', text: guide }
+  ])
+  const byZone = new Map(b.points.map((p) => [p.zone, p]))
+  assert.deepEqual([byZone.get('qrg')?.loc, byZone.get('qrg')?.page], [[-66, 137], 'Travel Guide'], "the zone page's 0, 0 gives way to the guide's real point")
+  assert.deepEqual(byZone.get('eastkarana')?.loc, [15, 865], "the guide's 0, 0 never replaces the zone page's real point")
+  assert.equal(byZone.has('misty'), false, 'only 0, 0: no point')
+  assert.ok(b.skipped.some((s) => /0, 0: a wiki placeholder/.test(s.why)))
+  assert.equal(succorPointOf('qrg')?.page, 'Travel Guide')
+  assert.equal(succorPointOf('halas'), undefined)
+})
