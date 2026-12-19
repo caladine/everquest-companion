@@ -136,7 +136,10 @@ test('the credited kill speaks before the corpse when both are there', () => {
 
 test('Start over: a kill or a loot from before it does not count; a hand mark of not done wins', () => {
   const ev = evidence({ loot: corpseLoot, kills: petKills, held: SCYTHE })
-  assert.equal(must(graph(ev, { since: LOOTED + 5_000 }).byKey, KILL).why, 'loot', 'the kill from before it is not counted; the scythe held still is')
+  // owner 2026-12-18 ("If they restart the quest, and they have one, maybe just only complete it when it sees the next
+  // message or the user clicks it"): the scythe held from before the Start over no longer proves the kill either
+  // (questState.ts `heldSinceStart`); until 2026-12-18 it did ('loot')
+  assert.equal(must(graph(ev, { since: LOOTED + 5_000 }).byKey, KILL).state, 'todo', 'neither the kill nor the scythe from before it counts')
   assert.equal(must(graph(ev, { since: LOOTED }).byKey, KILL).why, 'corpse', 'the newer loot still counts')
   assert.equal(must(graph(ev, { ticks: { [`${Q}|${KILL}`]: false } }).byKey, KILL).state, 'todo')
 })

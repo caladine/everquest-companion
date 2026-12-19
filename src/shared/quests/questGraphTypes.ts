@@ -65,6 +65,9 @@ export interface QuestNodeEvidence {
   killedBy?: 'kill' | 'corpse'
   /** a kill for an item, still to do: the items it is for, not yet had, "X and Y" */
   wants?: string
+  /** held at the need, but the quest was started over and the log shows no copy received since: possession does not
+   *  count (questState.ts `heldSinceStart`, owner 2026-12-18) */
+  heldBeforeRestart?: true
 }
 
 /** How a leaf item is got where the node's zone came from. */
