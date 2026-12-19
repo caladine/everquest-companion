@@ -1,11 +1,12 @@
 // IPC: what each class loadout has equipped (fork #43; shared/loadoutGear.ts, main/loadoutGear.ts). Read the active
-// character's memory; file a pending export (the player's click, never a guess); add, rename or forget a loadout;
+// character's memory; file a pending export (the player's click, never a guess); add, rename or forget a loadout; set
+// the character's stale days;
 // dismiss a pending export. Every payload is the renderer's, so it is checked here; a refused one changes nothing
 // and answers the state as it is. Nothing here touches the game's files.
 
 import { ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc'
-import { addLoadout, fileExport, forgetGear, renameLoadout, type FileTarget } from '../../shared/loadoutGear'
+import { addLoadout, fileExport, forgetGear, renameLoadout, setStaleDays, type FileTarget } from '../../shared/loadoutGear'
 import { getLoadoutGear, updateLoadoutGear } from '../loadoutGear'
 import { activeCharId } from '../session'
 
@@ -26,7 +27,8 @@ export function registerLoadoutGearIpc(): void {
     return updateLoadoutGear(activeCharId(), (s) => fileExport(s, at, where))
   })
   ipcMain.handle(IPC.loadoutGearEdit, (_e, payload: unknown) => {
-    const { add, rename, name } = (payload ?? {}) as { add?: unknown; rename?: unknown; name?: unknown }
+    const { add, rename, name, staleDays } = (payload ?? {}) as { add?: unknown; rename?: unknown; name?: unknown; staleDays?: unknown }
+    if (staleDays !== undefined) return updateLoadoutGear(activeCharId(), (s) => setStaleDays(s, staleDays))
     if (add === true) return updateLoadoutGear(activeCharId(), (s) => addLoadout(s, name, Date.now()))
     if (typeof rename === 'string') return updateLoadoutGear(activeCharId(), (s) => renameLoadout(s, rename, name))
     return getLoadoutGear(activeCharId())

@@ -440,12 +440,12 @@ async function stepLoadouts(p: Page): Promise<void> {
   check('the worn crown is Equipped in Tank', crown === 'Tank', crown)
   const hover = (await rowOf(p, 'Crown of Rile').locator(at('inventory-loadouts')).getAttribute('title')) ?? ''
   check('its hover names the slot, the export\'s age and the note', hover.includes('Tank (PAL/MNK/ENC): Head, export of') && hover.includes('check it in game'), hover.replace(/\n/g, ' | '))
-  const gem = (await rowOf(p, 'Batfang Headband').locator(at('inventory-loadouts')).innerText()).trim()
-  check('the exaltation socketed in it is worn by Tank too', gem === 'Tank', gem)
-  const gemHover = (await rowOf(p, 'Batfang Headband').locator(at('inventory-loadouts')).getAttribute('title')) ?? ''
-  check('…its hover counts worn against held', gemHover.includes('Head socket') && gemHover.includes('Tank wears 1 · you hold 1'), gemHover.replace(/\n/g, ' | '))
+  const exaltation = (await rowOf(p, 'Batfang Headband').locator(at('inventory-loadouts')).innerText()).trim()
+  check('the exaltation socketed in it is worn by Tank too', exaltation === 'Tank', exaltation)
+  const exaltationHover = (await rowOf(p, 'Batfang Headband').locator(at('inventory-loadouts')).getAttribute('title')) ?? ''
+  check('…its hover counts worn against held', exaltationHover.includes('Head socket') && exaltationHover.includes('Tank wears 1 · you hold 1'), exaltationHover.replace(/\n/g, ' | '))
   const older = await text(p, at('inventory-pending-why'))
-  check('the older card guesses Tank by its gear', older.includes("Picked because its gear matches Tank's last export."), older)
+  check('the older card guesses Tank by its gear', older.includes("Picked because all 2 slots match Tank's last export."), older)
   check('…and cannot file over a newer export', (await p.locator(at('inventory-pending-file')).isDisabled()) === true)
   await shoot(p, '10-loadouts', 1100)
   await p.click(at('inventory-pending-dismiss'))
@@ -464,8 +464,8 @@ async function stepLoadoutList(p: Page): Promise<void> {
   await shoot(p, '10-loadouts-list', 1100)
   check('the stale setting starts at 7 days', (await p.inputValue(at('inventory-loadouts-stale-days'))) === '7')
   await p.fill(at('inventory-loadouts-stale-days'), '14')
-  const kept = await p.evaluate(() => localStorage.getItem('eq.inventory.loadoutStaleDays'))
-  check('…and keeps the player\'s days for every character', kept === '14' && (await p.inputValue(at('inventory-loadouts-stale-days'))) === '14', String(kept))
+  const kept = await settle(() => p.evaluate(async () => (await window.eq.getLoadoutGear()).staleDays), (d) => d === 14, { timeoutMs: 5_000 })
+  check('…and keeps them with this character\'s loadouts', kept === 14 && (await p.inputValue(at('inventory-loadouts-stale-days'))) === '14', String(kept))
   await p.click(at('inventory-loadouts-rename'))
   await p.fill(at('inventory-loadouts-rename-name'), 'Main')
   await p.click(at('inventory-loadouts-rename-ok'))

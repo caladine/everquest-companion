@@ -134,7 +134,7 @@ export function heldTotals(items: readonly HeldItem[]): ReadonlyMap<string, numb
 /**
  * The remembered loadouts wearing it (fork #43; `loadoutTags`), with how many the player holds in all. An exaltation or
  * ornament socketed in worn gear is worn too (owner, 2026-12-18); its key keeps its suffix (`gearItemKey`), so a spare
- * `Polished Mithril Mask (Exaltation)` is never the worn mask, and the counts tell a spare gem from the socketed one.
+ * `Polished Mithril Mask (Exaltation)` is never the worn mask, and the counts tell a spare exaltation from the socketed one.
  */
 export function withLoadouts(it: JudgedItem, tags: ReadonlyMap<string, readonly LoadoutTag[]>, totals: ReadonlyMap<string, number>): JudgedItem {
   const key = gearItemKey(it.name)

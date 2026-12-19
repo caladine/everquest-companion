@@ -13,7 +13,7 @@ import { asOf, BETA_MARK, HOW_TO_FILE, loadoutsHover, loadoutTitle, NO_SNAPSHOT,
 import type { LoadoutGearView } from './useLoadoutGear'
 
 /** The Equipped in column: the names of the loadouts wearing it; the hover has their slots, ages, warnings and the note. */
-export function loadoutsColumn(state: LoadoutGearState, now: number, staleDays: number): CarryColumn<JudgedItem, HeldCol> {
+export function loadoutsColumn(state: LoadoutGearState, now: number): CarryColumn<JudgedItem, HeldCol> {
   return {
     id: 'loadouts',
     label: HELD_COLUMN_LABEL.loadouts,
@@ -25,7 +25,7 @@ export function loadoutsColumn(state: LoadoutGearState, now: number, staleDays: 
     cover: 0.9,
     cell: (it) => cellText(it, 'loadouts'),
     draw: (it) => (
-      <TableCell data-testid="inventory-loadouts" title={loadoutsHover(it, state, now, staleDays)} sx={{ fontSize: 13, color: 'text.secondary' }}>
+      <TableCell data-testid="inventory-loadouts" title={loadoutsHover(it, state, now)} sx={{ fontSize: 13, color: 'text.secondary' }}>
         {cellText(it, 'loadouts')}
       </TableCell>
     )
@@ -77,7 +77,7 @@ function NameField({ initial, label, action, onDone, testId }: { initial: string
 /** One loadout in the list: its name and classes, its export's age or that it has none, a stale warning, Rename, Forget. */
 function LoadoutRow({ l, gear, now }: { l: Loadout; gear: LoadoutGearView; now: number }): JSX.Element {
   const [renaming, setRenaming] = useState(false)
-  const stale = staleWords(gear.state, l, now, gear.staleDays)
+  const stale = staleWords(gear.state, l, now)
   return (
     <Stack spacing={0.25} data-testid="inventory-loadouts-row">
       {renaming ? (
@@ -118,6 +118,8 @@ function LoadoutRow({ l, gear, now }: { l: Loadout; gear: LoadoutGearView; now: 
 
 /** The player's stale setting: a snapshot this many days old is called stale (owner: "let them set it"). */
 function StaleSetting({ gear }: { gear: LoadoutGearView }): JSX.Element {
+  // what is typed, while the field has focus: an emptied field is not a setting, and the stored one shows again on blur
+  const [draft, setDraft] = useState<string | null>(null)
   return (
     <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -126,15 +128,17 @@ function StaleSetting({ gear }: { gear: LoadoutGearView }): JSX.Element {
       <TextField
         size="small"
         type="number"
-        value={gear.staleDays}
+        value={draft ?? String(gear.staleDays)}
         onChange={(e) => {
+          setDraft(e.target.value)
           const n = Number.parseInt(e.target.value, 10)
           if (Number.isFinite(n)) gear.setStaleDays(n)
         }}
+        onBlur={() => setDraft(null)}
         slotProps={{ htmlInput: { min: STALE_DAYS_MIN, max: STALE_DAYS_MAX, 'data-testid': 'inventory-loadouts-stale-days', style: { width: 48 } } }}
       />
       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-        days. For every character.
+        days, for this character.
       </Typography>
     </Stack>
   )

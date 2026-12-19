@@ -192,11 +192,11 @@ function priceColumn(col: PriceColumn, setPrice: (name: string, price: number | 
 }
 
 /** The table's columns for the picker's choice: the name, the chosen ones, then the marks. */
-function useColumns(chosen: readonly HeldColumn[], keep: KeepMarks, setPrice: (name: string, price: number | null) => void, gear: { state: LoadoutGearState; staleDays: number }): readonly CarryColumn<JudgedItem, HeldCol>[] {
+function useColumns(chosen: readonly HeldColumn[], keep: KeepMarks, setPrice: (name: string, price: number | null) => void, gear: LoadoutGearState): readonly CarryColumn<JudgedItem, HeldCol>[] {
   return useMemo(
     () => [
       NAME_COLUMN,
-      ...chosen.map((c) => (c === 'use' ? USE_COLUMN : c === 'loadouts' ? loadoutsColumn(gear.state, Date.now(), gear.staleDays) : isPriceColumn(c) ? priceColumn(c, setPrice) : textColumn(c))),
+      ...chosen.map((c) => (c === 'use' ? USE_COLUMN : c === 'loadouts' ? loadoutsColumn(gear, Date.now()) : isPriceColumn(c) ? priceColumn(c, setPrice) : textColumn(c))),
       {
         id: 'mark' as const,
         label: HELD_COLUMN_LABEL.mark,
@@ -273,7 +273,7 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
     useMemo(() => picked.filter((c): c is HeldColumn => !isCurrencyColumn(c)), [picked]),
     keep,
     setPrice,
-    useMemo(() => ({ state: gear.state, staleDays: gear.staleDays }), [gear.state, gear.staleDays])
+    gear.state
   )
   const columns = useMemo(() => withCurrencyCells(itemColumns, picked.filter(isCurrencyColumn), currencies.never), [itemColumns, picked, currencies.never])
   // The button stays while it is pressed, so a filter left on after the last loadout is forgotten (or on a character

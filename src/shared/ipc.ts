@@ -1144,7 +1144,7 @@ export const IPC = {
   loadoutGearGet: 'loadoutGear:get',
   // renderer -> main: file a pending export, on the player's click. Payload: { at, to: { id } | { name } }. Returns the state after.
   loadoutGearFile: 'loadoutGear:file',
-  // renderer -> main: add a loadout by name or rename one. Payload: { add: true, name } | { rename: id, name }. Returns the state after.
+  // renderer -> main: add a loadout by name, rename one, or set the character's stale days. Payload: { add: true, name } | { rename: id, name } | { staleDays }. Returns the state after.
   loadoutGearEdit: 'loadoutGear:edit',
   // renderer -> main: forget a loadout (its id) or dismiss a pending export (its time). Payload: { loadout?, pending? }.
   loadoutGearForget: 'loadoutGear:forget',

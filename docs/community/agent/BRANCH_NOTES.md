@@ -11371,7 +11371,7 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   the five defaults fit 1100 px (inventory-tab e2e stepPrice, run with the startup export's pending card on screen).
 - Store: settings key `loadoutGear` by `characterId`, additive (the `buffCastOn` precedent); push `loadoutGear:changed` to
   the main window. A stored loadout from the first build (classes + snapshot, no id) reads as one named by its classes.
-- Tags match on `gearItemKey` (name with its ` +N`, ` +0` dropped, `*` off; since round 3 a gem keeps its suffix, below).
+- Tags match on `gearItemKey` (name with its ` +N`, ` +0` dropped, `*` off; since round 3 an exaltation or ornament keeps its suffix, below).
 - TRAP: the startup read in `attachCharacter` runs BEFORE `onCharacter` (session.ts `storeThenSignal`), so it does not push
   `loadoutGear:changed` (`noteInventoryGear(.., announce)` false there); the window asks again on `onCharacter`. Watch reads
   and the manual Reload push.
@@ -11379,10 +11379,10 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   startup and switch. `noteExport` takes only an export newer than `seen`, and main skips the log read for one that is not.
 - Round 3 (2026-12-18, branch `loadout-gear-2-1218`; owner's answers in requirements/inventory.md): the whole feature is BETA
   (the app's quiet "(beta)", `BetaMark` with `BETA_MARK_SX`, not a chip: NavRows' 2026-11-28 ruling).
-- Gems: `wornSnapshot` walks the `Location` table's top-level equipment rows itself (the sheet's cell ids, `<token>#<n>`
+- Exaltations and ornaments (never "gems" on screen, owner 2026-12-18: "they are not called gems"): `wornSnapshot` walks the `Location` table's top-level equipment rows itself (the sheet's cell ids, `<token>#<n>`
   for one with no cell, as `sheetCells` names it) and keeps each socketed exaltation or ornament as `<cell>/<socket index>`
-  (`isSocketSlot`). `gearItemKey` KEEPS ` (Exaltation)` / ` (Ornamentation)`, so the gem and its namesake item never share
-  a key; `withLoadouts` tags socket and gem rows again, with `heldTotal` (`heldTotals`, every place and the book) for the
+  (`isSocketSlot`). `gearItemKey` KEEPS ` (Exaltation)` / ` (Ornamentation)`, so the exaltation and its namesake item never share
+  a key; `withLoadouts` tags socket and exaltation rows again, with `heldTotal` (`heldTotals`, every place and the book) for the
   hover's "Tank wears 1 · you hold 3" (wears = the tag's slot count).
 - Gear guess (`shared/loadoutGuess.ts`): `gearDiff` counts ITEM slots (sockets aside) filled in either side that differ;
   pre-selected only at `GEAR_DIFF_MAX` (3) or fewer and no tie. The nearest loadout past that is `closest` on the guess.
@@ -11392,5 +11392,12 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
 - No `/who` in the 8 MB tail: `withClasses` takes the combo module's classes at the export's time (`guessedClassesAt`: every
   slot one candidate, not `loadoutUncertain`, any provenance), `who.guessed`; never stored (fileExport reads the stored
   pending export, which has no guessed `who`), so a loadout's classes are always a `/who`'s.
-- Stale days: `localStorage` `eq.inventory.loadoutStaleDays` (one per install, every character; `staleDaysOf` 1-365, 7 when
-  unset), `useLoadoutGear().staleDays`; not in `UI_PREF_SPECS` (no profile carries it, as with the column choices).
+- Stale days (round 3): a localStorage setting for every character; replaced by round 4's per-character setting, below.
+- Round 4 (2026-12-18, branch `loadout-gear-3-1218`): `gearDiff` compares EVERY worn slot, the exaltation and ornament
+  sockets too; `gearDiffLimit(of)` = max(3, floor(15% of the compared slots)), the owner's 3 of 20 scaled (27 slots: 4,
+  40: 6); the guess and its `closest` carry `of` for the card's "N of M slots differ". Supersedes round 3's sockets-aside
+  `GEAR_DIFF_MAX` 3.
+- Stale days are PER CHARACTER (owner: "Each character is separate"): `LoadoutGearState.staleDays` (absent = `STALE_DAYS`
+  7, kept 1-365), set through `loadoutGear:edit` `{ staleDays }` (`setStaleDays`); `staleReason` / `staleWords` /
+  `loadoutsHover` read it off the state. Round 3's localStorage key `eq.inventory.loadoutStaleDays` is gone (never
+  shipped in a release).

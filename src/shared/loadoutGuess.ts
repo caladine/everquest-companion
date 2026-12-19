@@ -1,9 +1,11 @@
 // shared/loadoutGuess.ts — what the pending card pre-selects for an export, and what it warns about (fork #43; the
 // model is shared/loadoutGear.ts). Never a filing: the player's File click is the only one.
 //
-// THE GEAR GUESS (owner, 2026-12-18: "thats 20 things. i would say more than 3 things differnt is suspect"): a saved
-// loadout is pre-selected by its gear only when at most GEAR_DIFF_MAX worn item slots differ from its last export,
-// counted over the slots filled in either. With more, the card says how many differ and the guess falls to the `/who`.
+// THE GEAR GUESS (owner, 2026-12-18: "thats 20 things. i would say more than 3 things differnt is suspect"; then "you'd
+// have to expand it to more then 3 if we include exaltations"): every worn slot is compared, the worn items and the
+// exaltations and ornaments socketed in them, over the slots filled on either side. A saved loadout is pre-selected by
+// its gear only when at most `gearDiffLimit` of them differ: 15% (his 3 of 20), rounded down, never below 3. With more,
+// the card says "N of M slots differ" and the guess falls to the `/who`.
 //
 // THE CLASSES. The export's own `/who` (main, shared/loadoutWho.ts) when the log tail had one; else the class
 // detection's classes at the export's time (`guessedClassesAt`, the combo module: every slot resolved, not flagged
@@ -17,12 +19,20 @@ import { resolvedClasses } from './classCombo'
 import { comboAt, loadoutUncertain } from './comboIndex'
 import { classKey, classLabel, gearItemKey, isSocketSlot, type GearSnapshot, type LoadoutGearState, type PendingExport, type WhoStated } from './loadoutGear'
 
-/** More worn item slots than this differing from a loadout's last export, and the gear does not pre-select it. */
-export const GEAR_DIFF_MAX = 3
+/** The share of compared slots that may differ for the gear to pre-select a loadout (the owner's 3 of 20). */
+export const GEAR_DIFF_SHARE = 0.15
+/** …and never fewer than this many. */
+export const GEAR_DIFF_FLOOR = 3
 
-/** How many worn ITEM slots (sockets aside) differ between the export and a snapshot, over the slots filled in either. */
+/** How many of `of` compared slots may differ: 15% rounded down, at least 3. */
+export const gearDiffLimit = (of: number): number => Math.max(GEAR_DIFF_FLOOR, Math.floor(of * GEAR_DIFF_SHARE))
+
+/**
+ * How many worn slots differ between the export and a snapshot (worn items and the exaltations and ornaments in their
+ * sockets), over the slots filled on either side.
+ */
 export function gearDiff(exp: GearSnapshot, snap: GearSnapshot): { differ: number; of: number } {
-  const keys = (g: GearSnapshot): Map<string, string> => new Map(g.slots.filter((s) => !isSocketSlot(s.slot)).map((s) => [s.slot, gearItemKey(s.name)]))
+  const keys = (g: GearSnapshot): Map<string, string> => new Map(g.slots.map((s) => [s.slot, gearItemKey(s.name)]))
   const a = keys(exp)
   const b = keys(snap)
   const slots = new Set([...a.keys(), ...b.keys()])
@@ -35,6 +45,7 @@ export function gearDiff(exp: GearSnapshot, snap: GearSnapshot): { differ: numbe
 export interface GearClosest {
   id: string
   differ: number
+  of: number
 }
 
 /** What the pending card pre-selects, and why, in words the card shows. */
@@ -58,14 +69,14 @@ function nearest(state: LoadoutGearState, exp: GearSnapshot): { id: string; diff
 }
 
 /**
- * The pre-selected loadout for a pending export: (a) the loadout whose last export differs in at most GEAR_DIFF_MAX
- * worn item slots, when no other is as near; (b) else the one loadout whose classes (and race, when both are known)
+ * The pre-selected loadout for a pending export: (a) the loadout whose last export differs in at most `gearDiffLimit`
+ * of the compared slots, when no other is as near; (b) else the one loadout whose classes (and race, when both are known)
  * are the export's `/who`'s (or guessed classes'); (c) else a new loadout named after those classes, or "Loadout <n>".
  */
 export function guessLoadout(state: LoadoutGearState, exp: PendingExport): LoadoutGuess {
   const near = nearest(state, exp)
-  if (near !== null && !near.tied && near.of > 0 && near.differ <= GEAR_DIFF_MAX) return { kind: 'gear', id: near.id, differ: near.differ, of: near.of }
-  const closest = near === null || near.tied ? {} : { closest: { id: near.id, differ: near.differ } }
+  if (near !== null && !near.tied && near.of > 0 && near.differ <= gearDiffLimit(near.of)) return { kind: 'gear', id: near.id, differ: near.differ, of: near.of }
+  const closest = near === null || near.tied ? {} : { closest: { id: near.id, differ: near.differ, of: near.of } }
   const who = exp.who
   if (who !== undefined) {
     const same = state.loadouts.filter((l) => l.classes.length > 0 && classKey(l.classes) === classKey(who.classes) && sameRace(l.race, who.race))
