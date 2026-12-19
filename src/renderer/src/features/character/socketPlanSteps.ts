@@ -4,7 +4,7 @@
 //
 // The board plan (socketOptimize.ts) is a target layout; the grid draws it as green and red chips.
 // This reads the same plan as sentences a player can follow one by one: the wanted families first,
-// in the player's order, then every other gem that moves, then the gems to take out. A wanted
+// in the player's order, then every other exaltation that moves, then the exaltations to take out. A wanted
 // family the plan could not seat says why, and one with no copy owned says so (the panel links it
 // to the Exaltations browser). Nothing here decides anything: every step is the plan's.
 //
@@ -23,7 +23,7 @@ export type PlanStep =
       kind: 'put'
       /** the wanted rank (1 = first picked), absent for a family nobody picked */
       wanted?: number
-      gemName: string
+      exaltationName: string
       effect: string
       /** where the copy is now: "your bags", "Ear (Earring of Bashing) Focus" */
       from: string
@@ -33,14 +33,14 @@ export type PlanStep =
       /** what comes out of that socket, when something sits there */
       replaces: string | null
     }
-  | { kind: 'keep'; wanted: number; gemName: string; effect: string; item: string; cellLabel: string; type: string }
-  | { kind: 'out'; gemName: string; effect: string; item: string; cellLabel: string; type: string; movedTo: string }
+  | { kind: 'keep'; wanted: number; exaltationName: string; effect: string; item: string; cellLabel: string; type: string }
+  | { kind: 'out'; exaltationName: string; effect: string; item: string; cellLabel: string; type: string; movedTo: string }
   | {
       kind: 'wantedMissing'
       wanted: number
       family: string
       status: Exclude<WantedOutcome['status'], 'seated'>
-      gemName?: string
+      exaltationName?: string
       effect?: string
       /** the one reason it is not seated; absent only for "you own none" with a usable donor */
       why?: WantedWhy
@@ -51,10 +51,10 @@ const fold = (s: string | null): string => (s ?? '').trim().toLowerCase()
 /** Where the copy a placement names is today: another socket on the board, else the dump's place. */
 function fromOf(p: Placement, sockets: readonly SocketHostCell[], owned: readonly OwnedExaltation[]): string {
   const seat = sockets.find(
-    (s) => fold(s.currentName) === fold(p.gemName) && !(s.cellId === p.cellId && s.type === p.type)
+    (s) => fold(s.currentName) === fold(p.exaltationName) && !(s.cellId === p.cellId && s.type === p.type)
   )
   if (seat !== undefined) return `${seat.cellLabel} (${seat.item}) ${seat.type}`
-  const loose = owned.find((o) => fold(o.name) === fold(p.gemName) && !o.socketed) ?? owned.find((o) => fold(o.name) === fold(p.gemName))
+  const loose = owned.find((o) => fold(o.name) === fold(p.exaltationName) && !o.socketed) ?? owned.find((o) => fold(o.name) === fold(p.exaltationName))
   return loose?.where ?? 'what you own'
 }
 
@@ -66,13 +66,13 @@ function seatOf(p: Placement, sockets: readonly SocketHostCell[]): SocketHostCel
 function stepOf(p: Placement, rank: number | undefined, sockets: readonly SocketHostCell[], owned: readonly OwnedExaltation[]): PlanStep | null {
   const seat = seatOf(p, sockets)
   const where = { item: p.item, cellLabel: p.cellLabel, type: p.type }
-  if (seat !== undefined && fold(seat.currentName) === fold(p.gemName)) {
-    return rank === undefined ? null : { kind: 'keep', wanted: rank, gemName: p.gemName, effect: p.effect, ...where }
+  if (seat !== undefined && fold(seat.currentName) === fold(p.exaltationName)) {
+    return rank === undefined ? null : { kind: 'keep', wanted: rank, exaltationName: p.exaltationName, effect: p.effect, ...where }
   }
   return {
     kind: 'put',
     ...(rank === undefined ? {} : { wanted: rank }),
-    gemName: p.gemName,
+    exaltationName: p.exaltationName,
     effect: p.effect,
     from: fromOf(p, sockets, owned),
     ...where,
@@ -82,7 +82,7 @@ function stepOf(p: Placement, rank: number | undefined, sockets: readonly Socket
 
 /**
  * The plan in steps: wanted families in the player's order (put, keep, or why not), then the other
- * puts in the plan's order, then the gems to take out. An empty wanted list gives the puts and outs
+ * puts in the plan's order, then the exaltations to take out. An empty wanted list gives the puts and outs
  * alone, which are the plan's moves and clears.
  */
 export function planSteps(plan: BoardPlan, sockets: readonly SocketHostCell[], owned: readonly OwnedExaltation[]): PlanStep[] {
@@ -102,7 +102,7 @@ export function planSteps(plan: BoardPlan, sockets: readonly SocketHostCell[], o
       wanted: rank,
       family: w.family,
       status: w.status,
-      ...(w.gemName === undefined ? {} : { gemName: w.gemName }),
+      ...(w.exaltationName === undefined ? {} : { exaltationName: w.exaltationName }),
       ...(w.effect === undefined ? {} : { effect: w.effect }),
       ...(w.why === undefined ? {} : { why: w.why })
     })
@@ -113,7 +113,7 @@ export function planSteps(plan: BoardPlan, sockets: readonly SocketHostCell[], o
     if (step !== null) out.push(step)
   }
   for (const c of plan.clears) {
-    out.push({ kind: 'out', gemName: c.gemName, effect: c.effect, item: c.item, cellLabel: c.cellLabel, type: c.type, movedTo: c.movedTo })
+    out.push({ kind: 'out', exaltationName: c.exaltationName, effect: c.effect, item: c.item, cellLabel: c.cellLabel, type: c.type, movedTo: c.movedTo })
   }
   return out
 }

@@ -32,7 +32,7 @@ export interface SocketAdviceState {
   plan: BoardPlan | null
   /** today's board against the plan, seat by seat - what the Recommended view colours */
   diff: BoardDiff | null
-  /** how many of today's gems are locked in place */
+  /** how many of today's exaltations are locked in place */
   lockedCount: number
   audit: ExaltationAudit | null
   classes: readonly ClassAbbr[]
@@ -40,7 +40,7 @@ export interface SocketAdviceState {
   deity: string | null
   rows: readonly GearRow[]
   /** what an effect DOES, by its name ("Spell damage +20%, DoTs only ..."), or undefined when the
-   *  spell page never said (2026-12-17: the lists lead with what a gem does, not its spell's name) */
+   *  spell page never said (2026-12-17: the lists lead with what an exaltation does, not its spell's name) */
   doesOf: (effect: string) => string | undefined
   /** the plan as ordered steps, wanted families first (socketPlanSteps.ts) */
   steps: PlanStep[]
@@ -73,7 +73,7 @@ function doesIndex(rows: readonly GearRow[]): Map<string, string> {
   return out
 }
 
-/** A dead socket's sentence: a gem that helps no class you play, or a family already in force. */
+/** A dead socket's sentence: an exaltation that helps no class you play, or a family already in force. */
 function deadReason(r: RedundantRec): string {
   const repl =
     r.replaceWith === undefined
@@ -85,7 +85,7 @@ function deadReason(r: RedundantRec): string {
     : `Grants nothing - ${r.keptEffect} in ${r.keptIn} outranks it, and same-name effects do not stack.${repl}`
 }
 
-/** The board with the player's locks on it: a lock counts only while its gem still sits there. */
+/** The board with the player's locks on it: a lock counts only while its exaltation still sits there. */
 function lockedHosts(hosts: SocketHostCell[], ids: readonly string[]): SocketHostCell[] {
   if (ids.length === 0) return hosts
   const set = new Set(ids)
@@ -147,7 +147,7 @@ export function useSocketAdvice(sheet: CharacterSheet | null, locks: ExaltLocks,
     if (recs === null) return undefined
     // The chip hovers carry the panel's OWN sentences (user review 2026-09-09: “put the messages
     // on the hover instead of see-the-panel”) — built once per recommendation set, keyed by
-    // (cell, gem) for reds and (cell, socket type) for empties, so the two surfaces can never
+    // (cell, exaltation) for reds and (cell, socket type) for empties, so the two surfaces can never
     // word the same finding two ways.
     const reasons = new Map<string, string>()
     for (const w of recs.swaps) {
@@ -159,7 +159,7 @@ export function useSocketAdvice(sheet: CharacterSheet | null, locks: ExaltLocks,
     for (const r of recs.redundant) reasons.set(`${r.cellId}|${ownershipKey(r.name)}`, deadReason(r))
     const fillHints = new Map<string, string>()
     for (const f of recs.fills) {
-      fillHints.set(`${f.cellId}|${f.type}`, `Suggestion: socket ${f.gemName} (${f.effect}) from ${f.where}.`)
+      fillHints.set(`${f.cellId}|${f.type}`, `Suggestion: socket ${f.exaltationName} (${f.effect}) from ${f.where}.`)
     }
     const locked = new Set(hosts.filter((h) => h.locked === true).map((h) => seatKey(h.cellId, h.type)))
     return {
@@ -168,7 +168,7 @@ export function useSocketAdvice(sheet: CharacterSheet | null, locks: ExaltLocks,
       reasonOf: (cellId, key) => reasons.get(`${cellId}|${key}`),
       fillHintOf: (cellId, type) => fillHints.get(`${cellId}|${type}`),
       lockedAt: (cellId, type) => locked.has(seatKey(cellId, type)),
-      ...(toggle === undefined ? {} : { toggleLock: (cellId: string, type: string, gemKey: string) => toggle(lockId(cellId, type, gemKey)) }),
+      ...(toggle === undefined ? {} : { toggleLock: (cellId: string, type: string, exaltationKey: string) => toggle(lockId(cellId, type, exaltationKey)) }),
       changeOf: (cellId, type) => diff?.bySeat.get(seatKey(cellId, type)),
       uselessNeeds: (key, type) => {
         const eff = bestEffectFor(rowByKey.get(key), type)

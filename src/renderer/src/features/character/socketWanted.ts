@@ -8,7 +8,7 @@
 // (Improved Vampirism III) - this character cannot use it, or it helps no class you play": "why is it
 // not more obvious that i can't use this on this screen?"). Each outcome that did not seat carries
 // `why`, the one rule that kept it out, read from the same `unusableReasons` the Exaltations browser
-// marks its rows with: the gem's classes, what its focus can help, or its deity. The family table
+// marks its rows with: the exaltation's classes, what its focus can help, or its deity. The family table
 // (`familyBlocks`) is the same rule over every donor in the corpus: a family none of whose donors
 // this character can use is greyed in the picker, and a wanted family owned by no copy says so
 // instead of offering a Wish list item nobody here can use.
@@ -24,7 +24,7 @@ import type { ContestedFamily, Placement, WantedOutcome } from './socketOptimize
 export const SOCKET_TYPES = ['Focus', 'Click', 'Worn', 'Proc']
 const TYPES = SOCKET_TYPES
 
-/** Why a gem or a whole family is out for this character: the first rule it fails. */
+/** Why an exaltation or a whole family is out for this character: the first rule it fails. */
 export type BlockKind = Exclude<UnusableKind, 'level'>
 
 /** A family none of whose donors this character can use, and the one rule every donor fails. */
@@ -37,16 +37,16 @@ export interface FamilyBlock {
 
 /** Why one wanted family is not seated: exactly one of these, never two. */
 export type WantedWhy =
-  | { kind: 'class'; gemName: string; only: readonly ClassAbbr[] }
-  | { kind: 'benefit'; gemName: string; needs: string }
-  | { kind: 'deity'; gemName: string; only: readonly string[] }
+  | { kind: 'class'; exaltationName: string; only: readonly ClassAbbr[] }
+  | { kind: 'benefit'; exaltationName: string; needs: string }
+  | { kind: 'deity'; exaltationName: string; only: readonly string[] }
   | { kind: 'noDonor'; block: FamilyBlock }
-  | { kind: 'noSeat'; gemName: string }
-  | { kind: 'benched'; gemName: string }
+  | { kind: 'noSeat'; exaltationName: string }
+  | { kind: 'benched'; exaltationName: string }
   /** owned and usable, yet the plan put it nowhere (a lock, say): stated as no more than that */
-  | { kind: 'unplaced'; gemName: string }
+  | { kind: 'unplaced'; exaltationName: string }
   /** the pet's board: your only copies go into your own gear by your own board's plan */
-  | { kind: 'yours'; gemName: string }
+  | { kind: 'yours'; exaltationName: string }
 
 const wearer = (loadout: Loadout): { classes: readonly ClassAbbr[]; deity: string | null; level: null } => ({
   classes: loadout.classes,
@@ -92,26 +92,26 @@ export function blockLabel(block: FamilyBlock, loadout: Loadout): string {
 
 /** The best owned tier of one family over everything owned, ignoring who can use it: for the
  *  "you own it but cannot use it" line. */
-function ownedFamilyGem(owned: readonly OwnedExaltation[], rowByKey: ReadonlyMap<string, GearRow>, family: string): (KindEffect & { gemName: string; row: GearRow }) | null {
-  let best: (KindEffect & { gemName: string; row: GearRow }) | null = null
+function ownedFamilyExaltation(owned: readonly OwnedExaltation[], rowByKey: ReadonlyMap<string, GearRow>, family: string): (KindEffect & { exaltationName: string; row: GearRow }) | null {
+  let best: (KindEffect & { exaltationName: string; row: GearRow }) | null = null
   for (const o of owned) {
     const row = rowByKey.get(o.key)
     for (const type of TYPES) {
       const eff = bestEffectFor(row, type)
       if (row === undefined || eff?.family !== family) continue
-      if (best === null || eff.tier > best.tier) best = { ...eff, gemName: row.name, row }
+      if (best === null || eff.tier > best.tier) best = { ...eff, exaltationName: row.name, row }
     }
   }
   return best
 }
 
-/** Why an owned gem of a wanted family is out: its classes, what it helps, or its deity. */
-function ownedWhy(gem: KindEffect & { gemName: string; row: GearRow }, loadout: Loadout): WantedWhy {
-  const block = firstBlock(gem.row, gem, loadout)
-  if (block === null) return { kind: 'unplaced', gemName: gem.gemName }
-  if (block.kind === 'class') return { kind: 'class', gemName: gem.gemName, only: gem.row.classes }
-  if (block.kind === 'deity') return { kind: 'deity', gemName: gem.gemName, only: gem.row.deities ?? [] }
-  return { kind: 'benefit', gemName: gem.gemName, needs: block.needs ?? '' }
+/** Why an owned exaltation of a wanted family is out: its classes, what it helps, or its deity. */
+function ownedWhy(exaltation: KindEffect & { exaltationName: string; row: GearRow }, loadout: Loadout): WantedWhy {
+  const block = firstBlock(exaltation.row, exaltation, loadout)
+  if (block === null) return { kind: 'unplaced', exaltationName: exaltation.exaltationName }
+  if (block.kind === 'class') return { kind: 'class', exaltationName: exaltation.exaltationName, only: exaltation.row.classes }
+  if (block.kind === 'deity') return { kind: 'deity', exaltationName: exaltation.exaltationName, only: exaltation.row.deities ?? [] }
+  return { kind: 'benefit', exaltationName: exaltation.exaltationName, needs: block.needs ?? '' }
 }
 
 /** What the outcomes read: everything owned, the corpus by key, and who is asking. */
@@ -134,19 +134,19 @@ export function wantedOutcomes(
       .filter((p) => p.family === family)
       .reduce<Placement | undefined>((a, p) => (a === undefined || p.tier > a.tier ? p : a), undefined)
     if (placement !== undefined) {
-      return { family, status: 'seated', placement, gemName: placement.gemName, effect: placement.effect }
+      return { family, status: 'seated', placement, exaltationName: placement.exaltationName, effect: placement.effect }
     }
     const c = contested.find((x) => x.family === family)
     if (c !== undefined) {
       const status = c.noSeat ? 'noSeat' : 'benched'
-      return { family, status, gemName: c.gemName, effect: c.effect, why: { kind: status, gemName: c.gemName } }
+      return { family, status, exaltationName: c.exaltationName, effect: c.effect, why: { kind: status, exaltationName: c.exaltationName } }
     }
-    const gem = ownedFamilyGem(owned.list, owned.rowByKey, family)
-    if (gem === null) {
+    const exaltation = ownedFamilyExaltation(owned.list, owned.rowByKey, family)
+    if (exaltation === null) {
       const block = blocks.get(family)
       return block === undefined ? { family, status: 'none' } : { family, status: 'none', why: { kind: 'noDonor', block } }
     }
-    return { family, status: 'unusable', gemName: gem.gemName, effect: gem.effect, why: ownedWhy(gem, owned.loadout) }
+    return { family, status: 'unusable', exaltationName: exaltation.exaltationName, effect: exaltation.effect, why: ownedWhy(exaltation, owned.loadout) }
   })
 }
 
@@ -162,21 +162,21 @@ export function wantedWarning(why: WantedWhy, family: string, loadout: Loadout, 
   const wears = board === 'pet' ? 'your pet wears' : 'you wear'
   switch (why.kind) {
     case 'class':
-      return `Can't use: ${why.gemName} is for ${why.only.join('/')} only, and you play ${play}`
+      return `Can't use: ${why.exaltationName} is for ${why.only.join('/')} only, and you play ${play}`
     case 'benefit':
       return `Can't use: ${family} only helps ${why.needs}, and you play ${play}`
     case 'deity':
-      return `Can't use: ${why.gemName} is for followers of ${why.only.map(deityName).join('/')} only, and you follow ${deityName(loadout.deity ?? '')}`
+      return `Can't use: ${why.exaltationName} is for followers of ${why.only.map(deityName).join('/')} only, and you follow ${deityName(loadout.deity ?? '')}`
     case 'noDonor':
       return `Can't use: no item with ${family} is ${blockLabel(why.block, loadout).replace(/^not /, '')}`
     case 'noSeat':
-      return `No socket fits: nothing ${wears} has a socket that takes ${why.gemName}`
+      return `No socket fits: nothing ${wears} has a socket that takes ${why.exaltationName}`
     case 'benched':
-      return `Not placed: every socket ${why.gemName} fits holds an effect you want more`
+      return `Not placed: every socket ${why.exaltationName} fits holds an effect you want more`
     case 'unplaced':
-      return `Not placed: ${why.gemName} has no free socket it fits`
+      return `Not placed: ${why.exaltationName} has no free socket it fits`
     case 'yours':
-      return `Not placed: your own layout puts ${why.gemName} in your gear`
+      return `Not placed: your own layout puts ${why.exaltationName} in your gear`
   }
 }
 

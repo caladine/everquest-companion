@@ -139,8 +139,8 @@ export function wornCell(host: PlannerInventoryHost, byKey: ReadonlyMap<string, 
   const base = byKey.get(host.key)
   const amplified = host.amplified === true
   // Its Worn socket as the dump states it: a worn exaltation's effect counts on it, an emptied socket gives none (`wornEffect.ts`).
-  const gem = host.wornSocket === undefined ? undefined : host.wornSocket === null ? null : (byKey.get(itemTierKey(host.wornSocket)) ?? { worn: { name: host.wornSocket } })
-  const row = base === undefined ? undefined : withWornSocket(scaleGearRow(base, withAmplification(state, amplified)), gem)
+  const exaltation = host.wornSocket === undefined ? undefined : host.wornSocket === null ? null : (byKey.get(itemTierKey(host.wornSocket)) ?? { worn: { name: host.wornSocket } })
+  const row = base === undefined ? undefined : withWornSocket(scaleGearRow(base, withAmplification(state, amplified)), exaltation)
   return { name: host.name, tier: host.tier, ...(amplified ? { amplified } : {}), row }
 }
 

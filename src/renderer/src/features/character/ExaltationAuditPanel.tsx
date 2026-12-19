@@ -1,9 +1,9 @@
 // character/ExaltationAuditPanel.tsx - the cleanup advisor's panel (fork asks, kaltinril
 // 2026-09-09, revised the same night: terse and actionable). Four short lists, each a verb:
 //
-//   SWAP  - a socketed gem with a strictly better LOOSE copy of the same effect family, usable
+//   SWAP  - a socketed exaltation with a strictly better LOOSE copy of the same effect family, usable
 //           by the current loadout. These are also the RED cards on the grid.
-//   FILL  - an open empty socket and the best remaining loose gem that fits it.
+//   FILL  - an open empty socket and the best remaining loose exaltation that fits it.
 //   SCRAP - a loose lower tier whose better copy is also owned; safe to feed to a merge.
 //   COPIES - duplicates, counted and never commanded (a spare may be for a second item).
 //
@@ -86,7 +86,7 @@ function fillLines(recs: Recommendations, say: EffectSays): JSX.Element[] {
   return recs.fills.map((f, i) => (
     <Typography key={`f${String(i)}`} variant="body2" sx={{ color: 'text.secondary' }} data-testid="exaltation-fill">
       {`${f.cellLabel} ${f.type} is empty: socket `}
-      <Name>{f.gemName}</Name>
+      <Name>{f.exaltationName}</Name>
       {` (${say(f.effect)}) from ${f.where}`}
     </Typography>
   ))
@@ -112,7 +112,7 @@ function redundantLines(recs: Recommendations, say: EffectSays): JSX.Element[] {
 }
 
 /**
- * EVERY GEM THIS PANEL IS, SOMEWHERE ELSE IN ITSELF, TELLING YOU TO SOCKET.
+ * EVERY EXALTATION THIS PANEL IS, SOMEWHERE ELSE IN ITSELF, TELLING YOU TO SOCKET.
  *
  * The panel runs two independent engines - `socketRecommend` writes the board lists, `exaltationAudit`
  * writes the passive findings - and neither has ever read the other. A tester caught what that costs
@@ -126,17 +126,17 @@ function redundantLines(recs: Recommendations, say: EffectSays): JSX.Element[] {
  * seat, so the lesser one really is the best you can socket - a Scrap heading over it contradicts
  * the instruction above it. So the word SCRAP is withheld from anything the panel is spending.
  *
- * Keyed through `ownershipKey`, because the two engines name gems from different sides: the audit
+ * Keyed through `ownershipKey`, because the two engines name exaltations from different sides: the audit
  * from the dump's own spelling, the recommender from the corpus row.
  */
 function inUse(recs: Recommendations, plan: BoardPlan | null): Set<string> {
   const out = new Set<string>()
-  for (const f of recs.fills) out.add(ownershipKey(f.gemName))
+  for (const f of recs.fills) out.add(ownershipKey(f.exaltationName))
   for (const w of recs.swaps) out.add(ownershipKey(w.toName))
   for (const r of recs.redundant) {
     if (r.replaceWith !== undefined) out.add(ownershipKey(r.replaceWith.name))
   }
-  for (const m of plan?.moves ?? []) out.add(ownershipKey(m.gemName))
+  for (const m of plan?.moves ?? []) out.add(ownershipKey(m.exaltationName))
   return out
 }
 
@@ -161,7 +161,7 @@ function settledLines(plan: BoardPlan, say: EffectSays): JSX.Element[] {
     .map((c, i) => (
       <Typography key={`w${String(i)}`} variant="body2" sx={{ color: 'text.secondary' }} data-testid="exaltation-plan-settled">
         {'Benched: '}
-        <Name>{c.gemName}</Name>
+        <Name>{c.exaltationName}</Name>
         {` (${say(c.effect)}) - ${c.options.map((o) => `${o.cellLabel} holds ${o.heldBy}`).join('; ')}, which you want.`}
       </Typography>
     ))
@@ -174,20 +174,20 @@ function benchedLines(plan: BoardPlan, say: EffectSays): JSX.Element[] {
     .map((c, i) => (
       <Typography key={`c${String(i)}`} variant="body2" sx={{ color: 'text.secondary' }} data-testid="exaltation-plan-contested">
         {'Benched: '}
-        <Name>{c.gemName}</Name>
+        <Name>{c.exaltationName}</Name>
         {` (${say(c.effect)}) - ${c.options.map((o) => `${o.cellLabel} holds ${o.heldBy}`).join('; ')}. Your call.`}
       </Typography>
     ))
 }
 
-/** Gems with no legal socket on what you wear - a fact for Details, nothing to act on. */
+/** Exaltations with no legal socket on what you wear - a fact for Details, nothing to act on. */
 function noSeatLines(plan: BoardPlan, say: EffectSays): JSX.Element[] {
   return plan.contested
     .filter((c) => c.noSeat)
     .map((c, i) => (
       <Typography key={`n${String(i)}`} variant="body2" sx={{ color: 'text.secondary' }} data-testid="exaltation-plan-noseat">
         {`${say(c.effect)} (`}
-        <Name>{c.gemName}</Name>
+        <Name>{c.exaltationName}</Name>
         {') has no legal socket on what you wear'}
       </Typography>
     ))

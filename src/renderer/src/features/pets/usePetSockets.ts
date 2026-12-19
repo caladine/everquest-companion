@@ -15,8 +15,8 @@ export interface PetSocketsApi {
   record: PetSocketRecord | null
   /** keep a bag readout (`at`: the export's time), in place of the whole record; `auto`: read without a click */
   keepReadout: (r: BagReadout, at: number, auto?: boolean) => void
-  /** note one socket by hand (`gem` null: empty) */
-  note: (ref: SocketRef, gem: string | null) => void
+  /** note one socket by hand (`exaltation` null: empty) */
+  note: (ref: SocketRef, exaltation: string | null) => void
   /** forget one socket: it reads unknown again */
   forget: (ref: SocketRef) => void
 }
@@ -52,7 +52,7 @@ export function usePetSockets(who: CharacterSnap | null): PetSocketsApi {
     },
     [save, known]
   )
-  const note = useCallback((ref: SocketRef, gem: string | null) => save(noteSocket(record, ref, gem, Date.now())), [save, record])
+  const note = useCallback((ref: SocketRef, exaltation: string | null) => save(noteSocket(record, ref, exaltation, Date.now())), [save, record])
   const forget = useCallback((ref: SocketRef) => save(forgetSocket(record, ref)), [save, record])
   return useMemo(() => ({ record, keepReadout, note, forget }), [record, keepReadout, note, forget])
 }

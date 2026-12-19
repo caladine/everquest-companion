@@ -40,10 +40,10 @@ export function PetExaltationsWanted({ x, classes }: { x: PetExaltData; classes:
   // Pet Den's classes (the hand-set ones while set), like everything else on the tab.
   const { sheet } = useCharacterSheet()
   const yours = useSocketAdvice(sheet, useExaltLocks(), useWantedFocus('you').list, classes === null ? undefined : loadout).plan
-  const spentByYou = useMemo(() => (yours?.placements ?? []).map((p) => p.gemName), [yours])
+  const spentByYou = useMemo(() => (yours?.placements ?? []).map((p) => p.exaltationName), [yours])
   const steps = useMemo(
-    () => petWantedSteps({ items: x.items, gems: x.gems, rows: gear.rows, loadout, wanted: wanted.list, spentByYou }),
-    [x.items, x.gems, gear.rows, loadout, wanted.list, spentByYou]
+    () => petWantedSteps({ items: x.items, exaltations: x.exaltations, rows: gear.rows, loadout, wanted: wanted.list, spentByYou }),
+    [x.items, x.exaltations, gear.rows, loadout, wanted.list, spentByYou]
   )
   const props: WantedProps = {
     families,

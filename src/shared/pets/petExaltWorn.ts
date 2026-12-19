@@ -12,13 +12,13 @@
 // Owner's ruling (2026-12-04): worn stat exaltations show as helping (stats count on pets), though
 // no one has yet checked that a worn exaltation on PET gear counts (plans/2026-12-04-pets-tab.md "Open tests").
 // Same-name worn effects do not stack, so a family counts once on the pet (MEASURED.md
-// "Exaltations"); one physical gem goes in one place.
+// "Exaltations"); one physical exaltation goes in one place.
 
 import type { GearEffect, GearStats } from '../planner/gear'
 import { statsText, wornFamily as familyOfName, wornStats } from '../planner/wornEffect'
 import { setValue, type PetMode, type PetScoreContext, type Placed } from './petScore'
-import { gemEffect, socketEffect, type OwnedGem, type PetExaltItem } from './petExalt'
-import { gemFits, type AdviceContext, type GemOffer } from './petExaltAdvice'
+import { exaltationEffect, socketEffect, type OwnedPetExaltation, type PetExaltItem } from './petExalt'
+import { exaltationFits, type AdviceContext, type ExaltationOffer } from './petExaltAdvice'
 
 // The reader and the words live in `planner/wornEffect.ts` (the gear sheets count worn effects too).
 export { statsText, wornStats }
@@ -75,39 +75,39 @@ function familiesOnPet(items: readonly PetExaltItem[]): Map<string, string> {
   return out
 }
 
-/** One owned worn gem with its worth to the pet. */
-export interface WornOffer extends GemOffer {
+/** One owned worn exaltation with its worth to the pet. */
+export interface WornOffer extends ExaltationOffer {
   value: WornValue
 }
 
 export interface WornAdvice {
   item: PetExaltItem
   now: { effect: GearEffect | null; sure: boolean; value: WornValue | null }
-  /** the gems that fit this Worn socket and add to the pet, best first in the card's mode */
+  /** the exaltations that fit this Worn socket and add to the pet, best first in the card's mode */
   offers: WornOffer[]
   best: WornOffer | null
 }
 
-function wornOffers(item: PetExaltItem, gems: readonly OwnedGem[], wc: WornContext, blocked: ReadonlySet<string>): WornOffer[] {
+function wornOffers(item: PetExaltItem, exaltations: readonly OwnedPetExaltation[], wc: WornContext, blocked: ReadonlySet<string>): WornOffer[] {
   const out: WornOffer[] = []
   const seen = new Set<string>()
-  for (const gem of gems) {
-    const effect = gemFits(gem, item, 'Worn', wc)
+  for (const exaltation of exaltations) {
+    const effect = exaltationFits(exaltation, item, 'Worn', wc)
     const fam = wornFamily(effect)
-    if (effect === null || fam === null || blocked.has(fam) || seen.has(gem.name)) continue
+    if (effect === null || fam === null || blocked.has(fam) || seen.has(exaltation.name)) continue
     const value = wornValue(effect, wc)
     if (value === null || scoreIn(value, wc.mode) <= EPS) continue
-    seen.add(gem.name)
-    out.push({ gem, effect, value })
+    seen.add(exaltation.name)
+    out.push({ exaltation, effect, value })
   }
-  const cost = (g: OwnedGem): number => (g.host === null ? 0 : g.host.worn ? 2 : 1)
-  return out.sort((a, b) => scoreIn(b.value, wc.mode) - scoreIn(a.value, wc.mode) || cost(a.gem) - cost(b.gem) || a.gem.name.localeCompare(b.gem.name))
+  const cost = (g: OwnedPetExaltation): number => (g.host === null ? 0 : g.host.worn ? 2 : 1)
+  return out.sort((a, b) => scoreIn(b.value, wc.mode) - scoreIn(a.value, wc.mode) || cost(a.exaltation) - cost(b.exaltation) || a.exaltation.name.localeCompare(b.exaltation.name))
 }
 
-/** Each pet item's Worn socket: what it gives now and the owned worn gem that adds most to the pet. */
-export function wornAdvice(items: readonly PetExaltItem[], gems: readonly OwnedGem[], wc: WornContext): WornAdvice[] {
+/** Each pet item's Worn socket: what it gives now and the owned worn exaltation that adds most to the pet. */
+export function wornAdvice(items: readonly PetExaltItem[], exaltations: readonly OwnedPetExaltation[], wc: WornContext): WornAdvice[] {
   const onPet = familiesOnPet(items)
-  const takenGems = new Set<string>()
+  const takenExaltations = new Set<string>()
   const out: WornAdvice[] = []
   for (const item of items) {
     const sock = item.sockets.find((s) => s.kind === 'Worn')
@@ -116,11 +116,11 @@ export function wornAdvice(items: readonly PetExaltItem[], gems: readonly OwnedG
     const value = wornValue(effect, wc)
     // A family already in force in another pet item would not stack.
     const blocked = new Set([...onPet].filter(([id]) => id !== item.cand.id).map(([, f]) => f))
-    const offers = wornOffers(item, gems, wc, blocked).filter((o) => !takenGems.has(o.gem.id))
+    const offers = wornOffers(item, exaltations, wc, blocked).filter((o) => !takenExaltations.has(o.exaltation.id))
     const top = offers[0] ?? null
     const best = top !== null && scoreIn(top.value, wc.mode) > scoreIn(value, wc.mode) + EPS ? top : null
     if (best) {
-      takenGems.add(best.gem.id)
+      takenExaltations.add(best.exaltation.id)
       onPet.set(item.cand.id, wornFamily(best.effect) ?? '')
     }
     out.push({ item, now: { effect, sure, value }, offers: offers.slice(0, 5), best })
@@ -128,36 +128,36 @@ export function wornAdvice(items: readonly PetExaltItem[], gems: readonly OwnedG
   return out
 }
 
-/** One row of the ranked list: an owned worn gem (its cheapest copy), its worth, the pet items it fits. */
-export interface WornGemRow {
-  gem: OwnedGem
+/** One row of the ranked list: an owned worn exaltation (its cheapest copy), its worth, the pet items it fits. */
+export interface WornExaltationRow {
+  exaltation: OwnedPetExaltation
   effect: GearEffect
   value: WornValue
   /** the pet slot numbers whose Worn socket it may go in */
   fits: number[]
 }
 
-/** Every owned worn gem that adds to the pet in either mode, best first in the card's mode. */
-export function wornGemRows(items: readonly PetExaltItem[], gems: readonly OwnedGem[], wc: WornContext): WornGemRow[] {
-  const out: WornGemRow[] = []
+/** Every owned worn exaltation that adds to the pet in either mode, best first in the card's mode. */
+export function wornExaltationRows(items: readonly PetExaltItem[], exaltations: readonly OwnedPetExaltation[], wc: WornContext): WornExaltationRow[] {
+  const out: WornExaltationRow[] = []
   const seen = new Set<string>()
-  for (const gem of gems) {
-    const effect = gemEffect(gem.row, 'Worn')
-    if (effect === null || seen.has(gem.name)) continue
+  for (const exaltation of exaltations) {
+    const effect = exaltationEffect(exaltation.row, 'Worn')
+    if (effect === null || seen.has(exaltation.name)) continue
     const value = wornValue(effect, wc)
     if (value === null || (value.damage <= EPS && value.tank <= EPS)) continue
-    seen.add(gem.name)
-    const fits = items.filter((it) => it.sockets.some((s) => s.kind === 'Worn' && s.content.state !== 'closed') && gemFits(gem, it, 'Worn', wc) !== null).map((it) => it.order)
-    out.push({ gem, effect, value, fits })
+    seen.add(exaltation.name)
+    const fits = items.filter((it) => it.sockets.some((s) => s.kind === 'Worn' && s.content.state !== 'closed') && exaltationFits(exaltation, it, 'Worn', wc) !== null).map((it) => it.order)
+    out.push({ exaltation, effect, value, fits })
   }
-  return out.sort((a, b) => scoreIn(b.value, wc.mode) - scoreIn(a.value, wc.mode) || a.gem.name.localeCompare(b.gem.name))
+  return out.sort((a, b) => scoreIn(b.value, wc.mode) - scoreIn(a.value, wc.mode) || a.exaltation.name.localeCompare(b.exaltation.name))
 }
 
-/** The worn effect names to look up: every owned gem's and every pet item's. */
-export function wornSpellNames(items: readonly PetExaltItem[], gems: readonly OwnedGem[]): string[] {
+/** The worn effect names to look up: every owned exaltation's and every pet item's. */
+export function wornSpellNames(items: readonly PetExaltItem[], exaltations: readonly OwnedPetExaltation[]): string[] {
   const names = new Set<string>()
-  for (const g of gems) {
-    const e = gemEffect(g.row, 'Worn')
+  for (const g of exaltations) {
+    const e = exaltationEffect(g.row, 'Worn')
     if (e) names.add(e.name)
   }
   for (const it of items) {

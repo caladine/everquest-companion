@@ -129,10 +129,10 @@ function ProcSwaps({ swaps, worthOf }: { swaps: ProcSwap[]; worthOf: ProcWorthOf
       {swaps.map((s) => (
         <Box key={s.slot} sx={{ mb: 0.5 }}>
           <Typography variant="body2">{`${s.weapon}: its proc ${s.proc} needs level ${String(s.needs)}. Proc Exaltations you own that the pet can fire, best for the pet first:`}</Typography>
-          {s.gems.length === 0 ? (
+          {s.exaltations.length === 0 ? (
             <Typography variant="caption" color="text.secondary">None in your storage.</Typography>
           ) : (
-            s.gems.map((g) => (
+            s.exaltations.map((g) => (
               <Typography key={`${g.name}:${g.location}`} variant="caption" sx={{ display: 'block' }}>
                 {`${g.name}${g.copies > 1 ? ` x${String(g.copies)}` : ''} (${g.effect}${worthWords(worthOf(g.effect))}${g.reqLevel === undefined ? '' : `, level ${String(g.reqLevel)}`}) `}
                 <CopyPlace label={`${g.name} (Exaltation)`} where={placeText(g)} />
@@ -163,9 +163,9 @@ export function PetsPlan({ d }: { d: PetsData }): JSX.Element {
       placed: placedOfPicks(picks)
     }
   }, [current, picks, d.worn, d.mode, d.gear, ctx, rule])
-  const gemNames = useMemo(() => [...new Set(d.gems.map((g) => g.effect))].sort(), [d.gems])
-  const worthOf = useProcWorth(gemNames, usePetProcScale(d, view.placed))
-  const swaps = useMemo(() => procSwaps(view.picks, d.gems, petLevel, worthOf), [view.picks, d.gems, petLevel, worthOf])
+  const exaltationNames = useMemo(() => [...new Set(d.exaltations.map((g) => g.effect))].sort(), [d.exaltations])
+  const worthOf = useProcWorth(exaltationNames, usePetProcScale(d, view.placed))
+  const swaps = useMemo(() => procSwaps(view.picks, d.exaltations, petLevel, worthOf), [view.picks, d.exaltations, petLevel, worthOf])
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.petsPlan)
   const fit = useColumnFit(PLAN_FIT, view.rows, MUI_TABLE_METRICS, widths.user)
   return (
