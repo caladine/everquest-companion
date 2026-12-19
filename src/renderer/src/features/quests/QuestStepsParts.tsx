@@ -97,9 +97,11 @@ function CombineToggle({ on, onToggle }: { on: boolean; onToggle: (on: boolean) 
   return <Toggle label="One step per source" on={on} onClick={() => onToggle(!on)} title={title} testId="quest-combine-yields" />
 }
 
-/** The steps the wiki page calls optional (questOptionalSteps.ts): off, they are not drawn and not counted. */
+/** The optional steps: those the wiki page calls optional (questOptionalSteps.ts) and every other way to an item
+ *  (questOtherWays.ts); off, they are not drawn and not counted. One word for both to the player (owner 2026-12-18: "to me
+ *  both are 'optional' you're splitting hairs about what optional means"). */
 function OptionalToggle({ on, count, onToggle }: { on: boolean; count: number; onToggle: (on: boolean) => void }): JSX.Element {
-  const title = on ? 'The steps the wiki page calls optional are shown and counted. Click to leave them out' : 'The wiki page calls some steps optional. Click to show them'
+  const title = on ? 'The optional steps are shown and counted. Click to leave them out' : 'Some steps are optional. Click to show them'
   return <Toggle label={`Optional steps (${String(count)})`} on={on} onClick={() => onToggle(!on)} title={title} testId="quest-optional-steps" />
 }
 
@@ -158,7 +160,7 @@ export interface QuestModeTogglesProps {
   zoneChoice: { value: QuestZoneChoice; onChange: (c: QuestZoneChoice) => void }
   /** "Expand earlier quests" (owner 2026-12-16), only on a quest with unfinished ones before it */
   earlier?: QuestEarlierControl
-  /** "Optional steps (N)" (owner 2026-12-16), only on a quest whose page calls some steps optional */
+  /** "Optional steps (N)" (owner 2026-12-16), only on a quest with optional steps or another way to an item (2026-12-18) */
   optional?: { on: boolean; count: number; onToggle: (on: boolean) => void }
   /** "Grab from bank" (QuestGrabButton.tsx, owner 2026-12-16), only where there is something to fetch */
   grab?: ReactNode

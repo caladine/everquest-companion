@@ -8,7 +8,7 @@
 
 import { zoneBubbles, type BubbleMetrics, type QuestBubble } from './questBubbles'
 import type { QuestGraphNode } from './questGraphTypes'
-import { questWayLines } from './questOtherWays'
+import { questWayBoxSplit, questWayLines, type QuestWayLine } from './questOtherWays'
 import { passKey, questRows, type QuestRows } from './questRows'
 
 export type { QuestBubble, QuestBubbleRect, Rect } from './questBubbles'
@@ -167,9 +167,24 @@ function metrics(o: QuestLayoutOptions, cols: number): Metrics {
 /** One line of a box about another way to its item (questOtherWays.ts `questWayLines`). */
 export const WAY_LINE = 16
 
+/** A blue "Alternative:" chip under a box: its line, its border and 2 px of air (QuestWayLines.tsx). */
+export const WAY_CHIP = 20
+
+/** What a box's way lines take: inside it (the replaces, loss and optional lines), and under it (each other way's chip
+ *  and its loss, owner 2026-12-18: "i should have a blue option below it"). The box's height is both. */
+export function questWayRoom(lines: readonly QuestWayLine[]): { inside: number; below: number } {
+  const h = (l: QuestWayLine): number => (l.kind === 'other' || l.kind === 'more' ? WAY_CHIP : WAY_LINE)
+  const sum = (ls: readonly QuestWayLine[]): number => ls.reduce((t, l) => t + h(l), 0)
+  const { inside, below } = questWayBoxSplit(lines)
+  return { inside: sum(inside), below: sum(below) }
+}
+
 /** Where a row's top is: rows are even, and a row holding a taller box pushes what is below it down by as much. */
 function rowTops(g: LayoutGraph, row: ReadonlyMap<string, number>, keepDone: boolean): { extra: (n: LNode) => number; shift: (at: number) => number } {
-  const extra = (n: LNode): number => questWayLines(n, true, keepDone).length * WAY_LINE
+  const extra = (n: LNode): number => {
+    const room = questWayRoom(questWayLines(n, true, keepDone))
+    return room.inside + room.below
+  }
   const tall = new Map<number, number>()
   for (const n of g.nodes) {
     const at = row.get(n.key) ?? 0

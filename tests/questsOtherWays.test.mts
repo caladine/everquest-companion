@@ -14,13 +14,13 @@ import { buildQuestGraph, must } from '../src/shared/quests/questGraph'
 import { questCountKey } from '../src/shared/quests/questEvidence'
 import { questStepCount, questOldSteps } from '../src/shared/quests/questGraphView'
 import type { QuestGraph, QuestGraphNode } from '../src/shared/quests/questGraphTypes'
-import { layoutQuestGraph, WAY_LINE } from '../src/shared/quests/questLayout'
+import { layoutQuestGraph, questWayRoom, WAY_CHIP, WAY_LINE } from '../src/shared/quests/questLayout'
 import { itemNeedOf } from '../src/shared/quests/questEpicKeep'
 import { questItemWarning, questPlanItemKeys, questPlanItemNeeds, questPlanSellNeeds } from '../src/shared/quests/questLootWarn'
 import { questNextSteps } from '../src/shared/quests/questNext'
 import { questPageOptional } from '../src/shared/quests/questOptionalSteps'
 import { questOverlayRows } from '../src/shared/quests/questOverlay'
-import { questOptionalWords, questStepOrWay, questTakeWay, questWayLines, questWayNotes } from '../src/shared/quests/questOtherWays'
+import { questOptionalWords, questStepOrWay, questTakeWay, questWayBoxSplit, questWayLines, questWayNotes } from '../src/shared/quests/questOtherWays'
 import { hydrateQuestPack } from '../src/shared/quests/questPackCodec'
 import { questItemsNeeded, questStillToGet } from '../src/shared/quests/questPlan'
 import { decodeTickKey, encodeTickKey } from '../src/shared/quests/questProgressKeys'
@@ -68,6 +68,7 @@ const waysOn = (g: QuestGraph, item: string): QuestGraphNode => {
   assert.ok(n, `no step with another way to ${item}`)
   return n
 }
+const waysOnNone = (g: QuestGraph): boolean => g.nodes.every((n) => n.ways === undefined)
 /** The ticks after the press on the box's first other way. */
 const pressed = (g: QuestGraph, at: QuestGraphNode, ticks: Record<string, boolean> = {}): Record<string, boolean> => {
   let s = { ...EMPTY_QUEST_PROGRESS, ticks }
@@ -97,7 +98,7 @@ test('the Monk Epic: the kill stands alone for the robe, and no step, count or t
   const [replaces, unknown, other] = questWayLines(k).map((l) => l.text)
   assert.deepEqual([replaces, unknown], [`Replaces ${long} quest steps`, 'Faction hit unknown, /con first'])
   // the long way by its first and last step (no hand-in ends it: the robe is made)
-  assert.match(other, new RegExp(`^or kill .+ … make Robe of the Lost Circle \\(${long} steps\\)$`))
+  assert.match(other, new RegExp(`^Alternative: kill .+ … make Robe of the Lost Circle \\(${long} steps\\)$`))
   assert.equal(questWayLines(k, true).at(-1)?.text, other)
   assert.equal(questStepCount(g).total, g.nodes.length)
   const rows = [...questItemsNeeded(g, [], PACK.items), ...questStillToGet(g, [], PACK.items)].map((r) => r.item)
@@ -114,7 +115,7 @@ test('a press shows the quest instead, the same press on its box goes back, and 
   const quest = graph([MONK], { ticks })
   const robe = must(quest.byKey, ROBE)
   assert.ok(quest.byKey.has(BAND) && quest.byKey.has('i:the idol') && !quest.nodes.some((n) => n.shortcut === true))
-  assert.deepEqual(questWayLines(robe).map((l) => l.text), ['or kill Brother Zephyl or Brother Qwinn', 'faction hit unknown, /con first'])
+  assert.deepEqual(questWayLines(robe).map((l) => l.text), ['Alternative: kill Brother Zephyl or Brother Qwinn', 'faction hit unknown, /con first'])
   assert.deepEqual([questStepOrWay(quest, kill(g).key)?.key, questStepOrWay(g, ROBE)?.key], [ROBE, kill(g).key], 'the open panel follows the swap')
   const back = graph([MONK], { ticks: pressed(quest, robe, ticks) })
   assert.ok(kill(back))
@@ -176,7 +177,7 @@ test('the page\'s own warning of a severe faction hit counts as a huge loss wher
 test('a huge faction loss puts the quest first; don\'t care lifts it; a faction the plan needs counts at any loss', () => {
   const staff = 'Bonethunder Staff Quest'
   const list = (x: Ask = {}): QuestGraphNode => waysOn(graph([staff], x), 'Bayle List II')
-  assert.deepEqual([list().kind, questWayLines(list()).map((l) => l.text)], ['hand', ['or kill Mammoth in Surefall Glade', 'lowers Surefall Protected Animals by 300']])
+  assert.deepEqual([list().kind, questWayLines(list()).map((l) => l.text)], ['hand', ['Alternative: kill Mammoth in Surefall Glade', 'lowers Surefall Protected Animals by 300']])
   const ignored = new Set(['surefall protected animals'])
   assert.equal(list({ ignored }).kind, 'kill', 'the other losses are 60')
   // Milea costs the Guards of Qeynos 30: no huge loss, so the kill shows until a planned quest needs
@@ -190,7 +191,7 @@ test('a huge faction loss puts the quest first; don\'t care lifts it; a faction 
 test('a kill that has to be done anyway stays beside the quest for its other drop (Rogue Epic Quest)', () => {
   const g = graph(['Rogue Epic Quest'])
   const quill = waysOn(g, 'Cazic Quill')
-  assert.deepEqual([quill.kind, quill.ways?.replaces, quill.ways?.others[0].words, quill.ways?.others[0].brief], ['kill', undefined, 'or give Robe of the Kedge + Robe of the Ishva + Shining Metallic Robes + Robe of the Oracle to Vilnius the Small for Cazic Quill (5 steps)', 'or give 4 items to Vilnius the Small for Cazic Quill (5 steps)'])
+  assert.deepEqual([quill.kind, quill.ways?.replaces, quill.ways?.others[0].words, quill.ways?.others[0].brief], ['kill', undefined, 'Alternative: give Robe of the Kedge + Robe of the Ishva + Shining Metallic Robes + Robe of the Oracle to Vilnius the Small for Cazic Quill (5 steps)', 'Alternative: give 4 items to Vilnius the Small for Cazic Quill (5 steps)'])
   const both = graph(['Rogue Epic Quest'], { ticks: pressed(g, quill) })
   assert.ok(both.byKey.has(quill.key) && both.nodes.some((n) => n.npc === 'Vilnius the Small' && n.item === 'Cazic Quill'))
 })
@@ -201,16 +202,16 @@ test('a way of steps is named by its hand-in, and a done step keeps its other wa
   const WARRIOR = 'Warrior Epic Quest'
   const blade = (g: QuestGraph): QuestGraphNode => waysOn(g, 'Ancient Sword Blade')
   const [way] = blade(graph([WARRIOR])).ways?.others ?? []
-  assert.deepEqual([way.words, way.brief], ['or give Block of Permafrost + Keg of Vox Tail Ale + Rebreather ×2 to Denken Strongpick (4 steps)', 'or give 3 items to Denken Strongpick (4 steps)'])
+  assert.deepEqual([way.words, way.brief], ['Alternative: give Block of Permafrost + Keg of Vox Tail Ale + Rebreather ×2 to Denken Strongpick (4 steps)', 'Alternative: give 3 items to Denken Strongpick (4 steps)'])
   const done = graph([WARRIOR], { held: { 'ancient sword blade': 1 } })
   const k = blade(done)
   assert.equal(k.state, 'held')
   assert.deepEqual([questWayLines(k), questWayNotes(done)], [[], []], 'Hide complete on: the 2026-12-16 ruling stands')
   // the blade had, both ways read done
-  assert.deepEqual(questWayLines(k, false, true).map((l) => l.text), ['Replaces 4 quest steps', 'Faction hit unknown, /con first', 'or give Block of Permafrost + Keg of Vox Tail Ale + Rebreather ×2 to Denken Strongpick (4 of 4 steps done)'])
-  assert.equal(questWayLines(k, true, true).at(-1)?.text, 'or give 3 items to Denken Strongpick (4 of 4 done)')
+  assert.deepEqual(questWayLines(k, false, true).map((l) => l.text), ['Replaces 4 quest steps', 'Faction hit unknown, /con first', 'Alternative: give Block of Permafrost + Keg of Vox Tail Ale + Rebreather ×2 to Denken Strongpick (4 of 4 steps done)'])
+  assert.equal(questWayLines(k, true, true).at(-1)?.text, 'Alternative: give 3 items to Denken Strongpick (4 of 4 done)')
   const tall = (waysOnDone: boolean): number => must(layoutQuestGraph(done, { availWidth: 1270, waysOnDone }).byKey, k.key).h
-  assert.deepEqual([tall(false), tall(true)], [66, 66 + 3 * WAY_LINE], 'the box makes room for the lines it draws')
+  assert.deepEqual([tall(false), tall(true)], [66, 66 + 2 * WAY_LINE + WAY_CHIP], 'the box makes room for the lines it draws, and its blue chip under it')
   const [note] = questWayNotes(done, true)
   assert.deepEqual([note.text, note.button, note.take.key], ['4 quest steps hidden: kill Denken Strongpick in The Ocean of Tears for Ancient Sword Blade instead', 'Show the quest steps', way.key])
   // its press still swaps the ways: the hand-in and its three items are drawn, the kill is offered on it
@@ -218,17 +219,45 @@ test('a way of steps is named by its hand-in, and a done step keeps its other wa
   questTakeWay(note.take, (keys, value) => { s = setTicks(s, keys, value) })
   const swapped = graph([WARRIOR], { ticks: s.ticks, held: { 'ancient sword blade': 1 } })
   const hand = must(swapped.byKey, way.key)
-  assert.deepEqual(hand.ways?.others.map((o) => o.words), ['or kill Denken Strongpick in The Ocean of Tears'])
+  assert.deepEqual(hand.ways?.others.map((o) => o.words), ['Alternative: kill Denken Strongpick in The Ocean of Tears'])
+})
+
+test('the other way is a blue chip under its graph box; "Optional steps" draws both ways (Warrior Epic)', () => {
+  // owner 2026-12-18: "i should have a blue option below it, saying alternative or something"; "maybe i want to do all the
+  // old way"; "to me both are 'optional' you're splitting hairs about what optional means"
+  const WARRIOR = 'Warrior Epic Quest'
+  const g = graph([WARRIOR])
+  const k = waysOn(g, 'Ancient Sword Blade')
+  const lines = questWayLines(k, true)
+  const { inside, below } = questWayBoxSplit(lines)
+  assert.deepEqual([inside.map((l) => l.text), below.map((l) => [l.kind, l.text])], [['Replaces 4 quest steps', 'Faction hit unknown, /con first'], [['other', 'Alternative: give 3 items to Denken Strongpick (4 steps)']]])
+  assert.deepEqual(questWayRoom(lines), { inside: 2 * WAY_LINE, below: WAY_CHIP })
+  // the chip below the box covers no box under it
+  const lay = layoutQuestGraph(g, { availWidth: 1270 })
+  const over = lay.nodes.flatMap((a) => lay.nodes.filter((b) => a.key < b.key && a.x + a.w > b.x && b.x + b.w > a.x && a.y + a.h > b.y && b.y + b.h > a.y).map((b) => `${a.key} over ${b.key}`))
+  assert.deepEqual(over, [])
+  // the chip in the steps bar counts the hidden way's four steps; on, they are drawn beside the kill, done or not
+  assert.equal(g.optionalSteps, 4)
+  const OPTION_2 = ['i:keg of vox tail ale', 'i:rebreather', 'i:block of permafrost']
+  for (const held of [{}, { 'ancient sword blade': 1 }]) {
+    const on = graph([WARRIOR], { optional: true, held })
+    assert.equal(on.optionalSteps, 4)
+    assert.ok(on.byKey.has(k.key) && on.byKey.has(k.ways?.others[0]?.key ?? ''), 'the kill and the hand-in to Denken Strongpick')
+    assert.deepEqual(OPTION_2.filter((key) => !on.byKey.has(key)), [], [...on.byKey.keys()].join(', '))
+    assert.equal(on.nodes.length, g.nodes.length + 4)
+    assert.equal(waysOnNone(on), true, 'both drawn: no box offers the other')
+  }
 })
 
 test('the steps a page calls optional wait behind the switch; what passes through one is taken from the step before', () => {
   const g = graph([MONK])
   const deep = (x: QuestGraph): boolean => x.nodes.some((n) => n.kind === 'hand' && n.npc === 'Deep')
-  assert.deepEqual([g.optionalSteps, deep(g)], [1, false])
+  // the chip counts Deep and the robe's long way: both are "optional" to the player (owner 2026-12-18)
+  assert.deepEqual([g.optionalSteps, deep(g)], [1 + longWay(), false])
   const eye = g.nodes.find((n) => n.npc === 'Astral Projection (Overthere)' && n.kind === 'hand')
   assert.ok(eye?.kids.some((k) => g.byKey.get(k)?.npc === 'Trunt'), 'the Head is Trunt\'s')
   const on = graph([MONK], { optional: true })
-  assert.deepEqual([on.optionalSteps, deep(on), on.nodes.length], [1, true, g.nodes.length + 1])
+  assert.deepEqual([on.optionalSteps, deep(on), on.nodes.length, kill(on).ways], [g.optionalSteps, true, g.nodes.length + (g.optionalSteps ?? 0), undefined], 'on: both ways drawn, no chip offers one')
   // a required hand-in takes the pouch the optional talk gives: it stays. A condition is no plain "optional".
   assert.ok(graph(['Rogue Epic Quest']).nodes.some((n) => n.npc === 'Malka Rale'))
   assert.deepEqual(
@@ -277,7 +306,7 @@ test('a box with ways is taller by a line each, over nothing, its lines still le
   for (const grouped of [false, true]) {
     const lay = layoutQuestGraph(g, { grouped, availWidth: 1270 })
     const k = must(lay.byKey, kill(g).key)
-    assert.deepEqual([k.h, k.mid], [66 + 3 * WAY_LINE, 33])
+    assert.deepEqual([k.h, k.mid], [66 + 2 * WAY_LINE + WAY_CHIP, 33])
     const over = lay.nodes.flatMap((a) => lay.nodes.filter((b) => a.key < b.key && a.x + a.w > b.x && b.x + b.w > a.x && a.y + a.h > b.y && b.y + b.h > a.y).map((b) => `${a.key} over ${b.key}`))
     assert.deepEqual(over, [])
     const e = lay.edges.find((x) => x.from === k.key)
@@ -293,11 +322,11 @@ test('one of a run of kills (Shaman Epic Quest): one is drawn under the talk it 
   const talk = (g: QuestGraph): QuestGraphNode => g.nodes.find((n) => n.npc === 'a lesser spirit') ?? assert.fail('the talk')
   const g = at()
   assert.deepEqual(first(g).map((n) => [n.npc, n.optional]), [['Capt Surestout', undefined]], 'the page\'s first')
-  assert.deepEqual(questWayLines(first(g)[0], true).map((l) => l.text), ['or 3 others'])
-  assert.deepEqual(first(g)[0].ways?.others.map((o) => o.words), ['or kill Blinde the Cutpurse in The Rathe Mountains', 'or kill Peg Leg in Butcherblock Mountains', 'or kill an iksar manslayer in The Field of Bone'])
+  assert.deepEqual(questWayLines(first(g)[0], true).map((l) => l.text), ['3 alternatives'])
+  assert.deepEqual(first(g)[0].ways?.others.map((o) => o.words), ['Alternative: kill Blinde the Cutpurse in The Rathe Mountains', 'Alternative: kill Peg Leg in Butcherblock Mountains', 'Alternative: kill an iksar manslayer in The Field of Bone'])
   const killed = at({ kills: { 'blinde the cutpurse': { ts: 5, npc: 'Blinde the Cutpurse', pet: false } } })
   assert.deepEqual([first(killed).map((n) => [n.npc, n.state]), talk(killed).state], [[['Blinde the Cutpurse', 'done']], 'ready'], 'the one in the log')
-  assert.equal(g.optionalSteps, undefined)
+  assert.equal(g.optionalSteps, 3, 'the three other kills, under the one chip')
 })
 
 test('a mark whose line lost the page\'s word: only where the page was read', () => {

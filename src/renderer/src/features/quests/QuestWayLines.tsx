@@ -8,8 +8,8 @@
 import type { JSX, MouseEvent } from 'react'
 import { Box, Button, Link } from '@mui/material'
 import type { QuestGraph, QuestGraphNode } from '@shared/quests/questGraphTypes'
-import { questOptionalWords, questTakeWay, questWayLines, questWayNotes, type QuestWayLine } from '@shared/quests/questOtherWays'
-import { WAY_LINE } from '@shared/quests/questLayout'
+import { questOptionalWords, questTakeWay, questWayBoxSplit, questWayLines, questWayNotes, type QuestWayLine } from '@shared/quests/questOtherWays'
+import { questWayRoom, WAY_LINE } from '@shared/quests/questLayout'
 import { useQuestStepView } from './questStepContext'
 import { useQuestViewPrefs } from './questViewPrefs'
 
@@ -52,17 +52,64 @@ function Line({ n, l }: { n: WayNode; l: QuestWayLine }): JSX.Element {
   )
 }
 
-/** Under a graph box's three lines, a line each (questLayout.ts makes the box taller by as much). A press anywhere but on a
- *  way is the box's own: it opens the panel, where "or 3 others" has each of them. */
-export function QuestWayBoxLines({ n }: { n: WayNode }): JSX.Element | null {
+/** How much of a graph box's height is its other ways' chips, under the box's border (questLayout.ts `questWayRoom`). */
+export function useWayChipRoom(n: WayNode): number {
+  return questWayRoom(questWayLines(n, true, useWaysOnDone())).below
+}
+
+/** A blue chip under a graph box (owner 2026-12-18: "i should have a blue option below it, saying alternative or
+ *  something"): "Alternative: ..." takes that way; "3 alternatives" opens the panel, which has each. Cut to the box's width,
+ *  the whole in the hover. */
+function Chip({ n, l, onOpen }: { n: WayNode; l: QuestWayLine; onOpen: () => void }): JSX.Element {
+  const { setTick, loading } = useQuestStepView()
+  const press = (e: MouseEvent): void => {
+    e.stopPropagation()
+    if (l.other === undefined) onOpen()
+    else questTakeWay(l.other, setTick)
+  }
+  const title = l.other === undefined ? `${l.text}. Click to see each` : titleOf(n, l)
+  return (
+    <Box
+      component="button"
+      type="button"
+      disabled={loading && l.other !== undefined}
+      onClick={press}
+      title={title}
+      data-testid={l.kind === 'more' ? 'quest-way-more' : 'quest-way-other'}
+      data-way={l.other?.key}
+      sx={{ ...LINE, maxWidth: '100%', boxSizing: 'border-box', height: WAY_CHIP_LINE + 2, mt: '2px', px: 0.75, font: 'inherit', textAlign: 'left', cursor: 'pointer', color: 'secondary.main', bgcolor: 'background.paper', border: 1, borderColor: 'secondary.main', borderRadius: '9px', '&:hover': { filter: 'brightness(1.15)' } }}
+    >
+      {l.text}
+    </Box>
+  )
+}
+
+/** The chip's text line. */
+const WAY_CHIP_LINE = WAY_LINE
+
+/** A graph box's way lines: in the box under its three, a line each (replaces, its loss, optional), and under the box the
+ *  blue chips of the other ways with their losses (questLayout.ts makes the box's slot taller by as much). A press anywhere
+ *  in the box but on a way is the box's own: it opens the panel. */
+export function QuestWayBoxLines({ n, onOpen }: { n: WayNode; onOpen: () => void }): JSX.Element | null {
   const lines = questWayLines(n, true, useWaysOnDone())
   if (lines.length === 0) return null
+  const { inside, below } = questWayBoxSplit(lines)
+  const room = questWayRoom(lines).below
   return (
-    <Box data-testid="quest-way-lines" sx={{ position: 'absolute', left: 8, right: 8, bottom: 5, fontSize: 11, lineHeight: `${String(WAY_LINE)}px`, pointerEvents: 'none', '& button': { pointerEvents: 'auto' } }}>
-      {lines.map((l, i) => (
-        <Line key={String(i)} n={n} l={l} />
-      ))}
-    </Box>
+    <>
+      {inside.length > 0 && (
+        <Box data-testid="quest-way-lines" sx={{ position: 'absolute', left: 8, right: 8, bottom: 5 + room, fontSize: 11, lineHeight: `${String(WAY_LINE)}px`, pointerEvents: 'none' }}>
+          {inside.map((l, i) => (
+            <Line key={String(i)} n={n} l={l} />
+          ))}
+        </Box>
+      )}
+      {below.length > 0 && (
+        <Box data-testid="quest-way-chips" sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: room, fontSize: 11, lineHeight: `${String(WAY_CHIP_LINE)}px` }}>
+          {below.map((l, i) => (l.kind === 'loss' ? <Line key={String(i)} n={n} l={l} /> : <Chip key={String(i)} n={n} l={l} onOpen={onOpen} />))}
+        </Box>
+      )}
+    </>
   )
 }
 

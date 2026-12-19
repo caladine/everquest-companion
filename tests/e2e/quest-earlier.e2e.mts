@@ -66,7 +66,7 @@ async function stepOnePlace(page: Page): Promise<void> {
   const last = await text(page, nodeSel(`r:${MONK}`))
   check('the last box gives the Celestial Fists', last.includes('Celestial Fists') && !last.includes('Robe'), last)
   check('the robe step names the quest it is', (await text(page, nodeSel('i:robe of the lost circle'))).includes('Monks of The Whistling Fist'))
-  check('the quicker way is on its box', (await text(page, '[data-testid="quest-node-box"][data-key="i:robe of the lost circle"]')).includes('or kill Brother Zephyl or Brother Qwinn'))
+  check('the quicker way is on its box', (await text(page, '[data-testid="quest-node-box"][data-key="i:robe of the lost circle"]')).includes('Alternative: kill Brother Zephyl or Brother Qwinn'))
   check('no "Next" box leads back to a quest before this one', !(await has(page, '[data-testid="quest-used-by"]')))
 }
 
