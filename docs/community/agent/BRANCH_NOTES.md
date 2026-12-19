@@ -4807,13 +4807,22 @@ Traps
 - LAW, A TRIAL ENDS ON A RECEIPT, NEVER ON POSSESSION (owner 2026-12-18: "If they get the final reward then yeah consider it
   done. Someone could do a quest twice to get a 2nd item for a pet, so possession doesn't mean their current quest
   adventure is complete always, just be careful"): the end step yields no item; `questState.ts endVerdict` marks it done
-  only when the log shows `end.reward` RECEIVED (its newest loot, or `QuestEvidence.given`, the newest
-  `You have been given:` from progression's arrivals, `givenFrom`) after `end.after` (the page's last listed reward before
-  the unknown part) was received and after the quest's Start over; or by a tick. `end.after` never seen in the log: not
-  done (tick it). `questGraphReuse.ts` compares both rewards' receipts. Graph box: "Step missing from wiki" over the reward
-  (`STEP_MISSING_FROM_WIKI`, owner: "Step missing from wiki seems good no?"); hover, panel and list keep the sentence; the
-  panel's line says what ticks it. Line ceilings: `stepMarks` / `stepMarkFields` moved to `questTemplate.ts`, `endTree`
-  to `questTreeRoot.ts`.
+  only when the log shows `end.reward` RECEIVED (`receivedAt`: its newest loot, or `QuestEvidence.arrived`) after the
+  quest's last Start over (any receipt before one), or by a tick. Round 3 also waited for the earlier reward's receipt;
+  the owner found that confusing and it was dropped (round 4). Graph box: "Step missing from wiki" over the reward
+  (`STEP_MISSING_FROM_WIKI`, owner: "Step missing from wiki seems good no?"); hover, panel and list keep the sentence.
+  Line ceilings: `stepMarks` / `stepMarkFields` moved to `questTemplate.ts`, `endTree` to `questTreeRoot.ts`.
+- LAW, AFTER A START OVER POSSESSION PROVES NOTHING (owner 2026-12-18: "If they restart the quest, and they have one, maybe
+  just only complete it when it sees the next message or the user clicks it"): `questState.ts heldSinceStart`. Once a
+  quest a node serves was started over (`progress.since`), a held item counts for it (held, `settles`/`parentVerdict`
+  through the held parent, `lootKillVerdict`'s drops, sub-quest boxes, the quest's own reward via `rootHeldProves`) only
+  when the log shows a copy received after the Start over: its loot, or `QuestEvidence.arrived` (the newest arrival by any
+  other road: given, placed, parcel, currency buy from progression; merchant buy and craft from the crafting module;
+  `questEvidence.ts arrivedFrom` over `questEverAcquired.ts otherAcquiredFrom`). Before any Start over nothing changed.
+  A held copy set aside reads todo with `evidence.heldBeforeRestart`; the panel and the box's hover say
+  `QUEST_HELD_BEFORE_RESTART` ("You started this quest over, so the one you already hold doesn't count: ..."). Graph reuse
+  compares `arrived` per key. Not built: re-adding a done quest to the plan does not start it over (an owner question:
+  Start over clears the hand ticks). The Plane of Sky tab has no Start over; its reward inference is unchanged.
 - {{DELETE}} MARK (owner 2026-12-18, "make sure that we just indicate the same (wiki has this marked for deletion)"):
   every tagged page's row, page and Plan mark read `QUEST_WIKI_DELETED_MARK` "The wiki has this page marked for
   deletion", or `QUEST_GONE_MARK` "No longer in game (the wiki has this page marked for deletion)" when the reason says
