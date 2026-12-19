@@ -34,7 +34,10 @@ function heldLine(n: Pick<QuestGraphNode, 'evidence' | 'have'>): QuestNodeLogLin
 }
 
 type LogNode = Pick<QuestGraphNode, 'kind' | 'item' | 'why' | 'evidence' | 'have' | 'state'> &
-  Partial<Pick<QuestGraphNode, 'npc' | 'say' | 'yields' | 'starts' | 'hails'>> & { faction?: string; standing?: string; text?: string }
+  Partial<Pick<QuestGraphNode, 'npc' | 'say' | 'yields' | 'starts' | 'hails' | 'end'>> & { faction?: string; standing?: string; text?: string }
+
+/** " after you received X" for a trial's end step whose page lists a reward before it, else "". */
+const afterWords = (n: LogNode): string => (n.end?.after === undefined ? '' : ` after you received ${n.end.after}`)
 
 /** What an NPC said, cut to a line's length for the panel. */
 const REPLY_CAP = 90
@@ -110,7 +113,9 @@ const BY_WHY: Record<QuestNodeWhy, (n: LogNode) => QuestNodeLogLine> = {
       n.evidence?.npc === undefined
         ? `Done: you already have ${n.evidence?.item ?? 'what it drops'}`
         : `Done: you have ${n.evidence.item ?? 'its loot'}, which ${(n.evidence.count ?? 1) > 1 ? 'drop' : 'drops'} from ${n.evidence.npc}`
-  })
+  }),
+  // a trial's end step: the reward received after the reward before it (questState.ts `endVerdict`)
+  received: (n) => ({ tone: 'ok', text: `Received ${n.evidence?.item ?? n.end?.reward ?? 'the reward'}${afterWords(n)} (seen in your log)`, ...(n.evidence?.ts ? { ts: n.evidence.ts } : {}) })
 }
 
 /**
@@ -153,6 +158,8 @@ function unmarkedLine(n: LogNode): QuestNodeLogLine {
 /** A node the log has not marked, past the gates: what would mark it, or that nothing can. */
 function markHint(n: LogNode): QuestNodeLogLine {
   if (questNodeReads(n) !== undefined) return { tone: 'dim', text: "Ticks itself when your log shows the item's text: right-click it in game" }
+  // holding the reward is not enough (owner 2026-12-18): a second copy can be for a pet
+  if (n.end !== undefined) return { tone: 'dim', text: `Ticks itself when your log shows you receiving ${n.end.reward}${afterWords(n)} (holding one is not enough); or tick it yourself` }
   if (n.kind === 'kill') return killHowLine(n)
   if (n.kind === 'talk' && n.hails !== undefined && n.hails.length > 0) return hailHint(n, n.hails)
   if (questTalkTracked(n)) return { tone: 'dim', text: `Ticks itself when ${n.npc ?? 'the NPC'} answers you in game (seen in your log); or tick it yourself` }

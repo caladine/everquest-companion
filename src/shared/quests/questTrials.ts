@@ -6,9 +6,12 @@
 //
 // CURRENTLY UNKNOWN ("include the steps that are known and mark any further steps as 'Currently Unknown'"; owner
 // 2026-12-18: "sure, for now, ultimately we need wiki updates from users"): a trial whose steps yield no copy of its last
-// reward ends in a real "Currently Unknown" STEP, the quest's last box (`end`, questStepTree.ts `pickRoots`), yielding the
-// reward, so the trial stays open (never "all done") until the player holds the reward or ticks the box, on the quest
-// page, the Plan page and the overlay alike. Its words ask players for the wiki edit. Derived by the loader
+// reward ends in a real "Currently Unknown" STEP, the quest's last box (`end`, questStepTree.ts `pickRoots`), so the trial
+// stays open (never "all done") on the quest page, the Plan page and the overlay alike. It closes by a tick, or when the
+// log shows the reward RECEIVED (looted, or "You have been given:") after the page's last listed reward was, never by
+// holding it (owner 2026-12-18: "Someone could do a quest twice to get a 2nd item for a pet, so possession doesn't mean
+// their current quest adventure is complete always"; questState.ts `endVerdict`). Its words ask players for the wiki
+// edit; its graph box reads "Step missing from wiki" over the reward. Derived by the loader
 // (questData.ts `withCabilisTrialSteps`), never stored: it names the rewards the page lists after the last one a step
 // yields, up to the trial's reward; or the trial's reward alone when the page never names it. A page that links the reward
 // outside its reward list while no step yields it gets none: its steps may be there and unread (the Beastlord page before
@@ -27,12 +30,9 @@ export const CABILIS_TRIAL_LABEL = 'Trial of Cabilis'
 /** The first words of a trial's derived last step. */
 export const CURRENTLY_UNKNOWN = 'Currently Unknown'
 
-/** A box's words after "Currently Unknown: " when it is a trial's derived last step (questText.ts: the graph box reads
- *  "Currently Unknown" over them, where an item box would name the reward); else undefined. */
-export function currentlyUnknownRest(text: string | undefined): string | undefined {
-  const head = `${CURRENTLY_UNKNOWN}: `
-  return text?.startsWith(head) === true ? text.slice(head.length) : undefined
-}
+/** The graph box's first line on a trial's derived last step, over the reward (owner 2026-12-18: "Step missing from wiki
+ *  seems good no?"); the hover, the side panel and the list view keep the whole sentence (questText.ts). */
+export const STEP_MISSING_FROM_WIKI = 'Step missing from wiki'
 
 export interface CabilisTrial {
   /** the quest's wiki page (`QuestEntry.page`) */
@@ -71,6 +71,8 @@ export interface CabilisTrialUnknown {
   reward: string
   /** what the wiki gives no steps for, in the page's order, the trial's reward last */
   rewards: string[]
+  /** the page's last listed reward before them: what its last known step gives; absent when it lists none */
+  after?: string
   /** the step's words */
   text: string
 }
@@ -94,22 +96,26 @@ export function cabilisTrialUnknown(q: Pick<QuestEntry, 'page' | 'rewards' | 're
   const at = rewards.findIndex((n) => nameKey(n) === goal)
   if (at < 0 && (q.requiredItems ?? []).some((n) => nameKey(n) === goal)) return undefined
   let rewardsLeft = [trial.reward]
+  let after = rewards.at(-1)
   if (at >= 0) {
     let last = -1
     rewards.forEach((n, i) => {
       if (i < at && yielded.has(nameKey(n))) last = i
     })
     rewardsLeft = rewards.slice(last + 1, at + 1)
+    after = last >= 0 ? rewards[last] : undefined
   }
   const text = `${CURRENTLY_UNKNOWN}: the wiki doesn't list the steps to ${andList(rewardsLeft)} yet. If you know them, add them to the wiki.`
-  return { reward: trial.reward, rewards: rewardsLeft, text }
+  return { reward: trial.reward, rewards: rewardsLeft, ...(after === undefined ? {} : { after }), text }
 }
 
-/** The "Currently Unknown" step a trial ends in: after the page's last step, yielding the trial's reward, so the trial
- *  stays open until the player has it (or ticks it), on the quest page, the Plan page and the overlay alike. */
+/** The "Currently Unknown" step a trial ends in: after the page's last step, marked `end` with the reward and the reward
+ *  before it. It names no item it yields: holding the reward closes nothing (owner 2026-12-18, "possession doesn't mean
+ *  their current quest adventure is complete always"); a tick or the log's receipt of the reward after `after` does
+ *  (questState.ts `endVerdict`), on the quest page, the Plan page and the overlay alike. */
 export function cabilisTrialUnknownStep(u: CabilisTrialUnknown, steps: readonly QuestStep[]): QuestStep {
   const order = steps.reduce((m, st) => Math.max(m, st.order), -1) + 1
-  return { id: stepId(undefined, u.text), order, kind: 'other', text: u.text, receives: [u.reward], end: true }
+  return { id: stepId(undefined, u.text), order, kind: 'other', text: u.text, role: 'action', end: { reward: u.reward, ...(u.after === undefined ? {} : { after: u.after }) } }
 }
 
 /**
@@ -121,7 +127,7 @@ export function withCabilisTrialSteps(quests: readonly Pick<QuestEntry, 'page' |
   let out: QuestDetailIndex | undefined
   for (const q of quests) {
     const d = details[q.page]
-    const u = cabilisTrialUnknown(q, d)
+    const u = d?.steps?.some((st) => st.end !== undefined) === true ? undefined : cabilisTrialUnknown(q, d)
     if (u === undefined) continue
     const steps = d?.steps ?? []
     out ??= { ...details }

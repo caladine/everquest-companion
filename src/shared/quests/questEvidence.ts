@@ -107,6 +107,18 @@ export function lootedFrom(loot: readonly LootEvent[], itemCountKey: ItemKey): R
   return out
 }
 
+/** The newest `You have been given: <item>` per item key, from progression's arrival columns (`gotVia` 'given'). */
+export function givenFrom(arrivals: { gotTs?: readonly number[]; gotItem?: readonly string[]; gotVia?: readonly string[] } | null | undefined, itemCountKey: ItemKey): Record<string, number> {
+  const out: Record<string, number> = {}
+  ;(arrivals?.gotTs ?? []).forEach((ts, i) => {
+    const item = arrivals?.gotItem?.[i]
+    if (item === undefined || arrivals?.gotVia?.[i] !== 'given') return
+    const k = itemCountKey(item)
+    if ((out[k] ?? -Infinity) < ts) out[k] = ts
+  })
+  return out
+}
+
 /** A loot `source` that names no corpse: a Dungeon Crawl pays from its Reward Chest (world.rs `item_and_source`). */
 const NOT_A_CORPSE = new Set(['reward chest'])
 
@@ -343,6 +355,8 @@ export interface QuestEvidenceInput {
   /** `handInsFrom(turnIns)` already folded, when the caller holds it (so a rebuild keeps its identity) */
   handIns?: QuestHandInEvidence[]
   loot: readonly LootEvent[]
+  /** `givenFrom(progression)` (the caller keeps it while the arrival columns stand still) */
+  given?: Record<string, number>
   standings: Record<string, string>
   standingPoints?: Record<string, number>
   cons?: Record<string, QuestCon>
@@ -364,6 +378,7 @@ export function buildQuestEvidence(x: QuestEvidenceInput): QuestEvidence {
     ...(x.heldFrom ? { heldFrom: x.heldFrom } : {}),
     handIns: x.handIns ?? handInsFrom(x.turnIns, x.itemKey),
     looted: lootedFrom(x.loot, x.itemKey),
+    ...(x.given === undefined ? {} : { given: x.given }),
     corpses: corpsesFrom(x.loot),
     standings: x.standings,
     ...(x.standingPoints === undefined ? {} : { standingPoints: x.standingPoints }),

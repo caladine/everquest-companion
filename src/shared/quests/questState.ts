@@ -164,6 +164,37 @@ export function killVerdict(n: Pick<QuestGraphNode, 'kind' | 'npc' | 'own'>, ctx
   return { state: 'done', why: 'corpse', evidence: { ts: c.ts, npc: c.npc, item: c.item, ...(c.zone ? { zone: c.zone } : {}) } }
 }
 
+/** When the log last shows the item RECEIVED: its newest loot or NPC hand-over (`You have been given:`). */
+export function receivedAt(item: string, ctx: StateCtx): number | undefined {
+  const k = ctx.countKey(item)
+  const t = Math.max(ctx.evidence.looted[k]?.ts ?? -Infinity, ctx.evidence.given?.[k] ?? -Infinity)
+  return Number.isFinite(t) ? t : undefined
+}
+
+/**
+ * A trial's derived "Currently Unknown" last step (questTrials.ts): never done by holding the reward (owner 2026-12-18:
+ * "Someone could do a quest twice to get a 2nd item for a pet, so possession doesn't mean their current quest adventure
+ * is complete always"). Done only when the log shows the reward received after the reward the page's last known step
+ * gives was received (and after the quest's Start over); a page listing none before it: after the Start over alone. A
+ * tick (read before) closes it too.
+ */
+function endVerdict(n: QuestGraphNode, ctx: StateCtx): Verdict {
+  const end = n.end
+  if (end === undefined) return { state: 'todo' }
+  const got = receivedAt(end.reward, ctx)
+  const before = end.after === undefined ? -Infinity : receivedAt(end.after, ctx)
+  if (got === undefined || before === undefined || got <= Math.max(before, sinceOf(n.own, ctx))) return { state: 'todo' }
+  return { state: 'done', why: 'received', evidence: { ts: got, item: end.reward } }
+}
+
+/** A tick (true = done, false = forced todo), else a trial's end step's own rule; undefined for the rest. */
+function ownVerdict(n: QuestGraphNode, ctx: StateCtx): Verdict | undefined {
+  const tick = nodeTickOf(n, ctx.ticks)
+  if (tick === true) return { state: 'done', why: 'tick' }
+  if (tick === false) return { state: 'todo' }
+  return n.end === undefined ? undefined : endVerdict(n, ctx)
+}
+
 /** The held count of a node's item (0 when the node yields no item). */
 export function heldCount(item: string | undefined, ctx: StateCtx): number {
   return item ? (ctx.evidence.held[ctx.countKey(item)] ?? 0) : 0
@@ -349,9 +380,8 @@ export function nodeVerdict(
   gives: readonly QuestItemNeed[] | undefined,
   ctx: StateCtx
 ): Verdict {
-  const tick = nodeTickOf(n, ctx.ticks)
-  if (tick === true) return { state: 'done', why: 'tick' }
-  if (tick === false) return { state: 'todo' }
+  const own = ownVerdict(n, ctx)
+  if (own) return own
   const sub = subQuestVerdict(n, ctx)
   if (sub) return sub
   if (parents.length && parents.every(settles)) return parentVerdict(parents)

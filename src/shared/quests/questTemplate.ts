@@ -10,7 +10,7 @@ import type { QuestEntry } from '../types'
 import { questItemKinds } from './questItemTags'
 import type { QuestNodeHow, QuestNodeKind } from './questGraphTypes'
 import type { QuestTakes } from './questWaitTime'
-import type { QuestDetail, QuestFactionGate, QuestItemIndex, QuestItemNeed, QuestStep, QuestStepFaction } from './types'
+import type { QuestDetail, QuestEndMark, QuestFactionGate, QuestItemIndex, QuestItemNeed, QuestStep, QuestStepFaction } from './types'
 
 export interface TEdge {
   t: TNode
@@ -80,6 +80,8 @@ export interface TNode {
   note?: string
   /** the era the page tags the step's part with (`QuestStep.era`) */
   era?: string
+  /** a derived last step's mark (`QuestStep.end`) */
+  end?: QuestEndMark
   /** steps of one quest sharing this number can be done in any order (`QuestStep.group`) */
   group?: number
   /** the NPCs the step says it spawns that a step of its quest names (questSpawn.ts) */
@@ -306,4 +308,26 @@ export function consumes(s: QuestStep): boolean {
 /** The leaf metadata a "get / buy / loot X" step lends to item X (zone, how, from). */
 export function leafMetaFrom(s: QuestStep): Pick<TNode, 'zone' | 'how' | 'from'> {
   return { zone: s.zone, how: HOW[s.kind], from: s.npc }
+}
+
+/** The step's faction changes, danger (plan D20), quiet note, its part's own era and a derived last step's mark, only when
+ *  stated (questStepTree.ts; moved here at that file's line ceiling). */
+export function stepMarks(s: QuestStep): Pick<TNode, 'factions' | 'warn' | 'note' | 'era' | 'end'> {
+  return {
+    ...(s.factions !== undefined && s.factions.length > 0 ? { factions: s.factions } : {}),
+    ...(s.warn !== undefined && s.warn !== '' ? { warn: s.warn } : {}),
+    ...(s.note !== undefined && s.note !== '' ? { note: s.note } : {}),
+    ...(s.era !== undefined && s.era !== '' ? { era: s.era } : {}),
+    ...(s.end === undefined ? {} : { end: s.end })
+  }
+}
+
+/** A graph node's copy of the step's quiet note, its part's era, its any-order group and a derived last step's mark, only when set. */
+export function stepMarkFields(t: TNode): Pick<TNode, 'note' | 'era' | 'group' | 'end'> {
+  return {
+    ...(t.note === undefined ? {} : { note: t.note }),
+    ...(t.era === undefined ? {} : { era: t.era }),
+    ...(t.group === undefined ? {} : { group: t.group }),
+    ...(t.end === undefined ? {} : { end: t.end })
+  }
 }

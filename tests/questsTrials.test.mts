@@ -11,6 +11,8 @@ import { questCountKey } from '../src/shared/quests/questEvidence'
 import { questDone, questStepCount } from '../src/shared/quests/questGraphView'
 import type { QuestDetailIndex } from '../src/shared/quests/types'
 import { nodeTickKeys } from '../src/shared/quests/questProgressStore'
+import { questNodeLog } from '../src/shared/quests/questNodeLog'
+import { EMPTY_QUEST_EVIDENCE, type QuestEvidence } from '../src/shared/quests/types'
 import type { QuestEntry } from '../src/shared/types'
 import type { QuestDetail, QuestStep } from '../src/shared/quests/types'
 
@@ -89,7 +91,7 @@ test('no Currently Unknown once a step yields the reward (the wiki filled it in)
   assert.deepEqual(cabilisTrialUnknown({ page: 'Monk Shackle Quests' }, undefined)?.rewards, ['Whistling Fists'])
 })
 
-test('the Currently Unknown STEP: added after the last step, yielding the reward, marked end; derived, never twice', () => {
+test('the Currently Unknown STEP: added after the last step, marked end with the reward and the one before; yields nothing; derived, never twice', () => {
   const quests: QuestEntry[] = [
     { name: 'Monk Shackle Quests', page: 'Monk Shackle Quests', rewards: rewards('Shackle of Steel') },
     { name: "Crusader's Tests", page: "Crusader's Tests", rewards: rewards('Greenmist') },
@@ -103,7 +105,7 @@ test('the Currently Unknown STEP: added after the last step, yielding the reward
   const out = withCabilisTrialSteps(quests, details)
   const end = out['Monk Shackle Quests'].steps?.at(-1)
   assert.equal(end?.text, "Currently Unknown: the wiki doesn't list the steps to Whistling Fists yet. If you know them, add them to the wiki.")
-  assert.deepEqual([end?.order, end?.kind, end?.receives, end?.end], [5, 'other', ['Whistling Fists'], true])
+  assert.deepEqual([end?.order, end?.kind, end?.receives, end?.end], [5, 'other', undefined, { reward: 'Whistling Fists', after: 'Shackle of Steel' }])
   assert.equal(out['Monk Shackle Quests'].pageId, 1, 'the rest of the detail kept')
   assert.equal(out["Crusader's Tests"], details["Crusader's Tests"], 'a trial whose steps reach its reward: untouched')
   assert.equal(out['Bone Chips'], details['Bone Chips'])
@@ -121,7 +123,7 @@ test("on the shipped data the Currently Unknown step is each open trial's last b
   for (const t of CABILIS_TRIALS) {
     const q = byPage.get(t.page)
     assert.ok(q)
-    const end = details[t.page]?.steps?.find((st) => st.end === true)
+    const end = details[t.page]?.steps?.find((st) => st.end !== undefined)
     const g = buildQuestGraph({ quests: [q], catalog: (p) => byPage.get(p), details, items: pack.items, npcs: pack.npcs, options: { countKey: questCountKey } })
     const root = g.byKey.get(g.questRoots[t.page])
     if (end === undefined) {
@@ -138,4 +140,55 @@ test("on the shipped data the Currently Unknown step is each open trial's last b
     assert.equal(questDone(ticked, t.page), false, `${t.page}: open while the unknown box is`)
     assert.ok(questStepCount(ticked).total > 1)
   }
+})
+
+test('Warrior: the unknown tiers come after Legionnaire\'s Mancatcher, the reward a step last yields', () => {
+  const q = { page: 'Warrior Pike Quests', rewards: rewards("Partisan's Pike", "Legionnaire's Mancatcher", "Champion's Mancatcher", 'Pride of the Legion') }
+  const u = cabilisTrialUnknown(q, { steps: [step(0, ["Partisan's Pike"]), step(1, ["Legionnaire's Mancatcher"])] })
+  assert.equal(u?.after, "Legionnaire's Mancatcher")
+  // no tier yielded by a step: nothing before it to wait on
+  assert.equal(cabilisTrialUnknown(q, { steps: [step(0)] })?.after, undefined)
+})
+
+// Monk Shackle Quests on the shipped data: its end step closes only on the log's RECEIPT of Whistling Fists after
+// Shackle of Steel's, never on holding it (owner 2026-12-18: "possession doesn't mean ... complete always").
+function monkEnd(evidence: Partial<QuestEvidence>, since?: number): { state: string; why?: string; lines: readonly string[]; log: string } {
+  const rd = (p: string): unknown => JSON.parse(readFileSync(`src/renderer/src/data/eqlegends/${p}`, 'utf8'))
+  const quests = (rd('quests.json') as { quests: QuestEntry[] }).quests
+  const pack = loadQuestPack({ details: rd('questDetails.json'), items: rd('questItems.json'), npcs: rd('questNpcs.json'), quests })
+  const details = withCabilisTrialSteps(quests, pack.details)
+  const byPage = new Map(quests.map((q) => [q.page, q]))
+  const page = 'Monk Shackle Quests'
+  const q = byPage.get(page)
+  assert.ok(q)
+  const progress = { ticks: {}, plan: [page], pins: [], ...(since === undefined ? {} : { since: { [page]: since } }) }
+  const g = buildQuestGraph({ quests: [q], catalog: (p) => byPage.get(p), details, items: pack.items, npcs: pack.npcs, progress, evidence: { ...EMPTY_QUEST_EVIDENCE, ...evidence }, options: { countKey: questCountKey } })
+  const root = g.byKey.get(g.questRoots[page])
+  assert.ok(root)
+  return { state: root.state, ...(root.why === undefined ? {} : { why: root.why }), lines: root.lines, log: questNodeLog(root, undefined).text }
+}
+
+const key = (name: string): string => questCountKey(name)
+
+test('the end step: holding the reward closes nothing; its box reads "Step missing from wiki" over the reward', () => {
+  const held = monkEnd({ held: { [key('Whistling Fists')]: 1 }, heldFrom: { [key('Whistling Fists')]: 'inventory' } })
+  assert.notEqual(held.state, 'done')
+  assert.notEqual(held.state, 'held')
+  assert.equal(held.lines[0], 'Step missing from wiki')
+  assert.equal(held.lines[1], 'Whistling Fists')
+  assert.equal(held.log, 'Ticks itself when your log shows you receiving Whistling Fists after you received Shackle of Steel (holding one is not enough); or tick it yourself')
+})
+
+test('the end step: done when the log shows the reward received (given or looted) after the reward before it', () => {
+  const steel = key('Shackle of Steel')
+  const fists = key('Whistling Fists')
+  const after = monkEnd({ given: { [steel]: 1000, [fists]: 2000 } })
+  assert.deepEqual([after.state, after.why], ['done', 'received'])
+  assert.equal(after.log, 'Received Whistling Fists after you received Shackle of Steel (seen in your log)')
+  assert.equal(monkEnd({ looted: { [steel]: { ts: 1000 }, [fists]: { ts: 2000 } } }).state, 'done', 'a loot counts as a receipt too')
+  // received before the shackle (an older copy), or the shackle never seen in the log: not done
+  assert.notEqual(monkEnd({ given: { [steel]: 3000, [fists]: 2000 } }).state, 'done')
+  assert.notEqual(monkEnd({ given: { [fists]: 2000 } }).state, 'done')
+  // a Start over after the receipt sets it aside
+  assert.notEqual(monkEnd({ given: { [steel]: 1000, [fists]: 2000 } }, 2500).state, 'done')
 })

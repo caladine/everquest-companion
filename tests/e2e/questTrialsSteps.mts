@@ -1,7 +1,8 @@
 // A step of tests/e2e/quests-ui.e2e.mts: the "Trials of Cabilis" tag (Malkil 2026-12-18; shared/quests/questTrials.ts).
 // The list's chip keeps the six trials, each row wears its label, a trial's page carries the chip and, where the wiki
 // gives no steps for the last rewards (Warrior Pike Quests), a "Currently Unknown" step as the quest's last box (owner
-// 2026-12-18: a real step, so the trial stays open); a trial whose steps reach its reward (Crusader's Tests) has none.
+// 2026-12-18: a real step, so the trial stays open; its box reads "Step missing from wiki"); a trial whose steps reach its
+// reward (Crusader's Tests) has none.
 // WIRING ONLY: the list, the step's words and its place are unit-tested (questsTrials.test.mts).
 //
 // No named inner functions in a page.evaluate: the test bundler wraps them in __name (BRANCH_NOTES, Quests tab traps).
@@ -13,7 +14,7 @@ import { NODE, SEARCH, openQuest, shoot } from './questsSteps.mjs'
 const CHIP = '[data-testid="quests-chip-trials"]'
 /** Warrior Pike Quests' last box: the quest's root node, the derived Currently Unknown step */
 const WAR_END = '[data-testid="quest-node"][data-key="r:Warrior Pike Quests"]'
-const unknownBoxes = (page: Page): Promise<number> => page.evaluate(() => [...document.querySelectorAll('[data-testid="quest-node"]')].filter((n) => (n.textContent ?? '').includes('Currently Unknown')).length)
+const unknownBoxes = (page: Page): Promise<number> => page.evaluate(() => [...document.querySelectorAll('[data-testid="quest-node"]')].filter((n) => (n.textContent ?? '').includes('Step missing from wiki')).length)
 
 const toList = async (page: Page): Promise<void> => {
   if (await page.$('[data-testid="quests-to-list"]')) await page.click('[data-testid="quests-to-list"]')
@@ -41,8 +42,8 @@ export async function stepTrials(page: Page): Promise<void> {
     const end = await settle(() => page.evaluate((s) => document.querySelector(s)?.textContent ?? '', WAR_END), (t) => t !== '', { timeoutMs: 15_000 })
     const count = (await page.textContent('[data-testid="quest-steps-count"]')) ?? ''
     check(
-      'a trial whose last rewards have no steps ends in a Currently Unknown box, not all done, and its page wears the chip',
-      end.includes('Currently Unknown') && /steps/.test(count) && !/^(\d+) of \1 steps done/.test(count) && (await header(page)).includes('Trial of Cabilis'),
+      'a trial whose last rewards have no steps ends in a "Step missing from wiki" box over its reward, not all done, and its page wears the chip',
+      end.includes('Step missing from wiki') && end.includes('Pride of the Legion') && /steps/.test(count) && !/^(\d+) of \1 steps done/.test(count) && (await header(page)).includes('Trial of Cabilis'),
       `end "${end}"; count "${count}"`
     )
     await shoot(page, 'trials-unknown', WAR_END)
