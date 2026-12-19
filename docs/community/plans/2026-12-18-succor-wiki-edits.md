@@ -39,11 +39,13 @@ keeps the line `Your Location is A, B, C`; the wiki takes `A, B` in that order. 
 
 The order goes from north Antonica south and east, then Faydwer, then Kunark. Change it to fit your ports.
 
+The walk north (the app's zone map): Surefall Glade, Qeynos Hills, Blackburrow, Everfrost Peaks, then Halas; Permafrost Keep also opens off Everfrost Peaks, so take Halas and Permafrost on the same trip.
+
 | # | Zone | Why | Zone page says | Travel Guide says | Your /loc |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Halas | no point | 0, 0 | 0, 0 | |
-| 2 | Permafrost Keep | no point | 0, 0 | 0, 0 | |
-| 3 | Surefall Glade | sources disagree | 0, 0 | -66, 137 | |
+| 1 | Surefall Glade | sources disagree | 0, 0 | -66, 137 | |
+| 2 | Halas | no point | 0, 0 | 0, 0 | |
+| 3 | Permafrost Keep | no point | 0, 0 | 0, 0 | |
 | 4 | The Arena | sources disagree | -11, -824 | -41, 461 | |
 | 5 | Rathe Mountains | sources disagree | -757, 650 | 3825, 1831 | |
 | 6 | The Lair of the Splitpaw | sources disagree | -122, 63 | -79, -7 | |
