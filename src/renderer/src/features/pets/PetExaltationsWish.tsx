@@ -72,7 +72,7 @@ export function PetExaltationsWish({ wish, era, petLevel }: { wish: ProcWish; er
     <SortHeadCell col={c} state={sort} align={right ? 'right' : 'left'} testid={`pets-exalt-wish-sort-${c}`}>{label}</SortHeadCell>
   )
   const best = wish.bestOwned
-  const owned = best ? `The best you own for the pet's weapons: ${best.gem} (${best.effect.name}${best.worth.text ? `, ${best.worth.text}` : ''}).` : "You own none that fits the pet's weapons."
+  const owned = best ? `The best you own for the pet's weapons: ${best.exaltation} (${best.effect.name}${best.worth.text ? `, ${best.worth.text}` : ''}).` : "You own none that fits the pet's weapons."
   return (
     <Paper variant="outlined" sx={{ p: 2 }} data-testid="pets-exalt-wish">
       <Stack direction="row" sx={{ gap: 1.5, alignItems: 'baseline', flexWrap: 'wrap', mb: 1 }}>

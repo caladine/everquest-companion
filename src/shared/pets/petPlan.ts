@@ -22,7 +22,7 @@ import { upgradeStateForTier } from '../itemUpgrade'
 import type { PetGearRead } from '../characterTypes'
 import { carryCopy, COLLECTION_LANE, IN_COLLECTION, ownedNote, type OwnedNote } from '../owned'
 import { isTwoHand, itemValue, meleeRatio, setValue, type PetMode, type PetScoreContext, type Placed } from './petScore'
-import { procOfCopy, procTooHigh, socketedProcGems, type PetProc } from './petProcs'
+import { procOfCopy, procTooHigh, socketedProcExaltations, type PetProc } from './petProcs'
 import { copyKey, notedProc, notedSocketsFor, type PetCopySockets, type PetSocketRecord } from './petSockets'
 
 /** One copy of an item the pet could be given: on the pet now, or somewhere in storage. */
@@ -38,7 +38,7 @@ export interface PetCandidate {
   onPet: boolean
   /** worn by the player now */
   worn: boolean
-  /** the proc this copy fires: the socketed gem's when the dump shows one, else the item's own */
+  /** the proc this copy fires: the socketed exaltation's when the dump shows one, else the item's own */
   proc: PetProc | null
   /** a pet weapon the game refused its proc since the newest check (petProcs `refusedProcIds`) */
   refused?: boolean
@@ -124,13 +124,13 @@ function scaledCopy(name: string, byKey: ReadonlyMap<string, GearRow>): GearRow 
 /** Every equippable copy in the character's storage, at its +N. */
 export function storageCandidates(carry: readonly CarryRow[], byKey: ReadonlyMap<string, GearRow>): PetCandidate[] {
   const out: PetCandidate[] = []
-  const gems = socketedProcGems(carry, byKey)
+  const exaltations = socketedProcExaltations(carry, byKey)
   for (const c of carry) {
     if (!STORAGE_LANES.has(c.lane) || c.name.endsWith(' (Ornamentation)') || /-Slot\d+-Slot\d+$/.test(c.location)) continue
     if (c.lane === 'worn' && c.location.includes('-Slot')) continue
     const row = scaledCopy(c.name, byKey)
     if (row === null) continue
-    const proc = procOfCopy(row, gems.get(c.line), byKey)
+    const proc = procOfCopy(row, exaltations.get(c.line), byKey)
     const note = ownedNote(c.lane, carryCopy(c))
     out.push({ id: `inv:${String(c.line)}`, label: c.name, row, where: placeText(c), onPet: false, worn: c.lane === 'worn', proc, ...(note === null ? {} : { note }) })
   }
@@ -167,7 +167,7 @@ export interface PetWornRow {
 }
 
 /**
- * The check's rows joined to the item data. The check names no gems, so a copy on the pet carries its
+ * The check's rows joined to the item data. The check names no exaltations, so a copy on the pet carries its
  * base proc unless the socket record (a bag readout or a note, petSockets.ts) says what is in it.
  */
 export function petWornRows(gear: PetGearRead | null, byKey: ReadonlyMap<string, GearRow>, sockets: PetSocketRecord | null = null): PetWornRow[] {
@@ -422,7 +422,7 @@ export function petNotes(cand: PetCandidate, use: PetUse): PetNote[] {
  */
 export function procLine(proc: PetProc | null, petLevel: number | null, refused = false): { text: string; tooHigh: boolean } | null {
   if (proc === null) return null
-  const name = proc.socketed ? `${proc.effect} (${proc.gem})` : `${proc.effect} (base)`
+  const name = proc.socketed ? `${proc.effect} (${proc.exaltation})` : `${proc.effect} (base)`
   const lvl = proc.reqLevel === undefined ? '' : ` needs ${String(proc.reqLevel)}`
   const tooHigh = procTooHigh(proc, petLevel)
   const pet = (tooHigh || refused) && petLevel !== null ? `, pet ${String(petLevel)}` : ''

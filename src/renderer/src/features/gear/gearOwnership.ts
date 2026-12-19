@@ -23,9 +23,9 @@
 //    and printing `+0` would be this file inventing a plus-state (phase 1, `tier` is optional).
 //
 // 2. AN `(Exaltation)` ROW IS NOT A COPY. The client files a socketed exaltation under the NAME OF
-//    THE ITEM IT CAME FROM: `Feet-Slot7  Golden Efreeti Boots (Exaltation)` is a gem socketed into
+//    THE ITEM IT CAME FROM: `Feet-Slot7  Golden Efreeti Boots (Exaltation)` is an exaltation socketed into
 //    whatever is on your feet, not a pair of boots. Counting those rows as ownership would tell a
-//    player they own an item they consumed to make the gem — the owner's own dump has four of
+//    player they own an item they consumed to make the exaltation — the owner's own dump has four of
 //    them, one of which (Golden Efreeti Boots) he owns in NO other form. So exaltation rows are
 //    counted separately and reported as what they are. `heldCountsFromDump` counts them because
 //    its question is "how many rows name this"; this file's question is "can you wear one".
@@ -81,7 +81,7 @@ export interface OwnedFact {
 export interface GearOwnership {
   /** the WEARABLE copies, grouped — exaltation rows are not among them (rule 2) */
   facts: readonly OwnedFact[]
-  /** how many `<Item> (Exaltation)` rows the dump names — the gem, not the item (rule 2) */
+  /** how many `<Item> (Exaltation)` rows the dump names — the exaltation, not the item (rule 2) */
   exaltations: number
   /** the dump names at least one wearable copy */
   owned: boolean
@@ -312,7 +312,7 @@ export function factText(fact: OwnedFact): string {
 /**
  * THE CELL. `Equipped +5`, `Equipped · Bank +2`, `Exaltation only`, `Looted`, or nothing at all.
  *
- * The precedence is the strength of the claim: a copy you can wear beats a gem made from one,
+ * The precedence is the strength of the claim: a copy you can wear beats an exaltation made from one,
  * which beats a line in the log. An empty string is a row the app knows nothing about — which is
  * most of a 6,814-row corpus, and a blank cell is what "nothing to say" looks like (the same rule
  * `statText` applies to an absent stat).

@@ -56,7 +56,7 @@ function WantedTag({ rank }: { rank: number | undefined }): JSX.Element | null {
 
 const LINK_SX = { ml: 1, p: 0, minWidth: 0, textTransform: 'none', fontSize: 12, verticalAlign: 'baseline' } as const
 
-/** A numbered step: put a gem in, keep one where it is, take one out. */
+/** A numbered step: put an exaltation in, keep one where it is, take one out. */
 function StepLine({ step, say }: { step: Exclude<PlanStep, Missing>; say: (effect: string) => string }): JSX.Element {
   switch (step.kind) {
     case 'put':
@@ -64,7 +64,7 @@ function StepLine({ step, say }: { step: Exclude<PlanStep, Missing>; say: (effec
         <>
           <WantedTag rank={step.wanted} />
           {'Put '}
-          <Name>{step.gemName}</Name>
+          <Name>{step.exaltationName}</Name>
           {` (${say(step.effect)}, from ${step.from}) in ${socketWords(step)}`}
           {step.replaces === null ? null : (
             <>
@@ -79,7 +79,7 @@ function StepLine({ step, say }: { step: Exclude<PlanStep, Missing>; say: (effec
         <>
           <WantedTag rank={step.wanted} />
           {'Keep '}
-          <Name>{step.gemName}</Name>
+          <Name>{step.exaltationName}</Name>
           {` (${say(step.effect)}) in ${socketWords(step)}: already there`}
         </>
       )
@@ -87,7 +87,7 @@ function StepLine({ step, say }: { step: Exclude<PlanStep, Missing>; say: (effec
       return (
         <>
           {'Take '}
-          <Name>{step.gemName}</Name>
+          <Name>{step.exaltationName}</Name>
           {` (${step.effect}) out of ${socketWords(step)}: it is in ${step.movedTo} now`}
         </>
       )

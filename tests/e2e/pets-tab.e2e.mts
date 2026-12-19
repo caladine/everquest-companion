@@ -429,9 +429,9 @@ async function stepPetSockets(p: Page, log: FixtureLog): Promise<void> {
   check('Read the bag records the sockets, with the bag and what it did not hold', status.startsWith('Sockets read') && status.includes('Bag 9') && status.includes('Red Dragonscale Armor +6'), status)
   const proc = await settle(() => cellText(p, `${FANGOL_ROW} [data-testid="pets-exalt-socket-Proc"]`), (t) => t.includes('Earthen Blade'), { timeoutMs: 8_000 })
   check("the pet's Fangol +10 reads Earthen Blade in its Proc socket, not unknown", proc.includes('Earthen Blade: Haste') && proc.includes('sockets read') && !proc.includes('unknown'), proc)
-  // Until the next export the bag copies are the pet's own: never storage, never a gem to offer it.
+  // Until the next export the bag copies are the pet's own: never storage, never an exaltation to offer it.
   const procCard = await cellText(p, '[data-testid="pets-exalt-procs"]')
-  check("the pet's own gems are not offered back to it", procCard.includes('Fangol +10') && !procCard.includes('Bag 9'), procCard.slice(0, 200))
+  check("the pet's own exaltations are not offered back to it", procCard.includes('Fangol +10') && !procCard.includes('Bag 9'), procCard.slice(0, 200))
   await p.click(`${FANGOL_ROW} [data-testid="pets-socket-note-Focus"]`)
   await p.fill('[data-testid="pets-socket-note-input"]', 'Test Gem')
   await p.click('[data-testid="pets-socket-note-save"]')

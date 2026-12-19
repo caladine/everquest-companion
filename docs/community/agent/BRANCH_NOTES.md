@@ -1761,7 +1761,7 @@ Traps
   Host MNK WAR SHD + donor ENC WAR BRD = WAR only; host MNK WAR SHD + donor ENC BRD NEC = cannot be
   socketed. One helper owns it: `shared/planner/rules.ts` `socketedClasses` (null = refused) and
   `socketUsableBy` (the wearer must be in the intersection); `seatFits`, `plannerPreset.itemFits`
-  and `petExaltAdvice.gemKeepsItemUsable` read it. The Exaltations list keeps its class filter but
+  and `petExaltAdvice.exaltationKeepsItemUsable` read it. The Exaltations list keeps its class filter but
   says "N hidden: your class can't use the item once this is socketed" with a Show them anyway
   link (it turns the class toggle off). Tests: `tests/socketClassRule.test.mts`.
 - The "Current era" filter hides a POSITIVE out-of-era only (owner, 2026-11-20: "lets show items
@@ -1798,7 +1798,7 @@ Traps
   NAME ("Skeletal Pet"): the list writes most necro summons as `Summon Pet:`. Not checked (would
   hide gems that help): the spell kind a limit names, and level.
 - Locks (`SocketHostCell.locked`, per character in localStorage `eq.character.exaltLocks`, keyed
-  `cellId|type|gemKey` so a gem swapped in game leaves the lock inert): fixed before the matching
+  `cellId|type|exaltationKey` so a gem swapped in game leaves the lock inert): fixed before the matching
   (`socketFixed.ts`). A lock pins its body-wide family only AT ITS TIER OR BELOW. Trap: pinning
   the whole family pulled the Affliction Efficiency II beside a locked I.
 - Recommended view = `socketDiff.boardDiff(plan)`; the panel's moves/clears lines are now the grid's
@@ -10766,6 +10766,10 @@ performance". Every-30-minutes was turned down: it delays a rare con reaching th
   counts what you hold, none counts your worn copy against the pet's, and the bag readout has no Lore rule (a player
   can take the pet's copy into a bag beside their own). The rest only tag or colour (`BisCells`, `PetsBis`,
   `KnowledgeBadge`, toasts, the junk rule). Tests: petPlan "LORE LIMITS WHAT IS EQUIPPED".
+  EVERY Lore flag counts the same, "Lore Item" included (`isLoreRow` reads both, rightly): none limits holding in EQ
+  Legends. The owner's reason: "the whole point is that you can take 2 of an item and combine them to get a +1 item, and
+  then 2 more to get a +2, 4 more to get a +3, 8 more to get a +4" (merges need many copies held at once). Never add a
+  "you already hold one" rule.
 - **Pets is "(beta)"** in the nav (`BETA_VIEWS`, owner 2026-12-04).
 - **TRAP, fixed 2026-12-04 (owner: "WORSE pet damage"): never pick an item alone before the set.** Worn
   haste does not stack, so a weapon's haste is worth nothing beside a hastier belt; the first plan chose
@@ -10807,8 +10811,8 @@ performance". Every-30-minutes was turned down: it delays a rare con reaching th
     Bladestopper gem read as Blood's Unity's when it sits in Shield of Rainbow Hues +10.
   - TRAP: a bag is no host. `Bank1-Slot8` holding an `(Exaltation)` is a loose gem in a bag, not the
     bag's Click socket; a host must be an item the gear index places in a slot. One reader for every
-    section: `petProcs` `socketSeats` (the host row above, by dump line). `ownedGems`, Best gear's
-    `ownedProcGems` "in use" and the storage copies' live proc (`socketedProcGems`, keyed by host
+    section: `petProcs` `socketSeats` (the host row above, by dump line). `ownedPetExaltations`, Best gear's
+    `ownedProcExaltations` "in use" and the storage copies' live proc (`socketedProcExaltations`, keyed by host
     line) all use it, so a loose bank-bag gem reads free everywhere (fixed 2026-12-05).
   - HASTE PROCS TRAVEL (measured 2026-12-04, MEASURED.md "Exaltations"). R3's lock is
     `planner/normalize.ts isHasteLocked`: worn and click haste stay locked (the wiki FAQ, unseen
@@ -10835,7 +10839,7 @@ performance". Every-30-minutes was turned down: it delays a rare con reaching th
     name, one physical copy as the best move once. A proc that fires stays (the owner swaps for the
     pet's level); the better ones are listed beside it. The swap is advised when it does not fire or
     the socket is empty. Class narrowing must leave the item usable by the pets
-    (`gemKeepsItemUsable`, the item's other known gems narrowing first).
+    (`exaltationKeepsItemUsable`, the item's other known gems narrowing first).
   - Unverified kinds (owner's ruling): worn shown as helping, focus "likely helps you, not the pet
     (unverified)", click "no use on a pet (unless proven)"; how to test each is in the plan's "Open
     tests" (the `EXALT_TESTS` card left the screen 2026-12-05).
@@ -10851,7 +10855,7 @@ performance". Every-30-minutes was turned down: it delays a rare con reaching th
     HP regen +1 is outweighed by its resist cost in Tank); the rest are sight and breath effects.
   - Proc Exaltations to go get (`petExaltWish.ts`), two steps because the order needs each spell:
     `procWishCandidates` (unowned donors whose proc fires at the pet's level and fits a pet weapon by
-    the same `gemFits`, era-gated with `eraHidden`; with no pet weapon, any proc the pets could use in
+    the same `exaltationFits`, era-gated with `eraHidden`; with no pet weapon, any proc the pets could use in
     a weapon hand), then `procWish` (at least as good as the best owned one for those weapons by
     `compareProcWorth`, ties listed, best first, 20 at most). A donor owned as an item says so (its
     proc comes out from +4, `extractionTier('proc')`). On the owner's dump the best owned proc for a
@@ -10864,6 +10868,9 @@ performance". Every-30-minutes was turned down: it delays a rare con reaching th
   per socket ("Set what's in it", `PetSocketNote.tsx`). Kept per character in
   `eq.pets.sockets.<server>.<name>` (`usePetSockets.ts`): `{ readAt, bag, missing, entries }`, one
   entry per socket `{ item, nth, kind, gem | null (empty), by: 'bag' | 'you', at }`.
+  STORED NAMES STAY `gem` (2026-12-18, the owner's "use exaltation" rename of the code): this entry field, and the
+  worn table's sort column id `'gem'` (`eq.pets.exaltWorn.sort`), are in saved data, so the rename left them; the code
+  around them says exaltation. A test's stored-shape literal keeps `gem` too (petSockets "the stored record").
   - The bag: the `General N` / `BankN` / `SharedBankN` holding most of the check's items by name and
     +N (`copyKey`, the `*` and case ignored); a tie goes to the one with fewer other items (the steps
     say "one empty bag"), then the first. Other items in it are ignored; a check item not in it
@@ -10883,7 +10890,7 @@ performance". Every-30-minutes was turned down: it delays a rare con reaching th
     and the noted Proc as its `proc` (an empty socket: no proc), so Best gear's proc line (with
     "sockets read <time>" or "noted by you", `petsBits` `ItemCell`) and proc swap list use it;
     `petExaltItems` turns the copy's unknown sockets into `noted`, and the proc and worn advice read
-    them through `socketEffect`. Not used: `gemKeepsItemUsable` narrows classes by `gem` states only,
+    them through `socketEffect`. Not used: `exaltationKeepsItemUsable` narrows classes by `gem` states only,
     so a noted gem does not narrow.
   - TRAP: until the next export, the readout's own export still shows the pet's items in the bag. The
     proc card then offered the pet's own Earthen Blade back to it ("take it out of Fangol +10") and

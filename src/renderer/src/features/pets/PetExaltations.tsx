@@ -52,8 +52,8 @@ function SocketCell({ it, s, petLevel, api }: CellProps): JSX.Element {
   if (s === undefined) return <TableCell />
   const v = socketVerdict(s.kind, socketEffect(s).effect, petLevel)
   const c = s.content
-  const dim = c.state === 'empty' || c.state === 'closed' || c.state === 'unknown' || (c.state === 'noted' && c.gem === null)
-  // A pet copy's open socket: what sits in it can be set by hand (the check names no gems).
+  const dim = c.state === 'empty' || c.state === 'closed' || c.state === 'unknown' || (c.state === 'noted' && c.exaltation === null)
+  // A pet copy's open socket: what sits in it can be set by hand (the check names no exaltations).
   const copy = it.cand.onPet && c.state !== 'closed' ? it.cand.sockets : undefined
   return (
     <TableCell data-testid={`pets-exalt-socket-${s.kind}`} sx={{ fontSize: 12, minWidth: 120 }}>
@@ -149,7 +149,7 @@ export function PetExaltations({ d, onOpenGear }: { d: PetsData; onOpenGear?: ()
       <PetExaltationsWanted x={x} classes={d.classesByHand ? d.mine : null} />
       <PetExaltationsProcs procs={x.procs} petLevel={petLevel} worthOf={x.worthOf} onOpenGear={onOpenGear} />
       <PetExaltationsWish wish={x.wish} era={x.wishEra} petLevel={petLevel} />
-      <PetExaltationsWorn worn={x.worn} rows={x.wornGems} mode={d.mode} />
+      <PetExaltationsWorn worn={x.worn} rows={x.wornExaltations} mode={d.mode} />
     </Box>
   )
 }

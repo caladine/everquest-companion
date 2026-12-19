@@ -13,7 +13,7 @@ import type { PetMode } from '@shared/pets/petScore'
 import { defaultPetTypes, loadoutSince, petSetup, sanitizePetTypes, type PetSetup } from '@shared/pets/petSetup'
 import { collectedNotOnPet, gearByKey, petWornRows, storageCandidates, type PetCandidate, type PetWornRow } from '@shared/pets/petPlan'
 import { collectionCarryRows } from '@shared/owned'
-import { ownedProcGems, refusedProcIds, type OwnedProcGem } from '@shared/pets/petProcs'
+import { ownedProcExaltations, refusedProcIds, type OwnedProcExaltation } from '@shared/pets/petProcs'
 import { withoutPetCopies } from '@shared/pets/petSockets'
 import type { CarryRow } from '@shared/carryAll'
 import type { CharacterSheet } from '@shared/characterSheet'
@@ -62,7 +62,7 @@ export interface PetsData {
   worn: PetWornRow[]
   storage: PetCandidate[]
   /** owned Proc Exaltations, for a pet weapon whose proc the pet is too low for */
-  gems: OwnedProcGem[]
+  exaltations: OwnedProcExaltation[]
   /** the inventory dump's rows, the pet's own items left out while the newest dump is a socket readout's */
   carry: readonly CarryRow[]
   /** the inventory dump's time, or null when the character has none */
@@ -183,7 +183,7 @@ export function usePets(): PetsData {
   const rows = useMemo(() => petWornRows(gear, byKey, sockets.record), [gear, byKey, sockets.record])
   const carry = usePetCarry(sheet, sockets, gear)
   const storage = useMemo(() => storageCandidates(carry, byKey), [carry, byKey])
-  const gems = useMemo(() => ownedProcGems(carry, byKey), [carry, byKey])
+  const exaltations = useMemo(() => ownedProcExaltations(carry, byKey), [carry, byKey])
 
   const [typesRaw, setTypesRaw] = useRawPref('eq.pets.types')
   const picked = useMemo(() => sanitizePetTypes(parseStored(typesRaw)), [typesRaw])
@@ -206,7 +206,7 @@ export function usePets(): PetsData {
   // One object while nothing in it changed: the Pet Den's sections are memoized on it, so a section
   // switch re-renders only the section coming into view (PetsView `Kept`).
   return useMemo(
-    () => ({ character, pets, level, mine, detected, classesByHand, setClasses, followDetected, keepClasses, classesMoved, mineSince, rankOf, gear, sockets, worn, storage, gems, carry, dumpAt, ready, types, setTypes, setup, mode, setMode, includeWorn, setIncludeWorn, measuredDw, setMeasuredDw }),
-    [character, pets, level, mine, detected, classesByHand, setClasses, followDetected, keepClasses, classesMoved, mineSince, rankOf, gear, sockets, worn, storage, gems, carry, dumpAt, ready, types, setTypes, setup, mode, setMode, includeWorn, setIncludeWorn, measuredDw, setMeasuredDw]
+    () => ({ character, pets, level, mine, detected, classesByHand, setClasses, followDetected, keepClasses, classesMoved, mineSince, rankOf, gear, sockets, worn, storage, exaltations, carry, dumpAt, ready, types, setTypes, setup, mode, setMode, includeWorn, setIncludeWorn, measuredDw, setMeasuredDw }),
+    [character, pets, level, mine, detected, classesByHand, setClasses, followDetected, keepClasses, classesMoved, mineSince, rankOf, gear, sockets, worn, storage, exaltations, carry, dumpAt, ready, types, setTypes, setup, mode, setMode, includeWorn, setIncludeWorn, measuredDw, setMeasuredDw]
   )
 }

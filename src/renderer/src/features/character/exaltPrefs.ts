@@ -5,7 +5,7 @@
 //     lane beside it: `eq.character.exaltView`.
 //   THE LOCKS - "this exaltation is staying, so, figure out the best for the remainder and stop asking
 //     me to change it". Per character, in localStorage under `<name>_<server>` (the week-clears and
-//     Gaps-edits shape): `eq.character.exaltLocks`. A lock names the seat AND the gem in it, so a gem
+//     Gaps-edits shape): `eq.character.exaltLocks`. A lock names the seat AND the exaltation in it, so an exaltation
 //     swapped in game leaves the lock inert rather than pinning whatever took its place.
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
@@ -42,8 +42,8 @@ export function useExaltView(): [ExaltView, (v: ExaltView) => void] {
   return [view, pick]
 }
 
-/** One lock: the seat and the gem sitting in it. */
-export const lockId = (cellId: string, type: string, gemKey: string): string => `${cellId}|${type}|${gemKey}`
+/** One lock: the seat and the exaltation sitting in it. */
+export const lockId = (cellId: string, type: string, exaltationKey: string): string => `${cellId}|${type}|${exaltationKey}`
 
 function readLocks(): Record<string, string[]> {
   try {
@@ -112,7 +112,7 @@ export function useExaltLocks(): ExaltLocks {
 export const WANTED_KEY = 'eq.exalt.wanted.'
 
 /** The pet's own list (owner, 2026-12-17, "uh sure": the Pets tab gets the same picker), per
- *  character too, apart from the player's: the two boards seat different gems. */
+ *  character too, apart from the player's: the two boards seat different exaltations. */
 export const PET_WANTED_KEY = 'eq.exalt.petWanted.'
 
 /** The stored list read back: an array of non-empty strings, anything else is empty. */

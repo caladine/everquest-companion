@@ -66,7 +66,7 @@ function seat({ cellId, type, slot, currentName = null, item = 'Host' }: SeatSpe
   }
 }
 
-function gem(name: string, where = 'Bank 1', socketed = false): OwnedExaltation {
+function exaltation(name: string, where = 'Bank 1', socketed = false): OwnedExaltation {
   return { name, key: name.toLowerCase(), where, socketed }
 }
 
@@ -78,7 +78,7 @@ const SH = row({ key: 'sh gem', name: 'SH Gem', effects: worn('SH Gem', 'Summoni
 const WAIST = (currentName: string | null = null): SocketHostCell => seat({ cellId: 'waist', type: 'Worn', slot: 'WAIST', currentName, item: 'Belt' })
 
 test('an empty wanted list is today\'s plan exactly', () => {
-  const owned = [gem('BA Gem'), gem('SH Gem')]
+  const owned = [exaltation('BA Gem'), exaltation('SH Gem')]
   const today = planBoard(owned, [BA, SH], NOBODY, [WAIST()])
   assert.deepEqual(planBoardFor({ owned, rows: [BA, SH], loadout: NOBODY, sockets: [WAIST()], wanted: [] }), today)
   assert.deepEqual(today.wanted, [])
@@ -90,10 +90,10 @@ test('an empty wanted list is today\'s plan exactly', () => {
 
 test('a wanted family takes the contested seat, and the loser is settled, not "your call"', () => {
   for (const [want, winner, loser] of [['summoning haste', 'SH Gem', 'BA Gem'], ['burning affliction', 'BA Gem', 'SH Gem']]) {
-    const plan = planBoardFor({ owned: [gem('BA Gem'), gem('SH Gem')], rows: [BA, SH], loadout: NOBODY, sockets: [WAIST()], wanted: [want] })
-    assert.deepEqual(plan.placements.map((p) => p.gemName), [winner], `wanting ${want}`)
+    const plan = planBoardFor({ owned: [exaltation('BA Gem'), exaltation('SH Gem')], rows: [BA, SH], loadout: NOBODY, sockets: [WAIST()], wanted: [want] })
+    assert.deepEqual(plan.placements.map((p) => p.exaltationName), [winner], `wanting ${want}`)
     assert.equal(plan.contested.length, 1)
-    assert.equal(plan.contested[0].gemName, loser)
+    assert.equal(plan.contested[0].exaltationName, loser)
     assert.equal(plan.contested[0].settled, true, 'the wanted list decided it')
     assert.equal(plan.wanted[0].status, 'seated')
   }
@@ -101,7 +101,7 @@ test('a wanted family takes the contested seat, and the loser is settled, not "y
 
 test('the player\'s order is respected: the second wanted family is benched by the first, and that is not settled', () => {
   const plan = planBoardFor({
-    owned: [gem('BA Gem'), gem('SH Gem')],
+    owned: [exaltation('BA Gem'), exaltation('SH Gem')],
     rows: [BA, SH],
     loadout: NOBODY,
     sockets: [WAIST()],
@@ -117,28 +117,28 @@ test('wanting costs no other family a seat: the reseat still seats both', () => 
     row({ key: 'rigid', name: 'Rigid', effects: worn('Rigid', 'Effect B III'), slots: ['WAIST'] })
   ]
   const sockets = [seat({ cellId: 'waist', type: 'Worn', slot: 'WAIST' }), seat({ cellId: 'wrist1', type: 'Worn', slot: 'WRIST' })]
-  const plan = planBoardFor({ owned: [gem('Flexible'), gem('Rigid')], rows, loadout: NOBODY, sockets, wanted: ['effect a'] })
+  const plan = planBoardFor({ owned: [exaltation('Flexible'), exaltation('Rigid')], rows, loadout: NOBODY, sockets, wanted: ['effect a'] })
   assert.equal(plan.placements.length, 2)
-  assert.equal(new Map(plan.placements.map((p) => [p.gemName, p.cellLabel])).get('Rigid'), 'waist')
+  assert.equal(new Map(plan.placements.map((p) => [p.exaltationName, p.cellLabel])).get('Rigid'), 'waist')
 })
 
-test('a socketed gem nobody picked stays unless a wanted family needs its seat', () => {
-  const owned = [gem('BA Gem', 'equipped', true), gem('SH Gem', 'your bags')]
+test('a socketed exaltation nobody picked stays unless a wanted family needs its seat', () => {
+  const owned = [exaltation('BA Gem', 'equipped', true), exaltation('SH Gem', 'your bags')]
   const kept = planBoardFor({ owned, rows: [BA, SH], loadout: NOBODY, sockets: [WAIST('BA Gem')], wanted: [] })
   assert.equal(kept.moves.length, 0, 'the incumbent stays on a tie')
   const plan = planBoardFor({ owned, rows: [BA, SH], loadout: NOBODY, sockets: [WAIST('BA Gem')], wanted: ['summoning haste'] })
-  assert.deepEqual(plan.moves.map((m) => [m.gemName, m.replacesName]), [['SH Gem', 'BA Gem']])
-  // The steps: put the wanted gem in, from where it is, replacing the incumbent.
+  assert.deepEqual(plan.moves.map((m) => [m.exaltationName, m.replacesName]), [['SH Gem', 'BA Gem']])
+  // The steps: put the wanted exaltation in, from where it is, replacing the incumbent.
   const steps = planSteps(plan, [WAIST('BA Gem')], owned)
   assert.deepEqual(steps, [
-    { kind: 'put', wanted: 1, gemName: 'SH Gem', effect: 'Summoning Haste III', from: 'your bags', item: 'Belt', cellLabel: 'waist', type: 'Worn', replaces: 'BA Gem' }
+    { kind: 'put', wanted: 1, exaltationName: 'SH Gem', effect: 'Summoning Haste III', from: 'your bags', item: 'Belt', cellLabel: 'waist', type: 'Worn', replaces: 'BA Gem' }
   ])
 })
 
-test('the steps: a wanted gem already in place is a keep, an unowned family a missing line, an unusable one says why', () => {
+test('the steps: a wanted exaltation already in place is a keep, an unowned family a missing line, an unusable one says why', () => {
   const MNK = row({ key: 'mp gem', name: 'MP Gem', effects: worn('MP Gem', 'Mana Preservation II'), slots: ['WAIST'], classes: ['MNK'] })
   const who: Loadout = { classes: ['WAR'], deity: null }
-  const owned = [gem('BA Gem', 'equipped', true), gem('MP Gem')]
+  const owned = [exaltation('BA Gem', 'equipped', true), exaltation('MP Gem')]
   const sockets = [WAIST('BA Gem')]
   const plan = planBoardFor({ owned, rows: [BA, MNK], loadout: who, sockets, wanted: ['burning affliction', 'improved healing', 'mana preservation'] })
   const steps = planSteps(plan, sockets, owned)

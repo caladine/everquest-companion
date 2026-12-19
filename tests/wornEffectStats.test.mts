@@ -121,12 +121,12 @@ test('Character tab: two items with the same worn effect count it once', () => {
 
 test('Character tab: a worn exaltation counts on the item it is socketed in; an emptied socket gives none', () => {
   const host = block({ ac: 5, effects: [] })
-  const gemBlock = (name: string): ItemStatBlock | undefined => (name === 'Salvaged Golem Plating' ? PLATING_ITEM : undefined)
-  const socketed = sheetWornEffect(host, { name: 'Salvaged Golem Plating' }, gemBlock, linesOf)
+  const exaltationBlock = (name: string): ItemStatBlock | undefined => (name === 'Salvaged Golem Plating' ? PLATING_ITEM : undefined)
+  const socketed = sheetWornEffect(host, { name: 'Salvaged Golem Plating' }, exaltationBlock, linesOf)
   assert.deepEqual(socketed, { name: 'Golem Plating', stats: { AC: 12 }, exaltation: 'Salvaged Golem Plating' })
   assert.equal(sumGear([{ block: host, item: 'Breastplate', wornEffect: socketed }]).ac, 17)
   // The socket stated Empty: the item's own effect was taken out.
-  assert.equal(sheetWornEffect(PLATING_ITEM, { name: null }, gemBlock, linesOf), undefined)
+  assert.equal(sheetWornEffect(PLATING_ITEM, { name: null }, exaltationBlock, linesOf), undefined)
   // Ragebringer's own effect on another item counts whole: that item's block does not show ATK 40 and haste.
   const rage = block({ stats: [{ key: 'ATTACK', value: '+40' }, { key: 'HASTE', value: '40%' }], effects: [{ kind: 'worn', name: 'Seething Fury' }] })
   assert.deepEqual(sheetWornEffect(rage, undefined, () => undefined, linesOf)?.stats, { AC: 9 })
@@ -205,9 +205,9 @@ test('Best in slot: a better item without the repeat wins the second cell over o
 })
 
 test('a worn exaltation counts when it is in the item: the socket replaces the own effect, an empty one removes it', () => {
-  const gem = row('Salvaged Golem Plating', { worn: { name: 'Golem Plating', stats: { AC: 12 } } })
+  const exaltation = row('Salvaged Golem Plating', { worn: { name: 'Golem Plating', stats: { AC: 12 } } })
   const host = row('Ragebringer', { stats: { ATTACK: 40, HASTE: 40 }, worn: { name: 'Seething Fury', stats: { AC: 9 }, all: { HASTE: 40, AC: 9, ATTACK: 40 }, same: ['HASTE', 'ATTACK'] } })
-  assert.deepEqual(withWornSocket(host, gem).worn, { name: 'Golem Plating', stats: { AC: 12 } })
+  assert.deepEqual(withWornSocket(host, exaltation).worn, { name: 'Golem Plating', stats: { AC: 12 } })
   assert.equal(withWornSocket(host, null).worn, undefined)
   assert.equal(withWornSocket(host, undefined), host)
   assert.deepEqual(withWornSocket(row('Host'), host).worn, { name: 'Seething Fury', stats: { HASTE: 40, AC: 9, ATTACK: 40 } }, 'moved, the whole effect counts')

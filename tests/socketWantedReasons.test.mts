@@ -12,7 +12,7 @@ import assert from 'node:assert/strict'
 import type { ClassAbbr } from '../src/shared/classCombo'
 import type { GearRow } from '../src/shared/planner/gear'
 import type { OwnedExaltation } from '../src/shared/characterSheet'
-import type { OwnedGem, PetExaltItem, PetSocket } from '../src/shared/pets/petExalt'
+import type { OwnedPetExaltation, PetExaltItem, PetSocket } from '../src/shared/pets/petExalt'
 import type { PetCandidate } from '../src/shared/pets/petPlan'
 import type { Loadout } from '../src/renderer/src/features/character/exaltationAudit'
 import { planBoardFor } from '../src/renderer/src/features/character/socketOptimize'
@@ -74,7 +74,7 @@ const BA_SHD = donor({ name: 'Zealot Belt', family: 'Burning Affliction', tier: 
 const HOLY = donor({ name: 'Templar Sash', family: 'Holy Focus', tier: 1, deities: ['MITHANIEL MARR'] })
 const ROWS = [BLOODMOON, TOME, WINE, RESONANCE, BA_LOW, BA_HIGH, BA_HIGH_B, BA_SHD, HOLY]
 
-const gem = (row: GearRow, where = 'your bags'): OwnedExaltation => ({ name: row.name, key: row.key, where, socketed: false })
+const exaltation = (row: GearRow, where = 'your bags'): OwnedExaltation => ({ name: row.name, key: row.key, where, socketed: false })
 const WAIST: SocketHostCell = { cellId: 'waist', cellLabel: 'Waist', item: 'Belt', type: 'Focus', slot: 'WAIST', itemKey: '', currentKey: null, currentName: null }
 
 function whyOf(owned: OwnedExaltation[], family: string, loadout: Loadout = WMS, sockets: SocketHostCell[] = [WAIST]): WantedWhy | undefined {
@@ -85,20 +85,20 @@ function whyOf(owned: OwnedExaltation[], family: string, loadout: Loadout = WMS,
 // ---- the one reason -----------------------------------------------------------------------------
 
 test("the owner's case: owning Bloodmoon as a WAR/MNK/SHM names its class rule, alone", () => {
-  const why = whyOf([gem(BLOODMOON)], 'improved vampirism')
-  assert.deepEqual(why, { kind: 'class', gemName: 'Bloodmoon', only: ['SHD'] })
+  const why = whyOf([exaltation(BLOODMOON)], 'improved vampirism')
+  assert.deepEqual(why, { kind: 'class', exaltationName: 'Bloodmoon', only: ['SHD'] })
   const said = wantedWarning(why!, 'Improved Vampirism', WMS)
   assert.equal(said, "Can't use: Bloodmoon is for SHD only, and you play WAR/MNK/SHM")
 })
 
 test('a focus that helps no class you play names what it helps', () => {
-  const why = whyOf([gem(RESONANCE)], 'string resonance')
+  const why = whyOf([exaltation(RESONANCE)], 'string resonance')
   assert.equal(why?.kind, 'benefit')
   assert.equal(wantedWarning(why!, 'String Resonance', WMS), "Can't use: String Resonance only helps BRD, and you play WAR/MNK/SHM")
 })
 
-test("a deity rule names the gem's deity and yours", () => {
-  const why = whyOf([gem(HOLY)], 'holy focus', { classes: ['WAR'], deity: 'CAZIC THULE' })
+test("a deity rule names the exaltation's deity and yours", () => {
+  const why = whyOf([exaltation(HOLY)], 'holy focus', { classes: ['WAR'], deity: 'CAZIC THULE' })
   assert.equal(why?.kind, 'deity')
   assert.equal(wantedWarning(why!, 'Holy Focus', { classes: ['WAR'], deity: 'CAZIC THULE' }), "Can't use: Templar Sash is for followers of Mithaniel Marr only, and you follow Cazic Thule")
 })
@@ -111,30 +111,30 @@ test('owning none of a family no donor of which you can use says so instead of "
   assert.equal(whyOf([], 'burning affliction'), undefined)
 })
 
-test('a gem with no socket on the board says no socket fits, for you or for the pet', () => {
-  const why = whyOf([gem(BA_HIGH)], 'burning affliction', WMS, [{ ...WAIST, slot: 'HEAD' }])
-  assert.deepEqual(why, { kind: 'noSeat', gemName: 'Shissar Belt' })
+test('an exaltation with no socket on the board says no socket fits, for you or for the pet', () => {
+  const why = whyOf([exaltation(BA_HIGH)], 'burning affliction', WMS, [{ ...WAIST, slot: 'HEAD' }])
+  assert.deepEqual(why, { kind: 'noSeat', exaltationName: 'Shissar Belt' })
   assert.equal(wantedWarning(why!, 'Burning Affliction', WMS), 'No socket fits: nothing you wear has a socket that takes Shissar Belt')
   assert.equal(wantedWarning(why!, 'Burning Affliction', WMS, 'pet'), 'No socket fits: nothing your pet wears has a socket that takes Shissar Belt')
 })
 
 test('no reason sentence ever offers two reasons', () => {
   const whys: WantedWhy[] = [
-    { kind: 'class', gemName: 'X', only: ['SHD'] },
-    { kind: 'benefit', gemName: 'X', needs: 'a class with a pet spell' },
-    { kind: 'deity', gemName: 'X', only: ['TUNARE'] },
+    { kind: 'class', exaltationName: 'X', only: ['SHD'] },
+    { kind: 'benefit', exaltationName: 'X', needs: 'a class with a pet spell' },
+    { kind: 'deity', exaltationName: 'X', only: ['TUNARE'] },
     { kind: 'noDonor', block: { kind: 'mixed' } },
-    { kind: 'noSeat', gemName: 'X' },
-    { kind: 'benched', gemName: 'X' },
-    { kind: 'unplaced', gemName: 'X' },
-    { kind: 'yours', gemName: 'X' }
+    { kind: 'noSeat', exaltationName: 'X' },
+    { kind: 'benched', exaltationName: 'X' },
+    { kind: 'unplaced', exaltationName: 'X' },
+    { kind: 'yours', exaltationName: 'X' }
   ]
   for (const w of whys) assert.doesNotMatch(wantedWarning(w, 'Fam', { classes: ['WAR'], deity: 'RALLOS ZEK' }), /\bor\b/)
 })
 
 test('the steps carry the reason to the panel', () => {
-  const plan = planBoardFor({ owned: [gem(BLOODMOON)], rows: ROWS, loadout: WMS, sockets: [WAIST], wanted: ['improved vampirism'] })
-  const [step] = planSteps(plan, [WAIST], [gem(BLOODMOON)])
+  const plan = planBoardFor({ owned: [exaltation(BLOODMOON)], rows: ROWS, loadout: WMS, sockets: [WAIST], wanted: ['improved vampirism'] })
+  const [step] = planSteps(plan, [WAIST], [exaltation(BLOODMOON)])
   assert.equal(step.kind, 'wantedMissing')
   assert.equal(step.kind === 'wantedMissing' ? step.why?.kind : null, 'class')
 })
@@ -196,7 +196,7 @@ function petItem(label: string, slot: PetExaltItem['slot'], focus: PetSocket['co
   return { order, slot, cand, tier: 5, known: false, sockets: [{ kind: 'Focus', content: focus, own: null }] }
 }
 
-const ownedGem = (row: GearRow, worn: boolean | null): OwnedGem => ({
+const ownedExaltation = (row: GearRow, worn: boolean | null): OwnedPetExaltation => ({
   id: `gem:${row.key}`,
   name: row.name,
   row,
@@ -210,30 +210,30 @@ test("the pet's open Focus sockets are its board; a closed one is not", () => {
   assert.deepEqual(hosts.map((h) => [h.item, h.slot, h.cellLabel]), [['Pet Belt', 'WAIST', 'pet slot 1']])
 })
 
-test('the pet spends loose gems and the ones on the pet, never one in force on you', () => {
-  const items = [petItem('Pet Belt', 'WAIST', { state: 'noted', gem: 'Runed Belt', row: BA_LOW, by: 'hand', at: 0 } as PetSocket['content'])]
-  const owned = petOwned([ownedGem(BA_HIGH, true), ownedGem(BA_HIGH_B, null)], items)
+test('the pet spends loose exaltations and the ones on the pet, never one in force on you', () => {
+  const items = [petItem('Pet Belt', 'WAIST', { state: 'noted', exaltation: 'Runed Belt', row: BA_LOW, by: 'hand', at: 0 } as PetSocket['content'])]
+  const owned = petOwned([ownedExaltation(BA_HIGH, true), ownedExaltation(BA_HIGH_B, null)], items)
   assert.deepEqual(owned.map((o) => o.name), ['Alpha Belt', 'Runed Belt'])
 })
 
 test("the pet's wanted families seat first in your order, and only their steps are listed", () => {
   const items = [petItem('Pet Belt', 'WAIST', { state: 'empty' })]
-  const gems = [ownedGem(BA_HIGH_B, null), ownedGem(RESONANCE, null)]
-  const steps = petWantedSteps({ items, gems, rows: ROWS, loadout: WMS, wanted: ['burning affliction', 'improved vampirism'] })
+  const exaltations = [ownedExaltation(BA_HIGH_B, null), ownedExaltation(RESONANCE, null)]
+  const steps = petWantedSteps({ items, exaltations, rows: ROWS, loadout: WMS, wanted: ['burning affliction', 'improved vampirism'] })
   assert.equal(steps.length, 2)
   assert.equal(steps[0].kind, 'put')
-  assert.equal(steps[0].kind === 'put' ? `${steps[0].gemName} -> ${steps[0].item}` : '', 'Alpha Belt -> Pet Belt')
+  assert.equal(steps[0].kind === 'put' ? `${steps[0].exaltationName} -> ${steps[0].item}` : '', 'Alpha Belt -> Pet Belt')
   assert.equal(steps[1].kind === 'wantedMissing' ? steps[1].why?.kind : null, 'noDonor')
   // Nothing wanted: nothing to say on the pet.
-  assert.deepEqual(petWantedSteps({ items, gems, rows: ROWS, loadout: WMS, wanted: [] }), [])
+  assert.deepEqual(petWantedSteps({ items, exaltations, rows: ROWS, loadout: WMS, wanted: [] }), [])
 })
 
 test("a copy your own board's plan puts in your gear is not offered to the pet", () => {
   const items = [petItem('Pet Belt', 'WAIST', { state: 'empty' })]
-  const gems = [ownedGem(BA_HIGH_B, null)]
-  const steps = petWantedSteps({ items, gems, rows: ROWS, loadout: WMS, wanted: ['burning affliction'], spentByYou: ['Alpha Belt'] })
+  const exaltations = [ownedExaltation(BA_HIGH_B, null)]
+  const steps = petWantedSteps({ items, exaltations, rows: ROWS, loadout: WMS, wanted: ['burning affliction'], spentByYou: ['Alpha Belt'] })
   assert.equal(steps[0].kind === 'wantedMissing' ? steps[0].why?.kind : null, 'yours')
-  assert.equal(wantedWarning({ kind: 'yours', gemName: 'Alpha Belt' }, 'Burning Affliction', WMS, 'pet'), 'Not placed: your own layout puts Alpha Belt in your gear')
+  assert.equal(wantedWarning({ kind: 'yours', exaltationName: 'Alpha Belt' }, 'Burning Affliction', WMS, 'pet'), 'Not placed: your own layout puts Alpha Belt in your gear')
   // A seat your plan keeps with the copy already in your gear costs the pet nothing.
-  assert.deepEqual(petOwned([ownedGem(BA_HIGH_B, true), ownedGem(BA_HIGH_B, null)], [], ['Alpha Belt']).map((o) => o.name), ['Alpha Belt'])
+  assert.deepEqual(petOwned([ownedExaltation(BA_HIGH_B, true), ownedExaltation(BA_HIGH_B, null)], [], ['Alpha Belt']).map((o) => o.name), ['Alpha Belt'])
 })

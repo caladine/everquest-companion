@@ -131,19 +131,19 @@ export function gearWornOf(name: string, lines: readonly string[] | undefined, o
   return same.length === 0 ? { name, stats } : { name, stats, all, same }
 }
 
-/** The worn effect a row's Worn socket holds: the gem's (`gem`), none for a stated empty socket (`null`), the row's own when unstated (`undefined`). */
-export function wornInSocket(row: Pick<GearRow, 'worn'>, gem: Pick<GearRow, 'worn'> | null | undefined): GearWorn | undefined {
-  if (gem === undefined) return row.worn
-  if (gem?.worn === undefined) return undefined
+/** The worn effect a row's Worn socket holds: the exaltation's (`exaltation`), none for a stated empty socket (`null`), the row's own when unstated (`undefined`). */
+export function wornInSocket(row: Pick<GearRow, 'worn'>, exaltation: Pick<GearRow, 'worn'> | null | undefined): GearWorn | undefined {
+  if (exaltation === undefined) return row.worn
+  if (exaltation?.worn === undefined) return undefined
   // Moved to another item, the whole effect counts: that item's block does not show it.
-  const { name, stats, all } = gem.worn
+  const { name, stats, all } = exaltation.worn
   return stats === undefined ? { name } : { name, stats: all ?? stats }
 }
 
 /** The row with its Worn socket's content as its worn effect (see `wornInSocket`). */
-export function withWornSocket<T extends Pick<GearRow, 'worn'>>(row: T, gem: Pick<GearRow, 'worn'> | null | undefined): T {
-  if (gem === undefined) return row
-  const worn = wornInSocket(row, gem)
+export function withWornSocket<T extends Pick<GearRow, 'worn'>>(row: T, exaltation: Pick<GearRow, 'worn'> | null | undefined): T {
+  if (exaltation === undefined) return row
+  const worn = wornInSocket(row, exaltation)
   const { worn: _old, ...rest } = row
   return (worn === undefined ? rest : { ...rest, worn }) as T
 }
