@@ -28,6 +28,77 @@ export interface CommunityRelease {
 
 export const COMMUNITY_RELEASE_NOTES: readonly CommunityRelease[] = [
   {
+    "version": "0.1.80",
+    "date": "2026-12-18",
+    "title": "Succor points, loadouts, alternative quest routes and Pet Den classes",
+    "groups": [
+      {
+        "heading": "Maps and travel (thanks to eekwon)",
+        "items": [
+          {
+            "text": "Each zone's succor point is marked on its map, from the wiki."
+          },
+          {
+            "text": "The route planner can use Pick Difficulty to jump to a zone's succor point, and Lesser Succor, Egress, Lesser Evacuate or Abscond when your loadout has a Druid or Wizard. \"Succor tricks\" turns it off, and you choose how many seconds it must save (30 by default)."
+          }
+        ]
+      },
+      {
+        "heading": "Inventory (thanks to manlaan)",
+        "items": [
+          {
+            "text": "Loadouts (beta): file an inventory export under a named loadout, and every item shows which loadouts wear it, so you know what is safe to clear out. The app never deletes or moves anything."
+          }
+        ]
+      },
+      {
+        "heading": "Quests (Trials thanks to Malkil)",
+        "items": [
+          {
+            "text": "The Trials of Cabilis quests are tagged like the epics; the steps the wiki does not list yet show as \"Step missing from wiki\" and close when the reward reaches you."
+          },
+          {
+            "text": "A step with another way to its item has a \"Show alternative option\" button on it, and \"Optional steps\" draws every way."
+          },
+          {
+            "text": "After Start over, an item you already hold no longer completes a step; a new one received does."
+          },
+          {
+            "text": "Pages the wiki has marked for deletion say so."
+          },
+          {
+            "text": "A quest NPC named with a zone in brackets matches only that zone's NPC."
+          }
+        ]
+      },
+      {
+        "heading": "Pets (thanks to Malkil)",
+        "items": [
+          {
+            "text": "The Pet Den lets you set your classes by hand for the session, and asks before switching when the detected classes change."
+          },
+          {
+            "text": "Celestial Fists count as a weapon in an empty Primary or Secondary, for you and your pets."
+          },
+          {
+            "text": "Lore limits what is equipped, one on you and one on your pet, never how many you hold."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "A Defense skill mod on gear is still scored from an estimate: it has not been measured in game yet."
+          },
+          {
+            "text": "A worn amplified item can score above its own Best in slot pick on the card."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.79",
     "date": "2026-12-18",
     "title": "Inventory prices, Parcels window, overlay favorites, column widths and quest fixes",
