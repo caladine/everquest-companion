@@ -149,6 +149,11 @@ say "recommended levels and ZEM (src/shared/zoneRecommended.json, offline)"
 stamped scripts/gen-zone-recommended.mts || die "the recommended levels failed"
 say "where to level table (src/shared/zoneLevelTable.json, offline: the recommended levels, ZEM and mob bands baked)"
 stamped scripts/gen-zone-level-table.mts || die "the where to level table failed"
+say "succor points (src/shared/succorPoints.json, offline: the zone pages and the Travel Guide's Evacuate Locations, as the delta left them)"
+# No manual overrides (owner, 2026-12-18): a point found in game goes on the wiki and arrives here. Then --check: the
+# committed file must be what the caches give, or the run stops (a stamp skip or a hand edit would otherwise ship stale).
+stamped scripts/community/gen-succor-points.mts || die "the succor points failed"
+run npx tsx scripts/community/gen-succor-points.mts --check || die "the succor points drift from the caches: gen-succor-points.mts --check names the zones"
 say "byte ledger (dataWeight.generated.json, offline: once, after every file it weighs is written)"
 stamped --node=--expose-gc scripts/gen-data-weight.mts || die "the byte ledger failed"
 say "data-diff"

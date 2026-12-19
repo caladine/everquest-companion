@@ -1067,7 +1067,12 @@ where one exists.
   `succor-points-1218`). Data: the wiki zone pages' `Succor/Evacuate:` infobox row, then (round 3) the Travel Guide's
   "Evacuate Locations" table for the zones no zone page states (`succor.parseEvacTable`; where both state one the zone page
   wins, 7 disagree), read from the page cache by `scripts/community/gen-succor-points.mts` into
-  `src/shared/succorPoints.json` (114 zones, 2026-12-18; 55 before the guide). An exact 0, 0 is a wiki placeholder, no data
+  `src/shared/succorPoints.json` (115 zones, 2026-12-18; 55 before the guide). ROUND 4 (`succor-delta-1218`): the zone pages
+  are read from the ITEM CACHE too (most zone pages live there; without it the points it gave are kept as committed, so every
+  checkout rebuilds the same file), and `wiki-delta.sh` regenerates the file after every delta and stops on `--check` drift.
+  NO MANUAL OVERRIDES FOR SUCCOR POINTS (owner, 2026-12-18: "I should be updating that instead of manually overriding that
+  with my app, right?"): a point found in game goes on the wiki (the zone page, or the Travel Guide's table) and the next
+  delta brings it in; never a table in the app. An exact 0, 0 is a wiki placeholder, no data
   (`succor.whyLeftOut`): the other source's real point wins, a zone with only 0, 0 has none; NEVER a coordinate
   the wiki did not write, and the log cannot teach one (no line places a pick: MEASURED.md "Pick Difficulty and the succor
   point"). The numbers are a /loc, Y first: map spot (-second, -first), the ports' rule. A sub-zone label resolves under its

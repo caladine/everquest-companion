@@ -2375,6 +2375,12 @@ DL zoneline").
   points that name a zone line land within 400 units of it on the owner's maps (Befallen 3, Najena 5, Cabilis West 0).
   Shipped 2026-12-18 as the second source (zone page first): 114 zones, an exact 0, 0 in either source read as no data
   (Howling Stones, Halas, Misty Thicket and Permafrost Keep have only 0, 0; Surefall Glade takes the guide's -66, 137).
+- Round 4 (2026-12-18): most zone pages live in the item cache, which the generator now reads. 59 zones the guide had
+  filled take their own zone page's row instead (the page wins); 53 state the guide's numbers or within 10 units. Six
+  differ more (zone page vs guide): Highpass Hold 164, 74 vs -14, -104; The Northern Desert of Ro 1904, 1575 vs 3537, 299;
+  Oasis of Marr 450, 904 vs 490, 903; The Lair of the Splitpaw -122, 63 vs -79, -7; The Rathe Mountains -757, 650 vs 3825,
+  1831; The Southern Desert of Ro -1044, 124 ("On top of the Wizard portal") vs 1265, 286. Plane of Mischief gains a point.
+  115 zones.
 
 What the log adds (the owner's log, archives and `.bak`, Aug 12 to Dec 18):
 - No line states where a pick or a new instance puts you: `/pickzone` prints LOADING and the tiered zone line, `creating

@@ -75,6 +75,12 @@ handle, worktree and branch removed.
 - **`Not refreshed by the delta`:** a committed wiki-derived file the run left stale, with the
   command that refreshes it. Run that command in the branch (use `--no-merge` first if you expect
   one) and commit it with the data.
+- **succor points** (since 2026-12-18, fork #42): after the zone tables the run regenerates
+  `src/shared/succorPoints.json` from the zone pages and the Travel Guide's "Evacuate Locations" table as the delta left
+  them, prints the zones whose point changed (`+` added, `-` removed, `~` moved or re-sourced) and every entry left out,
+  then runs `gen-succor-points.mts --check`; a drift stops the run there. Tell the owner the changed zones in one line.
+  There are no manual succor overrides: a point the owner finds in game (a `/loc` after Pick Difficulty) goes on the
+  wiki, and this step brings it in.
 - **data-diff:** record counts per file and the changed fields with an example. Cite it to the owner
   in one line; the script already puts it in the commit.
 - **Stopped before the gate: N quest override(s) moved** (since 2026-12-14): the delta moved pages
