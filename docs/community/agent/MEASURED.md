@@ -664,6 +664,12 @@ that has only AC gives the rate past the AC cap and the units the cap is in.
 
 ## Progression and world
 
+- **One character per server** (owner's game fact, 2026-12-04). EQ Legends allows exactly one
+  character per server. Characters on other servers cannot trade with it, so their storage is
+  irrelevant to it; the app's "alts" (the Gaps all-characters view and the like) are always
+  characters on OTHER servers. What a character owns is its own worn, bags, bank, shared bank and
+  key rings only (WORKFLOW.md, Owner rulings, "One character per server").
+
 - **A respawn estimate is death-to-death, so it carries the fight** (2026-10-11, owner: timers 1 to
   1.5 min long). `respawn.rs record_death` takes the MINIMUM gap between two counted deaths of a name
   in one zone stay (not a median), raised to the wiki floor under the exact lowercased name. Lower
