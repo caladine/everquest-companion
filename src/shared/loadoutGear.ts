@@ -18,7 +18,7 @@
 // last filed export shown beside it. Two loadouts with the same classes stay two.
 //
 // WARNINGS, never silence: a snapshot's age is always shown, and `staleReason` says when it is older than an
-// unfiled export of the same classes or older than the player's stale setting (STALE_DAYS until set); a loadout with no
+// unfiled export of the same classes or older than the character's stale setting (STALE_DAYS until set); a loadout with no
 // export filed says so. The whole feature is marked beta (owner, 2026-12-18: "make sure it's listed as in beta").
 //
 // The guess and the class check are shared/loadoutGuess.ts.
@@ -72,6 +72,8 @@ export interface LoadoutGearState {
    * without it a loadout or pending export the player dismissed came back on the next read (`noteExport`).
    */
   seen?: number
+  /** this character's stale setting in days (owner, 2026-12-18: "Each character is separate"); absent = STALE_DAYS */
+  staleDays?: number
 }
 
 /** Every character's, by main's `characterId`. */
@@ -100,7 +102,7 @@ export const classKey = (classes: readonly string[]): string => [...classes].sor
 export const classLabel = (classes: readonly string[]): string => classes.join('/')
 
 /** An exaltation's or an ornament's name suffix, as the export writes it. */
-const GEM = / \((Exaltation|Ornamentation)\)$/
+const SOCKETED = / \((Exaltation|Ornamentation)\)$/
 
 /** A socket slot is `<cell>/<socket index>` (`head/7`); an item slot is the cell id alone. */
 export const isSocketSlot = (slot: string): boolean => slot.includes('/')
@@ -122,7 +124,7 @@ export function wornSnapshot(dump: InventoryDump, at: number): GearSnapshot {
     if (e.empty) continue
     const cell = SHEET_SLOTS.find((c) => c.token === token && c.nth === nth)?.id ?? `${token}#${String(nth)}`
     slots.push({ slot: cell, name: e.name })
-    for (const c of e.children) if (!c.empty && GEM.test(c.name)) slots.push({ slot: `${cell}/${String(c.path[c.path.length - 1] ?? 0)}`, name: c.name })
+    for (const c of e.children) if (!c.empty && SOCKETED.test(c.name)) slots.push({ slot: `${cell}/${String(c.path[c.path.length - 1] ?? 0)}`, name: c.name })
   }
   return { at, slots }
 }
@@ -202,7 +204,7 @@ const newestFirst = <T extends { at: number }>(list: T[]): T[] => list.sort((a, 
 
 export function normalizeLoadoutGearState(raw: unknown): LoadoutGearState {
   if (raw === null || typeof raw !== 'object') return EMPTY_LOADOUT_GEAR
-  const { loadouts, pending, seen: seenAt } = raw as { loadouts?: unknown; pending?: unknown; seen?: unknown }
+  const { loadouts, pending, seen: seenAt, staleDays } = raw as { loadouts?: unknown; pending?: unknown; seen?: unknown; staleDays?: unknown }
   const byId = new Map<string, Loadout>()
   for (const l of Array.isArray(loadouts) ? loadouts : []) {
     const ok = normalizeLoadout(l)
@@ -218,7 +220,14 @@ export function normalizeLoadoutGearState(raw: unknown): LoadoutGearState {
     times.add(ok.at)
     waiting.push(ok)
   }
-  return withSeen({ loadouts: kept, pending: newestFirst(waiting).slice(0, PENDING_CAP) }, seenAt)
+  const days = daysOf(staleDays)
+  return withSeen({ loadouts: kept, pending: newestFirst(waiting).slice(0, PENDING_CAP), ...(days === null ? {} : { staleDays: days }) }, seenAt)
+}
+
+/** A stale setting within its bounds, or null for anything that is not a number of days. */
+function daysOf(raw: unknown): number | null {
+  const n = typeof raw === 'number' ? Math.round(raw) : typeof raw === 'string' ? Number.parseInt(raw, 10) : Number.NaN
+  return Number.isFinite(n) ? Math.min(STALE_DAYS_MAX, Math.max(STALE_DAYS_MIN, n)) : null
 }
 
 /** `seen`: the stored one or the newest export kept, whichever is later; absent while nothing was ever kept. */
@@ -299,6 +308,13 @@ export function renameLoadout(state: LoadoutGearState, id: string, rawName: unkn
   return normalizeLoadoutGearState({ ...state, loadouts: state.loadouts.map((l) => (l === had ? { ...l, name } : l)) })
 }
 
+/** Set this character's stale days (kept within 1-365); the default needs no stored value. */
+export function setStaleDays(state: LoadoutGearState, raw: unknown): LoadoutGearState {
+  const days = daysOf(raw)
+  if (days === null || days === staleDaysOf(state)) return state
+  return normalizeLoadoutGearState({ ...state, staleDays: days })
+}
+
 /** Forget a loadout (by id) or dismiss a pending export (by its time). */
 export function forgetGear(state: LoadoutGearState, what: { loadout?: string; pending?: number }): LoadoutGearState {
   const loadouts = state.loadouts.filter((l) => l.id !== what.loadout)
@@ -311,37 +327,34 @@ export function forgetGear(state: LoadoutGearState, what: { loadout?: string; pe
 
 /**
  * The key an item is matched on across the export and the Inventory tab: its name with its ` +N` (` +0` dropped),
- * lowercased, `*` off. An exaltation or ornament KEEPS its suffix: `X (Exaltation)` is the gem, never the item `X` it
- * is named after, so a spare gem never reads as the worn item (nor the item as the gem).
+ * lowercased, `*` off. An exaltation or ornament KEEPS its suffix: `X (Exaltation)` is the exaltation, never the item
+ * `X` it is named after, so a spare exaltation never reads as the worn item (nor the item as the exaltation).
  */
 export function gearItemKey(name: string): string {
   let base = name.trim()
-  const gem = GEM.exec(base)
-  if (gem !== null) base = base.slice(0, gem.index)
+  const socketed = SOCKETED.exec(base)
+  if (socketed !== null) base = base.slice(0, socketed.index)
   if (base.endsWith('*')) base = base.slice(0, -1)
   const tier = / \+(\d+)$/.exec(base)
   const n = tier === null ? 0 : Number.parseInt(tier[1], 10)
   if (tier !== null) base = base.slice(0, tier.index)
-  return `${n === 0 ? base : `${base} +${String(n)}`}${gem === null ? '' : ` (${gem[1]})`}`.toLowerCase()
+  return `${n === 0 ? base : `${base} +${String(n)}`}${socketed === null ? '' : ` (${socketed[1]})`}`.toLowerCase()
 }
 
-/** The player's stale setting, as stored (a number of days as text), within its bounds; STALE_DAYS when unset or bad. */
-export function staleDaysOf(raw: string | null): number {
-  const n = raw === null ? Number.NaN : Number.parseInt(raw, 10)
-  return Number.isFinite(n) ? Math.min(STALE_DAYS_MAX, Math.max(STALE_DAYS_MIN, n)) : STALE_DAYS
-}
+/** This character's stale setting in days: its own, else STALE_DAYS. */
+export const staleDaysOf = (state: LoadoutGearState): number => state.staleDays ?? STALE_DAYS
 
 /**
- * Why a loadout's snapshot should be checked, or null: an unfiled export of the same classes is newer, or it is
- * `staleDays` old (the player's setting).
+ * Why a loadout's snapshot should be checked, or null: an unfiled export of the same classes is newer, or it is as
+ * old as this character's stale setting.
  */
-export function staleReason(state: LoadoutGearState, l: Loadout, now: number, staleDays: number = STALE_DAYS): { kind: 'newer'; at: number } | { kind: 'old'; days: number } | null {
+export function staleReason(state: LoadoutGearState, l: Loadout, now: number): { kind: 'newer'; at: number } | { kind: 'old'; days: number } | null {
   if (l.snapshot === null) return null
   const at = l.snapshot.at
   const newer = l.classes.length === 0 ? [] : state.pending.filter((p) => p.at > at && p.who !== undefined && classKey(p.who.classes) === classKey(l.classes))
   if (newer.length > 0) return { kind: 'newer', at: Math.max(...newer.map((p) => p.at)) }
   const days = Math.floor((now - at) / DAY_MS)
-  return days >= staleDays ? { kind: 'old', days } : null
+  return days >= staleDaysOf(state) ? { kind: 'old', days } : null
 }
 
 /** One loadout an item is worn in. */

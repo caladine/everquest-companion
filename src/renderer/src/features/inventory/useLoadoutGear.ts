@@ -4,10 +4,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { EMPTY_LOADOUT_GEAR, loadoutTags, staleDaysOf, type FileTarget, type LoadoutGearState, type LoadoutTag } from '@shared/loadoutGear'
-import { useRawPref } from '../combat/useCombatPrefs'
-
-/** The player's stale setting, in days: one for the whole app, every character (owner, 2026-12-18: "let them set it"). */
-export const STALE_DAYS_KEY = 'eq.inventory.loadoutStaleDays'
 
 export interface LoadoutGearView {
   state: LoadoutGearState
@@ -17,7 +13,7 @@ export interface LoadoutGearView {
   add: (name: string) => void
   rename: (id: string, name: string) => void
   forget: (what: { loadout?: string; pending?: number }) => void
-  /** a snapshot this many days old is called stale (the player's setting, STALE_DAYS until set) */
+  /** a snapshot this many days old is called stale (this character's setting, STALE_DAYS until set) */
   staleDays: number
   setStaleDays: (days: number) => void
 }
@@ -57,8 +53,10 @@ export function useLoadoutGear(): LoadoutGearView {
     window.eq.forgetLoadoutGear(what).then(setState, () => undefined)
   }, [])
   const tags = useMemo(() => loadoutTags(state), [state])
-  const [rawDays, setRawDays] = useRawPref(STALE_DAYS_KEY)
-  const staleDays = staleDaysOf(rawDays)
-  const setStaleDays = useCallback((days: number) => setRawDays(String(staleDaysOf(String(days)))), [setRawDays])
+  // per character, kept with its loadouts in main (owner, 2026-12-18: "Each character is separate I suppose")
+  const staleDays = staleDaysOf(state)
+  const setStaleDays = useCallback((days: number) => {
+    window.eq.editLoadoutGear({ staleDays: days }).then(setState, () => undefined)
+  }, [])
   return { state, tags, file, add, rename, forget, staleDays, setStaleDays }
 }

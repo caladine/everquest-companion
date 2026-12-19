@@ -23,6 +23,7 @@ import {
   normalizeLoadoutGearStore,
   noteExport,
   renameLoadout,
+  setStaleDays,
   staleDaysOf,
   staleReason,
   withCharacter,
@@ -31,7 +32,7 @@ import {
   type PendingExport
 } from '../src/shared/loadoutGear'
 import { ownWhoBefore, ownWhoRow } from '../src/shared/loadoutWho'
-import { GEAR_DIFF_MAX, gearDiff, guessedClassesAt, guessLoadout, unwearable, withClasses } from '../src/shared/loadoutGuess'
+import { gearDiff, gearDiffLimit, guessedClassesAt, guessLoadout, unwearable, withClasses } from '../src/shared/loadoutGuess'
 import type { ClassAbbr, ComboInterval, ComboProvenance } from '../src/shared/classCombo'
 import { cellText, defaultHeldColumns, DEFAULT_HELD_COLUMNS, filterHeld, HELD_COLUMNS, heldTotals, judge, SOCKET_LANE, withLoadouts, type JudgedItem } from '../src/renderer/src/features/inventory/heldItems'
 import { BETA_MARK, guessWords, loadoutsHover, NO_SNAPSHOT, PENDING_WARNING, slotLabel, staleWords, TAGS_NOTE, unwearableWords, whoWords } from '../src/renderer/src/features/inventory/loadoutWords'
@@ -54,7 +55,7 @@ const idOf = (s: LoadoutGearState, name: string): string => {
   return l.id
 }
 
-test('a snapshot is the export\'s worn slots and the gems socketed in them, nothing from bags or banks', () => {
+test('a snapshot is the export\'s worn slots and the exaltations and ornaments socketed in them, nothing from bags or banks', () => {
   const dump = parseInventoryDump(readFileSync(join(import.meta.dirname, 'fixtures', 'Primitive_freeport-Inventory.txt'), 'utf8'))
   const s = wornSnapshot(dump, T0)
   assert.equal(s.at, T0)
@@ -64,7 +65,7 @@ test('a snapshot is the export\'s worn slots and the gems socketed in them, noth
   assert.equal(new Set(s.slots.map((x) => x.slot)).size, s.slots.length, 'one entry per slot')
   assert.ok(s.slots.some((x) => x.slot === 'any1' && x.name === 'Brigandine Tunic +1'), 'the measured shape: Any Slot holds the tunic')
   assert.ok(s.slots.some((x) => x.slot === 'face/7' && x.name === 'Polished Mithril Mask (Exaltation)'), 'the exaltation in the worn face piece, by its socket')
-  assert.ok(s.slots.filter((x) => x.slot.includes('/')).every((x) => / \((Exaltation|Ornamentation)\)$/.test(x.name)), 'a socket slot holds a gem, never an Empty')
+  assert.ok(s.slots.filter((x) => x.slot.includes('/')).every((x) => / \((Exaltation|Ornamentation)\)$/.test(x.name)), 'a socket slot holds an exaltation or ornament, never an Empty')
   assert.equal(slotLabel('face/7'), 'Face socket')
   assert.equal(slotLabel('ear2'), 'Ear')
 })
@@ -156,23 +157,30 @@ test('the guess: at most 3 worn slots differ, else the /who classes and race, el
   assert.deepEqual(gearDiff(three, s.loadouts[0].snapshot ?? { at: 0, slots: [] }), { differ: 3, of: 10 })
   assert.deepEqual(guessLoadout(s, three), { kind: 'gear', id: tank, differ: 3, of: 10 }, 'same classes as DPS, but the gear says Tank')
   const four = exp(T0 + 2 * H, [...tankGear.slice(0, 6), 'w', 'x', 'y', 'z'], war(T0 + 2 * H))
-  assert.equal(GEAR_DIFF_MAX, 3)
-  assert.deepEqual(guessLoadout(s, four), { kind: 'new', name: 'WAR/CLR/SHM', closest: { id: tank, differ: 4 } }, 'four differ: not by gear, and two loadouts share the classes')
-  assert.equal(guessWords(guessLoadout(s, four), s), 'No saved loadout matches, so a new one is suggested. 4 slots differ from Tank\'s last export.')
+  assert.deepEqual([gearDiffLimit(10), gearDiffLimit(20), gearDiffLimit(21), gearDiffLimit(27), gearDiffLimit(40)], [3, 3, 3, 4, 6], '15% rounded down, never below 3')
+  assert.deepEqual(guessLoadout(s, four), { kind: 'new', name: 'WAR/CLR/SHM', closest: { id: tank, differ: 4, of: 10 } }, 'four differ: not by gear, and two loadouts share the classes')
+  assert.equal(guessWords(guessLoadout(s, four), s), 'No saved loadout matches, so a new one is suggested. 4 of 10 slots differ from Tank\'s last export.')
   const fewer = exp(T0 + 2 * H, tankGear.slice(0, 7), war(T0 + 2 * H))
   assert.deepEqual(gearDiff(fewer, s.loadouts[0].snapshot ?? { at: 0, slots: [] }), { differ: 3, of: 10 }, 'a slot emptied counts as differing')
   const solo = forgetGear(s, { loadout: idOf(s, 'DPS') })
-  assert.deepEqual(guessLoadout(solo, four), { kind: 'who', id: tank, closest: { id: tank, differ: 4 } })
+  assert.deepEqual(guessLoadout(solo, four), { kind: 'who', id: tank, closest: { id: tank, differ: 4, of: 10 } })
   assert.equal(guessLoadout(solo, { ...four, who: { at: T0, classes: ['WAR', 'CLR', 'SHM'], race: 'Troll' } }).kind, 'new', 'another race is another loadout')
   assert.deepEqual(guessLoadout(EMPTY_LOADOUT_GEAR, four), { kind: 'new', name: 'WAR/CLR/SHM' })
   assert.deepEqual(guessLoadout(EMPTY_LOADOUT_GEAR, exp(T0, ['x'])), { kind: 'new', name: 'Loadout 1' })
   const named = fileExport(noteExport(EMPTY_LOADOUT_GEAR, exp(T0, ['q'])), T0, { name: 'WAR/CLR/SHM' })
-  assert.deepEqual(guessLoadout(named, { ...four, who: { at: T0, classes: ['WAR', 'CLR', 'SHM'], race: 'Troll' } }), { kind: 'new', name: 'WAR/CLR/SHM (2)', closest: { id: idOf(named, 'WAR/CLR/SHM'), differ: 10 } })
-  assert.equal(guessWords({ kind: 'gear', id: tank, differ: 2, of: 10 }, s), "Picked because only 2 slots differ from Tank's last export.")
-  assert.equal(guessWords({ kind: 'gear', id: tank, differ: 0, of: 10 }, s), "Picked because its gear matches Tank's last export.")
-  // sockets never count toward the difference
-  const socketed = { at: T0 + 3 * H, slots: [...three.slots, { slot: 'head/7', name: 'Gem (Exaltation)' }] }
-  assert.equal(gearDiff(socketed, s.loadouts[0].snapshot ?? { at: 0, slots: [] }).differ, 3)
+  assert.deepEqual(guessLoadout(named, { ...four, who: { at: T0, classes: ['WAR', 'CLR', 'SHM'], race: 'Troll' } }), { kind: 'new', name: 'WAR/CLR/SHM (2)', closest: { id: idOf(named, 'WAR/CLR/SHM'), differ: 10, of: 10 } })
+  assert.equal(guessWords({ kind: 'gear', id: tank, differ: 2, of: 10 }, s), "Picked because only 2 of 10 slots differ from Tank's last export.")
+  assert.equal(guessWords({ kind: 'gear', id: tank, differ: 0, of: 10 }, s), "Picked because all 10 slots match Tank's last export.")
+  // exaltations and ornaments in the sockets count too (owner: "you'd have to expand it to more then 3 if we include exaltations")
+  const socketed = { at: T0 + 3 * H, slots: [...three.slots, { slot: 'head/7', name: 'Bat Wing (Exaltation)' }] }
+  assert.deepEqual(gearDiff(socketed, s.loadouts[0].snapshot ?? { at: 0, slots: [] }), { differ: 4, of: 11 })
+  // 20 items and 7 exaltations: 4 may differ (15% of 27), 5 may not
+  const big = Array.from({ length: 20 }, (_, i) => ({ slot: `i${String(i)}`, name: `Item ${String(i)}` }))
+  const exalts = Array.from({ length: 7 }, (_, i) => ({ slot: `i${String(i)}/7`, name: `Ex ${String(i)} (Exaltation)` }))
+  const big1 = fileExport(noteExport(EMPTY_LOADOUT_GEAR, { at: T0, slots: [...big, ...exalts] }), T0, { name: 'Main' })
+  const swap = (n: number): PendingExport => ({ at: T0 + H, slots: [...big.map((x, i) => (i < n ? { ...x, name: `Other ${String(i)}` } : x)), ...exalts] })
+  assert.deepEqual(guessLoadout(big1, swap(4)), { kind: 'gear', id: idOf(big1, 'Main'), differ: 4, of: 27 })
+  assert.equal(guessLoadout(big1, swap(5)).kind, 'new')
 })
 
 function interval(startTs: number, endTs: number | null, classes: ClassAbbr[], provenance: ComboProvenance): ComboInterval {
@@ -227,13 +235,19 @@ test('stale: older than an unfiled export of the same classes, or the player\'s 
   const tank = s.loadouts[0]
   assert.equal(staleReason(s, tank, T0 + DAY), null)
   assert.deepEqual(staleReason(s, tank, T0 + STALE_DAYS * DAY), { kind: 'old', days: STALE_DAYS })
-  assert.deepEqual(staleReason(s, tank, T0 + 3 * DAY, 3), { kind: 'old', days: 3 }, 'the player\'s own setting')
-  assert.equal(staleWords(s, tank, T0 + 9 * DAY, STALE_DAYS), 'Check: 9 days old (stale after 7).')
-  assert.equal(staleWords(s, tank, T0 + 9 * DAY, 14), null)
-  assert.deepEqual([staleDaysOf(null), staleDaysOf('14'), staleDaysOf('0'), staleDaysOf('9999'), staleDaysOf('x')], [7, 14, 1, 365, 7])
+  assert.deepEqual(staleReason(setStaleDays(s, 3), tank, T0 + 3 * DAY), { kind: 'old', days: 3 }, 'the character\'s own setting')
+  assert.equal(staleWords(s, tank, T0 + 9 * DAY), 'Check: 9 days old (stale after 7).')
+  assert.equal(staleWords(setStaleDays(s, 14), tank, T0 + 9 * DAY), null)
+  assert.equal(staleWords(setStaleDays(s, 3), tank, T0 + 9 * DAY), 'Check: 9 days old (stale after 3).')
+  assert.deepEqual([staleDaysOf(s), staleDaysOf(setStaleDays(s, 14)), staleDaysOf(setStaleDays(s, 0)), staleDaysOf(setStaleDays(s, 9999)), staleDaysOf(setStaleDays(s, 'x'))], [7, 14, 1, 365, 7])
+  assert.equal(setStaleDays(s, 7), s, 'the default changes nothing')
+  assert.equal(normalizeLoadoutGearState({ ...setStaleDays(s, 14) }).staleDays, 14, 'kept with the character\'s loadouts')
+  assert.equal(normalizeLoadoutGearState({ loadouts: [], pending: [], staleDays: 'soon' }).staleDays, undefined)
+  const store = withCharacter(withCharacter({}, 'a_oggok', setStaleDays(s, 14)), 'b_oggok', s)
+  assert.deepEqual([staleDaysOf(store.a_oggok), staleDaysOf(store.b_oggok)], [14, 7], 'each character is separate')
   const newer = noteExport(s, exp(T0 + H, ['Axe'], who(T0 + H)))
   assert.deepEqual(staleReason(newer, tank, T0 + 2 * H), { kind: 'newer', at: T0 + H })
-  assert.match(staleWords(newer, tank, T0 + 2 * H, STALE_DAYS) ?? '', /^Check: an unfiled export of PAL\/BRD\/ROG from .+ is newer\.$/)
+  assert.match(staleWords(newer, tank, T0 + 2 * H) ?? '', /^Check: an unfiled export of PAL\/BRD\/ROG from .+ is newer\.$/)
   assert.equal(staleReason(noteExport(s, exp(T0 + H, ['Axe'], { at: T0 + H, classes: ['WAR'] })), tank, T0 + 2 * H), null, 'another class set is not this loadout')
 })
 
@@ -258,7 +272,7 @@ test('the own /who row: classes in their order, the race, any of the character\'
   assert.equal(whoWords(exp(at, ['x'])), 'No /who of yours found before this export, and your log did not show its classes.')
 })
 
-test('the tags: by the player\'s name, on the name with its +N; a gem is its own key; the hover counts worn against held', () => {
+test('the tags: by the player\'s name, on the name with its +N; an exaltation is its own key; the hover counts worn against held', () => {
   let s = noteExport(EMPTY_LOADOUT_GEAR, { at: T0, slots: [{ slot: 'primary', name: 'Fine Steel Sword +3' }, { slot: 'ear1', name: 'Gold Earring*' }, { slot: 'ear2', name: 'Gold Earring*' }, { slot: 'ear1/7', name: 'Gold Earring (Exaltation)' }] })
   s = fileExport(s, T0, { name: 'Tank' })
   s = noteExport(s, { at: T0 + H, slots: [{ slot: 'secondary', name: 'Fine Steel Sword +3' }], who: { at: T0 + H, classes: ['PAL', 'BRD', 'ROG'] } })
@@ -266,21 +280,21 @@ test('the tags: by the player\'s name, on the name with its +N; a gem is its own
   s = addLoadout(s, 'Crafting', T0 + 2 * H)
   const tags = loadoutTags(s)
   assert.deepEqual(tags.get('fine steel sword +3')?.map((t) => [t.label, t.classes, t.slots]), [['DPS', 'PAL/BRD/ROG', ['secondary']], ['Tank', '', ['primary']]])
-  assert.deepEqual(tags.get('gold earring')?.map((t) => t.slots), [['ear1', 'ear2']], 'one tag per loadout, both its slots; the gem is not the earring')
+  assert.deepEqual(tags.get('gold earring')?.map((t) => t.slots), [['ear1', 'ear2']], 'one tag per loadout, both its slots; the exaltation is not the earring')
   assert.deepEqual(tags.get('gold earring (exaltation)')?.map((t) => [t.label, t.slots]), [['Tank', ['ear1/7']]])
   assert.equal(tags.get('fine steel sword'), undefined, 'a +0 spare is not the +3 worn')
   assert.equal(gearItemKey('Cloak of Flames +7 (Exaltation)'), 'cloak of flames +7 (exaltation)')
   assert.equal(gearItemKey('Cloak of Flames +0'), 'cloak of flames')
   assert.equal(gearItemKey('Silk Sash (Ornamentation)'), 'silk sash (ornamentation)')
-  const hover = loadoutsHover({ loadouts: tags.get('fine steel sword +3'), heldTotal: 3 }, s, T0 + 3 * H, STALE_DAYS) ?? ''
+  const hover = loadoutsHover({ loadouts: tags.get('fine steel sword +3'), heldTotal: 3 }, s, T0 + 3 * H) ?? ''
   assert.match(hover, /^Equipped in these loadouts, as their last export showed:\nDPS \(PAL\/BRD\/ROG\): Secondary, export of .+\. DPS wears 1 · you hold 3\n/)
   assert.ok(hover.includes('Tank wears 1 · you hold 3'))
   assert.ok(hover.includes(`Crafting: not checked. ${NO_SNAPSHOT}`), 'a loadout with no export says so instead of showing no tag')
   assert.ok(hover.endsWith(TAGS_NOTE))
-  assert.ok(loadoutsHover({ loadouts: tags.get('gold earring') }, s, T0, STALE_DAYS)?.includes('Tank: Ear, export of'), 'two ears read once, counted twice')
-  assert.ok(loadoutsHover({ loadouts: tags.get('gold earring') }, s, T0, STALE_DAYS)?.includes('Tank wears 2 · you hold 2'))
-  assert.ok((loadoutsHover({}, s, T0, STALE_DAYS) ?? '').startsWith('No saved loadout had it equipped in its last export.'))
-  assert.equal(loadoutsHover({}, EMPTY_LOADOUT_GEAR, T0, STALE_DAYS), undefined)
+  assert.ok(loadoutsHover({ loadouts: tags.get('gold earring') }, s, T0)?.includes('Tank: Ear, export of'), 'two ears read once, counted twice')
+  assert.ok(loadoutsHover({ loadouts: tags.get('gold earring') }, s, T0)?.includes('Tank wears 2 · you hold 2'))
+  assert.ok((loadoutsHover({}, s, T0) ?? '').startsWith('No saved loadout had it equipped in its last export.'))
+  assert.equal(loadoutsHover({}, EMPTY_LOADOUT_GEAR, T0), undefined)
 })
 
 test('the warnings read as the owner asked', () => {
@@ -305,16 +319,16 @@ test('Equipped in: in the picker, a default once an export is filed, and a filte
   assert.equal(filterHeld(items, { query: '', place: null, use: null }).uses.get('loadout'), 1)
 })
 
-test('a row is tagged by the item it is: a spare copy is, a socketed or spare gem only by the gem\'s own key, with the held total', () => {
+test('a row is tagged by the item it is: a spare copy is, a socketed or spare exaltation only by its own key, with the held total', () => {
   const s = fileExport(noteExport(EMPTY_LOADOUT_GEAR, { at: T0, slots: [{ slot: 'face', name: 'Polished Mithril Mask' }, { slot: 'face/7', name: 'Batfang Headband (Exaltation)' }] }), T0, { name: 'Tank' })
   const tags = loadoutTags(s)
   const row = (name: string, lane: string, count = 1, gem?: 'Exaltation' | 'Ornament'): JudgedItem =>
     judge({ id: `${lane}|${name}`, name, item: name, lane, count, spots: [], hosts: [], ...(gem === undefined ? {} : { gem }) }, undefined, new Map(), new Map())
   const rows = [row('Polished Mithril Mask', 'bank'), row('Polished Mithril Mask (Exaltation)', 'keyring', 2, 'Exaltation'), row('Batfang Headband (Exaltation)', SOCKET_LANE, 1, 'Exaltation'), row('Batfang Headband (Exaltation)', 'bags', 2, 'Exaltation')]
   const totals = heldTotals(rows)
-  const [mask, spareMaskGem, socketed, spareGem] = rows.map((r) => withLoadouts(r, tags, totals))
+  const [mask, spareMaskExaltation, socketed, spareExaltation] = rows.map((r) => withLoadouts(r, tags, totals))
   assert.deepEqual(mask.loadouts?.map((t) => t.label), ['Tank'])
-  assert.equal(spareMaskGem.loadouts, undefined, 'a spare mask exaltation is not the worn mask')
-  assert.deepEqual([socketed.loadouts?.map((t) => t.label), socketed.heldTotal], [['Tank'], 3], 'the socketed gem is worn; 3 held in all')
-  assert.deepEqual([spareGem.loadouts?.map((t) => t.label), spareGem.heldTotal], [['Tank'], 3], 'a spare copy names the loadout too, and the counts tell them apart')
+  assert.equal(spareMaskExaltation.loadouts, undefined, 'a spare mask exaltation is not the worn mask')
+  assert.deepEqual([socketed.loadouts?.map((t) => t.label), socketed.heldTotal], [['Tank'], 3], 'the socketed exaltation is worn; 3 held in all')
+  assert.deepEqual([spareExaltation.loadouts?.map((t) => t.label), spareExaltation.heldTotal], [['Tank'], 3], 'a spare copy names the loadout too, and the counts tell them apart')
 })

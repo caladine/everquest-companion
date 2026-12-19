@@ -3,7 +3,7 @@
 // pins them). Pure: dates through lib/formatDate.
 
 import { SHEET_SLOTS } from '../../../../shared/characterSheet'
-import { classLabel, isSocketSlot, staleReason, unfiledLoadouts, type Loadout, type LoadoutGearState, type LoadoutTag, type PendingExport } from '../../../../shared/loadoutGear'
+import { classLabel, isSocketSlot, staleDaysOf, staleReason, unfiledLoadouts, type Loadout, type LoadoutGearState, type LoadoutTag, type PendingExport } from '../../../../shared/loadoutGear'
 import type { LoadoutGuess } from '../../../../shared/loadoutGuess'
 import { BETA_WORD } from '../../../../shared/navRail'
 import { formatAge, formatDateTime } from '../../lib/formatDate'
@@ -40,12 +40,12 @@ export function loadoutTitle(l: Loadout): string {
   return who === '' ? l.name : `${l.name} (${who})`
 }
 
-/** The stale warning for a loadout's snapshot, or null (older than an unfiled export of its classes, or `staleDays`). */
-export function staleWords(state: LoadoutGearState, l: Loadout, now: number, staleDays: number): string | null {
-  const why = staleReason(state, l, now, staleDays)
+/** The stale warning for a loadout's snapshot, or null (older than an unfiled export of its classes, or the character's days). */
+export function staleWords(state: LoadoutGearState, l: Loadout, now: number): string | null {
+  const why = staleReason(state, l, now)
   if (why === null) return null
   if (why.kind === 'newer') return `Check: an unfiled export of ${classLabel(l.classes)} from ${formatDateTime(why.at)} is newer.`
-  return `Check: ${String(why.days)} days old (stale after ${String(staleDays)}).`
+  return `Check: ${String(why.days)} days old (stale after ${String(staleDaysOf(state))}).`
 }
 
 /** What a pending card says about the classes behind the export: its `/who`, the guessed classes, or neither. */
@@ -58,13 +58,14 @@ export function whoWords(p: PendingExport): string {
   return `/who ${when}: ${classLabel(p.who.classes)}${race}.`
 }
 
-const slots = (n: number): string => `${String(n)} slot${n === 1 ? '' : 's'}`
+/** "2 of 21 slots" (worn items and the exaltations and ornaments in them). */
+const slotsOf = (n: number, of: number): string => `${String(n)} of ${String(of)} slot${of === 1 ? '' : 's'}`
 
 /** Why the card pre-selected what it did, and how far the nearest loadout's gear is when that was too far to pick it. */
 export function guessWords(g: LoadoutGuess, state: LoadoutGearState): string {
   const name = (id: string): string => state.loadouts.find((l) => l.id === id)?.name ?? 'that loadout'
-  if (g.kind === 'gear') return g.differ === 0 ? `Picked because its gear matches ${name(g.id)}'s last export.` : `Picked because only ${slots(g.differ)} differ from ${name(g.id)}'s last export.`
-  const far = g.closest === undefined ? '' : ` ${slots(g.closest.differ)} differ from ${name(g.closest.id)}'s last export.`
+  if (g.kind === 'gear') return g.differ === 0 ? `Picked because all ${String(g.of)} slots match ${name(g.id)}'s last export.` : `Picked because only ${slotsOf(g.differ, g.of)} differ from ${name(g.id)}'s last export.`
+  const far = g.closest === undefined ? '' : ` ${slotsOf(g.closest.differ, g.closest.of)} differ from ${name(g.closest.id)}'s last export.`
   if (g.kind === 'who') return `Picked because the classes match ${name(g.id)}.${far}`
   return `No saved loadout matches, so a new one is suggested.${far}`
 }
@@ -80,13 +81,13 @@ export function unwearableWords(items: readonly string[], classes: readonly stri
  * The hover of an Equipped in cell: who wears it, how many they wear against how many the player holds, how old each
  * look is and any stale warning, who was not checked, and the note.
  */
-export function loadoutsHover(it: { loadouts?: readonly LoadoutTag[]; heldTotal?: number }, state: LoadoutGearState, now: number, staleDays: number): string | undefined {
+export function loadoutsHover(it: { loadouts?: readonly LoadoutTag[]; heldTotal?: number }, state: LoadoutGearState, now: number): string | undefined {
   if (state.loadouts.length === 0) return undefined
   const byId = new Map(state.loadouts.map((l) => [l.id, l]))
   const tags = it.loadouts ?? []
   const worn = tags.map((t) => {
     const l = byId.get(t.id)
-    const stale = l === undefined ? null : staleWords(state, l, now, staleDays)
+    const stale = l === undefined ? null : staleWords(state, l, now)
     const where = [...new Set(t.slots.map(slotLabel))].join(', ')
     const counts = `${t.label} wears ${String(t.slots.length)} · you hold ${String(it.heldTotal ?? t.slots.length)}`
     return `${t.classes === '' ? t.label : `${t.label} (${t.classes})`}: ${where}, ${asOf(t.at, now)}. ${counts}${stale === null ? '' : `. ${stale}`}`
