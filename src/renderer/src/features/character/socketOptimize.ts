@@ -482,7 +482,7 @@ function heldByOf(m: MatchOutcome, u: number, v: number, byCell: ReadonlyMap<str
   if (held !== undefined) return s.locked === true ? `${held.effect} (locked)` : held.effect
   const loose = m.claims[u].donors.some((d) => d.type === s.type && (m.left.get(d.key) ?? 0) > 0)
   return loose
-    ? 'nothing (beside the gems planned for its other sockets, the item would fit no class you play)'
+    ? 'nothing (beside the exaltations planned for its other sockets, the item would fit no class you play)'
     : 'nothing (its only copy is seated elsewhere)'
 }
 
