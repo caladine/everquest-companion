@@ -146,7 +146,7 @@ Use the quest seal to trigger each spirit encounter. Kill the spirit in each zon
 
 * '''Scout Shmoj — Six Images'''
   ** Find [[Scout Shmoj]] on one of the two small islands southwest of the zone.
-  ** Give Shmoj the combined spirit seals.
+  ** Give Shmoj the combined spirit seal of Dumu.
   ** Receive a six-slot quest bag.
   ** The encounter spawns six images inside a nearby building.
   ** Kill all six images.
@@ -269,9 +269,9 @@ Use the quest seal to trigger each spirit encounter. Kill the spirit in each zon
 {{CheckboxList}}
 
 * '''Scout Zydox — Draz Nurakk'''
-  ** Find [[Scout Zydox]] in [[Kaesora]], toward the eastern end of the zone.
+  ** Find [[Scout Zydox]] in [[Kaesora]], toward the eastern end of the zone. ( 7, -600, -107.5)
   ** Give Zydox the [[Khati Sha Seal of War]].
-  ** This spawns [[Draz Nurakk]] nearby.
+  ** This spawns [[Draz Nurakk]] at entrance to tunnel where Socut Zydox is.
   ** Draz Nurakk is immune to ordinary melee attacks.
   ** Use the two [[Jagged Claw of Rending]] received from Dumu. They are required as bane weapons.
   ** Kill Draz Nurakk.

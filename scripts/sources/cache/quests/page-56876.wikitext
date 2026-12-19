@@ -86,15 +86,14 @@ Pre-lootable: (Likely not required any more due to Kunark release on Dec 08, 202
 :*LoIO: Talk to [[Keras McArik]] to receive [[McArik Reagent Bag]] (/say must do)
 :*Emerald Jungle: Kill [[Disease-Ridden Gorilla]] (-1530, -90) for [[Decaying Liver]].  Roams.  PH is a tottering ape.  ~5 min respawn.
 :*Stonebrunt Mountains: Kill [[Gnashing Kobold]] (1900, 2350) for [[Gnashing Kobold Paw]].  PH is a kobold. ~5 min respawn.
-:*Toxxulia Forest: Kill [[Reeking Skunk]] for [[Scent Gland]]
+:*Toxxulia Forest: Kill [[Reeking Skunk]] for [[Scent Gland]].  Skunk possible PH.   Roams.
 :*Purchase or make [[Gate Potion]] (Alchemy)
 :*Combine [[Decaying Liver]], [[Gnashing Kobold Paw]], [[Scent Gland]], and [[Gate Potion]] in [[McArik Reagent Bag]] to create [[Bag of Image Essence Dust]]
 :*LoIO: Return to [[Keras McArik]] and give him the [[Bag of Image Essence Dust]] and [[Medal of Hunting]] to receive [[Medal of Mastery]]
 
 *Trial of Mastery:
-:*LoIO: Follow dialog with Keras McArik
-:*Warsliks Woods: Hail Lurking Hopeful
-:*Give Lurking Hopeful 1000 platinum to spawn Raving Goblinmaster to the North
+:*LoIO: Follow dialog with [[Keras McArik]] (/say next test)
+:*Warsliks Woods: Give [[Lurking Hopeful]] (180, 620) 1000 platinum to spawn [[Raving Goblinmaster]] to the North.   Lurking Hopeful is up from 11pm to 7am.
 :*Target Raving Goblinmaster and say "I am a berserker and I am ready" to start timed event. 60 seconds per wave
 ::*Move North defeat wave 1
 ::*Move North defeat wave 2
@@ -104,7 +103,7 @@ Pre-lootable: (Likely not required any more due to Kunark release on Dec 08, 202
 ::*Kill Raving Goblinmaster loot Maniac's Garbled Tome
 
 *Kerasian Axe of Ire:
-:*LoIO: Give Keras McArik Maniac's Garbled Tome and Medal of Mastery receive Kerasian Axe of Ire
+:*LoIO: Return to [[Keras McArik]] and give him [[Maniac's Garbled Tome]] and [[Medal of Mastery]] to receive [[Kerasian Axe of Ire]]
 
 ==Quest Details==
 

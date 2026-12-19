@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-18T10:06:55.251Z",
+  "scrapedAt": "2026-12-19T08:21:43.628Z",
   "source": "eqlwiki.com — Category:Quests + quest subcategories + recentchanges delta (scripts/scrape-delta.mts)",
   "quests": [
     {
@@ -41436,7 +41436,8 @@
         "Legionnaire Crown Plans",
         "Steel Rod",
         "Peridot",
-        "Legionnaire's Mancatcher Crown"
+        "Legionnaire's Mancatcher Crown",
+        "Opal"
       ],
       "expReward": true,
       "factions": [

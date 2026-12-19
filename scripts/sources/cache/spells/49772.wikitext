@@ -25,6 +25,7 @@
 
 <ul><li> {{:10 Dose Greater Potion of Negation}}
 </li><li> {{:Greater Potion of Negation}}
+</li><li> {{:Cone of the Mystics}}
 </li><li> {{:Crystallized Pumice}}
 </li><li> {{:Crazy Cleric Gauntlets}}
 </li><li> {{:Maleficent Gloves}}

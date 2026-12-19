@@ -4142,7 +4142,7 @@
 "collection box": {"sources":[],"noPage":true},
 "combined bag": {"sources":[],"noPage":true},
 "combined box": {"sources":[],"noPage":true},
-"combined spirit seals": {"sources":[],"noPage":true},
+"combined spirit seal of Dumu": {"sources":[],"noPage":true},
 "completed quest bag": {"sources":[],"noPage":true},
 "crate of teir'dal provisions": {"sources":[],"flags":["Lore Equipped","No Trade"]},
 "cyclops eye": {"sources":[{"kind":"dropped","from":"A Cyclops","zone":"Ocean of Tears","zones":["The Ocean of Tears","The Southern Plains of Karana","The Rathe Mountains","The Western Plains of Karana"],"level":"29 - 32 (40-42 only the ones that spawn in OOT)","witness":"both"},{"kind":"dropped","from":"Broon","zone":"Eastern Plains of Karana","level":"23","witness":"both"},{"kind":"dropped","from":"Droon","zone":"Eastern Plains of Karana","level":"30-33","witness":"both"},{"kind":"dropped","from":"Froon","zone":"Western Plains of Karana","level":"30","witness":"both"},{"kind":"dropped","from":"Proon","zone":"Eastern Plains of Karana","level":"42","witness":"both"}],"counts":{"dropped":9},"flags":["Quest"]},

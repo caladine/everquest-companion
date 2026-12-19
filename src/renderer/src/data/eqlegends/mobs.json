@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-18T10:06:55.251Z",
+  "scrapedAt": "2026-12-19T08:21:43.628Z",
   "source": "eqlwiki.com — Category:NPCs/Named Mobs/Merchants/Raid Encounters ∪ embeddedin Template:Namedmobpage/MerchantPage, filtered to pages opening a mob template + recentchanges delta (scripts/scrape-delta.mts)",
   "mobs": [
     {
@@ -11142,8 +11142,8 @@
         "Pirates of Gunthak"
       ],
       "factionAmounts": [
-        "-30",
-        "1"
+        "-1",
+        "5"
       ],
       "image": "npc_a_deepwater_barracuda.png",
       "noImage": true,
@@ -13854,10 +13854,12 @@
         }
       ],
       "factions": [
+        "Venril Sathir",
         "Pack of Tomar"
       ],
       "factionAmounts": [
-        "-30"
+        "-3",
+        "5"
       ],
       "image": "npc_a_drolvarg_rager.png",
       "relatedQuests": [
@@ -31310,7 +31312,7 @@
       "page": "A greater war boned skeleton",
       "eraTag": "Kunark",
       "name": "A greater war boned skeleton",
-      "level": "?",
+      "level": "43-46",
       "zones": [
         "City of Mist"
       ],
@@ -48459,6 +48461,25 @@
       ],
       "noImage": true,
       "class": "Warrior"
+    },
+    {
+      "page": "A reflective soul",
+      "eraTag": "Kunark",
+      "name": "A reflective soul",
+      "level": "48",
+      "zones": [
+        "Emerald Jungle"
+      ],
+      "loc": [
+        {
+          "ns": -896.58,
+          "ew": 3736.89,
+          "z": -108.41
+        }
+      ],
+      "outOfEra": true,
+      "image": "?",
+      "noImage": true
     },
     {
       "page": "A Repulsive Rat",
@@ -66101,7 +66122,6 @@
       "relatedQuests": [
         "Shaman Epic Quest"
       ],
-      "noImage": true,
       "class": "Shaman"
     },
     {
@@ -127357,6 +127377,14 @@
       "zones": [
         "Karnor's Castle"
       ],
+      "drops": [
+        "Bracer of the Feeble",
+        "Bracer of the Witless",
+        "Pawbuster Bandana",
+        "Pawbusting Gloves",
+        "Sturdy Heater",
+        "Thick Bladed Naginata"
+      ],
       "loc": [
         {
           "ns": 16.75,
@@ -129256,13 +129284,13 @@
         }
       ],
       "outOfEra": true,
-      "otherNames": [
-        "Faelin Bloodbrir"
-      ],
       "image": "npc_faelin_bloodbriar.png",
       "relatedQuests": [
         "Druid Epic Quest",
         "Ranger Epic Quest"
+      ],
+      "otherNames": [
+        "Faelin Bloodbrir"
       ],
       "noImage": true,
       "class": "Druid"
@@ -133429,21 +133457,19 @@
       "name": "Frist Furtun",
       "level": "49",
       "zones": [
-        "Firiona Vie"
+        "Cabilis"
       ],
       "loc": [
         {
-          "ns": -3551,
-          "ew": 3055,
-          "pct": 50
+          "ns": -190,
+          "ew": 290
         }
       ],
       "outOfEra": true,
       "image": "npc_frist_furtun.png",
       "relatedQuests": [
-        "Cleric Spells (Good Version)"
+        "Kunark Spells Quests#Cleric"
       ],
-      "noImage": true,
       "class": "Cleric"
     },
     {
@@ -144817,7 +144843,8 @@
       "level": "7-20",
       "zones": [
         "Lake of Ill Omen",
-        "Swamp of No Hope"
+        "Swamp of No Hope",
+        "Kurn's Tower"
       ],
       "drops": [
         "Bone Chips",
@@ -167260,24 +167287,22 @@
       "name": "Himart Kichith",
       "level": "50",
       "zones": [
-        "East Cabilis"
+        "Cabilis"
       ],
       "drops": [
         "Tink N' Babble Stein"
       ],
       "loc": [
         {
-          "ns": 1039,
-          "ew": -436,
-          "pct": 100
+          "ns": -180,
+          "ew": 295
         }
       ],
       "outOfEra": true,
       "image": "npc_himart_kichith.png",
       "relatedQuests": [
-        "Shaman Spells (Evil - Iksar)"
+        "Kunark Spells Quests#Shaman"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -167356,35 +167381,19 @@
       "name": "Hiptal Frizzleboth",
       "level": "49",
       "zones": [
-        "Firiona Vie"
+        "Cabilis"
       ],
       "loc": [
         {
-          "ns": -3409,
-          "ew": 2926,
-          "pct": 50
+          "ns": -145,
+          "ew": 330
         }
       ],
       "outOfEra": true,
-      "factions": [
-        "Emerald Warriors",
-        "Storm Guard",
-        "Inhabitants of Firiona Vie",
-        "Legion of Cabilis",
-        "Pirates of Gunthak"
-      ],
-      "factionAmounts": [
-        "-30",
-        "-20",
-        "-50",
-        "10",
-        "5"
-      ],
       "image": "npc_hiptal_frizzleboth.png",
       "relatedQuests": [
-        "Magician Spells (Good)"
+        "Kunark Spells Quests#Magician"
       ],
-      "noImage": true,
       "class": "Magician"
     },
     {
@@ -174032,20 +174041,18 @@
       "name": "Izarod Fristan",
       "level": "50",
       "zones": [
-        "West Cabilis"
+        "Cabilis"
       ],
       "loc": [
         {
-          "ns": 325,
-          "ew": 790,
-          "pct": 50
+          "ns": -150,
+          "ew": 325
         }
       ],
       "image": "npc_izarod_fristan.png",
       "relatedQuests": [
-        "Necromancer Spells (Cabilis)"
+        "Kunark Spells Quests#Necromancer"
       ],
-      "noImage": true,
       "class": "Necromancer"
     },
     {
@@ -182770,7 +182777,6 @@
         "Druid Epic Quest",
         "Ranger Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -199534,7 +199540,6 @@
       "relatedQuests": [
         "Ranger Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -209969,8 +209974,8 @@
       ],
       "loc": [
         {
-          "ns": -3872,
-          "ew": 2525,
+          "ns": -3912,
+          "ew": 2815,
           "pct": 50
         }
       ],
@@ -232406,21 +232411,19 @@
       "name": "Samitha Lightheart",
       "level": "49",
       "zones": [
-        "Firiona Vie"
+        "Cabilis"
       ],
       "loc": [
         {
-          "ns": -3229,
-          "ew": 2291,
-          "pct": 50
+          "ns": -195,
+          "ew": 300
         }
       ],
       "outOfEra": true,
       "image": "npc_samitha_lightheart.png",
       "relatedQuests": [
-        "Druid Spells"
+        "Kunark Spells Quests#Druid"
       ],
-      "noImage": true,
       "class": "Druid"
     },
     {
@@ -243721,26 +243724,19 @@
       "name": "Siladdarae N`Riese",
       "level": "49",
       "zones": [
-        "The Overthere"
+        "Cabilis"
       ],
       "loc": [
         {
-          "ns": 2796,
-          "ew": 2417
+          "ns": -195,
+          "ew": 330
         }
       ],
       "outOfEra": true,
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-30"
-      ],
       "image": "npc_siladdarae_n`riese.png",
       "relatedQuests": [
-        "Enchanter Spells (Evil)"
+        "Kunark Spells Quests#Enchanter"
       ],
-      "noImage": true,
       "class": "Enchanter"
     },
     {
@@ -246147,6 +246143,11 @@
           "ns": 87,
           "ew": -546,
           "z": -44
+        },
+        {
+          "ns": 75,
+          "ew": -655,
+          "z": -44
         }
       ],
       "outOfEra": true,
@@ -246680,6 +246681,11 @@
         {
           "ns": 90,
           "ew": -512
+        },
+        {
+          "ns": -44,
+          "ew": -390,
+          "z": 30
         }
       ],
       "outOfEra": true,
@@ -250148,7 +250154,13 @@
       "loc": [
         {
           "ns": -42,
-          "ew": -588
+          "ew": -588,
+          "z": -23
+        },
+        {
+          "ns": -8,
+          "ew": -622,
+          "z": -20
         }
       ],
       "outOfEra": true,
@@ -250376,7 +250388,6 @@
       "relatedQuests": [
         "Shaman Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -253643,7 +253654,6 @@
       "relatedQuests": [
         "Shaman Epic Quest"
       ],
-      "noImage": true,
       "class": "Paladin"
     },
     {
@@ -256664,11 +256674,6 @@
         "Burning Woods"
       ],
       "loc": [
-        {
-          "ns": 2958,
-          "ew": 2758,
-          "pct": 50
-        },
         {
           "ns": 3239,
           "ew": 2861
@@ -260425,8 +260430,9 @@
       ],
       "loc": [
         {
-          "ns": 81,
-          "ew": -49,
+          "ns": 71,
+          "ew": -52,
+          "z": 129,
           "pct": 50
         },
         {
@@ -260719,18 +260725,18 @@
       ],
       "outOfEra": true,
       "factions": [
-        "CircleofUnseenHands +5",
-        "GuardsofQeynos +5",
-        "HighpassGuards +5",
-        "KaranaBandits -10",
-        "KaranaResidents +5"
+        "Circle of Unseen Hands",
+        "Guards of Qeynos",
+        "Highpass Guards",
+        "Karana Bandits",
+        "Karana Residents"
       ],
       "factionAmounts": [
-        "-",
-        "-",
-        "-",
-        "-",
-        "-"
+        "5",
+        "5",
+        "5",
+        "-10",
+        "5"
       ],
       "image": "npc_thrackin_griften.png",
       "relatedQuests": [
@@ -272463,6 +272469,11 @@
           "ns": 117,
           "ew": -590,
           "pct": 20
+        },
+        {
+          "ns": -147,
+          "ew": -215,
+          "z": 1
         }
       ],
       "outOfEra": true,
@@ -273101,7 +273112,6 @@
       "relatedQuests": [
         "Ranger Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -273144,20 +273154,19 @@
       "name": "Utandar Rizndown",
       "level": "40",
       "zones": [
-        "The Overthere"
+        "Cabilis"
       ],
       "loc": [
         {
-          "ns": 2792,
-          "ew": 2371
+          "ns": -180,
+          "ew": 320
         }
       ],
       "outOfEra": true,
       "image": "npc_utandar_rizndown.png",
       "relatedQuests": [
-        "Wizard Spells (Evil)"
+        "Kunark Spells Quests#Wizard"
       ],
-      "noImage": true,
       "class": "Wizard"
     },
     {

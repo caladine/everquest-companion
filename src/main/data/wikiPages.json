@@ -1,4 +1,4 @@
-{"scrapedAt":"2026-12-18T10:07:00.488Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1228,"pages":[
+{"scrapedAt":"2026-12-19T08:21:48.984Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1230,"pages":[
 {"title":"A drolvarg protector","categories":[]},
 {"title":"A froglok tuk warrior (Swamp of No Hope)","categories":[]},
 {"title":"A nisch mas mender","categories":[]},
@@ -555,6 +555,7 @@
 {"title":"Kromrif","categories":[]},
 {"title":"Kromzek","categories":["Significant Factions"]},
 {"title":"Kunark Fire Giants","categories":[]},
+{"title":"Kunark Spells Quests","categories":[]},
 {"title":"Kunzar","categories":["Lore"]},
 {"title":"Kurn's Tower","categories":["Zones","Loc Mapped"]},
 {"title":"Kylong Armor","categories":["Armor Sets"]},
@@ -1071,6 +1072,7 @@
 {"title":"Supemova","categories":[]},
 {"title":"Surefall Glade","categories":["Zones","Loc Mapped"]},
 {"title":"Surefall Protected Animals","categories":[]},
+{"title":"Swamp Leather Skullcap","categories":[]},
 {"title":"Swamp of No Hope","categories":["Zones","Loc Mapped"]},
 {"title":"Swift Tails","categories":[]},
 {"title":"Symphonic Aura","categories":[]},

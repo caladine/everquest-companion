@@ -35,9 +35,7 @@
 | msg_wears_off =  
 
 | where_to_obtain = 
-
 <ul>
-<li>[[Cleric#Spell Vendors|Cleric Spell Vendors]]</li>
-<li>[[Druid#Spell Vendors|Druid Spell Vendors]]</li>
+<li>[[Kunark Spells Quests]]</li>
 </ul>
 }}
