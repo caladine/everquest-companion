@@ -33,7 +33,7 @@ test("the route's walk across The Burning Wood gets Pick Difficulty, one short l
   assert.deepEqual([t.stop, t.zone, t.hop.spell], [0, 'burningwood', undefined])
   const line = trickLine(t, NAME)
   assert.match(line.text, /^Pick Difficulty in The Burning Wood, saves ~3:4\d$/)
-  assert.match(line.why, /^Pick Difficulty: you land at the succor point \(by the zone line to Dreadlands\), then run on from there/)
+  assert.match(line.why, /^Pick Difficulty: you land at the succor point \(by the zone line to Dreadlands\)\. Saves about 3:4\d: 4:\d\d of running cut to 0:\d\d after a 20 s difficulty change \(run speed/)
 })
 
 test('one trick a route, the one that saves the most; a spell when the character has one', () => {
@@ -62,9 +62,14 @@ test('a port leg walks nothing, and the walk after it starts where the port land
 
 test('the stop list carries the trick on its stop only', () => {
   const r = route([{ zone: 'skyfire', steps: [], via: null }, TO_KARNOR])
-  const t = { stop: 1, zone: 'burningwood', hop: { point: succorPointOf('burningwood') as SuccorPoint }, saves: 8800 }
+  const t = { stop: 1, zone: 'burningwood', hop: { point: succorPointOf('burningwood') as SuccorPoint, walk: 9965, run: 385 }, saves: 8800 }
   const net = { byId: new Map([['burningwood', { name: 'The Burning Wood' }]]) } as unknown as WorldNet
   const rows = worldStopRows(r, [], net, t)
   assert.equal(rows[0].trick, undefined)
   assert.equal(rows[1].trick?.text, 'Pick Difficulty in The Burning Wood, saves ~3:46')
+})
+
+test("the World map route honours the player's cutoff too", () => {
+  assert.notEqual(routeTrick(route([TO_KARNOR]), GRAPH, { ...PICK, minSaveSeconds: 200 }, HERE), null)
+  assert.equal(routeTrick(route([TO_KARNOR]), GRAPH, { ...PICK, minSaveSeconds: 300 }, HERE), null)
 })

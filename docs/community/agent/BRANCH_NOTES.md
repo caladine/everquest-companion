@@ -1064,8 +1064,11 @@ where one exists.
   Wood line). Test: `tests/closestPortRoutes.test.mts` (fixture from the default pack's labels; owner-maps check skips
   without the client).
 - SUCCOR POINTS AND PICK DIFFICULTY (fork #42, eekwon, 2026-12-18; requirements/map-improvements.md; branch
-  `succor-points-1218`). Data: the wiki zone pages' `Succor/Evacuate:` infobox row, read from the page cache by
-  `scripts/community/gen-succor-points.mts` into `src/shared/succorPoints.json` (55 zones, 2026-12-18); NEVER a coordinate
+  `succor-points-1218`). Data: the wiki zone pages' `Succor/Evacuate:` infobox row, then (round 3) the Travel Guide's
+  "Evacuate Locations" table for the zones no zone page states (`succor.parseEvacTable`; where both state one the zone page
+  wins, 7 disagree), read from the page cache by `scripts/community/gen-succor-points.mts` into
+  `src/shared/succorPoints.json` (114 zones, 2026-12-18; 55 before the guide). An exact 0, 0 is a wiki placeholder, no data
+  (`succor.whyLeftOut`): the other source's real point wins, a zone with only 0, 0 has none; NEVER a coordinate
   the wiki did not write, and the log cannot teach one (no line places a pick: MEASURED.md "Pick Difficulty and the succor
   point"). The numbers are a /loc, Y first: map spot (-second, -first), the ports' rule. A sub-zone label resolves under its
   page's name (Neriak's `''Commons''` is `neriakb`, never the Commonlands). A point the maps refute goes in `succor.ts OFF_MAP`
@@ -1079,16 +1082,24 @@ where one exists.
   beside the World map's route controls. On: `routeTime.SuccorTricks` = the succor points, Pick Difficulty, and the
   character's succor spells (`shared/succorSpells.ts`: Lesser Succor, Egress, Succor, Lesser Evacuate, Abscond, Evacuate, the
   corpus rows whose effect evacuates within the zone, pinned by `tests/succorSpells.test.mts`; Levant left out, its effect is a
-  travel-guide spot; who has one: the spellbook export, else the DRU and WIZ classes the log has seen at the stated level, the
-  Rituals rule). A hop costs a spell's cast time or the pick's 20 s at run 39/s; the quickest wins. LAWS: ONE TRICK A ROUTE
-  (`routeTime.bestTrick`: the walk it shortens the most), and only when it saves `TRICK_MIN_SAVE_UNITS` (30 s at run speed);
-  never a chain of tricks. Closest port: the row reads "walk to The Burning Wood → Pick Difficulty → walk to ..." or "→ Cast
+  travel-guide spot). THESE ARE NOT RITUALS (round 3, `succor-3-1218`): the wiki's Rituals page (cache page 57440) lists only
+  the named-zone succors and evacuates, the Travel Guide's Ritual Casting (page 97) names ports, Gate, Bind Affinity and
+  Shrink, and the owner's own succor casts are those named-zone rituals only. So a spell needs a DRU or WIZ of the LOADOUT ON
+  NOW (`useCurrentClasses`), and then the spellbook export (any loadout's book), else the stated level; an unknown loadout
+  offers none. Never the classes-ever-played Rituals rule the ports use. A hop costs a spell's cast time or the pick's 20 s at run 39/s; the quickest wins. LAWS: ONE TRICK A ROUTE
+  (`routeTime.bestTrick`: the walk it shortens the most), and only when it saves the PLAYER'S CUTOFF (owner: "Can they define
+  their own cutoff?"): "if it saves at least [30] s" beside both switches (`maps/SuccorMinSaveField.tsx`,
+  `eq.maps.travel.succorMinSave`, default 30, 5 to 600, `routeTime.clampMinSave`, `SuccorTricks.minSaveSeconds`, at run
+  speed); never a chain of tricks. EVERY trick hover says how its saving was worked out (`routeTime.hopSavingText`: "Saves
+  about 3:46: 4:20 of running cut to 0:14 after a 20 s difficulty change"; the Closest port row at the route's pace, the World
+  map at run speed); `SuccorHop` carries `walk` and `run` for it. Closest port: the row reads "walk to The Burning Wood → Pick Difficulty → walk to ..." or "→ Cast
   Lesser Succor →", the hover is the step in plain words ("Cast Egress: ... (you alone, not your group)" for a self spell).
   World map (`shared/worldMap/routeTricks.ts`): the route is built as before (a trick changes no zone), then the one walk
   is named on its stop as "Pick Difficulty in The Burning Wood, saves ~3:46" (`world-stop-trick`, detail on hover). A walk is
   measured only where both ends are on the map: in by a zone line, or from your last /loc for the route's first walk out of
   the zone you stand in (`useWorldData.standAt`); a walk starting where a stop's steps were done or a port lands is never
-  offered. Off: routes exactly as before the feature. Not counted: the Quick Evacuation AA's shorter cast, mana.
+  offered. Off: routes exactly as before the feature. Not counted: the Quick Evacuation AA's shorter cast (owner: "This is
+  overkill"), mana.
 - Item ports (2026-12-04): a spell whose class line says "cast by NPCs only" is kept for the item join and
   never offered as a cast; every port potion's spell is one (`Field of Bone Port`, `Frost Port`, `Swamp Port`,
   `Thurgadin Gate`), and they were all dropped until then. A click written with its level (`Cazic Gate  as

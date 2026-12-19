@@ -22,7 +22,8 @@
 // succur"): Pick Difficulty, and a succor or evacuate spell the character has (shared/succorSpells.ts), put you at the
 // zone's succor point (shared/succor.ts). Given the points, a leg may start there instead, when that is shorter by more
 // than the hop costs: a spell its cast time, a pick PICK_COST_UNITS. ONE trick a route, the one that saves the most, and
-// only when it saves TRICK_MIN_SAVE_UNITS (owner: "don't make it annoying ... it may get too confusing"). Pure.
+// only when it saves the player's cutoff (`SuccorTricks.minSaveSeconds`, 30 s by default, 5 to 600; owner: "don't make it
+// annoying ... it may get too confusing", "Can they define their own cutoff?"). Pure.
 
 import type { Landing, MapSpot, ZoneGraph } from './zoneTravel'
 import type { ZoneShort } from './maps'
@@ -42,6 +43,10 @@ export interface RouteLeg {
 export interface SuccorHop {
   point: SuccorPoint
   spell?: SuccorSpell
+  /** map units the walk across the zone would have been without the trick */
+  walk: number
+  /** map units run from the succor point to the zone line after it */
+  run: number
 }
 
 /**
@@ -64,6 +69,8 @@ export interface SuccorTricks {
   pick: boolean
   /** the spells the character has, quickest cast first (succorSpells.succorSpellsFor) */
   spells: readonly SuccorSpell[]
+  /** the player's cutoff: a trick must save at least this many seconds at run speed; absent = TRICK_MIN_SAVE_SECONDS */
+  minSaveSeconds?: number
 }
 
 /** A spell hop's cost, in map units: its cast time at run speed. */
@@ -126,12 +133,13 @@ export interface ZoneWalk {
 }
 
 /** The walk that a succor trick shortens the most, as its leg (`at` = its index); null when none saves
- *  TRICK_MIN_SAVE_UNITS. One a route: a pick waits five minutes, and a chain of tricks is hard to read (owner). */
+ *  the cutoff (`minSaveSeconds` at run speed). One a route: a pick waits five minutes, and a chain of tricks is hard to read (owner). */
 export function bestTrick(walks: readonly ZoneWalk[], tricks: SuccorTricks): { at: number; leg: RouteLeg; saves: number } | null {
   let best: { at: number; leg: RouteLeg; saves: number } | null = null
+  const floor = clampMinSave(tricks.minSaveSeconds ?? TRICK_MIN_SAVE_SECONDS) * RUN_UPS
   walks.forEach((w, at) => {
     const leg = hopLeg(w, tricks)
-    if (leg !== null && w.units - leg.units >= TRICK_MIN_SAVE_UNITS && (best === null || w.units - leg.units > best.saves)) best = { at, leg, saves: w.units - leg.units }
+    if (leg !== null && w.units - leg.units >= floor && (best === null || w.units - leg.units > best.saves)) best = { at, leg, saves: w.units - leg.units }
   })
   return best
 }
@@ -148,12 +156,34 @@ function hopLeg(w: ZoneWalk, tricks: SuccorTricks): RouteLeg | null {
   const viaPick = tricks.pick ? PICK_COST_UNITS : Infinity
   const cost = Math.min(viaSpell, viaPick)
   if (!Number.isFinite(cost) || from + cost >= w.units) return null
-  return { zone: w.zone, units: from + cost, hop: spell !== undefined && viaSpell <= viaPick ? { point, spell } : { point } }
+  const by = spell !== undefined && viaSpell <= viaPick ? { spell } : {}
+  return { zone: w.zone, units: from + cost, hop: { point, ...by, walk: w.units, run: from } }
+}
+
+/** The seconds a hop itself takes: the spell's cast, or the difficulty change and its load. */
+export const hopSeconds = (hop: Pick<SuccorHop, 'spell'>): number => (hop.spell === undefined ? PICK_SECONDS : hop.spell.castMs / 1000)
+
+/** How a trick's saving is worked out, in plain words, at `ups` units a second: "Saves about 3:46: 4:20 of running cut
+ *  to 0:14 after a 20 s difficulty change" ("... after a 10.5 s Lesser Succor cast" for a spell). */
+export function hopSavingText(hop: SuccorHop, ups: number): string {
+  const secs = hopSeconds(hop)
+  const saved = Math.max(0, hop.walk / ups - hop.run / ups - secs)
+  const how = hop.spell === undefined ? 'difficulty change' : `${hop.spell.name} cast`
+  return `Saves about ${clockOf(saved * ups, ups)}: ${clockOf(hop.walk, ups)} of running cut to ${clockOf(hop.run, ups)} after a ${String(secs)} s ${how}`
 }
 
 /** The least a trick must save, in map units: 30 s at run speed. Less is not worth a step in the route (owner,
  *  2026-12-18: "just maybe don't make it annoying"). */
-export const TRICK_MIN_SAVE_UNITS = 30 * RUN_UPS
+export const TRICK_MIN_SAVE_SECONDS = 30
+export const TRICK_MIN_SAVE_UNITS = TRICK_MIN_SAVE_SECONDS * RUN_UPS
+/** The cutoff's range, in seconds (the setting beside "Succor tricks"). */
+export const TRICK_MIN_SAVE_RANGE = { min: 5, max: 600 } as const
+
+/** A cutoff the player typed, kept to the range and whole seconds; not a number reads as the default. */
+export function clampMinSave(s: number): number {
+  if (!Number.isFinite(s)) return TRICK_MIN_SAVE_SECONDS
+  return Math.min(TRICK_MIN_SAVE_RANGE.max, Math.max(TRICK_MIN_SAVE_RANGE.min, Math.round(s)))
+}
 
 /** "3:45" for `units` at `ups` units a second. */
 export function clockOf(units: number, ups: number): string {

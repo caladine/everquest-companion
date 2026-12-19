@@ -22,17 +22,19 @@ test('the table is every corpus spell that evacuates within the zone you stand i
   }
 })
 
-test('the spellbook export decides when there is one, quickest cast first', () => {
-  const book = { at: '2026-12-18T00:00:00Z', names: ['Lesser Succor', 'Egress', 'Gate'] }
-  const r = succorSpellsFor({ book: book as never, classes: [], level: null })
-  assert.deepEqual(r.spells.map((s) => s.name), ['Egress', 'Lesser Succor'])
+test('the spellbook export decides which, quickest cast first, but only for a class of the loadout on now (not rituals)', () => {
+  const book = { at: '2026-12-18T00:00:00Z', names: ['Lesser Succor', 'Egress', 'Lesser Evacuate', 'Gate'] }
+  const r = succorSpellsFor({ book: book as never, current: ['WAR', 'DRU', 'SHM'], level: null })
+  assert.deepEqual(r.spells.map((s) => s.name), ['Egress', 'Lesser Succor'], 'Lesser Evacuate is in the book from a wizard loadout, not on now')
   assert.equal(r.source.kind, 'book')
+  assert.deepEqual(succorSpellsFor({ book: book as never, current: ['WAR', 'MNK', 'SHM'], level: 55 }).spells, [], 'no druid or wizard on now: none, whatever the book holds')
 })
 
-test('no export: the druid and wizard classes the log has seen, at the stated level', () => {
-  assert.deepEqual(succorSpellsFor({ book: null, classes: ['WAR', 'DRU'], level: 55 }).spells.map((s) => s.name), ['Egress', 'Lesser Succor'])
-  assert.deepEqual(succorSpellsFor({ book: null, classes: ['WIZ'], level: 20 }).spells.map((s) => s.name), ['Lesser Evacuate'])
-  assert.deepEqual(succorSpellsFor({ book: null, classes: ['WIZ'], level: 17 }).spells, [])
-  assert.deepEqual(succorSpellsFor({ book: null, classes: ['WAR', 'MNK', 'SHM'], level: 55 }).spells, [])
-  assert.equal(succorSpellsFor({ book: null, classes: ['DRU'], level: null }).source.kind, 'none')
+test('no export: a druid or wizard of the loadout on now, at the stated level; an unknown loadout offers none', () => {
+  assert.deepEqual(succorSpellsFor({ book: null, current: ['WAR', 'DRU'], level: 55 }).spells.map((s) => s.name), ['Egress', 'Lesser Succor'])
+  assert.deepEqual(succorSpellsFor({ book: null, current: ['WIZ'], level: 20 }).spells.map((s) => s.name), ['Lesser Evacuate'])
+  assert.deepEqual(succorSpellsFor({ book: null, current: ['WIZ'], level: 17 }).spells, [])
+  assert.deepEqual(succorSpellsFor({ book: null, current: ['WAR', 'MNK', 'SHM'], level: 55 }).spells, [])
+  assert.equal(succorSpellsFor({ book: null, current: ['DRU'], level: null }).source.kind, 'none')
+  assert.deepEqual(succorSpellsFor({ book: null, current: [], level: 55 }).spells, [])
 })

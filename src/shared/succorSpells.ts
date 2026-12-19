@@ -11,8 +11,14 @@
 // zone": not the succor point the wiki states. The named-zone succors and evacuates (`Succor: East Karana`,
 // `Evacuate: Fay`) are ports and live in main/zonePorts.ts.
 //
-// WHO HAS ONE: the Rituals tab rule the route's ports use (worldMap/routePorts.ritualHas): the spellbook export when
-// there is one, else the druid and wizard classes the log has seen the character play, at its stated level. Pure.
+// WHO CAN CAST ONE: ONLY A LOADOUT ON NOW WITH THE CLASS. These are NOT rituals (round 3, 2026-12-18): the wiki's
+// Rituals page (cache page 57440, "As of 2026 June 20") lists every ritual, and its succors and evacuates are only the
+// named-zone ones (Succor: Butcherblock, Evacuate: Greater Faydark ...); Lesser Succor, Lesser Evacuate, Egress, Abscond,
+// Succor and Evacuate are not on it, and the Travel Guide's "Ritual Casting" (page 97) names the ports, Gate, Bind
+// Affinity and Shrink. The owner's log agrees as far as it goes: his own succor casts are the named-zone rituals only
+// (Succor: East Karana, Succor: Butcherblock; MEASURED.md "Rituals"). So a spell is offered when a class of the loadout on
+// now (useCurrentClasses) casts it, and the spellbook export has it (any loadout's book) or, with no export, the stated
+// level reaches it. An unknown loadout offers none. Pure.
 
 import { spellCanonKey } from './spellKey'
 import type { RitualSource } from './worldMap/routePorts'
@@ -46,20 +52,22 @@ export const SAME_ZONE_EVAC = /safe location in the current zone|Evacuate to -?\
 
 export interface SuccorSpellInput {
   book: SpellbookSnapshot | null
-  /** every class the log has seen the character play (three-letter codes) */
-  classes: readonly string[]
+  /** the classes of the loadout on now (three-letter codes); [] when unknown */
+  current: readonly string[]
   level: number | null
 }
 
-/** The succor spells the character has, quickest cast first, and what that rests on. */
+/** The succor spells the loadout on now can cast, quickest cast first, and what that rests on. */
 export function succorSpellsFor(inp: SuccorSpellInput): { spells: SuccorSpell[]; source: RitualSource } {
   const byCast = (a: SuccorSpell, b: SuccorSpell): number => a.castMs - b.castMs || Number(b.group) - Number(a.group)
+  const classes = [...new Set(inp.current)].filter((c) => c === 'DRU' || c === 'WIZ').sort()
+  if (classes.length === 0) return { spells: [], source: { kind: 'none' } }
+  const mine = SUCCOR_SPELLS.filter((s) => classes.includes(s.cls))
   if (inp.book !== null) {
     const book = new Set(inp.book.names.map(spellCanonKey))
-    return { spells: SUCCOR_SPELLS.filter((s) => book.has(spellCanonKey(s.name))).sort(byCast), source: { kind: 'book', at: inp.book.at } }
+    return { spells: mine.filter((s) => book.has(spellCanonKey(s.name))).sort(byCast), source: { kind: 'book', at: inp.book.at } }
   }
-  const classes = [...new Set(inp.classes)].filter((c) => c === 'DRU' || c === 'WIZ').sort()
-  if (classes.length === 0 || inp.level === null) return { spells: [], source: { kind: 'none' } }
+  if (inp.level === null) return { spells: [], source: { kind: 'none' } }
   const level = inp.level
-  return { spells: SUCCOR_SPELLS.filter((s) => classes.includes(s.cls) && s.level <= level).sort(byCast), source: { kind: 'classes', classes, level } }
+  return { spells: mine.filter((s) => s.level <= level).sort(byCast), source: { kind: 'classes', classes, level } }
 }

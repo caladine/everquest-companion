@@ -143,39 +143,78 @@ function labelZone(title: string, label: string): ReturnType<typeof resolveZone>
   return label.toLowerCase().includes(title.toLowerCase()) ? resolveZone(label) : null
 }
 
+/** One row of the Travel Guide's "Evacuate Locations" table: `| Antonica || [[Befallen]] || {{Loc | Befallen | -75, 35}} ||
+ *  Zone line to West Commons`. The Loc template's numbers are a /loc (Befallen's lands 5 units from its map's
+ *  `to_West_Commonlands`). [] when the page has no such table. */
+export function parseEvacTable(wikitext: string): { zone: string; loc: [number, number]; note: string }[] {
+  const at = wikitext.search(/=+\s*Evacuate Locations\s*=+/i)
+  if (at < 0) return []
+  const out: { zone: string; loc: [number, number]; note: string }[] = []
+  for (const m of wikitext.slice(at).matchAll(/\{\{\s*Loc\s*\|\s*([^|}]+?)\s*\|\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\}\}\s*\|\|\s*([^\n]*)/g)) {
+    out.push({ zone: m[1], loc: [Number(m[2]), Number(m[3])], note: flat(m[4]) })
+  }
+  return out
+}
+
+/** The page whose Evacuate Locations table fills the zones no zone page states. */
+export const EVAC_TABLE_PAGE = 'Travel Guide'
+
+interface Candidate {
+  page: string
+  said: string
+  zone: ReturnType<typeof resolveZone>
+  loc: SuccorEntry['loc']
+  note: string
+}
+
+/** Every zone page's Succor/Evacuate entries, as candidates. */
+function pageCandidates(title: string, text: string): Candidate[] {
+  const who = whoName(text)
+  return parseSuccor(text).map((e) => ({
+    page: title,
+    said: `${e.label === '' ? '' : `${e.label}: `}${e.loc === null ? '' : e.loc.join(', ')} ${e.note}`.trim(),
+    zone: e.loc === null ? null : e.label !== '' ? labelZone(title, e.label) : (resolveZone(who) ?? resolveZone(title)),
+    loc: e.loc,
+    note: e.note
+  }))
+}
+
+/** Why a candidate is not taken, or null when it is. An exact 0, 0 is no data (coordinator 2026-12-18: almost certainly a
+ *  wiki placeholder), so the other source's real point, if any, is taken instead. */
+function whyLeftOut(c: Candidate, held: ReadonlySet<string>): string | null {
+  if (c.loc === null) return 'no coordinates'
+  if (c.loc[0] === 0 && c.loc[1] === 0) return 'an exact 0, 0: a wiki placeholder, no data'
+  if (c.zone === null) return 'zone not in the zone table'
+  return OFF_MAP[c.zone.short] ?? (held.has(c.zone.short) ? `${c.zone.short} already has a point` : null)
+}
+
 /**
- * The succor points of every page given: a sub-zone label resolves through `labelZone`, a one-zone page by its
- * `Name in /who` stem, else its title. One point per zone, the first page (in the order given) winning; a zone
- * with no numbers is left out and listed.
+ * The succor points of every page given. FIRST each zone page's own Succor/Evacuate row: a sub-zone label resolves through
+ * `labelZone`, a one-zone page by its `Name in /who` stem, else its title. THEN the Travel Guide's "Evacuate Locations"
+ * table (where Egress, Succor, Abscond and Evacuate take you, 118 zones) for the zones no zone page states; where both
+ * state one, the zone page wins (7 disagree, MEASURED.md "Pick Difficulty and the succor point"). One point per zone, the
+ * first in that order winning; a zone with no numbers is left out and listed.
  */
 export function buildSuccor(pages: Iterable<{ title: string; text: string }>): SuccorBuild {
+  const first: Candidate[] = []
+  const guide: Candidate[] = []
+  for (const { title, text } of pages) {
+    first.push(...pageCandidates(title, text))
+    if (title === EVAC_TABLE_PAGE) {
+      for (const r of parseEvacTable(text)) guide.push({ page: title, said: `${r.zone}: ${r.loc.join(', ')} ${r.note}`, zone: resolveZone(r.zone), loc: r.loc, note: r.note })
+    }
+  }
   const points: SuccorPoint[] = []
   const skipped: SuccorBuild['skipped'] = []
   const held = new Set<string>()
-  for (const { title, text } of pages) {
-    const entries = parseSuccor(text)
-    const who = whoName(text)
-    for (const e of entries) {
-      const said = `${e.label === '' ? '' : `${e.label}: `}${e.loc === null ? '' : e.loc.join(', ')} ${e.note}`.trim()
-      if (e.loc === null) {
-        skipped.push({ page: title, entry: said, why: 'no coordinates' })
-        continue
-      }
-      const entry = e.label !== '' ? labelZone(title, e.label) : (resolveZone(who) ?? resolveZone(title))
-      if (entry === null) {
-        skipped.push({ page: title, entry: said, why: 'zone not in the zone table' })
-        continue
-      }
-      if (OFF_MAP[entry.short] !== undefined) {
-        skipped.push({ page: title, entry: said, why: OFF_MAP[entry.short] })
-        continue
-      }
-      if (held.has(entry.short)) {
-        skipped.push({ page: title, entry: said, why: `${entry.short} already has a point` })
-        continue
-      }
-      held.add(entry.short)
-      points.push({ zone: entry.short, loc: e.loc, note: e.note, page: title })
+  for (const c of [...first, ...guide]) {
+    const why = whyLeftOut(c, held)
+    if (why === null && c.loc !== null && c.zone !== null) {
+      held.add(c.zone.short)
+      points.push({ zone: c.zone.short, loc: c.loc, note: c.note, page: c.page })
+    } else if (why !== null && !(c.page === EVAC_TABLE_PAGE && why.endsWith('already has a point'))) {
+      // a guide row for a zone its page already states is the expected case: not listed
+      skipped.push({ page: c.page, entry: c.said, why })
     }
   }
   points.sort((a, b) => a.zone.localeCompare(b.zone))
