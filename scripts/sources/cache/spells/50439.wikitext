@@ -32,9 +32,7 @@
 | msg_wears_off =  
 
 | where_to_obtain = 
-
-* Obtained with the quests: [[Magician Spells (Good)]] and [[Magician Spells (Evil)]].
-
-| TableLocations = [[Magician Spells (Evil)]] or [[Magician Spells (Good)]]
-| TableEra = {{{TableEra|Kunark}}}
+<ul>
+<li>[[Kunark Spells Quests]]</li>
+</ul>
 }}

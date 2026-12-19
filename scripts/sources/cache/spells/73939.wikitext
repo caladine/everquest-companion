@@ -34,8 +34,8 @@
 | msg_cast_on_other =  has been thunder-stunned.
 | msg_wears_off = 
 
-| where_to_obtain =
-
-| TableLocations =
-| TableEra = Kunark
+| where_to_obtain = 
+<ul>
+<li>[[Kunark Spells Quests]]</li>
+</ul>
 }}

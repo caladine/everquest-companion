@@ -99,7 +99,7 @@
 **** [[A Bone Key]]
 **** [[A Bone Necklace]]
 **** [[A Stone Key]]
-*** Give [[A Bone Key]], [[A Bone Necklace]], and [[A Stone Key]] to [[an enslaved iksar]] in [[Droga Jail]] to receive [[Coarse Iron Needle]]
+*** Give [[A Bone Key]], [[A Bone Necklace]], and [[A Stone Key]] to [[an enslaved iksar]] in [[Frontier Mountains]] to receive [[Coarse Iron Needle]]
 *** <s>Kill [[a goblin prison warden]] in [[Droga Jail]] and loot [[Droga Jail Key]]</s>
 *** Combine the 6 scrolls and [[Coarse Iron Needle]] in the [[Droga Jail]] Pottery Wheel to create [[Stupendous Tome]]
 ** Turn in [[Stupendous Tome]] and [[Hero's Khukri]] to [[Arch Duke Xog]]

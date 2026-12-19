@@ -1,6 +1,6 @@
 {{Epics Era}}
-[[File:shamanepic.jpg|400px|thumb|Spear of Fate]]
-[[File:shamanepic.jpg|thumb|200px|Spear of Fate]]
+[[File:shamanepic.png|400px|thumb|Spear of Fate]]
+[[File:shamanepic_stats.png|thumb|200px|Spear of Fate]]
 __NOTOC__
 {| class="questTopTable"
 ! ''' Start Zone: '''

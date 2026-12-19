@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-18T10:06:55.251Z",
+  "scrapedAt": "2026-12-19T08:21:43.628Z",
   "schema": 3,
   "count": 2127,
   "withEffects": 2115,
@@ -4153,7 +4153,10 @@
       "mana": 175,
       "effects": [
         "Increase Mana by 6 per tick (L42) to 9 per tick (L64)"
-      ]
+      ],
+      "obtain": {
+        "quest": true
+      }
     },
     {
       "name": "Boon of the Garou",
@@ -10009,7 +10012,7 @@
         "Death Save - Restore Partial Health"
       ],
       "obtain": {
-        "drop": true
+        "quest": true
       }
     },
     {
@@ -16443,7 +16446,7 @@
     },
     {
       "name": "Flames of Ro",
-      "eraTag": "Velious",
+      "eraTag": "Kunark",
       "durationText": "Instant",
       "durationMs": null,
       "castTimeMs": 4500,
@@ -23468,7 +23471,7 @@
         "Decrease Disease Resist by 36 (L52) to 42 (L65)"
       ],
       "obtain": {
-        "drop": true
+        "quest": true
       }
     },
     {
@@ -28484,7 +28487,10 @@
       "mana": 525,
       "effects": [
         "Summon Skeleton Pet: skel_pet_43_"
-      ]
+      ],
+      "obtain": {
+        "quest": true
+      }
     },
     {
       "name": "Minor Conjuration: Air",
@@ -33045,7 +33051,7 @@
         "Decrease Hitpoints by 630 (L54) to 675 (L60)"
       ],
       "obtain": {
-        "drop": true
+        "quest": true
       }
     },
     {
@@ -35456,7 +35462,10 @@
         "Decrease Fire Resist by 33 (L52) to 36 (L58)",
         "Decrease Poison Resist by 33 (L52) to 36 (L58)",
         "Decrease Disease Resist by 33 (L52) to 36 (L58)"
-      ]
+      ],
+      "obtain": {
+        "quest": true
+      }
     },
     {
       "name": "Scintillation",
@@ -36490,7 +36499,10 @@
       "mana": 10,
       "effects": [
         "Increase Hitpoints by 125 per tick"
-      ]
+      ],
+      "obtain": {
+        "quest": true
+      }
     },
     {
       "name": "Shalee's Animation",
@@ -37702,7 +37714,7 @@
         "Increase AC by 26 (L54) to 28 (L60)"
       ],
       "obtain": {
-        "drop": true
+        "quest": true
       }
     },
     {
@@ -43600,7 +43612,6 @@
         "Increase Poison Resist by 45"
       ],
       "obtain": {
-        "drop": true,
         "quest": true
       }
     },
@@ -44659,7 +44670,10 @@
         "Stun: 3s (up to L55)",
         "Decrease Hitpoints by 600",
         "Hits up to 5 targets"
-      ]
+      ],
+      "obtain": {
+        "quest": true
+      }
     },
     {
       "name": "Thunderclap",
@@ -45000,7 +45014,7 @@
         "Decrease Hitpoints by 540"
       ],
       "obtain": {
-        "drop": true
+        "quest": true
       }
     },
     {
@@ -46311,7 +46325,10 @@
       "effects": [
         "Decrease Hitpoints by 618 (L48) to 688 (L55)",
         "Hits up to 8 targets"
-      ]
+      ],
+      "obtain": {
+        "quest": true
+      }
     },
     {
       "name": "Valiant Companion",
@@ -46903,7 +46920,10 @@
       "mana": 300,
       "effects": [
         "Summon Pet: SumAirR13"
-      ]
+      ],
+      "obtain": {
+        "quest": true
+      }
     },
     {
       "name": "Vocarate: Earth",
@@ -47125,7 +47145,6 @@
         "Pacify"
       ],
       "obtain": {
-        "drop": true,
         "quest": true
       }
     },
@@ -49283,7 +49302,7 @@
         "Decrease Stamina Loss by 10"
       ],
       "obtain": {
-        "drop": true
+        "quest": true
       }
     },
     {

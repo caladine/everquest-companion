@@ -64,11 +64,11 @@ Consider yourself warned!
 |-
 | [[Commander Grimsnarl]]
 | N/A
-| {{:Executioner's Blade}}, {{:Robe of Smothering}}, {{:Dragon Claw Main Gauche}}, {{:Lyran's Mystical Lute}}
+| {{:Chrysanthemum Flower Katana}}, {{:Executioner's Blade}}, {{:The Jagged Scimitar of Slaying}}, {{:Robe of Smothering}}, {{:Robe of Asphyxiation}}, {{:Dragon Claw Main Gauche}}, {{:Lyran's Mystical Lute}}
 |-
 | [[Venril`s Left Hand]]
 | N/A
-| {{:Frozen Zweihander}}, {{:Dragonbone Short Sword}}, {{:Left Eye of Xygoz}}, {{:Spear of Constriction}}, {{:Malevolent Runeblade}}, {{:Smoldering Cudgel}}, {{:Envenomed Runeblade}}, {{:Solist's Robe of Abrogation}}, {{:Eye of Xygoz}}
+| {{:Frozen Zweihander}}, {{:Dragonbone Short Sword}}, {{:Left Eye of Xygoz}}, {{:Spear of Constriction}}, {{:Malevolent Runeblade}}, {{:Smoldering Cudgel}}, {{:Staff of Cancellation}}, {{:Envenomed Runeblade}}, {{:Solist's Robe of Abrogation}}, {{:Eye of Xygoz}}
 
 |-
 | [[Venril Sathir]]
@@ -85,7 +85,7 @@ Consider yourself warned!
 |-
 | [[Hoshkar]]
 | Disease Resist 
-| {{:Blade of Falling Stars}}, {{:Feverblade - Bane of the Shissar}}, {{:Grey Suede Boots}}, {{:Katana of Endurance}}, {{:Robe of Burning Rage}}, {{:Shissar Apothic Staff}}, {{:Shissar Elementalist's Staff}}, {{:Sword of the Shissar}}, {{:Veldrak's Shortblade}}
+| {{:Blade of Falling Stars}}, {{:Feverblade - Bane of the Shissar}}, {{:Grey Suede Boots}}, {{:Katana of Endurance}}, {{:Robe of Burning Rage}}, {{:Shissar Apothic Staff}}, {{:Shissar Elementalist`s Cane}}, {{:Shissar Elementalist's Staff}}, {{:Sword of the Shissar}}, {{:Veldrak's Shortblade}}
 |-
 | [[Nexona]]
 | Fire Resist

@@ -1,6 +1,6 @@
 {
  "source": "eqlwiki.com — |respawn_time on every page in the committed mob catalog",
- "scrapedAt": "2026-12-18",
+ "scrapedAt": "2026-12-19",
  "rows": [
   {
    "key": "a bandit",
@@ -355,6 +355,11 @@
    "page": "A reanimated hand (Lower Guk)",
    "text": "9.5 mins",
    "seconds": 570
+  },
+  {
+   "key": "a reflective soul",
+   "page": "A reflective soul",
+   "text": "?"
   },
   {
    "key": "a ry'gorr messenger",
