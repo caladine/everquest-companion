@@ -3704,15 +3704,22 @@ Laws
   loot, then the fewest steps left. A choice needs the page's words (`questWordedOtherWay`), a heading, or the optional mark with
   an NPC of its own; two unworded sources both stay. A law about the whole graph is tested with `options.everyWay`.
 - A DONE STEP KEEPS ITS OTHER WAYS WHILE FINISHED STEPS ARE SHOWN (owner 2026-12-18, the Warrior Epic done, Hide complete
-  off): `questWayLines(n, brief, keepDone)`, `questWayNotes(g, keepDone)` and the layout's `waysOnDone` take `keepDone` =
+  off): `questWayLines(n, keepDone)` and the layout's `waysOnDone` take `keepDone` =
   Hide complete off (`useWaysOnDone`, QuestWayLines.tsx); the box's height and its lines must read the same flag. With
   Hide complete on, had or done closes the choice (2026-12-16).
-- AN OTHER WAY IS "Alternative: <route>" (`QUEST_ALTERNATIVE`, `routeWords`): the hand-in it ends in with every item
-  (`brief`: "3 items" past two), else its first (the deepest of its own steps) and last step; "(N steps)", "(d of N steps
-  done)". `QuestOtherWay.brief` is the graph box's form. On the graph it is a blue chip (`secondary.main`) UNDER the box's
-  border, in the box's slot: `QuestWayLine.below` marks the chip lines and their losses, `questWayRoom` sizes them
-  (`WAY_CHIP` 20 a chip, `WAY_LINE` 16 a line), the button stops above them (`useWayChipRoom`). List and Tree use the words
-  as a blue link.
+- THE OFFER IS ON THE STEP, "Show alternative option" (owner 2026-12-18, of the steps bar's "4 quest steps hidden: ..."
+  line and its "Show the quest steps" button: "This is confusing it doesn't make sense, just put something on that step that
+  says, show alternative option"). That ruling replaced the 2026-12-16 one ("that is NOT obvious") that put the line there:
+  `QuestNodeWays.note`, `questWayNotes` and `QuestWayNotes` are gone, the "Shortcut: ... / Use the shortcut" form too; never
+  bring a steps-bar line back. The control reads `questAlternativeWords`: "Show alternative option", several "Show
+  alternative options (N)"; one per step (`QuestWayLine` kind `other`, `tip` its hover). Its hover is each way's route
+  (`QuestOtherWay.words`, "Alternative: <route>" by `routeWords`: the hand-in it ends in with every item, else its first,
+  the deepest of its own steps, and last step; "(N steps)", "(d of N steps done)") with the way's loss under it; the loss is
+  no line of its own any more. SEVERAL WAYS CYCLE: `QuestNodeWays.others` start after the way shown in the page's order
+  (`wordsOf`), and a press takes `others[0]`, so presses go round every way and back (Shaman Epic, tested). On the graph it
+  is a blue chip (`secondary.main`) UNDER the box's border, in the box's slot: `QuestWayLine.below` marks it,
+  `questWayRoom` sizes it (`WAY_CHIP` 20 a chip, `WAY_LINE` 16 a line in the box), the button stops above it
+  (`useWayChipRoom`). List, Tree and the side panel show the same words as a blue link.
 - ONE WORD, "OPTIONAL", FOR BOTH (owner 2026-12-18: "to me both are 'optional' you're splitting hairs about what optional
   means just FYI"): the steps a page calls optional and the steps of a way not shown are one switch, "Optional steps (N)",
   N their union (`optionalCount` in questGraphTrim.ts, `QuestWaysPicked.hidden[].own`). On, the whole graph is drawn
