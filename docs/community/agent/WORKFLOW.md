@@ -6,6 +6,27 @@ disagree, RULES.md wins; fix this file.
 
 ## Environment
 
+- **A new PC, from nothing** (owner's laptop, 2026-12-18). Install Node 24 with
+  `winget install --id OpenJS.NodeJS.24 -e` (winget's `OpenJS.NodeJS.LTS` is Node 26 by then) and
+  Rust with `winget install --id Rustlang.Rustup -e`; rustup fetches the pinned toolchain
+  (`engine/rust-toolchain.toml`) on the first cargo run. Windows needs Visual Studio's C++ build
+  tools for cargo. Then `npm ci`, `npm run deps:electron` (`.npmrc` turns install scripts off, so
+  `npm ci` does not fetch Electron), `npm run build:engine` (about 3.5 minutes cold). Close and reopen
+  VS Code so its shells see the new `PATH`. The owner's game logs, character files and both
+  companion settings folders move between PCs as one zip whose README says how to restore it; the
+  copy keeps whichever file is newer, so check the character `.ini` files (a first login on the new
+  PC writes fresh default ones that are newer than the real ones).
+- **Run node tests from the Bash tool, never the PowerShell tool.** Claude Code's PowerShell tool is
+  PowerShell 7, and node started from it hands pwsh 7's `PSModulePath` to every `powershell.exe`
+  (5.1) a test spawns. 5.1 then cannot load `Microsoft.PowerShell.Utility`: `Get-FileHash` is "not
+  recognized" and `tests/devCaches.test.mts` fails its `lock`, `electron` and `config` steps
+  (measured on both of the owner's PCs, 2026-12-18). Git Bash passes only the 5.1 module paths, so
+  the same test passes there. The launcher is unaffected: pwsh corrects the path when it starts
+  `powershell.exe` itself.
+- **A first `npm run lint` with no cache can run out of memory** (`JavaScript heap out of memory`)
+  at Node's default heap (4288 MB on both PCs). Run that first one with
+  `NODE_OPTIONS=--max-old-space-size=8192`, as the release workflow does; once
+  `node_modules/.cache/eslint/` exists, plain `npm run lint` takes seconds.
 - **Node 24 only.** Under Node 22, tsx loads the ESM graph twice: `installSpellDb` writes one copy
   of `src/main/log/rulesets.ts` while the parser reads the other, giving ~252 false failures in
   every spell-DB test. CI pins `node-version: 24`. Never "fix" those tests. With nvm-windows,
