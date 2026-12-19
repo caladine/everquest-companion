@@ -164,6 +164,7 @@ interface Candidate {
   said: string
   zone: ReturnType<typeof resolveZone>
   loc: SuccorEntry['loc']
+  note: string
 }
 
 /** Every zone page's Succor/Evacuate entries, as candidates. */
@@ -193,8 +194,8 @@ function whyLeftOut(c: Candidate, held: ReadonlySet<string>): string | null {
  * first in that order winning; a zone with no numbers is left out and listed.
  */
 export function buildSuccor(pages: Iterable<{ title: string; text: string }>): SuccorBuild {
-  const first: (Candidate & { note: string })[] = []
-  const guide: (Candidate & { note: string })[] = []
+  const first: Candidate[] = []
+  const guide: Candidate[] = []
   for (const { title, text } of pages) {
     first.push(...pageCandidates(title, text))
     if (title === EVAC_TABLE_PAGE) {
