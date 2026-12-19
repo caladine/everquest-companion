@@ -1064,8 +1064,10 @@ where one exists.
   Wood line). Test: `tests/closestPortRoutes.test.mts` (fixture from the default pack's labels; owner-maps check skips
   without the client).
 - SUCCOR POINTS AND PICK DIFFICULTY (fork #42, eekwon, 2026-12-18; requirements/map-improvements.md; branch
-  `succor-points-1218`). Data: the wiki zone pages' `Succor/Evacuate:` infobox row, read from the page cache by
-  `scripts/community/gen-succor-points.mts` into `src/shared/succorPoints.json` (55 zones, 2026-12-18); NEVER a coordinate
+  `succor-points-1218`). Data: the wiki zone pages' `Succor/Evacuate:` infobox row, then (round 3) the Travel Guide's
+  "Evacuate Locations" table for the zones no zone page states (`succor.parseEvacTable`; where both state one the zone page
+  wins, 7 disagree), read from the page cache by `scripts/community/gen-succor-points.mts` into
+  `src/shared/succorPoints.json` (118 zones, 2026-12-18; 55 before the guide); NEVER a coordinate
   the wiki did not write, and the log cannot teach one (no line places a pick: MEASURED.md "Pick Difficulty and the succor
   point"). The numbers are a /loc, Y first: map spot (-second, -first), the ports' rule. A sub-zone label resolves under its
   page's name (Neriak's `''Commons''` is `neriakb`, never the Commonlands). A point the maps refute goes in `succor.ts OFF_MAP`

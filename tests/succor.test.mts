@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { buildSuccor, parseSuccor, succorPointOf, succorSpot, succorStepText, succorWhere, whoName, type SuccorPoint } from '../src/shared/succor'
+import { buildSuccor, parseEvacTable, parseSuccor, succorPointOf, succorSpot, succorStepText, succorWhere, whoName, type SuccorPoint } from '../src/shared/succor'
 import { castUnits, clampMinSave, hopSavingText, landingEstimate, PICK_COST_UNITS, TRICK_MIN_SAVE_UNITS, type SuccorAt, type SuccorTricks } from '../src/shared/routeTime'
 import { SUCCOR_SPELLS, type SuccorSpell } from '../src/shared/succorSpells'
 import { rankLandings, routeLine, tripWhy, walkChain } from '../src/shared/travelRoute'
@@ -206,4 +206,17 @@ test("the player's cutoff is honoured: a trick shows only when it saves at least
   assert.equal(clampMinSave(10000), 600)
   assert.equal(clampMinSave(Number.NaN), 30)
   assert.equal(clampMinSave(44.6), 45)
+})
+
+test("the Travel Guide's Evacuate Locations table fills the zones no zone page states; a zone page wins where both do", () => {
+  const guide = `== Travel ==\n=== Evacuate Locations ===\n{| class="eoTable3"\n|-\n| Antonica || [[Befallen]] || {{Loc | Befallen | -75, 35}} || Zone line to West Commons\n|-\n| Antonica || [[Burning Wood]] || {{Loc | Burning Wood | 1, 2}} || Somewhere else\n|-\n| Velious || [[Crystal Caverns]] || {{Loc | Crystal Caverns | 487, 303}} || [[Eastern Wastes]] zone line\n|}`
+  assert.deepEqual(parseEvacTable(guide)[0], { zone: 'Befallen', loc: [-75, 35], note: 'Zone line to West Commons' })
+  assert.equal(parseEvacTable(guide)[2].note, 'Eastern Wastes zone line', 'a wiki link is flattened')
+  const b = buildSuccor([{ title: 'Travel Guide', text: guide }, { title: 'Burning Wood', text: page('| (-4942, -821, 200) (Zone line to Dreadlands)') }])
+  const byZone = new Map(b.points.map((p) => [p.zone, p]))
+  assert.deepEqual(byZone.get('befallen'), { zone: 'befallen', loc: [-75, 35], note: 'Zone line to West Commons', page: 'Travel Guide' })
+  assert.equal(byZone.get('burningwood')?.page, 'Burning Wood', "the zone page's own row wins")
+  assert.deepEqual(byZone.get('burningwood')?.loc, [-4942, -821, 200])
+  const shipped = succorPointOf('dreadlands')
+  assert.equal(shipped?.page, 'Travel Guide', 'The Dreadlands has a point now, from the guide')
 })

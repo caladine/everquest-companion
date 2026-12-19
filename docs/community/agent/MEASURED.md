@@ -2365,7 +2365,9 @@ DL zoneline").
   Levant take you, 118 zones. Against the zone pages' Succor/Evacuate rows: 48 agree within 150 units, 7 disagree (East
   Commonlands, East Karana, East Freeport, Nektulos Forest, Surefall Glade, The Arena, North Kaladim), and 63 zones the zone
   pages lack are on it: 42 of the 43 classic gaps (all but Neriak Palace), 3 of the 5 Kunark gaps (The Dreadlands, Warslik's
-  Woods, Cabilis West; not Chardok: The Halls of Betrayal or Veksar), and Velious zones. Not shipped yet.
+  Woods, Cabilis West; not Chardok: The Halls of Betrayal or Veksar), and Velious zones. Read as a /loc, 26 of the 31 filled
+  points that name a zone line land within 400 units of it on the owner's maps (Befallen 3, Najena 5, Cabilis West 0).
+  Shipped 2026-12-18 as the second source (zone page first): 118 zones.
 
 What the log adds (the owner's log, archives and `.bak`, Aug 12 to Dec 18):
 - No line states where a pick or a new instance puts you: `/pickzone` prints LOADING and the tiered zone line, `creating
