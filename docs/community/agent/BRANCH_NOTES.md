@@ -4821,8 +4821,11 @@ Traps
   `questEvidence.ts arrivedFrom` over `questEverAcquired.ts otherAcquiredFrom`). Before any Start over nothing changed.
   A held copy set aside reads todo with `evidence.heldBeforeRestart`; the panel and the box's hover say
   `QUEST_HELD_BEFORE_RESTART` ("You started this quest over, so the one you already hold doesn't count: ..."). Graph reuse
-  compares `arrived` per key. Not built: re-adding a done quest to the plan does not start it over (an owner question:
-  Start over clears the hand ticks). The Plane of Sky tab has no Start over; its reward inference is unchanged.
+  compares `arrived` per key. RE-ADDING A DONE QUEST DOES NOT START IT OVER (owner 2026-12-18: "just add it to the plan
+  and they can click that button to restart it manually"): it joins the plan as it stands; the player clicks Start over.
+  BEFORE ANY START OVER, ANY RECEIPT IN THE LOG COUNTS (owner 2026-12-18 left it to the agent: "make a decision and we'll
+  just have to go with it"): the app reads the whole log history, so a trial finished before the quest went on the plan
+  or before the app was installed reads done. The Plane of Sky tab has no Start over; its reward inference is unchanged.
 - {{DELETE}} MARK (owner 2026-12-18, "make sure that we just indicate the same (wiki has this marked for deletion)"):
   every tagged page's row, page and Plan mark read `QUEST_WIKI_DELETED_MARK` "The wiki has this page marked for
   deletion", or `QUEST_GONE_MARK` "No longer in game (the wiki has this page marked for deletion)" when the reason says
