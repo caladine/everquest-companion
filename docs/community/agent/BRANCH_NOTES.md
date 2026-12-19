@@ -4788,14 +4788,21 @@ Traps
   nothing (its steps may be there unread: the Beastlord page's rule reading had 4 of 45).
 - CURRENTLY UNKNOWN IS A STEP (owner 2026-12-18: "sure, for now, ultimately we need wiki updates from users"; was a note
   after the steps): `withCabilisTrialSteps` in the loader (`questData.ts`) appends "Currently Unknown: the wiki doesn't
-  list the steps to <reward> yet. If you know them, add them to the wiki." (kind `other`, `receives` the trial's reward,
-  `end: true`), never written to the pack, so the first pack whose page yields the reward drops it. `end` (QuestStep) makes
-  the step tree's root that step, waiting (an order edge, count 0) on the root `pickRoots` would have chosen or on every
-  piece (`questTreeRoot.ts questEndAfter`), and the root stays as it stands, no builder turn-in (`endStepRoot`). Without
-  `end` a reward-yielding last step split Warrior into two roots and Monk / Shaman got a synthetic turn-in for every
-  shackle. So the trial is open until the reward is held or the box ticked, on the quest page, Plan and overlay alike.
-  The box is an item node: `questText.ts` reads "Currently Unknown" over the words there (`currentlyUnknownRest`), not the
-  reward's sources. Trap: `questStepTree.ts` sits at its 440-line ceiling; `endTree` moved to `questTreeRoot.ts`.
+  list the steps to <reward> yet. If you know them, add them to the wiki." (kind `other`, `role: 'action'` or the prose
+  fold drops it, `end: { reward, after }`), never written to the pack, so the first pack whose page yields the reward drops
+  it. `end` makes the step tree's root that step, waiting (an order edge, count 0) on the root `pickRoots` would have
+  chosen or on every piece (`questTreeRoot.ts questEndAfter`), the root left as it stands, no builder turn-in
+  (`endStepRoot`). Without it Warrior split into two roots and Monk / Shaman got a synthetic turn-in for every shackle.
+- LAW, A TRIAL ENDS ON A RECEIPT, NEVER ON POSSESSION (owner 2026-12-18: "If they get the final reward then yeah consider it
+  done. Someone could do a quest twice to get a 2nd item for a pet, so possession doesn't mean their current quest
+  adventure is complete always, just be careful"): the end step yields no item; `questState.ts endVerdict` marks it done
+  only when the log shows `end.reward` RECEIVED (its newest loot, or `QuestEvidence.given`, the newest
+  `You have been given:` from progression's arrivals, `givenFrom`) after `end.after` (the page's last listed reward before
+  the unknown part) was received and after the quest's Start over; or by a tick. `end.after` never seen in the log: not
+  done (tick it). `questGraphReuse.ts` compares both rewards' receipts. Graph box: "Step missing from wiki" over the reward
+  (`STEP_MISSING_FROM_WIKI`, owner: "Step missing from wiki seems good no?"); hover, panel and list keep the sentence; the
+  panel's line says what ticks it. Line ceilings: `stepMarks` / `stepMarkFields` moved to `questTemplate.ts`, `endTree`
+  to `questTreeRoot.ts`.
 - {{DELETE}} MARK (owner 2026-12-18, "make sure that we just indicate the same (wiki has this marked for deletion)"):
   every tagged page's row, page and Plan mark read `QUEST_WIKI_DELETED_MARK` "The wiki has this page marked for
   deletion", or `QUEST_GONE_MARK` "No longer in game (the wiki has this page marked for deletion)" when the reason says
