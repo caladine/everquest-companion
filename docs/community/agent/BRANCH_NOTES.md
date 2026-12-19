@@ -10610,8 +10610,11 @@ performance". Every-30-minutes was turned down: it delays a rare con reaching th
     adding the new one before removing the old.
   - With no character known there is no picker (the bold classes as before): a pin written as `'*'` would be the
     every-character fallback, and `follow()` on a named character could not remove it.
-  - Not moved by it: your own board's plan beside the wanted focus card (`spentByYou`, the Character tab's, on the
-    detected loadout), and the hover "Loadout seen" time, which is detection's.
+  - Your own exaltation plan, read beside the wanted focus card so an exaltation it puts in your gear is not offered to
+    the pet (`spentByYou`), follows the hand-set classes on the Pet Den too (owner, 2026-12-18: "make your best guess for
+    a human user trying to track all this noise": one set of classes per screen). `useSocketAdvice`'s optional
+    `loadoutHere`; the Character tab passes none and stays on the detected loadout. Only the hover "Loadout seen" time
+    stays detection's.
   - E2E TRAP (2026-12-18, open): `pets-tab` left the class picker focused after emptying it, and four steps later
     (links out and back, Best in slot, Exaltations) the wish card's era chip hung on its click (Playwright "performing
     click action", 15 s); main_community passed the same spec. Clicking the era chip right after emptying the picker,
@@ -10718,12 +10721,16 @@ performance". Every-30-minutes was turned down: it delays a rare con reaching th
   when it opens, when a new check lands and on window focus; it never polls the meter. A pet is named
   only once it is claimed (`/pet leader`, a Master tell, a pet buff landing). `combat/mod.rs` sits at
   its factoring ceiling, so the snapshot field is put by `ownpets::put_own_pets` in one line.
-- **LORE IS PER HOLDER** (owner's game fact, 2026-12-18: "lore pertains to the player and pet seperately, each can
-  contain a single lore item themselves"). The pet may wear a Lore item (Celestial Fists) while you wear or hold one too.
-  The pet's limit is one copy on the pet (`petPlan` `canPlace` over the pet's own picks, `petSheet` `canDouble`, one
-  copy in the Best in slot pool); nothing on the tab refuses or warns on a Lore item because you hold one (checked
-  2026-12-18; test petPlan "LORE IS PER HOLDER"). Not built, a consequence: the bag readout needs the pet's items in
-  YOUR bag, and you cannot take the pet's copy of a Lore item you already hold, so it stays in the readout's `missing`.
+- **LORE LIMITS WHAT IS EQUIPPED, PER WEARER, NOT WHAT IS HELD** (owner's game fact, corrected 2026-12-18: "a player
+  can have 1000 copies of a lore item, they just can't equip more than 1 on their character, and separately only 1 on
+  the pet. 2 equipped total between the pet and player"). The items are "Lore Equipped" in the item data. So: one copy
+  worn by you, one by the pet, any number held. Every Lore reader in the app is an equip limit within ONE wearer's set
+  (checked 2026-12-18, branch `pets-3-1218`): `petPlan` `canPlace` / `pairMoves` and `petSheet` `canDouble` (the pet's
+  own set); `bisSheet` `copiesOf` and `takenElsewhere`, `bisLocks` `withLock` (your Best in slot sheet); `planOwned`
+  `advisableRow` (a spare Lore copy is not advised for your other ear, wrist or finger: you cannot wear two). None
+  counts what you hold, none counts your worn copy against the pet's, and the bag readout has no Lore rule (a player
+  can take the pet's copy into a bag beside their own). The rest only tag or colour (`BisCells`, `PetsBis`,
+  `KnowledgeBadge`, toasts, the junk rule). Tests: petPlan "LORE LIMITS WHAT IS EQUIPPED".
 - **Pets is "(beta)"** in the nav (`BETA_VIEWS`, owner 2026-12-04).
 - **TRAP, fixed 2026-12-04 (owner: "WORSE pet damage"): never pick an item alone before the set.** Worn
   haste does not stack, so a weapon's haste is worth nothing beside a hastier belt; the first plan chose
