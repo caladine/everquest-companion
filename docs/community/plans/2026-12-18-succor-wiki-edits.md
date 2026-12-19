@@ -43,7 +43,7 @@ The walk north (the app's zone map): Surefall Glade, Qeynos Hills, Blackburrow, 
 
 Closest port: worked out with the app's own Closest port routes (`main/zonePorts`, `shared/zoneTravel`, `shared/travelRoute`,
 `shared/routeTime`) on your map packs and client spell file, over the rituals in your spellbook export of 2026-12-17
-(`Drywrought_oggok-WAR-Spellbook.txt`, every loadout's rituals); item ports left out; times at run speed (39/s), none where a
+(the owner's spellbook export, every loadout's rituals); item ports left out; times at run speed (39/s), none where a
 zone line on the way is not placed on its map. For Halas the app's quickest is Timorous Deep's portal room, not the walk above.
 
 | # | Zone | Why | Zone page says | Travel Guide says | Closest port | Your /loc |
