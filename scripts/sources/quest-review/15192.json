@@ -1,12 +1,14 @@
 {
-  "by": "ai",
-  "models": [
-    "haiku",
-    "sonnet"
-  ],
-  "note": "Page says Vygan gives you the partisan's pike for 'your note' (Partisan's Pike is a receipt, not a hand-in); the parser read it as given. Walkthrough steps are in prose. Champion section (changed 2026-12-19) names the sealed note and Sealed Message differently and says Legionnaire Crown Plans where Vygan gives Champion Crown Plans; kept as written.",
+  "by": "owner",
+  "note": "The page's Related Quests says \"[[Geozite Tool Quest]] results in the [[Geozite Tool]], needed for Pike #2 and onwards\", and every forge from the Footman's Pike on takes the Geozite Tool (\"obtained by a quest from Drill Master Vygan\"). The AI re-read of 2026-12-13 (revision 204347) kept only Iksar Penance as a prerequisite and dropped the Geozite Tool Quest the earlier reading had (owner, 2026-12-15: \"if we are missing a prereq that's supposed to be there yes fix it\"). The rest is that AI override as it was. The first section says 'Hand in your note' but names no note item. The Crusader Zixo steps say the book comes from the Toilmaster and that a combined bag is turned in, but neither item is named. Iksar Penance is needed only if you did not start as an Iksar Warrior. The final forge gives its trivial as '170?', which is unsure. The Mancatcher Crown is written three ways: a Mancatcher Crown (bought), A Raw Mancatcher Crown (forged), and Legionnaire Mancatcher Crown (final forge). A note under Trooper's Pike says the clue that leads to asking Drill Master Kyg about Footman Moglok is missing. 2026-12-15 delta: the wiki made Iksar Penance a redirect to The Penance (rev 206990, \"Redirect to [[The Penance]]\"; The Penance now carries its Checklist), so the page's [[Iksar Penance]] prerequisite is The Penance.",
   "override": {
     "handIns": [
+      {
+        "item": "Partisan's Pike"
+      },
+      {
+        "item": "Ragged Book"
+      },
       {
         "item": "Iksar Head"
       },
@@ -14,13 +16,13 @@
         "item": "Froglok Escort Fife"
       },
       {
-        "item": "Partisan Pike"
+        "item": "Militia Pike"
       },
       {
         "item": "Full Footman's Pack"
       },
       {
-        "item": "Militia Pike"
+        "item": "A Sealed Note"
       },
       {
         "item": "An Emerald"
@@ -35,44 +37,36 @@
         "item": "Footman's Pike"
       },
       {
-        "item": "A Sealed Note"
-      },
-      {
         "item": "A Froglok Head"
       },
       {
         "item": "Froglok Head"
       },
       {
+        "item": "A Froglok Head"
+      },
+      {
         "item": "Soldier's Pike"
       },
       {
+        "item": "Trooper's Pike"
+      },
+      {
         "item": "Four Sarnak Heads"
+      },
+      {
+        "item": "Legionnaire Recommendation"
       },
       {
         "item": "Four Warbeads"
       },
       {
         "item": "Four Crushed Shields"
-      },
-      {
-        "item": "Legionnaire Recommendation"
-      },
-      {
-        "item": "Trooper's Pike"
-      },
-      {
-        "item": "Illegible Message"
-      },
-      {
-        "item": "Drix's Satchel"
-      },
-      {
-        "item": "Sealed Message"
-      },
-      {
-        "item": "Legionnaire's Mancatcher"
       }
+    ],
+    "prereqQuests": [
+      "The Penance",
+      "Geozite Tool Quest"
     ],
     "steps": [
       {
@@ -109,36 +103,44 @@
         "text": "Hand in your note to Drill Master Vygan"
       },
       {
-        "id": "ed3d5935",
+        "id": "cef5a72e",
         "kind": "talk",
-        "note": "he will ask if you lost your pike",
+        "note": "if you did not start as an Iksar Warrior",
         "npc": "Crusader Zixo",
+        "optional": true,
         "order": 1,
         "part": "Partisan's Pike (#0)",
         "receives": [
           "Ragged Book"
         ],
         "say": "Yes",
-        "text": "Say 'Yes' to Crusader Zixo"
+        "text": "Say 'Yes' to Crusader Zixo to get the Ragged Book"
       },
       {
         "id": "994711c1",
         "kind": "talk",
         "npc": "Toilmaster",
+        "optional": true,
         "order": 2,
         "part": "Partisan's Pike (#0)",
         "text": "Fill and combine your bag from the Toilmaster"
       },
       {
-        "id": "5b862c8c",
+        "gives": [
+          {
+            "item": "Ragged Book"
+          }
+        ],
+        "id": "e188741f",
         "kind": "give",
         "npc": "Crusader Zixo",
+        "optional": true,
         "order": 3,
         "part": "Partisan's Pike (#0)",
         "receives": [
           "Partisan's Pack"
         ],
-        "text": "Turn in the book and the combined bag to Crusader Zixo"
+        "text": "Turn in the Ragged Book and the combined bag to Crusader Zixo"
       },
       {
         "id": "f3216208",
@@ -164,27 +166,25 @@
         "zone": "Swamp of No Hope"
       },
       {
-        "id": "ba166fe1",
+        "id": "b87f1583",
         "kind": "talk",
-        "note": "the bakers near the bank",
         "npc": "Klok Unlar",
         "order": 6,
         "part": "Militia's Pike (#1)",
         "say": "What bixie berry pie?",
-        "text": "Ask Klok Unlar about the bixie berry pie",
+        "text": "Talk to Klok Unlar about the bixie berry pie",
         "zone": "East Cabilis"
       },
       {
-        "id": "e02fbb67",
+        "id": "261c5e98",
         "kind": "kill",
-        "note": "just outside the Klok's shop",
         "npc": "Bugrin the Gatherer",
         "order": 7,
         "part": "Militia's Pike (#1)",
         "receives": [
           "Iksar Head"
         ],
-        "text": "Kill Bugrin the Gatherer",
+        "text": "Kill Bugrin the Gatherer just outside the Klok's shop",
         "warn": "he will try to run away (very quickly)",
         "zone": "East Cabilis"
       },
@@ -219,7 +219,7 @@
             "item": "Froglok Escort Fife"
           },
           {
-            "item": "Partisan Pike"
+            "item": "Partisan's Pike"
           }
         ],
         "id": "b33f3535",
@@ -244,29 +244,29 @@
         "text": "Say 'I will slay many beasts' to Drill Master Kyg"
       },
       {
-        "id": "097dac78",
+        "id": "3a7377fe",
         "kind": "kill",
-        "note": "found near the middle of the Swamp of No Hope",
+        "note": "about one out of four will have the javelin",
         "npc": "a froglok bounder",
         "order": 10,
         "part": "Footman's Pike (#2)",
         "receives": [
           "Froglok Bounder Javelin"
         ],
-        "text": "Kill a froglok bounder",
+        "text": "Kill a froglok bounder for its javelin",
         "zone": "Swamp of No Hope"
       },
       {
-        "id": "1a66b551",
+        "id": "bc323366",
         "kind": "kill",
-        "note": "found in the middle of the valley leading to the lake",
+        "note": "about one out of four will have the javelin",
         "npc": "a goblin hunter",
         "order": 11,
         "part": "Footman's Pike (#2)",
         "receives": [
           "Goblin Hunter Javelin"
         ],
-        "text": "Kill a goblin hunter",
+        "text": "Kill a goblin hunter for its javelin",
         "zone": "Lake of Ill Omen"
       },
       {
@@ -277,10 +277,10 @@
             "item": "Footman's Pack"
           },
           {
-            "item": "Goblin Hunter Javelin"
+            "item": "Froglok Bounder Javelin"
           },
           {
-            "item": "Froglok Bounder Javelin"
+            "item": "Goblin Hunter Javelin"
           }
         ],
         "order": 12,
@@ -321,7 +321,7 @@
             "item": "Militia Pike"
           }
         ],
-        "id": "088523c3",
+        "id": "607038d3",
         "kind": "give",
         "npc": "Drill Master Kyg",
         "order": 13,
@@ -329,7 +329,7 @@
         "receives": [
           "Footman Head Plans"
         ],
-        "text": "Hand in your Full Footman's Pack and Militia Pike to Drill Master Kyg"
+        "text": "Hand the Full Footman's Pack and your Militia Pike to Drill Master Kyg"
       },
       {
         "id": "4919f986",
@@ -348,22 +348,7 @@
         "note": "outside the fort near the forge",
         "npc": "Weaponsmith Grugl",
         "order": 14,
-        "text": "Buy Raw Pike Head",
-        "zone": "East Cabilis"
-      },
-      {
-        "id": "60d5ce79",
-        "kind": "get",
-        "needs": [
-          {
-            "item": "Petrified Redwood"
-          }
-        ],
-        "note": "or dropped from succulents in The Overthere",
-        "order": 15,
-        "part": "Footman's Pike (#2)",
-        "text": "Forage a Petrified Redwood",
-        "zone": "Warslik's Woods"
+        "text": "Buy Raw Pike Head"
       },
       {
         "id": "f546417c",
@@ -383,7 +368,7 @@
           }
         ],
         "note": "blacksmithing, 15 trivial",
-        "order": 16,
+        "order": 15,
         "part": "Footman's Pike (#2)",
         "receives": [
           "Footman's Pike Head"
@@ -391,7 +376,7 @@
         "text": "Combine the Raw Pike Head, Footman Head Plans, Petrified Redwood and Geozite Tool in a forge"
       },
       {
-        "id": "11e43107",
+        "id": "b6cb2354",
         "kind": "craft",
         "needs": [
           {
@@ -405,47 +390,46 @@
           }
         ],
         "note": "trivial is 21",
-        "order": 17,
+        "order": 16,
         "part": "Footman's Pike (#2)",
         "receives": [
           "Footman's Pike"
         ],
-        "text": "Combine the Iron Rod, Forging Hammer and Footman's Pike Head in the forge"
+        "text": "Combine the Iron Rod, Forging Hammer and Footman's Pike Head in a forge"
       },
       {
         "id": "20934211",
         "kind": "talk",
         "npc": "War Baron Eator",
-        "order": 18,
+        "order": 17,
         "part": "Soldier's Pike (#3)",
         "say": "What memory of Sebilis?",
-        "text": "Ask War Baron Eator about the Memory of Sebilis",
-        "zone": "East Cabilis"
+        "text": "Ask War Baron Eator about the memory of Sebilis"
       },
       {
         "id": "5e13a408",
         "kind": "talk",
-        "note": "in the Tink and Babble in East Cabilis",
+        "note": "in the Tink and Babble",
         "npc": "Klok Poklon",
-        "order": 19,
+        "order": 18,
         "part": "Soldier's Pike (#3)",
         "say": "What memory of Sebilis?",
-        "text": "Ask Klok Poklon about the Memory of Sebilis",
+        "text": "Ask Klok Poklon about the memory of Sebilis",
         "zone": "East Cabilis"
       },
       {
-        "id": "f9ed730e",
+        "id": "487e2f2f",
         "kind": "kill",
         "note": "Each different spawn drops a different item",
         "npc": "thick boned skeleton",
-        "order": 20,
+        "order": 19,
         "part": "Soldier's Pike (#3)",
         "receives": [
           "An Emerald",
           "A Sapphire",
           "Thick Iksar Skull"
         ],
-        "text": "Kill a thick boned skeleton",
+        "text": "Kill thick boned skeletons",
         "zone": "Kurn's Tower"
       },
       {
@@ -459,7 +443,8 @@
             "item": "Forging Hammer"
           }
         ],
-        "order": 21,
+        "note": "identifies as 'The Blood of Sebilis'",
+        "order": 20,
         "part": "Soldier's Pike (#3)",
         "receives": [
           "A Ruby"
@@ -503,19 +488,19 @@
             "item": "Footman's Pike"
           }
         ],
-        "id": "c9fc7519",
+        "id": "5a49925e",
         "kind": "give",
         "npc": "War Baron Eator",
-        "order": 22,
+        "order": 21,
         "part": "Soldier's Pike (#3)",
         "receives": [
           "Soldier Head Plans"
         ],
-        "text": "Hand in An Emerald, A Ruby, A Sapphire and Footman's Pike to War Baron Eator",
+        "text": "Hand An Emerald, A Ruby, A Sapphire and your Footman's Pike to War Baron Eator",
         "zone": "East Cabilis"
       },
       {
-        "id": "08b9cfd5",
+        "id": "1dfcdb83",
         "kind": "buy",
         "needs": [
           {
@@ -528,32 +513,19 @@
             "item": "Iron Rod"
           }
         ],
+        "note": "outside the fort",
         "npc": "Weaponsmith Grugl",
-        "order": 23,
+        "order": 22,
         "part": "Soldier's Pike (#3)",
-        "text": "Buy a Raw Pike Head, Forging Hammer and an Iron Rod from Weaponsmith Grugl",
+        "text": "Buy a Raw Pike Head, Forging Hammer and an Iron Rod",
         "zone": "East Cabilis"
       },
       {
-        "id": "d3479c5f",
-        "kind": "get",
-        "needs": [
-          {
-            "item": "Gold Nugget"
-          }
-        ],
-        "note": "there are two, you want the one that identifies as \"Frontier Fool's Gold",
-        "order": 24,
-        "part": "Soldier's Pike (#3)",
-        "text": "Forage a Gold Nugget",
-        "zone": "Frontier Mountains"
-      },
-      {
-        "id": "f99e50d5",
+        "id": "ce8e1957",
         "kind": "craft",
         "needs": [
           {
-            "item": "Raw Pike Head"
+            "item": "A Raw Pike Head"
           },
           {
             "item": "Soldier Head Plans"
@@ -565,16 +537,16 @@
             "item": "Geozite Tool"
           }
         ],
-        "note": "blacksmithing, 15 trivial",
-        "order": 25,
+        "note": "you want the one that identifies as 'Frontier Fool's Gold'",
+        "order": 23,
         "part": "Soldier's Pike (#3)",
         "receives": [
           "Soldier's Pike Head"
         ],
-        "text": "Combine the Raw Pike Head, Soldier Head Plans, Gold Nugget and Geozite Tool in a forge"
+        "text": "Combine A Raw Pike Head, Soldier Head Plans, Gold Nugget and Geozite Tool in a forge"
       },
       {
-        "id": "2ae8ce1d",
+        "id": "05a30e7d",
         "kind": "craft",
         "needs": [
           {
@@ -588,31 +560,40 @@
           }
         ],
         "note": "trivial is under 63",
-        "order": 26,
+        "order": 24,
         "part": "Soldier's Pike (#3)",
         "receives": [
           "Soldier's Pike"
         ],
-        "text": "Combine the Iron Rod, Forging Hammer and Soldier's Pike Head in the forge"
+        "text": "Combine an Iron Rod, Forging Hammer and Soldier's Pike Head in a forge"
+      },
+      {
+        "id": "ea7a825a",
+        "kind": "talk",
+        "npc": "Drill Master Kyg",
+        "order": 25,
+        "part": "Trooper's Pike (#4)",
+        "say": "What about Footman Moglok?",
+        "text": "Ask Drill Master Kyg about Footman Moglok",
+        "zone": "East Cabilis"
       },
       {
         "id": "c1f4ca78",
         "kind": "talk",
         "npc": "Drill Master Kyg",
-        "order": 27,
+        "order": 26,
         "receives": [
           "A Sealed Note"
         ],
         "say": "I will assist Warlord Hikyg",
-        "text": "Say \"I will assist Warlord Hikyg\" to Drill Master Kyg",
-        "zone": "East Cabilis"
+        "text": "Say \"I will assist Warlord Hikyg\" to Drill Master Kyg"
       },
       {
         "id": "7dd2df61",
         "kind": "talk",
         "note": "sitting in a corner of one of the buildings near the East Cabilis zone",
         "npc": "Footman Moglok",
-        "order": 28,
+        "order": 27,
         "part": "Trooper's Pike (#4)",
         "text": "Find Footman Moglok",
         "zone": "Swamp of No Hope"
@@ -625,9 +606,8 @@
         ],
         "id": "9dea33d0",
         "kind": "give",
-        "note": "identifies as \"Head of Narsh\"",
         "npc": "Footman Moglok",
-        "order": 29,
+        "order": 28,
         "part": "Trooper's Pike (#4)",
         "receives": [
           "A Froglok Head"
@@ -637,29 +617,27 @@
       {
         "id": "60666163",
         "kind": "kill",
-        "note": "There are two static spawns there. The one to the West is always a \"froglok outlander\"",
+        "note": "the static spawn to the West, near the waterfall to the Trakanon's Teeth zoneline",
         "npc": "a froglok outlander",
-        "order": 30,
+        "order": 29,
         "part": "Trooper's Pike (#4)",
         "receives": [
-          "Froglok Head",
-          "Innothule Mushroom"
+          "Froglok Head"
         ],
         "text": "Kill the froglok outlander to the West",
         "zone": "Swamp of No Hope"
       },
       {
-        "id": "9ce8b1c2",
+        "id": "a205a830",
         "kind": "kill",
-        "note": "killing the PH gives you negative \"Frogloks of Guk\" faction",
+        "note": "rare spawn next to the Head of Barsh outlander; also in Innothule Swamp and Upper Guk",
         "npc": "a froglok outlander",
-        "order": 31,
+        "order": 30,
         "part": "Trooper's Pike (#4)",
         "receives": [
-          "A Froglok Head",
-          "Ornate Tin Box"
+          "A Froglok Head"
         ],
-        "text": "Kill the rare froglok outlander for the third head",
+        "text": "Kill the rare froglok outlander",
         "zone": "Swamp of No Hope"
       },
       {
@@ -693,22 +671,24 @@
             "item": "Froglok Head"
           },
           {
+            "item": "A Froglok Head"
+          },
+          {
             "item": "Soldier's Pike"
           }
         ],
         "id": "0f8eb313",
         "kind": "give",
         "npc": "Warlord Hikyg",
-        "order": 32,
+        "order": 31,
         "part": "Trooper's Pike (#4)",
         "receives": [
           "Trooper Head Plans"
         ],
-        "text": "Turn in the three heads and your Soldier's Pike to Warlord Hikyg",
-        "zone": "Swamp of No Hope"
+        "text": "Turn in the three heads and your Soldier's Pike to Warlord Hikyg"
       },
       {
-        "id": "c6c6a83b",
+        "id": "0ebb8a92",
         "kind": "buy",
         "needs": [
           {
@@ -722,31 +702,17 @@
           }
         ],
         "npc": "Weaponsmith Grugl",
-        "order": 33,
+        "order": 32,
         "part": "Trooper's Pike (#4)",
-        "text": "Buy a Raw Pike Head, Forging Hammer and an Iron Rod from Weaponsmith Grugl",
+        "text": "Buy a Raw Pike Head, Forging Hammer and an Iron Rod",
         "zone": "East Cabilis"
       },
       {
-        "id": "acbd8a34",
-        "kind": "get",
-        "needs": [
-          {
-            "item": "Radiant Meteorite"
-          }
-        ],
-        "note": "tradeable",
-        "order": 34,
-        "part": "Trooper's Pike (#4)",
-        "text": "Forage a Radiant Meteorite",
-        "zone": "Burning Woods"
-      },
-      {
-        "id": "3daf7e48",
+        "id": "4d47cc29",
         "kind": "craft",
         "needs": [
           {
-            "item": "Raw Pike Head"
+            "item": "A Raw Pike Head"
           },
           {
             "item": "Trooper Head Plans"
@@ -759,15 +725,15 @@
           }
         ],
         "note": "blacksmithing, 15 trivial",
-        "order": 35,
+        "order": 33,
         "part": "Trooper's Pike (#4)",
         "receives": [
           "Trooper's Pike Head"
         ],
-        "text": "Combine the Raw Pike Head, Trooper Head Plans, Radiant Meteorite and Geozite Tool in a forge"
+        "text": "Combine A Raw Pike Head, Trooper Head Plans, Radiant Meteorite and Geozite Tool in a forge"
       },
       {
-        "id": "8675deaf",
+        "id": "cad1fb1f",
         "kind": "craft",
         "needs": [
           {
@@ -781,18 +747,18 @@
           }
         ],
         "note": "trivial at 74, not trivial at 63 blacksmithing",
-        "order": 36,
+        "order": 34,
         "part": "Trooper's Pike (#4)",
         "receives": [
           "Trooper's Pike"
         ],
-        "text": "Combine the Iron Rod, Forging Hammer and Trooper's Pike Head in the forge"
+        "text": "Combine an Iron Rod, Forging Hammer and Trooper's Pike Head in a forge"
       },
       {
         "id": "ea86f9a3",
         "kind": "talk",
         "npc": "War Baron Eator",
-        "order": 37,
+        "order": 35,
         "part": "Legionnaire's Mancatcher (#5)",
         "say": "I am a brave trooper of the empire",
         "text": "Say 'I am a brave trooper of the empire' to War Baron Eator",
@@ -802,7 +768,7 @@
         "id": "ff1812d7",
         "kind": "talk",
         "npc": "Warlord Geot",
-        "order": 38,
+        "order": 36,
         "part": "Legionnaire's Mancatcher (#5)",
         "receives": [
           "Lake Garrison Pack"
@@ -815,7 +781,7 @@
         "id": "f2d995cb",
         "kind": "kill",
         "npc": "a Sarnak legionnaire",
-        "order": 39,
+        "order": 37,
         "receives": [
           "Tattooed Sarnak Head"
         ],
@@ -832,7 +798,7 @@
             "item": "Tattooed Sarnak Head"
           }
         ],
-        "order": 40,
+        "order": 38,
         "part": "Legionnaire's Mancatcher (#5)",
         "receives": [
           "Four Sarnak Heads"
@@ -867,22 +833,21 @@
             "item": "Four Sarnak Heads"
           }
         ],
-        "id": "4882b7d9",
+        "id": "c4498f2c",
         "kind": "give",
-        "note": "identifies as \"Lake Garrison\"",
         "npc": "Warlord Geot",
-        "order": 41,
+        "order": 39,
         "part": "Legionnaire's Mancatcher (#5)",
         "receives": [
           "Legionnaire Recommendation"
         ],
-        "text": "Hand in Four Sarnak Heads to Warlord Geot"
+        "text": "Hand the Four Sarnak Heads to Warlord Geot"
       },
       {
         "id": "8709e3ae",
         "kind": "talk",
         "npc": "Warlord Vyzer",
-        "order": 42,
+        "order": 40,
         "part": "Legionnaire's Mancatcher (#5)",
         "receives": [
           "Woods Garrison Pack"
@@ -894,9 +859,9 @@
       {
         "id": "0c64fdde",
         "kind": "kill",
-        "note": "in either the Lake of Ill Omen or Warslik's Woods",
+        "note": "also in Warslik's Woods",
         "npc": "goblin warlord",
-        "order": 43,
+        "order": 41,
         "receives": [
           "Goblin Warlord Warbeads"
         ],
@@ -914,7 +879,7 @@
             "item": "Goblin Warlord Warbeads"
           }
         ],
-        "order": 44,
+        "order": 42,
         "part": "Legionnaire's Mancatcher (#5)",
         "receives": [
           "Four Warbeads"
@@ -949,22 +914,21 @@
             "item": "Four Warbeads"
           }
         ],
-        "id": "28188a68",
+        "id": "07a69425",
         "kind": "give",
-        "note": "identifies as \"Woods Garrison\"",
         "npc": "Warlord Vyzer",
-        "order": 45,
+        "order": 43,
         "part": "Legionnaire's Mancatcher (#5)",
         "receives": [
           "Legionnaire Recommendation"
         ],
-        "text": "Hand in Four Warbeads to Warlord Vyzer"
+        "text": "Hand the Four Warbeads to Warlord Vyzer"
       },
       {
         "id": "533d73d7",
         "kind": "talk",
         "npc": "Warlord Hikyg",
-        "order": 46,
+        "order": 44,
         "part": "Legionnaire's Mancatcher (#5)",
         "receives": [
           "Swamp Garrison Pack"
@@ -978,7 +942,7 @@
         "kind": "kill",
         "note": "They only spawn in Krup, the frog city, and are a fairly rare spawn",
         "npc": "froglok krup guard",
-        "order": 47,
+        "order": 45,
         "receives": [
           "Krup Warrior Guard"
         ],
@@ -996,7 +960,7 @@
             "item": "Krup Warrior Guard"
           }
         ],
-        "order": 48,
+        "order": 46,
         "part": "Legionnaire's Mancatcher (#5)",
         "receives": [
           "Four Crushed Shields"
@@ -1031,16 +995,15 @@
             "item": "Four Crushed Shields"
           }
         ],
-        "id": "73e7dba2",
+        "id": "d31d31e6",
         "kind": "give",
-        "note": "identifies as \"Swamp Garrison\"",
         "npc": "Warlord Hikyg",
-        "order": 49,
+        "order": 47,
         "part": "Legionnaire's Mancatcher (#5)",
         "receives": [
           "Legionnaire Recommendation"
         ],
-        "text": "Hand in Four Crushed Shields to Warlord Hikyg"
+        "text": "Hand the Four Crushed Shields to Warlord Hikyg"
       },
       {
         "factions": [
@@ -1073,15 +1036,16 @@
             "item": "Trooper's Pike"
           }
         ],
-        "id": "f7109171",
+        "id": "affd8bbb",
         "kind": "give",
         "npc": "War Baron Eator",
-        "order": 50,
+        "order": 48,
         "part": "Legionnaire's Mancatcher (#5)",
         "receives": [
           "Legionnaire Crown Plans"
         ],
-        "text": "Turn in the three recommendations and your Trooper's Pike to War Baron Eator"
+        "text": "Turn in the three Legionnaire Recommendations and your Trooper's Pike to War Baron Eator",
+        "zone": "East Cabilis"
       },
       {
         "id": "0b4e4372",
@@ -1098,7 +1062,7 @@
           }
         ],
         "npc": "Weaponsmith Grugl",
-        "order": 51,
+        "order": 49,
         "text": "Buy Mancatcher Crown",
         "zone": "East Cabilis"
       },
@@ -1110,9 +1074,9 @@
             "item": "Peridot"
           }
         ],
-        "order": 52,
-        "text": "Buy Peridot",
-        "zone": "East Cabilis"
+        "note": "from the gem merchants near the bank",
+        "order": 50,
+        "text": "Buy Peridot"
       },
       {
         "id": "9ad8ff41",
@@ -1132,7 +1096,7 @@
           }
         ],
         "note": "blacksmithing, 15 trivial",
-        "order": 53,
+        "order": 51,
         "part": "Legionnaire's Mancatcher (#5)",
         "receives": [
           "Legionnaire's Mancatcher Crown"
@@ -1140,1435 +1104,7 @@
         "text": "Combine A Raw Mancatcher Crown, Legionnaire Crown Plans, Peridot and Geozite Tool in a forge"
       },
       {
-        "id": "e85830a1",
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Steel Rod"
-          },
-          {
-            "item": "Forging Hammer"
-          },
-          {
-            "item": "Legionnaire's Mancatcher Crown"
-          }
-        ],
-        "note": "blacksmithing, 170? trivial",
-        "order": 54,
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Legionnaire's Mancatcher"
-        ],
-        "text": "Combine Steel Rod, Forging Hammer and Legionnaire's Mancatcher Crown in the forge"
-      },
-      {
-        "id": "d903b01d",
-        "kind": "talk",
-        "note": "at the top of Fortress Talishan",
-        "npc": "Drill Master Vygan",
-        "order": 55,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "say": "I am a true warrior of the legion.",
-        "text": "Say 'I am a true warrior of the legion.' to Drill Master Vygan",
-        "zone": "Cabilis"
-      },
-      {
-        "id": "eed501d2",
-        "kind": "talk",
-        "npc": "Drill Master Vygan",
-        "order": 56,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Book of Bindings"
-        ],
-        "say": "I am a legionnaire.",
-        "text": "Say 'I am a legionnaire.' to Drill Master Vygan",
-        "zone": "Cabilis"
-      },
-      {
-        "id": "5dda3d20",
-        "kind": "kill",
-        "note": "(Lore: Top Right)",
-        "npc": "A Goblin Messenger",
-        "order": 57,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "An Unfinished Note"
-        ],
-        "text": "Kill A Goblin Messenger",
-        "zone": "Warslik's Woods"
-      },
-      {
-        "id": "609dcd67",
-        "kind": "kill",
-        "note": "(Lore: Top Left)",
-        "npc": "A Sarnak Messenger",
-        "order": 58,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "An Unfinished Note"
-        ],
-        "text": "Kill A Sarnak Messenger",
-        "zone": "The Overthere"
-      },
-      {
-        "id": "5dda3d20-2",
-        "kind": "kill",
-        "note": "(Lore: Bottom Right)",
-        "npc": "A Goblin Messenger",
-        "order": 59,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "An Unfinished Note"
-        ],
-        "text": "Kill A Goblin Messenger",
-        "zone": "Frontier Mountains"
-      },
-      {
-        "id": "609dcd67-2",
-        "kind": "kill",
-        "note": "(Lore: Bottom Left)",
-        "npc": "A Sarnak Messenger",
-        "order": 60,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "An Unfinished Note"
-        ],
-        "text": "Kill A Sarnak Messenger",
-        "zone": "Lake of Ill Omen"
-      },
-      {
-        "id": "b5c0a97e",
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Book of Bindings"
-          },
-          {
-            "count": 4,
-            "item": "An Unfinished Note"
-          }
-        ],
-        "order": 61,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Illegible Message"
-        ],
-        "text": "Combine the four pieces in the Book of Bindings"
-      },
-      {
-        "gives": [
-          {
-            "item": "Illegible Message"
-          }
-        ],
-        "id": "961e77e3",
-        "kind": "give",
-        "npc": "Drill Master Vygan",
-        "order": 62,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "text": "Give the Illegible Message to Drill Master Vygan"
-      },
-      {
-        "id": "aca2a880",
-        "kind": "give",
-        "note": "on patrol at the small ruins north of the pit",
-        "npc": "Trooper Drix",
-        "order": 63,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "text": "Give the note to Trooper Drix",
-        "zone": "Field of Bone"
-      },
-      {
-        "id": "ecf3bb36",
-        "kind": "talk",
-        "npc": "Trooper Drix",
-        "order": 64,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Drix's Satchel"
-        ],
-        "say": "What items?",
-        "text": "Say 'What items?' to Trooper Drix"
-      },
-      {
-        "id": "33909db1",
-        "kind": "get",
-        "needs": [
-          {
-            "item": "frost crystal"
-          }
-        ],
-        "note": "rare",
-        "order": 65,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "text": "Forage a frost crystal",
-        "zone": "Dreadlands"
-      },
-      {
-        "id": "79d7271b",
-        "kind": "kill",
-        "npc": "a Sarnak berserker",
-        "order": 66,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Sarnak War Braid"
-        ],
-        "text": "Kill a Sarnak berserker",
-        "zone": "The Overthere"
-      },
-      {
-        "id": "afe3b93e",
-        "kind": "kill",
-        "note": "found on one of the pillars underwater near the entrance to Veksar",
-        "npc": "A Bloodgill Goblin Scavenger",
-        "order": 67,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Silver Oxide"
-        ],
-        "text": "Kill A Bloodgill Goblin Scavenger",
-        "zone": "Lake of Ill Omen"
-      },
-      {
-        "id": "c4b58dd9",
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Drix's Satchel"
-          },
-          {
-            "item": "Illegible Message"
-          },
-          {
-            "item": "frost crystal"
-          },
-          {
-            "item": "Sarnak War Braid"
-          },
-          {
-            "item": "Silver Oxide"
-          }
-        ],
-        "order": 68,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "text": "Combine the note, frost crystal, Sarnak War Braid and Silver Oxide in Drix's Satchel"
-      },
-      {
-        "gives": [
-          {
-            "item": "Drix's Satchel"
-          }
-        ],
-        "id": "3ccdba30",
-        "kind": "give",
-        "npc": "Trooper Drix",
-        "order": 69,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "sealed note"
-        ],
-        "text": "Give Drix's Satchel to Trooper Drix"
-      },
-      {
-        "gives": [
-          {
-            "item": "Sealed Message"
-          },
-          {
-            "item": "Legionnaire's Mancatcher"
-          }
-        ],
-        "id": "24ba767e",
-        "kind": "give",
-        "npc": "Drill Master Vygan",
-        "order": 70,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Champion Crown Plans"
-        ],
-        "text": "Give the Sealed Message and the Legionnaire's Mancatcher to Drill Master Vygan"
-      },
-      {
-        "id": "082ee181",
-        "kind": "talk",
-        "npc": "Weaponsmith Grugl",
-        "order": 71,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "say": "How do I forge a Champion's Mancatcher?",
-        "text": "Ask Weaponsmith Grugl 'How do I forge a Champion's Mancatcher?'",
-        "zone": "East Cabilis"
-      },
-      {
-        "id": "1afa1988",
-        "kind": "buy",
-        "needs": [
-          {
-            "item": "Mancatcher Crown"
-          },
-          {
-            "item": "Forging Hammer"
-          },
-          {
-            "item": "Steel Rod"
-          }
-        ],
-        "npc": "Weaponsmith Grugl",
-        "order": 72,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "text": "Buy a Mancatcher Crown, Forging Hammer and a Steel Rod from Weaponsmith Grugl",
-        "zone": "East Cabilis"
-      },
-      {
-        "id": "ed2b5b7d",
-        "kind": "buy",
-        "needs": [
-          {
-            "item": "Opal"
-          }
-        ],
-        "order": 73,
-        "text": "Buy Opal",
-        "zone": "East Cabilis"
-      },
-      {
-        "id": "15190368",
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "A Raw Mancatcher Crown"
-          },
-          {
-            "item": "Legionnaire Crown Plans"
-          },
-          {
-            "item": "Opal"
-          },
-          {
-            "item": "Geozite Tool"
-          }
-        ],
-        "order": 74,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "text": "Combine A Raw Mancatcher Crown, Legionnaire Crown Plans, Opal and Geozite Tool in a forge"
-      },
-      {
-        "id": "8d110c76",
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Steel Rod"
-          },
-          {
-            "item": "Forging Hammer"
-          }
-        ],
-        "order": 75,
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Champion's Mancatcher"
-        ],
-        "text": "Combine the Steel Rod and Forging Hammer with your Crown in the forge"
-      },
-      {
-        "id": "4f7e16a0",
-        "kind": "other",
-        "order": 76,
-        "part": "Subsequent Pikes",
-        "role": "story",
-        "text": "Subsequent pikes were not finished pre-Luclin"
-      }
-    ]
-  },
-  "page": "Warrior Pike Quests",
-  "pageRev": 215788,
-  "pageid": 15192,
-  "reading": {
-    "factionGates": [],
-    "giverLoc": {
-      "x": 26,
-      "y": -456
-    },
-    "handIns": [
-      {
-        "count": 1,
-        "item": "Iksar Head"
-      },
-      {
-        "count": 1,
-        "item": "Froglok Escort Fife"
-      },
-      {
-        "count": 1,
-        "item": "Partisan Pike"
-      },
-      {
-        "count": 1,
-        "item": "Full Footman's Pack"
-      },
-      {
-        "count": 1,
-        "item": "Militia Pike"
-      },
-      {
-        "count": 1,
-        "item": "An Emerald"
-      },
-      {
-        "count": 1,
-        "item": "A Ruby"
-      },
-      {
-        "count": 1,
-        "item": "A Sapphire"
-      },
-      {
-        "count": 1,
-        "item": "Footman's Pike"
-      },
-      {
-        "count": 1,
-        "item": "A Sealed Note"
-      },
-      {
-        "item": "A Froglok Head"
-      },
-      {
-        "count": 1,
-        "item": "Froglok Head"
-      },
-      {
-        "count": 1,
-        "item": "Soldier's Pike"
-      },
-      {
-        "count": 1,
-        "item": "Four Sarnak Heads"
-      },
-      {
-        "count": 1,
-        "item": "Four Warbeads"
-      },
-      {
-        "count": 1,
-        "item": "Four Crushed Shields"
-      },
-      {
-        "item": "Legionnaire Recommendation"
-      },
-      {
-        "count": 1,
-        "item": "Trooper's Pike"
-      },
-      {
-        "count": 1,
-        "item": "Drix's Satchel"
-      },
-      {
-        "count": 1,
-        "item": "Sealed Message"
-      },
-      {
-        "count": 1,
-        "item": "Legionnaire's Mancatcher"
-      },
-      {
-        "count": 1,
-        "item": "Illegible Message"
-      }
-    ],
-    "page": "Warrior Pike Quests",
-    "pageRev": 215788,
-    "prereqQuests": [
-      "Geozite Tool Quest",
-      "Iksar Penance"
-    ],
-    "problems": [
-      "Partisan's Pike: 'Hand in your note' names no item; the note is not named anywhere.",
-      "Iksar Penance is needed only if you did not start as an Iksar Warrior; listed as a prerequisite with that condition.",
-      "Militia hand-in says 'Partisan Pike'; the reward and heading write Partisan's Pike.",
-      "Trooper's Pike: the page's own note says a clue leading to Footman Moglok is missing.",
-      "Legionnaire: the Sarnak legionnaire kill names no zone.",
-      "Trooper's Pike hand-in says 'three heads'; two are named A Froglok Head and one Froglok Head, with no per-name count.",
-      "Trooper's Pike third head: the page names three zones (Swamp of No Hope, Innothule Swamp, Upper Guk); the step names only Swamp of No Hope.",
-      "Champion: Vygan gives Champion Crown Plans, but the craft asks for Legionnaire Crown Plans.",
-      "Champion: the first combine says you receive Champion's Mancatcher; the second combine's 'your Crown' is not named.",
-      "Champion: the note Vygan hands back after the Illegible Message is not named.",
-      "Champion: 'Give him the note' to Trooper Drix does not name the item; the craft calls it 'the note'.",
-      "Champion: the craft says 'a different version of Drix's Satchel' but gives the same name.",
-      "Champion: the item is 'sealed note' in one line and 'Sealed Message' in the hand-in.",
-      "Legionnaire and Champion crown names vary: 'Legionnaire Mancatcher Crown' vs 'Legionnaire's Mancatcher Crown', 'A Raw Mancatcher Crown' vs 'Mancatcher Crown'."
-    ],
-    "steps": [
-      {
-        "factions": [
-          {
-            "faction": "Legion of Cabilis",
-            "up": true
-          },
-          {
-            "faction": "Cabilis Residents",
-            "up": true
-          },
-          {
-            "faction": "Scaled Mystics",
-            "up": true
-          },
-          {
-            "faction": "Crusaders Of Greenmist",
-            "up": true
-          },
-          {
-            "faction": "Swift Tails",
-            "up": true
-          }
-        ],
-        "kind": "give",
-        "npc": "Drill Master Vygan",
-        "part": "Partisan's Pike (#0)",
-        "receives": [
-          "Partisan's Pike"
-        ],
-        "text": "Hand in your note to Drill Master Vygan"
-      },
-      {
-        "kind": "talk",
-        "note": "For warriors: he asks if you lost your pike",
-        "npc": "Crusader Zixo",
-        "part": "Partisan's Pike (#0)",
-        "receives": [
-          "Ragged Book"
-        ],
-        "say": "Yes",
-        "text": "Say 'Yes' to Crusader Zixo"
-      },
-      {
-        "kind": "talk",
-        "npc": "the Toilmaster",
-        "part": "Partisan's Pike (#0)",
-        "text": "Fill and combine your bag from the Toilmaster"
-      },
-      {
-        "kind": "give",
-        "npc": "Crusader Zixo",
-        "part": "Partisan's Pike (#0)",
-        "receives": [
-          "Partisan's Pack"
-        ],
-        "text": "Turn in the Toilmaster's book and the combined bag to Crusader Zixo"
-      },
-      {
-        "kind": "talk",
-        "npc": "Drill Master Vygan",
-        "part": "Militia's Pike (#1)",
-        "say": "I desire to upgrade the partisan pike",
-        "text": "Say 'I desire to upgrade the partisan pike' to Drill Master Vygan"
-      },
-      {
-        "kind": "kill",
-        "note": "usually on the first island South of the city along the road",
-        "npc": "Froglok Escort",
-        "part": "Militia's Pike (#1)",
-        "receives": [
-          "Bixie Berry Pie",
-          "Froglok Escort Fife"
-        ],
-        "text": "Kill a froglok escort",
-        "zone": "Swamp of No Hope"
-      },
-      {
-        "kind": "talk",
-        "note": "the bakers near the bank",
-        "npc": "Klok Unlar",
-        "part": "Militia's Pike (#1)",
-        "say": "What bixie berry pie?",
-        "text": "Ask Klok Unlar about the bixie berry pie",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "kill",
-        "note": "just outside the Klok's shop he will spawn",
-        "npc": "Bugrin the Gatherer",
-        "part": "Militia's Pike (#1)",
-        "receives": [
-          "Iksar Head"
-        ],
-        "text": "Kill Bugrin the Gatherer",
-        "warn": "he will try to run away (very quickly)",
-        "zone": "East Cabilis"
-      },
-      {
-        "factions": [
-          {
-            "faction": "Legion of Cabilis",
-            "up": true
-          },
-          {
-            "faction": "Cabilis Residents",
-            "up": true
-          },
-          {
-            "faction": "Scaled Mystics",
-            "up": true
-          },
-          {
-            "faction": "Crusaders Of Greenmist",
-            "up": true
-          },
-          {
-            "faction": "Swift Tails",
-            "up": true
-          }
-        ],
-        "gives": [
-          {
-            "item": "Iksar Head"
-          },
-          {
-            "item": "Froglok Escort Fife"
-          },
-          {
-            "item": "Partisan Pike"
-          }
-        ],
-        "kind": "give",
-        "npc": "Drill Master Vygan",
-        "part": "Militia's Pike (#1)",
-        "receives": [
-          "Militia Pike"
-        ],
-        "text": "Turn in the Iksar Head, Froglok Escort Fife and Partisan Pike to Drill Master Vygan"
-      },
-      {
-        "kind": "talk",
-        "npc": "Drill Master Kyg",
-        "part": "Footman's Pike (#2)",
-        "receives": [
-          "Footman's Pack"
-        ],
-        "say": "I will slay many beasts",
-        "text": "Say 'I will slay many beasts' to Drill Master Kyg"
-      },
-      {
-        "kind": "kill",
-        "note": "two from froglok bounders (found near the middle of the Swamp of No Hope)",
-        "npc": "a froglok bounder",
-        "part": "Footman's Pike (#2)",
-        "receives": [
-          "Froglok Bounder Javelin"
-        ],
-        "text": "Kill a froglok bounder",
-        "zone": "Swamp of No Hope"
-      },
-      {
-        "kind": "kill",
-        "note": "two from goblin hunters (found in the middle of the valley leading to the lake)",
-        "npc": "a goblin hunter",
-        "part": "Footman's Pike (#2)",
-        "receives": [
-          "Goblin Hunter Javelin"
-        ],
-        "text": "Kill a goblin hunter",
-        "zone": "Lake of Ill Omen"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "count": 1,
-            "item": "Footman's Pack"
-          },
-          {
-            "item": "Goblin Hunter Javelin"
-          },
-          {
-            "item": "Froglok Bounder Javelin"
-          }
-        ],
-        "part": "Footman's Pike (#2)",
-        "receives": [
-          "Full Footman's Pack"
-        ],
-        "text": "Combine the javelins in the Footman's Pack"
-      },
-      {
-        "factions": [
-          {
-            "faction": "Legion of Cabilis",
-            "up": true
-          },
-          {
-            "faction": "Cabilis Residents",
-            "up": true
-          },
-          {
-            "faction": "Scaled Mystics",
-            "up": true
-          },
-          {
-            "faction": "Crusaders Of Greenmist",
-            "up": true
-          },
-          {
-            "faction": "Swift Tails",
-            "up": true
-          }
-        ],
-        "gives": [
-          {
-            "item": "Full Footman's Pack"
-          },
-          {
-            "item": "Militia Pike"
-          }
-        ],
-        "kind": "give",
-        "npc": "Drill Master Kyg",
-        "part": "Footman's Pike (#2)",
-        "receives": [
-          "Footman Head Plans"
-        ],
-        "text": "Hand in your Full Footman's Pack and Militia Pike to Drill Master Kyg"
-      },
-      {
-        "kind": "buy",
-        "needs": [
-          {
-            "item": "Raw Pike Head"
-          },
-          {
-            "item": "Forging Hammer"
-          },
-          {
-            "item": "Iron Rod"
-          }
-        ],
-        "note": "outside the fort near the forge",
-        "npc": "Weaponsmith Grugl",
-        "part": "Footman's Pike (#2)",
-        "text": "Buy a Raw Pike Head, Forging Hammer and an Iron Rod from Weaponsmith Grugl",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "get",
-        "needs": [
-          {
-            "item": "Petrified Redwood"
-          }
-        ],
-        "note": "or dropped from succulents in The Overthere",
-        "part": "Footman's Pike (#2)",
-        "text": "Forage a Petrified Redwood",
-        "zone": "Warslik's Woods"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Raw Pike Head"
-          },
-          {
-            "item": "Footman Head Plans"
-          },
-          {
-            "item": "Petrified Redwood"
-          },
-          {
-            "item": "Geozite Tool"
-          }
-        ],
-        "note": "blacksmithing, 15 trivial",
-        "part": "Footman's Pike (#2)",
-        "receives": [
-          "Footman's Pike Head"
-        ],
-        "text": "Combine the Raw Pike Head, Footman Head Plans, Petrified Redwood and Geozite Tool in a forge"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Iron Rod"
-          },
-          {
-            "item": "Forging Hammer"
-          },
-          {
-            "item": "Footman's Pike Head"
-          }
-        ],
-        "note": "trivial is 21",
-        "part": "Footman's Pike (#2)",
-        "receives": [
-          "Footman's Pike"
-        ],
-        "text": "Combine the Iron Rod, Forging Hammer and Footman's Pike Head in the forge"
-      },
-      {
-        "kind": "talk",
-        "npc": "War Baron Eator",
-        "part": "Soldier's Pike (#3)",
-        "say": "What memory of Sebilis?",
-        "text": "Ask War Baron Eator about the Memory of Sebilis",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "talk",
-        "note": "in the Tink and Babble",
-        "npc": "Klok Poklon",
-        "part": "Soldier's Pike (#3)",
-        "say": "What memory of Sebilis?",
-        "text": "Ask Klok Poklon about the Memory of Sebilis",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "kill",
-        "note": "roaming the basement; each different spawn drops a different item",
-        "npc": "thick boned skeleton",
-        "part": "Soldier's Pike (#3)",
-        "receives": [
-          "An Emerald",
-          "A Sapphire",
-          "Thick Iksar Skull"
-        ],
-        "text": "Kill a thick boned skeleton",
-        "zone": "Kurn's Tower"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Thick Iksar Skull"
-          },
-          {
-            "item": "Forging Hammer"
-          }
-        ],
-        "part": "Soldier's Pike (#3)",
-        "receives": [
-          "A Ruby"
-        ],
-        "text": "Combine the Thick Iksar Skull with a Forging Hammer in a forge"
-      },
-      {
-        "factions": [
-          {
-            "faction": "Legion of Cabilis",
-            "up": true
-          },
-          {
-            "faction": "Cabilis Residents",
-            "up": true
-          },
-          {
-            "faction": "Scaled Mystics",
-            "up": true
-          },
-          {
-            "faction": "Crusaders Of Greenmist",
-            "up": true
-          },
-          {
-            "faction": "Swift Tails",
-            "up": true
-          }
-        ],
-        "gives": [
-          {
-            "item": "An Emerald"
-          },
-          {
-            "item": "A Ruby"
-          },
-          {
-            "item": "A Sapphire"
-          },
-          {
-            "item": "Footman's Pike"
-          }
-        ],
-        "kind": "give",
-        "npc": "War Baron Eator",
-        "part": "Soldier's Pike (#3)",
-        "receives": [
-          "Soldier Head Plans"
-        ],
-        "text": "Hand in An Emerald, A Ruby, A Sapphire and Footman's Pike to War Baron Eator",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "buy",
-        "needs": [
-          {
-            "item": "Raw Pike Head"
-          },
-          {
-            "item": "Forging Hammer"
-          },
-          {
-            "item": "Iron Rod"
-          }
-        ],
-        "npc": "Weaponsmith Grugl",
-        "part": "Soldier's Pike (#3)",
-        "text": "Buy a Raw Pike Head, Forging Hammer and an Iron Rod from Weaponsmith Grugl",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "get",
-        "needs": [
-          {
-            "item": "Gold Nugget"
-          }
-        ],
-        "note": "there are two, you want the one that identifies as Frontier Fool's Gold",
-        "part": "Soldier's Pike (#3)",
-        "text": "Forage a Gold Nugget",
-        "zone": "Frontier Mountains"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Raw Pike Head"
-          },
-          {
-            "item": "Soldier Head Plans"
-          },
-          {
-            "item": "Gold Nugget"
-          },
-          {
-            "item": "Geozite Tool"
-          }
-        ],
-        "note": "blacksmithing, 15 trivial",
-        "part": "Soldier's Pike (#3)",
-        "receives": [
-          "Soldier's Pike Head"
-        ],
-        "text": "Combine the Raw Pike Head, Soldier Head Plans, Gold Nugget and Geozite Tool in a forge"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Iron Rod"
-          },
-          {
-            "item": "Forging Hammer"
-          },
-          {
-            "item": "Soldier's Pike Head"
-          }
-        ],
-        "note": "trivial is under 63",
-        "part": "Soldier's Pike (#3)",
-        "receives": [
-          "Soldier's Pike"
-        ],
-        "text": "Combine the Iron Rod, Forging Hammer and Soldier's Pike Head in the forge"
-      },
-      {
-        "kind": "talk",
-        "npc": "Drill Master Kyg",
-        "part": "Trooper's Pike (#4)",
-        "receives": [
-          "A Sealed Note"
-        ],
-        "say": "I will assist Warlord Hikyg",
-        "text": "Say 'I will assist Warlord Hikyg' to Drill Master Kyg",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "talk",
-        "note": "sitting in a corner of one of the buildings near the East Cabilis zone",
-        "npc": "Footman Moglok",
-        "part": "Trooper's Pike (#4)",
-        "text": "Find Footman Moglok",
-        "zone": "Swamp of No Hope"
-      },
-      {
-        "gives": [
-          {
-            "item": "A Sealed Note"
-          }
-        ],
-        "kind": "give",
-        "note": "identifies as Head of Narsh",
-        "npc": "Footman Moglok",
-        "part": "Trooper's Pike (#4)",
-        "receives": [
-          "A Froglok Head"
-        ],
-        "text": "Hand the note to Footman Moglok"
-      },
-      {
-        "kind": "kill",
-        "note": "the West one of two static spawns, near the waterfall to the Trakanon's Teeth zoneline",
-        "npc": "a froglok outlander",
-        "part": "Trooper's Pike (#4)",
-        "receives": [
-          "Froglok Head",
-          "Innothule Mushroom"
-        ],
-        "text": "Kill the froglok outlander to the West",
-        "zone": "Swamp of No Hope"
-      },
-      {
-        "kind": "kill",
-        "note": "the rare PH; killing it gives negative \"Frogloks of Guk\" faction",
-        "npc": "a froglok outlander",
-        "part": "Trooper's Pike (#4)",
-        "receives": [
-          "A Froglok Head",
-          "Ornate Tin Box"
-        ],
-        "text": "Kill the rare froglok outlander for the third head",
-        "zone": "Swamp of No Hope"
-      },
-      {
-        "factions": [
-          {
-            "faction": "Legion of Cabilis",
-            "up": true
-          },
-          {
-            "faction": "Cabilis Residents",
-            "up": true
-          },
-          {
-            "faction": "Scaled Mystics",
-            "up": true
-          },
-          {
-            "faction": "Crusaders Of Greenmist",
-            "up": true
-          },
-          {
-            "faction": "Swift Tails",
-            "up": true
-          }
-        ],
-        "gives": [
-          {
-            "item": "A Froglok Head"
-          },
-          {
-            "item": "A Froglok Head"
-          },
-          {
-            "item": "Froglok Head"
-          },
-          {
-            "item": "Soldier's Pike"
-          }
-        ],
-        "kind": "give",
-        "npc": "Warlord Hikyg",
-        "part": "Trooper's Pike (#4)",
-        "receives": [
-          "Trooper Head Plans"
-        ],
-        "text": "Turn in the three heads and your Soldier's Pike to Warlord Hikyg",
-        "zone": "Swamp of No Hope"
-      },
-      {
-        "kind": "buy",
-        "needs": [
-          {
-            "item": "Raw Pike Head"
-          },
-          {
-            "item": "Forging Hammer"
-          },
-          {
-            "item": "Iron Rod"
-          }
-        ],
-        "npc": "Weaponsmith Grugl",
-        "part": "Trooper's Pike (#4)",
-        "text": "Buy a Raw Pike Head, Forging Hammer and an Iron Rod from Weaponsmith Grugl",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "get",
-        "needs": [
-          {
-            "item": "Radiant Meteorite"
-          }
-        ],
-        "note": "tradeable",
-        "part": "Trooper's Pike (#4)",
-        "text": "Forage a Radiant Meteorite",
-        "zone": "Burning Woods"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Raw Pike Head"
-          },
-          {
-            "item": "Trooper Head Plans"
-          },
-          {
-            "item": "Radiant Meteorite"
-          },
-          {
-            "item": "Geozite Tool"
-          }
-        ],
-        "note": "blacksmithing, 15 trivial",
-        "part": "Trooper's Pike (#4)",
-        "receives": [
-          "Trooper's Pike Head"
-        ],
-        "text": "Combine the Raw Pike Head, Trooper Head Plans, Radiant Meteorite and Geozite Tool in a forge"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Iron Rod"
-          },
-          {
-            "item": "Forging Hammer"
-          },
-          {
-            "item": "Trooper's Pike Head"
-          }
-        ],
-        "note": "trivial at 74, not trivial at 63 blacksmithing",
-        "part": "Trooper's Pike (#4)",
-        "receives": [
-          "Trooper's Pike"
-        ],
-        "text": "Combine the Iron Rod, Forging Hammer and Trooper's Pike Head in the forge"
-      },
-      {
-        "kind": "talk",
-        "npc": "War Baron Eator",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "say": "I am a brave trooper of the empire",
-        "text": "Say 'I am a brave trooper of the empire' to War Baron Eator",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "talk",
-        "npc": "Warlord Geot",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Lake Garrison Pack"
-        ],
-        "say": "I am a trooper reporting for duty",
-        "text": "Say 'I am a trooper reporting for duty' to Warlord Geot",
-        "zone": "Lake of Ill Omen"
-      },
-      {
-        "kind": "kill",
-        "npc": "a Sarnak legionnaire",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Tattooed Sarnak Head"
-        ],
-        "text": "Kill a Sarnak legionnaire"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Lake Garrison Pack"
-          },
-          {
-            "item": "Tattooed Sarnak Head"
-          }
-        ],
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Four Sarnak Heads"
-        ],
-        "text": "Combine four Tattooed Sarnak Heads in the Lake Garrison Pack"
-      },
-      {
-        "factions": [
-          {
-            "faction": "Legion of Cabilis",
-            "up": true
-          },
-          {
-            "faction": "Cabilis Residents",
-            "up": true
-          },
-          {
-            "faction": "Scaled Mystics",
-            "up": true
-          },
-          {
-            "faction": "Crusaders Of Greenmist",
-            "up": true
-          },
-          {
-            "faction": "Swift Tails",
-            "up": true
-          }
-        ],
-        "gives": [
-          {
-            "item": "Four Sarnak Heads"
-          }
-        ],
-        "kind": "give",
-        "note": "identifies as Lake Garrison",
-        "npc": "Warlord Geot",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Legionnaire Recommendation"
-        ],
-        "text": "Hand in Four Sarnak Heads to Warlord Geot"
-      },
-      {
-        "kind": "talk",
-        "npc": "Warlord Vyzer",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Woods Garrison Pack"
-        ],
-        "say": "I am a trooper reporting for duty",
-        "text": "Say 'I am a trooper reporting for duty' to Warlord Vyzer",
-        "zone": "Warslik's Woods"
-      },
-      {
-        "kind": "kill",
-        "note": "or in Warslik's Woods",
-        "npc": "goblin warlord",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Goblin Warlord Warbeads"
-        ],
-        "text": "Kill a goblin warlord",
-        "zone": "Lake of Ill Omen"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Woods Garrison Pack"
-          },
-          {
-            "item": "Goblin Warlord Warbeads"
-          }
-        ],
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Four Warbeads"
-        ],
-        "text": "Combine four Goblin Warlord Warbeads in the Woods Garrison Pack"
-      },
-      {
-        "factions": [
-          {
-            "faction": "Legion of Cabilis",
-            "up": true
-          },
-          {
-            "faction": "Cabilis Residents",
-            "up": true
-          },
-          {
-            "faction": "Scaled Mystics",
-            "up": true
-          },
-          {
-            "faction": "Crusaders Of Greenmist",
-            "up": true
-          },
-          {
-            "faction": "Swift Tails",
-            "up": true
-          }
-        ],
-        "gives": [
-          {
-            "item": "Four Warbeads"
-          }
-        ],
-        "kind": "give",
-        "note": "identifies as Woods Garrison",
-        "npc": "Warlord Vyzer",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Legionnaire Recommendation"
-        ],
-        "text": "Hand in Four Warbeads to Warlord Vyzer"
-      },
-      {
-        "kind": "talk",
-        "npc": "Warlord Hikyg",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Swamp Garrison Pack"
-        ],
-        "say": "I am a trooper reporting for duty",
-        "text": "Say 'I am a trooper reporting for duty' to Warlord Hikyg",
-        "zone": "Swamp of No Hope"
-      },
-      {
-        "kind": "kill",
-        "note": "They only spawn in Krup, the frog city, and are a fairly rare spawn",
-        "npc": "froglok krup guard",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Krup Warrior Guard"
-        ],
-        "text": "Kill a froglok krup guard",
-        "zone": "Swamp of No Hope"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Swamp Garrison Pack"
-          },
-          {
-            "item": "Krup Warrior Guard"
-          }
-        ],
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Four Crushed Shields"
-        ],
-        "text": "Combine four Krup Warrior Guards in the Swamp Garrison Pack"
-      },
-      {
-        "factions": [
-          {
-            "faction": "Legion of Cabilis",
-            "up": true
-          },
-          {
-            "faction": "Cabilis Residents",
-            "up": true
-          },
-          {
-            "faction": "Scaled Mystics",
-            "up": true
-          },
-          {
-            "faction": "Crusaders Of Greenmist",
-            "up": true
-          },
-          {
-            "faction": "Swift Tails",
-            "up": true
-          }
-        ],
-        "gives": [
-          {
-            "item": "Four Crushed Shields"
-          }
-        ],
-        "kind": "give",
-        "note": "identifies as Swamp Garrison",
-        "npc": "Warlord Hikyg",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Legionnaire Recommendation"
-        ],
-        "text": "Hand in Four Crushed Shields to Warlord Hikyg"
-      },
-      {
-        "factions": [
-          {
-            "faction": "Legion of Cabilis",
-            "up": true
-          },
-          {
-            "faction": "Cabilis Residents",
-            "up": true
-          },
-          {
-            "faction": "Scaled Mystics",
-            "up": true
-          },
-          {
-            "faction": "Crusaders Of Greenmist",
-            "up": true
-          },
-          {
-            "faction": "Swift Tails",
-            "up": true
-          }
-        ],
-        "gives": [
-          {
-            "item": "Legionnaire Recommendation"
-          },
-          {
-            "item": "Trooper's Pike"
-          }
-        ],
-        "kind": "give",
-        "npc": "War Baron Eator",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Legionnaire Crown Plans"
-        ],
-        "text": "Turn in the three Legionnaire Recommendations and your Trooper's Pike to War Baron Eator"
-      },
-      {
-        "kind": "buy",
-        "needs": [
-          {
-            "item": "Mancatcher Crown"
-          },
-          {
-            "item": "Forging Hammer"
-          },
-          {
-            "item": "Steel Rod"
-          }
-        ],
-        "npc": "Weaponsmith Grugl",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "text": "Buy a Mancatcher Crown, Forging Hammer and a Steel Rod from Weaponsmith Grugl",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "buy",
-        "needs": [
-          {
-            "item": "Peridot"
-          }
-        ],
-        "part": "Legionnaire's Mancatcher (#5)",
-        "text": "Purchase a Peridot from the gem merchants near the bank",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "A Raw Mancatcher Crown"
-          },
-          {
-            "item": "Legionnaire Crown Plans"
-          },
-          {
-            "item": "Peridot"
-          },
-          {
-            "item": "Geozite Tool"
-          }
-        ],
-        "note": "blacksmithing, 15 trivial",
-        "part": "Legionnaire's Mancatcher (#5)",
-        "receives": [
-          "Legionnaire's Mancatcher Crown"
-        ],
-        "text": "Combine A Raw Mancatcher Crown, Legionnaire Crown Plans, Peridot and Geozite Tool in a forge"
-      },
-      {
+        "id": "d0c3da0f",
         "kind": "craft",
         "needs": [
           {
@@ -2582,307 +1118,29 @@
           }
         ],
         "note": "blacksmithing, 170? trivial",
+        "order": 52,
         "part": "Legionnaire's Mancatcher (#5)",
         "receives": [
           "Legionnaire's Mancatcher"
         ],
-        "text": "Combine Steel Rod, Forging Hammer and Legionnaire Mancatcher Crown in the forge"
+        "text": "Combine the Steel Rod, Forging Hammer and Legionnaire Mancatcher Crown in a forge"
       },
       {
-        "kind": "talk",
-        "note": "at the top of Fortress Talishan",
-        "npc": "Drill Master Vygan",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "say": "I am a true warrior of the legion.",
-        "text": "Say 'I am a true warrior of the legion.' to Drill Master Vygan",
-        "zone": "Cabilis"
-      },
-      {
-        "kind": "talk",
-        "npc": "Drill Master Vygan",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Book of Bindings"
-        ],
-        "say": "I am a legionnaire.",
-        "text": "Say 'I am a legionnaire.' to Drill Master Vygan",
-        "zone": "Cabilis"
-      },
-      {
-        "kind": "kill",
-        "note": "Lore: Top Right",
-        "npc": "A Goblin Messenger",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "An Unfinished Note"
-        ],
-        "text": "Kill a Goblin Messenger",
-        "zone": "Warsliks Woods"
-      },
-      {
-        "kind": "kill",
-        "note": "Lore: Top Left",
-        "npc": "A Sarnak Messenger",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "An Unfinished Note"
-        ],
-        "text": "Kill a Sarnak Messenger",
-        "zone": "The Overthere"
-      },
-      {
-        "kind": "kill",
-        "note": "Lore: Bottom Right",
-        "npc": "A Goblin Messenger",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "An Unfinished Note"
-        ],
-        "text": "Kill a Goblin Messenger",
-        "zone": "Frontier Mountains"
-      },
-      {
-        "kind": "kill",
-        "note": "Lore: Bottom Left",
-        "npc": "A Sarnak Messenger",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "An Unfinished Note"
-        ],
-        "text": "Kill a Sarnak Messenger",
-        "zone": "Lake of Ill Omens"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Book of Bindings"
-          },
-          {
-            "count": 4,
-            "item": "An Unfinished Note"
-          }
-        ],
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Illegible Message"
-        ],
-        "text": "Combine the four An Unfinished Note pieces in the Book of Bindings"
-      },
-      {
-        "gives": [
-          {
-            "item": "Illegible Message"
-          }
-        ],
-        "kind": "give",
-        "npc": "Drill Master Vygan",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "text": "Give the Illegible Message to Drill Master Vygan"
-      },
-      {
-        "kind": "give",
-        "note": "on patrol at the small ruins north of the pit",
-        "npc": "Trooper Drix",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "text": "Give the note to Trooper Drix",
-        "zone": "Field of Bone"
-      },
-      {
-        "kind": "talk",
-        "npc": "Trooper Drix",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Drix's Satchel"
-        ],
-        "say": "What items?",
-        "text": "Say 'What items?' to Trooper Drix"
-      },
-      {
-        "kind": "get",
-        "needs": [
-          {
-            "item": "frost crystal"
-          }
-        ],
-        "note": "rare",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "text": "Forage a frost crystal",
-        "zone": "Dreadlands"
-      },
-      {
-        "kind": "kill",
-        "npc": "a Sarnak berserker",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Sarnak War Braid"
-        ],
-        "text": "Kill a Sarnak berserker",
-        "zone": "The Overthere"
-      },
-      {
-        "kind": "kill",
-        "note": "found on one of the pillars underwater near the entrance to Veksar",
-        "npc": "A Bloodgill Goblin Scavenger",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Silver Oxide"
-        ],
-        "text": "Kill a A Bloodgill Goblin Scavenger",
-        "zone": "Lake of Ill Omen"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Drix's Satchel"
-          },
-          {
-            "item": "Illegible Message"
-          },
-          {
-            "item": "frost crystal"
-          },
-          {
-            "item": "Sarnak War Braid"
-          },
-          {
-            "item": "Silver Oxide"
-          }
-        ],
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Drix's Satchel"
-        ],
-        "text": "Combine the Illegible Message, frost crystal, Sarnak War Braid and Silver Oxide in Drix's Satchel"
-      },
-      {
-        "gives": [
-          {
-            "item": "Drix's Satchel"
-          }
-        ],
-        "kind": "give",
-        "npc": "Trooper Drix",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "sealed note"
-        ],
-        "text": "Give Drix's Satchel to Trooper Drix"
-      },
-      {
-        "gives": [
-          {
-            "item": "Sealed Message"
-          },
-          {
-            "item": "Legionnaire's Mancatcher"
-          }
-        ],
-        "kind": "give",
-        "npc": "Drill Master Vygan",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Champion Crown Plans"
-        ],
-        "text": "Give the Sealed Message and the Legionnaire's Mancatcher to Drill Master Vygan"
-      },
-      {
-        "kind": "talk",
-        "npc": "Weaponsmith Grugl",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "say": "How do I forge a Champion's Mancatcher?",
-        "text": "Ask Weaponsmith Grugl 'How do I forge a Champion's Mancatcher?'",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "buy",
-        "needs": [
-          {
-            "item": "Mancatcher Crown"
-          },
-          {
-            "item": "Forging Hammer"
-          },
-          {
-            "item": "Steel Rod"
-          }
-        ],
-        "npc": "Weaponsmith Grugl",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "text": "Buy a Mancatcher Crown, Forging Hammer and a Steel Rod from Weaponsmith Grugl",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "buy",
-        "needs": [
-          {
-            "item": "Opal"
-          }
-        ],
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "text": "Purchase an Opal from the gem merchants near the bank",
-        "zone": "East Cabilis"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "A Raw Mancatcher Crown"
-          },
-          {
-            "item": "Legionnaire Crown Plans"
-          },
-          {
-            "item": "Opal"
-          },
-          {
-            "item": "Geozite Tool"
-          }
-        ],
-        "note": "blacksmithing, 15 trivial",
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "text": "Combine A Raw Mancatcher Crown, Legionnaire Crown Plans, Opal and Geozite Tool in a forge"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Steel Rod"
-          },
-          {
-            "item": "Forging Hammer"
-          }
-        ],
-        "part": "Warrior Pike #6 (Champion's Mancatcher)",
-        "receives": [
-          "Champion's Mancatcher"
-        ],
-        "text": "Combine the Steel Rod and Forging Hammer with your crown in the forge"
-      },
-      {
+        "id": "21f69017",
         "kind": "other",
+        "order": 53,
         "part": "Subsequent Pikes",
         "role": "story",
-        "text": "Subsequent pikes were not finished pre-Luclin"
+        "text": "Subsequent pikes are not finished or working before Luclin"
       }
-    ],
-    "wikiFix": "Name the item in 'Hand in your note' and make 'sealed note' and 'Sealed Message' one linked item; add a zone to the Sarnak legionnaire line."
+    ]
   },
-  "reason": "prose",
+  "page": "Warrior Pike Quests",
+  "pageRev": 215788,
+  "pageid": 15192,
+  "reason": "missing",
   "reviewedAt": "2026-12-19",
-  "ruled": [
-    "handIns: hand-in drops Partisan's Pike",
-    "steps: step \"Give Iksar Head, Froglok Escort Fife, Partisan's P\": gives drops Partisan's Pike"
-  ],
   "rulesHash": "2faed8db66f7",
-  "signals": [
-    "uncoveredHandIn",
-    "unaccountedItems",
-    "stepsPartial",
-    "getNeverHandedIn",
-    "pageChanged"
-  ],
   "validation": {
     "ok": true,
     "unmatched": [],
@@ -2895,20 +1153,9 @@
       "item \"Four Warbeads\": not in our data",
       "item \"Swamp Garrison Pack\": not in our data",
       "item \"Four Crushed Shields\": not in our data",
-      "item \"A Raw Mancatcher Crown\": not in our data",
-      "item \"Book of Bindings\": not in our data",
-      "item \"An Unfinished Note\": not in our data",
-      "item \"Illegible Message\": not in our data",
-      "item \"Drix's Satchel\": not in our data",
-      "item \"Silver Oxide\": not in our data",
-      "item \"Sealed Message\": not in our data",
-      "item \"Champion Crown Plans\": not in our data",
-      "npc \"A Goblin Messenger\": not in our data",
-      "npc \"A Sarnak Messenger\": not in our data",
-      "npc \"Trooper Drix\": not in our data",
-      "npc \"A Bloodgill Goblin Scavenger\": not in our data"
+      "item \"A Raw Mancatcher Crown\": not in our data"
     ]
   },
   "verdict": "override",
-  "wikiFix": "Name the item in 'Hand in your note to Drill Master Vygan' and add a Checklist section for each pike. In the Champion section use one name for 'sealed note'/'Sealed Message', and make 'Legionnaire Crown Plans' in the Opal combine match the Champion Crown Plans Vygan gives; add a zone to the Sarnak legionnaire line."
+  "wikiFix": "Add a Checklist section with one line per act, naming the NPC, zone and items, so the steps can be read without the prose. Link [[The Penance]] where the page links [[Iksar Penance]] (now a redirect)."
 }
