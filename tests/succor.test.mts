@@ -9,7 +9,7 @@ import { castUnits, clampMinSave, hopSavingText, landingEstimate, PICK_COST_UNIT
 import { SUCCOR_SPELLS, type SuccorSpell } from '../src/shared/succorSpells'
 import { rankLandings, routeLine, tripWhy, walkChain } from '../src/shared/travelRoute'
 import { landings, nearestPorts, type ZoneExit, type ZoneGraph, type ZonePort } from '../src/shared/zoneTravel'
-import { cachedPages, succorJson } from '../scripts/community/gen-succor-points.mts'
+import { succorJson, succorSources } from '../scripts/community/gen-succor-points.mts'
 
 const page = (rows: string): string => `{|\n! ''' Name in /who: '''\n| burningwood\n|-\n! '''Succor/Evacuate:'''\n${rows}\n|-\n! ZEM\n|100\n|}`
 
@@ -46,9 +46,10 @@ test("a sub-zone resolves under its page's name: Neriak's Commons is not the Com
   assert.deepEqual(q.points.map((p) => p.zone), ['qeynos', 'qeynos2'])
 })
 
-test('the committed succor points are the page cache read today (re-run gen-succor-points.mts after a delta)', () => {
+test('the committed succor points are what the caches give today (re-run gen-succor-points.mts after a delta)', () => {
   const committed = readFileSync(new URL('../src/shared/succorPoints.json', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
-  assert.equal(committed, succorJson(buildSuccor(cachedPages())))
+  const src = succorSources()
+  assert.equal(committed, succorJson(buildSuccor(src.pages, src.kept)))
 })
 
 test("the wiki's numbers are a /loc: the map spot is (-second, -first), beside the zone line they name", () => {
@@ -217,8 +218,7 @@ test("the Travel Guide's Evacuate Locations table fills the zones no zone page s
   assert.deepEqual(byZone.get('befallen'), { zone: 'befallen', loc: [-75, 35], note: 'Zone line to West Commons', page: 'Travel Guide' })
   assert.equal(byZone.get('burningwood')?.page, 'Burning Wood', "the zone page's own row wins")
   assert.deepEqual(byZone.get('burningwood')?.loc, [-4942, -821, 200])
-  const shipped = succorPointOf('dreadlands')
-  assert.equal(shipped?.page, 'Travel Guide', 'The Dreadlands has a point now, from the guide')
+  assert.equal(succorPointOf('cabwest')?.page, 'Travel Guide', 'Cabilis West has a point from the guide alone')
 })
 
 test('an exact 0, 0 is a wiki placeholder, no data: the other source\'s real point wins, and a zone with only 0, 0 has none', () => {

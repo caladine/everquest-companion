@@ -193,9 +193,10 @@ function whyLeftOut(c: Candidate, held: ReadonlySet<string>): string | null {
  * `labelZone`, a one-zone page by its `Name in /who` stem, else its title. THEN the Travel Guide's "Evacuate Locations"
  * table (where Egress, Succor, Abscond and Evacuate take you, 118 zones) for the zones no zone page states; where both
  * state one, the zone page wins (7 disagree, MEASURED.md "Pick Difficulty and the succor point"). One point per zone, the
- * first in that order winning; a zone with no numbers is left out and listed.
+ * first in that order winning; a zone with no numbers is left out and listed. `kept`: zone-page points an earlier run read
+ * from a cache this checkout lacks (gen-succor-points.mts `succorSources`), ranked with the zone pages.
  */
-export function buildSuccor(pages: Iterable<{ title: string; text: string }>): SuccorBuild {
+export function buildSuccor(pages: Iterable<{ title: string; text: string }>, kept: readonly SuccorPoint[] = []): SuccorBuild {
   const first: Candidate[] = []
   const guide: Candidate[] = []
   for (const { title, text } of pages) {
@@ -204,6 +205,8 @@ export function buildSuccor(pages: Iterable<{ title: string; text: string }>): S
       for (const r of parseEvacTable(text)) guide.push({ page: title, said: `${r.zone}: ${r.loc.join(', ')} ${r.note}`, zone: resolveZone(r.zone), loc: r.loc, note: r.note })
     }
   }
+  // zone-page rows read on an earlier run from a cache this checkout lacks (the item cache): kept as they were
+  for (const p of kept) first.push({ page: p.page, said: `${p.loc.join(', ')} ${p.note}`, zone: resolveZone(p.zone), loc: p.loc, note: p.note })
   const points: SuccorPoint[] = []
   const skipped: SuccorBuild['skipped'] = []
   const held = new Set<string>()
