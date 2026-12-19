@@ -164,26 +164,25 @@ export function killVerdict(n: Pick<QuestGraphNode, 'kind' | 'npc' | 'own'>, ctx
   return { state: 'done', why: 'corpse', evidence: { ts: c.ts, npc: c.npc, item: c.item, ...(c.zone ? { zone: c.zone } : {}) } }
 }
 
-/** When the log last shows the item RECEIVED: its newest loot or NPC hand-over (`You have been given:`). */
+/** When the log last shows the item RECEIVED: its newest loot, or arrival by another road (`You have been given:`, placed
+ *  in your inventory, a parcel, bought, crafted). */
 export function receivedAt(item: string, ctx: StateCtx): number | undefined {
   const k = ctx.countKey(item)
-  const t = Math.max(ctx.evidence.looted[k]?.ts ?? -Infinity, ctx.evidence.given?.[k] ?? -Infinity)
+  const t = Math.max(ctx.evidence.looted[k]?.ts ?? -Infinity, ctx.evidence.arrived?.[k] ?? -Infinity)
   return Number.isFinite(t) ? t : undefined
 }
 
 /**
  * A trial's derived "Currently Unknown" last step (questTrials.ts): never done by holding the reward (owner 2026-12-18:
  * "Someone could do a quest twice to get a 2nd item for a pet, so possession doesn't mean their current quest adventure
- * is complete always"). Done only when the log shows the reward received after the reward the page's last known step
- * gives was received (and after the quest's Start over); a page listing none before it: after the Start over alone. A
- * tick (read before) closes it too.
+ * is complete always"). Done only when the log shows the reward received after the quest's last Start over; a tick (read
+ * before) closes it too.
  */
 function endVerdict(n: QuestGraphNode, ctx: StateCtx): Verdict {
   const end = n.end
   if (end === undefined) return { state: 'todo' }
   const got = receivedAt(end.reward, ctx)
-  const before = end.after === undefined ? -Infinity : receivedAt(end.after, ctx)
-  if (got === undefined || before === undefined || got <= Math.max(before, sinceOf(n.own, ctx))) return { state: 'todo' }
+  if (got === undefined || got <= sinceOf(n.own, ctx)) return { state: 'todo' }
   return { state: 'done', why: 'received', evidence: { ts: got, item: end.reward } }
 }
 
@@ -232,8 +231,31 @@ function swapFormHeld(n: QuestGraphNode): boolean {
   return (n.swapWith?.length ?? 0) > 0 && (n.swapWith ?? []).every((_, i) => (n.swapHave?.[i] ?? 0) >= n.need)
 }
 
+/**
+ * AFTER A START OVER, POSSESSION ALONE PROVES NOTHING (owner 2026-12-18, on a quest done again for a second copy, a pet's:
+ * "If they restart the quest, and they have one, maybe just only complete it when it sees the next message or the user
+ * clicks it"). Once a quest the node serves was started over, a held item counts for its steps only when the log shows
+ * a copy received since (looted, given, placed, bought, crafted: `receivedAt`). Before any Start over: as before, so a
+ * first run loses nothing. A tick and the log's own events (hand-in, kill, read, talk) are read apart and stand.
+ */
+export function heldSinceStart(item: string, own: readonly string[], ctx: StateCtx): boolean {
+  const since = sinceOf(own, ctx)
+  if (since <= 0) return true
+  const got = receivedAt(item, ctx)
+  return got !== undefined && got > since
+}
+
+/** The items a held node stands on: its swap's other forms when those are what is held, else its own item. */
+const heldItemsOf = (n: QuestGraphNode): string[] => (allYieldsHeld(n) ? [n.item ?? ''] : (n.swapWith ?? []))
+
+/** The node's item (or its swap's other form) held at its need: possession, before the Start over rule. */
+const heldAtNeed = (n: QuestGraphNode): boolean => !!n.item && n.kind !== 'gate' && n.kind !== 'coin' && (allYieldsHeld(n) || swapFormHeld(n))
+
+/** Held at its need, but the quest was started over and no copy has been received since (`heldSinceStart`). */
+const heldBeforeRestart = (n: QuestGraphNode, ctx: StateCtx): boolean => heldAtNeed(n) && !heldItemsOf(n).every((i) => heldSinceStart(i, n.own, ctx))
+
 function heldVerdict(n: QuestGraphNode, parents: readonly QuestGraphNode[], ctx: StateCtx): Verdict | undefined {
-  if (!n.item || n.kind === 'gate' || n.kind === 'coin' || !(allYieldsHeld(n) || swapFormHeld(n))) return undefined
+  if (!heldAtNeed(n) || heldBeforeRestart(n, ctx) || !n.item) return undefined
   if (!rootHeldProves(n, parents, ctx)) return undefined
   const key = ctx.countKey(n.item)
   const loot = ctx.evidence.looted[key]
@@ -280,7 +302,9 @@ export const questDropFrom = (p: Pick<QuestGraphNode, 'kind' | 'from' | 'npc'>):
 export function lootKillVerdict(
   n: Pick<QuestGraphNode, 'kind' | 'item' | 'spawns'>,
   parents: readonly Pick<QuestGraphNode, 'kind' | 'item' | 'state' | 'from' | 'have' | 'npc'>[],
-  items: QuestItemIndex = {}
+  items: QuestItemIndex = {},
+  /** a held drop counts (`heldSinceStart`: after a Start over only a copy the log shows received since); absent: all do */
+  counts?: (item: string) => boolean
 ): Verdict | undefined {
   if (n.kind !== 'kill' || n.item !== undefined || parents.length === 0) return undefined
   const spawned = questKillTriggers(n) ? (n.spawns ?? []) : undefined
@@ -288,7 +312,7 @@ export function lootKillVerdict(
   const droppers = spawned === undefined ? [] : parents.map((p) => spawned.find((s) => questSameNpc(questDropFrom(p), s)))
   if (droppers.some((d) => d === undefined)) return undefined
   // a loot kill's drop is had at its need (the held rule); one drop of a spawned NPC proves the spawn
-  const had = (p: (typeof parents)[number]): boolean => (spawned === undefined ? p.state === 'held' : p.have >= 1)
+  const had = (p: (typeof parents)[number]): boolean => (spawned === undefined ? p.state === 'held' : p.have >= 1 && (counts?.(p.item ?? '') ?? true))
   if (!parents.every((p) => p.state === 'done' || had(p))) return undefined
   const held = parents.flatMap((p, i) => (had(p) && p.item !== undefined ? [{ item: p.item, npc: droppers[i] }] : []))
   if (held.length === 0) return undefined
@@ -365,8 +389,9 @@ export function questKillWants(
 function killStepVerdict(n: QuestGraphNode, parents: readonly QuestGraphNode[], ctx: StateCtx): Verdict | undefined {
   const kill = killVerdict(n, ctx)
   const wants = questKillWants(n, parents, ctx.items)
-  if (wants === undefined) return kill ?? lootKillVerdict(n, parents, ctx.items)
-  const loot = lootKillVerdict(n, parents, ctx.items)
+  const counts = (item: string): boolean => heldSinceStart(item, n.own, ctx)
+  if (wants === undefined) return kill ?? lootKillVerdict(n, parents, ctx.items, counts)
+  const loot = lootKillVerdict(n, parents, ctx.items, counts)
   if (loot !== undefined) return kill ?? loot
   if (kill === undefined) return { state: 'todo', evidence: { wants: wants.join(' and ') } }
   const killedBy = kill.why === 'corpse' ? 'corpse' : 'kill'
@@ -390,7 +415,12 @@ export function nodeVerdict(
   // a kill, or a talk the NPC's answer shows (questTalk.ts, owner 2026-12-06), or a hail step's hails (owner 2026-12-08)
   const logged = (): Verdict | undefined =>
     killStepVerdict(n, parents, ctx) ?? talkVerdict(n, { talks: ctx.evidence.talks, hails: ctx.evidence.hails, linesOf: ctx.talkLines, after: sinceOf(n.own, ctx) })
-  return handIn ?? readVerdict(n, ctx) ?? heldVerdict(n, parents, ctx) ?? logged() ?? { state: 'todo' }
+  return handIn ?? readVerdict(n, ctx) ?? heldVerdict(n, parents, ctx) ?? logged() ?? todoVerdict(n, ctx)
+}
+
+/** Nothing marks the node: plain to do, or held at its need but set aside by a Start over (`heldSinceStart`), said. */
+function todoVerdict(n: QuestGraphNode, ctx: StateCtx): Verdict {
+  return heldBeforeRestart(n, ctx) ? { state: 'todo', evidence: { heldBeforeRestart: true } } : { state: 'todo' }
 }
 
 const READY_KINDS = new Set(['hand', 'kill', 'combine', 'talk'])

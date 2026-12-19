@@ -11,6 +11,7 @@ import { questSourcesLine } from './questKillSources'
 import { questTickKey, splitTickKey } from './questProgressStore'
 import { shortTitle } from './questText'
 import { questHiddenByDefault } from './questWikiDeleted'
+import { QUEST_HELD_BEFORE_RESTART } from './questNodeLog'
 import type { QuestDetailIndex, QuestItemIndex, QuestProgressState, QuestStep } from './types'
 
 /** Graph, List or Tree: the only views (the Wiki guide opens in the side panel, secondary; owner 2026-12-05). The List
@@ -383,7 +384,7 @@ export function questNodeName(n: Pick<QuestGraphNode, 'lines' | 'state' | 'more'
 /** A node's hover text: its three lines in full, the page's own line when the name was cut, and who drops a kill's
  *  item (capped as the side panel lists them: questKillSources.ts). */
 export function questNodeTitle(
-  n: Pick<QuestGraphNode, 'lines' | 'text'> & Partial<GateNameNode> & Partial<Pick<QuestGraphNode, 'sources' | 'sourceWords'>>
+  n: Pick<QuestGraphNode, 'lines' | 'text'> & Partial<GateNameNode> & Partial<Pick<QuestGraphNode, 'sources' | 'sourceWords' | 'evidence'>>
 ): string {
   // a get step's source line says it in words on the hover: "Dropped by X and 123 other mobs", not "X · 123 more"
   const shown = n.sourceWords === undefined ? n.lines : [n.lines[0], n.lines[1], n.sourceWords]
@@ -391,7 +392,8 @@ export function questNodeTitle(
   const full = n.text !== undefined && !lines.some((l) => l.startsWith(n.text ?? '')) ? [n.text] : []
   const from = questGateNameWords(n)
   const drops = questSourcesLine(n.sources)
-  return [...lines, ...full, ...(from === undefined ? [] : [from]), ...(drops === undefined ? [] : [drops])].join('\n')
+  const restart = n.evidence?.heldBeforeRestart === true ? [QUEST_HELD_BEFORE_RESTART] : []
+  return [...lines, ...full, ...(from === undefined ? [] : [from]), ...(drops === undefined ? [] : [drops]), ...restart].join('\n')
 }
 
 type GateNameNode = Pick<QuestGraphNode, 'kind' | 'faction' | 'factionFrom' | 'factionNpc'>

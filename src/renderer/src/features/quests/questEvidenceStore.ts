@@ -34,7 +34,7 @@ import type { HailsSnap } from '@shared/hails'
 import type { QuestSale } from '@shared/quests/questLootLines'
 import type { QuestCon, QuestEvidence, QuestKillEvidence } from '../../../../shared/quests/types'
 import { questConsFrom } from '../../../../shared/quests/questFactionCon'
-import { buildQuestEvidence, creditedKillsFrom, givenFrom, handInsFrom, heldFromRows, inventoryExportFrom, questCountKey, standingsFrom } from '../../../../shared/quests/questEvidence'
+import { arrivedFrom, buildQuestEvidence, creditedKillsFrom, handInsFrom, heldFromRows, inventoryExportFrom, questCountKey, standingsFrom } from '../../../../shared/quests/questEvidence'
 import { itemCountKey } from '../../lib/itemName'
 import { kept, sameEntries, type Kept } from '../../lib/kept'
 import { factionTier } from '../factions/factionTiers'
@@ -76,7 +76,7 @@ const SLOT = {
   points: { last: null } as Kept<Record<string, number>>,
   cons: { last: null } as Kept<Record<string, QuestCon>>,
   kills: { last: null } as Kept<Record<string, QuestKillEvidence>>,
-  given: { last: null } as Kept<Record<string, number>>,
+  arrived: { last: null } as Kept<Record<string, number>>,
   evidence: { last: null } as Kept<QuestEvidence>
 }
 
@@ -173,18 +173,18 @@ export function questEvidenceOf(x: QuestEvidenceInputs): QuestEvidence {
   const cons = questConsOf(x.cons)
   const kills = questKillsOf(x.progression)
   const p = lastProgression
-  const given = kept(SLOT.given, [p?.gotTs, p?.gotItem, p?.gotVia], () => givenFrom(p, questCountKey))
+  const arrived = kept(SLOT.arrived, [p?.gotTs, p?.gotItem, p?.gotVia, p?.gotCount, lastCrafting], () => arrivedFrom(lastCrafting, p, questCountKey))
   const reads = questReadsOf(x.reads)
   const talks = questTalksOf(x.talks)
   const hails = questHailsOf(x.hails)
-  return kept(SLOT.evidence, [held, trades, handIns, lootHistory, given, standings, inventory, standingPoints, cons, kills, reads, talks, hails], () =>
+  return kept(SLOT.evidence, [held, trades, handIns, lootHistory, arrived, standings, inventory, standingPoints, cons, kills, reads, talks, hails], () =>
     buildQuestEvidence({
       held: held.held,
       heldFrom: held.heldFrom,
       turnIns: trades,
       handIns,
       loot: lootHistory,
-      given,
+      arrived,
       standings,
       standingPoints,
       cons,
