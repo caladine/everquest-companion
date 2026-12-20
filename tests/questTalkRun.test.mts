@@ -25,9 +25,11 @@ import type { QuestEntry } from '../src/shared/types'
 const REAL: QuestPackFiles = { details: questDetailsJson as never, items: questItemsJson as never, npcs: questNpcsJson as never, quests: questsJson.quests }
 const FULL = hydrateQuestPack(REAL)
 const RCAT = new Map<string, QuestEntry>(REAL.quests.map((x) => [x.page, x as QuestEntry]))
-function real(page: string): QuestGraph {
+/** `optionalSteps`: the switch on. Since 2026-12-20 the owner override marks five talks of the Test of Patience optional (a
+ *  player's report: only the wait and Abe's arrow are needed), so the whole run is drawn with the switch on. */
+function real(page: string, optionalSteps = true): QuestGraph {
   const evidence = buildQuestEvidence({ held: {}, turnIns: [], loot: [], standings: {}, itemKey: questCountKey })
-  return buildQuestGraph({ quests: [must(RCAT, page)], catalog: (p) => RCAT.get(p), details: FULL.details, items: FULL.items, npcs: FULL.npcs, inPlan: new Set([page]), progress: { ticks: {}, plan: [page], pins: [] }, evidence, options: { countKey: questCountKey } })
+  return buildQuestGraph({ quests: [must(RCAT, page)], catalog: (p) => RCAT.get(p), details: FULL.details, items: FULL.items, npcs: FULL.npcs, inPlan: new Set([page]), progress: { ticks: {}, plan: [page], pins: [] }, evidence, options: { countKey: questCountKey, optionalSteps } })
 }
 
 /** The Test of Patience's steps, the hand-in to Ooglyn first, each after the one before. Found by NPC, kind and item, never
@@ -68,6 +70,18 @@ test('Shaman Epic Quest (shipped data): the Test of Patience is one step per tal
   assert.deepEqual(run[4].pageWarns, ["DON'T follow: 3 minutes after Srafen speaks, he will say this and depart."])
   assert.deepEqual(run[5].pageWarns, ["DON'T follow: 6 minutes after he appears, he will depart and say this."])
   assert.deepEqual(run[7].pageWarns, ["DON'T follow: 3 minutes later, Abe will depart and say.", 'Do NOT follow him.'])
+})
+
+test('Shaman Epic Quest (shipped data): with Optional steps off, the run is the wait at the spot, Abe\'s arrow and the greater spirit', () => {
+  const g = real('Shaman Epic Quest', false)
+  const ooglyn = must(new Map(g.nodes.map((n) => [n.step?.id ?? n.key, n])), '931fa621')
+  const wait = must(g.byKey, `s:Shaman Epic Quest:${questAfterGiveId('931fa621')}`)
+  const arrow = must(g.byKey, 'i:a broken arrow')
+  assert.ok(wait.kids.includes(ooglyn.key) && arrow.kids.includes(wait.key), 'Ooglyn, the wait, then Abe\'s arrow')
+  for (const k of [2, 3, 4, 5, 6]) assert.equal(g.byKey.get(`s:Shaman Epic Quest:${questAfterGiveId('931fa621')}${String(k)}`), undefined, `talk ${String(k)} hidden`)
+  // the wait keeps the run's time and the spot's warnings
+  assert.equal(wait.waitRun?.minutes, 46)
+  assert.ok((wait.pageWarns ?? []).some((w) => /Do NOT move from this spot/.test(w)))
 })
 
 test('THE RUN KEEPS ITS STEPS: a talk step of the quest\'s own for a talk of the run takes that talk\'s place, its id kept', () => {
