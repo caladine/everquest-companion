@@ -2,6 +2,7 @@
 //! the game prints where the wiki words them differently. Each row is a line counted in the owner's or
 //! a second player's log (names changed), the spell it belongs to, and the wiki's sentence for it.
 use eqlog::event::Ev;
+use eqlog::names::spell_canon_key;
 use eqlog::{Clock, Parser, Tz};
 use serde_json::Value;
 use Line::{OnOther, OnYou, WearsOff};
@@ -139,6 +140,14 @@ fn candidates(ev: &Value) -> Vec<String> {
         .collect()
 }
 
+/// Whether the event may be this spell, its name folded the way the key folds one: the wiki respells
+/// a page now and then (`Slugs Healing` became `Slug's Healing` on 2026-12-20), and that is not a
+/// change in which spell prints the sentence.
+fn names(ev: &Value, spell: &str) -> bool {
+    let key = spell_canon_key(spell);
+    candidates(ev).iter().any(|c| spell_canon_key(c) == key)
+}
+
 #[test]
 fn the_sentence_the_game_prints_is_the_spells_own() {
     let parser = parser();
@@ -151,7 +160,7 @@ fn the_sentence_the_game_prints_is_the_spells_own() {
         };
         assert_eq!(ev["kind"], kind, "{spell}: {ev}");
         assert_eq!(ev["target"], target, "{spell}: {ev}");
-        assert!(candidates(&ev).iter().any(|c| c == spell), "{spell}: {ev}");
+        assert!(names(&ev, spell), "{spell}: {ev}");
     }
 }
 
@@ -162,7 +171,7 @@ fn a_landing_the_wiki_cropped_names_its_spell() {
         let ev = parse(&parser, printed);
         assert_eq!(ev["kind"], "buffApply", "{spell}: {ev}");
         assert_eq!(ev["target"], "Orrinth", "{spell}: {ev}");
-        assert!(candidates(&ev).iter().any(|c| c == spell), "{spell}: {ev}");
+        assert!(names(&ev, spell), "{spell}: {ev}");
     }
 }
 

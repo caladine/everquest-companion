@@ -60,6 +60,7 @@ import { launchOnFixture } from './logFixture.mjs'
 // budget, and here because this is the spec that already opens that dialog. See that file's
 // header for what the reporter's screenshot showed and how the collision is measured.
 import { stepSuggestRowLayout } from './suggestRowSteps.mjs'
+import { foldName } from '../../src/shared/spellKey'
 
 const DIALOG = '[data-testid="alert-dialog"]'
 const SUGGEST = '[data-testid="suggest-dialog"]'
@@ -81,10 +82,13 @@ const ROW_NAME = '[data-testid="suggest-row-name"]'
  * BOTH DIRECTIONS, because the fold has two. The last case is the larger population the report did
  * not mention: 167 committed names carry an apostrophe, and a user typing the plain spelling of one
  * of them was missing it just as silently.
+ *
+ * THE ROW IS MATCHED BY ITS FOLDED NAME, because the wiki respells it: `Snails Healing` until the
+ * 2026-12-20 delta, `Snail's Healing` since. Either way both queries must reach that one row.
  */
 const APOSTROPHE_QUERIES: readonly (readonly [string, string])[] = [
   ["snail's healing", 'Snails Healing'], // the reported query, verbatim
-  ['snails healing', 'Snails Healing'], // …and the DB's own spelling still lands
+  ['snails healing', 'Snails Healing'], // …and the plain spelling still lands
   ['aanyas animation', "Aanya's Animation"] // the other way: the DB punctuates, the user does not
 ]
 
@@ -363,12 +367,13 @@ async function checkApostropheSearch(page: Page): Promise<void> {
 
   for (const [query, want] of APOSTROPHE_QUERIES) {
     await fill(page, 'suggest-search', query)
-    const names = await settle(() => rowNames(page), (list) => list.includes(want), {
+    const hit = (list: readonly string[]): boolean => list.some((n) => foldName(n) === foldName(want))
+    const names = await settle(() => rowNames(page), hit, {
       timeoutMs: 15_000
     })
     check(
       `typing "${query}" finds ${want}`,
-      names.includes(want),
+      hit(names),
       names.length === 0
         ? 'the picker showed no rows at all — the query reached nothing'
         : `${String(names.length)} rows: ${names.slice(0, 4).join(', ')}`

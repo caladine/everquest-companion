@@ -40,6 +40,7 @@ import type { ClassAbbr } from '../src/shared/classCombo.ts'
 import { searchUnlockSpells } from '../src/shared/unlockSearch.ts'
 import { tokenizeSpellQuery } from '../src/shared/spellSearch.ts'
 import { pageEraKey, type PageEraFile } from '../src/main/pageEraDb.ts'
+import { foldName } from '../src/shared/spellKey.ts'
 import type { SpellDbFile, SpellEntry } from '../src/shared/types.ts'
 import pageEraJson from '../src/main/data/pageEra.json' with { type: 'json' }
 import spellsJson from '../src/main/data/spells.json' with { type: 'json' }
@@ -55,6 +56,9 @@ after(() => setKunarkScope({ excluded: [] }))
 const SIDECAR = pageEraJson as PageEraFile
 const RAW: SpellEntry[] = (spellsJson as SpellDbFile).spells
 const verdict = (name: string): boolean | undefined => SIDECAR.spells[pageEraKey(name)]
+// The rows below are named the way the ticket named them, and matched the way the key folds a name:
+// the wiki added the apostrophe (`Sloth's Healing`, 2026-12-20 delta) and may take it away again.
+const is = (name: string) => (s: { name: string }): boolean => foldName(s.name) === foldName(name)
 
 /** A loadout with exactly these classes resolved — the shape `unlocksAtLevel` joins over. */
 const combo = (...resolved: ClassAbbr[]): ComboClasses => ({ resolved, candidates: [], ambiguous: false })
@@ -118,11 +122,11 @@ test('the catalog reaches the table: all but a handful of its names carry a verd
 
 test('applySpellEra marks the badged rows and says nothing about the rest', () => {
   const { spells, report } = applySpellEra(RAW)
-  const by = new Map(spells.map((s) => [s.name, s]))
-  assert.equal(by.get('Sloths Healing')?.outOfEra, true)
+  const by = new Map(spells.map((s) => [foldName(s.name), s]))
+  assert.equal(by.get(foldName('Sloths Healing'))?.outOfEra, true)
   // NOT `false` — absent. A `false` here is the field inviting a surface to write "in era" over a
   // page nobody has classified.
-  assert.equal('outOfEra' in (by.get('Snails Healing') ?? {}), false)
+  assert.equal('outOfEra' in (by.get(foldName('Snails Healing')) ?? {}), false)
   assert.ok(report.marked >= 200, `only ${report.marked} rows marked`)
   assert.ok(report.silent <= 5, `${report.silent} rows with no verdict`)
   assert.equal(report.table, Object.keys(SIDECAR.spells).length)
@@ -174,9 +178,9 @@ test('the join is non-mutating and idempotent, like the overlays it runs beside'
 
 test('the loaded DB and the spell card both carry the verdict', () => {
   const db = loadSpellDb()
-  const sloths = db.spells.find((s) => s.name === 'Sloths Healing')
+  const sloths = db.spells.find(is('Sloths Healing'))
   assert.equal(sloths?.outOfEra, true)
-  const snails = db.spells.find((s) => s.name === 'Snails Healing')
+  const snails = db.spells.find(is('Snails Healing'))
   assert.equal(snails?.outOfEra, undefined)
   // The card's record — positive-only across the IPC too, so the chip cannot be drawn on silence.
   assert.equal(buildSpellDetail(db, 'Sloths Healing').outOfEra, true)
@@ -190,11 +194,11 @@ test('the loaded DB and the spell card both carry the verdict', () => {
 const data = buildLevelUnlocks()
 
 test('the unlock dataset carries the verdict, positive-only', () => {
-  const sloths = data.spells.find((s) => s.name === 'Sloths Healing')
+  const sloths = data.spells.find(is('Sloths Healing'))
   assert.equal(sloths?.outOfEra, true)
   // its shaman level is whatever the page states (50+ until 2026-12-12, 58 since): only that it has one
   assert.ok(sloths?.at.some((a) => a.cls === 'SHM'), JSON.stringify(sloths?.at))
-  assert.equal('outOfEra' in (data.spells.find((s) => s.name === 'Snails Healing') ?? {}), false)
+  assert.equal('outOfEra' in (data.spells.find(is('Snails Healing')) ?? {}), false)
   const marked = data.spells.filter((s) => s.outOfEra === true).length
   assert.ok(marked >= 100, `only ${marked} rows of the unlock dataset are badged`)
 })
@@ -202,15 +206,15 @@ test('the unlock dataset carries the verdict, positive-only', () => {
 test('THE REPORT: a shaman at 50 is not offered Sloths Healing, and is still told it exists', () => {
   // The report was at 50; the page moved the spell to 58 on 2026-12-12, so the check runs at the
   // level the page states, read from the dataset (a wiki edit to the level moves the check, not the test).
-  const level = data.spells.find((s) => s.name === 'Sloths Healing')?.at.find((a) => a.cls === 'SHM')?.level
+  const level = data.spells.find(is('Sloths Healing'))?.at.find((a) => a.cls === 'SHM')?.level
   assert.ok(level !== undefined, 'Sloths Healing states no shaman level')
   const at50 = unlocksAtLevel(data, combo('SHM'), level)
   const shown = at50.spells.map((r) => r.name)
   const folded = at50.outOfEraSpells.map((r) => r.name)
-  assert.equal(shown.includes('Sloths Healing'), false, 'the level list still offers it')
-  assert.equal(folded.includes('Sloths Healing'), true, 'the disclosure does not hold it either')
+  assert.equal(at50.spells.some(is('Sloths Healing')), false, 'the level list still offers it')
+  assert.equal(at50.outOfEraSpells.some(is('Sloths Healing')), true, 'the disclosure does not hold it either')
   // FOLDED, NOT DELETED — and the row behind the disclosure is the same row, card fields intact.
-  const row = at50.outOfEraSpells.find((r) => r.name === 'Sloths Healing')
+  const row = at50.outOfEraSpells.find(is('Sloths Healing'))
   assert.equal(row?.spell?.outOfEra, true)
   assert.deepEqual(row?.classes, ['SHM'])
   // The headline number is what the player can actually go and buy — the folded row is not in it.
@@ -252,7 +256,7 @@ test('the SEARCH still answers for a badged spell, and marks it (JOS-392 rows, J
     classes: [],
     currentLevel: null
   })
-  const row = results.rows.find((r) => r.name === 'Sloths Healing')
+  const row = results.rows.find(is('Sloths Healing'))
   assert.ok(row, 'a search for the spell by name does not find it')
   // The row the panel draws reads the flag off the spell it carries — the chip's whole input.
   assert.equal(row.spell?.outOfEra, true)
@@ -260,7 +264,7 @@ test('the SEARCH still answers for a badged spell, and marks it (JOS-392 rows, J
   const snails = searchUnlockSpells(data.spells, tokenizeSpellQuery('snails healing'), {
     classes: [],
     currentLevel: null
-  }).rows.find((r) => r.name === 'Snails Healing')
+  }).rows.find(is('Snails Healing'))
   assert.equal(snails?.spell?.outOfEra, undefined)
 })
 

@@ -16,6 +16,7 @@ import { landingEstimate } from '../src/shared/routeTime'
 import { castTitle, rankLandings, routeChoices, tripText, tripWhy } from '../src/shared/travelRoute'
 import { landingSpot, portsInClient, zonePorts } from '../src/main/zonePorts'
 import { spellCanonKey } from '../src/shared/spellKey'
+import { spellNameVariants } from '../src/shared/spellRenames'
 import { withSeamFixes } from '../src/shared/seamFixes'
 import { createMapLibrary } from '../src/main/maps/packs'
 import type { SpellResistTable } from '../src/shared/resistTypes'
@@ -56,6 +57,9 @@ const PORTS: ZonePort[] = [
   port('skyfire', 'druid', 'Wind of the North', { level: 39, effect: '-3186,2732,-161' })
 ]
 
+/** A corpus port found by either side of the game's rename: the wiki moved these pages to the new names on 2026-12-20. */
+const byAnyName = (name: string) => (p: ZonePort): boolean => spellNameVariants(name).some((n) => spellCanonKey(n) === spellCanonKey(p.spell))
+
 const routesInto = (graph: ZoneGraph, ports: readonly ZonePort[], zone: string): ReturnType<typeof landings> =>
   landings(nearestPorts(graph, ports, zone, { eraOnly: false })).map((l) => ({ ...l, estimate: landingEstimate(l, graph) }))
 
@@ -63,7 +67,7 @@ test("a port's coordinates are a /loc: the map spot is (-second, -first)", () =>
   assert.deepEqual(landingSpot('3047,9658,1052'), { x: -9658, y: -3047 })
   assert.deepEqual(landingSpot('-3186, 2732, -161'), { x: -2732, y: 3186 })
   assert.equal(landingSpot(undefined), undefined)
-  const wind = zonePorts().find((p) => p.spell === 'Wind of the North')
+  const wind = zonePorts().find(byAnyName('Wind of the North'))
   assert.deepEqual(wind?.at, { x: -2732, y: 3186 }, 'the corpus row carries its landing spot')
 })
 
@@ -76,14 +80,27 @@ test('a renamed port survives a client that only knows the new name, under its g
     [spellCanonKey('Skyfire Mountains Portal')]: {} as never
   }
   const kept = portsInClient(all, client)
-  assert.deepEqual(kept.map((p) => `${p.spell} -> ${p.gameName ?? ''}`).sort(), ["Tishan's Relocation -> Skyfire Mountains Portal", 'Wind of the North -> Circle of Skyfire Mountains'])
-  const wind = kept.find((p) => p.spell === 'Wind of the North')
+  // Whichever name the corpus row carries (the old one until the wiki moved the pages on 2026-12-20, the new one
+  // since), both ports survive and each is offered under the name the client knows.
+  const shown = (p: ZonePort): string => p.gameName ?? p.spell
+  assert.deepEqual(kept.map(shown).sort(), ['Circle of Skyfire Mountains', 'Skyfire Mountains Portal'])
+  assert.ok(kept.find(byAnyName('Wind of the North')), 'the druid port')
+  assert.ok(kept.find(byAnyName("Tishan's Relocation")), 'the wizard port')
+  // a gameName is stated only where the corpus name differs from the client's
+  for (const p of kept) assert.notEqual(p.gameName, p.spell)
+  const wind = kept.find(byAnyName('Wind of the North'))
   assert.ok(wind)
-  assert.equal(castTitle('Druid', wind), 'Circle of Skyfire Mountains, was Wind of the North (Druid level 39, group)')
-  // A client with the old name keeps it as it was.
+  assert.equal(
+    castTitle('Druid', wind),
+    wind.spell === 'Wind of the North'
+      ? 'Circle of Skyfire Mountains, was Wind of the North (Druid level 39, group)'
+      : 'Circle of Skyfire Mountains (Druid level 39, group)'
+  )
+  // A client with only the old name keeps the port too, under the old name.
   const old = portsInClient(all, { [spellCanonKey('Wind of the North')]: {} as never })
   assert.equal(old.length, 1)
-  assert.equal(old[0].gameName, undefined)
+  assert.equal(shown(old[0]), 'Wind of the North')
+  assert.equal(old[0].gameName, old[0].spell === 'Wind of the North' ? undefined : 'Wind of the North')
 })
 
 test('a seam labelled twice keeps both places', () => {

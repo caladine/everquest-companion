@@ -42,6 +42,7 @@ import {
 } from '../src/renderer/src/features/alerts/resultSections'
 import { VERIFIED_ALERT_GROUPS } from '../src/shared/alertGroups'
 import type { SpellCatalogEntry } from '../src/shared/types'
+import { foldName } from '../src/shared/spellKey'
 
 /** A hand-built catalog row. `searchText` is spelled out so each case says what it tests. */
 function row(over: Partial<SpellCatalogEntry> & { name: string }): SpellCatalogEntry {
@@ -345,7 +346,9 @@ test('S5 THE REPORTED CASE: Snails Healing answers to the possessive the owner t
   const db = loadSpellDb()
   const spell = db.byKey.get('snails healing')
   assert.ok(spell, 'the shaman heal-over-time at 14 must still be in the DB')
-  assert.equal(spell.name, 'Snails Healing', "the DB's own spelling carries no apostrophe")
+  // The wiki spelled it apostrophe-free until the 2026-12-20 delta and `Snail's Healing` since: the
+  // test holds on either spelling, so the queries below must reach the row whichever one the DB has.
+  assert.equal(foldName(spell.name), 'snails healing', 'the key found some other spell')
   assert.equal(spell.spellType, 'Heal Over Time')
 
   const entries = buildSpellCatalog(db, new Map()).entries
@@ -356,7 +359,7 @@ test('S5 THE REPORTED CASE: Snails Healing answers to the possessive the owner t
     'snails',
     'snail’s healing' // the curly apostrophe a phone or Word substitutes while you type
   ]) {
-    assert.ok(found(entries, query).includes('Snails Healing'), `"${query}" must reach it`)
+    assert.ok(found(entries, query).includes(spell.name), `"${query}" must reach ${spell.name}`)
   }
 })
 
