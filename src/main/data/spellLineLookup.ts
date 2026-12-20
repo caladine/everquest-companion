@@ -28,6 +28,8 @@
 
 import linesJson from './spellLines.json'
 import type { ClassAbbr } from '../../shared/classCombo'
+import { foldName } from '../../shared/spellKey'
+import { spellNameVariants } from '../../shared/spellRenames'
 
 /** One member: the spell and the level its class gains it at. */
 export interface SpellLineMember {
@@ -68,6 +70,17 @@ function nameKey(name: string): string {
 }
 
 /**
+ * The FALLBACK key, apostrophes dropped too, read only when `nameKey` misses. The table was
+ * researched in 2026-08 and keeps the names the wiki used then; the wiki respells a page now and
+ * then (`Snails Healing` became `Snail's Healing` on 2026-12-20), and a respelled name is still the
+ * same member of the same line. It is not the primary key because the table itself holds members
+ * that differ by an apostrophe alone (`O\`Keil's Flickering Flame` and `O\`Keils Flickering Flame`).
+ */
+function foldedKey(name: string): string {
+  return foldName(name).replace(/\s+/g, ' ')
+}
+
+/**
  * Where one member sits: its line and its index in it.
  *
  * EXPORTED SINCE JOS-508, for the spell drilldown — which needs the WHOLE ladder rather than the
@@ -80,7 +93,11 @@ export interface Placement {
   index: number
 }
 
-type ClassIndex = Map<string, Placement>
+/** One class's members by `nameKey`, and by `foldedKey` (and each renamed member's other name) for a miss. */
+interface ClassIndex {
+  exact: Map<string, Placement>
+  folded: Map<string, Placement>
+}
 
 let index: Map<ClassAbbr, ClassIndex> | null = null
 
@@ -96,11 +113,21 @@ function buildIndex(): Map<ClassAbbr, ClassIndex> {
   const file = linesJson as SpellLinesFile
   const out = new Map<ClassAbbr, ClassIndex>()
   for (const [code, lines] of Object.entries(file.classes)) {
-    const byName: ClassIndex = new Map()
+    const byName: ClassIndex = { exact: new Map(), folded: new Map() }
+    const place = (map: Map<string, Placement>, key: string, at: Placement): void => {
+      if (!map.has(key)) map.set(key, at)
+    }
     for (const line of lines ?? []) {
       line.members.forEach((m, i) => {
-        const key = nameKey(m.name)
-        if (!byName.has(key)) byName.set(key, { line, index: i })
+        place(byName.exact, nameKey(m.name), { line, index: i })
+        place(byName.folded, foldedKey(m.name), { line, index: i })
+      })
+    }
+    // A member the game renamed (`shared/spellRenames.ts`: Wind of the North is Circle of Skyfire
+    // Mountains since 2026-12-15) is found by either name; a member's own name wins over a rename.
+    for (const line of lines ?? []) {
+      line.members.forEach((m, i) => {
+        for (const other of spellNameVariants(m.name).slice(1)) place(byName.folded, foldedKey(other), { line, index: i })
       })
     }
     out.set(code as ClassAbbr, byName)
@@ -155,7 +182,9 @@ export function replacedBy(spellName: string, cls: ClassAbbr): SpellLinePlace {
  */
 export function lineContaining(spellName: string, cls: ClassAbbr): Placement | null {
   index ??= buildIndex()
-  return index.get(cls)?.get(nameKey(spellName)) ?? null
+  const byName = index.get(cls)
+  if (!byName) return null
+  return byName.exact.get(nameKey(spellName)) ?? byName.folded.get(foldedKey(spellName)) ?? null
 }
 
 /** Every line the file carries for a class, for tests and any future line-browsing surface. */
