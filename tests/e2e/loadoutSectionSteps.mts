@@ -49,8 +49,12 @@ interface LoadoutView {
   cards: number
   /** the tally's denominator: every target on the roster */
   rosterTotal: number
-  /** the count on the trailing `Not defeated (N)` section; 0 when that section is not drawn */
-  notDefeated: number
+  /**
+   * The targets with no date to join on: the trailing `Not defeated (N)` and `Killed, no date
+   * (achievements export) (N)` sections, summed over every era (each era draws its own pair).
+   * 0 when none is drawn.
+   */
+  undated: number
 }
 
 /** Every loadout header on screen, plus the cards and the counts around them, read in ONE paint. */
@@ -58,9 +62,9 @@ function loadoutView(page: Page): Promise<LoadoutView> {
   return page.evaluate(
     (sel) => {
       const total = /^\s*\d+\s*\/\s*(\d+)/.exec(document.querySelector(sel.tally)?.textContent ?? '')
-      const trailing = [...document.querySelectorAll('.MuiTypography-subtitle2')]
-        .map((n) => /^Not defeated\s*\((\d+)\)/.exec((n.textContent ?? '').trim()))
-        .find((m) => m !== null)
+      const undated = [...document.querySelectorAll('.MuiTypography-subtitle2')]
+        .map((n) => /^(?:Not defeated|Killed, no date \(achievements export\))\s*\((\d+)\)/.exec((n.textContent ?? '').trim()))
+        .reduce((sum, m) => sum + Number(m?.[1] ?? 0), 0)
       return {
         headers: [...document.querySelectorAll(sel.header)].map((h) => ({
           kind: h.getAttribute('data-loadout') ?? '',
@@ -69,7 +73,7 @@ function loadoutView(page: Page): Promise<LoadoutView> {
         })),
         cards: document.querySelectorAll(sel.card).length,
         rosterTotal: Number(total?.[1] ?? -1),
-        notDefeated: Number(trailing?.[1] ?? 0)
+        undated
       }
     },
     { header: HEADER, card: CARD, tally: TALLY }
@@ -95,12 +99,16 @@ export async function stepLoadoutSectionsAreHonest(page: Page): Promise<void> {
   }
   const view = await settleStable(() => loadoutView(page), { timeoutMs: 20_000 })
   // A LOADOUT HEADER NEEDS A DATED KILL, so how many there are is a fact about the log. bosses-week
-  // runs on whichever character was played last, and one with no raid kills correctly draws a lone
-  // `Not defeated (32)` section and no header. The claim that holds on every log: a header exists
-  // exactly when some target is outside that section. A view that failed to mount draws neither,
-  // reads as 32 targets with kills and no header, and still fails here. bosses-hide runs this step
-  // on a fixture holding a kill, so the header itself is driven whatever the owner last played.
-  const dated = view.rosterTotal - view.notDefeated
+  // runs on whichever character was played last, and one with no raid kills correctly draws only
+  // the trailing sections and no header: `Not defeated (N)`, and `Killed, no date (achievements
+  // export) (N)` for a kill only the game's raid list states (2026-12-20: a fresh install whose
+  // log history sits in companion-archive, with archiving off, had all 26 kills there and none
+  // dated). Each era draws its own pair, so they are summed. The claim that holds on every log: a
+  // header exists exactly when some target is outside those sections. A view that failed to mount
+  // draws none of them, reads as every target dated with no header, and still fails here.
+  // bosses-hide runs this step on a fixture holding a kill, so the header itself is driven
+  // whatever the owner last played.
+  const dated = view.rosterTotal - view.undated
   check(
     'THE BY-LOADOUT VIEW MOUNTS - it had never been driven before this',
     view.rosterTotal > 0 && dated >= 0 && view.headers.length > 0 === dated > 0,
