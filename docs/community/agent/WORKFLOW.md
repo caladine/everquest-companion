@@ -16,6 +16,11 @@ disagree, RULES.md wins; fix this file.
   companion settings folders move between PCs as one zip whose README says how to restore it; the
   copy keeps whichever file is newer, so check the character `.ini` files (a first login on the new
   PC writes fresh default ones that are newer than the real ones).
+  **Copy the gitignored wiki caches too**, or no delta (and so no release) can run on the new PC:
+  `scripts/sources/cache/{items,mobs,rendered,eoz}` from the other PC's main clone
+  (`wiki-delta.sh` stops with "the item and mob caches are missing"). Rebuilding them instead is a
+  full `scrape:items` / `scrape:mobs`, thousands of wiki requests, on the owner's word only
+  (2026-12-20: a release on the laptop stopped here).
 - **Run node tests from the Bash tool, never the PowerShell tool.** Claude Code's PowerShell tool is
   PowerShell 7, and node started from it hands pwsh 7's `PSModulePath` to every `powershell.exe`
   (5.1) a test spawns. 5.1 then cannot load `Microsoft.PowerShell.Utility`: `Get-FileHash` is "not
