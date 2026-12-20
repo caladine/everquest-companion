@@ -8,7 +8,7 @@
 // text, `highlightParts`; an item link a span around the message's own characters), never as markup, and the hover
 // is the browser's own plain-text title.
 
-import { createContext, memo, useContext, useMemo, useRef, type JSX } from 'react'
+import { createContext, memo, useContext, useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { Box, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { chatKey, chatKeyLabel, highlightParts, type ChatRow } from '@shared/chat'
 import { maskProfanity } from '@shared/chatNoise'
@@ -17,7 +17,7 @@ import { SortHeadCell } from '../../lib/SortHeadCell'
 import type { ColumnSortState } from '../../lib/useTableSort'
 import { useWindowedRows } from '../../lib/useWindowedRows'
 import { formatDateTime, formatShortStamp, formatTime, localDayKey } from '../../lib/formatDate'
-import { chatTableItems, gapLabel, minutesMs } from '@shared/chatGroups'
+import { centerRowScrollTop, chatItemIndex, chatTableItems, gapLabel, minutesMs } from '@shared/chatGroups'
 import { KnownItemTooltip } from '../../lib/KnownItemTooltip'
 import { useChatItemSpans } from './useChatItemSpans'
 import { useChatMentionSpans } from './useChatMentions'
@@ -159,6 +159,22 @@ const BAND_SX = {
 
 const HM = { hour: '2-digit', minute: '2-digit', hour12: false } as const
 
+/** A click on a Chat panel message: find message `id` in the table. `seq` makes a second click on the same message
+ *  locate it again. */
+export interface ChatLocate {
+  id: number
+  seq: number
+}
+
+/** How long the located row stays lit. */
+const FLASH_MS = 2_400
+const FLASH_ROW = {
+  ...FIXED_ROW,
+  '@keyframes eqcChatLocate': { from: { backgroundColor: 'rgba(224, 180, 76, 0.45)' }, to: { backgroundColor: 'rgba(224, 180, 76, 0.12)' } },
+  animation: `eqcChatLocate ${String(FLASH_MS)}ms ease-out forwards`,
+  '@media (prefers-reduced-motion: reduce)': { animation: 'none', backgroundColor: 'rgba(224, 180, 76, 0.25)' }
+} as const
+
 const GAP_RULES_SX = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -216,13 +232,13 @@ function WhoName({ name, onWho, testid }: { name: string; onWho: (name: string) 
   )
 }
 
-const ChatTableRow = memo(function ChatTableRow({ row, q, clean, onWho }: { row: ChatRow; q: string; clean: boolean; onWho: (name: string) => void }): JSX.Element {
+const ChatTableRow = memo(function ChatTableRow({ row, q, clean, onWho, lit = false }: { row: ChatRow; q: string; clean: boolean; onWho: (name: string) => void; lit?: boolean }): JSX.Element {
   const key = chatKey(row)
   const shown = clean ? maskProfanity(row.m) : row.m
   // the game's own colour for the channel (eqclient.ini [TextColors], else stock: useChatColors.ts)
   const channelColor = useChannelColor()
   return (
-    <TableRow hover data-testid="chat-row" data-channel={key} sx={FIXED_ROW}>
+    <TableRow hover data-testid="chat-row" data-channel={key} data-located={lit ? 'true' : undefined} sx={lit ? FLASH_ROW : FIXED_ROW}>
       <TableCell sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
         {formatDateTime(row.t, {
           month: 'numeric',
@@ -255,7 +271,8 @@ export function ChatTable({
   q,
   clean,
   onWho,
-  gapMinutes
+  gapMinutes,
+  locate = null
 }: {
   rows: readonly ChatRow[]
   sort: ColumnSortState<ChatCol>
@@ -264,6 +281,8 @@ export function ChatTable({
   onWho: (name: string) => void
   /** the gap setting: rows further apart get a band between them, while sorted by time */
   gapMinutes: number
+  /** the Chat panel message to find: scrolled to the middle of the view and lit for a moment, no filter added */
+  locate?: ChatLocate | null
 }): JSX.Element {
   const scrollRef = useRef<HTMLDivElement>(null)
   // the bands ride the windowing as rows of their own, the same height as a message
@@ -274,6 +293,26 @@ export function ChatTable({
     rowHeight: ROW_HEIGHT,
     scrollRef
   })
+  const locateAt = locate === null ? -1 : chatItemIndex(items, locate.id)
+  const [lit, setLit] = useState<ChatLocate | null>(null)
+  // each click scrolls once: a live line arriving later (or a sort) never pulls the view back. A message the filters
+  // leave out is scrolled to as soon as a filter change brings it in (ChatView says it is hidden meanwhile).
+  const doneSeq = useRef<number | null>(null)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (locate === null || locateAt < 0 || el === null || doneSeq.current === locate.seq) return
+    doneSeq.current = locate.seq
+    const head = el.querySelector('thead')?.getBoundingClientRect().height ?? 0
+    el.scrollTop = centerRowScrollTop(locateAt, { rowHeight: ROW_HEIGHT, view: el.clientHeight, head, total: items.length })
+    // the table itself into the page's view, when the page was scrolled away from it
+    el.scrollIntoView({ block: 'nearest' })
+    setLit(locate)
+  }, [locate, locateAt, items.length])
+  useEffect(() => {
+    if (lit === null) return
+    const t = window.setTimeout(() => setLit(null), FLASH_MS)
+    return () => window.clearTimeout(t)
+  }, [lit])
   return (
     <Box
       ref={scrollRef}
@@ -308,7 +347,12 @@ export function ChatTable({
         <TableBody>
           <PadRow height={win.topPad} />
           {items.slice(win.start, win.end).map((x) =>
-            x.kind === 'gap' ? <GapBand key={x.key} gap={x.gap} from={x.from} to={x.to} /> : <ChatTableRow key={x.row.i} row={x.row} q={q} clean={clean} onWho={onWho} />
+            x.kind === 'gap' ? <GapBand key={x.key} gap={x.gap} from={x.from} to={x.to} /> : x.row.i === lit?.id ? (
+              // keyed by the click, so a second click on the same message lights it again
+              <ChatTableRow key={`${String(x.row.i)}:${String(lit.seq)}`} row={x.row} q={q} clean={clean} onWho={onWho} lit />
+            ) : (
+              <ChatTableRow key={x.row.i} row={x.row} q={q} clean={clean} onWho={onWho} />
+            )
           )}
           <PadRow height={win.bottomPad} />
         </TableBody>

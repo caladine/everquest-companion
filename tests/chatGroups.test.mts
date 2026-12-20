@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { ChatRow } from '../src/shared/chat'
-import { CHAT_GAP_DEFAULT, bubbleSpot, chatGapChoiceLabel, chatTableItems, gapLabel, groupChat, minutesMs, readChatGap } from '../src/shared/chatGroups'
+import { CHAT_GAP_DEFAULT, bubbleSpot, centerRowScrollTop, chatGapChoiceLabel, chatItemIndex, chatTableItems, gapLabel, groupChat, minutesMs, readChatGap } from '../src/shared/chatGroups'
 
 let seq = 0
 const MIN = 60_000
@@ -115,4 +115,26 @@ test('sorted by another column, no bands', () => {
     chatTableItems(rows, GAP10, null).map((x) => x.kind),
     ['row', 'row']
   )
+})
+
+test('a panel message is found among the table items, gap bands counted; one the filters left out is -1', () => {
+  const a = row('tell', 'Kamas', 0)
+  const b = row('tell', 'Kamas', 30)
+  const c = row('group', 'Ilya', 31)
+  const items = chatTableItems([a, b, c], GAP10, 'asc')
+  // a, the 30 min band, b, c
+  assert.equal(chatItemIndex(items, a.i), 0)
+  assert.equal(chatItemIndex(items, b.i), 2)
+  assert.equal(chatItemIndex(items, c.i), 3)
+  assert.equal(chatItemIndex(chatTableItems([a, c], GAP10, 'asc'), b.i), -1)
+})
+
+test('the located row is centred in the view, clamped to the scroll range', () => {
+  // 30 px rows, a 330 px view with a 30 px header: 300 px of body, so row 50 sits 135 px down it
+  assert.equal(centerRowScrollTop(50, { rowHeight: 30, view: 330, head: 30, total: 1000 }), 50 * 30 - 135)
+  assert.equal(centerRowScrollTop(1, { rowHeight: 30, view: 330, head: 30, total: 1000 }), 0)
+  // the last row: no further than the bottom
+  assert.equal(centerRowScrollTop(999, { rowHeight: 30, view: 330, head: 30, total: 1000 }), 1000 * 30 + 30 - 330)
+  // a table shorter than its view never scrolls
+  assert.equal(centerRowScrollTop(3, { rowHeight: 30, view: 330, head: 30, total: 5 }), 0)
 })
