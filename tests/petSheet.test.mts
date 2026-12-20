@@ -185,6 +185,28 @@ test('the card words: the numbers the score reads, and the table pairs them', ()
   assert.deepEqual(petStats(row('Gloves', ['HANDS'], { STR: 5 }), 'HANDS', 'damage', ctx).map((s) => s.label), ['STR'])
 })
 
+// Malkil, 2026-12-20: "the pet's item slots are all flexible and should not be tied to a gear type". Beside a weapon worn in
+// Hands an empty off hand still swings it, and the pet slot an off-hand weapon would hold can take an item elsewhere: the off
+// hand's next best lists only a weapon that adds more than that (Blade of Tactics and Whistling Fists beside Ragebringer did not).
+test("a hand's next best beside a Hands weapon must beat the empty hand plus the best item the freed pet slot could hold", () => {
+  const lore = { flags: ['Lore Equipped'] } as Partial<GearRow>
+  const off = (name: string, dmg: number, attack: number): GearRow => row(name, ['SECONDARY'], { DMG: dmg, DELAY: 20, ATTACK: attack }, { skill: '1H Slashing', ...lore })
+  const fists = row('Fists', ['HANDS'], { DMG: 22, DELAY: 20, STR: 40 }, { skill: 'Hand to Hand', ...lore })
+  const rows = [row('Main Blade', ['PRIMARY'], { DMG: 40, DELAY: 20 }, { skill: '1H Slashing', ...lore }), fists, off('Rage', 20, 80), off('Weak', 18, 20), off('Fair', 18, 60), row('Belt', ['WAIST'], { STR: 30 }, lore), row('Helm', ['HEAD'], { STR: 20 }, lore)]
+  const nextOf = (s: PetSheet): string[] => s.cards.find((c) => c.slot === 'SECONDARY')?.next.map((n) => n.cand.row.name) ?? []
+  const sheet = petSheet(input(rows, { slots: 4 }))
+  assert.deepEqual(names(sheet), ['Main Blade', 'Rage', 'Fists', 'Belt'])
+  // Weak adds a little over the Fists' swing (its ATK), less than the Helm the freed pet slot would hold instead.
+  const at = (name: string, slot: string): PetPick => ({ cand: { id: name, label: name, row: rows.find((r) => r.name === name) as GearRow, where: '', onPet: false, worn: false, proc: null }, slot }) as PetPick
+  const rest = [at('Main Blade', 'PRIMARY'), at('Fists', 'HANDS'), at('Belt', 'WAIST')]
+  const gain = (p: PetPick): number => planValue([...rest, p], 'damage', ctx) - planValue(rest, 'damage', ctx)
+  assert.ok(gain(at('Weak', 'SECONDARY')) > 0 && gain(at('Weak', 'SECONDARY')) < gain(at('Helm', 'HEAD')), 'Weak beats the empty hand alone, not the empty hand and the Helm')
+  assert.ok(gain(at('Fair', 'SECONDARY')) > gain(at('Helm', 'HEAD')), 'Fair beats both')
+  assert.deepEqual(nextOf(sheet), ['Fair'])
+  // With no Hands weapon the empty hand swings nothing and no freed-slot bar applies.
+  assert.deepEqual(nextOf(petSheet(input(rows.filter((r) => r !== fists), { slots: 4 }))), ['Fair', 'Weak'])
+})
+
 // ---- the real corpus --------------------------------------------------------------------------
 
 const CORPUS = buildGearIndex(itemsJson as unknown as ItemDbFile).rows
