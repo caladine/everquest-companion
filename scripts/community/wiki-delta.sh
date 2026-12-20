@@ -16,6 +16,7 @@
 #                                                        #   (a release-prep branch: DATA_REFRESH.md, "One release-prep branch")
 #   bash scripts/community/wiki-delta.sh --all-pages     # also read every article no cache holds (rare)
 #   bash scripts/community/wiki-delta.sh --push          # push main_community to origin after the merge
+# The gitignored page caches come from and go back to the wiki-cache release (wiki-cache.sh).
 #   bash scripts/community/wiki-delta.sh --extra="A Title|Another"   # hand-named pages (scrape-delta --extra)
 #
 # Runs from the MAIN clone's root, on main_community, with a clean tree. Node 24 is found on PATH or
@@ -56,7 +57,13 @@ cd "$repo"
 [ "$(git branch --show-current)" = "main_community" ] || die "main clone must be on main_community"
 # A dry run's own ledger line is the one change allowed here: the real run carries it over below.
 [ -z "$(git status --porcelain -- . ':!docs/community/wiki-usage/ledger.jsonl')" ] || die "main clone is not clean: commit or revert first"
-[ -d scripts/sources/cache/items ] && [ -d scripts/sources/cache/mobs ] || die "the item and mob caches are missing from this clone (DATA_REFRESH.md, caches)"
+# A new PC has none of the gitignored caches: fetch them from the wiki-cache release first (2026-12-20).
+if [ -z "$(ls -A scripts/sources/cache/items 2>/dev/null)" ] || [ -z "$(ls -A scripts/sources/cache/mobs 2>/dev/null)" ]; then
+  [ "$dry" = 1 ] || bash scripts/community/wiki-cache.sh pull --force || true
+fi
+[ -n "$(ls -A scripts/sources/cache/items 2>/dev/null)" ] && [ -n "$(ls -A scripts/sources/cache/mobs 2>/dev/null)" ] || die "the item and mob caches are missing from this clone and the wiki-cache release (DATA_REFRESH.md, caches)"
+[ -d scripts/sources/cache/rendered ] || mkdir -p scripts/sources/cache/rendered
+[ -d scripts/sources/cache/eoz ] || mkdir -p scripts/sources/cache/eoz
 
 # --- Node 24 ----------------------------------------------------------------------------------
 if ! node -v 2>/dev/null | grep -q '^v24\.'; then
@@ -114,6 +121,13 @@ for p in node_modules scripts/sources/cache/items scripts/sources/cache/mobs scr
   [ -d "$wt/$p" ] || die "junction missing: $wt/$p"
 done
 if [ -n "$dry_lines" ]; then printf '%s\n' "$dry_lines" >> "$wt/$ledger"; fi
+
+# The caches the delta just refreshed, to GitHub for the next PC. A failed upload never fails the run.
+push_caches() {
+  [ "$dry" = 1 ] && return 0
+  say "wiki caches to the wiki-cache release"
+  (cd "$repo" && bash scripts/community/wiki-cache.sh push) || echo "(cache upload failed; run: bash scripts/community/wiki-cache.sh push)" >&2
+}
 
 cleanup_tree() {
   # Junctions first, by handle (rm -rf would follow them into the main clone's files), then the tree.
@@ -240,6 +254,7 @@ if [ "$merge" = 1 ] && [ "$stop" = 1 ]; then
 fi
 
 if [ "$merge" = 0 ]; then
+  push_caches
   echo
   echo "Stopped before the gate and merge (--no-merge). Branch $branch in $wt, junctions in place."
   [ "$changed" = 1 ] && echo "The data's full gate is running in the background (log above)."
@@ -266,6 +281,7 @@ if [ "$push" = 1 ] && [ "$changed" = 1 ]; then
   say "push"
   git push origin main_community || die "push failed"
 fi
+push_caches
 echo
 echo "Done. main_community at $(git rev-parse --short HEAD). Log: $log"
 [ "$changed" = 1 ] || echo "(no data changed; nothing merged)"

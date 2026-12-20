@@ -154,8 +154,10 @@ handle, worktree and branch removed.
 - `main clone is not clean`: commit or revert first; a dry run's ledger line from an earlier
   `--dry-run` counts (carry it into the branch by hand or `git checkout -- ledger.jsonl`).
 - `the item and mob caches are missing`: this clone has no `scripts/sources/cache/{items,mobs}`
-  (gitignored, DATA_REFRESH.md "Where the caches are"). The run tree needs them, or the text of
-  the read pages is lost.
+  (gitignored, DATA_REFRESH.md "Where the caches are") and the pull from the `wiki-cache` release
+  failed (gh not logged in, or no release yet). `gh auth login`, then
+  `bash scripts/community/wiki-cache.sh pull`. The run tree needs them, or the text of the read
+  pages is lost.
 - A delta refused for age (over 90 days since the stamp) means a full scrape, owner's decision
   (DATA_REFRESH.md, "When").
 - Anything else: fall back to the hand procedure in DATA_REFRESH.md, which the script follows line

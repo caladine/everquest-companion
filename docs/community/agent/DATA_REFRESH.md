@@ -566,6 +566,10 @@ file.
   a delta run there keeps their text current. The pre-baseline copies are archived at
   `.claude/worktrees/cache-backup-2026-10-18-items-mobs.tar.gz`.
 - Spell, quest, class and era-verdict caches are committed.
+- Since 2026-12-20 the gitignored ones (`items`, `mobs`, `rendered`, `eoz`) are also kept as one
+  archive on the `wiki-cache` GitHub pre-release (`--latest=false`, so no install sees it):
+  `wiki-delta.sh` pushes it after every delta and pulls it when this clone has none. By hand:
+  `bash scripts/community/wiki-cache.sh pull|push|status` from the main clone.
 
 ## Other scrapers
 
