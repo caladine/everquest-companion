@@ -91,12 +91,18 @@ test('the builder: an item page\'s bookcontents and a quest page\'s quote, one p
   assert.equal(pageQuotes(torridPage, 'Burning Soul of the Pestilent').length, 1, '"Right-click the [[...]]:" then its quote')
 })
 
-test('the committed texts: every item a step reads has one, its page and the quest page agree, and the log prints it word for word', () => {
+test('the committed texts: the Burning Souls have theirs, a no-text read has no entry, its page and the quest page agree, and the log prints it word for word', () => {
   const built = buildQuestReads({ root: ROOT, members: MEMBERS, details: FULL.details })
-  assert.deepEqual(built.noText, [], 'every read item has a text')
+  // A read item whose pages print no text it could match (2026-12-20: Treatise on the Unyielding Arte,
+  // whose page only describes the book) has none: its step stays ticked by hand, and the pack build
+  // lists it. Which items those are moves with the wiki and the review's wording, so it is not pinned;
+  // the two items the owner's log reads always have theirs, and a no-text item never gets an entry.
+  for (const item of [PIOUS, VIRTUOUS]) assert.ok(!built.noText.includes(item) && built.reads[item] !== undefined, `${item} has its text`)
+  for (const item of built.noText) assert.equal(built.reads[item], undefined, `${item}: no text, no entry`)
   assert.deepEqual(built.notes, [], 'no quote disagrees with its item page; no two items share a text')
   assert.equal(readFileSync(join(ROOT, QUEST_READS_FILE), 'utf8').replace(/\r\n/g, '\n'), questReadsJson(built.reads), 'run `npm run build:quest-pack`')
-  assert.deepEqual([...readItems(FULL.details).values()].map((r) => r.item).sort(), [PIOUS, VIRTUOUS], 'the shipped data reads two items')
+  const items = [...readItems(FULL.details).values()].map((r) => r.item)
+  assert.ok(items.includes(PIOUS) && items.includes(VIRTUOUS), `the shipped data reads both Burning Souls: ${items.join(', ')}`)
   // the scrubbed fixture (tests/fixtures/quest-reads.log, the owner's lines): each read is a committed text whole
   const keys = new Map(Object.entries(READS).map(([item, text]) => [readKey(text), item]))
   const seen = readFileSync(join(ROOT, 'tests/fixtures/quest-reads.log'), 'utf8')

@@ -76,9 +76,11 @@ async function stepFit(app: ElectronApplication, overlay: Page): Promise<void> {
   await overlay.click('button[aria-label^="Lock"]')
   const closed = await settle(() => countOf(overlay, PICKER), (n) => n === 0, { timeoutMs: 10_000 })
   check('pinned, the picker goes', closed === 0)
-  const line = await settle(() => windowHeight(app), (h) => h > 0 && h <= 40, { timeoutMs: 10_000 })
-  check('pinned, the window is one line tall', line > 0 && line <= 40, `${String(line)} px`)
-  // Windows keeps a resizable window at least ~39 px tall; the panel drawn inside it is the line.
+  // Windows keeps a resizable window at least ~39 PHYSICAL px tall: 39 at 100%, about 47 at 125% (the
+  // harness pins the device scale to 1, so the floor reads in physical px), 59 at 150%. The bound
+  // allows that floor; the panel drawn inside it is the line, checked to 32 px below.
+  const line = await settle(() => windowHeight(app), (h) => h > 0 && h <= 60, { timeoutMs: 10_000 })
+  check('pinned, the window is one line tall', line > 0 && line <= 60, `${String(line)} px`)
   const drawn = await overlay.$eval(OVERLAY, (el) => el.getBoundingClientRect().height).catch(() => -1)
   check('…and the panel it draws is one line', drawn > 0 && drawn <= 32, `${String(drawn)} px`)
 }
