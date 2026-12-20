@@ -249,7 +249,9 @@ pub fn load() -> SpellDb {
     let file: SpellDbFile = serde_json::from_str(SPELLS_JSON).expect("spells.json is not readable");
     let sidecar = passes::sidecar();
     // Removals first: what the game does not have at all.
-    let mut spells = passes::apply_removals(file.spells, &sidecar.removals);
+    let spells = passes::apply_removals(file.spells, &sidecar.removals);
+    // Then additions: what the game has and the wiki has no page for.
+    let mut spells = passes::apply_additions(spells, &sidecar.additions);
     passes::apply_derived_durations(&mut spells);
     passes::apply_corrections(&mut spells, &sidecar.corrections);
     passes::apply_placeholder_messages(&mut spells);

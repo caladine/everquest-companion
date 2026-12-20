@@ -1721,5 +1721,24 @@
       "from": "Beneficial",
       "to": "Detrimental"
     }
+  ],
+  "additions": [
+    {
+      "name": "Frenzied Burnout I",
+      "durationText": "1 minute 6 seconds",
+      "durationMs": 66000,
+      "targetType": "Pet",
+      "spellType": "Haste",
+      "msgCastOnOther": "Someone enters an accelerated frenzy.",
+      "illusion": false,
+      "effects": [
+        "Increase Armor Class by 75",
+        "Increase Overhaste by 15%",
+        "Increase Strength by 20",
+        "Increase Attack by 200",
+        "Increase Flurry Chance by 5%",
+        "Increase Accuracy by 10%"
+      ]
+    }
   ]
 }

@@ -79,8 +79,10 @@ export function useLoadoutClasses(): LoadoutClassesState {
     () => (pinned === null ? detectedCombo : { resolved: pinned, candidates: [], ambiguous: false }),
     [pinned, detectedCombo]
   )
-  const offer = pinned !== null && detected.length > 0 && !sameClassSet(pinned, detected) ? detected : null
   const shown = clearedBy === me ? [] : combo.resolved
+  // While the picker sits empty the panes still read the detected trio, so the chip says so.
+  const differs = pinned !== null && !sameClassSet(pinned, detected)
+  const offer = detected.length > 0 && (differs || shown.length === 0) ? detected : null
   return { combo, shown, detected, offer, set, adopt }
 }
 

@@ -1,5 +1,5 @@
-//! The four load-time passes that run over the scraped entries before any table is derived:
-//! removals, derived durations, corrections, placeholder blanking. See `mod.rs` for the chain.
+//! The five load-time passes that run over the scraped entries before any table is derived:
+//! removals, additions, derived durations, corrections, placeholder blanking. See `mod.rs` for the chain.
 
 use super::SpellEntry;
 use crate::jsstr::js_trim;
@@ -12,6 +12,9 @@ use std::collections::HashMap;
 pub struct Sidecar {
     pub removals: Vec<String>,
     pub corrections: Vec<Correction>,
+    /// Whole rows the game has and the wiki has no page for (`spellAdditionsList.ts`, fork #45).
+    #[serde(default)]
+    pub additions: Vec<SpellEntry>,
 }
 
 #[derive(Deserialize)]
@@ -37,6 +40,19 @@ pub fn apply_removals(spells: Vec<SpellEntry>, removals: &[String]) -> Vec<Spell
         .into_iter()
         .filter(|s| !wanted.contains(s.name.as_str()))
         .collect()
+}
+
+/// Append every addition the scrape does not already carry by name (`spellAdditions.ts`): once the
+/// wiki has the page, the scraped row wins.
+pub fn apply_additions(mut spells: Vec<SpellEntry>, additions: &[SpellEntry]) -> Vec<SpellEntry> {
+    let mut have: std::collections::HashSet<String> =
+        spells.iter().map(|s| s.name.clone()).collect();
+    for a in additions {
+        if have.insert(a.name.clone()) {
+            spells.push(a.clone());
+        }
+    }
+    spells
 }
 
 /// Re-derive `duration_ms` from `duration_text` through the one reader.

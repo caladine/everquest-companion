@@ -53,7 +53,8 @@ import {
   buildSpellCatalog,
   loadSpellDb,
   spellCorrectionsReport,
-  spellRemovalsReport
+  spellRemovalsReport,
+  spellAdditionsReport
 } from '../src/main/data/spellDb.ts'
 import { buildLevelUnlocks } from '../src/main/data/levelUnlocks.ts'
 import { classesForSpell } from '../src/main/data/spellClasses.ts'
@@ -354,7 +355,9 @@ test('loadSpellDb builds its tables from the list the removals left behind', () 
   // …less the classic pages the PAGE PREFERENCE drops beside their Legends twins (2026-09-12;
   // tests/spellPagePreference.test.mts pins which). Two layers, two reports, one count.
   const preferred = spellPagePreferenceReport()?.dropped ?? 0
-  assert.equal(db.spells.length, RAW.length - removals.removed - preferred, 'and the row count says so')
+  // …plus the rows the game has and the wiki lacks (spellAdditions.ts, fork #45).
+  const added = spellAdditionsReport()?.added ?? 0
+  assert.equal(db.spells.length, RAW.length - removals.removed - preferred + added, 'and the row count says so')
   for (const table of [db.castOnYou, db.wearsOff, db.castOnOtherSuffix]) {
     for (const cands of table.values()) {
       assert.ok(!cands.some((c) => c.name === 'Invigor'), 'no derived table may still hold the row')
