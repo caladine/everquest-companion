@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-19T08:21:43.628Z",
+  "scrapedAt": "2026-12-20T20:35:54.237Z",
   "source": "eqlwiki.com — Category:NPCs/Named Mobs/Merchants/Raid Encounters ∪ embeddedin Template:Namedmobpage/MerchantPage, filtered to pages opening a mob template + recentchanges delta (scripts/scrape-delta.mts)",
   "mobs": [
     {
@@ -16923,7 +16923,6 @@
       ],
       "outOfEra": true,
       "image": "npc_a_fog_golem.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -24183,7 +24182,16 @@
         "Gindlin's Poison",
         "Zimel's Blades (SoulFire)"
       ],
-      "class": "Warrior"
+      "class": "Warrior",
+      "categoryZones": [
+        "Kithicor Forest",
+        "Steamfont Mountains",
+        "Lesser Faydark",
+        "West Karana",
+        "West Commonlands",
+        "Misty Thicket",
+        "East Commonlands"
+      ]
     },
     {
       "page": "A giant swamp leech",
@@ -34267,7 +34275,6 @@
       "otherNames": [
         "Human skeleton"
       ],
-      "noImage": true,
       "class": "Wizard"
     },
     {
@@ -43556,7 +43563,6 @@
         "Ultra Rare · 9%",
         "Ultra Rare · 9%"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -53525,7 +53531,6 @@
         "10"
       ],
       "image": "npc_a_sebilite_golem.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -53593,7 +53598,6 @@
       "relatedQuests": [
         "Cleric Epic Quest"
       ],
-      "noImage": true,
       "class": "Cleric"
     },
     {
@@ -80291,7 +80295,6 @@
         "10"
       ],
       "image": "npc_an_iksar_necromancer.png",
-      "noImage": true,
       "class": "Necromancer"
     },
     {
@@ -89784,7 +89787,6 @@
         "10"
       ],
       "image": "EQ000512.jpg",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -102132,7 +102134,6 @@
         "Drolvarg Teeth",
         "Captain Nealith's Brother"
       ],
-      "noImage": true,
       "class": "GM Warrior"
     },
     {
@@ -111017,7 +111018,6 @@
       "relatedQuests": [
         "Druid Epic Quest"
       ],
-      "noImage": true,
       "class": "Shaman"
     },
     {
@@ -124882,7 +124882,6 @@
       ],
       "outOfEra": true,
       "image": "npc_ebon_lotus.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -125939,7 +125938,6 @@
         "Bard Epic Quest",
         "Monk Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -130116,10 +130114,12 @@
         "The Fiery Avenger"
       ],
       "raidTarget": true,
-      "noImage": true,
       "class": "Warrior",
       "raidZones": [
-        "Timorous Deep"
+        "Lake of Ill Omen"
+      ],
+      "categoryZones": [
+        "Lake of Ill Omen"
       ]
     },
     {
@@ -130157,7 +130157,6 @@
         "Druid Epic Quest"
       ],
       "raidTarget": true,
-      "noImage": true,
       "class": "Warrior",
       "raidZones": [
         "Timorous Deep"
@@ -133307,7 +133306,6 @@
       ],
       "outOfEra": true,
       "image": "npc_frenzied_pox_scarab.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -133682,7 +133680,6 @@
         "Ultra Rare · 20%",
         "Ultra Rare · 20%"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -133899,7 +133896,6 @@
         "10"
       ],
       "image": "npc_froglok_chef.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -133965,7 +133961,6 @@
         "10"
       ],
       "image": "npc_froglok_dar_knight.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -134222,7 +134217,6 @@
         "10"
       ],
       "image": "npc_froglok_ilis_knight.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -134249,7 +134243,6 @@
         "10"
       ],
       "image": "npc_froglok_ilis_shaman.png",
-      "noImage": true,
       "class": "Shaman"
     },
     {
@@ -134276,7 +134269,6 @@
         "10"
       ],
       "image": "npc_froglok_ilis_wizard.png",
-      "noImage": true,
       "class": "Wizard"
     },
     {
@@ -134337,7 +134329,6 @@
         "Ultra Rare · 6%",
         "Ultra Rare · 6%"
       ],
-      "noImage": true,
       "class": "Shaman"
     },
     {
@@ -134374,7 +134365,6 @@
         "Ultra Rare · 7%",
         "not classic? confirm! · 7%"
       ],
-      "noImage": true,
       "class": "Wizard"
     },
     {
@@ -134570,7 +134560,6 @@
         "10"
       ],
       "image": "npc_froglok_krup_knight.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -134599,7 +134588,6 @@
         "10"
       ],
       "image": "npc_froglok_krup_shaman.png",
-      "noImage": true,
       "class": "Shaman"
     },
     {
@@ -134625,7 +134613,6 @@
         "10"
       ],
       "image": "npc_froglok_krup_wizard.png",
-      "noImage": true,
       "class": "Wizard"
     },
     {
@@ -134878,7 +134865,6 @@
         "10"
       ],
       "image": "npc_froglok_reet_knight.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -134981,7 +134967,6 @@
         "10"
       ],
       "image": "npc_froglok_reet_shaman.png",
-      "noImage": true,
       "class": "Shaman"
     },
     {
@@ -135116,7 +135101,6 @@
         "10"
       ],
       "image": "npc_froglok_repairer.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -135866,7 +135850,6 @@
         "10"
       ],
       "image": "npc_froglok_zol_knight.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -136840,7 +136823,6 @@
       "relatedQuests": [
         "Shaman Skull Quests"
       ],
-      "noImage": true,
       "class": "Warrior",
       "categoryZones": [
         "The Overthere"
@@ -142796,9 +142778,6 @@
       "class": "Cleric",
       "raidZones": [
         "Skyfire Mountains"
-      ],
-      "categoryZones": [
-        "Dreadlands"
       ]
     },
     {
@@ -166696,7 +166675,6 @@
       "relatedQuests": [
         "Shaman Skull Quests"
       ],
-      "noImage": true,
       "class": "GM Shaman"
     },
     {
@@ -166880,7 +166858,6 @@
         "Shaman Skull Quests",
         "The Penance"
       ],
-      "noImage": true,
       "class": "GM Shaman"
     },
     {
@@ -169776,7 +169753,6 @@
       "relatedQuests": [
         "Shaman Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -192570,7 +192546,6 @@
       "relatedQuests": [
         "Monk Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -205324,7 +205299,6 @@
         "Druid Epic Quest",
         "Ranger Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -209172,7 +209146,6 @@
         "10"
       ],
       "image": "npc_myconid_adept.png",
-      "noImage": true,
       "class": "Cleric"
     },
     {
@@ -209267,7 +209240,6 @@
         "10"
       ],
       "image": "npc_myconid_priest.png",
-      "noImage": true,
       "class": "Cleric"
     },
     {
@@ -209361,7 +209333,6 @@
         "10"
       ],
       "image": "npc_myconid_reaver.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -209492,7 +209463,6 @@
         "10"
       ],
       "image": "npc_myconid_warrior.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -211920,7 +211890,6 @@
         "Druid Epic Quest",
         "Ranger Epic Quest"
       ],
-      "noImage": true,
       "class": "Ranger"
     },
     {
@@ -234193,7 +234162,6 @@
         "Ultra Rare · 10%",
         "Ultra Rare · 10%"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -242164,9 +242132,6 @@
       "class": "Shaman",
       "raidZones": [
         "Skyfire Mountains"
-      ],
-      "categoryZones": [
-        "Emerald Jungle"
       ]
     },
     {
@@ -246212,7 +246177,6 @@
       ],
       "outOfEra": true,
       "image": "skeletal_champion.png",
-      "noImage": true,
       "class": "Monk"
     },
     {
@@ -246405,7 +246369,6 @@
         "10"
       ],
       "image": "skeletal_harbinger.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -250134,7 +250097,6 @@
         "10"
       ],
       "image": "npc_spectral_revenant.jpg",
-      "noImage": true,
       "class": "Rogue"
     },
     {

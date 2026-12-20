@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-19T08:21:43.628Z",
+  "scrapedAt": "2026-12-20T20:35:54.237Z",
   "source": "eqlwiki.com — Category:Quests + quest subcategories + recentchanges delta (scripts/scrape-delta.mts)",
   "quests": [
     {
@@ -39900,6 +39900,33 @@
       ]
     },
     {
+      "name": "Triumvirate Arte Quest",
+      "page": "Triumvirate Arte Quest",
+      "eraTag": "Classic",
+      "startZone": "Cabilis",
+      "giver": "Treatise on the Triumvirate Arte",
+      "classes": [
+        "ALL"
+      ],
+      "relatedZones": [
+        "Field of Bone",
+        "The Crypt of Dalnir",
+        "Temple of Droga",
+        "Karnor's Castle",
+        "The City of Mist",
+        "The Ruins of Sebilis"
+      ],
+      "relatedNpcs": [
+        "a forbidden scribe",
+        "Kerosh Blackhand",
+        "Kly Overseer",
+        "a goblin bodyguard",
+        "a drolvarg pawbuster",
+        "Tzirathk",
+        "Myconid Spore King"
+      ]
+    },
+    {
       "name": "Trooper Scale Armor",
       "page": "Trooper Scale Armor",
       "eraTag": "Kunark",
@@ -40680,6 +40707,33 @@
           "name": "Opal Dark Briar",
           "up": false
         }
+      ]
+    },
+    {
+      "name": "Unyielding Arte Quest",
+      "page": "Unyielding Arte Quest",
+      "eraTag": "Classic",
+      "startZone": "Cabilis",
+      "giver": "Treatise on the Unyielding Arte",
+      "classes": [
+        "ALL"
+      ],
+      "relatedZones": [
+        "The Warsliks Woods",
+        "Temple of Droga",
+        "The City of Mist",
+        "Karnor's Castle",
+        "Howling Stones",
+        "The Ruins of Sebilis"
+      ],
+      "relatedNpcs": [
+        "a forbidden scribe",
+        "Chief RokGus",
+        "Grachnist the Destroyer",
+        "a black reaver",
+        "Knight of Sathir",
+        "Skeletal Procurator",
+        "Baron Yosig"
       ]
     },
     {

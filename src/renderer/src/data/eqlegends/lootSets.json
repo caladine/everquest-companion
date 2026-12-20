@@ -1,7 +1,7 @@
 {
   "source": "eqlwiki.com via the wiki's GitHub data pack (Maergoth/EQL-EOZ, branch dataset, `lootSets`; scripts/eoz-import.mts)",
-  "packVersion": "wiki-20261218T073433Z",
-  "packBuiltAt": "2026-12-18T07:34:33+00:00",
+  "packVersion": "wiki-20261220T180925Z",
+  "packBuiltAt": "2026-12-20T18:09:25+00:00",
   "sets": {
     "Anthemion Armor": {"items":["Anthemion Armbands","Anthemion Boots","Anthemion Gloves","Anthemion Jerkin","Anthemion Leggings","Anthemion Skullcap","Anthemion Wristguard"],"rev":201614},
     "Apothic Armor": {"items":["Apothic Boots","Apothic Crown","Apothic Gloves","Apothic Kilt","Apothic Robe","Apothic Sleeves","Apothic Warband"],"rev":174272},
@@ -113,7 +113,7 @@
     "Greenmist Armor": {"items":["Greenmist Boots","Greenmist Bracer","Greenmist Breastplate","Greenmist Greaves","Greenmist Helm","Greenmist Mask","Greenmist Vambraces"],"rev":156844},
     "Guardian Armor": {"items":["Guardian Arms","Guardian Boots","Guardian Bracer","Guardian Breastplate","Guardian Choker","Guardian Gauntlets","Guardian Girdle","Guardian Helmet","Guardian Leggings","Guardian Pauldrons","Guardian Robe","Guardian Shield","Guardian Sword"],"rev":156846},
     "Haze Panther Armor": {"items":["Haze Panther Belt","Haze Panther Boots","Haze Panther Cloak","Haze Panther Gloves","Haze Panther Gorget","Haze Panther Leggings","Haze Panther Mask","Haze Panther Shoulderpads","Haze Panther Skullcap","Haze Panther Sleeves","Haze Panther Tunic","Haze Panther Wristbands"],"rev":156853},
-    "Head of Guard Nash": {"items":[],"incomplete":true,"rev":203775},
+    "Head of Guard Nash": {"items":[],"incomplete":true,"possibleItems":["Head of Guard Nash"],"rev":203775},
     "Heavy Dragon Armor": {"items":["Heavy Dragonhide Belt","Heavy Dragonhide Breastplate","Heavy Dragonhide Gauntlets","Heavy Dragonhorn Boots","Heavy Dragonhorn Bracers","Heavy Dragonleg Breeches","Heavy Dragonskin Mask","Heavy Dragonskull Helm","Heavy Dragonspine Vambraces","Heavy Dragonwing Cloak","Heavy Dragonwing Mantle"],"rev":156862},
     "Heavy Dragon Armor Set": {"items":["Heavy Dragonhide Belt","Heavy Dragonhide Breastplate","Heavy Dragonhide Gauntlets","Heavy Dragonhorn Boots","Heavy Dragonhorn Bracers","Heavy Dragonleg Breeches","Heavy Dragonskin Mask","Heavy Dragonskull Helm","Heavy Dragonspine Vambraces","Heavy Dragonwing Cloak","Heavy Dragonwing Mantle"],"rev":156863},
     "Heavy Velium Weapons": {"items":["Heavy Velium Battle Axe","Heavy Velium Brawl Stick","Heavy Velium Claidhmore","Heavy Velium Spear","Heavy Velium War Lance"],"rev":156855},
@@ -255,7 +255,7 @@
     "Teir'Dal Adamantite Armor Set (Imbued)": {"items":["Teir`Dal Adamantite Boots (Imbued)","Teir`Dal Adamantite Bracers (Imbued)","Teir`Dal Adamantite Breastplate (Imbued)","Teir`Dal Adamantite Cloak (Imbued)","Teir`Dal Adamantite Collar (Imbued)","Teir`Dal Adamantite Gauntlets (Imbued)","Teir`Dal Adamantite Girdle (Imbued)","Teir`Dal Adamantite Greaves (Imbued)","Teir`Dal Adamantite Helm (Imbued)","Teir`Dal Adamantite Pauldron (Imbued)","Teir`Dal Adamantite Vambraces (Imbued)","Teir`Dal Adamantite Visor (Imbued)"],"rev":157000},
     "Tempered Velium Weapons": {"items":["Tempered Velium Battle Axe","Tempered Velium Knuckledusters","Tempered Velium War Lance","Tempered Velium Warsword"],"rev":157002},
     "Thorny Vine Armor": {"items":["Thorny Vine Boots","Thorny Vine Bracer","Thorny Vine Chestplate","Thorny Vine Gauntlets","Thorny Vine Greaves","Thorny Vine Helm","Thorny Vine Vambraces"],"rev":202044},
-    "Tier'Dal Chainmail Tunic": {"items":[],"incomplete":true,"rev":204631},
+    "Tier'Dal Chainmail Tunic": {"items":[],"incomplete":true,"possibleItems":["Tier'Dal Chainmail Tunic"],"rev":204631},
     "Tigeraptor Armor": {"items":["Tigeraptor Belt","Tigeraptor Boots","Tigeraptor Cloak","Tigeraptor Gloves","Tigeraptor Gorget","Tigeraptor Leggings","Tigeraptor Mask","Tigeraptor Shoulderpads","Tigeraptor Skullcap","Tigeraptor Sleeves","Tigeraptor Tunic","Tigeraptor Wristbands"],"rev":156995},
     "Tizmak Armor": {"items":["Cured Tizmak Gloves","Cured Tizmak Surcoat","Tizmak Leggings","Tizmak Sleeves","Tizmak Tunic"],"rev":156993},
     "Tolan's Darkwood Armor": {"items":["Tolan's Darkwood Boots","Tolan's Darkwood Bracer","Tolan's Darkwood Breastplate","Tolan's Darkwood Gauntlets","Tolan's Darkwood Greaves","Tolan's Darkwood Helm","Tolan's Darkwood Vambraces"],"rev":158141},
@@ -272,6 +272,7 @@
     "Warrior Thurgadin Armor Quests": {"items":["Champion's Boots","Champion's Bracer","Champion's Breastplate","Champion's Crown","Champion's Gauntlets","Champion's Greaves","Champion's Vambraces"],"rev":156802},
     "Weighted Velium Weapons": {"items":["Weighted Velium Battle Axe","Weighted Velium Brawl Stick"],"rev":157019},
     "Well-Balanced Weapons": {"items":["Well-Balanced Long Sword","Well-Balanced Rapier","Well-Balanced Scimitar","Well-Balanced Two-Handed Axe","Well-Balanced Two-Handed Sword"],"rev":157015},
+    "Wild Lord's Armor": {"items":["Wild Lord's Bracer","Wild Lord's Crown","Wild Lord's Gauntlets","Wild Lord's Sandals","Wild Lord's Sleeves","Wild Lord's Trousers","Wild Lord's Tunic"],"rev":215984},
     "Wily Warlock Armor": {"items":["Wily Warlock Boots","Wily Warlock Bracer","Wily Warlock Crown","Wily Warlock Gloves","Wily Warlock Pants","Wily Warlock Robe","Wily Warlock Sleeves"],"rev":157014},
     "Wind Etched Armor Set": {"items":["Wind Etched Boots of Ro","Wind Etched Bracers of Ro","Wind Etched Gauntlets of Ro","Wind Etched Helm of Ro"],"rev":157013},
     "Withered Leather Armor Set": {"items":["Withered Leather Belt","Withered Leather Boots","Withered Leather Cloak","Withered Leather Gloves","Withered Leather Gorget","Withered Leather Leggings","Withered Leather Mask","Withered Leather Shoulderpads","Withered Leather Skullcap","Withered Leather Sleeves","Withered Leather Tunic","Withered Leather Wristbands"],"rev":157195},
@@ -283,6 +284,7 @@
     "Woven Armor Set": {"items":["Woven Cap","Woven Cape","Woven Collar","Woven Girth","Woven Gloves","Woven Leggings","Woven Mantle","Woven Mask","Woven Sleeves","Woven Tunic","Woven Wristbands"],"rev":157012},
     "Woven Shadow Armor": {"items":["Woven Shadow Boots","Woven Shadow Bracer","Woven Shadow Chestplate","Woven Shadow Gauntlets","Woven Shadow Greaves","Woven Shadow Helm","Woven Shadow Vambraces"],"rev":174257},
     "Wrapped Velium Weapons": {"items":["Wrapped Velium Bow","Wrapped Velium Brawl Stick"],"rev":157020},
+    "Wrath Armor": {"items":["Boots of Wrath","Bracer of Wrath","Coif of Wrath","Gloves of Wrath","Leggings of Wrath","Sleeves of Wrath","Tunic of Wrath"],"rev":215994},
     "Wu's Fighting Armor Set": {"items":["Wu's Fighting Cap","Wu's Fighting Cloak","Wu's Fighting Collar","Wu's Fighting Gauntlets","Wu's Fighting Mantle","Wu's Fighting Mask","Wu's Fighting Pantaloons","Wu's Fighting Sash","Wu's Fighting Shirt","Wu's Fighting Sleeves","Wu's Fighting Slippers","Wu's Fighting Wristbands"],"rev":168989}
   }
 }

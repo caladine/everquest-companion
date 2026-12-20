@@ -1,6 +1,6 @@
 {
  "source": "eqlwiki.com — |respawn_time on every page in the committed mob catalog",
- "scrapedAt": "2026-12-19",
+ "scrapedAt": "2026-12-20",
  "rows": [
   {
    "key": "a bandit",
@@ -1463,8 +1463,7 @@
   {
    "key": "faydedar",
    "page": "Faydedar",
-   "text": "7 Days (+/- 8 Hours Variance)",
-   "seconds": 604800
+   "text": "N/A"
   },
   {
    "key": "fire goblin bartender",

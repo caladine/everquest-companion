@@ -19,7 +19,7 @@ Complete the stages in order. Keep all quest seals, claws and containers until t
   ** Find [[Elder Animist Dumu]] on the small island north of [[Field of Bone]].
   ** Hail Dumu.
   ** Say "what beast".
-  ** Hand Him [[Ancient War Commendation]] From Karnor's Castle
+  ** Hand him [[Ancient War Commendation]] From Karnor's Castle
   ** Receive the [[Official Seal of the Khati Sha]]. and Carved Wooden Chest
 
 {{End}}
@@ -31,7 +31,7 @@ Complete the stages in order. Keep all quest seals, claws and containers until t
 {{CheckboxList}}
 
 * '''Skeletal Warlord'''
-  ** Find and kill [[Skeletal Warlord]].
+  ** Find and kill [[Skeletal warlord|Skeletal Warlord]].
   ** Loot his quest drop.
   ** Return the drop to [[Elder Animist Dumu]] in [[Field of Bone]].
   ** Receive another quest seal.
@@ -213,7 +213,7 @@ Use the quest seal to trigger each spirit encounter. Kill the spirit in each zon
 {{CheckboxList}}
 
 * '''Chunk of Dense Fungal Padding'''
-  ** Kill [[Myconids]].
+  ** Kill [[Myconid Adept]], [[Myconid priest|Myconid Priest]], [[Myconid Reaver]], [[Myconid Spore King]] or [[Myconid Warrior]].
   ** Loot one [[Chunk of Dense Fungal Padding]].
 
 {{End}}
@@ -271,7 +271,7 @@ Use the quest seal to trigger each spirit encounter. Kill the spirit in each zon
 * '''Scout Zydox — Draz Nurakk'''
   ** Find [[Scout Zydox]] in [[Kaesora]], toward the eastern end of the zone. ( 7, -600, -107.5)
   ** Give Zydox the [[Khati Sha Seal of War]].
-  ** This spawns [[Draz Nurakk]] at entrance to tunnel where Socut Zydox is.
+  ** This spawns [[Draz Nurakk]] at entrance to tunnel where Scout Zydox is.
   ** Draz Nurakk is immune to ordinary melee attacks.
   ** Use the two [[Jagged Claw of Rending]] received from Dumu. They are required as bane weapons.
   ** Kill Draz Nurakk.

@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-19T08:21:43.636Z",
+ "updatedAt": "2026-12-20T20:35:54.240Z",
  "redirects": [
   {
    "from": "1 Hand Blunt",
@@ -7026,6 +7026,14 @@
    "to": "Essence of Dol"
   },
   {
+   "from": "Essence of Gnome (Wormwood)",
+   "to": "Essence of Gnome"
+  },
+  {
+   "from": "Essence of Iksar (Wormwood)",
+   "to": "Essence of Iksar"
+  },
+  {
    "from": "Essence of moonlight",
    "to": "Essence of Moonlight"
   },
@@ -10846,6 +10854,10 @@
    "to": "Mark of Karn"
   },
   {
+   "from": "Markar's Relocation",
+   "to": "Emerald Jungle Portal"
+  },
+  {
    "from": "Markar`s Clash",
    "to": "Markar's Clash"
   },
@@ -14414,6 +14426,10 @@
    "to": "Skyfire Mountains"
   },
   {
+   "from": "Skyiron Shard",
+   "to": "Shard of Skyiron"
+  },
+  {
    "from": "Skyshrine Armor",
    "to": "Skyshrine Armor Quests"
   },
@@ -14462,8 +14478,16 @@
    "to": "A slime elemental"
   },
   {
+   "from": "Sloths Healing",
+   "to": "Sloth's Healing"
+  },
+  {
    "from": "Sltw",
    "to": "Swift Like The Wind"
+  },
+  {
+   "from": "Slugs Healing",
+   "to": "Slug's Healing"
   },
   {
    "from": "Sly Summoner's Robe",
@@ -15088,6 +15112,10 @@
   {
    "from": "SMR",
    "to": "Shining Metallic Robes"
+  },
+  {
+   "from": "Snails Healing",
+   "to": "Snail's Healing"
   },
   {
    "from": "Sneak",
@@ -16398,6 +16426,10 @@
    "to": "Tishan`s Discord"
   },
   {
+   "from": "Tishan's Relocation",
+   "to": "Skyfire Mountains Portal"
+  },
+  {
    "from": "Titanium client",
    "to": "Titanium Edition"
   },
@@ -16488,6 +16520,10 @@
   {
    "from": "Torrent of poison",
    "to": "Torrent of Poison"
+  },
+  {
+   "from": "Tortoises Healing",
+   "to": "Tortoise's Healing"
   },
   {
    "from": "Totem fiendling",
@@ -17432,6 +17468,14 @@
   {
    "from": "Wind of Tashanian",
    "to": "Wind of Tishanian"
+  },
+  {
+   "from": "Wind of the North",
+   "to": "Circle of Skyfire Mountains"
+  },
+  {
+   "from": "Wind of the South",
+   "to": "Circle of the Emerald Jungle"
   },
   {
    "from": "Windraider's Belt",

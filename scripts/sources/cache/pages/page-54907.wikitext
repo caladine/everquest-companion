@@ -1,3 +1,13 @@
+== 12/20/2026 ==
+
+'''[https://github.com/Maergoth/EQL-EOZ/releases/tag/v1.1.0 Eye of Zomm 1.1 is live!]''' Choose '''Take a tour''' on Overview for a quick walkthrough. Skip any section, leave at any time, or replay it from Settings.
+
+* '''Find a drop.''' Select a nearby NPC on Overview to see its loot. Compare an item with your gear, check your bank or star it for later.
+* '''Get directions.''' Request a path to a known location. Eye of Zomm confirms when it copies the <code>/waypoint</code> command. Paste it in game chat for directions. In 3D, the map also draws the route and follows new <code>/loc</code> updates.
+* '''Review a fight.''' Sort Parse by damage, healing or damage taken. Select a name or number to see abilities, hits and attackers. Open Death recap in Combat to see what happened before you died.
+
+[https://github.com/Maergoth/EQL-EOZ/releases/tag/v1.1.0 Download for Windows or Linux] · [https://github.com/Maergoth/EQL-EOZ/blob/v1.1.0/CHANGELOG.md Full changelog]
+
 == 12/7/2026 ==
 
 '''Kunark is now in-era!''' Put <code><nowiki>{{Kunark Era}}</nowiki></code> at the top of new wiki submissions. [https://github.com/Maergoth/EQL-EOZ/releases/latest EOZ] will do this automatically; correct the era after publishing if you’re confident the content predates Kunark. Expect major differences from classic Kunark, so many pages need work. Please proofread automatic submissions and work together in [https://discord.com/channels/1435786469968183456/1521564179587268649 our wiki Discord].

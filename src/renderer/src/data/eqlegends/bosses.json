@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-19T08:22:35.287Z",
+  "scrapedAt": "2026-12-20T20:41:56.099Z",
   "targets": [
     {
       "name": "Lord Nagafen",
@@ -337,6 +337,7 @@
         "Faydedar"
       ],
       "zone": "Lake of Ill Omen",
+      "image": "https://eqlwiki.com/images/thumb/1/18/Npc_faydedar.jpg/900px-Npc_faydedar.jpg",
       "era": "kunark",
       "voidling": {
         "zone": "Lake of Ill Omen",
