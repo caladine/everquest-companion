@@ -157,3 +157,14 @@ test('toRead: never-listed pages as the wiki titles them, and loot-linked pages 
   assert.deepEqual(r.toRead, { items: ['Drake lava powder'], linked: ['Cracked Darkwood Shield'], mobs: ['Brand new mob'] })
   assert.deepEqual(comparePack({ ...pack, lootSourceCounts: undefined, wikiEntities: undefined }, items, mobs('x')).toRead.items, ['Drake Lava Powder'])
 })
+
+test('the pack title list may mix strings and { name, wikiTitle } entries (2026-12-20 pack)', async () => {
+  const { wikiTitles } = await import('../scripts/sources/eozCompare.ts')
+  const pack = {
+    meta: { generatedAt: 'x' },
+    npcs: [],
+    items: [],
+    wikiEntities: { titles: ['Drake lava powder', { name: "Tserrina's Key", wikiTitle: 'Tserrina`s Key' }, { name: 'Only Name' }] }
+  }
+  assert.deepEqual(wikiTitles(pack), ['Drake lava powder', 'Tserrina`s Key', 'Only Name'])
+})

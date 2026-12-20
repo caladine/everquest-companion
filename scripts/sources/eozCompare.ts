@@ -33,7 +33,10 @@ export interface Pack {
   /** item title -> its loot sources; names items the pack's own item list can lack */
   lootSourceCounts?: Record<string, unknown>
   /** `titles`: every article title on the wiki, as the wiki spells it */
-  wikiEntities?: { titles?: string[] }
+  /** `titles`: every article title on the wiki. Since the 2026-12-20 pack a few entries are
+   * `{ name, wikiTitle }` (an item whose name and page title differ in an apostrophe); read through
+   * `wikiTitles`. */
+  wikiEntities?: { titles?: (string | { name?: string; wikiTitle?: string })[] }
 }
 
 /** Ours, per family: the data file's pages and stamp, the cache list (title -> pageid), the revisions. */
@@ -213,8 +216,15 @@ export function comparePack(pack: Pack, items: OurFamily, mobs: OurFamily, redir
 }
 
 /** A pack title as the wiki spells its page: the pack capitalises words (`Drake Lava Powder` is the page `Drake lava powder`). */
+/** The pack's article titles as strings, whichever shape each entry has. */
+export function wikiTitles(pack: Pack): string[] {
+  return (pack.wikiEntities?.titles ?? [])
+    .map((t) => (typeof t === 'string' ? t : (t.wikiTitle ?? t.name)))
+    .filter((t): t is string => typeof t === 'string' && t !== '')
+}
+
 function pageTitles(pack: Pack): (t: string) => string {
-  const titles = pack.wikiEntities?.titles ?? []
+  const titles = wikiTitles(pack)
   const exact = new Set(titles)
   const byLower = new Map(titles.map((t) => [t.toLowerCase(), t]))
   return (t) => (exact.has(t) ? t : (byLower.get(t.toLowerCase()) ?? t))
@@ -226,7 +236,7 @@ function pageTitles(pack: Pack): (t: string) => string {
  * neither the compare nor a delta (which reads only edited pages) ever met it. Redirects and mob pages are left out.
  */
 export function linkedUnlisted(pack: Pack, ours: { items: OurFamily; mobs: OurFamily; redirects: ReadonlySet<string> }): string[] {
-  const titles = new Set(pack.wikiEntities?.titles ?? [])
+  const titles = new Set(wikiTitles(pack))
   const packItems = new Set(pack.items.map((i) => wikiTitle(i.wikiTitle)))
   const known = (t: string): boolean =>
     packItems.has(t) || ours.items.pages.has(t) || ours.items.pageids.has(t) || ours.mobs.pages.has(t) || ours.redirects.has(t)
