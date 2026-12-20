@@ -28,6 +28,59 @@ export interface CommunityRelease {
 
 export const COMMUNITY_RELEASE_NOTES: readonly CommunityRelease[] = [
   {
+    "version": "0.1.81",
+    "date": "2026-12-20",
+    "title": "Frenzied Burnout tracking, Spell Sets picker, Pet BiS, Chat locate and Shaman Epic fixes",
+    "groups": [
+      {
+        "heading": "Spells and buffs",
+        "items": [
+          {
+            "text": "Frenzied Burnout (the Beastlord pet AA) can be tracked as a buff. The wiki has no page for it yet, so the app adds it from the game's own spell file."
+          },
+          {
+            "text": "Spell Sets: a cleared class picker stays empty until you pick again, and the classes the app detected are offered beside it to put back."
+          }
+        ]
+      },
+      {
+        "heading": "Pets (thanks to Malkil)",
+        "items": [
+          {
+            "text": "Pet Den Best in slot: beside a weapon worn in Hands (Celestial Fists), a hand's next-best list only offers what beats leaving that hand empty and wearing one more armor piece."
+          }
+        ]
+      },
+      {
+        "heading": "Chat (thanks to Malkil)",
+        "items": [
+          {
+            "text": "Clicking a message in the Chat panel finds it in the chat log, centred and lit for a moment. Your filters stay as they are; a message they hide says so."
+          }
+        ]
+      },
+      {
+        "heading": "Quests (thanks to Malkil)",
+        "items": [
+          {
+            "text": "Shaman Epic: the Opaque Gem talk follows Bondl's hand-in, the later Test of Patience talks are optional, and the reports, the booklet and Lord Ghiosk's books are named as the game names them."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "A Defense skill mod on gear is still scored from an estimate: it has not been measured in game yet."
+          },
+          {
+            "text": "A worn amplified item can score above its own Best in slot pick on the card."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.80",
     "date": "2026-12-18",
     "title": "Succor points, loadouts, alternative quest routes and Pet Den classes",
