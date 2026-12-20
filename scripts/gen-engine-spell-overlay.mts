@@ -32,6 +32,7 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { SPELL_CORRECTIONS } from '../src/main/data/spellCorrections'
 import { SPELL_REMOVALS_ROWS } from '../src/main/data/spellRemovals'
+import { SPELL_ADDITIONS } from '../src/main/data/spellAdditions'
 
 const ROOT = join(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..')
 export const SIDECAR = join(ROOT, 'engine', 'crates', 'eqlog', 'data', 'spell-overlay.json')
@@ -49,7 +50,9 @@ export function renderSidecar(): string {
       field: c.field,
       from: c.from,
       to: c.to
-    }))
+    })),
+    // whole rows, in spells.json's shape: `verified` and `source` are the argument, not the input
+    additions: SPELL_ADDITIONS.map((a) => a.row)
   }
   return JSON.stringify(body, null, 2) + '\n'
 }
@@ -68,6 +71,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '
   const changed = writeSidecar()
   console.log(
     `[gen-engine-spell-overlay] ${changed ? 'REWROTE' : 'unchanged'} ${SIDECAR} — ` +
-      `${String(SPELL_REMOVALS_ROWS.length)} removals, ${String(SPELL_CORRECTIONS.length)} corrections.`
+      `${String(SPELL_REMOVALS_ROWS.length)} removals, ${String(SPELL_CORRECTIONS.length)} corrections, ` +
+      `${String(SPELL_ADDITIONS.length)} additions.`
   )
 }

@@ -60,6 +60,9 @@ use eqlog::spelldb::{SPELLS_JSON, SPELL_OVERLAY_JSON as OVERLAY_JSON};
 #[derive(Deserialize)]
 struct Sidecar {
     corrections: Vec<Correction>,
+    /// The added rows (`spellAdditionsList.ts`), appended like the parser's `apply_additions`.
+    #[serde(default)]
+    additions: Vec<Row>,
 }
 
 #[derive(Deserialize)]
@@ -124,9 +127,22 @@ fn player_castable(s: &Row) -> bool {
     s.classes.as_deref().unwrap_or("").contains('*')
 }
 
+/// The sidecar's added rows, appended the way the parser's `apply_additions` does: a scraped row
+/// of the same name wins.
+fn append_additions(raw: &mut Vec<Row>) {
+    let sidecar: Sidecar =
+        serde_json::from_str(OVERLAY_JSON).expect("spell-overlay.json is not readable");
+    for a in sidecar.additions {
+        if !raw.iter().any(|s| s.name == a.name) {
+            raw.push(a);
+        }
+    }
+}
+
 fn build() -> Tables {
     let file: File = serde_json::from_str(SPELLS_JSON).expect("spells.json is not readable");
-    let raw = file.spells;
+    let mut raw = file.spells;
+    append_additions(&mut raw);
     let corrected_names = corrected_names(&raw);
 
     let cast_ms = longest_by_key(&raw, |s| s.cast_time_ms);

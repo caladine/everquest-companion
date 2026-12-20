@@ -61,6 +61,7 @@ import {
 // evidence bar of its own — absence cannot be log-measured, so the bar is a dated owner
 // verification per entry — and it is not the corrections bar. Read it before adding a removal.
 import { applySpellRemovals, type RemovalsReport } from './spellRemovals'
+import { applySpellAdditions, type AdditionsReport } from './spellAdditions'
 import { applyLegendsPagePreference } from './spellPagePreference'
 // …and the wiki's ERA VERDICT for each spell's page (JOS-393), joined from the sidecar the item and
 // mob surfaces already read. A JOIN, not an edit: the verdict comes from a second scrape of a
@@ -927,6 +928,7 @@ export function applyPlaceholderMessages(spells: readonly SpellEntry[]): {
 let cached: SpellDb | null = null
 let cachedCorrections: CorrectionsReport | null = null
 let cachedRemovals: RemovalsReport | null = null
+let cachedAdditions: AdditionsReport | null = null
 let cachedPlaceholders: PlaceholderReport | null = null
 
 /**
@@ -965,6 +967,10 @@ export function loadSpellDb(): SpellDb {
   // REMOVALS FIRST: what the game does not have at all.
   const present = applySpellRemovals(file.spells)
   cachedRemovals = present.report
+  // …then ADDITIONS (fork #45): what the game has and the wiki has no page for. After removals so
+  // nothing removes an added row, before every other pass so an added row is read like a scraped one.
+  const grown = applySpellAdditions(present.spells)
+  cachedAdditions = grown.report
   // Then DURATIONS, then the message overlay. Those two never touch the same field, so their order
   // is legibility rather than semantics: one reads what the wiki already said and the other states
   // what it got wrong.
@@ -974,7 +980,7 @@ export function loadSpellDb(): SpellDb {
   // position is free. What is NOT free is that it happens HERE rather than at each consumer — one
   // catalog, one verdict, so the level panel, the search and the spell card cannot disagree about
   // whether the wiki badges a spell. Its own report is `spellEra.ts`'s (`spellEraReport`).
-  const dated = applyDerivedDurations(applySpellEra(present.spells).spells).spells
+  const dated = applyDerivedDurations(applySpellEra(grown.spells).spells).spells
   const { spells, report } = applySpellCorrections(dated)
   cachedCorrections = report
   // …and LAST, the scrape's stubs, blanked so every table below reads them as the nothing they are.
@@ -987,6 +993,11 @@ export function loadSpellDb(): SpellDb {
   cachedPlaceholders = honest.report
   cached = buildSpellDb(honest.spells)
   return cached
+}
+
+/** What the committed ADDITIONS list did on this load (`spellAdditions.ts`). */
+export function spellAdditionsReport(): AdditionsReport | null {
+  return cachedAdditions
 }
 
 /** What the committed corrections overlay did on this load (startup line + the audit test). */
