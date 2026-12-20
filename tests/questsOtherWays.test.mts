@@ -342,7 +342,8 @@ test('one of a run of kills (Shaman Epic Quest): one is drawn under the talk it 
   assert.deepEqual([...round, first(at({}, ticks))[0].npc], ['Capt Surestout', 'Blinde the Cutpurse', 'Peg Leg', 'an iksar manslayer', 'Capt Surestout'])
   const killed = at({ kills: { 'blinde the cutpurse': { ts: 5, npc: 'Blinde the Cutpurse', pet: false } } })
   assert.deepEqual([first(killed).map((n) => [n.npc, n.state]), talk(killed).state], [[['Blinde the Cutpurse', 'done']], 'ready'], 'the one in the log')
-  assert.equal(g.optionalSteps, 3, 'the three other kills, under the one chip')
+  // and, since 2026-12-20, the owner override's five optional talks of the Test of Patience
+  assert.equal(g.optionalSteps, 8, 'the three other kills, under the one chip, and five optional talks')
 })
 
 test('a mark whose line lost the page\'s word: only where the page was read', () => {

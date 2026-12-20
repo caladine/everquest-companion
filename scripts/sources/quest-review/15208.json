@@ -1,6 +1,6 @@
 {
   "by": "owner",
-  "note": "Judge/reader dropped steps the page still states; restored from the previous review (2026-12-12 release). 2026-12-16: the first four kills are no optional steps, one of them is asked (questOneOf.ts)",
+  "note": "Judge/reader dropped steps the page still states; restored from the previous review (2026-12-12 release). 2026-12-16: the first four kills are no optional steps, one of them is asked (questOneOf.ts). 2026-12-20 (player report via the owner): Bondl's greater spirit talk follows his hand-in; the Test of Patience talks while waiting are optional; \"I will find how it all began.\" gives the booklet (Ancient Journal); Lord Ghiosk drops the three books, handed to the Spirit Sentinel in the lake (the override had \"Take gem\" there).",
   "override": {
     "factionGates": [
       {
@@ -36,6 +36,15 @@
       },
       {
         "item": "booklet"
+      },
+      {
+        "item": "Historic Article"
+      },
+      {
+        "item": "Head Housekeeper's Log"
+      },
+      {
+        "item": "Crusades of the High Scale"
       },
       {
         "item": "Icon of the High Scale"
@@ -134,7 +143,7 @@
         "note": "he then leads you to the Jade Tiger's Den",
         "npc": "Bondl Felligan",
         "order": 5,
-        "text": "Take gem to North Freeport and give the gem to Bondl Felligan who will lead you to the Jade Tiger and spawn Greater Spirits.",
+        "text": "Take gem to North Freeport and give the gem to Bondl Felligan who will lead you to the Jade Tiger, where you spawn a greater spirit.",
         "zone": "North Freeport"
       },
       {
@@ -172,10 +181,75 @@
         "zone": "Erud's Crossing"
       },
       {
+        "id": "931fa621~after",
+        "kind": "talk",
+        "npc": "Srafen the Soaked",
+        "order": 8,
+        "part": "Part 3 - The Test of Patience",
+        "say": "Who else?",
+        "text": "After the hand-in, follow Ooglyn and wait at the spot; talking to Srafen the Soaked is optional",
+        "zone": "Erud's Crossing"
+      },
+      {
+        "id": "931fa621~after2",
+        "kind": "talk",
+        "npc": "Dillon the Drowned",
+        "optional": true,
+        "order": 9,
+        "part": "Part 3 - The Test of Patience",
+        "say": "Hail, Dillon the Drowned",
+        "text": "Talk to Dillon the Drowned (optional)",
+        "zone": "Erud's Crossing"
+      },
+      {
+        "id": "931fa621~after3",
+        "kind": "talk",
+        "npc": "Srafen the Soaked",
+        "optional": true,
+        "order": 10,
+        "part": "Part 3 - The Test of Patience",
+        "say": "I am not an illusion.",
+        "text": "Talk to Srafen the Soaked (again) (optional)",
+        "zone": "Erud's Crossing"
+      },
+      {
+        "id": "931fa621~after4",
+        "kind": "talk",
+        "npc": "Dillon the Drowned",
+        "optional": true,
+        "order": 11,
+        "part": "Part 3 - The Test of Patience",
+        "say": "What was disastrous?",
+        "text": "Talk to Dillon the Drowned (again) (optional)",
+        "zone": "Erud's Crossing"
+      },
+      {
+        "id": "931fa621~after5",
+        "kind": "talk",
+        "npc": "Froham the Forgotten",
+        "optional": true,
+        "order": 12,
+        "part": "Part 3 - The Test of Patience",
+        "say": "Who is Abe?",
+        "text": "Talk to Froham the Forgotten (optional)",
+        "zone": "Erud's Crossing"
+      },
+      {
+        "id": "931fa621~after6",
+        "kind": "talk",
+        "npc": "Abe the Abandoned",
+        "optional": true,
+        "order": 13,
+        "part": "Part 3 - The Test of Patience",
+        "say": "What about a broken arrow?",
+        "text": "Talk to Abe the Abandoned (optional)",
+        "zone": "Erud's Crossing"
+      },
+      {
         "id": "3c85ce88",
         "kind": "talk",
         "npc": "Abe the Abandoned",
-        "order": 8,
+        "order": 14,
         "part": "Part 3 - The Test of Patience",
         "receives": [
           "A Broken Arrow"
@@ -189,7 +263,7 @@
         "kind": "talk",
         "note": "Only one shaman can benefit from the Test of Patience at a time.",
         "npc": "a greater spirit",
-        "order": 9,
+        "order": 15,
         "part": "Checklist",
         "receives": [
           "A Small Gem"
@@ -213,7 +287,7 @@
         "kind": "give",
         "note": "hail it at close range to get him to stop moving",
         "npc": "a wandering spirit",
-        "order": 10,
+        "order": 16,
         "text": "Turn gem into a wandering spirit in West Karana.",
         "zone": "West Karana"
       },
@@ -222,7 +296,7 @@
         "kind": "kill",
         "note": "level 32, at location +6300, +1550",
         "npc": "Tabien the Goodly",
-        "order": 11,
+        "order": 17,
         "part": "Checklist",
         "receives": [
           "Marr's Promise"
@@ -235,7 +309,7 @@
         "kind": "kill",
         "note": "level 32, at location +2900, -1900",
         "npc": "Glaron the Wicked",
-        "order": 12,
+        "order": 18,
         "receives": [
           "Envy",
           "Woe"
@@ -265,7 +339,7 @@
         "kind": "give",
         "note": "generally between Qeynos hills and bandit camp in the mountains",
         "npc": "a wandering spirit",
-        "order": 13,
+        "order": 19,
         "receives": [
           "Shield of Falsehood",
           "Sparkling Gem"
@@ -289,7 +363,7 @@
         "kind": "give",
         "note": "at location +1250, +300, in a cylinder shaped building",
         "npc": "Spirit Sentinel",
-        "order": 14,
+        "order": 20,
         "text": "Give the Sparkling Gem to Spirit Sentinel",
         "zone": "Emerald Jungle"
       },
@@ -298,7 +372,7 @@
         "kind": "kill",
         "note": "He spawns every four hours since last time of death.",
         "npc": "an advisor",
-        "order": 15,
+        "order": 21,
         "part": "Black Dire",
         "text": "Kill an advisor in room 19.a of the Mistmoore library",
         "zone": "Mistmoore"
@@ -308,7 +382,7 @@
         "kind": "kill",
         "note": "minimum level 5 to zone into Mistmoore",
         "npc": "Black Dire",
-        "order": 16,
+        "order": 22,
         "receives": [
           "Black Dire Pelt"
         ],
@@ -332,12 +406,12 @@
         "kind": "give",
         "note": "you need faction for this turn in",
         "npc": "Spirit Sentinel",
-        "order": 17,
+        "order": 23,
         "receives": [
           "Black Fur Boots",
           "booklet"
         ],
-        "text": "Turn in pelt to Spirit Sentinel in Emerald Jungle (you need faction for this turn in) Receive Black Fur Boots! Get 6 slot booklet from the spirit.",
+        "text": "Turn in pelt to Spirit Sentinel in Emerald Jungle (you need faction for this turn in) Receive Black Fur Boots! Then say \"I will find how it all began.\" to get the 6 slot booklet (Ancient Journal).",
         "zone": "Emerald Jungle"
       },
       {
@@ -367,8 +441,8 @@
             "item": "Student's Log"
           }
         ],
-        "note": "Student's Log drops only from a Spectral Courier (level 34)",
-        "order": 18,
+        "note": "identifies as Report Information 1 of 6 to 6 of 6. Student's Log drops only from a Spectral Courier (level 34)",
+        "order": 24,
         "part": "Checklist",
         "text": "Collect 6 reports from the City of Mist for the booklet",
         "zone": "City of Mist"
@@ -381,7 +455,7 @@
             "item": "booklet"
           }
         ],
-        "order": 19,
+        "order": 25,
         "part": "Checklist",
         "text": "Combine the 6 pages in the booklet"
       },
@@ -401,7 +475,7 @@
         "kind": "give",
         "note": "at location +1250, +300",
         "npc": "Spirit Sentinel",
-        "order": 20,
+        "order": 26,
         "part": "Part 6 - The City of Mist Reports",
         "text": "Give the completed booklet to the Spirit Sentinel",
         "warn": "At Amiable faction: This is a sad day. You have failed and strayed from the path set before you.",
@@ -412,7 +486,12 @@
         "kind": "kill",
         "note": "To get into the castle, you will need a rogue to picklock the door open.",
         "npc": "Lord Ghiosk",
-        "order": 21,
+        "order": 27,
+        "receives": [
+          "Historic Article",
+          "Head Housekeeper's Log",
+          "Crusades of the High Scale"
+        ],
         "text": "Kill Lord Ghiosk in the City of Mist and loot the 3 books.",
         "zone": "City of Mist"
       },
@@ -423,12 +502,23 @@
             "up": true
           }
         ],
+        "gives": [
+          {
+            "item": "Historic Article"
+          },
+          {
+            "item": "Head Housekeeper's Log"
+          },
+          {
+            "item": "Crusades of the High Scale"
+          }
+        ],
         "id": "a93cea41",
         "kind": "give",
-        "note": "at the bottom of a pond, location +3685, -640",
+        "note": "the second Spirit Sentinel, at the bottom of a pond, location +3685, -640",
         "npc": "Spirit Sentinel",
-        "order": 22,
-        "text": "Take gem to Spirit Sentinel in Emerald Jungle.",
+        "order": 28,
+        "text": "Turn in Historic Article, Head Housekeeper's Log and Crusades of the High Scale to the Spirit Sentinel (in lake) in Emerald Jungle.",
         "warn": "DO NOT give the 3 books to the Spirit Sentinel near CoM, this is NOT the right npc.",
         "zone": "Emerald Jungle"
       },
@@ -441,7 +531,7 @@
           }
         ],
         "note": "ground spawn in the temple",
-        "order": 23,
+        "order": 29,
         "text": "Obtain Icon of the High Scale from the City of Mist (ground spawn in the temple).",
         "warn": "the golems of the area can see through Invisibility to Undead",
         "zone": "City of Mist"
@@ -462,7 +552,7 @@
         "kind": "give",
         "note": "NOTE: THIS TURN IN REQUIRES TRUE SPIRIT FACTION. IT CANNOT BE MQ'd BY SOMEONE WITHOUT TP FACTION.",
         "npc": "High Scale Kirn",
-        "order": 24,
+        "order": 30,
         "receives": [
           "Engraved Ring"
         ],
@@ -486,7 +576,7 @@
         "kind": "give",
         "note": "After all Black Reavers are dead, Neh`Ashiir will spawn.",
         "npc": "Neh`Ashiir",
-        "order": 25,
+        "order": 31,
         "receives": [
           "Neh`Ashiir's Diary"
         ],
@@ -510,7 +600,7 @@
         "kind": "give",
         "note": "under the pond at location +3685, -640. EQL: This step gives +1000 faction moving it toward maximum",
         "npc": "Spirit Sentinel",
-        "order": 26,
+        "order": 32,
         "part": "Checklist",
         "text": "Give the diary to the Spirit Sentinel",
         "zone": "Emerald Jungle"
@@ -520,7 +610,7 @@
         "kind": "kill",
         "note": "you do have to be level 46 to enter the Plane of Fear",
         "npc": "Iksar Broodling",
-        "order": 27,
+        "order": 33,
         "receives": [
           "Child's Tear"
         ],
@@ -541,7 +631,7 @@
         "kind": "give",
         "note": "EQL: Faction was sufficient before the +900 hit for turning in Neh's Diary",
         "npc": "Lord Rak`Ashiir",
-        "order": 28,
+        "order": 34,
         "receives": [
           "Iksar Scale"
         ],
@@ -563,7 +653,7 @@
         "kind": "give",
         "note": "in the pond, location +3685, -640. No faction farming needed if you just do the quest",
         "npc": "Spirit Sentinel",
-        "order": 29,
+        "order": 35,
         "receives": [
           "Spear of Fate"
         ],
@@ -577,7 +667,7 @@
   "pageRev": 215622,
   "pageid": 15208,
   "reason": "contradiction",
-  "reviewedAt": "2026-12-19",
+  "reviewedAt": "2026-12-20",
   "rulesHash": "9b2c9180cb98",
   "validation": {
     "ok": true,
