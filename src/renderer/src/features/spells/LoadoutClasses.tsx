@@ -9,6 +9,8 @@
 // touched, a pick pins it, and a chip offers today's detected trio whenever the two disagree.
 // Two differences, both because this is a loadout rather than a filter: at most three classes,
 // and clearing the picker hands it back to detection instead of meaning "every class".
+// The cleared picker STAYS empty while it is open (fork issue #44): showing the detected trio
+// again at once meant another build could only be entered one swap at a time.
 //
 // Its own key rather than the Spellbook's: browsing five classes' spells to compare them must not
 // re-plan the buff set, and the reverse.
@@ -38,6 +40,8 @@ const PINS_KEY = 'eq.spells.loadout.classes.byCharacter'
 export interface LoadoutClassesState {
   /** The loadout every pane is computed for, in the shape the folds take. */
   combo: ComboClasses
+  /** What the picker shows: the loadout, or nothing just after this character cleared it. */
+  shown: ClassAbbr[]
   /** What the app currently infers, whether or not the tab follows it. */
   detected: ClassAbbr[]
   /** The detected trio, when the tab is pinned to something else. */
@@ -56,11 +60,15 @@ export function useLoadoutClasses(): LoadoutClassesState {
   const [pins, setPins] = useState(() => readOwnClassPins(localStorage.getItem(PINS_KEY)))
   const [legacy] = useState(() => readOwnClasses(localStorage.getItem(KEY)))
   const pinned = useMemo(() => ownClassPin(pins, who === null ? '*' : savedName(pins, who), legacy), [pins, who, legacy])
+  // Who just cleared the picker. Clearing still stores "follow detection"; only the picker's
+  // display waits, empty, for the next pick, and another character never inherits that.
+  const [clearedBy, setClearedBy] = useState<string | null>(null)
   const set = useCallback(
     (next: ClassAbbr[]) => {
       const after = withOwnClassPin(pins, me, next)
       localStorage.setItem(PINS_KEY, JSON.stringify(after))
       setPins(after)
+      setClearedBy(next.length === 0 ? me : null)
     },
     [pins, me]
   )
@@ -72,7 +80,8 @@ export function useLoadoutClasses(): LoadoutClassesState {
     [pinned, detectedCombo]
   )
   const offer = pinned !== null && detected.length > 0 && !sameClassSet(pinned, detected) ? detected : null
-  return { combo, detected, offer, set, adopt }
+  const shown = clearedBy === me ? [] : combo.resolved
+  return { combo, shown, detected, offer, set, adopt }
 }
 
 /** The picker and its offer chip - the Spellbook's pair, in this tab's words. */
@@ -81,7 +90,7 @@ export default function LoadoutClasses({ state }: { state: LoadoutClassesState }
     <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 1.5 }}>
       <ChipMultiSelect
         options={CLASS_ABBRS}
-        value={state.combo.resolved}
+        value={state.shown}
         onChange={state.set}
         label="Your classes"
         placeholder="up to three"
