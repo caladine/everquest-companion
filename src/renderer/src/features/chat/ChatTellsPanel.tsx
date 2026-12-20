@@ -6,7 +6,8 @@
 // What it shows is the player's pick of channels, newest at the bottom, the last PANEL_ROWS messages; tells,
 // group and guild to start. They are drawn as a phone chat (owner, 2026-12-07, the grouping mockup): one person's
 // run of messages on one channel is one group, a header over stacked bubbles, yours on the right; a bubble's time
-// is its hover, and a click shows it under the bubble; a divider marks a pause longer than the gap setting
+// is its hover, and a click shows it under the bubble and finds the message in the table (Malkil, 2026-12-20: the
+// table scrolls to it and lights it, with no filter added, so the conversation around it is in view); a divider marks a pause longer than the gap setting
 // (shared/chatGroups.ts). The noise filter never touches these channels, and the panel ignores the table's
 // search and "Who" filter on purpose: it is the conversation, the table is the search.
 
@@ -64,7 +65,7 @@ function Bubble({ row, spot, mine, color, clean, open, onToggle }: { row: ChatRo
         data-channel={chatKey(row)}
         data-spot={spot}
         onClick={(e) => {
-          // a click on an item name opens the item; anywhere else shows or hides the time
+          // a click on an item name opens the item; anywhere else shows or hides the time and finds it in the table
           if ((e.target as HTMLElement).closest('[data-testid="chat-item-link"]') !== null) return
           onToggle(row.i)
         }}
@@ -79,7 +80,8 @@ function Bubble({ row, spot, mine, color, clean, open, onToggle }: { row: ChatRo
           borderRadius: corners(spot, mine),
           bgcolor: mine ? `color-mix(in srgb, ${color} 18%, transparent)` : 'action.hover',
           wordBreak: 'break-word',
-          maxWidth: '100%'
+          maxWidth: '100%',
+          cursor: 'pointer'
         }}
       >
         <Typography variant="body2" component="div">
@@ -149,7 +151,8 @@ export function ChatTellsPanel({
   onPrefs,
   clean,
   gapMinutes,
-  onClose
+  onClose,
+  onLocate
 }: {
   rows: readonly ChatRow[]
   /** every chip key the loaded chat has, for the picker */
@@ -161,6 +164,8 @@ export function ChatTellsPanel({
   gapMinutes: number
   /** the close button's job when the panel is ChatView's narrow-window drawer; absent, it turns the docked panel off */
   onClose?: () => void
+  /** a click on a message: find it in the table */
+  onLocate?: (id: number) => void
 }): JSX.Element {
   // the panel's own search (owner, 2026-12-06: "where are the filters for the tells section?"): for this panel only
   const [query, setQuery] = useState('')
@@ -169,13 +174,17 @@ export function ChatTellsPanel({
   const groups = useMemo(() => groupChat(shown, minutesMs(gapMinutes)), [shown, gapMinutes])
   // the bubbles whose time was clicked open, for this session
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set())
-  const toggleTime = useCallback((id: number) => {
-    setOpen((was) => {
-      const next = new Set(was)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
-  }, [])
+  const toggleTime = useCallback(
+    (id: number) => {
+      setOpen((was) => {
+        const next = new Set(was)
+        if (!next.delete(id)) next.add(id)
+        return next
+      })
+      onLocate?.(id)
+    },
+    [onLocate]
+  )
   const end = useRef<HTMLDivElement>(null)
   const last = shown.at(-1)?.i
   // A new message scrolls the conversation to it, as a chat window does.

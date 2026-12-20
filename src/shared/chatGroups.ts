@@ -133,3 +133,27 @@ export function chatTableItems(rows: readonly ChatRow[], gapMs: number, timeDir:
   }
   return out
 }
+
+/** Where message `id` sits among the table's items (bands count as rows: they ride the same windowing), or -1 when the
+ *  table's filters leave it out. The Chat panel's "locate in the table" (Malkil, 2026-12-20: a click on a panel message
+ *  finds it in the main log, with no filter added, so the lines around it are in view). */
+export function chatItemIndex(items: readonly ChatTableItem[], id: number): number {
+  return items.findIndex((x) => x.kind === 'row' && x.row.i === id)
+}
+
+/** A fixed-row-height table's scroller: its row height, its height (`view`), its sticky header's (`head`), and how many
+ *  items it holds (`total`). */
+export interface RowScroller {
+  rowHeight: number
+  view: number
+  head: number
+  total: number
+}
+
+/** The scrollTop that puts item `index` in the middle of the scroller's view, clamped to the scroll range. */
+export function centerRowScrollTop(index: number, { rowHeight, view, head, total }: RowScroller): number {
+  const body = Math.max(0, view - head)
+  const want = index * rowHeight - (body - rowHeight) / 2
+  const max = Math.max(0, total * rowHeight + head - view)
+  return Math.round(Math.min(max, Math.max(0, want)))
+}

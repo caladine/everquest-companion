@@ -28,6 +28,7 @@ import { useColumnSort } from '../../lib/useTableSort'
 import { useFilterState } from '../../lib/useViewHistory'
 import { useDockWide } from '../../lib/DockPanel'
 import { ChatItemOpen, ChatTable } from './ChatTable'
+import { LocateHiddenNote, useChatLocate } from './useChatLocate'
 import { ItemDrillDown } from '../mobs/MobDropRow'
 import { ChatTellsPanel } from './ChatTellsPanel'
 import { ChatNoiseDialog } from './ChatNoiseDialog'
@@ -175,6 +176,7 @@ export default function ChatView(): JSX.Element {
   const marks = useMemo(() => ({ active: new Set(quick), you }), [quick, you])
 
   const place = useChatPanelPlace(panel, setPanel)
+  const locate = useChatLocate(shown, place.close)
 
   return (
     <ChatColorsContext.Provider value={colors}>
@@ -215,6 +217,7 @@ export default function ChatView(): JSX.Element {
               Chat panel
             </Button>
           )}
+          <LocateHiddenNote locate={locate} />
           <Typography variant="caption" sx={{ color: 'text.secondary', ml: 'auto' }} data-testid="chat-count">
             {snap === null ? 'Reading your log…' : `${shown.length.toLocaleString()} of ${quiet.rows.length.toLocaleString()} messages`}
           </Typography>
@@ -230,9 +233,9 @@ export default function ChatView(): JSX.Element {
           <QuickFilterChips on={quick} onChange={(k) => setQuick(readMentionKinds(k))} counts={mention.counts} unanswered={nameAsked ? mention.unanswered : null} />
         </Stack>
         </Box>
-        <ChatTable rows={shown} sort={sort} q={deferredQ} clean={clean} onWho={setWho} gapMinutes={gap} />
+        <ChatTable rows={shown} sort={sort} q={deferredQ} clean={clean} onWho={setWho} gapMinutes={gap} locate={locate.target} />
         {place.shown && (
-          <ChatTellsPanel rows={quiet.rows} keys={counts} prefs={panel} onPrefs={setPanel} clean={clean} gapMinutes={gap} {...(place.close === undefined ? {} : { onClose: place.close })} />
+          <ChatTellsPanel rows={quiet.rows} keys={counts} prefs={panel} onPrefs={setPanel} clean={clean} gapMinutes={gap} onLocate={locate.onLocate} {...(place.close === undefined ? {} : { onClose: place.close })} />
         )}
         <ChatNoiseDialog open={noiseOpen} rules={rules} onRules={setRules} onClose={() => setNoiseOpen(false)} />
         {item !== null && <ItemDrillDown item={item} onClose={() => setItem(null)} />}
