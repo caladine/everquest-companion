@@ -1,0 +1,197 @@
+{
+  "by": "ai",
+  "models": [
+    "haiku"
+  ],
+  "note": "Related Quests lists Summoner Arte Quest and Triumvirate Arte Quest without saying whether either must be done first. The Walkthrough section is empty.",
+  "override": {
+    "steps": [
+      {
+        "id": "3066eda5",
+        "kind": "buy",
+        "npc": "a forbidden scribe",
+        "order": 0,
+        "part": "Treatise on the Unyielding Arte Text",
+        "receives": [
+          "Treatise on the Unyielding Arte"
+        ],
+        "text": "Buy the book from a forbidden scribe"
+      },
+      {
+        "id": "3f2f51bc",
+        "kind": "other",
+        "note": "starts the quest, adding it to your quest log",
+        "order": 1,
+        "part": "Treatise on the Unyielding Arte Text",
+        "role": "action",
+        "text": "Read the Treatise on the Unyielding Arte"
+      },
+      {
+        "id": "e2f5292a",
+        "kind": "other",
+        "note": "allows you to study their techniques",
+        "order": 2,
+        "part": "Treatise on the Unyielding Arte Text",
+        "role": "advice",
+        "text": "Challenge the creatures, people and rulers the book indicates"
+      },
+      {
+        "id": "6612209b",
+        "kind": "kill",
+        "note": "who is skilled in the ways of the Unyielding Arte",
+        "npc": "Grachnist the Destroyer",
+        "order": 3,
+        "text": "Slay Grachnist the Destroyer, who is skilled in the ways of the Unyielding Arte. (The Warsliks Woods)",
+        "zone": "The Warsliks Woods"
+      },
+      {
+        "id": "66a6c244",
+        "kind": "kill",
+        "note": "who is skilled in the ways of the Unyielding Arte",
+        "npc": "Chief RokGus",
+        "order": 4,
+        "text": "Slay Chief RokGus, who is skilled in the ways of the Unyielding Arte. (Temple of Droga)",
+        "zone": "Temple of Droga"
+      },
+      {
+        "id": "0116208e",
+        "kind": "kill",
+        "note": "who is skilled in the ways of the Unyielding Arte",
+        "npc": "a black reaver",
+        "order": 5,
+        "text": "Slay a black reaver, who is skilled in the ways of the Unyielding Arte. (The City of Mist)",
+        "zone": "The City of Mist"
+      },
+      {
+        "id": "141ac26d",
+        "kind": "kill",
+        "note": "who is skilled in the ways of the Unyielding Arte",
+        "npc": "Knight of Sathir",
+        "order": 6,
+        "text": "Slay Knight of Sathir, who is skilled in the ways of the Unyielding Arte. (Karnor's Castle)",
+        "zone": "Karnor's Castle"
+      },
+      {
+        "id": "a005c7cc",
+        "kind": "kill",
+        "note": "who is skilled in the ways of the Unyielding Arte",
+        "npc": "Skeletal Procurator",
+        "order": 7,
+        "text": "Slay the Skeletal Procurator, who is skilled in the ways of the Unyielding Arte. (Howling Stones)",
+        "zone": "Howling Stones"
+      },
+      {
+        "id": "025da24b",
+        "kind": "kill",
+        "note": "who is skilled in the ways of the Unyielding Arte",
+        "npc": "Baron Yosig",
+        "order": 8,
+        "text": "Slay Baron Yosig, who is skilled in the ways of the Unyielding Arte. (The Ruins of Sebilis)",
+        "zone": "The Ruins of Sebilis"
+      }
+    ]
+  },
+  "page": "Unyielding Arte Quest",
+  "pageRev": 216045,
+  "pageid": 74389,
+  "reading": {
+    "factionGates": [],
+    "handIns": [],
+    "page": "Unyielding Arte Quest",
+    "pageRev": 216045,
+    "prereqQuests": [],
+    "problems": [
+      "Related Quests lists Summoner Arte Quest and Triumvirate Arte Quest without saying whether either must be done first.",
+      "The Walkthrough section is empty."
+    ],
+    "steps": [
+      {
+        "kind": "buy",
+        "npc": "a forbidden scribe",
+        "part": "Treatise on the Unyielding Arte Text",
+        "receives": [
+          "Treatise on the Unyielding Arte"
+        ],
+        "text": "Buy the book from a forbidden scribe"
+      },
+      {
+        "kind": "other",
+        "note": "starts the quest, adding it to your quest log",
+        "part": "Treatise on the Unyielding Arte Text",
+        "role": "action",
+        "text": "Read the Treatise on the Unyielding Arte"
+      },
+      {
+        "kind": "other",
+        "note": "allows you to study their techniques",
+        "part": "Treatise on the Unyielding Arte Text",
+        "role": "advice",
+        "text": "Challenge the creatures, people and rulers the book indicates"
+      },
+      {
+        "kind": "kill",
+        "note": "who is skilled in the ways of the Unyielding Arte",
+        "npc": "Grachnist the Destroyer",
+        "part": "Summary",
+        "text": "Slay Grachnist the Destroyer",
+        "zone": "The Warsliks Woods"
+      },
+      {
+        "kind": "kill",
+        "note": "who is skilled in the ways of the Unyielding Arte",
+        "npc": "Chief RokGus",
+        "part": "Summary",
+        "text": "Slay Chief RokGus",
+        "zone": "Temple of Droga"
+      },
+      {
+        "kind": "kill",
+        "note": "who is skilled in the ways of the Unyielding Arte",
+        "npc": "a black reaver",
+        "part": "Summary",
+        "text": "Slay a black reaver",
+        "zone": "The City of Mist"
+      },
+      {
+        "kind": "kill",
+        "note": "who is skilled in the ways of the Unyielding Arte",
+        "npc": "Knight of Sathir",
+        "part": "Summary",
+        "text": "Slay Knight of Sathir",
+        "zone": "Karnor's Castle"
+      },
+      {
+        "kind": "kill",
+        "note": "who is skilled in the ways of the Unyielding Arte",
+        "npc": "Skeletal Procurator",
+        "part": "Summary",
+        "text": "Slay the Skeletal Procurator",
+        "zone": "Howling Stones"
+      },
+      {
+        "kind": "kill",
+        "note": "who is skilled in the ways of the Unyielding Arte",
+        "npc": "Baron Yosig",
+        "part": "Summary",
+        "text": "Slay Baron Yosig",
+        "zone": "The Ruins of Sebilis"
+      }
+    ],
+    "wikiFix": "Fill in the Walkthrough section, and say in Related Quests whether either related quest is required first."
+  },
+  "reason": "prose",
+  "reviewedAt": "2026-12-20",
+  "rulesHash": "2b5bd54d09ec",
+  "signals": [
+    "pageChanged"
+  ],
+  "validation": {
+    "ok": true,
+    "unmatched": [],
+    "unresolved": [
+      "item \"Treatise on the Unyielding Arte\": not in our data"
+    ]
+  },
+  "verdict": "override",
+  "wikiFix": "Fill in the Walkthrough section, and say in Related Quests whether either related quest is required first."
+}

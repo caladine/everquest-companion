@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-19T08:21:43.628Z",
+  "scrapedAt": "2026-12-20T20:35:54.237Z",
   "schema": 3,
   "count": 2127,
   "withEffects": 2115,
@@ -7575,6 +7575,35 @@
       ]
     },
     {
+      "name": "Circle of Skyfire Mountains",
+      "eraTag": "Kunark",
+      "durationText": "Instant",
+      "durationMs": null,
+      "castTimeMs": 9000,
+      "recastMs": 2250,
+      "targetType": "Group v1",
+      "spellType": "Beneficial",
+      "classes": "* Druid - Level 39",
+      "msgCastOnOther": "Someone discorporates in a portal of wind.",
+      "msgWearsOff": "You appear in a gust of wind.",
+      "illusion": false,
+      "mana": 300,
+      "effects": [
+        "Evacuate to -3186,2732,-161 in Skyfire Mountains"
+      ],
+      "obtain": {
+        "vendors": [
+          {
+            "zone": "Firiona Vie",
+            "vendor": "Arial Fern"
+          }
+        ]
+      },
+      "otherNames": [
+        "Wind of the North"
+      ]
+    },
+    {
       "name": "Circle of South Ro",
       "eraTag": "Classic",
       "durationText": "Instant",
@@ -7693,6 +7722,35 @@
           }
         ]
       }
+    },
+    {
+      "name": "Circle of the Emerald Jungle",
+      "eraTag": "Kunark",
+      "durationText": "Instant",
+      "durationMs": null,
+      "castTimeMs": 9000,
+      "recastMs": 2250,
+      "targetType": "Group v1",
+      "spellType": "Beneficial",
+      "classes": "* Druid - Level 37",
+      "msgCastOnOther": "Someone discorporates in a portal of wind.",
+      "msgWearsOff": "You appear in a gust of wind.",
+      "illusion": false,
+      "mana": 300,
+      "effects": [
+        "Evacuate to -3100,3500,-340 in Emerald Jungle"
+      ],
+      "obtain": {
+        "vendors": [
+          {
+            "zone": "Firiona Vie",
+            "vendor": "Arial Fern"
+          }
+        ]
+      },
+      "otherNames": [
+        "Wind of the South"
+      ]
     },
     {
       "name": "Circle of Toxxulia",
@@ -13133,6 +13191,39 @@
       "mana": 0,
       "effects": [
         "Decrease Movement Speed by 40%"
+      ]
+    },
+    {
+      "name": "Emerald Jungle Portal",
+      "eraTag": "Classic",
+      "durationText": "Instant",
+      "durationMs": null,
+      "castTimeMs": 9000,
+      "recastMs": 1500,
+      "targetType": "Group",
+      "spellType": "Beneficial",
+      "classes": "* Wizard - Level 37",
+      "msgCastOnOther": "Someone creates a shimmering portal.",
+      "msgWearsOff": "The portal shimmers and fades.",
+      "illusion": false,
+      "mana": 300,
+      "effects": [
+        "Evacuate group to -1259,3504,-341 in emeraldjungle"
+      ],
+      "obtain": {
+        "vendors": [
+          {
+            "zone": "Firiona Vie",
+            "vendor": "Selien Nartoise"
+          },
+          {
+            "zone": "The Overthere",
+            "vendor": "Tyrin F'Linz"
+          }
+        ]
+      },
+      "otherNames": [
+        "Markar's Relocation"
       ]
     },
     {
@@ -27374,36 +27465,6 @@
       ]
     },
     {
-      "name": "Markar's Relocation",
-      "eraTag": "Classic",
-      "durationText": "Instant",
-      "durationMs": null,
-      "castTimeMs": 9000,
-      "recastMs": 1500,
-      "targetType": "Group",
-      "spellType": "Beneficial",
-      "classes": "* Wizard - Level 37",
-      "msgCastOnOther": "Someone creates a shimmering portal.",
-      "msgWearsOff": "The portal shimmers and fades.",
-      "illusion": false,
-      "mana": 300,
-      "effects": [
-        "Evacuate group to -1259,3504,-341 in emeraldjungle"
-      ],
-      "obtain": {
-        "vendors": [
-          {
-            "zone": "Firiona Vie",
-            "vendor": "Selien Nartoise"
-          },
-          {
-            "zone": "The Overthere",
-            "vendor": "Tyrin F'Linz"
-          }
-        ]
-      }
-    },
-    {
       "name": "Markar`s Clash",
       "eraTag": "Classic",
       "durationText": "Instant",
@@ -38345,6 +38406,39 @@
     },
     {
       "name": "Skyfire Mountains Portal",
+      "eraTag": "Classic",
+      "durationText": "Instant",
+      "durationMs": null,
+      "castTimeMs": 9000,
+      "recastMs": 1500,
+      "targetType": "Group v1",
+      "spellType": "Beneficial",
+      "classes": "* Wizard - Level 36",
+      "msgCastOnOther": "Someone creates a shimmering portal.",
+      "msgWearsOff": "The portal shimmers and fades.",
+      "illusion": false,
+      "mana": 300,
+      "effects": [
+        "Evacuate to -3097,787,-158 in skyfire"
+      ],
+      "obtain": {
+        "vendors": [
+          {
+            "zone": "Firiona Vie",
+            "vendor": "Selien Nartoise"
+          },
+          {
+            "zone": "The Overthere",
+            "vendor": "Tyrin F'Linz"
+          }
+        ]
+      },
+      "otherNames": [
+        "Tishan's Relocation"
+      ]
+    },
+    {
+      "name": "Skyfire Mountains Portal",
       "eraTag": "Kunark",
       "durationMs": null,
       "castTimeMs": 9000,
@@ -38353,7 +38447,10 @@
       "msgCastOnOther": "Someone creates a shimmering portal.",
       "msgWearsOff": "The portal shimmers and fades.",
       "illusion": false,
-      "mana": 300
+      "mana": 300,
+      "otherNames": [
+        "Tishan's Relocation"
+      ]
     },
     {
       "name": "Slime Mist",
@@ -38373,7 +38470,7 @@
       ]
     },
     {
-      "name": "Sloths Healing",
+      "name": "Sloth's Healing",
       "eraTag": "Kunark",
       "durationText": "24s",
       "durationMs": 24000,
@@ -38389,10 +38486,13 @@
       "effects": [
         "Increase Current Hit Points by 300 per Tick",
         "Decrease Movement Speed by 100%"
+      ],
+      "otherNames": [
+        "Sloths Healing"
       ]
     },
     {
-      "name": "Slugs Healing",
+      "name": "Slug's Healing",
       "eraTag": "Classic",
       "durationText": "24s",
       "durationMs": 24000,
@@ -38408,6 +38508,9 @@
       "effects": [
         "Increase Current Hit Points by 200 per Tick",
         "Decrease Movement Speed by 100%"
+      ],
+      "otherNames": [
+        "Slugs Healing"
       ]
     },
     {
@@ -38493,7 +38596,7 @@
       ]
     },
     {
-      "name": "Snails Healing",
+      "name": "Snail's Healing",
       "eraTag": "Classic",
       "durationText": "24s",
       "durationMs": 24000,
@@ -38509,6 +38612,9 @@
       "effects": [
         "Increase Current Hit Points by 60 per Tick",
         "Decrease Movement Speed by 100%"
+      ],
+      "otherNames": [
+        "Snails Healing"
       ]
     },
     {
@@ -44796,36 +44902,6 @@
       }
     },
     {
-      "name": "Tishan's Relocation",
-      "eraTag": "Classic",
-      "durationText": "Instant",
-      "durationMs": null,
-      "castTimeMs": 9000,
-      "recastMs": 1500,
-      "targetType": "Group v1",
-      "spellType": "Beneficial",
-      "classes": "* Wizard - Level 36",
-      "msgCastOnOther": "Someone creates a shimmering portal.",
-      "msgWearsOff": "The portal shimmers and fades.",
-      "illusion": false,
-      "mana": 300,
-      "effects": [
-        "Evacuate to -3097,787,-158 in skyfire"
-      ],
-      "obtain": {
-        "vendors": [
-          {
-            "zone": "Firiona Vie",
-            "vendor": "Selien Nartoise"
-          },
-          {
-            "zone": "The Overthere",
-            "vendor": "Tyrin F'Linz"
-          }
-        ]
-      }
-    },
-    {
       "name": "Tishan`s Discord",
       "eraTag": "Kunark",
       "durationText": "Instant",
@@ -44990,7 +45066,6 @@
       "mana": 200,
       "effects": [
         "Increase Hitpoints v2 by 300 per tick",
-        "Decrease Movement Speed by 70-90%",
         "Decrease Attack Speed by 30%"
       ],
       "obtain": {
@@ -45018,7 +45093,7 @@
       }
     },
     {
-      "name": "Tortoises Healing",
+      "name": "Tortoise's Healing",
       "eraTag": "Classic",
       "durationText": "24 Sec",
       "durationMs": 24000,
@@ -45035,6 +45110,9 @@
       "effects": [
         "Increase Hitpoints by 120 per tick",
         "Decrease Movement Speed by 100%"
+      ],
+      "otherNames": [
+        "Tortoises Healing"
       ]
     },
     {
@@ -48257,61 +48335,6 @@
       "effects": [
         "Decrease Hitpoints by 1,050",
         "Hits up to 8 targets"
-      ]
-    },
-    {
-      "name": "Wind of the North",
-      "eraTag": "Kunark",
-      "durationText": "Instant",
-      "durationMs": null,
-      "castTimeMs": 9000,
-      "recastMs": 2250,
-      "targetType": "Group v1",
-      "spellType": "Beneficial",
-      "classes": "* Druid - Level 39",
-      "msgCastOnOther": "Someone discorporates in a portal of wind.",
-      "msgWearsOff": "You appear in a gust of wind.",
-      "illusion": false,
-      "mana": 300,
-      "effects": [
-        "Evacuate to -3186,2732,-161 in Skyfire Mountains"
-      ],
-      "obtain": {
-        "vendors": [
-          {
-            "zone": "Firiona Vie",
-            "vendor": "Arial Fern"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Wind of the South",
-      "eraTag": "Kunark",
-      "durationText": "Instant",
-      "durationMs": null,
-      "castTimeMs": 9000,
-      "recastMs": 2250,
-      "targetType": "Group v1",
-      "spellType": "Beneficial",
-      "classes": "* Druid - Level 37",
-      "msgCastOnOther": "Someone discorporates in a portal of wind.",
-      "msgWearsOff": "You appear in a gust of wind.",
-      "illusion": false,
-      "mana": 300,
-      "effects": [
-        "Evacuate to -3100,3500,-340 in Emerald Jungle"
-      ],
-      "obtain": {
-        "vendors": [
-          {
-            "zone": "Firiona Vie",
-            "vendor": "Arial Fern"
-          }
-        ]
-      },
-      "otherNames": [
-        "Ejac"
       ]
     },
     {

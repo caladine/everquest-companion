@@ -1,0 +1,168 @@
+{
+  "by": "ai",
+  "models": [
+    "haiku"
+  ],
+  "note": "The Walkthrough section is empty; the page does not say where the forbidden scribe is, or where the kills are reported or the reward is claimed. The Summary lists six kills with no stated order or completion point; the Reward line names Triumvirate Arte but no turn-in step.",
+  "override": {
+    "steps": [
+      {
+        "id": "c9d6386d",
+        "kind": "buy",
+        "note": "Reading the book starts the quest, adding it to your quest log.",
+        "npc": "a forbidden scribe",
+        "order": 0,
+        "part": "Treatise on the Triumvirate Arte Text",
+        "receives": [
+          "Treatise on the Triumvirate Arte"
+        ],
+        "text": "Buy the Treatise on the Triumvirate Arte"
+      },
+      {
+        "id": "ff58f71e",
+        "kind": "other",
+        "order": 1,
+        "part": "Treatise on the Triumvirate Arte Text",
+        "role": "advice",
+        "text": "Challenge the creatures, people and rulers the book indicates"
+      },
+      {
+        "id": "260bce0f",
+        "kind": "kill",
+        "npc": "Kerosh Blackhand",
+        "order": 2,
+        "text": "Slay Kerosh Blackhand, who is skilled in the ways of the Triumvirate Arte. (Field of Bone)",
+        "zone": "Field of Bone"
+      },
+      {
+        "id": "2bab6020",
+        "kind": "kill",
+        "npc": "Kly Overseer",
+        "order": 3,
+        "text": "Slay the Kly Overseer, who is skilled in the ways of the Triumvirate Arte. (The Crypt of Dalnir)",
+        "zone": "The Crypt of Dalnir"
+      },
+      {
+        "id": "3222b55f",
+        "kind": "kill",
+        "npc": "a goblin bodyguard",
+        "order": 4,
+        "text": "Slay a goblin bodyguard, who is skilled in the ways of the Triumvirate Arte. (Temple of Droga)",
+        "zone": "Temple of Droga"
+      },
+      {
+        "id": "e23937c3",
+        "kind": "kill",
+        "npc": "a drolvarg pawbuster",
+        "order": 5,
+        "text": "Slay a drolvarg pawbuster, who is skilled in the ways of the Triumvirate Arte. (Karnor's Castle)",
+        "zone": "Karnor's Castle"
+      },
+      {
+        "id": "724be66f",
+        "kind": "kill",
+        "npc": "Tzirathk",
+        "order": 6,
+        "text": "Slay Tzirathk, who is skilled in the ways of the Triumvirate Arte. (The City of Mist)",
+        "zone": "The City of Mist"
+      },
+      {
+        "id": "73219bfa",
+        "kind": "kill",
+        "npc": "Myconid Spore King",
+        "order": 7,
+        "text": "Slay the Myconid Spore King, who is skilled in the ways of the Triumvirate Arte. (The Ruins of Sebilis)",
+        "zone": "The Ruins of Sebilis"
+      }
+    ]
+  },
+  "page": "Triumvirate Arte Quest",
+  "pageRev": 216042,
+  "pageid": 74388,
+  "reading": {
+    "factionGates": [],
+    "handIns": [],
+    "page": "Triumvirate Arte Quest",
+    "pageRev": 216042,
+    "prereqQuests": [],
+    "problems": [
+      "The Walkthrough section is empty; the page does not say where the forbidden scribe is, or where the kills are reported or the reward is claimed.",
+      "The Summary lists six kills with no stated order or completion point; the Reward line names Triumvirate Arte but no turn-in step."
+    ],
+    "steps": [
+      {
+        "kind": "buy",
+        "note": "Reading the book starts the quest, adding it to your quest log.",
+        "npc": "a forbidden scribe",
+        "part": "Treatise on the Triumvirate Arte Text",
+        "receives": [
+          "Treatise on the Triumvirate Arte"
+        ],
+        "text": "Buy the Treatise on the Triumvirate Arte"
+      },
+      {
+        "kind": "other",
+        "part": "Treatise on the Triumvirate Arte Text",
+        "role": "advice",
+        "text": "Challenge the creatures, people and rulers the book indicates"
+      },
+      {
+        "kind": "kill",
+        "npc": "Kerosh Blackhand",
+        "part": "Summary",
+        "text": "Slay Kerosh Blackhand",
+        "zone": "Field of Bone"
+      },
+      {
+        "kind": "kill",
+        "npc": "Kly Overseer",
+        "part": "Summary",
+        "text": "Slay the Kly Overseer",
+        "zone": "The Crypt of Dalnir"
+      },
+      {
+        "kind": "kill",
+        "npc": "a goblin bodyguard",
+        "part": "Summary",
+        "text": "Slay a goblin bodyguard",
+        "zone": "Temple of Droga"
+      },
+      {
+        "kind": "kill",
+        "npc": "a drolvarg pawbuster",
+        "part": "Summary",
+        "text": "Slay a drolvarg pawbuster",
+        "zone": "Karnor's Castle"
+      },
+      {
+        "kind": "kill",
+        "npc": "Tzirathk",
+        "part": "Summary",
+        "text": "Slay Tzirathk",
+        "zone": "The City of Mist"
+      },
+      {
+        "kind": "kill",
+        "npc": "Myconid Spore King",
+        "part": "Summary",
+        "text": "Slay the Myconid Spore King",
+        "zone": "The Ruins of Sebilis"
+      }
+    ]
+  },
+  "reason": "missing",
+  "reviewedAt": "2026-12-20",
+  "rulesHash": "296c96fca37c",
+  "signals": [
+    "pageChanged"
+  ],
+  "validation": {
+    "ok": true,
+    "unmatched": [],
+    "unresolved": [
+      "item \"Treatise on the Triumvirate Arte\": not in our data"
+    ]
+  },
+  "verdict": "override",
+  "wikiFix": "Add a Checklist section ({{CheckboxList}}): one line per step, each naming its NPC and the items handed over (\"Give [[Item]] to [[NPC]]\")."
+}

@@ -630,7 +630,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 {{CheckboxList}}
 
 * '''Cleric — [[Water Sprinkler of Nem Ankh]]'''
-** Kill [[Queen Velazul Di'zok]]. Raid
+** Kill [[Overking Bathezid]]. Raid
 ** Loot [[Singed Scroll]].
 
 * '''Enchanter — [[Staff of the Serpent]] | Test of Illusion'''
@@ -771,8 +771,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 ** Return the drop to Elder Animist Dumu in Field of Bone.
 ----
 * '''Druid — [[Nature Walkers Scimitar]]'''
-** Trigger the spawned [[Drusella Sathir]] encounter using the required quest components.
-** Kill the triggered Venril Sathir.
+** Kill [[Drusella Sathir]]. Raid
 ** Loot [[Pulsing Green Stone]].
 ** A multiquested Pulsing Green Stone may also be available.
 ----
@@ -783,6 +782,10 @@ These are required or useful components, but they are not ordinary mob-farming t
 * '''Wizard — [[Staff of the Four]]'''
 ** Kill [[Drusella Sathir]].
 ** Loot [[Gnarled Staff]].
+----
+* '''Magician — [[Orb of Mastery]] | Element of Water component'''
+** Kill [[Captain Rottgrime]].
+** Loot [[Tears of Erollisi]].
 
 {{End}}
 
@@ -835,6 +838,8 @@ These are required or useful components, but they are not ordinary mob-farming t
 * '''Druid — [[Nature Walkers Scimitar]] | Spirit of Kunark'''
 ** Kill a [[Corrupted barracuda]].
 ** Loot [[Pure Lakewater]].
+*** Kill [[Faydedar]]. Raid
+*** Loot [[Pod of Seawater]].
 ----
 * '''Monk — [[Celestial Fists]] | Fist of Water'''
 ** Complete the triggered [[Vorash]] and [[Deep]] encounter.
@@ -849,8 +854,6 @@ These are required or useful components, but they are not ordinary mob-farming t
 {{CheckboxList}}
 
 * '''Magician — [[Orb of Mastery]] | Elemental components'''
-** Kill [[Captain Rottgrime]].
-** Loot [[Tears of Erollisi]].
 ** Bring these all to [[Tiblner Milnik]]. 
 *  [[Staff of Elemental Mastery: Earth]].
 ** [[Dirt of Underfoot]].
@@ -902,24 +905,19 @@ These are required or useful components, but they are not ordinary mob-farming t
 
 {{CheckboxList}}
 
-* '''Druid — [[Nature Walkers Scimitar]] | Spirit of Kunark'''
-** Trigger the [[Faydedar]] encounter.
-** Kill Faydedar.
-** Loot [[Pod of Seawater]].
-----
 * '''Warrior — [[Jagged Blade of War]] | Second hilt'''
 ** Retrieve the ground-spawned [[Severely Damaged Dragon Head Hilt]] from the chessboard area.
 ----
 * '''Beastlord — [[Claw of the Savage Spirit]] | Shards of Broken Glass'''
-** Find Scout Sihmoj on one of the two small islands southwest of the zone. (-8974, 2978, 259)
-** Give Sihmoj the combined spirit seals.
+** Find Scout Shmoj on one of the two small islands southwest of the zone. (-8974, 2978, 259)
+** Give Shmoj the combined spirit seals.
 ** Receive a six-slot quest bag.
 ** The encounter spawns six images inside a nearby building.
 ** Kill all six images.
 ** Loot the required quest items from the images.
 ** Place the six items inside the quest bag.
 ** Combine the filled bag.
-** Return the combined bag to Sihmoj.
+** Return the combined bag to Shmoj.
 
 {{End}}
 
@@ -982,9 +980,8 @@ These are required or useful components, but they are not ordinary mob-farming t
 ** Loot [[Head of the Serpent]].
 ----
 * '''Shadow Knight — [[Innoruuk's Curse]] | Corrupted Ghoulbane'''
-** Kill [[Fright]], [[Dread]] or [[Terror]].
+** Kill [[Cazic-Thule (God)|Cazic-Thule]].
 ** Loot [[Soul Leech, Dark Sword of Blood]].
-** This is the post-revamp source; the older source was Cazic-Thule.
 ----
 * '''Shaman — [[Spear of Fate]] | Final encounter'''
 ** Kill [[Fright]], [[Dread]] or [[Terror]] to trigger the [[Iksar Broodling]].

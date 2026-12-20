@@ -25,6 +25,7 @@ import {
   spellPlaceholdersReport
 } from '../src/main/data/spellDb'
 import { subjectCapturePattern } from '../src/shared/alertCaptures'
+import { foldName } from '../src/shared/spellKey'
 // The RAW scrape, read directly — the independent count below has to look at the text the pass
 // blanked, which by definition is no longer in the effective DB.
 import spellsJson from '../src/main/data/spells.json'
@@ -232,6 +233,17 @@ function nulledRows(): string[] {
 }
 
 /**
+ * A `spell/field…` row with its spell name folded the way the key folds one (case and apostrophes),
+ * the field and the text kept verbatim. The lists below name the shaman ladder as the ticket did
+ * (`Slugs Healing`); the wiki has spelled the rungs with and without the possessive (`Slug's
+ * Healing` since the 2026-12-20 delta), and a respelled NAME is not a change in what the pass folds.
+ */
+function folded(row: string): string {
+  const at = row.indexOf('/')
+  return `${foldName(row.slice(0, at))}${row.slice(at)}`
+}
+
+/**
  * The stub fields a COMMITTED CORRECTION now answers, as `spell/field`.
  *
  * THE PASS ORDER IS WHY THIS LIST EXISTS (JOS-318). `loadSpellDb` runs the corrections overlay
@@ -251,7 +263,7 @@ const CORRECTED_STUBS = [
 test('THE CENSUS: the stub fields no correction answers, verbatim', () => {
   // Listed VERBATIM rather than counted, because the whole risk of this pass is swallowing a real
   // sentence. A re-scrape that changes what it folds has to change this list and argue for it.
-  assert.deepEqual(nulledRows(), [
+  assert.deepEqual(nulledRows().map(folded), [
     // SHAPE B — the literal not-applicable marker. FireBomb's own `classes` text says there are no
     // chat messages for it at all, which is the wiki agreeing with the fold in prose.
     'FireBomb/msgCastOnYou = "N/A"',
@@ -265,7 +277,7 @@ test('THE CENSUS: the stub fields no correction answers, verbatim', () => {
     // engine's tick line instead of off a message the wiki never wrote.
     'Sloths Healing/msgCastOnYou = "You ."',
     'Sloths Healing/msgCastOnOther = "Someone ."'
-  ])
+  ].map(folded))
   assert.equal(spellPlaceholdersReport()?.nulled, 6)
 })
 
@@ -287,7 +299,7 @@ test('…and an INDEPENDENT count finds the same ten: they are the DB\'s only on
     }
   }
   const handled = [...nulledRows().map((r) => r.split(' = ')[0]), ...CORRECTED_STUBS]
-  assert.deepEqual(single.sort(), handled.sort())
+  assert.deepEqual(single.map(folded).sort(), handled.map(folded).sort())
   assert.equal(single.length, 10, 'the population is still the same ten fields')
 })
 

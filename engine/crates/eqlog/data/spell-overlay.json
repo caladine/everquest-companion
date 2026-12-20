@@ -710,7 +710,7 @@
     },
     {
       "spells": [
-        "Tortoises Healing"
+        "Tortoise's Healing"
       ],
       "field": "msgCastOnOther",
       "from": "is healed by the spirit of the tortoise.",
@@ -1083,7 +1083,7 @@
     },
     {
       "spells": [
-        "Slugs Healing"
+        "Slug's Healing"
       ],
       "field": "msgCastOnYou",
       "from": "You .",
@@ -1091,7 +1091,7 @@
     },
     {
       "spells": [
-        "Slugs Healing"
+        "Slug's Healing"
       ],
       "field": "msgWearsOff",
       "from": null,
@@ -1099,7 +1099,7 @@
     },
     {
       "spells": [
-        "Slugs Healing"
+        "Slug's Healing"
       ],
       "field": "msgCastOnOther",
       "from": "Someone .",
@@ -1107,7 +1107,7 @@
     },
     {
       "spells": [
-        "Snails Healing"
+        "Snail's Healing"
       ],
       "field": "msgCastOnYou",
       "from": "You .",
@@ -1115,7 +1115,7 @@
     },
     {
       "spells": [
-        "Snails Healing"
+        "Snail's Healing"
       ],
       "field": "msgWearsOff",
       "from": null,
@@ -1123,7 +1123,7 @@
     },
     {
       "spells": [
-        "Snails Healing"
+        "Snail's Healing"
       ],
       "field": "msgCastOnOther",
       "from": "Someone .",

@@ -19,6 +19,7 @@ import { buildSpellDetail } from '../src/main/data/spellDetail'
 import { buildLevelUnlocks } from '../src/main/data/levelUnlocks'
 import { eraDerivations, plannerIndex } from '../src/main/planner/indexCurrent'
 import type { SpellEntry } from '../src/shared/types'
+import { foldName } from '../src/shared/spellKey'
 import type { ExpansionId } from '../src/shared/expansions'
 
 /** Dec 8, after the launch instant (14:00 UTC) in every zone: 10:00 PST, 13:00 EST, 18:00 UTC. */
@@ -89,12 +90,14 @@ test('main marks at the build era: the mark does not move with the clock, the li
 test('the real catalog: Sloths Healing on the card and in the unlock dataset follows the flip', () => {
   const db = loadSpellDb()
   const data = buildLevelUnlocks()
-  const sloths = data.spells.find((s) => s.name === 'Sloths Healing')
+  // matched as the key folds a name: the wiki spells it `Sloth's Healing` since the 2026-12-20 delta
+  const isSloths = (s: { name: string }): boolean => foldName(s.name) === foldName('Sloths Healing')
+  const sloths = data.spells.find(isSloths)
   assert.equal(sloths?.eraTag, 'Kunark', 'the banner crosses the wire')
   on(DEC_8, ['kunark'], () => assert.equal(buildSpellDetail(db, 'Sloths Healing').outOfEra, true))
   on(DEC_8, [], () => {
     assert.equal('outOfEra' in buildSpellDetail(db, 'Sloths Healing'), false, 'the card is read per hover')
-    assert.equal(liftedUnlocks(data).spells.find((s) => s.name === 'Sloths Healing')?.outOfEra, undefined)
+    assert.equal(liftedUnlocks(data).spells.find(isSloths)?.outOfEra, undefined)
   })
   on(DEC_8, ['kunark'], () => assert.equal(buildSpellDetail(db, 'Sloths Healing').outOfEra, true))
 })

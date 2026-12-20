@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T08:23:05.595Z",
+  "generatedAt": "2026-12-20T20:42:05.781Z",
   "note": "Images shipped with the app so it never fetches art at runtime. Every file states the exact upstream URL it came from. Item icons are taken from the GitHub data pack the wiki publishes when it holds them (the same wiki files), else fetched from that URL. Regenerate with `npm run fetch:images`.",
   "sources": [
     "https://eqlwiki.com/",
@@ -7,8 +7,8 @@
     "https://wiki.project1999.com/"
   ],
   "totals": {
-    "files": 846,
-    "bytes": 2518345
+    "files": 847,
+    "bytes": 2542667
   },
   "images": [
     {
@@ -5904,6 +5904,13 @@
       "kind": "boss",
       "bytes": 2565,
       "sha256": "4396d7d3c5e9aba445b4554f7d5699c68df16d9f393372a19424ff99609c5b0d"
+    },
+    {
+      "file": "url-d44e2a1472be084e1fc4df78.jpg",
+      "url": "https://eqlwiki.com/images/thumb/1/18/Npc_faydedar.jpg/900px-Npc_faydedar.jpg",
+      "kind": "boss",
+      "bytes": 24322,
+      "sha256": "7e88e7e205aabc4128fcce82569921e030a5eabb66cad606c52621eb2ac6f786"
     },
     {
       "file": "url-d7848b709a98e3ce8691d207.jpg",

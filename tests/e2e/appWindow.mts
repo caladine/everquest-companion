@@ -272,6 +272,17 @@ const MUTE_ARGS = ['--mute-audio']
 const FRAME_ARGS = ['--disable-frame-rate-limit']
 
 /**
+ * ONE DISPLAY SCALE ON EVERY MACHINE (2026-12-20). The suite's pixel checks (window sizes, the
+ * floors, the con card's box times the text scale) were written on a 100% display; on the owner's
+ * new laptop, at 125%, eleven specs read 1 to 6 px off and failed alone. Pinning the device scale to
+ * 1 makes the suite answer the same on any display. A launch that probes a real scale passes its own
+ * `--force-device-scale-factor` in `extraArgs` (bisPageProbe), and then this stays out of the way.
+ */
+function scaleArgs(extra: readonly string[]): string[] {
+  return extra.some((a) => a.startsWith('--force-device-scale-factor')) ? [] : ['--force-device-scale-factor=1']
+}
+
+/**
  * The second half of the same promise, belt and braces: mute every window's WebContents too.
  *
  * WHY BOTH. The switch is process-wide and is the one that cannot be missed, but it is a Chromium
@@ -426,9 +437,10 @@ export async function launchApp(
   delete env.EQ_LOG_PATH
   // LAST, deliberately: a spec that names a variable outranks the harness's own defaults.
   Object.assign(env, opts.env ?? {})
+  const extra = opts.extraArgs ?? []
   const app = await electron.launch({
     executablePath: electronBinary(),
-    args: [opts.entry ?? MAIN_ENTRY, ...MUTE_ARGS, ...(opts.frameArgs ?? FRAME_ARGS), ...(opts.extraArgs ?? [])],
+    args: [opts.entry ?? MAIN_ENTRY, ...MUTE_ARGS, ...(opts.frameArgs ?? FRAME_ARGS), ...scaleArgs(extra), ...extra],
     cwd: opts.cwd ?? ROOT,
     env,
     timeout: 60_000
