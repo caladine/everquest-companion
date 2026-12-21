@@ -4,6 +4,7 @@ import type { CombatSnapshot, SnapshotOpts } from '../shared/combat'
 import type {
   AppFocus,
   CharacterRef,
+  EqConfig,
   ItemKnowledge,
   MobEntry,
   MobKnowledge,
@@ -29,7 +30,7 @@ import type { ToastPayload } from '../shared/toast'
 import type { AlertBannerPayload } from '../shared/alertBanner'
 import type { ConCardPayload } from '../shared/conCard'
 import type { LogReadReport } from '../shared/logReadReport'
-import type { LevelUnlockData } from '../shared/levelUnlocks'
+import type { SpellIconTable } from '../shared/spellIconIndex'
 
 export type { CombatSnapshot, SnapshotOpts, OverlayConfig, OverlayDrill, OverlayKind, MobKnowledge }
 
@@ -144,9 +145,17 @@ const overlayApi = {
   lookupItem: (name: string): Promise<ItemKnowledge> => ipcRenderer.invoke(IPC.itemsLookup, name),
   /** Mob knowledge for a CONSIDER row's hover card (Task #63) — same cache-first door. */
   lookupMob: (name: string): Promise<MobKnowledge> => ipcRenderer.invoke(IPC.mobsLookup, name),
-  /** The level-unlock dataset: THE SAME MEMBER, NAME AND INVOKE as the app bridge
-   *  (preload/knowledge.ts). The buff timer bars read only its icon ids (overlay/useOverlaySpellIconOf.ts). */
-  getLevelUnlocks: (): Promise<LevelUnlockData> => ipcRenderer.invoke(IPC.spellsCatalog, { unlocks: true }),
+  /** The spell icon table, name -> gem icon id only (shared/spellIconIndex.ts), built once in main. The
+   *  buff timer bars draw their icons from it (overlay/useOverlaySpellIconOf.ts); the whole level-unlock
+   *  dataset is the main window's, and is 20 to 30 times the bytes. */
+  getSpellIconTable: (): Promise<SpellIconTable> => ipcRenderer.invoke(IPC.spellsIconTable),
+  /** "The effective EverQuest folder changed": THE SAME MEMBER, NAME AND CHANNEL as the app bridge
+   *  (preload/index.ts). The icon table is pulled again on it (another folder is another spells_us.txt). */
+  onEqConfigChanged: (cb: (c: EqConfig) => void): (() => void) => {
+    const listener = (_e: unknown, c: EqConfig): void => cb(c)
+    ipcRenderer.on(IPC.onEqConfigChanged, listener)
+    return () => ipcRenderer.removeListener(IPC.onEqConfigChanged, listener)
+  },
 
   /**
    * Read this kind's persisted overlay config (locked / bgAlpha / text scale / bounds / drill).
