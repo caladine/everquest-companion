@@ -1288,6 +1288,18 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
 - Common names cluster at the 60 s floor (a deathly usher, the gargoyles): two spawn points sharing a name, not a respawn.
 - Cost of learning every mob's gaps (respawn-first-sight): no slower (Oct log 105 MB: 28 s vs 30 s; Aug-Oct 334 MB: 85 s vs 91 s); respawn snapshot 5.5 KB to 72 KB and 125 KB.
 
+## Bzzazzt's loot on EQL (2026-12-21, fork #46; the owner's archives Aug 12 to Dec 18 and the Oct 17 `.bak`, deduped)
+
+- The wiki's Bzzazzt page (Plane of Sky, Island 6, the three level-50 wasps) lists ten class-test and rare items plus
+  "8x Dull Dragon Scale (Always)", with emulator-style rates ("Overall: 19.0%"). The log does not agree: 36 Bzzazzt
+  deaths (20 by the owner, Aug 31 to Dec 2), and every loot line from a Bzzazzt corpse is a Wind Rune (6) or a Mote of
+  Infinitesimal Potential (3). None of the ten items, and no Dull Dragon Scale. Item loot lines name the corpse on EQL
+  (`--You have looted a X from Y's corpse.--`, `You looted a X from Y's corpse and sold it ...`), so the search sees them.
+- Players in General, twice: "any Bzzazzt can drop bixi blade?" "only final boss spawn" / "only queen" (2026-08-31), and
+  Silken Wrap "from queen bee or the 2 50s that are first?" "queen" (2026-08-23). The queen is Bazzt Zzzt.
+- So the Targets tab's Bzzazzt rows come from a wiki page that does not describe EQL; the fix is on the wiki (the app
+  reads `known_loot` as written). Not every corpse was looted by the owner, so this is strong evidence, not proof.
+
 ## From the 2026-11-19 issue sweep
 
 **Slayer kinds (fork #5)**
