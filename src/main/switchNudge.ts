@@ -70,10 +70,11 @@ let lastLineAt = 0
 let timer: ReturnType<typeof setInterval> | null = null
 
 /**
- * The tail delivered a line. Called from `startTailer`'s line handler, which is the app's hottest
- * path — so it is one assignment and nothing else, and it deliberately counts EVERY raw line rather
- * than only the ones that parsed into an event: the question is whether anything is being written
- * to the file we are attached to, not whether we understood it.
+ * The log moved. Called on every engine cursor (`dataServer/serveDeltas.ts pushModuleChanged`,
+ * since JOS-499; it used to ride `startTailer`'s line handler), the app's hottest path, so it is
+ * one assignment and nothing else. The question is whether anything is being written to the file
+ * we are attached to, not whether we understood it; `hearFromFile` covers the writes a cursor
+ * misses while the engine is down.
  */
 export function noteTailLine(): void {
   lastLineAt = Date.now()

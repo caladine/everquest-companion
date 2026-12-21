@@ -12,7 +12,7 @@ import { itemBaseName } from '../../shared/itemStats'
 import { wornKey } from '../itemsDb'
 import { activeCharId } from '../session'
 import { getWishlist, setWishlist } from '../storePlans'
-import { getOverlayWindow, sendToMain } from '../windows'
+import { sendToMain, sendToOverlay } from '../windows'
 import { zoneLootPack } from '../zoneLootPack'
 import { savedDir } from '../gapsCharacters'
 import { savedRareCons } from '../rareSpawnCons'
@@ -31,8 +31,7 @@ export function wishKeysOf(list: WishList): string[] {
 /** Tell the windows that did not make the change: the main window's list and the overlay's hearts. */
 export function announceWishlistChanged(): void {
   sendToMain(IPC.onWishlistChanged)
-  const w = getOverlayWindow('zoneLoot')
-  if (w && !w.isDestroyed()) w.webContents.send(IPC.onWishlistChanged)
+  sendToOverlay('zoneLoot', IPC.onWishlistChanged)
 }
 
 function toggleWish(name: string): string[] {

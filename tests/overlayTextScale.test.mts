@@ -173,7 +173,8 @@ test('THE BROADCAST REACHES A PINNED WINDOW, which has no control of its own to 
   // size change it obeys was made somewhere else — this send is the only way it hears about one.
   assert.match(
     ipc,
-    /function broadcastOverlayTextSize[\s\S]*?for \(const k of OVERLAY_KINDS\) \{[\s\S]*?send\(IPC\.onOverlayTextSize, prefs\)[\s\S]*?getMainWindow\(\)/,
+    // sendToEveryWindow (windows.ts) is the main window plus every open overlay window.
+    /function broadcastOverlayTextSize\([^)]*\): void \{\s*sendToEveryWindow\(IPC\.onOverlayTextSize, prefs\)/,
     'the prefs go to every open overlay window and to the app window'
   )
   // The WRITE handler always broadcasts, including the `independent` flip that carries no number:

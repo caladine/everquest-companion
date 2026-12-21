@@ -18,7 +18,7 @@ import { logInfo } from './errorLog'
 import { toggleCursorOverlay } from './ipc/presence'
 import { recoverOverlays } from './overlayRecover'
 import { settingsStore } from './store'
-import { getOverlayWindow, overlaysUserHidden, setOverlaysUserHidden } from './windows'
+import { overlaysUserHidden, sendToOverlay, setOverlaysUserHidden } from './windows'
 
 /** Where each action's key is saved, and what a press does. */
 const ACTIONS: Record<HotkeyAction, { storeKey: 'overlayRecoverHotkey' | 'cursorToggleHotkey' | 'zoneInteractHotkey' | 'hideAllHotkey'; run: () => void }> = {
@@ -35,8 +35,7 @@ const ACTIONS: Record<HotkeyAction, { storeKey: 'overlayRecoverHotkey' | 'cursor
   zoneInteract: {
     storeKey: 'zoneInteractHotkey',
     run: () => {
-      const w = getOverlayWindow('zoneLoot')
-      if (w && !w.isDestroyed()) w.webContents.send(IPC.onZoneLootInteract)
+      sendToOverlay('zoneLoot', IPC.onZoneLootInteract)
     }
   },
   // Hide / show every open overlay (owner, 2026-12-10): opacity only, so which overlays are open,

@@ -10,7 +10,7 @@ import type { FireMessage } from '../shared/dataServer/protocol.generated'
 import { EMPTY_WHO_FOLD, foldWho, WHO_LINE_REGEX, type WhoFold } from '../shared/whoFriends'
 import { DEFAULT_ALERT_PACK_ID, DEFAULT_ALERT_SOUNDS } from './data/defaultPacks'
 import { setOwnFires } from './dataServer/ownFires'
-import { getMainWindow } from './windows'
+import { sendToMain } from './windows'
 
 const WHO_DEF: AlertDef = {
   id: 'eqc-who-rows',
@@ -30,8 +30,7 @@ let pending: NodeJS.Timeout | null = null
 
 function tellMain(): void {
   pending = null
-  const w = getMainWindow()
-  if (w && !w.isDestroyed()) w.webContents.send(IPC.onWhoResult, fold.current)
+  sendToMain(IPC.onWhoResult, fold.current)
 }
 
 function takeWhoFire(fire: FireMessage): boolean {

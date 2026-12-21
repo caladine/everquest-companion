@@ -62,8 +62,7 @@ export function registerSoundsIpc(): void {
   // ---- sound-pack registry (openpeon.com integration, Task #29) ----
   ipcMain.handle(IPC.packsRegistry, (_e, force?: boolean) => fetchRegistry(force ?? false))
   ipcMain.handle(IPC.packsInstall, async (_e, name: string) => {
-    const reg = await fetchRegistry(false)
-    const pack = reg.packs.find((p) => p.name === name)
+    const pack = await findRegistryPack(name)
     if (!pack) return { ok: false as const, error: `pack '${name}' not in registry` }
     const emit = (p: PackInstallProgress): void => {
       sendToMain(IPC.onPackProgress, p)

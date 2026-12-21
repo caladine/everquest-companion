@@ -33,9 +33,11 @@ import { fitOverlayHeight, refitStripsForTextScale } from '../overlayBounds'
 import {
   applyOverlayLocked,
   getMainWindow,
-  getOverlayWindow,
   isOverlayOpen,
   overlayStateMap,
+  sendToEveryWindow,
+  sendToMain,
+  sendToOverlay,
   setOverlayIgnoreMouse,
   setOverlayOpen
 } from '../windows'
@@ -55,19 +57,20 @@ import type { AppFocus, AppFocusView, OverlayConfig, OverlayKind } from '../../s
  * up at the current size by construction.
  */
 function broadcastOverlayTextSize(prefs: OverlayTextSizePrefs): void {
-  for (const k of OVERLAY_KINDS) {
-    getOverlayWindow(k)?.webContents.send(IPC.onOverlayTextSize, prefs)
-  }
-  const app = getMainWindow()
-  if (app && !app.isDestroyed()) app.webContents.send(IPC.onOverlayTextSize, prefs)
+  sendToEveryWindow(IPC.onOverlayTextSize, prefs)
 }
 
-/** Every kind's OWN stored scale, clamped by the store on the way out. What Preferences'
- *  per-overlay list edits while independent sizes are on. */
-function overlayTextScaleMap(): Record<OverlayKind, number> {
+/** Every kind's OWN stored value of one per-kind field, clamped by the store on the way out. */
+function perKindMap(field: 'textScale' | 'bgAlpha', fallback: number): Record<OverlayKind, number> {
   const out = {} as Record<OverlayKind, number>
-  for (const k of OVERLAY_KINDS) out[k] = getOverlayConfig(k).textScale ?? TEXT_SCALE_DEFAULT
+  for (const k of OVERLAY_KINDS) out[k] = getOverlayConfig(k)[field] ?? fallback
   return out
+}
+
+/** Every kind's OWN stored scale. What Preferences' per-overlay list edits while independent
+ *  sizes are on. */
+function overlayTextScaleMap(): Record<OverlayKind, number> {
+  return perKindMap('textScale', TEXT_SCALE_DEFAULT)
 }
 
 /**
@@ -85,15 +88,14 @@ function overlayTextScaleMap(): Record<OverlayKind, number> {
  */
 function echoOverlayConfigs(): void {
   for (const k of OVERLAY_KINDS) {
-    getOverlayWindow(k)?.webContents.send(IPC.onOverlayConfig, { kind: k, config: getOverlayConfig(k) })
+    sendToOverlay(k, IPC.onOverlayConfig, { kind: k, config: getOverlayConfig(k) })
   }
 }
 
 /** …and the push that keeps that list honest when a press is made on a WINDOW instead. Only the
  *  app window has rows to correct; an overlay's own config echo already told it about itself. */
 function broadcastOverlayTextScales(): void {
-  const app = getMainWindow()
-  if (app && !app.isDestroyed()) app.webContents.send(IPC.onOverlayTextScales, overlayTextScaleMap())
+  sendToMain(IPC.onOverlayTextScales, overlayTextScaleMap())
 }
 
 /** THE SAME THREE, ONE FIELD OVER (JOS-407) — `bgAlpha` is the second overlay setting with a
@@ -101,24 +103,17 @@ function broadcastOverlayTextScales(): void {
  *  Separate functions rather than a generic pair because the two are linked and unlinked
  *  separately: a message carrying both would make one switch's flip look like the other's. */
 function broadcastOverlayBgAlpha(prefs: OverlayBgAlphaPrefs): void {
-  for (const k of OVERLAY_KINDS) {
-    getOverlayWindow(k)?.webContents.send(IPC.onOverlayBgAlpha, prefs)
-  }
-  const app = getMainWindow()
-  if (app && !app.isDestroyed()) app.webContents.send(IPC.onOverlayBgAlpha, prefs)
+  sendToEveryWindow(IPC.onOverlayBgAlpha, prefs)
 }
 
-/** Every kind's OWN stored alpha, clamped by the store on the way out. What Preferences'
- *  per-overlay list edits while independent transparency is on. */
+/** Every kind's OWN stored alpha. What Preferences' per-overlay list edits while independent
+ *  transparency is on. */
 function overlayBgAlphaMap(): Record<OverlayKind, number> {
-  const out = {} as Record<OverlayKind, number>
-  for (const k of OVERLAY_KINDS) out[k] = getOverlayConfig(k).bgAlpha ?? BG_ALPHA_DEFAULT
-  return out
+  return perKindMap('bgAlpha', BG_ALPHA_DEFAULT)
 }
 
 function broadcastOverlayBgAlphas(): void {
-  const app = getMainWindow()
-  if (app && !app.isDestroyed()) app.webContents.send(IPC.onOverlayBgAlphas, overlayBgAlphaMap())
+  sendToMain(IPC.onOverlayBgAlphas, overlayBgAlphaMap())
 }
 
 /**
@@ -290,7 +285,7 @@ export function registerWindowIpc(): void {
     const next = setOverlayConfig(kind, rest)
     // Echo the merged config to that kind's overlay window so its UI stays in sync if the change
     // originated elsewhere (keeps the contract honest and cheap).
-    getOverlayWindow(kind)?.webContents.send(IPC.onOverlayConfig, { kind, config: next })
+    sendToOverlay(kind, IPC.onOverlayConfig, { kind, config: next })
     // …and, when the thing that moved was a per-kind SIZE (independent mode), tell Preferences,
     // whose per-overlay list is the only other place that number is written down.
     if (rest.textScale !== undefined) {
@@ -313,7 +308,7 @@ export function registerWindowIpc(): void {
   ipcMain.on(IPC.overlaySetLocked, (_e, kind: OverlayKind, locked: boolean) => {
     const next = setOverlayConfig(kind, { locked })
     applyOverlayLocked(kind, locked)
-    getOverlayWindow(kind)?.webContents.send(IPC.onOverlayConfig, { kind, config: next })
+    sendToOverlay(kind, IPC.onOverlayConfig, { kind, config: next })
   })
   // Fine-grained pass-through toggle: the meters' hover sensor (locked mode), and the toast
   // overlay's queue transitions (empty ⇒ pass everything through; a card on screen ⇒ capture).
