@@ -1,8 +1,9 @@
 # Bzzazzt's loot: the wiki edit (2026-12-21, fork #46)
 
-Status: waiting on the owner ("I can't do it right now but save it for me to do later", 2026-12-21). Nothing in the
-app changes by hand: the owner edits the wiki, and the next wiki delta takes the new list into `mobs.json` and off the
-Plane of Sky Targets tab. Then close fork #46 after the release that carries it (community-release skill, step 6; the
+Status: wiki edited 2026-12-21 18:39 UTC by the owner (revision 216270, "Remove items this mob does not drop"; the
+page before was revision 85401 of 2025-05-20), validated the same day: the live page matches the text handed over
+exactly, the five items gone. Waiting on the next wiki delta, which takes the new list into `mobs.json` and off the
+Plane of Sky Targets tab; then the check under "After the edit". Nothing in the app changes by hand. Then close fork #46 after the release that carries it (community-release skill, step 6; the
 reporter was already told the wiki needs the fix first).
 
 ## Why
