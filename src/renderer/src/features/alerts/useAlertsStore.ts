@@ -24,12 +24,14 @@ import type {
 import type { SoundPackPrefs } from '@shared/soundPacks'
 import { withAppFires, type FireHistory } from '@shared/alertAppFires'
 import { useModule } from '../../lib/useModule'
-import { onAlertStoreChange, refreshAlertStore } from './player'
+import { currentDefs, currentPrefs, onAlertStoreChange, refreshAlertStore } from './player'
 import { invalidateSoundCaches } from './soundCache'
 
 
 
 const NO_HISTORY: FireHistory = {}
+/** One empty object, so the store hands out the same reference while the module has no casts. */
+const NO_CASTS: Record<string, number> = {}
 
 export interface AlertsStore {
   alerts: AlertDef[]
@@ -94,27 +96,31 @@ export function useAlertsStore(): AlertsStore {
     }
   }, [])
   const history = useMemo(() => withAppFires(snap?.history ?? NO_HISTORY, appFires), [snap?.history, appFires])
-  const spellLastCast = snap?.spellLastCast ?? {}
+  const spellLastCast = snap?.spellLastCast ?? NO_CASTS
   const poisonSlowSeen = snap?.poisonSlowSeen ?? null
 
-  const reload = useCallback(async () => {
+  // Defs + prefs + packs from main. `fromStore`: the shared store just changed, and refreshAlertStore
+  // stores the defs + prefs it read before it notifies, so those are taken rather than read over IPC
+  // a second time; packs still come from main.
+  const sync = useCallback(async (fromStore: boolean) => {
     const [a, p, ps, sp] = await Promise.all([
-      window.eq.listAlerts(),
-      window.eq.getAlertPrefs(),
+      fromStore ? undefined : window.eq.listAlerts(),
+      fromStore ? undefined : window.eq.getAlertPrefs(),
       window.eq.listSoundPacks(),
       window.eq.getSoundPackPrefs()
     ])
-    setAlerts(a)
-    setPrefs(p)
+    setAlerts(a ?? currentDefs())
+    setPrefs(p ?? currentPrefs())
     setPacks(ps)
     setPacksLoaded(true)
     setPackPrefs(sp)
   }, [])
+  const reload = useCallback(() => sync(false), [sync])
 
   useEffect(() => {
     void reload()
     // Keep in sync if the player refreshes the shared store (e.g. on focus).
-    const off = onAlertStoreChange(() => void reload())
+    const off = onAlertStoreChange(() => void sync(true))
     // A shipped default pack may finish auto-provisioning after startup — re-list packs
     // and drop any stale sound caches so it's immediately selectable/playable (Task #39).
     const offPacks = window.eq.onSoundPacksChanged(() => {
@@ -125,7 +131,7 @@ export function useAlertsStore(): AlertsStore {
       off()
       offPacks()
     }
-  }, [reload])
+  }, [reload, sync])
 
   // After a registry install/uninstall, re-list packs so the inline pickers +
   // add/edit dialog surface the change immediately, and refresh the always-mounted

@@ -21,8 +21,7 @@ export const questCountOf = (word: string): number => WORDS[word.toLowerCase()] 
 export function questStatedCount(text: string, item: string): number | undefined {
   const name = questNamePattern(item)
   const before = new RegExp(`(?<![\\w.,/+#-])(${QUEST_COUNT_WORD})\\s*(?:x\\s+|x(?=\\S)|of (?:the |these )?)?\\s*${name}(?![\\w'\`’])`, 'i').exec(text)
-  const after = new RegExp(`(?<!\\w)${name}\\s*[x×]\\s*(\\d{1,3})\\b`, 'i').exec(text)
-  const said = before ?? after
+  const said = before ?? new RegExp(`(?<!\\w)${name}\\s*[x×]\\s*(\\d{1,3})\\b`, 'i').exec(text)
   return said === null ? undefined : questCountOf(said[1])
 }
 

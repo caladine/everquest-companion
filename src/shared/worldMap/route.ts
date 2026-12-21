@@ -119,11 +119,16 @@ interface Way {
 class Router {
   private readonly cache = new Map<string, Paths>()
   readonly byZone = new Map<string, RouteStep[]>()
+  /** byZone's keys, sorted once: byZone is fixed after the constructor */
+  readonly zones: readonly string[]
   constructor(readonly inp: RouteInput) {
     for (const s of inp.steps) {
       if (s.zone === null || s.hard || !inp.open(s.zone)) continue
-      this.byZone.set(s.zone, [...(this.byZone.get(s.zone) ?? []), s])
+      const here = this.byZone.get(s.zone)
+      if (here === undefined) this.byZone.set(s.zone, [s])
+      else here.push(s)
     }
+    this.zones = [...this.byZone.keys()].sort()
   }
 
   paths(src: string): Paths {
@@ -181,7 +186,7 @@ interface Sim {
 function nextZone(r: Router, cur: string, done: ReadonlySet<string>, pick: 'near' | 'gain'): string | null {
   let best: { z: string; g: number } | null = null
   const { dist } = r.paths(cur)
-  for (const z of [...r.byZone.keys()].sort()) {
+  for (const z of r.zones) {
     const d = dist.get(z)
     if (z === cur || d === undefined || !r.hasReady(z, done)) continue
     const g = pick === 'gain' ? r.work(z, new Set(done)).length / d : -d
