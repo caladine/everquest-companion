@@ -11,6 +11,7 @@
 // a spec's claim about what the user can see does not have to restate the arrangement it is in.
 
 import type { Page } from 'playwright-core'
+import { check, note } from './appHarness.mjs'
 
 export interface TimerRow {
   name: string
@@ -93,4 +94,34 @@ export async function setShowPermanent(overlay: Page, show: boolean): Promise<vo
       }),
     show
   )
+}
+
+/**
+ * THE GEM ICON AT THE HEAD OF EVERY ROW (owner, 2026-12-21, "spell icons on the buff overlay"): the
+ * icon, or the empty box of the same size for a name with none, comes first on each row's top line,
+ * and every top line is the same height either way. Also notes the size and time of the overlay's one
+ * level-unlock pull, which is where the icon ids come from.
+ */
+export async function stepRowIcons(overlay: Page): Promise<void> {
+  const read = await overlay.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="buff-timer-row"]')].map((el) => {
+      const line = el.firstElementChild
+      const head = line?.firstElementChild
+      return {
+        name: el.getAttribute('data-spell') ?? '',
+        head: head?.getAttribute('data-testid') ?? '',
+        w: head?.getBoundingClientRect().width ?? 0,
+        lineH: Math.round(line?.getBoundingClientRect().height ?? 0)
+      }
+    })
+  )
+  check('every buff bar starts with its gem icon or an empty box of the same size', read.length > 0 && read.every((r) => (r.head === 'gem-icon' || r.head === 'gem-icon-empty') && r.w > 0), JSON.stringify(read))
+  check('…and every row is the same height, icon or none', new Set(read.map((r) => r.lineH)).size === 1, JSON.stringify(read))
+  const pull = await overlay.evaluate(async () => {
+    const t = performance.now()
+    const bridge = (window as unknown as { eqOverlay: { getLevelUnlocks: () => Promise<{ spells: { iconId?: number }[] }> } }).eqOverlay
+    const d = await bridge.getLevelUnlocks()
+    return { bytes: JSON.stringify(d).length, ms: Math.round(performance.now() - t), withIcon: d.spells.filter((s) => s.iconId !== undefined).length, spells: d.spells.length }
+  })
+  note(`buff overlay icons: ${String(read.filter((r) => r.head === 'gem-icon').length)} of ${String(read.length)} rows drew an icon; level-unlock pull ${String(pull.bytes)} bytes of JSON in ${String(pull.ms)} ms (${String(pull.withIcon)} of ${String(pull.spells)} spells carry an icon id)`)
 }

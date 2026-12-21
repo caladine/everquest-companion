@@ -31,6 +31,7 @@ import { OVERLAY_FONT } from '../../../shared/overlayFont'
 import { romanRank } from '@shared/spellLines'
 import { useSpellSetShowRanks } from '../features/spells/useSpellSetShowRanks'
 import { useSpellSetOverlaySets } from './useSpellSetOverlaySets'
+import { GemIcon } from './GemIcon'
 
 /** A spell-gem blue, apart from the Wiki Gaps violet and the meters' gold. */
 const ACCENT = '#7cc4ff'
@@ -58,23 +59,6 @@ function useKindPick(): [SuggestKind, (k: SuggestKind) => void] {
     }
   }
   return [kind, pick]
-}
-
-/** The gem's icon from the player's own install, an empty box of the same size without one. */
-function GemIcon({ iconId }: { iconId?: number }): JSX.Element {
-  const [failed, setFailed] = useState(false)
-  const box: React.CSSProperties = { width: 16, height: 16, flexShrink: 0, alignSelf: 'center' }
-  if (iconId === undefined || failed) return <span style={box} />
-  return (
-    <img
-      src={`eqimg://spell/${String(iconId)}`}
-      alt=""
-      onError={() => {
-        setFailed(true)
-      }}
-      style={{ ...box, imageRendering: 'pixelated' }}
-    />
-  )
 }
 
 /** "Frost Shock (rank IV)" when a rank above base was seen and ranks are shown. */

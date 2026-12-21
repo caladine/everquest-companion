@@ -15,6 +15,8 @@
 import { type JSX, useEffect, useState } from 'react'
 import { type BuffTimerRow, rowRankLabel, timerReading } from '../../../shared/buffTimers'
 import { fmtDuration } from '../features/buffs/format'
+import { GemIcon } from './GemIcon'
+import { useOverlaySpellIconOf } from './useOverlaySpellIconOf'
 
 const GOLD = '#d9b25f'
 /** A debuff you put on something else reads red — never confusable with your own buff (law 4's
@@ -23,6 +25,9 @@ const RED = '#e07a6a'
 /** Crowd control is its own colour: a mez is not a damage debuff, and a player chain-mezzing
  *  four enemies needs to find those four rows at a glance. */
 const VIOLET = '#a98cd8'
+/** The gem icon at the head of a row: about the 11px name's line box, so the row does not grow, and
+ *  the same box when the icon is unknown. CSS px in the zoomed pane, so it follows the text scale. */
+const ICON_PX = 14
 
 export function rowAccent(kind: BuffTimerRow['kind']): string {
   return kind === 'cc' ? VIOLET : kind === 'debuff' ? RED : GOLD
@@ -196,10 +201,13 @@ export function BuffTimerBar({
   row,
   nowMs,
   showTarget = false,
-  onDismiss
+  onDismiss,
+  iconId
 }: {
   row: BuffTimerRow
   nowMs: number
+  /** The spell's gem icon (`useOverlaySpellIconOf`), or none: an empty box of the same size. */
+  iconId?: number
   /**
    * Print the target ON the row. True in the FLAT soonest-first arrangement (JOS-140), where there
    * is no per-target heading above it — the owner's ask was a queue of things running out, and
@@ -246,6 +254,7 @@ export function BuffTimerBar({
           the whole point. The name group shrinks and ellipsizes (world-supplied text); the time
           never does. */}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'nowrap', minWidth: 0 }}>
+        <GemIcon iconId={iconId} size={ICON_PX} />
         <RowName row={row} showTarget={showTarget} />
         <span
           data-testid="buff-timer-time"
@@ -290,6 +299,7 @@ export function BuffTimerGroup({
   /** Forwarded to every bar; absent on a locked window (see {@link DismissControl}). */
   onDismiss?: (row: BuffTimerRow) => void
 }): JSX.Element {
+  const iconOf = useOverlaySpellIconOf()
   return (
     <div data-testid="buff-timer-group" style={{ marginBottom: 6 }}>
       {/* NO HEADING when there is no label — the flat soonest-first arrangement (JOS-140) is one
@@ -311,7 +321,7 @@ export function BuffTimerGroup({
         </div>
       )}
       {rows.map((r) => (
-        <BuffTimerBar key={r.id} row={r} nowMs={nowMs} showTarget={label === ''} onDismiss={onDismiss} />
+        <BuffTimerBar key={r.id} row={r} nowMs={nowMs} showTarget={label === ''} onDismiss={onDismiss} iconId={iconOf(r.name)} />
       ))}
     </div>
   )
