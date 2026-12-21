@@ -9,7 +9,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { wikiTextBlocks } from '../src/shared/wikiText/wikiTextBlocks.ts'
-import { wikiTextInline } from '../src/shared/wikiText/wikiTextInline.ts'
+import { plainLabel, wikiTextInline } from '../src/shared/wikiText/wikiTextInline.ts'
 import { wikiTextSource } from '../src/shared/wikiText/wikiTextPrepass.ts'
 import { expandTemplate } from '../src/shared/wikiText/wikiTextTemplates.ts'
 import { wikiTextCredit, WIKI_TEXT_CHANGED } from '../src/shared/wikiText/wikiTextCredit.ts'
@@ -64,6 +64,14 @@ test('inline: quotes, links with trails and the pipe trick, outside links, break
   assert.equal(show(wikiTextInline("He coughs <cough> and <span class='x'>spans</span> <s>old</s> <b>bold</b>")), 'He coughs <cough> and spans ~old~ **bold**')
   // an unclosed quote ends with its line
   assert.deepEqual(wikiTextInline("'''open").map((r) => r.b), [true])
+})
+
+test('inline: a numeric entity that names no code point stays as written instead of throwing', () => {
+  assert.equal(show(wikiTextInline('a &#x110000; b &#1114112; c &#x10FFFF; d &#65;')), 'a &#x110000; b &#1114112; c \u{10FFFF} d A')
+  assert.equal(plainLabel('a &#x110000; b &#1114112; c'), 'a &#x110000; b &#1114112; c')
+  // plainLabel's looser pattern lets these through to the decoder
+  assert.equal(plainLabel('x &#x; y &#abc; z &#X41; &amp;'), 'x &#x; y &#abc; z A &')
+  assert.equal(show(wikiTextInline('[[Page|&#x110000; here]]')), '<&#x110000; here=>Page>')
 })
 
 test('templates: the ones that say something become words, the rest say nothing', () => {

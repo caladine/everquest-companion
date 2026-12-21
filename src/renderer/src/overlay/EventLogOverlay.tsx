@@ -388,13 +388,27 @@ function useEventFeed(): FeedSnap {
 
   useEffect(() => {
     let alive = true
+    // OUT-OF-ORDER REPLIES: `asked` numbers each read; a reply older than the last one applied, or
+    // asked before the latest rebuild (`floor`: of the world this window has left), is dropped.
+    // Cursor reads are NOT made to wait for the newest, so a burst of cursors cannot starve the feed.
+    let asked = 0
+    let applied = 0
+    let floor = 0
     const log = logSwitch()
-    const hydrate = (): void => {
-      void window.eqOverlay.getModuleSnapshot<FeedSnap>('eventFeed').then((snap) => {
-        if (!alive || !snap) return
-        seqRef.current = snap.seq
-        setRows(snap.state)
-      })
+    /** `rebuilt`: asked because the world changed hands, not because a cursor moved. */
+    const hydrate = (rebuilt = false): void => {
+      const mine = ++asked
+      if (rebuilt) floor = mine
+      void window.eqOverlay.getModuleSnapshot<FeedSnap>('eventFeed').then(
+        (snap) => {
+          if (!alive || mine < floor || mine <= applied) return
+          applied = mine
+          if (!snap) return
+          seqRef.current = snap.seq
+          setRows(snap.state)
+        },
+        () => undefined
+      )
     }
     // THE INCREMENT IS A CURSOR NOW (JOS-499 item 7). Main's own fold is deleted, so there is no
     // `module:delta` carrying appended rows to concatenate: `module:changed` is a name and a
@@ -407,7 +421,7 @@ function useEventFeed(): FeedSnap {
     const off = window.eqOverlay.onModuleChanged((c: ModuleChanged) => {
       // The world that answers reads changed hands: nothing held is trustworthy, ask again.
       if (c.moduleId === MODULE_WORLD_CHANGED) {
-        hydrate()
+        hydrate(true)
         return
       }
       if (c.moduleId !== 'eventFeed') return
@@ -421,7 +435,7 @@ function useEventFeed(): FeedSnap {
         seqRef.current = -1
         setRows([])
       }
-      hydrate()
+      hydrate(true)
     })
     void window.eqOverlay.logReadReport().then(
       (report) => {

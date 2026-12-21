@@ -20,11 +20,12 @@
 // NOT ON OVERLAYS: overlays carry no tooltip (JOS-358, `overlayTooltipPolicy.test.mts`), and this
 // chip's hover is half of it, so overlay text keeps its plain words.
 
-import { useEffect, useState, type JSX } from 'react'
+import { type JSX } from 'react'
 import type { SxProps, Theme } from '@mui/material/styles'
 import { copyText } from './clipboard'
 import { TagChip } from './TagChip'
 import { Tooltip } from './Tooltip'
+import { useFlash } from './useFlash'
 
 export type GameCommandSize = 'inline' | 'loud' | 'quiet'
 
@@ -47,12 +48,7 @@ export interface GameCommandProps {
 }
 
 export function GameCommand({ cmd, size = 'inline', tip, testId = 'game-command', label }: GameCommandProps): JSX.Element {
-  const [done, setDone] = useState(false)
-  useEffect(() => {
-    if (!done) return
-    const t = setTimeout(() => setDone(false), 1500)
-    return () => clearTimeout(t)
-  }, [done])
+  const [done, setDone] = useFlash()
   const idle = size === 'quiet' ? 'text.disabled' : 'text.primary'
   return (
     <Tooltip title={done ? 'Copied' : `${tip ?? 'Type this in game'}. Click to copy it.`}>

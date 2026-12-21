@@ -244,13 +244,18 @@ export function stripWikiMarkup(s: string): string {
 
 // ---- parsing ------------------------------------------------------------------
 
+// Built once: non-global, so exec keeps no lastIndex between calls.
+const FLAG_RES = FLAG_PHRASES.map((phrase) => ({
+  re: new RegExp(`(?:^|[\\s,])${esc(phrase)}(?=$|[\\s,])`, 'i'),
+  title: titleCase(phrase)
+}))
+
 function parseFlagLine(line: string, out: string[]): void {
   let rest = line
-  for (const phrase of FLAG_PHRASES) {
-    const re = new RegExp(`(?:^|[\\s,])${esc(phrase)}(?=$|[\\s,])`, 'i')
+  for (const { re, title } of FLAG_RES) {
     const m = re.exec(rest)
     if (!m) continue
-    out.push(titleCase(phrase))
+    out.push(title)
     rest = rest.slice(0, m.index) + ' ' + rest.slice(m.index + m[0].length)
   }
   // Anything left over is an unknown flag — keep it VERBATIM rather than dropping it.
