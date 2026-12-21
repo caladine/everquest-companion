@@ -129,7 +129,10 @@ impl SpellDb {
 
     /// One bucket lookup, then table order within it, then the (measured-empty) unkeyable list
     /// merged in by index.
-    pub fn match_cast_on_other<'a>(&'a self, text: &str) -> Option<(&'a SuffixEntry, String)> {
+    pub fn match_cast_on_other<'a, 't>(
+        &'a self,
+        text: &'t str,
+    ) -> Option<(&'a SuffixEntry, &'t str)> {
         let last_word = match text.rfind(' ') {
             Some(at) => &text[at + 1..],
             None => text,
@@ -160,14 +163,14 @@ impl SpellDb {
 }
 
 /// The two rejections are as load-bearing as the match.
-fn first_suffix_match<'a>(
-    text: &str,
+fn first_suffix_match<'a, 't>(
+    text: &'t str,
     list: &'a [SuffixEntry],
-) -> Option<(&'a SuffixEntry, String)> {
+) -> Option<(&'a SuffixEntry, &'t str)> {
     // The tail test and its two rejections are `landing::tail_target`'s, shared with the landing
     // index a reader without a parser asks (`LandingIndex::owners`).
     list.iter()
-        .find_map(|entry| landing::tail_target(text, &entry.tail).map(|t| (entry, t.to_string())))
+        .find_map(|entry| landing::tail_target(text, &entry.tail).map(|t| (entry, t)))
 }
 
 /// Strip the wiki's "Someone" subject, keeping a possessive tail. A message the wiki wrote with no
@@ -255,9 +258,9 @@ pub fn load() -> SpellDb {
     passes::apply_derived_durations(&mut spells);
     passes::apply_corrections(&mut spells, &sidecar.corrections);
     passes::apply_placeholder_messages(&mut spells);
-    let mut db = build(spells);
+    let (mut db, keys) = build(spells);
     let corrections = overlay::derive_landing_corrections(&db);
-    apply_overlay_corrections(&mut db, &corrections);
+    apply_overlay_corrections(&mut db, &corrections, &keys);
     db
 }
 
@@ -272,12 +275,12 @@ struct SuffixTable {
 
 impl SuffixTable {
     /// Record spell `i`'s suffix; `keyed` says whether `i` is its canonical name's first row.
-    fn note(&mut self, suf: String, i: usize, keyed: bool, spells: &[SpellEntry]) {
+    fn note(&mut self, suf: String, i: usize, keyed: bool, keys: &[String]) {
         if keyed {
             self.keyed_tails.push(match_tail(&suf));
         }
         match self.at.get(&suf) {
-            Some(&at) => push_candidate_vec(&mut self.order[at].1, i, spells),
+            Some(&at) => push_candidate_vec(&mut self.order[at].1, i, keys),
             None => {
                 self.at.insert(suf.clone(), self.order.len());
                 self.order.push((suf, vec![i]));
@@ -293,16 +296,18 @@ fn apostrophe_marks(name: &str) -> usize {
         .count()
 }
 
-/// The four tables, plus the last-word index over the fourth.
-fn build(spells: Vec<SpellEntry>) -> SpellDb {
+/// The four tables, plus the last-word index over the fourth; with them, every spell's
+/// `spell_canon_key` by index, computed once here rather than at each candidate comparison.
+fn build(spells: Vec<SpellEntry>) -> (SpellDb, Vec<String>) {
     let mut by_key: HashMap<String, usize> = HashMap::new();
     let mut by_key_order: Vec<usize> = Vec::new();
     let mut cast_on_you: HashMap<String, Vec<usize>> = HashMap::new();
     let mut wears_off: HashMap<String, Vec<usize>> = HashMap::new();
     let mut suffixes = SuffixTable::default();
+    let keys: Vec<String> = spells.iter().map(|s| spell_canon_key(&s.name)).collect();
 
     for (i, s) in spells.iter().enumerate() {
-        let key = spell_canon_key(&s.name);
+        let key = keys[i].clone();
         // The first row per canonical name wins, unless a later row spells more apostrophe marks:
         // the app's `keepsSpellKey` (data/spellDb.ts), which says why. A displaced row keeps its
         // place in `by_key_order`, as a JS `Map.set` over an existing key does.
@@ -322,17 +327,17 @@ fn build(spells: Vec<SpellEntry>) -> SpellDb {
             Some(_) => false,
         };
         if let Some(msg) = s.msg_cast_on_you.as_deref() {
-            push_candidate_map(&mut cast_on_you, msg, i, &spells);
+            push_candidate_map(&mut cast_on_you, msg, i, &keys);
         }
         if let Some(msg) = s.msg_wears_off.as_deref() {
-            push_candidate_map(&mut wears_off, msg, i, &spells);
+            push_candidate_map(&mut wears_off, msg, i, &keys);
         }
         if let Some(suf) = s
             .msg_cast_on_other
             .as_deref()
             .and_then(cast_on_other_suffix)
         {
-            suffixes.note(suf, i, keyed, &spells);
+            suffixes.note(suf, i, keyed, &keys);
         }
     }
 
@@ -358,7 +363,7 @@ fn build(spells: Vec<SpellEntry>) -> SpellDb {
     keyed_other_tails.dedup();
 
     let charm_keys = charm_roster(&spells);
-    SpellDb {
+    let db = SpellDb {
         spells,
         by_key,
         by_key_order,
@@ -368,30 +373,24 @@ fn build(spells: Vec<SpellEntry>) -> SpellDb {
         cast_on_other_unkeyed,
         keyed_other_tails,
         charm_keys,
-    }
+    };
+    (db, keys)
 }
 
 /// De-dupe rank variants of the same base spell, keeping the first.
-fn push_candidate_map(
-    map: &mut HashMap<String, Vec<usize>>,
-    msg: &str,
-    i: usize,
-    spells: &[SpellEntry],
-) {
+fn push_candidate_map(map: &mut HashMap<String, Vec<usize>>, msg: &str, i: usize, keys: &[String]) {
     match map.get_mut(msg) {
         None => {
             map.insert(msg.to_string(), vec![i]);
         }
-        Some(list) => push_candidate_vec(list, i, spells),
+        Some(list) => push_candidate_vec(list, i, keys),
     }
 }
 
-fn push_candidate_vec(list: &mut Vec<usize>, i: usize, spells: &[SpellEntry]) {
-    let key = spell_canon_key(&spells[i].name);
-    if !list
-        .iter()
-        .any(|&e| spell_canon_key(&spells[e].name) == key)
-    {
+/// `keys` is every spell's `spell_canon_key` by index (`build`'s).
+fn push_candidate_vec(list: &mut Vec<usize>, i: usize, keys: &[String]) {
+    let key = &keys[i];
+    if !list.iter().any(|&e| keys[e] == *key) {
         list.push(i);
     }
 }
@@ -416,7 +415,14 @@ fn charm_roster(spells: &[SpellEntry]) -> std::collections::HashSet<String> {
 }
 
 /// The effective DB: spells.json plus the overlay, with the overlay winning.
-fn apply_overlay_corrections(db: &mut SpellDb, corrections: &[(String, String, Option<String>)]) {
+///
+/// `keys` is every spell's `spell_canon_key` by index, as `build` computed them; the spell table is
+/// not changed between the two.
+fn apply_overlay_corrections(
+    db: &mut SpellDb,
+    corrections: &[(String, String, Option<String>)],
+    keys: &[String],
+) {
     for (text, spell_name, contradicts) in corrections {
         let Some(&idx) = db.by_key.get(&spell_canon_key(spell_name)) else {
             continue;
@@ -433,11 +439,9 @@ fn apply_overlay_corrections(db: &mut SpellDb, corrections: &[(String, String, O
             db.cast_on_you.insert(text.clone(), vec![idx]);
         } else {
             // The DB maps this text to other spells too — add ours as a candidate.
-            let key = spell_canon_key(&db.spells[idx].name);
+            let key = &keys[idx];
             let list = db.cast_on_you.get_mut(text).expect("checked above");
-            let already = list
-                .iter()
-                .any(|&e| spell_canon_key(&db.spells[e].name) == key);
+            let already = list.iter().any(|&e| keys[e] == *key);
             if !already {
                 list.push(idx);
             }

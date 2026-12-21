@@ -13,7 +13,7 @@
 //! timestamp it is reasoning at, so a replay and a live tail behave identically.
 
 use crate::combat::spellfacts::{
-    arm_window_ms, is_cc_spell, is_charm_spell, is_pet_only_spell, provisional_window_ms,
+    arm_window_ms_key, is_cc_key, is_charm_spell_keyed, is_pet_only_key, provisional_window_ms,
     PROMOTE_MS,
 };
 use eqlog::names::spell_canon_key;
@@ -90,11 +90,17 @@ impl CharmModel {
     /// `You begin casting <Spell>.` — arms the model, or clears a stale arm when the player moves
     /// on to an unrelated spell.
     pub fn note_cast_begin(&mut self, spell: &str, ts: i64) {
-        let kind = if is_charm_spell(spell) {
+        self.note_cast_begin_keyed(spell, &spell_canon_key(spell), ts);
+    }
+
+    /// [`Self::note_cast_begin`] with `spell`'s `spell_canon_key` already in hand: the cast line's
+    /// one fold of the name, shared with the cast ledger and the pet-summon test.
+    pub fn note_cast_begin_keyed(&mut self, spell: &str, key: &str, ts: i64) {
+        let kind = if is_charm_spell_keyed(spell, key) {
             ArmKind::Charm
-        } else if is_cc_spell(spell) {
+        } else if is_cc_key(key) {
             ArmKind::Cc
-        } else if is_pet_only_spell(spell) {
+        } else if is_pet_only_key(key) {
             ArmKind::PetBuff
         } else {
             self.arm = None;
@@ -102,9 +108,9 @@ impl CharmModel {
         };
         self.arm = Some(Arm {
             kind,
-            spell_key: spell_canon_key(spell),
+            spell_key: key.to_string(),
             ts,
-            until: ts + arm_window_ms(spell),
+            until: ts + arm_window_ms_key(key),
         });
     }
 
@@ -126,7 +132,7 @@ impl CharmModel {
     /// DB is single-target, so a second broadcast in the same window is somebody else's.
     pub fn charm_broadcast(&mut self, name_key: &str, display: &str, ts: i64) -> CharmVerdict {
         self.seen_charmed.insert(name_key.to_string());
-        if self.confirmed.contains(name_key) || self.provisional_has(name_key) {
+        if self.confirmed.contains(name_key) || self.is_provisional(name_key) {
             return CharmVerdict::Own;
         }
         let hit = match &self.arm {
@@ -248,10 +254,6 @@ impl CharmModel {
         }
         self.provisional.retain(|(_, v)| v.until > now);
         out
-    }
-
-    fn provisional_has(&self, name_key: &str) -> bool {
-        self.provisional.iter().any(|(k, _)| k == name_key)
     }
 
     fn take_provisional(&mut self, name_key: &str) -> bool {

@@ -11,6 +11,7 @@
 
 use super::bazaar_parse::{parse_trade, Dir, ItemIndex, Offer};
 use super::bazaar_words::item_tier_cap;
+use super::gaps_details::stamp_of;
 use crate::event::{Event, Kind};
 use crate::knowledge::Knowledge;
 use crate::message_overlay::message_text_of;
@@ -215,6 +216,11 @@ fn add(row: &mut BazaarRow, unit: Option<f64>) {
 /// `Leric tells General:1, 'WTS …'` → the speaker and the message. Also auctions, shouts and
 /// out-of-character speech, and the player's own lines (`You tell General:1, '…'`).
 fn chat_of(text: &str) -> Option<(&str, &str)> {
+    // Every shape the pattern takes puts `, '` before the message: a line without it is refused
+    // before the regex runs.
+    if !text.contains(", '") {
+        return None;
+    }
     static CHAT: OnceLock<Regex> = OnceLock::new();
     let rx = CHAT.get_or_init(|| {
         Regex::new(r"^([A-Za-z`]+) (?:tells? [A-Za-z0-9]+:\d+|auctions?|shouts?|says? out of character), '(.*)'\s*$")
@@ -232,11 +238,6 @@ pub(super) fn time_of(raw: &str) -> Option<String> {
             .nth(3)?
             .to_string(),
     )
-}
-
-/// `[Wed Sep 23 17:54:48 2026] …` → `2026-09-23 17:54:48`.
-fn stamp_of(raw: &str) -> Option<String> {
-    Some(format!("{} {}", day_of(raw)?, time_of(raw)?))
 }
 
 /// `[Wed Sep 23 17:54:48 2026] …` → `2026-09-23`.

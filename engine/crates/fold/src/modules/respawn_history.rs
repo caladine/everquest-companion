@@ -2,7 +2,7 @@
 //! watch list untouched) and the one row builder the watch list shares with it.
 
 use super::{
-    base_of, id_key, MobHistory, RespawnModule, RespawnRow, RespawnWatchPref, SHARED_NAME_FLOOR_MS,
+    base_of, MobHistory, RespawnModule, RespawnRow, RespawnWatchPref, SHARED_NAME_FLOOR_MS,
 };
 use crate::modules::consider::mob_key;
 use crate::modules::respawn_wiki::{floor_of, resolve_respawn, wiki_row};
@@ -61,7 +61,7 @@ impl RespawnModule {
         let base = base_of(h);
         let away = self.away.since(&h.zone, base);
         let mut row = RespawnRow {
-            id: format!("{}::{}", id_key(&h.zone), h.key),
+            id: super::places::clock_id(&h.zone, &h.key),
             key: h.key.clone(),
             display: h.display.clone(),
             zone: h.zone.clone(),

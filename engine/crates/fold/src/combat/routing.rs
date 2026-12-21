@@ -234,10 +234,11 @@ fn note_defender(st: &mut EngineState, target: &str, ts: i64) -> String {
 }
 
 /// Push one instant onto the FRESH encounter's ring, or nothing at all when no fight is open. The
-/// gate is the caller's, mirrored here so no path can push into a stale fight.
-fn push_fresh_timeline(st: &mut EngineState, ts: i64, rec: TimelineRaw) {
+/// gate is the caller's, mirrored here so no path can push into a stale fight. The instant is built
+/// only once a fresh fight is known to take it, so a line outside any fight copies no names.
+fn push_fresh_timeline(st: &mut EngineState, ts: i64, rec: impl FnOnce() -> TimelineRaw) {
     if let Some(enc) = st.fresh_encounter(ts) {
-        EngineState::push_timeline(enc, rec);
+        EngineState::push_timeline(enc, rec());
     }
 }
 
@@ -567,22 +568,9 @@ fn route_outgoing_miss(
     // A miss tick lanes under `Melee`. The defender goes through `defender_label` so it matches the
     // instance label the damage path writes; a raw name piles every whiff at a twin onto a bare row.
     let tgt_name = note_defender(st, ev.target, ev.ts);
-    push_fresh_timeline(
-        st,
-        ev.ts,
-        TimelineRaw {
-            ts: ev.ts,
-            lane: "Melee".to_string(),
-            category: "melee".to_string(),
-            amount: 0,
-            crit: false,
-            modifiers: Vec::new(),
-            kind: src.kind.as_str(),
-            outcome: Some("miss"),
-            detail: Some(ev.mtype.as_str().to_string()),
-            target: Some(tgt_name.clone()),
-        },
-    );
+    push_fresh_timeline(st, ev.ts, || {
+        miss_instant(ev, src.kind.as_str(), tgt_name.clone())
+    });
     st.log_lazy(ev.ts, "miss", src.kind.as_str(), || {
         format!("{} ✕ {tgt_name} ({})", src.name, ev.mtype.as_str())
     });
@@ -630,22 +618,9 @@ pub fn route_resist(st: &mut EngineState, ev: &ResistLine<'_>) {
         both(st, ev.ts, true, |agg| {
             agg.add_inc_resist(&id, &name, ev.spell, CATEGORY)
         });
-        push_fresh_timeline(
-            st,
-            ev.ts,
-            TimelineRaw {
-                ts: ev.ts,
-                lane: ev.spell.to_string(),
-                category: CATEGORY.to_string(),
-                amount: 0,
-                crit: false,
-                modifiers: Vec::new(),
-                kind: "enemy",
-                outcome: Some("resist"),
-                detail: Some("resisted".to_string()),
-                target: Some("You".to_string()),
-            },
-        );
+        push_fresh_timeline(st, ev.ts, || {
+            resist_instant(ev, CATEGORY, "enemy", "You".to_string())
+        });
         st.log_lazy(ev.ts, "resist", "info", || {
             format!("You resisted {name}'s {}", ev.spell)
         });
@@ -677,22 +652,9 @@ pub fn route_resist(st: &mut EngineState, ev: &ResistLine<'_>) {
     // Same instance resolution as the miss and damage paths: a resisted cast at a twin lands on that
     // twin's per-mob row, not on a bare-named ghost.
     let tgt_name = note_defender(st, ev.target, ev.ts);
-    push_fresh_timeline(
-        st,
-        ev.ts,
-        TimelineRaw {
-            ts: ev.ts,
-            lane: ev.spell.to_string(),
-            category: CATEGORY.to_string(),
-            amount: 0,
-            crit: false,
-            modifiers: Vec::new(),
-            kind: src.kind.as_str(),
-            outcome: Some("resist"),
-            detail: Some("resisted".to_string()),
-            target: Some(tgt_name.clone()),
-        },
-    );
+    push_fresh_timeline(st, ev.ts, || {
+        resist_instant(ev, CATEGORY, src.kind.as_str(), tgt_name.clone())
+    });
     st.log_lazy(ev.ts, "resist", src.kind.as_str(), || {
         format!("{}'s {} resisted by {tgt_name}", src.name, ev.spell)
     });
@@ -896,19 +858,18 @@ fn add_hostile_heal(st: &mut EngineState, ev: &HealLine<'_>, healer_key: Option<
         return false;
     }
     if ev.amount > 0 {
-        let (id, name) = (inst.instance_id.clone(), inst.label.clone());
         both(st, ev.ts, false, |agg| {
-            agg.add_enemy_heal(&id, &name, ev.amount)
+            agg.add_enemy_heal(&inst.instance_id, &inst.label, ev.amount)
         });
     }
     // Counter-healing ledger, ranked by the HEALER (a mob healing itself is its own row). It takes
     // the zero-effective lines the map above refuses, for the reason the friendly side does.
-    let hk = healer_key.unwrap_or("unknown").to_string();
+    // The row id once, not once per aggregate `both` folds into.
+    let row_id = format!("heal:{}", healer_key.unwrap_or("unknown"));
     let healer_name = ev.healer.unwrap_or("Unknown");
     let input = ev.input();
     both(st, ev.ts, false, |agg| {
-        agg.heal
-            .add_hostile(&format!("heal:{hk}"), healer_name, &input)
+        agg.heal.add_hostile(&row_id, healer_name, &input)
     });
     // A heal on an engaged hostile proves BOTH ends are still in the fight — the mob receiving it,
     // and (when a second mob cast it) the healer, who may have landed nothing for seconds while
@@ -1009,7 +970,7 @@ fn route_other_damage(st: &mut EngineState, ev: &DamageEvent<'_>) -> bool {
     both(st, ev.ts, true, |agg| agg.add_out(&src, ev, false));
     st.note_booked_span(ev.ts);
     let tgt_name = note_defender(st, ev.target, ev.ts);
-    push_fresh_timeline(st, ev.ts, damage_instant(ev, "other", tgt_name.clone()));
+    push_fresh_timeline(st, ev.ts, || damage_instant(ev, "other", tgt_name.clone()));
     st.log_lazy(ev.ts, ev.dtype, "other", || {
         format!(
             "{} → {tgt_name}  {}{}  {}",
@@ -1030,7 +991,7 @@ fn route_other_miss(st: &mut EngineState, ev: &MissLine<'_>, fold: &MissFold<'_>
     let src = other_source(st, ev.attacker, &key, false);
     both(st, ev.ts, true, |agg| agg.add_out_miss(&src, fold));
     let tgt_name = note_defender(st, ev.target, ev.ts);
-    push_fresh_timeline(st, ev.ts, miss_instant(ev, "other", tgt_name.clone()));
+    push_fresh_timeline(st, ev.ts, || miss_instant(ev, "other", tgt_name.clone()));
     st.log_lazy(ev.ts, "miss", "other", || {
         format!("{} ✕ {tgt_name} ({})", src.name, ev.mtype.as_str())
     });
@@ -1047,22 +1008,9 @@ fn route_other_resist(st: &mut EngineState, ev: &ResistLine<'_>, category: &str)
         agg.add_out_resist(&src, ev.spell, category)
     });
     let tgt_name = note_defender(st, ev.target, ev.ts);
-    push_fresh_timeline(
-        st,
-        ev.ts,
-        TimelineRaw {
-            ts: ev.ts,
-            lane: ev.spell.to_string(),
-            category: category.to_string(),
-            amount: 0,
-            crit: false,
-            modifiers: Vec::new(),
-            kind: "other",
-            outcome: Some("resist"),
-            detail: Some("resisted".to_string()),
-            target: Some(tgt_name.clone()),
-        },
-    );
+    push_fresh_timeline(st, ev.ts, || {
+        resist_instant(ev, category, "other", tgt_name.clone())
+    });
     st.log_lazy(ev.ts, "resist", "other", || {
         format!("{}'s {} resisted by {tgt_name}", src.name, ev.spell)
     });
@@ -1103,6 +1051,27 @@ fn miss_instant(ev: &MissLine<'_>, kind: &'static str, target: String) -> Timeli
         kind,
         outcome: Some("miss"),
         detail: Some(ev.mtype.as_str().to_string()),
+        target: Some(target),
+    }
+}
+
+/// …and the resisted-cast twin, which lanes under the spell's display name.
+fn resist_instant(
+    ev: &ResistLine<'_>,
+    category: &str,
+    kind: &'static str,
+    target: String,
+) -> TimelineRaw {
+    TimelineRaw {
+        ts: ev.ts,
+        lane: ev.spell.to_string(),
+        category: category.to_string(),
+        amount: 0,
+        crit: false,
+        modifiers: Vec::new(),
+        kind,
+        outcome: Some("resist"),
+        detail: Some("resisted".to_string()),
         target: Some(target),
     }
 }
@@ -1262,7 +1231,9 @@ fn route_ally_pet_damage(st: &mut EngineState, ev: &DamageEvent<'_>) {
     both(st, ev.ts, true, |agg| agg.add_out(&src, ev, false));
     st.note_booked_span(ev.ts);
     let tgt_name = note_defender(st, ev.target, ev.ts);
-    push_fresh_timeline(st, ev.ts, damage_instant(ev, "allyPet", tgt_name.clone()));
+    push_fresh_timeline(st, ev.ts, || {
+        damage_instant(ev, "allyPet", tgt_name.clone())
+    });
     st.log_lazy(ev.ts, ev.dtype, "allyPet", || {
         format!(
             "{} → {tgt_name}  {}{}  {}",
@@ -1286,7 +1257,7 @@ fn route_ally_pet_miss(st: &mut EngineState, ev: &MissLine<'_>, fold: &MissFold<
     let src = ally_pet_source(bind);
     both(st, ev.ts, true, |agg| agg.add_out_miss(&src, fold));
     let tgt_name = note_defender(st, ev.target, ev.ts);
-    push_fresh_timeline(st, ev.ts, miss_instant(ev, "allyPet", tgt_name.clone()));
+    push_fresh_timeline(st, ev.ts, || miss_instant(ev, "allyPet", tgt_name.clone()));
     st.log_lazy(ev.ts, "miss", "allyPet", || {
         format!("{} ✕ {tgt_name} ({})", src.name, ev.mtype.as_str())
     });
@@ -1307,11 +1278,10 @@ pub fn route_environment_damage(st: &mut EngineState, ev: &DamageEvent<'_>) {
     both(st, ev.ts, true, |agg| {
         agg.add_inc(ENVIRONMENT_ID, ENVIRONMENT, ev)
     });
-    let instant = TimelineRaw {
+    push_fresh_timeline(st, ev.ts, || TimelineRaw {
         target: None,
         ..damage_instant(ev, "enemy", String::new())
-    };
-    push_fresh_timeline(st, ev.ts, instant);
+    });
     st.log_lazy(ev.ts, ev.dtype, "enemy", || {
         format!("{ENVIRONMENT} → You  {}  {}", ev.amount, ev.skill)
     });
@@ -1327,11 +1297,10 @@ fn route_lone_tick(st: &mut EngineState, ev: &DamageEvent<'_>) {
     };
     let (id, name) = (att.instance_id, att.label);
     both(st, ev.ts, true, |agg| agg.add_inc(&id, &name, ev));
-    let instant = TimelineRaw {
+    push_fresh_timeline(st, ev.ts, || TimelineRaw {
         target: None,
         ..damage_instant(ev, "enemy", String::new())
-    };
-    push_fresh_timeline(st, ev.ts, instant);
+    });
     st.log_lazy(ev.ts, ev.dtype, "enemy", || {
         format!("{name} → You  {}  {}", ev.amount, ev.skill)
     });

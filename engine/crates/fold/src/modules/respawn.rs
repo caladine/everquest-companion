@@ -413,7 +413,7 @@ impl RespawnModule {
             }
             return;
         }
-        let id = format!("{}::{}", id_key(&self.zone), key);
+        let id = places::clock_id(&self.zone, &key);
         let Some(h) = self.history.get_mut(&id) else {
             self.awaiting.remove(key.as_ref());
             return;
@@ -480,7 +480,7 @@ impl RespawnModule {
     /// An unwatched mob's first sign of life after its death, a minute or more on: where its next gap
     /// ends. Earlier lines are the same pull and leave it awaiting.
     fn first_sign(&mut self, key: &str, ts: i64) {
-        let id = format!("{}::{}", id_key(&self.zone), key);
+        let id = places::clock_id(&self.zone, key);
         let Some(h) = self.history.get_mut(&id) else {
             self.awaiting.remove(key);
             return;
@@ -496,7 +496,7 @@ impl RespawnModule {
 
     fn record_death(&mut self, key: &str, display: &str, ts: i64) {
         self.named_up(key, ts);
-        let id = format!("{}::{}", id_key(&self.zone), key);
+        let id = places::clock_id(&self.zone, key);
         let mut learned_gap: Option<i64> = None;
         let mut h = match self.history.take(&id) {
             Some(mut h) => {
@@ -542,7 +542,7 @@ impl RespawnModule {
         if let Some(gap) = learned_gap {
             // Filed under the zone without its instance tag: one series across the zone's places.
             let place = places::learned_place(&h.zone);
-            let learned_id = format!("{}::{}", id_key(place), key);
+            let learned_id = places::clock_id(place, key);
             self.learned
                 .record(&learned_id, (&h.key, &h.display, place), h.last_ts, gap);
         }

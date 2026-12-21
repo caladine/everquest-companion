@@ -49,8 +49,11 @@ impl WhoRes {
 }
 
 /// The character's own `/who` row. The self-name check is the whole guard.
-pub fn classify_self_who(r: &WhoRes, character: Option<&str>, c: &Ctx, out: &mut Ev) -> bool {
-    let Some(self_name) = character.filter(|s| !s.is_empty()) else {
+///
+/// `character_key` is the parser's stored key: the non-empty character name, trimmed and
+/// lowercased once at construction rather than on every `/who` row.
+pub fn classify_self_who(r: &WhoRes, character_key: Option<&str>, c: &Ctx, out: &mut Ev) -> bool {
+    let Some(self_key) = character_key else {
         return false;
     };
     if !c.has(Needle::Zone) {
@@ -60,16 +63,13 @@ pub fn classify_self_who(r: &WhoRes, character: Option<&str>, c: &Ctx, out: &mut
         return false;
     };
     let name = r.corpse_suffix.replace(js_trim(&m[3]), "").to_string();
-    if name.to_lowercase() != js_trim(self_name).to_lowercase() {
+    if name.to_lowercase() != self_key {
         return false;
     }
     out.begin(Kind::SelfWho);
     out.envelope(c.seq, c.ts, c.raw);
     out.i(Key::Level, m[1].parse().unwrap_or(0));
-    out.strs(
-        Key::Classes,
-        &m[2].split('/').map(|s| s.to_string()).collect::<Vec<_>>(),
-    );
+    out.strs(Key::Classes, &m[2].split('/').collect::<Vec<_>>());
     let race = m
         .get(4)
         .map_or(String::new(), |g| js_trim(g.as_str()).to_string());

@@ -261,9 +261,44 @@ pub struct FoldMark {
 /// Truncated, not rounded, so it equals `Math.floor(statSync(log).mtimeMs)`: Node reports the same
 /// NTFS stamp as a float with sub-millisecond digits, and the schema field is an integer.
 fn mtime_ms(log: &Path) -> Option<i64> {
-    let modified = std::fs::metadata(log).ok()?.modified().ok()?;
-    let since = modified.duration_since(std::time::UNIX_EPOCH).ok()?;
-    i64::try_from(since.as_millis()).ok()
+    crate::logs::mtime_ms(&std::fs::metadata(log).ok()?)
+}
+
+/// Where the fold has got to, as the wire's coordinate: absent before the first attach.
+fn log_mark(fold: &Fold) -> Option<LogMark> {
+    fold.log.as_ref().map(|log| LogMark {
+        log: log.to_string_lossy().into_owned(),
+        offset: i64::try_from(fold.checkpoint).unwrap_or(i64::MAX),
+    })
+}
+
+/// Post one ask through `asks` and wait for its answer, within [`SNAPSHOT_PATIENCE`]. `Err` is the
+/// two ways a fold that was there does not answer: an ingest that ended between the copy of the
+/// sender and the send (its measurements went with it, and reporting the last generation's numbers
+/// under this one's epoch would be worse than saying so), and one that did not answer in time.
+fn send_and_wait<T>(
+    asks: &Sender<ingest::Ask>,
+    make: impl FnOnce(Sender<T>) -> ingest::Ask,
+) -> Result<T, String> {
+    let (answer, wait) = channel();
+    if asks.send(make(answer)).is_err() {
+        return Err("the fold that was answering has ended".to_owned());
+    }
+    wait.recv_timeout(SNAPSHOT_PATIENCE).map_err(|_| {
+        format!(
+            "the fold did not answer within {} ms",
+            SNAPSHOT_PATIENCE.as_millis()
+        )
+    })
+}
+
+/// The ingest's perf half, which the three perf ops each read. A world with no fold has no door, and
+/// that is an idle engine rather than a refusal. The lock is not held here — see the callers.
+fn ask_perf(asks: Option<&Sender<ingest::Ask>>) -> Result<ingest::EnginePerf, String> {
+    match asks {
+        None => Ok(ingest::EnginePerf::default()),
+        Some(asks) => send_and_wait(asks, |answer| ingest::Ask::Perf(ingest::PerfAsk { answer })),
+    }
 }
 
 /// What the fold has consumed, as a coordinate the caller can name.
@@ -566,10 +601,7 @@ impl World {
             let state = self.lock();
             (state.status, state.epoch, state.fold.clone())
         };
-        let mark = fold.log.as_ref().map(|log| LogMark {
-            log: log.to_string_lossy().into_owned(),
-            offset: i64::try_from(fold.checkpoint).unwrap_or(i64::MAX),
-        });
+        let mark = log_mark(&fold);
         HealthResult {
             status,
             epoch: Epoch(epoch),
@@ -606,33 +638,19 @@ impl World {
         // The lock is taken and released in these three lines, written as three so nothing about
         // drop order has to be reasoned about: the guard is a named binding inside a block, and the
         // block ends before anything below can block.
-        let asks = {
-            let state = self.lock();
-            state.asks.clone()
-        };
-        let Some(asks) = asks else {
-            return SnapshotAnswer::Unavailable(
-                "no log is attached, so there is no fold to ask".to_owned(),
-            );
-        };
-        let (answer, wait) = channel();
-        let ask = ingest::Ask::Module(ingest::SnapshotAsk {
-            module: module.to_owned(),
-            answer,
+        // The door is `ask_fold`'s: nothing attached, an ingest that ended between the copy and
+        // the send (the same outcome as never having had one, stated differently because the two
+        // are different things to read in a bug report), and a fold that did not answer in time.
+        let asked = self.ask_fold(|answer| {
+            ingest::Ask::Module(ingest::SnapshotAsk {
+                module: module.to_owned(),
+                answer,
+            })
         });
-        if asks.send(ask).is_err() {
-            // The receiver is gone: the ingest ended between the copy above and this send. That is
-            // the same outcome as never having had one, and it is stated differently because the
-            // two are different things to read in a bug report.
-            return SnapshotAnswer::Unavailable("the fold that was answering has ended".to_owned());
-        }
-        match wait.recv_timeout(SNAPSHOT_PATIENCE) {
+        match asked {
             Ok(Some(snapshot)) => SnapshotAnswer::Snapshot(snapshot),
             Ok(None) => SnapshotAnswer::NotFound,
-            Err(_) => SnapshotAnswer::Unavailable(format!(
-                "the fold did not answer within {} ms",
-                SNAPSHOT_PATIENCE.as_millis()
-            )),
+            Err(why) => SnapshotAnswer::Unavailable(why),
         }
     }
 
@@ -670,18 +688,11 @@ impl World {
                 state.asks.clone(),
             )
         };
-        // A world with no fold has no door, and that is an idle engine rather than a refusal.
-        let measured = match asks {
-            None => ingest::EnginePerf::default(),
-            Some(asks) => match self.ask_perf(&asks) {
-                Ok(measured) => measured,
-                Err(why) => return PerfAnswer::Unavailable(why),
-            },
+        let measured = match ask_perf(asks.as_ref()) {
+            Ok(measured) => measured,
+            Err(why) => return PerfAnswer::Unavailable(why),
         };
-        let mark = fold.log.as_ref().map(|log| LogMark {
-            log: log.to_string_lossy().into_owned(),
-            offset: i64::try_from(fold.checkpoint).unwrap_or(i64::MAX),
-        });
+        let mark = log_mark(&fold);
         PerfAnswer::Perf(Box::new(PerfSnapshotResult {
             status: perf_status(status),
             epoch: Epoch(epoch),
@@ -734,12 +745,9 @@ impl World {
             let state = self.lock();
             (state.epoch, state.asks.clone())
         };
-        let measured = match asks {
-            None => ingest::EnginePerf::default(),
-            Some(asks) => match self.ask_perf(&asks) {
-                Ok(measured) => measured,
-                Err(why) => return PerfAnswer::Unavailable(why),
-            },
+        let measured = match ask_perf(asks.as_ref()) {
+            Ok(measured) => measured,
+            Err(why) => return PerfAnswer::Unavailable(why),
         };
         PerfAnswer::Perf(Box::new(PerfBudgetsResult {
             epoch: Epoch(epoch),
@@ -773,12 +781,9 @@ impl World {
             let state = self.lock();
             (state.epoch, state.asks.clone())
         };
-        let measured = match asks {
-            None => ingest::EnginePerf::default(),
-            Some(asks) => match self.ask_perf(&asks) {
-                Ok(measured) => measured,
-                Err(why) => return PerfAnswer::Unavailable(why),
-            },
+        let measured = match ask_perf(asks.as_ref()) {
+            Ok(measured) => measured,
+            Err(why) => return PerfAnswer::Unavailable(why),
         };
         PerfAnswer::Perf(Box::new(PerfTimelineResult {
             epoch: Epoch(epoch),
@@ -882,8 +887,7 @@ impl World {
         self.lock().client_spells.clone()
     }
 
-    /// Post one ask through the one door and wait for it — the shape `module_snapshot` and
-    /// `perf_snapshot` each spell out by hand.
+    /// Post one ask through the one door and wait for it ([`send_and_wait`]).
     ///
     /// The lock is taken and released before anything blocks, which is why this is a method and not
     /// a closure at the call site: the ingest thread takes this lock in every `report_*` it makes,
@@ -899,38 +903,7 @@ impl World {
         let Some(asks) = asks else {
             return Err("no log is attached, so there is no fold to ask".to_owned());
         };
-        let (answer, wait) = channel();
-        if asks.send(make(answer)).is_err() {
-            return Err("the fold that was answering has ended".to_owned());
-        }
-        wait.recv_timeout(SNAPSHOT_PATIENCE).map_err(|_| {
-            format!(
-                "the fold did not answer within {} ms",
-                SNAPSHOT_PATIENCE.as_millis()
-            )
-        })
-    }
-
-    /// Post the perf ask and wait for the fold, on the same terms `module_snapshot` waits: a
-    /// deadline that turns a wedged ingest into a refusal rather than a connection that never
-    /// answers. The lock is not held here — see the caller.
-    fn ask_perf(&self, asks: &Sender<ingest::Ask>) -> Result<ingest::EnginePerf, String> {
-        let (answer, wait) = channel();
-        if asks
-            .send(ingest::Ask::Perf(ingest::PerfAsk { answer }))
-            .is_err()
-        {
-            // The ingest ended between copying the sender and sending through it. Its measurements
-            // went with it, and reporting the last generation's numbers under this one's epoch
-            // would be worse than saying so.
-            return Err("the fold that was answering has ended".to_owned());
-        }
-        wait.recv_timeout(SNAPSHOT_PATIENCE).map_err(|_| {
-            format!(
-                "the fold did not answer within {} ms",
-                SNAPSHOT_PATIENCE.as_millis()
-            )
-        })
+        send_and_wait(&asks, make)
     }
 
     /// Take one family of app knowledge — `alerts.define` and its four siblings.

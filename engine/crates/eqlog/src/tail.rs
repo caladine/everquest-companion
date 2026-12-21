@@ -117,7 +117,7 @@ fn read_filled<S: ReadAt + ?Sized>(src: &S, offset: u64, out: &mut [u8]) -> io::
 ///
 /// The rules are `scan.rs`'s rules byte for byte, because the tail's acceptance is that its line
 /// sequence equals the scan's.
-fn split_lines<'a>(bytes: &'a [u8], emit: &mut impl FnMut(&str)) -> &'a [u8] {
+pub(crate) fn split_lines<'a>(bytes: &'a [u8], emit: &mut impl FnMut(&str)) -> &'a [u8] {
     let mut start = 0usize;
     while let Some(off) = memchr(b'\n', &bytes[start..]) {
         let nl = start + off;

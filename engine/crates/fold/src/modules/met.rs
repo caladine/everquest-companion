@@ -19,7 +19,7 @@
 //! `bossStatus.ts matchKey` reads them), so a roster status folded from it equals one folded from
 //! the whole map.
 
-use super::consider::mob_key;
+use super::consider::mob_key_ref;
 use super::resist::catalog::BOSSES_JSON;
 use crate::event::{Event, Kind};
 use crate::jsmap::JsMap;
@@ -161,7 +161,7 @@ impl MetModule {
             }
             Kind::Consider => {
                 let mob = ev.str("mob").unwrap_or_default();
-                !mob_key(mob).is_empty() && (self.mobs.add(mob) | self.stamped())
+                !mob_key_ref(mob).is_empty() && (self.mobs.add(mob) | self.stamped())
             }
             _ => false,
         }

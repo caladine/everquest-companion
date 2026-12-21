@@ -19,7 +19,7 @@ use eqlog::parse::Parser;
 use eqlog::tail::TailCore;
 use eqlog::{spelldb, Clock};
 
-use super::{Event, EventSink, SinkInputs, SCAN_READ_BYTES};
+use super::{fold_line, EventSink, SinkInputs, SCAN_READ_BYTES};
 use crate::spawn::DIAGNOSTIC_PREFIX;
 
 /// The environment switch.
@@ -115,16 +115,7 @@ impl Job {
             }
             left -= got as u64;
             core.consume(&buf[..got], |line| {
-                if parser.parse_event(line, seq, &mut ev) {
-                    let (json, payload) = ev.done();
-                    sink.event(&Event {
-                        json,
-                        payload,
-                        seq,
-                        live: false,
-                    });
-                    seq += 1;
-                }
+                fold_line(&parser, &mut ev, &mut sink, &mut seq, line, false);
             });
         }
         let whole = sink

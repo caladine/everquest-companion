@@ -165,11 +165,20 @@ pub fn stamp_of(raw: &str) -> Option<String> {
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
     let stamp = raw.strip_prefix('[')?.split(']').next()?;
-    let parts: Vec<&str> = stamp.split_whitespace().collect();
-    let [_, month, day, time, year] = parts.as_slice() else {
+    // Exactly five words, read off the iterator rather than collected (tuple fields evaluate in
+    // order, so the sixth `next` is asked last and must find nothing).
+    let mut words = stamp.split_whitespace();
+    let (Some(_), Some(month), Some(day), Some(time), Some(year), None) = (
+        words.next(),
+        words.next(),
+        words.next(),
+        words.next(),
+        words.next(),
+        words.next(),
+    ) else {
         return None;
     };
-    let m = MONTHS.iter().position(|x| x == month)? + 1;
+    let m = MONTHS.iter().position(|x| *x == month)? + 1;
     let d: u32 = day.parse().ok()?;
     Some(format!("{year}-{m:02}-{d:02} {time}"))
 }

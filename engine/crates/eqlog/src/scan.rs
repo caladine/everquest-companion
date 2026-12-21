@@ -20,23 +20,15 @@ use crate::parse::Parser;
 pub fn scan_bytes(parser: &Parser, bytes: &[u8], mut emit: impl FnMut(&str, &Payload)) -> u64 {
     let mut seq: i64 = 0;
     let mut ev = Ev::new();
-    let mut start = 0usize;
-    while let Some(off) = memchr(b'\n', &bytes[start..]) {
-        let nl = start + off;
-        let mut end = nl;
-        if end > start && bytes[end - 1] == b'\r' {
-            end -= 1;
+    // The tail's splitter, so the scan and the live tail cannot split differently; the partial
+    // line it hands back is rule 5's, not folded.
+    crate::tail::split_lines(bytes, &mut |line| {
+        if parser.parse_event(line, seq, &mut ev) {
+            seq += 1;
+            let (json, payload) = ev.done();
+            emit(json, payload);
         }
-        if end > start {
-            let line = String::from_utf8_lossy(&bytes[start..end]);
-            if parser.parse_event(&line, seq, &mut ev) {
-                seq += 1;
-                let (json, payload) = ev.done();
-                emit(json, payload);
-            }
-        }
-        start = nl + 1;
-    }
+    });
     seq as u64
 }
 

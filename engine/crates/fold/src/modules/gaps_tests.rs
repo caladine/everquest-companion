@@ -47,7 +47,7 @@ impl Knowledge for Corpus {
     }
     /// The DB's KEYS: a disambiguated page is keyed by its name too; the wiki spells the potion
     /// with an apostrophe where the game prints a backtick.
-    fn gap_index(&self) -> GapIndex {
+    fn gap_index(&self) -> Arc<GapIndex> {
         let item_pages = [
             ("bone chips", "Bone Chips"),
             ("copper ring", "Copper Ring (Ring of Opolla)"),
@@ -78,7 +78,7 @@ impl Knowledge for Corpus {
             "an imp / imp",
             "Lord Ollix Everling",
         ];
-        GapIndex {
+        Arc::new(GapIndex {
             item_pages,
             item_effects: vec![("Summon Horse".to_string(), "Black Chain Bridle".to_string())],
             mob_names: mob_names.iter().map(|n| n.to_string()).collect(),
@@ -113,7 +113,7 @@ impl Knowledge for Corpus {
                 ("a lizardman warrior".into(), "A lizard man warrior".into()),
                 ("a decaying skeleton".into(), "Cazic-Thule (God)".into()),
             ],
-        }
+        })
     }
 }
 

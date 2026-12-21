@@ -260,8 +260,11 @@ impl Encounter {
                 self.engaged_names.insert(name_key.to_string());
             }
         }
-        self.engaged.insert(instance_id.to_string());
-        self.engaged_seen.insert(instance_id.to_string(), ts);
+        // A mob already engaged keeps its key and its place; only a new one pays for the copies.
+        if !self.engaged.contains(instance_id) {
+            self.engaged.insert(instance_id.to_string());
+        }
+        *self.engaged_seen.get_or_insert_with(instance_id, || ts) = ts;
     }
 
     /// One own crowd-control line on `instance_id` at `ts`: the CC hold, and the held-mob mark that

@@ -19,7 +19,7 @@
 //! (`NO_CRAWL_CREDIT`); a kill before that day keeps the old rule.
 
 use crate::jsfn::starts_with_you_word;
-use eqlog::names::{id_key, is_player_shaped_name, is_summoned_pet_name};
+use eqlog::names::{id_key, id_key_ref, is_player_shaped_name, is_summoned_pet_name};
 use std::collections::HashSet;
 
 /// Who a counted kill is credited to. The hover's breakdown, in this order.
@@ -149,7 +149,7 @@ fn killer_credit(killer: Option<&str>, by_self: bool, ctx: &Ctx) -> Option<Resul
         return Some(Ok(Credit::Other));
     };
     // `X has been slain by You` repeats `You have slain X`; counting it would count you twice.
-    if starts_with_you_word(k) || (!ctx.me.is_empty() && id_key(k) == ctx.me) {
+    if starts_with_you_word(k) || (!ctx.me.is_empty() && id_key_ref(k) == ctx.me) {
         return None;
     }
     if ctx.pets.is_mine(k) {
@@ -177,7 +177,7 @@ fn is_friend(victim: &str, enemy_killer: bool, ctx: &Ctx) -> bool {
         || (ctx.is_player)(victim)
         || is_summoned_pet_name(victim)
         || ctx.pets.is_mine(victim)
-        || (!ctx.me.is_empty() && id_key(victim) == ctx.me)
+        || (!ctx.me.is_empty() && id_key_ref(victim) == ctx.me)
 }
 
 /// One death line's verdict. `killer` is `None` for a killerless `X died.`.

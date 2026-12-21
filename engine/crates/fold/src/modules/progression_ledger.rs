@@ -11,6 +11,7 @@
 
 use super::progression::cap_drop;
 use crate::event::{Event, Kind};
+use crate::message_overlay::message_text_of;
 use serde::Serialize;
 
 /// Coin lines run ~300 a day on the owner's log, so this covers months.
@@ -70,17 +71,17 @@ fn sold_item(ev: &Event) -> String {
         .unwrap_or_default()
 }
 
-/// The line's text without its `[timestamp] ` prefix.
-fn body(raw: &str) -> &str {
-    raw.split_once("] ").map_or(raw, |(_, rest)| rest)
-}
-
 impl Ledger {
     /// Folds one event. True when a column moved.
     pub fn fold(&mut self, ev: &Event) -> bool {
         let copper = match ev.kind_of() {
             // Only the clause before `from`: a merchant's name or the item sold follows it.
-            Kind::Coin => copper_in(body(ev.raw()).split(" from ").next().unwrap_or_default()),
+            Kind::Coin => copper_in(
+                message_text_of(ev.raw())
+                    .split(" from ")
+                    .next()
+                    .unwrap_or_default(),
+            ),
             Kind::Loot if ev.str("disposition") == Some("sold") => ev
                 .raw()
                 .split_once(" sold it for ")

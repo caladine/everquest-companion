@@ -24,7 +24,7 @@
 use protocol::cell::Cell;
 use protocol::generated::Cells;
 
-use super::{Field, Order, SourceDef, SourceRow};
+use super::{optional, text_or_missing, Field, Order, SourceDef, SourceRow};
 
 /// The registry entry. See [`super::SourceDef`].
 pub const LEDGER: SourceDef = SourceDef {
@@ -81,14 +81,6 @@ pub fn rows(module: &fold::modules::loot::LootModule, clock: &eqlog::Clock) -> V
             }
         })
         .collect()
-}
-
-fn optional(value: Option<&str>) -> Cell {
-    value.map_or_else(Cell::null, Cell::text)
-}
-
-fn text_or_missing(value: Option<&str>) -> Field {
-    value.map_or(Field::Missing, |v| Field::Text(v.to_owned()))
 }
 
 /// The three-letter month names the en-US short form uses. ASCII and fixed, never a locale call.

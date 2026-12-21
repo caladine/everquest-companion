@@ -101,8 +101,14 @@ fn push_escape(out: &mut String, b: u8) {
 /// JS has a single numeric type, so an integral double prints without a fraction (`3`, never
 /// `3.0`). Every integer field here is already an `i64`; this exists for `expGain.pct`, the one
 /// true f64 in the stream, which a log printing `(3%)` makes integral.
+///
+/// A non-finite value writes `null`, as `JSON.stringify` does; `Display` would write `NaN` or `inf`,
+/// which is not JSON. Only a malformed percentage (`(1.2.3%)`, which the pattern admits and `parse`
+/// refuses) reaches it.
 pub fn write_js_number(out: &mut String, v: f64) {
-    if v.fract() == 0.0 && v.abs() < 9.0e15 {
+    if !v.is_finite() {
+        out.push_str("null");
+    } else if v.fract() == 0.0 && v.abs() < 9.0e15 {
         out.push_str(&format!("{}", v as i64));
     } else {
         // Rust's `Display` for f64 is shortest-round-trip, the same guarantee V8 makes. The two
@@ -169,6 +175,27 @@ mod json_string_tests {
             write_json_string(&mut got, s);
             assert_eq!(got, by_char(s), "{s:?}");
             assert_eq!(got, serde_json::to_string(s).unwrap(), "{s:?}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod js_number_tests {
+    use super::write_js_number;
+
+    /// `JSON.stringify` on a number: integral without a fraction, non-finite as `null`.
+    #[test]
+    fn writes_what_json_stringify_writes() {
+        for (v, want) in [
+            (3.0, "3"),
+            (12.5, "12.5"),
+            (f64::NAN, "null"),
+            (f64::INFINITY, "null"),
+            (f64::NEG_INFINITY, "null"),
+        ] {
+            let mut out = String::new();
+            write_js_number(&mut out, v);
+            assert_eq!(out, want, "{v}");
         }
     }
 }

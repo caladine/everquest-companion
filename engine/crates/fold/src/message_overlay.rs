@@ -263,10 +263,7 @@ impl MessageOverlayMiner {
     }
 
     fn bucket(&mut self, key: &str) -> &mut JsMap<MessageRecord> {
-        if !self.sources.contains_key(key) {
-            self.sources.insert(key.to_string(), JsMap::new());
-        }
-        self.sources.get_mut(key).expect("just inserted")
+        self.sources.get_or_insert_with(key, JsMap::new)
     }
 
     /// Start folding `key`'s log from the first byte. Whatever this source contributed before is
@@ -285,17 +282,11 @@ impl MessageOverlayMiner {
     pub fn merge(&mut self, counts: &[SeedMessage], source_key: &str) {
         let into = self.bucket(source_key);
         for (text, role, spells) in counts {
-            if !into.contains_key(text) {
-                into.insert(
-                    text.clone(),
-                    MessageRecord {
-                        text: text.clone(),
-                        role,
-                        by_spell: JsMap::new(),
-                    },
-                );
-            }
-            let rec = into.get_mut(text).expect("just inserted");
+            let rec = into.get_or_insert_with(text, || MessageRecord {
+                text: text.clone(),
+                role,
+                by_spell: JsMap::new(),
+            });
             add_counts(rec, spells);
         }
     }
@@ -350,17 +341,11 @@ impl MessageOverlayMiner {
         let (cast_key, cast_display) = (cast.spell_key.clone(), cast.spell_display.clone());
         let current = self.current.clone();
         let into = self.bucket(&current);
-        if !into.contains_key(text) {
-            into.insert(
-                text.to_string(),
-                MessageRecord {
-                    text: text.to_string(),
-                    role,
-                    by_spell: JsMap::new(),
-                },
-            );
-        }
-        let rec = into.get_mut(text).expect("just inserted");
+        let rec = into.get_or_insert_with(text, || MessageRecord {
+            text: text.to_string(),
+            role,
+            by_spell: JsMap::new(),
+        });
         match rec.by_spell.get_mut(&cast_key) {
             Some(s) => s.count += 1,
             None => rec.by_spell.insert(
@@ -458,17 +443,11 @@ impl MessageOverlayMiner {
                 if counts.is_empty() {
                     continue;
                 }
-                if !out.contains_key(&rec.text) {
-                    out.insert(
-                        rec.text.clone(),
-                        MessageRecord {
-                            text: rec.text.clone(),
-                            role: rec.role,
-                            by_spell: JsMap::new(),
-                        },
-                    );
-                }
-                let agg = out.get_mut(&rec.text).expect("just inserted");
+                let agg = out.get_or_insert_with(&rec.text, || MessageRecord {
+                    text: rec.text.clone(),
+                    role: rec.role,
+                    by_spell: JsMap::new(),
+                });
                 add_counts(agg, &counts);
             }
         }

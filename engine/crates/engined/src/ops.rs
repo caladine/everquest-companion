@@ -107,6 +107,10 @@ const MAX_SPELL_ROWS: i64 = 200;
 /// What a `spells.search` with no `limit` gets.
 const DEFAULT_SPELL_ROWS: i64 = 50;
 
+/// The one refusal of `resist.spell` and `spells.search`: nothing attached, so no directory to look
+/// beside for the client's spell files.
+const NO_INSTALL: &str = "no log is attached, so there is no install to read a spell table beside";
+
 /// Clamped, never refused — [`clamp_hits`]'s rule applied to the same kind of number.
 fn clamp_spell_rows(limit: Option<i64>) -> usize {
     let wanted = limit.map_or(DEFAULT_SPELL_ROWS, |n| n.clamp(0, MAX_SPELL_ROWS));
@@ -554,12 +558,7 @@ impl Session {
             ClientMessage::ResistSpellRequest(request) => {
                 let name = request.params.name;
                 match world.client_spells() {
-                    None => error(
-                        request.id,
-                        ErrorCode::Unavailable,
-                        "no log is attached, so there is no install to read a spell table beside"
-                            .to_owned(),
-                    ),
+                    None => error(request.id, ErrorCode::Unavailable, NO_INSTALL.to_owned()),
                     Some(spells) => reply(
                         request.id,
                         ReplyResult::ResistSpellResult(ResistSpellResult {
@@ -585,12 +584,7 @@ impl Session {
             ClientMessage::SpellsSearchRequest(request) => {
                 let params = request.params;
                 match world.client_spells() {
-                    None => error(
-                        request.id,
-                        ErrorCode::Unavailable,
-                        "no log is attached, so there is no install to read a spell table beside"
-                            .to_owned(),
-                    ),
+                    None => error(request.id, ErrorCode::Unavailable, NO_INSTALL.to_owned()),
                     Some(spells) => {
                         // The class codes become the client file's columns through the parser that
                         // owns the file's column order, never a second copy of it. Sorted and

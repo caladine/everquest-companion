@@ -105,6 +105,16 @@ pub enum Field {
     Missing,
 }
 
+/// A cell from an optional text: the text, or a null cell when there is none.
+pub(super) fn optional(value: Option<&str>) -> Cell {
+    value.map_or_else(Cell::null, Cell::text)
+}
+
+/// A field from an optional text: the text, or [`Field::Missing`] when there is none.
+pub(super) fn text_or_missing(value: Option<&str>) -> Field {
+    value.map_or(Field::Missing, |v| Field::Text(v.to_owned()))
+}
+
 impl Field {
     /// Total order over one column: `Missing` first, then numbers, then text.
     ///

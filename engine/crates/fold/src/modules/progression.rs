@@ -42,7 +42,7 @@ use super::progression_ledger::Ledger;
 use crate::event::{Event, Kind};
 use crate::jsfn::starts_with_you_word;
 use crate::EqModule;
-use eqlog::names::id_key;
+use eqlog::names::{id_key, id_key_ref};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -334,8 +334,8 @@ impl ProgressionModule {
         if killer.is_empty() || starts_with_you_word(killer) {
             return;
         }
-        let k = id_key(killer);
-        if self.claimed.contains(&k) || self.charmed.contains(&k) {
+        let k = id_key_ref(killer);
+        if self.claimed.contains(k.as_ref()) || self.charmed.contains(k.as_ref()) {
             self.push_kill(ts, 1, &name, exp);
             return;
         }
@@ -360,7 +360,7 @@ impl ProgressionModule {
             .push(exp.map_or(-1, |e| exp_flag(e.pct, e.party, e.bonus)));
         let con = self
             .cons
-            .get(&id_key(name))
+            .get(id_key_ref(name).as_ref())
             .filter(|(at, _)| ts >= *at && ts - at <= CON_KILL_JOIN_MS);
         self.s
             .kill_con_level

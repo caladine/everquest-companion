@@ -14,7 +14,7 @@ use protocol::generated::Cells;
 
 use fold::modules::event_feed::{EventFeedModule, FeedEvent};
 
-use super::{Field, Order, SourceDef, SourceRow};
+use super::{optional, Field, Order, SourceDef, SourceRow};
 
 /// The registry entry. See [`super::SourceDef`].
 pub const RECENT: SourceDef = SourceDef {
@@ -85,10 +85,6 @@ fn cells(entry: &FeedEvent) -> Cells {
         Cell::flag(con.is_some_and(|c| c.rare)),
     );
     Cells(cells)
-}
-
-fn optional(value: Option<&str>) -> Cell {
-    value.map_or_else(Cell::null, Cell::text)
 }
 
 #[cfg(test)]

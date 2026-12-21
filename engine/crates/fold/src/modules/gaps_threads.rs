@@ -122,7 +122,13 @@ impl Threads {
     /// The stamp and zone of the line being read.
     pub fn at(&mut self, at: &str, zone: Option<&str>) {
         at.clone_into(&mut self.last_at);
-        self.zone = zone.map(str::to_string);
+        // Every line names the zone it was read in, almost always the last one's: write it into
+        // the held string rather than allocate a new one per line.
+        match (zone, &mut self.zone) {
+            (Some(z), Some(held)) => z.clone_into(held),
+            (Some(z), held) => *held = Some(z.to_string()),
+            (None, held) => *held = None,
+        }
     }
 
     fn push(&mut self, r: Raw) {
@@ -300,8 +306,7 @@ impl Threads {
 impl super::super::GapsModule {
     /// A kill, loot or purchase for the chains (`QuestLogs::fight`); no row of its own.
     pub(in super::super) fn fought(&mut self, ev: &Event) -> bool {
-        let zone = self.zone.clone();
-        self.quest_log.fight(ev, zone.as_deref());
+        self.quest_log.fight(ev, self.zone.as_deref());
         false
     }
 }
@@ -314,17 +319,18 @@ impl super::QuestLogs {
 
     /// A kill by the player, a loot or a purchase: the item flow the chains follow.
     pub fn fight(&mut self, ev: &Event, zone: Option<&str>) {
-        let at = stamp_of(ev.raw()).unwrap_or_default();
+        // The stamp is read only by the three lines the chains take.
+        let at = || stamp_of(ev.raw()).unwrap_or_default();
         match (ev.kind(), ev.str("name"), ev.str("item")) {
             ("death", Some(mob), _) if ev.bool("bySelf") => {
-                self.threads.kill(mob, ev.ts(), &at, zone)
+                self.threads.kill(mob, ev.ts(), &at(), zone)
             }
             ("loot", _, Some(item)) if ev.str("disposition") != Some("destroyed") => self
                 .threads
-                .loot(item, ev.str("source").unwrap_or_default(), ev.ts(), &at),
+                .loot(item, ev.str("source").unwrap_or_default(), ev.ts(), &at()),
             ("purchase", _, Some(item)) => {
                 self.threads
-                    .buy(ev.str("npc").unwrap_or_default(), item, ev.ts(), &at)
+                    .buy(ev.str("npc").unwrap_or_default(), item, ev.ts(), &at())
             }
             _ => {}
         }

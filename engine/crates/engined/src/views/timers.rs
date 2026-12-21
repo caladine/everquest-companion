@@ -31,7 +31,7 @@ use fold::modules::buff_timer_rows::{
 use fold::modules::buff_timers::BuffTimersModule;
 use fold::modules::buffs::BuffsModule;
 
-use super::{Field, Order, SourceDef, SourceRow};
+use super::{optional, text_or_missing, Field, Order, SourceDef, SourceRow};
 
 /// The registry entry. See [`super::SourceDef`].
 pub const ROWS: SourceDef = SourceDef {
@@ -158,14 +158,6 @@ fn fields(row: &BuffTimerRow, order: i64, flat: i64) -> Vec<(&'static str, Field
         ),
         ("caster", text_or_missing(row.caster.as_deref())),
     ]
-}
-
-fn optional(value: Option<&str>) -> Cell {
-    value.map_or_else(Cell::null, Cell::text)
-}
-
-fn text_or_missing(value: Option<&str>) -> Field {
-    value.map_or(Field::Missing, |v| Field::Text(v.to_owned()))
 }
 
 #[cfg(test)]
