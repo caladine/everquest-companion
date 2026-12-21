@@ -29,6 +29,7 @@ import type { ToastPayload } from '../shared/toast'
 import type { AlertBannerPayload } from '../shared/alertBanner'
 import type { ConCardPayload } from '../shared/conCard'
 import type { LogReadReport } from '../shared/logReadReport'
+import type { LevelUnlockData } from '../shared/levelUnlocks'
 
 export type { CombatSnapshot, SnapshotOpts, OverlayConfig, OverlayDrill, OverlayKind, MobKnowledge }
 
@@ -143,6 +144,9 @@ const overlayApi = {
   lookupItem: (name: string): Promise<ItemKnowledge> => ipcRenderer.invoke(IPC.itemsLookup, name),
   /** Mob knowledge for a CONSIDER row's hover card (Task #63) — same cache-first door. */
   lookupMob: (name: string): Promise<MobKnowledge> => ipcRenderer.invoke(IPC.mobsLookup, name),
+  /** The level-unlock dataset: THE SAME MEMBER, NAME AND INVOKE as the app bridge
+   *  (preload/knowledge.ts). The buff timer bars read only its icon ids (overlay/useOverlaySpellIconOf.ts). */
+  getLevelUnlocks: (): Promise<LevelUnlockData> => ipcRenderer.invoke(IPC.spellsCatalog, { unlocks: true }),
 
   /**
    * Read this kind's persisted overlay config (locked / bgAlpha / text scale / bounds / drill).

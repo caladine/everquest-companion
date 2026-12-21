@@ -54,6 +54,7 @@ import { seedRestart, stepRestartRehydrate } from './buffRestartSteps.mjs'
 // e2e readers - see ./buffTimerSteps.mts.
 import {
   setTimerGrouping as setGrouping,
+  stepRowIcons,
   timerGroups as groups,
   timerRows as rows,
   timerTargets as targets
@@ -452,6 +453,8 @@ async function stepDropFlash(overlay: Page, debuffsOverlay: Page | null, log: Fi
   // a receding timer the reports asked for.
   check('…counting DOWN from the duration spells.json states', valor?.mode === 'countdown', JSON.stringify(valor))
   check('…under Your buffs', (await groups(overlay)).includes('Your buffs'))
+  // THE GEM ICON at the head of each bar (owner, 2026-12-21), on a window with a row of your own.
+  await stepRowIcons(overlay)
 
   // The mirror of the mez assertion: a self buff belongs on the BUFFS window and must not turn up
   // on the debuffs one. Together the two make the split a partition rather than a coincidence.
