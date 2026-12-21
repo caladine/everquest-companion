@@ -28,6 +28,8 @@ import { SpellTooltip } from '../../lib/SpellCard'
 // THE TRACKING BOX (JOS-168) — one per card, on the SELF group and on every entity group, because
 // a debuff you cast lives on the mob's card and it is the same box as the one on your own.
 import { BuffAllowCheck } from './BuffAllowCheck'
+// The spell's gem, beside its name (owner, 2026-12-21: "add the spell icons to the buffs page").
+import SpellIcon from '../spells/SpellIcon'
 
 /**
  * A buff that never fades: a full, steady bar and an explicit label — no countdown.
@@ -137,7 +139,7 @@ function EstimateBar({
  * the page re-rendered for a push that left this row alone. Whole seconds, because that is the
  * resolution every number on the card prints at.
  */
-export const ActiveRow = memo(function ActiveRow({ buff, elapsedSec }: { buff: ActiveBuff; elapsedSec: number }): JSX.Element {
+export const ActiveRow = memo(function ActiveRow({ buff, elapsedSec, iconId }: { buff: ActiveBuff; elapsedSec: number; iconId?: number }): JSX.Element {
   const elapsed = Math.max(0, elapsedSec) * 1000
   const state = estimateState(buff, elapsed)
 
@@ -171,6 +173,10 @@ export const ActiveRow = memo(function ActiveRow({ buff, elapsedSec }: { buff: A
             same spell's stats row are one box, and unchecking it removes the bar from the timer
             window while leaving this card exactly where it is - the model is untouched. */}
         <BuffAllowCheck spell={buff.spell} />
+        {/* The gem, or its empty box of the same size when no icon is known (SpellIcon.tsx). */}
+        <Box sx={{ alignSelf: 'center', display: 'flex' }}>
+          <SpellIcon iconId={iconId} />
+        </Box>
         {/* The card is asked about the RANKED name when this instance came from a cast line that
             spelled one (`rank` is non-null exactly then, and only for the same line) - that is the
             only way the card can name what this rank replaces. Otherwise it is asked about the
@@ -236,4 +242,4 @@ export const ActiveRow = memo(function ActiveRow({ buff, elapsedSec }: { buff: A
     </Paper>
   )
 })
-
+

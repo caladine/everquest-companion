@@ -24,6 +24,8 @@ import { conflictKey, conflictOutcome, conflictTarget } from '@shared/buffConfli
 import { useModule } from '../../lib/useModule'
 import { formatTime } from '../../lib/formatDate'
 import { SpellName } from '../../lib/SpellName'
+import SpellIcon from '../spells/SpellIcon'
+import { useSpellIconOf } from '../spells/useSpellIconOf'
 import { namesUpNumbersDown, sortByColumn, TABLE_SORT_KEYS, type SortValue } from '@shared/tableSort'
 import { SortHeadCell } from '../../lib/SortHeadCell'
 import { useColumnSort, type ColumnSortSpec } from '../../lib/useTableSort'
@@ -39,11 +41,14 @@ function conflictValue(r: BuffConflictRow, k: ConflictCol): SortValue {
   return k === 'count' ? r.count : r.lastTs
 }
 
-function ConflictRow({ row }: { row: BuffConflictRow }): JSX.Element {
+function ConflictRow({ row, iconId }: { row: BuffConflictRow; iconId: number | undefined }): JSX.Element {
   return (
     <TableRow hover data-testid="buff-conflict-row">
       <TableCell>
-        <SpellName name={row.spell} testId="buff-conflict-spell" />
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+          <SpellIcon iconId={iconId} />
+          <SpellName name={row.spell} testId="buff-conflict-spell" />
+        </Stack>
       </TableCell>
       <TableCell sx={{ color: row.kind === 'overwritten' ? 'text.secondary' : 'warning.main' }}>
         {conflictOutcome(row)}
@@ -63,6 +68,7 @@ export const BuffConflicts = memo(function BuffConflicts(): JSX.Element | null {
   const rows = useModule<BuffConflictsSnap>('buffConflicts')?.rows ?? []
   const [open, setOpen] = useHistoryState('buffs', 'conflictsOpen', true)
   const sort = useColumnSort(TABLE_SORT_KEYS.buffConflicts, SORT)
+  const iconOf = useSpellIconOf()
   if (rows.length === 0) return null
   const sorted = sortByColumn(rows, sort.sort, conflictValue, (r) => r.spell)
   return (
@@ -109,7 +115,7 @@ export const BuffConflicts = memo(function BuffConflicts(): JSX.Element | null {
             </TableHead>
             <TableBody>
               {sorted.map((r) => (
-                <ConflictRow key={conflictKey(r)} row={r} />
+                <ConflictRow key={conflictKey(r)} row={r} iconId={iconOf(r.spell)} />
               ))}
             </TableBody>
           </Table>
