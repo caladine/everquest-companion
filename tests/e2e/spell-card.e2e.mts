@@ -565,7 +565,9 @@ async function main(): Promise<void> {
     page = await mainWindow(app)
     const consoleErrors: string[] = []
     page.on('console', (m) => {
-      if (m.type() === 'error') consoleErrors.push(m.text())
+      // A spell gem with no install to cut it from answers 404 on eqimg://, by design: SpellIcon's
+      // onError draws the empty box (SpellIcon.tsx). Chromium still logs the failed load; it is not a fault.
+      if (m.type() === 'error' && !m.location().url.startsWith('eqimg://')) consoleErrors.push(m.text())
     })
     page.on('pageerror', (e) => consoleErrors.push(String(e)))
 
