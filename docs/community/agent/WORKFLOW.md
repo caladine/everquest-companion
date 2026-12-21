@@ -191,6 +191,11 @@ disagree, RULES.md wins; fix this file.
   do not point `CARGO_TARGET_DIR` at another tree. A branch that changes no engine input runs no
   cargo at all: e2e copies the main clone's `engined.exe` (Gate, "Engine binary reuse") and the gate
   skips `cargo test` (`bash scripts/community/engine-changed.sh` prints no).
+- **Remove the `node_modules` junction BEFORE removing the worktree** (2026-12-21: `git worktree
+  remove --force` on a worktree that still held its junction followed it and emptied the main clone's
+  `node_modules`; the dev app and every other worktree broke until `npm ci` in the main clone). First
+  PowerShell `(Get-Item <wt>\node_modules).Delete()` (deletes the link only), then
+  `git worktree remove <wt>`. Never `--force` with the junction still in place.
 - **A dependency change needs its own `node_modules`, and that one still leaks** (2026-11-27, MUI 7
   to 9). A worktree under `.claude/worktrees/` sits inside the main clone, so any module missing
   from the worktree's own install is resolved from the main clone's `node_modules` one level up, by
