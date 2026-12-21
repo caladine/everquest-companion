@@ -161,7 +161,13 @@ function useWholeSnapshot<S>(moduleId: string, empty: S): { state: S; hydrations
 
   useEffect(() => {
     let alive = true
+    // OUT-OF-ORDER REPLIES: `asked` numbers each read; a reply older than the last one applied, or
+    // asked before the latest rebuild (`floor`: of the world this window has left), is dropped.
+    // Cursor reads are NOT made to wait for the newest: every in-order reply still applies, so a
+    // burst of cursors cannot starve the window of updates.
     let asked = 0
+    let applied = 0
+    let floor = 0
     /** A rebuild was asked for since the last answer applied. */
     let rebuiltAsked = false
     const log = logSwitch()
@@ -179,14 +185,17 @@ function useWholeSnapshot<S>(moduleId: string, empty: S): { state: S; hydrations
      * a cursor is the engine saying THE MODEL MOVED (the increment, in its new shape) and must not
      * count; `MODULE_WORLD_CHANGED` and `onCharacter` are the two real rebuilds and must.
      */
-    // Only the newest ask's answer is applied (an older one may be of the character this window has
-    // left); a rebuild it superseded is still counted when that answer lands.
+    // A rebuild superseded by a later read is still counted when that read's answer lands.
     const hydrate = (rebuilt: boolean): void => {
       const mine = ++asked
-      if (rebuilt) rebuiltAsked = true
+      if (rebuilt) {
+        floor = mine
+        rebuiltAsked = true
+      }
       void window.eqOverlay.getModuleSnapshot<S>(moduleId).then(
         (snap) => {
-          if (!alive || mine !== asked) return
+          if (!alive || mine < floor || mine <= applied) return
+          applied = mine
           const counted = rebuiltAsked
           rebuiltAsked = false
           if (!snap) return
@@ -195,7 +204,8 @@ function useWholeSnapshot<S>(moduleId: string, empty: S): { state: S; hydrations
           if (counted) setHydrations((n) => n + 1)
         },
         () => {
-          if (alive && mine === asked) rebuiltAsked = false
+          // A rebuild read that failed counts for nothing, as before.
+          if (alive && mine === floor && mine > applied) rebuiltAsked = false
         }
       )
     }
