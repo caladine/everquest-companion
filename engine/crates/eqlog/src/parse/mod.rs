@@ -111,9 +111,8 @@ impl Ctx<'_> {
 pub struct Parser {
     clock: Clock,
     db: Option<Arc<SpellDb>>,
-    character: Option<String>,
-    /// The character's trimmed, lowercased name, for the pet-leader line's owner test; `None` when
-    /// there is no character (the line is then never claimed).
+    /// The character's trimmed, lowercased name, for the pet-leader line's owner test and the
+    /// `/who` self-row test; `None` when there is no character (those lines are then never claimed).
     character_key: Option<String>,
     /// The last stamp read and what it resolved to. The game writes many lines a second and every
     /// line of one second carries the same 24 bytes, so the regex and the zone lookup run once per
@@ -156,7 +155,6 @@ impl Parser {
         Parser {
             clock,
             db,
-            character,
             character_key,
             stamp_memo: RefCell::new(None),
             needles: needles::Needles::new(),
@@ -216,7 +214,6 @@ impl Parser {
     /// declines; a line matching nothing is `unknown`.
     fn classify(&self, c: &Ctx, out: &mut Ev) {
         let db = self.db.as_deref();
-        let name = self.character.as_deref();
         let claimed = aa_list::classify_aa_list(c, out)
             || combat::classify_miss(&self.combat, c, out)
             || combat::classify_mitigation(&self.combat, c, out)
@@ -252,7 +249,7 @@ impl Parser {
             || casts::classify_aa_activate(&self.casts, c, out)
             || casts::classify_stance(&self.casts, c, out)
             || casts::classify_spell_gems(&self.casts, c, out)
-            || who::classify_self_who(&self.who, name, c, out)
+            || who::classify_self_who(&self.who, self.character_key.as_deref(), c, out)
             || who::classify_skill_up(&self.who, c, out)
             || who::classify_special_attack(&self.who, c, out)
             || who::classify_class_unlock(c, out)

@@ -1147,24 +1147,25 @@ impl Ev {
     }
 
     /// The charm/cc candidate shape: `{name, durationMs}`.
-    pub fn cands_nd(&mut self, k: Key, v: impl Iterator<Item = (String, Option<i64>)>) {
+    pub fn cands_nd<S: AsRef<str>>(&mut self, k: Key, v: impl Iterator<Item = (S, Option<i64>)>) {
         self.json_key(k);
         self.buf.push('[');
         let at = u32::try_from(self.p.cands.len()).unwrap_or(u32::MAX);
         let mut n = 0u32;
         for (i, (name, dur)) in v.enumerate() {
+            let name = name.as_ref();
             if i > 0 {
                 self.buf.push(',');
             }
             self.buf.push_str("{\"name\":");
-            write_json_string(&mut self.buf, &name);
+            write_json_string(&mut self.buf, name);
             self.buf.push_str(",\"durationMs\":");
             match dur {
                 Some(d) => self.buf.push_str(itoa(d).as_str()),
                 None => self.buf.push_str("null"),
             }
             self.buf.push('}');
-            let r = self.p.push_text(&name);
+            let r = self.p.push_text(name);
             self.p.cands.push(CandSlot {
                 name: r,
                 duration_ms: dur,
@@ -1177,17 +1178,22 @@ impl Ev {
     }
 
     /// The buffApply candidate shape: `{name, durationMs, illusion}`.
-    pub fn cands_ndi(&mut self, k: Key, v: impl Iterator<Item = (String, Option<i64>, bool)>) {
+    pub fn cands_ndi<S: AsRef<str>>(
+        &mut self,
+        k: Key,
+        v: impl Iterator<Item = (S, Option<i64>, bool)>,
+    ) {
         self.json_key(k);
         self.buf.push('[');
         let at = u32::try_from(self.p.cands.len()).unwrap_or(u32::MAX);
         let mut n = 0u32;
         for (i, (name, dur, illusion)) in v.enumerate() {
+            let name = name.as_ref();
             if i > 0 {
                 self.buf.push(',');
             }
             self.buf.push_str("{\"name\":");
-            write_json_string(&mut self.buf, &name);
+            write_json_string(&mut self.buf, name);
             self.buf.push_str(",\"durationMs\":");
             match dur {
                 Some(d) => self.buf.push_str(itoa(d).as_str()),
@@ -1196,7 +1202,7 @@ impl Ev {
             self.buf.push_str(",\"illusion\":");
             self.buf.push_str(if illusion { "true" } else { "false" });
             self.buf.push('}');
-            let r = self.p.push_text(&name);
+            let r = self.p.push_text(name);
             self.p.cands.push(CandSlot {
                 name: r,
                 duration_ms: dur,

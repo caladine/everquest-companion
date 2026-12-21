@@ -53,6 +53,11 @@ pub fn id_key_ref(name: &str) -> std::borrow::Cow<'_, str> {
             _ => Cow::Borrowed(n),
         };
     }
+    // The capitalised spellings the log prints, answered before the copy `to_lowercase` would make
+    // only to compare it against these three.
+    if matches!(n, "You" | "Your" | "Yourself") {
+        return Cow::Borrowed("you");
+    }
     let l = n.to_lowercase();
     if l == "you" || l == "yourself" || l == "your" {
         return Cow::Borrowed("you");

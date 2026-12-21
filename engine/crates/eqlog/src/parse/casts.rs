@@ -226,14 +226,7 @@ pub fn classify_charm(r: &CastRes, db: Option<&SpellDb>, c: &Ctx, out: &mut Ev) 
         out.envelope(c.seq, c.ts, c.raw);
         out.s(Key::Mob, &norm(&m[1]));
         if let Some((entry, _)) = cands {
-            let db = db.expect("a hit implies a db");
-            out.cands_nd(
-                Key::Candidates,
-                entry
-                    .cands
-                    .iter()
-                    .map(|&i| (db.entry(i).name.clone(), db.entry(i).duration_ms)),
-            );
+            db_candidates(db.expect("a hit implies a db"), &entry.cands, out);
         }
         return true;
     }
@@ -260,15 +253,20 @@ fn classify_non_enchanter_charm(db: Option<&SpellDb>, c: &Ctx, out: &mut Ev) -> 
     }
     out.begin(Kind::Charm);
     out.envelope(c.seq, c.ts, c.raw);
-    out.s(Key::Mob, &norm(&target));
+    out.s(Key::Mob, &norm(target));
+    db_candidates(db, &entry.cands, out);
+    true
+}
+
+/// The charm/cc candidate list off the spell DB: each candidate's name and duration.
+fn db_candidates(db: &SpellDb, cands: &[usize], out: &mut Ev) {
     out.cands_nd(
         Key::Candidates,
-        entry
-            .cands
-            .iter()
-            .map(|&i| (db.entry(i).name.clone(), db.entry(i).duration_ms)),
+        cands.iter().map(|&i| {
+            let e = db.entry(i);
+            (e.name.as_str(), e.duration_ms)
+        }),
     );
-    true
 }
 
 /// "worn off" — uncharm, CC refresh or named-target fade, else the targetless self/pet fade.
@@ -335,14 +333,7 @@ pub fn classify_cc_apply(r: &CastRes, db: Option<&SpellDb>, c: &Ctx, out: &mut E
     out.s(Key::Mob, &norm(&m[1]));
     out.s(Key::Verb, &m[2]);
     if let Some((entry, _)) = hit {
-        let db = db.expect("a hit implies a db");
-        out.cands_nd(
-            Key::Candidates,
-            entry
-                .cands
-                .iter()
-                .map(|&i| (db.entry(i).name.clone(), db.entry(i).duration_ms)),
-        );
+        db_candidates(db.expect("a hit implies a db"), &entry.cands, out);
     }
     true
 }
@@ -591,21 +582,21 @@ pub fn classify_poison_coat(r: &CastRes, c: &Ctx, out: &mut Ev) -> bool {
 }
 
 /// The proc emote's target (the text before the suffix), or None when this proc doesn't match.
-fn poison_proc_target(text: &str, suffix: &str) -> Option<String> {
-    let tail = if suffix.starts_with("'s") {
-        suffix.to_string()
+///
+/// The tail is the suffix itself when it starts with `'s`, else a space and the suffix; it is tested
+/// in place rather than built, and the target is a slice of the line.
+fn poison_proc_target<'t>(text: &'t str, suffix: &str) -> Option<&'t str> {
+    let head = text.strip_suffix(suffix)?;
+    let head = if suffix.starts_with("'s") {
+        head
     } else {
-        format!(" {suffix}")
+        head.strip_suffix(' ')?
     };
-    if !text.ends_with(&tail) || text.len() <= tail.len() {
+    if head.is_empty() {
         return None;
     }
-    let t = crate::jsstr::js_trim(&text[..text.len() - tail.len()]);
-    if t.is_empty() {
-        None
-    } else {
-        Some(t.to_string())
-    }
+    let t = crate::jsstr::js_trim(head);
+    (!t.is_empty()).then_some(t)
 }
 
 /// Rogue poisons, dry + Strike-proc half.
@@ -633,12 +624,9 @@ pub fn classify_poison_proc(r: &CastRes, c: &Ctx, out: &mut Ev) -> bool {
             out.begin(Kind::PoisonProc);
             out.envelope(c.seq, c.ts, c.raw);
             out.s(Key::Strike, p.strikes[0]);
-            out.strs(
-                Key::Candidates,
-                &p.strikes.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
-            );
+            out.strs(Key::Candidates, p.strikes);
             out.s(Key::Effect, p.effect);
-            out.s(Key::Target, &norm(&target));
+            out.s(Key::Target, &norm(target));
             return true;
         }
     }
@@ -658,7 +646,7 @@ fn buff_apply_event(db: &SpellDb, c: &Ctx, out: &mut Ev, target: &str, cands: &[
         Key::Candidates,
         cands.iter().map(|&i| {
             let s = db.entry(i);
-            (s.name.clone(), s.duration_ms, s.illusion)
+            (s.name.as_str(), s.duration_ms, s.illusion)
         }),
     );
 }
@@ -668,8 +656,7 @@ pub fn classify_db_buff(db: Option<&SpellDb>, c: &Ctx, out: &mut Ev) -> bool {
     let Some(db) = db else { return false };
     if let Some(cands) = db.cast_on_you(c.text) {
         if !cands.is_empty() {
-            let cands = cands.to_vec();
-            buff_apply_event(db, c, out, "self", &cands);
+            buff_apply_event(db, c, out, "self", cands);
             return true;
         }
     }
@@ -682,7 +669,7 @@ pub fn classify_db_buff(db: Option<&SpellDb>, c: &Ctx, out: &mut Ev) -> bool {
                 Key::Candidates,
                 &worn
                     .iter()
-                    .map(|&i| db.entry(i).name.clone())
+                    .map(|&i| db.entry(i).name.as_str())
                     .collect::<Vec<_>>(),
             );
             out.s(Key::Target, "self");
@@ -690,8 +677,7 @@ pub fn classify_db_buff(db: Option<&SpellDb>, c: &Ctx, out: &mut Ev) -> bool {
         }
     }
     if let Some((entry, target)) = db.match_cast_on_other(c.text) {
-        let cands = entry.cands.clone();
-        buff_apply_event(db, c, out, &norm(&target), &cands);
+        buff_apply_event(db, c, out, &norm(target), &entry.cands);
         return true;
     }
     false
