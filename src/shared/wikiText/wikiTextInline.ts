@@ -23,9 +23,14 @@ const EXT_RE = /^\[(https?:\/\/[^\s\]]+)(?:\s+([^\]]*))?\]/
 const TAG_RE = /^<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^<>]*?(\/?)>/
 const ENTITY_RE = /^&(#\d{1,7}|#x[0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{1,8});/
 
+/** A numeric entity's character, or undefined (kept as written) when it names no code point: `&#x110000;`, `&#x;`. */
+function fromCode(code: number): string | undefined {
+  return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : undefined
+}
+
 function decodeEntity(name: string): string | undefined {
-  if (name.startsWith('#x') || name.startsWith('#X')) return String.fromCodePoint(Number.parseInt(name.slice(2), 16))
-  if (name.startsWith('#')) return String.fromCodePoint(Number.parseInt(name.slice(1), 10))
+  if (name.startsWith('#x') || name.startsWith('#X')) return fromCode(Number.parseInt(name.slice(2), 16))
+  if (name.startsWith('#')) return fromCode(Number.parseInt(name.slice(1), 10))
   return ENTITIES[name]
 }
 
