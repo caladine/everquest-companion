@@ -1298,7 +1298,12 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
 - Players in General, twice: "any Bzzazzt can drop bixi blade?" "only final boss spawn" / "only queen" (2026-08-31), and
   Silken Wrap "from queen bee or the 2 50s that are first?" "queen" (2026-08-23). The queen is Bazzt Zzzt.
 - So the Targets tab's Bzzazzt rows come from a wiki page that does not describe EQL; the fix is on the wiki (the app
-  reads `known_loot` as written). Not every corpse was looted by the owner, so this is strong evidence, not proof.
+  reads `known_loot` as written).
+- How strong: the EQL log holds only the logging player's OWN loot (no "X has looted" line for anyone else in any
+  archive, owner confirmed 2026-12-21: "It doesn't put other player loot in my log"). The owner has a loot line on 9 of
+  the 36 deaths, all currency stored straight to the currency tab; the other 27 deaths show nothing either way (looted
+  by someone else, or not opened). So the log proves only that no class-test item landed in the owner's own bags from
+  a Bzzazzt; the players' "only queen" answers are the stronger evidence.
 
 ## From the 2026-11-19 issue sweep
 
