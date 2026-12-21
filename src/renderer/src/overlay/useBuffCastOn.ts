@@ -35,7 +35,19 @@ export function useBuffCastOn(buffs: BuffsSnap, allow: BuffAllowPrefs): CastOnMa
     if (!allow.optIn) return
     const notes = noteCastTargets(buffs, (key) => buffAllowAllowed(allow, key), memory)
     if (Object.keys(notes).length === 0) return
-    void window.eqOverlay.noteBuffCastOn(notes).then((m) => setMemory(normalizeCastOnMap(m)), () => undefined)
+    // A reply that lands after this effect was replaced or the window closed is not applied: a note
+    // that moved main's map is also pushed (take, above), and an older reply could put back a map
+    // read before a character switch.
+    let live = true
+    void window.eqOverlay.noteBuffCastOn(notes).then(
+      (m) => {
+        if (live) setMemory(normalizeCastOnMap(m))
+      },
+      () => undefined
+    )
+    return () => {
+      live = false
+    }
   }, [buffs, allow, memory])
   return memory
 }
