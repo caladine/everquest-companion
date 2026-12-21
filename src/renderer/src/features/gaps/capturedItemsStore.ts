@@ -3,7 +3,7 @@
 // witness). Per viewer, in localStorage beside the kept readings (itemShotsStore.ts), so the row
 // and its reading survive a restart; Done hides the row as any other.
 
-import { useSyncExternalStore } from 'react'
+import { localStore, useLocalStore } from '../../lib/localStore'
 import { capturedItemsOf, withCapturedItem, withoutCapturedItem, type CapturedItem } from '@shared/gapExtraItems'
 
 export const CAPTURED_ITEMS_KEY = 'eq.gaps.capturedItems'
@@ -19,31 +19,7 @@ function load(): CapturedItem[] {
   }
 }
 
-const listeners = new Set<() => void>()
-let cached: { raw: string | null; items: readonly CapturedItem[] } = { raw: null, items: [] }
-
-function snapshot(): readonly CapturedItem[] {
-  let raw: string | null = null
-  try {
-    raw = localStorage.getItem(CAPTURED_ITEMS_KEY)
-  } catch {
-    return cached.items
-  }
-  if (raw !== cached.raw) cached = { raw, items: load() }
-  return cached.items
-}
-
-function subscribe(onChange: () => void): () => void {
-  const onStorage = (e: StorageEvent): void => {
-    if (e.key === null || e.key === CAPTURED_ITEMS_KEY) onChange()
-  }
-  listeners.add(onChange)
-  window.addEventListener('storage', onStorage)
-  return () => {
-    listeners.delete(onChange)
-    window.removeEventListener('storage', onStorage)
-  }
-}
+const store = localStore<readonly CapturedItem[]>(CAPTURED_ITEMS_KEY, load, [])
 
 /** Keep a captured item by name (a second capture of it only moves its time). */
 export function addCapturedItem(name: string, at = new Date().toISOString()): void {
@@ -52,7 +28,7 @@ export function addCapturedItem(name: string, at = new Date().toISOString()): vo
   } catch {
     // A blocked store keeps nothing; the reading stays on screen for this capture.
   }
-  for (const l of listeners) l()
+  store.notify()
 }
 
 /**
@@ -65,9 +41,9 @@ export function removeCapturedItem(name: string): void {
   } catch {
     // A blocked store held nothing to remove.
   }
-  for (const l of listeners) l()
+  store.notify()
 }
 
 export function useCapturedItems(): readonly CapturedItem[] {
-  return useSyncExternalStore(subscribe, snapshot, snapshot)
+  return useLocalStore(store)
 }

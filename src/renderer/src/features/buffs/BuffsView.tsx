@@ -1,11 +1,12 @@
 import { noBuffsText } from './buffsEmptyText'
 import type { JSX } from 'react'
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useMemo } from 'react'
 import { Box, Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh'
 import AutoStoriesIcon from '@mui/icons-material/AutoStories'
 import type { ActiveBuff, BuffsSnap } from '@shared/types'
 import { useModule } from '../../lib/useModule'
+import { useTicker } from '../../lib/useSecondsClock'
 import { LogReadInline } from '../../components/LogReadInline'
 import { useBoolPref } from '../combat/useCombatPrefs'
 import { ActiveRow } from './ActiveBuffRow'
@@ -136,14 +137,7 @@ interface ActiveGroupRows {
  * not redraw the cards either.
  */
 const ActiveSection = memo(function ActiveSection({ groups }: { groups: readonly ActiveGroupRows[] }): JSX.Element {
-  const [now, setNow] = useState(() => Date.now())
-  const ticking = groups.length > 0
-  useEffect(() => {
-    if (!ticking) return
-    setNow(Date.now())
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [ticking])
+  const now = useTicker(1000, groups.length > 0)
   return (
     <Stack spacing={1.5}>
       {groups.map((g) => (

@@ -9,6 +9,7 @@
 // MUI-FREE, plain divs and inline styles, like every file in this bundle.
 
 import { type JSX, useEffect, useState } from 'react'
+import { useTicker } from '../lib/useSecondsClock'
 import { swingReading, type SwingReading } from '@shared/swingTimer'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
 import { goodBadVar } from '../../../shared/goodBad'
@@ -37,18 +38,6 @@ const DIM = 'rgba(255,255,255,0.5)'
 const CAPTION_TICK_MS = 100
 const WINDOW_TICK_MS = 500
 
-/** The wall clock, ticking only while there is a swing to time. */
-function useTicker(running: boolean, everyMs: number): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!running) return
-    setNow(Date.now())
-    const id = setInterval(() => setNow(Date.now()), everyMs)
-    return () => clearInterval(id)
-  }, [running, everyMs])
-  return now
-}
-
 function caption(r: SwingReading): string {
   if (r.idle) return 'Idle'
   return r.progress >= 1 ? 'Swing due' : `Next in ${(r.nextInMs / 1000).toFixed(1)}s`
@@ -56,7 +45,7 @@ function caption(r: SwingReading): string {
 
 /** The caption's own clock: it is the one thing on the window that reads tenths of a second. */
 function SwingCaption({ rounds, idle }: { rounds: readonly number[] | undefined; idle: boolean }): JSX.Element {
-  const now = useTicker(!idle, CAPTION_TICK_MS)
+  const now = useTicker(CAPTION_TICK_MS, !idle)
   const r = swingReading(rounds, now)
   return <div style={{ fontSize: 11, color: r === null || r.idle ? DIM : '#f2f2f2', marginTop: 4 }}>{r === null ? 'Idle' : caption(r)}</div>
 }
@@ -103,7 +92,8 @@ export default function SwingOverlay(): JSX.Element {
   const { locked, bgAlpha, textScale, hovering, patch, toggleLock, capture, dragRegion, noDrag } = useOverlayChrome()
   const rounds = snap?.swingRounds
   const [running, setRunning] = useState(false)
-  const now = useTicker(running, WINDOW_TICK_MS)
+  // The wall clock, ticking only while there is a swing to time.
+  const now = useTicker(WINDOW_TICK_MS, running)
   const r = swingReading(rounds, now)
   const live = r !== null && !r.idle
   useEffect(() => setRunning(live), [live])

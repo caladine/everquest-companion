@@ -27,7 +27,8 @@ import {
   weekClearsStorageKey,
   type WeekClears
 } from './weekClears'
-import { primaryName } from '../../../../shared/characterAliases'
+// An alias's clears are its character's: the primary's key (lib/characterLocalStore.ts).
+import { characterKeyOf as keyOf } from '../../lib/characterLocalStore'
 
 export interface WeekClearsApi {
   /** the value to pass tierLadder as `manualBaseTs`: the mark, iff it is live for `w`. */
@@ -65,11 +66,6 @@ function read(character: string | null): WeekClears {
 function emit(next: Snapshot): void {
   snapshot = next
   for (const l of [...listeners]) l()
-}
-
-function keyOf(c: { name: string; server: string } | null): string | null {
-  // An alias's clears are its character's: the primary's key (shared/characterAliases.ts).
-  return c ? `${primaryName(c)}_${c.server}` : null
 }
 
 function watch(): void {

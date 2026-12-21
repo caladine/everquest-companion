@@ -41,6 +41,8 @@ import { useOverlayCrawl } from './MapPinsCrawl'
 import { useOverlayView, type OverlayViewControls } from './useOverlayView'
 import { zoneMobPins, zoneTimerPins, zoneWatched } from '../features/maps/overlayPoints'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
+import { useWindowSize } from './useWindowSize'
+import { useTicker } from '../lib/useSecondsClock'
 
 const NO_CHARACTER: CharacterSnap = { character: null }
 const CORNER_PX = 16
@@ -62,20 +64,6 @@ function barClip(locked: boolean, headerShown: boolean): string {
   return `inset(${String(top)}px 0 ${String(bottom)}px 0)`
 }
 
-function useWindowSize(): { w: number; h: number } {
-  const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight })
-  useEffect(() => {
-    const onResize = (): void => {
-      setSize({ w: window.innerWidth, h: window.innerHeight })
-    }
-    window.addEventListener('resize', onResize)
-    return () => {
-      window.removeEventListener('resize', onResize)
-    }
-  }, [])
-  return size
-}
-
 /**
  * Is the pointer over the header's strip? Pinned, the window captures the mouse over its marks as
  * well as over the strip (usePinnedMarkZones), so `hovering` alone would bring the header back over
@@ -90,24 +78,6 @@ function useTopStrip(locked: boolean, hovering: boolean): { shown: boolean; onMo
     setInStrip(false)
   }
   return { shown: !locked || (hovering && inStrip), onMove, onLeave }
-}
-
-/** A 1 Hz clock for the timer labels, ticking only while timers are drawn. */
-function useClock(on: boolean): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!on) return
-    // Read at once: `now` may be from mount, long before the first timer appeared.
-    const tick = (): void => {
-      setNow(Date.now())
-    }
-    tick()
-    const t = setInterval(tick, 1000)
-    return () => {
-      clearInterval(t)
-    }
-  }, [on])
-  return now
 }
 
 /** One L-shaped bracket on a corner of the fitted zone, `fit`'s rectangle in the window. */
@@ -342,7 +312,9 @@ export default function MapPinsOverlay(): JSX.Element {
   const zone = zoneShortName(who.zone)
   const { data, loading, tracked, mobs, timers, ext, areas, slayerChip } = useZoneMarks(zone, layers)
   const crawl = useOverlayCrawl(zone)
-  const nowMs = useClock(layers.timers && timers.length > 0)
+  // A 1 Hz clock for the timer labels, ticking only while timers are drawn; read at once on every
+  // start (`now` may be from mount, long before the first timer appeared).
+  const nowMs = useTicker(1000, layers.timers && timers.length > 0)
   const { copied, onCopy } = useCopy(zone)
   const hostRef = useRef<HTMLDivElement>(null)
   const zoom = useOverlayView({ zone, ext, size: { w, h }, enabled: !locked, hostRef })

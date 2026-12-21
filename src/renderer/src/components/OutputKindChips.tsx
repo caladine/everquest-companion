@@ -8,10 +8,11 @@
 // stale rule of lib/outputFreshness.ts). The registry (`useOutputStatus`) supplies the command and the age, so no
 // command string is typed here.
 
-import { type JSX, useEffect, useState } from 'react'
+import type { JSX } from 'react'
 import { Paper, Stack, Typography } from '@mui/material'
 import type { OutputKindId } from '@shared/outputs/kinds'
 import { formatDateTime } from '../lib/formatDate'
+import { useTicker } from '../lib/useSecondsClock'
 import { GameCommand } from '../lib/GameCommand'
 import { outputAgeLabel, outputIsStale, outputUpdatedMillis } from '../lib/outputFreshness'
 import { useOutputStatus } from './OutputKindLine'
@@ -59,11 +60,7 @@ export default function OutputKindChips({
   kinds: readonly OutputKindChip[]
   testId: string
 }): JSX.Element {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), AGE_TICK_MS)
-    return () => clearInterval(t)
-  }, [])
+  const now = useTicker(AGE_TICK_MS, true, false)
   return (
     <Paper variant="outlined" data-testid={testId} sx={{ px: 1.25, py: 0.75, mb: 1 }}>
       <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>

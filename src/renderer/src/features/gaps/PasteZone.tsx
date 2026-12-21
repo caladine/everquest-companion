@@ -5,6 +5,7 @@
 import { type JSX, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Box, Button, ButtonBase, Chip, CircularProgress, Stack, Typography } from '@mui/material'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
+import { typingIn } from './pasteTarget'
 
 /** The picture on the clipboard event or in the dropped files, as PNG/JPEG bytes. */
 async function pictureFrom(items: DataTransferItemList | null, files: FileList | null): Promise<Uint8Array | null> {
@@ -15,9 +16,6 @@ async function pictureFrom(items: DataTransferItemList | null, files: FileList |
 /** Why a drop gave nothing to read, in the player's words. */
 const DROPPED_NONE = 'What was dropped is not a picture file: drop a PNG or JPEG, or snip with Win+Shift+S and click here.'
 const DROPPED_LINK = 'A picture dragged from a web page arrives as a link, not the picture: save it and drop the file, or copy the image and click here.'
-
-/** A paste in a text box is the player's typing, not a screenshot. */
-const typingIn = (t: EventTarget | null): boolean => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA'].includes(t.tagName))
 
 /** The attribute of a box that takes Ctrl+V only while it has focus (`own`). */
 const OWN_ATTR = 'data-paste-own'

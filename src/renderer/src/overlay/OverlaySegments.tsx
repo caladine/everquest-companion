@@ -14,7 +14,8 @@
 // No hover text (JOS-358, tests/overlayTooltipPolicy.test.mts): every button names itself with an
 // aria-label. MUI-FREE, plain React and inline styles, like every file in this bundle.
 
-import { useEffect, useLayoutEffect, useState, type CSSProperties, type JSX, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useState, type CSSProperties, type JSX, type ReactNode, type RefObject } from 'react'
+import { useWindowSize } from './useWindowSize'
 
 const EDGE = 'rgba(255,255,255,0.18)'
 const DIM = 'rgba(255,255,255,0.5)'
@@ -56,13 +57,8 @@ export function ToolsRow({ noDrag, testId, children }: { noDrag: CSSProperties; 
  * so the old need no longer holds; a layout effect, so the trial frame is never painted).
  */
 export function useToolsRowRoom(shell: RefObject<HTMLElement | null>, wanted: boolean): boolean {
-  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
+  const size = useWindowSize()
   const [need, setNeed] = useState<{ w: number; h: number } | null>(null)
-  useEffect(() => {
-    const onResize = (): void => setSize({ w: window.innerWidth, h: window.innerHeight })
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
   const room = need?.w !== size.w || size.h >= need.h
   useLayoutEffect(() => {
     const el = shell.current

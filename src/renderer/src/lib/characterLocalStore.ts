@@ -29,8 +29,9 @@ export interface CharacterLocalStore<T> {
   useOwner: () => string | null
 }
 
-// An alias's reads are its character's: the primary's key (shared/characterAliases.ts).
-const keyOf = (c: AliasAware | null): string | null => (c ? `${primaryName(c)}_${c.server}` : null)
+/** A character's storage key (`<name>_<server>`), null for none. An alias's reads are its character's: the primary's
+ *  key (shared/characterAliases.ts). */
+export const characterKeyOf = (c: AliasAware | null): string | null => (c ? `${primaryName(c)}_${c.server}` : null)
 
 export function characterLocalStore<T>(spec: CharacterLocalStoreSpec<T>): CharacterLocalStore<T> {
   let snapshot: { value: T; character: string | null } = { value: spec.empty, character: null }
@@ -75,13 +76,13 @@ export function characterLocalStore<T>(spec: CharacterLocalStoreSpec<T>): Charac
     void window.eq.getCharacter().then(
       (c) => {
         // a push that came first is newer than this answer
-        if (!known) settle(keyOf(c))
+        if (!known) settle(characterKeyOf(c))
       },
       () => {
         if (!known) settle(null)
       }
     )
-    window.eq.onCharacter((c) => settle(keyOf(c)))
+    window.eq.onCharacter((c) => settle(characterKeyOf(c)))
   }
   const subscribe = (listener: () => void): (() => void) => {
     watch()

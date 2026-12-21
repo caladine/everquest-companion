@@ -10,16 +10,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { asPng } from '../gaps/pictureIntake'
+import { imageFile, typingIn } from '../gaps/pasteTarget'
 import { recordCurrencyShot } from './useCurrencyReads'
 import { NOT_A_CURRENCY_WINDOW as NOT_READ, type PasteState } from './currencyReads'
-
-/** A text box: a paste there is typing unless the clipboard holds only a picture (usePictures.ts's rule). */
-const typingIn = (t: EventTarget | null): boolean => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA'].includes(t.tagName))
-
-function imageFile(data: DataTransfer | null): File | null {
-  const item = [...(data?.items ?? [])].find((i) => i.kind === 'file' && i.type.startsWith('image/'))
-  return item?.getAsFile() ?? [...(data?.files ?? [])].find((f) => f.type.startsWith('image/')) ?? null
-}
 
 /** The intake: its state line, and the button's click. */
 export function useCurrencyPaste(): { state: PasteState; pasteClipboard: () => void } {

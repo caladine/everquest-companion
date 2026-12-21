@@ -19,9 +19,11 @@
 // STATE, NEVER PROCESS (the repo's UI law): every caption says what is true now, not how the
 // window is implemented. Nothing here mentions click-through, IPC or `setIgnoreMouseEvents`.
 
-import { type JSX, useCallback, useEffect, useState } from 'react'
+import type { JSX } from 'react'
 import { FormControlLabel, Stack, Switch, Typography } from '@mui/material'
-import { recordPref, usePrefsSeed, type ToastSeed } from './prefsHydration'
+import type { OverlayConfig } from '@shared/types'
+import type { ToastSeed } from './prefsHydration'
+import { useCardOverlayState } from './useCardOverlayState'
 
 /** The two facts this panel shows. The toast's `durationMs` is not exposed — it is a timing
  *  constant with a good default, and the card pins under the pointer anyway. */
@@ -44,38 +46,13 @@ type ToastState = ToastSeed
  * switch listens rather than trusting the value it started with. Both write back to the snapshot,
  * so the next mount of this card starts from what they learned.
  */
+// ONE place writes the snapshot back (useCardOverlayState.ts): there are three ways this value
+// moves — the switches, the focus re-read, and the overlay's own push.
+const readToastConfig = (): Promise<OverlayConfig> => window.eq.getToastConfig()
+const toastFromConfig = (open: boolean, cfg: OverlayConfig): ToastState => ({ open, locked: cfg.locked })
+
 function useToastState(): [ToastState, (patch: Partial<ToastState>) => void] {
-  const [state, setState] = useState<ToastState>(usePrefsSeed().toast)
-
-  // ONE place writes the snapshot back, and it is an EFFECT rather than a line inside each
-  // setter: a `useState` updater has to be pure (React may run it twice), and there are three
-  // ways this value moves — the switches, the focus re-read, and the overlay's own push.
-  useEffect(() => {
-    recordPref('toast', state)
-  }, [state])
-
-  useEffect(() => {
-    let alive = true
-    const hydrate = (): void => {
-      void Promise.all([window.eq.getOverlayState(), window.eq.getToastConfig()]).then(([open, cfg]) => {
-        if (alive) setState({ open: open.toast, locked: cfg.locked })
-      })
-    }
-    window.addEventListener('focus', hydrate)
-    const off = window.eq.onOverlayState((s) => {
-      if (s.kind === 'toast') setState((cur) => ({ ...cur, open: s.open }))
-    })
-    return () => {
-      alive = false
-      window.removeEventListener('focus', hydrate)
-      off()
-    }
-  }, [])
-
-  const update = useCallback((patch: Partial<ToastState>) => {
-    setState((cur) => ({ ...cur, ...patch }))
-  }, [])
-  return [state, update]
+  return useCardOverlayState('toast', readToastConfig, toastFromConfig)
 }
 
 export function ToastSetting(): JSX.Element {

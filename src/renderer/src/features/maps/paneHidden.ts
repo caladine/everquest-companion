@@ -6,46 +6,16 @@
 // (only the off state). A count is the rows every other filter of the list would show: the Raid / Normal view, Named
 // only and the search box narrow them first.
 
-import { useSyncExternalStore } from 'react'
 import { filterPaneRows, type MobPaneRow, type PaneHiddenRows } from './mobPins'
+import { onOffStore } from './onOffStore'
 
 export const HIDE_UNNAMED_KEY = 'eq.maps.hideUnnamed'
 
-/** This session's choice, which outlives a refused storage write; null until the first save. */
-let chosen: boolean | null = null
-const listeners = new Set<() => void>()
-
-export function loadHideUnnamed(): boolean {
-  if (chosen !== null) return chosen
-  try {
-    return localStorage.getItem(HIDE_UNNAMED_KEY) !== '0'
-  } catch {
-    return true
-  }
-}
-
-export function saveHideUnnamed(on: boolean): void {
-  chosen = on
-  try {
-    if (on) localStorage.removeItem(HIDE_UNNAMED_KEY)
-    else localStorage.setItem(HIDE_UNNAMED_KEY, '0')
-  } catch {
-    // Storage refused: the choice still holds for this session.
-  }
-  for (const l of listeners) l()
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-
+const hideUnnamed = onOffStore(HIDE_UNNAMED_KEY, true)
+export const loadHideUnnamed = hideUnnamed.load
+export const saveHideUnnamed = hideUnnamed.save
 /** "Hide unnamed", live: true leaves the commons off the list and the map. */
-export function useHideUnnamed(): boolean {
-  return useSyncExternalStore(subscribe, loadHideUnnamed)
-}
+export const useHideUnnamed = hideUnnamed.use
 
 /** The list's own counts, one per rule. */
 export interface PaneHiddenCounts {

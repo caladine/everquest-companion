@@ -300,7 +300,8 @@ test('every Preferences card seeds from the gate, and none of them re-reads main
     // defect twelve times over on one card — and the card now seeds FIVE things from the snapshot,
     // including which of those windows are open.
     'OverlaysAppearanceSetting.tsx',
-    'ToastSetting.tsx',
+    // The toast, alert banner and con card cards seed through their one shared hook.
+    'useCardOverlayState.ts',
     'VoiceSetting.tsx',
     'EqFolderSetting.tsx',
     'UpdateSetting.tsx'
@@ -308,6 +309,10 @@ test('every Preferences card seeds from the gate, and none of them re-reads main
   for (const card of cards) {
     const text = readFileSync(new URL(card, dir), 'utf8')
     assert.match(text, /usePrefsSeed\(\)/, `${card} seeds from the hydration snapshot`)
+  }
+  for (const card of ['ToastSetting.tsx', 'AlertBannerSetting.tsx', 'ConCardSetting.tsx']) {
+    const text = readFileSync(new URL(card, dir), 'utf8')
+    assert.match(text, /useCardOverlayState\('/, `${card} seeds through useCardOverlayState`)
   }
 })
 

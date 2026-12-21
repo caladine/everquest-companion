@@ -11,27 +11,14 @@ import { Box, Stack, Typography } from '@mui/material'
 import { LOG_READ_SLOW_MS, boxShows, logReadLines } from '../../../shared/logReadReport'
 import { refreshLogReadReport, useLogReadReport } from '../lib/logReadReportHud'
 import { LogReadTryAgain } from './LogReadBand'
-
-/** This panel's own clock, moved once a second: when it mounted, and now (for the Waiting row). */
-function usePanelClock(): { readonly mountedAt: number; readonly now: number } {
-  const [clock, setClock] = useState(() => {
-    const at = Date.now()
-    return { mountedAt: at, now: at }
-  })
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setClock((was) => ({ mountedAt: was.mountedAt, now: Date.now() }))
-    }, 1_000)
-    return () => {
-      clearInterval(timer)
-    }
-  }, [])
-  return clock
-}
+import { useTicker } from '../lib/useSecondsClock'
 
 export function LogReadReport(): JSX.Element | null {
   const report = useLogReadReport()
-  const { mountedAt, now } = usePanelClock()
+  // This panel's own clock, moved once a second: when it mounted (its first reading), and now
+  // (for the Waiting row).
+  const now = useTicker(1_000, true, false)
+  const [mountedAt] = useState(now)
   const mountedMs = now - mountedAt
   // Main pushes numbers only while it says to show the status. A box drawn on this panel's own
   // clock asks once, so its rows are not the ones of the last push.

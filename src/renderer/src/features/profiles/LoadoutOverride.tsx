@@ -33,11 +33,13 @@ import {
 } from '@mui/material'
 import EditIcon from '@mui/icons-material/Edit'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
-import { MAX_COMBO_SLOTS, resolvedClasses, type ClassAbbr, type ComboInterval } from '@shared/classCombo'
-import { classDisplayName } from '@shared/spellLevels'
+import { resolvedClasses, type ClassAbbr, type ComboInterval } from '@shared/classCombo'
 import { ProvenanceChip, SlotChips } from './ClassComboChips'
 import { loadoutSourceText, overruledText } from './ClassComboLabels'
-import ClassPicker, { togglePicked } from './ClassPicker'
+import ClassPicker, { PickedCaption, togglePicked } from './ClassPicker'
+import { useWriter } from './useWriter'
+
+const SAVE_FAILED = 'That setting could not be saved.'
 
 /**
  * The span a current-loadout override is written against: the interval you are in, open-ended.
@@ -45,29 +47,6 @@ import ClassPicker, { togglePicked } from './ClassPicker'
  */
 export function currentRange(interval: ComboInterval): { startTs: number; endTs: null } {
   return { startTs: interval.startTs, endTs: null }
-}
-
-/** Run a write, close on success, surface the main process's own refusal on failure. */
-function useWriter(onDone: () => void): {
-  busy: boolean
-  error: string | null
-  run: (fn: () => Promise<{ ok: boolean; error?: string }>) => void
-} {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const run = (fn: () => Promise<{ ok: boolean; error?: string }>): void => {
-    setBusy(true)
-    void (async () => {
-      try {
-        const res = await fn()
-        if (res.ok) onDone()
-        else setError(res.error ?? 'That setting could not be saved.')
-      } finally {
-        setBusy(false)
-      }
-    })()
-  }
-  return { busy, error, run }
 }
 
 /** The picker dialog. Seeded from what is in effect, so fixing one wrong slot is two clicks. */
@@ -83,7 +62,7 @@ function OverrideDialog({
   // An ambiguous or unknown slot seeds NOTHING — a guess wearing the user's name is exactly
   // what this feature exists to prevent (the same rule ClassComboEditor states).
   const [picked, setPicked] = useState<ClassAbbr[]>(() => resolvedClasses(interval))
-  const { busy, error, run } = useWriter(onClose)
+  const { busy, error, run } = useWriter(onClose, SAVE_FAILED)
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
@@ -91,11 +70,7 @@ function OverrideDialog({
       <DialogContent>
         <Stack spacing={1.5}>
           <ClassPicker picked={picked} onToggle={(c) => setPicked((prev) => togglePicked(prev, c))} />
-          <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="loadout-override-count">
-            {picked.length === 0
-              ? 'Pick 1 to 3 classes.'
-              : `${picked.map(classDisplayName).join(' / ')} - ${picked.length} of ${MAX_COMBO_SLOTS} slots.`}
-          </Typography>
+          <PickedCaption picked={picked} testId="loadout-override-count" />
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             This applies from the start of your current loadout onward and stays until you change
             it or go back to autodetect.
@@ -130,7 +105,7 @@ function OverrideDialog({
  */
 export default function LoadoutOverride({ current }: { current: ComboInterval | null }): JSX.Element {
   const [editing, setEditing] = useState(false)
-  const { busy, error, run } = useWriter(() => undefined)
+  const { busy, error, run } = useWriter(() => undefined, SAVE_FAILED)
 
   if (!current) {
     return (
