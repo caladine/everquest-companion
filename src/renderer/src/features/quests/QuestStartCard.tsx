@@ -10,6 +10,7 @@ import type { NpcTalkRow } from '@shared/npcTalk'
 import { capList, questStart } from '@shared/quests/questPageView'
 import { questSayCommand, questSayTip } from '@shared/quests/questSay'
 import { copyText } from '../../lib/clipboard'
+import { useFlash } from '../../lib/useFlash'
 import { CopyLoc } from '../../components/CopyLoc'
 import { questLocNumbers } from '@shared/quests/questPageView'
 import type { QuestTabData } from './questData'
@@ -37,12 +38,10 @@ function Term({ label, children }: { label: string; children: ReactNode }): JSX.
 
 /** One say line as a monospace chip; a click copies the game command. `heard`: the NPC's answer the log shows (a ✓). */
 export function SayChip({ line, heard }: { line: QuestSayLine; heard?: Pick<NpcTalkRow, 'npc' | 'ts'> & Partial<Pick<NpcTalkRow, 'text'>> | undefined }): JSX.Element {
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useFlash()
   const copy = (): void => {
     void copyText(questSayCommand(line.say)).then((ok) => {
-      if (!ok) return
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
+      if (ok) setCopied(true)
     })
   }
   // a hail the NPC answered in an emote is only the player's hail (questTalk.ts, owner 2026-12-08): its text is ''

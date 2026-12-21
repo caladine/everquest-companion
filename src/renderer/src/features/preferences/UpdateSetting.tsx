@@ -6,7 +6,7 @@
 // it owns the shared update-status subscription and every piece of UI that reads
 // it, and PreferencesView only names the three exports in its section table.
 
-import { type JSX, useCallback, useEffect, useState } from 'react'
+import { type JSX, useCallback, useEffect, useRef, useState } from 'react'
 import {
   Box,
   Button,
@@ -243,6 +243,9 @@ export function UpdateSetting({
   // Same post-check cooldown as the nav chip (10s): one answer is valid for at least
   // that long, and it keeps a rapid clicker from hammering the release feed.
   const [cooldown, setCooldown] = useState(false)
+  // The cooldown's timer, cleared when the section unmounts (Preferences closed within the 10s).
+  const cooldownRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(cooldownRef.current), [])
   const ui = updateChipState(status, version || undefined)
   const chip = updatePrefsChip(status, ui, cooldown)
   const busy = checking || status.state === 'checking'
@@ -259,7 +262,8 @@ export function UpdateSetting({
       setChecking(false)
       if (answered) {
         setCooldown(true)
-        setTimeout(() => setCooldown(false), 10_000)
+        clearTimeout(cooldownRef.current)
+        cooldownRef.current = setTimeout(() => setCooldown(false), 10_000)
       }
     }
   }, [])

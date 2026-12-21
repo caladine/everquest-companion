@@ -17,7 +17,7 @@
 // ONE BORDER: PreferencesView already wraps each item in an outlined Paper, so this renders bare
 // Stacks.
 
-import { type JSX, useCallback, useState } from 'react'
+import { type JSX, useCallback, useEffect, useRef, useState } from 'react'
 import { Box, Button, Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
 import SpeedIcon from '@mui/icons-material/Speed'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
@@ -222,11 +222,16 @@ const RESTART_STALL_MS = 10_000
 function DevRestartRow(): JSX.Element {
   const [phase, setPhase] = useState<'idle' | 'waiting' | 'stalled' | 'refused'>('idle')
   const [detail, setDetail] = useState<string | undefined>(undefined)
+  // The stall timer, cleared when the row unmounts (Preferences closed mid-wait).
+  const stallRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(stallRef.current), [])
 
   const restart = useCallback(() => {
     setPhase('waiting')
     setDetail(undefined)
+    clearTimeout(stallRef.current)
     const stall = setTimeout(() => setPhase('stalled'), RESTART_STALL_MS)
+    stallRef.current = stall
     void window.eq.restartApp().then((result) => {
       // 'relaunched' and 'watcher' both end with this process gone — there is nothing to render
       // for them beyond the waiting state already showing. Only a refusal has to be told.

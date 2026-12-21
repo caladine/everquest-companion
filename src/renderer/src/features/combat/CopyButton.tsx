@@ -6,11 +6,11 @@
 // colors or the card chrome beside it; it needs no import from its old home, so the split is
 // acyclic by construction and combatShared re-exports it so no caller's import path moved.
 
-import { useEffect, useState } from 'react'
 import { IconButton } from '@mui/material'
 import CheckIcon from '@mui/icons-material/Check'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import { Tooltip } from '../../lib/Tooltip'
+import { useFlash } from '../../lib/useFlash'
 
 /**
  * A panel header's copy affordance: it puts the CURRENT view — at whatever drill level it
@@ -39,12 +39,7 @@ export function CopyButton({
   getText: () => string
   title?: string
 }): React.JSX.Element {
-  const [done, setDone] = useState(false)
-  useEffect(() => {
-    if (!done) return
-    const t = setTimeout(() => setDone(false), 1500)
-    return () => clearTimeout(t)
-  }, [done])
+  const [done, setDone] = useFlash()
   const copy = (): void => {
     // Main answers false for a payload it refused to write (empty / oversized), so the
     // checkmark tracks what actually reached the clipboard rather than that a call was made.

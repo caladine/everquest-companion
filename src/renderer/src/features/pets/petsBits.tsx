@@ -1,7 +1,7 @@
 // pets/petsBits.tsx: the Pets tab's small pieces: an item name (hover card, click opens it in
 // Loot), a place you can copy, and the note chips.
 
-import { createContext, useContext, useEffect, useState, type JSX } from 'react'
+import { createContext, useContext, type JSX } from 'react'
 import { Box, Chip } from '@mui/material'
 import { procLine, type PetCandidate, type PetNote } from '@shared/pets/petPlan'
 import type { PetMode } from '@shared/pets/petScore'
@@ -16,6 +16,7 @@ import { KnownItemTooltip } from '../../lib/KnownItemTooltip'
 import { Tooltip } from '../../lib/Tooltip'
 import { copyText } from '../../lib/clipboard'
 import { GameCommand } from '../../lib/GameCommand'
+import { useFlash } from '../../lib/useFlash'
 
 /** The Pet Den's doors out (owner, 2026-12-04: cross links in and out); each absent in a harness with no router. */
 export interface PetsNav {
@@ -112,12 +113,7 @@ export function PetModeToggle({ mode, onMode, testId }: { mode: PetMode; onMode:
 
 /** A place in words; a click copies "item - place". */
 export function CopyPlace({ label, where }: { label: string; where: string }): JSX.Element {
-  const [done, setDone] = useState(false)
-  useEffect(() => {
-    if (!done) return
-    const t = setTimeout(() => setDone(false), 1500)
-    return () => clearTimeout(t)
-  }, [done])
+  const [done, setDone] = useFlash()
   return (
     <Tooltip title={done ? 'Copied' : 'Copy where it is'}>
       <Box
