@@ -161,6 +161,9 @@ function useWholeSnapshot<S>(moduleId: string, empty: S): { state: S; hydrations
 
   useEffect(() => {
     let alive = true
+    let asked = 0
+    /** A rebuild was asked for since the last answer applied. */
+    let rebuiltAsked = false
     const log = logSwitch()
     /**
      * `rebuilt` SAYS WHICH KIND OF READ THIS IS, and getting it wrong costs the drop flash (JOS-499).
@@ -176,13 +179,25 @@ function useWholeSnapshot<S>(moduleId: string, empty: S): { state: S; hydrations
      * a cursor is the engine saying THE MODEL MOVED (the increment, in its new shape) and must not
      * count; `MODULE_WORLD_CHANGED` and `onCharacter` are the two real rebuilds and must.
      */
+    // Only the newest ask's answer is applied (an older one may be of the character this window has
+    // left); a rebuild it superseded is still counted when that answer lands.
     const hydrate = (rebuilt: boolean): void => {
-      void window.eqOverlay.getModuleSnapshot<S>(moduleId).then((snap) => {
-        if (!alive || !snap) return
-        seqRef.current = snap.seq
-        setState(snap.state)
-        if (rebuilt) setHydrations((n) => n + 1)
-      })
+      const mine = ++asked
+      if (rebuilt) rebuiltAsked = true
+      void window.eqOverlay.getModuleSnapshot<S>(moduleId).then(
+        (snap) => {
+          if (!alive || mine !== asked) return
+          const counted = rebuiltAsked
+          rebuiltAsked = false
+          if (!snap) return
+          seqRef.current = snap.seq
+          setState(snap.state)
+          if (counted) setHydrations((n) => n + 1)
+        },
+        () => {
+          if (alive && mine === asked) rebuiltAsked = false
+        }
+      )
     }
     // THE INCREMENT IS A CURSOR NOW (JOS-499 item 7), not a delta. Main's own fold is deleted, so
     // there is no `module:delta` to ride: `module:changed` carries a name and a revision and no

@@ -388,13 +388,19 @@ function useEventFeed(): FeedSnap {
 
   useEffect(() => {
     let alive = true
+    let asked = 0
     const log = logSwitch()
     const hydrate = (): void => {
-      void window.eqOverlay.getModuleSnapshot<FeedSnap>('eventFeed').then((snap) => {
-        if (!alive || !snap) return
-        seqRef.current = snap.seq
-        setRows(snap.state)
-      })
+      // Only the newest ask's answer is applied: an older one may be of the character this window has left.
+      const mine = ++asked
+      void window.eqOverlay.getModuleSnapshot<FeedSnap>('eventFeed').then(
+        (snap) => {
+          if (!alive || mine !== asked || !snap) return
+          seqRef.current = snap.seq
+          setRows(snap.state)
+        },
+        () => undefined
+      )
     }
     // THE INCREMENT IS A CURSOR NOW (JOS-499 item 7). Main's own fold is deleted, so there is no
     // `module:delta` carrying appended rows to concatenate: `module:changed` is a name and a
