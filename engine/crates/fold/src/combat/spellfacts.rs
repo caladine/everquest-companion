@@ -280,9 +280,14 @@ const CHARM_MESSAGES: [&str; 3] = [
 
 /// The arm window for one own cast of `spell`, in ms after the `You begin casting` line.
 pub fn arm_window_ms(spell: &str) -> i64 {
+    arm_window_ms_key(&spell_canon_key(spell))
+}
+
+/// [`arm_window_ms`] for a spell whose `spell_canon_key` the caller already holds.
+pub fn arm_window_ms_key(key: &str) -> i64 {
     tables()
         .cast_ms
-        .get(&spell_canon_key(spell))
+        .get(key)
         .copied()
         .unwrap_or(DEFAULT_CAST_MS)
         + CAST_SLACK_MS
@@ -302,13 +307,24 @@ pub fn provisional_window_ms(spell: &str) -> i64 {
 /// The game refuses one of these on anything but your own pet, which is the whole content of the
 /// pet-only inference.
 pub fn is_pet_only_spell(spell: &str) -> bool {
-    tables().pet_target.contains(&spell_canon_key(spell))
+    is_pet_only_key(&spell_canon_key(spell))
+}
+
+/// [`is_pet_only_spell`] for a spell whose `spell_canon_key` the caller already holds.
+pub fn is_pet_only_key(key: &str) -> bool {
+    tables().pet_target.contains(key)
 }
 
 /// The effect-derived charm roster, with the name stems as the fallback for a name the catalog does
 /// not carry.
 pub fn is_charm_spell(spell: &str) -> bool {
-    tables().charm_roster.contains(&spell_canon_key(spell)) || eqlog::stems::charm_stems_test(spell)
+    is_charm_spell_keyed(spell, &spell_canon_key(spell))
+}
+
+/// [`is_charm_spell`] with `spell`'s `spell_canon_key` already in hand; the stems still read the
+/// name as the log spelled it.
+pub fn is_charm_spell_keyed(spell: &str, key: &str) -> bool {
+    tables().charm_roster.contains(key) || eqlog::stems::charm_stems_test(spell)
 }
 
 /// Could a cast of `spell` have printed `<mob> has been charmed.`? For the third-party join only:
@@ -325,13 +341,23 @@ pub fn is_charm_broadcast_spell(spell: &str) -> bool {
 /// stems whether or not a DB is installed — installing one derives the charm roster and leaves this
 /// test alone.
 pub fn is_cc_spell(spell: &str) -> bool {
-    let key = spell_canon_key(spell);
-    !is_charm_spell(&key) && eqlog::stems::cc_stems_test(&key)
+    is_cc_key(&spell_canon_key(spell))
+}
+
+/// [`is_cc_spell`] for a spell whose `spell_canon_key` the caller already holds. The charm test
+/// still reads the key as a spelling of its own, exactly as `is_cc_spell` always has.
+pub fn is_cc_key(key: &str) -> bool {
+    !is_charm_spell(key) && eqlog::stems::cc_stems_test(key)
 }
 
 /// Pet-summon membership, as the log spelled it — rank tail and all.
 pub fn is_pet_summon_spell(spell: &str) -> bool {
-    tables().pet_summon.contains(&spell_canon_key(spell))
+    is_pet_summon_key(&spell_canon_key(spell))
+}
+
+/// [`is_pet_summon_spell`] for a spell whose `spell_canon_key` the caller already holds.
+pub fn is_pet_summon_key(key: &str) -> bool {
+    tables().pet_summon.contains(key)
 }
 
 /// How long after a cast's nominal completion a broadcast may still be that cast's. EQ log stamps

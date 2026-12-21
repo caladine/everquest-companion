@@ -631,16 +631,12 @@ fn add_miss_to_source(src: &mut SourceStat, m: &MissFold<'_>) {
 fn add_resist_to_source(src: &mut SourceStat, spell: &str, category: &str) {
     src.resists += 1;
     lane(&mut src.by_skill, spell).resists += 1;
-    if !src.by_category.contains_key(category) {
-        src.by_category.insert(
-            category.to_string(),
-            CategoryStat {
-                category: category.to_string(),
-                ..CategoryStat::default()
-            },
-        );
-    }
-    let c = src.by_category.get_mut(category).expect("just inserted");
+    let c = src
+        .by_category
+        .get_or_insert_with(category, || CategoryStat {
+            category: category.to_string(),
+            ..CategoryStat::default()
+        });
     c.resists += 1;
     lane(&mut c.by_skill, spell).resists += 1;
 }

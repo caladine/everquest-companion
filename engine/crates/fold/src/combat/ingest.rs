@@ -25,8 +25,8 @@ use crate::combat::encounter::ZoneSessionClose;
 use crate::combat::lifecycle::{ensure_encounter, eval_closure, finalize_current};
 use crate::combat::petclaim::bind_pet_claim;
 use crate::combat::procdetect::{
-    castless_kind, is_castless_heal, lane_name_for, proc_eligible_damage, HealProcInput, ProcSide,
-    SpellOrigin, SpellProcFold, QUICK_BUFF_AA,
+    castless_kind, castless_kind_key, is_castless_heal, is_rain_key, lane_name_for, HealProcInput,
+    ProcSide, SpellOrigin, SpellProcFold, QUICK_BUFF_AA,
 };
 use crate::combat::procrouting::{
     apply_stance, clear_coats, route_coat, route_dispel_landing, route_dry, route_proc,
@@ -35,12 +35,12 @@ use crate::combat::procrouting::{
 };
 use crate::combat::procwindows::WindowFold;
 use crate::combat::routing::{self, Attribution, HealLine, MissLine, MitigationLine, ResistLine};
-use crate::combat::spellfacts::is_pet_summon_spell;
+use crate::combat::spellfacts::{is_pet_summon_key, is_pet_summon_spell};
 use crate::combat::state::EngineState;
 use crate::combat::swing;
 use crate::event::{Event, Key, Kind};
 use crate::modules::combo::evidence::who_classes;
-use eqlog::names::{id_key, id_key_ref};
+use eqlog::names::{id_key, id_key_ref, spell_canon_key};
 use std::borrow::Cow;
 
 /// Fold one canonical event into the state machine.
@@ -643,12 +643,14 @@ fn ingest_damage(st: &mut EngineState, ev: &Event) {
     // this hit accrued, and a fresh encounter contributes 0 exactly as the routing path does. Only
     // the `before` reading is owned, because `route()` takes the whole state mutably and may replace
     // the encounter under it.
-    let enc_before = st.current.as_ref().map(|e| e.id.clone());
+    // The encounter is told apart by `st.seq`, not a copy of its id: the seq is bumped only where
+    // an encounter is opened (`lifecycle.rs`), which mints the id `e{seq}` from it.
+    let enc_before = st.current.as_ref().map(|_| st.seq);
     let active_before = st.current.as_ref().map_or(0, |e| e.active_ms);
     let Some(at) = routing::route(st, laned.as_ref().unwrap_or(&dmg)) else {
         return;
     };
-    let same_encounter = st.current.as_ref().map(|e| e.id.as_str()) == enc_before.as_deref();
+    let same_encounter = st.current.as_ref().map(|_| st.seq) == enc_before;
     let delta = if same_encounter {
         st.current.as_ref().map_or(0, |e| e.active_ms) - active_before
     } else {
@@ -672,7 +674,13 @@ fn damage_origin(st: &mut EngineState, ev: &DamageEvent) -> Option<SpellOrigin> 
     if id_key_ref(ev.attacker) != "you" {
         return None;
     }
-    if !proc_eligible_damage(ev.dtype, &ev.skill) {
+    // `proc_eligible_damage`, with the spell's key folded once for the rain test, the cast ledger
+    // and the held-clicky set.
+    if ev.dtype != "spell" {
+        return None;
+    }
+    let key = spell_canon_key(&ev.skill);
+    if is_rain_key(&key) {
         return None;
     }
     if routing::classify(st, ev.attacker, ev.target) != Attribution::OutYou {
@@ -680,8 +688,8 @@ fn damage_origin(st: &mut EngineState, ev: &DamageEvent) -> Option<SpellOrigin> 
     }
     // The cast ledger answers cast-or-not; the held-clicky set is what turns a `proc` verdict into a
     // `click` one. Empty set ⇒ identity, so this line changes nothing without a dump.
-    let verdict = st.recent_casts.origin(&ev.skill, ev.ts);
-    Some(castless_kind(verdict, &ev.skill, &st.held_clickies))
+    let verdict = st.recent_casts.origin_key(&key, ev.ts);
+    Some(castless_kind_key(verdict, &key, &st.held_clickies))
 }
 
 /// Fold one judgement into both ledgers this segment has — the zone aggregate and the FRESH
@@ -923,27 +931,29 @@ fn ingest_cast(st: &mut EngineState, ev: &Event) -> bool {
 }
 
 /// `You begin casting|singing <Spell>.`
+///
+/// The spell's key is folded once and shared by the four readers; each touches its own state, so
+/// the cast ledger, which keeps the key, is fed last.
 fn own_cast_begin(st: &mut EngineState, ev: &Event) {
-    if let Some(spell) = ev.str(Key::Spell) {
-        st.recent_casts.note(spell, ev.ts());
-        st.charm.note_cast_begin(spell, ev.ts());
-    }
+    let Some(spell) = ev.str(Key::Spell) else {
+        return;
+    };
+    let key = spell_canon_key(spell);
+    st.charm.note_cast_begin_keyed(spell, &key, ev.ts());
+    let summon = is_pet_summon_key(&key);
     // The third reader of the same exclusivity. A pet summon is knowable from this line and
     // only from this line — the summon itself prints nothing attributable — so a summon with
     // no bind behind it is the one moment the meter can honestly say it is about to miss a
     // pet. Live only: a replayed moment must not be dressed up as the present.
-    if !st.hydrating {
-        if let Some(spell) = ev.str(Key::Spell) {
-            if is_pet_summon_spell(spell) {
-                st.pet_nudge.note_summon_cast(ev.ts());
-            }
-        }
+    if !st.hydrating && summon {
+        st.pet_nudge.note_summon_cast(ev.ts());
     }
     // Replayed or live: while a summon of YOURS has no pet to its name, a new pet name
     // may be yours, so none is guessed for a group mate (`ally_summon.rs`).
-    if ev.str(Key::Spell).is_some_and(is_pet_summon_spell) {
+    if summon {
         st.ally.watch.note_own(ev.ts());
     }
+    st.recent_casts.note_key(key, ev.ts());
 }
 
 /// The character's standing choices — stance, invocation, and the active special attack.
@@ -1056,7 +1066,7 @@ fn ingest_modifier(st: &mut EngineState, ev: &Event) {
             // proc-buff catalog opens a self-buff span, and the self-landing registry counts a
             // firing.
             if target != "self" {
-                bind_pet_buff_landing(st, ev);
+                bind_pet_buff_landing(st, ev.ts(), &target, &names);
             }
             route_dispel_landing(st, ev.ts(), &target, &names);
             route_proc_buff_apply(st, ev.ts(), &target, &names);
@@ -1115,22 +1125,22 @@ fn ingest_modifier(st: &mut EngineState, ev: &Event) {
 /// cast-on-other suffix table, so a `targetType: Pet` spell whose scraped third-person message
 /// carries some other subject token is in no table and can never be a candidate for its own landing.
 /// If a report says a pet stopped being attributed, check the candidate list first.
-fn bind_pet_buff_landing(st: &mut EngineState, ev: &Event) {
-    let target = ev.str(Key::Target).unwrap_or_default().to_string();
+///
+/// `target` and `names` are the caller's reading of the event's target and candidate names.
+fn bind_pet_buff_landing(st: &mut EngineState, ts: i64, target: &str, names: &[String]) {
     // The parser emits `target: 'self'` for the msgCastOnYou form; only a named landing can bind.
     if target == "self" || target.is_empty() {
         return;
     }
-    let names = ev.candidate_names(Key::Candidates);
-    if !st.charm.pet_buff_landing(&names, ev.ts()) {
+    if !st.charm.pet_buff_landing(names, ts) {
         return;
     }
     // A landing on YOURSELF is a self-buff the DB mislabels, never a pet: the third-person form can
     // still name you when another player's buff lands on you in the same second. The
     // `unwrap_or_default` is load-bearing: with no player key known yet the comparison is against
     // the empty string, which a whitespace-only target's key also is.
-    if id_key_ref(&target).as_ref() == st.player_key.as_deref().unwrap_or_default() {
+    if id_key_ref(target).as_ref() == st.player_key.as_deref().unwrap_or_default() {
         return;
     }
-    bind_pet_claim(st, &target, ev.ts(), "petBuff");
+    bind_pet_claim(st, target, ts, "petBuff");
 }

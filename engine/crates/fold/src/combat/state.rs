@@ -486,7 +486,9 @@ impl EngineState {
         if name_key.is_empty() || name_key == "you" || dtype == "ds" {
             return;
         }
-        self.ever_struck.insert(name_key.to_string());
+        if !self.ever_struck.contains(name_key) {
+            self.ever_struck.insert(name_key.to_string());
+        }
     }
 
     /// Bind `name_key` into the attribution set. The one door, so "was this ever a pet?" has a
@@ -669,8 +671,10 @@ impl EngineState {
         {
             self.player_key = Some(t_key.to_string());
         }
-        if let Some(k) = self.player_key.clone() {
-            self.known_players.insert(k);
+        if let Some(k) = &self.player_key {
+            if !self.known_players.contains(k) {
+                self.known_players.insert(k.clone());
+            }
         }
     }
 
