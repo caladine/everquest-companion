@@ -74,9 +74,13 @@ function changeLine(line: string): string {
   return `${sentenceCase(what)} ${sign}${high ?? low}${pct}${rest.trimEnd()}`
 }
 
+/** limitSeconds' pattern per limit name, built on first use (the names are fixed). */
+const LIMIT_RES = new Map<string, RegExp>()
+
 /** `Limit Min Duration: 24s` -> 24 (seconds), or null when the line is absent. */
 function limitSeconds(limits: readonly string[], name: string): number | null {
-  const re = new RegExp(`^Limit ${name}:\\s*(\\d+)s`, 'i')
+  let re = LIMIT_RES.get(name)
+  if (re === undefined) LIMIT_RES.set(name, (re = new RegExp(`^Limit ${name}:\\s*(\\d+)s`, 'i')))
   for (const l of limits) {
     const m = re.exec(l)
     if (m !== null) return Number(m[1])
