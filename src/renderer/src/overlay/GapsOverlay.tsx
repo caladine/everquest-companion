@@ -11,7 +11,7 @@
 //
 // MUI-FREE, plain divs and inline styles, like every file in this bundle.
 
-import { type JSX, useEffect, useState } from 'react'
+import { type JSX } from 'react'
 import { BG_ALPHA_MAX, BG_ALPHA_MIN, BG_ALPHA_STEP } from '@shared/overlayBgAlpha'
 import { EMPTY_GAPS_OVERLAY, GAPS_OVERLAY_KEY, parseGapsOverlay, type GapsOverlayPayload, type GapsOverlayRow } from '@shared/gapsOverlay'
 import { OverlayHeader } from './OverlayHeader'
@@ -19,6 +19,7 @@ import { SHOT_CAPTURE_ACTION } from './shotCaptureAction'
 import { FOOTER_ROW, OverlayContent } from './overlayScale'
 import { TextScaleStepper } from './TextScaleStepper'
 import { type OverlayChrome, useOverlayChrome } from './useOverlayChrome'
+import { useSharedStorage } from './useSharedStorage'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
 
 /** A wiki violet, none of the other windows' accents (gold, green, red, blue, amber, teal). */
@@ -26,27 +27,9 @@ const ACCENT = '#b49cf0'
 const ACCENT_BG = 'rgba(180,156,240,0.2)'
 const DIM = 'rgba(255,255,255,0.5)'
 
-function readStored(): GapsOverlayPayload {
-  try {
-    return parseGapsOverlay(localStorage.getItem(GAPS_OVERLAY_KEY))
-  } catch {
-    return EMPTY_GAPS_OVERLAY
-  }
-}
-
 /** The rows the main window last wrote, kept current by the `storage` event it fires here. */
 function useGapsOverlayRows(): GapsOverlayPayload {
-  const [payload, setPayload] = useState(readStored)
-  useEffect(() => {
-    const onStorage = (e: StorageEvent): void => {
-      if (e.key === GAPS_OVERLAY_KEY || e.key === null) setPayload(readStored())
-    }
-    window.addEventListener('storage', onStorage)
-    return () => {
-      window.removeEventListener('storage', onStorage)
-    }
-  }, [])
-  return payload
+  return useSharedStorage(GAPS_OVERLAY_KEY, parseGapsOverlay, EMPTY_GAPS_OVERLAY)
 }
 
 /** One row, one line: the name takes the room, the detail ellipsizes after it. */
