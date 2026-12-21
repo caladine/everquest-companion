@@ -28,6 +28,10 @@ export function useMapTrack(): MapTrack {
       if (e.key === TRACK_KEY || e.key === null) setState(safeLoad())
     }
     window.addEventListener('storage', onStorage)
+    // A write from another window between the first read and the line above fired no event here
+    // (useSpellSetShowRanks.ts had the same gap). Queued before any edit a later effect makes, so
+    // such an edit (useZoneTrack's extent) applies on top of what this reads.
+    setState(safeLoad())
     return () => {
       window.removeEventListener('storage', onStorage)
     }

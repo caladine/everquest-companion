@@ -8,7 +8,7 @@
 //
 // MUI-FREE, plain divs and inline styles, like every file in this bundle.
 
-import { type JSX, useEffect, useState } from 'react'
+import { type JSX } from 'react'
 import { classAbbrForDisplayName } from '@shared/spellLevels'
 import { itemDisplayName } from '@shared/itemDisplayName'
 import {
@@ -24,6 +24,7 @@ import { OverlayHeader } from './OverlayHeader'
 import { FOOTER_ROW, OverlayContent } from './overlayScale'
 import { TextScaleStepper } from './TextScaleStepper'
 import { type OverlayChrome, useOverlayChrome } from './useOverlayChrome'
+import { useSharedStorage } from './useSharedStorage'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
 import { goodBadVar, withAlphaHex } from '../../../shared/goodBad'
 
@@ -35,27 +36,9 @@ const ACCENT_BG = 'rgba(111,214,208,0.2)'
 const READY = goodBadVar('good', '#7fd18b')
 const DIM = 'rgba(255,255,255,0.45)'
 
-function readStored(): SkyOverlayPayload {
-  try {
-    return parseSkyOverlay(localStorage.getItem(SKY_OVERLAY_KEY))
-  } catch {
-    return EMPTY_SKY_OVERLAY
-  }
-}
-
 /** The rows the main window last wrote, kept current by the `storage` event it fires here. */
 function useSkyOverlayRows(): SkyOverlayPayload {
-  const [payload, setPayload] = useState(readStored)
-  useEffect(() => {
-    const onStorage = (e: StorageEvent): void => {
-      if (e.key === SKY_OVERLAY_KEY || e.key === null) setPayload(readStored())
-    }
-    window.addEventListener('storage', onStorage)
-    return () => {
-      window.removeEventListener('storage', onStorage)
-    }
-  }, [])
-  return payload
+  return useSharedStorage(SKY_OVERLAY_KEY, parseSkyOverlay, EMPTY_SKY_OVERLAY)
 }
 
 function ItemChip({ item, icon }: { item: SkyOverlayItem; icon: boolean }): JSX.Element {
