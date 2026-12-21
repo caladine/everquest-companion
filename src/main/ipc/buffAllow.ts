@@ -34,14 +34,13 @@ import { IPC } from '../../shared/ipc'
 import { applyBuffAllowPatch, type BuffAllowPrefs } from '../../shared/buffAllow'
 import { getBuffAllowPrefs, getBuffCastOn, noteBuffCastOn, setBuffAllowPrefs } from '../storeBuffAllow'
 import { activeCharId } from '../session'
-import { getMainWindow, getOverlayWindow } from '../windows'
+import { sendToMain, sendToOverlay } from '../windows'
 
 /** Tell the windows that draw the filter, and the one that sets it. */
 function broadcastBuffAllow(prefs: BuffAllowPrefs): void {
-  const targets = [getMainWindow(), getOverlayWindow('buffs'), getOverlayWindow('debuffs')]
-  for (const w of targets) {
-    if (w && !w.isDestroyed()) w.webContents.send(IPC.onBuffAllow, prefs)
-  }
+  sendToMain(IPC.onBuffAllow, prefs)
+  sendToOverlay('buffs', IPC.onBuffAllow, prefs)
+  sendToOverlay('debuffs', IPC.onBuffAllow, prefs)
 }
 
 export function registerBuffAllowIpc(): void {
@@ -56,8 +55,7 @@ export function registerBuffAllowIpc(): void {
   ipcMain.handle(IPC.buffCastOnGet, () => getBuffCastOn(activeCharId()))
   ipcMain.handle(IPC.buffCastOnNote, (_e, notes: unknown) => {
     const { map, moved } = noteBuffCastOn(activeCharId(), notes)
-    const w = getOverlayWindow('buffs')
-    if (moved && w && !w.isDestroyed()) w.webContents.send(IPC.onBuffCastOn, map)
+    if (moved) sendToOverlay('buffs', IPC.onBuffCastOn, map)
     return map
   })
 }

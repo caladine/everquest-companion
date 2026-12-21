@@ -15,6 +15,7 @@
 //   live comparison, walkthrough included, is gapQuestMerge.ts (owner, 2026-10-23: "implement the
 //   diff idea").
 
+import { escapeRegExp } from './regex'
 import { eraBanner, pickPageEra, type PageEraPick } from './wikiPageEra'
 import { wikiZoneLink } from './gapWikiZone'
 import { roleLine, roleOf } from './gapRoles'
@@ -36,7 +37,7 @@ export const npcOf = (n: string, c: QuestPageContext): string => `[[${c.mobPage?
 
 /** A line with the player's names as the wiki writes a player: `Soandso`. */
 export function scrubPlayers(text: string, players: readonly string[] = []): string {
-  return players.filter((p) => p.length > 1).reduce((t, p) => t.replace(new RegExp(`\\b${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), 'Soandso'), text)
+  return players.filter((p) => p.length > 1).reduce((t, p) => t.replace(new RegExp(`\\b${escapeRegExp(p)}\\b`, 'g'), 'Soandso'), text)
 }
 const linkList = (names: readonly string[], link: (n: string) => string): string => (names.length === 0 ? 'None' : names.map(link).join(', '))
 

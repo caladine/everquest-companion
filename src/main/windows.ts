@@ -179,6 +179,13 @@ export function sendToEveryWindow(channel: string, ...args: unknown[]): void {
   }
 }
 
+/** Push one payload on one channel to ONE overlay kind's window, skipping it when it is closed or
+ *  destroyed (the same guard as `sendToEveryWindow`). */
+export function sendToOverlay(kind: OverlayKind, channel: string, ...args: unknown[]): void {
+  const w = overlayWindows[kind]
+  if (w && !w.isDestroyed()) w.webContents.send(channel, ...args)
+}
+
 /** A kind's overlay window while it is open (null when closed). */
 export function getOverlayWindow(kind: OverlayKind): BrowserWindow | null {
   return overlayWindows[kind]

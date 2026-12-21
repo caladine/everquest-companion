@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import { push, signal } from './subscribe'
 import { IPC } from '../shared/ipc'
 import { windowsApi } from './windows'
 import { plannerApi } from './planner'
@@ -283,11 +284,7 @@ const api = {
   /** Clear the override → revert to auto-discovery. Returns the re-resolved config. */
   resetEqDir: (): Promise<EqConfig> => ipcRenderer.invoke(IPC.resetEqDir),
   /** Subscribe to "effective EQ config changed" pushes (override applied/cleared). */
-  onEqConfigChanged: (cb: (c: EqConfig) => void): (() => void) => {
-    const listener = (_e: unknown, c: EqConfig): void => cb(c)
-    ipcRenderer.on(IPC.onEqConfigChanged, listener)
-    return () => ipcRenderer.removeListener(IPC.onEqConfigChanged, listener)
-  },
+  onEqConfigChanged: push<EqConfig>(IPC.onEqConfigChanged),
   getProgress: (): Promise<ProgressState> => ipcRenderer.invoke(IPC.getProgress),
   reloadInventory: (): Promise<ReloadInventoryResult> => ipcRenderer.invoke(IPC.reloadInventory),
   // ---- the `/outputfile` registry's slice, in its own file (src/preload/outputs.ts) ----
@@ -360,11 +357,7 @@ const api = {
     ipcRenderer.invoke(IPC.speechInstallSize, engine),
   /** Subscribe to install progress while `speechInstall` is outstanding. The terminal
    *  'done'/'failed' phase always matches the verdict that invoke resolves with. */
-  onSpeechInstallProgress: (cb: (progress: SpeechInstallProgress) => void): (() => void) => {
-    const listener = (_e: unknown, progress: SpeechInstallProgress): void => cb(progress)
-    ipcRenderer.on(IPC.onSpeechInstallProgress, listener)
-    return () => ipcRenderer.removeListener(IPC.onSpeechInstallProgress, listener)
-  },
+  onSpeechInstallProgress: push<SpeechInstallProgress>(IPC.onSpeechInstallProgress),
   /** Read the global voice prefs blob. REAL from day one — the store is main-owned. */
   getVoicePrefs: (): Promise<VoicePrefs> => ipcRenderer.invoke(IPC.voicePrefsGet),
   /** Persist the global voice prefs; resolves to what was actually stored (every field is
@@ -448,11 +441,7 @@ const api = {
    * fire is nothing BUT payload: miss it and the sound never happens, where a missed cursor is
    * repaired by the next read.
    */
-  onAlertFired: (cb: (f: FiredAlert) => void): (() => void) => {
-    const listener = (_e: unknown, f: FiredAlert): void => cb(f)
-    ipcRenderer.on(IPC.onAlertFired, listener)
-    return () => ipcRenderer.removeListener(IPC.onAlertFired, listener)
-  },
+  onAlertFired: push<FiredAlert>(IPC.onAlertFired),
   /**
    * Subscribe to every `module:changed` — the SERVED world's dirty bit (JOS-493); the hook filters
    * by moduleId. The SAME member under the SAME name is on the overlay bridge, for the reason
@@ -474,52 +463,28 @@ const api = {
   clearComboCorrection: (range: ComboRange): Promise<ComboWriteResult> =>
     ipcRenderer.invoke(IPC.comboClearCorrection, range),
 
-  onProgress: (cb: (p: ProgressState) => void): (() => void) => {
-    const listener = (_e: unknown, p: ProgressState): void => cb(p)
-    ipcRenderer.on(IPC.onProgress, listener)
-    return () => ipcRenderer.removeListener(IPC.onProgress, listener)
-  },
-  onInventoryReload: (cb: (e: InventoryReloadEvent) => void): (() => void) => {
-    const listener = (_e: unknown, ev: InventoryReloadEvent): void => cb(ev)
-    ipcRenderer.on(IPC.onInventoryReload, listener)
-    return () => ipcRenderer.removeListener(IPC.onInventoryReload, listener)
-  },
+  onProgress: push<ProgressState>(IPC.onProgress),
+  onInventoryReload: push<InventoryReloadEvent>(IPC.onInventoryReload),
   // The three log-stream pushes — each parsed line, the character rebuild, and the quiet-switch
   // offer (./logStream.ts). Spread rather than inlined for file size alone, exactly like the
   // bridges above; on `window.eq` they are indistinguishable from the methods written out here.
   ...logStreamBridge,
-  onCombatActivity: (cb: () => void): (() => void) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(IPC.onCombatActivity, listener)
-    return () => ipcRenderer.removeListener(IPC.onCombatActivity, listener)
-  },
+  onCombatActivity: signal(IPC.onCombatActivity),
   /**
    * Deep link from another window (Task #64): an overlay row was clicked and main has already
    * raised + focused this window. App.tsx switches to the named view and hands the target down
    * (today: the mob to open). Main validates the `view` before forwarding.
    */
-  onFocusView: (cb: (focus: AppFocus) => void): (() => void) => {
-    const listener = (_e: unknown, focus: AppFocus): void => cb(focus)
-    ipcRenderer.on(IPC.onFocusView, listener)
-    return () => ipcRenderer.removeListener(IPC.onFocusView, listener)
-  },
+  onFocusView: push<AppFocus>(IPC.onFocusView),
   /**
    * The mouse's Back button was pressed in THIS window (JOS-201). No payload — the message is the
    * press; what "back" means is the renderer's own question (src/renderer/src/appBack.tsx). Main
    * only forwards a `browser-backward` app-command that arrived on the focused main window
    * (src/main/appBack.ts), so nothing global and nothing from the game reaches here.
    */
-  onAppBack: (cb: () => void): (() => void) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(IPC.onAppBack, listener)
-    return () => ipcRenderer.removeListener(IPC.onAppBack, listener)
-  },
+  onAppBack: signal(IPC.onAppBack),
   /** The mouse's Forward button, the same way (`browser-forward`, src/main/appBack.ts). */
-  onAppForward: (cb: () => void): (() => void) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(IPC.onAppForward, listener)
-    return () => ipcRenderer.removeListener(IPC.onAppForward, listener)
-  },
+  onAppForward: signal(IPC.onAppForward),
 
   // ---- auto-update (Task #27; reworked in Task #55): preload/updates.ts (moved for the 400-line ceiling) ----
   ...updatesBridge,

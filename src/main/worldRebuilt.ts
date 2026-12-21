@@ -20,7 +20,7 @@
 
 import type { WebContents } from 'electron'
 import { IPC } from '../shared/ipc'
-import { getOverlayWindow, sendToMain } from './windows'
+import { getOverlayWindow, sendToMain, sendToOverlay } from './windows'
 import type { CharacterRef, ModuleChanged, OverlayKind } from '../shared/types'
 
 /** The overlay kinds that consume the generic module transport — see the fan-out below. */
@@ -116,10 +116,7 @@ export function noteModuleWatch(sender: WebContents, ids: unknown): void {
  * per-cursor firehose: see `CHARACTER_AWARE_OVERLAYS`.
  */
 export function sendToCharacterAwareOverlays(channel: string, ...args: unknown[]): void {
-  for (const kind of CHARACTER_AWARE_OVERLAYS) {
-    const w = getOverlayWindow(kind)
-    if (w && !w.isDestroyed()) w.webContents.send(channel, ...args)
-  }
+  for (const kind of CHARACTER_AWARE_OVERLAYS) sendToOverlay(kind, channel, ...args)
 }
 
 /**

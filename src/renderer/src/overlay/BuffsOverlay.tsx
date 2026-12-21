@@ -161,6 +161,15 @@ function useWholeSnapshot<S>(moduleId: string, empty: S): { state: S; hydrations
 
   useEffect(() => {
     let alive = true
+    // OUT-OF-ORDER REPLIES: `asked` numbers each read; a reply older than the last one applied, or
+    // asked before the latest rebuild (`floor`: of the world this window has left), is dropped.
+    // Cursor reads are NOT made to wait for the newest: every in-order reply still applies, so a
+    // burst of cursors cannot starve the window of updates.
+    let asked = 0
+    let applied = 0
+    let floor = 0
+    /** A rebuild was asked for since the last answer applied. */
+    let rebuiltAsked = false
     const log = logSwitch()
     /**
      * `rebuilt` SAYS WHICH KIND OF READ THIS IS, and getting it wrong costs the drop flash (JOS-499).
@@ -176,13 +185,29 @@ function useWholeSnapshot<S>(moduleId: string, empty: S): { state: S; hydrations
      * a cursor is the engine saying THE MODEL MOVED (the increment, in its new shape) and must not
      * count; `MODULE_WORLD_CHANGED` and `onCharacter` are the two real rebuilds and must.
      */
+    // A rebuild superseded by a later read is still counted when that read's answer lands.
     const hydrate = (rebuilt: boolean): void => {
-      void window.eqOverlay.getModuleSnapshot<S>(moduleId).then((snap) => {
-        if (!alive || !snap) return
-        seqRef.current = snap.seq
-        setState(snap.state)
-        if (rebuilt) setHydrations((n) => n + 1)
-      })
+      const mine = ++asked
+      if (rebuilt) {
+        floor = mine
+        rebuiltAsked = true
+      }
+      void window.eqOverlay.getModuleSnapshot<S>(moduleId).then(
+        (snap) => {
+          if (!alive || mine < floor || mine <= applied) return
+          applied = mine
+          const counted = rebuiltAsked
+          rebuiltAsked = false
+          if (!snap) return
+          seqRef.current = snap.seq
+          setState(snap.state)
+          if (counted) setHydrations((n) => n + 1)
+        },
+        () => {
+          // A rebuild read that failed counts for nothing, as before.
+          if (alive && mine === floor && mine > applied) rebuiltAsked = false
+        }
+      )
     }
     // THE INCREMENT IS A CURSOR NOW (JOS-499 item 7), not a delta. Main's own fold is deleted, so
     // there is no `module:delta` to ride: `module:changed` carries a name and a revision and no

@@ -15,6 +15,6 @@ test('every combat-activity send goes through the one fan-out, never to the main
 
 test('the fan-out names all four meter kinds, the ones useOverlayCombat serves', () => {
   for (const kind of ['fight', 'overall', 'heal-fight', 'heal-overall']) assert.match(src, new RegExp(`'${kind}'`))
-  assert.match(src, /webContents\.send\(IPC\.onCombatActivity\)/)
+  assert.match(src, /sendToOverlay\(kind, IPC\.onCombatActivity\)/)
   assert.match(overlayHook, /onCombatActivity\(/, 'the overlay hook still listens for the ping')
 })

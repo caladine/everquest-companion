@@ -55,9 +55,9 @@ import {
 } from '@shared/overlayBgAlpha'
 import { overlayIndependent } from '@shared/overlayIndependent'
 import { OVERLAY_KIND_LABEL, OVERLAY_LABEL_ORDER, OVERLAY_STRIP_KINDS } from '@shared/overlayLabels'
-import type { OverlayKind } from '@shared/types'
+import type { OverlayConfig, OverlayKind } from '@shared/types'
 import { PREF_STEPPER_W, PrefStepper } from './PrefStepper'
-import { recordPref, usePrefsSeed } from './prefsHydration'
+import { recordPref, usePrefsSeed, type PrefsSnapshot } from './prefsHydration'
 
 /** The percentage, which is the vocabulary the whole Appearance section speaks. */
 const pct = (v: number): string => `${String(Math.round(v * 100))}%`
@@ -77,6 +77,35 @@ interface PrefsHook<T> {
   adopt: (p: T) => void
 }
 
+/** One shared overlay preference blob, seeded from the pane's hydration snapshot and kept current by
+ *  main's push and this card's own writes (the two uses below). */
+function sharedPrefsHook<K extends 'overlayTextSize' | 'overlayBgAlpha'>(
+  key: K,
+  onPush: (cb: (p: PrefsSnapshot[K]) => void) => () => void,
+  write: (patch: Partial<PrefsSnapshot[K]>) => Promise<PrefsSnapshot[K]>
+): () => PrefsHook<PrefsSnapshot[K]> {
+  return function useSharedPrefs(): PrefsHook<PrefsSnapshot[K]> {
+    const [prefs, setPrefs] = useState<PrefsSnapshot[K]>(usePrefsSeed()[key])
+
+    const adopt = useCallback((p: PrefsSnapshot[K]) => {
+      setPrefs(p)
+      recordPref(key, p)
+    }, [])
+
+    useEffect(() => onPush(adopt), [adopt])
+
+    const update = useCallback(
+      (patch: Partial<PrefsSnapshot[K]>) => {
+        setPrefs((cur) => ({ ...cur, ...patch }))
+        void write(patch).then(adopt)
+      },
+      [adopt]
+    )
+
+    return { prefs, update, adopt }
+  }
+}
+
 /**
  * The overlays' TEXT SIZE prefs, seeded from the pane's hydration snapshot (JOS-340) and kept
  * current by main's PUSH as well as by this card's own writes.
@@ -85,101 +114,71 @@ interface PrefsHook<T> {
  * and this card's stepper — so a Preferences pane left open while somebody scales their fight meter
  * would otherwise print a stale percentage.
  */
-function useOverlayTextSize(): PrefsHook<OverlayTextSizePrefs> {
-  const [prefs, setPrefs] = useState<OverlayTextSizePrefs>(usePrefsSeed().overlayTextSize)
-
-  const adopt = useCallback((p: OverlayTextSizePrefs) => {
-    setPrefs(p)
-    recordPref('overlayTextSize', p)
-  }, [])
-
-  useEffect(() => window.eq.onOverlayTextSize(adopt), [adopt])
-
-  const update = useCallback(
-    (patch: Partial<OverlayTextSizePrefs>) => {
-      setPrefs((cur) => ({ ...cur, ...patch }))
-      void window.eq.setOverlayTextSize(patch).then(adopt)
-    },
-    [adopt]
-  )
-
-  return { prefs, update, adopt }
-}
+const useOverlayTextSize = sharedPrefsHook(
+  'overlayTextSize',
+  (cb) => window.eq.onOverlayTextSize(cb),
+  (patch) => window.eq.setOverlayTextSize(patch)
+)
 
 /** …and their BACKGROUND TRANSPARENCY, on exactly the same terms (fifteen controls, same push). */
-function useOverlayBgAlpha(): PrefsHook<OverlayBgAlphaPrefs> {
-  const [prefs, setPrefs] = useState<OverlayBgAlphaPrefs>(usePrefsSeed().overlayBgAlpha)
+const useOverlayBgAlpha = sharedPrefsHook(
+  'overlayBgAlpha',
+  (cb) => window.eq.onOverlayBgAlpha(cb),
+  (patch) => window.eq.setOverlayBgAlpha(patch)
+)
 
-  const adopt = useCallback((p: OverlayBgAlphaPrefs) => {
-    setPrefs(p)
-    recordPref('overlayBgAlpha', p)
-  }, [])
+type KindMap = Record<OverlayKind, number>
 
-  useEffect(() => window.eq.onOverlayBgAlpha(adopt), [adopt])
+/** Every kind's OWN value of one per-kind field, live: seeded from the pane's snapshot, corrected by
+ *  main's push (a press made on a WINDOW while this list is open), and written through the same door
+ *  that press uses; `stored` reads the clamped value back out of the written config. */
+function kindMapHook(
+  key: 'overlayTextScales' | 'overlayBgAlphas',
+  onPush: (cb: (m: KindMap) => void) => () => void,
+  write: (kind: OverlayKind, next: number) => Promise<OverlayConfig>,
+  stored: (cfg: OverlayConfig) => number
+): () => [KindMap, (kind: OverlayKind, next: number) => void] {
+  return function useKindMap(): [KindMap, (kind: OverlayKind, next: number) => void] {
+    const [map, setMap] = useState<KindMap>(usePrefsSeed()[key])
 
-  const update = useCallback(
-    (patch: Partial<OverlayBgAlphaPrefs>) => {
-      setPrefs((cur) => ({ ...cur, ...patch }))
-      void window.eq.setOverlayBgAlpha(patch).then(adopt)
-    },
-    [adopt]
-  )
-
-  return { prefs, update, adopt }
-}
-
-/** Every kind's OWN size, live: seeded from the pane's snapshot, corrected by main's push (a press
- *  made on a WINDOW while this list is open), and written through the same door that press uses. */
-function useKindScales(): [Record<OverlayKind, number>, (kind: OverlayKind, next: number) => void] {
-  const [scales, setScales] = useState<Record<OverlayKind, number>>(usePrefsSeed().overlayTextScales)
-
-  useEffect(() => {
-    return window.eq.onOverlayTextScales((m) => {
-      setScales(m)
-      recordPref('overlayTextScales', m)
-    })
-  }, [])
-
-  const setKind = useCallback((kind: OverlayKind, textScale: number) => {
-    setScales((cur) => ({ ...cur, [kind]: textScale }))
-    void window.eq.setOverlayTextScale(kind, textScale).then((cfg) => {
-      const stored = clampTextScale(cfg.textScale)
-      setScales((cur) => {
-        const next = { ...cur, [kind]: stored }
-        recordPref('overlayTextScales', next)
-        return next
+    useEffect(() => {
+      return onPush((m) => {
+        setMap(m)
+        recordPref(key, m)
       })
-    })
-  }, [])
+    }, [])
 
-  return [scales, setKind]
+    const setKind = useCallback((kind: OverlayKind, value: number) => {
+      setMap((cur) => ({ ...cur, [kind]: value }))
+      void write(kind, value).then((cfg) => {
+        const kept = stored(cfg)
+        setMap((cur) => {
+          const next = { ...cur, [kind]: kept }
+          recordPref(key, next)
+          return next
+        })
+      })
+    }, [])
+
+    return [map, setKind]
+  }
 }
+
+/** Every kind's OWN size. */
+const useKindScales = kindMapHook(
+  'overlayTextScales',
+  (cb) => window.eq.onOverlayTextScales(cb),
+  (kind, textScale) => window.eq.setOverlayTextScale(kind, textScale),
+  (cfg) => clampTextScale(cfg.textScale)
+)
 
 /** …and every kind's OWN transparency, on exactly the same terms. */
-function useKindAlphas(): [Record<OverlayKind, number>, (kind: OverlayKind, next: number) => void] {
-  const [alphas, setAlphas] = useState<Record<OverlayKind, number>>(usePrefsSeed().overlayBgAlphas)
-
-  useEffect(() => {
-    return window.eq.onOverlayBgAlphas((m) => {
-      setAlphas(m)
-      recordPref('overlayBgAlphas', m)
-    })
-  }, [])
-
-  const setKind = useCallback((kind: OverlayKind, bgAlpha: number) => {
-    setAlphas((cur) => ({ ...cur, [kind]: bgAlpha }))
-    void window.eq.setOverlayBgAlphaFor(kind, bgAlpha).then((cfg) => {
-      const stored = clampBgAlpha(cfg.bgAlpha)
-      setAlphas((cur) => {
-        const next = { ...cur, [kind]: stored }
-        recordPref('overlayBgAlphas', next)
-        return next
-      })
-    })
-  }, [])
-
-  return [alphas, setKind]
-}
+const useKindAlphas = kindMapHook(
+  'overlayBgAlphas',
+  (cb) => window.eq.onOverlayBgAlphas(cb),
+  (kind, bgAlpha) => window.eq.setOverlayBgAlphaFor(kind, bgAlpha),
+  (cfg) => clampBgAlpha(cfg.bgAlpha)
+)
 
 /**
  * WHICH OVERLAY WINDOWS ARE OPEN, live.

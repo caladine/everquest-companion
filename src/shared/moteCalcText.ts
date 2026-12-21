@@ -1,11 +1,11 @@
 // moteCalcText.ts — the mote calculator's words, one copy for the Motes section (features/loot/motes) and its overlay
 // (overlay/MoteOverlay.tsx). Pure (tests/moteCalc.test.mts).
 
+import { fmtCount } from './fmtCount'
 import { BEYOND_HALF, MOTE_GRADES, type CalcStep, type MoteFamily, type MoteStep, type MoteTarget, type StepHeld, type VoidMote, type VoidStep } from './moteCalc'
 import type { VoidHeld } from './moteCalcState'
 
-const num = (n: number): string => n.toLocaleString('en-US')
-export const plural = (n: number, word: string): string => `${num(n)} ${word}${n === 1 ? '' : 's'}`
+export const plural = (n: number, word: string): string => `${fmtCount(n)} ${word}${n === 1 ? '' : 's'}`
 
 export const FAMILY_WORD: Readonly<Record<MoteFamily, string>> = { m: 'mote', f: 'fragment' }
 export const MOTE_KINDS: readonly { kind: MoteTarget; label: string }[] = [
@@ -23,7 +23,7 @@ export const OR_VOID = `or 1 ${VOID_STEP} or Void Fragment`
 /** `You have 3 and 2`, the Potentials first; '' when no export says. */
 export function voidHeldText(v: VoidHeld): string {
   if (v.touched === null && v.beyond === null) return ''
-  return `You have ${num(v.touched ?? 0)} and ${num(v.beyond ?? 0)}`
+  return `You have ${fmtCount(v.touched ?? 0)} and ${fmtCount(v.beyond ?? 0)}`
 }
 
 /** `9 Superior motes`, `1 Plain fragment`. */
@@ -40,11 +40,11 @@ export function stepTakes(r: CalcStep, fam: MoteFamily): string {
 export const stepName = (r: { from: number; half?: true }): string => `+${String(r.from)} → ${r.half === true ? 'half' : `+${String(r.from + 1)}`}`
 
 /** `2 Major, 1 Greater`. */
-export const gradeList = (list: readonly { grade: number; n: number }[]): string => list.map((u) => `${num(u.n)} ${MOTE_GRADES[u.grade]}`).join(', ')
+export const gradeList = (list: readonly { grade: number; n: number }[]): string => list.map((u) => `${fmtCount(u.n)} ${MOTE_GRADES[u.grade]}`).join(', ')
 
 /** What fills the first half of the +10 bar. */
 export function halfNote(kind: MoteTarget, by: VoidMote | null): string {
-  const bar = `+11 needs the +10 bar at ${num(BEYOND_HALF)} / ${num(2 * BEYOND_HALF)} first. Motes stop at +10.`
+  const bar = `+11 needs the +10 bar at ${fmtCount(BEYOND_HALF)} / ${fmtCount(2 * BEYOND_HALF)} first. Motes stop at +10.`
   if (kind !== 'item') return `${bar} Assumed to work as on an item.`
   return by === 'beyond' ? `${bar} Assumed: a Fragment fills it as a ${VOID_STEP} does.` : bar
 }
@@ -68,7 +68,7 @@ export function savingsText(s: { motes: number; points: number; takes: { grade: 
 
 /** `2 Void-Touched Potentials and 1 Void Fragment of the Beyond`; '' for none. */
 export function voidCount(voids: number, beyonds: number): string {
-  const frag = `${num(beyonds)} Void Fragment${beyonds === 1 ? '' : 's'} of the Beyond`
+  const frag = `${fmtCount(beyonds)} Void Fragment${beyonds === 1 ? '' : 's'} of the Beyond`
   return [...(voids > 0 ? [plural(voids, VOID_STEP)] : []), ...(beyonds > 0 ? [frag] : [])].join(' and ')
 }
 
@@ -78,9 +78,9 @@ export function heldNotes(step: MoteStep, held: StepHeld): string[] {
   const out: string[] = []
   if (held.count !== step.count) {
     const why = held.count < step.count ? 'more is' : 'less is'
-    out.push(held.count === 0 ? 'With yours it takes none: what is left over from the step before covers it.' : `With yours it takes ${num(held.count)}: ${why} left over from the step before.`)
+    out.push(held.count === 0 ? 'With yours it takes none: what is left over from the step before covers it.' : `With yours it takes ${fmtCount(held.count)}: ${why} left over from the step before.`)
   }
-  if (held.condense.length > 0) out.push(`First condense ${held.condense.map((c) => `${num(c.n)} ${MOTE_GRADES[c.grade]} into ${num(c.made)} ${MOTE_GRADES[c.grade + 1]}`).join(', then ')}.`)
+  if (held.condense.length > 0) out.push(`First condense ${held.condense.map((c) => `${fmtCount(c.n)} ${MOTE_GRADES[c.grade]} into ${fmtCount(c.made)} ${MOTE_GRADES[c.grade + 1]}`).join(', then ')}.`)
   if (held.use.some((u) => u.grade !== step.grade)) out.push(`Use ${gradeList(held.use)} of yours.`)
   return out
 }

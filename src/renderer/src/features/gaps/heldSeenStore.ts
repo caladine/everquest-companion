@@ -3,7 +3,7 @@
 // turned in, vanished from the tab "just because i turned it in"). Per viewer, in localStorage beside
 // the captured items (capturedItemsStore.ts), every character's, each under its holder's name.
 
-import { useSyncExternalStore } from 'react'
+import { localStore, useLocalStore } from '../../lib/localStore'
 import { heldSeenOf, type HeldSeen } from '@shared/gapHeldSeen'
 
 export const HELD_SEEN_KEY = 'eq.gaps.heldSeen'
@@ -17,31 +17,7 @@ function load(): HeldSeen[] {
   }
 }
 
-const listeners = new Set<() => void>()
-let cached: { raw: string | null; items: readonly HeldSeen[] } = { raw: null, items: [] }
-
-function snapshot(): readonly HeldSeen[] {
-  let raw: string | null = null
-  try {
-    raw = localStorage.getItem(HELD_SEEN_KEY)
-  } catch {
-    return cached.items
-  }
-  if (raw !== cached.raw) cached = { raw, items: load() }
-  return cached.items
-}
-
-function subscribe(onChange: () => void): () => void {
-  const onStorage = (e: StorageEvent): void => {
-    if (e.key === null || e.key === HELD_SEEN_KEY) onChange()
-  }
-  listeners.add(onChange)
-  window.addEventListener('storage', onStorage)
-  return () => {
-    listeners.delete(onChange)
-    window.removeEventListener('storage', onStorage)
-  }
-}
+const store = localStore<readonly HeldSeen[]>(HELD_SEEN_KEY, load, [])
 
 /** Keep the list (shared/gapHeldSeen.ts `withHeldSeen` made it). */
 export function saveHeldSeen(list: readonly HeldSeen[]): void {
@@ -50,9 +26,9 @@ export function saveHeldSeen(list: readonly HeldSeen[]): void {
   } catch {
     // A blocked store keeps nothing; the export's own rows still show.
   }
-  for (const l of listeners) l()
+  store.notify()
 }
 
 export function useHeldSeen(): readonly HeldSeen[] {
-  return useSyncExternalStore(subscribe, snapshot, snapshot)
+  return useLocalStore(store)
 }

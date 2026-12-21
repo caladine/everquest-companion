@@ -22,14 +22,16 @@
 // STATE, NEVER PROCESS (the repo's UI law): every caption says what is true now, not how the
 // window is implemented. Nothing here mentions click-through, IPC or queues.
 
-import { type JSX, useCallback, useEffect, useState } from 'react'
+import type { JSX } from 'react'
 import { FormControlLabel, MenuItem, Select, Stack, Switch, Typography } from '@mui/material'
 import {
   BANNER_MAX_HOLD_MS,
   DEFAULT_ALERT_BANNER_CONFIG,
   type AlertBannerOverlayConfig
 } from '@shared/alertBanner'
-import { recordPref, usePrefsSeed, type AlertBannerSeed } from './prefsHydration'
+import type { OverlayConfig } from '@shared/types'
+import type { AlertBannerSeed } from './prefsHydration'
+import { useCardOverlayState } from './useCardOverlayState'
 
 /** The holds this card offers, in seconds. A closed list, not a slider: the difference between
  *  4 s and 4.3 s is not a decision anybody has, and the cap is the owner's 15. */
@@ -53,45 +55,17 @@ type BannerState = AlertBannerSeed
  * answer. Both listeners write back to the snapshot (the effect below), so the next mount of this
  * card starts from what they learned.
  */
+// ONE place writes the snapshot back (useCardOverlayState.ts): there are four ways this value
+// moves — the switch, the knobs, the focus re-read, and the overlay's own push.
+const readBannerConfig = (): Promise<OverlayConfig> => window.eq.getAlertBannerConfig()
+const bannerFromConfig = (open: boolean, cfg: OverlayConfig): BannerState => ({
+  open,
+  locked: cfg.locked,
+  cfg: cfg.alertBanner ?? DEFAULT_ALERT_BANNER_CONFIG
+})
+
 function useBannerState(): [BannerState, (patch: Partial<BannerState>) => void] {
-  const [state, setState] = useState<BannerState>(usePrefsSeed().alertBanner)
-
-  // ONE place writes the snapshot back, and it is an EFFECT rather than a line inside each
-  // setter: a `useState` updater has to be pure, and there are four ways this value moves — the
-  // switch, the knobs, the focus re-read, and the overlay's own push.
-  useEffect(() => {
-    recordPref('alertBanner', state)
-  }, [state])
-
-  useEffect(() => {
-    let alive = true
-    const hydrate = (): void => {
-      void Promise.all([window.eq.getOverlayState(), window.eq.getAlertBannerConfig()]).then(
-        ([open, cfg]) => {
-          if (!alive) return
-          setState({
-            open: open.alertBanner,
-            locked: cfg.locked,
-            cfg: cfg.alertBanner ?? DEFAULT_ALERT_BANNER_CONFIG
-          })
-        }
-      )
-    }
-    window.addEventListener('focus', hydrate)
-    const off = window.eq.onOverlayState((s) => {
-      if (s.kind === 'alertBanner') setState((cur) => ({ ...cur, open: s.open }))
-    })
-    return () => {
-      alive = false
-      window.removeEventListener('focus', hydrate)
-      off()
-    }
-  }, [])
-
-  const update = useCallback((patch: Partial<BannerState>) => {
-    setState((cur) => ({ ...cur, ...patch }))
-  }, [])
-  return [state, update]
+  return useCardOverlayState('alertBanner', readBannerConfig, bannerFromConfig)
 }
 
 /** The two numeric knobs, side by side. Their own component so the card stays under the ceiling. */

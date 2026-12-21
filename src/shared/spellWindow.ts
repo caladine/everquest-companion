@@ -18,6 +18,7 @@
 // bracket. Reuse is not written: the window shows it in whole seconds (Burst of Flame: `Reuse: 1 sec`
 // for the file's and the wiki's 1.50), and Recovery, Level and Reflectable have no page field.
 
+import { escapeRegExp } from './regex'
 import type { ClientSpellFacts } from './gaps'
 import { RANK_NUMERALS } from './spellKey'
 
@@ -198,7 +199,7 @@ export const RANKS = RANK_NUMERALS
  */
 export function rankAfter(lines: readonly string[], rowName: string): string | undefined {
   const spell = lines.map((l) => SPELL_LINE.exec(l)?.[1]).find((n) => n !== undefined) ?? ''
-  const words = rowName.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const words = rowName.trim().split(/\s+/).map((w) => escapeRegExp(w))
   const own = new RegExp(`^\\W*${words.join('\\s*')}`, 'i').exec(spell)
   const token = own === null ? null : RANK_TOKEN.exec(spell.slice(own[0].length))
   if (token === null) return undefined

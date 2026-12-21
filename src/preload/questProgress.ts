@@ -3,6 +3,7 @@
 // new state of the active character, and main also pushes it through `onQuestProgress`.
 
 import { ipcRenderer } from 'electron'
+import { push } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { QuestProgressState } from '../shared/quests/types'
 import type { QuestMerchantOffer, QuestSale } from '../shared/quests/questLootLines'
@@ -33,21 +34,9 @@ export const questProgressBridge = {
   /** This launch's sales to merchants for the active character (plan D31, main/questLootWatch.ts). */
   getQuestSales: (): Promise<QuestSale[]> => ipcRenderer.invoke(IPC.questSalesGet),
   /** A new sale was booked; the whole list. Returns the unsubscribe. */
-  onQuestSales: (cb: (s: QuestSale[]) => void): (() => void) => {
-    const listener = (_e: unknown, s: QuestSale[]): void => cb(s)
-    ipcRenderer.on(IPC.onQuestSales, listener)
-    return () => ipcRenderer.removeListener(IPC.onQuestSales, listener)
-  },
+  onQuestSales: push<QuestSale[]>(IPC.onQuestSales),
   /** A merchant named a price for an item, live. Returns the unsubscribe. */
-  onQuestOffer: (cb: (o: QuestMerchantOffer) => void): (() => void) => {
-    const listener = (_e: unknown, o: QuestMerchantOffer): void => cb(o)
-    ipcRenderer.on(IPC.onQuestOffer, listener)
-    return () => ipcRenderer.removeListener(IPC.onQuestOffer, listener)
-  },
+  onQuestOffer: push<QuestMerchantOffer>(IPC.onQuestOffer),
   /** The state changed (a write from any window); returns the unsubscribe. */
-  onQuestProgress: (cb: (s: QuestProgressState) => void): (() => void) => {
-    const listener = (_e: unknown, s: QuestProgressState): void => cb(s)
-    ipcRenderer.on(IPC.onQuestProgress, listener)
-    return () => ipcRenderer.removeListener(IPC.onQuestProgress, listener)
-  }
+  onQuestProgress: push<QuestProgressState>(IPC.onQuestProgress)
 }

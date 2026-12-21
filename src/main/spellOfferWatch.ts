@@ -19,7 +19,7 @@ import { engineRequest } from './dataServer/engineClientHost'
 import { setOwnFires } from './dataServer/ownFires'
 import { logError } from './errorLog'
 import { clientScrollsIn, clientSpellsNamed, spellsByIds } from './spellIds'
-import { getMainWindow } from './windows'
+import { sendToMain } from './windows'
 
 const OFFER_DEF: AlertDef = {
   id: 'eqc-spell-offer-lines',
@@ -50,8 +50,8 @@ async function knownSpells(named: readonly Named[]): Promise<OfferedSpell[]> {
 }
 
 function tell(offer: SpellOffer): void {
-  const w = getMainWindow()
-  if (offer.spells.length > 0 && w && !w.isDestroyed()) w.webContents.send(IPC.onSpellOffer, offer)
+  if (offer.spells.length === 0) return
+  sendToMain(IPC.onSpellOffer, offer)
 }
 
 /** A message this app wrote, on another player's PC. */

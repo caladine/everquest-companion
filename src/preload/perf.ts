@@ -10,6 +10,7 @@
 // title-bar chip may subscribe unconditionally.
 
 import { ipcRenderer } from 'electron'
+import { push } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { EnginePerfSample } from '../shared/enginePerf'
 import type { PerfHudPrefs, PerfSample, StartupProfile } from '../shared/perf'
@@ -21,11 +22,7 @@ export const perfBridge = {
    * `null` EXACTLY ONCE when the HUD is switched off — the chip hides on it rather than freezing
    * on the last numbers it received, which is what "hidden entirely when disabled" means.
    */
-  onPerfSample: (cb: (sample: PerfSample | null) => void): (() => void) => {
-    const listener = (_e: unknown, sample: PerfSample | null): void => cb(sample)
-    ipcRenderer.on(IPC.onPerfSample, listener)
-    return () => ipcRenderer.removeListener(IPC.onPerfSample, listener)
-  },
+  onPerfSample: push<PerfSample | null>(IPC.onPerfSample),
   /**
    * Subscribe to the ENGINE section's push (JOS-483). `null` means there is nothing to draw —
    * the engine flag is off, this build carries no engine binary, or the watch has just stopped —
@@ -35,11 +32,7 @@ export const perfBridge = {
    * SUBSCRIBING COSTS NOTHING. Main polls only while `watchEnginePerf(true)` is in force, so a
    * component may subscribe on mount and decide separately when to ask for numbers.
    */
-  onEnginePerf: (cb: (sample: EnginePerfSample | null) => void): (() => void) => {
-    const listener = (_e: unknown, sample: EnginePerfSample | null): void => cb(sample)
-    ipcRenderer.on(IPC.onEnginePerf, listener)
-    return () => ipcRenderer.removeListener(IPC.onEnginePerf, listener)
-  },
+  onEnginePerf: push<EnginePerfSample | null>(IPC.onEnginePerf),
   /**
    * "The performance panel is open" / "it is closed" — the ENGINE poll's only arming signal.
    *

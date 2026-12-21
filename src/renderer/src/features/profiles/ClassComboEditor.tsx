@@ -22,10 +22,10 @@ import {
   Stack,
   Typography
 } from '@mui/material'
-import { MAX_COMBO_SLOTS, resolvedClasses, type ClassAbbr, type ComboInterval } from '@shared/classCombo'
-import { classDisplayName } from '@shared/spellLevels'
+import { resolvedClasses, type ClassAbbr, type ComboInterval } from '@shared/classCombo'
 import { spanText } from './ClassComboLabels'
-import ClassPicker, { togglePicked } from './ClassPicker'
+import ClassPicker, { PickedCaption, togglePicked } from './ClassPicker'
+import { useWriter } from './useWriter'
 
 export interface ClassComboEditorProps {
   /** The interval whose SPAN is being corrected; null = closed. */
@@ -42,23 +42,11 @@ function EditorBody({ interval, onClose }: { interval: ComboInterval; onClose: (
   // Seeded from what we currently believe, so "the middle slot is wrong" is two clicks. An
   // ambiguous or unknown slot seeds NOTHING — it would be a guess wearing the user's name.
   const [picked, setPicked] = useState<ClassAbbr[]>(() => resolvedClasses(interval))
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { busy, error, run: write } = useWriter(onClose, 'That correction could not be saved.')
   const range = { startTs: interval.startTs, endTs: interval.endTs }
 
   const toggle = (c: ClassAbbr): void => {
     setPicked((prev) => togglePicked(prev, c))
-  }
-
-  const write = async (fn: () => Promise<{ ok: boolean; error?: string }>): Promise<void> => {
-    setBusy(true)
-    try {
-      const res = await fn()
-      if (res.ok) onClose()
-      else setError(res.error ?? 'That correction could not be saved.')
-    } finally {
-      setBusy(false)
-    }
   }
 
   return (
@@ -70,11 +58,7 @@ function EditorBody({ interval, onClose }: { interval: ComboInterval; onClose: (
             {spanText(interval)}
           </Typography>
           <ClassPicker picked={picked} onToggle={toggle} />
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            {picked.length === 0
-              ? 'Pick 1 to 3 classes.'
-              : `${picked.map(classDisplayName).join(' / ')} - ${picked.length} of ${MAX_COMBO_SLOTS} slots.`}
-          </Typography>
+          <PickedCaption picked={picked} />
           {error && <Alert severity="warning">{error}</Alert>}
         </Stack>
       </DialogContent>
@@ -83,7 +67,7 @@ function EditorBody({ interval, onClose }: { interval: ComboInterval; onClose: (
           size="small"
           color="inherit"
           disabled={busy || !interval.userLocked}
-          onClick={() => void write(() => window.eq.clearComboCorrection(range))}
+          onClick={() => write(() => window.eq.clearComboCorrection(range))}
         >
           Reset to detected
         </Button>
@@ -96,7 +80,7 @@ function EditorBody({ interval, onClose }: { interval: ComboInterval; onClose: (
           variant="contained"
           disabled={busy || picked.length === 0}
           data-testid="combo-editor-save"
-          onClick={() => void write(() => window.eq.setComboCorrection({ ...range, classes: picked }))}
+          onClick={() => write(() => window.eq.setComboCorrection({ ...range, classes: picked }))}
         >
           Save - applies to this time range
         </Button>

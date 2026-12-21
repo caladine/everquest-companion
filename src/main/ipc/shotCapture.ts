@@ -20,7 +20,7 @@ import { setOwnFires } from '../dataServer/ownFires'
 import { captureSize, gameWindow, readCapture, type CaptureRead } from '../shot/captureRead'
 import { bgraToRgba, cropRgba, type Box, type Rgba } from '../shot/pixels'
 import type { ShotReaders } from '../shot/readItemShot'
-import { getMainWindow } from '../windows'
+import { sendToMain } from '../windows'
 import { READERS } from './shotIpc'
 
 /** Kept until the Gaps tab takes them; the oldest go past this many. */
@@ -155,8 +155,7 @@ function keep(c: Captured): void {
 
 /** A notice to the main window (the Gaps tab's capture bar, the currency reads), when it is open. */
 function tellMain(channel: string, payload?: unknown): void {
-  const w = getMainWindow()
-  if (w && !w.isDestroyed()) w.webContents.send(channel, payload)
+  sendToMain(channel, payload)
 }
 
 export function registerShotCaptureIpc(): void {

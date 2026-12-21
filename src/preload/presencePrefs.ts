@@ -1,4 +1,5 @@
 import { ipcRenderer } from 'electron'
+import { push } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { CursorRingPrefs, OverlayAutoHidePrefs } from '../shared/presencePrefs'
 
@@ -15,11 +16,7 @@ export const presencePrefsBridge = {
   setCursorRing: (patch: Partial<CursorRingPrefs>): Promise<CursorRingPrefs> =>
     ipcRenderer.invoke(IPC.cursorRingSet, patch),
   /** Subscribe to cursor-ring changes made outside Preferences (the on/off hotkey). */
-  onCursorRingChanged: (cb: (p: CursorRingPrefs) => void): (() => void) => {
-    const listener = (_e: unknown, p: CursorRingPrefs): void => cb(p)
-    ipcRenderer.on(IPC.onCursorRingChanged, listener)
-    return () => ipcRenderer.removeListener(IPC.onCursorRingChanged, listener)
-  },
+  onCursorRingChanged: push<CursorRingPrefs>(IPC.onCursorRingChanged),
   /** The overlay auto-hide prefs: hide when EQ isn't running / isn't focused. */
   getOverlayAutoHide: (): Promise<OverlayAutoHidePrefs> =>
     ipcRenderer.invoke(IPC.overlayAutoHideGet),

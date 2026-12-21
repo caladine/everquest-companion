@@ -3,6 +3,7 @@
 // so the log's own name still finds it: the row shows the edited name, and Copy writes the edited
 // values into the page text, the draft and the live merge alike. Reset drops it; the log is untouched.
 
+import { escapeRegExp } from './regex'
 import { editKey, type GapDomain, type GapRow } from './gaps'
 import { npcImageName } from './mobPageTitle'
 import { withEditedFields } from './gapMerchantDescription'
@@ -268,16 +269,14 @@ export const shownName = (row: GapRow): string => row.edit?.name ?? row.name
 /** The row as its links and its quest read see it: under its edited name. */
 export const shownRow = (row: GapRow): GapRow => (row.edit?.name === undefined ? row : { ...row, name: row.edit.name })
 
-const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
 /** `| key   = value` lines of a template page, the padding kept. */
 function setTemplateField(text: string, key: string, value: string): string {
-  return text.replace(new RegExp(`^(\\|\\s*${escape(key)}\\s*=[ \\t]*).*$`, 'm'), (_m, head: string) => `${head}${value}`)
+  return text.replace(new RegExp(`^(\\|\\s*${escapeRegExp(key)}\\s*=[ \\t]*).*$`, 'm'), (_m, head: string) => `${head}${value}`)
 }
 
 /** A quest's top-table row: the value line under `! ''' Label: '''` (`Starts In` is `Start Zone` too). */
 function setTopRow(text: string, label: string, value: string): string {
-  const labels = label === 'Starts In' ? 'Starts In|Start Zone' : escape(label)
+  const labels = label === 'Starts In' ? 'Starts In|Start Zone' : escapeRegExp(label)
   return text.replace(new RegExp(`(!\\s*'''\\s*(?:${labels}):\\s*'''\\s*\\n\\|)[^\\n]*`), (_m, head: string) => `${head} ${value}`)
 }
 
@@ -287,7 +286,7 @@ function setName(text: string, row: GapRow, name: string): string {
   if (row.domain === 'spell') return setTemplateField(text, 'spellname', name)
   if (row.domain !== 'mob' && row.domain !== 'merchant') return text
   const renamed = setTemplateField(text, 'name', name)
-  return renamed.replace(new RegExp(`^(\\|\\s*imagefilename\\s*=[ \\t]*)${escape(npcImageName(row.name))}$`, 'm'), (_m, head: string) => `${head}${npcImageName(name)}`)
+  return renamed.replace(new RegExp(`^(\\|\\s*imagefilename\\s*=[ \\t]*)${escapeRegExp(npcImageName(row.name))}$`, 'm'), (_m, head: string) => `${head}${npcImageName(name)}`)
 }
 
 /**

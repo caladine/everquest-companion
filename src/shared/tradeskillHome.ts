@@ -14,6 +14,7 @@
 //   combine). Its pace is stated only when the run is long enough to state one
 //   (`crafting.craftingPace`, the history tab's own rule).
 
+import { plural } from './plural'
 import { localDayOfIso } from './localDay'
 import { craftingPace, itemTradeskill, type CraftSpan } from './crafting'
 import type { SkillRow } from './skills'
@@ -131,8 +132,6 @@ export function pickUpHeldText(pick: Pick<PickUp, 'canMake'>): string {
 }
 
 export const PICK_UP_TOPPED_TEXT = 'No recipe above your level.'
-
-const plural = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`
 
 /**
  * "Your last crafting run, on Sep 12, 2026: 563 combines (480 made, 83 failed), 129 raises, at 85

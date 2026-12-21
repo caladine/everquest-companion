@@ -16,6 +16,7 @@
 //   - a one-word NPC or zone name only counts written with its capital ("Terror", not "terror"; "Amber" the NPC, not
 //     "amber" the colour), the way chat names a person.
 
+import { escapeRegExp } from './regex'
 import { buildItemTextIndex, findItemSpans, type ItemSpan, type ItemTextIndex } from './itemTextMatch'
 
 export type MentionKind = 'item' | 'npc' | 'zone' | 'you' | 'loc' | 'trade' | 'lfg'
@@ -145,12 +146,10 @@ const TRADE_RE = /\b(?:wts|wtb|wtt)\b/gi
 /** Looking for a group or for more ("lfg", "lfm", "lf2m", "looking for group"). */
 const LFG_RE = /\b(?:lfg|lfm|lf\d+m|looking for (?:a )?group)\b/gi
 
-const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
 /** The character's name as a whole word, any case; null without a name. */
 export function youPattern(name: string | null | undefined): RegExp | null {
   const n = (name ?? '').trim()
-  return n.length < 2 ? null : new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(n)}(?![\\p{L}\\p{N}])`, 'giu')
+  return n.length < 2 ? null : new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(n)}(?![\\p{L}\\p{N}])`, 'giu')
 }
 
 function spansOf(text: string, re: RegExp, kind: MentionKind): MentionSpan[] {

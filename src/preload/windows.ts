@@ -11,6 +11,7 @@
 // Showing a toast is FIRE-AND-FORGET: a producer never waits on a notification.
 
 import { ipcRenderer } from 'electron'
+import { push } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { ToastRequest } from '../shared/toast'
 import type { AlertBannerPayload } from '../shared/alertBanner'
@@ -32,11 +33,7 @@ export const windowsApi = {
   toggleMaximizeWindow: (): void => ipcRenderer.send(IPC.windowToggleMaximize),
   closeWindow: (): void => ipcRenderer.send(IPC.windowClose),
   /** Subscribe to maximize/unmaximize so the title bar can swap the max/restore icon. */
-  onWindowMaximized: (cb: (maximized: boolean) => void): (() => void) => {
-    const listener = (_e: unknown, maximized: boolean): void => cb(maximized)
-    ipcRenderer.on(IPC.onWindowMaximized, listener)
-    return () => ipcRenderer.removeListener(IPC.onWindowMaximized, listener)
-  },
+  onWindowMaximized: push<boolean>(IPC.onWindowMaximized),
 
   // ---- what the X does (JOS-139; shared/closeToTray.ts) ----
   // IT LIVES IN THIS SLICE, not in a fourth prefs bridge of its own, for the reason this file
@@ -51,11 +48,7 @@ export const windowsApi = {
     ipcRenderer.invoke(IPC.closeToTraySet, patch),
   /** Subscribe to changes made where this window could not see them — the tray menu's checkbox,
    *  the popover's `Always quit instead`. This is what keeps the two controls agreeing. */
-  onCloseToTray: (cb: (p: CloseToTrayPrefs) => void): (() => void) => {
-    const listener = (_e: unknown, p: CloseToTrayPrefs): void => cb(p)
-    ipcRenderer.on(IPC.onCloseToTray, listener)
-    return () => ipcRenderer.removeListener(IPC.onCloseToTray, listener)
-  },
+  onCloseToTray: push<CloseToTrayPrefs>(IPC.onCloseToTray),
 
   // ---- the floating overlays' open-state (Task #52; per-kind in Task #54) ----
   /** Toggle a kind's overlay window; resolves to the resulting open-state. */
@@ -80,17 +73,9 @@ export const windowsApi = {
   /** The last /who listing read this launch, or null. */
   whoLast: (): Promise<WhoResult | null> => ipcRenderer.invoke(IPC.whoLast),
   /** Subscribe to /who listings as they come by. */
-  onWhoResult: (cb: (r: WhoResult) => void): (() => void) => {
-    const listener = (_e: unknown, r: WhoResult): void => cb(r)
-    ipcRenderer.on(IPC.onWhoResult, listener)
-    return () => ipcRenderer.removeListener(IPC.onWhoResult, listener)
-  },
+  onWhoResult: push<WhoResult>(IPC.onWhoResult),
   /** Subscribe to overlay open-state changes (so the TitleBar menu stays in sync). Payload {kind, open}. */
-  onOverlayState: (cb: (s: { kind: OverlayKind; open: boolean }) => void): (() => void) => {
-    const listener = (_e: unknown, s: { kind: OverlayKind; open: boolean }): void => cb(s)
-    ipcRenderer.on(IPC.onOverlayState, listener)
-    return () => ipcRenderer.removeListener(IPC.onOverlayState, listener)
-  },
+  onOverlayState: push<{ kind: OverlayKind; open: boolean }>(IPC.onOverlayState),
 
   // ---- global fight selection (docs/plans/combat-overlay-parity.md P4) ----
   // It lives in THIS slice rather than beside the combat snapshot because it is a CROSS-WINDOW
@@ -103,11 +88,7 @@ export const windowsApi = {
   /** "The user picked this fight." Fire-and-forget; main validates and fans out. */
   setFightSelection: (id: string): void => ipcRenderer.send(IPC.fightSelectionSet, id),
   /** Subscribe to selection changes made anywhere in the app. Payload {fightId}. */
-  onFightSelection: (cb: (s: { fightId: string }) => void): (() => void) => {
-    const listener = (_e: unknown, s: { fightId: string }): void => cb(s)
-    ipcRenderer.on(IPC.onFightSelection, listener)
-    return () => ipcRenderer.removeListener(IPC.onFightSelection, listener)
-  },
+  onFightSelection: push<{ fightId: string }>(IPC.onFightSelection),
 
   // ---- the app-wide SCOPE selection (JOS-332) ----
   // WHICH TIERS of the current camp count and WHICH HOUR the rates divide by — one answer for this
@@ -122,11 +103,7 @@ export const windowsApi = {
    *  Fire-and-forget; main rebuilds the patch and fans the result out. */
   setScopeSelection: (patch: Partial<ScopeSelection>): void => ipcRenderer.send(IPC.scopeSelectionSet, patch),
   /** Subscribe to scope changes made in ANY window. Payload is the whole selection. */
-  onScopeSelection: (cb: (s: ScopeSelection) => void): (() => void) => {
-    const listener = (_e: unknown, s: ScopeSelection): void => cb(s)
-    ipcRenderer.on(IPC.onScopeSelection, listener)
-    return () => ipcRenderer.removeListener(IPC.onScopeSelection, listener)
-  },
+  onScopeSelection: push<ScopeSelection>(IPC.onScopeSelection),
 
   // ---- the app-wide SESSION MARKS (JOS-436 store, JOS-322 seam) ----
   // "Start a new session now", as an INSTANT. The same three-member arrangement as the two facts
@@ -139,11 +116,7 @@ export const windowsApi = {
    *  the split share it. Resolves to the new mark list. */
   addSessionMark: (): Promise<number[]> => ipcRenderer.invoke(IPC.sessionMarkAdd),
   /** Subscribe to presses made in ANY window. Payload is the whole ascending list. */
-  onSessionMarks: (cb: (m: number[]) => void): (() => void) => {
-    const listener = (_e: unknown, m: number[]): void => cb(m)
-    ipcRenderer.on(IPC.onSessionMarks, listener)
-    return () => ipcRenderer.removeListener(IPC.onSessionMarks, listener)
-  },
+  onSessionMarks: push<number[]>(IPC.onSessionMarks),
 
   // ---- the buff/debuff TRACKING ALLOW-LIST (JOS-168) ----
   // WHICH of your spells the two timer overlays may draw: the opt-in mode switch that lives on the
@@ -160,11 +133,7 @@ export const windowsApi = {
   setBuffAllow: (patch: BuffAllowPatch): Promise<BuffAllowPrefs> =>
     ipcRenderer.invoke(IPC.buffAllowSet, patch),
   /** Subscribe to changes made anywhere. Payload is the whole preference. */
-  onBuffAllow: (cb: (p: BuffAllowPrefs) => void): (() => void) => {
-    const listener = (_e: unknown, p: BuffAllowPrefs): void => cb(p)
-    ipcRenderer.on(IPC.onBuffAllow, listener)
-    return () => ipcRenderer.removeListener(IPC.onBuffAllow, listener)
-  },
+  onBuffAllow: push<BuffAllowPrefs>(IPC.onBuffAllow),
 
   // ---- celebration toasts (docs/plans/celebration-toasts.md) ----
   /**
@@ -249,11 +218,7 @@ export const windowsApi = {
   /** Main's push, for the presses this window did not make. Twelve overlay windows carry an
    *  A− / A+ that moves the shared size, so a Preferences pane left open while somebody scales
    *  their fight meter would otherwise print a stale percentage. */
-  onOverlayTextSize: (cb: (p: OverlayTextSizePrefs) => void): (() => void) => {
-    const listener = (_e: unknown, p: OverlayTextSizePrefs): void => cb(p)
-    ipcRenderer.on(IPC.onOverlayTextSize, listener)
-    return () => ipcRenderer.removeListener(IPC.onOverlayTextSize, listener)
-  },
+  onOverlayTextSize: push<OverlayTextSizePrefs>(IPC.onOverlayTextSize),
   /** Every kind's OWN scale, in ONE read — the per-overlay list is twelve rows, not twelve round
    *  trips. Values are what each window would draw at IF independent sizes were on. */
   getOverlayTextScales: (): Promise<Record<OverlayKind, number>> =>
@@ -263,11 +228,7 @@ export const windowsApi = {
   setOverlayTextScale: (kind: OverlayKind, textScale: number): Promise<OverlayConfig> =>
     ipcRenderer.invoke(IPC.overlaySetConfig, kind, { textScale }),
   /** Main's push for a per-kind value moved on a WINDOW while the list was open. */
-  onOverlayTextScales: (cb: (m: Record<OverlayKind, number>) => void): (() => void) => {
-    const listener = (_e: unknown, m: Record<OverlayKind, number>): void => cb(m)
-    ipcRenderer.on(IPC.onOverlayTextScales, listener)
-    return () => ipcRenderer.removeListener(IPC.onOverlayTextScales, listener)
-  },
+  onOverlayTextScales: push<Record<OverlayKind, number>>(IPC.onOverlayTextScales),
 
   // ---- the overlays' BACKGROUND TRANSPARENCY (JOS-407; shared/overlayBgAlpha.ts) ------------
   //
@@ -284,11 +245,7 @@ export const windowsApi = {
     ipcRenderer.invoke(IPC.overlayBgAlphaSet, patch),
   /** Main's push, for the drags this window did not make — twelve overlay windows carry a `bg`
    *  slider that moves the shared alpha. */
-  onOverlayBgAlpha: (cb: (p: OverlayBgAlphaPrefs) => void): (() => void) => {
-    const listener = (_e: unknown, p: OverlayBgAlphaPrefs): void => cb(p)
-    ipcRenderer.on(IPC.onOverlayBgAlpha, listener)
-    return () => ipcRenderer.removeListener(IPC.onOverlayBgAlpha, listener)
-  },
+  onOverlayBgAlpha: push<OverlayBgAlphaPrefs>(IPC.onOverlayBgAlpha),
   /** Every kind's OWN alpha, in ONE read — the per-overlay list is twelve rows, not twelve round
    *  trips. Values are what each window would paint with IF independent transparency were on. */
   getOverlayBgAlphas: (): Promise<Record<OverlayKind, number>> =>
@@ -298,11 +255,7 @@ export const windowsApi = {
   setOverlayBgAlphaFor: (kind: OverlayKind, bgAlpha: number): Promise<OverlayConfig> =>
     ipcRenderer.invoke(IPC.overlaySetConfig, kind, { bgAlpha }),
   /** Main's push for a per-kind value moved on a WINDOW while the list was open. */
-  onOverlayBgAlphas: (cb: (m: Record<OverlayKind, number>) => void): (() => void) => {
-    const listener = (_e: unknown, m: Record<OverlayKind, number>): void => cb(m)
-    ipcRenderer.on(IPC.onOverlayBgAlphas, listener)
-    return () => ipcRenderer.removeListener(IPC.onOverlayBgAlphas, listener)
-  },
+  onOverlayBgAlphas: push<Record<OverlayKind, number>>(IPC.onOverlayBgAlphas),
 
   // ---- ONE SWITCH OVER BOTH (JOS-408; shared/overlayIndependent.ts) -------------------------
   //

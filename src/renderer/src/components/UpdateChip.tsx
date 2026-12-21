@@ -1,4 +1,5 @@
 import { type JSX, useEffect, useRef, useState } from 'react'
+import { useTicker } from '../lib/useSecondsClock'
 import { Box, LinearProgress, Typography } from '@mui/material'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import NewReleasesIcon from '@mui/icons-material/NewReleases'
@@ -338,7 +339,7 @@ function RailChip({
 export function UpdateChip({ onWhatsNew, rail = false }: { onWhatsNew: () => void; rail?: boolean }): JSX.Element {
   const [status, setStatus] = useState<UpdateStatus>({ state: 'idle' })
   const [version, setVersion] = useState<string>('')
-  const [now, setNow] = useState(() => Date.now())
+  const now = useTicker(AGE_TICK_MS, true, false)
   const [glow, setGlow] = useState(false)
   const [busy, setBusy] = useState(false)
   // Post-manual-check window: the label says "up to date" and re-checking is disabled.
@@ -368,11 +369,9 @@ export function UpdateChip({ onWhatsNew, rail = false }: { onWhatsNew: () => voi
       if (alive) setVersion(v)
     })
     const off = window.eq.onUpdateStatus(setStatus)
-    const t = setInterval(() => setNow(Date.now()), AGE_TICK_MS)
     return () => {
       alive = false
       off()
-      clearInterval(t)
     }
   }, [])
 

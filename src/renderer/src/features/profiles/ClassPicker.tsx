@@ -17,7 +17,7 @@
 // ranking, so nothing here sorts and nothing pretends the first pick means more.
 
 import type { JSX } from 'react'
-import { Chip, Stack } from '@mui/material'
+import { Chip, Stack, Typography } from '@mui/material'
 import { CLASS_ABBRS, MAX_COMBO_SLOTS, type ClassAbbr } from '@shared/classCombo'
 import { classDisplayName } from '@shared/spellLevels'
 
@@ -54,5 +54,16 @@ export default function ClassPicker({ picked, onToggle }: ClassPickerProps): JSX
         )
       })}
     </Stack>
+  )
+}
+
+/** What is picked, in words, under the picker ("Pick 1 to 3 classes." while nothing is). */
+export function PickedCaption({ picked, testId }: { picked: readonly ClassAbbr[]; testId?: string }): JSX.Element {
+  return (
+    <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid={testId}>
+      {picked.length === 0
+        ? 'Pick 1 to 3 classes.'
+        : `${picked.map(classDisplayName).join(' / ')} - ${picked.length} of ${MAX_COMBO_SLOTS} slots.`}
+    </Typography>
   )
 }

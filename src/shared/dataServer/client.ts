@@ -586,18 +586,8 @@ export function createEngineClient(options: EngineClientOptions): EngineClient {
     request: <O extends RequestOp>(op: O, params: ParamsFor<O>, deadlineMs?: number): Promise<ResultFor<O>> =>
       request(s, op, params, deadlineMs),
     subscribe: (descriptor, listener): ViewHandle => subscribe(s, descriptor, listener),
-    onState: (listener): (() => void) => {
-      s.stateListeners.add(listener)
-      return (): void => {
-        s.stateListeners.delete(listener)
-      }
-    },
-    onProgress: (listener): (() => void) => {
-      s.progressListeners.add(listener)
-      return (): void => {
-        s.progressListeners.delete(listener)
-      }
-    },
+    onState: (listener): (() => void) => listen(s.stateListeners, listener),
+    onProgress: (listener): (() => void) => listen(s.progressListeners, listener),
     // FOUR ONE-LINERS OVER ONE HELPER. What these methods ever had in common was the
     // add-and-return-a-delete, and four copies of it were four chances to write a listener that
     // could not be removed.

@@ -950,17 +950,24 @@ export function respawnReading(row: RespawnRow, nowMs: number): RespawnReading {
  * one was your idea" would sort every row into the same bucket.
  */
 export function orderRespawnRows(rows: readonly RespawnRow[], nowMs: number): RespawnRow[] {
-  return [...rows].sort((a, b) => {
-    const ra = respawnReading(a, nowMs)
-    const rb = respawnReading(b, nowMs)
-    if (ra.seen !== rb.seen) return ra.seen ? -1 : 1
-    if (ra.seen && rb.seen && ra.seenAgoMs !== rb.seenAgoMs) return ra.seenAgoMs - rb.seenAgoMs
-    if (ra.stale !== rb.stale) return ra.stale ? 1 : -1
-    const ka = ra.remainingMs ?? Number.POSITIVE_INFINITY
-    const kb = rb.remainingMs ?? Number.POSITIVE_INFINITY
-    if (ka !== kb) return ka - kb
-    return a.display.localeCompare(b.display)
-  })
+  // Two rows or fewer: at most one comparison, so reading in it costs no more than reading ahead.
+  if (rows.length < 3) return [...rows].sort((a, b) => compareReadRows(a, respawnReading(a, nowMs), b, respawnReading(b, nowMs)))
+  // Each row read once, not once per comparison: the reading is pure in (row, nowMs). The sort is
+  // stable and the comparison the same, so the order is the same.
+  const read = rows.map((row) => ({ row, r: respawnReading(row, nowMs) }))
+  read.sort((x, y) => compareReadRows(x.row, x.r, y.row, y.r))
+  return read.map((x) => x.row)
+}
+
+/** `orderRespawnRows`' comparison, on two rows and their readings. */
+function compareReadRows(a: RespawnRow, ra: RespawnReading, b: RespawnRow, rb: RespawnReading): number {
+  if (ra.seen !== rb.seen) return ra.seen ? -1 : 1
+  if (ra.seen && rb.seen && ra.seenAgoMs !== rb.seenAgoMs) return ra.seenAgoMs - rb.seenAgoMs
+  if (ra.stale !== rb.stale) return ra.stale ? 1 : -1
+  const ka = ra.remainingMs ?? Number.POSITIVE_INFINITY
+  const kb = rb.remainingMs ?? Number.POSITIVE_INFINITY
+  if (ka !== kb) return ka - kb
+  return a.display.localeCompare(b.display)
 }
 
 /** The kills agree on a gap under the wiki time: that gap, not the wiki, is the floor in force. */

@@ -5,6 +5,7 @@
 // sane Kaiaren"), each step's word is said with the name on its card: "To: mad Kaiaren". Function words (to, the, kill,
 // give ...) are no qualifier. Measured on the pack of 2026-12-17: one quest of 917 has such a pair (Monk Epic Quest). Pure.
 
+import { escapeRegExp } from '../regex'
 import type { QuestDetailIndex, QuestStep } from './types'
 
 /** Words that come before an NPC's name without saying which one it is. */
@@ -16,12 +17,10 @@ const NOT_QUALIFIERS = new Set(
   ).split(' ')
 )
 
-const escaped = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
 /** The lower-case word a step's line puts right before its NPC's name, when it can be a qualifier. */
 function wordBefore(s: QuestStep): string | undefined {
   if (s.npc === undefined) return undefined
-  const m = new RegExp(`(?:^|[^A-Za-z'])([a-z][a-z']*)\\s+${escaped(s.npc)}(?![A-Za-z])`).exec(s.text)
+  const m = new RegExp(`(?:^|[^A-Za-z'])([a-z][a-z']*)\\s+${escapeRegExp(s.npc)}(?![A-Za-z])`).exec(s.text)
   const w = m?.[1]
   return w === undefined || NOT_QUALIFIERS.has(w) ? undefined : w
 }

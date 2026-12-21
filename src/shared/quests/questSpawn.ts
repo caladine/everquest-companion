@@ -19,6 +19,7 @@
 // its path. An edge that would close a loop is refused. The NPC step reads "Spawn first: ..." until the
 // spawn step is done (ticked, or a hand-in the log saw); the spawn step reads "Spawns: X".
 
+import { escapeRegExp } from '../regex'
 import type { QuestGraphNode } from './questGraphTypes'
 import { shortTitle } from './questText'
 
@@ -34,13 +35,11 @@ export function questNpcFold(name: string): string {
     .replace(/^#\s*/, '')
 }
 
-const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
 /** The folded name as a pattern: its spaces any run of spaces, its quote marks any quote mark. */
 function namePattern(name: string): string {
   return questNpcFold(name)
     .split(' ')
-    .map((w) => escapeRe(w).replace(/'/g, "['`’´‘]"))
+    .map((w) => escapeRegExp(w).replace(/'/g, "['`’´‘]"))
     .join('\\s+')
 }
 

@@ -24,18 +24,24 @@ export function restoreLiteral(s: string): string {
   return s.replace(STAND_IN, (c) => LITERAL[c.charCodeAt(0) - PUA] ?? c)
 }
 
-/** The index just past the `}}` that closes the `{{` at `at`, or -1 when it never closes. */
-export function closeBraces(s: string, at: number): number {
+/** The index just past the `close` pair that closes the `open` pair at `at` (they nest), or -1
+ *  when it never closes. */
+function closePair(s: string, at: number, open: string, close: string): number {
   let depth = 0
   for (let i = at; i < s.length - 1; i++) {
     const two = s.slice(i, i + 2)
-    if (two === '{{') depth++
-    else if (two === '}}') depth--
+    if (two === open) depth++
+    else if (two === close) depth--
     else continue
     i++
     if (depth === 0) return i + 1
   }
   return -1
+}
+
+/** The index just past the `}}` that closes the `{{` at `at`, or -1 when it never closes. */
+export function closeBraces(s: string, at: number): number {
+  return closePair(s, at, '{{', '}}')
 }
 
 /** Every template expanded, innermost first; an unclosed `{{` is dropped, and so is a stray `}}`. */
@@ -59,16 +65,7 @@ export function expandTemplates(s: string): string {
 
 /** The index just past the `]]` that closes the `[[` at `at` (captions nest links), or -1. */
 function closeBrackets(s: string, at: number): number {
-  let depth = 0
-  for (let i = at; i < s.length - 1; i++) {
-    const two = s.slice(i, i + 2)
-    if (two === '[[') depth++
-    else if (two === ']]') depth--
-    else continue
-    i++
-    if (depth === 0) return i + 1
-  }
-  return -1
+  return closePair(s, at, '[[', ']]')
 }
 
 const MEDIA = /^\[\[\s*(?:file|image|media|category)\s*:/i

@@ -18,6 +18,7 @@ import { useLootHistory } from '../loot/useLootHistory'
 import { useCrawlStays } from '../../lib/lootedByYou'
 import type { PaneHiddenCounts } from './paneHidden'
 import { FilterChip } from '../../components/FilterChip'
+import { onOffStore } from './onOffStore'
 
 export const PLACE_MODE_KEY = 'eq.maps.placeMode'
 
@@ -58,31 +59,10 @@ function subscribe(listener: () => void): () => void {
 // and the Drops by mob list, each saying how many it hid, with a Show that turns it off.
 
 export const HIDE_JUNK_KEY = 'eq.maps.hideJunk'
-let junkChosen: boolean | null = null
-
-export function loadHideJunk(): boolean {
-  if (junkChosen !== null) return junkChosen
-  try {
-    return localStorage.getItem(HIDE_JUNK_KEY) !== '0'
-  } catch {
-    return true
-  }
-}
-
-export function saveHideJunk(on: boolean): void {
-  junkChosen = on
-  try {
-    if (on) localStorage.removeItem(HIDE_JUNK_KEY)
-    else localStorage.setItem(HIDE_JUNK_KEY, '0')
-  } catch {
-    // Storage refused: the choice still holds for this session.
-  }
-  for (const l of listeners) l()
-}
-
-export function useHideJunk(): boolean {
-  return useSyncExternalStore(subscribe, loadHideJunk)
-}
+const hideJunk = onOffStore(HIDE_JUNK_KEY, true, listeners)
+export const loadHideJunk = hideJunk.load
+export const saveHideJunk = hideJunk.save
+export const useHideJunk = hideJunk.use
 
 /** The pane's "Hide junk" chip. */
 export function HideJunkChip(): JSX.Element {
@@ -96,31 +76,10 @@ export function HideJunkChip(): JSX.Element {
 // Off by default (All), remembered in `eq.maps.namedOnly` (only on stored). Narrows the mob list and its pins.
 
 export const NAMED_ONLY_KEY = 'eq.maps.namedOnly'
-let namedChosen: boolean | null = null
-
-export function loadNamedOnly(): boolean {
-  if (namedChosen !== null) return namedChosen
-  try {
-    return localStorage.getItem(NAMED_ONLY_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-export function saveNamedOnly(on: boolean): void {
-  namedChosen = on
-  try {
-    if (on) localStorage.setItem(NAMED_ONLY_KEY, '1')
-    else localStorage.removeItem(NAMED_ONLY_KEY)
-  } catch {
-    // Storage refused: the choice still holds for this session.
-  }
-  for (const l of listeners) l()
-}
-
-export function useNamedOnly(): boolean {
-  return useSyncExternalStore(subscribe, loadNamedOnly)
-}
+const namedOnly = onOffStore(NAMED_ONLY_KEY, false, listeners)
+export const loadNamedOnly = namedOnly.load
+export const saveNamedOnly = namedOnly.save
+export const useNamedOnly = namedOnly.use
 
 /** The pane's "Named only" chip; its hover says how many common mobs it hides. */
 export function NamedOnlyChip(): JSX.Element {

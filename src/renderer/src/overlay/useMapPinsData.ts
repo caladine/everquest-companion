@@ -9,6 +9,7 @@ import { SLAYER_OVERLAY_KEY, parseSlayerOverlay, type SlayerOverlayPayload } fro
 import { CRAWL_KEY } from '@shared/crawlMode'
 import { PACK_PREFS_KEY, loadPackPrefs } from '../features/maps/useMapData'
 import { heldMapFor, mapLoading, type HeldMap } from './mapPinsNote'
+import { useSharedStorage } from './useSharedStorage'
 
 /** The slim placed-mob catalog from main, once; an empty list until it lands. */
 export function useMobPlaces(): MobEntry[] {
@@ -48,6 +49,8 @@ export function useOverlayMapData(zone: string | null): { data: MapData | null; 
       if (e.key === PACK_PREFS_KEY || e.key === null) setPrefsRaw(prefsKey())
     }
     window.addEventListener('storage', onStorage)
+    // A write between the first read and the line above fired no event here.
+    setPrefsRaw(prefsKey())
     return () => {
       window.removeEventListener('storage', onStorage)
     }
@@ -71,48 +74,17 @@ export function useOverlayMapData(zone: string | null): { data: MapData | null; 
   return { data: heldMapFor(held, zone), loading: mapLoading(held, zone) }
 }
 
-function readSlayer(): SlayerOverlayPayload | null {
-  try {
-    return parseSlayerOverlay(localStorage.getItem(SLAYER_OVERLAY_KEY))
-  } catch {
-    return null
-  }
-}
-
 /** The Achievements areas the main window last wrote, kept current through `storage` events. */
 export function useSlayerOverlay(): SlayerOverlayPayload | null {
-  const [payload, setPayload] = useState(readSlayer)
-  useEffect(() => {
-    const onStorage = (e: StorageEvent): void => {
-      if (e.key === SLAYER_OVERLAY_KEY || e.key === null) setPayload(readSlayer())
-    }
-    window.addEventListener('storage', onStorage)
-    return () => {
-      window.removeEventListener('storage', onStorage)
-    }
-  }, [])
-  return payload
+  return useSharedStorage(SLAYER_OVERLAY_KEY, parseSlayerOverlay, null)
 }
 
-function readCrawl(): boolean {
-  try {
-    return localStorage.getItem(CRAWL_KEY) === '1'
-  } catch {
-    return false
-  }
+/** The stored Crawl switch: on only when the Maps tab wrote '1'. Module-level, so useSharedStorage subscribes once. */
+function parseCrawl(raw: string | null): boolean {
+  return raw === '1'
 }
 
 /** The Maps tab's Crawl mode switch (shared storage), kept current through `storage` events. */
 export function useCrawlSetting(): boolean {
-  const [on, setOn] = useState(readCrawl)
-  useEffect(() => {
-    const onStorage = (e: StorageEvent): void => {
-      if (e.key === CRAWL_KEY || e.key === null) setOn(readCrawl())
-    }
-    window.addEventListener('storage', onStorage)
-    return () => {
-      window.removeEventListener('storage', onStorage)
-    }
-  }, [])
-  return on
+  return useSharedStorage(CRAWL_KEY, parseCrawl, false)
 }

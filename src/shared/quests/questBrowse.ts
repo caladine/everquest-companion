@@ -18,6 +18,7 @@
 // PINNED = FAVORITE (owner, 2026-12-04; questFavorites.ts): the star's stored list. "Favorites only" lists
 // the favorites alone.
 
+import { MONTHS } from '../months'
 import type { ClassAbbr } from '../classCombo'
 import { eraNow } from '../eraScope'
 import { EXPANSIONS } from '../expansions'
@@ -108,8 +109,6 @@ export function isEpicQuest(q: Pick<QuestEntry, 'name' | 'eraTag'>, detail: Ques
   if (q.eraTag !== undefined && /^epic(s|quests)$/i.test(q.eraTag.trim())) return true
   return /\bepic quest$/i.test(q.name.trim())
 }
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** The lock label of an out-of-era quest: the day its expansion opens ("Dec 8"), else "Out of era". */
 export function questLockLabel(eraTag: string | undefined, now: Date): string {

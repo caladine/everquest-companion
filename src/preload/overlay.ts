@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import { push, signal } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { CombatSnapshot, SnapshotOpts } from '../shared/combat'
 import type {
@@ -91,11 +92,7 @@ const overlayApi = {
   getCombatSnapshot: (opts: SnapshotOpts): Promise<CombatSnapshot> =>
     ipcRenderer.invoke(IPC.getCombatSnapshot, opts),
   /** Subscribe to the throttled combat-activity nudge for sub-second updates. */
-  onCombatActivity: (cb: () => void): (() => void) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(IPC.onCombatActivity, listener)
-    return () => ipcRenderer.removeListener(IPC.onCombatActivity, listener)
-  },
+  onCombatActivity: signal(IPC.onCombatActivity),
 
   // ---- module transport (Task #59: the 'events' overlay reads the eventFeed module) ----
   // The SAME hydrate-then-ride-deltas transport the main app uses, exposed here so an overlay
@@ -136,11 +133,7 @@ const overlayApi = {
    * a REBUILD — the registry discards what a historical fold accumulated (main/modules/registry.ts),
    * so a window that hydrated mid-fold rides increments that describe none of it.
    */
-  onCharacter: (cb: (c: CharacterRef | null) => void): (() => void) => {
-    const listener = (_e: unknown, c: CharacterRef | null): void => cb(c)
-    ipcRenderer.on(IPC.onCharacter, listener)
-    return () => ipcRenderer.removeListener(IPC.onCharacter, listener)
-  },
+  onCharacter: push<CharacterRef | null>(IPC.onCharacter),
   /** Item knowledge for the feed's hover card — cache-first in main, never rejects. */
   lookupItem: (name: string): Promise<ItemKnowledge> => ipcRenderer.invoke(IPC.itemsLookup, name),
   /** Mob knowledge for a CONSIDER row's hover card (Task #63) — same cache-first door. */
@@ -151,11 +144,7 @@ const overlayApi = {
   getSpellIconTable: (): Promise<SpellIconTable> => ipcRenderer.invoke(IPC.spellsIconTable),
   /** "The effective EverQuest folder changed": THE SAME MEMBER, NAME AND CHANNEL as the app bridge
    *  (preload/index.ts). The icon table is pulled again on it (another folder is another spells_us.txt). */
-  onEqConfigChanged: (cb: (c: EqConfig) => void): (() => void) => {
-    const listener = (_e: unknown, c: EqConfig): void => cb(c)
-    ipcRenderer.on(IPC.onEqConfigChanged, listener)
-    return () => ipcRenderer.removeListener(IPC.onEqConfigChanged, listener)
-  },
+  onEqConfigChanged: push<EqConfig>(IPC.onEqConfigChanged),
 
   /**
    * Read this kind's persisted overlay config (locked / bgAlpha / text scale / bounds / drill).
@@ -187,11 +176,7 @@ const overlayApi = {
    * window shows no chrome, so it has no stepper of its own and every change it obeys was made
    * somewhere else — Preferences, or another window's A+.
    */
-  onTextSize: (cb: (p: OverlayTextSizePrefs) => void): (() => void) => {
-    const listener = (_e: unknown, p: OverlayTextSizePrefs): void => cb(p)
-    ipcRenderer.on(IPC.onOverlayTextSize, listener)
-    return () => ipcRenderer.removeListener(IPC.onOverlayTextSize, listener)
-  },
+  onTextSize: push<OverlayTextSizePrefs>(IPC.onOverlayTextSize),
   /**
    * THE OVERLAYS' BACKGROUND TRANSPARENCY, which is not this window's config either (JOS-407).
    *
@@ -204,19 +189,11 @@ const overlayApi = {
   getBgAlpha: (): Promise<OverlayBgAlphaPrefs> => ipcRenderer.invoke(IPC.overlayBgAlphaGet),
   /** Main's push — and, as with the text size, the half without which a PINNED overlay could not
    *  follow anything: a locked window shows no chrome and has no slider of its own. */
-  onBgAlpha: (cb: (p: OverlayBgAlphaPrefs) => void): (() => void) => {
-    const listener = (_e: unknown, p: OverlayBgAlphaPrefs): void => cb(p)
-    ipcRenderer.on(IPC.onOverlayBgAlpha, listener)
-    return () => ipcRenderer.removeListener(IPC.onOverlayBgAlpha, listener)
-  },
+  onBgAlpha: push<OverlayBgAlphaPrefs>(IPC.onOverlayBgAlpha),
   /** Preferences > Expansions (shared/expansions.ts): an overlay's era verdicts follow the boxes as
    *  the main window's do (`lib/useMetInLog.ts useExpansionPrefsFeed`). */
   getExpansionPrefs: (): Promise<ExpansionPrefs> => ipcRenderer.invoke(IPC.expansionsGet),
-  onExpansionPrefs: (cb: (p: ExpansionPrefs) => void): (() => void) => {
-    const listener = (_e: unknown, p: ExpansionPrefs): void => cb(p)
-    ipcRenderer.on(IPC.onExpansions, listener)
-    return () => ipcRenderer.removeListener(IPC.onExpansions, listener)
-  },
+  onExpansionPrefs: push<ExpansionPrefs>(IPC.onExpansions),
   /** Subscribe to config changes pushed from main; ignores pushes for the other kind. */
   onConfig: (cb: (c: OverlayConfig) => void): (() => void) => {
     const listener = (_e: unknown, payload: { kind: OverlayKind; config: OverlayConfig }): void => {
@@ -240,11 +217,7 @@ const overlayApi = {
   /** "The user picked this fight." Fire-and-forget; main validates and fans out. */
   setFightSelection: (id: string): void => ipcRenderer.send(IPC.fightSelectionSet, id),
   /** Subscribe to selection changes made anywhere in the app. Payload {fightId}. */
-  onFightSelection: (cb: (s: { fightId: string }) => void): (() => void) => {
-    const listener = (_e: unknown, s: { fightId: string }): void => cb(s)
-    ipcRenderer.on(IPC.onFightSelection, listener)
-    return () => ipcRenderer.removeListener(IPC.onFightSelection, listener)
-  },
+  onFightSelection: push<{ fightId: string }>(IPC.onFightSelection),
 
   // ---- the app-wide SCOPE selection (JOS-332) ----
   // THE SAME THREE MEMBERS, UNDER THE SAME NAMES, as the main app's bridge (preload/windows.ts) —
@@ -259,11 +232,7 @@ const overlayApi = {
   /** "The user moved one of these knobs." A PARTIAL — the half you do not mention does not move. */
   setScopeSelection: (patch: Partial<ScopeSelection>): void => ipcRenderer.send(IPC.scopeSelectionSet, patch),
   /** Subscribe to scope changes made in ANY window. Payload is the whole selection. */
-  onScopeSelection: (cb: (s: ScopeSelection) => void): (() => void) => {
-    const listener = (_e: unknown, s: ScopeSelection): void => cb(s)
-    ipcRenderer.on(IPC.onScopeSelection, listener)
-    return () => ipcRenderer.removeListener(IPC.onScopeSelection, listener)
-  },
+  onScopeSelection: push<ScopeSelection>(IPC.onScopeSelection),
 
   // ---- the app-wide SESSION MARKS (JOS-436 store, JOS-322 seam) ----
   // THE SAME THREE MEMBERS, UNDER THE SAME NAMES, as the main app's bridge (preload/windows.ts) —
@@ -279,11 +248,7 @@ const overlayApi = {
    *  and the engine split share it. Resolves to the new mark list. */
   addSessionMark: (): Promise<number[]> => ipcRenderer.invoke(IPC.sessionMarkAdd),
   /** Subscribe to presses made in ANY window. Payload is the whole ascending list. */
-  onSessionMarks: (cb: (m: number[]) => void): (() => void) => {
-    const listener = (_e: unknown, m: number[]): void => cb(m)
-    ipcRenderer.on(IPC.onSessionMarks, listener)
-    return () => ipcRenderer.removeListener(IPC.onSessionMarks, listener)
-  },
+  onSessionMarks: push<number[]>(IPC.onSessionMarks),
 
   // ---- the buff/debuff TRACKING ALLOW-LIST (JOS-168) ----
   // TWO of the three members the app bridge carries (preload/buffAllow.ts), under the SAME names,
@@ -298,11 +263,7 @@ const overlayApi = {
   getBuffAllow: (): Promise<BuffAllowPrefs> => ipcRenderer.invoke(IPC.buffAllowGet),
   /** Subscribe to changes made in the app. Payload is the whole preference — this is what makes a
    *  box checked on the tab reach a window that is already on screen. */
-  onBuffAllow: (cb: (p: BuffAllowPrefs) => void): (() => void) => {
-    const listener = (_e: unknown, p: BuffAllowPrefs): void => cb(p)
-    ipcRenderer.on(IPC.onBuffAllow, listener)
-    return () => ipcRenderer.removeListener(IPC.onBuffAllow, listener)
-  },
+  onBuffAllow: push<BuffAllowPrefs>(IPC.onBuffAllow),
   // ---- where each checked buff was last cast (owner 2026-12-17; shared/buffCastOn.ts) ----
   // Not a preference: a fact this window reads off the landings it draws, so it is the one that
   // notes it. Main files it under the tailed character.
@@ -311,11 +272,7 @@ const overlayApi = {
   /** Newer casts seen landing; returns the stored memory. */
   noteBuffCastOn: (notes: CastOnMap): Promise<CastOnMap> => ipcRenderer.invoke(IPC.buffCastOnNote, notes),
   /** The memory changed (a note from this window, after main stored it). */
-  onBuffCastOn: (cb: (m: CastOnMap) => void): (() => void) => {
-    const listener = (_e: unknown, m: CastOnMap): void => cb(m)
-    ipcRenderer.on(IPC.onBuffCastOn, listener)
-    return () => ipcRenderer.removeListener(IPC.onBuffCastOn, listener)
-  },
+  onBuffCastOn: push<CastOnMap>(IPC.onBuffCastOn),
 
   /** Set locked (click-through) vs interactive for this kind. Persisted + applied to the window. */
   setLocked: (locked: boolean): void => ipcRenderer.send(IPC.overlaySetLocked, KIND, locked),
@@ -341,11 +298,7 @@ const overlayApi = {
    * Receive-only and payload-free by design: the renderer treats it exactly as it treats a real
    * leave (renderer/overlay/pointerExit.ts), so nothing new can be asked of this window over it.
    */
-  onPointerExit: (cb: () => void): (() => void) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(IPC.onOverlayPointerExit, listener)
-    return () => ipcRenderer.removeListener(IPC.onOverlayPointerExit, listener)
-  },
+  onPointerExit: signal(IPC.onOverlayPointerExit),
 
   /**
    * "THE CURSOR IS (NOT) OVER SOMETHING OF YOURS THAT WANTS IT" (JOS-370) — what a locked overlay
@@ -478,21 +431,13 @@ const overlayApi = {
     ipcRenderer.send(IPC.overlaySetMarkZones, KIND, rects, hidden),
   /** Is the in-game map open? Starts main's watch of the game's UI file; null until it knows. */
   getGameMapShown: (): Promise<boolean | null> => ipcRenderer.invoke(IPC.mapsGameMapShown),
-  onGameMapShown: (cb: (shown: boolean | null) => void): (() => void) => {
-    const listener = (_e: Electron.IpcRendererEvent, shown: boolean | null): void => cb(shown)
-    ipcRenderer.on(IPC.onGameMapShown, listener)
-    return () => ipcRenderer.removeListener(IPC.onGameMapShown, listener)
-  },
+  onGameMapShown: push<boolean | null>(IPC.onGameMapShown),
 
   /** What the app is waiting on (fork #9): the same status the main window is pushed, so an overlay
    *  can say why its numbers are not there. Read once on mount, after subscribing below. No Try
    *  again here: an overlay does not act on the engine. */
   logReadReport: (): Promise<LogReadReport> => ipcRenderer.invoke(IPC.logReadReport),
-  onLogReadReport: (cb: (report: LogReadReport) => void): (() => void) => {
-    const listener = (_e: Electron.IpcRendererEvent, report: LogReadReport): void => cb(report)
-    ipcRenderer.on(IPC.onLogReadReport, listener)
-    return () => ipcRenderer.removeListener(IPC.onLogReadReport, listener)
-  },
+  onLogReadReport: push<LogReadReport>(IPC.onLogReadReport),
 
   /** The Zone & loot overlay's calls (preload/zoneLoot.ts). */
   ...zoneLootBridge,

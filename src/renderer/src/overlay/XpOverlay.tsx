@@ -68,7 +68,8 @@
 //
 // MUI-FREE, plain divs and inline styles, like every file in this bundle.
 
-import { type JSX, useEffect, useMemo, useRef, useState } from 'react'
+import { type JSX, useMemo, useRef } from 'react'
+import { useTicker } from '../lib/useSecondsClock'
 import type {
   CharacterSnap,
   LootEvent,
@@ -155,16 +156,7 @@ export function useOverlayProgression(enabled = true): ProgressionSnap {
 /** A slow local clock, so a slice that ends at the live edge keeps re-reading while nothing
  *  arrives. It asks main for nothing — the fold is over state this window already holds. */
 export function useSlowClock(): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const id = setInterval(() => {
-      setNow(Date.now())
-    }, TICK_MS)
-    return () => {
-      clearInterval(id)
-    }
-  }, [])
-  return now
+  return useTicker(TICK_MS, true, false)
 }
 
 /** One printed row: label · number · unit, with the dim detail pushed to the right edge.

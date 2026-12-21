@@ -16,6 +16,7 @@
 // wins on a line it labelled (READER.md tells story from advice since 2026-12-04): `role: 'story'` drops the
 // whole line, `role: 'advice'` keeps the whole line as its note, unsifted.
 
+import { escapeRegExp } from '../regex'
 import { stepNodeKind } from './questTemplate'
 import { restates, storyCover, withoutStory } from './questStoryNote'
 import type { StoryCover } from './questStoryNote'
@@ -254,7 +255,6 @@ export function questNodeReads(n: { kind: string; text?: string }): string | und
   return n.kind === 'other' && n.text !== undefined ? questReadItem(n.text) : undefined
 }
 
-const escaped = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** "must", "required", "in order to progress": the line itself says the read is needed. */
 const READ_NEEDED = /\b(?:must|required|needed|in order to)\b/i
 
@@ -263,7 +263,7 @@ const READ_NEEDED = /\b(?:must|required|needed|in order to)\b/i
  *  must right-click the soul in order to progress the quest"). Clicking it changes the item the next NPC takes. */
 export function questReadRequired(s: Pick<QuestStep, 'text' | 'order'>, item: string, steps: readonly Pick<QuestStep, 'text' | 'order' | 'gives'>[]): boolean {
   if (READ_NEEDED.test(s.text)) return true
-  const clicked = new RegExp(`\\b(?:right[- ]?)?clicked\\s+(?:the\\s+)?${escaped(item)}`, 'i')
+  const clicked = new RegExp(`\\b(?:right[- ]?)?clicked\\s+(?:the\\s+)?${escapeRegExp(item)}`, 'i')
   return steps.some((t) => t.order > s.order && (t.gives ?? []).some((g) => g.item.toLowerCase() === item.toLowerCase()) && clicked.test(t.text))
 }
 

@@ -17,6 +17,7 @@
 //     catches, so the named rows need not add up to 100%.
 //   - Nothing here forecasts: every number is a count of lines or a ratio of two such counts.
 
+import { plural } from './plural'
 import {
   fishingRate,
   forageRate,
@@ -48,8 +49,6 @@ export interface GatherItemLine {
   /** "54%", or "under 1%" for a part that rounds to nothing. */
   share: string
 }
-
-const plural = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`
 
 /** A ratio as a whole percent; '' when there is nothing to divide by. */
 export function gatherPercent(rate: number | null): string {
