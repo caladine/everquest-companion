@@ -264,6 +264,15 @@ disagree, RULES.md wins; fix this file.
     Any change to an engine `.rs` file also runs `tests/rustFactoring.test.mts` (or `npm run
     check:rust-factoring`, which names each violation), added files or not: a file or function
     that only grew crosses the bar too (2026-12-05: five merged branches left it red with 16).
+  - **Never game the factoring bars** (owner, 2026-12-21: "they just split up a class into many
+    classes and complicate a 450 line file", "pack crap onto a single line"). The bars (400 code
+    lines a file, 100 a function, complexity 12, eslint's twins) are a prompt to look, not a
+    target. Fix a breach only with a change that reads better on its own: dead code removed, a
+    real duplicate merged, a helper with one clear job. Never by packing statements onto one line,
+    dropping braces or names to save lines, or splitting a cohesive file or function into pieces
+    that only make sense together. When the honest shape is over the bar, leave it over and widen
+    its entry in `engine/factoring-baseline.json` (or the eslint override) by hand, with the reason,
+    and tell the owner in the report.
   - **No checks added at merge time** (owner, 2026-12-14: "we do not want to move problems up to
     the merge time, we merge all the time"). Problems a merge brings in are found by
     the release gate (`release-gate.sh`), which is fast enough to run in the background at any
