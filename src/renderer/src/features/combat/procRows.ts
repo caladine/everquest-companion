@@ -21,6 +21,7 @@
 // decide absence — absence is the engine's decision, read off the undefined field. So a drift
 // here misstates a sentence; it can never manufacture or suppress a number.
 
+import { plural } from '../../../../shared/plural'
 import { formatCpm, formatPpm } from '../../lib/formatRate'
 import { ORIGIN_COLOR } from './markerStyle'
 import type { ProcsView } from '@shared/combat'
@@ -49,10 +50,6 @@ export interface RateCell {
   absent: boolean
   /** The hover. For an absence it names the floor AND how short this selection is. */
   hint: string
-}
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`
 }
 
 /**

@@ -11,9 +11,10 @@
 // the wiki asks for fewer batches an hour, and longer when the wiki's hour is already full.
 
 import type { DropObsKeptItem, DropObsStatus } from '@shared/dropObs'
+import { fmtCount } from '../../../../shared/fmtCount'
 import { formatAge } from '../../lib/formatDate'
 
-export const fmtCount = (n: number): string => n.toLocaleString('en-US')
+export { fmtCount }
 
 const plural = (n: number, one: string, many: string): string => `${fmtCount(n)} ${n === 1 ? one : many}`
 

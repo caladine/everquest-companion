@@ -12,6 +12,7 @@
 // wrapped list (the first `QUEST_LOWERS_TOP`, then "Show all N", the Foraging tile's top-N pattern), and
 // the "At some step" lines are their own list under one label. The header counts what the body shows.
 
+import { plural } from '../plural'
 import { factionNameKey } from '../outputs/factions'
 import type { QuestGraph } from './questGraphTypes'
 import type { QuestConflict } from './questPlan'
@@ -27,8 +28,6 @@ export interface QuestOrderFold {
   /** the line: "4 notes · do A and B before C · 1 loss to budget" */
   text: string
 }
-
-const plural = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`
 
 /** The "Order matters" fold's line over the plan's conflicts; `name` turns a page into its quest name. */
 export function questOrderFold(conflicts: readonly QuestConflict[], name: (page: string) => string): QuestOrderFold {

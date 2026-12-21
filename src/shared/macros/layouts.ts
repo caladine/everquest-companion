@@ -3,6 +3,7 @@
 // first time the tab sees the character, and never shared. Every other set is a saved layout.
 // Pure and immutable, like library.ts.
 
+import { plural } from '../plural'
 import { FIRST_EDITABLE_PAGE } from './limits'
 import { importGameMacros, systemMint } from './library'
 import { addSet, chooseSet, chosenSet, filledCount, findSet, renameSet, setFromGameMacros } from './sets'
@@ -88,10 +89,6 @@ export function ensureCharacterLayouts(
     if (macros.length > 0) report.characters.push(label)
   }
   return { library: next, report }
-}
-
-function plural(n: number, one: string): string {
-  return n === 1 ? `1 ${one}` : `${String(n)} ${one}s`
 }
 
 /** The one line said when something was brought in; null when nothing was. */

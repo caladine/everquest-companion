@@ -9,6 +9,7 @@
 // as the page's table writes it (`| Name || Ranks || Cost || Description`). A correction the page
 // already holds is no row (the wiki marks Valiant and Abyssal Steed removed already).
 
+import { plural } from './plural'
 import type { GapKind, GapRow } from './gaps'
 import { AA_TABLE, type AaSection, type AaTableRow } from './aaTable.generated'
 import { AA_CORRECTIONS, correctionAgrees, correctionTarget, withCorrection, type AaCorrection, type AaField, type AaRow, type AaSource } from './aaOfficial'
@@ -55,7 +56,6 @@ interface Acc {
   line?: string
 }
 
-const plural = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? '' : 's'}`
 const day = (ts: number): string => stamp(ts).slice(0, 10)
 
 /** A log instant as the log prints it, local time. */

@@ -2,6 +2,7 @@
 // +2 -> +3, 2 from +3 -> +4, 4 from +4 -> +5"): the points it takes, the grade used and how many, and what the player
 // holds of it. The grade is a button: every grade that works on the step, with its own count.
 
+import { fmtCount } from '../../../../../shared/fmtCount'
 import { useState, type JSX, type ReactNode } from 'react'
 import { Button, Menu, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
@@ -12,7 +13,6 @@ import { FilterChip } from '../../../components/FilterChip'
 import { FamilyToggle } from './MoteHoldings'
 import { setMoteCalc, useMoteCalc, useMoteFeed } from './moteStore'
 
-const num = (n: number): string => n.toLocaleString('en-US')
 const COUNT_SX = { fontSize: 22, fontWeight: 700, lineHeight: 1.2, color: 'primary.main', fontVariantNumeric: 'tabular-nums' } as const
 
 function Note({ children, tone = 'text.secondary' }: { children: ReactNode; tone?: string }): JSX.Element {
@@ -50,7 +50,7 @@ function GradePick({ table, q, step }: { table: MoteTable; q: MoteQuery; step: M
         {works.map((g) => (
           <MenuItem key={g} selected={g === step.grade} onClick={() => pick(g)} dense data-testid="mote-grade-choice" sx={{ justifyContent: 'space-between', gap: 3 }}>
             <span>{MOTE_GRADES[g]}</span>
-            <b>{num(countWith(table, q, step, g))}</b>
+            <b>{fmtCount(countWith(table, q, step, g))}</b>
           </MenuItem>
         ))}
       </Menu>
@@ -61,7 +61,7 @@ function GradePick({ table, q, step }: { table: MoteTable; q: MoteQuery; step: M
 /** What a mote row says under its grade. */
 function stepNotes(q: MoteQuery, r: MoteStep, held: StepHeld | null): string[] {
   const out = [`${plural(r.each, 'point')} each, ${OR_VOID}`]
-  if (r.covered > 0) out.push(`Spare copies cover ${num(r.covered)} of the points.`)
+  if (r.covered > 0) out.push(`Spare copies cover ${fmtCount(r.covered)} of the points.`)
   if (held !== null) out.push(...heldNotes(r, held))
   if (!q.item && q.fam === 'm' && r.grade === 1) out.push('The wiki gives Minor two values on a spell, 1 and 2: 1 is counted here.')
   if (q.item && q.fam === 'm' && r.grade > CONDENSE_TOP) out.push(`Condensing stops at Ascendant, and two players' logs never show an Infinite dropping: use spare copies or a ${VOID_STEP}.`)
@@ -79,15 +79,15 @@ function MoteCells({ table, q, r, held }: { table: MoteTable; q: MoteQuery; r: M
         ))}
       </TableCell>
       <TableCell align="right" data-testid={`mote-count-${String(r.from)}`} sx={COUNT_SX}>
-        {num(r.count)}
+        {fmtCount(r.count)}
       </TableCell>
       <TableCell align="right" data-testid={`mote-have-${String(r.from)}`} sx={{ whiteSpace: 'nowrap' }}>
         {held === null ? (
           <Note>not read</Note>
         ) : (
           <>
-            {num(held.have)}
-            <Note tone={held.short > 0 ? 'error.main' : 'success.main'}>{held.short > 0 ? `short ${num(held.short)}` : 'enough'}</Note>
+            {fmtCount(held.have)}
+            <Note tone={held.short > 0 ? 'error.main' : 'success.main'}>{held.short > 0 ? `short ${fmtCount(held.short)}` : 'enough'}</Note>
           </>
         )}
       </TableCell>

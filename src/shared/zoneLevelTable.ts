@@ -30,6 +30,7 @@
 // changes the committed bytes (only a data refresh does).
 // PURE: no React, node-tested (tests/zoneLevelTable.test.mts).
 
+import { plural } from './plural'
 import DATA from './zoneLevelTable.json'
 import { currentEra } from './eraScope'
 import { eraRank, type Era } from './planner/era'
@@ -430,8 +431,6 @@ export function rankLevelTable(
   else rows.sort((a, b) => b.score - a.score || b.good - a.good || (b.z.band?.n ?? 0) - (a.z.band?.n ?? 0))
   return { rows, leftOut }
 }
-
-const plural = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? '' : 's'}`
 
 /** Where the level sits against the row's range, in words. */
 function rangeWords(row: TableRow, level: number): string {

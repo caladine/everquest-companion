@@ -23,6 +23,7 @@
 //   - Past 200 is counted from the levels the log last stated, tradeskill by tradeskill. Whether a
 //     given one may pass 200 is the wiki's sentence, quoted, not worked out here.
 
+import { plural } from './plural'
 import type { AASpendLike } from './aa'
 import { aaLedger } from './aaLedger'
 import type { SkillRow } from './skills'
@@ -169,8 +170,6 @@ export function boughtOf(purchases: AaPurchases, name: string): AaBought | null 
 export function craftingMasteryRank(spends: readonly AASpendLike[] | null | undefined): number {
   return spends ? (boughtOf(aaPurchases(spends), 'Crafting Mastery')?.top ?? 0) : 0
 }
-
-const plural = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`
 
 /** `2, 4 and 6`. */
 function wordList(parts: readonly (string | number)[]): string {
