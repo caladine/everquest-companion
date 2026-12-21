@@ -137,9 +137,10 @@ pub trait Knowledge: Send + Sync {
     fn identity_keys(&self, mob: &str) -> Vec<String>;
 
     /// What the gaps module checks names against beyond the lookups — see [`GapIndex`]. Defaulted
-    /// empty, so a test corpus need not list any.
-    fn gap_index(&self) -> GapIndex {
-        GapIndex::default()
+    /// empty, so a test corpus need not list any. Shared rather than copied: a corpus builds it once
+    /// and every module that asks reads the same one.
+    fn gap_index(&self) -> std::sync::Arc<GapIndex> {
+        std::sync::Arc::new(GapIndex::default())
     }
 
     /// "What does this thing drop", joined with what you have looted off it. Never fails.

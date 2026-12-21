@@ -131,7 +131,7 @@ fn split_log_name(file_name: &str) -> Option<(String, String)> {
 /// Truncated rather than rounded, to equal the app's `Math.floor(mtimeMs)`: Node reports the same
 /// NTFS stamp as a float with sub-millisecond digits and the schema field is an integer. Every
 /// failure answers `None` rather than `0` — see `world::mtime_ms`.
-fn mtime_ms(meta: &std::fs::Metadata) -> Option<i64> {
+pub(crate) fn mtime_ms(meta: &std::fs::Metadata) -> Option<i64> {
     let since = meta
         .modified()
         .ok()?

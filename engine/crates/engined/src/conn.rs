@@ -117,7 +117,8 @@ impl Server {
                 Err(e) => return Some(format!("{e}")),
             };
 
-            let outcome = match serde_json::from_value::<ClientMessage>(raw.clone()) {
+            // Decoded from a borrow: the frame is still needed whole when it is not a message.
+            let outcome = match <ClientMessage as serde::Deserialize>::deserialize(&raw) {
                 Ok(message) => session.dispatch(&self.world, message),
                 Err(_) => match ops::classify(&raw) {
                     Unreadable::Uncorrelatable => {

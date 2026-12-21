@@ -80,7 +80,7 @@ pub struct Corpus {
     /// See [`mobs::imageless_keys`].
     imageless_mobs: OnceLock<HashSet<String>>,
     /// The gaps module's index, built once; see [`Knowledge::gap_index`] below.
-    gap_index: OnceLock<fold::knowledge::GapIndex>,
+    gap_index: OnceLock<Arc<fold::knowledge::GapIndex>>,
     /// Every corpus's names case-folded once, for `search`.
     search_index: OnceLock<search::SearchIndex>,
     /// Item and scroll names as trade chat spells them. See [`Corpus::offered_scrolls`].
@@ -253,12 +253,16 @@ impl Knowledge for Corpus {
         self.mob_index().identity(mob.trim()).keys
     }
 
-    /// Built once per corpus and handed out as a copy, since the trait returns it by value: two
-    /// modules ask at every attach, and each used to rebuild it off the corpora.
-    fn gap_index(&self) -> fold::knowledge::GapIndex {
-        self.gap_index
-            .get_or_init(|| gap_index::build(self.items(), self.mob_index(), self.quests()))
-            .clone()
+    /// Built once per corpus and shared: two modules ask at every attach, and each used to rebuild
+    /// it off the corpora, then to take a deep copy of it.
+    fn gap_index(&self) -> Arc<fold::knowledge::GapIndex> {
+        Arc::clone(self.gap_index.get_or_init(|| {
+            Arc::new(gap_index::build(
+                self.items(),
+                self.mob_index(),
+                self.quests(),
+            ))
+        }))
     }
 
     /// The catalog, then the overlay, then a miss; the local half merged on top of whichever

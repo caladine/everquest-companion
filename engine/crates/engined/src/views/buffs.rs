@@ -17,7 +17,7 @@ use protocol::generated::Cells;
 use fold::modules::buffs::BuffsModule;
 use fold::modules::buffs_view::ActiveBuff;
 
-use super::{Field, Order, SourceDef, SourceRow};
+use super::{optional, text_or_missing, Field, Order, SourceDef, SourceRow};
 
 /// The registry entry. See [`super::SourceDef`].
 pub const ACTIVE: SourceDef = SourceDef {
@@ -135,14 +135,6 @@ pub(super) fn word<T: serde::Serialize>(value: &T) -> String {
 /// A boolean as a queryable word — see the `self` field above.
 pub(super) fn yes_no(value: bool) -> String {
     if value { "true" } else { "false" }.to_owned()
-}
-
-fn optional(value: Option<&str>) -> Cell {
-    value.map_or_else(Cell::null, Cell::text)
-}
-
-fn text_or_missing(value: Option<&str>) -> Field {
-    value.map_or(Field::Missing, |v| Field::Text(v.to_owned()))
 }
 
 #[cfg(test)]

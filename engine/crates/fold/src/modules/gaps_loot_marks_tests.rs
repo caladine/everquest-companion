@@ -43,11 +43,11 @@ impl Knowledge for Corpus {
     fn take_misses(&self) -> Vec<Miss> {
         Vec::new()
     }
-    fn gap_index(&self) -> GapIndex {
-        GapIndex {
+    fn gap_index(&self) -> Arc<GapIndex> {
+        Arc::new(GapIndex {
             item_pages: vec![("bone chips".into(), "Bone Chips".into())],
             ..GapIndex::default()
-        }
+        })
     }
 }
 

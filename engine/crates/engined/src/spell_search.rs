@@ -171,6 +171,22 @@ fn word(names: &CategoryNames, id: Option<u32>) -> Option<String> {
 
 /// Search the client's table.
 ///
+/// File one row's category, and its subcategory if it has one, into the facet accumulator. Found by
+/// reference first: a category or subcategory already filed copies nothing.
+fn file_facet(
+    facets: &mut BTreeMap<String, std::collections::BTreeSet<String>>,
+    cat: &str,
+    sub: Option<&str>,
+) {
+    let entry = match facets.get_mut(cat) {
+        Some(entry) => entry,
+        None => facets.entry(cat.to_owned()).or_default(),
+    };
+    if let Some(sub) = sub.filter(|s| !entry.contains(*s)) {
+        entry.insert(sub.to_owned());
+    }
+}
+
 /// The order is total: every sort ends in the canon key, which is unique because it is what the
 /// table is keyed by. That term is load-bearing — the corpus is a `HashMap` with randomised
 /// iteration, so a sort ending at `level` would order the same query's rows differently every call.
@@ -213,10 +229,7 @@ pub fn search(table: &SpellTable, names: &CategoryNames, query: &Query) -> Found
 
         // The facets are accumulated after the class and text scope and BEFORE the category filter.
         if let Some(cat) = category.as_deref() {
-            let entry = facets.entry(cat.to_owned()).or_default();
-            if let Some(sub) = subcategory.as_deref() {
-                entry.insert(sub.to_owned());
-            }
+            file_facet(&mut facets, cat, subcategory.as_deref());
         }
 
         if let Some(want) = query.category {
@@ -248,12 +261,9 @@ pub fn search(table: &SpellTable, names: &CategoryNames, query: &Query) -> Found
         Sort::Level => matched.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(b.1))),
         // Alphabetical by the name a reader sees, then by key: names are not unique across keys, so
         // the second term is load-bearing here too.
-        Sort::Name => matched.sort_by(|a, b| {
-            a.2.name
-                .to_lowercase()
-                .cmp(&b.2.name.to_lowercase())
-                .then_with(|| a.1.cmp(b.1))
-        }),
+        // Each name lowercased once rather than at every comparison; the key is unique, so the
+        // order is the same total order.
+        Sort::Name => matched.sort_by_cached_key(|m| (m.2.name.to_lowercase(), m.1)),
     }
 
     let total = matched.len();

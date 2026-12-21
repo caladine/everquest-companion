@@ -222,25 +222,25 @@ pub fn search(corpus: &[serde_json::Value], query: &str, limit: usize) -> Vec<Hi
     if terms.is_empty() {
         return Vec::new();
     }
-    let mut hits: Vec<Hit> = corpus
+    // Ranked by reference; only the `limit` summaries returned are copied.
+    let mut hits: Vec<(&serde_json::Value, f64)> = corpus
         .iter()
-        .filter_map(|summary| {
-            let score = score_query(&terms, &haystack(summary))?;
-            Some(Hit {
-                summary: summary.clone(),
-                score,
-            })
-        })
+        .filter_map(|summary| Some((summary, score_query(&terms, &haystack(summary))?)))
         .collect();
-    hits.sort_by(|a, b| {
-        b.score
-            .partial_cmp(&a.score)
+    hits.sort_by(|(a, a_score), (b, b_score)| {
+        b_score
+            .partial_cmp(a_score)
             .unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| start_ts(&b.summary).cmp(&start_ts(&a.summary)))
-            .then_with(|| id_of(&a.summary).cmp(id_of(&b.summary)))
+            .then_with(|| start_ts(b).cmp(&start_ts(a)))
+            .then_with(|| id_of(a).cmp(id_of(b)))
     });
     hits.truncate(limit);
-    hits
+    hits.into_iter()
+        .map(|(summary, score)| Hit {
+            summary: summary.clone(),
+            score,
+        })
+        .collect()
 }
 
 /// The tokens one summary is matched against: the name, plus the zone when it has one.

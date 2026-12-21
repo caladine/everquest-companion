@@ -32,7 +32,7 @@ use eqlog::{spelldb, Clock};
 
 use super::resume::Folded;
 use super::{
-    answer_asks, answer_writes, character_of, pct_of, Ask, Cadence, Event, EventSink, Serving,
+    answer_asks, answer_writes, character_of, fold_line, pct_of, Ask, Cadence, EventSink, Serving,
     Write, SCAN_READ_BYTES,
 };
 use crate::spawn::DIAGNOSTIC_PREFIX;
@@ -272,16 +272,7 @@ pub(super) fn scan(s: Scan<'_>) -> io::Result<Option<(TailCore, Folded)>> {
                 break;
             };
             let parser = if i == 0 { s.live } else { &parsers[i - 1] };
-            if parser.parse_event(&line, *s.seq, s.ev) {
-                let (json, payload) = s.ev.done();
-                s.sink.event(&Event {
-                    json,
-                    payload,
-                    seq: *s.seq,
-                    live: false,
-                });
-                *s.seq += 1;
-            }
+            fold_line(parser, &mut *s.ev, &mut *s.sink, &mut *s.seq, &line, false);
         }
         if !s.world.owns(s.generation) {
             return Ok(None);

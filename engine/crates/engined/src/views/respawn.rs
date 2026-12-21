@@ -20,7 +20,7 @@ use protocol::generated::Cells;
 
 use fold::modules::respawn::{RespawnModule, RespawnRow};
 
-use super::{Field, Order, SourceDef, SourceRow};
+use super::{optional, Field, Order, SourceDef, SourceRow};
 
 /// The registry entry. See [`super::SourceDef`].
 pub const WATCHES: SourceDef = SourceDef {
@@ -118,10 +118,6 @@ fn cells(row: &RespawnRow, order: i64) -> Cells {
     cells.insert("wikiPage".to_owned(), optional(row.wiki_page.as_deref()));
     cells.insert("order".to_owned(), Cell::int(order));
     Cells(cells)
-}
-
-fn optional(value: Option<&str>) -> Cell {
-    value.map_or_else(Cell::null, Cell::text)
 }
 
 #[cfg(test)]

@@ -94,6 +94,30 @@ pub struct Event<'a> {
     pub live: bool,
 }
 
+/// Parse one line and hand it to `sink` as event `seq`, advancing `seq` when the line was an event.
+/// The one spelling the scan, the stitched history, the verify pass and the live tail share; generic
+/// over the sink so a concrete one keeps its static dispatch.
+#[inline]
+pub(crate) fn fold_line<S: EventSink + ?Sized>(
+    parser: &Parser,
+    ev: &mut Ev,
+    sink: &mut S,
+    seq: &mut i64,
+    line: &str,
+    live: bool,
+) {
+    if parser.parse_event(line, *seq, ev) {
+        let (json, payload) = ev.done();
+        sink.event(&Event {
+            json,
+            payload,
+            seq: *seq,
+            live,
+        });
+        *seq += 1;
+    }
+}
+
 /// Where ingest ends. The fold seam: one trait, events in, state out.
 ///
 /// The fold registry implements this in `crate::foldsink` (the orphan rule requires the impl to
@@ -1037,16 +1061,7 @@ fn run(world: &World, generation: u64, attach: &Attach, sinks: &SinkFactory) -> 
             break;
         }
         core.consume(&buf[..got], |line| {
-            if parser.parse_event(line, seq, &mut ev) {
-                let (json, payload) = ev.done();
-                sink.event(&Event {
-                    json,
-                    payload,
-                    seq,
-                    live: false,
-                });
-                seq += 1;
-            }
+            fold_line(&parser, &mut ev, &mut *sink, &mut seq, line, false);
         });
         // The slice boundary, where every one of this loop's outward-facing acts happens: the
         // generation poll, at most one progress frame per cadence, and whatever was asked for while
@@ -1101,16 +1116,7 @@ fn run(world: &World, generation: u64, attach: &Attach, sinks: &SinkFactory) -> 
         let mut lines = 0;
         let polled = tail.poll(|line| {
             lines += 1;
-            if parser.parse_event(line, seq, &mut ev) {
-                let (json, payload) = ev.done();
-                sink.event(&Event {
-                    json,
-                    payload,
-                    seq,
-                    live: LIVE,
-                });
-                seq += 1;
-            }
+            fold_line(&parser, &mut ev, &mut *sink, &mut seq, line, LIVE);
         });
         // When the fold produced what the next frame will report. Read once, at the end of the
         // drain that produced it — the origin of the fold-to-frame measurement, and the one number
