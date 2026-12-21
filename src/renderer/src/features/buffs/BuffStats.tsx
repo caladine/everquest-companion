@@ -51,6 +51,8 @@ import { buffStatRows, type KeyedBuffStat } from '@shared/buffStatRows'
 import { classAccent, estimateChipLabel, estimateText, estimatorSourceTitle, statCells } from './format'
 import { BuffDurationDialog } from './BuffDurationDialog'
 import { BuffAllowCheck } from './BuffAllowCheck'
+import SpellIcon from '../spells/SpellIcon'
+import { useSpellIconOf } from '../spells/useSpellIconOf'
 import { useBuffAllow } from './useBuffAllow'
 import { useWindowedRows, type WindowedRows } from '../../lib/useWindowedRows'
 import { characterEpoch, heldNow, holdFor, type Held } from '../../lib/characterEpoch'
@@ -137,7 +139,7 @@ const ROW_SX = { height: STAT_ROW_HEIGHT, '& td': { py: 0, whiteSpace: 'nowrap' 
 /** One stats row. Everything not stated by a source renders as '—', never as a zero. Memoized on
  *  its stat object: the snapshot rebuilds only the rows that moved, and a search or a scroll
  *  must not redraw every row it keeps. */
-const StatsRow = memo(function StatsRow({ k, s, withBoxes, onEdit }: { k: string; s: BuffStat; withBoxes: boolean; onEdit: OnEdit }): JSX.Element {
+const StatsRow = memo(function StatsRow({ k, s, iconId, withBoxes, onEdit }: { k: string; s: BuffStat; iconId: number | undefined; withBoxes: boolean; onEdit: OnEdit }): JSX.Element {
   const est = rowEstimate(s)
   const cells = statCells(s)
   return (
@@ -151,7 +153,12 @@ const StatsRow = memo(function StatsRow({ k, s, withBoxes, onEdit }: { k: string
           <BuffAllowCheck spell={s.spell} dense />
         </TableCell>
       ) : null}
-      <TableCell>{s.spell}</TableCell>
+      <TableCell>
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+          <SpellIcon iconId={iconId} />
+          <span>{s.spell}</span>
+        </Stack>
+      </TableCell>
       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
         <EstimateCell ms={est.ms} src={est.src} />
         <IconButton
@@ -199,6 +206,7 @@ function PadRow({ height, colSpan }: { height: number; colSpan: number }): JSX.E
 /** The dense per-spell stats table for ONE class, sorted by sample count; `win` is its slice. */
 function StatsTable({ rows, withBoxes, onEdit, win, sort }: { rows: KeyedBuffStat[]; withBoxes: boolean; onEdit: OnEdit; win: WindowedRows; sort: ColumnSortState<StatCol> }): JSX.Element {
   const colSpan = withBoxes ? 7 : 6
+  const iconOf = useSpellIconOf()
   const head = (col: StatCol, text: string, right = true): JSX.Element => (
     <SortHeadCell col={col} state={sort} align={right ? 'right' : undefined} padding={col === 'on' ? 'checkbox' : undefined} testid={`buff-stats-sort-${col}`}>
       {text}
@@ -220,7 +228,7 @@ function StatsTable({ rows, withBoxes, onEdit, win, sort }: { rows: KeyedBuffSta
       <TableBody>
         <PadRow height={win.topPad} colSpan={colSpan} />
         {rows.slice(win.start, win.end).map(({ key, s }) => (
-          <StatsRow key={key} k={key} s={s} withBoxes={withBoxes} onEdit={onEdit} />
+          <StatsRow key={key} k={key} s={s} iconId={iconOf(s.spell)} withBoxes={withBoxes} onEdit={onEdit} />
         ))}
         <PadRow height={win.bottomPad} colSpan={colSpan} />
       </TableBody>

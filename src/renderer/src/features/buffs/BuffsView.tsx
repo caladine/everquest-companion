@@ -22,6 +22,7 @@ import { BuffOverlayOptions } from './BuffOverlayOptions'
 import { UnknownSourceSwitch } from './UnknownSourceSwitch'
 import type { View } from '../../appViews'
 import { setSpellSetsView } from '../spells/spellSetsViewPicks'
+import { useSpellIconOf } from '../spells/useSpellIconOf'
 
 // Stable empty reference so hooks don't churn before hydration.
 const EMPTY_BUFFS: BuffsSnap = { active: [], stats: {} }
@@ -88,6 +89,7 @@ function ActiveGroup({
   buffs: ActiveBuff[]
   now: number
 }): JSX.Element {
+  const iconOf = useSpellIconOf()
   return (
     <Box>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
@@ -108,6 +110,7 @@ function ActiveGroup({
           <ActiveRow
             key={`${b.spell}@${b.self ? 'self' : b.target ?? '?'}`}
             buff={b}
+            iconId={iconOf(b.spell)}
             elapsedSec={Math.max(0, Math.floor((now - b.startedTs) / 1000))}
           />
         ))}
