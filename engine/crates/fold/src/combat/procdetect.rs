@@ -100,12 +100,8 @@ impl RecentCasts {
         RecentCasts::default()
     }
 
-    /// Record an own-cast (`You begin casting <Spell>.` / `You begin singing <Song>.`).
-    pub fn note(&mut self, spell: &str, ts: i64) {
-        self.note_key(spell_canon_key(spell), ts);
-    }
-
-    /// [`Self::note`] for a cast whose `spell_canon_key` the caller already holds.
+    /// Record an own-cast (`You begin casting <Spell>.` / `You begin singing <Song>.`) by its
+    /// `spell_canon_key`, which the cast line folds once for every reader of it.
     pub fn note_key(&mut self, key: String, ts: i64) {
         // Casting is serial: a new cast line means whatever was interrupted is over, so a pending
         // suspension cannot belong to the recovery that follows this one.
@@ -240,13 +236,9 @@ const RAIN_SPELLS: [&str; 23] = [
     "Torrent of Poison",
 ];
 
-/// True when a spell delivers its damage in waves from one cast. Rank-blind, because a damage line
-/// prints the rank-less name while the cast line may carry the numeral.
-pub fn is_rain_spell(spell: &str) -> bool {
-    is_rain_key(&spell_canon_key(spell))
-}
-
-/// [`is_rain_spell`] for a spell whose `spell_canon_key` the caller already holds.
+/// True when a spell, by its `spell_canon_key`, delivers its damage in waves from one cast.
+/// Rank-blind, because a damage line prints the rank-less name while the cast line may carry the
+/// numeral.
 pub fn is_rain_key(key: &str) -> bool {
     // The table's keys once, not 23 regex folds per outgoing spell line.
     static KEYS: OnceLock<HashSet<String>> = OnceLock::new();
@@ -256,7 +248,7 @@ pub fn is_rain_key(key: &str) -> bool {
 
 /// Damage lines eligible for cast-less detection: spell effects that are not rain waves.
 pub fn proc_eligible_damage(dtype: &str, skill: &str) -> bool {
-    dtype == "spell" && !is_rain_spell(skill)
+    dtype == "spell" && !is_rain_key(&spell_canon_key(skill))
 }
 
 /// The one place a cast-less firing becomes a click.
@@ -268,14 +260,9 @@ pub fn proc_eligible_damage(dtype: &str, skill: &str) -> bool {
 /// A `Cast` verdict is never promoted: a cast line is direct evidence of a hand-cast, and owning a
 /// clicky for the same spell says nothing against it.
 pub fn castless_kind(verdict: CastVerdict, spell: &str, held: &HashSet<String>) -> SpellOrigin {
-    // An empty set holds nothing, so the key is not folded for it.
-    match verdict {
-        CastVerdict::Proc if !held.is_empty() && held.contains(&spell_canon_key(spell)) => {
-            SpellOrigin::Click
-        }
-        CastVerdict::Proc => SpellOrigin::Proc,
-        CastVerdict::Cast => SpellOrigin::Cast,
-    }
+    // Only a proc can be promoted, and an empty set holds nothing: otherwise no key is folded.
+    let key = (verdict == CastVerdict::Proc && !held.is_empty()).then(|| spell_canon_key(spell));
+    castless_kind_key(verdict, &key.unwrap_or_default(), held)
 }
 
 /// [`castless_kind`] for a firing whose `spell_canon_key` the caller already holds.
@@ -520,7 +507,7 @@ mod tests {
     #[test]
     fn a_cast_record_explains_one_instant_and_no_later_one() {
         let mut r = RecentCasts::new();
-        r.note("Anarchy", 1_000);
+        r.note_key(spell_canon_key("Anarchy"), 1_000);
         assert_eq!(r.origin("Anarchy", 1_000), CastVerdict::Cast);
         assert_eq!(r.origin("Anarchy", 1_000), CastVerdict::Cast);
         assert_eq!(r.origin("Anarchy", 2_000), CastVerdict::Proc);
@@ -530,7 +517,7 @@ mod tests {
     #[test]
     fn a_cast_outside_the_window_explains_nothing() {
         let mut r = RecentCasts::new();
-        r.note("Anarchy", 20_000);
+        r.note_key(spell_canon_key("Anarchy"), 20_000);
         assert_eq!(
             r.origin("Anarchy", 20_000 + PROC_CAST_WINDOW_MS + 1),
             CastVerdict::Proc
@@ -542,7 +529,7 @@ mod tests {
     #[test]
     fn forget_drops_an_unclaimed_record_and_resume_restores_it() {
         let mut r = RecentCasts::new();
-        r.note("Siphon Life", 1_000);
+        r.note_key(spell_canon_key("Siphon Life"), 1_000);
         r.forget("Siphon Life");
         r.resume();
         assert_eq!(
@@ -551,7 +538,7 @@ mod tests {
         );
         // …and a record that already explained a firing is not dropped, so the rest of that
         // instant's lines can still join after a mid-burst resist.
-        r.note("Earthquake", 5_000);
+        r.note_key(spell_canon_key("Earthquake"), 5_000);
         assert_eq!(r.origin("Earthquake", 5_000), CastVerdict::Cast);
         r.forget("Earthquake");
         assert_eq!(r.origin("Earthquake", 5_000), CastVerdict::Cast);
@@ -561,7 +548,7 @@ mod tests {
     #[test]
     fn the_join_is_rank_blind() {
         let mut r = RecentCasts::new();
-        r.note("Swift Like the Wind I", 1_000);
+        r.note_key(spell_canon_key("Swift Like the Wind I"), 1_000);
         assert_eq!(r.origin("Swift Like the Wind", 1_000), CastVerdict::Cast);
     }
 
