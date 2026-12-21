@@ -12,6 +12,7 @@
 // page (quests/QuestPageHost.tsx: the same QuestPage, progress, held counts and step panel) or the Mobs tab's mob
 // page (mobs/MobPage.tsx).
 
+import { fmtCount } from '../../../../shared/fmtCount'
 import { type JSX, useCallback, useMemo } from 'react'
 import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
@@ -45,7 +46,6 @@ import type { FactionRowVm } from './useFactionRows'
 import { killsOf, type RaiseContext } from './useFactionKills'
 
 const small = { fontSize: 13, color: 'text.secondary' } as const
-const num = (n: number): string => n.toLocaleString('en-US')
 
 /** The doors the pages below the card open: the quest page's and the mob page's. */
 export interface PlannerDoors extends QuestDoors {
@@ -105,7 +105,7 @@ function BuyBox({ turnIn, count, evidence }: { turnIn: PlanTurnIn; count: number
         const held = heldOf(i.item, evidence)
         return (
           <Box key={i.item} sx={{ mt: 0.5 }} data-testid="planner-buy-item">
-            <Typography sx={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>{`${num(i.count ?? 1)} ${i.item}`}</Typography>
+            <Typography sx={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>{`${fmtCount(i.count ?? 1)} ${i.item}`}</Typography>
             <Typography sx={small}>
               {cost === '' ? 'No purchase of it in your log' : cost}
               {' · '}
@@ -183,8 +183,8 @@ function KillBox({ count, mob, killed }: { count: number; mob: string; killed: n
   return (
     <Box data-testid="planner-kill">
       <Typography sx={small}>Kill</Typography>
-      <Typography sx={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>{`${num(count)} ${mob}`}</Typography>
-      <Typography sx={small}>{`You have killed ${num(killed)} (your log). The app has no respawn time on record for a time estimate.`}</Typography>
+      <Typography sx={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>{`${fmtCount(count)} ${mob}`}</Typography>
+      <Typography sx={small}>{`You have killed ${fmtCount(killed)} (your log). The app has no respawn time on record for a time estimate.`}</Typography>
     </Box>
   )
 }

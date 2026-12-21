@@ -19,6 +19,7 @@
 //     talk; two talks getting the same item stay two (Bard Reports' watch reports and North Gate reports).
 //   * At most MAX_CHAIN lines: the page's start of the talk.
 
+import { escapeRegExp } from '../regex'
 import { questTalkNpcKey, questTalkWords } from './questTalk'
 import { questSayPhrases } from './questSay'
 import { questWaitMinutes, type QuestTakes } from './questWaitTime'
@@ -196,7 +197,7 @@ export function questLeadLoc(text: string | undefined): QuestLoc | undefined {
 
 const STOP = new Set(['the', 'of', 'and', 'a', 'an', 'to', 'in'])
 const wordsOf = (name: string): string[] => name.toLowerCase().split(/[^a-z0-9`']+/).filter((w) => w.length >= 3 && !STOP.has(w))
-const hasWord = (text: string, w: string): boolean => new RegExp(`(?:^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[^a-z0-9]|$)`).test(text)
+const hasWord = (text: string, w: string): boolean => new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(w)}(?:[^a-z0-9]|$)`).test(text)
 
 /** The hand-in a "Hail"-after line's hand-in line belongs to: its NPC named in the hand-in line or the instruction, a word
  *  of its item in the hand-in line. */

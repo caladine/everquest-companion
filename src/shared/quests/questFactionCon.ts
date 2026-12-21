@@ -23,6 +23,7 @@
 //     16:46: a /con taken before the log last showed the faction move in a trade (`questFactionMovedAt`, the
 //     hand-ins' faction lines, cap lines too) is set aside (`oldCon`) and the points read the gate, likely.
 
+import { MONTHS } from '../months'
 import { CONSIDER_FACTION_LABEL, CONSIDER_FACTION_RUNGS, type ConsiderFaction } from '../considerFaction'
 import { mobKey } from '../mobKey'
 import { standingWord } from './questEvidence'
@@ -120,8 +121,6 @@ export function questFactionMovedAt(handIns: QuestEvidence['handIns'] | undefine
 
 /** The gate word ("Indifferent") for a con. */
 export const questConWord = (con: Pick<QuestCon, 'tier'>): string => standingWord(con.tier)
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** "Dec 3 22:22", local time. */
 export function questConWhen(ts: number): string {

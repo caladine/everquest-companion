@@ -26,7 +26,7 @@ import { NO_OWNERSHIP, ownershipPayload, type OwnershipPayload } from '../../sha
 import { sanitizeExaltPlans, sanitizeGearSets, sanitizeWishlist } from '../planner/validate'
 import { loadInventoryDump, outputStatus } from '../outputs'
 import { activeCharId, getActiveCharacter } from '../session'
-import { getOverlayWindow } from '../windows'
+import { sendToOverlay } from '../windows'
 // The two planner documents' store accessors live in their own module since JOS-286 — store.ts
 // was at its 400-code-line ceiling, and this repo splits rather than ratchets.
 import { getExaltPlans, getGearSets, getWishlist, setExaltPlans, setGearSets, setWishlist } from '../storePlans'
@@ -205,6 +205,5 @@ export function registerPlannerIpc(): void {
 
 /** The Zone & loot overlay's hearts read the same list (ipc/zoneLoot.ts): tell it the main window changed it. */
 function tellZoneLootOverlay(): void {
-  const w = getOverlayWindow('zoneLoot')
-  if (w && !w.isDestroyed()) w.webContents.send(IPC.onWishlistChanged)
+  sendToOverlay('zoneLoot', IPC.onWishlistChanged)
 }

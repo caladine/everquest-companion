@@ -14,7 +14,7 @@ import { EMPTY_MERCHANT_STATE, foldMerchantLine, parseMerchantLine, QUEST_MERCHA
 import { DEFAULT_ALERT_PACK_ID, DEFAULT_ALERT_SOUNDS } from './data/defaultPacks'
 import { setOwnFires } from './dataServer/ownFires'
 import { activeCharId } from './session'
-import { getMainWindow } from './windows'
+import { sendToMain } from './windows'
 
 const MERCHANT_DEF: AlertDef = {
   id: 'eqc-quest-merchant-lines',
@@ -29,11 +29,6 @@ const MERCHANT_DEF: AlertDef = {
 /** Each character's offers and sales this launch. */
 const states = new Map<string, MerchantState>()
 
-function send(channel: string, payload: unknown): void {
-  const w = getMainWindow()
-  if (w && !w.isDestroyed()) w.webContents.send(channel, payload)
-}
-
 function takeMerchantFire(fire: FireMessage): boolean {
   if (fire.rule !== MERCHANT_DEF.name) return false
   const line = parseMerchantLine(fire.message)
@@ -41,8 +36,8 @@ function takeMerchantFire(fire: FireMessage): boolean {
   const who = activeCharId()
   const next = foldMerchantLine(states.get(who) ?? EMPTY_MERCHANT_STATE, line, fire.at)
   states.set(who, next.state)
-  if (line.kind === 'offer') send(IPC.onQuestOffer, { item: line.item, merchant: line.merchant, ts: fire.at })
-  if (next.sale !== undefined) send(IPC.onQuestSales, next.state.sales)
+  if (line.kind === 'offer') sendToMain(IPC.onQuestOffer, { item: line.item, merchant: line.merchant, ts: fire.at })
+  if (next.sale !== undefined) sendToMain(IPC.onQuestSales, next.state.sales)
   return true
 }
 

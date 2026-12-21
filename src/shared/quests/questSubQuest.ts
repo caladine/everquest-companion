@@ -12,6 +12,7 @@
 //   * "Get the Shovel of Ponz and Broom of Trilon quests from Vira": a talk to the sub-quest's giver starts that
 //     sub-quest, whose own page carries its talk: optional here.
 
+import { escapeRegExp } from '../regex'
 import type { QuestEntry } from '../types'
 import { giverName, rewardQuestOf, type TemplateCtx } from './questTemplate'
 
@@ -78,7 +79,7 @@ export function startedSubQuests(text: string, npc: string, subs: readonly { pag
   // is the sub-quest's giver and the line says quest, so "shovel" is the Shovel of Ponz quest
   const head = (item: string): string => lower(item).split(/\s+of\s+/)[0].replace(/^(?:the|a|an)\s+/, '')
   const names = (q: { page: string; item: string }): boolean =>
-    t.includes(lower(q.item)) || t.includes(lower(q.page)) || (head(q.item).length >= 4 && new RegExp(`\\b${head(q.item).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(t))
+    t.includes(lower(q.item)) || t.includes(lower(q.page)) || (head(q.item).length >= 4 && new RegExp(`\\b${escapeRegExp(head(q.item))}\\b`).test(t))
   const pages = subs.filter((q) => q.giver === lower(npc) && names(q)).map((q) => q.page)
   return [...new Set(pages)]
 }

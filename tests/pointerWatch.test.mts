@@ -245,7 +245,7 @@ test('the renderer treats main’s push as an ordinary leave, and clears every r
 
   // The preload's door is receive-only: the signal can never become a request.
   const preload = src('preload', 'overlay.ts')
-  assert.match(preload, /onPointerExit: \(cb: \(\) => void\)/)
+  assert.match(preload, /onPointerExit: signal\(IPC\.onOverlayPointerExit\)/)
 })
 
 test('the STRIPS ride the same signal — a pinned card is a capture that never ends', () => {

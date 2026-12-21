@@ -1,6 +1,7 @@
 // motes/MoteConvert.tsx — two of a grade into one of the next, at the Constructed Potential: the most of each grade the
 // player's own can make, what is left over, what the points become, and how many it takes to make one.
 
+import { fmtCount } from '../../../../../shared/fmtCount'
 import { useState, type JSX } from 'react'
 import { Box, Button, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
 import { condenseAll, condensePoints, CONDENSE_TOP, MOTE_GRADES, type MoteFamily, type MoteTable } from '@shared/moteCalc'
@@ -11,7 +12,6 @@ import { FilterChip } from '../../../components/FilterChip'
 import { FamilyToggle, HeldBox, HeldFrom, wholeUpTo } from './MoteHoldings'
 import { setMoteCalc, useMoteCalc, useMoteFeed } from './moteStore'
 
-const num = (n: number): string => n.toLocaleString('en-US')
 const BIG_SX = { color: 'primary.main', fontWeight: 700 } as const
 
 function MakeTable({ held, stop, setStop }: { held: HeldCounts; stop: number; setStop: (g: number) => void }): JSX.Element {
@@ -35,9 +35,9 @@ function MakeTable({ held, stop, setStop }: { held: HeldCounts; stop: number; se
             </TableCell>
             <TableCell align="right" data-testid={`mote-make-${String(i)}`}>
               {i > CONDENSE_TOP ? (
-                num(held.counts[i])
+                fmtCount(held.counts[i])
               ) : (
-                <FilterChip label={num(condenseAll(held.counts, i).made)} on={stop === i} onChange={() => setStop(i)} title={`Condense everything up to ${g}`} testId={`mote-stop-${String(i)}`} />
+                <FilterChip label={fmtCount(condenseAll(held.counts, i).made)} on={stop === i} onChange={() => setStop(i)} title={`Condense everything up to ${g}`} testId={`mote-stop-${String(i)}`} />
               )}
             </TableCell>
           </TableRow>
@@ -62,9 +62,9 @@ function PointsTable({ rows }: { rows: { item: boolean; before: number; after: n
         {rows.map((p) => (
           <TableRow key={String(p.item)}>
             <TableCell>{p.item ? 'On items' : 'On spells and disciplines'}</TableCell>
-            <TableCell align="right">{num(p.before)}</TableCell>
+            <TableCell align="right">{fmtCount(p.before)}</TableCell>
             <TableCell align="right" sx={{ color: p.after < p.before ? 'error.main' : undefined }}>
-              {num(p.after)}
+              {fmtCount(p.after)}
             </TableCell>
           </TableRow>
         ))}

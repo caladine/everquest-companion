@@ -299,7 +299,8 @@ test('A SYNCED DRAG IS A ROUTE, NOT A FAN-OUT — and the per-kind value survive
   // every change it obeys was made in Preferences or on another window.
   assert.match(
     ipc,
-    /function broadcastOverlayBgAlpha[\s\S]*?for \(const k of OVERLAY_KINDS\) \{[\s\S]*?send\(IPC\.onOverlayBgAlpha, prefs\)[\s\S]*?getMainWindow\(\)/
+    // sendToEveryWindow (windows.ts) is the main window plus every open overlay window.
+    /function broadcastOverlayBgAlpha\([^)]*\): void \{\s*sendToEveryWindow\(IPC\.onOverlayBgAlpha, prefs\)/
   )
   // The WRITE handler always broadcasts, including the `independent` flip that carries no number.
   assert.match(ipc, /overlayBgAlphaSet[\s\S]*?const prefs = setOverlayBgAlpha\(patch\)[\s\S]*?announceOverlayBgAlpha\(prefs\)/)

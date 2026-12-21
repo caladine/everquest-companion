@@ -12,6 +12,7 @@
 // resolves. A renderer that has to handle a rejection here is a renderer reading a bug.
 
 import { ipcRenderer } from 'electron'
+import { push, signal } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { SpellOffer } from '../shared/spellOffers'
 import type { SpellCopytextFilters, SpellCopytextResult } from '../shared/spellCopytext'
@@ -35,11 +36,7 @@ export const knowledgeBridge = {
   spellCopytext: (filters: SpellCopytextFilters): Promise<SpellCopytextResult> =>
     ipcRenderer.invoke(IPC.spellCopytext, filters),
   /** Another player offered spell scrolls in chat, live. Returns the unsubscribe. */
-  onSpellOffer: (cb: (o: SpellOffer) => void): (() => void) => {
-    const listener = (_e: unknown, o: SpellOffer): void => cb(o)
-    ipcRenderer.on(IPC.onSpellOffer, listener)
-    return () => ipcRenderer.removeListener(IPC.onSpellOffer, listener)
-  },
+  onSpellOffer: push<SpellOffer>(IPC.onSpellOffer),
   /** Suggested-alerts wizard (Task #38): the searchable spell catalog + live usage. */
   getSpellCatalog: (): Promise<SpellCatalog> => ipcRenderer.invoke(IPC.spellsCatalog),
   /**
@@ -145,11 +142,7 @@ export const knowledgeBridge = {
   getExpansionPrefs: (): Promise<ExpansionPrefs> => ipcRenderer.invoke(IPC.expansionsGet),
   setExpansionPrefs: (next: ExpansionPrefs): Promise<ExpansionPrefs> => ipcRenderer.invoke(IPC.expansionsSet, next),
   /** main's push when the choice changed (any window). Returns the unsubscribe. */
-  onExpansionPrefs: (cb: (p: ExpansionPrefs) => void): (() => void) => {
-    const listener = (_e: unknown, p: ExpansionPrefs): void => cb(p)
-    ipcRenderer.on(IPC.onExpansions, listener)
-    return () => ipcRenderer.removeListener(IPC.onExpansions, listener)
-  },
+  onExpansionPrefs: push<ExpansionPrefs>(IPC.onExpansions),
   /** Merge-patch it. Returns what was actually stored, after the shared normalizer had its say. */
   setResistPrefs: (patch: Partial<ResistPrefs>): Promise<ResistPrefs> =>
     ipcRenderer.invoke(IPC.resistPrefsSet, patch),
@@ -204,11 +197,7 @@ export const knowledgeBridge = {
   /** A line for the dev log about a paste, drop or inbox picture. */
   pictureLog: (line: string): void => ipcRenderer.send(IPC.pictureLog, line),
   /** A picture landed in the inbox; the returned function stops listening. */
-  onPictureInbox: (cb: () => void): (() => void) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(IPC.onPictureInbox, listener)
-    return () => ipcRenderer.removeListener(IPC.onPictureInbox, listener)
-  },
+  onPictureInbox: signal(IPC.onPictureInbox),
   /** The clipboard's picture as PNG bytes (a click on a paste box); null when it holds none. */
   shotClipboard: (): Promise<Uint8Array | null> => ipcRenderer.invoke(IPC.shotClipboard),
   /**
@@ -221,35 +210,19 @@ export const knowledgeBridge = {
   /** A pasted picture read as the currency window, on this machine: each row's name and quantity (main/shot/currencyShot.ts). */
   shotReadCurrency: (png: Uint8Array): Promise<import('../shared/currencyWindow').CurrencyShotReply> => ipcRenderer.invoke(IPC.shotReadCurrency, png),
   /** A capture read the currency window; the returned function stops listening. */
-  onShotCurrency: (cb: (read: import('../shared/currencyWindow').CurrencyShotReply & { at: number }) => void): (() => void) => {
-    const listener = (_e: unknown, read: import('../shared/currencyWindow').CurrencyShotReply & { at: number }): void => cb(read)
-    ipcRenderer.on(IPC.onShotCurrency, listener)
-    return () => ipcRenderer.removeListener(IPC.onShotCurrency, listener)
-  },
+  onShotCurrency: push<import('../shared/currencyWindow').CurrencyShotReply & { at: number }>(IPC.onShotCurrency),
   /** A pasted picture read as the Merchant > Parcels window, on this machine: each parcel's row (main/shot/parcelsShot.ts). */
   shotReadParcels: (png: Uint8Array): Promise<import('../shared/parcelsWindow').ParcelsShotReply> => ipcRenderer.invoke(IPC.shotReadParcels, png),
   /** A capture read the Parcels window; the returned function stops listening. */
-  onShotParcels: (cb: (read: import('../shared/parcelsWindow').ParcelsShotReply) => void): (() => void) => {
-    const listener = (_e: unknown, read: import('../shared/parcelsWindow').ParcelsShotReply): void => cb(read)
-    ipcRenderer.on(IPC.onShotParcels, listener)
-    return () => ipcRenderer.removeListener(IPC.onShotParcels, listener)
-  },
+  onShotParcels: push<import('../shared/parcelsWindow').ParcelsShotReply>(IPC.onShotParcels),
   /** The captures (the macro's line, an overlay's button) waiting to be filed; the call takes them. */
   shotCaptures: (): Promise<import('../shared/shotTrigger').Captured[]> => ipcRenderer.invoke(IPC.shotCaptures),
   /** The latest Channels line's numbers by channel name, for the capture macro. */
   shotChannels: (): Promise<Record<string, number>> => ipcRenderer.invoke(IPC.shotChannels),
   /** A capture is waiting; the returned function stops listening. */
-  onShotCaptured: (cb: () => void): (() => void) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(IPC.onShotCaptured, listener)
-    return () => ipcRenderer.removeListener(IPC.onShotCaptured, listener)
-  },
+  onShotCaptured: signal(IPC.onShotCaptured),
   /** A capture started; the returned function stops listening. */
-  onShotCapturing: (cb: () => void): (() => void) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(IPC.onShotCapturing, listener)
-    return () => ipcRenderer.removeListener(IPC.onShotCapturing, listener)
-  },
+  onShotCapturing: signal(IPC.onShotCapturing),
   /** An item icon drawn from the install's own sheets, as a data URL; null when it is not there. */
   shotIcon: (id: number): Promise<string | null> => ipcRenderer.invoke(IPC.shotIcon, id),
   /** Save a pasted mob picture under the wiki's file name: the auto-save folder, else a save dialog. */

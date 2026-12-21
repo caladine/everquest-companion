@@ -29,26 +29,10 @@ import { DEFAULT_TOAST_CONFIG, introToastPayload, type ToastPayload } from '@sha
 import type { OverlayConfig } from '@shared/types'
 import { ToastCard } from './ToastCard'
 import { ScaledContent } from './overlayScale'
-import { useCardClock, useUnpinOnPointerExit } from './cardQueue'
+import { useCardClock, useQueueMouseCapture, useUnpinOnPointerExit } from './cardQueue'
 import { toastReduce, type ToastAction, type ToastCardState } from './toastQueue'
 import { DragFrame } from './DragFrame'
 import { useOverlayChrome } from './useOverlayChrome'
-
-/**
- * Keep main's click-through state in step with the queue.
- *
- * PASS-THROUGH IS THE SAFE ANSWER, so it is also the answer BEFORE the persisted config
- * arrives: a transparent strip across the top of the screen that captured the mouse for even a
- * few frames at startup would eat a click aimed at the game, and the user would have no idea
- * what did it. Once the config is known: unlocked (being positioned) keeps the mouse
- * unconditionally; locked captures it only while a card is actually on screen.
- */
-function useMouseCapture(ready: boolean, locked: boolean, hasCards: boolean): void {
-  useEffect(() => {
-    const ignore = !ready ? true : locked ? !hasCards : false
-    window.eqOverlay.setIgnoreMouse(ignore)
-  }, [ready, locked, hasCards])
-}
 
 /**
  * THE INTRODUCTION (JOS-83): the one card this overlay ever shows about ITSELF.
@@ -96,7 +80,8 @@ export default function ToastOverlay(): JSX.Element {
     return window.eqOverlay.onToast((payload: ToastPayload) => dispatch({ type: 'show', payload }))
   }, [dispatch])
 
-  useMouseCapture(chrome.ready, chrome.locked, cards.length > 0)
+  // Main's click-through state follows the queue (cardQueue.ts, the rule both strips obey).
+  useQueueMouseCapture(chrome.ready, chrome.locked, cards.length > 0)
   // A pointer that left without saying so must not leave a card pinned forever (JOS-381) — the
   // strip's own route into the stuck state, argued at `useUnpinOnPointerExit` (cardQueue.ts).
   useUnpinOnPointerExit(cards, dispatch)

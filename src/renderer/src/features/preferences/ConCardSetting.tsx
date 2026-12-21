@@ -20,14 +20,16 @@
 // STATE, NEVER PROCESS (the repo's UI law): every caption says what is true now, not how the window
 // is implemented. Nothing here mentions click-through, IPC or queues.
 
-import { type JSX, useCallback, useEffect, useState } from 'react'
+import type { JSX } from 'react'
 import { FormControlLabel, MenuItem, Select, Stack, Switch, Typography } from '@mui/material'
 import {
   CON_CARD_NEVER_HIDES,
   DEFAULT_CON_CARD_CONFIG,
   type ConCardOverlayConfig
 } from '@shared/conCard'
-import { recordPref, usePrefsSeed, type ConCardSeed } from './prefsHydration'
+import type { OverlayConfig } from '@shared/types'
+import type { ConCardSeed } from './prefsHydration'
+import { useCardOverlayState } from './useCardOverlayState'
 
 /**
  * The auto-hides this card offers, in seconds, plus the owner's NEVER.
@@ -57,36 +59,15 @@ type CardState = ConCardSeed
  * Done button (the lock lives in the other window) and an overlay closing itself. Both are the
  * genuine ways these values move while this card is on screen, not a second hydration path.
  */
+const readConCardConfig = (): Promise<OverlayConfig> => window.eq.getConCardConfig()
+const conCardFromConfig = (open: boolean, cfg: OverlayConfig): CardState => ({
+  open,
+  locked: cfg.locked,
+  cfg: cfg.conCard ?? DEFAULT_CON_CARD_CONFIG
+})
+
 function useConCardState(): [CardState, (patch: Partial<CardState>) => void] {
-  const [state, setState] = useState<CardState>(usePrefsSeed().conCard)
-
-  useEffect(() => {
-    recordPref('conCard', state)
-  }, [state])
-
-  useEffect(() => {
-    let alive = true
-    const hydrate = (): void => {
-      void Promise.all([window.eq.getOverlayState(), window.eq.getConCardConfig()]).then(([open, cfg]) => {
-        if (!alive) return
-        setState({ open: open.conCard, locked: cfg.locked, cfg: cfg.conCard ?? DEFAULT_CON_CARD_CONFIG })
-      })
-    }
-    window.addEventListener('focus', hydrate)
-    const off = window.eq.onOverlayState((s) => {
-      if (s.kind === 'conCard') setState((cur) => ({ ...cur, open: s.open }))
-    })
-    return () => {
-      alive = false
-      window.removeEventListener('focus', hydrate)
-      off()
-    }
-  }, [])
-
-  const update = useCallback((patch: Partial<CardState>) => {
-    setState((cur) => ({ ...cur, ...patch }))
-  }, [])
-  return [state, update]
+  return useCardOverlayState('conCard', readConCardConfig, conCardFromConfig)
 }
 
 export function ConCardSetting(): JSX.Element {

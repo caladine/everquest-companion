@@ -133,10 +133,12 @@ test('THE STATUS GOES TO EVERY WINDOW, and both preloads listen for it', () => {
   // The trap: a channel added to one preload and not the other leaves overlays without the status.
   for (const preload of ['../src/preload/engine.ts', '../src/preload/overlay.ts']) {
     const source = code(preload)
-    assert.match(source, /ipcRenderer\.on\(IPC\.onLogReadReport, listener\)/, `${preload} does not listen`)
-    assert.match(source, /ipcRenderer\.removeListener\(IPC\.onLogReadReport, listener\)/, `${preload} never lets go`)
+    // `push` (preload/subscribe.ts) adds the listener and hands back its removal.
+    assert.match(source, /onLogReadReport: push<LogReadReport>\(IPC\.onLogReadReport\)/, `${preload} does not listen`)
     assert.match(source, /ipcRenderer\.invoke\(IPC\.logReadReport\)/, `${preload} cannot read the status on mount`)
   }
+  const subscribe = code('../src/preload/subscribe.ts')
+  assert.match(subscribe, /ipcRenderer\.on\(channel, listener\)\s*return \(\) => ipcRenderer\.removeListener\(channel, listener\)/, 'push never lets go')
   assert.notEqual(IPC.onLogReadReport, IPC.logReadReport, 'the push and the read share a channel name')
 })
 

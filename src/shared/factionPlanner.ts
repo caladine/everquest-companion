@@ -9,6 +9,7 @@
 //   to max    ceil((cap - standing) / change), the same count the To max box and the Ways list say
 //   after     standing + change x count, capped at the faction's max and floored at -2000
 
+import { fmtCount } from './fmtCount'
 import { questLoggedAmount, type ToMaxInput } from './quests/questFactionToMax'
 import { QUEST_FACTION_FLOOR, questYoursRowFor } from './quests/questFactionYours'
 import { sameFaction } from './quests/questFactionNames'
@@ -120,14 +121,12 @@ export function killPlanFactions(
   return [self, ...others]
 }
 
-const num = (n: number): string => n.toLocaleString('en-US')
-
 /** One "After" line's value: "max", "min", "-377", "+60 (not in your export)", "?" */
 export function plannerAfterWords(a: PlanAfter): string {
   if (a.state === 'max') return 'max'
   if (a.state === 'min') return 'min'
-  if (a.to !== undefined) return num(a.to)
-  if (a.total !== undefined) return `${a.total > 0 ? '+' : ''}${num(a.total)} (not in your export)`
+  if (a.to !== undefined) return fmtCount(a.to)
+  if (a.total !== undefined) return `${a.total > 0 ? '+' : ''}${fmtCount(a.total)} (not in your export)`
   return '?'
 }
 

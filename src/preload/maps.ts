@@ -8,6 +8,7 @@
 // ('airplane'), not the log's long name — fold that through `shared/zones.ts` first.
 
 import { ipcRenderer } from 'electron'
+import { signal } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type {
   MapGetResult,
@@ -44,11 +45,7 @@ export const mapsBridge = {
   /** The active character's spellbook dump: its spell names and when it was written, or null. Asked fresh. */
   getSpellbook: (): Promise<SpellbookSnapshot | null> => ipcRenderer.invoke(IPC.mapsSpellbook),
   /** The game wrote the active character's spellbook export again: ask `getSpellbook` afresh. Returns the unsubscribe. */
-  onSpellbookChanged: (cb: () => void): (() => void) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(IPC.onSpellbookChanged, listener)
-    return () => ipcRenderer.removeListener(IPC.onSpellbookChanged, listener)
-  },
+  onSpellbookChanged: signal(IPC.onSpellbookChanged),
   /** Every zone's stated exits, as entries (a Map does not cross IPC) — fetched once, kept. */
   getZoneGraph: (): Promise<[ZoneShort, ZoneExit[]][]> => ipcRenderer.invoke(IPC.mapsGraph),
   /** Look at the map files on disk; true when they changed and the answers above are stale. */

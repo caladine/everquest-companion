@@ -57,9 +57,10 @@
 // (the JOS-106 idiom: the long form lives in the hover, never in a caption). One component still
 // owns what the line SAYS; the caller owns where it sits.
 
-import { type JSX, useEffect, useState } from 'react'
+import { type JSX, useState } from 'react'
 import { Box, Button, Collapse, Paper, Stack, Typography, type SxProps, type Theme } from '@mui/material'
 import { formatDateTime } from '../lib/formatDate'
+import { useTicker } from '../lib/useSecondsClock'
 import { CommandText, GameCommand, type GameCommandSize } from '../lib/GameCommand'
 import {
   outputAgeLabel,
@@ -279,14 +280,8 @@ export default function OutputFileLine({
   onRefresh,
   testId
 }: OutputFileLineProps): JSX.Element {
-  const [now, setNow] = useState(() => Date.now())
+  const now = useTicker(AGE_TICK_MS, true, false)
   const [showSteps, setShowSteps] = useState(false)
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), AGE_TICK_MS)
-    return () => {
-      clearInterval(t)
-    }
-  }, [])
 
   // THREE STATES, one slot on the right — never run / fresh / stale. The rule (and why "stale" is
   // not a separate rendering) lives with the words, in lib/outputFreshness.ts.

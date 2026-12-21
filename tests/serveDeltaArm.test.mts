@@ -217,9 +217,8 @@ test('the world-rebuilt signal reaches the damage-meter overlay, without widenin
   const aware = /export function sendToCharacterAwareOverlays\([\s\S]*?\n\}/.exec(mod)
   assert.ok(aware, 'sendToCharacterAwareOverlays not found')
   assert.match(aware[0], /for \(const kind of CHARACTER_AWARE_OVERLAYS\)/)
-  assert.match(aware[0], /getOverlayWindow\(kind\)/)
-  assert.match(aware[0], /!w\.isDestroyed\(\)/)
-  assert.match(aware[0], /w\.webContents\.send\(channel, \.\.\.args\)/)
+  // sendToOverlay (windows.ts) carries the closed/destroyed guard.
+  assert.match(aware[0], /sendToOverlay\(kind, channel, \.\.\.args\)/)
 
   const moduleFanout = /export function sendCursorsToModuleOverlays\([\s\S]*?\n\}/.exec(mod)
   assert.ok(moduleFanout, 'sendCursorsToModuleOverlays not found')

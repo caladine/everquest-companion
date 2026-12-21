@@ -66,7 +66,7 @@ import { IPC } from '../../shared/ipc'
 import { MODULE_WORLD_CHANGED, type ModuleChanged } from '../../shared/types'
 import { sendCursorsToModuleOverlays, sendToCharacterAwareOverlays } from '../worldRebuilt'
 import { sendToMain } from '../windows'
-import { getOverlayWindow } from '../windows'
+import { sendToOverlay } from '../windows'
 import { noteTailLine } from '../switchNudge'
 import { noteModuleMoved } from '../gapSourceMoves'
 
@@ -155,10 +155,7 @@ const METER_OVERLAYS = ['fight', 'overall', 'heal-fight', 'heal-overall', 'swing
 
 function sendCombatActivity(): void {
   sendToMain(IPC.onCombatActivity)
-  for (const kind of METER_OVERLAYS) {
-    const w = getOverlayWindow(kind)
-    if (w && !w.isDestroyed()) w.webContents.send(IPC.onCombatActivity)
-  }
+  for (const kind of METER_OVERLAYS) sendToOverlay(kind, IPC.onCombatActivity)
 }
 
 function notifyCombatActivity(): void {

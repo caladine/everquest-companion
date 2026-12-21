@@ -4,6 +4,7 @@
 // To max by default, and a To max button), the left box the caller fills (Buy for a quest, Kill for a mob) and "After": every faction it moves and where that many leave it, capped at max and
 // floored at -2000. The math is shared/factionPlanner.ts; the standings are the Factions tab's live rows.
 
+import { fmtCount } from '../../../../shared/fmtCount'
 import { type JSX, type ReactNode, useState } from 'react'
 import { Box, Button, Slider, Stack, Typography } from '@mui/material'
 import { plannerAfter, plannerAfterWords, plannerPicks, plannerToMax, type PlanAfter, type PlanSide } from '@shared/factionPlanner'
@@ -11,8 +12,7 @@ import { sameFaction } from '@shared/quests/questFactionNames'
 
 const small = { fontSize: 13, color: 'text.secondary' } as const
 const BOX = { p: 1.25, border: 1, borderColor: 'divider', borderRadius: 1, bgcolor: 'action.hover', minWidth: 0 } as const
-const num = (n: number): string => n.toLocaleString('en-US')
-const signed = (n: number): string => (n > 0 ? `+${num(n)}` : num(n))
+const signed = (n: number): string => (n > 0 ? `+${fmtCount(n)}` : fmtCount(n))
 
 /** How far the slider runs when no count to max can be said (the standing or the change is unknown). */
 const NO_MAX_RANGE = 100
@@ -62,7 +62,7 @@ function AfterLine({ a }: { a: PlanAfter }): JSX.Element {
           </Box>
         )}
       </span>
-      <Box component="span" sx={{ color, fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }} title={a.from === undefined ? undefined : `now ${num(a.from)}`}>
+      <Box component="span" sx={{ color, fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }} title={a.from === undefined ? undefined : `now ${fmtCount(a.from)}`}>
         {plannerAfterWords(a)}
       </Box>
     </Stack>
@@ -72,7 +72,7 @@ function AfterLine({ a }: { a: PlanAfter }): JSX.Element {
 /** "Raise Keepers of the Art (-60 → max) by the Bat Wing turn-in: +5 a turn-in" */
 function planLine(side: PlanSide | undefined, doing: string, unit: string): string {
   if (side === undefined) return `Nothing it raises can be planned: the page states no raise.`
-  const from = side.row === undefined ? 'not in your export' : `${num(side.row.standing)} → max`
+  const from = side.row === undefined ? 'not in your export' : `${fmtCount(side.row.standing)} → max`
   const per = side.each === undefined ? 'the page states no amount' : `${signed(side.each)} a ${unit}`
   return `Raise ${side.faction} (${from}) by ${doing}: ${per}`
 }
@@ -98,7 +98,7 @@ export default function FactionPlannerCard(p: PlannerCardProps): JSX.Element {
         <Slider size="small" min={1} max={top} value={n} onChange={(_e, v: number | number[]) => setCount(typeof v === 'number' ? v : (v[0] ?? 1))} aria-label={`how many ${p.unit}s`} sx={{ maxWidth: 520 }} data-testid="planner-slider" />
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
           <Typography sx={{ fontSize: 22, fontWeight: 700, color: 'primary.main', fontVariantNumeric: 'tabular-nums' }} data-testid="planner-count">
-            {num(n)}
+            {fmtCount(n)}
           </Typography>
           <Button size="small" variant="outlined" disabled={toMax === undefined} onClick={() => setCount(null)} data-testid="planner-tomax">
             To max

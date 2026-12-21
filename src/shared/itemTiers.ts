@@ -12,6 +12,7 @@
 //   exaltation's (itemWindow.ts `exaltNote`), so its block leaves it out. A window without one (the +1:
 //   no exaltation slots) shows the item's own, so any kept window's effect line is the item's.
 
+import { escapeRegExp } from './regex'
 import { delevel, stateBases, type StateBases } from './itemDelevel'
 
 /** One kept window of an item: the numbers its tier shows, and what is needed to take them back. */
@@ -72,7 +73,7 @@ function withEffects(block: string, windows: readonly TierWindow[]): string {
 
 /** `KEY: ?` in the block made `KEY: value`, the `%` kept. */
 function filled(block: string, key: string, value: string): string {
-  const k = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const k = escapeRegExp(key)
   return block.replace(new RegExp(`(?<![A-Za-z])(${k}):\\s*\\?`), (_m, g: string) => `${g}: ${value}`)
 }
 

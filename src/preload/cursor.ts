@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webFrame } from 'electron'
+import { push } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { CursorPoint, CursorRingPrefs } from '../shared/presencePrefs'
 
@@ -65,11 +66,7 @@ const cursorApi = {
   /** The ring's current size/thickness/enabled prefs. Read once on mount. */
   getConfig: (): Promise<CursorRingPrefs> => ipcRenderer.invoke(IPC.cursorRingGet),
   /** Subscribe to prefs changes so a slider in Preferences resizes the live ring. */
-  onConfig: (cb: (c: CursorRingPrefs) => void): (() => void) => {
-    const listener = (_e: unknown, c: CursorRingPrefs): void => cb(c)
-    ipcRenderer.on(IPC.onCursorRingConfig, listener)
-    return () => ipcRenderer.removeListener(IPC.onCursorRingConfig, listener)
-  },
+  onConfig: push<CursorRingPrefs>(IPC.onCursorRingConfig),
   /**
    * Subscribe to cursor samples, already converted to THIS window's CSS px by main.
    *
@@ -83,11 +80,7 @@ const cursorApi = {
    * still, or while the ring is gated off, and almost nothing while the window follows the
    * pointer (shared/cursorRingFollow.ts): it moves the window instead.
    */
-  onPoint: (cb: (p: CursorPoint) => void): (() => void) => {
-    const listener = (_e: unknown, p: CursorPoint): void => cb(p)
-    ipcRenderer.on(IPC.onCursorPoint, listener)
-    return () => ipcRenderer.removeListener(IPC.onCursorPoint, listener)
-  }
+  onPoint: push<CursorPoint>(IPC.onCursorPoint)
 }
 
 contextBridge.exposeInMainWorld('eqCursor', cursorApi)

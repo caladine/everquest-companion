@@ -16,6 +16,7 @@
 // `greeting`). Race is left out: no fixed rule reads it from a picture. Only a NEW page gets one, as
 // items_sold: an existing page's description is never replaced.
 
+import { escapeRegExp } from './regex'
 import { foldZoneTally, type GapRow } from './gaps'
 import { roleOf } from './gapRoles'
 import { zoneBaseName } from './zones'
@@ -182,7 +183,7 @@ function placeOf(row: GapRow, extras: MerchantExtras): string | undefined {
 
 /** A hail answer with each own character's name as `____`, as the cached pages write the player. */
 export function maskedGreeting(said: string, ownNames: readonly string[]): string {
-  return ownNames.filter((n) => n.length >= 3).reduce((s, n) => s.replace(new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi'), '____'), said)
+  return ownNames.filter((n) => n.length >= 3).reduce((s, n) => s.replace(new RegExp(`\\b${escapeRegExp(n)}\\b`, 'gi'), '____'), said)
 }
 
 const greetingOf = (row: object): string | undefined => {
@@ -268,7 +269,7 @@ export function addToPage(name: string, values: Readonly<Record<string, string>>
  */
 export function withEditedFields(text: string, fields: Readonly<Record<string, string>>): string {
   if (!text.startsWith(ADD_HEAD)) return text
-  const has = (key: string): boolean => new RegExp(`^\\|\\s*${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*=`, 'm').test(text)
+  const has = (key: string): boolean => new RegExp(`^\\|\\s*${escapeRegExp(key)}\\s*=`, 'm').test(text)
   const lines = Object.entries(fields).filter(([key]) => !has(key)).map(([key, value]) => `| ${key.padEnd(17)} = ${value}\n`)
   if (lines.length === 0) return text
   const at = text.search(/^\| items_sold =/m)

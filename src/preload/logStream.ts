@@ -11,6 +11,7 @@
 // Both are one-way pushes with the same contract: subscribe, get an unsubscribe back.
 
 import { ipcRenderer } from 'electron'
+import { push } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { CharacterRef, LogSwitchNudge } from '../shared/types'
 
@@ -55,9 +56,5 @@ export const logStreamBridge = {
    * (src/main/log/quietSwitch.ts) — so a subscriber may render it directly and needs no rate
    * limiting, no seen-set and no dedupe of its own. Nothing switches until the user says so.
    */
-  onLogSwitchNudge: (cb: (n: LogSwitchNudge) => void): (() => void) => {
-    const listener = (_e: unknown, n: LogSwitchNudge): void => cb(n)
-    ipcRenderer.on(IPC.onLogSwitchNudge, listener)
-    return () => ipcRenderer.removeListener(IPC.onLogSwitchNudge, listener)
-  }
+  onLogSwitchNudge: push<LogSwitchNudge>(IPC.onLogSwitchNudge)
 }

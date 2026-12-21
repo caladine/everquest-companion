@@ -8,6 +8,7 @@ import { GAPS_MODULE_ID } from '@shared/gaps'
 import type { QuestJournalFacts } from '@shared/gapQuests'
 import { placesKey } from '@shared/pasteRoute'
 import { useModule } from '../../lib/useModule'
+import { typingIn } from './pasteTarget'
 import { asPng, batchSummary, pictureLog, readAndRoute, rerouteUnsorted, type Outcome, type PictureSource, type Snap } from './pictureIntake'
 
 export interface Job {
@@ -21,9 +22,6 @@ export interface Job {
 /** A row's own paste box is open, or a section that reads its own pictures is on screen (the Inventory tab's Currencies,
  *  `data-paste-owner`): that one takes the paste and the drop (PasteZone.tsx, loot/useCurrencyPaste.ts). */
 const zoneOpen = (): boolean => document.querySelector('[data-testid="gaps-shot-zone"], [data-paste-owner]') !== null
-
-/** A text box: a paste there is typing unless the clipboard holds only a picture. */
-const typingIn = (t: EventTarget | null): boolean => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA'].includes(t.tagName))
 
 const describe = (t: EventTarget | null): string => (t instanceof HTMLElement ? `${t.tagName.toLowerCase()}${t.dataset.testid === undefined ? '' : `[${t.dataset.testid}]`}` : 'window')
 

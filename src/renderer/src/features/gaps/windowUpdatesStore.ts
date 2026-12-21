@@ -2,7 +2,7 @@
 // 2026-12-06, AH1; shared/itemWindowDiff.ts). Per viewer, in localStorage beside the captured items
 // (capturedItemsStore.ts), so the row survives a restart; Done hides it as any other row.
 
-import { useSyncExternalStore } from 'react'
+import { localStore, useLocalStore } from '../../lib/localStore'
 import { hasWindowUpdate, keptWindowUpdatesOf, withoutWindowUpdate, withWindowUpdate, type KeptWindowUpdate, type WindowUpdate } from '@shared/itemWindowDiff'
 
 export const WINDOW_UPDATES_KEY = 'eq.gaps.windowUpdates'
@@ -18,31 +18,7 @@ function load(): KeptWindowUpdate[] {
   }
 }
 
-const listeners = new Set<() => void>()
-let cached: { raw: string | null; items: readonly KeptWindowUpdate[] } = { raw: null, items: [] }
-
-function snapshot(): readonly KeptWindowUpdate[] {
-  let raw: string | null = null
-  try {
-    raw = localStorage.getItem(WINDOW_UPDATES_KEY)
-  } catch {
-    return cached.items
-  }
-  if (raw !== cached.raw) cached = { raw, items: load() }
-  return cached.items
-}
-
-function subscribe(onChange: () => void): () => void {
-  const onStorage = (e: StorageEvent): void => {
-    if (e.key === null || e.key === WINDOW_UPDATES_KEY) onChange()
-  }
-  listeners.add(onChange)
-  window.addEventListener('storage', onStorage)
-  return () => {
-    listeners.delete(onChange)
-    window.removeEventListener('storage', onStorage)
-  }
-}
+const store = localStore<readonly KeptWindowUpdate[]>(WINDOW_UPDATES_KEY, load, [])
 
 function save(items: KeptWindowUpdate[]): void {
   try {
@@ -50,7 +26,7 @@ function save(items: KeptWindowUpdate[]): void {
   } catch {
     // A blocked store keeps nothing; the capture's status still shows on the bar.
   }
-  for (const l of listeners) l()
+  store.notify()
 }
 
 /** Keep this item's update (a second capture of it replaces the first). */
@@ -71,5 +47,5 @@ export function hasWindowUpdateNow(name: string): boolean {
 }
 
 export function useWindowUpdates(): readonly KeptWindowUpdate[] {
-  return useSyncExternalStore(subscribe, snapshot, snapshot)
+  return useLocalStore(store)
 }

@@ -20,6 +20,7 @@
 //   • the elapsed time between the last pre-swap ding and the first post-swap ding is NOT
 //     "how long that level took" — it spans the unobserved swap — so it is suppressed.
 
+import { plural } from '../../../../shared/plural'
 import type { LevelEvent } from '@shared/types'
 
 export interface LevelPoint {
@@ -106,8 +107,6 @@ export function breakCounts(segments: readonly LevelSegment[]): LevelBreaks {
   }
   return { swaps, reincarnations }
 }
-
-const plural = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? '' : 's'}`
 
 /**
  * '349 level-ups logged · peak 50 · 16 class swaps', or with reincarnations the shorter

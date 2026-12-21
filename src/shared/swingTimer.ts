@@ -6,6 +6,8 @@
 // span / count). No delay or haste formula is applied: the cadence is measured. With two weapons
 // main and off hand share a verb, so it is both hands' combined cadence.
 
+import { median } from './median'
+
 /** A quieter gap than this is a pause (a pull, a cast, a run), not a swing. */
 export const SWING_PAUSE_MS = 8_000
 /** Fewer gaps than this and there is no cadence to show. */
@@ -27,12 +29,6 @@ export interface SwingReading extends SwingCadence {
   nextInMs: number
   /** no swing for a pause or two intervals: the bar stops. */
   idle: boolean
-}
-
-function median(xs: readonly number[]): number {
-  const s = [...xs].sort((a, b) => a - b)
-  const mid = Math.floor(s.length / 2)
-  return s.length % 2 === 1 ? s[mid] : (s[mid - 1] + s[mid]) / 2
 }
 
 /** The mean recent gap, dropping pauses and any gap more than a second off the median. */

@@ -3,17 +3,9 @@
 // own watch list, the wish list's hearts, and the interact hotkey's press.
 
 import { ipcRenderer } from 'electron'
+import { signal } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { ZoneLootPack } from '../shared/zoneLoot'
-
-/** A no-payload push from main, as a subscribe that returns its unsubscribe. */
-function signal(channel: string): (cb: () => void) => () => void {
-  return (cb) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(channel, listener)
-    return () => ipcRenderer.removeListener(channel, listener)
-  }
-}
 
 export const zoneLootBridge = {
   /** One zone's mobs, sections and drops, from the committed data (main/zoneLootPack.ts). */

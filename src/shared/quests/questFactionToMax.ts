@@ -22,6 +22,7 @@
 // ONE BOX: the raised faction furthest from max (most turn-ins); the others ride in its "On the way" line.
 // Pure; the panel (QuestPanelMarks.tsx) hands in the rows, the hand-ins, the held counts and the prices.
 
+import { fmtCount } from '../fmtCount'
 import { squashFactionName, questFactionName } from './questFactionNames'
 import type { QuestHandInEvidence, QuestItemNeed, QuestLogFaction, QuestSayLine, QuestStep } from './types'
 import { QUEST_FACTION_FLOOR, questYoursRowFor, questYoursState, type QuestYoursRow } from './questFactionYours'
@@ -248,27 +249,25 @@ export function questToMaxSides(
 
 // ---- words ---------------------------------------------------------------------------------------
 
-const num = (n: number): string => n.toLocaleString('en-US')
-
 /** 1st, 2nd, 3rd, 4th, 11th, 21st. */
 export function ordinal(n: number): string {
   const tens = n % 100
   const suffix = tens >= 11 && tens <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')
-  return `${num(n)}${suffix}`
+  return `${fmtCount(n)}${suffix}`
 }
 
 /** "412 turn-ins · 1,648 Bat Wing" */
 export function toMaxHeadline(p: Pick<ToMaxPlan, 'turnIns' | 'items'>): string {
-  const turns = `${num(p.turnIns)} turn-in${p.turnIns === 1 ? '' : 's'}`
-  return [turns, ...p.items.map((i) => `${num(i.count ?? 1)} ${i.item}`)].join(' · ')
+  const turns = `${fmtCount(p.turnIns)} turn-in${p.turnIns === 1 ? '' : 's'}`
+  return [turns, ...p.items.map((i) => `${fmtCount(i.count ?? 1)} ${i.item}`)].join(' · ')
 }
 
 /** One "On the way" part: "The Dead goes 35 → -377", "Faydarks Champions maxes on the 1st", "King Tearis Thex already max". */
 export function toMaxOtherWords(o: ToMaxOther, up: boolean): string {
   if (o.already === true) return `${o.faction} already max`
   if (o.maxesOn !== undefined) return `${o.faction} maxes on the ${ordinal(o.maxesOn)}`
-  if (o.from !== undefined && o.to !== undefined) return `${o.faction} goes ${num(o.from)} → ${o.to <= QUEST_FACTION_FLOOR ? 'min' : num(o.to)}`
-  if (o.total !== undefined) return `${o.faction} ${o.total > 0 ? '+' : ''}${num(o.total)} (your standing is not in your export)`
+  if (o.from !== undefined && o.to !== undefined) return `${o.faction} goes ${fmtCount(o.from)} → ${o.to <= QUEST_FACTION_FLOOR ? 'min' : fmtCount(o.to)}`
+  if (o.total !== undefined) return `${o.faction} ${o.total > 0 ? '+' : ''}${fmtCount(o.total)} (your standing is not in your export)`
   return `${o.faction} ${up ? 'raised' : 'lowered'} by an amount the page does not state`
 }
 
@@ -351,7 +350,7 @@ export function toMaxPerNote(p: Pick<ToMaxPlan, 'per' | 'perFrom' | 'loggedAt' |
 export function toMaxCostWords(count: number, buy: { lastQty: number; lastCopper: number; merchant: string }): string {
   if (buy.lastQty <= 0) return ''
   const pp = (count * buy.lastCopper) / buy.lastQty / 1000
-  const shown = pp >= 100 ? num(Math.round(pp)) : String(Number(pp.toFixed(1)))
+  const shown = pp >= 100 ? fmtCount(Math.round(pp)) : String(Number(pp.toFixed(1)))
   const unit = buy.lastCopper / 1000
-  return `About ${shown} pp at ${buy.merchant} (your last buy: ${num(buy.lastQty)} for ${String(Number(unit.toFixed(3)))} pp)`
+  return `About ${shown} pp at ${buy.merchant} (your last buy: ${fmtCount(buy.lastQty)} for ${String(Number(unit.toFixed(3)))} pp)`
 }
