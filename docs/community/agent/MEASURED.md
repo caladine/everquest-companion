@@ -1304,6 +1304,12 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
   the 36 deaths, all currency stored straight to the currency tab; the other 27 deaths show nothing either way (looted
   by someone else, or not opened). So the log proves only that no class-test item landed in the owner's own bags from
   a Bzzazzt; the players' "only queen" answers are the stronger evidence.
+- Where the owner DID loot them (every `You looted` line for the eleven items, any corpse, same files): every class-test
+  item came from Bazzt Zzzt, the queen (Box of Winds 2, Wind Tablet 3, Silken Wrap 2, Bixie Sword Blade +1 1; Large
+  Diamond 1 from a Reward Chest). Bracelet of Exertion and Whitened Treant Fists are random drops off ~15 Sky mobs
+  (Bazzzazzt, Bzzzt and Bizazzzt among them), never off Bzzazzt. Acidic Venom, Ganoric Poison, Glowing Sapphire and Dull
+  Dragon Scale were never looted from anything. Lesson: to test a loot claim, search the items from EVERY mob first, not
+  only the one mob's corpse.
 
 ## From the 2026-11-19 issue sweep
 
