@@ -100,7 +100,7 @@ export async function setShowPermanent(overlay: Page, show: boolean): Promise<vo
  * THE GEM ICON AT THE HEAD OF EVERY ROW (owner, 2026-12-21, "spell icons on the buff overlay"): the
  * icon, or the empty box of the same size for a name with none, comes first on each row's top line,
  * and every top line is the same height either way. Also notes the size and time of the overlay's one
- * level-unlock pull, which is where the icon ids come from.
+ * spell icon table pull (`spells:iconTable`), which is where the icon ids come from.
  */
 export async function stepRowIcons(overlay: Page): Promise<void> {
   const read = await overlay.evaluate(() =>
@@ -119,9 +119,10 @@ export async function stepRowIcons(overlay: Page): Promise<void> {
   check('…and every row is the same height, icon or none', new Set(read.map((r) => r.lineH)).size === 1, JSON.stringify(read))
   const pull = await overlay.evaluate(async () => {
     const t = performance.now()
-    const bridge = (window as unknown as { eqOverlay: { getLevelUnlocks: () => Promise<{ spells: { iconId?: number }[] }> } }).eqOverlay
-    const d = await bridge.getLevelUnlocks()
-    return { bytes: JSON.stringify(d).length, ms: Math.round(performance.now() - t), withIcon: d.spells.filter((s) => s.iconId !== undefined).length, spells: d.spells.length }
+    const bridge = (window as unknown as { eqOverlay: { getSpellIconTable: () => Promise<{ names: string[]; ids: number[] }> } }).eqOverlay
+    const d = await bridge.getSpellIconTable()
+    return { bytes: JSON.stringify(d).length, ms: Math.round(performance.now() - t), rows: d.names.length, aligned: d.names.length === d.ids.length }
   })
-  note(`buff overlay icons: ${String(read.filter((r) => r.head === 'gem-icon').length)} of ${String(read.length)} rows drew an icon; level-unlock pull ${String(pull.bytes)} bytes of JSON in ${String(pull.ms)} ms (${String(pull.withIcon)} of ${String(pull.spells)} spells carry an icon id)`)
+  check('…and the icon table is two parallel arrays of the same length', pull.aligned, JSON.stringify(pull))
+  note(`buff overlay icons: ${String(read.filter((r) => r.head === 'gem-icon').length)} of ${String(read.length)} rows drew an icon; spell icon table ${String(pull.bytes)} bytes of JSON in ${String(pull.ms)} ms (${String(pull.rows)} rows)`)
 }

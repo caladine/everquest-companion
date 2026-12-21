@@ -4,7 +4,7 @@
 
 import { ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc'
-import { buildLevelUnlocks, isUnlocksRequest } from '../data/levelUnlocks'
+import { buildLevelUnlocks, buildSpellIconTable, isUnlocksRequest } from '../data/levelUnlocks'
 import { buildSpellCatalog } from '../data/spellDb'
 import { buildSpellDetail } from '../data/spellDetail'
 import { itemMarks, itemSpansInTexts, lookupItem } from '../itemLookup'
@@ -128,6 +128,12 @@ export function registerKnowledgeIpc(): void {
       }
     return buildSpellCatalog(appSpellDb(), usage, lastSeen)
   })
+
+  // ---- the overlay's spell icon table (owner, 2026-12-21: "slimmer and smarter") ----
+  // Name -> icon id only, off the same dataset as `{unlocks:true}` above and awaited the same way;
+  // built once per dataset (`buildSpellIconTable`). The buff timer overlay draws its gem icons from
+  // this instead of pulling the whole dataset.
+  ipcMain.handle(IPC.spellsIconTable, async () => buildSpellIconTable(await spellTable()))
 
   // ---- ONE spell, in full (JOS-293: the rich spell card) ----
   // The deep read behind the hover card: every field the committed DB states for this name, the

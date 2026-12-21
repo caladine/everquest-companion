@@ -73,7 +73,7 @@ import { noteInventoryGear } from './loadoutGear'
 // every point it could have been suspended; a turn that has lost touches nothing shared and
 // returns. The whole argument — why a generation and not a queue or a mutex — is in that file.
 import { beginSwitch, leaveLog, type SwitchTurn } from './switchController'
-import { sendToMain } from './windows'
+import { sendToEveryWindow, sendToMain } from './windows'
 import type { CharacterRef, EqConfig } from '../shared/types'
 
 let character: CharacterRef | null = null
@@ -190,7 +190,10 @@ export async function applyEqDirChange(): Promise<EqConfig> {
   // setting. Everything downstream of this line — including the served list below — is then asking
   // about the folder the user just picked.
   pushLogDir()
-  sendToMain(IPC.onEqConfigChanged, config)
+  // Every window, not the main one only (2026-12-21): the buff timer overlay's spell icon table comes
+  // from the client's spells_us.txt, so another folder means the overlay asks again. One small payload
+  // per folder pick; a window with no listener ignores it.
+  sendToEveryWindow(IPC.onEqConfigChanged, config)
 
   if (tailSurvivesRootChange(character?.logPath, config.logsDir, existsSync)) return config
 

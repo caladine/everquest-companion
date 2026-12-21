@@ -160,6 +160,10 @@ export const IPC = {
   // suggested-alerts wizard (Task #38): a slim, searchable spell catalog derived from
   // the scraped spell DB + live per-spell usage from the buffs module's snapshot.
   spellsCatalog: 'spells:catalog',
+  // THE SPELL ICON TABLE FOR AN OVERLAY (owner, 2026-12-21, buff timer icons made slim): name -> gem
+  // icon id only, as two parallel arrays (`shared/spellIconIndex.ts` SpellIconTable), built once in
+  // main from the level-unlock dataset. An overlay asks this instead of the whole dataset. No args.
+  spellsIconTable: 'spells:iconTable',
   // ONE spell, in full (JOS-293): every field the committed DB states for it, the derived effect
   // classes, and the ranks of its line that a source names. The catalog above is the SLIM,
   // whole-list shape the suggestion wizard filters; this is the deep read behind a hover card, and

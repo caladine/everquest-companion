@@ -48,6 +48,7 @@ import { parseSpellClasses } from '../../shared/spellLevels'
 import { foldSpellsByName } from '../../shared/spellFold'
 import { isClassAbbr, type ClassAbbr } from '../../shared/classCombo'
 import type { LevelUnlockData, UnlockSkill, UnlockSpell } from '../../shared/levelUnlocks'
+import { spellIconTable, type SpellIconTable } from '../../shared/spellIconIndex'
 import {
   anyClientCurve,
   maxHpFillLines,
@@ -748,10 +749,26 @@ export function buildLevelUnlocks(client: SpellResistTable | null = null): Level
   return cached
 }
 
+/** The slim icon table and the dataset it was folded from. See `buildSpellIconTable`. */
+let iconTable: { from: LevelUnlockData; table: SpellIconTable } | null = null
+
+/**
+ * The overlay's name -> icon id table (`shared/spellIconIndex.ts`, `spells:iconTable`), built ONCE per
+ * dataset: it is folded again only when `buildLevelUnlocks` hands back a different dataset, which is
+ * exactly when the client table changed (another EverQuest folder, a patched spells_us.txt). About 3%
+ * of the dataset's bytes (the buff overlay e2e logs both).
+ */
+export function buildSpellIconTable(client: SpellResistTable | null = null): SpellIconTable {
+  const data = buildLevelUnlocks(client)
+  if (iconTable?.from !== data) iconTable = { from: data, table: spellIconTable(data) }
+  return iconTable.table
+}
+
 /** Test seam: forget the folded dataset so the next call re-reads its inputs. */
 export function resetLevelUnlocksCache(): void {
   cached = null
   cachedClient = null
+  iconTable = null
 }
 
 /**
