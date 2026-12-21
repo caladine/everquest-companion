@@ -26,6 +26,12 @@
       "note": "On EQL Abe appeared about 23 minutes after Froham left (20:48:21 to ~21:11), not 5.",
       "source": "owner log 2026-12-08 20:48:21-21:11",
       "retireWhen": "/23 minutes/i"
+    },
+    {
+      "step": { "npc": "an advisor", "kind": "kill" },
+      "note": "Killing the advisor is what spawns Black Dire. If Black Dire is already up in a public instance, skip this step.",
+      "source": "Malkil, relayed by the owner 2026-12-21",
+      "retireWhen": "/already (up|spawned)|public instance/i"
     }
   ]
 }
