@@ -163,10 +163,13 @@ test('BOTH preloads expose the same three members under the same names', () => {
       /setScopeSelection: \(patch: Partial<ScopeSelection>\): void => ipcRenderer\.send\(IPC\.scopeSelectionSet, patch\)/,
       name
     )
-    assert.match(file, /onScopeSelection: \(cb: \(s: ScopeSelection\) => void\)/, name)
-    // The subscription is REMOVABLE — a preload that only ever adds listeners leaks one per mount.
-    assert.match(file, /removeListener\(IPC\.onScopeSelection, listener\)/, name)
+    assert.match(file, /onScopeSelection: push<ScopeSelection>\(IPC\.onScopeSelection\)/, name)
   }
+  // The subscription is REMOVABLE — a preload that only ever adds listeners leaks one per mount.
+  assert.match(
+    code('../src/preload/subscribe.ts'),
+    /export function push<T>[\s\S]*?ipcRenderer\.on\(channel, listener\)\s*return \(\) => ipcRenderer\.removeListener\(channel, listener\)/
+  )
 })
 
 // ── 4. the renderer cache writes through and is shared by every consumer in the window ──

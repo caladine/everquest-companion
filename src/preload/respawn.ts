@@ -10,6 +10,7 @@
 // this app. What this bridge carries is the one input the log cannot supply.
 
 import { ipcRenderer } from 'electron'
+import { push } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { RespawnPrefs } from '../shared/respawn'
 import type { RespawnAlertSetting } from '../shared/respawnAlert'
@@ -71,9 +72,5 @@ export const respawnBridge = {
   setRespawnAlert: (next: RespawnAlertSetting): Promise<RespawnAlertSetting> =>
     ipcRenderer.invoke(IPC.respawnAlertSet, next),
   /** Main's 1 s tick (its Date.now()), sent only while the alert is on. */
-  onRespawnAlertTick: (cb: (nowMs: number) => void): (() => void) => {
-    const listener = (_e: unknown, nowMs: number): void => cb(nowMs)
-    ipcRenderer.on(IPC.respawnAlertTick, listener)
-    return () => ipcRenderer.removeListener(IPC.respawnAlertTick, listener)
-  }
+  onRespawnAlertTick: push<number>(IPC.respawnAlertTick)
 }

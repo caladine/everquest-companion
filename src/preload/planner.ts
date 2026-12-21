@@ -16,6 +16,7 @@
 // dump is a `null`/empty answer that the surfaces render as their instructions card.
 
 import { ipcRenderer } from 'electron'
+import { signal } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { ExaltPlan, PlannerDonor, PlannerItemHit } from '../shared/planner/types'
 import type { PlannerInventory } from '../shared/planner/inventorySlots'
@@ -95,11 +96,7 @@ export const plannerApi = {
    *  Whole-document, because the list and the two facts about it must move together. */
   setWishlist: (list: WishList): Promise<void> => ipcRenderer.invoke(IPC.wishlistSet, list),
   /** The wish list changed in another window (the Zone & loot overlay's heart). */
-  onWishlistChanged: (cb: () => void): (() => void) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(IPC.onWishlistChanged, listener)
-    return () => ipcRenderer.removeListener(IPC.onWishlistChanged, listener)
-  },
+  onWishlistChanged: signal(IPC.onWishlistChanged),
 
   /** The Bazaar watchlist (shared/bazaarWatch.ts), app-wide; the set returns what was stored. */
   getBazaarWatch: (): Promise<BazaarWatchlist> => ipcRenderer.invoke(IPC.bazaarWatchGet),

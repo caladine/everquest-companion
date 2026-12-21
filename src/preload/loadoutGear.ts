@@ -2,6 +2,7 @@
 // in index.ts.
 
 import { ipcRenderer } from 'electron'
+import { push } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { FileTarget, LoadoutGearState } from '../shared/loadoutGear'
 
@@ -15,9 +16,5 @@ export const loadoutGearBridge = {
   /** Forget a loadout (its id) or dismiss a pending export (its time); resolves to the state after. */
   forgetLoadoutGear: (what: { loadout?: string; pending?: number }): Promise<LoadoutGearState> => ipcRenderer.invoke(IPC.loadoutGearForget, what),
   /** The state after an export was kept or a change. Returns the unsubscribe. */
-  onLoadoutGear: (cb: (s: LoadoutGearState) => void): (() => void) => {
-    const listener = (_e: unknown, s: LoadoutGearState): void => cb(s)
-    ipcRenderer.on(IPC.onLoadoutGear, listener)
-    return () => ipcRenderer.removeListener(IPC.onLoadoutGear, listener)
-  }
+  onLoadoutGear: push<LoadoutGearState>(IPC.onLoadoutGear)
 }

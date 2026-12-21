@@ -29,6 +29,7 @@
 // running, so the renderer finds `{ok:false}` on the other side of the door.
 
 import { ipcRenderer } from 'electron'
+import { push } from './subscribe'
 import { IPC } from '../shared/ipc'
 import { messagePortChannel } from '../shared/dataServer/messagePortChannel'
 import type { ByteChannel } from '../shared/dataServer/ndjson'
@@ -125,15 +126,7 @@ export const engineBridge = {
   // reconcile what main already knows. `main/dataServer/engineLaunchState.ts` carries the argument.
 
   /** Every change to the engine's launch state. Returns the unsubscriber. */
-  onEngineLaunch: (cb: (say: EngineLaunchSay) => void): (() => void) => {
-    const listener = (_e: unknown, say: EngineLaunchSay): void => {
-      cb(say)
-    }
-    ipcRenderer.on(IPC.onEngineLaunch, listener)
-    return () => {
-      ipcRenderer.removeListener(IPC.onEngineLaunch, listener)
-    }
-  },
+  onEngineLaunch: push<EngineLaunchSay>(IPC.onEngineLaunch),
 
   /** What the push last carried. The ONE read a window makes, on mount. */
   engineLaunchState: (): Promise<EngineLaunchSay> =>
@@ -147,15 +140,7 @@ export const engineBridge = {
     ipcRenderer.invoke(IPC.logReadReport) as Promise<LogReadReport>,
 
   /** Every change of what the app is waiting on. Returns the unsubscriber. */
-  onLogReadReport: (cb: (report: LogReadReport) => void): (() => void) => {
-    const listener = (_e: unknown, report: LogReadReport): void => {
-      cb(report)
-    }
-    ipcRenderer.on(IPC.onLogReadReport, listener)
-    return () => {
-      ipcRenderer.removeListener(IPC.onLogReadReport, listener)
-    }
-  },
+  onLogReadReport: push<LogReadReport>(IPC.onLogReadReport),
 
   /** The status's Try again button. Resolves when main has taken the ask, not when it worked. */
   logReadTryAgain: (): Promise<void> => ipcRenderer.invoke(IPC.logReadTryAgain) as Promise<void>

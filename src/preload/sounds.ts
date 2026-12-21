@@ -12,6 +12,7 @@
 // answers with minted ids and display labels, never a filename the renderer could store.
 
 import { ipcRenderer } from 'electron'
+import { push, signal } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type {
   PackInstallProgress,
@@ -42,11 +43,7 @@ export const soundsBridge = {
   // still never silent — they go to errors.log from alerts/audioHealth.ts — they simply have no
   // surface of their own.
   /** Subscribe to "available sound packs changed" pushes (startup auto-provisioning). */
-  onSoundPacksChanged: (cb: () => void): (() => void) => {
-    const listener = (): void => cb()
-    ipcRenderer.on(IPC.onSoundPacksChanged, listener)
-    return () => ipcRenderer.removeListener(IPC.onSoundPacksChanged, listener)
-  },
+  onSoundPacksChanged: signal(IPC.onSoundPacksChanged),
 
   // ---- the user's own sounds (JOS-68) ----
   /** Every sound the user has imported into the reserved `my-sounds` pack. */
@@ -74,9 +71,5 @@ export const soundsBridge = {
   previewPackSound: (name: string, file: string): Promise<SoundData | null> =>
     ipcRenderer.invoke(IPC.packsPreviewSound, name, file),
   /** Subscribe to install progress pushes. */
-  onPackProgress: (cb: (p: PackInstallProgress) => void): (() => void) => {
-    const listener = (_e: unknown, p: PackInstallProgress): void => cb(p)
-    ipcRenderer.on(IPC.onPackProgress, listener)
-    return () => ipcRenderer.removeListener(IPC.onPackProgress, listener)
-  }
+  onPackProgress: push<PackInstallProgress>(IPC.onPackProgress)
 }
