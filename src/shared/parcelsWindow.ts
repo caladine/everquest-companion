@@ -11,6 +11,7 @@
 // and a sale's item and count are the Note's `Sold <item> xN`. A parcel waits there until it is retrieved: what the
 // window shows has not been picked up yet.
 
+import { MONTHS } from './months'
 import { parseEqTimestamp } from './spellKey'
 
 /** One row's cells as the window draws them (a transcription, or the reader's split of a line). */
@@ -51,7 +52,6 @@ export interface ParcelsShotReply {
   error?: string
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
 /** `Dec 17 12:08:16 2026`, the weekday before it optional (OCR glues it to From: `HoThu`). */
 const SENT_RE = /(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\s+(\d{1,2}):(\d{2}):(\d{2})\s+(\d{4})/
 const WEEKDAY_END = /\s*(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/

@@ -152,6 +152,7 @@
 // PURE, like every other module in `src/shared/**`: no `node:`, no Electron, no DOM. It compiles
 // under both tsconfigs and loads under `tsx` for node:test.
 
+import { escapeRegExp } from './regex'
 import type { AlertTrigger, AlertTriggerPrimitive, AppSignal } from './alertTypes'
 import { sanitizeOneLine } from './sanitizeText'
 
@@ -372,11 +373,6 @@ const SUBJECT_TOKENS = ['Someone', 'Target', 'Player', 'Soandso'] as const
  */
 const NAME_RUN = "[A-Za-z' `]{1,48}"
 
-/** Escape a literal string for inclusion in a regex. */
-function escapeRegex(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
 /**
  * Turn a wiki cast-on-other message into a raw-trigger pattern that CAPTURES the subject, or null
  * when the message names no subject this can find.
@@ -401,9 +397,9 @@ export function subjectCapturePattern(message: string, name = 'player'): string 
     // The wiki writes the possessive both ways ("Someone's", "Someone 's"); both mean the same
     // thing and both attach straight to the captured name.
     const poss = new RegExp(`^${token}\\s*'s\\b(.*)$`, 'i').exec(msg)
-    if (poss) return anchored(`(?<${name}>${NAME_RUN})'s${escapeRegex(poss[1])}`)
+    if (poss) return anchored(`(?<${name}>${NAME_RUN})'s${escapeRegExp(poss[1])}`)
     const plain = new RegExp(`^${token}\\s+(.*)$`, 'i').exec(msg)
-    if (plain) return anchored(`(?<${name}>${NAME_RUN}) ${escapeRegex(plain[1].trim())}`)
+    if (plain) return anchored(`(?<${name}>${NAME_RUN}) ${escapeRegExp(plain[1].trim())}`)
   }
   return null
 }

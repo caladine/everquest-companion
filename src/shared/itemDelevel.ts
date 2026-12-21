@@ -17,6 +17,7 @@
 //   THE PROOF. The +0 block is scaled forward again (`scaleStatBlock`) at the state found and must give
 //   the window's numbers back; a number that does not is left to the player too.
 
+import { escapeRegExp } from './regex'
 import { AMPLIFIED_VOID_SAVE, amplification, amplifiedStatState, isAmmoOnly, isPlus11, otherReading, scaleBackstab, scaleDamage, scaleFlat, scalePrimary, scaleRange, scaleWeight, syntheticVoidSave, upgradeStatClass, voidTriggered, weaponAccuracy, type ItemUpgradeState } from './itemUpgrade'
 import { ITEM_MERGE_MAX_TIER } from './itemStats'
 import { itemMaxTierNow } from './eraScope'
@@ -220,8 +221,6 @@ function lineBack(line: string, states: readonly ItemUpgradeState[], tier: numbe
   })
 }
 
-const escaped = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
 /** What the state came to, for the player: the merge progress read, worked out, or open. */
 function stateNote(states: readonly ItemUpgradeState[], tier: number, fraction: number | undefined): string[] {
   if (tier >= ITEM_MERGE_MAX_TIER || states.length === 0) return []
@@ -272,7 +271,7 @@ export function delevel(statsblock: string, tier: number, fraction?: number, pen
     .join('\n')
   const missed = roundTripMisses(block, kept.join('\n'), states, penaltiesGrow)
   // A number the forward rules do not give back is the player's too (a key read as another's rule).
-  const proven = missed.reduce((b, label) => b.replace(new RegExp(`(^|\\s)(${escaped(label)}):\\s*[+-]?\\d+(?:\\.\\d+)?%?`, 'g'), '$1$2: ?'), block)
+  const proven = missed.reduce((b, label) => b.replace(new RegExp(`(^|\\s)(${escapeRegExp(label)}):\\s*[+-]?\\d+(?:\\.\\d+)?%?`, 'g'), '$1$2: ?'), block)
   const ampNote = amp.amplified === true ? ['Amplified +11 (the Amplification slot holds an exaltation): taken back through its 20% of each +0 value, its +2 SV Void dropped.'] : amp.amplified === undefined ? ['The window does not say whether its Amplification slot is filled (the SV Void line is the item\'s own): a number the two readings take back apart is left for you.'] : []
   const notes = [...stateNote(states, full, fraction), ...ampNote, ...(acc.note === undefined ? [] : [acc.note]), ...out.notes, ...missed.map((k) => `${k}: the +0 value does not scale back to the window's number: check it.`)]
   const oneLower = oneLowerOtherwise(reads, states).filter((k) => !missed.includes(k))

@@ -6,6 +6,8 @@
 // `left`), the split talk steps carry them (questSayChain.ts), and the first step of the run shows their sum, or the
 // player's own time from the log when that is longer. Pure.
 
+import { MONTHS } from '../months'
+
 const WORDS: Record<string, number> = {
   one: 1,
   two: 2,
@@ -73,8 +75,6 @@ interface TakesNode {
   step?: { id: string }
   evidence?: { ts?: number }
 }
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** The run's warning and, from the log, how long it took the player: from the start's hand-in to the last step's line. */
 export function questTakesLines(takes: QuestTakes, nodes: Iterable<TakesNode>): QuestTakesLines {

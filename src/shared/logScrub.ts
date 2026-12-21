@@ -147,7 +147,9 @@ export const PET_SAY_LINES = [
   ['illegalTarget', 'I beg forgiveness, Master.  That is not a legal target.']
 ] as const
 
-/** Regex metacharacters in the sentences are literal (`...`, `.`). */
+/** Regex metacharacters are literal text: in the sentences (`...`, `.`) and in a name (EQ names
+ *  carry backticks and apostrophes; a `.` in a name must not become "any character"). Kept local
+ *  rather than imported from `regex.ts`: this module has zero imports (header). */
 function reEscape(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
@@ -218,12 +220,6 @@ function body(line: string): string {
   return i === -1 ? line : line.slice(i + 2)
 }
 
-/** Regex metacharacters in a name are literal text (EQ names carry backticks and apostrophes;
- *  a `.` in a name must not become "any character"). */
-function escapeRe(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
 /**
  * The self `/who` row matcher for one character name.
  *
@@ -235,7 +231,7 @@ function escapeRe(s: string): string {
  */
 function selfWhoRe(selfName: string): RegExp {
   return new RegExp(
-    `^\\s*(?:\\* RIP \\*\\s*)?(?:AFK\\s+)?\\[\\d+ [A-Z]{3}(?:/[A-Z]{3})*\\] ${escapeRe(selfName)}\\b`,
+    `^\\s*(?:\\* RIP \\*\\s*)?(?:AFK\\s+)?\\[\\d+ [A-Z]{3}(?:/[A-Z]{3})*\\] ${reEscape(selfName)}\\b`,
   )
 }
 

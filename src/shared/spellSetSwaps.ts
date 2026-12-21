@@ -18,6 +18,7 @@
 // rungs. Pure: no React. Tests: tests/spellSetSwaps.test.mts.
 
 import type { SpellSetPair } from './spellSetSuggest'
+import { foldName } from './spellKey'
 
 /** `upgrade`: an older rung to its newer rung. `swap`: one spell for another. `add` / `drop`: one side only. */
 export type SpellSwapKind = 'upgrade' | 'swap' | 'add' | 'drop'
@@ -37,10 +38,6 @@ export interface SpellSwapList<G> {
   /** The suggested gems your set already holds, suggestion order. */
   same: G[]
 }
-
-const APOSTROPHES = /[`'’]/g
-/** One spell's name: case, outer spaces and apostrophes folded; a rank suffix kept (Clarity is not Clarity II). */
-const nameKey = (name: string): string => name.trim().replace(APOSTROPHES, '').toLowerCase()
 
 /** The pairing's rows sorted by what they become: kept, upgraded, going, coming in. */
 function sortRows<G extends { name: string }>(pairs: readonly SpellSetPair<G>[]) {
@@ -64,7 +61,8 @@ export function swapsFromPairs<G extends { name: string }>(pairs: readonly Spell
   // A name already on a row (a set holding one spell in two gems) is not listed again.
   const seen = new Set<string>()
   const fresh = (...names: string[]): boolean => {
-    const keys = names.map(nameKey)
+    // One spell's name: case, outer spaces and apostrophes folded; a rank suffix kept (Clarity is not Clarity II).
+    const keys = names.map(foldName)
     if (keys.some((k) => seen.has(k))) return false
     for (const k of keys) seen.add(k)
     return true

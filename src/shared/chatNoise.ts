@@ -10,6 +10,7 @@
 // PROFANITY: off by default; on, the listed words are masked in place (first letter kept: "f***"). It masks, it
 // never hides: the message and who said it stay.
 
+import { escapeRegExp } from './regex'
 import { PRIVATE_CHANNELS, type ChatRow } from './chat'
 
 export type NoiseKind = 'words' | 'regex' | 'repeat'
@@ -66,8 +67,6 @@ export const DEFAULT_NOISE_RULES: readonly NoiseRule[] = [
 
 const PRIVATE = new Set<string>(PRIVATE_CHANNELS)
 
-const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
 /** The longest pattern a rule may hold: a player's own regex runs on every public message. */
 const MAX_PATTERN = 200
 
@@ -88,7 +87,7 @@ export function compileRule(rule: NoiseRule): RegExp | null {
     .map((w) => w.trim())
     .filter((w) => w !== '')
   if (words.length === 0) return null
-  return new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${words.map(escapeRe).join('|')})(?=$|[^\\p{L}\\p{N}])`, 'iu')
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${words.map(escapeRegExp).join('|')})(?=$|[^\\p{L}\\p{N}])`, 'iu')
 }
 
 /** Is a rule's pattern one that compiles? (The settings show a warning beside one that does not.) */
@@ -128,7 +127,7 @@ export function withoutNoise(rows: readonly ChatRow[], rules: readonly NoiseRule
 const PROFANE_STEMS = ['fuck', 'shit', 'bitch', 'cunt', 'asshole', 'bastard', 'dickhead', 'motherfuck', 'whore', 'slut', 'faggot', 'nigg', 'retard']
 const PROFANE_WORDS = ['ass', 'dick', 'cock', 'pussy', 'fag', 'piss', 'twat', 'wanker', 'prick', 'bollocks', 'kys']
 
-const PROFANE = new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:${PROFANE_STEMS.map(escapeRe).join('|')})[\\p{L}]*|(?:${PROFANE_WORDS.map(escapeRe).join('|')}))(?![\\p{L}\\p{N}])`, 'giu')
+const PROFANE = new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:${PROFANE_STEMS.map(escapeRegExp).join('|')})[\\p{L}]*|(?:${PROFANE_WORDS.map(escapeRegExp).join('|')}))(?![\\p{L}\\p{N}])`, 'giu')
 
 /** The message with every listed word masked, first letter kept ("f***"). */
 export function maskProfanity(text: string): string {

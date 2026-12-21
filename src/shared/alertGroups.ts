@@ -30,6 +30,7 @@
 // melee out-of-range notice repeats 2-4× per second for as long as you hold auto-attack, so
 // its cooldown is "tell me once per approach", not "once per line".
 
+import { escapeRegExp } from './regex'
 import type { AlertDef, AlertTrigger } from './alertTypes'
 import { REFUSED_ALERT_GROUPS } from './alertGroupsRefused'
 import { RANK_NUMERAL_ALTERNATION } from './spellKey'
@@ -181,7 +182,7 @@ export interface AlertGroup {
  * a `^`-anchored pattern here would match nothing at all, silently.
  */
 function rawLine(text: string): AlertTrigger {
-  return { type: 'raw', regex: `\\] ${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$` }
+  return { type: 'raw', regex: `\\] ${escapeRegExp(text)}$` }
 }
 
 /**

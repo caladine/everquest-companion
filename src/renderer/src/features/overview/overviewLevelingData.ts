@@ -118,6 +118,7 @@ import {
 // — through the one shared reader that also words its provenance and its age.
 import { currentLevelRead, type LevelStatement } from '../../../../shared/currentLevel'
 import { aaEta } from '../../../../shared/aaPace'
+import { median } from '../../../../shared/median'
 import { aaPaceLine } from '../leveling/aaPaceRows'
 import { NONE, activeIdleText, idleRuleCaption, offlineText } from '../leveling/rangeStatsRows'
 import { fmtDelta, fmtDuration } from '../leveling/levelChartGeometry'
@@ -242,13 +243,6 @@ export function recentLevelSpans(snap: ProgressionSnap, max: number = HISTORY_MA
     spans.push({ fromLevel, toLevel, ms: snap.levelTs[i] - snap.levelTs[i - 1] - offlineMs, offlineMs })
   }
   return spans.reverse()
-}
-
-/** Middle value; the mean of the two middles on an even count. `values` is left untouched. */
-function median(values: readonly number[]): number {
-  const s = [...values].sort((a, b) => a - b)
-  const mid = s.length >> 1
-  return s.length % 2 === 1 ? s[mid] : (s[mid - 1] + s[mid]) / 2
 }
 
 /** How the last hour compares to the median of the recent levels. */
