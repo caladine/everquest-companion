@@ -1,4 +1,4 @@
-{"scrapedAt":"2026-12-20T20:35:55.262Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1240,"pages":[
+{"scrapedAt":"2026-12-21T22:21:29.627Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1239,"pages":[
 {"title":"A drolvarg protector","categories":[]},
 {"title":"A froglok tuk warrior (Swamp of No Hope)","categories":[]},
 {"title":"A nisch mas mender","categories":[]},
@@ -350,7 +350,7 @@
 {"title":"Faction","categories":["Guides","Factions","Game Mechanics"]},
 {"title":"Faction 391","categories":[]},
 {"title":"Fading Shadow Weapons","categories":["Armor Sets"]},
-{"title":"Fairie","categories":[]},
+{"title":"Faerie","categories":[]},
 {"title":"Fallen of Bloody Kithicor","categories":[]},
 {"title":"Faydarks Champions","categories":["Significant Factions","Achievement Faction"]},
 {"title":"Fayguard (Faction)","categories":[]},
@@ -1075,7 +1075,6 @@
 {"title":"Supemova","categories":[]},
 {"title":"Surefall Glade","categories":["Zones","Loc Mapped"]},
 {"title":"Surefall Protected Animals","categories":[]},
-{"title":"Swamp Leather Skullcap","categories":["Bard Equipment","Beastlord Equipment","Berserker Equipment","Cleric Equipment","Druid Equipment","Monk Equipment","Paladin Equipment","Ranger Equipment","Rogue Equipment","Shadow Knight Equipment","Shaman Equipment","Warrior Equipment","Head","Swamp of No Hope"]},
 {"title":"Swamp of No Hope","categories":["Zones","Loc Mapped"]},
 {"title":"Swift Tails","categories":[]},
 {"title":"Symphonic Aura","categories":[]},

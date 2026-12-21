@@ -244,8 +244,20 @@
   "content": "Damask Armor drops in [[Najena]] and [[Befallen]].\n\nIt generally provides 1 more AC than Cloth, for pure casters.\n\nIn Befallen, the whole set can randomly drop from the necro casters.\nIn Najena, the set appears to drop randomly from all NPCs.\n\n{{Gear Set\n|Damask Amice\n|Damask Cap\n|Damask Cape\n|Damask Collar\n|Damask Gloves\n|Damask Leggings\n|Damask Robe\n|Damask Sash\n|Damask Sleeves\n|Damask Veil\n|Damask Wristbands\n}}\n</div>\n\n{| class='wikitable\"\n|+ List of items considered part of this set\n|-\n! Slot !! Item Name !! Stats\n|-\n| Shoulders\n| {{:Damask Amice}}\n| AC: 2\n|-\n| Head\n| {{:Damask Cap}}\n| AC: 3\n|-\n| Back\n| {{:Damask Cape}}\n| AC: 3\n|-\n| Neck\n| {{:Damask Collar}}\n| AC: 2\n|-\n| Hands\n| {{:Damask Gloves}}\n| AC: 3\n|-\n| Legs\n| {{:Damask Leggings}}\n| AC: 4\n|-\n| Chest\n| {{:Damask Robe}}\n| AC: 6\n|-\n| Waist\n| {{:Damask Sash}}\n| AC: 2\n|-\n| Arms\n| {{:Damask Sleeves}}\n| AC: 3\n|-\n| Face\n| {{:Damask Veil}}\n| AC: 2\n|-\n| Wrists\n| {{:Damask Wristbands}}\n| AC: 2\n|}\n\n[[Category:Armor Sets]]"
  },
  {
+  "title": "Dark Animist's Gloves",
+  "content": ""
+ },
+ {
+  "title": "Dark Animist's Greaves",
+  "content": ""
+ },
+ {
   "title": "Decayed Armor",
   "content": "These quest pieces drop off [[a lizard crusader|lizard crusaders]] and [[A lizard ritualist]] in [[Cazic Thule]] and are used for the [[Darkforge Armor Quests]] for Shadow Knights. The decayed armor itself has no stats.\n\n* [[Decayed Left Boot]]\n* [[Decayed Right Boot]]\n* [[Decayed Left Bracer]]\n* [[Decayed Right Bracer]]\n* [[Decayed Chainmail]]\n* [[Decayed Breastplate]]\n* [[Decayed Left Gauntlet]]\n* [[Decayed Right Gauntlet]]\n* [[Decayed Left Legplate]]\n* [[Decayed Right Legplate]]\n* [[Decayed Left Vambrace]]\n* [[Decayed Right Vambrace]]\n* [[Decayed Visor]]\n* [[Decayed Helm]]\n\n[[Category: Armor Sets]]"
+ },
+ {
+  "title": "Decaying Liver",
+  "content": ""
  },
  {
   "title": "Divine Strength",
@@ -258,6 +270,10 @@
  {
   "title": "Doll",
   "content": "{{Classic Era}}\n<onlyinclude>{{Itempage\n|notes       = \n|itemname    = A Doll\n|lucy_img_ID = 720\n|statsblock  = \nWT: 1.0  Size: TINY<br>\nClass: ALL<br>\nRace: ALL<br>\n|dropsfrom = \n\n[[East Freeport]]\n\n* [[a shark]]\n\n[[Erudin]]\n\n* [[a sand shark]]\n* [[a young shark]]\n\n[[Ocean of Tears]]\n\n* [[a shark]]\n\n[[Qeynos Aqueducts]]\n\n* [[a shark]]\n\n|relatedquests = \n\n* [[Indaria's Doll]]\n\n}}</onlyinclude>\n\n\n[[Category:Erudin]]\n[[Category:Ocean of Tears]]\n[[Category:East Freeport]]\n\n[[Category:Quest Items]]"
+ },
+ {
+  "title": "Elf Bone Snout Ring",
+  "content": ""
  },
  {
   "title": "Engraved Di'Zok Deathbringer",
@@ -354,6 +370,10 @@
  {
   "title": "Head of Guard Nash",
   "content": "[[File:Head of Guard Nash.png|thumb]]"
+ },
+ {
+  "title": "Heart of Draz Nurakk",
+  "content": ""
  },
  {
   "title": "High Quality Bear Pelt",
@@ -728,6 +748,10 @@
   "content": "{{Classic Era}}\n\n<onlyinclude>{{Itempage\n|itemname = Scars of the Indomitable\n|lucy_img_ID = 546\n|statsblock  = \nLore Equipped, No Trade<br>\nSlot: ARMS<br>\nAC: +22<br>\nSTA: +25  HP: +35  END: +45<br>\nSize: MEDIUM  WT: 4.0<br>\nClass: BER<br>\nRace: ALL<br>\n\n|notes = \n\n|dropsfrom = \n\n[[Nektropos Castle]]\n* [[The Juggernaught]]\n\n}}</onlyinclude>\n\n[[Category:Berserker Equipment]]\n\n[[Category:Arms]]\n\n[[Category:Nektropos Castle]]"
  },
  {
+  "title": "Scent Gland",
+  "content": ""
+ },
+ {
   "title": "Scribbled Prisoner's Note",
   "content": ""
  },
@@ -746,6 +770,10 @@
  {
   "title": "Shadowed Knife",
   "content": "{{Temple Era}}\n<onlyinclude>{{Itempage\n|notes       = {{Item Lore Missing}}\n|itemname    = A shadowed knife\n|lucy_img_ID = 592\n|statsblock  = \nMAGIC ITEM  LORE ITEM  NO DROP  <br>\nSlot: PRIMARY<br>\nSkill: Piercing  Atk Delay: 20<br>\nDMG: 3 <br>\nINT: +2<br>\nSV COLD: +2<br>\nWT: 2.5  Size: SMALL<br>\nClass: SHD NEC<br>\nRace: ALL<br>\n|dropsfrom = \n\n\n[[Ocean of Tears]]\n\n* [[a goblin headmaster]]\n\n|relatedquests = \n\n* [[The Harvester]]\n\n}}</onlyinclude>\n\n[[Category:Necromancer Equipment]]\n[[Category:Shadow Knight Equipment]]\n[[Category:Primary]]\n[[Category:Piercing]]\n[[Category:Lesser Faydark]]\n[[Category:Ocean of Tears]]\n\n[[Category:Quest Items]]"
+ },
+ {
+  "title": "Shards of Broken Glass",
+  "content": ""
  },
  {
   "title": "Shield of Thorns",
@@ -960,10 +988,6 @@
   "content": ""
  },
  {
-  "title": "Swamp Leather Skullcap",
-  "content": ""
- },
- {
   "title": "Tanned Splitpaw Skin",
   "content": "{{Disambig3|[[Tanned Split Paw Skin (lore)]]}}\n{{Classic Era}}\n\n<onlyinclude>{{Itempage\n|notes       = '''Note:''' This item is not the same as what's required for [[Gem Inlaid Gauntlets Quest]] or [[Tesch Val Scrolls]]. These are essentially worthless. The ones you need look like rolled-up scrolls. See [[Tanned Split Paw Skin (lore)]]\n|itemname    = Tanned Split Paw Skin\n|merchant_value = 9c\n|lucy_img_ID = 504\n|statsblock  = \nQuest<br>\nSize: TINY  WT: 0.1<br>\n|merchant_value = 1s\n|dropsfrom = \n\n[[Southern Karana]]\n\n* Various Gnolls\n\n[[Splitpaw Lair]]\n\n* Various Gnolls\n* [[a Tesch Mas Gnoll]]\n\n|bookcontents = \n\n'''1'''\n\nFear not, my brethren! We have taken this home and we shall make it our own! Use what resources we have to establish ourselves here. Care not about the Theth, for they are our inferiors. Use their goods, use their services, and use their skins if need be. In time, we shall feel our former glory! Ishk kal hobra!\n\n'''2'''\n\nTesch Val, you must recover, from the archives, the incantation to speed our transit to the new continent. Let not one of the council members see you, or you will surely be slain. You must complete this task I have laid before you, or they will eventually find and slay us. The accursed council knows of my location, so I must be off. Slay the messenger of this note when you have finished reading it. Good journey to you, my faithful. Ishva\n\n'''3'''\n\nRosch Val, our plans have failed. We must escape this continent or risk being slain by the other elders on the council. My place upon the council was forfeit once it became known that I practiced the dark magiks. We must quicken our search for the maps. If we are unable to find the spell which will open the gate to Antonica, then we must acquire another means of travel. Ishva \n\n}}</onlyinclude>\n\n\n[[Category:Splitpaw Lair]]\n[[Category:Southern Karana]]"
  },
@@ -994,6 +1018,18 @@
  {
   "title": "Torn Cloth Tunic",
   "content": "\n<onlyinclude>{{Itempage\n|notes       = \n|itemname    = Torn Cloth Tunic*\n|lucy_img_ID = 678\n|statsblock  = \nLORE ITEM<br>\nSlot: CHEST<br>\nAC: 2<br>\nWT: 0.4  Size: MEDIUM<br>\nClass: MNK<br>\nRace: ALL<br>\n<br />\n\n|dropsfrom = \n\n[[North Qeynos]]\n\n* [[Tomer Instogle]]\n\n[[Qeynos Hills]]\n\n* [[Konem Matse]]\n\n[[Rathe Mountains]]\n\n* [[Brother Zephyl]]\n\n[[Southern Karana]]\n\n* [[Brother Qwinn]]\n\n|relatedquests = \n\n* [[Guild Summons - Order of the Silent Fist]]\n\n[[Category:Monk Equipment]]\n[[Category:Chest]]\n}}</onlyinclude>\n\n[[Category:Quest Items]]"
+ },
+ {
+  "title": "Totem of the Alligator",
+  "content": ""
+ },
+ {
+  "title": "Totem of the Watcher",
+  "content": ""
+ },
+ {
+  "title": "Totem of the Wolf",
+  "content": ""
  },
  {
   "title": "Traitorous Froglok's Tongue",

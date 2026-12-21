@@ -33,6 +33,8 @@ __NOTOC__
 </li><li> {{:Iron Cudgel of the Mystic}} (#3)
 </li><li> {{:Iron Cudgel of the Prophet}} (#4)
 </li><li> {{:Iron Cudgel of the Channeler}} (#5)
+</li><li> {{:Iron Cudgel of the Hierophant}} (#6)
+</li><li> {{:SkyIron Cudgel of the Arisen}} (#7)
 </li></ul>
 
 == Skull Quest No. 1 ==
