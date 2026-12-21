@@ -15,7 +15,7 @@ pub(super) fn zone_base(zone: &str) -> String {
 }
 
 /// The id a place's clock of a mob is kept and published under.
-fn clock_id(zone: &str, key: &str) -> String {
+pub(super) fn clock_id(zone: &str, key: &str) -> String {
     format!("{}::{}", id_key(zone), key)
 }
 

@@ -13,7 +13,7 @@
 //! /con before it, when there was one (the line itself states none).
 
 use super::gaps_details::coin_of;
-use crate::modules::consider::mob_key;
+use crate::modules::consider::{mob_key, mob_key_ref};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
@@ -92,7 +92,9 @@ impl Standings {
     }
 
     pub fn of(&self, merchant: &str) -> Option<&str> {
-        self.0.get(&mob_key(merchant)).map(String::as_str)
+        self.0
+            .get(mob_key_ref(merchant).as_ref())
+            .map(String::as_str)
     }
 }
 

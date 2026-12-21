@@ -371,7 +371,9 @@ impl GapsModule {
         kind: &'static str,
         ev: &Event,
     ) -> bool {
-        let first = self.seen.entry(domain).or_default().insert(key.clone());
+        // A name seen before is found by reference; only a first sighting copies the key.
+        let seen = self.seen.entry(domain).or_default();
+        let first = !seen.contains(&key) && seen.insert(key.clone());
         if known {
             // A known name's page can still be work: a notice on it, a quest it gives and lacks, or a
             // giver its item page may lack.

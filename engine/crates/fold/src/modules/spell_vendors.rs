@@ -26,7 +26,7 @@ use super::gaps_offers::quote_of;
 use crate::event::{Event, Kind};
 use crate::jsfn::item_base_name;
 use crate::message_overlay::message_text_of;
-use crate::modules::consider::mob_key;
+use crate::modules::consider::mob_key_ref;
 use crate::EqModule;
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -86,14 +86,17 @@ impl SpellVendorsModule {
 
     /// One sighting of `item` at `merchant`: true when the rows moved.
     fn seen(&mut self, item: &str, merchant: &str, copper: Option<i64>, bought: bool, ts: i64) -> bool {
-        if !is_scroll(item) || mob_key(merchant).is_empty() {
+        if !is_scroll(item) {
             return false;
         }
-        let key = mob_key(merchant);
+        let key = mob_key_ref(merchant);
+        if key.is_empty() {
+            return false;
+        }
         let at = self
             .rows
             .iter()
-            .position(|r| r.item.eq_ignore_ascii_case(item) && mob_key(&r.merchant) == key);
+            .position(|r| r.item.eq_ignore_ascii_case(item) && mob_key_ref(&r.merchant) == key);
         let row = match at {
             Some(i) => &mut self.rows[i],
             None if self.rows.len() >= SPELL_VENDORS_CAP => return false,

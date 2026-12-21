@@ -24,6 +24,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use super::mob_key;
+use crate::modules::consider::mob_key_ref;
 
 /// The scraped mob catalog's bytes, embedded once for the workspace: `knowledge`'s drop-table index
 /// reads these same bytes. A `static`, not a `const`, so a second crate borrows the one copy rather
@@ -81,12 +82,14 @@ fn mob_levels() -> &'static HashMap<String, Option<String>> {
 /// The catalog's row for a mob, or `None` when it has none. The inner `Option<&str>` is the row's
 /// free-text `level`, which is itself frequently absent.
 pub fn local_mob_entry(name: &str) -> Option<Option<&'static str>> {
-    mob_levels().get(&mob_key(name)).map(|lvl| lvl.as_deref())
+    mob_levels()
+        .get(mob_key_ref(name).as_ref())
+        .map(|lvl| lvl.as_deref())
 }
 
 /// True when the committed catalog has heard of this name at all.
 pub fn catalog_knows(name: &str) -> bool {
-    mob_levels().contains_key(&mob_key(name))
+    mob_levels().contains_key(mob_key_ref(name).as_ref())
 }
 
 /// One creature and every spelling the roster states for it. `knowledge::mobs::Identity` is this

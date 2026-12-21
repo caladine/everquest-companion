@@ -271,7 +271,7 @@ fn judge_target(name: &str) -> bool {
     let n = js_trim(name);
     // The catalog happens to hold an entry that folds to the key `you`, so self is tested first and
     // by identity, exactly as the fold's own `is_self` does.
-    if n == "You" || id_key(n) == "you" {
+    if n == "You" || id_key_ref(n) == "you" {
         return false;
     }
     !is_player_shaped_name(n) || catalog_knows(n)

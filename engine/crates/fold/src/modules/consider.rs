@@ -230,7 +230,7 @@ impl OwnLoot for OwnLootIndex {
         let mut merged: std::collections::HashMap<String, SeenDrop> =
             std::collections::HashMap::new();
         for spelling in spellings {
-            let Some(items) = self.by_mob.get(&mob_key(spelling)) else {
+            let Some(items) = self.by_mob.get(mob_key_ref(spelling).as_ref()) else {
                 continue;
             };
             for (key, (display, count, last_ts)) in items {

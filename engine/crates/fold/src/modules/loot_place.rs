@@ -33,7 +33,7 @@
 use super::crawl_kills::{invite_of, removed_of, EVIDENCE_MS, RESUME_MS};
 use super::pickzone::{is_move, Move, Pick, Picks};
 use crate::jsfn::zone_tier;
-use eqlog::names::id_key;
+use eqlog::names::{id_key, id_key_ref};
 
 /// A notice or invite waiting for its zone line (`crawl_kills.rs Evidence`).
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -215,7 +215,7 @@ impl PlaceTrack {
         }
         if let Some((who, zone)) = removed_of(text) {
             let place = zone_tier(zone).0;
-            if self.me.is_empty() || id_key(who) != self.me {
+            if self.me.is_empty() || id_key_ref(who) != self.me {
                 return false;
             }
             if let Some(i) = self.inst.as_mut().filter(|i| zone_tier(&i.zone).0 == place) {

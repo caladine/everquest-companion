@@ -31,7 +31,7 @@ use crate::modules::kills_leaving::leaving_boss;
 use crate::modules::kills_pack::PackDeaths;
 use crate::modules::met::SharedMet;
 use crate::EqModule;
-use eqlog::names::{id_key, is_player_shaped_name};
+use eqlog::names::{id_key, id_key_ref, is_player_shaped_name};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
@@ -145,7 +145,7 @@ impl KillsModule {
         };
         let known_mob = |k: &str| self.knowledge.as_ref().is_some_and(|kn| kn.known_mob(k));
         // A charmed named mob answers `/pet leader` too, and is a mob again once the charm breaks.
-        let pet = self.pets.contains(&id_key(name)) && !known_mob(name);
+        let pet = self.pets.contains(id_key_ref(name).as_ref()) && !known_mob(name);
         is_player_death(name, ev.str("killer"), known_mob) || pet
     }
 

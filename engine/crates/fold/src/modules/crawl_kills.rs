@@ -33,7 +33,7 @@ use crate::event::{Event, Kind};
 use crate::jsfn::zone_tier;
 use crate::message_overlay::message_text_of;
 use crate::EqModule;
-use eqlog::names::id_key;
+use eqlog::names::{id_key, id_key_ref};
 use serde::Serialize;
 use serde_json::{json, Value};
 
@@ -335,7 +335,7 @@ impl CrawlKillsModule {
             return false;
         }
         match removed_of(text) {
-            Some((who, zone)) if !self.me.is_empty() && id_key(who) == self.me => {
+            Some((who, zone)) if !self.me.is_empty() && id_key_ref(who) == self.me => {
                 self.on_removed(ev.ts(), zone)
             }
             _ => false,

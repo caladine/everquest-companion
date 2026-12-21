@@ -240,9 +240,9 @@ pub fn row_rank_label(name: &str, cast_name: Option<&str>) -> Option<String> {
         .map(|m| js_trim(m.as_str()).to_uppercase())
 }
 
-/// Canonical entity key.
+/// Canonical entity key: the caster fold (`buffs_shapes::caster_key`), trimmed and lowercased.
 fn entity_key_of(name: &str) -> String {
-    js_trim(name).to_lowercase()
+    crate::modules::buffs_shapes::caster_key(name)
 }
 
 /// Which window a row belongs to — the whole split, as one function.

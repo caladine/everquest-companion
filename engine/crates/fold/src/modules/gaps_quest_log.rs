@@ -33,7 +33,7 @@ use super::{Domain, GapsModule};
 use crate::event::Event;
 use crate::message_overlay::message_text_of;
 use crate::modules::achievement_log::achievement_of;
-use crate::modules::consider::mob_key;
+use crate::modules::consider::{mob_key, mob_key_ref};
 use crate::modules::gaps_details::stamp_of;
 use crate::modules::gaps_players::hail_of;
 use crate::modules::gaps_speaker::speaker_known;
@@ -459,7 +459,6 @@ impl GapsModule {
         let facts = self.quests.line(ev);
         let at = stamp_of(ev.raw()).unwrap_or_default();
         let text = message_text_of(ev.raw());
-        let zone = self.zone.clone();
         // A mob the log noted or the catalog has: whose emote a line opening with its name is.
         let (seen, names, knowledge) = (
             self.seen.get(&Domain::Mob),
@@ -467,12 +466,12 @@ impl GapsModule {
             self.installed.knowledge.as_deref(),
         );
         let known = |name: &str| {
-            seen.is_some_and(|s| s.contains(&mob_key(name)))
+            seen.is_some_and(|s| s.contains(mob_key_ref(name).as_ref()))
                 || knowledge.is_some_and(|k| names.known(k, name))
         };
         match self
             .quest_log
-            .line(text, ev.ts(), zone.as_deref(), &at, &known)
+            .line(text, ev.ts(), self.zone.as_deref(), &at, &known)
         {
             Some((quest, kind)) => {
                 self.note(Domain::Quest, quest_key(&quest), &quest, false, kind, ev) | facts

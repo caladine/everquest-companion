@@ -30,7 +30,7 @@ use crate::modules::buffs_shapes::{
     SELF_CASTER, SESSION_GAP_MS,
 };
 use crate::EqModule;
-use eqlog::names::id_key;
+use eqlog::names::{id_key, id_key_ref};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::rc::Rc;
@@ -832,19 +832,19 @@ impl BuffTimersModule {
             // The break annotation ends nothing — the wear-off line preceding it in the same second
             // already did, and closing a second landing here would delete another mob's hold.
             Kind::CcWake => {
-                self.censor_wake(&id_key(ev.str(Key::Mob).unwrap_or_default()), ev.ts())
+                self.censor_wake(&id_key_ref(ev.str(Key::Mob).unwrap_or_default()), ev.ts())
             }
             // Charm and CC break through the same sentence family. The line NAMES the charm spell,
             // so it closes that line's hold and leaves a mez on the same mob alone.
             Kind::Uncharm => self.end(
-                &id_key(ev.str(Key::Mob).unwrap_or_default()),
+                &id_key_ref(ev.str(Key::Mob).unwrap_or_default()),
                 ev.ts(),
                 ev.str(Key::Spell),
             ),
             // Every death shape, on the name that DIED and never on the killer. The parser already
             // unified them into one event, so there is nothing to branch on here.
             Kind::Death => {
-                self.on_mob_death(&id_key(ev.str(Key::Name).unwrap_or_default()), ev.ts())
+                self.on_mob_death(&id_key_ref(ev.str(Key::Name).unwrap_or_default()), ev.ts())
             }
             Kind::Zone => self.clear_holds(),
             _ => {}
