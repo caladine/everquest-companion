@@ -32,7 +32,7 @@ import {
 } from '@shared/itemStats'
 import { itemMaxTierNow } from '@shared/eraScope'
 import { isNotUpgradeable } from '@shared/itemNotUpgradeable'
-import { amplificationText, amplifiedParts, scaleStatBlock, withPenaltyRule, type ItemUpgradeState } from '@shared/itemUpgrade'
+import { amplificationText, amplifiedParts, donorClassFit, isAmplified, scaleStatBlock, withPenaltyRule, type ItemUpgradeState } from '@shared/itemUpgrade'
 import { itemDisplayName } from '@shared/itemDisplayName'
 import { skillModsTitle, splitSkillModFlags } from '@shared/planner/skillMod'
 import { combatRows } from './itemCombatRows'
@@ -51,7 +51,8 @@ export const EQ_ITEM_COLORS = {
   effect: '#f08ae0', // effects + filled exaltations — magenta
   ratio: '#ff8079', // damage ratio — red
   meter: '#d9b25f',
-  amplified: '#ffe066' // an attribute's amplified part — yellow, as in game
+  amplified: '#ffe066', // an attribute's amplified part — yellow, as in game
+  narrowed: '#ffa94d' // the Class line a donor's exaltation narrowed — orange, ours (not the game's)
 } as const
 
 const MONO = '"Consolas","Courier New",monospace'
@@ -105,10 +106,12 @@ function Row({
   )
 }
 
-function Line({ children, color, compact }: { children: React.ReactNode; color?: string; compact?: boolean }): JSX.Element {
+function Line({ children, color, compact, title, testId }: { children: React.ReactNode; color?: string; compact?: boolean; title?: string; testId?: string }): JSX.Element {
   return (
     <Typography
       component="div"
+      title={title}
+      data-testid={testId}
       sx={{ color: color ?? EQ_ITEM_COLORS.text, fontSize: compact ? 11 : 12, fontFamily: MONO, lineHeight: 1.45 }}
     >
       {children}
@@ -305,13 +308,18 @@ function ItemHeader({
   )
 }
 
-/** Flags (white), then class / race / slot — each line exists only when the data does. */
+/**
+ * Flags (white), then class / race / slot — each line exists only when the data does. `narrowed`: the hover of a Class
+ * line another item's exaltation narrowed (itemUpgrade.ts "THE DONOR"), drawn orange so it is seen (owner, 2026-12-22).
+ */
 function IdentityLines({
   block,
-  compact
+  compact,
+  narrowed
 }: {
   block?: ItemStatBlock
   compact?: boolean
+  narrowed?: string
 }): JSX.Element | null {
   if (!block) return null
   // A skill mod is drawn on its own line under the saves (`SkillModLines`), as the game does.
@@ -319,7 +327,7 @@ function IdentityLines({
   return (
     <>
       {flags.length > 0 && <Line compact={compact}>{flags.join(', ')}</Line>}
-      {block.classes && <Line compact={compact}>Class: {block.classes.join(' ')}</Line>}
+      {block.classes && <Line compact={compact} color={narrowed === undefined ? undefined : EQ_ITEM_COLORS.narrowed} title={narrowed} testId={narrowed === undefined ? undefined : 'item-window-classes-narrowed'}>Class: {block.classes.join(' ')}</Line>}
       {block.races && <Line compact={compact}>Race: {block.races.join(' ')}</Line>}
       {block.slot && <Line compact={compact}>{titleSlot(block.slot)}</Line>}
     </>
@@ -477,6 +485,16 @@ function SkillModLines({ block, compact }: { block?: ItemStatBlock; compact?: bo
   )
 }
 
+/** The Class line's hover when another item's exaltation narrows the classes (`donorClassFit`); undefined when it does not. */
+function narrowedTitle(block: ItemStatBlock, upgrade: ItemUpgradeState, donor: ItemStatBlock | undefined): string | undefined {
+  if (donor === undefined || donor === block || !isAmplified(upgrade) || block.classes === undefined) return undefined
+  const fit = donorClassFit(block.classes, donor.classes, [])
+  if (fit.fit === 'clean') return undefined
+  const whose = upgrade.donor ?? 'the donor'
+  const gone = fit.removed.length > 0 ? `; it takes away ${fit.removed.join(' ')}` : ''
+  return `Narrowed by ${whose}'s exaltation: only the classes both items list (${fit.left.join(' ')})${gone}.`
+}
+
 /**
  * Draw an item the way the game's item description window does. Renders nothing but the
  * name when there's no stat data at all (an honest "we only know the name").
@@ -497,16 +515,16 @@ export function ItemWindow({
 }: ItemWindowProps): JSX.Element {
   // An item that cannot be leveled up (shared/itemNotUpgradeable.ts) is drawn at base, never tagged as a simulation.
   const upgrade = isNotUpgradeable(name) ? undefined : upgradeProp
-  const { block, amplified } = useMemo(() => {
+  const { block, amplified, narrowed } = useMemo(() => {
     const base = stats ?? (rawStats ? parseStatsBlock(rawStats) : undefined)
     // The item's penalty rule (itemUpgrade.ts PENALTIES), whichever road the block took.
-    if (!base || !upgrade) return { block: base, amplified: undefined }
+    if (!base || !upgrade) return { block: base, amplified: undefined, narrowed: undefined }
     // An amplified +11 says what its Amplification Exaltation adds, off the base block (itemUpgrade.ts "+11").
     const ruled = withPenaltyRule(base, penaltiesGrow)
     const text = amplificationText(ruled, upgrade, donor)
     // Another item's exaltation is named (`Amplified with Gnoll Slayer: ...`); its classes and click are on the block.
     const named = donor !== undefined && upgrade.donor !== undefined && text !== undefined ? text.replace(/^Amplified:/, `Amplified with ${upgrade.donor}:`) : text
-    return { block: scaleStatBlock(ruled, upgrade, donor), amplified: named }
+    return { block: scaleStatBlock(ruled, upgrade, donor), amplified: named, narrowed: narrowedTitle(ruled, upgrade, donor) }
   }, [stats, rawStats, upgrade, penaltiesGrow, donor])
   const meter = tierReading(simulated ? upgrade : undefined, itemTierFromName(name), observedTier)
 
@@ -521,7 +539,7 @@ export function ItemWindow({
     <Box sx={shellSx(compact)}>
       <ItemHeader name={name} iconId={iconId} compact={compact} />
 
-      <IdentityLines block={block} compact={compact} />
+      <IdentityLines block={block} compact={compact} narrowed={narrowed} />
 
       {/* Item level — only when the name carries it, or we watched this character merge it */}
       {meter.tier !== undefined && <TierBlock tier={meter.tier} compact={compact} note={meter.note} bonus={meter.bonus} amplified={amplified} />}

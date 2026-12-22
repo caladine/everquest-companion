@@ -15,7 +15,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseStatsBlock, type ItemStat, type ItemStatBlock } from '../src/shared/itemStats'
-import { amplificationText, amplifiedDamage, amplifiedParts, amplifiedShare, narrowedClasses, normalizeUpgradeState, scaleStatBlock, upgradeStateForTier, withAmplification, type ItemUpgradeState } from '../src/shared/itemUpgrade'
+import { amplificationText, amplifiedDamage, amplifiedParts, amplifiedShare, donorClassFit, narrowedClasses, normalizeUpgradeState, scaleStatBlock, upgradeStateForTier, withAmplification, type ItemUpgradeState } from '../src/shared/itemUpgrade'
 import { donorRowFor, scaleGearRow, scaleGearVector } from '../src/shared/planner/gearScale'
 import type { GearRow } from '../src/shared/planner/gear'
 
@@ -147,6 +147,25 @@ test('THE CLASSES NARROW TO THOSE BOTH LIST, EITHER WAY ROUND; ALL IS THE OTHER\
   assert.deepEqual(narrowedClasses(['ALL'], ['RNG']), ['RNG'])
   assert.deepEqual(narrowedClasses(['MNK'], ['ALL']), ['MNK'])
   assert.deepEqual(narrowedClasses(['MNK'], ['RNG']), ['NONE'])
+})
+
+// The Donor picker and the item window mark a donor that narrows the host's classes (owner, 2026-12-22: "items you
+// can't donate into are obvious in some way"): clean, narrows (what it leaves), or none (no class of yours, or none).
+test('A DONOR THAT NARROWS THE CLASSES, OR LEAVES NONE OF YOURS, IS MARKED WITH A SHORT REASON', () => {
+  const hammer = ['WAR', 'SHD', 'MNK', 'SHM', 'NEC', 'BST', 'BER']
+  const gnoll = ['WAR', 'PAL', 'RNG', 'SHD', 'BRD', 'ROG']
+  assert.deepEqual(donorClassFit(hammer, gnoll, []), { fit: 'narrows', removed: ['MNK', 'SHM', 'NEC', 'BST', 'BER'], left: ['WAR', 'SHD'], reason: 'leaves WAR SHD' })
+  assert.equal(donorClassFit(hammer, gnoll, ['WAR']).fit, 'narrows', 'one of yours is left')
+  assert.equal(donorClassFit(hammer, gnoll, ['MNK']).reason, 'no class of yours')
+  assert.equal(donorClassFit(['MNK'], ['RNG'], []).reason, 'no class left')
+  assert.equal(donorClassFit(hammer, ['ALL'], ['MNK']).fit, 'clean', 'an ALL donor narrows nothing')
+  assert.equal(donorClassFit(hammer, [], ['MNK']).fit, 'clean', 'a donor with no stated classes narrows nothing')
+  assert.equal(donorClassFit(hammer, ['WAR', 'SHD', 'MNK', 'SHM', 'NEC', 'BST', 'BER', 'PAL'], ['MNK']).fit, 'clean', 'a wider donor keeps every class')
+  assert.deepEqual(donorClassFit(['ALL'], ['RNG'], []), { fit: 'narrows', removed: [], left: ['RNG'], reason: 'leaves RNG' })
+  // No host (the Gear and Best in slot toolbars, over every item): only a donor with none of your classes is marked.
+  assert.equal(donorClassFit(undefined, ['RNG'], []).fit, 'clean')
+  assert.equal(donorClassFit(undefined, ['RNG'], ['MNK']).reason, 'no class of yours')
+  assert.equal(donorClassFit(undefined, ['RNG', 'MNK'], ['MNK']).fit, 'clean')
 })
 
 test('THE ITEM WINDOW SAYS WHAT A DONOR ADDS; AMMUNITION STILL TAKES ONLY THE VOID', () => {

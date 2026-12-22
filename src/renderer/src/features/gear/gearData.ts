@@ -182,13 +182,23 @@ export function useGearIndex(): GearIndexState {
   return state
 }
 
+/** One item an Amplification's donor can be: its name and its classes (`[]` = the page stated none). */
+export interface DonorChoice {
+  name: string
+  classes: readonly string[]
+}
+
 /**
- * The names an Amplification's donor can be picked from (itemUpgrade.ts "THE DONOR"; the upgrade slider's donor box):
- * every item the gear index knows that can be leveled up, sorted, each once.
+ * The items an Amplification's donor can be picked from (itemUpgrade.ts "THE DONOR"; the upgrade slider's donor box):
+ * every item the gear index knows that can be leveled up, sorted, each once (its first row's classes).
  */
-export function useDonorNames(): readonly string[] {
+export function useDonors(): readonly DonorChoice[] {
   const { rows } = useGearIndex()
-  return useMemo(() => [...new Set(rows.filter((r) => r.notUpgradeable !== true).map((r) => r.name))].sort((a, b) => a.localeCompare(b)), [rows])
+  return useMemo(() => {
+    const byName = new Map<string, DonorChoice>()
+    for (const r of rows) if (r.notUpgradeable !== true && !byName.has(r.name)) byName.set(r.name, { name: r.name, classes: r.classes })
+    return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name))
+  }, [rows])
 }
 
 /** The era verdict as the pure filter model wants it — a stable identity, so the memo can key on it.

@@ -673,6 +673,33 @@ export function narrowedClasses(host: readonly string[] | undefined, donor: read
   return both.length > 0 ? both : ['NONE']
 }
 
+/**
+ * What a donor would do to the host's classes, for the Donor picker and the item window (owner, 2026-12-22: "items you
+ * can't donate into are obvious in some way"). `fit` is clean (nothing narrowed), `narrows` (a class goes), or `none`
+ * (the list left holds no class of `mine`, or no class at all). `host` undefined (a toolbar over every item) reads the
+ * host as ALL, but only `none` is marked there: nearly every donor narrows some host. `mine` empty: `none` only on
+ * an empty list. `reason` is the picker's short text.
+ */
+export interface DonorClassFit {
+  fit: 'clean' | 'narrows' | 'none'
+  /** the host's classes the donor takes away (empty with no host) */
+  removed: string[]
+  /** the classes left, as `narrowedClasses` reads them (`['NONE']` for none in common) */
+  left: string[]
+  reason?: string
+}
+
+export function donorClassFit(host: readonly string[] | undefined, donor: readonly string[] | undefined, mine: readonly string[]): DonorClassFit {
+  const isAll = (list: readonly string[]): boolean => list.length === 0 || list.some((c) => c.toUpperCase() === 'ALL')
+  const left = narrowedClasses(host ?? ['ALL'], donor) ?? []
+  const kept = new Set(left.map((c) => c.toUpperCase()))
+  const removed = host === undefined || isAll(host) || isAll(left) ? [] : host.filter((c) => !kept.has(c.toUpperCase()))
+  if (kept.has('NONE')) return { fit: 'none', removed, left, reason: 'no class left' }
+  if (mine.length > 0 && !isAll(left) && !mine.some((c) => kept.has(c.toUpperCase()))) return { fit: 'none', removed, left, reason: 'no class of yours' }
+  const narrows = host !== undefined && (removed.length > 0 || (isAll(host) && !isAll(left)))
+  return narrows ? { fit: 'narrows', removed, left, reason: `leaves ${left.join(' ')}` } : { fit: 'clean', removed, left }
+}
+
 /** The donor's charge (click) effects, which the host gains with its exaltation (THE DONOR, +11 header). */
 export function donorClicks(donor: ItemStatBlock): ItemStatBlock['effects'] {
   return donor.effects.filter((e) => e.kind === 'click')
