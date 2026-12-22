@@ -110,6 +110,8 @@ export interface BuffAllowState {
   setSelfOnly: (selfOnly: boolean) => void
   /** Check or uncheck one spell line. Always writes an EXPLICIT verdict, in either mode. */
   setLine: (key: string, checked: boolean) => void
+  /** Pin or unpin a checked line as one the character (its `characterKey`) expects (shared/buffExpect.ts). */
+  setExpect: (character: string, key: string, on: boolean) => void
 }
 
 /**
@@ -144,5 +146,10 @@ export function useBuffAllow(bridge: BuffAllowBridge | undefined): BuffAllowStat
     [patch]
   )
 
-  return { prefs, setOptIn, setShowMissing, setSelfOnly, setLine }
+  const setExpect = useCallback(
+    (character: string, line: string, on: boolean) => { patch({ expect: { character, line, on } }) },
+    [patch]
+  )
+
+  return { prefs, setOptIn, setShowMissing, setSelfOnly, setLine, setExpect }
 }

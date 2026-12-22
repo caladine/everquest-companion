@@ -46,6 +46,7 @@
 // the IPC handler), by the app renderer (the Buffs tab's controls) and by the overlay renderer
 // (the filter), so all three read one normalizer — the `graphicsPrefs` / `buffTrust` rule.
 
+import { applyBuffExpectPatch, normalizeBuffExpect, sameBuffExpect, type BuffExpectMap, type BuffExpectPatch } from './buffExpect'
 import { spellCanonKey } from './spellKey'
 
 /**
@@ -64,6 +65,8 @@ export interface BuffAllowPrefs {
   showMissing?: boolean
   /** Hide other targets in the Buffs overlay. */
   selfOnly?: boolean
+  /** Per character, the checked lines it expects: its missing reminders are only these (shared/buffExpect.ts). */
+  expect?: BuffExpectMap
   /** Per spell-line verdicts: `true` allowed, `false` denied, absent unset. */
   lines: Record<string, boolean>
 }
@@ -86,6 +89,8 @@ export interface BuffAllowPatch {
   optIn?: boolean
   showMissing?: boolean
   selfOnly?: boolean
+  /** Pin or unpin one line as expected by one character (shared/buffExpect.ts). */
+  expect?: BuffExpectPatch
   /** Verdicts to MERGE in. A key set to `null` is a verdict being withdrawn (back to unset). */
   lines?: Record<string, boolean | null>
 }
@@ -119,22 +124,25 @@ function overlayOptions(src: { showMissing?: unknown; selfOnly?: unknown }): Pic
  */
 export function normalizeBuffAllowPrefs(raw: unknown): BuffAllowPrefs {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { optIn: false, lines: {} }
-  const src = raw as { optIn?: unknown; showMissing?: unknown; selfOnly?: unknown; lines?: unknown }
-  const optIn = src.optIn === true
+  const src = raw as { optIn?: unknown; showMissing?: unknown; selfOnly?: unknown; lines?: unknown; expect?: unknown }
+  const expect = normalizeBuffExpect(src.expect, storableKey)
+  return { optIn: src.optIn === true, lines: normalizeLines(src.lines), ...overlayOptions(src), ...(expect === undefined ? {} : { expect }) }
+}
+
+/** The stored verdicts, each key folded and bounded; anything else dropped. */
+function normalizeLines(rawLines: unknown): Record<string, boolean> {
   const lines: Record<string, boolean> = {}
-  const rawLines = src.lines
-  if (typeof rawLines === 'object' && rawLines !== null && !Array.isArray(rawLines)) {
-    for (const [rawKey, rawValue] of Object.entries(rawLines as Record<string, unknown>)) {
-      if (typeof rawValue !== 'boolean') continue
-      const key = storableKey(rawKey)
-      if (key === null) continue
-      // Two stored spellings of one line (an old apostrophe key beside today's): a CHECK wins, since
-      // in opt-in mode it is the only verdict that draws anything and dropping it would hide a spell.
-      lines[key] = (key in lines && lines[key]) || rawValue
-      if (Object.keys(lines).length >= MAX_BUFF_ALLOW_LINES) break
-    }
+  if (typeof rawLines !== 'object' || rawLines === null || Array.isArray(rawLines)) return lines
+  for (const [rawKey, rawValue] of Object.entries(rawLines as Record<string, unknown>)) {
+    if (typeof rawValue !== 'boolean') continue
+    const key = storableKey(rawKey)
+    if (key === null) continue
+    // Two stored spellings of one line (an old apostrophe key beside today's): a CHECK wins, since
+    // in opt-in mode it is the only verdict that draws anything and dropping it would hide a spell.
+    lines[key] = (key in lines && lines[key]) || rawValue
+    if (Object.keys(lines).length >= MAX_BUFF_ALLOW_LINES) break
   }
-  return { optIn, lines, ...overlayOptions(src) }
+  return lines
 }
 
 /**
@@ -179,7 +187,8 @@ export function applyBuffAllowPatch(current: BuffAllowPrefs, patch: unknown): Bu
     optIn: typeof src.optIn === 'boolean' ? src.optIn : current.optIn,
     lines: { ...kept, ...stated },
     showMissing: typeof src.showMissing === 'boolean' ? src.showMissing : current.showMissing,
-    selfOnly: typeof src.selfOnly === 'boolean' ? src.selfOnly : current.selfOnly
+    selfOnly: typeof src.selfOnly === 'boolean' ? src.selfOnly : current.selfOnly,
+    expect: applyBuffExpectPatch(current.expect, src.expect)
   })
 }
 
@@ -188,6 +197,7 @@ export function sameBuffAllowPrefs(a: BuffAllowPrefs, b: BuffAllowPrefs): boolea
   if (a.optIn !== b.optIn) return false
   if ((a.showMissing === true) !== (b.showMissing === true)) return false
   if ((a.selfOnly === true) !== (b.selfOnly === true)) return false
+  if (!sameBuffExpect(a.expect, b.expect)) return false
   const ka = Object.keys(a.lines)
   const kb = Object.keys(b.lines)
   return ka.length === kb.length && ka.every((k) => k in b.lines && a.lines[k] === b.lines[k])

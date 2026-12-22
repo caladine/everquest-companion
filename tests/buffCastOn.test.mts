@@ -21,7 +21,7 @@ const snap = (active: ActiveBuff[]): BuffsSnap => ({ active, stats })
 const prefs = { optIn: true, showMissing: true, lines: { avatar: true, valor: true, burnout: true } }
 const all = (): boolean => true
 const missing = (buffs: BuffsSnap, castOn: CastOnMap, p: typeof prefs & { selfOnly?: boolean } = prefs): string[] =>
-  applyBuffOverlayOptions(buildTimerRows(buffs, { holds: [], ends: [] }), buffs, p, castOn)
+  applyBuffOverlayOptions(buildTimerRows(buffs, { holds: [], ends: [] }), buffs, p, { castOn })
     .filter((r) => r.missing)
     .map((r) => `${r.name}@${r.group === 'self' ? 'you' : r.target}`)
 
@@ -87,7 +87,7 @@ test('the stored memory is rebuilt, never trusted', () => {
 test('a pet the engine binds with no buff on it: a buff remembered on it and worn off is missing under it', () => {
   const buffs: BuffsSnap = { ...snap([on('Valor', 'self')]), pets: [{ name: 'Vaner', disposition: 'summoned' }] }
   assert.deepEqual(missing(buffs, { avatar: { on: 'pet', ts: 1 } }), ['Avatar@Vaner', 'Burnout@Vaner'])
-  const rows = applyBuffOverlayOptions(buildTimerRows(buffs, { holds: [], ends: [] }), buffs, prefs, { avatar: { on: 'pet', ts: 1 } })
+  const rows = applyBuffOverlayOptions(buildTimerRows(buffs, { holds: [], ends: [] }), buffs, prefs, { castOn: { avatar: { on: 'pet', ts: 1 } } })
   assert.deepEqual(rows.filter((r) => r.missing).map((r) => [r.group, r.targetKey]), [['target', 'vaner'], ['target', 'vaner']], 'a block of its own')
 })
 
