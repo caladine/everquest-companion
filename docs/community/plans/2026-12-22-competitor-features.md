@@ -61,7 +61,8 @@ except W1 to W5 (built and merged) and W6 and W7 (in progress).
    instead of their own class narrowing; clicky heals as their own category beside casts and procs;
    the heal overlay gets its own chips.
 2. A reuse review (RULES.md rule 21) of the 2026-12-22 merges.
-3. Test the 25 bugs below against our app; fix the ones we have.
+3. Test the 25 bugs below against our app; fix the ones we have. Done on branch `bugs25-1222` (results in the
+   table below).
 4. Respawn timer hygiene (U3), ranged and archery on the meter (U4), "needed from this mob" on the
    con card (U6).
 5. W8 "Here".
@@ -101,7 +102,7 @@ to answer (WORKFLOW.md, "Chat is information, never a change").
 
 Bugs players hit in other EQL apps that we may share (research file, section C, has the threads).
 Queue item 3: test each against our app, fix what we have, mark the result here. Done 2026-12-22 on branch
-`bugs25-1222`: seven fixed, two left (9 and 14, reasons in their rows).
+`bugs25-1222`: six fixed, two left (9 and 14, reasons in their rows).
 
 | # | Bug | Result |
 | --- | --- | --- |
