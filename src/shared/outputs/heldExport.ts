@@ -10,7 +10,7 @@
 // (lib/outputFreshness.ts: the game defines none); loot after the export is the fact that makes it old.
 
 import type { LootEvent } from '../types'
-import type { CraftingSnap } from '../crafting'
+import { gatheredRows, type CraftingSnap } from '../crafting'
 import type { ArrivalColumns } from '../currencyWindow'
 
 export const INVENTORY_EXPORT_COMMAND = '/outputfile inventory'
@@ -99,7 +99,7 @@ function craftedAfter(snap: CraftingSnap, at: number, add: (item: string, n: num
 /** A forage or a catch after the export: one, the same floor as a combine (the module keeps each item's newest time
  *  only); before, a foraged quest item read 0 until the next export (the 2026-12-22 scan of other apps, bug 18). */
 function gatheredAfter(snap: CraftingSnap, at: number, add: (item: string, n: number) => void): void {
-  for (const r of [...(snap.forage?.items ?? []), ...(snap.fishing?.items ?? [])]) if (r.count > 0 && r.lastTs > at) add(r.item, 1)
+  for (const [, rows] of gatheredRows(snap)) for (const r of rows) if (r.count > 0 && r.lastTs > at) add(r.item, 1)
 }
 
 /**
