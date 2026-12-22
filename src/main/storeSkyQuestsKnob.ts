@@ -1,6 +1,7 @@
 // The Sky quest overlay's one persisted knob (sky-quest-overlay): whether it draws item icons.
 // Rebuilt rather than trusted, like the XP window's knobs beside it: only that kind keeps it, and
-// only as a real boolean. Absent means on. Below it, the stat line's list (owner, 2026-11-27).
+// only as a real boolean. Absent means on. Below it, the stat line's list (owner, 2026-11-27), and
+// the heal overlay's two chips (owner, 2026-12-22).
 
 import type { OverlayConfig, OverlayKind } from '../shared/types'
 import { normalizeStatLine } from '../shared/statLine'
@@ -28,6 +29,14 @@ export function applyQuestOverlayKnobs(kind: OverlayKind, next: OverlayConfig): 
     ...(Array.isArray(collapsed) ? { collapsed: pages(collapsed) } : {}),
     ...(Array.isArray(revealed) ? { revealed: pages(revealed) } : {})
   }
+}
+
+/** The heal overlay's own "+ Procs" and "+ Clicks" (owner, 2026-12-22): on the two heal kinds
+ *  only, each only as a real boolean. Absent means the Combat tab's choice. */
+export function applyHealMeterKnobs(kind: OverlayKind, next: OverlayConfig): void {
+  const heal = kind === 'heal-fight' || kind === 'heal-overall'
+  if (!heal || typeof next.healProcs !== 'boolean') delete next.healProcs
+  if (!heal || typeof next.healClicks !== 'boolean') delete next.healClicks
 }
 
 /** The one-line overlay's stat list (owner, 2026-11-27): known ids only, on that kind only. */

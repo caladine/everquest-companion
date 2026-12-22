@@ -53,8 +53,10 @@ test('a hit rate 10 points under your usual is a red fix that quotes both number
   const t = r.tips.find((x) => x.key === 'hit-low')
   assert.ok(t)
   assert.equal(t.tone, 'fix')
-  assert.match(t.text, /Hit rate 58%, below your usual 75%/)
-  assert.match(t.text, /plain misses were 33%/)
+  // One short line (owner, 2026-12-22: "it's very wordy"); the reason and what helps on its hover.
+  assert.equal(t.text, 'Hit 58% · usual 75%')
+  assert.match(t.detail, /plain misses were 33% of swings/)
+  assert.match(t.detail, /Accuracy \(2\.5% a tier/)
 })
 
 test('5 to 10 points under is a gold tip; within 5 says nothing; 5 over is green', () => {
@@ -63,6 +65,7 @@ test('5 to 10 points under is a gold tip; within 5 says nothing; 5 over is green
   const good = report(KODIAK, usual({ swings: 1000, hits: 500 }))
   assert.deepEqual(keys(good), ['hit-high'])
   assert.equal(good.tips[0].tone, 'good')
+  assert.equal(good.tips[0].text, 'Hit 58% · usual 50%')
 })
 
 test('a fight or a usual too small to judge gets no melee tip', () => {
@@ -77,8 +80,8 @@ test('front-side avoidance over your usual says attack from behind, unless you w
   const r = report(parried, u)
   const t = r.tips.find((x) => x.key === 'front')
   assert.ok(t)
-  assert.match(t.text, /^21% of your swings were parried, riposted or blocked \(your usual 2%\)/)
-  assert.match(t.text, /attack from behind/)
+  assert.equal(t.text, 'Blocked/parried 21% · usual 2% → attack from behind')
+  assert.match(t.detail, /^21% of your swings were parried, riposted or blocked\. If you are not the tank/)
   assert.equal(report(parried, u, true).tips.find((x) => x.key === 'front'), undefined)
 })
 
@@ -87,19 +90,31 @@ test('fizzles over your usual need at least two in the fight', () => {
   assert.deepEqual(keys(report(KODIAK, u)), [], 'one fizzle in six is not called out')
   const r = report({ ...KODIAK, fizzles: 2 }, u)
   assert.deepEqual(keys(r), ['fizzle'])
-  assert.match(r.tips[0].text, /^2 of 6 casts fizzled \(33%, your usual 2%\)/)
+  assert.equal(r.tips[0].text, 'Fizzled 2 of 6 (33%) · usual 2%')
+  assert.match(r.tips[0].detail, /casting skill catches up/)
 })
 
 test('resists 10 points over your usual are a tip', () => {
   const r = report({ ...KODIAK, resists: 3, spellHits: 5 }, usual({ spellHits: 90, resists: 10 }))
   assert.deepEqual(keys(r), ['resist'])
-  assert.match(r.tips[0].text, /^3 spells resisted \(38%, your usual 10%\)/)
+  assert.equal(r.tips[0].text, 'Resisted 3 (38%) · usual 10%')
+  assert.match(r.tips[0].detail, /another resist type/)
 })
 
 test('two lost interrupts are stated with no comparison at all', () => {
   const r = report({ ...KODIAK, interrupts: 2 }, null)
   assert.deepEqual(keys(r), ['interrupt'])
-  assert.match(r.tips[0].text, /^2 casts were interrupted/)
+  assert.equal(r.tips[0].text, 'Interrupted 2 casts')
+  assert.match(r.tips[0].detail, /Channeling/)
+})
+
+test('every tip is one short line, with its reason on the hover', () => {
+  const r = report({ ...KODIAK, interrupts: 3, fizzles: 3, resists: 4, spellHits: 4, parry: 5, riposte: 2, hits: 10, swings: 33 }, usual({ swings: 400, hits: 300, casts: 100, spellHits: 90, resists: 10 }))
+  assert.ok(r.tips.length >= 4)
+  for (const t of r.tips) {
+    assert.ok(t.text.length <= 52, `${t.key}: "${t.text}" is short`)
+    assert.ok(t.detail.length > t.text.length, `${t.key} keeps its reason`)
+  }
 })
 
 test('tips run red, then gold, then green', () => {

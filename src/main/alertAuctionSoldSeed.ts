@@ -5,7 +5,7 @@
 // alertRespawnSeed.ts's reasons.
 
 import { DEFAULT_ALERT_PACK_ID, DEFAULT_ALERT_SOUNDS } from './data/defaultPacks'
-import { seedAlertsWith } from './alertSeeds'
+import { seedAlertsOnce, seedAlertsWith, withSeededAlerts } from './alertSeeds'
 import type { CachedStore } from './storeCache'
 import type { StoreShape } from './storeShape'
 import type { AlertDef } from '../shared/types'
@@ -32,14 +32,10 @@ const AUCTION_SOLD_ALERT: AlertDef = {
 
 /** The list with the alert added, when the list has none (Reset alerts too). `seed` as in alertRespawnSeed.ts. */
 export function withAuctionSoldAlert(alerts: AlertDef[], storedPrefs: unknown, seed: typeof seedAlertsWith = seedAlertsWith): AlertDef[] {
-  return alerts.some((a) => a.id === AUCTION_SOLD_ALERT_ID) ? alerts : [...alerts, ...seed([AUCTION_SOLD_ALERT], storedPrefs)]
+  return withSeededAlerts(alerts, [AUCTION_SOLD_ALERT], storedPrefs, seed)
 }
 
 /** The stored list with the alert added the first time only; a player who deletes it keeps it deleted. */
 export function seedAuctionSoldAlertOnce(alerts: AlertDef[], store: Pick<CachedStore<StoreShape>, 'get' | 'set'>, seed: typeof seedAlertsWith = seedAlertsWith): AlertDef[] {
-  if (store.get('alertAuctionSoldSeed') === true) return alerts
-  const next = withAuctionSoldAlert(alerts, store.get('soundPacks'), seed)
-  if (next !== alerts) store.set('alerts', next)
-  store.set('alertAuctionSoldSeed', true)
-  return next
+  return seedAlertsOnce(alerts, store, 'alertAuctionSoldSeed', (list, prefs) => withAuctionSoldAlert(list, prefs, seed))
 }

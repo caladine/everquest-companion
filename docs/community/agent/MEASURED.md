@@ -341,7 +341,7 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
   round). The Rod's Class: MAG above is likely this. (5) The donor's charge effect comes along (Ary gains Companion
   Spirit; Gnoll+Gnoll lists it twice); a proc comes only from the Proc Exaltation slot. Built 2026-12-22 (owner: "We
   should be as accurate as possible"; branch `amp-donor-1222`): `itemUpgrade.ts` "THE DONOR" (`amplifiedShare`,
-  `amplifiedDamage` in integers, `narrowedClasses`, `donorClicks`, `ItemUpgradeState.donor`), `gearScale.ts`
+  `amplifiedDamage` in integers, `donorClassFit` (on planner/rules.ts `socketedClasses` since 2026-12-22), `donorClicks`, `ItemUpgradeState.donor`), `gearScale.ts`
   (`scaleGearRow`'s donor, `donorRowFor`), the worn item's donor from its `-Slot11` row (`InventoryHost.amplifiedBy`,
   `WornItemBlock.donor`, `gearOwnership.amplifiedLines`), the slider's Donor box; pinned in
   `tests/itemUpgradeAmplifiedDonor.test.mts`. The share is read at the donor's +10 (the Rod's Mana -500 -> -100 rules out

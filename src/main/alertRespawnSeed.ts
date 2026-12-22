@@ -3,7 +3,7 @@
 // Seeded once, in its own file, both for alertBazaarSeed.ts's reasons.
 
 import { DEFAULT_ALERT_PACK_ID, DEFAULT_ALERT_SOUNDS } from './data/defaultPacks'
-import { seedAlertsWith } from './alertSeeds'
+import { seedAlertsOnce, seedAlertsWith, withSeededAlerts } from './alertSeeds'
 import type { CachedStore } from './storeCache'
 import type { StoreShape } from './storeShape'
 import { RESPAWN_ALERT_BANNER, RESPAWN_ALERT_SPEECH } from '../shared/respawnAlert'
@@ -31,8 +31,7 @@ const RESPAWN_SOON_ALERT: AlertDef = {
  * can run these rules without it.
  */
 export function withRespawnAlert(alerts: AlertDef[], storedPrefs: unknown, seed: typeof seedAlertsWith = seedAlertsWith): AlertDef[] {
-  if (alerts.some((a) => a.id === RESPAWN_SOON_ALERT_ID)) return alerts
-  return [...alerts, ...seed([RESPAWN_SOON_ALERT], storedPrefs)]
+  return withSeededAlerts(alerts, [RESPAWN_SOON_ALERT], storedPrefs, seed)
 }
 
 /** The stored list with the respawn alert added the first time only. */
@@ -41,9 +40,5 @@ export function seedRespawnAlertOnce(
   store: Pick<CachedStore<StoreShape>, 'get' | 'set'>,
   seed: typeof seedAlertsWith = seedAlertsWith
 ): AlertDef[] {
-  if (store.get('alertRespawnSeed') === true) return alerts
-  const next = withRespawnAlert(alerts, store.get('soundPacks'), seed)
-  if (next !== alerts) store.set('alerts', next)
-  store.set('alertRespawnSeed', true)
-  return next
+  return seedAlertsOnce(alerts, store, 'alertRespawnSeed', (list, prefs) => withRespawnAlert(list, prefs, seed))
 }

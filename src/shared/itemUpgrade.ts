@@ -108,7 +108,7 @@
 //   BACKSTAB keeps floor(20% of the donor's +0): Thornstinger 12 -> +2 (10% of its +10 value 18 would say +1).
 //   HASTE keeps floor(10% of the donor's +11 value). SV VOID +2 flat on the host. Nothing to Accuracy, Range, Bane,
 //     Delay, Dmg Bon. Ammunition still takes only the Void.
-//   The host's classes narrow to those both items list (`narrowedClasses`), and the donor's click effects are added
+//   The host's classes narrow to those both items list (planner/rules.ts `socketedClasses`, via `donorClassFit`), and the donor's click effects are added
 //     to the host's (Gnoll Slayer + itself lists Companion Spirit twice). A proc comes only from the Proc slot.
 // A state names its donor by item name (`ItemUpgradeState.donor`, absent = itself); a caller that knows that name
 // resolves it to the donor's block or row and hands it in (`scaleStatBlock`'s `donor`, gearScale `scaleGearRow`).
@@ -190,6 +190,9 @@
 import type { ItemStat, ItemStatBlock } from './itemStats'
 import { ITEM_MERGE_MAX_TIER, statLabel } from './itemStats'
 import { itemMaxTierNow } from './eraScope'
+import { CLASS_ABBRS } from './classCombo'
+import { normalizeClasses } from './planner/normalize'
+import { socketedClasses, socketUsableBy } from './planner/rules'
 
 /** Is this state +11 (past the merge cap, `ITEM_MERGE_MAX_TIER`), where the Amplification slot exists? */
 export function isPlus11(state: ItemUpgradeState): boolean {
@@ -659,56 +662,35 @@ export function amplifiedDamage(donorDmg: number, delays?: { donor: number; host
 }
 
 /**
- * The host's classes with a donor's exaltation in its Amplification slot: those BOTH items list (THE DONOR: Gnoll
- * Slayer WAR PAL RNG SHD BRD ROG + Arydryidriyorn RNG = RNG, either way round). `ALL` (or no list) on one side is the
- * other's list; none in common reads `NONE`. Undefined when the host states none.
- */
-export function narrowedClasses(host: readonly string[] | undefined, donor: readonly string[] | undefined): string[] | undefined {
-  if (host === undefined) return undefined
-  const any = (list: readonly string[] | undefined): boolean => list === undefined || list.length === 0 || list.some((c) => c.toUpperCase() === 'ALL')
-  if (any(donor)) return [...host]
-  if (any(host)) return [...(donor ?? [])]
-  const theirs = new Set((donor ?? []).map((c) => c.toUpperCase()))
-  const both = host.filter((c) => theirs.has(c.toUpperCase()))
-  return both.length > 0 ? both : ['NONE']
-}
-
-/**
  * What a donor would do to the host's classes, for the Donor picker and the item window (owner, 2026-12-22: "items you
- * can't donate into are obvious in some way"). `fit` is clean (nothing narrowed), `narrows` (a class goes), or `none`
- * (the list left holds no class of `mine`, or no class at all). `host` undefined (a toolbar over every item) reads the
- * host as ALL, but only `none` is marked there: nearly every donor narrows some host. `mine` empty: `none` only on
- * an empty list. `reason` is the picker's short text.
+ * can't donate into are obvious in some way"). THE RULE IS THE PLANNER'S (owner, 2026-12-22: "Exaltation rules in
+ * general should already exist and apply right?"): both lists read through `normalizeClasses` (ALL is the sixteen, ALL
+ * except is its complement, none stated is unknown and narrows nothing) and narrow by `socketedClasses`
+ * (shared/planner/rules.ts; THE DONOR: Gnoll Slayer WAR PAL RNG SHD BRD ROG + Arydryidriyorn RNG = RNG, either way
+ * round). `fit` is clean (nothing narrowed), `narrows` (a class goes), or `none` (the game refuses: no class in common,
+ * or the list left holds no class of `mine`: `socketUsableBy`). `host` undefined (a toolbar over every item) reads the
+ * host as ALL, but only `none` is marked there: nearly every donor narrows some host. `reason` is the picker's short text.
  */
 export interface DonorClassFit {
   fit: 'clean' | 'narrows' | 'none'
-  /** the host's classes the donor takes away (empty with no host) */
+  /** the host's classes the donor takes away; empty with no host, and for a host that lists ALL when what is left is the shorter list */
   removed: string[]
-  /** the classes left, as `narrowedClasses` reads them (`['NONE']` for none in common) */
+  /** the classes left (`['NONE']` for none in common; the host's own list when nothing is taken) */
   left: string[]
   reason?: string
 }
 
-/** A class list that names every class: `ALL`, or none stated (`narrowedClasses` reads both as the other's list). */
-function isAllClasses(list: readonly string[]): boolean {
-  return list.length === 0 || list.some((c) => c.toUpperCase() === 'ALL')
-}
-
-/** The host's classes a narrowed list `left` no longer holds; none when either side names every class. */
-function classesTaken(host: readonly string[] | undefined, left: readonly string[]): string[] {
-  if (host === undefined || isAllClasses(host) || isAllClasses(left)) return []
-  const kept = new Set(left.map((c) => c.toUpperCase()))
-  return host.filter((c) => !kept.has(c.toUpperCase()))
-}
-
 export function donorClassFit(host: readonly string[] | undefined, donor: readonly string[] | undefined, mine: readonly string[]): DonorClassFit {
-  const left = narrowedClasses(host ?? ['ALL'], donor) ?? []
-  const kept = new Set(left.map((c) => c.toUpperCase()))
-  const removed = classesTaken(host, left)
-  if (kept.has('NONE')) return { fit: 'none', removed, left, reason: 'no class left' }
-  if (mine.length > 0 && !isAllClasses(left) && !mine.some((c) => kept.has(c.toUpperCase()))) return { fit: 'none', removed, left, reason: 'no class of yours' }
-  const narrows = host !== undefined && (removed.length > 0 || (isAllClasses(host) && !isAllClasses(left)))
-  return narrows ? { fit: 'narrows', removed, left, reason: `leaves ${left.join(' ')}` } : { fit: 'clean', removed, left }
+  const hostList = host === undefined ? CLASS_ABBRS : normalizeClasses([...host])
+  const donorList = normalizeClasses([...(donor ?? [])])
+  const both = socketedClasses(hostList, donorList)
+  if (both === null) return { fit: 'none', removed: host === undefined ? [] : [...hostList], left: ['NONE'], reason: 'no class left' }
+  const taken = hostList.filter((c) => !both.includes(c))
+  const hostAll = hostList.length === CLASS_ABBRS.length
+  const removed = host === undefined || (hostAll && both.length < taken.length) ? [] : taken
+  const left = taken.length === 0 && host !== undefined ? [...host] : [...both]
+  if (!socketUsableBy(hostList, donorList, normalizeClasses([...mine]))) return { fit: 'none', removed, left, reason: 'no class of yours' }
+  return host !== undefined && taken.length > 0 ? { fit: 'narrows', removed, left, reason: `leaves ${left.join(' ')}` } : { fit: 'clean', removed, left }
 }
 
 /** A Class line another item's exaltation narrowed, as the item window draws it (`narrowedClassesMark`). */
@@ -971,7 +953,8 @@ function withShare(base: number | undefined, rule: (base: number) => number, sha
 
 /** The host's classes at `state`: narrowed to the donor's (THE DONOR) when another item's exaltation amplifies it. */
 function donorClasses(block: ItemStatBlock, state: ItemUpgradeState, donor: ItemStatBlock | undefined): string[] | undefined {
-  return isAmplified(state) && donor !== undefined && donor !== block ? narrowedClasses(block.classes, donor.classes) : block.classes
+  if (!isAmplified(state) || donor === undefined || donor === block || block.classes === undefined) return block.classes
+  return donorClassFit(block.classes, donor.classes, []).left
 }
 
 export function scaleStatBlock(block: ItemStatBlock, state: ItemUpgradeState, donor?: ItemStatBlock): ItemStatBlock {

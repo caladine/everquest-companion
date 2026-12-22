@@ -186,6 +186,18 @@ export interface CraftingSnap {
   forage?: ForageSnap
 }
 
+/**
+ * The snap's gathered rows by how they came: foraged, then fished; empty for a snap with neither (or none at all). The
+ * quest views count both as an item's arrival (questEverAcquired.ts, heldExport.ts; the 2026-12-22 scan of other apps,
+ * bug 18).
+ */
+export function gatheredRows(snap: CraftingSnap | null | undefined): [road: 'foraged' | 'fished', rows: readonly GatheredRow[]][] {
+  return [
+    ['foraged', snap?.forage?.items ?? []],
+    ['fished', snap?.fishing?.items ?? []]
+  ]
+}
+
 /** An item's tradeskill from the recipe data, in any spelling; undefined when it has no recipe. */
 export type RecipeTradeskill = (item: string) => string | undefined
 

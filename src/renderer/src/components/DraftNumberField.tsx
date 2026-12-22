@@ -7,26 +7,30 @@
 // pauses (`delayMs`), or at once on Enter or when the box loses focus. A value the parser refuses
 // (an empty box, a half-typed number) is never handed on; on blur the box shows the value in force.
 // A box that may stand empty takes `number | null` and a parser that reads '' as null (LevelRange.tsx).
+// `delayMs={null}` hands on only at Enter or blur: a setting whose every value means something (an alert's seconds:
+// a pause after the "6" of a typed "60" must not store 6), as the pet idle alert and the AA alert.
 
 import { useEffect, useRef, useState, type JSX } from 'react'
 import { TextField, type TextFieldProps } from '@mui/material'
 
 const shown = (value: number | null): string => (value === null ? '' : String(value))
 
-export interface DraftNumberFieldProps<V extends number | null = number> extends Omit<TextFieldProps, 'value' | 'onChange' | 'onBlur' | 'onKeyDown' | 'type'> {
+export interface DraftNumberFieldProps<V extends number | null = number> extends Omit<TextFieldProps, 'value' | 'onChange' | 'onKeyDown' | 'type'> {
   /** the value in force */
   value: V
   /** the typed text as a value, or undefined while it is not one (clamping goes here) */
   parse: (text: string) => V | undefined
   /** called with a parsed value that differs from `value` */
   onCommit: (value: V) => void
-  /** quiet time before a typed value is handed on (default 400 ms) */
-  delayMs?: number
+  /** quiet time before a typed value is handed on (default 400 ms); null: only at Enter or blur */
+  delayMs?: number | null
 }
 
-export default function DraftNumberField<V extends number | null = number>({ value, parse, onCommit, delayMs = 400, ...rest }: DraftNumberFieldProps<V>): JSX.Element {
+export default function DraftNumberField<V extends number | null = number>({ value, parse, onCommit, delayMs = 400, onBlur, ...rest }: DraftNumberFieldProps<V>): JSX.Element {
   const [text, setText] = useState(shown(value))
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // typed and not yet handed on (the timer's span, or with `delayMs` null until Enter or blur)
+  const pending = useRef(false)
   // the latest props for the timer and the unmount flush, so neither hands on a stale value
   const latest = useRef({ value, parse, onCommit, text })
   latest.current = { value, parse, onCommit, text }
@@ -37,6 +41,7 @@ export default function DraftNumberField<V extends number | null = number>({ val
   }
   const flush = (): void => {
     cancel()
+    pending.current = false
     const { value: inForce, parse: read, onCommit: commit, text: typed } = latest.current
     const next = read(typed)
     if (next !== undefined && next !== inForce) commit(next)
@@ -44,12 +49,18 @@ export default function DraftNumberField<V extends number | null = number>({ val
 
   // the value changed from outside (a chip, a reset, another window): show it, unless a commit is pending
   useEffect(() => {
-    if (timer.current === null) setText(shown(value))
+    if (!pending.current) setText(shown(value))
   }, [value])
   // leaving the page mid-typing still keeps what was typed (through a ref: the unmount must see the last props)
   const flushRef = useRef(flush)
   flushRef.current = flush
   useEffect(() => () => flushRef.current(), [])
+
+  // the box shows the value in force once it is handed on: on blur, and with `delayMs` null on Enter too
+  const settle = (): void => {
+    const next = latest.current.parse(latest.current.text)
+    setText(shown(next === undefined ? latest.current.value : next))
+  }
 
   return (
     <TextField
@@ -59,16 +70,20 @@ export default function DraftNumberField<V extends number | null = number>({ val
       onChange={(e) => {
         setText(e.target.value)
         latest.current.text = e.target.value
+        pending.current = true
         cancel()
-        timer.current = setTimeout(flush, delayMs)
+        if (delayMs !== null) timer.current = setTimeout(flush, delayMs)
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') flush()
-      }}
-      onBlur={() => {
+        if (e.key !== 'Enter') return
         flush()
-        const next = latest.current.parse(latest.current.text)
-        setText(shown(next === undefined ? latest.current.value : next))
+        if (delayMs === null) settle()
+      }}
+      onBlur={(e) => {
+        flush()
+        settle()
+        // a Tooltip around the box hangs its own blur here
+        onBlur?.(e)
       }}
     />
   )

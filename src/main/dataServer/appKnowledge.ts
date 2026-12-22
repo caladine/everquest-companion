@@ -26,7 +26,7 @@
 
 import { durationsForPush } from '../buffClientDurations'
 import { loadSpellDb } from '../data/spellDb'
-import { heldProcSpells } from '../itemLookup'
+import { heldClickySpells, heldProcSpells } from '../itemLookup'
 import { spellTableNow } from '../resist/spellTable'
 import { getAlerts, getBuffTrustPrefs, getComboCorrections, getRosterEdits, readProgress } from '../store'
 import { getRespawnPrefs } from '../storeRespawn'
@@ -49,22 +49,28 @@ export function readDefine<O extends DefineOp>(op: O, atAttach = false): DefineP
   switch (op) {
     case 'alerts.define':
       return { defs: getAlerts() } as unknown as DefineParams<O>
-    // The stored preference, plus two facts the engine needs that live nowhere in the store: the
-    // combat effects of the items the latest inventory dump says are held (upstream issue #69), and
+    // The stored preference, plus facts the engine needs that live nowhere in the store: the
+    // combat effects and the instant clicks of the items the latest inventory dump says are held
+    // (upstream issue #69; clicks 2026-12-22), and
     // the game's own duration formula of each catalog spell from the player's spells_us.txt
     // (2026-12-05). Derived here at push time so a re-read dump re-arms the gate on the next push
     // (`loadInventoryNow`, `reloadInventory`), a table read late reaches the engine through its own
     // push (`onSpellTableLoaded`, index.ts), and nothing of either is ever persisted as trust.
-    case 'buffTrust.define':
+    case 'buffTrust.define': {
+      const inventory = readProgress(activeCharId()).inventory ?? {}
       return {
         trust: {
           ...getBuffTrustPrefs(),
-          procSpells: [...heldProcSpells(readProgress(activeCharId()).inventory ?? {})],
+          procSpells: [...heldProcSpells(inventory)],
+          // The held instant clickies (2026-12-22, owner: "Can we track as clicky?"): a cast-less
+          // heal or hit of yours by one of them is a click (the healing meter's + Clicks).
+          clickSpells: [...heldClickySpells(inventory)],
           // None in the push before an attach (`durationsForPush`): late-loading data never decides
           // the set a read is folded under.
           clientDurations: durationsForPush(spellTableNow(), loadSpellDb().byKey.keys(), atAttach)
         }
       } as unknown as DefineParams<O>
+    }
     case 'respawn.define':
       // THE WATCH LIST ALONE (2026-10-17): the kept typed numbers number no clock, so the fold has no
       // use for them and they stay out of a payload that is part of what the world records.

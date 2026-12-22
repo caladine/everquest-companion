@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { PET_IDLE_MODULE, asPetIdleSnap, inPetFight, petIdleCaptures, petIdleDue } from '@shared/petIdle'
 import { useModule } from '../../lib/useModule'
-import { useNow } from '../../lib/useSecondsClock'
+import { useSecondsClock } from '../../lib/useSecondsClock'
 import { fireAppSignal } from '../alerts/player'
 import { usePetIdleSec } from './usePetIdleSec'
 
@@ -14,7 +14,7 @@ export default function PetIdleWatcher(): null {
   const raw = useModule<unknown>(PET_IDLE_MODULE)
   const snap = useMemo(() => asPetIdleSnap(raw), [raw])
   const [sec] = usePetIdleSec()
-  const now = useNow(1000, inPetFight(snap, Date.now()))
+  const now = useSecondsClock(inPetFight(snap, Date.now()))
   // The still stretch last told about, by its start: one warning each.
   const told = useRef<number | null>(null)
 

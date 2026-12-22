@@ -1435,6 +1435,13 @@
             "type": "string"
           }
         },
+        "clickSpells": {
+          "description": "The canonical spell keys of every instant click effect on an item the latest inventory dump says the player holds, less any spell some item procs (`main/itemClickies.ts heldClickySpells`). A cast-less line of the player's own by one of them is a click, not a proc: the healing meter's + Clicks and the damage meter's click lanes. Derived at push time, never persisted. Absent or empty means none known, and every cast-less line stays a proc.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "unknownSource": {
           "description": "Draw a landing on the player that no cast line anchors, whose sentence names one beneficial spell (a potion, an instant click, a stranger's buff), as caster `Unknown source` (fork PR #23). On by default; false refuses it, as before.",
           "type": "boolean"

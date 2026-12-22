@@ -151,6 +151,12 @@ function WikiPage({ knowledge }: { knowledge: ItemKnowledgeState }): JSX.Element
   )
 }
 
+/** The Amplification's donor when the state names ANOTHER item (itemUpgrade.ts "THE DONOR"), else ''. */
+function otherDonor(upgrade: ItemUpgradeState | undefined, item: string): string {
+  const donor = upgrade !== undefined && isAmplified(upgrade) ? upgrade.donor : undefined
+  return donor !== undefined && itemBaseName(donor).toLowerCase() !== itemBaseName(item).toLowerCase() ? donor : ''
+}
+
 /* The item as the GAME shows it: wiki base data, drawn in the item-window language.
    `stats` (posky's scraped block) is the offline fallback when the wiki lookup hasn't
    structured one yet.
@@ -179,7 +185,7 @@ function ItemWindowColumn({
   const drawn = windowUpgrade(upgrade, seed)
   const upgradeable = isWearable(block) && !isNotUpgradeable(item)
   // The Amplification's donor, when the slider names another item (itemUpgrade.ts "THE DONOR"): its block, its penalty rule on it.
-  const donorName = drawn.upgrade !== undefined && isAmplified(drawn.upgrade) && drawn.upgrade.donor !== undefined && itemBaseName(drawn.upgrade.donor).toLowerCase() !== itemBaseName(item).toLowerCase() ? drawn.upgrade.donor : ''
+  const donorName = otherDonor(drawn.upgrade, item)
   const donorKnowledge = useItemKnowledge(donorName, donorName !== '')
   const donor = useMemo(() => {
     const b = donorName === '' ? undefined : itemWindowBlock(donorKnowledge.data?.stats, donorKnowledge.data?.statsBlock)
@@ -199,7 +205,7 @@ function ItemWindowColumn({
       />
       {upgradeable && (
         <Box sx={{ mt: 1 }} data-testid="item-detail-upgrade">
-          <UpgradeSlider state={upgrade} onChange={setUpgrade} testId="item" wrap hostClasses={block?.classes} hostName={itemBaseName(item)} />
+          <UpgradeSlider state={upgrade} onChange={setUpgrade} testId="item" wrap hostClasses={block?.classes} hostSlot={block?.slot} hostName={itemBaseName(item)} />
         </Box>
       )}
       <Stack direction="row" useFlexGap sx={{ mt: 1, gap: 1, flexWrap: 'wrap' }}>

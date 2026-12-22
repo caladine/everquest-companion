@@ -8,7 +8,7 @@
 //! and a schema edit that lands without regenerating turns the protocol-codegen staleness
 //! test red on this side and tests/protocolSchema.test.mts red on the other.
 //!
-//! schema-digest: sha256:90292cd39e4bbfbb414a403758b8723dbd6af8ee047d7647e07322e422a8ac1a
+//! schema-digest: sha256:b348a32295111a81d8bf37aa51760cc8df4138ccf80f6d928bcc6918af37c3f5
 #![allow(missing_docs, clippy::all, clippy::pedantic)]
 
 ///One alert, EXACTLY AS THE STORE HOLDS IT — `src/shared/alertTypes.ts AlertDef`. The protocol states nothing about its shape, and that is the `ModuleState`/`Cells` argument at full strength rather than a shortcut. Two reasons, and the second is the load-bearing one. (1) The field set is the STORE's contract: a def carries an id, a name, an enabled flag, a trigger grammar and a sound reference that the engine's evaluator reads, plus volume, audio channel, speech phrase, banner colour, notes and the early-warning offset that belong entirely to the app — and an alert growing a field must not be a protocol change or turn a whole push into `badParams`. (2) A DEFINITION ROUND-TRIPS: the fold republishes the pushed list as the `alerts` module's own `defs`, which is what the app's alert list is drawn from, so a typed protocol shape that quietly dropped an unlisted field would REWRITE THE USER'S ALERTS as they passed through the engine. Typed-where-cheap is not cheap here. The engine reads what it needs with its own reader (`fold::modules::alerts_rules::Rule::compile`), exactly as the fold reads an event.
@@ -228,6 +228,13 @@ impl ::std::convert::TryFrom<::std::string::String> for BuffTrustDefineRequestOp
 ///`src/shared/buffTrust.ts BuffTrustPrefs` plus what the app derives for the engine at push time. Typed because it is cheap to type: one list of display spellings, in the order the user added them; the proc gate's switch; the unknown-source switch; and the display names of every combat effect on an item the latest inventory dump says the player holds, which is the evidence the gate reads and is never persisted (upstream issue #69).
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct BuffTrustPrefs {
+    ///The canonical spell keys of every instant click effect on an item the latest inventory dump says the player holds, less any spell some item procs (`main/itemClickies.ts heldClickySpells`). A cast-less line of the player's own by one of them is a click, not a proc: the healing meter's + Clicks and the damage meter's click lanes. Derived at push time, never persisted. Absent or empty means none known, and every cast-less line stays a proc.
+    #[serde(
+        rename = "clickSpells",
+        default,
+        skip_serializing_if = "::std::vec::Vec::is_empty"
+    )]
+    pub click_spells: ::std::vec::Vec<::std::string::String>,
     ///The game's own duration statement per catalog spell key, read at push time from the player's spells_us.txt (never shipped): `[formula, cap]`, the formula code (field 11) and its cap in ticks (field 12). The engine reads it at the player's level for the player's own casts. Absent or empty (no file, or not read yet) means the wiki's durations, as before.
     #[serde(
         rename = "clientDurations",

@@ -149,28 +149,32 @@ export async function stepHealingDimension(page: Page): Promise<void> {
   check('…and switching back to Outgoing restores the damage meter', /\bdps\b/.test(back))
 }
 
-/** What the "+ Procs" chip says: pressed or not. */
-function procsChipPressed(page: Page): Promise<string | null> {
-  return page.evaluate(
-    () => document.querySelector('[data-testid="meter-heal-procs"]')?.getAttribute('aria-pressed') ?? null
-  )
+/** What a Healing header chip says: pressed or not. */
+function chipPressed(page: Page, testId: string): Promise<string | null> {
+  return page.evaluate((id) => document.querySelector(`[data-testid="${id}"]`)?.getAttribute('aria-pressed') ?? null, testId)
+}
+
+/** One chip: in the Healing header, opens OFF, presses both ways. */
+async function pressBothWays(page: Page, testId: string, label: string): Promise<void> {
+  check(`the Healing header carries the "${label}" chip`, (await inMeterPanel(page, `[data-testid="${testId}"]`)) === 1)
+  check(`…which opens OFF: ${label} left out`, (await chipPressed(page, testId)) === 'false')
+  await page.click(`[data-testid="${testId}"]`, { timeout: 15_000 })
+  const on = await settle(() => chipPressed(page, testId), (v) => v === 'true', { timeoutMs: 5_000 })
+  check(`…a press counts them in`, on === 'true')
+  await page.click(`[data-testid="${testId}"]`, { timeout: 15_000 })
+  const off = await settle(() => chipPressed(page, testId), (v) => v === 'false', { timeoutMs: 5_000 })
+  check(`…and a second press leaves them out again`, off === 'false')
 }
 
 /**
- * THE HEALING METER'S "+ Procs" CHIP (owner, 2026-12-22; requirements/healing-meter.md). The split
- * itself is pinned by the engine's fixture test and tests/healProcs.test.mts; what only the app
- * shows is that the chip is in the Healing header, opens OFF (cast heals only), and presses both
+ * THE HEALING METER'S "+ Procs" AND "+ Clicks" CHIPS (owner, 2026-12-22; requirements/healing-meter.md).
+ * The split itself is pinned by the engine's fixture tests and tests/healProcs.test.mts; what only the
+ * app shows is that each chip is in the Healing header, opens OFF (cast heals only), and presses both
  * ways. Count and rows are log-dependent, so only the switch is asserted.
  */
 async function stepHealProcsChip(page: Page): Promise<void> {
-  check('the Healing header carries the "+ Procs" chip', (await inMeterPanel(page, '[data-testid="meter-heal-procs"]')) === 1)
-  check('…which opens OFF: cast heals only', (await procsChipPressed(page)) === 'false')
-  await page.click('[data-testid="meter-heal-procs"]', { timeout: 15_000 })
-  const on = await settle(() => procsChipPressed(page), (v) => v === 'true', { timeoutMs: 5_000 })
-  check('…a press counts procs in', on === 'true')
-  await page.click('[data-testid="meter-heal-procs"]', { timeout: 15_000 })
-  const off = await settle(() => procsChipPressed(page), (v) => v === 'false', { timeoutMs: 5_000 })
-  check('…and a second press counts cast heals only again', off === 'false')
+  await pressBothWays(page, 'meter-heal-procs', '+ Procs')
+  await pressBothWays(page, 'meter-heal-clicks', '+ Clicks')
 }
 
 // ── THE METER DRILL, LEVEL BY LEVEL (JOS-35) ───────────────────────────────────────────

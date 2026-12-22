@@ -150,3 +150,94 @@ fn a_proc_heal_rides_its_own_lane_and_leaves_the_row_without_procs() {
         .without_procs
         .is_none());
 }
+
+/// Clicky heals are their own category (owner, 2026-12-22: "Can we track as clicky?"). The row
+/// states its figures without its procs, without its clicks, and its casts alone when it has both.
+#[test]
+fn a_click_heal_rides_its_own_lane_and_the_row_states_each_mix() {
+    let mut a = HealAccum::new();
+    let you = HealSourceKind::You;
+    a.add_friendly("you", "You", you, &heal(500, None, SpellOrigin::Cast));
+    a.add_friendly("you", "You", you, &heal(200, Some(250), SpellOrigin::Click));
+    a.add_friendly("you", "You", you, &heal(60, Some(90), SpellOrigin::Proc));
+    let v = build_healing_view(&a, 10.0);
+    let row = &v.healers[0];
+    assert_eq!((row.total, row.count), (760, 3));
+    let f = |w: &Option<fold::combat::healing::HealRowFigures>| {
+        let w = w.as_ref().expect("stated");
+        (w.total, w.count, w.overheal, w.max, w.min)
+    };
+    assert_eq!(f(&row.without_procs), (700, 2, 50, 500, Some(200)));
+    assert_eq!(f(&row.without_clicks), (560, 2, 30, 500, Some(60)));
+    assert_eq!(f(&row.casts_only), (500, 1, 0, 500, Some(500)));
+    let origins: Vec<_> = row.spells.iter().map(|l| l.origin).collect();
+    assert_eq!(origins, vec![None, Some("click"), Some("proc")]);
+    // With clicks alone, `withoutClicks` is the casts, and nothing else is stated.
+    let mut b = HealAccum::new();
+    b.add_friendly("you", "You", you, &heal(500, None, SpellOrigin::Cast));
+    b.add_friendly("you", "You", you, &heal(200, None, SpellOrigin::Click));
+    let row = &build_healing_view(&b, 10.0).healers[0];
+    assert_eq!(f(&row.without_clicks), (500, 1, 0, 500, Some(500)));
+    assert!(row.without_procs.is_none() && row.casts_only.is_none());
+}
+
+/// A real log's heal lines, folded with the instant clicky held (the app's `clickSpells`, from the
+/// inventory dump). `w26-healing-crit.log`: Primitive's `Healing` heals, each behind a
+/// `You begin casting Healing I.` line. No committed log holds a cast-less heal by an instant
+/// clicky (measured 2026-12-22 over every fixture; the owner's own log has none either,
+/// `main/itemClickies.ts`), so the second fold drops the cast lines, which is exactly the footprint
+/// an instant click such as Prayer Beads' `Healing` leaves: one heal line and no cast line.
+#[test]
+fn a_held_instant_clickys_heal_is_a_click_and_never_takes_a_cast() {
+    let log = include_str!("../../../../tests/fixtures/w26-healing-crit.log");
+    let fold_with = |text: &str, held: bool| {
+        let mut st = EngineState::new();
+        st.set_player_name("Primitive");
+        if held {
+            st.held_clickies
+                .insert(eqlog::names::spell_canon_key("Healing"));
+        }
+        let parser = Parser::new(
+            Clock::new(Tz::get("America/Los_Angeles").unwrap()),
+            None,
+            Some("Primitive".to_string()),
+        );
+        for (seq, raw) in text.lines().enumerate() {
+            let mut ev = Ev::new();
+            if parser.parse_event(raw, seq as i64, &mut ev) {
+                ingest_event(&mut st, &Event::from_json(ev.finish()).unwrap());
+            }
+        }
+        serde_json::to_value(build_healing_view(&st.zone_agg.heal, 60.0)).unwrap()
+    };
+    // Cast lines in place: every Healing heal is a cast, held clicky or not.
+    let cast = lanes(&fold_with(log, true), "Healing");
+    assert!(
+        !cast.is_empty() && cast.iter().all(|(_, o)| o.is_none()),
+        "{cast:?}"
+    );
+    let n: i64 = cast.iter().map(|(c, _)| c).sum();
+    // No cast line: a proc without the clicky, a click with it.
+    let castless: String = log
+        .lines()
+        .filter(|l| !l.contains("You begin casting Healing"))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    assert_eq!(
+        lanes(&fold_with(&castless, false), "Healing"),
+        vec![(n, Some("proc".to_string()))]
+    );
+    assert_eq!(
+        lanes(&fold_with(&castless, true), "Healing"),
+        vec![(n, Some("click".to_string()))]
+    );
+}
+
+/// The held clickies are app knowledge, not log state: a reset (a new read) keeps them.
+#[test]
+fn a_reset_keeps_the_held_clickies() {
+    let mut st = EngineState::new();
+    st.held_clickies.insert("light healing".to_string());
+    st.reset();
+    assert!(st.held_clickies.contains("light healing"));
+}
