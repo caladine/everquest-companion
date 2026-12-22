@@ -18,7 +18,7 @@
 import { type JSX, type ReactNode, useMemo } from 'react'
 import type { OverlayDrill, CharacterSnap } from '@shared/types'
 import { type DamageCategory, type SegmentView, type SourceView } from '@shared/combat'
-import { bothCells, formatNum as fmt, formatRate } from '../lib/formatRate'
+import { bothCells, formatNum as fmt, formatRate, formatShare } from '../lib/formatRate'
 import { type FlatSkill, type SkillRow } from '../features/combat/dashboardData'
 import { groupedPanel, laneDps, meterPanel, type MeterPanel, type OwnRow, type PetRow } from '../features/combat/petRows'
 import { useDpsMode, usePetLayout, usePetPack } from '../features/combat/useCombatPrefs'
@@ -107,7 +107,7 @@ function Bar({
   pct: number
   rank?: number
   label: React.ReactNode
-  /** `rate · total`, or in Both the three columns (meterBothCols.tsx). */
+  /** `rate · total · share`, or in Both the columns (meterBothCols.tsx). */
   right: ReactNode
   onClick?: () => void
   /** Full-height left stripe — keeps a skill row's category readable at any bar width. */
@@ -215,8 +215,9 @@ function skillStat(s: FlatSkill): string {
  *  OWN rate at the right end beside its total (petRows.laneDps; owner ruling 2026-08-05). Every
  *  row in a level-2 list therefore ends `rate · total`, exactly like the pet line and like a
  *  level-1 source bar, so the three levels read as one column. */
-function SkillLine({ s, activeSec, both }: { s: SkillRow; activeSec: number; both: boolean }): JSX.Element {
+function SkillLine({ s, activeSec, all, both }: { s: SkillRow; activeSec: number; all: number; both: boolean }): JSX.Element {
   const rate = s.dps ?? laneDps(s.total, activeSec)
+  const share = formatShare(s.total, all)
   return (
     <Bar
       color={CAT_COLOR[s.category]}
@@ -243,7 +244,7 @@ function SkillLine({ s, activeSec, both }: { s: SkillRow; activeSec: number; bot
       }
       // In Both a lane prints its fight figure in the FIGHT column and leaves ACTIVE blank: it has no
       // clock of its own (BRANCH_NOTES, "DPS mode").
-      right={both ? <BothCols cells={bothCells(rate, null, s.total)} /> : `${formatRate(rate)} · ${fmt(s.total)}`}
+      right={both ? <BothCols cells={bothCells(rate, null, s.total)} share={share} /> : `${formatRate(rate)} · ${fmt(s.total)} · ${share}`}
     />
   )
 }
@@ -258,7 +259,7 @@ function SkillLine({ s, activeSec, both }: { s: SkillRow; activeSec: number; bot
  * Its right-hand text is a rate + total, exactly like a level-1 source bar, because that is what
  * it stands for — a whole source, folded to one line.
  */
-function PetLine({ pet, pct, onDrill }: { pet: PetRow; pct: number; onDrill?: () => void }): JSX.Element {
+function PetLine({ pet, pct, all, onDrill }: { pet: PetRow; pct: number; all: number; onDrill?: () => void }): JSX.Element {
   return (
     <Bar
       color={KIND_COLOR.pet}
@@ -270,7 +271,7 @@ function PetLine({ pet, pct, onDrill }: { pet: PetRow; pct: number; onDrill?: ()
           {!isPetPackId(pet.id) && <span style={{ color: 'rgba(255,255,255,0.62)', fontWeight: 400 }}> ·pet</span>}
         </>
       }
-      right={rateTotal(pet)}
+      right={rateTotal(pet, all)}
       onClick={onDrill}
     />
   )
@@ -290,9 +291,11 @@ function MeterEmpty({ live }: { live: boolean }): JSX.Element {
  *  you which of your group is worth seeing. */
 function SourceLines({
   sources,
+  all,
   setDrill
 }: {
   sources: SourceView[]
+  all: number
   setDrill: ((d: Drill | null) => void) | null
 }): JSX.Element {
   return (
@@ -309,7 +312,7 @@ function SourceLines({
               {kindSuffix(e)}
             </>
           }
-          right={rateTotal(e)}
+          right={rateTotal(e, all)}
           onClick={setDrill ? () => setDrill({ entityId: e.id }) : undefined}
         />
       ))}
@@ -318,16 +321,21 @@ function SourceLines({
 }
 
 /** One row of a level-2 list: a lane of the subject's, or a whole pet folded into one line. */
-function ownLine(r: OwnRow, activeSec: number, both: boolean, setDrill: ((d: Drill | null) => void) | null): JSX.Element {
+function ownLine(
+  r: OwnRow,
+  { activeSec, all, both }: { activeSec: number; all: number; both: boolean },
+  setDrill: ((d: Drill | null) => void) | null
+): JSX.Element {
   return r.kind === 'pet' ? (
     <PetLine
       key={r.pet.id}
       pet={r.pet}
       pct={r.pct}
+      all={all}
       onDrill={setDrill ? () => setDrill({ entityId: r.pet.id }) : undefined}
     />
   ) : (
-    <SkillLine key={`${r.skill.category}|${r.skill.name}`} s={r.skill} activeSec={activeSec} both={both} />
+    <SkillLine key={`${r.skill.category}|${r.skill.name}`} s={r.skill} activeSec={activeSec} all={all} both={both} />
   )
 }
 
@@ -344,6 +352,7 @@ function ownLine(r: OwnRow, activeSec: number, both: boolean, setDrill: ((d: Dri
 function DrilledBars({
   panel,
   activeSec,
+  all,
   dur,
   total,
   tag,
@@ -352,6 +361,8 @@ function DrilledBars({
 }: {
   panel: Extract<MeterPanel, { level: 2 }>
   activeSec: number
+  /** the fight's whole damage, what each row's share is of. */
+  all: number
   dur: string
   /** which DPS the rows show (MeterCrumb's `tag`); null while the Fight | Active | Both switch says it. */
   tag: string | null
@@ -372,7 +383,7 @@ function DrilledBars({
       onBack={setDrill ? () => setDrill(out) : null}
     >
       {both && <BothHead />}
-      {panel.rows.map((r) => ownLine(r, activeSec, both, setDrill))}
+      {panel.rows.map((r) => ownLine(r, { activeSec, all, both }, setDrill))}
     </MeterCrumb>
   )
 }
@@ -380,18 +391,20 @@ function DrilledBars({
 /** Level 1: the source list, or the "With its owner" rows; in Both, under one header line. */
 function Level1Bars({
   panel,
+  all,
   both,
   setDrill
 }: {
   panel: Extract<MeterPanel, { level: 1 }>
+  all: number
   both: boolean
   setDrill: ((d: Drill | null) => void) | null
 }): JSX.Element {
-  if (panel.groups) return <PetGroupBars groups={panel.groups} both={both} setDrill={setDrill} />
+  if (panel.groups) return <PetGroupBars groups={panel.groups} all={all} both={both} setDrill={setDrill} />
   return (
     <>
       {both && <BothHead />}
-      <SourceLines sources={panel.sources} setDrill={setDrill} />
+      <SourceLines sources={panel.sources} all={all} setDrill={setDrill} />
     </>
   )
 }
@@ -478,11 +491,11 @@ export function MeterBars({
   const total: CrumbTotal = { text: formatRate(seg.outDps), accent: ACCENT }
 
   if (panel.level !== 1)
-    return <DrilledBars panel={panel} activeSec={seg.activeSec} dur={dur} total={total} tag={tag} both={both} setDrill={setDrill} />
+    return <DrilledBars panel={panel} activeSec={seg.activeSec} all={seg.outTotal} dur={dur} total={total} tag={tag} both={both} setDrill={setDrill} />
 
   return (
     <MeterCrumb name={null} dur={dur} total={total} tag={tag} onBack={null}>
-      <Level1Bars panel={panel} both={both} setDrill={setDrill} />
+      <Level1Bars panel={panel} all={seg.outTotal} both={both} setDrill={setDrill} />
     </MeterCrumb>
   )
 }
