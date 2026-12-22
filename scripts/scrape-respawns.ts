@@ -117,15 +117,24 @@ export function rowsFromBatch(
     if (key !== name.trim().toLowerCase()) stripped?.add(row)
     const seconds = parseWikiRespawn(text)
     if (seconds !== null) row.seconds = seconds
-    out.push(row)
-    const note = PARENTHETICAL_RE.exec(name)?.[1].trim().toLowerCase()
-    if (note !== undefined && note !== key && (otherNames?.get(p.title) ?? []).some((o) => o.trim().toLowerCase() === note)) {
-      const alias: WikiRespawn = { ...row, key: note }
-      stripped?.add(alias)
-      out.push(alias)
-    }
+    out.push(row, ...aliasOf(row, name, { title: p.title, otherNames, stripped }))
   }
   return out
+}
+
+/** The row again under the |name's trailing parenthetical when one of the page's redirects says the same name (added to
+ *  `stripped`), or nothing. */
+function aliasOf(
+  row: WikiRespawn,
+  name: string,
+  x: { title: string; otherNames: ReadonlyMap<string, readonly string[]> | undefined; stripped: Set<WikiRespawn> | undefined }
+): WikiRespawn[] {
+  const note = PARENTHETICAL_RE.exec(name)?.[1].trim().toLowerCase()
+  const others = x.otherNames?.get(x.title) ?? []
+  if (note === undefined || note === row.key || !others.some((o) => o.trim().toLowerCase() === note)) return []
+  const alias = { ...row, key: note }
+  x.stripped?.add(alias)
+  return [alias]
 }
 
 /** Each catalog page's other names (its wiki redirects), by page title. */

@@ -85,14 +85,21 @@ export function acquiredCountsAfter(x: {
   got.forEach((ts, i) => {
     if (ts > at) add(arrivals?.gotItem?.[i], arrivals?.gotCount?.[i] ?? 1)
   })
-  if (snap != null) {
-    for (const b of snap.bought) if (b.ts > at) add(b.item, b.lastQty > 0 ? b.lastQty : 1)
-    for (const r of snap.items) if (r.made > 0 && r.lastTs > at) add(r.item, 1)
-    // a forage or a catch after the export: one, the same floor as a combine (the module keeps each item's newest
-    // time only); before, a foraged quest item read 0 until the next export (the 2026-12-22 scan of other apps, bug 18)
-    for (const r of [...(snap.forage?.items ?? []), ...(snap.fishing?.items ?? [])]) if (r.count > 0 && r.lastTs > at) add(r.item, 1)
-  }
+  if (snap != null) craftedAfter(snap, at, add)
   return out
+}
+
+/** The crafting module's half of `acquiredCountsAfter`: the newest purchase (its quantity), combine, forage and catch (one each) after `at`. */
+function craftedAfter(snap: CraftingSnap, at: number, add: (item: string, n: number) => void): void {
+  for (const b of snap.bought) if (b.ts > at) add(b.item, b.lastQty > 0 ? b.lastQty : 1)
+  for (const r of snap.items) if (r.made > 0 && r.lastTs > at) add(r.item, 1)
+  gatheredAfter(snap, at, add)
+}
+
+/** A forage or a catch after the export: one, the same floor as a combine (the module keeps each item's newest time
+ *  only); before, a foraged quest item read 0 until the next export (the 2026-12-22 scan of other apps, bug 18). */
+function gatheredAfter(snap: CraftingSnap, at: number, add: (item: string, n: number) => void): void {
+  for (const r of [...(snap.forage?.items ?? []), ...(snap.fishing?.items ?? [])]) if (r.count > 0 && r.lastTs > at) add(r.item, 1)
 }
 
 /**
