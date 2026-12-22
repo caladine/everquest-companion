@@ -14,6 +14,7 @@ use crate::combat::encounter::{
     encounter_name, Encounter, StanceRaw, ACTIVE_MS, FALLBACK_IDLE_MS, LINGER_MS, PRESENCE_GONE_MS,
     SLOW_SAMPLE_CAP, TIMELINE_HISTORY_CAP,
 };
+use crate::combat::owntally::OwnTally;
 use crate::combat::poisons::is_slow_capable;
 use crate::combat::routing::Attribution;
 use crate::combat::state::EngineState;
@@ -43,6 +44,11 @@ pub struct SegmentSummary {
     pub active: bool,
     /// Healing received by hostile instances during this segment (an annotation, not a total).
     pub enemy_heal_total: i64,
+    /// Your own swings and casts in this fight (`owntally.rs`): the per-fight hit rate the Fight
+    /// tips compare with, kept with the fight wherever its summary goes (the archive included).
+    /// Absent on the zone row, on a fight with none, and in a summary written before the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own: Option<OwnTally>,
 }
 
 /// One row of the snapshot's `zoneSessions` array.
@@ -98,6 +104,10 @@ pub fn ensure_encounter(st: &mut EngineState, ts: i64) {
     // about THIS instant, and re-reading at render would re-label past fights after a poison swap.
     enc.coat_at_engage = st.coat_utility.clone();
     enc.combat_at_engage = st.coat_combat.clone();
+    // The cast that pulled it began before the fight existed (`owntally.rs`).
+    if let Some(t) = st.cast_carry.take(ts) {
+        enc.agg.casts.add(&t);
+    }
     st.current = Some(enc);
 }
 
@@ -281,6 +291,7 @@ pub fn zone_summary(st: &EngineState) -> SegmentSummary {
         start_ts: 0,
         active: false,
         enemy_heal_total: Agg::sum_heal(&st.zone_agg.enemy_heal),
+        own: None,
     }
 }
 
@@ -305,6 +316,7 @@ pub fn enc_summary(e: &Encounter, kind: &'static str, now: i64) -> SegmentSummar
         start_ts: e.start_ts,
         active: kind == "current" && now - e.last_ts < ACTIVE_MS,
         enemy_heal_total: Agg::sum_heal(&e.agg.enemy_heal),
+        own: Some(OwnTally::of(&e.agg)).filter(|t| !t.is_empty()),
     }
 }
 

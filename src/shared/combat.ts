@@ -427,6 +427,43 @@ export interface SegmentView {
   procs: ProcsView
   /** Your deaths in this segment, oldest first (`deathrecap.rs`). Absent when there are none. */
   deaths?: DeathRecap[]
+  /** Your own swings and casts in this segment (`owntally.rs`), the Fight tips' numbers. Absent from
+   *  a snapshot older than the field. */
+  own?: OwnTally
+  /** Your usual over your other recent fights; a fight's only, absent with none to compare. */
+  ownUsual?: OwnUsual
+}
+
+/**
+ * YOUR OWN SWINGS AND CASTS in one segment (`engine/crates/fold/src/combat/owntally.rs`). The log
+ * never names the hand, so the swing counts are both hands together.
+ */
+export interface OwnTally {
+  /** Landed melee + slay hits plus avoided swings. */
+  swings: number
+  hits: number
+  crits: number
+  /** Avoided swings by outcome: `miss` is a plain miss, the other four the mob's defences. */
+  miss: number
+  dodge: number
+  parry: number
+  riposte: number
+  block: number
+  /** Landed spell + DoT hits and full resists, the meter's `resistPct` halves. */
+  spellHits: number
+  resists: number
+  /** Casts begun, fizzled, and interrupted for good (a recovered interrupt is not one). */
+  casts: number
+  fizzles: number
+  interrupts: number
+  /** Your own attacking time, first to last action in each fight. */
+  ownMs: number
+}
+
+/** Your newest other fights in which you swung or cast, summed (`owntally::usual_of`). */
+export interface OwnUsual {
+  fights: number
+  total: OwnTally
 }
 
 /** One landed hit on you in a death's window. `source` is as the log printed it, or Environment. */
@@ -847,6 +884,9 @@ export interface SegmentSummary {
   active: boolean
   /** Healing received by hostile instances during this segment (annotation). */
   enemyHealTotal: number
+  /** Your own swings and casts in this fight (`OwnTally`): the per-fight hit rate kept with the
+   *  fight, archive included. Absent on the zone row, a fight with none, an older summary. */
+  own?: OwnTally
   /**
    * Present only on a fight from an archived log (docs/plans/log-archive, step 4.7): the file name
    * of the archive that holds its lines. Such a fight has a summary and no breakdown (ruling 0.4).

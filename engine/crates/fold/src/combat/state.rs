@@ -23,6 +23,7 @@ use crate::combat::encounter::{
     MARKER_CAP, RECENT_CAP, TIMELINE_CAP,
 };
 use crate::combat::others::{OtherCombatants, SpecialAttacks};
+use crate::combat::owntally::CastCarry;
 use crate::combat::petnudge::PetNudgeState;
 use crate::combat::procdetect::RecentCasts;
 use crate::combat::roster::{RosterSnap, RosterSource};
@@ -207,6 +208,9 @@ pub struct EngineState {
     pub recaps: DeathRecaps,
     /// Your weapon swing seconds, for the swing timer (`swing.rs`).
     pub swings: SwingTrack,
+    /// Your cast lines while no fight was open, for the fight they open (`owntally.rs`).
+    #[serde(default)]
+    pub cast_carry: CastCarry,
 }
 
 impl Default for EngineState {
@@ -261,6 +265,7 @@ impl EngineState {
             roster_revision: None,
             recaps: DeathRecaps::default(),
             swings: SwingTrack::default(),
+            cast_carry: CastCarry::default(),
         }
     }
 

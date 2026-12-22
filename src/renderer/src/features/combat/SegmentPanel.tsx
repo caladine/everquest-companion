@@ -15,6 +15,7 @@ import { Box, Paper, ToggleButton, ToggleButtonGroup, Typography } from '@mui/ma
 import { TargetSkillBars } from './CombatDashboard'
 import { DefensePanel } from './DefensePanel'
 import { DeathRecapPanel } from './DeathRecapPanel'
+import { FightTipsPanel } from './FightTipsPanel'
 import { segmented } from './segmented'
 import { meterDrill, skillsForTarget, type Drill, type MeterMode, type TargetDetail } from './dashboardData'
 import { HealBody } from './HealPanel'
@@ -58,15 +59,17 @@ function IncomingHeals({ seg }: { seg: SegmentView }): React.JSX.Element | null 
 
 // ── the card's own two tabs (JOS-361) ──────────────────────────────────────────────────
 
-/** Which question this card is answering about the INCOMING direction. */
-type MeterTab = 'damage' | 'mitigation' | 'death'
+/** Which question this card is answering: Mitigation and Death recap are the INCOMING direction's,
+ *  Fight tips the OUTGOING one's (W5: your own swings and casts, `FightTipsPanel.tsx`). */
+type MeterTab = 'damage' | 'mitigation' | 'death' | 'tips'
 
 /**
  * THE TAB STRIP, and the two conditions that decide whether the card has tabs at all:
  *
- *  - the panel must be listing WHAT IS HITTING YOU. A source's own `missBreakdown` in the OUTGOING
- *    direction is the mob's avoidance of YOUR swings — the opposite fact — so the Outgoing and
- *    Healing dimensions have no second tab, not a disabled one (JOS-354's rule, unmoved).
+ *  - Mitigation only where the panel lists WHAT IS HITTING YOU. A source's own `missBreakdown` in
+ *    the OUTGOING direction is the mob's avoidance of YOUR swings — the opposite fact — so the
+ *    Outgoing card never offers Mitigation (JOS-354's rule, unmoved). Its second tab is Fight tips
+ *    (W5, 2026-12-22): that very avoidance, read as what it is. Healing has no second tab.
  *  - no drill may be open. Mitigation is a statement about the WHOLE segment; offering it over one
  *    drilled subject's lanes would put two different subjects behind one pair of tabs.
  *
@@ -79,12 +82,15 @@ type MeterTab = 'damage' | 'mitigation' | 'death'
 function MeterTabs({
   tab,
   setTab,
-  died
+  died,
+  out
 }: {
   tab: MeterTab
   setTab: (t: MeterTab) => void
   /** the segment holds one of your deaths: offer its recap as a third tab. */
   died: boolean
+  /** the Outgoing card: its second tab is Fight tips, never Mitigation. */
+  out: boolean
 }): React.JSX.Element {
   return (
     <Box sx={{ mb: 0.75, flexShrink: 0 }}>
@@ -97,8 +103,14 @@ function MeterTabs({
         sx={segmented('quiet')}
       >
         <ToggleButton value="damage">Damage breakdown</ToggleButton>
-        <ToggleButton value="mitigation">Mitigation</ToggleButton>
-        {died && (
+        {out ? (
+          <ToggleButton value="tips" data-testid="meter-tab-tips">
+            Fight tips
+          </ToggleButton>
+        ) : (
+          <ToggleButton value="mitigation">Mitigation</ToggleButton>
+        )}
+        {!out && died && (
           <ToggleButton value="death" data-testid="meter-tab-death">
             Death recap
           </ToggleButton>
@@ -110,8 +122,10 @@ function MeterTabs({
 
 /** The tab the card shows: the first wherever there is no strip, and wherever a death tab left
  *  open now sits on a segment with no death. */
-function resolveTab(tabbed: boolean, tab: MeterTab, died: boolean): MeterTab {
+function resolveTab(tabbed: boolean, tab: MeterTab, died: boolean, out: boolean): MeterTab {
   if (!tabbed || (tab === 'death' && !died)) return 'damage'
+  // A tab the other direction owns (the strip is one remembered value for both cards).
+  if (out !== (tab === 'tips') && tab !== 'damage') return 'damage'
   return tab
 }
 
@@ -232,7 +246,9 @@ function SegmentContent({
   }
   return (
     <Box data-testid="meter-body" sx={{ overflow: 'auto', flexGrow: 1, minHeight: 0 }}>
-      {tab === 'death' ? (
+      {tab === 'tips' ? (
+        <FightTipsPanel seg={seg} />
+      ) : tab === 'death' ? (
         <DeathRecapPanel deaths={seg.deaths} />
       ) : tab === 'mitigation' ? (
         // YOUR DEFENCE (JOS-354), on its own tab since JOS-361. Nothing else draws here: the two
@@ -412,9 +428,9 @@ export function SegmentBody({
   const d = useDrillState(panel, tl, drill)
   // The two conditions from `MeterTabs`, resolved ONCE: whether the card has tabs at all, and
   // therefore which tab the body is showing.
-  const tabbed = mode === 'in' && d.crumb === null
+  const tabbed = !heal && d.crumb === null
   const died = (seg.deaths?.length ?? 0) > 0
-  const shownTab = resolveTab(tabbed, tab, died)
+  const shownTab = resolveTab(tabbed, tab, died, out)
 
   // "Copy this view" means THIS view: the same choice the body below makes, so the clipboard can
   // never hold a level the user isn't looking at. Built on click, never on render. The per-ability
@@ -484,7 +500,7 @@ export function SegmentBody({
       )}
       {/* The card's own tabs, at the top of its CONTENT and outside the scroll box below — a tab
           strip that scrolls away with the rows it switches is not a tab strip. */}
-      {tabbed && <MeterTabs tab={shownTab} setTab={setTab} died={died} />}
+      {tabbed && <MeterTabs tab={shownTab} setTab={setTab} died={died} out={out} />}
       {/* What the You / Group scope keeps off the list at its top level, with Show = Everyone. */}
       <ScopeHiddenNote count={dim.scopedOut} top={drill === null} scope={scope} roster={roster} />
       <SegmentContent

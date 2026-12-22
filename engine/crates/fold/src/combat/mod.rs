@@ -32,6 +32,7 @@ pub mod liverows;
 pub mod others;
 pub mod ownclock;
 pub mod ownpets;
+pub mod owntally;
 pub mod petcap;
 pub mod petclaim;
 pub mod petnudge;
