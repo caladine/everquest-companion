@@ -256,7 +256,10 @@ async function resizeTo(app: ElectronApplication, page: Page, width: number, hei
 
 /** The claim, at one width: every row's boxes sit beside each other, inside the row. */
 async function checkAt(page: Page, tag: string): Promise<void> {
-  const probe = await probeRows(page)
+  // The played buffs' rows (the heavy ones the last check gates on) land a moment after the light
+  // ones: measured at once, the first width saw 2 chips and the next, a second later, 11. Wait for
+  // them, so every check below measures the rows the report is about; none arriving still fails.
+  const probe = await settle(() => probeRows(page), (p) => p.maxChips >= 9, { timeoutMs: 15_000 })
   if (!check(`${tag}: the dialog is showing suggestion rows to measure`, probe.rows > 0, `${String(probe.rows)} rows`)) {
     return
   }
