@@ -492,6 +492,12 @@ let registryModule: WinRegistry | null | undefined
 
 function registry(): WinRegistry | null {
   if (registryModule === undefined) {
+    // No registry off Windows, and no koffi either: a Linux or Mac package may not carry its
+    // binding (electron-builder.yml unpacks the win32 one only; Linux and Mac plan, phase 0).
+    if (process.platform !== 'win32') {
+      registryModule = null
+      return null
+    }
     try {
       // Deferring the native load past module evaluation, and being able to CATCH it failing, is
       // the whole point of this function; a static `import` of koffi can do neither. The

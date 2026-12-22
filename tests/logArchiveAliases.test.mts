@@ -144,7 +144,8 @@ test('alias archive: the other names\' logs go first, the name in play last; eac
     { path: 'C:/L/eqlog_Drywrought_oggok.txt', bytes: 9_712_337 }
   ])
   assert.equal(groupLogsInOrder('C:/L/a.txt', ['C:/L/gone.txt'], () => null)[0].bytes, 0, 'an unreadable log counts as empty')
-  assert.equal(nameOfLog('C:\\L\\eqlog_Kaltinril_oggok.txt'), 'Kaltinril')
+  // The platform's own separator (a backslash on Windows), as the log path arrives.
+  assert.equal(nameOfLog(join('L', 'eqlog_Kaltinril_oggok.txt')), 'Kaltinril')
   assert.equal(nameOfLog('C:/L/mylog.txt'), 'mylog.txt')
 })
 

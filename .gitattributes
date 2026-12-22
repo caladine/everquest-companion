@@ -29,3 +29,9 @@ src/main/data/guideHistory/** text eol=lf
 # The engine's state-journal fixture (2026-12-05): each journal line carries a fingerprint of its own
 # bytes, and the files are byte-for-byte what the engine writes, so no line-ending conversion.
 tests/fixtures/engine-state-journal/** -text
+
+# Two real /outputfile dumps the game writes with CRLF (2026-12-22, Linux and Mac plan, phase 0):
+# their tests pin the CRLF. Stored LF, so only Windows' autocrlf gave them CRLF; this gives every
+# checkout (Linux and macOS CI included) the bytes the game writes. Windows checkouts are unchanged.
+tests/fixtures/Primitive_freeport-Achievements.txt text eol=crlf
+tests/fixtures/Drywrought_oggok-WAR-Factions.txt text eol=crlf
