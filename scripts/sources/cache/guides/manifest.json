@@ -1,5 +1,5 @@
 {
-  "pulledAt": "2026-11-28T23:30:24.256Z",
+  "pulledAt": "2026-12-22T23:11:53.746Z",
   "sheet": {
     "url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vTNj3GiLZ4nXBfLkGEB2iGkJy_WV4Mfkth5nwyg3pSfjJEiEreIsspJhIcSZAIS5hbSDwZbawzk4jEz/pubhtml",
     "title": "EQ Legends Tradeskill Guide",
@@ -8,8 +8,8 @@
         "name": "Welcome",
         "gid": "1848784077",
         "file": "sheet/Welcome.csv",
-        "bytes": 893,
-        "sha256": "cf0ccdfb616e324ddbff1610ff2699f6c7b554074dff2c5ebf8795d9b2db267f"
+        "bytes": 911,
+        "sha256": "1f8e3ef871715f5c02b879fa1250034ef6f3945a8decbd5a7b8af92fc48ae01d"
       },
       {
         "name": "Overview",
@@ -22,8 +22,8 @@
         "name": "Alchemy",
         "gid": "1909290481",
         "file": "sheet/Alchemy.csv",
-        "bytes": 1297,
-        "sha256": "7d32ef48cdeb3997595e40a44571ca50d35f1df8d472725dd83ff1f2c90b91b5"
+        "bytes": 1345,
+        "sha256": "30baedcd55662b4b36d8821d5a9d10245c895a3fad6ab2c7a47f4e6855f6f338"
       },
       {
         "name": "Baking",
