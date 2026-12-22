@@ -62,7 +62,8 @@ function GrowToggle({ grow, patch }: { grow: 'up' | 'down' | undefined; patch: O
       type="button"
       data-testid="stat-line-grow"
       data-grow={up ? 'up' : 'down'}
-      title={up ? 'The window grows up: its bottom edge stays where you put it' : 'The window grows down: its top edge stays where you put it'}
+      // named, never hovered: an overlay carries no tooltip (JOS-358)
+      aria-label={up ? 'The window grows up: its bottom edge stays where you put it' : 'The window grows down: its top edge stays where you put it'}
       onClick={() => patch({ grow: up ? 'down' : 'up' })}
       style={{
         alignSelf: 'flex-start',
