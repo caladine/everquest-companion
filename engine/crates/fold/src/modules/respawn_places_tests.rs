@@ -138,7 +138,7 @@ fn watching_without_a_number() -> RespawnPrefs {
             key: "a vis ghoul knight".to_owned(),
             display: "a vis ghoul knight".to_owned(),
             custom_sec: None,
-            shared_name: false,
+            shared_name: false, since: None,
         }],
     }
 }
@@ -149,7 +149,7 @@ fn watching_a_shared_name() -> RespawnPrefs {
             key: "a vis ghoul knight".to_owned(),
             display: "a vis ghoul knight".to_owned(),
             custom_sec: None,
-            shared_name: true,
+            shared_name: true, since: None,
         }],
     }
 }

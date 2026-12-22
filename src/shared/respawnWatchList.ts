@@ -164,8 +164,8 @@ export function respawnWithWatchList(stored: RespawnPrefs, incoming: readonly Re
 export function respawnWithCustom(prefs: RespawnPrefs, key: string, display: string, sec?: number): RespawnPrefs {
   const want = canonRespawnKey(key)
   if (want.length === 0) return prefs
-  // The shared-name switch is the watch's other fact and rides along (owner, 2026-11-09).
-  const shared = prefs.watches.find((w) => w.key === want)?.sharedName === true ? { sharedName: true as const } : {}
+  // The shared-name switch and a Start over are the watch's other facts and ride along (owner, 2026-11-09).
+  const shared = otherFacts(prefs.watches.find((w) => w.key === want))
   const entry: RespawnWatchPref = sec === undefined ? { key: want, display, ...shared } : { key: want, display, customSec: sec, ...shared }
   let watches = prefs.watches.map((w) => (w.key === want ? entry : w))
   if (sec !== undefined && !prefs.watches.some((w) => w.key === want)) watches = [...watches, entry]
@@ -188,7 +188,29 @@ export function respawnWithSharedName(prefs: RespawnPrefs, key: string, display:
   const entry: RespawnWatchPref = { key: want, display: had.display }
   if (had.customSec !== undefined) entry.customSec = had.customSec
   if (shared) entry.sharedName = true
+  if (had.since !== undefined) entry.since = had.since
   return { ...prefs, watches: prefs.watches.map((w) => (w.key === want ? entry : w)) }
+}
+
+/** A watch's shared-name switch and Start over, for an entry rebuilt around them. */
+function otherFacts(w: RespawnWatchPref | undefined): Pick<RespawnWatchPref, 'sharedName' | 'since'> {
+  const out: Pick<RespawnWatchPref, 'sharedName' | 'since'> = {}
+  if (w?.sharedName === true) out.sharedName = true
+  if (w?.since !== undefined) out.since = w.since
+  return out
+}
+
+/**
+ * START OVER (2026-12-22, user asks theme 2: "remove a mob", reset a learned time): the watch forgets
+ * every kill before `at`, its clock and the gaps those kills taught, and learns again from the next
+ * kill. A typed number and the shared-name switch stay. A mob not watched is a no-op: there is no
+ * clock to forget.
+ */
+export function respawnWithStartOver(prefs: RespawnPrefs, key: string, at: number): RespawnPrefs {
+  const want = canonRespawnKey(key)
+  if (want.length === 0 || !Number.isFinite(at) || at <= 0) return prefs
+  if (!prefs.watches.some((w) => w.key === want)) return prefs
+  return { ...prefs, watches: prefs.watches.map((w) => (w.key === want ? { ...w, since: Math.round(at) } : w)) }
 }
 
 /** A mob not watched, watched again with the switch on. A refused watch hands `prefs` back. */

@@ -8,7 +8,7 @@
 // schema edit that lands without regenerating turns tests/protocolSchema.test.mts red on the
 // TypeScript side and the protocol-codegen staleness test red on the Rust side.
 //
-// schema-digest: sha256:bcc80d5222c62ede418fc7ce11ce613414a1846fc525382858ceda0781512d66
+// schema-digest: sha256:90292cd39e4bbfbb414a403758b8723dbd6af8ee047d7647e07322e422a8ac1a
 
 /**
  * Anything that can travel the wire, in either direction. The transport adapters are generic over exactly this: a transport moves ProtocolMessages and knows nothing else about the protocol.
@@ -456,6 +456,10 @@ export interface RespawnWatch {
    * Several mobs share this name: estimate from gaps of ten minutes or more only. Absent means off.
    */
   sharedName?: boolean
+  /**
+   * Start over: the instant (ms epoch) the player forgot this mob's kills at. Clocks from deaths before it, and the gaps those deaths ended, no longer count. Absent means every kill counts.
+   */
+  since?: number
   [k: string]: unknown
 }
 /**

@@ -28,7 +28,7 @@ impl RespawnModule {
                     key: h.key.clone(),
                     display: h.key.clone(),
                     custom_sec: None,
-                    shared_name: false,
+                    shared_name: false, since: None,
                 };
                 self.row_with(h, &watch)
             })
@@ -42,10 +42,11 @@ impl RespawnModule {
         let wiki_ms = wiki_row.and_then(|w| w.seconds).map(|s| s * 1000);
         // A shared name's short gaps are two spawns mixed (owner, 2026-11-09): only the gaps of ten
         // minutes or more count, and the lowest of those is the estimate.
+        let since = watch.since.unwrap_or(0);
         let (min_gap_ms, samples) = if watch.shared_name {
-            self.pooled_gaps_above(h, SHARED_NAME_FLOOR_MS)
+            self.pooled_gaps_above(h, SHARED_NAME_FLOOR_MS, since)
         } else {
-            self.pooled_gaps(h)
+            self.pooled_gaps(h, since)
         };
         // Three agreeing gaps beat a longer wiki time (fork #8); a shared name's short gaps stay out.
         let agreed_ms = self.agreed_gap(
@@ -55,6 +56,7 @@ impl RespawnModule {
             } else {
                 0
             },
+            since,
         );
         let (estimate_ms, source) =
             resolve_respawn(custom_ms, min_gap_ms, samples, floor_of(wiki_ms, agreed_ms));

@@ -8,7 +8,7 @@
 //! and a schema edit that lands without regenerating turns the protocol-codegen staleness
 //! test red on this side and tests/protocolSchema.test.mts red on the other.
 //!
-//! schema-digest: sha256:bcc80d5222c62ede418fc7ce11ce613414a1846fc525382858ceda0781512d66
+//! schema-digest: sha256:90292cd39e4bbfbb414a403758b8723dbd6af8ee047d7647e07322e422a8ac1a
 #![allow(missing_docs, clippy::all, clippy::pedantic)]
 
 ///One alert, EXACTLY AS THE STORE HOLDS IT — `src/shared/alertTypes.ts AlertDef`. The protocol states nothing about its shape, and that is the `ModuleState`/`Cells` argument at full strength rather than a shortcut. Two reasons, and the second is the load-bearing one. (1) The field set is the STORE's contract: a def carries an id, a name, an enabled flag, a trigger grammar and a sound reference that the engine's evaluator reads, plus volume, audio channel, speech phrase, banner colour, notes and the early-warning offset that belong entirely to the app — and an alert growing a field must not be a protocol change or turn a whole push into `badParams`. (2) A DEFINITION ROUND-TRIPS: the fold republishes the pushed list as the `alerts` module's own `defs`, which is what the app's alert list is drawn from, so a typed protocol shape that quietly dropped an unlisted field would REWRITE THE USER'S ALERTS as they passed through the engine. Typed-where-cheap is not cheap here. The engine reads what it needs with its own reader (`fold::modules::alerts_rules::Rule::compile`), exactly as the fold reads an event.
@@ -4719,6 +4719,9 @@ pub struct RespawnWatch {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub shared_name: ::std::option::Option<bool>,
+    ///Start over: the instant (ms epoch) the player forgot this mob's kills at. Clocks from deaths before it, and the gaps those deaths ended, no longer count. Absent means every kill counts.
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub since: ::std::option::Option<i64>,
 }
 ///`RosterDefineParams`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]

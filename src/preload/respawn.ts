@@ -67,6 +67,8 @@ export const respawnBridge = {
    */
   setRespawnSharedName: (key: string, display: string, shared: boolean): Promise<boolean> =>
     ipcRenderer.invoke(IPC.respawnSetSharedName, key, display, shared),
+  /** "Start over" for one watch (2026-12-22): it forgets its kills before now. Resolves to whether anything changed. */
+  startRespawnOver: (key: string): Promise<boolean> => ipcRenderer.invoke(IPC.respawnStartOver, key),
   /** The alert before a respawn (shared/respawnAlert.ts); the set returns what was stored. */
   getRespawnAlert: (): Promise<RespawnAlertSetting> => ipcRenderer.invoke(IPC.respawnAlertGet),
   setRespawnAlert: (next: RespawnAlertSetting): Promise<RespawnAlertSetting> =>

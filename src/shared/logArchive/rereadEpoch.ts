@@ -31,10 +31,13 @@
 //                  the live log's merchants.
 //   7  2026-12-17  respawn clocks keyed by the mob key (respawn.rs: `*Deep` is `deep`): an archive folded before keys a
 //                  starred mob's history and learned gaps `*deep`, so a watch on `Deep` would not find them.
+//   8  2026-12-22  respawn learned gaps carry the death that ended each (`endsMs`), and a Dungeon Crawl's gaps and
+//                  clocks are taken back at its completion (respawn_crawl.rs): an archive folded before carries crawl
+//                  gaps in its zones' learned evidence, and a "Start over" would drop all its gaps of that mob.
 
 import type { Segment } from './segment'
 
-export const ARCHIVE_REREAD_EPOCH = 7
+export const ARCHIVE_REREAD_EPOCH = 8
 
 /** The epoch an archive was folded at: 0 for one written before the epoch existed. */
 export function segmentEpoch(s: Pick<Segment, 'producedBy'>): number {

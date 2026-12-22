@@ -13,6 +13,9 @@
 // the same ladder (`resolveRespawn`). A candidate's kills add and its last kill takes the later.
 // A mob today's list marks "several mobs share this name" has each side's row read over the
 // ten-minute floor before the join (`aboveFloor`), since an archived row was numbered without it.
+// A mob today's list has started over (`since`, 2026-12-22) loses the archived clock of a kill before
+// it, and the gaps such kills ended leave the pools the clock is read from (`forgotten`); the
+// published evidence (the Gaps tab's) keeps them.
 //
 // WHAT BELONGS TO THE PRESENT, AND IS NOT: the zone, the watch list and every custom number come
 // from the live state only. An archived clock row is shown only for a mob the live watch list still
@@ -172,9 +175,39 @@ export function mergeRespawn(older: unknown, newer: unknown): RespawnSnap | null
   const live = carryZone(newer, older.zone)
   const learned = mergeLearned(learnedOf(older), learnedOf(newer), older.zone)
   const shared = sharedNames(live)
-  const joined = mergeRows(withFloor(older, shared), withFloor(live, shared))
-  const rows = learned === null ? joined : joined.map((r) => withAgreed(r, learned, shared))
+  const since = startedOver(live)
+  const pool = learned === null ? null : forgotten(learned, since)
+  const joined = mergeRows(withFloor(withoutForgotten(older, since), shared, since), withFloor(live, shared, since))
+  const rows = pool === null ? joined : joined.map((r) => withAgreed(r, pool, shared))
   return { ...live, rows, recent: mergeRecent(older, live), ...(learned === null ? {} : { learned }) }
+}
+
+/** The mobs today's watch list has started over, and when (`RespawnWatchPref.since`). */
+function startedOver(snap: RespawnSnap): ReadonlyMap<string, number> {
+  const watches = Array.isArray(snap.prefs?.watches) ? snap.prefs.watches : []
+  return new Map(watches.flatMap((w) => (typeof w.since === 'number' ? [[w.key, w.since] as const] : [])))
+}
+
+/** `snap` without the clocks of kills from before their mob's Start over. */
+function withoutForgotten(snap: RespawnSnap, since: ReadonlyMap<string, number>): RespawnSnap {
+  if (since.size === 0) return snap
+  const rows = snap.rows.filter((r) => r.baseTs >= (since.get(r.key) ?? 0))
+  return rows.length === snap.rows.length ? snap : { ...snap, rows }
+}
+
+/**
+ * The learned gaps less those a Start over forgot: a gap whose death came before its mob's `since`.
+ * A snapshot from before gap ends were kept (`endsMs` absent) loses every gap of such a mob, since
+ * none can be shown to be later; an archive re-read at epoch 8 carries the ends.
+ */
+export function forgotten(learned: readonly Learned[], since: ReadonlyMap<string, number>): Learned[] {
+  if (since.size === 0) return [...learned]
+  return learned.map((l) => {
+    const t = since.get(l.key)
+    if (t === undefined) return l
+    const kept = l.gapsMs.flatMap((g, i) => ((l.endsMs?.[i] ?? 0) >= t ? [[g, l.endsMs?.[i] ?? 0] as const] : []))
+    return { ...l, gapsMs: kept.map(([g]) => g), endsMs: kept.map(([, e]) => e) }
+  })
 }
 
 /** The mobs today's watch list marks "several mobs share this name". */
@@ -212,10 +245,10 @@ function aboveFloor(row: RespawnRow, learned: readonly Learned[]): RespawnRow {
   return withEstimate(out)
 }
 
-/** `snap` with the rows of today's shared-name watches read over the floor. */
-function withFloor(snap: RespawnSnap, shared: ReadonlySet<string>): RespawnSnap {
+/** `snap` with the rows of today's shared-name watches read over the floor (a Start over's gaps left out). */
+function withFloor(snap: RespawnSnap, shared: ReadonlySet<string>, since: ReadonlyMap<string, number>): RespawnSnap {
   if (!snap.rows.some((r) => shared.has(r.key) && r.sharedName !== true)) return snap
-  const learned = learnedOf(snap) ?? []
+  const learned = forgotten(learnedOf(snap) ?? [], since)
   return { ...snap, rows: snap.rows.map((r) => (shared.has(r.key) ? aboveFloor(r, learned) : r)) }
 }
 
@@ -283,13 +316,21 @@ function mergeLearned(older: Learned[] | null, newer: Learned[] | null, olderZon
     const zone = l.zone === '' ? olderZone : l.zone
     const id = `${respawnZoneKey(zone)}::${l.key}`
     const prev = out.get(id)
-    out.set(id, prev === undefined ? { ...l, zone, id } : { ...prev, gapsMs: [...prev.gapsMs, ...l.gapsMs].slice(0, LEARNED_GAPS) })
+    out.set(id, prev === undefined ? { ...l, zone, id } : joinGaps(prev, l))
   }
   for (const l of older ?? []) {
     const prev = out.get(l.id)
-    out.set(l.id, prev === undefined ? l : { ...prev, gapsMs: [...prev.gapsMs, ...l.gapsMs].slice(0, LEARNED_GAPS) })
+    out.set(l.id, prev === undefined ? l : joinGaps(prev, l))
   }
   return [...out.values()]
+}
+
+/** `later`'s gaps then `earlier`'s, capped as the engine caps them; the ends kept beside them (0 where a side has none). */
+function joinGaps(later: Learned, earlier: Learned): Learned {
+  const ends = (l: Learned): number[] => l.gapsMs.map((_, i) => l.endsMs?.[i] ?? 0)
+  const out: Learned = { ...later, gapsMs: [...later.gapsMs, ...earlier.gapsMs].slice(0, LEARNED_GAPS) }
+  if (later.endsMs !== undefined || earlier.endsMs !== undefined) out.endsMs = [...ends(later), ...ends(earlier)].slice(0, LEARNED_GAPS)
+  return out
 }
 
 /** What a mob's page says of its respawn today, by key: `data/respawns.json`, the file the engine embeds. */

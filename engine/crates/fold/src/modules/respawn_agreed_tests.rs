@@ -16,7 +16,7 @@ fn agreed_of(gaps_s: &[i64], floor: i64) -> Option<i64> {
     for g in gaps_s {
         store.record("z::m", ("m", "M", "z"), 0, g * 1000);
     }
-    store.agreed("m", |_| true, floor)
+    store.agreed("m", |_| true, (floor, 0))
 }
 
 /// Three gaps inside 50 s agree, and the lowest such cluster is the number (the Gaps tab's own rule).
@@ -126,7 +126,7 @@ fn agreeing_kills_number_the_clock_under_a_longer_wiki_time() {
         key: page.key.clone(),
         display: page.key.clone(),
         custom_sec: None,
-        shared_name: false,
+        shared_name: false, since: None,
     };
     let mut m = RespawnModule::new(
         NOW,
@@ -178,7 +178,7 @@ fn a_shared_names_short_gaps_never_lower_the_wiki_floor() {
         key: page.key.clone(),
         display: page.key.clone(),
         custom_sec: None,
-        shared_name: true,
+        shared_name: true, since: None,
     };
     let mut m = RespawnModule::new(
         NOW,
@@ -252,6 +252,7 @@ fn watching_mobs(n: usize) -> RespawnPrefs {
         display: format!("mob {i}"),
         custom_sec: None,
         shared_name: false,
+        since: None,
     };
     RespawnPrefs {
         watches: (0..n).map(watch).collect(),
