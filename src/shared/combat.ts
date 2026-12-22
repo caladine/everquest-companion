@@ -699,7 +699,23 @@ export interface HealSpellView {
    *  overheal by construction — a rune that is never consumed simply expires, and a heal with no
    *  amount cannot have a waste — and the log does not say, so none is invented. */
   classification: HealClassification
+  /** WHERE A HEAL LANE CAME FROM (owner, 2026-12-22: the meter tells cast heals from procs;
+   *  requirements/healing-meter.md). 'proc' is a heal of yours no cast line of yours explained (a
+   *  weapon's lifetap strike, a proc buff's heal), or another healer's heal by a spell the spell DB
+   *  says only procs or no class can cast; 'click' is a held instant clicky's. Absent on a cast lane,
+   *  and on every lane of a view stored before the split. A spell that both casts and procs has two
+   *  lanes of the same name, told apart by this. The engine's judgement: `combat/healorigin.rs`. */
+  origin?: HealOrigin
 }
+
+/** See `HealSpellView.origin`. */
+export type HealOrigin = 'proc' | 'click'
+
+/** A healer row's headline figures without its proc lines (`HealSourceView.withoutProcs`). */
+export type HealRowFigures = Pick<
+  HealSourceView,
+  'total' | 'count' | 'crits' | 'critPct' | 'max' | 'min' | 'overheal' | 'overhealPct' | 'fullOverheal'
+>
 
 /**
  * One healer row on the meter (level 1), with its flat lane breakdown (level 2).
@@ -745,6 +761,9 @@ export interface HealSourceView {
   fullOverheal: number
   /** ONE flat list, ranked by amount desc: heal lanes and the absorption lane together. */
   spells: HealSpellView[]
+  /** The row's figures without its 'proc' lanes — what the meter shows while "+ Procs" is off
+   *  (shared/healProcs.ts). `total` keeps the row's absorption. Absent when the row has no proc. */
+  withoutProcs?: HealRowFigures
 }
 
 /**

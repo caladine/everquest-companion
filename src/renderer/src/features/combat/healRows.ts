@@ -56,6 +56,23 @@ export const UNSTATED_NOTE =
  */
 export const UNSTATED_AMOUNT = 'no amount'
 
+/** What a proc or click lane is, said once for both surfaces' hovers (owner, 2026-12-22;
+ *  shared/healProcs.ts). */
+export const PROC_NOTE =
+  'A proc: no cast of yours explains it (a weapon or item proc, a proc buff, a poison). Counted only while + Procs is on.'
+export const CLICK_NOTE = 'From an instant clicky you hold: no cast line, counted with your casts.'
+
+/** The lane's origin as the inline suffix both surfaces print after its name (`·proc`, `·click`),
+ *  the `·absorbed` convention; null on a cast lane. */
+export function laneOriginTag(s: Pick<HealSpellView, 'origin'>): string | null {
+  return s.origin ?? null
+}
+
+/** A lane's React key: a spell that both casts and procs has two lanes of one name. */
+export function laneKey(s: Pick<HealSpellView, 'classification' | 'origin' | 'name'>): string {
+  return `${s.classification}:${s.origin ?? 'cast'}:${s.name}`
+}
+
 const pct = (n: number): string => `${Math.round(n)}%`
 
 /** `{min} - {max}`, collapsed to a single figure when every tick was the same size. */
@@ -154,7 +171,8 @@ export function spellTitle(s: HealSpellView): string {
   }
   bits.push((s.min ?? 0) !== s.max ? `range ${healRange(s.min, s.max)}` : `always ${fmt(s.max)}`)
   const note = s.name === 'Unspecified' ? ' - the log named no spell on these lines' : ''
-  return `${s.name}${note} - ${bits.join(' · ')}`
+  const origin = s.origin === 'proc' ? ` ${PROC_NOTE}` : s.origin === 'click' ? ` ${CLICK_NOTE}` : ''
+  return `${s.name}${s.origin ? ` (${s.origin})` : ''}${note} - ${bits.join(' · ')}.${origin}`
 }
 
 /**
@@ -190,6 +208,9 @@ export function healerTitle(h: HealSourceView): string {
   }
   if (h.absorbedTotal > 0) bits.push(`+ ${fmt(h.absorbedTotal)} absorbed. ${ABSORB_NOTE}`)
   if (h.unstatedCount > 0) bits.push(`+ ${h.unstatedCount} unvalued. ${UNSTATED_NOTE}`)
+  // Present only while + Procs is on: with it off the row already stands on its figures without them.
+  const w = h.withoutProcs
+  if (w) bits.push(`incl. ${h.count - w.count} procs (${fmt(h.total - w.total)})`)
   return `${h.name} - ${bits.join(' · ')}`
 }
 
