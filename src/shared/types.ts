@@ -731,7 +731,7 @@ export interface ItemKnowledge {
   eraTag?: string
   /**
    * Set when the item's penalties GROW with the upgrade tier where every other item's shrink (shared/itemUpgrade.ts
-   * PENALTIES): its page's `|Neg=yes` (`amplifyNegatives`), unless a game window showed otherwise
+   * PENALTIES): a game window, else its page's `|Neg=yes` (`amplifyNegatives`), else new since the Kunark launch
    * (main/itemLaunchClass.ts). Stamped where the knowledge is served (itemLookup.ts), never stored in items.json.
    */
   penaltiesGrow?: true

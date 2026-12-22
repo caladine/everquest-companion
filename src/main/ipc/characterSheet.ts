@@ -75,7 +75,7 @@ function joinCell(cell: SheetCell): SheetCellView {
 function wornOf(cell: SheetCellView): WornItemBlock {
   if (!cell.item) return {}
   const entry = itemIndex().get(itemKey(cell.item.baseName))
-  // The item's penalty rule rides on the block (itemUpgrade.ts PENALTIES: the page's `|Neg=yes`, or a window): `sumGear` scales by it.
+  // The item's penalty rule rides on the block (itemUpgrade.ts PENALTIES: a window, the page's `|Neg=yes`, or new since the launch): `sumGear` scales by it.
   // An exaltation in its +11 Amplification slot (the dump's `-Slot11` row) makes it read amplified (itemUpgrade.ts "+11").
   const amplified = typeof cell.item.amplification === 'string'
   // Whose exaltation it is (itemUpgrade.ts "THE DONOR"): that item's numbers, its penalty rule on them.

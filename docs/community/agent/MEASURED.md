@@ -382,18 +382,18 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
   Pendant +8 at 43/256: AC 5 -> 13, attributes 9 -> 17, saves 5 -> 13, Void 8, every number as the
   rules give it. One qualifying stat is not enough (the slider's two): Stonemelder's Band +6 (2026-12-14, AC its
   only bonus, AGI/DEX penalties) shows no SV Void line.
-- **Penalties: most items' shrink toward 0; an item whose page says `|Neg=yes` grows them** (owner,
+- **Penalties: an older item's shrink toward 0, an item NEW SINCE THE KUNARK LAUNCH grows them** (owner,
   2026-12-10: "the old stuff did shrink to 0, the new kunark stuff appears to do the opposite, but there is no
-  way from the item to tell this"; the wiki's flag since 2026-12-22, the competitor scan's candidate 2). The
-  wiki's ItemLevelSlider rules rev 5 mark a growing item `|Neg=yes` (`amplifyNegatives`); the parser stores it
-  (items.json: Bracer of the Feeble only, 2026-12-22) and `main/itemLaunchClass.ts` grows by it. A window beats
-  it: `MEASURED_GROW` (Rod of Annihilation, Bracer of the Witless: the wiki flags neither) and `MEASURED_SHRINK`
-  (Tainted Shield of Blessed Faith). Unknown items shrink. The era banner does NOT split them: the tunic below is
-  Kunark-bannered and old. Before (2026-12-10 to 12-22) the split was a proxy, "new since the launch" = stating a
-  penalty under no name the last pre-launch items.json (522e695ed) had one under (342 names, removed with its
-  generator); on 2026-12-22 it grew six items the wiki does not flag: Witless and Rod (windows: grow), Demi Lich
-  Skullcap, Iksar Hide Manual, Gauntlets of Brute Strength, Gromlok's Basher (no window; now shrink). A window of
-  any of the last four settles it; if one grows, add it to `MEASURED_GROW` and ask for `|Neg=yes` on its page.
+  way from the item to tell this"). `main/itemLaunchClass.ts` decides in order: a game window (`MEASURED_GROW`: Rod
+  of Annihilation, Bracer of the Witless; `MEASURED_SHRINK`: Tainted Shield of Blessed Faith); the wiki's `|Neg=yes`
+  (ItemLevelSlider rules rev 5, `amplifyNegatives`, read by the parser since 2026-12-22), which says grow; else new =
+  stating a penalty under no name the last pre-launch items.json (522e695ed, 2026-12-07) had one under (the baked
+  `data/penalty-items-before-kunark.json`, 342 names; `scripts/community/gen-penalty-items-before-kunark.mts`;
+  pinned, so a delta needs no re-run). Unknown items shrink. The era banner does NOT split them: the tunic below is
+  Kunark-bannered and old. The flag ADDS to the proxy and never makes an item shrink: on 2026-12-22 it named one item
+  (Bracer of the Feeble, which the proxy grows too) and missed both measured growers (Rod, Witless). The proxy's
+  unflagged, unmeasured growers that day: Demi Lich Skullcap, Iksar Hide Manual, Gauntlets of Brute Strength,
+  Gromlok's Basher; a window of any settles it.
   - **Tainted Shield of Blessed Faith, a new page that shrinks** (2026-12-17, the owner's two windows, "weird these
     items don't get worse"). Page (id 74217, Kunark banner, written after the launch; not in the baseline, so the app
     grew it): AC 10, STR +5, CHA -5, HP -10, Mana -10, SV Disease +10, WT 6.0, WAR CLR PAL SHD BRD ROG SHM BST. +4:
@@ -402,7 +402,7 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
     Charisma line, SV Disease 15, SV Void 5. Every number is the SHRINK rule (the app's GROW read HP/Mana -14 and
     -15, CHA -9 and -10); Weight 3.7 says the +4 was at 4 or 5 of 16. **A penalty shrunk to 0 has no line**: the
     block drops it (`itemUpgrade.ts shownLines`; Stonemelder's Band +10 likewise, the de-level has nothing to take
-    back). Built (`itemLaunchClass.ts MEASURED_SHRINK`, branch `penalty-shrink-1218`); the wiki agrees (no flag).
+    back). Built (`itemLaunchClass.ts MEASURED_SHRINK`, branch `penalty-shrink-1218`).
   - **The proxy's misses, measured** (2026-12-17, items.json of that day): 6 items class GROW, all Kunark-bannered.
     2 pages predate the launch, and both had their stats rewritten at it (Rod of Annihilation INT -50 -> INT -200,
     Mana -500, window: grows; Iksar Hide Manual INT +5 -> INT/WIS +8, CHA -9, no window); no pre-launch page with a
@@ -410,7 +410,8 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
     Bracer of the Witless and of the Feeble (page ids 73774/73773, mirror twins; the Witless is EQL's ID 181451, grows), Tainted Shield
     (74217, shrinks) and Demi Lich Skullcap (74231, the classic Necromancer 50th-circle quest cap, CHA -5; no window).
     So the miss is not pre-launch pages: it is classic Kunark items the wiki wrote up after the launch (1 proven, the
-    Skullcap the one suspect). (2026-12-22: superseded by the wiki's `|Neg=yes`, above.)
+    Skullcap the one suspect). Proposal, not built: a Demi Lich Skullcap or Bracer of the Feeble window decides it;
+    and "a pre-launch page whose penalties changed at the launch grows" would cover the Rod without `MEASURED_GROW`.
   - SHRINK: `-10 <= base < 0` -> `min(0, base + full)`; `base < -10` ->
     `min(0, base + floor(|base| * log2(totalProgression) / 10))` since 2026-12-14 (the bonus rule's floor and curve,
     mirrored; it was the wiki slider's `round` on the straight line). Windows: Hammered Golden Hoop +0 -> +1

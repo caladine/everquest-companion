@@ -1,9 +1,10 @@
-// PENALTIES THAT GROW OR SHRINK (src/shared/itemUpgrade.ts PENALTIES, src/main/itemLaunchClass.ts): most items'
-// penalties shrink toward 0 with the tier; an item whose page says `|Neg=yes` (the wiki's ItemLevelSlider rules rev 5,
-// `amplifyNegatives`) grows them the way its bonuses grow, and a game window beats the page either way. Owner,
-// 2026-12-10: "the old stuff did shrink to 0, the new kunark stuff appears to do the opposite, but there is no way
-// from the item to tell this"; the flag replaced a pre-launch-names proxy on 2026-12-22. Every number below is a game
-// window's; the page blocks are the wiki's +0 pages.
+// PENALTIES THAT GROW OR SHRINK (src/shared/itemUpgrade.ts PENALTIES, src/main/itemLaunchClass.ts): an older item's
+// penalties shrink toward 0 with the tier, an item NEW SINCE THE KUNARK LAUNCH grows them the way its bonuses grow.
+// Owner, 2026-12-10: "the old stuff did shrink to 0, the new kunark stuff appears to do the opposite, but there is
+// no way from the item to tell this". In order: a game window; the page's `|Neg=yes` (the wiki's ItemLevelSlider rules
+// rev 5, `amplifyNegatives`, 2026-12-22), which says grow and whose absence says nothing; else new = stating a penalty
+// under no name the last pre-launch items.json (522e695ed) had one under. Every number below is a game window's; the
+// page blocks are the wiki's +0 pages.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -14,6 +15,7 @@ import { delevel } from '../src/shared/itemDelevel'
 import type { GearRow } from '../src/shared/planner/gear'
 import { penaltiesGrowFor } from '../src/main/itemLaunchClass'
 import { parseItemWikitext } from '../src/main/itemLookupParse'
+import baseline from '../src/main/data/penalty-items-before-kunark.json'
 
 const at = (full: number, fraction = 0): ItemUpgradeState => ({ full, fraction })
 const statOf = (b: ItemStatBlock, key: string): string | undefined =>
@@ -35,6 +37,15 @@ const BAND_PAGE = parseStatsBlock('MAGIC ITEM LORE ITEM\n\nSlot: EAR\n\nAC: 18\n
 const scaledAs = (name: string, page: ItemStatBlock, state: ItemUpgradeState, neg?: boolean): ItemStatBlock =>
   scaleStatBlock(withPenaltyRule(page, penaltiesGrowFor(name, name, page, neg)), state)
 
+test('THE BASELINE: THE PRE-LAUNCH ITEMS STATING A PENALTY, PINNED TO 522e695ed', () => {
+  assert.equal(baseline.baseline.slice(0, 9), '522e695ed')
+  assert.equal(baseline.count, baseline.keys.length)
+  for (const old of [BAND, 'Fungus Covered Scale Tunic', 'Rod of Annihilation', 'Axe of Lost Souls', 'Fist of Zek']) {
+    assert.ok(baseline.keys.includes(old.toLowerCase()), old)
+  }
+  assert.ok(!baseline.keys.includes(WITLESS.toLowerCase()))
+})
+
 // Bracer of the Feeble, the one page the wiki flagged on 2026-12-22 (page 73773, its wikitext as cached).
 const FEEBLE_WIKITEXT =
   '{{Kunark Era}}\n<onlyinclude>{{Itempage\n|itemname = Bracer of the Feeble\n|lucy_img_ID = 516\n|Neg=yes\n|statsblock =\nLORE EQUIPPED ATTUNABLE<br>\nSlot: WRIST<br>\n' +
@@ -49,22 +60,24 @@ test("THE PAGE'S |Neg=yes IS READ AS amplifyNegatives, AND ONLY A YES COUNTS", (
   }
 })
 
-test('THE FLAG DECIDES AN ITEM NO WINDOW HAS SHOWN: FLAGGED GROWS, UNFLAGGED SHRINKS (THE OLD PROXY GREW THE SKULLCAP AND THE MANUAL)', () => {
+test('THE FLAG SAYS GROW; NO FLAG SAYS NOTHING, SO THE PROXY STANDS (THE SKULLCAP AND THE MANUAL KEEP GROWING)', () => {
   const feeble = parseItemWikitext('Bracer of the Feeble', FEEBLE_WIKITEXT)
   assert.equal(penaltiesGrowFor('Bracer of the Feeble +3', 'Bracer of the Feeble', feeble.stats, feeble.amplifyNegatives), true)
   // Mana and STR the other way round from the Witless: +1 at 1/2 reads HP -52 and STR/AGI/DEX -17 by the growing rule.
   const s = scaledAs('Bracer of the Feeble', feeble.stats as ItemStatBlock, at(1, 1), true)
   assert.deepEqual(['HP', 'MANA', 'STR', 'SV COLD'].map((k) => statOf(s, k)), ['-52', '+98', '-17', '-11'])
-  // Pages new since the launch with a penalty and no flag: the proxy grew them; the wiki says they shrink.
+  // Pages new since the launch with a penalty and no flag: the wiki misses both measured growers (the Rod, the
+  // Witless), so an absent flag is no evidence of shrinking and the proxy still grows them.
   const skullcap = parseStatsBlock('Slot: HEAD\n\nAC: 10\n\nINT: +15 CHA: -5 HP: +50 MANA: +75\n\nSV MAGIC: +10')
-  assert.equal(penaltiesGrowFor('Demi Lich Skullcap', 'Demi Lich Skullcap', skullcap, undefined), false)
-  const manual = parseStatsBlock('Slot: PRIMARY\n\nINT: +8 WIS: +8 CHA: -9')
-  assert.equal(penaltiesGrowFor('Iksar Hide Manual', 'Iksar Hide Manual', manual, undefined), false)
+  assert.equal(penaltiesGrowFor('Demi Lich Skullcap', 'Demi Lich Skullcap', skullcap, undefined), true)
+  // A pre-launch name (the proxy says shrink) grows when its page is flagged; the window still beats a flag.
+  assert.equal(penaltiesGrowFor(BAND, BAND, BAND_PAGE, undefined), false)
+  assert.equal(penaltiesGrowFor(BAND, BAND, BAND_PAGE, true), true)
 })
 
 test("BRACER OF THE WITLESS +1 AT 1/2 (THE OWNER'S MERGE PREVIEW, 2026-12-10): ITS PENALTIES GROW, THOUGH THE WIKI DOES NOT FLAG IT", () => {
   // The window: AC 12, HP 98, Mana -52, STR/STA/DEX 13, INT/WIS/CHA -17, SV Fire -11, SV Cold 11, SV Void 1, Weight 3.1.
-  // The wiki does not flag it (2026-12-22); the window does (`MEASURED_GROW`).
+  // New since the launch, and a window showed it (`MEASURED_GROW`); the wiki does not flag it (2026-12-22).
   assert.equal(penaltiesGrowFor(`${WITLESS} +1`, WITLESS, WITLESS_PAGE, undefined), true)
   const s = scaledAs(WITLESS, WITLESS_PAGE, at(1, 1))
   assert.equal(s.ac, 12)
@@ -118,8 +131,9 @@ const SHIELD_PAGE = parseStatsBlock(
 const lines = (b: ItemStatBlock): string[] => [`AC ${String(b.ac)}`, ...[...b.stats, ...b.saves].map((x) => `${x.key.toUpperCase()} ${x.value}`), `WT ${String(b.weight)}`]
 
 test("TAINTED SHIELD OF BLESSED FAITH +4 AND +5 (THE OWNER'S WINDOWS, 2026-12-17): A PAGE NEW SINCE THE LAUNCH WHOSE PENALTIES SHRINK", () => {
-  // The old proxy called it new (no pre-launch page) and grew it until `MEASURED_SHRINK` named it; the wiki agrees with
-  // the window, and the window wins even over a flag.
+  assert.ok(!baseline.keys.includes(SHIELD.toLowerCase()))
+  // The proxy calls it new (no pre-launch page) and grew it until `MEASURED_SHRINK` named it; the window wins even over
+  // a flag.
   assert.equal(penaltiesGrowFor(`${SHIELD} +4`, SHIELD, SHIELD_PAGE, undefined), false)
   assert.equal(penaltiesGrowFor(`${SHIELD} +4`, SHIELD, SHIELD_PAGE, true), false)
   // +4 (the tier bar not read; Weight 3.7 says 4 or 5 of 16): AC 14, HP -6, Mana -6, Strength 9, Charisma -1,
@@ -140,11 +154,13 @@ test('FUNGUS COVERED SCALE TUNIC: A KUNARK BANNER AND A PRE-LAUNCH PAGE, SO IT S
 })
 
 test("ROD OF ANNIHILATION +4 AND +10 (THE OWNER'S WINDOWS, 2026-12-14): A PRE-LAUNCH PAGE WHOSE PENALTIES GROW", () => {
-  // The wiki does not flag it (2026-12-22), yet the windows grow both penalties with the bonus rule:
+  // Its page is in the baseline (the wiki had it in August) and the wiki does not flag it, yet the windows grow both
+  // penalties with the bonus rule:
   // Mana -700 -> -1000, INT -280 -> -400, DMG 84 -> 120, SV Magic 14 -> 20, Weight 3.2 -> 0.5.
   const rod = parseStatsBlock(
     'LORE EQUIPPED ATTUNABLE PLACEABLE\n\nSlot: PRIMARY\n\nSkill: 1H Blunt Atk Delay: 40\n\nDMG: 60 \n\nINT: -200 MANA: -500\n\nSV MAGIC: +10\n\nWT: 5.0 Size: MEDIUM'
   )
+  assert.ok(baseline.keys.includes('rod of annihilation'))
   assert.equal(penaltiesGrowFor('Rod of Annihilation +4', 'Rod of Annihilation', rod, undefined), true)
   for (const [tier, mana, int, dmg, magic, wt] of [[4, '-700', '-280', 84, '+14', '3.2'], [10, '-1000', '-400', 120, '+20', '0.5']] as const) {
     const s = scaledAs('Rod of Annihilation', rod, at(tier))
@@ -195,6 +211,7 @@ test("AN AMPLIFIED +11 WINDOW WHOSE ONLY TRIGGERS ARE PENALTIES: THE SV VOID 2 I
 test("HAMMERED GOLDEN HOOP +0 -> +1 (THE OWNER'S WINDOW, 2026-12-14): A PENALTY PAST TEN SHRINKS BY THE FLOOR", () => {
   // The window: AC -15 -> -14, HP 75 -> 82, STA 8 -> 9, SV Magic 5 -> 6, SV Void 0 -> 1. The slider's round said -13.
   const hoop = parseStatsBlock('Lore Equipped, Attunable\n\nSlot: EAR\n\nAC: -15\n\nSTA: +8 HP: +75\n\nSV MAGIC: +5\n\nWT: 0.1 Size: TINY')
+  assert.ok(baseline.keys.includes('hammered golden hoop'))
   assert.equal(penaltiesGrowFor('Hammered Golden Hoop', 'Hammered Golden Hoop', hoop, undefined), false)
   const s = scaledAs('Hammered Golden Hoop', hoop, at(1))
   assert.equal(s.ac, -14)
@@ -203,7 +220,7 @@ test("HAMMERED GOLDEN HOOP +0 -> +1 (THE OWNER'S WINDOW, 2026-12-14): A PENALTY 
 
 test('POISON WIND CENSER +3 AT 0/8 (THE OWNER\'S WINDOW, 2026-12-12): A KUNARK ITEM NEW TO EQL AT THE LAUNCH STILL SHRINKS', () => {
   // Kunark banner, Old Sebilis; first looted in the owner's log 2026-12-10 off a sebilite protector. Its page predates
-  // the launch and states no `|Neg=yes`. SV Poison -30 read -21 (MEASURED.md); a growing rule would say -39. So the
+  // the launch, so it is a baseline name, and states no `|Neg=yes`. SV Poison -30 read -21 (MEASURED.md); a growing rule would say -39. So the
   // era banner alone cannot say "grows" (a tester's "negative stats on Kunark items grow"; 2026-12-12 re-check).
   const censer = parseStatsBlock('MAGIC ITEM LORE ITEM\n\nSlot: PRIMARY\n\nDMG: 20\n\nSTR: +5\n\nSV POISON: -30\n\nWT: 5.0 Size: MEDIUM')
   assert.equal(penaltiesGrowFor('Poison Wind Censer +3', 'Poison Wind Censer', censer, undefined), false)
@@ -211,10 +228,10 @@ test('POISON WIND CENSER +3 AT 0/8 (THE OWNER\'S WINDOW, 2026-12-12): A KUNARK I
   assert.equal(statOf(scaleStatBlock(withPenaltyRule(censer, true), at(3)), 'SV POISON'), '-39', 'what growing would have shown')
 })
 
-test('AN UNKNOWN ITEM (NO PAGE) SHRINKS; AN ITEM STATING NO PENALTY IS NOT FLAGGED; A FLAG NOBODY GAVE IS TAKEN OFF', () => {
+test('AN UNKNOWN ITEM (NO PAGE) SHRINKS; A NEW ITEM STATING NO PENALTY IS NOT FLAGGED; A FLAG NOBODY GAVE IS TAKEN OFF', () => {
   assert.equal(penaltiesGrowFor(WITLESS, undefined, WITLESS_PAGE, true), false, 'no page: unknown')
   assert.equal(penaltiesGrowFor(WITLESS, WITLESS, undefined, true), false, 'no block: nothing to scale')
-  // Pawbusting Gloves states no penalty: the rule only speaks to penalties, a page's flag or not.
+  // Pawbusting Gloves came with a post-launch delta and states no penalty: the rule only speaks to penalties, flag or not.
   assert.equal(penaltiesGrowFor('Pawbusting Gloves', 'Pawbusting Gloves', parseStatsBlock('Slot: HANDS\n\nAC: 9\n\nSTR: +8'), true), false)
   const flagged: ItemStatBlock = { ...BAND_PAGE, penaltiesGrow: true }
   assert.equal(withPenaltyRule(flagged, false).penaltiesGrow, undefined)

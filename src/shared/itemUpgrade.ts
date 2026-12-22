@@ -149,16 +149,16 @@
 // Backstab is not re-measured (`otherReading`).
 //
 // ============================================================================
-// PENALTIES: MOST ITEMS' SHRINK TOWARD 0, AN ITEM THE WIKI FLAGS `|Neg=yes` GROWS THEM (2026-12-10; the flag 2026-12-22)
+// PENALTIES: OLD ITEMS' SHRINK TOWARD 0, ITEMS NEW SINCE THE KUNARK LAUNCH GROW (2026-12-10; the wiki's flag 2026-12-22)
 // ============================================================================
 // Owner, 2026-12-10: "the old stuff did shrink to 0, the new kunark stuff appears to do the opposite, but there is
-// no way from the item to tell this". The window carries no flag, so the wiki's does: its ItemLevelSlider rules rev 5
-// mark an item whose penalties grow with `|Neg=yes` (`amplifyNegatives`), and a game window beats it either way
-// (main/itemLaunchClass.ts: `MEASURED_GROW` Rod of Annihilation and Bracer of the Witless, `MEASURED_SHRINK` Tainted
-// Shield of Blessed Faith). Everything else shrinks, an unknown item included. Until 2026-12-22 the split was a proxy,
-// "new since the Kunark launch" by a baked list of pre-launch names (itemLaunchClass.ts says what it got wrong). Set on
-// the block where it meets its item (`withPenaltyRule`), on the gear row (`GearRow.penaltiesGrow`) and on the served
-// knowledge (`ItemKnowledge`).
+// no way from the item to tell this". The window carries no flag, so main/itemLaunchClass.ts decides, in order: a game
+// window (`MEASURED_GROW` Rod of Annihilation and Bracer of the Witless, `MEASURED_SHRINK` Tainted Shield of Blessed
+// Faith); the wiki's `|Neg=yes` (ItemLevelSlider rules rev 5, `amplifyNegatives`), which says grow (its absence says
+// nothing: the wiki misses both measured growers); else NEW SINCE THE LAUNCH, an item stating a penalty that no item in
+// the last pre-launch items.json (522e695ed, 2026-12-07) did, under its name (a baked list). Everything else shrinks, an
+// unknown item included. Set on the block where it meets its item (`withPenaltyRule`), on the gear row
+// (`GearRow.penaltiesGrow`) and on the served knowledge (`ItemKnowledge`).
 // The item IDs fit a cleaner split (MEASURED.md "Penalties"): the growing Bracer is 181451, the four shrinking items
 // 2735, 5716, 6205 and 14761. The app has no ID for an item nobody holds.
 //   SHRINK (`scalePrimary`'s last two rows): past -10, `base + floor(|base| x log2(totalProgression) / 10)`, the
@@ -177,7 +177,7 @@
 //     says -53 and -18; the straight line floored says -51 (and rounded, it reads AC 13 where the window reads 12).
 //     Bracer of the Witless +1 -> +2 (owner, 2026-12-14): Mana -52 -> -54, INT/WIS/CHA -17 -> -18, SV Fire -11 -> -12.
 //     Rod of Annihilation +4 -> +10 (owner, 2026-12-14; page Mana -500, INT -200): Mana -700 -> -1000, INT -280 ->
-//     -400. The wiki flags neither (2026-12-22), so both grow by `MEASURED_GROW`.
+//     -400. Its page predates the launch and the wiki does not flag it, so it grows by `MEASURED_GROW`.
 //
 // ============================================================================
 // WEIGHT AT A WHOLE TIER IS EXACT (2026-10-28; was a replicated float artifact)
@@ -416,8 +416,8 @@ export function statesPenalty(block: ItemStatBlock): boolean {
 }
 
 /**
- * The block with its penalty rule: `grows` is the item's (main/itemLaunchClass.ts `penaltiesGrowFor`: its page's
- * `|Neg=yes`, or a game window). The same block (by identity) when nothing changes.
+ * The block with its penalty rule: `grows` is the item's (main/itemLaunchClass.ts `penaltiesGrowFor`: a game window,
+ * its page's `|Neg=yes`, or new since the Kunark launch). The same block (by identity) when nothing changes.
  */
 export function withPenaltyRule(block: ItemStatBlock, grows: boolean): ItemStatBlock {
   if (grows === (block.penaltiesGrow === true)) return block

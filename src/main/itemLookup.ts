@@ -412,7 +412,7 @@ const knowledge = createKnowledgeCache<ItemKnowledge>({
 
 // ---- merge + public API -------------------------------------------------------
 
-/** The record with `penaltiesGrow` as its penalty rule says (itemLaunchClass.ts: the page's `|Neg=yes`, or a window); a stale stamp from the cache goes. */
+/** The record with `penaltiesGrow` as its penalty rule says (itemLaunchClass.ts: a window, the page's `|Neg=yes`, or new since the launch); a stale stamp from the cache goes. */
 function withLaunchClass(k: Omit<ItemKnowledge, 'cached'>): Omit<ItemKnowledge, 'cached'> {
   const grows = penaltiesGrowFor(k.name, k.page, k.stats, k.amplifyNegatives)
   if (grows === (k.penaltiesGrow === true)) return k
