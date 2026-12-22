@@ -41,6 +41,12 @@ of the damage ratio increase."
 - A weapon in an Any slot on and off (does it give Accuracy?).
 - A proc weapon's proc damage and heals as a share of the whole parse, per class mix.
 
+## Data kept for it (2026-12-22)
+
+- Every fight's summary now carries your swing record (`SegmentSummary.own`: swings, hits, crits, miss, dodge,
+  parry, riposte, block; `combat/owntally.rs`), archived fights included. A plain miss is what Accuracy works
+  against; join fights to gear by time to compare weapons and the fists. Both hands are counted together.
+
 ## When revisited
 
 Decide how much miss rate an Accuracy percent buys (one log test gives a slope), and a proc's worth as
