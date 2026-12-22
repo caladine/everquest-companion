@@ -20,7 +20,8 @@
 
 import { type JSX, useEffect, useMemo, useRef, useState } from 'react'
 import type { ConsiderRow, ConsiderSnap } from '@shared/types'
-import { conCardNeeds, type ConCardNeedsMsg } from '@shared/conNeeds'
+import type { ClassAbbr } from '@shared/classCombo'
+import { conCardNeeds, type ConCardNeedsMsg, type ConNeedLookups } from '@shared/conNeeds'
 import { epicIndexForClasses, itemNeedOf } from '@shared/quests/questEpicKeep'
 import { QUEST_ITEM_LIVE_MS } from '@shared/quests/questLootWarn'
 import { sourceItemKey } from '@shared/itemSources'
@@ -43,6 +44,13 @@ function freshCon(rows: ConsiderSnap | null, now: number): ConsiderRow | undefin
   let best: ConsiderRow | undefined
   for (const r of rows ?? []) if (best === undefined || r.ts >= best.ts) best = r
   return best !== undefined && now - best.ts <= QUEST_ITEM_LIVE_MS ? best : undefined
+}
+
+/** The plan's and the epic list's need of a drop, the epic list narrowed to your own classes' epics (owner Q28). */
+function questLook(needs: ReturnType<typeof needsFor>, d: QuestTabData, classes: readonly ClassAbbr[]): ConNeedLookups['quest'] {
+  if (needs === null) return undefined
+  const epic = epicIndexForClasses(needs.epic, epicListOf(d), classes)
+  return (item) => itemNeedOf(item, needs.plan, epic, needs)
 }
 
 function ConNeedsWatcher(): JSX.Element | null {
@@ -72,12 +80,10 @@ function ConNeedsWatcher(): JSX.Element | null {
     const sig = `${id}|${String(con.ts)}|${String(con.cons)}|${String(drops.length)}|${String(skyItems?.size ?? -1)}|${String(wished.size)}|${classes.join(' ')}`
     if (sent.current === sig) return
     sent.current = sig
-    const needs = needsFor(drops, d, latest.current)
-    const epic = needs === null ? null : epicIndexForClasses(needs.epic, epicListOf(d), classes)
     const msg: ConCardNeedsMsg = {
       id,
       needs: conCardNeeds(drops, {
-        quest: needs === null || epic === null ? undefined : (item) => itemNeedOf(item, needs.plan, epic, needs),
+        quest: questLook(needsFor(drops, d, latest.current), d, classes),
         sky: (item) => skyItems?.get(item),
         wish: (item) => wished.has(sourceItemKey(item))
       })

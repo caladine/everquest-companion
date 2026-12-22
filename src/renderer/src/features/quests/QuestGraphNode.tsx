@@ -135,9 +135,20 @@ function QuestFirstPlan({ n, up }: { n: QuestGraphNode; up: number }): JSX.Eleme
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
+/** "or · " before the kind line of a step of a way not picked (the List's "· or", in its colour). */
+function OrMark({ or }: { or: string | undefined }): JSX.Element | null {
+  if (or === undefined) return null
+  return (
+    <Box component="span" data-testid="quest-node-or" sx={{ color: 'secondary.main' }}>
+      {'or · '}
+    </Box>
+  )
+}
+
 /** What the node draws, worked out once: name and count, the hover and the accessible name, the room
  *  the badge row and plan dots take on the place line, and which loud marks it wears. */
-function nodeView(n: QuestGraphNode, marks: QuestNodeMarks, dotCount: number, ev: QuestEvidence, or: string | undefined) {
+function nodeView(n: QuestGraphNode, marks: QuestNodeMarks, dotCount: number, at: { ev: QuestEvidence; or: string | undefined }) {
+  const { ev, or } = at
   const [name, need] = splitCount(n.lines[1])
   const have = questNodeHave(n)
   const held = have !== '' && n.item !== undefined ? questHeldWords(n.item, n.have, ev).caption : ''
@@ -168,7 +179,7 @@ function badgeOf(n: QuestGraphNode, m: QuestMarkColors): [string, string] {
 }
 
 export const QuestGraphNodeBox = memo(function QuestGraphNodeBox({ node: n, box, colors: c, markColors: m, marks = NO_MARKS, dots, plan, onClick, or }: QuestGraphNodeProps): JSX.Element {
-  const v = nodeView(n, marks, dots.length, useQuestStepView().evidence, or)
+  const v = nodeView(n, marks, dots.length, { ev: useQuestStepView().evidence, or })
   const [badge, badgeColor] = badgeOf(n, m)
   const ring = useQuestGuideRing<HTMLDivElement>(n.key)
   // the other ways' blue chips stand under the box's border, in its slot (QuestWayLines.tsx)
@@ -223,7 +234,7 @@ export const QuestGraphNodeBox = memo(function QuestGraphNodeBox({ node: n, box,
         {/* the three lines and the marks keep their place in a box made taller by its other ways */}
         <Box component="span" sx={{ position: 'absolute', left: 0, right: 0, top: 0, height: box.mid * 2 - 2, px: 1, py: '5px', boxSizing: 'border-box' }}>
         <Box className="qn-k" sx={{ ...LINE, fontSize: 11, lineHeight: '16px', height: 16, pr: badge === '' ? `${String(CHECK_ROOM)}px` : `${String(CHECK_ROOM + BADGE_ROOM)}px`, color: 'text.secondary' }}>
-          {or !== undefined && <Box component="span" data-testid="quest-node-or" sx={{ color: 'secondary.main' }}>{'or · '}</Box>}
+          <OrMark or={or} />
           {v.make !== '' && <Box component="span" data-testid="quest-node-make" sx={{ color: c.gold }}>{`${capital(v.make)}: `}</Box>}
           {n.lines[0]}
         </Box>

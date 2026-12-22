@@ -199,7 +199,7 @@ function ScrollsRow({ split, gk, ctx }: { split: ScrollSplit<ZoneLootDrop>; gk: 
   const q = ctx.q.trim().toLowerCase()
   const open = ctx.openGroups.has(gk) || (q !== '' && all.some((s) => s.row.name.toLowerCase().includes(q)))
   const summary = scrollSummary(split, ctx.scrolls.mine.length > 0)
-  const total = all.reduce((n, s) => n + (ctx.counts.get(s.row.key) ?? 0), 0)
+  const total = groupLooted({ name: 'Spell scrolls', guess: false, items: all.map((s) => s.row) }, ctx.counts)
   return (
     <div data-testid="zone-loot-scrolls" style={{ borderTop: '1px dashed rgba(255,255,255,0.08)', paddingTop: 2 }}>
       <button

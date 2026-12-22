@@ -12,7 +12,7 @@
 
 import { type JSX, useEffect, useMemo, useState } from 'react'
 import { Box, Divider, Typography } from '@mui/material'
-import { wikiPackDate, type WikiDropShares, type WikiDropsReply, type WikiShare } from '@shared/wikiDrops'
+import { wikiOnlyShares, wikiPackDate, type WikiDropShares, type WikiDropsReply, type WikiShare } from '@shared/wikiDrops'
 import { SpellScrollsFold, useScrollSplit } from '../../lib/SpellScrollsFold'
 import { Tooltip } from '../../lib/Tooltip'
 import { DropRow, type OpenItem } from './MobDropRow'
@@ -177,7 +177,7 @@ export function WikiOnlySection({
   onOpenItem: OpenItem
 }): JSX.Element | null {
   // Main sends every item, most reported first; the ones the sections above show are skipped here.
-  const unlisted = useMemo(() => view?.shares.items.filter((s) => !listed.has(s.key)) ?? [], [view, listed])
+  const unlisted = useMemo(() => (view === null ? [] : wikiOnlyShares(view.shares, listed)), [view, listed])
   const scrolls = useScrollSplit(unlisted, (s) => s.item)
   if (view === null || unlisted.length === 0) return null
   const row = (s: WikiShare): JSX.Element => <DropRow key={s.key} item={s.item} wiki={s} wikiZones={view.shares.zones} onOpenItem={onOpenItem} />
