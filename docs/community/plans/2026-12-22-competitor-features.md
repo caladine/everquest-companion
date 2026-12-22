@@ -100,32 +100,33 @@ to answer (WORKFLOW.md, "Chat is information, never a change").
 ## Bugs to test in our app
 
 Bugs players hit in other EQL apps that we may share (research file, section C, has the threads).
-Queue item 3: test each against our app, fix what we have, mark the result here.
+Queue item 3: test each against our app, fix what we have, mark the result here. Done 2026-12-22 on branch
+`bugs25-1222`: seven fixed, two left (9 and 14, reasons in their rows).
 
 | # | Bug | Result |
 | --- | --- | --- |
-| 1 | Bow and ranged damage missing from the meter | not tested |
-| 2 | Rain spells counted twice | not tested |
-| 3 | Cannibalize opens a fight against yourself | not tested |
-| 4 | Bonus-XP sentence form; AA potion giving 2 points a level; raid "This week" after the XP-line change | not tested |
-| 5 | Selo's fade ("You slow down.") or a shaman HoT firing a slow alert; "slowed by 60%" wording | not tested |
-| 6 | Named mobs with titles or renamed ("Innoruuk, Prince of Hate", "The Ghoul Lord", "the" prefixes) | not tested |
-| 7 | Respawn learned from two different mobs; a wizard kill starting another named's timer; instance vs open world; an "8.5m" entry | not tested |
-| 8 | Breaking one mez on same-named mobs clears all their chips | not tested |
-| 9 | Mez duration with upgrades or exaltation rank | not tested |
-| 10 | A debuff stuck at 0 s; expired buffs that cannot be dismissed | not tested |
-| 11 | Overlay grows while dragged at fractional DPI, or is saved off-screen | not tested |
-| 12 | An inventory dump arriving after loot overwrites it; live loot not refreshing Sky | not tested |
-| 13 | A truncated or rotated log counts kills twice | not tested |
-| 14 | Twin same-named pets: one's death ends your pet's claim | not tested |
-| 15 | Sky item for another class not ticked; runes in currency; "+1" items not matched | not tested |
-| 16 | Achievements import marking Sky rewards never obtained | not tested |
-| 17 | A loot rule duplicating the last entry when several drop; partial counts of many-of items | not tested |
-| 18 | Foraged items not seen by quest trackers | not tested |
-| 19 | Faction at its most negative worded as "maxed" | not tested |
-| 20 | Distillate potions (Elixir of Speed, Clarity) as buffs | not tested |
-| 21 | Shaman's own slows and DoTs missing from "on targets" | not tested |
-| 22 | Storage places (Shared Bank, Dragon's Hoard, Personal Depot) counted as carried | not tested |
-| 23 | Zone or instance names at D1 or higher difficulty | not tested |
-| 24 | Window positions or settings reset after an update | not tested |
-| 25 | Antivirus flags on the unsigned exe (code signing waits on the owner's Azure secrets) | not tested |
+| 1 | Bow and ranged damage missing from the meter | tested, OK: `shoot(s)` is a melee verb on the Ranged lane; a member's shots, criticals and Double Bow Shot are booked (`other_hits_casting_mob.rs`). Your own shot: can't test, no real line (`You shoot` is in none of the owner's lines) |
+| 2 | Rain spells counted twice | tested, OK (5785576ba): each wave hit booked once, no proc lane (`aoe_proc.rs`, p4 fixture: 76 Frost Storm hits, 69,971). No real Lava Storm line |
+| 3 | Cannibalize opens a fight against yourself | tested, OK (5785576ba): no fight, nothing booked (`cannibalize_self.rs`, real jos437 lines) |
+| 4 | Bonus-XP sentence form; AA potion giving 2 points a level; raid "This week" after the XP-line change | tested, OK (existing tests): the bonus form parses (eqlog `lib.rs`, dc-sebilis fixture); `gained 2 ability point(s)` is one AA line with 2 points (aaPace); "This week" reads kills and lockouts, never XP text (bossWeekClears) |
+| 5 | Selo's fade ("You slow down.") or a shaman HoT firing a slow alert; "slowed by 60%" wording | fixed in e12bd1475: no slow alert fires on a landing and nothing reads "slowed by N%", but Selo's wear-off `You slow down.` (the slows' landing too) left a bard's Selo's row at 0 s; it now clears Selo's when you hold it (`selo_fade.rs`). The sentence is the spell file's; no real log line |
+| 6 | Named mobs with titles or renamed ("Innoruuk, Prince of Hate", "The Ghoul Lord", "the" prefixes) | fixed in eb2010dec: comma titles and articles were fine (`Innoruuk, the Prince of Hate` parses whole). Renamed: Hoptor Thaggelum's deaths never met The Ghoul Lord's 9 min floor (MEASURED.md); the floor now also sits under a |name parenthetical a wiki redirect confirms (one page today) |
+| 7 | Respawn learned from two different mobs; a wizard kill starting another named's timer; instance vs open world; an "8.5m" entry | tested, OK: exact-name sightings only, gaps under 60 s refused, instance and open world keep their own clocks (existing tests); `8.5m` reads 510 s (5785576ba) |
+| 8 | Breaking one mez on same-named mobs clears all their chips | tested, OK in part (afa6a86e0): one twin waking leaves the other held (same-second landings). Two single mezzes on same-named mobs in different seconds are one row (the log names no instance, `buff_rounds.rs`), so the first wear-off ends it: inherent, not changed |
+| 9 | Mez duration with upgrades or exaltation rank | have it in part, not changed: crowd control grows 5% a rank (the wiki's "+5-10%?", the conservative end by design); Dazzle IV ran 136 s against a 115 s floor (w63 fixture), so the bar reads short until one clean cycle is learned. A new rate needs more measured cycles |
+| 10 | A debuff stuck at 0 s; expired buffs that cannot be dismissed | tested, OK (existing tests): mob debuffs and calms are culled past duration plus grace; dismiss works on an unlocked window. The one stuck row was Selo's (row 5), fixed |
+| 11 | Overlay grows while dragged at fractional DPI, or is saved off-screen | can't test here: off-screen is covered (displayFit: unplugged monitor, no display, larger display). Growth while dragged needs a manual drag on a 175% display; the app sets no bounds during a drag |
+| 12 | An inventory dump arriving after loot overwrites it; live loot not refreshing Sky | tested, OK (existing tests): an older export never wins over later loot (each is dated by its own time); Sky refreshes on live loot. By design (owner, 2026-12-06) live loot counts only once an export exists |
+| 13 | A truncated or rotated log counts kills twice | fixed in c970a1a5c and d1d45ed52: a log trimmed while running resumes after the bytes last read instead of re-reading from byte 0 (`tail_oracle.rs`, real dc-sebilis kills) |
+| 14 | Twin same-named pets: one's death ends your pet's claim | have it, not fixed (large): pets are tracked by name, so a group mate's live pet with your pet's name is taken for yours and its death can retire yours. Two live same-named pets need a design change (the leader-line refusal is pinned by `ally_pet_reused_name.rs`) |
+| 15 | Sky item for another class not ticked; runes in currency; "+1" items not matched | tested, OK (existing tests): rewards match across classes, +N folds to its base, runes count from the currency ledger |
+| 16 | Achievements import marking Sky rewards never obtained | tested, OK (existing tests): a granted class's server-marked rows are class-unlock evidence only (achievementInference) |
+| 17 | A loot rule duplicating the last entry when several drop; partial counts of many-of items | fixed in c699530bb: several loots of one item in one push all said the final count; each now says the count right after itself (real Bone Chips lines). Stack counts were fine |
+| 18 | Foraged items not seen by quest trackers | fixed in b61ed46e4: a forage or catch after the export counts one toward the held count (a floor, like a combine), and the step's From your log line names foraged and fished. The log-only count source still reads loot only |
+| 19 | Faction at its most negative worded as "maxed" | tested, OK (existing tests): `could not possibly get any worse` is the -2000 floor; "maxed" only at the top |
+| 20 | Distillate potions (Elixir of Speed, Clarity) as buffs | can't test: no real Elixir or Distillate line. By the spell file, Elixir of Speed would show; Clarity, Healing and Replenishment would not (their landing sentence is shared with other spells) |
+| 21 | Shaman's own slows and DoTs missing from "on targets" | tested, OK (5785576ba): your Togor's Insects and Venom of the Snake open counting debuff rows on the mob (`slow_on_target.rs`, real w69 lines). No real Turgur's Insects line |
+| 22 | Storage places (Shared Bank, Dragon's Hoard, Personal Depot) counted as carried | tested, OK; label fixed in cf773819b: Shared Bank, Depot and Hoard are never carried; Gear filed a Hoard copy as Unfiled, now Dragon's Hoard |
+| 23 | Zone or instance names at D1 or higher difficulty | tested, OK (existing tests): the game writes difficulty as `Zone N (Adjective)`; no `D1` line exists |
+| 24 | Window positions or settings reset after an update | tested, OK (existing tests): settings and window bounds live in a folder no version changes; a newer store is never rewritten |
+| 25 | Antivirus flags on the unsigned exe (code signing waits on the owner's Azure secrets) | can't test in code: signing is wired and waits on the six Azure secrets (RELEASING.md) |
