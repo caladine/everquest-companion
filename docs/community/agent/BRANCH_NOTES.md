@@ -11055,6 +11055,16 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   names the storages no export has listed. Motes, fragments and runes are in no export.
 - `lootOf` hands the same array back per item until one more is looted (`keepSameRows`), which keeps the page's memos; a
   fresh `filter` per render undoes them.
+- What players reported to the wiki (2026-12-22, owner Q41, branch `itempage-1222`): no panel of its own any more. The data
+  pack's mobs merge by `sourceMobId` once per item (`wikiReportsByMob`), then join onto the rows on every rebuild
+  (`wikiReportsJoin`); keep that split, or the figure objects change on each kill and `DropperLine`'s memo is undone. The
+  mobs no row names are `WikiAlsoReported` (`itemPage/ItemWikiReports.tsx`); it shuts on another item, not on a kill. One
+  look with the mob page: `lib/WikiShareFigure.tsx` ("wiki 72%" and its hover), `lib/FoldToggle.tsx` (also
+  SpellScrollsFold's line), `lib/MoreNames.tsx` (" +N more", all on hover), zones three a row through `ZoneNames`.
+- What's new line, for the next build (the in-app list is generated from the release commit; nothing is hand-edited): "The
+  Loot item page reads cleaner: what players reported to the wiki sits on Who drops it's own rows as a small "wiki 72%",
+  mobs only the wiki has fold into one line, and each row lists three zones with the rest on hover. Mob pages show their
+  wiki figures the same way."
 
 ## Spells to share (PR #35, requirements/spell-copytext.md)
 

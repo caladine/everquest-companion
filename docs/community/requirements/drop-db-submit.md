@@ -94,7 +94,8 @@ Nothing here is removed or narrowed without the owner's word (RULES.md, rule 19)
 - (2026-11-29, the read) Only the mob page shows them (the one screen that lists a mob's drops with
   the player's per-kill rate); the Loot tab, Gaps and the item dialog do not. (2026-12-22: the data
   pack's copy, which asks nothing, is also on the item page, Loot tab and item dialog, as "Reported to
-  the wiki"; the live read stays the mob page's.) One mob per request,
+  the wiki"; the live read stays the mob page's. Same day, owner Q41: that panel folded into Who drops it, "wiki 72%" on
+  each row, the rest one folded line; requirements/item-page.md.) One mob per request,
   `limit=500`, never the whole database; the `npc` filter is exact, so the name is asked as the wiki
   stores it (first letter upper). A day's cache: the wiki's own is 5 minutes, but one mob's reports
   move slowly. A failed read is not cached and not retried for 10 minutes; a stale answer is shown
