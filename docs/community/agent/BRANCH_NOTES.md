@@ -2405,6 +2405,35 @@ Traps
 - Twin evidence on an ally pet is a MELEE line only (`routing.rs lands_on_its_caster`, 2026-11-20).
   A pet's lifetap prints `X hit X ... by Lifebite`; read as a twin it set the sticky `ambiguous`,
   which credits nothing, and a same-owner leader line keeps `ambiguous`.
+- Two live pets with one name (owner, 2026-12-22, Q23 "sure"; bug test row 14 of
+  `plans/2026-12-22-competitor-features.md`; requirements/pet-rules.md). Before it, a group mate's
+  live pet with your live pet's name was taken for yours (every swing on your pet row) and its death
+  ended your claim. The log names a pet by name only, so the model is what the log can tie, nothing
+  more (`combat/pettwin.rs`, `PetTwins` on `EngineState`):
+  - A TWIN starts on `<Pet> says, 'My leader is <Other>.'` while `<Pet>` is your live SUMMONED pet
+    (a table name, never charmed). The line no longer just bounces (rule 5 holds: your pet stays
+    yours); it records the twin with its owner. A charmed pet's same-named leader line is refused as
+    before.
+  - While both live, a line by that name cannot be split: it books on one row, kind `other`, id
+    `twin:<ownerKey>:<petKey>`, `Pet (X) - yours or <Owner>'s`. Never yours, never theirs. The
+    fight logic is unchanged (the line still opens and extends fights as your pet's did); only the
+    row moves. Group scope keeps the row when that owner is on the roster (`twinOwnerKeyOf`,
+    `meterScope.ts`). A pet heal by that name books nothing (`outgoing_heal_row`).
+  - A death line of that name while both live: ONE of them died, the log does not say which. Your
+    claim stays (the world model's bias: a false pet death drops every later swing), and from then
+    lines book on `twinleft:<ownerKey>:<petKey>`, `Pet (X) - yours or <Owner>'s (one died)`.
+  - The survivor is tied by the next first-person line: your claim (a Master tell, `My leader is
+    <you>`, a pet buff) means yours lived: the twin ends and the one-died row moves to your pet's
+    row. `My leader is <Owner>` means theirs lived: your pet is retired at the death line's time,
+    the name binds to them as an ally pet, and the one-died row moves to that row. A second death
+    line: both are gone, your pet is retired and the one-died row stays owner unknown.
+  - The twin ends with your pet: a new pet past the cap, the both-dead case, a reset. A zone line
+    keeps it (summoned pets follow their owner, and the log does not say whether the group mate
+    zoned too).
+  - Not done, the log cannot tell: lines from BEFORE the twin's leader line stay on your row (the
+    twin may have been there unseen); pet idle (W7) and `crawlKills` keep their name-only `Pets`
+    (the twin's swings count as your pet's, so the idle alert errs towards silence, and a twin's
+    death holds it until the next swing).
 - To see what the engine does with a real log: copy it as `eqlog_<Name>_<server>.<anything>.txt`
   (the replay tool reads the character from that shape), then
   `engine/target/release/parity <copy> --snapshots > out.json` (`cargo build --release -p parity`
