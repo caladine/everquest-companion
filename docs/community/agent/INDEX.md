@@ -121,7 +121,7 @@ the agent docs are in [../history/](../history/): read them only to trace why a 
 | [../audits/2026-11-27-deployment-size.md](../audits/2026-11-27-deployment-size.md) | Before a dependency update or any work on installer or install size: the security updates (taken, left out and why), the measured size of each part of the build, the ways to shrink it. |
 | [../audits/2026-11-29-archive-data.md](../audits/2026-11-29-archive-data.md) | Before changing an archive merge (`shared/logArchive/merge*.ts`) or anything that reads merged history: caps, averages, live-only reads and seams, which are fixed, and the two left. |
 | [DOC_MERGE_STATUS.md](DOC_MERGE_STATUS.md), `scripts/community/doc-merge-status.mts` | Before a release and after a batch of merges: requirement rows that still say "not merged" for a branch long merged; the dry run reports, `--write` rewrites the rows it is sure of. Read the whole diff before committing. |
-| [../history/](../history/) | Only to trace why a rule exists: the dated records (runs, releases, incidents, superseded measurements) moved out of WORKFLOW.md, DATA_REFRESH.md, QUEST_REVIEW.md, RELEASING.md and the skills. Never needed for normal work. |
+| [../history/](../history/) | Only to trace why a rule exists: the dated records (runs, releases, incidents, superseded measurements) moved out of WORKFLOW.md, DATA_REFRESH.md, QUEST_REVIEW.md, RELEASING.md, BRANCH_NOTES.md, MEASURED.md and the skills. Never needed for normal work. |
 
 Notes, plans, audits, requirements and ledgers written before 2026-10-26 name the branches of the
 time (`catch_all`, `local-data-refresh`, `gaps-tab` ...). Those branches are retired and their work

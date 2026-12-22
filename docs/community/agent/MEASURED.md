@@ -1191,11 +1191,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
   own now, 150 top-level). `/alt list` after the patch: a maxed AA prints its top rank and a new rank above it.
   `Class Reincarnation: <class>` rows (#26000 to #26044) print Thrash's text as their Description, since at least
   2026-12-06: a game copy error, never data.
-- **No earlier inventory export survives (2026-12-06, the owner's install and both app data folders searched at 22:20).**
-  The owner said he had exported with the Dragon's Hoard open before; no `Hoard N` row for Drywrought exists in any file
-  on disk (only `Malkil_oggok-Inventory.txt` has them), and no older copy of `Drywrought_oggok-Inventory.txt` exists:
-  the game overwrote it, and the app stored only the newest read's counts. Since 2026-12-06 an archive keeps a copy of
-  the export and the per-storage counts beside the segment (BRANCH_NOTES "AN ARCHIVE KEEPS THE EXPORTS").
+- Dated record moved to [history](../history/MEASURED.md#outputfile-dumps).
 - **Currency in the log (2026-12-06; the owner's archives Aug 12 to Dec 6 and live log, Malkil's Aug 7 to Dec 5;
   counted lines, owner / Malkil).** In: `You looted a Mote of Major Potential from a gnoll's corpse and stored it in
   your currency` 2,347 / 3,082; from a Reward Chest (often a stack, `You looted 4 Fragment of ...`) 163 / 303; the older
@@ -1326,7 +1322,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
 
 - Castle of Mistmoore 4 (Refined), same-stay gaps ending at the first sign of life (2026-08-12..10-06 archive): Lasna Cheroon 8:50 (49 of 50 gaps at 526-532 s; the wiki says 8:50), Princess Cherista 8:48, a dark librarian 8:49, a cloaked dhampyre 8:50, Enynti 8:50 (the wiki says 22 minutes), Xicotl 4:55, a fallen noble 5:54. A named casts a buff the moment it spawns (`begins casting Greater Shielding`), so its gaps are second-accurate.
 - Common names cluster at the 60 s floor (a deathly usher, the gargoyles): two spawn points sharing a name, not a respawn.
-- Cost of learning every mob's gaps (respawn-first-sight): no slower (Oct log 105 MB: 28 s vs 30 s; Aug-Oct 334 MB: 85 s vs 91 s); respawn snapshot 5.5 KB to 72 KB and 125 KB.
+- Dated record moved to [history](../history/MEASURED.md#respawn-constants-from-the-owners-kills-2026-10-25).
 
 ## Bzzazzt's loot on EQL (2026-12-21, fork #46; the owner's archives Aug 12 to Dec 18 and the Oct 17 `.bak`, deduped)
 
@@ -1355,11 +1351,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
 
 **Slayer kinds (fork #5)**
 
-- 2026-11-19, committed mobs.json + mobRaces.json (8,154 catalog mobs), branch matcher: the
-  `yieldsTo` rule changes the facts of exactly one mob, An emerald drake (page race Dragon, level 8
-  ~ 14, Butcherblock Mountains): { race: 'dragon', nameTerm: null } becomes { race: '', nameTerm:
-  'drakes' }. Mobs matching `True Dragons`: 84 before, 83 after. Mobs matching the You Call That a
-  Dragon? line: 309 before, 310 after.
+- Dated record moved to [history](../history/MEASURED.md#from-the-2026-11-19-issue-sweep).
 - mobRaces.json `races.Dragon` holds seven pages: An emerald drake, Hoshkar, Nexona, Silverwing,
   Trakanon, Trakanon (triggered), Xygoz. Lord Nagafen and Lady Vox are `Lava Dragon`.
 - Dump lines (tests/fixtures/slayer-open-Achievements.txt): Dragonbane `True Dragons 19/250`
@@ -1396,8 +1388,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
   `You lost your bait!` 4, `You spill your beer while bringing in your line.` 16, `Your fishing pole
   broke!` 2. Forage: `You have scrounged up X.` 526 live / 159 archive, `You fail to locate any food
   nearby.` 568 / 357.
-- Checked in code by this change: the real parser types `You have become better at Fishing! (127)`
-  as Kind::SkillUp with skill `Fishing` and value 127 (test in skills.rs).
+- Dated record moved to [history](../history/MEASURED.md#from-the-2026-11-19-issue-sweep).
 
 **Combines in detail (fork #6, measured 2026-11-20 on the 2026-08-12 to 2026-10-06 archive)**
 
@@ -1440,9 +1431,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
 
 **The engine's `crafting` module on the same archive (2026-11-20, `parity --snapshots` on a copy)**
 
-- The module gives 736 combines (606 made, 130 failed) over 43 items; 215 paired raises (Jewelry
-  Making 204, Brewing 7, Baking 4); Gold Malachite Bracelet 92 made, 29 failed, 33 raises, 114
-  to 146. A line-by-line count of the same file agrees on every number.
+- Dated record moved to [history](../history/MEASURED.md#from-the-2026-11-19-issue-sweep).
 - Raise order, all 215: before the line of a made combine 160, after the line of a failed one 55,
   never the other two ways. No two combines share a second, so the pairing is never ambiguous.
 - One tradeskill line pairs with nothing: a point bought from a trainer (`You have become better
@@ -1457,10 +1446,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
   ...`): 54.
 - Crafting spans (gaps over five minutes end one): 11. The four of 2026-09-12 hold 563 combines
   and 129 raises in 91.4 minutes: 369 combines and 85 raises per crafting hour.
-- Merchants, whole archive: 680 purchase lines, 3,951 items of 555 distinct names, 57,811 pp;
-  1,258 sale lines over 375 names, 45,815 pp. Most rows are not tradeskill goods (spell scrolls,
-  drink, loot sold).
-- Snapshot: 149 KB as JSON (bought 92, sold 44, items 10, spans 1.2, depot 1.1, levels 0.4).
+- Dated record moved to [history](../history/MEASURED.md#from-the-2026-11-19-issue-sweep).
 
 **Fishing and forage outcomes (fork #6, measured 2026-11-20, read-only, on the owner's three logs)**
 
@@ -1486,26 +1472,11 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
   `You must wait longer before you can forage.` 30, `You can't try to forage while attacking.`
   24, `You must be standing to forage.` 12 (live).
 - The parser types none of the eight shapes: all reach a module as `unknown`.
-- The engine's `crafting` module on a copy of the live log (`parity --snapshots`, debug build,
-  79 s): fishing 131 casts, 64 caught, 62 nothing, 4 lost bait, 16 spilled, 2 pole broke, 5 item
-  rows adding up to 59; forage 550 found, 588 failed, 19 item rows adding up to 550. A line count
-  of the same file agrees on every number and on every item's count. Both sessions were 0: no
-  fishing or forage line follows the log's newest offline gap.
-- Snapshot on the live log: 26.6 KB as JSON, 1.7 KB of it new (fishing 0.5, forage 1.2). The live
-  log has no combine, so its `items`, `levels`, `spans` and `depot` are empty and no
-  by-product line was there to count.
+- Dated record moved to [history](../history/MEASURED.md#from-the-2026-11-19-issue-sweep).
 
 **Left menu (fork #10)**
 
-- Measured in the hidden e2e app, fresh install, default window (inner 1280 x 860, 100%), every
-  group open: the drawer is 820 px tall. At 14 px text in 32 px rows the open menu was 841 px and
-  scrolled by 21 px: 20 destination rows of 32 px (Overview, seven under Stats/Data with Skills, nine
-  under Research, two under Config, Preferences), three group headings of 28 px, and the Send
-  feedback row at 57.4 px.
-- The Send feedback row is 41.8 px when the menu fits. It read 57.4 px only because the menu was
-  overflowing: the scrollbar narrows the text column and the row's second line ("Off in the
-  community build") wraps. So the true overflow at 32 px rows was about 5 px, the Skills row, and
-  the scrollbar it caused made it 21.
+- Dated record moved to [history](../history/MEASURED.md#from-the-2026-11-19-issue-sweep).
 - At 28 px rows (the default since): the menu is no taller than the 820 px drawer and every
   destination row reads back 28.0 px. The row heights always read back exactly as set, so the
   styling holds; only the total was wrong.
@@ -2183,7 +2154,6 @@ Full tables, method and the rule: [../audits/2026-12-06-mote-drop-rates.md](../a
   shown, and a held-materials route cannot say whether the combines held reach a step's trivial; the faction route
   forecasts nothing because the data holds no faction thresholds.
 
-
 ## Zone experience modifiers (ZEM), measured (2026-12-09)
 
 Owner's ask (2026-12-09): "if you can use me AND malkil's data to PROVE a ZEM sure lets do it". He
@@ -2381,16 +2351,7 @@ The owner's logs (Aug 12 to Dec 16) and Malkil's (Aug 7 to Dec 5), through the r
 - Not used: strangers fighting beside you (seen in 50 of 890 known instance stays, group and raid mates the log never named, and in only 52 of
   653 open-tier stays); the length of the loading; no line at all names the side at the entry.
 
-| | before | now |
-| --- | --- | --- |
-| Removal lines, inside (owner / Malkil) | 266 of 269 / 409 of 417 | 267 / 415 |
-| Removal lines, outside | 85 of 87 / 87 of 89 | 86 / 88 |
-| Dated picks read as the open tier | 50 of 52 / 79 of 82 | 52 / 82 |
-| Clocks with a minute or more out, named before the earliest time | 14 of 92 / 0 of 22 | 0 of 94 / 0 of 21 |
-| The same, named within 10 s of the latest time | 19 / 3 | 28 / 5 |
-
-- Without the mob rule the 14 are 7 (that rule is scored on its own kind of evidence; the last line of the table is not). No case that was right is wrong now.
-- The counts differ a little from the section above (267 and 88): these are per stay, over both kinds of instance.
+- Dated record moved to [history](../history/MEASURED.md#instance-lines-2026-12-14-the-owners-log-archives-and-bak-aug-12-to-dec-14-merged-and-deduped--a-pick-or-a-step-into-the-instance-2026-12-16-fork-33).
 - Still not knowable: 16 entries in four months of both players, from another tier five minutes or more after a pick with nothing said after it.
   They are read as the step in, as before; the two with a removal line were.
 
@@ -2415,9 +2376,7 @@ respawn, killed, its zone left, the player back BEFORE it was due; how much late
 - NOT known: any other zone or mob (no other log case has the player back before the mob was due); more than 15 minutes
   away; whether an instance starts over after a long absence (every mob was due by then, so a reset and a finished clock
   look the same; after 9:51 away it had not, the mobs came on the slow clock's second). A group mate inside was never provable.
-- The module over the owner's Nov 3 and Nov 8 lines: 18 of 65 clocks with a minute or more out were first named within 10 s of the
-  latest time. The 14 named before the earliest, all in instances #81, #87 and #88, were picks read as the instance (fixed the same
-  day: "A pick or a step into the instance").
+- Dated record moved to [history](../history/MEASURED.md#instance-lines-2026-12-14-the-owners-log-archives-and-bak-aug-12-to-dec-14-merged-and-deduped--a-zone-nobody-is-in-runs-its-respawns-slower-2026-12-16-fork-33).
 
 ### Pick Difficulty and the succor point (2026-12-18, fork #42)
 
