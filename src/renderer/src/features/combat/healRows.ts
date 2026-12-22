@@ -37,6 +37,7 @@ import type { MeterScope } from '@shared/roster'
 // A VALUE import, so it is relative: the node tests run without the `@shared/*` alias.
 import { healerHeadline, healersHeadline, type HealHeadline } from '../../../../shared/healHeadline'
 import { formatNum as fmt, formatHealRate } from '../../lib/formatRate'
+import { pctText } from './copyTable'
 
 /** The one honest line about the assumption, surfaced on hover (never as a caption). */
 export const ABSORB_NOTE =
@@ -74,8 +75,6 @@ export function laneOriginTag(s: Pick<HealSpellView, 'origin'>): string | null {
 export function laneKey(s: Pick<HealSpellView, 'classification' | 'origin' | 'name'>): string {
   return `${s.classification}:${s.origin ?? 'cast'}:${s.name}`
 }
-
-const pct = (n: number): string => `${Math.round(n)}%`
 
 /** `{min} - {max}`, collapsed to a single figure when every tick was the same size. */
 export function healRange(min: number | undefined, max: number): string {
@@ -144,7 +143,7 @@ export function spellStat(s: HealSpellView): string {
   // saying it twice on one row is what made the old wording read as an error message.
   if (isUnstatedLane(s)) return `${s.count}x`
   const parts: string[] = []
-  if (s.overheal > 0) parts.push(`${pct(overhealPct(s.total, s.overheal))} over`)
+  if (s.overheal > 0) parts.push(`${pctText(overhealPct(s.total, s.overheal))} over`)
   parts.push(healRange(s.min, s.max))
   return parts.join(' · ')
 }
@@ -164,9 +163,9 @@ export function spellTitle(s: HealSpellView): string {
     `${s.count} ticks`,
     `avg ${fmt(Math.round(s.total / Math.max(1, s.count)))}`
   ]
-  if (s.crits > 0) bits.push(`${s.crits} crits (${pct((s.crits / Math.max(1, s.count)) * 100)})`)
+  if (s.crits > 0) bits.push(`${s.crits} crits (${pctText((s.crits / Math.max(1, s.count)) * 100)})`)
   if (s.overheal > 0) {
-    bits.push(`${fmt(s.overheal)} overheal (${pct(overhealPct(s.total, s.overheal))} of raw)`)
+    bits.push(`${fmt(s.overheal)} overheal (${pctText(overhealPct(s.total, s.overheal))} of raw)`)
     if (s.fullOverheal > 0) bits.push(`${s.fullOverheal} landed on a full health bar`)
   } else {
     bits.push('no overheal recorded')
@@ -184,8 +183,8 @@ export function spellTitle(s: HealSpellView): string {
  */
 export function healerStat(h: HealSourceView): string {
   const parts = h.count > 0 ? [`${h.count}x`] : []
-  if (h.crits > 0) parts.push(`${pct(h.critPct)} crit`)
-  if (h.overheal > 0) parts.push(`${pct(h.overhealPct)} over`)
+  if (h.crits > 0) parts.push(`${pctText(h.critPct)} crit`)
+  if (h.overheal > 0) parts.push(`${pctText(h.overhealPct)} over`)
   if (h.absorbedTotal > 0) parts.push(`${fmt(h.absorbedTotal)} absorbed`)
   // Stated as a COUNT with its own word, never merged into the `Nx` above — that figure is the
   // denominator of every rate beside it. Without this a row whose only sustain was Mend reads as
@@ -198,9 +197,9 @@ export function healerStat(h: HealSourceView): string {
 export function healerTitle(h: HealSourceView): string {
   const restored = h.total - h.absorbedTotal
   const bits = [`${fmt(restored)} restored`, `${h.count} heals`]
-  if (h.crits > 0) bits.push(`${h.crits} crits (${pct(h.critPct)})`)
+  if (h.crits > 0) bits.push(`${h.crits} crits (${pctText(h.critPct)})`)
   if (h.overheal > 0) {
-    bits.push(`${fmt(h.overheal)} overheal (${pct(h.overhealPct)} of raw)`)
+    bits.push(`${fmt(h.overheal)} overheal (${pctText(h.overhealPct)} of raw)`)
     if (h.fullOverheal > 0) bits.push(`${h.fullOverheal} fully wasted`)
   } else if (h.count > 0) {
     bits.push('no overheal recorded')
