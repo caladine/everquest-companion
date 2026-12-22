@@ -204,6 +204,8 @@ function chipDiffText(chip: StatKey | ScoredChip, best: number, worn: number): s
 export interface WornTier {
   tier?: number
   amplified?: boolean
+  /** that exaltation's item (the dump's `-Slot11` row; itemUpgrade.ts "THE DONOR") */
+  amplifiedBy?: string
   row?: object
 }
 
@@ -231,7 +233,7 @@ const isWornList = (w: WornTier | undefined | readonly (WornTier | undefined)[])
 /** At +11, whose Amplification Exaltation counts: the slider's box for the candidate, the dump for the worn copy. */
 function ampNote(plus: number, worn: WornTier, amplified: boolean): string {
   if (plus <= ITEM_MERGE_MAX_TIER) return ''
-  if (worn.amplified === true) return '; yours is amplified, by the exaltation in its own Amplification slot'
+  if (worn.amplified === true) return worn.amplifiedBy === undefined ? '; yours is amplified, by the exaltation in its own Amplification slot' : `; yours is amplified, by the ${worn.amplifiedBy} exaltation in its own Amplification slot`
   if (!amplified) return ''
   return (worn.tier ?? 0) > ITEM_MERGE_MAX_TIER ? '; yours has its Amplification slot empty, so it is not amplified' : '; yours is read un-amplified (no Amplification slot below +11)'
 }

@@ -87,10 +87,10 @@
 //     One window settles it; a second Haste item would confirm the 10% against floor(20% of 41 / 2) and the like.
 // Readings these refute: "level 13 on each key's rule" (Backstab 19, attributes 18, Accuracy 32.5%, Range 330),
 // "10% of the +11 value" (Void +1, Backstab +1, Mana -105), "the exaltation's own item stats again" (+50 HP).
-// STILL OPEN, kept here and off the screen (owner, 2026-12-12: "stop saying that +10 confusing"): whether the 20% is of the HOST or of the slotted
-// exaltation's donor item (every window so far holds the item's own exaltation, so the host's +0 is used); floor or
-// round (no fraction above .4 seen yet: 2.4, 3.2, 8.4 all floor and round alike); the regens and a STATED SV
-// Void (none amplified seen; they get nothing here), and a SHRINKING penalty (nothing). `amplified` is a fact about
+// SETTLED SINCE (THE DONOR, below): the share is the DONOR's, and DMG rounds (half down) where the rest floor. STILL OPEN,
+// kept here and off the screen (owner, 2026-12-12: "stop saying that +10 confusing"): the regens and a STATED SV
+// Void (none amplified seen; they get nothing here), a SHRINKING penalty (nothing), and a donor stat of 1 to 4 (THE
+// DONOR's 10% of the +10 value says +1, the older 20% of +0 said 0; no window has one). `amplified` is a fact about
 // one item: the slider's "Amplified" box at Tier 11 says it for every candidate, and a worn item's dump row says it
 // for that item (`-Slot11` holding an exaltation: inventorySlots.ts `amplificationOf`, `upgradeStateForTier`).
 // `tests/itemUpgradeAmplified.test.mts` pins the seven windows.
@@ -623,7 +623,11 @@ export function amplifiedShare(key: string, donorBase: number, state: ItemUpgrad
   if (k === 'HASTE') return donorBase > 0 ? Math.floor((scaleFlat(donorBase, state) * AMPLIFIED_HASTE_PERCENT) / 100) : 0
   if (k === 'DMG') return amplifiedDamage(donorBase)
   if (k === 'BACKSTAB') return donorBase > 0 ? Math.floor((donorBase * AMPLIFIED_BACKSTAB_PERCENT) / 100) : 0
-  if (!AMPLIFIED_KEYS.has(k)) return 0
+  return AMPLIFIED_KEYS.has(k) ? primaryShare(donorBase, donorGrows) : 0
+}
+
+/** floor(10% of the donor's +10 value), sign kept; a shrinking penalty reads 0 at +10, so adds nothing. */
+function primaryShare(donorBase: number, donorGrows: boolean): number {
   if (donorBase < 0 && !donorGrows) return 0
   const at10 = scalePrimary(donorBase, DONOR_TIER, donorGrows)
   const size = Math.floor((Math.abs(at10) * AMPLIFIED_PERCENT) / 100)
@@ -742,6 +746,26 @@ function scaleStat(stat: ItemStat, state: ItemUpgradeState, penaltiesGrow: boole
  * (`amplifiedDamage`), and the lines the donor states that the host does not (`stats`, `saves`: the share whole, an
  * attribute drawn "0 +1"). `state` is the state the STATS are read at (`amplifiedStatState`): nothing for ammunition.
  */
+/** A block's stated numbers by normalized key, the first line of a key winning. */
+function statValues(b: ItemStatBlock): Map<string, number> {
+  const values = new Map<string, number>()
+  for (const st of [...b.stats, ...b.saves]) {
+    const k = normalizeStatKey(st.key)
+    const n = statNumber(st.value)
+    if (n !== undefined && !values.has(k)) values.set(k, n)
+  }
+  return values
+}
+
+/** The DMG `donor`'s exaltation adds to `host` (`amplifiedDamage`): on the host's delay, 0 when either states no weapon. */
+function donorDamageShare(host: ItemStatBlock, donor: ItemStatBlock): number {
+  if ((host.dmg ?? 0) <= 0) return 0
+  if (donor === host) return amplifiedDamage(host.dmg ?? 0)
+  const hostDelay = host.atkDelay ?? 0
+  const donorDelay = donor.atkDelay ?? 0
+  return hostDelay > 0 && donorDelay > 0 ? amplifiedDamage(donor.dmg ?? 0, { donor: donorDelay, host: hostDelay }) : 0
+}
+
 interface AmplificationShares {
   share: (key: string) => number
   ac: number
@@ -758,12 +782,7 @@ function amplificationShares(block: ItemStatBlock, state: ItemUpgradeState, dono
   const d = donor ?? block
   const self = d === block
   const grows = d.penaltiesGrow === true
-  const values = new Map<string, number>()
-  for (const st of [...d.stats, ...d.saves]) {
-    const k = normalizeStatKey(st.key)
-    const n = statNumber(st.value)
-    if (n !== undefined && !values.has(k)) values.set(k, n)
-  }
+  const values = statValues(d)
   const share = (key: string): number => amplifiedShare(key, values.get(normalizeStatKey(key)) ?? 0, state, grows)
   const hostKeys = new Set([...block.stats, ...block.saves].map((st) => normalizeStatKey(st.key)))
   // The donor's lines the host has none of: the share alone (Gnoll Slayer + Arydryidriyorn: HP 10, STR "0 +1").
@@ -774,13 +793,10 @@ function amplificationShares(block: ItemStatBlock, state: ItemUpgradeState, dono
           const amp = hostKeys.has(normalizeStatKey(st.key)) ? 0 : share(st.key)
           return amp === 0 ? [] : [{ key: st.key, value: renderStatValue(st.value, amp), amplified: amp }]
         })
-  const hostDelay = block.atkDelay ?? 0
-  const donorDelay = d.atkDelay ?? 0
-  const dmg = (block.dmg ?? 0) <= 0 ? 0 : self ? amplifiedDamage(block.dmg ?? 0) : hostDelay > 0 && donorDelay > 0 ? amplifiedDamage(d.dmg ?? 0, { donor: donorDelay, host: hostDelay }) : 0
   return {
     share,
     ac: amplifiedShare('AC', d.ac ?? 0, state, grows),
-    dmg,
+    dmg: donorDamageShare(block, d),
     backstab: amplifiedShare('BACKSTAB', d.backstab ?? 0, state, grows),
     stats: extra(d.stats),
     saves: extra(d.saves)
@@ -885,6 +901,17 @@ function shownLines(source: readonly ItemStat[], scaled: ItemStat[]): ItemStat[]
   return scaled.filter((x, i) => !((statNumber(source[i].value) ?? 0) < 0 && statNumber(x.value) === 0))
 }
 
+/** A scaled number with its share on: the host's rule plus the share, or the share alone where the host states none. */
+function withShare(base: number | undefined, rule: (base: number) => number, share: number): number | undefined {
+  if (base === undefined) return share === 0 ? undefined : share
+  return rule(base) + share
+}
+
+/** The host's classes at `state`: narrowed to the donor's (THE DONOR) when another item's exaltation amplifies it. */
+function donorClasses(block: ItemStatBlock, state: ItemUpgradeState, donor: ItemStatBlock | undefined): string[] | undefined {
+  return isAmplified(state) && donor !== undefined && donor !== block ? narrowedClasses(block.classes, donor.classes) : block.classes
+}
+
 export function scaleStatBlock(block: ItemStatBlock, state: ItemUpgradeState, donor?: ItemStatBlock): ItemStatBlock {
   // An item that cannot be leveled up (shared/itemNotUpgradeable.ts) reads its base numbers at any state.
   const s = normalizeUpgradeState(block.notUpgradeable === true ? ITEM_UPGRADE_BASE : state)
@@ -897,11 +924,9 @@ export function scaleStatBlock(block: ItemStatBlock, state: ItemUpgradeState, do
   const statesVoid = block.saves.some((sv) => normalizeStatKey(sv.key) === 'SV_VOID')
   const voidSave = statesVoid ? undefined : voidSaveAt(synthesizesVoidSave(block, s), s)
   if (voidSave !== undefined) saves.push({ key: 'SV VOID', value: `+${String(voidSave)}` })
-  // The donor's classes and click come with its exaltation (THE DONOR): its own exaltation lists its click again.
-  const amplified = isAmplified(s)
-  const classes = amplified && donor !== undefined && donor !== block ? narrowedClasses(block.classes, donor.classes) : block.classes
-  const ac = block.ac === undefined ? (sh.ac === 0 ? undefined : sh.ac) : scalePrimary(block.ac, s, grow) + sh.ac
-  const backstab = block.backstab === undefined ? (sh.backstab === 0 ? undefined : sh.backstab) : scaleBackstab(block.backstab, s) + sh.backstab
+  const classes = donorClasses(block, s, donor)
+  const ac = withShare(block.ac, (b) => scalePrimary(b, s, grow), sh.ac)
+  const backstab = withShare(block.backstab, (b) => scaleBackstab(b, s), sh.backstab)
 
   return {
     ...block,
@@ -914,7 +939,8 @@ export function scaleStatBlock(block: ItemStatBlock, state: ItemUpgradeState, do
     weight: scaleWeightText(block.weight, s),
     ...(block.range === undefined ? {} : { range: scaleRangeText(block.range, s) }),
     flags: [...block.flags],
-    effects: amplified ? [...block.effects, ...donorClicks(donor ?? block)] : [...block.effects],
+    // The donor's click comes with its exaltation (THE DONOR): its own exaltation lists its click again.
+    effects: isAmplified(s) ? [...block.effects, ...donorClicks(donor ?? block)] : [...block.effects],
     exaltationSlots: [...block.exaltationSlots],
     extras: [...block.extras]
   }

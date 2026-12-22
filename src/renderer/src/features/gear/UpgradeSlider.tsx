@@ -35,28 +35,80 @@
 // so the row holds the controls and the numbers only. The Gear toolbar and the item card keep the route on screen.
 
 import type { JSX } from 'react'
-import { Box, Checkbox, FormControlLabel, Slider, Stack, Typography } from '@mui/material'
+import { Autocomplete, Box, Checkbox, FormControlLabel, Slider, Stack, TextField, Typography, createFilterOptions } from '@mui/material'
 import { itemMaxTierNow } from '@shared/eraScope'
 import { AMPLIFIED_STATS_NOTE, ITEM_MERGE_MAX_TIER, PLUS11_HOW_TO, PLUS11_HOW_TO_FULL } from '@shared/itemStats'
 import { ITEM_UPGRADE_BASE, isAmplified, isPlus11, percentLabel, type ItemUpgradeState } from '@shared/itemUpgrade'
 import InfoTip from '../../lib/InfoTip'
+import { useDonorNames } from './gearData'
 
 /** The tier ticks — every whole level up to the day's cap (+10, +11 from Kunark), read at render. */
 function tierMarks(max: number): { value: number }[] {
   return Array.from({ length: max + 1 }, (_, i) => ({ value: i }))
 }
 
-/** The same state with the Amplified box as given (the flag kept at any tier; it counts at +11 only). */
-function withBox(state: ItemUpgradeState, on: boolean): ItemUpgradeState {
-  return on ? { full: state.full, fraction: state.fraction, amplified: true } : { full: state.full, fraction: state.fraction }
+/** The same state with the Amplified box as given (the flag kept at any tier; it counts at +11 only), and its donor. */
+function withBox(state: ItemUpgradeState, on: boolean, donor: string | undefined = state.donor): ItemUpgradeState {
+  if (!on) return { full: state.full, fraction: state.fraction }
+  return { full: state.full, fraction: state.fraction, amplified: true, ...(donor === undefined ? {} : { donor }) }
+}
+
+/** The donor box's hover (itemUpgrade.ts "THE DONOR"). */
+const DONOR_TITLE =
+  "Whose exaltation is in the Amplification slot. Empty: each item's own. Another item adds its numbers instead (its DMG scaled to each item's delay), narrows the classes to those both items list, and adds its click. A worn item counts the exaltation your inventory export shows in its own slot."
+
+/** The donor box's list: the first matches only, so a 6,800-item list stays quick to type into. */
+const DONOR_FILTER = createFilterOptions<string>({ limit: 50 })
+
+/** The Amplification's donor, by item name (`ItemUpgradeState.donor`); cleared is the item's own exaltation. */
+function DonorPick({ state, onChange, testId }: { state: ItemUpgradeState; onChange: (next: ItemUpgradeState) => void; testId: string }): JSX.Element {
+  const donors = useDonorNames()
+  return (
+    <Autocomplete
+      size="small"
+      options={donors}
+      filterOptions={DONOR_FILTER}
+      value={state.donor ?? null}
+      onChange={(_e, name) => onChange(withBox(state, true, name ?? undefined))}
+      title={DONOR_TITLE}
+      sx={{ width: 220, flexShrink: 0 }}
+      data-testid={`${testId}-donor`}
+      renderInput={(params) => <TextField {...params} variant="standard" placeholder="Donor: itself" slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Amplification donor' } }} />}
+    />
+  )
 }
 
 /** The box's hover: what ticking it counts, in the app's sourced words. */
-const AMPLIFIED_TITLE = `Count each item as if its Amplification slot holds an exaltation. ${AMPLIFIED_STATS_NOTE}. Measured with each item's own exaltation; a worn item counts its own slot as your inventory export shows it.`
+const AMPLIFIED_TITLE = `Count each item as if its Amplification slot holds an exaltation. ${AMPLIFIED_STATS_NOTE}. Pick a donor to count another item's exaltation; a worn item counts its own slot as your inventory export shows it.`
 
 /** `2^full` — the denominator the game prints, and the fraction slider's ceiling (none from +10). */
 function fractionMax(full: number): number {
   return full <= 0 || full >= ITEM_MERGE_MAX_TIER ? 0 : 2 ** full - 1
+}
+
+/** The label's tail: ` · amplified`, ` · amplified with Gnoll Slayer` when a donor is named, nothing un-amplified. */
+function amplifiedLabel(state: ItemUpgradeState): string {
+  if (!isAmplified(state)) return ''
+  return state.donor === undefined ? ' · amplified' : ` · amplified with ${state.donor}`
+}
+
+/**
+ * +11 (Kunark): the Amplification slot, empty unless ticked (itemUpgrade.ts "THE AMPLIFIED +11"), and once ticked whose
+ * exaltation it is (itemUpgrade.ts "THE DONOR"): empty is each item's own.
+ */
+function AmplifiedControls({ state, onChange, testId }: { state: ItemUpgradeState; onChange: (next: ItemUpgradeState) => void; testId: string }): JSX.Element {
+  const amplified = isAmplified(state)
+  return (
+    <>
+      <FormControlLabel
+        control={<Checkbox size="small" checked={amplified} onChange={(e) => onChange(withBox(state, e.target.checked))} data-testid={`${testId}-amplified`} />}
+        label={<Typography variant="caption">Amplified</Typography>}
+        title={AMPLIFIED_TITLE}
+        sx={{ mr: 0, flexShrink: 0 }}
+      />
+      {amplified && <DonorPick state={state} onChange={onChange} testId={testId} />}
+    </>
+  )
 }
 
 export interface UpgradeSliderProps {
@@ -113,7 +165,6 @@ export default function UpgradeSlider({ state, onChange, testId = 'gear', wrap =
   const maxTier = itemMaxTierNow()
   const base = state.full === ITEM_UPGRADE_BASE.full && state.fraction === ITEM_UPGRADE_BASE.fraction
   const plus11 = isPlus11(state)
-  const amplified = isAmplified(state)
   return (
     <Stack
       direction="row"
@@ -151,18 +202,10 @@ export default function UpgradeSlider({ state, onChange, testId = 'gear', wrap =
       >
         Tier {state.full}
         {max > 0 && ` · ${String(state.fraction)}/${String(max + 1)}`} · {percentLabel(state)}
-        {amplified && ' · amplified'}
+        {amplifiedLabel(state)}
       </Typography>
 
-      {/* +11 (Kunark): the Amplification slot, empty unless ticked (itemUpgrade.ts "THE AMPLIFIED +11"). */}
-      {plus11 && (
-        <FormControlLabel
-          control={<Checkbox size="small" checked={amplified} onChange={(e) => onChange(withBox(state, e.target.checked))} data-testid={`${testId}-amplified`} />}
-          label={<Typography variant="caption">Amplified</Typography>}
-          title={AMPLIFIED_TITLE}
-          sx={{ mr: 0, flexShrink: 0 }}
-        />
-      )}
+      {plus11 && <AmplifiedControls state={state} onChange={onChange} testId={testId} />}
 
       {!compact && <RouteLine plus11={plus11} testId={testId} />}
 

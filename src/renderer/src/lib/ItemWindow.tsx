@@ -244,6 +244,11 @@ export interface ItemWindowProps {
    * launch) where an older item's shrink (itemUpgrade.ts PENALTIES).
    */
   penaltiesGrow?: boolean
+  /**
+   * With an amplified `upgrade` naming a donor (`ItemUpgradeState.donor`): that item's block, its penalty rule on it
+   * (itemUpgrade.ts "THE DONOR"). Absent: the item's own exaltation.
+   */
+  donor?: ItemStatBlock
   /** the player's level, for the damage bonus a weapon's page does not state (`windowDamageBonus`); absent, none is drawn */
   level?: number | null
 }
@@ -487,6 +492,7 @@ export function ItemWindow({
   upgrade: upgradeProp,
   simulated = true,
   penaltiesGrow = false,
+  donor,
   level
 }: ItemWindowProps): JSX.Element {
   // An item that cannot be leveled up (shared/itemNotUpgradeable.ts) is drawn at base, never tagged as a simulation.
@@ -497,8 +503,11 @@ export function ItemWindow({
     if (!base || !upgrade) return { block: base, amplified: undefined }
     // An amplified +11 says what its Amplification Exaltation adds, off the base block (itemUpgrade.ts "+11").
     const ruled = withPenaltyRule(base, penaltiesGrow)
-    return { block: scaleStatBlock(ruled, upgrade), amplified: amplificationText(ruled, upgrade) }
-  }, [stats, rawStats, upgrade, penaltiesGrow])
+    const text = amplificationText(ruled, upgrade, donor)
+    // Another item's exaltation is named (`Amplified with Gnoll Slayer: ...`); its classes and click are on the block.
+    const named = donor !== undefined && upgrade.donor !== undefined && text !== undefined ? text.replace(/^Amplified:/, `Amplified with ${upgrade.donor}:`) : text
+    return { block: scaleStatBlock(ruled, upgrade, donor), amplified: named }
+  }, [stats, rawStats, upgrade, penaltiesGrow, donor])
   const meter = tierReading(simulated ? upgrade : undefined, itemTierFromName(name), observedTier)
 
   // Cast/cooldown belong to the click effect, not the attribute grid (Boots of the Long

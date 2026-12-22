@@ -10,7 +10,7 @@ import { rankedDrops } from '@shared/planner/sourceText'
 import { hasWish } from '@shared/planner/wishlist'
 import type { ItemKnowledge, LootEvent } from '@shared/types'
 import type { Timeslice } from '@shared/timeslice'
-import type { ItemUpgradeState } from '@shared/itemUpgrade'
+import { isAmplified, withPenaltyRule, type ItemUpgradeState } from '@shared/itemUpgrade'
 import { isAcquisition } from '@shared/lootDisposition'
 import { wikiPageUrl } from '@shared/wiki'
 import { mobNameShared, sourceItemKey, sourcesFor } from '../../lib/itemSources'
@@ -177,6 +177,13 @@ function ItemWindowColumn({
   const [upgrade, setUpgrade] = useState(seed)
   const drawn = windowUpgrade(upgrade, seed)
   const upgradeable = isWearable(block) && !isNotUpgradeable(item)
+  // The Amplification's donor, when the slider names another item (itemUpgrade.ts "THE DONOR"): its block, its penalty rule on it.
+  const donorName = drawn.upgrade !== undefined && isAmplified(drawn.upgrade) && drawn.upgrade.donor !== undefined && itemBaseName(drawn.upgrade.donor).toLowerCase() !== itemBaseName(item).toLowerCase() ? drawn.upgrade.donor : ''
+  const donorKnowledge = useItemKnowledge(donorName, donorName !== '')
+  const donor = useMemo(() => {
+    const b = donorName === '' ? undefined : itemWindowBlock(donorKnowledge.data?.stats, donorKnowledge.data?.statsBlock)
+    return b === undefined ? undefined : withPenaltyRule(b, donorKnowledge.data?.penaltiesGrow === true)
+  }, [donorName, donorKnowledge.data])
   return (
     <Box sx={{ minWidth: 0 }}>
       <ObservedItemWindow
@@ -187,6 +194,7 @@ function ItemWindowColumn({
         upgrade={drawn.upgrade}
         simulated={drawn.simulated}
         penaltiesGrow={knowledge.data?.penaltiesGrow === true}
+        donor={donor}
       />
       {upgradeable && (
         <Box sx={{ mt: 1 }} data-testid="item-detail-upgrade">

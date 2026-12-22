@@ -497,7 +497,9 @@ export function sanitizeUpgrade(raw: unknown): ItemUpgradeState {
   if (!Number.isFinite(o.full) || !Number.isFinite(o.fraction)) return ITEM_UPGRADE_BASE
   const state = normalizeUpgradeState({ full: o.full, fraction: o.fraction })
   // The slider's Amplified box (UpgradeSlider.tsx) is kept at any tier so it comes back ticked; it counts at +11 only.
-  return o.amplified === true ? { ...state, amplified: true } : state
+  // With the donor the player picked (itemUpgrade.ts "THE DONOR"), when it is a name.
+  const donor = typeof o.donor === 'string' && o.donor.trim() !== '' ? { donor: o.donor.trim() } : {}
+  return o.amplified === true ? { ...state, amplified: true, ...donor } : state
 }
 
 // ---- the Recommended tab (view id `plan`) ------------------------------------------------------

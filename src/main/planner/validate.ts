@@ -179,7 +179,9 @@ function upgradeState(v: unknown): GearAssignment['state'] {
   const full = typeof v.full === 'number' && Number.isFinite(v.full) ? v.full : 0
   const fraction = typeof v.fraction === 'number' && Number.isFinite(v.fraction) ? v.fraction : 0
   // An amplified +11 (itemUpgrade.ts "THE AMPLIFIED +11") keeps its flag; the normalizer drops it below +11.
-  return normalizeUpgradeState(v.amplified === true ? { full, fraction, amplified: true } : { full, fraction })
+  // Its donor's name too (itemUpgrade.ts "THE DONOR"), when it is a string; the normalizer trims it and drops an empty one.
+  const donor = typeof v.donor === 'string' ? { donor: v.donor.slice(0, 200) } : {}
+  return normalizeUpgradeState(v.amplified === true ? { full, fraction, amplified: true, ...donor } : { full, fraction })
 }
 
 /** One assigned item, or `undefined` when it names none — a cell with no item is not an assignment. */

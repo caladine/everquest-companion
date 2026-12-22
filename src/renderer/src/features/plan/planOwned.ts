@@ -202,7 +202,7 @@ export function ownedSide(
     // Read at the worn copy's +N and amplification, as the Gear tab's `equippedHaste` reads it (`wornHasteAt`):
     // Belt of the Four Winds +11 amplified is 57%. A key with no equipped facts given reads its base haste.
     const facts = keys.wornFacts?.get(key)
-    const h = facts === undefined ? (statsWithWorn(row).HASTE ?? 0) : Math.max(0, ...facts.map((fact) => wornHasteAt(row, fact.tier, fact.amplified === true)))
+    const h = facts === undefined ? (statsWithWorn(row).HASTE ?? 0) : Math.max(0, ...facts.map((fact) => wornHasteAt(row, fact.tier, fact.amplified === true, fact.amplifiedBy === undefined ? undefined : byKey.get(fact.amplifiedBy))))
     if (h > 0) haste.push({ haste: h, slots: row.slots })
   }
   return { bars: barsOf(rows, haste, scope), haste, worn: ownedWornOf(effects) }

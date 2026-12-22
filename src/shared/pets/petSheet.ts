@@ -9,7 +9,7 @@
 import { bisAdmits, isLoreRow, type BisGate } from '../planner/bisSheet'
 import type { GearRow } from '../planner/gear'
 import { isHandsWeapon } from '../planner/handsWeapon'
-import { scaleGearRow } from '../planner/gearScale'
+import { donorRowFor, scaleGearRow } from '../planner/gearScale'
 import { PAIRED_SLOTS, type EquipSlot } from '../planner/types'
 import { isAmplified, type ItemUpgradeState } from '../itemUpgrade'
 import { bestPetSet, rankSlots, type Ranked } from './petBestSet'
@@ -48,7 +48,7 @@ export interface PetSheetInput {
  * the three things that move a stat (an amplified +11 is not the plain +11, `isAmplified`).
  */
 export function petSheetKey(i: PetSheetInput): readonly unknown[] {
-  return [i.rows, i.state.full, i.state.fraction, isAmplified(i.state), i.worn, i.storage, i.rule, i.slots, i.mode, i.ctx, i.admit, i.listed, i.excluded]
+  return [i.rows, i.state.full, i.state.fraction, isAmplified(i.state), i.state.donor, i.worn, i.storage, i.rule, i.slots, i.mode, i.ctx, i.admit, i.listed, i.excluded]
 }
 
 /** An item in a card: what it adds to the set in that place. */
@@ -112,8 +112,8 @@ export interface PetSheet {
 const copyId = (key: string, nth: number): string => `${key}#${String(nth)}`
 
 /** The row at the sheet's tier, in the wear slots a pet can use it in (a two-hander never goes in the off hand). */
-function sheetRow(row: GearRow, state: ItemUpgradeState): GearRow {
-  const scaled = scaleGearRow(row, state)
+function sheetRow(row: GearRow, state: ItemUpgradeState, donor?: GearRow): GearRow {
+  const scaled = scaleGearRow(row, state, donor)
   const slots = petSlots(row)
   return { ...scaled, slots: isTwoHand(row) ? slots.filter((s) => s !== 'SECONDARY') : slots }
 }
@@ -128,7 +128,7 @@ function wornAtTier(input: PetSheetInput): PetWornRow[] {
     if (w.candidate === null || row === undefined) return { ...w, candidate: null }
     const nth = (copies.get(row.key) ?? 0) + 1
     copies.set(row.key, nth)
-    return { ...w, candidate: { ...w.candidate, id: copyId(row.key, nth), row: sheetRow(row, input.state) } }
+    return { ...w, candidate: { ...w.candidate, id: copyId(row.key, nth), row: sheetRow(row, input.state, donorRowFor(input.rows, input.state)) } }
   })
 }
 
@@ -198,7 +198,8 @@ function sheetPool(input: PetSheetInput, worn: readonly PetWornRow[]): Pool {
   const at = holdingsOf(input.storage, worn)
   const gate = { classes: [], deity: null, admit: input.admit, listed: input.listed, held: at.held, excluded: input.excluded }
   const wearable = input.rows.filter((r) => petUse(r, input.rule) !== null && petSlots(r).length > 0)
-  const copies = wearable.filter((r) => bisAdmits(r, gate)).flatMap((r) => copiesOf(sheetRow(r, input.state), at))
+  const donor = donorRowFor(input.rows, input.state)
+  const copies = wearable.filter((r) => bisAdmits(r, gate)).flatMap((r) => copiesOf(sheetRow(r, input.state, donor), at))
   const rank = (c: { cand: PetCandidate; owned: boolean }): number => (c.cand.onPet ? 0 : c.owned ? 1 : 2)
   copies.sort((a, b) => rank(a) - rank(b))
   return { cands: copies.map((c) => c.cand), owned: new Set(copies.filter((c) => c.owned).map((c) => c.cand.id)), ...hiddenBy(wearable, gate) }

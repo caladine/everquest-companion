@@ -40,7 +40,7 @@ export function upgradeSeed(name: string): ItemUpgradeState {
 export function sameUpgradeState(a: ItemUpgradeState, b: ItemUpgradeState): boolean {
   const x = normalizeUpgradeState(a)
   const y = normalizeUpgradeState(b)
-  return x.full === y.full && x.fraction === y.fraction && x.amplified === y.amplified
+  return x.full === y.full && x.fraction === y.fraction && x.amplified === y.amplified && x.donor === y.donor
 }
 
 /** What the window is handed: the state to draw the stats at, and whether the reader chose it. The

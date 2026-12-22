@@ -128,6 +128,8 @@ export interface WornCell {
   tier?: number
   /** its +11 Amplification slot holds an exaltation (the dump): its row is read amplified */
   amplified?: boolean
+  /** that exaltation's item (the dump's `-Slot11` row), whose numbers it adds (itemUpgrade.ts "THE DONOR") */
+  amplifiedBy?: string
   row?: GearRow
 }
 
@@ -140,18 +142,27 @@ export function wornCell(host: PlannerInventoryHost, byKey: ReadonlyMap<string, 
   const amplified = host.amplified === true
   // Its Worn socket as the dump states it: a worn exaltation's effect counts on it, an emptied socket gives none (`wornEffect.ts`).
   const exaltation = host.wornSocket === undefined ? undefined : host.wornSocket === null ? null : (byKey.get(itemTierKey(host.wornSocket)) ?? { worn: { name: host.wornSocket } })
-  const row = base === undefined ? undefined : withWornSocket(scaleGearRow(base, withAmplification(state, amplified)), exaltation)
-  return { name: host.name, tier: host.tier, ...(amplified ? { amplified } : {}), row }
+  // Its Amplification's donor as the dump names it (itemUpgrade.ts "THE DONOR"); an item the data does not know reads as its own.
+  // Its own exaltation is the default reading, so only another item's is carried (and named in the words).
+  const by = amplified && host.amplifiedBy !== undefined && host.amplifiedBy.toLowerCase() !== host.name.toLowerCase() ? host.amplifiedBy : undefined
+  const donor = by === undefined ? undefined : byKey.get(itemTierKey(by))
+  const row = base === undefined ? undefined : withWornSocket(scaleGearRow(base, withAmplification(state, amplified, donor === undefined ? undefined : by), donor), exaltation)
+  return { name: host.name, tier: host.tier, ...(amplified ? { amplified } : {}), ...(by === undefined ? {} : { amplifiedBy: by }), row }
 }
 
 /** `Thelvorn, Blade of Light +5`, `Ring +11 (amplified)`: a worn copy's name, its tier when past base. */
-export function wornName(worn: Pick<WornCell, 'name' | 'tier' | 'amplified'>): string {
-  return `${worn.name}${worn.tier === undefined || worn.tier === 0 ? '' : ` +${String(worn.tier)}`}${worn.amplified === true ? ' (amplified)' : ''}`
+export function wornName(worn: Pick<WornCell, 'name' | 'tier' | 'amplified' | 'amplifiedBy'>): string {
+  return `${worn.name}${worn.tier === undefined || worn.tier === 0 ? '' : ` +${String(worn.tier)}`}${worn.amplified === true ? amplifiedWords(worn.name, worn.amplifiedBy) : ''}`
+}
+
+/** ` (amplified)`, or ` (amplified with Gnoll Slayer)` when another item's exaltation is in the slot (itemUpgrade.ts "THE DONOR"). */
+export function amplifiedWords(name: string, donor: string | undefined): string {
+  return donor === undefined || donor.toLowerCase() === name.toLowerCase() ? ' (amplified)' : ` (amplified with ${donor})`
 }
 
 /** The hovered item's line, `Bo Staff of Trorsmang (amplified)` when the slider reads it amplified (Tier 11, the box ticked), as the worn line says it. */
 export function thisItemName(name: string, state: ItemUpgradeState): string {
-  return wornName({ name, ...(isAmplified(state) ? { amplified: true } : {}) })
+  return wornName({ name, ...(isAmplified(state) ? { amplified: true, ...(state.donor === undefined ? {} : { amplifiedBy: state.donor }) } : {}) })
 }
 
 // ---- the rows ------------------------------------------------------------------------------
@@ -419,7 +430,7 @@ export function sliderTitle(state: ItemUpgradeState, choices: readonly CompareCh
 
 /** `Thelvorn, Blade of Light +5` — the worn copy as the dump names it, tier and all. */
 export function hostText(host: PlannerInventoryHost): string {
-  return host.tier === undefined ? host.name : `${host.name} +${String(host.tier)}${host.amplified === true ? ' (amplified)' : ''}`
+  return host.tier === undefined ? host.name : `${host.name} +${String(host.tier)}${host.amplified === true ? amplifiedWords(host.name, host.amplifiedBy) : ''}`
 }
 
 // ---- when the dump is from -----------------------------------------------------------------

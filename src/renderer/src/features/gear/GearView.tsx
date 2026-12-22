@@ -186,12 +186,15 @@ import {
 
 /** The plus-state as one primitive, so `useDeferredValue` has something it can actually compare. */
 function stateKey(state: ItemUpgradeState): string {
-  return `${String(state.full)}:${String(state.fraction)}${state.amplified === true ? ':a' : ''}`
+  // The donor's name is URI-encoded so a `:` in it cannot split the key (itemUpgrade.ts "THE DONOR").
+  const donor = state.amplified === true && state.donor !== undefined ? `:${encodeURIComponent(state.donor)}` : ''
+  return `${String(state.full)}:${String(state.fraction)}${state.amplified === true ? ':a' : ''}${donor}`
 }
 
 function parseStateKey(key: string): ItemUpgradeState {
-  const [full, fraction, amp] = key.split(':')
-  return { full: Number(full), fraction: Number(fraction), ...(amp === 'a' ? { amplified: true as const } : {}) }
+  const [full, fraction, amp, donor] = key.split(':')
+  const by = amp === 'a' && donor !== undefined && donor !== '' ? { donor: decodeURIComponent(donor) } : {}
+  return { full: Number(full), fraction: Number(fraction), ...(amp === 'a' ? { amplified: true as const, ...by } : {}) }
 }
 
 /** The shared header rule (`@shared/tableSort`): flip the direction when the same column is clicked
@@ -280,7 +283,7 @@ function useTableRows(
   // The index is one array per window, the plus-state is two numbers, and the two together are the
   // whole of what a scaled row is.
   // The Amplified box is part of it at +11 (`isAmplified`): without it a tick re-drew nothing.
-  const scaled = kept(SCALED, [rows, state.full, state.fraction, isAmplified(state)], () => scaleAll(rows, state))
+  const scaled = kept(SCALED, [rows, state.full, state.fraction, isAmplified(state), state.donor], () => scaleAll(rows, state))
   // The form is a fresh object per mount (read back from storage), so it keys by CONTENT; the two
   // injected verdicts key by identity, and only while the toggle that consults each one is on —
   // the owned join arrives after the first paint, and a filter that never asked it must not re-run.

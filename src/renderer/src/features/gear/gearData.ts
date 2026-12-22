@@ -182,6 +182,15 @@ export function useGearIndex(): GearIndexState {
   return state
 }
 
+/**
+ * The names an Amplification's donor can be picked from (itemUpgrade.ts "THE DONOR"; the upgrade slider's donor box):
+ * every item the gear index knows that can be leveled up, sorted, each once.
+ */
+export function useDonorNames(): readonly string[] {
+  const { rows } = useGearIndex()
+  return useMemo(() => [...new Set(rows.filter((r) => r.notUpgradeable !== true).map((r) => r.name))].sort((a, b) => a.localeCompare(b)), [rows])
+}
+
 /** The era verdict as the pure filter model wants it — a stable identity, so the memo can key on it.
  *  ONE for the window since the lag sweep (2026-10-11), not one per mount: the Gear tab's kept
  *  filter answer (`lib/kept.ts`) keys on this identity, and a per-mount closure would miss on

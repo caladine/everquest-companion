@@ -407,6 +407,7 @@ test('the +11 Amplification slot is read off -Slot11, kept out of the four socke
   // ...and what is worn there is counted amplified: the planner's hosts say so (Best in slot's Worn, the Gear card).
   const hosts = equippedHosts(amp)
   assert.equal(hosts.find((h) => h.slot === 'PRIMARY')?.amplified, true)
+  assert.equal(hosts.find((h) => h.slot === 'PRIMARY')?.amplifiedBy, "Wu's Fist of Mastery", 'the donor the -Slot11 row names (itemUpgrade.ts "THE DONOR")')
   assert.equal(hosts.find((h) => h.slot === 'SECONDARY')?.amplified, undefined, 'an Empty slot is not amplified')
 })
 
@@ -420,4 +421,13 @@ test("THE GEAR SUM COUNTS A WORN +11 AMPLIFIED ONLY WHEN ITS SLOT HOLDS AN EXALT
   assert.deepEqual([empty, filled].map((t) => t.saves.find((s) => s.label === 'SV Void')?.total), [11, 13])
   // A +10 with the flag set reads as a +10: the slot does not exist below +11.
   assert.equal(sumGear([{ tier: 10, block: ring, amplified: true }]).ac, sumGear([{ tier: 10, block: ring }]).ac)
+})
+
+test('THE GEAR SUM READS A WORN +11 AMPLIFIED WITH ANOTHER ITEM\'S EXALTATION AT THAT DONOR\'S NUMBERS (itemUpgrade.ts "THE DONOR")', () => {
+  const ring = parseStatsBlock('Lore Equipped, No Trade\n\nSlot: FINGER\n\nAC: 20\n\nHP: +5\n\nSize: TINY WT: 0.1\n\nClass: WAR\n\nRace: ALL')
+  const donor = parseStatsBlock('Lore Equipped\n\nSlot: PRIMARY\n\nSkill: 1H Slashing Atk Delay: 21\n\nDMG: 12\n\nSTR: +8 HP: +50\n\nClass: RNG\n\nRace: ALL')
+  const t = sumGear([{ tier: 11, block: ring, amplified: true, donor }])
+  const val = (label: string): number | undefined => t.stats.find((s) => s.label === label)?.total
+  // AC: the donor states none, so the ring's +11 42 stands; HP 16 + floor(10% of 100); STR 0 + floor(10% of 18).
+  assert.deepEqual([t.ac, val('HP'), val('Strength')], [42, 26, 1])
 })
