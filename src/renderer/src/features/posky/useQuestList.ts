@@ -154,7 +154,7 @@ function useStoredFlag(key: string, whenAbsent = false): [boolean, (v: boolean) 
  * un-ignores them. JOS-147's Ready tab reads the SHOWN half too: ignoring a quest is the one flag
  * that means "never show me this", so it holds on every tab that is not the Ignored tab itself.
  */
-function useVisibleQuests(
+export function useVisibleQuests(
   quests: QuestProgress[],
   ignoredKeys: ReadonlySet<string>
 ): [QuestProgress[], QuestProgress[], QuestProgress[]] {
@@ -285,7 +285,7 @@ function useReadySet(allReady: QuestProgress[]): {
  * before still want items" is the sentence a player can act on, and counting the mobs behind the
  * box would need a second full fold on every render to produce a number nobody asked for.
  */
-function useTargetsModel(visible: QuestProgress[]): {
+export function useTargetsModel(visible: QuestProgress[]): {
   targets: SkyTargetsModel
   targetsFirstTimeOnly: boolean
   setTargetsFirstTimeOnly: (v: boolean) => void
