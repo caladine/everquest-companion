@@ -228,6 +228,12 @@
       "value": 122
     },
     {
+      "file": "crates/fold/src/combat/lifecycle.rs",
+      "metric": "file-lines",
+      "name": "",
+      "value": 446
+    },
+    {
       "file": "crates/fold/src/combat/mod.rs",
       "metric": "file-lines",
       "name": "",
@@ -279,7 +285,7 @@
       "file": "crates/fold/src/combat/state.rs",
       "metric": "file-lines",
       "name": "",
-      "value": 524
+      "value": 579
     },
     {
       "file": "crates/fold/src/combat/views.rs",

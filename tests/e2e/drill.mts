@@ -372,12 +372,47 @@ export async function stepDrillAcrossFights(page: Page): Promise<void> {
   )
   check(
     '…and Outgoing offers no Mitigation TAB either — not a disabled one, none',
-    await settleGone(page, TABS, { timeoutMs: 10_000 })
+    await settleGone(page, `${TABS} button[value="mitigation"]`, { timeoutMs: 10_000 })
   )
+  await stepFightTipsTab(page)
   await settleStable(() => countOf(page, ROW), { timeoutMs: 10_000 })
 }
 
-/** The meter card's own tab strip (JOS-361) — Incoming only, and only while nothing is drilled. */
+/**
+ * FIGHT TIPS (W5, 2026-12-22): the OUTGOING card's second tab, your own swings and casts. Mount
+ * claims only (the numbers and tips are `tests/fightTips.test.mts` over the pure function): the tab
+ * is there, the card does not open on it, its swing rows are drawn and add up to the swings its
+ * heading states. Leaves the card on Damage breakdown, as the steps after it expect.
+ */
+async function stepFightTipsTab(page: Page): Promise<void> {
+  const tips = `${TABS} button[value="tips"]`
+  if (!check('the OUTGOING card offers a Fight tips tab', (await settleCount(page, tips, 1, { timeoutMs: 10_000 })) === 1)) return
+  check('…and it does not open on it', (await page.$$('[data-testid="fight-tips-panel"]')).length === 0)
+  await page.click(tips, { timeout: 10_000 })
+  const shown = await settleCount(page, '[data-testid="fight-tips-panel"]', 1, { timeoutMs: 10_000 })
+  check('FIGHT TIPS IS ON SCREEN ON ITS TAB', shown === 1)
+  const read = await page.evaluate(() => {
+    const panel = document.querySelector('[data-testid="fight-tips-panel"]')
+    const head = /(\d+) swings/.exec(panel?.textContent ?? '')
+    const rows = [...document.querySelectorAll('[data-testid="fight-swing-row"]')].map((el) => {
+      const m = /(\d+) · [\d.]+%\s*$/.exec(el.textContent ?? '')
+      return m ? Number(m[1]) : -1
+    })
+    return { swings: head ? Number(head[1]) : null, rows, tips: document.querySelectorAll('[data-testid="fight-tip"]').length }
+  })
+  if (read.swings === null) {
+    note('the selected segment has no swings of yours: the panel states that instead of rows')
+  } else {
+    check('six swing rows: hit, then each way the mob avoided you', read.rows.length === 6, read.rows.join(', '))
+    const sum = read.rows.reduce((n, c) => n + c, 0)
+    check('…and they add up to the swings the heading states', sum === read.swings, `${sum} of ${read.swings}`)
+  }
+  note(`fight tips: ${read.swings ?? 0} swings, ${read.tips} tip(s)`)
+  await page.click(`${TABS} button[value="damage"]`, { timeout: 10_000 })
+  check('…and Damage breakdown puts the rows back', await settleGone(page, '[data-testid="fight-tips-panel"]', { timeoutMs: 10_000 }))
+}
+
+/** The meter card's own tab strip (JOS-361): Incoming's Mitigation, Outgoing's Fight tips (W5); never while drilled. */
 const TABS = '[data-testid="meter-tabs"]'
 
 /** The `count · pct%` a defence row ends with, per row, top to bottom — the RANK as drawn. */

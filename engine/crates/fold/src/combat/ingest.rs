@@ -23,6 +23,7 @@ use crate::combat::charm::CharmVerdict;
 use crate::combat::deathrecap;
 use crate::combat::encounter::ZoneSessionClose;
 use crate::combat::lifecycle::{ensure_encounter, eval_closure, finalize_current};
+use crate::combat::owntally::{self, CastLine};
 use crate::combat::petclaim::bind_pet_claim;
 use crate::combat::procdetect::{
     castless_kind, castless_kind_key, is_castless_heal, is_rain_key, lane_name_for, HealProcInput,
@@ -867,6 +868,9 @@ fn to_damage_event<'a>(
 /// it and must see the same lines: the cast-less proc detector, and the charm/CC/pet-buff ownership
 /// model, whose only honest owner signal is the exclusivity of `You begin casting <Spell>.`
 fn ingest_cast(st: &mut EngineState, ev: &Event) -> bool {
+    if let Some(line) = CastLine::of(ev.kind_of()) {
+        owntally::note_cast(st, line, ev.ts());
+    }
     match ev.kind_of() {
         Kind::CastBegin => {
             own_cast_begin(st, ev);
