@@ -35,11 +35,14 @@ function row(zone: string, baseTs: number, over: Partial<RespawnRow> = {}): Resp
 
 const watch = (key: string, display: string): { key: string; display: string } => ({ key, display })
 
-test('a zone line names its place: open or inst, with the difficulty; a crawl is its own kind', () => {
+test('a zone line names its place: open, inst or raid, with the difficulty', () => {
   assert.deepEqual(respawnPlaceOf('Lake Nerius'), { kind: 'open', tier: 0, tag: 'open +0' })
   assert.deepEqual(respawnPlaceOf('Lake Nerius 3 (Fused)'), { kind: 'open', tier: 3, tag: 'open +3' })
   assert.deepEqual(respawnPlaceOf('Lake Nerius 4 (Refined) [instance 17]'), { kind: 'inst', tier: 4, tag: 'inst +4' })
-  assert.deepEqual(respawnPlaceOf("Nagafen's Lair - Group 4 (Refined)"), { kind: 'crawl', tier: 4, tag: 'crawl +4' })
+  // A `- Group` / `- Solo` line is the raid instance, not a crawl (MEASURED.md, "Places of a zone"; owner Q25, 2026-12-22).
+  assert.deepEqual(respawnPlaceOf("Nagafen's Lair - Group 4 (Refined)"), { kind: 'raid', tier: 4, tag: 'raid +4' })
+  assert.deepEqual(respawnPlaceOf("Karnor's Castle - Group 2 (Adaptive) [instance 484]"), { kind: 'raid', tier: 2, tag: 'raid +2' })
+  assert.deepEqual(respawnPlaceOf("Nagafen's Lair - Solo"), { kind: 'raid', tier: 0, tag: 'raid +0' })
   assert.deepEqual(respawnPlaceOf('The Plane of Sky (Awakened)'), { kind: 'open', tier: 1, tag: 'open +1' })
   assert.equal(respawnPlaceOf(''), null)
 })
@@ -107,13 +110,21 @@ test('a fresh private instance: no kill there yet reads UP, and its column is th
   )
 })
 
-test('a dungeon crawl shows no clock of its own, and its kills never appear elsewhere', () => {
-  const rows = [row("Nagafen's Lair - Group 4 (Refined)", NOW - 60_000), row("Nagafen's Lair", NOW - 60_000)]
-  const inCrawl = respawnTierView(snapIn("Nagafen's Lair - Group 4 (Refined)", rows), NOW, 'here')
-  assert.equal(inCrawl.groups[0]?.hereState, 'noRespawn')
-  assert.deepEqual(inCrawl.groups[0]?.entries.map((e) => e.place.tag), ['open +0'])
+test('a raid instance (`- Group` / `- Solo`) keeps and shows its clock like any place, in its own column', () => {
+  const raid = "Nagafen's Lair - Group 4 (Refined)"
+  const rows = [row(raid, NOW - 60_000), row("Nagafen's Lair", NOW - 60_000)]
+  const inRaid = respawnTierView(snapIn(raid, rows), NOW, 'here')
+  assert.equal(inRaid.groups[0]?.hereState, 'clock')
+  assert.deepEqual(inRaid.groups[0]?.entries.map((e) => [e.place.tag, e.here]).sort(), [['open +0', false], ['raid +4', true]])
+  assert.deepEqual(inRaid.places.map((p) => p.tag), ['open +0', 'raid +4'])
+  // Standing in the open world, the raid's clock is another place's, shown within its window.
   const outside = respawnTierView(snapIn("Nagafen's Lair", rows), NOW, 'here')
-  assert.deepEqual(outside.groups[0]?.entries.map((e) => e.place.tag), ['open +0'])
+  assert.deepEqual(outside.groups[0]?.entries.map((e) => e.place.tag).sort(), ['open +0', 'raid +4'])
+  // A raid instance you made is fresh: every mob up; one you joined (no tag) has no kill yet.
+  const made = respawnTierView(snapIn(`${raid} [instance 9]`, [row("Nagafen's Lair", NOW - 60_000)]), NOW, 'here')
+  assert.equal(made.groups[0]?.hereState, 'up')
+  const joined = respawnTierView(snapIn(raid, [row("Nagafen's Lair", NOW - 60_000)]), NOW, 'here')
+  assert.equal(joined.groups[0]?.hereState, 'none')
 })
 
 test('sort: here puts the clocks where you stand first; soon puts the soonest place first', () => {

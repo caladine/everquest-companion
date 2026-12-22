@@ -52,7 +52,7 @@ function Cell({ group, place, here, nowMs }: { group: RespawnTierGroup; place: R
     const up = here && group.hereState === 'up'
     return (
       <td data-testid="respawn-overlay-cell" data-respawn-place={place.tag} data-respawn-state={up ? 'up' : 'none'} style={{ ...CELL, color: up ? DUE : STALE, fontWeight: up ? 700 : 500, background: bg }}>
-        {up ? 'up' : group.hereState === 'noRespawn' && here ? 'no respawn' : '-'}
+        {up ? 'up' : '-'}
       </td>
     )
   }
