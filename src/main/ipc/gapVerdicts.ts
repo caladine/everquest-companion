@@ -29,7 +29,7 @@ import { effectiveEqRoot } from '../log/config'
 /** The cache files' versions, as `itemLookup.ts` / `mobLookup.ts` write them — a mismatched file
  *  answers `unchecked` for everything, as their own readers drop it. Audited against those two
  *  sources by tests/gapVerdicts.test.mts. */
-export const ITEM_CACHE_VERSION = 4
+export const ITEM_CACHE_VERSION = 5
 export const MOB_CACHE_VERSION = 1
 
 const MAX_NAMES = 1000

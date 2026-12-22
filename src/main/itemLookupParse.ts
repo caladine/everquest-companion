@@ -934,7 +934,8 @@ export function parseItemWikitext(
     // after soldBy, the newest fields last (the same re-derive rule)
     ...replacementFields(wikitext, notesRaw),
     merchantValue: merchantValueField(wikitext),
-    // after merchantValue, the newest field last (the same re-derive rule)
-    amplifyNegatives: amplifyNegativesField(wikitext)
+    // after merchantValue, the newest field last (the same re-derive rule); only on a flagged page, so the keys of
+    // every other record stay as they were
+    ...(amplifyNegativesField(wikitext) ? { amplifyNegatives: true as const } : {})
   }
 }
