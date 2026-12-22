@@ -36,7 +36,8 @@ export const APP_SIGNAL_LABEL: Record<AppSignal, string> = {
   questItemOffer: 'Quest item offered to a merchant',
   questItemLost: 'Quest item sold or destroyed',
   spellOffer: 'Spell scroll offered in chat',
-  petIdle: 'Pet idle in your fight'
+  petIdle: 'Pet idle in your fight',
+  debuffed: 'A debuff landed on you'
 }
 
 /** One condition as a player reads it: an app signal by its label, an event by its filter (the kind when it has none), a regex as written. */

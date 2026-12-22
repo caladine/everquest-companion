@@ -96,6 +96,8 @@ export interface StoreShape {
   alertAuctionSoldSeed?: boolean
   /** True once the pet idle alert was seeded (src/main/alertPetIdleSeed.ts). */
   alertPetIdleSeed?: boolean
+  /** True once the debuff-on-you alert was seeded (src/main/alertDebuffedSeed.ts). */
+  alertDebuffedSeed?: boolean
   /** True once the mez, root and calm ending warnings were seeded (src/main/alertCcEndingSeed.ts). */
   alertCcEndingSeed?: boolean
   /** True once the first build's quest item alerts were made silent (owner 2026-12-02: sound is opt-in). */

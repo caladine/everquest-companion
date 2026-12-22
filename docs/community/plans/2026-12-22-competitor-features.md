@@ -77,7 +77,10 @@ except W1 to W5 (built and merged) and W6 and W7 (in progress).
 5. W8 "Here": built 2026-12-22 on branch `here-1222` as the Overview card "Needed here" (requirements/overview.md); the Zone & loot overlay option is not built.
 6. W9 spell scrolls, W10 copy a fight, W11 quest packing list.
 7. Mez, charm and calm timers per mob (U1); the debuff-on-me alert naming the cure and who can cast
-   it (U2).
+   it (U2). Built 2026-12-22 on branch `item7-1222` (requirements/buff-tracking.md): the per-mob rows
+   already existed on the debuffs overlay; new are the seeded "Mez or root ending" and "Calm ending"
+   warnings (6 s early, banner only; charm left out, its break is random), and the seeded "Debuffed"
+   alert from the engine's new `debuffed` module, with its choices on the Buffs tab.
 8. A turn-ins-to-max-faction calculator; catch-up reading of logs played while the app was closed
    (check first what the archive read already does); small extras: buffs-I-expect set (U5), motes
    per hour (U7), inventory flags (U8), overlay grow direction (U9).

@@ -20,6 +20,7 @@ import { OverlayDiagnostics } from './OverlayDiagnostics'
 import { BuffConflicts } from './BuffConflicts'
 import { useBuffAllow } from './useBuffAllow'
 import { BuffOverlayOptions } from './BuffOverlayOptions'
+import { DebuffAlertSetting } from './DebuffAlertSetting'
 import { UnknownSourceSwitch } from './UnknownSourceSwitch'
 import type { View } from '../../appViews'
 import { setSpellSetsView } from '../spells/spellSetsViewPicks'
@@ -278,6 +279,7 @@ export default function BuffsView({ onGo }: { onGo: (v: View) => void }): JSX.El
           <AllowModeSwitch optIn={allow.optIn} onChange={setOptIn} />
         </Stack>
         <BuffOverlayOptions />
+        <DebuffAlertSetting />
       </Box>
 
       <Box>

@@ -43,6 +43,7 @@ mod registry_drains;
 mod registry_views;
 pub mod session;
 pub mod spell_facts;
+pub mod spell_harm;
 /// The client's spell table (`spells_us.txt`), parsed. Pure over a string; the file and the
 /// directory belong to `engined::spells`. Nothing in the fold reads it — a fold that never needs
 /// the client table can be replayed, shipped and re-estimated without one.
@@ -358,6 +359,8 @@ pub const WIRING_ORDER: &[&str] = &[
     "crawlKills",
     // Your pet's last swing in your fight, for the pet idle alert (`pet_idle.rs`).
     "petIdle",
+    // The detrimental spells that landed on you, for the debuff-on-you alert (`debuffed.rs`).
+    "debuffed",
     // Every faction standing line and Factions dump receipt, so main never opens the log for the
     // Factions tab's evidence (`faction_log.rs`, fork #20).
     "factionLog",
@@ -999,7 +1002,7 @@ pub fn registered(deps: ClusterDeps) -> Registry {
     // cannot hold two ideas of whose spell just landed or how long it lasts. One `Rc<RefCell<…>>`,
     // cloned into both, is that sharing.
     let core = modules::buffs::shared_core(facts.clone());
-    let buffs = modules::buffs::BuffsModule::new(facts, core.clone());
+    let buffs = modules::buffs::BuffsModule::new(facts.clone(), core.clone());
     let mining = buffs.shared_mining();
     r.register(Box::new(buffs));
     r.register(Box::new(modules::buff_timers::BuffTimersModule::new(core)));
@@ -1028,6 +1031,7 @@ pub fn registered(deps: ClusterDeps) -> Registry {
         log_name,
     )));
     r.register(Box::new(modules::pet_idle::PetIdleModule::new()));
+    r.register(Box::new(modules::debuffed::DebuffedModule::new(facts)));
     r.register(Box::new(modules::faction_log::FactionLogModule::new()));
     r.register(Box::new(modules::quest_reads::QuestReadsModule::new()));
     r.register(Box::new(modules::achievement_log::AchievementLogModule::new()));
