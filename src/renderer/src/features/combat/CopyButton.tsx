@@ -6,7 +6,9 @@
 // colors or the card chrome beside it; it needs no import from its old home, so the split is
 // acyclic by construction and combatShared re-exports it so no caller's import path moved.
 
-import { IconButton } from '@mui/material'
+import { useState } from 'react'
+import { IconButton, Menu, MenuItem } from '@mui/material'
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import CheckIcon from '@mui/icons-material/Check'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import { Tooltip } from '../../lib/Tooltip'
@@ -32,18 +34,30 @@ import { useFlash } from '../../lib/useFlash'
  * button did nothing. Electron's main-process clipboard consults no permission, so the fix is a
  * validated IPC hop, never a hole in the permission policy.
  */
+/** One more way to copy the same view, offered in the small menu beside the icon. */
+export interface CopyFormat {
+  label: string
+  getText: () => string
+  testId?: string
+}
+
 export function CopyButton({
   getText,
-  title = 'Copy this view as text'
+  title = 'Copy this view as text',
+  more
 }: {
   getText: () => string
   title?: string
+  /** Other formats of the same view (the fight card's game chat line and Discord table, plan W10):
+   *  a small arrow beside the icon opens them. The icon's own click is unchanged. */
+  more?: readonly CopyFormat[]
 }): React.JSX.Element {
   const [done, setDone] = useFlash()
-  const copy = (): void => {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const copy = (text: () => string = getText): void => {
     // Main answers false for a payload it refused to write (empty / oversized), so the
     // checkmark tracks what actually reached the clipboard rather than that a call was made.
-    window.eq.writeClipboard(getText()).then(
+    window.eq.writeClipboard(text()).then(
       (ok) => {
         if (ok) {
           setDone(true)
@@ -59,12 +73,12 @@ export function CopyButton({
       (err: unknown) => console.error('[everquest-companion:error] copy failed', err)
     )
   }
-  return (
+  const icon = (
     <Tooltip title={done ? 'Copied' : title}>
       <IconButton
         size="small"
         data-testid="copy-view"
-        onClick={copy}
+        onClick={() => copy()}
         sx={{
           p: 0.25,
           alignSelf: 'center',
@@ -76,5 +90,37 @@ export function CopyButton({
         {done ? <CheckIcon sx={{ fontSize: 15 }} /> : <ContentCopyIcon sx={{ fontSize: 15 }} />}
       </IconButton>
     </Tooltip>
+  )
+  if (!more || more.length === 0) return icon
+  return (
+    <>
+      {icon}
+      <Tooltip title="More ways to copy">
+        <IconButton
+          size="small"
+          data-testid="copy-view-more"
+          aria-label="More ways to copy"
+          onClick={(e) => setAnchor(e.currentTarget)}
+          sx={{ p: 0, ml: -0.5, alignSelf: 'center', flexShrink: 0, color: 'text.disabled', '&:hover': { color: 'text.primary' } }}
+        >
+          <ArrowDropDownIcon sx={{ fontSize: 16 }} />
+        </IconButton>
+      </Tooltip>
+      <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
+        {more.map((f) => (
+          <MenuItem
+            key={f.label}
+            dense
+            data-testid={f.testId}
+            onClick={() => {
+              setAnchor(null)
+              copy(f.getText)
+            }}
+          >
+            {f.label}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
   )
 }

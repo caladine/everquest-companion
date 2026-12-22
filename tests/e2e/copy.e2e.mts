@@ -145,6 +145,41 @@ async function stepCopy(app: ElectronApplication, page: Page): Promise<void> {
   )
 }
 
+/**
+ * The fight card's other formats (plan W10, fightShare.ts): the small arrow beside the copy icon
+ * opens "One line for game chat" and "Table for Discord". Identities only: the chat copy is one
+ * line the game's 255-character box takes, the Discord copy a code block.
+ */
+async function stepMoreFormats(app: ElectronApplication, page: Page): Promise<void> {
+  const more = '[data-testid="copy-view-more"]'
+  if ((await settleCount(page, more, 1, { timeoutMs: 10_000 })) === 0) {
+    note('no fight card offers the other copy formats right now — not asserted this run')
+    return
+  }
+  const userText = await mainClipboard(app)
+  const sentinel = `e2e-nothing-was-copied-${String(Date.now())}`
+  const usable = (await mainClipboard(app, sentinel)) === sentinel
+  const pick = async (id: string): Promise<string> => {
+    await page.locator(more).first().click()
+    await page.click(`[data-testid="${id}"]`)
+    await settleCount(page, `${BTN}[aria-label="Copied"]`, 1, { timeoutMs: 5_000 })
+    return mainClipboard(app)
+  }
+  const chat = await pick('copy-fight-chat')
+  const discord = await pick('copy-fight-discord')
+  if (userText) await mainClipboard(app, userText)
+  if (!usable) {
+    note('the OS clipboard does not hold this spec’s own write — the format round-trip is not asserted this run')
+    return
+  }
+  check(
+    'the game chat copy is one plain line the game takes (255 characters at most)',
+    chat !== sentinel && chat.length > 0 && chat.length <= 255 && !chat.includes('\n') && /^[\x20-\x7e]+$/.test(chat),
+    chat.slice(0, 120)
+  )
+  check('the Discord copy is a code block', discord.startsWith('```\n') && discord.endsWith('\n```'), discord.slice(0, 80))
+}
+
 async function main(): Promise<void> {
   buildIfStale()
 
@@ -165,7 +200,10 @@ async function main(): Promise<void> {
     await page.waitForSelector('[data-testid="segment-select"]', { timeout: 60_000 })
     // No post-hydration sleep: `waitForCopyButton` already waits for the affordance itself, which
     // is the state this spec needs and the only thing the old 1500ms was standing in for.
-    if (await waitReplayed(page)) await stepCopy(app, page)
+    if (await waitReplayed(page)) {
+      await stepCopy(app, page)
+      await stepMoreFormats(app, page)
+    }
 
     // The old failure mode logged '[everquest-companion:error] copy failed' from the renderer —
     // so a clean console is part of what "the copy works" means here.
