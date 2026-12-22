@@ -42,6 +42,7 @@ import { errorLogPath, flushErrorLogSync, logError, logInfo } from './errorLog'
 import { flushKnowledgeCaches } from './knowledgeCache'
 import { registerAppSchemes } from './appSchemes'
 import { applyGraphicsCompatibilityFlags, applyGraphicsSafeMode } from './graphics'
+import { applyLinuxLaunch } from './linuxLaunch'
 import { installImageCacheProtocol } from './imageCache'
 // The install root, for the `eqimg://spell/<id>` route - see the `eqRoot` option below.
 import { effectiveEqRoot } from './log/config'
@@ -118,6 +119,11 @@ applyGraphicsSafeMode()
 // detected Wine prefix it is the two flags that let the app keep the GPU instead of white-screening
 // on a software renderer Wine does not implement (shared/wineDetect.ts WINE_CHROMIUM_FLAGS).
 applyGraphicsCompatibilityFlags()
+
+// …and, on the native Linux build only, X11 for the overlays and the speech-dispatcher switch
+// (shared/linuxLaunch.ts). On a Wayland session started without `--ozone-platform=x11` this
+// process starts the app again with it and exits; nothing below then gets to `ready`.
+applyLinuxLaunch()
 
 /** How long after `ready` the gear index starts building on its own (see where it is armed). */
 const GEAR_PREWARM_DELAY_MS = 5_000
