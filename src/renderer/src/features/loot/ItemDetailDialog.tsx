@@ -2,7 +2,7 @@ import { type Dispatch, type JSX, type SetStateAction, useCallback, useEffect, u
 import { Box, Button, Chip, CircularProgress, Dialog, DialogContent, DialogTitle, IconButton, Stack, Typography } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import { isNotUpgradeable } from '@shared/itemNotUpgradeable'
-import { itemDroppers, mobCount, otherZones, viewDroppers, zoneCount } from '@shared/itemPage'
+import { itemDroppers, mobCount, otherZones, viewDroppers, wikiReportsByMob, wikiReportsJoin, zoneCount } from '@shared/itemPage'
 import { ITEM_MERGE_MAX_TIER, itemBaseName } from '@shared/itemStats'
 import { itemFlavor } from '@shared/itemFlavor'
 import { itemDisplayName } from '@shared/itemDisplayName'
@@ -32,7 +32,7 @@ import { useWishlist } from '../wishlist/useWishlist'
 import WishToggle from '../wishlist/WishToggle'
 import { wishFromGear } from '../wishlist/wishSearch'
 import { ItemDroppers } from './itemPage/ItemDroppers'
-import { ItemWikiReports } from './itemPage/ItemWikiReports'
+import { useItemWikiReports } from './itemPage/ItemWikiReports'
 import { ItemFacts, LootedOverTime } from './itemPage/ItemFacts'
 import { ItemHeld } from './itemPage/ItemHeld'
 import { ItemSellers } from './itemPage/ItemSellers'
@@ -328,6 +328,10 @@ export function ItemDetailContent({
   const setView = useCallback((change: Partial<ItemView>) => { setViews((v) => ({ ...v, [item]: { ...(v[item] ?? NEW_ITEM_VIEW), ...change } })) }, [item, setViews])
   const picks = { view, setView, doors }
   const { looted, zoneRates, droppers, wikiZones } = page
+  // What players reported to the wiki (the data pack's copy), laid onto Who drops it (owner Q41, 2026-12-22).
+  const reported = useItemWikiReports(item, active)
+  const byMob = useMemo(() => (reported === null ? null : wikiReportsByMob(reported.droppers)), [reported])
+  const wiki = useMemo(() => (reported === null || byMob === null ? null : { join: wikiReportsJoin(droppers, byMob), asOf: reported.builtAt }), [droppers, reported, byMob])
   return (
     <Box sx={{ containerType: 'inline-size', containerName: 'itempage' }}>
       <Box sx={PAGE_SX}>
@@ -348,10 +352,9 @@ export function ItemDetailContent({
               </ItemPanel>
             )}
             <Box sx={PAIR_SX} data-testid="loot-db-sources">
-              <ItemDroppers rows={droppers} {...picks} cut={chanceEvents !== undefined} era={<EraChip subject={eraSubject(item, data)} outOnly />} />
+              <ItemDroppers rows={droppers} {...picks} cut={chanceEvents !== undefined} era={<EraChip subject={eraSubject(item, data)} outOnly />} wiki={wiki} />
               <ItemZones rows={zoneRates.rows} clipped={zoneRates.clipped} looted={looted.length > 0} wiki={wikiZones} {...picks} />
             </Box>
-            <ItemWikiReports item={item} active={active} doors={doors} />
             <LootedOverTime looted={looted} />
           </Stack>
         </Box>

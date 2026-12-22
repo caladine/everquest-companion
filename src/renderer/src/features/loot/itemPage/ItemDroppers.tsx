@@ -1,11 +1,14 @@
 // loot/itemPage/ItemDroppers.tsx — WHO DROPS IT, one list (owner, 2026-12-16): every mob the player saw drop it, with how
 // often, its chance over its kills, where (open world, Dungeon Crawl, Instance, Raid) and when last, marked when the wiki
 // names it too; then the mobs only the wiki names, later expansions last. The first eight, then "Show all N".
-// The join is shared/itemPage.ts `itemDroppers`.
+// The join is shared/itemPage.ts `itemDroppers`. What players reported to the wiki rides on the same rows, "wiki 72%"
+// beside the row's own figure, and the mobs no row names fold into one line at the end (owner Q41, 2026-12-22;
+// ItemWikiReports.tsx, shared/itemPage.ts `wikiReportsJoin`).
 
-import { memo, useMemo, type JSX } from 'react'
+import { Fragment, memo, useMemo, type JSX } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
-import { mobCount, mostSeen, sortDroppers, viewDroppers, type DropperRow } from '@shared/itemPage'
+import { mobCount, mostSeen, sortDroppers, viewDroppers, type DropperRow, type WikiReportsJoin } from '@shared/itemPage'
+import type { ObservedItemDropper } from '@shared/observedDrops'
 import { placeTitle, type DropPlace } from '@shared/lootPlace'
 import { dropChanceText, dropKillsText } from '@shared/moteDropTiers'
 import { ShowAllButton } from '../../../components/ShowAllButton'
@@ -13,8 +16,10 @@ import { ViewToggle } from '../../../components/ViewToggle'
 import { MobPlaceChips } from '../../../lib/mobPlaces'
 import { PlaceChips } from '../../../lib/PlaceChips'
 import { sameValue } from '../../../lib/viewHistory'
+import { WikiShareFigure } from '../../../lib/WikiShareFigure'
 import { dayOf } from './ItemFacts'
 import type { ItemView, SetItemView } from './itemView'
+import { WikiAlsoReported } from './ItemWikiReports'
 import { ItemPanel, LaterChip, MobName, Nothing, OnWikiChip, PILL_PX, ROW_SX, ZoneNames, type ItemPageDoors } from './parts'
 
 /** Mobs, zones and merchants shown before "Show all N". */
@@ -54,20 +59,50 @@ function Places({ row }: { row: DropperRow }): JSX.Element | null {
   return <PlaceChips places={row.places.map((p) => p.place)} counts={counts} titles={{ raid: placeTitle('raid', row.tiers) }} fontSize={PILL_PX} />
 }
 
+/** A level's words, each kept whole: a line may break between `1,` and `7-10`, never inside `7-10` (owner, 2026-12-12,
+ *  WORKFLOW "Words never break mid-word"). */
+function unbroken(text: string): JSX.Element[] {
+  return text.split(' ').map((word, i) => (
+    <Fragment key={i}>
+      {i > 0 && ' '}
+      <span style={{ whiteSpace: 'nowrap' }}>{word}</span>
+    </Fragment>
+  ))
+}
+
 function DropperName({ row, doors }: { row: DropperRow; doors: ItemPageDoors }): JSX.Element {
   const small = { color: 'text.secondary', fontSize: 12 } as const
   return (
     <Typography variant="body2" sx={{ minWidth: 0 }} data-testid="item-dropper-name">
       {row.kind === 'mob' ? <MobName mob={row.name} page={row.page} doors={doors} /> : row.name}
       {row.kind === 'chest' && <Box component="span" sx={small}>{' not a mob'}</Box>}
-      {row.level !== undefined && <Box component="span" sx={small}>{` lvl ${row.level}`}</Box>}
+      {row.level !== undefined && <Box component="span" sx={small}>{' lvl '}{unbroken(row.level)}</Box>}
       <LaterChip later={row.later} />
     </Typography>
   )
 }
 
+/** The wiki's figure for the row's mob, after the row's own: " · wiki 72%". */
+function WikiFigure({ wiki, asOf, lead }: { wiki: ObservedItemDropper; asOf: string; lead: boolean }): JSX.Element {
+  return (
+    <>
+      {lead && <Quiet>{' · '}</Quiet>}
+      <WikiShareFigure share={{ reports: wiki.reports, total: wiki.total, asOf }} zones={wiki.zones} testId="item-dropper-wiki" />
+    </>
+  )
+}
+
+interface LineProps {
+  row: DropperRow
+  most: number
+  doors: ItemPageDoors
+  /** what players reported to the wiki off this row's mob, and the pack's date */
+  wiki?: ObservedItemDropper | undefined
+  asOf?: string | undefined
+}
+
 /** Kept while its row says the same: a kill works the whole list out again, and it can be shown 300 long. */
-const DropperLine = memo(function DropperLine({ row, most, doors }: { row: DropperRow; most: number; doors: ItemPageDoors }): JSX.Element {
+const DropperLine = memo(function DropperLine({ row, most, doors, wiki, asOf }: LineProps): JSX.Element {
   const seen = row.seen > 0
   return (
     <Box sx={ROW_SX} data-testid="item-dropper" data-seen={seen ? 'yes' : 'no'}>
@@ -75,9 +110,10 @@ const DropperLine = memo(function DropperLine({ row, most, doors }: { row: Dropp
         <DropperName row={row} doors={doors} />
         <Typography variant="body2" sx={{ textAlign: 'right', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }} data-testid="item-dropper-count">
           <Count row={row} />
+          {wiki !== undefined && asOf !== undefined && <WikiFigure wiki={wiki} asOf={asOf} lead={row.seen > 0 || row.outside === true || row.kills !== undefined} />}
         </Typography>
       </Stack>
-      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.7 }}>
+      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.7 }} data-testid="item-dropper-where">
         <ZoneNames zones={row.zones} doors={doors} />
         <Places row={row} />
         {seen && row.lastTs !== undefined && <span style={{ whiteSpace: 'nowrap' }}>{` · last ${dayOf(row.lastTs)}`}</span>}
@@ -90,7 +126,7 @@ const DropperLine = memo(function DropperLine({ row, most, doors }: { row: Dropp
       )}
     </Box>
   )
-}, (was, now) => was.most === now.most && was.doors === now.doors && sameValue(was.row, now.row))
+}, (was, now) => was.most === now.most && was.doors === now.doors && was.wiki === now.wiki && was.asOf === now.asOf && sameValue(was.row, now.row))
 
 interface DroppersProps {
   rows: readonly DropperRow[]
@@ -101,6 +137,8 @@ interface DroppersProps {
   cut: boolean
   /** the item's own "out of era" mark, beside the title */
   era?: JSX.Element
+  /** what players reported to the wiki, joined onto the rows; null until the data pack answers, or when it has none */
+  wiki?: { join: WikiReportsJoin; asOf: string } | null
 }
 
 /** Are there both the player's own and mobs only the wiki names? Without both, the choice between them is not drawn. */
@@ -146,7 +184,7 @@ function Choices({ rows, view, setView }: Pick<DroppersProps, 'rows' | 'view' | 
   )
 }
 
-export function ItemDroppers({ rows, view: picked, setView, doors, cut, era }: DroppersProps): JSX.Element {
+export function ItemDroppers({ rows, view: picked, setView, doors, cut, era, wiki }: DroppersProps): JSX.Element {
   // A pick kept from when there was a choice never leaves the list empty with no control to bring it back.
   const view = bothKinds(rows) ? picked : { ...picked, droppers: 'all' as const }
   const listed = useMemo(() => sortDroppers(viewDroppers(rows, view.droppers), view.sort), [rows, view.droppers, view.sort])
@@ -156,7 +194,7 @@ export function ItemDroppers({ rows, view: picked, setView, doors, cut, era }: D
       <Choices rows={rows} view={view} setView={setView} />
       {rows.length === 0 && <Nothing>{`No mob the wiki knows of, and ${cut ? 'none dropped it for you in this pick' : 'you have not seen one drop it'}.`}</Nothing>}
       {(view.mobs ? listed : listed.slice(0, ROWS_SHOWN)).map((row) => (
-        <DropperLine key={row.key} row={row} most={most} doors={doors} />
+        <DropperLine key={row.key} row={row} most={most} doors={doors} wiki={wiki?.join.byRow.get(row.key)} asOf={wiki?.asOf} />
       ))}
       <ShowAllButton
         all={view.mobs}
@@ -167,6 +205,7 @@ export function ItemDroppers({ rows, view: picked, setView, doors, cut, era }: D
         testId="item-droppers-all"
         onToggle={() => { setView({ mobs: !view.mobs }) }}
       />
+      {wiki != null && <WikiAlsoReported also={wiki.join.also} asOf={wiki.asOf} cap={ROWS_SHOWN} doors={doors} />}
     </ItemPanel>
   )
 }

@@ -1,7 +1,7 @@
 // WikiDropsSetting — Preferences > Loot to the wiki > "Show the wiki's drop numbers on mob pages"
 // (requirements/drop-db-submit.md, 2026-11-29). A network read, so it ships OFF (RULES.md rule 15):
 // on, a mob page asks the wiki's drop database about that one mob, at most once a day, and shows
-// "Wiki: 12% of 340 reported drops" beside your own per-kill figures. Nothing is sent but the mob's
+// "wiki 12%" (a share of reported drops) beside your own per-kill figures. Nothing is sent but the mob's
 // name; no sign-in is needed.
 //
 // ONE BORDER: PreferencesView wraps each item in an outlined Paper, so this renders a bare Stack.

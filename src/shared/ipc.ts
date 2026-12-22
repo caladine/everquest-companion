@@ -1291,7 +1291,7 @@ export const IPC = {
   // Arg: boolean. Returns the switch as stored.
   wikiDropsSetOn: 'wikiDrops:setOn',
   // (item: string) => ObservedItemDroppers | null (shared/observedDrops.ts): the mobs the wiki's data pack has reports
-  // of the item off, for the item page's "Reported to the wiki". Local, the committed copy; no request.
+  // of the item off, for the wiki figures on the item page's Who drops it. Local, the committed copy; no request.
   observedDropsForItem: 'observedDrops:forItem',
 
   // ---- misc pushes ----

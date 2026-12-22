@@ -35,7 +35,10 @@ import { useLootHistory } from '../loot/useLootHistory'
 import { EraChip } from '../planner/PlannerChips'
 import type { EraSubject } from '../planner/plannerData'
 import { perceivedDropRate, type SeenVariantGroup } from './seenVariants'
-import { wikiShareText, wikiShareTooltip, type WikiShare } from '@shared/wikiDrops'
+import type { WikiShare } from '@shared/wikiDrops'
+// The wiki drop database's figure, AFTER the player's own (requirements/drop-db-submit.md, 2026-11-29): `wiki 12%`, grey, a
+// share of reported loot and never a chance per kill; the hover names the zones counted. One look with the item page's.
+import { WikiShareFigure } from '../../lib/WikiShareFigure'
 
 // The Plane of Sky dataset, reused exactly as LootView reads it, so an item drilled into from a
 // mob page gets the same "Plane of Sky" badge and offline stat blob it gets from the loot table.
@@ -108,21 +111,6 @@ function SeenNote({ seen, kills }: { seen: SeenVariantGroup; kills?: number }): 
       )}{' '}
       · last {formatDate(seen.lastTs)}
     </Typography>
-  )
-}
-
-/**
- * The wiki drop database's figure, AFTER the player's own (requirements/drop-db-submit.md,
- * 2026-11-29): `Wiki: 12% of 340 reported drops`, grey, a share of reported loot and never a
- * chance per kill (shared/wikiDrops.ts). The tooltip names the zones counted.
- */
-function WikiShareNote({ share, zones }: { share: WikiShare; zones: readonly string[] }): JSX.Element {
-  return (
-    <Tooltip title={wikiShareTooltip(share, zones)}>
-      <Typography variant="caption" sx={{ color: 'text.secondary', flexShrink: 0 }} data-testid="mob-drop-wiki">
-        {wikiShareText(share)}
-      </Typography>
-    </Tooltip>
   )
 }
 
@@ -234,7 +222,7 @@ export function DropRow({
         )}
         <Box sx={{ flexGrow: 1 }} />
         {seen && <SeenNote seen={seen} kills={kills} />}
-        {wiki && <WikiShareNote share={wiki} zones={wikiZones ?? []} />}
+        {wiki && <WikiShareFigure share={wiki} zones={wikiZones ?? []} testId="mob-drop-wiki" />}
         {foldable && seen && (
           <VariantToggle count={seen.variants.length} open={open} onToggle={() => setOpen(!open)} />
         )}

@@ -12,7 +12,8 @@
  *   5. an item nobody looted and one the wiki does not know read as deliberate pages;
  *   6. the Mobs tab's dialog is the same page, and its Open in Loot goes there;
  *   7. nothing sticks out sideways at 1280 and 900 px;
- *   8. a copy looted after the export counts, live; cut to a zone, a mob that dropped it elsewhere says so, never "none".
+ *   8. a copy looted after the export counts, live; cut to a zone, a mob that dropped it elsewhere says so, never "none";
+ *   9. what players reported to the wiki is on the same rows ("wiki N%"), the other mobs one folded line, as on the mob page.
  *
  * Run: `npm run test:e2e -- item-page`. EQ_E2E_SHOTS=<dir> keeps pictures.
  */
@@ -135,26 +136,40 @@ async function droppers(page: Page): Promise<void> {
 }
 
 /**
- * Reported to the wiki (owner, 2026-12-22; shared/observedDrops.ts): the data pack's copy of the drop database, beside
- * Who drops it, worded as a share of reported loot; a mob there opens its page, which shows the pack's figures dated
- * while live drop numbers are off (their default). Counts come from the committed pack, so only their shape is pinned.
+ * What players reported to the wiki (owner, 2026-12-22; Q41 the same day: one list, "looking clean"; shared/observedDrops.ts):
+ * the data pack's copy of the drop database rides on Who drops it, "wiki N%" beside a row's own figure, and the mobs no
+ * row names fold into one line at its end; a mob there opens its page, which lays its own wiki figures out the same way and
+ * shows the pack's, dated, while live drop numbers are off (their default). Counts come from the committed pack, so only
+ * their shape is pinned.
  */
 async function wikiReports(page: Page): Promise<void> {
-  const panel = id('item-wiki-reports')
-  const rows = await settle(() => textsOf(page, `${panel} ${id('item-wiki-report')}`), (r) => r.length === 8, { timeoutMs: 15_000 })
-  check('the pack lists eight mobs it has reports of the gem off', rows.length === 8, String(rows.length))
-  check('…each as a share of reported drops, never a chance per kill', rows.every((r) => /Wiki: (<0\.1|[\d.]+)% of [\d,]+ reported drops/.test(r)), rows[0])
-  const head = await textOf(page, panel)
-  check('…dated by the pack, the rest behind "Show all"', /as of its data pack of \w{3} \d{1,2}, \d{4}/.test(head) && /^Show all \d+ mobs$/.test(await textOf(page, id('item-wiki-reports-all'))), head.slice(0, 200))
-  await page.locator(`${panel} ${id('item-wiki-report')} [role="button"]`).first().click({ timeout: 15_000 })
+  const share = /^wiki (<0\.1|[\d.]+)%$/
+  const figs = await settle(() => textsOf(page, `${ROW} ${id('item-dropper-wiki')}`), (r) => r.length > 0, { timeoutMs: 15_000 })
+  check("players' reports to the wiki ride on the list's own rows, each \"wiki N%\"", figs.length > 0 && figs.every((f) => share.test(f)), figs.join(' | '))
+  check('…and no second list of them', (await countOf(page, id('item-wiki-reports'))) === 0)
+  const zones = await textsOf(page, id('item-dropper-where'))
+  check('a row names at most three zones, the rest "+N more"', zones.length > 0 && zones.every((z) => z.split(',').length <= 3), zones.find((z) => z.split(',').length > 3))
+  const fold = await textOf(page, id('item-wiki-also-open'))
+  check('the mobs no row names are one folded line at the end', /^Also reported to the wiki: \d+ mobs?$/.test(fold) && (await countOf(page, id('item-wiki-also-row'))) === 0, fold)
+  await page.click(id('item-wiki-also-open'))
+  const also = await settle(() => textsOf(page, id('item-wiki-also-row')), (r) => r.length > 0, { timeoutMs: 5_000 })
+  check('…which opens on at most eight, each with its figure', also.length > 0 && also.length <= 8 && also.every((r) => / wiki (<0\.1|[\d.]+)%$/.test(r)), also[0])
+  await page.locator(`${id('item-wiki-also-row')} [role="button"]`).first().click({ timeout: 15_000 })
   check('a reported mob opens its page', await there(page, id('mobs-back')))
   const pack = await settle(() => textOf(page, id('mob-wiki-drops-pack')), (t) => t !== '', { timeoutMs: 15_000 })
   check("…which shows the pack's figures, dated, with live numbers off", /^Wiki drop database, its copy in the data pack of \w{3} \d{1,2}, \d{4}: [\d,]+ reported drops/.test(pack) && (await textOf(page, id('mob-wiki-drops-off'))).startsWith('Live numbers are off.'), pack)
-  check('…and a figure on its drop rows', (await countOf(page, id('mob-drop-wiki'))) > 0)
-  // Its "Reported to the wiki" rows fold their spell scrolls into one row, shut (owner Q30, 2026-12-22).
-  const only = await textOf(page, id('mob-wiki-only'))
-  check('…whose "Reported to the wiki" rows show no spell scroll loose (they fold into "Spell scrolls (N)")', !/(^|\s)(Spell|Song): /.test(only), only.slice(0, 160))
-  if ((await countOf(page, id('mob-wiki-only-scrolls'))) === 0) note('the mob the gem opened has no scroll in its wiki-only rows: the fold itself is not drawn here')
+  check('…naming at most three zones', !/ in ([^,]+, ){3}[^,]+/.test(pack.replace(/ \+\d+ more.*$/, '')), pack)
+  const rowFigs = await textsOf(page, id('mob-drop-wiki'))
+  check('…and a "wiki N%" on its drop rows', rowFigs.length > 0 && rowFigs.every((f) => share.test(f)), rowFigs[0])
+  // Its other items fold into one line too; open, their spell scrolls fold into one row (owner Q30, 2026-12-22).
+  if ((await countOf(page, id('mob-wiki-also-open'))) === 0) note('the mob the gem opened has no item only the wiki database reports')
+  else {
+    check('its items only the wiki database reports are one folded line', /^Also reported to the wiki: \d+ items?$/.test(await textOf(page, id('mob-wiki-also-open'))))
+    await page.click(id('mob-wiki-also-open'))
+    const only = await settle(() => textOf(page, id('mob-wiki-only')), (t) => t.includes('wiki '), { timeoutMs: 5_000 })
+    check('…whose rows show no spell scroll loose (they fold into "Spell scrolls (N)")', !/(^|\s)(Spell|Song): /.test(only), only.slice(0, 160))
+    if ((await countOf(page, id('mob-wiki-only-scrolls'))) === 0) note('the mob the gem opened has no scroll in its wiki-only rows: the fold itself is not drawn here')
+  }
   await page.keyboard.press('Alt+ArrowLeft')
   await there(page, id('loot-detail-title'))
   check('…and Back returns to the item', (await textOf(page, id('loot-detail-title'))) === GEM)

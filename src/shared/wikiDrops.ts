@@ -8,7 +8,8 @@
 // unknown apart; server and tier merged). `reports` is this item's report count, `totalReports`
 // every eligible report for the same zone/NPC/instance. Their ratio (`reportShare`) is a SHARE OF
 // REPORTED LOOT, not a chance per kill: kills feed no public number, and a corpse with three items
-// is three reports. The screen says so in its words ("Wiki: 12% of 340 reported drops").
+// is three reports. The screen says so: "wiki 12%" small beside the page's own figure, the hover "12% of 340 loot
+// reports off this mob to the wiki (41 of this item) ...; a share of reported loot, not a chance per kill".
 //
 // THE NPC FILTER IS EXACT and the wiki stores the name with its first letter upper-cased
 // (`titleClaim`: underscores to spaces, runs of space folded, first letter upper), so the log's
@@ -27,7 +28,7 @@
 // copy (`WikiDropsPack`, dated by the pack's build): the same rows, the same fold, each share stamped `asOf`.
 
 import { itemTierKey } from './itemStats'
-import { zoneKey } from './zones'
+import { zoneKey, zonePlaceNames } from './zones'
 
 /** One public drop-database entry, the fields the app uses. */
 export interface WikiDropRow {
@@ -172,9 +173,10 @@ export function formatShare(reports: number, total: number): string {
   return `${pct.toFixed(1)}%`
 }
 
-/** The row's words: `Wiki: 12% of 340 reported drops`. Never a per-kill claim. */
+/** The row's words, small beside the page's own figure: `wiki 12%` (owner Q41, 2026-12-22: the item page "looking
+ *  clean"). What it is a share of is the tooltip's (`wikiShareTooltip`); never a per-kill claim. */
 export function wikiShareText(s: Pick<WikiShare, 'reports' | 'total'>): string {
-  return `Wiki: ${formatShare(s.reports, s.total)} of ${s.total.toLocaleString('en-US')} reported drops`
+  return `wiki ${formatShare(s.reports, s.total)}`
 }
 
 /** A pack's build time as the screen dates it: `Dec 21, 2026` (UTC, so every machine reads the same day). */
@@ -183,15 +185,16 @@ export function wikiPackDate(builtAt: string): string {
   return Number.isNaN(t) ? builtAt : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
-/** The tooltip under it: what was counted, and what it is not; a pack figure says which pack. */
+/** The tooltip under it: what was counted, where (each place once), and what it is not; a pack figure says which pack. */
 export function wikiShareTooltip(s: Pick<WikiShare, 'reports' | 'total' | 'asOf'>, zones: readonly string[]): string {
-  const where = zones.length > 0 ? ` in ${zones.join(', ')}` : ''
-  const copy = s.asOf === undefined ? '' : ` (the copy in the wiki's data pack of ${wikiPackDate(s.asOf)})`
-  return `${s.reports.toLocaleString('en-US')} of ${s.total.toLocaleString('en-US')} loot reports off this mob${where} in the wiki's drop database${copy} - a share of reported loot, not a chance per kill`
+  const places = zonePlaceNames(zones)
+  const where = places.length > 0 ? ` in ${places.join(', ')}` : ''
+  const copy = s.asOf === undefined ? '' : `, data pack of ${wikiPackDate(s.asOf)}`
+  return `${formatShare(s.reports, s.total)} of ${s.total.toLocaleString('en-US')} loot reports off this mob to the wiki (${s.reports.toLocaleString('en-US')} of this item)${where}${copy}; a share of reported loot, not a chance per kill`
 }
 
 /** The wiki's items the mob page's other sections do not list (`listed`, counting keys), most reported first: the
- *  "Reported to the wiki" rows, before their spell scrolls fold (owner Q30, 2026-12-22). */
+ *  "Also reported to the wiki" rows, before their spell scrolls fold (owner Q30, 2026-12-22). */
 export function wikiOnlyShares(shares: WikiDropShares, listed: ReadonlySet<string>): WikiShare[] {
   return shares.items.filter((s) => !listed.has(s.key))
 }

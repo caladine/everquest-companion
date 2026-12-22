@@ -8,12 +8,12 @@
 
 import { useMemo, useState, type JSX, type ReactNode } from 'react'
 import { Box, Collapse, Stack, Typography } from '@mui/material'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import type { ClassAbbr } from '@shared/classCombo'
 import { scrollLevelText, scrollOtherLevels, scrollSummary, spellLevelIndex, splitSpellScrolls, type LootScroll, type ScrollSplit } from '@shared/lootScrolls'
 import type { SpellClassLevel } from '@shared/spellLevels'
 import { useLevelUnlocks } from '../features/leveling/useLevelUnlocks'
 import { useCurrentClasses } from '../features/profiles/ClassComboData'
+import { FoldToggle } from './FoldToggle'
 
 export interface ScrollLookup {
   levelsOf: (spell: string) => readonly SpellClassLevel[] | undefined
@@ -79,24 +79,7 @@ export function SpellScrollsFold<T>({
   }
   return (
     <Box data-testid={testId}>
-      <Stack
-        direction="row"
-        role="button"
-        tabIndex={0}
-        aria-expanded={open}
-        onClick={toggle}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') toggle()
-        }}
-        data-testid={`${testId}-toggle`}
-        sx={{ px, alignItems: 'center', display: 'inline-flex', cursor: 'pointer', color: 'text.secondary', '&:hover': { color: 'primary.main' } }}
-      >
-        <Typography variant="caption">
-          {`Spell scrolls (${String(n)})`}
-          {summary !== '' && ` · ${summary}`}
-        </Typography>
-        <ExpandMoreIcon fontSize="inherit" sx={{ transition: 'transform 120ms', transform: open ? 'rotate(180deg)' : undefined }} />
-      </Stack>
+      <FoldToggle label={`Spell scrolls (${String(n)})${summary === '' ? '' : ` · ${summary}`}`} open={open} onToggle={toggle} testId={`${testId}-toggle`} px={px} />
       <Collapse in={open} unmountOnExit>
         <Box sx={{ px }}>
           {split.mine.map((s) => (

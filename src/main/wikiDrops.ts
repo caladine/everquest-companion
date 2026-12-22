@@ -1,4 +1,4 @@
-// wikiDrops.ts — the drop-database read behind the mob page's "Wiki: 12% of 340 reported drops"
+// wikiDrops.ts — the drop-database read behind the mob page's "wiki 12%" (a share of reported drops)
 // (owner, 2026-11-29: "sure we can consume that data, just as long as we don't lose value";
 // requirements/drop-db-submit.md, wiki-traffic.md). Electron-free: the IPC module (ipc/wikiDrops.ts)
 // hands it the cache file, the switch and a wiki client.

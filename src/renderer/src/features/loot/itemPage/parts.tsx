@@ -2,15 +2,16 @@
 // the panel, the links by what they name, and the two small marks. Every name is the app's own link (`CellLink`), plain
 // text where the host gave no door (the item dialog on the Mobs tab) or the app knows no page for it.
 
-import type { JSX, ReactNode } from 'react'
+import { useMemo, type JSX, type ReactNode } from 'react'
 import { Box, Paper, Stack, Typography } from '@mui/material'
 import type { ZoneShort } from '@shared/maps'
-import { zoneShortName } from '@shared/zones'
+import { zonePlaceNames, zoneShortName } from '@shared/zones'
 import { CellLink } from '../../../lib/CellLink'
 import { ItemIcon } from '../../../lib/ItemIcon'
 import { EQ_ITEM_COLORS } from '../../../lib/ItemWindow'
 import { catalogMob } from '../../../lib/itemSources'
 import { KnownItemTooltip } from '../../../lib/KnownItemTooltip'
+import { MoreNames } from '../../../lib/MoreNames'
 import { pillStyle } from '../../../lib/PlaceChips'
 import { dropMobTarget, dropZoneTarget } from '../../gear/dropLinks'
 import type { MapFocus } from '../../maps/mapFocus'
@@ -87,15 +88,22 @@ export function ZoneName({ zone, doors }: { zone: string; doors: ItemPageDoors }
   return <CellLink text={zone} onOpen={() => { open(stem) }} />
 }
 
-export function ZoneNames({ zones, doors }: { zones: readonly string[]; doors: ItemPageDoors }): JSX.Element {
+/** Zones a row names before " +N more" (owner Q41, 2026-12-22). */
+export const ZONES_SHOWN = 3
+
+/** A row's zones: each place once (`The Greater Faydark` and `Greater Faydark`, a refined or awakened copy under its base
+ *  zone; shared/zones.ts `zonePlaceNames`), the first three as links, the rest " +N more" with every one on hover. */
+export function ZoneNames({ zones, doors, cap = ZONES_SHOWN }: { zones: readonly string[]; doors: ItemPageDoors; cap?: number }): JSX.Element {
+  const places = useMemo(() => zonePlaceNames(zones), [zones])
   return (
     <>
-      {zones.map((zone, i) => (
+      {places.slice(0, cap).map((zone, i) => (
         <span key={zone}>
           {i > 0 && ', '}
           <ZoneName zone={zone} doors={doors} />
         </span>
       ))}
+      <MoreNames names={places} shown={Math.min(cap, places.length)} />
     </>
   )
 }

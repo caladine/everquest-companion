@@ -22,7 +22,7 @@ export function observedDropsPack(names: readonly string[], zone: string | undef
 const ITEM_NAME_MAX = 256
 
 /**
- * The item page's "Reported to the wiki" (shared/observedDrops.ts `observedItemDroppers`): the mobs the pack's copy has
+ * The item page's wiki figures on Who drops it (shared/observedDrops.ts `observedItemDroppers`): the mobs the pack's copy has
  * reports of `item` off, with the pack's date; null when none, or when `item` is no usable name (it comes from a
  * renderer). `file` for tests.
  */

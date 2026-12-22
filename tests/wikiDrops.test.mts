@@ -222,14 +222,16 @@ test("THE PAGE'S ZONE PICKS THE ROWS; variants fold; the share is over all loot 
   assert.equal(wikiDropShares([], 'Blackburrow').total, 0)
 })
 
-test('THE WORDS SAY SHARE OF REPORTED DROPS, NEVER PER KILL', () => {
-  assert.equal(wikiShareText({ reports: 41, total: 340 }), 'Wiki: 12% of 340 reported drops')
-  assert.equal(wikiShareText({ reports: 3, total: 1200 }), 'Wiki: 0.3% of 1,200 reported drops')
+test('THE WORDS: "wiki 12%" ON THE ROW, THE HOVER SAYS A SHARE OF REPORTED DROPS, NEVER PER KILL', () => {
+  assert.equal(wikiShareText({ reports: 41, total: 340 }), 'wiki 12%')
+  assert.equal(wikiShareText({ reports: 3, total: 1200 }), 'wiki 0.3%')
   assert.equal(formatShare(1, 2000), '<0.1%')
   assert.equal(formatShare(1, 40), '2.5%')
   assert.equal(formatShare(0, 0), '0%')
   const tip = wikiShareTooltip({ reports: 41, total: 340 }, ['Blackburrow'])
-  assert.match(tip, /41 of 340 loot reports off this mob in Blackburrow/)
-  assert.match(tip, /not a chance per kill/)
+  assert.equal(tip, '12% of 340 loot reports off this mob to the wiki (41 of this item) in Blackburrow; a share of reported loot, not a chance per kill')
   assert.doesNotMatch(wikiShareText({ reports: 41, total: 340 }), /per kill/)
+  // Each place once, in the given order: an article, a refined copy and an awakened one fold onto the zone.
+  const zones = ['The Greater Faydark', 'Lake Nerius 4 (Refined)', 'Greater Faydark', 'Lake Nerius', 'Everfrost Peaks 1 (Awakened)']
+  assert.match(wikiShareTooltip({ reports: 1, total: 2, asOf: '2026-12-21T05:00:00Z' }, zones), / in The Greater Faydark, Lake Nerius, Everfrost Peaks, data pack of Dec 21, 2026; /)
 })

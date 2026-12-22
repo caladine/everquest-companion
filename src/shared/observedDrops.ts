@@ -8,7 +8,7 @@
 // and instance (normal / raid / unknown), each with `totalReports` and each item's `reports`: the same fields the mob
 // page's live `action=eqldrops` read gives (shared/wikiDrops.ts), and in the pack `totalReports` is exactly the sum of
 // the scope's item reports (measured 2026-12-22: 9,761 of 9,761 scopes). So the figure is a SHARE OF REPORTED LOOT,
-// never a chance per kill, and the screen words it as the live read does ("Wiki: 12% of 340 reported drops"). The mob
+// never a chance per kill, and the screen words it as the live read does ("wiki 12%", its hover saying of what). The mob
 // page shows the pack's copy, dated, while the live read is off or unreachable, and the live answer when it has one.
 //
 // THE FILE IS SMALL ON PURPOSE (2.5 MB as plain rows, 0.9 MB here; 2026-12-21 pack): zones and items are lists the scopes point into,
@@ -81,7 +81,7 @@ export interface ObservedItemDropper {
   reports: number
   /** every loot report off this mob, every zone and instance: the share's denominator */
   total: number
-  /** the zones it was reported dropping this item in, as the database names them */
+  /** the zones it was reported dropping this item in, as the database names them, most reports of it first */
   zones: string[]
 }
 
@@ -107,7 +107,9 @@ export function observedItemDroppers(file: ObservedDropsFile, item: string): Obs
     const total = scopes.reduce((n, sc) => n + sc[2], 0)
     const hits = scopes.flatMap((sc) => scopeItems(sc).filter(([i, n]) => wanted.has(i) && n > 0).map(([, n]) => [file.zones[sc[0]], n] as const))
     const reports = hits.reduce((n, [, r]) => n + r, 0)
-    const zones = [...new Set(hits.map(([zone]) => zone).filter((zone): zone is string => zone !== undefined))]
+    const byZone = new Map<string, number>()
+    for (const [zone, n] of hits) if (zone !== undefined) byZone.set(zone, (byZone.get(zone) ?? 0) + n)
+    const zones = [...byZone].sort((a, b) => b[1] - a[1]).map(([zone]) => zone)
     if (reports > 0 && total >= reports) out.push({ npc, reports, total, zones })
   }
   return out.sort((a, b) => b.reports - a.reports || a.npc.localeCompare(b.npc))

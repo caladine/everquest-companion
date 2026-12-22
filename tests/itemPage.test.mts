@@ -2,7 +2,7 @@
 // the wiki's, the zones the wiki adds, quests with later expansions last, and where the held copies are.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { heldLines, itemDroppers, heldSlots, heldTotal, unseenStorages, zoneCount, itemQuests, laterQuest, lootBins, lootedNote, mobCount, mostSeen, otherZones, sortDroppers, viewDroppers, type DropperFacts } from '../src/shared/itemPage'
+import { heldLines, itemDroppers, heldSlots, heldTotal, unseenStorages, zoneCount, itemQuests, laterQuest, lootBins, lootedNote, mobCount, mostSeen, otherZones, sortDroppers, viewDroppers, wikiReportsByMob, wikiReportsJoin, type DropperFacts } from '../src/shared/itemPage'
 import type { ItemSource } from '../src/shared/itemSources'
 import { dropChance, killsThatCount } from '../src/shared/moteDropTiers'
 import { rankedDrops, rankedSellers, sellerName } from '../src/shared/planner/sourceText'
@@ -66,6 +66,23 @@ test('cut to a time or a zone, a mob that dropped it outside the cut never reads
   const rows = sortDroppers(itemDroppers(facts(inside, pages, { 'a test ghoul': 308, 'a test bat': 4, 'a test orc': 2 }, { record })), 'drops')
   assert.deepEqual(rows.map((r) => [r.name, r.seen, r.outside, r.kills]), [['a test rat', 1, undefined, undefined], ['a test ghoul', 0, true, undefined], ['a test bat', 0, undefined, 4], ['a test orc', 0, undefined, 2]])
   assert.deepEqual(viewDroppers(rows, 'wiki').map((r) => r.name), ['a test bat', 'a test orc'])
+})
+
+test("players' reports to the wiki: one mob whatever the database's case, onto every row of its name, the rest folded apart", () => {
+  const rows = itemDroppers(facts(loot('a decaying skeleton', 'Lake Nerius 4 (Refined)', 2), [page('a skeleton', ['Befallen'])]))
+  const byMob = wikiReportsByMob([
+    { npc: 'A Decaying Skeleton', reports: 70, total: 100, zones: ['The Greater Faydark', 'Lake Nerius 4 (Refined)'] },
+    { npc: 'A decaying skeleton', reports: 20, total: 50, zones: ['Greater Faydark', 'Everfrost Peaks 1 (Awakened)'] },
+    { npc: 'A skeleton', reports: 5, total: 10, zones: [] },
+    { npc: 'Burynai Excavator', reports: 1, total: 40, zones: ["Kurn's Tower"] },
+    { npc: 'A cracked skeleton', reports: 3, total: 9, zones: ['Befallen'] }
+  ])
+  const join = wikiReportsJoin(rows, byMob)
+  const seen = rows.find((r) => r.seen > 0)
+  assert.ok(seen)
+  assert.deepEqual(join.byRow.get(seen.key), { npc: 'a decaying skeleton', reports: 90, total: 150, zones: ['The Greater Faydark', 'Lake Nerius', 'Everfrost Peaks'] })
+  assert.equal(join.byRow.get(rows.find((r) => r.name === 'a skeleton')?.key ?? '')?.reports, 5)
+  assert.deepEqual(join.also.map((d) => d.npc), ['a cracked skeleton', 'Burynai Excavator'])
 })
 
 test('the Reward Chest and a line with no name are rows, never mobs', () => {

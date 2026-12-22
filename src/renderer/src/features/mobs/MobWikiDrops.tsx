@@ -1,9 +1,11 @@
 // MobWikiDrops — the wiki drop database's numbers on the mob page, NEXT TO the page's own per-kill
 // figures (owner, 2026-11-29: "sure we can consume that data, just as long as we don't lose value";
 // requirements/drop-db-submit.md). The player's own "seen by you · N% per kill" stays the headline;
-// the wiki's figure follows it in grey and says what it is: "Wiki: 12% of 340 reported drops", a
-// share of reported loot, never a chance per kill (shared/wikiDrops.ts). Main reads, caches and folds
-// the figures; this file only renders them.
+// the wiki's figure follows it, small and grey, "wiki 12%", its hover saying what it is: a share of
+// reported loot, never a chance per kill (shared/wikiDrops.ts). Main reads, caches and folds the
+// figures; this file only renders them. Laid out as the Loot item page lays its wiki figures (owner
+// Q41, 2026-12-22): at most three zones then "+N more", and the items no other section lists folded
+// into one line, "Also reported to the wiki: N items".
 //
 // Asked only while the player's switch is on (Preferences > Loot to the wiki; off by default). Off,
 // the page says so in one line with a "Show them" link that turns the switch on: the player's click.
@@ -11,10 +13,16 @@
 // figures as of the pack's build, dated in the caption and each row's tooltip; no request.
 
 import { type JSX, useEffect, useMemo, useState } from 'react'
-import { Box, Divider, Typography } from '@mui/material'
+import { Box, Collapse, Divider, Typography } from '@mui/material'
 import { wikiOnlyShares, wikiPackDate, type WikiDropShares, type WikiDropsReply, type WikiShare } from '@shared/wikiDrops'
+import { zonePlaceNames } from '@shared/zones'
+import { ShowAllButton } from '../../components/ShowAllButton'
+import { FoldToggle } from '../../lib/FoldToggle'
+import { MoreNames } from '../../lib/MoreNames'
 import { SpellScrollsFold, useScrollSplit } from '../../lib/SpellScrollsFold'
 import { Tooltip } from '../../lib/Tooltip'
+import { ROWS_SHOWN } from '../loot/itemPage/ItemDroppers'
+import { ZONES_SHOWN } from '../loot/itemPage/parts'
 import { DropRow, type OpenItem } from './MobDropRow'
 
 /** The figures as the drop rows look them up: by counting key, with the zones they counted. */
@@ -85,15 +93,23 @@ function viewOf(reply: WikiDropsReply | null): WikiView | null {
 
 const quiet = { color: 'text.disabled', display: 'block', mb: 0.5 } as const
 
-function zonesText(s: WikiDropShares): string {
-  const named = s.zones.length > 0 ? ` in ${s.zones.join(', ')}` : ''
-  const more = s.otherZones > 0 ? ` (+${s.otherZones} other zone${s.otherZones === 1 ? '' : 's'})` : ''
-  return named + more
+/** Where the counted reports came from: each place once, three of them, " +N more" with every one on hover. */
+function ZonesText({ shares }: { shares: WikiDropShares }): JSX.Element {
+  const places = useMemo(() => zonePlaceNames(shares.zones), [shares.zones])
+  const shown = places.slice(0, ZONES_SHOWN)
+  const other = shares.otherZones
+  return (
+    <>
+      {shown.length > 0 && ` in ${shown.join(', ')}`}
+      <MoreNames names={places} shown={shown.length} testId="mob-wiki-drops-zones-more" />
+      {other > 0 && ` (+${String(other)} other zone${other === 1 ? '' : 's'})`}
+    </>
+  )
 }
 
 /** The data pack's total, dated: what the page shows while the live read is off or unreachable. */
 function packTotal(view: WikiView): string {
-  return `Wiki drop database, its copy in the data pack of ${wikiPackDate(view.asOf ?? '')}: ${view.shares.total.toLocaleString('en-US')} reported drops${zonesText(view.shares)}`
+  return `Wiki drop database, its copy in the data pack of ${wikiPackDate(view.asOf ?? '')}: ${view.shares.total.toLocaleString('en-US')} reported drops`
 }
 
 const PACK_TIP = "Loot every player sent to the wiki, counted per drop, as the wiki's data pack carried it (it ships with the app; no request): a share of reported loot, not a chance per kill"
@@ -102,11 +118,12 @@ const PACK_TIP = "Loot every player sent to the wiki, counted per drop, as the w
 function PackLine({ view }: { view: WikiView | null }): JSX.Element | null {
   if (view?.asOf === undefined || view.shares.total === 0) return null
   return (
-    <Tooltip title={PACK_TIP}>
-      <Typography variant="caption" sx={{ ...quiet, color: 'text.secondary', mb: 0 }} data-testid="mob-wiki-drops-pack">
-        {packTotal(view)}
-      </Typography>
-    </Tooltip>
+    <Typography variant="caption" sx={{ ...quiet, color: 'text.secondary', mb: 0 }} data-testid="mob-wiki-drops-pack">
+      <Tooltip title={PACK_TIP}>
+        <span>{packTotal(view)}</span>
+      </Tooltip>
+      <ZonesText shares={view.shares} />
+    </Typography>
   )
 }
 
@@ -155,17 +172,19 @@ export function WikiDropsCaption({ state }: { state: WikiDropsState }): JSX.Elem
     return <Typography variant="caption" sx={quiet}>The wiki&apos;s drop database has no loot reported off this mob yet.</Typography>
   }
   return (
-    <Tooltip title="Loot every player sent to the wiki, counted per drop: a share of reported loot, not a chance per kill">
-      <Typography variant="caption" sx={{ ...quiet, color: 'text.secondary' }} data-testid="mob-wiki-drops-total">
-        Wiki drop database: {view.shares.total.toLocaleString('en-US')} reported drops{zonesText(view.shares)}
-      </Typography>
-    </Tooltip>
+    <Typography variant="caption" sx={{ ...quiet, color: 'text.secondary' }} data-testid="mob-wiki-drops-total">
+      <Tooltip title="Loot every player sent to the wiki, counted per drop: a share of reported loot, not a chance per kill">
+        <span>Wiki drop database: {view.shares.total.toLocaleString('en-US')} reported drops</span>
+      </Tooltip>
+      <ZonesText shares={view.shares} />
+    </Typography>
   )
 }
 
-/** Items the wiki's database has for this mob that neither its page nor your history lists. Its spell scrolls fold
- *  into one row by the level your classes learn them, as the Drops table's do (owner Q30, 2026-12-22: "Go with your
- *  recommendations for as many as you can"). */
+/** Items the wiki's database has for this mob that neither its page nor your history lists: one folded line, "Also
+ *  reported to the wiki: N items" (owner Q41, 2026-12-22, as the item page folds its mobs); open, eight then "Show all
+ *  N", and the spell scrolls in one row by the level your classes learn them, as the Drops table's do (owner Q30,
+ *  2026-12-22: "Go with your recommendations for as many as you can"). */
 export function WikiOnlySection({
   view,
   listed,
@@ -179,20 +198,30 @@ export function WikiOnlySection({
   // Main sends every item, most reported first; the ones the sections above show are skipped here.
   const unlisted = useMemo(() => (view === null ? [] : wikiOnlyShares(view.shares, listed)), [view, listed])
   const scrolls = useScrollSplit(unlisted, (s) => s.item)
+  const [open, setOpen] = useState(false)
+  const [all, setAll] = useState(false)
   if (view === null || unlisted.length === 0) return null
   const row = (s: WikiShare): JSX.Element => <DropRow key={s.key} item={s.item} wiki={s} wikiZones={view.shares.zones} onOpenItem={onOpenItem} />
+  const n = unlisted.length
+  const rest = scrolls.rest
   return (
     <>
       <Divider sx={{ my: 1.5 }} />
-      <Typography variant="subtitle2" gutterBottom>
-        Reported to the wiki{' '}
-        <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>
-          (not on the wiki page or in your loot)
-        </Typography>
-      </Typography>
       <Box sx={{ mb: 2 }} data-testid="mob-wiki-only">
-        {scrolls.rest.map(row)}
-        <SpellScrollsFold split={scrolls} testId="mob-wiki-only-scrolls" rowKey={(s) => s.key} renderRow={row} />
+        <FoldToggle
+          label={`Also reported to the wiki: ${String(n)} ${n === 1 ? 'item' : 'items'}`}
+          title="Items players sent to the wiki's drop database off this mob that its wiki page and your loot do not list"
+          open={open}
+          onToggle={() => { setOpen(!open) }}
+          testId="mob-wiki-also-open"
+        />
+        <Collapse in={open} unmountOnExit>
+          <Box sx={{ pt: 0.5 }}>
+            {(all ? rest : rest.slice(0, ROWS_SHOWN)).map(row)}
+            <ShowAllButton all={all} total={rest.length} cap={ROWS_SHOWN} noun="items" less="Show fewer" testId="mob-wiki-only-all" onToggle={() => { setAll(!all) }} />
+            <SpellScrollsFold split={scrolls} testId="mob-wiki-only-scrolls" rowKey={(s) => s.key} renderRow={row} />
+          </Box>
+        </Collapse>
       </Box>
     </>
   )
