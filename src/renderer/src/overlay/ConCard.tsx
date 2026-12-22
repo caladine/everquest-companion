@@ -237,15 +237,6 @@ function KillHits({ payload }: { payload: ConCardPayload }): JSX.Element {
 }
 
 /**
- * ONE AXIS CHIP: colour, word, tag — and, underneath in smaller type, the estimate and its interval.
- * The number NEVER appears without its interval and its count, which is JOS-382's rule and the
- * difference between "nuke cold" and "we have no idea yet".
- *
- * Every chip that reaches here has an answer: `notableChips` is the only source of them and it
- * keeps nothing else, so there is no empty branch to draw. A chip with ONE observation still
- * reports in full, as `likely resistant · 1 of 1 resisted` (owner, 2026-12-13, option B).
- */
-/**
  * NEEDED FROM THIS MOB (2026-12-22, shared/conNeeds.ts): one quiet line naming a drop a plan of yours still
  * needs, only when there is one. The rest is behind a hover (or focus): the line opens in place to one row
  * per item. Not a `title` (this bundle draws no tooltips, see CON_CARD_OPEN_HINT).
@@ -278,6 +269,15 @@ function Needs({ payload }: { payload: ConCardPayload }): JSX.Element | null {
   )
 }
 
+/**
+ * ONE AXIS CHIP: colour, word, tag — and, underneath in smaller type, the estimate and its interval.
+ * The number NEVER appears without its interval and its count, which is JOS-382's rule and the
+ * difference between "nuke cold" and "we have no idea yet".
+ *
+ * Every chip that reaches here has an answer: `notableChips` is the only source of them and it
+ * keeps nothing else, so there is no empty branch to draw. A chip with ONE observation still
+ * reports in full, as `likely resistant · 1 of 1 resisted` (owner, 2026-12-13, option B).
+ */
 function Chip({ chip }: { chip: ConCardNotableChip }): JSX.Element {
   const color = RESIST_AXIS_COLORS[chip.axis]
   return (
