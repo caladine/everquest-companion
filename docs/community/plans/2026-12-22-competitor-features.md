@@ -178,3 +178,18 @@ Queue item 3: test each against our app, fix what we have, mark the result here.
 | 23 | Zone or instance names at D1 or higher difficulty | tested, OK (existing tests): the game writes difficulty as `Zone N (Adjective)`; no `D1` line exists |
 | 24 | Window positions or settings reset after an update | tested, OK (existing tests): settings and window bounds live in a folder no version changes; a newer store is never rewritten |
 | 25 | Antivirus flags on the unsigned exe (code signing waits on the owner's Azure secrets) | can't test in code: signing is wired and waits on the six Azure secrets (RELEASING.md) |
+
+## Later answers (2026-12-22)
+
+- Q42, Best in slot donor suggestions: dropped (owner: "hmm, sure drop it"). The maths showed a
+  weapon's own exaltation is its best damage donor whenever it is the best-ratio weapon you can wield;
+  mixing donors is a small stats or dual-wield case. The Donor picker and item window still show any
+  donor's numbers.
+- Q23, two live pets with the same name: approved (owner: "uh sure"); built on its own branch.
+- Q41, the item page's wiki drops folded into "who drops it": approved (owner: "sure as long as we
+  can get it looking clean"); built on its own branch with before/after screenshots.
+- Testing gap found by the owner (2026-12-22): picking an archived fight in the Combat history did
+  nothing (fight ids from the log archive, `arch:<segment>:e<n>`, failed the fight-selection check;
+  fixed in c7fa6ffe5). No test log had an archive, so no test picked an archived fight. Queued: add a
+  log archive to the standard e2e setup so every screen that reads archived logs (Combat history,
+  Loot, Mobs, Leveling) is tested with archived data.
