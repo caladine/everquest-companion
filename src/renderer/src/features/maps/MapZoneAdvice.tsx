@@ -26,6 +26,7 @@ import { useStatedLevel } from '../leveling/useStatedLevel'
 import { useWishlist } from '../wishlist/useWishlist'
 import MapZoneAdviceBar, { DEFAULT_QUERY, type AdviceQuery } from './MapZoneAdviceBar'
 import MapZoneLevelTable, { DOT_STYLE, Dot } from './MapZoneLevelTable'
+import MapWhereNext from './MapWhereNext'
 import { useEraView } from '../../lib/useEraFilter'
 import { wishedByZone } from './zoneBands'
 
@@ -113,12 +114,21 @@ export default function MapZoneAdvice({ onPick, onOpenGuide }: { onPick?: (zone:
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `met` keys the era rules zoneHuntable reads
   }, [level, query.goal, query.search, era, wished, met])
 
+  // "Where next" (queue item 9) follows the Experience order whatever the goal, and no search
+  const expRows = useMemo(() => {
+    if (!Number.isFinite(level) || level <= 0) return []
+    const rows = query.goal === 'exp' && query.search === '' ? result.rows : rankLevelTable(ZONE_LEVEL_TABLE, level, 'exp', { huntable: (z) => zoneHuntable(z, level, era), wished, search: '' }).rows
+    return rows.map((r) => ({ zone: r.z.zone, lo: r.lo, hi: r.hi, open: r.open, src: r.src }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `met` keys the era rules zoneHuntable reads
+  }, [level, query.goal, query.search, result.rows, era, wished, met])
+
   const leftOut = [...result.leftOut].filter(([why]) => !(query.goal === 'wish' && why === 'noWish'))
   const leftN = leftOut.reduce((a, [, z]) => a + z.length, 0)
   return (
     <Paper variant="outlined" data-testid="zone-advice" sx={{ p: 1, display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 }}>
       <GuideButton onOpen={onOpenGuide} />
       <MapZoneAdviceBar query={query} onChange={setQuery} count={result.rows.length} levelCap={levelCapNow()} />
+      <MapWhereNext level={level} cap={levelCapNow()} wiki={expRows} onPick={onPick} />
       <Key />
       {result.rows.length === 0 ? (
         <Typography variant="body2" data-testid="zone-advice-empty" sx={{ color: 'text.disabled', p: 2 }}>

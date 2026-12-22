@@ -43,6 +43,9 @@ export function Dot({ fit, derived, title }: { fit: LevelDot; derived: boolean; 
   )
 }
 
+/** A zone name that opens its map: dotted underline, solid on hover (Where to level and its Where next list). */
+export const ZONE_LINK_SX = { color: 'primary.main', textDecoration: 'underline dotted', textUnderlineOffset: 2, '&:hover': { textDecoration: 'underline solid' } } as const
+
 const CELL = { py: 0.4, px: 0.75, whiteSpace: 'nowrap' } as const
 /** The sticky first column needs an opaque ground, or scrolled cells show through it. */
 const STICKY = { position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.paper' } as const
@@ -64,7 +67,7 @@ function ZoneCell({ row, rank, goal, onPick }: { row: Row; rank: number; goal: T
           title={`Open the ${row.z.zone} map`}
           data-testid="zone-advice-open"
           onClick={() => onPick(stem)}
-          sx={{ color: 'primary.main', textDecoration: 'underline dotted', textUnderlineOffset: 2, '&:hover': { textDecoration: 'underline solid' } }}
+          sx={ZONE_LINK_SX}
         >
           {row.z.zone}
         </Link>
