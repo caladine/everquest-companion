@@ -31,7 +31,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseInventoryDump } from '../src/main/outputs/inventoryParse'
 import { carryAll, laneLabel, SECTION_LANE_PREFIX } from '../src/shared/carryAll'
-import { heldCountsFromDump, walkEntries } from '../src/shared/outputs/inventory'
+import { heldCountsFromDump, parsePlace, walkEntries } from '../src/shared/outputs/inventory'
+import { placeOfLocation } from '../src/shared/planner/ownership'
+import { placeLabel } from '../src/renderer/src/features/gear/gearOwnership'
 
 const REAL_DUMP = readFileSync(
   join(import.meta.dirname, 'fixtures', 'Primitive_freeport-Inventory.txt'),
@@ -277,4 +279,14 @@ test('SYNTHETIC: a dump with nothing in it produces no rows and no chips', () =>
   const out = carryAll(parseInventoryDump(synth('Location\tName\tID\tCount\tSlots', 'Head\tEmpty\t0\t0\t0')))
   assert.deepEqual(out.rows, [])
   assert.deepEqual(out.lanes, [])
+})
+
+// The 2026-12-22 scan of other apps, bug 22: Shared Bank, Personal Depot and the Dragon's Hoard are never "carried"
+// (the lanes above). Gear, Best in slot and Plan read the ownership index, which filed a Hoard row as Unfiled.
+test("a Hoard row is the Dragon's Hoard on Gear too, not Unfiled", () => {
+  assert.equal(placeOfLocation(parsePlace('Hoard 3')), 'hoard')
+  assert.equal(placeLabel(placeOfLocation(parsePlace('Hoard 3'))), "Dragon's Hoard")
+  assert.equal(placeOfLocation(parsePlace('SharedBank1')), 'sharedBank')
+  assert.equal(placeOfLocation(parsePlace('Personal-Depot1')), 'personalDepot')
+  assert.equal(placeOfLocation(parsePlace('DragonHoard3')), 'unknown', 'an unclassifiable token stays Unfiled')
 })
