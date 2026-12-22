@@ -230,7 +230,9 @@ const USE_TITLE: Partial<Record<UseFilter, string>> = {
   nopage: 'The wiki pages this app has do not include it',
   keep: 'Items you marked Keep',
   junk: 'Items you marked Junk. The app never sells or destroys anything',
-  loadout: 'Items one of your loadouts had equipped in the last export you filed under it'
+  loadout: 'Items one of your loadouts had equipped in the last export you filed under it',
+  merge: 'The same item in more stacks than it needs in one place. Its biggest stack there shows how high it stacks at least; hover a row\'s Count for its stacks',
+  noplan: 'Not in your Quests plan (any step), epic list, wish list or a loadout, not marked Keep, and no Plane of Sky test takes it. A hint only: the app never sells or destroys anything'
 }
 
 /** `loadouts`: an export is filed under a loadout or its button is pressed, so the button shows (fork #43). */
@@ -241,7 +243,14 @@ function useChips(view: HeldView, judged: boolean, loadouts: boolean): { places:
     const chip = (u: UseFilter, label: string): CountChip => ({ id: u, label, count: counted(u), title: USE_TITLE[u] })
     return {
       places: view.places.map((p) => ({ id: p.id, label: placeName(p.id), count: p.count })),
-      uses: [...ITEM_USES.map((u) => chip(u, ITEM_USE_LABEL[u])), chip('keep', 'Marked keep'), chip('junk', 'Marked junk'), ...(loadouts ? [chip('loadout', 'Equipped in a loadout')] : [])]
+      uses: [
+        ...ITEM_USES.map((u) => chip(u, ITEM_USE_LABEL[u])),
+        chip('keep', 'Marked keep'),
+        chip('junk', 'Marked junk'),
+        ...(loadouts ? [chip('loadout', 'Equipped in a loadout')] : []),
+        chip('merge', 'Could merge stacks'),
+        chip('noplan', 'No plan needs it')
+      ]
     }
   }, [view, judged, loadouts])
 }
