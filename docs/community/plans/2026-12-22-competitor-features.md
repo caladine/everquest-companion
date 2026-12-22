@@ -75,7 +75,12 @@ except W1 to W5 (built and merged) and W6 and W7 (in progress).
    detail on hover (requirements/con-card-standing.md). U4 was already done (bug 1). Unlocks and Slayer
    are not drops (class unlocks are Sky rewards, race unlocks faction, Slayer kills), so they add no line.
 5. W8 "Here": built 2026-12-22 on branch `here-1222` as the Overview card "Needed here" (requirements/overview.md); the Zone & loot overlay option is not built.
-6. W9 spell scrolls, W10 copy a fight, W11 quest packing list.
+6. W9 spell scrolls, W10 copy a fight, W11 quest packing list. Built on branch `item6-1222` (2026-12-22, not merged):
+   W9 a "Spell scrolls (N)" fold on the mob page's Drops, the Maps tab's Drops by mob and Loot here's Notable drops
+   (requirements/loot-place.md; not the Zone & loot overlay, which has no spell data, nor the Loot tab, which lists
+   your own loot); W10 "One line for game chat" and "Table for Discord" beside the Combat fight card's copy icon
+   (requirements/competitor-quick-wins.md); W11 a "Bring" fold on the Plan by zone, and with Optional steps on the
+   way not picked marked "or" and left out of the counts (requirements/quests.md).
 7. Mez, charm and calm timers per mob (U1); the debuff-on-me alert naming the cure and who can cast
    it (U2).
 8. A turn-ins-to-max-faction calculator; catch-up reading of logs played while the app was closed

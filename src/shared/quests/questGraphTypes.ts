@@ -318,6 +318,9 @@ export interface QuestGraph {
   /** how many steps the "Optional steps" switch brings, drawn or not: those the page calls optional and those of every
    *  way to an item not shown; both are "optional" to the player (owner 2026-12-18) */
   optionalSteps?: number
+  /** "Optional steps" on, every way drawn: each step of a way not picked, by key, with the way picked in words ("kill
+   *  Denken Strongpick"). One way of an either/or, not a step to do as well (questGraphTrim.ts; plan W11, 2026-12-22) */
+  orSteps?: Record<string, string>
   /** planned quests that only serve a way not shown, by page (`QuestGraphNode.optionalFor`) */
   optionalQuests?: Record<string, { page: string; instead: string }>
   /** steps yielding several items that the "One step per source" switch draws as one node or one per item */

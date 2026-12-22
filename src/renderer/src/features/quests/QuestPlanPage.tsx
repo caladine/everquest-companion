@@ -24,6 +24,7 @@ import { QuestWhatToDo } from './QuestWhatToDo'
 import { useQuestGrab } from './useQuestGrab'
 import { QuestPlanSellWarnings } from './QuestPlanSellWarnings'
 import { QuestEpicKeepFold } from './QuestEpicKeepFold'
+import { QuestPlanBring } from './QuestPlanBring'
 
 export interface QuestPlanPageProps {
   data: QuestTabData
@@ -165,6 +166,7 @@ export function QuestPlanPage(p: QuestPlanPageProps): JSX.Element {
             oldSteps={oldSteps}
             onClearOld={(key) => setTick([key], null)}
           />
+          <QuestPlanBring graph={rg.graph} plan={plan} colors={colors} onNode={p.onOpenNode} />
           <QuestStillToGet rows={summary.stillToGet} plan={plan} data={data} colors={colors} onOpenItem={p.links.onOpenItem} />
           <QuestHeldExportNotice rows={summary.stillToGet} />
           <QuestEpicKeepFold data={data} onOpenQuest={p.links.onOpenQuest} />

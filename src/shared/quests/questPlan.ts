@@ -77,7 +77,7 @@ export function questNeededFirst<R extends Pick<QuestStillToGetRow, 'settled'>>(
 export interface QuestZoneGroup {
   /** undefined = "No fixed zone" (always last) */
   zone?: string
-  /** nodes still todo or ready */
+  /** nodes still todo or ready, a step of a way not picked aside (`QuestGraph.orSteps`: one side of an either/or) */
   open: number
   total: number
   /** node keys, leftmost column first */
@@ -102,16 +102,21 @@ export interface QuestConflict {
 const OPEN = new Set(['todo', 'ready'])
 const isOpen = (n: QuestGraphNode): boolean => OPEN.has(n.state)
 
+/** A step of a way not picked, drawn with "Optional steps" on: one side of an either/or, never a step to do as well. */
+export const questIsOrStep = (g: Pick<QuestGraph, 'orSteps'>, key: string): boolean => g.orSteps?.[key] !== undefined
+/** Open and asked: a step to do, not the other side of an either/or. */
+const toDo = (g: Pick<QuestGraph, 'orSteps'>, n: QuestGraphNode): boolean => isOpen(n) && !questIsOrStep(g, n.key)
+
 export function questPlanStats(g: QuestGraph, plan: readonly string[], items: QuestItemIndex = {}): QuestPlanStats {
   const still = questStillToGet(g, plan, items)
   const inPlan = (n: QuestGraphNode): number => n.qs.filter((q) => plan.includes(q)).length
   return {
-    stepsDone: g.nodes.filter((n) => !isOpen(n)).length,
-    stepsTotal: g.nodes.length,
+    stepsDone: g.nodes.filter((n) => !isOpen(n) && !questIsOrStep(g, n.key)).length,
+    stepsTotal: g.nodes.filter((n) => !questIsOrStep(g, n.key)).length,
     itemsToGet: still.reduce((s, r) => s + r.left, 0),
     itemKinds: still.length,
     shared: g.nodes.filter((n) => n.kind !== 'gate' && inPlan(n) > 1).length,
-    zonesToVisit: [...new Set(g.nodes.flatMap((n) => (n.zone && isOpen(n) ? [n.zone] : [])))]
+    zonesToVisit: [...new Set(g.nodes.flatMap((n) => (n.zone && toDo(g, n) ? [n.zone] : [])))]
   }
 }
 
@@ -200,7 +205,7 @@ export function questAlsoMentioned(mentioned: readonly string[] | undefined, nee
 
 /** The "Still to get" table: items (kill drops too) still open, not handed over by the quest itself, need minus have. */
 export function questStillToGet(g: QuestGraph, plan: readonly string[], items: QuestItemIndex): QuestStillToGetRow[] {
-  return questItemsNeeded(g, plan, items).filter((r) => !r.fromQuest && !r.settled && r.left > 0)
+  return questItemsNeeded(g, plan, items).filter((r) => !r.fromQuest && !r.settled && r.left > 0 && !questIsOrStep(g, r.node))
 }
 
 /** A row's zone in the travel plan: its own, else (a coin has no place of its own) the zone of the step it feeds. */
@@ -221,7 +226,7 @@ export function questZoneGroups(g: QuestGraph): QuestZoneGroup[] {
     .sort((a, b) => Number(a[0] === '') - Number(b[0] === '') || minCol(a[1]) - minCol(b[1]))
     .map(([zone, ns]) => ({
       zone: zone || undefined,
-      open: ns.filter(isOpen).length,
+      open: ns.filter((n) => toDo(g, n)).length,
       total: ns.length,
       keys: [...ns].sort((a, b) => a.col - b.col).map((n) => n.key)
     }))

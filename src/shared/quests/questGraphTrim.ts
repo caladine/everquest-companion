@@ -131,9 +131,17 @@ export function questTrimmed(draw: () => QuestGraph, map: Map<string, TrimAcc>, 
   const off = questHideOptional(full.nodes, optionalSteps === true ? links.copy() : links, new Set(roots), input.details)
   if (picked.ways.size === 0 && off.size === 0) return full
   // on, every way is drawn as well, done or not, and none needs offering on a box (owner 2026-12-18)
-  if (optionalSteps === true) return { ...full, optionalSteps: optionalCount(off, picked) }
+  if (optionalSteps === true) return { ...full, optionalSteps: optionalCount(off, picked), ...orStepsOf(picked) }
   writeBack(map, links, picked.ways)
   return withWays(draw(), full, { picked, off, links })
+}
+
+/** With every way drawn, the steps of each way not picked: one side of an either/or, the way picked in words (plan W11,
+ *  owner 2026-12-22: "Queue it all and do it all"). Nothing when no way was set aside. */
+function orStepsOf(picked: QuestWaysPicked): Pick<QuestGraph, 'orSteps'> {
+  const out: Record<string, string> = {}
+  for (const h of picked.hidden) for (const k of h.own) out[k] ??= h.instead
+  return Object.keys(out).length === 0 ? {} : { orSteps: out }
 }
 
 /** What "Optional steps" brings: the steps the page calls optional and those of every way not shown, each once (owner
