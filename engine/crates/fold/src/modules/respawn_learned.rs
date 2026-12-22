@@ -40,6 +40,34 @@ struct LearnedGaps {
     last_ts: i64,
     /// Oldest first, capped at `RESPAWN_MAX_LEARNED_GAPS`.
     gaps: Vec<i64>,
+    /// The death that ended each gap, beside `gaps`. A state kept before 2026-12-22 has none: its
+    /// gaps read as ended at 0 (`aligned`), older than any "Start over" (`RespawnWatchPref::since`).
+    #[serde(default)]
+    ends: Vec<i64>,
+}
+
+impl LearnedGaps {
+    /// `ends` as long as `gaps`: the missing older ends read as 0.
+    fn aligned(&mut self) {
+        let short = self.gaps.len().saturating_sub(self.ends.len());
+        if short > 0 {
+            self.ends.splice(0..0, std::iter::repeat_n(0, short));
+        }
+    }
+
+    /// The death that ended gap `i`, read as `aligned` would: 0 for a gap kept before ends were.
+    fn end_at(&self, i: usize) -> i64 {
+        let offset = self.gaps.len().saturating_sub(self.ends.len());
+        i.checked_sub(offset).map_or(0, |j| self.ends[j])
+    }
+
+    /// The gaps of `floor` or more whose death came at `since` or later.
+    fn counted(&self, floor: i64, since: i64) -> impl Iterator<Item = i64> + Clone + '_ {
+        self.gaps
+            .iter()
+            .enumerate()
+            .filter_map(move |(i, g)| (*g >= floor && self.end_at(i) >= since).then_some(*g))
+    }
 }
 
 /// What the wiki's own page states of a mob's respawn: the verbatim text, its ms when it is a
@@ -61,6 +89,9 @@ pub struct RespawnLearned {
     zone: String,
     /// Newest first.
     gaps_ms: Vec<i64>,
+    /// The death that ended each gap, in `gaps_ms`'s order (0: kept before ends were), so the archive
+    /// join can leave out what a "Start over" forgot (`mergeRespawn.ts`).
+    ends_ms: Vec<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     wiki_text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -104,13 +135,17 @@ impl LearnedStore {
                 zone: zone.to_string(),
                 last_ts: 0,
                 gaps: Vec::new(),
+                ends: Vec::new(),
             },
         };
         entry.display = display.to_string();
         entry.last_ts = last_ts;
+        entry.aligned();
         entry.gaps.push(gap);
+        entry.ends.push(last_ts);
         if entry.gaps.len() > RESPAWN_MAX_LEARNED_GAPS {
             entry.gaps.remove(0);
+            entry.ends.remove(0);
         }
         self.map.insert(id.to_string(), entry);
         while self.map.len() > MAX_LEARNED_STORE {
@@ -121,15 +156,35 @@ impl LearnedStore {
         }
     }
 
+    /// Takes back one gap `record` kept (a Dungeon Crawl's, `respawn_crawl.rs`): the gap that death
+    /// ended. An entry left with no gap goes.
+    pub fn retract(&mut self, id: &str, gap: i64, end: i64) {
+        let Some(mut e) = self.map.get(id).cloned() else {
+            return;
+        };
+        e.aligned();
+        let Some(i) = (0..e.gaps.len()).rev().find(|&i| e.gaps[i] == gap && e.ends[i] == end) else {
+            return;
+        };
+        e.gaps.remove(i);
+        e.ends.remove(i);
+        if e.gaps.is_empty() {
+            self.map.remove(id);
+        } else if let Some(slot) = self.map.get_mut(id) {
+            *slot = e;
+        }
+    }
+
     /// One mob's gaps of `floor` or more across every place `same_zone` admits: the smallest, and
     /// how many. The estimate reads from here (`respawn_places.rs pooled_gaps`) because the history
     /// forgets a place (a closed private instance, the 800-mob LRU) while this keeps what it taught.
-    /// `floor` is 0 for every gap; a shared name's floor leaves two spawns' short gaps out.
+    /// `floor` is 0 for every gap; a shared name's floor leaves two spawns' short gaps out. `since` (0:
+    /// every gap) leaves out the gaps that ended before a "Start over".
     pub fn pooled(
         &self,
         key: &str,
         same_zone: impl Fn(&str) -> bool,
-        floor: i64,
+        (floor, since): (i64, i64),
     ) -> (Option<i64>, i64) {
         let mut min: Option<i64> = None;
         let mut count: i64 = 0;
@@ -137,7 +192,7 @@ impl LearnedStore {
             if e.key != key || !same_zone(&e.zone) {
                 continue;
             }
-            let above = e.gaps.iter().copied().filter(|g| *g >= floor);
+            let above = e.counted(floor, since);
             count += above.clone().count() as i64;
             min = least(min, above.min());
         }
@@ -147,13 +202,17 @@ impl LearnedStore {
     /// The gap the mob's kills agree on: the lowest gap of `floor` or more with `AGREE_LEAST` of
     /// them inside `AGREE_WITHIN_MS` above it, pooled as `pooled` pools. `None` while they do not
     /// agree. It lowers a longer wiki time under the clock (`respawn_wiki.rs floor_of`, fork #8).
-    pub fn agreed(&self, key: &str, same_zone: impl Fn(&str) -> bool, floor: i64) -> Option<i64> {
+    pub fn agreed(
+        &self,
+        key: &str,
+        same_zone: impl Fn(&str) -> bool,
+        (floor, since): (i64, i64),
+    ) -> Option<i64> {
         let mut gaps: Vec<i64> = self
             .map
             .values()
             .filter(|e| e.key == key && same_zone(&e.zone))
-            .flat_map(|e| e.gaps.iter().copied())
-            .filter(|g| *g >= floor)
+            .flat_map(|e| e.counted(floor, since))
             .collect();
         gaps.sort_unstable();
         let lowest = gaps
@@ -176,6 +235,7 @@ impl LearnedStore {
                     display: e.display.clone(),
                     zone: e.zone.clone(),
                     gaps_ms: e.gaps.iter().rev().copied().collect(),
+                    ends_ms: (0..e.gaps.len()).rev().map(|i| e.end_at(i)).collect(),
                     wiki_text: says.as_ref().map(|w| w.text.clone()),
                     wiki_ms: says.as_ref().and_then(|w| w.ms),
                     wiki_page: says.map(|w| w.page),

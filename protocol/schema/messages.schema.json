@@ -1546,6 +1546,10 @@
         "sharedName": {
           "description": "Several mobs share this name: estimate from gaps of ten minutes or more only. Absent means off.",
           "type": "boolean"
+        },
+        "since": {
+          "description": "Start over: the instant (ms epoch) the player forgot this mob's kills at. Clocks from deaths before it, and the gaps those deaths ended, no longer count. Absent means every kill counts.",
+          "type": "integer"
         }
       },
       "required": [

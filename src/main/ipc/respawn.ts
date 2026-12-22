@@ -32,6 +32,7 @@ import {
   respawnClearKeys,
   respawnWithCustom,
   respawnWithSharedName,
+  respawnWithStartOver,
   respawnWithWatch,
   respawnWithoutWatch,
   respawnWithoutWatches
@@ -214,6 +215,15 @@ function registerWatchEdits(): void {
     if (!isMobKey(key) || !isDisplay(display) || typeof shared !== 'boolean') return false
     const current = getRespawnPrefs()
     const next = respawnWithSharedName(current, key, display, shared)
+    if (next === current) return false
+    commit(next)
+    return true
+  })
+  /** START OVER (2026-12-22): the watch forgets its kills before now. A no-op (false) for a mob not watched. */
+  ipcMain.handle(IPC.respawnStartOver, (_e, key: unknown) => {
+    if (!isMobKey(key)) return false
+    const current = getRespawnPrefs()
+    const next = respawnWithStartOver(current, key, Date.now())
     if (next === current) return false
     commit(next)
     return true

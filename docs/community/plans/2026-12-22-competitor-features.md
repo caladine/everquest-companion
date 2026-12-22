@@ -69,7 +69,11 @@ except W1 to W5 (built and merged) and W6 and W7 (in progress).
 3. Test the 25 bugs below against our app; fix the ones we have. Done on branch `bugs25-1222` (results in the
    table below).
 4. Respawn timer hygiene (U3), ranged and archery on the meter (U4), "needed from this mob" on the
-   con card (U6).
+   con card (U6). Done on branch `item4-1222`: a Dungeon Crawl's gaps and clocks go at its completion line,
+   "Start over" in the respawn edit dialog, the two-mobs case tested (requirements/respawn-first-sight.md);
+   the con card's "Needed:" line from the Quests plan, the epic keep list, Sky Targets and the wish list,
+   detail on hover (requirements/con-card-standing.md). U4 was already done (bug 1). Unlocks and Slayer
+   are not drops (class unlocks are Sky rewards, race unlocks faction, Slayer kills), so they add no line.
 5. W8 "Here": built 2026-12-22 on branch `here-1222` as the Overview card "Needed here" (requirements/overview.md); the Zone & loot overlay option is not built.
 6. W9 spell scrolls, W10 copy a fight, W11 quest packing list.
 7. Mez, charm and calm timers per mob (U1); the debuff-on-me alert naming the cure and who can cast

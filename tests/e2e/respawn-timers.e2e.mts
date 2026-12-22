@@ -97,6 +97,7 @@ import { stepEditTheNumber, stepOverriddenOverTheGame } from './respawnRound9Ste
 // Clear all (2026-10-17): the scope's clocks in one confirmed press, and a typed respawn that
 // survives it. It runs last because it empties the watch list.
 import { stepClearAll } from './respawnClearAllSteps.mjs'
+import { stepStartOver } from './respawnStartOverSteps.mjs'
 // The pre-alert's "no alert will play" note sits under the box (2026-11-19). It runs after Clear all
 // because it deletes the seeded alert.
 import { stepAlertNoteUnderTheBox } from './respawnAlertNoteSteps.mjs'
@@ -768,6 +769,7 @@ async function main(): Promise<void> {
   await stepAlertNoteUnderTheBox(page, launched.app)
   await stepEveryTierOfTheZone(page, fixture)
   await stepRangeAfterAStepOut(page, fixture, overlay)
+  await stepStartOver(page, readWatches)
 
   if (failures.length) await dumpArtifacts(page, 'respawn-timers-FAIL')
   await launched.close()
