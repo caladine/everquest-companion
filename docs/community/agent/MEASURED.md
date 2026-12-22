@@ -316,6 +316,30 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
   Built (`itemUpgrade.ts AMPLIFIED_HASTE_PERCENT`; the worn-haste read `gearOwnership.ts equippedHaste` reads a worn
   +11 amplified by its `-Slot11` row; branch `amplified-haste-1218`; `tests/itemUpgradeAmplified.test.mts`). The Rod's window reads Class: MAG (page NEC WIZ MAG ENC):
   filed as an owner observation in `itemsResearch.json` (`classes`).
+  **Amplification takes the DONOR's numbers, and narrows the classes** (2026-12-22, a player's windows relayed by the
+  owner, 16 windows in `docs/community/screenshots/2026-12-22-amplification-donors/`; the player's own working formula
+  after 12 combinations came with them). The exaltation in Amplification can come from ANOTHER item, and what it adds
+  is the donor's, scaled to the host's delay. Un-amplified +11s read: Gnoll Slayer DMG 31 Delay 40 SV Disease 52
+  (+10 DMG 30); Arydryidriyorn DMG 25 Delay 21 HP 105 STR/WIS 19 SV Void 11 (+10 24); Windstriker DMG 94 Delay 60
+  HP 105 STR/AGI/DEX 16 (+10 90); Wind Saber DMG 27 Delay 22 WIS/AGI/DEX 16 SV Cold 21 SV Void 11 (+10 26); Hammer of
+  Exoneration Delay 60, DMG 8 INFERRED (its self-amplified 9; no empty window). Host + donor -> amplified:
+  Gnoll+Gnoll 34 (+3), Disease 57, Void 2. Gnoll+Ary 36 (+5; 10% x 24/21 x 40 = 4.57), HP 10, STR/WIS "0 +1", Void 2,
+  Class RNG. Ary+Ary 27 (+2; 2.4), HP 115, STR/WIS "+1", Void 13. Ary+Gnoll 27 (+2; 1.575), SV Disease 5, Void 13,
+  gains the Gnoll Slayer's Companion Spirit click. Gnoll+Hammer 32 (+1; 0.53), Class WAR SHD. Hammer+Gnoll 12 (+4;
+  10% x 30/40 x 60 = 4.5), Disease 5, Class WAR SHD. Hammer+Hammer 9 (+1). Windstriker+Saber 101 (+7; 7.09), WIS
+  "0 +1", AGI/DEX "+1", SV Cold 2, Void 13, HP unchanged. Windstriker+self 103 (+9), HP 115, "+1" each (as 2026-12-10).
+  Saber+self 30 (+3; 2.6), "+1" each, Cold 23, Void 13. Saber+Windstriker 30 (+3; 3.3), HP 10, STR "0 +1", AGI/DEX
+  "+1", WIS and Cold unchanged.
+  What they settle: (1) DMG adds 10% x (donor's +10 DMG / donor delay) x host delay, ROUNDED to nearest with an exact
+  .5 going DOWN (Hammer+Gnoll 4.5 -> 4; with the donor's +11 DMG 31 it would be 4.65 -> 13, so the donor's +10 is
+  used). On self-amplification that equals 20% of the +0 DMG, but rounded, not floored: Wind Saber's 2.6 -> 3 reads
+  30 where the built floor(20% of +0) says 29 (`itemUpgrade.ts amplification` is wrong there). (2) HP, attributes and
+  resists add floor(10% of the donor's value) (105 -> 10, 19 and 16 -> 1, 52 -> 5, 21 -> 2), attributes as heroic,
+  even where the host has none of that stat; the donor's +10 or +11 is not told apart by these. SV Void +2 flat.
+  (3) Not added: Accuracy, Range, Bane DMG, Delay, Dmg Bon. (4) The host's Class line becomes the classes BOTH share
+  (Gnoll WAR PAL RNG SHD BRD ROG + Ary RNG = RNG; Gnoll + Hammer WAR SHD MNK SHM NEC BST BER = WAR SHD, either way
+  round). The Rod's Class: MAG above is likely this. (5) The donor's charge effect comes along (Ary gains Companion
+  Spirit; Gnoll+Gnoll lists it twice); a proc comes only from the Proc Exaltation slot. Not built.
   **Bo Staff of Trorsmang ladder, every number on the rules** (2026-12-15, the owner's four windows; page DMG 42,
   Delay 35, STR/STA 10, WT 5.0): +3 at 2/8 WT 3.6, Accuracy 8.3%, DMG 55, Dmg Bon 29, Ratio 1.571, STR/STA 13, Void 3;
   +5 WT 2.7, Accuracy 12.8%, DMG 63, Dmg Bon 33, Ratio 1.8, STR/STA 15, Void 5 (the Weight and Accuracy say 3/32);
