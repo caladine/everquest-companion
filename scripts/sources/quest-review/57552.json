@@ -1,10 +1,9 @@
 {
   "by": "ai",
   "models": [
-    "haiku",
-    "sonnet"
+    "haiku"
   ],
-  "note": "The page states the hand-ins in prose: 4 Metal Bits, then 1 Small Piece and 1 Small Brick of High Quality Ore. The ore and flask are crafting inputs, not hand-ins; the parser listed them as hand-ins.",
+  "note": "The Metal Bits hand-in sentence has an unclosed parenthesis; its Blacksmithing recipe and Klok Rento purchase are read from that sentence. The goblin drop zones (Permafrost, Solusek's Eye, High Keep) are introduced by 'zones like', so they are examples, not a full list. The Blacksmithing source (breaking down Fine Steel weapons at a forge) is stated for 'Pieces and Small Brick'; it is recorded only on the Small Brick step.",
   "override": {
     "handIns": [
       {
@@ -22,44 +21,34 @@
     ],
     "steps": [
       {
-        "id": "6117aff5",
+        "id": "b724339b",
         "kind": "talk",
         "npc": "Crusader Iktra",
         "order": 0,
-        "say": "What supplies?",
-        "text": "Hail Crusader Iktra and ask what supplies he needs",
+        "part": "Walkthrough",
+        "say": "Hail, Crusader Iktra",
+        "text": "Hail Crusader Iktra",
         "zone": "The Northern Desert of Ro"
       },
       {
-        "id": "e165565e",
-        "kind": "buy",
-        "npc": "Klok Rento",
+        "id": "c8d0d8b1",
+        "kind": "talk",
+        "npc": "Crusader Iktra",
         "order": 1,
-        "receives": [
-          "Small Pieces of Ore",
-          "Water Flask"
-        ],
-        "text": "Buy Small Pieces of Ore and a Water Flask from Klok Rento",
-        "zone": "New Sebilis Expedition"
+        "part": "Walkthrough",
+        "say": "What supplies?",
+        "text": "Ask Crusader Iktra what supplies he needs",
+        "zone": "The Northern Desert of Ro"
       },
       {
-        "id": "d53d0c48",
-        "kind": "craft",
-        "needs": [
-          {
-            "count": 2,
-            "item": "Small Pieces of Ore"
-          },
-          {
-            "count": 1,
-            "item": "Water Flask"
-          }
-        ],
+        "id": "55807473",
+        "kind": "talk",
+        "npc": "Crusader Iktra",
         "order": 2,
-        "receives": [
-          "Metal Bits"
-        ],
-        "text": "Make Metal Bits with Blacksmithing from 2 Small Pieces of Ore and 1 Water Flask"
+        "part": "Walkthrough",
+        "say": "What better ore?",
+        "text": "Ask Crusader Iktra what better ore he wants",
+        "zone": "The Northern Desert of Ro"
       },
       {
         "factions": [
@@ -75,31 +64,68 @@
             "item": "Metal Bits"
           }
         ],
-        "id": "32e67af9",
+        "id": "79f97a6d",
         "kind": "give",
         "npc": "Crusader Iktra",
         "order": 3,
-        "text": "Hand Crusader Iktra 4 Metal Bits",
+        "part": "Walkthrough",
+        "text": "Hand Metal Bits to Crusader Iktra",
         "zone": "The Northern Desert of Ro"
       },
       {
-        "id": "34cf602e",
-        "kind": "loot",
-        "order": 4,
-        "receives": [
-          "Small Piece of High Quality Ore"
+        "id": "415a05e3",
+        "kind": "craft",
+        "needs": [
+          {
+            "count": 2,
+            "item": "Small Piece of Ore"
+          },
+          {
+            "item": "Water Flask"
+          }
         ],
-        "text": "Loot a Small Piece of High Quality Ore from goblins"
+        "order": 4,
+        "part": "Walkthrough",
+        "receives": [
+          "Metal Bits"
+        ],
+        "text": "Make Metal Bits with Blacksmithing"
       },
       {
-        "id": "f81c2fb0",
-        "kind": "craft",
+        "id": "fa3d53b6",
+        "kind": "buy",
+        "note": "If you have poor faction, use the Sneak skill to sneak behind the merchant, right click and purchase.",
+        "npc": "Klok Rento",
         "order": 5,
-        "receives": [
-          "Small Piece of High Quality Ore",
-          "Small Brick of High Quality Ore"
+        "part": "Walkthrough",
+        "text": "Buy Small Piece of Ore and Water Flask from Klok Rento",
+        "zone": "New Sebilis Expedition"
+      },
+      {
+        "id": "4aaf6b79",
+        "kind": "get",
+        "needs": [
+          {
+            "item": "Small Piece of High Quality Ore"
+          }
         ],
-        "text": "Break down Fine Steel weapons at a forge with Blacksmithing for ore pieces or bricks"
+        "note": "can drop from goblins in zones like Permafrost, Solusek's Eye, and High Keep",
+        "order": 6,
+        "part": "Walkthrough",
+        "text": "Obtain Small Piece of High Quality Ore"
+      },
+      {
+        "id": "b0da9ec4",
+        "kind": "get",
+        "needs": [
+          {
+            "item": "Small Brick of High Quality Ore"
+          }
+        ],
+        "note": "can also be obtained via Blacksmithing by breaking down Fine Steel weapons at a forge",
+        "order": 7,
+        "part": "Walkthrough",
+        "text": "Obtain Small Brick of High Quality Ore"
       },
       {
         "factions": [
@@ -111,15 +137,15 @@
         ],
         "gives": [
           {
-            "count": 1,
             "item": "Small Piece of High Quality Ore"
           }
         ],
-        "id": "814556f4",
+        "id": "4bb85562",
         "kind": "give",
         "npc": "Crusader Iktra",
-        "order": 6,
-        "text": "Hand Crusader Iktra a Small Piece of High Quality Ore",
+        "order": 8,
+        "part": "Walkthrough",
+        "text": "Hand Small Piece of High Quality Ore to Crusader Iktra",
         "zone": "The Northern Desert of Ro"
       },
       {
@@ -132,21 +158,21 @@
         ],
         "gives": [
           {
-            "count": 1,
             "item": "Small Brick of High Quality Ore"
           }
         ],
-        "id": "362187d0",
+        "id": "8890caca",
         "kind": "give",
         "npc": "Crusader Iktra",
-        "order": 7,
-        "text": "Hand Crusader Iktra a Small Brick of High Quality Ore",
+        "order": 9,
+        "part": "Walkthrough",
+        "text": "Hand Small Brick of High Quality Ore to Crusader Iktra",
         "zone": "The Northern Desert of Ro"
       }
     ]
   },
   "page": "Supplies for the New Sebilisian Expedition",
-  "pageRev": 169175,
+  "pageRev": 220327,
   "pageid": 57552,
   "reading": {
     "factionGates": [],
@@ -160,55 +186,46 @@
         "item": "Metal Bits"
       },
       {
+        "count": 1,
         "item": "Small Piece of High Quality Ore"
       },
       {
+        "count": 1,
         "item": "Small Brick of High Quality Ore"
       }
     ],
     "page": "Supplies for the New Sebilisian Expedition",
-    "pageRev": 169175,
+    "pageRev": 220327,
     "prereqQuests": [],
     "problems": [
-      "The Blacksmithing line ('2 Small Pieces of Ore & 1 Water Flask') does not say whether that makes one Metal Bit or the batch of four.",
-      "Small Piece of High Quality Ore lists three zones (Permafrost, Solusek's Eye, High Keep) and the page ties it to none of them.",
-      "The zone link is 'New Sebilis Expedition' and the faction is 'New Sebilisian Expedition'; both are written as the page has them."
+      "The Metal Bits hand-in sentence has an unclosed parenthesis; its Blacksmithing recipe and Klok Rento purchase are read from that sentence.",
+      "The goblin drop zones (Permafrost, Solusek's Eye, High Keep) are introduced by 'zones like', so they are examples, not a full list.",
+      "The Blacksmithing source (breaking down Fine Steel weapons at a forge) is stated for 'Pieces and Small Brick'; it is recorded only on the Small Brick step."
     ],
     "steps": [
       {
         "kind": "talk",
         "npc": "Crusader Iktra",
         "part": "Walkthrough",
-        "text": "Hail Crusader Iktra and ask what supplies he needs",
+        "say": "Hail, Crusader Iktra",
+        "text": "Hail Crusader Iktra",
         "zone": "The Northern Desert of Ro"
       },
       {
-        "kind": "buy",
-        "npc": "Klok Rento",
+        "kind": "talk",
+        "npc": "Crusader Iktra",
         "part": "Walkthrough",
-        "receives": [
-          "Small Pieces of Ore",
-          "Water Flask"
-        ],
-        "text": "Buy Small Pieces of Ore and a Water Flask from Klok Rento",
-        "zone": "New Sebilis Expedition"
+        "say": "What supplies?",
+        "text": "Ask Crusader Iktra what supplies he needs",
+        "zone": "The Northern Desert of Ro"
       },
       {
-        "kind": "craft",
-        "needs": [
-          {
-            "count": 2,
-            "item": "Small Pieces of Ore"
-          },
-          {
-            "item": "Water Flask"
-          }
-        ],
+        "kind": "talk",
+        "npc": "Crusader Iktra",
         "part": "Walkthrough",
-        "receives": [
-          "Metal Bits"
-        ],
-        "text": "Make Metal Bits with Blacksmithing from the ore and the flask"
+        "say": "What better ore?",
+        "text": "Ask Crusader Iktra what better ore he wants",
+        "zone": "The Northern Desert of Ro"
       },
       {
         "factions": [
@@ -227,25 +244,55 @@
         "kind": "give",
         "npc": "Crusader Iktra",
         "part": "Walkthrough",
-        "text": "Hand Crusader Iktra 4 Metal Bits",
+        "text": "Hand Metal Bits to Crusader Iktra",
         "zone": "The Northern Desert of Ro"
       },
       {
-        "kind": "loot",
+        "kind": "craft",
+        "needs": [
+          {
+            "count": 2,
+            "item": "Small Piece of Ore"
+          },
+          {
+            "item": "Water Flask"
+          }
+        ],
         "part": "Walkthrough",
         "receives": [
-          "Small Piece of High Quality Ore"
+          "Metal Bits"
         ],
-        "text": "Loot a Small Piece of High Quality Ore from goblins in Permafrost, Solusek's Eye or High Keep"
+        "text": "Make Metal Bits with Blacksmithing"
       },
       {
-        "kind": "craft",
+        "kind": "buy",
+        "note": "If you have poor faction, use the Sneak skill to sneak behind the merchant, right click and purchase.",
+        "npc": "Klok Rento",
         "part": "Walkthrough",
-        "receives": [
-          "Small Piece of High Quality Ore",
-          "Small Brick of High Quality Ore"
+        "text": "Buy Small Piece of Ore and Water Flask from Klok Rento",
+        "zone": "New Sebilis Expedition"
+      },
+      {
+        "kind": "get",
+        "needs": [
+          {
+            "item": "Small Piece of High Quality Ore"
+          }
         ],
-        "text": "Break down Fine Steel weapons at a forge with Blacksmithing for ore pieces or bricks"
+        "note": "can drop from goblins in zones like Permafrost, Solusek's Eye, and High Keep",
+        "part": "Walkthrough",
+        "text": "Obtain Small Piece of High Quality Ore"
+      },
+      {
+        "kind": "get",
+        "needs": [
+          {
+            "item": "Small Brick of High Quality Ore"
+          }
+        ],
+        "note": "can also be obtained via Blacksmithing by breaking down Fine Steel weapons at a forge",
+        "part": "Walkthrough",
+        "text": "Obtain Small Brick of High Quality Ore"
       },
       {
         "factions": [
@@ -263,7 +310,7 @@
         "kind": "give",
         "npc": "Crusader Iktra",
         "part": "Walkthrough",
-        "text": "Hand Crusader Iktra a Small Piece of High Quality Ore",
+        "text": "Hand Small Piece of High Quality Ore to Crusader Iktra",
         "zone": "The Northern Desert of Ro"
       },
       {
@@ -282,18 +329,19 @@
         "kind": "give",
         "npc": "Crusader Iktra",
         "part": "Walkthrough",
-        "text": "Hand Crusader Iktra a Small Brick of High Quality Ore",
+        "text": "Hand Small Brick of High Quality Ore to Crusader Iktra",
         "zone": "The Northern Desert of Ro"
       }
     ],
-    "wikiFix": "Add a Checklist section: buy Small Pieces of Ore and a Water Flask from Klok Rento; craft Metal Bits; hand in 4; get a Small Piece of High Quality Ore from goblins or break down Fine Steel weapons; hand in one Small Piece and one Small Brick of High Quality Ore."
+    "wikiFix": "Close the parenthesis in the Metal Bits sentence and put the Blacksmithing recipe and the Klok Rento purchase on their own lines under a Checklist section."
   },
   "reason": "prose",
-  "reviewedAt": "2026-12-03",
-  "rulesHash": "87b65f759581",
+  "reviewedAt": "2026-12-22",
+  "rulesHash": "2f6e1784246b",
   "signals": [
     "unaccountedItems",
-    "walkthroughNoSteps"
+    "walkthroughNoSteps",
+    "pageChanged"
   ],
   "validation": {
     "ok": true,
@@ -301,5 +349,5 @@
     "unresolved": []
   },
   "verdict": "override",
-  "wikiFix": "Add a Checklist section: Buy [[Small Pieces of Ore]] and [[Water Flask]] from [[Klok Rento]]; Craft [[Metal Bits]]; Give 4 [[Metal Bits]] to [[Crusader Iktra]]; Give 1 [[Small Piece of High Quality Ore]]; Give 1 [[Small Brick of High Quality Ore]]. Close the unclosed facblock divs."
+  "wikiFix": "Close the parenthesis in the Metal Bits sentence and put the Blacksmithing recipe and the Klok Rento purchase on their own lines under a Checklist section."
 }
