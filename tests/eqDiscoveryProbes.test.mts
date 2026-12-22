@@ -114,7 +114,11 @@ test('networkDriveLetters: HKCU\\Network subkeys are the letters the fallback sw
   assert.deepEqual([...mapped].sort(), ['Y', 'Z'])
 })
 
-test('fixedDrives: always answers with at least one local drive root, and memoizes it', () => {
+test('fixedDrives: off Windows there are no drive letters (the Wine prefixes are searched instead)', { skip: process.platform === 'win32' }, () => {
+  assert.deepEqual(fixedDrives(), [])
+})
+
+test('fixedDrives: always answers with at least one local drive root, and memoizes it', { skip: process.platform !== 'win32' && 'drive letters are Windows only' }, () => {
   const drives = fixedDrives()
   assert.ok(drives.length > 0, 'the sweep must always have somewhere to look')
   for (const d of drives) assert.match(d, /^[A-Z]:$/)
