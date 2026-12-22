@@ -8,11 +8,14 @@
 // the kills, and the NPC pets left out, is a small line under the count: overlays carry no tooltip
 // (JOS-358, tests/overlayTooltipPolicy.test.mts), so the hover lives on the main window's line.
 // Under it, the zone's rares with this run's ticks (CrawlRaresList.tsx, owner 2026-12-08).
+// A run still going shows its clock, and every run the best time of its zone and tier, from the
+// finished runs (competitor plan W6, owner 2026-12-22; shared/crawlKills.ts crawlBest).
 //
 // MUI-FREE, plain divs and inline styles, like every file in this bundle.
 
 import { type JSX, useMemo } from 'react'
-import { CRAWL_KILLS_MODULE, EMPTY_CRAWL_KILLS, asCrawlKillsSnap, crawlStatus, type CrawlKillsSnap, type CrawlRun, type CrawlStatus } from '@shared/crawlKills'
+import { CRAWL_KILLS_MODULE, EMPTY_CRAWL_KILLS, asCrawlKillsSnap, type CrawlKillsSnap, type CrawlRun, type CrawlStatus } from '@shared/crawlKills'
+import { useCrawlStatus } from '../lib/useCrawlStatus'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
 import { goodBadVar } from '../../../shared/goodBad'
 import { BgFooter } from './BgFooter'
@@ -30,6 +33,7 @@ const DIM = 'rgba(255,255,255,0.55)'
 
 function where(s: CrawlStatus): string {
   if (s.took !== null) return `Done in ${s.took}`
+  if (s.elapsed !== null) return `In progress ${s.elapsed}`
   return s.inside ? 'In progress' : 'Away from the instance'
 }
 
@@ -48,7 +52,14 @@ function CrawlBody({ s, run }: { s: CrawlStatus; run: CrawlRun }): JSX.Element {
       <div data-testid="crawl-overlay-zone" style={{ fontSize: 11, color: '#f2f2f2' }}>
         {s.title}
       </div>
-      <div style={{ fontSize: 10.5, color: DIM }}>{where(s)}</div>
+      <div data-testid="crawl-overlay-where" style={{ fontSize: 10.5, color: DIM }}>
+        {where(s)}
+      </div>
+      {s.bestLine !== null && (
+        <div data-testid="crawl-overlay-best" style={{ fontSize: 10.5, color: s.newBest ? DONE : ACCENT }}>
+          {s.bestLine}
+        </div>
+      )}
       {s.lines.map((line) => (
         <div key={line} data-testid="crawl-overlay-breakdown" style={{ fontSize: 10, color: DIM }}>
           {line}
@@ -62,7 +73,7 @@ function CrawlBody({ s, run }: { s: CrawlStatus; run: CrawlRun }): JSX.Element {
 export default function CrawlOverlay(): JSX.Element {
   const raw = useOverlayModule<CrawlKillsSnap>(CRAWL_KILLS_MODULE, EMPTY_CRAWL_KILLS)
   const snap = useMemo(() => asCrawlKillsSnap(raw), [raw])
-  const status = useMemo(() => crawlStatus(snap), [snap])
+  const status = useCrawlStatus(snap)
   const { locked, bgAlpha, textScale, hovering, patch, toggleLock, capture, dragRegion, noDrag } = useOverlayChrome()
   const tail = status ? `${String(status.count)} / ${status.need.required === null ? '?' : String(status.need.required)}` : undefined
 
