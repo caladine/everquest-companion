@@ -748,6 +748,7 @@ pub fn respawn_define_shared(id: i64, watches: &[(&str, &str, bool)]) -> ClientM
                         display: (*display).to_owned(),
                         custom_sec: None,
                         shared_name: shared.then_some(true),
+                        since: None,
                     })
                     .collect(),
             },

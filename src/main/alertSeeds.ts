@@ -51,7 +51,7 @@ export function withSeededAlerts(
 }
 
 /** The store flags that say a seeded alert was added once (storeShape.ts), so a player who deletes it keeps it deleted. */
-export type AlertSeedFlag = 'alertRespawnSeed' | 'alertAaPointsSeed' | 'alertQuestItemSeed' | 'alertSpellOfferSeed' | 'alertAuctionSoldSeed' | 'alertPetIdleSeed'
+export type AlertSeedFlag = 'alertRespawnSeed' | 'alertAaPointsSeed' | 'alertQuestItemSeed' | 'alertSpellOfferSeed' | 'alertAuctionSoldSeed' | 'alertPetIdleSeed' | 'alertDebuffedSeed' | 'alertCcEndingSeed'
 
 /**
  * The stored list with `add`'s alerts added the FIRST time only: once `flag` is set this returns the list untouched,

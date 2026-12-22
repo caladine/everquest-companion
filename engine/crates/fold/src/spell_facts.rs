@@ -210,6 +210,8 @@ pub struct SpellRow {
     /// Which rate this spell's duration grows at per upgrade tier — see [`category_of`].
     pub category: DurationCategory,
     pub calms_target: bool,
+    /// The cure counters and the slow, root and snare it states (`crate::spell_harm`).
+    pub harm: crate::spell_harm::Harm,
     pub msg_cast_on_you: Option<String>,
     /// `castOnOtherSuffix(msgCastOnOther)`, precomputed — the only form the miner's verdict rule
     /// ever uses it in.
@@ -304,6 +306,7 @@ impl SpellFacts {
                         .msg_cast_on_other
                         .as_deref()
                         .is_some_and(|m| CALM_LANDING_MESSAGES.contains(&m)),
+                    harm: crate::spell_harm::Harm::of(s.effects.as_deref().unwrap_or(&[])),
                     msg_cast_on_you: s.msg_cast_on_you.clone(),
                     msg_cast_on_other_suffix: s
                         .msg_cast_on_other

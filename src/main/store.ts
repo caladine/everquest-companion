@@ -63,6 +63,8 @@ import { seedAaPointsAlertOnce, withAaPointsAlert } from './alertAaPointsSeed'
 import { seedSpellOfferAlertOnce, withSpellOfferAlert } from './alertSpellOfferSeed'
 import { seedAuctionSoldAlertOnce, withAuctionSoldAlert } from './alertAuctionSoldSeed'
 import { seedPetIdleAlertOnce, withPetIdleAlert } from './alertPetIdleSeed'
+import { seedDebuffedAlertOnce, withDebuffedAlert } from './alertDebuffedSeed'
+import { seedCcEndingAlertsOnce, withCcEndingAlerts } from './alertCcEndingSeed'
 import { recolorQuestItemAlertsOnce, seedQuestItemAlertsOnce, silenceQuestItemAlertsOnce, withQuestItemAlerts } from './alertQuestItemSeed'
 // The persisted SHAPE lives in ./storeShape.ts (this file is at its factoring ceiling). Nothing
 // moved but the declaration; every accessor below is still written against it.
@@ -767,7 +769,7 @@ export function getAlerts(): AlertDef[] {
 
 /** Each later default added to the list the first time only, in the order they shipped, and each one-time change to one. */
 function seedAlertsOnce(alerts: AlertDef[]): AlertDef[] {
-  const steps = [seedBazaarAlertOnce, seedRespawnAlertOnce, seedAaPointsAlertOnce, seedQuestItemAlertsOnce, silenceQuestItemAlertsOnce, recolorQuestItemAlertsOnce, seedSpellOfferAlertOnce, seedAuctionSoldAlertOnce, seedPetIdleAlertOnce]
+  const steps = [seedBazaarAlertOnce, seedRespawnAlertOnce, seedAaPointsAlertOnce, seedQuestItemAlertsOnce, silenceQuestItemAlertsOnce, recolorQuestItemAlertsOnce, seedSpellOfferAlertOnce, seedAuctionSoldAlertOnce, seedPetIdleAlertOnce, seedCcEndingAlertsOnce, seedDebuffedAlertOnce]
   return steps.reduce((list, step) => step(list, store), alerts)
 }
 
@@ -800,7 +802,7 @@ export function deleteAlert(id: string): AlertDef[] {
 /** Restore the seeded built-in alert set, discarding any user edits (Task #22). */
 export function resetAlerts(): AlertDef[] {
   const packs = store.get('soundPacks')
-  const later = [withBazaarAlert, withRespawnAlert, withAaPointsAlert, withQuestItemAlerts, withSpellOfferAlert, withAuctionSoldAlert, withPetIdleAlert]
+  const later = [withBazaarAlert, withRespawnAlert, withAaPointsAlert, withQuestItemAlerts, withSpellOfferAlert, withAuctionSoldAlert, withPetIdleAlert, withCcEndingAlerts, withDebuffedAlert]
   return saveAlerts(later.reduce((list, add) => add(list, packs), seedAlertsWith(SEED_ALERTS, packs)))
 }
 
