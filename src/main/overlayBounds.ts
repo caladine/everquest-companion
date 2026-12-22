@@ -91,18 +91,20 @@ import type { BrowserWindow, Rectangle } from 'electron'
 import {
   STRIP_KINDS,
   fitsHeightToContent,
-  fittedOverlayHeight,
+  grownOverlayRect,
+  overlayGrowOf,
   overlayMinHeight,
   isStripKind,
   overlayDefaultSize,
   placedOverlayBounds,
   scaledStripBounds,
+  storedGrowBounds,
   stripLayoutBounds
 } from './overlayLayout'
 import { getOverlayConfig, setOverlayConfig } from './store'
 import { getOverlayTextSize } from './storeOverlayTextSize'
 import { effectiveOverlayTextScale } from '../shared/overlayTextScale'
-import { overlayFittedBounds, workAreaFor } from './windowPlacement'
+import { overlayDragFit, overlayFittedBounds, workAreaFor } from './windowPlacement'
 import type { OverlayKind } from '../shared/types'
 
 /** The live window per kind, as windows.ts creates them. Replaced on re-open, never read stale:
@@ -146,15 +148,32 @@ export function installOverlayBounds(kind: OverlayKind, w: BrowserWindow): void 
   overlayWindows.set(kind, w)
   const save = (): void => {
     if (w.isDestroyed()) return
-    const b = w.getBounds()
+    const dropped = w.getBounds()
     const applied = appliedBounds.get(kind)
-    if (applied && sameSpot(applied, b)) return
+    if (applied && sameSpot(applied, dropped)) return
     appliedBounds.delete(kind)
+    // A drag that left the window off a screen is put back at its end (item 8, plan U9): the launch's
+    // own fit, so a parked bottom edge stays; the rescued spot is what is written down.
+    const fit = overlayDragFit(dropped)
+    const b = fit ?? dropped
     setOverlayConfig(kind, { bounds: storedOverlayBounds(kind, b) })
+    if (b !== dropped) applyOverlayBounds(kind, b)
     refitOverlay(kind)
   }
   w.on('moved', save)
   w.on('resized', save)
+}
+
+/**
+ * A GROW DIRECTION JUST CHANGED (item 8, plan U9): write the live window's spot down again under the
+ * new direction, because a fit kind's stored top means its top edge growing down and the top of its
+ * placeholder above the bottom edge growing up. Without it the next open would read the old spot under
+ * the new rule and the window would jump by its height.
+ */
+export function restoreOverlayGrowBounds(kind: OverlayKind): void {
+  const w = overlayWindows.get(kind)
+  if (!w || w.isDestroyed() || !fitsHeightToContent(kind)) return
+  setOverlayConfig(kind, { bounds: storedOverlayBounds(kind, w.getBounds()) })
 }
 
 /**
@@ -205,8 +224,8 @@ function refitOverlay(kind: OverlayKind): void {
   const b = w.getBounds()
   const workArea = workAreaFor(b)
   if (!workArea) return
-  const height = fittedOverlayHeight(want, b.y, workArea, overlayMinHeight(kind))
-  if (height !== b.height) applyOverlayBounds(kind, { ...b, height })
+  const next = grownOverlayRect(b, want, workArea, { floor: overlayMinHeight(kind), grow: overlayGrowOf(kind, getOverlayConfig(kind).grow) })
+  if (next.height !== b.height || next.y !== b.y) applyOverlayBounds(kind, next)
 }
 
 /**
@@ -224,7 +243,7 @@ function refitOverlay(kind: OverlayKind): void {
 function storedOverlayBounds(kind: OverlayKind, b: Rectangle): Rectangle {
   const layout = isStripKind(kind) ? stripLayoutBounds(kind, b, stripTextScale(kind)) : b
   if (!fitsHeightToContent(kind)) return layout
-  return { ...layout, height: overlayDefaultSize(kind).height }
+  return storedGrowBounds({ ...layout, height: overlayDefaultSize(kind).height }, layout, overlayGrowOf(kind, getOverlayConfig(kind).grow))
 }
 
 /** The text scale one kind is actually drawing at — the shared preference, or its own while the
@@ -280,6 +299,6 @@ export function replaceOverlay(kind: OverlayKind): void {
   if (!w || w.isDestroyed()) return
   const next = overlayAppliedBounds(kind)
   if (!next) return
-  applyOverlayBounds(kind, placedOverlayBounds(kind, next, w.getBounds().height))
+  applyOverlayBounds(kind, placedOverlayBounds(kind, next, w.getBounds().height, overlayGrowOf(kind, getOverlayConfig(kind).grow)))
   refitOverlay(kind)
 }

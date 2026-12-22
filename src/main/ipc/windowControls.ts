@@ -29,7 +29,7 @@ interface RendererErrorPayload {
   source?: string
   name?: string
 }
-import { fitOverlayHeight, refitStripsForTextScale } from '../overlayBounds'
+import { fitOverlayHeight, refitStripsForTextScale, restoreOverlayGrowBounds } from '../overlayBounds'
 import {
   applyOverlayLocked,
   getMainWindow,
@@ -297,6 +297,8 @@ export function registerWindowIpc(): void {
     // The same correction for a per-kind ALPHA moved on a window while independent transparency is
     // on. No refit: a shade is not a size.
     if (rest.bgAlpha !== undefined) broadcastOverlayBgAlphas()
+    // A grow direction changed: the stored spot is re-read under it (overlayBounds.ts).
+    if (rest.grow !== undefined) restoreOverlayGrowBounds(kind)
     return next
   })
   // Locked (click-through) vs interactive. Persist + apply to the live window + ECHO.

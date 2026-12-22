@@ -54,7 +54,7 @@ test('a monitor change and the Recover key re-place through the one rule', () =>
 test('re-placing keeps the worn height, then clamps the last measured card to the new screen', () => {
   const bounds = src('overlayBounds.ts')
   const replace = bodyOf(bounds, 'replaceOverlay')
-  const apply = replace.indexOf('applyOverlayBounds(kind, placedOverlayBounds(kind, next, w.getBounds().height))')
+  const apply = replace.indexOf('applyOverlayBounds(kind, placedOverlayBounds(kind, next, w.getBounds().height, overlayGrowOf(kind, getOverlayConfig(kind).grow)))')
   assert.notEqual(apply, -1, 'the live height goes through the rule')
   assert.ok(replace.indexOf('refitOverlay(kind)') > apply, 'and the fit runs after the move')
   assert.match(bodyOf(bounds, 'refitStripsForTextScale'), /replaceOverlay\(kind\)/, 'a text-size change uses the same rule')

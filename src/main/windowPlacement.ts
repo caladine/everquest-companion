@@ -95,6 +95,17 @@ export function overlayFittedBounds(kind: OverlayKind, stored?: Rect): Rect | nu
 }
 
 /**
+ * WHERE A WINDOW THE USER JUST DRAGGED SHOULD STAY (item 8, plan U9): the same fit the launch uses
+ * (`fitToDisplays`, overlay defaults: parked over the taskbar or a bottom edge within the slack is
+ * kept), so a drag that left a window substantially off a screen, or its header above the top, is
+ * put back on the display it is mostly on in whole pixels. The same rectangle (`===`) when nothing
+ * has to move; null when there is no display information or the window is on no display.
+ */
+export function overlayDragFit(rect: Rect): Rect | null {
+  return fitToDisplays(rect, displayAreas())
+}
+
+/**
  * THE WORK AREA A GIVEN RECTANGLE IS ON (JOS-386) — the screen a window has to fit inside RIGHT
  * NOW, which for a multi-monitor user is not the primary one.
  *

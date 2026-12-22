@@ -273,6 +273,33 @@ export function fittedOverlayHeight(requested: number, top: number, workArea: Bo
 }
 
 /**
+ * WHICH WAY A FIT KIND GROWS (item 8, plan U9): `'down'` keeps the TOP edge (the rule above, and the
+ * default), `'up'` keeps the BOTTOM edge, for a card or a stat line parked at the bottom of the screen.
+ * Stored on the kind's config as `grow: 'up'` only; absent is down (`applyOverlayGrowKnob`).
+ */
+export type OverlayGrow = 'down' | 'up'
+
+/** The kind's grow direction from its stored config: `'up'` only on a fit kind that stored it. */
+export function overlayGrowOf(kind: OverlayKind, grow: unknown): OverlayGrow {
+  return fitsHeightToContent(kind) && grow === 'up' ? 'up' : 'down'
+}
+
+/**
+ * A fit kind's window after its renderer asks for `requested` px: the height `fittedOverlayHeight`
+ * gives, and the top edge that goes with it. Down keeps `b.y`. Up keeps the bottom edge
+ * (`b.y + b.height`): the room is what lies ABOVE it in the work area, and a card taller than that
+ * shrinks rather than sliding the bottom edge down, the mirror of the down rule.
+ */
+export function grownOverlayRect(b: Bounds, requested: number, workArea: Bounds, { floor, grow }: { floor: number; grow: OverlayGrow }): Bounds {
+  if (grow === 'down') return { ...b, height: fittedOverlayHeight(requested, b.y, workArea, floor) }
+  const bottom = b.y + b.height
+  const room = bottom - workArea.y
+  const ceiling = Math.max(floor, Math.min(room, workArea.height))
+  const height = Number.isFinite(requested) ? Math.max(floor, Math.min(Math.round(requested), ceiling)) : floor
+  return { ...b, y: bottom - height, height }
+}
+
+/**
  * The con card's first-open placement: horizontally CENTRED at the top of the work area, in the
  * celebration strip's own band (owner ruling, 2026-08-16 — the argument is at CON_CARD_SIZE).
  * Clamped like every other kind, so a display too short to hold it at the top simply gets it as low
@@ -583,8 +610,19 @@ export function stripLayoutBounds(kind: OverlayKind, chrome: Bounds, scale: numb
  * change). A fit kind keeps the height it is wearing: `next` carries the stored placeholder, and
  * the renderer sends no new measurement while its card is unchanged.
  */
-export function placedOverlayBounds(kind: OverlayKind, next: Bounds, liveHeight: number): Bounds {
-  return fitsHeightToContent(kind) ? { ...next, height: liveHeight } : next
+export function placedOverlayBounds(kind: OverlayKind, next: Bounds, liveHeight: number, grow: OverlayGrow = 'down'): Bounds {
+  if (!fitsHeightToContent(kind)) return next
+  // Growing up, the stored box's BOTTOM edge is the anchor (`storedGrowBounds`), so the live height hangs above it.
+  return grow === 'up' ? { ...next, y: next.y + next.height - liveHeight, height: liveHeight } : { ...next, height: liveHeight }
+}
+
+/**
+ * A fit kind's stored rectangle (its height the placeholder `stored.height`) for a window the user
+ * left at `live`: growing up, the stored top is placed so the placeholder's bottom edge is the live
+ * window's bottom edge, the anchor the next open grows from. Growing down nothing moves.
+ */
+export function storedGrowBounds(stored: Bounds, live: Bounds, grow: OverlayGrow): Bounds {
+  return grow === 'up' ? { ...stored, y: live.y + live.height - stored.height } : stored
 }
 
 /**

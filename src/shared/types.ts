@@ -225,6 +225,12 @@ export interface OverlayConfig {
    */
   textScale?: number
   /**
+   * WHICH WAY A WINDOW THAT FITS ITS CONTENT GROWS (item 8, plan U9): `'up'` keeps its bottom edge
+   * where the user left it. Only on the kinds whose height follows what they draw (the con card, the
+   * stat line: main/overlayLayout.ts `FIT_HEIGHT_KINDS`), and only as `'up'`: absent is down, today's rule.
+   */
+  grow?: 'up' | 'down'
+  /**
    * HOW THE TWO TIMER WINDOWS ARRANGE THEIR ROWS (JOS-140) — 'none' for one flat
    * soonest-to-expire list, 'target' for per-target blocks. Present only on the 'buffs' and
    * 'debuffs' kinds; every other kind ignores it, and `setOverlayConfig` deletes it there so a
