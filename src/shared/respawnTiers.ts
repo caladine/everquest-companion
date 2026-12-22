@@ -1,5 +1,5 @@
 // shared/respawnTiers.ts — the Respawn overlay's view across the PLACES of one zone: the open
-// pickzone tiers (+0 … +4), your private instance, a dungeon crawl. Tracking is by mob and a clock
+// pickzone tiers (+0 … +4), your private instance, a raid instance. Tracking is by mob and a clock
 // is per place, so the overlay answers "where is it up?" from wherever you stand (owner,
 // 2026-11-03: "Tracking is at the MOB level. Timers for when it respawns is shown per
 // level/instance/raid"; "know which instance to jump to without having to GO to the instance").
@@ -7,8 +7,12 @@
 // WHAT A PLACE IS. The fold keys a clock by the zone line it stood in, plus the `[instance N]` tag
 // respawn.rs gives a private instance's stay (its zone line is the open world's). Two axes (owner,
 // 2026-11-03): open (anyone can join) against inst (yours), and the difficulty +0 … +4 on either.
-// A `- Solo` / `- Group` zone line is a dungeon crawl, where nothing respawns, so its clocks are
-// never shown. The instance number is never shown either: you hold one at a time.
+// A `- Solo` / `- Group` zone line is a RAID instance, not a Dungeon Crawl (MEASURED.md, "Places of a
+// zone", correction 2026-11-29 and 2026-12-15): its clocks show and learn like any instance's, as a
+// place of their own (`raid +N`). Owner, 2026-12-22 (Q25): "Go with your recommendations for as many
+// as you can". A crawl keeps the plain zone line and is known only by its completion line, so the
+// engine drops a finished crawl's clocks (respawn_crawl.rs); nothing here guesses one from the zone
+// line. The instance number is never shown: you hold one at a time.
 //
 // THE WINDOW. Another place's clock is shown while the kill is within twice the mob's respawn
 // (owner, 2026-11-03; no estimate: RESPAWN_LINGER_MS). The place you stand in always shows its
@@ -36,17 +40,17 @@ import { clockMmSs, respawnLatestMs } from './respawnLate'
 import type { RespawnOverlaySort } from './respawnOverlayConfig'
 import { zoneBaseName, zoneKey } from './zones'
 
-export type RespawnPlaceKind = 'open' | 'inst' | 'crawl'
+export type RespawnPlaceKind = 'open' | 'inst' | 'raid'
 
 export interface RespawnPlace {
   kind: RespawnPlaceKind
   tier: number
-  /** `open +3`, `inst +4`, `crawl +4`: the short label a column or a line wears. */
+  /** `open +3`, `inst +4`, `raid +4`: the short label a column or a line wears. */
   tag: string
 }
 
 const INSTANCE_TAG_RE = /\s*\[instance \d+\]\s*$/i
-const CRAWL_RE = /\s-\s*(?:Solo|Group)\b/i
+const RAID_RE = /\s-\s*(?:Solo|Group)\b/i
 const TIER_ORDINAL_RE = /\s(\d+)\s*\([^)]*\)\s*$/
 const TIER_ADJECTIVE_RE = /\s\((Awakened|Adaptive|Fused|Refined)\)\s*$/i
 const ADJECTIVE_TIER: Readonly<Record<string, number>> = { awakened: 1, adaptive: 2, fused: 3, refined: 4 }
@@ -57,18 +61,18 @@ export function respawnPlaceOf(zone: string): RespawnPlace | null {
   if (raw === '') return null
   const inst = INSTANCE_TAG_RE.test(raw)
   const bare = raw.replace(INSTANCE_TAG_RE, '')
-  const kind: RespawnPlaceKind = CRAWL_RE.test(bare) ? 'crawl' : inst ? 'inst' : 'open'
+  const kind: RespawnPlaceKind = RAID_RE.test(bare) ? 'raid' : inst ? 'inst' : 'open'
   const ordinal = TIER_ORDINAL_RE.exec(bare)
   const adjective = TIER_ADJECTIVE_RE.exec(bare)
   const tier = ordinal ? Number(ordinal[1] ?? '0') : adjective ? (ADJECTIVE_TIER[(adjective[1] ?? '').toLowerCase()] ?? 0) : 0
   return { kind, tier, tag: `${kind} +${String(tier)}` }
 }
 
-const KIND_ORDER: Readonly<Record<RespawnPlaceKind, number>> = { open: 0, inst: 1, crawl: 2 }
+const KIND_ORDER: Readonly<Record<RespawnPlaceKind, number>> = { open: 0, inst: 1, raid: 2 }
 
 /**
  * Everything in the zone `zone` names, in EVERY place of it: each open tier +0 … +4, your private
- * instance, a crawl. The membership is `zones.zoneKey` (zoneScope.ts's `allTiers`). The empty zone is
+ * instance, a raid instance. The membership is `zones.zoneKey` (zoneScope.ts's `allTiers`). The empty zone is
  * its own bucket, as in `respawnInZone`: an unplaced kill shows only while the app is unplaced.
  */
 export function respawnInZoneAllTiers<T extends { zone: string }>(items: readonly T[], zone: string): T[] {
@@ -76,14 +80,14 @@ export function respawnInZoneAllTiers<T extends { zone: string }>(items: readonl
   return items.filter((i) => zoneKey(i.zone) === want)
 }
 
-/** Does a zone line carry a tier, an instance tag or a crawl's `- Solo` / `- Group`? */
+/** Does a zone line carry a tier, an instance tag or a raid instance's `- Solo` / `- Group`? */
 function namesAPlace(zone: string): boolean {
   return zoneBaseName(zone) !== zone.trim()
 }
 
 /**
  * The zones (by `zones.zoneKey`) any of `zones` shows to have places: a zone line naming a tier, an
- * instance or a crawl. In one of these a bare zone line is +0; any other zone is open world with no
+ * instance or a raid instance. In one of these a bare zone line is +0; any other zone is open world with no
  * tier, and its clocks wear no chip, as before.
  */
 export function respawnTieredZones(zones: Iterable<string>): ReadonlySet<string> {
@@ -108,7 +112,7 @@ export function respawnRowTier(zone: string, tiered: ReadonlySet<string>): numbe
 
 /**
  * The Timers tab's zone as its title and zone switch say it: the zone line without its tier,
- * instance or crawl mark (`The Ruins of Sebilis 2 (Adaptive)` reads `The Ruins of Sebilis`), and
+ * instance or raid mark (`The Ruins of Sebilis 2 (Adaptive)` reads `The Ruins of Sebilis`), and
  * whether the view spans tiers, which the title then says. '' before any zone line.
  */
 export function respawnZoneHeading(zone: string, tiered: ReadonlySet<string>): { name: string; allTiers: boolean } {
@@ -116,7 +120,7 @@ export function respawnZoneHeading(zone: string, tiered: ReadonlySet<string>): {
   return { name: zoneBaseName(zone), allTiers: tiered.has(zoneKey(zone)) }
 }
 
-/** Open tiers first, then the private instance, each by difficulty: the grid's column order. */
+/** Open tiers first, then the private instance, then the raid instance, each by difficulty: the grid's column order. */
 export function comparePlaces(a: RespawnPlace, b: RespawnPlace): number {
   return KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.tier - b.tier
 }
@@ -128,10 +132,11 @@ export function respawnWithinWindow(row: RespawnRow, nowMs: number): boolean {
 }
 
 /**
- * What the place you stand in says about a mob: its clock, UP with no clock (a fresh private
- * instance), no kill here yet (the open world), or nothing respawns here (a dungeon crawl).
+ * What the place you stand in says about a mob: its clock, UP with no clock (a fresh instance you
+ * made: the `[instance N]` tag, private or raid), or no kill here yet (the open world, a raid line
+ * you joined).
  */
-export type RespawnHereState = 'clock' | 'up' | 'none' | 'noRespawn'
+export type RespawnHereState = 'clock' | 'up' | 'none'
 
 export interface RespawnTierEntry {
   place: RespawnPlace
@@ -162,25 +167,23 @@ export interface RespawnTierView {
 
 type Snap = Pick<RespawnSnap, 'rows' | 'zone' | 'prefs'>
 
-/** Where you stand, as `groupOf` needs it: the place and the exact zone key. */
+/** Where you stand, as `groupOf` needs it: the place, the exact zone key, and whether it is an instance you made. */
 interface Standing {
   here: RespawnPlace | null
   hereKey: string
+  fresh: boolean
 }
 
 function groupOf(watch: { key: string; display: string }, rows: readonly RespawnRow[], at: Standing, nowMs: number): RespawnTierGroup {
   const { here, hereKey } = at
-  const hereRow = here?.kind === 'crawl' ? undefined : rows.find((r) => respawnZoneKey(r.zone) === hereKey)
-  const others = rows.filter(
-    (r) => r !== hereRow && respawnPlaceOf(r.zone)?.kind !== 'crawl' && respawnWithinWindow(r, nowMs)
-  )
+  const hereRow = rows.find((r) => respawnZoneKey(r.zone) === hereKey)
+  const others = rows.filter((r) => r !== hereRow && respawnWithinWindow(r, nowMs))
   const ordered = orderRespawnRows(hereRow === undefined ? others : [hereRow, ...others], nowMs)
   const entries = ordered.flatMap((row): RespawnTierEntry[] => {
     const place = respawnPlaceOf(row.zone)
     return place === null ? [] : [{ place, row, here: row === hereRow }]
   })
-  const hereState: RespawnHereState =
-    hereRow !== undefined ? 'clock' : here?.kind === 'crawl' ? 'noRespawn' : here?.kind === 'inst' ? 'up' : 'none'
+  const hereState: RespawnHereState = hereRow !== undefined ? 'clock' : here !== null && at.fresh ? 'up' : 'none'
   return { key: watch.key, display: watch.display, hereState, entries }
 }
 
@@ -236,7 +239,7 @@ export function respawnTierView(snap: Snap, nowMs: number, sort: RespawnOverlayS
     list.push(r)
     byMob.set(r.key, list)
   }
-  const at: Standing = { here, hereKey }
+  const at: Standing = { here, hereKey, fresh: INSTANCE_TAG_RE.test(snap.zone.trim()) }
   const groups = snap.prefs.watches.flatMap((w): RespawnTierGroup[] => {
     const rows = byMob.get(w.key)
     return rows === undefined ? [] : [groupOf(w, rows, at, nowMs)]
@@ -254,7 +257,7 @@ export function respawnTierView(snap: Snap, nowMs: number, sort: RespawnOverlayS
 }
 
 export interface RespawnRowPlan {
-  /** The entry the big clock shows; null when the headline is a state (UP, no kill here, no respawn). */
+  /** The entry the big clock shows; null when the headline is a state (UP, no kill here). */
   head: RespawnTierEntry | null
   /** What the headline says when it is not a clock. */
   state: RespawnHereState

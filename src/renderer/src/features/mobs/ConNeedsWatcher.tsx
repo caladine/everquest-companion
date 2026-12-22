@@ -6,7 +6,9 @@
 //
 // THE PLANS, each the app's own derivation, never a second copy:
 //   the Quests tab plan and the epic keep list   questNeedsNow.ts (the quest item warning's `needsFor`) and
-//                                                `itemNeedOf`, while fewer are held than needed
+//                                                `itemNeedOf`, while fewer are held than needed; the epic
+//                                                list narrowed to your own classes' epics (owner Q28,
+//                                                2026-12-22, `epicIndexForClasses`)
 //   the wish list                                Gear's (`useWishlist`), by `sourceItemKey`
 //   the Plane of Sky                             the Sky tab's Targets model (`useTargetsModel` over the shown
 //                                                quests), only while the con was in the Plane of Sky
@@ -18,13 +20,16 @@
 
 import { type JSX, useEffect, useMemo, useRef, useState } from 'react'
 import type { ConsiderRow, ConsiderSnap } from '@shared/types'
-import { conCardNeeds, type ConCardNeedsMsg } from '@shared/conNeeds'
-import { itemNeedOf } from '@shared/quests/questEpicKeep'
+import type { ClassAbbr } from '@shared/classCombo'
+import { conCardNeeds, type ConCardNeedsMsg, type ConNeedLookups } from '@shared/conNeeds'
+import { epicIndexForClasses, itemNeedOf } from '@shared/quests/questEpicKeep'
 import { QUEST_ITEM_LIVE_MS } from '@shared/quests/questLootWarn'
 import { sourceItemKey } from '@shared/itemSources'
 import { mobDropNames, splitMobDrops } from '@shared/mobDrops'
 import { mobKey } from '@shared/mobKey'
 import { useModule } from '../../lib/useModule'
+import { useCurrentClasses } from '../profiles/ClassComboData'
+import { epicListOf } from '../quests/questEpicKeepData'
 import { loadQuestData, questDataNow, type QuestTabData } from '../quests/questData'
 import { needsFor, useNeedsInputs } from '../quests/questNeedsNow'
 import { useWishlist } from '../wishlist/useWishlist'
@@ -41,10 +46,18 @@ function freshCon(rows: ConsiderSnap | null, now: number): ConsiderRow | undefin
   return best !== undefined && now - best.ts <= QUEST_ITEM_LIVE_MS ? best : undefined
 }
 
+/** The plan's and the epic list's need of a drop, the epic list narrowed to your own classes' epics (owner Q28). */
+function questLook(needs: ReturnType<typeof needsFor>, d: QuestTabData, classes: readonly ClassAbbr[]): ConNeedLookups['quest'] {
+  if (needs === null) return undefined
+  const epic = epicIndexForClasses(needs.epic, epicListOf(d), classes)
+  return (item) => itemNeedOf(item, needs.plan, epic, needs)
+}
+
 function ConNeedsWatcher(): JSX.Element | null {
   const cons = useModule<ConsiderSnap>('consider')
   const { latest } = useNeedsInputs()
   const wishlist = useWishlist().list
+  const classes = useCurrentClasses()
   const wished = useMemo(() => new Set(wishKeysOf(wishlist)), [wishlist])
   const [data, setData] = useState<QuestTabData | null>(questDataNow)
   const [sky, setSky] = useState<SkyIndex>(NO_SKY)
@@ -64,20 +77,19 @@ function ConNeedsWatcher(): JSX.Element | null {
     const id = con.id
     const skyItems = skyHere ? sky.get(mobKey(con.mob)) : undefined
     const drops = [...mobDropNames(splitMobDrops(con.knowledge, { common: true })), ...(skyItems?.keys() ?? [])]
-    const sig = `${id}|${String(con.ts)}|${String(con.cons)}|${String(drops.length)}|${String(skyItems?.size ?? -1)}|${String(wished.size)}`
+    const sig = `${id}|${String(con.ts)}|${String(con.cons)}|${String(drops.length)}|${String(skyItems?.size ?? -1)}|${String(wished.size)}|${classes.join(' ')}`
     if (sent.current === sig) return
     sent.current = sig
-    const needs = needsFor(drops, d, latest.current)
     const msg: ConCardNeedsMsg = {
       id,
       needs: conCardNeeds(drops, {
-        quest: needs === null ? undefined : (item) => itemNeedOf(item, needs.plan, needs.epic, needs),
+        quest: questLook(needsFor(drops, d, latest.current), d, classes),
         sky: (item) => skyItems?.get(item),
         wish: (item) => wished.has(sourceItemKey(item))
       })
     }
     window.eq.sendConCardNeeds(msg)
-  }, [con, data, sky, skyHere, wished, latest])
+  }, [con, data, sky, skyHere, wished, latest, classes])
 
   return skyHere ? <SkyNeedSource onIndex={setSky} /> : null
 }

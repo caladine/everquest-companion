@@ -73,6 +73,10 @@ import { normalizeProcessPriorityPrefs } from '../shared/processPriority'
 // ZERO-IMPORT contract, and its normalizer is the one answer to "what is a valid resist-evidence
 // pref block" that the store, the IPC handler and this migration all share.
 import { normalizeResistPrefs } from '../shared/resistPrefs'
+// The EIGHTH, for the same reason as the rest: shared/overviewLayout.ts is pure (its only import is
+// overviewAddable.ts and the saved-search normalizers under it, no Electron, no types.ts), and the
+// layout an upgraded install keeps has to be the one answer the Overview's own default gives.
+import { defaultOverviewLayout, setOverviewWidgetOn } from '../shared/overviewLayout'
 
 /** A store file, parsed. Deliberately untyped: a migration's INPUT is a shape the current
  *  code no longer describes, so `StoreShape` would be a lie at every step but the last. */
@@ -85,7 +89,7 @@ export const SCHEMA_VERSION_KEY = 'schemaVersion'
  * The schema the code running right now expects. Bump by exactly one whenever a persisted
  * shape changes, and add the matching MIGRATIONS entry in the same commit.
  */
-export const CURRENT_SCHEMA_VERSION = 14
+export const CURRENT_SCHEMA_VERSION = 15
 
 export interface Migration {
   /** Version this step produces. Steps run in ascending `to` order, contiguously. */
@@ -644,6 +648,24 @@ const migrateToV14: Migration = {
   }
 }
 
+// ------------------------------- 14 → 15: "Needed here" on for fresh installs only (owner Q29)
+//
+// The Overview's "Needed here" card is on in the DEFAULT layout from this build (owner, 2026-12-22,
+// Q29: "Go with your recommendations for as many as you can"; plan 2026-12-22-competitor-features.md),
+// and existing users' pages are not changed (RULES.md rule 23). A layout the player ever saved
+// already names `here` (off) or gets it appended off on read (`normalizeOverviewLayout`), so only an
+// install that NEVER saved one would see the new default. This step pins that install's page as it
+// was: the default with "Needed here" off. A fresh install has no store file, runs no step, and so
+// reads the new default with the card on.
+const migrateToV15: Migration = {
+  to: 15,
+  describe: 'keep an existing install\'s Overview as it was ("Needed here" off) now the default shows it',
+  migrate(data) {
+    if (data.overviewLayout === undefined) data.overviewLayout = setOverviewWidgetOn(defaultOverviewLayout(), 'here', false)
+    return data
+  }
+}
+
 /**
  * The chain, ascending. APPEND ONLY — never renumber, never edit a shipped step (a store
  * out there was migrated by the old text and will never run it again), never delete one:
@@ -662,7 +684,8 @@ export const MIGRATIONS: readonly Migration[] = [
   migrateToV11,
   migrateToV12,
   migrateToV13,
-  migrateToV14
+  migrateToV14,
+  migrateToV15
 ]
 
 /** Version recorded in `data`; anything absent, non-integer or < 1 means "pre-framework" ⇒ 1. */

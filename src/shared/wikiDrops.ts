@@ -189,3 +189,9 @@ export function wikiShareTooltip(s: Pick<WikiShare, 'reports' | 'total' | 'asOf'
   const copy = s.asOf === undefined ? '' : ` (the copy in the wiki's data pack of ${wikiPackDate(s.asOf)})`
   return `${s.reports.toLocaleString('en-US')} of ${s.total.toLocaleString('en-US')} loot reports off this mob${where} in the wiki's drop database${copy} - a share of reported loot, not a chance per kill`
 }
+
+/** The wiki's items the mob page's other sections do not list (`listed`, counting keys), most reported first: the
+ *  "Reported to the wiki" rows, before their spell scrolls fold (owner Q30, 2026-12-22). */
+export function wikiOnlyShares(shares: WikiDropShares, listed: ReadonlySet<string>): WikiShare[] {
+  return shares.items.filter((s) => !listed.has(s.key))
+}

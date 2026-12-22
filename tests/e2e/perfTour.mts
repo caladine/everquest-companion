@@ -16,6 +16,14 @@
  *           captures a module the owner's segments lack), which later runs of it start from.
  *   report  --out <results dir> --after <label> --base <label,label> [--md <file>]  (perfTourReport.mts)
  *
+ *   Options of `run` added for the "Needed here" launch check (2026-12-22, docs/community/audits/
+ *   2026-12-22-needed-here-launch.md): `--store <label=file.json,...>` writes that JSON as the label's
+ *   seeded store (in place of the Keep-log-history seed), so ONE tree can run as two labels (a card on
+ *   and off); `--passes 0` skips the tab tour; `--zone-line "<text>"` appends `[<now>] <text>` to the
+ *   staged live log after the settle and times the Overview's answer (`zoneChange`). Every launch also
+ *   records `marks` (the Overview's first content, hydration's end, the Needed here card shown and
+ *   ready, on the harness clock) and the main and renderer memory at settled.
+ *
  * ONE LAUNCH: the staged install's `Logs` is replaced by a fresh copy of the pristine one (the live
  * log and its `companion-archive`), a fresh userData is seeded with Keep log history on and nothing
  * else, and the version's build is launched hidden (EQ_E2E: no window takes the screen, no single
@@ -28,7 +36,7 @@
  * Every process it reads or stops descends from its own launch.
  */
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ElectronApplication, Page } from 'playwright-core'
 import { sleep } from './appHarness.mjs'
@@ -187,11 +195,102 @@ async function freshLogs(install: string, pristine: string, version: string): Pr
   }
 }
 
-/** A userData holding only the one setting the owner runs with: Keep log history on. */
-function seededUserData(): string {
+/** A userData holding only the one setting the owner runs with: Keep log history on; or `store`, when given. */
+function seededUserData(store?: string): string {
   const ud = makeUserData()
-  writeFileSync(join(ud, 'everquest-companion-progress.json'), JSON.stringify({ byCharacter: {}, logArchive: { enabled: true } }))
+  const seed = store !== undefined ? readFileSync(store, 'utf8') : JSON.stringify({ byCharacter: {}, logArchive: { enabled: true } })
+  writeFileSync(join(ud, 'everquest-companion-progress.json'), seed)
   return ud
+}
+
+/** Epoch ms when the Overview first showed each state; set in the page from the bridge on. */
+type Marks = Partial<Record<'content' | 'hydrated' | 'hereShown' | 'hereReady', number>>
+
+function watchMarks(page: Page): Promise<void> {
+  return page
+    .evaluate(() => {
+      const w = window as unknown as { __perfMarks?: Record<string, number> }
+      const m: Record<string, number> = {}
+      w.__perfMarks = m
+      const t0 = Date.now()
+      const iv = setInterval(() => {
+        const now = Date.now()
+        if (m.content === undefined && document.querySelector('[data-testid="app-content"] *') !== null) m.content = now
+        const grid = document.querySelector('[data-testid="overview-grid"]')
+        if (m.hydrated === undefined && grid !== null && document.querySelector('[data-testid="overview-hydrating"]') === null) m.hydrated = now
+        if (m.hereShown === undefined && document.querySelector('[data-testid="overview-needed-here"]') !== null) m.hereShown = now
+        const body = document.querySelector('[data-testid="needed-here-body"]')
+        if (m.hereReady === undefined && body !== null && !/Reading what your plans/.test(body.textContent ?? '')) m.hereReady = now
+        if (now - t0 > 600_000) clearInterval(iv)
+      }, 8)
+    })
+    .catch(() => undefined)
+}
+
+async function readMarks(page: Page, t0: number): Promise<Marks> {
+  const m = await page.evaluate(() => (window as unknown as { __perfMarks?: Record<string, number> }).__perfMarks ?? {}).catch(() => ({}))
+  return Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v - t0])) as Marks
+}
+
+/** The staged install's live log: its largest `eqlog_*.txt`. */
+function liveLog(install: string): string {
+  const dir = join(install, 'Logs')
+  const logs = readdirSync(dir).filter((n) => /^eqlog_.*\.txt$/.test(n)).map((n) => join(dir, n))
+  return logs.sort((a, b) => statSync(b).size - statSync(a).size)[0]
+}
+
+/** `[Tue Dec 22 17:00:00 2026]`, the log's own stamp. */
+function logStamp(d: Date): string {
+  const p = (n: number): string => String(n).padStart(2, '0')
+  const day = d.toLocaleString('en-US', { weekday: 'short' })
+  const mon = d.toLocaleString('en-US', { month: 'short' })
+  return `[${day} ${mon} ${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} ${String(d.getFullYear())}]`
+}
+
+/**
+ * Append `line` to the live log and time the Overview's answer: with the card on, from the append to the last
+ * change of the card once it names the new zone and is no longer reading (300 ms quiet); with it off, a fixed
+ * window. Renderer and main CPU seconds and the main window's long tasks over the same stretch.
+ */
+async function zoneChange(page: Page, install: string, line: string, rootPid: number): Promise<Record<string, number | boolean | null>> {
+  const before = await page.evaluate(() => document.querySelector('[data-testid="needed-here-body"]')?.getAttribute('data-zone') ?? null)
+  const c0 = treeCounters(rootPid)
+  const at = Date.now()
+  appendFileSync(liveLog(install), `${logStamp(new Date())} ${line}\r\n`)
+  const answered = await page.evaluate(
+    (a) =>
+      new Promise<{ ms: number | null; capped: boolean }>((resolve) => {
+        if (a.before === null) {
+          setTimeout(() => {
+            resolve({ ms: null, capped: false })
+          }, 5000)
+          return
+        }
+        const st = { last: Date.now(), seen: false }
+        const mo = new MutationObserver(() => {
+          st.last = Date.now()
+        })
+        mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })
+        const iv = setInterval(() => {
+          const now = Date.now()
+          const body = document.querySelector('[data-testid="needed-here-body"]')
+          const zone = body?.getAttribute('data-zone') ?? null
+          if (!st.seen && zone !== null && zone !== a.before && !/Reading what your plans/.test(body?.textContent ?? '')) st.seen = true
+          const capped = now - a.at > 30_000
+          if (!capped && (!st.seen || now - st.last < 300)) return
+          clearInterval(iv)
+          mo.disconnect()
+          resolve({ ms: st.seen ? st.last - a.at : null, capped })
+        }, 8)
+      }),
+    { before, at }
+  )
+  const end = Date.now()
+  await sleep(Math.max(0, at + 5000 - end))
+  const c1 = treeCounters(rootPid)
+  const cpu = (type: string): number => Math.round(100 * [...c1].filter(([, p]) => p.type === type).reduce((n, [pid, p]) => n + p.cpu - (c0.get(pid)?.cpu ?? p.cpu), 0)) / 100
+  const blocked = await blockedBetween(page, at, at + 5000)
+  return { zoneBefore: before === null ? null : 1, answerMs: answered.ms, capped: answered.capped, cpu5sRendererS: cpu('renderer'), cpu5sMainS: cpu('main'), blocked5s: blocked.sum, longest5s: blocked.longest }
 }
 
 function readJson(path: string): Record<string, unknown> | null {
@@ -243,6 +342,7 @@ async function timeline(app: ElectronApplication, t0: number): Promise<{ page: P
   const page = await mainWindow(app, 120_000)
   const bridge = Date.now() - t0
   await watchLongTasks(page)
+  await watchMarks(page)
   const m = await measureStop(page, null, 0, 300_000)
   let overviewReady = bridge + (m?.ms ?? 0)
   const deadline = Date.now() + 300_000
@@ -256,10 +356,12 @@ async function timeline(app: ElectronApplication, t0: number): Promise<{ page: P
   return { page, says, launch: { launched, firstWindow, bridge, overviewReady, overviewEarly: early ? 1 : 0, overviewCapped: m?.capped ? 1 : 0 } }
 }
 
-async function runOnce(v: Version, round: number, opts: { install: string; logs: string; idle: number; settle: number; passes: number }): Promise<Record<string, unknown>> {
+interface RunOpts { install: string; logs: string; idle: number; settle: number; passes: number; stores: Map<string, string>; zoneLine: string }
+
+async function runOnce(v: Version, round: number, opts: RunOpts): Promise<Record<string, unknown>> {
   const own = `${opts.logs}-${v.label}`
   await freshLogs(opts.install, existsSync(own) ? own : opts.logs, treeVersion(v.tree))
-  const userData = seededUserData()
+  const userData = seededUserData(opts.stores.get(v.label))
   const b = treeBuild(v.tree)
   const game = gameRunning()
   const t0 = Date.now()
@@ -279,7 +381,14 @@ async function runOnce(v: Version, round: number, opts: { install: string; logs:
     // long-task count misses work cut into many tasks under 50 ms each, which this does not.
     const settled = treeCounters(rootPid)
     const cpuOf = (type: string): number => Math.round(100 * [...settled.values()].filter((p) => p.type === type).reduce((n, p) => n + p.cpu, 0)) / 100
+    const wsOf = (type: string): number => Math.round([...settled.values()].filter((p) => p.type === type).reduce((n, p) => n + p.ws, 0) / 1048576)
+    const heapMb = await page.evaluate(() => Math.round(((performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576)).catch(() => null)
+    const marks = await readMarks(page, t0)
     Object.assign(launch, {
+      ...Object.fromEntries(Object.entries(marks).map(([k, val]) => [`mark_${k}`, val])),
+      wsSettledRendererMb: wsOf('renderer'),
+      wsSettledMainMb: wsOf('main'),
+      rendererHeapMb: heapMb,
       cpuToSettledRendererS: cpuOf('renderer'),
       cpuToSettledMainS: cpuOf('main'),
       blockedServingToOverview: toOverview.sum,
@@ -287,6 +396,7 @@ async function runOnce(v: Version, round: number, opts: { install: string; logs:
       longestTaskAfterServing: toSettled.longest,
       longTasksAfterServing: toSettled.count
     })
+    const zone = opts.zoneLine !== '' ? await zoneChange(page, opts.install, opts.zoneLine, rootPid) : null
     const tourStart = Date.now()
     const walked = await tour(page, opts.passes)
     const tourMs = Date.now() - tourStart
@@ -302,7 +412,7 @@ async function runOnce(v: Version, round: number, opts: { install: string; logs:
       label: v.label, round, tree: v.tree, build: readJson(join(v.tree, 'out', 'perf-build.json')), startedAt: new Date(t0).toISOString(), gameRunning: game,
       launch: { ...launch, ...says.at, engineStarted: fold !== null && fold.startedAt !== null ? fold.startedAt - t0 : null }, foldEvents: says.value.foldLanded ?? null, spellDbSaid: says.value.spellDb ?? null, fold,
       enginePeakMb: Math.max(0, ...engineRows.map((p) => p.peakWs / 1048576)), phases,
-      tour: walked, tourMs, windows, idleSecs: secs, idle: idleRows(c0, c1, secs),
+      zoneChange: zone, tour: walked, tourMs, windows, idleSecs: secs, idle: idleRows(c0, c1, secs),
       filesWritten: [...files].map(([p, f]) => ({ path: p.replace(userData, '<userData>').replace(opts.install, '<install>'), ...f })),
       blockedFetches: blocked
     }
@@ -322,7 +432,8 @@ async function runAll(): Promise<void> {
     return { label, tree }
   })
   const out = arg('out')
-  const opts = { install: arg('install'), logs: arg('logs'), idle: Number(arg('idle', '120')), settle: Number(arg('settle', '10')), passes: Number(arg('passes', '2')) }
+  const stores = new Map(arg('store').split(',').filter(Boolean).map((s) => s.split('=') as [string, string]))
+  const opts: RunOpts = { install: arg('install'), logs: arg('logs'), idle: Number(arg('idle', '120')), settle: Number(arg('settle', '10')), passes: Number(arg('passes', '2')), stores, zoneLine: arg('zone-line') }
   if (versions.length === 0 || out === '' || opts.install === '' || opts.logs === '') throw new Error('perfTour run: --versions, --out, --install and --logs are required')
   mkdirSync(out, { recursive: true })
   const warm = versions.find((v) => v.label === arg('warmup'))
@@ -343,6 +454,7 @@ async function runAll(): Promise<void> {
         const rec = await runOnce(v, round, opts)
         writeFileSync(file, JSON.stringify(rec, null, 1))
         const launch = rec.launch as Record<string, number | undefined>
+        console.log(`perfTour: ${v.label} round ${String(round)} marks ${JSON.stringify(Object.fromEntries(Object.entries(launch).filter(([k]) => k.startsWith('mark_') || k.startsWith('ws') || k === 'rendererHeapMb')))} zone ${JSON.stringify(rec.zoneChange)}`)
         console.log(`perfTour: ${v.label} round ${String(round)} done: serving ${String(launch.serving)} ms, overview ${String(launch.overviewReady)} ms, renderer CPU to settled ${String(launch.cpuToSettledRendererS)} s, main ${String(launch.cpuToSettledMainS)} s, blocked after serving ${String(launch.blockedAfterServing)} ms (to overview ${String(launch.blockedServingToOverview)}, longest ${String(launch.longestTaskAfterServing)}), tour ${String(rec.tourMs)} ms`)
       } catch (err) {
         console.log(`perfTour: ${v.label} round ${String(round)} FAILED: ${String(err)}`)

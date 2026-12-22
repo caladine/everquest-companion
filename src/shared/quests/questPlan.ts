@@ -104,6 +104,8 @@ const isOpen = (n: QuestGraphNode): boolean => OPEN.has(n.state)
 
 /** A step of a way not picked, drawn with "Optional steps" on: one side of an either/or, never a step to do as well. */
 export const questIsOrStep = (g: Pick<QuestGraph, 'orSteps'>, key: string): boolean => g.orSteps?.[key] !== undefined
+/** The "or" mark's hover, on a List row and a graph box alike: the way picked, in words (`QuestGraph.orSteps`). */
+export const questOrStepTitle = (instead: string): string => `One way of two: you can ${instead} instead`
 /** Open and asked: a step to do, not the other side of an either/or. */
 const toDo = (g: Pick<QuestGraph, 'orSteps'>, n: QuestGraphNode): boolean => isOpen(n) && !questIsOrStep(g, n.key)
 

@@ -3,7 +3,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { scrollLevelText, scrollOtherLevels, scrollSummary, spellLevelIndex, splitSpellScrolls } from '../src/shared/lootScrolls'
+import { SCROLL_LEVELS_MAX, scrollLevelText, scrollLevelsFor, scrollOtherLevels, scrollSummary, spellLevelIndex, splitSpellScrolls } from '../src/shared/lootScrolls'
 
 const levelsOf = spellLevelIndex([
   { name: 'Lightning Bolt', at: [{ cls: 'WIZ', level: 24 }] },
@@ -56,4 +56,26 @@ test('the hover names the classes the row is not ordered by', () => {
   const s = splitSpellScrolls(['Spell: Gate'], (d) => d, levelsOf, ['CLR'])
   assert.equal(scrollOtherLevels(s.mine[0]), 'Also WIZ 4, DRU 4')
   assert.equal(scrollOtherLevels(splitSpellScrolls(['Spell: Lightning Bolt'], (d) => d, levelsOf, ['WIZ']).mine[0]), '')
+})
+
+test("the Zone & loot overlay's slim answer (owner Q30): only the asked spells, withdrawn ones too, junk asks nothing", () => {
+  const data = {
+    spells: [
+      { name: 'Gate', at: [{ cls: 'WIZ' as const, level: 4 }] },
+      { name: 'Courage', at: [{ cls: 'CLR' as const, level: 1 }] }
+    ],
+    withdrawn: [{ name: 'Old Spell', at: [{ cls: 'NEC' as const, level: 20 }] }]
+  }
+  assert.deepEqual(scrollLevelsFor(data, ['gate', 'Old Spell', 'Nobody Knows', 'Gate', 7, 'x'.repeat(201)]), [
+    { name: 'gate', at: [{ cls: 'WIZ', level: 4 }] },
+    { name: 'Old Spell', at: [{ cls: 'NEC', level: 20 }] }
+  ])
+  assert.deepEqual(scrollLevelsFor(data, 'Gate'), [])
+  assert.deepEqual(scrollLevelsFor(data, null), [])
+  assert.equal(scrollLevelsFor(data, new Array(SCROLL_LEVELS_MAX + 10).fill('Gate')).length, 1)
+  // what the overlay folds by: the answer's rows through the same index the main window builds
+  const levels = spellLevelIndex(scrollLevelsFor(data, ['Gate']))
+  const s = splitSpellScrolls(['Spell: Gate', 'Rusty Dagger'], (d) => d, levels, ['WIZ'])
+  assert.deepEqual(s.mine.map((m) => scrollLevelText(m.at)), ['WIZ 4'])
+  assert.deepEqual(s.rest, ['Rusty Dagger'])
 })

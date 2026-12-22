@@ -12,6 +12,7 @@ import { itemRowFacts } from '../itemRowFacts'
 import { chatMentionBits, chatMentionSpans } from '../chatMentions'
 import { lookupMob } from '../mobLookup'
 import { appSpellDb } from '../appSpellDb'
+import { scrollLevelsFor } from '../../shared/lootScrolls'
 // THE SERVED ARM (JOS-496). These three reads are the census's `spell catalog stats`,
 // `spellLastCast` and `observed ranks`, and all three are GENUINE QUERIES rather than mirrors —
 // their callers are `ipcMain.handle` bodies that already return promises, so there is somewhere to
@@ -134,6 +135,11 @@ export function registerKnowledgeIpc(): void {
   // built once per dataset (`buildSpellIconTable`). The buff timer overlay draws its gem icons from
   // this instead of pulling the whole dataset.
   ipcMain.handle(IPC.spellsIconTable, async () => buildSpellIconTable(await spellTable()))
+
+  // ---- the Zone & loot overlay's spell scroll levels (owner Q30, 2026-12-22) ----
+  // Only the spells the zone's scrolls teach, off the same dataset, awaited the same way: the overlay folds a
+  // mob's scrolls by the level your classes learn them without pulling the whole dataset.
+  ipcMain.handle(IPC.spellsScrollLevels, async (_e, names: unknown) => scrollLevelsFor(buildLevelUnlocks(await spellTable()), names))
 
   // ---- ONE spell, in full (JOS-293: the rich spell card) ----
   // The deep read behind the hover card: every field the committed DB states for this name, the

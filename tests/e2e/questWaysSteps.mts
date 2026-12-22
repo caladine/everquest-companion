@@ -68,9 +68,12 @@ async function stepOptional(page: Page, { steps, replaced }: Default): Promise<v
   check(`"Optional steps (${String(count)})" in the steps bar, off`, (await text(page, OPTIONAL)) === `Optional steps (${String(count)})` && (await page.getAttribute(OPTIONAL, 'aria-pressed')) === 'false', await text(page, OPTIONAL))
   await page.click(OPTIONAL)
   const on = await settle(() => stepsOf(page), (n) => n > steps, { timeoutMs: 10_000 })
-  const deep = await page.evaluate(() => [...document.querySelectorAll('[data-testid="quest-node"] .qn-k')].some((k) => k.textContent === 'Give to Deep'))
+  // a box of the way not picked leads its kind line with "or · " (owner Q31), so the line is read without it
+  const deep = await page.evaluate(() => [...document.querySelectorAll('[data-testid="quest-node"] .qn-k')].some((k) => (k.textContent ?? '').replace(/^or · /, '') === 'Give to Deep'))
   check('on: the steps are drawn and counted', deep && on === steps + count, `${String(steps)} -> ${String(on)}`)
   check('on: both ways to the robe are drawn, and no chip offers one', (await has(page, KILL)) && (await has(page, nodeSel(ROBE))) && !(await has(page, `${KILL} ${OTHER}`)))
+  const ors = await page.$$eval('[data-testid="quest-node-box"]:has([data-testid="quest-node-or"]) [data-testid="quest-node"]', (els) => els.map((e) => e.getAttribute('data-tip') ?? ''))
+  check('on: the boxes of the way not picked wear "or", the way picked on their hover, as the List rows do (owner Q31)', ors.length > 0 && ors.every((t) => t.includes('One way of two: you can ')), `${String(ors.length)} box(es): ${ors[0]?.split('\n').slice(0, 2).join(' | ') ?? ''}`)
   await page.click(OPTIONAL)
   check('off again', (await settle(() => stepsOf(page), (n) => n === steps, { timeoutMs: 10_000 })) === steps)
 }

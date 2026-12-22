@@ -2,7 +2,7 @@
  * Headless Electron spec for the Overview's "Needed here" card (plan 2026-12-22-competitor-features.md W8; the join is
  * shared/zoneNeeds.ts, pinned by tests/zoneNeeds.test.mts).
  *
- * WIRING ONLY: the card turns on from Customize, reads the zone from the log, and its list CHANGES when the log shows
+ * WIRING ONLY: the card is on in a fresh install (owner Q29, 2026-12-22), reads the zone from the log, and its list CHANGES when the log shows
  * the player zone. The staged achievements dump (the committed Primitive_freeport fixture) leaves fifteen class
  * unlocks and Kerran closed: in The Plane of Sky the Sky quest givers hand out the class unlocks' rewards (Bard's Mask
  * of Song from Cilin Spellsinger), and on Kerra Isle the Kerran task's quest givers stand. A zone none of the plans
@@ -19,12 +19,9 @@ import { launchOnFixture, stageFixture } from './logFixture.mjs'
 const CARD = '[data-testid="overview-needed-here"]'
 const textOf = (p: Page, sel: string): Promise<string> => p.$eval(sel, (el) => (el as HTMLElement).innerText.replace(/\s+/g, ' ')).catch(() => '')
 
-async function turnOn(page: Page): Promise<boolean> {
-  await page.click('[data-testid="overview-customize"]', { timeout: 15_000 })
-  await page.click('[data-testid="overview-customize-check-here"]', { timeout: 15_000 })
-  await page.click('[data-testid="overview-customize-done"]', { timeout: 15_000 })
+async function onByDefault(page: Page): Promise<boolean> {
   const n = await settle(() => page.$$(CARD).then((e) => e.length), (c) => c === 1, { timeoutMs: 30_000 })
-  return check('Customize turns the Needed here card on', n === 1, `${String(n)} card(s)`)
+  return check('a fresh install shows the Needed here card without Customize (owner Q29)', n === 1, `${String(n)} card(s)`)
 }
 
 async function main(): Promise<void> {
@@ -36,7 +33,7 @@ async function main(): Promise<void> {
     const page = await mainWindow(app)
     try {
       await waitHydrated(page)
-      if (await turnOn(page)) {
+      if (await onByDefault(page)) {
         log.append('You have entered The Plane of Sky.')
         const sky = await settle(() => textOf(page, CARD), (t) => t.includes('Bard (class)'), { timeoutMs: 60_000 })
         check('in The Plane of Sky: the zone is named and the Bard class unlock is handed out here', sky.includes('The Plane of Sky') && sky.includes('Bard (class)') && sky.includes('Cilin Spellsinger'), sky.slice(0, 200))
@@ -47,8 +44,8 @@ async function main(): Promise<void> {
         const kerra = await settle(() => textOf(page, CARD), (t) => t.includes('Kerran (race)'), { timeoutMs: 60_000 })
         check('zoning to Kerra Isle switches the list: the Kerran task is here, the Sky unlocks are gone', kerra.includes('Kerran (race)') && !kerra.includes('Bard (class)'), kerra.slice(0, 200))
 
-        // The Bazaar: no mob, no giver, no step. (A hunting zone is seldom empty: the epic keep list keeps every
-        // class's epic items by default, and the con card and the item warning read the same list.)
+        // The Bazaar: no mob, no giver, no step. (A hunting zone is seldom empty: with no class known yet, every class's
+        // epic items count; owner Q28 narrows them to your own classes once the loadout is known.)
         log.append('You have entered The Bazaar.')
         const bazaar = await settle(() => textOf(page, CARD), (t) => t.includes('Nothing your plans need'), { timeoutMs: 60_000 })
         check('a zone with nothing to do is one quiet line', bazaar.includes('Nothing your plans need in The Bazaar.'), bazaar.slice(0, 200))

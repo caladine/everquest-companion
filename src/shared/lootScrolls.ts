@@ -103,3 +103,43 @@ export function scrollOtherLevels(s: Pick<LootScroll<unknown>, 'at' | 'all'>): s
   const rest = s.all.filter((p) => p !== s.at)
   return rest.length === 0 ? '' : `Also ${rest.map(scrollLevelText).join(', ')}`
 }
+
+/** One spell's classes and levels, as the Zone & loot overlay's slim answer carries it (`spells:scrollLevels`). */
+export interface ScrollLevelRow {
+  name: string
+  at: readonly SpellClassLevel[]
+}
+
+/** At most this many names one ask carries: a zone's scrolls are a few dozen. */
+export const SCROLL_LEVELS_MAX = 500
+
+type LevelSpells = readonly { name: string; at: readonly SpellClassLevel[] }[]
+
+const INDEXES = new WeakMap<object, (spell: string) => readonly SpellClassLevel[] | undefined>()
+
+/**
+ * The classes and levels of the spells `names` asks for, out of the level unlock data's spells and withdrawn spells
+ * (the main window's `useScrollLookup` reads the same two): the overlay's answer, a few rows where the dataset is about 0.9 MB (owner
+ * Q30, 2026-12-22: "Go with your recommendations for as many as you can"). `names` crosses a process boundary, so
+ * anything that is not a list of short strings asks for nothing; a spell the data does not know is left out. The
+ * index is built once per dataset object.
+ */
+export function scrollLevelsFor(data: { spells: LevelSpells; withdrawn?: LevelSpells }, names: unknown): ScrollLevelRow[] {
+  if (!Array.isArray(names)) return []
+  let levelsOf = INDEXES.get(data)
+  if (levelsOf === undefined) {
+    levelsOf = spellLevelIndex([...data.spells, ...(data.withdrawn ?? [])])
+    INDEXES.set(data, levelsOf)
+  }
+  const out: ScrollLevelRow[] = []
+  const seen = new Set<string>()
+  for (const n of names.slice(0, SCROLL_LEVELS_MAX)) {
+    if (typeof n !== 'string' || n.length > 200) continue
+    const k = foldName(n)
+    if (k === '' || seen.has(k)) continue
+    seen.add(k)
+    const at = levelsOf(n)
+    if (at !== undefined) out.push({ name: n, at })
+  }
+  return out
+}

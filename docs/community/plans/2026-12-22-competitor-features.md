@@ -109,6 +109,23 @@ except W1 to W5 (built and merged) and W6 and W7 (in progress).
 
 Phone or second screen: owner, "not yet".
 
+### Owner picks Q25 to Q33 (owner, 2026-12-22: "Go with your recommendations for as many as you can")
+
+The questions the queue's builds ended with, answered with the agent's recommendation. Built on branch `picks-1222`
+(not merged); each has its row in the requirements file named.
+
+| Q | Decision | Where |
+| --- | --- | --- |
+| Q25 | A `- Group` / `- Solo` zone line is a raid instance, not a Dungeon Crawl: respawn timers show and learn there (place `raid +N`); crawls stay excluded by the completion line | built, `respawn-first-sight.md` |
+| Q26 | The con card's "Needed:" line keeps epic drops by default (no switch) | decided, `con-card-standing.md` |
+| Q27 | "Start over" in the respawn edit dialog does not hide old gaps on the Gaps tab | decided, `respawn-first-sight.md`, `gaps-tab.md` |
+| Q28 | The con card's "Needed:" line and the Overview's "Needed here" count only your own classes' epics; the epic keep list itself is unchanged | built, `con-card-standing.md`, `overview.md` |
+| Q29 | "Needed here" on by default for fresh installs; existing installs' Overview unchanged (store migration 14 to 15) | built, `overview.md` |
+| Q30 | Spell scrolls fold also in the mob page's "Reported to the wiki" rows and in the Zone & loot overlay (the item page's panel lists mobs, not items: nothing to fold) | built, `loot-place.md`, `zone-loot-overlay.md` |
+| Q31 | The quest graph's boxes show the "or" mark for a way not picked, with Optional steps on | built, `quests.md` |
+| Q32 | Mez and calm warnings stay at 6 s; charm stays out of the countdown | decided, `buff-tracking.md` |
+| Q33 | No faction bonus-week switch until a bonus week is measured | decided, `faction-tab.md` |
+
 ## From user asks (2026-12-22 scan of other EQL apps' issues, PRs and discussions)
 
 Source: [../research/2026-12-22-user-asks.md](../research/2026-12-22-user-asks.md), section D. Proposed by

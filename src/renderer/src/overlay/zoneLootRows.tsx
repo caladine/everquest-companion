@@ -3,9 +3,15 @@
 // its level in its con colour, then eye, pin, map marker and clock. Open, it says one quiet line and
 // lists its drops: name, slot word, "rare" on a magic item, stats (when Stats is on), the
 // times you looted it, and the heart. With Categories off the rows stand in one flat list, and a
-// raid, rare or placeholder row carries its kind as a small tag (owner, 2026-11-28). MUI-free.
+// raid, rare or placeholder row carries its kind as a small tag (owner, 2026-11-28). An open row's spell scrolls fold
+// into one "Spell scrolls" row, by the level your classes learn them (owner Q30, 2026-12-22; the split and the words
+// are shared/lootScrolls.ts, as the main window's lib/SpellScrollsFold.tsx; drawn here as this list's own group row,
+// since an overlay is MUI-free and carries no hover). MUI-free.
 
 import type { JSX } from 'react'
+import type { ClassAbbr } from '@shared/classCombo'
+import { scrollLevelText, scrollSummary, splitSpellScrolls, type LootScroll, type ScrollSplit } from '@shared/lootScrolls'
+import type { SpellClassLevel } from '@shared/spellLevels'
 import { CON_COLOR_HEX, type ConColor } from '@shared/conColor'
 import { itemDisplayName } from '@shared/itemDisplayName'
 import { ZONE_LOOT_SECTION_LABEL, type ZoneLootDrop, type ZoneLootFold, type ZoneLootMob } from '@shared/zoneLoot'
@@ -38,6 +44,8 @@ export interface RowCtx {
   openGroups: ReadonlySet<string>
   onToggleGroup: (key: string) => void
   onWish: (d: ZoneLootDrop) => void
+  /** The zone's scroll spells' classes and levels (`useScrollLevels`) and your classes, for the scrolls fold. */
+  scrolls: { levelsOf: (spell: string) => readonly SpellClassLevel[] | undefined; mine: readonly ClassAbbr[] }
 }
 
 /** One mob's own state and handlers. */
@@ -175,6 +183,51 @@ function GroupRow({ g, gk, ctx }: { g: ZoneLootGroup; gk: string; ctx: RowCtx })
   )
 }
 
+function ScrollLine({ s, mine, ctx }: { s: LootScroll<ZoneLootDrop>; mine: boolean; ctx: RowCtx }): JSX.Element {
+  return (
+    <div data-testid="zone-loot-scroll" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', columnGap: 6, alignItems: 'baseline' }}>
+      <span style={{ color: mine ? '#4ccf5a' : FAINT, fontSize: '0.86em', minWidth: 42, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{scrollLevelText(s.at)}</span>
+      <DropRow d={s.row} ctx={ctx} inGroup />
+    </div>
+  )
+}
+
+/** A mob's spell scrolls as one folded row, "Spell scrolls N · 3 for you, levels 12 to 24", in the group row's look. */
+function ScrollsRow({ split, gk, ctx }: { split: ScrollSplit<ZoneLootDrop>; gk: string; ctx: RowCtx }): JSX.Element | null {
+  const all = [...split.mine, ...split.others]
+  if (all.length === 0) return null
+  const q = ctx.q.trim().toLowerCase()
+  const open = ctx.openGroups.has(gk) || (q !== '' && all.some((s) => s.row.name.toLowerCase().includes(q)))
+  const summary = scrollSummary(split, ctx.scrolls.mine.length > 0)
+  const total = groupLooted({ name: 'Spell scrolls', guess: false, items: all.map((s) => s.row) }, ctx.counts)
+  return (
+    <div data-testid="zone-loot-scrolls" style={{ borderTop: '1px dashed rgba(255,255,255,0.08)', paddingTop: 2 }}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => ctx.onToggleGroup(gk)}
+        style={{ display: 'flex', gap: 6, alignItems: 'baseline', cursor: 'pointer', fontSize: '0.92em', padding: '1px 0', background: 'none', border: 'none', color: 'inherit', font: 'inherit', width: '100%', textAlign: 'left' }}
+      >
+        <span style={{ width: 8, flexShrink: 0, fontSize: '0.75em', color: FAINT }}>{open ? '▾' : '▸'}</span>
+        <span style={{ color: TEXT, whiteSpace: 'nowrap' }}>Spell scrolls {all.length}</span>
+        <span style={{ color: FAINT, fontSize: '0.86em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, flex: '1 1 0' }}>{summary === '' ? '' : `· ${summary}`}</span>
+        <span style={{ color: '#4ccf5a', fontSize: '0.86em', fontVariantNumeric: 'tabular-nums' }}>{total > 0 ? `×${String(total)}` : ''}</span>
+      </button>
+      {open && (
+        <div style={{ paddingLeft: 14, display: 'grid', gap: 1 }}>
+          {split.mine.map((s) => (
+            <ScrollLine key={s.row.key} s={s} mine ctx={ctx} />
+          ))}
+          {split.mine.length > 0 && split.others.length > 0 && <div style={{ fontSize: '0.84em', color: FAINT }}>Other classes</div>}
+          {split.others.map((s) => (
+            <ScrollLine key={s.row.key} s={s} mine={false} ctx={ctx} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** The closed row's preview: up to three drops (rare ones bold), "+N", then the group names. */
 function Preview({ m }: { m: ZoneLootMob }): JSX.Element | null {
   const { singles, groups } = splitDrops(m.drops)
@@ -229,6 +282,7 @@ const SPOT: React.CSSProperties = { cursor: 'pointer', textDecoration: 'underlin
 
 function Detail({ m, s, ctx }: { m: ZoneLootMob; s: MobRowState; ctx: RowCtx }): JSX.Element {
   const { singles, groups } = splitDrops(m.drops)
+  const scrolls = splitSpellScrolls(singles, (d) => d.name, ctx.scrolls.levelsOf, ctx.scrolls.mine)
   const quiet: React.CSSProperties = { fontSize: '0.84em', color: FAINT, lineHeight: 1.4 }
   return (
     <div style={{ padding: '2px 8px 7px 42px', display: 'grid', gap: 3 }}>
@@ -243,9 +297,10 @@ function Detail({ m, s, ctx }: { m: ZoneLootMob; s: MobRowState; ctx: RowCtx }):
       </div>
       {m.drops.length === 0 && <div style={quiet}>{m.merchant === true ? 'Merchant, no drops.' : 'No drops listed.'}</div>}
       {m.drops.length > 0 && singles.length === 0 && groups.length === 0 && <div style={quiet}>No rare drops.</div>}
-      {singles.map((d) => (
+      {scrolls.rest.map((d) => (
         <DropRow key={d.key} d={d} ctx={ctx} inGroup={false} />
       ))}
+      <ScrollsRow split={scrolls} gk={`${m.key}|#scrolls`} ctx={ctx} />
       {groups.map((g) => (
         <GroupRow key={g.name} g={g} gk={`${m.key}|${g.name}`} ctx={ctx} />
       ))}

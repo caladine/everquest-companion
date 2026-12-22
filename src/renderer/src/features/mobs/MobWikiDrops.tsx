@@ -10,9 +10,10 @@
 // Off or unreachable, main answers from the wiki's data pack instead (2026-12-22, shared/observedDrops.ts): the same
 // figures as of the pack's build, dated in the caption and each row's tooltip; no request.
 
-import { type JSX, useEffect, useState } from 'react'
+import { type JSX, useEffect, useMemo, useState } from 'react'
 import { Box, Divider, Typography } from '@mui/material'
-import { wikiPackDate, type WikiDropShares, type WikiDropsReply, type WikiShare } from '@shared/wikiDrops'
+import { wikiOnlyShares, wikiPackDate, type WikiDropShares, type WikiDropsReply, type WikiShare } from '@shared/wikiDrops'
+import { SpellScrollsFold, useScrollSplit } from '../../lib/SpellScrollsFold'
 import { Tooltip } from '../../lib/Tooltip'
 import { DropRow, type OpenItem } from './MobDropRow'
 
@@ -162,7 +163,9 @@ export function WikiDropsCaption({ state }: { state: WikiDropsState }): JSX.Elem
   )
 }
 
-/** Items the wiki's database has for this mob that neither its page nor your history lists. */
+/** Items the wiki's database has for this mob that neither its page nor your history lists. Its spell scrolls fold
+ *  into one row by the level your classes learn them, as the Drops table's do (owner Q30, 2026-12-22: "Go with your
+ *  recommendations for as many as you can"). */
 export function WikiOnlySection({
   view,
   listed,
@@ -173,7 +176,11 @@ export function WikiOnlySection({
   listed: ReadonlySet<string>
   onOpenItem: OpenItem
 }): JSX.Element | null {
-  if (!view?.shares.items.some((s) => !listed.has(s.key))) return null
+  // Main sends every item, most reported first; the ones the sections above show are skipped here.
+  const unlisted = useMemo(() => (view === null ? [] : wikiOnlyShares(view.shares, listed)), [view, listed])
+  const scrolls = useScrollSplit(unlisted, (s) => s.item)
+  if (view === null || unlisted.length === 0) return null
+  const row = (s: WikiShare): JSX.Element => <DropRow key={s.key} item={s.item} wiki={s} wikiZones={view.shares.zones} onOpenItem={onOpenItem} />
   return (
     <>
       <Divider sx={{ my: 1.5 }} />
@@ -184,12 +191,8 @@ export function WikiOnlySection({
         </Typography>
       </Typography>
       <Box sx={{ mb: 2 }} data-testid="mob-wiki-only">
-        {/* Main sends every item, most reported first; the ones the sections above show are skipped here. */}
-        {view.shares.items.map((s) =>
-          listed.has(s.key) ? null : (
-            <DropRow key={s.key} item={s.item} wiki={s} wikiZones={view.shares.zones} onOpenItem={onOpenItem} />
-          )
-        )}
+        {scrolls.rest.map(row)}
+        <SpellScrollsFold split={scrolls} testId="mob-wiki-only-scrolls" rowKey={(s) => s.key} renderRow={row} />
       </Box>
     </>
   )
