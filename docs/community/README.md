@@ -7,9 +7,15 @@ on the project and other tools now compete for the same players, so nothing here
 original repo or waits on it ([The original repo](#the-original-repo), last section). This
 directory holds the rules and records that make that safe.
 
+**The goal** (owner, 2026-12-22): "I want us to be the #1 app, accurate, efficient, fast, and easy
+to use but with the option to be as detailed as users want." Accuracy first, nothing that slows the
+app, a simple first view with detail on request, and an interface that stays where players left it:
+new work adds onto existing screens rather than moving them ([RULES.md](RULES.md), rules 22 and 23).
+
 Read [RULES.md](RULES.md) before touching any branch. [ADOPTIONS.md](ADOPTIONS.md) records every
-outside pull request that was vetted, adopted or deferred. [ISSUES.md](ISSUES.md) records every
-issue that was looked at, on this repo and on the original one, and what became of it.
+outside pull request that was vetted, adopted or deferred. [ISSUES.md](ISSUES.md) records the issues that are
+not on this repo's GitHub (offline ones, the original repo's sweep) and what became of them; an
+issue on this repo's GitHub is its own record (RULES.md rule 12).
 [requirements/](requirements/) holds each feature area's list of what was asked for (rule 19).
 [RELEASING.md](RELEASING.md) is how a build reaches the fork's Releases page.
 [BRANCHES.md](BRANCHES.md) is the record of the retired branches and the list of known test reds.
@@ -86,11 +92,12 @@ process is a change to that file in the same commit.
 
 **Adopt a third-party PR.** A pull request opened on this repo: `gh pr list` lists them, and
 `git fetch origin pull/<N>/head` puts its head at `FETCH_HEAD`, read-only. Vet it (RULES.md, rules
-5 to 8). Make a work branch off `main_community` and merge or cherry-pick the PR's commits onto it,
-never the contributor's ref straight into the trunk. Run the gate there. Add the ADOPTIONS.md row.
-Merge into `main_community`, gate again, remove the work branch. A pull request opened on the
-original repo is adopted the same way, from its `upstream/pr/N` ref, and only when the owner asks
-(last section).
+5 to 8), and report fix or new functionality to the owner before adopting anything. An adopted PR
+goes through a `pr-<N>-review` branch off `main_community` (RULES.md rule 4, steps 1 to 5), never
+the contributor's ref straight into the trunk: review and gate there, add the ADOPTIONS.md row,
+merge into `main_community`, remove the review branch. The checklist is the `outside-pr` skill
+(`.claude/skills/outside-pr/SKILL.md`). A pull request opened on the original repo is adopted the
+same way, from its `upstream/pr/N` ref, and only when the owner asks (last section).
 
 **Merge while the dev app is up.** `npm run dev` runs `electron-vite dev --watch` in this clone,
 so every file a merge writes restarts Electron, and a merge burst relaunches the app on a
