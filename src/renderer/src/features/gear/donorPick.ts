@@ -2,6 +2,10 @@
 //
 // Pure, so the specs pin it. Each donor is fitted to the host's classes and to yours (`donorClassFit`, owner 2026-12-22:
 // "items you can't donate into are obvious in some way"): clean, narrows, or none (no class of yours, or none at all).
+// A donor that shares no equip slot with the host is LEFT OUT, by the planner's own rule (`slotFits`, shared/planner/
+// rules.ts; owner, 2026-12-22: "Exaltation rules in general should already exist and apply right?"): a Range-only bow
+// cannot go into a Primary/Secondary sword, an item listing Primary Secondary Range fits either. A worn item whose
+// inventory export names such a donor still reads it (the export is the game's word): the box only stops offering it.
 //
 // AN EMPTY BOX IS A SHORT LIST WORTH PICKING FROM (review 2026-12-22: the first 50 of an A-Z list were all clean junk, and
 // the marked donors never showed until you typed). The item itself first, then the clean donors ranked by what an
@@ -11,11 +15,15 @@
 // word cannot push the marked ones out.
 
 import { donorClassFit, type DonorClassFit } from '../../../../shared/itemUpgrade'
+import { slotFits } from '../../../../shared/planner/rules'
+import type { EquipSlot } from '../../../../shared/planner/types'
 
-/** One item an Amplification's donor can be: its name, its classes (`[]` = the page stated none), and its rank keys. */
+/** One item an Amplification's donor can be: its name, its classes (`[]` = the page stated none), its slots, and its rank keys. */
 export interface DonorChoice {
   name: string
   classes: readonly string[]
+  /** normalized equip slots (`GearRow.slots`) */
+  slots: readonly EquipSlot[]
   /** base DMG / delay, a weapon only */
   ratio?: number
   /** base HP + mana + endurance + AC + attributes, the stated positives */
@@ -43,9 +51,13 @@ export function donorRankBy(host: DonorChoice | undefined, toolbar: boolean): Do
   return toolbar || host?.ratio !== undefined ? 'ratio' : 'bulk'
 }
 
-/** Every donor fitted to the host's classes (undefined: a toolbar over every item) and to yours. */
-export function fitDonors(donors: readonly DonorChoice[], host: readonly string[] | undefined, mine: readonly string[]): DonorFitted[] {
-  return donors.map((choice) => ({ choice, fit: donorClassFit(host, choice.classes, mine) }))
+/**
+ * Every donor that shares an equip slot with the host (`slotFits`; `hostSlots` undefined: a toolbar over every item, `[]`:
+ * the host's slot is unknown, which vetoes nothing), fitted to the host's classes (undefined: the toolbar) and to yours.
+ */
+export function fitDonors(donors: readonly DonorChoice[], host: readonly string[] | undefined, mine: readonly string[], hostSlots?: readonly EquipSlot[]): DonorFitted[] {
+  const fits = (d: DonorChoice): boolean => hostSlots === undefined || slotFits(d.slots, hostSlots, null)
+  return donors.filter(fits).map((choice) => ({ choice, fit: donorClassFit(host, choice.classes, mine) }))
 }
 
 /** The empty box: the host itself (when it keeps its own classes), then each group's best by `by` (none without the key), each capped. */
@@ -73,7 +85,7 @@ export function donorSearch(fitted: readonly DonorFitted[], text: string): Donor
 
 /**
  * An option's second line: what the donor does to the classes, in plain words (review 2026-12-22: "Its classes leave
- * NONE" read as code), and its DMG/delay for a weapon. Empty for a clean donor that is no weapon.
+ * NONE" read as code), the shorter of what it leaves and what it removes first, and its DMG/delay for a weapon. Empty for a clean donor that is no weapon.
  */
 export function donorSecondLine(d: DonorFitted): string {
   const { fit } = d
@@ -85,7 +97,9 @@ export function donorSecondLine(d: DonorFitted): string {
         ? 'No class could use it: the two items share no class'
         : fit.reason === 'no class of yours'
           ? `Only ${fit.left.join(' ')} could use it: none of your classes`
-          : `Leaves ${fit.left.join(' ')}${gone}`
+          : fit.removed.length > 0 && fit.removed.length < fit.left.length
+            ? `Removes ${fit.removed.join(' ')}`
+            : `Leaves ${fit.left.join(' ')}${gone}`
   const ratio = d.choice.ratio === undefined ? '' : `DMG/delay ${d.choice.ratio.toFixed(2)}`
   return [classes, ratio].filter((s) => s !== '').join(' · ')
 }

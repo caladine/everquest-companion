@@ -46,8 +46,8 @@ pub struct HealInput<'a> {
     pub raw_amount: Option<i64>,
     pub spell: Option<&'a str>,
     pub crit: bool,
-    /// Cast, proc or click (`healorigin.rs`). A proc rides a lane of its own and stays out of the
-    /// row's `kept` tally, so the meter can show the row with or without procs.
+    /// Cast, proc or click (`healorigin.rs`). A proc or a click rides a lane of its own and the row
+    /// keeps a tally per mix of them, so the meter can show the row with or without either.
     pub origin: SpellOrigin,
 }
 
@@ -70,7 +70,8 @@ impl HealSourceKind {
     }
 }
 
-/// The figures one set of heal lines adds up to: a lane's, a row's, or a row's without its procs.
+/// The figures one set of heal lines adds up to: a lane's, a row's, or a row's without its procs or
+/// clicks.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 struct HealTally {
     total: i64,
@@ -131,8 +132,14 @@ struct HealSourceStat {
     kind: HealSourceKind,
     /// Every heal line of the row.
     all: HealTally,
-    /// The row without its procs: what the meter shows while "+ Procs" is off.
+    /// The row without its procs (casts and clicks): the meter with "+ Procs" off, "+ Clicks" on.
     kept: HealTally,
+    /// The row without its clicks (casts and procs): "+ Clicks" off, "+ Procs" on.
+    #[serde(default)]
+    no_clicks: HealTally,
+    /// The casts alone: both chips off, the meter's default.
+    #[serde(default)]
+    casts: HealTally,
     /// Keyed by lane: the spell name, with a proc or click lane under its own key beside the cast one.
     by_spell: JsMap<HealSpellStat>,
 }
@@ -143,6 +150,8 @@ fn new_source(name: &str, kind: HealSourceKind) -> HealSourceStat {
         kind,
         all: HealTally::default(),
         kept: HealTally::default(),
+        no_clicks: HealTally::default(),
+        casts: HealTally::default(),
         by_spell: JsMap::new(),
     }
 }
@@ -247,6 +256,12 @@ fn add(
     if h.origin != SpellOrigin::Proc {
         s.kept.add(h);
     }
+    if h.origin != SpellOrigin::Click {
+        s.no_clicks.add(h);
+    }
+    if h.origin == SpellOrigin::Cast {
+        s.casts.add(h);
+    }
     // Absent, blank and whitespace-only spell names all fall to the one shared lane; a nullish check
     // would let `''` through as a lane of its own.
     let trimmed = h.spell.map(str::trim).unwrap_or("");
@@ -284,8 +299,8 @@ pub struct HealSpellView {
     pub origin: Option<&'static str>,
 }
 
-/// A row's headline figures without its procs: what the meter shows while "+ Procs" is off.
-/// `total` keeps the row's absorption, as the row's own `total` does.
+/// A row's headline figures without its procs, its clicks, or both: what the meter shows while a
+/// chip is off. `total` keeps the row's absorption, as the row's own `total` does.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HealRowFigures {
@@ -325,6 +340,13 @@ pub struct HealSourceView {
     /// The row without its proc lines; absent when the row has none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub without_procs: Option<HealRowFigures>,
+    /// The row without its click lines; absent when the row has none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub without_clicks: Option<HealRowFigures>,
+    /// The row's casts alone; present only when it has both procs and clicks (with one of them the
+    /// other figure already says it).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub casts_only: Option<HealRowFigures>,
 }
 
 #[derive(Debug, Serialize)]
@@ -361,8 +383,8 @@ fn origin_word(o: SpellOrigin) -> Option<&'static str> {
     }
 }
 
-/// The heal lanes, biggest first. The cap applies to the proc lanes and the rest separately, so a
-/// long tail of small procs cannot squeeze a cast lane out of the view without procs.
+/// The heal lanes, biggest first. The cap applies to the cast, click and proc lanes separately, so a
+/// long tail of small procs or clicks cannot squeeze a cast lane out of the view without them.
 fn heal_lanes(s: &HealSourceStat) -> Vec<HealSpellView> {
     let mut rows: Vec<&HealSpellStat> = s.by_spell.values().collect();
     rows.sort_by(|a, b| {
@@ -372,12 +394,10 @@ fn heal_lanes(s: &HealSourceStat) -> Vec<HealSpellView> {
             .then(b.tally.count.cmp(&a.tally.count))
             .then_with(|| compare_names(&a.name, &b.name))
     });
-    let (procs, kept): (Vec<_>, Vec<_>) = rows
-        .into_iter()
-        .partition(|r| r.origin == SpellOrigin::Proc);
-    kept.into_iter()
-        .take(SPELL_CAP)
-        .chain(procs.into_iter().take(SPELL_CAP))
+    let of = |o: SpellOrigin| rows.iter().filter(move |r| r.origin == o).take(SPELL_CAP);
+    of(SpellOrigin::Cast)
+        .chain(of(SpellOrigin::Click))
+        .chain(of(SpellOrigin::Proc))
         .map(|r| HealSpellView {
             name: r.name.clone(),
             total: r.tally.total,
@@ -394,9 +414,13 @@ fn heal_lanes(s: &HealSourceStat) -> Vec<HealSpellView> {
         .collect()
 }
 
-/// The row's figures without its procs, or `None` when it has no proc line.
-fn without_procs(s: &HealSourceStat, absorbed_total: i64) -> Option<HealRowFigures> {
-    let k = &s.kept;
+/// The row's figures over the lines one tally kept, when it left some out; `None` when it kept
+/// every line.
+fn figures_without(
+    s: &HealSourceStat,
+    k: &HealTally,
+    absorbed_total: i64,
+) -> Option<HealRowFigures> {
     (k.count != s.all.count).then(|| HealRowFigures {
         total: k.total + absorbed_total,
         count: k.count,
@@ -508,7 +532,11 @@ fn to_view(key: &str, s: &HealSourceStat, extra_lanes: Vec<HealSpellView>) -> He
         overheal_pct: a.overheal_pct(),
         full_overheal: a.full_overheal,
         spells: rank_lanes(spells),
-        without_procs: without_procs(s, absorbed_total),
+        without_procs: figures_without(s, &s.kept, absorbed_total),
+        without_clicks: figures_without(s, &s.no_clicks, absorbed_total),
+        casts_only: (s.kept.count != a.count && s.no_clicks.count != a.count)
+            .then(|| figures_without(s, &s.casts, absorbed_total))
+            .flatten(),
     }
 }
 

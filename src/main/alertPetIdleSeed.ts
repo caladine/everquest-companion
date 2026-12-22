@@ -8,7 +8,7 @@
 // file, for alertRespawnSeed.ts's reasons.
 
 import { DEFAULT_ALERT_PACK_ID, DEFAULT_ALERT_SOUNDS } from './data/defaultPacks'
-import { seedAlertsWith } from './alertSeeds'
+import { seedAlertsOnce, seedAlertsWith, withSeededAlerts } from './alertSeeds'
 import type { CachedStore } from './storeCache'
 import type { StoreShape } from './storeShape'
 import { PET_IDLE_ALERT_BANNER, PET_IDLE_ALERT_SPEECH } from '../shared/petIdle'
@@ -34,14 +34,10 @@ const PET_IDLE_ALERT: AlertDef = {
 
 /** The list with the pet idle alert added, when the list has none (Reset alerts too). `seed` as in alertRespawnSeed.ts. */
 export function withPetIdleAlert(alerts: AlertDef[], storedPrefs: unknown, seed: typeof seedAlertsWith = seedAlertsWith): AlertDef[] {
-  return alerts.some((a) => a.id === PET_IDLE_ALERT_ID) ? alerts : [...alerts, ...seed([PET_IDLE_ALERT], storedPrefs)]
+  return withSeededAlerts(alerts, [PET_IDLE_ALERT], storedPrefs, seed)
 }
 
 /** The stored list with the pet idle alert added the first time only; a player who deletes it keeps it deleted. */
 export function seedPetIdleAlertOnce(alerts: AlertDef[], store: Pick<CachedStore<StoreShape>, 'get' | 'set'>, seed: typeof seedAlertsWith = seedAlertsWith): AlertDef[] {
-  if (store.get('alertPetIdleSeed') === true) return alerts
-  const next = withPetIdleAlert(alerts, store.get('soundPacks'), seed)
-  if (next !== alerts) store.set('alerts', next)
-  store.set('alertPetIdleSeed', true)
-  return next
+  return seedAlertsOnce(alerts, store, 'alertPetIdleSeed', (list, prefs) => withPetIdleAlert(list, prefs, seed))
 }

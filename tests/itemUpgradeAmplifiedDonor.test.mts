@@ -15,7 +15,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseStatsBlock, type ItemStat, type ItemStatBlock } from '../src/shared/itemStats'
-import { amplificationText, amplifiedDamage, amplifiedParts, amplifiedShare, donorClassFit, narrowedClasses, narrowedClassesMark, normalizeUpgradeState, scaleStatBlock, upgradeStateForTier, withAmplification, type ItemUpgradeState } from '../src/shared/itemUpgrade'
+import { amplificationText, amplifiedDamage, amplifiedParts, amplifiedShare, donorClassFit, narrowedClassesMark, normalizeUpgradeState, scaleStatBlock, upgradeStateForTier, withAmplification, type ItemUpgradeState } from '../src/shared/itemUpgrade'
 import { donorRowFor, scaleGearRow, scaleGearVector } from '../src/shared/planner/gearScale'
 import type { GearRow } from '../src/shared/planner/gear'
 
@@ -141,12 +141,20 @@ test('THE SHARE IS THE DONOR\'S +10 VALUE: floor(10%), sign kept on a growing pe
   assert.equal(amplifiedShare('HP', 50, EMPTY), 0, 'the empty slot adds nothing')
 })
 
-test('THE CLASSES NARROW TO THOSE BOTH LIST, EITHER WAY ROUND; ALL IS THE OTHER\'S LIST', () => {
-  assert.deepEqual(narrowedClasses(['WAR', 'PAL', 'RNG', 'SHD', 'BRD', 'ROG'], ['RNG']), ['RNG'])
-  assert.deepEqual(narrowedClasses(['WAR', 'SHD', 'MNK', 'SHM', 'NEC', 'BST', 'BER'], ['WAR', 'PAL', 'RNG', 'SHD', 'BRD', 'ROG']), ['WAR', 'SHD'])
-  assert.deepEqual(narrowedClasses(['ALL'], ['RNG']), ['RNG'])
-  assert.deepEqual(narrowedClasses(['MNK'], ['ALL']), ['MNK'])
-  assert.deepEqual(narrowedClasses(['MNK'], ['RNG']), ['NONE'])
+test('THE CLASSES NARROW TO THOSE BOTH LIST, EITHER WAY ROUND; ALL IS THE OTHER\'S LIST (planner/rules.ts socketedClasses)', () => {
+  const left = (host: string[], donor: string[]): string[] => donorClassFit(host, donor, []).left
+  assert.deepEqual(left(['WAR', 'PAL', 'RNG', 'SHD', 'BRD', 'ROG'], ['RNG']), ['RNG'])
+  assert.deepEqual(left(['WAR', 'SHD', 'MNK', 'SHM', 'NEC', 'BST', 'BER'], ['WAR', 'PAL', 'RNG', 'SHD', 'BRD', 'ROG']), ['WAR', 'SHD'])
+  assert.deepEqual(left(['ALL'], ['RNG']), ['RNG'])
+  assert.deepEqual(left(['MNK'], ['ALL']), ['MNK'])
+  assert.deepEqual(left(['MNK'], ['RNG']), ['NONE'])
+  // The shared rule reads ALL except as its complement (the old copy read any list holding ALL as every class).
+  assert.deepEqual(left(['ALL', 'EXCEPT', 'NEC', 'WIZ', 'MAG', 'ENC'], ['NEC', 'RNG']), ['RNG'])
+  assert.deepEqual(left(['ALL'], ['ALL']), ['ALL'], 'nothing taken: the host keeps its own words')
+  // A donor whose classes arrive normalized (a gear row's sixteen) narrows an ALL host by nothing.
+  assert.equal(donorClassFit(['ALL'], ['WAR', 'CLR', 'PAL', 'RNG', 'SHD', 'DRU', 'MNK', 'BRD', 'ROG', 'SHM', 'NEC', 'WIZ', 'MAG', 'ENC', 'BST', 'BER'], []).fit, 'clean')
+  const caster = donorClassFit(['ALL'], ['ALL', 'EXCEPT', 'NEC', 'WIZ', 'MAG', 'ENC'], [])
+  assert.deepEqual([caster.fit, caster.removed], ['narrows', ['ENC', 'MAG', 'NEC', 'WIZ']], 'an ALL host names the shorter list: what is taken')
 })
 
 // The Donor picker and the item window mark a donor that narrows the host's classes (owner, 2026-12-22: "items you

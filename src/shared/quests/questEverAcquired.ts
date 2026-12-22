@@ -14,7 +14,7 @@
 // rows and progression's arrival columns (given, placed in your inventory, a parcel, bought with a currency), each a few
 // hundred rows, folded once per snapshot.
 
-import type { CraftingSnap, GatheredRow } from '../crafting'
+import { gatheredRows, type CraftingSnap } from '../crafting'
 import type { ArrivalColumns } from '../currencyWindow'
 import type { QuestLootEvidence } from './types'
 
@@ -31,15 +31,6 @@ export interface RoadTally {
 }
 
 export type OtherAcquired = Partial<Record<OtherRoad, RoadTally>>
-
-/** Forage and fishing, the crafting module's gather rows, are roads too: a foraged quest item was never seen by the
- *  quest views (the 2026-12-22 scan of other apps, bug 18). */
-function gatheredRoads(crafting: CraftingSnap | null | undefined): [OtherRoad, readonly GatheredRow[]][] {
-  return [
-    ['foraged', crafting?.forage?.items ?? []],
-    ['fished', crafting?.fishing?.items ?? []]
-  ]
-}
 
 /** progression's `gotVia` word to a road: a currency buy is still a buy; a parcel and a claim arrive. */
 function roadOfVia(via: string | undefined): OtherRoad {
@@ -77,7 +68,8 @@ export function otherAcquiredFrom(crafting: CraftingSnap | null | undefined, arr
   }
   for (const b of crafting?.bought ?? []) add(b.item, 'bought', b.qty, { ts: b.ts, zone: b.zone })
   for (const r of crafting?.items ?? []) add(r.item, 'crafted', r.made, { ts: r.lastTs })
-  for (const [road, rows] of gatheredRoads(crafting)) for (const r of rows) add(r.item, road, r.count, { ts: r.lastTs })
+  // Forage and fishing are roads too: a foraged quest item was never seen by the quest views (bug 18).
+  for (const [road, rows] of gatheredRows(crafting)) for (const r of rows) add(r.item, road, r.count, { ts: r.lastTs })
   ;(arrivals?.gotTs ?? []).forEach((ts, i) => add(arrivals?.gotItem?.[i], roadOfVia(arrivals?.gotVia?.[i]), Math.max(1, arrivals?.gotCount?.[i] ?? 1), { ts }))
   return out
 }

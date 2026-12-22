@@ -15,7 +15,7 @@
 // decision and the words: shared/quests/questLootWarn.ts.
 
 import { DEFAULT_ALERT_PACK_ID, DEFAULT_ALERT_SOUNDS } from './data/defaultPacks'
-import { seedAlertsWith } from './alertSeeds'
+import { seedAlertsOnce, seedAlertsWith, withSeededAlerts } from './alertSeeds'
 import type { CachedStore } from './storeCache'
 import type { StoreShape } from './storeShape'
 import { QUEST_ITEM_KEEP_BANNER, QUEST_ITEM_LOST_BANNER, QUEST_ITEM_OFFER_BANNER } from '../shared/quests/questLootWarn'
@@ -69,8 +69,7 @@ const QUEST_ITEM_ALERTS: AlertDef[] = [
 
 /** The list with the quest item alerts added, each one the list lacks. `seed` as in alertRespawnSeed.ts. */
 export function withQuestItemAlerts(alerts: AlertDef[], storedPrefs: unknown, seed: typeof seedAlertsWith = seedAlertsWith): AlertDef[] {
-  const missing = QUEST_ITEM_ALERTS.filter((d) => !alerts.some((a) => a.id === d.id))
-  return missing.length === 0 ? alerts : [...alerts, ...seed(missing, storedPrefs)]
+  return withSeededAlerts(alerts, QUEST_ITEM_ALERTS, storedPrefs, seed)
 }
 
 /** The stored list with the quest item alerts added the first time only. */
@@ -79,11 +78,7 @@ export function seedQuestItemAlertsOnce(
   store: Pick<CachedStore<StoreShape>, 'get' | 'set'>,
   seed: typeof seedAlertsWith = seedAlertsWith
 ): AlertDef[] {
-  if (store.get('alertQuestItemSeed') === true) return alerts
-  const next = withQuestItemAlerts(alerts, store.get('soundPacks'), seed)
-  if (next !== alerts) store.set('alerts', next)
-  store.set('alertQuestItemSeed', true)
-  return next
+  return seedAlertsOnce(alerts, store, 'alertQuestItemSeed', (list, prefs) => withQuestItemAlerts(list, prefs, seed))
 }
 
 /**

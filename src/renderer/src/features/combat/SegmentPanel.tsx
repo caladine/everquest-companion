@@ -25,8 +25,8 @@ import { SegmentHeader } from './SegmentHeader'
 import { groupedPanel, meterPanel, panelRate, panelTotals, type MeterPanel } from './petRows'
 import { scopeHealing, scopeModeRate, scopeSources, scopeTotals, scopedOutCount } from './meterScope'
 import { ScopeHiddenNote } from './ScopeStatus'
-import { useDpsMode, useHealProcs, usePetLayout, usePetPack } from './useCombatPrefs'
-import { healProcCount, withHealingShown } from '../../../../shared/healProcs'
+import { useDpsMode, useHealClicks, useHealProcs, usePetLayout, usePetPack } from './useCombatPrefs'
+import { healClickCount, healProcCount, withHealingShown } from '../../../../shared/healProcs'
 import { useModule } from '../../lib/useModule'
 import { selfMeterLabel, withSelfLabel } from './selfMeterLabel'
 import { useShowSelfName } from './useSelfMeterName'
@@ -384,8 +384,10 @@ export function SegmentBody({
   const heal = mode === 'heal'
   // "+ Procs" (owner, 2026-12-22; shared/healProcs.ts): off, the Healing rows, sums and header stand on
   // cast heals alone. Only `seg.healing` can change, so the damage dimensions get `raw` itself.
+  // "+ Clicks" the same way, for heals from an instant clicky you hold.
   const [healProcs, setHealProcs] = useHealProcs()
-  const seg = useMemo(() => withHealingShown(raw, healProcs), [raw, healProcs])
+  const [healClicks, setHealClicks] = useHealClicks()
+  const seg = useMemo(() => withHealingShown(raw, { procs: healProcs, clicks: healClicks }), [raw, healProcs, healClicks])
   // WHICH TAB (JOS-361). Plain component state, NOT a renderer pref, and that is the neighbourhood
   // convention rather than an oversight: the two switches this one sits under — the view switch
   // (Dashboard/Timeline) and the direction filter (Outgoing/Incoming/Healing) — are both
@@ -486,6 +488,7 @@ export function SegmentBody({
         dpsTag={DPS_ROWS_TAG[dpsMode]}
         healing={healing}
         procs={{ on: healProcs, set: setHealProcs, count: healProcCount(raw.healing) }}
+        clicks={{ on: healClicks, set: setHealClicks, count: healClickCount(raw.healing) }}
         copyView={heal ? null : copyView}
       />
       {/* The damage crumb; the Healing dimension draws its own inside HealBody, because its one

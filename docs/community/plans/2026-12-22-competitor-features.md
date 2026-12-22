@@ -59,7 +59,12 @@ except W1 to W5 (built and merged) and W6 and W7 (in progress).
 
 1. Fix-ups: amplification donors use `shared/planner/rules.ts` `slotFits` and `socketedClasses`
    instead of their own class narrowing; clicky heals as their own category beside casts and procs;
-   the heal overlay gets its own chips.
+   the heal overlay gets its own chips. Built on branch `fixups-1222` (2026-12-22, not merged): the
+   Donor box leaves out donors that share no slot, the class marking reads the planner's rule;
+   "+ Clicks" beside "+ Procs" on the Combat tab, fed by the held instant clickies the engine had
+   not been sent since JOS-499; the heal overlay's own "Count in" row; and fight tips cut to one
+   short line each, the reason on the hover (owner: "it's very wordy"). Requirements rows in
+   `expansions-era.md`, `healing-meter.md` and `competitor-quick-wins.md`.
 2. A reuse review (RULES.md rule 21) of the 2026-12-22 merges.
 3. Test the 25 bugs below against our app; fix the ones we have. Done on branch `bugs25-1222` (results in the
    table below).

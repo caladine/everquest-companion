@@ -4,7 +4,7 @@
 // Seeded once, in its own file, both for alertBazaarSeed.ts's reasons.
 
 import { DEFAULT_ALERT_PACK_ID, DEFAULT_ALERT_SOUNDS } from './data/defaultPacks'
-import { seedAlertsWith } from './alertSeeds'
+import { seedAlertsOnce, seedAlertsWith, withSeededAlerts } from './alertSeeds'
 import type { CachedStore } from './storeCache'
 import type { StoreShape } from './storeShape'
 import { AA_POINTS_ALERT_BANNER, AA_POINTS_ALERT_SPEECH } from '../shared/aaPointsWarn'
@@ -26,8 +26,7 @@ const AA_POINTS_ALERT: AlertDef = {
 
 /** The list with the AA points alert added, when the list has none. `seed` as in alertRespawnSeed.ts. */
 export function withAaPointsAlert(alerts: AlertDef[], storedPrefs: unknown, seed: typeof seedAlertsWith = seedAlertsWith): AlertDef[] {
-  if (alerts.some((a) => a.id === AA_POINTS_ALERT_ID)) return alerts
-  return [...alerts, ...seed([AA_POINTS_ALERT], storedPrefs)]
+  return withSeededAlerts(alerts, [AA_POINTS_ALERT], storedPrefs, seed)
 }
 
 /** The stored list with the AA points alert added the first time only. */
@@ -36,9 +35,5 @@ export function seedAaPointsAlertOnce(
   store: Pick<CachedStore<StoreShape>, 'get' | 'set'>,
   seed: typeof seedAlertsWith = seedAlertsWith
 ): AlertDef[] {
-  if (store.get('alertAaPointsSeed') === true) return alerts
-  const next = withAaPointsAlert(alerts, store.get('soundPacks'), seed)
-  if (next !== alerts) store.set('alerts', next)
-  store.set('alertAaPointsSeed', true)
-  return next
+  return seedAlertsOnce(alerts, store, 'alertAaPointsSeed', (list, prefs) => withAaPointsAlert(list, prefs, seed))
 }

@@ -3,9 +3,10 @@
 // The switch beside the count (2026-12-05) turns the warning on or off for this character; off, it
 // stays off until the player turns it back on.
 
-import { type JSX, useState } from 'react'
-import { FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material'
-import { AA_POINT_CAP, AA_POINTS_WARN_AT, type AaPointsWarnFor } from '@shared/aaPointsWarn'
+import type { JSX } from 'react'
+import { FormControlLabel, Stack, Switch, Typography } from '@mui/material'
+import { AA_POINT_CAP, AA_POINTS_WARN_AT, aaAlertAtOf, type AaPointsWarnFor } from '@shared/aaPointsWarn'
+import DraftNumberField from '../../components/DraftNumberField'
 import { Tooltip } from '../../lib/Tooltip'
 import { useAaAlertAt, useAaPointsWarn, useAaUnspent } from './useAaUnspent'
 
@@ -48,25 +49,15 @@ function WarnSwitch({ on, setOn, canSet }: { on: boolean; setOn: (on: boolean) =
 /** The Unspent AA points alert's N. */
 function AlertAtField(): JSX.Element {
   const [at, setAt] = useAaAlertAt()
-  const [draft, setDraft] = useState<string | null>(null)
-  const commit = (): void => {
-    if (draft !== null && draft.trim() !== '') setAt(Number(draft))
-    setDraft(null)
-  }
   return (
     <Tooltip title={ALERT_AT_TIP}>
-      <TextField
+      <DraftNumberField
         size="small"
-        type="number"
         label="Alert at"
-        value={draft ?? String(at)}
-        onChange={(e) => {
-          setDraft(e.target.value)
-        }}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') commit()
-        }}
+        value={at}
+        parse={(text) => (text.trim() === '' ? undefined : aaAlertAtOf(text))}
+        onCommit={setAt}
+        delayMs={null}
         sx={{ width: 90 }}
         slotProps={{ htmlInput: { min: 1, max: AA_POINT_CAP, 'data-testid': 'aa-alert-at' } }}
       />

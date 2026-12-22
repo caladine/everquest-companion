@@ -18,6 +18,8 @@ import { normalizeSoundPackPrefs, seedSoundRef } from '../shared/soundPacks'
 import { DEFAULT_ALERT_PACK_ID, DEFAULT_ALERT_SOUNDS } from './data/defaultPacks'
 import { listPacks } from './sounds'
 import type { AlertDef } from '../shared/types'
+import type { CachedStore } from './storeCache'
+import type { StoreShape } from './storeShape'
 
 /**
  * Rewrite a seed list's sound refs onto the user's default pack.
@@ -31,4 +33,40 @@ export function seedAlertsWith(seeds: readonly AlertDef[], storedPrefs: unknown)
   const fallback = { defaultPackId: packId, fallbackSoundId: DEFAULT_ALERT_SOUNDS.buffWearsOff }
   const packs = listPacks()
   return seeds.map((a) => ({ ...a, sound: seedSoundRef(a.sound, packs, fallback) }))
+}
+
+/**
+ * The list with each of `defs` it lacks (by id) added at its end, through `seed` (the sound-ref step above, a
+ * parameter so the seed modules' tests run without Electron). The list itself, by reference, when it lacks none, so a
+ * caller can tell "nothing to add". Every seeded alert's `with…` is this (alertRespawnSeed.ts and its kin).
+ */
+export function withSeededAlerts(
+  alerts: AlertDef[],
+  defs: readonly AlertDef[],
+  storedPrefs: unknown,
+  seed: typeof seedAlertsWith = seedAlertsWith
+): AlertDef[] {
+  const missing = defs.filter((d) => !alerts.some((a) => a.id === d.id))
+  return missing.length === 0 ? alerts : [...alerts, ...seed(missing, storedPrefs)]
+}
+
+/** The store flags that say a seeded alert was added once (storeShape.ts), so a player who deletes it keeps it deleted. */
+export type AlertSeedFlag = 'alertRespawnSeed' | 'alertAaPointsSeed' | 'alertQuestItemSeed' | 'alertSpellOfferSeed' | 'alertAuctionSoldSeed' | 'alertPetIdleSeed'
+
+/**
+ * The stored list with `add`'s alerts added the FIRST time only: once `flag` is set this returns the list untouched,
+ * whatever the player did to it since. `add` is the module's `with…` (the stored `soundPacks` value is its second
+ * argument). Takes the store as an argument for this file's import-cycle reason.
+ */
+export function seedAlertsOnce(
+  alerts: AlertDef[],
+  store: Pick<CachedStore<StoreShape>, 'get' | 'set'>,
+  flag: AlertSeedFlag,
+  add: (alerts: AlertDef[], storedPrefs: unknown) => AlertDef[]
+): AlertDef[] {
+  if (store.get(flag) === true) return alerts
+  const next = add(alerts, store.get('soundPacks'))
+  if (next !== alerts) store.set('alerts', next)
+  store.set(flag, true)
+  return next
 }

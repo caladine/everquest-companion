@@ -284,6 +284,14 @@ export interface OverlayConfig {
   xpSlice?: SliceId
   /** The Sky quest overlay draws item icons (sky-quest-overlay). Absent means on. */
   skyIcons?: boolean
+  /**
+   * The heal overlay's own "+ Procs" and "+ Clicks" (owner, 2026-12-22; shared/healProcs.ts
+   * `overlayHealShown`): proc heals, and heals from an instant clicky you hold, counted in this
+   * window or not. On the two heal kinds only. ABSENT MEANS THE COMBAT TAB'S CHOICE, so a window
+   * nobody pressed follows the tab, and one pressed keeps its own.
+   */
+  healProcs?: boolean
+  healClicks?: boolean
   /** The one-line overlay's stats, in order (shared/statLine.ts). Absent means the default list. */
   lineStats?: StatLineId[]
   /** The Zone & loot overlay's chips, folds, hidden and pinned mobs (shared/zoneLoot.ts). */
