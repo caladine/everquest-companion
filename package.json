@@ -51,7 +51,8 @@
     "build:engine": "tsx scripts/build-engine.mts",
     "voice:pack": "tsx scripts/community/voice-pack.mts",
     "dist": "npm run build && npm run build:engine && electron-builder --win",
-    "dist:dir": "npm run build && npm run build:engine && electron-builder --win --dir"
+    "dist:dir": "npm run build && npm run build:engine && electron-builder --win --dir",
+    "dist:linux": "npm run build && npm run build:engine && electron-builder --linux"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "1.0.0",

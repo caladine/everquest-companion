@@ -1,9 +1,10 @@
-# Cross-platform tests (beta): the engine, typecheck and unit suite on Linux and macOS, and the e2e
-# suite on Linux under a virtual display. Phase 0 of the Linux and Mac plan
+# Cross-platform tests (beta): the engine, typecheck and unit suite on Linux and macOS, the e2e
+# suite on Linux under a virtual display, and the Linux AppImage (phase 1, a workflow artifact only). Phase 0 of the Linux and Mac plan
 # (docs/community/plans/2026-12-22-linux-mac.md; owner, 2026-12-22: "I wouldn't mind a native Linux
 # or Mac build", "Queue it all and do it all").
 #
-# INFORMATIONAL ONLY. It builds no package and publishes nothing. No release step reads it:
+# INFORMATIONAL ONLY. It publishes nothing: the one package it builds (the Linux AppImage) is kept as
+# a workflow artifact for 7 days, never attached to a release. No release step reads it:
 # community-release.yml, publish-release.sh, release-gate.sh and verify-release.sh never look at
 # this workflow, and every job is `continue-on-error`, so a red Linux or macOS job leaves the run
 # green and can never hold a Windows release back. Read the JOBS, not the run's tick: a failed job
@@ -39,6 +40,8 @@ on:
       - 'protocol/**'
       - 'scripts/*.mts'
       - '.gitattributes'
+      - 'electron-builder.yml'
+      - 'build/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/xplat-ci.yml'
@@ -60,7 +63,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # macOS on an Intel image since 2026-12-22: the first run's macos-latest (Apple Silicon) job
+        # waited 15 minutes for a runner and never started. Intel images are taken by the queue at
+        # once and test the same code; the Mac build itself is on hold (owner, Q35). Back to
+        # macos-latest when Mac work starts (an Apple Silicon engine is what most players need).
+        os: [ubuntu-latest, macos-15-intel]
     permissions:
       contents: read
     steps:
@@ -166,4 +173,74 @@ jobs:
           name: e2e-artifacts-linux
           path: tests/e2e/artifacts
           if-no-files-found: ignore
+          retention-days: 7
+
+  # The Linux AppImage (Linux and Mac plan, phase 1), built the way `npm run dist:linux` builds it,
+  # checked for its engine, and kept as a workflow artifact. Never a release asset: the release
+  # workflow does not read this one (tests/xplatCi.test.mts). Built on Ubuntu 22.04 so the AppImage
+  # starts on distros with an older glibc than the newest runner's (the plan's section 4).
+  package-linux:
+    name: Linux AppImage (ubuntu-22.04)
+    runs-on: ubuntu-22.04
+    continue-on-error: true
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7 (v7.1.0)
+        with:
+          node-version: 24
+      - name: npm's cache folder (asked, not assumed)
+        id: npmcache
+        shell: bash
+        run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+      - name: Cache npm (restore)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6 (v6.1.0)
+        with:
+          path: ${{ steps.npmcache.outputs.dir }}
+          key: npm-xplat-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-xplat-${{ runner.os }}-
+      - run: npm ci
+      - run: npm run deps:electron
+      - name: Cache cargo (restore, registry only)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6 (v6.1.0)
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: cargo-xplat-${{ runner.os }}-${{ hashFiles('engine/Cargo.lock', 'engine/rust-toolchain.toml') }}
+          restore-keys: cargo-xplat-${{ runner.os }}-
+      # `dist:linux`'s steps, with publishing off (the generic feed has nothing to upload to anyway).
+      - name: Build the AppImage
+        run: |
+          npm run build
+          npm run build:engine
+          npx electron-builder --linux --publish never
+      # The AppImage holds the engine where the app looks for it (enginePackaging.test.mts pins the
+      # config; this checks the built file), and the update file is written.
+      - name: Check the AppImage
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=$(ls release/*/*.AppImage)
+          echo "built: $image ($(du -h "$image" | cut -f1))"
+          ls release/*/*.yml
+          chmod +x "$image"
+          dir=$(mktemp -d)
+          (cd "$dir" && "$OLDPWD/$image" --appimage-extract >/dev/null)
+          test -x "$dir/squashfs-root/resources/engine/engined"
+          test ! -e "$dir/squashfs-root/resources/engine/engined.exe"
+          grep -n '^Exec=' "$dir"/squashfs-root/*.desktop
+      - name: Keep the AppImage (workflow artifact, not a release)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7 (v7.0.2)
+        with:
+          name: appimage-linux
+          path: |
+            release/*/*.AppImage
+            release/*/*.yml
+          if-no-files-found: error
           retention-days: 7

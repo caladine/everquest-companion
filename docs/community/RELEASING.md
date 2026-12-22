@@ -179,22 +179,26 @@ unpromoted. Deleting a release is the owner's call.
 ## Cross-platform tests (beta)
 
 `.github/workflows/xplat-ci.yml`, phase 0 of the
-[Linux and Mac plan](plans/2026-12-22-linux-mac.md) (since 2026-12-22). On `ubuntu-latest` and
-`macos-latest` it runs the engine's `cargo test --workspace`, the release engine build, `npm run
-typecheck` and `npm test`; on `ubuntu-latest` also the e2e suite under Xvfb, the app run from its
-build (no package). It runs on a push to `main_community` that touches `engine/`, `src/`, `tests/`,
-`protocol/`, `scripts/*.mts`, `.gitattributes`, the npm manifests or the workflow, and by hand (`gh workflow run xplat-ci.yml --repo
+[Linux and Mac plan](plans/2026-12-22-linux-mac.md) (since 2026-12-22; phase 1 added the AppImage). On `ubuntu-latest` and
+`macos-15-intel` (Intel since 2026-12-22: no Apple Silicon runner was acquired on the first run) it
+runs the engine's `cargo test --workspace`, the release engine build, `npm run typecheck` and `npm
+test`; on `ubuntu-latest` also the e2e suite under Xvfb, the app run from its build (no package); and
+on `ubuntu-22.04` the Linux AppImage (phase 1), checked for its engine and kept as the workflow
+artifact `appimage-linux` (7 days; `gh run download <id> --repo kaltinril/everquest-companion -n
+appimage-linux`). The AppImage is never a release asset. It runs on a push to `main_community` that
+touches `engine/`, `src/`, `tests/`, `protocol/`, `scripts/*.mts`, `.gitattributes`,
+`electron-builder.yml`, `build/`, the npm manifests or the workflow, and by hand (`gh workflow run xplat-ci.yml --repo
 kaltinril/everquest-companion --ref main_community`); never on a tag, and a newer push cancels the
 run in progress.
 
 **It is informational and never part of a release.** Nothing in the release path reads it
 (`community-release.yml`, `publish-release.sh`, `verify-release.sh`, `release-gate.sh` and
-`known-reds.sh`; `tests/xplatCi.test.mts` keeps it that way), it builds no package, and every job is
+`known-reds.sh`; `tests/xplatCi.test.mts` keeps it that way), it publishes nothing, and every job is
 `continue-on-error`. A red Linux or macOS job never blocks a Windows release.
 
 **Reading it:** the run's own tick is green even when a job failed, so open the run and look at the
-three jobs (`Engine, typecheck and unit tests (ubuntu-latest)`, the same for `macos-latest`, and
-`E2e tests (ubuntu-latest, Xvfb)`). In a red job, each step after the install runs even when an earlier
+four jobs (`Engine, typecheck and unit tests (ubuntu-latest)`, the same for `macos-15-intel`,
+`E2e tests (ubuntu-latest, Xvfb)` and `Linux AppImage (ubuntu-22.04)`). In a red job, each step after the install runs even when an earlier
 one failed, so one run shows every red; the unit suite's summary at the end of "Unit tests" names
 the failing files. A red e2e run uploads `tests/e2e/artifacts` as `e2e-artifacts-linux` (kept 7
 days). Compare the reds with the plan's list,

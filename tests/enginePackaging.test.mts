@@ -97,10 +97,30 @@ function listEntries(key: string): string[] {
   return out
 }
 
-/** The one `extraResources` matcher, as the three fields that decide everything below. */
-function engineMatcher(): { from: string; to: string; filter: string } {
-  const block = /extraResources:\n\s*- from: (\S+)\n\s*to: (\S+)\n\s*filter:\n\s*- (\S+)\n/.exec(builderYml)
-  assert.ok(block, 'electron-builder.yml must ship the engine via an extraResources matcher')
+/** One top-level block of electron-builder.yml (`win`, `linux`), its lines up to the next line that
+ *  starts in column 0, comments included. */
+function topLevelBlock(key: string): string {
+  const lines = builderYml.split('\n')
+  const start = lines.indexOf(`${key}:`)
+  assert.notEqual(start, -1, `electron-builder.yml has no top-level ${key}`)
+  const end = lines.findIndex((line, i) => i > start && /^\S/.test(line) && !line.startsWith('#'))
+  return lines.slice(start, end === -1 ? undefined : end).join('\n') + '\n'
+}
+
+/** The electron-builder platform key for a Node platform. */
+type BuilderPlatform = 'win' | 'linux'
+const HOST_BUILDER_PLATFORM: BuilderPlatform = process.platform === 'win32' ? 'win' : 'linux'
+
+/** A platform's engine `extraResources` matcher, as the three fields that decide everything below.
+ *  Per platform since 2026-12-22 (the Linux plan, phase 1): the file name differs (`engined.exe`
+ *  on Windows, `engined` elsewhere, ENGINE_BIN_NAME), and app-builder-lib ADDS a platform's list
+ *  to the top-level one. The default is the platform these tests run on, because that is the one
+ *  ENGINE_BIN_NAME and the resolver answer for. */
+function engineMatcher(platform: BuilderPlatform = HOST_BUILDER_PLATFORM): { from: string; to: string; filter: string } {
+  const block = /\n {2}extraResources:\n\s*- from: (\S+)\n\s*to: (\S+)\n\s*filter:\n\s*- (\S+)\n/.exec(
+    topLevelBlock(platform)
+  )
+  assert.ok(block, `electron-builder.yml must ship the engine via ${platform}.extraResources`)
   return { from: block[1], to: block[2], filter: block[3] }
 }
 
@@ -128,8 +148,26 @@ test('THE SHIPPED PATH IS THE PROBED PATH — composed, not restated', () => {
   assert.equal(filter, ENGINE_BIN_NAME)
 })
 
+test('EACH PLATFORM ships its own engine name at the same address, and the top level ships none', () => {
+  // Windows and Linux packages are built on their own runners, so each one's matcher is checked
+  // here by name, not only the host's (the test above): the Windows line must stay exactly as it
+  // was, and the Linux one must name the binary cargo writes there.
+  assert.deepEqual(engineMatcher('win'), { from: 'engine/target/release', to: 'engine', filter: 'engined.exe' })
+  assert.deepEqual(engineMatcher('linux'), { from: 'engine/target/release', to: 'engine', filter: 'engined' })
+  // A top-level engine matcher would be ADDED to every platform's, shipping a name that platform
+  // never runs (and, on Linux, a missing source warning).
+  assert.equal(
+    listEntries('extraResources').some((entry) => entry.includes('engine/target')),
+    false,
+    'the engine matcher belongs to a platform block'
+  )
+  // koffi's binding is Windows-only: its unpack line sits under `win:`.
+  assert.match(topLevelBlock('win'), /\n {2}asarUnpack:\n {4}- node_modules\/@koromix\/koffi-win32-x64\/\*\*\n/)
+  assert.equal(topLevelBlock('linux').includes('koffi'), false)
+})
+
 test('the binary comes out of cargo`s RELEASE directory, and only the binary does', () => {
-  const { from, filter } = engineMatcher()
+  const { from, filter } = engineMatcher('win')
   assert.equal(from, 'engine/target/release')
   // The filter is load-bearing for SIZE, not just tidiness: `engine/target/release` also holds
   // deps/, build/, incremental/ and a 1.6 MB .pdb. `createFilter` prunes a non-matching directory
@@ -162,7 +200,7 @@ test('the engine is NOT in `files`, and therefore needs no asarUnpack entry', ()
 // =========================================================================================
 
 test('THE MATCHER IS A DIRECTORY — a file `from` would ship an UNSIGNED engine and say nothing', () => {
-  const { from } = engineMatcher()
+  const { from } = engineMatcher('win')
   // `fileMatcher.copyFiles`: `fromStat.isFile()` → `copyOrLinkFile`, transformer never consulted.
   // Only the directory branch reaches `copyDir(..., { transformer })`. Both configs produce a
   // working app; exactly one produces a signed one.
@@ -213,7 +251,7 @@ test('the signed set covers every shipped executable, the engine and the DLLs in
   for (const ext of ['.dll', '.node']) assert.ok(exts.includes(ext), `signExts must include ${ext}`)
   // …and the engine has to be the extension `shouldSignFile` recognises, shipped as an extra
   // resource (the directory shape is pinned above), which is what reaches the sign transformer.
-  assert.match(engineMatcher().filter, /\.exe$/)
+  assert.match(engineMatcher('win').filter, /\.exe$/)
 })
 
 test('THE HOOK DOES NOTHING without the AZURE_* values, so a local build stays unsigned', async () => {
@@ -269,7 +307,7 @@ test('BOTH dist scripts build the engine BEFORE packaging', () => {
   // additionally asserts cargo actually left a binary behind (scripts/build-engine.mts).
   const scripts = JSON.parse(packageJson) as { scripts: Record<string, string> }
   assert.match(scripts.scripts['build:engine'], /build-engine\.mts/)
-  for (const name of ['dist', 'dist:dir']) {
+  for (const name of ['dist', 'dist:dir', 'dist:linux']) {
     const script = scripts.scripts[name]
     assert.ok(script.includes('build:engine'), `${name} must build the engine`)
     assert.ok(
