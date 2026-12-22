@@ -208,7 +208,9 @@ const CELEBRATED_SIGNAL: Record<AppSignal, boolean> = {
   questItemOffer: false,
   questItemLost: true,
   // A spell scroll offered in chat: the alert itself ships off, so one turned on is asked to be seen.
-  spellOffer: false
+  spellOffer: false,
+  // Your pet stopped swinging in your fight (shared/petIdle.ts): nothing else says so on screen.
+  petIdle: false
 }
 
 const isCelebrated = (t: AlertTriggerPrimitive): boolean => t.type === 'app' && CELEBRATED_SIGNAL[t.signal]

@@ -356,6 +356,8 @@ pub const WIRING_ORDER: &[&str] = &[
     "hails",
     // The Dungeon Crawl kill counter and its completed runs (`crawl_kills.rs`).
     "crawlKills",
+    // Your pet's last swing in your fight, for the pet idle alert (`pet_idle.rs`).
+    "petIdle",
     // Every faction standing line and Factions dump receipt, so main never opens the log for the
     // Factions tab's evidence (`faction_log.rs`, fork #20).
     "factionLog",
@@ -1025,6 +1027,7 @@ pub fn registered(deps: ClusterDeps) -> Registry {
     r.register(Box::new(modules::crawl_kills::CrawlKillsModule::new(
         log_name,
     )));
+    r.register(Box::new(modules::pet_idle::PetIdleModule::new()));
     r.register(Box::new(modules::faction_log::FactionLogModule::new()));
     r.register(Box::new(modules::quest_reads::QuestReadsModule::new()));
     r.register(Box::new(modules::achievement_log::AchievementLogModule::new()));

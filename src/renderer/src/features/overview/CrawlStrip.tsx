@@ -11,6 +11,8 @@
 // (shared/crawlRares.ts). All of it is shared/crawlKills.ts and crawlRares.ts; this file draws.
 // For the three dev names only, the "Crawl hit 100%" mark and its Copy sit beside the line and the
 // kept marks under the runs (CrawlMarkControls.tsx, shared/crawlMark.ts).
+// A run still going carries its clock on the line; the hover says the zone and tier's best time, and
+// the runs table marks each zone and tier's best (competitor plan W6, owner 2026-12-22).
 
 import { useMemo, useState, type JSX } from 'react'
 import {
@@ -33,7 +35,6 @@ import {
   asCrawlKillsSnap,
   crawlDuration,
   crawlRunRows,
-  crawlStatus,
   sortCrawlRunRows,
   type CrawlRunRow,
   type CrawlRunSortKey,
@@ -42,6 +43,7 @@ import {
 import { crawlRareNote, type CrawlRareTally } from '@shared/crawlRares'
 import { namesUpNumbersDown, TABLE_SORT_KEYS } from '@shared/tableSort'
 import { useModule } from '../../lib/useModule'
+import { useCrawlStatus } from '../../lib/useCrawlStatus'
 import { SortHeadCell } from '../../lib/SortHeadCell'
 import { useColumnSort, type ColumnSortSpec } from '../../lib/useTableSort'
 import { useCrawlRares } from './useCrawlRares'
@@ -86,7 +88,9 @@ function RunsTable({ rows }: { rows: readonly CrawlRunRow[] }): JSX.Element {
             <TableCell>{r.tier}</TableCell>
             <TableCell align="right">{r.instance ?? '-'}</TableCell>
             <TableCell align="right">{r.needed === null ? String(r.kills) : `${String(r.kills)} / ${String(r.needed)}`}</TableCell>
-            <TableCell align="right">{crawlDuration(r.durationMs)}</TableCell>
+            <TableCell align="right" sx={r.best ? { fontWeight: 700 } : undefined} data-testid={r.best ? 'crawl-runs-best' : undefined}>
+              {r.best ? `${crawlDuration(r.durationMs)} (best)` : crawlDuration(r.durationMs)}
+            </TableCell>
             <TableCell align="right">{finished(r.doneTs)}</TableCell>
           </TableRow>
         ))}
@@ -125,6 +129,11 @@ function Hover({ s, rares }: { s: CrawlStatus; rares: CrawlRareTally | null }): 
       <Typography variant="caption" component="div" sx={{ mt: 0.5 }}>
         {s.note}
       </Typography>
+      {s.bestLine !== null && (
+        <Typography variant="caption" component="div" data-testid="crawl-strip-best">
+          {s.bestLine}
+        </Typography>
+      )}
       {rares !== null && rares.total > 0 && <RaresHover t={rares} />}
     </Box>
   )
@@ -134,7 +143,7 @@ function Hover({ s, rares }: { s: CrawlStatus; rares: CrawlRareTally | null }): 
 export function CrawlStrip(): JSX.Element | null {
   const raw = useModule<unknown>(CRAWL_KILLS_MODULE)
   const snap = useMemo(() => asCrawlKillsSnap(raw), [raw])
-  const status = useMemo(() => crawlStatus(snap), [snap])
+  const status = useCrawlStatus(snap)
   const rows = useMemo(() => crawlRunRows(snap.runs), [snap.runs])
   const [open, setOpen] = useState(false)
   const inside = status?.inside === true

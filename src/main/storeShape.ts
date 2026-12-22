@@ -94,6 +94,8 @@ export interface StoreShape {
   alertSpellOfferSeed?: boolean
   /** True once the Auction House sale alert was seeded (src/main/alertAuctionSoldSeed.ts). */
   alertAuctionSoldSeed?: boolean
+  /** True once the pet idle alert was seeded (src/main/alertPetIdleSeed.ts). */
+  alertPetIdleSeed?: boolean
   /** True once the first build's quest item alerts were made silent (owner 2026-12-02: sound is opt-in). */
   alertQuestItemQuiet?: boolean
   /** True once the quest item alerts still on their old default colours were moved (owner 2026-12-06: the loot
