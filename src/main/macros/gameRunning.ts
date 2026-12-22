@@ -7,6 +7,7 @@ import { join, normalize } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import { eqRootPrefix } from '../presenceProtocol'
 import type { GameRunningJob } from './gameRunningWorker'
+import { isGameRunningProc, type ProcReader } from './gameRunningProc'
 
 export type GameRunningAnswer = 'running' | 'not-running' | 'unknown'
 
@@ -27,6 +28,8 @@ export interface GameRunningOptions {
   platform?: string
   /** Starts the one-shot thread; a test passes its own. */
   start?: (job: GameRunningJob) => Worker
+  /** Linux: the `/proc` reader; a test passes a fake one. */
+  proc?: ProcReader
 }
 
 /** The bundled worker, emitted beside index.js (electron.vite.config.ts, `gameRunningWorker`). */
@@ -36,13 +39,16 @@ function startWorker(job: GameRunningJob): Worker {
 
 /**
  * True when an EverQuest client is running: any `eqgame.exe`, or any program whose file sits
- * under `gameFolder` (the launcher too). REJECTS when it cannot tell (not Windows, the thread
+ * under `gameFolder` (the launcher too). REJECTS when it cannot tell (a Mac, the thread
  * would not start, failed, gave no answer in time, or the scan itself failed): the caller then
  * refuses the write.
  */
 export function isGameRunningNow(gameFolder: string, options: GameRunningOptions = {}): Promise<boolean> {
   const { timeoutMs = TIMEOUT_MS, platform = process.platform, start = startWorker } = options
-  if (platform !== 'win32') return Promise.reject(new Error('the process scan is Windows only'))
+  // Linux (the native build, the game under Wine or Proton): plain reads of /proc, no thread needed
+  // (gameRunningProc.ts). A Mac has no scan yet (the plan's phase 3).
+  if (platform === 'linux') return isGameRunningProc(gameFolder, options.proc)
+  if (platform !== 'win32') return Promise.reject(new Error('the process scan is not available on this system yet'))
   return new Promise((resolve, reject) => {
     let worker: Worker
     try {
