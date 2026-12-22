@@ -1,4 +1,5 @@
 // Respawn scraper field reader and name collisions (scripts/scrape-respawns.ts). No network.
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { dedupe, respawnField, respawnKey, rowsFromBatch, type RevPage } from '../scripts/scrape-respawns'
@@ -35,4 +36,20 @@ test('a trailing parenthetical on the in-game name is dropped from the key, and 
   const { rows, conflicts } = dedupe(built, stripped)
   assert.deepEqual(rows.map((r) => [r.key, r.page, r.seconds]), [['a kobold', 'A kobold', undefined], ['the ghoul lord', 'The Ghoul Lord', 540]])
   assert.deepEqual(conflicts, ["a kobold: 'A kobold' kept over 'A kobold (Warrens)' (key from a stripped parenthetical)"])
+})
+
+// The 2026-12-22 scan of other apps, bug 6 (MEASURED.md, "A respawn estimate is death-to-death"): Hoptor Thaggelum's
+// death line never matched the floor under 'the ghoul lord'. A parenthetical that a redirect confirms gets its own row;
+// a redirect that is only a nickname gets none.
+test('a parenthetical a redirect confirms is a name the log prints and gets the page\'s time; a nickname redirect does not', () => {
+  const page = (title: string, field: string): RevPage => ({ title, revisions: [{ slots: { main: { content: `{{Namedmobpage\n|respawn_time = ${field}\n}}` } } }] })
+  const byTitle = new Map([['The Ghoul Lord', 'the ghoul lord (Hoptor Thaggelum)'], ['King Tormax', 'King Tormax'], ['A kobold (Warrens)', 'a kobold (Warrens)']])
+  const others = new Map([['The Ghoul Lord', ['Hoptor Thaggelum']], ['King Tormax', ['KT', 'Tormax']]])
+  const stripped = new Set<WikiRespawn>()
+  const built = rowsFromBatch([page('The Ghoul Lord', '9 min'), page('King Tormax', '7 days'), page('A kobold (Warrens)', '5 min')], byTitle, stripped, others)
+  assert.deepEqual(built.map((r) => [r.key, r.page]), [['the ghoul lord', 'The Ghoul Lord'], ['hoptor thaggelum', 'The Ghoul Lord'], ['king tormax', 'King Tormax'], ['a kobold', 'A kobold (Warrens)']])
+  assert.equal(built[1].seconds, 540)
+  // the committed floor the engine reads holds it
+  const committed = JSON.parse(readFileSync('src/main/data/respawns.json', 'utf8')) as { rows: WikiRespawn[] }
+  assert.equal(committed.rows.find((r) => r.key === 'hoptor thaggelum')?.seconds, 540)
 })
