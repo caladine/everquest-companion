@@ -12,7 +12,7 @@
 // gets `null` for good, so a poll passes it by. Nothing on those cards reads the wall clock off
 // the page's render: the ones with a countdown run their own seconds clock.
 
-import { lazy, memo, Suspense, type JSX } from 'react'
+import { lazy, memo, Suspense, useEffect, useState, type JSX } from 'react'
 import { Box } from '@mui/material'
 import type { CombatSnapshot } from '@shared/combat'
 import { isAddedEntry, type OverviewAddedEntry, type OverviewCardId, type OverviewWidgetEntry } from '@shared/overviewLayout'
@@ -44,9 +44,49 @@ import { QuietNote } from '../combat/combatShared'
 // "Needed here" reads the quest, Sky, Slayer and unlock data: its own chunk, fetched only when the card is on.
 const NeededHereCard = lazy(() => import('./NeededHereCard'))
 
+/**
+ * How long the card waits at most for an idle moment before it starts anyway. LAUNCH COST (RULES.md rule 22;
+ * audits/2026-12-22-needed-here-launch.md): the card is on for a fresh install and mounts the moment hydration ends,
+ * the same frame the rest of the Overview fills in. Its chunk, the quest data (about 5 MB of JSON), the plan graph
+ * and the evidence modules then held the Overview's ready about 0.7 s past the engine serving (0.4 s with the card
+ * off). It now starts once the window is idle after that, showing the same "Reading..." line until then.
+ */
+const HERE_IDLE_MAX_MS = 3_000
+
+const hereFallback = <QuietNote>Reading what your plans need here&hellip;</QuietNote>
+
+/** An idle period this long means nothing else is queued (Chromium grants at most 50 ms). */
+const QUIET_IDLE_MS = 40
+
+/** False until the window has had one fully quiet idle period since this mounted (or `HERE_IDLE_MAX_MS` passed). */
+function useIdleOnce(): boolean {
+  const [idle, setIdle] = useState(false)
+  useEffect(() => {
+    if (typeof requestIdleCallback !== 'function') {
+      const t = setTimeout(() => setIdle(true), 50)
+      return () => clearTimeout(t)
+    }
+    const until = performance.now() + HERE_IDLE_MAX_MS
+    let id = 0
+    const ask = (): void => {
+      id = requestIdleCallback(
+        (d) => {
+          if (d.didTimeout || d.timeRemaining() >= QUIET_IDLE_MS || performance.now() >= until) setIdle(true)
+          else ask()
+        },
+        { timeout: Math.max(1, until - performance.now()) }
+      )
+    }
+    ask()
+    return () => cancelIdleCallback(id)
+  }, [])
+  return idle
+}
+
 function NeededHereWidget({ links }: WidgetProps): JSX.Element {
+  if (!useIdleOnce()) return hereFallback
   return (
-    <Suspense fallback={<QuietNote>Reading what your plans need here&hellip;</QuietNote>}>
+    <Suspense fallback={hereFallback}>
       <NeededHereCard onOpenLoot={links.onOpenLoot} onOpenSlayer={() => links.onOpenView('slayer')} />
     </Suspense>
   )
