@@ -98,7 +98,9 @@ except W1 to W5 (built and merged) and W6 and W7 (in progress).
 9. A leveling advisor from the player's own history.
 10. Native Linux and Mac builds (owner: "I wouldn't mind a native Linux or Mac build"): a plan
     first (the game itself runs under Wine, Proton or CrossOver; Apple signing needs a $99 a year
-    developer account; CI runners to test on; a beta label), then the build.
+    developer account; CI runners to test on; a beta label), then the build. Plan written
+    2026-12-22: [2026-12-22-linux-mac.md](2026-12-22-linux-mac.md) (Linux first; waits on its owner
+    questions).
 
 Phone or second screen: owner, "not yet".
 
