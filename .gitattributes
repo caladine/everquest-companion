@@ -35,3 +35,6 @@ tests/fixtures/engine-state-journal/** -text
 # checkout (Linux and macOS CI included) the bytes the game writes. Windows checkouts are unchanged.
 tests/fixtures/Primitive_freeport-Achievements.txt text eol=crlf
 tests/fixtures/Drywrought_oggok-WAR-Factions.txt text eol=crlf
+
+# Run by bash inside WSL (scripts/community/wsl-linux-test.ps1): a CRLF checkout would break it.
+scripts/community/wsl-linux-test.sh text eol=lf
