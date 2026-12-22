@@ -379,6 +379,44 @@ mod tests {
         );
     }
 
+    /// The banner's text asks for `{target}` as the phrase does (`alerts_rules.rs`): the seeded
+    /// "Mez or root ending" (queue item 7) speaks nothing until its volume is raised, and its banner
+    /// printed the braces.
+    #[test]
+    fn the_banner_text_asks_for_the_target_too() {
+        let mut def = slow_wore_off_a_mob(None);
+        def["bannerText"] = json!("Slow on {target} ends");
+        let mut m = AlertsModule::new();
+        m.define(&json!([def]));
+        m.on_event(&ev(WORE_OFF), true);
+        let fires = m.take_fires();
+        let captures = fires[0].captures.as_ref().expect("the auto token");
+        assert_eq!(
+            captures.get("target").map(String::as_str),
+            Some("King Tranix")
+        );
+    }
+
+    /// A per-mob cooldown keys a mez line by its `mob`: an area mez's two breaks in one second are two
+    /// firings, not one swallowed by the other's clock (the seeded "Mez or root ending", item 7).
+    #[test]
+    fn a_per_mob_cooldown_reads_a_mez_lines_mob() {
+        let mut m = AlertsModule::new();
+        m.define(&json!([{
+            "id": "cc", "name": "cc", "enabled": true, "cooldownMs": 3000, "cooldownScope": "target",
+            "sound": { "packId": "alan-rickman", "soundId": "x" },
+            "trigger": { "type": "event", "kind": "cc", "where": { "refresh": "true" } }
+        }]));
+        for mob in ["a turmoil toad", "a scareling", "a scareling"] {
+            m.on_event(&ev(&format!(r#"{{"kind":"cc","seq":1,"ts":1000,"raw":"r","mob":"{mob}","spell":"Mesmerization","refresh":true}}"#)), true);
+        }
+        assert_eq!(
+            m.take_fires().len(),
+            2,
+            "one per mob; the second scareling is on its clock"
+        );
+    }
+
     /// An early break is never silent: the hold ends before the deadline, no warning spoke, so the
     /// wear-off line fires the alert exactly as it would with no offset.
     #[test]

@@ -403,11 +403,13 @@ impl Rule {
             early_warn_sec: normalize_early_warn_sec(def.get("earlyWarnSec")),
             // Read through the same `Option` chain every other field of a stored def is: a def is
             // the STORE's contract and this engine states nothing about its shape.
+            // The banner's own text is a template too (`shared/alertBanner.ts alertBannerText`), so a
+            // `{target}` there asks for the token as the spoken phrase's does.
             wants_target: wants_target_token(
                 def.get("speech")
                     .and_then(|s| s.get("phrase"))
                     .and_then(Value::as_str),
-            ),
+            ) || wants_target_token(def.get("bannerText").and_then(Value::as_str)),
             // Handed in rather than duplicated inside `alerts_early`: that file is the schedule and
             // this one is the matcher, and there is exactly one matcher.
             break_kinds: break_trigger_kinds(trigger, &|spec| matcher_accepts(spec, "true")),
@@ -496,7 +498,8 @@ impl Rule {
         if !self.per_target {
             return self.id.clone();
         }
-        let Some(target) = ev.str("target") else {
+        // A mez or charm line names its mob as `mob` (`alerts_early::early_warn_subject` reads both).
+        let Some(target) = ev.str("target").or_else(|| ev.str("mob")) else {
             return self.id.clone();
         };
         let key = id_key(target);

@@ -391,7 +391,13 @@ fn probe_event(
 ) -> Option<Value> {
     let k = kind.as_str();
     match kind {
-        BreakKind::Cc => (!zelf).then(|| {
+        // The parser calls a wear-off a `cc` only for a mez or root spell's stem that is not a charm
+        // (`eqlog parse/casts.rs classify_worn_off`), so a slow or a DoT row has no `cc` break: a
+        // "Mez / root broke" def with an offset warned before every debuff on a mob ended.
+        BreakKind::Cc => (!zelf
+            && eqlog::stems::cc_stems_test(spell)
+            && !eqlog::stems::charm_stems_test(spell))
+        .then(|| {
             json!({ "kind": k, "ts": ts, "seq": 0, "raw": raw, "mob": target, "spell": spell, "refresh": true })
         }),
         BreakKind::Uncharm => (!zelf).then(|| {
@@ -1237,6 +1243,14 @@ mod tests {
         );
         // …and a self row has no `cc` break at all.
         assert!(break_probes(BreakKind::Cc, &self_row("Clarity", 1, Some(2)), 9).is_empty());
+        // Nor a slow, a DoT or a charm on a mob: their wear-off is a `buffFade` or an `uncharm`.
+        for spell in ["Shiftless Deeds", "Venom of the Snake", "Allure"] {
+            let row = debuff_row(spell, "a turmoil toad", 1_000, Some(48_000));
+            assert!(
+                break_probes(BreakKind::Cc, &row, 9_000).is_empty(),
+                "{spell}"
+            );
+        }
         // The self-only kind is the mirror of it.
         let mine = self_row("Clarity", 1_000, Some(60_000));
         assert_eq!(break_probes(BreakKind::BuffWearOff, &mine, 9_000).len(), 1);
