@@ -21,6 +21,7 @@ import { HiddenByFiltersNote } from '../../components/HiddenByFiltersNote'
 import { CellLink } from '../../lib/CellLink'
 import { ItemIcon } from '../../lib/ItemIcon'
 import { KnownItemTooltip } from '../../lib/KnownItemTooltip'
+import { SpellScrollsFold, useScrollSplit } from '../../lib/SpellScrollsFold'
 import { MobPlaceChips, useMobPlaces } from '../../lib/mobPlaces'
 import { useHeldWhere } from '../inventory/useHeldWhere'
 import { DonorName } from '../planner/PlannerChips'
@@ -59,6 +60,8 @@ function DropLine({ line, held, onOpenLoot }: { line: ZoneDropLine; held: string
 function Group({ g, paneRow, onMob, onOpenLoot }: { g: ZoneDropGroup; paneRow: MobPaneRow | undefined; onMob: (row: MobPaneRow, el: Element) => void; onOpenLoot?: ((name: string) => void) | undefined }): JSX.Element {
   const where = useHeldWhere()
   const { known, common } = commonSplit(g.drops)
+  // The mob's spell scrolls fold into one row, by the level your classes learn them (plan W9).
+  const scrolls = useScrollSplit(known, (d) => d.name)
   return (
     <Box data-testid="maps-drops-mob" data-mob={g.name} sx={{ pb: 0.5 }}>
       <Box sx={{ px: 1, typography: 'body2', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} {...{ [CARD_DOOR]: '' }}>
@@ -67,9 +70,10 @@ function Group({ g, paneRow, onMob, onOpenLoot }: { g: ZoneDropGroup; paneRow: M
         <MobPlaceChips mob={firstName(g.name)} />
         {g.unplaced && <Box component="span" title="Place not known: listed under Normal so nothing is hidden" sx={{ color: 'text.disabled', fontWeight: 400, ml: 0.75, typography: 'caption' }}>place?</Box>}
       </Box>
-      {known.map((d) => (
+      {scrolls.rest.map((d) => (
         <DropLine key={d.key} line={d} held={where(d.name)} onOpenLoot={onOpenLoot} />
       ))}
+      <SpellScrollsFold split={scrolls} testId="maps-drops-scrolls" px={2} rowKey={(d) => d.key} renderRow={(d) => <DropLine line={d} held={where(d.name)} onOpenLoot={onOpenLoot} />} />
       <CommonLines lines={common} where={where} onOpenLoot={onOpenLoot} />
     </Box>
   )

@@ -10,6 +10,7 @@
 import { Stack, Typography } from '@mui/material'
 import CircleIcon from '@mui/icons-material/Circle'
 import { CopyButton, KIND_COLOR, fmtDur } from './combatShared'
+import type { CopyFormat } from './CopyButton'
 import { PetSplitToggle } from './PetSplitToggle'
 import { FilterChip } from '../../components/FilterChip'
 import { headlineClockSec } from './headlineClock'
@@ -184,7 +185,8 @@ export function SegmentHeader({
   healing,
   procs = null,
   clicks = null,
-  copyView
+  copyView,
+  copyMore
 }: {
   seg: SegmentView
   mode: MeterMode
@@ -210,6 +212,8 @@ export function SegmentHeader({
   clicks?: HealChip | null
   /** null in the Healing dimension — see the comment below. */
   copyView: (() => string) | null
+  /** The fight's other copy formats (fightShare.ts: game chat, Discord), at level 1 only. */
+  copyMore?: readonly CopyFormat[]
 }): React.JSX.Element {
   const heal = mode === 'heal'
   // THE CLOCK THE HEADLINE RATE WAS TAKEN OVER: the fight's length at level 1, a shorter one under
@@ -251,7 +255,7 @@ export function SegmentHeader({
             serializes damage tables only — a button here would put the damage meter on the
             clipboard while the panel shows healers, which is worse than no button. The heal
             overlays have no copy affordance either, so the two surfaces still match. */}
-        {copyView && <CopyButton getText={copyView} />}
+        {copyView && <CopyButton getText={copyView} more={copyMore} />}
       </Stack>
     </Stack>
   )

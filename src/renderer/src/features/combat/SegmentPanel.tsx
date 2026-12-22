@@ -32,6 +32,8 @@ import { selfMeterLabel, withSelfLabel } from './selfMeterLabel'
 import { useShowSelfName } from './useSelfMeterName'
 import type { CharacterSnap } from '@shared/types'
 import { formatDrillText, formatSegmentText, formatTargetText } from './copyText'
+import { fightCopyFormats } from './fightShare'
+import type { CopyFormat } from './CopyButton'
 import { formatNum as fmt } from '../../lib/formatRate'
 import { useHistoryState } from '../../lib/useViewHistory'
 import type { HealingView, SegmentView, SourceView, TimelineView } from '@shared/combat'
@@ -347,6 +349,19 @@ function headline(
   return { total, dps: panelRate(panel, dim.dps), activeDps: panelTotals(panel, dim.total, dim.activeDps).dps }
 }
 
+/** The fight card's other copy formats (fightShare.ts, plan W10), at level 1 only: drilled in, the
+ *  copy is one source's list and the formats have no fight to state. */
+function levelOneFormats(
+  seg: SegmentView,
+  at: { mode: MeterMode; panel: MeterPanel; targeted: boolean },
+  head: { total: number; dps: number; activeDps: number; dpsMode: DpsMode },
+  selfLabel: string | null
+): CopyFormat[] | undefined {
+  const { mode, panel } = at
+  if (mode === 'heal' || at.targeted || panel.level !== 1) return undefined
+  return fightCopyFormats(seg, mode === 'in' ? 'in' : 'out', { rows: panel.sources, groups: panel.groups, ...head }, selfLabel)
+}
+
 /** The DPS mode's clock for the damage direction on screen (shared/meterDpsMode.ts); the Healing
  *  dimension has no damage rows, so whichever direction it names builds nothing. */
 function meterClock(seg: SegmentView, mode: MeterMode, dpsMode: DpsMode): DpsClock {
@@ -462,6 +477,10 @@ export function SegmentBody({
         formatSegmentText(seg, mode === 'in' ? 'in' : 'out', selfLabel, { rows: panel.sources, groups: panel.groups, ...head, dpsMode })
   }
 
+  // The fight's other copy formats (plan W10): one line for game chat and the table for Discord,
+  // over the same rows and headline the level-1 copy takes. Not offered while drilled in.
+  const copyMore = levelOneFormats(seg, { mode, panel, targeted: Boolean(d.targetDetail) }, { ...head, dpsMode }, selfLabel)
+
   return (
     // Grid-cell sizing, exactly like DashCard's `fill`: 100% of the cell, zero intrinsic
     // height (so a `minmax(0, 1fr)` row can shrink it), everything below the header scrolls
@@ -490,6 +509,7 @@ export function SegmentBody({
         procs={{ on: healProcs, set: setHealProcs, count: healProcCount(raw.healing) }}
         clicks={{ on: healClicks, set: setHealClicks, count: healClickCount(raw.healing) }}
         copyView={heal ? null : copyView}
+        copyMore={copyMore}
       />
       {/* The damage crumb; the Healing dimension draws its own inside HealBody, because its one
           drill level has no nested-pet case and therefore no parent link to render. */}

@@ -25,6 +25,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import type { MobDrop, MobKnowledge } from '@shared/types'
 import type { EraAsk } from '@shared/eraView'
 import { itemCountKey } from '../../lib/itemName'
+import { SpellScrollsFold, useScrollSplit } from '../../lib/SpellScrollsFold'
 import { dropEraSubject, outOfEraLabel, splitDropsByEra } from './dropEra'
 import { DropRow, type OpenItem } from './MobDropRow'
 import { foldSeenVariants, type SeenVariantGroup } from './seenVariants'
@@ -183,6 +184,8 @@ export function DropsSection({
   wikiCaption?: ReactNode
   onOpenItem: OpenItem
 }): JSX.Element {
+  // The table's spell scrolls fold into one row, by the level your classes learn them (plan W9).
+  const scrolls = useScrollSplit(wiki, (d) => d.item)
   return (
     <>
       <Typography variant="subtitle2" gutterBottom>
@@ -196,7 +199,13 @@ export function DropsSection({
           saying "its wiki page lists no loot" about it would be a new lie replacing the old one. */}
       {wiki.length > 0 || outOfEra.length > 0 ? (
         <Box sx={{ mb: 2 }}>
-          <DropRows drops={wiki} seenByKey={seenByKey} kills={kills} wiki={shares} onOpenItem={onOpenItem} />
+          <DropRows drops={scrolls.rest} seenByKey={seenByKey} kills={kills} wiki={shares} onOpenItem={onOpenItem} />
+          <SpellScrollsFold
+            split={scrolls}
+            testId="mob-drops-scrolls"
+            rowKey={(d) => d.item}
+            renderRow={(d) => <DropRows drops={[d]} seenByKey={seenByKey} kills={kills} wiki={shares} onOpenItem={onOpenItem} />}
+          />
           <OutOfEraDrops
             drops={outOfEra}
             seenByKey={seenByKey}
