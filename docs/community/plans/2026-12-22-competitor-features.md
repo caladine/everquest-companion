@@ -21,11 +21,11 @@ just add on to existing features"); a brand-new feature may get its own screen.
 
 | # | Feature | Why it passes the bar | Effort |
 | --- | --- | --- | --- |
-| W1 | Wiki pack drop counts on mobs and loot ("dropped in N of M reports") | allowed data we fetch and do not read yet | small-medium (built on branch `pack-wins-1222`, not merged: worded as a share of reported loot, "Wiki: 30% of 40 reported drops", since the pack's total is reports, not kills; mob page and item page; requirements/drop-db-submit.md) |
-| W2 | The wiki's grows-with-upgrades penalty flag in place of our name-list guess | fixes known wrong values | small (built on branch `pack-wins-1222`, not merged: the flag adds to the name list, a window first; requirements/gear-tab-improvements.md 2026-12-22) |
-| W3 | The wiki's amplification examples as tests | pins today's donor maths | small (built on branch `pack-wins-1222`, not merged; all agree) |
-| W4 | Healing meter: cast heals and procs apart (procs behind a chip), from the spell file | a meter that mixes them misleads healers | small (built on branch `heal-procs-1222`, not merged; requirements/healing-meter.md 2026-12-22) |
-| W5 | Fight tips: hit %, swing outcomes (miss, dodge, parry, block, riposte), uptime, spell resists and fizzles, each with a plain fix or tip | measured from the log; the first real data for the deferred Accuracy plan (`2026-12-22-accuracy-procs.md`) | small-medium (built on branch `fight-tips-1222`, not merged: the Combat tab's Outgoing card, second tab "Fight tips"; tips compare with your own last 30 fights, never a fixed bar; each fight's summary keeps its swing record (`own`) for the Accuracy plan; not per hand, the log does not name it; requirements/competitor-quick-wins.md 2026-12-22) |
+| W1 | Wiki pack drop counts on mobs and loot ("dropped in N of M reports") | allowed data we fetch and do not read yet | small-medium (built on branch `pack-wins-1222`, merged 2026-12-22: worded as a share of reported loot, "Wiki: 30% of 40 reported drops", since the pack's total is reports, not kills; mob page and item page; requirements/drop-db-submit.md) |
+| W2 | The wiki's grows-with-upgrades penalty flag in place of our name-list guess | fixes known wrong values | small (built on branch `pack-wins-1222`, merged 2026-12-22: the flag adds to the name list, a window first; requirements/gear-tab-improvements.md 2026-12-22) |
+| W3 | The wiki's amplification examples as tests | pins today's donor maths | small (built on branch `pack-wins-1222`, merged 2026-12-22; all agree) |
+| W4 | Healing meter: cast heals and procs apart (procs behind a chip), from the spell file | a meter that mixes them misleads healers | small (built on branch `heal-procs-1222`, merged 2026-12-22; requirements/healing-meter.md 2026-12-22) |
+| W5 | Fight tips: hit %, swing outcomes (miss, dodge, parry, block, riposte), uptime, spell resists and fizzles, each with a plain fix or tip | measured from the log; the first real data for the deferred Accuracy plan (`2026-12-22-accuracy-procs.md`) | small-medium (built on branch `fight-tips-1222`, merged 2026-12-22: the Combat tab's Outgoing card, second tab "Fight tips"; tips compare with your own last 30 fights, never a fixed bar; each fight's summary keeps its swing record (`own`) for the Accuracy plan; not per hand, the log does not name it; requirements/competitor-quick-wins.md 2026-12-22) |
 | W6 | Dungeon crawl timer with a personal best per zone and tier | extends `dungeon-crawl-kills.md`; the log has the start and the reward chest | small |
 | W7 | Pet idle warning (the pet has not swung for 10 s in a fight) | a common, silent DPS loss; pets are a focus of the app | small |
 | W8 | "Here": everything your plans need in the zone you are in (epic steps for your classes, Sky items, unlock and key turn-ins, Slayer), switching on zoning | joins data the Quests, Sky, Unlocks and Slayer tabs already hold | medium |
@@ -55,7 +55,7 @@ just add on to existing features"); a brand-new feature may get its own screen.
 
 The owner approved everything proposed in this plan and in the user-asks scan below. Order of work;
 each item lands on its own branch and adds onto existing screens (RULES.md rule 23). Status: queued,
-except W4 and W5 (built) and W6 and W7 (in progress).
+except W1 to W5 (built and merged) and W6 and W7 (in progress).
 
 1. Fix-ups: amplification donors use `shared/planner/rules.ts` `slotFits` and `socketedClasses`
    instead of their own class narrowing; clicky heals as their own category beside casts and procs;
