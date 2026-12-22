@@ -257,9 +257,8 @@ function rawLine(text: string): AlertTrigger {
  * (`Your speed returns to normal.`) all over again, except the two sentences are not one word
  * apart — they are IDENTICAL. So the mob side, where `Your <X> spell has worn off of <mob>.` names
  * the spell outright and carries no candidates at all, takes the two songs; the on-you side keeps
- * the emote-derived ten, whose two shared sentences resolve to slows and nothing else. The pins
- * (tests/slowMoteTellAlerts.test.mts J1b, tests/charmCcRoster.test.mts R1c) retired in the
- * 2026-08-25 test prune; no test pins the split now.
+ * the emote-derived ten, whose two shared sentences resolve to slows and nothing else. Pinned by
+ * tests/slowAlertSides.test.mts.
  *
  * OWNER-LOG COUNTS for the pair (same file, re-measured read-only 2026-08-12, 1,593,491 lines):
  * `Your Largo's Melodic Binding spell has worn off of <mob>.` 81, Assonant Binding 0 (this
