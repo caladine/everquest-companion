@@ -19,8 +19,8 @@ the app already does.
 | W3 | The wiki's amplification examples as tests | pins today's donor maths | small (built on branch `pack-wins-1222`, not merged; all agree) |
 | W4 | Healing meter: cast heals and procs apart (procs behind a chip), from the spell file | a meter that mixes them misleads healers | small (built on branch `heal-procs-1222`, not merged; requirements/healing-meter.md 2026-12-22) |
 | W5 | Fight tips: hit %, swing outcomes (miss, dodge, parry, block, riposte), uptime, spell resists and fizzles, each with a plain fix or tip | measured from the log; the first real data for the deferred Accuracy plan (`2026-12-22-accuracy-procs.md`) | small-medium |
-| W6 | Dungeon crawl timer with a personal best per zone and tier | extends `dungeon-crawl-kills.md`; the log has the start and the reward chest | small |
-| W7 | Pet idle warning (the pet has not swung for 10 s in a fight) | a common, silent DPS loss; pets are a focus of the app | small |
+| W6 | Dungeon crawl timer with a personal best per zone and tier | extends `dungeon-crawl-kills.md`; the log has the start and the reward chest | small (built on branch `crawl-pet-1222`, not merged: the run's clock and the zone and tier's best on the overlay, the Overview line and the runs table, from the runs already kept; requirements/dungeon-crawl-kills.md 2026-12-22) |
+| W7 | Pet idle warning (the pet has not swung for 10 s in a fight) | a common, silent DPS loss; pets are a focus of the app | small (built on branch `crawl-pet-1222`, not merged: engine `petIdle` module, a seeded "Pet idle in your fight" alert, the delay on the Pet Den; requirements/pets.md 2026-12-22) |
 | W8 | "Here": everything your plans need in the zone you are in (epic steps for your classes, Sky items, unlock and key turn-ins, Slayer), switching on zoning | joins data the Quests, Sky, Unlocks and Slayer tabs already hold | medium |
 | W9 | Spell scrolls on a mob's loot grouped by the level you can learn them | from the pack, offline | small-medium |
 | W10 | Copy a fight as text for game chat or as a Discord table | small, asked for in several apps | small |
