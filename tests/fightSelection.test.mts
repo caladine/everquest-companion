@@ -6,8 +6,8 @@
 // Three things have to stay true for that to be more than a coincidence of wiring, and each of
 // them is a test below:
 //
-//   THE VALUE MODEL is closed. Exactly two shapes are a fight selection — the '__live__'
-//   sentinel and an engine encounter id — and main validates renderer input against it, so a
+//   THE VALUE MODEL is closed. Exactly three shapes are a fight selection — the '__live__'
+//   sentinel, an engine encounter id and an archived fight's id — and main validates renderer input against it, so a
 //   zone-session id can never land in the global and break the carve-out by accident.
 //
 //   THE SENTINEL IS ONE STRING. The renderer's `LIVE_SELECTION` and main's `LIVE_FIGHT` are the
@@ -34,6 +34,8 @@ import {
 } from '../src/shared/fightSelection'
 import { LIVE_SELECTION, defaultSelection } from '../src/renderer/src/features/combat/dashboardData'
 import { IPC } from '../src/shared/ipc'
+import type { SegmentSummary } from '../src/shared/combat'
+import { archivedFightRows } from '../src/shared/logArchive/mergeFights'
 
 // ── the value model ────────────────────────────────────────────────────────────────────
 
@@ -64,6 +66,27 @@ test('P6: a well-formed id for a fight that aged out is ACCEPTED, not rejected',
   // default; rejecting it here would clear the global for every surface because one of them
   // scrolled past the ring's edge.
   assert.equal(normalizeFightSelection('e900'), 'e900')
+})
+
+test('a fight from an archived log is a fight selection (owner, 2026-12-22: picking one did nothing)', () => {
+  // The picker lists archived fights under the ids mergeFights mints (log archive, step 4.7), and
+  // step 4.9 opens one to its summary. A validator that knew only `e<n>` dropped the pick in the
+  // renderer and again in main, so choosing an old fight from the list changed nothing.
+  const [row] = archivedFightRows([
+    {
+      id: 'drywrought_oggok-20261206012619-107853460',
+      archivePath: 'C:/Logs/eqlog_Drywrought_oggok_2026-12-06_to_2026-12-18.log.gz',
+      fights: [{ id: 'e2585', name: 'a gnoll', startTs: 1, kind: 'fight' } as SegmentSummary]
+    }
+  ])
+  assert.equal(row.id, 'arch:drywrought_oggok-20261206012619-107853460:e2585')
+  assert.equal(isFightSelection(row.id), true)
+  assert.equal(normalizeFightSelection(row.id), row.id)
+  // …and the shape stays closed: an archive prefix around anything but a segment id and an
+  // encounter id is still renderer junk.
+  for (const bad of ['arch:', 'arch:seg', 'arch::e1', 'arch:seg:e0', 'arch:seg:zs1', 'arch:seg:e1 ', 'arch:se g:e1', `arch:${'x'.repeat(201)}:e1`]) {
+    assert.equal(normalizeFightSelection(bad), null, `${JSON.stringify(bad)} was accepted`)
+  }
 })
 
 test('ONE SENTINEL: the renderer’s LIVE_SELECTION is main’s LIVE_FIGHT', () => {
