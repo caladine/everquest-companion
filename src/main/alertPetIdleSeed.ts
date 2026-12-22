@@ -1,7 +1,10 @@
 // alertPetIdleSeed.ts - the pet idle warning (competitor plan W7, owner 2026-12-22): an ordinary seeded alert on the
 // 'petIdle' app signal, so its sound, voice, banner and history are the Alerts tab's. ON as shipped: it fires only for
 // a pet the log bound to you, in your own fight, after the delay set on the Pet Den (10 s unless changed), and never
-// while the log shows the pet dead, backed off, holding, or you feigning (shared/petIdle.ts). Seeded once, in its own
+// while the log shows the pet dead, backed off, holding, or you feigning (shared/petIdle.ts).
+// SILENT BY DEFAULT (coordinator review, 2026-12-22, RULES 22 "easy by default"): the game prints no guard or sit line,
+// so a pet parked on guard can still fire it. Seeded at volume 0 as the quest item alerts are: the banner shows, nothing
+// is heard, and raising the alert's volume on the Alerts tab turns its voice ("Pet idle") on. Seeded once, in its own
 // file, for alertRespawnSeed.ts's reasons.
 
 import { DEFAULT_ALERT_PACK_ID, DEFAULT_ALERT_SOUNDS } from './data/defaultPacks'
@@ -21,10 +24,12 @@ const PET_IDLE_ALERT: AlertDef = {
   sound: { packId: DEFAULT_ALERT_PACK_ID, soundId: DEFAULT_ALERT_SOUNDS.buffWearsOff },
   audio: 'speech',
   speech: { mode: 'custom', phrase: PET_IDLE_ALERT_SPEECH },
+  // Silent: banner only until the player raises the volume (see the header).
+  volume: 0,
   bannerText: PET_IDLE_ALERT_BANNER,
   // The watcher fires once per still stretch already; this only stops two stretches a second apart both speaking.
   cooldownMs: 15_000,
-  note: 'Seeded default - fires when your pet has not swung in your fight for the seconds set on the Pet Den (10 unless changed).'
+  note: 'Seeded default - fires when your pet has not swung in your fight for the seconds set on the Pet Den (10 unless changed). A banner only; no voice until you raise its volume.'
 }
 
 /** The list with the pet idle alert added, when the list has none (Reset alerts too). `seed` as in alertRespawnSeed.ts. */

@@ -9,7 +9,7 @@ import { Tooltip } from '../../lib/Tooltip'
 import { usePetIdleSec } from './usePetIdleSec'
 
 const TIP =
-  'Warns when your pet has not swung for this long while you fight. Quiet when the pet is dead, backed off, holding, or you feign death. Turn it off or change its sound on the Alerts tab ("Pet idle in your fight").'
+  'Warns when your pet has not swung for this long while you fight. Quiet when the pet is dead, backed off, holding, or you feign death. A banner only: raise its volume on the Alerts tab ("Pet idle in your fight") to hear it, or turn it off there.'
 
 export function PetIdleSetting(): JSX.Element {
   const [sec, setSec] = usePetIdleSec()

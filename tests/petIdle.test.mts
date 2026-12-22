@@ -90,13 +90,16 @@ test('the banner fills from the captures the signal declares', () => {
   assert.equal(applyCaptures(PET_IDLE_ALERT_BANNER, captures), 'Jaber has not swung for 12s')
 })
 
-test('the alert is seeded once, on, and stays deleted; Reset alerts brings it back', () => {
+test('the alert is seeded once, on but silent (banner only), and stays deleted; Reset alerts brings it back', () => {
   const data: Record<string, unknown> = {}
   const store = { get: (k: string) => data[k], set: (k: string, v: unknown) => { data[k] = v } } as unknown as Parameters<typeof seedPetIdleAlertOnce>[1]
   const copySeed = (seeds: readonly AlertDef[]): AlertDef[] => seeds.map((a) => ({ ...a }))
   const [def] = seedPetIdleAlertOnce([], store, copySeed)
   assert.equal(def.id, PET_IDLE_ALERT_ID)
   assert.equal(def.enabled, true)
+  assert.equal(def.volume, 0, 'nothing is heard until the player raises the volume')
+  assert.equal(def.bannerText, PET_IDLE_ALERT_BANNER, 'the banner is what it shows')
+  assert.equal(def.audio, 'speech', 'raising the volume turns the voice on')
   assert.deepEqual(def.trigger, { type: 'app', signal: 'petIdle' })
   assert.deepEqual(seedPetIdleAlertOnce([], store, copySeed), [])
   const list = [{ ...def, enabled: false }]
