@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import { NEVER_ACQUIRED_LINE, everAcquiredLine, otherAcquiredFrom } from '../src/shared/quests/questEverAcquired'
 import { lootedFrom, questCountKey } from '../src/shared/quests/questEvidence'
 import type { CraftingSnap } from '../src/shared/crafting'
+import { acquiredCountsAfter } from '../src/shared/outputs/heldExport'
 import type { LootEvent } from '../src/shared/types'
 
 const NOV12 = Date.UTC(2026, 10, 12, 20, 0, 0)
@@ -79,4 +80,23 @@ test('no snapshots, no rows; a made count of 0 (only failed combines) is not an 
 
 test('never acquired: the panel says so in words, not a blank (owner 2026-12-06, Heart of Frost)', () => {
   assert.equal(everAcquiredLine(undefined, undefined) ?? NEVER_ACQUIRED_LINE, 'Never looted (your log, all time)')
+})
+
+// The 2026-12-22 scan of other apps, bug 18: foraged items were not seen by the quest views. The gather rows are what
+// the engine folds from `You have scrounged up Fishing Grubs.` (engine/crates/fold/src/modules/crafting_gather_tests.rs).
+test('a foraged or fished item is a road of its own, and after the export it counts one toward the held count', () => {
+  const EXPORT = NOV12 - DAY
+  const gathered = {
+    items: [],
+    bought: [],
+    forage: { items: [{ item: 'Fishing Grubs', count: 3, lastTs: NOV12 }] },
+    fishing: { items: [{ item: 'Fresh Fish', count: 2, lastTs: EXPORT - DAY }] }
+  } as unknown as CraftingSnap
+  const other = otherAcquiredFrom(gathered, null, questCountKey)
+  assert.deepEqual(other[questCountKey('Fishing Grubs')], { foraged: { n: 3, ts: NOV12 } })
+  assert.deepEqual(other[questCountKey('Fresh Fish')], { fished: { n: 2, ts: EXPORT - DAY } })
+  assert.match(everAcquiredLine(undefined, other[questCountKey('Fishing Grubs')]) ?? '', /^Foraged 3 times · last /)
+  // after the export: the newest forage is one (a floor, as a combine is); a catch before the export is in it already
+  const after = acquiredCountsAfter({ snap: gathered, arrivals: null, at: EXPORT, key: questCountKey })
+  assert.deepEqual(after, { [questCountKey('Fishing Grubs')]: 1 })
 })
