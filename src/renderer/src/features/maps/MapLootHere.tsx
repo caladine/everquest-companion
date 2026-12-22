@@ -20,6 +20,7 @@ import OutputKindLine from '../../components/OutputKindLine'
 import { CellLink } from '../../lib/CellLink'
 import { ItemIcon, ITEM_ICON_DENSE_PX } from '../../lib/ItemIcon'
 import { KnownItemTooltip } from '../../lib/KnownItemTooltip'
+import { SpellScrollsFold, useScrollSplit } from '../../lib/SpellScrollsFold'
 import { Tooltip } from '../../lib/Tooltip'
 import { DonorName } from '../planner/PlannerChips'
 import { CARD_DOOR } from './MapMobCard'
@@ -169,7 +170,11 @@ export function MapLootHere({ query, mobs, onMob, onOpenLoot, onOpenBis }: {
   const upgrades = filterPaneRows(lists.upgrades, query)
   const onLists = filterPaneRows(lists.lists, query)
   const notable = filterPaneRows(lists.notable, query)
-  const shownNotable = allNotable ? notable : notable.slice(0, NOTABLE_FIRST)
+  // Notable's spell scrolls fold into one row, by the level your classes learn them (plan W9); the other two lists
+  // are yours already and stay as they are.
+  const notableSplit = useScrollSplit(notable, (r) => r.name)
+  const notableRest = notableSplit.rest
+  const shownNotable = allNotable ? notableRest : notableRest.slice(0, NOTABLE_FIRST)
   const row = { byKey, onMob, onOpenLoot }
   if (!ready) return <Typography variant="caption" sx={{ color: 'text.disabled', px: 1 }} data-testid="maps-loot-reading">Reading this zone&apos;s loot&hellip;</Typography>
   return (
@@ -178,12 +183,13 @@ export function MapLootHere({ query, mobs, onMob, onOpenLoot, onOpenBis }: {
         note={onOpenBis === undefined ? 'Check Best in Slot tab' : <>Check <CellLink text="Best in Slot" onOpen={onOpenBis} /> tab</>} rows={upgrades} {...row}
         empty={hasDump ? 'Nothing here beats what you wear on your Best in slot board.' : <OutputKindLine kind="inventory" why="to compare drops with what you wear" quiet testId="maps-loot-dump-line" />} />
       <Section title="On your lists" note="wish list, quest plan" testId="maps-loot-lists" rows={onLists} empty="Nothing here is on your wish list or still needed by your quest plan." {...row} />
-      <Section title="Notable drops" note="magic items of raid and named mobs" testId="maps-loot-notable" rows={shownNotable} total={notable.length} empty="No raid or named mob here drops a magic item." {...row}>
-        {notable.length > NOTABLE_FIRST && (
+      <Section title="Notable drops" note="magic items of raid and named mobs" testId="maps-loot-notable" rows={shownNotable} total={notable.length} empty={notable.length === 0 ? 'No raid or named mob here drops a magic item.' : null} {...row}>
+        {notableRest.length > NOTABLE_FIRST && (
           <Button size="small" sx={{ ml: 0.5 }} data-testid="maps-loot-notable-all" onClick={() => { setAllNotable(!allNotable) }}>
-            {allNotable ? 'Show fewer' : `Show all ${String(notable.length)}`}
+            {allNotable ? 'Show fewer' : `Show all ${String(notableRest.length)}`}
           </Button>
         )}
+        <SpellScrollsFold split={notableSplit} testId="maps-loot-scrolls" px={1} rowKey={(r) => r.key} renderRow={(r) => <LootRow row={r} {...row} />} />
       </Section>
       <Stack direction="row" spacing={1} useFlexGap sx={{ px: 1, pb: 1, flexWrap: 'wrap' }}>
         <HiddenByFiltersNote count={loot.hidden} reason="Era chip" onShow={showEras} testId="maps-loot-hidden" title="Drops only mobs the Maps Era chip leaves out carry; Show lists every release and what is not out yet" />
