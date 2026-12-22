@@ -23,8 +23,16 @@ import { type JSX } from 'react'
 import { Box, Typography } from '@mui/material'
 import type { CareOf } from '@shared/factionKills'
 import { factionNameKey } from '@shared/outputs/factions'
+import { TagChip } from '../../lib/TagChip'
 import { caredLosses } from './factionCare'
 import type { FactionQuestRef, ReceiptHit } from './factionQuests'
+
+/** The "player report" mark on a repeat players report and the wiki page does not state (shared/factionRepeatReports.ts):
+ *  the hover says where its amount comes from. The quest line and the Ways list both draw it. */
+export function ReportedChip({ note, before = false }: { note: string; before?: boolean }): JSX.Element {
+  // after a name on the quest line; among the marks before the name on the Ways list (`before`)
+  return <TagChip label="player report" color="warning" variant="outlined" data-testid="factions-reported" title={note} sx={before ? { mr: 0.75 } : { ml: 0.75 }} />
+}
 
 /** What the receipt reads beside the quest: the marks, the toggle, and the raisable set. */
 export interface ReceiptLinks {

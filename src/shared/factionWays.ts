@@ -57,6 +57,8 @@ export interface WayQuestIn {
   items?: readonly string[]
   /** how many of each item one turn-in takes, when the page says */
   itemCount?: number
+  /** a repeat players report, not the page (shared/factionRepeatReports.ts): the words saying so */
+  reported?: string
 }
 
 /** A mob whose kill raises the faction (shared/factionKills.ts `FactionKill`). */
@@ -139,6 +141,8 @@ export interface FactionWay {
   seen?: WaySeen
   /** no wiki page lists it: only the player's log saw the kill raise the faction */
   logOnly?: true
+  /** players report this repeat; the wiki page does not state it (`WayQuestIn.reported`) */
+  reported?: string
 }
 
 /** The player's own kills of a mob whose faction line raised the faction (shared/factionLogWays.ts `LogKill`). */
@@ -226,7 +230,8 @@ function questWay(q: WayQuestIn, faction: string, toMax: number, rank: WayRank):
       .filter((h) => h !== self)
       .map((h) => ({ faction: h.name, key: h.key, up: h.up, words: h.amount === undefined ? (h.up ? '+?' : '−?') : signed(h.amount) })),
     ...(buy === undefined ? {} : { buy }),
-    ...(loss === undefined ? {} : { loss })
+    ...(loss === undefined ? {} : { loss }),
+    ...(q.reported === undefined ? {} : { reported: q.reported })
   }
 }
 

@@ -35,6 +35,7 @@ import { factionNameKey } from '../../../../shared/outputs/factions'
 import type { Era } from '../../../../shared/planner/era'
 import { inEraQuests } from '../../../../shared/questEra'
 import { metVersion } from '../../../../shared/metInLog'
+import { withReportedRepeats } from '../../../../shared/factionRepeatReports'
 import questsJson from '../../data/eqlegends/quests.json'
 
 /** ONE QUEST as the factions tab draws it — this file's own shape, projected from the catalog. */
@@ -66,6 +67,8 @@ export interface FactionQuestRef {
   rewards: string[]
   /** the signed per-turn-in delta for THIS faction, only when the page stated one */
   amount?: number
+  /** a repeat step players report, not the page (shared/factionRepeatReports.ts): the words saying so */
+  reported?: string
   /**
    * THE WHOLE RECEIPT: every faction the page says this turn-in moves, raises first, in the
    * page's own order inside each half (owner ask, 2026-10-12: "see the total faction hit"). A
@@ -161,7 +164,8 @@ function stepRef(q: QuestEntry, step: QuestRepeatStep, amount: number | undefine
     stepOfPage: q.startZone === undefined ? {} : { startZone: q.startZone },
     ...(step.zone === undefined ? {} : { startZone: step.zone }),
     ...(q.minLevel === undefined ? {} : { minLevel: q.minLevel }),
-    ...(q.classes === undefined ? {} : { classes: q.classes }),
+    ...(q.classes === undefined || step.anyClass === true ? {} : { classes: q.classes }),
+    ...(step.reported === undefined ? {} : { reported: step.reported.note }),
     ...(step.coin === undefined ? {} : { coin: step.coin }),
     ...(step.count === undefined ? {} : { itemCount: step.count }),
     ...(amount === undefined ? {} : { amount })
@@ -241,7 +245,8 @@ export function buildFactionWorkIndex(quests: readonly QuestEntry[], era?: Era):
   const index = new Map<string, FactionWork>()
   // The silent half: zone → the quests whose pages state no faction effect at all.
   const silentByZone = new Map<string, FactionQuestRef[]>()
-  for (const q of inEraQuests(quests, era)) {
+  // a loop players report rides in as the page's repeat step until the wiki states one (factionRepeatReports.ts)
+  for (const q of inEraQuests(withReportedRepeats(quests), era)) {
     fileSilent(q, silentByZone)
     for (const hit of q.factions ?? []) {
       const key = factionNameKey(hit.name)

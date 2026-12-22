@@ -25,6 +25,7 @@ import { questConWhen } from '@shared/quests/questFactionCon'
 import { killIndex, killsFor, type KillsSnap } from '@shared/kills'
 import { CRAFTING_MODULE, type CraftingSnap } from '@shared/crafting'
 import type { QuestEvidence } from '@shared/quests/types'
+import type { QuestGraphNode } from '@shared/quests/questGraphTypes'
 import { useBackTarget } from '../../appBack'
 import { useModule } from '../../lib/useModule'
 import { useHistoryState } from '../../lib/useViewHistory'
@@ -46,6 +47,8 @@ import type { FactionRowVm } from './useFactionRows'
 import { killsOf, type RaiseContext } from './useFactionKills'
 
 const small = { fontSize: 13, color: 'text.secondary' } as const
+/** After a reported amount: what replaces it (questFactionToMax.ts `toMaxPerNote`'s page case says the same). */
+const REPORT_TILL_LOGGED = 'Once your log shows this hand-in\'s real hit ("adjusted by N"), it counts that instead.'
 
 /** The doors the pages below the card open: the quest page's and the mob page's. */
 export interface PlannerDoors extends QuestDoors {
@@ -123,16 +126,25 @@ function refOf(target: PlannerTarget): FactionQuestRef | undefined {
   return byPage(factionWorkIndex().get(factionNameKey(target.faction))?.raise, target.page)
 }
 
-/** Where the clicked faction's change per turn-in comes from (the logged hit or the page's); '' when none is known. */
-function perNote(sides: readonly PlanSide[], faction: string, logged: ToMaxInput['logged']): string {
+/** Where the clicked faction's change per turn-in comes from (the logged hit, a player report, or the page's); '' when
+ *  none is known. */
+function perNote(sides: readonly PlanSide[], faction: string, logged: ToMaxInput['logged'], reported: string | undefined): string {
   const side = plannerSideFor(sides, faction)
   if (side?.each === undefined) return ''
+  if (reported !== undefined && side.fromLog !== true && logged?.dryAt === undefined) return `${reported} ${REPORT_TILL_LOGGED}`
   return toMaxPerNote({ per: side.each, perFrom: side.fromLog === true ? 'log' : 'page', ...(logged === undefined ? {} : { loggedAt: logged.ts }), ...(logged?.dryAt === undefined ? {} : { dryAt: logged.dryAt }) }, questConWhen)
 }
 
 /** The minimap's "Show on map ›" door, when the router handed one over. */
 function mapAt(doors: PlannerDoors): Pick<QuestDoors, 'onOpenMapAt'> {
   return doors.onOpenMapAt === undefined ? {} : { onOpenMapAt: doors.onOpenMapAt }
+}
+
+/** The turn-in the card plans: the graph's step for the clicked line's items, else the line itself. A loop players
+ *  report (factionRepeatReports.ts) is never one of the page's steps, so it is always the line. */
+function plannedTurnIn(nodes: readonly QuestGraphNode[] | undefined, faction: string, ref: FactionQuestRef | undefined): PlanTurnIn | undefined {
+  const fromGraph = nodes === undefined || ref?.reported !== undefined ? undefined : graphTurnIn(nodes, faction, ref?.items)
+  return fromGraph ?? (ref === undefined ? undefined : refTurnIn(ref))
 }
 
 type BodyProps = Pick<PlannerPageProps, 'target' | 'rows' | 'raise' | 'doors'>
@@ -146,12 +158,11 @@ function QuestPlanner({ target, rows, doors }: Omit<BodyProps, 'raise'>): JSX.El
   const rg = useRouteGraph(route, data, prog, pageState)
   const quest = data.byPage.get(target.page)
   const ref = refOf(target)
-  // the graph's step for the clicked line's items, else the line itself
-  const turnIn = (rg === null ? undefined : graphTurnIn(rg.graph.nodes, target.faction, ref?.items)) ?? (ref === undefined ? undefined : refTurnIn(ref))
+  const turnIn = plannedTurnIn(rg?.graph.nodes, target.faction, ref)
   if (data.loading) return <CircularProgress size={20} />
   const logged = turnIn === undefined ? undefined : questLoggedHits(prog.evidence.handIns, turnIn, questCountKey)
   const sides = turnIn === undefined ? [] : plannerSides(turnIn.factions, rows, logged)
-  const note = perNote(sides, target.faction, logged)
+  const note = perNote(sides, target.faction, logged, ref?.reported)
   return (
     <>
       {turnIn === undefined ? (

@@ -588,6 +588,10 @@ export interface QuestRepeatStep {
   factions: QuestFactionHit[]
   /** the page's only receipt: this hand-in is the whole quest, so the quest's rewards are its own */
   wholeQuest?: boolean
+  /** any class can do this hand-in, whatever classes the quest lists (a player-reported loop: shared/factionRepeatReports.ts) */
+  anyClass?: boolean
+  /** not read from the page: players report it (shared/factionRepeatReports.ts); `note` says so on the Factions tab */
+  reported?: { note: string; source: string }
 }
 
 export interface QuestData {
