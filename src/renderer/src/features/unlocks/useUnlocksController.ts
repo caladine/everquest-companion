@@ -24,7 +24,7 @@ import type { QuestData } from '@shared/types'
 import type { UnlockRef } from '@shared/unlocks/unlockGraph'
 import { TASK_PARTS, nameKey } from '@shared/unlocks/unlockGraph'
 import { UNLOCK_RULES } from '@shared/unlocks/unlockRules.generated'
-import type { UnlockBook } from '@shared/unlocks/unlocks'
+import type { Unlock, UnlockBook, UnlockNeed } from '@shared/unlocks/unlocks'
 import { overlayUnlockBook, unlockBook, unlocksFromRules } from '@shared/unlocks/unlocks'
 import type { View } from '../../appViews'
 import { getPoskyData } from '../../data'
@@ -155,7 +155,40 @@ function factionFacts(rows: readonly FactionRowVm[] | null): Map<string, Faction
   return facts
 }
 
+let QUEST_GIVERS: Map<string, string> | null = null
+
+/** A catalog quest's giver, by its name folded: a task that is a quest of its own (`Renouncing Your Faith`). */
+function questGiver(name: string): string | undefined {
+  if (QUEST_GIVERS === null) {
+    QUEST_GIVERS = new Map()
+    for (const q of (questsJson as QuestData).quests) if (q.giver !== undefined) QUEST_GIVERS.set(nameKey(q.name), q.giver)
+  }
+  return QUEST_GIVERS.get(nameKey(name))
+}
+
+/**
+ * Who hands out an undone line of an unlock, by name: the Sky quest's giver for an `Obtain` line (the tab's reward
+ * join), each part's giver for a task made of quests, the quest's own giver for a task that is one. Empty for a
+ * faction line and the rest. The Overview's "Needed here" (shared/zoneNeeds.ts) asks it of the zone's NPCs.
+ */
+export function unlockNeedGivers(u: Pick<Unlock, 'name'>, n: Pick<UnlockNeed, 'kind' | 'subject'>): string[] {
+  if (n.kind === 'reward') {
+    const giver = rewardIndex().get(rewardKey(u.name, n.subject))?.giver
+    return giver === undefined ? [] : [giver]
+  }
+  if (n.kind !== 'task') return []
+  const parts = taskIndex().get(nameKey(n.subject))
+  if (parts !== undefined) return parts.flatMap((p) => (p.giver === undefined ? [] : [p.giver]))
+  const giver = questGiver(n.subject)
+  return giver === undefined ? [] : [giver]
+}
+
 const RULES_BOOK = unlocksFromRules(UNLOCK_RULES)
+
+/** The unlock book the tab draws: the rulebook, with the achievements dump's status laid over it once there is one. */
+export function unlockBookOf(achievements: Parameters<typeof unlockBook>[0] | null): UnlockBook {
+  return achievements === null ? RULES_BOOK : overlayUnlockBook(RULES_BOOK, unlockBook(achievements))
+}
 
 export function useUnlocksController(props: UnlocksViewProps): UnlocksController {
   const { onOpenQuest, onOpenMob, onSelectView } = props
@@ -171,10 +204,7 @@ export function useUnlocksController(props: UnlocksViewProps): UnlocksController
     if (ref !== null) setFocus(ref)
   }, [setFocus])
 
-  const book = useMemo(
-    () => (achievements === null ? RULES_BOOK : overlayUnlockBook(RULES_BOOK, unlockBook(achievements))),
-    [achievements]
-  )
+  const book = useMemo(() => unlockBookOf(achievements), [achievements])
   const factions = useMemo(() => factionFacts(rows), [rows])
   const onHideOpen = useCallback((on: boolean) => {
     setHideOpen(on)

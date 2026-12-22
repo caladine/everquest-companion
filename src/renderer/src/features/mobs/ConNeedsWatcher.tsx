@@ -29,17 +29,7 @@ import { loadQuestData, questDataNow, type QuestTabData } from '../quests/questD
 import { needsFor, useNeedsInputs } from '../quests/questNeedsNow'
 import { useWishlist } from '../wishlist/useWishlist'
 import { wishKeysOf } from '@shared/planner/wishlist'
-import { SKY_ZONE } from '../posky/poskyDroppers'
-import { useProgress } from '../posky/useProgress'
-import { useTargetsModel, useVisibleQuests } from '../posky/useQuestList'
-import { useQuestIgnored } from '../favorites/useQuestFlags'
-
-/** A Sky target mob's needed items: item name -> the quests that want it ("Class: Quest"). */
-type SkyItems = ReadonlyMap<string, readonly string[]>
-/** mob key -> its Sky items. */
-type SkyIndex = ReadonlyMap<string, SkyItems>
-
-const NO_SKY: SkyIndex = new Map()
+import { NO_SKY, SkyNeedSource, inSkyZone, type SkyIndex } from '../posky/SkyNeedSource'
 
 /**
  * The newest con, while it is news (two minutes, the quest item warning's window). The log stamps to the
@@ -51,25 +41,6 @@ function freshCon(rows: ConsiderSnap | null, now: number): ConsiderRow | undefin
   return best !== undefined && now - best.ts <= QUEST_ITEM_LIVE_MS ? best : undefined
 }
 
-const inSky = (zone: string | undefined): boolean => (zone ?? '').toLowerCase().startsWith(SKY_ZONE.toLowerCase())
-
-/** The Sky tab's Targets model as mob key -> items. Mounted only in the Plane of Sky (useProgress is the tab's whole fold). */
-function SkySource({ onIndex }: { onIndex: (i: SkyIndex) => void }): null {
-  const { quests } = useProgress()
-  const [visible] = useVisibleQuests(quests, useQuestIgnored().keys)
-  const { targets } = useTargetsModel(visible)
-  useEffect(() => {
-    const out = new Map<string, Map<string, string[]>>()
-    for (const t of targets.mobs) {
-      const items = new Map<string, string[]>()
-      for (const it of t.items) items.set(it.name, it.quests.map((q) => `${q.className}: ${q.questName}`))
-      out.set(mobKey(t.mob.name), items)
-    }
-    onIndex(out)
-  }, [targets, onIndex])
-  return null
-}
-
 function ConNeedsWatcher(): JSX.Element | null {
   const cons = useModule<ConsiderSnap>('consider')
   const { latest } = useNeedsInputs()
@@ -79,7 +50,7 @@ function ConNeedsWatcher(): JSX.Element | null {
   const [sky, setSky] = useState<SkyIndex>(NO_SKY)
   const sent = useRef('')
   const con = freshCon(cons, Date.now())
-  const skyHere = inSky(con?.zone)
+  const skyHere = inSkyZone(con?.zone)
 
   useEffect(() => {
     if (con?.knowledge === undefined) return
@@ -108,7 +79,7 @@ function ConNeedsWatcher(): JSX.Element | null {
     window.eq.sendConCardNeeds(msg)
   }, [con, data, sky, skyHere, wished, latest])
 
-  return skyHere ? <SkySource onIndex={setSky} /> : null
+  return skyHere ? <SkyNeedSource onIndex={setSky} /> : null
 }
 
 export default function ConNeedsWatcherRoot(): JSX.Element {

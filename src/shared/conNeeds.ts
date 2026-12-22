@@ -38,7 +38,7 @@ export const CON_NEEDS_MAX = 12
 const MAX_TEXT = 120
 const WHYS: ReadonlySet<string> = new Set<ConCardNeedWhy>(['quest', 'epic', 'sky', 'wish'])
 /** The order the line names them in: a plan's quest step first, the wish list last. */
-const WHY_ORDER: Readonly<Record<ConCardNeedWhy, number>> = { quest: 0, epic: 1, sky: 2, wish: 3 }
+export const WHY_ORDER: Readonly<Record<ConCardNeedWhy, number>> = { quest: 0, epic: 1, sky: 2, wish: 3 }
 
 /** One plan's need of an item, as the join asks it. Undefined: not needed. */
 export interface ConNeedLookups {
@@ -52,8 +52,9 @@ export interface ConNeedLookups {
 
 const count = (n: unknown): number | undefined => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.min(Math.round(n), 9999) : undefined)
 
-/** A drop's reasons, first found wins: the plan's count, then Sky, then the wish list. */
-function needOf(item: string, look: ConNeedLookups): ConCardNeed | undefined {
+/** A drop's reasons, first found wins: the plan's count, then Sky, then the wish list. The zone's "Needed here"
+ *  (shared/zoneNeeds.ts) asks the same of every drop in the zone. */
+export function dropNeed(item: string, look: ConNeedLookups): ConCardNeed | undefined {
   const q = look.quest?.(item)
   if (q !== undefined && q.have < q.need) {
     const out: ConCardNeed = { item, why: q.from === 'epic' ? 'epic' : 'quest', have: q.have, need: q.need }
@@ -78,7 +79,7 @@ export function conCardNeeds(drops: readonly string[], look: ConNeedLookups): Co
     const k = item.trim().toLowerCase()
     if (k === '' || seen.has(k)) continue
     seen.add(k)
-    const n = needOf(item.trim(), look)
+    const n = dropNeed(item.trim(), look)
     if (n !== undefined) out.push(n)
   }
   return out.sort((a, b) => WHY_ORDER[a.why] - WHY_ORDER[b.why]).slice(0, CON_NEEDS_MAX)
