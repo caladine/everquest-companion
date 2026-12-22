@@ -1,6 +1,6 @@
 {
   "by": "owner",
-  "note": "Owner (2026-12-14), a game fact: the Vilnius rapier chain (Burning Rapier, Martune Rapier, Eyerazzia, Well-Balanced Rapier) is \"not required to spawn Stanos\": no rapier steps, and the three linked rapiers are notNeeded. Re-stamped at 207094 (2026-12-15 delta): the owner's own wiki edit marks the chain OPTIONAL, makes level 50 optional in the walkthrough, writes Stanos' Pouch, links [[Stanos Herkanor|Stanos]] and gives the Book of Souls one loc, so the guideCuts passage is dropped (the page no longer holds it). The AI re-read at 207094 was not taken: its optional rapier hand-in noted \"not required to spawn Stanos\", which the spawn matcher read as a spawn and made the final Stanos turn-in wait on it; it listed the rapiers as hand-ins (the epic keep list); and it put back the Indifferent standing on Eldreth. Also a parse failure: the rules join the Anson hand-in and the parchment turn-in to Stanos in one step. Self-contradictions settled by the newest edit, the Checklist where no revision we hold touched either side: no Eldreth gate (dubious worked), Renux and the General drop their item only \"if it drops\". Yendar's hand-in spawns Renux (\"to spawn Renux\").",
+  "note": "Owner (2026-12-22, player report from Malkil): Jagged Diamond Dagger (Renux Herkanor) and Cazic Quill (General V`ghera) are not guaranteed drops, so the four blades and the four robes to Vilnius the Small are the main way to each and the rare drop is the alternative (an \"Or loot ...\" step each; the kills keep only Translated Parchment and General's Pouch). Owner (2026-12-14), a game fact: the Vilnius rapier chain (Burning Rapier, Martune Rapier, Eyerazzia, Well-Balanced Rapier) is \"not required to spawn Stanos\": no rapier steps, and the three linked rapiers are notNeeded. Re-stamped at 207094 (2026-12-15 delta): the owner's own wiki edit marks the chain OPTIONAL, makes level 50 optional in the walkthrough, writes Stanos' Pouch, links [[Stanos Herkanor|Stanos]] and gives the Book of Souls one loc, so the guideCuts passage is dropped (the page no longer holds it). The AI re-read at 207094 was not taken: its optional rapier hand-in noted \"not required to spawn Stanos\", which the spawn matcher read as a spawn and made the final Stanos turn-in wait on it; it listed the rapiers as hand-ins (the epic keep list); and it put back the Indifferent standing on Eldreth. Also a parse failure: the rules join the Anson hand-in and the parchment turn-in to Stanos in one step. Self-contradictions settled by the newest edit, the Checklist where no revision we hold touched either side: no Eldreth gate (dubious worked), Renux and the General drop their item only \"if it drops\". Yendar's hand-in spawns Renux (\"to spawn Renux\").",
   "override": {
     "factionGates": [],
     "giverLoc": {
@@ -342,13 +342,11 @@
         ],
         "id": "da0d0deb",
         "kind": "kill",
-        "note": "Jagged Diamond Dagger, if it drops",
         "npc": "Renux Herkanor",
         "order": 10,
         "part": "Renux",
         "receives": [
-          "Translated Parchment",
-          "Jagged Diamond Dagger"
+          "Translated Parchment"
         ],
         "text": "Kill Renux Herkanor",
         "warn": "Do not melee her if she is not feared",
@@ -418,13 +416,11 @@
         ],
         "id": "3341ff21",
         "kind": "kill",
-        "note": "Cazic Quill, if it drops",
         "npc": "General V`ghera",
         "order": 13,
         "part": "General V`Ghera",
         "receives": [
-          "General's Pouch",
-          "Cazic Quill"
+          "General's Pouch"
         ],
         "text": "Kill General V`ghera. Loot General's Pouch and, if it drops, Cazic Quill*.",
         "zone": "Kithicor Forest"
@@ -439,7 +435,6 @@
         ],
         "note": "or a rare drop from Coercer Q`ioul in Kithicor Forest",
         "npc": "Phinigel Autropos",
-        "optional": true,
         "order": 14,
         "part": "*Auxiliary Questing",
         "text": "Get Robe of the Kedge from Phinigel Autropos in Kedge Keep or a rare drop from Coercer Q`ioul in Kithicor Forest.",
@@ -455,7 +450,6 @@
         ],
         "note": "or a rare drop from Coercer Q`ioul in Kithicor Forest",
         "npc": "The Ishva Mal",
-        "optional": true,
         "order": 15,
         "part": "*Auxiliary Questing",
         "text": "Get Robe of the Ishva from The Ishva Mal in Splitpaw or a rare drop from Coercer Q`ioul in Kithicor Forest.",
@@ -471,7 +465,6 @@
         ],
         "note": "or a much harder Yendar Starpyre in Steamfont Mountains",
         "npc": "the ghoul arch magus",
-        "optional": true,
         "order": 16,
         "part": "*Auxiliary Questing",
         "text": "Get Shining Metallic Robes from Ghoul Archmagus in Lower Guk or a much harder Yendar Starpyre in Steamfont Mountains.",
@@ -486,7 +479,6 @@
           }
         ],
         "npc": "Oracle of K`Arnon",
-        "optional": true,
         "order": 17,
         "part": "*Auxiliary Questing",
         "text": "Get Robe of the Oracle from Oracle of K`Arnon in Ocean of Tears.",
@@ -510,7 +502,6 @@
         "id": "2758534d",
         "kind": "give",
         "npc": "Vilnius the Small",
-        "optional": true,
         "order": 18,
         "part": "*Auxiliary Questing",
         "receives": [
@@ -518,6 +509,18 @@
         ],
         "text": "Turn in all four robes to Vilnius the Small in Western Plains of Karana to receive Cazic Quill.",
         "zone": "Western Plains of Karana"
+      },
+      {
+        "id": "0b8f00df",
+        "kind": "kill",
+        "npc": "General V`ghera",
+        "order": 19,
+        "part": "*Auxiliary Questing",
+        "receives": [
+          "Cazic Quill"
+        ],
+        "text": "Or loot Cazic Quill from General V`ghera if it drops (not guaranteed), instead of the four robes.",
+        "zone": "Kithicor Forest"
       },
       {
         "id": "08afc00f",
@@ -528,8 +531,7 @@
           }
         ],
         "npc": "Solusek kobold king",
-        "optional": true,
-        "order": 19,
+        "order": 20,
         "part": "*Auxiliary Questing",
         "text": "Get Fleshripper from Solusek kobold king in Nagafen's Lair.",
         "zone": "Nagafen's Lair"
@@ -543,8 +545,7 @@
           }
         ],
         "npc": "Kobold champion",
-        "optional": true,
-        "order": 20,
+        "order": 21,
         "part": "*Auxiliary Questing",
         "text": "Get Painbringer from Kobold champion in Nagafen's Lair.",
         "zone": "Nagafen's Lair"
@@ -559,8 +560,7 @@
         ],
         "note": "live side",
         "npc": "The froglok king",
-        "optional": true,
-        "order": 21,
+        "order": 22,
         "part": "*Auxiliary Questing",
         "text": "Get Mithril Two-Handed Sword from The froglok king in Lower Guk (live side).",
         "zone": "Lower Guk"
@@ -574,8 +574,7 @@
           }
         ],
         "npc": "Karg Icebear",
-        "optional": true,
-        "order": 22,
+        "order": 23,
         "part": "*Auxiliary Questing",
         "text": "Get Gigantic Zweihander from Karg Icebear in Everfrost Peaks.",
         "zone": "Everfrost Peaks"
@@ -598,14 +597,25 @@
         "id": "1912befa",
         "kind": "give",
         "npc": "Vilnius the Small",
-        "optional": true,
-        "order": 23,
+        "order": 24,
         "part": "*Auxiliary Questing",
         "receives": [
           "Jagged Diamond Dagger"
         ],
         "text": "Turn in all four blades to Vilnius the Small in Western Plains of Karana to receive Jagged Diamond Dagger.",
         "zone": "Western Plains of Karana"
+      },
+      {
+        "id": "b7ec367c",
+        "kind": "kill",
+        "npc": "Renux Herkanor",
+        "order": 25,
+        "part": "*Auxiliary Questing",
+        "receives": [
+          "Jagged Diamond Dagger"
+        ],
+        "text": "Or loot Jagged Diamond Dagger from Renux Herkanor if it drops (not guaranteed), instead of the four blades.",
+        "zone": "Steamfont Mountains"
       },
       {
         "factions": [
@@ -644,7 +654,7 @@
         "id": "cfaae233",
         "kind": "give",
         "npc": "Stanos Herkanor",
-        "order": 24,
+        "order": 26,
         "part": "Final Turn in",
         "receives": [
           "Ragebringer"
@@ -658,13 +668,14 @@
   "pageRev": 210572,
   "pageid": 15202,
   "reason": "contradiction",
-  "reviewedAt": "2026-12-17",
+  "reviewedAt": "2026-12-22",
   "rulesHash": "334f68bfa04b",
   "validation": {
     "ok": true,
     "unmatched": [],
     "unresolved": [
-      "npc \"any of the Dark Elves\": not in our data"
+      "npc \"any of the Dark Elves\": not in our data",
+      "note \"not a guaranteed drop\": not the page's words (guaranteed), dropped"
     ]
   },
   "verdict": "override",
