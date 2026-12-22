@@ -47,6 +47,7 @@ import {
 // line further down.
 import { backupPathFor, migrateStoreFile, quarantinePathFor } from '../src/main/storeFile'
 import { quarantineSlots } from '../src/main/tornJson'
+import { defaultOverviewLayout, normalizeOverviewLayout, setOverviewWidgetOn, shownOverviewWidgets } from '../src/shared/overviewLayout'
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), 'fixtures')
 
@@ -218,8 +219,21 @@ test('an EMPTY pre-framework store migrates to a valid current store, not to jun
     // comparison on a real log said, and it said NPC casters are not systematically easier to
     // resist than players. The switch stays because that is a fact a patch could move.
     resists: { includeNpcCasters: true },
+    // v15 (owner Q29, 2026-12-22): an existing install that never saved an Overview layout keeps the page it had,
+    // the default with "Needed here" off; a FRESH install has no file, runs no step, and gets the card on.
+    overviewLayout: setOverviewWidgetOn(defaultOverviewLayout(), 'here', false),
     [SCHEMA_VERSION_KEY]: CURRENT_SCHEMA_VERSION
   })
+})
+
+test('v15: a saved Overview layout is never touched; a missing one is pinned to the page it was', () => {
+  const saved = { version: 3, widgets: [{ id: 'coin', on: true, width: 1 }] }
+  const kept = migrateStoreData({ overviewLayout: saved, [SCHEMA_VERSION_KEY]: 14 })
+  assert.deepEqual(kept.data['overviewLayout'], saved)
+  const pinned = migrateStoreData({ [SCHEMA_VERSION_KEY]: 14 })
+  const layout = normalizeOverviewLayout(pinned.data['overviewLayout'])
+  assert.deepEqual(shownOverviewWidgets(layout), ['dps', 'leveling', 'target', 'dpsCurve', 'drops', 'kills'])
+  assert.deepEqual(shownOverviewWidgets(defaultOverviewLayout()).at(-1), 'here', 'the fresh default shows it')
 })
 
 test('a legacy progress blob is not salvaged over real characters, and empty blobs just go', () => {
