@@ -448,9 +448,9 @@ alwaysOnTop, click-through pin).
   field table is `TARGET_FIELD_BY_KIND` in src/shared/alertTargets.ts; pinned
   by `the_target_token_rides_only_when_the_phrase_writes_it`
   (engine/crates/fold/src/modules/alerts_rules.rs) and the e2e steps in
-  tests/e2e/targetTokenSteps.mts. tests/alertTargetToken.test.mts retired
-  2026-08-25, and with it the audit that failed when a new kind grew an entity
-  field without a ruling: nothing pins that now.
+  tests/e2e/targetTokenSteps.mts. The audit that fails when a new kind grows
+  an entity field without a ruling is tests/alertTargetAudit.test.mts, which
+  also holds the TS table and the engine's `target_field_of` to the same kinds.
   **A TEMPLATE FLAG IS A CLAIM THE ALERT CAN FIRE, AND THREE OF THEM WERE
   LYING** (JOS-103). `suggestionTemplates` is an exhaustive table over the
   DB's 33 observed `spellType`s — a spell with no template is DROPPED from
@@ -771,15 +771,18 @@ the full per-lane evidence lives in docs/agents-archive.md.
     its own name while `Smite` ticks beside Kick/Bash/Backstab. **THE SKILL
     LANE AND THE SPELL LANE SHARE A STEM AND MUST NEVER MERGE** — a spell
     literally named `Smite` exists. The split is now `melee_skill` in
-    engine/crates/eqlog/src/parse/combat.rs; no current test pins the
-    collision (`tests/combatSmiteLane.test.mts` retired 2026-08-25).
+    engine/crates/eqlog/src/parse/combat.rs; the collision is pinned by
+    `a_smite_swing_is_the_smite_skill_lane_and_the_smite_spell_stays_a_spell`
+    (engine/crates/eqlog/tests/combat_lanes.rs) and, on the owner's window,
+    `the_smite_swing_and_the_smite_spell_stay_apart_in_the_category_drill`
+    (engine/crates/fold/tests/smite_lanes.rs).
   - Ranged (JOS-92): **a weapon verb fired from a different SLOT than the
     hands is not the hand lane** — `shoot` ticks under `Archery`. THE
     DISCRIMINATOR IS THE VERB AND NOTHING ELSE; no thrown lane is invented
     beside it (awaiting-sample law). Now the `shoot` arm of `melee_skill`
-    (engine/crates/eqlog/src/parse/combat.rs); no current test pins it
-    (`tests/combatRangedLane.test.mts`, which injected the self arm, retired
-    2026-08-25).
+    (engine/crates/eqlog/src/parse/combat.rs), pinned by
+    `a_shot_is_the_ranged_lane_landed_or_avoided`
+    (engine/crates/eqlog/tests/combat_lanes.rs).
   - Strike (JOS-163): the GENERIC VERB every monk special prints as — an
     unnamed strike earns a row called **`Strike`**, the verb, never a name
     from the chain: the verb earns the ROW, the state line earns the NAME,
@@ -903,8 +906,9 @@ the full per-lane evidence lives in docs/agents-archive.md.
   dropped at routing while the sentence is up. Now
   engine/crates/fold/src/combat/petnudge.rs; its own tests pin the timings
   and `the_pet_nudge_arms_only_once_the_tail_is_running`
-  (fold/src/combat/mod.rs) the arm. No current test pins the never-adopts
-  half (`tests/petSummonNudge.test.mts` retired 2026-08-25).
+  (fold/src/combat/mod.rs) the arm; the never-adopts half is
+  `the_summon_nudge_is_up_and_the_unbound_pet_is_not_yours`
+  (fold/tests/pet_nudge_never_adopts.rs).
   The renderer holds NO dismiss state (the snapshot's `petNudge` is absent
   in every state but the one). Full story: docs/agents-archive.md.
   A pet-claim tell from a name EVER seen charmed re-arms the charmed set,
@@ -940,9 +944,10 @@ the full per-lane evidence lives in docs/agents-archive.md.
   boundary but never a `/who` cut (`resolveGroup`), and an inferred window
   that covers a row cut is that swap dated better by the game (absorbed,
   recorded in `startAlso`). Now `merge_boundaries` / `resolve_group` in
-  engine/crates/fold/src/modules/combo/intervals.rs. The fixture
-  `cw7-who-swap-boundary-aug12.log` is still committed but no test reads it
-  (tests/comboSwapBoundary.test.mts retired 2026-08-25); the
+  engine/crates/fold/src/modules/combo/intervals.rs, pinned on the fixture
+  `cw7-who-swap-boundary-aug12.log` by
+  `four_rows_make_four_eras_each_cut_at_the_row_that_states_it`
+  (engine/crates/fold/tests/who_swap_boundary.rs); the
   JOS-287 worked example: docs/agents-archive.md.
 - **`Your <item> shimmers briefly.` / `feels alive with power.` IS A WORN
   FOCUS TALKING, NOT AN ITEM CASTING** (JOS-79, measured whole-log — this
@@ -976,8 +981,7 @@ the full per-lane evidence lives in docs/agents-archive.md.
   roster can. The wider binding line is EXPLICITLY UNRULED and stays silent;
   the two sides are `SLOW_LADDERS` and its doc comment in
   src/shared/alertGroups.ts. tests/spellEffectClass.test.mts pins both songs
-  as slows; no current test pins the side split (the table in
-  tests/charmCcRoster.test.mts retired 2026-08-25). Full story:
+  as slows; tests/slowAlertSides.test.mts pins the side split. Full story:
   docs/agents-archive.md.
 - **CHARM AND MEZ ARE ROSTERS TOO — AND THE SPELL DB IS THE ORACLE** (JOS-84).
   `Your <spell> spell has worn off of <mob>.` is ONE sentence for three
@@ -998,8 +1002,8 @@ the full per-lane evidence lives in docs/agents-archive.md.
   reversals lived as EVIDENCE-CARRYING TABLES in tests/charmCcRoster.test.mts
   (`FAMILY_EXCEPTIONS`, `NOT_A_HOLD`), retired 2026-08-25; they now hold by
   construction (Solon's is in the charm stems, Largo's is not in the hold
-  stems; `holdRoster` in src/main/data/spellEffectClass.ts states why) and no
-  table guards them. Adding a member is still a claim about what the game
+  stems; `holdRoster` in src/main/data/spellEffectClass.ts states why), pinned
+  through the parser by engine/crates/eqlog/tests/cc_family_exceptions.rs. Adding a member is still a claim about what the game
   DOES, backed by log lines — never a way to quiet a noisy alert.
   **AND "NOT A HOLD" IS NOT "NOT AN ALERT"** (JOS-233): the SLOW group's
   mob-side roster claims both Largo's by name (the `NOT_A_HOLD` table's
@@ -1019,8 +1023,8 @@ the full per-lane evidence lives in docs/agents-archive.md.
   `a_calm_line_is_the_one_buff_that_belongs_to_the_debuffs_window`
   (fold/src/modules/buff_timer_rows.rs); the roster `spellCalmsTarget`
   (src/main/data/spellDb.ts) is re-derived by tests/ccEndingAlerts.test.mts.
-  Fixtures `w64`/`w65` are still committed but no test reads them
-  (`tests/calmLineTimers.test.mts` retired 2026-08-25). A pacified mob CAN
+  The fixtures `w64`/`w65` are pinned by
+  engine/crates/fold/tests/calm_line_fixtures.rs. A pacified mob CAN
   be killed and takes
   the ordinary decrement-one death censor, never JOS-228's mez refusal.
   Full story: docs/agents-archive.md.
@@ -1521,11 +1525,11 @@ the full per-lane evidence lives in docs/agents-archive.md.
   splits `idle` (really come off the screen) from `parked` (empty the halo
   and LEAVE THE WINDOW VISIBLE). The second half of the same bug was a
   CADENCE RATIO: **whenever a poll GATES a faster consumer, the number that
-  matters is the ratio, not either period**
-  (`unguardedSamplesPerHiddenCursor`, src/main/presenceProtocol.ts).
-  tests/presenceRefocusFlicker.test.mts pins that a parked window never
-  hides; the four-clock model that reproduced the twitch
-  (`tests/cursorRingClick.test.mts`) retired 2026-08-25 and nothing replaces it.
+  matters is the ratio, not either period** (its function,
+  `unguardedSamplesPerHiddenCursor`, was deleted 2026-12-07 as unread).
+  tests/cursorRingDisposition.test.mts pins every arm of `ringDisposition`
+  and that the ring's gate runs on the fast tick; the four-clock model that
+  reproduced the twitch (`tests/cursorRingClick.test.mts`) retired 2026-08-25.
   Full story + measurements: docs/agents-archive.md.
 - **…AND THE LOOP THAT DROVE ALL OF IT NO LONGER SPAWNS ANYTHING (JOS-182).**
   The presence watcher was a hidden `powershell.exe` with runtime `Add-Type`

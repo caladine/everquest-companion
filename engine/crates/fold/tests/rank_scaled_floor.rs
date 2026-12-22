@@ -84,3 +84,23 @@ fn a_ranked_buff_grows_at_its_own_rate_and_an_unranked_one_not_at_all() {
     s.note_cast_tier(&key, SELF_CASTER, "Clarity V");
     assert_eq!(s.floor_for(&key, SELF_CASTER), Some(base + base / 2));
 }
+
+/// Crowd control grows 5% a rank (`rank_scale_pct`, the low end of the wiki's "+5-10%?"), and the
+/// owner's full cycles keep that floor under every one of them (measured 2026-12-22, MEASURED.md
+/// "Crowd-control duration growth"): Dazzle IV (96 s base) ran 136 s, once, and Mesmerization III
+/// (24 s base) ran 30 to 36 s over 18 full cycles. A floor is a promise the hold lasts at least that
+/// long, so it must sit at or under the shortest full cycle: 10% a rank would put Mesmerization III
+/// at 31.2 s, over the three cycles that ran 30 and 31 s.
+#[test]
+fn the_crowd_control_floor_sits_under_every_measured_full_cycle() {
+    let mut s = catalog();
+    for (spell, cast, floor, shortest_full_cycle) in [
+        ("Dazzle", "Dazzle IV", 115_200, 136_000),
+        ("Mesmerization", "Mesmerization III", 27_600, 30_000),
+    ] {
+        let key = spell_key(spell);
+        s.note_cast_tier(&key, SELF_CASTER, cast);
+        assert_eq!(s.floor_for(&key, SELF_CASTER), Some(floor), "{cast}");
+        assert!(floor <= shortest_full_cycle, "{cast}");
+    }
+}

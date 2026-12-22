@@ -138,7 +138,7 @@ interface TargetField {
  * kind in the union carries no entity field at all, with one trap that does — `itemMergeFailed`
  * spells an ITEM name `target`. Speaking a Coldain Prayer Shawl as the mob a spell is affecting
  * would be a wrong answer wearing the right field name, so it is refused by name and pinned by
- * tests/alertTargetToken.test.mts, which re-reads shared/logEvents.ts and fails when a NEW kind
+ * tests/alertTargetAudit.test.mts, which re-reads shared/logEvents.ts and fails when a NEW kind
  * grows an entity field without a ruling here.
  */
 export const TARGET_FIELD_BY_KIND: Partial<Record<ParsedKind, TargetField>> = {

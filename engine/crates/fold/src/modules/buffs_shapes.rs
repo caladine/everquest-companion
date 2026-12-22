@@ -19,6 +19,11 @@ const TICK_MS: i64 = 6_000;
 /// Puma's self duration growing every rank (60 s base: 69 s at I, 92 s at IV, 112 s at VI; n=267,
 /// 11, 366), so 0 was not the conservative end of an unknown rate, it was a claim the log refutes.
 /// 5 still undershoots every measured rank, which is the side the ruling wants.
+///
+/// Crowd control, measured 2026-12-22 (MEASURED.md, "Crowd-control duration growth"): the full
+/// cycles point at about 9% a rank, but only one Dazzle IV cycle tells 5 from 10, and an unrounded
+/// 10% would put Mesmerization III over three of its 18 full cycles. 5 sits under all of them
+/// (`the_crowd_control_floor_sits_under_every_measured_full_cycle`, tests/rank_scaled_floor.rs).
 fn rank_scale_pct(cat: DurationCategory) -> i64 {
     match cat {
         DurationCategory::Buff | DurationCategory::Debuff => 10,

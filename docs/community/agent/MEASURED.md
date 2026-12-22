@@ -45,6 +45,25 @@ archive folder too. Other players' zips (`player-logs/<name>/`, git-ignored) hav
   a tier match the table; Heart Flutter's tick reads 24 -> 27, where the floored 3% gives 26.
   No reading yet for a percent stat (haste), a resist or a regen; the Chloroplast and Form of the
   Bear sheet readings (regen did not move) predate the patch.
+- **Crowd-control duration growth: about 8 to 10% a rank, kept at 5%** (owner's archives Aug 12 to
+  Dec 18, every character's live log and the committed fixtures, read-only, 2026-12-22). A cycle
+  is your cast, the landing (`<mob> has been mesmerized.`) within 12 s, and `Your <spell> spell has
+  worn off of <mob>.` with no `awakened by` within 2 s and the mob not slain between; deduped across
+  files. Many un-awakened cycles still end early (Dazzle at 23, 41, 77 s against a 96 s base), so a
+  full cycle is one in the top cluster, and the wear-off prints 0 to 7 s after the nominal end:
+  Mesmerization base (client 24 s, 4 ticks) ran 24-31 s over 260 cycles (owner, Sep to Dec), none
+  above 31. Mesmerization III ran 30-36 s over 18 cycles (5 fixtures, Jul 31 to Aug 1), so 5 ticks
+  (30 s), +25% over 3 ranks, 8.3% a rank; the 26-29 s ends below that cluster are early (a 27.6 s
+  hold would never print at 35-36 s). Dazzle IV (client 96 s) ran 136 s once
+  (`w63-dazzle-break-vs-full.log`), so 129-136 s held, +34 to 42% over 4 ranks, 8.5 to 10.4% a rank;
+  no other full Dazzle cycle exists (rank 0 and II ended early). Entrance, Enthrall, Glamour and
+  roots: no usable cycle. So the log points at roughly 9% a rank, but the one cycle that tells 5% from
+  10% is a single Dazzle IV, and Mesmerization's 5-tick answer fits any rate from about 4% to 12% once
+  the game rounds to ticks. `rank_scale_pct` keeps 5% for crowd control: the unrounded 10% floor for
+  Mesmerization III (31.2 s) would sit over the three full cycles that ran 30 and 31 s, and a floor
+  must sit under every full cycle (pinned: `the_crowd_control_floor_sits_under_every_measured_full_cycle`,
+  `engine/crates/fold/tests/rank_scaled_floor.rs`). To settle the rate: several full Dazzle or
+  Mesmerize cycles at two ranks a step or more apart, on unbroken mobs.
 - **A spell window prints AC as the client value / 4, floored** (owner's windows, read 2026-12-14). Guardian
   (`spells_us.txt` id 389, AC slot base 35, formula 102 = base + level, cap 80) on his WAR/MNK/SHM at 55 (`/who`
   in the log: `[55 WAR/MNK/SHM]`): "Increases Armor Class by 20 (22)", Guardian IV, `SHM(42) (40)`, Tier 4 1/16,
