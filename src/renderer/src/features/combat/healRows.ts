@@ -27,6 +27,7 @@
 // The damage meter's extra depth comes from a category rollup healing simply does not have.
 
 import type {
+  HealRowFigures,
   HealSourceView,
   HealSpellView,
   HealingView,
@@ -60,7 +61,8 @@ export const UNSTATED_AMOUNT = 'no amount'
  *  shared/healProcs.ts). */
 export const PROC_NOTE =
   'A proc: no cast of yours explains it (a weapon or item proc, a proc buff, a poison). Counted only while + Procs is on.'
-export const CLICK_NOTE = 'From an instant clicky you hold: no cast line, counted with your casts.'
+export const CLICK_NOTE =
+  'A click: an instant clicky your inventory export says you hold, no cast line. Counted only while + Clicks is on.'
 
 /** The lane's origin as the inline suffix both surfaces print after its name (`·proc`, `·click`),
  *  the `·absorbed` convention; null on a cast lane. */
@@ -208,9 +210,12 @@ export function healerTitle(h: HealSourceView): string {
   }
   if (h.absorbedTotal > 0) bits.push(`+ ${fmt(h.absorbedTotal)} absorbed. ${ABSORB_NOTE}`)
   if (h.unstatedCount > 0) bits.push(`+ ${h.unstatedCount} unvalued. ${UNSTATED_NOTE}`)
-  // Present only while + Procs is on: with it off the row already stands on its figures without them.
-  const w = h.withoutProcs
-  if (w) bits.push(`incl. ${h.count - w.count} procs (${fmt(h.total - w.total)})`)
+  // Present only while its chip is on: with it off the row already stands on its figures without them.
+  const part = (w: HealRowFigures | undefined, what: string): void => {
+    if (w) bits.push(`incl. ${h.count - w.count} ${what} (${fmt(h.total - w.total)})`)
+  }
+  part(h.withoutProcs, 'procs')
+  part(h.withoutClicks, 'clicks')
   return `${h.name} - ${bits.join(' · ')}`
 }
 

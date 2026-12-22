@@ -179,6 +179,12 @@ export function writeDpsMode(mode: DpsMode): string {
  */
 export const HEAL_PROCS_KEY = 'eq.combat.healProcs'
 
+/**
+ * THE HEALING METER'S "+ Clicks" CHIP (owner, 2026-12-22: "Can we track as clicky?"): heals by an
+ * instant clicky you hold in the rows or not, beside "+ Procs" and kept the same way. Off while absent.
+ */
+export const HEAL_CLICKS_KEY = 'eq.combat.healClicks'
+
 // ── where you had drilled to (JOS-116) ───────────────────────────────────────────────────
 
 /**

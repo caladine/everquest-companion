@@ -166,6 +166,17 @@ impl CombatEngine {
         }
     }
 
+    /// The spells this character holds an instant clicky for, from the app's `buffTrust.define`
+    /// (`clickSpells`, the latest `/outputfile inventory` dump through `main/itemClickies.ts`). A
+    /// cast-less line of yours by one of them is a click, not a proc (`castless_kind_key`). Replaced
+    /// whole; it decides the lines folded after it, and the app pushes it before a read's first byte.
+    pub fn set_held_clickies<I: IntoIterator<Item = S>, S: AsRef<str>>(&mut self, spells: I) {
+        self.st.get_mut().held_clickies = spells
+            .into_iter()
+            .map(|s| eqlog::names::spell_canon_key(s.as_ref()))
+            .collect();
+    }
+
     /// Inject the player's own character name.
     pub fn set_player_name(&mut self, name: &str) {
         self.player_name = Some(name.to_string());

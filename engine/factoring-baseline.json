@@ -207,7 +207,7 @@
       "file": "crates/fold/src/combat/healing.rs",
       "metric": "file-lines",
       "name": "",
-      "value": 530
+      "value": 593
     },
     {
       "file": "crates/fold/src/combat/ingest.rs",
@@ -237,7 +237,7 @@
       "file": "crates/fold/src/combat/mod.rs",
       "metric": "file-lines",
       "name": "",
-      "value": 726
+      "value": 804
     },
     {
       "file": "crates/fold/src/combat/procdetect.rs",

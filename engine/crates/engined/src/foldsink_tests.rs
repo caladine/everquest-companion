@@ -516,3 +516,28 @@ fn without_a_state_dir_nothing_is_read_and_nothing_is_written() {
 /// The fold checkpoint law in the production world: the corpus, the defines, the seeds.
 #[path = "foldsink_checkpoint_tests.rs"]
 mod checkpoint;
+
+#[test]
+fn the_buff_trust_push_hands_the_combat_engine_the_held_clickies() {
+    // `clickSpells` (2026-12-22): a cast-less heal of yours by one of them is a click. The
+    // buffs module still takes the push, and a push without the field holds none.
+    let clock = super::test_clock();
+    let log = Path::new("C:/nowhere/eqlog_Primitive_freeport.txt");
+    let mut sink = FoldSink::new(&inputs(log, &clock));
+    let push = |clicks: serde_json::Value| serde_json::json!({ "externals": [], "procDebuffs": false, "procSpells": [], "unknownSource": true, "clickSpells": clicks });
+    assert!(sink.define("buffTrust", &push(serde_json::json!(["Light Healing"]))));
+    let held = |sink: &mut FoldSink| {
+        let mut out = Vec::new();
+        sink.fold
+            .combat
+            .as_mut()
+            .expect("a combat engine")
+            .save_state(&mut out)
+            .expect("saved");
+        let state: serde_json::Value = serde_json::from_slice(&out).expect("JSON");
+        state["st"]["held_clickies"].clone()
+    };
+    assert_eq!(held(&mut sink), serde_json::json!(["light healing"]));
+    assert!(sink.define("buffTrust", &serde_json::json!({ "externals": [] })));
+    assert_eq!(held(&mut sink), serde_json::json!([]));
+}
