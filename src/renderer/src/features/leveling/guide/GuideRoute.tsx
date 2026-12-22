@@ -12,14 +12,13 @@ import {
   ROUTE_KEEP_FASTER,
   routeBands,
   type GuideData,
-  type GuideMode,
   type GuidePick,
   type LevelRow,
   type RouteBand
 } from '@shared/levelingGuide'
 import { bandAlternates } from '@shared/levelingGuideAlternates'
 import { routeRows, type RateMode } from '@shared/levelingGuideRate'
-import { MODE_BADGE } from './guideColors'
+import SideMark from './SideMark'
 
 const LABEL_SX = {
   fontSize: 11,
@@ -28,18 +27,6 @@ const LABEL_SX = {
   color: 'text.disabled',
   fontWeight: 600
 } as const
-
-function SideMark({ side }: { side: GuideMode }): JSX.Element {
-  return (
-    <Box
-      component="span"
-      data-testid={`guide-route-side-${side}`}
-      sx={{ ml: 0.5, px: '3px', borderRadius: '4px', fontSize: 10, fontWeight: 800, bgcolor: MODE_BADGE[side].bg, color: MODE_BADGE[side].fg }}
-    >
-      {side}
-    </Box>
-  )
-}
 
 function BandAlternates({ rows, pick, band }: { rows: readonly LevelRow[]; pick: GuidePick; band: RouteBand }): JSX.Element {
   const alts = bandAlternates(rows, pick, band)
@@ -51,7 +38,7 @@ function BandAlternates({ rows, pick, band }: { rows: readonly LevelRow[]; pick:
         alts.map((a, i) => (
           <Typography key={a.zone} sx={{ fontSize: 11, color: 'text.secondary' }} title={`over ${formatGuideHours(a.hours)}`}>
             {i === 0 ? '2nd' : '3rd'}: {a.zone} {a.rate.toFixed(1)}
-            {pick === 'A' && <SideMark side={a.side} />}
+            {pick === 'A' && <SideMark side={a.side} testId={`guide-route-side-${a.side}`} />}
           </Typography>
         ))
       )}
@@ -110,7 +97,7 @@ function GuideRoute({
               <Typography sx={{ fontSize: 12.5, fontWeight: 600 }}>{b.zone}</Typography>
               <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'primary.main', fontVariantNumeric: 'tabular-nums' }}>
                 {b.rate === null ? '-' : `${b.rate.toFixed(1)} lv/hr`}
-                {b.rate !== null && pick === 'A' && <SideMark side={b.side} />}
+                {b.rate !== null && pick === 'A' && <SideMark side={b.side} testId={`guide-route-side-${b.side}`} />}
               </Typography>
               {alternates && <BandAlternates rows={rows} pick={pick} band={b} />}
             </Box>
