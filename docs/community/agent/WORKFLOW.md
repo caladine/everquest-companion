@@ -197,6 +197,11 @@ disagree, RULES.md wins; fix this file.
   `node_modules`; the dev app and every other worktree broke until `npm ci` in the main clone). First
   PowerShell `(Get-Item <wt>\node_modules).Delete()` (deletes the link only), then
   `git worktree remove <wt>`. Never `--force` with the junction still in place.
+  Plain `git worktree remove` (no `--force`) empties it too (2026-12-22): it deletes ignored files,
+  and it went through a junction that `cmd /c rmdir .claude/worktrees/x/node_modules` had NOT
+  removed: cmd reads `/worktrees` as a switch ("Invalid switch") and the loop went on. Unlink with
+  `(Get-Item <wt>\node_modules).Delete()`, then check `Test-Path <wt>\node_modules` is false, and stop
+  if it is not.
   On Windows (2026-12-22): `git worktree remove` fails with "Permission denied" while the session's
   own working directory, or any open shell or process, is inside the worktree; `cd` to the main
   clone first. The full order: unlink every junction (`node_modules` and any cache junction, such

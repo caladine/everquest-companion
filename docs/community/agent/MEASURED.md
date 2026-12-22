@@ -2480,7 +2480,7 @@ What the log adds (the owner's log, archives and `.bak`, Aug 12 to Dec 18):
 
 - Prototype: a TrueType reader and exact-area fill (no hinting) drew the 95 glyphs at 12 px in the
   GDI atlas's cells, plain and with a 3x sub-sample FIR for ClearType's blue channel. In branch
-  history only: `git show 6dc853fde`, "prototype TrueType atlas" (`src/main/shot/fontTtf.ts`, `ttfAtlas` in `fontAtlas.ts`,
+  history only: `git show 020e254c5`, "prototype TrueType atlas" (`src/main/shot/fontTtf.ts`, `ttfAtlas` in `fontAtlas.ts`,
   `tests/_measure.mts`, which runs the `shotFontReader` transcriptions against any atlas).
 - Against the GDI atlas on Windows (10 fixtures, 2,681 characters, the font reader alone):
 
