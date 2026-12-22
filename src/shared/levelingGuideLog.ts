@@ -109,7 +109,13 @@ export interface GuideLog {
   /** `(with a bonus)` lines outside every known XP event: left as recorded, flagged in the UI */
   unknownBonus: { lines: number; first: number | null }
   activeHours: number
+  /** per level row (same zone, ding and mode), the experience lines it was measured from: one per
+   *  kill that paid the player XP, solo or party (the leveling advisor's kills; levelingAdvisor.ts) */
+  kills: readonly LevelKillRow[]
 }
+
+/** [zone, ding level, S|G, experience lines]: beside a `LevelRow`, the kills its levels came from. */
+export type LevelKillRow = readonly [string, number, GuideMode, number]
 
 const HOUR = 3_600_000
 
@@ -298,7 +304,8 @@ function gatherShares(o: { snap: ProgressionSnap; w: Where; timed: Timed; t0: nu
   return m
 }
 
-type Part = [Key, number, number, number]
+/** [key, levels as recorded, levels at base event rate, ms, experience lines (kills that paid XP)] */
+type Part = [Key, number, number, number, number]
 
 /**
  * One ding's level split over zone and mode: [key, levels as recorded, levels at base event rate,
@@ -321,7 +328,7 @@ function splitLevel(m: Map<Key, Share>): Part[] | null {
   for (const [k, s] of m) {
     if (s.pct <= 0) continue
     const share = s.pct / stated
-    out.push([k, share, (share * s.pctBase) / s.pct, s.ms])
+    out.push([k, share, (share * s.pctBase) / s.pct, s.ms, s.n])
   }
   return out
 }
@@ -330,19 +337,20 @@ function splitLevel(m: Map<Key, Share>): Part[] | null {
 const ELSEWHERE: Key = 'E|'
 
 
-type LevelAcc = Map<string, [string, number, GuideMode, number, number, number]>
+type LevelAcc = Map<string, [string, number, GuideMode, number, number, number, number]>
 
-/** One ding's parts added to rows keyed by part and ding: [zone, ding, mode, levels, hours, visit]
- *  (visit NaN for a zone's row; `byVisit` parts carry it in their key). */
+/** One ding's parts added to rows keyed by part and ding: [zone, ding, mode, levels, hours, visit,
+ *  experience lines] (visit NaN for a zone's row; `byVisit` parts carry it in their key). */
 function addParts(acc: LevelAcc, parts: readonly Part[], ding: number, level: (raw: number, evBase: number) => number): void {
-  for (const [vk, raw, evBase, ms] of parts) {
+  for (const [vk, raw, evBase, ms, lines] of parts) {
     if (vk === ELSEWHERE) continue
     const [visit, k] = vk.includes('#') ? unvisit(vk) : [NaN, vk]
     const [zone, mode] = unkey(k)
     const rk = `${vk}|${String(ding)}`
-    const row = acc.get(rk) ?? [zone, ding, mode, 0, 0, visit]
+    const row = acc.get(rk) ?? [zone, ding, mode, 0, 0, visit, 0]
     row[3] += level(raw, evBase)
     row[4] += ms / HOUR
+    row[6] += lines
     acc.set(rk, row)
   }
 }
@@ -352,7 +360,7 @@ function levelRows(
   w: Where,
   timed: Timed,
   climbs: { reinc: readonly number[]; book: PenaltyBook }
-): { rows: LevelRow[]; visits: LevelVisitRow[]; measured: number; unstated: number } {
+): { rows: LevelRow[]; visits: LevelVisitRow[]; kills: LevelKillRow[]; measured: number; unstated: number } {
   const { reinc } = climbs
   let unstated = 0
   const acc: LevelAcc = new Map()
@@ -378,7 +386,9 @@ function levelRows(
     addParts(byVisit, splitLevel(gatherShares({ snap: input.snap, w, timed, t0, t1: ding.ts, byVisit: true })) ?? [], ding.level, level)
   }
   const rows = [...acc.values()].map(([zone, d, mode, lv, h]): LevelRow => [zone, d, mode, lv, h])
-  return { rows, visits: [...byVisit.values()], measured, unstated }
+  const kills = [...acc.values()].map(([zone, d, mode, , , , n]): LevelKillRow => [zone, d, mode, n])
+  const visits = [...byVisit.values()].map(([zone, d, mode, lv, h, v]): LevelVisitRow => [zone, d, mode, lv, h, v])
+  return { rows, visits, kills, measured, unstated }
 }
 
 // ---- gold and motes --------------------------------------------------------------------------
@@ -520,6 +530,7 @@ export function guideFromLog(input: GuideLogInput): GuideLog {
     since: (win === undefined || first !== undefined) && snap.expTs[0] !== undefined ? Math.max(snap.expTs[0], from) : null,
     levelsMeasured: measured,
     levelsUnstated: unstated,
+    kills: lv.kills,
     activeHours: gaps.reduce((a, g) => a + g.ms, 0) / HOUR,
     unknownBonus: { lines: scopedBoost.unknown, first: scopedBoost.unknownFirst }
   }
