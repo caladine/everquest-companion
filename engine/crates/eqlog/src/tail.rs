@@ -109,7 +109,11 @@ impl ReadAt for File {
 
 /// Fill `out` from `offset`, looping over short reads. Returns how many bytes were actually
 /// available (`< out.len()` means the file ended, or shrank, under us).
-fn read_filled<S: ReadAt + ?Sized>(src: &S, offset: u64, out: &mut [u8]) -> io::Result<usize> {
+pub(crate) fn read_filled<S: ReadAt + ?Sized>(
+    src: &S,
+    offset: u64,
+    out: &mut [u8],
+) -> io::Result<usize> {
     let mut got = 0usize;
     while got < out.len() {
         match src.read_at(offset + got as u64, &mut out[got..]) {
@@ -337,7 +341,7 @@ impl FileTail {
         };
         // The bytes before the start, so a shrink before any live line can resync too. A read that
         // fails costs only that: the first shrink then restarts at zero, as it always did.
-        let before = read_before(&path, offset).unwrap_or_default();
+        let before = crate::tail_resync::read_before(&path, offset).unwrap_or_default();
         Self {
             path,
             core: TailCore::at_after(offset, &before),
@@ -403,7 +407,7 @@ impl FileTail {
             self.pending_open = Some(ReopenReason::Replaced);
         }
         if size < self.core.read_offset() {
-            match find_last(&self.path, size, self.core.seen()) {
+            match crate::tail_resync::find_last(&self.path, size, self.core.seen()) {
                 Some(end) => {
                     self.core.resync(end);
                     stats.resynced = true;
@@ -484,54 +488,6 @@ impl FileTail {
         stats.reopened = Some(reason);
         Ok(())
     }
-}
-
-/// The up to [`RESYNC_BYTES`] bytes of `path` just before `offset`.
-fn read_before(path: &Path, offset: u64) -> io::Result<Vec<u8>> {
-    let from = offset.saturating_sub(RESYNC_BYTES as u64);
-    let mut buf = vec![0u8; (offset - from) as usize];
-    let got = read_filled(&File::open(path)?, from, &mut buf)?;
-    buf.truncate(got);
-    Ok(buf)
-}
-
-/// Where the LAST copy of `needle` ends in the first `size` bytes of `path`, read in slices (a
-/// shrink is rare, the file may be large). `None` for an empty needle, a missing file or no copy.
-fn find_last(path: &Path, size: u64, needle: &[u8]) -> Option<u64> {
-    if needle.is_empty() || (size as usize) < needle.len() {
-        return None;
-    }
-    let file = File::open(path).ok()?;
-    find_last_in(&file, size, needle, TAIL_READ_SLICE_BYTES)
-}
-
-fn find_last_in<S: ReadAt + ?Sized>(
-    src: &S,
-    size: u64,
-    needle: &[u8],
-    slice: usize,
-) -> Option<u64> {
-    let keep = needle.len() - 1;
-    let mut window: Vec<u8> = Vec::new();
-    let mut window_at = 0u64;
-    let mut found = None;
-    let mut buf = vec![0u8; slice.max(needle.len())];
-    while window_at + (window.len() as u64) < size {
-        let at = window_at + window.len() as u64;
-        let want = buf.len().min((size - at) as usize);
-        let got = read_filled(src, at, &mut buf[..want]).ok()?;
-        if got == 0 {
-            break;
-        }
-        window.extend_from_slice(&buf[..got]);
-        if let Some(i) = window.windows(needle.len()).rposition(|w| w == needle) {
-            found = Some(window_at + (i + needle.len()) as u64);
-        }
-        let drop = window.len().saturating_sub(keep);
-        window.drain(..drop);
-        window_at += drop as u64;
-    }
-    found
 }
 
 /// Read `[core.read_offset(), size)` in bounded slices, folding each into `core`.
