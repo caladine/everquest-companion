@@ -19,6 +19,18 @@ import type { EqConfig } from '@shared/types'
 import { folderVerdict } from '../../lib/noLogs'
 import { recordPref, usePrefsSeed } from './prefsHydration'
 import { GameCommand } from '../../lib/GameCommand'
+import { hostPlatform, type HostPlatform } from '../../lib/hostPlatform'
+
+/**
+ * The one line under the buttons on the native Linux and Mac builds: the game lives in a Wine
+ * prefix, and the folder window hides its folders (`.wine`, `.local`, `.var`; `~/Library`). Windows
+ * shows nothing new (RULES.md rule 23: an add-on, nothing moved).
+ */
+const HIDDEN_FOLDER_HINT: Record<HostPlatform, string | null> = {
+  windows: null,
+  linux: 'The game sits in a Wine or Proton folder, often hidden: press Ctrl+H in the folder window to show it.',
+  mac: 'The game sits in a CrossOver or Whisky bottle under Library, hidden: press Cmd+Shift+. in the folder window to show it.'
+}
 
 const SOURCE_CHIP: Record<EqConfig['source'], { label: string; color: 'success' | 'info' | 'warning' }> = {
   manual: { label: 'manual', color: 'info' },
@@ -234,6 +246,11 @@ export function EqFolderSetting(): JSX.Element {
           Use auto-detection
         </Button>
       </Stack>
+      {HIDDEN_FOLDER_HINT[hostPlatform()] && (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="eq-folder-hidden-hint">
+          {HIDDEN_FOLDER_HINT[hostPlatform()]}
+        </Typography>
+      )}
     </Stack>
   )
 }

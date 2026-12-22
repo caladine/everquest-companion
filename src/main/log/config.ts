@@ -22,6 +22,7 @@ import {
   registryInstallCandidates,
   rootHasLogs,
   tailSurvivesRootChange,
+  winePrefixGameRoots,
   type DiscoveryMemo,
   type DiscoveryProbes,
   type LogsDirRead,
@@ -89,13 +90,16 @@ function envCandidates(): string[] {
  */
 const DISCOVERY_BUDGET_MS = 6000
 
-/** The real-environment discovery probes (env → registry → drive sweep), ceiling-bounded. */
+/** The real-environment discovery probes (env → registry → drive sweep; off Windows, env → the
+ *  Wine prefixes), ceiling-bounded. The registry and the drive sweep answer nothing off Windows,
+ *  and the prefixes nothing on it. */
 function realProbes(): DiscoveryProbes {
   return {
     hasLogs: rootHasLogs,
     extraCandidates: () => [
       ...envCandidates(),
-      ...registryInstallCandidates(Date.now() + DISCOVERY_BUDGET_MS)
+      ...registryInstallCandidates(Date.now() + DISCOVERY_BUDGET_MS),
+      ...winePrefixGameRoots()
     ],
     fixedDrives,
     budgetMs: DISCOVERY_BUDGET_MS
@@ -178,7 +182,8 @@ export function refreshEqDiscoveryCheaply(): void {
   if (keptRootIsGood(discovery, rootHasLogs)) return
   const found = discoverEqRoot({
     hasLogs: rootHasLogs,
-    extraCandidates: envCandidates,
+    // The prefixes are a folder listing each (one level deep), as cheap as the drive sweep.
+    extraCandidates: () => [...envCandidates(), ...winePrefixGameRoots()],
     fixedDrives,
     budgetMs: DISCOVERY_BUDGET_MS
   })
