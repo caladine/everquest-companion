@@ -132,6 +132,14 @@ impl BuffInstances {
             .any(|(ik, _)| instance_spell_key(ik) == key)
     }
 
+    /// Whether `entity_key` holds an active instance of any of these spell keys.
+    pub fn holds_any_on(&self, keys: &[String], entity_key: &str) -> bool {
+        self.active.iter().any(|(ik, _)| {
+            instance_entity_key(ik) == entity_key
+                && keys.iter().any(|k| k == instance_spell_key(ik))
+        })
+    }
+
     /// The pet of yours holding this spell, for the wear-off that names none (`Your pet's <X> spell
     /// has worn off.`): of several, the one it landed on first, as [`BuffInstances::record_fade`]
     /// closes the oldest landing.
