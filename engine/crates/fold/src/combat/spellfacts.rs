@@ -20,6 +20,7 @@
 //! Every table is a pure function of a committed file — no log bytes, no character, no clock — so
 //! the `OnceLock`s here are compile-time constants computed late, not cached fold state.
 
+use crate::spell_facts::moves_hp_per_tick;
 use eqlog::jsstr::js_trim;
 use eqlog::names::spell_canon_key;
 use regex::Regex;
@@ -280,9 +281,7 @@ fn heal_facts(raw: &[Row], corrected_names: &[String]) -> HealFacts {
         let effects = s.effects.as_deref().unwrap_or(&[]);
         let grant =
             effects.iter().any(|l| grants_proc(l)) && !effects.iter().any(|l| moves_hit_points(l));
-        let ticks = effects
-            .iter()
-            .any(|l| moves_hit_points(l) && l.to_ascii_lowercase().contains("per tick"));
+        let ticks = effects.iter().any(|l| moves_hp_per_tick(l));
         for key in [
             spell_canon_key(&s.name),
             spell_canon_key(&corrected_names[i]),
@@ -546,5 +545,31 @@ mod tests {
         assert!(!is_player_shaped_name("A fire giant warrior"));
         assert!(!is_player_shaped_name("The Hand of Veeshan"));
         assert!(!is_player_shaped_name(""));
+    }
+
+    /// The per-tick lines the DB writes `Hit Points` (with a space) or `Current Hit Points` are
+    /// ticking lines too: the heal-origin rule once read only `Hitpoints`/`HP`/`health` and missed
+    /// these twelve, so their ticks after a cast counted as procs (2026-12-22 reuse review).
+    #[test]
+    fn hit_points_with_a_space_ticks_too() {
+        for name in [
+            "Slug's Healing",
+            "Sloth's Healing",
+            "Snail's Healing",
+            "Impassivity",
+            "Nonchalance",
+            "Stoicism",
+            "Spiritual Light",
+            "Form of the Bear",
+            "Curse",
+            "Envenomed Bolt",
+            "Lich",
+            "Demi Lich",
+        ] {
+            assert!(is_tick_heal_key(&spell_canon_key(name)), "{name}");
+        }
+        // The spellings the old rule did catch still tick; a one-shot heal does not.
+        assert!(is_tick_heal_key(&spell_canon_key("Vampiric Curse")));
+        assert!(!is_tick_heal_key(&spell_canon_key("Superior Healing")));
     }
 }

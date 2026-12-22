@@ -2,7 +2,7 @@
 // many seconds before the respawn. How it sounds is the Alerts tab's "Respawn timer ending" alert.
 
 import { useEffect, useState, type JSX } from 'react'
-import { Checkbox, FormControlLabel, Stack, TextField, Typography } from '@mui/material'
+import { Checkbox, FormControlLabel, Stack, Typography } from '@mui/material'
 import {
   RESPAWN_ALERT_MAX_SEC,
   RESPAWN_ALERT_MIN_SEC,
@@ -12,6 +12,7 @@ import {
   respawnAlertSilentNote
 } from '@shared/respawnAlert'
 import type { AlertDef } from '@shared/types'
+import DraftNumberField from '../../components/DraftNumberField'
 import Tooltip from '../../lib/Tooltip'
 import { currentDefs, onAlertStoreChange, refreshAlertStore } from '../alerts/player'
 import { editRespawnAlert, useRespawnAlert } from './useRespawnAlert'
@@ -35,14 +36,6 @@ function useAlertList(): AlertDef[] | null {
 export function RespawnAlertControl(): JSX.Element {
   const { on, leadSec } = useRespawnAlert()
   const alerts = useAlertList()
-  // What is being typed. It is stored once, when the typing is finished (blur or Enter), held to
-  // the bounds: storing each keystroke kept "60" out of a typed "600".
-  const [draft, setDraft] = useState<string | null>(null)
-  const commit = (): void => {
-    const sec = draft === null ? null : respawnAlertLeadFromDraft(draft)
-    if (sec !== null && sec !== leadSec) editRespawnAlert({ leadSec: sec })
-    setDraft(null)
-  }
   // A ticked box with no enabled alert behind it plays nothing: say so here, where the box is.
   const note = alerts === null ? null : respawnAlertSilentNote(on, respawnAlertHeard(alerts), respawnAlertOffNames(alerts))
   // The note sits UNDER the box and the field, on its own line: beside them it took the row's room
@@ -65,16 +58,15 @@ export function RespawnAlertControl(): JSX.Element {
             label={<Typography variant="caption">Alert before respawn</Typography>}
           />
         </Tooltip>
-        <TextField
+        {/* Stored once the typing is finished (blur or Enter), held to the bounds: storing each
+            keystroke kept "60" out of a typed "600". */}
+        <DraftNumberField
           size="small"
-          type="number"
           label={`Seconds (${String(RESPAWN_ALERT_MIN_SEC)}-${String(RESPAWN_ALERT_MAX_SEC)})`}
-          value={draft ?? String(leadSec)}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') commit()
-          }}
+          value={leadSec}
+          parse={(text) => respawnAlertLeadFromDraft(text) ?? undefined}
+          onCommit={(sec) => editRespawnAlert({ leadSec: sec })}
+          delayMs={null}
           sx={{ width: 132, flexShrink: 0 }}
           slotProps={{
             htmlInput: { min: RESPAWN_ALERT_MIN_SEC, max: RESPAWN_ALERT_MAX_SEC, 'data-testid': 'respawn-alert-lead' }

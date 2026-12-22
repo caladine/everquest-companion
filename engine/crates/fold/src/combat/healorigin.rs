@@ -179,6 +179,28 @@ mod tests {
         );
     }
 
+    /// Slug's Healing writes its tick `Increase Current Hit Points by 200 per Tick` (a space in
+    /// `Hit Points`), which the tick rule once missed. The cast and seven ticks of
+    /// `tests/fixtures/w69-golem-slow-cycle.log` (cast 21:03:55, ticks 21:03:59 to 21:04:36): judged
+    /// without their `over time` wording, every tick is still a cast, and one long after is not.
+    #[test]
+    fn a_hit_points_with_a_space_heal_ticks_as_a_cast_for_its_duration() {
+        let held = HashSet::new();
+        let mut r = RecentCasts::new();
+        cast(&mut r, "Slugs Healing", 0);
+        for ts in [4_000, 10_000, 17_000, 23_000, 29_000, 35_000, 41_000] {
+            assert_eq!(
+                heal_origin(&mut r, &held, &mine("Slugs Healing", ts)),
+                SpellOrigin::Cast,
+                "{ts}"
+            );
+        }
+        assert_eq!(
+            heal_origin(&mut r, &held, &mine("Slugs Healing", 200_000)),
+            SpellOrigin::Proc
+        );
+    }
+
     /// Somebody else's heal: the DB alone speaks, and an unknown spell stays a cast.
     #[test]
     fn another_healer_is_judged_by_the_spell_db_alone() {
