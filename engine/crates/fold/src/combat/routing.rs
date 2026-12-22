@@ -182,6 +182,10 @@ fn out_source(st: &mut EngineState, attacker: &str, kind: OutKind, ts: i64) -> S
         OutKind::Member => other_source(st, attacker, &id_key_ref(attacker), true),
         OutKind::Pet => {
             st.world.note_pet_acted(attacker, ts);
+            // Two live pets of this name: the line is one of theirs, not yours (`pettwin.rs`).
+            if let Some(twin) = st.pet_twins.source(&id_key_ref(attacker)) {
+                return twin;
+            }
             let inst = match st.world.pet_instance(attacker) {
                 Some(i) => i,
                 None => st.resolve(attacker, ts, true),
@@ -746,7 +750,8 @@ fn outgoing_heal_row(
     if hk == SELF_ROW_ID {
         return Some((SELF_ROW_ID.to_string(), HealSourceKind::You));
     }
-    let bound_pet = st.pet_names.contains(hk) && !st.charm.is_provisional(hk);
+    let bound_pet =
+        st.pet_names.contains(hk) && !st.charm.is_provisional(hk) && !st.pet_twins.is_twinned(hk);
     let mates_pet = st
         .ally
         .creditable(t_key)

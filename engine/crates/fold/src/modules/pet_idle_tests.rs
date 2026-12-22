@@ -237,3 +237,25 @@ fn the_whole_p2_fixture_ends_with_gonekn_backed_off_while_you_fight_on() {
         "you fought on after its last swing: {s}"
     );
 }
+
+/// Two live pets named Jaber, yours and a group mate's (owner 2026-12-22, Q23; `combat/pettwin.rs`).
+/// The log cannot tell their swings apart, so the alert errs towards silence: the leader line
+/// changes nothing, the name's swings keep your pet's clock, and the twin's death holds the alert
+/// until the name swings again, never warns about a pet that may be alive.
+#[test]
+fn a_same_named_group_mates_pet_never_raises_the_alert() {
+    let mut f = Feed::new();
+    f.lines(JABER_FIGHT);
+    let before = f.state();
+    f.lines("[Thu Aug 06 12:43:25 2026] Jaber says, 'My leader is Malkil.'");
+    assert_eq!(
+        f.state(),
+        before,
+        "the twin's leader line is not your pet's"
+    );
+    f.lines("[Thu Aug 06 12:43:30 2026] Jaber has been slain by a greater kobold!");
+    assert_eq!(f.state()["hold"], "dead");
+    f.lines("[Thu Aug 06 12:43:33 2026] Jaber slashes a greater kobold for 52 points of damage.");
+    assert_eq!(f.state()["pet"], "Jaber");
+    assert!(f.state().get("hold").is_none(), "{}", f.state());
+}

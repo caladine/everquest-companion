@@ -36,6 +36,7 @@ pub mod owntally;
 pub mod petcap;
 pub mod petclaim;
 pub mod petnudge;
+pub mod pettwin;
 pub mod poisons;
 pub mod procbuffs;
 pub mod procdetect;

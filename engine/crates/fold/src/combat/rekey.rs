@@ -94,7 +94,12 @@ impl EngineState {
     /// The same move in the zone stays already closed. Without it a pet that named its leader after
     /// a zone line kept its damage under "owner unknown" in every earlier stay, which the Group
     /// view hides (owner, 2026-11-20: 162k of Malkil's Zarartik's 204k).
-    fn move_in_closed_stays(&mut self, from_id: &str, to: &SourceRef, since: Option<i64>) {
+    pub(crate) fn move_in_closed_stays(
+        &mut self,
+        from_id: &str,
+        to: &SourceRef,
+        since: Option<i64>,
+    ) {
         let Some(since) = since else { return };
         for stay in &mut self.zone_history {
             // The last line booked in the stay by anyone. `last_ts` is the last of OURS, and a

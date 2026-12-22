@@ -26,6 +26,7 @@ use crate::combat::healorigin::{heal_origin, HealJudge};
 use crate::combat::lifecycle::{ensure_encounter, eval_closure, finalize_current};
 use crate::combat::owntally::{self, CastLine};
 use crate::combat::petclaim::bind_pet_claim;
+use crate::combat::pettwin::{self, LeaderVerdict};
 use crate::combat::procdetect::{
     castless_kind_key, is_rain_key, lane_name_for, ProcSide, SpellOrigin, SpellProcFold,
     QUICK_BUFF_AA,
@@ -345,8 +346,15 @@ fn ingest_ally_pet_leader(st: &mut EngineState, ev: &Event) -> Option<SourceRef>
     // from a small pool and the names come round: a group mate's new pet rolled the name your own
     // had a week before, this refusal read `ever_pet`, and the pet's damage was credited to nobody
     // (owner, 2026-11-19: Malkil's Xabantik). The line names its leader, and that is who has it.
+    //
+    // A group mate's pet with your live pet's name is a second pet, recorded as a twin
+    // (`pettwin.rs`); its line binds the name to them only once yours is known to be the one dead.
+    let mut died_ts = None;
     if st.pet_names.contains(&pet_key) {
-        return None;
+        match pettwin::leader_names_another(st, &pet, &pet_key, &owner, ev.ts()) {
+            LeaderVerdict::Theirs { died_ts: at } => died_ts = Some(at),
+            _ => return None,
+        }
     }
     let ever_charmed = st.charm.ever_charmed(&pet_key);
     let bind = st.ally.bind_by_leader(&AllyLeaderLine {
@@ -370,7 +378,11 @@ fn ingest_ally_pet_leader(st: &mut EngineState, ev: &Event) -> Option<SourceRef>
             bind.charmer
         )
     });
-    Some(routing::ally_pet_source(&bind))
+    let to = routing::ally_pet_source(&bind);
+    if let Some(at) = died_ts {
+        pettwin::settle_left_row(st, &pet_key, &to, at);
+    }
+    Some(to)
 }
 
 /// Crowd control (mez/root, not charm). `ingest_event` has already evaluated any pending closure at
@@ -424,6 +436,10 @@ fn ingest_death(st: &mut EngineState, ev: &Event) {
         return;
     };
     let key = id_key(&name);
+    // One of two live pets of your pet's name died, and the log does not say which (`pettwin.rs`).
+    if pettwin::death(st, &key, &name, ev.ts()) {
+        return;
+    }
     // A dead pet is not a pet. Unconditional and BY NAME, unlike the world model's pet-vs-twin
     // disambiguation below, because an ally bind is name-keyed to begin with. Ending it is the safe
     // direction: it risks losing a few seconds of a survivor's damage rather than crediting a

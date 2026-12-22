@@ -25,6 +25,7 @@ use crate::combat::encounter::{
 use crate::combat::others::{OtherCombatants, SpecialAttacks};
 use crate::combat::owntally::CastCarry;
 use crate::combat::petnudge::PetNudgeState;
+use crate::combat::pettwin::PetTwins;
 use crate::combat::procdetect::RecentCasts;
 use crate::combat::roster::{RosterSnap, RosterSource};
 use crate::combat::statetimeline::StateTimeline;
@@ -196,6 +197,9 @@ pub struct EngineState {
     /// The one-sentence nudge for an unbound summoned pet. Armed only when live — a summon from four
     /// hours ago is not news. The model in `petnudge.rs` is pure and clock-injected.
     pub pet_nudge: PetNudgeState,
+    /// Your pet names a second live pet, somebody else's, carries too (`pettwin.rs`).
+    #[serde(default)]
+    pub pet_twins: PetTwins,
     /// ts of the last `You activate Quick Buff.` (0 = never). That AA re-applies the player's
     /// memorized buffs and prints only their LANDINGS, so the burst it opens is cast evidence in a
     /// different shape and the heal-side proc inference must not read those landings as procs.
@@ -261,6 +265,7 @@ impl EngineState {
             recent_casts: RecentCasts::new(),
             held_clickies: HashSet::new(),
             pet_nudge: PetNudgeState::new(),
+            pet_twins: PetTwins::default(),
             quick_buff_ts: 0,
             roster: RosterFacts::default(),
             roster_revision: None,
