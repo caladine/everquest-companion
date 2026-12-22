@@ -87,6 +87,7 @@ folder of its own (a cross-cutting, engine, main-process, build or documentation
 | mote-calculator.md | Loot tab Motes section: the mote and fragment calculator, its overlay and Read screen | `loot/motes` |
 | map-waypoints.md | Waypoint copy buttons on the map | `maps` |
 | meter-cadence.md | Meter refresh rate | `combat` |
+| meter-damage-share.md | Each damage meter row's share of the fight's damage | `combat`, `overlays` |
 | meter-dps-clock.md | Meter DPS clock | `combat` |
 | meter-pet-split.md | Meter pet split | `combat` |
 | meter-scope.md | Meter scope (You, Group, Everyone) | `combat` |

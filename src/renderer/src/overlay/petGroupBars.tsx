@@ -8,7 +8,7 @@
 import type { JSX } from 'react'
 import type { OverlayDrill } from '@shared/types'
 import type { PetGroupLine, PetGroupRow } from '@shared/combatPetGroups'
-import { bothCells, formatNum as fmt, formatRate } from '../lib/formatRate'
+import { bothCells, formatNum as fmt, formatRate, formatShare } from '../lib/formatRate'
 import { KIND_COLOR, kindSuffix } from './meterBars'
 import { BothCols, BothHead, rateTotal } from './meterBothCols'
 
@@ -23,11 +23,13 @@ function Line({
   line,
   rank,
   pair,
+  all,
   onClick
 }: {
   line: PetGroupLine
   rank: number | null
   pair: boolean
+  all: number
   onClick?: () => void
 }): JSX.Element {
   const e = line.source
@@ -69,7 +71,7 @@ function Line({
         </span>
         {pair && (
           <span style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-            {rateTotal(e)}
+            {rateTotal(e, all)}
           </span>
         )}
       </div>
@@ -80,8 +82,9 @@ function Line({
 /** The box every row ends in: a pair's dps over its damage, a lone row's on one line. In Both a pair's
  *  two rates sit in the FIGHT and ACTIVE columns over its total in the TOTAL column, so every box
  *  lines up under the one header line (meterBothCols.tsx). */
-function TotalBox({ row, pair }: { row: PetGroupRow; pair: boolean }): JSX.Element {
+function TotalBox({ row, pair, all }: { row: PetGroupRow; pair: boolean; all: number }): JSX.Element {
   const both = row.activeDps !== undefined
+  const share = formatShare(row.total, all)
   return (
     <div
       data-testid="overlay-group-total"
@@ -103,14 +106,14 @@ function TotalBox({ row, pair }: { row: PetGroupRow; pair: boolean }): JSX.Eleme
       {pair ? (
         <>
           <span style={{ fontWeight: 600 }}>
-            {both ? <BothCols cells={bothCells(row.dps, row.activeDps ?? row.dps, null)} /> : formatRate(row.dps)}
+            {both ? <BothCols cells={bothCells(row.dps, row.activeDps ?? row.dps, null)} share="" /> : formatRate(row.dps)}
           </span>
           <span style={{ color: 'rgba(255,255,255,0.75)' }}>
-            {both ? <BothCols cells={bothCells(null, null, row.total)} /> : fmt(row.total)}
+            {both ? <BothCols cells={bothCells(null, null, row.total)} share={share} /> : `${fmt(row.total)} · ${share}`}
           </span>
         </>
       ) : (
-        <span>{rateTotal(row)}</span>
+        <span>{rateTotal(row, all)}</span>
       )}
     </div>
   )
@@ -119,10 +122,12 @@ function TotalBox({ row, pair }: { row: PetGroupRow; pair: boolean }): JSX.Eleme
 function GroupRow({
   row,
   rank,
+  all,
   setDrill
 }: {
   row: PetGroupRow
   rank: number
+  all: number
   setDrill: ((d: OverlayDrill | null) => void) | null
 }): JSX.Element {
   const pair = row.lines.length > 1
@@ -152,11 +157,12 @@ function GroupRow({
             line={l}
             rank={i === 0 ? rank : null}
             pair={pair}
+            all={all}
             onClick={setDrill ? () => setDrill({ entityId: l.source.id }) : undefined}
           />
         ))}
       </div>
-      <TotalBox row={row} pair={pair} />
+      <TotalBox row={row} pair={pair} all={all} />
     </div>
   )
 }
@@ -164,10 +170,13 @@ function GroupRow({
 /** Level 1 in the grouped layout. `setDrill` null (locked mode): the same rows, no affordances. */
 export function PetGroupBars({
   groups,
+  all,
   both,
   setDrill
 }: {
   groups: PetGroupRow[]
+  /** the fight's whole damage, what each share is of. */
+  all: number
   /** Both: one header line over the total boxes' columns (meterBothCols.tsx). */
   both: boolean
   setDrill: ((d: OverlayDrill | null) => void) | null
@@ -181,7 +190,7 @@ export function PetGroupBars({
         </>
       )}
       {groups.map((g, i) => (
-        <GroupRow key={g.id} row={g} rank={i + 1} setDrill={setDrill} />
+        <GroupRow key={g.id} row={g} rank={i + 1} all={all} setDrill={setDrill} />
       ))}
     </div>
   )

@@ -19,6 +19,13 @@ export function formatRate(n: number): string {
   return `${formatNum(n)} dps`
 }
 
+/** A row's part of the fight's damage, `34%`; a part too small to round to 1 reads `<1%`, not `0%`. */
+export function formatShare(part: number, whole: number): string {
+  if (part <= 0 || whole <= 0) return '0%'
+  const pct = Math.round((part / whole) * 100)
+  return pct === 0 ? '<1%' : `${pct}%`
+}
+
 /** A damage meter row's rate as words: `258 dps`, or in Both the fight rate then the row's own-clock
  *  rate, `200 dps · 258 active`. The paste's drill stats line uses the Both form; the meters on
  *  screen print Both as columns instead (`rowBothCells`). */
