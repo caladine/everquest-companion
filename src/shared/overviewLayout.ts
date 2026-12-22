@@ -61,7 +61,10 @@ export const OVERVIEW_WIDGETS = [
   { id: 'buffs', label: 'Buffs running out', defaultOn: false, defaultWidth: 1, minWidth: 1, live: true },
   { id: 'respawns', label: 'Respawns here', defaultOn: false, defaultWidth: 1, minWidth: 1, live: true },
   { id: 'motes', label: 'Motes', defaultOn: false, defaultWidth: 1, minWidth: 1, live: true },
-  { id: 'coin', label: 'Coin', defaultOn: false, defaultWidth: 1, minWidth: 1, live: true }
+  { id: 'coin', label: 'Coin', defaultOn: false, defaultWidth: 1, minWidth: 1, live: true },
+  // What your plans need in the zone you are in (plan 2026-12-22-competitor-features.md W8): quest steps, drops,
+  // Slayer, unlocks. Two columns: a drop row names its mobs.
+  { id: 'here', label: 'Needed here', defaultOn: false, defaultWidth: 2, minWidth: 1, live: true }
 ] as const satisfies readonly OverviewWidgetDef[]
 
 /** A fixed card's id, which is also its type. */

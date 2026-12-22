@@ -70,7 +70,7 @@ except W1 to W5 (built and merged) and W6 and W7 (in progress).
    table below).
 4. Respawn timer hygiene (U3), ranged and archery on the meter (U4), "needed from this mob" on the
    con card (U6).
-5. W8 "Here".
+5. W8 "Here": built 2026-12-22 on branch `here-1222` as the Overview card "Needed here" (requirements/overview.md); the Zone & loot overlay option is not built.
 6. W9 spell scrolls, W10 copy a fight, W11 quest packing list.
 7. Mez, charm and calm timers per mob (U1); the debuff-on-me alert naming the cure and who can cast
    it (U2).

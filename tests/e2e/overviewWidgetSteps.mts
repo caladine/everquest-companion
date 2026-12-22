@@ -15,6 +15,8 @@ import { launchOnFixture, type FixtureLog } from './logFixture.mjs'
 
 const TODAY = ['dps', 'leveling', 'target', 'dpsCurve', 'drops', 'kills']
 const NEW = ['buffs', 'respawns', 'motes', 'coin']
+/** Cards the checklist lists that this walk leaves off ("Needed here" has its own spec, needed-here.e2e.mts). */
+const LEFT_OFF = ['here']
 const GRID = '[data-testid="overview-grid"]'
 
 /** The widget ids on the page, in page order. */
@@ -52,8 +54,9 @@ function playBuffAndMotes(log: FixtureLog): void {
 export async function stepCustomize(page: Page, log: FixtureLog): Promise<void> {
   playBuffAndMotes(log)
   await page.click('[data-testid="overview-customize"]', { timeout: 15_000 })
-  const rows = await settleCount(page, '[data-testid^="overview-customize-row-"]', TODAY.length + NEW.length, { timeoutMs: 10_000 })
-  if (!check('Customize opens a checklist of every card', rows === TODAY.length + NEW.length, `${String(rows)} rows`)) return
+  const every = TODAY.length + NEW.length + LEFT_OFF.length
+  const rows = await settleCount(page, '[data-testid^="overview-customize-row-"]', every, { timeoutMs: 10_000 })
+  if (!check('Customize opens a checklist of every card', rows === every, `${String(rows)} rows`)) return
   for (const id of NEW) await page.click(`[data-testid="overview-customize-check-${id}"]`, { timeout: 15_000 })
   await page.click('[data-testid="overview-customize-done"]', { timeout: 15_000 })
 

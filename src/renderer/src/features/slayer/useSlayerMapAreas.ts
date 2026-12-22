@@ -9,6 +9,8 @@ import type { CharacterSnap } from '@shared/characterTypes'
 import type { ZoneShort } from '@shared/maps'
 import { eraVersion } from '@shared/metInLog'
 import { useModule } from '../../lib/useModule'
+import type { MobCap } from '@shared/slayer/slayerPlan'
+import { zoneSlayerHere, type HereSlayer } from '@shared/zoneNeeds'
 import { slayerAreas, type SlayerArea } from './slayerAreas'
 import { slayerCatalog, useSlayerData } from './slayerData'
 import {
@@ -16,6 +18,7 @@ import {
   OUT_OF_ERA_KEY,
   SLAYER_PREFS_EVENT,
   counterRows,
+  type CounterRow,
   levelCap,
   loadFlag,
   loadMaxLevel,
@@ -45,7 +48,9 @@ export interface SlayerMapAreas {
   picks: number
 }
 
-export function useSlayerMapAreas(zone: ZoneShort | null): SlayerMapAreas {
+/** The picked counters the newest dump still lists, and the plan's level cap, faction switch and era switch as the
+ *  Achievements tab reads them. One reading for the map areas below and the Overview's "Needed here". */
+export function useSlayerPicked(): { picked: CounterRow[]; cap: MobCap } {
   const { record } = useSlayerData()
   // Re-rendered when the tab saves a choice, so the reads below see it.
   usePrefsVersion()
@@ -68,10 +73,28 @@ export function useSlayerMapAreas(zone: ZoneShort | null): SlayerMapAreas {
     const picks = new Set(pickIds.split('\n'))
     return counterRows(record, new Map()).filter((row) => picks.has(row.id))
   }, [record, pickIds])
+  return { picked, cap }
+}
+
+export function useSlayerMapAreas(zone: ZoneShort | null): SlayerMapAreas {
+  const { picked, cap } = useSlayerPicked()
   const areas = useMemo(
     () => (zone === null ? [] : slayerAreas(zone, slayerCatalog(), picked.map((row) => row.target), cap)),
     [zone, picked, cap]
   )
   const names = useMemo(() => new Map(picked.map((r) => [r.id, r.counter.achievement])), [picked])
   return { areas, names, picks: picked.length }
+}
+
+/** The picked counters with a mob in `zone`, by the plan's own zone rows (`planZones` over the zone's mobs): the
+ *  Overview's "Needed here". Nothing is built while no counter is picked. */
+export function useSlayerHere(zone: ZoneShort | null): HereSlayer[] {
+  const { picked, cap } = useSlayerPicked()
+  return useMemo(
+    () =>
+      zone === null || picked.length === 0
+        ? []
+        : zoneSlayerHere(slayerCatalog(), zone, picked.map((r) => ({ id: r.id, achievement: r.counter.achievement, label: r.counter.label, left: r.left, target: r.target })), cap),
+    [zone, picked, cap]
+  )
 }

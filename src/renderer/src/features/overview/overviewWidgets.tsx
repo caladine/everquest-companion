@@ -12,7 +12,7 @@
 // gets `null` for good, so a poll passes it by. Nothing on those cards reads the wall clock off
 // the page's render: the ones with a countdown run their own seconds clock.
 
-import { memo, type JSX } from 'react'
+import { lazy, memo, Suspense, type JSX } from 'react'
 import { Box } from '@mui/material'
 import type { CombatSnapshot } from '@shared/combat'
 import { isAddedEntry, type OverviewAddedEntry, type OverviewCardId, type OverviewWidgetEntry } from '@shared/overviewLayout'
@@ -39,6 +39,18 @@ import { useOverviewLeveling } from './useOverviewLeveling'
 import { useRecentDrops } from './useRecentDrops'
 import { useRecentKills } from './useRecentKills'
 import { DropMarker, OverviewEditBar, type OverviewEditProps } from './OverviewEditBar'
+import { QuietNote } from '../combat/combatShared'
+
+// "Needed here" reads the quest, Sky, Slayer and unlock data: its own chunk, fetched only when the card is on.
+const NeededHereCard = lazy(() => import('./NeededHereCard'))
+
+function NeededHereWidget({ links }: WidgetProps): JSX.Element {
+  return (
+    <Suspense fallback={<QuietNote>Reading what your plans need here&hellip;</QuietNote>}>
+      <NeededHereCard onOpenLoot={links.onOpenLoot} onOpenSlayer={() => links.onOpenView('slayer')} />
+    </Suspense>
+  )
+}
 
 /** Every destination a card links to. They arrive from App.tsx: a card routes, it never navigates. */
 export interface OverviewLinks {
@@ -93,7 +105,8 @@ const WIDGETS: Readonly<Record<OverviewCardId, (p: WidgetProps) => JSX.Element>>
   buffs: ({ links }) => <BuffsEndingCard onOpenBuffs={() => links.onOpenView('buffs')} />,
   respawns: ({ links }) => <RespawnsHereCard onOpenTimers={() => links.onOpenView('timers')} />,
   motes: ({ links }) => <MotesCard onOpenLoot={() => links.onOpenLoot()} />,
-  coin: ({ links }) => <CoinCard onOpenLeveling={links.onOpenLeveling} />
+  coin: ({ links }) => <CoinCard onOpenLeveling={links.onOpenLeveling} />,
+  here: NeededHereWidget
 }
 
 /** An added widget: the component for its type, with its own entry. */
