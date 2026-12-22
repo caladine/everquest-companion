@@ -1,4 +1,4 @@
-{{Classic Era}}
+{{Kunark Era}}
 <div style="display: flex;">
   <div style="flex: 1;">
     <ul>
@@ -48,9 +48,9 @@
 !Bonus Damage
 !Dual Wield
 |-
-|21
+|10
 |28
-| +14
+| +7
 | 70% 
 |-
 |}
@@ -67,15 +67,16 @@
 
 == Spell List ==
 * [[Arch Shielding|<span class='itemeff'>Arch Shielding</span>]]
-* [[Bonds of Force|<span class='itemeff'>Bonds of Force</span>]]?
+* [[Bonds of Force|<span class='itemeff'>Bonds of Force</span>]]
 * [[Circle of Force|<span class='itemeff'>Circle of Force</span>]]?
+* [[conflagration|<span class='itemeff'>Conflagration</span>]]?
 * [[Diamondskin|<span class='itemeff'>Diamondskin</span>]]
 * [[Elnerick's Entombment of Ice|<span class='itemeff'>Elnerick's Entombment of Ice</span>]]
 * [[Fire Elemental Bolt I|<span class='itemeff'>Fire Elemental Bolt I</span>]]
 * [[Fire Elemental Aura|<span class='itemeff'>Fire Elemental Aura</span>]]
 * [[Gravity Flux|<span class='itemeff'>Gravity Flux</span>]]
 * [[Instill|<span class='itemeff'>Instill</span>]]
-* [[Lightning Bolt|<span class='itemeff'>Lightning Bolt</span>]]
+* [[Mana Ignition|<span class='itemeff'>Mana Ignition</span>]]?
 * [[Tishan's Clash|<span class='itemeff'>Tishan's Clash</span>]]
 
 == Focus Items ==

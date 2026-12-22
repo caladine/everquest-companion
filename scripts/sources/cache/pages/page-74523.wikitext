@@ -1,0 +1,14 @@
+{{Kunark Era}}
+Truesilver Mail is an armor set that drops in [[Kaesora]].
+
+{{Gear Set
+|Truesilver Mail Coif
+|Truesilver Mail Shirt
+|Truesilver Mail Sleeves
+|Truesilver Mail Bracelets
+|Truesilver Mail Gloves
+|Truesilver Mail Pants
+|Truesilver Mail Boots
+}}
+
+[[Category:Armor Sets]]

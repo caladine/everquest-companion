@@ -17,6 +17,11 @@
 * [[Enchanter]] - Level 43
 * [[Shadowknight]] - Level 52 
 
+| items_with_effect = 
+
+<ul><li> {{:Wild Lord's Gauntlets}}
+</li></ul>
+
 | slots = 
 
 {{SpellSlotRowSmart | 1 | Call Pet | simple = {{#ifeq:{{{Table|0}}}|0|0|1}} }}

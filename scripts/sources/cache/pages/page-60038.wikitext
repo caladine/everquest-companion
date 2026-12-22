@@ -12,7 +12,7 @@
 |-
 |  [[Darkwood Trunk]]        || GIANT  || 2.0 || 10 || 100% || Plane of Fear    || Dread, Fright & Terror  || 75pp 0gp 0sp 0cp
 |-
-|  [[Kavruul's Mystic Pouch]] || GIANT  || 0.4  || 10  || 100% || Permafrost Keep || Lady Vox || 0pp 0gp 0sp 0cp
+|  [[Kavruul`s Mystic Pouch|Kavruul's Mystic Pouch]] || GIANT  || 0.4  || 10  || 100% || Permafrost Keep || Lady Vox || 0pp 0gp 0sp 0cp
 |-
 |  [[Large Soiled Bag]]      || SMALL  || 1.0  || 10  || 100% || Nagafen's Lair   || guano harvester  || 0pp 0gp 0sp 0cp
 |-

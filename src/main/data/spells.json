@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-21T22:21:28.419Z",
+  "scrapedAt": "2026-12-22T23:05:12.243Z",
   "schema": 3,
   "count": 2127,
   "withEffects": 2115,
@@ -2190,7 +2190,7 @@
       "mana": 60,
       "effects": [
         "Bandolier of Luclin",
-        "Knife of Luclin (×100)"
+        "Summoned: Knife of Luclin (×100)"
       ]
     },
     {
@@ -16021,7 +16021,10 @@
       "effects": [
         "Decrease Hitpoints by 8 (L1) to 12 (L8)",
         "Hits up to 8 targets"
-      ]
+      ],
+      "obtain": {
+        "quest": true
+      }
     },
     {
       "name": "Fire Spiral of Al'Kabor",
@@ -19265,7 +19268,7 @@
       "illusion": false,
       "mana": 400,
       "effects": [
-        "Summon Pet: SumAirR14"
+        "Summon Pet: Level 49 Air Elemental"
       ],
       "obtain": {
         "drop": true
@@ -19284,7 +19287,7 @@
       "illusion": false,
       "mana": 400,
       "effects": [
-        "Summon Pet: SumEarthR14"
+        "Summon Pet: Level 49 Earth Elemental"
       ],
       "obtain": {
         "vendors": [
@@ -19312,7 +19315,7 @@
       "illusion": false,
       "mana": 400,
       "effects": [
-        "Summon Pet: SumFireR14"
+        "Summon Pet: Level 49 Fire Elemental"
       ],
       "obtain": {
         "drop": true
@@ -19331,7 +19334,7 @@
       "illusion": false,
       "mana": 400,
       "effects": [
-        "Summon Pet: SumWaterR14"
+        "Summon Pet: Level 49 Water Elemental"
       ],
       "obtain": {
         "drop": true
@@ -41819,7 +41822,7 @@
       "illusion": false,
       "mana": 160,
       "effects": [
-        "Jolum's Brilliant Bauble"
+        "Summoned: Jolum's Brilliant Bauble"
       ]
     },
     {
@@ -42144,7 +42147,7 @@
       "illusion": false,
       "mana": 160,
       "effects": [
-        "Rallican's Iron Bracelet"
+        "Summoned: Rallican's Iron Bracelet"
       ]
     },
     {
@@ -42351,7 +42354,7 @@
       "illusion": false,
       "mana": 160,
       "effects": [
-        "Gallenite's Ruby Bracelet"
+        "Summoned: Gallenite's Ruby Bracelet"
       ]
     },
     {
@@ -46997,7 +47000,7 @@
       "illusion": false,
       "mana": 300,
       "effects": [
-        "Summon Pet: SumAirR13"
+        "Summon Pet: Level 45 Air Elemental"
       ],
       "obtain": {
         "quest": true
@@ -47016,7 +47019,7 @@
       "illusion": false,
       "mana": 300,
       "effects": [
-        "Summon Pet: SumEarthR13"
+        "Summon Pet: Level 45 Earth Elemental"
       ],
       "obtain": {
         "vendors": [
@@ -47044,7 +47047,7 @@
       "illusion": false,
       "mana": 300,
       "effects": [
-        "Summon Pet: SumFireR13"
+        "Summon Pet: Level 45 Fire Elemental"
       ],
       "obtain": {
         "quest": true
@@ -47063,7 +47066,7 @@
       "illusion": false,
       "mana": 300,
       "effects": [
-        "Summon Pet: SumWaterR13"
+        "Summon Pet: Level 45 Water Elemental"
       ],
       "obtain": {
         "drop": true
