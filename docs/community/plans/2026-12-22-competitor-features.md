@@ -85,7 +85,13 @@ except W1 to W5 (built and merged) and W6 and W7 (in progress).
    it (U2).
 8. A turn-ins-to-max-faction calculator; catch-up reading of logs played while the app was closed
    (check first what the archive read already does); small extras: buffs-I-expect set (U5), motes
-   per hour (U7), inventory flags (U8), overlay grow direction (U9).
+   per hour (U7), inventory flags (U8), overlay grow direction (U9). Built on branch `item8-1222` (2026-12-22, not
+   merged): the Faction Planner's "To <rung>" buttons and the Marl Kastane loop as a reported Truespirit repeat
+   (requirements/faction-tab.md); catch-up reading already works, proved by the engine's checkpoint tests
+   (requirements/engine-checkpoint.md); a per-character expect pin on "Show checked buffs when missing"
+   (buff-tracking.md); a Potency row on the XP overlay (xp-overlay.md); "Could merge stacks" and "No plan needs it" on
+   the Inventory tab (inventory.md); grow up or down for the con card and stat line, and a drag kept on screen in whole
+   pixels (overlay-reset.md).
 9. A leveling advisor from the player's own history.
 10. Native Linux and Mac builds (owner: "I wouldn't mind a native Linux or Mac build"): a plan
     first (the game itself runs under Wine, Proton or CrossOver; Apple signing needs a $99 a year
