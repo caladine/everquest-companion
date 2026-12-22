@@ -1,0 +1,169 @@
+# Cross-platform tests (beta): the engine, typecheck and unit suite on Linux and macOS, and the e2e
+# suite on Linux under a virtual display. Phase 0 of the Linux and Mac plan
+# (docs/community/plans/2026-12-22-linux-mac.md; owner, 2026-12-22: "I wouldn't mind a native Linux
+# or Mac build", "Queue it all and do it all").
+#
+# INFORMATIONAL ONLY. It builds no package and publishes nothing. No release step reads it:
+# community-release.yml, publish-release.sh, release-gate.sh and verify-release.sh never look at
+# this workflow, and every job is `continue-on-error`, so a red Linux or macOS job leaves the run
+# green and can never hold a Windows release back. Read the JOBS, not the run's tick: a failed job
+# shows a red cross inside a green run. Known Linux and macOS reds are listed in the plan
+# ("Known Linux and Mac test reds"); a red not on that list is new (RELEASING.md, "Cross-platform
+# tests (beta)").
+#
+# WHEN IT RUNS: by hand (`gh workflow run xplat-ci.yml --repo kaltinril/everquest-companion --ref
+# main_community`), and on a push to main_community that touches the engine, the app, the tests, the
+# protocol schema, the test runner scripts, .gitattributes, the npm manifests or this file. Never on
+# a tag. A newer push cancels the run in progress.
+#
+# CACHES. Its own keys (`npm-xplat-<os>-`, `cargo-xplat-<os>-`): runner.os already keeps them apart
+# from the release caches (those are Windows), and the prefix keeps that true by name. cargo caches
+# the registry only, not engine/target: the repository's cache space is shared with the Windows
+# release caches (community-cache-seed.yml), and two more engine target folders could push those out.
+# A cold engine build here costs minutes of a free runner; an evicted release cache costs the owner's
+# release time.
+#
+# Least privilege: a read-only token, no secrets, actions pinned to the commit SHAs
+# community-release.yml uses.
+
+name: Cross-platform tests (beta)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main_community]
+    paths:
+      - 'engine/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'protocol/**'
+      - 'scripts/*.mts'
+      - '.gitattributes'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/xplat-ci.yml'
+
+permissions: {}
+
+concurrency:
+  group: xplat-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The engine's cargo tests, typecheck and the unit suite. Each step after the install runs even
+  # when an earlier one failed, so one run reports every red.
+  unit:
+    name: Engine, typecheck and unit tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7 (v7.1.0)
+        with:
+          node-version: 24
+      - name: npm's cache folder (asked, not assumed)
+        id: npmcache
+        shell: bash
+        run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+      - name: Cache npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6 (v6.1.0)
+        with:
+          path: ${{ steps.npmcache.outputs.dir }}
+          key: npm-xplat-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-xplat-${{ runner.os }}-
+      - id: install
+        run: |
+          npm ci
+          npm run deps:electron
+      - name: Cache cargo (registry only)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6 (v6.1.0)
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: cargo-xplat-${{ runner.os }}-${{ hashFiles('engine/Cargo.lock', 'engine/rust-toolchain.toml') }}
+          restore-keys: cargo-xplat-${{ runner.os }}-
+      # The toolchain is engine/rust-toolchain.toml's pin; rustup on the runner installs it on the
+      # first cargo call (the pin is load-bearing: generated.rs's staleness test runs rustfmt).
+      - name: Engine tests (cargo test --workspace)
+        working-directory: engine
+        run: |
+          rustup show active-toolchain
+          cargo test --workspace
+      - name: Build the engine (release, as the app runs it)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build:engine
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+
+  # The e2e suite on Linux, the app run from its build (no package), under Xvfb. Its own job: it is
+  # the slow one (about 110 specs, three apps at a time), and the unit results should not wait for it.
+  e2e-linux:
+    name: E2e tests (ubuntu-latest, Xvfb)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7 (v7.1.0)
+        with:
+          node-version: 24
+      - name: npm's cache folder (asked, not assumed)
+        id: npmcache
+        shell: bash
+        run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+      # Restore only: the unit job saves the same key.
+      - name: Cache npm (restore)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6 (v6.1.0)
+        with:
+          path: ${{ steps.npmcache.outputs.dir }}
+          key: npm-xplat-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-xplat-${{ runner.os }}-
+      - run: npm ci
+      - run: npm run deps:electron
+      - name: Cache cargo (restore, registry only)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6 (v6.1.0)
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: cargo-xplat-${{ runner.os }}-${{ hashFiles('engine/Cargo.lock', 'engine/rust-toolchain.toml') }}
+          restore-keys: cargo-xplat-${{ runner.os }}-
+      # Electron's Chromium sandbox on Linux needs its helper owned by root with the setuid bit
+      # (Ubuntu 24.04 also refuses the unprivileged user-namespace route); npm cannot set either.
+      - name: Xvfb and Electron's sandbox helper
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      # The runner builds the app (out-e2e) and the release engine itself before the first spec.
+      - name: E2e tests
+        run: xvfb-run -a --server-args="-screen 0 1920x1080x24" npm run test:e2e
+      - name: Keep the e2e artifacts of a red run
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7 (v7.0.2)
+        with:
+          name: e2e-artifacts-linux
+          path: tests/e2e/artifacts
+          if-no-files-found: ignore
+          retention-days: 7
