@@ -12,6 +12,8 @@
 
 | items_with_effect =
 
+[[Guise of the Hunter]]
+
 | slots =
 
 {{SpellSlotRowSmart | 1 | Kerran | simple = {{#ifeq:{{{Table|0}}}|0|0|1}} }}

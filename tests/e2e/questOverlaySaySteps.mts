@@ -4,7 +4,8 @@
 // own row under the words, its chip first.
 
 import type { ElectronApplication, Page } from 'playwright-core'
-import { check, countOf, settle } from './appHarness.mjs'
+import { check, countOf, note, settle } from './appHarness.mjs'
+import { mainClipboard } from './questOverlayWaySteps.mjs'
 import type { FixtureLog } from './logFixture.mjs'
 import type { Shoot } from './questOverlayTreeSteps.mjs'
 
@@ -76,9 +77,17 @@ export async function stepSayLines({ app, page, overlay, log, shoot }: { app: El
     await overlay.hover(`${LINE}:nth-child(2)`)
     const gone = await settle(() => countOf(overlay, CARD), (n) => n === 0, { timeoutMs: 5_000 })
     check('the hover card opens on the words and goes when the mouse is on the lines to say', open === 1 && gone === 0, `${String(open)} then ${String(gone)}`)
+    // The spec's OWN write has to read back first (questOverlayWaySteps.mts, copy.e2e.mts): on a
+    // locked workstation the OS clipboard reads back empty, which is a note about the machine.
+    const user = await mainClipboard(app)
+    const sentinel = `e2e-nothing-was-copied-${String(Date.now())}`
+    const usable = (await mainClipboard(app, sentinel)) === sentinel
     await overlay.click(`${LINE}:nth-child(2) button`)
-    const copied = await settle(() => app.evaluate(({ clipboard }) => clipboard.readText()), (t) => t === '/say What orange sash?', { timeoutMs: 5_000 })
-    check('a chip copies its own line', copied === '/say What orange sash?', copied)
+    if (usable) {
+      const copied = await settle(() => mainClipboard(app), (t) => t === '/say What orange sash?', { timeoutMs: 5_000 })
+      check('a chip copies its own line', copied === '/say What orange sash?', copied)
+    } else note('the OS clipboard does not hold this spec’s own write (a locked workstation?): the say chip’s copy is not asserted this run')
+    if (user !== '') await mainClipboard(app, user)
     await overlay.click(`${ROW} [data-testid="quest-overlay-say-more"]`)
     const all = await settle(() => countOf(overlay, LINE), (n) => n > 4, { timeoutMs: 5_000 })
     check('"6 more" shows the whole talk', all === 10, String(all))

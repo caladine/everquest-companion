@@ -1,6 +1,6 @@
 {
  "source": "eqlwiki.com — |respawn_time on every page in the committed mob catalog",
- "scrapedAt": "2026-12-20",
+ "scrapedAt": "2026-12-21",
  "rows": [
   {
    "key": "a bandit",
@@ -416,6 +416,11 @@
    "page": "A shady mercenary",
    "text": "1m 12s",
    "seconds": 72
+  },
+  {
+   "key": "a shai`din savant",
+   "page": "A Shai`din Savant",
+   "text": "?"
   },
   {
    "key": "a silverflank guardian",

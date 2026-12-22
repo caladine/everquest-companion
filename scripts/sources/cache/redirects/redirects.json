@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-20T20:35:54.240Z",
+ "updatedAt": "2026-12-21T22:21:28.421Z",
  "redirects": [
   {
    "from": "1 Hand Blunt",
@@ -7170,8 +7170,8 @@
    "to": "Faelin Bloodbriar"
   },
   {
-   "from": "Faerie",
-   "to": "Fairie"
+   "from": "Fairie",
+   "to": "Faerie"
   },
   {
    "from": "Familiar: Werewolf",
@@ -14428,6 +14428,10 @@
   {
    "from": "Skyiron Shard",
    "to": "Shard of Skyiron"
+  },
+  {
+   "from": "Skylron Cudgel of the Arisen",
+   "to": "SkyIron Cudgel of the Arisen"
   },
   {
    "from": "Skyshrine Armor",

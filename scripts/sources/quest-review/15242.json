@@ -4,7 +4,7 @@
     "haiku",
     "sonnet"
   ],
-  "note": "The page buys the 10 Fuzzlecutter Formula 5000 from Ping Fuzzlecutter in prose, hands the Lock of Hair in to Ping with the toupee and gorilla hair, and gets A Wooden Heart from Jyle Windshot with Small Lanterns; the parser dropped these. The treant zone Karanas is not in our data so it is left off.",
+  "note": "The Checklist's OR-lantern line and the Ping shop trip, the crate need and the Lock of Hair hand-in are in the Checklist and prose; the parser dropped them. The Kinool coin is 3000 gold pieces in the walkthrough. Faydarks Champions on the Kinool step reads 'by 6?', so its amount is left out.",
   "override": {
     "handIns": [
       {
@@ -60,16 +60,45 @@
         "receives": [
           "A Wooden Heart"
         ],
-        "text": "Loot from either a treant (Karanas),"
+        "text": "Loot from either a treant (Karanas),",
+        "zone": "Karanas"
       },
       {
+        "factions": [
+          {
+            "amount": 1,
+            "faction": "Faydarks Champions",
+            "up": true
+          },
+          {
+            "amount": 1,
+            "faction": "King Tearis Thex",
+            "up": true
+          },
+          {
+            "amount": 1,
+            "faction": "Clerics of Tunare",
+            "up": true
+          },
+          {
+            "amount": 1,
+            "faction": "Soldiers of Tunare",
+            "up": true
+          },
+          {
+            "amount": -1,
+            "faction": "Crushbone Orcs",
+            "up": false
+          }
+        ],
         "gives": [
           {
             "item": "Small Lantern"
           }
         ],
-        "id": "894c9d8a",
+        "id": "9ca1e919",
         "kind": "give",
+        "note": "about ~10% chance to get the heart per lantern",
         "npc": "Jyle Windshot",
         "optional": true,
         "order": 2,
@@ -77,7 +106,7 @@
         "receives": [
           "A Wooden Heart"
         ],
-        "text": "Or hand Small Lanterns to Jyle Windshot until he gives A Wooden Heart (about 10% per lantern)",
+        "text": "Hand Small Lanterns to Jyle Windshot",
         "zone": "West Freeport"
       },
       {
@@ -95,7 +124,7 @@
         "zone": "Ak'Anon"
       },
       {
-        "id": "65371e1d",
+        "id": "167e9503",
         "kind": "buy",
         "needs": [
           {
@@ -106,12 +135,20 @@
         "npc": "Ping Fuzzlecutter",
         "order": 4,
         "part": "Obtain Tattered Toupee",
-        "text": "Buy 10 Fuzzlecutter Formula 5000 from Ping Fuzzlecutter outside the west gate of Freeport",
-        "zone": "West Freeport"
+        "text": "Buy 10 Fuzzlecutter Formula 5000 from Ping Fuzzlecutter"
       },
       {
         "id": "be4e9b74",
         "kind": "craft",
+        "needs": [
+          {
+            "count": 10,
+            "item": "Fuzzlecutter Formula 5000"
+          },
+          {
+            "item": "Crate for Tonics"
+          }
+        ],
         "order": 5,
         "part": "Obtain Tattered Toupee",
         "receives": [
@@ -120,6 +157,33 @@
         "text": "Obtain 10x Fuzzlecutter Formula 5000 and combine in Crate (to yield Crate of Tonic)"
       },
       {
+        "factions": [
+          {
+            "amount": 5,
+            "faction": "Gem Choppers",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "Merchants of Ak'Anon",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "King Ak'Anon",
+            "up": true
+          },
+          {
+            "amount": -1,
+            "faction": "Dark Reflection",
+            "up": false
+          },
+          {
+            "amount": -1,
+            "faction": "Clan Grikbar",
+            "up": false
+          }
+        ],
         "gives": [
           {
             "item": "Crate of Tonic"
@@ -166,6 +230,28 @@
         "zone": "Kedge Keep"
       },
       {
+        "factions": [
+          {
+            "amount": 5,
+            "faction": "Coalition of Tradefolk",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "Knights of Truth",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "Merchants of Qeynos",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "Coalition of Underground Tradefolk",
+            "up": true
+          }
+        ],
         "gives": [
           {
             "item": "Tattered Toupee"
@@ -190,6 +276,33 @@
         "zone": "West Freeport"
       },
       {
+        "factions": [
+          {
+            "amount": 10,
+            "faction": "Gem Choppers",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "Merchants of Ak'Anon",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "King Ak'Anon",
+            "up": true
+          },
+          {
+            "amount": -2,
+            "faction": "Dark Reflection",
+            "up": false
+          },
+          {
+            "amount": -1,
+            "faction": "Clan Grikbar",
+            "up": false
+          }
+        ],
         "gives": [
           {
             "item": "Mane Attraction"
@@ -207,6 +320,13 @@
         "zone": "Ak'Anon"
       },
       {
+        "factions": [
+          {
+            "amount": 10,
+            "faction": "Faerie",
+            "up": true
+          }
+        ],
         "gives": [
           {
             "item": "A Glimmering Fairie Wing"
@@ -224,7 +344,28 @@
         "zone": "Lesser Faydark"
       },
       {
-        "coin": "3000 gold",
+        "coin": "3000 gold pieces",
+        "factions": [
+          {
+            "amount": 25,
+            "faction": "Keepers of the Art",
+            "up": true
+          },
+          {
+            "amount": 6,
+            "faction": "King Tearis Thex",
+            "up": true
+          },
+          {
+            "faction": "Faydarks Champions",
+            "up": true
+          },
+          {
+            "amount": -6,
+            "faction": "The Dead",
+            "up": false
+          }
+        ],
         "gives": [
           {
             "item": "Pouch of Gold Dust"
@@ -250,19 +391,404 @@
     ]
   },
   "page": "Rain Caller Quest",
-  "pageRev": 176685,
+  "pageRev": 216237,
   "pageid": 15242,
+  "reading": {
+    "factionGates": [],
+    "handIns": [
+      {
+        "item": "Small Lantern"
+      },
+      {
+        "item": "Crate of Tonic"
+      },
+      {
+        "item": "Tattered Toupee"
+      },
+      {
+        "count": 2,
+        "item": "Clump of Gorilla Hair"
+      },
+      {
+        "item": "Lock of Hair"
+      },
+      {
+        "item": "Mane Attraction"
+      },
+      {
+        "item": "A Glimmering Fairie Wing"
+      },
+      {
+        "item": "Pouch of Gold Dust"
+      },
+      {
+        "item": "A Wooden Heart"
+      },
+      {
+        "item": "Trueshot Longbow"
+      }
+    ],
+    "page": "Rain Caller Quest",
+    "pageRev": 216237,
+    "prereqQuests": [],
+    "problems": [
+      "The checklist offers 'Loot from either a treant'; the Treant Heart section says rangers shouldn't kill treants, so that isn't really an option. Read as the plain kill step, with Jyle Windshot as the optional OR.",
+      "The Lock of Hair step links [[Golden_Haired_Mermaid|A Golden Haired Mermaid]]; the infobox and the mermaid's own line link [[a golden haired mermaid]].",
+      "The Rain Caller reward line reads 'reward you with The .': the reward's name is missing. The step takes Rain Caller from the checklist.",
+      "The Kinool reward receipt for Faydarks Champions reads 'adjusted by 6?': the amount is unclear, so it is left out.",
+      "The Sanfyrd steps write the zone 'Akanon' while the checklist writes 'Ak'Anon'; the Ping shop trip says 'Freeport' while Ping's repair says 'West Freeport'."
+    ],
+    "steps": [
+      {
+        "kind": "get",
+        "needs": [
+          {
+            "item": "Trueshot Longbow"
+          }
+        ],
+        "part": "Checklist",
+        "text": "Obtain Trueshot Longbow through prerequisite quests"
+      },
+      {
+        "kind": "kill",
+        "npc": "a treant",
+        "part": "Obtain A Wooden Heart",
+        "receives": [
+          "A Wooden Heart"
+        ],
+        "text": "Loot from a treant",
+        "zone": "Karanas"
+      },
+      {
+        "factions": [
+          {
+            "amount": 1,
+            "faction": "Faydarks Champions",
+            "up": true
+          },
+          {
+            "amount": 1,
+            "faction": "King Tearis Thex",
+            "up": true
+          },
+          {
+            "amount": 1,
+            "faction": "Clerics of Tunare",
+            "up": true
+          },
+          {
+            "amount": 1,
+            "faction": "Soldiers of Tunare",
+            "up": true
+          },
+          {
+            "amount": -1,
+            "faction": "Crushbone Orcs",
+            "up": false
+          }
+        ],
+        "gives": [
+          {
+            "item": "Small Lantern"
+          }
+        ],
+        "kind": "give",
+        "note": "about ~10% chance to get the heart per lantern",
+        "npc": "Jyle Windshot",
+        "optional": true,
+        "part": "Obtain A Wooden Heart",
+        "receives": [
+          "A Wooden Heart"
+        ],
+        "text": "Hand Small Lanterns to Jyle Windshot",
+        "zone": "West Freeport"
+      },
+      {
+        "kind": "get",
+        "needs": [
+          {
+            "item": "Crate for Tonics"
+          }
+        ],
+        "note": "a 10-slot SMALL container",
+        "npc": "Sanfyrd Featherhead",
+        "part": "Obtain Tattered Toupee",
+        "text": "Obtain Crate for Tonics from Sanfyrd Featherhead",
+        "zone": "Ak'Anon"
+      },
+      {
+        "kind": "buy",
+        "needs": [
+          {
+            "count": 10,
+            "item": "Fuzzlecutter Formula 5000"
+          }
+        ],
+        "note": "Ping Fuzzlecutter is a gnome merchant located outside the west gate",
+        "npc": "Ping Fuzzlecutter",
+        "part": "Obtain Tattered Toupee",
+        "text": "Buy 10 Fuzzlecutter Formula 5000 from Ping Fuzzlecutter",
+        "zone": "Freeport"
+      },
+      {
+        "kind": "craft",
+        "needs": [
+          {
+            "count": 10,
+            "item": "Fuzzlecutter Formula 5000"
+          },
+          {
+            "item": "Crate for Tonics"
+          }
+        ],
+        "part": "Obtain Tattered Toupee",
+        "receives": [
+          "Crate of Tonic"
+        ],
+        "text": "Combine 10 Fuzzlecutter Formula 5000 in the Crate"
+      },
+      {
+        "factions": [
+          {
+            "amount": 5,
+            "faction": "Gem Choppers",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "Merchants of Ak'Anon",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "King Ak'Anon",
+            "up": true
+          },
+          {
+            "amount": -1,
+            "faction": "Dark Reflection",
+            "up": false
+          },
+          {
+            "amount": -1,
+            "faction": "Clan Grikbar",
+            "up": false
+          }
+        ],
+        "gives": [
+          {
+            "item": "Crate of Tonic"
+          }
+        ],
+        "kind": "give",
+        "npc": "Sanfyrd Featherhead",
+        "part": "Obtain Tattered Toupee",
+        "receives": [
+          "Tattered Toupee"
+        ],
+        "text": "Turn in Tonic Crate to Sanfyrd",
+        "zone": "Akanon"
+      },
+      {
+        "kind": "get",
+        "needs": [
+          {
+            "count": 2,
+            "item": "Clump of Gorilla Hair"
+          }
+        ],
+        "npc": "A Hulking Gorilla",
+        "part": "Obtain Pouch of Gold Dust",
+        "text": "Obtain 2x Clump of Gorilla Hair from A Hulking Gorilla",
+        "zone": "Cazic Thule"
+      },
+      {
+        "kind": "get",
+        "needs": [
+          {
+            "item": "Lock of Hair"
+          }
+        ],
+        "note": "She drops A Lock of Hair.",
+        "npc": "A Golden Haired Mermaid",
+        "part": "Obtain Pouch of Gold Dust",
+        "text": "Obtain a Lock of Hair from A Golden Haired Mermaid",
+        "zone": "Kedge Keep"
+      },
+      {
+        "factions": [
+          {
+            "amount": 5,
+            "faction": "Coalition of Tradefolk",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "Knights of Truth",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "Merchants of Qeynos",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "Coalition of Underground Tradefolk",
+            "up": true
+          }
+        ],
+        "gives": [
+          {
+            "item": "Tattered Toupee"
+          },
+          {
+            "count": 2,
+            "item": "Clump of Gorilla Hair"
+          },
+          {
+            "item": "Lock of Hair"
+          }
+        ],
+        "kind": "give",
+        "npc": "Ping Fuzzlecutter",
+        "part": "Obtain Pouch of Gold Dust",
+        "receives": [
+          "Mane Attraction"
+        ],
+        "text": "Turn in Toupee, Gorilla Hairs and a Mermaid Lock to Ping Fuzzlecutter",
+        "zone": "West Freeport"
+      },
+      {
+        "factions": [
+          {
+            "amount": 10,
+            "faction": "Gem Choppers",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "Merchants of Ak'Anon",
+            "up": true
+          },
+          {
+            "amount": 5,
+            "faction": "King Ak'Anon",
+            "up": true
+          },
+          {
+            "amount": -2,
+            "faction": "Dark Reflection",
+            "up": false
+          },
+          {
+            "amount": -1,
+            "faction": "Clan Grikbar",
+            "up": false
+          }
+        ],
+        "gives": [
+          {
+            "item": "Mane Attraction"
+          }
+        ],
+        "kind": "give",
+        "npc": "Sanfyrd Featherhead",
+        "part": "Obtain Pouch of Gold Dust",
+        "receives": [
+          "A Glimmering Fairie Wing"
+        ],
+        "text": "Turn in Mane to Sanfyrd",
+        "zone": "Akanon"
+      },
+      {
+        "factions": [
+          {
+            "amount": 10,
+            "faction": "Faerie",
+            "up": true
+          }
+        ],
+        "gives": [
+          {
+            "item": "A Glimmering Fairie Wing"
+          }
+        ],
+        "kind": "give",
+        "note": "Cast Superior Camouflage to invis yourself, stand behind Princess Joleena. Sneak.",
+        "npc": "Princess Joleena",
+        "part": "Obtain Pouch of Gold Dust",
+        "receives": [
+          "Pouch of Gold Dust"
+        ],
+        "text": "Turn in Glimmering Wing to Princess Joleena",
+        "zone": "Lesser Faydark"
+      },
+      {
+        "coin": "3000 gold pieces",
+        "factions": [
+          {
+            "amount": 25,
+            "faction": "Keepers of the Art",
+            "up": true
+          },
+          {
+            "amount": 6,
+            "faction": "King Tearis Thex",
+            "up": true
+          },
+          {
+            "faction": "Faydarks Champions",
+            "up": true
+          },
+          {
+            "amount": -6,
+            "faction": "The Dead",
+            "up": false
+          }
+        ],
+        "gives": [
+          {
+            "item": "Pouch of Gold Dust"
+          },
+          {
+            "item": "A Wooden Heart"
+          },
+          {
+            "item": "Trueshot Longbow"
+          }
+        ],
+        "kind": "give",
+        "npc": "Kinool Goldsinger",
+        "part": "The Kinool Reward",
+        "receives": [
+          "Rain Caller"
+        ],
+        "text": "Turn in Gold Dust, Wooden Heart, Trueshot Longbow, and 3000 gold pieces to Kinool Goldsinger",
+        "zone": "South Felwithe"
+      }
+    ],
+    "wikiFix": "Link the mermaid as [[A Golden Haired Mermaid]] everywhere, and write the reward's name in place of 'The .' in the Rain Caller line."
+  },
   "reason": "prose",
-  "reviewedAt": "2026-12-02",
+  "reviewedAt": "2026-12-21",
+  "ruled": [
+    "steps: step \"Turn in Gold Dust, Wooden Heart, Trueshot Longbow,\": coin 3000 gold pieces against the rules' 3000 gold"
+  ],
   "rulesHash": "23ecc2c2ed77",
   "signals": [
     "proseSteps",
-    "unaccountedItems"
+    "unaccountedItems",
+    "getNeverHandedIn",
+    "pageChanged"
   ],
   "validation": {
     "ok": true,
-    "unmatched": []
+    "unmatched": [],
+    "unresolved": [
+      "zone \"Karanas\": not in our data"
+    ]
   },
   "verdict": "override",
-  "wikiFix": "Add checklist lines: Buy 10x [[Fuzzlecutter Formula 5000]] from [[Ping Fuzzlecutter]]; add [[Lock of Hair]] to the turn-in to Ping Fuzzlecutter; make the [[Jyle Windshot]] lantern route a Give line (give [[Small Lantern]] to receive [[A Wooden Heart]])."
+  "wikiFix": "Write the Rain Caller reward name in 'I now reward you with The .'; replace 'adjusted by 6?' with 'adjusted by 6.'; add the Lock of Hair and the Ping purchase to the Checklist; link the mermaid as [[A Golden Haired Mermaid]] everywhere."
 }

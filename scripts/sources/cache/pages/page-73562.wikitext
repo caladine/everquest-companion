@@ -576,11 +576,11 @@ These are required or useful components, but they are not ordinary mob-farming t
 
 * '''Shadow Knight — [[Innoruuk's Curse]] | Dark Shroud'''
 ** Kill a [[mimic]] in the bank area.
-** Loot [[Cell Key]].
-*** Trigger and kill [[Kyrenna]].
+*** Loot [[Cell Key]].
+** Trigger and kill [[Kyrenna]].
 *** Loot [[Blood of Kyrenna]] and [[Heart of Kyrenna]].
-**** Kill the [[Mummy of Glohnor]].
-**** Loot [[Head of Glohnor]] and [[Glohnor wrappings]].
+** Kill the [[Mummy of Glohnor]].
+*** Loot [[Head of Glohnor]] and [[Glohnor wrappings]].
 
 * '''Shaman — [[Spear of Fate]]'''
 ** Retrieve the ground-spawned [[Icon of the High Scale]] in [[City of Mist]].

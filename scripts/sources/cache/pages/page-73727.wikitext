@@ -13,7 +13,7 @@ Tomar's Terrorfields is a zone in EverQuest Legends which was previously known a
 |Drachnid, Drixie, Drolvarg, Froglok, Giants, Lamprey
 |-
 ! ''' Notable NPCs: '''
-|[[Nadia Starfeast]], [[Packleader Tomar]], [[Red Eye Jack]], 
+|[[Nadia Starfeast]], [[Packleader Tomar]], [[Red Eye Jack]], [[Foloal Stormforest]]
 |-
 ! ''' Common Loot: '''
 | @@COMMON_LOOT@@
@@ -22,7 +22,7 @@ Tomar's Terrorfields is a zone in EverQuest Legends which was previously known a
 | @@UNIQUE_ITEMS@@
 |-
 ! ''' Related Quests: '''
-|[[Sebilis and Veeshan%27s Peak Key Quest]], [[Enchanter Epic Quest]]
+|[[Sebilis and Veeshan%27s Peak Key Quest]], [[Enchanter Epic Quest]], [[Druid Epic Quest]], [[Ranger Epic Quest]] 
 |-
 ! ''' Adjacent Zones: '''
 |[[Lake of Ill Omen]], [[Swamp of No Hope]], [[Dreadlands]]

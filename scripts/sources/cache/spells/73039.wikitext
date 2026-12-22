@@ -19,7 +19,6 @@ No eligible class
 <li>{{:The Unbreakable Word}}</li>
 <li>{{:Obulus Death Shroud}}</li>
 <li>{{:Thurible of Efficacy}}</li>
-<li>{{:Dustscryer's Crystal Ball}}</li>
 </ul>
 
 | slots =

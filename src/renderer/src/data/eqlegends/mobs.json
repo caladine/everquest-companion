@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-20T20:35:54.237Z",
+  "scrapedAt": "2026-12-21T22:21:28.419Z",
   "source": "eqlwiki.com — Category:NPCs/Named Mobs/Merchants/Raid Encounters ∪ embeddedin Template:Namedmobpage/MerchantPage, filtered to pages opening a mob template + recentchanges delta (scripts/scrape-delta.mts)",
   "mobs": [
     {
@@ -12841,7 +12841,7 @@
       "name": "a drachnid silkspinner",
       "level": "27",
       "zones": [
-        "Firiona Vie"
+        "Tomar's Terrorfields"
       ],
       "drops": [
         "Drachnid Leg Tip",
@@ -12884,7 +12884,7 @@
       "name": "a drachnid silkstrander",
       "level": "33",
       "zones": [
-        "Firiona Vie"
+        "Tomar's Terrorfields"
       ],
       "drops": [
         "Drachnid Leg Tip",
@@ -12948,7 +12948,7 @@
       "name": "a drachnid weblurker",
       "level": "29",
       "zones": [
-        "Firiona Vie"
+        "Tomar's Terrorfields"
       ],
       "drops": [
         "Spider Silk",
@@ -13071,7 +13071,7 @@
       "name": "a drachnid webstrander",
       "level": "31",
       "zones": [
-        "Firiona Vie",
+        "Tomar's Terrorfields",
         "Dreadlands"
       ],
       "drops": [
@@ -15244,6 +15244,7 @@
       "page": "A failed experiment",
       "eraTag": "Classic",
       "name": "a failed experiment",
+      "level": "13-14",
       "zones": [
         "New Sebilis Expedition"
       ],
@@ -28736,6 +28737,10 @@
         {
           "ns": 2928,
           "ew": -26
+        },
+        {
+          "ns": 2289,
+          "ew": -140
         }
       ],
       "outOfEra": true,
@@ -55650,6 +55655,28 @@
       "class": "Warrior"
     },
     {
+      "page": "A Shai`din Savant",
+      "eraTag": "Kunark",
+      "name": "A Shai`din Savant",
+      "level": "?",
+      "zones": [
+        "Chardok"
+      ],
+      "loc": [
+        {
+          "ns": -825.19,
+          "ew": 1072.49,
+          "z": -178
+        }
+      ],
+      "outOfEra": true,
+      "image": "?",
+      "commonDrops": [
+        "Crystallized Sulfur"
+      ],
+      "noImage": true
+    },
+    {
       "page": "A Shai`din Soldier",
       "eraTag": "Kunark",
       "name": "a Shai`din Soldier",
@@ -65860,6 +65887,7 @@
       "page": "A Vitrified Skeleton",
       "eraTag": "Classic",
       "name": "A Vitrified Skeleton",
+      "level": "14-15",
       "zones": [
         "New Sebilis Expedition"
       ],
@@ -68001,10 +68029,12 @@
         {
           "ns": -1475,
           "ew": 1396
+        },
+        {
+          "ns": -903,
+          "ew": 1134,
+          "z": 6
         }
-      ],
-      "otherNames": [
-        "Young Ronin"
       ],
       "factions": [
         "Dervish Cutthroats"
@@ -68015,6 +68045,9 @@
       "image": "npc_a_young_ronin.png",
       "relatedQuests": [
         "Monk Shackle Quests"
+      ],
+      "otherNames": [
+        "Young Ronin"
       ],
       "noImage": true,
       "class": "Monk"
@@ -68676,6 +68709,7 @@
       "page": "Abomination of Ro",
       "eraTag": "Classic",
       "name": "Abomination of Ro",
+      "level": "15-16",
       "zones": [
         "New Sebilis Expedition"
       ],
@@ -77204,7 +77238,6 @@
       "relatedQuests": [
         "Wizard Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -100755,14 +100788,9 @@
         "Thickened Nectar",
         "Whitened Treant Fists",
         "Bracelet of Exertion",
-        "Bixie Sword Blade",
         "Acidic Venom",
-        "Box of Winds",
-        "Large Diamond",
         "Ganoric Poison",
-        "Silken Wrap",
         "Glowing Sapphire",
-        "Wind Tablet",
         "Dull Dragon Scale"
       ],
       "loc": [
@@ -102293,17 +102321,6 @@
         }
       ],
       "merchant": true,
-      "factions": [
-        "Merchants of Qeynos"
-      ],
-      "factionAmounts": [
-        "-30"
-      ],
-      "image": "npc_captain_rohand.png",
-      "relatedQuests": [
-        "Rohand's Brandy",
-        "Taxes"
-      ],
       "sells": [
         "Dagger",
         "Fish Wine",
@@ -102314,6 +102331,17 @@
         "Large Bag",
         "Short Ale",
         "Keg of Vox Tail Ale"
+      ],
+      "factions": [
+        "Merchants of Qeynos"
+      ],
+      "factionAmounts": [
+        "-30"
+      ],
+      "image": "npc_captain_rohand.png",
+      "relatedQuests": [
+        "Rohand's Brandy",
+        "Taxes"
       ],
       "class": "Merchant"
     },
@@ -107768,7 +107796,6 @@
       "relatedQuests": [
         "Enchanter Epic Quest"
       ],
-      "noImage": true,
       "class": "Enchanter"
     },
     {
@@ -119071,6 +119098,17 @@
       "class": "Merchant"
     },
     {
+      "page": "Dieam",
+      "eraTag": "Classic",
+      "name": "Dieam",
+      "level": "50",
+      "zones": [
+        "New Sebilis Expedition"
+      ],
+      "image": "npc_dieam.png",
+      "noImage": true
+    },
+    {
       "page": "Digetha Chogaller",
       "eraTag": "Classic",
       "name": "Digetha Chogaller",
@@ -119706,6 +119744,19 @@
         "Ridossan's Spirit"
       ],
       "class": "Monk"
+    },
+    {
+      "page": "Disease-Ridden Gorilla",
+      "eraTag": "Kunark",
+      "name": "Disease-Ridden Gorilla",
+      "zones": [
+        "Emerald Jungle"
+      ],
+      "drops": [
+        "Decaying Liver"
+      ],
+      "outOfEra": true,
+      "image": "npc_disease-ridden_gorilla.png"
     },
     {
       "page": "Diseased female rat",
@@ -122220,6 +122271,60 @@
       ],
       "noImage": true,
       "class": "GM Enchanter"
+    },
+    {
+      "page": "Draz Nurakk",
+      "eraTag": "Kunark",
+      "name": "Draz Nurakk",
+      "level": "55",
+      "zones": [
+        "Kaesora"
+      ],
+      "drops": [
+        "Draz Nurakk's Head",
+        "Heart of Draz Nurakk",
+        "Dark Animist's Tunic",
+        "Dark Animist's Greaves",
+        "Dark Animist's Bracer",
+        "Dark Animist's Gloves",
+        "Elf Bone Snout Ring"
+      ],
+      "loc": [
+        {
+          "ns": 53,
+          "ew": -660,
+          "z": -108
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_draz_nurakk.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ]
+    },
+    {
+      "page": "Draz Nurakk`s Image",
+      "eraTag": "Kunark",
+      "name": "Draz Nurakk`s Image",
+      "level": "53",
+      "zones": [
+        "Timorous Deep"
+      ],
+      "drops": [
+        "Shards of Broken Glass"
+      ],
+      "loc": [
+        {
+          "ns": -9203,
+          "ew": 1982,
+          "z": 11
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_draz_nurakks_image.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ]
     },
     {
       "page": "Draze Slashyn",
@@ -131973,6 +132078,7 @@
       "page": "Flaming Wraith",
       "eraTag": "Classic",
       "name": "Flaming Wraith",
+      "level": "14-15",
       "zones": [
         "New Sebilis Expedition"
       ],
@@ -138204,7 +138310,7 @@
         }
       ],
       "factions": [
-        "Fairie"
+        "Faerie"
       ],
       "factionAmounts": [
         "-100"
@@ -165722,6 +165828,10 @@
       "zones": [
         "Swamp of No Hope"
       ],
+      "drops": [
+        "Swamp Leather Shoulderpads",
+        "Swamp Leather Skullcap"
+      ],
       "outOfEra": true,
       "image": "Heartblood_Fern.png",
       "noImage": true,
@@ -166652,7 +166762,7 @@
       "page": "Hierophant Dexl",
       "eraTag": "Kunark",
       "name": "Hierophant Dexl",
-      "level": "61",
+      "level": "70",
       "zones": [
         "East Cabilis"
       ],
@@ -166672,6 +166782,31 @@
         "-30"
       ],
       "image": "npc_hierophant_dexl.png",
+      "relatedQuests": [
+        "Shaman Skull Quests"
+      ],
+      "class": "GM Shaman"
+    },
+    {
+      "page": "Hierophant Granix",
+      "eraTag": "Kunark",
+      "name": "Hierophant Granix",
+      "level": "70",
+      "zones": [
+        "Cabilis"
+      ],
+      "drops": [
+        "None"
+      ],
+      "loc": [
+        {
+          "ns": 782,
+          "ew": -195,
+          "z": 19
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_hierophant_granix.png",
       "relatedQuests": [
         "Shaman Skull Quests"
       ],
@@ -170244,7 +170379,6 @@
       "relatedQuests": [
         "Enchanter Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -178490,6 +178624,31 @@
       ],
       "noImage": true,
       "class": "Merchant"
+    },
+    {
+      "page": "Kaggy Krup",
+      "eraTag": "Kunark",
+      "name": "Kaggy Krup",
+      "level": "55",
+      "zones": [
+        "Swamp of No Hope"
+      ],
+      "drops": [
+        "Glowing Kunzar Amulet"
+      ],
+      "loc": [
+        {
+          "ns": -780,
+          "ew": -1250,
+          "z": 29
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_kaggy_krup.png",
+      "relatedQuests": [
+        "Shaman Skull Quests"
+      ],
+      "class": "Rogue"
     },
     {
       "page": "Kaglari",
@@ -187984,7 +188143,6 @@
         "Kwinn's Quest",
         "Monk Shackle Quests"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -215722,6 +215880,31 @@
       "class": "Wizard"
     },
     {
+      "page": "Oracle Vauris",
+      "eraTag": "Kunark",
+      "name": "Oracle Vauris",
+      "level": "61",
+      "zones": [
+        "Field of Bone"
+      ],
+      "drops": [
+        "None"
+      ],
+      "loc": [
+        {
+          "ns": -1380,
+          "ew": -365,
+          "z": -53
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_oracle_vauris.png",
+      "relatedQuests": [
+        "Shaman Skull Quests"
+      ],
+      "class": "GM Shaman"
+    },
+    {
       "page": "Oracle Weldom",
       "eraTag": "Velious",
       "name": "Oracle Weldom",
@@ -227257,6 +227440,18 @@
       "class": "GM Druid"
     },
     {
+      "page": "Reeking Skunk",
+      "eraTag": "Classic",
+      "name": "Reeking Skunk",
+      "zones": [
+        "Toxxulia Forest"
+      ],
+      "drops": [
+        "Scent Gland"
+      ],
+      "image": "npc_reeking_skunk.png"
+    },
+    {
       "page": "Reff Truewood",
       "name": "Reff Truewood",
       "level": "40",
@@ -233614,6 +233809,138 @@
       "class": "Warrior"
     },
     {
+      "page": "Scout Noglak",
+      "eraTag": "Kunark",
+      "name": "Scout Noglak",
+      "level": "15",
+      "zones": [
+        "The Feerrott"
+      ],
+      "loc": [
+        {
+          "ns": 383,
+          "ew": -2453,
+          "z": -32
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_scout_noglak.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ],
+      "class": "Beastlord"
+    },
+    {
+      "page": "Scout ODyer",
+      "eraTag": "Kunark",
+      "name": "Scout ODyer",
+      "level": "15",
+      "zones": [
+        "Swamp of No Hope"
+      ],
+      "loc": [
+        {
+          "ns": -3641,
+          "ew": 2310,
+          "z": 40
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_scout_odyer.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ],
+      "class": "Beastlord"
+    },
+    {
+      "page": "Scout Rauntiq",
+      "eraTag": "Kunark",
+      "name": "Scout Rauntiq",
+      "level": "15",
+      "zones": [
+        "Lesser Faydark"
+      ],
+      "loc": [
+        {
+          "ns": 197,
+          "ew": -1889,
+          "z": -51
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_scout_rauntiq.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ],
+      "class": "Beastlord"
+    },
+    {
+      "page": "Scout Saoirse",
+      "eraTag": "Kunark",
+      "name": "Scout Saoirse",
+      "level": "15",
+      "zones": [
+        "Permafrost"
+      ],
+      "loc": [
+        {
+          "ns": -221,
+          "ew": -10,
+          "z": 5
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_scout_saoirse.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ],
+      "class": "Beastlord"
+    },
+    {
+      "page": "Scout Shmoj",
+      "eraTag": "Kunark",
+      "name": "Scout Shmoj",
+      "level": "15",
+      "zones": [
+        "Timorous Deep"
+      ],
+      "loc": [
+        {
+          "ns": -8963,
+          "ew": 2957,
+          "z": 257
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_scout_shmoj.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ],
+      "class": "Beastlord"
+    },
+    {
+      "page": "Scout Skogsra",
+      "eraTag": "Kunark",
+      "name": "Scout Skogsra",
+      "level": "15",
+      "zones": [
+        "Stonebrunt Mountains"
+      ],
+      "loc": [
+        {
+          "ns": 3642,
+          "ew": -3532,
+          "z": 1308
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_scout_skogsra.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ],
+      "class": "Beastlord"
+    },
+    {
       "page": "Scout Tallstump",
       "eraTag": "Kunark",
       "name": "Scout Tallstump",
@@ -233713,6 +234040,28 @@
       ],
       "outOfEra": true,
       "image": "npc_scout_vyrak.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ],
+      "class": "Beastlord"
+    },
+    {
+      "page": "Scout Zydox",
+      "eraTag": "Kunark",
+      "name": "Scout Zydox",
+      "level": "15",
+      "zones": [
+        "Kaesora"
+      ],
+      "loc": [
+        {
+          "ns": 14,
+          "ew": -612,
+          "z": -108
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_scout_zydox.png",
       "relatedQuests": [
         "Beastlord Epic Quest"
       ],
@@ -250291,6 +250640,7 @@
       "page": "Spirit of Dessication",
       "eraTag": "Classic",
       "name": "Spirit of Dessication",
+      "level": "14",
       "zones": [
         "New Sebilis Expedition"
       ],
@@ -258630,7 +258980,6 @@
       "otherNames": [
         "Ghost of Kindle"
       ],
-      "noImage": true,
       "class": "Cleric"
     },
     {
@@ -259221,6 +259570,22 @@
       "class": "Shadow Knight"
     },
     {
+      "page": "The Icebound Spirit",
+      "eraTag": "Kunark",
+      "name": "The Icebound Spirit",
+      "zones": [
+        "Permafrost"
+      ],
+      "drops": [
+        "Totem of the Ice Bear"
+      ],
+      "outOfEra": true,
+      "image": "npc_the_icebound_spirit.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ]
+    },
+    {
       "page": "The Ishva Mal",
       "name": "The Ishva Mal",
       "level": "40",
@@ -259681,6 +260046,121 @@
       "class": "Warrior"
     },
     {
+      "page": "The Spirit of Decay",
+      "eraTag": "Kunark",
+      "name": "The Spirit of Decay",
+      "zones": [
+        "The Feerrott"
+      ],
+      "drops": [
+        "Totem of the Spider"
+      ],
+      "loc": [
+        {
+          "ns": 1066,
+          "ew": -2709,
+          "z": -4
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_the_spirit_of_decay.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ]
+    },
+    {
+      "page": "The Spirit of Malevolence",
+      "eraTag": "Kunark",
+      "name": "The Spirit of Malevolence",
+      "zones": [
+        "Lesser Faydark"
+      ],
+      "drops": [
+        "Totem of the Wolf"
+      ],
+      "loc": [
+        {
+          "ns": -267,
+          "ew": -1649,
+          "z": 4
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_the_spirit_of_malevolence.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ]
+    },
+    {
+      "page": "The Spirit of Rage",
+      "eraTag": "Kunark",
+      "name": "The Spirit of Rage",
+      "zones": [
+        "Emerald Jungle"
+      ],
+      "drops": [
+        "Totem of the Gorilla"
+      ],
+      "loc": [
+        {
+          "ns": -688,
+          "ew": 4065,
+          "z": -53
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_the_spirit_of_rage.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ]
+    },
+    {
+      "page": "The Spirit of Sorrow",
+      "eraTag": "Kunark",
+      "name": "The Spirit of Sorrow",
+      "zones": [
+        "Swamp of No Hope"
+      ],
+      "drops": [
+        "Totem of the Alligator"
+      ],
+      "loc": [
+        {
+          "ns": -2900,
+          "ew": 2187,
+          "z": -11
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_the_spirit_of_sorrow.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ]
+    },
+    {
+      "page": "The Spirit of Torment",
+      "eraTag": "Kunark",
+      "name": "The Spirit of Torment",
+      "zones": [
+        "Stonebrunt Mountains"
+      ],
+      "drops": [
+        "Totem of the Watcher"
+      ],
+      "loc": [
+        {
+          "ns": 4167,
+          "ew": -3367,
+          "z": 2015
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_the_spirit_of_torment.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ]
+    },
+    {
       "page": "The Spiroc Guardian",
       "name": "The Spiroc Guardian",
       "level": "60",
@@ -259983,7 +260463,6 @@
       "relatedQuests": [
         "Enchanter Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -282485,6 +282964,27 @@
       "class": "Warrior"
     },
     {
+      "page": "Weapons Master Paqas",
+      "eraTag": "Kunark",
+      "name": "Weapons Master Paqas",
+      "level": "50",
+      "zones": [
+        "Butcherblock Mountains"
+      ],
+      "loc": [
+        {
+          "ns": -1163,
+          "ew": -1955,
+          "z": 3
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_weapons_master_paqas.png",
+      "relatedQuests": [
+        "Beastlord Epic Quest"
+      ]
+    },
+    {
       "page": "Weaponsmith Grugl",
       "eraTag": "Kunark",
       "name": "Weaponsmith Grugl",
@@ -284419,6 +284919,9 @@
       ],
       "outOfEra": true,
       "image": "?",
+      "commonDrops": [
+        "Wurm Scale"
+      ],
       "noImage": true
     },
     {
