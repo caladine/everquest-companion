@@ -4,7 +4,9 @@
 // (engine/crates/fold/tests/heal_procs.rs folds that log and pins the split itself).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CASTS_ONLY, healClickCount, healProcCount, healingShown, isClickLane, isProcLane, withHealingShown, type HealShown } from '../src/shared/healProcs'
+import { CASTS_ONLY, healClickCount, healProcCount, healingShown, isClickLane, isProcLane, overlayHealShown, withHealingShown, type HealShown } from '../src/shared/healProcs'
+import { applyHealMeterKnobs } from '../src/main/storeSkyQuestsKnob'
+import type { OverlayConfig } from '../src/shared/types'
 import { healPanel, healerTitle, laneKey, laneOriginTag, spellTitle } from '../src/renderer/src/features/combat/healRows'
 import type { HealSourceView, HealSpellView, HealingView } from '../src/shared/combat'
 
@@ -192,4 +194,31 @@ test('a click lane says what a click is and which chip counts it', () => {
   assert.equal(laneOriginTag(click), 'click')
   assert.match(spellTitle(click), /^Healing \(click\)/)
   assert.match(spellTitle(click), /\+ Clicks/)
+})
+
+// The heal overlay's own chips (owner, 2026-12-22: "I suppose?"): kept in its saved config, the Combat tab's choice
+// until pressed.
+test('the heal overlay counts in what it pressed, and the Combat tab\'s choice where it has not', () => {
+  const tab: HealShown = { procs: true, clicks: false }
+  assert.deepEqual(overlayHealShown(null, tab), tab, 'a window not read yet follows the tab')
+  assert.deepEqual(overlayHealShown({}, tab), tab, 'nothing pressed: the tab')
+  assert.deepEqual(overlayHealShown({ healProcs: false }, tab), { procs: false, clicks: false })
+  assert.deepEqual(overlayHealShown({ healClicks: true }, tab), { procs: true, clicks: true })
+})
+
+test('the two chips are kept on the heal overlays only, and only as real booleans', () => {
+  const base: OverlayConfig = { open: true, locked: false, bgAlpha: 0.72, drill: null }
+  const fight = { ...base, healProcs: true, healClicks: false }
+  applyHealMeterKnobs('heal-fight', fight)
+  assert.deepEqual([fight.healProcs, fight.healClicks], [true, false])
+  const overall = { ...base, healClicks: true }
+  applyHealMeterKnobs('heal-overall', overall)
+  assert.equal(overall.healClicks, true)
+  assert.equal('healProcs' in overall, false, 'never pressed stays absent: the tab\'s choice')
+  const junk = { ...base, healProcs: 'yes' as unknown as boolean }
+  applyHealMeterKnobs('heal-fight', junk)
+  assert.equal('healProcs' in junk, false)
+  const stray = { ...base, healProcs: true, healClicks: true }
+  applyHealMeterKnobs('fight', stray)
+  assert.equal('healProcs' in stray || 'healClicks' in stray, false, 'the damage meter does not keep them')
 })

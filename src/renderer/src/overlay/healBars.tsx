@@ -17,8 +17,7 @@ import type { OverlayDrill } from '@shared/types'
 import type { HealSourceView, HealSpellView, MitigationView, SegmentView } from '@shared/combat'
 import type { MeterScope, RosterSnap } from '@shared/roster'
 import { scopeHealing } from '../features/combat/meterScope'
-import { useHealClicks, useHealProcs } from '../features/combat/useCombatPrefs'
-import { withHealingShown } from '../../../shared/healProcs'
+import { withHealingShown, type HealShown } from '../../../shared/healProcs'
 import { MeterCrumb, type CrumbTotal } from './meterCrumb'
 // The app's ONE `m:ss` spelling — see meterBars.tsx for why it comes from here.
 import { fmtDur } from '../features/combat/copyTable'
@@ -188,7 +187,8 @@ export function HealBars({
   roster,
   drill,
   setDrill,
-  live
+  live,
+  shown
 }: {
   seg: SegmentView | undefined
   scope: MeterScope
@@ -196,12 +196,11 @@ export function HealBars({
   drill: Drill | null
   setDrill: ((d: Drill | null) => void) | null
   live: boolean
+  /** "+ Procs" and "+ Clicks" as this window has them (HealMeter, `overlayHealShown`): cast heals
+   *  only while both are off, the crumb's rate included (shared/healProcs.ts). */
+  shown: HealShown
 }): JSX.Element {
-  // "+ Procs" and "+ Clicks" (owner, 2026-12-22): this window follows the Combat tab's chips, cast
-  // heals only while both are off, the crumb's rate included (shared/healProcs.ts).
-  const [healProcs] = useHealProcs()
-  const [healClicks] = useHealClicks()
-  const seg = raw && withHealingShown(raw, { procs: healProcs, clicks: healClicks })
+  const seg = raw && withHealingShown(raw, shown)
   // EVERY healer, ranked — no row budget (owner feedback 2026-08-05); the content pane scrolls.
   // Scoped first, through the SAME filter the Combat tab's Healing dimension uses: You keeps you
   // and your pets, Group keeps the healers the roster names, Everyone keeps them all. One filter

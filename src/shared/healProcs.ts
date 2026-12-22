@@ -27,6 +27,14 @@ export interface HealShown {
 /** Casts only: both chips off, the meter's default. */
 export const CASTS_ONLY: HealShown = { procs: false, clicks: false }
 
+/**
+ * What a heal overlay counts in: its own chips where it has pressed them (`OverlayConfig.healProcs`,
+ * `healClicks`), the Combat tab's choice where it has not (owner, 2026-12-22).
+ */
+export function overlayHealShown(cfg: { healProcs?: boolean; healClicks?: boolean } | null | undefined, tab: HealShown): HealShown {
+  return { procs: cfg?.healProcs ?? tab.procs, clicks: cfg?.healClicks ?? tab.clicks }
+}
+
 /** Is this lane a proc's? */
 export function isProcLane(s: Pick<HealSpellView, 'origin'>): boolean {
   return s.origin === 'proc'
