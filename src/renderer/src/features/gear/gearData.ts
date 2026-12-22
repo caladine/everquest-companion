@@ -51,6 +51,7 @@ import { legacyBrowseClassPins, readClassPin, readClassPins, sanitizeUpgrade, wi
 import { useRemembered } from './useAreaMemory'
 import type { ZoneShort } from '@shared/maps'
 import { gearZoneOptions } from './gearZones'
+import type { DonorChoice } from './donorPick'
 
 /**
  * The index row as the TABLE reads it: the drop trio's four arrays REQUIRED rather than optional
@@ -182,21 +183,27 @@ export function useGearIndex(): GearIndexState {
   return state
 }
 
-/** One item an Amplification's donor can be: its name and its classes (`[]` = the page stated none). */
-export interface DonorChoice {
-  name: string
-  classes: readonly string[]
+/** The stats an exaltation's bulk counts (donorPick.ts `DonorChoice.bulk`): what a donor adds that is not DMG. */
+const BULK_KEYS = ['HP', 'MP', 'END', 'AC', 'STR', 'STA', 'AGI', 'DEX', 'WIS', 'INT', 'CHA'] as const
+
+/** A row as a donor: its classes, DMG/delay for a weapon, and its stated positives' bulk. */
+function donorChoice(r: GearRow): DonorChoice {
+  const dmg = r.stats.DMG ?? 0
+  const delay = r.stats.DELAY ?? 0
+  const bulk = BULK_KEYS.reduce((sum, k) => sum + Math.max(0, r.stats[k] ?? 0), 0)
+  return { name: r.name, classes: r.classes, ...(dmg > 0 && delay > 0 ? { ratio: dmg / delay } : {}), ...(bulk > 0 ? { bulk } : {}) }
 }
 
 /**
- * The items an Amplification's donor can be picked from (itemUpgrade.ts "THE DONOR"; the upgrade slider's donor box):
- * every item the gear index knows that can be leveled up, sorted, each once (its first row's classes).
+ * The items an Amplification's donor can be picked from (itemUpgrade.ts "THE DONOR"; the upgrade slider's donor box,
+ * ranked and grouped by donorPick.ts): every item the gear index knows that can be leveled up, sorted, each once (its
+ * first row).
  */
 export function useDonors(): readonly DonorChoice[] {
   const { rows } = useGearIndex()
   return useMemo(() => {
     const byName = new Map<string, DonorChoice>()
-    for (const r of rows) if (r.notUpgradeable !== true && !byName.has(r.name)) byName.set(r.name, { name: r.name, classes: r.classes })
+    for (const r of rows) if (r.notUpgradeable !== true && !byName.has(r.name)) byName.set(r.name, donorChoice(r))
     return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name))
   }, [rows])
 }

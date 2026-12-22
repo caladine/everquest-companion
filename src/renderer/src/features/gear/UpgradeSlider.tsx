@@ -29,6 +29,8 @@
 // some way"; `donorClassFit`): on the item card, one that narrows the item's classes is dimmed with what it leaves and
 // listed after the clean ones; one that leaves none of your classes (or none) is marked so and listed last. On a
 // toolbar over every item only the last kind is marked. The Gear table's class filter is unchanged (owner to see first).
+// Opened empty it suggests (donorPick.ts: itself, then the best for your classes, then a few marked ones); each option
+// is its name over a second line saying why (review 2026-12-22, owner: "Sure let's do whatever you think").
 //
 // AND IT SAYS WHAT IT IS SIMULATING. The percent label is `percentLabel` — phase 0's own spelling
 // of the number the wiki's item slider displays (`+27.5%`) — beside the raw `Tier 2 · 3/4`, so the
@@ -38,14 +40,15 @@
 // words"): `compact` labels it "Upgrade" and moves the +11 route and the caller's `note` into one info icon's hover,
 // so the row holds the controls and the numbers only. The Gear toolbar and the item card keep the route on screen.
 
-import { useMemo, type JSX } from 'react'
-import { Autocomplete, Box, Checkbox, FormControlLabel, Slider, Stack, TextField, Typography, createFilterOptions } from '@mui/material'
+import { useMemo, useState, type HTMLAttributes, type JSX } from 'react'
+import { Autocomplete, Box, Checkbox, FormControlLabel, Slider, Stack, TextField, Typography } from '@mui/material'
 import { itemMaxTierNow } from '@shared/eraScope'
 import { AMPLIFIED_STATS_NOTE, ITEM_MERGE_MAX_TIER, PLUS11_HOW_TO, PLUS11_HOW_TO_FULL } from '@shared/itemStats'
-import { ITEM_UPGRADE_BASE, donorClassFit, isAmplified, isPlus11, percentLabel, type DonorClassFit, type ItemUpgradeState } from '@shared/itemUpgrade'
+import { ITEM_UPGRADE_BASE, isAmplified, isPlus11, percentLabel, type ItemUpgradeState } from '@shared/itemUpgrade'
 import InfoTip from '../../lib/InfoTip'
 import { useCurrentClasses } from '../profiles/ClassComboData'
 import { useDonors } from './gearData'
+import { donorDefaultList, donorGroupLabel, donorRankBy, donorSearch, donorSecondLine, fitDonors, type DonorFitted, type DonorRankBy } from './donorPick'
 
 /** The tier ticks — every whole level up to the day's cap (+10, +11 from Kunark), read at render. */
 function tierMarks(max: number): { value: number }[] {
@@ -60,62 +63,79 @@ function withBox(state: ItemUpgradeState, on: boolean, donor: string | undefined
 
 /** The donor box's hover (itemUpgrade.ts "THE DONOR"). */
 const DONOR_TITLE =
-  "Whose exaltation is in the Amplification slot. Empty: each item's own. Another item adds its numbers instead (its DMG scaled to each item's delay), narrows the classes to those both items list, and adds its click. A donor that narrows the classes is dimmed and listed after the rest, with what it leaves; one that leaves none of your classes is marked so and listed last. A worn item counts the exaltation your inventory export shows in its own slot."
+  "Whose exaltation is in the Amplification slot. Empty: each item's own. Another item adds its numbers instead (its DMG scaled to each item's delay), narrows the classes to those both items list, and adds its click. Opened empty, it suggests the item itself and the best donors for your classes, then a few that narrow the classes, marked; type to search every item. A worn item counts the exaltation your inventory export shows in its own slot."
 
-/** The donor box's list: the first matches only, so a 6,800-item list stays quick to type into. */
-const DONOR_FILTER = createFilterOptions<string>({ limit: 50 })
-
-/** Clean donors first, then those that narrow the host's classes, then those that leave none of yours (or none). */
-const FIT_ORDER: Record<DonorClassFit['fit'], number> = { clean: 0, narrows: 1, none: 2 }
+/** The list's popper: wider than the field (review 2026-12-22: 220px wrapped names 2 to 4 lines), up to a long name. */
+const DONOR_POPPER_SX = { width: 'max-content !important', minWidth: 340, maxWidth: 460 } as const
 
 /**
- * Each donor's fit to the host's classes and to yours (`donorClassFit`, owner 2026-12-22: "items you can't donate into
- * are obvious in some way"), and the names in the picker's order. `host` undefined: the toolbar, over every item.
+ * Each donor fitted to the host's classes and to yours (donorPick.ts), by name, and the rank the empty box reads.
+ * `host` undefined: the toolbar, over every item.
  */
-function useDonorFits(host: readonly string[] | undefined): { names: string[]; fits: Map<string, DonorClassFit> } {
+function useDonorFits(host: readonly string[] | undefined, hostName: string | undefined): { fitted: DonorFitted[]; byName: Map<string, DonorFitted>; by: DonorRankBy } {
   const donors = useDonors()
   const mine = useCurrentClasses()
   return useMemo(() => {
-    const fits = new Map(donors.map((d) => [d.name, donorClassFit(host, d.classes, mine)]))
-    const rank = (name: string): number => FIT_ORDER[fits.get(name)?.fit ?? 'clean']
-    const names = donors.map((d) => d.name).sort((a, b) => rank(a) - rank(b))
-    return { names, fits }
-  }, [donors, host, mine])
+    const fitted = fitDonors(donors, host, mine)
+    const byName = new Map(fitted.map((d) => [d.choice.name, d]))
+    const self = hostName === undefined ? undefined : donors.find((d) => d.name.toLowerCase() === hostName.toLowerCase())
+    return { fitted, byName, by: donorRankBy(self, host === undefined) }
+  }, [donors, host, hostName, mine])
 }
 
-/** An option's hover: the classes the donor would take away, or why it leaves none. */
-function fitTitle(fit: DonorClassFit): string {
-  const gone = fit.removed.length > 0 ? ` (takes away ${fit.removed.join(' ')})` : ''
-  return fit.fit === 'none' ? `Its classes leave ${fit.left.join(' ')}: ${fit.reason ?? ''}${gone}` : `Narrows the classes to ${fit.left.join(' ')}${gone}`
+/** One option: the name, and under it what it does to the classes and its DMG/delay (donorPick.ts `donorSecondLine`). */
+function DonorOption({ li, d }: { li: HTMLAttributes<HTMLLIElement>; d: DonorFitted | undefined }): JSX.Element {
+  const fit = d?.fit.fit ?? 'clean'
+  const second = d === undefined ? '' : donorSecondLine(d)
+  return (
+    <Box component="li" {...li} data-donor-fit={fit} sx={{ flexDirection: 'column', alignItems: 'flex-start !important' }}>
+      <Box component="span" sx={{ opacity: fit === 'clean' ? 1 : 0.6 }}>
+        {fit === 'none' && <span aria-hidden>⚠ </span>}
+        {d?.choice.name}
+      </Box>
+      {second !== '' && (
+        <Typography component="span" variant="caption" sx={{ color: fit === 'none' ? 'warning.main' : 'text.secondary', lineHeight: 1.3 }}>
+          {second}
+        </Typography>
+      )}
+    </Box>
+  )
 }
 
-/** The Amplification's donor, by item name (`ItemUpgradeState.donor`); cleared is the item's own exaltation. */
-function DonorPick({ state, onChange, testId, hostClasses }: { state: ItemUpgradeState; onChange: (next: ItemUpgradeState) => void; testId: string; hostClasses?: readonly string[] }): JSX.Element {
-  const { names, fits } = useDonorFits(hostClasses)
+/** The Donor field's width: wide enough for the picked name (review 2026-12-22: "Hammer of Exoneratio"). */
+function donorFieldWidth(name: string | undefined): number {
+  return Math.max(220, Math.min(360, 64 + (name?.length ?? 0) * 8.5))
+}
+
+/**
+ * The Amplification's donor, by item name (`ItemUpgradeState.donor`); cleared is the item's own exaltation. Opened empty
+ * it lists donorPick.ts's suggestions; typed, a search of every name. Grouped by fit, each group headed.
+ */
+function DonorPick({ state, onChange, testId, hostClasses, hostName }: { state: ItemUpgradeState; onChange: (next: ItemUpgradeState) => void; testId: string; hostClasses?: readonly string[]; hostName?: string }): JSX.Element {
+  const { fitted, byName, by } = useDonorFits(hostClasses, hostName)
+  const [input, setInput] = useState('')
+  const fresh = input.trim() === '' || input === state.donor
+  const toolbar = hostClasses === undefined
+  const names = useMemo(() => fitted.map((d) => d.choice.name), [fitted])
+  // The empty box's list (donorPick.ts); a typed search reads every name.
+  const suggested = useMemo(() => donorDefaultList(fitted, hostName, by).map((d) => d.choice.name), [fitted, hostName, by])
   return (
     <Autocomplete
       size="small"
       options={names}
-      filterOptions={DONOR_FILTER}
+      filterOptions={(_opts, { inputValue }) => (inputValue.trim() === '' || inputValue === state.donor ? suggested : donorSearch(fitted, inputValue).map((d) => d.choice.name))}
+      groupBy={(name) => donorGroupLabel(byName.get(name)?.fit.fit ?? 'clean', { fresh, toolbar, by })}
       value={state.donor ?? null}
+      inputValue={input}
+      onInputChange={(_e, v) => setInput(v)}
       onChange={(_e, name) => onChange(withBox(state, true, name ?? undefined))}
       title={DONOR_TITLE}
-      sx={{ width: 220, flexShrink: 0 }}
+      sx={{ width: donorFieldWidth(state.donor), flexShrink: 0 }}
+      slotProps={{ popper: { placement: 'bottom-start', sx: DONOR_POPPER_SX } }}
       data-testid={`${testId}-donor`}
       renderOption={(props, name) => {
-        const { key, ...rest } = props
-        const fit = fits.get(name)
-        const marked = fit !== undefined && fit.fit !== 'clean'
-        return (
-          <Box component="li" key={key} {...rest} title={marked ? fitTitle(fit) : undefined} data-donor-fit={fit?.fit ?? 'clean'}>
-            <Box component="span" sx={{ opacity: marked ? 0.55 : 1, flex: '1 1 auto', minWidth: 0 }}>{name}</Box>
-            {marked && (
-              <Typography component="span" variant="caption" sx={{ ml: 1, flexShrink: 0, color: fit.fit === 'none' ? 'warning.main' : 'text.secondary' }}>
-                {fit.reason}
-              </Typography>
-            )}
-          </Box>
-        )
+        const { key, ...li } = props
+        return <DonorOption key={key} li={li} d={byName.get(name)} />
       }}
       renderInput={(params) => <TextField {...params} variant="standard" placeholder="Donor: itself" slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Amplification donor' } }} />}
     />
@@ -140,7 +160,7 @@ function amplifiedLabel(state: ItemUpgradeState): string {
  * +11 (Kunark): the Amplification slot, empty unless ticked (itemUpgrade.ts "THE AMPLIFIED +11"), and once ticked whose
  * exaltation it is (itemUpgrade.ts "THE DONOR"): empty is each item's own.
  */
-function AmplifiedControls({ state, onChange, testId, hostClasses }: { state: ItemUpgradeState; onChange: (next: ItemUpgradeState) => void; testId: string; hostClasses?: readonly string[] }): JSX.Element {
+function AmplifiedControls({ state, onChange, testId, hostClasses, hostName }: { state: ItemUpgradeState; onChange: (next: ItemUpgradeState) => void; testId: string; hostClasses?: readonly string[]; hostName?: string }): JSX.Element {
   const amplified = isAmplified(state)
   return (
     <>
@@ -150,7 +170,7 @@ function AmplifiedControls({ state, onChange, testId, hostClasses }: { state: It
         title={AMPLIFIED_TITLE}
         sx={{ mr: 0, flexShrink: 0 }}
       />
-      {amplified && <DonorPick state={state} onChange={onChange} testId={testId} hostClasses={hostClasses} />}
+      {amplified && <DonorPick state={state} onChange={onChange} testId={testId} hostClasses={hostClasses} hostName={hostName} />}
     </>
   )
 }
@@ -168,6 +188,8 @@ export interface UpgradeSliderProps {
   note?: string
   /** the one item the slider draws (the item card): its classes, so the Donor box marks donors that narrow them */
   hostClasses?: readonly string[]
+  /** the one item the slider draws (the item card): its name, so the Donor box suggests it first */
+  hostName?: string
 }
 
 /** The control's name: "Simulate upgrade", or "Upgrade" in the compact form (its hover says the rest). */
@@ -206,7 +228,7 @@ function UpgradeInfo({ note, plus11, testId }: { note?: string; plus11: boolean;
   )
 }
 
-export default function UpgradeSlider({ state, onChange, testId = 'gear', wrap = false, compact = false, note, hostClasses }: UpgradeSliderProps): JSX.Element {
+export default function UpgradeSlider({ state, onChange, testId = 'gear', wrap = false, compact = false, note, hostClasses, hostName }: UpgradeSliderProps): JSX.Element {
   const max = fractionMax(state.full)
   const maxTier = itemMaxTierNow()
   const base = state.full === ITEM_UPGRADE_BASE.full && state.fraction === ITEM_UPGRADE_BASE.fraction
@@ -251,7 +273,7 @@ export default function UpgradeSlider({ state, onChange, testId = 'gear', wrap =
         {amplifiedLabel(state)}
       </Typography>
 
-      {plus11 && <AmplifiedControls state={state} onChange={onChange} testId={testId} hostClasses={hostClasses} />}
+      {plus11 && <AmplifiedControls state={state} onChange={onChange} testId={testId} hostClasses={hostClasses} hostName={hostName} />}
 
       {!compact && <RouteLine plus11={plus11} testId={testId} />}
 
