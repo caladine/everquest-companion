@@ -1756,6 +1756,14 @@ Traps
 
 ## Exaltations and sockets (was exaltation-clarity, character-slot-sockets)
 
+- EVERY SOCKET GAME RULE HAS ONE HOME, `shared/planner/rules.ts`: which donor may go into which host
+  and cell (`slotFits`: shared equip slot), the classes a socketed item keeps (`socketedClasses`,
+  `socketUsableBy`), the slots it keeps (`narrowedSlots`), proc seats (`procSeatSwings`). Any
+  feature that pairs a donor with a host (exaltations, amplification, recommenders, lints) calls
+  them, never a copy (RULES.md rule 21; 2026-12-22: amplification donors got their own class
+  narrowing and no `slotFits`; owner: "Exaltation rules in general should already exist and apply
+  right?").
+
 - THE SOCKET CLASS RULE (owner's game fact, 2026-12-10, trusted): a socketed item is usable only
   by host classes ∩ donor classes, and an EMPTY intersection means the game refuses the socket.
   Host MNK WAR SHD + donor ENC WAR BRD = WAR only; host MNK WAR SHD + donor ENC BRD NEC = cannot be
