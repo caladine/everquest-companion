@@ -27,8 +27,9 @@
 // ONE WARNING, NEVER TWO: an epic in the plan is the plan's (its progress and done steps decide), and
 // an item the plan's open steps need is the plan's alone; the epic list speaks only for the rest.
 
+import type { ClassAbbr } from '../classCombo'
 import type { QuestEntry } from '../types'
-import { isEpicQuest } from './questBrowse'
+import { isEpicQuest, questClassSet } from './questBrowse'
 import { questCountKey } from './questEvidence'
 import { questNeedOf, type QuestItemNeed } from './questLootWarn'
 import { questItemGameSpelling } from './questItemSpelling'
@@ -172,6 +173,42 @@ export function epicKeepIndex(list: readonly EpicKeepEpic[], prefs: EpicKeepPref
   const out = new Map<string, EpicKeepEntry>(byKey)
   // An alias answers only where no item of the list is named that way itself.
   for (const entry of byKey.values()) for (const k of entry.keys.slice(1)) if (!out.has(k)) out.set(k, entry)
+  return out
+}
+
+/**
+ * The keep list narrowed to the player's own classes' epics (owner, 2026-12-22, Q28: "Go with your
+ * recommendations for as many as you can"): what the con card's "Needed:" line and the Overview's "Needed
+ * here" count, so a warrior is not told an Enchanter epic's drop is needed. The keep list itself, the item
+ * warning and the Loot tab's epic chip still read the whole `index`. An epic whose page names no class the
+ * app can read (`questClassSet` null) stays, as the Quests list's class filter keeps it; an item two epics
+ * share keeps only the fitting epics' pages and the most they ask for. No classes known yet (no loadout):
+ * the whole index, as before.
+ */
+export function epicIndexForClasses(index: EpicKeepIndex, list: readonly EpicKeepEpic[], classes: readonly ClassAbbr[]): EpicKeepIndex {
+  if (classes.length === 0 || index.size === 0) return index
+  const fits = new Map<string, EpicKeepEpic>()
+  for (const e of list) {
+    const set = questClassSet(e.classes)
+    if (set === null || classes.some((c) => set.has(c))) fits.set(e.page, e)
+  }
+  const narrowed = new Map<EpicKeepEntry, EpicKeepEntry | null>()
+  const narrow = (entry: EpicKeepEntry): EpicKeepEntry | null => {
+    const pages = entry.pages.filter((p) => fits.has(p))
+    if (pages.length === entry.pages.length) return entry
+    if (pages.length === 0) return null
+    const asks = pages.map((p) => fits.get(p)?.items.find((it) => entry.keys.includes(it.key))?.count ?? 1)
+    return { ...entry, count: Math.max(...asks), pages }
+  }
+  const out = new Map<string, EpicKeepEntry>()
+  for (const [k, entry] of index) {
+    let mine = narrowed.get(entry)
+    if (mine === undefined) {
+      mine = narrow(entry)
+      narrowed.set(entry, mine)
+    }
+    if (mine !== null) out.set(k, mine)
+  }
   return out
 }
 

@@ -18,6 +18,7 @@ import {
   epicKeepRows,
   epicKeepSummary,
   epicKeepValue,
+  epicIndexForClasses,
   epicNeedFor,
   itemNeedOf,
   questEpicList,
@@ -123,6 +124,24 @@ test('what the list keeps: nothing while off; epics and single items taken off, 
   const planned = epicKeepIndex(list, DEFAULT_EPIC_KEEP_PREFS, new Set([NECRO]))
   assert.equal(planned.has('head'), false, 'an epic in the plan is the plan\'s')
   assert.deepEqual(planned.get('silver disc')?.pages, [WAR], 'its items another epic keeps stay, for that epic')
+})
+
+test("the con card's and Needed here's epic list: only your own classes' epics (owner Q28); no classes known keeps the whole list", () => {
+  const all = epicKeepIndex(list, DEFAULT_EPIC_KEEP_PREFS)
+  assert.equal(epicIndexForClasses(all, list, []), all, 'no loadout yet: unchanged')
+  const war = epicIndexForClasses(all, list, ['WAR'])
+  assert.equal(war.has('head'), false, "the Necromancer epic's items are not a warrior's")
+  assert.deepEqual(war.get('diamond')?.pages, [WAR])
+  assert.equal(war.get('diamond')?.count, 1, "the most the warrior's own epic asks, not the bard chain's 2")
+  assert.deepEqual(war.get('silver disc')?.pages, [WAR], 'an item two epics share keeps the fitting one')
+  assert.equal(war.get('silver disc')?.count, 1)
+  const brdNec = epicIndexForClasses(all, list, ['BRD', 'NEC'])
+  assert.equal(brdNec.get(questCountKey('Head of Sir Edwin Motte')), brdNec.get('head'), 'the alias stays the same entry')
+  assert.deepEqual(brdNec.get('diamond')?.pages, ["Stanos' Head"])
+  assert.equal(brdNec.get('diamond')?.count, 2)
+  assert.equal(brdNec.get('silver disc')?.count, 3)
+  assert.equal(itemNeedOf('Jagged Blade of War', new Map(), brdNec, { held: {} }), undefined)
+  assert.equal(all.get('head')?.pages.length, 1, 'the whole list is not changed')
 })
 
 test("the epic list's need: held under any of the item's keys; the plan's need wins whenever its open steps take the item", () => {
