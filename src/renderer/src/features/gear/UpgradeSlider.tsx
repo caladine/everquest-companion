@@ -104,7 +104,7 @@ function DonorOption({ li, d }: { li: HTMLAttributes<HTMLLIElement>; d: DonorFit
 
 /** The Donor field's width: wide enough for the picked name (review 2026-12-22: "Hammer of Exoneratio"). */
 function donorFieldWidth(name: string | undefined): number {
-  return Math.max(220, Math.min(360, 64 + (name?.length ?? 0) * 8.5))
+  return Math.max(220, Math.min(380, 64 + (name?.length ?? 0) * 10))
 }
 
 /**

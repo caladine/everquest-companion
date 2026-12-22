@@ -84,7 +84,7 @@ export function donorSecondLine(d: DonorFitted): string {
       : fit.reason === 'no class left'
         ? 'No class could use it: the two items share no class'
         : fit.reason === 'no class of yours'
-          ? `Only ${fit.left.join(' ')} could use it: none of your classes${gone}`
+          ? `Only ${fit.left.join(' ')} could use it: none of your classes`
           : `Leaves ${fit.left.join(' ')}${gone}`
   const ratio = d.choice.ratio === undefined ? '' : `DMG/delay ${d.choice.ratio.toFixed(2)}`
   return [classes, ratio].filter((s) => s !== '').join(' · ')

@@ -53,7 +53,7 @@ test('TYPED: EVERY NAME HOLDING THE TEXT, CLEAN FIRST, EACH GROUP CAPPED SO THE 
 test('EACH OPTION SAYS IN PLAIN WORDS WHAT IT DOES TO THE CLASSES, AND ITS DMG/DELAY', () => {
   const fitted = new Map(fitDonors(DONORS, GNOLL.classes, MINE).map((d) => [d.choice.name, d]))
   assert.equal(donorSecondLine(fitted.get('Hammer of Exoneration')!), 'Leaves WAR SHD; removes PAL RNG BRD ROG · DMG/delay 0.07')
-  assert.equal(donorSecondLine(fitted.get('Lute of the Bard')!), 'Only BRD could use it: none of your classes; removes WAR PAL RNG SHD ROG · DMG/delay 1.00')
+  assert.equal(donorSecondLine(fitted.get('Lute of the Bard')!), 'Only BRD could use it: none of your classes · DMG/delay 1.00')
   assert.equal(donorSecondLine(fitted.get('Bracelet of Exertion')!), 'No class could use it: the two items share no class')
   assert.equal(donorSecondLine(fitted.get('A Broom')!), '')
   assert.equal(donorGroupLabel('clean', { fresh: true, toolbar: false, by: 'ratio' }), 'Suggested: itself, then the best DMG/delay')
