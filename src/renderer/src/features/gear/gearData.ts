@@ -23,6 +23,7 @@ import type { ClassAbbr } from '@shared/classCombo'
 import type { ItemUpgradeState } from '@shared/itemUpgrade'
 import { GEAR_INDEX_VERSION, type GearBuildStats, type GearRow } from '@shared/planner/gear'
 import { skillModSearchText } from '@shared/planner/skillMod'
+import { gearRatio } from '@shared/planner/gearScale'
 import type { OffHand } from '@shared/planner/meleeModel'
 import { useCurrentClasses } from '../profiles/ClassComboData'
 import { type Kept, kept } from '../../lib/kept'
@@ -188,10 +189,10 @@ const BULK_KEYS = ['HP', 'MP', 'END', 'AC', 'STR', 'STA', 'AGI', 'DEX', 'WIS', '
 
 /** A row as a donor: its classes and slots, DMG/delay for a weapon, and its stated positives' bulk. */
 function donorChoice(r: GearRow): DonorChoice {
-  const dmg = r.stats.DMG ?? 0
-  const delay = r.stats.DELAY ?? 0
+  // The weapon ratio is the planner's (`gearRatio`, itemStats `damageRatio`), never a second reading of it.
+  const ratio = gearRatio(r.stats) ?? 0
   const bulk = BULK_KEYS.reduce((sum, k) => sum + Math.max(0, r.stats[k] ?? 0), 0)
-  return { name: r.name, classes: r.classes, slots: r.slots, ...(dmg > 0 && delay > 0 ? { ratio: dmg / delay } : {}), ...(bulk > 0 ? { bulk } : {}) }
+  return { name: r.name, classes: r.classes, slots: r.slots, ...(ratio > 0 ? { ratio } : {}), ...(bulk > 0 ? { bulk } : {}) }
 }
 
 /**
