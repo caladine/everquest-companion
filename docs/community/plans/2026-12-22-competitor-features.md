@@ -89,7 +89,12 @@ except W1 to W5 (built and merged) and W6 and W7 (in progress).
 8. A turn-ins-to-max-faction calculator; catch-up reading of logs played while the app was closed
    (check first what the archive read already does); small extras: buffs-I-expect set (U5), motes
    per hour (U7), inventory flags (U8), overlay grow direction (U9).
-9. A leveling advisor from the player's own history.
+9. A leveling advisor from the player's own history. Built on branch `item9-1222` (2026-12-22, not merged):
+   a "Where next" list over Maps > Where to level: the zones the player leveled in at the level and 2
+   either side, ranked by their own measured levels per hour (solo and group apart, small samples
+   last, beside their usual), then the wiki's zones they have not leveled in there, marked "untried";
+   kills per hour and XP per kill on the hover (`shared/levelingAdvisor.ts`, the Guide's own rows).
+   Requirements row in `leveling-zones.md`.
 10. Native Linux and Mac builds (owner: "I wouldn't mind a native Linux or Mac build"): a plan
     first (the game itself runs under Wine, Proton or CrossOver; Apple signing needs a $99 a year
     developer account; CI runners to test on; a beta label), then the build.
