@@ -3,7 +3,8 @@
 //
 // The look is DefensePanel's: the caption header, the app's `Bar` rows in your own colour, the
 // dimmed caption lines. Tips are one line each with a coloured stripe: red a fix, gold a tip, green
-// good, from the theme so colour-blind mode recolours them. Every figure is `fightTips.ts`'s.
+// good, from the theme so colour-blind mode recolours them. Every figure is `fightTips.ts`'s. The line
+// is short (owner, 2026-12-22: "it's very wordy"); why and what helps is on its hover, the app's Tooltip.
 
 import { Box, Stack, Typography } from '@mui/material'
 import { Bar, KIND_COLOR, QuietNote } from './combatShared'
@@ -30,14 +31,16 @@ function Heading({ children, right }: { children: string; right?: string }): Rea
 
 function Tip({ tip }: { tip: FightTip }): React.JSX.Element {
   return (
-    <Typography
-      variant="caption"
-      data-testid="fight-tip"
-      data-tone={tip.tone}
-      sx={{ display: 'block', pl: 1, mb: 0.5, borderLeft: '3px solid', borderColor: TONE_COLOR[tip.tone] }}
-    >
-      {tip.text}
-    </Typography>
+    <Tooltip title={tip.detail}>
+      <Typography
+        variant="caption"
+        data-testid="fight-tip"
+        data-tone={tip.tone}
+        sx={{ display: 'block', pl: 1, mb: 0.5, borderLeft: '3px solid', borderColor: TONE_COLOR[tip.tone] }}
+      >
+        {tip.text}
+      </Typography>
+    </Tooltip>
   )
 }
 

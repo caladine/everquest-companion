@@ -1,6 +1,11 @@
 // FIGHT TIPS (W5, docs/community/plans/2026-12-22-competitor-features.md): your own swings and
 // casts in one segment, and a few short tips, each with its number.
 //
+// ONE SHORT LINE A TIP (owner, 2026-12-22: "it's very wordy"): `text` is the number and your usual,
+// "Hit 52% · usual 61%", with a few words of what to do where one fits; `detail` is the reason and
+// what helps, drawn in the app's Tooltip on the line. Every number the longer wording quoted is still
+// in one of the two.
+//
 // No JSX, no MUI, and a relative type-only borrow of the shared model, like defenseRows.ts, so node
 // tests can exercise it.
 //
@@ -21,7 +26,10 @@ export type TipTone = 'fix' | 'tip' | 'good'
 export interface FightTip {
   key: string
   tone: TipTone
+  /** the line: the number, your usual, and at most a few words of what to do */
   text: string
+  /** the hover: why, and what helps */
+  detail: string
 }
 
 /** One swing outcome's row: hits first, then the mob's avoidance by kind. */
@@ -100,10 +108,11 @@ function meleeTips(t: OwnTally, u: OwnTally, tanking: boolean): FightTip[] {
     tips.push({
       key: 'hit-low',
       tone: hit <= usualHit - FIX_MARGIN ? 'fix' : 'tip',
-      text: `Hit rate ${whole(hit)}, below your usual ${whole(usualHit)}; plain misses were ${whole(pct(t.miss, t.swings))} of swings. A higher-level mob is harder to hit; weapon Accuracy (2.5% a tier, per the wiki) raises it.`
+      text: `Hit ${whole(hit)} · usual ${whole(usualHit)}`,
+      detail: `Your hit rate is below your usual; plain misses were ${whole(pct(t.miss, t.swings))} of swings. A higher-level mob is harder to hit; weapon Accuracy (2.5% a tier, per the wiki) raises it.`
     })
   } else if (hit >= usualHit + MARGIN) {
-    tips.push({ key: 'hit-high', tone: 'good', text: `Hit rate ${whole(hit)}, above your usual ${whole(usualHit)}.` })
+    tips.push({ key: 'hit-high', tone: 'good', text: `Hit ${whole(hit)} · usual ${whole(usualHit)}`, detail: 'Your hit rate is above your usual.' })
   }
   const f = pct(front(t), t.swings)
   const usualF = pct(front(u), u.swings)
@@ -111,7 +120,8 @@ function meleeTips(t: OwnTally, u: OwnTally, tanking: boolean): FightTip[] {
     tips.push({
       key: 'front',
       tone: 'tip',
-      text: `${whole(f)} of your swings were parried, riposted or blocked (your usual ${whole(usualF)}). If you are not the tank, attack from behind: mobs block, parry and riposte swings from the front.`
+      text: `Blocked/parried ${whole(f)} · usual ${whole(usualF)} → attack from behind`,
+      detail: `${whole(f)} of your swings were parried, riposted or blocked. If you are not the tank, attack from behind: mobs block, parry and riposte swings from the front.`
     })
   }
   return tips
@@ -124,7 +134,8 @@ function spellTips(t: OwnTally, u: OwnTally | null): FightTip[] {
     tips.push({
       key: 'fizzle',
       tone: 'tip',
-      text: `${t.fizzles} of ${t.casts} casts fizzled (${whole(fizzlePct(t))}, your usual ${whole(fizzlePct(u))}). Spells near your level fizzle more until their casting skill catches up.`
+      text: `Fizzled ${t.fizzles} of ${t.casts} (${whole(fizzlePct(t))}) · usual ${whole(fizzlePct(u))}`,
+      detail: 'Spells near your level fizzle more until their casting skill catches up.'
     })
   }
   const landed = t.spellHits + t.resists
@@ -132,14 +143,16 @@ function spellTips(t: OwnTally, u: OwnTally | null): FightTip[] {
     tips.push({
       key: 'resist',
       tone: 'tip',
-      text: `${t.resists} spells resisted (${whole(resistPctOf(t))}, your usual ${whole(resistPctOf(u))}). This mob resists more than most: a debuff that lowers its resist, or a spell of another resist type, lands more.`
+      text: `Resisted ${t.resists} (${whole(resistPctOf(t))}) · usual ${whole(resistPctOf(u))}`,
+      detail: 'This mob resists more than most: a debuff that lowers its resist, or a spell of another resist type, lands more.'
     })
   }
   if (t.interrupts >= 2) {
     tips.push({
       key: 'interrupt',
       tone: 'tip',
-      text: `${t.interrupts} casts were interrupted and lost. Casting out of the mob's reach, or a higher Channeling skill, keeps them.`
+      text: `Interrupted ${t.interrupts} casts`,
+      detail: "Those casts were lost. Casting out of the mob's reach, or a higher Channeling skill, keeps them."
     })
   }
   return tips
