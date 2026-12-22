@@ -2475,3 +2475,30 @@ What the log adds (the owner's log, archives and `.bak`, Aug 12 to Dec 18):
   side, direction, days, price floor and search. Every other line that names the Auction House or a parcel is a pickup of
   an item (110), a listing put up or repriced, `That listing no longer exists.` (2), the window's seller count (2), or `The
   Auction House is closed.` (5). 13 pairs of equal pickups share a second.
+
+## The screenshot reader's font atlas off Windows (2026-12-22, Linux plan question 11)
+
+- Prototype: a TrueType reader and exact-area fill (no hinting) drew the 95 glyphs at 12 px in the
+  GDI atlas's cells, plain and with a 3x sub-sample FIR for ClearType's blue channel. In branch
+  history only: `git show 6dc853fde`, "prototype TrueType atlas" (`src/main/shot/fontTtf.ts`, `ttfAtlas` in `fontAtlas.ts`,
+  `tests/_measure.mts`, which runs the `shotFontReader` transcriptions against any atlas).
+- Against the GDI atlas on Windows (10 fixtures, 2,681 characters, the font reader alone):
+
+  | Atlas | Font reader wrong | Exact cells wrong |
+  | --- | --- | --- |
+  | GDI Arial (the app) | 0 | 70 (cells left to OCR) |
+  | Liberation Sans 2.1.5, ClearType-like | 1,826 | 2,658 |
+  | Liberation Sans, grayscale | 1,856 | 2,657 |
+  | Windows' `arial.ttf`, same unhinted fill | 1,731 / 1,701 | 2,658 |
+
+- On `bloodstar-pendant-8.png` the Liberation atlas fits no scale (`readFont` scale 0; `NO_FIT` is 0.18).
+- Why: the font file is not the problem (Arial's own outlines fail the same). GDI draws hinted
+  glyphs: x-height snapped to 7 rows and cap height to 9, stems one full column, and hinted advances
+  (12 of 95 differ from the rounded outline advance: A M V X Y ^ v x y z one wider, m s one narrower).
+  The reader's exact bar (`EXACT_FIT` 0.02) needs those pixels. Unhinted outlines cannot pass it.
+- Ascent and descent: GDI 12 and 3, unhinted `usWin*` 11 and 3 for both fonts.
+- Rule: off Windows, a drawn atlas only helps if it is drawn the way the game's text was drawn.
+  The fixtures are Windows GDI shots. A Linux player's game runs under Wine, whose GDI draws through
+  FreeType with bytecode hinting, so neither GDI nor this prototype matches it. Measure that against
+  shots taken under Wine.
+
