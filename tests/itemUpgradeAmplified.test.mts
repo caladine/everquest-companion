@@ -6,7 +6,8 @@
 // The base blocks are the committed pages' statsBlock, verbatim (items.json), the Thornstinger's with the rogue
 // Backstab default as in itemUpgradeKunarkWindows.test.mts. The owner's Rod of Annihilation (2026-12-15, +11 empty
 // and amplified, its penalties growing) adds the resists and a growing penalty to the 20%. Open, and so not pinned:
-// host or donor base (every window holds the item's own exaltation), floor or round (no fraction above .4 yet), regens.
+// regens. Host or donor and floor or round were settled on 2026-12-22 (THE DONOR: every window here is the item's own
+// exaltation, which reads the same on the donor rule): tests/itemUpgradeAmplifiedDonor.test.mts pins the 16 donor windows.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

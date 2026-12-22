@@ -339,7 +339,16 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
   (3) Not added: Accuracy, Range, Bane DMG, Delay, Dmg Bon. (4) The host's Class line becomes the classes BOTH share
   (Gnoll WAR PAL RNG SHD BRD ROG + Ary RNG = RNG; Gnoll + Hammer WAR SHD MNK SHM NEC BST BER = WAR SHD, either way
   round). The Rod's Class: MAG above is likely this. (5) The donor's charge effect comes along (Ary gains Companion
-  Spirit; Gnoll+Gnoll lists it twice); a proc comes only from the Proc Exaltation slot. Not built.
+  Spirit; Gnoll+Gnoll lists it twice); a proc comes only from the Proc Exaltation slot. Built 2026-12-22 (owner: "We
+  should be as accurate as possible"; branch `amp-donor-1222`): `itemUpgrade.ts` "THE DONOR" (`amplifiedShare`,
+  `amplifiedDamage` in integers, `narrowedClasses`, `donorClicks`, `ItemUpgradeState.donor`), `gearScale.ts`
+  (`scaleGearRow`'s donor, `donorRowFor`), the worn item's donor from its `-Slot11` row (`InventoryHost.amplifiedBy`,
+  `WornItemBlock.donor`, `gearOwnership.amplifiedLines`), the slider's Donor box; pinned in
+  `tests/itemUpgradeAmplifiedDonor.test.mts`. The share is read at the donor's +10 (the Rod's Mana -500 -> -100 rules out
+  its +11); Backstab keeps floor(20% of +0) (Thornstinger 12 -> +2, where 10% of its +10 18 says +1) and Haste 10% of
+  its +11 (Belt of the Four Winds). Unmeasured and so open: a donor stat of 1 to 4 (10% of its +10 says +1, the old
+  20% of +0 said 0); the Gnoll Slayer's page is out of date (DMG 6, Delay 28, no resist or click), so the test uses the
+  block its windows state (DMG 15, Delay 40, SV Disease 25, Companion Spirit).
   **Bo Staff of Trorsmang ladder, every number on the rules** (2026-12-15, the owner's four windows; page DMG 42,
   Delay 35, STR/STA 10, WT 5.0): +3 at 2/8 WT 3.6, Accuracy 8.3%, DMG 55, Dmg Bon 29, Ratio 1.571, STR/STA 13, Void 3;
   +5 WT 2.7, Accuracy 12.8%, DMG 63, Dmg Bon 33, Ratio 1.8, STR/STA 15, Void 5 (the Weight and Accuracy say 3/32);
