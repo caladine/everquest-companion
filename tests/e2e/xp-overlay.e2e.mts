@@ -222,10 +222,13 @@ async function stepLiveMote(overlay: Page, log: FixtureLog): Promise<void> {
     (r) => r.some((x) => x.row === 'motes' && x.id !== 'motes-none'),
     { timeoutMs: 30_000 }
   )
-  const motes = after.filter((r) => r.row === 'motes')
+  const motes = after.filter((r) => r.row === 'motes' && r.id !== 'mote-potency')
   if (!check('a mote looted in the LIVE log reaches this window', motes.length === 1, JSON.stringify(after))) return
   check('…named by its TIER, not by the whole item name', motes[0].label === 'Infinitesimal', JSON.stringify(motes[0]))
   check('…with a rate beside it', /^\d/.test(motes[0].value), JSON.stringify(motes[0]))
+  // Queue item 8 (plan U7): one Potency figure after the tiers, off the shipped item windows' points.
+  const potency = after.find((r) => r.id === 'mote-potency')
+  check('…and a Potency row after it, in item points an hour', potency !== undefined && potency.label === 'Potency' && /^\d/.test(potency.value) && after.at(-2)?.id === 'mote-potency', JSON.stringify(potency))
 }
 
 /**

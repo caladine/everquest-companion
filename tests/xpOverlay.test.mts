@@ -35,6 +35,9 @@ import { dataBounds } from '../src/renderer/src/features/leveling/zoneBands'
 // The em-dash rule's one spelling (rangeStatsRows rule 1): an unknown prints as this, never a 0.
 import { NONE } from '../src/renderer/src/features/leveling/rangeStatsRows'
 import { xpOverlayView } from '../src/renderer/src/overlay/xpRows'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { moteItemPoints, moteTable, type MoteTable } from '../src/shared/moteCalc'
 
 const MIN = 60_000
 const HOUR = 60 * MIN
@@ -495,4 +498,40 @@ test('a record that states no logout cannot define a session — the pick degrad
   // `session` default into `all` before it ever gets here.
   assert.equal(resolveSlice({ snap, bounds, id: 'session' }).caption, 'this session')
   assert.deepEqual(resolveSlice({ snap, bounds, id: 'session' }).range, resolveSlice({ snap, bounds, id: 'all' }).range)
+})
+
+// ---------------------------------------------------------------------------------------
+// MOTE POTENCY PER HOUR (queue item 8, plan U7): the mote rows' rates times each grade's item points
+// ---------------------------------------------------------------------------------------
+
+const ITEMS = (JSON.parse(readFileSync(join(import.meta.dirname, '..', 'src', 'main', 'data', 'items.json'), 'utf8')) as {
+  items: Record<string, { stats?: { flags?: string[] } }>
+}).items
+const MOTE_TABLE = moteTable((n) => ITEMS[n.toLowerCase()]?.stats?.flags) as MoteTable
+
+test('Potency sums each mote and fragment rate times its item points, off the item windows', () => {
+  // The two real loot lines of tests/fixtures/bosstier-maestro-ladder.log (Aug 01), Maestro of Rancor:
+  //   --You have looted a Mote of Potential from Maestro of Rancor's corpse.--
+  //   --You have looted a Mote of Major Potential from Maestro of Rancor's corpse.--
+  const zone = 'Nagafen’s Lair - Solo 4 (Refined)'
+  const snap = farming({ pct: 1, zone })
+  const events = [loot('Mote of Potential', 50 * MIN, zone), loot('Mote of Major Potential', 30 * MIN, zone), loot('Fragment of Major Potential', 20 * MIN, zone)]
+  assert.equal(moteItemPoints(MOTE_TABLE, 'Mote of Major Potential'), 5, "the Major's window: Item Upgrade: 5")
+  assert.equal(moteItemPoints(MOTE_TABLE, 'mote of potential'), MOTE_TABLE.m[3].item, 'any casing')
+  assert.equal(moteItemPoints(MOTE_TABLE, 'Bone Chips'), undefined)
+  const bounds = dataBounds(snap, [])
+  const v = xpOverlayView({ snap, loot: events, slice: resolveSlice({ snap, bounds, id: 'all' }), visible: undefined, moteTable: MOTE_TABLE })
+  const row = v.rows.find((r) => r.id === 'mote-potency')
+  assert.ok(row !== undefined, 'a Potency row after the mote rows')
+  assert.equal(v.rows.filter((r) => r.row === 'motes').at(-1)?.id, 'mote-potency')
+  // One of each over the farming hour: 1/hr each, so the sum is the three windows' points.
+  const want = MOTE_TABLE.m[3].item + MOTE_TABLE.m[4].item + MOTE_TABLE.f[4].item
+  assert.equal(row.value, want.toFixed(1))
+  assert.equal(row.unit, 'pts/hr')
+  assert.equal(row.detail, 'item pts')
+  // A type the table has no grade for (no such item today: a later grade the item data lacks) is left out and said;
+  // no table, no row (never a guess).
+  const withVoid = xpOverlayView({ snap, loot: [...events, loot('Mote of Transcendent Potential', 10 * MIN, zone)], slice: resolveSlice({ snap, bounds, id: 'all' }), visible: undefined, moteTable: MOTE_TABLE })
+  assert.equal(withVoid.rows.find((r) => r.id === 'mote-potency')?.detail, 'item pts, 1 type left out')
+  assert.equal(view(snap, events).rows.some((r) => r.id === 'mote-potency'), false)
 })

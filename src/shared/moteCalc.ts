@@ -72,6 +72,17 @@ export function motePointsOf(flags: readonly string[] | undefined): MotePoints |
   return p.item > 0 && p.spell > 0 && p.max > 0 ? p : null
 }
 
+/** What one looted mote or fragment gives an item, by its item name (any casing); undefined for an item that is no
+ *  grade of the table (a name the table lacks). The XP overlay's potency per hour sums it. */
+export function moteItemPoints(t: MoteTable, item: string): number | undefined {
+  const name = item.trim().toLowerCase()
+  for (const fam of ['m', 'f'] as const) {
+    const g = MOTE_GRADES.findIndex((_g, i) => moteItemName(fam, i).toLowerCase() === name)
+    if (g >= 0) return t[fam][g].item
+  }
+  return undefined
+}
+
 /** The whole table from an item lookup; null when any of the twenty has no numbers (a half table would sum wrong). */
 export function moteTable(flagsOf: (item: string) => readonly string[] | undefined): MoteTable | null {
   const all = (fam: MoteFamily): MotePoints[] => MOTE_GRADES.flatMap((_g, i) => motePointsOf(flagsOf(moteItemName(fam, i))) ?? [])

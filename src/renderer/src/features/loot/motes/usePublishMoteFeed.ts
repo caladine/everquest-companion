@@ -4,33 +4,20 @@
 // overlay is open (MoteFeedPublisher.tsx); nothing runs otherwise.
 
 import { useEffect } from 'react'
-import { GRADE_COUNT, moteItemName, moteTable, type MoteFamily, type MoteTable } from '@shared/moteCalc'
+import { GRADE_COUNT, moteItemName, type MoteFamily } from '@shared/moteCalc'
 import type { MoteFeed } from '@shared/moteCalcState'
 import { itemCountKey } from '../../../lib/itemName'
 import type { CurrencyReads } from '../currencyReads'
 import { useCurrencyReads, useCurrencyReadsOwner } from '../useCurrencyReads'
 import { useTokenStatus } from '../useTokenStatus'
 import { setMoteFeed } from './moteStore'
+import { loadMoteTable, MOTE_NAMES } from './moteTableLoad'
 
 const GRADES = Array.from({ length: GRADE_COUNT }, (_, g) => g)
-const NAMES = (['m', 'f'] as const).flatMap((fam) => GRADES.map((g) => moteItemName(fam, g)))
-
-let asked: Promise<MoteTable | null> | null = null
-
-/** The points of every grade, off the local item data (lookupItem asks nothing of the network). */
-function loadTable(): Promise<MoteTable | null> {
-  asked ??= Promise.all(NAMES.map((n) => window.eq.lookupItem(n)))
-    .then((all) => {
-      const flags = new Map(NAMES.map((n, i) => [n, all[i].stats?.flags]))
-      return moteTable((n) => flags.get(n))
-    })
-    .catch(() => null)
-  return asked
-}
 
 function heldFrom(who: string | null, reads: CurrencyReads): Omit<MoteFeed, 'table' | 'voidHeld'> {
   const row = (fam: MoteFamily): (number | null)[] => GRADES.map((g) => reads[itemCountKey(moteItemName(fam, g))]?.count ?? null)
-  const at = Math.max(0, ...NAMES.map((n) => reads[itemCountKey(n)]?.at ?? 0))
+  const at = Math.max(0, ...MOTE_NAMES.map((n) => reads[itemCountKey(n)]?.at ?? 0))
   return { who, m: row('m'), f: row('f'), ...(at > 0 ? { at } : {}) }
 }
 
@@ -39,7 +26,7 @@ export function usePublishMoteFeed(): void {
   const who = useCurrencyReadsOwner()
   const { motesHeld: touched, beyondHeld: beyond } = useTokenStatus().void
   useEffect(() => {
-    void loadTable().then((table) => {
+    void loadMoteTable(window.eq.lookupItem).then((table) => {
       if (table !== null) setMoteFeed((now) => ({ ...now, table }))
     })
   }, [])

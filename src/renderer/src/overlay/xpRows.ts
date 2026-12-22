@@ -69,6 +69,7 @@ import { ETA_ABSURD_MS, atCap, levelEta } from '../../../shared/levelEta'
 import { currentLevelRead, type LevelStatement } from '../../../shared/currentLevel'
 import { aaEta } from '../../../shared/aaPace'
 import { potentialRates, xpRowVisible, type MoteRateRow, type XpRowId } from '../../../shared/xpOverlay'
+import { moteItemPoints, type MoteTable } from '../../../shared/moteCalc'
 // WHICH HOUR (JOS-288). The union, the default and the just-arrived gate live in
 // shared/rateBasis.ts; this file picks halves of pairs and chooses words. The REFUSAL SENTENCE that
 // lives there too is no longer read here — it was a row hover, and JOS-358 took those.
@@ -325,8 +326,7 @@ function etaRow(
 function moteRows(
   loot: readonly LootEvent[],
   slice: Timeslice,
-  stats: RangeStats,
-  read: BasisRead
+  { stats, read, table }: { stats: RangeStats; read: BasisRead; table?: MoteTable | null }
 ): XpOverlayRow[] {
   const { motes, fragments } = potentialRates({
     events: loot,
@@ -367,7 +367,40 @@ function moteRows(
       inferred: false
     }
   }
-  return [...motes.map((m) => line(m, false)), ...fragments.map((m) => line(m, true))]
+  const potency = table == null ? null : potencyRow([...motes, ...fragments], table, read)
+  return [...motes.map((m) => line(m, false)), ...fragments.map((m) => line(m, true)), ...(potency === null ? [] : [potency])]
+}
+
+/**
+ * MOTE POTENCY PER HOUR (plan U7, EQB #154: "motes converted to a single potency figure"): every mote and fragment
+ * rate above times the item upgrade points its own item window states (`Item Upgrade: N`, shared/moteCalc.ts, the
+ * mote calculator's table), summed. Item points, not spell points: a spell takes the same grade for more (the hover
+ * of the calculator says so); one number is the ask. A type the table has no grade for is left out of
+ * the sum and the detail says how many were; with none valued there is no row. Null rate: the em-dash, as above.
+ */
+function potencyRow(rows: readonly MoteRateRow[], table: MoteTable, read: BasisRead): XpOverlayRow | null {
+  let sum = 0
+  let valued = 0
+  let unrated = false
+  for (const m of rows) {
+    const pts = moteItemPoints(table, m.item)
+    if (pts === undefined) continue
+    valued++
+    const r = pickRate(read, m.perHourActive, m.perHourWall)
+    if (r == null) unrated = true
+    else sum += r * pts
+  }
+  if (valued === 0) return null
+  const left = rows.length - valued
+  return {
+    id: 'mote-potency',
+    row: 'motes',
+    label: 'Potency',
+    value: unrated ? NONE : sum.toFixed(1),
+    unit: unrated ? '' : 'pts/hr',
+    detail: left > 0 ? `item pts, ${String(left)} type${left === 1 ? '' : 's'} left out` : 'item pts',
+    inferred: false
+  }
 }
 
 /** Platinum per hour received in the slice, with the total; a measured zero when none came in. */
@@ -397,6 +430,9 @@ export interface XpRowsArgs {
   level?: LevelStatement | null
   /** WHICH HOUR the rates are per (JOS-288). Absent ⇒ `RATE_BASIS_DEFAULT`, which is `elapsed`. */
   basis?: RateBasis
+  /** Each mote grade's item upgrade points (shared/moteCalc.ts `moteTable`, off the item windows); absent or null ⇒
+   *  no Potency row, never a guessed one. */
+  moteTable?: MoteTable | null
 }
 
 /**
@@ -422,7 +458,7 @@ export function xpOverlayView(args: XpRowsArgs): XpOverlayView {
   const rows: XpOverlayRow[] = []
   if (xpRowVisible('xp', visible)) rows.push(...paceRows(stats, capped, basis))
   if (xpRowVisible('eta', visible)) rows.push(etaRow(snap, stats, level, basis))
-  if (xpRowVisible('motes', visible)) rows.push(...moteRows(loot, slice, stats, basis))
+  if (xpRowVisible('motes', visible)) rows.push(...moteRows(loot, slice, { stats, read: basis, table: args.moteTable }))
   if (xpRowVisible('coin', visible)) rows.push(coinRow(stats, basis))
   const read = currentLevelRead(level, snap)
   return {
