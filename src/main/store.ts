@@ -41,7 +41,7 @@ import { applyTimerOverlayKnobs } from '../shared/buffTimers'
 // The XP overlay's two persisted knobs (JOS-195), rebuilt in their own file (this one is at the
 // 400-code-line ceiling).
 import { applyXpOverlayKnobs } from './storeXpKnobs'
-import { applyHealMeterKnobs, applyOverlayGrowKnob, applyQuestOverlayKnobs, applySkyQuestsKnob, applyStatLineKnob } from './storeSkyQuestsKnob'
+import { applyOverlayFileKnobs } from './storeSkyQuestsKnob'
 import { applyZoneLootKnobs } from '../shared/zoneLoot'
 import type { ComboCorrection } from '../shared/classCombo'
 import {
@@ -621,11 +621,8 @@ export function setOverlayConfig(kind: OverlayKind, patch: Partial<OverlayConfig
   // carry this knob" is a fact about.
   applyTimerOverlayKnobs(kind, next)
   applyXpOverlayKnobs(kind, next)
-  applySkyQuestsKnob(kind, next)
-  applyHealMeterKnobs(kind, next)
-  applyQuestOverlayKnobs(kind, next)
-  applyStatLineKnob(kind, next)
-  applyOverlayGrowKnob(kind, next)
+  // the Sky quest, heal meter, quest overlay, stat line and grow knobs (storeSkyQuestsKnob.ts)
+  applyOverlayFileKnobs(kind, next)
   applyZoneLootKnobs(kind, next)
   const all = store.get('overlays') ?? {}
   all[kind] = next

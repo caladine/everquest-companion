@@ -52,3 +52,12 @@ export function applyStatLineKnob(kind: OverlayKind, next: OverlayConfig): void 
 export function applyOverlayGrowKnob(kind: OverlayKind, next: OverlayConfig): void {
   if (next.grow !== 'up' || !fitsHeightToContent(kind)) delete next.grow
 }
+
+/** Every knob this file owns, in the order the store ran them one by one: what `setOverlayConfig` calls. */
+export function applyOverlayFileKnobs(kind: OverlayKind, next: OverlayConfig): void {
+  applySkyQuestsKnob(kind, next)
+  applyHealMeterKnobs(kind, next)
+  applyQuestOverlayKnobs(kind, next)
+  applyStatLineKnob(kind, next)
+  applyOverlayGrowKnob(kind, next)
+}
