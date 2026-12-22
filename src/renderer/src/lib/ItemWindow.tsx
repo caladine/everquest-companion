@@ -32,7 +32,7 @@ import {
 } from '@shared/itemStats'
 import { itemMaxTierNow } from '@shared/eraScope'
 import { isNotUpgradeable } from '@shared/itemNotUpgradeable'
-import { amplificationText, amplifiedParts, donorClassFit, isAmplified, scaleStatBlock, withPenaltyRule, type ItemUpgradeState } from '@shared/itemUpgrade'
+import { amplificationText, amplifiedParts, narrowedClassesNote, scaleStatBlock, withPenaltyRule, type ItemUpgradeState } from '@shared/itemUpgrade'
 import { itemDisplayName } from '@shared/itemDisplayName'
 import { skillModsTitle, splitSkillModFlags } from '@shared/planner/skillMod'
 import { combatRows } from './itemCombatRows'
@@ -312,15 +312,7 @@ function ItemHeader({
  * Flags (white), then class / race / slot — each line exists only when the data does. `narrowed`: the hover of a Class
  * line another item's exaltation narrowed (itemUpgrade.ts "THE DONOR"), drawn orange so it is seen (owner, 2026-12-22).
  */
-function IdentityLines({
-  block,
-  compact,
-  narrowed
-}: {
-  block?: ItemStatBlock
-  compact?: boolean
-  narrowed?: string
-}): JSX.Element | null {
+function IdentityLines({ block, compact, narrowed }: { block?: ItemStatBlock; compact?: boolean; narrowed?: string }): JSX.Element | null {
   if (!block) return null
   // A skill mod is drawn on its own line under the saves (`SkillModLines`), as the game does.
   const { flags } = splitSkillModFlags(block.flags)
@@ -485,16 +477,6 @@ function SkillModLines({ block, compact }: { block?: ItemStatBlock; compact?: bo
   )
 }
 
-/** The Class line's hover when another item's exaltation narrows the classes (`donorClassFit`); undefined when it does not. */
-function narrowedTitle(block: ItemStatBlock, upgrade: ItemUpgradeState, donor: ItemStatBlock | undefined): string | undefined {
-  if (donor === undefined || donor === block || !isAmplified(upgrade) || block.classes === undefined) return undefined
-  const fit = donorClassFit(block.classes, donor.classes, [])
-  if (fit.fit === 'clean') return undefined
-  const whose = upgrade.donor ?? 'the donor'
-  const gone = fit.removed.length > 0 ? `; it takes away ${fit.removed.join(' ')}` : ''
-  return `Narrowed by ${whose}'s exaltation: only the classes both items list (${fit.left.join(' ')})${gone}.`
-}
-
 /**
  * Draw an item the way the game's item description window does. Renders nothing but the
  * name when there's no stat data at all (an honest "we only know the name").
@@ -524,7 +506,7 @@ export function ItemWindow({
     const text = amplificationText(ruled, upgrade, donor)
     // Another item's exaltation is named (`Amplified with Gnoll Slayer: ...`); its classes and click are on the block.
     const named = donor !== undefined && upgrade.donor !== undefined && text !== undefined ? text.replace(/^Amplified:/, `Amplified with ${upgrade.donor}:`) : text
-    return { block: scaleStatBlock(ruled, upgrade, donor), amplified: named, narrowed: narrowedTitle(ruled, upgrade, donor) }
+    return { block: scaleStatBlock(ruled, upgrade, donor), amplified: named, narrowed: narrowedClassesNote(ruled, upgrade, donor) }
   }, [stats, rawStats, upgrade, penaltiesGrow, donor])
   const meter = tierReading(simulated ? upgrade : undefined, itemTierFromName(name), observedTier)
 

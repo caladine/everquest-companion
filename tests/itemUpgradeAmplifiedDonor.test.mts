@@ -15,7 +15,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseStatsBlock, type ItemStat, type ItemStatBlock } from '../src/shared/itemStats'
-import { amplificationText, amplifiedDamage, amplifiedParts, amplifiedShare, donorClassFit, narrowedClasses, normalizeUpgradeState, scaleStatBlock, upgradeStateForTier, withAmplification, type ItemUpgradeState } from '../src/shared/itemUpgrade'
+import { amplificationText, amplifiedDamage, amplifiedParts, amplifiedShare, donorClassFit, narrowedClasses, narrowedClassesNote, normalizeUpgradeState, scaleStatBlock, upgradeStateForTier, withAmplification, type ItemUpgradeState } from '../src/shared/itemUpgrade'
 import { donorRowFor, scaleGearRow, scaleGearVector } from '../src/shared/planner/gearScale'
 import type { GearRow } from '../src/shared/planner/gear'
 
@@ -166,6 +166,14 @@ test('A DONOR THAT NARROWS THE CLASSES, OR LEAVES NONE OF YOURS, IS MARKED WITH 
   assert.equal(donorClassFit(undefined, ['RNG'], []).fit, 'clean')
   assert.equal(donorClassFit(undefined, ['RNG'], ['MNK']).reason, 'no class of yours')
   assert.equal(donorClassFit(undefined, ['RNG', 'MNK'], ['MNK']).fit, 'clean')
+})
+
+test('THE ITEM WINDOW MARKS A CLASS LINE A DONOR NARROWED, WITH WHAT IT TOOK AWAY', () => {
+  const state: ItemUpgradeState = { ...AMP, donor: 'Gnoll Slayer' }
+  assert.equal(narrowedClassesNote(HAMMER, state, GNOLL_SLAYER), "Narrowed by Gnoll Slayer's exaltation: only the classes both items list (WAR SHD); it takes away MNK SHM NEC.")
+  assert.equal(narrowedClassesNote(HAMMER, AMP, undefined), undefined, 'its own exaltation')
+  assert.equal(narrowedClassesNote(HAMMER, { ...EMPTY, donor: 'Gnoll Slayer' }, GNOLL_SLAYER), undefined, 'not amplified')
+  assert.equal(narrowedClassesNote(ARYDRYIDRIYORN, { ...AMP, donor: 'Gnoll Slayer' }, GNOLL_SLAYER), undefined, 'RNG is on both: nothing taken')
 })
 
 test('THE ITEM WINDOW SAYS WHAT A DONOR ADDS; AMMUNITION STILL TAKES ONLY THE VOID', () => {

@@ -302,7 +302,7 @@ const AMPLIFICATION_SUFFIX = `-Slot${String(AMPLIFICATION_SOCKET_INDEX)}`
 
 /** An exaltation socketed in an Amplification slot (`<location>-Slot11`): its donor, not a copy anyone wears. */
 function isAmplificationSocket(row: OwnershipRow): boolean {
-  return row.exaltation === true && row.containment === 'socket' && row.location.endsWith(AMPLIFICATION_SUFFIX)
+  return row.exaltation && row.containment === 'socket' && row.location.endsWith(AMPLIFICATION_SUFFIX)
 }
 
 /**

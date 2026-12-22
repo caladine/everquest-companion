@@ -689,15 +689,38 @@ export interface DonorClassFit {
   reason?: string
 }
 
+/** A class list that names every class: `ALL`, or none stated (`narrowedClasses` reads both as the other's list). */
+function isAllClasses(list: readonly string[]): boolean {
+  return list.length === 0 || list.some((c) => c.toUpperCase() === 'ALL')
+}
+
+/** The host's classes a narrowed list `left` no longer holds; none when either side names every class. */
+function classesTaken(host: readonly string[] | undefined, left: readonly string[]): string[] {
+  if (host === undefined || isAllClasses(host) || isAllClasses(left)) return []
+  const kept = new Set(left.map((c) => c.toUpperCase()))
+  return host.filter((c) => !kept.has(c.toUpperCase()))
+}
+
 export function donorClassFit(host: readonly string[] | undefined, donor: readonly string[] | undefined, mine: readonly string[]): DonorClassFit {
-  const isAll = (list: readonly string[]): boolean => list.length === 0 || list.some((c) => c.toUpperCase() === 'ALL')
   const left = narrowedClasses(host ?? ['ALL'], donor) ?? []
   const kept = new Set(left.map((c) => c.toUpperCase()))
-  const removed = host === undefined || isAll(host) || isAll(left) ? [] : host.filter((c) => !kept.has(c.toUpperCase()))
+  const removed = classesTaken(host, left)
   if (kept.has('NONE')) return { fit: 'none', removed, left, reason: 'no class left' }
-  if (mine.length > 0 && !isAll(left) && !mine.some((c) => kept.has(c.toUpperCase()))) return { fit: 'none', removed, left, reason: 'no class of yours' }
-  const narrows = host !== undefined && (removed.length > 0 || (isAll(host) && !isAll(left)))
+  if (mine.length > 0 && !isAllClasses(left) && !mine.some((c) => kept.has(c.toUpperCase()))) return { fit: 'none', removed, left, reason: 'no class of yours' }
+  const narrows = host !== undefined && (removed.length > 0 || (isAllClasses(host) && !isAllClasses(left)))
   return narrows ? { fit: 'narrows', removed, left, reason: `leaves ${left.join(' ')}` } : { fit: 'clean', removed, left }
+}
+
+/**
+ * The item window's hover for a Class line another item's exaltation narrowed (`donorClassFit`), or undefined when
+ * the classes stand as the item states them: not amplified, its own exaltation, or a donor that keeps every class.
+ */
+export function narrowedClassesNote(block: ItemStatBlock, state: ItemUpgradeState, donor: ItemStatBlock | undefined): string | undefined {
+  if (donor === undefined || donor === block || !isAmplified(state) || block.classes === undefined) return undefined
+  const fit = donorClassFit(block.classes, donor.classes, [])
+  if (fit.fit === 'clean') return undefined
+  const gone = fit.removed.length > 0 ? `; it takes away ${fit.removed.join(' ')}` : ''
+  return `Narrowed by ${state.donor ?? 'the donor'}'s exaltation: only the classes both items list (${fit.left.join(' ')})${gone}.`
 }
 
 /** The donor's charge (click) effects, which the host gains with its exaltation (THE DONOR, +11 header). */
