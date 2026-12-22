@@ -17,7 +17,7 @@ the app already does.
 | W1 | Wiki pack drop counts on mobs and loot ("dropped in N of M reports") | allowed data we fetch and do not read yet | small-medium (built on branch `pack-wins-1222`, not merged: worded as a share of reported loot, "Wiki: 30% of 40 reported drops", since the pack's total is reports, not kills; mob page and item page; requirements/drop-db-submit.md) |
 | W2 | The wiki's grows-with-upgrades penalty flag in place of our name-list guess | fixes known wrong values | small (built on branch `pack-wins-1222`, not merged: the flag adds to the name list, a window first; requirements/gear-tab-improvements.md 2026-12-22) |
 | W3 | The wiki's amplification examples as tests | pins today's donor maths | small (built on branch `pack-wins-1222`, not merged; all agree) |
-| W4 | Healing meter: cast heals and procs apart (procs behind a chip), from the spell file | a meter that mixes them misleads healers | small |
+| W4 | Healing meter: cast heals and procs apart (procs behind a chip), from the spell file | a meter that mixes them misleads healers | small (built on branch `heal-procs-1222`, not merged; requirements/healing-meter.md 2026-12-22) |
 | W5 | Fight tips: hit %, swing outcomes (miss, dodge, parry, block, riposte), uptime, spell resists and fizzles, each with a plain fix or tip | measured from the log; the first real data for the deferred Accuracy plan (`2026-12-22-accuracy-procs.md`) | small-medium |
 | W6 | Dungeon crawl timer with a personal best per zone and tier | extends `dungeon-crawl-kills.md`; the log has the start and the reward chest | small |
 | W7 | Pet idle warning (the pet has not swung for 10 s in a fight) | a common, silent DPS loss; pets are a focus of the app | small |
