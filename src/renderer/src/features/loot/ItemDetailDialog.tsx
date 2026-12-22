@@ -199,7 +199,7 @@ function ItemWindowColumn({
       />
       {upgradeable && (
         <Box sx={{ mt: 1 }} data-testid="item-detail-upgrade">
-          <UpgradeSlider state={upgrade} onChange={setUpgrade} testId="item" wrap hostClasses={block?.classes} />
+          <UpgradeSlider state={upgrade} onChange={setUpgrade} testId="item" wrap hostClasses={block?.classes} hostName={itemBaseName(item)} />
         </Box>
       )}
       <Stack direction="row" useFlexGap sx={{ mt: 1, gap: 1, flexWrap: 'wrap' }}>

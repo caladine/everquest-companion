@@ -15,7 +15,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseStatsBlock, type ItemStat, type ItemStatBlock } from '../src/shared/itemStats'
-import { amplificationText, amplifiedDamage, amplifiedParts, amplifiedShare, donorClassFit, narrowedClasses, narrowedClassesNote, normalizeUpgradeState, scaleStatBlock, upgradeStateForTier, withAmplification, type ItemUpgradeState } from '../src/shared/itemUpgrade'
+import { amplificationText, amplifiedDamage, amplifiedParts, amplifiedShare, donorClassFit, narrowedClasses, narrowedClassesMark, normalizeUpgradeState, scaleStatBlock, upgradeStateForTier, withAmplification, type ItemUpgradeState } from '../src/shared/itemUpgrade'
 import { donorRowFor, scaleGearRow, scaleGearVector } from '../src/shared/planner/gearScale'
 import type { GearRow } from '../src/shared/planner/gear'
 
@@ -170,10 +170,17 @@ test('A DONOR THAT NARROWS THE CLASSES, OR LEAVES NONE OF YOURS, IS MARKED WITH 
 
 test('THE ITEM WINDOW MARKS A CLASS LINE A DONOR NARROWED, WITH WHAT IT TOOK AWAY', () => {
   const state: ItemUpgradeState = { ...AMP, donor: 'Gnoll Slayer' }
-  assert.equal(narrowedClassesNote(HAMMER, state, GNOLL_SLAYER), "Narrowed by Gnoll Slayer's exaltation: only the classes both items list (WAR SHD); it takes away MNK SHM NEC.")
-  assert.equal(narrowedClassesNote(HAMMER, AMP, undefined), undefined, 'its own exaltation')
-  assert.equal(narrowedClassesNote(HAMMER, { ...EMPTY, donor: 'Gnoll Slayer' }, GNOLL_SLAYER), undefined, 'not amplified')
-  assert.equal(narrowedClassesNote(ARYDRYIDRIYORN, { ...AMP, donor: 'Gnoll Slayer' }, GNOLL_SLAYER), undefined, 'RNG is on both: nothing taken')
+  assert.deepEqual(narrowedClassesMark(HAMMER, state, GNOLL_SLAYER), {
+    removed: ['MNK', 'SHM', 'NEC'],
+    line: 'Donor removes: MNK SHM NEC',
+    note: "Narrowed by Gnoll Slayer's exaltation: only the classes both items list (WAR SHD); it takes away MNK SHM NEC."
+  })
+  assert.equal(narrowedClassesMark(HAMMER, AMP, undefined), undefined, 'its own exaltation')
+  assert.equal(narrowedClassesMark(HAMMER, { ...EMPTY, donor: 'Gnoll Slayer' }, GNOLL_SLAYER), undefined, 'not amplified')
+  assert.equal(narrowedClassesMark(ARYDRYIDRIYORN, { ...AMP, donor: 'Gnoll Slayer' }, GNOLL_SLAYER), undefined, 'RNG is on both: nothing taken')
+  // A host that lists ALL loses no named class: the line says what is left (review 2026-12-22: seen, not only hovered).
+  const allHost = { ...GNOLL_SLAYER, classes: ['ALL'] }
+  assert.equal(narrowedClassesMark(allHost, { ...AMP, donor: 'Arydryidriyorn' }, ARYDRYIDRIYORN)?.line, 'Donor leaves only: RNG')
 })
 
 test('THE ITEM WINDOW SAYS WHAT A DONOR ADDS; AMMUNITION STILL TAKES ONLY THE VOID', () => {

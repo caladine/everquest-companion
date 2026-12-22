@@ -32,92 +32,20 @@ import {
 } from '@shared/itemStats'
 import { itemMaxTierNow } from '@shared/eraScope'
 import { isNotUpgradeable } from '@shared/itemNotUpgradeable'
-import { amplificationText, amplifiedParts, narrowedClassesNote, scaleStatBlock, withPenaltyRule, type ItemUpgradeState } from '@shared/itemUpgrade'
+import { amplificationText, amplifiedParts, narrowedClassesMark, scaleStatBlock, withPenaltyRule, type ItemUpgradeState, type NarrowedClassesMark } from '@shared/itemUpgrade'
 import { itemDisplayName } from '@shared/itemDisplayName'
 import { skillModsTitle, splitSkillModFlags } from '@shared/planner/skillMod'
 import { combatRows } from './itemCombatRows'
 import { tierReading } from './itemTierReading'
 import { Tooltip } from './Tooltip'
 import { itemIconUrl } from './itemIconBox'
-
-/** Item-window palette. All foregrounds ≥ 7:1 on `bg` (AA at any size, AAA for body). */
-export const EQ_ITEM_COLORS = {
-  bg: '#0f1017',
-  border: '#8a6f24',
-  name: '#5fe08a', // item name — green, as in game
-  text: '#e9eaf2', // flags + flavor — white
-  label: '#a8b0c6', // stat labels — muted
-  value: '#e9eaf2',
-  effect: '#f08ae0', // effects + filled exaltations — magenta
-  ratio: '#ff8079', // damage ratio — red
-  meter: '#d9b25f',
-  amplified: '#ffe066', // an attribute's amplified part — yellow, as in game
-  narrowed: '#ffa94d' // the Class line a donor's exaltation narrowed — orange, ours (not the game's)
-} as const
-
-const MONO = '"Consolas","Courier New",monospace'
+import { EQ_ITEM_COLORS, Line, MONO, Row } from './itemWindowParts'
 
 /** The icon URL: the app's permanent image cache (itemIconBox.ts says why it is the one entry point). */
 export { itemIconUrl }
 
-function Row({
-  label,
-  value,
-  apart,
-  calculated,
-  color,
-  compact
-}: {
-  label?: string
-  value: string
-  /** an amplified attribute's part, drawn after the value in yellow, as the game does (`16 +1`) */
-  apart?: string
-  /** the value is the app's, not the page's: drawn in italics, this its hover */
-  calculated?: string
-  color?: string
-  compact?: boolean
-}): JSX.Element {
-  return (
-    <Stack direction="row" spacing={1} title={calculated} data-testid={calculated === undefined ? undefined : 'item-calculated'} sx={{ justifyContent: 'space-between', lineHeight: 1.45 }}>
-      {label && (
-        <Typography component="span" sx={{ color: EQ_ITEM_COLORS.label, fontSize: compact ? 11 : 12, fontFamily: MONO }}>
-          {label}
-        </Typography>
-      )}
-      <Typography
-        component="span"
-        sx={{
-          color: color ?? EQ_ITEM_COLORS.value,
-          fontSize: compact ? 11 : 12,
-          fontFamily: MONO,
-          fontStyle: calculated === undefined ? 'normal' : 'italic',
-          textAlign: 'right',
-          whiteSpace: 'nowrap'
-        }}
-      >
-        {value}
-        {apart !== undefined && (
-          <Box component="span" title={`${apart} from its Amplification Exaltation`} sx={{ color: EQ_ITEM_COLORS.amplified, ml: 0.5 }}>
-            {apart}
-          </Box>
-        )}
-      </Typography>
-    </Stack>
-  )
-}
-
-function Line({ children, color, compact, title, testId }: { children: React.ReactNode; color?: string; compact?: boolean; title?: string; testId?: string }): JSX.Element {
-  return (
-    <Typography
-      component="div"
-      title={title}
-      data-testid={testId}
-      sx={{ color: color ?? EQ_ITEM_COLORS.text, fontSize: compact ? 11 : 12, fontFamily: MONO, lineHeight: 1.45 }}
-    >
-      {children}
-    </Typography>
-  )
-}
+/** The palette lives with the window's line primitives (itemWindowParts.tsx); its importers keep this path. */
+export { EQ_ITEM_COLORS }
 
 /** One small line under the tier meter (the exp to the next tier, the raid item, what an amplified +11 adds). */
 function TierNote({ children, compact, testId, color }: { children: React.ReactNode; compact?: boolean; testId?: string; color?: string }): JSX.Element {
@@ -309,17 +237,31 @@ function ItemHeader({
 }
 
 /**
- * Flags (white), then class / race / slot — each line exists only when the data does. `narrowed`: the hover of a Class
- * line another item's exaltation narrowed (itemUpgrade.ts "THE DONOR"), drawn orange so it is seen (owner, 2026-12-22).
+ * A Class line another item's exaltation narrowed (itemUpgrade.ts "THE DONOR"; owner, 2026-12-22: "items you can't donate
+ * into are obvious in some way"). Review 2026-12-22: not by colour alone, and what went is on screen, not only in a
+ * hover: `⚠ Class: WAR SHD (narrowed)`, then `Donor removes: MNK SHM NEC`, both in the narrowed colour; the hover says whose.
  */
-function IdentityLines({ block, compact, narrowed }: { block?: ItemStatBlock; compact?: boolean; narrowed?: string }): JSX.Element | null {
+function NarrowedClassLines({ classes, mark, compact }: { classes: readonly string[]; mark: NarrowedClassesMark; compact?: boolean }): JSX.Element {
+  return (
+    <Tooltip title={mark.note}>
+      <Box data-testid="item-window-classes-narrowed">
+        <Line compact={compact} color={EQ_ITEM_COLORS.narrowed}>⚠ Class: {classes.join(' ')} (narrowed)</Line>
+        <Line compact={compact} color={EQ_ITEM_COLORS.narrowed}>{mark.line}</Line>
+      </Box>
+    </Tooltip>
+  )
+}
+
+/** Flags (white), then class / race / slot — each line exists only when the data does; a Class line a donor narrowed is marked. */
+function IdentityLines({ block, compact, narrowed }: { block?: ItemStatBlock; compact?: boolean; narrowed?: NarrowedClassesMark }): JSX.Element | null {
   if (!block) return null
   // A skill mod is drawn on its own line under the saves (`SkillModLines`), as the game does.
   const { flags } = splitSkillModFlags(block.flags)
   return (
     <>
       {flags.length > 0 && <Line compact={compact}>{flags.join(', ')}</Line>}
-      {block.classes && <Line compact={compact} color={narrowed === undefined ? undefined : EQ_ITEM_COLORS.narrowed} title={narrowed} testId={narrowed === undefined ? undefined : 'item-window-classes-narrowed'}>Class: {block.classes.join(' ')}</Line>}
+      {block.classes && narrowed !== undefined && <NarrowedClassLines classes={block.classes} mark={narrowed} compact={compact} />}
+      {block.classes && narrowed === undefined && <Line compact={compact}>Class: {block.classes.join(' ')}</Line>}
       {block.races && <Line compact={compact}>Race: {block.races.join(' ')}</Line>}
       {block.slot && <Line compact={compact}>{titleSlot(block.slot)}</Line>}
     </>
@@ -506,7 +448,7 @@ export function ItemWindow({
     const text = amplificationText(ruled, upgrade, donor)
     // Another item's exaltation is named (`Amplified with Gnoll Slayer: ...`); its classes and click are on the block.
     const named = donor !== undefined && upgrade.donor !== undefined && text !== undefined ? text.replace(/^Amplified:/, `Amplified with ${upgrade.donor}:`) : text
-    return { block: scaleStatBlock(ruled, upgrade, donor), amplified: named, narrowed: narrowedClassesNote(ruled, upgrade, donor) }
+    return { block: scaleStatBlock(ruled, upgrade, donor), amplified: named, narrowed: narrowedClassesMark(ruled, upgrade, donor) }
   }, [stats, rawStats, upgrade, penaltiesGrow, donor])
   const meter = tierReading(simulated ? upgrade : undefined, itemTierFromName(name), observedTier)
 

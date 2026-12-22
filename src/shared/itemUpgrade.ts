@@ -711,16 +711,28 @@ export function donorClassFit(host: readonly string[] | undefined, donor: readon
   return narrows ? { fit: 'narrows', removed, left, reason: `leaves ${left.join(' ')}` } : { fit: 'clean', removed, left }
 }
 
+/** A Class line another item's exaltation narrowed, as the item window draws it (`narrowedClassesMark`). */
+export interface NarrowedClassesMark {
+  /** the host's classes the donor takes away; empty when the host listed ALL (the line under says what is left) */
+  removed: string[]
+  /** the line under the Class line (review 2026-12-22: seen, not only hovered): `Donor removes: MNK SHM NEC` */
+  line: string
+  /** the hover: whose exaltation, and the rule */
+  note: string
+}
+
 /**
- * The item window's hover for a Class line another item's exaltation narrowed (`donorClassFit`), or undefined when
+ * What the item window marks on a Class line another item's exaltation narrowed (`donorClassFit`), or undefined when
  * the classes stand as the item states them: not amplified, its own exaltation, or a donor that keeps every class.
  */
-export function narrowedClassesNote(block: ItemStatBlock, state: ItemUpgradeState, donor: ItemStatBlock | undefined): string | undefined {
+export function narrowedClassesMark(block: ItemStatBlock, state: ItemUpgradeState, donor: ItemStatBlock | undefined): NarrowedClassesMark | undefined {
   if (donor === undefined || donor === block || !isAmplified(state) || block.classes === undefined) return undefined
   const fit = donorClassFit(block.classes, donor.classes, [])
   if (fit.fit === 'clean') return undefined
   const gone = fit.removed.length > 0 ? `; it takes away ${fit.removed.join(' ')}` : ''
-  return `Narrowed by ${state.donor ?? 'the donor'}'s exaltation: only the classes both items list (${fit.left.join(' ')})${gone}.`
+  const note = `Narrowed by ${state.donor ?? 'the donor'}'s exaltation: only the classes both items list (${fit.left.join(' ')})${gone}.`
+  const line = fit.removed.length > 0 ? `Donor removes: ${fit.removed.join(' ')}` : `Donor leaves only: ${fit.left.join(' ')}`
+  return { removed: fit.removed, line, note }
 }
 
 /** The donor's charge (click) effects, which the host gains with its exaltation (THE DONOR, +11 header). */
