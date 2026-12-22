@@ -134,6 +134,28 @@ async function droppers(page: Page): Promise<void> {
   await page.click(id('item-droppers-view-all'))
 }
 
+/**
+ * Reported to the wiki (owner, 2026-12-22; shared/observedDrops.ts): the data pack's copy of the drop database, beside
+ * Who drops it, worded as a share of reported loot; a mob there opens its page, which shows the pack's figures dated
+ * while live drop numbers are off (their default). Counts come from the committed pack, so only their shape is pinned.
+ */
+async function wikiReports(page: Page): Promise<void> {
+  const panel = id('item-wiki-reports')
+  const rows = await settle(() => textsOf(page, `${panel} ${id('item-wiki-report')}`), (r) => r.length === 8, { timeoutMs: 15_000 })
+  check('the pack lists eight mobs it has reports of the gem off', rows.length === 8, String(rows.length))
+  check('…each as a share of reported drops, never a chance per kill', rows.every((r) => /Wiki: (<0\.1|[\d.]+)% of [\d,]+ reported drops/.test(r)), rows[0])
+  const head = await textOf(page, panel)
+  check('…dated by the pack, the rest behind "Show all"', /as of its data pack of \w{3} \d{1,2}, \d{4}/.test(head) && /^Show all \d+ mobs$/.test(await textOf(page, id('item-wiki-reports-all'))), head.slice(0, 200))
+  await page.locator(`${panel} ${id('item-wiki-report')} [role="button"]`).first().click({ timeout: 15_000 })
+  check('a reported mob opens its page', await there(page, id('mobs-back')))
+  const pack = await settle(() => textOf(page, id('mob-wiki-drops-pack')), (t) => t !== '', { timeoutMs: 15_000 })
+  check("…which shows the pack's figures, dated, with live numbers off", /^Wiki drop database, its copy in the data pack of \w{3} \d{1,2}, \d{4}: [\d,]+ reported drops/.test(pack) && (await textOf(page, id('mob-wiki-drops-off'))).startsWith('Live numbers are off.'), pack)
+  check('…and a figure on its drop rows', (await countOf(page, id('mob-drop-wiki'))) > 0)
+  await page.keyboard.press('Alt+ArrowLeft')
+  await there(page, id('loot-detail-title'))
+  check('…and Back returns to the item', (await textOf(page, id('loot-detail-title'))) === GEM)
+}
+
 async function uses(page: Page): Promise<void> {
   const quests = await textsOf(page, id('loot-quest-use'))
   check('the quests say what the item is to them', quests[0]?.includes('Warrior Epic Quest') && quests[0].includes('turn it in') && quests[0].includes('Jagged Blade of War'), quests.join(' | '))
@@ -281,6 +303,7 @@ async function main(): Promise<void> {
     await page.click(id('nav-loot'))
     await openItem(page, GEM)
     await droppers(page)
+    await wikiReports(page)
     await uses(page)
     await left(page)
     await shootBoth(run.app, page, 'gem')
