@@ -9,9 +9,7 @@
 // (processSample.ts: forbidden). Windows only; null elsewhere or when GDI will not answer, and the
 // reader then stays on OCR alone.
 
-import { readFileSync } from 'node:fs'
 import type { LibraryHandle } from 'koffi'
-import { fillCoverage, parseTtf } from './fontTtf'
 
 export interface FontGlyph {
   ch: string
@@ -176,49 +174,4 @@ export function arialAtlas(): FontAtlas | null {
     atlas = null
   }
   return atlas
-}
-
-/** Where distros install Liberation Sans (Debian and Ubuntu, Fedora, Arch and others). */
-const LIBERATION = [
-  '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
-  '/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf',
-  '/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf',
-  '/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf',
-  '/usr/share/fonts/liberation/LiberationSans-Regular.ttf',
-  '/usr/share/fonts/TTF/LiberationSans-Regular.ttf'
-]
-
-export interface TtfDraw {
-  /** Horizontal sub-samples per pixel; 3 with `fir` stands in for ClearType's blue channel. */
-  sub: number
-  fir: readonly number[]
-  /** Which sub-sample is the blue one. */
-  tap: number
-}
-export const TTF_DRAW: TtfDraw = { sub: 3, fir: [1, 2, 3, 2, 1], tap: 2 }
-
-/** The atlas drawn from a TrueType file at the GDI atlas's size and cell layout. */
-export function ttfAtlas(file: Buffer, draw: TtfDraw = TTF_DRAW): FontAtlas {
-  const font = parseTtf(file)
-  const k = HEIGHT / font.unitsPerEm
-  const { sub, fir, tap } = draw
-  const sw = CELL_W * sub
-  const firSum = fir.reduce((a, b) => a + b, 0)
-  const half = (fir.length - 1) / 2
-  const glyphs: Record<string, FontGlyph> = {}
-  for (const ch of CHARS) {
-    const gid = font.glyphOf(ch) ?? 0
-    const polys = font.contours(gid).map((c) => c.map((p) => ({ x: (PEN_X + p.x * k) * sub, y: BASE_Y - p.y * k })))
-    const cov = fillCoverage(polys, sw, CELL_H)
-    const blue = (x: number, y: number): number => {
-      let v = 0
-      for (let i = 0; i < fir.length; i++) {
-        const sx = x * sub + tap + i - half
-        if (sx >= 0 && sx < sw) v += fir[i] * cov[y * sw + sx]
-      }
-      return Math.round((255 * v) / firSum)
-    }
-    glyphs[ch] = cutGlyph(blue, ch, Math.round(font.advance(gid) * k))
-  }
-  return { ascent: Math.round(font.winAscent * k), descent: Math.round(font.winDescent * k), glyphs }
 }
