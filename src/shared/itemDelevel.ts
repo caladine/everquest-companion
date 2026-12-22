@@ -257,7 +257,7 @@ function prepare(statsblock: string, tier: number, fraction: number | undefined,
 
 /**
  * The `+N` window's statsblock at +0 (D3). `fraction`: the merge progress the Tier bar showed (`16` of
- * `Tier 5  16/32`), when it was read. `penaltiesGrow`: the item is new since the Kunark launch (main
+ * `Tier 5  16/32`), when it was read. `penaltiesGrow`: the item's penalties grow (main
  * `itemLaunchClass.penaltiesGrowFor`, `ItemKnowledge.penaltiesGrow`), so its penalties are taken back by the growing
  * rule; the caller knows the item, this file does not.
  */

@@ -45,7 +45,7 @@ const WINDSTRIKER = parseStatsBlock(
 const THORNSTINGER = wikiDefaultBackstab(
   parseStatsBlock("MAGIC ITEM LORE ITEM NO DROP\n\nSlot: PRIMARY SECONDARY\n\nSkill: Piercing Atk Delay: 19\n\nDMG: 12 \n\nSTR: +5 DEX: +5 AGI: +5 HP: +50\n\nEffect: [[Rampage]] (Combat, Casting Time: Instant) at Level 45\n\nWT: 2.0 Size: SMALL\n\nClass: ROG\n\nRace: ALL")
 )
-// Its page predates the launch but its penalties grow (main/itemLaunchClass.ts MEASURED_GROW).
+// The wiki does not flag it `|Neg=yes`, but its windows grow its penalties (main/itemLaunchClass.ts MEASURED_GROW).
 const ROD_OF_ANNIHILATION = withPenaltyRule(
   parseStatsBlock(
     'LORE EQUIPPED ATTUNABLE PLACEABLE\n\nSlot: PRIMARY\n\nSkill: 1H Blunt Atk Delay: 40\n\nDMG: 60 \n\nINT: -200 MANA: -500\n\nSV MAGIC: +10\n\nWT: 5.0 Size: MEDIUM\n\nClass: NEC WIZ MAG ENC\n\nRace: ALL'

@@ -503,6 +503,16 @@ function merchantValueField(wikitext: string): number | undefined {
   return raw === null ? undefined : merchantValueCopper(raw)
 }
 
+/**
+ * The page's `|Neg=yes` (the wiki's ItemLevelSlider rules rev 5, `amplifyNegatives`): this item's penalties GROW with
+ * the upgrade tier where every other item's shrink toward 0 (shared/itemUpgrade.ts PENALTIES; main/itemLaunchClass.ts
+ * reads it). Absent when the page does not say yes.
+ */
+function amplifyNegativesField(wikitext: string): true | undefined {
+  const raw = templateField(wikitext.replace(HTML_COMMENT_RE, ''), 'neg')
+  return raw !== null && /^\s*(yes|y|true|1)\s*$/i.test(raw) ? true : undefined
+}
+
 function soldByField(wikitext: string): ItemSoldBy[] | undefined {
   const rows = parseSoldBy(templateField(wikitext.replace(HTML_COMMENT_RE, ''), 'soldby') ?? '')
   return rows.length > 0 ? rows : undefined
@@ -880,6 +890,7 @@ export function parseItemWikitext(
   | 'replaces'
   | 'replacedBy'
   | 'merchantValue'
+  | 'amplifyNegatives'
 > {
   if (isUnfilledItemBlueprint(wikitext)) return { lore: false, quest: false, questUses: [], dropsFrom: [] }
   const statsBlock = templateField(wikitext, 'statsblock') ?? undefined
@@ -922,6 +933,8 @@ export function parseItemWikitext(
     soldBy: soldByField(wikitext),
     // after soldBy, the newest fields last (the same re-derive rule)
     ...replacementFields(wikitext, notesRaw),
-    merchantValue: merchantValueField(wikitext)
+    merchantValue: merchantValueField(wikitext),
+    // after merchantValue, the newest field last (the same re-derive rule)
+    amplifyNegatives: amplifyNegativesField(wikitext)
   }
 }

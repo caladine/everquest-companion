@@ -730,11 +730,16 @@ export interface ItemKnowledge {
    */
   eraTag?: string
   /**
-   * Set when the item is NEW SINCE THE KUNARK LAUNCH for the penalty rule (main/itemLaunchClass.ts): its penalties
-   * grow with the upgrade tier where an older item's shrink (shared/itemUpgrade.ts PENALTIES). Stamped where the
-   * knowledge is served (itemLookup.ts), never stored in items.json.
+   * Set when the item's penalties GROW with the upgrade tier where every other item's shrink (shared/itemUpgrade.ts
+   * PENALTIES): its page's `|Neg=yes` (`amplifyNegatives`), unless a game window showed otherwise
+   * (main/itemLaunchClass.ts). Stamped where the knowledge is served (itemLookup.ts), never stored in items.json.
    */
   penaltiesGrow?: true
+  /**
+   * The page's `|Neg=yes` (the wiki's ItemLevelSlider rules rev 5, `amplifyNegatives`): the wiki says this item's
+   * penalties grow with the upgrade tier. Stored in items.json; `penaltiesGrow` is the rule the app applies.
+   */
+  amplifyNegatives?: true
   /** one-line freeform summary (from the wiki `notes` field), trimmed */
   summary?: string
   /** the raw stat/flag block text from the item page (LORE/NO DROP/slot/…) */

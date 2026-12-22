@@ -94,7 +94,10 @@ import questsJson from '../renderer/src/data/eqlegends/quests.json'
 // MERGED record and positives never expire, so every item cached under v3 would keep serving
 // reward-less turn-in uses and the hover card's outcome line ("→ Bunker Battle Blade") would
 // never appear for anything already looted.
-const CACHE_VERSION = 4
+//
+// Bumped to 5 when the page's `|Neg=yes` (`amplifyNegatives`) joined the parse and became the penalty rule
+// (itemLaunchClass.ts, 2026-12-22): a page cached under v4 would keep shrinking a flagged item's penalties.
+const CACHE_VERSION = 5
 
 // ---- normalization ------------------------------------------------------------
 
@@ -409,9 +412,9 @@ const knowledge = createKnowledgeCache<ItemKnowledge>({
 
 // ---- merge + public API -------------------------------------------------------
 
-/** The record with `penaltiesGrow` as the item's class says (itemLaunchClass.ts); a stale stamp from the cache goes. */
+/** The record with `penaltiesGrow` as its penalty rule says (itemLaunchClass.ts: the page's `|Neg=yes`, or a window); a stale stamp from the cache goes. */
 function withLaunchClass(k: Omit<ItemKnowledge, 'cached'>): Omit<ItemKnowledge, 'cached'> {
-  const grows = penaltiesGrowFor(k.name, k.page, k.stats)
+  const grows = penaltiesGrowFor(k.name, k.page, k.stats, k.amplifyNegatives)
   if (grows === (k.penaltiesGrow === true)) return k
   if (grows) return { ...k, penaltiesGrow: true }
   const { penaltiesGrow: _stale, ...rest } = k
