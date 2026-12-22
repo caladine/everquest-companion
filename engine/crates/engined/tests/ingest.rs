@@ -256,15 +256,37 @@ fn a_line_appended_after_the_fold_lands_arrives_live() {
     let mut client = engine.connected();
     client.send(&attach(1, &log.to_string_lossy()));
 
-    // Wait for the fold — the last frame of the scan is the one that names every event in the file.
+    // Wait for the fold to LAND, not merely to count every event. A scan frame can name every event
+    // in the file while the scan has not yet made its last, empty read (the cadence fires at a
+    // slice boundary, before the read that finds the end), and a line appended then is the scan's to
+    // fold, by design: its frame says so with no flag. That is what a slower runner (macOS CI,
+    // 2026-12-22) caught. Health turns `live` only at the landing, after which every appended byte
+    // is the tail's, so the test asks until it does.
     let deadline = Instant::now() + PATIENCE;
-    let mut folded = 0;
-    while folded < scanned {
+    let mut next_id = 100;
+    loop {
         assert!(Instant::now() < deadline, "the fold did not land in time");
-        if let EngineMessage::EpochMessage(epoch) = client.recv() {
-            if let Some(progress) = epoch.progress {
-                folded = progress.events;
+        client.send(&health(next_id));
+        let reply = loop {
+            match client.recv() {
+                EngineMessage::Reply(reply) if *reply.id == next_id => break reply,
+                EngineMessage::Reply(_)
+                | EngineMessage::EpochMessage(_)
+                | EngineMessage::ModuleChangedMessage(_) => {}
+                other => panic!("nothing else belongs on this stream: {other:?}"),
             }
+        };
+        next_id += 1;
+        let ReplyResult::HealthResult(result) = &reply.result else {
+            panic!("a health result");
+        };
+        if matches!(result.status, HealthResultStatus::Live) {
+            assert_eq!(
+                result.events,
+                Some(scanned),
+                "the landed fold names every event the proven scan finds in the same bytes"
+            );
+            break;
         }
     }
 
