@@ -104,8 +104,8 @@ handle, worktree and branch removed.
   branch and its junctions and stops before merging.
   Clear the reds there (tokens into the hand tables, floors moved in the data branch, a wiki typo
   reported to the owner with page, text and replacement), commit, run `known-reds.sh` there again,
-  merge from the main clone, then delete the junctions by handle (`(Get-Item <path>).Delete()`),
-  `git worktree remove --force`, `git branch -d`.
+  merge from the main clone, then remove the worktree and branch in the order WORKFLOW.md, Branch
+  work, "Remove the `node_modules` junction BEFORE removing the worktree" gives (RULES.md rule 18).
 - **`compare --release` says something is behind:** the wiki moved between the compare and the
   delta. Run the script again; the second run is seconds.
 

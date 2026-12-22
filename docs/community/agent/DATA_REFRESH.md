@@ -209,8 +209,9 @@ full scrapers).
 6. Gate the work branch and compare `^✖` lines against `main_community`'s head; clear the census
    reds there (next section). Then merge into `main_community` from the main clone and gate again
    (RULES.md rule 11).
-7. Remove the junctions first (`(Get-Item <wt>\node_modules).Delete()`, the same for the four cache
-   junctions), then `git worktree remove --force`, then `git branch -d delta-<date>`.
+7. Remove the worktree and `delta-<date>` in the order WORKFLOW.md, Branch work, "Remove the
+   `node_modules` junction BEFORE removing the worktree" gives (RULES.md rule 18); the four cache
+   junctions are unlinked with `node_modules`.
 - Known gap (2026-10-20 run): the quest scraper tells items by `cache/quests/item-titles.json`, a
   category listing cached once and never refreshed by the delta, so a quest linking a moved or new
   item page loses that requirement (Armor of Ro Quests lost `A Dark Cauldron`, now `Dark Cauldron`).

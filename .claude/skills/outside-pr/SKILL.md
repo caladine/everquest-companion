@@ -106,9 +106,9 @@ contributor's commits stay as they are, credited; never amend or rebase them.
    the merge, and what the vetting found (rule 5: in words its author could read without offence).
 3. From the main clone: `git merge --no-ff pr-<N>-review` into `main_community`; push with the
    next work, on the owner's word.
-4. Remove (rule 18): the junction by handle, `git worktree remove`, `git worktree prune`,
-   `git branch -d pr-<N>-review`; the remote branch too (`git push origin --delete
-   pr-<N>-review`, after `git merge-base --is-ancestor origin/pr-<N>-review main_community`
+4. Remove the worktree and `pr-<N>-review` in the order WORKFLOW.md, Branch work, "Remove the
+   `node_modules` junction BEFORE removing the worktree" gives (rule 18); the remote branch too
+   (`git push origin --delete pr-<N>-review`, after `git merge-base --is-ancestor origin/pr-<N>-review main_community`
    says it is fully merged); `git update-ref -d refs/pr-scan/<N>`.
 
 ## 5. Thank the contributor (once released; outward-facing)
