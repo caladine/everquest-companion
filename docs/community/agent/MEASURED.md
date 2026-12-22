@@ -349,6 +349,10 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
   its +11 (Belt of the Four Winds). Unmeasured and so open: a donor stat of 1 to 4 (10% of its +10 says +1, the old
   20% of +0 said 0); the Gnoll Slayer's page is out of date (DMG 6, Delay 28, no resist or click), so the test uses the
   block its windows state (DMG 15, Delay 40, SV Disease 25, Companion Spirit).
+  The wiki's ItemLevelSlider rules rev 6 (read through the competitor scan, 2026-12-22) state the same rule and agree
+  with every window here: its examples Gnoll Slayer 31/34/36, Arydryidriyorn 25/27/27, Hammer 8/9/12, Gnoll + Hammer
+  32, and its transfer list (HP, attributes, saves floor 10% of +10; Void +2; nothing to delay, Dmg Bon, Accuracy,
+  Attack, Range, bane) are pinned beside the windows in the same test file. It says nothing of Backstab or Haste.
   **Bo Staff of Trorsmang ladder, every number on the rules** (2026-12-15, the owner's four windows; page DMG 42,
   Delay 35, STR/STA 10, WT 5.0): +3 at 2/8 WT 3.6, Accuracy 8.3%, DMG 55, Dmg Bon 29, Ratio 1.571, STR/STA 13, Void 3;
   +5 WT 2.7, Accuracy 12.8%, DMG 63, Dmg Bon 33, Ratio 1.8, STR/STA 15, Void 5 (the Weight and Accuracy say 3/32);
@@ -378,15 +382,18 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
   Pendant +8 at 43/256: AC 5 -> 13, attributes 9 -> 17, saves 5 -> 13, Void 8, every number as the
   rules give it. One qualifying stat is not enough (the slider's two): Stonemelder's Band +6 (2026-12-14, AC its
   only bonus, AGI/DEX penalties) shows no SV Void line.
-- **Penalties: an older item's shrink toward 0, an item NEW SINCE THE KUNARK LAUNCH grows them** (owner,
+- **Penalties: most items' shrink toward 0; an item whose page says `|Neg=yes` grows them** (owner,
   2026-12-10: "the old stuff did shrink to 0, the new kunark stuff appears to do the opposite, but there is no
-  way from the item to tell this"). New = stating a penalty under no name an item stated one under in the last
-  pre-launch items.json (522e695ed, 2026-12-07): `main/itemLaunchClass.ts`, from the baked
-  `data/penalty-items-before-kunark.json` (342 names; `scripts/community/gen-penalty-items-before-kunark.mts`;
-  pinned, so a delta needs no re-run). Unknown items shrink. The era banner does NOT split them: the tunic below
-  is Kunark-bannered and old. Plus `MEASURED_GROW` (same file): pages that predate the launch but whose window
-  grew (Rod of Annihilation, 2026-12-14), and its mirror `MEASURED_SHRINK`: pages new since the launch whose window
-  shrank (Tainted Shield of Blessed Faith, 2026-12-17, below).
+  way from the item to tell this"; the wiki's flag since 2026-12-22, the competitor scan's candidate 2). The
+  wiki's ItemLevelSlider rules rev 5 mark a growing item `|Neg=yes` (`amplifyNegatives`); the parser stores it
+  (items.json: Bracer of the Feeble only, 2026-12-22) and `main/itemLaunchClass.ts` grows by it. A window beats
+  it: `MEASURED_GROW` (Rod of Annihilation, Bracer of the Witless: the wiki flags neither) and `MEASURED_SHRINK`
+  (Tainted Shield of Blessed Faith). Unknown items shrink. The era banner does NOT split them: the tunic below is
+  Kunark-bannered and old. Before (2026-12-10 to 12-22) the split was a proxy, "new since the launch" = stating a
+  penalty under no name the last pre-launch items.json (522e695ed) had one under (342 names, removed with its
+  generator); on 2026-12-22 it grew six items the wiki does not flag: Witless and Rod (windows: grow), Demi Lich
+  Skullcap, Iksar Hide Manual, Gauntlets of Brute Strength, Gromlok's Basher (no window; now shrink). A window of
+  any of the last four settles it; if one grows, add it to `MEASURED_GROW` and ask for `|Neg=yes` on its page.
   - **Tainted Shield of Blessed Faith, a new page that shrinks** (2026-12-17, the owner's two windows, "weird these
     items don't get worse"). Page (id 74217, Kunark banner, written after the launch; not in the baseline, so the app
     grew it): AC 10, STR +5, CHA -5, HP -10, Mana -10, SV Disease +10, WT 6.0, WAR CLR PAL SHD BRD ROG SHM BST. +4:
@@ -395,7 +402,7 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
     Charisma line, SV Disease 15, SV Void 5. Every number is the SHRINK rule (the app's GROW read HP/Mana -14 and
     -15, CHA -9 and -10); Weight 3.7 says the +4 was at 4 or 5 of 16. **A penalty shrunk to 0 has no line**: the
     block drops it (`itemUpgrade.ts shownLines`; Stonemelder's Band +10 likewise, the de-level has nothing to take
-    back). Built (`itemLaunchClass.ts MEASURED_SHRINK`, branch `penalty-shrink-1218`).
+    back). Built (`itemLaunchClass.ts MEASURED_SHRINK`, branch `penalty-shrink-1218`); the wiki agrees (no flag).
   - **The proxy's misses, measured** (2026-12-17, items.json of that day): 6 items class GROW, all Kunark-bannered.
     2 pages predate the launch, and both had their stats rewritten at it (Rod of Annihilation INT -50 -> INT -200,
     Mana -500, window: grows; Iksar Hide Manual INT +5 -> INT/WIS +8, CHA -9, no window); no pre-launch page with a
@@ -403,8 +410,7 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
     Bracer of the Witless and of the Feeble (page ids 73774/73773, mirror twins; the Witless is EQL's ID 181451, grows), Tainted Shield
     (74217, shrinks) and Demi Lich Skullcap (74231, the classic Necromancer 50th-circle quest cap, CHA -5; no window).
     So the miss is not pre-launch pages: it is classic Kunark items the wiki wrote up after the launch (1 proven, the
-    Skullcap the one suspect). Proposal, not built: a Demi Lich Skullcap or Bracer of the Feeble window decides it;
-    and "a pre-launch page whose penalties changed at the launch grows" would cover the Rod without `MEASURED_GROW`.
+    Skullcap the one suspect). (2026-12-22: superseded by the wiki's `|Neg=yes`, above.)
   - SHRINK: `-10 <= base < 0` -> `min(0, base + full)`; `base < -10` ->
     `min(0, base + floor(|base| * log2(totalProgression) / 10))` since 2026-12-14 (the bonus rule's floor and curve,
     mirrored; it was the wiki slider's `round` on the straight line). Windows: Hammered Golden Hoop +0 -> +1

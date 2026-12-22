@@ -131,6 +131,26 @@ no spells, no wikitext). Third-party data: read as data, nothing from that repo 
     `--data-weight` re-measures the ledger when it wrote (the delta's own re-measure ran before).
   - The pack's `icons` (iconId -> PNG) were the first exception and still stand: item icons come
     from the pack first, at build time and in the app (owner 2026-10-25), PNG-checked.
+  - `observedDrops` (since the pack of 2026-12-14, `meta.observedDropsVersion === 1`; schema in
+    EQLWiki docs/CLIENT_API.md): the wiki drop database's counts, per NPC name a list of scopes (zone,
+    instance `normal`/`raid`/`unknown`, a rare `difficulty`, `totalReports`, items with `reports` and
+    `quantity`). Taken whole by the same import into `src/main/data/observedDrops.json`
+    (`eozImport.ts importObservedDrops`, owner 2026-12-22): no revision rule (the counts are the
+    database's, not a page's), zones and items as sorted lists the scopes index into, a `difficulty`
+    folded into its zone and instance, `quantity` dropped; one NPC per line. 0.9 MB for the pack of
+    2026-12-21 (2.5 MB as plain rows), read by main on first use (`data/corpusFiles.ts`), never at
+    launch; in the data-weight ledger. Never replaced by an older pack; a pack without it or with
+    another version leaves the file and the run says why ("observedDrops: not taken (...)"). The run
+    prints `observedDrops NPCs +N ~N -N` and the totals. `validate-data` fails on an index out of range
+    or an item over its scope's total, and notes the NPCs and items our data has no record of (374 and
+    321 on 2026-12-21: mostly names players reported that no wiki page carries, and 39 `*`-prefixed
+    names as the database stores them). The pack's `totalReports` is the sum of its items' reports, so
+    the app shows a share of reported loot, never a chance per kill (`shared/observedDrops.ts`).
+  - Items' `amplifyNegatives` (the pack's flag for a page's `|Neg=yes`, ItemLevelSlider rules rev 5:
+    the item's penalties grow with the tier) is NOT taken from the pack: our item parser reads the
+    same `|Neg=yes` from the page (`itemLookupParse.ts`, items.json `amplifyNegatives`, since
+    2026-12-22), so a delta carries it like every parser field. One item on 2026-12-22 (Bracer of the
+    Feeble), in the pack and in our cache alike.
 - Revision indexes: `scripts/sources/cache/items/index.json` and `mobs/index.json`
   (`{ revs: { pageid: revid } }`), written by every delta for the pages it reads or proves current.
   `--seed-revs` seeds them once from the pack, only when our files are newer than the pack, marking
@@ -221,6 +241,7 @@ full scrapers).
   (`--dry-run` counts only). It prints the pages matched, the records given the field, and the pages
   that state it whose record the cache no longer reproduces (left for the next delta). First run:
   `replaces` / `replacedBy` (37 records, 0 left), then `npm run gen:data-weight` and `scripts/data-diff.mts`.
+  2026-12-22: `amplifyNegatives` (`|Neg=yes`), 1 record, 0 left.
   It serves a parser fix too (`soldBy`, 2026-12-16, 18 records): a field a record holds keeps its place, so compare
   items.json before and after record by record, then `build:quest-pack -- --item-cache=<main clone>/scripts/sources/cache/items`.
   mobs.json `commonRarity` (2026-12-15) was taken the same way by hand: `parseCommonLoot` over the cached mob pages,
