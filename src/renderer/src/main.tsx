@@ -21,6 +21,9 @@ import { DEV_TOOLS, DEV_TOOLS_DEFINE } from './devFlags'
 // when rollup arrives and this import goes with it. A shared constant did NOT strip — see
 // lib/renderMeter.tsx's header for the grep that showed it.
 import { APP_PROFILER_ID, RenderProfiler } from './lib/renderMeter'
+// The bundled Selawik faces (shared/uiFont.ts): declared here, and off Windows loaded before the
+// first render so the column fit measures in the font the page draws in.
+import { installUiFontFaces, uiFontsReady } from './lib/uiFontFaces'
 
 // --- The dev-tools flags, stated out loud (dev only) ---
 // "A dev-only surface is missing" has twice been a stale `npm run dev` whose bundle predates the
@@ -76,31 +79,40 @@ window.addEventListener('unhandledrejection', (e) => {
 const container = document.getElementById('root')
 if (!container) throw new Error('renderer: #root container missing from index.html')
 
-ReactDOM.createRoot(container).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <AppThemeProvider>
-        <AppBackProvider>
-          {/* INSIDE AppBackProvider, not above it: this one holds no fallback slot and cares
-              nothing about effect order — it is a plain value provider, and it belongs as close to
-              the views that read it as the tree allows. */}
-          <EngineProvider>
-            {/* THE APP-WIDE COMMIT COUNTER (JOS-513). It wraps `App` rather than the providers
-                above it because "app-wide" is a claim about the app's own tree — and because a
-                Profiler above `ErrorBoundary` would be one more thing between a failed render and
-                the boundary that reports it. Written as a ternary rather than as a component that
-                passes children through when disabled: this way a build has no Profiler in the tree
-                at all, not an inert one. */}
-            {import.meta.env.DEV ? (
-              <RenderProfiler id={APP_PROFILER_ID}>
+installUiFontFaces()
+
+function renderApp(root: HTMLElement): void {
+  ReactDOM.createRoot(root).render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <AppThemeProvider>
+          <AppBackProvider>
+            {/* INSIDE AppBackProvider, not above it: this one holds no fallback slot and cares
+                nothing about effect order — it is a plain value provider, and it belongs as close to
+                the views that read it as the tree allows. */}
+            <EngineProvider>
+              {/* THE APP-WIDE COMMIT COUNTER (JOS-513). It wraps `App` rather than the providers
+                  above it because "app-wide" is a claim about the app's own tree — and because a
+                  Profiler above `ErrorBoundary` would be one more thing between a failed render and
+                  the boundary that reports it. Written as a ternary rather than as a component that
+                  passes children through when disabled: this way a build has no Profiler in the tree
+                  at all, not an inert one. */}
+              {import.meta.env.DEV ? (
+                <RenderProfiler id={APP_PROFILER_ID}>
+                  <App />
+                </RenderProfiler>
+              ) : (
                 <App />
-              </RenderProfiler>
-            ) : (
-              <App />
-            )}
-          </EngineProvider>
-        </AppBackProvider>
-      </AppThemeProvider>
-    </ErrorBoundary>
-  </React.StrictMode>
-)
+              )}
+            </EngineProvider>
+          </AppBackProvider>
+        </AppThemeProvider>
+      </ErrorBoundary>
+    </React.StrictMode>
+  )
+}
+
+// On Windows `uiFontsReady` is null and the app renders at once, as it always has.
+const fontsReady = uiFontsReady()
+if (fontsReady === null) renderApp(container)
+else void fontsReady.then(() => renderApp(container))

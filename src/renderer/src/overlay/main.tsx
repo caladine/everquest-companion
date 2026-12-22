@@ -4,6 +4,7 @@ import { isHealOverlayKind, type OverlayKind } from '@shared/types'
 import { isTimerOverlayKind } from '@shared/buffTimers'
 import { installOverlayPointerExit } from './pointerExit'
 import { installOverlayFont } from './fontPick'
+import { installUiFontFaces } from '../lib/uiFontFaces'
 import { installGoodBadColors } from './goodBadColors'
 import { useExpansionPrefsFeed } from '../lib/useMetInLog'
 
@@ -121,6 +122,8 @@ function Surface(): React.JSX.Element {
 // which three things count as "the pointer left" on an always-on-top window.
 installOverlayPointerExit()
 // The player's overlay font (Preferences > Overlays), for every kind alike.
+// The bundled Selawik faces, for the panels' default stack off Windows (shared/uiFont.ts).
+installUiFontFaces()
 installOverlayFont()
 // Colorblind-friendly colours (Preferences > Appearance), for every kind alike.
 installGoodBadColors()
