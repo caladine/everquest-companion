@@ -1,6 +1,6 @@
 {
   "by": "owner",
-  "note": "Owner (2026-12-22, player report from Malkil: \"The flowchart is not in step-by-step order as outlined in the walkthrough\"): a parse failure the AI override kept. Its steps were out of page order (the Skeletal Warlord after Dumu's hand-in, the six-seal combine and the bag's combine among the scouts, a Noglak line in Timorous Deep, the armory combine before the Timorous Deep stage) and most stages hung loose on the final hand-in, linked by no item. Rewritten in the walkthrough's stage order (Pre-1, 1, 3 to 10), each stage tied to the next by the items the page names: the Warlord's drop is the Ancient War Commendation Dumu takes; each scout takes the quest seal and hands it back with the wrapped totem (stated on Saoirse's line; the stage's \"collect its quest seal\" for the rest), so the six encounters run in page order; the six wrapped totems and the Carved Wooden Chest go into the six-seal combine (the page says \"the six collected seals\"); the bags by the page's own words; each box combine and its hand-in share a part (no item between them: the claws' count would repeat the combine). Duplicates dropped (their ids go): Pre-1's \"Return the drop\" and \"Receive another quest seal\" (Stage 1's hand-in), a second \"Give the completed quest bag\" to Dumu, Noglak's loot line repeated in Timorous Deep; the second Shmoj give's id is the \"Return the combined bag to Shmoj\" line the reading had dropped. Earlier AI note: Checklist lines are loose prose bullets; the parser kept the link-text zones (Tomar's Terrorfields, Greater Faydark) for ODyer and Paqas, but each sits under a section heading (Swamp of No Hope, Butcherblock Mountains), so the heading's zone is used. Totem hand-ins, quest-seal gives, and the final reward were read from the bullets.",
+  "note": "Owner (2026-12-22, player report from Malkil: \"The flowchart is not in step-by-step order as outlined in the walkthrough\"): a parse failure the AI override kept. Its steps were out of page order (the Skeletal Warlord after Dumu's hand-in, the six-seal combine and the bag's combine among the scouts, a Noglak line in Timorous Deep, the armory combine before the Timorous Deep stage) and most stages hung loose on the final hand-in, linked by no item. Rewritten in the walkthrough's stage order (Pre-1, 1, 3 to 10), each stage tied to the next by the items the page names: the Warlord's drop is the Ancient War Commendation Dumu takes; each scout takes the quest seal and hands it back with the wrapped totem (stated on Saoirse's line; the stage's \"collect its quest seal\" for the rest), so the six encounters run in page order; the six wrapped totems and the Carved Wooden Chest go into the six-seal combine, and the combined chest is what Dumu takes (the page says \"combine the six collected seals\" and \"the combined result\"; Malkil confirmed both links, relayed by the owner 2026-12-22: \"Every scout gives back the quest seal. The wrapped totems are combined in the Carved Wooden Chest container. The resulting item is then handed in.\"; the result's name is not on the page, so none is given); the bags by the page's own words; each box combine and its hand-in share a part (no item between them: the claws' count would repeat the combine). Duplicates dropped (their ids go): Pre-1's \"Return the drop\" and \"Receive another quest seal\" (Stage 1's hand-in), a second \"Give the completed quest bag\" to Dumu, Noglak's loot line repeated in Timorous Deep; the second Shmoj give's id is the \"Return the combined bag to Shmoj\" line the reading had dropped. Earlier AI note: Checklist lines are loose prose bullets; the parser kept the link-text zones (Tomar's Terrorfields, Greater Faydark) for ODyer and Paqas, but each sits under a section heading (Swamp of No Hope, Butcherblock Mountains), so the heading's zone is used. Totem hand-ins, quest-seal gives, and the final reward were read from the bullets.",
   "override": {
     "handIns": [
       {
@@ -429,7 +429,7 @@
         ],
         "order": 31,
         "part": "Combine the Six Spirit Seals",
-        "text": "After completing all six spirit encounters, combine the six collected seals.",
+        "text": "After completing all six spirit encounters, place the six wrapped totems inside the Carved Wooden Chest and combine them.",
         "zone": "Field of Bone"
       },
       {
@@ -441,7 +441,7 @@
         "receives": [
           "combined spirit seal of Dumu"
         ],
-        "text": "Give the combined result to Elder Animist Dumu.",
+        "text": "Give the combined chest to Elder Animist Dumu.",
         "zone": "Field of Bone"
       },
       {
