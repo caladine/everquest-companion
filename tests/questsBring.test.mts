@@ -14,7 +14,7 @@ import { questCountKey } from '../src/shared/quests/questEvidence'
 import type { QuestGraph } from '../src/shared/quests/questGraphTypes'
 import { questBringList, questBringSummary } from '../src/shared/quests/questBring'
 import { hydrateQuestPack } from '../src/shared/quests/questPackCodec'
-import { questPlanStats, questStillToGet, questZoneGroups } from '../src/shared/quests/questPlan'
+import { questOrStepTitle, questPlanStats, questStillToGet, questZoneGroups } from '../src/shared/quests/questPlan'
 import { EMPTY_QUEST_EVIDENCE, EMPTY_QUEST_PROGRESS } from '../src/shared/quests/types'
 import type { QuestEntry } from '../src/shared/types'
 
@@ -63,6 +63,8 @@ test('Optional steps on: the way not picked is one side of an either/or, not mor
   const or = Object.keys(on.orSteps ?? {})
   assert.equal(or.length, 4, 'the hand-in to Denken Strongpick and the three things it takes')
   assert.ok(Object.values(on.orSteps ?? {}).every((w) => w === 'kill Denken Strongpick in The Ocean of Tears'))
+  // the one hover the List's "· or" and the graph box's "or · " both wear (owner Q31, 2026-12-22)
+  assert.equal(questOrStepTitle('kill Denken Strongpick in The Ocean of Tears'), 'One way of two: you can kill Denken Strongpick in The Ocean of Tears instead')
   const denken = questBringList(on).flatMap((z) => z.lines).filter((l) => l.to === 'Denken Strongpick')
   assert.ok(denken.length > 0 && denken.every((l) => l.or !== undefined))
   assert.equal(questBringSummary(questBringList(on)), questBringSummary(questBringList(off)), 'the summary counts no side of a choice')

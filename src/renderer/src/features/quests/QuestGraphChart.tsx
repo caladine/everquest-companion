@@ -196,7 +196,8 @@ export const QuestGraphChart = memo(function QuestGraphChart(p: QuestGraphChartP
           const box = lay.byKey.get(key)
           if (n === undefined || box === undefined) return null
           const mk = marks.get(key)
-          return <QuestGraphNodeBox key={key} node={n} box={box} colors={c} markColors={markColors} {...(mk === undefined ? {} : { marks: mk })} dots={planDots(n.qs, p.plan)} plan={p.plan} onClick={p.onNode} />
+          const or = graph.orSteps?.[key]
+          return <QuestGraphNodeBox key={key} node={n} box={box} colors={c} markColors={markColors} {...(mk === undefined ? {} : { marks: mk })} {...(or === undefined ? {} : { or })} dots={planDots(n.qs, p.plan)} plan={p.plan} onClick={p.onNode} />
         })}
         {lay.usedBy.map((u) =>
           u.more === undefined ? (

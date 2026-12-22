@@ -7,7 +7,9 @@
 // left for a hand-in, a striped bar for a kill, a dashed border for a faction gate, a double border for
 // a quest, a coin border; done a tinted fill, held / met a solid border, ready a ring. LOUD MARKS read
 // from the node itself (plan D20): a step that lowers a faction wears a bar along its bottom edge, a
-// step with a danger a dashed ring outside it; both also show their icon in the badge row.
+// step with a danger a dashed ring outside it; both also show their icon in the badge row. A step of a way not picked
+// (Optional steps on, `QuestGraph.orSteps`) leads its kind line with "or", as the List's rows end with "· or" (owner
+// Q31, 2026-12-22: "Go with your recommendations for as many as you can"); the way picked is on the hover.
 
 import { type JSX, memo } from 'react'
 import { Box } from '@mui/material'
@@ -18,6 +20,7 @@ import { questNodeHave } from '@shared/quests/questHeld'
 import { QUEST_DIM_TEXT, questNodeFinished, type QuestMarkColors } from '@shared/quests/questLegend'
 import { caredHurts, NO_MARKS, questBadgeRoom, questMarkBadges, questMarkWords, type QuestNodeMarks } from '@shared/quests/questMarks'
 import { questNodeItems } from '@shared/quests/questItemCard'
+import { questOrStepTitle } from '@shared/quests/questPlan'
 import { questMakeWords, questNodeTally, questTakesLines, questYieldsLine } from '@shared/quests/questTakes'
 import type { QuestEvidence } from '@shared/quests/types'
 import { planColor, type QuestColors } from './questColors'
@@ -86,6 +89,8 @@ export interface QuestGraphNodeProps {
   dots: readonly number[]
   plan: readonly string[] | undefined
   onClick: (key: string) => void
+  /** one side of an either/or: the way picked, in words (`QuestGraph.orSteps`); absent for a step to do */
+  or?: string
 }
 
 function Dots({ dots, plan, colors }: { dots: readonly number[]; plan: readonly string[] | undefined; colors: QuestColors }): JSX.Element | null {
@@ -132,7 +137,7 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** What the node draws, worked out once: name and count, the hover and the accessible name, the room
  *  the badge row and plan dots take on the place line, and which loud marks it wears. */
-function nodeView(n: QuestGraphNode, marks: QuestNodeMarks, dotCount: number, ev: QuestEvidence) {
+function nodeView(n: QuestGraphNode, marks: QuestNodeMarks, dotCount: number, ev: QuestEvidence, or: string | undefined) {
   const [name, need] = splitCount(n.lines[1])
   const have = questNodeHave(n)
   const held = have !== '' && n.item !== undefined ? questHeldWords(n.item, n.have, ev).caption : ''
@@ -146,8 +151,8 @@ function nodeView(n: QuestGraphNode, marks: QuestNodeMarks, dotCount: number, ev
     // a step to do more than once says so before its kind line: "Make 2: give to Phin Esrinap"
     make,
     place: [n.lines[2], nodeMoreText(n.more)].filter((s) => s !== '').join(' · '),
-    title: [questNodeTitle(n), questAwayLine(n, questAwayTime), held === '' ? '' : `Have ${have}: ${held}`, make === '' ? '' : capital(make), questYieldsLine(n), ...questTakesLines(n), ...words].filter((s) => s !== '').join('\n'),
-    label: [questNodeName(n), ...words].join(', '),
+    title: [questNodeTitle(n), or === undefined ? '' : questOrStepTitle(or), questAwayLine(n, questAwayTime), held === '' ? '' : `Have ${have}: ${held}`, make === '' ? '' : capital(make), questYieldsLine(n), ...questTakesLines(n), ...words].filter((s) => s !== '').join('\n'),
+    label: [questNodeName(n), ...(or === undefined ? [] : ['one way of two']), ...words].join(', '),
     dotsRoom,
     placeRoom: dotsRoom + questBadgeRoom(questMarkBadges(marks)) + (questFirst(n) === undefined ? 0 : PLAN_CHIP_ROOM),
     hurts: caredHurts(marks).length > 0,
@@ -162,8 +167,8 @@ function badgeOf(n: QuestGraphNode, m: QuestMarkColors): [string, string] {
   return [BADGE[n.state], n.state === 'ready' ? m.ready : m.held]
 }
 
-export const QuestGraphNodeBox = memo(function QuestGraphNodeBox({ node: n, box, colors: c, markColors: m, marks = NO_MARKS, dots, plan, onClick }: QuestGraphNodeProps): JSX.Element {
-  const v = nodeView(n, marks, dots.length, useQuestStepView().evidence)
+export const QuestGraphNodeBox = memo(function QuestGraphNodeBox({ node: n, box, colors: c, markColors: m, marks = NO_MARKS, dots, plan, onClick, or }: QuestGraphNodeProps): JSX.Element {
+  const v = nodeView(n, marks, dots.length, useQuestStepView().evidence, or)
   const [badge, badgeColor] = badgeOf(n, m)
   const ring = useQuestGuideRing<HTMLDivElement>(n.key)
   // the other ways' blue chips stand under the box's border, in its slot (QuestWayLines.tsx)
@@ -218,6 +223,7 @@ export const QuestGraphNodeBox = memo(function QuestGraphNodeBox({ node: n, box,
         {/* the three lines and the marks keep their place in a box made taller by its other ways */}
         <Box component="span" sx={{ position: 'absolute', left: 0, right: 0, top: 0, height: box.mid * 2 - 2, px: 1, py: '5px', boxSizing: 'border-box' }}>
         <Box className="qn-k" sx={{ ...LINE, fontSize: 11, lineHeight: '16px', height: 16, pr: badge === '' ? `${String(CHECK_ROOM)}px` : `${String(CHECK_ROOM + BADGE_ROOM)}px`, color: 'text.secondary' }}>
+          {or !== undefined && <Box component="span" data-testid="quest-node-or" sx={{ color: 'secondary.main' }}>{'or · '}</Box>}
           {v.make !== '' && <Box component="span" data-testid="quest-node-make" sx={{ color: c.gold }}>{`${capital(v.make)}: `}</Box>}
           {n.lines[0]}
         </Box>

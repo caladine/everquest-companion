@@ -14,7 +14,7 @@ import { Box } from '@mui/material'
 import type { QuestGraph, QuestGraphNode } from '@shared/quests/questGraphTypes'
 import { questStepOrder, questTree, type QuestTreeItem } from '@shared/quests/questGraphView'
 import { questNodeItems } from '@shared/quests/questItemCard'
-import { questZoneGroups, type QuestZoneGroup } from '@shared/quests/questPlan'
+import { questOrStepTitle, questZoneGroups, type QuestZoneGroup } from '@shared/quests/questPlan'
 import { questInHand, questMakeWords } from '@shared/quests/questTakes'
 import { questZonesShort } from '@shared/quests/questZoneWords'
 import { questNodeSays } from '@shared/quests/questSay'
@@ -84,7 +84,7 @@ function OrTag({ g, n }: { g: QuestGraph; n: QuestGraphNode }): JSX.Element | nu
   const instead = g.orSteps?.[n.key]
   if (instead === undefined) return null
   return (
-    <Box component="span" className="ql-s" data-testid="quest-list-or" title={`One way of two: you can ${instead} instead`} sx={{ color: 'secondary.main', fontSize: 12 }}>
+    <Box component="span" className="ql-s" data-testid="quest-list-or" title={questOrStepTitle(instead)} sx={{ color: 'secondary.main', fontSize: 12 }}>
       {' · or'}
     </Box>
   )
