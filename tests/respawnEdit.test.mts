@@ -85,3 +85,10 @@ test('the note under the field says a saved number stops the learning, in one sh
   assert.ok(RESPAWN_SAVE_NOTE.includes('Use calculated'), 'names the way back by its button')
   assert.ok(!/[–—]/.test(RESPAWN_SAVE_NOTE))
 })
+
+// The 2026-12-22 scan of other apps, bug 7: a typed "8.5m" was refused elsewhere. A fraction of a unit is read.
+test('a fractional minute typed as a timer is read to the second', () => {
+  assert.deepEqual(parseRespawnDuration('8.5m'), { ok: true, sec: 510 })
+  assert.deepEqual(parseRespawnDuration('8.5 min'), { ok: true, sec: 510 })
+  assert.deepEqual(parseRespawnDuration('1.5h'), { ok: true, sec: 5400 })
+})
