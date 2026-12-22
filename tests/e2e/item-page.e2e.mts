@@ -19,7 +19,7 @@
 import { appendFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ElectronApplication, Page } from 'playwright-core'
-import { buildIfStale, check, countOf, dumpArtifacts, failures, reportRun, settle } from './appHarness.mjs'
+import { buildIfStale, check, countOf, dumpArtifacts, failures, note, reportRun, settle } from './appHarness.mjs'
 import { mainWindow, resizeMainWindow } from './appWindow.mjs'
 import { launchOnFixture, stageFixture, stamp } from './logFixture.mjs'
 import { shootWindow } from './windowShot.mjs'
@@ -151,6 +151,10 @@ async function wikiReports(page: Page): Promise<void> {
   const pack = await settle(() => textOf(page, id('mob-wiki-drops-pack')), (t) => t !== '', { timeoutMs: 15_000 })
   check("…which shows the pack's figures, dated, with live numbers off", /^Wiki drop database, its copy in the data pack of \w{3} \d{1,2}, \d{4}: [\d,]+ reported drops/.test(pack) && (await textOf(page, id('mob-wiki-drops-off'))).startsWith('Live numbers are off.'), pack)
   check('…and a figure on its drop rows', (await countOf(page, id('mob-drop-wiki'))) > 0)
+  // Its "Reported to the wiki" rows fold their spell scrolls into one row, shut (owner Q30, 2026-12-22).
+  const only = await textOf(page, id('mob-wiki-only'))
+  check('…whose "Reported to the wiki" rows show no spell scroll loose (they fold into "Spell scrolls (N)")', !/(^|\s)(Spell|Song): /.test(only), only.slice(0, 160))
+  if ((await countOf(page, id('mob-wiki-only-scrolls'))) === 0) note('the mob the gem opened has no scroll in its wiki-only rows: the fold itself is not drawn here')
   await page.keyboard.press('Alt+ArrowLeft')
   await there(page, id('loot-detail-title'))
   check('…and Back returns to the item', (await textOf(page, id('loot-detail-title'))) === GEM)

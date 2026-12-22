@@ -164,6 +164,9 @@ export const IPC = {
   // icon id only, as two parallel arrays (`shared/spellIconIndex.ts` SpellIconTable), built once in
   // main from the level-unlock dataset. An overlay asks this instead of the whole dataset. No args.
   spellsIconTable: 'spells:iconTable',
+  // The classes and levels of the spells a zone's scrolls teach (`shared/lootScrolls.ts` scrollLevelsFor), off the same
+  // dataset: the Zone & loot overlay's "Spell scrolls" fold (owner Q30, 2026-12-22). Args: the spell names.
+  spellsScrollLevels: 'spells:scrollLevels',
   // ONE spell, in full (JOS-293): every field the committed DB states for it, the derived effect
   // classes, and the ranks of its line that a source names. The catalog above is the SLIM,
   // whole-list shape the suggestion wizard filters; this is the deep read behind a hover card, and

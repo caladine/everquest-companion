@@ -9,7 +9,8 @@
  * store, a /con and a
  * kill appended to the log light their rows without scrolling or opening anything (owner,
  * 2026-11-28: no jump on any interaction), the kill and a hail reach the Interaction sort, Watch reaches the
- * Timers tab's watch list, the heart reaches the Wish list, and pinning hides the tools. The sort
+ * Timers tab's watch list, the heart reaches the Wish list, an open row's spell scrolls fold into one row with their
+ * levels, and pinning hides the tools. The sort
  * ORDER is pinned over `sortZoneMobs` and `interactionMap`, the flat list and the Hide trash → Trash
  * migration over `zoneLootView` and `normalizeZoneLootConfig`, in tests/zoneLoot.test.mts.
  *
@@ -32,6 +33,8 @@ interface Bridge {
 interface OverlayBridge {
   getConfig: () => Promise<{ zoneLoot?: { showTrash?: boolean; categories?: boolean; hidden?: string[]; sort?: string; levelAsc?: boolean } }>
   getWishKeys: () => Promise<string[]>
+  getZoneLoot: (zone: string) => Promise<{ mobs: { key: string; drops: { name: string; group?: string }[] }[] }>
+  getScrollLevels: (spells: string[]) => Promise<{ name: string; at: { cls: string; level: number }[] }[]>
 }
 
 const sections = (p: Page): Promise<string[]> => p.$$eval(SECTION, (els) => els.map((e) => e.getAttribute('data-section') ?? '')).catch(() => [])
@@ -193,6 +196,37 @@ async function stepWatchAndWish(page: Page, overlay: Page): Promise<void> {
   check('…and the heart shows it', pressed === 'true', pressed)
 }
 
+/**
+ * An open row's spell scrolls fold into one "Spell scrolls N" row (owner Q30, 2026-12-22), its levels from main's slim
+ * `spells:scrollLevels` answer. The order and words are pinned over shared/lootScrolls.ts (tests/lootScrolls.test.mts).
+ */
+async function stepScrolls(overlay: Page): Promise<void> {
+  const shown = new Set(await mobKeys(overlay))
+  const pack = await overlay.evaluate(() => (window as unknown as { eqOverlay: OverlayBridge }).eqOverlay.getZoneLoot("Nagafen's Lair"))
+  const isScroll = (n: string): boolean => /^(Spell|Song):/i.test(n)
+  const mob = pack.mobs.find((m) => shown.has(m.key) && m.drops.some((d) => d.group === undefined && isScroll(d.name)))
+  if (mob === undefined) {
+    note("no listed mob in Nagafen's Lair drops a spell scroll outside a loot group: the fold's wiring is not checked here")
+    return
+  }
+  const spells = mob.drops.filter((d) => isScroll(d.name)).map((d) => d.name.replace(/^(Spell|Song):\s*/i, ''))
+  const levels = await overlay.evaluate((s) => (window as unknown as { eqOverlay: OverlayBridge }).eqOverlay.getScrollLevels(s), spells)
+  check("main answers the zone's scroll spells with their classes and levels, only those asked", levels.length > 0 && levels.length <= spells.length, JSON.stringify(levels.slice(0, 2)))
+  const row = `${MOB}[data-k="${mob.key}"]`
+  if ((await countOf(overlay, `${row} [data-testid="zone-loot-meta"]`)) === 0) await overlay.click(`${row} [aria-expanded]`)
+  const fold = await settle(() => countOf(overlay, `${row} [data-testid="zone-loot-scrolls"]`), (n) => n === 1, { timeoutMs: 10_000 })
+  check(`an open row folds its scrolls into one "Spell scrolls" row (${mob.key})`, fold === 1)
+  const loose = await overlay.$$eval(`${row} [data-testid="zone-loot-drop"]`, (els) => els.map((e) => e.textContent ?? '').filter((t) => /^(Spell|Song):/i.test(t.trim()))).catch(() => ['?'])
+  check('…and no scroll stands loose in the drop list while the fold is shut', loose.length === 0, loose.join(' | '))
+  await overlay.click(`${row} [data-testid="zone-loot-scrolls"] button[aria-expanded]`)
+  const lines = await settle(
+    () => overlay.$$eval(`${row} [data-testid="zone-loot-scroll"]`, (els) => els.map((e) => (e.textContent ?? '').trim())).catch(() => [] as string[]),
+    (l) => l.length > 0,
+    { timeoutMs: 10_000 }
+  )
+  check('open, each scroll leads with its class and level (or ? when the data places it for no class)', lines.length > 0 && lines.every((t) => /^([A-Z]{3} \d+|\?)/.test(t)), lines.slice(0, 3).join(' | '))
+}
+
 /** The OS clipboard, read (and first written, when `write` is given) in main, the only side that sees it (copy.e2e.mts). */
 async function mainClipboard(app: Parameters<typeof overlayWindow>[0], write?: string): Promise<string> {
   return app.evaluate(async ({ clipboard }, w: string | undefined): Promise<string> => {
@@ -243,6 +277,7 @@ async function main(): Promise<void> {
       await stepSort(overlay)
       await stepEvents(overlay, log)
       await stepWatchAndWish(page, overlay)
+      await stepScrolls(overlay)
       await stepSpotCopy(app, overlay)
       await stepPin(overlay)
     }
