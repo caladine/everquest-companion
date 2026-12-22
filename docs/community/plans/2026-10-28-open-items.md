@@ -142,6 +142,8 @@ Status on 2026-11-28 (docs review; the sections below are left as written):
   eql-tooltip): death recap (easy), friends online from `/who` (easy), item lookup hotkey via the
   existing OCR (moderate), AA planner (data only), phone/tablet second screen (moderate, EQBuddy's
   edge), leaderboards/profiles (needs a backend; skip for now).
+- Competitor scan 2026-12-22 (what is new since October, about 25 new projects, 15 ranked ideas, what needs
+  sign-off): `../research/2026-12-22-competitors.md`. Not acted on yet.
 - From EQL-EOZ (the wiki owner's own Electron companion, `Maergoth/EQL-EOZ`, v1.0.9 2026-10-27,
   several releases a day), scanned 2026-10-28, owner's answers the same day. Read as data; nothing
   of it is run.
