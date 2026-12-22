@@ -1,0 +1,42 @@
+// alertPetIdleSeed.ts - the pet idle warning (competitor plan W7, owner 2026-12-22): an ordinary seeded alert on the
+// 'petIdle' app signal, so its sound, voice, banner and history are the Alerts tab's. ON as shipped: it fires only for
+// a pet the log bound to you, in your own fight, after the delay set on the Pet Den (10 s unless changed), and never
+// while the log shows the pet dead, backed off, holding, or you feigning (shared/petIdle.ts). Seeded once, in its own
+// file, for alertRespawnSeed.ts's reasons.
+
+import { DEFAULT_ALERT_PACK_ID, DEFAULT_ALERT_SOUNDS } from './data/defaultPacks'
+import { seedAlertsWith } from './alertSeeds'
+import type { CachedStore } from './storeCache'
+import type { StoreShape } from './storeShape'
+import { PET_IDLE_ALERT_BANNER, PET_IDLE_ALERT_SPEECH } from '../shared/petIdle'
+import type { AlertDef } from '../shared/types'
+
+export const PET_IDLE_ALERT_ID = 'pet-idle'
+
+const PET_IDLE_ALERT: AlertDef = {
+  id: PET_IDLE_ALERT_ID,
+  name: 'Pet idle in your fight',
+  enabled: true,
+  trigger: { type: 'app', signal: 'petIdle' },
+  sound: { packId: DEFAULT_ALERT_PACK_ID, soundId: DEFAULT_ALERT_SOUNDS.buffWearsOff },
+  audio: 'speech',
+  speech: { mode: 'custom', phrase: PET_IDLE_ALERT_SPEECH },
+  bannerText: PET_IDLE_ALERT_BANNER,
+  // The watcher fires once per still stretch already; this only stops two stretches a second apart both speaking.
+  cooldownMs: 15_000,
+  note: 'Seeded default - fires when your pet has not swung in your fight for the seconds set on the Pet Den (10 unless changed).'
+}
+
+/** The list with the pet idle alert added, when the list has none (Reset alerts too). `seed` as in alertRespawnSeed.ts. */
+export function withPetIdleAlert(alerts: AlertDef[], storedPrefs: unknown, seed: typeof seedAlertsWith = seedAlertsWith): AlertDef[] {
+  return alerts.some((a) => a.id === PET_IDLE_ALERT_ID) ? alerts : [...alerts, ...seed([PET_IDLE_ALERT], storedPrefs)]
+}
+
+/** The stored list with the pet idle alert added the first time only; a player who deletes it keeps it deleted. */
+export function seedPetIdleAlertOnce(alerts: AlertDef[], store: Pick<CachedStore<StoreShape>, 'get' | 'set'>, seed: typeof seedAlertsWith = seedAlertsWith): AlertDef[] {
+  if (store.get('alertPetIdleSeed') === true) return alerts
+  const next = withPetIdleAlert(alerts, store.get('soundPacks'), seed)
+  if (next !== alerts) store.set('alerts', next)
+  store.set('alertPetIdleSeed', true)
+  return next
+}

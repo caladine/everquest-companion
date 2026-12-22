@@ -77,6 +77,8 @@ mod crafting_tests;
 /// `crawlKills`: the Dungeon Crawl kill counter, its runs and the rules for which kills count.
 pub mod crawl_kills;
 pub mod crawl_kills_rules;
+/// `petIdle`: your pet's last swing in your fight, for the pet idle alert.
+pub mod pet_idle;
 pub mod event_feed;
 /// `factionLog`: every faction standing line and Factions dump receipt, so main never reads the log
 /// for them (fork #20).

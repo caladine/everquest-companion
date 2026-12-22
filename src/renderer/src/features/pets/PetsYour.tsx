@@ -21,6 +21,7 @@ import { TagChip } from '../../lib/TagChip'
 import { formatAge } from '../../lib/formatDate'
 import { GOLD, ItemCell, NoteChips, PetCheck, num, stamp } from './petsBits'
 import { showDetected } from './petClassPick'
+import { PetIdleSetting } from './PetIdleSetting'
 import type { PetsData } from './usePets'
 
 function PetPicker({ d }: { d: PetsData }): JSX.Element {
@@ -327,6 +328,7 @@ export function PetsYour({ d }: { d: PetsData }): JSX.Element {
       </Typography>
       <PetPicker d={d} />
       <OutNow d={d} />
+      <PetIdleSetting />
       <PetLines d={d} />
       <SlotLine d={d} />
       <GearHead d={d} />
