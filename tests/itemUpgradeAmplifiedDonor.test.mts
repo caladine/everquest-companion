@@ -208,3 +208,34 @@ test('THE STATE NAMES ITS DONOR ONLY WHEN AMPLIFIED; A WORN ITEM\'S OWN SLOT REP
   assert.deepEqual(withAmplification({ ...AMP, donor: 'Gnoll Slayer' }, true), AMP)
   assert.deepEqual(withAmplification({ ...AMP, donor: 'Gnoll Slayer' }, true, 'Wind Saber'), { ...AMP, donor: 'Wind Saber' })
 })
+
+// THE WIKI'S RULE (EQLWiki ItemLevelSlider rules rev 6, published data, read 2026-12-22 via the competitor scan,
+// docs/community/research/2026-12-22-competitors.md): weapon amplification adds 0.10 x the donor's +10 DMG x host
+// delay / donor delay, rounded to nearest with halves down; donor HP, attributes and saves add floor(10% of their +10
+// values); the exaltation adds SV Void +2; delay, damage bonus, Accuracy, Attack, Range and bane transfer nothing.
+// The same rule as THE DONOR above, measured from windows; these pin the wiki's own worked examples beside them.
+test("THE WIKI'S REV 6 EXAMPLES READ THE SAME: GNOLL SLAYER 31/34/36, ARYDRYIDRIYORN 25/27/27, HAMMER 8/9/12, GNOLL + HAMMER 32", () => {
+  const read = (host: ItemStatBlock, donor?: ItemStatBlock): number | undefined => (donor === undefined ? scaleStatBlock(host, EMPTY) : amp(host, donor)).dmg
+  assert.deepEqual([read(GNOLL_SLAYER), read(GNOLL_SLAYER, GNOLL_SLAYER), read(GNOLL_SLAYER, ARYDRYIDRIYORN)], [31, 34, 36])
+  assert.deepEqual([read(ARYDRYIDRIYORN), read(ARYDRYIDRIYORN, ARYDRYIDRIYORN), read(ARYDRYIDRIYORN, GNOLL_SLAYER)], [25, 27, 27])
+  assert.deepEqual([read(HAMMER), read(HAMMER, HAMMER), read(HAMMER, GNOLL_SLAYER)], [8, 9, 12])
+  assert.equal(read(GNOLL_SLAYER, HAMMER), 32)
+  // The wiki's formula in its own terms, each example's donor share: 0.10 x donor +10 DMG x host delay / donor delay.
+  assert.deepEqual([amplifiedDamage(15), amplifiedDamage(12, { donor: 21, host: 40 }), amplifiedDamage(4, { donor: 60, host: 40 }), amplifiedDamage(15, { donor: 40, host: 21 })], [3, 5, 1, 2])
+})
+
+test("THE WIKI'S REV 6 TRANSFER LIST: HP, ATTRIBUTES AND SAVES TAKE floor(10% OF +10), VOID +2; DELAY, DMG BON, ACCURACY, ATTACK, RANGE, BANE NOTHING", () => {
+  // HP 50 -> 105 at +10 -> 10; STR 8 -> 18 -> 1; SV Disease 25 -> 50 -> 5; a 4 reads 8 at +10 -> 0 (floor), a 5 reads 10 -> 1.
+  assert.deepEqual([amplifiedShare('HP', 50, AMP), amplifiedShare('STR', 8, AMP), amplifiedShare('SV DISEASE', 25, AMP), amplifiedShare('SV FIRE', 5, AMP)], [10, 1, 5, 1])
+  for (const k of ['DELAY', 'DMG BON', 'ACCURACY', 'ATTACK', 'RANGE', 'BANE DMG']) assert.equal(amplifiedShare(k, 40, AMP), 0, k)
+  // On the whole block: a donor stating Attack, Accuracy, Range, Dmg Bon and Gnoll bane hands none of them over, and
+  // the host keeps its own delay.
+  const donor = parseStatsBlock('Slot: PRIMARY\n\nSkill: 1H Slashing Atk Delay: 40\n\nDMG: 15\n\nAttack: +10\n\nAccuracy: +5\n\nDmg Bon: 7\n\nRange: 50\n\nBane Dmg: Gnoll 5\n\nClass: ALL\n\nRace: ALL')
+  const b = amp(HAMMER, donor)
+  assert.equal(b.atkDelay, 60)
+  assert.equal(b.dmgBonus, undefined)
+  assert.equal(b.range, undefined)
+  assert.deepEqual(b.stats.map((s) => s.key.toUpperCase()), ['ACCURACY'], "only the Hammer's own +11 weapon Accuracy, none of the donor's")
+  assert.equal(b.stats[0].value, scaleStatBlock(HAMMER, AMP).stats[0].value)
+  assert.deepEqual([b.dmg, drawn(b, 'SV VOID')], [12, '+2'])
+})
