@@ -259,6 +259,12 @@ const wornHaste = (row: GearRow | undefined): number => row?.worn?.stats?.HASTE 
  * A worn effect's haste counts too (`wornHaste`). A worn +11 whose Amplification slot holds an exaltation (its
  * `-Slot11` socket row, `amplifiedLines`) reads amplified: Belt of the Four Winds +11 is 57%, not 52% (itemUpgrade.ts
  * "HASTE TAKES 10% OF ITS +11 VALUE").
+ * That `-Slot11` row is no haste source of its own (owner, 2026-12-22: "all haste that comes from a single item like
+ * ragebringer counts full including the exaltation, unless you have a different item with higher haste"): the donor's
+ * haste reaches the wearer only as the host's amplified share, so a ring amplified with the Belt's exaltation reads
+ * the ring's share, never the Belt's 41%+. Per item its own haste plus its exaltation's share; across items the best.
+ * Other socket rows (Worn, Click, Proc, Focus exaltations) are read as before: whether a Worn Exaltation cut from a
+ * haste item passes its haste is unmeasured.
  */
 export function equippedHaste(entries: readonly OwnershipEntry[], byKey: ReadonlyMap<string, GearRow>): number {
   const amplified = amplifiedLines(entries)
@@ -266,7 +272,7 @@ export function equippedHaste(entries: readonly OwnershipEntry[], byKey: Readonl
   for (const [key, rows] of entries) {
     const item = byKey.get(key)
     for (const row of rows) {
-      if (row.place !== 'equipped') continue
+      if (row.place !== 'equipped' || isAmplificationSocket(row)) continue
       // A donor's exaltation can bring haste to an item stating none (itemUpgrade.ts "THE DONOR").
       const by = amplified.get(row.line)
       const donor = by === undefined ? undefined : byKey.get(by)
@@ -292,6 +298,13 @@ export function wornHasteAt(item: GearRow | undefined, tier: number | undefined,
   return Math.max(scaled, wornHaste(item))
 }
 
+const AMPLIFICATION_SUFFIX = `-Slot${String(AMPLIFICATION_SOCKET_INDEX)}`
+
+/** An exaltation socketed in an Amplification slot (`<location>-Slot11`): its donor, not a copy anyone wears. */
+function isAmplificationSocket(row: OwnershipRow): boolean {
+  return row.exaltation === true && row.containment === 'socket' && row.location.endsWith(AMPLIFICATION_SUFFIX)
+}
+
 /**
  * The dump lines of the EQUIPPED items whose Amplification slot holds an exaltation, each to that exaltation's
  * ownership key (its donor, itemUpgrade.ts "THE DONOR"): an exaltation row at
@@ -299,13 +312,12 @@ export function wornHasteAt(item: GearRow | undefined, tier: number | undefined,
  * `<location>` (two worn rings share one location; the dump prints a socket under its item). Empty slots are no row.
  */
 export function amplifiedLines(entries: readonly OwnershipEntry[]): Map<number, string> {
-  const suffix = `-Slot${String(AMPLIFICATION_SOCKET_INDEX)}`
   const all: OwnershipRow[] = []
   for (const [, rows] of entries) all.push(...rows)
   const out = new Map<number, string>()
   for (const socket of all) {
-    if (!socket.exaltation || socket.containment !== 'socket' || !socket.location.endsWith(suffix)) continue
-    const host = socket.location.slice(0, -suffix.length)
+    if (!isAmplificationSocket(socket)) continue
+    const host = socket.location.slice(0, -AMPLIFICATION_SUFFIX.length)
     let parent: OwnershipRow | undefined
     for (const r of all) if (r.place === 'equipped' && r.location === host && r.line < socket.line && (parent === undefined || r.line > parent.line)) parent = r
     if (parent !== undefined) out.set(parent.line, socket.key)
