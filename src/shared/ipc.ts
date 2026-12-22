@@ -579,6 +579,10 @@ export const IPC = {
   // (`CON_CARD_REOPEN_SUPPRESS_MS` — a re-con inside a minute of a close must not nag). Main
   // re-validates the key at the handler, because it is a renderer-supplied string.
   conCardClosed: 'con:card-closed',
+  // renderer(main app) -> main, FIRE-AND-FORGET: the conned mob's drops a plan still needs (shared/conNeeds.ts,
+  // 2026-12-22). Only the app window holds the plans, so it answers; main checks it (`readConCardNeeds`) and
+  // re-sends the card on screen with the line.
+  conCardNeeds: 'con:card-needs',
 
   // ---- cross-window deep link (Task #64) ----
   // renderer(overlay) -> main: "focus the app on this" (AppFocus). Main shows/restores/focuses

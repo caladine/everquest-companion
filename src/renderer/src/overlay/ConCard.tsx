@@ -59,6 +59,7 @@ import {
   estimateText
 } from '../features/resists/resistRow'
 import { CARD_ENTER_MS, CARD_EXIT_MS } from './cardQueue'
+import { conNeedDetail, conNeedsLine } from '@shared/conNeeds'
 import { CON_CARD_OPEN_HINT, chipLabelParts, conCardTotalN, notableChips, type ConCardNotableChip } from './conCardRows'
 
 const MUTED = '#a8b0c6'
@@ -244,6 +245,39 @@ function KillHits({ payload }: { payload: ConCardPayload }): JSX.Element {
  * keeps nothing else, so there is no empty branch to draw. A chip with ONE observation still
  * reports in full, as `likely resistant · 1 of 1 resisted` (owner, 2026-12-13, option B).
  */
+/**
+ * NEEDED FROM THIS MOB (2026-12-22, shared/conNeeds.ts): one quiet line naming a drop a plan of yours still
+ * needs, only when there is one. The rest is behind a hover (or focus): the line opens in place to one row
+ * per item. Not a `title` (this bundle draws no tooltips, see CON_CARD_OPEN_HINT).
+ */
+function Needs({ payload }: { payload: ConCardPayload }): JSX.Element | null {
+  const [open, setOpen] = useState(false)
+  const needs = payload.needs ?? []
+  if (needs.length === 0) return null
+  return (
+    <div
+      data-testid="con-card-needs"
+      data-open={open ? 'true' : 'false'}
+      tabIndex={0}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+      style={{ fontSize: 12, outline: 'none' }}
+    >
+      <div data-testid="con-card-needs-line" style={{ color: GOLD }}>
+        {conNeedsLine(needs)}
+      </div>
+      {open &&
+        needs.map((n) => (
+          <div key={`${n.why}:${n.item}`} data-testid="con-card-need" style={{ color: MUTED, fontSize: 11, marginTop: 1 }}>
+            {conNeedDetail(n)}
+          </div>
+        ))}
+    </div>
+  )
+}
+
 function Chip({ chip }: { chip: ConCardNotableChip }): JSX.Element {
   const color = RESIST_AXIS_COLORS[chip.axis]
   return (
@@ -491,6 +525,7 @@ export function ConCard({
         <Standing payload={payload} />
         <KillHits payload={payload} />
       </div>
+      <Needs payload={payload} />
     </div>
   )
 }

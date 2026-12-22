@@ -32,6 +32,7 @@
 // it. Everything here is a type, a constant or a total function, so `npm test` exercises every rule.
 
 import { isPlayerShapedName } from './playerShape'
+import type { ConCardNeed } from './conNeeds'
 import { decodeFactionAmount } from './mobFactionAmounts'
 import { CONSIDER_FACTION_RUNGS, type ConsiderFaction } from './considerFaction'
 import { conColorOf, type ConColor } from './conColor'
@@ -292,6 +293,9 @@ export interface ConCardPayload {
    *  card with just 'unknown mob' or something so the user knows"). The card still draws what the
    *  line said and says so in one quiet line. Absent for a mob the catalog knows. */
   unknown?: true
+  /** Its drops a plan of yours still needs (shared/conNeeds.ts, 2026-12-22): the app window's answer, joined by main.
+   *  Absent when nothing is needed or the answer has not come. */
+  needs?: ConCardNeed[]
 }
 
 /** One faction a kill moves: `+10`, `-30..-10`, or `-`/`+` when the page states no amount. */

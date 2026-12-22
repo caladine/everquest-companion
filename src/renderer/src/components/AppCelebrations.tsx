@@ -202,6 +202,18 @@ function MoteOverlayFeedGate(): JSX.Element | null {
   )
 }
 
+const LazyConNeedsWatcher = lazy(() => import('../features/mobs/ConNeedsWatcher'))
+
+/** "Needed from this mob" on the con card (2026-12-22): only while the con card overlay is open. */
+function ConNeedsGate(): JSX.Element | null {
+  if (!useOverlayOpen('conCard')) return null
+  return (
+    <Suspense fallback={null}>
+      <LazyConNeedsWatcher />
+    </Suspense>
+  )
+}
+
 const LazyQuestItemWatcher = lazy(() => import('../features/quests/QuestItemWatcher'))
 
 /** The quest item warning (owner, 2026-12-02, plan D31: tracked quests; 2026-12-04: and any epic, the
@@ -268,6 +280,7 @@ export default function AppCelebrations(): JSX.Element {
       <QuestOverlayFeedGate />
       <MoteOverlayFeedGate />
       <QuestItemWatchGate />
+      <ConNeedsGate />
       <UnreleasedGlobalPaste />
     </>
   )

@@ -52,6 +52,7 @@ import {
   type ConCardPayload
 } from '../shared/conCard'
 import type { ConsiderEvent } from '../shared/logEvents'
+import { readConCardNeeds, withConNeeds, type ConCardNeedsMsg } from '../shared/conNeeds'
 import { localMobEntry } from './mobLookup'
 import { resistProfileDeps, servedMobLevel, type ServedMobLevel } from './ipc/resist'
 import { mobResistProfile } from './resist/profile'
@@ -72,6 +73,10 @@ export function looksLikePlayer(name: string): boolean {
 /** Which mob the card on screen is about, so a late second pass for a mob that has been replaced by
  *  a newer `/con` is dropped instead of overwriting the newer card. */
 let showing: string | null = null
+/** The card last sent, so a late answer (the needs line, the spell table) re-sends it whole. */
+let shownPayload: ConCardPayload | null = null
+/** The app window's last "needed from this mob" answer (shared/conNeeds.ts), and when it came. */
+let lastNeeds: { msg: ConCardNeedsMsg; at: number } | undefined
 
 /**
  * mob key -> when its card was last CLOSED by the user. The suppression window's whole memory.
@@ -166,7 +171,9 @@ function openCard(base: ConCardPayload, key: string, now: number, level?: Served
   if (!getOverlayConfig('conCard').open) return false
   if (conCardSuppressed(closedAt.get(key), now)) return false
   showing = key
-  sendToConCardOverlay(base)
+  const card = withConNeeds(base, lastNeeds, now)
+  shownPayload = card
+  sendToConCardOverlay(card)
   enrich(base, key, level)
   return true
 }
@@ -283,11 +290,29 @@ function enrich(base: ConCardPayload, key: string, level?: ServedMobLevel): void
       // Nothing to say when the table changed nothing — the first con of a launch is the case this
       // pass exists for, and a re-send restarts the card's hold (cardQueue `fresh`).
       if (spellData === base.spellData && JSON.stringify(chips) === JSON.stringify(base.chips)) return
-      sendToConCardOverlay({ ...base, chips, spellData })
+      // The card as it stands now: a needs line that came meanwhile stays on it.
+      const next = { ...(shownPayload?.id === key ? shownPayload : base), chips, spellData }
+      shownPayload = next
+      sendToConCardOverlay(next)
     })
     .catch((err: unknown) => {
       logError('main:conCard', err)
     })
+}
+
+/**
+ * The app window's "needed from this mob" answer for a con (shared/conNeeds.ts). Kept for the card that
+ * opens after it, and put on the card on screen when it is that mob's. Renderer-supplied: checked first.
+ */
+export function noteConCardNeeds(input: unknown, now = Date.now()): void {
+  const msg = readConCardNeeds(input)
+  if (msg === null) return
+  lastNeeds = { msg, at: now }
+  if (shownPayload === null || showing !== msg.id || shownPayload.id !== msg.id) return
+  const next = withConNeeds(shownPayload, lastNeeds, now)
+  if (JSON.stringify(next.needs ?? []) === JSON.stringify(shownPayload.needs ?? [])) return
+  shownPayload = next
+  sendToConCardOverlay(next)
 }
 
 /** How long a mob key a renderer may name. A key is a folded mob name; this is its cap. */
@@ -305,7 +330,10 @@ export function noteConCardClosed(input: unknown, now = Date.now()): void {
     if (!conCardSuppressed(at, now)) closedAt.delete(k)
   }
   closedAt.set(key, now)
-  if (showing === key) showing = null
+  if (showing === key) {
+    showing = null
+    shownPayload = null
+  }
 }
 
 /**
@@ -352,6 +380,13 @@ export function registerConCardIpc(): void {
   // window, so there is one producer and the predicate this function takes has one honest use
   // left: refusing to draw twice. It is kept as a parameter because `ipc/index.ts` still owns
   // the readiness question and the close channel below is registered in every world.
+  ipcMain.on(IPC.conCardNeeds, (_e, msg: unknown) => {
+    try {
+      noteConCardNeeds(msg)
+    } catch (err: unknown) {
+      logError('main:conCardNeeds', err)
+    }
+  })
   ipcMain.on(IPC.conCardClosed, (_e, key: unknown) => {
     try {
       noteConCardClosed(key)
