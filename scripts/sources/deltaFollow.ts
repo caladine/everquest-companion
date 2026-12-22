@@ -12,7 +12,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { cacheCandidateNames, normalizeUpstreamImageUrl, urlCacheHash, type EqImgRequest } from '../../src/main/imageCache'
 import type { WikiRespawn } from '../../src/shared/respawnWiki'
-import { dedupe, rowsFromBatch } from '../scrape-respawns'
+import { dedupe, otherNamesByTitle, rowsFromBatch } from '../scrape-respawns'
 import { changedPages } from './deltaApi'
 import { CLASS_PAGES } from './deltaPages'
 import { runStamped } from './genStamp'
@@ -132,7 +132,7 @@ export function runFollowUps(root: string, list: readonly FollowUp[]): string[] 
  * respawns.json from the mob cache, as scrape-respawns reads it (catalog order, the same rows and
  * de-duplication), with zero requests. Refuses when a catalog page is not in the cache.
  */
-export function writeRespawns(root: string, mobs: readonly { page: string; name: string }[]): string | null {
+export function writeRespawns(root: string, mobs: readonly { page: string; name: string; otherNames?: readonly string[] }[]): string | null {
   const prev = readJson(root, RESPAWNS)
   if (prev === null) return null
   const cache = mobPagesFrom(root, [])
@@ -144,7 +144,7 @@ export function writeRespawns(root: string, mobs: readonly { page: string; name:
   const byTitle = new Map(mobs.map((m) => [m.page, m.name]))
   const pages = mobs.map((m) => ({ title: m.page, revisions: [{ slots: { main: { content: cache.get(m.page) ?? '' } } }] }))
   const stripped = new Set<WikiRespawn>()
-  const { rows, conflicts } = dedupe(rowsFromBatch(pages, byTitle, stripped), stripped)
+  const { rows, conflicts } = dedupe(rowsFromBatch(pages, byTitle, stripped, otherNamesByTitle(mobs)), stripped)
   const out = { ...(prev as object), scrapedAt: new Date().toISOString().slice(0, 10), rows }
   writeFileSync(join(root, RESPAWNS), JSON.stringify(out, null, 1) + '\n')
   console.log(`respawns.json: ${String(rows.length)} rows from the mob cache (${String(conflicts.length)} name collisions)`)
@@ -182,7 +182,7 @@ export function changedBosses(root: string, titles: ReadonlySet<string>): string
 export async function followDelta(
   root: string,
   c: Changed,
-  run: { since: string; mobs: readonly { page: string; name: string }[]; questPackAfter?: boolean }
+  run: { since: string; mobs: readonly { page: string; name: string; otherNames?: readonly string[] }[]; questPackAfter?: boolean }
 ): Promise<string[]> {
   const { since, mobs, questPackAfter = false } = run
   const stale: string[] = []

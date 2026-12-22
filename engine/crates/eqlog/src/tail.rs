@@ -30,9 +30,14 @@
 //!
 //!   1. The only trigger is a strict shrink (`size < read_offset`), tested once per poll. A file
 //!      truncated to exactly the byte count already read is indistinguishable from an idle one.
-//!   2. On a shrink the tail restarts at zero and discards the partial-line carry, so lines that
-//!      survived the truncation are emitted again. De-duplication would be a claim about content
-//!      that a byte-level tail has no business making.
+//!   2. On a shrink the tail discards the partial-line carry and looks for the last bytes it emitted
+//!      ([`RESYNC_BYTES`] of complete lines, [`TailCore::seen`]) in the shrunken file. Found, the
+//!      file is the same log with its head cut off (a log trimmer keeps the newest lines), and the
+//!      tail resumes right after them: the surviving lines were already emitted, and emitting them
+//!      again counted every kill in them twice (the 2026-12-22 scan of other apps, bug 13). Not
+//!      found (an empty file, a new log, a trim that cut into the lines last read), it restarts at
+//!      zero and emits the file's lines as new. This is a claim about bytes, not content: a match
+//!      is the same 4 KiB at a new place, never "a line that looks like one already seen".
 //!   3. A shrink that is over before it is observed is invisible: grown back past the old cursor
 //!      between two polls, no poll sees the shrink and the tail reads at an offset that now names
 //!      different bytes. Inherent to polling; stated rather than papered over.
@@ -75,6 +80,11 @@ pub const LIVE: bool = true;
 
 pub const DEFAULT_POLL_INTERVAL: Duration = Duration::from_millis(400);
 
+/// How much of what was last emitted a shrink looks for in the shrunken file (truncation rule 2):
+/// long enough that the same bytes elsewhere mean the same place in the same log (dozens of
+/// timestamped lines), short enough to keep on every consume.
+pub const RESYNC_BYTES: usize = 4096;
+
 /// Positional reads — the one file operation the slice loop needs, named as a trait so the loop can
 /// be proven against a source as rude as the OS.
 ///
@@ -99,7 +109,11 @@ impl ReadAt for File {
 
 /// Fill `out` from `offset`, looping over short reads. Returns how many bytes were actually
 /// available (`< out.len()` means the file ended, or shrank, under us).
-fn read_filled<S: ReadAt + ?Sized>(src: &S, offset: u64, out: &mut [u8]) -> io::Result<usize> {
+pub(crate) fn read_filled<S: ReadAt + ?Sized>(
+    src: &S,
+    offset: u64,
+    out: &mut [u8],
+) -> io::Result<usize> {
     let mut got = 0usize;
     while got < out.len() {
         match src.read_at(offset + got as u64, &mut out[got..]) {
@@ -140,6 +154,8 @@ pub(crate) fn split_lines<'a>(bytes: &'a [u8], emit: &mut impl FnMut(&str)) -> &
 pub struct TailCore {
     offset: u64,
     leftover: Vec<u8>,
+    /// The last [`RESYNC_BYTES`] of complete lines, ending at the mark: what a shrink looks for.
+    seen: Vec<u8>,
 }
 
 impl TailCore {
@@ -149,7 +165,28 @@ impl TailCore {
         Self {
             offset,
             leftover: Vec::new(),
+            seen: Vec::new(),
         }
+    }
+
+    /// A tail at `offset` that already knows the bytes just before it (`seen`, ending at `offset`):
+    /// the start a handoff from the scan makes, so a shrink before any live line can still resync.
+    pub fn at_after(offset: u64, seen: &[u8]) -> Self {
+        let mut core = Self::at(offset);
+        core.remember(seen);
+        core
+    }
+
+    /// The last bytes of complete lines emitted (or primed), ending at the mark.
+    pub fn seen(&self) -> &[u8] {
+        &self.seen
+    }
+
+    fn remember(&mut self, complete: &[u8]) {
+        let take = &complete[complete.len().saturating_sub(RESYNC_BYTES)..];
+        let over = (self.seen.len() + take.len()).saturating_sub(RESYNC_BYTES);
+        self.seen.drain(..over);
+        self.seen.extend_from_slice(take);
     }
 
     /// The read cursor: bytes pulled off the file, partial trailing line included.
@@ -175,9 +212,11 @@ impl TailCore {
         self.offset += chunk.len() as u64;
         if self.leftover.is_empty() {
             let rest = split_lines(chunk, &mut emit);
+            let complete = chunk.len() - rest.len();
             // Copied, never a view: keeping a borrow of the read buffer as the carry would pin
             // 256 KiB alive for the sake of a partial line.
             self.leftover.extend_from_slice(rest);
+            self.remember(&chunk[..complete]);
         } else {
             let mut buf = std::mem::take(&mut self.leftover);
             buf.extend_from_slice(chunk);
@@ -185,6 +224,7 @@ impl TailCore {
                 let rest = split_lines(&buf, &mut emit);
                 buf.len() - rest.len()
             };
+            self.remember(&buf[..keep]);
             buf.drain(..keep);
             self.leftover = buf;
         }
@@ -198,6 +238,14 @@ impl TailCore {
     /// Restart at byte 0, discarding the partial line (truncation rule 2 in the module header).
     pub fn reset(&mut self) {
         self.offset = 0;
+        self.leftover.clear();
+        self.seen.clear();
+    }
+
+    /// Resume at `offset` of a shrunken file whose bytes just before it are the ones last emitted
+    /// (truncation rule 2): the partial line is dropped, what was seen is kept.
+    fn resync(&mut self, offset: u64) {
+        self.offset = offset;
         self.leftover.clear();
     }
 }
@@ -240,6 +288,9 @@ pub struct PollStats {
     pub reopened: Option<ReopenReason>,
     /// The file shrank and the tail restarted at byte 0.
     pub restarted: bool,
+    /// The file shrank, and the bytes last emitted were found in it: the tail resumed after them
+    /// (truncation rule 2) and emitted none of them again.
+    pub resynced: bool,
     /// The path did not exist at all this cycle. Not an error: the game may not have made the file
     /// yet, and a rotation is exactly this followed by an `add`.
     pub missing: bool,
@@ -288,9 +339,12 @@ impl FileTail {
             (TailStart::Eof, Some(size)) => size,
             (TailStart::Eof, None) => 0,
         };
+        // The bytes before the start, so a shrink before any live line can resync too. A read that
+        // fails costs only that: the first shrink then restarts at zero, as it always did.
+        let before = crate::tail_resync::read_before(&path, offset).unwrap_or_default();
         Self {
             path,
-            core: TailCore::at(offset),
+            core: TailCore::at_after(offset, &before),
             fh: None,
             pending_open: Some(ReopenReason::First),
             vanished: false,
@@ -353,9 +407,17 @@ impl FileTail {
             self.pending_open = Some(ReopenReason::Replaced);
         }
         if size < self.core.read_offset() {
-            self.core.reset();
+            match crate::tail_resync::find_last(&self.path, size, self.core.seen()) {
+                Some(end) => {
+                    self.core.resync(end);
+                    stats.resynced = true;
+                }
+                None => {
+                    self.core.reset();
+                    stats.restarted = true;
+                }
+            }
             self.pending_open = Some(ReopenReason::Shrunk);
-            stats.restarted = true;
         }
         if size <= self.core.read_offset() {
             // Nothing new, and deliberately no handle opened to prove it: the steady-state poll on

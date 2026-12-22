@@ -242,6 +242,33 @@ export function questItemWarning(ev: QuestItemEvent, need: QuestItemNeed | undef
   return lostWarning(ev, need, { w, quest, base, page })
 }
 
+/** What an event did to the held count: a loot adds its copies, a sale or a destroy takes them off, an offer nothing. */
+const heldChange = (ev: QuestItemEvent): number => (ev.kind === 'offered' ? 0 : ev.kind === 'looted' ? ev.count : -ev.count)
+
+/**
+ * The need each event of one batch is judged against. `needOf` reads `have` after the WHOLE batch, so when several
+ * moments of one item arrive together (two loots of Bone Chips in one push), each is handed the count as it stood right
+ * after itself: what the later ones of the same item added or took off is taken back out. Without it every line of the
+ * batch said the final count ("4 of 4" twice; the 2026-12-22 scan of other apps, bug 17).
+ */
+export function questNeedsInBatch(
+  events: readonly QuestItemEvent[],
+  needOf: (ev: QuestItemEvent) => QuestItemNeed | undefined,
+  itemKey: ItemKey
+): (QuestItemNeed | undefined)[] {
+  const needs = events.map(needOf)
+  const later = new Map<string, number>()
+  for (let i = events.length - 1; i >= 0; i--) {
+    const need = needs[i]
+    if (need === undefined) continue
+    const k = itemKey(need.item)
+    const after = later.get(k) ?? 0
+    if (after !== 0) needs[i] = { ...need, have: need.have - after }
+    later.set(k, after + heldChange(events[i]))
+  }
+  return needs
+}
+
 // ---- new rows since the last look -------------------------------------------------------------
 
 /** How old a row may be and still be news: a replayed or re-read log never warns. */

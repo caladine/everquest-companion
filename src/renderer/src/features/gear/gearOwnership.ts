@@ -115,6 +115,7 @@ const PLACE_ORDER: readonly OwnershipPlace[] = [
   'bank',
   'sharedBank',
   'personalDepot',
+  'hoard',
   'collection',
   'keyring',
   'unknown'
@@ -127,6 +128,7 @@ const PLACE_LABEL: Record<OwnershipPlace, string> = {
   bank: 'Bank',
   sharedBank: 'Shared bank',
   personalDepot: 'Depot',
+  hoard: "Dragon's Hoard",
   collection: IN_COLLECTION,
   keyring: 'Keyring',
   unknown: 'Unfiled'

@@ -125,6 +125,7 @@ const PLACE_WORD: Record<OwnershipPlace, string> = {
   bank: 'bank',
   sharedBank: 'shared bank',
   personalDepot: 'depot',
+  hoard: "dragon's hoard",
   keyring: 'keyring',
   unknown: 'unfiled',
   // a piece in the collection book (shared/owned.ts): held, for the screenshot list too (owner, 2026-12-08: "sure")
@@ -237,6 +238,7 @@ const SIDE_OF: Record<OwnershipPlace, Exclude<HeldWhere, 'any'> | null> = {
   bank: 'bank',
   sharedBank: 'bank',
   personalDepot: 'bank',
+  hoard: 'bank',
   unknown: null,
   collection: null
 }

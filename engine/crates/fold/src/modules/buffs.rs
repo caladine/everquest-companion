@@ -219,7 +219,26 @@ impl BuffsModule {
     fn on_buff_apply(&mut self, ev: &Event, core: &mut BuffsCore) {
         let cands = candidates_of(ev);
         let target = ev.str(Key::Target).unwrap_or_default();
+        if target == "self" && self.wore_off_instead(ev, core) {
+            return;
+        }
         self.apply_landing(target, ev.ts(), &cands, core);
+    }
+
+    /// One sentence can be one spell's landing on you and another's wear-off: `You slow down.` is
+    /// the slows' landing (Languid Pace, the Deeds) and Selo's fade. The parser, holding no state,
+    /// calls it a landing; here, with the active set in hand, a sentence that is the wear-off of a
+    /// spell you hold IS that wear-off, and nothing lands. Read as a landing, Selo's row never
+    /// cleared and sat at 0 s (the 2026-12-22 scan of other apps, bug 5).
+    fn wore_off_instead(&mut self, ev: &Event, core: &mut BuffsCore) -> bool {
+        let text = crate::message_overlay::message_text_of(ev.raw());
+        let worn = self.facts.message_owners(text, "wearsOff");
+        if worn.is_empty() || !self.inst.holds_any_on(&worn, SELF_KEY) {
+            return false;
+        }
+        self.inst
+            .remove_shared_wear_off(&worn, SELF_KEY, ev.ts(), &mut core.stats, &self.pets);
+        true
     }
 
     /// The landing itself, apart from the event it came on: a swing line replays a held one.

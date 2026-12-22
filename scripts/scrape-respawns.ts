@@ -80,6 +80,7 @@ function reparse(): void {
 // EQ never prints parentheses in an NPC name, so a trailing '(...)' on |name is an editor's note
 // ('the ghoul lord (Hoptor Thaggelum)', 'a kobold (Warrens)') and would never match a death line.
 const TRAILING_NOTE_RE = /\s*\([^()]*\)\s*$/
+const PARENTHETICAL_RE = /\(([^()]*)\)\s*$/
 
 /** The join key for an in-game name: lowercased, trailing parenthetical dropped. */
 export function respawnKey(name: string): string {
@@ -90,8 +91,22 @@ export function respawnKey(name: string): string {
  * One batch's worth of rows: the pages that state a respawn, keyed by their in-game name. A row
  * whose key lost a parenthetical is added to `stripped`, so `dedupe` never lets it displace a
  * page whose name already is that key.
+ *
+ * A parenthetical that a wiki redirect to the page confirms as another name of the same creature
+ * (`otherNames`) is a name the log prints, and gets a row of its own with the same time: The Ghoul
+ * Lord's |name is 'the ghoul lord (Hoptor Thaggelum)', a death line names Hoptor Thaggelum, and the
+ * page's own row, keyed 'the ghoul lord', never matched it (MEASURED.md, "A respawn estimate is
+ * death-to-death"; the 2026-12-22 scan of other apps, bug 6). Only that pair: a redirect alone is
+ * as often a nickname ('kt', 'lord bob', 'statue') as a name, and a floor under a nickname could
+ * land on a mob that happens to carry it. The row is `stripped` too, so it never displaces a page
+ * of its own.
  */
-export function rowsFromBatch(pages: RevPage[], byTitle: Map<string, string>, stripped?: Set<WikiRespawn>): WikiRespawn[] {
+export function rowsFromBatch(
+  pages: RevPage[],
+  byTitle: Map<string, string>,
+  stripped?: Set<WikiRespawn>,
+  otherNames?: ReadonlyMap<string, readonly string[]>
+): WikiRespawn[] {
   const out: WikiRespawn[] = []
   for (const p of pages) {
     const text = respawnField(p.revisions?.[0]?.slots?.main?.content ?? '')
@@ -102,9 +117,29 @@ export function rowsFromBatch(pages: RevPage[], byTitle: Map<string, string>, st
     if (key !== name.trim().toLowerCase()) stripped?.add(row)
     const seconds = parseWikiRespawn(text)
     if (seconds !== null) row.seconds = seconds
-    out.push(row)
+    out.push(row, ...aliasOf(row, name, { title: p.title, otherNames, stripped }))
   }
   return out
+}
+
+/** The row again under the |name's trailing parenthetical when one of the page's redirects says the same name (added to
+ *  `stripped`), or nothing. */
+function aliasOf(
+  row: WikiRespawn,
+  name: string,
+  x: { title: string; otherNames: ReadonlyMap<string, readonly string[]> | undefined; stripped: Set<WikiRespawn> | undefined }
+): WikiRespawn[] {
+  const note = PARENTHETICAL_RE.exec(name)?.[1].trim().toLowerCase()
+  const others = x.otherNames?.get(x.title) ?? []
+  if (note === undefined || note === row.key || !others.some((o) => o.trim().toLowerCase() === note)) return []
+  const alias = { ...row, key: note }
+  x.stripped?.add(alias)
+  return [alias]
+}
+
+/** Each catalog page's other names (its wiki redirects), by page title. */
+export function otherNamesByTitle(mobs: readonly { page: string; otherNames?: readonly string[] }[]): Map<string, readonly string[]> {
+  return new Map(mobs.filter((m) => (m.otherNames?.length ?? 0) > 0).map((m) => [m.page, m.otherNames ?? []]))
 }
 
 /**
@@ -146,6 +181,7 @@ async function main(): Promise<void> {
   // the wiki's. We fetch BY TITLE and key BY NAME, because a death line prints the name.
   const byTitle = new Map(catalog.mobs.map((m) => [m.page, m.name]))
   const titles = [...byTitle.keys()]
+  const others = otherNamesByTitle(catalog.mobs)
   const rows: WikiRespawn[] = []
   const stripped = new Set<WikiRespawn>()
 
@@ -157,7 +193,7 @@ async function main(): Promise<void> {
       rvslots: 'main',
       titles: titles.slice(i, i + BATCH).join('|')
     })
-    rows.push(...rowsFromBatch(j.query?.pages ?? [], byTitle, stripped))
+    rows.push(...rowsFromBatch(j.query?.pages ?? [], byTitle, stripped, others))
     if (i % 1000 < BATCH) console.log(`  … ${String(i)}/${String(titles.length)} pages`)
   }
 

@@ -142,3 +142,36 @@ fn area_sides_remain_independent_and_use_max_not_sum() {
     assert_eq!((lane.damage, lane.heal), (60, 60));
     assert_eq!(sides_count(lane.by_state.get("invocation:spellblade")), 3);
 }
+
+/// A rain is counted once per wave hit (the 2026-12-22 scan of other apps, bug 2: another app counted
+/// Lava Storm twice). Real log: `tests/fixtures/p4-pet-buff-kill-credit.log`, 76 `You hit ... by Frost
+/// Storm.` lines totalling 69,971, from 24 casts. Every hit is booked once on your Frost Storm row,
+/// and no wave is taken for a proc.
+#[test]
+fn a_rain_is_booked_once_per_hit_and_never_as_a_proc() {
+    let mut st = EngineState::new();
+    let parser = Parser::new(
+        Clock::new(Tz::get("America/Los_Angeles").unwrap()),
+        None,
+        None,
+    );
+    for (seq, raw) in include_str!("../../../../tests/fixtures/p4-pet-buff-kill-credit.log")
+        .lines()
+        .enumerate()
+    {
+        let mut ev = Ev::new();
+        if parser.parse_event(raw, seq as i64, &mut ev) {
+            ingest_event(&mut st, &Event::from_json(ev.finish()).unwrap());
+        }
+    }
+    let storm: Vec<_> = st
+        .zone_agg
+        .out
+        .values()
+        .flat_map(|source| source.by_skill.values())
+        .filter(|skill| skill.canon == "frost storm")
+        .collect();
+    assert_eq!(storm.iter().map(|s| s.total).sum::<i64>(), 69_971);
+    assert_eq!(storm.iter().map(|s| s.hits).sum::<i64>(), 76);
+    assert!(st.zone_agg.procs.spell_procs.get("frost storm").is_none());
+}

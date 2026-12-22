@@ -62,8 +62,8 @@ export function acquiredFromCrafting(snap: CraftingSnap | null | undefined, arri
  * HOW MANY OF EACH ITEM REACHED YOUR BAGS AFTER THE EXPORT WITHOUT A LOOT LINE (owner, 2026-12-06: "it should attempt to
  * track from inventory export to next one"), by counting key: progression's arrival lines after `at`, each with its
  * count (given, placed in your inventory, a parcel, bought with a currency), and the crafting module's newest purchase
- * (its quantity) and newest combine (one) when they fall after `at`. The crafting module keeps only the newest of each
- * per item, so those two are a floor, never more than the log shows. A currency item is left to its own rules.
+ * (its quantity), newest combine, forage and catch (one each) when they fall after `at`. The crafting module keeps only
+ * the newest of each per item, so those are a floor, never more than the log shows. A currency item is left to its own rules.
  */
 export function acquiredCountsAfter(x: {
   snap: CraftingSnap | null | undefined
@@ -85,11 +85,21 @@ export function acquiredCountsAfter(x: {
   got.forEach((ts, i) => {
     if (ts > at) add(arrivals?.gotItem?.[i], arrivals?.gotCount?.[i] ?? 1)
   })
-  if (snap != null) {
-    for (const b of snap.bought) if (b.ts > at) add(b.item, b.lastQty > 0 ? b.lastQty : 1)
-    for (const r of snap.items) if (r.made > 0 && r.lastTs > at) add(r.item, 1)
-  }
+  if (snap != null) craftedAfter(snap, at, add)
   return out
+}
+
+/** The crafting module's half of `acquiredCountsAfter`: the newest purchase (its quantity), combine, forage and catch (one each) after `at`. */
+function craftedAfter(snap: CraftingSnap, at: number, add: (item: string, n: number) => void): void {
+  for (const b of snap.bought) if (b.ts > at) add(b.item, b.lastQty > 0 ? b.lastQty : 1)
+  for (const r of snap.items) if (r.made > 0 && r.lastTs > at) add(r.item, 1)
+  gatheredAfter(snap, at, add)
+}
+
+/** A forage or a catch after the export: one, the same floor as a combine (the module keeps each item's newest time
+ *  only); before, a foraged quest item read 0 until the next export (the 2026-12-22 scan of other apps, bug 18). */
+function gatheredAfter(snap: CraftingSnap, at: number, add: (item: string, n: number) => void): void {
+  for (const r of [...(snap.forage?.items ?? []), ...(snap.fishing?.items ?? [])]) if (r.count > 0 && r.lastTs > at) add(r.item, 1)
 }
 
 /**

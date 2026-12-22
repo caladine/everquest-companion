@@ -10,18 +10,18 @@
 // (countSource.ts, owner 2026-12-06), and an item looted months ago may long be sold, traded or handed in.
 //
 // NO NEW PASS OVER THE LOOT HISTORY. The loot half is the evidence's own `looted` fold (questEvidence.ts
-// `lootedFrom`, which now also sums the count); the rest are the crafting module's bought and made rows and
-// progression's arrival columns (given, placed in your inventory, a parcel, bought with a currency), each a few
+// `lootedFrom`, which now also sums the count); the rest are the crafting module's bought, made, foraged and fished
+// rows and progression's arrival columns (given, placed in your inventory, a parcel, bought with a currency), each a few
 // hundred rows, folded once per snapshot.
 
-import type { CraftingSnap } from '../crafting'
+import type { CraftingSnap, GatheredRow } from '../crafting'
 import type { ArrivalColumns } from '../currencyWindow'
 import type { QuestLootEvidence } from './types'
 
 /** The roads other than loot, in the order the line names them. */
-export type OtherRoad = 'bought' | 'crafted' | 'given' | 'received'
+export type OtherRoad = 'bought' | 'crafted' | 'foraged' | 'fished' | 'given' | 'received'
 
-const ROADS: readonly OtherRoad[] = ['bought', 'crafted', 'given', 'received']
+const ROADS: readonly OtherRoad[] = ['bought', 'crafted', 'foraged', 'fished', 'given', 'received']
 
 /** One road's all-time count and its newest instant (and zone, when the line's row has one). */
 export interface RoadTally {
@@ -31,6 +31,15 @@ export interface RoadTally {
 }
 
 export type OtherAcquired = Partial<Record<OtherRoad, RoadTally>>
+
+/** Forage and fishing, the crafting module's gather rows, are roads too: a foraged quest item was never seen by the
+ *  quest views (the 2026-12-22 scan of other apps, bug 18). */
+function gatheredRoads(crafting: CraftingSnap | null | undefined): [OtherRoad, readonly GatheredRow[]][] {
+  return [
+    ['foraged', crafting?.forage?.items ?? []],
+    ['fished', crafting?.fishing?.items ?? []]
+  ]
+}
 
 /** progression's `gotVia` word to a road: a currency buy is still a buy; a parcel and a claim arrive. */
 function roadOfVia(via: string | undefined): OtherRoad {
@@ -68,6 +77,7 @@ export function otherAcquiredFrom(crafting: CraftingSnap | null | undefined, arr
   }
   for (const b of crafting?.bought ?? []) add(b.item, 'bought', b.qty, { ts: b.ts, zone: b.zone })
   for (const r of crafting?.items ?? []) add(r.item, 'crafted', r.made, { ts: r.lastTs })
+  for (const [road, rows] of gatheredRoads(crafting)) for (const r of rows) add(r.item, road, r.count, { ts: r.lastTs })
   ;(arrivals?.gotTs ?? []).forEach((ts, i) => add(arrivals?.gotItem?.[i], roadOfVia(arrivals?.gotVia?.[i]), Math.max(1, arrivals?.gotCount?.[i] ?? 1), { ts }))
   return out
 }

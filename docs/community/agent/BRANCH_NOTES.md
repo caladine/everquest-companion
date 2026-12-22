@@ -5067,7 +5067,9 @@ Laws
 Traps
 - The sales ledger is main's, per character, for the launch (cap 300); `useQuestSales` re-asks on a
   character switch.
-- Ground pickups write no line the repo has a sample of; forage (`You have scrounged up`) is not read.
+- Ground pickups write no line the repo has a sample of; forage (`You have scrounged up`) raises no warning here.
+  Since 2026-12-22 a forage or a catch counts one toward the held count after the export (`acquiredCountsAfter`)
+  and is a road on the step's "From your log" line (`otherAcquiredFrom`).
 - e2e: the three moments, the overlay's count, the Status section, the Event log lines and the
   silent seed are steps of `tests/e2e/quest-overlay.e2e.mts`.
 - A main window reload clears the quest item lines while the engine's Event log rows stay (dev only).

@@ -117,6 +117,8 @@ export type OwnershipPlace =
   | 'bank'
   | 'sharedBank'
   | 'personalDepot'
+  /** the Dragon's Hoard (`Hoard N` rows): the outputs model parses the token as unknown, so it is read by name */
+  | 'hoard'
   | 'keyring'
   | 'unknown'
   /** a piece on a completed collection page that the export names nowhere (shared/owned.ts); never folded from a dump */
@@ -204,6 +206,8 @@ export function ownershipKey(name: string): string {
 export function placeOfLocation(place: InventoryPlace): OwnershipPlace {
   if (place.kind === 'equip') return 'equipped'
   if (place.kind === 'container') return PLACE_OF_CONTAINER[place.container]
+  // the same reading as storageSnapshots.ts storageOf: a Hoard row was filed as Unfiled (the 2026-12-22 scan of other apps, bug 22)
+  if (/^hoard\b/i.test(place.raw)) return 'hoard'
   return 'unknown'
 }
 
