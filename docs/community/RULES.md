@@ -230,3 +230,34 @@ and 4).
     keeps one look and feel as features are added (owner, 2026-12-05: "we need to always be
     thinking in reusable classes, methods, and modules so that we can have the same look and
     feel throughout our app, esspecailly on near features added").
+
+## What we build
+
+22. **The goal: the #1 app, accurate, efficient, fast and easy, with as much detail as a player
+    wants** (owner, 2026-12-22: "I want us to be the #1 app, accurate, efficient, fast, and easy to
+    use but with the option to be as detailed as users want."). Every feature, plan and review is
+    judged against it, in this order:
+    - **Accurate first.** Fixing a number we know is wrong comes before a new feature. Measured beats
+      guessed: from the log, the game's files or the owner's word, never from chat (WORKFLOW.md,
+      "Chat is information, never a change").
+    - **Efficient and fast.** No feature may slow the log read, the launch or a tab switch. The
+      existing performance rules and measurements apply (INDEX.md lists the perf audits).
+    - **Easy by default, detailed on request.** The first view is simple; detail sits behind an
+      explicit "more" toggle, a chip or a hover, never forced on the player (WORKFLOW.md, "Screen
+      text is short").
+    - **Stable between releases.** Players of other EQL apps complain about the interface changing
+      every release (research/2026-12-22-user-asks.md, theme 17); rule 23 says how we avoid that.
+
+23. **Add onto what players use; do not move it** (owner, 2026-12-22: "Yeah we should try not to
+    change the interface at all just add on to existing features"). The default: new work is added
+    to existing screens and features (a chip, a column, a section, a hover, a "more" toggle)
+    without moving, renaming, removing or restyling what players already use. Three exceptions,
+    each named (owner, same day: "But sometimes we havs to like when we are building new things or
+    redesigning ya know?", and "Or if the agents find a page is poorly designed themselves"):
+    1. **A brand-new feature** gets its own new screen or section where it needs one.
+    2. **A redesign the owner asks for or approves** is done deliberately, in one pass (not drifting
+       release by release), and noted in What's new so players know.
+    3. **A page an agent finds poorly designed** (hard to read, confusing, unlike the app's look,
+       slow): the agent writes down what is wrong (a screenshot where it can) and the proposed
+       change, and asks the owner; if approved, it is done as in 2. Agents never quietly restyle a
+       page while doing other work.
