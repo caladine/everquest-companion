@@ -140,12 +140,37 @@ export async function stepHealingDimension(page: Page): Promise<void> {
     '…and which offers no copy button (copyText serializes damage tables only)',
     (await inMeterPanel(page, '[data-testid="copy-view"]')) === 0
   )
+  await stepHealProcsChip(page)
 
   // Back to Outgoing so every later step sees the panel it expects — and so the switch is proved
   // to work in both directions rather than being a one-way trip.
   await page.click(`${TOGGLE} button[value="out"]`, { timeout: 15_000 })
   const back = await settle(() => meterPanelText(page), (t) => /\bdps\b/.test(t), { timeoutMs: 10_000 })
   check('…and switching back to Outgoing restores the damage meter', /\bdps\b/.test(back))
+}
+
+/** What the "+ Procs" chip says: pressed or not. */
+function procsChipPressed(page: Page): Promise<string | null> {
+  return page.evaluate(
+    () => document.querySelector('[data-testid="meter-heal-procs"]')?.getAttribute('aria-pressed') ?? null
+  )
+}
+
+/**
+ * THE HEALING METER'S "+ Procs" CHIP (owner, 2026-12-22; requirements/healing-meter.md). The split
+ * itself is pinned by the engine's fixture test and tests/healProcs.test.mts; what only the app
+ * shows is that the chip is in the Healing header, opens OFF (cast heals only), and presses both
+ * ways. Count and rows are log-dependent, so only the switch is asserted.
+ */
+async function stepHealProcsChip(page: Page): Promise<void> {
+  check('the Healing header carries the "+ Procs" chip', (await inMeterPanel(page, '[data-testid="meter-heal-procs"]')) === 1)
+  check('…which opens OFF: cast heals only', (await procsChipPressed(page)) === 'false')
+  await page.click('[data-testid="meter-heal-procs"]', { timeout: 15_000 })
+  const on = await settle(() => procsChipPressed(page), (v) => v === 'true', { timeoutMs: 5_000 })
+  check('…a press counts procs in', on === 'true')
+  await page.click('[data-testid="meter-heal-procs"]', { timeout: 15_000 })
+  const off = await settle(() => procsChipPressed(page), (v) => v === 'false', { timeoutMs: 5_000 })
+  check('…and a second press counts cast heals only again', off === 'false')
 }
 
 // ── THE METER DRILL, LEVEL BY LEVEL (JOS-35) ───────────────────────────────────────────

@@ -11,6 +11,7 @@ import { Stack, Typography } from '@mui/material'
 import CircleIcon from '@mui/icons-material/Circle'
 import { CopyButton, KIND_COLOR, fmtDur } from './combatShared'
 import { PetSplitToggle } from './PetSplitToggle'
+import { FilterChip } from '../../components/FilterChip'
 import { headlineClockSec } from './headlineClock'
 import { healTotalTitle } from './healRows'
 import { fmtElapsed } from './copyText'
@@ -154,6 +155,7 @@ export function SegmentHeader({
   activeDps,
   dpsTag,
   healing,
+  procs = null,
   copyView
 }: {
   seg: SegmentView
@@ -173,6 +175,9 @@ export function SegmentHeader({
   activeDps: number
   /** which DPS the ROWS show (`meterDpsMode.DPS_ROWS_TAG`); absent prints no tag. */
   dpsTag?: string
+  /** The Healing dimension's "+ Procs" chip: on, the count of proc heals in the segment, and the
+   *  setter (useCombatPrefs.useHealProcs). Drawn in the Healing dimension only. */
+  procs?: { on: boolean; set: (on: boolean) => void; count: number } | null
   /** null in the Healing dimension — see the comment below. */
   copyView: (() => string) | null
 }): React.JSX.Element {
@@ -209,6 +214,18 @@ export function SegmentHeader({
         <DpsModeTag mode={mode} tag={dpsTag} />
         {/* Split pets (owner, 2026-12-14): Outgoing only, the one list that holds pets. */}
         {mode === 'out' && <PetSplitToggle />}
+        {/* "+ Procs" (owner, 2026-12-22): cast heals by default, proc heals (weapon and item procs,
+            proc buffs, poisons) counted in only while it is on. One key for this and the overlay. */}
+        {heal && procs && (
+          <FilterChip
+            label="+ Procs"
+            on={procs.on}
+            onChange={procs.set}
+            count={procs.count}
+            title={procs.on ? 'Proc heals are counted in. Click to count cast heals only.' : 'Cast heals only. Click to count proc heals in too (weapon and item procs, proc buffs, poisons).'}
+            testId="meter-heal-procs"
+          />
+        )}
         {/* NO COPY IN THE HEALING DIMENSION. "Copy this view" means THIS view, and copyText.ts
             serializes damage tables only — a button here would put the damage meter on the
             clipboard while the panel shows healers, which is worse than no button. The heal

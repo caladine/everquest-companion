@@ -172,6 +172,13 @@ export function writeDpsMode(mode: DpsMode): string {
   return mode
 }
 
+/**
+ * THE HEALING METER'S "+ Procs" CHIP (owner, 2026-12-22; shared/healProcs.ts): proc heals in the
+ * rows or not. One key for the Combat tab's Healing view and the heal overlay, which follows a press
+ * in any window. Off (cast heals only) while absent.
+ */
+export const HEAL_PROCS_KEY = 'eq.combat.healProcs'
+
 // ── where you had drilled to (JOS-116) ───────────────────────────────────────────────────
 
 /**

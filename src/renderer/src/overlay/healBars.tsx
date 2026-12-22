@@ -17,6 +17,8 @@ import type { OverlayDrill } from '@shared/types'
 import type { HealSourceView, HealSpellView, MitigationView, SegmentView } from '@shared/combat'
 import type { MeterScope, RosterSnap } from '@shared/roster'
 import { scopeHealing } from '../features/combat/meterScope'
+import { useHealProcs } from '../features/combat/useCombatPrefs'
+import { withHealingShown } from '../../../shared/healProcs'
 import { MeterCrumb, type CrumbTotal } from './meterCrumb'
 // The app's ONE `m:ss` spelling — see meterBars.tsx for why it comes from here.
 import { fmtDur } from '../features/combat/copyTable'
@@ -34,6 +36,8 @@ import {
   isAbsorbLane,
   isUnstatedLane,
   laneAmount,
+  laneKey,
+  laneOriginTag,
   spellStat
 } from '../features/combat/healRows'
 
@@ -179,7 +183,7 @@ function healTotal(seg: SegmentView | undefined): CrumbTotal {
  * `setDrill` is null in locked mode: the same levels render, minus every affordance.
  */
 export function HealBars({
-  seg,
+  seg: raw,
   scope,
   roster,
   drill,
@@ -193,6 +197,10 @@ export function HealBars({
   setDrill: ((d: Drill | null) => void) | null
   live: boolean
 }): JSX.Element {
+  // "+ Procs" (owner, 2026-12-22): this window follows the Combat tab's chip, cast heals only while
+  // it is off, the crumb's rate included (shared/healProcs.ts).
+  const [healProcs] = useHealProcs()
+  const seg = raw && withHealingShown(raw, healProcs)
   // EVERY healer, ranked — no row budget (owner feedback 2026-08-05); the content pane scrolls.
   // Scoped first, through the SAME filter the Combat tab's Healing dimension uses: You keeps you
   // and your pets, Group keeps the healers the roster names, Everyone keeps them all. One filter
@@ -215,7 +223,7 @@ export function HealBars({
             No grouping level — that is what hid the flat breakdown in the damage drill-down.
             The absorption lane is told apart by COLOR + chip, never by where it sits. */}
         {panel.rows.map((s) => (
-          <SpellBar key={`${s.classification}:${s.name}`} s={s} healerKind={panel.subject.kind} />
+          <SpellBar key={laneKey(s)} s={s} healerKind={panel.subject.kind} />
         ))}
       </MeterCrumb>
     )
@@ -266,6 +274,10 @@ function SpellBar({ s, healerKind }: { s: HealSpellView; healerKind: string }): 
               nothing. */}
           {isUnstatedLane(s) && (
             <span style={{ color: 'rgba(255,255,255,0.5)', fontWeight: 400 }}> ·{UNSTATED_AMOUNT}</span>
+          )}
+          {/* A proc's or a clicky's heal, the same suffix (owner, 2026-12-22). */}
+          {laneOriginTag(s) && (
+            <span style={{ color: 'rgba(255,255,255,0.5)', fontWeight: 400 }}> ·{laneOriginTag(s)}</span>
           )}
           <span style={{ marginLeft: 6, color: 'rgba(255,255,255,0.62)', fontWeight: 400 }}>
             {spellStat(s)}

@@ -27,7 +27,7 @@ use crate::combat::encounter::{TimelineRaw, ACTIVE_MS};
 use crate::combat::healing::{HealInput, HealSourceKind, SELF_ROW_ID};
 use crate::combat::lifecycle::encounter_for;
 use crate::combat::petclaim::bind_owner_named_pet;
-use crate::combat::procdetect::base_lane_name;
+use crate::combat::procdetect::{base_lane_name, SpellOrigin};
 use crate::combat::state::EngineState;
 use crate::combat::world::Resolved;
 use eqlog::names::{id_key_ref, is_summoned_pet_name};
@@ -672,6 +672,8 @@ pub struct HealLine<'a> {
     pub raw_amount: Option<i64>,
     pub spell: Option<&'a str>,
     pub crit: bool,
+    /// Cast, proc or click, judged once per line before routing (`healorigin.rs`).
+    pub origin: SpellOrigin,
 }
 
 impl<'a> HealLine<'a> {
@@ -681,6 +683,7 @@ impl<'a> HealLine<'a> {
             raw_amount: self.raw_amount,
             spell: self.spell,
             crit: self.crit,
+            origin: self.origin,
         }
     }
 }
@@ -1481,6 +1484,7 @@ mod tests {
                 raw_amount: None,
                 spell: None,
                 crit: false,
+                origin: SpellOrigin::Cast,
             },
         );
         let enc = st.current.as_ref().expect("open");
@@ -1500,6 +1504,7 @@ mod tests {
                 raw_amount: None,
                 spell: None,
                 crit: false,
+                origin: SpellOrigin::Cast,
             },
         );
         assert_eq!(

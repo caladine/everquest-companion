@@ -73,3 +73,21 @@ fn critical_mend_is_mend() {
         assert_eq!(ev["target"], "You", "{ev}");
     }
 }
+
+/// Heal-over-time ticks credit the right target (re-checked 2026-12-22 for the cast/proc split):
+/// `healed itself` / `himself` is the healer's own heal, and your HoT on a group mate names them.
+/// The shapes are from the committed fixtures (Coralyn Kelpmaiden, Magi P`tasa, Slugs Healing).
+#[test]
+fn heal_over_time_ticks_name_the_right_target() {
+    for (raw, healer, target) in [
+        ("[Sat Dec 05 21:10:04 2026] Coralyn Kelpmaiden healed itself over time for 300 hit points by Blooming Heal.", "Coralyn Kelpmaiden", "Coralyn Kelpmaiden"),
+        ("[Sat Dec 05 21:10:04 2026] Magi P`tasa healed himself over time for 300 hit points by Efflorescing Heal.", "Magi P`tasa", "Magi P`tasa"),
+        ("[Sat Dec 05 21:10:04 2026] You healed Vebn over time for 30 hit points by Slugs Healing.", "You", "Vebn"),
+        ("[Sat Dec 05 21:10:04 2026] You healed yourself over time for 30 hit points by Slugs Healing.", "You", "You"),
+    ] {
+        let ev = parse(raw);
+        assert_eq!(ev["healer"], healer, "{ev}");
+        assert_eq!(ev["target"], target, "{ev}");
+        assert_eq!(ev["overTime"], true, "{ev}");
+    }
+}

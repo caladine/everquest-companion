@@ -15,7 +15,7 @@
 //! Four refusals. DoT ticks and rain waves are cast-detached by construction — nothing in this game
 //! procs a rain, so a cast-less wave is a wave whose cast line we did not see. HoT ticks run a
 //! minute past a three-second cast. `You activate Quick Buff.` re-applies the player's memorized
-//! buffs printing only the landings, so the heal side refuses those. An interrupt alone is not
+//! buffs printing only the landings, so the heal side refuses those (`combat::healorigin`). An interrupt alone is not
 //! evidence a cast failed: `You regain your concentration and continue your casting.` precedes every
 //! real resumption, hence `resume()`; `forget` drops only an unclaimed record.
 //!
@@ -32,6 +32,10 @@ use eqlog::names::{id_key_ref, spell_canon_key};
 /// The cast-attribution window, fixed at 12 s by a partition sweep over the real log. Do not change
 /// it without re-running that sweep.
 pub const PROC_CAST_WINDOW_MS: i64 = 12_000;
+
+/// How long `RecentCasts::last_landed` must remember a firing once the map is over its cap: longer
+/// than any heal-over-time or tap in the spell DB runs.
+const LANDED_HORIZON_MS: i64 = 600_000;
 
 /// Memory bound on the recent-cast map. Entries older than the window are pruned on write; this is
 /// the belt-and-braces cap for a pathological burst of distinct spell names.
@@ -68,8 +72,9 @@ pub enum CastVerdict {
 /// `Click` is not something the cast ledger can see: an instant clicky prints exactly what a proc
 /// prints, so it arrives as `Proc` and is promoted by `castless_kind` on evidence from outside the
 /// log — the player's own inventory dump.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum SpellOrigin {
+    #[default]
     Cast,
     Proc,
     Click,
@@ -93,6 +98,10 @@ pub struct RecentCasts {
     casts: HashMap<String, CastRecord>,
     /// The record `forget()` most recently dropped, held for a `resume()`.
     suspended: Option<(String, CastRecord)>,
+    /// ts of the latest firing each spell's own cast explained. Kept apart from `casts`, which a
+    /// recast overwrites and a fizzle drops, because a heal-over-time or a tap that ticks keeps
+    /// landing from the cast that took (`combat::healorigin`, the tick rule).
+    landed: HashMap<String, i64>,
 }
 
 impl RecentCasts {
@@ -109,6 +118,9 @@ impl RecentCasts {
         self.casts.insert(key, CastRecord { ts, claim_ts: None });
         if self.casts.len() > RECENT_CAST_CAP {
             self.prune(ts);
+        }
+        if self.landed.len() > RECENT_CAST_CAP {
+            self.landed.retain(|_, at| ts - *at <= LANDED_HORIZON_MS);
         }
     }
 
@@ -157,6 +169,7 @@ impl RecentCasts {
         match rec.claim_ts {
             None => {
                 rec.claim_ts = Some(ts);
+                self.landed.insert(key.to_string(), ts);
                 CastVerdict::Cast
             }
             Some(claimed) if claimed == ts => CastVerdict::Cast,
@@ -164,9 +177,16 @@ impl RecentCasts {
         }
     }
 
+    /// ts of the latest firing one of your own casts of `key` explained, if any is remembered.
+    /// Not consuming: a tick asks it without claiming anything.
+    pub fn last_landed(&self, key: &str) -> Option<i64> {
+        self.landed.get(key).copied()
+    }
+
     pub fn clear(&mut self) {
         self.casts.clear();
         self.suspended = None;
+        self.landed.clear();
     }
 
     /// Drop cast records that can no longer explain anything.
@@ -302,32 +322,6 @@ pub fn self_landing_proc_in(candidates: &[String]) -> Option<&'static SelfLandin
     SELF_LANDING_PROCS
         .iter()
         .find(|p| spell_canon_key(p.name) == key)
-}
-
-/// Everything the heal side of the inference needs to judge one line.
-pub struct HealProcInput<'a> {
-    pub spell: &'a str,
-    pub ts: i64,
-    /// The line said `over time` — a HoT tick.
-    pub over_time: bool,
-    /// ts of the last `You activate Quick Buff.`, or 0 when none has been seen.
-    pub quick_buff_ts: i64,
-}
-
-/// True when a heal line of yours is a cast-less proc, with both exclusions in one place so neither
-/// can be applied at one call site and forgotten at another.
-///
-/// Consuming, and sharing one claim with the damage side: a lifetap's damage and heal lines are one
-/// firing at one instant, so whichever arrives first claims the cast and the other matches it.
-pub fn is_castless_heal(recent: &mut RecentCasts, h: &HealProcInput) -> bool {
-    if h.over_time {
-        return false;
-    }
-    let burst = h.ts - h.quick_buff_ts;
-    if h.quick_buff_ts > 0 && (0..=QUICK_BUFF_BURST_MS).contains(&burst) {
-        return false;
-    }
-    recent.origin(h.spell, h.ts) == CastVerdict::Proc
 }
 
 /// Which line carried one firing.
@@ -655,39 +649,6 @@ mod tests {
             lane_canon_key("Puma Maw · proc"),
             spell_canon_key("Puma Maw")
         );
-    }
-
-    /// The two heal refusals: a HoT tick and a Quick Buff burst landing are never procs.
-    #[test]
-    fn the_heal_side_refuses_hot_ticks_and_quick_buff_bursts() {
-        let mut r = RecentCasts::new();
-        assert!(!is_castless_heal(
-            &mut r,
-            &HealProcInput {
-                spell: "Ethereal Cleansing",
-                ts: 1_000,
-                over_time: true,
-                quick_buff_ts: 0
-            }
-        ));
-        assert!(!is_castless_heal(
-            &mut r,
-            &HealProcInput {
-                spell: "Valor",
-                ts: 4_000,
-                over_time: false,
-                quick_buff_ts: 1_000
-            }
-        ));
-        assert!(is_castless_heal(
-            &mut r,
-            &HealProcInput {
-                spell: "Lifetap Strike",
-                ts: 9_000,
-                over_time: false,
-                quick_buff_ts: 1_000
-            }
-        ));
     }
 
     /// Unambiguous or nothing: a two-candidate list counts no firing.
