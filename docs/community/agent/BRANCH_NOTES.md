@@ -11403,7 +11403,8 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
     Reset). `bisSwapSteps.dragPlan` drags ANY1, else ANY2, onto a target other than the other Any slot. ANY2 to Chest
     spans the one-column sheet, and a pointer drag that must scroll mid-drag never drops: that drag's drop is dispatched
     on the card (same handlers); ANY1's keeps the pointer drag.
-- **NOT MEASURED.** The rule is the tester's word, not a log measure. Pets: whether a pet's off hand swings the fists
+- **NOT MEASURED** (first player parses 2026-12-22, `research/2026-12-22-community-data/README.md`: an empty hand swings
+  the fists, a weapon in a hand takes precedence; Bo +11 vs Fists +6 measured 1.28, the model 1.30). The rule is the tester's word, not a log measure. Pets: whether a pet's off hand swings the fists
   (the pet off hand swings only beside a one-hand main hand, petScore) is assumed from "applies to pets". The item
   window's Dmg Bonus for the fists is the one-hand model's (`windowDamageBonus`), unchanged.
 - **WHAT THE PLAYER SEES CHANGE** (corpus, base tier, level 60, default board): a Monk sheet now leaves both hands empty
