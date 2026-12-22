@@ -23,7 +23,7 @@ WIN_REPO="${WIN_REPO:-/mnt/c/git/everquest-companion}"
 EQC="${EQC:-$HOME/eqc}"
 NODE_DIR="$HOME/node24"
 NODE_VERSION="${NODE_VERSION:-24}"
-REF=""
+REF="${REF:-}"
 STEPS=()
 
 while [[ $# -gt 0 ]]; do
@@ -75,7 +75,8 @@ step_sync() {
     git clone --no-checkout "$WIN_REPO" "$EQC"
   fi
   git -C "$EQC" config core.autocrlf false
-  git -C "$EQC" fetch --quiet "$WIN_REPO" "$ref" 2>/dev/null || git -C "$EQC" fetch --quiet origin
+  # Every branch of the Windows clone (worktree branches included: they share its object store).
+  git -C "$EQC" fetch --quiet "$WIN_REPO" '+refs/heads/*:refs/remotes/win/*'
   git -C "$EQC" checkout --quiet --force "$ref"
   git -C "$EQC" log --oneline -1
 }

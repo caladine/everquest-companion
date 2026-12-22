@@ -7,10 +7,13 @@
 param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Steps)
 $ErrorActionPreference = 'Stop'
 $distro = if ($env:EQC_WSL_DISTRO) { $env:EQC_WSL_DISTRO } else { 'Ubuntu' }
-$repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-# C:\git\x -> /mnt/c/git/x
-$drive = $repo.Substring(0, 1).ToLower()
-$wslRepo = "/mnt/$drive" + ($repo.Substring(2) -replace '\\', '/')
-$script = "$wslRepo/scripts/community/wsl-linux-test.sh"
-wsl -d $distro --cd ~ -- env "WIN_REPO=$wslRepo" bash $script @Steps
+$tree = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+# The main clone holds every object (a worktree's .git file names a Windows path WSL cannot follow),
+# and this tree's HEAD is the commit to test.
+$common = (git -C $tree rev-parse --path-format=absolute --git-common-dir).Trim()
+$main = Split-Path -Parent $common
+$ref = (git -C $tree rev-parse HEAD).Trim()
+function ConvertTo-WslPath([string] $p) { $p = $p -replace '\\', '/'; '/mnt/' + $p.Substring(0, 1).ToLower() + $p.Substring(2) }
+$script = (ConvertTo-WslPath $tree) + '/scripts/community/wsl-linux-test.sh'
+wsl -d $distro --cd ~ -- env "WIN_REPO=$(ConvertTo-WslPath $main)" "REF=$ref" bash $script @Steps
 exit $LASTEXITCODE
