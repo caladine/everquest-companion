@@ -19,12 +19,16 @@
 // missing from that player (hidden, like their rows, by "Only show my buffs"), one last cast on you
 // from you. A group buff, and a buff never seen cast, keep the rule above.
 //
+// BUFFS I EXPECT, PER CHARACTER (queue item 8, shared/buffExpect.ts): a character that pinned some checked lines gets
+// reminders only for those; one that pinned none, one for every checked buff, as before.
+//
 // Like the permanent and allow-list filters this is DISPLAY only: it reads the model's snapshot and
 // never writes to it, so the tracked buffs and the learned durations are untouched.
 import { buffAllowAllowed, type BuffAllowPrefs } from './buffAllow'
 import type { ActiveBuff, BuffsSnap } from './buffTypes'
 import { entityKeyOf, timerNameKey, type BuffTimerRow } from './buffTimers'
 import type { CastOnMap } from './buffCastOn'
+import { expectedLines } from './buffExpect'
 
 /** The spell lines one active instance could be: a family counts for each of its candidates. */
 function linesOf(buff: ActiveBuff): string[] {
@@ -117,11 +121,11 @@ function remindersOf(
  * per place it belongs and is not. Presence is read from the model (`buffs.active`), not from
  * `shown`, so a buff hidden for display (a permanent one, with the perm chip off) is never missing.
  */
-function missingRows(buffs: BuffsSnap, prefs: BuffAllowPrefs, castOn: CastOnMap): BuffTimerRow[] {
+function missingRows(buffs: BuffsSnap, prefs: BuffAllowPrefs, castOn: CastOnMap, expected: ReadonlySet<string> | null): BuffTimerRow[] {
   const checked = new Map<string, Checked>()
   for (const stat of Object.values(buffs.stats)) {
     const key = timerNameKey(stat.spell)
-    if (stat.cls !== 'buff' || checked.has(key) || !buffAllowAllowed(prefs, key)) continue
+    if (stat.cls !== 'buff' || checked.has(key) || !buffAllowAllowed(prefs, key) || (expected !== null && !expected.has(key))) continue
     checked.set(key, { name: stat.spell, petOnly: stat.petOnly === true, group: stat.landsOnGroup === true })
   }
   const petOnly = new Set([...checked].filter(([, c]) => c.petOnly).map(([k]) => k))
@@ -150,18 +154,19 @@ function placeReminders(rows: BuffTimerRow[], missing: BuffTimerRow[]): BuffTime
 
 /**
  * `shown` with the two options applied. Both off (the shipped answer) returns `shown` itself.
- * `castOn` is this character's remembered casts (shared/buffCastOn.ts); none keeps the first rule.
+ * `castOn` (in the last argument, with `character`) is this character's remembered casts (shared/buffCastOn.ts); none keeps the first rule. `character` is the
+ * attached character's key (`characterKey`): its pinned lines, when it has any, are the only ones missed.
  */
 export function applyBuffOverlayOptions(
   shown: BuffTimerRow[],
   buffs: BuffsSnap,
   prefs: BuffAllowPrefs,
-  castOn: CastOnMap = {}
+  { castOn = {}, character = null }: { castOn?: CastOnMap; character?: string | null } = {}
 ): BuffTimerRow[] {
   const selfOnly = prefs.selfOnly === true
   const rows = selfOnly ? shown.filter((row) => row.group === 'self') : shown
   if (!prefs.optIn || prefs.showMissing !== true) return rows
-  const missing = missingRows(buffs, prefs, castOn).filter((r) => !selfOnly || r.group === 'self')
+  const missing = missingRows(buffs, prefs, castOn, expectedLines(prefs.expect, character)).filter((r) => !selfOnly || r.group === 'self')
   if (missing.length === 0) return rows
   return placeReminders(rows, missing)
 }

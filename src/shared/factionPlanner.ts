@@ -7,6 +7,7 @@
 //             the log shows this hand-in's real "adjusted by N" (questFactionToMax.ts `questLoggedHits`), else
 //             the page's; a mob's is the page's (a range: the smaller gain, the smaller loss).
 //   to max    ceil((cap - standing) / change), the same count the To max box and the Ways list say
+//   to a rung ceil((rung floor - standing) / change), for each /con rung between the standing and the cap (queue item 8)
 //   after     standing + change x count, capped at the faction's max and floored at -2000
 
 import { fmtCount } from './fmtCount'
@@ -92,6 +93,21 @@ export function plannerSideFor(sides: readonly PlanSide[], faction: string): Pla
 export function plannerToMax(side: PlanSide | undefined): number | undefined {
   if (side?.row === undefined) return undefined
   return repeatsToMax(side.row.cap - side.row.standing, side.each)
+}
+
+/** Turn-ins or kills to take `side` to `floor` (a /con rung's floor, never past its max); 0 when it is there already;
+ *  undefined when its standing or change is unknown (queue item 8, owner 2026-12-22: "turn-ins to max", or to a tier). */
+export function plannerToReach(side: PlanSide | undefined, floor: number): number | undefined {
+  if (side?.row === undefined) return undefined
+  return repeatsToMax(Math.min(floor, side.row.cap) - side.row.standing, side.each)
+}
+
+/** The rungs `side` can still climb to below its max, lowest first: each one's floor is above the standing and under
+ *  the cap (the max is its own button). `rungs` is the app's one ladder (factions/factionTiers.ts), any order. */
+export function plannerRungs<R extends { floor: number }>(side: PlanSide | undefined, rungs: readonly R[]): R[] {
+  if (side?.row === undefined || side.each === undefined || side.each <= 0) return []
+  const { standing, cap } = side.row
+  return rungs.filter((r) => r.floor > standing && r.floor < cap).sort((a, b) => a.floor - b.floor)
 }
 
 /** Every side after `count` turn-ins or kills: capped at its max, floored at -2000. */

@@ -169,6 +169,32 @@ async function stepPetOnly(app: ElectronApplication, overlay: Page, page: Page, 
   await shootWindow(app, overlay, '7-overlay-pet-gone-no-reminder')
 }
 
+/** Press one spell's expect pin from the durations search (queue item 8, shared/buffExpect.ts); its state after. */
+async function setPin(page: Page, spell: string, on: boolean): Promise<boolean> {
+  const pin = `[data-testid="buff-stats-row"][data-spell="${spell}"] [data-testid="buff-expect-pin"]`
+  await page.fill(SEARCH, spell, { timeout: 15_000 })
+  if ((await settle(() => countOf(page, pin), (n) => n === 1, { timeoutMs: 20_000 })) !== 1) return false
+  const state = (): Promise<boolean> => page.evaluate((s) => document.querySelector(s)?.getAttribute('data-on') === 'true', pin)
+  if ((await state()) !== on) await page.click(pin, { timeout: 15_000 })
+  const ok = (await settle(state, (v) => v === on, { timeoutMs: 15_000 })) === on
+  await page.fill(SEARCH, '', { timeout: 15_000 })
+  return ok
+}
+
+/**
+ * BUFFS I EXPECT (queue item 8): enters with Avatar missing on you. Pinning only Burnout for this character takes the
+ * Avatar reminder away (with a pin, only pinned buffs are missed); unpinning brings it back.
+ */
+async function stepExpectPin(app: ElectronApplication, overlay: Page, page: Page): Promise<void> {
+  if (!check(`a checked ${PET_ONLY} has an expect pin while "when missing" is on`, await setPin(page, PET_ONLY, true))) return
+  const pinned = await settle(() => reminders(overlay), (r) => !r.includes(`${SPELL}|0s|`), { timeoutMs: 20_000 })
+  check(`with only ${PET_ONLY} pinned, ${SPELL} is no longer missing on you`, !pinned.includes(`${SPELL}|0s|`), JSON.stringify(pinned))
+  await shootWindow(app, overlay, '10-overlay-expect-pinned')
+  await setPin(page, PET_ONLY, false)
+  const back = await settle(() => reminders(overlay), (r) => r.includes(`${SPELL}|0s|`), { timeoutMs: 20_000 })
+  check(`…and unpinned, ${SPELL} is missing on you again`, back.includes(`${SPELL}|0s|`), JSON.stringify(back))
+}
+
 export async function stepOverlayOptions(app: ElectronApplication, page: Page, overlay: Page, log: FixtureLog): Promise<void> {
   await page.click('[data-testid="nav-buffs"]', { timeout: 15_000 })
   const mounted = await settle(() => countOf(page, SELF_ONLY), (n) => n === 1, { timeoutMs: 20_000 })
@@ -211,6 +237,7 @@ export async function stepOverlayOptions(app: ElectronApplication, page: Page, o
   await toggle(page, SELF_ONLY, false)
   await stepPetOnly(app, overlay, page, log)
   await stepCastOnYou(app, overlay, log)
+  await stepExpectPin(app, overlay, page)
 
   // ---- 4. PUT IT BACK ------------------------------------------------------------------------
   await toggle(page, MISSING, false)

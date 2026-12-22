@@ -5,6 +5,7 @@
 
 import type { OverlayConfig, OverlayKind } from '../shared/types'
 import { normalizeStatLine } from '../shared/statLine'
+import { fitsHeightToContent } from './overlayLayout'
 
 export function applySkyQuestsKnob(kind: OverlayKind, next: OverlayConfig): void {
   if (kind === 'skyQuests' && typeof next.skyIcons === 'boolean') return
@@ -44,4 +45,19 @@ export function applyStatLineKnob(kind: OverlayKind, next: OverlayConfig): void 
   const ids = normalizeStatLine(next.lineStats)
   if (kind === 'statLine' && ids) next.lineStats = ids
   else delete next.lineStats
+}
+
+/** Which way a fit kind grows (item 8, plan U9): kept only as `'up'` on a kind whose height follows its
+ *  content; anything else (`'down'` included) is absent, the default. */
+export function applyOverlayGrowKnob(kind: OverlayKind, next: OverlayConfig): void {
+  if (next.grow !== 'up' || !fitsHeightToContent(kind)) delete next.grow
+}
+
+/** Every knob this file owns, in the order the store ran them one by one: what `setOverlayConfig` calls. */
+export function applyOverlayFileKnobs(kind: OverlayKind, next: OverlayConfig): void {
+  applySkyQuestsKnob(kind, next)
+  applyHealMeterKnobs(kind, next)
+  applyQuestOverlayKnobs(kind, next)
+  applyStatLineKnob(kind, next)
+  applyOverlayGrowKnob(kind, next)
 }

@@ -110,6 +110,7 @@ import { TextScaleStepper } from './TextScaleStepper'
 import { useOverlayModule } from './useOverlayModule'
 import { type OverlayChrome, useOverlayChrome } from './useOverlayChrome'
 import { xpOverlayView, type XpOverlayRow } from './xpRows'
+import { useMoteTable } from '../features/loot/motes/moteTableLoad'
 import { NoInstanceLine, pickedXpSlice, useXpInstance, xpTitle } from './xpInstance'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
 
@@ -561,9 +562,10 @@ export default function XpOverlay(): JSX.Element {
   // snapshot goes through as it is (quick review 2026-11-12) and a slice or basis flip never re-runs it.
   const coinOn = xpRowVisible('coin', visible)
   const snap = useMemo(() => (coinOn ? attributeSales(prog, loot) : prog), [coinOn, prog, loot])
+  const moteTable = useMoteTable(xpRowVisible('motes', visible), window.eqOverlay.lookupItem)
   const view = useMemo(
-    () => xpOverlayView({ snap, loot, slice, visible, level: who.level, basis }),
-    [snap, loot, slice, visible, who.level, basis]
+    () => xpOverlayView({ snap, loot, slice, visible, level: who.level, basis, moteTable }),
+    [snap, loot, slice, visible, who.level, basis, moteTable]
   )
 
   return (

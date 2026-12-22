@@ -134,6 +134,9 @@ const overlayApi = {
    * so a window that hydrated mid-fold rides increments that describe none of it.
    */
   onCharacter: push<CharacterRef | null>(IPC.onCharacter),
+  /** The attached character, for a window opened after the last switch (the main bridge's own member and channel):
+   *  the Buffs overlay's per-character expected buffs read it (lib/activeAliases.ts, shared/buffExpect.ts). */
+  getCharacter: (): Promise<CharacterRef | null> => ipcRenderer.invoke(IPC.getCharacter),
   /** Item knowledge for the feed's hover card — cache-first in main, never rejects. */
   lookupItem: (name: string): Promise<ItemKnowledge> => ipcRenderer.invoke(IPC.itemsLookup, name),
   /** Mob knowledge for a CONSIDER row's hover card (Task #63) — same cache-first door. */

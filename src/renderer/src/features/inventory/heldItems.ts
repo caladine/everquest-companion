@@ -40,6 +40,10 @@ export interface HeldItem {
   count: number
   /** the export's own locations, file order */
   spots: string[]
+  /** each location's count, the same order: one entry a stack */
+  stacks: number[]
+  /** each stack's item ID, the same order; 0 when the file gives none */
+  stackIds: number[]
   /** the items it is socketed in, for a socket row */
   hosts: string[]
   /** an exaltation or an ornament, not the item it is named after */
@@ -62,6 +66,18 @@ export interface JudgedItem extends HeldItem {
   loadouts?: readonly LoadoutTag[]
   /** with `loadouts`: how many of it the player holds in all, every place (the hover's "you hold 3") */
   heldTotal?: number
+  /** its stacks here would fit in fewer (`mergeOf`) */
+  merge?: StackMerge
+  /** no plan of the player's reads it (`noPlanNeeds`); absent while that is not known */
+  noPlan?: true
+}
+
+/** Stacks of one item in one place that fewer would hold. */
+export interface StackMerge {
+  /** the stacks it is in here */
+  stacks: number
+  /** the fewest that are known to hold them: the total over its largest stack here, rounded up */
+  fewest: number
 }
 
 const isOrnament = (name: string): boolean => name.endsWith(ORNAMENT)
@@ -98,11 +114,13 @@ export function heldItems(rows: readonly CarryRow[]): HeldItem[] {
     let it = byId.get(id)
     if (it === undefined) {
       const gem = gemOf(r.name)
-      it = { id, name: r.name, item: pageName(r.name), lane, count: 0, spots: [], hosts: [], ...(gem === undefined ? {} : { gem }) }
+      it = { id, name: r.name, item: pageName(r.name), lane, count: 0, spots: [], stacks: [], stackIds: [], hosts: [], ...(gem === undefined ? {} : { gem }) }
       byId.set(id, it)
     }
     it.count += r.count
     it.spots.push(r.location)
+    it.stacks.push(r.count)
+    it.stackIds.push(r.itemId ?? 0)
     if (r.socketOf !== undefined && !it.hosts.includes(r.socketOf)) it.hosts.push(r.socketOf)
   }
   return [...byId.values()].map((it, i) => ({ it, i })).sort((a, b) => placeRank(a.it.lane) - placeRank(b.it.lane) || a.i - b.i).map((x) => x.it)
@@ -121,7 +139,66 @@ export function judge(it: HeldItem, facts: ItemRowFacts | undefined, epicIndex: 
   const ctx = { epic: epics.length > 0, isEpicQuest }
   const quests = ready ? otherQuests(facts, ctx) : []
   const words = [it.name, ...epics.map((e) => e.short), ...(ready ? [...facts.skyQuests, ...quests, ...facts.rewardOf] : []), ...(facts?.drops ?? []).map((d) => d.mob)]
-  return { ...it, facts, epics, quests, uses: ready ? usesOf(facts, ctx) : [], mark: marks.get(it.item.toLowerCase()), searchKey: words.join('\n').toLowerCase() }
+  const merge = mergeOf(it, facts)
+  return { ...it, facts, epics, quests, uses: ready ? usesOf(facts, ctx) : [], mark: marks.get(it.item.toLowerCase()), searchKey: words.join('\n').toLowerCase(), ...(merge === undefined ? {} : { merge }) }
+}
+
+/** Places whose stacks are never merged by hand: what is worn, what sits in a socket, the collection book. */
+const NO_MERGE_LANES: ReadonlySet<string> = new Set(['worn', SOCKET_LANE, COLLECTION_LANE])
+const NOT_STACKABLE = /not stackable/i
+/** A charged item's count is its charges (`Charges 10` on its window): two of them never merge into one. */
+const CHARGES = /\bcharges\b/i
+
+/**
+ * "COULD MERGE STACKS" (queue item 8, plan U8; EQB #435). The item data has no stack size, so the size is never
+ * guessed: the largest stack of the item in this place shows it stacks at least that high, and when the total over
+ * that size, rounded up, is fewer stacks than it sits in, those stacks are known to fit in fewer (18, 1 and 1: one
+ * holds 20). Two stacks of 5 and 3 might merge too, but nothing here says how high it stacks, so nothing is said.
+ * Stacks are kept apart by the export's item ID: two items can share a name and not a stack (the owner's bank had
+ * Scrap Metal as 13282 twice and 13198 once, 2026-12-22). A file without IDs says nothing. Only once the item's
+ * window is known: a charged item (its count is its charges) and one marked not stackable never merge.
+ */
+export function mergeOf(it: HeldItem, facts: ItemRowFacts | undefined): StackMerge | undefined {
+  if (facts === undefined || NO_MERGE_LANES.has(it.lane) || it.gem !== undefined || it.stacks.length < 2) return undefined
+  if (CHARGES.test(facts.stats ?? '') || facts.flags.some((f) => NOT_STACKABLE.test(f))) return undefined
+  if (it.stackIds.some((id) => id <= 0)) return undefined
+  const byId = new Map<number, number[]>()
+  it.stacks.forEach((n, i) => byId.set(it.stackIds[i], [...(byId.get(it.stackIds[i]) ?? []), n]))
+  let fewest = 0
+  for (const group of byId.values()) {
+    const largest = Math.max(...group)
+    const total = group.reduce((a, b) => a + b, 0)
+    fewest += largest <= 1 ? group.length : Math.ceil(total / largest)
+  }
+  return fewest < it.stacks.length ? { stacks: it.stacks.length, fewest } : undefined
+}
+
+/** The row's merge in words, for the Count hover: "3 stacks (20, 7, 3): 2 would hold them". */
+export function mergeWords(it: Pick<JudgedItem, 'stacks' | 'merge'>): string {
+  if (it.merge === undefined) return ''
+  return `${String(it.merge.stacks)} stacks (${it.stacks.join(', ')}): ${String(it.merge.fewest)} would hold them`
+}
+
+/** What the player's plans read, as the Inventory tab asks it (useHeldItems.ts). */
+export interface PlanReads {
+  /** the Quests tab plan (any step, its ways not shown too) or the epic keep list reads it (questNeedsNow.ts `planReads`) */
+  plan: (item: string) => boolean
+  /** it is on the wish list */
+  wished: (item: string) => boolean
+}
+
+/**
+ * "NO PLAN NEEDS IT" (queue item 8, plan U8; EQB #243): a hint toward what can go, said only when known and only of a
+ * loose item. Not when the Quests tab plan (any step) or the epic keep list reads it, it is on the wish list, a Plane
+ * of Sky test takes it (the Sky tab's own Targets say which of those you still need; they are not read here, so
+ * every Sky item is left out rather than guessed), a remembered loadout wears it, or it is marked Keep. Never worn
+ * gear, a socket's content, a collection piece, a key ring entry or a bag (what holds the rest). The app never sells or
+ * destroys anything.
+ */
+export function noPlanNeeds(it: JudgedItem, reads: PlanReads): boolean {
+  if (it.facts === undefined || it.gem !== undefined || NO_MERGE_LANES.has(it.lane) || it.lane === 'keyring' || it.facts.other === 'Bag') return false
+  if (it.mark === 'keep' || (it.loadouts?.length ?? 0) > 0 || it.facts.skyQuests.length > 0) return false
+  return !reads.plan(it.item) && !reads.wished(it.item)
 }
 
 /** How many of each item (`gearItemKey`) the player holds, every place and socket together. */
@@ -143,8 +220,8 @@ export function withLoadouts(it: JudgedItem, tags: ReadonlyMap<string, readonly 
 }
 
 /** What the use buttons filter by: a use, the player's own mark, or equipped in a remembered loadout (fork #43). */
-export type UseFilter = ItemUse | HeldMark | 'loadout'
-const USE_FILTERS: readonly UseFilter[] = [...ITEM_USES, 'keep', 'junk', 'loadout']
+export type UseFilter = ItemUse | HeldMark | 'loadout' | 'merge' | 'noplan'
+const USE_FILTERS: readonly UseFilter[] = [...ITEM_USES, 'keep', 'junk', 'loadout', 'merge', 'noplan']
 
 export interface HeldFilter {
   query: string
@@ -154,6 +231,8 @@ export interface HeldFilter {
 
 function hasUse(it: JudgedItem, use: UseFilter): boolean {
   if (use === 'loadout') return (it.loadouts?.length ?? 0) > 0
+  if (use === 'merge') return it.merge !== undefined
+  if (use === 'noplan') return it.noPlan === true
   return use === 'keep' || use === 'junk' ? it.mark === use : it.uses.includes(use)
 }
 
@@ -280,6 +359,7 @@ export const cellText = (it: JudgedItem, col: HeldCol): string => CELL_TEXT[col]
 export function cellTitle(it: JudgedItem, col: HeldCol): string | undefined {
   if (col === 'where' && it.lane === SOCKET_LANE) return `In ${it.hosts.join('\n')}`
   if (col === 'spot') return it.spots.join('\n')
+  if (col === 'count' && it.merge !== undefined) return mergeWords(it)
   if (col === 'drops') return (it.facts?.drops ?? []).slice(0, 12).map((d) => (d.zone === undefined ? d.mob : `${d.mob}, ${d.zone}`)).join('\n') || undefined
   return cellText(it, col) || undefined
 }

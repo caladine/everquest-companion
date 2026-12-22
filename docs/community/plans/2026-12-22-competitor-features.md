@@ -88,7 +88,13 @@ except W1 to W5 (built and merged) and W6 and W7 (in progress).
    alert from the engine's new `debuffed` module, with its choices on the Buffs tab.
 8. A turn-ins-to-max-faction calculator; catch-up reading of logs played while the app was closed
    (check first what the archive read already does); small extras: buffs-I-expect set (U5), motes
-   per hour (U7), inventory flags (U8), overlay grow direction (U9).
+   per hour (U7), inventory flags (U8), overlay grow direction (U9). Built on branch `item8-1222` (2026-12-22, not
+   merged): the Faction Planner's "To <rung>" buttons and the Marl Kastane loop as a reported Truespirit repeat
+   (requirements/faction-tab.md); catch-up reading already works, proved by the engine's checkpoint tests
+   (requirements/engine-checkpoint.md); a per-character expect pin on "Show checked buffs when missing"
+   (buff-tracking.md); a Potency row on the XP overlay (xp-overlay.md); "Could merge stacks" and "No plan needs it" on
+   the Inventory tab (inventory.md); grow up or down for the con card and stat line, and a drag kept on screen in whole
+   pixels (overlay-reset.md).
 9. A leveling advisor from the player's own history. Built on branch `item9-1222` (2026-12-22, not merged):
    a "Where next" list over Maps > Where to level: the zones the player leveled in at the level and 2
    either side, ranked by their own measured levels per hour (solo and group apart, small samples

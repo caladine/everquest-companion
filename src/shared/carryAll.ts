@@ -170,6 +170,9 @@ export interface CarryRow {
   count: number
   /** which filter chip owns this row */
   lane: string
+  /** the ID column, when the file has it: two items can share a name and not a stack (the owner's Scrap Metal, 13282
+   *  and 13198, 2026-12-22); the Inventory tab's "Could merge stacks" keeps them apart */
+  itemId?: number
   /** 1-based line number in the dump: a stable key, and the first thing to look at when a row surprises */
   line: number
   /** a `collection` lane row only (shared/owned.ts): the older export its ` +N` is from; absent: +N unknown */
@@ -224,6 +227,7 @@ function rowOfEntry(entry: InventoryEntry, parent: InventoryEntry | undefined): 
     count: entry.count > 0 ? entry.count : 1,
     lane: laneOfEntry(entry),
     line: entry.line,
+    ...(entry.itemId > 0 ? { itemId: entry.itemId } : {}),
     ...(parent !== undefined && inSocket(entry) ? { socketOf: parent.name } : {})
   }
 }

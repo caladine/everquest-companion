@@ -70,13 +70,33 @@ export function useNeedsInputs(): { now: NeedsInputs; latest: RefObject<NeedsInp
  * What the plan still needs and what the epic list keeps right now, built only for these items; null when
  * none can matter. The plan's graph is built only when an item is one it can need.
  */
-export function needsFor(items: readonly string[], data: QuestTabData, x: NeedsInputs): Needs | null {
-  if (x.stored === null) return null
-  const progress = questTabProgressOf(x.stored, { loading: false, details: data.details })
+/** The plan's reach: every item key any step of the plan could need (its ways not shown too), and the epic keep list. */
+function planScope(data: QuestTabData, stored: NonNullable<NeedsInputs['stored']>, epicKeep: NeedsInputs['epicKeep']) {
+  const progress = questTabProgressOf(stored, { loading: false, details: data.details })
   const planKeys = progress.plan.length > 0 ? planItemKeys(data, progress) : NO_KEYS
   const aliases = questItemAliases(data.items, questCountKey)
-  const epic = epicIndexOf(data, x.epicKeep, progress.plan)
+  const epic = epicIndexOf(data, epicKeep, progress.plan)
   const inPlan = (k: string): boolean => planKeys.has(k) || (aliases.get(k) ?? []).some((a) => planKeys.has(a))
+  return { progress, aliases, epic, inPlan }
+}
+
+/**
+ * Whether the Quests tab plan or the epic keep list reads an item AT ALL, whatever is held (a step done or a count
+ * met still reads it): what a keep or destroy is judged by (the Inventory tab's "No plan needs it", queue item 8).
+ * Null until the stored progress has loaded. The same reach `needsFor` checks before it builds anything.
+ */
+export function planReads(data: QuestTabData, x: Pick<NeedsInputs, 'stored' | 'epicKeep'>): ((item: string) => boolean) | null {
+  if (x.stored === null) return null
+  const { epic, inPlan } = planScope(data, x.stored, x.epicKeep)
+  return (item) => {
+    const k = questCountKey(item)
+    return inPlan(k) || epic.has(k)
+  }
+}
+
+export function needsFor(items: readonly string[], data: QuestTabData, x: NeedsInputs): Needs | null {
+  if (x.stored === null) return null
+  const { progress, aliases, epic, inPlan } = planScope(data, x.stored, x.epicKeep)
   const keys = items.map((item) => questCountKey(item))
   if (!keys.some((k) => inPlan(k) || epic.has(k))) return null
   // folded as the tab's own (questProgressSeam.ts): the plan graph's slot is shared, and the game's spellings count

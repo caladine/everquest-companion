@@ -58,6 +58,8 @@ import type { BuffAllowPrefs } from '@shared/buffAllow'
 import { applyBuffOverlayOptions, runningRowCount } from '@shared/buffOverlayOptions'
 import { useBuffAllow } from '../features/buffs/useBuffAllow'
 import { useBuffCastOn } from './useBuffCastOn'
+import { useActiveCharacter } from '../lib/activeAliases'
+import { characterKey } from '../../../shared/characterAliases'
 import type { CastOnMap } from '@shared/buffCastOn'
 import { useSecondsClock } from '../lib/useSecondsClock'
 import { useTimerDismissals } from './useTimerDismissals'
@@ -527,13 +529,15 @@ function drawnRows(
     showPermanent: boolean
     allow: BuffAllowPrefs
     castOn: CastOnMap
+    /** the attached character's key: its expected buffs (shared/buffExpect.ts) */
+    character: string | null
     grouping: TimerGrouping
     dismissals: TimerDismissals
   }
 ): BuffTimerRow[] {
   const mine = rowsForSurface(buildTimerRows(model.buffs, model.timers), model.kind)
   const shown = filterAllowedRows(filterPermanentRows(mine, view.showPermanent), view.allow)
-  const rows = model.kind === 'buffs' ? applyBuffOverlayOptions(shown, model.buffs, view.allow, view.castOn) : shown
+  const rows = model.kind === 'buffs' ? applyBuffOverlayOptions(shown, model.buffs, view.allow, { castOn: view.castOn, character: view.character }) : shown
   return dismissTimerRows(orderTimerRows(rows, view.grouping), view.dismissals)
 }
 
@@ -563,10 +567,12 @@ export default function BuffsOverlay({ kind }: { kind: TimerOverlayKind }): JSX.
   const { prefs: allow } = useBuffAllow(window.eqOverlay)
   // Where each checked buff was last cast (owner 2026-12-17): the missing reminder's target.
   const castOn = useBuffCastOn(buffs, kind === 'buffs' ? allow : NO_TRACKING)
+  const active = useActiveCharacter()
+  const character = active === null ? null : characterKey(active)
   const { dismissals, changes: dismissalChanges, dismiss } = useTimerDismissals()
   const rows = useMemo(
-    () => drawnRows({ buffs, timers, kind }, { showPermanent, allow, castOn, grouping, dismissals }),
-    [buffs, timers, kind, grouping, showPermanent, allow, castOn, dismissals]
+    () => drawnRows({ buffs, timers, kind }, { showPermanent, allow, castOn, character, grouping, dismissals }),
+    [buffs, timers, kind, grouping, showPermanent, allow, castOn, character, dismissals]
   )
   const groups = useMemo(() => groupRows(rows, surface.selfLabel, grouping), [rows, surface.selfLabel, grouping])
   // ONE COUNTER OVER BOTH MODULES: either one re-hydrating is a rebuilt row set, and the two
