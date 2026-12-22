@@ -268,6 +268,11 @@ test('ONLY THE DROP-NUMBERS SERVICE ASKS action=eqldrops, it is off by default, 
   // One request per second (agent/WIKI.md), for every read client together (wikiClient.ts's shared turn).
   assert.match(code('src/main/wikiClient.ts'), /WIKI_REQUEST_GAP_MS = 1000\b/, 'one request per second (agent/WIKI.md)')
   assert.doesNotMatch(code('src/main/wikiClient.ts'), /function createWikiClient\([^)]*spacing/, 'no client brings its own, faster spacing')
-  assert.match(code('src/main/wikiDrops.ts'), /if \(!deps\.isOn\(\)\) return \{ state: 'off' \}/, 'the read returns before anything else while the switch is off')
+  assert.match(code('src/main/wikiDrops.ts'), /if \(!deps\.isOn\(\)\) return \{ state: 'off'(, \.\.\.packFor\(asked, pageZone\))? \}/, 'the read returns before anything else while the switch is off')
+  // Off, the data pack's committed copy answers (2026-12-22): local, so it may call nothing that asks the wiki.
+  const packFor = /function packFor\([\s\S]*?\n {2}\}/.exec(code('src/main/wikiDrops.ts'))?.[0] ?? ''
+  assert.match(packFor, /deps\.pack\(/)
+  assert.doesNotMatch(packFor, /fetchDrops|\bone\(/, "the pack's copy asks nothing")
+  assert.doesNotMatch(code('src/main/observedDrops.ts'), /fetch|wikiClient|net\.|https?:/, 'the pack copy reads the committed file only')
   assert.match(code('src/main/storeWikiDrops.ts'), /settingsStore\.get\('wikiDropsOn'\) === true/, 'off unless the player turned it on')
 })

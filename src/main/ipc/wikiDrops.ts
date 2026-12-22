@@ -7,6 +7,7 @@ import { join } from 'path'
 import { IPC } from '../../shared/ipc'
 import { createWikiClient } from '../wikiClient'
 import { createWikiDrops } from '../wikiDrops'
+import { observedDropsPack, observedItemDroppersFor } from '../observedDrops'
 import { getWikiDropsOn, setWikiDropsOn } from '../storeWikiDrops'
 
 export function registerWikiDropsIpc(): void {
@@ -16,9 +17,11 @@ export function registerWikiDropsIpc(): void {
   const drops = createWikiDrops({
     file: join(app.getPath('userData'), 'wiki-drops-cache.json'),
     isOn: getWikiDropsOn,
-    fetchDrops: (npc) => wiki.enqueue(() => wiki.fetchDrops(npc))
+    fetchDrops: (npc) => wiki.enqueue(() => wiki.fetchDrops(npc)),
+    pack: observedDropsPack
   })
   ipcMain.handle(IPC.wikiDropsRead, (_e, names: unknown, zone: unknown) => drops.read(Array.isArray(names) ? names : [], zone))
   ipcMain.handle(IPC.wikiDropsGetOn, () => getWikiDropsOn())
   ipcMain.handle(IPC.wikiDropsSetOn, (_e, on: unknown) => setWikiDropsOn(on === true))
+  ipcMain.handle(IPC.observedDropsForItem, (_e, item: unknown) => observedItemDroppersFor(item))
 }

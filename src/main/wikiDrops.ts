@@ -15,6 +15,8 @@
 //     429/5xx cooldown silences it. Two pages asking the same name share one request.
 //   - Every request is in this machine's `wiki-requests.jsonl` as `wiki drops` (wikiUsage.ts), and
 //     sends the fork's User-Agent.
+//   - While the switch is off, or no answer came, the data pack's committed copy answers (`deps.pack`,
+//     main/observedDrops.ts; 2026-12-22): local, no request.
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { dirname } from 'path'
@@ -25,6 +27,7 @@ import {
   WIKI_DROPS_MAX_NAMES,
   WIKI_DROPS_NAME_MAX,
   type WikiDropRow,
+  type WikiDropsPack,
   type WikiDropsReply
 } from '../shared/wikiDrops'
 
@@ -48,6 +51,11 @@ export interface WikiDropsDeps {
   isOn: () => boolean
   /** The wiki's answer for one name (raw JSON), or null on a network error. */
   fetchDrops: (npc: string) => Promise<unknown>
+  /**
+   * The data pack's copy for the folded names and the page's zone (main/observedDrops.ts), answered while the switch
+   * is off or the wiki unreachable; null when the pack has nothing for them. Local: asks nothing.
+   */
+  pack?: (names: readonly string[], zone: string | undefined) => WikiDropsPack | null
   now?: () => number
 }
 
@@ -134,14 +142,25 @@ export function createWikiDrops(deps: WikiDropsDeps): WikiDrops {
     return run
   }
 
+  /** The pack's copy, or nothing; a pack that cannot be read never breaks the page. */
+  function packFor(asked: readonly string[], pageZone: string | undefined): { pack?: WikiDropsPack } {
+    if (asked.length === 0 || deps.pack === undefined) return {}
+    try {
+      const pack = deps.pack(asked, pageZone)
+      return pack === null ? {} : { pack }
+    } catch {
+      return {}
+    }
+  }
+
   async function read(names: readonly unknown[], zone?: unknown): Promise<WikiDropsReply> {
-    if (!deps.isOn()) return { state: 'off' }
     const pageZone = typeof zone === 'string' && zone.length <= WIKI_DROPS_NAME_MAX ? zone : undefined
     const asked = wikiDropsNames(names)
+    if (!deps.isOn()) return { state: 'off', ...packFor(asked, pageZone) }
     if (asked.length === 0) return { state: 'ok', shares: wikiDropShares([]), fetchedAt: now() }
     const answers = await Promise.all(asked.map(one))
     const got = answers.filter((a): a is CacheEntry => a !== null)
-    if (got.length === 0) return { state: 'unavailable' }
+    if (got.length === 0) return { state: 'unavailable', ...packFor(asked, pageZone) }
     // The same entry can come back under both names (a page titled as the mob is named): keep one.
     const seen = new Set<string>()
     const rows: WikiDropRow[] = []

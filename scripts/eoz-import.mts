@@ -12,7 +12,8 @@
 // Offline: reads the pack eoz-compare.mts cached (scripts/sources/cache/eoz), never GitHub, never the
 // wiki. Needs the item and mob caches (gitignored; junctioned into a work tree): without their
 // revision indexes it cannot tell a page we hold at a newer revision, so it refuses.
-// Writes `mobs.json` (the NPC fields, last in each record) and `lootSets.json`.
+// Writes `mobs.json` (the NPC fields, last in each record), `lootSets.json`, and `src/main/data/observedDrops.json`
+// (the drop database's counts the pack carries since 2026-12-14; sources/eozImport.ts `importObservedDrops`).
 // wiki-delta.sh runs it before the delta, so the delta's newer edits land after it, and again after
 // the delta (the import is idempotent), so a page the delta read at the pack's own revision keeps
 // the pack's fields, and a page it read at a newer revision keeps those its newer cached text still
@@ -24,8 +25,9 @@ import { basename, dirname, join, resolve } from 'path'
 import { fileURLToPath } from 'url'
 import { gunzipSync } from 'zlib'
 import type { LootSetFile, MobData, MobEntry } from '../src/shared/types'
+import type { ObservedDropsFile } from '../src/shared/observedDrops'
 import { sameZone, wikiTitle } from './sources/eozCompare'
-import { changeLine, importLootSets, importMobs, lootSetChanges, packFieldChanges, type HeldRev, type ImportPack, type LootSetImport, type MobImport, type PageSkip, type RevLookup, type TextLookup } from './sources/eozImport'
+import { changeLine, importLootSets, importMobs, importObservedDrops, lootSetChanges, observedDropChanges, packFieldChanges, type HeldRev, type ImportPack, type LootSetImport, type MobImport, type ObservedImport, type PageSkip, type RevLookup, type TextLookup } from './sources/eozImport'
 import { listedPages } from './sources/deltaSkip'
 import { readRevIndex } from './sources/revIndex'
 
@@ -44,7 +46,24 @@ function parseArgs(argv: string[]): Args {
 const readJson = (p: string): unknown => JSON.parse(readFileSync(p, 'utf8'))
 
 const SOURCE = "eqlwiki.com via the wiki's GitHub data pack (Maergoth/EQL-EOZ, branch dataset, `lootSets`; scripts/eoz-import.mts)"
+const OBSERVED_SOURCE = "eqlwiki.com drop database via the wiki's GitHub data pack (Maergoth/EQL-EOZ, branch dataset, `observedDrops`; scripts/eoz-import.mts)"
 
+/** The observed-drop file with one NPC per line: a pack that moves one NPC's counts is a one-line diff there. */
+function observedJson(f: ObservedDropsFile): string {
+  const { npcs, ...head } = f
+  const rows = Object.entries(npcs).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`)
+  return `${JSON.stringify(head).replace(/}$/, ',')}\n  "npcs": {\n${rows.join(',\n')}\n  }\n}\n`
+}
+
+function observedLine(before: ObservedDropsFile | null, imp: ObservedImport): string {
+  if (imp.file === null) {
+    const why = { absent: 'the pack carries none', version: 'the pack states an observedDropsVersion other than 1', older: 'the pack is older than the committed file' }
+    return `  observedDrops: not taken (${why[imp.skipped ?? 'absent']}); the committed file is left as it is`
+  }
+  const c = observedDropChanges(before, imp.file)
+  const scopes = Object.values(imp.file.npcs).reduce((n, s) => n + s.length, 0)
+  return `  ${changeLine('observedDrops NPCs', c)}${eg(c.examples, ', ')}\n  now: ${String(Object.keys(imp.file.npcs).length)} NPCs, ${String(scopes)} zone/instance scopes, ${String(imp.file.items.length)} items; ${String(imp.dropped)} pack rows left out (no name or no usable count)`
+}
 /** Every page our caches hold, by title: its recorded revision, and whether the item index could not record it. */
 function heldRevisions(cache: string): RevLookup {
   const held = new Map<string, HeldRev>()
@@ -158,6 +177,8 @@ function main(): void {
   const pack = loadPack(cache)
   const mobsPath = join(a.root, 'src/renderer/src/data/eqlegends/mobs.json')
   const setsPath = join(a.root, 'src/renderer/src/data/eqlegends/lootSets.json')
+  const observedPath = join(a.root, 'src/main/data/observedDrops.json')
+  const observedBefore = existsSync(observedPath) ? (readJson(observedPath) as ObservedDropsFile) : null
   const itemsStamp = (readJson(join(a.root, 'src/main/data/items.json')) as { scrapedAt: string }).scrapedAt
   const mobFile = readJson(mobsPath) as MobData
   const ourStamp = [itemsStamp, mobFile.scrapedAt].sort().at(-1) ?? ''
@@ -167,9 +188,13 @@ function main(): void {
   console.log(`Pack ${pack.meta.version ?? '?'} built ${pack.meta.generatedAt}; our data stamped ${ourStamp} (${packFirst ? 'before' : 'after'} the pack). 0 network requests.`)
   const mobs = importMobs(mobFile.mobs, pack, held, { packFirst, sameZone, heldText: heldTexts(cache) })
   const sets = importLootSets(pack, held, packFirst, SOURCE)
+  const observed = importObservedDrops(pack, observedBefore, OBSERVED_SOURCE)
   report({ mobs: mobFile.mobs, sets: existsSync(setsPath) ? (readJson(setsPath) as LootSetFile) : null }, mobs, sets)
+  console.log(observedLine(observedBefore, observed))
 
-  const wrote = writeChanged([[mobsPath, JSON.stringify({ ...mobFile, mobs: mobs.mobs }, null, 2)], [setsPath, lootSetJson(sets.file)]], a.dry)
+  const files: [string, string][] = [[mobsPath, JSON.stringify({ ...mobFile, mobs: mobs.mobs }, null, 2)], [setsPath, lootSetJson(sets.file)]]
+  if (observed.file !== null) files.push([observedPath, observedJson(observed.file)])
+  const wrote = writeChanged(files, a.dry)
   if (wrote && a.dataWeight) {
     const r = spawnSync(process.execPath, ['--expose-gc', '--import', 'tsx', join(a.root, 'scripts/gen-data-weight.mts')], { cwd: a.root, stdio: 'inherit' })
     if (r.status !== 0) process.exitCode = 1

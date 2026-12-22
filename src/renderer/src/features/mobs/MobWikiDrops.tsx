@@ -7,10 +7,12 @@
 //
 // Asked only while the player's switch is on (Preferences > Loot to the wiki; off by default). Off,
 // the page says so in one line with a "Show them" link that turns the switch on: the player's click.
+// Off or unreachable, main answers from the wiki's data pack instead (2026-12-22, shared/observedDrops.ts): the same
+// figures as of the pack's build, dated in the caption and each row's tooltip; no request.
 
 import { type JSX, useEffect, useState } from 'react'
 import { Box, Divider, Typography } from '@mui/material'
-import type { WikiDropShares, WikiDropsReply, WikiShare } from '@shared/wikiDrops'
+import { wikiPackDate, type WikiDropShares, type WikiDropsReply, type WikiShare } from '@shared/wikiDrops'
 import { Tooltip } from '../../lib/Tooltip'
 import { DropRow, type OpenItem } from './MobDropRow'
 
@@ -18,6 +20,8 @@ import { DropRow, type OpenItem } from './MobDropRow'
 export interface WikiView {
   shares: WikiDropShares
   byKey: Map<string, WikiShare>
+  /** Set when the figures are the data pack's copy: the pack's build time (ISO). */
+  asOf?: string
 }
 
 export interface WikiDropsState {
@@ -29,8 +33,9 @@ export interface WikiDropsState {
 }
 
 /**
- * The switch, then (when it is on and the page's lookup has settled) one read for this mob's name
- * and its wiki page title. Main caches each answer for a day, so reopening the page asks nothing.
+ * The switch, then (once the page's lookup has settled) one read for this mob's name and its wiki page title. Main
+ * asks the wiki only while the switch is on, caching each answer for a day, so reopening the page asks nothing; off,
+ * it answers from the data pack's copy.
  */
 export function useWikiDrops(mob: string, page: string | undefined, zone: string | undefined, ready: boolean): WikiDropsState {
   const [on, setOn] = useState<boolean | null>(null)
@@ -49,7 +54,7 @@ export function useWikiDrops(mob: string, page: string | undefined, zone: string
   }, [])
   useEffect(() => {
     setReply(null)
-    if (on !== true || !ready) return
+    if (on === null || !ready) return
     let alive = true
     void window.eq
       .wikiDropsRead(page !== undefined && page !== mob ? [mob, page] : [mob], zone)
@@ -66,9 +71,15 @@ export function useWikiDrops(mob: string, page: string | undefined, zone: string
   const turnOn = (): void => {
     void window.eq.setWikiDropsOn(true).then(setOn).catch(() => undefined)
   }
-  const view =
-    reply?.state === 'ok' ? { shares: reply.shares, byKey: new Map(reply.shares.items.map((s) => [s.key, s] as const)) } : null
-  return { on, reply, view, turnOn }
+  return { on, reply, view: viewOf(reply), turnOn }
+}
+
+/** The live answer when there is one, else the data pack's copy (dated), else nothing. */
+function viewOf(reply: WikiDropsReply | null): WikiView | null {
+  const byKey = (s: WikiDropShares): Map<string, WikiShare> => new Map(s.items.map((x) => [x.key, x] as const))
+  if (reply?.state === 'ok') return { shares: reply.shares, byKey: byKey(reply.shares) }
+  if (reply?.pack !== undefined) return { shares: reply.pack.shares, byKey: byKey(reply.pack.shares), asOf: reply.pack.builtAt }
+  return null
 }
 
 const quiet = { color: 'text.disabled', display: 'block', mb: 0.5 } as const
@@ -79,26 +90,49 @@ function zonesText(s: WikiDropShares): string {
   return named + more
 }
 
-/** Off, with the link that turns the switch on. */
-function WikiDropsOff({ turnOn }: { turnOn: () => void }): JSX.Element {
+/** The data pack's total, dated: what the page shows while the live read is off or unreachable. */
+function packTotal(view: WikiView): string {
+  return `Wiki drop database, its copy in the data pack of ${wikiPackDate(view.asOf ?? '')}: ${view.shares.total.toLocaleString('en-US')} reported drops${zonesText(view.shares)}`
+}
+
+const PACK_TIP = "Loot every player sent to the wiki, counted per drop, as the wiki's data pack carried it (it ships with the app; no request): a share of reported loot, not a chance per kill"
+
+/** The pack's line, when the pack has this mob. */
+function PackLine({ view }: { view: WikiView | null }): JSX.Element | null {
+  if (view?.asOf === undefined || view.shares.total === 0) return null
   return (
-    <Typography variant="caption" sx={quiet} data-testid="mob-wiki-drops-off">
-      Wiki drop numbers are off.{' '}
-      <Tooltip title="Asks the wiki's drop database about each mob page you open, once a day at most">
-        <Box
-          component="span"
-          role="button"
-          tabIndex={0}
-          onClick={turnOn}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') turnOn()
-          }}
-          sx={{ color: 'primary.main', cursor: 'pointer', textDecoration: 'underline dotted' }}
-        >
-          Show them
-        </Box>
-      </Tooltip>
-    </Typography>
+    <Tooltip title={PACK_TIP}>
+      <Typography variant="caption" sx={{ ...quiet, color: 'text.secondary', mb: 0 }} data-testid="mob-wiki-drops-pack">
+        {packTotal(view)}
+      </Typography>
+    </Tooltip>
+  )
+}
+
+/** Off, with the link that turns the switch on (the pack's figures above it when it has this mob). */
+function WikiDropsOff({ turnOn, view }: { turnOn: () => void; view: WikiView | null }): JSX.Element {
+  const pack = view?.asOf !== undefined
+  return (
+    <>
+      <PackLine view={view} />
+      <Typography variant="caption" sx={quiet} data-testid="mob-wiki-drops-off">
+        {pack ? 'Live numbers are off.' : 'Wiki drop numbers are off.'}{' '}
+        <Tooltip title="Asks the wiki's drop database about each mob page you open, once a day at most">
+          <Box
+            component="span"
+            role="button"
+            tabIndex={0}
+            onClick={turnOn}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') turnOn()
+            }}
+            sx={{ color: 'primary.main', cursor: 'pointer', textDecoration: 'underline dotted' }}
+          >
+            {pack ? 'Show live numbers' : 'Show them'}
+          </Box>
+        </Tooltip>
+      </Typography>
+    </>
   )
 }
 
@@ -106,9 +140,16 @@ function WikiDropsOff({ turnOn }: { turnOn: () => void }): JSX.Element {
 export function WikiDropsCaption({ state }: { state: WikiDropsState }): JSX.Element | null {
   const { on, reply, view } = state
   if (on === null) return null
-  if (!on) return <WikiDropsOff turnOn={state.turnOn} />
+  if (!on) return <WikiDropsOff turnOn={state.turnOn} view={view} />
   if (reply === null) return <Typography variant="caption" sx={quiet}>Asking the wiki&apos;s drop database…</Typography>
-  if (reply.state === 'unavailable') return <Typography variant="caption" sx={quiet}>The wiki&apos;s drop database could not be reached.</Typography>
+  if (reply.state === 'unavailable') {
+    return (
+      <>
+        <Typography variant="caption" sx={{ ...quiet, mb: 0 }}>The wiki&apos;s drop database could not be reached.</Typography>
+        <PackLine view={view} />
+      </>
+    )
+  }
   if (view === null || view.shares.total === 0) {
     return <Typography variant="caption" sx={quiet}>The wiki&apos;s drop database has no loot reported off this mob yet.</Typography>
   }

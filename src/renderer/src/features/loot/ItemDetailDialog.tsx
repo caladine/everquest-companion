@@ -32,6 +32,7 @@ import { useWishlist } from '../wishlist/useWishlist'
 import WishToggle from '../wishlist/WishToggle'
 import { wishFromGear } from '../wishlist/wishSearch'
 import { ItemDroppers } from './itemPage/ItemDroppers'
+import { ItemWikiReports } from './itemPage/ItemWikiReports'
 import { ItemFacts, LootedOverTime } from './itemPage/ItemFacts'
 import { ItemHeld } from './itemPage/ItemHeld'
 import { ItemSellers } from './itemPage/ItemSellers'
@@ -344,6 +345,7 @@ export function ItemDetailContent({
               <ItemDroppers rows={droppers} {...picks} cut={chanceEvents !== undefined} era={<EraChip subject={eraSubject(item, data)} outOnly />} />
               <ItemZones rows={zoneRates.rows} clipped={zoneRates.clipped} looted={looted.length > 0} wiki={wikiZones} {...picks} />
             </Box>
+            <ItemWikiReports item={item} active={active} doors={doors} />
             <LootedOverTime looted={looted} />
           </Stack>
         </Box>

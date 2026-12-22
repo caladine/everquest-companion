@@ -32,6 +32,7 @@
 //   classes, 4 raid zones and 2 category zones from re-read pages that still stated every one.
 
 import type { LootSet, LootSetFile, MobEntry } from '../../src/shared/types'
+import { observedInstance, type ObservedDropsFile, type ObservedInstance, type ObservedScope } from '../../src/shared/observedDrops'
 import { wikiTitle } from './eozCompare'
 
 /** A pack row's revision against ours: newer, the same, older (taking it would revert), or ours unknown. */
@@ -121,10 +122,20 @@ export interface PackLootSet {
   possibleItems?: string[]
   source?: { wikiTitle: string; revisionId: number }
 }
+/** One `observedDrops` scope (EQLWiki docs/CLIENT_API.md, `observedDropsVersion` 1). */
+export interface PackObservedScope {
+  zone?: unknown
+  instance?: unknown
+  difficulty?: unknown
+  totalReports?: unknown
+  items?: { item?: unknown; reports?: unknown; quantity?: unknown }[]
+}
 export interface ImportPack {
-  meta: { generatedAt: string; version?: string }
+  meta: { generatedAt: string; version?: string; observedDropsVersion?: number }
   npcs: PackNpcRow[]
   lootSets?: Record<string, PackLootSet>
+  /** The drop database's counts by NPC name (since 2026-12-14). */
+  observedDrops?: Record<string, PackObservedScope[]>
 }
 
 /** The mob-record fields the pack fills: kept in one list so the import can take them all off first. */
@@ -398,4 +409,90 @@ export function lootSetChanges(before: LootSetFile | null, after: LootSetFile): 
 /** One line per field: `class +12 ~3 -1`. */
 export function changeLine(name: string, c: FieldChange): string {
   return `${name} +${String(c.added)} ~${String(c.changed)} -${String(c.removed)}`
+}
+
+// ---- observed drops (the drop database's counts; shared/observedDrops.ts) ----------------------------------------
+
+/** Why the pack's observed drops were not taken: none in the pack, a schema this import does not know, or an older pack. */
+export type ObservedSkip = 'absent' | 'version' | 'older'
+
+export interface ObservedImport {
+  file: ObservedDropsFile | null
+  skipped?: ObservedSkip
+  /** Pack scopes or item rows left out: a name, zone or count that cannot be a share. */
+  dropped: number
+}
+
+const isName = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0
+
+/** One NPC's scopes, each zone/instance once (a pack `difficulty` folded in by summing), items by name with reports summed. */
+function npcScopes(scopes: readonly PackObservedScope[], dropped: { n: number }): Map<string, { total: number; items: Map<string, number> }> {
+  const out = new Map<string, { total: number; items: Map<string, number> }>()
+  for (const s of scopes) {
+    if (!isName(s.zone) || !isCount(s.totalReports)) {
+      dropped.n++
+      continue
+    }
+    const key = `${s.zone}\u0000${observedInstance(s.instance)}`
+    const into = out.get(key) ?? { total: 0, items: new Map<string, number>() }
+    into.total += s.totalReports
+    for (const it of s.items ?? []) {
+      if (!isName(it.item) || !isCount(it.reports) || it.reports > s.totalReports) dropped.n++
+      else into.items.set(it.item, (into.items.get(it.item) ?? 0) + it.reports)
+    }
+    out.set(key, into)
+  }
+  for (const [key, v] of out) if (v.items.size === 0) out.delete(key)
+  return out
+}
+
+/**
+ * The pack's `observedDrops` as the committed file (shared/observedDrops.ts): every NPC, every zone/instance scope,
+ * every item with its report count; zones and items as sorted lists the scopes point into, so the file is small and
+ * the same pack always writes the same bytes. Taken whole, with no revision rule: the counts are the database's, not
+ * a page's. Refused (`file` null) when the pack has none, states a version other than 1, or was built before the
+ * file `before` came from (never trade newer counts for older ones).
+ */
+export function importObservedDrops(pack: ImportPack, before: ObservedDropsFile | null, source: string): ObservedImport {
+  if (pack.observedDrops === undefined) return { file: null, skipped: 'absent', dropped: 0 }
+  if (pack.meta.observedDropsVersion !== 1) return { file: null, skipped: 'version', dropped: 0 }
+  if (before !== null && Date.parse(before.packBuiltAt) > Date.parse(pack.meta.generatedAt)) return { file: null, skipped: 'older', dropped: 0 }
+  const dropped = { n: 0 }
+  const byNpc = new Map<string, ReturnType<typeof npcScopes>>()
+  for (const [npc, scopes] of Object.entries(pack.observedDrops)) {
+    if (!isName(npc) || !Array.isArray(scopes)) continue
+    const kept = npcScopes(scopes, dropped)
+    if (kept.size > 0) byNpc.set(npc, kept)
+  }
+  const zones = [...new Set([...byNpc.values()].flatMap((m) => [...m.keys()].map((k) => k.split('\u0000')[0])))].sort()
+  const items = [...new Set([...byNpc.values()].flatMap((m) => [...m.values()].flatMap((v) => [...v.items.keys()])))].sort()
+  const zi = new Map(zones.map((z, i) => [z, i]))
+  const ii = new Map(items.map((x, i) => [x, i]))
+  const npcs: Record<string, ObservedScope[]> = {}
+  for (const npc of [...byNpc.keys()].sort()) {
+    const scopes = [...(byNpc.get(npc) ?? [])].map(([key, v]): ObservedScope => {
+      const [zone, inst] = key.split('\u0000')
+      const pairs = [...v.items].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).flatMap(([item, n]) => [ii.get(item) ?? 0, n])
+      return [zi.get(zone) ?? 0, inst as ObservedInstance, v.total, ...pairs]
+    })
+    npcs[npc] = scopes.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))
+  }
+  const file: ObservedDropsFile = { source, packVersion: pack.meta.version ?? '', packBuiltAt: pack.meta.generatedAt, observedDropsVersion: 1, zones, items, npcs }
+  return { file, dropped: dropped.n }
+}
+
+/** NPCs added, changed or removed between two observed-drop files (examples by name). */
+export function observedDropChanges(before: ObservedDropsFile | null, after: ObservedDropsFile): FieldChange {
+  const c: FieldChange = { added: 0, changed: 0, removed: 0, examples: [] }
+  const text = (f: ObservedDropsFile, npc: string): string =>
+    JSON.stringify((f.npcs[npc] ?? []).map(([z, inst, total, ...pairs]) => [f.zones[z], inst, total, pairs.map((v, i) => (i % 2 === 0 ? f.items[v] : v))]))
+  for (const npc of Object.keys(after.npcs)) {
+    if (before?.npcs[npc] === undefined) c.added++
+    else if (text(before, npc) !== text(after, npc)) c.changed++
+    else continue
+    if (c.examples.length < 5) c.examples.push(npc)
+  }
+  for (const npc of Object.keys(before?.npcs ?? {})) if (after.npcs[npc] === undefined) c.removed++
+  return c
 }

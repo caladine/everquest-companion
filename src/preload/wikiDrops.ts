@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron'
 import { IPC } from '../shared/ipc'
 import type { WikiDropsReply } from '../shared/wikiDrops'
+import type { ObservedItemDroppers } from '../shared/observedDrops'
 
 /** The wiki's drop numbers on a mob page (requirements/drop-db-submit.md, 2026-11-29). Off until the player turns them on. */
 export const wikiDropsBridge = {
@@ -9,5 +10,7 @@ export const wikiDropsBridge = {
   wikiDropsRead: (names: string[], zone?: string): Promise<WikiDropsReply> => ipcRenderer.invoke(IPC.wikiDropsRead, names, zone),
   wikiDropsOn: (): Promise<boolean> => ipcRenderer.invoke(IPC.wikiDropsGetOn),
   /** Resolves to the switch as stored. */
-  setWikiDropsOn: (on: boolean): Promise<boolean> => ipcRenderer.invoke(IPC.wikiDropsSetOn, on)
+  setWikiDropsOn: (on: boolean): Promise<boolean> => ipcRenderer.invoke(IPC.wikiDropsSetOn, on),
+  /** The mobs the wiki's data pack has reports of the item off (the committed copy; no request), or null. */
+  observedDropsForItem: (item: string): Promise<ObservedItemDroppers | null> => ipcRenderer.invoke(IPC.observedDropsForItem, item)
 }

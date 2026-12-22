@@ -21,6 +21,10 @@
 // zone/NPC/instance's total once), so the share stays "this item's reports over all loot reported
 // off it". An item's `+N` variants fold onto one line, as the page's own rows do (`itemTierKey`,
 // the shared twin of the renderer's `itemCountKey`). Electron-free.
+//
+// THE PACK'S COPY (2026-12-22, shared/observedDrops.ts): the wiki's GitHub data pack carries the same database's
+// counts, committed by the pack import. While the live read is off or cannot reach the wiki, main answers from that
+// copy (`WikiDropsPack`, dated by the pack's build): the same rows, the same fold, each share stamped `asOf`.
 
 import { itemTierKey } from './itemStats'
 import { zoneKey } from './zones'
@@ -49,6 +53,8 @@ export interface WikiShare {
   reports: number
   /** All loot reported off this mob in the kept zones: the share's denominator. */
   total: number
+  /** Set on a figure from the data pack's copy: the pack's build time (ISO), which the tooltip names. */
+  asOf?: string
 }
 
 /** The mob's whole answer, render-ready. */
@@ -62,16 +68,22 @@ export interface WikiDropShares {
   items: WikiShare[]
 }
 
+/** The data pack's copy of the figures (shared/observedDrops.ts), and when the pack was built (ISO). */
+export interface WikiDropsPack {
+  shares: WikiDropShares
+  builtAt: string
+}
+
 /**
  * What main answers the mob page. `off`: the player's switch is off, nothing was asked. `ok`: the
  * folded figures for the asked names (total 0: nobody reported loot off this mob yet).
  * `unavailable`: the wiki could not be reached or said its database is unavailable, and nothing
- * was cached.
+ * was cached. `off` and `unavailable` carry the data pack's copy when it has this mob (`pack`).
  */
 export type WikiDropsReply =
-  | { state: 'off' }
+  | { state: 'off'; pack?: WikiDropsPack }
   | { state: 'ok'; shares: WikiDropShares; fetchedAt: number }
-  | { state: 'unavailable' }
+  | { state: 'unavailable'; pack?: WikiDropsPack }
 
 /** The names main accepts in one read: the mob's own name and its wiki page title. */
 export const WIKI_DROPS_MAX_NAMES = 2
@@ -165,8 +177,15 @@ export function wikiShareText(s: Pick<WikiShare, 'reports' | 'total'>): string {
   return `Wiki: ${formatShare(s.reports, s.total)} of ${s.total.toLocaleString('en-US')} reported drops`
 }
 
-/** The tooltip under it: what was counted, and what it is not. */
-export function wikiShareTooltip(s: Pick<WikiShare, 'reports' | 'total'>, zones: readonly string[]): string {
+/** A pack's build time as the screen dates it: `Dec 21, 2026` (UTC, so every machine reads the same day). */
+export function wikiPackDate(builtAt: string): string {
+  const t = Date.parse(builtAt)
+  return Number.isNaN(t) ? builtAt : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+}
+
+/** The tooltip under it: what was counted, and what it is not; a pack figure says which pack. */
+export function wikiShareTooltip(s: Pick<WikiShare, 'reports' | 'total' | 'asOf'>, zones: readonly string[]): string {
   const where = zones.length > 0 ? ` in ${zones.join(', ')}` : ''
-  return `${s.reports.toLocaleString('en-US')} of ${s.total.toLocaleString('en-US')} loot reports off this mob${where} in the wiki's drop database - a share of reported loot, not a chance per kill`
+  const copy = s.asOf === undefined ? '' : ` (the copy in the wiki's data pack of ${wikiPackDate(s.asOf)})`
+  return `${s.reports.toLocaleString('en-US')} of ${s.total.toLocaleString('en-US')} loot reports off this mob${where} in the wiki's drop database${copy} - a share of reported loot, not a chance per kill`
 }
