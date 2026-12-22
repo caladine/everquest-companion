@@ -84,6 +84,7 @@ import {
   settleStable
 } from './appHarness.mjs'
 import { launchApp, mainWindow, makeUserData, removeUserData } from './appWindow.mjs'
+import { exitUnlessRealInstall } from './logFixture.mjs'
 // The remount guard (JOS-279) — see `skyMount` below and that module's header for the argument.
 import { mountGuard, type MountGuard } from './viewRemount.mjs'
 import { chipOn } from './chips.mjs'
@@ -602,6 +603,8 @@ async function stepSurvivesRestart(page: Page): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  // No fixture: this spec opens the Sky tab on the real install's characters.
+  exitUnlessRealInstall('sky-filters')
   buildIfStale()
 
   // OWNED BY THIS SPEC, not by either launch: the restart assertion IS the dir outliving a

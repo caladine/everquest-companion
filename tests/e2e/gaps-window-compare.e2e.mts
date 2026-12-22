@@ -39,7 +39,7 @@ async function stepRow(page: Page): Promise<string | null> {
   const rows = await settle(() => countOf(page, '[data-testid="gaps-row"]'), (n) => n === 1, { timeoutMs: 90_000 })
   if (!check('the window of a known item makes one Items row', rows === 1, `${String(rows)} rows`)) return null
   check('…tagged Update page, since the wiki has the page', (await countOf(page, '[data-testid="gaps-row"] [data-testid="gaps-job-update"]')) === 1)
-  await page.click('[data-testid="gaps-row"]')
+  await page.click('[data-testid="gaps-row"] [data-testid="gaps-row-name"]') // the name: the row's middle may be a button (Done, Copy)
   const pane = await settle(() => textOf(page, '[data-testid="gaps-details-pane"]'), (t) => t.includes('No Trade, Quest'), { timeoutMs: 15_000 })
   // The wiki side moves with the page (2026-12-18: "Lore Equipped, Magic Item, No Trade"), so it is not pinned:
   // the intent kept is that the details name the flags field, the wiki's flags and the game's, and that they differ.

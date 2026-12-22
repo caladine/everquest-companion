@@ -28,7 +28,7 @@ import { join } from 'node:path'
 import type { ElectronApplication, Page } from 'playwright-core'
 import { buildIfStale, check, dumpArtifacts, failures, note, reportRun, settle } from './appHarness.mjs'
 import { mainWindow, makeUserData, removeUserData } from './appWindow.mjs'
-import { launchOnFixture, stageFixture } from './logFixture.mjs'
+import { launchOnFixture, realMapPacks, stageFixture } from './logFixture.mjs'
 import { openQuest } from './questsSteps.mjs'
 
 const QUEST = 'The Fiery Avenger'
@@ -101,11 +101,13 @@ async function stepOpen(page: Page): Promise<boolean> {
 }
 
 async function stepRoute(page: Page): Promise<boolean> {
-  const links = await settle(() => count(page, '[data-testid="world-links"] .world-link'), (n) => n > 0, { timeoutMs: 30_000 })
-  if (links === 0) {
-    note('no zone links: this machine has no map packs to junction in, so the route checks are skipped')
+  // Asked of the machine, not the page: the page draws some links without packs too (the ports and
+  // the book's), so "no links" never meant "no packs" (the first Linux CI run, 2026-12-22).
+  if (realMapPacks() === null) {
+    note('no map packs on this machine to junction in, so the route checks are skipped')
     return false
   }
+  const links = await settle(() => count(page, '[data-testid="world-links"] .world-link'), (n) => n > 0, { timeoutMs: 30_000 })
   const route = await settle(() => count(page, `${sel('world-route')} path`), (n) => n > 0, { timeoutMs: 15_000 })
   const stops = await count(page, sel('world-stop'))
   check('with the map packs, the zone links and the route draw, with numbered stops in the panel', route > 0 && stops > 0, `links=${String(links)} stops=${String(stops)}`)

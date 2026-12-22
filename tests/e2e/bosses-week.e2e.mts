@@ -111,6 +111,7 @@ import {
   waitHydrated
 } from './appHarness.mjs'
 import { launchOnRealInstall, mainWindow, makeUserData, removeUserData } from './appWindow.mjs'
+import { exitUnlessRealInstall } from './logFixture.mjs'
 import { stepLoadoutSectionsAreHonest } from './loadoutSectionSteps.mjs'
 import { stepManualClearPersists, stepManualClearSurvivedRestart } from './manualClearSteps.mjs'
 import { chipText } from './chips.mjs'
@@ -646,6 +647,7 @@ async function stepSurvivesRestart(page: Page): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  exitUnlessRealInstall('bosses-week')
   buildIfStale()
 
   // OWNED BY THIS SPEC, not by either launch: the restart assertion IS the dir outliving a

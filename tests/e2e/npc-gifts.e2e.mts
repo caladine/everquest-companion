@@ -66,7 +66,7 @@ async function openBook(page: Page): Promise<boolean> {
   await page.fill('[data-testid="gaps-search"]', BOOK)
   const rows = await settle(() => countOf(page, '[data-testid="gaps-row"]'), (n) => n === 1, { timeoutMs: 60_000 })
   if (!check('the book the log only saw in an offer is an Items row', rows === 1, `${String(rows)} rows`)) return false
-  await page.click('[data-testid="gaps-row"]')
+  await page.click('[data-testid="gaps-row"] [data-testid="gaps-row-name"]') // the name: the row's middle may be a button (Done, Copy)
   return true
 }
 
@@ -89,7 +89,7 @@ async function stepKnownGiver(page: Page): Promise<void> {
   if (!check('a known item handed over, its page naming no giver, is one Drops row', rows === 1, `${String(rows)} rows`)) return
   const row = await textOf(page, '[data-testid="gaps-row"]')
   check('…an Update row that asks for the giver', row.includes('Add giver to page'), row)
-  await page.click('[data-testid="gaps-row"]')
+  await page.click('[data-testid="gaps-row"] [data-testid="gaps-row-name"]') // the name: the row's middle may be a button (Done, Copy)
   const line = await settle(() => textOf(page, GIFT), (t) => t.includes('Ty`Klerr'), { timeoutMs: 30_000 })
   check('the give line reaches the details: the giver, its zone and the words said', line.includes('Given by Ty`Klerr in Neriak - Foreign Quarter when you said "Dorian", then "ready", then "report"'), line)
   check('…marked as read from the log, with Remove', line.includes('From your log, check before saving.') && (await countOf(page, '[data-testid="gaps-npc-gift-remove"]')) === 1, line)

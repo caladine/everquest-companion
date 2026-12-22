@@ -13,7 +13,7 @@
 import type { ElectronApplication, Page } from 'playwright-core'
 import { buildIfStale, check, countOf, dumpArtifacts, failures, reportRun, sleep } from './appHarness.mjs'
 import { mainWindow } from './appWindow.mjs'
-import { launchOnFixture } from './logFixture.mjs'
+import { launchOnFixture, realMapPacks } from './logFixture.mjs'
 import { shootWindow } from './windowShot.mjs'
 import { expectNoCutText } from './clipGuards.mjs'
 
@@ -183,6 +183,12 @@ async function pets(at: At): Promise<void> {
 
 async function maps(at: At): Promise<void> {
   const { page } = at
+  // A zone's map needs the map packs, junctioned in from a real install; a machine without one (a
+  // CI runner) has no zone to open, and that is the machine, not a table.
+  if (realMapPacks() === null) {
+    if (at.w === 1280) console.log('  maps: no map packs on this machine, the Maps table is not judged')
+    return
+  }
   await page.click(id('nav-maps'), { timeout: 30_000 })
   await page.click(id('maps-tab-map'), { timeout: 15_000 }).catch(() => undefined)
   await page.click(id('maps-zone-filter'), { timeout: 15_000 })

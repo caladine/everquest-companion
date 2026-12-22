@@ -47,9 +47,10 @@ import { join } from 'node:path'
 import type { ElectronApplication } from 'playwright-core'
 import { sayTimedOut, sleep } from './settle.mjs'
 
-/** The binary's file name — the same one `engineProtocol.ts ENGINE_BIN_NAME` resolves to on
- *  Windows, spelled here because a test asks the OS about it rather than importing main. */
-export const ENGINE_PROC_NAME = 'engined.exe'
+/** The binary's file name — the same one `engineProtocol.ts ENGINE_BIN_NAME` resolves to
+ *  (`engined.exe` on Windows, `engined` elsewhere), spelled here because a test asks the OS about it
+ *  rather than importing main. */
+export const ENGINE_PROC_NAME = process.platform === 'win32' ? 'engined.exe' : 'engined'
 
 /** Every live engine process, and (where the machine can say) the whole machine's parent links. */
 export interface EngineTable {
@@ -124,6 +125,24 @@ function cimTable(): EngineTable | null {
   return rows.length > 0 ? tableOf(rows) : null
 }
 
+/** `ps -eo pid=,ppid=,comm=` rows (Linux and macOS): `  4242  4200 engined`. The name is the
+ *  executable's (at most 15 characters on Linux; `engined` fits). */
+export function parsePsRows(out: string): ProcRow[] {
+  const rows: ProcRow[] = []
+  for (const line of out.split('\n')) {
+    const match = /^\s*(\d+)\s+(\d+)\s+(.+?)\s*$/.exec(line)
+    if (match) rows.push({ pid: Number(match[1]), parent: Number(match[2]), name: match[3].replace(/^.*\//, '') })
+  }
+  return rows
+}
+
+/** The table off Windows: one `ps` call answers the names and the parent links. */
+function psTable(): EngineTable {
+  const ps = spawnSync('ps', ['-eo', 'pid=,ppid=,comm='], { encoding: 'utf8' })
+  if (ps.error || ps.status !== 0) return { pids: [], parents: null }
+  return tableOf(parsePsRows(ps.stdout))
+}
+
 /** `tasklist` rows: `"engined.exe","33324","Console","1","5,564 K"`. The fallback path — a pid list
  *  with no parentage in it. */
 function parseTasklistCsv(out: string): number[] {
@@ -142,6 +161,7 @@ function parseTasklistCsv(out: string): number[] {
  * it is making.
  */
 export function engineTable(): EngineTable {
+  if (process.platform !== 'win32') return psTable()
   // EVERY process, in one call, rather than a second query for the links: the chain from an engine
   // up to the launch passes through processes that are not engines, so a query filtered to
   // `engined.exe` cannot answer the only question worth asking.
@@ -211,6 +231,14 @@ export async function settleTable(
  * being staged here: this is the engine dying without warning.
  */
 export function killEngine(pid: number): void {
+  if (process.platform !== 'win32') {
+    try {
+      process.kill(pid, 'SIGKILL')
+    } catch {
+      // Already gone: the same outcome taskkill reports for a pid that has exited.
+    }
+    return
+  }
   spawnSync('taskkill', ['/PID', String(pid), '/F'], { encoding: 'utf8', windowsHide: true })
 }
 
