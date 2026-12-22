@@ -28,6 +28,68 @@ export interface CommunityRelease {
 
 export const COMMUNITY_RELEASE_NOTES: readonly CommunityRelease[] = [
   {
+    "version": "0.1.82",
+    "date": "2026-12-22",
+    "title": "Spell icons on Buffs, a faster engine, Bzzazzt's loot fixed",
+    "groups": [
+      {
+        "heading": "Spells and buffs",
+        "items": [
+          {
+            "text": "The Buffs tab shows each buff's spell icon beside its name."
+          },
+          {
+            "text": "The Buffs overlay shows the spell icon at the head of each timer bar."
+          }
+        ]
+      },
+      {
+        "heading": "Quests (thanks to Malkil)",
+        "items": [
+          {
+            "text": "Shaman Epic: the advisor kill is marked as what spawns Black Dire, and can be skipped if Black Dire is already up in a public instance."
+          }
+        ]
+      },
+      {
+        "heading": "Plane of Sky (thanks to jerome-barth)",
+        "items": [
+          {
+            "text": "Bzzazzt no longer lists the class-test items on the Targets tab: his wiki page was corrected."
+          }
+        ]
+      },
+      {
+        "heading": "Faster and steadier",
+        "items": [
+          {
+            "text": "The log engine does less work per line, with the same results."
+          },
+          {
+            "text": "Item stats, the world map route planner, the respawn list and the Alerts tab are quicker."
+          },
+          {
+            "text": "The Buffs and Event Log overlays no longer show an older reply after a character or engine switch, and several overlays no longer miss a setting changed at startup."
+          },
+          {
+            "text": "A quest guide with a malformed character code no longer fails to open."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "A Defense skill mod on gear is still scored from an estimate: it has not been measured in game yet."
+          },
+          {
+            "text": "A worn amplified item can score above its own Best in slot pick on the card."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.81",
     "date": "2026-12-20",
     "title": "Frenzied Burnout tracking, Spell Sets picker, Pet BiS, Chat locate and Shaman Epic fixes",
