@@ -43,6 +43,7 @@ import {
   NO_TAIL,
   questItemAliases,
   questItemWarning,
+  questNeedsInBatch,
   questPlanItemNeeds,
   questPlanSellNeeds,
   saleItemEvent,
@@ -86,8 +87,11 @@ interface Needs {
 
 let seq = 0
 
-function warn(ev: QuestItemEvent, needs: Needs): void {
-  const w = questItemWarning(ev, itemNeedOf(ev.item, ev.kind === 'looted' ? needs.plan : needs.sell, needs.epic, needs), { sinceExport: needs.sinceExport })
+/** The need an event is judged by: a loot by the plan's, a sale, an offer or a destroy by the plan's and the ways not shown. */
+const needOfEvent = (ev: QuestItemEvent, needs: Needs): QuestItemNeed | undefined => itemNeedOf(ev.item, ev.kind === 'looted' ? needs.plan : needs.sell, needs.epic, needs)
+
+function warn(ev: QuestItemEvent, need: QuestItemNeed | undefined, needs: Needs): void {
+  const w = questItemWarning(ev, need, { sinceExport: needs.sinceExport })
   if (w === null) return
   // The Alerts tab's switch is the warning's off switch: with no enabled alert, no line either.
   const alert = questItemAlertFor(currentDefs(), w.signal)
@@ -181,7 +185,10 @@ function QuestItemWatcher(): null {
     const due = pending.current.filter((p) => now - p.ts <= QUEST_ITEM_LIVE_MS).map((p) => p.ev)
     pending.current = []
     const needs = needsFor(due, d, latest.current)
-    if (needs !== null) for (const ev of due) warn(ev, needs)
+    if (needs === null) return
+    // the held count is read after the whole batch: each moment is told the count as it stood right after it
+    const each = questNeedsInBatch(due, (ev) => needOfEvent(ev, needs), questCountKey)
+    due.forEach((ev, i) => warn(ev, each[i], needs))
   })
   useFreshRows(loot, lootItemEvent, take)
   useFreshRows(sales, saleItemEvent, take)

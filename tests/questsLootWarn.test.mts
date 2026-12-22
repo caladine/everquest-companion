@@ -18,6 +18,7 @@ import {
   QUEST_ITEM_OFFER_BANNER,
   questItemWarning,
   questNames,
+  questNeedsInBatch,
   questPlanItemNeeds,
   saleItemEvent,
   type QuestItemNeed
@@ -111,6 +112,22 @@ test('keep: a loot the plan was short of; the fifth of four is not flagged', () 
   assert.equal(questItemWarning({ kind: 'looted', item: 'Bat Wing', count: 1 }, need(5)), null)
   assert.equal(questItemWarning({ kind: 'looted', item: 'Bat Wing', count: 2 }, need(5))?.signal, 'questItemKeep', 'three held before, two looted: one of them was needed')
   assert.equal(questItemWarning({ kind: 'looted', item: 'Bat Wing', count: 1 }, undefined), null, 'an item no tracked quest needs')
+})
+
+// Bug 17 of the 2026-12-22 scan of other apps: several loots of one item in one push all said the final count. The two
+// loots are the real lines tests/fixtures/dc-sebilis-guard-kills.log 147 and 159, six seconds apart: one push.
+test('one batch, two loots of one item: each line says the count right after itself, not the final count twice', () => {
+  const chips = { item: 'Bone Chips', need: 4, have: 4, quests: ['Bone Chip Stew'] }
+  const batch = [lootItemEvent({ item: 'Bone Chips', count: 2 }), lootItemEvent({ item: 'Bone Chips', count: 2 })].filter((e) => e !== null)
+  const each = questNeedsInBatch(batch, () => chips, key)
+  const lines = batch.map((ev, i) => questItemWarning(ev, each[i])?.short)
+  assert.deepEqual(lines, ['Keep: Bone Chips, 2 of 4', 'Keep: Bone Chips, 4 of 4'])
+  // a sale after a loot in the same batch: the loot saw the copy the sale later took off
+  const sold = questNeedsInBatch([{ kind: 'looted', item: 'Bat Wing', count: 1 }, { kind: 'sold', item: 'Bat Wing', count: 1 }], () => need(2), key)
+  assert.deepEqual(sold.map((n) => n?.have), [3, 2])
+  // another item in the batch is left alone, and an item no quest needs stays undefined
+  const mixed = questNeedsInBatch([{ kind: 'looted', item: 'Bat Wing', count: 1 }, { kind: 'looted', item: 'Rat Ear', count: 1 }], (ev) => (ev.item === 'Bat Wing' ? need(2) : undefined), key)
+  assert.deepEqual(mixed.map((n) => n?.have), [2, undefined])
 })
 
 test('offer: loud while selling one would leave the plan short', () => {
