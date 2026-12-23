@@ -1,3 +1,19 @@
+== 12/22/2026 ==
+
+'''Keeping the wiki quick for everyone'''
+
+On December 22, one unusual burst of automated traffic sent more than 18,000 requests in about 16 minutes. Some pages took close to 30 seconds to load.
+
+We’re also seeing more tools use the API. If you’re vibe coding a tracker or a gear planner, cache the answers you get. A tool can ask the wiki the same question hundreds of times without you noticing. That adds up fast when other players start using it.
+
+* '''Just browsing?''' Nothing changes. We’re monitoring unusual traffic to fine-tune automatic blocking before we turn it on.
+* '''Using Eye of Zomm?''' [https://github.com/Maergoth/EQL-EOZ/releases/tag/v1.1.5 Update to 1.1.5]. It handles live lookups automatically. You don’t need a wiki account or a key to use it. Publishing contributions still requires login.
+* '''Building an app?''' Starting '''Thursday, December 31 at noon Eastern (17:00 UTC)''', external apps making signed-out API calls will need a key. Sign in, [[Special:ApiKeys|create a key]] and [[API Documentation#API keys for apps|test it now]]. This helps us find which tools are generating heavy traffic and work with their creators.
+
+'''For most tools, start with the [https://github.com/Maergoth/EQL-EOZ/tree/dataset GitHub dataset].''' It can be about a day behind, but downloading it once and searching it locally is faster for your users and much easier on the wiki. Check the manifest for updates and use the live API when you need the latest change.
+
+Thanks for helping keep the wiki fast.
+
 == 12/20/2026 ==
 
 '''[https://github.com/Maergoth/EQL-EOZ/releases/tag/v1.1.0 Eye of Zomm 1.1 is live!]''' Choose '''Take a tour''' on Overview for a quick walkthrough. Skip any section, leave at any time, or replay it from Settings.

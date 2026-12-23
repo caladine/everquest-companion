@@ -1,4 +1,6 @@
 {{Kunark Era}}
+'''Veeshan's Peak is a raid zone: the entire zone is a raid instance, available solo or multiplayer.'''
+
 '''Veeshan's Peak''' (VP) is found in [[Skyfire Mountains]], inside of a large gate that was once guarded by elder wyverns. Veeshan's Peak is the ancient fortress of the [[Ring of Scale]], the dragons that rebelled against the Claws of Veeshan and left with Jaled'Dar to Kunark. The dragons were responsible for the death of the last Iksar Emperor, [[Emperor Ganak]], in the Field of Bone. Ganak's spiteful spirit, which resides in [[Trakanon's Teeth]], still retains the key to the ancient citadel of Veeshan's Peak, though more will have to be done with it in order to make it work.
 
 The fortress is currently under assault by [[Venril Sathir]] and his cursed army of undead and drolvargs, and some dragons have already fallen in battle. 
@@ -21,6 +23,9 @@ Consider yourself warned!
 |rowspan="6" valign="top" width="160"| <div style='float:left;'>__TOC__</div>
 |valign="top"|
 {| class="zoneTopTable"
+! ''' Zone Type: '''
+|Raid Zone
+|-
 ! ''' Level of Monsters: '''
 |60+
 |-
@@ -28,10 +33,10 @@ Consider yourself warned!
 |Racnar, Drakes, Guardian Wurms, Drolvargs, Skeletons, Iksar Necromancers
 |-
 ! ''' Notable NPCs: '''
-|[[Commander Grimsnarl]], [[Venril`s Left Hand]], [[Venril Sathir]], [[Nexona]], [[Hoshkar]], [[Phara Dar]]
+|[[Commander Grimsnarl]], [[Drolvarg Scoundrel]], [[Venril`s Left Hand]], [[Venril Sathir]], [[Nexona]], [[Hoshkar]], [[Phara Dar]]
 |-
 ! ''' Unique Items: '''
-|{{:Blued Flower Katana}}, {{:Claw of Phara Dar}}, {{:Dragon Claw Main Gauche}}, {{:Dragon Spine Staff}}, {{:Fatesealer}}, {{:Frozen Zweihander}}, {{:Grey Suede Boots}}, {{:Hammer of the Dragonborn}}, {{:Katana of Endurance}}, {{:Lyran's Mystical Lute}}, {{:Malevolent Runeblade}}, {{:Nightfall}}, {{:Robe of Asphyxiation}}, {{:Robe of Smothering}}, {{:Robe of the Azure Sky}}, {{:Runestone Maul}}, {{:Sarnak Channeler Staff}}, {{:Shield of Elders}}, {{:Shissar Apothic Staff}}, {{:Shissar Elementalist`s Cane}}, {{:Shissar Elementalist's Staff}}, {{:Shissar Seance Staff}}, {{:Shroud of Veeshan}}, {{:Skullcrusher of Kragg}},  {{:Robe of Invocation}}, {{:Sprinkler of Suffering}}, {{:Sword of Rile}}, {{:Sword of the Shissar}}, {{:The Scimitar of Lifestealing}}, {{:Veldrak's Shortblade}}, {{:Veridix's Shortsword}}
+|{{:Blued Flower Katana}}, {{:Claw of Phara Dar}}, {{:Dragon Claw Main Gauche}}, {{:Dragon Spine Staff}}, {{:Fatesealer}}, {{:Frozen Zweihander}}, {{:Grey Suede Boots}}, {{:Hammer of the Dragonborn}}, {{:Katana of Endurance}}, {{:Lyran's Mystical Lute}}, {{:Malevolent Runeblade}}, {{:Nightfall}}, {{:Robe of Asphyxiation}}, {{:Robe of Smothering}}, {{:Robe of the Azure Sky}}, {{:Runestone Maul}}, {{:Sarnak Channeler Staff}}, {{:Shield of Elders}}, {{:Shissar Apothic Staff}}, {{:Shissar Elementalist`s Cane}}, {{:Shissar Elementalist's Staff}}, {{:Shissar Seance Staff}}, {{:Shroud of Veeshan}}, {{:Skullcrusher}},  {{:Robe of Invocation}}, {{:Sprinkler of Suffering}}, {{:Sword of Rile}}, {{:Sword of the Shissar}}, {{:The Scimitar of Lifestealing}}, {{:Veldrak's Shortblade}}, {{:Veridix's Shortsword}}
 |-
 ! ''' Adjacent Zones: '''
 |[[Skyfire Mountains]]
@@ -64,16 +69,16 @@ Consider yourself warned!
 |-
 | [[Commander Grimsnarl]]
 | N/A
-| {{:Chrysanthemum Flower Katana}}, {{:Executioner's Blade}}, {{:The Jagged Scimitar of Slaying}}, {{:Robe of Smothering}}, {{:Robe of Asphyxiation}}, {{:Dragon Claw Main Gauche}}, {{:Lyran's Mystical Lute}}
+| {{:Chrysanthemum Flower Katana}}, {{:Executioner's Blade}}, {{:The Jagged Scimitar of Slaying}}, {{:Robe of Smothering}}, {{:Robe of Asphyxiation}}, {{:Dragon Claw Main Gauche}}, {{:Lyran's Mystical Lute}}, {{:Dragon Meat}}, [[Divine Intervention|Spell: Divine Intervention]], [[Emissary of Thule|Spell: Emissary of Thule]], [[Lure of Ice|Spell: Lure of Ice]], [[Invert Gravity|Spell: Invert Gravity]], [[Sha's Advantage|Spell: Sha's Advantage]], [[Talisman of the Raptor|Spell: Talisman of the Raptor]], [[Banishment|Spell: Banishment]], [[Vengeance of Al`Kabor|Spell: Vengeance of Al`Kabor]]
 |-
 | [[Venril`s Left Hand]]
 | N/A
-| {{:Frozen Zweihander}}, {{:Dragonbone Short Sword}}, {{:Left Eye of Xygoz}}, {{:Spear of Constriction}}, {{:Malevolent Runeblade}}, {{:Smoldering Cudgel}}, {{:Staff of Cancellation}}, {{:Envenomed Runeblade}}, {{:Solist's Robe of Abrogation}}, {{:Eye of Xygoz}}
+| {{:Frozen Zweihander}}, {{:Dragonbone Short Sword}}, {{:Left Eye of Xygoz}}, {{:Spear of Constriction}}, {{:Malevolent Runeblade}}, {{:Smoldering Cudgel}}, {{:Staff of Cancellation}}, {{:Envenomed Runeblade}}, {{:Solist's Robe of Abrogation}}, {{:Eye of Xygoz}}, {{:Dragon Meat}}, {{:Razor Sharp Short Sword}}, [[Emissary of Thule|Spell: Emissary of Thule]], [[Gift of Pure Thought|Spell: Gift of Pure Thought]], [[Greater Vocaration: Air|Spell: Greater Vocaration: Air]], [[Mask of the Hunter|Spell: Mask of the Hunter]], [[Visions of Grandeur|Spell: Visions of Grandeur]], [[Word of Redemption|Spell: Word of Redemption]], [[Aegis of Ro|Spell: Aegis of Ro]], [[Lure of Ice|Spell: Lure of Ice]], [[Pox of Bertoxxulous|Spell: Pox of Bertoxxulous]], [[Spiritual Strength|Spell: Spiritual Strength]], [[The Unspoken Word|Spell: The Unspoken Word]], [[Spirit of Oak|Spell: Spirit of Oak]], [[Sha's Ferocity|Spell: Sha's Ferocity]], [[Dictate|Spell: Dictate]], [[Torpor|Spell: Torpor]]
 
 |-
 | [[Venril Sathir]]
 | N/A
-| {{:Ring of Unholy Conquest}}, {{:A Failed Phylactery}}, Kunark Class Armor Leggings
+| {{:Ring of Unholy Conquest}}, {{:A Failed Phylactery}}, Kunark Class Armor Leggings, {{:Donal's Leggings of Mourning}}, {{:Ancient Shissar Gauntlet}}, {{:Skullcrusher}}, {{:Shissar Seance Staff}}, {{:Maelstrom}}, {{:Eye of the Storm}}, {{:Cobalt Greaves}}, {{:Tolan's Darkwood Greaves}}, [[Banishment|Spell: Banishment]], [[Dictate|Spell: Dictate]], [[Greater Vocaration: Air|Spell: Greater Vocaration: Air]], [[Invert Gravity|Spell: Invert Gravity]], [[Savagery|Spell: Savagery]], [[Voice of the Berserker|Spell: Voice of the Berserker]]
 |-
 | [[Drolvarg Scoundrel]]
 | N/A
@@ -81,15 +86,15 @@ Consider yourself warned!
 |-
 | [[Phara Dar]]
 | Magic Resist
-| {{:Claw of Phara Dar}}, {{:Crown of Rile}}, {{:Katana of Flowing Water}}, {{:Robe of the Azure Sky}}, {{:Shield of Elders}}, {{:Shroud of Veeshan}}, {{:Sword of Rile}}, {{:Yunnb's Earring}}
+| {{:Claw of Phara Dar}}, {{:Crown of Rile}}, {{:Katana of Flowing Water}}, {{:Robe of the Azure Sky}}, {{:Shield of Elders}}, {{:Shroud of Veeshan}}, {{:Sword of Rile}}, {{:Yunnb's Earring}}, {{:Dragon Meat}}, [[Aegis of Ro|Spell: Aegis of Ro]], [[Spirit of Oak|Spell: Spirit of Oak]], [[Spiritual Strength|Spell: Spiritual Strength]], [[Wind of Tashanian|Spell: Wind of Tashanian]], [[Entrapping Roots|Spell: Entrapping Roots]], [[Lure of Ice|Spell: Lure of Ice]], [[Mala|Spell: Mala]], [[Asphyxiate|Spell: Asphyxiate]], [[Flaming Sword of Xuzl|Spell: Flaming Sword of Xuzl]], [[Form of the Hunter|Spell: Form of the Hunter]], [[Sha's Advantage|Spell: Sha's Advantage]], [[Invert Gravity|Spell: Invert Gravity]], [[Gift of Pure Thought|Spell: Gift of Pure Thought]], [[Dictate|Spell: Dictate]], [[Banishment of Shadows|Spell: Banishment of Shadows]], [[Avatar|Spell: Avatar]], [[Banishment|Spell: Banishment]], [[Savagery|Spell: Savagery]], [[Sha's Ferocity|Spell: Sha's Ferocity]], [[Trucidation|Spell: Trucidation]]
 |-
 | [[Hoshkar]]
 | Disease Resist 
-| {{:Blade of Falling Stars}}, {{:Feverblade - Bane of the Shissar}}, {{:Grey Suede Boots}}, {{:Katana of Endurance}}, {{:Robe of Burning Rage}}, {{:Shissar Apothic Staff}}, {{:Shissar Elementalist`s Cane}}, {{:Shissar Elementalist's Staff}}, {{:Sword of the Shissar}}, {{:Veldrak's Shortblade}}
+| {{:Blade of Falling Stars}}, {{:Feverblade - Bane of the Shissar}}, {{:Grey Suede Boots}}, {{:Katana of Endurance}}, {{:Robe of Burning Rage}}, {{:Shissar Apothic Staff}}, {{:Shissar Elementalist`s Cane}}, {{:Shissar Elementalist's Staff}}, {{:Sword of the Shissar}}, {{:Veldrak's Shortblade}}, {{:Green Dragon Scales}}, {{:Fatesealer}}, {{:Dragon Meat}}, {{:Shissar Protection Staff}}, [[Spirit of Khati Sha|Spell: Spirit of Khati Sha]], [[Mala|Spell: Mala]], [[Banishment of Shadows|Spell: Banishment of Shadows]], [[Manastorm|Spell: Manastorm]], [[Sunstrike|Spell: Sunstrike]], [[Talisman of the Raptor|Spell: Talisman of the Raptor]], [[Form of the Hunter|Spell: Form of the Hunter]], [[Gift of Pure Thought|Spell: Gift of Pure Thought]], [[Torpor|Spell: Torpor]], [[Voice of the Berserker|Spell: Voice of the Berserker]], [[The Unspoken Word|Spell: The Unspoken Word]], [[Banishment|Spell: Banishment]], [[Demi Lich|Spell: Demi Lich]], [[Invert Gravity|Spell: Invert Gravity]]
 |-
 | [[Nexona]]
 | Fire Resist
-| {{:Bo Staff of Trorsmang}}, {{:Blackstone Maul}}, {{:Howling Cutlass}}, {{:Nightfall}}, {{:Pulsating Gem}}, {{:Robe of Adversity}}, {{:Sprinkler of Suffering}}, {{:Star of the Guardian}}, {{:Ykeshan Broad Axe}}
+| {{:Bo Staff of Trorsmang}}, {{:Blackstone Maul}}, {{:Howling Cutlass}}, {{:Nightfall}}, {{:Pulsating Gem}}, {{:Robe of Adversity}}, {{:Sprinkler of Suffering}}, {{:Star of the Guardian}}, {{:Ykeshan Broad Axe}}, [[Spirit of Khati Sha|Spell: Spirit of Khati Sha]], [[Aegis of Ro|Spell: Aegis of Ro]], [[Banishment of Shadows|Spell: Banishment of Shadows]], [[Enslave Death|Spell: Enslave Death]], [[Spiritual Strength|Spell: Spiritual Strength]], [[Dictate|Spell: Dictate]], [[Emissary of Thule|Spell: Emissary of Thule]], [[Gift of Pure Thought|Spell: Gift of Pure Thought]], [[Vengeance of Al`Kabor|Spell: Vengeance of Al`Kabor]], [[Sunstrike|Spell: Sunstrike]], [[Voice of the Berserker|Spell: Voice of the Berserker]], [[Greater Vocaration: Air|Spell: Greater Vocaration: Air]]
 |}
 
 == Dangers ==
@@ -117,5 +122,6 @@ Veeshan's Peak is located in the heart of the [[Skyfire Mountains]], at approxim
 {{Special:DynamicZoneList/Veeshan's Peak}}
 
 [[Category: Zones]]
+[[Category:Raid Zones]]
 
 == ==

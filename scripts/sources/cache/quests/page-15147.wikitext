@@ -35,6 +35,7 @@ __NOTOC__
 </li><li> {{:Iron Cudgel of the Channeler}} (#5)
 </li><li> {{:Iron Cudgel of the Hierophant}} (#6)
 </li><li> {{:SkyIron Cudgel of the Arisen}} (#7)
+</li><li> {{:Skyiron Cudgel of the Ancients}} (#8)
 </li></ul>
 
 == Skull Quest No. 1 ==

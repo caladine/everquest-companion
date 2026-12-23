@@ -33,7 +33,7 @@
 {{CheckboxList}}
 * LOTS of running around and giving people stuff
 * Forage:
-** [[Rose of Firiona]] from [[Firiona Vie]]
+** [[Rose of Firiona]] from [[Tomar's Terrorfields]]
 ** [[Chilled Tundra Root]] from [[Everfrost]]
 ** [[Ripened Heartfruit]] from [[Greater Faydark]]
 ** [[Speckled Molded Mushroom]] from [[Innothule Swamp]]
@@ -46,7 +46,7 @@
 ** Slay [[Drusella Sathir]] in [[Karnor's Castle]] raid and loot one
 * Acquire a [[ Soulbound Hammer]] by spawning and killing [[Jaeil the Insane]] in [[The Hole]]
 * Acquire a [[Swirling Sphere of Color]] by slaying [[an essence tamer|essence tamers]] in [[Plane of Sky]]
-* Acquire a [[Shattered Emerald of Corruption]] from the [[Plane of Hate]] "mini bosses" (72 hour respawn) or [[Innoruuk]]
+* Acquire a [[Shattered Emerald of Corruption]] from the [[Plane of Hate]] "mini bosses" or [[Innoruuk]]
 {{End}}
 
 == Checklist ==
@@ -83,7 +83,7 @@ This section does not require completing the earlier section.
 *** Give the [[Bag of Provisions]] to [[Farios Elianos]] and receive a [[Receipt]].
 *** Give the [[Receipt]] to [[Alrik Farsight]] and receive an [[Ancient Pattern]].
 ** The [[Platinum Speckled Powder]]
-*** Forage a [[Rose of Firiona]] from [[Firiona Vie]].
+*** Forage a [[Rose of Firiona]] from [[Tomar's Terrorfields]].
 *** Hail [[Merdan Fleetfoot]], ask him "Who is Niera?", then hand him the Rose of Firiona receiving a [[Wood Painting]].
 *** Track down [[a human skeleton]] in [[Frontier Mountains]] (-814, -899), give it the [[Wood Painting]] receiving a [[Silver Chained Locket]].
 *** Give [[Niera Farbreeze]] in [[Surefall Glade]] the Silver Chained Locket receiving [[Platinum Speckled Powder]].
@@ -100,7 +100,7 @@ This section does not require completing the earlier section.
 ** Give [[Telin Darkforest]] the [[Warmly Glowing Stone]] receiving an [[Ancient Longsword]].
 ** '''Check Below for How to Spawn Usbak the Old'''
 ** Hail [[Usbak the Old]] and give him the [[Ancient Longsword]] receiving a [[Refined Ancient Sword]].
-** Give [[Telin Darkforest]] the [[Refined Ancient Sword]] spawning [[Faelin Bloodbriar]], then give her the [[Refined Ancient Sword]] receiving [[Swiftwind]].
+** Give [[Telin Darkforest]] the [[Refined Ancient Sword]] spawning [[Faelin]], then give her the [[Refined Ancient Sword]] receiving [[Swiftwind]].
 
 == Making Refined Mithril Blade ==
 * [[Swirling Sphere of Color]] + [[Shiny Tin Bowl]] = [[Refined Mithril Blade]]
@@ -226,7 +226,7 @@ Give the Refined Ancient Sword to Faelin and she will enchant it for you and ret
 
 At this point she despawns after saying some stuff about how you have to kill Innoruuk to rebalance the world. That is exactly what you are going to do.
 
-Go to the Plane of Hate and kill Innoruuk. His location is (-65, -196) and he spawns about once a week. He is a level 55 Wizard with approx. 32,000 hit points. He is a green looking man wearing clothes. Loot the Shattered Emerald of Corruption.
+Go to the Plane of Hate (Raid) and kill Innoruuk. He is a level 60 Wizard with approx. 32,000 hit points. He is a green looking man wearing clothes. Loot the Shattered Emerald of Corruption.
 
 ==== The End ====
 

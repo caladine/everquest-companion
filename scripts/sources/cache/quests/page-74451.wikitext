@@ -6,7 +6,7 @@
 | name              = The Spirit of Sorrow
 | race              = [[Alligator]]
 | class             = 
-| level             = 
+| level             = 55
 | agro_radius       = 
 | run_speed         = 
 

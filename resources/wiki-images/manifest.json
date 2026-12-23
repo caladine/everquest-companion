@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T23:06:43.053Z",
+  "generatedAt": "2026-12-23T20:30:13.427Z",
   "note": "Images shipped with the app so it never fetches art at runtime. Every file states the exact upstream URL it came from. Item icons are taken from the GitHub data pack the wiki publishes when it holds them (the same wiki files), else fetched from that URL. Regenerate with `npm run fetch:images`.",
   "sources": [
     "https://eqlwiki.com/",
@@ -7,8 +7,8 @@
     "https://wiki.project1999.com/"
   ],
   "totals": {
-    "files": 847,
-    "bytes": 2542667
+    "files": 848,
+    "bytes": 2543377
   },
   "images": [
     {
@@ -1977,6 +1977,13 @@
       "kind": "item",
       "bytes": 1113,
       "sha256": "430c5e06b02e38990cf288e3107835fd657233a8b4b3e5760f887bdf2a36ea0d"
+    },
+    {
+      "file": "item-2872.png",
+      "url": "https://eqlwiki.com/index.php?title=Special:Redirect/file/Item_2872.png",
+      "kind": "item",
+      "bytes": 710,
+      "sha256": "3b3ab2c67b2ea09d225cdc4b0e54c736fdd7ebb93d12544a5a4519f91f6425b4"
     },
     {
       "file": "item-2873.png",

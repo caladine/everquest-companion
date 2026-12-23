@@ -1,4 +1,4 @@
-{"scrapedAt":"2026-12-22T23:05:14.568Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1274,"pages":[
+{"scrapedAt":"2026-12-23T20:28:46.410Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1273,"pages":[
 {"title":"A drolvarg protector","categories":[]},
 {"title":"A froglok tuk warrior (Swamp of No Hope)","categories":[]},
 {"title":"A goblin aggressor","categories":["Lake of Ill Omen","EoZ"]},
@@ -291,7 +291,6 @@
 {"title":"Dreadguard Inner","categories":["Significant Factions","Achievement Faction","Achievement Race Unlock"]},
 {"title":"Dreadguard Outer","categories":["Significant Factions","Achievement Faction","Achievement Race Unlock"]},
 {"title":"Dreadlands","categories":["Zones","Loc Mapped"]},
-{"title":"Drolvarg Scoundrel","categories":["Zone Name"]},
 {"title":"Druid","categories":[]},
 {"title":"Druid Enchanter Shadow Knight Guide","categories":["Druid Build","Enchanter Build","Shadow Knight Build","Build Guides"]},
 {"title":"Druid Necromancer Shaman Guide","categories":["Druid Build","Necromancer Build","Shaman Build","Build Guides"]},
@@ -1199,7 +1198,7 @@
 {"title":"Varsoon the Undying Quest","categories":[]},
 {"title":"Veeshan","categories":["Lore","Deity"]},
 {"title":"Veeshan (Faction)","categories":[]},
-{"title":"Veeshan's Peak","categories":["Zones"]},
+{"title":"Veeshan's Peak","categories":["Zones","Raid Zones"]},
 {"title":"Velious Armor Gems","categories":[]},
 {"title":"Velium etched rune","categories":["Player Crafted","Quest Items"]},
 {"title":"Velium Hound Fur Armor","categories":["Armor Sets"]},

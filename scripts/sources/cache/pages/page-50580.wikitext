@@ -64,6 +64,15 @@ There are a number of different ways to gain haste, and the way they interact wi
     <th>Notes</th>
   </tr>
   <tr> 
+    <td>{{:Flowing Red Silk Sash}}</td>
+    <td>6%</td>
+    <td>Waist</td>
+    <td>Wt: 0.1 ALL</td>
+    <td>[[Timorous Deep]]</td>
+    <td>First Mate Morgan (?)</td>
+    <td></td>
+  </tr>
+  <tr> 
     <td>{{:Sporali Gloves}}</td>
     <td>9%</td>
     <td>Hands</td>
@@ -231,16 +240,6 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>Nice easy camp for 45+</td>
   </tr>
   <tr> 
-    <td>{{:Sash of the Dragonborn}}</td>
-    <td>24%</td>
-    <td>Waist</td>
-    <td>AC 2<br>
-     Wt: 0.1 ALL</td>
-    <td>[[Howling Stones]]</td>
-    <td>[[a Crypt Spectre]]</td>
-    <td>Requires Keys to enter the wings where this drops</td>
-  </tr>
-  <tr> 
     <td>{{:Honeycomb Belt}}</td>
     <td>26%</td>
     <td>Waist</td>
@@ -268,6 +267,26 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>[[Old Sebilis]] / [[Kithicor Forest]]</td>
     <td>Various froglok krup / [[Coercer Q'ioul]]</td>
     <td>Old Sebilis with good group is easier</td>
+  </tr>
+  <tr> 
+    <td>{{:Sash of the Dragonborn}}</td>
+    <td>28%</td>
+    <td>Waist</td>
+    <td>AC 10 STA 7 ATK 5 Dodge +5% Dragon Punch +5 Tail Rake +6<br>
+     Wt: 0.1 ALL</td>
+    <td>[[Howling Stones]]</td>
+    <td>[[a Crypt Spectre]]</td>
+    <td>Requires Keys to enter the wings where this drops</td>
+  </tr>
+  <tr> 
+    <td>{{:Pawbuster Sabatons}}</td>
+    <td>30%</td>
+    <td>Feet</td>
+    <td>AC 14 AGI 12 DEX 12 SV MAGIC 10<br>
+     Wt: 5.0 [[Warrior|WAR]] [[Cleric|CLR]] [[Paladin|PAL]] [[Ranger|RNG]] [[Shadow Knight|SHD]] [[Bard|BRD]] [[Rogue|ROG]] [[Shaman|SHM]] [[Berserker|BER]]</td>
+    <td>[[Karnor's Castle]]</td>
+    <td>[[Plague Caller of Sathir]]</td>
+    <td></td>
   </tr>
   <tr> 
     <td>{{:Runed Bolster Belt}}</td>
@@ -360,6 +379,16 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>Raid Mob</td>
   </tr>
   <tr> 
+    <td>{{:Custom Cowl of Mortality}}</td>
+    <td>36%</td>
+    <td>Head</td>
+    <td>AC 16 STA 9 AGI 12 SV DISEASE 15 HP 50<br>
+     Wt: 0.1 ALL</td>
+    <td>[[Kael Drakkel]] / [[Skyshrine]] / [[Thurgadin]]</td>
+    <td>Quest [[Custom Plate Helms - Kael Drakkel]] / [[Custom Plate Helms - Skyshrine]] / [[Custom Plate Helms - Thurgadin]]</td>
+    <td></td>
+  </tr>
+  <tr> 
     <td>{{:Rakusha Cloak}}</td>
     <td>36%</td>
     <td>Back</td>
@@ -437,6 +466,16 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>[[Temple of Veeshan]]</td>
     <td>[[Vulak`Aerr]]</td>
     <td>Raid Event</td>
+  </tr>
+  <tr> 
+    <td>{{:Diaphonous Waistband}}</td>
+    <td>41%</td>
+    <td>Waist</td>
+    <td>AC 5 STR 5 WIS 10 DEX 10<br>
+     Wt: 0.1 [[Beastlord|BST]]</td>
+    <td>[[Plane of Sky]]</td>
+    <td>Quest [[Plane of Sky#Beastlord Tests|Beastlord Test of Wind]]</td>
+    <td></td>
   </tr>
   <tr> 
     <td>{{:Feeliux's Cord of Velocity}}</td>
@@ -519,6 +558,16 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td></td>
   </tr>
   <tr> 
+    <td>{{:Sash of Ferocity}}</td>
+    <td>41%</td>
+    <td>Waist</td>
+    <td>AC 10 STR 6 DEX 5 SV MAGIC 5<br>
+     Wt: 0.1 [[Berserker|BER]]</td>
+    <td>[[Plane of Sky]]</td>
+    <td>Quest [[Plane of Sky#Berserker Tests|Berserker Test of Ferocity]]</td>
+    <td></td>
+  </tr>
+  <tr> 
     <td>{{:Silver Bracelet of Speed}}</td>
     <td>41%</td>
     <td>Wrist</td>
@@ -567,7 +616,7 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>Potion <b>Effect:</b> Flurry (1 Charge)<br>
      ALL</td>
     <td>[[Alchemy]] (Trivial: 70)</td>>
-    <td>1 x [[Comfrey]] and 1 x [[Mercury</td>
+    <td>1 x [[Comfrey]] and 1 x [[Mercury]]</td>
     <td>See also [[5 Dose Vial of Tamed Mercury]] and [[10 Dose Vial of Tamed Mercury]]</td>
   </tr>
   <tr>
@@ -657,6 +706,15 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>Related to [[Rogue Epic Quest]]</td>
   </tr>
   <tr> 
+    <td>{{:Iksar Berserker Club}}</td>
+    <td>35%</td>
+    <td>Primary Secondary 1H Blunt Dmg: 9 Atk Delay: 18 <b>Effect:</b> [[Fleeting Fury]]<br>
+     STR 4 WIS 4 INT -2 Wt: 8.0 [[Warrior|WAR]] [[Cleric|CLR]] [[Paladin|PAL]] [[Ranger|RNG]] [[Shadow Knight|SHD]] [[Druid|DRU]] [[Monk|MNK]] [[Bard|BRD]] [[Rogue|ROG]] [[Shaman|SHM]]</td>
+    <td>[[Karnor's Castle]] / [[Kurn's Tower]]</td>
+    <td>[[Skeletal Caretaker]] / [[an undead jester]]</td>
+    <td></td>
+  </tr>
+  <tr> 
     <td>{{:Monsoon, Sword of the Swiftwind}}</td>
     <td>36%</td>
     <td>Primary 2H Slash Dmg: 30 Atk Delay: 45 STR 10 STA 9<br>
@@ -692,20 +750,20 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>Various mobs</td>
     <td>Very Rare</td>
   </tr>
-  <tr>
+  <tr> 
     <td>{{:Ragebringer}}</td>
     <td>40%</td>
-    <td>Primary Secondary Piercing Dmg: 15 Atk Delay: 25 <b>Effect:</b> [[Seething Fury]]<br>
-     STR 20 STA 10 AGI 10 HP 100 SV Disease 10 SV Magic 20 SV Poison 20 Wt: 2.5 [[Rogue|ROG]]</td>
+    <td>Primary Secondary 1H Piercing Dmg: 17 Backstab: 17 Atk Delay: 25 <b>Effect:</b> [[Seething Fury]]<br>
+     STR 20 DEX 10 STA 10 AGI 10 HP 100 ATK 40 SV DISEASE 10 SV MAGIC 20 SV POISON 20 Wt: 2.5 [[Rogue|ROG]]</td>
     <td>[[Qeynos Aqueducts]]</td>
     <td>Quest [[Rogue Epic Quest]]</td>
     <td>Quest Giver [[Malka Rale]]</td>
   </tr>
-  <tr>
+  <tr> 
     <td>{{:Swiftwind}}</td>
     <td>40%</td>
-    <td>Secondary 1H Slashing Dmg: 13 Atk Delay: 21 <b>Effect:</b> [[Swift Spirit]]<br>
-     STR 15 DEX 5 STA 10 HP 50 SV FIRE 5 SV DISEASE 5 SV COLD 5 SV MAGIC 5 SV POISON 5Wt: 2.0 [[Ranger|RNG]]</td>
+    <td>Primary Secondary 1H Slashing Dmg: 13 Atk Delay: 21<br>
+     STR 15 DEX 5 STA 10 HP 50 ATK 30 SV FIRE 5 SV DISEASE 5 SV COLD 5 SV MAGIC 5 SV POISON 5 Wt: 2.0 [[Ranger|RNG]]</td>
     <td>[[Burning Woods]]</td>
     <td>Quest [[Ranger Epic Quest]]</td>
     <td>Quest Giver [[Telin Darkforest]]</td>
@@ -718,6 +776,15 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>[[Temple of Veeshan]]</td>
     <TD>[[Vulak'Aerr]]</td>
     <td>Raid event</td>
+  </tr>
+  <tr> 
+    <td>[[Claw of the Savage Spirit (Claw 2)]]</td>
+    <td>40%</td>
+    <td>Primary Secondary Hand to Hand Dmg: 13 Atk Delay: 21<br>
+     STR 5 STA 15 DEX 10 HP 125 ATK 30 SV FIRE 5 SV COLD 5 SV DISEASE 10 SV POISON 5 Wt: 0.4 [[Beastlord|BST]]</td>
+    <td>[[Field of Bone]]</td>
+    <td>Quest [[Beastlord Epic Quest]]</td>
+    <td>Quest Giver [[Elder Animist Dumu]]</td>
   </tr>
   <tr> 
     <td>{{:Claw of Lightning}}</td>
@@ -782,7 +849,7 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>{{:Earthen Blade}}</td>
     <td>26%</td>
     <td>Primary 2H Slashing Dmg: 26 Atk Delay: 50 <b>Effect:</b> [[Haste]]<br>
-     Wt: 8.5 [[Warrior|WAR]</td>
+     Wt: 8.5 [[Warrior|WAR]]</td>
     <td>[[The Hole]]</td>
     <td>Various elementals</td>
     <td>Level Required: 25</td>
@@ -817,7 +884,7 @@ There are a number of different ways to gain haste, and the way they interact wi
   <tr> 
     <td>{{:Siren Song, Dagger of the Sea}}</td>
     <td>60%</td>
-    <td>Primary Secondary Piercing Dmg:15 Atk Delay: 22 <b>Effect:</b> [][Song of the Deep Seas]]<br>
+    <td>Primary Secondary Piercing Dmg:15 Atk Delay: 22 <b>Effect:</b> [[Song of the Deep Seas]]<br>
     STR 10 CHA 7 HP 70 SV ALL 7 Wt: 4.5 [[Bard|BRD]]</td>
     <td>[[Temple of Veeshan]]</td>
     <td>[[Lord Koi'Doken]]</td>

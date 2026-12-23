@@ -1,0 +1,16 @@
+{{Kunark Era}}
+A planar armor set for [[Shadowknight]]s only. Introduced in the Rulers of Kunark.
+
+Total stats (1 bracer): 118 AC, 35 STR, 25 STA, 11 DEX, 15 AGI, 35 INT, 5 WIS, 80 HP, 50 MANA, 15MR/10CR/10FR/15PR/15DR
+
+{{Gear Set
+|Greenmist Mask
+|Greenmist Boots
+|Greenmist Greaves
+|Greenmist Bracer
+|Greenmist Vambraces
+|Greenmist Breastplate
+|Greenmist Helm
+}}
+
+[[Category:Armor Sets]]
