@@ -71,9 +71,10 @@ Shackle Quests", cached), page 15584 ("The Penance") and items.json on 2026-12-2
   Fists quest. The wiki has no page for either; our Tynnonium item is tagged Luclin, Whistling Fists
   Kunark (an era-tag oddity in our data to look at). Waits until confirmed in EQ Legends.
 
-## 4. Pet Primary and Secondary weapons (Malkil, tester, relayed by the owner 2026-12-23)
+## 4. Pet Primary and Secondary weapons (author unknown, passed on by Malkil, relayed by the owner 2026-12-23)
 
-Malkil's words, "From community parsing"; the parses themselves were not given:
+Labelled "From community parsing". Malkil got it from someone else (owner, 2026-12-23), so it is not his own
+testing; who parsed it, and the parses, are not known:
 
 - "Rod of Annihilation + Shield for maximum tanking"
 - "Rod of Annihilation + Claw of the Spiritual Elder (with Conflag exalt) for maximum dps if you have BST in your trio"
@@ -98,6 +99,6 @@ already at 40% worn haste, no procs; damage over Rod + shield, which never swing
 - **The Rod** needs NEC, WIZ, MAG or ENC in the loadout, is Primary only, and goes on the pet first.
 - **What we cannot check, and what would settle it:** a pet's proc rate is not measured, so the score
   leaves procs out and cannot confirm "maximum dps"; the epic pet has no damage or dual wield numbers
-  (`petFacts.ts`, null), so the Pets tab gives its off hand almost nothing. Needed: Malkil's parses, or a
+  (`petFacts.ts`, null), so the Pets tab gives its off hand almost nothing. Needed: the original parses, or a
   log with an epic pet and with a Conflagration weapon on any pet.
 - Nothing in the app was changed for this.
