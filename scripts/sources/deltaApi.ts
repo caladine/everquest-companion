@@ -1,6 +1,6 @@
 // deltaApi.ts — scrape-delta.mts's only network code. One serialized GET at a time, a gap after
 // every request (failed ones included), 50 pages per content request, no retry on a 4xx. Every attempt
-// is counted in the run's wiki ledger (wikiLedger.ts).
+// is counted in the run's wiki ledger (wikiLedger.ts) and carries the owner's API key (wikiKeyEnv.ts).
 
 import {
   emptyFeed,
@@ -12,9 +12,10 @@ import {
   type RcRow,
   type RevPage
 } from './deltaPages'
+import { WIKI_KEY_REQUIRED } from '../../src/shared/wikiKey'
+import { EQL_API, noteKeyStatus, throwIfKeyRefused, wikiKeyRefusal, withWikiKey } from './wikiKeyEnv'
 import { hostOf, kindOf, recordWikiCall, type WikiCall } from './wikiLedger'
 
-const API = 'https://eqlwiki.com/api.php'
 const UA = 'eqcompanion-delta (+https://github.com/kaltinril/everquest-companion; one serialized req/s)'
 const MAX_RETRIES = 5
 const BATCH = 50
@@ -30,14 +31,24 @@ function retryDelayMs(res: Response, backoff: number): number {
   return Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : backoff
 }
 
+/** One request as asked: its address, its headers, its kind for the ledger and its name for a message. */
+interface Ask {
+  url: string
+  init: RequestInit
+  kind: string
+  what: string
+}
+
 /** The response, or null for a network failure worth retrying (the last one is thrown); and its ledger record. */
-async function fetchOnce(url: string, lastTry: boolean, kind: string, retry: boolean): Promise<{ res: Response | null; rec: WikiCall }> {
+async function fetchOnce(ask: Ask, lastTry: boolean, retry: boolean): Promise<{ res: Response | null; rec: WikiCall }> {
+  const { url, init, kind } = ask
   pacing.requests++
   const t0 = Date.now()
   const note = (status: number | null): WikiCall =>
     recordWikiCall({ kind, host: hostOf(url), status, ms: Date.now() - t0, retry, error: status === null || status >= 400 })
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': UA } })
+    const res = await fetch(url, init)
+    noteKeyStatus(init, res)
     return { res, rec: note(res.status) }
   } catch (err) {
     const rec = note(null)
@@ -48,34 +59,41 @@ async function fetchOnce(url: string, lastTry: boolean, kind: string, retry: boo
 
 /**
  * The body, or null to retry: 429/5xx, and a maxlag deferral (HTTP 200 with an error body).
- * A permanent 4xx throws at once. Any other error body throws too: a delta built on a
- * half-answered query is silently wrong.
+ * A permanent 4xx throws at once, a refused or missing key with what to do about it. Any other
+ * error body throws too: a delta built on a half-answered query is silently wrong.
  */
-async function readBody<T>(res: Response, rec: WikiCall, lastTry: boolean, what: string): Promise<T | null> {
+async function readBody<T>(res: Response, rec: WikiCall, lastTry: boolean, ask: Ask): Promise<T | null> {
   if (!res.ok) {
     if ((res.status === 429 || res.status >= 500) && !lastTry) return null
-    throw new Error(`${res.status} ${res.statusText} for ${what}`)
+    await throwIfKeyRefused(ask.url, ask.init, res)
+    throw new Error(`${res.status} ${res.statusText} for ${ask.what}`)
   }
   const body = await res.text()
   rec.bytes = Buffer.byteLength(body)
   const j = JSON.parse(body) as T & { error?: { code?: string } }
   rec.error = j.error !== undefined
   if (j.error?.code === 'maxlag' && !lastTry) return null
-  if (j.error) throw new Error(`wiki error ${j.error.code ?? '?'} for ${what}`)
+  if (j.error?.code === WIKI_KEY_REQUIRED) throw wikiKeyRefusal(ask.init)
+  if (j.error) throw new Error(`wiki error ${j.error.code ?? '?'} for ${ask.what}`)
   return j
 }
 
 /** One serialized GET: maxlag=5, the gap after every request, backoff honouring Retry-After. */
 async function api<T>(params: Record<string, string>): Promise<T> {
   const query = { format: 'json', formatversion: '2', maxlag: '5', ...params }
-  const url = `${API}?${new URLSearchParams(query).toString()}`
-  const what = `${params.action} ${params.list ?? params.prop ?? ''}`
+  const url = `${EQL_API}?${new URLSearchParams(query).toString()}`
+  const ask: Ask = {
+    url,
+    init: withWikiKey(url, { headers: { 'User-Agent': UA } }),
+    kind: kindOf(params),
+    what: `${params.action} ${params.list ?? params.prop ?? ''}`
+  }
   let wait = Math.max(pacing.delayMs, 1)
   for (let attempt = 0; ; attempt++) {
     const lastTry = attempt >= MAX_RETRIES
-    const { res, rec } = await fetchOnce(url, lastTry, kindOf(params), attempt > 0)
+    const { res, rec } = await fetchOnce(ask, lastTry, attempt > 0)
     await sleep(pacing.delayMs)
-    const j = res ? await readBody<T>(res, rec, lastTry, what) : null
+    const j = res ? await readBody<T>(res, rec, lastTry, ask) : null
     if (j) return j
     await sleep(res ? retryDelayMs(res, wait) : wait)
     wait *= 2

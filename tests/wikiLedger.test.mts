@@ -2,10 +2,11 @@
 // delta's own client is counted, and a run writes one line. fetch is stubbed; nothing is sent.
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { USER_AGENT, useWikiClock, wikiFile, wikiGet, withForkUrl } from '../scripts/sources/wikiApi'
+import { USER_AGENT, useWikiClock, wikiFile, wikiGet } from '../scripts/sources/wikiApi'
 import { changedPages, pacing } from '../scripts/sources/deltaApi'
 import { flushWikiLedger, kindOf, ledgerTarget, resetWikiLedger, setWikiRun, wikiRunSummary } from '../scripts/sources/wikiLedger'
 
@@ -64,14 +65,12 @@ test("the delta's own client is counted too", async (t) => {
   assert.equal(wikiRunSummary().byKind['query/recentchanges'].n, 1)
 })
 
-test('every call names the fork: a caller\'s own User-Agent gains its address', async (t) => {
+test('every call names the fork, whatever wiki it asks', async (t) => {
   quiet(t)
   const inits = replies(t, () => new Response('{}', { status: 200 }))
-  await wikiGet({ action: 'query', meta: 'siteinfo' }, 'https://wiki.project1999.com/api.php', 'Mozilla/5.0 everquest-companion/0.2 (personal raid tracker)')
-  const ua = (inits[0].headers as Record<string, string>)['User-Agent']
-  assert.match(ua, /github\.com\/kaltinril\/everquest-companion/)
+  await wikiGet({ action: 'query', meta: 'siteinfo' }, 'https://www.mediawiki.org/w/api.php')
+  assert.equal((inits[0].headers as Record<string, string>)['User-Agent'], USER_AGENT)
   assert.match(USER_AGENT, /github\.com\/kaltinril\/everquest-companion/)
-  assert.equal(withForkUrl(USER_AGENT), USER_AGENT, 'never added twice')
   assert.equal(kindOf({ action: 'query', meta: 'siteinfo' }), 'query/siteinfo')
 })
 
@@ -94,4 +93,15 @@ test('a run writes one line, once, where WIKI_LEDGER says; tests and off write n
   assert.equal(line.script, 'ad-hoc')
   assert.equal(line.reason, 'checking the ledger')
   assert.equal(line.requests, 1)
+})
+
+test('an interrupted run still writes its line', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'wiki-ledger-')), 'ledger.jsonl')
+  const script = `import { recordWikiCall } from './scripts/sources/wikiLedger.ts'
+    recordWikiCall({ kind: 'query', host: 'eqlwiki.com', status: 200, ms: 1, retry: false, error: false })
+    process.emit('SIGINT')`
+  const root = new URL('..', import.meta.url)
+  const r = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script], { cwd: root, env: { ...process.env, WIKI_LEDGER: file } })
+  assert.equal(r.status, 130, String(r.stderr))
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).requests, 1)
 })

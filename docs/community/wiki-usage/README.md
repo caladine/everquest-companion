@@ -18,9 +18,14 @@ hit the EQLWiki, so i want to track it all"). Every request names the fork in it
 A run writes into the checkout it runs in. Commit the new lines on the run's work branch with the
 run's data (DATA_REFRESH.md, step 5). `WIKI_LEDGER=<path>` writes elsewhere; `WIKI_LEDGER=off`
 writes nothing; tests (a stubbed fetch, nothing sent) never write. Lines written elsewhere are
-copied into this file on the work branch before it merges: a scratch ledger is lost with its
+copied into this file on the work branch before it merges (a `wiki-delta.sh` run that did not merge
+keeps its lines in `.claude/worktrees/.wiki-ledger/`, and the next run carries them in by itself:
+DATA_REFRESH.md, "Delta procedure"): a scratch ledger is lost with its
 session (2026-12-05: 18 reads, the 2026-12-04 drop-database audit's 11 and a 2026-12-05 question's
 7, were found only in a session scratch file and back-filled, `backfilled: true`, times exact).
+
+An interrupted script (Ctrl-C) still writes its line. The owner's API key, which the scripts send from
+`EQL_WIKI_API_KEY` (`../agent/WIKI.md`, "The API key"), is never in a line.
 
 The app's own requests cannot reach this file on a player's machine: they go to
 `wiki-requests.jsonl` in that install's userData, one line a request, and the session's total is
