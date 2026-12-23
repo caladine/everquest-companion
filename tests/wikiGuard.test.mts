@@ -21,6 +21,18 @@ const BLOCKED: [string, Record<string, string>][] = [
   ['Bash', { command: `for p in A B; do curl ${API}; done` }],
   ['Bash', { command: `node -e "fetch('${API}')"` }],
   ['Bash', { command: `python - <<'E'\nimport urllib.request\nurllib.request.urlopen("${API}")\nE` }],
+  ['WebFetch', { url: 'https://eqlwiki.com./Yaulp' }],
+  ['Bash', { command: `timeout 10 curl -s '${API}'` }],
+  ['Bash', { command: `if curl -sf '${API}'; then echo up; fi` }],
+  ['Bash', { command: `env FOO=1 command curl '${API}'` }],
+  ['Bash', { command: `! nohup wget '${API}'` }],
+  ['Bash', { command: `U='${API}'; curl -A 'a; b' "$U"` }],
+  ['Bash', { command: `curl -A 'a; b' '${API}'` }],
+  ['Bash', { command: `echo '${API}' | xargs -n1 curl` }],
+  ['Bash', { command: `gh api '${API}'` }],
+  ['Bash', { command: `node -e "require('https').get('${API}')"` }],
+  ['PowerShell', { command: `Start-Process curl.exe -ArgumentList '${API}'` }],
+  ['PowerShell', { command: `[System.Net.WebRequest]::Create('${API}')` }],
   ['PowerShell', { command: `$r = Invoke-RestMethod '${API}'` }],
   ['PowerShell', { command: `iwr ${API}` }],
   ['PowerShell', { command: `(New-Object Net.WebClient).DownloadString('${API}')` }]
@@ -32,12 +44,22 @@ const ALLOWED: [string, Record<string, string>][] = [
   ['Bash', { command: 'grep -rn "eqlwiki.com" scripts | grep curl' }],
   ['Bash', { command: 'curl -s https://api.github.com/repos' }],
   ['Bash', { command: 'git commit -m "Wiki: no curl to eqlwiki.com"' }],
+  ['Bash', { command: 'git commit -m "Hook\n\ncurl to eqlwiki.com is blocked"' }],
+  ['Bash', { command: 'grep -rn "eqlwiki.com" docs | head; curl -s https://api.github.com/repos' }],
+  ['Bash', { command: "git log --grep='eqlwiki.com' && curl -sI https://github.com" }],
+  ['PowerShell', { command: "Select-String notes.md 'eqlwiki.com'; iwr https://api.github.com" }],
   ['PowerShell', { command: 'Get-Content notes.md' }]
 ]
 
 test('the hook stops a direct wiki read and leaves everything else alone', () => {
   for (const [tool, input] of BLOCKED) assert.equal(readsWikiDirectly(tool, input), true, JSON.stringify(input))
   for (const [tool, input] of ALLOWED) assert.equal(readsWikiDirectly(tool, input), false, JSON.stringify(input))
+})
+
+test('a very long command is judged at once', () => {
+  const t0 = performance.now()
+  for (const pad of ['\n', ' ', 'x', '"', '(', '-a ']) readsWikiDirectly('Bash', { command: `${pad.repeat(20_000)} eqlwiki.com` })
+  assert.ok(performance.now() - t0 < 5000, `${String(performance.now() - t0)} ms`)
 })
 
 test('run as the hook, it blocks with exit 2 and says what to use; other input passes', () => {

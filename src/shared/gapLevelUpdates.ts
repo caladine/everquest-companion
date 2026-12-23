@@ -22,9 +22,9 @@
 import type { GapDomain, GapRow } from './gaps'
 import { pagesByMob } from './gapMobPage'
 import { gapMobKey } from './gapMemo'
-import { levelText, parseLevel } from './gapLevels'
+import { levelText, parseLevel, type LevelSay } from './gapLevels'
 import { zoneKey } from './zones'
-import { locUpdateRows, namedOrRareNpc, pageFor, type NpcPage } from './gapLocUpdates'
+import { locUpdateRows, namedNpc, namedOrRareNpc, pageFor, type NpcPage } from './gapLocUpdates'
 import type { MobCon } from './zoneTallies'
 import type { DropsFromUpdate } from './gapDropsFromUpdates'
 
@@ -79,7 +79,7 @@ interface ZoneCons {
   n: number
   rare: boolean
   /** The untiered zone's cons alone: a Refined or Awakened tier's mobs run a level or two apart, which contradicts nothing. */
-  plain?: { min: number; max: number; n: number }
+  plain?: { zone: string; min: number; max: number; n: number }
 }
 
 /**
@@ -94,7 +94,7 @@ const TIERED = /\([a-z]+\)\s*$/i
 type Plain = NonNullable<ZoneCons['plain']>
 const joinPlain = (had: Plain | undefined, c: MobCon): Plain | undefined => {
   if (TIERED.test(c.zone)) return had
-  return had === undefined ? { min: c.min, max: c.max, n: c.n } : { min: Math.min(had.min, c.min), max: Math.max(had.max, c.max), n: had.n + c.n }
+  return had === undefined ? { zone: c.zone, min: c.min, max: c.max, n: c.n } : { zone: had.zone, min: Math.min(had.min, c.min), max: Math.max(had.max, c.max), n: had.n + c.n }
 }
 
 /** The cons by (name, zone), tiers folded (zoneKey), an Adaptive tier's left out. */
@@ -150,7 +150,19 @@ function contradiction(p: PageCons): LevelUpdate | undefined {
   if (plain === undefined || page === undefined || plain.n < CONTRADICT_MIN_CONS) return undefined
   if (generic && p.page.zones?.length !== 1) return undefined
   if (Math.max(page.min - plain.min, plain.max - page.max) < CONTRADICT_LEVELS) return undefined
-  return { page: p.page.page, zone: p.cons.zone, ...plain, generic, stated: p.page.level ?? '' }
+  return { page: p.page.page, ...plain, generic, stated: p.page.level ?? '' }
+}
+
+/**
+ * What a row's cons may do to a level its live page states: what its own verdict says, or, on an ordinary Mobs or
+ * Merchants row, replace it for a NAMED NPC conned `CONTRADICT_MIN_CONS` times outside any tier (its cons do not say
+ * which tier each was in). A common mob's ordinary row says nothing: its cons are from every zone it was met in.
+ */
+export function levelSay(row: Pick<GapRow, 'name' | 'details' | 'levelUpdate'>): LevelSay | undefined {
+  if (row.levelUpdate !== undefined) return row.levelUpdate.stated === undefined ? undefined : row.levelUpdate.generic ? 'widen' : 'replace'
+  const n = (row.details.cons?.entries ?? []).reduce((sum, e) => sum + e.n, 0)
+  const tiered = (row.details.zones?.entries ?? []).some((z) => TIERED.test(z.name))
+  return namedNpc(row.name) && n >= CONTRADICT_MIN_CONS && !tiered ? 'replace' : undefined
 }
 
 /** The level the page lacks or gets wrong, from the cons; undefined when the page states one or a generic mob has too few cons. */

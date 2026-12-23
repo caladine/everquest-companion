@@ -7,12 +7,15 @@
 // so cons far from the page's level replace it; a level next to it widens it. A level written any other way than
 // `12` or `8-12` (`~12`, `12?`, two zones' ranges) is somebody's careful wording: nothing is offered against it.
 
-import { namedNpc } from './gapLocUpdates'
-
 export interface LevelRange {
   min: number
   max: number
 }
+
+/** How far the player's cons go against a stated level (gapLevelUpdates.ts `levelSay`): one creature conned often
+ *  enough replaces it, a common mob only widens it. Never read off the page's own name: the wiki writes common mobs
+ *  in capitals with no article (`Scourgetail Scorpion`), which looks named (review, 2026-12-23). */
+export type LevelSay = 'replace' | 'widen'
 
 /** `12`, `8-12`, `8 - 12`, `8 ~ 12`; undefined for anything else. */
 export function parseLevel(text: string): LevelRange | undefined {
@@ -34,11 +37,11 @@ export function correctedLevel(page: LevelRange, mine: LevelRange, named: boolea
   return { min: Math.min(page.min, mine.min), max: Math.max(page.max, mine.max) }
 }
 
-/** The draft's level against the page's: `offer` is what to put there, absent when the page already covers it; undefined when either is worded in a way that cannot be compared. */
-export function levelOffer(page: string, mine: string, name: string): { offer?: string } | undefined {
+/** The draft's level against the page's: `offer` is what to put there, absent when the page already covers it; undefined when either is worded in a way that cannot be compared. Widened unless told to replace. */
+export function levelOffer(page: string, mine: string, say: LevelSay | undefined): { offer?: string } | undefined {
   const theirs = parseLevel(page)
   const ours = parseLevel(mine)
   if (theirs === undefined || ours === undefined) return undefined
-  const better = correctedLevel(theirs, ours, namedNpc(name))
+  const better = correctedLevel(theirs, ours, say === 'replace')
   return better === undefined ? {} : { offer: levelText(better) }
 }

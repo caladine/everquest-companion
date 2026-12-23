@@ -17,7 +17,7 @@ import { shootWindow } from './windowShot.mjs'
 
 const id = (s: string): string => `[data-testid="${s}"]`
 /** An invented mob: the app's own data has no page for it, the pretend wiki does. */
-const MOB = 'a testing wayfarer'
+const MOB = 'Testing Wayfarer'
 const CON = `${MOB} regards you as an ally -- You could probably win this fight. (Lvl: 12)`
 const page = (level: string): string => `{{Namedmobpage\n\n| name              = ${MOB}\n| race              = Human\n| level             = ${level}\n\n| zone              = [[Toxxulia Forest]]\n\n| description = Its own words.\n\n}}\n`
 
@@ -41,7 +41,7 @@ async function pretend(app: ElectronApplication, level: string): Promise<boolean
       void clipboard.writeText('probe')
       return g.liveClip === 'probe'
     },
-    { title: 'A testing wayfarer', text: page(level) }
+    { title: MOB, text: page(level) }
   )
 }
 const clip = (app: ElectronApplication): Promise<string> => app.evaluate(() => (globalThis as { liveClip?: string }).liveClip ?? '')
@@ -72,7 +72,7 @@ async function onPage(level: string, step: (app: ElectronApplication, page: Page
     try {
       await waitHydrated(win)
       if (!check(`(${level}) the wiki and the clipboard are pretend`, await pretend(run.app, level))) return
-      log.append('You have entered Toxxulia Forest.', CON, CON)
+      log.append('You have entered Toxxulia Forest.', CON, CON, CON)
       await copyMob(win)
       await step(run.app, win)
       if (failures.length > 0) await dumpArtifacts(win, 'gaps-copy-differs')
@@ -97,9 +97,9 @@ async function main(): Promise<void> {
     onPage('30 - 32', async (app, win) => {
       check("a stated level stays the wiki's", (await levelNow(app, '30 - 32')) === '30 - 32')
       const row = await textOf(win, id('mob-copy-differ'))
-      check('both values are shown', row.includes('Wiki: 30 - 32') && row.includes('Yours: 12, so the page would say 12-32'), row)
+      check('both values are shown', row.includes('Wiki: 30 - 32') && row.includes('Yours: 12'), row)
       await win.click(id('mob-copy-use'))
-      check('"Use yours" copies the page again, a common mob\'s range widened', (await levelNow(app, '12-32')) === '12-32')
+      check('"Use yours" copies the page again, a named one\'s level replaced', (await levelNow(app, '12')) === '12')
       check('…and only that field moved', (await clip(app)).includes('Its own words.') && (await textOf(win, id('mob-copy-lead'))).includes('Changed to yours: level'))
       await shootWindow(app, win, 'copy-differs')
       await win.click(id('mob-copy-use'))

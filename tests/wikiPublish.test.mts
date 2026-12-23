@@ -48,7 +48,7 @@ test("A MOB PAGE UPDATE FILLS ONLY EMPTY FIELDS and keeps the page's other text 
   assert.match(plan.summary, /Filled empty fields \(level\)/)
   const full = MOB_PAGE.replace('| level = ', '| level = 3 - 7')
   assert.match(String((planPublish(page(full), MOB_DRAFT, 'mob') as { reason: string }).reason), /Nothing to add/)
-  assert.match(String((planPublish(page(MOB_PAGE.replace('| level = ', '| level = 20')), MOB_DRAFT, 'mob') as { reason: string }).reason), /something else for level\. Use Copy/)
+  assert.match(String((planPublish(page(MOB_PAGE.replace('| level = ', '| level = 20')), MOB_DRAFT, 'mob') as { reason: string }).reason), /another level for it\. Use Copy/)
 })
 
 test('THE DIFF shows changed lines with three lines of context and folds the rest', () => {

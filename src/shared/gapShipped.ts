@@ -7,6 +7,7 @@
 
 import { draftDropsLines, foldedTitle, newBlocks, type DropsLine } from './gapDropsFromMerge'
 import { levelOffer } from './gapLevels'
+import type { LevelSay } from './gapLevels'
 import { fieldSection, isUnfilled, templateFieldSpans } from './gapPageMerge'
 import type { MobEntry } from './mobTypes'
 import type { WikiReadMiss } from './wikiKey'
@@ -104,7 +105,7 @@ function placeStated(out: ShippedMobCopy, piece: ShippedPiece, page: string, lev
 }
 
 /** The draft's fields against the page's record: the list lines it did not name, what it states otherwise, and what the data cannot say. */
-export function shippedMobCopy(mob: MobEntry | undefined, draft: string): ShippedMobCopy {
+export function shippedMobCopy(mob: MobEntry | undefined, draft: string, say?: LevelSay): ShippedMobCopy {
   const out: ShippedMobCopy = { lacks: [], stated: [], unknown: [] }
   for (const s of templateFieldSpans(draft)) {
     const piece = { field: s.field, value: draft.slice(s.start, s.end).trim() }
@@ -118,7 +119,7 @@ export function shippedMobCopy(mob: MobEntry | undefined, draft: string): Shippe
       const page = one(mob)
       if (page === '') out.unknown.push(piece)
       else if (isUnfilled(page)) out.lacks.push(piece) // a `?`: the page was read, and nobody had filled it
-      else if (bare(page) !== bare(piece.value)) placeStated(out, piece, page, key === 'level' ? levelOffer(page, piece.value, mob.name) : undefined)
+      else if (bare(page) !== bare(piece.value)) placeStated(out, piece, page, key === 'level' ? levelOffer(page, piece.value, say) : undefined)
     }
   }
   return out

@@ -2,14 +2,14 @@
 // (owner, 2026-11-10: "click copy ... give me the updated full wiki to just copy/paste into place";
 // "I don't want to be doing surgery on the page if I don't have to"). The live page is kept word
 // for word; only a template field that is EMPTY on it, or holds only a `?`, takes the draft's value. A
-// one-line field that states something else is the player's call, field by field (`use`; owner, 2026-12-23:
+// level the log contradicts is the player's call (`use`; owner, 2026-12-23:
 // "if we have new verifiable data that contradicts the wiki even an empty field may need an update"):
 // one player's log can be partial, so it is never replaced unasked. A field the page
 // already fills, and `description` (the page's own words) always, are left alone and handed back
 // as "paste by hand" sections, so the player sees why. Nothing outside the template (the era tag,
 // the categories, free text) is touched. Pure, so the rule is tested apart from the wiki.
 
-import { levelOffer } from './gapLevels'
+import { levelOffer, type LevelSay } from './gapLevels'
 import type { KeyMiss } from './gapShipped'
 
 /** A mob's live page on a Copy click (main/mobLookup.ts `readMobPage`): its text to fill, no page, the wiki out of
@@ -24,7 +24,7 @@ export interface PageMerge {
   filled: string[]
   /** Draft fields with content the page did not take, each with the draft's value and the reason. */
   leftover: PageLeftover[]
-  /** One-line fields that state something else than the draft, the page's value beside it; `used` when the player took the draft's. */
+  /** Fields the log contradicts (today only `level`), the page's value beside it; `used` when the player took the draft's. */
   differs: PageDiffer[]
   /** The names of the `differs` fields that took the draft's value. */
   used: string[]
@@ -110,14 +110,15 @@ export function templateFieldSpans(text: string): FieldSpan[] {
   return spans
 }
 
-/** Fields where the player's value stands beside the page's, not against it: another spawn point, another zone. */
-const ADDS_UP = new Set(['location', 'zone'])
-
-/** A filled one-line field against the draft's: what to offer, `fits` when the page already covers it, undefined when it is no plain choice. */
-function differOf(field: string, page: string, mine: string, name: string): Omit<PageDiffer, 'used'> | 'fits' | undefined {
-  if (ADDS_UP.has(field.toLowerCase()) || mine.includes('\n') || page.includes('\n')) return undefined
-  if (field.toLowerCase() !== 'level') return { field, page, value: mine }
-  const level = levelOffer(page, mine, name)
+/**
+ * A filled field against the draft's: what the page would say, `fits` when it already covers it, undefined when the two
+ * cannot be compared. Only `level` can be: the log contradicts no other field. A picture's file name is the app's own
+ * guess, and a special, a zone or a point the player met stands beside the page's, not against it.
+ */
+function differOf(field: string, page: string, mine: string, say: LevelSay | undefined): Omit<PageDiffer, 'used'> | 'fits' | undefined {
+  if (page === mine) return 'fits'
+  if (field.toLowerCase() !== 'level') return undefined
+  const level = levelOffer(page, mine, say)
   if (level === undefined) return undefined
   if (level.offer === undefined) return 'fits'
   return { field, page, value: level.offer, ...(level.offer === mine ? {} : { mine }) }
@@ -127,42 +128,37 @@ function differOf(field: string, page: string, mine: string, name: string): Omit
  * The live page with the draft's values in its EMPTY fields, the rest of it as it was. `filled`
  * names the fields taken; `leftover` the draft's other content, with why: the page has content
  * there (`has content`), the page has no such field (`no field`), or it is the page's own words
- * (`own words`: description). A one-line field that says something else is in `differs`, and takes the
- * draft's value only when `use` names it. Publish names none.
+ * (`own words`: description). A level the log contradicts is in `differs`, and takes the player's only when
+ * `use` names it; without the evidence for that (`say`) it is a leftover, at most the page's range widened.
+ * Publish passes neither.
  */
-export function mergeMobPage(live: string, draft: string, use: ReadonlySet<string> = new Set()): PageMerge {
-  const draftSpans = templateFieldSpans(draft)
+export function mergeMobPage(live: string, draft: string, use: ReadonlySet<string> = new Set(), say?: LevelSay): PageMerge {
+  const wanted = templateFieldSpans(draft).map((d) => ({ ...d, value: draft.slice(d.start, d.end).trim() })).filter((d) => d.value !== '')
   const liveSpans = new Map(templateFieldSpans(live).map((s) => [s.field.toLowerCase(), s]))
   const filled: string[] = []
   const leftover: PageLeftover[] = []
   const differs: PageMerge['differs'] = []
   const used: string[] = []
-  const nameSpan = liveSpans.get('name')
-  const name = nameSpan === undefined ? '' : live.slice(nameSpan.start, nameSpan.end).trim()
   // Replaced from the end, so earlier spans keep their offsets.
   const edits: { start: number; end: number; raw: string }[] = []
-  for (const d of draftSpans) {
-    const value = draft.slice(d.start, d.end).trim()
-    if (value === '') continue
+  for (const d of wanted) {
+    const value = d.value
     const key = d.field.toLowerCase()
-    const on = liveSpans.get(key)
-    if (OWN_WORDS.has(key)) {
-      leftover.push({ field: d.field, value, why: 'own words' })
-      continue
-    }
+    const on = OWN_WORDS.has(key) ? undefined : liveSpans.get(key)
     if (on === undefined) {
-      leftover.push({ field: d.field, value, why: 'no field' })
+      leftover.push({ field: d.field, value, why: OWN_WORDS.has(key) ? 'own words' : 'no field' })
       continue
     }
     const theirs = live.slice(on.start, on.end).trim()
     const fill = (as = value): void => void edits.push({ start: on.start, end: on.end, raw: draft.slice(d.start, d.end).replace(value, () => as) })
-    const differ = theirs === value ? 'fits' : differOf(on.field, theirs, value, name)
     if (isUnfilled(theirs)) {
       filled.push(on.field)
       fill()
-    } else if (differ === 'fits') {
       continue
-    } else if (differ !== undefined) {
+    }
+    const differ = differOf(on.field, theirs, value, say)
+    if (differ === 'fits') continue
+    if (differ !== undefined && say !== undefined) {
       const taken = use.has(on.field)
       differs.push({ ...differ, used: taken })
       if (taken) {
@@ -170,7 +166,7 @@ export function mergeMobPage(live: string, draft: string, use: ReadonlySet<strin
         fill(differ.value)
       }
     } else {
-      leftover.push({ field: d.field, value, why: 'has content' })
+      leftover.push({ field: d.field, value: differ === undefined ? value : differ.value, why: 'has content' })
     }
   }
   let text = live

@@ -5,6 +5,7 @@
 import type { JSX } from 'react'
 import { Stack, Typography } from '@mui/material'
 import { pieceText, shippedMobCopy, type KeyMiss, type ShippedMobCopy } from '@shared/gapShipped'
+import type { LevelSay } from '@shared/gapLevels'
 import { PasteByHand, type HandPiece } from './PasteByHand'
 import { shippedDay, type ShippedRead } from './shippedRead'
 import { WikiKeyLine } from './WikiKeyLine'
@@ -15,11 +16,11 @@ export type ShippedMob =
   | { kind: 'lacks'; title: string; miss: KeyMiss; copy: ShippedMobCopy; held: boolean; day: string }
   | { kind: 'unread'; title: string; miss: KeyMiss; text: string }
 
-export function shippedMobOf(read: ShippedRead, title: string, draft: string): ShippedMob {
+export function shippedMobOf(read: ShippedRead, title: string, draft: string, say: LevelSay | undefined): ShippedMob {
   const { miss, shipped } = read
   if (shipped === null) return { kind: 'unread', title, miss, text: draft }
   if (shipped.page === undefined) return { kind: 'unlisted', title, miss, text: draft, day: shippedDay(shipped.titlesAt) }
-  return { kind: 'lacks', title: shipped.page, miss, copy: shippedMobCopy(shipped.mob, draft), held: shipped.mob !== undefined, day: shippedDay(shipped.mob === undefined ? shipped.titlesAt : shipped.dataAt) }
+  return { kind: 'lacks', title: shipped.page, miss, copy: shippedMobCopy(shipped.mob, draft, say), held: shipped.mob !== undefined, day: shippedDay(shipped.mob === undefined ? shipped.titlesAt : shipped.dataAt) }
 }
 
 /** What goes on the clipboard; undefined when the data shows nothing to add. */

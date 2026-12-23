@@ -11,6 +11,8 @@ import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from '@mui/material'
 import type { GapRow } from '@shared/gaps'
 import { fieldSection, mergeMobPage, type MobPageRead, type PageMerge } from '@shared/gapPageMerge'
+import { levelSay } from '@shared/gapLevelUpdates'
+import type { LevelSay } from '@shared/gapLevels'
 import { wikiCreateUrl, wikiEditUrl } from '@shared/gapUrls'
 import { hasMobTemplate } from '@shared/wikiTemplates'
 import { copyText } from '../../lib/clipboard'
@@ -61,17 +63,17 @@ const clock = (at: number): string => new Date(at).toLocaleTimeString([], { hour
 
 const NONE: ReadonlySet<string> = new Set()
 
-function copyOf(read: MobRead, title: string, draft: string, use: ReadonlySet<string>): MobCopy | undefined {
+function copyOf(read: MobRead, title: string, draft: string, { use, say }: { use: ReadonlySet<string>; say: LevelSay | undefined }): MobCopy | undefined {
   if (read.state === 'reading') return undefined
   if (read.state === 'shipped') {
-    const mob = shippedMobOf(read, title, draft)
+    const mob = shippedMobOf(read, title, draft, say)
     return { kind: 'shipped', title: mob.title, mob }
   }
   const page = read.page
   if ('offline' in page) return { kind: 'offline', title, text: draft }
   if (!page.found) return { kind: 'draft', title, text: draft, at: page.at }
   if (!hasMobTemplate(page.wikitext)) return { kind: 'freeText', title: page.title, text: draft }
-  return { kind: 'merged', title: page.title, merge: mergeMobPage(page.wikitext, draft, use), at: page.at }
+  return { kind: 'merged', title: page.title, merge: mergeMobPage(page.wikitext, draft, use, say), at: page.at }
 }
 
 /** What goes on the clipboard; undefined when there is nothing to add. */
@@ -137,7 +139,8 @@ export function MobCopyDialog({ row, read, title, draft, onClose }: { row: GapRo
   useEffect(() => {
     draftRef.current = draft
   })
-  const copy = useMemo(() => copyOf(read, title, draftRef.current(), use), [read, title, use])
+  const say = levelSay(row)
+  const copy = useMemo(() => copyOf(read, title, draftRef.current(), { use, say }), [read, title, use, say])
   // The click's promise: the text is on the clipboard as soon as the read answers.
   const text = useMemo(() => (copy === undefined ? undefined : clipboardText(copy)), [copy])
   useEffect(() => {

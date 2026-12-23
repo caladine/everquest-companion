@@ -5,14 +5,15 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CONTRADICT_MIN_CONS, GENERIC_MIN_CONS, npcPageRows } from '../src/shared/gapLevelUpdates'
+import { CONTRADICT_MIN_CONS, GENERIC_MIN_CONS, levelSay, npcPageRows } from '../src/shared/gapLevelUpdates'
 import { levelOffer } from '../src/shared/gapLevels'
 import { deriveGaps } from '../src/shared/gapDerive'
 import { gapJob } from '../src/shared/gapJob'
 import { updateWhy } from '../src/shared/gapUpdateWhy'
-import { gapActions, type GapsSnap } from '../src/shared/gaps'
+import { gapActions, type GapRow, type GapsSnap } from '../src/shared/gaps'
 import { stillNeeded, wikiPageText } from '../src/shared/wikiPage'
 import { mergeMobPage } from '../src/shared/gapPageMerge'
+import { shippedMobCopy } from '../src/shared/gapShipped'
 import { joinMobCons, type MobCon } from '../src/shared/zoneTallies'
 import { mergeGaps } from '../src/shared/logArchive/mergeGaps'
 import type { MobEntry } from '../src/shared/mobTypes'
@@ -139,15 +140,40 @@ test('A STATED LEVEL THE CONS CONTRADICT IS CALLED OUT: A NAMED NPC FROM SEVERAL
   assert.ok(updateWhy(larry)[0].includes('says level 30 - 32') && updateWhy(larry)[0].includes('say 12'))
 })
 
+test("A COMMON MOB WHOSE PAGE IS TITLED LIKE A NAME IS STILL ONLY WIDENED, AND THE ROW NAMES THE UNTIERED ZONE", () => {
+  const pages = [{ page: 'A scourgetail scorpion', name: 'Scourgetail Scorpion', zones: ['Rivervale'], level: '14' }] as unknown as MobEntry[]
+  const cons = [con('a scourgetail scorpion', 'Rivervale 4 (Refined)', 40, { n: 5 }), con('a scourgetail scorpion', 'Rivervale', [17, 18], { n: 3 })]
+  const [row] = npcPageRows([], cons, pages, () => false)
+  assert.equal(row.levelUpdate?.zone, 'Rivervale')
+  assert.equal(levelSay(row), 'widen')
+  const live = '{{Namedmobpage\n| name              = Scourgetail Scorpion\n| level             = 14\n}}'
+  const draft = live.replace('= 14', '= 17-18')
+  assert.match(mergeMobPage(live, draft, new Set(['level']), levelSay(row)).text, /= 14-18\n/)
+  assert.deepEqual(shippedMobCopy(pages[0], draft, levelSay(row)).stated.map((s) => s.value), ['14-18'])
+})
+
+test('AN ORDINARY ROW OFFERS A LEVEL ONLY FOR A NAMED NPC, FROM SEVERAL CONS, OUTSIDE ANY TIER', () => {
+  const row = (name: string, n: number, zone = 'Rivervale'): GapRow =>
+    ({ name, details: { samples: [], cons: { entries: [{ name: 'L55 indifferent', n }], distinct: 1 }, zones: { entries: [{ name: zone, n }], distinct: 1 } } }) as unknown as GapRow
+  assert.equal(levelSay(row('Leveled Larry', 3)), 'replace')
+  assert.equal(levelSay(row('Leveled Larry', 2)), undefined)
+  assert.equal(levelSay(row('Leveled Larry', 3, 'Rivervale 4 (Adaptive)')), undefined)
+  assert.equal(levelSay(row('a skeleton', 50)), undefined)
+  const live = '{{Namedmobpage\n| name              = Leveled Larry\n| level             = 30\n}}'
+  const weak = mergeMobPage(live, live.replace('30', '55'), new Set(['level']))
+  assert.equal(weak.text, live)
+  assert.deepEqual([weak.differs, weak.leftover], [[], [{ field: 'level', value: '30-55', why: 'has content' }]])
+})
+
 test("COPY'S OFFER FOR A LEVEL: WIDENED FOR A COMMON MOB, THE PLAYER'S FOR A NAMED ONE FAR OFF, NOTHING WHEN IT FITS", () => {
-  assert.deepEqual(levelOffer('1 - 20', '8-10', 'a skeleton'), {})
-  assert.deepEqual(levelOffer('8-12', '14', 'a skeleton'), { offer: '8-14' })
-  assert.deepEqual(levelOffer('30-32', '12', 'Leveled Larry'), { offer: '12' })
-  assert.deepEqual(levelOffer('30-32', '33', 'Leveled Larry'), { offer: '30-33' })
-  assert.equal(levelOffer('8 (Befallen), 12-14 (Unrest)', '20', 'a skeleton'), undefined)
+  assert.deepEqual(levelOffer('1 - 20', '8-10', 'widen'), {})
+  assert.deepEqual(levelOffer('8-12', '14', 'widen'), { offer: '8-14' })
+  assert.deepEqual(levelOffer('30-32', '12', 'replace'), { offer: '12' })
+  assert.deepEqual(levelOffer('30-32', '33', 'replace'), { offer: '30-33' })
+  assert.equal(levelOffer('8 (Befallen), 12-14 (Unrest)', '20', 'widen'), undefined)
   const live = '{{Namedmobpage\n| name              = a skeleton\n| level             = 8-12\n}}'
   const draft = live.replace('8-12', '14')
-  assert.deepEqual(mergeMobPage(live, draft).differs, [{ field: 'level', page: '8-12', value: '8-14', mine: '14', used: false }])
-  assert.equal(mergeMobPage(live, draft, new Set(['level'])).text, live.replace('8-12', '8-14'))
+  assert.deepEqual(mergeMobPage(live, draft, new Set(), 'widen').differs, [{ field: 'level', page: '8-12', value: '8-14', mine: '14', used: false }])
+  assert.equal(mergeMobPage(live, draft, new Set(['level']), 'widen').text, live.replace('8-12', '8-14'))
   assert.deepEqual(mergeMobPage(live, live.replace('8-12', '9-10')), { text: live, filled: [], leftover: [], differs: [], used: [] })
 })

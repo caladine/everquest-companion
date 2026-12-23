@@ -8,7 +8,7 @@
  *
  * The newest archived game log over 1 MB (Logs/companion-archive), unpacked into a throwaway install, for real rows; a throwaway userData; a hidden window; the clipboard replaced, so the
  * owner's is untouched. The same Copy clicks without a key, with one, and Test with a wrong one. What the app
- * itself logged (wiki-requests.jsonl) goes into the repo's ledger as one line. Pictures: EQ_LIVE_SHOTS.
+ * itself logged (wiki-requests.jsonl) goes into the repo's ledger as one line. Pictures: a wiki-key-live folder in EQ_LIVE_SHOTS.
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -23,7 +23,8 @@ import { exitUnlessRealInstall, realEqRoot } from './logFixture.mjs'
 import { shootWindow } from './windowShot.mjs'
 
 const LIVE = process.argv.includes('--live')
-const OUT = process.env.EQ_LIVE_SHOTS || join(ROOT, 'tests', 'e2e', 'artifacts', 'wiki-key-live')
+/** A folder of its own, emptied each run; never the folder EQ_LIVE_SHOTS names. */
+const OUT = join(process.env.EQ_LIVE_SHOTS || join(ROOT, 'tests', 'e2e', 'artifacts'), 'wiki-key-live')
 const MOB_PAGE = 'Lord Nagafen'
 const id = (s: string): string => `[data-testid="${s}"]`
 const flat = (s: string): string => s.replace(/\s+/g, ' ').trim()
