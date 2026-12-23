@@ -4,7 +4,7 @@
     "haiku",
     "sonnet"
   ],
-  "note": "Ice Giants and the patriarch are kills; the book given to Tenal is Redblade's Legacy (prose); Option 2 is optional. Split/recombine steps left out: the walkthrough's copy was struck through 2026-12-23 (line 389-391), newer than the Notes under the Checklist.",
+  "note": "Ice Giants and the patriarch are kills; the book given to Tenal is Redblade's Legacy (prose); Option 2 is optional. The split and rejoin combines stay: the Checklist's two Notes and the Short Walkthrough state them; the 2026-12-23 strike (lines 389-391) took out a repeat in the long walkthrough and states nothing against them.",
   "override": {
     "handIns": [
       {
@@ -519,6 +519,48 @@
           "Jagged Blade of War"
         ],
         "text": "Combine both hilts and both blades in Red Scabbard to receive the Jagged Blade of War."
+      },
+      {
+        "id": "f1689e59",
+        "kind": "craft",
+        "needs": [
+          {
+            "item": "Jagged Blade of War"
+          },
+          {
+            "item": "Red Scabbard"
+          }
+        ],
+        "optional": true,
+        "order": 28,
+        "part": "Jagged Blade of War/Blades of Strategy and Tactics",
+        "receives": [
+          "Blade of Strategy",
+          "Blade of Tactics"
+        ],
+        "text": "Combine Jagged Blade of War in Red Scabbard to receive Blade of Strategy and Blade of Tactics"
+      },
+      {
+        "id": "a4c1efd6",
+        "kind": "craft",
+        "needs": [
+          {
+            "item": "Blade of Strategy"
+          },
+          {
+            "item": "Blade of Tactics"
+          },
+          {
+            "item": "Red Scabbard"
+          }
+        ],
+        "optional": true,
+        "order": 29,
+        "part": "Jagged Blade of War/Blades of Strategy and Tactics",
+        "receives": [
+          "Jagged Blade of War"
+        ],
+        "text": "Combine Blade of Strategy and Blade of Tactics in Red Scabbard to receive Jagged Blade of War"
       }
     ]
   },
@@ -1046,17 +1088,13 @@
     "steps: step \"Kill Ice Giants and Loot Block of Permafrost in Pe\": kind kill against the rules' loot"
   ],
   "rulesHash": "fc2e665fd755",
-  "signals": [
-    "pageChanged"
-  ],
   "validation": {
     "ok": true,
     "unmatched": [],
     "unresolved": [
-      "npc \"Ice Giants\": not in our data",
-      "note \"Option 2: sold by various merchants across Norrath\": not the page's words (sold), dropped"
+      "npc \"Ice Giants\": not in our data"
     ]
   },
   "verdict": "override",
-  "wikiFix": "Checklist: change 'Give book to [[Tenal Redblade]]' to 'Give [[Redblade's Legacy]] to [[Tenal Redblade]]'; strike or remove the two combine Notes under the Checklist and line 'Combining the Jagged Blade of War...' in Short Walkthrough if splitting is not possible."
+  "wikiFix": "Checklist: change 'Give book to [[Tenal Redblade]]' to 'Give [[Redblade's Legacy]] to [[Tenal Redblade]]'. If the Jagged Blade of War can no longer be split, strike the two combine Notes under the Checklist and the line in the Short Walkthrough too."
 }
