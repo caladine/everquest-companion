@@ -1943,7 +1943,6 @@
 "Weaponsmith Ko`Zirr": {"zones":["Lake of Ill Omen"],"level":"45","loc":{"y":-2058,"x":4704},"class":"Shadow Knight"},
 "Webclaw Murkwave": {"zones":["Lake Rathetear"],"level":"25","loc":{"y":2508,"x":923,"z":-190},"class":"Wizard","factions":["Riptide Goblins","Emerald Warriors","Gem Choppers","Storm Guard"]},
 "Wela Muselender": {"zones":["Northern Felwithe"],"level":"40","loc":{"y":102,"x":-343},"class":"Merchant"},
-"Welgaz": {"zones":["Warsliks Woods"],"level":"61","loc":{"y":-970,"x":-1490},"factions":["Scaled Mystics"]},
 "Weligon Steelherder": {"zones":["Erudin"],"level":"70","loc":{"y":-1041,"x":-395,"z":51},"class":"GM Paladin","factions":["Deepwater Knights","High Council of Erudin","Heretics"]},
 "Welno Tanboots": {"zones":["Ak'Anon"],"level":"61","loc":{"y":1240,"x":-598},"class":"GM Rogue"},
 "Weltria Ostriss": {"zones":["Erudin"],"level":"35","loc":{"y":-1111,"x":-242},"class":"Merchant","factions":["Merchants of Erudin"]},
