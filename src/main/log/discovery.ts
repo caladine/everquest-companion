@@ -25,7 +25,7 @@
 // heuristics score on — discovery is what a friend's Defender/Norton sees this app do
 // FIRST. See the block comments on `registryInstallCandidates` and `fixedDrives`.
 
-import { existsSync, readdirSync, statSync } from 'fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
 import { characterLogNames } from './characterLogs'
@@ -626,6 +626,15 @@ function listDirs(dir: string): string[] {
   }
 }
 
+/** A small text file's contents (Steam's library list); null when it is missing or unreadable. */
+function readText(path: string): string | null {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return null
+  }
+}
+
 /**
  * The candidate game roots inside the Wine prefixes of this machine (Wine, Proton, Lutris, Bottles,
  * Heroic; CrossOver and Whisky on a Mac), for discovery's `extraCandidates` off Windows. [] on
@@ -634,7 +643,7 @@ function listDirs(dir: string): string[] {
 export function winePrefixGameRoots(): string[] {
   if (process.platform === 'win32') return []
   return winePrefixCandidates(
-    { home: homedir(), platform: process.platform, env: process.env, listDirs },
+    { home: homedir(), platform: process.platform, env: process.env, listDirs, readText },
     DAYBREAK_SUBPATHS
   )
 }

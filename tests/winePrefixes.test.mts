@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   prefixSubpath,
+  steamLibraryPaths,
   winePrefixCandidates,
   winePrefixRoots,
   type WinePrefixProbes
@@ -17,7 +18,7 @@ const GAME = 'drive_c/users/Public/Daybreak Game Company/Installed Games/EverQue
 /** Probes over a fake tree: `dirs` are the folders that exist (every parent implied). */
 function fakeTree(
   dirs: string[],
-  opts: { platform?: NodeJS.Platform; env?: Record<string, string> } = {}
+  opts: { platform?: NodeJS.Platform; env?: Record<string, string>; files?: Record<string, string> } = {}
 ): WinePrefixProbes {
   const all = new Set<string>()
   for (const dir of dirs) {
@@ -28,6 +29,7 @@ function fakeTree(
     home: HOME,
     platform: opts.platform ?? 'linux',
     env: opts.env ?? {},
+    readText: (path) => opts.files?.[path] ?? null,
     listDirs: (dir) =>
       [...all]
         .filter((path) => path.startsWith(`${dir}/`) && !path.slice(dir.length + 1).includes('/'))
@@ -117,4 +119,35 @@ test('a Mac looks in CrossOver`s and Whisky`s bottles, not the Linux folders', (
   assert.equal(discover(fakeTree([whisky], { platform: 'darwin' }), whisky), whisky)
   const linuxOnly = `${HOME}/.local/share/bottles/bottles/EQL/${GAME}`
   assert.equal(discover(fakeTree([linuxOnly], { platform: 'darwin' }), linuxOnly), null)
+})
+
+const LIBRARIES = `"libraryfolders"
+{
+	"0"
+	{
+		"path"		"${HOME}/.local/share/Steam"
+		"apps"
+		{
+			"228980"		"411103520"
+		}
+	}
+	"1"
+	{
+		"path"		"/run/media/mmcblk0p1/My \\"Games\\""
+	}
+}`
+
+test('Steam`s library list: every path, escapes undone, app sizes left out; the older form too', () => {
+  assert.deepEqual(steamLibraryPaths(LIBRARIES), [`${HOME}/.local/share/Steam`, '/run/media/mmcblk0p1/My "Games"'])
+  assert.deepEqual(steamLibraryPaths('"LibraryFolders"\n{\n\t"1"\t\t"/mnt/games"\n}'), ['/mnt/games'])
+  assert.deepEqual(steamLibraryPaths('not a list'), [])
+})
+
+test('a game in a Steam library on another drive is found, from either copy of the list', () => {
+  const sd = '/run/media/mmcblk0p1/My "Games"/steamapps/compatdata/3912345678/pfx'
+  for (const dir of ['steamapps', 'config']) {
+    const files = { [`${HOME}/.local/share/Steam/${dir}/libraryfolders.vdf`]: LIBRARIES }
+    const probes = fakeTree([`${sd}/${GAME}`], { files })
+    assert.equal(discover(probes, `${sd}/${GAME}`), `${sd}/${GAME}`, dir)
+  }
 })

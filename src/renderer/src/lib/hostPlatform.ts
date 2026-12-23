@@ -15,3 +15,8 @@ export function hostPlatformOf(userAgent: string): HostPlatform {
 export function hostPlatform(): HostPlatform {
   return hostPlatformOf(typeof navigator === 'undefined' ? '' : navigator.userAgent)
 }
+
+/** The version as the app shows it: the Linux build says it is a beta. '' until the version is known. */
+export function versionLabel(version: string, platform: HostPlatform): string {
+  return version !== '' && platform === 'linux' ? `${version} Linux beta` : version
+}

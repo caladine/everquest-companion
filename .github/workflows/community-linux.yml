@@ -1,0 +1,113 @@
+# Add the LINUX BETA files to a community release that is already published. By hand only:
+#
+#   gh workflow run community-linux.yml --repo kaltinril/everquest-companion --ref main_community \
+#     -f tag=community-<version> [-f publish=true]
+#
+# IT CANNOT HOLD A WINDOWS RELEASE BACK. community-release.yml does not know this workflow; this one
+# starts from a tag whose Windows release is finished, and scripts/community/publish-linux.sh refuses
+# anything else. It only adds three new files (the AppImage, test-linux.yml, SHA256SUMS-linux.txt) and
+# a "Linux (beta)" section at the end of the notes; it never replaces a file and never moves Latest.
+# Without publish=true it builds, starts the app and stops. RELEASING.md, "The Linux beta".
+#
+# Least privilege: the build job, which runs the whole dependency tree, has a read-only token; the job
+# that can write runs no npm at all. The tag reaches scripts as an env var, never pasted into a `run:`.
+
+name: community-linux
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The published release, community-x.y.z'
+        required: true
+        type: string
+      publish:
+        description: 'Add the files to the release (off: build and test only)'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: community-linux
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  build:
+    name: Build and start the AppImage
+    # 22.04 for an older glibc floor, as xplat-ci.yml's packaging job.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: The tag is a community release
+        shell: bash
+        run: '[[ "$TAG" =~ ^community-[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "STOP: tag must be community-x.y.z" >&2; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7 (v7.1.0)
+        with:
+          node-version: 24
+      - name: The tag names this version
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [ "$TAG" = "community-$version" ] || { echo "STOP: $TAG holds version $version" >&2; exit 1; }
+      - run: npm ci
+      - run: npm run deps:electron
+      - name: Build the AppImage
+        run: |
+          npm run build
+          npm run build:engine
+          npx electron-builder --linux --publish never
+      - name: Start the packaged app
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb x11-utils
+          image=$(realpath release/*/*.AppImage)
+          dir=$(mktemp -d)
+          (cd "$dir" && "$image" --appimage-extract >/dev/null)
+          test ! -e "$dir/squashfs-root/resources/engine/engined.exe"
+          xvfb-run -a --server-args="-screen 0 1280x800x24" node --import tsx scripts/community/linux-smoke.mts "$dir/squashfs-root/AppRun"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7 (v7.0.2)
+        with:
+          name: linux-release-files
+          path: |
+            release/*/*.AppImage
+            release/*/test-linux.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Add the files to the release
+    needs: build
+    if: ${{ inputs.publish }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+          sparse-checkout: scripts/community/publish-linux.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8 (v8.0.2)
+        with:
+          name: linux-release-files
+          path: linux-files
+      - name: Check and add
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/community/publish-linux.sh --tag "$TAG" --dir linux-files --publish

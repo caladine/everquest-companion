@@ -186,7 +186,7 @@ jobs:
           retention-days: 14
 
   # The Linux AppImage (Linux and Mac plan, phase 1), built the way `npm run dist:linux` builds it,
-  # checked for its engine, and kept as a workflow artifact. Never a release asset: the release
+  # checked for its engine, started once, and kept as a workflow artifact. Never a release asset: the release
   # workflow does not read this one (tests/xplatCi.test.mts). Built on Ubuntu 22.04 so the AppImage
   # starts on distros with an older glibc than the newest runner's (the plan's section 4).
   package-linux:
@@ -245,6 +245,14 @@ jobs:
           test -x "$dir/squashfs-root/resources/engine/engined"
           test ! -e "$dir/squashfs-root/resources/engine/engined.exe"
           grep -n '^Exec=' "$dir"/squashfs-root/*.desktop
+          echo "SMOKE_APP=$dir/squashfs-root/AppRun" >> "$GITHUB_ENV"
+      # Started as a player's copy runs: the game folder inside a Wine prefix, the packaged engine, the
+      # overlays hiding with the game (scripts/community/linux-smoke.mts).
+      - name: Start the packaged app
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb x11-utils
+          xvfb-run -a --server-args="-screen 0 1280x800x24" node --import tsx scripts/community/linux-smoke.mts "$SMOKE_APP"
       - name: Keep the AppImage (workflow artifact, not a release)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7 (v7.0.2)
         with:

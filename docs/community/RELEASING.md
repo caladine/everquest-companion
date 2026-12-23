@@ -184,7 +184,7 @@ unpromoted. Deleting a release is the owner's call.
 runs the engine's `cargo test --workspace`, the release engine build, `npm run typecheck` and `npm
 test`; on `ubuntu-latest` also the e2e suite under Xvfb, the app run from its build (no package); and
 on `ubuntu-22.04` the Linux AppImage (phase 1), checked for its engine and kept as the workflow
-artifact `appimage-linux` (7 days; `gh run download <id> --repo kaltinril/everquest-companion -n
+artifact `appimage-linux` (since 2026-12-23 also started once, `linux-smoke.mts`; 7 days; `gh run download <id> --repo kaltinril/everquest-companion -n
 appimage-linux`). The AppImage is never a release asset. It runs on a push to `main_community` that
 touches `engine/`, `src/`, `tests/`, `protocol/`, `scripts/*.mts`, `.gitattributes`,
 `electron-builder.yml`, `build/`, the npm manifests or the workflow, and by hand (`gh workflow run xplat-ci.yml --repo
@@ -206,6 +206,25 @@ days). Compare the reds with the plan's list,
 red on that list is known; a red not on it is new (a portability slip in a recent merge, or one the
 list missed), and goes on the list or gets fixed. A fixed red comes off the list. The list is
 maintained by hand; it gates nothing.
+
+## The Linux beta
+
+`.github/workflows/community-linux.yml` adds the Linux files to a release that is already published
+(built 2026-12-23; not run yet). It is started by hand and nothing in the Windows release waits for
+it or knows it (`tests/xplatCi.test.mts` pins that), so a red here means that release has no Linux
+file and nothing else.
+
+1. Release Windows as always, to the end of "Verify the published release".
+2. `gh workflow run community-linux.yml --repo kaltinril/everquest-companion --ref main_community -f
+   tag=community-<version>` builds the AppImage from the tag and starts it
+   (`scripts/community/linux-smoke.mts`). With `-f publish=true`, on the owner's word, it also runs
+   `scripts/community/publish-linux.sh`: adds the AppImage, `test-linux.yml` (the Linux update feed)
+   and `SHA256SUMS-linux.txt`, and a "Linux (beta)" section at the end of the notes.
+3. Do it before the release is marked Latest: a Linux install asks Latest for `test-linux.yml`, and
+   until one is there it says "update check failed" and keeps the version it has.
+
+After step 2 a by-hand `verify-release.sh` on that tag stops at "exactly the five assets"; that check
+belongs before the Linux files. Players' page: [INSTALL-LINUX.md](../INSTALL-LINUX.md).
 
 ## Code signing
 

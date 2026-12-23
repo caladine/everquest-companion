@@ -9,6 +9,7 @@
 import { app, safeStorage } from 'electron'
 import { join } from 'node:path'
 import { loadState } from '../dropObs/state'
+import { secretsAvailable } from '../secretStore'
 import type { PublishMode, WikiPublishReply, WikiPublishStatus, WikiReviewReply, WikiSignInReply } from '../../shared/wikiPublish'
 import { createEditClient } from './client'
 import { createPublisher, type Credentials } from './publish'
@@ -17,7 +18,7 @@ const savedFile = (): string => join(app.getPath('userData'), 'wiki-observations
 
 async function credentials(): Promise<Credentials | null> {
   const s = loadState(savedFile())
-  if (s.username === '' || s.passwordEnc === '' || !(await safeStorage.isAsyncEncryptionAvailable())) return null
+  if (s.username === '' || s.passwordEnc === '' || !(await secretsAvailable())) return null
   try {
     return { username: s.username, password: (await safeStorage.decryptStringAsync(Buffer.from(s.passwordEnc, 'base64'))).result }
   } catch {

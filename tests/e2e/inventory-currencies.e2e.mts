@@ -21,6 +21,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ElectronApplication, Page } from 'playwright-core'
 import { buildIfStale, check, countOf, dumpArtifacts, failures, reportRun, settle } from './appHarness.mjs'
+import { checkDigits } from './shotDigits.mjs'
 import { mainWindow } from './appWindow.mjs'
 import { launchOnFixture } from './logFixture.mjs'
 
@@ -151,7 +152,7 @@ async function dropTheWindow(page: Page): Promise<void> {
   const zero = await rowOf(page, 'Mote of Infinitesimal Potential')
   check('…a mote the window shows as 1 is 1 now, not unknown', zero?.count === '1', JSON.stringify(zero))
   const meda = await rowOf(page, 'Wind Rune Meda')
-  check('…a rune it shows reads the window (11), the ledger after the read on top', meda?.count === '11' && meda.text.includes('Screen read'), JSON.stringify(meda))
+  checkDigits('…a rune it shows reads the window (11), the ledger after the read on top', meda?.count === '11' && meda.text.includes('Screen read'), JSON.stringify(meda))
   const minor = await rowOf(page, 'Mote of Minor Potential')
   check('…and a row it does not show says Unknown, the prompt gone', minor?.count === 'Unknown' && minor.note === '', JSON.stringify(minor))
   await page.fill(SEARCH, 'potential')

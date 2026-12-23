@@ -28,6 +28,8 @@ export interface WinePrefixProbes {
   env: Readonly<Record<string, string | undefined>>
   /** The names of the sub-folders of `dir`, or [] when it is missing or unreadable. */
   listDirs: (dir: string) => string[]
+  /** A small text file, or null when it is missing or unreadable. */
+  readText: (path: string) => string | null
 }
 
 /** `a/b/c` joined with `/`, any trailing slash on a part dropped. */
@@ -53,6 +55,29 @@ function steamRoots(home: string, dataHome: string): string[] {
   ]
 }
 
+/** The library folders a `libraryfolders.vdf` names: `"path"  "/mnt/games/SteamLibrary"`, and the older
+ *  `"1"  "/mnt/games"` form. Escaped backslashes and quotes are undone. */
+export function steamLibraryPaths(vdf: string): string[] {
+  const out: string[] = []
+  for (const m of vdf.matchAll(/^\s*"(?:path|\d+)"\s+"((?:[^"\\]|\\.)*)"/gim)) {
+    const path = m[1].replace(/\\(.)/g, '$1')
+    if (path.startsWith('/')) out.push(path)
+  }
+  return out
+}
+
+/** Every Steam library on this machine: the data folders, then the ones Steam lists on other drives
+ *  (a second disk, a Steam Deck's SD card). Steam keeps the list in `steamapps/` and in `config/`. */
+function steamLibraries(probes: WinePrefixProbes, dataHome: string): string[] {
+  const roots = steamRoots(probes.home, dataHome)
+  const listed = roots.flatMap((root) =>
+    ['steamapps', 'config'].flatMap((dir) =>
+      steamLibraryPaths(probes.readText(joinPosix(root, dir, 'libraryfolders.vdf')) ?? '')
+    )
+  )
+  return [...new Set([...roots, ...listed])]
+}
+
 /** Linux prefix roots, most specific first: the prefix the player named, then each launcher's. */
 function linuxPrefixRoots(probes: WinePrefixProbes): string[] {
   const { home, env } = probes
@@ -67,7 +92,7 @@ function linuxPrefixRoots(probes: WinePrefixProbes): string[] {
   out.push(joinPosix(home, '.wine'))
   out.push(...oneLevel(probes, joinPosix(home, 'wine')))
   // Steam / Proton (the game added as a non-Steam game; the Steam Deck): compatdata/<id>/pfx.
-  for (const steam of steamRoots(home, dataHome)) {
+  for (const steam of steamLibraries(probes, dataHome)) {
     out.push(...oneLevel(probes, joinPosix(steam, 'steamapps/compatdata'), 'pfx'))
   }
   // Bottles (native and Flatpak).
