@@ -51,7 +51,8 @@ for a in "$@"; do
 done
 [ "$dry" = 1 ] && [ "$nodry" = 1 ] && { echo "--dry-run and --no-dry-run together make no sense" >&2; exit 2; }
 
-say() { printf '\n== %s\n' "$*"; }
+# Into the log too (once there is one): the data commit's summary finds its sections by these headings.
+say() { printf '\n== %s\n' "$*" | tee -a "${log:-/dev/null}"; }
 die() { echo "STOP: $*" >&2; exit 1; }
 
 # --- where we are -----------------------------------------------------------------------------
