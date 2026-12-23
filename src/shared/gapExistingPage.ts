@@ -21,7 +21,7 @@ export interface LookupAnswer {
 }
 
 /** A title as MediaWiki compares it: underscores are spaces, the first letter's case is free. */
-const titleKey = (t: string): string => {
+export const titleKey = (t: string): string => {
   const s = t.replace(/_/g, ' ').replace(/\s+/g, ' ').trim()
   return s.charAt(0).toUpperCase() + s.slice(1)
 }

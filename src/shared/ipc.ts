@@ -1430,8 +1430,11 @@ export const IPC = {
   // A Mobs or Merchants row's Copy click: the mob's live wiki page, read fresh every click so the copy
   // fills only what the page lacks (src/main/gapCopyLookup.ts; owner, 2026-11-10: "click copy ... give me
   // the updated full wiki"). Payload: (name: string, title?: string). `{ found, title, wikitext }`,
-  // `{ found: false }`, or `{ offline: true }`.
+  // `{ found: false }`, `{ offline: true }`, or `{ notAsked }` with no usable wiki key (as gapQuestPage).
   gapMobPageRead: 'gaps:mobPageRead',
+  // What the shipped data knows of a page the wiki was not asked for (src/main/gapShippedPage.ts; owner,
+  // 2026-12-23). No request. Payload: (kind: 'item' | 'mob' | 'quest', name: string, title?: string).
+  gapShippedPage: 'gaps:shippedPage',
 
   // renderer(main app) -> main: what happened to a damaged settings file at this launch
   // (shared/settingsRecovery.ts). Returns SettingsRecoveryNotice, or null when it opened normally.

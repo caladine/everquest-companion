@@ -54,6 +54,7 @@ import { logError } from './errorLog'
 // spacing and the cooldown are the app's one shared budget (wikiClient.ts).
 import { COPY_READ_KEEP_MS, createWikiClient, onePerKey } from './wikiClient'
 import { createKnowledgeCache } from './knowledgeCache'
+import { keyMiss, type NotAsked } from './gapReadMiss'
 import { MobLootIndex, mobKey, parseMobWikitext } from './mobLookupParse'
 import { annotateDropEras } from './mobDropEra'
 import { knowledgeFromCatalog, localMobEntry, mergeLocalKnowledge } from './mobLookupLocal'
@@ -89,7 +90,7 @@ export { localMobEntry, localMobQuests, mobCatalogSize } from './mobLookupLocal'
  *  (tests/wikiTraffic.test.mts pins that). */
 const wiki = createWikiClient('mob copy')
 /** One lookup, and one page read, per name at a time: a second Copy while the first is out shares it. */
-const oneLookup = onePerKey<MobKnowledge>()
+const oneLookup = onePerKey<MobKnowledge & NotAsked>()
 const onePageRead = onePerKey<MobPageRead>()
 
 /**
@@ -218,9 +219,10 @@ export function lookupMob(name: string): Promise<MobKnowledge> {
  * THE ONE DOOR TO THE WIKI for a mob: the Gaps tab's Copy click (gapCopyLookup.ts) and nothing
  * else. Local-first, then cache, then a serialized, politely-spaced wiki lookup, whose answer is
  * cached for every later `lookupMob`. NEVER throws — failures degrade to a cached-negative /
- * offline record that still carries whatever the local sources knew.
+ * offline record that still carries whatever the local sources knew. With no usable wiki key nothing
+ * is asked or cached and the record says so (`notAsked`), as `lookupItemOnCopy` does.
  */
-export async function lookupMobOnCopy(name: string): Promise<MobKnowledge> {
+export async function lookupMobOnCopy(name: string): Promise<MobKnowledge & NotAsked> {
   const { display, id, ask, key } = identityOf(name)
 
   // LOCAL 1 FIRST: the committed catalog is the definitive drop table and needs no network, no
@@ -230,7 +232,11 @@ export async function lookupMobOnCopy(name: string): Promise<MobKnowledge> {
 
   const cache = knowledge.load()
   const cached = cache.get(key)
-  if (cached && knowledge.hit(cached)) return mergeLocal({ ...cached.data, cached: true }, id)
+  const blocked = await keyMiss()
+  const unasked = (notAsked: NonNullable<typeof blocked>): MobKnowledge & NotAsked => ({ ...mergeLocal({ name: display, cached: false }, id), notAsked })
+  // A kept offline miss is no answer: without a key the title list gives a better one.
+  if (cached && knowledge.hit(cached) && !(blocked !== null && cached.data.offline === true)) return mergeLocal({ ...cached.data, cached: true }, id)
+  if (blocked !== null) return unasked(blocked)
 
   /** Build + persist the WIKI half, then merge the (never-cached) local half on top. */
   const finish = (extra: Partial<MobKnowledge>): MobKnowledge => {
@@ -240,12 +246,18 @@ export async function lookupMobOnCopy(name: string): Promise<MobKnowledge> {
     return mergeLocal(data, id)
   }
 
-  const run = oneLookup(key, () => wiki.enqueue(async (): Promise<MobKnowledge> => {
+  // A read with no answer: the key refused meanwhile (kept nowhere), else the wiki out of reach.
+  const missed = async (): Promise<MobKnowledge & NotAsked> => {
+    const why = await keyMiss()
+    return why === null ? finish({ offline: true }) : unasked(why)
+  }
+
+  const run = oneLookup(key, () => wiki.enqueue(async (): Promise<MobKnowledge & NotAsked> => {
     const res = await resolvePage(id)
-    if (res.status === 'offline') return finish({ offline: true })
+    if (res.status === 'offline') return missed()
     if (res.status === 'none') return finish({ notFound: true })
     const wt = await wiki.fetchWikitext(res.title)
-    if (wt === null) return finish({ offline: true })
+    if (wt === null) return missed()
     if (wt === '') return finish({ notFound: true })
     const facts = parseMobWikitext(wt)
     // IDENTITY GATE for a non-exact search hit: accept it only when the page says it IS this
@@ -314,17 +326,25 @@ async function readFresh(id: MobIdentity, ask: string, title: string | undefined
  * was last read, raw, for the renderer's merge (shared/gapPageMerge.ts), with the time of the read. A
  * name read within READ_KEEP_MS asks nothing; an offline answer is never kept. At most one search and
  * one page fetch a read, through the service's own queue on the shared budget, and two clicks while a read
- * is out share it; the ledger counts them as `mob copy`.
+ * is out share it; the ledger counts them as `mob copy`. With no usable wiki key nothing is asked: the
+ * answer is `notAsked`, and the dialog takes what the shipped data knows (gapShippedPage.ts).
  */
 export async function readMobPage(name: string, title?: string): Promise<MobPageRead> {
   const { id, ask, key } = identityOf(name)
   const memo = `${key}\u0000${title ?? ''}`
   const held = reads.get(memo)
   if (held !== undefined && 'found' in held && Date.now() - held.at < READ_KEEP_MS) return held
+  const blocked = await keyMiss()
+  if (blocked !== null) return { notAsked: blocked }
   try {
     const read = await onePageRead(memo, () => wiki.enqueue(() => readFresh(id, ask, title)))
-    if ('found' in read) keepRead(memo, read)
-    return read
+    if ('found' in read) {
+      keepRead(memo, read)
+      return read
+    }
+    // The key may have been refused by this very read.
+    const refused = await keyMiss()
+    return refused === null ? read : { notAsked: refused }
   } catch (err) {
     logError('main:mobLookup', { message: `page read failed for ${name}`, err })
     return { offline: true }

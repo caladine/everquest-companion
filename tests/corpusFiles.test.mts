@@ -17,7 +17,8 @@ const FILES: Record<CorpusName, string> = {
   resistBaseline: 'src/main/data/resistBaseline.json',
   messageOverlayBaseline: 'src/main/data/messageOverlay.baseline.json',
   pageEra: 'src/main/data/pageEra.json',
-  observedDrops: 'src/main/data/observedDrops.json'
+  observedDrops: 'src/main/data/observedDrops.json',
+  wikiTitles: 'src/main/data/wikiTitles.json'
 }
 
 test('unregistered, every corpus name resolves to its committed source file', () => {
@@ -26,13 +27,13 @@ test('unregistered, every corpus name resolves to its committed source file', ()
   }
 })
 
-test('the bundle registers the same six names (corpusAssets.ts), one ?asset import each', () => {
+test('the bundle registers the same seven names (corpusAssets.ts), one ?asset import each', () => {
   const assets = readFileSync(join(ROOT, 'src/main/data/corpusAssets.ts'), 'utf8')
   for (const [name, file] of Object.entries(FILES)) {
     const leaf = file.split('/').pop() ?? ''
     assert.match(assets, new RegExp(`import ${name} from '[^']*${leaf.replace(/\./g, '\\.')}\\?asset'`), name)
   }
-  assert.match(assets, /registerCorpusFiles\(\{ items, mobs, resistBaseline, messageOverlayBaseline, pageEra, observedDrops \}\)/)
+  assert.match(assets, /registerCorpusFiles\(\{ items, mobs, resistBaseline, messageOverlayBaseline, pageEra, observedDrops, wikiTitles \}\)/)
 })
 
 test('a corpus is parsed on first use, and every later read is the same object', () => {

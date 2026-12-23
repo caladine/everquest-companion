@@ -2597,7 +2597,7 @@ Traps
   Wiki Gaps and your wiki key
   - From December 31 the wiki needs a key for live page reads. Add your own free key in Preferences, and
     Copy on the Wiki Gaps tab reads the live page and gives you the whole page.
-  - Without a key, Copy uses the wiki data shipped with the app. Everything else works as before.
+  - Without a key, Copy and the wiki's drop numbers use the wiki data shipped with the app. Everything else works as before.
   - The key is not the Bot password used for loot reports.
 
   What's new

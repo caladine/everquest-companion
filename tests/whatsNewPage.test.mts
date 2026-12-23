@@ -42,7 +42,7 @@ test('the wiki key notice says the date, what each way gives, and opens the key 
   assert.match(n.title, /December 31/)
   const text = n.lines.join(' ')
   assert.match(text, /Copy on the Wiki Gaps tab reads the live page/)
-  assert.match(text, /Without one, Copy uses the wiki data shipped with the app/)
+  assert.match(text, /Without one, Copy and the wiki's drop numbers use the wiki data shipped with the app/)
   assert.match(text, /not the Bot password/)
   assert.equal(n.action?.prefsSection, WIKI_KEY_SECTION)
 })

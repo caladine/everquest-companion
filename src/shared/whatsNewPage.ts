@@ -24,7 +24,7 @@ export const STANDING_NOTICES: readonly StandingNotice[] = [
     title: 'From December 31 the wiki needs a key for live page reads',
     lines: [
       'With your own free wiki key, Copy on the Wiki Gaps tab reads the live page and gives you the whole page.',
-      'Without one, Copy uses the wiki data shipped with the app. Everything else works as before.',
+      "Without one, Copy and the wiki's drop numbers use the wiki data shipped with the app. Everything else works as before.",
       'The key is not the Bot password used for loot reports.'
     ],
     action: { label: 'Add your wiki key', prefsSection: WIKI_KEY_SECTION }
