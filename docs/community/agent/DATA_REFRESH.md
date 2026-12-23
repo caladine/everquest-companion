@@ -34,13 +34,14 @@ nowhere, and closes with any wiki-derived file it left stale and the command tha
 | `resources/wiki-images` | always; a File: page changed | the bundled copy is dropped, then `fetch-wiki-images.mts` fetches what is missing |
 | `dataWeight.generated.json` | always | `gen-data-weight.mts`; under `wiki-delta.sh` once, last (after the quest pack and the second pack import) |
 | `dropGroups.json` (Gaps) | a mob page or a cached group page changed | `scrape-drop-groups.ts --fresh <changed titles>`: only a page its cache lacks or the feed names |
-| `bosses.json` | always | `scrape-bosses.ts`: every portrait it has is kept; only a target with none is looked up, through the render cache; a changed boss page is also named |
+| `bosses.json` | always | `scrape-bosses.ts`: every portrait it has is kept; only a target with none is looked up, on eqlwiki only (the Project 1999 wiki refused every run; dropped 2026-12-23), through the render cache; a changed boss page is also named |
 | `cache/files/files.json`, `mobs.json` `noImage` | always | `scrape-wiki-files.ts --fresh <changed File: titles>` (50 a request), else `--offline`; re-marks every mob whose page names no image or one the wiki lacks |
 | `cache/pages/`, `src/main/data/wikiPages.json` | always | every read page no DB takes is kept raw; the index is rebuilt from the caches, zero requests (next section) |
 | `questDetails.json`, `questItems.json`, `questNpcs.json` (Quests tab), `questReads.json` (engine input), `cache/quest-pack/item-where.json` | always | `build-quest-pack.mts`, zero requests ("The quest pack" below); under `wiki-delta.sh` built once, after the second pack import (the delta's `--quest-pack-after` leaves it out of the follow-ups; until 2026-12-15 it was built in both places, ~13-19 s each) |
 | `src/shared/zoneKeys.json` (zones that need a key: the key, its quests or merchant, and the items its key quests link as its `pieces`) | always | `gen-zone-keys.mts` over the item cache (`--item-cache=<dir>` from a worktree), zero requests; run by `wiki-delta.sh` after the quest pack |
 | `src/shared/zoneRecommended.json` (the wiki's recommended hunting level range and per-level legend marks per zone, from `Recommended Levels and ZEM List`; the ZEM number each zone page states) | always | `gen-zone-recommended.mts` over the committed page cache (the list page, pageid 4) and the item cache's zone pages (`--item-cache=<dir>` from a worktree), zero requests; run by `wiki-delta.sh` after the zone keys. Without the item cache the committed ZEM rows are kept. `tests/zoneRecommended.test.mts` goes red while the committed levels are behind the cached page |
 | `src/shared/zoneLevelTable.json` (Maps > Where to level, baked: each zone's range, ZEM with its source, a dot per level step, the mob band without townsfolk, raid targets and odd levels, the raid version's bosses) | always | `gen-zone-level-table.mts` over `zoneRecommended.json`, `zemMeasured.json` and `mobs.json`, zero requests; run by `wiki-delta.sh` after the recommended levels (owner, 2026-12-09: computed at dev time, hard coded every release). `tests/zoneLevelTable.test.mts` goes red while the committed table is behind a rebuild |
+| `src/main/data/wikiTitles.json` (the titles of the pages that exist) | always | `gen-wiki-titles.mts` over the cached GitHub pack and the committed data, zero requests; run by `wiki-delta.sh` after the second pack import |
 
 A script missing from the checkout it runs in is named stale. The offline generators (mob factions and races,
 `scrape-wiki-files --offline`, the spell overlay, the quest pack, the byte ledger, and in `wiki-delta.sh` the pack
@@ -175,6 +176,17 @@ ends `delta-gate: release-gate exit <N>`), and when overrides moved it runs the 
 stage on the branch (`quest-review.sh prepare --recheck`, offline), so the review starts at its
 readers. `--no-dry-run` skips step 1 for an unattended run (a release): the real delta reads the same
 change feed and prints the same page count, so the preview only read the feed twice.
+
+**The API key.** The delta reads the wiki with the owner's key from `EQL_WIKI_API_KEY` (WIKI.md, "The API
+key"). From 2026-12-31 17:00 UTC `wiki-delta.sh` stops before any work without one; until then it warns.
+
+**A run that does not land keeps its ledger lines** (since 2026-12-23; on 2026-12-22 a run that failed at
+validate-data took 208 requests' lines with its work tree). On every way out, a failed step, a red gate,
+Ctrl-C or `--no-merge`, `scripts/community/wiki-delta-ledger.sh` writes the lines `main_community` does not
+hold yet to `.claude/worktrees/.wiki-ledger/<branch>.jsonl` (gitignored) and prints the path. The next run
+puts them in its own branch and removes the file. Finishing the kept branch by hand is fine: a line already
+in `main_community` is left out, exactly matched. A file whose work tree still stands is left to that tree.
+If no run is coming soon, append the file's lines to `ledger.jsonl` on a work branch.
 
 The script is `scripts/scrape-delta.mts`. It reads MediaWiki
 `list=recentchanges` (articles, then File:) once from the oldest stamp and fetches only changed
