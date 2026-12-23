@@ -25,14 +25,14 @@ export type DropsMerge = { kind: 'merged'; text: string; added: string[]; alread
 const LINK = /\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/
 const LINKS = new RegExp(LINK.source, 'g')
 
-const folded = (s: string): string => s.replace(/_/g, ' ').toLowerCase().replace(/\s+/g, ' ').trim()
+export const foldedTitle = (s: string): string => s.replace(/_/g, ' ').toLowerCase().replace(/\s+/g, ' ').trim()
 
 /** Every link's target and label in a text, folded. */
 function linkNames(text: string): Set<string> {
   const out = new Set<string>()
   for (const m of text.matchAll(LINKS)) {
-    out.add(folded(m[1]))
-    if (m[2] !== undefined) out.add(folded(m[2]))
+    out.add(foldedTitle(m[1]))
+    if (m[2] !== undefined) out.add(foldedTitle(m[2]))
   }
   return out
 }
@@ -55,7 +55,7 @@ export function draftDropsLines(text: string): DropsLine[] {
 }
 
 /** The names a zone heading may carry: the zone, and the link written for it (`[[Cazic Thule (Zone)|Cazic Thule]]`). */
-const zoneNames = (w: DropsLine): Set<string> => new Set([folded(w.zone), ...linkNames(w.heading ?? wikiZoneLink(w.zone))])
+const zoneNames = (w: DropsLine): Set<string> => new Set([foldedTitle(w.zone), ...linkNames(w.heading ?? wikiZoneLink(w.zone))])
 
 const isBullet = (line: string): boolean => line.trimStart().startsWith('*')
 
@@ -76,7 +76,7 @@ function blockEnd(lines: readonly string[], h: number): number {
 }
 
 /** The new zones' blocks, zones A to Z, each its zone line, a blank line, its bullets. */
-function newBlocks(byZone: ReadonlyMap<string, DropsLine[]>): string {
+export function newBlocks(byZone: ReadonlyMap<string, DropsLine[]>): string {
   return [...byZone.keys()]
     .sort((a, b) => a.localeCompare(b))
     .map((z) => {
@@ -113,8 +113,8 @@ export function mergeDropsFrom(page: string, lines: readonly DropsLine[]): Drops
   const spans = templateFieldSpans(page)
   const field = spans.find((s) => s.field.toLowerCase() === 'dropsfrom')
   const has = linkNames(field === undefined ? '' : page.slice(field.start, field.end))
-  const already = lines.filter((l) => has.has(folded(l.subject))).map((l) => l.line)
-  const wanted = lines.filter((l) => !has.has(folded(l.subject)))
+  const already = lines.filter((l) => has.has(foldedTitle(l.subject))).map((l) => l.line)
+  const wanted = lines.filter((l) => !has.has(foldedTitle(l.subject)))
   if (wanted.length === 0) return { kind: 'merged', text: page, added: [], already }
   const added = wanted.map((l) => l.line)
   if (field !== undefined) {

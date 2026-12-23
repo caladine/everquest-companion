@@ -14,10 +14,14 @@ import { lookupItemOnCopy } from './itemLookup'
 import { lookupMobOnCopy, readMobPage } from './mobLookup'
 import type { MobPageRead } from '../shared/gapPageMerge'
 import { lookupVerdict } from '../shared/gapExistingPage'
+import { listedVerdict, shippedPage } from './gapShippedPage'
+import type { ShippedPage } from '../shared/gapShipped'
 
-/** One row's lookup and its verdict; a read that could not reach the wiki is no answer (gapVerdictsRead.ts). */
+/** One row's lookup and its verdict; a read that could not reach the wiki is no answer (gapVerdictsRead.ts).
+ *  Without a usable wiki key the shipped title list answers (gapShippedPage.ts), and nothing is cached. */
 export async function copyLookup(domain: 'item' | 'mob', name: string): Promise<GapVerdict> {
   const answer = domain === 'item' ? await lookupItemOnCopy(name) : await lookupMobOnCopy(name)
+  if (answer.notAsked !== undefined) return listedVerdict(domain, name)
   return answer.offline === true ? 'unchecked' : lookupVerdict(name, answer)
 }
 
@@ -34,5 +38,8 @@ export function registerGapCopyLookupIpc(): void {
   )
   ipcMain.handle(IPC.gapMobPageRead, (_e, name: unknown, title: unknown): Promise<MobPageRead> =>
     aName(name) ? copyPageRead(name.trim(), aName(title) ? title.trim() : undefined) : Promise.resolve({ offline: true })
+  )
+  ipcMain.handle(IPC.gapShippedPage, (_e, kind: unknown, name: unknown, title: unknown): ShippedPage | null =>
+    (kind === 'item' || kind === 'mob' || kind === 'quest') && aName(name) ? shippedPage(kind, name.trim(), aName(title) ? title.trim() : undefined) : null
   )
 }

@@ -201,7 +201,7 @@ export function levelUpdateWhy(u: LevelUpdate, row: Pick<GapRow, 'lookFor'> = {}
   const where = u.zone === '' ? '' : ` in ${u.zone}`
   const cons = u.n === 1 ? 'Your /con says' : `Your ${String(u.n)} /cons say`
   const range = u.generic ? ` (the range of the ones you conned; the real range may be wider)` : ''
-  return `The wiki page for ${u.page} gives no level. ${cons} ${levelText(u)}${where}${range}. Copy reads the page and fills its level if it is empty.${lookForText(row)}`
+  return `The wiki page for ${u.page} gives no level. ${cons} ${levelText(u)}${where}${range}. Copy fills its level if it is empty.${lookForText(row)}`
 }
 
 /** A location row's level, added to its why: the same Copy fills both. */

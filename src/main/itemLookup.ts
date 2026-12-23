@@ -42,6 +42,7 @@ import { logError } from './errorLog'
 // creates its own instance, so the state (cooldown, queue, file, save latch) stays per-service.
 import { createWikiClient, onePerKey } from './wikiClient'
 import { createKnowledgeCache } from './knowledgeCache'
+import { keyMiss, type NotAsked } from './gapReadMiss'
 import { normalizeItemName, parseItemWikitext } from './itemLookupParse'
 import { buildQuestItemIndex } from './questItemIndex'
 import { buildItemDbIndex, itemKey, knowledgeFromDb, type ItemDbEntry, type ItemDbFile } from './itemsDb'
@@ -383,7 +384,7 @@ export function localKnowledge(name: string): ItemQuestUse[] | null {
  *  pins that). */
 const wiki = createWikiClient('item copy')
 /** One lookup per item at a time: a second Copy while the first is out shares its answer. */
-const oneLookup = onePerKey<ItemKnowledge>()
+const oneLookup = onePerKey<ItemKnowledge & NotAsked>()
 
 /**
  * Resolve an item name to its wiki page title via search. Distinguishes a NETWORK failure
@@ -482,10 +483,13 @@ export function lookupItem(name: string): Promise<ItemKnowledge> {
  * else. Resolution order: the COMMITTED item DB → the userData cache → a serialized,
  * politely-spaced wiki lookup, whose answer is cached for every later `lookupItem`.
  *
+ * With no usable wiki key nothing is asked or cached: the record says so (`notAsked`), and the Copy
+ * answers from the shipped title list (gapCopyLookup.ts). A key refused during the read says the same.
+ *
  * Never throws — failures degrade to a cached-negative / offline record (which still carries
  * any posky-local answer).
  */
-export async function lookupItemOnCopy(name: string): Promise<ItemKnowledge> {
+export async function lookupItemOnCopy(name: string): Promise<ItemKnowledge & NotAsked> {
   const key = cacheKey(name)
   const display = normalizeItemName(name)
   const local = localKnowledge(name)
@@ -495,7 +499,15 @@ export async function lookupItemOnCopy(name: string): Promise<ItemKnowledge> {
 
   const cache = knowledge.load()
   const cached = cache.get(key)
-  if (cached && knowledge.hit(cached)) return { ...mergeLocal(cached.data, local), cached: true }
+  const blocked = await keyMiss()
+  const unasked = (notAsked: NonNullable<typeof blocked>): ItemKnowledge & NotAsked => ({
+    ...mergeLocal({ name: display, lore: false, quest: (local?.length ?? 0) > 0, questUses: [] }, local),
+    cached: false,
+    notAsked
+  })
+  // A kept offline miss is no answer: without a key the title list gives a better one.
+  if (cached && knowledge.hit(cached) && !(blocked !== null && cached.data.offline === true)) return { ...mergeLocal(cached.data, local), cached: true }
+  if (blocked !== null) return unasked(blocked)
 
   // Build a knowledge record + persist it to the cache. `extra` carries the
   // notFound/offline flag (or the parsed fields on success). Local posky is always merged.
@@ -510,14 +522,20 @@ export async function lookupItemOnCopy(name: string): Promise<ItemKnowledge> {
     return data
   }
 
+  // A read with no answer: the key refused meanwhile (kept nowhere, so a new key asks at once), else the wiki out of reach.
+  const missed = async (): Promise<ItemKnowledge & NotAsked> => {
+    const why = await keyMiss()
+    return why === null ? finish({ offline: true }) : unasked(why)
+  }
+
   // Serialize wiki requests through this service's queue (the shared budget spaces each request);
   // a lookup of this item already out answers this call too.
-  const run = oneLookup(key, () => wiki.enqueue(async (): Promise<ItemKnowledge> => {
+  const run = oneLookup(key, () => wiki.enqueue(async (): Promise<ItemKnowledge & NotAsked> => {
     const res = await resolvePage(display)
-    if (res.status === 'offline') return finish({ offline: true }) // network failed — retry soon
+    if (res.status === 'offline') return missed() // network failed — retry soon
     if (res.status === 'none') return finish({ notFound: true }) // zero search hits — real negative
     const wt = await wiki.fetchWikitext(res.title)
-    if (wt === null) return finish({ offline: true }) // network failed on the page fetch
+    if (wt === null) return missed() // network failed on the page fetch
     if (wt === '') return finish({ notFound: true }) // page missing
     // A page of free text (no {{Itempage}}) is a page all the same: the Gaps tab says fix it, never create another.
     return finish({ page: res.title, ...parseItemWikitext(display, wt), ...(hasItemTemplate(wt) ? {} : { notItemPage: true }) })
