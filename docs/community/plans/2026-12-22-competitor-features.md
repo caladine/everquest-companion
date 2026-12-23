@@ -186,6 +186,10 @@ Queue item 3: test each against our app, fix what we have, mark the result here.
   mixing donors is a small stats or dual-wield case. The Donor picker and item window still show any
   donor's numbers.
 - Q23, two live pets with the same name: approved (owner: "uh sure"); built on its own branch.
+  Merged 2026-12-22 and shipped in 0.1.83. Owner afterwards: "The likleyhood of 2 pets both doing damage at
+  the same time with the same name is unlikely"; it changes nothing outside that case, so it stays. The
+  agent's picks stand: the shared row reads "Pet (X) - yours or <Owner>'s" (hidden in You scope), and pet
+  idle stays silent for a twinned name (the app cannot tell whose pet swings).
 - Q41, the item page's wiki drops folded into "who drops it": approved (owner: "sure as long as we
   can get it looking clean"); built on its own branch with before/after screenshots.
 - Testing gap found by the owner (2026-12-22): picking an archived fight in the Combat history did
