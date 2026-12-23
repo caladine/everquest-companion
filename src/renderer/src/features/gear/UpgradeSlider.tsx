@@ -33,6 +33,7 @@
 // `slotFits`); a donor already named (a worn item's export) still shows as picked.
 // Opened empty it suggests (donorPick.ts: itself, then the best for your classes, then a few marked ones); each option
 // is its name over a second line saying why (review 2026-12-22, owner: "Sure let's do whatever you think").
+// On the item card it also says what a donor is WORTH against the item's own exaltation (2026-12-23, DonorCompare.tsx).
 //
 // AND IT SAYS WHAT IT IS SIMULATING. The percent label is `percentLabel` — phase 0's own spelling
 // of the number the wiki's item slider displays (`+27.5%`) — beside the raw `Tier 2 · 3/4`, so the
@@ -51,22 +52,28 @@ import InfoTip from '../../lib/InfoTip'
 import { useCurrentClasses } from '../profiles/ClassComboData'
 import { normalizeSlotTokens } from '@shared/planner/normalize'
 import { useDonors } from './gearData'
-import { donorDefaultList, donorGroupLabel, donorRankBy, donorSearch, donorSecondLine, fitDonors, type DonorFitted, type DonorRankBy } from './donorPick'
+import { DonorCompare } from './DonorCompare'
+import { donorDefaultList, donorGroupLabel, donorRankBy, donorSearch, donorSecondLine, fitDonors, type DonorChoice, type DonorFitted, type DonorRankBy } from './donorPick'
 
 /** The tier ticks — every whole level up to the day's cap (+10, +11 from Kunark), read at render. */
 function tierMarks(max: number): { value: number }[] {
   return Array.from({ length: max + 1 }, (_, i) => ({ value: i }))
 }
 
-/** The same state with the Amplified box as given (the flag kept at any tier; it counts at +11 only), and its donor. */
-function withBox(state: ItemUpgradeState, on: boolean, donor: string | undefined = state.donor): ItemUpgradeState {
-  if (!on) return { full: state.full, fraction: state.fraction }
+/** The same state with the donor named, or none: the item's own exaltation (2026-12-23: the box's x put the old donor back). */
+function withDonor(state: ItemUpgradeState, donor: string | undefined): ItemUpgradeState {
   return { full: state.full, fraction: state.fraction, amplified: true, ...(donor === undefined ? {} : { donor }) }
+}
+
+/** The same state with the Amplified box as given (the flag kept at any tier; it counts at +11 only), its donor kept. */
+function withBox(state: ItemUpgradeState, on: boolean): ItemUpgradeState {
+  if (!on) return { full: state.full, fraction: state.fraction }
+  return withDonor(state, state.donor)
 }
 
 /** The donor box's hover (itemUpgrade.ts "THE DONOR"). */
 const DONOR_TITLE =
-  "Whose exaltation is in the Amplification slot. Empty: each item's own. Another item adds its numbers instead (its DMG scaled to each item's delay), narrows the classes to those both items list, and adds its click. Opened empty, it suggests the item itself and the best donors for your classes, then a few that narrow the classes, marked; type to search every item. A worn item counts the exaltation your inventory export shows in its own slot."
+  "Whose exaltation is in the Amplification slot. Empty: each item's own. Another item adds its numbers instead (its DMG scaled to each item's delay), narrows the classes to those both items list, and adds its click. Opened empty, it suggests the item itself and the best donors for your classes, then a few that narrow the classes, marked; items not out yet are left out of it. Type to search every item. A worn item counts the exaltation your inventory export shows in its own slot."
 
 /** The list's popper: wider than the field (review 2026-12-22: 220px wrapped names 2 to 4 lines), up to a long name. */
 const DONOR_POPPER_SX = { width: 'max-content !important', minWidth: 340, maxWidth: 460 } as const
@@ -75,15 +82,23 @@ const DONOR_POPPER_SX = { width: 'max-content !important', minWidth: 340, maxWid
  * Each donor that fits the host's slot, fitted to the host's classes and to yours (donorPick.ts), by name, and the rank
  * the empty box reads. `host` undefined: the toolbar, over every item. `hostSlot` is the item window's slot text.
  */
-function useDonorFits(host: readonly string[] | undefined, hostSlot: string | undefined, hostName: string | undefined): { fitted: DonorFitted[]; byName: Map<string, DonorFitted>; by: DonorRankBy } {
+interface DonorFits {
+  fitted: DonorFitted[]
+  byName: Map<string, DonorFitted>
+  by: DonorRankBy
+  /** the item itself, on the item card */
+  self?: DonorChoice
+}
+
+function useDonorFits(host: readonly string[] | undefined, hostSlot: string | undefined, hostName: string | undefined): DonorFits {
   const donors = useDonors()
   const mine = useCurrentClasses()
   return useMemo(() => {
     const slots = host === undefined ? undefined : normalizeSlotTokens(hostSlot).slots
-    const fitted = fitDonors(donors, host, mine, slots)
-    const byName = new Map(fitted.map((d) => [d.choice.name, d]))
     const self = hostName === undefined ? undefined : donors.find((d) => d.name.toLowerCase() === hostName.toLowerCase())
-    return { fitted, byName, by: donorRankBy(self, host === undefined) }
+    const fitted = fitDonors(donors, host, mine, { slots, row: self?.row })
+    const byName = new Map(fitted.map((d) => [d.choice.name, d]))
+    return { fitted, byName, by: donorRankBy(self, host === undefined), self }
   }, [donors, host, hostSlot, hostName, mine])
 }
 
@@ -116,7 +131,7 @@ function donorFieldWidth(name: string | undefined): number {
  * it lists donorPick.ts's suggestions; typed, a search of every name. Grouped by fit, each group headed.
  */
 function DonorPick({ state, onChange, testId, hostClasses, hostSlot, hostName }: { state: ItemUpgradeState; onChange: (next: ItemUpgradeState) => void; testId: string; hostClasses?: readonly string[]; hostSlot?: string; hostName?: string }): JSX.Element {
-  const { fitted, byName, by } = useDonorFits(hostClasses, hostSlot, hostName)
+  const { fitted, byName, by, self } = useDonorFits(hostClasses, hostSlot, hostName)
   const [input, setInput] = useState('')
   const fresh = input.trim() === '' || input === state.donor
   const toolbar = hostClasses === undefined
@@ -127,7 +142,9 @@ function DonorPick({ state, onChange, testId, hostClasses, hostSlot, hostName }:
   }, [fitted, byName, state.donor])
   // The empty box's list (donorPick.ts); a typed search reads every name.
   const suggested = useMemo(() => donorDefaultList(fitted, hostName, by).map((d) => d.choice.name), [fitted, hostName, by])
+  const pick = (name: string | undefined): void => { onChange(withDonor(state, name)) }
   return (
+    <>
     <Autocomplete
       size="small"
       options={names}
@@ -136,7 +153,7 @@ function DonorPick({ state, onChange, testId, hostClasses, hostSlot, hostName }:
       value={state.donor ?? null}
       inputValue={input}
       onInputChange={(_e, v) => setInput(v)}
-      onChange={(_e, name) => onChange(withBox(state, true, name ?? undefined))}
+      onChange={(_e, name) => pick(name ?? undefined)}
       title={DONOR_TITLE}
       sx={{ width: donorFieldWidth(state.donor), flexShrink: 0 }}
       slotProps={{ popper: { placement: 'bottom-start', sx: DONOR_POPPER_SX } }}
@@ -147,6 +164,8 @@ function DonorPick({ state, onChange, testId, hostClasses, hostSlot, hostName }:
       }}
       renderInput={(params) => <TextField {...params} variant="standard" placeholder="Donor: itself" slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Amplification donor' } }} />}
     />
+    {self?.row !== undefined && <DonorCompare host={self.row} fitted={fitted} donor={state.donor} donorRow={state.donor === undefined ? undefined : byName.get(state.donor)?.choice.row} onPick={pick} testId={testId} />}
+    </>
   )
 }
 
