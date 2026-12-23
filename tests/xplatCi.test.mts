@@ -42,6 +42,38 @@ test('it runs by hand and on main_community pushes, never on a tag', () => {
   assert.equal(/^\s*tags(-ignore)?:/m.test(yml), false, 'no tag trigger')
 })
 
+// THE LINUX BETA'S OWN WORKFLOW (community-linux.yml, 2026-12-23) adds files to a release that is already
+// out. The owner's condition: it must never be able to break or delay a Windows release.
+test('the Linux beta workflow runs by hand only, and only its publish job can write', () => {
+  const linux = read('.github', 'workflows', 'community-linux.yml')
+  assert.match(linux, /^on:\n {2}workflow_dispatch:\n {4}inputs:\n/m)
+  assert.equal(/^ {2}(push|schedule|workflow_run|release|pull_request\w*):/m.test(linux), false, 'nothing starts it but a person')
+  assert.match(linux, /^permissions: \{\}$/m)
+  const [build, publish] = linux.slice(linux.indexOf('\n  build:\n')).split('\n  publish:\n')
+  assert.match(build, /^ {4}permissions:\n {6}contents: read\n(?! {6})/m, 'the job that runs npm cannot write')
+  assert.equal(/secrets\./.test(build), false)
+  assert.match(publish, /^ {4}needs: build\n {4}if: \$\{\{ inputs\.publish \}\}$/m)
+  assert.equal(/npm |npx /.test(publish), false, 'the job that can write runs no dependency code')
+  // The tag is typed by a person: it is an env var in a shell, never text inside a `run:`.
+  assert.equal(/run:.*\$\{\{/.test(linux), false)
+})
+
+test('the Linux publisher never touches a Windows file or Latest, and the Windows release never names it', () => {
+  const script = read('scripts', 'community', 'publish-linux.sh')
+  assert.equal(/--clobber|delete-asset|--latest|release create|release delete/.test(script), false)
+  const uploads = script.split('\n').filter((l) => l.startsWith('gh release upload'))
+  assert.equal(uploads.length, 2)
+  for (const line of uploads) assert.equal(/Setup|test\.yml/.test(line), false, line)
+  for (const parts of [
+    ['.github', 'workflows', 'community-release.yml'],
+    ['scripts', 'community', 'publish-release.sh'],
+    ['scripts', 'community', 'verify-release.sh'],
+    ['scripts', 'community', 'release-gate.sh']
+  ]) {
+    assert.equal(/publish-linux|community-linux/.test(read(...parts)), false, `${parts.join('/')} must not wait on Linux`)
+  }
+})
+
 test('no release workflow or script waits on it', () => {
   for (const parts of [
     ['.github', 'workflows', 'community-release.yml'],

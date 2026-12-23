@@ -7,11 +7,19 @@ import { classIsGame, FOREGROUND_MS, linuxPresence, NOBODY_LOOKS, POINTER_MS, X_
 import { encodeHoverZones, foregroundSide, parsePresenceLine, type PresenceRecord } from '../src/main/presenceProtocol'
 import { byCorners } from '../src/shared/screenCorners'
 import { secretsAreSafe } from '../src/shared/secretBackend'
+import { setWindowSeen } from '../src/main/windowSeen'
 import type { X11Client } from '../src/main/x11Client'
 
 const ROOT = '/home/pat/.wine/drive_c/users/Public/Daybreak Game Company/Installed Games/EverQuest Legends'
 const EQ = 'C:\\users\\Public\\Daybreak Game Company\\Installed Games\\EverQuest Legends\\eqgame.exe'
 const OWN = 4000
+
+interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
 
 interface Win {
   pid?: number
@@ -223,4 +231,17 @@ test('a secret is kept on Linux only through a real keyring; Windows and macOS a
   assert.equal(safe('win32', ''), true)
   assert.equal(safe('win32', '', false), false)
   assert.equal(safe('darwin', ''), true)
+})
+
+test('an unseen window: opacity on Windows, exactly as before; an empty shape on Linux, where opacity does nothing', () => {
+  const calls = (platform: string, seen: boolean): unknown[] => {
+    const got: unknown[] = []
+    setWindowSeen({ setOpacity: (o) => got.push(o), setShape: (r) => got.push(r) }, seen, platform)
+    return got
+  }
+  assert.deepEqual([calls('win32', false), calls('win32', true)], [[0], [1]])
+  const shape = (seen: boolean): Rect => (calls('linux', seen) as Rect[][])[0][0]
+  const [whole, cut] = [shape(true), shape(false)]
+  assert.ok(whole.x === 0 && whole.y === 0 && whole.width >= 7680 && whole.height >= 4320, 'the whole window, at any size (an empty list leaves nothing on X11)')
+  assert.ok(cut.x + cut.width <= 0 && cut.y + cut.height <= 0, 'the only piece left is outside the window')
 })

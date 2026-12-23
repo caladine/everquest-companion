@@ -306,7 +306,7 @@ test('presenceEffects.ts parks; windows.ts parkOverlays never hides', () => {
   assert.ok(effects.includes('parkOverlays(overlaysShouldHide('), 'presence drives the park')
   assert.equal(effects.includes('setOverlaysHidden('), false, 'presence no longer hides windows')
   const park = body('../src/main/windows.ts', 'export function parkOverlays')
-  assert.ok(park.includes('setOpacity'), 'the park is an opacity flip')
+  assert.ok(park.includes('setWindowSeen(w, '), 'the park changes how the window is drawn, never whether it is open')
   assert.equal(park.includes('.hide('), false, 'a parked window never stops compositing (JOS-120)')
   assert.ok(park.includes('overlaysParkedNow === parked'), 'edge-narrated, idempotent otherwise')
 })

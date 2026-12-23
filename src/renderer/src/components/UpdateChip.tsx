@@ -6,6 +6,7 @@ import NewReleasesIcon from '@mui/icons-material/NewReleases'
 import type { UpdateStatus } from '@shared/types'
 import { checkEarnsCooldown, readyChipTip, updateChipLine, updateChipState } from '@shared/update'
 import { formatAge } from '../lib/formatDate'
+import { hostPlatform, versionLabel } from '../lib/hostPlatform'
 
 /**
  * UpdateChip (Task #60) — the AMBIENT update affordance, pinned in the left nav
@@ -127,7 +128,6 @@ function ReadyChip({
               sx={{ display: 'block', opacity: 0.75, lineHeight: 1.2, fontFamily: 'monospace' }}
             >
               v{version}
-              {hostPlatform() === 'linux' && ' · Linux beta'}
             </Typography>
           )}
         </Box>
@@ -430,7 +430,7 @@ export function UpdateChip({ onWhatsNew, rail = false }: { onWhatsNew: () => voi
   // when a check fails is the only artefact a user like issue 29's ever produced, so it is pinned
   // by a node test rather than by whoever reads this component next.
   const { label, tip, failed } = updateChipLine(ui, {
-    version,
+    version: versionLabel(version, hostPlatform()),
     age: ui.checkedAt === undefined ? null : formatAge(ui.checkedAt, now),
     busy,
     cooldown
