@@ -29,6 +29,7 @@
     "fetch:packs": "tsx scripts/fetch-packs.mts",
     "gen:icon": "tsx scripts/gen-icon.mts",
     "gen:spell-lines": "tsx scripts/gen-spell-lines.ts",
+    "gen:wiki-titles": "tsx scripts/gen-wiki-titles.mts",
     "gen:data-weight": "node --expose-gc --import tsx scripts/gen-data-weight.mts",
     "gen:protocol": "tsx scripts/gen-protocol.mts",
     "fixtures:e2e": "node --import tsx tests/extract-e2e-fixtures.mjs",
