@@ -24,12 +24,15 @@
  *
  *   3. THE ICON IS BESIDE THE VERSION NUMBER AND IT OPENS THE PANEL. Both halves are geometry
  *      and navigation, which is exactly what a unit test cannot see — "next to" is a rendered
- *      relationship between two boxes, and the click crosses the nav → Preferences → section
- *      seam that only the real app has.
+ *      relationship between two boxes, and the click opens the What's new page (2026-12-23) with
+ *      the panel on it.
  *   4. …AND THE PANEL CARRIES A WAY OUT TO GITHUB. The href is checked against
  *      `allowedExternalUrl` — main's OWN boundary, imported here — because a link this app
  *      renders but main refuses to open is a dead control that looks alive, and that is the
  *      failure mode a rendered-attribute check alone would miss.
+ *
+ * Since 2026-12-23 the notes also have a page of their own in the sidebar: its row wears an unread dot
+ * until the page is opened, and its standing notice hides, stays hidden and comes back.
  *
  * Run: `npm run test:e2e -- whats-new`
  */
@@ -58,6 +61,12 @@ const DEV_ROW = '[data-testid="whats-new-dev"]'
 /** The patch-notes icon beside the version number in the nav chip (JOS-254). */
 const NOTES_ICON = '[data-testid="update-chip-notes"]'
 const GITHUB_LINK = '[data-testid="whats-new-github"]'
+
+const NAV_ROW = '[data-testid="nav-whatsnew"]'
+const PAGE = '[data-testid="whats-new-view"]'
+const DOT = `${NAV_ROW} [data-testid="whats-new-unread"]`
+const NOTICE = '[data-testid="whats-new-notice-wiki-key-2026-12"]'
+const NOTICES_BACK = '[data-testid="whats-new-notices-show"]'
 
 const NEWEST = RELEASE_NOTES[0]!.version
 /** Derived from the data, never typed twice: the spec asserts the panel drew what the module
@@ -324,6 +333,29 @@ async function checkVersionIcon(page: Page): Promise<void> {
     landed === 1,
     `panels=${String(landed)}`
   )
+  check("…on the What's new page", (await countOf(page, PAGE)) === 1)
+}
+
+/** THE SIDEBAR PAGE (owner, 2026-12-23): the dot before and after the visit, and the notice's hide. Runs
+ *  on a fresh install, before anything else opens the notes, and ends off the page. */
+async function checkSidebarPage(page: Page): Promise<void> {
+  check("the What's new row wears its dot while a notice is unread", (await settleCount(page, DOT, 1)) === 1)
+  await page.click(NAV_ROW)
+  check('the row opens the page, with the same panel', (await settleCount(page, PAGE, 1)) === 1 && (await settleCount(page, PANEL, 1)) === 1)
+  check('…and the dot goes', (await settleCount(page, DOT, 0)) === 0)
+  check('the standing notice is at the top', (await settleCount(page, NOTICE, 1)) === 1)
+  const fit = await settleStable(() => paneFit(page))
+  check('the page does not scroll: the list does', fit.pageOverflow <= 1 && fit.boxHeight > 100, JSON.stringify(fit))
+  await page.click(`${NOTICE} button[aria-label="Hide this notice"]`)
+  check('the notice hides', (await settleCount(page, NOTICE, 0)) === 0)
+  await page.reload({ timeout: 60_000 })
+  check('a relaunch reopens the page', (await settleCount(page, PAGE, 1)) === 1)
+  check('…with the notice still hidden and a way to bring it back', (await settleCount(page, NOTICES_BACK, 1)) === 1 && (await countOf(page, NOTICE)) === 0)
+  check('…and no dot', (await settleStable(() => countOf(page, DOT))) === 0)
+  await page.click(NOTICES_BACK)
+  check('"Show hidden notices" brings it back', (await settleCount(page, NOTICE, 1)) === 1)
+  await page.click('[data-testid="nav-overview"]')
+  await settleCount(page, PAGE, 0)
 }
 
 /**
@@ -386,6 +418,9 @@ async function main(): Promise<void> {
       `teasers=${String(settled)}`
     )
 
+    // ---- the sidebar page (2026-12-23) -------------------------------------
+    await checkSidebarPage(page)
+
     // ---- the door beside the version number (JOS-254) ----------------------
     // Before any Preferences navigation, so the click under test is the ONLY thing that could
     // have put the panel on screen.
@@ -428,6 +463,8 @@ async function main(): Promise<void> {
       line === `Updated to v${NEWEST}`,
       `line="${line}"`
     )
+
+    check("…and the What's new row wears its dot again", (await settleCount(page, DOT, 1)) === 1)
 
     const upgraded = await openPanel(page)
     check(

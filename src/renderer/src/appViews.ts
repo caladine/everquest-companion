@@ -82,6 +82,8 @@ export type View =
   // `ProgressState.factionStandings`.
   | 'factions'
   | 'preferences'
+  // WHAT'S NEW (owner, 2026-12-23): the release notes on a page of their own, the panel Preferences > What's new draws.
+  | 'whatsnew'
   // The CHARACTER SHEET (src/renderer/src/features/character/**) — the gear area's LAST TAB: what
   // you are wearing right now, read out of the newest `/outputfile inventory` dump, plus the
   // searchable ledger of everything else that dump lists. It was behind the old review gate from
@@ -178,6 +180,7 @@ export const VIEW_LABELS: Record<View, string> = {
   timers: 'Timers',
   factions: 'Factions',
   preferences: 'Preferences',
+  whatsnew: "What's new",
   character: 'Character',
   // Named even though no nav row draws it: this table is also what a drill's Back button reads
   // (navOrigin.ts), so the day a spell page links onward to something else, that something's Back
@@ -247,6 +250,7 @@ const KNOWN_VIEWS: View[] = [
   'timers',
   'factions',
   'preferences',
+  'whatsnew',
   'character',
   // THE SPELLS AREA. `SPELL_AREA_VIEWS` below derives its roster from THIS list.
   'spells',
