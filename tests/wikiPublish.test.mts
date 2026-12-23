@@ -8,6 +8,8 @@ import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import type { FetchLike } from '../src/main/dropObs/client'
 import { createEditClient } from '../src/main/wikiEdit/client'
+import { PASSWORD_LOCKED, PASSWORD_LOCKED_SAID } from '../src/main/dropObs/signInStops'
+import { WikiRefusal } from '../src/main/dropObs/client'
 import { createPublisher, REVIEW_KEEP_MS, type Credentials } from '../src/main/wikiEdit/publish'
 import { foldDiff, lineDiff, missingGrantWords, planPublish, redirectTarget, type PageRead } from '../src/shared/wikiPublish'
 import { resetWikiUsage, wikiUsageSummary, WIKI_UA } from '../src/main/wikiUsage'
@@ -109,17 +111,20 @@ const fakeFetch: FetchLike = (url, init) => {
   return Promise.resolve(new Response(JSON.stringify(a.body ?? {}), { status: a.status ?? 200, headers: { 'content-type': 'application/json' } }))
 }
 
+/** The Bot password is saved, but this computer cannot unlock it. */
+let locked = false
 let creds: Credentials | null = { username: 'Kaltinril@companion', password: 's3cret-pass' }
 
 function publisher(): ReturnType<typeof createPublisher> {
   const client = createEditClient({ fetch: fakeFetch, now, sleep: (ms) => Promise.resolve(void (t += ms)) })
-  return createPublisher({ client, credentials: () => Promise.resolve(creds), now })
+  return createPublisher({ client, credentials: () => (locked ? Promise.reject(new WikiRefusal(PASSWORD_LOCKED, 'x')) : Promise.resolve(creds)), now })
 }
 
 const edits = (): Seen[] => seen.filter((s) => s.params.action === 'edit')
 
 beforeEach(() => {
   seen = []
+  locked = false
   handler = () => undefined
   rights = ['read', 'edit', 'createpage']
   wikiText = null
@@ -288,4 +293,12 @@ test('THE SAME TITLE IN OTHER CAPITALS on a missing page is caught by the review
   assert.ok(rev.ok && rev.plan.kind === 'refuse' && rev.ticket === '')
   assert.equal((await p.publish('', 'the page')).ok, false)
   assert.equal(edits().length, 0)
+})
+
+test('A SAVED PASSWORD THIS COMPUTER CANNOT UNLOCK says so, never "save one first", and asks the wiki nothing', async () => {
+  locked = true
+  const p = publisher()
+  assert.deepEqual(await p.signIn(), { ok: false, message: PASSWORD_LOCKED_SAID })
+  assert.equal((await p.review('A test rat', 'x', 'create')).ok, false, 'a review asks for a sign-in rather than failing')
+  assert.deepEqual(seen, [])
 })

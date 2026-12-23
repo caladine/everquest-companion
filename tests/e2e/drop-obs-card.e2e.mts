@@ -234,6 +234,27 @@ const signInState = (page: Page): Promise<{ state: string | null; text: string }
     return { state: el?.getAttribute('data-state') ?? null, text: el?.textContent ?? '' }
   })
 
+/** The 2026-12-23 row: the app's folder copied from another PC. The saved password cannot be unlocked, and
+ *  the file still holds the old words; the card never says signed in beside a stop over the sign-in. */
+async function lockedPassword(): Promise<void> {
+  const userData = makeUserData()
+  writeFileSync(join(userData, 'wiki-observations.json'), seededState({ enabled: false, manual: false, stopped: { code: 'eqc-no-password', message: 'No Bot password is saved.' } }), 'utf8')
+  const launched = await launchOnFixture('e2e-overview.log', { env: DEAD_PROXY, userData })
+  try {
+    const page = await mainWindow(launched.app)
+    await openCard(page)
+    await page.waitForSelector('[data-testid="drop-obs-retry"]', { timeout: 20_000 })
+    const line = await signInState(page)
+    const c = await readCard(page)
+    check('a saved password that will not unlock: the card does not say signed in', line.state !== 'signed-in' && !c.all.includes('Signed in as'), line.text)
+    check('…it says the password cannot be unlocked here, never that none is saved', c.all.includes('cannot be unlocked on this computer') && !c.all.includes('No Bot password is saved'), c.all.slice(0, 400))
+    check('…and the boxes to paste it again are there', c.hasSteps && c.all.includes('Paste it here'))
+  } finally {
+    await launched.close()
+    await removeUserData(userData)
+  }
+}
+
 /** The 2026-12-07 row: Sign out keeps the saved Bot password; Delete stored credentials removes it from disk. */
 async function signOutThenDelete(): Promise<void> {
   const userData = makeUserData()
@@ -272,6 +293,7 @@ async function main(): Promise<void> {
   await freshPlayer()
   await signedInPlayer()
   await titleBarItem()
+  await lockedPassword()
   await signOutThenDelete()
   reportRun()
 }
