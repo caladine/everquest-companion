@@ -66,6 +66,13 @@ const FULL_NAMES = buildMobNameIndex(MOBS)
 
 const names = (ds: readonly DropperMob[]): string[] => ds.map((d) => d.name)
 
+/** The level the committed catalog states for a mob: the wiki's to change, so no test pins it. */
+const catalogLevel = (name: string): string => {
+  const level = MOBS.find((m) => m.name === name)?.level
+  assert.ok(level, `the catalog states a level for ${name}`)
+  return level
+}
+
 /** A hand-built dropper, catalog row and all (the row is what a click routes with). */
 const dropper = (name: string, zones: string[] = ['Plane of Sky']): DropperMob => ({
   name,
@@ -125,10 +132,16 @@ test('resolved droppers carry the level and zone the catalog states, verbatim', 
   const [dojorn] = skyDroppersFor('Efreeti War Maul')
   assert.equal(dojorn.name, 'Noble Dojorn')
   assert.equal(dojorn.page, 'Noble Dojorn')
-  // A RANGE-ish string, not a number — passed through exactly as the page writes it.
-  assert.equal(dojorn.level, '63+')
   assert.deepEqual(dojorn.zones, ['Plane of Sky'])
-  assert.equal(dropperFacts(dojorn), 'Noble Dojorn · level 63+ · Plane of Sky')
+  // Whatever level the wiki states today (it read "63+" until 2026-12-23), the dropper says the same.
+  assert.equal(dojorn.level, catalogLevel('Noble Dojorn'))
+  assert.equal(dropperFacts(dojorn), `Noble Dojorn · level ${catalogLevel('Noble Dojorn')} · Plane of Sky`)
+  // A RANGE-ish string, not a number, passes through exactly as the page writes it. On a row of our
+  // own, so a wiki edit cannot take the case away.
+  const row: MobEntry = { page: 'A Test Noble', name: 'A Test Noble', level: '63+', zones: ['Plane of Sky'], drops: ['Test Maul'] }
+  const [ranged] = droppersFor('Test Maul', buildDropperIndex([row]))
+  assert.equal(ranged.level, '63+')
+  assert.equal(dropperFacts(ranged), 'A Test Noble · level 63+ · Plane of Sky')
 })
 
 // =============================================================================
@@ -506,9 +519,9 @@ test('the item hover lists EVERY dropper, uncapped — the card has no line to b
   assert.deepEqual(itemDropFacts(itemFromScrape('Efreeti Mace')), {
     where: '',
     droppers: [
-      'Noble Dojorn · level 63+ · Plane of Sky',
-      'Overseer of Air · level 63 · Plane of Sky',
-      'the Hand of Veeshan · level 63 · Plane of Sky'
+      `Noble Dojorn · level ${catalogLevel('Noble Dojorn')} · Plane of Sky`,
+      `Overseer of Air · level ${catalogLevel('Overseer of Air')} · Plane of Sky`,
+      `the Hand of Veeshan · level ${catalogLevel('the Hand of Veeshan')} · Plane of Sky`
     ]
   })
 })
