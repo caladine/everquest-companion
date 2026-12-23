@@ -3,7 +3,9 @@
 Every request this project sends to eqlwiki.com, so it can be audited (owner, 2026-10-23: "i want to
 audit and make sure we are not using it more than we need to"; "he doesn't care for what reason we
 hit the EQLWiki, so i want to track it all"). Every request names the fork in its User-Agent:
-`everquest-companion/0.1 (+https://github.com/kaltinril/everquest-companion)`.
+`eql-companion-community/<version> (+https://github.com/kaltinril/everquest-companion)`, the version being
+`dev` for the scripts (`src/shared/wikiAgent.ts`). Up to 0.1.83 it was `everquest-companion/0.1 (+…kaltinril…)`,
+the same first word as the original app, so the wiki's admin counted the two together (2026-12-23).
 
 ## What writes here
 

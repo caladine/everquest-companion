@@ -70,6 +70,7 @@ test('every call names the fork, whatever wiki it asks', async (t) => {
   const inits = replies(t, () => new Response('{}', { status: 200 }))
   await wikiGet({ action: 'query', meta: 'siteinfo' }, 'https://www.mediawiki.org/w/api.php')
   assert.equal((inits[0].headers as Record<string, string>)['User-Agent'], USER_AGENT)
+  assert.match(USER_AGENT, /^eql-companion-community\/dev \(/)
   assert.match(USER_AGENT, /github\.com\/kaltinril\/everquest-companion/)
   assert.equal(kindOf({ action: 'query', meta: 'siteinfo' }), 'query/siteinfo')
 })

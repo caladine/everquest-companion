@@ -16,6 +16,7 @@
 //    for its key throws a WikiKeyError at once;
 //  - every attempt is counted in the run's wiki ledger (wikiLedger.ts, fork-only).
 
+import { wikiAgent } from '../../src/shared/wikiAgent'
 import { WIKI_KEY_REQUIRED } from '../../src/shared/wikiKey'
 import { EQL_API, keyOutcome, noteKeyStatus, throwIfKeyRefused, wikiKeyRefusal, withWikiKey } from './wikiKeyEnv'
 import { hostOf, kindOf, recordWikiCall, type WikiCall } from './wikiLedger'
@@ -25,7 +26,7 @@ export { EQL_API }
 /** Who is calling and where to reach them: the fork runs these scrapes, so the fork is the contact
  *  (fork-only line, kept here off the upstream PR branch wiki-scraper-fixes). Every request carries it
  *  (owner, 2026-10-23: "make sure all our api calls always indicate they are coming from our github project"). */
-export const USER_AGENT = 'everquest-companion/0.1 (+https://github.com/kaltinril/everquest-companion)'
+export const USER_AGENT = wikiAgent('dev')
 /** The least time between one response and the next request. */
 export const MIN_GAP_MS = 1000
 /** Tries per request, the first included. */

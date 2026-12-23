@@ -192,7 +192,7 @@ people download. Constants: `src/shared/wikiKey.ts`. Audit: `../audits/2026-12-2
   first if players find making a key too much. One request carries one of the two, never both.
 - **Signed-in sessions keep working** after the deadline, says the same page, which also names Bot
   passwords (`action=login`) as a way to sign in. So loot reports and Publish should not need a key; the
-  wiki has not said so in those words.
+  owner says the wiki's admin is not changing how the drop database uploads work (2026-12-23).
 
 ## Rules for us
 

@@ -8,8 +8,14 @@
 // "make sure all our api calls always indicate they are coming from our github project").
 
 import { appendFileSync, renameSync, statSync } from 'fs'
+import { wikiAgent } from '../shared/wikiAgent'
 
-export const WIKI_UA = 'everquest-companion/0.1 (+https://github.com/kaltinril/everquest-companion)'
+export let WIKI_UA = wikiAgent('dev')
+
+/** Said once at startup (index.ts), before any request: the version the wiki sees. */
+export function setWikiAppVersion(version: string): void {
+  WIKI_UA = wikiAgent(version)
+}
 
 /** The ledger's size before it rotates to `<file>.1` (one older copy is kept). */
 const MAX_BYTES = 2 * 1024 * 1024

@@ -36,6 +36,7 @@ import { itemDbRecords, itemDbScrapedAt } from '../itemLookup'
 import { mobCatalog } from '../mobLookupLocal'
 import wikiPagesJson from '../data/wikiPages.json'
 import { LOOT_MODULE } from '../../shared/lootFrame'
+import { WIKI_APP_NAME } from '../../shared/wikiAgent'
 import { KEPT_SHOWN, type DropObsKeptItem, type DropObsMode, type DropObsReply, type DropObsStatus } from '../../shared/dropObs'
 import { createObsClient, WikiRefusal, WikiUncertain } from './client'
 import {
@@ -229,7 +230,7 @@ function keptItems(s: ObsState): DropObsKeptItem[] {
     .slice(0, KEPT_SHOWN)
 }
 
-const clientVersion = (): string => `everquest-companion/${app.getVersion()}`
+const clientVersion = (): string => `${WIKI_APP_NAME}/${app.getVersion()}`
 
 /** One step's outcome booked: the signed-in name a batch proved, and a line in the app's log. */
 function noteOutcome(s: ObsState, outcome: DrainOutcome, before: { delivered: number; kept: number }): void {

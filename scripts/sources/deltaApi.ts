@@ -12,11 +12,12 @@ import {
   type RcRow,
   type RevPage
 } from './deltaPages'
+import { wikiAgent } from '../../src/shared/wikiAgent'
 import { WIKI_KEY_REQUIRED } from '../../src/shared/wikiKey'
 import { EQL_API, keyOutcome, noteKeyStatus, throwIfKeyRefused, wikiKeyRefusal, withWikiKey } from './wikiKeyEnv'
 import { hostOf, kindOf, recordWikiCall, type WikiCall } from './wikiLedger'
 
-const UA = 'eqcompanion-delta (+https://github.com/kaltinril/everquest-companion; one serialized req/s)'
+const UA = wikiAgent('dev')
 const MAX_RETRIES = 5
 const BATCH = 50
 

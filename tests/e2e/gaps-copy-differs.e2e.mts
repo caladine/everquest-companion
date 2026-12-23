@@ -28,8 +28,9 @@ async function pretend(app: ElectronApplication, level: string): Promise<boolean
   await app.evaluate('globalThis.__name = (f) => f') // tsx wraps an inner function in this helper; the app process has none
   return app.evaluate(
     ({ clipboard }, a) => {
-      const g = globalThis as { liveClip?: string }
-      globalThis.fetch = (input) => {
+      const g = globalThis as { liveClip?: string; sentAs?: string }
+      globalThis.fetch = (input, init) => {
+        g.sentAs = new Headers(init?.headers).get('User-Agent') ?? ''
         const asked = new URL(String(input)).searchParams
         const body = asked.get('list') === 'search' ? { query: { search: [{ title: a.title }] } } : { parse: { title: a.title, wikitext: a.text } }
         return Promise.resolve(new Response(JSON.stringify(body), { headers: { 'X-EQL-App-Key-Status': 'accepted' } }))
@@ -92,6 +93,8 @@ async function main(): Promise<void> {
   await Promise.all([
     onPage('?', async (app, win) => {
       check('a `?` is filled from the log', (await levelNow(app, '12')) === '12', await textOf(win, id('mob-copy-lead')))
+      const sentAs = await app.evaluate(() => (globalThis as { sentAs?: string }).sentAs ?? '')
+      check('the wiki is told our own name', sentAs.startsWith('eql-companion-community/dev ('), sentAs)
       check('…and nothing is asked of the player about it', (await countOf(win, id('mob-copy-differ'))) === 0)
     }),
     onPage('30 - 32', async (app, win) => {

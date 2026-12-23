@@ -7,8 +7,9 @@
 
 import { readPackIcons } from '../../src/main/eozIcons'
 import { refreshEozPack } from '../../src/main/eozPack'
+import { wikiAgent } from '../../src/shared/wikiAgent'
 
-const UA = 'everquest-companion fetch-wiki-images (+https://github.com/kaltinril/everquest-companion)'
+const UA = wikiAgent('dev')
 
 export interface PackIconOptions {
   /** The pack's cache (fetch-wiki-images: scripts/sources/cache/eoz, shared with eoz-compare). */

@@ -24,8 +24,9 @@ import { readRevIndex, seedRevs, writeRevIndex } from './sources/revIndex'
 import { readRedirectCache } from './sources/mobRedirects'
 import { listedPages } from './sources/deltaSkip'
 import { refreshEozPack, type EozManifest } from '../src/main/eozPack'
+import { wikiAgent } from '../src/shared/wikiAgent'
 
-const UA = 'everquest-companion eoz-compare (+https://github.com/kaltinril/everquest-companion)'
+const UA = wikiAgent('dev')
 
 interface Args {
   release: boolean
