@@ -81,6 +81,7 @@ import { logArchiveBridge } from './logArchive'
 import { dropObsBridge } from './dropObs'
 import { wikiPublishBridge } from './wikiPublish'
 import { wikiDropsBridge } from './wikiDrops'
+import { wikiKeyBridge } from './wikiKey'
 import { lootFrameBridge } from './lootFrame'
 import { moteScreenBridge } from './moteScreen'
 import { listenModuleChanged } from './moduleCursors'
@@ -214,6 +215,7 @@ const api = {
   ...dropObsBridge,
   ...wikiPublishBridge,
   ...wikiDropsBridge,
+  ...wikiKeyBridge,
   ...lootFrameBridge,
   ...moteScreenBridge,
   ...questProgressBridge,
