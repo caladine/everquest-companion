@@ -1,0 +1,18 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "WebFetch|Bash|PowerShell|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "g=\"$CLAUDE_PROJECT_DIR/scripts/community/wiki-guard.mjs\"; [ -f \"$g\" ] || exit 0; node \"$g\"",
+            "timeout": 10,
+            "statusMessage": "Checking for a direct wiki read"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -17,7 +17,7 @@
 //  - every attempt is counted in the run's wiki ledger (wikiLedger.ts, fork-only).
 
 import { WIKI_KEY_REQUIRED } from '../../src/shared/wikiKey'
-import { EQL_API, noteKeyStatus, throwIfKeyRefused, wikiKeyRefusal, withWikiKey } from './wikiKeyEnv'
+import { EQL_API, keyOutcome, noteKeyStatus, throwIfKeyRefused, wikiKeyRefusal, withWikiKey } from './wikiKeyEnv'
 import { hostOf, kindOf, recordWikiCall, type WikiCall } from './wikiLedger'
 
 /** eqlwiki's API endpoint, the default for every call. */
@@ -109,18 +109,18 @@ async function attempt(url: string, init: RequestInit, ask: Ask): Promise<Outcom
   if (wait > 0) await clock.sleep(wait)
   sent++
   const t0 = clock.now()
-  const note = (status: number | null, error: boolean): WikiCall =>
-    recordWikiCall({ kind: ask.kind, host: hostOf(url), status, ms: clock.now() - t0, retry: ask.n > 1, error })
+  const note = (res: Response | null): WikiCall =>
+    recordWikiCall({ kind: ask.kind, host: hostOf(url), status: res?.status ?? null, ms: clock.now() - t0, retry: ask.n > 1, error: !res?.ok, key: keyOutcome(url, init, res) })
   const what = ask.what
   let res: Response
   try {
     res = await fetch(url, init)
   } catch (err) {
     lastAt = clock.now()
-    return { ok: false, res: null, fail: err, rec: note(null, true) }
+    return { ok: false, res: null, fail: err, rec: note(null) }
   }
   lastAt = clock.now()
-  const rec = note(res.status, !res.ok)
+  const rec = note(res)
   noteKeyStatus(init, res)
   if (res.ok) return { ok: true, value: res, rec }
   const fail = new WikiError(`HTTP ${res.status} ${res.statusText} for ${what}`, res.status)

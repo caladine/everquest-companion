@@ -12,6 +12,9 @@ hit the EQLWiki, so i want to track it all"). Every request names the fork in it
   run's end by `scripts/sources/wikiLedger.ts`, with the same summary printed to the console.
 - **Ad-hoc reads** by people and agents: `npx tsx scripts/wiki-call.mts --reason "<why>" action=...`.
   Use it instead of curl or a browser fetch for any wiki read during development; it needs a reason.
+  Since 2026-12-23 a hook blocks an agent's curl, WebFetch or inline fetch of eqlwiki.com and names this
+  script instead (`.claude/settings.json`, `scripts/community/wiki-guard.mjs`), and
+  `tests/wikiGuard.test.mts` fails when a script opens its own connection instead of using the two clients.
 - **By hand**, only for calls made before this existed (`backfilled: true`, `approx: true` where the
   time or size is estimated).
 
@@ -70,9 +73,11 @@ not an app request. Ledgers from before 2026-10-26 also hold `item lookup`, `mob
 {"at":"…","started":"…","script":"scrape-delta.mts","args":"--spell-titles","reason":"…",
  "requests":31,"retries":0,"errors":0,"bytes":2400000,"ms":15000,
  "hosts":{"eqlwiki.com":31},"byKind":{"query/recentchanges":{"n":3,"bytes":…},"query/revisions":{"n":28,"bytes":…}},
- "statuses":{"200":31}}
+ "statuses":{"200":31},"key":{"accepted":31}}
 ```
 
+`key` (since 2026-12-23) counts eqlwiki API calls by what the wiki said of the API key: `accepted`,
+another status, `no status` (sent, no answer about it) or `not sent`.
 `requests` counts every attempt, retries included. `bytes` is the response bodies as received.
 
 ## The audit

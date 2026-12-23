@@ -173,6 +173,11 @@ people download. Constants: `src/shared/wikiKey.ts`. Audit: `../audits/2026-12-2
 - One helper sends it, `scripts/sources/wikiKeyEnv.ts`, for both clients (`wikiApi.ts`, `deltaApi.ts`):
   to `https://eqlwiki.com/api.php` only, never to another wiki or an image download, and such a request
   follows no redirect. The ledger line and every message leave the key out.
+- **A wrong key is answered like none until the deadline**: HTTP 200 with no `X-EQL-App-Key-Status` header
+  (seen 2026-12-23). So no `accepted` means not accepted; the scripts warn, and the app's Test says so.
+- `node --import tsx tests/e2e/wiki-key-live.mts --live` walks the real app as a player with the owner's
+  key: Copy on item, mob and quest rows, drop numbers, Test. About 10 requests, one ledger line; only
+  when the owner asks. Without `--live` it does the keyless half and sends nothing.
 - No key: the scripts run as before and print one warning. After the deadline the first call ends the run
   with a `WikiKeyError` that says what to do. "None was sent" means the variable is not set in this
   terminal; "refused the API key" means the value is mistyped or revoked. It is never tried again and
@@ -205,7 +210,11 @@ people download. Constants: `src/shared/wikiKey.ts`. Audit: `../audits/2026-12-2
   `docs/community/wiki-usage/ledger.jsonl`, one line per script run, written by
   `scripts/sources/wikiLedger.ts` through `wikiApi.ts` and `deltaApi.ts`. A wiki read by hand goes
   through `npx tsx scripts/wiki-call.mts --reason "<why>" action=...`, never curl or WebFetch, so it
-  is counted and names the fork. `npx tsx scripts/wiki-usage.mts` is the audit. The app's own
+  is counted and names the fork. A hook blocks an agent's direct read (`.claude/settings.json`,
+  `scripts/community/wiki-guard.mjs`; owner, 2026-12-23: "make it so all dev api calls go through that"),
+  and `tests/wikiGuard.test.mts` fails when a script opens its own connection. The hook cannot see
+  inside a throwaway script file: do not write one that calls the wiki. Each line's `key` says whether
+  the wiki accepted the API key. `npx tsx scripts/wiki-usage.mts` is the audit. The app's own
   requests go to `wiki-requests.jsonl` in its userData (`src/main/wikiUsage.ts`).
 - **No runtime fetch for Gaps.** The tab reads committed data and local caches only.
 - **The wiki's own rule on AI text** (Help:Contents, Editing Standards): "All graphics and readable

@@ -32,6 +32,8 @@ export interface WikiCall {
   retry: boolean
   /** an HTTP failure or an API error body */
   error: boolean
+  /** eqlwiki's API only: what the wiki said of the key (`accepted`), `not sent` or `no status` */
+  key?: string
 }
 
 /** One run's line in the ledger. */
@@ -49,6 +51,8 @@ export interface WikiRunLine {
   hosts: Record<string, number>
   byKind: Record<string, { n: number; bytes: number }>
   statuses: Record<string, number>
+  /** eqlwiki API calls by what became of the key; no field on lines from before 2026-12-23 */
+  key?: Record<string, number>
 }
 
 /** What an interrupted run exits with, as a shell counts it (128 + the signal's number). */
@@ -134,6 +138,7 @@ function tally(line: WikiRunLine): void {
     k.bytes += c.bytes
     const s = String(c.status ?? 'network')
     line.statuses[s] = (line.statuses[s] ?? 0) + 1
+    if (c.key !== undefined) line.key = { ...line.key, [c.key]: (line.key?.[c.key] ?? 0) + 1 }
   }
 }
 

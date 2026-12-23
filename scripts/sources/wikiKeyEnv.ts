@@ -84,11 +84,18 @@ export async function throwIfKeyRefused(url: string, init: RequestInit, res: Res
   if ((await res.text()).includes(WIKI_KEY_REQUIRED)) throw wikiKeyRefusal(init)
 }
 
-/** Before the deadline a bad key is answered like none, so say once that the wiki did not take it. */
+/** Before the deadline a bad key is answered like none: 200 and no status header (seen 2026-12-23). Say once that the wiki did not take it. */
 export function noteKeyStatus(init: RequestInit, res: Response): void {
   const status = res.headers.get(WIKI_KEY_STATUS_HEADER)
-  if (status === null || status === 'accepted' || !carriesKey(init)) return
+  if (status === 'accepted' || !carriesKey(init) || (status === null && !res.ok)) return
   warnOnce(`eqlwiki did not accept the API key in ${WIKI_KEY_ENV}; its calls are refused from ${WIKI_KEY_DEADLINE}. Check it at ${WIKI_KEYS_URL}.`)
+}
+
+/** For the ledger: what became of the key on a call to eqlwiki's API; undefined for any other address. */
+export function keyOutcome(url: string, init: RequestInit, res: Response | null): string | undefined {
+  if (!isEqlApi(url)) return undefined
+  if (!carriesKey(init)) return 'not sent'
+  return hideWikiKey(res?.headers.get(WIKI_KEY_STATUS_HEADER) ?? 'no status').slice(0, 40)
 }
 
 /** `text` without the key, for what a run writes down about itself (its arguments, its reason). */

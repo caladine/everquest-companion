@@ -207,5 +207,5 @@ export async function testWikiKey(read: () => Promise<boolean>): Promise<WikiKey
   if (state === 'rejected') return reply(false, WIKI_KEY_SAID.rejected)
   if (!answered) return reply(false, 'The wiki could not be reached, or asked the app to wait. Try again in a minute.')
   if (state === 'accepted') return reply(true, 'The wiki accepted your key.')
-  return reply(false, 'The wiki answered, but did not say whether it took the key.')
+  return reply(false, 'The wiki answered but did not accept this key. Copy the whole key again and save it.')
 }

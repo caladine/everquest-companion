@@ -38,6 +38,7 @@ const mb = (n: number): string => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFix
 const all = tally()
 const byScript = new Map<string, Tally>()
 const byMonth = new Map<string, Tally>()
+const byKey = new Map<string, number>()
 const byKind = new Map<string, { n: number; bytes: number }>()
 for (const l of lines) {
   add(all, l)
@@ -47,6 +48,7 @@ for (const l of lines) {
   const m = byMonth.get(l.at.slice(0, 7)) ?? tally()
   add(m, l)
   byMonth.set(l.at.slice(0, 7), m)
+  for (const [k, n] of Object.entries(l.key ?? {})) byKey.set(k, (byKey.get(k) ?? 0) + n)
   for (const [k, v] of Object.entries(l.byKind ?? {})) {
     const t = byKind.get(k) ?? { n: 0, bytes: 0 }
     t.n += v.n
@@ -63,5 +65,7 @@ console.log('\nBy script:')
 for (const [k, t] of [...byScript].sort((a, b) => b[1].requests - a[1].requests)) console.log(row(k, t))
 console.log('\nBy month:')
 for (const [k, t] of [...byMonth].sort()) console.log(row(k, t))
+if (byKey.size > 0) console.log('\nAPI key on eqlwiki calls (recorded since 2026-12-23):')
+for (const [k, n] of [...byKey].sort((a, b) => b[1] - a[1])) console.log(`  ${k.padEnd(28)} ${String(n).padStart(7)} requests`)
 console.log('\nBy kind of request:')
 for (const [k, t] of [...byKind].sort((a, b) => b[1].n - a[1].n)) console.log(`  ${k.padEnd(28)} ${String(t.n).padStart(7)} requests ${mb(t.bytes).padStart(11)}`)

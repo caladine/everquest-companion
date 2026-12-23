@@ -13,7 +13,7 @@ import {
   type RevPage
 } from './deltaPages'
 import { WIKI_KEY_REQUIRED } from '../../src/shared/wikiKey'
-import { EQL_API, noteKeyStatus, throwIfKeyRefused, wikiKeyRefusal, withWikiKey } from './wikiKeyEnv'
+import { EQL_API, keyOutcome, noteKeyStatus, throwIfKeyRefused, wikiKeyRefusal, withWikiKey } from './wikiKeyEnv'
 import { hostOf, kindOf, recordWikiCall, type WikiCall } from './wikiLedger'
 
 const UA = 'eqcompanion-delta (+https://github.com/kaltinril/everquest-companion; one serialized req/s)'
@@ -44,12 +44,12 @@ async function fetchOnce(ask: Ask, lastTry: boolean, retry: boolean): Promise<{ 
   const { url, init, kind } = ask
   pacing.requests++
   const t0 = Date.now()
-  const note = (status: number | null): WikiCall =>
-    recordWikiCall({ kind, host: hostOf(url), status, ms: Date.now() - t0, retry, error: status === null || status >= 400 })
+  const note = (res: Response | null): WikiCall =>
+    recordWikiCall({ kind, host: hostOf(url), status: res?.status ?? null, ms: Date.now() - t0, retry, error: res === null || res.status >= 400, key: keyOutcome(url, init, res) })
   try {
     const res = await fetch(url, init)
     noteKeyStatus(init, res)
-    return { res, rec: note(res.status) }
+    return { res, rec: note(res) }
   } catch (err) {
     const rec = note(null)
     if (lastTry) throw err

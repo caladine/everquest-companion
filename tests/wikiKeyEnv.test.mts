@@ -140,13 +140,17 @@ test('a 403 that is not about the key is an ordinary failure', async (t) => {
   await assert.rejects(delta(), /403 Forbidden/)
 })
 
-test('a key the wiki does not accept while it still answers is named once', async (t) => {
+test('a key the wiki does not accept while it still answers is named once, told or not', async (t) => {
   const warnings = setup(t, KEY)
-  answer(t, () => new Response('{"query":{}}', { status: 200, headers: { [WIKI_KEY_STATUS_HEADER]: 'invalid' } }))
-  await wikiGet({ action: 'query' })
-  await wikiGet({ action: 'query' })
-  assert.equal(warnings.length, 1)
-  assert.match(warnings[0], /did not accept/)
+  for (const headers of [{ [WIKI_KEY_STATUS_HEADER]: 'invalid' }, {}]) {
+    warnings.length = 0
+    resetWikiKeyWarnings()
+    answer(t, () => new Response('{"query":{}}', { status: 200, headers }))
+    await wikiGet({ action: 'query' })
+    await wikiGet({ action: 'query' })
+    assert.equal(warnings.length, 1)
+    assert.match(warnings[0], /did not accept/)
+  }
   assert.ok(!warnings[0].includes(KEY))
 })
 
@@ -188,4 +192,20 @@ test('the preflight warns before the deadline, stops from it on, and passes with
 test('an interrupted follow-up is told from a failed one', () => {
   assert.deepEqual([null, 129, 130, 143, 0xc000013a].map(wasInterrupted), [true, true, true, true, true])
   assert.deepEqual([0, 1, 2].map(wasInterrupted), [false, false, false])
+})
+
+test('the ledger line says what became of the key, call by call', async (t) => {
+  setup(t, KEY)
+  let status: string | null = 'accepted'
+  answer(t, () => new Response('{"query":{}}', { headers: status === null ? {} : { [WIKI_KEY_STATUS_HEADER]: status } }))
+  await wikiGet({ action: 'query' })
+  await delta()
+  status = `invalid ${KEY}`
+  await wikiGet({ action: 'query' })
+  status = null
+  await wikiGet({ action: 'query' })
+  delete process.env.EQL_WIKI_API_KEY
+  await wikiGet({ action: 'query' })
+  await wikiFile('https://eqlwiki.com/images/a.png')
+  assert.deepEqual(wikiRunSummary().key, { accepted: 2, 'invalid [wiki key]': 1, 'no status': 1, 'not sent': 1 })
 })
