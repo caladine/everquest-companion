@@ -45,7 +45,7 @@
 //   5. `getBounds()` IS NOT ON A TICK. It is read when something about the overlays changed, which
 //      is what `refreshOverlayHover` is called on; the worker holds the rectangle.
 
-import { screen, type BrowserWindow } from 'electron'
+import type { BrowserWindow } from 'electron'
 import { IPC } from '../shared/ipc'
 import { E2E } from './e2e'
 import { logError } from './errorLog'
@@ -57,6 +57,7 @@ import {
   type ZoneRect
 } from './overlayHotZone'
 import { clearHoverZones, setHoverZones, subscribeHoverTransitions } from './presence'
+import { dipToPhysical } from './screenPixels'
 import { getOverlayConfig } from './store'
 import { getOverlayWindow, overlaysParked, overlayStripIdle, setOverlayIgnoreMouse } from './windows'
 import { getOverlayTextSize } from './storeOverlayTextSize'
@@ -139,9 +140,9 @@ let unsubscribe: (() => void) | null = null
  */
 function toPhysical(rect: ZoneRect): ZoneRect {
   try {
-    return screen.dipToScreenRect(null, rect)
+    return dipToPhysical(rect)
   } catch {
-    // Off Windows, or before `screen` is ready. The watcher does not run there either, so this is
+    // On a Mac, or before `screen` is ready. The watcher does not run there either, so this is
     // an identity rather than a fallback anybody relies on.
     return rect
   }

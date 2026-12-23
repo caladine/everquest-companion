@@ -55,6 +55,7 @@ import {
   type IdleMark
 } from './drain'
 import { moveCount } from '../gapSourceMoves'
+import { secretsAvailable } from '../secretStore'
 import { KILL_ID_PREFIX, LIMITS, type ObsEvent, type LootRowIn } from './events'
 import { createEventCache } from './eventCache'
 import { killedMobKeys, killRows } from './killRows'
@@ -112,7 +113,7 @@ function saveDrainStep(): void {
 async function credentials(): Promise<{ username: string; password: string } | null> {
   const s = st()
   const enc = s.passwordEnc
-  if (s.username === '' || enc === '' || !(await safeStorage.isAsyncEncryptionAvailable())) return null
+  if (s.username === '' || enc === '' || !(await secretsAvailable())) return null
   try {
     const out = await safeStorage.decryptStringAsync(Buffer.from(enc, 'base64'))
     // Deleted or changed while it was decrypting: never write the old one back.
@@ -345,7 +346,7 @@ export async function dropObsStatus(): Promise<DropObsStatus> {
     sendingNow: s.enabled && s.manual && pushing,
     username: s.username,
     hasPassword: s.passwordEnc !== '',
-    encryptionAvailable: await safeStorage.isAsyncEncryptionAvailable(),
+    encryptionAvailable: await secretsAvailable(),
     ...counted,
     inFlight: s.inFlight?.events.length ?? 0,
     kept: Object.keys(s.kept).length,
@@ -391,7 +392,7 @@ export async function saveDropObsAccount(username: string, password: string): Pr
   const s = st()
   const name = username.trim()
   if (name === '') return reply(false, 'Enter the Bot password user name (it looks like Name@Label).')
-  if (password !== '' && !(await safeStorage.isAsyncEncryptionAvailable())) return reply(false, 'This computer cannot encrypt a saved password, so it was not saved.')
+  if (password !== '' && !(await secretsAvailable())) return reply(false, 'This computer cannot encrypt a saved password, so it was not saved.')
   if (password === '' && s.passwordEnc === '') return reply(false, 'Enter the Bot password.')
   // A changed sign-in has not worked yet: the card asks again before it shows a name.
   if (name !== s.username || password !== '') s.signedInAs = ''

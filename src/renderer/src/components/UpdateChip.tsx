@@ -127,6 +127,7 @@ function ReadyChip({
               sx={{ display: 'block', opacity: 0.75, lineHeight: 1.2, fontFamily: 'monospace' }}
             >
               v{version}
+              {hostPlatform() === 'linux' && ' · Linux beta'}
             </Typography>
           )}
         </Box>

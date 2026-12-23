@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ElectronApplication, Page } from 'playwright-core'
 import { buildIfStale, check, countOf, dumpArtifacts, failures, reportRun, settle } from './appHarness.mjs'
+import { checkDigits } from './shotDigits.mjs'
 import { mainWindow, overlayWindow, resizeMainWindow } from './appWindow.mjs'
 import { expectNoBrokenWords, expectShownWhole } from './layoutGuards.mjs'
 import { launchOnFixture } from './logFixture.mjs'
@@ -131,11 +132,11 @@ async function readItems(page: Page, overlay: Page, app: ElectronApplication): P
   await gameShows(app, 'bloodstar-pendant-8.png')
   await overlay.click(id('mote-overlay-read'))
   const one = await settle(() => allText(overlay, id('mote-overlay-found-item')), (t) => t.length === 1, { timeoutMs: 90_000 })
-  check('one window reads its name, +N and progress', one[0]?.startsWith('Bloodstar Pendant+8, 43 / 256'), one.join(' | '))
+  checkDigits('one window reads its name, +N and progress', one[0]?.startsWith('Bloodstar Pendant+8, 43 / 256'), one.join(' | '))
   await overlay.click(id('mote-overlay-found-item'))
   const next = await settle(() => textOf(overlay, 'mote-overlay-next'), (t) => t.includes('Ascendant'), { timeoutMs: 10_000 })
-  check('picking it fills the calculator: 213 points is 24 Ascendant motes', next === '24 Ascendant motes', next)
-  check('…in both windows', (await settle(() => textOf(page, 'mote-item'), (t) => t !== '', { timeoutMs: 10_000 })) === 'Bloodstar Pendant' && (await page.inputValue(id('mote-progress'))) === '43')
+  checkDigits('picking it fills the calculator: 213 points is 24 Ascendant motes', next === '24 Ascendant motes', next)
+  checkDigits('…in both windows', (await settle(() => textOf(page, 'mote-item'), (t) => t !== '', { timeoutMs: 10_000 })) === 'Bloodstar Pendant' && (await page.inputValue(id('mote-progress'))) === '43')
   await shootWindow(app, overlay, '7-overlay-item')
   await shootWindow(app, page, '8-upgrade-item')
   const waiting = await page.evaluate(() => (window as unknown as { eq: Bridge }).eq.shotCaptures())
@@ -150,7 +151,8 @@ async function readItems(page: Page, overlay: Page, app: ElectronApplication): P
 async function pinned(overlay: Page, app: ElectronApplication): Promise<void> {
   await overlay.click('button[aria-label^="Lock"]')
   const gone = await settle(() => countOf(overlay, id('mote-overlay-read')), (n) => n === 0, { timeoutMs: 10_000 })
-  check('pinned, the overlay is the answer alone', gone === 0 && (await textOf(overlay, 'mote-overlay-next')) === '24 Ascendant motes')
+  check('pinned, the overlay is the answer alone', gone === 0)
+  checkDigits('…and still the same answer', (await textOf(overlay, 'mote-overlay-next')) === '24 Ascendant motes')
   await shootWindow(app, overlay, '9-overlay-pinned')
 }
 

@@ -8,6 +8,8 @@ import { type JSX, useState } from 'react'
 import { Alert, Button, Link, Stack, TextField, Typography } from '@mui/material'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import { WIKI_KEY_SAID, WIKI_KEYS_URL, wikiKeyWords, type WikiKeyReply, type WikiKeyStatus } from '@shared/wikiKey'
+import { LINUX_KEYRING_HINT } from '@shared/secretBackend'
+import { hostPlatform } from '../../lib/hostPlatform'
 import { useWikiKeyStatus } from '../../lib/useWikiKeyStatus'
 
 function StateLine({ status }: { status: WikiKeyStatus }): JSX.Element {
@@ -106,6 +108,7 @@ export function WikiKeySetting(): JSX.Element {
       {!status.encryptionAvailable && (
         <Typography variant="caption" sx={{ color: 'warning.main' }}>
           {WIKI_KEY_SAID.noEncryption}
+          {hostPlatform() === 'linux' && ` ${LINUX_KEYRING_HINT}`}
         </Typography>
       )}
       {msg !== null && (
