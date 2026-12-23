@@ -123,5 +123,5 @@ export const locPointsText = (points: readonly number[][]): string =>
 /** Why the row is an update, in the chip's words. */
 export function locUpdateWhy(u: LocUpdate): string {
   const n = u.points.length
-  return `The wiki page for ${u.page} gives no /loc point. Your log has ${n === 1 ? 'one' : String(n)}${u.zone === '' ? '' : ` in ${u.zone}`}: ${locPointsText(u.points)}. Copy fills its location if it is empty; if it holds words, it hands you the line to paste.`
+  return `The wiki page for ${u.page} gives no /loc point. Your log has ${n === 1 ? 'one' : String(n)}${u.zone === '' ? '' : ` in ${u.zone}`}: ${locPointsText(u.points)}. Copy fills its location if it is empty; if it holds words, or with no wiki key, it hands you the line to paste.`
 }

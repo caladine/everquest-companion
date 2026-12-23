@@ -5,7 +5,7 @@
 
 import type { WikiReadMiss } from '../shared/wikiKey'
 import type { KeyMiss } from '../shared/gapShipped'
-import { wikiReadMiss } from './wikiKey'
+import { wikiKeyActions, wikiReadMiss } from './wikiKey'
 
 /** On an answer the wiki was not asked for: the reason. */
 export interface NotAsked {
@@ -19,6 +19,12 @@ let ask: Ask = wikiReadMiss
 export async function keyMiss(): Promise<KeyMiss | null> {
   const miss = await ask()
   return miss === 'offline' ? null : miss
+}
+
+/** Taken before a read: true once the key was saved again or deleted, so a miss may be the old key's and is not kept. */
+export function keyWatch(): () => boolean {
+  const at = wikiKeyActions()
+  return () => wikiKeyActions() !== at
 }
 
 /** Tests: answer for the saved key; no argument puts the real one back. */

@@ -54,7 +54,7 @@ import { logError } from './errorLog'
 // spacing and the cooldown are the app's one shared budget (wikiClient.ts).
 import { COPY_READ_KEEP_MS, createWikiClient, onePerKey } from './wikiClient'
 import { createKnowledgeCache } from './knowledgeCache'
-import { keyMiss, type NotAsked } from './gapReadMiss'
+import { keyMiss, keyWatch, type NotAsked } from './gapReadMiss'
 import { MobLootIndex, mobKey, parseMobWikitext } from './mobLookupParse'
 import { annotateDropEras } from './mobDropEra'
 import { knowledgeFromCatalog, localMobEntry, mergeLocalKnowledge } from './mobLookupLocal'
@@ -247,9 +247,12 @@ export async function lookupMobOnCopy(name: string): Promise<MobKnowledge & NotA
   }
 
   // A read with no answer: the key refused meanwhile (kept nowhere), else the wiki out of reach.
+  const keyChanged = keyWatch()
   const missed = async (): Promise<MobKnowledge & NotAsked> => {
     const why = await keyMiss()
-    return why === null ? finish({ offline: true }) : unasked(why)
+    if (why !== null) return unasked(why)
+    if (keyChanged()) return mergeLocal({ name: display, cached: false, offline: true }, id)
+    return finish({ offline: true })
   }
 
   const run = oneLookup(key, () => wiki.enqueue(async (): Promise<MobKnowledge & NotAsked> => {

@@ -2,7 +2,8 @@
 // 2026-12-23, requirements/wiki-traffic.md: "work around the rest with cache"). The app's own data says
 // whether the page exists and what it held when the data was built. ONLY WHAT IT LACKS is given, never
 // a whole page: a page rebuilt from old text and pasted would erase newer edits. A field the data does
-// not record is said to be unknown, never guessed. Pure, so the rule is tested apart from the app.
+// not record is said to be unknown, never guessed: a value MISSING FROM THE RECORD is one of those, since the
+// scraper leaves out what it cannot read (a location in words, on 629 pages; review, 2026-12-23). Pure, so the rule is tested apart from the app.
 
 import { draftDropsLines, foldedTitle, newBlocks, type DropsLine } from './gapDropsFromMerge'
 import { fieldSection, templateFieldSpans } from './gapPageMerge'
@@ -32,7 +33,7 @@ export interface ShippedPage {
   dropsFrom?: string[]
 }
 
-/** A piece to paste: a whole field the page showed nothing for, or lines to add to a list it has. */
+/** A piece to paste: a whole field, or lines to add to a list the page has. */
 export interface ShippedPiece {
   field: string
   value: string
@@ -41,10 +42,11 @@ export interface ShippedPiece {
 }
 
 export interface ShippedMobCopy {
+  /** lines the page's own list did not name */
   lacks: ShippedPiece[]
   /** fields the page fills otherwise, with what it said */
   stated: (ShippedPiece & { page: string })[]
-  /** fields the app's data does not record */
+  /** fields the app's data does not record, or holds no value for: the page may have them */
   unknown: ShippedPiece[]
 }
 
@@ -87,14 +89,14 @@ function newLines(value: string, has: readonly string[]): string[] {
 
 function placeList(out: ShippedMobCopy, piece: ShippedPiece, has: readonly string[] | undefined): void {
   if (has === undefined) {
-    out.lacks.push(piece)
+    out.unknown.push(piece)
     return
   }
   const lines = newLines(piece.value, has)
   if (lines.length > 0) out.lacks.push({ field: piece.field, value: lines.join('\n'), add: true })
 }
 
-/** The draft's fields against the page's record: what the page showed nothing for, states otherwise, or the data cannot say. */
+/** The draft's fields against the page's record: the list lines it did not name, what it states otherwise, and what the data cannot say. */
 export function shippedMobCopy(mob: MobEntry | undefined, draft: string): ShippedMobCopy {
   const out: ShippedMobCopy = { lacks: [], stated: [], unknown: [] }
   for (const s of templateFieldSpans(draft)) {
@@ -107,7 +109,7 @@ export function shippedMobCopy(mob: MobEntry | undefined, draft: string): Shippe
     else if (list !== undefined) placeList(out, piece, list(mob))
     else {
       const page = one(mob)
-      if (page === '') out.lacks.push(piece)
+      if (page === '') out.unknown.push(piece)
       else if (bare(page) !== bare(piece.value)) out.stated.push({ ...piece, page })
     }
   }

@@ -19,9 +19,10 @@ ledger_new() { # <known> <candidates>
 }
 
 # The side file as it should be now: everything this run holds that main_community does not. Safe to call twice.
+# 1 when the lines could not be written.
 save_ledger() {
   local side="$ledger_side/$branch.jsonl" tmp n
-  mkdir -p "$ledger_side" && tmp=$(mktemp -d) || { echo "ledger: could not save this run's lines from $wt/$ledger" >&2; return 0; }
+  mkdir -p "$ledger_side" && tmp=$(mktemp -d) || { echo "ledger: could not save this run's lines from $wt/$ledger" >&2; return 1; }
   git -C "$repo" show "main_community:$ledger" > "$tmp/known" 2>/dev/null
   cat "$side" "$wt/$ledger" > "$tmp/held" 2>/dev/null
   ledger_new "$tmp/known" "$tmp/held" > "$tmp/new"
@@ -31,6 +32,8 @@ save_ledger() {
       echo "ledger: $((n)) line(s) not in main_community yet, kept in $side (the next run carries them)"
     else
       echo "ledger: could not write $side; this run's lines are in $wt/$ledger" >&2
+      rm -rf "$tmp"
+      return 1
     fi
   else
     rm -f "$side"
@@ -57,7 +60,7 @@ carry_ledger() { # <file with the dry run's lines>
   cat "$tmp/new" >> "$wt/$ledger" || { rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
   # This run's own side file holds them all before an older one goes.
-  save_ledger
+  save_ledger || { echo "ledger: the older side files stay for the next run" >&2; return 0; }
   for f in ${taken[@]+"${taken[@]}"}; do
     [ "$f" = "$ledger_side/$branch.jsonl" ] || rm -f "$f"
   done

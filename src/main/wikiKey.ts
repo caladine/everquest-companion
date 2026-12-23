@@ -97,6 +97,9 @@ export async function wikiKeyForRequest(): Promise<WikiKeyUse | null> {
   }
 }
 
+/** How many saves and deletes there were: a read that began under another count says nothing of today's key. */
+export const wikiKeyActions = (): number => actions
+
 /** The wiki's answer about the key a request carried. Ignored when that key is no longer the saved one. */
 export function noteWikiKey(use: WikiKeyUse, verdict: 'accepted' | 'rejected'): void {
   if (deps === null || saved === null || saved !== use.from || saved.state === verdict) return
@@ -170,6 +173,7 @@ export async function deleteWikiKey(): Promise<WikiKeyReply> {
     }
     if (existsSync(file) || strayTemps(file).length > 0) {
       deps?.warn?.('[wiki key] could not delete wiki-key.json')
+      deps?.onChange?.()
       return reply(false, "The app no longer uses the key, but its file could not be deleted. Close the app and delete wiki-key.json from the app's data folder.")
     }
   }
@@ -177,11 +181,28 @@ export async function deleteWikiKey(): Promise<WikiKeyReply> {
   return reply(true, 'Deleted. No wiki key is kept on this computer.')
 }
 
+/** `read` with an acceptance from before set aside, so only this read's own answer can say "accepted". */
+async function readAfresh(read: () => Promise<boolean>): Promise<boolean> {
+  const tested = saved
+  if (tested?.state !== 'accepted') return read()
+  tested.state = 'saved'
+  const answered = await read()
+  // Replaced meanwhile, or the wiki spoke of the key: nothing to put right.
+  if (tested !== saved || (tested.state as WikiKeyState) !== 'saved') return answered
+  if (!answered) {
+    tested.state = 'accepted' // no answer, no news
+  } else if (deps !== null) {
+    writeQuietly(deps, tested)
+    deps.onChange?.()
+  }
+  return answered
+}
+
 /** The Test button: `read` is one small wiki read (wikiClient.ts `readForKeyTest`), true when the wiki answered. */
 export async function testWikiKey(read: () => Promise<boolean>): Promise<WikiKeyReply> {
   const miss = await wikiReadMiss()
   if (miss !== null) return reply(false, miss === 'keyRejected' ? WIKI_KEY_SAID.rejected : 'Save a wiki key first.')
-  const answered = await read()
+  const answered = await readAfresh(read)
   const { state } = await wikiKeyStatus()
   if (state === 'rejected') return reply(false, WIKI_KEY_SAID.rejected)
   if (!answered) return reply(false, 'The wiki could not be reached, or asked the app to wait. Try again in a minute.')

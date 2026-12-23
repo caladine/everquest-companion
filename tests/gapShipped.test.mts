@@ -31,7 +31,7 @@ registerHooks({
 
 const asked: string[] = []
 const ZERO_HITS = (): Response => Response.json({ query: { search: [] } })
-let answer: () => Response = ZERO_HITS
+let answer: () => Response | Promise<Response> = ZERO_HITS
 const realFetch = globalThis.fetch
 globalThis.fetch = ((input: string | URL | Request) => {
   asked.push(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
@@ -104,6 +104,20 @@ test('A KEY REFUSED DURING THE READ is said as refused, and kept nowhere', async
   assert.equal(knownItem('Zzyzx Refused Ring'), null, 'no 30-minute offline miss either')
 })
 
+test('A KEY REPLACED DURING THE READ: the old key\'s miss is not kept, so the new one asks at once', async () => {
+  miss = null
+  for (const [domain, name, known] of [['item', 'Zzyzx Swapped Ring', knownItem], ['mob', 'a zzyzx swapped bear', knownMob]] as const) {
+    answer = async () => {
+      await useTestWikiKey()
+      return Response.json({ error: { code: 'eql-key-required' } }, { status: 403 })
+    }
+    assert.equal(await copyLookup(domain, name), 'unchecked')
+    assert.equal(known(name), null)
+    answer = ZERO_HITS
+    assert.equal(await copyLookup(domain, name), 'noPage')
+  }
+})
+
 test('THE TITLE LIST FOLLOWS THE WIKI: first letter free, underscores are spaces, other capitals name the page', () => {
   assert.match(wikiTitlesBuiltAt(), /^\d{4}-\d{2}-\d{2}T/)
   assert.equal(listedTitle('fire Beetle Eye'), 'Fire Beetle Eye')
@@ -169,10 +183,10 @@ const MOB: MobEntry = { page: 'A burnt zombie', name: 'a burnt zombie', level: '
 
 test('A MOB COPY WITHOUT A KEY IS PIECES, NEVER A PAGE: empty fields, new list lines, the rest said', () => {
   const c = shippedMobCopy(MOB, DRAFT)
-  assert.deepEqual(c.lacks.map((p) => [p.field, p.add === true]), [['imagefilename', false], ['location', false], ['known_loot', true], ['factions', false]])
-  assert.equal(c.lacks[2].value, '<li> {{:Festering Cloak}}</li>')
+  assert.deepEqual(c.lacks.map((p) => [p.field, p.add === true]), [['known_loot', true]])
+  assert.equal(c.lacks[0].value, '<li> {{:Festering Cloak}}</li>')
   assert.deepEqual(c.stated.map((p) => [p.field, p.page]), [['level', '44 - 46']])
-  assert.deepEqual(c.unknown.map((p) => p.field), ['special', 'description'], 'a field the data does not record is not called empty')
+  assert.deepEqual(c.unknown.map((p) => p.field), ['imagefilename', 'special', 'location', 'description', 'factions'], 'a field the data holds no value for is not called empty: the page may say it in words')
   const text = c.lacks.map(pieceText).join('\n')
   assert.doesNotMatch(text, /\{\{Namedmobpage|\[\[Category:|Bone Chips/)
   // No record of the page: nothing is claimed lacking.

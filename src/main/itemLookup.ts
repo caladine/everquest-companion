@@ -42,7 +42,7 @@ import { logError } from './errorLog'
 // creates its own instance, so the state (cooldown, queue, file, save latch) stays per-service.
 import { createWikiClient, onePerKey } from './wikiClient'
 import { createKnowledgeCache } from './knowledgeCache'
-import { keyMiss, type NotAsked } from './gapReadMiss'
+import { keyMiss, keyWatch, type NotAsked } from './gapReadMiss'
 import { normalizeItemName, parseItemWikitext } from './itemLookupParse'
 import { buildQuestItemIndex } from './questItemIndex'
 import { buildItemDbIndex, itemKey, knowledgeFromDb, type ItemDbEntry, type ItemDbFile } from './itemsDb'
@@ -523,9 +523,12 @@ export async function lookupItemOnCopy(name: string): Promise<ItemKnowledge & No
   }
 
   // A read with no answer: the key refused meanwhile (kept nowhere, so a new key asks at once), else the wiki out of reach.
+  const keyChanged = keyWatch()
   const missed = async (): Promise<ItemKnowledge & NotAsked> => {
     const why = await keyMiss()
-    return why === null ? finish({ offline: true }) : unasked(why)
+    if (why !== null) return unasked(why)
+    if (keyChanged()) return { ...mergeLocal({ name: display, lore: false, quest: (local?.length ?? 0) > 0, questUses: [], offline: true }, local), cached: false }
+    return finish({ offline: true })
   }
 
   // Serialize wiki requests through this service's queue (the shared budget spaces each request);

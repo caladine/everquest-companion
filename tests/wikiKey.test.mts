@@ -4,7 +4,7 @@
 
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createWikiClient, readForKeyTest, resetWikiBudget } from '../src/main/wikiClient'
@@ -163,6 +163,33 @@ test('TEST SENDS ONE SMALL READ, IN THE LEDGER UNDER ITS OWN NAME, and says what
   assert.equal(no.status.state, 'rejected')
   assert.equal(sent.length, 4)
   assert.match(wikiUsageSummary() ?? '', /wiki key test 4/)
+})
+
+test('TEST ANSWERS FOR NOW: a key accepted before and not this time is not called accepted; no answer changes nothing', async () => {
+  await saveWikiKey(KEY)
+  answer = accepted
+  assert.equal((await testWikiKey(readForKeyTest)).ok, true)
+  answer = () => Promise.reject(new Error('offline'))
+  assert.equal((await testWikiKey(readForKeyTest)).status.state, 'accepted')
+  answer = () => Response.json({ query: { statistics: {} } })
+  const r = await testWikiKey(readForKeyTest)
+  assert.equal(r.ok, false)
+  assert.equal(r.status.state, 'saved')
+})
+
+test('A DELETE THAT CANNOT REMOVE THE FILE still stops the key, and tells the window', async () => {
+  const at = mkdtempSync(join(tmpdir(), 'eqc-wikikey-stuck-'))
+  const file = join(at, 'wiki-key.json')
+  let told = 0
+  initWikiKey({ file, crypt: fakeCrypt(), onChange: () => (told += 1) })
+  await saveWikiKey(KEY)
+  rmSync(file)
+  mkdirSync(file) // a folder in its place: rmSync will not take it
+  told = 0
+  const r = await deleteWikiKey()
+  assert.deepEqual([r.ok, r.status.state, told], [false, 'none', 1])
+  assert.equal(await wikiKeyForRequest(), null)
+  rmSync(at, { recursive: true, force: true })
 })
 
 test('A PASTE THAT CANNOT BE A KEY IS REFUSED, and the key saved before stays', async () => {
