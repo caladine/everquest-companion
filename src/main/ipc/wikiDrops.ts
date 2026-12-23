@@ -7,6 +7,7 @@ import { join } from 'path'
 import { IPC } from '../../shared/ipc'
 import { createWikiClient } from '../wikiClient'
 import { createWikiDrops } from '../wikiDrops'
+import { wikiReadMiss } from '../wikiKey'
 import { observedDropsPack, observedItemDroppersFor } from '../observedDrops'
 import { getWikiDropsOn, setWikiDropsOn } from '../storeWikiDrops'
 
@@ -18,6 +19,7 @@ export function registerWikiDropsIpc(): void {
     file: join(app.getPath('userData'), 'wiki-drops-cache.json'),
     isOn: getWikiDropsOn,
     fetchDrops: (npc) => wiki.enqueue(() => wiki.fetchDrops(npc)),
+    readMiss: wikiReadMiss,
     pack: observedDropsPack
   })
   ipcMain.handle(IPC.wikiDropsRead, (_e, names: unknown, zone: unknown) => drops.read(Array.isArray(names) ? names : [], zone))

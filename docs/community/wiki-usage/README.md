@@ -32,12 +32,19 @@ Since 2026-10-26 the app reads the wiki only when the player clicks Copy (owner:
 be hitting the WIKI ever except (delta refresh before build, user clicks COPY on an item and it does
 the lookup)"; `../requirements/wiki-traffic.md`). Pinned by `tests/wikiTraffic.test.mts`.
 
+**The player's own key** (owner, 2026-12-23): from 2026-12-31 the wiki answers a signed-out API call only
+with a key. The three Copy reads, the drop numbers and the key's Test go through `src/main/wikiClient.ts`,
+which sends the key saved in Preferences → Wiki key (`src/main/wikiKey.ts`) in the `X-EQL-App-Key` header.
+With no key, or one the wiki refused, they send nothing and add no ledger line. The two signed-in clients
+(`drop observations`, `wiki publish`) use the Bot password and carry no key. The key is never in the ledger.
+
 | Touch point | Trigger | Ledger feature |
 | --- | --- | --- |
 | `lookupItemOnCopy` (`src/main/itemLookup.ts`): search, then the page | Copy on a Gaps item row whose name no cache answers (`src/main/gapCopyLookup.ts`) | `item copy` |
 | `lookupMobOnCopy` (`src/main/mobLookup.ts`): search, then the page | Copy on a Gaps mob row, the same way | `mob copy` |
 | `readQuestPage` (`src/main/gapQuestLive.ts`): the quest page, at most one more read | Copy on a Gaps quest row | `quest copy` |
 | `createWikiDrops` (`src/main/wikiDrops.ts`, client in `src/main/ipc/wikiDrops.ts`): GET `action=eqldrops&npc=<name>&limit=500`, the mob's name and its page title when different | Opening a mob page while the player's switch is on, Preferences → Loot to the wiki → "Show the wiki's drop numbers" (off by default); each name's answer cached a day in `wiki-drops-cache.json`, a failed one not asked again for 10 minutes; 1 s between requests | `wiki drops` |
+| `readForKeyTest` (`src/main/wikiClient.ts`): GET `action=query&meta=siteinfo&siprop=statistics` | The Test button in Preferences → Wiki key, with a saved key the wiki has not refused; one request a click | `wiki key test` |
 | `createObsClient` (`src/main/dropObs/client.ts`): Bot-password login, `meta=userinfo`, a CSRF token, then `action=eozobservations` `operation=status` and `operation=submit` (POST) | The player's own switch, Settings → Game → "Send loot to the wiki's drop database" (off by default), and its Test sign-in button; the drain (`src/main/dropObs/drain.ts`) sends a backlog a batch at a time as each receipt books, a second between requests at least, never more than the wiki's `hourlyBatches` (120) in any hour (since 2026-12-05; one batch per 30 s before), every request with `maxlag=5`, backing off 1, 2, 4 ... minutes up to an hour, or the server's Retry-After when longer | `drop observations` |
 | `createEditClient` (`src/main/wikiEdit/client.ts`): Bot-password login, `meta=userinfo` (rights), one page read (`prop=revisions|info` + a title search), a CSRF token, then `action=edit` (POST) | The Gaps details pane's "Publish to wiki": Sign in, the review read when the dialog opens signed in or after Review again, the edit only on the Publish click; a second between requests, no retry | `wiki publish` |
 

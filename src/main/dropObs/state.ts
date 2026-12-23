@@ -205,7 +205,7 @@ export function loadState(file: string): ObsState {
 
 /** Temp file beside it, flushed to the disk, then rename: a torn write never sits under the real
  *  name, and a rename that outlives a power cut never points at an unwritten file. */
-function writeWhole(path: string, text: string): void {
+export function writeWhole(path: string, text: string): void {
   const tmp = `${path}.${String(process.pid)}.tmp`
   try {
     const fd = openSync(tmp, 'w')
@@ -280,8 +280,8 @@ export function forgetSignInFields(s: ObsState): void {
 }
 
 /** Temp files a crashed write left beside the whole or the step file (`writeWhole`): they may hold
- *  an older sign-in. */
-function strayTemps(file: string): string[] {
+ *  an older sign-in (or, for wikiKey.ts, an older key). */
+export function strayTemps(file: string): string[] {
   const owners = [basename(file), basename(stepFile(file))].map((n) => n.toLowerCase())
   try {
     return readdirSync(dirname(file))
