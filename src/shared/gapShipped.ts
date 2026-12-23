@@ -15,7 +15,7 @@ import type { WikiReadMiss } from './wikiKey'
 export type KeyMiss = Exclude<WikiReadMiss, 'offline'>
 /** Each reason in the player's words, with its button; the third, the wiki out of reach, keeps the dialogs' own line. */
 export const KEY_MISS_WORDS: Record<KeyMiss, { line: string; button: string }> = {
-  noKey: { line: 'Add your wiki key to copy the whole page, read live.', button: 'Add wiki key' },
+  noKey: { line: 'Add your wiki key to copy the whole page, read live. The wiki gives keys out free.', button: 'Add wiki key' },
   keyRejected: { line: 'The wiki refused your key. Replace it to copy the whole page, read live.', button: 'Replace wiki key' }
 }
 export type ShippedKind = 'item' | 'mob' | 'quest'

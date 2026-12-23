@@ -43,6 +43,7 @@ export type WikiReadMiss = 'noKey' | 'keyRejected' | 'offline'
 export const wikiKeyUsable = (s: WikiKeyState): boolean => s === 'saved' || s === 'accepted'
 
 export const WIKI_KEY_SAID = {
+  free: 'Keys are free: the wiki gives them out, this app sells nothing.',
   rejected: 'The wiki refused this key. Nothing more is sent until you paste a new one.',
   noEncryption: 'This computer cannot encrypt a saved key, so none can be saved.'
 } as const

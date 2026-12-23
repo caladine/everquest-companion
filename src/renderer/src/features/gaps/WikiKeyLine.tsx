@@ -46,7 +46,7 @@ export function WikiKeyHint(): JSX.Element | null {
             Add your wiki key
           </Link>
         )}{' '}
-        to copy whole pages, read live.
+        (free, from the wiki) to copy whole pages, read live.
       </Typography>
       <Tooltip title="Hide this line">
         <IconButton size="small" aria-label="Hide this line" onClick={() => setShown(false)} sx={{ p: 0.25 }} data-testid="gaps-wiki-key-dismiss">

@@ -153,7 +153,7 @@ function WikiDropsMissed({ why, view }: { why: WikiReadMiss | undefined; view: W
   const openPrefs = usePrefsLink()
   const forKey = why === 'noKey' || why === 'keyRejected'
   const words = {
-    noKey: 'Live wiki drop numbers need your own wiki key.',
+    noKey: 'The wiki asks for a key (free, from the wiki) before it gives live drop numbers.',
     keyRejected: 'The wiki refused your wiki key, so it was not asked for live drop numbers.',
     offline: "The wiki's drop database could not be reached."
   }[why ?? 'offline']
@@ -164,7 +164,7 @@ function WikiDropsMissed({ why, view }: { why: WikiReadMiss | undefined; view: W
         {forKey && openPrefs !== null && (
           <>
             {' '}
-            <InlineAction onClick={() => openPrefs(WIKI_KEY_SECTION)}>{why === 'noKey' ? 'Add a key' : 'Change the key'}</InlineAction>
+            <InlineAction onClick={() => openPrefs(WIKI_KEY_SECTION)}>{why === 'noKey' ? 'Add wiki key' : 'Replace wiki key'}</InlineAction>
           </>
         )}
       </Typography>
@@ -181,7 +181,7 @@ function WikiDropsOff({ turnOn, view }: { turnOn: () => void; view: WikiView | n
       <PackLine view={view} />
       <Typography variant="caption" sx={quiet} data-testid="mob-wiki-drops-off">
         {pack ? 'Live numbers are off.' : 'Wiki drop numbers are off.'}{' '}
-        <Tooltip title="Asks the wiki's drop database about each mob page you open, once a day at most. Needs your own wiki key.">
+        <Tooltip title="Asks the wiki's drop database about each mob page you open, once a day at most. The wiki asks for a key, free from the wiki.">
           <span>
             <InlineAction onClick={turnOn}>{pack ? 'Show live numbers' : 'Show them'}</InlineAction>
           </span>

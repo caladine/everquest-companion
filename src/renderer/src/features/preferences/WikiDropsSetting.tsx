@@ -14,8 +14,8 @@ import { useWikiKeyStatus } from '../../lib/useWikiKeyStatus'
 
 /** What the switch does as things stand: off, on but held by the key, or on. */
 function dropsWords(on: boolean, key: WikiKeyStatus | null): string {
-  if (!on) return 'Off. Mob pages show the wiki numbers that came with the app and ask the wiki nothing. Live numbers need your own wiki key (Wiki key, the next section).'
-  if (key?.state === 'none') return 'On, but no wiki key is saved, so the wiki is not asked. Mob pages show the numbers that came with the app until you add a key under Wiki key, the next section.'
+  if (!on) return 'Off. Mob pages show the wiki numbers that came with the app and ask the wiki nothing. For live numbers the wiki asks for a key, free from the wiki (Wiki key, the next section).'
+  if (key?.state === 'none') return 'On, but no wiki key is saved, so the wiki is not asked. Mob pages show the numbers that came with the app until you add a key (free, from the wiki) under Wiki key, the next section.'
   if (key?.state === 'rejected') return 'On, but the wiki refused your key, so it is not asked. Mob pages show the numbers that came with the app until you paste a new key under Wiki key, the next section.'
   return "On. A mob page asks the wiki's drop database about that mob, once a day at most, and shows its share of reported loot beside your own per-kill rate."
 }

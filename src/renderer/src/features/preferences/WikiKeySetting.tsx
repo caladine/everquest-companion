@@ -28,7 +28,7 @@ function About(): JSX.Element {
   return (
     <>
       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-        Optional: the rest of the app works without it. With your own key, Copy on Wiki Gaps reads the live wiki page and
+        {WIKI_KEY_SAID.free} Optional: the rest of the app works without one. With your own key, Copy on Wiki Gaps reads the live wiki page and
         gives you the whole page to paste, and mob pages can show live drop numbers.
       </Typography>
       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
