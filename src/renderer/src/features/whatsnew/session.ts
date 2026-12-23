@@ -26,6 +26,14 @@
 
 import { useSyncExternalStore } from 'react'
 import type { WhatsNewState } from '@shared/releaseNotes'
+import {
+  WHATS_NEW_READ_KEY,
+  parseWhatsNewRead,
+  readNotices,
+  seedRelease,
+  whatsNewUnread,
+  type WhatsNewRead
+} from '../../../../shared/whatsNewPage' // relative: tests/whatsNewPage.test.mts loads this file
 
 // THE NOTES THEMSELVES LOAD WITH THE ANSWER, NOT WITH THE WINDOW (efficiency review 2026-12-03):
 // `@shared/releaseNotes` is ~110 KB of release text, and a static import put it in the main
@@ -44,6 +52,35 @@ let realLastSeen: string | null = null
 let simulated = false
 let started = false
 
+// WHAT THE PLAYER HAS READ OF THE PAGE (2026-12-23), beside the held state rather than in it: the
+// sidebar row's mark must go the moment the page opens, while the NEW chips stay for the session.
+/** The version this app runs, once main has answered. */
+let appVersion: string | null = null
+/** The original app's notes were opened (or the teaser dismissed) in this session. */
+let notesOpened = false
+let pageRead: WhatsNewRead = parseWhatsNewRead(storedRead())
+
+/** The stored record; a blocked store is nothing read. */
+function storedRead(): string | null {
+  try {
+    return localStorage.getItem(WHATS_NEW_READ_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** Keep `next` and tell every reader. A blocked store still holds it for this session. */
+function saveRead(next: WhatsNewRead): void {
+  if (next === pageRead) return
+  pageRead = next
+  try {
+    localStorage.setItem(WHATS_NEW_READ_KEY, JSON.stringify(next))
+  } catch {
+    // held in memory only
+  }
+  emit()
+}
+
 const listeners = new Set<() => void>()
 
 function emit(): void {
@@ -55,9 +92,11 @@ function subscribe(listener: () => void): () => void {
   // The first subscriber starts the one read. Later mounts join the answer already held.
   if (!started) {
     started = true
-    void Promise.all([window.eq.getReleaseNotesSeen(), notes()]).then(([v, { whatsNewState }]) => {
+    void Promise.all([window.eq.getReleaseNotesSeen(), notes(), window.eq.getAppVersion()]).then(([v, { whatsNewState }, version]) => {
       realLastSeen = v
       snapshot = whatsNewState(v)
+      appVersion = version
+      saveRead(seedRelease(pageRead, version))
       emit()
     })
   }
@@ -75,8 +114,37 @@ export function useWhatsNew(): WhatsNewState | null {
   return useSyncExternalStore(subscribe, getSnapshot)
 }
 
+/** What the player has read and hidden on the What's new page. */
+export function useWhatsNewRead(): WhatsNewRead {
+  return useSyncExternalStore(subscribe, () => pageRead)
+}
+
+/** Does the sidebar's What's new row wear its mark? */
+export function useWhatsNewUnread(): boolean {
+  return useSyncExternalStore(subscribe, () =>
+    whatsNewUnread(pageRead, {
+      version: appVersion,
+      originalNew: !notesOpened && (snapshot?.newVersions.length ?? 0) > 0
+    })
+  )
+}
+
+/** The page drew its notices: none of them counts toward the mark again. */
+export function markNoticesRead(): void {
+  saveRead(readNotices(pageRead))
+}
+
+export function hideNotice(id: string): void {
+  if (!pageRead.hidden.includes(id)) saveRead({ ...pageRead, hidden: [...pageRead.hidden, id] })
+}
+
+/** Every hidden notice back on the page. */
+export function showHiddenNotices(): void {
+  saveRead({ ...pageRead, hidden: [] })
+}
+
 /**
- * Record that the notes have been shown — the store write, and nothing else.
+ * Record that the notes have been shown — the store write, and the sidebar row's mark cleared.
  *
  * Called from the panel when it opens and from the teaser's dismiss. The held state is untouched
  * on purpose (see the header): this session keeps its highlights, the next one starts clean.
@@ -86,6 +154,9 @@ export function useWhatsNew(): WhatsNewState | null {
  */
 export function markReleaseNotesSeen(): void {
   if (simulated) return
+  notesOpened = true
+  if (appVersion !== null) saveRead({ ...pageRead, release: appVersion })
+  emit()
   void notes().then(({ latestReleaseVersion }) => window.eq.setReleaseNotesSeen(latestReleaseVersion()))
 }
 
@@ -101,6 +172,7 @@ export function realLastSeenVersion(): string | null {
  */
 export function simulateLastSeen(lastSeen: string | null): void {
   simulated = true
+  notesOpened = false
   void notes().then(({ whatsNewState }) => {
     snapshot = whatsNewState(lastSeen)
     emit()

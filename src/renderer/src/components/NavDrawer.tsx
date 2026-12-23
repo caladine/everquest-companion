@@ -29,11 +29,13 @@ import MapIcon from '@mui/icons-material/Map'
 import SpaceDashboardIcon from '@mui/icons-material/SpaceDashboard'
 import CheckroomIcon from '@mui/icons-material/Checkroom'
 import GitHubIcon from '@mui/icons-material/GitHub'
+import NewReleasesIcon from '@mui/icons-material/NewReleases'
 import HandshakeIcon from '@mui/icons-material/Handshake'
 import AutoStoriesIcon from '@mui/icons-material/AutoStories'
 import Inventory2Icon from '@mui/icons-material/Inventory2'
 import UpdateChip from './UpdateChip'
 import AaNavBadge from '../features/aa/AaNavBadge'
+import WhatsNewNavDot from '../features/whatsnew/WhatsNewNavDot'
 import { useNavMenu } from './useNavMenu'
 import { NAV_ICON_SX, NAV_ROW_SX, NAV_TEXT_SX, NAV_WIDTH, RAIL_ICON_SX, RAIL_PAPER_SX, RAIL_ROW_SX, navVars } from './navSx'
 import { NavGroupSection, NavRowButton, RailTip, type NavGroup, type NavRow } from './NavRows'
@@ -42,7 +44,6 @@ import { useNavHidden, type NavHidden } from './useNavHidden'
 import { useBoolPref } from '../features/combat/useCombatPrefs'
 import { NEW_ISSUE_URL } from '@shared/issueLink'
 import { NAV_ID, NAV_RAIL_DEFAULT, NAV_RAIL_KEY, navRailWidth } from '@shared/navRail'
-import type { PrefsRouting } from '../appRouting'
 import { GEAR_AREA_VIEWS, SPELL_AREA_LABEL, SPELL_AREA_VIEWS, loadGearTab, loadSpellTab, type View } from '../appViews'
 
 export const DRAWER_WIDTH = NAV_WIDTH
@@ -162,6 +163,10 @@ const GROUPS: NavGroup[] = [
 /** The fold's key. '1'/'0' via `useBoolPref`; absent means OPEN, the state a new user starts in. */
 const groupOpenKey = (id: string): string => `eq.nav.open.${id}`
 
+/** WHAT'S NEW (owner, 2026-12-23), at the foot over the GitHub link and Preferences and in no group, so a
+ *  folded heading never hides its unread dot. Hideable like any tab; the version line's icon still opens it. */
+const WHATS_NEW: NavRow = { view: 'whatsnew', icon: <NewReleasesIcon />, badge: <WhatsNewNavDot /> }
+
 /**
  * Every row a player can hide, in menu order under its heading (null: Overview, under none). The
  * foot's "Show hidden" list and Preferences > Appearance > Left menu read it. Preferences and the
@@ -169,7 +174,8 @@ const groupOpenKey = (id: string): string => `eq.nav.open.${id}`
  */
 export const NAV_TABS: readonly { heading: string | null; rows: readonly NavRow[] }[] = [
   { heading: null, rows: [OVERVIEW] },
-  ...GROUPS.map((g) => ({ heading: g.heading, rows: g.rows }))
+  ...GROUPS.map((g) => ({ heading: g.heading, rows: g.rows })),
+  { heading: 'Bottom of the menu', rows: [WHATS_NEW] }
 ]
 const HIDEABLE_ROWS: readonly NavRow[] = NAV_TABS.flatMap((g) => g.rows)
 
@@ -178,19 +184,17 @@ const PREFERENCES: NavRow = { view: 'preferences', icon: <SettingsIcon /> }
 
 /** The link row's name, drawn expanded and the hover text in the rail. */
 const FEEDBACK_LABEL = 'Open GitHub issue'
-/** The bottom block: "Show hidden (N)" while a tab is hidden, Open GitHub issue, Preferences, and
- *  the update chip. */
+/** The bottom block: "Show hidden (N)" while a tab is hidden, What's new, Open GitHub issue,
+ *  Preferences, and the update chip. */
 function NavFoot({
   view,
   rail,
   onSelect,
-  prefs,
   hide
 }: {
   view: View
   rail: boolean
   onSelect: (v: View) => void
-  prefs: PrefsRouting
   hide: NavHidden
 }): JSX.Element {
   return (
@@ -198,6 +202,7 @@ function NavFoot({
       <NavHiddenFoot rows={HIDEABLE_ROWS} hide={hide} rail={rail} />
       <Divider />
       <List disablePadding>
+        <NavRowButton row={WHATS_NEW} view={view} rail={rail} onSelect={onSelect} hide={hide} />
         {/* Reports go to this project's GitHub issues (RULES.md rule 20). A link, not a view, so
             the row has no `selected` state; it opens in the player's browser. */}
         <RailTip rail={rail} title={FEEDBACK_LABEL}>
@@ -225,7 +230,7 @@ function NavFoot({
           That muted line is also where the app states the version you are
           running, so it carries the patch-notes icon (JOS-254). In the rail
           it keeps only its icons (`UpdateChip`'s `rail`). */}
-      <UpdateChip rail={rail} onWhatsNew={() => prefs.openSection('whatsnew')} />
+      <UpdateChip rail={rail} onWhatsNew={() => onSelect('whatsnew')} />
     </Box>
   )
 }
@@ -253,16 +258,10 @@ function NavFoot({
  */
 export default function NavDrawer({
   view,
-  onSelect,
-  prefs
+  onSelect
 }: {
   view: View
   onSelect: (v: View) => void
-  /** The Preferences SECTION router (JOS-254), for the patch-notes icon beside the version
-   *  number in the chip below. A section is not a view, so it cannot travel through `onSelect`
-   *  — and the drawer names its own destination the way `BottomStrips` does in App.tsx rather
-   *  than taking one opaque callback per section a future row might want. */
-  prefs: PrefsRouting
 }): JSX.Element {
   const menu = useNavMenu()
   const [rail] = useBoolPref(NAV_RAIL_KEY, NAV_RAIL_DEFAULT)
@@ -309,7 +308,7 @@ export default function NavDrawer({
         </List>
 
         {/* Bottom-aligned Preferences (Task #55) — replaces the old update-channel block. */}
-        <NavFoot view={view} rail={rail} onSelect={onSelect} prefs={prefs} hide={hide} />
+        <NavFoot view={view} rail={rail} onSelect={onSelect} hide={hide} />
       </Box>
     </Drawer>
   )

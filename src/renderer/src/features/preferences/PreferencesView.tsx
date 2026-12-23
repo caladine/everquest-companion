@@ -70,7 +70,8 @@
 //             install last read it marked new. A reading surface with no controls, which is why
 //             it is a section rather than a line under Updates (the same argument Performance
 //             makes). Lives in ../whatsnew/WhatsNewPanel.tsx, descriptor and
-//             all; the Version row above links straight to it.
+//             all. The sidebar's What's new page draws the same panel (2026-12-23), and the
+//             Version row above opens that page.
 //   Performance — the title-bar CPU/memory HUD switch (off by default) and the read-only
 //             breakdown of how long this launch's startup took, phase by phase.
 //             Lives in ./PerfSetting.tsx.
@@ -280,7 +281,7 @@ export function overlaysSection(): PrefSection {
 interface SectionInputs {
   version: string
   status: UpdateStatus
-  /** Rail switch to the What's new section — the Version row's link (JOS-73). */
+  /** Opens the What's new page — the Version row's link (JOS-73; the page since 2026-12-23). */
   onWhatsNew: () => void
   /** Rail switch to any section, for a card that points at another (the cursor tab's key line). */
   onSection: (id: string) => void
@@ -450,7 +451,7 @@ function PrefSearch({
  * decides whether this function runs at all: hooks cannot be conditional, and `usePrefsSeed` has
  * to be able to say "there is a snapshot" without a null check in thirteen places.
  */
-function PreferencesPane({ section }: { section: string | null }): JSX.Element {
+function PreferencesPane({ section, onWhatsNew }: { section: string | null; onWhatsNew: () => void }): JSX.Element {
   // kept by every door (lib/viewHistory.ts), except a link that asks for a section
   const [query, setQuery] = useFilterState('preferences', 'query', '', section !== null ? '' : undefined)
   const deferred = useDeferredValue(query)
@@ -467,16 +468,9 @@ function PreferencesPane({ section }: { section: string | null }): JSX.Element {
     setActive(id)
   }, [setQuery])
 
-  // The Version row's "What's new" link (JOS-73) IS a rail click, so it goes through the same
-  // door rather than inventing a second way to switch sections. Memoized because it is an input
-  // to the section table below.
-  const openWhatsNew = useCallback(() => {
-    pick('whatsnew')
-  }, [pick])
-
   const sections = useMemo(
-    () => buildSections({ version, status, onWhatsNew: openWhatsNew, onSection: pick }),
-    [version, status, openWhatsNew, pick]
+    () => buildSections({ version, status, onWhatsNew, onSection: pick }),
+    [version, status, onWhatsNew, pick]
   )
   const keys = useMemo(() => sectionKeys(sections), [sections])
   const q = normalizeQuery(deferred)
@@ -549,15 +543,18 @@ function PreferencesPane({ section }: { section: string | null }): JSX.Element {
  * jump — and there is nothing to look at in an empty pane anyway.
  */
 export default function PreferencesView({
-  section = null
+  section = null,
+  onWhatsNew
 }: {
   /** A deep link's landing section, or null for the usual one. App KEYS this component on it,
    *  so an arriving link paints its section on the first frame and needs no effect here. */
   section?: string | null
+  /** Opens the What's new page (the Version row's link). Stable: it is an input to the section table. */
+  onWhatsNew: () => void
 }): JSX.Element {
   return (
     <PrefsGate>
-      <PreferencesPane section={section} />
+      <PreferencesPane section={section} onWhatsNew={onWhatsNew} />
     </PrefsGate>
   )
 }

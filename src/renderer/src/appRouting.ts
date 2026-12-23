@@ -493,6 +493,6 @@ export function usePrefsRouting(view: View, setView: (v: View) => void): PrefsRo
     [setView]
   )
   // Memoized for the same reason `useAppRouting`'s return is (JOS-510 item 3): this object travels
-  // to `ViewContent` and to `BottomStrips` as a prop, and `ViewContent` is a `React.memo` boundary.
+  // to `ViewContent` as a prop, and `ViewContent` is a `React.memo` boundary.
   return useMemo(() => ({ section, openSection }), [section, openSection])
 }
