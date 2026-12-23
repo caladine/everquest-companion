@@ -43,6 +43,12 @@
       "heapMb": 1.6
     },
     {
+      "file": "src/main/data/wikiTitles.json",
+      "bytes": 618652,
+      "parseMs": 9.9,
+      "heapMb": 1.2
+    },
+    {
       "file": "src/renderer/src/data/eqlegends/mobs.json",
       "bytes": 6048775,
       "parseMs": 48,

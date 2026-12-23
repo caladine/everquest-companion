@@ -24,6 +24,7 @@ import { writeFileDurable } from './telemetry/durableWrite'
 import { cespToManifestSounds, deriveSoundId, listPacks, userPacksRoot, type CespManifest } from './sounds'
 import { USER_SOUNDS_PACK_ID } from '../shared/userSounds'
 import { packInstallHttpError } from '../shared/packInstall'
+import { WIKI_APP_NAME } from '../shared/wikiAgent'
 import { isSafePackId, isSafeSourceRepo, isSafeSourceRef, isSafeSourcePath } from './security'
 import type {
   PackInstallProgress,
@@ -178,7 +179,7 @@ function httpGetBuffer(
   redirects = 0
 ): Promise<Buffer> {
   return new Promise((resolvePromise, reject) => {
-    const req = httpsGet(url, { headers: { 'User-Agent': 'everquest-companion' } }, (res) => {
+    const req = httpsGet(url, { headers: { 'User-Agent': WIKI_APP_NAME } }, (res) => {
       const status = res.statusCode ?? 0
       if (status >= 300 && status < 400 && res.headers.location) {
         res.resume() // drain

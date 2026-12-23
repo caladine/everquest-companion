@@ -17,6 +17,7 @@ import { changedPages } from './deltaApi'
 import { CLASS_PAGES } from './deltaPages'
 import { runStamped } from './genStamp'
 import { mobPagesFrom } from './mobCache'
+import { wasInterrupted } from './wikiLedger'
 
 const RESPAWNS = 'src/main/data/respawns.json'
 const BOSSES = 'src/renderer/src/data/eqlegends/bosses.json'
@@ -123,6 +124,8 @@ export function runFollowUps(root: string, list: readonly FollowUp[]): string[] 
     console.log(`\n→ ${f.file}: ${[f.script, ...(f.args ?? [])].join(' ')}`)
     const run = { script: f.script, args: f.args, node: f.node }
     const status = f.stamped ? runStamped(root, run).status : spawnSync(process.execPath, [...(f.node ?? []), '--import', 'tsx', f.script, ...(f.args ?? [])], { cwd: root, stdio: 'inherit' }).status
+    // Ctrl-C reaches the script being waited for first: stop here too, and start no more of them.
+    if (wasInterrupted(status)) process.exit(130)
     if (status !== 0) stale.push(f.file)
   }
   return stale

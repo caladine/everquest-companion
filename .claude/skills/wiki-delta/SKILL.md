@@ -15,6 +15,14 @@ Every run reads the wiki, so it runs on the owner's word only (RULES.md rule 15)
 check never is. Every request lands in `docs/community/wiki-usage/ledger.jsonl` and is committed
 with the data.
 
+## The API key
+
+The scripts read the wiki with the owner's key from the environment variable `EQL_WIKI_API_KEY`
+(`docs/community/agent/WIKI.md`, "The API key"; it is not the Bot password). From 2026-12-31 17:00 UTC
+the script stops before any work without it. Only the owner can make one, at
+https://eqlwiki.com/Special:ApiKeys: ask them to set the variable and open a new terminal. Never ask
+for the key in chat, print it, or put it in a file or a command.
+
 ## Run it
 
 From the MAIN clone (not a worktree), on a clean `main_community`, Git Bash:
@@ -42,7 +50,7 @@ not rebuild it (2026-11-21: a delta's new items still read New page on Wiki Gaps
 and launch with `scripts/start_companion.ps1`, which rebuilds a stale engine. Run it in the foreground with a long timeout (or in
 the background and wait for the task), never two at once: the item and mob caches are shared.
 
-What it does, in order: `eoz-compare.mts` (GitHub, no wiki); `eoz-import.mts --dry-run`;
+What it does, in order: the API key check (no request); `eoz-compare.mts` (GitHub, no wiki); `eoz-import.mts --dry-run`;
 `scrape-delta.mts --dry-run`;
 worktree `delta-<date>` off `main_community` with the gitignored caches junctioned in
 (`node_modules`, `cache/items`, `cache/mobs`, `cache/rendered`, `cache/eoz`); the dry run's ledger
@@ -52,7 +60,7 @@ our revision or later; owner, 2026-11-28: the delta lands after it); `scrape-del
 --titles-from-compare` (reads the changed pages and the pages the compare found never listed, then
 every follow-up: redirects, respawns, factions, races, page era, posky, bosses, images, drop
 groups, the page index; `--quest-pack-after`); `eoz-import.mts` again (idempotent; re-fills pages the delta
-read at the pack's own revision); the quest pack, the zone and numeral tables and the byte ledger, once each, through
+read at the pack's own revision); the wiki page titles (`gen-wiki-titles.mts`), the quest pack, the zone and numeral tables and the byte ledger, once each, through
 `gen-stamped.mts` (skipped while their inputs hold the bytes of their last run); `data-diff.mts` and `validate-data.mts`; one commit on the branch with
 the page counts, the wiki request counts and the data-diff summary; `eoz-compare.mts --release`;
 `known-reds.sh` on the branch; `git merge --no-ff` from the main tree; junctions deleted by
@@ -160,5 +168,8 @@ handle, worktree and branch removed.
   pages is lost.
 - A delta refused for age (over 90 days since the stamp) means a full scrape, owner's decision
   (DATA_REFRESH.md, "When").
+- `no usable wiki API key`, or a `WikiKeyError` part way: see "The API key" above.
+- A run that stopped anywhere after the work tree was made prints `ledger: N line(s) ... kept in <file>`:
+  its wiki requests are safe there and the next run carries them in. Do not delete the file.
 - Anything else: fall back to the hand procedure in DATA_REFRESH.md, which the script follows line
   for line.

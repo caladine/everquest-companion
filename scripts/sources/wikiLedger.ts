@@ -14,6 +14,7 @@
 import { appendFileSync, mkdirSync } from 'fs'
 import { basename, dirname, join } from 'path'
 import { fileURLToPath } from 'url'
+import { hideWikiKey } from './wikiKeyEnv'
 
 /** The committed ledger, from this file's place in the repo. */
 export const LEDGER_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs', 'community', 'wiki-usage', 'ledger.jsonl')
@@ -31,6 +32,8 @@ export interface WikiCall {
   retry: boolean
   /** an HTTP failure or an API error body */
   error: boolean
+  /** eqlwiki's API only: what the wiki said of the key (`accepted`), `not sent` or `no status` */
+  key?: string
 }
 
 /** One run's line in the ledger. */
@@ -48,7 +51,17 @@ export interface WikiRunLine {
   hosts: Record<string, number>
   byKind: Record<string, { n: number; bytes: number }>
   statuses: Record<string, number>
+  /** eqlwiki API calls by what became of the key; no field on lines from before 2026-12-23 */
+  key?: Record<string, number>
 }
+
+/** What an interrupted run exits with, as a shell counts it (128 + the signal's number). */
+const SIGNAL_EXITS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 }
+/** Windows' own exit code for a process Ctrl-C ended before any handler was set. */
+const CONTROL_C_EXIT = 0xc000013a
+/** Did a script this one started end by an interrupt? Then its caller stops too, rather than start the next. */
+export const wasInterrupted = (status: number | null): boolean =>
+  status === null || status === CONTROL_C_EXIT || Object.values(SIGNAL_EXITS).includes(status)
 
 const calls: WikiCall[] = []
 const run = { started: '', script: '', reason: undefined as string | undefined }
@@ -85,6 +98,8 @@ export function recordWikiCall(c: Omit<WikiCall, 'bytes'> & { bytes?: number }):
     process.on('exit', () => {
       flushWikiLedger()
     })
+    // A signal's default is to end the process without 'exit', and the run's line with it.
+    for (const [signal, code] of Object.entries(SIGNAL_EXITS)) process.once(signal, () => process.exit(code))
   }
   return rec
 }
@@ -95,8 +110,8 @@ export function wikiRunSummary(now = new Date()): WikiRunLine {
     at: now.toISOString(),
     started: run.started || now.toISOString(),
     script: run.script || basename(process.argv[1] ?? '?'),
-    args: process.argv.slice(2).join(' ').slice(0, 200),
-    ...(run.reason ? { reason: run.reason } : {}),
+    args: hideWikiKey(process.argv.slice(2).join(' ')).slice(0, 200),
+    ...(run.reason ? { reason: hideWikiKey(run.reason) } : {}),
     requests: calls.length,
     retries: 0,
     errors: 0,
@@ -123,6 +138,7 @@ function tally(line: WikiRunLine): void {
     k.bytes += c.bytes
     const s = String(c.status ?? 'network')
     line.statuses[s] = (line.statuses[s] ?? 0) + 1
+    if (c.key !== undefined) line.key = { ...line.key, [c.key]: (line.key?.[c.key] ?? 0) + 1 }
   }
 }
 
@@ -152,12 +168,15 @@ export function flushWikiLedger(): WikiRunLine | null {
   const line = wikiRunSummary()
   const target = ledgerTarget()
   if (target === null && process.env.NODE_TEST_CONTEXT) return line
-  console.log(summaryText(line))
-  if (target === null) return line
+  if (target === null) {
+    console.log(summaryText(line))
+    return line
+  }
   try {
+    // Written before it is printed: an interrupt may have taken the console away.
     mkdirSync(dirname(target), { recursive: true })
     appendFileSync(target, JSON.stringify(line) + '\n', 'utf8')
-    console.log(`  (ledger: ${target})`)
+    console.log(`${summaryText(line)}\n  (ledger: ${target})`)
   } catch (err) {
     console.warn(`wiki ledger: could not write ${target}: ${String(err)}`)
   }

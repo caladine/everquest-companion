@@ -11,6 +11,8 @@ import type { QuestNpcIndex } from '../src/shared/quests/types'
 test('an NPC our data resolved to another page links that page, not the name the quest wrote', () => {
   const info = { zones: ['Kithicor Forest'], page: 'A Darkweed Snake' }
   assert.equal(questNpcWikiPage('Darkweed snakes', info), 'A Darkweed Snake')
+  assert.equal(wikiPageUrl('What Happened Here?'), 'https://eqlwiki.com/What_Happened_Here%3F')
+  assert.equal(wikiPageUrl('Plane of Sky#Cleric Tests'), 'https://eqlwiki.com/Plane_of_Sky#Cleric_Tests')
   assert.equal(wikiPageUrl(questNpcWikiPage('Darkweed snakes', info)), 'https://eqlwiki.com/A_Darkweed_Snake')
 })
 

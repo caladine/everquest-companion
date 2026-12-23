@@ -70,3 +70,35 @@ Shackle Quests", cached), page 15584 ("The Penance") and items.json on 2026-12-2
 - What it adds: the Shackle of Tynnonium (three trials, the ten tattered tomes) and the Whistling
   Fists quest. The wiki has no page for either; our Tynnonium item is tagged Luclin, Whistling Fists
   Kunark (an era-tag oddity in our data to look at). Waits until confirmed in EQ Legends.
+
+## 4. Pet Primary and Secondary weapons (author unknown, passed on by Malkil, relayed by the owner 2026-12-23)
+
+Labelled "From community parsing". Malkil got it from someone else (owner, 2026-12-23), so it is not his own
+testing; who parsed it, and the parses, are not known:
+
+- "Rod of Annihilation + Shield for maximum tanking"
+- "Rod of Annihilation + Claw of the Spiritual Elder (with Conflag exalt) for maximum dps if you have BST in your trio"
+- "Rod of Annihilation + Whistling Fists / Celestial Fists for air pet and epic"
+- "Rod of Annihilation + Ragebringer for water pets, plus an option for epic pet (but not as good as monk weapons)"
+- "Rod of Annihilation + Dagas for an in-between from shield vs dps"
+
+Checked the same day against `petScore.ts` (Greater Conjuration X air or water, every item +10, the pet
+already at 40% worn haste, no procs; damage over Rod + shield, which never swings):
+
+| Beside the Rod | Our score | Reading |
+| --- | --- | --- |
+| Dagas | +34% | agrees; +40 AC, +200 HP |
+| Claw of the Spiritual Elder | +41% | level with the monk weapons before its proc |
+| Whistling Fists | +42% | agrees |
+| Celestial Fists (Hands, off hand empty) | +47% | agrees |
+| Ragebringer | +62% | its own haste is 50% at +10; with 50% already worn it is about level with Celestial Fists |
+
+- **Conflagration** (900 damage, level 50) is the Steel Hilted Flint Dagger's proc: RNG BST, Secondary.
+  By `socketCompatibility` it fits the Claw (BST) and not Whistling Fists or Celestial Fists (MNK), which
+  is why the pick needs a Beastlord. It leaves the Claw Secondary only. The pet must be level 50.
+- **The Rod** needs NEC, WIZ, MAG or ENC in the loadout, is Primary only, and goes on the pet first.
+- **What we cannot check, and what would settle it:** a pet's proc rate is not measured, so the score
+  leaves procs out and cannot confirm "maximum dps"; the epic pet has no damage or dual wield numbers
+  (`petFacts.ts`, null), so the Pets tab gives its off hand almost nothing. Needed: the original parses, or a
+  log with an epic pet and with a Conflagration weapon on any pet.
+- Nothing in the app was changed for this.

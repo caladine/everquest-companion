@@ -470,6 +470,9 @@ function withoutChest(r: Row): Row {
   return { ...r, details }
 }
 
+/** A state folded before gaps_coin.rs `is_coin` filed a sale's money (a parcel "containing 1282 platinum") as an item. */
+const isCoin = (r: Row): boolean => r.domain === 'item' && /^(?:platinum|gold|silver|copper)$/.test(r.name)
+
 /** gaps_speaker.rs `is_emote_word`: a lowercase third-person verb or adverb (`sighs`, `suddenly`), never `ilis` or `his`. */
 const isEmoteWord = (w: string): boolean => /^[a-z]/.test(w) && w.length >= 3 && (w.endsWith('ly') || (w.endsWith('s') && !w.endsWith('is') && !w.endsWith('ss')))
 
@@ -504,7 +507,7 @@ export function mergeGaps(older: unknown, newer: unknown, join: GapsJoin = 'oneC
   const out = new Map<string, Row>()
   for (const row of [...older.rows, ...newer.rows].map(withoutChest)) {
     const r = withSpeakerName(row)
-    if (r === null) continue
+    if (r === null || isCoin(r)) continue
     const k = `${r.domain}|${r.name.toLowerCase()}`
     const had = out.get(k)
     out.set(k, had === undefined ? { ...r } : mergeRow(had, r, join))

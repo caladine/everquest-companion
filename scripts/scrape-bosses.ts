@@ -7,8 +7,10 @@
  *
  * `match` holds the exact in-log "slain" names used to detect kills.
  *
- * Every request goes through sources/wikiApi.ts: a second apart across both wikis, maxlag=5,
- * retried on 429/5xx with Retry-After honoured.
+ * Every request goes through sources/wikiApi.ts: a second apart, maxlag=5, retried on 429/5xx with
+ * Retry-After honoured, under the shared User-Agent. Only eqlwiki is asked: the Project 1999 wiki, once
+ * the first source, answered 403 to every run and is not asked any more (2026-12-23). The portraits it
+ * gave are in bosses.json and stay.
  *
  * A PORTRAIT IS KEPT (owner, 2026-10-18: if an image exists, use it; some were picked by hand): a
  * target the committed bosses.json already has an image for keeps it, and only a target with none
@@ -17,34 +19,29 @@
  *   npm run scrape:bosses -- --offline   from the render cache, zero requests
  *   npm run scrape:bosses -- --refresh   render every page again
  *
- * A PORTRAIT LOOKUP IS OPTIONAL (2026-12-15: the P99 wiki answered 403 to King Tranix's revision
- * check and the throw aborted the whole refresh, so a changed boss page never came in). A wiki that
- * refuses or fails is named in one warning line and not asked again this run; its cached renders
- * still serve, and the target keeps the portrait it has, or none (`untilRefused`).
+ * A PORTRAIT LOOKUP IS OPTIONAL (2026-12-15: a 403 to one revision check aborted the whole refresh, so
+ * a changed boss page never came in). When the wiki refuses or fails, one warning line says so and it is
+ * not asked again this run; its cached renders still serve, and the target keeps the portrait it has, or
+ * none (`untilRefused`). A refused or missing API key is the exception: it ends the run.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { dirname, resolve } from 'path'
 import { fileURLToPath } from 'url'
 import type { BossData, RaidEra, RaidTarget, RaidVoidling } from '../src/shared/types'
 import { renderedPages, type RenderOptions } from './sources/renderCache'
-import type { ApiGet } from './sources/revCache'
 import { isMain } from './sources/isMain'
 import { wikiGet } from './sources/wikiApi'
+import { WikiKeyError } from './sources/wikiKeyEnv'
 
 const RENDER = { offline: process.argv.includes('--offline'), refresh: process.argv.includes('--refresh') }
 
 const EQL = 'https://eqlwiki.com'
-const P99 = 'https://wiki.project1999.com'
-/** The identity this scraper has always sent both wikis; the P99 wiki is not ours to re-test. */
-const UA = 'Mozilla/5.0 everquest-companion/0.2 (personal raid tracker)'
 
 interface Curated {
   name: string
   category: string
   /** eqlwiki page title override */
   page?: string
-  /** Project 1999 wiki page title override (better classic NPC portraits) */
-  p99?: string
   /** manual image URL override (highest priority) */
   image?: string
   match: string[]
@@ -97,7 +94,7 @@ const TARGETS: Curated[] = [
 
   // Plane of Fear. All five are raid BOSSES here: the game's own raid list (achievements export, "Conqueror of The
   // Plane of Fear") counts every one, though the wiki's zone page (Raid Instance) calls the four golems/dracoliche minis.
-  { name: 'Cazic Thule', category: 'Plane of Fear', p99: 'Cazic Thule (God)', match: ['Cazic Thule', 'Cazic-Thule'], zone: 'Plane of Fear' },
+  { name: 'Cazic Thule', category: 'Plane of Fear', match: ['Cazic Thule', 'Cazic-Thule'], zone: 'Plane of Fear' },
   { name: 'Dread', category: 'Plane of Fear', match: ['Dread'], zone: 'Plane of Fear' },
   { name: 'Terror', category: 'Plane of Fear', match: ['Terror'], zone: 'Plane of Fear' },
   { name: 'Fright', category: 'Plane of Fear', match: ['Fright'], zone: 'Plane of Fear' },
@@ -114,7 +111,7 @@ const TARGETS: Curated[] = [
   { name: 'High Priest M`kari', category: 'Plane of Hate', match: ['High Priest M`kari'], zone: 'Plane of Hate', mini: true },
   // eqlwiki titles the page with a capital T (Magi P`Tasa) and a title is case-sensitive after its
   // first letter, so the lowercase name found no page, and no portrait, on either wiki.
-  { name: 'Magi P`tasa', category: 'Plane of Hate', page: 'Magi P`Tasa', p99: 'Magi P`Tasa', match: ['Magi P`tasa'], zone: 'Plane of Hate', mini: true },
+  { name: 'Magi P`tasa', category: 'Plane of Hate', page: 'Magi P`Tasa', match: ['Magi P`tasa'], zone: 'Plane of Hate', mini: true },
   { name: 'Coercer T`vala', category: 'Plane of Hate', match: ['Coercer T`vala'], zone: 'Plane of Hate', mini: true },
   { name: 'Grandmaster R`Tal', category: 'Plane of Hate', match: ['Grandmaster R`Tal'], zone: 'Plane of Hate', mini: true },
   { name: 'Ashenbone Broodmaster', category: 'Plane of Hate', match: ['Ashenbone Broodmaster'], zone: 'Plane of Hate', mini: true },
@@ -172,8 +169,8 @@ const TARGETS: Curated[] = [
   // (scripts/sources/cache/mobs), but only three files exist on eqlwiki (cache/files/files.json):
   // Npc_severilous.png, Npc_talendor.png, Npc_gorenaire.png, committed in bosses.json and kept by
   // keptImages. The other five (Npc_faydedar.jpg, Npc_drusella_sathir.png, Npc_trakanon.jpg,
-  // Npc_queen_velazul_di`zok.png, Npc_overking_bathezid.png) are P99 file names; P99 answered 403
-  // (Cloudflare challenge) to every check, so none was confirmed and they stay without a portrait.
+  // Npc_queen_velazul_di`zok.png, Npc_overking_bathezid.png) are Project 1999 wiki file names, and that wiki
+  // refuses us (403), so they stay without a portrait.
   { name: 'Severilous', category: 'Guardians of the Peak', era: 'kunark', match: ['Severilous'], zone: 'The Skyfire Mountains', voidling: { zone: 'The Skyfire Mountains', loc: [2731.5, 2873.35, -75.41], source: 'owner log, voidling con + /loc 2026-12-09 20:50:45' } },
   { name: 'Talendor', category: 'Guardians of the Peak', era: 'kunark', match: ['Talendor'], zone: 'The Skyfire Mountains', voidling: { zone: 'The Skyfire Mountains', loc: [2731.5, 2873.35, -75.41], source: 'owner log, voidling con + /loc 2026-12-09 20:50:45' } },
   { name: 'Gorenaire', category: 'Guardians of the Peak', era: 'kunark', match: ['Gorenaire'], zone: 'The Skyfire Mountains', voidling: { zone: 'The Skyfire Mountains', loc: [2731.5, 2873.35, -75.41], source: 'owner log, voidling con + /loc 2026-12-09 20:50:45' } },
@@ -222,31 +219,28 @@ const TARGETS: Curated[] = [
   { name: 'Drolvarg Looters', category: "Veeshan's Peak", era: 'kunark', match: ['Drolvarg Looters'], zone: "Veeshan's Peak", onlyInZone: true }
 ]
 
-/** One wiki's API, as the render cache's revision check asks it. */
-const apiOf = (apiBase: string): ApiGet => ((params: Record<string, string>) => wikiGet(params, `${apiBase}/api.php`, UA))
-
-/** A page's parsed HTML, or null on any failure (the next image source is tried instead). */
-async function renderPage(apiBase: string, page: string): Promise<string | null> {
+/** A page's parsed HTML, or null on any failure but a refused key (the target then has no portrait). */
+async function renderPage(page: string): Promise<string | null> {
   try {
-    const params = { action: 'parse', page, prop: 'text', redirects: '1' }
-    const json = await wikiGet<{ parse?: { text?: string | { '*'?: string } } }>(params, `${apiBase}/api.php`, UA)
+    const json = await wikiGet<{ parse?: { text?: string | { '*'?: string } } }>({ action: 'parse', page, prop: 'text', redirects: '1' })
     const t = json.parse?.text
     return (typeof t === 'string' ? t : t?.['*']) ?? null
-  } catch {
+  } catch (err) {
+    if (err instanceof WikiKeyError) throw err
     return null
   }
 }
 
-/** A page's parsed HTML through the render cache (`cache/rendered/<site>`), or undefined. Throws when the wiki refuses. */
-async function pageHtmlLive(apiBase: string, page: string, offline = RENDER.offline): Promise<string | undefined> {
-  const site = apiBase === P99 ? 'p99' : 'eqlwiki'
-  const opts: RenderOptions = { ...RENDER, offline, dir: `scripts/sources/cache/rendered/${site}` }
-  return (await renderedPages([page], (t) => renderPage(apiBase, t), apiOf(apiBase), opts)).get(page)
+/** A page's parsed HTML through the render cache, or undefined. Throws when the wiki refuses. */
+async function pageHtmlLive(page: string, offline = RENDER.offline): Promise<string | undefined> {
+  const opts: RenderOptions = { ...RENDER, offline, dir: 'scripts/sources/cache/rendered/eqlwiki' }
+  return (await renderedPages([page], renderPage, wikiGet, opts)).get(page)
 }
 
 /**
  * `ask`, until it first throws (a 403, an outage): then one warning line, and from then on `cached`
- * only, so a refusing wiki is not asked again this run and never aborts it. A portrait is optional.
+ * only, so a refusing wiki is not asked again this run and never aborts it. A portrait is optional; a
+ * refused or missing key is not a portrait's problem and is thrown on.
  */
 export function untilRefused<T>(
   wiki: string,
@@ -260,6 +254,7 @@ export function untilRefused<T>(
       try {
         return await ask(page)
       } catch (err) {
+        if (err instanceof WikiKeyError) throw err
         refused = true
         warn(`  ! ${wiki} refused the lookup for ${page} (${err instanceof Error ? err.message : String(err)}); not asked again this run: its cached pages only, a portrait already held is kept`)
       }
@@ -268,13 +263,8 @@ export function untilRefused<T>(
   }
 }
 
-const siteHtml = (apiBase: string, wiki: string): ((page: string) => Promise<string | undefined>) =>
-  untilRefused(wiki, (p) => pageHtmlLive(apiBase, p), (p) => pageHtmlLive(apiBase, p, true))
-const p99Html = siteHtml(P99, 'P99 wiki')
-const eqlHtml = siteHtml(EQL, 'eqlwiki')
-
 /** A page's parsed HTML, live or (after the wiki refused once this run) from the cache only, or undefined. */
-const pageHtml = (apiBase: string, page: string): Promise<string | undefined> => (apiBase === P99 ? p99Html : eqlHtml)(page)
+const pageHtml = untilRefused('eqlwiki', (p) => pageHtmlLive(p), (p) => pageHtmlLive(p, true))
 
 function imgSrcs(html: string): string[] {
   return [...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1]).filter((s) => s.includes('/images/'))
@@ -288,32 +278,14 @@ export function portraitOf(srcs: readonly string[], icon: RegExp): string | unde
 /** eqlwiki's images that are no portrait: loot icons, the location marker, a warning, vector art. */
 export const EQL_ICON = /Item_\d+|Map_Icon|WarningIcon|\.svg/i
 
-/** Project 1999 wiki: prefer the "Npc_*" portrait convention. */
-async function p99Image(page: string): Promise<string | undefined> {
-  const html = await pageHtml(P99, page)
-  if (!html) return undefined
-  const pick = portraitOf(imgSrcs(html), /Item_|WarningIcon|\.svg/i)
-  if (!pick) return undefined
-  return pick.startsWith('http') ? pick : P99 + pick
-}
-
-/** EQ Legends wiki fallback: the "Npc_*" portrait when the page has one, as on P99 (Phinigel
- *  Autropos's page shows a Kedge Keep map first), else the first image that is no icon: not loot, not the
- *  12px location marker (Faydedar's page, 2026-12-15, has `Map_Icon.png` and no portrait), not a warning. */
+/** The page's "Npc_*" portrait when it has one (Phinigel Autropos's page shows a Kedge Keep map
+ *  first), else the first image that is no icon: not loot, not the 12px location marker (Faydedar's page, 2026-12-15, has `Map_Icon.png` and no portrait), not a warning. */
 async function eqlImage(page: string): Promise<string | undefined> {
-  const html = await pageHtml(EQL, page)
+  const html = await pageHtml(page)
   if (!html) return undefined
   const pick = portraitOf(imgSrcs(html), EQL_ICON)
   if (!pick) return undefined
   return pick.startsWith('http') ? pick : EQL + pick
-}
-
-/** Multi-source image resolution: manual override → P99 portrait → eqlwiki. */
-async function fetchImage(t: Curated): Promise<string | undefined> {
-  if (t.image) return t.image
-  const p99 = await p99Image(t.p99 ?? t.name)
-  if (p99) return p99
-  return eqlImage(t.page ?? t.name)
 }
 
 /** The images the committed bosses.json already has, by target name. */
@@ -330,7 +302,7 @@ async function main(): Promise<void> {
   const targets: RaidTarget[] = []
   let withImg = 0
   for (const t of TARGETS) {
-    const image = t.image ?? kept.get(t.name) ?? (await fetchImage(t))
+    const image = t.image ?? kept.get(t.name) ?? (await eqlImage(t.page ?? t.name))
     if (image) withImg++
     targets.push({ name: t.name, category: t.category, match: t.match, zone: t.zone, image, ...(t.era ? { era: t.era } : {}), ...(t.mini ? { mini: true } : {}), ...(t.level ? { level: t.level } : {}), ...(t.onlyInZone ? { onlyInZone: true } : {}), ...(t.listName ? { listName: t.listName } : {}), ...(t.voidling ? { voidling: t.voidling } : {}) })
     console.log(`  ${image ? '🖼 ' : '·  '}${t.name}`)

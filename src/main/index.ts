@@ -92,7 +92,7 @@ import {
 } from './windows'
 import { watchDisplays } from './windowPlacement'
 import { OVERLAY_KINDS } from '../shared/types'
-import { setWikiUsageFile, wikiUsageSummary } from './wikiUsage'
+import { setWikiAppVersion, setWikiUsageFile, wikiUsageSummary } from './wikiUsage'
 
 // --- the taskbar identity: before any window, tray icon or notification exists (appUserModelId.ts) ---
 if (process.platform === 'win32') app.setAppUserModelId(appUserModelIdFor(CHANNEL, process.execPath))
@@ -232,6 +232,7 @@ if (!gotSingleInstanceLock) {
       `[everquest-companion] Channel '${CHANNEL}' - userData ${USER_DATA}, error log ${errorLogPath()}`
     )
     // This machine's wiki ledger (wikiUsage.ts): every wiki request the app sends, one line each.
+    if (app.isPackaged) setWikiAppVersion(app.getVersion()) // from source it stays `dev` (getVersion is Electron's there)
     setWikiUsageFile(`${USER_DATA}/wiki-requests.jsonl`)
     registerIpc()
     // Trust boundary, installed BEFORE the first window exists: the catch-all fires for every

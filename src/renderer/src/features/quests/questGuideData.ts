@@ -32,6 +32,15 @@ function loadBucket(n: number): Promise<QuestGuideBucket> {
   return p
 }
 
+/** The page's guide text once, for a reader that is not a screen (the Gaps tab's Copy with no wiki key); undefined when the app keeps none or it cannot be read. */
+export async function readQuestGuide(title: string): Promise<QuestGuidePage | undefined> {
+  try {
+    return questGuidePage(await loadBucket(questGuideBucket(title)), title)
+  } catch {
+    return undefined
+  }
+}
+
 export interface QuestGuideState {
   loading: boolean
   /** undefined once loaded: the app keeps no text for this page */

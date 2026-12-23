@@ -4,7 +4,8 @@
 //
 //   npx tsx scripts/wiki-call.mts --reason "<why>" action=parse page="Unfortunate News" prop=wikitext
 //
-// Prints the JSON answer. `--api=<url>` asks another MediaWiki (the P99 wiki); the default is eqlwiki.
+// Prints the JSON answer. `--api=<url>` asks another MediaWiki; the default is eqlwiki, the
+// only one the API key in EQL_WIKI_API_KEY is sent to (sources/wikiKeyEnv.ts).
 
 import { EQL_API, wikiGet } from './sources/wikiApi'
 import { setWikiRun } from './sources/wikiLedger'

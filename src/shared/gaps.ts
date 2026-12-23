@@ -658,7 +658,7 @@ export function gapActions(row: GapRow, verdict: GapVerdict, ctx: GapActionConte
   } else if (verdict === 'noPage') {
     actions.push({ kind: 'addToWiki', label: 'Add to wiki', why: 'The app asked the wiki for this name and it had no page.' })
   } else if (verdict === 'hasPage') {
-    actions.push({ kind: 'rescrape', label: 'Re-scrape', why: `Newer than ${asOf}; the next data refresh picks it up.` })
+    actions.push({ kind: 'rescrape', label: 'Re-scrape', why: `The wiki has this page, but ${asOf} holds no facts from it; a data refresh may pick it up.` })
   } else if (npcOnlySpell(row, ctx.isMob)) {
     actions.push({ kind: 'npcSpell', label: 'NPC spell', why: `Only mobs cast it, and ${asOf} lacks it: an NPC spell page.`, href: wikiSearchUrl(row.name) })
   } else {

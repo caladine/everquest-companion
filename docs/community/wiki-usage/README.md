@@ -3,7 +3,9 @@
 Every request this project sends to eqlwiki.com, so it can be audited (owner, 2026-10-23: "i want to
 audit and make sure we are not using it more than we need to"; "he doesn't care for what reason we
 hit the EQLWiki, so i want to track it all"). Every request names the fork in its User-Agent:
-`everquest-companion/0.1 (+https://github.com/kaltinril/everquest-companion)`.
+`eql-companion-community/<version> (+https://github.com/kaltinril/everquest-companion)`, the version being
+`dev` for the scripts (`src/shared/wikiAgent.ts`). Up to 0.1.83 it was `everquest-companion/0.1 (+…kaltinril…)`,
+the same first word as the original app, so the wiki's admin counted the two together (2026-12-23).
 
 ## What writes here
 
@@ -12,15 +14,23 @@ hit the EQLWiki, so i want to track it all"). Every request names the fork in it
   run's end by `scripts/sources/wikiLedger.ts`, with the same summary printed to the console.
 - **Ad-hoc reads** by people and agents: `npx tsx scripts/wiki-call.mts --reason "<why>" action=...`.
   Use it instead of curl or a browser fetch for any wiki read during development; it needs a reason.
+  Since 2026-12-23 a hook blocks an agent's curl, WebFetch or inline fetch of eqlwiki.com and names this
+  script instead (`.claude/settings.json`, `scripts/community/wiki-guard.mjs`), and
+  `tests/wikiGuard.test.mts` fails when a script opens its own connection instead of using the two clients.
 - **By hand**, only for calls made before this existed (`backfilled: true`, `approx: true` where the
   time or size is estimated).
 
 A run writes into the checkout it runs in. Commit the new lines on the run's work branch with the
 run's data (DATA_REFRESH.md, step 5). `WIKI_LEDGER=<path>` writes elsewhere; `WIKI_LEDGER=off`
 writes nothing; tests (a stubbed fetch, nothing sent) never write. Lines written elsewhere are
-copied into this file on the work branch before it merges: a scratch ledger is lost with its
+copied into this file on the work branch before it merges (a `wiki-delta.sh` run that did not merge
+keeps its lines in `.claude/worktrees/.wiki-ledger/`, and the next run carries them in by itself:
+DATA_REFRESH.md, "Delta procedure"): a scratch ledger is lost with its
 session (2026-12-05: 18 reads, the 2026-12-04 drop-database audit's 11 and a 2026-12-05 question's
 7, were found only in a session scratch file and back-filled, `backfilled: true`, times exact).
+
+An interrupted script (Ctrl-C) still writes its line. The owner's API key, which the scripts send from
+`EQL_WIKI_API_KEY` (`../agent/WIKI.md`, "The API key"), is never in a line.
 
 The app's own requests cannot reach this file on a player's machine: they go to
 `wiki-requests.jsonl` in that install's userData, one line a request, and the session's total is
@@ -32,12 +42,19 @@ Since 2026-10-26 the app reads the wiki only when the player clicks Copy (owner:
 be hitting the WIKI ever except (delta refresh before build, user clicks COPY on an item and it does
 the lookup)"; `../requirements/wiki-traffic.md`). Pinned by `tests/wikiTraffic.test.mts`.
 
+**The player's own key** (owner, 2026-12-23): from 2026-12-31 the wiki answers a signed-out API call only
+with a key. The three Copy reads, the drop numbers and the key's Test go through `src/main/wikiClient.ts`,
+which sends the key saved in Preferences → Wiki key (`src/main/wikiKey.ts`) in the `X-EQL-App-Key` header.
+With no key, or one the wiki refused, they send nothing and add no ledger line. The two signed-in clients
+(`drop observations`, `wiki publish`) use the Bot password and carry no key. The key is never in the ledger.
+
 | Touch point | Trigger | Ledger feature |
 | --- | --- | --- |
 | `lookupItemOnCopy` (`src/main/itemLookup.ts`): search, then the page | Copy on a Gaps item row whose name no cache answers (`src/main/gapCopyLookup.ts`) | `item copy` |
 | `lookupMobOnCopy` (`src/main/mobLookup.ts`): search, then the page | Copy on a Gaps mob row, the same way | `mob copy` |
 | `readQuestPage` (`src/main/gapQuestLive.ts`): the quest page, at most one more read | Copy on a Gaps quest row | `quest copy` |
 | `createWikiDrops` (`src/main/wikiDrops.ts`, client in `src/main/ipc/wikiDrops.ts`): GET `action=eqldrops&npc=<name>&limit=500`, the mob's name and its page title when different | Opening a mob page while the player's switch is on, Preferences → Loot to the wiki → "Show the wiki's drop numbers" (off by default); each name's answer cached a day in `wiki-drops-cache.json`, a failed one not asked again for 10 minutes; 1 s between requests | `wiki drops` |
+| `readForKeyTest` (`src/main/wikiClient.ts`): GET `action=query&meta=siteinfo&siprop=statistics` | The Test button in Preferences → Wiki key, with a saved key the wiki has not refused; one request a click | `wiki key test` |
 | `createObsClient` (`src/main/dropObs/client.ts`): Bot-password login, `meta=userinfo`, a CSRF token, then `action=eozobservations` `operation=status` and `operation=submit` (POST) | The player's own switch, Settings → Game → "Send loot to the wiki's drop database" (off by default), and its Test sign-in button; the drain (`src/main/dropObs/drain.ts`) sends a backlog a batch at a time as each receipt books, a second between requests at least, never more than the wiki's `hourlyBatches` (120) in any hour (since 2026-12-05; one batch per 30 s before), every request with `maxlag=5`, backing off 1, 2, 4 ... minutes up to an hour, or the server's Retry-After when longer | `drop observations` |
 | `createEditClient` (`src/main/wikiEdit/client.ts`): Bot-password login, `meta=userinfo` (rights), one page read (`prop=revisions|info` + a title search), a CSRF token, then `action=edit` (POST) | The Gaps details pane's "Publish to wiki": Sign in, the review read when the dialog opens signed in or after Review again, the edit only on the Publish click; a second between requests, no retry | `wiki publish` |
 
@@ -58,9 +75,11 @@ not an app request. Ledgers from before 2026-10-26 also hold `item lookup`, `mob
 {"at":"…","started":"…","script":"scrape-delta.mts","args":"--spell-titles","reason":"…",
  "requests":31,"retries":0,"errors":0,"bytes":2400000,"ms":15000,
  "hosts":{"eqlwiki.com":31},"byKind":{"query/recentchanges":{"n":3,"bytes":…},"query/revisions":{"n":28,"bytes":…}},
- "statuses":{"200":31}}
+ "statuses":{"200":31},"key":{"accepted":31}}
 ```
 
+`key` (since 2026-12-23) counts eqlwiki API calls by what the wiki said of the API key: `accepted`,
+another status, `no status` (sent, no answer about it) or `not sent`.
 `requests` counts every attempt, retries included. `bytes` is the response bodies as received.
 
 ## The audit

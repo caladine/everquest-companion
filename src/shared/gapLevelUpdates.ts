@@ -22,13 +22,18 @@
 import type { GapDomain, GapRow } from './gaps'
 import { pagesByMob } from './gapMobPage'
 import { gapMobKey } from './gapMemo'
+import { levelText, parseLevel, type LevelSay } from './gapLevels'
 import { zoneKey } from './zones'
-import { locUpdateRows, namedOrRareNpc, pageFor, type NpcPage } from './gapLocUpdates'
+import { locUpdateRows, namedNpc, namedOrRareNpc, pageFor, type NpcPage } from './gapLocUpdates'
 import type { MobCon } from './zoneTallies'
 import type { DropsFromUpdate } from './gapDropsFromUpdates'
 
 /** Cons of a generic mob before its page is offered a range: one con is one of its kind. */
 export const GENERIC_MIN_CONS = 3
+/** Cons before a level the page states is called wrong. */
+export const CONTRADICT_MIN_CONS = 3
+/** How far outside the page's range they must be for a row of their own: one level off was most of 232 rows on the owner's logs (2026-12-23). */
+export const CONTRADICT_LEVELS = 2
 
 /** A page with no level, and what the player's cons in one zone said. */
 export interface LevelUpdate {
@@ -41,6 +46,8 @@ export interface LevelUpdate {
   n: number
   /** A generic mob: the range is the player's cons of its kind. */
   generic: boolean
+  /** The page's own level, when the cons contradict it (gapLevels.ts); the row's Copy offers the change, never makes it unasked. */
+  stated?: string
 }
 
 /** A page lacking a spawn point the player can gather (no Copy: nothing to paste yet). */
@@ -59,9 +66,6 @@ interface Placed {
 /** The page's template with only `level` and `location` filled (wikiPage.ts writes `|location` from the points: two numbers each). */
 export type FieldBlock = (level: string, points: readonly number[][]) => string
 
-/** `23` or `23-25`, as the wiki writes a range (unspaced, four times in five). */
-export const levelText = (u: Pick<LevelUpdate, 'min' | 'max'>): string => (u.min === u.max ? String(u.min) : `${String(u.min)}-${String(u.max)}`)
-
 const statesLevel = (p: NpcPage): boolean => /\d/.test(p.level ?? '')
 const statesLoc = (p: NpcPage): boolean => (p.loc?.length ?? 0) > 0
 const domainOf = (p: NpcPage): GapDomain => (p.merchant === true ? 'merchant' : 'mob')
@@ -74,6 +78,8 @@ interface ZoneCons {
   max: number
   n: number
   rare: boolean
+  /** The untiered zone's cons alone: a Refined or Awakened tier's mobs run a level or two apart, which contradicts nothing. */
+  plain?: { zone: string; min: number; max: number; n: number }
 }
 
 /**
@@ -82,6 +88,14 @@ interface ZoneCons {
  * Awakened 34 in 39, Fused 23 in 27 (the rest a level or two apart). The others fold in.
  */
 const ADAPTIVE = /\(adaptive\)\s*$/i
+/** `Rivervale 4 (Refined)`: any tier of a zone. */
+const TIERED = /\([a-z]+\)\s*$/i
+
+type Plain = NonNullable<ZoneCons['plain']>
+const joinPlain = (had: Plain | undefined, c: MobCon): Plain | undefined => {
+  if (TIERED.test(c.zone)) return had
+  return had === undefined ? { zone: c.zone, min: c.min, max: c.max, n: c.n } : { zone: had.zone, min: Math.min(had.min, c.min), max: Math.max(had.max, c.max), n: had.n + c.n }
+}
 
 /** The cons by (name, zone), tiers folded (zoneKey), an Adaptive tier's left out. */
 function consByZone(cons: readonly MobCon[]): ZoneCons[] {
@@ -90,11 +104,13 @@ function consByZone(cons: readonly MobCon[]): ZoneCons[] {
     if (ADAPTIVE.test(c.zone)) continue
     const key = `${gapMobKey(c.mob)}|${zoneKey(c.zone)}`
     const had = out.get(key)
+    const plain = joinPlain(had?.plain, c)
+    const tail = plain === undefined ? {} : { plain }
     out.set(
       key,
       had === undefined
-        ? { mob: c.mob, zone: c.zone, min: c.min, max: c.max, n: c.n, rare: c.rare === true }
-        : { ...had, min: Math.min(had.min, c.min), max: Math.max(had.max, c.max), n: had.n + c.n, rare: had.rare || c.rare === true }
+        ? { mob: c.mob, zone: c.zone, min: c.min, max: c.max, n: c.n, rare: c.rare === true, ...tail }
+        : { ...had, min: Math.min(had.min, c.min), max: Math.max(had.max, c.max), n: had.n + c.n, rare: had.rare || c.rare === true, ...tail }
     )
   }
   return [...out.values()]
@@ -122,9 +138,36 @@ function consByPage(cons: readonly MobCon[], pages: ReadonlyMap<string, readonly
 /** Named by its name, or a con in that zone called it a rare creature (`namedOrRareNpc`, the one Gaps test). */
 const isNamed = (c: ZoneCons): boolean => namedOrRareNpc(c.mob, c.zone, [c])
 
-/** The level the page lacks, from the cons; undefined when the page states one or a generic mob has too few cons. */
+/**
+ * The cons a page's stated level does not cover (owner, 2026-12-23: "We should call it out"). A generic mob's page
+ * must be about this one zone ("a Skelton can have a wide veriety of levels depending on the zone ans area"), and
+ * either kind needs several cons: `CONTRADICT_MIN_CONS`.
+ */
+function contradiction(p: PageCons): LevelUpdate | undefined {
+  const { plain } = p.cons
+  const page = parseLevel(p.page.level ?? '')
+  const generic = !isNamed(p.cons)
+  if (plain === undefined || page === undefined || plain.n < CONTRADICT_MIN_CONS) return undefined
+  if (generic && p.page.zones?.length !== 1) return undefined
+  if (Math.max(page.min - plain.min, plain.max - page.max) < CONTRADICT_LEVELS) return undefined
+  return { page: p.page.page, ...plain, generic, stated: p.page.level ?? '' }
+}
+
+/**
+ * What a row's cons may do to a level its live page states: what its own verdict says, or, on an ordinary Mobs or
+ * Merchants row, replace it for a NAMED NPC conned `CONTRADICT_MIN_CONS` times outside any tier (its cons do not say
+ * which tier each was in). A common mob's ordinary row says nothing: its cons are from every zone it was met in.
+ */
+export function levelSay(row: Pick<GapRow, 'name' | 'details' | 'levelUpdate'>): LevelSay | undefined {
+  if (row.levelUpdate !== undefined) return row.levelUpdate.stated === undefined ? undefined : row.levelUpdate.generic ? 'widen' : 'replace'
+  const n = (row.details.cons?.entries ?? []).reduce((sum, e) => sum + e.n, 0)
+  const tiered = (row.details.zones?.entries ?? []).some((z) => TIERED.test(z.name))
+  return namedNpc(row.name) && n >= CONTRADICT_MIN_CONS && !tiered ? 'replace' : undefined
+}
+
+/** The level the page lacks or gets wrong, from the cons; undefined when the page states one or a generic mob has too few cons. */
 function levelOf(p: PageCons): LevelUpdate | undefined {
-  if (statesLevel(p.page)) return undefined
+  if (statesLevel(p.page)) return contradiction(p)
   const generic = !isNamed(p.cons)
   if (generic && p.cons.n < GENERIC_MIN_CONS) return undefined
   return { page: p.page.page, zone: p.cons.zone, min: p.cons.min, max: p.cons.max, n: p.cons.n, generic }
@@ -200,12 +243,14 @@ export function lookForText(row: Pick<GapRow, 'lookFor'>): string {
 export function levelUpdateWhy(u: LevelUpdate, row: Pick<GapRow, 'lookFor'> = {}): string {
   const where = u.zone === '' ? '' : ` in ${u.zone}`
   const cons = u.n === 1 ? 'Your /con says' : `Your ${String(u.n)} /cons say`
+  if (u.stated !== undefined) return `The wiki page for ${u.page} says level ${u.stated}. ${cons} ${levelText(u)}${where}. Copy shows both, and Use yours ${u.generic ? 'widens its range' : 'changes it'}.${lookForText(row)}`
   const range = u.generic ? ` (the range of the ones you conned; the real range may be wider)` : ''
-  return `The wiki page for ${u.page} gives no level. ${cons} ${levelText(u)}${where}${range}. Copy reads the page and fills its level if it is empty.${lookForText(row)}`
+  return `The wiki page for ${u.page} gives no level. ${cons} ${levelText(u)}${where}${range}. Copy fills its level if it is empty.${lookForText(row)}`
 }
 
 /** A location row's level, added to its why: the same Copy fills both. */
 export function levelAlsoWhy(u: LevelUpdate): string {
+  if (u.stated !== undefined) return `It says level ${u.stated}, and your /con says ${levelText(u)}: Copy shows both.`
   return `Its level is empty too: your /con says ${levelText(u)}, and the same Copy fills it.`
 }
 

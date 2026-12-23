@@ -355,6 +355,16 @@ class StepTree {
     return t && this.nodes.get(t.id)
   }
 
+  /** A talk its part does nothing more with: the next hand-in to that same NPC, whatever part it is in ("Find Welgaz"
+   *  ends in "I can try to help you."; his Noodles and Lager are asked for under "Welgaz's Supplies"). */
+  laterHandIn(s: QuestStep, node: TNode): TNode | undefined {
+    if (s.kind !== 'talk' || !s.npc) return undefined
+    const npc = lower(s.npc)
+    const to = this.steps.find((t) => t.order > s.order && t.kind === 'give' && lower(t.npc ?? '') === npc && !questWordedOtherWay(t.text) && this.nodes.has(t.id) && !this.afters.has(t.id))
+    const at = to && this.nodes.get(to.id)
+    return at === undefined || at === node || reaches(node, at) ? undefined : at
+  }
+
   /** A step with a node that is no faction gate. */
   drawn = (s: QuestStep): boolean => this.nodes.has(s.id) && this.nodes.get(s.id)?.kind !== 'gate'
   /** An "Obtain X" line is forwarded only for what a later step does not already take: handed over (wired there), or
@@ -404,7 +414,7 @@ class StepTree {
       const { placed, loots } = this.pagePlace(s, node, root)
       // never chained to a step worded as another way ("OR Kill Kazen Fecae"): the two ways are siblings, not a run
       const linked = (t: QuestStep): boolean => questStepsLinked(s, t) && !questWordedOtherWay(t.text)
-      const at = placed.length ? placed : [this.nextInPart(s, linked) ?? this.nextInPart(s, consumes) ?? root]
+      const at = placed.length ? placed : [this.nextInPart(s, linked) ?? this.nextInPart(s, consumes) ?? this.laterHandIn(s, node) ?? root]
       // one kill for the whole run of loots: the loots after the first wait on it with a count of 0 (no "Kill ×2")
       for (const t of at) this.hangLoose(s, node, t, loots.indexOf(t) > 0)
       this.placedAt.set(node, at)

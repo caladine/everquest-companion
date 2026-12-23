@@ -2578,6 +2578,34 @@ Traps
   off the creator's versions only; notes for test.1-12 are under tag
   `archive/local_all_changes_testing-2026-09-15`, test.6/7 as `local test:` commits.
 
+## What's new page (owner, 2026-12-23, branch `wiki-key-whatsnew`; requirements/whats-new.md) — built, not seen on screen
+
+- View `whatsnew`, row `WHATS_NEW` in `NavDrawer.tsx`'s foot (not in `GROUPS`; in `NAV_TABS` under "Bottom of the
+  menu", so it hides and comes back like any tab). `WhatsNewView` = `StandingNotices` + the shared `WhatsNewPanel`.
+  Openers go through `selectView('whatsnew')`; nothing calls `openSection('whatsnew')` any more.
+- THE UNREAD DOT DOES NOT COME FROM `lastSeenNotesVersion` ALONE. That store key counts the original app's versions
+  and stopped at 1.16.0, so no community release is ever above it. `eq.whatsnew` (renderer localStorage:
+  `release`, `notices`, `hidden`; rules in `shared/whatsNewPage.ts`, state in `whatsnew/session.ts`) keeps the app
+  version last read. The first launch with it starts at its own version. Reading the Preferences section clears the
+  release part only: the notices are drawn on the page, so only the page reads them.
+- A new notice is one entry in `STANDING_NOTICES`, with an id never used before; it marks the row once.
+- Trap: the dot's test id must not start with `nav-` (`nav-rail.e2e.mts` reads every `nav-*` as a row with an icon).
+- Still open: the teaser strip and the NEW chips key off the original app's versions only.
+- What's new lines, for the next `Community build` commit (never edit the generated list by hand):
+
+  ```
+  Wiki Gaps and your wiki key
+  - From December 31 the wiki needs a key for live page reads. Add your own free key in Preferences, and
+    Copy on the Wiki Gaps tab reads the live page and gives you the whole page.
+  - Without a key, Copy and the wiki's drop numbers use the wiki data shipped with the app. Everything else works as before.
+  - The key is not the Bot password used for loot reports.
+
+  What's new
+  - What's new has its own page, at the bottom of the sidebar. A dot shows when there is something you
+    have not read. You can hide the tab like any other.
+  - Short notices sit at the top of the page. Each one can be hidden and brought back.
+  ```
+
 ## Installer size and dependencies (was installer-size, deps-refresh)
 
 - A lockfile is regenerated, never text-merged: move the packages, `npm install

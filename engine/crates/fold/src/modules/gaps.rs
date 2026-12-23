@@ -25,7 +25,7 @@
 //! What counts as known beyond the exact lookups — the wiki's spellings of a mob, a mob's pet, an
 //! AA or an item's effect cast as a spell — is in [`super::gaps_names`] and [`super::gaps_keys`].
 
-use super::gaps_coin::KillCoin;
+use super::gaps_coin::{is_coin, KillCoin};
 use super::gaps_cons::MobCons;
 use super::gaps_details::{stamp_of, Details};
 use super::gaps_keys::{
@@ -274,6 +274,8 @@ impl GapsModule {
                 self.mark_loot(ev);
                 filed
             }
+            // A sale's money comes as a parcel "containing 1282 platinum from Auction House!": coin, not an item.
+            Kind::ItemReceived if ev.str("item").is_some_and(is_coin) => false,
             Kind::ItemReceived => self.quest_give(ev) | self.received(ev),
             Kind::Purchase => self.item(ev, "bought"),
             _ => self.merge(ev),

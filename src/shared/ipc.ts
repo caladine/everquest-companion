@@ -1294,6 +1294,16 @@ export const IPC = {
   // of the item off, for the wiki figures on the item page's Who drops it. Local, the committed copy; no request.
   observedDropsForItem: 'observedDrops:forItem',
 
+  // ---- The player's own wiki key (main/ipc/wikiKey.ts; requirements/wiki-traffic.md, 2026-12-23) ----
+  // renderer -> main. The key goes in through save and never comes back. Status returns WikiKeyStatus, the
+  // others WikiKeyReply (shared/wikiKey.ts). Args: save (key: string). Test makes one small wiki read.
+  wikiKeyStatus: 'wikiKey:status',
+  wikiKeySave: 'wikiKey:save',
+  wikiKeyDelete: 'wikiKey:delete',
+  wikiKeyTest: 'wikiKey:test',
+  // main -> renderer: the state changed (a save, a delete, the wiki's answer). Payload: WikiKeyStatus.
+  onWikiKeyStatus: 'wikiKey:statusChanged',
+
   // ---- misc pushes ----
   onCharacter: 'log:character',
   // main -> renderer: the attached log has been silent for minutes while a SIBLING character log
@@ -1420,8 +1430,11 @@ export const IPC = {
   // A Mobs or Merchants row's Copy click: the mob's live wiki page, read fresh every click so the copy
   // fills only what the page lacks (src/main/gapCopyLookup.ts; owner, 2026-11-10: "click copy ... give me
   // the updated full wiki"). Payload: (name: string, title?: string). `{ found, title, wikitext }`,
-  // `{ found: false }`, or `{ offline: true }`.
+  // `{ found: false }`, `{ offline: true }`, or `{ notAsked }` with no usable wiki key (as gapQuestPage).
   gapMobPageRead: 'gaps:mobPageRead',
+  // What the shipped data knows of a page the wiki was not asked for (src/main/gapShippedPage.ts; owner,
+  // 2026-12-23). No request. Payload: (kind: 'item' | 'mob' | 'quest', name: string, title?: string).
+  gapShippedPage: 'gaps:shippedPage',
 
   // renderer(main app) -> main: what happened to a damaged settings file at this launch
   // (shared/settingsRecovery.ts). Returns SettingsRecoveryNotice, or null when it opened normally.

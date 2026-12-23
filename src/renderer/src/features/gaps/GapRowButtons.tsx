@@ -42,6 +42,7 @@ import { npcGiftOf } from '@shared/gapNpcGifts'
 import { draftDropsLines } from '@shared/gapDropsFromMerge'
 import type { PageEraPick } from '@shared/wikiPageEra'
 import { GapEraPick } from './GapEraPick'
+import { useWikiKeyUsable } from '../../lib/wikiKeyState'
 
 const stop = (e: MouseEvent): void => e.stopPropagation()
 
@@ -106,13 +107,19 @@ function pageExists(row: GapRow): boolean {
   return existingEditor(row, readGapVerdict(row.domain, row.name)) !== undefined
 }
 
-/** An item page row's Copy words: one field of a page that exists (forage, icon, recipe, dropsfrom); else undefined. */
-function itemFieldCopyWords(row: GapRow): { label: string; tip: string } | undefined {
+/** A giver row's Copy words: the item page read and changed, or, with no usable key, the lines it lacks. */
+function giftCopyWords(row: GapRow, live: boolean): { label: string; tip: string } {
+  if (!live) return { label: 'Copy dropsfrom', tip: `The NPC that gave it to you, as the lines ${row.dropsFromUpdate?.page ?? row.name} lacks under dropsfrom. ${NO_KEY}` }
+  return { label: 'Copy dropsfrom', tip: `Reads ${row.dropsFromUpdate?.page ?? row.name} on the wiki and adds the NPC that gave it to you under dropsfrom: the whole page on your clipboard, the change shown first.` }
+}
+
+/** An item page row's Copy words: one field of a page that exists (forage, icon, recipe, dropsfrom); else undefined. `live`: the wiki may be read (a usable key). */
+function itemFieldCopyWords(row: GapRow, live = true): { label: string; tip: string } | undefined {
   if (row.forageUpdate !== undefined) return { label: 'Copy wiki page', tip: forageButtons(row.forageUpdate).copyTip }
   if (row.iconUpdate !== undefined) return { label: 'Copy icon line', tip: iconButtons(row.iconUpdate).copyTip }
   if (row.windowUpdate !== undefined) return { label: 'Copy wiki page', tip: `The item page built from your game window, to paste over ${row.windowUpdate.page}. <> Compare shows what changes.` }
   if (row.recipeUpdate !== undefined) return { label: 'Copy recipe', tip: `The recipe, ready to replace |playercrafted on ${row.recipeUpdate.page}.` }
-  if (readsItemPage(row)) return { label: 'Copy dropsfrom', tip: `Reads ${row.dropsFromUpdate?.page ?? row.name} on the wiki and adds the NPC that gave it to you under dropsfrom: the whole page on your clipboard, the change shown first.` }
+  if (readsItemPage(row)) return giftCopyWords(row, live)
   if (row.dropsFromUpdate !== undefined) return { label: 'Copy dropsfrom', tip: `Where you looted it, as the dropsfrom field of ${row.dropsFromUpdate.page}.` }
   return undefined
 }
@@ -120,9 +127,12 @@ function itemFieldCopyWords(row: GapRow): { label: string; tip: string } | undef
 /** A Drops row that adds the NPC that handed the item over (gapGiftUpdates.ts): its Copy reads the item page and shows the change (GiftCopyDialog.tsx). */
 const readsItemPage = (row: GapRow): boolean => row.dropsFromUpdate !== undefined && npcGiftOf(row) !== undefined
 
-/** The Copy button's words and tip for a row. */
-function copyWords(row: GapRow): { label: string; tip: string } {
-  const field = itemFieldCopyWords(row)
+/** The Copy tip's end when the wiki is not read (owner, 2026-12-23). */
+const NO_KEY = "No usable wiki key, so the wiki is not read: the app's own copy of the page answers."
+
+/** The Copy button's words and tip for a row, true with and without a usable wiki key. */
+function copyWords(row: GapRow, live: boolean): { label: string; tip: string } {
+  const field = itemFieldCopyWords(row, live)
   if (field !== undefined) return field
   if (row.suggest !== undefined && (row.domain === 'item' || row.domain === 'spell' || row.domain === 'zone')) {
     return { label: 'Copy redirect', tip: `A redirect from the game's spelling to ${row.suggest.page}, so both spellings reach one page.` }
@@ -131,8 +141,8 @@ function copyWords(row: GapRow): { label: string; tip: string } {
   if (row.domain === 'figure') return { label: 'Copy fixes', tip: "The page's link, the level, and each figure your game's spell file states otherwise, to work from in the page's editor." }
   if (row.domain === 'notice') return { label: 'Copy proof', tip: 'What your log proves (how often, when, where, the lines), for the talk page or the edit summary.' }
   // A quest reads its wiki page first and adds to it (owner, 2026-10-23: "implement the diff idea").
-  if (row.domain === 'quest') return { label: 'Copy wiki page', tip: 'Reads the wiki page and adds what your log saw, removing nothing.' }
-  const mob = mobCopyWords(row)
+  if (row.domain === 'quest') return { label: 'Copy wiki page', tip: live ? 'Reads the wiki page and adds what your log saw, removing nothing.' : `Only the lines the page lacks of what your log saw, or a whole new page. ${NO_KEY}` }
+  const mob = mobCopyWords(row, live)
   if (mob !== undefined) return mob
   const tip = `Wiki markup from what your log saw. ${GAP_CAPTURE[row.domain]}`
   if (!pageExists(row)) return { label: 'Copy wiki page', tip }
@@ -144,7 +154,8 @@ function copyWords(row: GapRow): { label: string; tip: string } {
  * page for a redirected name, to create over the redirect when it is another mob (owner, 2026-11-11: a
  * giant fire beetle sent to A giant beetle, and the read filled the beetle's page). Undefined for other rows.
  */
-function mobCopyWords(row: GapRow): { label: string; tip: string } | undefined {
+function mobCopyWords(row: GapRow, live: boolean): { label: string; tip: string } | undefined {
+  if (readsMobPage(row) && !live) return { label: 'Copy wiki page', tip: `Only the fields the page lacks, or a whole new page. ${NO_KEY}` }
   if (readsMobPage(row)) return { label: 'Copy wiki page', tip: 'Reads the wiki page first (a read is kept for half an hour): fills only its empty fields, or copies a whole new page.' }
   if ((row.domain === 'mob' || row.domain === 'merchant') && row.viaRedirect !== undefined) return { label: 'Copy wiki page', tip: `The wiki sends this name to ${row.viaRedirect}. If that is another mob, Edit page opens the redirect: replace it with this whole page.` }
   return undefined
@@ -165,7 +176,7 @@ function CopyPageButton({ text, row, compact }: { text: () => string; row: GapRo
   const [mobRead, setMobRead] = useState<MobRead | null>(null)
   // A giver's Copy reads the item page and shows the lines added (owner, 2026-12-05).
   const [giftRead, setGiftRead] = useState<GiftRead | null>(null)
-  const words = copyWords(row)
+  const words = copyWords(row, useWikiKeyUsable())
   const icon = copied && compact ? <DoneIcon fontSize="small" color="success" /> : <ContentCopyIcon fontSize="small" />
   // A read that answers after Close is dropped: the ticket moved on, so the dialog stays shut.
   const ticket = useRef(0)

@@ -12,20 +12,21 @@
 //    the larger of the server's Retry-After and an exponential backoff (1 s, 2 s, 4 s, …);
 //  - any other HTTP failure or API error body THROWS a WikiError, never reads as an empty answer;
 //  - one User-Agent, which says who we are and where to reach us;
+//  - the owner's API key on every eqlwiki api.php call and on nothing else (wikiKeyEnv.ts); a call refused
+//    for its key throws a WikiKeyError at once;
 //  - every attempt is counted in the run's wiki ledger (wikiLedger.ts, fork-only).
 
+import { wikiAgent } from '../../src/shared/wikiAgent'
+import { WIKI_KEY_REQUIRED } from '../../src/shared/wikiKey'
+import { EQL_API, keyOutcome, noteKeyStatus, throwIfKeyRefused, wikiKeyRefusal, withWikiKey } from './wikiKeyEnv'
 import { hostOf, kindOf, recordWikiCall, type WikiCall } from './wikiLedger'
 
 /** eqlwiki's API endpoint, the default for every call. */
-export const EQL_API = 'https://eqlwiki.com/api.php'
+export { EQL_API }
 /** Who is calling and where to reach them: the fork runs these scrapes, so the fork is the contact
- *  (fork-only line, kept here off the upstream PR branch wiki-scraper-fixes). */
-export const USER_AGENT = 'everquest-companion/0.1 (+https://github.com/kaltinril/everquest-companion)'
-/** The fork's address, on every request this process sends (owner, 2026-10-23: "make sure all our api
- *  calls always indicate they are coming from our github project"). */
-export const FORK_URL = 'https://github.com/kaltinril/everquest-companion'
-/** A caller's own User-Agent (scrape-bosses on the P99 wiki), with the fork's address added. */
-export const withForkUrl = (ua: string): string => (ua.includes(FORK_URL) ? ua : `${ua} (+${FORK_URL})`)
+ *  (fork-only line, kept here off the upstream PR branch wiki-scraper-fixes). Every request carries it
+ *  (owner, 2026-10-23: "make sure all our api calls always indicate they are coming from our github project"). */
+export const USER_AGENT = wikiAgent('dev')
 /** The least time between one response and the next request. */
 export const MIN_GAP_MS = 1000
 /** Tries per request, the first included. */
@@ -109,21 +110,23 @@ async function attempt(url: string, init: RequestInit, ask: Ask): Promise<Outcom
   if (wait > 0) await clock.sleep(wait)
   sent++
   const t0 = clock.now()
-  const note = (status: number | null, error: boolean): WikiCall =>
-    recordWikiCall({ kind: ask.kind, host: hostOf(url), status, ms: clock.now() - t0, retry: ask.n > 1, error })
+  const note = (res: Response | null): WikiCall =>
+    recordWikiCall({ kind: ask.kind, host: hostOf(url), status: res?.status ?? null, ms: clock.now() - t0, retry: ask.n > 1, error: !res?.ok, key: keyOutcome(url, init, res) })
   const what = ask.what
   let res: Response
   try {
     res = await fetch(url, init)
   } catch (err) {
     lastAt = clock.now()
-    return { ok: false, res: null, fail: err, rec: note(null, true) }
+    return { ok: false, res: null, fail: err, rec: note(null) }
   }
   lastAt = clock.now()
-  const rec = note(res.status, !res.ok)
+  const rec = note(res)
+  noteKeyStatus(init, res)
   if (res.ok) return { ok: true, value: res, rec }
   const fail = new WikiError(`HTTP ${res.status} ${res.statusText} for ${what}`, res.status)
   if (res.status === 429 || res.status >= 500) return { ok: false, res, fail, rec }
+  await throwIfKeyRefused(url, init, res)
   throw fail
 }
 
@@ -139,6 +142,7 @@ async function call<T>(url: string, init: RequestInit, what: string, kind: strin
     const error = j.error
     r.rec.error = error !== undefined
     if (!error) return { ok: true, value: j }
+    if (error.code === WIKI_KEY_REQUIRED) throw wikiKeyRefusal(init)
     const fail = new WikiError(`API error ${error.code ?? '?'}: ${error.info ?? ''} for ${what}`, r.value.status, error.code)
     if (error.code === 'maxlag') return { ok: false, res: r.value, fail }
     throw fail
@@ -158,12 +162,10 @@ function describe(p: Record<string, string>): string {
   return `${p.action ?? '?'} ${p.list ?? p.prop ?? ''} ${page.slice(0, 60)}`.replace(/\s+/g, ' ').trim()
 }
 
-/**
- * One API GET against `api` (eqlwiki by default). `userAgent` is for a caller whose wiki already
- * knows it by another name (scrape-bosses on the P99 wiki); everyone else sends USER_AGENT.
- */
-export async function wikiGet<T>(params: Record<string, string>, api: string = EQL_API, userAgent: string = USER_AGENT): Promise<T> {
-  return call<T>(`${api}?${withDefaults(params).toString()}`, { headers: { 'User-Agent': withForkUrl(userAgent) } }, describe(params), kindOf(params))
+/** One API GET against `api` (eqlwiki by default). */
+export async function wikiGet<T>(params: Record<string, string>, api: string = EQL_API): Promise<T> {
+  const url = `${api}?${withDefaults(params).toString()}`
+  return call<T>(url, withWikiKey(url, { headers: { 'User-Agent': USER_AGENT } }), describe(params), kindOf(params))
 }
 
 /** One API POST, for an endpoint that takes no GET or a list too long for a query string. */
@@ -173,10 +175,10 @@ export async function wikiPost<T>(params: Record<string, string>, api: string = 
     headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/x-www-form-urlencoded' },
     body: withDefaults(params).toString()
   }
-  return call<T>(api, init, describe(params), kindOf(params))
+  return call<T>(api, withWikiKey(api, init), describe(params), kindOf(params))
 }
 
-/** A plain GET of a wiki file (an image), on the same schedule; the 2xx response is the caller's to read. */
+/** A plain GET of a wiki file (an image), on the same schedule, never with the key; the 2xx response is the caller's to read. */
 export async function wikiFile(url: string, headers: Record<string, string> = {}): Promise<Response> {
   return retrying(async (n) => {
     const r = await attempt(url, { headers: { ...headers, 'User-Agent': USER_AGENT } }, { what: `GET ${url}`, kind: 'file', n })

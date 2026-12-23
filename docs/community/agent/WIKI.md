@@ -156,13 +156,52 @@ long gap. How to refresh the app's copy of the wiki: `DATA_REFRESH.md`.
   `Template:Spellpage` (pages on the wiki).
 - The owner edits as **Kaltinril** (`DATA_REFRESH.md`, "Whose edits a delta brought in").
 
+## The API key (from 2026-12-31 17:00 UTC)
+
+From that moment eqlwiki answers HTTP 403, API error `eql-key-required`, to any `api.php` call that is
+neither signed in nor carries a key in the `X-EQL-App-Key` header. The answer's `X-EQL-App-Key-Status`
+header says `accepted` when it took the key. A signed-in wiki user makes and revokes keys at
+https://eqlwiki.com/Special:ApiKeys. The wiki forbids a key in a repository, in an address or in an app
+people download. Constants: `src/shared/wikiKey.ts`. Audit: `../audits/2026-12-23-wiki-traffic.md`.
+
+- **A key is not the Bot password.** The Bot password signs in (the drop database, Publish to wiki) and
+  can write. A key only says which app and account a read comes from. Neither stands in for the other.
+- **The scripts take the owner's key from the environment variable `EQL_WIKI_API_KEY`** and nowhere else.
+  Set it once as a user variable in Windows (Settings, "Edit environment variables for your account"),
+  then open a new terminal, and restart VS Code if the terminal is inside it. Never put it in a file in
+  the repo, a command line, a commit, a log or a chat.
+- One helper sends it, `scripts/sources/wikiKeyEnv.ts`, for both clients (`wikiApi.ts`, `deltaApi.ts`):
+  to `https://eqlwiki.com/api.php` only, never to another wiki or an image download, and such a request
+  follows no redirect. The ledger line and every message leave the key out.
+- **A wrong key is answered like none until the deadline**: HTTP 200 with no `X-EQL-App-Key-Status` header
+  (seen 2026-12-23). So no `accepted` means not accepted; the scripts warn, and the app's Test says so.
+- `node --import tsx tests/e2e/wiki-key-live.mts --live` walks the real app as a player with the owner's
+  key: Copy on item, mob and quest rows, drop numbers, Test. About 10 requests, one ledger line; only
+  when the owner asks. Without `--live` it does the keyless half and sends nothing.
+- No key: the scripts run as before and print one warning. After the deadline the first call ends the run
+  with a `WikiKeyError` that says what to do. "None was sent" means the variable is not set in this
+  terminal; "refused the API key" means the value is mistyped or revoked. It is never tried again and
+  never read as "no such page": a `catch` around a wiki call must throw a `WikiKeyError` on.
+- `wiki-delta.sh` checks first (`scripts/community/wiki-key-check.mts`, no request): past the deadline
+  with no key it stops before any work.
+- **Signed requests, the other way in (not built).** The wiki's creator pointed the owner to it on
+  2026-12-23 (`API_Documentation`, "Signed app requests", revision 222650): a player app makes its own
+  P-256 key on each PC, the player types a username, and each read is signed in an `X-EQL-Device` header.
+  No wiki account and no key to paste. Admins see app, username and IP address for 24 hours, and players
+  must be told so first. The owner kept the API key ("we'll be fine with the api key stuff"). Look here
+  first if players find making a key too much. One request carries one of the two, never both.
+- **Signed-in sessions keep working** after the deadline, says the same page, which also names Bot
+  passwords (`action=login`) as a way to sign in. So loot reports and Publish should not need a key; the
+  owner says the wiki's admin is not changing how the drop database uploads work (2026-12-23).
+
 ## Rules for us
 
 - **Every wiki text we read is cached** (owner, repeated; 2026-10-19). A scraper writes what it
   fetched under `scripts/sources/cache/<kind>/` and re-derives offline (`--offline`) from it. A
   parser fix is a re-parse of the cache, never a hand edit of a data file.
 - **1 request per second, honest User-Agent naming the fork.** No retries on permanent errors;
-  50 pages per request where the API allows it.
+  50 pages per request where the API allows it. The Project 1999 wiki is not asked (2026-12-23): it
+  answered 403 to every boss lookup.
   The app's read client enforces it app-wide (since 2026-12-09, `src/main/wikiClient.ts`): every
   client's requests share one 1000 ms turn and one 429/`maxlag`/`ratelimited` quiet period.
 - **Development, testing and validation send zero requests** (owner, 2026-10-10). A `--dry-run`
@@ -171,7 +210,11 @@ long gap. How to refresh the app's copy of the wiki: `DATA_REFRESH.md`.
   `docs/community/wiki-usage/ledger.jsonl`, one line per script run, written by
   `scripts/sources/wikiLedger.ts` through `wikiApi.ts` and `deltaApi.ts`. A wiki read by hand goes
   through `npx tsx scripts/wiki-call.mts --reason "<why>" action=...`, never curl or WebFetch, so it
-  is counted and names the fork. `npx tsx scripts/wiki-usage.mts` is the audit. The app's own
+  is counted and names the fork. A hook blocks an agent's direct read (`.claude/settings.json`,
+  `scripts/community/wiki-guard.mjs`; owner, 2026-12-23: "make it so all dev api calls go through that"),
+  and `tests/wikiGuard.test.mts` fails when a script opens its own connection. The hook cannot see
+  inside a throwaway script file: do not write one that calls the wiki. Each line's `key` says whether
+  the wiki accepted the API key. `npx tsx scripts/wiki-usage.mts` is the audit. The app's own
   requests go to `wiki-requests.jsonl` in its userData (`src/main/wikiUsage.ts`).
 - **No runtime fetch for Gaps.** The tab reads committed data and local caches only.
 - **The wiki's own rule on AI text** (Help:Contents, Editing Standards): "All graphics and readable

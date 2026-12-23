@@ -9,7 +9,8 @@
 //
 // One read answers the same title's clicks for COPY_READ_KEEP_MS (30 min, as a mob page read does),
 // and two clicks while a read is out share it (2026-12-09: up to 3 requests a click, every click). An
-// answer that could not be read (offline, a cooldown) is never kept.
+// answer that could not be read (offline, a cooldown) is never kept. With no usable wiki key nothing is
+// asked: the answer is `notAsked`, and the dialog takes what the shipped data knows (gapShippedPage.ts).
 //
 // At most one more read on the same click, for one of two misses the game's title makes:
 //   * a title ending in `?` the wiki lacks is asked without it (task names carry one pages drop);
@@ -26,6 +27,8 @@ import { itemTitles, nearItemPages, stubLinkTarget, type ItemTitle, type LiveQue
 import { COPY_READ_KEEP_MS, createWikiClient, onePerKey } from './wikiClient'
 // The corpus is a file read on first use, not an inlined import (data/corpusFiles.ts).
 import { readCorpus } from './data/corpusFiles'
+import { keyMiss } from './gapReadMiss'
+import type { KeyMiss } from '../shared/gapShipped'
 import { itemsByAnyName } from './itemOtherNames'
 import { itemKey, type ItemDbFile } from './itemsDb'
 
@@ -70,9 +73,19 @@ function itemPagesNear(text: string): string[] {
 
 /** A quest page as it stands on the wiki: null when it could not be read, text '' when it has none.
  *  A title read within COPY_READ_KEEP_MS asks nothing. */
-export function readQuestPage(title: string): Promise<LiveQuestPage | null> {
+export async function readQuestPage(title: string): Promise<LiveQuestPage | { notAsked: KeyMiss } | null> {
   const held = reads.get(title)
-  if (held !== undefined && Date.now() - held.at < COPY_READ_KEEP_MS) return Promise.resolve(held.page)
+  if (held !== undefined && Date.now() - held.at < COPY_READ_KEEP_MS) return held.page
+  const blocked = await keyMiss()
+  if (blocked !== null) return { notAsked: blocked }
+  const page = await liveRead(title)
+  // The key may have been refused by this very read.
+  const refused = page === null ? await keyMiss() : null
+  return refused === null ? page : { notAsked: refused }
+}
+
+/** The read itself, shared by the clicks made while it is out. */
+function liveRead(title: string): Promise<LiveQuestPage | null> {
   return oneRead(title, () =>
     wiki.enqueue(async () => {
       // A fetch that failed anywhere in the click (the bare title, the stub's target) makes the
