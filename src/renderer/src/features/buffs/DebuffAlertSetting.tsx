@@ -11,7 +11,7 @@ import InfoTip from '../../lib/InfoTip'
 import { useDebuffAlertPrefs } from './useDebuffAlertPrefs'
 
 const TIP =
-  'When one of these lands on you, a banner names it, its cure and who in your group can cast that cure (your classes, the group on Spells > Spell sets, and /who). Shorter debuffs are left out. A banner only: raise the "Debuffed" alert\'s volume on the Alerts tab to hear it, or turn it off there.'
+  'Off until you turn on the "Debuffed" alert on the Alerts tab. Then, when one of these lands on you, a banner names it, its cure and who in your group can cast that cure (your classes, the group on Spells > Spell sets, and /who). Shorter debuffs are left out. A banner only: raise that alert\'s volume to hear it.'
 
 const KIND_TIP: Record<DebuffKind, string> = {
   poison: 'Hangs poison counters: Cure Poison.',

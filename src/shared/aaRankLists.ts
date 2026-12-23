@@ -51,3 +51,21 @@ export function withRankLevel(text: string, ranks: number, rank: number, level: 
   levels[rank - 1] = String(level)
   return text.replace(LEVELS, `$1${levels.join('/')}`)
 }
+
+/** One rank's own sentence after the row's requirements, as the wiki writes the Kunark tops since 2026-12-23:
+ *  `Rank 8 Increases your melee avoidance by 25%. Requirements: Level 55.` or `Rank 7 Requires level 51 and ...`. */
+const RANK_NOTE = /\s*\bRank\s+(\d+)\s+(?:Requires\s+level\s+(\d+)\s+and\b(?:[^.]|\.(?=\d))*\.|(?:[^.]|\.(?=\d))*\.\s*Requirements:\s*Level\s+(\d+)\s*\.)/gi
+
+/**
+ * The text without those sentences, and the level each one states for its rank. They are the rank's, never the
+ * row's: read as the row's, Combat Agility (Level 1, rank 8 at 55) would start at 55. A text whose only
+ * `Requirements:` stands after its rank sentences states the row's, so it comes back whole.
+ */
+export function splitRankNotes(text: string): { text: string; levels: ReadonlyMap<number, number> } {
+  const levels = new Map<number, number>()
+  const rest = text.replace(RANK_NOTE, (_s, rank: string, first?: string, last?: string) => {
+    levels.set(Number(rank), Number(first ?? last))
+    return ''
+  })
+  return levels.size > 0 && /Requirements:/i.test(rest) ? { text: rest, levels } : { text, levels: new Map() }
+}

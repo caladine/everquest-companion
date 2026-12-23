@@ -386,9 +386,9 @@ You say, 'I have an Unjeweled Dragon Head Hilt.'
 
 As originally instructed, place the Ancient Sword Blade, Ancient Blade, Finely Crafted Dragon Head Hilt and the Jeweled Dragon Head Hilt into the Red Scabbard to receive your rewards. 
 
-'''Combining Items'''
+<s>'''Combining Items'''
 
-Combining the Jagged Blade of War in the Red Scabbard splits it into the Blade of Strategy and the Blade of Tactics. Combine the two blades in the Red Scabbard to get the two-handed version again.
+Combining the Jagged Blade of War in the Red Scabbard splits it into the Blade of Strategy and the Blade of Tactics. Combine the two blades in the Red Scabbard to get the two-handed version again. </s>
 
 [[Category:Quests]]
 [[Category:East Freeport]]

@@ -51,10 +51,21 @@ test('the committed bestiary answers for the zone the ask named', () => {
 
   const befallen = zoneLevelBand(levels.get('Befallen') ?? [])
   assert.ok(befallen, 'Befallen is in the catalog')
-  // Measured 2026-09-11 by THIS module (nearest-rank percentiles - an exploratory script using
-  // floor said 6-26, which is the same data read one index over; neither is wrong and the one the
-  // code ships is the one pinned). The gap between these two lines IS why this module exists.
-  assert.deepEqual(befallen.typical, [7, 25])
-  assert.equal(befallen.min, 4)
-  assert.equal(befallen.max, 61)
+  // THE GAP BETWEEN THE BAND AND THE EXTREMES IS WHY THIS MODULE EXISTS (measured 2026-09-11: band
+  // 7-25, rows 4 to 61). The wiki moves the numbers by one now and then (6-24 on 2026-12-23), so the
+  // live zone is held to the shape and the exact percentiles to the fixed rows below.
+  const [low, high] = befallen.typical
+  assert.ok(low >= 4 && low <= 10, `a low-level dungeon starts low, saw ${String(low)}`)
+  assert.ok(high >= 20 && high <= 30, `the band is the level 20's zone, saw ${String(high)}`)
+  assert.ok(befallen.max >= high + 20, `the wandering named stays out of the band, saw ${String(befallen.max)}`)
+  assert.ok(befallen.outliers > 0, 'and is counted as an outlier')
+})
+
+test('the band is the nearest-rank 10th and 90th percentile, exactly', () => {
+  // Levels 1 to 20, one mob each: 10% and 90% of the way along 19 steps are 1.9 and 17.1, which round
+  // to the 3rd and the 18th. Taking the floor instead would read 2.
+  const band = zoneLevelBand(Array.from({ length: 20 }, (_, i) => i + 1))
+  assert.ok(band)
+  assert.deepEqual(band.typical, [3, 18])
+  assert.deepEqual([band.min, band.max, band.outliers], [1, 20, 0])
 })

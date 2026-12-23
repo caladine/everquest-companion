@@ -6,9 +6,10 @@
 // OFF until the player signs in from the Publish dialog with a Bot password that carries the edit and
 // create grants; nothing is written to the wiki without the Publish click on a review.
 
-import { app, safeStorage } from 'electron'
+import { app } from 'electron'
 import { join } from 'node:path'
 import { loadState } from '../dropObs/state'
+import { unlockBotPassword } from '../secretStore'
 import type { PublishMode, WikiPublishReply, WikiPublishStatus, WikiReviewReply, WikiSignInReply } from '../../shared/wikiPublish'
 import { createEditClient } from './client'
 import { createPublisher, type Credentials } from './publish'
@@ -17,12 +18,8 @@ const savedFile = (): string => join(app.getPath('userData'), 'wiki-observations
 
 async function credentials(): Promise<Credentials | null> {
   const s = loadState(savedFile())
-  if (s.username === '' || s.passwordEnc === '' || !(await safeStorage.isAsyncEncryptionAvailable())) return null
-  try {
-    return { username: s.username, password: (await safeStorage.decryptStringAsync(Buffer.from(s.passwordEnc, 'base64'))).result }
-  } catch {
-    return null
-  }
+  if (s.username === '' || s.passwordEnc === '') return null
+  return { username: s.username, password: (await unlockBotPassword(s.passwordEnc)).password }
 }
 
 const publisher = createPublisher({ client: createEditClient({ fetch: (url, init) => globalThis.fetch(url, init) }), credentials })

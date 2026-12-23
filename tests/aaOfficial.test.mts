@@ -286,7 +286,7 @@ test("UNBOUND VALUES: the ranks the owner's lists print are filled, every other 
   // Wrath, Cascade and Companion's printed values are the page's since rev 215559; Alacrity's rank 4 is still the list's.
   for (const [name, cls] of [['Unbound Wrath', 'Warrior'], ['Unbound Cascade', 'Shaman'], ['Unbound Companion', 'Magician']] as const) assert.equal(aaMarks(row(name, cls), 'text').length, 0, name)
   assert.equal(aaMarks(row('Unbound Alacrity', 'Monk'), 'text').length, 1)
-  assert.equal(values('Unbound Companion', 'Magician'), '2/4/?/?')
+  assert.match(values('Unbound Companion', 'Magician'), /^2\/4\/(\?|\d+)\/(\?|\d+)$/, 'the page fills its own ?')
   for (const [name, cls, want] of [['Unbound Boon', 'Cleric', '2/4/6/?'], ['Unbound Strikethrough', 'Ranger', '10/20/30/?'], ['Unbound Lethality', 'Rogue', '10/15/20/?'], ['Unbound Versatility', 'Bard', '5/10/15/?'], ['Unbound Destruction', 'Wizard', '2/4/6/?']] as const) assert.equal(values(name, cls), want, name)
   // The page states a value: it stands, nothing is marked.
   const page: AaTableRow[] = [{ section: 'class', class: 'Monk', name: 'Unbound Alacrity', ranks: 4, cost: '0', text: 'by 3/6/10/15%. Requirements: Level 12/30/50/55.' }]
@@ -306,9 +306,12 @@ test("KUNARK (2026-12-08): the window's tops and new rows, its prices; the page 
   const ie = row('Innate Eminence')
   assert.deepEqual([ie.ranks, ie.cost, ie.marks], [15, `3/3/3/3/3/3/3${'/?'.repeat(8)}`, undefined], 'the page states the window, no mark')
   assert.match(ie.text, /by 2\/4\/6\/8\/10(\/\?){10} points\. Requirements: Level 1\./)
-  for (const [name, cls, cost] of [['Ambidexterity', undefined, '9/12'], ['Healing Boon', undefined, '3/6/9/12/?/?'], ['Quick Damage', undefined, '3/6/9/12'], ['Mastery of the Past', undefined, '2/4/6/8/?/?'], ['Mental Clarity', undefined, '2/3/4/5/6/?/?/?'], ['Double Riposte', undefined, '3/6/9/3/?/?'], ['Purify Body', 'Monk', '9/9/?/?'], ['Improved Mend', 'Monk', '3/6/9/9/?/?']] as const) {
+  for (const [name, cls, cost] of [['Ambidexterity', undefined, '9/12'], ['Healing Boon', undefined, '3/6/9/12/?/?'], ['Quick Damage', undefined, '3/6/9/12'], ['Mastery of the Past', undefined, '2/4/6/8/?/?'], ['Double Riposte', undefined, '3/6/9/3/?/?'], ['Purify Body', 'Monk', '9/9/?/?'], ['Improved Mend', 'Monk', '3/6/9/9/?/?']] as const) {
     assert.deepEqual([row(name, cls).cost, row(name, cls).marks], [cost, undefined], name)
   }
+  // the page fills these in over time (7 on rank 6 on 2026-12-23): its first five prices stand, none is ours
+  assert.match(row('Mental Clarity').cost, /^2\/3\/4\/5\/6(\/(\?|\d+)){3}$/)
+  assert.equal(row('Mental Clarity').marks, undefined)
   // Rank 4 of the Unbound rows: the page's `Rank 4 Granted at level 55 for 0 AA points.` (rev 207093) joins the
   // level list, and the log's grant at the level-55 ding agrees; the window's Cost 5 was not what it charged.
   const wrath = row('Unbound Wrath', 'Warrior')

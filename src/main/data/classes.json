@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-18T10:07:13.972Z",
+  "scrapedAt": "2026-12-23T20:29:06.865Z",
   "names": {
     "BER": "Berserker",
     "BRD": "Bard",
@@ -2316,7 +2316,8 @@
       "levels": [
         12,
         30,
-        50
+        50,
+        55
       ]
     },
     "Unbound Destruction": {
@@ -2354,7 +2355,8 @@
       "levels": [
         12,
         30,
-        50
+        50,
+        55
       ]
     },
     "Unbound Fury": {

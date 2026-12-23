@@ -25,6 +25,8 @@ import { type JSX, type ReactNode, useCallback, useEffect, useState } from 'reac
 import { Alert, Box, Button, Collapse, FormControlLabel, LinearProgress, Link, Radio, RadioGroup, Stack, Switch, TextField, Typography } from '@mui/material'
 import { WikiSignInLine } from '../../components/WikiSignInLine'
 import { BOT_PASSWORDS_URL, CREDIT_NAME_SAID, DROP_DATABASE_URL, type DropObsMode, type DropObsReply, type DropObsStatus } from '@shared/dropObs'
+import { LINUX_KEYRING_HINT } from '@shared/secretBackend'
+import { hostPlatform } from '../../lib/hostPlatform'
 import { fmtCount, keptLabel, keptReason, progressView, sendBar, setupStage, type ProgressTone } from './dropObsView'
 import { publishDropObsStatus, useDropObsInTitleBar } from './dropObsLive'
 import { DropObsSentList } from './DropObsSentList'
@@ -147,6 +149,7 @@ function SignInFields(props: { st: DropObsStatus; run: Run; onDone?: () => void 
       {!st.encryptionAvailable && (
         <Typography variant="caption" sx={{ color: 'warning.main' }}>
           This computer cannot encrypt a saved password, so the sign-in cannot be saved.
+          {hostPlatform() === 'linux' && ` ${LINUX_KEYRING_HINT}`}
         </Typography>
       )}
     </Stack>

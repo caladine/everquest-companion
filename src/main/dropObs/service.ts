@@ -55,9 +55,11 @@ import {
   type IdleMark
 } from './drain'
 import { moveCount } from '../gapSourceMoves'
+import { secretsAvailable, unlockBotPassword } from '../secretStore'
 import { KILL_ID_PREFIX, LIMITS, type ObsEvent, type LootRowIn } from './events'
 import { createEventCache } from './eventCache'
 import { killedMobKeys, killRows } from './killRows'
+import { correctOldStop, PASSWORD_LOCKED, PASSWORD_LOCKED_SAID, shownAccount } from './signInStops'
 import { createTitleResolver, type TitleResolver } from './titles'
 import { forgetSignInFields, loadStateAndMark, saveSignInErased, saveState, saveStep, signOutFields, type DiskMark, type ObsState } from './state'
 
@@ -83,6 +85,7 @@ function st(): ObsState {
     const loaded = loadStateAndMark(file)
     state = loaded.state
     onDisk = loaded.mark
+    correctOldStop(state)
     if (state.stopped !== null && LAUNCH_CLEARS.has(state.stopped.code)) state.stopped = null
   }
   return state
@@ -109,25 +112,22 @@ function saveDrainStep(): void {
   }
 }
 
+/** The saved sign-in; null when none is saved. Throws `PASSWORD_LOCKED` when it cannot be unlocked here. */
 async function credentials(): Promise<{ username: string; password: string } | null> {
   const s = st()
   const enc = s.passwordEnc
-  if (s.username === '' || enc === '' || !(await safeStorage.isAsyncEncryptionAvailable())) return null
-  try {
-    const out = await safeStorage.decryptStringAsync(Buffer.from(enc, 'base64'))
-    // Deleted or changed while it was decrypting: never write the old one back.
-    if (s.passwordEnc !== enc) return null
-    // The OS rotated its key: store the password under the new one.
-    if (out.shouldReEncrypt) {
-      const again = (await safeStorage.encryptStringAsync(out.result)).toString('base64')
-      if (s.passwordEnc !== enc) return null
-      s.passwordEnc = again
-      save()
-    }
-    return { username: s.username, password: out.result }
-  } catch {
-    return null
+  if (s.username === '' || enc === '') return null
+  const { password, renew } = await unlockBotPassword(enc)
+  // Deleted or changed while it was decrypting: never write the old one back.
+  if (s.passwordEnc !== enc) return null
+  // The OS rotated its key: store the password under the new one (the old one still opens if that fails).
+  const again = renew ? await safeStorage.encryptStringAsync(password).catch(() => null) : null
+  if (s.passwordEnc !== enc) return null
+  if (again !== null) {
+    s.passwordEnc = again.toString('base64')
+    save()
   }
+  return { username: s.username, password }
 }
 
 const isRow = (r: unknown): r is LootRowIn =>
@@ -345,7 +345,7 @@ export async function dropObsStatus(): Promise<DropObsStatus> {
     sendingNow: s.enabled && s.manual && pushing,
     username: s.username,
     hasPassword: s.passwordEnc !== '',
-    encryptionAvailable: await safeStorage.isAsyncEncryptionAvailable(),
+    encryptionAvailable: await secretsAvailable(),
     ...counted,
     inFlight: s.inFlight?.events.length ?? 0,
     kept: Object.keys(s.kept).length,
@@ -354,7 +354,7 @@ export async function dropObsStatus(): Promise<DropObsStatus> {
     nextAttemptAt: s.nextAttemptAt > Date.now() ? s.nextAttemptAt : 0,
     lastSuccessAt: s.lastSuccessAt,
     msLeft: msLeft(s, counted.ready),
-    signedInAs: s.signedInAs,
+    signedInAs: shownAccount(s),
     keptItems: keptItems(s),
     creditName: s.creditName,
     creditAs: getActiveCharacter()?.name ?? ''
@@ -364,6 +364,8 @@ export async function dropObsStatus(): Promise<DropObsStatus> {
 /** A failed sign-in, in words the player can act on. */
 function signInFailure(code: string): string {
   switch (code) {
+    case PASSWORD_LOCKED:
+      return PASSWORD_LOCKED_SAID
     case 'eqc-login-failed':
     case 'eoz-login':
       return 'The wiki did not accept that user name and password. Copy both again from the Bot passwords page (the user name has an @ in it).'
@@ -391,7 +393,7 @@ export async function saveDropObsAccount(username: string, password: string): Pr
   const s = st()
   const name = username.trim()
   if (name === '') return reply(false, 'Enter the Bot password user name (it looks like Name@Label).')
-  if (password !== '' && !(await safeStorage.isAsyncEncryptionAvailable())) return reply(false, 'This computer cannot encrypt a saved password, so it was not saved.')
+  if (password !== '' && !(await secretsAvailable())) return reply(false, 'This computer cannot encrypt a saved password, so it was not saved.')
   if (password === '' && s.passwordEnc === '') return reply(false, 'Enter the Bot password.')
   // A changed sign-in has not worked yet: the card asks again before it shows a name.
   if (name !== s.username || password !== '') s.signedInAs = ''
@@ -495,10 +497,10 @@ export async function forgetDropObsAccount(): Promise<DropObsReply> {
 /** Sign in and ask the wiki's status: the account name and whether the drop database takes reports. */
 export async function testDropObs(): Promise<DropObsReply> {
   const gen = signInGen
-  const creds = await credentials()
-  if (creds === null) return reply(false, 'Save the Bot password first.')
   const s = st()
   try {
+    const creds = await credentials()
+    if (creds === null) return await reply(false, 'Save the Bot password first.')
     client.forget()
     const account = await client.signIn(creds.username, creds.password)
     const status = await client.status()

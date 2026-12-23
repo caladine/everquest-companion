@@ -13,7 +13,7 @@
 #   unit    the unit suite (npm test)
 #   e2e     the e2e suite headless under Xvfb (npm run test:e2e)
 #   app     start the app on your Windows desktop through WSLg (npm run dev)
-#   appimage  build the Linux AppImage (npm run dist:linux) into ~/eqc/dist
+#   appimage  build the Linux AppImage (npm run dist:linux) into ~/eqc/release/<version>
 #   shots   Linux screenshots of the comparison screens into ~/eqc/tests/e2e/artifacts
 #
 # The clone in ~/eqc is a separate checkout: nothing here writes to the Windows clone.
@@ -104,7 +104,7 @@ step_e2e() {
 
 step_app() { use_tools; cd "$EQC"; say "the app, on your desktop through WSLg"; npm run dev; }
 
-step_appimage() { use_tools; cd "$EQC"; say "AppImage"; npm run dist:linux; ls -la dist/*.AppImage; }
+step_appimage() { use_tools; cd "$EQC"; say "AppImage"; npm run dist:linux; ls -la release/*/*.AppImage; }
 
 step_shots() {
   use_tools; cd "$EQC"; say "comparison screenshots"

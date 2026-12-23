@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-22T23:05:12.247Z",
+ "updatedAt": "2026-12-23T20:28:45.115Z",
  "redirects": [
   {
    "from": "1 Hand Blunt",
@@ -14398,6 +14398,10 @@
    "to": "Skull of Jhen`Tra"
   },
   {
+   "from": "Skullcrusher of Kragg",
+   "to": "Skullcrusher"
+  },
+  {
    "from": "Skullhelm of krenlek",
    "to": "Skullhelm of Krenlek"
   },
@@ -15548,6 +15552,10 @@
   {
    "from": "Staff of the earthcrafter",
    "to": "Staff of the Earthcrafter"
+  },
+  {
+   "from": "Staff of the Magister",
+   "to": "Staff of The Magister"
   },
   {
    "from": "Staff of undead legions",

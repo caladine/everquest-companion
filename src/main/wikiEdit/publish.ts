@@ -8,6 +8,7 @@
 
 import { savedForm, editRefusalWords, missingGrantWords, planPublish, type PublishMode, type PublishPlan, type PageRead, type WikiPublishReply, type WikiReviewReply, type WikiSignInReply } from '../../shared/wikiPublish'
 import { WikiRefusal, WikiUncertain } from '../dropObs/client'
+import { PASSWORD_LOCKED, PASSWORD_LOCKED_SAID } from '../dropObs/signInStops'
 import type { EditClient, EditResult } from './client'
 
 /** A review older than this is read again before it can publish. */
@@ -29,6 +30,7 @@ interface Ticket {
 
 export interface PublishDeps {
   client: EditClient
+  /** Null when no Bot password is saved; throws `PASSWORD_LOCKED` when this computer cannot unlock it. */
   credentials: () => Promise<Credentials | null>
   now?: () => number
 }
@@ -37,6 +39,7 @@ const codeOf = (e: unknown): string => (e instanceof WikiRefusal || e instanceof
 const unreachable = (code: string): boolean => code.startsWith('eqc-network') || code.startsWith('eqc-http') || code.startsWith('eqc-not-json')
 
 function signInWords(code: string): string {
+  if (code === PASSWORD_LOCKED) return PASSWORD_LOCKED_SAID
   if (code === 'eqc-login-failed') return 'The wiki did not accept the saved Bot password. Check it under Preferences, Loot to the wiki.'
   if (code === 'blocked') return 'This wiki account is blocked.'
   if (unreachable(code)) return 'Could not reach the wiki. Check your internet connection and try again.'
@@ -57,10 +60,10 @@ export function createPublisher(deps: PublishDeps): {
   let seq = 0
 
   async function signIn(): Promise<WikiSignInReply> {
-    const creds = await deps.credentials()
-    if (creds === null) return { ok: false, message: 'Save a Bot password under Preferences, Loot to the wiki, first.' }
     ticket = null
     try {
+      const creds = await deps.credentials()
+      if (creds === null) return { ok: false, message: 'Save a Bot password under Preferences, Loot to the wiki, first.' }
       const account = await client.signIn(creds.username, creds.password)
       const missing = missingGrantWords(account.rights)
       if (missing !== null) {
@@ -78,7 +81,7 @@ export function createPublisher(deps: PublishDeps): {
   /** The session is still the saved Bot password's: a change in Preferences signs it out. */
   async function sessionAccount(): Promise<string | null> {
     const who = client.account()
-    const creds = await deps.credentials()
+    const creds = await deps.credentials().catch(() => null)
     if (who === null || creds?.username !== username) {
       client.forget()
       return null

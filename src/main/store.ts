@@ -64,6 +64,7 @@ import { seedSpellOfferAlertOnce, withSpellOfferAlert } from './alertSpellOfferS
 import { seedAuctionSoldAlertOnce, withAuctionSoldAlert } from './alertAuctionSoldSeed'
 import { seedPetIdleAlertOnce, withPetIdleAlert } from './alertPetIdleSeed'
 import { seedDebuffedAlertOnce, withDebuffedAlert } from './alertDebuffedSeed'
+import { optInAlertsOnce } from './alertOptIn'
 import { seedCcEndingAlertsOnce, withCcEndingAlerts } from './alertCcEndingSeed'
 import { recolorQuestItemAlertsOnce, seedQuestItemAlertsOnce, silenceQuestItemAlertsOnce, withQuestItemAlerts } from './alertQuestItemSeed'
 // The persisted SHAPE lives in ./storeShape.ts (this file is at its factoring ceiling). Nothing
@@ -766,7 +767,7 @@ export function getAlerts(): AlertDef[] {
 
 /** Each later default added to the list the first time only, in the order they shipped, and each one-time change to one. */
 function seedAlertsOnce(alerts: AlertDef[]): AlertDef[] {
-  const steps = [seedBazaarAlertOnce, seedRespawnAlertOnce, seedAaPointsAlertOnce, seedQuestItemAlertsOnce, silenceQuestItemAlertsOnce, recolorQuestItemAlertsOnce, seedSpellOfferAlertOnce, seedAuctionSoldAlertOnce, seedPetIdleAlertOnce, seedCcEndingAlertsOnce, seedDebuffedAlertOnce]
+  const steps = [seedBazaarAlertOnce, seedRespawnAlertOnce, seedAaPointsAlertOnce, seedQuestItemAlertsOnce, silenceQuestItemAlertsOnce, recolorQuestItemAlertsOnce, seedSpellOfferAlertOnce, seedAuctionSoldAlertOnce, seedPetIdleAlertOnce, seedCcEndingAlertsOnce, seedDebuffedAlertOnce, optInAlertsOnce]
   return steps.reduce((list, step) => step(list, store), alerts)
 }
 

@@ -3167,3 +3167,12 @@ Greater_Vocaration:_Air
 File:Npc_farios_elianos.png
 Cleric_Epic_Quest
 A_Di`Zok_Partisan
+A_Froglok_Idealist
+Skeletal_champion
+Baton_of_Faith
+Bracer_of_the_Feeble
+Konia_Swiftfoot
+Phinigel_Autropos
+Drolvarg_Disguise
+Greenmist_Armor
+Greenmist

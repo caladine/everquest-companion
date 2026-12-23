@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-22T23:05:12.243Z",
+  "scrapedAt": "2026-12-23T20:28:45.113Z",
   "source": "eqlwiki.com — Category:Quests + quest subcategories + recentchanges delta (scripts/scrape-delta.mts)",
   "quests": [
     {
@@ -31012,6 +31012,7 @@
         "Trakanon's Tooth",
         "Medallion of the Kunzar",
         "Medallion of the Nathsar",
+        "Drolvarg Disguise",
         "Head of Troveg",
         "Runic Golem Core",
         "Blackened Crystal Heart"
@@ -31759,6 +31760,9 @@
         },
         {
           "name": "SkyIron Cudgel of the Arisen"
+        },
+        {
+          "name": "Skyiron Cudgel of the Ancients"
         }
       ],
       "requiredItems": [

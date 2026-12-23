@@ -1,0 +1,2668 @@
+{{Cleanup Needed}}
+
+==Proc rates==
+
+Sources:
+* http://everquest.allakhazam.com/wiki/eq:Proc (~Live, sounds right)
+* https://web.archive.org/web/20110807170807/http://www.thesteelwarrior.org/forum/showthread.php?t=13613
+
+Proc rates are computed on a procs per minute basis. I believe this is the same number for the vast majority of weapons, but some weapons have a higher adjusted procs per minute rate, and some such (with big procs) are adjusted downwards. The game translates the weapons targeted procs per minute and applies it to your weapon. If you are swinging 100 times a minute with your main hand, and the targeted procs per minute is 5, then the game essentially makes this computation:
+
+* 5 procs divided by 100 swings = chance to proc per swing
+* 5 / 100 = 0.05 or 1 in twenty chance.
+
+Now if your haste wears off, and you're only swinging 50 times per minute, the game actually will up your chance to proc per swing
+
+* 5 / 50 = 0.10 or 1 in 10 chance to proc per swing
+
+This is confusing to some people but it's definitely true.
+
+The rough formula is (DEX/170) + 0.5 = proc per minute rate for main hand, and offhand is half that rate.
+
+
+0-85 DEX = 0.5 to 1.0ppm.
+
+85-170 DEX = 1.0 to 1.5ppm.
+
+170-255 DEX = 1.5 to 2.0ppm.
+
+
+In terms of average time (seconds) between procs:
+
+DEX -> Seconds
+
+60 -> 70
+
+85 -> 60
+
+100 -> 55 (this is high enough to cap at 255 with Shaman raid buffs, Avatar+Focus of Spirit)
+
+120 -> 50
+
+140 -> 45 (notice increasing DEX by 140-85 = +55 dex, resulted in 15sec reduction in proc time, diminishing returns after this point)
+
+160 -> 42
+
+180 -> 39
+
+200 -> 36
+
+220 -> 33
+
+240 -> 31
+
+255 -> 30 (another 15sec reduction in proc time, required 255-140 = +115 dex increase)
+
+==List of weapon procs==
+
+This list was generated from what was found in the wiki. All procs that didn't have a level specified were assumed to be level 1.
+
+{| class="eoTable2 sortable"
+! Weapon  || Proc || Procs at Level || Weapon Skill || No Drop || Delay
+|-
+| {{:A Vile Substance}}
+| [[Disease]]
+| 30
+| Throwing
+| No
+| 25
+|-
+| {{:Ancient Fire Etched Flamberge}}
+| [[Flame of the Efreeti]]
+| 1
+| 2H Slashing
+| Yes
+| 44
+|-
+| {{:Ashenwood Short Spear}}
+| [[Haste]]
+| 25
+| Piercing
+| No
+| 22
+|-
+| {{:Baton of Faith}}
+| [[Healing]]
+| 30
+| 2H Blunt
+| No
+| 40
+|-
+| {{:Baton of Flame}}
+| [[Flame of the Efreeti]]
+| 1
+| 1H Blunt
+| Yes
+| 17
+|-
+| {{:Bixie Stinger (Bixie God's Stinger)}}
+| [[Weak Poison]]
+| 46
+| Piercing
+| No
+| 22
+|-
+| {{:Blackstar, Mace of Night}}
+| [[Blessing of the Blackstar]]
+| 1
+| 1H Blunt
+| Yes
+| 25
+|-
+| {{:Blood Runed Scimitar}}
+| [[Lifedraw]]
+| 1
+| 1H Slashing
+| Yes
+| 22
+|-
+| {{:Blood Runed Short Sword}}
+| [[Lifespike]]
+| 1
+| Piercing
+| Yes
+| 18
+|-
+| {{:Braid of Golden Hair}}
+| [[Swarming Pain]]
+| 1
+| 1H Slashing
+| Yes
+| 21
+|-
+| {{:Burnt Sheer Blade}}
+| [[Burn]]
+| 10
+| 2H Slashing
+| No
+| 40
+|-
+| {{:Burynaibane Spider Fang}}
+| [[Sear]]
+| 1
+| Piercing
+| No
+| 29
+|-
+| {{:Charred Black Staff}}
+| [[Shield of Flame]]
+| 1
+| 1H Blunt
+| Yes
+| 25
+|-
+| {{:Cherista's Fangs}}
+| [[Lifebite]]
+| 1
+| Hand to Hand
+| No
+| 28
+|-
+| {{:Claw of Phara Dar}}
+| [[Yaulp IV]]
+| 50
+| 1H Slashing
+| Yes
+| 21
+|-
+| {{:Claw of the Savage Spirit (Claw 1)}}
+| [[Sha's Vengeance]]
+| 50
+| Hand to Hand
+| Yes
+| 22
+|-
+| {{:Claw of the Spiritual Elder}}
+| [[Jarsath's Frenzy]]
+| 50
+| Hand to Hand
+| Yes
+| 20
+|-
+| {{:Coldain Velium Dagger}}
+| [[Velium Shards]]
+| 1
+| Piercing
+| No
+| 19
+|-
+| {{:Coldain Velium Great Staff}}
+| [[Velium Shards]]
+| 1
+| 2H Blunt
+| No
+| 36
+|-
+| {{:Coldain Velium Long Sword}}
+| [[Velium Shards]]
+| 1
+| 1H Slashing
+| No
+| 28
+|-
+| {{:Coldain Velium Morning Star}}
+| [[Velium Shards]]
+| 1
+| 1H Blunt
+| No
+| 38
+|-
+| {{:Coldain Velium Scimitar}}
+| [[Velium Shards]]
+| 1
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Coldain Velium Short Sword}}
+| [[Velium Shards]]
+| 1
+| 1H Slashing
+| No
+| 23
+|-
+| {{:Crookstinger}}
+| [[Weak Poison]]
+| 1
+| Piercing
+| No
+| 21
+|-
+| {{:Crystalline Spider Fang}}
+| [[Velium Shards]]
+| 1
+| Piercing
+| No
+| 22
+|-
+| {{:Cudgel of the Fool}}
+| [[Fury of the Chosen]]
+| 1
+| 2H Blunt
+| Yes
+| 52
+|-
+| {{:Dagarn's Tail}}
+| [[Fire Bolt]]
+| 1
+| 1H Slashing
+| Yes
+| 19
+|-
+| {{:Dagger of Frost}}
+| [[Shock of Ice]]
+| 20
+| Piercing
+| No
+| 30
+|-
+| {{:Dirk of the Dain}}
+| [[Frost Strike]]
+| 1
+| Piercing
+| Yes
+| 20
+|-
+| {{:Dirk of the Traitor}}
+| [[Rodrick's Gift]]
+| 1
+| Piercing
+| Yes
+| 22
+|-
+| {{:Doljonijiarnimorinar}}
+| [[Doljon's Rage]]
+| 1
+| 2H Slashing
+| No
+| 44
+|-
+| {{:Doll's Fang}}
+| [[Lifedraw]]
+| 1
+| Hand to Hand
+| Yes
+| 20
+|-
+| {{:Dragonspine Rapier}}
+| [[Kylie's Venom]]
+| 1
+| Piercing
+| Yes
+| 21
+|-
+| {{:Drakkel Icegrinder}}
+| [[Ice Rend]]
+| 1
+| 2H Blunt
+| No
+| 45
+|-
+| {{:Embalmers Skinning Knife}}
+| [[Summon Bandages]]
+| 1
+| Piercing
+| No
+| 25
+|-
+| {{:Envenomed Runeblade}}
+| [[Froglok Poison]]
+| 50
+| 1H Slashing
+| Yes
+| 26
+|-
+| {{:Essence Blade}}
+| [[Essence Drain]]
+| 1
+| 1H Slashing
+| Yes
+| 24
+|-
+| {{:Executioner's Axe}}
+| [[Haste]]
+| 30
+| 2H Slashing
+| No
+| 50
+|-
+| {{:Eye of the Storm}}
+| [[Storm Strike]]
+| 50
+| 1H Slashing
+| Yes
+| 21
+|-
+| {{:Falgiron Staff}}
+| [[Tashani]]
+| 1
+| 1H Blunt
+| Yes
+| 30
+|-
+| {{:Fire Crystal Staff}}
+| [[Shock of Fire]]
+| 1
+| 1H Blunt
+| No
+| 28
+|-
+| {{:Fist of Nature}}
+| [[Engulfing Roots]]
+| 1
+| Hand to Hand
+| Yes
+| 18
+|-
+| {{:Frost Giant Femur}}
+| [[Yaulp II]]
+| 1
+| 2H Blunt
+| No
+| 46
+|-
+| {{:Gamblers Gambit}}
+| [[Supernova]]
+| 45
+| Piercing
+| Yes
+| 20
+|-
+| {{:Garduk}}
+| [[Tagar's Insects]]
+| 1
+| Piercing
+| Yes
+| 40
+|-
+| {{:Gaudralek, Sword of the Sky}}
+| [[Rage of the Sky]]
+| 1
+| 2H Slashing
+| Yes
+| 38
+|-
+| {{:Gharn's Rock of Smashing}}
+| [[Strike of the Chosen]]
+| 1
+| 1H Blunt
+| Yes
+| 19
+|-
+| {{:Gladius}}
+| [[Laceration]]
+| 15
+| 1H Slashing
+| No
+| 29
+|-
+| {{:Glowing Club}}
+| [[Reckless Strength]]
+| 1
+| 1H Blunt
+| No
+| 20
+|-
+| {{:Hammer of Exoneration}}
+| [[Bone Shatter]]
+| 1
+| 2H Blunt
+| No
+| 60
+|-
+| {{:Hammer of Souls}}
+| [[Hand of the Gods I]]
+| 1
+| 1H Blunt
+| Yes
+| 18
+|-
+| {{:Ice Crystal Staff}}
+| [[Shock of Frost]]
+| 1
+| 1H Blunt
+| No
+| 28
+|-
+| {{:Infestation}}
+| [[Poison]]
+| 1
+| Piercing
+| Yes
+| 18
+|-
+| {{:Ivory Handled Falchion}}
+| [[Heat Blood]]
+| 1
+| 2H Slashing
+| Yes
+| 40
+|-
+| {{:Jaelen's Katana}}
+| [[Strike of the Chosen]]
+| 1
+| 1H Slashing
+| Yes
+| 19
+|-
+| {{:Jagged Shard of Bone}}
+| [[Fear]]
+| 15
+| Piercing
+| Yes
+| 32
+|-
+| {{:Kreizenn's Flame}}
+| [[Flame of the Efreeti]]
+| 1
+| 1H Slashing
+| Yes
+| 17
+|-
+| {{:Magnetic Dirk of Distraction}}
+| [[Distraction]]
+| 1
+| Piercing
+| Yes
+| 23
+|-
+| {{:Massive Heartwood Thorn}}
+| [[Combust]]
+| 1
+| Piercing
+| Yes
+| 21
+|-
+| {{:Mrylokar's Dagger of Blood}}
+| [[Feast of Blood]]
+| 1
+| Piercing
+| Yes
+| 16
+|-
+| {{:Mrylokar`s Dagger of Vengeance}}
+| [[Feast of Blood]]
+| 1
+| Piercing
+| Yes
+| 19
+|-
+| {{:Mystical Laig Staff}}
+| [[Fire Spiral of Al'Kabor]]
+| 1
+| 2H Blunt
+| Yes
+| 28
+|-
+| {{:Narandi's Lance}}
+| [[Boiling Blood]]
+| 1
+| 2H Piercing
+| No
+| 48
+|-
+| {{:Nature's Melody}}
+| [[Song of the Deep Seas]]
+| 1
+| Piercing
+| Yes
+| 19
+|-
+| {{:Orchid Bloom Katana}}
+| [[Spirit of Wolf]]
+| 50
+| 1H Slashing
+| Yes
+| 23
+|-
+| {{:Packmaster's Lash}}
+| [[Choking]]
+| 20
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Palladius' Axe of Slaughter}}
+| [[Strike of the Chosen]]
+| 55
+| 2H Slashing
+| Yes
+| 42
+|-
+| {{:Petrified Heartwood Flamberge}}
+| [[Engulfing Roots]]
+| 1
+| 2H Slashing
+| Yes
+| 39
+|-
+| {{:Poisoned Whip}}
+| [[Tainted Breath]]
+| 1
+| 1H Slashing
+| No
+| 18
+|-
+| {{:Pride of the Legion}}
+| [[Rage of Xyzith]]
+| 50
+| Piercing
+| Yes
+| 24
+|-
+| {{:Primal Velium Battle Axe}}
+| [[Avatar]]
+| 55
+| 2H Slashing
+| Yes
+| 35
+|-
+| {{:Primal Velium Battlehammer}}
+| [[Avatar]]
+| 55
+| 1H Blunt
+| Yes
+| 20
+|-
+| {{:Primal Velium Brawl Stick}}
+| [[Avatar]]
+| 1
+| 2H Blunt
+| Yes
+| 44
+|-
+| {{:Primal Velium Claidhmore}}
+| [[Avatar]]
+| 55
+| 2H Slashing
+| Yes
+| 35
+|-
+| {{:Primal Velium Fist Wraps}}
+| [[Avatar]]
+| 55
+| Hand to Hand
+| Yes
+| 20
+|-
+| {{:Primal Velium Knight's Sword}}
+| [[Avatar]]
+| 1
+| 1H Slashing
+| Yes
+| 20
+|-
+| {{:Primal Velium Spear}}
+| [[Avatar]]
+| 55
+| Piercing
+| Yes
+| 20
+|-
+| {{:Primal Velium War Lance}}
+| [[Avatar]]
+| 1
+| Piercing
+| Yes
+| 35
+|-
+| {{:Primal Velium Warsword}}
+| [[Avatar]]
+| 55
+| 1H Slashing
+| Yes
+| 20
+|-
+| {{:Pugius}}
+| [[Rising Dexterity]]
+| 15
+| Piercing
+| No
+| 21
+|-
+| {{:Sarnak Devastator}}
+| [[Holy Might]]
+| 1
+| 1H Blunt
+| No
+| 20
+|-
+| {{:Sarnak Liberator}}
+| [[Spirit Strike]]
+| 20
+| 1H Slashing
+| No
+| 39
+|-
+| {{:Scourgetail Whip}}
+| [[Weak Poison]]
+| 1
+| 1H Slashing
+| No
+| 30
+|-
+| {{:Shadow Rager}}
+| [[Berserker Strength]]
+| 1
+| Piercing
+| No
+| 18
+|-
+| {{:Shimmering Ruby Stiletto}}
+| [[Ignite]]
+| 1
+| Piercing
+| Yes
+| 30
+|-
+| {{:Shining Star of Light}}
+| [[Cleanse]]
+| 1
+| 1H Blunt
+| No
+| 28
+|-
+| {{:Silver Whip of Rage}}
+| [[Silver Skin]]
+| 1
+| 1H Slashing
+| Yes
+| 19
+|-
+| {{:Siren Song, Dagger of the Sea}}
+| [[Song of the Deep Seas]]
+| 1
+| Piercing
+| Yes
+| 22
+|-
+| {{:Skycleaver}}
+| [[Haste]]
+| 30
+| 2H Slashing
+| Yes
+| 35
+|-
+| {{:SkyIron Cudgel of the Arisen}}
+| [[Tainted Breath]]
+| 45
+| 1H Blunt
+| Yes
+| 24
+|-
+| {{:Sledge of Smashing}}
+| [[Wrath]]
+| 1
+| 1H Blunt
+| Yes
+| 25
+|-
+| {{:Slime Crystal Staff}}
+| [[Sicken]]
+| 1
+| 1H Blunt
+| No
+| 28
+|-
+| {{:Smoldering Brand}}
+| [[Burn]]
+| 1
+| 1H Blunt
+| No
+| 22
+|-
+| {{:Spirit Render}}
+| [[Sha's Lethargy]]
+| 46
+| Hand to Hand
+| Yes
+| 23
+|-
+| {{:Staff of the Silent Star}}
+| [[Flames of Ro]]
+| 1
+| 1H Blunt
+| Yes
+| 18
+|-
+| {{:Stalagterror Spine Spear}}
+| [[Disempower]]
+| 1
+| Piercing
+| No
+| 34
+|-
+| {{:Stronghorn's Horn}}
+| [[Knockback]]
+| 1
+| 1H Blunt
+| Yes
+| 30
+|-
+| {{:Tentacle Whip}}
+| [[Lifetap]]
+| 1
+| 1H Slashing
+| No
+| 25
+|-
+| {{:The Jagged Scimitar of Slaying}}
+| [[Spirit Tap]]
+| 50
+| 1H Slashing
+| Yes
+| 18
+|-
+| {{:Torrid Corruptor}}
+| [[Oathbreaker's Curse]]
+| 45
+| 2H Slashing
+| Yes
+| 44
+|-
+| {{:Torturer's Signature}}
+| [[Laceration]]
+| 1
+| Piercing
+| Yes
+| 22
+|-
+| {{:Trochilic's Skean}}
+| [[Clockwork Poison]]
+| 46
+| 1H Slashing
+| Yes
+| 25
+|-
+| {{:Twisted Oaken Staff}}
+| [[Shadow Vortex]]
+| 1
+| 2H Blunt
+| Yes
+| 30
+|-
+| {{:Velium Crystal Staff}}
+| [[Frost Strike]]
+| 1
+| 1H Blunt
+| No
+| 21
+|-
+| {{:Venomous Axe of the Velium Brood}}
+| [[Poisonous Chill]]
+| 1
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Very Rusty Dagger}}
+| [[Disease Cloud]]
+| 1
+| Piercing
+| Yes
+| 23
+|-
+| {{:Vindication}}
+| [[Cancel Magic]]
+| 1
+| 2H Slashing
+| No
+| 45
+|-
+| {{:Warlord Mancatcher}}
+| [[Stun]]
+| 20
+| Piercing
+| Yes
+| 30
+|-
+| {{:Water Crystal Staff}}
+| [[Shallow Breath]]
+| 1
+| 1H Blunt
+| No
+| 28
+|-
+| {{:Wavecrasher}}
+| [[Breath of the Sea]]
+| 1
+| 1H Slashing
+| No
+| 19
+|-
+| {{:Windhowl}}
+| [[Herikol's Soothing]]
+| 46
+| Hand to Hand
+| Yes
+| 22
+|-
+| {{:Windstriker}}
+| [[Whirlwind]]
+| 50
+| Archery
+| Yes
+| 60
+|-
+| {{:Wrapped Entropy Serpent Spine}}
+| [[Blinding Poison III]]
+| 1
+| 1H Slashing
+| No
+| 23
+|-
+| {{:Zeriphra's Dagger of Blood}}
+| [[Feast of Blood]]
+| 1
+| Piercing
+| Yes
+| 17
+|-
+| {{:Howling Werewolf Claws}}
+| [[Tashani]]
+| 4
+| 1H Slashing
+| No
+| 21
+|-
+| {{:Canyoneer Pike}}
+| [[Drowsy]]
+| 5
+| Piercing
+| Yes
+| 27
+|-
+| {{:Bonethunder Staff}}
+| [[Ward Undead]]
+| 10
+| 2H Blunt
+| Yes
+| 36
+|-
+| {{:Iksar Berserker Club}}
+| [[Fleeting Fury]]
+| 10
+| 1H Blunt
+| No
+| 18
+|-
+| {{:Noclin's Femur}}
+| [[Sicken]]
+| 10
+| 1H Blunt
+| Yes
+| 35
+|-
+| {{:Polished Granite Tomahawk}}
+| [[Berserker Strength]]
+| 10
+| 1H Slashing
+| No
+| 26
+|-
+| {{:Screaming Mace}}
+| [[Screaming Mace]]
+| 10
+| 1H Blunt
+| No
+| 35
+|-
+| {{:Whip of Strangulation}}
+| [[Choke]]
+| 10
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Ancient Snake Fang}}
+| [[Weak Poison]]
+| 15
+| Piercing
+| No
+| 30
+|-
+| {{:Blade of the Earthcaller}}
+| [[Root]]
+| 15
+| Piercing
+| No
+| 22
+|-
+| {{:Bloody Dirk}}
+| [[Disease Cloud]]
+| 15
+| 1H Slashing
+| No
+| 22
+|-
+| {{:Dagger of Dropping}}
+| [[Weaken]]
+| 15
+| Piercing
+| No
+| 22
+|-
+| {{:Drogan Obsidian Dagger}}
+| [[Obsidian Shatter]]
+| 15
+| Piercing
+| No
+| 25
+|-
+| {{:Glaive of Marltek}}
+| [[Snare]]
+| 15
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Goblin Skull Crusher}}
+| [[Stun]]
+| 15
+| 1H Blunt
+| No
+| 32
+|-
+| {{:Windetched Staff}}
+| [[Careless Lightning]]
+| 15
+| 1H Blunt
+| No
+| 20
+|-
+| {{:Windruned Dagger}}
+| [[Careless Lightning]]
+| 15
+| Piercing
+| No
+| 20
+|-
+| {{:Obsidian Shard}}
+| [[Obsidian Shatter]]
+| 16
+| Piercing
+| No
+| 25
+|-
+| {{:Obsidian Flamberge}}
+| [[Obsidian Shatter]]
+| 17
+| 2H Slashing
+| Yes
+| 50
+|-
+| {{:Rotwood Club}}
+| [[Disease Cloud]]
+| 18
+| 1H Blunt
+| No
+| 20
+|-
+| {{:Sap Sheen Staff}}
+| [[Root]]
+| 18
+| 2H Blunt
+| No
+| 34
+|-
+| {{:Stiletto of the Bloodclaw}}
+| [[Blood Claw]]
+| 18
+| Piercing
+| No
+| 23
+|-
+| {{:Treant Staff}}
+| [[Root]]
+| 18
+| 2H Blunt
+| No
+| 35
+|-
+| {{:Blade of Fiery Lamentations}}
+| [[Fingers of Fire]]
+| 20
+| Piercing
+| No
+| 18
+|-
+| {{:Cat o' Nine Tails}}
+| [[Feet like Cat]]
+| 20
+| 1H Slashing
+| No
+| 36
+|-
+| {{:Corrupted Ghoulbane}}
+| [[Dismiss Undead]]
+| 20
+| 1H Slashing
+| Yes
+| 34
+|-
+| {{:Craslith}}
+| [[Dismiss Undead]]
+| 20
+| 2H Slashing
+| Yes
+| 44
+|-
+| {{:Ghoulbane}}
+| [[Dismiss Undead]]
+| 20
+| 1H Slashing
+| No
+| 34
+|-
+| {{:Icy Blade}}
+| [[Shock of Ice]]
+| 20
+| Piercing
+| No
+| 21
+|-
+| {{:Incandescent Wand}}
+| [[Color Shift]]
+| 20
+| 1H Blunt
+| No
+| 25
+|-
+| {{:Kicsh Der Pavz}}
+| [[Strong Poison]]
+| 20
+| 1H Slashing
+| No
+| 38
+|-
+| {{:Pondfish Spine}}
+| [[Poison]]
+| 20
+| Range
+| No
+| 25
+|-
+| {{:Rotted Staff}}
+| [[Infectious Cloud]]
+| 20
+| 2H Blunt
+| No
+| 36
+|-
+| {{:Sainy's Singing Dagger}}
+| [[Symphonic Harmony]]
+| 20
+| Piercing
+| No
+| 22
+|-
+| {{:Sarnak Flesh Harvester}}
+| [[Insidious Fever]]
+| 20
+| 1H Slashing
+| No
+| 35
+|-
+| {{:Spear of Mortification}}
+| [[Stun]]
+| 20
+| Piercing
+| No
+| 23
+|-
+| {{:Spirit Reaver}}
+| [[Lifespike]]
+| 20
+| 1H Slashing
+| No
+| 27
+|-
+| {{:Summoned: Sword of Runes}}
+| [[Ward Summoned]]
+| 20
+| 1H Slashing
+| No
+| 27
+|-
+| {{:Wakizashi of the Frozen Skies}}
+| [[Spirit Strike]]
+| 35
+| 1H Slashing
+| No
+| 22
+|-
+| {{:Woe}}
+| [[Affliction]]
+| 20
+| Piercing
+| No
+| 29
+|-
+| {{:Two Handed Practice Sword}}
+| [[Shield of Thistles]]
+| 22
+| 2H Slashing
+| No
+| 47
+|-
+| {{:Axe of the Frost}}
+| [[Shock of Frost]]
+| 25
+| 2H Slashing
+| No
+| 48
+|-
+| {{:Earthen Blade}}
+| [[Haste]]
+| 25
+| 2H Slashing
+| No
+| 50
+|-
+| {{:Ebony Bladed Sword}}
+| [[Ensnaring Roots]]
+| 25
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Forged Velium 2-Handed Sword}}
+| [[Velium Shards]]
+| 25
+| 2H Slashing
+| No
+| 43
+|-
+| {{:Forged Velium Dagger}}
+| [[Velium Shards]]
+| 25
+| Piercing
+| No
+| 18
+|-
+| {{:Forged Velium Long Sword}}
+| [[Velium Shards]]
+| 25
+| 1H Slashing
+| No
+| 28
+|-
+| {{:Forged Velium Morning Star}}
+| [[Velium Shards]]
+| 25
+| 1H Blunt
+| No
+| 38
+|-
+| {{:Forged Velium Scimitar}}
+| [[Velium Shards]]
+| 25
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Forged Velium Short Sword}}
+| [[Velium Shards]]
+| 25
+| 1H Slashing
+| No
+| 23
+|-
+| {{:Gnoll Hide Lariat}}
+| [[Stun]]
+| 25
+| 1H Slashing
+| No
+| 20
+|-
+| {{:Iron Bound Tome}}
+| [[Cancel Magic]]
+| 25
+| 1H Blunt
+| No
+| 38
+|-
+| {{:Shaded Torch}}
+| [[Steal Strength]]
+| 25
+| 1H Blunt
+| No
+| 25
+|-
+| {{:Soulfiend Lance}}
+| [[Leech]]
+| 25
+| 2H Piercing
+| No
+| 41
+|-
+| {{:Velium Dagger}}
+| [[Velium Shards]]
+| 25
+| Piercing
+| No
+| 19
+|-
+| {{:Velium Great Staff}}
+| [[Velium Shards]]
+| 25
+| 2H Blunt
+| No
+| 36
+|-
+| {{:Velium Long Sword}}
+| [[Velium Shards]]
+| 25
+| 1H Slashing
+| No
+| 28
+|-
+| {{:Velium Morning Star}}
+| [[Velium Shards]]
+| 25
+| 1H Blunt
+| No
+| 38
+|-
+| {{:Velium Rapier}}
+| [[Velium Shards]]
+| 25
+| Piercing
+| No
+| 23
+|-
+| {{:Velium Scimitar}}
+| [[Velium Shards]]
+| 25
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Velium Short Blade}}
+| [[Velium Shards]]
+| 25
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Velium Short Sword}}
+| [[Velium Shards]]
+| 25
+| 1H Slashing
+| No
+| 23
+|-
+| {{:Velium Two Handed Sword}}
+| [[Velium Shards]]
+| 25
+| 2H Slashing
+| No
+| 43
+|-
+| {{:Velium Warhammer}}
+| [[Velium Shards]]
+| 25
+| 1H Blunt
+| No
+| 30
+|-
+| {{:Luminary Two Handed Sword}}
+| [[Glamour]]
+| 26
+| 2H Slashing
+| No
+| 40
+|-
+| {{:Serrated Bone Dirk}}
+| [[Engulfing Darkness]]
+| 27
+| Piercing
+| No
+| 27
+|-
+| {{:Staff of Writhing}}
+| [[Chaotic Feedback]]
+| 28
+| 1H Blunt
+| No
+| 33
+|-
+| {{:Adamantite Bo Stick}}
+| [[Lightning Storm]]
+| 30
+| 2H Blunt
+| No
+| 30
+|-
+| {{:Axe of the Slayers}}
+| [[Rampage]]
+| 30
+| 2H Slashing
+| No
+| 48
+|-
+| {{:Barbarian Spiritist`s Hammer}}
+| [[Winter's Roar]]
+| 30
+| 2H Blunt
+| No
+| 43
+|-
+| {{:Beetle Stinger}}
+| [[Steal Strength]]
+| 30
+| Piercing
+| No
+| 23
+|-
+| {{:Blight, Hammer of the Scourge}}
+| [[Scourge]]
+| 30
+| 2H Blunt
+| No
+| 47
+|-
+| {{:Blued Two-Handed Hammer}}
+| [[Project Lightning]]
+| 30
+| 2H Blunt
+| No
+| 44
+|-
+| {{:Bronzewood Staff}}
+| [[Stun]]
+| 30
+| 2H Blunt
+| Yes
+| 26
+|-
+| {{:Burning Rapier}}
+| [[Ignite]]
+| 30
+| Piercing
+| Yes
+| 20
+|-
+| {{:Coldain Velium-Pick}}
+| [[Velium Shards]]
+| 30
+| 1H Slashing
+| Yes
+| 29
+|-
+| {{:Deadwood Stave}}
+| [[Lifedraw]]
+| 30
+| 1H Blunt
+| No
+| 28
+|-
+| {{:Drakkel Icereaver}}
+| [[Ice Rend]]
+| 30
+| 2H Slashing
+| No
+| 40
+|-
+| {{:Firerune Brand}}
+| [[Ignite]]
+| 30
+| 2H Slashing
+| No
+| 40
+|-
+| {{:Gold Plated Koshigatana}}
+| [[Dismiss Summoned]]
+| 30
+| Piercing
+| No
+| 25
+|-
+| {{:Gravebinder}}
+| [[Hungry Earth]]
+| 30
+| 2H Slashing
+| No
+| 48
+|-
+| {{:Hierophant`s Crook}}
+| [[Earthquake]]
+| 30
+| 2H Blunt
+| No
+| 44
+|-
+| {{:Man-o-War}}
+| [[Chaotic Feedback]]
+| 30
+| 2H Blunt
+| No
+| 41
+|-
+| {{:Mortificator Staff}}
+| [[Mana Sink]]
+| 30
+| 2H Blunt
+| No
+| 44
+|-
+| {{:Outrider's Taming Whip}}
+| [[Jolt]]
+| 30
+| 1H Slashing
+| Yes
+| 19
+|-
+| {{:Scorpikis Claw Impaler}}
+| [[Poison]]
+| 30
+| Piercing
+| No
+| 24
+|-
+| {{:Spear of Winter}}
+| [[Spirit Strike]]
+| 30
+| Piercing
+| No
+| 27
+|-
+| {{:Tesch Val Sinisch}}
+| [[Weak Poison]]
+| 30
+| Piercing
+| No
+| 33
+|-
+| {{:a Dark Reaver}}
+| [[Steal Strength]]
+| 30
+| 2H Slashing
+| No
+| 42
+|-
+| {{:Garou Bone Club}}
+| [[Curse of the Garou]]
+| 32
+| 1H Blunt
+| No
+| 25
+|-
+| {{:Chilled Scythe}}
+| [[Shock of Frost]]
+| 33
+| 2H Slashing
+| Yes
+| 48
+|-
+| {{:Blood Riven Axe}}
+| [[Engulfing Darkness]]
+| 35
+| 2H Slashing
+| Yes
+| 40
+|-
+| {{:Cazic Quill}}
+| [[Shadow Vortex]]
+| 35
+| Piercing
+| Yes
+| 23
+|-
+| {{:Dark Ember}}
+| [[Burn]]
+| 35
+| 1H Blunt
+| No
+| 32
+|-
+| {{:Fayguard Bladecatcher}}
+| [[Word of Pain]]
+| 35
+| 1H Slashing
+| Yes
+| 21
+|-
+| {{:Fayguard Parrying Dagger}}
+| [[Word of Pain]]
+| 35
+| Piercing
+| Yes
+| 17
+|-
+| {{:Fleshripper}}
+| [[Word of Shadow]]
+| 35
+| 2H Slashing
+| Yes
+| 42
+|-
+| {{:Iceflame}}
+| [[Smolder]]
+| 35
+| 2H Piercing
+| No
+| 44
+|-
+| {{:Journeyman's Walking Stick}}
+| [[Tashani]]
+| 35
+| 1H Blunt
+| No
+| 24
+|-
+| {{:Master Wu's Trance Stick}}
+| [[Smite]]
+| 35
+| 1H Blunt
+| No
+| 18
+|-
+| {{:Obtenebrate Claymore}}
+| [[Engulfing Darkness]]
+| 35
+| 2H Slashing
+| No
+| 33
+|-
+| {{:Painbringer}}
+| [[Word of Pain]]
+| 17
+| 1H Slashing
+| Yes
+| 23
+|-
+| {{:Rune Etched Icewurm Fang}}
+| [[Spirit Strike]]
+| 35
+| Piercing
+| No
+| 19
+|-
+| {{:Tserrina's Whip}}
+| [[Muscle Lock I]]
+| 35
+| 1H Slashing
+| Yes
+| 22
+|-
+| {{:Wintry Club}}
+| [[Shock of Ice]]
+| 35
+| 1H Blunt
+| No
+| 30
+|-
+| {{:Withered Totem of Widdershins}}
+| [[Malaisement]]
+| 35
+| 2H Blunt
+| No
+| 42
+|-
+| {{:Dragon Horn Ykesha}}
+| [[Ykesha]]
+| 36
+| Piercing
+| No
+| 23
+|-
+| {{:Stormwood Battle Staff}}
+| [[Shock of Flame]]
+| 36
+| 2H Blunt
+| No
+| 40
+|-
+| {{:Acid Etched War Sword}}
+| [[Ykesha]]
+| 37
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Scimitar of the Ykesha}}
+| [[Ykesha]]
+| 37
+| 1H Slashing
+| Yes
+| 22
+|-
+| {{:Short Sword of the Ykesha}}
+| [[Ykesha]]
+| 37
+| 1H Slashing
+| No
+| 24
+|-
+| {{:BladeStorm, Katana of Steel Sleet}}
+| [[Rain of Swords]]
+| 40
+| 2H Slashing
+| Yes
+| 45
+|-
+| {{:Crescent Blades of Luclin}}
+| [[Shadow]]
+| 40
+| Piercing
+| No
+| 18
+|-
+| {{:DawnFire, Morning Star of Light}}
+| [[Banish Undead]]
+| 40
+| 1H Blunt
+| No
+| 34
+|-
+| {{:Frostbringer}}
+| [[Frostbite]]
+| 40
+| 1H Slashing
+| No
+| 22
+|-
+| {{:Hammer of Rage}}
+| [[Yaulp]]
+| 40
+| 2H Blunt
+| No
+| 46
+|-
+| {{:Howling Harpoon}}
+| [[Stun]]
+| 40
+| Piercing
+| No
+| 35
+|-
+| {{:Kunzar Ku'juch}}
+| [[Engulfing Darkness]]
+| 40
+| 1H Slashing
+| No
+| 22
+|-
+| {{:Orb of Tishan}}
+| [[Tashania]]
+| 40
+| 1H Blunt
+| No
+| 25
+|-
+| {{:Polished Obsidian Great Axe}}
+| [[Invoke Fear]]
+| 40
+| 2H Slashing
+| No
+| 48
+|-
+| {{:Ropy Tendril}}
+| [[Stun]]
+| 40
+| 1H Slashing
+| No
+| 28
+|-
+| {{:Sacrifice (item)}}
+| [[Cannibalize II]]
+| 40
+| 1H Blunt
+| Yes
+| 26
+|-
+| {{:Spine Chill Spear}}
+| [[Shock of Ice]]
+| 40
+| Piercing
+| No
+| 28
+|-
+| {{:Staff of the Earthcrafter}}
+| [[Drones of Doom]]
+| 40
+| 2H Blunt
+| No
+| 48
+|-
+| {{:Sword of Rile}}
+| [[Steelskin]]
+| 40
+| 2H Slashing
+| Yes
+| 40
+|-
+| {{:Veldrak's Shortblade}}
+| [[Static Strike]]
+| 40
+| 1H Slashing
+| Yes
+| 23
+|-
+| {{:Veridix's Shortsword}}
+| [[Static Strike]]
+| 40
+| 1H Slashing
+| Yes
+| 24
+|-
+| {{:Warhammer of Divine Grace}}
+| [[Yaulp III]]
+| 40
+| 2H Blunt
+| No
+| 39
+|-
+| {{:Ykeshan War Club}}
+| [[Ykesha]]
+| 40
+| 1H Blunt
+| No
+| 24
+|-
+| {{:Boneshear}}
+| [[Boneshear]]
+| 44
+| Piercing
+| No
+| 20
+|-
+| {{:Darksight Dagger}}
+| [[Chill Sight]]
+| 44
+| Piercing
+| No
+| 44
+|-
+| {{:Frozen Shard}}
+| [[Affliction]]
+| 44
+| Piercing
+| No
+| 26
+|-
+| {{:Arydryidriyorn}}
+| [[Shield of Brambles]]
+| 45
+| 1H Slashing
+| Yes
+| 21
+|-
+| {{:Chetari Wardstaff}}
+| [[Knockback]]
+| 45
+| 2H Blunt
+| No
+| 40
+|-
+| {{:Dark Spear of Venom}}
+| [[Sicken]]
+| 45
+| Piercing
+| Yes
+| 27
+|-
+| {{:Earthshaker}}
+| [[Earthquake]]
+| 45
+| 2H Slashing
+| No
+| 70
+|-
+| {{:Ebonsting}}
+| [[Project Lightning]]
+| 45
+| Piercing
+| Yes
+| 20
+|-
+| {{:Espri}}
+| [[Combust]]
+| 45
+| 1H Slashing
+| Yes
+| 23
+|-
+| {{:Fiery Avenger}}
+| [[Flame Shock]]
+| 45
+| 2H Slashing
+| Yes
+| 44
+|-
+| {{:Flamesong}}
+| [[Flamesong]]
+| 45
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Glowing Black Sword}}
+| [[Neutralize Magic]]
+| 45
+| 1H Slashing
+| No
+| 22
+|-
+| {{:Greenmist}}
+| [[Greenmist]]
+| 45
+| 1H Slashing
+| Yes
+| 22
+|-
+| {{:Harmonic Spear}}
+| [[Chant of Battle]]
+| 45
+| Piercing
+| Yes
+| 21
+|-
+| {{:Jagged Ice Shard}}
+| [[Shards of Sorrow]]
+| 45
+| Piercing
+| No
+| 29
+|-
+| {{:Lupine Dagger}}
+| [[Greater Wolf Form]]
+| 45
+| Piercing
+| No
+| 18
+|-
+| {{:Shrieking Ahlspiess}}
+| [[Yaulp II]]
+| 45
+| Piercing
+| Yes
+| 27
+|-
+| {{:Soul Leech, Dark Sword of Blood}}
+| [[Soul Leech]]
+| 45
+| 2H Slashing
+| Yes
+| 45
+|-
+| {{:Sword of Skyfire}}
+| [[Rain of Fire]]
+| 45
+| 1H Slashing
+| No
+| 22
+|-
+| {{:Thelvorn, Blade of Light}}
+| [[Dismiss Summoned]]
+| 45
+| 1H Slashing
+| Yes
+| 26
+|-
+| {{:Thornstinger}}
+| [[Rampage]]
+| 45
+| Piercing
+| Yes
+| 19
+|-
+| {{:Thunder Runed Great Sword}}
+| [[Strike of Thunder]]
+| 45
+| 2H Slashing
+| Yes
+| 41
+|-
+| {{:Trident of the Seven Seas}}
+| [[Frost Strike]]
+| 45
+| Piercing
+| Yes
+| 30
+|-
+| {{:Truesight Hammer}}
+| [[Banish Summoned]]
+| 45
+| 1H Blunt
+| Yes
+| 35
+|-
+| {{:Truvinan}}
+| [[Dismiss Undead]]
+| 45
+| 2H Slashing
+| Yes
+| 40
+|-
+| {{:Tserrina's Staff}}
+| [[Specter Lifetap]]
+| 45
+| 2H Blunt
+| Yes
+| 52
+|-
+| {{:Vehement Sword of Reivaj}}
+| [[Rampage]]
+| 45
+| 2H Slashing
+| No
+| 42
+|-
+| {{:Yannikil}}
+| [[Shield of Brambles]]
+| 45
+| 1H Slashing
+| Yes
+| 22
+|-
+| {{:Zephyrwind}}
+| [[Dismiss Summoned]]
+| 45
+| 1H Slashing
+| Yes
+| 26
+|-
+| {{:Black Blade of Tormenting}}
+| [[Torment]]
+| 46
+| 1H Slashing
+| No
+| 22
+|-
+| {{:Blood Fire}}
+| [[Boil Blood]]
+| 46
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Brell's Keg Popper}}
+| [[Yaulp II]]
+| 46
+| 1H Blunt
+| No
+| 35
+|-
+| {{:Fluxbladed Axe}}
+| [[Chaos Flux]]
+| 46
+| 1H Slashing
+| Yes
+| 22
+|-
+| {{:Harmonic Dagger}}
+| [[Tishan's Clash]]
+| 46
+| Piercing
+| No
+| 21
+|-
+| {{:Locustlure}}
+| [[Walking Sleep]]
+| 46
+| Piercing
+| No
+| 17
+|-
+| {{:Nature's Wrath}}
+| [[Nature's Wrath]]
+| 46
+| 2H Blunt
+| No
+| 44
+|-
+| {{:Natures Defender}}
+| [[Nature's Holy Wrath]]
+| 46
+| 2H Slashing
+| Yes
+| 46
+|-
+| {{:Runed Blade}}
+| [[Rune III]]
+| 46
+| 2H Slashing
+| No
+| 40
+|-
+| {{:Sarnak Warhammer}}
+| [[Stun]]
+| 46
+| 1H Blunt
+| No
+| 20
+|-
+| {{:Sceptre of Destruction}}
+| [[Anarchy]]
+| 46
+| 1H Blunt
+| No
+| 18
+|-
+| {{:Singing Short Sword}}
+| [[Dance of the Blade]]
+| 46
+| 1H Slashing
+| Yes
+| 26
+|-
+| {{:Smolder}}
+| [[Inferno Shock]]
+| 46
+| 1H Slashing
+| Yes
+| 30
+|-
+| {{:Soul Binder}}
+| [[Soul Bond]]
+| 46
+| 2H Blunt
+| No
+| 36
+|-
+| {{:Staff of Undead Legions}}
+| [[Banish Undead]]
+| 46
+| 2H Blunt
+| No
+| 47
+|-
+| {{:Swarmcaller}}
+| [[Tagar's Insects]]
+| 46
+| 2H Slashing
+| No
+| 41
+|-
+| {{:Throneblade of the Ykesha}}
+| [[Ykesha]]
+| 46
+| 2H Slashing
+| No
+| 51
+|-
+| {{:Anklesmasher}}
+| [[Snare]]
+| 49
+| 1H Blunt
+| No
+| 20
+|-
+| {{:Baton of Royal Stature}}
+| [[Stunning Blow]]
+| 49
+| 1H Blunt
+| No
+| 22
+|-
+| {{:Fester}}
+| [[Flesh Rot II]]
+| 49
+| Piercing
+| No
+| 23
+|-
+| {{:Herbalist's Spade}}
+| [[Paralyzing Earth]]
+| 49
+| 2H Blunt
+| No
+| 43
+|-
+| {{:Jeldorin}}
+| [[Knight's Blessing]]
+| 49
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Oakleaf Scimitar}}
+| [[Engulfing Roots]]
+| 49
+| 1H Slashing
+| No
+| 19
+|-
+| {{:Rabid Chokidai Fang}}
+| [[Injected Poison I]]
+| 49
+| Piercing
+| No
+| 29
+|-
+| {{:Salindrite Dagger}}
+| [[Thunder Strike]]
+| 49
+| Piercing
+| No
+| 18
+|-
+| {{:Sap Encrusted Branch}}
+| [[Ensnare]]
+| 49
+| 1H Blunt
+| Yes
+| 19
+|-
+| {{:Sarnak Lightning Caller}}
+| [[Lightning Call]]
+| 49
+| 1H Blunt
+| Yes
+| 28
+|-
+| {{:Sarnak Summoner`s Dagger}}
+| [[Blaze]]
+| 49
+| Piercing
+| No
+| 20
+|-
+| {{:Writ of Di`zok}}
+| [[Shiftless Deeds]]
+| 49
+| 1H Blunt
+| No
+| 30
+|-
+| {{:Adamantite Club}}
+| [[Stunning Blow]]
+| 50
+| 1H Blunt
+| No
+| 25
+|-
+| {{:Blade of Falling Stars}}
+| [[Frost Shards]]
+| 50
+| Piercing
+| Yes
+| 28
+|-
+| {{:Blade of Strategy}}
+| [[Rage of Vallon]]
+| 50
+| 1H Slashing
+| Yes
+| 24
+|-
+| {{:Blade of the Black Dragon Eye}}
+| [[Envenomed Breath]]
+| 50
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Blade of the Swarm}}
+| [[Swarming Pain]]
+| 50
+| 1H Slashing
+| Yes
+| 21
+|-
+| {{:Blood Point}}
+| [[Siphon]]
+| 50
+| Piercing
+| No
+| 21
+|-
+| {{:Chelaki Tail}}
+| [[Strong Disease]]
+| 50
+| 1H Slashing
+| Yes
+| 19
+|-
+| {{:Clawed Griffin Sword}}
+| [[Frost Strike]]
+| 50
+| 2H Slashing
+| Yes
+| 37
+|-
+| {{:Club of the Ice Ocean}}
+| [[Frost Strike]]
+| 51
+| 1H Blunt
+| No
+| 27
+|-
+| {{:Cracked Claw of Zlandicar}}
+| [[Incapacitate]]
+| 50
+| 1H Slashing
+| Yes
+| 25
+|-
+| {{:Dawncaller, Blade of the Morning}}
+| [[Dawncall]]
+| 50
+| 1H Slashing
+| Yes
+| 22
+|-
+| {{:Earthcaller}}
+| [[Earthcall]]
+| 50
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Efreeti Ice Staff}}
+| [[Frostbite]]
+| 50
+| 2H Blunt
+| No
+| 35
+|-
+| {{:Engraved Di'Zok Deathbringer}}
+| [[Expel Undead]]
+| 50
+| 1H Blunt
+| Yes
+| 22
+|-
+| {{:Ethereal Bladed Naginata}}
+| [[Garzicor's Vengeance]]
+| 50
+| 2H Slashing
+| Yes
+| 40
+|-
+| {{:Fangol}}
+| [[Fangol's Breath]]
+| 50
+| 2H Slashing
+| Yes
+| 35
+|-
+| {{:Felhammer}}
+| [[Smite]]
+| 50
+| 2H Slashing
+| No
+| 46
+|-
+| {{:Feverblade - Bane of the Shissar}}
+| [[Sebilite Pox]]
+| 50
+| Piercing
+| Yes
+| 18
+|-
+| {{:Fiery Defender}}
+| [[Holy Shock]]
+| 50
+| 2H Slashing
+| Yes
+| 40
+|-
+| {{:Frostreaver}}
+| [[Judgment of Ice]]
+| 50
+| 2H Slashing
+| Yes
+| 43
+|-
+| {{:Frostwrath}}
+| [[Frost Strike]]
+| 50
+| 1H Slashing
+| Yes
+| 22
+|-
+| {{:Frozen Zweihander}}
+| [[Frost Shock]]
+| 50
+| 2H Slashing
+| Yes
+| 47
+|-
+| {{:Gorgon Head Staff}}
+| [[Tishan's Clash]]
+| 50
+| 2H Blunt
+| Yes
+| 41
+|-
+| {{:Great Spear of Dawn}}
+| [[Dawncall]]
+| 50
+| 2H Piercing
+| Yes
+| 46
+|-
+| {{:Guardians Mace}}
+| [[Guard]]
+| 50
+| 1H Blunt
+| No
+| 24
+|-
+| {{:Howling Cutlass}}
+| [[Shrieking Howl]]
+| 50
+| 1H Slashing
+| Yes
+| 19
+|-
+| {{:Ikatiar's Stinger}}
+| [[Ikatiar's Revenge]]
+| 50
+| Piercing
+| Yes
+| 19
+|-
+| {{:Innoruuk's Curse}}
+| [[Soul Consumption]]
+| 50
+| 2H Slashing
+| Yes
+| 45
+|-
+| {{:Jagged Blade of War}}
+| [[Rage of Zek]]
+| 50
+| 2H Slashing
+| Yes
+| 41
+|-
+| {{:Khyldorn the Blood Drinker}}
+| [[Siphon]]
+| 50
+| 2H Slashing
+| Yes
+| 43
+|-
+| {{:Maelstrom}}
+| [[Storm Strike]]
+| 50
+| 1H Slashing
+| Yes
+| 21
+|-
+| {{:Malevolent Runeblade}}
+| [[Froglok Poison]]
+| 50
+| 1H Slashing
+| Yes
+| 24
+|-
+| {{:Melodious Truncheon}}
+| [[Melodious Befuddlement]]
+| 50
+| 1H Blunt
+| No
+| 23
+|-
+| {{:Neb's Warbone}}
+| [[Bone Melt]]
+| 50
+| 1H Blunt
+| Yes
+| 23
+|-
+| {{:Nightfall}}
+| [[Dooming Darkness]]
+| 50
+| Piercing
+| Yes
+| 16
+|-
+| {{:Obtenebrate Short Sword}}
+| [[Dooming Darkness]]
+| 50
+| 1H Slashing
+| No
+| 24
+|-
+| {{:Paebala Warbone}}
+| [[Bone Melt]]
+| 50
+| 1H Blunt
+| No
+| 27
+|-
+| {{:Poison Wind Censer}}
+| [[Gale of Poison]]
+| 50
+| 2H Blunt
+| No
+| 28
+|-
+| {{:Razor Fang of Xygoz}}
+| [[Blessing of Nature]]
+| 50
+| 1H Slashing
+| Yes
+| 23
+|-
+| {{:Rheumguls}}
+| [[Siphon]]
+| 50
+| 2H Slashing
+| Yes
+| 43
+|-
+| {{:Ringed Mace of the Ykesha}}
+| [[Ykesha]]
+| 50
+| 1H Blunt
+| No
+| 22
+|-
+| {{:Rod of Lamentation}}
+| [[Force]]
+| 50
+| 2H Blunt
+| No
+| 36
+|-
+| {{:Rod of Mourning}}
+| [[Force]]
+| 50
+| 2H Blunt
+| No
+| 36
+|-
+| {{:Scimitar of the Mistwalker}}
+| [[Mistwalker]]
+| 50
+| 1H Slashing
+| No
+| 25
+|-
+| {{:Shieldstorm}}
+| [[Spirit Armor]]
+| 50
+| 2H Slashing
+| No
+| 43
+|-
+| {{:Silken Whip of Ensnaring}}
+| [[Snare]]
+| 50
+| 1H Slashing
+| No
+| 28
+|-
+| {{:Smoldering Cudgel}}
+| [[Blaze]]
+| 50
+| 1H Blunt
+| Yes
+| 34
+|-
+| {{:Soul Defiler}}
+| [[Call of Bones]]
+| 50
+| 1H Slashing
+| Yes
+| 19
+|-
+| {{:Spear of Constriction}}
+| [[Ensnare]]
+| 50
+| Piercing
+| Yes
+| 23
+|-
+| {{:Star of the Guardian}}
+| [[Guard]]
+| 50
+| 1H Blunt
+| Yes
+| 24
+|-
+| {{:Stave of Shielding}}
+| [[Major Shielding]]
+| 50
+| 1H Blunt
+| No
+| 28
+|-
+| {{:Steel Hilted Flint Dagger}}
+| [[Conflagration]]
+| 50
+| Piercing
+| No
+| 28
+|-
+| {{:Sword of the Morning}}
+| [[Tishan's Clash]]
+| 50
+| 1H Slashing
+| No
+| 27
+|-
+| {{:Sword of the Shissar}}
+| [[Envenomed Breath]]
+| 50
+| 1H Slashing
+| Yes
+| 23
+|-
+| {{:Symphonic Saber}}
+| [[Symphonic Harmony]]
+| 50
+| 1H Slashing
+| No
+| 23
+|-
+| {{:The Scimitar of Lifestealing}}
+| [[Spirit Tap]]
+| 50
+| 1H Slashing
+| Yes
+| 18
+|-
+| {{:Theurgist's Star}}
+| [[Blessing of the Theurgist]]
+| 50
+| 1H Blunt
+| Yes
+| 25
+|-
+| {{:Theurgist}}
+| [[Blessing of the Theurgist]]
+| 50
+| 1H Blunt
+| Yes
+| 30
+|-
+| {{:Ton Po's Bo Stick of Understanding}}
+| [[One Hundred Blows]]
+| 50
+| 2H Blunt
+| No
+| 40
+|-
+| {{:Tranquil Staff}}
+| [[One Hundred Blows]]
+| 50
+| 2H Blunt
+| No
+| 30
+|-
+| {{:Trident of the Deep Sea}}
+| [[Waves of the Deep Sea]]
+| 50
+| Piercing
+| Yes
+| 22
+|-
+| {{:Truncheon of Doom}}
+| [[Tepid Deeds]]
+| 50
+| 2H Blunt
+| No
+| 44
+|-
+| {{:Wand of the Black Dragon Eye}}
+| [[Envenomed Breath]]
+| 50
+| 1H Blunt
+| Yes
+| 24
+|-
+| {{:Warding Star}}
+| [[Guard]]
+| 50
+| 1H Blunt
+| No
+| 24
+|-
+| {{:Willsapper}}
+| [[Energy Sap]]
+| 50
+| Piercing
+| Yes
+| 20
+|-
+| {{:Worker Sledgemallet}}
+| [[Overthere]]
+| 50
+| 2H Blunt
+| Yes
+| 50
+|-
+| {{:Ykeshan Broad Axe}}
+| [[Ykesha]]
+| 37
+| 2H Slashing
+| Yes
+| 40
+|-
+| {{:Zealot's Incarnadine Sword}}
+| [[Soul Bond]]
+| 50
+| 2H Slashing
+| No
+| 35
+|-
+| {{:Di`zok Oracle Shillelagh}}
+| [[Togor's Insects]]
+| 51
+| 1H Blunt
+| No
+| 30
+|-
+| {{:Essence Mace}}
+| [[Essence Tap]]
+| 55
+| 1H Blunt
+| Yes
+| 18
+|-
+| {{:Fellspine's Tail}}
+| [[Fellspine]]
+| 55
+| 1H Slashing
+| No
+| 17
+|}
+[[Category:Technical]]
+[[Category:Game Mechanics]]
