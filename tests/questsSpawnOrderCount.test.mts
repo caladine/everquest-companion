@@ -34,3 +34,20 @@ test('Ranger Epic: the Hammer of the Ancients and the Swirling Sphere of Color a
   const g = real('Ranger Epic Quest')
   for (const key of ['i:hammer of the ancients', 'i:swirling sphere of color', 'i:small bit of mithril ore']) assert.equal(must(g.byKey, key).need, 1, key)
 })
+
+// Malkil, 2026-12-23: "the steps in this image take place before handing the Noodles and Legion Lager to Welgaz (Welgaz
+// is the real name of an injured traveler)". The talks are the last of their part ("Find Welgaz") and hung on the
+// quest's final hand-in (questStepTree.ts laterHandIn).
+test('Claw of the Spiritual Elder: finding Welgaz and offering help come before his Noodles and Lager', () => {
+  const g = real('Claw of the Spiritual Elder Quest')
+  const say = (s: string) => {
+    const n = g.nodes.find((x) => x.say?.includes(s))
+    assert.ok(n, s)
+    return n
+  }
+  const give = g.nodes.find((n) => n.kind === 'hand' && n.text?.startsWith('Give the Noodles and Legion Lager'))
+  assert.ok(give)
+  assert.equal(give.npc, 'an injured traveller')
+  assert.deepEqual(say('I can try to help you').parents, [give.key])
+  assert.deepEqual(say('sent me to find you').parents, [say('I can try to help you').key])
+})
