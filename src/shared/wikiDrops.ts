@@ -28,6 +28,7 @@
 // copy (`WikiDropsPack`, dated by the pack's build): the same rows, the same fold, each share stamped `asOf`.
 
 import { itemTierKey } from './itemStats'
+import type { WikiReadMiss } from './wikiKey'
 import { zoneKey, zonePlaceNames } from './zones'
 
 /** One public drop-database entry, the fields the app uses. */
@@ -79,12 +80,13 @@ export interface WikiDropsPack {
  * What main answers the mob page. `off`: the player's switch is off, nothing was asked. `ok`: the
  * folded figures for the asked names (total 0: nobody reported loot off this mob yet).
  * `unavailable`: the wiki could not be reached or said its database is unavailable, and nothing
- * was cached. `off` and `unavailable` carry the data pack's copy when it has this mob (`pack`).
+ * was cached; `why` is set when nothing was asked for want of a wiki key (shared/wikiKey.ts).
+ * `off` and `unavailable` carry the data pack's copy when it has this mob (`pack`).
  */
 export type WikiDropsReply =
   | { state: 'off'; pack?: WikiDropsPack }
   | { state: 'ok'; shares: WikiDropShares; fetchedAt: number }
-  | { state: 'unavailable'; pack?: WikiDropsPack }
+  | { state: 'unavailable'; why?: WikiReadMiss; pack?: WikiDropsPack }
 
 /** The names main accepts in one read: the mob's own name and its wiki page title. */
 export const WIKI_DROPS_MAX_NAMES = 2

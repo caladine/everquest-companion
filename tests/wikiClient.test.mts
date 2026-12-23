@@ -11,6 +11,7 @@
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { createWikiClient, resetWikiBudget, WIKI_REQUEST_GAP_MS } from '../src/main/wikiClient'
+import { useTestWikiKey } from './wikiKeyFixture.mjs'
 
 /** A clock whose sleep moves time at once; `slept` lists every wait the budget asked for. */
 function fakeClock(): { now: () => number; sleep: (ms: number) => Promise<void>; advance: (ms: number) => void; slept: number[] } {
@@ -32,7 +33,8 @@ function fakeClock(): { now: () => number; sleep: (ms: number) => Promise<void>;
 let clock = fakeClock()
 
 const realFetch = globalThis.fetch
-beforeEach(() => {
+beforeEach(async () => {
+  await useTestWikiKey() // without a key nothing is sent (tests/wikiKey.test.mts)
   clock = fakeClock()
   resetWikiBudget(clock)
 })

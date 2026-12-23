@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createWikiClient, resetWikiBudget } from '../src/main/wikiClient'
 import { resetWikiUsage, setWikiUsageFile, WIKI_UA, wikiKindOf, wikiUsageSummary } from '../src/main/wikiUsage'
+import { useTestWikiKey } from './wikiKeyFixture.mjs'
 
 const realFetch = globalThis.fetch
 /** A clean shared budget on a clock whose sleep moves time at once (wikiClient.ts's one-second gap). */
@@ -15,7 +16,10 @@ function freshBudget(): void {
   let now = 1_000_000
   resetWikiBudget({ now: () => now, sleep: (ms) => ((now += ms), Promise.resolve()) })
 }
-beforeEach(freshBudget)
+beforeEach(async () => {
+  freshBudget()
+  await useTestWikiKey() // without a key nothing is sent
+})
 afterEach(() => {
   globalThis.fetch = realFetch
   setWikiUsageFile(null)

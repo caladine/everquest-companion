@@ -25,6 +25,8 @@ export interface WikiKeyStatus {
   state: WikiKeyState
   /** false: this computer cannot encrypt a saved key, so none can be saved. */
   encryptionAvailable: boolean
+  /** A key is on disk but this computer cannot decrypt it: `state` is none, and it must be pasted again. */
+  unreadable?: true
 }
 
 export interface WikiKeyReply {
@@ -39,3 +41,23 @@ export type WikiReadMiss = 'noKey' | 'keyRejected' | 'offline'
 
 /** A key worth sending: saved, and not refused. */
 export const wikiKeyUsable = (s: WikiKeyState): boolean => s === 'saved' || s === 'accepted'
+
+export const WIKI_KEY_SAID = {
+  rejected: 'The wiki refused this key. Nothing more is sent until you paste a new one.',
+  noEncryption: 'This computer cannot encrypt a saved key, so none can be saved.'
+} as const
+
+/** The state line's words in Preferences. */
+export function wikiKeyWords(s: WikiKeyStatus): string {
+  if (s.unreadable === true) return 'The saved key cannot be read on this computer. Paste it again.'
+  switch (s.state) {
+    case 'none':
+      return 'No key saved.'
+    case 'saved':
+      return 'Saved, not used yet.'
+    case 'accepted':
+      return 'Saved. The wiki accepted it.'
+    case 'rejected':
+      return WIKI_KEY_SAID.rejected
+  }
+}

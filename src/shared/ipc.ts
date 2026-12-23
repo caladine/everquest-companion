@@ -1294,6 +1294,16 @@ export const IPC = {
   // of the item off, for the wiki figures on the item page's Who drops it. Local, the committed copy; no request.
   observedDropsForItem: 'observedDrops:forItem',
 
+  // ---- The player's own wiki key (main/ipc/wikiKey.ts; requirements/wiki-traffic.md, 2026-12-23) ----
+  // renderer -> main. The key goes in through save and never comes back. Status returns WikiKeyStatus, the
+  // others WikiKeyReply (shared/wikiKey.ts). Args: save (key: string). Test makes one small wiki read.
+  wikiKeyStatus: 'wikiKey:status',
+  wikiKeySave: 'wikiKey:save',
+  wikiKeyDelete: 'wikiKey:delete',
+  wikiKeyTest: 'wikiKey:test',
+  // main -> renderer: the state changed (a save, a delete, the wiki's answer). Payload: WikiKeyStatus.
+  onWikiKeyStatus: 'wikiKey:statusChanged',
+
   // ---- misc pushes ----
   onCharacter: 'log:character',
   // main -> renderer: the attached log has been silent for minutes while a SIBLING character log

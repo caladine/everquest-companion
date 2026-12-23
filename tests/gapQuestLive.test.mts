@@ -7,9 +7,11 @@ import { test, beforeEach, afterEach, mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { readQuestPage } from '../src/main/gapQuestLive'
 import { COPY_READ_KEEP_MS, resetWikiBudget } from '../src/main/wikiClient'
+import { useTestWikiKey } from './wikiKeyFixture.mjs'
 
 const realFetch = globalThis.fetch
-beforeEach(() => {
+beforeEach(async () => {
+  await useTestWikiKey() // without a key nothing is sent
   let now = 1_000_000
   resetWikiBudget({ now: () => now, sleep: (ms) => ((now += ms), Promise.resolve()) })
 })

@@ -1,5 +1,5 @@
-// GameSections — the three Preferences sections about the game and its log: the EverQuest
-// install folder, Summarize and archive log, and Send my loot to the wiki.
+// GameSections — the Preferences sections about the game and its log: the EverQuest install
+// folder, Summarize and archive log, Send my loot to the wiki, and the player's wiki key.
 //
 // They were three items inside one "Game" section; the owner asked for the last two to be their
 // own sections (2026-11-26: "these should really be their own two sections, not inside Game").
@@ -9,10 +9,13 @@ import type { PrefSection } from './PreferencesView'
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports'
 import Inventory2Icon from '@mui/icons-material/Inventory2'
 import CloudUploadIcon from '@mui/icons-material/CloudUpload'
+import VpnKeyIcon from '@mui/icons-material/VpnKey'
+import { WIKI_KEY_SECTION } from '@shared/wikiKey'
 import { EqFolderSetting } from './EqFolderSetting'
 import { LogArchiveSetting } from './LogArchiveSetting'
 import { DropObsSetting } from './DropObsSetting'
 import { WikiDropsSetting } from './WikiDropsSetting'
+import { WikiKeySetting } from './WikiKeySetting'
 
 export function gameSection(): PrefSection {
   return {
@@ -68,6 +71,24 @@ export function dropObsSection(): PrefSection {
         label: "Show the wiki's drop numbers",
         keywords: 'wiki drop database drop rate chance percent share reported loot mob page eqlwiki read numbers',
         content: <WikiDropsSetting />
+      }
+    ]
+  }
+}
+
+// THE PLAYER'S OWN WIKI KEY (requirements/wiki-traffic.md, 2026-12-23): what the live wiki reads need
+// from 2026-12-31. Optional, and apart from the Bot password above.
+export function wikiKeySection(): PrefSection {
+  return {
+    id: WIKI_KEY_SECTION,
+    label: 'Wiki key',
+    icon: <VpnKeyIcon fontSize="small" />,
+    items: [
+      {
+        id: 'wiki-key',
+        label: 'Your wiki key',
+        keywords: 'wiki api key apikey token eqlwiki special apikeys wiki gaps copy whole page live lookup drop numbers eql-key-required 403',
+        content: <WikiKeySetting />
       }
     ]
   }

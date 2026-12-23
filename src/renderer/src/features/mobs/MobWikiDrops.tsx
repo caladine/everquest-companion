@@ -10,15 +10,18 @@
 // Asked only while the player's switch is on (Preferences > Loot to the wiki; off by default). Off,
 // the page says so in one line with a "Show them" link that turns the switch on: the player's click.
 // Off or unreachable, main answers from the wiki's data pack instead (2026-12-22, shared/observedDrops.ts): the same
-// figures as of the pack's build, dated in the caption and each row's tooltip; no request.
+// figures as of the pack's build, dated in the caption and each row's tooltip; no request. On without a
+// usable wiki key (2026-12-23) is the same, and the caption says why with a link to the Wiki key section.
 
 import { type JSX, useEffect, useMemo, useState } from 'react'
 import { Box, Collapse, Divider, Typography } from '@mui/material'
 import { wikiOnlyShares, wikiPackDate, type WikiDropShares, type WikiDropsReply, type WikiShare } from '@shared/wikiDrops'
+import { WIKI_KEY_SECTION, type WikiReadMiss } from '@shared/wikiKey'
 import { zonePlaceNames } from '@shared/zones'
 import { ShowAllButton } from '../../components/ShowAllButton'
 import { FoldToggle } from '../../lib/FoldToggle'
 import { MoreNames } from '../../lib/MoreNames'
+import { usePrefsLink } from '../../lib/prefsLink'
 import { SpellScrollsFold, useScrollSplit } from '../../lib/SpellScrollsFold'
 import { Tooltip } from '../../lib/Tooltip'
 import { ROWS_SHOWN } from '../loot/itemPage/ItemDroppers'
@@ -127,6 +130,49 @@ function PackLine({ view }: { view: WikiView | null }): JSX.Element | null {
   )
 }
 
+/** A dotted link inside a caption that acts instead of navigating. */
+function InlineAction({ onClick, children }: { onClick: () => void; children: string }): JSX.Element {
+  return (
+    <Box
+      component="span"
+      role="button"
+      tabIndex={0}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') onClick()
+      }}
+      sx={{ color: 'primary.main', cursor: 'pointer', textDecoration: 'underline dotted' }}
+    >
+      {children}
+    </Box>
+  )
+}
+
+/** On, but nothing live came: no key, a refused one, or the wiki out of reach. */
+function WikiDropsMissed({ why, view }: { why: WikiReadMiss | undefined; view: WikiView | null }): JSX.Element {
+  const openPrefs = usePrefsLink()
+  const forKey = why === 'noKey' || why === 'keyRejected'
+  const words = {
+    noKey: 'Live wiki drop numbers need your own wiki key.',
+    keyRejected: 'The wiki refused your wiki key, so it was not asked for live drop numbers.',
+    offline: "The wiki's drop database could not be reached."
+  }[why ?? 'offline']
+  return (
+    <>
+      <Typography variant="caption" sx={{ ...quiet, mb: 0 }} data-testid="mob-wiki-drops-missed" data-why={why ?? 'offline'}>
+        {words}
+        {forKey && openPrefs !== null && (
+          <>
+            {' '}
+            <InlineAction onClick={() => openPrefs(WIKI_KEY_SECTION)}>{why === 'noKey' ? 'Add a key' : 'Change the key'}</InlineAction>
+          </>
+        )}
+      </Typography>
+      <PackLine view={view} />
+    </>
+  )
+}
+
 /** Off, with the link that turns the switch on (the pack's figures above it when it has this mob). */
 function WikiDropsOff({ turnOn, view }: { turnOn: () => void; view: WikiView | null }): JSX.Element {
   const pack = view?.asOf !== undefined
@@ -135,19 +181,10 @@ function WikiDropsOff({ turnOn, view }: { turnOn: () => void; view: WikiView | n
       <PackLine view={view} />
       <Typography variant="caption" sx={quiet} data-testid="mob-wiki-drops-off">
         {pack ? 'Live numbers are off.' : 'Wiki drop numbers are off.'}{' '}
-        <Tooltip title="Asks the wiki's drop database about each mob page you open, once a day at most">
-          <Box
-            component="span"
-            role="button"
-            tabIndex={0}
-            onClick={turnOn}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') turnOn()
-            }}
-            sx={{ color: 'primary.main', cursor: 'pointer', textDecoration: 'underline dotted' }}
-          >
-            {pack ? 'Show live numbers' : 'Show them'}
-          </Box>
+        <Tooltip title="Asks the wiki's drop database about each mob page you open, once a day at most. Needs your own wiki key.">
+          <span>
+            <InlineAction onClick={turnOn}>{pack ? 'Show live numbers' : 'Show them'}</InlineAction>
+          </span>
         </Tooltip>
       </Typography>
     </>
@@ -160,14 +197,7 @@ export function WikiDropsCaption({ state }: { state: WikiDropsState }): JSX.Elem
   if (on === null) return null
   if (!on) return <WikiDropsOff turnOn={state.turnOn} view={view} />
   if (reply === null) return <Typography variant="caption" sx={quiet}>Asking the wiki&apos;s drop database…</Typography>
-  if (reply.state === 'unavailable') {
-    return (
-      <>
-        <Typography variant="caption" sx={{ ...quiet, mb: 0 }}>The wiki&apos;s drop database could not be reached.</Typography>
-        <PackLine view={view} />
-      </>
-    )
-  }
+  if (reply.state === 'unavailable') return <WikiDropsMissed why={reply.why} view={view} />
   if (view === null || view.shares.total === 0) {
     return <Typography variant="caption" sx={quiet}>The wiki&apos;s drop database has no loot reported off this mob yet.</Typography>
   }

@@ -95,7 +95,7 @@ import { ExportSettingsSetting, ImportSettingsSetting } from '../profiles/Profil
 import { ClassComboSetting } from '../profiles/ClassComboPanel'
 import { UpdateSetting, VersionSetting, useUpdateStatus } from './UpdateSetting'
 import type { UpdateStatus } from '@shared/types'
-import { dropObsSection, gameSection, logArchiveSection } from './GameSections'
+import { dropObsSection, gameSection, logArchiveSection, wikiKeySection } from './GameSections'
 import { expansionsSection } from './ExpansionsSetting'
 import { SectionRail } from './PrefsRail'
 // Combat: whose damage the meters show (JOS-115) + where the pet's sits. Its own file with its own
@@ -295,6 +295,7 @@ function buildSections({ version, status, onWhatsNew, onSection }: SectionInputs
     gameSection(),
     logArchiveSection(),
     dropObsSection(),
+    wikiKeySection(),
     // Which releases count as the current era (./ExpansionsSetting.tsx, 2026-11-28).
     expansionsSection(),
     // DISPLAY. Appearance leads it, the first row under the game group (JOS-123): a person who
