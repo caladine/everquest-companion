@@ -188,25 +188,35 @@ export function useGearIndex(): GearIndexState {
 const BULK_KEYS = ['HP', 'MP', 'END', 'AC', 'STR', 'STA', 'AGI', 'DEX', 'WIS', 'INT', 'CHA'] as const
 
 /** A row as a donor: its classes and slots, DMG/delay for a weapon, and its stated positives' bulk. */
-function donorChoice(r: GearRow): DonorChoice {
+function donorChoice(r: GearRow, era: EraGates): DonorChoice {
   // The weapon ratio is the planner's (`gearRatio`, itemStats `damageRatio`), never a second reading of it.
   const ratio = gearRatio(r.stats) ?? 0
   const bulk = BULK_KEYS.reduce((sum, k) => sum + Math.max(0, r.stats[k] ?? 0), 0)
-  return { name: r.name, classes: r.classes, slots: r.slots, ...(ratio > 0 ? { ratio } : {}), ...(bulk > 0 ? { bulk } : {}) }
+  return {
+    name: r.name,
+    classes: r.classes,
+    slots: r.slots,
+    row: r,
+    ...(ratio > 0 ? { ratio } : {}),
+    ...(bulk > 0 ? { bulk } : {}),
+    ...(era.eraHidden(r) ? { notOut: true } : {}),
+    ...(era.eraUnconfirmed(r) ? { unconfirmed: true } : {})
+  }
 }
 
 /**
  * The items an Amplification's donor can be picked from (itemUpgrade.ts "THE DONOR"; the upgrade slider's donor box,
  * ranked and grouped by donorPick.ts): every item the gear index knows that can be leveled up, sorted, each once (its
- * first row).
+ * first row), and whether it is in the game yet (the lists' era verdict and the recommenders').
  */
 export function useDonors(): readonly DonorChoice[] {
   const { rows } = useGearIndex()
+  const era = useEraHidden()
   return useMemo(() => {
     const byName = new Map<string, DonorChoice>()
-    for (const r of rows) if (r.notUpgradeable !== true && !byName.has(r.name)) byName.set(r.name, donorChoice(r))
+    for (const r of rows) if (r.notUpgradeable !== true && !byName.has(r.name)) byName.set(r.name, donorChoice(r, era))
     return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name))
-  }, [rows])
+  }, [rows, era])
 }
 
 /** The era verdict as the pure filter model wants it — a stable identity, so the memo can key on it.
