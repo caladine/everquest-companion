@@ -28,6 +28,118 @@ export interface CommunityRelease {
 
 export const COMMUNITY_RELEASE_NOTES: readonly CommunityRelease[] = [
   {
+    "version": "0.1.84",
+    "date": "2026-12-23",
+    "title": "Your own wiki key, What's new page, alerts off until you turn them on, Linux beta",
+    "groups": [
+      {
+        "heading": "The wiki asks for a key from December 31",
+        "items": [
+          {
+            "text": "From December 31, 2026 at noon US Eastern, eqlwiki.com answers apps only with a free key of your own. The app works without one: items, mobs, quests and drops ship with it."
+          },
+          {
+            "text": "With a key, Copy on Wiki Gaps gives you the whole live page to paste, and mob pages can show live drop numbers. Get one free from the wiki, then paste it in Preferences, Wiki key."
+          },
+          {
+            "text": "Without a key, Copy on Wiki Gaps gives you only what the page is missing."
+          },
+          {
+            "text": "Loot to the wiki is not affected. It uses your Bot password, which is not the same thing."
+          }
+        ]
+      },
+      {
+        "heading": "Alerts",
+        "items": [
+          {
+            "text": "Debuffed, Pet idle, Mez or root ending and Calm ending are now off until you turn them on in the Alerts tab. 0.1.83 switched them on for everyone. Any of them you changed stays as you set it."
+          }
+        ]
+      },
+      {
+        "heading": "Linux (beta)",
+        "items": [
+          {
+            "text": "A Linux build of the same app, new and little tested. How to install it and what differs from Windows: https://github.com/kaltinril/everquest-companion/blob/main_community/docs/INSTALL-LINUX.md"
+          },
+          {
+            "text": "Please tell us how it goes, also when it simply works."
+          }
+        ]
+      },
+      {
+        "heading": "What's new",
+        "items": [
+          {
+            "text": "What's new has its own page in the sidebar, with a dot when there is something you have not read."
+          }
+        ]
+      },
+      {
+        "heading": "Items and amplification",
+        "items": [
+          {
+            "text": "The Donor box shows a donor's damage against the item's own exaltation (\"25 → 27 DMG, +2 (+8%)\"), and every other gain and loss."
+          },
+          {
+            "text": "\"Best damage\" picks the hardest hitting donor that keeps all your item's classes. \"Use own\" goes back."
+          }
+        ]
+      },
+      {
+        "heading": "Wiki Gaps",
+        "items": [
+          {
+            "text": "A \"?\" on a wiki page counts as an empty field."
+          },
+          {
+            "text": "Copy shows where your log disagrees with the page, with \"Use yours\" to take your number."
+          },
+          {
+            "text": "A page with a wrong level gets its own row. A common mob's level range is only ever widened."
+          }
+        ]
+      },
+      {
+        "heading": "Quests (thanks to Malkil)",
+        "items": [
+          {
+            "text": "Claw of the Spiritual Elder: each talk now comes before the hand-in it belongs to."
+          },
+          {
+            "text": "The Bard, Necromancer, Ranger and Warrior epics, the Shaman Skull quests and the Sebilis and Veeshan's Peak keys were checked again against their changed wiki pages."
+          }
+        ]
+      },
+      {
+        "heading": "Fixes",
+        "items": [
+          {
+            "text": "Loot to the wiki no longer says you are signed in and that no Bot password is saved at the same time. If Windows cannot unlock the saved password, for example after moving to another PC, it says so and asks you to paste it again."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "A Defense skill mod on gear is still scored from an estimate: it has not been measured in game yet."
+          },
+          {
+            "text": "A worn amplified item can score above its own Best in slot pick on the card."
+          },
+          {
+            "text": "Linux: reading numbers from a screenshot can get digits wrong, and the natural voice is not available."
+          },
+          {
+            "text": "There is no Mac build yet."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.83",
     "date": "2026-12-23",
     "title": "Amplification donors, fight tips and alerts, Needed here, item page cleanup",
