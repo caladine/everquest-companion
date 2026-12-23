@@ -27,11 +27,12 @@ test('CALM_SPELLS is the spell file: the calm sentences, with a duration', () =>
   assert.ok(!re.test('Calming Breeze'), 'a name that only starts like one')
 })
 
-test('the mez or root and calm ending warnings are seeded once, silent, early by the same seconds, per mob', () => {
+test('the mez or root and calm ending warnings are seeded once, off, silent, early by the same seconds, per mob', () => {
   const store = memStore()
   const defs = seedCcEndingAlertsOnce([], store, copySeed)
   assert.deepEqual(defs.map((d) => d.id), [CC_ENDING_ALERT_ID, CALM_ENDING_ALERT_ID])
   for (const d of defs) {
+    assert.equal(d.enabled, false, d.id)
     assert.equal(d.volume, 0, d.id)
     assert.equal(d.earlyWarnSec, CC_ENDING_WARN_SEC, d.id)
     assert.equal(d.cooldownScope, 'target', d.id)

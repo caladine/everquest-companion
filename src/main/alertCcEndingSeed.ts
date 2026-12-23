@@ -8,7 +8,9 @@
 // A break-family def arms from the row and still fires at the break line when the hold ends sooner, so an early wake
 // is never silent. Charm is left out on purpose: a charm breaks at random well before the spell file's duration, so
 // a countdown to it would be a guess; the seeded "Charm break" alert covers it.
-// SILENT BY DEFAULT, as the pet idle alert (alertPetIdleSeed.ts): volume 0, a banner only until the player raises
+// OFF BY DEFAULT (owner, 2026-12-23: "turn that crap off by default, unless they specifically set it"): 0.1.83 shipped
+// it on, a banner over the game nobody had asked for; alertOptIn.ts turns those off.
+// SILENT TOO, as the pet idle alert (alertPetIdleSeed.ts): volume 0, a banner only until the player raises
 // the volume on the Alerts tab. Seeded once, in its own file, for alertRespawnSeed.ts's reasons.
 
 import { DEFAULT_ALERT_PACK_ID, DEFAULT_ALERT_SOUNDS } from './data/defaultPacks'
@@ -25,7 +27,7 @@ export const CALM_ENDING_ALERT_ID = 'calm-ending'
 export const CC_ENDING_WARN_SEC = 6
 
 const COMMON = {
-  enabled: true,
+  enabled: false,
   sound: { packId: DEFAULT_ALERT_PACK_ID, soundId: DEFAULT_ALERT_SOUNDS.buffFade },
   audio: 'speech',
   // Silent: banner only until the player raises the volume (see the header).
@@ -36,7 +38,7 @@ const COMMON = {
   cooldownMs: 2_000
 } satisfies Partial<AlertDef>
 
-const CC_ENDING_ALERTS: AlertDef[] = [
+export const CC_ENDING_ALERTS: AlertDef[] = [
   {
     ...COMMON,
     id: CC_ENDING_ALERT_ID,
@@ -44,7 +46,7 @@ const CC_ENDING_ALERTS: AlertDef[] = [
     trigger: { type: 'event', kind: 'cc', where: { refresh: 'true' } },
     speech: { mode: 'custom', phrase: 'Mez ending' },
     bannerText: 'Mez or root on {target} ends',
-    note: `Seeded default - ${String(CC_ENDING_WARN_SEC)}s before your mez or root on a mob is due to end (the debuffs overlay's timer), or when it breaks sooner. A banner only; no voice until you raise its volume.`
+    note: `Seeded default, off until you turn it on - ${String(CC_ENDING_WARN_SEC)}s before your mez or root on a mob is due to end (the debuffs overlay's timer), or when it breaks sooner. A banner only; no voice until you raise its volume.`
   },
   {
     ...COMMON,
@@ -53,7 +55,7 @@ const CC_ENDING_ALERTS: AlertDef[] = [
     trigger: { type: 'event', kind: 'buffFade', where: { spell: CALM_SPELLS_MOB } },
     speech: { mode: 'custom', phrase: 'Calm ending' },
     bannerText: 'Calm on {target} ends',
-    note: `Seeded default - ${String(CC_ENDING_WARN_SEC)}s before your calm (Pacify, Soothe, Lull and the rest) on a mob is due to end, or when it ends sooner. A banner only; no voice until you raise its volume.`
+    note: `Seeded default, off until you turn it on - ${String(CC_ENDING_WARN_SEC)}s before your calm (Pacify, Soothe, Lull and the rest) on a mob is due to end, or when it ends sooner. A banner only; no voice until you raise its volume.`
   }
 ]
 

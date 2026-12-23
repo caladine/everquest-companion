@@ -118,11 +118,11 @@ const memStore = (): Parameters<typeof seedDebuffedAlertOnce>[1] => {
   return { get: (k: string) => data[k], set: (k: string, v: unknown) => { data[k] = v } } as unknown as Parameters<typeof seedDebuffedAlertOnce>[1]
 }
 
-test('the Debuffed alert is seeded once, on but silent, and stays deleted; Reset alerts brings it back', () => {
+test('the Debuffed alert is seeded once, off and silent, and stays deleted; Reset alerts brings it back', () => {
   const store = memStore()
   const [def] = seedDebuffedAlertOnce([], store, copySeed)
   assert.equal(def.id, DEBUFFED_ALERT_ID)
-  assert.equal(def.enabled, true)
+  assert.equal(def.enabled, false, 'nobody gets a banner they did not ask for')
   assert.equal(def.volume, 0, 'nothing is heard until the player raises the volume')
   assert.deepEqual(def.trigger, { type: 'app', signal: 'debuffed' })
   assert.equal(alertBannerText(def, { spell: 'Drowsy', cure: 'Cure Disease (you)' }), 'Drowsy: Cure Disease (you)')
