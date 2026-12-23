@@ -1,16 +1,135 @@
 {
   "by": "ai",
-  "minor": [
-    "a hail to a known NPC: a step the rules lack: talk Larkon Theardor (\"Accept the Kaladim errand from Larkon Theardor\")",
-    "a hail to a known NPC: a step the rules lack: talk Myre (\"Speak with Myre and ask for the bozinite pestles\")",
-    "where a handed item comes from: a step the rules lack: kill Cleaner VII [Bozinite Pestle] (\"Kill Cleaner VII to loot a Bozinite Pestle\")",
-    "a reward on a step: step \"Give Bozinite Pestle to Larkon Theardor\": receives a random mage spell the rules lack"
-  ],
   "models": [
     "haiku"
   ],
+  "note": "Myre asks for bozinite (the raw material) to make the pestle, but the page links no bozinite item, so no step gives it The reward line says a scroll from the library and a random mage spell, but names neither as an item, so no receives is written for them Reward line says Receive Coin with no amount stated scrap metal and Blackbox Fragment are Cleaner VII drops the page says are for other quests; they are not required by this quest The pestle is not guaranteed from Cleaner VII ('does not always drop the pestle'); no drop rate is given",
+  "override": {
+    "steps": [
+      {
+        "id": "3874df7f",
+        "kind": "talk",
+        "note": "After completing the Minotaur Horns quest",
+        "npc": "Larkon Theardor",
+        "order": 0,
+        "part": "Speak with Larkon Theardor",
+        "say": "I will go to Kaladim",
+        "text": "Say 'I will go to Kaladim' to Larkon Theardor",
+        "zone": "Ak'Anon"
+      },
+      {
+        "id": "cd821098",
+        "kind": "travel",
+        "note": "Myre is at location 565.09, 218.12",
+        "order": 1,
+        "part": "Go to North Kaladim to Speak with Myre",
+        "role": "action",
+        "text": "Go to North Kaladim to find Myre",
+        "zone": "North Kaladim"
+      },
+      {
+        "id": "8eb226b5",
+        "kind": "talk",
+        "npc": "Myre",
+        "order": 2,
+        "part": "Go to North Kaladim to Speak with Myre",
+        "say": "Hail, Myre",
+        "text": "Say 'Hail, Myre' to Myre",
+        "zone": "North Kaladim"
+      },
+      {
+        "id": "51e7f5b3",
+        "kind": "talk",
+        "npc": "Myre",
+        "order": 3,
+        "part": "Go to North Kaladim to Speak with Myre",
+        "say": "I am from the Eldritch Collective and desire the bozinite pestles.",
+        "text": "Ask Myre for the bozinite pestles",
+        "zone": "North Kaladim"
+      },
+      {
+        "id": "9745c1aa",
+        "kind": "kill",
+        "note": "Spawns on the mining bridge at 762.16, 294.86. Does not always drop the pestle",
+        "npc": "Cleaner VII",
+        "order": 4,
+        "part": "Go Kill Cleaner VII",
+        "receives": [
+          "Bozinite Pestle",
+          "scrap metal",
+          "Blackbox Fragment"
+        ],
+        "text": "Kill Cleaner VII",
+        "zone": "North Kaladim"
+      },
+      {
+        "id": "7677f552",
+        "kind": "other",
+        "note": "about a 10% chance of spawning; six minute spawn cycle",
+        "order": 5,
+        "part": "Go Kill Cleaner VII",
+        "role": "action",
+        "text": "Kill the rat placeholders until Cleaner VII spawns",
+        "zone": "North Kaladim"
+      },
+      {
+        "id": "ff47da93",
+        "kind": "other",
+        "order": 6,
+        "part": "Go Kill Cleaner VII",
+        "role": "advice",
+        "text": "Set up at 762.58, 395.85 to pick off the rats",
+        "zone": "North Kaladim"
+      },
+      {
+        "id": "7b85ed1d",
+        "kind": "travel",
+        "order": 7,
+        "part": "Take the Bozinite Pestle to Larkon Theardor in Ak'Anon",
+        "role": "action",
+        "text": "Return to Ak'Anon",
+        "zone": "Ak'Anon"
+      },
+      {
+        "factions": [
+          {
+            "faction": "Eldritch Collective",
+            "up": true
+          },
+          {
+            "faction": "Gem Choppers",
+            "up": true
+          },
+          {
+            "faction": "King Ak'Anon",
+            "up": true
+          },
+          {
+            "faction": "Dark Reflection",
+            "up": false
+          },
+          {
+            "faction": "The Dead",
+            "up": false
+          }
+        ],
+        "gives": [
+          {
+            "item": "Bozinite Pestle"
+          }
+        ],
+        "id": "33a06a4f",
+        "kind": "give",
+        "note": "Even though Myre asked for the bozinite, she will not accept it.",
+        "npc": "Larkon Theardor",
+        "order": 8,
+        "text": "Give Bozinite Pestle to Larkon Theardor",
+        "zone": "Ak'Anon"
+      }
+    ]
+  },
   "page": "Bozinite Pestle Quest",
-  "pageRev": 31919,
+  "pageRev": 220041,
   "pageid": 15935,
   "reading": {
     "factionGates": [],
@@ -24,72 +143,136 @@
       }
     ],
     "page": "Bozinite Pestle Quest",
-    "pageRev": 31919,
+    "pageRev": 220041,
     "prereqQuests": [
       "Minotaur Horns"
     ],
     "problems": [
-      "Myre asks for bozinite to make a pestle, then the page says she will not accept the pestle; no step says what she takes.",
-      "The turn-in dialogue says a scroll; the summary line says a random mage spell. The receive is written from the summary.",
-      "The faction changes are a summary line with no amounts or receipt lines, so they are not in factions.",
-      "Cleaner VII also drops scrap metal and blackbox fragment, which the page says are for other quests; no step here uses them."
+      "Myre asks for bozinite (the raw material) to make the pestle, but the page links no bozinite item, so no step gives it",
+      "The reward line says a scroll from the library and a random mage spell, but names neither as an item, so no receives is written for them",
+      "Reward line says Receive Coin with no amount stated",
+      "scrap metal and Blackbox Fragment are Cleaner VII drops the page says are for other quests; they are not required by this quest",
+      "The pestle is not guaranteed from Cleaner VII ('does not always drop the pestle'); no drop rate is given"
     ],
     "steps": [
       {
         "kind": "talk",
+        "note": "After completing the Minotaur Horns quest",
         "npc": "Larkon Theardor",
         "part": "Speak with Larkon Theardor",
         "say": "I will go to Kaladim",
-        "text": "Accept the Kaladim errand from Larkon Theardor",
+        "text": "Say 'I will go to Kaladim' to Larkon Theardor",
         "zone": "Ak'Anon"
+      },
+      {
+        "kind": "travel",
+        "note": "Myre is at location 565.09, 218.12",
+        "part": "Go to North Kaladim to Speak with Myre",
+        "role": "action",
+        "text": "Go to North Kaladim to find Myre",
+        "zone": "North Kaladim"
+      },
+      {
+        "kind": "talk",
+        "npc": "Myre",
+        "part": "Go to North Kaladim to Speak with Myre",
+        "say": "Hail, Myre",
+        "text": "Say 'Hail, Myre' to Myre",
+        "zone": "North Kaladim"
       },
       {
         "kind": "talk",
         "npc": "Myre",
         "part": "Go to North Kaladim to Speak with Myre",
         "say": "I am from the Eldritch Collective and desire the bozinite pestles.",
-        "text": "Speak with Myre and ask for the bozinite pestles",
+        "text": "Ask Myre for the bozinite pestles",
         "zone": "North Kaladim"
       },
       {
         "kind": "kill",
+        "note": "Spawns on the mining bridge at 762.16, 294.86. Does not always drop the pestle",
         "npc": "Cleaner VII",
         "part": "Go Kill Cleaner VII",
         "receives": [
-          "Bozinite Pestle"
+          "Bozinite Pestle",
+          "scrap metal",
+          "Blackbox Fragment"
         ],
-        "text": "Kill Cleaner VII to loot a Bozinite Pestle",
+        "text": "Kill Cleaner VII",
         "zone": "North Kaladim"
       },
       {
+        "kind": "other",
+        "note": "about a 10% chance of spawning; six minute spawn cycle",
+        "part": "Go Kill Cleaner VII",
+        "role": "action",
+        "text": "Kill the rat placeholders until Cleaner VII spawns",
+        "zone": "North Kaladim"
+      },
+      {
+        "kind": "other",
+        "part": "Go Kill Cleaner VII",
+        "role": "advice",
+        "text": "Set up at 762.58, 395.85 to pick off the rats",
+        "zone": "North Kaladim"
+      },
+      {
+        "kind": "travel",
+        "part": "Take the Bozinite Pestle to Larkon Theardor in Ak'Anon",
+        "role": "action",
+        "text": "Return to Ak'Anon",
+        "zone": "Ak'Anon"
+      },
+      {
+        "factions": [
+          {
+            "faction": "Eldritch Collective",
+            "up": true
+          },
+          {
+            "faction": "Gem Choppers",
+            "up": true
+          },
+          {
+            "faction": "King Ak'Anon",
+            "up": true
+          },
+          {
+            "faction": "Dark Reflection",
+            "up": false
+          },
+          {
+            "faction": "The Dead",
+            "up": false
+          }
+        ],
         "gives": [
           {
             "item": "Bozinite Pestle"
           }
         ],
         "kind": "give",
+        "note": "Even though Myre asked for the bozinite, she will not accept it.",
         "npc": "Larkon Theardor",
         "part": "Take the Bozinite Pestle to Larkon Theardor in Ak'Anon",
-        "receives": [
-          "a random mage spell"
-        ],
         "text": "Hand the Bozinite Pestle to Larkon Theardor",
         "zone": "Ak'Anon"
       }
     ],
-    "wikiFix": "Put the faction changes as receipt lines under the turn-in step, with amounts."
+    "wikiFix": "Link the library scroll and the random mage spell reward by name in the reward line, and state that scrap metal and Blackbox Fragment are for other quests."
   },
-  "reviewedAt": "2026-12-05",
+  "reason": "prose",
+  "reviewedAt": "2026-12-22",
   "rulesHash": "7be56a0de4dc",
   "signals": [
-    "unaccountedItems"
+    "unaccountedItems",
+    "pageChanged"
   ],
   "validation": {
     "ok": true,
     "unmatched": [],
-    "unresolved": [
-      "item \"a random mage spell\": not in our data"
-    ]
+    "unresolved": []
   },
-  "verdict": "agrees"
+  "verdict": "override",
+  "wikiFix": "Link the library scroll and the random mage spell reward by name in the reward line, and state that scrap metal and Blackbox Fragment are for other quests."
 }

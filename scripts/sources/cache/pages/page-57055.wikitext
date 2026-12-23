@@ -86,7 +86,7 @@ These patch notes are from the Official EverQuest Legends discord, posted on May
 * Removed the ability to [[treeform]] in areas without trees.
 * [[Iksar]] and [[Troll]] Illusions will now give 1 point of HP regen.
 * [[Call of Flame]] will now properly damage the target.
-* [[Mantle of the Song Weaver]] clicky effect should now properly boost stats.
+* [[Mantle of the Songweaver|Mantle of the Song Weaver]] clicky effect should now properly boost stats.
 * [[Ethereal Cleansing]] will now act like most other heals, and attempt to heal a friendly target, or yourself, unless you have 'Implied Healing' turned on in options, in which case it will heal your targets target, if your target is an enemy.
 
 === UI ===

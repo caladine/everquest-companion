@@ -1,184 +1,37 @@
 {
   "by": "ai",
+  "minor": [
+    "a hail to a known NPC: a step the rules lack: talk Dorian G`Wyn (\"Tell Dorian G`Wyn \"two things\"\")",
+    "a hail to a known NPC: a step the rules lack: talk Ty`Klerr (\"Tell Ty`Klerr \"Dorian\"\")",
+    "a hail to a known NPC: a step the rules lack: talk Ty`Klerr (\"Tell Ty`Klerr \"ready\"\")"
+  ],
   "models": [
     "haiku",
     "sonnet"
   ],
-  "note": "The Summary checklist squeezes three Ty`Klerr phrases and two Dorian phrases into one line each; the walkthrough has them as separate says (Dorian sent me, ready, report; assist, two things). The parser kept only the first phrase of each. Bile and Imp Blood loot order differs between checklist and walkthrough; it makes no difference.",
+  "note": "Summary lines 'Tell Dorian G`Wyn \"assist\" and \"two things\"' and 'Tell Ty`Klerr \"Dorian\", \"ready\", and \"report\"' pack several say lines into one bullet; the parser kept one say each. The walkthrough confirms each is its own say, with the Encoded Missive received on 'report'. Hand-ins stay combined as the Summary states them.",
   "override": {
-    "steps": [
-      {
-        "id": "bfe44375",
-        "kind": "get",
-        "needs": [
-          {
-            "item": "Defiled Fish Scales"
-          }
-        ],
-        "order": 0,
-        "text": "Obtain Defiled Fish Scales from the quest Something Fishy."
-      },
-      {
-        "gives": [
-          {
-            "item": "Defiled Fish Scales"
-          }
-        ],
-        "id": "2448a3fb",
-        "kind": "give",
-        "npc": "Dorian G`Wyn",
-        "order": 1,
-        "text": "Give Defiled Fish Scales to Dorian G`Wyn in Lake Nerius.",
-        "zone": "Lake Nerius"
-      },
+    "stepFacts": [
       {
         "id": "d4001ed3",
-        "kind": "kill",
-        "npc": "a fire imp",
-        "order": 2,
-        "receives": [
-          "Imp Blood"
-        ],
-        "text": "Loot Imp Blood from a a fire imp in Lavastorm Mountains ( or an imp protector in Nagafen's Lair. )",
-        "zone": "Lavastorm Mountains"
-      },
-      {
-        "id": "942b9c3d",
-        "kind": "kill",
-        "npc": "a fire drake",
-        "order": 3,
-        "receives": [
-          "Putrid Bile"
-        ],
-        "text": "Loot Putrid Bile from a a fire drake in Lavastorm Mountains.",
-        "zone": "Lavastorm Mountains"
-      },
-      {
-        "gives": [
-          {
-            "item": "Putrid Bile"
-          },
-          {
-            "item": "Imp Blood"
-          }
-        ],
-        "id": "95a310a4",
-        "kind": "give",
-        "npc": "Dorian G`Wyn",
-        "order": 4,
-        "text": "Return to Dorian G`Wyn and give them Putrid Bile and Imp Blood",
-        "zone": "Lake Nerius"
-      },
-      {
-        "id": "d8d59a23",
-        "kind": "talk",
-        "npc": "Dorian G`Wyn",
-        "order": 5,
-        "say": "assist",
-        "text": "Tell Dorian G`Wyn \"assist\" and \"two things\"",
-        "zone": "Lake Nerius"
-      },
-      {
-        "id": "81439114",
-        "kind": "talk",
-        "npc": "Dorian G`Wyn",
-        "order": 6,
-        "say": "two things",
-        "text": "Say two things to Dorian G`Wyn",
-        "zone": "Lake Nerius"
+        "note": "or an imp protector in Nagafen's Lair"
       },
       {
         "id": "f6bfeb21",
-        "kind": "loot",
-        "order": 7,
-        "receives": [
-          "Dusty Scroll Case"
-        ],
-        "text": "Pick up Dusty Scroll Case in West Freeport at location -119, 35, -6",
-        "zone": "West Freeport"
-      },
-      {
-        "id": "3a0aa1f5",
-        "kind": "talk",
-        "npc": "Ty`Klerr",
-        "order": 8,
-        "say": "Dorian sent me",
-        "text": "Say Dorian sent me to Ty`Klerr",
-        "zone": "Neriak - Foreign Quarter"
-      },
-      {
-        "id": "3b88cad6",
-        "kind": "talk",
-        "npc": "Ty`Klerr",
-        "order": 9,
-        "say": "ready",
-        "text": "Say ready to Ty`Klerr",
-        "zone": "Neriak - Foreign Quarter"
+        "note": "on a table near location -119, 35, -6, up on the wall south of Boomba the Big"
       },
       {
         "id": "66484cc1",
-        "kind": "talk",
-        "npc": "Ty`Klerr",
-        "order": 10,
-        "receives": [
-          "Encoded Missive"
-        ],
-        "say": "report",
-        "text": "Tell Ty`Klerr in Neriak - Foreign Quarter \"Dorian\", \"ready\", and \"report\" to receive Encoded Missive",
-        "zone": "Neriak - Foreign Quarter"
-      },
-      {
-        "gives": [
-          {
-            "item": "Dusty Scroll Case"
-          },
-          {
-            "item": "Encoded Missive"
-          }
-        ],
-        "id": "5e3cc9ca",
-        "kind": "give",
-        "npc": "Dorian G`Wyn",
-        "order": 11,
-        "text": "Return to Lake Nerius and give Dorian G`Wyn both Dusty Scroll Case and Encoded Missive",
-        "zone": "Lake Nerius"
+        "say": "report"
       },
       {
         "id": "60a126d2",
-        "kind": "get",
-        "needs": [
-          {
-            "item": "Fetid Lake Muck"
-          }
-        ],
-        "order": 12,
-        "text": "Fish for a Fetid Lake Muck in Lake Nerius",
-        "zone": "Lake Nerius"
-      },
-      {
-        "factions": [
-          {
-            "amount": 25,
-            "faction": "Nerius Trade Association",
-            "up": true
-          }
-        ],
-        "gives": [
-          {
-            "item": "Fetid Lake Muck"
-          }
-        ],
-        "id": "34e94edd",
-        "kind": "give",
-        "npc": "Dorian G`Wyn",
-        "order": 13,
-        "text": "Give the Fetid Lake Muck to Dorian G`Wyn",
-        "zone": "Lake Nerius"
+        "note": "You are required to fish up the Fetid Lake Muck while the step is currently active even if you have some already."
       }
     ]
   },
   "page": "Alchemical Solution",
-  "pageRev": 200300,
+  "pageRev": 220019,
   "pageid": 72708,
   "reading": {
     "factionGates": [],
@@ -203,17 +56,28 @@
       }
     ],
     "page": "Alchemical Solution",
-    "pageRev": 200300,
+    "pageRev": 220019,
     "prereqQuests": [
       "Something Fishy"
     ],
     "problems": [
-      "Imp Blood can also come from an imp protector in Nagafen's Lair or Kindle in Solusek's Eye, or from Imp Blood already in the bank; the step names only the fire imp.",
-      "The walkthrough says 'Travel to Neriak'; the checklist names Neriak - Foreign Quarter, which is used here.",
-      "Dorian G`Wyn's zone is not stated; Lake Nerius (the start) is used.",
-      "The West Freeport location text has a broken link: '[{Boomba the Big]]'."
+      "Ty`Klerr is written with a backtick in the Summary but an apostrophe (Ty'Klerr) in the walkthrough dialogue.",
+      "The Summary says to tell Ty`Klerr 'Dorian'; the walkthrough says to say 'Dorian sent me'. Both are kept as separate notes of wording, only the Summary words are steps.",
+      "The Summary says 'Return to Dorian G`Wyn and give them Putrid Bile and Imp Blood' with no zone; the walkthrough gives no zone for those hand-ins either.",
+      "The Imp Blood step can also be completed with an already looted Imp Blood from the bank, or from Kindle in Solusek's Eye; the page does not say whether that replaces the kill.",
+      "Ty`Klerr's zone is 'Neriak - Foreign Quarter' in the Summary and 'Neriak' in the walkthrough."
     ],
     "steps": [
+      {
+        "kind": "get",
+        "needs": [
+          {
+            "item": "Defiled Fish Scales"
+          }
+        ],
+        "part": "Summary",
+        "text": "Obtain Defiled Fish Scales from the quest Something Fishy"
+      },
       {
         "gives": [
           {
@@ -222,110 +86,127 @@
         ],
         "kind": "give",
         "npc": "Dorian G`Wyn",
-        "part": "Walkthrough",
-        "text": "Hand Dorian G`Wyn the Defiled Fish Scales from Something Fishy",
+        "part": "Summary",
+        "text": "Give Defiled Fish Scales to Dorian G`Wyn in Lake Nerius",
         "zone": "Lake Nerius"
       },
       {
         "kind": "kill",
-        "npc": "a fire imp",
-        "part": "Walkthrough",
+        "npc": "a fire drake",
+        "part": "Summary",
         "receives": [
-          "Imp Blood"
+          "Putrid Bile"
         ],
-        "text": "Loot Imp Blood from a fire imp",
+        "text": "Loot Putrid Bile from a fire drake in Lavastorm Mountains",
         "zone": "Lavastorm Mountains"
       },
       {
         "kind": "kill",
-        "npc": "a fire drake",
-        "part": "Walkthrough",
+        "note": "or an imp protector in Nagafen's Lair",
+        "npc": "a fire imp",
+        "part": "Summary",
         "receives": [
-          "Putrid Bile"
+          "Imp Blood"
         ],
-        "text": "Loot Putrid Bile from a fire drake",
+        "text": "Loot Imp Blood from a fire imp in Lavastorm Mountains",
         "zone": "Lavastorm Mountains"
       },
       {
         "gives": [
           {
             "item": "Putrid Bile"
-          },
+          }
+        ],
+        "kind": "give",
+        "npc": "Dorian G`Wyn",
+        "part": "Summary",
+        "text": "Give Putrid Bile to Dorian G`Wyn"
+      },
+      {
+        "gives": [
           {
             "item": "Imp Blood"
           }
         ],
         "kind": "give",
         "npc": "Dorian G`Wyn",
-        "part": "Walkthrough",
-        "text": "Deliver Putrid Bile and Imp Blood to Dorian G`Wyn",
-        "zone": "Lake Nerius"
+        "part": "Summary",
+        "text": "Give Imp Blood to Dorian G`Wyn"
       },
       {
         "kind": "talk",
         "npc": "Dorian G`Wyn",
-        "part": "Walkthrough",
+        "part": "Summary",
         "say": "assist",
-        "text": "Say assist to Dorian G`Wyn",
-        "zone": "Lake Nerius"
+        "text": "Tell Dorian G`Wyn \"assist\""
       },
       {
         "kind": "talk",
         "npc": "Dorian G`Wyn",
-        "part": "Walkthrough",
+        "part": "Summary",
         "say": "two things",
-        "text": "Say two things to Dorian G`Wyn",
-        "zone": "Lake Nerius"
+        "text": "Tell Dorian G`Wyn \"two things\""
       },
       {
         "kind": "loot",
-        "part": "Walkthrough",
+        "note": "on a table near location -119, 35, -6, up on the wall south of Boomba the Big",
+        "part": "Summary",
         "receives": [
           "Dusty Scroll Case"
         ],
-        "text": "Pick up Dusty Scroll Case near -119, 35, -6",
+        "text": "Pick up Dusty Scroll Case in West Freeport",
         "zone": "West Freeport"
       },
       {
         "kind": "talk",
+        "note": "near location -392, -228, 3",
         "npc": "Ty`Klerr",
-        "part": "Walkthrough",
-        "say": "Dorian sent me",
-        "text": "Say Dorian sent me to Ty`Klerr",
+        "part": "Summary",
+        "say": "Dorian",
+        "text": "Tell Ty`Klerr \"Dorian\"",
         "zone": "Neriak - Foreign Quarter"
       },
       {
         "kind": "talk",
         "npc": "Ty`Klerr",
-        "part": "Walkthrough",
+        "part": "Summary",
         "say": "ready",
-        "text": "Say ready to Ty`Klerr",
+        "text": "Tell Ty`Klerr \"ready\"",
         "zone": "Neriak - Foreign Quarter"
       },
       {
         "kind": "talk",
         "npc": "Ty`Klerr",
-        "part": "Walkthrough",
+        "part": "Summary",
         "receives": [
           "Encoded Missive"
         ],
         "say": "report",
-        "text": "Say report to Ty`Klerr for the Encoded Missive",
+        "text": "Tell Ty`Klerr \"report\"",
         "zone": "Neriak - Foreign Quarter"
       },
       {
         "gives": [
           {
             "item": "Dusty Scroll Case"
-          },
+          }
+        ],
+        "kind": "give",
+        "npc": "Dorian G`Wyn",
+        "part": "Summary",
+        "text": "Give Dusty Scroll Case to Dorian G`Wyn",
+        "zone": "Lake Nerius"
+      },
+      {
+        "gives": [
           {
             "item": "Encoded Missive"
           }
         ],
         "kind": "give",
         "npc": "Dorian G`Wyn",
-        "part": "Walkthrough",
-        "text": "Hand Dusty Scroll Case and Encoded Missive to Dorian G`Wyn",
+        "part": "Summary",
+        "text": "Give Encoded Missive to Dorian G`Wyn",
         "zone": "Lake Nerius"
       },
       {
@@ -335,8 +216,9 @@
             "item": "Fetid Lake Muck"
           }
         ],
-        "part": "Walkthrough",
-        "text": "Fish up a Fetid Lake Muck from shore",
+        "note": "You are required to fish up the Fetid Lake Muck while the step is currently active even if you have some already.",
+        "part": "Summary",
+        "text": "Fish for a Fetid Lake Muck in Lake Nerius",
         "zone": "Lake Nerius"
       },
       {
@@ -354,25 +236,26 @@
         ],
         "kind": "give",
         "npc": "Dorian G`Wyn",
-        "part": "Walkthrough",
-        "text": "Hand Fetid Lake Muck to Dorian G`Wyn",
-        "zone": "Lake Nerius"
+        "part": "Summary",
+        "text": "Give the Fetid Lake Muck to Dorian G`Wyn"
       }
     ],
-    "wikiFix": "Fix the broken link [{Boomba the Big]] in the West Freeport step, and name Neriak - Foreign Quarter in the Ty`Klerr steps as the checklist does."
+    "wikiFix": "Write each hand-in as its own Summary line (Give Putrid Bile to Dorian G`Wyn; Give Imp Blood to Dorian G`Wyn) and use one spelling of Ty`Klerr with the zone on every line."
   },
-  "reason": "format",
-  "reviewedAt": "2026-12-05",
+  "reason": "prose",
+  "reviewedAt": "2026-12-22",
   "ruled": [
-    "steps: step \"Tell Ty`Klerr in Neriak - Foreign Quarter \"Dorian\"\": say report against the rules' Dorian",
-    "steps: the steps both sides have stand in a different order"
+    "steps: step \"Tell Ty`Klerr in Neriak - Foreign Quarter \"Dorian\"\": say report against the rules' Dorian"
   ],
   "rulesHash": "d4b0f13db229",
+  "signals": [
+    "pageChanged"
+  ],
   "validation": {
     "ok": true,
     "unmatched": [],
     "unresolved": []
   },
   "verdict": "override",
-  "wikiFix": "Split the checklist lines: one Say line each for 'assist' and 'two things' to [[Dorian G`Wyn]], and for 'Dorian sent me', 'ready' and 'report' to [[Ty`Klerr]]. Fix the broken link [{Boomba the Big]] in the West Freeport line."
+  "wikiFix": "Split the packed Summary bullets into one line per say (Tell Dorian G`Wyn \"assist\"; Tell Dorian G`Wyn \"two things\"; Tell Ty`Klerr \"Dorian\"; \"ready\"; \"report\" to receive Encoded Missive). Use one spelling of Ty`Klerr (the walkthrough says Ty'Klerr) and one zone (Neriak vs Neriak - Foreign Quarter)."
 }

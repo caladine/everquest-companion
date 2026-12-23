@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-21T22:21:55.644Z",
+  "scrapedAt": "2026-12-22T23:06:01.249Z",
   "quests": [
     {
       "className": "Bard",
@@ -2259,7 +2259,7 @@
       "giver": "Thalik Silenthand",
       "rune": "Wind Rune Jaka",
       "reward": "Thornstinger",
-      "rewardStats": "MAGIC ITEM, Lore Equipped, No Trade\nSlot: PRIMARY SECONDARY\nSkill: Piercing Atk Delay: 19\nDMG: 12\nBACKSTAB: 12\nSTR: +5 DEX: +5 AGI: +5 HP: +50\nEffect: Rampage (Combat, Casting Time: Instant) at Level 45\nWT: 2.0 Size: SMALL\nClass: ROG\nRace: ALL\nDMG Bonus: 11 @ lvl 55",
+      "rewardStats": "MAGIC ITEM, Lore Equipped, No Trade\nSlot: PRIMARY SECONDARY\nSkill: 1H Piercing Atk Delay: 19\nDMG: 12\nSTR: +5 DEX: +5 AGI: +5 HP: +50\nEffect: Rampage (Combat, Casting Time: Instant) at Level 45\nWT: 2.0 Size: SMALL\nClass: ROG\nRace: ALL\nDMG Bonus: 11 @ lvl 55",
       "rewardPage": "Thornstinger",
       "items": [
         {
@@ -2270,7 +2270,7 @@
           "where": "Island 6",
           "count": 1,
           "page": "Bixie Stinger (Bixie God's Stinger)",
-          "stats": "Were you looking for Bixie Stinger?\nBixie Stinger (Bixie God's Stinger)\nLore Equipped, Attunable, Quest, Placeable\nSlot: Primary Secondary\nSkill: Piercing Atk Delay: 22\nDMG: 7\nBACKSTAB: 7\nEffect: Weak Poison (Combat) at Level 46\nSize: MEDIUM WT: 2.0\nClass: ROG\nRace: ALL\nDMG Bonus: 13 @ lvl 55\nItem Lore : Bixie God's Stinger\nMerchant resale value: absolutely nothing"
+          "stats": "Were you looking for Bixie Stinger?\nBixie Stinger (Bixie God's Stinger)\nLore Equipped, Attunable, Quest, Placeable\nSlot: Primary Secondary\nSkill: 1H Piercing Atk Delay: 22\nDMG: 7\nEffect: Weak Poison (Combat) at Level 46\nSize: MEDIUM WT: 2.0\nClass: ROG\nRace: ALL\nDMG Bonus: 13 @ lvl 55\nItem Lore : Bixie God's Stinger\nMerchant resale value: absolutely nothing"
         },
         {
           "name": "Bloodsky Sapphire",
@@ -2691,7 +2691,7 @@
       "giver": "Medicine Man Veetra",
       "rune": "Wind Rune Geza",
       "reward": "Garduk",
-      "rewardStats": "Lore Equipped, No Trade, Placeable\nSlot: PRIMARY\nSkill: Piercing Atk Delay: 40\nDMG: 23\nWIS: +15 MANA: +75\nEffect: Tagar's Insects (Combat, Casting Time: Instant)\nWT: 6.0 Size: LARGE\nClass: SHM\nRace: ALL\nDMG Bonus: 24 @ lvl 55",
+      "rewardStats": "Lore Equipped, No Trade, Placeable\nSlot: PRIMARY\nSkill: 1H Piercing Atk Delay: 40\nDMG: 23\nWIS: +15 MANA: +75\nEffect: Tagar's Insects (Combat, Casting Time: Instant)\nWT: 6.0 Size: LARGE\nClass: SHM\nRace: ALL\nDMG Bonus: 24 @ lvl 55",
       "rewardPage": "Garduk",
       "items": [
         {

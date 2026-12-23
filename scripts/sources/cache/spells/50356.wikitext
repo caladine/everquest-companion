@@ -31,12 +31,9 @@
 
 | where_to_obtain = 
 
-* This spell can be obtained via quest: [[Rungupp (Quest)]].
-
-| where_to_obtain = 
-
 <ul>
 <li>[[Magician#Spell Vendors|Magician Spell Vendors]]</li>
+<li>This spell can be obtained via quest: [[Rungupp (Quest)]].</li>
 </ul>
 
 }}

@@ -10,7 +10,7 @@
 
 | slots = 
 
-{{SpellSlotRow | 1 | Summon Pet: SumAirR14 }}
+{{SpellSlotRow | 1 | Summon Pet: Level 49 [[Greater Vocaration: Air Summon|Air Elemental]] }}
 
 | skill = [[Skill Conjuration | Conjuration]]
 

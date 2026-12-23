@@ -35,7 +35,7 @@ This page needs a major overhaul, so [[Equipment By Class]] is recommended.
 ;[[:Category:2H Blunt|2H Blunt]]
 ;[[:Category:1H Slashing|1H Slashing]]
 ;[[:Category:2H Slashing|2H Slashing]]
-;[[:Category:Piercing|Piercing]]
+;[[:Category:1H Piercing|1H Piercing]]
 ;[[:Category:2H Piercing|2H Piercing]]
 ;[[:Category:Archery|Archery (Bows)]]
 ;[[:Category:Throwing|Throwing]]

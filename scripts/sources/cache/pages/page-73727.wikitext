@@ -113,3 +113,4 @@ Zone Loc to [[Lake of Ill Omen]] is (1291, 3516)
 {{Special:DynamicZoneList/Tomar's Terrorfields}}
 
 [[Category:Zones]]
+<noinclude>[[Category:EoZ]]</noinclude>

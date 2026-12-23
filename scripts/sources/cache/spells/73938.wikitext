@@ -14,7 +14,7 @@
 
 | slots =
 
-{{SpellSlotRowSmart | 1 | {{:Gallenite's Ruby Bracelet}} | simple = {{#ifeq:{{{Table|0}}}|0|0|1}} }}
+{{SpellSlotRowSmart | 1 | {{:Summoned: Gallenite's Ruby Bracelet}} | simple = {{#ifeq:{{{Table|0}}}|0|0|1}} }}
 
 | skill = [[Skill Conjuration | Conjuration]]
 

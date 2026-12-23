@@ -34,6 +34,7 @@ Usage tips: this spell is often considered garbage but is a good time saver when
 | where_to_obtain = 
 
 * Kunark Level 50+ Mob Drop
+* Plane of Sky Level 50+ Mob Drop
 [[Old Sebilis]]
 * [[Trakanon]]
 

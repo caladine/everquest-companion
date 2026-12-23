@@ -5,10 +5,10 @@
     "title": "EQ Legends Tradeskill Guide",
     "author": "Zakarsis Moonstalker - Iksar Monk / Druid / Enchanter",
     "server": "Neriak",
-    "version": "1.8 (wip)",
-    "lastUpdate": "11/19/26",
+    "version": "1.9",
+    "lastUpdate": "12/21/26",
     "sourceUrl": "https://docs.google.com/spreadsheets/d/e/2PACX-1vTNj3GiLZ4nXBfLkGEB2iGkJy_WV4Mfkth5nwyg3pSfjJEiEreIsspJhIcSZAIS5hbSDwZbawzk4jEz/pubhtml",
-    "pulledAt": "2026-11-28T23:30:24.256Z",
+    "pulledAt": "2026-12-22T23:11:53.746Z",
     "overview": [
       {
         "heading": "Notes",
@@ -62,7 +62,7 @@
             "item": "Distillate of Replenishment IX",
             "materials": [
               { "name": "Comfrey" },
-              { "name": "Deepwater Ink", "note": "Only drops from seahorses in kedge keep" },
+              { "name": "Deepwater Ink", "note": "Drops from seahorses and mermaids in kedge" },
               { "name": "Clivers" },
               { "name": "Small Vial", "qty": 5 }
             ]
@@ -74,6 +74,7 @@
           { "col": "I", "cells": ["Item", "Trivial", "Effect"] },
           { "col": "I", "cells": ["Potion of the Swamp", "170", "Innothule Port"] },
           { "col": "I", "cells": ["Potion of the Frost", "170", "Everfrost Port"] },
+          { "col": "I", "cells": ["Potion of the Bone Field", "170", "Field of Bone Port"] },
           { "col": "I", "cells": ["Potion of Unlife Awareness", "42", "IVU"] },
           { "col": "I", "cells": ["Adrenaline Tap", "170", "40% haste for 20min"] },
           { "col": "I", "cells": ["Kilva's Skin of Flame", "136", "Damage shield equal to half of your level"] },
@@ -919,7 +920,7 @@
     "server": "Halas",
     "credit": "Created by Myztikal on Halas!",
     "sourceUrl": "https://drive.google.com/file/d/1VcUmqXTclXafiMxQvCr2G5HvtgRc7ew5/view",
-    "pulledAt": "2026-11-28T23:30:24.256Z",
+    "pulledAt": "2026-12-22T23:11:53.746Z",
     "tradeskills": {
       "Alchemy": {
         "recipes": [

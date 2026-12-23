@@ -1,4 +1,4 @@
-{{Classic Era}}
+{{Kunark Era}}
 <div style="display: flex;">
   <div style="flex: 1;">
     <ul>
@@ -67,7 +67,7 @@
 * [[Skill_Taunt|Taunt]]
 
 == Spell List ==
-* [[Water Elemental Attack|<span class='itemeff'>Water Elemental Attack</span>]]
+* [[Water Elemental Strike I|<span class='itemeff'>Water Elemental Strike I</span>]]
 
 == Focus Items ==
 * [[Staff of Elemental Mastery: Water]]
