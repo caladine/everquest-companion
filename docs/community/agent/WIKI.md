@@ -179,6 +179,15 @@ people download. Constants: `src/shared/wikiKey.ts`. Audit: `../audits/2026-12-2
   never read as "no such page": a `catch` around a wiki call must throw a `WikiKeyError` on.
 - `wiki-delta.sh` checks first (`scripts/community/wiki-key-check.mts`, no request): past the deadline
   with no key it stops before any work.
+- **Signed requests, the other way in (not built).** The wiki's creator pointed the owner to it on
+  2026-12-23 (`API_Documentation`, "Signed app requests", revision 222650): a player app makes its own
+  P-256 key on each PC, the player types a username, and each read is signed in an `X-EQL-Device` header.
+  No wiki account and no key to paste. Admins see app, username and IP address for 24 hours, and players
+  must be told so first. The owner kept the API key ("we'll be fine with the api key stuff"). Look here
+  first if players find making a key too much. One request carries one of the two, never both.
+- **Signed-in sessions keep working** after the deadline, says the same page, which also names Bot
+  passwords (`action=login`) as a way to sign in. So loot reports and Publish should not need a key; the
+  wiki has not said so in those words.
 
 ## Rules for us
 
