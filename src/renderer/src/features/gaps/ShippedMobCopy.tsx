@@ -34,8 +34,8 @@ function leadWords(m: ShippedMob): string {
   if (!m.held) return `The wiki has a page by this title (as of ${m.day}), but the app holds no copy of its fields. Look at the page before you add any of these.`
   const names = m.copy.lacks.map((p) => p.field).join(', ')
   return names === ''
-    ? `The app's copy of this page, from ${m.day}, shows no list line to add from your log.`
-    : `The app's copy of this page, from ${m.day}, lacks lines in: ${names}. Only those are on your clipboard, not the whole page. Look at the page first: someone may have filled it since.`
+    ? `The app's copy of this page, from ${m.day}, shows nothing to add from your log.`
+    : `The app's copy of this page, from ${m.day}, lacks: ${names}. Only those are on your clipboard, not the whole page. Look at the page first: someone may have filled it since.`
 }
 
 const OWN_WORDS = "is the page's own words, so the app never writes it."

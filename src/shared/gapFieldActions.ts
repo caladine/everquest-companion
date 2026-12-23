@@ -31,6 +31,21 @@ const FIELD_ACTION: Partial<Record<GapDomain, (row: GapRow) => GapAction>> = {
   figure: (row) => ({ kind: 'checkWiki', label: 'Spell page', why: row.figureFix === undefined ? '' : spellFigureWhy(row.figureFix), href: wikiPageUrl(row.page ?? row.name) })
 }
 
+/** An NPC page's spawn point and level, from the player's /loc and /con (gapLocUpdates.ts, gapLevelUpdates.ts). */
+function npcPageAction(row: GapRow): GapAction | undefined {
+  // An NPC page with no spawn point, and the log's /loc beside it (gapLocUpdates.ts).
+  if (row.locUpdate !== undefined && row.levelUpdate !== undefined) {
+    return { kind: 'addToWiki', label: row.levelUpdate.stated === undefined ? 'Add location and level to page' : 'Add location, check level', why: `${locUpdateWhy(row.locUpdate)} ${levelAlsoWhy(row.levelUpdate)}`, href: wikiEditUrl(row.locUpdate.page) }
+  }
+  if (row.locUpdate !== undefined) return { kind: 'addToWiki', label: 'Add location to page', why: locUpdateWhy(row.locUpdate) + lookForText(row), href: wikiEditUrl(row.locUpdate.page) }
+  // An NPC page with no level, and the player's /con of it (gapLevelUpdates.ts).
+  if (row.levelUpdate?.stated !== undefined) return { kind: 'checkWiki', label: 'Check level on page', why: levelUpdateWhy(row.levelUpdate, row), href: wikiEditUrl(row.levelUpdate.page) }
+  if (row.levelUpdate !== undefined) return { kind: 'addToWiki', label: 'Add level to page', why: levelUpdateWhy(row.levelUpdate, row), href: wikiEditUrl(row.levelUpdate.page) }
+  // Nothing to paste yet: what to gather in game (gapLevelUpdates.ts).
+  if (row.lookHint !== undefined) return { kind: 'checkWiki', label: 'Needs a look', why: lookHintWhy(row.lookHint, row.name) }
+  return undefined
+}
+
 /** The row's one chip when it is one field of a mob page; undefined otherwise. */
 export function fieldAction(row: GapRow): GapAction | undefined {
   if (row.questGaps !== undefined) return questGiverAction(row)
@@ -39,15 +54,8 @@ export function fieldAction(row: GapRow): GapAction | undefined {
   // A captured item window the page states otherwise (itemWindowDiff.ts): the page, to bring up to date.
   if (row.windowUpdate !== undefined) return { kind: 'checkWiki', label: 'Update item page', why: `Your game's item window differs from the wiki page: ${windowDiffLine(row.windowUpdate.diffs)}.`, href: wikiEditUrl(row.windowUpdate.page) }
   if (row.recipeUpdate !== undefined) return { kind: 'addToWiki', label: 'Add recipe to item page', why: recipeWhy(row.name), href: wikiEditUrl(row.recipeUpdate.page) }
-  // An NPC page with no spawn point, and the log's /loc beside it (gapLocUpdates.ts).
-  if (row.locUpdate !== undefined && row.levelUpdate !== undefined) {
-    return { kind: 'addToWiki', label: 'Add location and level to page', why: `${locUpdateWhy(row.locUpdate)} ${levelAlsoWhy(row.levelUpdate)}`, href: wikiEditUrl(row.locUpdate.page) }
-  }
-  if (row.locUpdate !== undefined) return { kind: 'addToWiki', label: 'Add location to page', why: locUpdateWhy(row.locUpdate) + lookForText(row), href: wikiEditUrl(row.locUpdate.page) }
-  // An NPC page with no level, and the player's /con of it (gapLevelUpdates.ts).
-  if (row.levelUpdate !== undefined) return { kind: 'addToWiki', label: 'Add level to page', why: levelUpdateWhy(row.levelUpdate, row), href: wikiEditUrl(row.levelUpdate.page) }
-  // Nothing to paste yet: what to gather in game (gapLevelUpdates.ts).
-  if (row.lookHint !== undefined) return { kind: 'checkWiki', label: 'Needs a look', why: lookHintWhy(row.lookHint, row.name) }
+  const npc = npcPageAction(row)
+  if (npc !== undefined) return npc
   if (row.dropsFromUpdate !== undefined) return dropsFromAction(row, row.dropsFromUpdate)
   return FIELD_ACTION[row.domain]?.(row)
 }

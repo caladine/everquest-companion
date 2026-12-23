@@ -34,6 +34,11 @@ const DENOMS: [&str; 4] = ["platinum", "gold", "silver", "copper"];
 
 type Coins = [i64; 4];
 
+/// `platinum` and its three kin alone, as a parcel names a sale's money: never an item.
+pub fn is_coin(name: &str) -> bool {
+    DENOMS.contains(&name)
+}
+
 /// `You receive 3 platinum, 5 gold and 8 copper from the corpse.` → `[3, 5, 0, 8]`.
 pub fn corpse_coins(text: &str) -> Option<Coins> {
     let clause = text

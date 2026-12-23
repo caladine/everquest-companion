@@ -1,11 +1,15 @@
 // shared/gapPageMerge.ts — Copy on a Mobs or Merchants row, when the wiki already has the page
 // (owner, 2026-11-10: "click copy ... give me the updated full wiki to just copy/paste into place";
 // "I don't want to be doing surgery on the page if I don't have to"). The live page is kept word
-// for word; only a template field that is EMPTY on it takes the draft's value. A field the page
+// for word; only a template field that is EMPTY on it, or holds only a `?`, takes the draft's value. A
+// one-line field that states something else is the player's call, field by field (`use`; owner, 2026-12-23:
+// "if we have new verifiable data that contradicts the wiki even an empty field may need an update"):
+// one player's log can be partial, so it is never replaced unasked. A field the page
 // already fills, and `description` (the page's own words) always, are left alone and handed back
 // as "paste by hand" sections, so the player sees why. Nothing outside the template (the era tag,
 // the categories, free text) is touched. Pure, so the rule is tested apart from the wiki.
 
+import { levelOffer } from './gapLevels'
 import type { KeyMiss } from './gapShipped'
 
 /** A mob's live page on a Copy click (main/mobLookup.ts `readMobPage`): its text to fill, no page, the wiki out of
@@ -19,8 +23,31 @@ export interface PageMerge {
   /** The fields the draft filled, in the page's order. */
   filled: string[]
   /** Draft fields with content the page did not take, each with the draft's value and the reason. */
-  leftover: { field: string; value: string; why: LeftoverWhy }[]
+  leftover: PageLeftover[]
+  /** One-line fields that state something else than the draft, the page's value beside it; `used` when the player took the draft's. */
+  differs: PageDiffer[]
+  /** The names of the `differs` fields that took the draft's value. */
+  used: string[]
 }
+
+export interface PageDiffer {
+  field: string
+  /** What the field would hold. */
+  value: string
+  page: string
+  used: boolean
+  /** A level: the player's own cons, when the offer is the page's range widened by them (gapLevels.ts). */
+  mine?: string
+}
+
+export interface PageLeftover {
+  field: string
+  value: string
+  why: LeftoverWhy
+}
+
+/** A field nobody has filled: nothing, or only question marks (`| level = ?`). */
+export const isUnfilled = (value: string): boolean => /^\?*$/.test(value.trim())
 
 export type LeftoverWhy = 'has content' | 'no field' | 'own words'
 
@@ -83,17 +110,35 @@ export function templateFieldSpans(text: string): FieldSpan[] {
   return spans
 }
 
+/** Fields where the player's value stands beside the page's, not against it: another spawn point, another zone. */
+const ADDS_UP = new Set(['location', 'zone'])
+
+/** A filled one-line field against the draft's: what to offer, `fits` when the page already covers it, undefined when it is no plain choice. */
+function differOf(field: string, page: string, mine: string, name: string): Omit<PageDiffer, 'used'> | 'fits' | undefined {
+  if (ADDS_UP.has(field.toLowerCase()) || mine.includes('\n') || page.includes('\n')) return undefined
+  if (field.toLowerCase() !== 'level') return { field, page, value: mine }
+  const level = levelOffer(page, mine, name)
+  if (level === undefined) return undefined
+  if (level.offer === undefined) return 'fits'
+  return { field, page, value: level.offer, ...(level.offer === mine ? {} : { mine }) }
+}
+
 /**
  * The live page with the draft's values in its EMPTY fields, the rest of it as it was. `filled`
  * names the fields taken; `leftover` the draft's other content, with why: the page has content
  * there (`has content`), the page has no such field (`no field`), or it is the page's own words
- * (`own words`: description).
+ * (`own words`: description). A one-line field that says something else is in `differs`, and takes the
+ * draft's value only when `use` names it. Publish names none.
  */
-export function mergeMobPage(live: string, draft: string): PageMerge {
+export function mergeMobPage(live: string, draft: string, use: ReadonlySet<string> = new Set()): PageMerge {
   const draftSpans = templateFieldSpans(draft)
   const liveSpans = new Map(templateFieldSpans(live).map((s) => [s.field.toLowerCase(), s]))
   const filled: string[] = []
-  const leftover: PageMerge['leftover'] = []
+  const leftover: PageLeftover[] = []
+  const differs: PageMerge['differs'] = []
+  const used: string[] = []
+  const nameSpan = liveSpans.get('name')
+  const name = nameSpan === undefined ? '' : live.slice(nameSpan.start, nameSpan.end).trim()
   // Replaced from the end, so earlier spans keep their offsets.
   const edits: { start: number; end: number; raw: string }[] = []
   for (const d of draftSpans) {
@@ -110,16 +155,27 @@ export function mergeMobPage(live: string, draft: string): PageMerge {
       continue
     }
     const theirs = live.slice(on.start, on.end).trim()
-    if (theirs === '') {
+    const fill = (as = value): void => void edits.push({ start: on.start, end: on.end, raw: draft.slice(d.start, d.end).replace(value, () => as) })
+    const differ = theirs === value ? 'fits' : differOf(on.field, theirs, value, name)
+    if (isUnfilled(theirs)) {
       filled.push(on.field)
-      edits.push({ start: on.start, end: on.end, raw: draft.slice(d.start, d.end) })
-    } else if (theirs !== value) {
+      fill()
+    } else if (differ === 'fits') {
+      continue
+    } else if (differ !== undefined) {
+      const taken = use.has(on.field)
+      differs.push({ ...differ, used: taken })
+      if (taken) {
+        used.push(on.field)
+        fill(differ.value)
+      }
+    } else {
       leftover.push({ field: d.field, value, why: 'has content' })
     }
   }
   let text = live
   for (const e of edits.sort((a, b) => b.start - a.start)) text = `${text.slice(0, e.start)}${e.raw}${text.slice(e.end)}`
-  return { text, filled, leftover }
+  return { text, filled, leftover, differs, used }
 }
 
 /** The draft's section for a field, as it would be pasted: `| field = ` and its value. */

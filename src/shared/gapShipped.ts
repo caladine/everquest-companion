@@ -6,7 +6,8 @@
 // scraper leaves out what it cannot read (a location in words, on 629 pages; review, 2026-12-23). Pure, so the rule is tested apart from the app.
 
 import { draftDropsLines, foldedTitle, newBlocks, type DropsLine } from './gapDropsFromMerge'
-import { fieldSection, templateFieldSpans } from './gapPageMerge'
+import { levelOffer } from './gapLevels'
+import { fieldSection, isUnfilled, templateFieldSpans } from './gapPageMerge'
 import type { MobEntry } from './mobTypes'
 import type { WikiReadMiss } from './wikiKey'
 
@@ -42,7 +43,7 @@ export interface ShippedPiece {
 }
 
 export interface ShippedMobCopy {
-  /** lines the page's own list did not name */
+  /** lines the page's own list did not name, and one-line fields it held only a `?` for */
   lacks: ShippedPiece[]
   /** fields the page fills otherwise, with what it said */
   stated: (ShippedPiece & { page: string })[]
@@ -96,6 +97,12 @@ function placeList(out: ShippedMobCopy, piece: ShippedPiece, has: readonly strin
   if (lines.length > 0) out.lacks.push({ field: piece.field, value: lines.join('\n'), add: true })
 }
 
+/** A field the page states otherwise; a level it already covers is nothing to say, one it does not is offered as the page would hold it. */
+function placeStated(out: ShippedMobCopy, piece: ShippedPiece, page: string, level: { offer?: string } | undefined): void {
+  if (level !== undefined && level.offer === undefined) return
+  out.stated.push({ ...piece, value: level?.offer ?? piece.value, page })
+}
+
 /** The draft's fields against the page's record: the list lines it did not name, what it states otherwise, and what the data cannot say. */
 export function shippedMobCopy(mob: MobEntry | undefined, draft: string): ShippedMobCopy {
   const out: ShippedMobCopy = { lacks: [], stated: [], unknown: [] }
@@ -110,7 +117,8 @@ export function shippedMobCopy(mob: MobEntry | undefined, draft: string): Shippe
     else {
       const page = one(mob)
       if (page === '') out.unknown.push(piece)
-      else if (bare(page) !== bare(piece.value)) out.stated.push({ ...piece, page })
+      else if (isUnfilled(page)) out.lacks.push(piece) // a `?`: the page was read, and nobody had filled it
+      else if (bare(page) !== bare(piece.value)) placeStated(out, piece, page, key === 'level' ? levelOffer(page, piece.value, mob.name) : undefined)
     }
   }
   return out

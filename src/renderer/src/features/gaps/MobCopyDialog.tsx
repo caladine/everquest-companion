@@ -16,6 +16,7 @@ import { hasMobTemplate } from '@shared/wikiTemplates'
 import { copyText } from '../../lib/clipboard'
 import { noteGapVerdict } from '../../lib/gapVerdicts'
 import { lookupVerdict } from '@shared/gapExistingPage'
+import { DiffersPick } from './DiffersPick'
 import { PasteByHand } from './PasteByHand'
 import { readShipped, type ShippedRead } from './shippedRead'
 import { ShippedMobLead, shippedMobOf, shippedMobText, type ShippedMob } from './ShippedMobCopy'
@@ -58,7 +59,9 @@ type MobCopy = { kind: 'merged'; title: string; merge: PageMerge; at: number } |
 /** When the page was read, as a clock time: a read answers the row's clicks for a while (mobLookup.ts READ_KEEP_MS). */
 const clock = (at: number): string => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
-function copyOf(read: MobRead, title: string, draft: string): MobCopy | undefined {
+const NONE: ReadonlySet<string> = new Set()
+
+function copyOf(read: MobRead, title: string, draft: string, use: ReadonlySet<string>): MobCopy | undefined {
   if (read.state === 'reading') return undefined
   if (read.state === 'shipped') {
     const mob = shippedMobOf(read, title, draft)
@@ -68,7 +71,7 @@ function copyOf(read: MobRead, title: string, draft: string): MobCopy | undefine
   if ('offline' in page) return { kind: 'offline', title, text: draft }
   if (!page.found) return { kind: 'draft', title, text: draft, at: page.at }
   if (!hasMobTemplate(page.wikitext)) return { kind: 'freeText', title: page.title, text: draft }
-  return { kind: 'merged', title: page.title, merge: mergeMobPage(page.wikitext, draft), at: page.at }
+  return { kind: 'merged', title: page.title, merge: mergeMobPage(page.wikitext, draft, use), at: page.at }
 }
 
 /** What goes on the clipboard; undefined when there is nothing to add. */
@@ -83,11 +86,17 @@ const WHY: Record<PageMerge['leftover'][number]['why'], string> = {
   'own words': "is the page's own words, so the app never writes it."
 }
 
+/** What the copied page took from the log, and that the rest is the page's own. */
+function mergedWords(merge: PageMerge): string {
+  const filled = merge.filled.length > 0 ? `Filled because they were empty: ${merge.filled.join(', ')}. ` : 'Nothing on the page was empty where your log has something. '
+  return `${filled}${merge.used.length > 0 ? `Changed to yours: ${merge.used.join(', ')}. ` : ''}Everything else is word for word as the page had it. Paste over the page in Edit page; the wiki's own diff shows what moved.`
+}
+
 function Lead({ copy }: { copy: MobCopy }): JSX.Element {
   if (copy.kind === 'shipped') return <ShippedMobLead mob={copy.mob} />
   if (copy.kind === 'merged') {
     const n = copy.merge.filled.length
-    const m = copy.merge.leftover.length
+    const m = copy.merge.leftover.length + copy.merge.differs.length - copy.merge.used.length
     return (
       <Stack spacing={0.5} sx={{ p: 1, borderRadius: 1, bgcolor: 'rgba(76, 175, 80, 0.14)' }} data-testid="mob-copy-lead">
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -95,8 +104,7 @@ function Lead({ copy }: { copy: MobCopy }): JSX.Element {
           {m > 0 ? `; ${String(m)} ${m === 1 ? 'field is' : 'fields are'} left for you below.` : '.'}
         </Typography>
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          {n > 0 ? `Filled because they were empty: ${copy.merge.filled.join(', ')}. ` : 'Nothing on the page was empty where your log has something. '}
-          Everything else is word for word as the page had it. Paste over the page in Edit page; the wiki&apos;s own diff shows what moved.
+          {mergedWords(copy.merge)}
         </Typography>
       </Stack>
     )
@@ -119,6 +127,9 @@ function Leftover({ merge }: { merge: PageMerge }): JSX.Element | null {
 
 export function MobCopyDialog({ row, read, title, draft, onClose }: { row: GapRow; read: MobRead; title: string; draft: () => string; onClose: () => void }): JSX.Element {
   const [copied, setCopied] = useState(false)
+  // The fields the player took over the wiki's words; each change copies the page again.
+  const [use, setUse] = useState(NONE)
+  const onUse = (field: string, on: boolean): void => setUse((had) => new Set(on ? [...had, field] : [...had].filter((f) => f !== field)))
   // Merged once per answer, not on every render. `draft` is a new closure on every parent render, so
   // it is read through a ref: as a dependency it re-merged each render and the effect below put the
   // whole page back on the clipboard, over a field the player had just copied by hand.
@@ -126,7 +137,7 @@ export function MobCopyDialog({ row, read, title, draft, onClose }: { row: GapRo
   useEffect(() => {
     draftRef.current = draft
   })
-  const copy = useMemo(() => copyOf(read, title, draftRef.current()), [read, title])
+  const copy = useMemo(() => copyOf(read, title, draftRef.current(), use), [read, title, use])
   // The click's promise: the text is on the clipboard as soon as the read answers.
   const text = useMemo(() => (copy === undefined ? undefined : clipboardText(copy)), [copy])
   useEffect(() => {
@@ -146,6 +157,7 @@ export function MobCopyDialog({ row, read, title, draft, onClose }: { row: GapRo
         ) : (
           <Stack spacing={1.5}>
             <Lead copy={copy} />
+            {copy.kind === 'merged' && <DiffersPick differs={copy.merge.differs} onUse={onUse} />}
             {copy.kind === 'merged' && <Leftover merge={copy.merge} />}
             {text !== undefined && (
               <Box component="pre" data-testid="mob-copy-text" sx={{ m: 0, p: 1, maxHeight: '40vh', overflow: 'auto', fontSize: 12, whiteSpace: 'pre-wrap', bgcolor: 'background.default', borderRadius: 1 }}>

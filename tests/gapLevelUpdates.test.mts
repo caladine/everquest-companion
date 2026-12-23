@@ -5,7 +5,8 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { GENERIC_MIN_CONS, npcPageRows } from '../src/shared/gapLevelUpdates'
+import { CONTRADICT_MIN_CONS, GENERIC_MIN_CONS, npcPageRows } from '../src/shared/gapLevelUpdates'
+import { levelOffer } from '../src/shared/gapLevels'
 import { deriveGaps } from '../src/shared/gapDerive'
 import { gapJob } from '../src/shared/gapJob'
 import { updateWhy } from '../src/shared/gapUpdateWhy'
@@ -114,4 +115,39 @@ test('THE DERIVATION JOINS THE LEVEL ROWS INTO MOBS AND MERCHANTS', () => {
   const snap = deriveGaps(engine, { loot: [], kills: {}, cons: [] }, { catalog, groups: {}, aliases: {} })
   assert.deepEqual(snap.rows.map((r) => `${r.domain}|${r.name}|${r.levelUpdate?.page ?? ''}`), ['mob|Bilbis Briar|Bilbis Briar'])
   assert.equal(snap.totals.mob, 1)
+})
+
+test('A STATED LEVEL THE CONS CONTRADICT IS CALLED OUT: A NAMED NPC FROM SEVERAL CONS, A COMMON MOB ONLY IN ITS ONE ZONE AND ONLY WIDENED', () => {
+  const pages = [
+    { page: 'Leveled Larry', name: 'Leveled Larry', zones: ['Rivervale'], level: '30 - 32', loc: [{ ns: 1, ew: 2 }] },
+    { page: 'A bat', name: 'a bat', zones: ['Rivervale'], level: '1-4' },
+    { page: 'A skeleton', name: 'a skeleton', zones: ['Rivervale', 'Befallen'], level: '1-4' },
+    { page: 'Hedged Harry', name: 'Hedged Harry', zones: ['Rivervale'], level: '~30', loc: [{ ns: 1, ew: 2 }] }
+  ] as unknown as MobEntry[]
+  const rows = (...cons: MobCon[]): string[] => npcPageRows([], cons, pages, () => false).flatMap((r) => (r.levelUpdate === undefined ? [] : [`${r.name} ${r.levelUpdate.stated ?? ''} -> ${String(r.levelUpdate.min)}-${String(r.levelUpdate.max)}`]))
+  const n = CONTRADICT_MIN_CONS
+  assert.deepEqual(rows(con('Leveled Larry', 'Rivervale', 12, { n }), con('a bat', 'Rivervale', [3, 7], { n })), ['Leveled Larry 30 - 32 -> 12-12', 'a bat 1-4 -> 3-7'])
+  assert.deepEqual(rows(con('Leveled Larry', 'Rivervale', 12, { n: n - 1 })), [], 'one odd con is not enough')
+  assert.deepEqual(rows(con('Leveled Larry', 'Rivervale', 31, { n }), con('a bat', 'Rivervale', [2, 3], { n })), [], 'inside the range is no contradiction')
+  assert.deepEqual(rows(con('Leveled Larry', 'Rivervale', 33, { n })), [], 'one level off is no row')
+  assert.deepEqual(rows(con('a skeleton', 'Rivervale', 20, { n: 50 })), [], 'a page about several zones is left alone')
+  assert.deepEqual(rows(con('Hedged Harry', 'Rivervale', 12, { n })), [], 'a hedged level is left alone')
+  assert.deepEqual(rows(con('Leveled Larry', 'Rivervale 4 (Refined)', 12, { n })), [], "a tier's level says nothing of the page's")
+  const [larry] = npcPageRows([], [con('Leveled Larry', 'Rivervale', 12, { n })], pages, () => false)
+  assert.equal(gapJob(larry), 'update')
+  assert.equal(gapActions(larry, 'unchecked')[0].label, 'Check level on page')
+  assert.ok(updateWhy(larry)[0].includes('says level 30 - 32') && updateWhy(larry)[0].includes('say 12'))
+})
+
+test("COPY'S OFFER FOR A LEVEL: WIDENED FOR A COMMON MOB, THE PLAYER'S FOR A NAMED ONE FAR OFF, NOTHING WHEN IT FITS", () => {
+  assert.deepEqual(levelOffer('1 - 20', '8-10', 'a skeleton'), {})
+  assert.deepEqual(levelOffer('8-12', '14', 'a skeleton'), { offer: '8-14' })
+  assert.deepEqual(levelOffer('30-32', '12', 'Leveled Larry'), { offer: '12' })
+  assert.deepEqual(levelOffer('30-32', '33', 'Leveled Larry'), { offer: '30-33' })
+  assert.equal(levelOffer('8 (Befallen), 12-14 (Unrest)', '20', 'a skeleton'), undefined)
+  const live = '{{Namedmobpage\n| name              = a skeleton\n| level             = 8-12\n}}'
+  const draft = live.replace('8-12', '14')
+  assert.deepEqual(mergeMobPage(live, draft).differs, [{ field: 'level', page: '8-12', value: '8-14', mine: '14', used: false }])
+  assert.equal(mergeMobPage(live, draft, new Set(['level'])).text, live.replace('8-12', '8-14'))
+  assert.deepEqual(mergeMobPage(live, live.replace('8-12', '9-10')), { text: live, filled: [], leftover: [], differs: [], used: [] })
 })
