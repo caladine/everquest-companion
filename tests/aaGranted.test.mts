@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { aaGrantedRank, aaRequirements, withGranted, type AaCharacter } from '../src/shared/aaGranted'
 import { rankAas, type AaRanked } from '../src/shared/aaRanks'
 import { AA_ROWS } from '../src/shared/aaOfficial'
+import { aaRequirementText } from '../src/shared/aaEffects'
 import type { AaTableRow } from '../src/shared/aaTable.generated'
 import { statCapOf } from '../src/shared/reincarnationCap'
 import type { AASpendEvent } from '../src/shared/types'
@@ -62,6 +63,20 @@ test('a requirement it cannot read grants nothing', () => {
   assert.equal(aaRequirements(TABLE[2]), null)
   assert.equal(aaGrantedRank(TABLE[2], { level: 50, classes: [] }, () => 0), 0)
   assert.deepEqual(aaRequirements(TABLE[1]), { levels: [10], aas: [{ name: 'First Aid', ranks: [3] }] })
+})
+
+test("a rank's own level sentence is that rank's, never the row's (Combat Agility, 2026-12-23)", () => {
+  const row = (text: string, ranks = 8): AaTableRow => ({ section: 'general', name: 'X', ranks, cost: '1', text })
+  const agility = row('Increases avoidance by 2/5/10%. Requirements: Level 1. Rank 8 Increases your melee avoidance by 25%. Requirements: Level 55.')
+  assert.deepEqual(aaRequirements(agility)?.levels, [1, 1, 1, 1, 1, 1, 1, 55])
+  assert.equal(aaRequirementText(agility.text), 'Level 1; rank 8: Level 55')
+  const both = row('Attributes by 2/4. Requirements: Level 1. Rank 2 Requires level 51 and increases each by 14 points. Rank 3 Increases health by 15.75%. Requirements: Level 55.', 3)
+  assert.deepEqual(aaRequirements(both)?.levels, [1, 51, 55])
+  // rank sentences BEFORE the only Requirements: it is the row's
+  assert.deepEqual(aaRequirements(row('Rank 1 does this. Rank 2 does that. Requirements: Level 30.', 2))?.levels, [30])
+  // a row's own list keeps its ranks
+  assert.deepEqual(aaRequirements(row('By 3/6/9%. Requirements: Level 12/30/50. Rank 4 Adds more. Requirements: Level 55.', 4))?.levels, [12, 30, 50, 55])
+  for (const r of AA_ROWS) if (/Requirements: Level 1\. Rank \d/.test(r.text)) assert.equal(aaRequirements(r)?.levels[0], 1, r.name)
 })
 
 test('every free row of the table reads its requirements', () => {

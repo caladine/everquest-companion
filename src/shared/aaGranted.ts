@@ -16,6 +16,7 @@ import type { AaTableRow } from './aaTable.generated'
 import { aaFold } from './aaLogMatch'
 import { aaRankCosts, type AaRanked } from './aaRanks'
 import { archetypeFit } from './aaArchetypeClasses'
+import { splitRankNotes } from './aaRankLists'
 import type { ClassAbbr } from './classCombo'
 import { classAbbrForDisplayName } from './spellLevels'
 
@@ -41,8 +42,22 @@ const PAST_RANK = /\bRank\s+(\d+)\s+requires\b[^.]*\.?/gi
 
 const nums = (list: string): number[] => list.split('/').map((n) => Number(n.trim()))
 
+/** The level list with the ranks that state their own level (`splitRankNotes`) set in it. */
+function withRankLevels(levels: readonly number[], own: ReadonlyMap<number, number>, ranks: number): number[] {
+  if (own.size === 0) return [...levels]
+  const all = Array.from({ length: ranks }, (_, i) => (levels.length === 1 ? levels[0] : (levels[i] ?? NaN)))
+  for (const [rank, level] of own) if (rank <= ranks) all[rank - 1] = level
+  return all
+}
+
 /** The requirements the row text states; null when part of them cannot be read. */
 export function aaRequirements(row: AaTableRow): AaRequirements | null {
+  const { text, levels: own } = splitRankNotes(row.text)
+  const read = rowRequirements({ ...row, text })
+  return read === null ? null : { ...read, levels: withRankLevels(read.levels, own, row.ranks) }
+}
+
+function rowRequirements(row: AaTableRow): AaRequirements | null {
   const out: AaRequirements = { levels: [1], aas: [] }
   for (const m of row.text.matchAll(REQUIRES)) out.aas.push({ name: m[1], ranks: nums(m[2]) })
   const at = row.text.search(/Requirements:(?!.*Requirements:)/is)
