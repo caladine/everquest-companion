@@ -143,16 +143,14 @@ operating model (Linear board, waves, roles, the flake ledger) is in docs/agents
   at boot. Config changes (defines, entries, externals) require the OWNER to
   restart `npm run dev`; say so in the report. Full story:
   docs/agents-archive.md.
-- **OWNER tooling needs `EQ_OWNER_TOOLS=1`; plain DEV is not enough** (JOS-72).
-  Tier 1 (dev restart, `UNRELEASED`, boot diagnostics) stays on plain
-  `import.meta.env.DEV`; tier 2 (the Triage tab + every `triage:*` handler,
-  which read the owner's DSQL/S3/CloudWatch) additionally requires the env
-  var at BOTH ends — main refuses to register the IPC
-  (`src/main/ownerTools.ts`) and the renderer hides the nav row. Tier 2
-  degrades **CLOSED** — the opposite of tier 1's degrade-upward; policy in
-  `src/shared/ownerTools.ts`. The owner sets it in the SHELL
-  (`setx EQ_OWNER_TOOLS 1`). Never commit it, never put an AWS profile name
-  in the gate. Full story: docs/agents-archive.md.
+- **OWNER tooling's tier 2 (`EQ_OWNER_TOOLS=1`) is gone** (JOS-72). Tier 1
+  (dev restart, `UNRELEASED`, boot diagnostics) stays on plain
+  `import.meta.env.DEV`. Tier 2 was the Triage tab and its `triage:*`
+  handlers behind the env var (`src/main/ownerTools.ts`,
+  `src/shared/ownerTools.ts`); the fork removed the triage, feedback and
+  analytics code and the owner-tools gate on 2026-11-20
+  (docs/community/requirements/feedback-and-analytics.md). Full story:
+  docs/agents-archive.md.
 - MediaWiki: anonymous `eilimit` caps at 500; >50 pageids per revisions
   batch returns HTTP 200 with ZERO pages and no warning — BATCH=50 is
   measured, not tunable.
@@ -396,8 +394,10 @@ alwaysOnTop, click-through pin).
   `/regex/` specs (user intent, not a spelling), every non-`spell` key, and
   `damage.skill` (an owner call of its own). NO upgrade-offer compensation:
   `detectRankUpgrades` still only sees suffixed defs — now a convenience
-  rather than the thing between a user and a sound. Pinned in
-  tests/rankBlindSpellAlerts.test.mts.
+  rather than the thing between a user and a sound. Now in the engine:
+  `folds_rank` in engine/crates/fold/src/modules/alerts_rules.rs, pinned by
+  its test `a_literal_spell_matcher_is_rank_blind_and_a_regex_one_is_not`
+  (tests/rankBlindSpellAlerts.test.mts retired in the 2026-08-25 test prune).
   **AND THE LAW HAS NO CARVE-OUTS LEFT: RANKS DECIDE NOTHING IN THE ALERT SYSTEM**
   (JOS-276, owner ruling 2026-08-13 — verbatim: *we should not use spell ranks for
   anything in the alert system - it should be compatible with any rank*). The
@@ -406,8 +406,11 @@ alwaysOnTop, click-through pin).
   dtype, never the measurement); the app-authored slow rosters and the wizard
   rank-chip dedupe folded too. Rank-SENSITIVE survivors are justified in place
   (`spellLastCast`, `detectRankUpgrades`, `matcherAccepts`); cooldown and
-  early-warning identities are rank-blind by construction. Pins: the D-series in
-  tests/rankBlindSpellAlerts.test.mts. Full sweep story: docs/agents-archive.md.
+  early-warning identities are rank-blind by construction. Now `folds_rank` /
+  `fold_reaches` in engine/crates/fold/src/modules/alerts_rules.rs, pinned by
+  `the_rank_fold_reaches_a_damage_skill_only_for_the_two_spell_dtypes` (the
+  D-series in tests/rankBlindSpellAlerts.test.mts retired 2026-08-25). Full
+  sweep story: docs/agents-archive.md.
   **CAPTURE GROUPS SPEAK THE LOG, AND THE THREAT MODEL IS IN THE CODE** (JOS-103,
   `src/shared/alertCaptures.ts` — read its header before touching any of
   this). Alert defs are SHAREABLE, so a capture is a channel with a third
@@ -441,9 +444,13 @@ alwaysOnTop, click-through pin).
   own phrase, so every alert that does not say `{target}` has a byte-identical
   delta, and a DECLARED group of that name always wins. Five suggestion
   templates ship a phrase carrying it (`lands`, `fade`, `wearsOff`, `breaks`,
-  `charmBreaks` — `landsOnYou`/`healsOverTime` would be tautologies). Pinned:
-  tests/alertTargetToken.test.mts, whose audit re-reads shared/logEvents.ts and
-  fails when a new kind grows an entity field without a ruling.
+  `charmBreaks` — `landsOnYou`/`healsOverTime` would be tautologies). The
+  field table is `TARGET_FIELD_BY_KIND` in src/shared/alertTargets.ts; pinned
+  by `the_target_token_rides_only_when_the_phrase_writes_it`
+  (engine/crates/fold/src/modules/alerts_rules.rs) and the e2e steps in
+  tests/e2e/targetTokenSteps.mts. The audit that fails when a new kind grows
+  an entity field without a ruling is tests/alertTargetAudit.test.mts, which
+  also holds the TS table and the engine's `target_field_of` to the same kinds.
   **A TEMPLATE FLAG IS A CLAIM THE ALERT CAN FIRE, AND THREE OF THEM WERE
   LYING** (JOS-103). `suggestionTemplates` is an exhaustive table over the
   DB's 33 observed `spellType`s — a spell with no template is DROPPED from
@@ -451,9 +458,14 @@ alwaysOnTop, click-through pin).
   emitted; `wearsOff` is an `any` composite over `buffExpired` +
   `buffWearOff`; a family with NO typed event at all (Spirit of the Puma's
   landing line) gets a `raw` trigger — the only thing that exists for it.
-  **AND `suggestions.ts` IS NODE-TESTED NOW** (imports relative, repo law):
-  `tests/suggestedAlertsFire.test.mts` drives a real suggested def through
-  the real parser into the real module. Full story: docs/agents-archive.md.
+  **AND `suggestions.ts` IS NODE-TESTED** (imports relative, repo law):
+  tests/defaultSoundPack.test.mts and tests/spellKeyParity.test.mts import it,
+  and the template flags (`suggestionTemplates`, src/main/data/spellDb.ts) are
+  pinned by tests/spellCatalogTemplates.test.mts.
+  tests/suggestedAlertsFire.test.mts (a real suggested def through the real
+  parser into the alerts module) retired 2026-08-25 with the TS fold; no test
+  drives a suggested def through the engine. Full story:
+  docs/agents-archive.md.
   **A MEZ HAS NO `buffExpired`, SO IT GETS THE EVENT IT ACTUALLY HAS** (JOS-161).
   `wearsOff` rests on the derived `buffExpired`, which only an AUTHORITATIVE
   wear-off message synthesizes; a hold on a mob has none — its wear-off is
@@ -719,7 +731,9 @@ alwaysOnTop, click-through pin).
    surface naming a watched mob carries its own way out, all landing on ONE
    channel, `respawn:unwatch`, which takes the canonical mob KEY, removes
    the NAME, and throws away nothing else — watching again restores the
-   identical clock (pinned on the WRITE: `tests/respawnUnwatch.test.mts`).
+   identical clock (the write is `respawnWithoutWatch` in
+   src/shared/respawnWatchList.ts, pinned by `tests/respawnWatchList.test.mts`;
+   `tests/respawnUnwatch.test.mts` retired 2026-08-25).
    Rounds 7-9, distilled: the tab is Timers; the duration + source label are
    ONE bordered unit (`RespawnEditDialog.tsx`; whitelist grammar
    `parseRespawnDuration`; `respawnOverridden` = the ladder saying
@@ -756,13 +770,19 @@ the full per-lane evidence lives in docs/agents-archive.md.
   - Smite (JOS-81): THE SKILL-UP STREAM — a weapon verb never ticks under
     its own name while `Smite` ticks beside Kick/Bash/Backstab. **THE SKILL
     LANE AND THE SPELL LANE SHARE A STEM AND MUST NEVER MERGE** — a spell
-    literally named `Smite` exists; `tests/combatSmiteLane.test.mts` pins
-    the collision on real bytes.
+    literally named `Smite` exists. The split is now `melee_skill` in
+    engine/crates/eqlog/src/parse/combat.rs; the collision is pinned by
+    `a_smite_swing_is_the_smite_skill_lane_and_the_smite_spell_stays_a_spell`
+    (engine/crates/eqlog/tests/combat_lanes.rs) and, on the owner's window,
+    `the_smite_swing_and_the_smite_spell_stay_apart_in_the_category_drill`
+    (engine/crates/fold/tests/smite_lanes.rs).
   - Ranged (JOS-92): **a weapon verb fired from a different SLOT than the
     hands is not the hand lane** — `shoot` ticks under `Archery`. THE
     DISCRIMINATOR IS THE VERB AND NOTHING ELSE; no thrown lane is invented
-    beside it (awaiting-sample law); the self arm is INJECTED in
-    `tests/combatRangedLane.test.mts`.
+    beside it (awaiting-sample law). Now the `shoot` arm of `melee_skill`
+    (engine/crates/eqlog/src/parse/combat.rs), pinned by
+    `a_shot_is_the_ranged_lane_landed_or_avoided`
+    (engine/crates/eqlog/tests/combat_lanes.rs).
   - Strike (JOS-163): the GENERIC VERB every monk special prints as — an
     unnamed strike earns a row called **`Strike`**, the verb, never a name
     from the chain: the verb earns the ROW, the state line earns the NAME,
@@ -839,8 +859,10 @@ the full per-lane evidence lives in docs/agents-archive.md.
   non-group-mate), so the roster admits a name only in conjunction with
   `You gain party experience!` earlier in the session (measured 2/2 correct,
   0 false positives). Weakest provenance rung (`buffed`); self / charmed /
-  claimed-pet names refused. src/main/modules/buffFanOut.ts,
-  docs/plans/group-model.md §1 G4; measurements: docs/agents-archive.md.
+  claimed-pet names refused. Now the fan-out detector and `buffed` rung in
+  engine/crates/fold/src/modules/roster.rs (src/main/modules/buffFanOut.ts
+  went with the TS fold), docs/plans/group-model.md §1 G4; measurements:
+  docs/agents-archive.md.
 - Summoned pets have random proper names; they persist across zones (charmed
   pets do not). THREE binding signals, all through one `bindPetClaim`
   (ingest.ts), on purpose — a separate path would be a third retirement seam
@@ -881,8 +903,12 @@ the full per-lane evidence lives in docs/agents-archive.md.
   seam), by a fizzle/interrupt, or by its own clock — swept from the event
   stream AND from `snapshot(now)`. Armed only when `hydrating` is false.
   **IT COACHES, IT NEVER ADOPTS** — the unbound pet's damage is still
-  dropped at routing while the sentence is up, and
-  `tests/petSummonNudge.test.mts` asserts exactly that beside the timings.
+  dropped at routing while the sentence is up. Now
+  engine/crates/fold/src/combat/petnudge.rs; its own tests pin the timings
+  and `the_pet_nudge_arms_only_once_the_tail_is_running`
+  (fold/src/combat/mod.rs) the arm; the never-adopts half is
+  `the_summon_nudge_is_up_and_the_unbound_pet_is_not_yours`
+  (fold/tests/pet_nudge_never_adopts.rs).
   The renderer holds NO dismiss state (the snapshot's `petNudge` is absent
   in every state but the one). Full story: docs/agents-archive.md.
   A pet-claim tell from a name EVER seen charmed re-arms the charmed set,
@@ -917,8 +943,11 @@ the full per-lane evidence lives in docs/agents-archive.md.
   event — so `mergeBoundaries` may narrow, move or absorb an INFERRED
   boundary but never a `/who` cut (`resolveGroup`), and an inferred window
   that covers a row cut is that swap dated better by the game (absorbed,
-  recorded in `startAlso`). Frozen shape: fixture
-  `cw7-who-swap-boundary-aug12.log` + tests/comboSwapBoundary.test.mts; the
+  recorded in `startAlso`). Now `merge_boundaries` / `resolve_group` in
+  engine/crates/fold/src/modules/combo/intervals.rs, pinned on the fixture
+  `cw7-who-swap-boundary-aug12.log` by
+  `four_rows_make_four_eras_each_cut_at_the_row_that_states_it`
+  (engine/crates/fold/tests/who_swap_boundary.rs); the
   JOS-287 worked example: docs/agents-archive.md.
 - **`Your <item> shimmers briefly.` / `feels alive with power.` IS A WORN
   FOCUS TALKING, NOT AN ITEM CASTING** (JOS-79, measured whole-log — this
@@ -950,27 +979,36 @@ the full per-lane evidence lives in docs/agents-archive.md.
   beneficial buff, and a `where.spell` matcher tests the whole candidate
   list (JOS-84); anchoring cannot fix identical sentences, only the split
   roster can. The wider binding line is EXPLICITLY UNRULED and stays silent;
-  the table is in tests/charmCcRoster.test.mts. Full story:
+  the two sides are `SLOW_LADDERS` and its doc comment in
+  src/shared/alertGroups.ts. tests/spellEffectClass.test.mts pins both songs
+  as slows; tests/slowAlertSides.test.mts pins the side split. Full story:
   docs/agents-archive.md.
 - **CHARM AND MEZ ARE ROSTERS TOO — AND THE SPELL DB IS THE ORACLE** (JOS-84).
   `Your <spell> spell has worn off of <mob>.` is ONE sentence for three
   facts; `rulesets.ts` matches the spell NAME: `charmSpell` ⇒ `uncharm`,
   `ccSpell` ⇒ `cc {refresh:true}`, neither ⇒ an ordinary `buffFade`. The
-  rosters are enumerable from spells.json's landing-message families, and
-  `tests/charmCcRoster.test.mts` RE-DERIVES both families every run — a
-  future scrape that adds a member fails the suite instead of going mute.
+  rosters are enumerable from spells.json's landing-message families. Now
+  in the engine: the charm roster is derived from effect lines
+  (`charm_roster`, engine/crates/eqlog/src/spelldb/mod.rs, with
+  `charm_stems_test` as fallback) and the hold roster is the name stems
+  `cc_stems_test` (engine/crates/eqlog/src/stems.rs, pinned by its
+  `cc_stems_answer_the_holds`); the TS side's derivation is pinned by
+  tests/spellEffectClass.test.mts. The every-run re-derivation of both
+  families (`tests/charmCcRoster.test.mts`) retired 2026-08-25.
   **A MESSAGE FAMILY IS NOT AN EFFECT FAMILY — THE ORACLE HAS BEEN WRONG IN
   BOTH DIRECTIONS** (Solon's Bewitching Bravura, a mez by family and really
   the bard's level-39 CHARM, JOS-200; both Largo's binding songs out of
   `ccSpell` entirely, JOS-225 — movement debuffs, settled by the log). Both
-  reversals live as EVIDENCE-CARRYING TABLES in tests/charmCcRoster.test.mts
-  (`FAMILY_EXCEPTIONS`, `NOT_A_HOLD`) precisely so the next scrape cannot
-  sweep them back in; adding a row is a claim about what the game DOES,
-  backed by log lines — never a way to quiet a noisy alert.
+  reversals lived as EVIDENCE-CARRYING TABLES in tests/charmCcRoster.test.mts
+  (`FAMILY_EXCEPTIONS`, `NOT_A_HOLD`), retired 2026-08-25; they now hold by
+  construction (Solon's is in the charm stems, Largo's is not in the hold
+  stems; `holdRoster` in src/main/data/spellEffectClass.ts states why), pinned
+  through the parser by engine/crates/eqlog/tests/cc_family_exceptions.rs. Adding a member is still a claim about what the game
+  DOES, backed by log lines — never a way to quiet a noisy alert.
   **AND "NOT A HOLD" IS NOT "NOT AN ALERT"** (JOS-233): the SLOW group's
-  mob-side roster claims both Largo's by name, and `NOT_A_HOLD` carries a
-  `fires` column so a row states which group it ends up in and cannot drift
-  silently between the two. Full story + the log evidence:
+  mob-side roster claims both Largo's by name (the `NOT_A_HOLD` table's
+  `fires` column that kept a row from drifting between the two groups went
+  with the 2026-08-25 prune). Full story + the log evidence:
   docs/agents-archive.md.
 - **THE CALM LINE IS A ROSTER TOO — AND ROUTING OBEYS RULING 8 (JOS-213).**
   Calm spells are Beneficial, so their timer landed in the player's BUFF
@@ -980,8 +1018,14 @@ the full per-lane evidence lives in docs/agents-archive.md.
   `ccSpell`); `cls` does NOT change. **THE CUT THAT FAILED IS THE LESSON**:
   routing on "the TARGET is a mob" reruns the error ruling 8
   (JOS-136/JOS-140) outlawed — nature, and now surface, comes from the
-  spell, never from the shape of the target. Fixtures `w64`/`w65`, pinned in
-  `tests/calmLineTimers.test.mts`; a pacified mob CAN be killed and takes
+  spell, never from the shape of the target. Now `calms_target`
+  (engine/crates/fold/src/modules/buffs_stats.rs), pinned by
+  `a_calm_line_is_the_one_buff_that_belongs_to_the_debuffs_window`
+  (fold/src/modules/buff_timer_rows.rs); the roster `spellCalmsTarget`
+  (src/main/data/spellDb.ts) is re-derived by tests/ccEndingAlerts.test.mts.
+  The fixtures `w64`/`w65` are pinned by
+  engine/crates/fold/tests/calm_line_fixtures.rs. A pacified mob CAN
+  be killed and takes
   the ordinary decrement-one death censor, never JOS-228's mez refusal.
   Full story: docs/agents-archive.md.
 - **THE FRIEND SYSTEM ANNOUNCES NOTHING** (JOS-69): only the `/friends`
@@ -1476,13 +1520,16 @@ the full per-lane evidence lives in docs/agents-archive.md.
   re-presents its last composited surface — an IPC "clear" sent after
   `hide()` is recorded and never drawn. Two rules: **(a) Clear BEFORE you
   hide** (`suspendCursorStream`); **(b) better, do not hide for a state you
-  will leave in a few hundred ms** — `ringDisposition` (replayGate.ts)
+  will leave in a few hundred ms** — `ringDisposition` (now
+  src/main/presenceProtocol.ts)
   splits `idle` (really come off the screen) from `parked` (empty the halo
   and LEAVE THE WINDOW VISIBLE). The second half of the same bug was a
   CADENCE RATIO: **whenever a poll GATES a faster consumer, the number that
-  matters is the ratio, not either period**
-  (`unguardedSamplesPerHiddenCursor`). `tests/cursorRingClick.test.mts`
-  models all four clocks and reproduces the twitch on the old path first.
+  matters is the ratio, not either period** (its function,
+  `unguardedSamplesPerHiddenCursor`, was deleted 2026-12-07 as unread).
+  tests/cursorRingDisposition.test.mts pins every arm of `ringDisposition`
+  and that the ring's gate runs on the fast tick; the four-clock model that
+  reproduced the twitch (`tests/cursorRingClick.test.mts`) retired 2026-08-25.
   Full story + measurements: docs/agents-archive.md.
 - **…AND THE LOOP THAT DROVE ALL OF IT NO LONGER SPAWNS ANYTHING (JOS-182).**
   The presence watcher was a hidden `powershell.exe` with runtime `Add-Type`

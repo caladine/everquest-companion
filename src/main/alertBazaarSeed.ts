@@ -6,7 +6,7 @@
 // (store.ts) means a user who deletes it keeps it deleted. A file of its own for alertSeeds.ts's reason: store.ts is at its factoring ceiling.
 
 import { DEFAULT_ALERT_PACK_ID, DEFAULT_ALERT_SOUNDS } from './data/defaultPacks'
-import { seedAlertsWith } from './alertSeeds'
+import { seedAlertsWith, withSeededAlerts } from './alertSeeds'
 import type { CachedStore } from './storeCache'
 import type { StoreShape } from './storeShape'
 import type { AlertDef } from '../shared/types'
@@ -34,8 +34,7 @@ const BAZAAR_WATCH_ALERT: AlertDef = {
  * parameter for alertRespawnSeed.ts's reason: tests/alertBazaarSeed.test.mts runs without Electron.
  */
 export function withBazaarAlert(alerts: AlertDef[], storedPrefs: unknown, seed: typeof seedAlertsWith = seedAlertsWith): AlertDef[] {
-  if (alerts.some((a) => a.id === BAZAAR_WATCH_ALERT_ID)) return alerts
-  return [...alerts, ...seed([BAZAAR_WATCH_ALERT], storedPrefs)]
+  return withSeededAlerts(alerts, [BAZAAR_WATCH_ALERT], storedPrefs, seed)
 }
 
 const lacksCooldown = (a: AlertDef): boolean => a.id === BAZAAR_WATCH_ALERT_ID && a.cooldownMs === undefined

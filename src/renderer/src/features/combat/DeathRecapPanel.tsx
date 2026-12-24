@@ -2,8 +2,8 @@
 // deaths: who hit you and with what in the seconds before, the killing blow, and the heals you got.
 // The grouping is shared/deathRecap.ts; the window is the engine's (`deathrecap.rs`).
 
-import { Box, Stack, Typography } from '@mui/material'
-import { Bar, KIND_COLOR } from './combatShared'
+import { Box, Typography } from '@mui/material'
+import { Bar, CaptionHeading, KIND_COLOR } from './combatShared'
 import { formatNum as fmt } from '../../lib/formatRate'
 import { formatTime } from '../../lib/formatDate'
 import { SpellName } from '../../lib/SpellName'
@@ -12,27 +12,12 @@ import type { DeathRecap } from '@shared/combat'
 
 const HEAL_COLOR = '#7fd1a0'
 
-const CAPTION_SX = { fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }
-
-function Heading({ left, right }: { left: string; right: string }): React.JSX.Element {
-  return (
-    <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'baseline', mt: 1, mb: 0.5 }}>
-      <Typography variant="caption" noWrap sx={CAPTION_SX}>
-        {left}
-      </Typography>
-      <Typography variant="caption" sx={{ color: 'text.secondary' }} noWrap>
-        {right}
-      </Typography>
-    </Stack>
-  )
-}
-
 function OneDeath({ d }: { d: DeathRecapSummary }): React.JSX.Element {
   const top = d.sources[0]?.total ?? 0
   const kb = d.killingBlow
   return (
     <Box data-testid="death-recap" sx={{ mb: 1.5 }}>
-      <Heading left={`Killed by ${d.killer ?? 'unknown'}`} right={formatTime(d.ts)} />
+      <CaptionHeading mt={1} right={formatTime(d.ts)}>{`Killed by ${d.killer ?? 'unknown'}`}</CaptionHeading>
       {kb && (
         <Typography variant="caption" sx={{ display: 'block', color: KIND_COLOR.enemy }}>
           Killing blow: {kb.ability} {fmt(kb.amount)} from {kb.source}
@@ -49,7 +34,7 @@ function OneDeath({ d }: { d: DeathRecapSummary }): React.JSX.Element {
           </Typography>
         </Box>
       ))}
-      {d.heals.length > 0 && <Heading left="Heals" right={fmt(d.healed)} />}
+      {d.heals.length > 0 && <CaptionHeading mt={1} right={fmt(d.healed)}>Heals</CaptionHeading>}
       {d.heals.map((h) => (
         <Bar
           key={`${h.source}|${h.spell ?? ''}`}

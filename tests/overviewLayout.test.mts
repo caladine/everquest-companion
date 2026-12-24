@@ -28,7 +28,12 @@ import {
 } from '../src/shared/overviewLayout'
 
 const TODAY = ['dps', 'leveling', 'target', 'dpsCurve', 'drops', 'kills']
-const DEFAULT_WIDTHS = { dps: 1, leveling: 2, target: 1, dpsCurve: 4, drops: 2, kills: 2, buffs: 1, respawns: 1, motes: 1, coin: 1 }
+/** A fresh install's page: the six, then Needed here (owner Q29, 2026-12-22: on by default; an existing install keeps
+ *  it off, storeMigrations.ts 14 → 15). */
+const FRESH = [...TODAY, 'here']
+const DEFAULT_WIDTHS = { dps: 1, leveling: 2, target: 1, dpsCurve: 4, drops: 2, kills: 2, buffs: 1, respawns: 1, motes: 1, coin: 1, here: 2 }
+/** The cards added after the first six, off until checked. */
+const OFF = ['buffs', 'respawns', 'motes', 'coin']
 
 function widths(layout: OverviewLayout): Record<string, number> {
   return Object.fromEntries(layout.widgets.map((w) => [w.id, w.width]))
@@ -37,19 +42,19 @@ function order(layout: OverviewLayout): string[] {
   return layout.widgets.map((w) => w.id)
 }
 
-test('nothing stored reads as the page before widgets: the six on in their order, the new four off', () => {
+test('nothing stored reads as the default: the six on in their order, then Needed here; the other new cards off', () => {
   for (const raw of [undefined, null, 42, 'x', {}, { widgets: 'no' }]) {
     const layout = normalizeOverviewLayout(raw)
-    assert.deepEqual(shownOverviewWidgets(layout), TODAY)
+    assert.deepEqual(shownOverviewWidgets(layout), FRESH)
     assert.equal(layout.widgets.length, OVERVIEW_WIDGETS.length)
     assert.equal(layout.version, OVERVIEW_LAYOUT_VERSION)
     assert.ok(isDefaultOverviewLayout(layout))
   }
   const off = defaultOverviewLayout().widgets.filter((w) => !w.on).map((w) => w.id)
-  assert.deepEqual(off, ['buffs', 'respawns', 'motes', 'coin'])
+  assert.deepEqual(off, OFF)
 })
 
-test('default widths: Damage 1, Leveling 2, Target 1, the curve 4, the feeds 2, every new card 1', () => {
+test('default widths: Damage 1, Leveling 2, Target 1, the curve 4, the feeds 2, the new cards 1, Needed here 2', () => {
   assert.deepEqual(widths(defaultOverviewLayout()), DEFAULT_WIDTHS)
 })
 
@@ -137,7 +142,8 @@ test('a card the stored list does not name (added in a later release) is appende
   assert.deepEqual(shownOverviewWidgets(layout), [...TODAY].reverse())
   assert.deepEqual(
     layout.widgets.slice(TODAY.length),
-    ['buffs', 'respawns', 'motes', 'coin'].map((id) => ({ id, on: false, width: 1 }))
+    // Needed here too: on in a fresh install's default, but a saved page that does not name it gets it unchecked.
+    [...OFF, 'here'].map((id) => ({ id, on: false, width: DEFAULT_WIDTHS[id as keyof typeof DEFAULT_WIDTHS] }))
   )
 })
 
@@ -146,10 +152,10 @@ test('order: the checklist arrows swap neighbours in the full list and stop at e
   layout = moveOverviewWidget(layout, 'target', -1)
   assert.deepEqual(shownOverviewWidgets(layout).slice(0, 3), ['dps', 'target', 'leveling'])
   assert.equal(moveOverviewWidget(layout, 'dps', -1), layout)
-  assert.equal(moveOverviewWidget(layout, 'coin', 1), layout)
+  assert.equal(moveOverviewWidget(layout, 'here', 1), layout)
   layout = setOverviewWidgetOn(layout, 'coin', true)
   layout = moveOverviewWidget(layout, 'coin', -1)
-  assert.deepEqual(order(layout).slice(-2), ['coin', 'motes'])
+  assert.deepEqual(order(layout).slice(-3), ['coin', 'motes', 'here'])
   assert.deepEqual(normalizeOverviewLayout(JSON.parse(JSON.stringify(layout))), layout)
   assert.ok(!isDefaultOverviewLayout(layout))
 })
@@ -162,8 +168,8 @@ test('THE DROP: a card taken out and put before or after another; the cards that
   assert.deepEqual(order(b).slice(0, 4), ['leveling', 'target', 'dps', 'dpsCurve'])
   const c = moveOverviewWidgetTo(d, 'dps', { id: 'kills', side: 'after' })
   assert.deepEqual(order(c).slice(0, 7), ['leveling', 'target', 'dpsCurve', 'drops', 'kills', 'dps', 'buffs'])
-  // The off cards (buffs..coin) are still the tail, in their order.
-  assert.deepEqual(order(c).slice(6), ['buffs', 'respawns', 'motes', 'coin'])
+  // The cards after the first six (buffs..here) are still the tail, in their order.
+  assert.deepEqual(order(c).slice(6), [...OFF, 'here'])
   // Widths and on/off travel with the card.
   const w = moveOverviewWidgetTo(setOverviewWidgetWidth(d, 'dps', 3), 'dps', { id: 'drops', side: 'before' })
   assert.deepEqual(w.widgets.find((x) => x.id === 'dps'), { id: 'dps', on: true, width: 3 })
@@ -188,11 +194,11 @@ test('overviewDropChanges: a drop that leaves the drawn order alone is no drop',
 test('earlier and later on the page step past the neighbouring SHOWN card, never an off one', () => {
   const layout = setOverviewWidgetOn(defaultOverviewLayout(), 'coin', true)
   const earlier = moveOverviewWidgetAmongShown(layout, 'coin', -1)
-  assert.deepEqual(shownOverviewWidgets(earlier), ['dps', 'leveling', 'target', 'dpsCurve', 'drops', 'coin', 'kills'])
+  assert.deepEqual(shownOverviewWidgets(earlier), ['dps', 'leveling', 'target', 'dpsCurve', 'drops', 'coin', 'kills', 'here'])
   const later = moveOverviewWidgetAmongShown(layout, 'dps', 1)
   assert.deepEqual(shownOverviewWidgets(later).slice(0, 2), ['leveling', 'dps'])
   assert.equal(moveOverviewWidgetAmongShown(layout, 'dps', -1), layout, 'the first cannot go earlier')
-  assert.equal(moveOverviewWidgetAmongShown(layout, 'coin', 1), layout, 'the last cannot go later')
+  assert.equal(moveOverviewWidgetAmongShown(layout, 'here', 1), layout, 'the last cannot go later')
   assert.equal(moveOverviewWidgetAmongShown(layout, 'motes', 1), layout, 'an off card does not move from the page')
 })
 
@@ -214,7 +220,7 @@ test('display span: the stored width cut to the columns there are; the stored wi
   assert.equal(overviewDisplaySpan(4, 1), 1)
   const layout = defaultOverviewLayout()
   const shownAt2 = layout.widgets.filter((w) => w.on).map((w) => overviewDisplaySpan(w.width, 2))
-  assert.deepEqual(shownAt2, [1, 2, 1, 2, 2, 2])
+  assert.deepEqual(shownAt2, [1, 2, 1, 2, 2, 2, 2])
   assert.deepEqual(widths(layout), DEFAULT_WIDTHS)
 })
 
@@ -235,14 +241,15 @@ test('drop slot: the card under the pointer, its left half before and right half
   assert.equal(overviewDropSlot([], { x: 50, y: 50 }, 'dps'), null)
 })
 
-test('blocks: the default page is its six cards with their widths', () => {
+test('blocks: the default page is its six cards and Needed here, with their widths', () => {
   assert.deepEqual(overviewBlocks(defaultOverviewLayout(), false), [
     { kind: 'card', id: 'dps', width: 1 },
     { kind: 'card', id: 'leveling', width: 2 },
     { kind: 'card', id: 'target', width: 1 },
     { kind: 'card', id: 'dpsCurve', width: 4 },
     { kind: 'card', id: 'drops', width: 2 },
-    { kind: 'card', id: 'kills', width: 2 }
+    { kind: 'card', id: 'kills', width: 2 },
+    { kind: 'card', id: 'here', width: 2 }
   ])
   const none = { version: OVERVIEW_LAYOUT_VERSION, widgets: defaultOverviewLayout().widgets.map((w) => ({ ...w, on: false })) }
   assert.deepEqual(overviewBlocks(none, false), [])

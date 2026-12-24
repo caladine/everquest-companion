@@ -87,6 +87,8 @@ fn a_group_mates_pet_with_a_name_your_dead_pet_had_is_credited_to_them() {
 }
 
 /// The refusal that matters stays: the pet you have NOW is yours, whatever a line in /say claims.
+/// Since 2026-12-22 (owner, Q23; `pet_twin.rs`) the line is not just ignored: it shows a SECOND live
+/// pet of that name, so what the name does after it is "yours or Malkil's", on neither row.
 #[test]
 fn your_live_pet_is_not_handed_to_whoever_a_say_line_names() {
     let snap = fold(&[
@@ -98,11 +100,14 @@ fn your_live_pet_is_not_handed_to_whoever_a_say_line_names() {
     ]);
     let rows = rows(&snap);
     assert!(rows.iter().all(|r| r.0 != "allyPet"), "{rows:?}");
-    let mine: i64 = (rows.iter())
-        .filter(|r| r.1.contains("Xabantik"))
-        .map(|r| r.2)
-        .sum();
-    assert_eq!(mine, 300, "{rows:?}");
+    let mine = ("pet".to_string(), "Xabantik".to_string(), 100);
+    assert!(rows.contains(&mine), "{rows:?}");
+    let shared = (
+        "other".to_string(),
+        "Pet (Xabantik) - yours or Malkil's".to_string(),
+        200,
+    );
+    assert!(rows.contains(&shared), "{rows:?}");
 }
 
 const THEIR_PET_HITS_EARLY: &str =

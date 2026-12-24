@@ -113,12 +113,30 @@ test('empty fields take the draft, filled fields and the description stay, and t
   assert.deepEqual(
     m.leftover.map((l) => [l.field, l.why]),
     [
-      ['level', 'has content'],
       ['description', 'own words'],
       ['known_loot', 'has content']
     ]
   )
-  assert.equal(m.leftover[2].value, '<ul><li> {{:Festering Cloak}}\n</li></ul>')
+  assert.equal(m.leftover[1].value, '<ul><li> {{:Festering Cloak}}\n</li></ul>')
+  assert.deepEqual(m.differs, [], '45 is inside 44 - 46')
+})
+
+test("a field that holds only a `?` is empty; one the log contradicts changes only when the player takes theirs", () => {
+  const asked = mergeMobPage(LIVE.replace('= 44 - 46', '= ?'), DRAFT)
+  assert.ok(asked.filled.includes('level') && asked.text.includes('| level             = 45\n'), asked.text)
+  assert.deepEqual(asked.differs, [])
+  assert.deepEqual(mergeMobPage(LIVE.replace('= 44 - 46', '= 44?'), DRAFT).leftover[0], { field: 'level', value: '45', why: 'has content' }, 'a hedged number is content')
+  const other = DRAFT.replace('= 45', '= 50')
+  assert.ok(mergeMobPage(LIVE, other).text.includes('44 - 46'))
+  const taken = mergeMobPage(LIVE, other, new Set(['level', 'known_loot', 'description', 'special', 'imagefilename']), 'widen')
+  assert.ok(taken.text.includes('| level             = 44-50\n') && !taken.text.includes('44 - 46'), taken.text)
+  assert.equal(taken.differs[0].used, true)
+  assert.ok(taken.text.includes('{{:Bone Chips}}') && taken.text.includes('shambles the lower halls'), 'a list or the page words are never replaced whole')
+  const stated = LIVE.replace(/\| imagefilename .*\n/, '| imagefilename     = Burnt.png\n| special           = Summons, Enrage\n')
+  const mine = DRAFT.replace(/\| imagefilename .*\n/, '| imagefilename     = npc_burnt.png\n| special           = Enrage\n')
+  const kept = mergeMobPage(stated, mine, new Set(['special', 'imagefilename']), 'replace')
+  assert.ok(kept.text.includes('= Summons, Enrage\n') && kept.text.includes('= Burnt.png\n'), kept.text)
+  assert.deepEqual(kept.differs, [], 'only a level can be contradicted')
 })
 
 test('a draft value the page already has is neither filled nor left over; a field the page lacks is left over', () => {

@@ -7,8 +7,11 @@
 import { fmtCount } from '../../../../shared/fmtCount'
 import { type JSX, type ReactNode, useState } from 'react'
 import { Box, Button, Slider, Stack, Typography } from '@mui/material'
-import { plannerAfter, plannerAfterWords, plannerPicks, plannerToMax, type PlanAfter, type PlanSide } from '@shared/factionPlanner'
+import { plannerAfter, plannerAfterWords, plannerPicks, plannerRungs, plannerToMax, plannerToReach, type PlanAfter, type PlanSide } from '@shared/factionPlanner'
 import { sameFaction } from '@shared/quests/questFactionNames'
+import { CONSIDER_FACTION_LABEL } from '@shared/considerFaction'
+import Tooltip from '../../lib/Tooltip'
+import { FACTION_TIER_FLOORS } from './factionTiers'
 
 const small = { fontSize: 13, color: 'text.secondary' } as const
 const BOX = { p: 1.25, border: 1, borderColor: 'divider', borderRadius: 1, bgcolor: 'action.hover', minWidth: 0 } as const
@@ -69,6 +72,39 @@ function AfterLine({ a }: { a: PlanAfter }): JSX.Element {
   )
 }
 
+/** What the count follows: To max (null), a rung's floor (it follows the standing as the log moves it), or a number. */
+type Goal = null | { floor: number } | { count: number }
+
+/** The hover on a rung button: the floors are the classic thresholds (factionTiers.ts header), not measured here. */
+const RUNG_TIP = 'Turn-ins to reach this /con rung. The rung floors are the classic EverQuest ones, not measured on Legends.'
+
+/** "To amiable", "To kindly", "To warmly", "To ally": the rungs between the standing and the max (queue item 8, owner
+ *  2026-12-22: turn-ins to max or to a chosen tier). Nothing when no rung is left below the max. */
+function RungButtons({ side, goal, onGoal }: { side: PlanSide | undefined; goal: Goal; onGoal: (g: Goal) => void }): JSX.Element | null {
+  const rungs = plannerRungs(side, FACTION_TIER_FLOORS)
+  if (rungs.length === 0) return null
+  return (
+    <Stack direction="row" spacing={1} data-testid="planner-rungs">
+      {rungs.map((r) => {
+        const on = goal !== null && 'floor' in goal && goal.floor === r.floor
+        return (
+          <Tooltip key={r.faction} title={RUNG_TIP}>
+            <Button size="small" variant={on ? 'contained' : 'outlined'} onClick={() => onGoal({ floor: r.floor })} data-testid="planner-torung" data-rung={r.faction}>
+              To {CONSIDER_FACTION_LABEL[r.faction]}
+            </Button>
+          </Tooltip>
+        )
+      })}
+    </Stack>
+  )
+}
+
+/** The count a goal means now; undefined when it cannot be said. */
+function goalCount(side: PlanSide | undefined, goal: Goal): number | undefined {
+  if (goal === null) return plannerToMax(side)
+  return 'floor' in goal ? plannerToReach(side, goal.floor) : goal.count
+}
+
 /** "Raise Keepers of the Art (-60 → max) by the Bat Wing turn-in: +5 a turn-in" */
 function planLine(side: PlanSide | undefined, doing: string, unit: string): string {
   if (side === undefined) return `Nothing it raises can be planned: the page states no raise.`
@@ -80,10 +116,10 @@ function planLine(side: PlanSide | undefined, doing: string, unit: string): stri
 export default function FactionPlannerCard(p: PlannerCardProps): JSX.Element {
   const picks = plannerPicks(p.sides)
   const side = picks.find((s) => sameFaction(s.faction, p.faction)) ?? picks[0]
-  // null: To max (follows the standing as the log moves it)
-  const [count, setCount] = useState<number | null>(null)
+  // null: To max; a rung: to its floor (both follow the standing as the log moves it); else the slider's number
+  const [goal, setGoal] = useState<Goal>(null)
   const toMax = plannerToMax(side)
-  const n = Math.max(1, count ?? toMax ?? 1)
+  const n = Math.max(1, goalCount(side, goal) ?? toMax ?? 1)
   const top = Math.max(1, toMax ?? NO_MAX_RANGE, n)
   return (
     <Box data-testid="planner-card" data-faction={side?.faction ?? p.faction} sx={{ ...BOX, bgcolor: 'background.paper', p: 2, ...COLUMNS }}>
@@ -95,14 +131,15 @@ export default function FactionPlannerCard(p: PlannerCardProps): JSX.Element {
           {planLine(side, p.doing, p.unit)}
         </Typography>
         <Typography sx={{ ...small, mt: 1.5 }}>How many {p.unit}s</Typography>
-        <Slider size="small" min={1} max={top} value={n} onChange={(_e, v: number | number[]) => setCount(typeof v === 'number' ? v : (v[0] ?? 1))} aria-label={`how many ${p.unit}s`} sx={{ maxWidth: 520 }} data-testid="planner-slider" />
+        <Slider size="small" min={1} max={top} value={n} onChange={(_e, v: number | number[]) => setGoal({ count: typeof v === 'number' ? v : (v[0] ?? 1) })} aria-label={`how many ${p.unit}s`} sx={{ maxWidth: 520 }} data-testid="planner-slider" />
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
           <Typography sx={{ fontSize: 22, fontWeight: 700, color: 'primary.main', fontVariantNumeric: 'tabular-nums' }} data-testid="planner-count">
             {fmtCount(n)}
           </Typography>
-          <Button size="small" variant="outlined" disabled={toMax === undefined} onClick={() => setCount(null)} data-testid="planner-tomax">
+          <Button size="small" variant="outlined" disabled={toMax === undefined} onClick={() => setGoal(null)} data-testid="planner-tomax">
             To max
           </Button>
+          <RungButtons side={side} goal={goal} onGoal={setGoal} />
           {toMax === undefined && <Typography sx={small}>No count to max: the standing or the change is unknown.</Typography>}
         </Stack>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'minmax(0,1fr) minmax(0,1fr)' }, gap: 1.5, mt: 1.5 }}>

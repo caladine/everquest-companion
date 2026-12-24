@@ -44,7 +44,11 @@ This will take a lot of manual combines until you manage to succeed on a potion 
 
 === After Skill 255 ===
 
-After the [[Potion of Mystical Aptitude]] at trivial 255, there is a large gap in what can be crafted, and the next craftable recipes are at trivial 302. They do require more ingredients, but most can be purchased at vendors. One does require farming in [[Kedge Keep]]. However, since these are the highest level recipes craftable, the Alchemy leveling journey could be considered complete any time after skill 255. **Note: The Distillate IX recipes do not appear to work at this time, with the exception of Distillate of Replenishment IX (level 60 to use). Alchemy 255 and AA Alchemy mastery maxxed out and they will not combine.
+After the [[Potion of Mystical Aptitude]] at trivial 255, there is a large gap in what can be crafted, and the next craftable recipes are at trivial 302. They do require more ingredients, but most can be purchased at vendors. One does require farming in [[Kedge Keep]]. However, since these are the highest level recipes craftable, the Alchemy leveling journey could be considered complete any time after skill 255. 
+
+'''Confirmed December 21, 2026:''' [[Distillate of Clarity IX]] can be crafted using a Reinforced Medicine Bag. A test of 1,000 attempts, starting at Alchemy skill 152 and ending at 259, produced 710 successful combines and 3,550 potions (five per success). This is an observed result, not a guaranteed success rate. Other Distillate IX recipes have not been confirmed by this test; Replenishment IX was previously reported craftable.
+
+<span style="color: #d00000; font-weight: bold;">WARNING: Although Distillate of Clarity IX can be crafted, it requires level 60 to use. The current level cap is 55. Do not craft or purchase it for immediate use. No date has been confirmed for an increase to level 60.</span>
 
 Any of the following recipes can take Alchemy up to skill 300:
 

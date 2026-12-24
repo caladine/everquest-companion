@@ -23,7 +23,9 @@ use crate::combat::encounter::{
     MARKER_CAP, RECENT_CAP, TIMELINE_CAP,
 };
 use crate::combat::others::{OtherCombatants, SpecialAttacks};
+use crate::combat::owntally::CastCarry;
 use crate::combat::petnudge::PetNudgeState;
+use crate::combat::pettwin::PetTwins;
 use crate::combat::procdetect::RecentCasts;
 use crate::combat::roster::{RosterSnap, RosterSource};
 use crate::combat::statetimeline::StateTimeline;
@@ -188,12 +190,16 @@ pub struct EngineState {
     /// casting`, which is exactly the gate the detector needs.
     pub recent_casts: RecentCasts,
     /// Which spells this character owns an instant clicky for — canonical spell keys from the
-    /// `/outputfile inventory` dump. Empty without that dump, and then `castless_kind` is the
-    /// identity function so no lane name moves.
+    /// `/outputfile inventory` dump, pushed by the app on `buffTrust.define` (`clickSpells`) since
+    /// 2026-12-22 (unfed from JOS-499 until then). Empty without that dump, and then
+    /// `castless_kind` is the identity function so no lane name moves.
     pub held_clickies: HashSet<String>,
     /// The one-sentence nudge for an unbound summoned pet. Armed only when live — a summon from four
     /// hours ago is not news. The model in `petnudge.rs` is pure and clock-injected.
     pub pet_nudge: PetNudgeState,
+    /// Your pet names a second live pet, somebody else's, carries too (`pettwin.rs`).
+    #[serde(default)]
+    pub pet_twins: PetTwins,
     /// ts of the last `You activate Quick Buff.` (0 = never). That AA re-applies the player's
     /// memorized buffs and prints only their LANDINGS, so the burst it opens is cast evidence in a
     /// different shape and the heal-side proc inference must not read those landings as procs.
@@ -207,6 +213,9 @@ pub struct EngineState {
     pub recaps: DeathRecaps,
     /// Your weapon swing seconds, for the swing timer (`swing.rs`).
     pub swings: SwingTrack,
+    /// Your cast lines while no fight was open, for the fight they open (`owntally.rs`).
+    #[serde(default)]
+    pub cast_carry: CastCarry,
 }
 
 impl Default for EngineState {
@@ -256,11 +265,13 @@ impl EngineState {
             recent_casts: RecentCasts::new(),
             held_clickies: HashSet::new(),
             pet_nudge: PetNudgeState::new(),
+            pet_twins: PetTwins::default(),
             quick_buff_ts: 0,
             roster: RosterFacts::default(),
             roster_revision: None,
             recaps: DeathRecaps::default(),
             swings: SwingTrack::default(),
+            cast_carry: CastCarry::default(),
         }
     }
 
@@ -289,7 +300,11 @@ impl EngineState {
     /// is hydrating again until that scan hands off to a tail.
     pub fn reset(&mut self) {
         let injected = self.player_key.clone().filter(|_| self.player_key_injected);
+        // The held clickies are app knowledge (`CombatEngine::set_held_clickies`), not log state:
+        // a reset keeps them, as it keeps the injected name.
+        let held = std::mem::take(&mut self.held_clickies);
         *self = EngineState::new();
+        self.held_clickies = held;
         // `set_player_name` is called after `reset()` by every construction path, so this only
         // matters for a reset that arrives later, where the name is still this character's.
         if let Some(name) = injected {

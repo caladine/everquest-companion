@@ -6,6 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   OVERVIEW_LAYOUT_VERSION,
+  OVERVIEW_WIDGETS,
   addOverviewWidget,
   defaultOverviewLayout,
   isAddedEntry,
@@ -55,7 +56,9 @@ test('MIGRATION: every version 2 layout reads back entry for entry, only the ver
   }
   const layout = normalizeOverviewLayout(v2)
   assert.equal(layout.version, OVERVIEW_LAYOUT_VERSION)
-  assert.deepEqual(layout.widgets, v2.widgets)
+  assert.deepEqual(layout.widgets.slice(0, v2.widgets.length), v2.widgets)
+  // a card added in a later release (Needed here, 2026-12-22) is appended off, as every later card is
+  assert.deepEqual(layout.widgets.slice(v2.widgets.length).map((w) => [w.id, w.on]), [['here', false]])
   assert.ok(layout.widgets.every((w) => !isAddedEntry(w)))
   assert.deepEqual(roundTrip(layout), layout)
 })
@@ -72,7 +75,7 @@ test('add: a new copy goes on, at the end, at its default width, with fresh sett
   assert.equal(last.width, 2)
   assert.deepEqual(last.settings, defaultBazaarSavedSearch())
   assert.deepEqual(shownOverviewWidgets(a.layout).slice(-1), [a.id])
-  assert.equal(d.widgets.length, 10, 'the layout handed in is not changed')
+  assert.equal(d.widgets.length, OVERVIEW_WIDGETS.length, 'the layout handed in is not changed')
 })
 
 test('add: the same type twice gives two widgets with different ids and their own settings', () => {
@@ -149,7 +152,7 @@ test('reading back: junk ids, unknown types, repeats and a fixed card id worn by
   assert.equal(added[0].settings.text, 'rapier')
   assert.deepEqual(shownOverviewWidgets(layout), ['bazaar-abc123', 'kills'])
   // The fixed cards are all still there once.
-  assert.equal(layout.widgets.filter((w) => !isAddedEntry(w)).length, 10)
+  assert.equal(layout.widgets.filter((w) => !isAddedEntry(w)).length, OVERVIEW_WIDGETS.length)
 })
 
 test('reading back: settings that are missing or junk read as a fresh copy\'s', () => {
@@ -176,7 +179,7 @@ test('RESET: the fixed cards go back to the default page; added widgets stay, tu
   layout = moveOverviewWidgetTo(a.layout, a.id ?? '', { id: 'dps', side: 'before' })
   assert.ok(!isDefaultOverviewLayout(layout))
   const reset = resetOverviewLayout(layout)
-  assert.deepEqual(reset.widgets.slice(0, 10), defaultOverviewLayout().widgets)
+  assert.deepEqual(reset.widgets.slice(0, OVERVIEW_WIDGETS.length), defaultOverviewLayout().widgets)
   const kept = overviewEntry(reset, a.id ?? '')
   assert.ok(kept && isAddedEntry(kept))
   assert.equal(kept.on, false)

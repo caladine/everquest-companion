@@ -8,6 +8,7 @@ import { overlayResetPatch, resetKinds } from '../shared/overlayReset'
 import { logInfo } from './errorLog'
 import { DEFAULT_OVERLAY_CONFIG, setOverlayConfig } from './store'
 import { raiseTopmost } from './topmost'
+import { setWindowSeen } from './windowSeen'
 import { getOverlayWindow, isOverlayOpen, opaqueStripResting, overlaysParked, raiseCursorRing } from './windows'
 
 function closeAndWait(kind: OverlayKind): Promise<void> {
@@ -36,7 +37,7 @@ export function raiseOverlays(): OverlayKind[] {
     // next card. That card brings it up, on top (windows.ts applyOpaqueStripVisibility).
     if (!w.isVisible() && opaqueStripResting(kind)) continue
     if (!w.isVisible()) w.showInactive()
-    if (!overlaysParked()) w.setOpacity(1)
+    if (!overlaysParked()) setWindowSeen(w, true)
     raiseTopmost(w)
   }
   raiseCursorRing()

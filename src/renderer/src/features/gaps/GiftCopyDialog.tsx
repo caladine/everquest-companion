@@ -4,7 +4,8 @@
 // door as a Mobs row's Copy (MobCopyDialog.tsx: one fetch by the page's title, kept half an hour,
 // counted in the wiki ledger), adds the row's lines to its `|dropsfrom` (shared/gapDropsFromMerge.ts),
 // puts the whole page on the clipboard and shows what changed, marked as read from the log. With the
-// wiki out of reach, no page or no item box: the lines alone, said so.
+// wiki out of reach, no page or no item box: the lines alone, said so. With no usable wiki key (owner,
+// 2026-12-23) nothing is read: the lines the app's own copy of the page lacks (shared/gapShipped.ts).
 
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from '@mui/material'
@@ -14,17 +15,20 @@ import { draftDropsLines, mergeDropsFrom, type DropsMerge } from '@shared/gapDro
 import { wikiEditUrl } from '@shared/gapUrls'
 import { foldDiff, lineDiff } from '@shared/wikiPublish'
 import { copyText } from '../../lib/clipboard'
+import { shippedDropsCopy, type KeyMiss } from '@shared/gapShipped'
 import { DiffBox } from './PublishDialog'
+import { readShipped, shippedDay, type ShippedRead } from './shippedRead'
+import { WikiKeyLine } from './WikiKeyLine'
 
-/** What the dialog is showing: still reading, or the wiki's answer. */
-export type GiftRead = { state: 'reading' } | { state: 'read'; page: MobPageRead }
+/** What the dialog is showing: still reading, the wiki's answer, or the app's own data. */
+export type GiftRead = { state: 'reading' } | { state: 'read'; page: Exclude<MobPageRead, { notAsked: unknown }> } | ShippedRead
 
 /** The one read, on the click, always by the item page's own title (never a search). */
 export function readGiftPage(row: GapRow, title: string, onRead: (r: GiftRead) => void): void {
   onRead({ state: 'reading' })
   window.eq
     .gapMobPageRead(row.name, title)
-    .then((page) => onRead({ state: 'read', page }))
+    .then(async (page) => onRead('notAsked' in page ? await readShipped(page.notAsked, 'item', row.name, title) : { state: 'read', page }))
     .catch(() => onRead({ state: 'read', page: { offline: true } }))
 }
 
@@ -33,12 +37,27 @@ type GiftCopy =
   | { kind: 'none' }
   | { kind: 'merged'; title: string; old: string; merge: Extract<DropsMerge, { kind: 'merged' }>; at: number }
   | { kind: 'lines'; why: 'offline' | 'noPage' | 'noTemplate'; title: string; text: string; at?: number }
+  | { kind: 'shipped'; miss: KeyMiss; title: string; words: string; text?: string }
 
 const clock = (at: number): string => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+/** The lines the app's own copy of the page lacks, and how sure that is. */
+function shippedOf(read: ShippedRead, title: string, draft: string): GiftCopy {
+  const { miss, shipped } = read
+  const head = { kind: 'shipped' as const, miss, title: shipped?.page ?? title }
+  if (shipped === null) return { ...head, words: "The wiki was not read, and the app's own wiki data could not be opened: the dropsfrom lines from your log are on your clipboard. Check the page before you add them.", text: draft }
+  if (shipped.page === undefined) return { ...head, words: `No page by this title on the wiki as of ${shippedDay(shipped.titlesAt)}: the dropsfrom lines from your log are on your clipboard. Check the wiki first.`, text: draft }
+  const drops = shippedDropsCopy(shipped.dropsFrom, draft)
+  if (!drops.known) return { ...head, words: "The app holds no copy of this page's dropsfrom: the lines from your log are on your clipboard. Look at the page before you add them.", text: drops.text }
+  const day = shippedDay(shipped.dataAt)
+  if (drops.added === 0) return { ...head, words: `The app's copy of this page, from ${day}, already names ${draftDropsLines(draft).length === 1 ? 'this' : 'these'} under dropsfrom. Nothing to add.` }
+  return { ...head, words: `The app's copy of this page, from ${day}, lacks ${String(drops.added)} ${drops.added === 1 ? 'line' : 'lines'} under dropsfrom: only that is on your clipboard, not the whole page. Look at the page first, then add it by hand.`, text: drops.text }
+}
 
 function copyOf(read: GiftRead, title: string, draft: string): GiftCopy | undefined {
   if (draftDropsLines(draft).length === 0) return { kind: 'none' }
   if (read.state === 'reading') return undefined
+  if (read.state === 'shipped') return shippedOf(read, title, draft)
   const page = read.page
   if ('offline' in page) return { kind: 'lines', why: 'offline', title, text: draft }
   if (!page.found) return { kind: 'lines', why: 'noPage', title, text: draft, at: page.at }
@@ -48,7 +67,7 @@ function copyOf(read: GiftRead, title: string, draft: string): GiftCopy | undefi
 }
 
 /** What goes on the clipboard: the whole page when lines were added, the lines when the page could not take them, nothing else. */
-const clipboardOf = (c: GiftCopy | undefined): string | undefined => (c?.kind === 'merged' ? (c.merge.added.length > 0 ? c.merge.text : undefined) : c?.kind === 'lines' ? c.text : undefined)
+const clipboardOf = (c: GiftCopy | undefined): string | undefined => (c?.kind === 'merged' ? (c.merge.added.length > 0 ? c.merge.text : undefined) : c?.kind === 'lines' || c?.kind === 'shipped' ? c.text : undefined)
 
 const LINES_WHY: Record<Extract<GiftCopy, { kind: 'lines' }>['why'], string> = {
   offline: "Couldn't reach the wiki: the dropsfrom lines from your log are on your clipboard. Add them under the page's dropsfrom by hand.",
@@ -76,6 +95,16 @@ function Lead({ copy }: { copy: GiftCopy }): JSX.Element {
       </Stack>
     )
   }
+  if (copy.kind === 'shipped') {
+    return (
+      <Stack spacing={1}>
+        <Typography variant="body2" sx={{ p: 1, borderRadius: 1, bgcolor: 'rgba(33, 150, 243, 0.12)' }} data-testid="gift-copy-lead">
+          {copy.words}
+        </Typography>
+        <WikiKeyLine miss={copy.miss} />
+      </Stack>
+    )
+  }
   const text = copy.kind === 'none' ? 'You left the giver out of the page, so there is nothing to add. Put it back in the details to copy it.' : LINES_WHY[copy.why]
   return (
     <Typography variant="body2" sx={{ p: 1, borderRadius: 1, bgcolor: 'rgba(33, 150, 243, 0.12)' }} data-testid="gift-copy-lead">
@@ -87,10 +116,11 @@ function Lead({ copy }: { copy: GiftCopy }): JSX.Element {
 /** The review: the page's lines that changed, folded around (wikiPublish.ts `foldDiff`), or the lines alone. */
 function Shown({ copy }: { copy: GiftCopy }): JSX.Element | null {
   if (copy.kind === 'merged' && copy.merge.added.length > 0) return <DiffBox lines={foldDiff(lineDiff(copy.old, copy.merge.text))} testId="gift-copy-diff" />
-  if (copy.kind !== 'lines') return null
+  const text = copy.kind === 'lines' || copy.kind === 'shipped' ? copy.text : undefined
+  if (text === undefined) return null
   return (
     <Box component="pre" data-testid="gift-copy-text" sx={{ m: 0, p: 1, maxHeight: '40vh', overflow: 'auto', fontSize: 12, whiteSpace: 'pre-wrap', bgcolor: 'background.default', borderRadius: 1 }}>
-      {copy.text}
+      {text}
     </Box>
   )
 }
@@ -108,7 +138,7 @@ export function GiftCopyDialog({ row, read, title, draft, onClose }: { row: GapR
   useEffect(() => {
     if (text !== undefined) void copyText(text).then(setCopied)
   }, [text])
-  const shown = copy?.kind === 'merged' || copy?.kind === 'lines' ? copy.title : title
+  const shown = copy === undefined || copy.kind === 'none' ? title : copy.title
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth data-testid="gift-copy-dialog" onClick={(e) => e.stopPropagation()}>
       <DialogTitle>{shown}</DialogTitle>

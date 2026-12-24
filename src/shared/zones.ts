@@ -684,3 +684,24 @@ export function zoneOnlyByRetiredSpelling(zones: readonly string[] | undefined, 
   }
   return named
 }
+
+/** One place by whichever spelling: the log's `The Plane of Hate 4 (Refined)`, the wiki's `Plane of Hate` and its
+ *  `The Greater Faydark` / `Greater Faydark` are one. Moved here from shared/itemPage.ts (2026-12-22) for the zone lists. */
+export function zonePlaceKey(zone: string): string {
+  return zoneShortNameFromCatalog(zone) ?? zoneShortNameFromCatalog(zoneBaseName(zone)) ?? zoneKey(zone)
+}
+
+/**
+ * A list of zone names as a reader wants it: each place once, its tier and instance marks dropped (`Lake Nerius 4
+ * (Refined)` and `Everfrost Peaks 1 (Awakened)` under their base zone), the first spelling kept, in the given order.
+ */
+export function zonePlaceNames(zones: Iterable<string>): string[] {
+  const out = new Map<string, string>()
+  for (const printed of zones) {
+    const zone = zoneBaseName(printed)
+    if (zone === '') continue
+    const key = zonePlaceKey(zone)
+    if (!out.has(key)) out.set(key, zone)
+  }
+  return [...out.values()]
+}

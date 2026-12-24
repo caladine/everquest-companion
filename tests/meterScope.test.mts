@@ -246,6 +246,21 @@ test('scopeHealing filters the model in ONE place, and by reference when it chan
 
 // ── the key ───────────────────────────────────────────────────────────────────────────
 
+test('a twin row (your pet and a group mate\'s, one name) stays in Group while that owner is on the roster', () => {
+  // engine combat/pettwin.rs: the row is yours or Malkil's, so it filters like Malkil's own row.
+  const rows = [
+    src('you', 'you', 1000, 100),
+    src('twin:malkil:xabantik', 'other', 500, 50),
+    src('twinleft:malkil:xabantik', 'other', 100, 10)
+  ]
+  assert.deepEqual(
+    scopeSources(rows, 'group', roster('malkil')).map((r) => r.id),
+    ['you', 'twin:malkil:xabantik', 'twinleft:malkil:xabantik']
+  )
+  assert.deepEqual(scopeSources(rows, 'group', roster('rykkerr')).map((r) => r.id), ['you'])
+  assert.deepEqual(scopeSources(rows, 'you', roster('malkil')).map((r) => r.id), ['you'], 'never counted as yours')
+})
+
 test('memberKeyOf reads the roster key back out of a row id, and only for member rows', () => {
   assert.equal(memberKeyOf('member:rykkerr'), 'rykkerr')
   assert.equal(memberKeyOf('you'), null)

@@ -294,7 +294,11 @@ export const APP_SIGNAL_CAPTURES: Record<AppSignal, readonly string[]> = {
   questItemOffer: ['item', 'quest', 'have', 'need', 'merchant'],
   questItemLost: ['item', 'quest', 'have', 'need', 'verb', 'count'],
   // A spell scroll offered in chat (shared/spellOffers.ts spellOfferCaptures).
-  spellOffer: ['who', 'spells', 'channel']
+  spellOffer: ['who', 'spells', 'channel'],
+  // Your pet stopped swinging in your fight (shared/petIdle.ts petIdleCaptures).
+  petIdle: ['pet', 'seconds'],
+  // A debuff landed on you, with its cure and who can cast it (shared/debuffCure.ts debuffCaptures).
+  debuffed: ['spell', 'cure']
 }
 
 /** A signal's entry; undefined for a signal this build does not know (an alert shared from a newer one keeps its own). */
@@ -320,7 +324,9 @@ export const APP_SIGNAL_SAMPLE_CAPTURES: Record<AppSignal, Record<string, string
   questItemKeep: { item: 'Bat Wing', quest: 'Bat Wing Soup', have: '2', need: '4' },
   questItemOffer: { item: 'Bat Wing', quest: 'Bat Wing Soup', have: '2', need: '4', merchant: 'Klok Koglin' },
   questItemLost: { item: 'Bat Wing', quest: 'Bat Wing Soup', have: '1', need: '4', verb: 'sold', count: '1' },
-  spellOffer: { who: 'Genektik', spells: 'Spell: Avatar (SHM 60)', channel: 'guild' }
+  spellOffer: { who: 'Genektik', spells: 'Spell: Avatar (SHM 60)', channel: 'guild' },
+  petIdle: { pet: 'Jaber', seconds: '10' },
+  debuffed: { spell: 'Drowsy', cure: 'Cure Disease (you, Kelvan)' }
 }
 
 /**

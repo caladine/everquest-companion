@@ -1,0 +1,48 @@
+# Installing EQ Legends Companion CE on Linux (beta)
+
+The Linux build is new and has been tried on few real desktops. It is the same app as on Windows.
+Please [tell us how it goes](https://github.com/kaltinril/everquest-companion/issues/new?template=linux-report.yml),
+also when it simply works.
+
+**You need** a 64-bit Intel or AMD PC (a Steam Deck is one) and EverQuest Legends running through
+Wine, Proton (Steam), Lutris, Bottles or Heroic. The build is made on Ubuntu 22.04, so a distribution older than that
+may not start it.
+
+## Install
+
+1. Open the [releases](https://github.com/kaltinril/everquest-companion/releases) and find the newest
+   one with a **Linux (beta)** section. Under **Assets**, download
+   `everquest-companion-ce-<version>-x86_64.AppImage`. Not every release has one.
+2. Make it executable: right-click the file, **Properties**, allow running it as a program. Or in a
+   terminal: `chmod +x everquest-companion-ce-*.AppImage`
+3. Put it in a folder you own, such as `~/Applications`, and open it. There is nothing to install.
+4. In EverQuest, type `/log on`.
+
+To check the file first: `sha256sum -c SHA256SUMS-linux.txt` in the folder that holds both downloads.
+
+**If it says FUSE is missing,** install your distribution's `libfuse2` package (`libfuse2t64` on
+Ubuntu 24.04), or start the file with `--appimage-extract-and-run`.
+
+**If it does not find the game,** use Preferences to pick the folder that holds `eqgame.exe`. It is inside the
+Wine prefix, often under a hidden folder such as `~/.local/share/Steam/steamapps/compatdata`; press
+**Ctrl+H** in the folder window to show hidden folders.
+
+**Updates** come by themselves when a release has a Linux file, and are applied when you close the app.
+
+## Overlays
+
+- Run the game **windowed or borderless**. An overlay cannot sit on top of a game that has the whole
+  screen to itself.
+- On a **Steam Deck**, overlays need Desktop Mode. Game Mode shows one program at a time.
+- On a Wayland desktop the app starts itself through XWayland, which overlays need.
+- **Black boxes instead of see-through overlays** mean the desktop's effects (its compositor) are off. Turn
+  them on, or switch on "Give floating overlays a solid background" in Preferences and open the
+  overlay again.
+
+## Not the same as on Windows yet
+
+- Reading numbers from a screenshot can get digits wrong (11 read as 1). Check what it filled in.
+- The natural voice is not available. Spoken alerts use the system voice, through `speech-dispatcher`.
+- Giving the game priority over the app is not available.
+- A wiki key or Bot password can only be saved when the desktop has a keyring (GNOME Keyring or
+  KWallet). Without one Linux cannot protect it, so the app does not save it.

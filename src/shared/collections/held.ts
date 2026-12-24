@@ -65,6 +65,8 @@ export function heldPlaceOf(row: OwnershipRow): HeldPlace {
       return 'depot'
     case 'keyring':
       return 'keyring'
+    case 'hoard':
+      return 'hoard'
     case 'collection':
       return 'collection'
     default:

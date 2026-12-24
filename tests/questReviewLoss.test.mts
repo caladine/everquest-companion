@@ -68,3 +68,15 @@ test('a bare line still on the page (its id) is no step that went, whatever its 
   assert.deepEqual(r.kept, {})
   assert.deepEqual(r.pages, [])
 })
+
+test('a hand-in that named no NPC is carried by the same items handed to the NPC its heading names (Beastlord Epic, 2026-12-22)', () => {
+  const bare = step('w', { kind: 'give', gives: [{ item: 'Totem of the Wolf' }], receives: ['Wrapped Wolf Totem'] })
+  const base: QuestDetail = { steps: [bare] }
+  const r = questLoss({ [PAGE]: base }, { [PAGE]: { steps: [{ ...bare, npc: 'Scout Rauntiq' }] } }, QUESTS)
+  assert.deepEqual(r.pages, [], 'the same id, now naming its NPC: nothing went')
+  const moved = questLoss({ [PAGE]: base }, { [PAGE]: { steps: [{ ...bare, id: 'w2', npc: 'Scout Rauntiq' }] } }, QUESTS)
+  assert.equal(moved.lost, 0, JSON.stringify(moved.pages))
+  assert.deepEqual(moved.kept, { 'a hand-in now naming its NPC': 1 })
+  const named = questLoss({ [PAGE]: { steps: [{ ...bare, npc: 'Guard Willia' }] } }, { [PAGE]: { steps: [{ ...bare, id: 'w2', npc: 'Scout Rauntiq' }] } }, QUESTS)
+  assert.equal(named.lost, 1, 'a hand-in that named its NPC still needs that NPC')
+})

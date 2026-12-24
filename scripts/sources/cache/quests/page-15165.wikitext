@@ -53,15 +53,15 @@ __NOTOC__
 ==== Maestro's Symphony Page 25 ====
 * Kill [36][[Blackwing]] in [[Rathe Mountains]], loot [[Onyx Drake Gut]]
 * Kill [51][[Nezekezena]] or [47][[Phurzikon]] in [[Burning Woods]], loot [[Red Wurm Gut]]
-* Kill [51][[Eldrig the Old]] in [[Skyfire Mountains]], loot [[Chromodrac Gut]]
+* Kill [51][[Eldrig the Old]] in [[Skyfire Mountains]], loot [[Chromodrac Gut]]. Eldrig has been found already spawned upon creating a personal instance of Skyfire Mountains in EverQuest Legends.
 * Give all the guts to [[Kelkim Menkia]] in [[South Karana]], receive [[Maestro's Symphony Page 25]]
 
 ==== Mystical Lute Head ====
 * Kill [53][[Phinigel Autropos]] in [[Kedge Keep]], loot [[Kedge Backbone]]
 * Kill an [48][[Amygdalan warrior]] in [[Plane of Fear]], loot [[Amygdalan Tendril]]
 * Kill [52][[Drolvarg Warlord]] in [[Karnor's Castle]], loot [[Petrified Werewolf Skull]]
-* Kill [45][[Quag Maelstrom]] in [[Ocean of Tears]], loot [[Alluring Horn]].
-* Give [[Alluring Horn]] to [[Vedico Windwhisper]] in [[Butcherblock Mountains]], receive a [[Note to Forpar Fizfla]].
+* Kill [45][[Quag Maelstrom]] in [[Ocean of Tears]], loot [[Alluring Horn]]. Quag has been found already spawned upon creating a personal instance of Ocean of Tears in EverQuest Legends.
+* Give [[Alluring Horn]] to [[Vedico Windwhisper|Vedico Windwisper]] in [[Butcherblock Mountains]], receive a [[Note to Forpar Fizfla]].
 * Give [[Note to Forpar Fizfla]] to [[Forpar Fizfla]] in [[Steamfont Mountains]], Receive [[Forpar's Note to Himself]].
 * Give [[Forpar's Note to Himself]], [[Kedge Backbone]], [[Amygdalan Tendril]], [[Petrified Werewolf Skull]] to [[Forpar Fizfla|Forpar]] and receive [[Mystical Lute Head]]
 
@@ -103,13 +103,13 @@ Misty is in [[Lake Rathetear]] (#13 on map)  If she is there when you get there 
 
 '''Bottom Half of Page 24'''
 
-For the bottom half of page 24, Konia Swiftfoot will give it to you for Mahlin's Bongos.  To get these, first visit Braenar Swiftsong in South Karanas at -19 , +96.  Asked him "what doll" and he will give you a Solusek Mining Company Invoice.
+For the bottom half of page 24, Konia Swiftfoot will give it to you for Mahlin's Bongos.  To get these, first visit Baenar Swiftsong in South Karanas at -19 , +96.  Asked him "what doll" and he will give you a Solusek Mining Company Invoice.
 
-Take the Invoice to Marfen Binkdirple in [[Solusek's Eye]] and he will give you A Mechanical Doll.  Give this doll to Braenar's Daughter, Serra.  She is in [[The Estate of Unrest]] next to the Gnome Spelunker on the right on the mansion.  If you are KoS to him, you will need to mesmerize the spelunker or a group to kill him.  Serra will give you a note to give to Braenar.  He will give you another note to give to Maligar. 
+Take the Invoice to Marfen Binkdirple in [[Solusek's Eye]] and he will give you A Mechanical Doll.  Give this doll to Baenar's Daughter, Serra.  She is in [[The Estate of Unrest]] next to the Gnome Spelunker on the right on the mansion.  If you are KoS to him, you will need to mesmerize the spelunker or a group to kill him.  Serra will give you a note to give to Baenar.  He will give you another note to give to Maligar. 
 
 Maligar is found in West Karana at approximately +1300 , -11500.  He appears to be on Karana Bandit faction, so your deity choice and history with Karana Bandits will determine if you are KoS. If you are KoS, you can try sneak, the Mask of Deception, Cinda's Charismatic Carillon, Charm or a combination of these to turn the note in to him. When you give him the note, [[Maligar's Enraged Doppleganger]] will spawn and Maligar should despawn.  You must then kill the Doppleganger to loot [[Maligar's Head]].  This should be doable with a standard group of high 40's to low 50's.
 
-Take Maligar's Head to Braenar and he will give you [[Mahlin's Mystical Bongos]].  Take the Bongo's to Konia for the bottom half of page 24.
+Take Maligar's Head to Baenar and he will give you [[Mahlin's Mystical Bongos]].  Take the Bongo's to Konia for the bottom half of page 24.
 
 '''Page 25'''
 
@@ -119,7 +119,7 @@ The next guts are dropped from Nezekezena, a named wurm level 51 in the [[Burnin
 
 The last guts are dropped from [[Blackwing]] in [[Rathe Mountains]].  See instructions on how to spawn him on the actual page for [[Blackwing]]
 
-Take the three guts to Kelkin Mekia and she will give you page 25.
+Take the three guts to Kelkim Menkia and she will give you page 25.
 
 '''Head and Neck of the Mystical Lute'''
 
@@ -246,7 +246,7 @@ Konia Swiftfoot says 'Excellent! You are quite a runner. Here is half of the she
 
 {{exp}}
 
-'''To get the bottom half of you need to give Konia Swiftfoot Mahlin's Mystical Bongos. Talk to Baenar Swiftsong at location -15, +100 in South Karana. He will give you an invoice after you ask "what doll?". Go to Solusek A and give the gnome vendor Marfen the invoice and you will receive a doll. Take the doll to the Estate of Unrest and give the doll to Serra, who is next to the gnomish speulunker. Serra will give you a Ripped Qeynos Bard Guild Flyer. Now take this from Serra back to Braenar, who will give a new note for Maligar. Take the note from Braenar to Maligar. Maligar's Enraged Doppleganger will attack at that point (bring a group). Kill the Doppleganger and loot his head. Take the head back to Braenar and receive "Mahlin's Mystical Bongos". Take the bongos to Konia Swiftfoot in West Karana to get the bottom of Page 24.'''
+'''To get the bottom half of you need to give Konia Swiftfoot Mahlin's Mystical Bongos. Talk to Baenar Swiftsong at location -15, +100 in South Karana. He will give you an invoice after you ask "what doll?". Go to Solusek A and give the gnome vendor Marfen the invoice and you will receive a doll. Take the doll to the Estate of Unrest and give the doll to Serra, who is next to the gnomish speulunker. Serra will give you a Ripped Qeynos Bard Guild Flyer. Now take this from Serra back to Baenar, who will give a new note for Maligar. Take the note from Baenar to Maligar. Maligar's Enraged Doppleganger will attack at that point (bring a group). Kill the Doppleganger and loot his head. Take the head back to Baenar and receive "Mahlin's Mystical Bongos". Take the bongos to Konia Swiftfoot in West Karana to get the bottom of Page 24.'''
 
 '''This part of the quest starts in Unrest by talking to the zombie Serra.  This part of the quest is optional, and is for lore purposes only. You can skip to a later part since the only thing from Serra is information.  If you choose to skip the lore parts, please continue to the section where you ask Baenar Swiftsong, What doll?'''
 

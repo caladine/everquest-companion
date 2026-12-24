@@ -55,6 +55,7 @@ import type { ClassAbbr, ComboDelta, ComboSnap } from '../shared/classCombo'
 // The level-unlock and planner types moved with their methods: knowledge.ts (JOS-293) carries
 // the spell/item/mob/unlock lookups, planner.ts (JOS-285) the exaltation + gear reads.
 import type { CharacterSheet } from '../shared/characterSheet'
+import type { ConCardNeedsMsg } from '../shared/conNeeds'
 // The `/outputfile` registry's one IPC shape (JOS-44) — command, why-clause, and the dump's own
 // mtime, per kind. Every surface fed by an export command reads this and nothing else.
 // The `/outputfile` registry's slice (status line + the Factions tab's log evidence) — split for
@@ -80,6 +81,7 @@ import { logArchiveBridge } from './logArchive'
 import { dropObsBridge } from './dropObs'
 import { wikiPublishBridge } from './wikiPublish'
 import { wikiDropsBridge } from './wikiDrops'
+import { wikiKeyBridge } from './wikiKey'
 import { lootFrameBridge } from './lootFrame'
 import { moteScreenBridge } from './moteScreen'
 import { listenModuleChanged } from './moduleCursors'
@@ -213,6 +215,7 @@ const api = {
   ...dropObsBridge,
   ...wikiPublishBridge,
   ...wikiDropsBridge,
+  ...wikiKeyBridge,
   ...lootFrameBridge,
   ...moteScreenBridge,
   ...questProgressBridge,
@@ -397,6 +400,8 @@ const api = {
    *  completions, which only the renderer's posky/turn-in detector can see. Fire-and-forget;
    *  main owns the capped ring and pushes it on to the 'events' overlay. */
   reportFeedEvent: (report: FeedReport): void => ipcRenderer.send(IPC.feedReport, report),
+  /** The conned mob's drops a plan still needs (shared/conNeeds.ts): main puts the line on the con card. */
+  sendConCardNeeds: (msg: ConCardNeedsMsg): void => ipcRenderer.send(IPC.conCardNeeds, msg),
 
   /** The map viewer's five calls, split out at the 400-line ceiling: preload/maps.ts. */
   ...mapsBridge,

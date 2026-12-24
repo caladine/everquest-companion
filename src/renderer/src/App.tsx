@@ -64,6 +64,7 @@ const AlertsView = lazyView(() => import('./features/alerts/AlertsView'))
 const BuffsView = lazyView(() => import('./features/buffs/BuffsView'))
 const TimersView = lazyView(() => import('./features/timers/TimersView'))
 const PreferencesView = lazyView(() => import('./features/preferences/PreferencesView'))
+const WhatsNewView = lazyView(() => import('./features/whatsnew/WhatsNewView'))
 const OverlaysView = lazyView(() => import('./features/overlays/OverlaysView'))
 // TWO FACTS THE PREFERENCES SNAPSHOT CANNOT LEARN FROM A CARD: what the X does (JOS-139 — the tray
 // menu carries the same checkbox) and WHICH OVERLAYS ARE OPEN (JOS-408 — the title bar's Overlay
@@ -277,11 +278,15 @@ function ViewContent({
   const { openSection } = prefs
   const onOpenVoicePrefs = useCallback(() => openSection('voice'), [openSection])
   const onOpenOverlayPrefs = useCallback(() => openSection('overlays'), [openSection])
+  const { selectView } = routing
+  const onOpenWhatsNew = useCallback(() => selectView('whatsnew'), [selectView])
   if (view === 'preferences') {
-    return <PreferencesView key={prefs.section ?? 'prefs'} section={prefs.section} />
+    return <PreferencesView key={prefs.section ?? 'prefs'} section={prefs.section} onWhatsNew={onOpenWhatsNew} />
   }
   // OVERLAYS (owner, 2026-11-28) also renders with zero characters: like Preferences it is settings.
   if (view === 'overlays') return <OverlaysView onOpenPrefs={openSection} />
+  // WHAT'S NEW (owner, 2026-12-23): the notes need no character either.
+  if (view === 'whatsnew') return <WhatsNewView onOpenPrefs={openSection} />
   if (!hasCharacters) return <NoLogsEmptyState onOpenPreferences={onOpenPreferences} />
   // EVERY SPELL NAME BELOW THIS LINE IS A LINK (JOS-508) — one provider rather than a prop threaded
   // through AlertsView, BuffsView and LevelingView to the five places a name is drawn.
@@ -388,8 +393,8 @@ const ViewContentMemo = memo(ViewContent)
  * A component rather than a line in App because App is at its factoring ceiling — and because
  * "what may appear along the bottom" is a real thing to be able to read in one place.
  */
-function BottomStrips({ prefs }: { prefs: PrefsRouting }): JSX.Element {
-  return <WhatsNewTeaser onOpen={() => prefs.openSection('whatsnew')} />
+function BottomStrips({ onSelect }: { onSelect: (v: View) => void }): JSX.Element {
+  return <WhatsNewTeaser onOpen={() => onSelect('whatsnew')} />
 }
 
 /**
@@ -603,10 +608,7 @@ export default function App(): JSX.Element {
       <Box sx={{ display: 'flex', flexGrow: 1, minHeight: 0 }}>
         {/* MANUAL navigation: `selectView`, not the raw setter — the user choosing a tab by hand
             is also the user ending whatever deep-link journey was parked (navOrigin.ts). */}
-        {/* …and it takes the prefs router the way `BottomStrips` does (JOS-254): the patch-notes
-            icon beside the version number in the chip at its foot opens a Preferences SECTION,
-            which is not a view, so the destination travels as the router rather than as a tab. */}
-        <NavDrawer view={view} onSelect={selectView} prefs={prefsRouting} />
+        <NavDrawer view={view} onSelect={selectView} />
 
         <MainColumn view={view} onSelect={selectView}>
           <UnlockLinkProvider open={openUnlock}>
@@ -640,7 +642,7 @@ export default function App(): JSX.Element {
 
       {/* The bottom edge: the what's-new teaser (JOS-73), a slim bar rather than a modal, which
           renders nothing most launches. See BottomStrips above. */}
-      <BottomStrips prefs={prefsRouting} />
+      <BottomStrips onSelect={selectView} />
 
       {/* Ctrl+F: find text on the page (owner, 2026-12-09). The app window only; overlays have their own root. */}
       <FindBar />

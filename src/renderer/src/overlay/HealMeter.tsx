@@ -1,4 +1,4 @@
-import { type JSX, useState } from 'react'
+import { type JSX, useRef, useState } from 'react'
 import type { OverlayKind } from '@shared/types'
 import type { CombatSnapshot, SegmentView } from '@shared/combat'
 import { formatAge, formatTime } from '../lib/formatDate'
@@ -8,7 +8,10 @@ import { useGlobalFight } from '../features/combat/useGlobalFight'
 import { type OverlaySelectRow } from './OverlaySelect'
 import { OverlayHeader } from './OverlayHeader'
 import { HealBars } from './healBars'
-import { useMeterScope } from '../features/combat/useCombatPrefs'
+import { useHealClicks, useHealProcs, useMeterScope } from '../features/combat/useCombatPrefs'
+import { overlayHealShown } from '../../../shared/healProcs'
+import { useToolsRowRoom } from './OverlaySegments'
+import { HealMeterTools } from './healMeterTools'
 import { EMPTY_ROSTER, chipLabel } from '@shared/roster'
 import { ICON_ACCENT_GREEN } from './IconButton'
 import { MeterPane } from './scopeFloor'
@@ -130,8 +133,15 @@ export default function HealMeter(): JSX.Element {
   const selection = isFight ? fightId : zoneSelection
 
   const snap = useOverlayCombat(selection === LIVE ? undefined : selection)
-  const { locked, bgAlpha, textScale, drill, hovering, patch, setDrill, toggleLock, capture, dragRegion, noDrag } =
+  const { config, locked, bgAlpha, textScale, drill, hovering, patch, setDrill, toggleLock, capture, dragRegion, noDrag } =
     useOverlayChrome()
+  // "+ Procs" and "+ Clicks": this window's own where pressed, the Combat tab's otherwise (owner,
+  // 2026-12-22). The row is drawn unlocked, and only while the window has room for it.
+  const [tabProcs] = useHealProcs()
+  const [tabClicks] = useHealClicks()
+  const shown = overlayHealShown(config, { procs: tabProcs, clicks: tabClicks })
+  const shell = useRef<HTMLDivElement>(null)
+  const toolsRoom = useToolsRowRoom(shell, !locked)
   // WHOSE healing (docs/plans/group-model.md §2) — the app-wide preference, same key as every
   // other meter since JOS-115 (Preferences > Combat writes it; this window only reads). The
   // healing model already had the ally lane, so this is purely a filter over healers.
@@ -160,6 +170,7 @@ export default function HealMeter(): JSX.Element {
     // No whole-window hover sensor (P3) — a locked heal meter captures the mouse only over its
     // header row, so the bars stay click-through.
     <div
+      ref={shell}
       style={{
         // 100%, NOT 100vw/100vh — a viewport unit inside the scaled content pane is resolved
         // against the window and then zoomed (overlayScale).
@@ -193,6 +204,8 @@ export default function HealMeter(): JSX.Element {
         chrome={{ locked, hovering, dragRegion, noDrag, toggleLock, capture }}
       />
 
+      {!locked && toolsRoom && <HealMeterTools shown={shown} patch={patch} noDrag={noDrag} />}
+
       {/* Bars + mini drill-down. Locked mode RENDERS the remembered drill read-only (no setter ⇒
           no click targets, no cursors, no back chevron) so the window stays click-through. */}
       {/* Same testid as the damage meter's body — the click-through half of the locked contract
@@ -209,7 +222,7 @@ export default function HealMeter(): JSX.Element {
         capture={capture}
         scope={{ label: chipLabel(meterScope, roster) }}
       >
-        <HealBars seg={seg} scope={meterScope} roster={roster} drill={drill} setDrill={locked ? null : setDrill} live={live} />
+        <HealBars seg={seg} scope={meterScope} roster={roster} drill={drill} setDrill={locked ? null : setDrill} live={live} shown={shown} />
       </MeterPane>
 
       {!locked && <BgFooter accent={HEAL_GOLD} bgAlpha={bgAlpha} textScale={textScale} patch={patch} noDrag={noDrag} />}

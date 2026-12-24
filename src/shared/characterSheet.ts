@@ -514,6 +514,8 @@ export interface WornItemBlock {
   block?: ItemStatBlock | undefined
   /** its +11 Amplification slot holds an exaltation (`SheetItem.amplification` a name): it reads amplified */
   amplified?: boolean
+  /** with `amplified`: the block of the item whose exaltation is in that slot (itemUpgrade.ts "THE DONOR"); absent = its own */
+  donor?: ItemStatBlock | undefined
   /** worn in the Ammo slot: it gives no stats there (owner, 2026-12-13), so the sum leaves it out */
   ammo?: boolean
   /** the item's name, for the worn-effect list */
@@ -529,7 +531,7 @@ export interface WornItemBlock {
  * base state, which `scaleStatBlock` answers with an equal block (a copy, never a rewrite).
  */
 export function wornBlock(worn: WornItemBlock): ItemStatBlock | undefined {
-  return worn.block ? scaleStatBlock(worn.block, upgradeStateForTier(worn.tier, worn.amplified === true)) : undefined
+  return worn.block ? scaleStatBlock(worn.block, upgradeStateForTier(worn.tier, worn.amplified === true), worn.amplified === true ? worn.donor : undefined) : undefined
 }
 
 /**

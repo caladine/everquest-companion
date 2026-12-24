@@ -11,6 +11,7 @@ import { isAcquisition } from './lootDisposition'
 import { PLACE_ORDER, type DropPlace } from './lootPlace'
 import { UNKNOWN_ZONE } from './lootRates'
 import { mobKey } from './mobKey'
+import type { ObservedItemDropper } from './observedDrops'
 import type { DropChance } from './moteDropTiers'
 import { parseItemName } from './outputs/inventory'
 import { HELD_STORAGES, HELD_STORAGE_LABEL, type HeldStorage, type StorageSnapshots } from './outputs/storageSnapshots'
@@ -18,12 +19,10 @@ import { currentEra, eraBadgeOverrides, eraFromTag, eraVerdict, questStartsLater
 import { laterWord } from './planner/sourceText'
 import { isRewardChest } from './rewardChest'
 import type { ItemQuestUse, LootEvent } from './types'
-import { zoneBaseName, zoneIsPlace, zoneKey, zoneShortNameFromCatalog } from './zones'
+import { zoneIsPlace, zonePlaceKey, zonePlaceNames } from './zones'
 
-/** One place by whichever spelling: the log's `The Plane of Hate 4 (Refined)` and the wiki's `Plane of Hate` are one. */
-export function placeKey(zone: string): string {
-  return zoneShortNameFromCatalog(zone) ?? zoneShortNameFromCatalog(zoneBaseName(zone)) ?? zoneKey(zone)
-}
+/** One place by whichever spelling (shared/zones.ts `zonePlaceKey`). */
+export const placeKey = zonePlaceKey
 
 /** "1 quest", "3 quests". */
 export const countOf = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? '' : 's'}`
@@ -100,14 +99,7 @@ function seenBySource(looted: readonly LootEvent[]): { mobs: SeenMob[]; chest: L
 }
 
 /** The zones of these lines without their tiers, each once. Each printed zone is worked out once: a common item has thousands of lines. */
-const zonesOf = (rows: readonly LootEvent[]): string[] => {
-  const out = new Map<string, string>()
-  for (const printed of new Set(rows.map((e) => e.zone ?? ''))) {
-    const zone = zoneBaseName(printed)
-    if (zone !== '' && !out.has(placeKey(zone))) out.set(placeKey(zone), zone)
-  }
-  return [...out.values()]
-}
+const zonesOf = (rows: readonly LootEvent[]): string[] => zonePlaceNames(new Set(rows.map((e) => e.zone ?? '')))
 
 /** What the player's own lines say, for a mob, the chest or a line with no name. */
 function seenPart(rows: readonly LootEvent[], crawls: ReadonlySet<number>): Pick<DropperRow, 'seen' | 'lastTs' | 'zones' | 'places' | 'tiers'> {
@@ -258,6 +250,62 @@ export const zoneCount = (rows: readonly { zone: string }[]): number => rows.fil
 
 /** The most any one of them dropped, which the bars are drawn against. */
 export const mostSeen = (rows: readonly DropperRow[]): number => rows.reduce((n, r) => Math.max(n, r.seen), 1)
+
+// ---- what players reported to the wiki ------------------------------------------------------
+
+/** The data pack's figures for the item, laid onto Who drops it (owner, 2026-12-22, Q41: one list, "looking clean"). */
+export interface WikiReportsJoin {
+  /** a row's figure, by `DropperRow.key` */
+  byRow: ReadonlyMap<string, ObservedItemDropper>
+  /** the mobs players reported it off that no row names, most reported first */
+  also: ObservedItemDropper[]
+}
+
+/** The name a reader knows the mob by: the spelling with the fewest capitals (`a decaying skeleton` over the database's
+ *  `A Decaying Skeleton`), its article lower-cased as the game writes it. */
+function readerName(names: readonly string[]): string {
+  const caps = (n: string): number => n.replace(/[^A-Z]/g, '').length
+  const best = [...names].sort((a, b) => caps(a) - caps(b))[0] ?? ''
+  return /^(A|An|The) [a-z]/.test(best) ? best.charAt(0).toLowerCase() + best.slice(1) : best
+}
+
+/**
+ * The pack's mobs by the name a row goes by (`sourceMobId`: `A Decaying Skeleton` and `a decaying skeleton` are one mob,
+ * their reports and totals added, as the mob page adds its two names), zones folded to one spelling a place, most
+ * reported first as the pack gave them. Once per item: the rows change with every kill, these do not.
+ */
+export function wikiReportsByMob(droppers: readonly ObservedItemDropper[]): ReadonlyMap<string, ObservedItemDropper> {
+  const merged = new Map<string, { names: string[]; reports: number; total: number; zones: string[] }>()
+  for (const d of droppers) {
+    const id = sourceMobId(d.npc)
+    const had = merged.get(id)
+    if (had === undefined) merged.set(id, { names: [d.npc], reports: d.reports, total: d.total, zones: [...d.zones] })
+    else {
+      had.names.push(d.npc)
+      had.reports += d.reports
+      had.total += d.total
+      had.zones.push(...d.zones)
+    }
+  }
+  return new Map([...merged].map(([id, m]) => [id, { npc: readerName(m.names), reports: m.reports, total: m.total, zones: zonePlaceNames(m.zones) }] as const))
+}
+
+/** Each mob row's figure (every row of that name), and the pack's mobs no row names, most reported first. */
+export function wikiReportsJoin(rows: readonly DropperRow[], byMob: ReadonlyMap<string, ObservedItemDropper>): WikiReportsJoin {
+  const byRow = new Map<string, ObservedItemDropper>()
+  const used = new Set<string>()
+  for (const r of rows) {
+    if (r.kind !== 'mob') continue
+    const id = sourceMobId(r.name)
+    const hit = byMob.get(id)
+    if (hit === undefined) continue
+    byRow.set(r.key, hit)
+    used.add(id)
+  }
+  const also = [...byMob].filter(([id]) => !used.has(id)).map(([, d]) => d)
+  also.sort((a, b) => b.reports - a.reports || a.npc.localeCompare(b.npc))
+  return { byRow, also }
+}
 
 // ---- the zones the wiki adds ---------------------------------------------------------------
 

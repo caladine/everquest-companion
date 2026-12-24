@@ -69,6 +69,8 @@ export interface ConCardSeed {
   open: boolean
   locked: boolean
   cfg: ConCardOverlayConfig
+  /** which way the card's window grows (item 8, plan U9); absent is down */
+  grow?: 'up'
 }
 
 /**
@@ -304,7 +306,8 @@ export async function readPrefsSnapshot(eq: PrefsReader): Promise<PrefsSnapshot>
     conCard: {
       open: overlayState.conCard,
       locked: conCardConfig.locked,
-      cfg: normalizeConCardConfig(conCardConfig.conCard)
+      cfg: normalizeConCardConfig(conCardConfig.conCard),
+      ...(conCardConfig.grow === 'up' ? { grow: 'up' as const } : {})
     },
     buffTrust,
     cursorRing,

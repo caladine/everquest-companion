@@ -257,8 +257,8 @@ function rawLine(text: string): AlertTrigger {
  * (`Your speed returns to normal.`) all over again, except the two sentences are not one word
  * apart — they are IDENTICAL. So the mob side, where `Your <X> spell has worn off of <mob>.` names
  * the spell outright and carries no candidates at all, takes the two songs; the on-you side keeps
- * the emote-derived ten, whose two shared sentences resolve to slows and nothing else. Pinned in
- * tests/slowMoteTellAlerts.test.mts (J1b) and tests/charmCcRoster.test.mts (R1c).
+ * the emote-derived ten, whose two shared sentences resolve to slows and nothing else. Pinned by
+ * tests/slowAlertSides.test.mts.
  *
  * OWNER-LOG COUNTS for the pair (same file, re-measured read-only 2026-08-12, 1,593,491 lines):
  * `Your Largo's Melodic Binding spell has worn off of <mob>.` 81, Assonant Binding 0 (this
@@ -306,6 +306,15 @@ const SLOW_SPELLS_MOB = `/^(${[...SLOW_LADDERS, ...BARD_BINDINGS].join('|')})${R
 
 /** The on-you roster: shared sentences, so only families whose every candidate is a slow. */
 const SLOW_SPELLS_SELF = `/^(${SLOW_LADDERS.join('|')})${RANK_TAIL}$/`
+
+/**
+ * The calm line with a duration (queue item 7): every spells.json row whose landing on another is one of the three calm
+ * sentences (`spell_facts.rs CALM_LANDING_MESSAGES`), the instant faction spells left out. Its wear-off on a mob is a
+ * `buffFade` naming the spell (`Your Pacify spell has worn off of a fire giant warrior.`, w-fixtures).
+ * tests/debuffCure.test.mts derives the list again from spells.json and must agree.
+ */
+export const CALM_SPELLS = ['Calm', 'Calm Animal', 'Lull', 'Pacify', 'Soothe', 'Wake of Tranquility'] as const
+export const CALM_SPELLS_MOB = `/^(${CALM_SPELLS.join('|')})${RANK_TAIL}$/`
 
 /**
  * THE CATALOG. Order is the order the surface renders them: the two the owner called out

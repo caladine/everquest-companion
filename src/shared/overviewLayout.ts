@@ -35,7 +35,8 @@ export const OVERVIEW_COLUMNS = 4
 
 export const OVERVIEW_LAYOUT_VERSION = 3
 
-/** One card the Overview can show. `defaultOn` is the page as it was before widgets existed. */
+/** One card the Overview can show. `defaultOn` is the page as it was before widgets existed, and a fresh install's
+ *  for a card added since ("Needed here"). */
 export interface OverviewWidgetDef {
   id: string
   /** The checklist's name for it. */
@@ -61,7 +62,11 @@ export const OVERVIEW_WIDGETS = [
   { id: 'buffs', label: 'Buffs running out', defaultOn: false, defaultWidth: 1, minWidth: 1, live: true },
   { id: 'respawns', label: 'Respawns here', defaultOn: false, defaultWidth: 1, minWidth: 1, live: true },
   { id: 'motes', label: 'Motes', defaultOn: false, defaultWidth: 1, minWidth: 1, live: true },
-  { id: 'coin', label: 'Coin', defaultOn: false, defaultWidth: 1, minWidth: 1, live: true }
+  { id: 'coin', label: 'Coin', defaultOn: false, defaultWidth: 1, minWidth: 1, live: true },
+  // What your plans need in the zone you are in (plan 2026-12-22-competitor-features.md W8): quest steps, drops,
+  // Slayer, unlocks. Two columns: a drop row names its mobs. On for fresh installs (owner, 2026-12-22, Q29: "Go with
+  // your recommendations for as many as you can"); an existing install keeps it off (storeMigrations.ts 14 → 15).
+  { id: 'here', label: 'Needed here', defaultOn: true, defaultWidth: 2, minWidth: 1, live: true }
 ] as const satisfies readonly OverviewWidgetDef[]
 
 /** A fixed card's id, which is also its type. */

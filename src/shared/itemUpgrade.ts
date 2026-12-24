@@ -87,13 +87,31 @@
 //     One window settles it; a second Haste item would confirm the 10% against floor(20% of 41 / 2) and the like.
 // Readings these refute: "level 13 on each key's rule" (Backstab 19, attributes 18, Accuracy 32.5%, Range 330),
 // "10% of the +11 value" (Void +1, Backstab +1, Mana -105), "the exaltation's own item stats again" (+50 HP).
-// STILL OPEN, kept here and off the screen (owner, 2026-12-12: "stop saying that +10 confusing"): whether the 20% is of the HOST or of the slotted
-// exaltation's donor item (every window so far holds the item's own exaltation, so the host's +0 is used); floor or
-// round (no fraction above .4 seen yet: 2.4, 3.2, 8.4 all floor and round alike); the regens and a STATED SV
-// Void (none amplified seen; they get nothing here), and a SHRINKING penalty (nothing). `amplified` is a fact about
+// SETTLED SINCE (THE DONOR, below): the share is the DONOR's, and DMG rounds (half down) where the rest floor. STILL OPEN,
+// kept here and off the screen (owner, 2026-12-12: "stop saying that +10 confusing"): the regens and a STATED SV
+// Void (none amplified seen; they get nothing here), a SHRINKING penalty (nothing), and a donor stat of 1 to 4 (THE
+// DONOR's 10% of the +10 value says +1, the older 20% of +0 said 0; no window has one). `amplified` is a fact about
 // one item: the slider's "Amplified" box at Tier 11 says it for every candidate, and a worn item's dump row says it
 // for that item (`-Slot11` holding an exaltation: inventorySlots.ts `amplificationOf`, `upgradeStateForTier`).
 // `tests/itemUpgradeAmplified.test.mts` pins the seven windows.
+//
+// THE DONOR (2026-12-22, 16 windows relayed by the owner, MEASURED.md "Amplification takes the DONOR's numbers";
+// owner: "We should be as accurate as possible"). The exaltation can be ANOTHER item's, and what it adds is the
+// DONOR's, so the share above is restated on the donor (`amplifiedShare`, `amplifiedDamage`; self is donor = host):
+//   DMG: 10% x (donor's +10 DMG / donor delay) x host delay, ROUNDED to nearest with an exact .5 DOWN, in integers
+//     (Hammer of Exoneration + Gnoll Slayer: 30 x 60 / 400 = 4.5 -> 4). On self it is 10% of the +10 DMG, rounded:
+//     Wind Saber 26 -> 2.6 -> 3 (the floor of 20% of +0 said 2), every older window unchanged (2.4, 3.2, 8.4, 9, 12).
+//   AC, HP, Mana, End, attributes, resists, a growing penalty: floor(10% of the donor's +10 value), sign kept, even
+//     where the host has none of that stat (Gnoll Slayer + Arydryidriyorn: HP 10, STR/WIS "0 +1"). The +10, not the
+//     +11: the Rod's Mana -500 reads -1000 at +10 and adds -100 (its +11 -1050 would say -105). On a page of 5 and
+//     up it is the old floor(20% of +0) exactly; on a page of 1 to 4 it says +1 where that said 0 (no window yet).
+//   BACKSTAB keeps floor(20% of the donor's +0): Thornstinger 12 -> +2 (10% of its +10 value 18 would say +1).
+//   HASTE keeps floor(10% of the donor's +11 value). SV VOID +2 flat on the host. Nothing to Accuracy, Range, Bane,
+//     Delay, Dmg Bon. Ammunition still takes only the Void.
+//   The host's classes narrow to those both items list (planner/rules.ts `socketedClasses`, via `donorClassFit`), and the donor's click effects are added
+//     to the host's (Gnoll Slayer + itself lists Companion Spirit twice). A proc comes only from the Proc slot.
+// A state names its donor by item name (`ItemUpgradeState.donor`, absent = itself); a caller that knows that name
+// resolves it to the donor's block or row and hands it in (`scaleStatBlock`'s `donor`, gearScale `scaleGearRow`).
 //
 // ALL OF +11 RUNS AT LEVEL 11 (owner, 2026-12-12, on "Some +11 stats shown at +10": "so if known, fix it, and stop
 // saying that +10 confusing right?", answered yes). The stats once held at +10 take their own +1..+10 rule one step on,
@@ -131,18 +149,18 @@
 // Backstab is not re-measured (`otherReading`).
 //
 // ============================================================================
-// PENALTIES: OLD ITEMS' SHRINK TOWARD 0, ITEMS NEW SINCE THE KUNARK LAUNCH GROW (2026-12-10)
+// PENALTIES: OLD ITEMS' SHRINK TOWARD 0, ITEMS NEW SINCE THE KUNARK LAUNCH GROW (2026-12-10; the wiki's flag 2026-12-22)
 // ============================================================================
 // Owner, 2026-12-10: "the old stuff did shrink to 0, the new kunark stuff appears to do the opposite, but there is
-// no way from the item to tell this". The window carries no flag, and the era banner does not split them (the
-// tunic below is Kunark-bannered and old), so the split is NEW SINCE THE LAUNCH: an item stating a penalty that no
-// item in the last pre-launch items.json (522e695ed, 2026-12-07) did, under its name (main/itemLaunchClass.ts, a
-// baked list), plus the items a window showed growing though their page predates the launch (Rod of Annihilation;
-// `MEASURED_GROW` there), less the new pages a window showed shrinking (Tainted Shield of Blessed Faith, 2026-12-17;
-// `MEASURED_SHRINK` there). Everything else shrinks, an unknown item included. Set on the block where it meets its item
-// (`withPenaltyRule`), on the gear row (`GearRow.penaltiesGrow`) and on the served knowledge (`ItemKnowledge`).
+// no way from the item to tell this". The window carries no flag, so main/itemLaunchClass.ts decides, in order: a game
+// window (`MEASURED_GROW` Rod of Annihilation and Bracer of the Witless, `MEASURED_SHRINK` Tainted Shield of Blessed
+// Faith); the wiki's `|Neg=yes` (ItemLevelSlider rules rev 5, `amplifyNegatives`), which says grow (its absence says
+// nothing: the wiki misses both measured growers); else NEW SINCE THE LAUNCH, an item stating a penalty that no item in
+// the last pre-launch items.json (522e695ed, 2026-12-07) did, under its name (a baked list). Everything else shrinks, an
+// unknown item included. Set on the block where it meets its item (`withPenaltyRule`), on the gear row
+// (`GearRow.penaltiesGrow`) and on the served knowledge (`ItemKnowledge`).
 // The item IDs fit a cleaner split (MEASURED.md "Penalties"): the growing Bracer is 181451, the four shrinking items
-// 2735, 5716, 6205 and 14761. The app has no ID for an item nobody holds, so the names stay the rule.
+// 2735, 5716, 6205 and 14761. The app has no ID for an item nobody holds.
 //   SHRINK (`scalePrimary`'s last two rows): past -10, `base + floor(|base| x log2(totalProgression) / 10)`, the
 //     bonus rule's floor and merge curve mirrored (2026-12-14; it was the wiki slider's `round` on the straight line,
 //     JOS-281 port, the row past -10 on 2026-09-28). Windows: Hammered Golden Hoop +0 -> +1, AC -15 -> -14 (owner,
@@ -159,7 +177,7 @@
 //     says -53 and -18; the straight line floored says -51 (and rounded, it reads AC 13 where the window reads 12).
 //     Bracer of the Witless +1 -> +2 (owner, 2026-12-14): Mana -52 -> -54, INT/WIS/CHA -17 -> -18, SV Fire -11 -> -12.
 //     Rod of Annihilation +4 -> +10 (owner, 2026-12-14; page Mana -500, INT -200): Mana -700 -> -1000, INT -280 ->
-//     -400. Its page predates the launch, so it grows by `MEASURED_GROW`, not by the baseline.
+//     -400. Its page predates the launch and the wiki does not flag it, so it grows by `MEASURED_GROW`.
 //
 // ============================================================================
 // WEIGHT AT A WHOLE TIER IS EXACT (2026-10-28; was a replicated float artifact)
@@ -172,6 +190,9 @@
 import type { ItemStat, ItemStatBlock } from './itemStats'
 import { ITEM_MERGE_MAX_TIER, statLabel } from './itemStats'
 import { itemMaxTierNow } from './eraScope'
+import { CLASS_ABBRS } from './classCombo'
+import { normalizeClasses } from './planner/normalize'
+import { socketedClasses, socketUsableBy } from './planner/rules'
 
 /** Is this state +11 (past the merge cap, `ITEM_MERGE_MAX_TIER`), where the Amplification slot exists? */
 export function isPlus11(state: ItemUpgradeState): boolean {
@@ -189,6 +210,11 @@ export interface ItemUpgradeState {
    * empty slot or one nothing has stated; `normalizeUpgradeState` drops it below +11, where the slot does not exist.
    */
   amplified?: true
+  /**
+   * With `amplified`: the item whose exaltation is in the slot, by name (THE DONOR, +11 header). Absent is the item's
+   * own exaltation, the default wherever only "amplified" is known.
+   */
+  donor?: string
 }
 
 export const ITEM_UPGRADE_BASE: ItemUpgradeState = { full: 0, fraction: 0 }
@@ -209,7 +235,10 @@ export function itemUpgradeStateCount(max: number = itemMaxTierNow()): number {
 export function normalizeUpgradeState(state: ItemUpgradeState, cap: number = itemMaxTierNow()): ItemUpgradeState {
   const full = Math.min(cap, Math.max(0, Math.trunc(state.full) || 0))
   // The Amplification slot exists only past +10 (+11 from Kunark); below it the flag means nothing and is dropped.
-  if (full > ITEM_MERGE_MAX_TIER && state.amplified === true) return { full, fraction: 0, amplified: true }
+  if (full > ITEM_MERGE_MAX_TIER && state.amplified === true) {
+    const donor = typeof state.donor === 'string' ? state.donor.trim() : ''
+    return donor === '' ? { full, fraction: 0, amplified: true } : { full, fraction: 0, amplified: true, donor }
+  }
   if (full === 0 || full >= ITEM_MERGE_MAX_TIER) return { full, fraction: 0 }
   const max = 2 ** full - 1
   return { full, fraction: Math.min(max, Math.max(0, Math.trunc(state.fraction) || 0)) }
@@ -229,18 +258,20 @@ export function normalizeUpgradeState(state: ItemUpgradeState, cap: number = ite
  * `undefined` is "the name carried no suffix", NEVER tier 0 arriving by another road; both answer
  * `ITEM_UPGRADE_BASE` because an un-upgraded item and an item at tier 0 read identically.
  */
-export function upgradeStateForTier(tier: number | undefined, amplified = false): ItemUpgradeState {
+export function upgradeStateForTier(tier: number | undefined, amplified = false, donor?: string): ItemUpgradeState {
   if (tier === undefined) return ITEM_UPGRADE_BASE
-  // `amplified`: the dump says the item's Amplification slot holds an exaltation (inventorySlots.ts `amplificationOf`).
-  return normalizeUpgradeState(amplified ? { full: tier, fraction: 0, amplified: true } : { full: tier, fraction: 0 })
+  // `amplified`: the dump says the item's Amplification slot holds an exaltation (inventorySlots.ts `amplificationOf`),
+  // `donor` the exaltation's item when the dump names it (THE DONOR).
+  return normalizeUpgradeState(amplified ? { full: tier, fraction: 0, amplified: true, ...(donor === undefined ? {} : { donor }) } : { full: tier, fraction: 0 })
 }
 
 /**
  * `state` with the Amplification slot as one item has it: a WORN item read at the slider's state counts amplified
  * when its own slot is filled (the dump), whatever the slider's Amplified box says, and not when it is empty.
  */
-export function withAmplification(state: ItemUpgradeState, amplified: boolean): ItemUpgradeState {
-  return normalizeUpgradeState(amplified ? { full: state.full, fraction: state.fraction, amplified: true } : { full: state.full, fraction: state.fraction })
+export function withAmplification(state: ItemUpgradeState, amplified: boolean, donor?: string): ItemUpgradeState {
+  // The slider's donor is never the worn item's: its own slot's (`donor`, the dump's `-Slot11` row) replaces it.
+  return normalizeUpgradeState(amplified ? { full: state.full, fraction: state.fraction, amplified: true, ...(donor === undefined ? {} : { donor }) } : { full: state.full, fraction: state.fraction })
 }
 
 /** Is this an AMPLIFIED +11 (+11 header): a +11 with an exaltation in its Amplification slot? */
@@ -388,8 +419,8 @@ export function statesPenalty(block: ItemStatBlock): boolean {
 }
 
 /**
- * The block with its penalty rule: `grows` is the item's class (main/itemLaunchClass.ts `penaltiesGrowFor`, new since
- * the Kunark launch). The same block (by identity) when nothing changes.
+ * The block with its penalty rule: `grows` is the item's (main/itemLaunchClass.ts `penaltiesGrowFor`: a game window,
+ * its page's `|Neg=yes`, or new since the Kunark launch). The same block (by identity) when nothing changes.
  */
 export function withPenaltyRule(block: ItemStatBlock, grows: boolean): ItemStatBlock {
   if (grows === (block.penaltiesGrow === true)) return block
@@ -568,31 +599,127 @@ const AMPLIFIED_KEYS = new Set([
 ])
 /** The seven attributes: the item window draws their amplified part apart, in yellow (`ItemStat.amplified`). */
 const ATTRIBUTE_KEYS = new Set(['STR', 'STA', 'AGI', 'DEX', 'WIS', 'INT', 'CHA'])
-/** The share of the +0 value the amplification adds, in percent (+11 header: 20%, floored). */
-const AMPLIFIED_PERCENT = 20
+/** The share of the DONOR's +10 value the amplification adds, in percent, floored (THE DONOR, +11 header). */
+const AMPLIFIED_PERCENT = 10
+/** Backstab's share, in percent of the donor's +0 value, floored: Thornstinger 12 -> +2 (+11 header, THE DONOR). */
+const AMPLIFIED_BACKSTAB_PERCENT = 20
 /**
  * HASTE's share, in percent of its UN-AMPLIFIED +11 value, floored (+11 header, Belt of the Four Winds 2026-12-18: 41%
  * reads 52% empty and 57% amplified, floor(5.2) = 5; 20% of the page's 41 would be 8). One window.
  */
 const AMPLIFIED_HASTE_PERCENT = 10
+/** The tier a donor's share is read at: +10 (the Rod's Mana -1000 -> -100; Hammer + Gnoll Slayer's DMG 30 -> 4.5). */
+const DONOR_TIER: ItemUpgradeState = { full: ITEM_MERGE_MAX_TIER, fraction: 0 }
 
 /**
- * What the Amplification Exaltation adds to `key` (a RAW key) whose +0 value is `base`, at `state`: floor(20% of
- * `base`) for the keys above on an amplified +11, else 0. The +0 value is the HOST's (every window so far holds the
- * item's own exaltation; donor or host is open), floored (round agrees on every window; open). A penalty on an item
- * whose penalties grow (`penaltiesGrow`) takes the same share, sign kept, its size floored (Rod of Annihilation:
- * INT -200 -> -40, Mana -500 -> -100); a shrinking penalty, a regen, Accuracy, Range and Weight take nothing
- * (+11 header: not known, or not moved). HASTE is apart: floor(10% of its un-amplified +11 value), not of `base`
- * (Belt of the Four Winds 41% -> 52% -> 57%; `AMPLIFIED_HASTE_PERCENT`); a Haste penalty takes nothing.
+ * What the Amplification Exaltation adds to `key` (a RAW key) when its DONOR's +0 value of that key is `donorBase`,
+ * at `state` (THE DONOR, +11 header): floor(10% of the donor's +10 value) for AC, HP, Mana, End, the attributes and
+ * the resists, sign kept on a penalty of a donor whose penalties grow (`donorGrows`; Rod of Annihilation INT -200 ->
+ * -40, Mana -500 -> -100), nothing for a shrinking penalty; DMG is `amplifiedDamage` on the item's own delay;
+ * Backstab floor(20% of the donor's +0); HASTE floor(10% of the donor's +11 value) (Belt of the Four Winds 41% -> 52%
+ * -> 57%); 0 for every other key (regens, Accuracy, Range, Weight, elemental damage: no window shows them move) and
+ * on any state that is not an amplified +11.
+ */
+export function amplifiedShare(key: string, donorBase: number, state: ItemUpgradeState, donorGrows = false): number {
+  if (donorBase === 0 || !isAmplified(state)) return 0
+  const k = normalizeStatKey(key)
+  if (k === 'HASTE') return donorBase > 0 ? Math.floor((scaleFlat(donorBase, state) * AMPLIFIED_HASTE_PERCENT) / 100) : 0
+  if (k === 'DMG') return amplifiedDamage(donorBase)
+  if (k === 'BACKSTAB') return donorBase > 0 ? Math.floor((donorBase * AMPLIFIED_BACKSTAB_PERCENT) / 100) : 0
+  return AMPLIFIED_KEYS.has(k) ? primaryShare(donorBase, donorGrows) : 0
+}
+
+/** floor(10% of the donor's +10 value), sign kept; a shrinking penalty reads 0 at +10, so adds nothing. */
+function primaryShare(donorBase: number, donorGrows: boolean): number {
+  if (donorBase < 0 && !donorGrows) return 0
+  const at10 = scalePrimary(donorBase, DONOR_TIER, donorGrows)
+  const size = Math.floor((Math.abs(at10) * AMPLIFIED_PERCENT) / 100)
+  return at10 < 0 && size > 0 ? -size : size
+}
+
+/**
+ * The item's OWN exaltation's share (`amplifiedShare` with donor = host): what every caller that knows only "amplified"
+ * reads, and the default (+11 header, THE DONOR). `base` is the item's +0 value.
  */
 export function amplification(key: string, base: number, state: ItemUpgradeState, penaltiesGrow = false): number {
-  // Elemental damage (`COLD DMG`), Range and Weight are not in the set: no window shows the amplification move them.
-  if (base === 0 || !isAmplified(state)) return 0
-  const k = normalizeStatKey(key)
-  if (k === 'HASTE') return base > 0 ? Math.floor((scaleFlat(base, state) * AMPLIFIED_HASTE_PERCENT) / 100) : 0
-  if (!AMPLIFIED_KEYS.has(k)) return 0
-  if (base < 0) return penaltiesGrow ? -Math.floor((-base * AMPLIFIED_PERCENT) / 100) : 0
-  return Math.floor((base * AMPLIFIED_PERCENT) / 100)
+  return amplifiedShare(key, base, state, penaltiesGrow)
+}
+
+/**
+ * The DMG an Amplification adds (THE DONOR, +11 header): 10% x the donor's +10 DMG / the donor's delay x the host's
+ * delay, rounded to nearest with an exact half going DOWN, in integers so 4.5 is exact (Hammer of Exoneration +
+ * Gnoll Slayer: 30 x 60 / (10 x 40) = 4.5 -> 4). `delays` absent is the item's own exaltation (the two delays cancel):
+ * 10% of its +10 DMG (Wind Saber 26 -> 2.6 -> 3, Thornstinger 24 -> 2.4 -> 2).
+ */
+export function amplifiedDamage(donorDmg: number, delays?: { donor: number; host: number }): number {
+  if (!(donorDmg > 0)) return 0
+  const at10 = scaleDamage(donorDmg, DONOR_TIER)
+  const num = at10 * (delays === undefined ? 1 : Math.round(delays.host))
+  const den = 10 * (delays === undefined ? 1 : Math.round(delays.donor))
+  if (!(num > 0) || !(den > 0)) return 0
+  const whole = Math.floor(num / den)
+  return 2 * (num - whole * den) > den ? whole + 1 : whole
+}
+
+/**
+ * What a donor would do to the host's classes, for the Donor picker and the item window (owner, 2026-12-22: "items you
+ * can't donate into are obvious in some way"). THE RULE IS THE PLANNER'S (owner, 2026-12-22: "Exaltation rules in
+ * general should already exist and apply right?"): both lists read through `normalizeClasses` (ALL is the sixteen, ALL
+ * except is its complement, none stated is unknown and narrows nothing) and narrow by `socketedClasses`
+ * (shared/planner/rules.ts; THE DONOR: Gnoll Slayer WAR PAL RNG SHD BRD ROG + Arydryidriyorn RNG = RNG, either way
+ * round). `fit` is clean (nothing narrowed), `narrows` (a class goes), or `none` (the game refuses: no class in common,
+ * or the list left holds no class of `mine`: `socketUsableBy`). `host` undefined (a toolbar over every item) reads the
+ * host as ALL, but only `none` is marked there: nearly every donor narrows some host. `reason` is the picker's short text.
+ */
+export interface DonorClassFit {
+  fit: 'clean' | 'narrows' | 'none'
+  /** the host's classes the donor takes away; empty with no host, and for a host that lists ALL when what is left is the shorter list */
+  removed: string[]
+  /** the classes left (`['NONE']` for none in common; the host's own list when nothing is taken) */
+  left: string[]
+  reason?: string
+}
+
+export function donorClassFit(host: readonly string[] | undefined, donor: readonly string[] | undefined, mine: readonly string[]): DonorClassFit {
+  const hostList = host === undefined ? CLASS_ABBRS : normalizeClasses([...host])
+  const donorList = normalizeClasses([...(donor ?? [])])
+  const both = socketedClasses(hostList, donorList)
+  if (both === null) return { fit: 'none', removed: host === undefined ? [] : [...hostList], left: ['NONE'], reason: 'no class left' }
+  const taken = hostList.filter((c) => !both.includes(c))
+  const hostAll = hostList.length === CLASS_ABBRS.length
+  const removed = host === undefined || (hostAll && both.length < taken.length) ? [] : taken
+  const left = taken.length === 0 && host !== undefined ? [...host] : [...both]
+  if (!socketUsableBy(hostList, donorList, normalizeClasses([...mine]))) return { fit: 'none', removed, left, reason: 'no class of yours' }
+  return host !== undefined && taken.length > 0 ? { fit: 'narrows', removed, left, reason: `leaves ${left.join(' ')}` } : { fit: 'clean', removed, left }
+}
+
+/** A Class line another item's exaltation narrowed, as the item window draws it (`narrowedClassesMark`). */
+export interface NarrowedClassesMark {
+  /** the host's classes the donor takes away; empty when the host listed ALL (the line under says what is left) */
+  removed: string[]
+  /** the line under the Class line (review 2026-12-22: seen, not only hovered): `Donor removes: MNK SHM NEC` */
+  line: string
+  /** the hover: whose exaltation, and the rule */
+  note: string
+}
+
+/**
+ * What the item window marks on a Class line another item's exaltation narrowed (`donorClassFit`), or undefined when
+ * the classes stand as the item states them: not amplified, its own exaltation, or a donor that keeps every class.
+ */
+export function narrowedClassesMark(block: ItemStatBlock, state: ItemUpgradeState, donor: ItemStatBlock | undefined): NarrowedClassesMark | undefined {
+  if (donor === undefined || donor === block || !isAmplified(state) || block.classes === undefined) return undefined
+  const fit = donorClassFit(block.classes, donor.classes, [])
+  if (fit.fit === 'clean') return undefined
+  const gone = fit.removed.length > 0 ? `; it takes away ${fit.removed.join(' ')}` : ''
+  const note = `Narrowed by ${state.donor ?? 'the donor'}'s exaltation: only the classes both items list (${fit.left.join(' ')})${gone}.`
+  const line = fit.removed.length > 0 ? `Donor removes: ${fit.removed.join(' ')}` : `Donor leaves only: ${fit.left.join(' ')}`
+  return { removed: fit.removed, line, note }
+}
+
+/** The donor's charge (click) effects, which the host gains with its exaltation (THE DONOR, +11 header). */
+export function donorClicks(donor: ItemStatBlock): ItemStatBlock['effects'] {
+  return donor.effects.filter((e) => e.kind === 'click')
 }
 
 /**
@@ -645,16 +772,79 @@ function renderStatValue(source: string, scaled: number): string {
   return `${body}${suffix}`
 }
 
-function scaleStat(stat: ItemStat, state: ItemUpgradeState, penaltiesGrow: boolean): ItemStat {
+function scaleStat(stat: ItemStat, state: ItemUpgradeState, penaltiesGrow: boolean, share: (key: string) => number): ItemStat {
   const cls = upgradeStatClass(stat.key)
   if (cls !== 'primary' && cls !== 'flat') return stat
   const base = statNumber(stat.value)
   if (base === undefined) return stat
   const scaled = cls === 'primary' ? scalePrimary(base, state, penaltiesGrow) : scaleFlat(base, state)
   // `value` is the whole number (every sum reads it); `amplified` says how much of it the Amplification gave.
-  const amp = amplification(stat.key, base, state, penaltiesGrow)
+  const amp = share(stat.key)
   if (amp !== 0) return { key: stat.key, value: renderStatValue(stat.value, scaled + amp), amplified: amp }
   return scaled === base ? stat : { key: stat.key, value: renderStatValue(stat.value, scaled) }
+}
+
+/**
+ * Everything an Amplification adds to `block` at `state` from `donor` (THE DONOR, +11 header; absent = its own
+ * exaltation): the share of each key (`amplifiedShare`, by the donor's +0 value), the DMG on the host's delay
+ * (`amplifiedDamage`), and the lines the donor states that the host does not (`stats`, `saves`: the share whole, an
+ * attribute drawn "0 +1"). `state` is the state the STATS are read at (`amplifiedStatState`): nothing for ammunition.
+ */
+/** A block's stated numbers by normalized key, the first line of a key winning. */
+function statValues(b: ItemStatBlock): Map<string, number> {
+  const values = new Map<string, number>()
+  for (const st of [...b.stats, ...b.saves]) {
+    const k = normalizeStatKey(st.key)
+    const n = statNumber(st.value)
+    if (n !== undefined && !values.has(k)) values.set(k, n)
+  }
+  return values
+}
+
+/** The DMG `donor`'s exaltation adds to `host` (`amplifiedDamage`): on the host's delay, 0 when either states no weapon. */
+function donorDamageShare(host: ItemStatBlock, donor: ItemStatBlock): number {
+  if ((host.dmg ?? 0) <= 0) return 0
+  if (donor === host) return amplifiedDamage(host.dmg ?? 0)
+  const hostDelay = host.atkDelay ?? 0
+  const donorDelay = donor.atkDelay ?? 0
+  return hostDelay > 0 && donorDelay > 0 ? amplifiedDamage(donor.dmg ?? 0, { donor: donorDelay, host: hostDelay }) : 0
+}
+
+interface AmplificationShares {
+  share: (key: string) => number
+  ac: number
+  dmg: number
+  backstab: number
+  stats: ItemStat[]
+  saves: ItemStat[]
+}
+
+const NO_SHARES: AmplificationShares = { share: () => 0, ac: 0, dmg: 0, backstab: 0, stats: [], saves: [] }
+
+function amplificationShares(block: ItemStatBlock, state: ItemUpgradeState, donor: ItemStatBlock | undefined): AmplificationShares {
+  if (!isAmplified(state)) return NO_SHARES
+  const d = donor ?? block
+  const self = d === block
+  const grows = d.penaltiesGrow === true
+  const values = statValues(d)
+  const share = (key: string): number => amplifiedShare(key, values.get(normalizeStatKey(key)) ?? 0, state, grows)
+  const hostKeys = new Set([...block.stats, ...block.saves].map((st) => normalizeStatKey(st.key)))
+  // The donor's lines the host has none of: the share alone (Gnoll Slayer + Arydryidriyorn: HP 10, STR "0 +1").
+  const extra = (lines: readonly ItemStat[]): ItemStat[] =>
+    self
+      ? []
+      : lines.flatMap((st) => {
+          const amp = hostKeys.has(normalizeStatKey(st.key)) ? 0 : share(st.key)
+          return amp === 0 ? [] : [{ key: st.key, value: renderStatValue(st.value, amp), amplified: amp }]
+        })
+  return {
+    share,
+    ac: amplifiedShare('AC', d.ac ?? 0, state, grows),
+    dmg: donorDamageShare(block, d),
+    backstab: amplifiedShare('BACKSTAB', d.backstab ?? 0, state, grows),
+    stats: extra(d.stats),
+    saves: extra(d.saves)
+  }
 }
 
 /**
@@ -679,21 +869,20 @@ const signed = (n: number): string => (n > 0 ? `+${String(n)}` : String(n))
  * (review 2026-12-16: "+1 STR, -40 INT" repeated the rows, under raw keys like "MANA" and "SV MAGIC"). A growing
  * penalty's part reads negative (`-100 Mana`): pass the block with its penalty rule (`withPenaltyRule`).
  */
-export function amplificationText(block: ItemStatBlock, state: ItemUpgradeState): string | undefined {
+export function amplificationText(block: ItemStatBlock, state: ItemUpgradeState, donor?: ItemStatBlock): string | undefined {
   if (!isAmplified(state) || block.notUpgradeable === true) return undefined
-  const grow = block.penaltiesGrow === true
   // Ammunition takes only the Void (+11 header): every share below reads 0 at the empty slot's state.
-  const statState = amplifiedStatState(state, isAmmoOnly(block.slot))
+  const sh = amplificationShares(block, amplifiedStatState(state, isAmmoOnly(block.slot)), donor)
   const parts: string[] = []
-  const add = (label: string, key: string, base: number | undefined): void => {
-    const amp = amplification(key, base ?? 0, statState, grow)
+  const add = (label: string, amp: number): void => {
     if (amp !== 0) parts.push(`${signed(amp)} ${label}`)
   }
   // The item window's own row labels (ItemWindow.tsx `combatRows`, `statLabel`).
-  add('AC', 'AC', block.ac)
-  add('Base Dmg', 'DMG', block.dmg)
-  add('Backstab', 'BACKSTAB', block.backstab)
-  for (const st of [...block.stats, ...block.saves]) if (!amplifiedApart(st.key)) add(statLabel(st.key), st.key, statNumber(st.value))
+  add('AC', sh.ac)
+  add('Base Dmg', sh.dmg)
+  add('Backstab', sh.backstab)
+  for (const st of [...block.stats, ...block.saves]) if (!amplifiedApart(st.key)) add(statLabel(st.key), sh.share(st.key))
+  for (const st of [...sh.stats, ...sh.saves]) if (!amplifiedApart(st.key)) add(statLabel(st.key), st.amplified ?? 0)
   if (!block.saves.some((sv) => normalizeStatKey(sv.key) === 'SV_VOID')) parts.push(`+${String(AMPLIFIED_VOID_SAVE)} SV Void`)
   return `Amplified: ${parts.join(', ')}`
 }
@@ -756,30 +945,47 @@ function shownLines(source: readonly ItemStat[], scaled: ItemStat[]): ItemStat[]
   return scaled.filter((x, i) => !((statNumber(source[i].value) ?? 0) < 0 && statNumber(x.value) === 0))
 }
 
-export function scaleStatBlock(block: ItemStatBlock, state: ItemUpgradeState): ItemStatBlock {
+/** A scaled number with its share on: the host's rule plus the share, or the share alone where the host states none. */
+function withShare(base: number | undefined, rule: (base: number) => number, share: number): number | undefined {
+  if (base === undefined) return share === 0 ? undefined : share
+  return rule(base) + share
+}
+
+/** The host's classes at `state`: narrowed to the donor's (THE DONOR) when another item's exaltation amplifies it. */
+function donorClasses(block: ItemStatBlock, state: ItemUpgradeState, donor: ItemStatBlock | undefined): string[] | undefined {
+  if (!isAmplified(state) || donor === undefined || donor === block || block.classes === undefined) return block.classes
+  return donorClassFit(block.classes, donor.classes, []).left
+}
+
+export function scaleStatBlock(block: ItemStatBlock, state: ItemUpgradeState, donor?: ItemStatBlock): ItemStatBlock {
   // An item that cannot be leveled up (shared/itemNotUpgradeable.ts) reads its base numbers at any state.
   const s = normalizeUpgradeState(block.notUpgradeable === true ? ITEM_UPGRADE_BASE : state)
   const grow = block.penaltiesGrow === true
   // Ammunition's stats read the empty slot's state; only its Void reads the amplified one (+11 header, AMMO).
   const st = amplifiedStatState(s, isAmmoOnly(block.slot))
-  const saves = shownLines(block.saves, block.saves.map((sv) => scaleStat(sv, st, grow)))
+  // An amplified +11 adds its donor's share on top of each rule (`amplifiedShare`, +11 header THE DONOR); 0 elsewhere.
+  const sh = amplificationShares(block, st, donor)
+  const saves = [...shownLines(block.saves, block.saves.map((sv) => scaleStat(sv, st, grow, sh.share))), ...sh.saves]
   const statesVoid = block.saves.some((sv) => normalizeStatKey(sv.key) === 'SV_VOID')
   const voidSave = statesVoid ? undefined : voidSaveAt(synthesizesVoidSave(block, s), s)
   if (voidSave !== undefined) saves.push({ key: 'SV VOID', value: `+${String(voidSave)}` })
-  // An amplified +11 adds its share on top of each rule (`amplification`, +11 header); 0 everywhere else.
-  const amp = (key: string, base: number): number => amplification(key, base, st, grow)
+  const classes = donorClasses(block, s, donor)
+  const ac = withShare(block.ac, (b) => scalePrimary(b, s, grow), sh.ac)
+  const backstab = withShare(block.backstab, (b) => scaleBackstab(b, s), sh.backstab)
 
   return {
     ...block,
-    stats: withWeaponAccuracy(block, shownLines(block.stats, block.stats.map((x) => scaleStat(x, st, grow))), s),
+    stats: withWeaponAccuracy(block, [...shownLines(block.stats, block.stats.map((x) => scaleStat(x, st, grow, sh.share))), ...sh.stats], s),
     saves,
-    ...(block.ac === undefined ? {} : { ac: scalePrimary(block.ac, s, grow) + amp('AC', block.ac) }),
-    ...(block.dmg === undefined ? {} : { dmg: scaleDamage(block.dmg, s) + amp('DMG', block.dmg) }),
-    ...(block.backstab === undefined ? {} : { backstab: scaleBackstab(block.backstab, s) + amp('BACKSTAB', block.backstab) }),
+    ...(classes === undefined ? {} : { classes: [...classes] }),
+    ...(ac === undefined ? {} : { ac }),
+    ...(block.dmg === undefined ? {} : { dmg: scaleDamage(block.dmg, s) + sh.dmg }),
+    ...(backstab === undefined ? {} : { backstab }),
     weight: scaleWeightText(block.weight, s),
     ...(block.range === undefined ? {} : { range: scaleRangeText(block.range, s) }),
     flags: [...block.flags],
-    effects: [...block.effects],
+    // The donor's click comes with its exaltation (THE DONOR): its own exaltation lists its click again.
+    effects: isAmplified(s) ? [...block.effects, ...donorClicks(donor ?? block)] : [...block.effects],
     exaltationSlots: [...block.exaltationSlots],
     extras: [...block.extras]
   }

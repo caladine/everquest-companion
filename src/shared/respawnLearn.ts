@@ -33,6 +33,8 @@ export interface LearnedEvidence {
   zone: string
   /** Newest first. */
   gapsMs: number[]
+  /** The death that ended each gap, in `gapsMs`'s order (0: kept before ends were); absent in a snapshot older than 2026-12-22. */
+  endsMs?: number[]
   /** The wiki page's own `|respawn_time`, verbatim; its ms when it is a duration; the page. */
   wikiText?: string
   wikiMs?: number

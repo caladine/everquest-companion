@@ -51,6 +51,7 @@
 import { creditName, legacyIdsOf, nextBatch, unnamedBatch, type ObsEvent, type ObservationBatch } from './events'
 import { WikiRefusal, WikiUncertain, type Account, type ObsClient, type ObsLimits, type StatusReply, type SubmitReply } from './client'
 import type { BatchStamp, KeptEvent, ObsState } from './state'
+import { PASSWORD_LOCKED, PASSWORD_LOCKED_SAID } from './signInStops'
 
 /** At most one batch this often: an hour over the wiki's default 120. Never narrower. */
 export const BATCH_SPACING_MS = 30_000
@@ -89,6 +90,7 @@ const STOP_CODES: Record<string, string> = {
   'eoz-disabled': 'The wiki is not taking loot reports right now. Press Sign in again later to check.',
   'eqc-login-failed': 'Sign-in failed. Check the Bot password user name and password.',
   'eqc-no-password': 'No Bot password is saved.',
+  [PASSWORD_LOCKED]: PASSWORD_LOCKED_SAID,
   // The spec: an assertion failure stops the pending operation; the player signs in again.
   assertuserfailed: 'The wiki signed this session out. Press Sign in again.',
   assertnameduserfailed: 'The wiki session belongs to another account. Press Sign in again.'
@@ -103,7 +105,8 @@ export interface DrainDeps {
   client: ObsClient
   /** Every sendable event, newest first; null when the loot cannot be read right now. */
   events: () => ObsEvent[] | null
-  /** The saved Bot password, decrypted; null when none. */
+  /** The saved Bot password, decrypted; null when none. Throws `PASSWORD_LOCKED` when one is saved
+   *  that this computer cannot unlock. */
   credentials: () => Promise<{ username: string; password: string } | null>
   clientVersion: string
   now: () => number

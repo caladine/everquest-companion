@@ -716,6 +716,7 @@ pub fn buff_trust_define(id: i64, externals: &[&str]) -> ClientMessage {
                 externals: externals.iter().map(|n| (*n).to_owned()).collect(),
                 proc_debuffs: false,
                 proc_spells: Vec::new(),
+                click_spells: Vec::new(),
                 unknown_source: true,
                 durations: Default::default(),
                 client_durations: Default::default(),
@@ -747,6 +748,7 @@ pub fn respawn_define_shared(id: i64, watches: &[(&str, &str, bool)]) -> ClientM
                         display: (*display).to_owned(),
                         custom_sec: None,
                         shared_name: shared.then_some(true),
+                        since: None,
                     })
                     .collect(),
             },

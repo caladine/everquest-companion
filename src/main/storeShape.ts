@@ -94,6 +94,14 @@ export interface StoreShape {
   alertSpellOfferSeed?: boolean
   /** True once the Auction House sale alert was seeded (src/main/alertAuctionSoldSeed.ts). */
   alertAuctionSoldSeed?: boolean
+  /** True once the pet idle alert was seeded (src/main/alertPetIdleSeed.ts). */
+  alertPetIdleSeed?: boolean
+  /** True once the debuff-on-you alert was seeded (src/main/alertDebuffedSeed.ts). */
+  alertDebuffedSeed?: boolean
+  /** True once the mez, root and calm ending warnings were seeded (src/main/alertCcEndingSeed.ts). */
+  alertCcEndingSeed?: boolean
+  /** True once the alerts 0.1.83 switched on for everyone were switched off where untouched (src/main/alertOptIn.ts). */
+  alertOptIn?: boolean
   /** True once the first build's quest item alerts were made silent (owner 2026-12-02: sound is opt-in). */
   alertQuestItemQuiet?: boolean
   /** True once the quest item alerts still on their old default colours were moved (owner 2026-12-06: the loot

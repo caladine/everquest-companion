@@ -31,6 +31,7 @@
 {"pageid":17072,"title":"UNKNOWN"},
 {"pageid":17236,"title":"Plane of Mischief Armor"},
 {"pageid":32027,"title":"Shadowed Weapons"},
+{"pageid":32045,"title":"Greenmist Armor"},
 {"pageid":32053,"title":"Tarnished Weapons"},
 {"pageid":32141,"title":"Shiverback-Hide Armor"},
 {"pageid":32147,"title":"Lustrous Russet Armor"},
@@ -472,6 +473,7 @@
 {"pageid":53051,"title":"Experience table"},
 {"pageid":53052,"title":"Sortable Race Class Matrix"},
 {"pageid":53053,"title":"Guild List Editing"},
+{"pageid":53054,"title":"Weapon Procs"},
 {"pageid":53056,"title":"Acquiring The EverQuest Client"},
 {"pageid":53057,"title":"Tech Support: Graphics Problems"},
 {"pageid":53059,"title":"Logfiles"},
@@ -794,5 +796,10 @@
 {"pageid":74321,"title":"Vocarate: Earth Summon"},
 {"pageid":74322,"title":"Vocarate: Fire Summon"},
 {"pageid":74324,"title":"Vocarate: Water Summon"},
-{"pageid":74326,"title":"Vocarate: Air Summon"}
+{"pageid":74326,"title":"Vocarate: Air Summon"},
+{"pageid":74496,"title":"Greater Vocaration: Air Summon"},
+{"pageid":74499,"title":"Greater Vocaration: Fire Summon"},
+{"pageid":74500,"title":"Greater Vocaration: Earth Summon"},
+{"pageid":74502,"title":"Greater Vocaration: Water Summon"},
+{"pageid":74523,"title":"Truesilver Mail"}
 ]

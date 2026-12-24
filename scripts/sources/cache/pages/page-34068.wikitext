@@ -141,7 +141,7 @@ South:
   <tr><td>-</td><td>pyre golem</td><td></td><td>{{:Dusty Rusted Shackles}}</td><td>{{:Dusty Rusted Vambraces}}</td></tr>
 </table>
 
-'''Observed drops in Awakened Howling Stones (drop rates unconfirmed):'''
+'''Observed drops in a personal Howling Stones instance (drop rates unconfirmed):'''
 * [[The Crypt Wurm]]: [[Obtenebrate Short Sword]].
 * [[Sentient Bile]]: [[Kylong Wrist Guards]].
 

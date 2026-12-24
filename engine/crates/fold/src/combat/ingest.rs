@@ -22,11 +22,14 @@ use crate::combat::ally::{AllyCastLine, AllyKind, AllyLeaderLine, AllyVerdict};
 use crate::combat::charm::CharmVerdict;
 use crate::combat::deathrecap;
 use crate::combat::encounter::ZoneSessionClose;
+use crate::combat::healorigin::{heal_origin, HealJudge};
 use crate::combat::lifecycle::{ensure_encounter, eval_closure, finalize_current};
+use crate::combat::owntally::{self, CastLine};
 use crate::combat::petclaim::bind_pet_claim;
+use crate::combat::pettwin::{self, LeaderVerdict};
 use crate::combat::procdetect::{
-    castless_kind, castless_kind_key, is_castless_heal, is_rain_key, lane_name_for, HealProcInput,
-    ProcSide, SpellOrigin, SpellProcFold, QUICK_BUFF_AA,
+    castless_kind_key, is_rain_key, lane_name_for, ProcSide, SpellOrigin, SpellProcFold,
+    QUICK_BUFF_AA,
 };
 use crate::combat::procrouting::{
     apply_stance, clear_coats, route_coat, route_dispel_landing, route_dry, route_proc,
@@ -343,8 +346,15 @@ fn ingest_ally_pet_leader(st: &mut EngineState, ev: &Event) -> Option<SourceRef>
     // from a small pool and the names come round: a group mate's new pet rolled the name your own
     // had a week before, this refusal read `ever_pet`, and the pet's damage was credited to nobody
     // (owner, 2026-11-19: Malkil's Xabantik). The line names its leader, and that is who has it.
+    //
+    // A group mate's pet with your live pet's name is a second pet, recorded as a twin
+    // (`pettwin.rs`); its line binds the name to them only once yours is known to be the one dead.
+    let mut died_ts = None;
     if st.pet_names.contains(&pet_key) {
-        return None;
+        match pettwin::leader_names_another(st, &pet, &pet_key, &owner, ev.ts()) {
+            LeaderVerdict::Theirs { died_ts: at } => died_ts = Some(at),
+            _ => return None,
+        }
     }
     let ever_charmed = st.charm.ever_charmed(&pet_key);
     let bind = st.ally.bind_by_leader(&AllyLeaderLine {
@@ -368,7 +378,11 @@ fn ingest_ally_pet_leader(st: &mut EngineState, ev: &Event) -> Option<SourceRef>
             bind.charmer
         )
     });
-    Some(routing::ally_pet_source(&bind))
+    let to = routing::ally_pet_source(&bind);
+    if let Some(at) = died_ts {
+        pettwin::settle_left_row(st, &pet_key, &to, at);
+    }
+    Some(to)
 }
 
 /// Crowd control (mez/root, not charm). `ingest_event` has already evaluated any pending closure at
@@ -422,6 +436,10 @@ fn ingest_death(st: &mut EngineState, ev: &Event) {
         return;
     };
     let key = id_key(&name);
+    // One of two live pets of your pet's name died, and the log does not say which (`pettwin.rs`).
+    if pettwin::death(st, &key, &name, ev.ts()) {
+        return;
+    }
     // A dead pet is not a pet. Unconditional and BY NAME, unlike the world model's pet-vs-twin
     // disambiguation below, because an ally bind is name-keyed to begin with. Ending it is the safe
     // direction: it risks losing a few seconds of a survivor's damage rather than crediting a
@@ -476,30 +494,7 @@ fn ingest_combat(st: &mut EngineState, ev: &Event) -> bool {
             true
         }
         Kind::Heal => {
-            let line = HealLine {
-                ts: ev.ts(),
-                target: ev.str(Key::Target).unwrap_or_default(),
-                healer: ev.str(Key::Healer),
-                amount: ev.int(Key::Amount).unwrap_or(0),
-                raw_amount: ev.int(Key::RawAmount),
-                spell: ev.str(Key::Spell),
-                crit: ev.bool(Key::Crit),
-            };
-            routing::route_heal(st, &line);
-            deathrecap::note_heal(st, &line);
-            fold_heal_analytics(st, &line, ev.bool(Key::OverTime));
-            st.log_lazy(line.ts, "heal", "info", || {
-                let spell = match line.spell {
-                    Some(s) => format!(" ({s})"),
-                    None => String::new(),
-                };
-                format!(
-                    "+ {} → {} {}{spell}",
-                    line.healer.unwrap_or("?"),
-                    line.target,
-                    line.amount
-                )
-            });
+            ingest_heal(st, ev);
             true
         }
         // A heal with no amount cannot enter the proc model — a 0-amount "Mend proc" is a fabricated
@@ -773,34 +768,58 @@ fn fold_damage_analytics(
     });
 }
 
-/// A heal with no own cast behind it — the healing half of the same inference. Gated to your own
-/// heals (another player's cast-less heal is their proc) and to the two refusals `is_castless_heal`
-/// owns: a HoT tick and a Quick Buff burst landing.
-fn fold_heal_analytics(st: &mut EngineState, ev: &HealLine<'_>, over_time: bool) {
+/// One heal line: judged cast, proc or click once (`healorigin.rs`), then routed into the meter,
+/// the death recap and the proc analytics, which all read that one judgement.
+fn ingest_heal(st: &mut EngineState, ev: &Event) {
+    let spell = ev.str(Key::Spell);
+    let healer = ev.str(Key::Healer);
+    let origin = spell.map_or(SpellOrigin::Cast, |spell| {
+        let judge = HealJudge {
+            spell,
+            ts: ev.ts(),
+            mine: id_key_ref(healer.unwrap_or("")) == "you",
+            over_time: ev.bool(Key::OverTime),
+            quick_buff_ts: st.quick_buff_ts,
+        };
+        heal_origin(&mut st.recent_casts, &st.held_clickies, &judge)
+    });
+    let line = HealLine {
+        ts: ev.ts(),
+        target: ev.str(Key::Target).unwrap_or_default(),
+        healer,
+        amount: ev.int(Key::Amount).unwrap_or(0),
+        raw_amount: ev.int(Key::RawAmount),
+        spell,
+        crit: ev.bool(Key::Crit),
+        origin,
+    };
+    routing::route_heal(st, &line);
+    deathrecap::note_heal(st, &line);
+    fold_heal_analytics(st, &line);
+    st.log_lazy(line.ts, "heal", "info", || {
+        let spell = match line.spell {
+            Some(s) => format!(" ({s})"),
+            None => String::new(),
+        };
+        format!(
+            "+ {} → {} {}{spell}",
+            line.healer.unwrap_or("?"),
+            line.target,
+            line.amount
+        )
+    });
+}
+
+/// A heal of yours with no own cast behind it, the healing half of the procs list. Somebody else's
+/// cast-less heal is their proc, so only yours fold.
+fn fold_heal_analytics(st: &mut EngineState, ev: &HealLine<'_>) {
     let Some(spell) = ev.spell else {
         return;
     };
-    if id_key_ref(ev.healer.unwrap_or("")) != "you" {
+    if ev.origin == SpellOrigin::Cast || id_key_ref(ev.healer.unwrap_or("")) != "you" {
         return;
     }
-    let quick_buff_ts = st.quick_buff_ts;
-    if !is_castless_heal(
-        &mut st.recent_casts,
-        &HealProcInput {
-            spell,
-            ts: ev.ts,
-            over_time,
-            quick_buff_ts,
-        },
-    ) {
-        return;
-    }
-    // The gate above has already reached `proc`; the held set is what would promote it to a click.
-    let click = castless_kind(
-        crate::combat::procdetect::CastVerdict::Proc,
-        spell,
-        &st.held_clickies,
-    ) == SpellOrigin::Click;
+    let click = ev.origin == SpellOrigin::Click;
     let amount = ev.amount;
     fold_both(st, ev.ts, |agg, active| {
         agg.procs.add_spell_proc(&SpellProcFold {
@@ -867,6 +886,9 @@ fn to_damage_event<'a>(
 /// it and must see the same lines: the cast-less proc detector, and the charm/CC/pet-buff ownership
 /// model, whose only honest owner signal is the exclusivity of `You begin casting <Spell>.`
 fn ingest_cast(st: &mut EngineState, ev: &Event) -> bool {
+    if let Some(line) = CastLine::of(ev.kind_of()) {
+        owntally::note_cast(st, line, ev.ts());
+    }
     match ev.kind_of() {
         Kind::CastBegin => {
             own_cast_begin(st, ev);

@@ -8,7 +8,7 @@
 // schema edit that lands without regenerating turns tests/protocolSchema.test.mts red on the
 // TypeScript side and the protocol-codegen staleness test red on the Rust side.
 //
-// schema-digest: sha256:bcc80d5222c62ede418fc7ce11ce613414a1846fc525382858ceda0781512d66
+// schema-digest: sha256:b348a32295111a81d8bf37aa51760cc8df4138ccf80f6d928bcc6918af37c3f5
 
 /**
  * Anything that can travel the wire, in either direction. The transport adapters are generic over exactly this: a transport moves ProtocolMessages and knows nothing else about the protocol.
@@ -397,6 +397,10 @@ export interface BuffTrustPrefs {
   procDebuffs: boolean
   procSpells: string[]
   /**
+   * The canonical spell keys of every instant click effect on an item the latest inventory dump says the player holds, less any spell some item procs (`main/itemClickies.ts heldClickySpells`). A cast-less line of the player's own by one of them is a click, not a proc: the healing meter's + Clicks and the damage meter's click lanes. Derived at push time, never persisted. Absent or empty means none known, and every cast-less line stays a proc.
+   */
+  clickSpells?: string[]
+  /**
    * Draw a landing on the player that no cast line anchors, whose sentence names one beneficial spell (a potion, an instant click, a stranger's buff), as caster `Unknown source` (fork PR #23). On by default; false refuses it, as before.
    */
   unknownSource: boolean
@@ -456,6 +460,10 @@ export interface RespawnWatch {
    * Several mobs share this name: estimate from gaps of ten minutes or more only. Absent means off.
    */
   sharedName?: boolean
+  /**
+   * Start over: the instant (ms epoch) the player forgot this mob's kills at. Clocks from deaths before it, and the gaps those deaths ended, no longer count. Absent means every kill counts.
+   */
+  since?: number
   [k: string]: unknown
 }
 /**

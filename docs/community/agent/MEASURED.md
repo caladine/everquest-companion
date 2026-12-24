@@ -45,6 +45,25 @@ archive folder too. Other players' zips (`player-logs/<name>/`, git-ignored) hav
   a tier match the table; Heart Flutter's tick reads 24 -> 27, where the floored 3% gives 26.
   No reading yet for a percent stat (haste), a resist or a regen; the Chloroplast and Form of the
   Bear sheet readings (regen did not move) predate the patch.
+- **Crowd-control duration growth: about 8 to 10% a rank, kept at 5%** (owner's archives Aug 12 to
+  Dec 18, every character's live log and the committed fixtures, read-only, 2026-12-22). A cycle
+  is your cast, the landing (`<mob> has been mesmerized.`) within 12 s, and `Your <spell> spell has
+  worn off of <mob>.` with no `awakened by` within 2 s and the mob not slain between; deduped across
+  files. Many un-awakened cycles still end early (Dazzle at 23, 41, 77 s against a 96 s base), so a
+  full cycle is one in the top cluster, and the wear-off prints 0 to 7 s after the nominal end:
+  Mesmerization base (client 24 s, 4 ticks) ran 24-31 s over 260 cycles (owner, Sep to Dec), none
+  above 31. Mesmerization III ran 30-36 s over 18 cycles (5 fixtures, Jul 31 to Aug 1), so 5 ticks
+  (30 s), +25% over 3 ranks, 8.3% a rank; the 26-29 s ends below that cluster are early (a 27.6 s
+  hold would never print at 35-36 s). Dazzle IV (client 96 s) ran 136 s once
+  (`w63-dazzle-break-vs-full.log`), so 129-136 s held, +34 to 42% over 4 ranks, 8.5 to 10.4% a rank;
+  no other full Dazzle cycle exists (rank 0 and II ended early). Entrance, Enthrall, Glamour and
+  roots: no usable cycle. So the log points at roughly 9% a rank, but the one cycle that tells 5% from
+  10% is a single Dazzle IV, and Mesmerization's 5-tick answer fits any rate from about 4% to 12% once
+  the game rounds to ticks. `rank_scale_pct` keeps 5% for crowd control: the unrounded 10% floor for
+  Mesmerization III (31.2 s) would sit over the three full cycles that ran 30 and 31 s, and a floor
+  must sit under every full cycle (pinned: `the_crowd_control_floor_sits_under_every_measured_full_cycle`,
+  `engine/crates/fold/tests/rank_scaled_floor.rs`). To settle the rate: several full Dazzle or
+  Mesmerize cycles at two ranks a step or more apart, on unbroken mobs.
 - **A spell window prints AC as the client value / 4, floored** (owner's windows, read 2026-12-14). Guardian
   (`spells_us.txt` id 389, AC slot base 35, formula 102 = base + level, cap 80) on his WAR/MNK/SHM at 55 (`/who`
   in the log: `[55 WAR/MNK/SHM]`): "Increases Armor Class by 20 (22)", Guardian IV, `SHM(42) (40)`, Tier 4 1/16,
@@ -316,6 +335,43 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
   Built (`itemUpgrade.ts AMPLIFIED_HASTE_PERCENT`; the worn-haste read `gearOwnership.ts equippedHaste` reads a worn
   +11 amplified by its `-Slot11` row; branch `amplified-haste-1218`; `tests/itemUpgradeAmplified.test.mts`). The Rod's window reads Class: MAG (page NEC WIZ MAG ENC):
   filed as an owner observation in `itemsResearch.json` (`classes`).
+  **Amplification takes the DONOR's numbers, and narrows the classes** (2026-12-22, a player's windows relayed by the
+  owner, 16 windows in `docs/community/screenshots/2026-12-22-amplification-donors/`; the player's own working formula
+  after 12 combinations came with them). The exaltation in Amplification can come from ANOTHER item, and what it adds
+  is the donor's, scaled to the host's delay. Un-amplified +11s read: Gnoll Slayer DMG 31 Delay 40 SV Disease 52
+  (+10 DMG 30); Arydryidriyorn DMG 25 Delay 21 HP 105 STR/WIS 19 SV Void 11 (+10 24); Windstriker DMG 94 Delay 60
+  HP 105 STR/AGI/DEX 16 (+10 90); Wind Saber DMG 27 Delay 22 WIS/AGI/DEX 16 SV Cold 21 SV Void 11 (+10 26); Hammer of
+  Exoneration Delay 60, DMG 8 INFERRED (its self-amplified 9; no empty window). Host + donor -> amplified:
+  Gnoll+Gnoll 34 (+3), Disease 57, Void 2. Gnoll+Ary 36 (+5; 10% x 24/21 x 40 = 4.57), HP 10, STR/WIS "0 +1", Void 2,
+  Class RNG. Ary+Ary 27 (+2; 2.4), HP 115, STR/WIS "+1", Void 13. Ary+Gnoll 27 (+2; 1.575), SV Disease 5, Void 13,
+  gains the Gnoll Slayer's Companion Spirit click. Gnoll+Hammer 32 (+1; 0.53), Class WAR SHD. Hammer+Gnoll 12 (+4;
+  10% x 30/40 x 60 = 4.5), Disease 5, Class WAR SHD. Hammer+Hammer 9 (+1). Windstriker+Saber 101 (+7; 7.09), WIS
+  "0 +1", AGI/DEX "+1", SV Cold 2, Void 13, HP unchanged. Windstriker+self 103 (+9), HP 115, "+1" each (as 2026-12-10).
+  Saber+self 30 (+3; 2.6), "+1" each, Cold 23, Void 13. Saber+Windstriker 30 (+3; 3.3), HP 10, STR "0 +1", AGI/DEX
+  "+1", WIS and Cold unchanged.
+  What they settle: (1) DMG adds 10% x (donor's +10 DMG / donor delay) x host delay, ROUNDED to nearest with an exact
+  .5 going DOWN (Hammer+Gnoll 4.5 -> 4; with the donor's +11 DMG 31 it would be 4.65 -> 13, so the donor's +10 is
+  used). On self-amplification that equals 20% of the +0 DMG, but rounded, not floored: Wind Saber's 2.6 -> 3 reads
+  30 where the built floor(20% of +0) says 29 (`itemUpgrade.ts amplification` is wrong there). (2) HP, attributes and
+  resists add floor(10% of the donor's value) (105 -> 10, 19 and 16 -> 1, 52 -> 5, 21 -> 2), attributes as heroic,
+  even where the host has none of that stat; the donor's +10 or +11 is not told apart by these. SV Void +2 flat.
+  (3) Not added: Accuracy, Range, Bane DMG, Delay, Dmg Bon. (4) The host's Class line becomes the classes BOTH share
+  (Gnoll WAR PAL RNG SHD BRD ROG + Ary RNG = RNG; Gnoll + Hammer WAR SHD MNK SHM NEC BST BER = WAR SHD, either way
+  round). The Rod's Class: MAG above is likely this. (5) The donor's charge effect comes along (Ary gains Companion
+  Spirit; Gnoll+Gnoll lists it twice); a proc comes only from the Proc Exaltation slot. Built 2026-12-22 (owner: "We
+  should be as accurate as possible"; branch `amp-donor-1222`): `itemUpgrade.ts` "THE DONOR" (`amplifiedShare`,
+  `amplifiedDamage` in integers, `donorClassFit` (on planner/rules.ts `socketedClasses` since 2026-12-22), `donorClicks`, `ItemUpgradeState.donor`), `gearScale.ts`
+  (`scaleGearRow`'s donor, `donorRowFor`), the worn item's donor from its `-Slot11` row (`InventoryHost.amplifiedBy`,
+  `WornItemBlock.donor`, `gearOwnership.amplifiedLines`), the slider's Donor box; pinned in
+  `tests/itemUpgradeAmplifiedDonor.test.mts`. The share is read at the donor's +10 (the Rod's Mana -500 -> -100 rules out
+  its +11); Backstab keeps floor(20% of +0) (Thornstinger 12 -> +2, where 10% of its +10 18 says +1) and Haste 10% of
+  its +11 (Belt of the Four Winds). Unmeasured and so open: a donor stat of 1 to 4 (10% of its +10 says +1, the old
+  20% of +0 said 0); the Gnoll Slayer's page is out of date (DMG 6, Delay 28, no resist or click), so the test uses the
+  block its windows state (DMG 15, Delay 40, SV Disease 25, Companion Spirit).
+  The wiki's ItemLevelSlider rules rev 6 (read through the competitor scan, 2026-12-22) state the same rule and agree
+  with every window here: its examples Gnoll Slayer 31/34/36, Arydryidriyorn 25/27/27, Hammer 8/9/12, Gnoll + Hammer
+  32, and its transfer list (HP, attributes, saves floor 10% of +10; Void +2; nothing to delay, Dmg Bon, Accuracy,
+  Attack, Range, bane) are pinned beside the windows in the same test file. It says nothing of Backstab or Haste.
   **Bo Staff of Trorsmang ladder, every number on the rules** (2026-12-15, the owner's four windows; page DMG 42,
   Delay 35, STR/STA 10, WT 5.0): +3 at 2/8 WT 3.6, Accuracy 8.3%, DMG 55, Dmg Bon 29, Ratio 1.571, STR/STA 13, Void 3;
   +5 WT 2.7, Accuracy 12.8%, DMG 63, Dmg Bon 33, Ratio 1.8, STR/STA 15, Void 5 (the Weight and Accuracy say 3/32);
@@ -347,13 +403,16 @@ Re-read from the cached page (`scripts/sources/cache/pages/page-57054.wikitext`)
   only bonus, AGI/DEX penalties) shows no SV Void line.
 - **Penalties: an older item's shrink toward 0, an item NEW SINCE THE KUNARK LAUNCH grows them** (owner,
   2026-12-10: "the old stuff did shrink to 0, the new kunark stuff appears to do the opposite, but there is no
-  way from the item to tell this"). New = stating a penalty under no name an item stated one under in the last
-  pre-launch items.json (522e695ed, 2026-12-07): `main/itemLaunchClass.ts`, from the baked
-  `data/penalty-items-before-kunark.json` (342 names; `scripts/community/gen-penalty-items-before-kunark.mts`;
-  pinned, so a delta needs no re-run). Unknown items shrink. The era banner does NOT split them: the tunic below
-  is Kunark-bannered and old. Plus `MEASURED_GROW` (same file): pages that predate the launch but whose window
-  grew (Rod of Annihilation, 2026-12-14), and its mirror `MEASURED_SHRINK`: pages new since the launch whose window
-  shrank (Tainted Shield of Blessed Faith, 2026-12-17, below).
+  way from the item to tell this"). `main/itemLaunchClass.ts` decides in order: a game window (`MEASURED_GROW`: Rod
+  of Annihilation, Bracer of the Witless; `MEASURED_SHRINK`: Tainted Shield of Blessed Faith); the wiki's `|Neg=yes`
+  (ItemLevelSlider rules rev 5, `amplifyNegatives`, read by the parser since 2026-12-22), which says grow; else new =
+  stating a penalty under no name the last pre-launch items.json (522e695ed, 2026-12-07) had one under (the baked
+  `data/penalty-items-before-kunark.json`, 342 names; `scripts/community/gen-penalty-items-before-kunark.mts`;
+  pinned, so a delta needs no re-run). Unknown items shrink. The era banner does NOT split them: the tunic below is
+  Kunark-bannered and old. The flag ADDS to the proxy and never makes an item shrink: on 2026-12-22 it named one item
+  (Bracer of the Feeble, which the proxy grows too) and missed both measured growers (Rod, Witless). The proxy's
+  unflagged, unmeasured growers that day: Demi Lich Skullcap, Iksar Hide Manual, Gauntlets of Brute Strength,
+  Gromlok's Basher; a window of any settles it.
   - **Tainted Shield of Blessed Faith, a new page that shrinks** (2026-12-17, the owner's two windows, "weird these
     items don't get worse"). Page (id 74217, Kunark banner, written after the launch; not in the baseline, so the app
     grew it): AC 10, STR +5, CHA -5, HP -10, Mana -10, SV Disease +10, WT 6.0, WAR CLR PAL SHD BRD ROG SHM BST. +4:
@@ -1151,11 +1210,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
   own now, 150 top-level). `/alt list` after the patch: a maxed AA prints its top rank and a new rank above it.
   `Class Reincarnation: <class>` rows (#26000 to #26044) print Thrash's text as their Description, since at least
   2026-12-06: a game copy error, never data.
-- **No earlier inventory export survives (2026-12-06, the owner's install and both app data folders searched at 22:20).**
-  The owner said he had exported with the Dragon's Hoard open before; no `Hoard N` row for Drywrought exists in any file
-  on disk (only `Malkil_oggok-Inventory.txt` has them), and no older copy of `Drywrought_oggok-Inventory.txt` exists:
-  the game overwrote it, and the app stored only the newest read's counts. Since 2026-12-06 an archive keeps a copy of
-  the export and the per-storage counts beside the segment (BRANCH_NOTES "AN ARCHIVE KEEPS THE EXPORTS").
+- Dated record moved to [history](../history/MEASURED.md#outputfile-dumps).
 - **Currency in the log (2026-12-06; the owner's archives Aug 12 to Dec 6 and live log, Malkil's Aug 7 to Dec 5;
   counted lines, owner / Malkil).** In: `You looted a Mote of Major Potential from a gnoll's corpse and stored it in
   your currency` 2,347 / 3,082; from a Reward Chest (often a stack, `You looted 4 Fragment of ...`) 163 / 303; the older
@@ -1286,7 +1341,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
 
 - Castle of Mistmoore 4 (Refined), same-stay gaps ending at the first sign of life (2026-08-12..10-06 archive): Lasna Cheroon 8:50 (49 of 50 gaps at 526-532 s; the wiki says 8:50), Princess Cherista 8:48, a dark librarian 8:49, a cloaked dhampyre 8:50, Enynti 8:50 (the wiki says 22 minutes), Xicotl 4:55, a fallen noble 5:54. A named casts a buff the moment it spawns (`begins casting Greater Shielding`), so its gaps are second-accurate.
 - Common names cluster at the 60 s floor (a deathly usher, the gargoyles): two spawn points sharing a name, not a respawn.
-- Cost of learning every mob's gaps (respawn-first-sight): no slower (Oct log 105 MB: 28 s vs 30 s; Aug-Oct 334 MB: 85 s vs 91 s); respawn snapshot 5.5 KB to 72 KB and 125 KB.
+- Dated record moved to [history](../history/MEASURED.md#respawn-constants-from-the-owners-kills-2026-10-25).
 
 ## Bzzazzt's loot on EQL (2026-12-21, fork #46; the owner's archives Aug 12 to Dec 18 and the Oct 17 `.bak`, deduped)
 
@@ -1315,11 +1370,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
 
 **Slayer kinds (fork #5)**
 
-- 2026-11-19, committed mobs.json + mobRaces.json (8,154 catalog mobs), branch matcher: the
-  `yieldsTo` rule changes the facts of exactly one mob, An emerald drake (page race Dragon, level 8
-  ~ 14, Butcherblock Mountains): { race: 'dragon', nameTerm: null } becomes { race: '', nameTerm:
-  'drakes' }. Mobs matching `True Dragons`: 84 before, 83 after. Mobs matching the You Call That a
-  Dragon? line: 309 before, 310 after.
+- Dated record moved to [history](../history/MEASURED.md#from-the-2026-11-19-issue-sweep).
 - mobRaces.json `races.Dragon` holds seven pages: An emerald drake, Hoshkar, Nexona, Silverwing,
   Trakanon, Trakanon (triggered), Xygoz. Lord Nagafen and Lady Vox are `Lava Dragon`.
 - Dump lines (tests/fixtures/slayer-open-Achievements.txt): Dragonbane `True Dragons 19/250`
@@ -1356,8 +1407,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
   `You lost your bait!` 4, `You spill your beer while bringing in your line.` 16, `Your fishing pole
   broke!` 2. Forage: `You have scrounged up X.` 526 live / 159 archive, `You fail to locate any food
   nearby.` 568 / 357.
-- Checked in code by this change: the real parser types `You have become better at Fishing! (127)`
-  as Kind::SkillUp with skill `Fishing` and value 127 (test in skills.rs).
+- Dated record moved to [history](../history/MEASURED.md#from-the-2026-11-19-issue-sweep).
 
 **Combines in detail (fork #6, measured 2026-11-20 on the 2026-08-12 to 2026-10-06 archive)**
 
@@ -1400,9 +1450,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
 
 **The engine's `crafting` module on the same archive (2026-11-20, `parity --snapshots` on a copy)**
 
-- The module gives 736 combines (606 made, 130 failed) over 43 items; 215 paired raises (Jewelry
-  Making 204, Brewing 7, Baking 4); Gold Malachite Bracelet 92 made, 29 failed, 33 raises, 114
-  to 146. A line-by-line count of the same file agrees on every number.
+- Dated record moved to [history](../history/MEASURED.md#from-the-2026-11-19-issue-sweep).
 - Raise order, all 215: before the line of a made combine 160, after the line of a failed one 55,
   never the other two ways. No two combines share a second, so the pairing is never ambiguous.
 - One tradeskill line pairs with nothing: a point bought from a trainer (`You have become better
@@ -1417,10 +1465,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
   ...`): 54.
 - Crafting spans (gaps over five minutes end one): 11. The four of 2026-09-12 hold 563 combines
   and 129 raises in 91.4 minutes: 369 combines and 85 raises per crafting hour.
-- Merchants, whole archive: 680 purchase lines, 3,951 items of 555 distinct names, 57,811 pp;
-  1,258 sale lines over 375 names, 45,815 pp. Most rows are not tradeskill goods (spell scrolls,
-  drink, loot sold).
-- Snapshot: 149 KB as JSON (bought 92, sold 44, items 10, spans 1.2, depot 1.1, levels 0.4).
+- Dated record moved to [history](../history/MEASURED.md#from-the-2026-11-19-issue-sweep).
 
 **Fishing and forage outcomes (fork #6, measured 2026-11-20, read-only, on the owner's three logs)**
 
@@ -1446,26 +1491,11 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
   `You must wait longer before you can forage.` 30, `You can't try to forage while attacking.`
   24, `You must be standing to forage.` 12 (live).
 - The parser types none of the eight shapes: all reach a module as `unknown`.
-- The engine's `crafting` module on a copy of the live log (`parity --snapshots`, debug build,
-  79 s): fishing 131 casts, 64 caught, 62 nothing, 4 lost bait, 16 spilled, 2 pole broke, 5 item
-  rows adding up to 59; forage 550 found, 588 failed, 19 item rows adding up to 550. A line count
-  of the same file agrees on every number and on every item's count. Both sessions were 0: no
-  fishing or forage line follows the log's newest offline gap.
-- Snapshot on the live log: 26.6 KB as JSON, 1.7 KB of it new (fishing 0.5, forage 1.2). The live
-  log has no combine, so its `items`, `levels`, `spans` and `depot` are empty and no
-  by-product line was there to count.
+- Dated record moved to [history](../history/MEASURED.md#from-the-2026-11-19-issue-sweep).
 
 **Left menu (fork #10)**
 
-- Measured in the hidden e2e app, fresh install, default window (inner 1280 x 860, 100%), every
-  group open: the drawer is 820 px tall. At 14 px text in 32 px rows the open menu was 841 px and
-  scrolled by 21 px: 20 destination rows of 32 px (Overview, seven under Stats/Data with Skills, nine
-  under Research, two under Config, Preferences), three group headings of 28 px, and the Send
-  feedback row at 57.4 px.
-- The Send feedback row is 41.8 px when the menu fits. It read 57.4 px only because the menu was
-  overflowing: the scrollbar narrows the text column and the row's second line ("Off in the
-  community build") wraps. So the true overflow at 32 px rows was about 5 px, the Skills row, and
-  the scrollbar it caused made it 21.
+- Dated record moved to [history](../history/MEASURED.md#from-the-2026-11-19-issue-sweep).
 - At 28 px rows (the default since): the menu is no taller than the 820 px drawer and every
   destination row reads back 28.0 px. The row heights always read back exactly as set, so the
   styling holds; only the total was wrong.
@@ -2143,7 +2173,6 @@ Full tables, method and the rule: [../audits/2026-12-06-mote-drop-rates.md](../a
   shown, and a held-materials route cannot say whether the combines held reach a step's trivial; the faction route
   forecasts nothing because the data holds no faction thresholds.
 
-
 ## Zone experience modifiers (ZEM), measured (2026-12-09)
 
 Owner's ask (2026-12-09): "if you can use me AND malkil's data to PROVE a ZEM sure lets do it". He
@@ -2341,16 +2370,7 @@ The owner's logs (Aug 12 to Dec 16) and Malkil's (Aug 7 to Dec 5), through the r
 - Not used: strangers fighting beside you (seen in 50 of 890 known instance stays, group and raid mates the log never named, and in only 52 of
   653 open-tier stays); the length of the loading; no line at all names the side at the entry.
 
-| | before | now |
-| --- | --- | --- |
-| Removal lines, inside (owner / Malkil) | 266 of 269 / 409 of 417 | 267 / 415 |
-| Removal lines, outside | 85 of 87 / 87 of 89 | 86 / 88 |
-| Dated picks read as the open tier | 50 of 52 / 79 of 82 | 52 / 82 |
-| Clocks with a minute or more out, named before the earliest time | 14 of 92 / 0 of 22 | 0 of 94 / 0 of 21 |
-| The same, named within 10 s of the latest time | 19 / 3 | 28 / 5 |
-
-- Without the mob rule the 14 are 7 (that rule is scored on its own kind of evidence; the last line of the table is not). No case that was right is wrong now.
-- The counts differ a little from the section above (267 and 88): these are per stay, over both kinds of instance.
+- Dated record moved to [history](../history/MEASURED.md#instance-lines-2026-12-14-the-owners-log-archives-and-bak-aug-12-to-dec-14-merged-and-deduped--a-pick-or-a-step-into-the-instance-2026-12-16-fork-33).
 - Still not knowable: 16 entries in four months of both players, from another tier five minutes or more after a pick with nothing said after it.
   They are read as the step in, as before; the two with a removal line were.
 
@@ -2375,9 +2395,7 @@ respawn, killed, its zone left, the player back BEFORE it was due; how much late
 - NOT known: any other zone or mob (no other log case has the player back before the mob was due); more than 15 minutes
   away; whether an instance starts over after a long absence (every mob was due by then, so a reset and a finished clock
   look the same; after 9:51 away it had not, the mobs came on the slow clock's second). A group mate inside was never provable.
-- The module over the owner's Nov 3 and Nov 8 lines: 18 of 65 clocks with a minute or more out were first named within 10 s of the
-  latest time. The 14 named before the earliest, all in instances #81, #87 and #88, were picks read as the instance (fixed the same
-  day: "A pick or a step into the instance").
+- Dated record moved to [history](../history/MEASURED.md#instance-lines-2026-12-14-the-owners-log-archives-and-bak-aug-12-to-dec-14-merged-and-deduped--a-zone-nobody-is-in-runs-its-respawns-slower-2026-12-16-fork-33).
 
 ### Pick Difficulty and the succor point (2026-12-18, fork #42)
 
@@ -2457,3 +2475,30 @@ What the log adds (the owner's log, archives and `.bak`, Aug 12 to Dec 18):
   side, direction, days, price floor and search. Every other line that names the Auction House or a parcel is a pickup of
   an item (110), a listing put up or repriced, `That listing no longer exists.` (2), the window's seller count (2), or `The
   Auction House is closed.` (5). 13 pairs of equal pickups share a second.
+
+## The screenshot reader's font atlas off Windows (2026-12-22, Linux plan question 11)
+
+- Prototype: a TrueType reader and exact-area fill (no hinting) drew the 95 glyphs at 12 px in the
+  GDI atlas's cells, plain and with a 3x sub-sample FIR for ClearType's blue channel. In branch
+  history only: `git show 020e254c5`, "prototype TrueType atlas" (`src/main/shot/fontTtf.ts`, `ttfAtlas` in `fontAtlas.ts`,
+  `tests/_measure.mts`, which runs the `shotFontReader` transcriptions against any atlas).
+- Against the GDI atlas on Windows (10 fixtures, 2,681 characters, the font reader alone):
+
+  | Atlas | Font reader wrong | Exact cells wrong |
+  | --- | --- | --- |
+  | GDI Arial (the app) | 0 | 70 (cells left to OCR) |
+  | Liberation Sans 2.1.5, ClearType-like | 1,826 | 2,658 |
+  | Liberation Sans, grayscale | 1,856 | 2,657 |
+  | Windows' `arial.ttf`, same unhinted fill | 1,731 / 1,701 | 2,658 |
+
+- On `bloodstar-pendant-8.png` the Liberation atlas fits no scale (`readFont` scale 0; `NO_FIT` is 0.18).
+- Why: the font file is not the problem (Arial's own outlines fail the same). GDI draws hinted
+  glyphs: x-height snapped to 7 rows and cap height to 9, stems one full column, and hinted advances
+  (12 of 95 differ from the rounded outline advance: A M V X Y ^ v x y z one wider, m s one narrower).
+  The reader's exact bar (`EXACT_FIT` 0.02) needs those pixels. Unhinted outlines cannot pass it.
+- Ascent and descent: GDI 12 and 3, unhinted `usWin*` 11 and 3 for both fonts.
+- Rule: off Windows, a drawn atlas only helps if it is drawn the way the game's text was drawn.
+  The fixtures are Windows GDI shots. A Linux player's game runs under Wine, whose GDI draws through
+  FreeType with bytecode hinting, so neither GDI nor this prototype matches it. Measure that against
+  shots taken under Wine.
+

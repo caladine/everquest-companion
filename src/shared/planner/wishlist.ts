@@ -26,6 +26,7 @@
 // planner documents.
 
 import type { SocketType } from './types'
+import { sourceItemKey } from '../itemSources'
 
 /** Where the wish came from in the corpus — and therefore what the row can say about it. */
 export type WishKind = 'gear' | 'donor'
@@ -233,4 +234,18 @@ export function applySeed(list: WishList, seeds: readonly WishEntry[]): WishList
   let next: WishList = { ...list, seededFromPlans: true }
   for (const seed of seeds) next = addWish(next, seed)
   return next
+}
+
+/**
+ * Every key a wished item answers to: its own key and its name's, so a drop finds it either way. One
+ * reading for the Zone & loot overlay's hearts (main/ipc/zoneLoot.ts) and the con card's "needed from this
+ * mob" line (features/mobs/ConNeedsWatcher.tsx).
+ */
+export function wishKeysOf(list: WishList): string[] {
+  const out = new Set<string>()
+  for (const e of list.entries) {
+    out.add(e.itemKey)
+    out.add(sourceItemKey(e.name))
+  }
+  return [...out]
 }

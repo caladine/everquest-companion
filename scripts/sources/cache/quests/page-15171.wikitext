@@ -31,10 +31,10 @@ __NOTOC__
 == Checklist ==
 {{CheckboxList}}
 === Symbol of the Apprentice ===
-* (optional) Hail [[Venenzi Oberzendi]] in Nektulos Forest
-* (optional) Hail [[Kazen Fecae]] in Lake Rathetear
+* (optional) Hail [[Venenzi Oberzendi]] in [[Nektulos Forest]]
+* (optional) Hail [[Kazen Fecae]] in [[Lake Rathetear]]
 * Kill [[Sir Edwin Motte]] and loot his Head
-:* Give the Head to [[Kazen Fecae]] for the Symbol of the Apprentice
+:* Give the Head to [[Kazen Fecae]] in [[Lake Rathetear]] for the Symbol of the Apprentice
 
 === Symbol of the Serpent ===
 * Give the Symbol to [[Venenzi Oberzendi]] in [[Nektulos Forest]] for the Twisted Symbol of the Apprentice

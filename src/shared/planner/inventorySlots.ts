@@ -82,6 +82,8 @@ export interface InventoryHost {
   tier?: number
   /** a +11 whose Amplification slot holds an exaltation (`amplificationOf`): it reads amplified (itemUpgrade.ts "+11") */
   amplified?: true
+  /** with `amplified`: the exaltation's item, by base name (`amplificationOf`), whose numbers it adds (itemUpgrade.ts "THE DONOR") */
+  amplifiedBy?: string
   /** its Worn socket as the dump states it (`wornSocketOf`): the exaltation's base name, null for `Empty`; absent when the file printed no row */
   wornSocket?: string | null
 }
@@ -280,7 +282,11 @@ export function equippedHosts(dump: InventoryDump): InventoryHost[] {
     const parsed = parseItemName(entry.name)
     const host: InventoryHost = { slot: cell, name: parsed.base }
     if (parsed.tier !== undefined) host.tier = parsed.tier
-    if ((parsed.tier ?? 0) > ITEM_MERGE_MAX_TIER && typeof amplificationOf(entry) === 'string') host.amplified = true
+    const donor = amplificationOf(entry)
+    if ((parsed.tier ?? 0) > ITEM_MERGE_MAX_TIER && typeof donor === 'string') {
+      host.amplified = true
+      host.amplifiedBy = donor
+    }
     const worn = wornSocketOf(entry)
     if (worn !== undefined) host.wornSocket = worn
     out.push(host)

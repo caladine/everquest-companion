@@ -21,19 +21,19 @@ First, we'll take a selection of bows.
 |16
 |N/A
 |-
-|[[Hemp Hickory Bow]]
+|[[Rough Hickory Recurve Bow (Hemp)|Hemp Hickory Bow]]
 |10
 |50
 |3
 |16
 |-
-|[[Hemp Elm Bow]]
+|[[Rough Elm Recurve Bow (Hemp)|Hemp Elm Bow]]
 |13
 |51
 |13
 |68
 |-
-|[[Carved Hemp Elm Bow]]
+|[[Carved Elm Recurve Bow (Hemp)|Carved Hemp Elm Bow]]
 |12
 |47
 |20

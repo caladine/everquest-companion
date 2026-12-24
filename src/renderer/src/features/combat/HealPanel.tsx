@@ -31,6 +31,8 @@ import {
   isAbsorbLane,
   isUnstatedLane,
   laneAmount,
+  laneKey,
+  laneOriginTag,
   spellStat,
   spellTitle
 } from './healRows'
@@ -130,6 +132,14 @@ function SpellBar({ s, healerKind }: { s: HealSpellView; healerKind: string }): 
                 <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontWeight: 400 }}>
                   {' '}
                   ·{UNSTATED_AMOUNT}
+                </Typography>
+              )}
+              {/* A proc's or a clicky's heal, the same suffix (owner, 2026-12-22): `·proc` lanes
+                  are on screen only while "+ Procs" is on. */}
+              {laneOriginTag(s) && (
+                <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontWeight: 400 }}>
+                  {' '}
+                  ·{laneOriginTag(s)}
                 </Typography>
               )}
               <Typography component="span" variant="caption" sx={{ ml: 0.75, color: 'text.secondary', fontWeight: 400 }}>
@@ -250,7 +260,7 @@ export function HealBody({
       <>
         <HealCrumb name={panel.subject.name} setDrill={setDrill} />
         {panel.rows.map((s) => (
-          <SpellBar key={`${s.classification}:${s.name}`} s={s} healerKind={panel.subject.kind} />
+          <SpellBar key={laneKey(s)} s={s} healerKind={panel.subject.kind} />
         ))}
         {panel.rows.length === 0 && <QuietNote>No lane breakdown for this healer.</QuietNote>}
       </>

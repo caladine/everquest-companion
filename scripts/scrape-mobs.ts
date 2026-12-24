@@ -42,6 +42,7 @@ import { isMain } from './sources/isMain'
 import { applyOtherNames, cachedRedirects } from './sources/mobRedirects'
 import { createCache } from './sources/diskCache'
 import { wikiGet } from './sources/wikiApi'
+import { WikiKeyError } from './sources/wikiKeyEnv'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CACHE_DIR = resolve(HERE, 'sources/cache/mobs')
@@ -255,6 +256,8 @@ async function readMobPage(p: Member): Promise<MobEntry | 'not-mob' | PageSkip> 
   try {
     wt = await fetchWikitext(p.pageid)
   } catch (err) {
+    // No page would answer: stop, rather than skip every page one refused request at a time.
+    if (err instanceof WikiKeyError) throw err
     return { reason: `fetch failed: ${(err as Error).message}` }
   }
   if (wt == null) return { reason: 'no wikitext' }

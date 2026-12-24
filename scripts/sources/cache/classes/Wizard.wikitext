@@ -1905,7 +1905,7 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 |era={{Classic Short}}
 }}
 {{KhazamSpellRow
-|name=Tishan's Relocation
+|name=Skyfire Mountains Portal
 |kind=Kunark
 |targ=Group
 |mana=300
@@ -1967,7 +1967,7 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 |era={{Classic Short}}
 }}
 {{KhazamSpellRow
-|name=Markar's Relocation
+|name=Emerald Jungle Portal
 |kind=Kunark
 |targ=Group
 |mana=300

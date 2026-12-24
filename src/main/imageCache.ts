@@ -101,9 +101,6 @@ export const EQIMG_SCHEME = 'eqimg'
 /** Cache directory, relative to the channel's userData root. */
 export const IMAGE_CACHE_DIR_NAME = 'image-cache'
 
-/** The fork's identity, the one every app request to a wiki sends (wikiUsage.ts, owner 2026-10-23). */
-const UA = WIKI_UA
-
 const FETCH_TIMEOUT_MS = 10_000
 
 /** Item ids are wiki `lucy_img_ID`s — small integers. Cap the length so nothing absurd can
@@ -794,7 +791,7 @@ export function installImageCacheProtocol(protocol: ProtocolLike, opts: ImageCac
     let res: Response
     try {
       res = await doFetch(url, {
-        headers: { 'User-Agent': UA, Accept: 'image/png,image/*;q=0.8,*/*;q=0.5' },
+        headers: { 'User-Agent': WIKI_UA, Accept: 'image/png,image/*;q=0.8,*/*;q=0.5' },
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
       })
     } catch (err) {

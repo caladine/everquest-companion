@@ -34,7 +34,7 @@ test('every option the sheet is searched with is in the kept slot\'s key', () =>
   }
   assert.match(src, /kept\(PLAN, \[base, aims === null \? null : JSON\.stringify\(aims\)\]/, 'the plan is keyed on the options and the targets')
   assert.match(src, /kept\(BUILT, \[plan\]/)
-  assert.match(src, /kept\(SCALED, \[rows, state\.full, state\.fraction, state\.amplified\]/, 'the scaled rows on every field of the upgrade state')
+  assert.match(src, /kept\(SCALED, \[rows, state\.full, state\.fraction, state\.amplified, state\.donor\]/, 'the scaled rows on every field of the upgrade state, its donor too')
 })
 
 test('the tier model\'s kept key names everything buildTierModel is called with', () => {

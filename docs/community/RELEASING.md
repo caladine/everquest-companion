@@ -118,7 +118,8 @@ on the owner's machine.
 **Pushing branches never releases anything** (owner, 2026-10-08: branches go up between
 releases without starting a version). Only the `community-*` tag starts `community-release.yml`.
 The original's `build.yml` (on a push to `main` and on `v*` tags, neither of which the fork pushes)
-was removed on 2026-12-15. Pushing `main_community` starts no workflow at all, so it is
+was removed on 2026-12-15. Pushing `main_community` starts no release workflow (only the
+informational "Cross-platform tests (beta)" below, which builds and publishes nothing), so it is
 pushed whenever the work is done and tested, and a release is only ever the deliberate tag (step 4
 below, skill section 2).
 
@@ -174,6 +175,56 @@ with `--publish`, then steps 6 and 7. Same checks, same assets.
 A release with a mistake is corrected by publishing the next 0.1.N, not by replacing an asset
 someone may already have downloaded. A staged release nobody was offered can simply be left
 unpromoted. Deleting a release is the owner's call.
+
+## Cross-platform tests (beta)
+
+`.github/workflows/xplat-ci.yml`, phase 0 of the
+[Linux and Mac plan](plans/2026-12-22-linux-mac.md) (since 2026-12-22; phase 1 added the AppImage). On `ubuntu-latest` and
+`macos-15-intel` (Intel since 2026-12-22: no Apple Silicon runner was acquired on the first run) it
+runs the engine's `cargo test --workspace`, the release engine build, `npm run typecheck` and `npm
+test`; on `ubuntu-latest` also the e2e suite under Xvfb, the app run from its build (no package); and
+on `ubuntu-22.04` the Linux AppImage (phase 1), checked for its engine and kept as the workflow
+artifact `appimage-linux` (since 2026-12-23 also started once, `linux-smoke.mts`; 7 days; `gh run download <id> --repo kaltinril/everquest-companion -n
+appimage-linux`). The AppImage is never a release asset. It runs on a push to `main_community` that
+touches `engine/`, `src/`, `tests/`, `protocol/`, `scripts/*.mts`, `.gitattributes`,
+`electron-builder.yml`, `build/`, the npm manifests or the workflow, and by hand (`gh workflow run xplat-ci.yml --repo
+kaltinril/everquest-companion --ref main_community`); never on a tag, and a newer push cancels the
+run in progress.
+
+**It is informational and never part of a release.** Nothing in the release path reads it
+(`community-release.yml`, `publish-release.sh`, `verify-release.sh`, `release-gate.sh` and
+`known-reds.sh`; `tests/xplatCi.test.mts` keeps it that way), it publishes nothing, and every job is
+`continue-on-error`. A red Linux or macOS job never blocks a Windows release.
+
+**Reading it:** the run's own tick is green even when a job failed, so open the run and look at the
+four jobs (`Engine, typecheck and unit tests (ubuntu-latest)`, the same for `macos-15-intel`,
+`E2e tests (ubuntu-latest, Xvfb)` and `Linux AppImage (ubuntu-22.04)`). In a red job, each step after the install runs even when an earlier
+one failed, so one run shows every red; the unit suite's summary at the end of "Unit tests" names
+the failing files. A red e2e run uploads `tests/e2e/artifacts` as `e2e-artifacts-linux` (kept 7
+days). Compare the reds with the plan's list,
+["Known Linux and Mac test reds"](plans/2026-12-22-linux-mac.md#known-linux-and-mac-test-reds): a
+red on that list is known; a red not on it is new (a portability slip in a recent merge, or one the
+list missed), and goes on the list or gets fixed. A fixed red comes off the list. The list is
+maintained by hand; it gates nothing.
+
+## The Linux beta
+
+`.github/workflows/community-linux.yml` adds the Linux files to a release that is already published
+(built 2026-12-23; not run yet). It is started by hand and nothing in the Windows release waits for
+it or knows it (`tests/xplatCi.test.mts` pins that), so a red here means that release has no Linux
+file and nothing else.
+
+1. Release Windows as always, to the end of "Verify the published release".
+2. `gh workflow run community-linux.yml --repo kaltinril/everquest-companion --ref main_community -f
+   tag=community-<version>` builds the AppImage from the tag and starts it
+   (`scripts/community/linux-smoke.mts`). With `-f publish=true`, on the owner's word, it also runs
+   `scripts/community/publish-linux.sh`: adds the AppImage, `test-linux.yml` (the Linux update feed)
+   and `SHA256SUMS-linux.txt`, and a "Linux (beta)" section at the end of the notes.
+3. Do it before the release is marked Latest: a Linux install asks Latest for `test-linux.yml`, and
+   until one is there it says "update check failed" and keeps the version it has.
+
+After step 2 a by-hand `verify-release.sh` on that tag stops at "exactly the five assets"; that check
+belongs before the Linux files. Players' page: [INSTALL-LINUX.md](../INSTALL-LINUX.md).
 
 ## Code signing
 

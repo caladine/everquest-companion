@@ -23,7 +23,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /** The corpora main reads as files. A name here is a file below; add both together. */
-export type CorpusName = 'items' | 'mobs' | 'resistBaseline' | 'messageOverlayBaseline' | 'pageEra'
+export type CorpusName = 'items' | 'mobs' | 'resistBaseline' | 'messageOverlayBaseline' | 'pageEra' | 'observedDrops' | 'wikiTitles'
 
 /** Each corpus's committed file, relative to this folder (the source tree's layout). */
 const SOURCE: Readonly<Record<CorpusName, string>> = {
@@ -31,7 +31,9 @@ const SOURCE: Readonly<Record<CorpusName, string>> = {
   mobs: '../../renderer/src/data/eqlegends/mobs.json',
   resistBaseline: 'resistBaseline.json',
   messageOverlayBaseline: 'messageOverlay.baseline.json',
-  pageEra: 'pageEra.json'
+  pageEra: 'pageEra.json',
+  observedDrops: 'observedDrops.json',
+  wikiTitles: 'wikiTitles.json'
 }
 
 const registered = new Map<CorpusName, string>()

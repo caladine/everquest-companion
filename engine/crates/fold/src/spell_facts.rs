@@ -109,6 +109,10 @@ const DOT_HOT_TYPES: &[&str] = &["Damage Over Time", "Heal Over Time", "Regen"];
 /// Mana and endurance regen are deliberately not it: a mana regen line is a buff. The wiki writes
 /// the hit points four ways (`Hitpoints`, `Hit Points`, `HP`, `health`) and the verb with or without
 /// an `s` (`Decreases health by 290 per tick`, Funeral Pyre of Kelador, 2026-10-26).
+///
+/// The one reading of "this line heals, taps or burns per tick": the duration categories here and
+/// the heal-origin judge (`combat::spellfacts`, a tick inside a cast's duration is a cast) both ask
+/// [`moves_hp_per_tick`].
 fn hp_per_tick() -> &'static regex::Regex {
     static RE: OnceLock<regex::Regex> = OnceLock::new();
     RE.get_or_init(|| {
@@ -117,6 +121,11 @@ fn hp_per_tick() -> &'static regex::Regex {
         )
         .unwrap()
     })
+}
+
+/// One effect line changes hit points per tick (a DoT, a HoT, a tap, a lich's self-drain).
+pub fn moves_hp_per_tick(line: &str) -> bool {
+    hp_per_tick().is_match(line)
 }
 
 /// The hold effects, anchored at the head of the wiki's effect sentence the same way the app's
@@ -151,7 +160,7 @@ fn category_of(
         return DurationCategory::ProcBuff;
     }
     if spell_type.is_some_and(|t| DOT_HOT_TYPES.contains(&t))
-        || effects.iter().any(|e| hp_per_tick().is_match(e))
+        || effects.iter().any(|e| moves_hp_per_tick(e))
     {
         return DurationCategory::DotHot;
     }
@@ -201,6 +210,8 @@ pub struct SpellRow {
     /// Which rate this spell's duration grows at per upgrade tier — see [`category_of`].
     pub category: DurationCategory,
     pub calms_target: bool,
+    /// The cure counters and the slow, root and snare it states (`crate::spell_harm`).
+    pub harm: crate::spell_harm::Harm,
     pub msg_cast_on_you: Option<String>,
     /// `castOnOtherSuffix(msgCastOnOther)`, precomputed — the only form the miner's verdict rule
     /// ever uses it in.
@@ -295,6 +306,7 @@ impl SpellFacts {
                         .msg_cast_on_other
                         .as_deref()
                         .is_some_and(|m| CALM_LANDING_MESSAGES.contains(&m)),
+                    harm: crate::spell_harm::Harm::of(s.effects.as_deref().unwrap_or(&[])),
                     msg_cast_on_you: s.msg_cast_on_you.clone(),
                     msg_cast_on_other_suffix: s
                         .msg_cast_on_other

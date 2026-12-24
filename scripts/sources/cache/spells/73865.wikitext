@@ -15,7 +15,7 @@
 | slots =
 
 {{SpellSlotRowSmart | 1 | Bandolier of Luclin | simple = {{#ifeq:{{{Table|0}}}|0|0|1}} }}
-{{SpellSlotRowSmart | 2 | {{:Knife of Luclin}} (×100) | simple = {{#ifeq:{{{Table|0}}}|0|0|1}} }}
+{{SpellSlotRowSmart | 2 | {{:Summoned: Knife of Luclin}} (×100) | simple = {{#ifeq:{{{Table|0}}}|0|0|1}} }}
 
 | skill = [[Skill Conjuration | Conjuration]]
 

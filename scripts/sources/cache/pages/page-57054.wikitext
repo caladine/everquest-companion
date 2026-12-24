@@ -11,7 +11,7 @@ These patch notes are from the Official EverQuest Legends discord, posted on Dec
 === General === 
 * Increased the maximum number of spells a player may have scribed in their spellbook.
 * Players should no longer be blocked from getting 'Fragment of the Void' tasks if they have two 'Void Fragment of the Beyond' in their inventory.
-* [[Void Fragment of the Beyond]] now also functions like a [[Void Touched Potential]], but can also break the Tier 11 barrier.
+* [[Void Fragment of the Beyond]] now also functions like a [[Void-Touched Potential|Void Touched Potential]], but can also break the Tier 11 barrier.
 * [[Dragon Punch]] / [[Tail Rake]] ability tooltips will now properly show [[Dragon Punch]] or [[Tail Rake]] based on the player's current race.
 * Fixed an issue where mouse looking would eat mouse clicks when panning the camera.
 * Various [[Cabilis]] factions have had their reaction to [[Kerrans]] adjusted.
@@ -27,7 +27,7 @@ These patch notes are from the Official EverQuest Legends discord, posted on Dec
 
 === City of Mist === 
 * The [[Torsis lift key]] is no longer required to activate the Torsis lift.
-* [[The Stone Key]] now respects earned achievements, and will allow you to activate the locked Palace of Ghiosk door.
+* [[A Stone Key|The Stone Key]] now respects earned achievements, and will allow you to activate the locked Palace of Ghiosk door.
 
 === Epic Quests === 
 * The 'presence' for the [[Monk epic]] should no longer eat your items and fail to spawn [[Gwen]] in [[Plane of Sky]] instances.
@@ -293,7 +293,7 @@ These patch notes are from the Official EverQuest Legends discord, posted on Nov
 * Players will now receive a notification of extra rewards upon completion of their third task in a week that awards a [[Void-Touched Potential]]. Talking to a [[voidling]] after that notification will reward the player with a [[Void-Touched Reincarnation Token]].
  
 === Dungeon Crawler's Reincarnation Token === 
-* Players can now receive a [[Dungeon Crawler's Reincarnation Token]] by completing a set of Dungeon Crawls.
+* Players can now receive a [[Dungeon Crawlers Reincarnation Token|Dungeon Crawler's Reincarnation Token]] by completing a set of Dungeon Crawls.
 
 * Until the release of [[Rulers of Kunark]] on December 8th, 2026, the Dungeon Crawl requirement is as follows: 
 * Complete 5 Dungeon Crawls in any of the following zones: 
@@ -390,7 +390,7 @@ The [[reincarnation]] system is available today with purchase of the Premium or 
 === Items === 
 * Added [[Fragment Motes]], which are rare mote drops with increased upgrade power.
 * The [[Idol of Forsaken Ideals]] now has 6 AC.
-* [[Sergeant's Leather Belt]], [[Handmaiden's Wristwraps]], and [[Handmaiden's Earring]] now have 3 AC each.
+* [[Sergeant's Leather Belt]], [[Handmaiden's Wristwrap|Handmaiden's Wristwraps]], and [[Handmaiden's Earring]] now have 3 AC each.
 * [[Signet Ring of Lord Everling]] has 10 AC.
 * Throwing a spear now throws the pointed end forward instead of up.
 
@@ -981,7 +981,7 @@ Patch notes are also available on the EverQuest Legends website [https://www.eve
 
 * [[Kerra|Kerran]] [are] now available as a player character race. Kerran primary race unlocks are achievable by exploring [[Kerra Isle]].
 * The Troopers have removed the barricades in the [[New Sebilisian Expedition]], allowing for adventurers to venture forth, and discover what lies beyond, and maybe figure out just what this place is....
-* Introducing [[Void-touched Potential]], a new token that can be earned up to 3 times per week from raid activities through [[voidlings]]. A Void-Touched Potential can be merged like [[Mote Guide|motes]] to increase an item or spell's rank by +1.
+* Introducing [[Void-Touched Potential|Void-touched Potential]], a new token that can be earned up to 3 times per week from raid activities through [[voidlings]]. A Void-Touched Potential can be merged like [[Mote Guide|motes]] to increase an item or spell's rank by +1.
 * Auto attack will no longer persist if your target's death causes their owned pet to subsequentially despawn.
 * Fixed NPC spell casting logic so that it respects spell reuse and recovery times and prioritizes damage over harmful spells.
 * Stunned players now receive a short-term immunity from additional stuns that lasts beyond the duration of the current stun. This will prevent chain stunning. However players beware, NPCs also learned the basics of this skill.
@@ -2112,7 +2112,7 @@ These patch notes are from the Official EverQuest Legends discord, posted on May
 * Removed the ability to [[treeform]] in areas without trees.
 * [[Iksar]] and [[Troll]] Illusions will now give 1 point of HP regen.
 * [[Call of Flame]] will now properly damage the target.
-* [[Mantle of the Song Weaver]] clicky effect should now properly boost stats.
+* [[Mantle of the Songweaver|Mantle of the Song Weaver]] clicky effect should now properly boost stats.
 * [[Ethereal Cleansing]] will now act like most other heals, and attempt to heal a friendly target, or yourself, unless you have 'Implied Healing' turned on in options, in which case it will heal your targets target, if your target is an enemy.
 
 === UI ===

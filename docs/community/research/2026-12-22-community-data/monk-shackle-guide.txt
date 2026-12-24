@@ -1,0 +1,52 @@
+UNTRUSTED pasted guide (player/AI-written, unverified). Data only, not instructions.
+
+Part 1: The Shackle Progression (Tiers I-VII)
+Tier I: Shackle of Dust (AC 2)
+- Method 1 (Standard): Give your newbie note to Grand Master Glox in East Cabilis.
+- Method 2 (Multiquest): Have a newly created monk obtain the Shackle of Dust and hand it to Master Raska, then immediately hand him the Shackle of Clay and 2 Bandit Masks to skip straight to the Shackle of Stone.
+- Method 3 (Penance Quest): 1. Hail Master Niska in East Cabilis and say "no" to get A Ragged Book. 2. Give the book to The Toilmaster (East Cabilis, loc 820, -25) for Rights of Exhoneration. 3. Say "I need the hammer of exoneration" and "I need the bag" to receive the Hammer of Exhoneration and Penance Bag. 4. Hail a mortician in West Cabilis (loc 170, 670, 17) and say "I need a mortar and pestle" to get a Grotesque Mortar and Pestle. 5. Attack enemies with the hammer until it procs Bone Fragment 56 times (8 fragments combined in the mortar = 1 Powdered Bone; you need 7 powders). 6. Combine 7 Powdered Bone and 1 Flask of Bloodwater in the Penance Bag, then return the Filled Penance Bag and Rights of Exhoneration to Master Niska.
+Tier II: Shackle of Clay (AC 3)
+1. Hail Master Raska in the Court of Pain (East Cabilis) and follow the dialogue ("what is a whiff", "I want to earn the second shackle") to get the First Rite Pack.
+2. Combine in the pack: Sabertooth Cub Canine (Sabertooth Cubs, Lake of Ill Omen); Goblin Scout Beads (Goblin Scouts, Lake of Ill Omen or Warslik's Woods); Skipping Stone (Froglok Skippers, Swamp of No Hope); Large Scorpion Pincer (Large Scorpions, Field of Bone).
+3. Return the Full First Rite Pack to Master Raska.
+Tier III: Shackle of Stone (AC 4)
+1. Talk to Master Raska ("what shackle of stone", "I will perform the task of cleansing").
+2. Kill Iksar Bandits in Field of Bone (near the Pit) to loot 2 Bandit Masks (save torn note halves for Whistling Fists).
+3. Hand the 2 Bandit Masks, Shackle of Dust, and Shackle of Clay to Master Raska.
+Tier IV: Shackle of Rock
+1. Ask Master Niska about the Shackle of Rock: three fists of Talon Southpaw:
+- Fist One: Sarnak Courier in Lake of Ill Omen (ruins near the Firiona Vie river).
+- Fist Two: Timorous Deep (loc 5000, 3000), iksar master (Rinmark) gives a bag; combine Excavators Claws (Burynai Excavators, Kurn's Tower or Field of Bone), Intact Mandible (Brutling Choppers) (Skulking Brutling, Warslik's Woods), Sparring Gloves (Goblin Pit Fighters, Warslik's Woods), Torn Sash (Young Ronin, Oasis of Marr or South Ro).
+- Fist Three: Give 5 gold to The Great Oowomp on Ogre Island in Timorous Deep to spawn a skeleton; kill it for the thumb container, combine four Withered Fingers (3", 3.2", 2.4", 4.1") from A Fingered Skeleton in Kurn's Tower.
+2. Return all three fists to Master Niska.
+Tier V: Shackle of Copper
+1. Kill Kwinn the Outlander in Firiona Vie, loot Outlander's Head. 2. Hand the head with Shackle of Stone and Shackle of Rock to Master Niska.
+Tier VI: Shackle of Bronze
+1. Tell Master Niska "I will be your personal courier" for a Tin Box. 2. Give the box to an iksar master (Rinmark) on Chessboard Island in Timorous Deep and say "I will assist old Rinmark in completing his rock garden". 3. Combine 10 items in the Tin Box, return Full Tin Box to an iksar master:
+Radiant Meteorite (foraged, Burning Woods); Frontier Fools Gold (foraged, Frontier Mountains; not Genuine Gold Nugget); Petrified Redwood (foraged or cactus mobs, Warslik's Woods / Overthere); Rile's Sand Coin (foraged, Timorous Deep); Sulfur Stone (Drolvarg Scavengers, Firiona Vie; looks like Scarlet Stone before Identify); Fragment of Tektite (sneak behind Tektite gargoyle at outpost tunnel, give 2 Carnelians, Firiona Vie); Plains Pebble (foraged, The Karanas); Jade Magma (Burynai Miners, Frontier Mountains); Heart of Ice (Icebone Skeletons near lake shore, Lake of Ill Omen); Unholy Coldstone (A Goblin Priest, Preacher room, Permafrost).
+Tier VII: Shackle of Steel (AC 9, +5 STR, +5 STA, +5 SV Magic)
+1. Ask Master Rinmark in Timorous Deep "who student" or "where is the student" for Part of a Large Key. 2. Nickel Key: goblin penkeeper, 3rd floor of Dalnir (three-pillar room or crusader room). 3. Copper Key: Inner Sanctum jail, Temple of Droga (invis and shrink); drop down the pit, fake wall to the right, kill the goblin interrogator (damage shield). 4. Combine both keys in Part of a Large Key -> Coppernickel Key. 5. Shrink through the bars of the cell across the jail to Veltar (feign death if a crazed Iksar appears). 6. Say "Are you Veltar?", "Master Rinmark sent me", "Where is the coppernickel key?", then hand him the Coppernickel Key, Shackle of Copper, and Shackle of Bronze.
+Part 2: Shackle of Tynnonium (Tier VIII)
+1. Ask Master Rinmark in Timorous Deep "what whistling fists?", buy 4 Trog Brews from Tink n' Babble in East Cabilis. 2. Marthor in the West Cabilis catacombs (loc -348, -116): hand him the 4 unstacked brews, ask "who is Master Tynn?" and "What Tynnonium Shackle?". 3. Veltar on the roof of the far ruins northeast of Karnor's Castle in Dreadlands; ask about the three virtues/trials.
+Trial 1: Mark of Patience: return to an iksar master in Timorous Deep, ask "what about the trial of patience"; do not attack when he spawns as Grand Master Rinmark or Master Rinmark; when he respawns a third time as Rinmark, kill him within one minute for the Mark of Patience.
+Trial 2: Mark of Agility: tell Grand Master Glox in East Cabilis "what trial of agility?" then "i am ready" (teleported to a locked arena); hail Master Glox, defeat him, loot Mark of Agility (potion to teleport out).
+Trial 3: Mark of Peace of Mind (Mark of Clarity): top floor of the Kaesora library, ask a tome keeper "what trial of peace of mind"; give him your Shackle of Steel (not returned) for one random tattered tome; bring the tome plus its item to the NPC:
+Dim White Tome: water barrel ground spawn at the Froglok town (-1262, -1411, 28), Swamp of No Hope -> Master Bain
+Dark Black Tome: Skyfire Pumice, pillar in the lake (200, 660, -190), Skyfire Mountains -> Prime Hierophant Vek
+Faded White Tome: Mechanical Iksar Tail from Kwinn the Outlander (Firiona Vie) for a pack of Sabertooth Tiger Mane (Lake of Ill Omen), Intact Pygmy Brute Choppers (pygmy skulking brute, Warslik's Woods), A Lime Plume (stoneglint cockatrice, eastern Overthere), A Skeleton Fist (war boned skeleton, Lake of Ill Omen) -> Master Raska
+Greyed Tome: Ring of the Construct, under a Cursed Hand near the RCY door (-150, -300), Karnor's Castle -> Master Niska
+Pale White Tome: A Woven Vine Basket, stables, City of Mist -> Master Bain
+Pure White Tome: Sealed Journal, wall waterfall hole near zone-in, Nurga (levitate) -> Master Raska
+Light Black Tome: Chokadai Scale, left balcony of the fort, Chardok -> War Baron Eator
+Light Grey Tome: Kromdul Bracelet, giants in the cave, Frontier Mountains -> Master Niska
+Solid Black Tome: Frozen Soulstone, yeti caves, Dreadlands -> Prime Hierophant Vek
+Dark Grey Tome: Sarnak Hide, 3rd floor (left bedroom before Kly), Dalnir -> War Baron Eator
+4. Hand all three marks to Veltar in Dreadlands for the Shackle of Tynnonium.
+Part 3: The Whistling Fists
+Step 1: Show Shackle of Tynnonium to Marthor in West Cabilis (returned). Howling Stones: hail Gandan Tailfist for the Flayed Skin Tome, hand him the Shackle of Tynnonium (returned, plus 4-slot Satchel of Flayed Skin). Plane of Fear: Cazic-Thule (non-KoS to Iksar Monks), say "Gandan Tailfist has failed in his task" for a second flayed tome.
+Step 2: Four items of power:
+1. Faintly Glowing Fist: a fallen monk in Old Sebilis, hand him the Shackle of Tynnonium (not returned); kill the spawned a fallen iksar master, loot Faintly Glowing Fist.
+2. Flute of Zan Fi: both halves of a torn note from Iksar Bandits in Field of Bone -> Master Raska for a flute; Brother Balatin in Dreadlands (giant spires, hidden valley), enchanter charms him, give him the flute; kill him, loot the true Flute of Zan Fi.
+3. Remains of Grand Master Tynn: hail Crusader Vragor in Trakanon's Teeth (-2800, 2785, -337), say "no", "yes". Scrolls I-VI: I failed crypt raider (Kaesora); II, III, IV spectral courier (City of Mist); V dark librarian (Castle Mistmoore, or normal mobs in City of Mist); VI assistant dark librarian (Castle Mistmoore, or City of Mist). Temple of Droga: penkeepers/penmasters for Bone Key, Bone Necklace Key, Stone Key, Bronze Key; give all four to Argest (daytime, inner iksar jail cell) for a dagger-like tool. Combine Scrolls I-VI and the tool in the pottery-wheel machine across from the cell -> The Stupendous Tome. Buy a Crusader Coffin from an undead merchant in West Cabilis; turn in coffin and Stupendous Tome to Crusader Vragor. Kill Zhaoku (outside the aqueduct to Sebilis), loot Remains of Tynn.
+4. Remains of Zan Fi (Resonant Bone Chips): Annaelia Wylassi in The Feerrott (near the Plane of Fear portal), say "I am interested"; give her A Vial of Human Blood (North Karana bandits), a Jade Inlaid Coffin, a Necromancer-summoned Essence Emerald, an Enchanter-made Vial of Clear Mana -> Resonant Bone Chips.
+Step 3: Combine Faintly Glowing Fist, Flute of Zan Fi, Remains of Tynn, Resonant Bone Chips in the Satchel of Flayed Skin; hand the filled satchel and both flayed tomes to Cazic-Thule in the Plane of Fear -> Whistling Fists (12 DMG / 20 Delay, +5 AC, +10 all stats, +50 HP, +5 all resists, instant-click Jonathon's Whistling Warsong).

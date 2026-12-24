@@ -25,17 +25,20 @@
 // heuristics score on — discovery is what a friend's Defender/Norton sees this app do
 // FIRST. See the block comments on `registryInstallCandidates` and `fixedDrives`.
 
-import { existsSync, statSync } from 'fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'fs'
+import { homedir } from 'os'
 import { join } from 'path'
 import { characterLogNames } from './characterLogs'
 import { loadWinRegistry, type Hkey, type WinRegistry } from './winRegistry'
+import { winePrefixCandidates } from './winePrefixes'
 
 /** The canonical Daybreak install root on a default EQ Legends install. */
 export const EQ_ROOT =
   'C:\\Users\\Public\\Daybreak Game Company\\Installed Games\\EverQuest Legends'
 
-/** Relative sub-paths (below a drive root) where a Daybreak install commonly lands. */
-const DAYBREAK_SUBPATHS = [
+/** Relative sub-paths (below a drive root) where a Daybreak install commonly lands. Also the
+ *  sub-paths below a Wine prefix's `drive_c` off Windows (winePrefixes.ts). */
+export const DAYBREAK_SUBPATHS = [
   'Users\\Public\\Daybreak Game Company\\Installed Games\\EverQuest Legends',
   'Daybreak Game Company\\Installed Games\\EverQuest Legends',
   'Program Files\\Daybreak Game Company\\Installed Games\\EverQuest Legends',
@@ -492,6 +495,12 @@ let registryModule: WinRegistry | null | undefined
 
 function registry(): WinRegistry | null {
   if (registryModule === undefined) {
+    // No registry off Windows, and no koffi either: a Linux or Mac package may not carry its
+    // binding (electron-builder.yml unpacks the win32 one only; Linux and Mac plan, phase 0).
+    if (process.platform !== 'win32') {
+      registryModule = null
+      return null
+    }
     try {
       // Deferring the native load past module evaluation, and being able to CATCH it failing, is
       // the whole point of this function; a static `import` of koffi can do neither. The
@@ -588,6 +597,9 @@ let cachedFixedLetters: string[] | null | undefined
  * for what it now returns. See `queryLocalDriveLetters` for what changed and why.
  */
 export function fixedDrives(): string[] {
+  // Drive letters are a Windows idea: off Windows the game is inside a Wine prefix, found by
+  // `winePrefixGameRoots` instead (Linux and Mac plan, section 2).
+  if (process.platform !== 'win32') return []
   if (cachedFixedLetters === undefined) cachedFixedLetters = queryLocalDriveLetters()
   if (cachedFixedLetters) return cachedFixedLetters
   // The mount table was unreadable. Probe A–Z, but never touch a letter we KNOW is a mapped share:
@@ -601,6 +613,39 @@ export function fixedDrives(): string[] {
     if (existsSync(`${letter}:\\`)) found.push(`${letter}:`)
   }
   return found.length > 0 ? found : ['C:']
+}
+
+/** The names of the sub-folders of `dir`; [] when it is missing or unreadable. */
+function listDirs(dir: string): string[] {
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
+      .map((entry) => entry.name)
+  } catch {
+    return []
+  }
+}
+
+/** A small text file's contents (Steam's library list); null when it is missing or unreadable. */
+function readText(path: string): string | null {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The candidate game roots inside the Wine prefixes of this machine (Wine, Proton, Lutris, Bottles,
+ * Heroic; CrossOver and Whisky on a Mac), for discovery's `extraCandidates` off Windows. [] on
+ * Windows, where the registry and the drive sweep find the game. The rule is winePrefixes.ts's.
+ */
+export function winePrefixGameRoots(): string[] {
+  if (process.platform === 'win32') return []
+  return winePrefixCandidates(
+    { home: homedir(), platform: process.platform, env: process.env, listDirs, readText },
+    DAYBREAK_SUBPATHS
+  )
 }
 
 // ---------------------------------------------------------------------------

@@ -38,8 +38,8 @@ export const asksForRead = (r: CurrencyRow, never: boolean): boolean => never &&
 
 /** One currency row as an Inventory row: the window's own spelling, the item it is, in the Currencies place. The count of
  *  an unknown row is 0 here; its cell and its sort read the row's own (`currencyCount`, `currencySortValue`). */
-export function currencyHeld(r: CurrencyRow): { id: string; name: string; item: string; lane: string; count: number; spots: string[]; hosts: string[] } {
-  return { id: `${CURRENCY_LANE}|${r.item.toLowerCase()}`, name: r.shown, item: r.item, lane: CURRENCY_LANE, count: r.count ?? 0, spots: [], hosts: [] }
+export function currencyHeld(r: CurrencyRow): { id: string; name: string; item: string; lane: string; count: number; spots: string[]; stacks: number[]; stackIds: number[]; hosts: string[] } {
+  return { id: `${CURRENCY_LANE}|${r.item.toLowerCase()}`, name: r.shown, item: r.item, lane: CURRENCY_LANE, count: r.count ?? 0, spots: [], stacks: [], stackIds: [], hosts: [] }
 }
 
 /** The count cell: the number, or "Unknown", or the never-read word; the hover says where the count came from, when,

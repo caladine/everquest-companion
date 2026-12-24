@@ -69,7 +69,7 @@ import { MobCard, useMobKnowledge } from '../../lib/hoverCards'
 import { fmtDuration } from '../buffs/format'
 import { mainMobLookup } from './mobLookup'
 import { MAIN_CARD_DROPS } from '../../lib/mainCardDrops'
-import { useSetSharedName } from './useRespawn'
+import { useSetSharedName, useStartOver } from './useRespawn'
 
 /**
  * SEVERAL MOBS SHARE THIS NAME (owner, 2026-11-09: "the few mobs i've killed are screwing up the
@@ -97,6 +97,36 @@ function SharedNameSwitch({ row }: { row: RespawnRow }): JSX.Element {
       />
       <Typography variant="caption" component="div" sx={{ color: 'text.secondary', ml: 4 }}>
         Gaps under 10 minutes are ignored; the lowest above them counts.
+      </Typography>
+    </Box>
+  )
+}
+
+/**
+ * START OVER (2026-12-22, the scan of other EQL apps' asks, theme 2: "remove a mob", reset a learned
+ * time). Unwatch already hides a clock and keeps its kills; this forgets them: the clock stops and the
+ * mob learns again from your next kill (a kill of the wrong mob, a camp gone wrong). It writes on the
+ * click, like the switch above, and closes the dialog, since the row it describes is gone.
+ */
+function StartOver({ row, onDone }: { row: RespawnRow; onDone: () => void }): JSX.Element {
+  const startOver = useStartOver()
+  return (
+    <Box>
+      <Button
+        size="small"
+        variant="outlined"
+        color="inherit"
+        data-testid="respawn-edit-start-over"
+        sx={{ textTransform: 'none' }}
+        onClick={() => {
+          startOver(row.key)
+          onDone()
+        }}
+      >
+        Start over
+      </Button>
+      <Typography variant="caption" component="div" sx={{ color: 'text.secondary', mt: 0.5 }}>
+        Forgets this mob&apos;s kills so far. It learns again from your next kill.
       </Typography>
     </Box>
   )
@@ -224,6 +254,7 @@ export function RespawnEditDialog({
           <WikiLine row={row} page={row.wikiPage ?? data?.page} />
           <CalculatedLine row={row} />
           <SharedNameSwitch row={row} />
+          <StartOver row={row} onDone={onClose} />
           <Box>
             <TextField
               size="small"

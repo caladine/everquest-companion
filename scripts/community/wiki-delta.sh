@@ -28,8 +28,12 @@
 # branch (quest-review.sh prepare --recheck, offline), so the review starts at its readers.
 #
 # What it leaves behind on purpose: the run's log in $TMPDIR (named at the end), the delta gate's log
-# beside it, and with --dry-run the dry run's ledger line, uncommitted in the main clone (the next real
-# run carries it over).
+# beside it, with --dry-run the dry run's ledger line, uncommitted in the main clone (the next real run
+# carries it over), and after a run that did not merge its ledger lines in .claude/worktrees/.wiki-ledger/
+# (wiki-delta-ledger.sh; the next run carries those over too).
+#
+# The wiki needs the owner's API key from 2026-12-31 17:00 UTC: EQL_WIKI_API_KEY in the environment
+# (docs/community/agent/WIKI.md, "The API key"). Past that moment a run without it stops before any work.
 set -uo pipefail
 
 dry=0; nodry=0; merge=1; push=0; allpages=""; extra=""
@@ -41,13 +45,14 @@ for a in "$@"; do
     --push) push=1 ;;
     --all-pages) allpages="--all-pages" ;;
     --extra=*) extra="$a" ;;
-    -h|--help) sed -n '2,31p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
     *) echo "unknown flag: $a" >&2; exit 2 ;;
   esac
 done
 [ "$dry" = 1 ] && [ "$nodry" = 1 ] && { echo "--dry-run and --no-dry-run together make no sense" >&2; exit 2; }
 
-say() { printf '\n== %s\n' "$*"; }
+# Into the log too (once there is one): the data commit's summary finds its sections by these headings.
+say() { printf '\n== %s\n' "$*" | tee -a "${log:-/dev/null}"; }
 die() { echo "STOP: $*" >&2; exit 1; }
 
 # --- where we are -----------------------------------------------------------------------------
@@ -57,13 +62,6 @@ cd "$repo"
 [ "$(git branch --show-current)" = "main_community" ] || die "main clone must be on main_community"
 # A dry run's own ledger line is the one change allowed here: the real run carries it over below.
 [ -z "$(git status --porcelain -- . ':!docs/community/wiki-usage/ledger.jsonl')" ] || die "main clone is not clean: commit or revert first"
-# A new PC has none of the gitignored caches: fetch them from the wiki-cache release first (2026-12-20).
-if [ -z "$(ls -A scripts/sources/cache/items 2>/dev/null)" ] || [ -z "$(ls -A scripts/sources/cache/mobs 2>/dev/null)" ]; then
-  [ "$dry" = 1 ] || bash scripts/community/wiki-cache.sh pull --force || true
-fi
-[ -n "$(ls -A scripts/sources/cache/items 2>/dev/null)" ] && [ -n "$(ls -A scripts/sources/cache/mobs 2>/dev/null)" ] || die "the item and mob caches are missing from this clone and the wiki-cache release (DATA_REFRESH.md, caches)"
-[ -d scripts/sources/cache/rendered ] || mkdir -p scripts/sources/cache/rendered
-[ -d scripts/sources/cache/eoz ] || mkdir -p scripts/sources/cache/eoz
 
 # --- Node 24 ----------------------------------------------------------------------------------
 if ! node -v 2>/dev/null | grep -q '^v24\.'; then
@@ -73,6 +71,18 @@ if ! node -v 2>/dev/null | grep -q '^v24\.'; then
 fi
 echo "node $(node -v) in $repo"
 unset ELECTRON_RUN_AS_NODE
+
+# --- the wiki's API key -------------------------------------------------------------------------
+npx tsx scripts/community/wiki-key-check.mts || die "no usable wiki API key: nothing was started"
+
+# --- the page caches ----------------------------------------------------------------------------
+# A new PC has none of the gitignored caches: fetch them from the wiki-cache release first (2026-12-20).
+if [ -z "$(ls -A scripts/sources/cache/items 2>/dev/null)" ] || [ -z "$(ls -A scripts/sources/cache/mobs 2>/dev/null)" ]; then
+  [ "$dry" = 1 ] || bash scripts/community/wiki-cache.sh pull --force || true
+fi
+[ -n "$(ls -A scripts/sources/cache/items 2>/dev/null)" ] && [ -n "$(ls -A scripts/sources/cache/mobs 2>/dev/null)" ] || die "the item and mob caches are missing from this clone and the wiki-cache release (DATA_REFRESH.md, caches)"
+[ -d scripts/sources/cache/rendered ] || mkdir -p scripts/sources/cache/rendered
+[ -d scripts/sources/cache/eoz ] || mkdir -p scripts/sources/cache/eoz
 
 date_tag=$(date +%Y-%m-%d)
 branch="delta-$date_tag"
@@ -103,14 +113,23 @@ if [ "$dry" = 1 ]; then
   echo "a real run carries it into its work branch. Log: $log"
   exit 0
 fi
-# The dry run appended its line to the main clone's ledger: keep the text, clear the tree.
 ledger=docs/community/wiki-usage/ledger.jsonl
-dry_lines=$(git diff --no-color -- "$ledger" | grep '^+{' | sed 's/^+//' || true)
-git checkout -- "$ledger"
 
 # --- 3. the work tree, caches junctioned in -----------------------------------------------------
 say "work tree $wt on $branch"
 git worktree add -b "$branch" "$wt" main_community >/dev/null || die "worktree add failed"
+# From here every way out saves the run's ledger lines (wiki-delta-ledger.sh): die, a red gate, an interrupt.
+. "$repo/scripts/community/wiki-delta-ledger.sh"
+trap save_ledger EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+# The dry run appended its line to the main clone's ledger: into the work tree with it, and what earlier runs that
+# never landed left behind; then clear the main clone's tree.
+git diff --no-color -- "$ledger" | grep '^+{' | sed 's/^+//' > "$log.dry-ledger" || true
+carry_ledger "$log.dry-ledger" || die "the ledger lines would not carry into $wt; the main clone's ledger is untouched"
+rm -f "$log.dry-ledger"
+git checkout -- "$ledger"
 wwt=$(cygpath -w "$wt"); wrepo=$(cygpath -w "$repo")
 powershell -NoProfile -Command "
   New-Item -ItemType Junction -Path '$wwt\\node_modules' -Target '$wrepo\\node_modules' | Out-Null
@@ -120,7 +139,6 @@ powershell -NoProfile -Command "
 for p in node_modules scripts/sources/cache/items scripts/sources/cache/mobs scripts/sources/cache/rendered scripts/sources/cache/eoz; do
   [ -d "$wt/$p" ] || die "junction missing: $wt/$p"
 done
-if [ -n "$dry_lines" ]; then printf '%s\n' "$dry_lines" >> "$wt/$ledger"; fi
 
 # The caches the delta just refreshed, to GitHub for the next PC. A failed upload never fails the run.
 push_caches() {
@@ -130,11 +148,17 @@ push_caches() {
 }
 
 cleanup_tree() {
+  save_ledger   # the tree's ledger goes with it
+  cd "$repo"    # Windows will not remove the folder a shell stands in
   # Junctions first, by handle (rm -rf would follow them into the main clone's files), then the tree.
   powershell -NoProfile -Command "
     foreach (\$p in 'node_modules','scripts\\sources\\cache\\items','scripts\\sources\\cache\\mobs','scripts\\sources\\cache\\rendered','scripts\\sources\\cache\\eoz') {
       \$j = Join-Path '$wwt' \$p; if (Test-Path \$j) { (Get-Item \$j).Delete() }
     }" >/dev/null
+  local p
+  for p in node_modules scripts/sources/cache/items scripts/sources/cache/mobs scripts/sources/cache/rendered scripts/sources/cache/eoz; do
+    [ ! -e "$wt/$p" ] || { echo "NOTE: $wt/$p would not unlink, so the work tree stays; unlink it by hand first" >&2; return 0; }
+  done
   git worktree remove --force "$wt" >/dev/null 2>&1 || true
 }
 
@@ -151,6 +175,8 @@ say "delta --titles-from-compare $allpages $extra"
 run npx tsx scripts/scrape-delta.mts --titles-from-compare --quest-pack-after $allpages $extra || { cleanup_tree; die "the delta failed; branch $branch kept for a look"; }
 say "pack import (after the delta)"
 stamped scripts/eoz-import.mts || { cleanup_tree; die "the pack import after the delta failed; branch $branch kept for a look"; }
+say "wiki page titles (src/main/data/wikiTitles.json, offline: the pack's and the committed data's)"
+stamped scripts/gen-wiki-titles.mts || die "the wiki page titles failed"
 # The pack built from the files as they now stand: after the second import put the pack's fields (an NPC's class)
 # back on mobs.json.
 say "quest pack (questDetails / questItems / questNpcs .json, offline)"

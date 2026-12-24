@@ -16,6 +16,8 @@ import { formatShare, parseWikiDrops, wikiDropShares, wikiNpcTitle, wikiShareTex
 import { createWikiDrops, wikiDropsNames, WIKI_DROPS_RETRY_MS, WIKI_DROPS_TTL_MS } from '../src/main/wikiDrops'
 import { createWikiClient, resetWikiBudget, WIKI_REQUEST_GAP_MS } from '../src/main/wikiClient'
 import { resetWikiUsage, wikiUsageSummary } from '../src/main/wikiUsage'
+import type { WikiReadMiss } from '../src/shared/wikiKey'
+import { useTestWikiKey } from './wikiKeyFixture.mjs'
 
 const row = (zone: string, item: string, reports: number, totalReports: number): Record<string, unknown> => ({
   entryId: `drop_${'a'.repeat(64)}`,
@@ -151,6 +153,45 @@ test('A FAILED READ IS NOT CACHED, IS NOT RETRIED FOR TEN MINUTES, and a stale a
   assert.equal(asked.length, 3)
 })
 
+test('NO USABLE KEY ASKS NOTHING, SAYS WHY, AND BOOKS NO FAILURE: the first read after a key is saved goes out at once', async () => {
+  let miss: WikiReadMiss | null = 'noKey'
+  let refuse = false
+  const clock = { t: 1_000_000 }
+  const asked: string[] = []
+  const pack = { shares: wikiDropShares([]), builtAt: '2026-12-22T00:00:00Z' }
+  let packHas = true
+  const drops = createWikiDrops({
+    file: null,
+    isOn: () => true,
+    readMiss: () => Promise.resolve(miss),
+    pack: () => (packHas ? pack : null),
+    fetchDrops: (npc) => {
+      asked.push(npc)
+      if (refuse) miss = 'keyRejected'
+      return Promise.resolve(refuse ? null : ANSWER)
+    },
+    now: () => clock.t
+  })
+  assert.deepEqual(await drops.read(['a gnoll pup']), { state: 'unavailable', why: 'noKey', pack })
+  assert.deepEqual(asked, [])
+  miss = null
+  refuse = true
+  assert.deepEqual(await drops.read(['a gnoll pup']), { state: 'unavailable', why: 'keyRejected', pack }, 'the read that finds the key refused says so')
+  assert.equal(asked.length, 1)
+  miss = null
+  refuse = false
+  assert.equal((await drops.read(['a gnoll pup'])).state, 'ok', 'a new key, no ten-minute wait')
+  assert.equal(asked.length, 2)
+  // The key goes: a day-fresh answer still stands, an older one gives way to the pack's dated copy.
+  miss = 'noKey'
+  assert.equal((await drops.read(['a gnoll pup'])).state, 'ok')
+  clock.t += WIKI_DROPS_TTL_MS
+  assert.deepEqual(await drops.read(['a gnoll pup']), { state: 'unavailable', why: 'noKey', pack })
+  packHas = false
+  assert.equal((await drops.read(['a gnoll pup'])).state, 'ok', 'nothing in the pack: the older answer is better than none')
+  assert.equal(asked.length, 2)
+})
+
 test('THE CACHE IS ON DISK: a new launch reads it and asks nothing', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'eqc-wikidrops-'))
   try {
@@ -177,6 +218,7 @@ test("THE CLIENT ASKS action=eqldrops FOR ONE NPC, names the fork, is counted as
     seen.push({ url: String(input), ua: new Headers(init?.headers).get('user-agent') })
     return Promise.resolve(Response.json(ANSWER))
   }) as typeof fetch
+  await useTestWikiKey()
   resetWikiUsage()
   // The shared budget on a clock whose sleep moves time at once: the wait is counted, not sat through.
   let now = 1_000_000
@@ -222,14 +264,16 @@ test("THE PAGE'S ZONE PICKS THE ROWS; variants fold; the share is over all loot 
   assert.equal(wikiDropShares([], 'Blackburrow').total, 0)
 })
 
-test('THE WORDS SAY SHARE OF REPORTED DROPS, NEVER PER KILL', () => {
-  assert.equal(wikiShareText({ reports: 41, total: 340 }), 'Wiki: 12% of 340 reported drops')
-  assert.equal(wikiShareText({ reports: 3, total: 1200 }), 'Wiki: 0.3% of 1,200 reported drops')
+test('THE WORDS: "wiki 12%" ON THE ROW, THE HOVER SAYS A SHARE OF REPORTED DROPS, NEVER PER KILL', () => {
+  assert.equal(wikiShareText({ reports: 41, total: 340 }), 'wiki 12%')
+  assert.equal(wikiShareText({ reports: 3, total: 1200 }), 'wiki 0.3%')
   assert.equal(formatShare(1, 2000), '<0.1%')
   assert.equal(formatShare(1, 40), '2.5%')
   assert.equal(formatShare(0, 0), '0%')
   const tip = wikiShareTooltip({ reports: 41, total: 340 }, ['Blackburrow'])
-  assert.match(tip, /41 of 340 loot reports off this mob in Blackburrow/)
-  assert.match(tip, /not a chance per kill/)
+  assert.equal(tip, '12% of 340 loot reports off this mob to the wiki (41 of this item) in Blackburrow; a share of reported loot, not a chance per kill')
   assert.doesNotMatch(wikiShareText({ reports: 41, total: 340 }), /per kill/)
+  // Each place once, in the given order: an article, a refined copy and an awakened one fold onto the zone.
+  const zones = ['The Greater Faydark', 'Lake Nerius 4 (Refined)', 'Greater Faydark', 'Lake Nerius', 'Everfrost Peaks 1 (Awakened)']
+  assert.match(wikiShareTooltip({ reports: 1, total: 2, asOf: '2026-12-21T05:00:00Z' }, zones), / in The Greater Faydark, Lake Nerius, Everfrost Peaks, data pack of Dec 21, 2026; /)
 })

@@ -7,7 +7,8 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createWikiClient, resetWikiBudget } from '../src/main/wikiClient'
-import { resetWikiUsage, setWikiUsageFile, WIKI_UA, wikiKindOf, wikiUsageSummary } from '../src/main/wikiUsage'
+import { resetWikiUsage, setWikiAppVersion, setWikiUsageFile, WIKI_UA, wikiKindOf, wikiUsageSummary } from '../src/main/wikiUsage'
+import { useTestWikiKey } from './wikiKeyFixture.mjs'
 
 const realFetch = globalThis.fetch
 /** A clean shared budget on a clock whose sleep moves time at once (wikiClient.ts's one-second gap). */
@@ -15,7 +16,10 @@ function freshBudget(): void {
   let now = 1_000_000
   resetWikiBudget({ now: () => now, sleep: (ms) => ((now += ms), Promise.resolve()) })
 }
-beforeEach(freshBudget)
+beforeEach(async () => {
+  freshBudget()
+  await useTestWikiKey() // without a key nothing is sent
+})
 afterEach(() => {
   globalThis.fetch = realFetch
   setWikiUsageFile(null)
@@ -31,6 +35,16 @@ function stubFetch(respond: () => Response): string[] {
   }) as typeof fetch
   return agents
 }
+
+test('the wiki is told a name the original app does not send, with our version', async (t) => {
+  t.after(() => setWikiAppVersion('dev'))
+  setWikiUsageFile(null)
+  const agents = stubFetch(() => new Response('{}', { status: 200 }))
+  setWikiAppVersion('0.1.84')
+  await createWikiClient('mob lookup').fetchPage('A bat')
+  assert.match(agents[0], /^eql-companion-community\/0\.1\.84 \(\+https:\/\/github\.com\/kaltinril\//)
+  resetWikiUsage()
+})
 
 test('each request is counted under its feature, with its bytes, and written to the ledger', async () => {
   const file = join(mkdtempSync(join(tmpdir(), 'wiki-usage-')), 'wiki-requests.jsonl')

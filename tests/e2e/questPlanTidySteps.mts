@@ -146,6 +146,21 @@ async function checkFactionBody(page: Page, unmet: number): Promise<void> {
   check('"Show all" draws every row', all.toggle === 'Show fewer' && `Show all ${String(all.rows)}` === b.toggle, JSON.stringify(all))
 }
 
+/** The Bring fold (plan W11, shared/quests/questBring.ts): folded by default, its line "N things in M zones"; open, the
+ *  things to carry under their zones. Closed again for the steps after. */
+async function checkBring(page: Page): Promise<void> {
+  const B = 'quest-plan-bring'
+  if (!check('the Plan has a Bring fold', (await page.$(`[data-testid="${B}"]`)) !== null)) return
+  const summary = await page.evaluate((t) => document.querySelector(`[data-testid="${t}-summary"]`)?.textContent ?? '', B)
+  check('Bring starts folded, its line counts the things and the zones', (await foldOpen(page, B)) === 'false' && /\d+ things? in \d+ zones?/.test(summary), summary)
+  await page.click(`[data-testid="${B}-toggle"]`)
+  const n = await settle(() => page.evaluate(() => document.querySelectorAll('[data-testid="quest-bring-line"]').length), (x) => x > 0, { timeoutMs: 5_000 })
+  const zones = await page.evaluate(() => [...document.querySelectorAll('[data-testid="quest-bring-zone"]')].map((e) => e.getAttribute('data-zone') ?? ''))
+  check('open, the things to carry under their zones', n > 0 && zones.length > 0, `${String(n)} lines in ${zones.join(' / ')}`)
+  await shoot(page, 'plan-bring-open', `[data-testid="${B}"]`)
+  await page.click(`[data-testid="${B}-toggle"]`)
+}
+
 async function checkKept(page: Page): Promise<void> {
   await page.reload()
   await page.waitForSelector('[data-testid="nav-quests"]', { timeout: 60_000 })
@@ -174,6 +189,7 @@ async function tidyChecks(page: Page): Promise<void> {
   check('the Next / Then cards start within the first screen at the default window size', m !== null && m.tileBottom <= m.innerHeight, JSON.stringify(m))
   await checkBar(page, 'Plan page')
   await checkFolds(page)
+  await checkBring(page)
   await checkKept(page)
   if (await openQuest(page, QUEST)) {
     await settle(() => page.evaluate((s) => document.querySelectorAll(s).length, NODE), (n) => n > 0, { timeoutMs: 15_000 })

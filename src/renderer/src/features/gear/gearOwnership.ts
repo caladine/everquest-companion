@@ -46,8 +46,8 @@
 //    a surface starts disagreeing with itself.
 
 import type { GearRow } from '../../../../shared/planner/gear'
-import { scaleGearStat } from '../../../../shared/planner/gearScale'
-import { upgradeStateForTier } from '../../../../shared/itemUpgrade'
+import { scaleGearRow, scaleGearStat } from '../../../../shared/planner/gearScale'
+import { isAmplified, upgradeStateForTier } from '../../../../shared/itemUpgrade'
 import { AMPLIFICATION_SOCKET_INDEX } from '../../../../shared/planner/inventorySlots'
 import { IN_COLLECTION, ownedNote } from '../../../../shared/owned'
 import {
@@ -75,6 +75,9 @@ export interface OwnedFact {
   /** an EQUIPPED +11 whose Amplification slot holds an exaltation (its `-Slot11` row, `amplifiedLines`): it reads
    *  amplified (itemUpgrade.ts "THE AMPLIFIED +11"; its worn haste, `wornHasteAt`) */
   amplified?: true
+  /** with `amplified`: the ownership key of the item whose exaltation is in that slot (its `-Slot11` row; itemUpgrade.ts
+   *  "THE DONOR"), its numbers the ones added */
+  amplifiedBy?: string
 }
 
 /** Everything this app can say about one candidate item. */
@@ -112,6 +115,7 @@ const PLACE_ORDER: readonly OwnershipPlace[] = [
   'bank',
   'sharedBank',
   'personalDepot',
+  'hoard',
   'collection',
   'keyring',
   'unknown'
@@ -124,6 +128,7 @@ const PLACE_LABEL: Record<OwnershipPlace, string> = {
   bank: 'Bank',
   sharedBank: 'Shared bank',
   personalDepot: 'Depot',
+  hoard: "Dragon's Hoard",
   collection: IN_COLLECTION,
   keyring: 'Keyring',
   unknown: 'Unfiled'
@@ -140,13 +145,13 @@ export function placeLabel(place: OwnershipPlace): string {
  * The grouping key joins on `|`, which no member of the closed `OwnershipPlace` union contains.
  * (Not a NUL: this repo has spelled that byte into a source file twice and had to respell it.)
  */
-export function ownedFacts(rows: readonly OwnershipRow[], amplified: ReadonlySet<number> = NO_LINES): OwnedFact[] {
+export function ownedFacts(rows: readonly OwnershipRow[], amplified: ReadonlyMap<number, string> = NO_LINES): OwnedFact[] {
   const groups = new Map<string, OwnedFact>()
   for (const row of rows) {
     if (row.exaltation) continue
     const wildcard = row.place === 'equipped' && row.slot === null ? true : undefined
-    const amp = amplified.has(row.line) ? true : undefined
-    const key = `${row.place}|${row.tier === undefined ? '' : String(row.tier)}|${wildcard === undefined ? '' : 'any'}|${amp === undefined ? '' : 'amp'}`
+    const amp = amplified.get(row.line)
+    const key = `${row.place}|${row.tier === undefined ? '' : String(row.tier)}|${wildcard === undefined ? '' : 'any'}|${amp === undefined ? '' : `amp:${amp}`}`
     const seen = groups.get(key)
     if (seen) seen.count += row.count
     else groups.set(key, factOf(row, wildcard, amp))
@@ -158,19 +163,22 @@ export function ownedFacts(rows: readonly OwnershipRow[], amplified: ReadonlySet
   )
 }
 
-const NO_LINES: ReadonlySet<number> = new Set()
+const NO_LINES: ReadonlyMap<number, string> = new Map()
 
 /** A new fact for the first row of its group. */
-function factOf(row: OwnershipRow, wildcard: true | undefined, amplified: true | undefined): OwnedFact {
+function factOf(row: OwnershipRow, wildcard: true | undefined, donor: string | undefined): OwnedFact {
   const fact: OwnedFact = { place: row.place, count: row.count }
   if (row.tier !== undefined) fact.tier = row.tier
   if (wildcard) fact.wildcard = true
-  if (amplified) fact.amplified = true
+  if (donor !== undefined) {
+    fact.amplified = true
+    fact.amplifiedBy = donor
+  }
   return fact
 }
 
 /** One key's whole answer, from its dump rows and whether the log ever saw it looted (`amplified`: `amplifiedLines`). */
-export function gearOwnershipOf(rows: readonly OwnershipRow[], looted: boolean, amplified: ReadonlySet<number> = NO_LINES): GearOwnership {
+export function gearOwnershipOf(rows: readonly OwnershipRow[], looted: boolean, amplified: ReadonlyMap<number, string> = NO_LINES): GearOwnership {
   const facts = ownedFacts(rows, amplified)
   return {
     facts,
@@ -253,16 +261,25 @@ const wornHaste = (row: GearRow | undefined): number => row?.worn?.stats?.HASTE 
  * A worn effect's haste counts too (`wornHaste`). A worn +11 whose Amplification slot holds an exaltation (its
  * `-Slot11` socket row, `amplifiedLines`) reads amplified: Belt of the Four Winds +11 is 57%, not 52% (itemUpgrade.ts
  * "HASTE TAKES 10% OF ITS +11 VALUE").
+ * That `-Slot11` row is no haste source of its own (owner, 2026-12-22: "all haste that comes from a single item like
+ * ragebringer counts full including the exaltation, unless you have a different item with higher haste"): the donor's
+ * haste reaches the wearer only as the host's amplified share, so a ring amplified with the Belt's exaltation reads
+ * the ring's share, never the Belt's 41%+. Per item its own haste plus its exaltation's share; across items the best.
+ * Other socket rows (Worn, Click, Proc, Focus exaltations) are read as before: whether a Worn Exaltation cut from a
+ * haste item passes its haste is unmeasured.
  */
 export function equippedHaste(entries: readonly OwnershipEntry[], byKey: ReadonlyMap<string, GearRow>): number {
   const amplified = amplifiedLines(entries)
   let best = 0
   for (const [key, rows] of entries) {
     const item = byKey.get(key)
-    if (item?.stats.HASTE === undefined && wornHaste(item) <= 0) continue
     for (const row of rows) {
-      if (row.place !== 'equipped') continue
-      best = Math.max(best, wornHasteAt(item, row.tier, amplified.has(row.line)))
+      if (row.place !== 'equipped' || isAmplificationSocket(row)) continue
+      // A donor's exaltation can bring haste to an item stating none (itemUpgrade.ts "THE DONOR").
+      const by = amplified.get(row.line)
+      const donor = by === undefined ? undefined : byKey.get(by)
+      if (item?.stats.HASTE === undefined && wornHaste(item) <= 0 && donor?.stats.HASTE === undefined) continue
+      best = Math.max(best, wornHasteAt(item, row.tier, by !== undefined, donor))
     }
   }
   return best
@@ -273,29 +290,39 @@ export function equippedHaste(entries: readonly OwnershipEntry[], byKey: Readonl
  * effect's (unscaled), the higher. 0 for an item the corpus does not know. `equippedHaste` and the Plan tab's owned
  * haste (`planOwned.ts ownedSide`) both read it, so the two agree (Belt of the Four Winds +11 amplified: 57%).
  */
-export function wornHasteAt(item: GearRow | undefined, tier: number | undefined, amplified: boolean): number {
+export function wornHasteAt(item: GearRow | undefined, tier: number | undefined, amplified: boolean, donor?: GearRow): number {
   const fixed = item?.notUpgradeable === true
   const haste = item?.stats.HASTE
-  const scaled = haste === undefined ? 0 : scaleGearStat('HASTE', haste, upgradeStateForTier(fixed ? 0 : tier, !fixed && amplified))
+  const state = upgradeStateForTier(fixed ? 0 : tier, !fixed && amplified)
+  // Another item's exaltation adds ITS haste share (itemUpgrade.ts "THE DONOR"), on a row with or without its own.
+  const other = item !== undefined && donor !== undefined && donor.key !== item.key && isAmplified(state)
+  const scaled = other ? (scaleGearRow(item, state, donor).stats.HASTE ?? 0) : haste === undefined ? 0 : scaleGearStat('HASTE', haste, state)
   return Math.max(scaled, wornHaste(item))
 }
 
+const AMPLIFICATION_SUFFIX = `-Slot${String(AMPLIFICATION_SOCKET_INDEX)}`
+
+/** An exaltation socketed in an Amplification slot (`<location>-Slot11`): its donor, not a copy anyone wears. */
+function isAmplificationSocket(row: OwnershipRow): boolean {
+  return row.exaltation && row.containment === 'socket' && row.location.endsWith(AMPLIFICATION_SUFFIX)
+}
+
 /**
- * The dump lines of the EQUIPPED items whose Amplification slot holds an exaltation: an exaltation row at
+ * The dump lines of the EQUIPPED items whose Amplification slot holds an exaltation, each to that exaltation's
+ * ownership key (its donor, itemUpgrade.ts "THE DONOR"): an exaltation row at
  * `<location>-Slot11` (inventorySlots.ts `AMPLIFICATION_SOCKET_INDEX`) belongs to the nearest equipped row above it at
  * `<location>` (two worn rings share one location; the dump prints a socket under its item). Empty slots are no row.
  */
-export function amplifiedLines(entries: readonly OwnershipEntry[]): Set<number> {
-  const suffix = `-Slot${String(AMPLIFICATION_SOCKET_INDEX)}`
+export function amplifiedLines(entries: readonly OwnershipEntry[]): Map<number, string> {
   const all: OwnershipRow[] = []
   for (const [, rows] of entries) all.push(...rows)
-  const out = new Set<number>()
+  const out = new Map<number, string>()
   for (const socket of all) {
-    if (!socket.exaltation || socket.containment !== 'socket' || !socket.location.endsWith(suffix)) continue
-    const host = socket.location.slice(0, -suffix.length)
+    if (!isAmplificationSocket(socket)) continue
+    const host = socket.location.slice(0, -AMPLIFICATION_SUFFIX.length)
     let parent: OwnershipRow | undefined
     for (const r of all) if (r.place === 'equipped' && r.location === host && r.line < socket.line && (parent === undefined || r.line > parent.line)) parent = r
-    if (parent !== undefined) out.add(parent.line)
+    if (parent !== undefined) out.set(parent.line, socket.key)
   }
   return out
 }

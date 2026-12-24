@@ -225,6 +225,12 @@ export interface OverlayConfig {
    */
   textScale?: number
   /**
+   * WHICH WAY A WINDOW THAT FITS ITS CONTENT GROWS (item 8, plan U9): `'up'` keeps its bottom edge
+   * where the user left it. Only on the kinds whose height follows what they draw (the con card, the
+   * stat line: main/overlayLayout.ts `FIT_HEIGHT_KINDS`), and only as `'up'`: absent is down, today's rule.
+   */
+  grow?: 'up' | 'down'
+  /**
    * HOW THE TWO TIMER WINDOWS ARRANGE THEIR ROWS (JOS-140) — 'none' for one flat
    * soonest-to-expire list, 'target' for per-target blocks. Present only on the 'buffs' and
    * 'debuffs' kinds; every other kind ignores it, and `setOverlayConfig` deletes it there so a
@@ -284,6 +290,14 @@ export interface OverlayConfig {
   xpSlice?: SliceId
   /** The Sky quest overlay draws item icons (sky-quest-overlay). Absent means on. */
   skyIcons?: boolean
+  /**
+   * The heal overlay's own "+ Procs" and "+ Clicks" (owner, 2026-12-22; shared/healProcs.ts
+   * `overlayHealShown`): proc heals, and heals from an instant clicky you hold, counted in this
+   * window or not. On the two heal kinds only. ABSENT MEANS THE COMBAT TAB'S CHOICE, so a window
+   * nobody pressed follows the tab, and one pressed keeps its own.
+   */
+  healProcs?: boolean
+  healClicks?: boolean
   /** The one-line overlay's stats, in order (shared/statLine.ts). Absent means the default list. */
   lineStats?: StatLineId[]
   /** The Zone & loot overlay's chips, folds, hidden and pinned mobs (shared/zoneLoot.ts). */
@@ -580,6 +594,10 @@ export interface QuestRepeatStep {
   factions: QuestFactionHit[]
   /** the page's only receipt: this hand-in is the whole quest, so the quest's rewards are its own */
   wholeQuest?: boolean
+  /** any class can do this hand-in, whatever classes the quest lists (a player-reported loop: shared/factionRepeatReports.ts) */
+  anyClass?: boolean
+  /** not read from the page: players report it (shared/factionRepeatReports.ts); `note` says so on the Factions tab */
+  reported?: { note: string; source: string }
 }
 
 export interface QuestData {
@@ -730,11 +748,16 @@ export interface ItemKnowledge {
    */
   eraTag?: string
   /**
-   * Set when the item is NEW SINCE THE KUNARK LAUNCH for the penalty rule (main/itemLaunchClass.ts): its penalties
-   * grow with the upgrade tier where an older item's shrink (shared/itemUpgrade.ts PENALTIES). Stamped where the
-   * knowledge is served (itemLookup.ts), never stored in items.json.
+   * Set when the item's penalties GROW with the upgrade tier where every other item's shrink (shared/itemUpgrade.ts
+   * PENALTIES): a game window, else its page's `|Neg=yes` (`amplifyNegatives`), else new since the Kunark launch
+   * (main/itemLaunchClass.ts). Stamped where the knowledge is served (itemLookup.ts), never stored in items.json.
    */
   penaltiesGrow?: true
+  /**
+   * The page's `|Neg=yes` (the wiki's ItemLevelSlider rules rev 5, `amplifyNegatives`): the wiki says this item's
+   * penalties grow with the upgrade tier. Stored in items.json; `penaltiesGrow` is the rule the app applies.
+   */
+  amplifyNegatives?: true
   /** one-line freeform summary (from the wiki `notes` field), trimmed */
   summary?: string
   /** the raw stat/flag block text from the item page (LORE/NO DROP/slot/…) */

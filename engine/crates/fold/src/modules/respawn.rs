@@ -55,6 +55,10 @@ mod places;
 #[path = "respawn_history.rs"]
 mod history;
 
+/// Dungeon Crawls keep no respawn clock. A child module, for the fields.
+#[path = "respawn_crawl.rs"]
+mod crawl;
+
 /// `shared/respawn.ts RESPAWN_SHAPE_VERSION`.
 const RESPAWN_SHAPE_VERSION: i64 = 4;
 /// The shortest gap this module will read as a spawn cycle, and the earliest sign of life (header).
@@ -169,6 +173,10 @@ pub struct RespawnWatchPref {
     /// `SHARED_NAME_FLOOR_MS` and takes the lowest above it. Absent on the wire when false.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub shared_name: bool,
+    /// "Start over" (2026-12-22, user asks theme 2): the instant, ms, the player forgot this mob's
+    /// kills at. Its clocks from deaths before it and the gaps those deaths ended no longer count.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<i64>,
 }
 
 /// `DEFAULT_RESPAWN_PREFS` is an empty list and that is the shipped default: tracking is opt-in per
@@ -235,6 +243,11 @@ impl RespawnPrefs {
                 .get("sharedName")
                 .and_then(Value::as_bool)
                 .unwrap_or(false);
+            let since = w
+                .get("since")
+                .and_then(Value::as_f64)
+                .filter(|t| t.is_finite() && *t > 0.0)
+                .map(|t| t.round() as i64);
             watches.push(RespawnWatchPref {
                 display: if display.is_empty() {
                     key.clone()
@@ -244,6 +257,7 @@ impl RespawnPrefs {
                 key,
                 custom_sec,
                 shared_name,
+                since,
             });
             if watches.len() >= MAX_WATCHES {
                 break;
@@ -340,6 +354,9 @@ pub struct RespawnModule {
     unsure: std::collections::BTreeMap<String, Option<MobHistory>>,
     /// When you were out of each place: a zone nobody is in runs its respawns slower (`respawn_away.rs`).
     away: Absences,
+    /// What each private instance taught, taken back when it proves a Dungeon Crawl (`respawn_crawl.rs`).
+    #[serde(default)]
+    crawl: crawl::CrawlStays,
 }
 
 impl RespawnModule {
@@ -358,6 +375,7 @@ impl RespawnModule {
             unsure: std::collections::BTreeMap::new(),
             away: Absences::default(),
             learned: LearnedStore::default(),
+            crawl: crawl::CrawlStays::default(),
         };
         m.reindex_watches();
         m
@@ -495,6 +513,9 @@ impl RespawnModule {
     }
 
     fn record_death(&mut self, key: &str, display: &str, ts: i64) {
+        if self.crawl.is_done(&self.zone) {
+            return;
+        }
         self.named_up(key, ts);
         let id = places::clock_id(&self.zone, key);
         let mut learned_gap: Option<i64> = None;
@@ -502,22 +523,7 @@ impl RespawnModule {
             Some(mut h) => {
                 // Taken out and put back at the end below, so the map's iteration order is LRU
                 // order (oldest first).
-                let gap = h.first_seen_ts.unwrap_or(ts) - h.last_ts;
-                if self.zone_since > 0 && h.last_ts >= self.zone_since && gap >= MIN_GAP_MS {
-                    h.min_gap_ms = Some(match h.min_gap_ms {
-                        Some(m) => m.min(gap),
-                        None => gap,
-                    });
-                    h.samples += 1;
-                    // Oldest first here and reversed on the way out, so the cap drops the oldest
-                    // rather than the freshest evidence.
-                    h.gaps.push(gap);
-                    if h.gaps.len() > RESPAWN_MAX_GAPS {
-                        h.gaps.remove(0);
-                    }
-                    learned_gap = Some(gap);
-                }
-                h.first_seen_ts = None;
+                learned_gap = self.gap_ended(&mut h, ts);
                 h
             }
             None => MobHistory {
@@ -545,6 +551,7 @@ impl RespawnModule {
             let learned_id = places::clock_id(place, key);
             self.learned
                 .record(&learned_id, (&h.key, &h.display, place), h.last_ts, gap);
+            self.crawl.taught(&h.zone, gap, h.last_ts, &h.key);
         }
         self.history.insert(id, h);
         // Its next gap ends at its first sign of life, which only a line in this stay can give.
@@ -559,11 +566,34 @@ impl RespawnModule {
         self.rev += 1;
     }
 
+    /// The gap a death ends on `h`, its previous death to its first sign of life since (or to this
+    /// death), when it qualifies: in this stay, a minute or more. Counted on `h` and its sign cleared.
+    fn gap_ended(&self, h: &mut MobHistory, ts: i64) -> Option<i64> {
+        let gap = h.first_seen_ts.unwrap_or(ts) - h.last_ts;
+        h.first_seen_ts = None;
+        if self.zone_since == 0 || h.last_ts < self.zone_since || gap < MIN_GAP_MS {
+            return None;
+        }
+        h.min_gap_ms = Some(h.min_gap_ms.map_or(gap, |m| m.min(gap)));
+        h.samples += 1;
+        // Oldest first here and reversed on the way out, so the cap drops the oldest rather than the
+        // freshest evidence.
+        h.gaps.push(gap);
+        if h.gaps.len() > RESPAWN_MAX_GAPS {
+            h.gaps.remove(0);
+        }
+        Some(gap)
+    }
+
     /// One history entry as a row, or `None` when the mob is not watched — the only reason this
     /// returns `None`. It never sweeps stale rows, and it takes no clock: nothing it computes
     /// depends on `now`.
     fn row_for(&self, h: &MobHistory) -> Option<RespawnRow> {
         let watch = self.watch_index.get(&h.key)?;
+        // A clock from before "Start over" is forgotten, as if that kill never happened.
+        if watch.since.is_some_and(|t| base_of(h) < t) {
+            return None;
+        }
         Some(self.row_with(h, watch))
     }
 
@@ -727,6 +757,7 @@ impl EqModule for RespawnModule {
         self.place.clear();
         self.unsure.clear();
         self.away.clear();
+        self.crawl.clear();
         // Re-read the "wall clock", which here is the pinned construction instant — see the
         // header. Over there this line is `Date.now()`.
         self.now_ms = self.construction_now_ms;
@@ -745,6 +776,7 @@ impl EqModule for RespawnModule {
                 self.awaiting.clear();
                 self.learned.clear();
                 self.unsure.clear();
+                self.crawl.clear();
                 self.rev += 1;
             }
             Kind::InstanceCreate => self.instance_created(ev),
@@ -753,7 +785,10 @@ impl EqModule for RespawnModule {
                 self.place.on_login();
                 self.away.on_login(ev.ts());
             }
-            Kind::CrawlDone => self.place.on_done(),
+            Kind::CrawlDone => {
+                self.crawl_done();
+                self.place.on_done();
+            }
             Kind::CastBegin | Kind::OtherCastBegin => {
                 self.place.on_cast(ev.ts(), ev.str("spell").unwrap_or_default());
             }

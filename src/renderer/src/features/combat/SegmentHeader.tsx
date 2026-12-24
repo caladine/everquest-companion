@@ -10,7 +10,9 @@
 import { Stack, Typography } from '@mui/material'
 import CircleIcon from '@mui/icons-material/Circle'
 import { CopyButton, KIND_COLOR, fmtDur } from './combatShared'
+import type { CopyFormat } from './CopyButton'
 import { PetSplitToggle } from './PetSplitToggle'
+import { FilterChip } from '../../components/FilterChip'
 import { headlineClockSec } from './headlineClock'
 import { healTotalTitle } from './healRows'
 import { fmtElapsed } from './copyText'
@@ -146,6 +148,33 @@ function DiedMark({ seg }: { seg: SegmentView }): React.JSX.Element | null {
  * panel (not to the tab's top bar), because what it copies is whatever level this panel is
  * currently showing.
  */
+/** One of the Healing header's chips: on or not, its setter, and the heal lines it holds. */
+export interface HealChip {
+  on: boolean
+  set: (on: boolean) => void
+  count: number
+}
+
+/** The hovers, one per chip and state (no hover on a FilterChip says what it does otherwise). */
+const PROCS_TITLE = {
+  on: 'Proc heals are counted in. Click to leave them out.',
+  off: 'Proc heals are left out. Click to count them in (weapon and item procs, proc buffs, poisons).'
+}
+const CLICKS_TITLE = {
+  on: 'Heals from instant clickies you hold are counted in. Click to leave them out.',
+  off: 'Heals from instant clickies you hold are left out. Click to count them in (found from your inventory export: /outputfile inventory).'
+}
+
+/** "+ Procs" then "+ Clicks", the app's FilterChip each. */
+function HealOriginChips({ procs, clicks }: { procs: HealChip | null; clicks: HealChip | null }): React.JSX.Element {
+  return (
+    <>
+      {procs && <FilterChip label="+ Procs" on={procs.on} onChange={procs.set} count={procs.count} title={procs.on ? PROCS_TITLE.on : PROCS_TITLE.off} testId="meter-heal-procs" />}
+      {clicks && <FilterChip label="+ Clicks" on={clicks.on} onChange={clicks.set} count={clicks.count} title={clicks.on ? CLICKS_TITLE.on : CLICKS_TITLE.off} testId="meter-heal-clicks" />}
+    </>
+  )
+}
+
 export function SegmentHeader({
   seg,
   mode,
@@ -154,7 +183,10 @@ export function SegmentHeader({
   activeDps,
   dpsTag,
   healing,
-  copyView
+  procs = null,
+  clicks = null,
+  copyView,
+  copyMore
 }: {
   seg: SegmentView
   mode: MeterMode
@@ -173,8 +205,15 @@ export function SegmentHeader({
   activeDps: number
   /** which DPS the ROWS show (`meterDpsMode.DPS_ROWS_TAG`); absent prints no tag. */
   dpsTag?: string
+  /** The Healing dimension's "+ Procs" chip: on, the count of proc heals in the segment, and the
+   *  setter (useCombatPrefs.useHealProcs). Drawn in the Healing dimension only. */
+  procs?: HealChip | null
+  /** The Healing dimension's "+ Clicks" chip, the same shape (useCombatPrefs.useHealClicks). */
+  clicks?: HealChip | null
   /** null in the Healing dimension — see the comment below. */
   copyView: (() => string) | null
+  /** The fight's other copy formats (fightShare.ts: game chat, Discord), at level 1 only. */
+  copyMore?: readonly CopyFormat[]
 }): React.JSX.Element {
   const heal = mode === 'heal'
   // THE CLOCK THE HEADLINE RATE WAS TAKEN OVER: the fight's length at level 1, a shorter one under
@@ -209,11 +248,14 @@ export function SegmentHeader({
         <DpsModeTag mode={mode} tag={dpsTag} />
         {/* Split pets (owner, 2026-12-14): Outgoing only, the one list that holds pets. */}
         {mode === 'out' && <PetSplitToggle />}
+        {/* "+ Procs" and "+ Clicks" (owner, 2026-12-22): cast heals by default, proc heals and heals
+            from an instant clicky you hold each counted in only while their chip is on. */}
+        {heal && <HealOriginChips procs={procs} clicks={clicks} />}
         {/* NO COPY IN THE HEALING DIMENSION. "Copy this view" means THIS view, and copyText.ts
             serializes damage tables only — a button here would put the damage meter on the
             clipboard while the panel shows healers, which is worse than no button. The heal
             overlays have no copy affordance either, so the two surfaces still match. */}
-        {copyView && <CopyButton getText={copyView} />}
+        {copyView && <CopyButton getText={copyView} more={copyMore} />}
       </Stack>
     </Stack>
   )

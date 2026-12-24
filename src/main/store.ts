@@ -41,7 +41,7 @@ import { applyTimerOverlayKnobs } from '../shared/buffTimers'
 // The XP overlay's two persisted knobs (JOS-195), rebuilt in their own file (this one is at the
 // 400-code-line ceiling).
 import { applyXpOverlayKnobs } from './storeXpKnobs'
-import { applyQuestOverlayKnobs, applySkyQuestsKnob, applyStatLineKnob } from './storeSkyQuestsKnob'
+import { applyOverlayFileKnobs } from './storeSkyQuestsKnob'
 import { applyZoneLootKnobs } from '../shared/zoneLoot'
 import type { ComboCorrection } from '../shared/classCombo'
 import {
@@ -62,6 +62,10 @@ import { seedRespawnAlertOnce, withRespawnAlert } from './alertRespawnSeed'
 import { seedAaPointsAlertOnce, withAaPointsAlert } from './alertAaPointsSeed'
 import { seedSpellOfferAlertOnce, withSpellOfferAlert } from './alertSpellOfferSeed'
 import { seedAuctionSoldAlertOnce, withAuctionSoldAlert } from './alertAuctionSoldSeed'
+import { seedPetIdleAlertOnce, withPetIdleAlert } from './alertPetIdleSeed'
+import { seedDebuffedAlertOnce, withDebuffedAlert } from './alertDebuffedSeed'
+import { optInAlertsOnce } from './alertOptIn'
+import { seedCcEndingAlertsOnce, withCcEndingAlerts } from './alertCcEndingSeed'
 import { recolorQuestItemAlertsOnce, seedQuestItemAlertsOnce, silenceQuestItemAlertsOnce, withQuestItemAlerts } from './alertQuestItemSeed'
 // The persisted SHAPE lives in ./storeShape.ts (this file is at its factoring ceiling). Nothing
 // moved but the declaration; every accessor below is still written against it.
@@ -618,9 +622,8 @@ export function setOverlayConfig(kind: OverlayKind, patch: Partial<OverlayConfig
   // carry this knob" is a fact about.
   applyTimerOverlayKnobs(kind, next)
   applyXpOverlayKnobs(kind, next)
-  applySkyQuestsKnob(kind, next)
-  applyQuestOverlayKnobs(kind, next)
-  applyStatLineKnob(kind, next)
+  // the Sky quest, heal meter, quest overlay, stat line and grow knobs (storeSkyQuestsKnob.ts)
+  applyOverlayFileKnobs(kind, next)
   applyZoneLootKnobs(kind, next)
   const all = store.get('overlays') ?? {}
   all[kind] = next
@@ -764,7 +767,7 @@ export function getAlerts(): AlertDef[] {
 
 /** Each later default added to the list the first time only, in the order they shipped, and each one-time change to one. */
 function seedAlertsOnce(alerts: AlertDef[]): AlertDef[] {
-  const steps = [seedBazaarAlertOnce, seedRespawnAlertOnce, seedAaPointsAlertOnce, seedQuestItemAlertsOnce, silenceQuestItemAlertsOnce, recolorQuestItemAlertsOnce, seedSpellOfferAlertOnce, seedAuctionSoldAlertOnce]
+  const steps = [seedBazaarAlertOnce, seedRespawnAlertOnce, seedAaPointsAlertOnce, seedQuestItemAlertsOnce, silenceQuestItemAlertsOnce, recolorQuestItemAlertsOnce, seedSpellOfferAlertOnce, seedAuctionSoldAlertOnce, seedPetIdleAlertOnce, seedCcEndingAlertsOnce, seedDebuffedAlertOnce, optInAlertsOnce]
   return steps.reduce((list, step) => step(list, store), alerts)
 }
 
@@ -797,7 +800,7 @@ export function deleteAlert(id: string): AlertDef[] {
 /** Restore the seeded built-in alert set, discarding any user edits (Task #22). */
 export function resetAlerts(): AlertDef[] {
   const packs = store.get('soundPacks')
-  const later = [withBazaarAlert, withRespawnAlert, withAaPointsAlert, withQuestItemAlerts, withSpellOfferAlert, withAuctionSoldAlert]
+  const later = [withBazaarAlert, withRespawnAlert, withAaPointsAlert, withQuestItemAlerts, withSpellOfferAlert, withAuctionSoldAlert, withPetIdleAlert, withCcEndingAlerts, withDebuffedAlert]
   return saveAlerts(later.reduce((list, add) => add(list, packs), seedAlertsWith(SEED_ALERTS, packs)))
 }
 

@@ -74,6 +74,7 @@ import { getOverlayConfig, getWindowBounds, setOverlayConfig } from './store'
 // windowMemory.ts. This file supplies the only thing neither of them can: the real window.
 import { declareWindowPlacement, flushWindowState, rememberWindowState } from './windowMemory'
 import { DEFAULT_MAIN_WINDOW_SIZE } from './windowState'
+import { setWindowSeen } from './windowSeen'
 // The main window's text size (JOS-123). Its own module because store.ts is at the 400-code-line
 // ceiling — see the banner there.
 import { getUiScale } from './uiScale'
@@ -906,7 +907,7 @@ export function createOverlayWindow(kind: OverlayKind): void {
     // A window born while the overlays are PARKED (JOS-427) is born invisible the same way its
     // siblings are — the user opened it from the Companion menu, and it appears when they land
     // back in the game, exactly as the already-open ones will.
-    w.setOpacity(parkedOpacity())
+    setWindowSeen(w, !overlaysInvisible())
     assertTopmost(w)
     applyOverlayLocked(kind, getOverlayConfig(kind).locked)
     raiseCursorRing()
@@ -1000,7 +1001,7 @@ let overlaysHiddenNow: boolean | null = null
 // alt-tab test: four round trips, eight single edges, and the strobe still visible). The ring's
 // cure was to never hide for the frequent case; this is the same cure for the overlays.
 //
-// PARKED means: on screen, opacity 0, capture forced off (see `setOverlayIgnoreMouse`), hover
+// PARKED means: on screen, opacity 0 (on Linux an empty shape, windowSeen.ts), capture forced off (see `setOverlayIgnoreMouse`), hover
 // watches off, forwarding off. The window never leaves the compositor, so un-parking is ONE
 // opacity flip — no stale frame, no SetWindowPos, no z-order churn, nothing for an eye to catch.
 // `setOverlaysHidden` below still exists and still really hides: the replay gate and session
@@ -1009,11 +1010,6 @@ let overlaysHiddenNow: boolean | null = null
 let overlaysParkedNow = false
 /** When the overlays were last parked: a long time away re-raises them on un-park (overlayUnpark.ts). */
 let parkedAt: number | null = null
-
-/** The opacity the park state implies for a window being shown or un-parked right now. */
-function parkedOpacity(): 0 | 1 {
-  return overlaysInvisible() ? 0 : 1
-}
 
 // HIDDEN BY THE HIDE-ALL KEY (owner, 2026-12-10; main/hotkeys.ts). The park's own mechanism — opacity
 // 0, capture forced off — under a second flag, so presence's park and the player's hide never undo
@@ -1039,7 +1035,7 @@ export function setOverlaysUserHidden(hidden: boolean): void {
   for (const kind of OVERLAY_KINDS) {
     const w = overlayWindows[kind]
     if (!w || w.isDestroyed()) continue
-    w.setOpacity(parkedOpacity())
+    setWindowSeen(w, !overlaysInvisible())
     setOverlayIgnoreMouse(kind, overlayDesiredIgnore[kind] ?? getOverlayConfig(kind).locked)
   }
   if (!hidden) raiseCursorRing()
@@ -1080,7 +1076,7 @@ export function parkOverlays(parked: boolean): void {
     const w = overlayWindows[kind]
     if (!w || w.isDestroyed()) continue
     if (raise) raiseTopmost(w)
-    w.setOpacity(parkedOpacity())
+    setWindowSeen(w, !overlaysInvisible())
     // Replay the kind's own last capture ask through the park gate: parked forces ignore+no-hook;
     // un-parked restores exactly what the queue/hover state wanted (a strip with a live card takes
     // the mouse again, an idle one stays pass-through). Falls back to the persisted lock for a
@@ -1155,7 +1151,7 @@ export function setOverlaysHidden(hidden: boolean): void {
     // A gate restore can land while presence has the overlays PARKED (JOS-427) — the user may be
     // alt-tabbed away while a character-switch fold ends. The show must come up at the park's
     // opacity, or the restore itself would flash five windows over whatever they switched to.
-    w.setOpacity(parkedOpacity())
+    setWindowSeen(w, !overlaysInvisible())
     assertTopmost(w)
     applyOverlayLocked(kind, getOverlayConfig(kind).locked)
   }

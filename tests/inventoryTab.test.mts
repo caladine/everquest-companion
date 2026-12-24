@@ -19,10 +19,13 @@ import {
   heldSortValue,
   judge,
   namesToAsk,
+  noPlanNeeds,
   pageName,
   readHeldColumns,
   SOCKET_LANE,
-  type JudgedItem
+  cellTitle,
+  type JudgedItem,
+  type PlanReads
 } from '../src/renderer/src/features/inventory/heldItems'
 import { pressHeldMark, readHeldMarks, type HeldMark } from '../src/renderer/src/features/inventory/keepMarks'
 
@@ -187,4 +190,48 @@ test('keep and junk: pressed again a mark goes, one gives way to the other, a +N
   assert.equal(readHeldMarks(keys).size, 2)
   assert.deepEqual([...readHeldMarks(pressHeldMark(keys, 'Cloak of Flames', 'keep'))], [['cloak of flames +7', 'junk']])
   assert.equal(readHeldMarks(['nonsense']).size, 0)
+})
+
+// ---- "Could merge stacks" and "No plan needs it" (queue item 8, plan U8) ---------------------
+
+test('could merge stacks: only stacks of one item ID that fewer are known to hold', () => {
+  // The owner's real bank, Kaltinril_oggok-Inventory.txt (2026-12-22), Location | Name | ID | Count | Slots:
+  //   Bank2-Slot45 | Scrap Metal | 13282 | 1 | 11
+  //   Bank2-Slot46 | Scrap Metal | 13282 | 1 | 11
+  //   Bank12-Slot23 | Scrap Metal | 13198 | 18 | 11
+  const tsv = ['Location\tName\tID\tCount\tSlots', 'Bank2\tStorage Trunk\t177752\t1\t50', 'Bank2-Slot45\tScrap Metal\t13282\t1\t11', 'Bank2-Slot46\tScrap Metal\t13282\t1\t11', 'Bank12\tStorage Trunk\t177752\t1\t50', 'Bank12-Slot23\tScrap Metal\t13198\t18\t11'].join('\r\n')
+  const { rows } = carryAll(parseInventoryDump(tsv))
+  assert.deepEqual(rows.filter((r) => r.name === 'Scrap Metal').map((r) => r.itemId), [13282, 13282, 13198], 'the ID column rides the row')
+  const scrap = (list: readonly CarryRow[]): JudgedItem => judged(list).find((j) => j.name === 'Scrap Metal')!
+  // Two items share the name: 18 says the 13198 stacks, but the two 13282s of 1 say nothing of theirs.
+  assert.equal(scrap(rows).merge, undefined)
+  // The same three stacks as ONE item (built from the lines above): 20 fit in the 18 stack's size, so 2 hold them.
+  const one = rows.map((r) => (r.name === 'Scrap Metal' ? { ...r, itemId: 13198 } : r))
+  const merged = scrap(one)
+  assert.deepEqual(merged.merge, { stacks: 3, fewest: 2 })
+  assert.equal(cellTitle(merged, 'count'), '3 stacks (1, 1, 18): 2 would hold them')
+  assert.equal(filterHeld([merged], { query: '', place: null, use: 'merge' }).shown.length, 1)
+  // An export without the ID column says nothing; two full-looking stacks say nothing (5 and 3 might merge, unknown).
+  assert.equal(scrap(one.map((r) => ({ ...r, itemId: undefined }))).merge, undefined)
+  assert.equal(scrap([row('Scrap Metal', 'bank', { count: 5, itemId: 1 }), row('Scrap Metal', 'bank', { count: 3, itemId: 1 })]).merge, undefined)
+  // A charged item's count is its charges (its window: Charges 10), never a stack.
+  const potion = judged([row('10 Dose Adrenaline Tap', 'bags', { count: 10, itemId: 2 }), row('10 Dose Adrenaline Tap', 'bags', { count: 2, itemId: 2 }), row('10 Dose Adrenaline Tap', 'bags', { count: 1, itemId: 2 })])
+  assert.equal(potion[0].merge, undefined)
+})
+
+test('no plan needs it: a loose item no plan, wish, Sky test, loadout or Keep mark reads', () => {
+  const none: PlanReads = { plan: () => false, wished: () => false }
+  const list = judged([row('Bone Chips', 'bags'), row('Minotaur Blood', 'bags'), row('Silken Strands', 'bags'), row('Cloak of Flames +7', 'worn'), row('Cloak of Flames', 'keyring'), row('Spacious Rucksack', 'bags')])
+  const by = (name: string): JudgedItem => list.find((j) => j.name === name)!
+  assert.equal(noPlanNeeds(by('Minotaur Blood'), none), true)
+  assert.equal(noPlanNeeds(by('Minotaur Blood'), { ...none, plan: (i) => i === 'Minotaur Blood' }), false, 'the Quests plan or epic list reads it')
+  assert.equal(noPlanNeeds(by('Minotaur Blood'), { ...none, wished: (i) => i === 'Minotaur Blood' }), false, 'on the wish list')
+  assert.equal(noPlanNeeds(by('Silken Strands'), none), false, 'a Plane of Sky test takes it: left to the Sky tab')
+  assert.equal(noPlanNeeds(by('Cloak of Flames +7'), none), false, 'worn gear is never flagged')
+  assert.equal(noPlanNeeds(by('Cloak of Flames'), none), false, 'nor a key ring entry')
+  assert.equal(noPlanNeeds(by('Spacious Rucksack'), none), false, 'nor a bag: it holds the rest')
+  assert.equal(noPlanNeeds({ ...by('Minotaur Blood'), mark: 'keep' }, none), false, 'marked Keep')
+  assert.equal(noPlanNeeds({ ...by('Minotaur Blood'), facts: undefined }, none), false, 'nothing said before its window is known')
+  const flagged = { ...by('Minotaur Blood'), noPlan: true as const }
+  assert.deepEqual(filterHeld([flagged, by('Bone Chips')], { query: '', place: null, use: 'noplan' }).shown.map((j) => j.name), ['Minotaur Blood'])
 })

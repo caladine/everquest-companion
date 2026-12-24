@@ -13,5 +13,7 @@ import mobs from '../../renderer/src/data/eqlegends/mobs.json?asset'
 import resistBaseline from './resistBaseline.json?asset'
 import messageOverlayBaseline from './messageOverlay.baseline.json?asset'
 import pageEra from './pageEra.json?asset'
+import observedDrops from './observedDrops.json?asset'
+import wikiTitles from './wikiTitles.json?asset'
 
-registerCorpusFiles({ items, mobs, resistBaseline, messageOverlayBaseline, pageEra })
+registerCorpusFiles({ items, mobs, resistBaseline, messageOverlayBaseline, pageEra, observedDrops, wikiTitles })

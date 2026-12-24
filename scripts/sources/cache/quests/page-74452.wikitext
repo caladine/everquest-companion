@@ -5,7 +5,7 @@
 
 | name              = Draz Nurakk
 | race              = [[Iksar]]
-| class             = 
+| class             = [[Beastlord]]
 | level             = 55
 | agro_radius       = 
 | run_speed         = 
@@ -22,7 +22,7 @@
 | attacks_per_round = 
 | attack_speed      = 
 | damage_per_hit    = 
-| special           = 
+| special           = Flurry 
 
 | description = Spawns when [[Scout Zydox]] is given the [[Khati Sha Seal of War]]. Part of the [[Beastlord Epic Quest]].
 

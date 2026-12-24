@@ -427,6 +427,43 @@ export interface SegmentView {
   procs: ProcsView
   /** Your deaths in this segment, oldest first (`deathrecap.rs`). Absent when there are none. */
   deaths?: DeathRecap[]
+  /** Your own swings and casts in this segment (`owntally.rs`), the Fight tips' numbers. Absent from
+   *  a snapshot older than the field. */
+  own?: OwnTally
+  /** Your usual over your other recent fights; a fight's only, absent with none to compare. */
+  ownUsual?: OwnUsual
+}
+
+/**
+ * YOUR OWN SWINGS AND CASTS in one segment (`engine/crates/fold/src/combat/owntally.rs`). The log
+ * never names the hand, so the swing counts are both hands together.
+ */
+export interface OwnTally {
+  /** Landed melee + slay hits plus avoided swings. */
+  swings: number
+  hits: number
+  crits: number
+  /** Avoided swings by outcome: `miss` is a plain miss, the other four the mob's defences. */
+  miss: number
+  dodge: number
+  parry: number
+  riposte: number
+  block: number
+  /** Landed spell + DoT hits and full resists, the meter's `resistPct` halves. */
+  spellHits: number
+  resists: number
+  /** Casts begun, fizzled, and interrupted for good (a recovered interrupt is not one). */
+  casts: number
+  fizzles: number
+  interrupts: number
+  /** Your own attacking time, first to last action in each fight. */
+  ownMs: number
+}
+
+/** Your newest other fights in which you swung or cast, summed (`owntally::usual_of`). */
+export interface OwnUsual {
+  fights: number
+  total: OwnTally
 }
 
 /** One landed hit on you in a death's window. `source` is as the log printed it, or Environment. */
@@ -699,7 +736,25 @@ export interface HealSpellView {
    *  overheal by construction — a rune that is never consumed simply expires, and a heal with no
    *  amount cannot have a waste — and the log does not say, so none is invented. */
   classification: HealClassification
+  /** WHERE A HEAL LANE CAME FROM (owner, 2026-12-22: the meter tells cast heals from procs;
+   *  requirements/healing-meter.md). 'proc' is a heal of yours no cast line of yours explained (a
+   *  weapon's lifetap strike, a proc buff's heal), or another healer's heal by a spell the spell DB
+   *  says only procs or no class can cast; 'click' is a held instant clicky's (the inventory dump's,
+   *  owner 2026-12-22: "Can we track as clicky?"), behind its own "+ Clicks" chip. Absent on a cast lane,
+   *  and on every lane of a view stored before the split. A spell that both casts and procs has two
+   *  lanes of the same name, told apart by this. The engine's judgement: `combat/healorigin.rs`. */
+  origin?: HealOrigin
 }
+
+/** See `HealSpellView.origin`. */
+export type HealOrigin = 'proc' | 'click'
+
+/** A healer row's headline figures without its proc lines, its click lines, or both
+ *  (`HealSourceView.withoutProcs`, `withoutClicks`, `castsOnly`). */
+export type HealRowFigures = Pick<
+  HealSourceView,
+  'total' | 'count' | 'crits' | 'critPct' | 'max' | 'min' | 'overheal' | 'overhealPct' | 'fullOverheal'
+>
 
 /**
  * One healer row on the meter (level 1), with its flat lane breakdown (level 2).
@@ -745,6 +800,15 @@ export interface HealSourceView {
   fullOverheal: number
   /** ONE flat list, ranked by amount desc: heal lanes and the absorption lane together. */
   spells: HealSpellView[]
+  /** The row's figures without its 'proc' lanes — what the meter shows while "+ Procs" is off
+   *  (shared/healProcs.ts). `total` keeps the row's absorption. Absent when the row has no proc. */
+  withoutProcs?: HealRowFigures
+  /** The row's figures without its 'click' lanes — what the meter shows while "+ Clicks" is off.
+   *  Absent when the row has no click. */
+  withoutClicks?: HealRowFigures
+  /** The row's casts alone, both chips off. Present only when the row has procs AND clicks; with one
+   *  of them, the other figure already says it. */
+  castsOnly?: HealRowFigures
 }
 
 /**
@@ -828,6 +892,9 @@ export interface SegmentSummary {
   active: boolean
   /** Healing received by hostile instances during this segment (annotation). */
   enemyHealTotal: number
+  /** Your own swings and casts in this fight (`OwnTally`): the per-fight hit rate kept with the
+   *  fight, archive included. Absent on the zone row, a fight with none, an older summary. */
+  own?: OwnTally
   /**
    * Present only on a fight from an archived log (docs/plans/log-archive, step 4.7): the file name
    * of the archive that holds its lines. Such a fight has a summary and no breakdown (ruling 0.4).

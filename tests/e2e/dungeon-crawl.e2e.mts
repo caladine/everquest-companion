@@ -30,6 +30,7 @@ async function stepRuns(page: Page): Promise<void> {
   const rows = await settle(() => countOf(page, '[data-testid="crawl-runs-row"]'), (n) => n === 1, { timeoutMs: 10_000 })
   check('the runs dialog lists the fixture run', rows === 1)
   check('its columns sort', (await countOf(page, '[data-testid="crawl-runs-sort-kills"]')) === 1)
+  check("the zone and tier's best run is marked", (await textOf(page, '[data-testid="crawl-runs-best"]')) === '7:14 (best)')
   await page.keyboard.press('Escape')
   await settle(() => countOf(page, '[data-testid="crawl-runs-table"]'), (n) => n === 0, { timeoutMs: 10_000 })
 }
@@ -41,6 +42,8 @@ async function stepOverlay(page: Page, app: Parameters<typeof overlayWindow>[0])
   if (!overlay) return null
   const done = await settle(() => textOf(overlay, '[data-testid="crawl-overlay-count"]'), (t) => t.startsWith('37 / 37'), { timeoutMs: 30_000 })
   check('engine data reaches the overlay: the finished run reads 37 / 37', done.startsWith('37 / 37'), done)
+  const first = await textOf(overlay, '[data-testid="crawl-overlay-best"]')
+  check('the only finished run is the first best', first === 'First finish here: your best so far', first)
   return overlay
 }
 
@@ -59,6 +62,13 @@ async function stepLive(page: Page, overlay: Page | null, log: ReturnType<typeof
   }
   const strip = await settle(() => textOf(page, '[data-testid="crawl-strip"]'), (t) => t.includes('2 / 37'), { timeoutMs: 30_000 })
   check('inside the crawl, the zone strip says the count', strip.startsWith('Dungeon Crawl: 2 / 37 kills'), strip)
+  check('a crawl still going shows its clock on the strip', /kills, \d+:\d\d,/.test(strip), strip)
+  if (overlay) {
+    const where = await settle(() => textOf(overlay, '[data-testid="crawl-overlay-where"]'), (t) => /^In progress \d+:\d\d$/.test(t), { timeoutMs: 10_000 })
+    check('the overlay shows the running clock', /^In progress \d+:\d\d$/.test(where), where)
+    const best = await textOf(overlay, '[data-testid="crawl-overlay-best"]')
+    check("the overlay names this zone and tier's best", best === 'Best 7:14 (37 kills)', best)
+  }
 }
 
 async function main(): Promise<void> {

@@ -87,3 +87,13 @@ onnxruntime-node (still held, BRANCH_NOTES.md).
 
 Every dependabot PR open on 2026-09-15 is in Adopted or Deferred above. A `community/` branch
 exists only for adopted PRs; a deferred one is re-tried from its `upstream/pr/N` ref.
+
+## Third-party assets
+
+Files taken from outside the repo that are not pull requests (fonts, images, data files). Owner,
+2026-12-22, on the Selawik font: "Sure adopt it but I want screenshots" (the Linux and Windows
+side-by-side screenshots are the check that it renders right).
+
+| Asset | Source | Licence | Files and sha256 | Added | Why, and what the check found |
+|---|---|---|---|---|---|
+| Selawik font (Regular, Semibold, Bold) | [microsoft/Selawik](https://github.com/microsoft/Selawik) release 1.01 | SIL OFL 1.1 (`src/renderer/src/assets/fonts/OFL-Selawik.txt`, beside the fonts) | `src/renderer/src/assets/fonts/`: `Selawik-Regular.woff2` `0f11afe1…118b`, `Selawik-Semibold.woff2` `83767c05…8c5b`, `Selawik-Bold.woff2` `e8e98963…0012` | 2026-12-22 (Linux plan, phase 1) | Off Windows there is no Segoe UI, so Linux drew DejaVu Sans (about 12% wider) and 11 e2e layout checks overflowed. Selawik is Microsoft's open font built to Segoe UI's metrics. It sits after Segoe UI in the one font stack (`shared/uiFont.ts`), so Windows renders exactly as before; the Windows package was file-for-file identical apart from the font files. Font files are binary and cannot be read like a diff; taken from Microsoft's own release, licence kept beside them. |

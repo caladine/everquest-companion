@@ -251,8 +251,7 @@ function ClockRow({
 
 const STATE_LABEL: Readonly<Record<Exclude<RespawnHereState, 'clock'>, string>> = {
   up: 'up',
-  none: 'no kill here yet',
-  noRespawn: 'no respawn here'
+  none: 'no kill here yet'
 }
 
 /** A row with no clock where you stand: UP in a fresh private instance, or nothing killed here yet. */

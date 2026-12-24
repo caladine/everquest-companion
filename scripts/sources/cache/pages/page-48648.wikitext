@@ -1,4 +1,4 @@
-The skill that governs the use of [[:Category:Piercing|piercing weapons]].
+The skill that governs the use of [[:Category:1H Piercing|piercing weapons]].
 
 Two-hand Piercing (2HP) is available on some Velious-era weapons (example: [[Tantor's Tusk]]).
 

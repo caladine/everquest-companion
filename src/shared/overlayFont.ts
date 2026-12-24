@@ -5,14 +5,16 @@
 // It is main-window data (defined here, not under overlay/), so an overlay reset keeps it, as it
 // keeps the Preferences-wide text size.
 
+import { UI_FONT_STACK } from './uiFont'
+
 /** The stored family name; absent or empty means the default typeface. */
 export const OVERLAY_FONT_KEY = 'eq.overlayFont'
 
 /** The custom property an overlay window sets when the player picked a font. */
 export const OVERLAY_FONT_VAR = '--eqc-overlay-font'
 
-/** The panels' typeface as they have always drawn it. */
-export const OVERLAY_DEFAULT_STACK = 'Inter, "Segoe UI", Roboto, system-ui, sans-serif'
+/** The panels' typeface as they have always drawn it: the app's own (shared/uiFont.ts). */
+export const OVERLAY_DEFAULT_STACK = UI_FONT_STACK
 
 /** What an overlay panel's `fontFamily` is: the pick when there is one, the default otherwise. */
 export const OVERLAY_FONT = `var(${OVERLAY_FONT_VAR}, ${OVERLAY_DEFAULT_STACK})`

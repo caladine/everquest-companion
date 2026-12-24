@@ -30,7 +30,7 @@ async function openMob(page: Page): Promise<boolean> {
   await page.fill('[data-testid="gaps-search"]', MOB)
   const rows = await settle(() => countOf(page, '[data-testid="gaps-row"]'), (n) => n === 1, { timeoutMs: 60_000 })
   if (!check('the conned mob with no wiki page is one Mobs row', rows === 1, `${String(rows)} rows`)) return false
-  await page.click('[data-testid="gaps-row"]')
+  await page.click('[data-testid="gaps-row"] [data-testid="gaps-row-name"]') // the name: the row's middle may be a button (Done, Copy)
   return true
 }
 

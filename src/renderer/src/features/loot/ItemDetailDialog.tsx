@@ -2,7 +2,7 @@ import { type Dispatch, type JSX, type SetStateAction, useCallback, useEffect, u
 import { Box, Button, Chip, CircularProgress, Dialog, DialogContent, DialogTitle, IconButton, Stack, Typography } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import { isNotUpgradeable } from '@shared/itemNotUpgradeable'
-import { itemDroppers, mobCount, otherZones, viewDroppers, zoneCount } from '@shared/itemPage'
+import { itemDroppers, mobCount, otherZones, viewDroppers, wikiReportsByMob, wikiReportsJoin, zoneCount } from '@shared/itemPage'
 import { ITEM_MERGE_MAX_TIER, itemBaseName } from '@shared/itemStats'
 import { itemFlavor } from '@shared/itemFlavor'
 import { itemDisplayName } from '@shared/itemDisplayName'
@@ -10,7 +10,7 @@ import { rankedDrops } from '@shared/planner/sourceText'
 import { hasWish } from '@shared/planner/wishlist'
 import type { ItemKnowledge, LootEvent } from '@shared/types'
 import type { Timeslice } from '@shared/timeslice'
-import type { ItemUpgradeState } from '@shared/itemUpgrade'
+import { isAmplified, withPenaltyRule, type ItemUpgradeState } from '@shared/itemUpgrade'
 import { isAcquisition } from '@shared/lootDisposition'
 import { wikiPageUrl } from '@shared/wiki'
 import { mobNameShared, sourceItemKey, sourcesFor } from '../../lib/itemSources'
@@ -32,6 +32,7 @@ import { useWishlist } from '../wishlist/useWishlist'
 import WishToggle from '../wishlist/WishToggle'
 import { wishFromGear } from '../wishlist/wishSearch'
 import { ItemDroppers } from './itemPage/ItemDroppers'
+import { useItemWikiReports } from './itemPage/ItemWikiReports'
 import { ItemFacts, LootedOverTime } from './itemPage/ItemFacts'
 import { ItemHeld } from './itemPage/ItemHeld'
 import { ItemSellers } from './itemPage/ItemSellers'
@@ -150,6 +151,12 @@ function WikiPage({ knowledge }: { knowledge: ItemKnowledgeState }): JSX.Element
   )
 }
 
+/** The Amplification's donor when the state names ANOTHER item (itemUpgrade.ts "THE DONOR"), else ''. */
+function otherDonor(upgrade: ItemUpgradeState | undefined, item: string): string {
+  const donor = upgrade !== undefined && isAmplified(upgrade) ? upgrade.donor : undefined
+  return donor !== undefined && itemBaseName(donor).toLowerCase() !== itemBaseName(item).toLowerCase() ? donor : ''
+}
+
 /* The item as the GAME shows it: wiki base data, drawn in the item-window language.
    `stats` (posky's scraped block) is the offline fallback when the wiki lookup hasn't
    structured one yet.
@@ -177,6 +184,13 @@ function ItemWindowColumn({
   const [upgrade, setUpgrade] = useState(seed)
   const drawn = windowUpgrade(upgrade, seed)
   const upgradeable = isWearable(block) && !isNotUpgradeable(item)
+  // The Amplification's donor, when the slider names another item (itemUpgrade.ts "THE DONOR"): its block, its penalty rule on it.
+  const donorName = otherDonor(drawn.upgrade, item)
+  const donorKnowledge = useItemKnowledge(donorName, donorName !== '')
+  const donor = useMemo(() => {
+    const b = donorName === '' ? undefined : itemWindowBlock(donorKnowledge.data?.stats, donorKnowledge.data?.statsBlock)
+    return b === undefined ? undefined : withPenaltyRule(b, donorKnowledge.data?.penaltiesGrow === true)
+  }, [donorName, donorKnowledge.data])
   return (
     <Box sx={{ minWidth: 0 }}>
       <ObservedItemWindow
@@ -187,10 +201,11 @@ function ItemWindowColumn({
         upgrade={drawn.upgrade}
         simulated={drawn.simulated}
         penaltiesGrow={knowledge.data?.penaltiesGrow === true}
+        donor={donor}
       />
       {upgradeable && (
         <Box sx={{ mt: 1 }} data-testid="item-detail-upgrade">
-          <UpgradeSlider state={upgrade} onChange={setUpgrade} testId="item" wrap />
+          <UpgradeSlider state={upgrade} onChange={setUpgrade} testId="item" wrap hostClasses={block?.classes} hostSlot={block?.slot} hostName={itemBaseName(item)} />
         </Box>
       )}
       <Stack direction="row" useFlexGap sx={{ mt: 1, gap: 1, flexWrap: 'wrap' }}>
@@ -313,6 +328,10 @@ export function ItemDetailContent({
   const setView = useCallback((change: Partial<ItemView>) => { setViews((v) => ({ ...v, [item]: { ...(v[item] ?? NEW_ITEM_VIEW), ...change } })) }, [item, setViews])
   const picks = { view, setView, doors }
   const { looted, zoneRates, droppers, wikiZones } = page
+  // What players reported to the wiki (the data pack's copy), laid onto Who drops it (owner Q41, 2026-12-22).
+  const reported = useItemWikiReports(item, active)
+  const byMob = useMemo(() => (reported === null ? null : wikiReportsByMob(reported.droppers)), [reported])
+  const wiki = useMemo(() => (reported === null || byMob === null ? null : { join: wikiReportsJoin(droppers, byMob), asOf: reported.builtAt }), [droppers, reported, byMob])
   return (
     <Box sx={{ containerType: 'inline-size', containerName: 'itempage' }}>
       <Box sx={PAGE_SX}>
@@ -333,7 +352,7 @@ export function ItemDetailContent({
               </ItemPanel>
             )}
             <Box sx={PAIR_SX} data-testid="loot-db-sources">
-              <ItemDroppers rows={droppers} {...picks} cut={chanceEvents !== undefined} era={<EraChip subject={eraSubject(item, data)} outOnly />} />
+              <ItemDroppers rows={droppers} {...picks} cut={chanceEvents !== undefined} era={<EraChip subject={eraSubject(item, data)} outOnly />} wiki={wiki} />
               <ItemZones rows={zoneRates.rows} clipped={zoneRates.clipped} looted={looted.length > 0} wiki={wikiZones} {...picks} />
             </Box>
             <LootedOverTime looted={looted} />

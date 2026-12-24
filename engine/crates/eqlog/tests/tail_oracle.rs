@@ -835,3 +835,63 @@ fn the_follow_loop_picks_up_appends_until_it_is_stopped() {
         std::fs::metadata(&path).unwrap().len()
     );
 }
+
+/// The 2026-12-22 scan of other apps, bug 13: a log trimmed while the app runs (a trimmer keeps the
+/// newest lines) counted every kill that survived the trim a second time. Truncation rule 2: the
+/// tail finds the bytes it last emitted in the trimmed file and resumes after them. Real lines:
+/// `tests/fixtures/dc-sebilis-guard-kills.log` (36 kills in 692 lines).
+#[test]
+fn a_log_trimmed_to_its_newest_lines_emits_none_of_them_again() {
+    let fixture =
+        std::fs::read_to_string(repo_root().join("tests/fixtures/dc-sebilis-guard-kills.log"))
+            .expect("the fixture");
+    let lines: Vec<&str> = fixture.lines().collect();
+    let joined = |range: &[&str]| range.iter().map(|l| format!("{l}\n")).collect::<String>();
+    let kills = |emitted: &[String]| {
+        emitted
+            .iter()
+            .filter(|l| l.contains("You have slain"))
+            .count()
+    };
+    let (read, after) = (&lines[..600], &lines[600..]);
+
+    for start_at_end in [false, true] {
+        let scratch = Scratch::new("trim");
+        let path = scratch.log();
+        append(&path, joined(read).as_bytes());
+        // Live from the first byte, or handed off from the scan at the end (no live line yet).
+        let start = if start_at_end {
+            TailStart::At(std::fs::metadata(&path).unwrap().len())
+        } else {
+            TailStart::FromStart
+        };
+        let mut tail = FileTail::open(&path, start);
+        let mut emitted = Vec::new();
+        tail.poll(|l| emitted.push(l.to_string())).unwrap();
+        let before = emitted.len();
+
+        // Trimmed in place to its newest 300 lines; the game goes on writing.
+        std::fs::write(&path, joined(&read[300..])).expect("trim in place");
+        append(&path, joined(after).as_bytes());
+        let stats = tail.poll(|l| emitted.push(l.to_string())).unwrap();
+        assert!(stats.resynced && !stats.restarted, "{stats:?}");
+        assert_eq!(
+            emitted.len() - before,
+            after.len(),
+            "only the lines written after the trim"
+        );
+        let all = if start_at_end {
+            &lines[600..]
+        } else {
+            &lines[..]
+        };
+        assert_eq!(
+            kills(&emitted),
+            kills(&all.iter().map(|l| l.to_string()).collect::<Vec<_>>())
+        );
+        assert_eq!(
+            tail.checkpoint_offset(),
+            std::fs::metadata(&path).unwrap().len()
+        );
+    }
+}

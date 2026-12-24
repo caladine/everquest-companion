@@ -172,6 +172,19 @@ export function writeDpsMode(mode: DpsMode): string {
   return mode
 }
 
+/**
+ * THE HEALING METER'S "+ Procs" CHIP (owner, 2026-12-22; shared/healProcs.ts): proc heals in the
+ * rows or not. One key for the Combat tab's Healing view and the heal overlay, which follows a press
+ * in any window. Off (cast heals only) while absent.
+ */
+export const HEAL_PROCS_KEY = 'eq.combat.healProcs'
+
+/**
+ * THE HEALING METER'S "+ Clicks" CHIP (owner, 2026-12-22: "Can we track as clicky?"): heals by an
+ * instant clicky you hold in the rows or not, beside "+ Procs" and kept the same way. Off while absent.
+ */
+export const HEAL_CLICKS_KEY = 'eq.combat.healClicks'
+
 // ── where you had drilled to (JOS-116) ───────────────────────────────────────────────────
 
 /**

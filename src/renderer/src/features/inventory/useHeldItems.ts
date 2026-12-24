@@ -15,7 +15,12 @@ import { useAuctionHouseSnap } from '../bazaar/useParcelReads'
 import { useCharacterSheet } from '../character/useCharacterSheet'
 import { useGearOwnership } from '../gear/useGearOwnership'
 import { useEpicOwners } from '../quests/questEpicKeepData'
-import { heldItems, heldTotals, judge, namesToAsk, pageName, SOCKET_LANE, withLoadouts, type HeldItem, type JudgedItem } from './heldItems'
+import { questDataNow } from '../quests/questData'
+import { planReads, useNeedsInputs } from '../quests/questNeedsNow'
+import { useWishlist } from '../wishlist/useWishlist'
+import { wishKeysOf } from '@shared/planner/wishlist'
+import { sourceItemKey } from '@shared/itemSources'
+import { heldItems, heldTotals, judge, namesToAsk, noPlanNeeds, pageName, SOCKET_LANE, withLoadouts, type HeldItem, type JudgedItem, type PlanReads } from './heldItems'
 import { useKeepMarks, type KeepMarks } from './keepMarks'
 import { useLoadoutGear, type LoadoutGearView } from './useLoadoutGear'
 
@@ -79,6 +84,23 @@ export interface HeldItemsState {
   classesOf: (name: string) => readonly string[] | undefined
 }
 
+/**
+ * What the player's plans read (heldItems.ts `noPlanNeeds`): the Quests tab plan and the epic keep list through the
+ * con card's and the item warning's own inputs (questNeedsNow.ts `planReads`), and the wish list by `sourceItemKey`,
+ * the con card's key. Null until the quest data and the stored progress have loaded: nothing is flagged before.
+ */
+function usePlanReads(epicsLoaded: boolean): PlanReads | null {
+  const { stored, epicKeep } = useNeedsInputs().now
+  const list = useWishlist().list
+  return useMemo(() => {
+    const data = questDataNow()
+    const plan = epicsLoaded && data !== null ? planReads(data, { stored, epicKeep }) : null
+    if (plan === null) return null
+    const wished = new Set(wishKeysOf(list))
+    return { plan, wished: (item: string) => wished.has(sourceItemKey(item)) }
+  }, [epicsLoaded, stored, epicKeep, list])
+}
+
 export function useHeldItems(): HeldItemsState {
   const { sheet, ready } = useCharacterSheet()
   const rows = sheet?.carry.rows ?? NO_ROWS
@@ -92,12 +114,16 @@ export function useHeldItems(): HeldItemsState {
   const log = useMemo(() => logPrices(ah), [ah])
   const watch = useBazaarWatch()
   const gear = useLoadoutGear()
+  const reads = usePlanReads(epics.size > 0)
   const items = useMemo(
     () => {
       const totals = heldTotals(held)
-      return held.map((it) => withLoadouts(priced(judge(it, facts?.get(it.item), epics, keep.marks), log, watch.list), gear.tags, totals))
+      return held.map((it) => {
+        const row = withLoadouts(priced(judge(it, facts?.get(it.item), epics, keep.marks), log, watch.list), gear.tags, totals)
+        return reads !== null && noPlanNeeds(row, reads) ? { ...row, noPlan: true as const } : row
+      })
     },
-    [held, facts, epics, keep.marks, log, watch.list, gear.tags]
+    [held, facts, epics, keep.marks, log, watch.list, gear.tags, reads]
   )
   const classesOf = useCallback((name: string) => facts?.get(pageName(name))?.classes, [facts])
   return { items, ready, exported: sheet !== null, judged: facts !== null && epics.size > 0, keep, setPrice: watch.setPrice, gear, classesOf }

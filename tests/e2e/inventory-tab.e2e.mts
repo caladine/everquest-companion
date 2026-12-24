@@ -27,11 +27,10 @@ import type { ElectronApplication, Page } from 'playwright-core'
 import { buildIfStale, check, countOf, dumpArtifacts, failures, reportRun, settle } from './appHarness.mjs'
 import { mainWindow } from './appWindow.mjs'
 import { launchOnFixture, stageFixture, type FixtureLog } from './logFixture.mjs'
+import { at, COUNT, MERGE_ROWS, stepPlanChips } from './inventoryPlanChipsSteps.mjs'
 
 const VIEW = '[data-testid="inventory-view"]'
 const ROW = '[data-testid="inventory-row"]'
-const COUNT = '[data-testid="inventory-count"]'
-const at = (id: string): string => `[data-testid="${id}"]`
 
 /** Hand-written in the client's shape: `Hoard <n>` and `-Slot<n>` rows as the owner's exports spell them. */
 const DUMP = [
@@ -46,6 +45,7 @@ const DUMP = [
   'General 1-Slot5\tHead of Sir Edwin Motte\t8\t1\t0',
   'Bank1\tMinotaur Blood\t4\t3\t0',
   'Bank2\tSize 5 Gizmo\t9\t1\t0',
+  ...MERGE_ROWS,
   'Personal-Depot1\tSpider Silk\t13099\t40\t0',
   'Hoard 1\tSilken Strands\t6\t1\t0',
   '',
@@ -53,8 +53,8 @@ const DUMP = [
   'Equipment\tCloak of Flames\t7'
 ].join('\r\n')
 
-/** One row per name and place: the thirteen rows above, less one (two stacks of Bone Chips are one). */
-const LISTED = 12
+/** One row per name and place: the sixteen rows above, less three (two stacks of Bone Chips are one, three of Scrap Metal one). */
+const LISTED = 13
 /** Everywhere: those, and the Currencies place's window rows and tokens (37 + 8; tests/e2e/inventory-currencies.e2e.mts). */
 const ALL = LISTED + 45
 
@@ -521,7 +521,7 @@ async function main(): Promise<void> {
         if (m.type() === 'error') errors.push(m.text())
       })
       page.on('pageerror', (e) => errors.push(String(e)))
-      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, stepMarks, stepPrice, stepCurrencies, stepUsedFor, stepResize, stepDoors, stepLoadouts, stepLoadoutList] : [tour])
+      if (await openTab(page)) await walk(page, other === undefined ? [stepLists, stepFilters, (p) => stepPlanChips(p, { all: ALL, counted, text, rowOf, shoot }), stepMarks, stepPrice, stepCurrencies, stepUsedFor, stepResize, stepDoors, stepLoadouts, stepLoadoutList] : [tour])
       check('no renderer console errors', errors.length === 0, errors.slice(0, 3).join(' | '))
       await dumpArtifacts(page, failures.length ? 'inventory-tab-FAIL' : 'inventory-tab-pass')
     } finally {

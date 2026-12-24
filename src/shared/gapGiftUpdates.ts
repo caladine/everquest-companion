@@ -86,5 +86,5 @@ export function withGiftUpdates(rows: readonly GapRow[], x: GiftUpdateInputs): {
 /** A Drops row that adds a giver to its item page's dropsfrom: the chip's words. */
 export function giftWhy(row: GapRow, g: NpcGift): string {
   const loot = row.dropsFromUpdate?.giftOnly === true ? '' : ' and the mobs you looted it from'
-  return `The page for ${row.name} does not name ${g.npc} under dropsfrom. Your log shows ${g.npc} gave it to you: Copy reads the page and shows the change, with the giver${loot} added.`
+  return `The page for ${row.name} does not name ${g.npc} under dropsfrom. Your log shows ${g.npc} gave it to you: Copy gives the change, with the giver${loot} added.`
 }

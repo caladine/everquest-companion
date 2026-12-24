@@ -54,6 +54,7 @@
 // spawned itself. It cannot change a priority, cannot signal, cannot terminate.
 
 import type { LibraryHandle } from 'koffi'
+import { procProcessReader } from './processSampleLinux'
 
 /** One raw reading of one process, straight off the OS. */
 export interface ProcessReading {
@@ -194,7 +195,7 @@ type Win32Fn = (...args: any[]) => any
 /**
  * Is this machine one where the native read is even attempted?
  *
- * WINDOWS ONLY, and `EQ_E2E` IS DELIBERATELY NOT A SECOND GATE — which is a difference from
+ * WINDOWS AND LINUX (Linux reads `/proc`, no koffi), and `EQ_E2E` IS DELIBERATELY NOT A SECOND GATE — which is a difference from
  * `priorityIsSupported` worth stating, because the two look alike and the reasoning is not the same.
  * That module WRITES: it reprioritises real processes, and an integration test must not reschedule
  * the machine running it. This one only READS — a query handle, two counters, a close — and changes
@@ -204,7 +205,8 @@ type Win32Fn = (...args: any[]) => any
  * show behind a branch nobody in the field takes.
  */
 export function processSampleIsSupported(env: { platform: string }): boolean {
-  return env.platform === 'win32'
+  // Linux since 2026-12-22 (the native Linux build): `/proc` reads, processSampleLinux.ts.
+  return env.platform === 'win32' || env.platform === 'linux'
 }
 
 interface Native {
@@ -306,6 +308,8 @@ export function systemProcessReader(): ProcessReader {
   if (native === undefined) {
     if (!processSampleIsSupported({ platform: process.platform })) {
       native = null
+    } else if (process.platform === 'linux') {
+      native = { read: procProcessReader }
     } else {
       try {
         native = loadNative()

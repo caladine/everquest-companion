@@ -6,6 +6,7 @@ import type { WorldStyle } from '@shared/worldMap/linePrefs'
 import type { ZoneFit } from '@shared/zoneLevels'
 // Relative, not `@shared/*`: a node test imports this file (tests/goodBad.test.mts).
 import { GOOD_BAD_COLORBLIND, GOOD_BAD_COLORBLIND_LIGHT } from '../../../../../shared/goodBad'
+import { UI_FONT_STACK } from '../../../../../shared/uiFont'
 
 export interface WorldTheme {
   /** the figure's background (the sea round the underlay) */
@@ -58,7 +59,7 @@ export interface WorldTheme {
   best: string
 }
 
-const UI = 'Inter, "Segoe UI", Roboto, system-ui, sans-serif'
+const UI = UI_FONT_STACK
 const FELL = '"IM Fell English", Georgia, "Times New Roman", serif'
 const HAND = '"Patrick Hand SC", "Segoe Print", "Comic Sans MS", cursive'
 

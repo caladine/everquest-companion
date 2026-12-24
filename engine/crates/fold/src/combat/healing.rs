@@ -22,6 +22,7 @@
 //! line, so it participates here, unlike a whiff.
 
 use crate::combat::collate::compare_names;
+use crate::combat::procdetect::{lane_name_for, SpellOrigin};
 use crate::jsmap::JsMap;
 use serde::Serialize;
 
@@ -45,6 +46,9 @@ pub struct HealInput<'a> {
     pub raw_amount: Option<i64>,
     pub spell: Option<&'a str>,
     pub crit: bool,
+    /// Cast, proc or click (`healorigin.rs`). A proc or a click rides a lane of its own and the row
+    /// keeps a tally per mix of them, so the meter can show the row with or without either.
+    pub origin: SpellOrigin,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -66,9 +70,10 @@ impl HealSourceKind {
     }
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-struct HealSpellStat {
-    name: String,
+/// The figures one set of heal lines adds up to: a lane's, a row's, or a row's without its procs or
+/// clicks.
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+struct HealTally {
     total: i64,
     count: i64,
     crits: i64,
@@ -78,30 +83,64 @@ struct HealSpellStat {
     full_overheal: i64,
 }
 
-fn new_spell(name: &str) -> HealSpellStat {
-    HealSpellStat {
-        name: name.to_string(),
-        total: 0,
-        count: 0,
-        crits: 0,
-        max: 0,
-        min: None,
-        overheal: 0,
-        full_overheal: 0,
+impl HealTally {
+    fn add(&mut self, h: &HealInput<'_>) {
+        // EQ omits the parens whenever nothing was wasted, so a plain line's raw == effective.
+        let raw = h.raw_amount.unwrap_or(h.amount);
+        self.total += h.amount;
+        self.count += 1;
+        if h.crit {
+            self.crits += 1;
+        }
+        self.max = self.max.max(h.amount);
+        self.min = accrue_min(self.min, h.amount);
+        self.overheal += (raw - h.amount).max(0);
+        if h.amount == 0 {
+            self.full_overheal += 1;
+        }
     }
+
+    fn crit_pct(&self) -> f64 {
+        if self.count > 0 {
+            (self.crits as f64 / self.count as f64) * 100.0
+        } else {
+            0.0
+        }
+    }
+
+    /// Relative to restored healing, never to a combined total: absorption in the denominator would
+    /// deflate a healer's overheal rate.
+    fn overheal_pct(&self) -> f64 {
+        if self.total + self.overheal > 0 {
+            (self.overheal as f64 / (self.total + self.overheal) as f64) * 100.0
+        } else {
+            0.0
+        }
+    }
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct HealSpellStat {
+    name: String,
+    origin: SpellOrigin,
+    tally: HealTally,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 struct HealSourceStat {
     name: String,
     kind: HealSourceKind,
-    total: i64,
-    count: i64,
-    crits: i64,
-    max: i64,
-    min: Option<i64>,
-    overheal: i64,
-    full_overheal: i64,
+    /// Every heal line of the row.
+    all: HealTally,
+    /// The row without its procs (casts and clicks): the meter with "+ Procs" off, "+ Clicks" on.
+    kept: HealTally,
+    /// The row without its clicks (casts and procs): "+ Clicks" off, "+ Procs" on.
+    #[serde(default)]
+    no_clicks: HealTally,
+    /// The casts alone: both chips off, the meter's default.
+    #[serde(default)]
+    casts: HealTally,
+    /// Keyed by lane: the spell name, with a proc or click lane under its own key beside the cast one.
     by_spell: JsMap<HealSpellStat>,
 }
 
@@ -109,13 +148,10 @@ fn new_source(name: &str, kind: HealSourceKind) -> HealSourceStat {
     HealSourceStat {
         name: name.to_string(),
         kind,
-        total: 0,
-        count: 0,
-        crits: 0,
-        max: 0,
-        min: None,
-        overheal: 0,
-        full_overheal: 0,
+        all: HealTally::default(),
+        kept: HealTally::default(),
+        no_clicks: HealTally::default(),
+        casts: HealTally::default(),
         by_spell: JsMap::new(),
     }
 }
@@ -172,10 +208,7 @@ impl HealAccum {
         m.rune_total += amount;
         m.rune_count += 1;
         m.rune_max = m.rune_max.max(amount);
-        m.rune_min = Some(match m.rune_min {
-            Some(prev) => prev.min(amount),
-            None => amount,
-        });
+        m.rune_min = accrue_min(m.rune_min, amount);
     }
 
     pub fn add_absorbed_swing(&mut self) {
@@ -196,6 +229,15 @@ fn accrue_min(cur: Option<i64>, amount: i64) -> Option<i64> {
     })
 }
 
+/// The lane key: the spell for a cast, the spell plus a marker for a proc or a click, so a spell
+/// that both casts and procs keeps two lanes. The marker is never displayed; `origin` is.
+fn lane_key(spell: &str, origin: SpellOrigin) -> String {
+    match origin {
+        SpellOrigin::Cast => spell.to_string(),
+        _ => lane_name_for(spell, origin),
+    }
+}
+
 fn add(
     m: &mut JsMap<HealSourceStat>,
     key: &str,
@@ -203,29 +245,22 @@ fn add(
     kind: HealSourceKind,
     h: &HealInput<'_>,
 ) {
-    if !m.contains_key(key) {
-        m.insert(key.to_string(), new_source(name, kind));
-    }
-    let s = m.get_mut(key).expect("just inserted");
+    let s = m.get_or_insert_with(key, || new_source(name, kind));
     if s.name != name {
         s.name = name.to_string();
     }
     // A healer can later be reclassified (a charmed mob becomes your pet); the latest attribution
     // wins, matching how the damage model relabels a source.
     s.kind = kind;
-    // EQ omits the parens whenever nothing was wasted, so a plain line's raw == effective.
-    let raw = h.raw_amount.unwrap_or(h.amount);
-    let over = (raw - h.amount).max(0);
-    s.total += h.amount;
-    s.count += 1;
-    if h.crit {
-        s.crits += 1;
+    s.all.add(h);
+    if h.origin != SpellOrigin::Proc {
+        s.kept.add(h);
     }
-    s.max = s.max.max(h.amount);
-    s.min = accrue_min(s.min, h.amount);
-    s.overheal += over;
-    if h.amount == 0 {
-        s.full_overheal += 1;
+    if h.origin != SpellOrigin::Click {
+        s.no_clicks.add(h);
+    }
+    if h.origin == SpellOrigin::Cast {
+        s.casts.add(h);
     }
     // Absent, blank and whitespace-only spell names all fall to the one shared lane; a nullish check
     // would let `''` through as a lane of its own.
@@ -235,22 +270,14 @@ fn add(
     } else {
         trimmed
     };
-    if !s.by_spell.contains_key(spell_name) {
-        s.by_spell
-            .insert(spell_name.to_string(), new_spell(spell_name));
-    }
-    let sp = s.by_spell.get_mut(spell_name).expect("just inserted");
-    sp.total += h.amount;
-    sp.count += 1;
-    if h.crit {
-        sp.crits += 1;
-    }
-    sp.max = sp.max.max(h.amount);
-    sp.min = accrue_min(sp.min, h.amount);
-    sp.overheal += over;
-    if h.amount == 0 {
-        sp.full_overheal += 1;
-    }
+    let lane = s
+        .by_spell
+        .get_or_insert_with(&lane_key(spell_name, h.origin), || HealSpellStat {
+            name: spell_name.to_string(),
+            origin: h.origin,
+            tally: HealTally::default(),
+        });
+    lane.tally.add(h);
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -267,6 +294,26 @@ pub struct HealSpellView {
     pub overheal: i64,
     pub full_overheal: i64,
     pub classification: &'static str,
+    /// `proc` or `click` on a heal lane no cast of yours explained; absent on a cast lane.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub origin: Option<&'static str>,
+}
+
+/// A row's headline figures without its procs, its clicks, or both: what the meter shows while a
+/// chip is off. `total` keeps the row's absorption, as the row's own `total` does.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HealRowFigures {
+    pub total: i64,
+    pub count: i64,
+    pub crits: i64,
+    pub crit_pct: f64,
+    pub max: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min: Option<i64>,
+    pub overheal: i64,
+    pub overheal_pct: f64,
+    pub full_overheal: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -290,6 +337,16 @@ pub struct HealSourceView {
     pub overheal_pct: f64,
     pub full_overheal: i64,
     pub spells: Vec<HealSpellView>,
+    /// The row without its proc lines; absent when the row has none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub without_procs: Option<HealRowFigures>,
+    /// The row without its click lines; absent when the row has none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub without_clicks: Option<HealRowFigures>,
+    /// The row's casts alone; present only when it has both procs and clicks (with one of them the
+    /// other figure already says it).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub casts_only: Option<HealRowFigures>,
 }
 
 #[derive(Debug, Serialize)]
@@ -318,29 +375,63 @@ pub struct HealingView {
     pub mitigation: MitigationView,
 }
 
+fn origin_word(o: SpellOrigin) -> Option<&'static str> {
+    match o {
+        SpellOrigin::Cast => None,
+        SpellOrigin::Proc => Some("proc"),
+        SpellOrigin::Click => Some("click"),
+    }
+}
+
+/// The heal lanes, biggest first. The cap applies to the cast, click and proc lanes separately, so a
+/// long tail of small procs or clicks cannot squeeze a cast lane out of the view without them.
 fn heal_lanes(s: &HealSourceStat) -> Vec<HealSpellView> {
     let mut rows: Vec<&HealSpellStat> = s.by_spell.values().collect();
     rows.sort_by(|a, b| {
-        b.total
-            .cmp(&a.total)
-            .then(b.count.cmp(&a.count))
+        b.tally
+            .total
+            .cmp(&a.tally.total)
+            .then(b.tally.count.cmp(&a.tally.count))
             .then_with(|| compare_names(&a.name, &b.name))
     });
-    rows.into_iter()
-        .take(SPELL_CAP)
+    let of = |o: SpellOrigin| rows.iter().filter(move |r| r.origin == o).take(SPELL_CAP);
+    of(SpellOrigin::Cast)
+        .chain(of(SpellOrigin::Click))
+        .chain(of(SpellOrigin::Proc))
         .map(|r| HealSpellView {
             name: r.name.clone(),
-            total: r.total,
+            total: r.tally.total,
             pct: 0.0,
-            count: r.count,
-            crits: r.crits,
-            max: r.max,
-            min: r.min,
-            overheal: r.overheal,
-            full_overheal: r.full_overheal,
+            count: r.tally.count,
+            crits: r.tally.crits,
+            max: r.tally.max,
+            min: r.tally.min,
+            overheal: r.tally.overheal,
+            full_overheal: r.tally.full_overheal,
             classification: "restored",
+            origin: origin_word(r.origin),
         })
         .collect()
+}
+
+/// The row's figures over the lines one tally kept, when it left some out; `None` when it kept
+/// every line.
+fn figures_without(
+    s: &HealSourceStat,
+    k: &HealTally,
+    absorbed_total: i64,
+) -> Option<HealRowFigures> {
+    (k.count != s.all.count).then(|| HealRowFigures {
+        total: k.total + absorbed_total,
+        count: k.count,
+        crits: k.crits,
+        crit_pct: k.crit_pct(),
+        max: k.max,
+        min: k.min,
+        overheal: k.overheal,
+        overheal_pct: k.overheal_pct(),
+        full_overheal: k.full_overheal,
+    })
 }
 
 /// The rune grants as one drill lane. No crits and no overheal: the log never says a shield expired
@@ -360,6 +451,7 @@ fn rune_lane(m: &MitAccum) -> Option<HealSpellView> {
         overheal: 0,
         full_overheal: 0,
         classification: "absorbed",
+        origin: None,
     })
 }
 
@@ -380,6 +472,7 @@ fn unstated_lanes(m: &JsMap<i64>) -> Vec<HealSpellView> {
             overheal: 0,
             full_overheal: 0,
             classification: "unstated",
+            origin: None,
         })
         .collect()
 }
@@ -420,34 +513,30 @@ fn to_view(key: &str, s: &HealSourceStat, extra_lanes: Vec<HealSpellView>) -> He
         .sum();
     let mut spells = heal_lanes(s);
     spells.extend(extra_lanes);
+    let a = &s.all;
     HealSourceView {
         id: key.to_string(),
         name: s.name.clone(),
         kind: s.kind.as_str(),
-        total: s.total + absorbed_total,
+        total: a.total + absorbed_total,
         absorbed_total,
         hps: 0.0,
         pct: 0.0,
-        count: s.count,
+        count: a.count,
         unstated_count,
-        crits: s.crits,
-        crit_pct: if s.count > 0 {
-            (s.crits as f64 / s.count as f64) * 100.0
-        } else {
-            0.0
-        },
-        max: s.max,
-        min: s.min,
-        overheal: s.overheal,
-        // Relative to restored healing, never to the combined total: absorption in the denominator
-        // would deflate a healer's overheal rate.
-        overheal_pct: if s.total + s.overheal > 0 {
-            (s.overheal as f64 / (s.total + s.overheal) as f64) * 100.0
-        } else {
-            0.0
-        },
-        full_overheal: s.full_overheal,
+        crits: a.crits,
+        crit_pct: a.crit_pct(),
+        max: a.max,
+        min: a.min,
+        overheal: a.overheal,
+        overheal_pct: a.overheal_pct(),
+        full_overheal: a.full_overheal,
         spells: rank_lanes(spells),
+        without_procs: figures_without(s, &s.kept, absorbed_total),
+        without_clicks: figures_without(s, &s.no_clicks, absorbed_total),
+        casts_only: (s.kept.count != a.count && s.no_clicks.count != a.count)
+            .then(|| figures_without(s, &s.casts, absorbed_total))
+            .flatten(),
     }
 }
 
@@ -548,6 +637,7 @@ mod tests {
             raw_amount: raw,
             spell: Some(spell),
             crit: false,
+            origin: SpellOrigin::Cast,
         }
     }
 

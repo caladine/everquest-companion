@@ -29,7 +29,9 @@ function set(c: CharacterRef | null): void {
 
 function listen(): void {
   if (listening || typeof window === 'undefined') return
-  const eq = (window as { eq?: Bridge }).eq
+  // the main window's bridge, else an overlay's (the same channels: preload/overlay.ts)
+  const w = window as { eq?: Bridge; eqOverlay?: Bridge }
+  const eq = w.eq ?? w.eqOverlay
   if (eq?.onCharacter === undefined) return
   listening = true
   eq.onCharacter((c) => {

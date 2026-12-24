@@ -14,7 +14,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 ** [[White Dragon Scales]] — see [[Permafrost]] or [[Dreadlands]].
 
 * '''Berserker — [[Kerasian Axe of Ire]]'''
-** [[Philter of Major Translocation]] — Alchemy.
+** [[Gate Potion]] — Alchemy.
 
 * '''Enchanter — [[Staff of the Serpent]]'''
 ** [[Quill]] and [[Piece of Parchment]] — vendor supplies.
@@ -66,7 +66,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 {{CheckboxList}}
 * '''Druid — [[Nature Walkers Scimitar]] | Spirit of Antonica'''
 ** Forage [[Chilled Tundra Root]].
-*** Kill a [[corrupted wooly mammoth]].
+** Kill a [[corrupted wooly mammoth]].
 *** Loot [[Chunk of Tundra]].
 
 * '''Rogue — [[Ragebringer]] | Jagged Diamond Dagger (optional)'''
@@ -98,7 +98,15 @@ These are required or useful components, but they are not ordinary mob-farming t
 ** Give him the [[Blue Crystal Staff]], [[Gnarled Staff]], and [[Staff of Gabstik]]. Receive a [[Magically Sealed Bag]].
 ** Give the [[Magically Sealed Bag]] to [[Solomen]], receive the [[Staff of the Four]]
 {{End}}
+=== [[Innothule Swamp]] ===
+{{CheckboxList}}
+* '''Druid — [[Nature Walkers Scimitar]] | Hardened Mixture'''
+** Forage [[Speckled Molded Mushroom]].
 
+* '''Ranger — [[Swiftwind]] / [[Earthcaller]] | Hardened Mixture'''
+** Forage [[Speckled Molded Mushroom]].
+
+{{End}}
 === [[Kithicor Forest]] ===
 {{CheckboxList}}
 * '''Magician — [[Orb of Mastery]] | Words of Magi'Kot'''
@@ -139,6 +147,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 ** Kill Eejag.
 ** Loot [[Charred Scale]].
 {{End}}
+
 === [[Lower Guk]] ===
 {{CheckboxList}}
 * '''Magician — [[Orb of Mastery]] | Words of Magi'kot'''
@@ -161,6 +170,17 @@ These are required or useful components, but they are not ordinary mob-farming t
 ** Loot [[Mithril Two-Handed Sword]].
 ** This is one of the four weapons required if the Jagged Diamond Dagger does not drop from Renux.
 {{End}}
+
+=== [[Misty Thicket]] ===
+{{CheckboxList}}
+* '''Druid — [[Nature Walkers Scimitar]] | Hardened Mixture'''
+** Forage [[Sweetened Mudroot]].
+
+* '''Ranger — [[Swiftwind]] / [[Earthcaller]] | Hardened Mixture'''
+** Forage [[Sweetened Mudroot]].
+
+{{End}}
+
 === [[Najena]] ===
 {{CheckboxList}}
 * '''Magician — [[Orb of Mastery]] | Element of Wind component'''
@@ -284,6 +304,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 ** Kill [[Lord Gimblox]].
 ** Loot [[Lord Gimblox's Signet Ring]].
 {{End}}
+
 === [[Splitpaw Lair]] ===
 {{CheckboxList}}
 * '''Rogue — [[Ragebringer]] | Cazic Quill (optional)'''
@@ -397,9 +418,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 {{End}}
 
 === [[Greater Faydark]] ===
-
 {{CheckboxList}}
-
 * '''Druid — [[Nature Walkers Scimitar]] | Hardened Mixture'''
 ** Forage [[Ripened Heartfruit]].
 
@@ -422,8 +441,8 @@ These are required or useful components, but they are not ordinary mob-farming t
 
 * '''Magician — [[Orb of Mastery]] | Elemental components'''
 ** Kill [[Undertow]].
-** Loot [[Blazing Wand]].
-*** Kill [[Phinigel Autropos]].
+*** Loot [[Blazing Wand]].
+** Kill [[Phinigel Autropos]].
 *** Loot [[Staff of Elemental Mastery: Water]].
 
 * '''Rogue — [[Ragebringer]] | Cazic Quill (optional)'''
@@ -556,7 +575,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 ** Give Skogsra the quest seal to trigger the [[Spirit of Torment]] encounter.
 ** Levitate and run on top of waterfall.
 ** Kill the spirit.
-** Loot [[Totem of the Watcher]]. Give him for [[Wrapped Watcher totem]]
+** Loot [[Totem of the Watcher]]. Give him for [[Wrapped Watcher Totem|Wrapped Watcher totem]]
 {{End}}
 
 === [[The Hole]] ===
@@ -607,8 +626,8 @@ These are required or useful components, but they are not ordinary mob-farming t
 
 * '''Magician — [[Orb of Mastery]] | Elemental components'''
 ** Kill [[Gylton]], [[Phurzikon]] or [[Nezekezena]].
-** Loot [[Burning Embers]].
-*** Kill [[Slixin Klex]].
+*** Loot [[Burning Embers]].
+** Kill [[Slixin Klex]].
 *** Loot [[Dirt of Underfoot]].
 
 
@@ -661,24 +680,28 @@ These are required or useful components, but they are not ordinary mob-farming t
 
 *'''Druid — [[Nature Walkers Scimitar]] | Runecrested Bowl'''
 ** Kill a [[A black reaver]].
-** Loot [[Jade Reaver]].
+*** Loot [[Jade Reaver]].
+
+*'''Ranger — [[Swiftwind]] / [[Earthcaller]] | Runecrested Bowl'''
+** Kill a [[A black reaver]].
+*** Loot [[Jade Reaver]].
 
 * '''Shaman — [[Spear of Fate]]'''
 ** Collect the six quest reports required for the Spirit Sentinel's booklet.
-** [[Personal Diary Page]], 
-** [[Crier's Scroll]], 
-** [[Merchant's Letter]], 
-** [[Written Announcement]], 
-** [[Priest's Diary Page]] and  
-** [[Student's Log]]
-*** Kill [[Lord Ghiosk]].
+*** [[Personal Diary Page]], 
+*** [[Crier's Scroll]], 
+*** [[Merchant's Letter]], 
+*** [[Written Announcement]], 
+*** [[Priest's Diary Page]] and  
+*** [[Student's Log]]
+** Kill [[Lord Ghiosk]].
 *** Loot the three required books. [[Historic Article]], [[Head Housekeeper's Log]] and [[Crusades of the High Scale]]
-**** Retrieve the ground-spawned [[Icon of the High Scale]] in the temple.
-**** Go to The Hole. Get the Ring
-***** Give the [[Engraved Ring]] to [[Neh`Ashiir]], kill her, 
-***** loot [[Neh`Ashiir's Diary]]
-****** Give the [[Child's Tear]] to [[Lord Rak`Ashiir]] (-2, 343, 94) click elevator behind throne room. kill golem
-****** kill him and loot his Iksar Scale. 
+** Retrieve the ground-spawned [[Icon of the High Scale]] in the temple.
+** Go to The Hole. Get the Ring
+*** Give the [[Engraved Ring]] to [[Neh`Ashiir]], kill her, 
+**** loot [[Neh`Ashiir's Diary]]
+** Give the [[Child's Tear]] to [[Lord Rak`Ashiir]] (-2, 343, 94) click elevator behind throne room. kill golem
+*** kill him and loot his Iksar Scale. 
 
 
 {{End}}

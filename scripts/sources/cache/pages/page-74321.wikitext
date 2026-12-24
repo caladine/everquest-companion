@@ -1,4 +1,4 @@
-{{Classic Era}}
+{{Kunark Era}}
 <div style="display: flex;">
   <div style="flex: 1;">
     <ul>
@@ -70,7 +70,7 @@
 '''Needs Update'''
 * [[Burst of Fire|<span class='itemeff'>Burst of Fire</span>]]
 * [[Careless Lightning|<span class='itemeff'>Careless Lightning</span>]]
-* [[Earth Elemental Attack|<span class='itemeff'>Earth Elemental Attack</span>]]
+* [[Earth Elemental Strike I|<span class='itemeff'>Earth Elemental Strike I</span>]]
 * [[Grasping Roots|<span class='itemeff'>Grasping Roots</span>]]
 * [[Greater Healing|<span class='itemeff'>Greater Healing</span>]]
 * [[Invoke Lightning|<span class='itemeff'>Invoke Lightning</span>]]

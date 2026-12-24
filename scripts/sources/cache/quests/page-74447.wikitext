@@ -6,7 +6,7 @@
 | name              = The Icebound Spirit
 | race              = Polar Bear
 | class             = 
-| level             = 
+| level             = 55
 | agro_radius       = 
 | run_speed         = 
 
@@ -22,7 +22,7 @@
 | attacks_per_round = 
 | attack_speed      = 
 | damage_per_hit    = 
-| special           = 
+| special           = Flurry 
 
 | description = Found in the ice giant fortress. Spawns when [[Scout Saoirse]] is given the [[Official Seal of the Khati Sha]], and attacks whoever turned in the seal. Part of the [[Beastlord Epic Quest]].
 

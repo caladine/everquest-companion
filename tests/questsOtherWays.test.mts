@@ -187,12 +187,18 @@ test('a huge faction loss puts the quest first; don\'t care lifts it; a faction 
   assert.deepEqual([cloth.kind, cloth.ways?.others[0].loss], ['item', 'lowers Knights of Truth by 30, a faction you need'])
 })
 
-test('a kill that has to be done anyway stays beside the quest for its other drop (Rogue Epic Quest)', () => {
+test('a drop the page says may not drop is the alternative to a sure way (Rogue Epic Quest)', () => {
+  // owner 2026-12-22, Malkil: Jagged Diamond Dagger and Cazic Quill are not guaranteed drops, "and thus should be the
+  // alternative option to collecting the weapons" (the robes, for the quill)
   const g = graph(['Rogue Epic Quest'])
   const quill = waysOn(g, 'Cazic Quill')
-  assert.deepEqual([quill.kind, quill.ways?.replaces, quill.ways?.others[0].words], ['kill', undefined, 'Alternative: give Robe of the Kedge + Robe of the Ishva + Shining Metallic Robes + Robe of the Oracle to Vilnius the Small for Cazic Quill (5 steps)'])
-  const both = graph(['Rogue Epic Quest'], { ticks: pressed(g, quill) })
-  assert.ok(both.byKey.has(quill.key) && both.nodes.some((n) => n.npc === 'Vilnius the Small' && n.item === 'Cazic Quill'))
+  const dagger = waysOn(g, 'Jagged Diamond Dagger')
+  assert.deepEqual([quill.kind, quill.npc, quill.ways?.others.map((o) => o.words)], ['hand', 'Vilnius the Small', ['Alternative: kill General V`ghera in Kithicor Forest']])
+  assert.deepEqual([dagger.kind, dagger.npc, dagger.ways?.others.map((o) => o.words)], ['hand', 'Vilnius the Small', ['Alternative: kill Renux Herkanor in Steamfont Mountains']])
+  // the General's kill has to be done anyway (the pouch): it stays, and a press on the alternative draws the quill's kill
+  assert.ok(g.nodes.some((n) => n.npc === 'General V`ghera' && n.item === "General's Pouch"))
+  const took = graph(['Rogue Epic Quest'], { ticks: pressed(g, quill) })
+  assert.ok(took.nodes.some((n) => n.npc === 'General V`ghera' && n.item === 'Cazic Quill') && !took.byKey.has(quill.key))
 })
 
 test('a way of steps is named by its hand-in, and a done step keeps its other way while finished steps are shown (Warrior Epic)', () => {

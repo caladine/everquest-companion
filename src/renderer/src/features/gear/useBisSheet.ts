@@ -108,7 +108,7 @@ export function useBisSheet(rows: readonly GearRow[], prefs: BisPrefs, { classes
     const reach = obtain.admit
     return reach === undefined ? era : (r: GearRow) => era(r) && reach(r)
   })
-  const scaled = kept(SCALED, [rows, state.full, state.fraction, state.amplified], () => scaleAll(rows, state))
+  const scaled = kept(SCALED, [rows, state.full, state.fraction, state.amplified, state.donor], () => scaleAll(rows, state))
   const worn = useWorn(compare, state)
   const hasteRoom = itemHasteRoom(prefs.level, prefs.spellHaste)
   const aims = useAims(prefs, outside, anySide)

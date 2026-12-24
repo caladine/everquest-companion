@@ -428,8 +428,20 @@ impl EventSink for FoldSink {
     }
 
     /// The app-knowledge door. One call through to the registry, which owns the mapping from a
-    /// family to the module that answers for it.
+    /// family to the module that answers for it; the buff trust push also hands the combat engine
+    /// the held clickies.
     fn define(&mut self, family: &str, payload: &serde_json::Value) -> bool {
+        // The held instant clickies ride the buff trust push (`clickSpells`) and are the combat
+        // engine's: a cast-less heal or hit by one of them is a click (`combat::healorigin`).
+        // Replaced whole, absent read as none, on a payload the buffs module takes (it has
+        // `externals`), as that module reads `procSpells`.
+        let list = |key: &str| payload.get(key).and_then(serde_json::Value::as_array);
+        if family == "buffTrust" && list("externals").is_some() {
+            if let Some(engine) = self.fold.combat.as_mut() {
+                let held = list("clickSpells").into_iter().flatten();
+                engine.set_held_clickies(held.filter_map(serde_json::Value::as_str));
+            }
+        }
         self.fold.registry.define(family, payload)
     }
 

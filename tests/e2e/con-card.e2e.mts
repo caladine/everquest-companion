@@ -88,6 +88,7 @@ import {
 } from './conCardScaleSteps.mjs'
 import { stepStripBgSlider } from './stripScaleSteps.mjs'
 import { stepStarredMobGetsItsCard, stepUnknownMobGetsACard } from './conCardStarSteps.mjs'
+import { stepNeededFromThisMob } from './conCardNeedsSteps.mjs'
 import {
   stepClickOpensTheMobPage,
   stepCloseDoesNotNavigate,
@@ -700,6 +701,7 @@ async function main(): Promise<void> {
       const con = (line: string, expect: string): Promise<string> => conAndWait(log, card, line, expect)
       await stepStarredMobGetsItsCard(card, con, (f) => shootCard(app, card, f))
       await stepUnknownMobGetsACard(card, con, (f) => shootCard(app, card, f))
+      await stepNeededFromThisMob({ app, page, card }, con, { line: MOB_CON, name: MOB })
       await stepNextConReplaces(log, card)
       await stepPlayerGetsNothing(log, card)
       // The × is the one control on a card-wide link that must not navigate — it closes, and only

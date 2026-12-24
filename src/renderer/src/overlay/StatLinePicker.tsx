@@ -54,13 +54,43 @@ function MoveButton({
   )
 }
 
+/** Which way the line's window grows when the picker opens (item 8, plan U9): one click flips it. */
+function GrowToggle({ grow, patch }: { grow: 'up' | 'down' | undefined; patch: OverlayChrome['patch'] }): JSX.Element {
+  const up = grow === 'up'
+  return (
+    <button
+      type="button"
+      data-testid="stat-line-grow"
+      data-grow={up ? 'up' : 'down'}
+      // named, never hovered: an overlay carries no tooltip (JOS-358)
+      aria-label={up ? 'The window grows up: its bottom edge stays where you put it' : 'The window grows down: its top edge stays where you put it'}
+      onClick={() => patch({ grow: up ? 'down' : 'up' })}
+      style={{
+        alignSelf: 'flex-start',
+        marginTop: 2,
+        padding: '0 6px',
+        border: '1px solid rgba(255,255,255,0.14)',
+        borderRadius: 3,
+        background: 'transparent',
+        color: DIM,
+        fontSize: 10,
+        cursor: 'pointer'
+      }}
+    >
+      {up ? 'Grows up ▴' : 'Grows down ▾'}
+    </button>
+  )
+}
+
 export function StatLinePicker({
   stored,
+  grow,
   accent,
   patch,
   noDrag
 }: {
   stored: StatLineId[] | undefined
+  grow?: 'up' | 'down' | undefined
   accent: string
   patch: OverlayChrome['patch']
   noDrag: React.CSSProperties
@@ -76,7 +106,7 @@ export function StatLinePicker({
         flexDirection: 'column',
         gap: 2,
         padding: '4px 8px',
-        // Cut short by the bottom of the screen, the list scrolls (the window grows down only).
+        // Cut short by the edge of the screen it grows toward, the list scrolls.
         minHeight: 0,
         flexShrink: 1,
         overflowY: 'auto',
@@ -119,6 +149,7 @@ export function StatLinePicker({
           )}
         </div>
       ))}
+      <GrowToggle grow={grow} patch={patch} />
     </div>
   )
 }

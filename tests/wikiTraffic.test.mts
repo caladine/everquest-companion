@@ -57,6 +57,10 @@ const { resetWikiBudget } = await import('../src/main/wikiClient')
 let now = 1_000_000
 resetWikiBudget({ now: () => now, sleep: (ms) => ((now += ms), Promise.resolve()) })
 
+// Without the player's key nothing is asked at all (owner, 2026-12-23; tests/wikiKey.test.mts).
+const { useTestWikiKey } = await import('./wikiKeyFixture.mjs')
+await useTestWikiKey()
+
 const { lookupItem, knownItem, lookupItemOnCopy } = await import('../src/main/itemLookup')
 const { lookupMob, knownMob } = await import('../src/main/mobLookup')
 const { copyLookup, copyPageRead } = await import('../src/main/gapCopyLookup')
@@ -229,6 +233,21 @@ test('ONLY THE THREE COPY-CLICK SERVICES AND THE DROP-NUMBERS READ OPEN A WIKI C
   }
 })
 
+// Owner, 2026-12-23: every read needs the player's own key. One file attaches it, one decrypts it, and
+// the one read that is not a Copy or a mob page is the Test button's.
+test('ONLY THE WIKI CLIENT SENDS THE KEY, only wikiKey.ts hands it over, and only the Test button makes its read', () => {
+  assert.deepEqual(filesMatching(/X-EQL-App-Key/), ['src/shared/wikiKey.ts'])
+  assert.deepEqual(filesMatching(/\bWIKI_KEY_HEADER\b/), ['src/main/wikiClient.ts', 'src/shared/wikiKey.ts'])
+  assert.deepEqual(filesMatching(/\bwikiKeyForRequest\b/), ['src/main/wikiClient.ts', 'src/main/wikiKey.ts'])
+  assert.deepEqual(filesMatching(/\breadForKeyTest\b/), ['src/main/ipc/wikiKey.ts', 'src/main/wikiClient.ts'])
+  assert.deepEqual(filesMatching(/\bwikiKeyTest\(/), ['src/renderer/src/features/preferences/WikiKeySetting.tsx'])
+  const client = code('src/main/wikiClient.ts')
+  assert.equal(client.match(/\bfetch\(/g)?.length, 1, 'one request site, so none goes without the key check')
+  assert.match(client, /if \(use === null\) return null\s*nextRequestAt/, 'no key: nothing sent, nothing counted')
+  assert.match(client, /redirect: 'manual'/, 'the key never follows a redirect off api.php')
+  assert.doesNotMatch(code('src/main/wikiKey.ts'), /fetch\(|console\.|recordAppWikiCall/, 'the key store sends, logs and ledgers nothing')
+})
+
 test('THE APP INSTALLS THE IMAGE HANDLER WITHOUT A FETCHER', () => {
   const index = readFileSync('src/main/index.ts', 'utf8')
   const call = index.slice(index.indexOf('installImageCacheProtocol(protocol'), index.indexOf('installSpeechCacheProtocol('))
@@ -268,6 +287,11 @@ test('ONLY THE DROP-NUMBERS SERVICE ASKS action=eqldrops, it is off by default, 
   // One request per second (agent/WIKI.md), for every read client together (wikiClient.ts's shared turn).
   assert.match(code('src/main/wikiClient.ts'), /WIKI_REQUEST_GAP_MS = 1000\b/, 'one request per second (agent/WIKI.md)')
   assert.doesNotMatch(code('src/main/wikiClient.ts'), /function createWikiClient\([^)]*spacing/, 'no client brings its own, faster spacing')
-  assert.match(code('src/main/wikiDrops.ts'), /if \(!deps\.isOn\(\)\) return \{ state: 'off' \}/, 'the read returns before anything else while the switch is off')
+  assert.match(code('src/main/wikiDrops.ts'), /if \(!deps\.isOn\(\)\) return \{ state: 'off'(, \.\.\.packFor\(asked, pageZone\))? \}/, 'the read returns before anything else while the switch is off')
+  // Off, the data pack's committed copy answers (2026-12-22): local, so it may call nothing that asks the wiki.
+  const packFor = /function packFor\([\s\S]*?\n {2}\}/.exec(code('src/main/wikiDrops.ts'))?.[0] ?? ''
+  assert.match(packFor, /deps\.pack\(/)
+  assert.doesNotMatch(packFor, /fetchDrops|\bone\(/, "the pack's copy asks nothing")
+  assert.doesNotMatch(code('src/main/observedDrops.ts'), /fetch|wikiClient|net\.|https?:/, 'the pack copy reads the committed file only')
   assert.match(code('src/main/storeWikiDrops.ts'), /settingsStore\.get\('wikiDropsOn'\) === true/, 'off unless the player turned it on')
 })

@@ -383,3 +383,13 @@ fn a_known_item_handed_over_then_foraged_keeps_its_forage_proof() {
         "the proof keeps up with later mentions"
     );
 }
+
+#[test]
+fn a_sales_money_in_a_parcel_is_no_item() {
+    let mut m = module();
+    let parcel = |item: &str| json!({ "kind": "itemReceived", "item": item, "npc": "Auction House", "via": "parcel" });
+    feed(&mut m, 1, parcel("platinum"));
+    feed(&mut m, 2, parcel("Platinum Testing Bar"));
+    assert_eq!(item_row(&m, "platinum"), Value::Null);
+    assert_ne!(item_row(&m, "Platinum Testing Bar"), Value::Null);
+}

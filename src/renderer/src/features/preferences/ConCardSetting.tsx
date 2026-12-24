@@ -63,7 +63,8 @@ const readConCardConfig = (): Promise<OverlayConfig> => window.eq.getConCardConf
 const conCardFromConfig = (open: boolean, cfg: OverlayConfig): CardState => ({
   open,
   locked: cfg.locked,
-  cfg: cfg.conCard ?? DEFAULT_CON_CARD_CONFIG
+  cfg: cfg.conCard ?? DEFAULT_CON_CARD_CONFIG,
+  ...(cfg.grow === 'up' ? { grow: 'up' as const } : {})
 })
 
 function useConCardState(): [CardState, (patch: Partial<CardState>) => void] {
@@ -81,6 +82,10 @@ export function ConCardSetting(): JSX.Element {
     const cfg: ConCardOverlayConfig = { ...state.cfg, autoHideMs }
     update({ cfg })
     void window.eq.setConCardConfig({ conCard: cfg })
+  }
+  const setGrow = (grow: 'up' | 'down'): void => {
+    update(grow === 'up' ? { grow } : { grow: undefined })
+    void window.eq.setConCardConfig({ grow })
   }
 
   return (
@@ -146,6 +151,23 @@ export function ConCardSetting(): JSX.Element {
               {hideLabel(sec)}
             </MenuItem>
           ))}
+        </Select>
+      </Stack>
+
+      {/* Item 8 (plan U9): a card parked at the bottom of the screen grows up, its bottom edge kept. */}
+      <Stack sx={{ minWidth: 200, maxWidth: 260 }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          A taller card grows
+        </Typography>
+        <Select
+          size="small"
+          disabled={!state.open}
+          data-testid="pref-con-card-grow"
+          value={state.grow === 'up' ? 'up' : 'down'}
+          onChange={(e) => setGrow(e.target.value === 'up' ? 'up' : 'down')}
+        >
+          <MenuItem value="down">down (top edge stays)</MenuItem>
+          <MenuItem value="up">up (bottom edge stays)</MenuItem>
         </Select>
       </Stack>
     </Stack>

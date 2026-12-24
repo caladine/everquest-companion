@@ -17,7 +17,7 @@ import { useColumnSort, type ColumnSortSpec } from '../../lib/useTableSort'
 import type { PlannerTarget } from '@shared/factionPlanner'
 import { TagChip } from '../../lib/TagChip'
 import { CellLink } from '../../lib/CellLink'
-import { HitList } from './FactionReceipt'
+import { HitList, ReportedChip } from './FactionReceipt'
 import { ShowAllButton } from '../../components/ShowAllButton'
 import { type WorkPanelLinks } from './FactionWorkPanel'
 import type { FactionWork } from './factionQuests'
@@ -97,6 +97,7 @@ function WayMarks({ way, faction }: { way: FactionWay; faction: string }): JSX.E
       <TagChip label={way.kind} variant="outlined" sx={{ mr: 0.75 }} color={way.kind === 'quest' ? 'primary' : 'default'} />
       {way.wikiPick !== undefined && <WikiPickChip line={way.wikiPick} />}
       {way.buy !== undefined && <BuyableChip buy={way.buy} />}
+      {way.reported !== undefined && <ReportedChip note={way.reported} before />}
       {way.logOnly === true && way.seen !== undefined && <LogSeenChip seen={way.seen} faction={faction} />}
     </>
   )

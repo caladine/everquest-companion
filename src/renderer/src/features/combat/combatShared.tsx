@@ -476,6 +476,9 @@ export function SkillBar({
   )
 }
 
+/** The panels' small-capitals caption: a card's title (`DashCard`) and a heading inside a card (`CaptionHeading`). */
+export const CAPTION_SX = { fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' } as const
+
 /**
  * Dashboard card chrome: dense uppercase caption on the left, a free-form status slot on
  * the right, body fills the rest. Matches the app's outlined-Paper card style.
@@ -541,11 +544,7 @@ export function DashCard({
         spacing={1}
         sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 0.75, flexShrink: 0 }}
       >
-        <Typography
-          variant="caption"
-          noWrap
-          sx={{ fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}
-        >
+        <Typography variant="caption" noWrap sx={CAPTION_SX}>
           {title}
         </Typography>
         {right}
@@ -563,6 +562,25 @@ export function DashCard({
         {children}
       </Box>
     </Paper>
+  )
+}
+
+/**
+ * A heading inside a card: the caption on the left and, hard right, a dimmed figure (Your defence, Fight tips, the
+ * Death recap). `mt` is the space above it (1 under another block); `rightTestId` marks the figure.
+ */
+export function CaptionHeading({ children, right, rightTestId, mt }: { children: ReactNode; right?: ReactNode; rightTestId?: string; mt?: number }): React.JSX.Element {
+  return (
+    <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 0.5, ...(mt === undefined ? {} : { mt }) }}>
+      <Typography variant="caption" noWrap sx={CAPTION_SX}>
+        {children}
+      </Typography>
+      {right !== undefined && (
+        <Typography variant="caption" data-testid={rightTestId} noWrap sx={{ color: 'text.secondary', minWidth: 0 }}>
+          {right}
+        </Typography>
+      )}
+    </Stack>
   )
 }
 

@@ -57,9 +57,8 @@ export function useUpdateStatus(): UpdateStatus {
  * The version number is the thing a person is looking at when the question "…and what is
  * different about it?" occurs to them, so the answer is one click from here rather than only
  * from the teaser strip, which a user can dismiss forever in half a second. It is a link and not
- * a second copy of the panel: the notes have ONE home (Preferences → What's new), and this is a
- * rail switch to it — manual navigation inside Preferences, so nothing is parked and there is
- * nothing to come Back from.
+ * a second copy of the panel: it opens the What's new page (owner, 2026-12-23), by the sidebar
+ * row's own navigation, so nothing is parked and there is nothing to come Back from.
  */
 export function VersionSetting({
   version,

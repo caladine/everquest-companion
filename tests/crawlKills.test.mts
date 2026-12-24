@@ -8,9 +8,11 @@ import {
   CRAWL_RECOUNTED_NOTE,
   MEASURED_CRAWLS_THROUGH_MS,
   asCrawlKillsSnap,
+  crawlBest,
   crawlBreakdown,
   crawlBreakdownLines,
   crawlDuration,
+  crawlElapsed,
   crawlNeed,
   crawlNeedNote,
   crawlPlace,
@@ -167,4 +169,63 @@ test('Plane of Hate across launch: the live line and each past row read their ow
   )
   const live = { ...run(hate, 40, undefined, { startTs: dec9 + 3_600_000 }), inside: true }
   assert.equal(crawlStatus({ live, runs })?.text, 'Dungeon Crawl: 40 / 110 kills')
+})
+
+// Competitor plan W6 (owner, 2026-12-22): the crawl timer and a personal best per zone and tier. The run's
+// time is its zone line to the completion line: in dc-sebilis-guard-kills.log `You have entered New
+// Sebilis Expedition 4 (Refined).` at 20:19:22 and `You have completed the Dungeon Crawl and earned reward
+// loot!` at 20:26:36 (the first `... from Reward Chest` loot in the same second): 7:14, which `run()` uses.
+
+test('the best is the fastest finished run of the same zone line, with its kills', () => {
+  const slow = run(SEB, 38, 10_000_000, { startTs: 10_000_000 - 500_000 })
+  const fast = run(SEB, 37, 20_000_000)
+  const otherTier = run('New Sebilis Expedition', 40, 30_000_000, { startTs: 30_000_000 - 100_000 })
+  assert.deepEqual(crawlBest(SEB, [slow, fast, otherTier, run(SEB, 12)]), { ms: 434_000, kills: 37, doneTs: 20_000_000 })
+  assert.deepEqual(crawlBest(SEB, [slow, fast], 20_000_000), { ms: 500_000, kills: 38, doneTs: 10_000_000 }, 'a run is not its own best')
+  assert.equal(crawlBest('Kedge Keep', [slow, fast]), null)
+})
+
+test('a run still going shows its clock; done, gone or abandoned shows none', () => {
+  const start = 50_000_000
+  const going = { ...run(SEB, 23, undefined, { startTs: start, lastKillTs: start + 200_000 }), inside: true }
+  assert.equal(crawlElapsed(going, start + 252_000), 252_000)
+  const s = crawlStatus({ live: going, runs: [] }, start + 252_000)
+  assert.equal(s?.text, 'Dungeon Crawl: 23 / 37 kills, 4:12')
+  assert.equal(s?.elapsed, '4:12')
+  assert.equal(crawlStatus({ live: going, runs: [] })?.text, 'Dungeon Crawl: 23 / 37 kills', 'no clock given, no clock shown')
+  assert.equal(crawlElapsed({ ...going, inside: false }, start + 1), null, 'away from the instance')
+  assert.equal(crawlElapsed({ ...going, removedTs: start + 5 }, start + 10), null, 'removed from it')
+  assert.equal(crawlElapsed(going, start + 200_000 + 3_600_001), null, 'nothing in it for an hour')
+  assert.equal(crawlElapsed({ ...going, doneTs: start + 300_000 }, start + 400_000), null)
+})
+
+test('the status says the best before this run, and a new best when it beat it', () => {
+  const before = run(SEB, 38, 10_000_000, { startTs: 10_000_000 - 500_000 })
+  const going = { ...run(SEB, 10, undefined, { startTs: 30_000_000 }), inside: true }
+  assert.equal(crawlStatus({ live: going, runs: [before] })?.bestLine, 'Best 8:20 (38 kills)')
+  const done = run(SEB, 37, 20_000_000)
+  const beat = crawlStatus({ live: { ...done, inside: true }, runs: [before, done] })
+  assert.equal(beat?.newBest, true)
+  assert.equal(beat?.bestLine, 'New best: 7:14 (was 8:20 (38 kills))')
+  assert.equal(beat?.text, 'Dungeon Crawl done: 37 / 37 kills in 7:14, a new best')
+  const slower = run(SEB, 37, 40_000_000, { startTs: 40_000_000 - 600_000 })
+  const missed = crawlStatus({ live: { ...slower, inside: true }, runs: [before, done, slower] })
+  assert.equal(missed?.newBest, false)
+  assert.equal(missed?.bestLine, 'Best 7:14 (37 kills)')
+  const first = crawlStatus({ live: { ...done, inside: true }, runs: [done] })
+  assert.equal(first?.bestLine, 'First finish here: your best so far')
+  assert.equal(crawlStatus({ live: going, runs: [] })?.bestLine, null)
+})
+
+test('the runs table marks each zone and tier\'s best run', () => {
+  const rows = crawlRunRows([
+    run(SEB, 38, 10_000_000, { startTs: 10_000_000 - 500_000 }),
+    run(SEB, 37, 20_000_000),
+    run('Kedge Keep', 55, 30_000_000)
+  ])
+  assert.deepEqual(rows.map((r) => [r.zone, r.doneTs, r.best]), [
+    ['Kedge Keep', 30_000_000, true],
+    ['New Sebilis Expedition', 20_000_000, true],
+    ['New Sebilis Expedition', 10_000_000, false]
+  ])
 })

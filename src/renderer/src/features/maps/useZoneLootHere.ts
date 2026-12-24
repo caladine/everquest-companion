@@ -77,8 +77,9 @@ export function useZoneLoot(): ZoneLootHereState {
 /** A pack mob's key from a name as the catalog writes it: the overlay's fold (zoneLootBuild.ts), first of a slashed pair. */
 export const packMobKey = (name: string): string => supplyMobKey(name.split(' / ')[0])
 
-/** The zone's pack from main, asked once per zone (main keeps the last few); null while it is on the way. */
-function useZonePack(zone: string | null): ZoneLootPack | null {
+/** The zone's pack from main, asked once per zone (main keeps the last few); null while it is on the way. The
+ *  Overview's "Needed here" reads the zone's mobs and drops through it too. */
+export function useZonePack(zone: string | null): ZoneLootPack | null {
   const [pack, setPack] = useState<{ zone: string; pack: ZoneLootPack } | null>(null)
   // The era scope moves the pack's out-of-era marks (main/zoneLootPack.ts): ask again.
   const era = useMetVersion()

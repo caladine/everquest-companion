@@ -194,13 +194,21 @@ export function intersectArea(a: Rect, b: Rect): number {
  * afterwards would leave the position computed against a width that no longer exists.
  */
 export function clampInto(rect: Rect, area: Rect): Rect {
-  const width = Math.min(rect.width, area.width)
-  const height = Math.min(rect.height, area.height)
+  // WHOLE PIXELS INSIDE THE AREA (item 8, plan U9). At a fractional display scale an area can be a
+  // fraction wide in DIP (2560 px at 175% is 1462.857): the window keeps its own whole width unless
+  // it cannot fit, then takes the area's whole width rounded DOWN, and its edges sit at the area's
+  // inner whole pixels, so rounding never leaves a pixel off the edge or grows the window by one.
+  const left = Math.ceil(area.x)
+  const top = Math.ceil(area.y)
+  const right = Math.floor(area.x + area.width)
+  const bottom = Math.floor(area.y + area.height)
+  const width = Math.min(Math.round(rect.width), right - left)
+  const height = Math.min(Math.round(rect.height), bottom - top)
   return {
     width,
     height,
-    x: Math.round(Math.max(area.x, Math.min(rect.x, area.x + area.width - width))),
-    y: Math.round(Math.max(area.y, Math.min(rect.y, area.y + area.height - height)))
+    x: Math.max(left, Math.min(Math.round(rect.x), right - width)),
+    y: Math.max(top, Math.min(Math.round(rect.y), bottom - height))
   }
 }
 

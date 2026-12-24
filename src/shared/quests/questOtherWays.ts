@@ -13,7 +13,8 @@
 //   2. one already done: its item was had;
 //   3. one without a huge faction loss ("unless it has a huge faction hit"): `QUEST_HUGE_LOSS`, or any loss with a faction
 //      the quest or the plan needs a standing with; a faction the player marked don't care does not count;
-//   4. a kill or a loot before a run of steps; 5. the fewest steps still to do; 6. the one the page writes out.
+//   4. one whose step does not say its item may not drop ("if it drops", "not guaranteed": `UNSURE`);
+//   5. a kill or a loot before a run of steps; 6. the fewest steps still to do; 7. the one the page writes out.
 // Progress on a way not shown never switches to it: its control's hover says how far it is.
 
 import { factionSquash, graphNeeds, isIgnored, NO_IGNORED } from './questMarks'
@@ -266,12 +267,18 @@ function optionWords(w: Way): string {
 /** A kill or a loot and nothing before it. */
 const plain = (w: Way): boolean => w.own.length <= 1 && (w.n.kind === 'kill' || w.n.kind === 'item') && asksQuest(w.n) === undefined
 
+/** The step's own words say its item may not drop (owner 2026-12-22, Malkil on the Rogue Epic: Jagged Diamond Dagger and
+ *  Cazic Quill are "not guaranteed" drops, "and thus should be the alternative option to collecting the weapons"). */
+const UNSURE = /\bif (?:it|they|one) drops?\b|\bnot (?:a )?guaranteed\b|\bchance (?:to|of) drop/i
+const unsure = (w: Way): boolean => [w.n.text, w.n.note].some((t) => t !== undefined && UNSURE.test(t))
+
 /** The order the ways are tried in (the header). */
 function firstOf(ways: readonly Way[], ticks: Readonly<Partial<Record<string, boolean>>>): Way {
   const rank = (w: Way): number[] => [
     pickKeys(w.n).some((k) => ticks[k] === true) ? 0 : 1,
     finished(w.n) ? 0 : 1,
     w.loss?.huge === true ? 1 : 0,
+    unsure(w) ? 1 : 0,
     plain(w) ? 0 : 1,
     w.own.filter((n) => !finished(n)).length,
     w.main ? 0 : 1

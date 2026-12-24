@@ -271,7 +271,7 @@ export function encodeHoverTransition(key: string, inside: boolean): string {
 /**
  * The conversion that turns a watcher rectangle into a rectangle main can use, injected.
  *
- * In the app this is `screen.screenToDipRect` (Electron, Windows); in a test it is a fake, which
+ * In the app this is screenPixels.ts `physicalToDip` (Electron); in a test it is a fake, which
  * is the only reason it is a parameter at all — this file is the half that runs with no Electron
  * in sight, and the seam that uses it (presence.ts `applyRecord`) cannot be imported without one.
  */

@@ -1,4 +1,4 @@
-// wikiDrops.ts — the drop-database read behind the mob page's "Wiki: 12% of 340 reported drops"
+// wikiDrops.ts — the drop-database read behind the mob page's "wiki 12%" (a share of reported drops)
 // (owner, 2026-11-29: "sure we can consume that data, just as long as we don't lose value";
 // requirements/drop-db-submit.md, wiki-traffic.md). Electron-free: the IPC module (ipc/wikiDrops.ts)
 // hands it the cache file, the switch and a wiki client.
@@ -15,6 +15,10 @@
 //     429/5xx cooldown silences it. Two pages asking the same name share one request.
 //   - Every request is in this machine's `wiki-requests.jsonl` as `wiki drops` (wikiUsage.ts), and
 //     sends the fork's User-Agent.
+//   - No usable wiki key (wikiKey.ts, 2026-12-23): nothing is asked and no failure is booked, so the first
+//     read after a key is saved goes out at once.
+//   - While the switch is off, or no answer came, the data pack's committed copy answers (`deps.pack`,
+//     main/observedDrops.ts; 2026-12-22): local, no request.
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { dirname } from 'path'
@@ -25,8 +29,10 @@ import {
   WIKI_DROPS_MAX_NAMES,
   WIKI_DROPS_NAME_MAX,
   type WikiDropRow,
+  type WikiDropsPack,
   type WikiDropsReply
 } from '../shared/wikiDrops'
+import type { WikiReadMiss } from '../shared/wikiKey'
 
 /** How long an answer is shown without asking again. The wiki's own cache is 5 minutes; loot
  *  reports for one mob move slowly, and the wiki asked to be read lightly. */
@@ -48,6 +54,13 @@ export interface WikiDropsDeps {
   isOn: () => boolean
   /** The wiki's answer for one name (raw JSON), or null on a network error. */
   fetchDrops: (npc: string) => Promise<unknown>
+  /** Why the wiki cannot be asked now (no key, or a refused one), or null (wikiKey.ts). Asks nothing. */
+  readMiss?: () => Promise<WikiReadMiss | null>
+  /**
+   * The data pack's copy for the folded names and the page's zone (main/observedDrops.ts), answered while the switch
+   * is off or the wiki unreachable; null when the pack has nothing for them. Local: asks nothing.
+   */
+  pack?: (names: readonly string[], zone: string | undefined) => WikiDropsPack | null
   now?: () => number
 }
 
@@ -107,6 +120,8 @@ export function createWikiDrops(deps: WikiDropsDeps): WikiDrops {
     }
   }
 
+  const keyMiss = (): Promise<WikiReadMiss | null> => deps.readMiss?.() ?? Promise.resolve(null)
+
   /** One name's answer: fresh cache, else one request (shared by every caller), else stale cache. */
   function one(name: string): Promise<CacheEntry | null> {
     const hit = cache.get(name)
@@ -117,10 +132,11 @@ export function createWikiDrops(deps: WikiDropsDeps): WikiDrops {
     const run = deps
       .fetchDrops(name)
       .catch(() => null)
-      .then((json) => {
+      .then(async (json) => {
         const rows = parseWikiDrops(json)
         if (rows === null) {
-          failedAt.set(name, now())
+          // A key refused by this read is no failure of the name: a new key asks again at once.
+          if ((await keyMiss()) === null) failedAt.set(name, now())
           return hit ?? null
         }
         const entry = { at: now(), rows }
@@ -134,14 +150,19 @@ export function createWikiDrops(deps: WikiDropsDeps): WikiDrops {
     return run
   }
 
-  async function read(names: readonly unknown[], zone?: unknown): Promise<WikiDropsReply> {
-    if (!deps.isOn()) return { state: 'off' }
-    const pageZone = typeof zone === 'string' && zone.length <= WIKI_DROPS_NAME_MAX ? zone : undefined
-    const asked = wikiDropsNames(names)
-    if (asked.length === 0) return { state: 'ok', shares: wikiDropShares([]), fetchedAt: now() }
-    const answers = await Promise.all(asked.map(one))
-    const got = answers.filter((a): a is CacheEntry => a !== null)
-    if (got.length === 0) return { state: 'unavailable' }
+  /** The pack's copy, or nothing; a pack that cannot be read never breaks the page. */
+  function packFor(asked: readonly string[], pageZone: string | undefined): { pack?: WikiDropsPack } {
+    if (asked.length === 0 || deps.pack === undefined) return {}
+    try {
+      const pack = deps.pack(asked, pageZone)
+      return pack === null ? {} : { pack }
+    } catch {
+      return {}
+    }
+  }
+
+  /** The figures of the entries kept or read. */
+  function answerOf(got: readonly CacheEntry[], pageZone: string | undefined): WikiDropsReply {
     // The same entry can come back under both names (a page titled as the mob is named): keep one.
     const seen = new Set<string>()
     const rows: WikiDropRow[] = []
@@ -152,6 +173,30 @@ export function createWikiDrops(deps: WikiDropsDeps): WikiDrops {
       rows.push(r)
     }
     return { state: 'ok', shares: wikiDropShares(rows, pageZone), fetchedAt: Math.min(...got.map((a) => a.at)) }
+  }
+
+  /** The answer with no usable key, nothing asked: a day-fresh cache, else the pack's dated copy, else an older cache. */
+  function readKeyless(asked: readonly string[], pageZone: string | undefined, why: WikiReadMiss): WikiDropsReply {
+    const kept = asked.map((n) => cache.get(n)).filter((e): e is CacheEntry => e !== undefined)
+    const fresh = kept.filter((e) => now() - e.at < WIKI_DROPS_TTL_MS)
+    if (fresh.length > 0) return answerOf(fresh, pageZone)
+    const pack = packFor(asked, pageZone)
+    if (pack.pack === undefined && kept.length > 0) return answerOf(kept, pageZone)
+    return { state: 'unavailable', why, ...pack }
+  }
+
+  async function read(names: readonly unknown[], zone?: unknown): Promise<WikiDropsReply> {
+    const pageZone = typeof zone === 'string' && zone.length <= WIKI_DROPS_NAME_MAX ? zone : undefined
+    const asked = wikiDropsNames(names)
+    if (!deps.isOn()) return { state: 'off', ...packFor(asked, pageZone) }
+    if (asked.length === 0) return { state: 'ok', shares: wikiDropShares([]), fetchedAt: now() }
+    const miss = await keyMiss()
+    if (miss !== null) return readKeyless(asked, pageZone, miss)
+    const answers = await Promise.all(asked.map(one))
+    const got = answers.filter((a): a is CacheEntry => a !== null)
+    if (got.length > 0) return answerOf(got, pageZone)
+    const why = await keyMiss()
+    return { state: 'unavailable', ...(why === null ? {} : { why }), ...packFor(asked, pageZone) }
   }
 
   return { read }

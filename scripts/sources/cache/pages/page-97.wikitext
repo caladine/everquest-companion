@@ -637,7 +637,7 @@ The room is located at loc -12260, 4380, -277 within [[Timorous Deep]].
 
 Be careful when you enter here, as there is a dragon-like creature named '''[[Faydedar]]''' that is very often path in the area. He is on Ring of Scale faction and generally KOS to all, and /con's red to level 51 characters, so be very careful.
 
-Green(2019) - It was possible to bind at firepots for 4 days total.  It is not possible to bind in this zone on either server now.
+In EverQuest Legends, [[Bind Affinity]] works in the Timorous Deep firepot room, and [[Gate]] can return a character to that bind point (confirmed in-game December 21, 2026).
 
 The listing of the pots and where they take you is:
 

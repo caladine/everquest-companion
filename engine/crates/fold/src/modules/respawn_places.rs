@@ -65,6 +65,7 @@ impl RespawnModule {
         for k in &gone {
             self.history.remove(k);
         }
+        self.crawl.closed(base, keep);
         if !gone.is_empty() {
             self.rev += 1;
         }
@@ -119,8 +120,8 @@ impl RespawnModule {
 
     /// The mob's shortest gap, when its gaps agree on it and none is shorter: one mob of that name.
     fn shortest_respawn(&self, h: &MobHistory) -> Option<i64> {
-        let agreed = self.agreed_gap(h, 0)?;
-        let shortest = self.pooled_gaps(h).0?;
+        let agreed = self.agreed_gap(h, 0, 0)?;
+        let shortest = self.pooled_gaps(h, 0).0?;
         (shortest >= PROOF_LEAST_MS && agreed - shortest <= PROOF_MARGIN_MS).then_some(shortest)
     }
 
@@ -184,8 +185,14 @@ impl RespawnModule {
     /// the count is the larger of the two, never their sum (owner, 2026-11-07: the Nektropos
     /// Castle nameds respawned in 21-24 minutes in the Nov 5 instance; two days on, in a fresh
     /// instance, each clock ran from the open world's hour-long gap alone, "your kills (1 gap)").
-    pub(super) fn pooled_gaps(&self, h: &MobHistory) -> (Option<i64>, i64) {
+    ///
+    /// After a "Start over" (`since` above 0) only the learned store counts: it alone knows when each
+    /// gap ended, and every gap the history holds was recorded there too.
+    pub(super) fn pooled_gaps(&self, h: &MobHistory, since: i64) -> (Option<i64>, i64) {
         let base = zone_base(&h.zone);
+        if since > 0 {
+            return self.learned.pooled(&h.key, |z| zone_base(z) == base, (0, since));
+        }
         let mut min = h.min_gap_ms;
         let mut samples = h.samples;
         for o in self.history.values() {
@@ -195,7 +202,8 @@ impl RespawnModule {
             samples += o.samples;
             min = least(min, o.min_gap_ms);
         }
-        let (learned_min, learned_count) = self.learned.pooled(&h.key, |z| zone_base(z) == base, 0);
+        let (learned_min, learned_count) =
+            self.learned.pooled(&h.key, |z| zone_base(z) == base, (0, 0));
         (least(min, learned_min), samples.max(learned_count))
     }
 
@@ -203,8 +211,16 @@ impl RespawnModule {
     /// name", owner 2026-11-09): the lowest gap of `floor` or more and how many there are, off the
     /// learned store (every gap) and the history's recent ones. A same-named spawn's short gap never
     /// numbers the clock; with no gap above the floor the ladder falls to the wiki, then to none.
-    pub(super) fn pooled_gaps_above(&self, h: &MobHistory, floor: i64) -> (Option<i64>, i64) {
+    pub(super) fn pooled_gaps_above(
+        &self,
+        h: &MobHistory,
+        floor: i64,
+        since: i64,
+    ) -> (Option<i64>, i64) {
         let base = zone_base(&h.zone);
+        if since > 0 {
+            return self.learned.pooled(&h.key, |z| zone_base(z) == base, (floor, since));
+        }
         let mut min: Option<i64> = None;
         let mut samples: i64 = 0;
         for o in self.history.values() {
@@ -216,14 +232,14 @@ impl RespawnModule {
             min = least(min, above.min());
         }
         let (learned_min, learned_count) =
-            self.learned.pooled(&h.key, |z| zone_base(z) == base, floor);
+            self.learned.pooled(&h.key, |z| zone_base(z) == base, (floor, 0));
         (least(min, learned_min), samples.max(learned_count))
     }
 
     /// The gap the mob's kills agree on across the zone's places (`respawn_learned.rs agreed`), off
     /// the learned store alone: every gap the history learns is recorded there.
-    pub(super) fn agreed_gap(&self, h: &MobHistory, floor: i64) -> Option<i64> {
+    pub(super) fn agreed_gap(&self, h: &MobHistory, floor: i64, since: i64) -> Option<i64> {
         let base = zone_base(&h.zone);
-        self.learned.agreed(&h.key, |z| zone_base(z) == base, floor)
+        self.learned.agreed(&h.key, |z| zone_base(z) == base, (floor, since))
     }
 }

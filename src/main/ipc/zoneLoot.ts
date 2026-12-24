@@ -6,7 +6,7 @@
 import { ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc'
 import { sourceItemKey } from '../../shared/itemSources'
-import { addWish, hasWish, removeWish, type WishList } from '../../shared/planner/wishlist'
+import { addWish, hasWish, removeWish, wishKeysOf } from '../../shared/planner/wishlist'
 import { itemDb } from '../itemLookup'
 import { itemBaseName } from '../../shared/itemStats'
 import { wornKey } from '../itemsDb'
@@ -17,16 +17,6 @@ import { zoneLootPack } from '../zoneLootPack'
 import { savedDir } from '../gapsCharacters'
 import { savedRareCons } from '../rareSpawnCons'
 import { withRareSpawns } from '../../shared/zoneLootRare'
-
-/** Every key a wished item answers to: its own key and its name's, so a drop finds it either way. */
-export function wishKeysOf(list: WishList): string[] {
-  const out = new Set<string>()
-  for (const e of list.entries) {
-    out.add(e.itemKey)
-    out.add(sourceItemKey(e.name))
-  }
-  return [...out]
-}
 
 /** Tell the windows that did not make the change: the main window's list and the overlay's hearts. */
 export function announceWishlistChanged(): void {

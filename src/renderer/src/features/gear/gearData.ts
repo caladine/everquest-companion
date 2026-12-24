@@ -23,6 +23,7 @@ import type { ClassAbbr } from '@shared/classCombo'
 import type { ItemUpgradeState } from '@shared/itemUpgrade'
 import { GEAR_INDEX_VERSION, type GearBuildStats, type GearRow } from '@shared/planner/gear'
 import { skillModSearchText } from '@shared/planner/skillMod'
+import { gearRatio } from '@shared/planner/gearScale'
 import type { OffHand } from '@shared/planner/meleeModel'
 import { useCurrentClasses } from '../profiles/ClassComboData'
 import { type Kept, kept } from '../../lib/kept'
@@ -51,6 +52,7 @@ import { legacyBrowseClassPins, readClassPin, readClassPins, sanitizeUpgrade, wi
 import { useRemembered } from './useAreaMemory'
 import type { ZoneShort } from '@shared/maps'
 import { gearZoneOptions } from './gearZones'
+import type { DonorChoice } from './donorPick'
 
 /**
  * The index row as the TABLE reads it: the drop trio's four arrays REQUIRED rather than optional
@@ -180,6 +182,41 @@ export function useGearIndex(): GearIndexState {
   }, [])
 
   return state
+}
+
+/** The stats an exaltation's bulk counts (donorPick.ts `DonorChoice.bulk`): what a donor adds that is not DMG. */
+const BULK_KEYS = ['HP', 'MP', 'END', 'AC', 'STR', 'STA', 'AGI', 'DEX', 'WIS', 'INT', 'CHA'] as const
+
+/** A row as a donor: its classes and slots, DMG/delay for a weapon, and its stated positives' bulk. */
+function donorChoice(r: GearRow, era: EraGates): DonorChoice {
+  // The weapon ratio is the planner's (`gearRatio`, itemStats `damageRatio`), never a second reading of it.
+  const ratio = gearRatio(r.stats) ?? 0
+  const bulk = BULK_KEYS.reduce((sum, k) => sum + Math.max(0, r.stats[k] ?? 0), 0)
+  return {
+    name: r.name,
+    classes: r.classes,
+    slots: r.slots,
+    row: r,
+    ...(ratio > 0 ? { ratio } : {}),
+    ...(bulk > 0 ? { bulk } : {}),
+    ...(era.eraHidden(r) ? { notOut: true } : {}),
+    ...(era.eraUnconfirmed(r) ? { unconfirmed: true } : {})
+  }
+}
+
+/**
+ * The items an Amplification's donor can be picked from (itemUpgrade.ts "THE DONOR"; the upgrade slider's donor box,
+ * ranked and grouped by donorPick.ts): every item the gear index knows that can be leveled up, sorted, each once (its
+ * first row), and whether it is in the game yet (the lists' era verdict and the recommenders').
+ */
+export function useDonors(): readonly DonorChoice[] {
+  const { rows } = useGearIndex()
+  const era = useEraHidden()
+  return useMemo(() => {
+    const byName = new Map<string, DonorChoice>()
+    for (const r of rows) if (r.notUpgradeable !== true && !byName.has(r.name)) byName.set(r.name, donorChoice(r, era))
+    return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name))
+  }, [rows, era])
 }
 
 /** The era verdict as the pure filter model wants it — a stable identity, so the memo can key on it.

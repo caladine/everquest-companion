@@ -27,7 +27,7 @@ use crate::combat::encounter::{TimelineRaw, ACTIVE_MS};
 use crate::combat::healing::{HealInput, HealSourceKind, SELF_ROW_ID};
 use crate::combat::lifecycle::encounter_for;
 use crate::combat::petclaim::bind_owner_named_pet;
-use crate::combat::procdetect::base_lane_name;
+use crate::combat::procdetect::{base_lane_name, SpellOrigin};
 use crate::combat::state::EngineState;
 use crate::combat::world::Resolved;
 use eqlog::names::{id_key_ref, is_summoned_pet_name};
@@ -182,6 +182,10 @@ fn out_source(st: &mut EngineState, attacker: &str, kind: OutKind, ts: i64) -> S
         OutKind::Member => other_source(st, attacker, &id_key_ref(attacker), true),
         OutKind::Pet => {
             st.world.note_pet_acted(attacker, ts);
+            // Two live pets of this name: the line is one of theirs, not yours (`pettwin.rs`).
+            if let Some(twin) = st.pet_twins.source(&id_key_ref(attacker)) {
+                return twin;
+            }
             let inst = match st.world.pet_instance(attacker) {
                 Some(i) => i,
                 None => st.resolve(attacker, ts, true),
@@ -672,6 +676,8 @@ pub struct HealLine<'a> {
     pub raw_amount: Option<i64>,
     pub spell: Option<&'a str>,
     pub crit: bool,
+    /// Cast, proc or click, judged once per line before routing (`healorigin.rs`).
+    pub origin: SpellOrigin,
 }
 
 impl<'a> HealLine<'a> {
@@ -681,6 +687,7 @@ impl<'a> HealLine<'a> {
             raw_amount: self.raw_amount,
             spell: self.spell,
             crit: self.crit,
+            origin: self.origin,
         }
     }
 }
@@ -743,7 +750,8 @@ fn outgoing_heal_row(
     if hk == SELF_ROW_ID {
         return Some((SELF_ROW_ID.to_string(), HealSourceKind::You));
     }
-    let bound_pet = st.pet_names.contains(hk) && !st.charm.is_provisional(hk);
+    let bound_pet =
+        st.pet_names.contains(hk) && !st.charm.is_provisional(hk) && !st.pet_twins.is_twinned(hk);
     let mates_pet = st
         .ally
         .creditable(t_key)
@@ -1481,6 +1489,7 @@ mod tests {
                 raw_amount: None,
                 spell: None,
                 crit: false,
+                origin: SpellOrigin::Cast,
             },
         );
         let enc = st.current.as_ref().expect("open");
@@ -1500,6 +1509,7 @@ mod tests {
                 raw_amount: None,
                 spell: None,
                 crit: false,
+                origin: SpellOrigin::Cast,
             },
         );
         assert_eq!(

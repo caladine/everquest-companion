@@ -326,7 +326,7 @@ export interface BuffTimerRow {
  * now answers these rows before the exception is consulted.
  *
  * THE EXCEPTION STAYS, and deleting it would be the mistake. It is derived from the landing
- * sentences and audited every run (`tests/calmLineTimers.test.mts`), it is the guard that caught the
+ * sentences and audited every run (tests/ccEndingAlerts.test.mts), it is the guard that caught the
  * first cut of JOS-213 sending a real `Valor` and a real `Resist Disease` here, and it is still the
  * right answer for a calm-line spell the polarity ruling has no row for. What changed is that it is
  * no longer carrying the routing alone.

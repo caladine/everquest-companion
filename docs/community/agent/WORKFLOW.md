@@ -33,7 +33,8 @@ disagree, RULES.md wins; fix this file.
   `NODE_OPTIONS=--max-old-space-size=8192`, as the release workflow does; once
   `node_modules/.cache/eslint/` exists, plain `npm run lint` takes seconds.
 - **Node 24 only.** Under Node 22, tsx loads the ESM graph twice: `installSpellDb` writes one copy
-  of `src/main/log/rulesets.ts` while the parser reads the other, giving ~252 false failures in
+  of the spell DB module (today `src/main/data/spellDb.ts`; measured on its predecessor
+  `src/main/log/rulesets.ts`, deleted 2026-08-25) while the parser reads the other, giving ~252 false failures in
   every spell-DB test. CI pins `node-version: 24`. Never "fix" those tests. With nvm-windows,
   `nvm use` does not carry into a tool call: put the v24 directory first on `PATH` or call its
   `node.exe` directly. Run `node --version` before a test run: where Node 24 is on `PATH`, use plain
@@ -196,6 +197,16 @@ disagree, RULES.md wins; fix this file.
   `node_modules`; the dev app and every other worktree broke until `npm ci` in the main clone). First
   PowerShell `(Get-Item <wt>\node_modules).Delete()` (deletes the link only), then
   `git worktree remove <wt>`. Never `--force` with the junction still in place.
+  Plain `git worktree remove` (no `--force`) empties it too (2026-12-22): it deletes ignored files,
+  and it went through a junction that `cmd /c rmdir .claude/worktrees/x/node_modules` had NOT
+  removed: cmd reads `/worktrees` as a switch ("Invalid switch") and the loop went on. Unlink with
+  `(Get-Item <wt>\node_modules).Delete()`, then check `Test-Path <wt>\node_modules` is false, and stop
+  if it is not.
+  On Windows (2026-12-22): `git worktree remove` fails with "Permission denied" while the session's
+  own working directory, or any open shell or process, is inside the worktree; `cd` to the main
+  clone first. The full order: unlink every junction (`node_modules` and any cache junction, such
+  as `engine/target`), `git worktree remove <wt>`, `git worktree prune`, then delete the empty
+  folder Windows sometimes leaves behind, then `git branch -d <name>` (RULES.md rule 18).
 - **A dependency change needs its own `node_modules`, and that one still leaks** (2026-11-27, MUI 7
   to 9). A worktree under `.claude/worktrees/` sits inside the main clone, so any module missing
   from the worktree's own install is resolved from the main clone's `node_modules` one level up, by
@@ -209,11 +220,23 @@ disagree, RULES.md wins; fix this file.
   uncommitted drafts into your commit (2026-10-20: a screenshot-to-wiki plan went out under a
   requirements commit). `git add <path>` each file you changed, and read `git status` before
   committing.
-- **No `Co-Authored-By` or AI-attribution line in any commit**: subject and body only. AGENTS.md's
-  old co-author line was the original repo's rule, not the fork's. On the owner's
-  machine a user-level Claude Code hook rejects such a commit; that hook is not in the repo, so on
-  any other machine this line is the only guard (Claude Code: `includeCoAuthoredBy: false` in the
-  user settings stops the default trailer).
+- **No `Co-Authored-By` or AI-attribution line in any commit or PR**: subject and body only.
+  AGENTS.md's old co-author line was the original repo's rule, not the fork's. Helper briefs never
+  ask for a trailer (2026-12-22: until that day no guard existed, and 8 commits with the trailer
+  were pushed; pushed history cannot be rewritten, see Pushing). Since 2026-12-22 the owner's
+  user-level `~/.claude/settings.json` holds the two guards below; they are not in the repo, so set
+  them up on every new machine, and where they are missing this line is the only guard:
+  ```json
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
+  "hooks": { "PreToolUse": [ { "matcher": "Bash|PowerShell", "hooks": [ {
+    "type": "command", "shell": "bash", "timeout": 10,
+    "statusMessage": "Checking commit for attribution lines",
+    "command": "input=$(cat); if printf '%s' \"$input\" | grep -qiE 'git[^\"]*commit' && printf '%s' \"$input\" | grep -qiE 'co-authored-by:|generated with \\[?claude code'; then echo 'Blocked: this commit message has a Co-Authored-By or AI-attribution line. Remove it and commit again.' >&2; exit 2; fi; exit 0"
+  } ] } ] }
+  ```
+  `attribution` stops Claude Code adding the trailer (it replaces the older `includeCoAuthoredBy`);
+  the hook refuses any Bash or PowerShell call that commits with such a line (exit 2 blocks the
+  call and shows the message to the agent).
 - **Conflicts are resolved on the work branch, never in the main clone.** A merge into the main
   clone that stops on a conflict leaves conflict markers under `src/`, the dev app's `--watch`
   rebuilds them, and the app crashes on the owner (2026-10-11). When `main_community` has moved
@@ -607,7 +630,12 @@ disagree, RULES.md wins; fix this file.
 
 - Push to `origin` only. Finished, gated work is pushed once it is merged into `main_community`
   and the owner has tested it in the app; then push `main_community` without asking. Before the
-  owner has tested, do not push. Work branches are deleted after the merge, not pushed.
+  owner has tested, do not push. Work branches are deleted after the merge, not pushed (an
+  outside PR's `pr-<N>-review` branch is the exception, RULES.md rule 4).
+- **`main_community` cannot be force-pushed** (2026-12-22: a GitHub repository rule declined one,
+  "push declined due to repository rule violations"). Pushed history is permanent: read
+  `git log origin/main_community..main_community` (subjects, bodies, no attribution trailers, no
+  stray files) before every push. A mistake already pushed is fixed by a new commit.
 - Retired branches are never pushed again; the pull requests opened from them on the original
   repo are left as they are (RULES.md rule 9).
 
@@ -628,6 +656,13 @@ through a version that requires a reread"). A version change alone no longer re-
 - The extras' and learned-respawn retries are throttled per epoch too (`extrasTriedEpoch`, `learnedTriedEpoch`).
 
 ## Owner rulings that shape work
+
+- **The product goal and the interface rule bind every plan** (owner, 2026-12-22; RULES.md rules 22
+  and 23): accurate first, nothing that slows the app, easy by default with detail on request, and
+  new work added onto existing screens without moving, renaming, removing or restyling what players
+  use. A brand-new feature may get its own screen; a redesign needs the owner's word, lands in one
+  pass and goes in What's new; an agent that finds a page poorly designed proposes the change to the
+  owner instead of restyling it on the side.
 
 - **Kunark is the era; no date flags** (owner, 2026-12-08, after launch: "no more feature flag around today's
   date", "we are in kunark, everything kunark is now in era"). Kunark behavior is unconditional: no code
@@ -699,6 +734,13 @@ through a version that requires a reread"). A version change alone no longer re-
   action an outlined button, a lone on/off filter a `Switch`, a row of flags or presets chips (BRANCH_NOTES, "One look").
   A rule that takes rows off a list = a visible control with its value + "N hidden: <reason> · Show"
   (`HiddenByFiltersNote`) + Clear filters resets it (owner 2026-12-15; AGENTS.md "UI conventions", "NOTHING IS HIDDEN").
+  The same goes for logic, not only looks (owner, 2026-12-22: "we should be doing that with all code
+  right? Resuse common classes and logic?"; RULES.md rule 21): game rules live once, and a feature
+  calls them. Exaltation and socket rules live in `shared/planner/rules.ts` (`slotFits`,
+  `socketedClasses`, `socketUsableBy`, `narrowedSlots`, `procSeatSwings`; BRANCH_NOTES "Exaltations
+  and sockets"). Why: on 2026-12-22 a helper gave amplification donors their own class narrowing
+  beside `socketedClasses` and never applied `slotFits`. How it is enforced: Keeping the chat free,
+  "Every helper brief".
 
 - **Words never break mid-word** (owner, 2026-12-12, after Best in slot's Next best names broke letter by letter in a
   narrow card: "we need to make sure this type of thing NEVER happens again!"). Names and words wrap at spaces. A text
@@ -750,8 +792,8 @@ through a version that requires a reread"). A version change alone no longer re-
 - **No feedback or usage analytics** (owner, 2026-11-20: "Remove all code associated with feedback
   and usage analytics"). Players report through this repo's GitHub issues (`shared/issueLink.ts`).
   A new view or overlay has no reporting list to join. `src/main/telemetry/` (`durableWrite`, the
-  error budget's fingerprint) and `src/main/feedback/slice.ts` keep their old paths and are local
-  helpers. The `telemetry` key stays in the store shape so old settings files load.
+  error budget's fingerprint) keeps its old path and is a local helper (`src/main/feedback/` is
+  gone since 2026-12-05, when main stopped reading the log). The `telemetry` key stays in the store shape so old settings files load.
 
 - **The fork has taken over the project** (owner, 2026-09-28). A decision that used to wait on the
   creator (a new tab, a new data file, a departure from AGENTS.md design) is the owner's alone; do
@@ -889,6 +931,9 @@ Replies and questions:
   - Ask only what needs the owner; decide the rest and say so in one line. Before putting an item
     on the list, ask whether it is provably wrong: then it is a fix (Owner rulings, "Real bugs get
     fixed").
+- **Plain words, answer first** (owner, 2026-12-22: "you explained it overly complex"). The answer
+  in one or two lines first, in the words a player would use: no internal jargon (branch names,
+  function names, W/Q codes without their meaning, "lanes", "seams"). Detail only if asked.
 - **Answer the question asked** (owner, 2026-10-26). A question ("would it be easier if ...?",
   "does X do Y?") gets its answer first and plainly (yes/no, the facts, the trade-offs), then at most
   one line offering a next step. Not a plan, not a pick-one prompt, unless one was asked for.
@@ -946,6 +991,26 @@ Keeping the chat free:
   the coordinator only runs the fast-forward, push and cleanup. Never chain long gate runs in the
   main chat. Review a helper's result before merging it (2026-11-19: a first cut let one term drown
   the owner's six ranking factors).
+- **Every helper brief** carries these lines (each rule's home is linked; the brief quotes, it
+  does not restate):
+  - Reuse (RULES.md rule 21, quoted): "Before writing a component, hook, helper or module, find
+    the one the repo already has and use it or extend it." Search for the existing rule or
+    component first (game rules: Owner rulings, "Reuse, one look"; exaltations and sockets:
+    `shared/planner/rules.ts`). The final report ends with a **"Reused / extended"** list: what
+    existing code was used or extended, and for anything new, why nothing existing fitted. The
+    coordinator reads that list when reviewing the report. No merge-time duplicate check is added
+    (Gate, "No checks added at merge time"); a whole-code duplicate look belongs to a periodic
+    hunt (Bug hunts that worked; `audits/2026-11-27-bug-hunt-and-duplicates.md`).
+  - Add onto existing screens; never move, rename, remove or restyle what players use without the
+    owner's word (RULES.md rule 23).
+  - Gate: focused test files only, one typecheck and one lint at the end, no `git stash` (Gate,
+    "Make all the changes, then gate once").
+  - "Fix proven bugs; list only owner decisions" (Owner rulings, "Real bugs get fixed").
+  - Wiki facts: "read the cache", never a web fetch (Agent tooling traps).
+  - "Never launch anything that can open a window or dialog"; no `cmd start` (Agent tooling traps).
+  - One character per server, no "include alts" (Owner rulings). A log path names the archive
+    folder too (MEASURED.md, "Reading a player's history").
+  - No `Co-Authored-By` or attribution line in commits (Branch work).
 - **Delegate to keep the coordinator's context small** (owner, 2026-12-08, after a day-long session
   filled its context mid-play). Investigation, log greps, diff reviews, wiki lookups and wikitext
   drafts go to subagents; keep only their conclusions. A recurring job is a FRESH small agent per
@@ -974,7 +1039,10 @@ New screens:
 
 Wiki text for the owner: WIKI.md, "Handing wikitext to the owner".
 
-## Release notes (the `Test build 0.1.0-test.N:` commit body)
+## Release notes (the `Community build 0.1.N:` commit body)
+
+Since 0.1.55 the subject is `Community build 0.1.N: <one line>` (`Test build 0.1.0-test.N:` before);
+`release-bump.sh` writes it (community-release skill, steps 1.4 and 1.5).
 
 - Only what changed since the previous version, then known issues. The cumulative "what this
   build adds" list lives once, on the test.20 release; `publish-release.sh` links to it and refuses

@@ -450,6 +450,13 @@ export interface RespawnWatchPref {
    * lowest above it. Absent means off; an unwatch drops it with the watch.
    */
   sharedName?: true
+  /**
+   * "Start over" (2026-12-22, user asks theme 2: remove a mob, reset a learned time): the instant,
+   * ms, the player forgot this mob's kills at. Clocks from deaths before it, and the gaps those deaths
+   * ended, no longer count (`respawn.rs`, `logArchive/mergeRespawn.ts`). Absent: every kill counts; an
+   * unwatch drops it with the watch.
+   */
+  since?: number
 }
 
 /** The floor a shared-name watch applies (`respawn.rs SHARED_NAME_FLOOR_MS`): ten minutes. */
@@ -551,6 +558,7 @@ function normalizeWatch(raw: unknown): RespawnWatchPref | null {
   const sec = normalizeCustomSec(w.customSec)
   if (sec !== undefined) out.customSec = sec
   if (w.sharedName === true) out.sharedName = true
+  if (typeof w.since === 'number' && Number.isFinite(w.since) && w.since > 0) out.since = Math.round(w.since)
   return out
 }
 
@@ -753,6 +761,8 @@ export interface RespawnLearned {
   display: string
   zone: string
   gapsMs: number[]
+  /** The death that ended each gap, in `gapsMs`'s order (0: kept before ends were); absent before 2026-12-22. */
+  endsMs?: number[]
   /** The wiki page's own `|respawn_time`, verbatim, as the rows carry it; absent when it states none. */
   wikiText?: string
   /** That text in ms, when it is a duration. */

@@ -87,6 +87,9 @@ const OK: SocketCompatibility = { ok: true }
  * race-restricted exaltation donors. The check then belongs right here beside the class half, in
  * `slotFits`' shape - `donor ∩ host`, with `ALL` as the universal set - and `PlannerDonor` grows a
  * `races` field to carry it. Re-run the census before writing a line of it.
+ *
+ * THE AMPLIFICATION'S DONOR IS THE EXCEPTION (2026-12-23): it needs no effect, so its donors are every weapon and every
+ * piece of armor, and there the 20 wearable `NONE` pages do turn up (`racesClash`, below).
  */
 export function socketCompatibility(
   donor: PlannerDonor,
@@ -99,6 +102,17 @@ export function socketCompatibility(
   if (planClasses.length === 0) return OK
   if (!donor.classes.some((c) => planClasses.includes(c))) return { ok: false, reason: 'class' }
   return OK
+}
+
+/**
+ * Do two items' race lists rule each other out? The game wants class, race and slot to match (NinjaWizard on the wiki's
+ * Discord, 2026-12-23, relayed by the owner). Only what the pages state plainly counts: `NONE` fits nobody (Coldain
+ * Crossbow), and two lists of races with none in common do not meet. No list, `ALL`, and any `EXCEPT` veto nothing.
+ */
+export function racesClash(a: readonly string[], b: readonly string[]): boolean {
+  if (a.includes('NONE') || b.includes('NONE')) return true
+  const open = (races: readonly string[]): boolean => races.length === 0 || races.includes('ALL') || races.includes('EXCEPT')
+  return !open(a) && !open(b) && !a.some((r) => b.includes(r))
 }
 
 /**

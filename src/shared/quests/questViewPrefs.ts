@@ -18,9 +18,9 @@ export const QUEST_VIEW_PREFS_KEY = 'eq.quests.viewPrefs'
  *  and "The page says" (owner, 2026-12-03: "so much here it's hard to focus on what i need to do"), and a
  *  gated step's "How to raise" (owner, 2026-12-04: "maybe a drop down ... but again, we don't want to overwhelm
  *  them"), and the Plan page's epic keep list (2026-12-04). */
-export type QuestFactPanel = 'factions' | 'zones' | 'npcs' | 'planOrder' | 'planFactions' | 'stepBefore' | 'stepPage' | 'stepRaise' | 'planEpics'
+export type QuestFactPanel = 'factions' | 'zones' | 'npcs' | 'planOrder' | 'planFactions' | 'stepBefore' | 'stepPage' | 'stepRaise' | 'planEpics' | 'planBring'
 
-const PANELS: readonly QuestFactPanel[] = ['factions', 'zones', 'npcs', 'planOrder', 'planFactions', 'stepBefore', 'stepPage', 'stepRaise', 'planEpics']
+const PANELS: readonly QuestFactPanel[] = ['factions', 'zones', 'npcs', 'planOrder', 'planFactions', 'stepBefore', 'stepPage', 'stepRaise', 'planEpics', 'planBring']
 
 /** The side panel's two layouts (shared/dockPanel.ts): the Wiki guide's, and every other target's (a step,
  *  an item, an NPC, a zone), so a guide read full width does not open the next step over the graph. */
@@ -57,7 +57,7 @@ export const DEFAULT_QUEST_VIEW_PREFS: QuestViewPrefs = {
   thisZone: false,
   expandEarlier: false,
   optionalSteps: false,
-  open: { factions: false, zones: false, npcs: false, planOrder: false, planFactions: false, stepBefore: false, stepPage: false, stepRaise: false, planEpics: false },
+  open: { factions: false, zones: false, npcs: false, planOrder: false, planFactions: false, stepBefore: false, stepPage: false, stepRaise: false, planEpics: false, planBring: false },
   epicKeep: DEFAULT_EPIC_KEEP_PREFS,
   dock: { guide: DOCK_DEFAULT, detail: DOCK_DEFAULT }
 }

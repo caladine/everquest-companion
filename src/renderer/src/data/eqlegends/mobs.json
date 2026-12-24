@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-21T22:21:28.419Z",
+  "scrapedAt": "2026-12-23T20:28:45.113Z",
   "source": "eqlwiki.com — Category:NPCs/Named Mobs/Merchants/Raid Encounters ∪ embeddedin Template:Namedmobpage/MerchantPage, filtered to pages opening a mob template + recentchanges delta (scripts/scrape-delta.mts)",
   "mobs": [
     {
@@ -1245,7 +1245,8 @@
       "image": "npc_a_blighted_cook.png",
       "commonDrops": [
         "Ruby"
-      ]
+      ],
+      "class": "Cleric"
     },
     {
       "page": "A blizzard dervish",
@@ -1771,7 +1772,7 @@
       "page": "A Boogeyman",
       "eraTag": "Classic",
       "name": "a boogeyman",
-      "level": "49-51",
+      "level": "48",
       "zones": [
         "Plane of Fear"
       ],
@@ -3596,7 +3597,7 @@
       "page": "A cave bat",
       "eraTag": "Classic",
       "name": "a giant cave bat",
-      "level": "15",
+      "level": "4 - 6",
       "zones": [
         "The Warrens"
       ],
@@ -8358,6 +8359,9 @@
       "page": "A Cracked Skeleton",
       "name": "a cracked skeleton",
       "level": "5",
+      "zones": [
+        "Befallen"
+      ],
       "drops": [
         "Ale",
         "Backpack",
@@ -8732,7 +8736,7 @@
     {
       "page": "A crypt guardian",
       "name": "a crypt guardian",
-      "level": "53",
+      "level": "57",
       "zones": [
         "Howling Stones"
       ],
@@ -9898,7 +9902,10 @@
         "-"
       ],
       "image": "npc_a_cursed_hand.png",
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "A Cyclops",
@@ -11367,7 +11374,8 @@
       "factionAmounts": [
         "-2"
       ],
-      "image": "npc_a_desecrated_clerk.png"
+      "image": "npc_a_desecrated_clerk.png",
+      "class": "Shadow Knight"
     },
     {
       "page": "A Desert Madman",
@@ -11446,7 +11454,8 @@
         "10"
       ],
       "image": "DizokAruspex.jpg",
-      "noImage": true
+      "noImage": true,
+      "class": "Wizard"
     },
     {
       "page": "A Di`Zok Captain",
@@ -12054,7 +12063,6 @@
         "1"
       ],
       "image": "npc_a_di`zok_partisan.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -13758,7 +13766,10 @@
       ],
       "image": "npc_a_drolvarg_guardian.png",
       "noImage": true,
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "A Drolvarg Pawbuster",
@@ -13982,7 +13993,10 @@
       ],
       "image": "npc_a_drolvarg_sentry.png",
       "noImage": true,
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "A Drolvarg Snarler",
@@ -14601,7 +14615,7 @@
       "page": "A faceless throatcutter",
       "eraTag": "Classic",
       "name": "A faceless throatcutter",
-      "level": "?",
+      "level": "50",
       "zones": [
         "Nektropos Castle"
       ],
@@ -14611,6 +14625,14 @@
           "ew": -285.05,
           "z": 17.6
         }
+      ],
+      "factions": [
+        "Host of Nektropos",
+        "The Everling Dynasty"
+      ],
+      "factionAmounts": [
+        "-2",
+        "20"
       ],
       "image": "npc_a_faceless_throatcutter.png",
       "commonDrops": [
@@ -17636,7 +17658,7 @@
       "page": "A frenzied gnawer",
       "eraTag": "Kunark",
       "name": "a frenzied gnawer",
-      "level": "37",
+      "level": "30",
       "zones": [
         "Kaesora"
       ],
@@ -18002,7 +18024,7 @@
       "page": "A Froglok Apprentice",
       "eraTag": "Classic",
       "name": "a froglok apprentice",
-      "level": "6 (there is some variation, had a yellow to my lvl 6)",
+      "level": "7 (there is some variation, had a yellow to my lvl 6)",
       "zones": [
         "Upper Guk"
       ],
@@ -18754,7 +18776,6 @@
         "-4"
       ],
       "image": "npc_a_froglok_idealist.png",
-      "noImage": true,
       "class": "Shaman"
     },
     {
@@ -19950,7 +19971,7 @@
     {
       "page": "A Froglok Ton Knight",
       "name": "a froglok ton knight",
-      "level": "23 - 25",
+      "level": "21 - 23",
       "zones": [
         "Upper Guk"
       ],
@@ -23526,7 +23547,7 @@
       "page": "A giant cave bat",
       "eraTag": "Velious",
       "name": "a giant cave bat",
-      "level": "14-16",
+      "level": "12",
       "zones": [
         "The Warrens"
       ],
@@ -23976,7 +23997,7 @@
       "page": "A Giant Sewer Rat",
       "eraTag": "Classic",
       "name": "a giant sewer rat",
-      "level": "5",
+      "level": "4",
       "zones": [
         "Qeynos Aqueducts"
       ],
@@ -24941,7 +24962,7 @@
     {
       "page": "A Gloomstalker Mermaid",
       "name": "a gloomstalker mermaid",
-      "level": "??-43",
+      "level": "44",
       "zones": [
         "Kedge Keep"
       ],
@@ -24987,7 +25008,7 @@
     {
       "page": "A Gloomwater Mermaid",
       "name": "a gloomwater mermaid",
-      "level": "38 ~ 45",
+      "level": "43 - 44",
       "zones": [
         "Kedge Keep"
       ],
@@ -25435,6 +25456,16 @@
       ],
       "drops": [
         "Stone Marker"
+      ],
+      "factions": [
+        "King Tearis Thex",
+        "League of Antonican Bards",
+        "Ring of Scale"
+      ],
+      "factionAmounts": [
+        "+",
+        "+",
+        "5"
       ],
       "image": "npc_a_glyphed_sentry.png",
       "noImage": true
@@ -27205,9 +27236,11 @@
       ],
       "outOfEra": true,
       "factions": [
+        "Goblins of Mountain Death",
         "Brood of Di`Zok"
       ],
       "factionAmounts": [
+        "-5",
         "10"
       ],
       "image": "a_goblin_blightcaller.png",
@@ -29075,6 +29108,9 @@
       "page": "A goblin scavenger",
       "name": "a goblin scavenger",
       "level": "?",
+      "zones": [
+        "Runnyeye Citadel"
+      ],
       "factions": [
         "Clan RunnyEye",
         "Guardians of the Vale",
@@ -30919,7 +30955,7 @@
       "page": "A Greater Guardian",
       "eraTag": "Kunark",
       "name": "a Greater Guardian",
-      "level": "55?",
+      "level": "58",
       "zones": [
         "Chardok"
       ],
@@ -37433,7 +37469,7 @@
       "page": "A Krag Chick",
       "eraTag": "Classic",
       "name": "a Krag Chick",
-      "level": "4",
+      "level": "5",
       "zones": [
         "Butcherblock Mountains"
       ],
@@ -38923,6 +38959,11 @@
       "zones": [
         "Veeshan's Peak"
       ],
+      "drops": [
+        "Spell: Malo",
+        "Spell: Mask of the Hunter",
+        "Spell: Savagery"
+      ],
       "outOfEra": true,
       "factions": [
         "Ring of Scale",
@@ -39129,7 +39170,7 @@
     {
       "page": "A Leering Gargoyle",
       "name": "a leering gargoyle",
-      "level": "34",
+      "level": "36",
       "zones": [
         "Mistmoore Castle"
       ],
@@ -40740,7 +40781,8 @@
       "factionAmounts": [
         "-2"
       ],
-      "image": "npc_a_lobotomized_courtier.png"
+      "image": "npc_a_lobotomized_courtier.png",
+      "class": "Enchanter"
     },
     {
       "page": "A lost gnome",
@@ -41936,7 +41978,8 @@
       "loc": [
         {
           "ns": -20,
-          "ew": 265
+          "ew": 265,
+          "z": -358
         }
       ],
       "factions": [
@@ -43358,7 +43401,8 @@
       "image": "npc_a_mutilated_attendant.png",
       "commonDrops": [
         "Ruby"
-      ]
+      ],
+      "class": "Rogue"
     },
     {
       "page": "A necro acolyte",
@@ -45755,7 +45799,7 @@
       "page": "A Piercer Swordfish",
       "eraTag": "Classic",
       "name": "a piercer swordfish",
-      "level": "35 ~ 37",
+      "level": "33",
       "zones": [
         "Kedge Keep"
       ],
@@ -45915,7 +45959,11 @@
       ],
       "image": "npc_a_pirate_ocean_of_of_tears.png",
       "noImage": true,
-      "class": "Rogue"
+      "class": "Rogue",
+      "categoryZones": [
+        "Ocean of Tears",
+        "Tomar's Terrorfields"
+      ]
     },
     {
       "page": "A Pirate",
@@ -47933,6 +47981,13 @@
       "drops": [
         "Dusty Tome"
       ],
+      "loc": [
+        {
+          "ns": 372,
+          "ew": -88,
+          "z": -213
+        }
+      ],
       "outOfEra": true,
       "image": "npc_a_ratman_guard.png",
       "relatedQuests": [
@@ -48154,7 +48209,8 @@
       "image": "npc_a_reanimated_castle_guard.png",
       "commonDrops": [
         "Ruby"
-      ]
+      ],
+      "class": "Shadow Knight"
     },
     {
       "page": "A Reanimated Champion",
@@ -48337,7 +48393,6 @@
         "1"
       ],
       "image": "npc_a_reanimated_Partisan.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -48359,7 +48414,8 @@
       "image": "npc_a_reanimated_scholar.png",
       "commonDrops": [
         "Ruby"
-      ]
+      ],
+      "class": "Necromancer"
     },
     {
       "page": "A reanimated servant",
@@ -48384,7 +48440,8 @@
       "image": "npc_a_reanimated_servant.png",
       "commonDrops": [
         "Ruby"
-      ]
+      ],
+      "class": "Shadow Knight"
     },
     {
       "page": "A rebel clockwork",
@@ -48427,12 +48484,15 @@
         }
       ],
       "factions": [
-        "Host of Nektropos"
+        "Host of Nektropos",
+        "The Everling Dynasty"
       ],
       "factionAmounts": [
-        "-2"
+        "-2",
+        "20"
       ],
-      "image": "npc_a_reconstructed_justiciar.png"
+      "image": "npc_a_reconstructed_justiciar.png",
+      "class": "Paladin"
     },
     {
       "page": "A reef shark",
@@ -49347,6 +49407,9 @@
       "image": "npc_a_royal_library_guard.png",
       "commonDrops": [
         "Classic Raid Tier Treasures"
+      ],
+      "raidZones": [
+        "Chardok"
       ]
     },
     {
@@ -51673,7 +51736,7 @@
     {
       "page": "A Sarnak Overseer",
       "name": "an Iksar Overseer",
-      "level": "55?",
+      "level": "54",
       "zones": [
         "Chardok"
       ],
@@ -52043,7 +52106,7 @@
       "page": "A sarnak slavedriver",
       "eraTag": "Kunark",
       "name": "a Sarnak Slavedriver",
-      "level": "51",
+      "level": "52",
       "zones": [
         "Chardok"
       ],
@@ -55534,7 +55597,8 @@
         "10"
       ],
       "image": "npc_a_shai`din_Conscript.png",
-      "noImage": true
+      "noImage": true,
+      "class": "Shadow Knight"
     },
     {
       "page": "A Shai`din Follower",
@@ -55582,7 +55646,8 @@
         "1"
       ],
       "image": "npc_a_shai`din_Hemlock.png",
-      "noImage": true
+      "noImage": true,
+      "class": "Necromancer"
     },
     {
       "page": "A Shai`din Jannisary",
@@ -55670,11 +55735,25 @@
         }
       ],
       "outOfEra": true,
+      "factions": [
+        "Brood of Di`Zok",
+        "Sarnak Collective",
+        "Goblins of Mountain Death"
+      ],
+      "factionAmounts": [
+        "-5",
+        "-5",
+        "5"
+      ],
       "image": "?",
       "commonDrops": [
         "Crystallized Sulfur"
       ],
-      "noImage": true
+      "noImage": true,
+      "class": "Necromancer",
+      "raidZones": [
+        "Chardok"
+      ]
     },
     {
       "page": "A Shai`din Soldier",
@@ -58705,7 +58784,7 @@
       "page": "A soothebrine seahorse",
       "eraTag": "Classic",
       "name": "a soothebrine seahorse",
-      "level": "41",
+      "level": "41 - 46",
       "zones": [
         "Kedge Keep"
       ],
@@ -58908,7 +58987,7 @@
       "page": "A Soul Harvester",
       "eraTag": "Classic",
       "name": "A Soul Harvester",
-      "level": "53 (Max, can be charmed by Boltran's Agacerie)",
+      "level": "54 (Max, can be charmed by Boltran's Agacerie)",
       "zones": [
         "Plane of Sky"
       ],
@@ -59540,7 +59619,7 @@
       "page": "A spinereef seahorse",
       "eraTag": "Classic",
       "name": "a spinereef seahorse",
-      "level": "43-46",
+      "level": "39 - 41",
       "zones": [
         "Kedge Keep"
       ],
@@ -60384,7 +60463,7 @@
     {
       "page": "A sprited harpie",
       "name": "a sprited harpie",
-      "level": "55",
+      "level": "54 - 55",
       "zones": [
         "Plane of Sky"
       ],
@@ -61255,6 +61334,9 @@
       "page": "A Sturdy Skeleton",
       "name": "a sturdy skeleton",
       "level": "8",
+      "zones": [
+        "Befallen"
+      ],
       "drops": [
         "Cloth Wristband",
         "Cloth Pants",
@@ -61590,7 +61672,7 @@
     {
       "page": "A Swirlspine Seahorse",
       "name": "a swirlspine seahorse",
-      "level": "51",
+      "level": "49",
       "zones": [
         "Kedge Keep"
       ],
@@ -62004,7 +62086,8 @@
       "factionAmounts": [
         "-2"
       ],
-      "image": "npc_a_tarnished_steward.png"
+      "image": "npc_a_tarnished_steward.png",
+      "class": "Shadow Knight"
     },
     {
       "page": "A Tatterback Ape",
@@ -64458,7 +64541,7 @@
     {
       "page": "A Treasury Guard",
       "name": "a Treasury Guard",
-      "level": "51",
+      "level": "54",
       "zones": [
         "Chardok"
       ],
@@ -66785,7 +66868,7 @@
     {
       "page": "A Will Ravisher",
       "name": "a will ravisher",
-      "level": "35",
+      "level": "34",
       "zones": [
         "Mistmoore Castle"
       ],
@@ -67253,7 +67336,7 @@
       "page": "A worry wraith",
       "eraTag": "Classic",
       "name": "a worry wraith",
-      "level": "50-51",
+      "level": "52",
       "zones": [
         "Plane of Fear"
       ],
@@ -71120,6 +71203,12 @@
           "pct": 10
         }
       ],
+      "factions": [
+        "Legion of Cabilis"
+      ],
+      "factionAmounts": [
+        "+"
+      ],
       "image": "npc_advisor_shorok.png",
       "relatedQuests": [
         "Trooper Scale Armor Quests"
@@ -72870,7 +72959,7 @@
       "page": "Amygdalan Warrior",
       "eraTag": "Classic",
       "name": "Amygdalan warrior",
-      "level": "48-51",
+      "level": "52",
       "zones": [
         "Plane of Fear"
       ],
@@ -75826,7 +75915,7 @@
       "page": "An elemental channeler",
       "eraTag": "Classic",
       "name": "an elemental channeler",
-      "level": "40-44",
+      "level": "38",
       "zones": [
         "The Hole"
       ],
@@ -76836,7 +76925,8 @@
       "image": "npc_an_embalmed_vicar.png",
       "commonDrops": [
         "Ruby"
-      ]
+      ],
+      "class": "Cleric"
     },
     {
       "page": "An Ember Hornet",
@@ -77374,7 +77464,7 @@
     {
       "page": "An Enslaved Iksar Miner",
       "name": "An Enslaved Iksar Miner",
-      "level": "55",
+      "level": "54",
       "zones": [
         "Chardok"
       ],
@@ -79981,7 +80071,6 @@
       "relatedQuests": [
         "The Lost Circle"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -80309,7 +80398,7 @@
       "page": "An Iksar Necromancer",
       "eraTag": "Kunark",
       "name": "An Iksar Necromancer",
-      "level": "50",
+      "level": "49",
       "zones": [
         "Old Sebilis"
       ],
@@ -80695,7 +80784,7 @@
     {
       "page": "An impaler swordfish",
       "name": "an impaler swordfish",
-      "level": "39",
+      "level": "38 - 42",
       "zones": [
         "Kedge Keep"
       ],
@@ -84650,7 +84739,8 @@
       "factionAmounts": [
         "-2"
       ],
-      "image": "npc_an_unstable_arcanist.png"
+      "image": "npc_an_unstable_arcanist.png",
+      "class": "Wizard"
     },
     {
       "page": "An urd ghoul wizard",
@@ -86004,7 +86094,7 @@
       "class": "Wizard"
     },
     {
-      "page": "Arch Duke Iatol",
+      "page": "Arch Duke Latol",
       "eraTag": "Kunark",
       "name": "Arch Duke Iatol",
       "level": "55",
@@ -86024,9 +86114,6 @@
         }
       ],
       "outOfEra": true,
-      "otherNames": [
-        "Arch Duke Latol"
-      ],
       "factions": [
         "Trakanon",
         "Legion of Cabilis"
@@ -86450,6 +86537,26 @@
       "image": "npc_arinna_trueblade.png",
       "noImage": true,
       "class": "GM Warrior"
+    },
+    {
+      "page": "Arisen Commander",
+      "eraTag": "Kunark",
+      "name": "Arisen Commander",
+      "level": "?",
+      "zones": [
+        "Veeshan's Peak"
+      ],
+      "loc": [
+        {
+          "ns": 440.68,
+          "ew": 1663.12,
+          "z": 41.91
+        }
+      ],
+      "outOfEra": true,
+      "image": "?",
+      "raidTarget": true,
+      "noImage": true
     },
     {
       "page": "Arisen Thaumaturgist",
@@ -87405,7 +87512,11 @@
       ],
       "outOfEra": true,
       "image": "?",
-      "noImage": true
+      "noImage": true,
+      "class": "Berserker",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Atvo Siro",
@@ -91097,7 +91208,7 @@
       "page": "Basher Zazluk",
       "eraTag": "Classic",
       "name": "Basher Zazluk",
-      "level": "39",
+      "level": "35",
       "zones": [
         "Grobb"
       ],
@@ -100818,7 +100929,7 @@
       "page": "Bzzzt",
       "eraTag": "Classic",
       "name": "Bzzzt",
-      "level": "63",
+      "level": "60",
       "zones": [
         "Plane of Sky"
       ],
@@ -100892,10 +101003,12 @@
         }
       ],
       "factions": [
-        "Host of Nektropos"
+        "Host of Nektropos",
+        "The Everling Dynasty"
       ],
       "factionAmounts": [
-        "-2"
+        "-2",
+        "+"
       ],
       "image": "npc_c`rate.png"
     },
@@ -101863,7 +101976,8 @@
       "drops": [
         "Bronze Statue of Bathezid",
         "Guard Captain`s Mallet",
-        "Earring of Woven Bark"
+        "Earring of Woven Bark",
+        "Sarnak Arcane Fetish"
       ],
       "loc": [
         {
@@ -102349,7 +102463,7 @@
       "page": "Captain Rottgrime",
       "eraTag": "Kunark",
       "name": "Captain Rottgrime",
-      "level": "55",
+      "level": "50",
       "zones": [
         "Karnor's Castle"
       ],
@@ -107953,7 +108067,7 @@
       "page": "Clockwork XIIC",
       "eraTag": "Classic",
       "name": "Clockwork XIIC",
-      "level": "38~42",
+      "level": "39",
       "zones": [
         "Ak'Anon"
       ],
@@ -110026,7 +110140,9 @@
         "The Jagged Scimitar of Slaying",
         "Chrysanthemum Flower Katana",
         "Dragon Spine Staff",
-        "Robe of Asphyxiation"
+        "Robe of Asphyxiation",
+        "Spell: Banishment",
+        "Spell: Trucidation"
       ],
       "loc": [
         {
@@ -110043,7 +110159,12 @@
         "-3",
         "5"
       ],
-      "image": "npc_commander_grimsnarl.png"
+      "image": "npc_commander_grimsnarl.png",
+      "raidTarget": true,
+      "class": "Enchanter",
+      "raidZones": [
+        "Veeshan's Peak"
+      ]
     },
     {
       "page": "Commander Kane",
@@ -116373,7 +116494,10 @@
       ],
       "image": "npc_decayed_prisoner.png",
       "noImage": true,
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Decayed Soldier",
@@ -116405,7 +116529,10 @@
       ],
       "image": "npc_decayed_soldier.png",
       "noImage": true,
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Decaying commander",
@@ -122300,7 +122427,8 @@
       "image": "npc_draz_nurakk.png",
       "relatedQuests": [
         "Beastlord Epic Quest"
-      ]
+      ],
+      "class": "Beastlord"
     },
     {
       "page": "Draz Nurakk`s Image",
@@ -123183,6 +123311,53 @@
       "class": "GM Enchanter"
     },
     {
+      "page": "Drolvarg Scoundrel",
+      "eraTag": "Kunark",
+      "name": "Drolvarg Scoundrel",
+      "level": "60",
+      "zones": [
+        "Veeshan's Peak"
+      ],
+      "drops": [
+        "Eye of the Storm",
+        "Katana of Endurance",
+        "Maelstrom",
+        "Sarnak Summoners Staff",
+        "Shissar Psyonicist Staff",
+        "Shissar Seance Staff",
+        "Skullcrusher",
+        "Spell: Banishment",
+        "Spell: Dictate",
+        "Spell: Enslave Death",
+        "Spell: Greater Vocaration: Air",
+        "Spell: Greater Vocaration: Water",
+        "Spell: Invert Gravity",
+        "Spell: Malo",
+        "Spell: Savagery",
+        "Spell: Spirit of Khati Sha",
+        "Spell: Voice of the Berserker"
+      ],
+      "loc": [
+        {
+          "ns": -1107,
+          "ew": -1375,
+          "z": 282
+        }
+      ],
+      "outOfEra": true,
+      "factions": [
+        "Venril Sathir",
+        "Pack of Tomar"
+      ],
+      "factionAmounts": [
+        "-3",
+        "5"
+      ],
+      "image": "npc_name.png",
+      "raidTarget": true,
+      "noImage": true
+    },
+    {
       "page": "Drona Whystlethin",
       "name": "Drona Whystlethin",
       "level": "45",
@@ -123419,7 +123594,10 @@
         "Crusader's Tests",
         "Spirit Wracked Cord Quest"
       ],
-      "class": "Necromancer"
+      "class": "Necromancer",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Druushk",
@@ -123437,7 +123615,7 @@
         "Sarnak Channeler Staff",
         "Shissar Deathspeaker Staff",
         "Shissar Focus Staff",
-        "Skullcrusher of Kragg",
+        "Skullcrusher",
         "Veridix's Shortsword",
         "Spell: Lure of Ice",
         "Spell: Pox of Bertoxxulous",
@@ -123463,12 +123641,8 @@
         "100"
       ],
       "image": "npc_druushk.png",
-      "raidTarget": true,
       "noImage": true,
-      "class": "Ranger",
-      "raidZones": [
-        "Veeshan's Peak"
-      ]
+      "class": "Ranger"
     },
     {
       "page": "Dry Bones Skeleton",
@@ -125134,7 +125308,6 @@
       "relatedQuests": [
         "Monk Epic Quest"
       ],
-      "noImage": true,
       "class": "Monk"
     },
     {
@@ -126038,7 +126211,7 @@
         "-30",
         "-30"
       ],
-      "image": "npc_eldrig_the_old.png",
+      "image": "Npc_eldrig_the_old.png",
       "relatedQuests": [
         "Bard Epic Quest",
         "Monk Epic Quest"
@@ -127496,8 +127669,20 @@
         }
       ],
       "outOfEra": true,
+      "factions": [
+        "Venril Sathir",
+        "Pack of Tomar"
+      ],
+      "factionAmounts": [
+        "-5",
+        "8"
+      ],
       "image": "?",
-      "noImage": true
+      "raidTarget": true,
+      "noImage": true,
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Enraged ravener",
@@ -130071,7 +130256,6 @@
         "Druid Epic Quest",
         "Ranger Epic Quest"
       ],
-      "noImage": true,
       "class": "Wizard"
     },
     {
@@ -133682,14 +133866,7 @@
       ],
       "drops": [
         "Sebilite Scale Cap",
-        "Singing Steel Helm",
-        "Star Ruby",
-        "Fire Emerald",
-        "Sapphire",
-        "Ruby",
-        "Black Sapphire",
-        "Diamond",
-        "Blue Diamond"
+        "Singing Steel Helm"
       ],
       "loc": [
         {
@@ -133699,6 +133876,16 @@
         }
       ],
       "outOfEra": true,
+      "factions": [
+        "Frogloks of Guk",
+        "Frogloks of Krup",
+        "Legion of Cabilis"
+      ],
+      "factionAmounts": [
+        "+",
+        "5",
+        "5"
+      ],
       "image": "npc_froggy.png",
       "noImage": true,
       "class": "Warrior"
@@ -133853,7 +134040,7 @@
       "page": "Froglok Bok Knight",
       "eraTag": "Kunark",
       "name": "froglok bok knight",
-      "level": "47",
+      "level": "48 - 49",
       "zones": [
         "Old Sebilis"
       ],
@@ -134477,7 +134664,7 @@
       "page": "Froglok Kor Shaman",
       "eraTag": "Kunark",
       "name": "froglok kor shaman",
-      "level": "42",
+      "level": "44",
       "zones": [
         "Old Sebilis"
       ],
@@ -134971,7 +135158,10 @@
         "10"
       ],
       "image": "npc_froglok_reet_knight.png",
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Old Sebilis"
+      ]
     },
     {
       "page": "Froglok Reet Shaman",
@@ -135073,7 +135263,10 @@
         "10"
       ],
       "image": "npc_froglok_reet_shaman.png",
-      "class": "Shaman"
+      "class": "Shaman",
+      "raidZones": [
+        "Old Sebilis"
+      ]
     },
     {
       "page": "Froglok Reet Wizard",
@@ -135176,7 +135369,10 @@
       ],
       "image": "npc_froglok_reet_wizard.png",
       "noImage": true,
-      "class": "Wizard"
+      "class": "Wizard",
+      "raidZones": [
+        "Old Sebilis"
+      ]
     },
     {
       "page": "Froglok repairer (Old Sebilis)",
@@ -139595,6 +139791,23 @@
       "zones": [
         "The Hole"
       ],
+      "loc": [
+        {
+          "ns": 393,
+          "ew": 535,
+          "z": -641
+        },
+        {
+          "ns": 761,
+          "ew": 449,
+          "z": -651
+        },
+        {
+          "ns": 764,
+          "ew": 503,
+          "z": -680
+        }
+      ],
       "placeholders": [
         "a fallen erudite"
       ],
@@ -144011,7 +144224,10 @@
         "10"
       ],
       "image": "npc_grand_advisor_zum`uul.png",
-      "class": "Necromancer"
+      "class": "Necromancer",
+      "raidZones": [
+        "Chardok"
+      ]
     },
     {
       "page": "Grand Armsmith Korin",
@@ -144199,7 +144415,10 @@
       ],
       "image": "npc_grand_lorekeeper_kino_shai`din.png",
       "noImage": true,
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Chardok"
+      ]
     },
     {
       "page": "Grand Master Glox",
@@ -148074,7 +148293,7 @@
     {
       "page": "Guard Briarstorm",
       "name": "Guard Briarstorm",
-      "level": "40",
+      "level": "39",
       "zones": [
         "Greater Faydark"
       ],
@@ -163201,7 +163420,9 @@
         "Spell: Winds of Gelid",
         "Spell: Word of Redemption",
         "Spell: Word of Restoration",
-        "Wurm Meat"
+        "Wurm Meat",
+        "Spell: Sha's Advantage",
+        "Velium Gemmed Rune"
       ],
       "outOfEra": true,
       "factions": [
@@ -164905,8 +165126,9 @@
       ],
       "loc": [
         {
-          "ns": -82,
-          "ew": 295,
+          "ns": 405,
+          "ew": 282,
+          "z": 4,
           "pct": 100
         }
       ],
@@ -168032,7 +168254,13 @@
         "Veridix's Shortsword",
         "Feverblade - Bane of the Shissar",
         "Green Dragon Scales",
-        "Robe of Burning Rage"
+        "Robe of Burning Rage",
+        "Spell: Aegis",
+        "Spell: Asphyxiate",
+        "Spell: Emissary of Thule",
+        "Spell: Mala",
+        "Spell: Manastorm",
+        "Spell: Sha's Ferocity"
       ],
       "loc": [
         {
@@ -177882,7 +178110,10 @@
       ],
       "image": "npc_judicator_of_di`zok.png",
       "noImage": true,
-      "class": "Shaman"
+      "class": "Shaman",
+      "raidZones": [
+        "Chardok"
+      ]
     },
     {
       "page": "Judicla Riverfield",
@@ -185562,7 +185793,7 @@
       "page": "Knargon Lanenda",
       "eraTag": "Classic",
       "name": "Knargon Lanenda",
-      "level": "61",
+      "level": "70",
       "zones": [
         "North Qeynos"
       ],
@@ -186181,7 +186412,6 @@
       "relatedQuests": [
         "Bard Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -197523,7 +197753,10 @@
       "otherNames": [
         "Loremaster Piza'Tak"
       ],
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Chardok"
+      ]
     },
     {
       "page": "Loremaster Sarl",
@@ -199426,8 +199659,7 @@
       "image": "npc_magus_frinon.png",
       "relatedQuests": [
         "Magician Plane of Sky Tests"
-      ],
-      "class": "Warrior"
+      ]
     },
     {
       "page": "Magi P`Tasa",
@@ -201081,6 +201313,9 @@
       "page": "Marn Darkson",
       "name": "Marn Darkson",
       "level": "30",
+      "zones": [
+        "Qeynos Aqueducts"
+      ],
       "loc": [
         {
           "ns": 346,
@@ -201104,10 +201339,7 @@
       ],
       "image": "npc_marn_darkson.jpg",
       "noImage": true,
-      "class": "Shadow Knight",
-      "categoryZones": [
-        "Qeynos Aqueducts"
-      ]
+      "class": "Shadow Knight"
     },
     {
       "page": "Marrowbane",
@@ -202054,7 +202286,7 @@
       "page": "Mater",
       "eraTag": "Classic",
       "name": "Mater",
-      "level": "61",
+      "level": "70",
       "zones": [
         "North Kaladim"
       ],
@@ -207500,7 +207732,6 @@
       "relatedQuests": [
         "Enchanter Epic Quest"
       ],
-      "noImage": true,
       "class": "Enchanter"
     },
     {
@@ -207571,7 +207802,7 @@
       "page": "Mojax Hikspin",
       "eraTag": "Classic",
       "name": "Mojax Hikspin",
-      "level": "3",
+      "level": "4",
       "zones": [
         "West Commonlands"
       ],
@@ -211811,7 +212042,12 @@
         "Sprinkler of Suffering",
         "Star of the Guardian",
         "Ykeshan Broad Axe",
-        "Blackstone Maul"
+        "Blackstone Maul",
+        "Spell: Avatar",
+        "Spell: Banishment",
+        "Spell: Demi Lich",
+        "Spell: Dictate",
+        "Spell: Sha's Advantage"
       ],
       "loc": [
         {
@@ -212693,7 +212929,7 @@
       "page": "Noble Dojorn",
       "eraTag": "Classic",
       "name": "Noble Dojorn",
-      "level": "63+",
+      "level": "63",
       "zones": [
         "Plane of Sky"
       ],
@@ -215685,7 +215921,7 @@
       "page": "Oracle of K`Arnon",
       "eraTag": "Classic",
       "name": "Oracle of K`Arnon",
-      "level": "36",
+      "level": "35",
       "zones": [
         "Ocean of Tears"
       ],
@@ -217916,7 +218152,8 @@
       "name": "Overseer Dlubish",
       "level": "29",
       "zones": [
-        "Mines of Nurga"
+        "Mines of Nurga",
+        "Temple of Droga (confirmed)"
       ],
       "drops": [
         "Dai Nozok skull canopic"
@@ -217925,6 +218162,11 @@
         {
           "ns": -1550,
           "ew": -550
+        },
+        {
+          "ns": -127,
+          "ew": -181,
+          "z": -170
         }
       ],
       "outOfEra": true,
@@ -218051,7 +218293,7 @@
       "page": "Packleader Tomar",
       "eraTag": "Kunark",
       "name": "Packleader Tomar",
-      "level": "50",
+      "level": "52",
       "zones": [
         "Tomar's Terrorfields"
       ],
@@ -219911,7 +220153,13 @@
         "Katana of Flowing Water",
         "Yunnb's Earring",
         "Crown of Rile",
-        "Sword of Rile"
+        "Sword of Rile",
+        "Spell: Disintegrate",
+        "Spell: Flaming Sword of Xuzl",
+        "Spell: Malo",
+        "Spell: Manastorm",
+        "Spell: Spirit of Khati Sha",
+        "Spell: Wind of Tashanian"
       ],
       "loc": [
         {
@@ -220130,17 +220378,6 @@
       "level": "53",
       "zones": [
         "Kedge Keep"
-      ],
-      "drops": [
-        "Blue Crystal Staff",
-        "Kedge Backbone",
-        "Robe of the Kedge",
-        "Rod of Malisement",
-        "Staff of Elemental Mastery: Water",
-        "Trident of the Seven Seas",
-        "Wand of Mana Tapping",
-        "Fusible Coral Ore",
-        "Dusty Old Finger Bones"
       ],
       "loc": [
         {
@@ -220903,7 +221140,10 @@
         "-3",
         "5"
       ],
-      "image": "npc_plague_caller_of_sathir.png"
+      "image": "npc_plague_caller_of_sathir.png",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Plaguebone skeleton",
@@ -222597,7 +222837,8 @@
       "factionAmounts": [
         "-2"
       ],
-      "image": "npc_priestess_of_ulkorruuk.png"
+      "image": "npc_priestess_of_ulkorruuk.png",
+      "class": "Cleric"
     },
     {
       "page": "Priestess Sercema",
@@ -227051,7 +227292,7 @@
       "page": "Reania Jukle",
       "eraTag": "Classic",
       "name": "Reania Jukle",
-      "level": "61",
+      "level": "70",
       "zones": [
         "Qeynos Aqueducts"
       ],
@@ -228727,6 +228968,11 @@
         {
           "ns": -1700,
           "ew": -15
+        },
+        {
+          "ns": 1400,
+          "ew": 2300,
+          "z": 18
         }
       ],
       "outOfEra": true,
@@ -234340,6 +234586,12 @@
       ],
       "respawn": "27 minutes",
       "outOfEra": true,
+      "factions": [
+        "Legion of Cabilis"
+      ],
+      "factionAmounts": [
+        "+"
+      ],
       "image": "npc_sebilite_guardian.png",
       "noImage": true,
       "class": "Warrior"
@@ -234511,7 +234763,10 @@
         "Ultra Rare · 10%",
         "Ultra Rare · 10%"
       ],
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Old Sebilis"
+      ]
     },
     {
       "page": "Sebilite protector",
@@ -234550,7 +234805,10 @@
         "10"
       ],
       "image": "sebilite_protector_2.png",
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Old Sebilis"
+      ]
     },
     {
       "page": "Seeker Bulava",
@@ -244288,10 +244546,7 @@
       "image": "Npc_Silverwing.png",
       "raidTarget": true,
       "noImage": true,
-      "class": "Enchanter",
-      "raidZones": [
-        "Veeshan's Peak"
-      ]
+      "class": "Enchanter"
     },
     {
       "page": "Silverwing (duck)",
@@ -245267,7 +245522,7 @@
       "page": "Sir Lucan D`Lere",
       "eraTag": "Classic",
       "name": "Sir Lucan D`Lere",
-      "level": "46",
+      "level": "48",
       "zones": [
         "West Freeport"
       ],
@@ -246065,7 +246320,7 @@
     {
       "page": "Sister of the Spire",
       "name": "Sister of the Spire",
-      "level": "63",
+      "level": "65",
       "zones": [
         "Plane of Sky"
       ],
@@ -246478,32 +246733,7 @@
       ],
       "drops": [
         "Blood Ember Vambraces",
-        "Spell: Reckoning",
-        "Spell: Color Slant",
-        "Star Ruby",
         "Scroll of the Dark",
-        "Fire Emerald",
-        "Sapphire",
-        "Ruby",
-        "Black Sapphire",
-        "Diamond",
-        "Spell: Death Pact",
-        "Spell: Upheaval",
-        "Spell: Yaulp IV",
-        "Spell: Circle of Winter",
-        "Spell: Circle of Summer",
-        "Spell: Spirit of Scale",
-        "Spell: Breath of Karana",
-        "Spell: Cripple",
-        "Spell: Cannibalize III",
-        "Spell: Pillar of Frost",
-        "Spell: Tears of Druzzil",
-        "Spell: Gift of Xev",
-        "Spell: Bristlebane`s Bundle",
-        "Spell: Scars of Sigil",
-        "Spell: Theft of Thought",
-        "Spell: Convergence",
-        "Fire Opal",
         "Bone Chips",
         "Brell's Keg Popper"
       ],
@@ -246669,7 +246899,10 @@
       ],
       "image": "npc_skeletal_guardian.png",
       "noImage": true,
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Skeletal harbinger",
@@ -246798,7 +247031,10 @@
       ],
       "image": "Id4590.png",
       "noImage": true,
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Skeletal Minion",
@@ -246871,14 +247107,13 @@
         "3"
       ],
       "image": "npc_skeletal_procurator.png",
-      "noImage": true,
       "class": "Shadow Knight"
     },
     {
       "page": "Skeletal Protector",
       "eraTag": "Kunark",
       "name": "skeletal protector",
-      "level": "43-50",
+      "level": "42",
       "zones": [
         "Karnor's Castle"
       ],
@@ -246891,7 +247126,10 @@
       "outOfEra": true,
       "image": "npc_skeletal_protector.png",
       "noImage": true,
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Skeletal Scryer",
@@ -247444,7 +247682,7 @@
     {
       "page": "Slansin",
       "name": "Slansin",
-      "level": "50",
+      "level": "10",
       "zones": [
         "Erudin Palace"
       ],
@@ -247738,7 +247976,8 @@
       "loc": [
         {
           "ns": 372,
-          "ew": -88
+          "ew": -88,
+          "z": -213
         }
       ],
       "image": "npc_slizik_the_mighty.png",
@@ -249571,7 +249810,10 @@
       ],
       "image": "npc_sorcerer_of_di`zok.png",
       "noImage": true,
-      "class": "Wizard"
+      "class": "Wizard",
+      "raidZones": [
+        "Chardok"
+      ]
     },
     {
       "page": "Soren Coldheart",
@@ -249968,7 +250210,10 @@
       "outOfEra": true,
       "image": "npc_spectral_caller.png",
       "noImage": true,
-      "class": "Shaman"
+      "class": "Shaman",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Spectral Champion",
@@ -250102,7 +250347,10 @@
       ],
       "image": "npc_spectral_curate.png",
       "noImage": true,
-      "class": "Cleric"
+      "class": "Cleric",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Spectral Duke",
@@ -250246,35 +250494,7 @@
         "Dented Battleshield",
         "Blackjack",
         "Blood Fork",
-        "Sword Breaker",
-        "Salil's Writ Pg. 153 (Left)",
-        "Salil's Writ Pg. 153 (Right)",
-        "Nilitim's Grimoire Pg. 35",
-        "Nilitim's Grimoire Pg. 36",
-        "Nilitim's Grimoire Pg. 115",
-        "Nilitim's Grimoire Pg. 116",
-        "Rune of the Helix",
-        "Rune of Embrace",
-        "Rune of Conception",
-        "Rune of Infraction",
-        "Words of Incarceration",
-        "Essence of Rathe",
-        "Words of the Spectre",
-        "Words of the Psyche",
-        "Words of Obligation",
-        "Words of Convocation",
-        "Crystallized Sulfur",
-        "Pearl Necklace",
-        "Jasper",
-        "Onyx",
-        "Peridot",
-        "Fire Opal",
-        "Star Ruby",
-        "Fire Emerald",
-        "Sapphire",
-        "Emerald Ring",
-        "Opal Bracelet",
-        "Mithril Amulet"
+        "Sword Breaker"
       ],
       "loc": [
         {
@@ -250292,7 +250512,10 @@
       ],
       "image": "npc_spectral_knight.png",
       "noImage": true,
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Spectral Legionnaire",
@@ -250476,7 +250699,10 @@
       ],
       "outOfEra": true,
       "image": "npc_spectral_turnkey.png",
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Spice",
@@ -258486,7 +258712,6 @@
         "1"
       ],
       "image": "npc_the_bridge_keeper.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -259573,6 +259798,7 @@
       "page": "The Icebound Spirit",
       "eraTag": "Kunark",
       "name": "The Icebound Spirit",
+      "level": "55",
       "zones": [
         "Permafrost"
       ],
@@ -260049,6 +260275,7 @@
       "page": "The Spirit of Decay",
       "eraTag": "Kunark",
       "name": "The Spirit of Decay",
+      "level": "55",
       "zones": [
         "The Feerrott"
       ],
@@ -260072,6 +260299,7 @@
       "page": "The Spirit of Malevolence",
       "eraTag": "Kunark",
       "name": "The Spirit of Malevolence",
+      "level": "55",
       "zones": [
         "Lesser Faydark"
       ],
@@ -260095,6 +260323,7 @@
       "page": "The Spirit of Rage",
       "eraTag": "Kunark",
       "name": "The Spirit of Rage",
+      "level": "55",
       "zones": [
         "Emerald Jungle"
       ],
@@ -260118,6 +260347,7 @@
       "page": "The Spirit of Sorrow",
       "eraTag": "Kunark",
       "name": "The Spirit of Sorrow",
+      "level": "55",
       "zones": [
         "Swamp of No Hope"
       ],
@@ -260141,6 +260371,7 @@
       "page": "The Spirit of Torment",
       "eraTag": "Kunark",
       "name": "The Spirit of Torment",
+      "level": "55",
       "zones": [
         "Stonebrunt Mountains"
       ],
@@ -261500,7 +261731,7 @@
     {
       "page": "Tiam Khonsir",
       "name": "Tiam Khonsir",
-      "level": "61",
+      "level": "70",
       "zones": [
         "Erudin"
       ],
@@ -263237,7 +263468,10 @@
         "Wizard Epic Quest"
       ],
       "noImage": true,
-      "class": "Enchanter"
+      "class": "Enchanter",
+      "raidZones": [
+        "Old Sebilis"
+      ]
     },
     {
       "page": "Tolis Fearnone",
@@ -271457,10 +271691,7 @@
       "relatedQuests": [
         "Alchemical Solution"
       ],
-      "class": "Enchanter",
-      "categoryZones": [
-        "Neriak"
-      ]
+      "class": "Enchanter"
     },
     {
       "page": "Tycyn Fe`Dhar",
@@ -271992,7 +272223,7 @@
         }
       ],
       "outOfEra": true,
-      "image": "npc_name.png",
+      "image": "npc_tzirathk.png",
       "relatedQuests": [
         "Triumvirate Arte Quest"
       ],
@@ -272922,13 +273153,16 @@
       "otherNames": [
         "Undead Jailor"
       ],
-      "class": "Warrior"
+      "class": "Warrior",
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Undead keeper",
       "eraTag": "Kunark",
       "name": "undead keeper",
-      "level": "36-38",
+      "level": "39",
       "zones": [
         "Trakanon's Teeth"
       ],
@@ -273965,7 +274199,7 @@
     {
       "page": "Valeron Dushire",
       "name": "Valeron Dushire",
-      "level": "61",
+      "level": "70",
       "zones": [
         "North Freeport"
       ],
@@ -275628,7 +275862,14 @@
         "Left Eye of Xygoz",
         "Malevolent Runeblade",
         "Razor Fang of Xygoz",
-        "Razor Sharp Short Sword"
+        "Razor Sharp Short Sword",
+        "Smoldering Cudgel",
+        "Spell: Asphyxiate",
+        "Spell: Banishment",
+        "Spell: Divine Intervention",
+        "Spell: Spirit of Khati Sha",
+        "Spell: Spiritual Strength",
+        "Spell: Torpor"
       ],
       "loc": [
         {
@@ -275645,7 +275886,11 @@
         "-5",
         "5"
       ],
-      "image": "npc_venril`s_left_hand.png"
+      "image": "npc_venril`s_left_hand.png",
+      "raidTarget": true,
+      "raidZones": [
+        "Veeshan's Peak"
+      ]
     },
     {
       "page": "Ventani the Warder",
@@ -277552,7 +277797,7 @@
       "page": "Vira",
       "eraTag": "Classic",
       "name": "Vira",
-      "level": "36",
+      "level": "34",
       "zones": [
         "Temple of Solusek Ro"
       ],
@@ -278048,6 +278293,7 @@
       "page": "Voidling",
       "eraTag": "Classic",
       "name": "Voidling",
+      "level": "99",
       "image": "voidling.jpg",
       "relatedQuests": [
         "Potential of the Void"
@@ -279934,7 +280180,10 @@
       "factionAmounts": [
         "-30"
       ],
-      "noImage": true
+      "noImage": true,
+      "raidZones": [
+        "Karnor's Castle"
+      ]
     },
     {
       "page": "Watch Sergeant Coldbones",
@@ -284690,7 +284939,7 @@
       "page": "Wrek Shralok",
       "eraTag": "Classic",
       "name": "Wrek Shralok",
-      "level": "12",
+      "level": "11",
       "zones": [
         "Kithicor Forest"
       ],
@@ -285662,10 +285911,7 @@
       "image": "npc_xygoz.png",
       "raidTarget": true,
       "noImage": true,
-      "class": "Wizard",
-      "raidZones": [
-        "Veeshan's Peak"
-      ]
+      "class": "Wizard"
     },
     {
       "page": "Xylania Rainsparkle",

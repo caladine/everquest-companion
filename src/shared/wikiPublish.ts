@@ -41,6 +41,7 @@ export function planPublish(read: PageRead, draft: string, mode: PublishMode): P
   if (mode === 'create') return { kind: 'refuse', title, reason: `The wiki already has a page named ${title}. Publishing makes new pages only for this row: use Copy and Edit page.` }
   if (!hasMobTemplate(read.text)) return { kind: 'refuse', title, reason: `${title} is free text with no mob box, so the app cannot fill it safely. Use Copy and Edit page.` }
   const merge = mergeMobPage(read.text, text)
+  if (merge.filled.length === 0 && merge.leftover.some((l) => l.field === 'level')) return { kind: 'refuse', title, reason: 'Nothing on the page is empty, but your log has another level for it. Use Copy: it shows both.' }
   if (merge.filled.length === 0) return { kind: 'refuse', title, reason: 'Nothing to add: every field your log has is already filled on the page.' }
   return { kind: 'update', title, text: savedForm(merge.text), oldText: read.text, filled: merge.filled, summary: `Filled empty fields (${merge.filled.join(', ')}) ${VIA}` }
 }

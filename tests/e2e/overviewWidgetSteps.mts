@@ -15,6 +15,9 @@ import { launchOnFixture, type FixtureLog } from './logFixture.mjs'
 
 const TODAY = ['dps', 'leveling', 'target', 'dpsCurve', 'drops', 'kills']
 const NEW = ['buffs', 'respawns', 'motes', 'coin']
+/** Cards the checklist lists that this walk turns off ("Needed here": on in a fresh install since owner Q29,
+ *  2026-12-22; it has its own spec, needed-here.e2e.mts). */
+const LEFT_OFF = ['here']
 const GRID = '[data-testid="overview-grid"]'
 
 /** The widget ids on the page, in page order. */
@@ -28,12 +31,13 @@ function textOf(page: Page, sel: string): Promise<string> {
   return page.evaluate((s) => (document.querySelector(s) as HTMLElement | null)?.innerText.replace(/\s+/g, ' ') ?? '', sel)
 }
 
-/** A fresh install draws the page exactly as it was before widgets: the six, in their order. */
+/** A fresh install draws the six cards Overview always had, in their order, then Needed here (owner Q29). */
 export async function stepDefaultWidgets(page: Page): Promise<void> {
-  const shown = await settle(() => shownWidgets(page), (w) => w.length >= TODAY.length, { timeoutMs: 15_000 })
+  const want = [...TODAY, ...LEFT_OFF]
+  const shown = await settle(() => shownWidgets(page), (w) => w.length >= want.length, { timeoutMs: 15_000 })
   check(
-    'a fresh install shows the six cards Overview always had, in their order, and none of the new ones',
-    shown.join(',') === TODAY.join(','),
+    'a fresh install shows the six cards Overview always had, in their order, then Needed here, and none of the other new ones',
+    shown.join(',') === want.join(','),
     shown.join(' · ')
   )
 }
@@ -52,14 +56,15 @@ function playBuffAndMotes(log: FixtureLog): void {
 export async function stepCustomize(page: Page, log: FixtureLog): Promise<void> {
   playBuffAndMotes(log)
   await page.click('[data-testid="overview-customize"]', { timeout: 15_000 })
-  const rows = await settleCount(page, '[data-testid^="overview-customize-row-"]', TODAY.length + NEW.length, { timeoutMs: 10_000 })
-  if (!check('Customize opens a checklist of every card', rows === TODAY.length + NEW.length, `${String(rows)} rows`)) return
-  for (const id of NEW) await page.click(`[data-testid="overview-customize-check-${id}"]`, { timeout: 15_000 })
+  const every = TODAY.length + NEW.length + LEFT_OFF.length
+  const rows = await settleCount(page, '[data-testid^="overview-customize-row-"]', every, { timeoutMs: 10_000 })
+  if (!check('Customize opens a checklist of every card', rows === every, `${String(rows)} rows`)) return
+  for (const id of [...NEW, ...LEFT_OFF]) await page.click(`[data-testid="overview-customize-check-${id}"]`, { timeout: 15_000 })
   await page.click('[data-testid="overview-customize-done"]', { timeout: 15_000 })
 
   const want = [...TODAY, ...NEW].join(',')
   const shown = await settle(() => shownWidgets(page), (w) => w.join(',') === want, { timeoutMs: 10_000 })
-  check('checking the four new cards mounts them after the six', shown.join(',') === want, shown.join(' · '))
+  check('checking the four new cards mounts them after the six (and unchecking Needed here takes it off)', shown.join(',') === want, shown.join(' · '))
 
   const buffs = await settle(() => textOf(page, '[data-testid="overview-buffs"]'), (t) => t.includes('Valor'), { timeoutMs: 20_000 })
   check('Buffs running out shows the buff the log just cast', buffs.includes('Valor'), buffs.slice(0, 80))

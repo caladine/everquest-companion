@@ -8,6 +8,9 @@
 //!   area targets   an area `targetType` (`AE_TARGET_TYPES`) — proc hits grouped into firings.
 //!   charm messages charms whose cast-on-other sentence is not a charm broadcast, so they can never
 //!                  be what a broadcast resolved.
+//!   heal facts     what the healing meter's cast/proc split reads (`healorigin.rs`): lines whose
+//!                  only effect is to grant a proc, lines that heal or tap per tick, and lines no
+//!                  class can cast.
 //!
 //! Reading the committed file rather than `eqlog::spelldb`'s effective table is what the TS does at
 //! the same point in the chain: one file, two readers. `castTimeMs` is deliberately absent from
@@ -17,6 +20,7 @@
 //! Every table is a pure function of a committed file — no log bytes, no character, no clock — so
 //! the `OnceLock`s here are compile-time constants computed late, not cached fold state.
 
+use crate::spell_facts::moves_hp_per_tick;
 use eqlog::jsstr::js_trim;
 use eqlog::names::spell_canon_key;
 use regex::Regex;
@@ -80,6 +84,19 @@ struct Tables {
     charm_other_message: HashSet<String>,
     pet_summon: HashSet<String>,
     charm_roster: HashSet<String>,
+    heal: HealFacts,
+}
+
+/// The three heal-origin rosters, keyed by rank-folded name under both spellings.
+#[derive(Default)]
+struct HealFacts {
+    /// Every rank grants a proc and none moves hit points: a heal named after it is its proc firing,
+    /// never the cast (Vampiric Embrace: `Add Proc: VampEmbraceNecro`).
+    proc_grant: HashSet<String>,
+    /// Some rank heals or taps per tick, so its heal lines keep landing for the spell's duration.
+    ticks: HashSet<String>,
+    /// Lines the DB knows and no rank of which a player class can cast.
+    unplayable: HashSet<String>,
 }
 
 fn tables() -> &'static Tables {
@@ -235,7 +252,78 @@ fn build() -> Tables {
         charm_other_message,
         pet_summon,
         charm_roster,
+        heal: heal_facts(&raw, &corrected_names),
     }
+}
+
+/// An effect line that grants a proc, in the wiki's three spellings (`Add Proc:`, `Add Melee Proc:`,
+/// `Add Proc_Strike …`, `Procs Spirit of Flame Strike …`).
+fn grants_proc(line: &str) -> bool {
+    let l = js_trim(line).to_ascii_lowercase();
+    l.starts_with("add proc") || l.starts_with("add melee proc") || l.starts_with("procs ")
+}
+
+/// An effect line that moves hit points: a heal, a tap, a drain (`Increase Hitpoints by`,
+/// `Decrease HP when cast by`, `Return 100% of damage as HP`). Max-HP buffs are not.
+fn moves_hit_points(line: &str) -> bool {
+    let l = line.to_ascii_lowercase();
+    (l.contains("hitpoints") || l.contains(" hp") || l.contains("health") || l.contains("heal"))
+        && !l.contains("max hitpoints")
+        && !l.contains("max hp")
+}
+
+/// [`HealFacts`] off the raw rows. A key is a proc grant or unplayable only when EVERY rank of it is.
+fn heal_facts(raw: &[Row], corrected_names: &[String]) -> HealFacts {
+    let mut f = HealFacts::default();
+    let mut not_grant: HashSet<String> = HashSet::new();
+    let mut playable: HashSet<String> = HashSet::new();
+    for (i, s) in raw.iter().enumerate() {
+        let effects = s.effects.as_deref().unwrap_or(&[]);
+        let grant =
+            effects.iter().any(|l| grants_proc(l)) && !effects.iter().any(|l| moves_hit_points(l));
+        let ticks = effects.iter().any(|l| moves_hp_per_tick(l));
+        for key in [
+            spell_canon_key(&s.name),
+            spell_canon_key(&corrected_names[i]),
+        ] {
+            if grant {
+                f.proc_grant.insert(key.clone());
+            } else {
+                not_grant.insert(key.clone());
+            }
+            if ticks {
+                f.ticks.insert(key.clone());
+            }
+            if player_castable(s) {
+                playable.insert(key.clone());
+            } else {
+                f.unplayable.insert(key);
+            }
+        }
+    }
+    f.proc_grant.retain(|k| !not_grant.contains(k));
+    f.unplayable.retain(|k| !playable.contains(k));
+    f
+}
+
+/// Every rank of this line grants a proc and none heals: a heal named after it is the proc firing.
+pub fn is_proc_grant_key(key: &str) -> bool {
+    tables().heal.proc_grant.contains(key)
+}
+
+/// This line heals or taps per tick, so it keeps landing after the cast that started it.
+pub fn is_tick_heal_key(key: &str) -> bool {
+    tables().heal.ticks.contains(key)
+}
+
+/// The DB knows this line and no class can cast it: an item, weapon or NPC effect.
+pub fn is_unplayable_key(key: &str) -> bool {
+    tables().heal.unplayable.contains(key)
+}
+
+/// The DB's longest listed duration for this line, if it lists one.
+pub fn duration_ms_key(key: &str) -> Option<i64> {
+    tables().duration_ms.get(key).copied()
 }
 
 /// The corrected spelling of row `i`, or its own.
@@ -457,5 +545,31 @@ mod tests {
         assert!(!is_player_shaped_name("A fire giant warrior"));
         assert!(!is_player_shaped_name("The Hand of Veeshan"));
         assert!(!is_player_shaped_name(""));
+    }
+
+    /// The per-tick lines the DB writes `Hit Points` (with a space) or `Current Hit Points` are
+    /// ticking lines too: the heal-origin rule once read only `Hitpoints`/`HP`/`health` and missed
+    /// these twelve, so their ticks after a cast counted as procs (2026-12-22 reuse review).
+    #[test]
+    fn hit_points_with_a_space_ticks_too() {
+        for name in [
+            "Slug's Healing",
+            "Sloth's Healing",
+            "Snail's Healing",
+            "Impassivity",
+            "Nonchalance",
+            "Stoicism",
+            "Spiritual Light",
+            "Form of the Bear",
+            "Curse",
+            "Envenomed Bolt",
+            "Lich",
+            "Demi Lich",
+        ] {
+            assert!(is_tick_heal_key(&spell_canon_key(name)), "{name}");
+        }
+        // The spellings the old rule did catch still tick; a one-shot heal does not.
+        assert!(is_tick_heal_key(&spell_canon_key("Vampiric Curse")));
+        assert!(!is_tick_heal_key(&spell_canon_key("Superior Healing")));
     }
 }

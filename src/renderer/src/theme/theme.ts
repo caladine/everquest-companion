@@ -2,6 +2,7 @@ import { createTheme, alpha, type Components, type PaletteOptions, type Theme } 
 import { POPUP_MODIFIERS } from '../lib/popupBounds'
 // Relative, not `@shared/*`: a node test imports this file (tests/goodBad.test.mts).
 import { GOOD_BAD_COLORBLIND, GOOD_BAD_STANDARD, goodBadVars } from '../../../shared/goodBad'
+import { UI_FONT_STACK } from '../../../shared/uiFont'
 
 // Dark theme with an EQ-ish parchment/gold accent.
 //
@@ -37,7 +38,8 @@ function basePalette(colorblind: boolean): Theme {
     },
     shape: { borderRadius: 8 },
     typography: {
-      fontFamily: 'Inter, Segoe UI, Roboto, system-ui, sans-serif',
+      // shared/uiFont.ts: Segoe UI on Windows as always, the bundled Selawik (Segoe UI's metrics) elsewhere.
+      fontFamily: UI_FONT_STACK,
       h6: { fontWeight: 700 }
     }
   })

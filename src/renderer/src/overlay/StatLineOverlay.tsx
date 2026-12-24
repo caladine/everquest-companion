@@ -123,7 +123,7 @@ export default function StatLineOverlay(): JSX.Element {
         </div>
         <HeaderControls chrome={{ locked, hovering, noDrag, toggleLock }} iconAccentBg={ACCENT_BG} />
       </div>
-      {!locked && <StatLinePicker stored={stored} accent={ACCENT} patch={patch} noDrag={noDrag} />}
+      {!locked && <StatLinePicker stored={stored} grow={config?.grow} accent={ACCENT} patch={patch} noDrag={noDrag} />}
       {!locked && <BgFooter accent={ACCENT} bgAlpha={bgAlpha} textScale={textScale} patch={patch} noDrag={noDrag} />}
     </div>
   )

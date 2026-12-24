@@ -15,11 +15,11 @@
 /** The wiki's front page (a link to the site itself: the Quests tab's foot, owner 2026-12-05). */
 export const EQLWIKI_HOME = 'https://eqlwiki.com/'
 
-/** Absolute URL for a wiki page title (spaces → underscores). Empty title ⇒ undefined. */
+/** Absolute URL for a wiki page title (spaces → underscores, a `?` escaped so it is no query; a `#Section` stays). Empty title ⇒ undefined. */
 export function wikiPageUrl(title: string | undefined | null): string | undefined {
   const t = (title ?? '').trim()
   if (!t) return undefined
-  return `https://eqlwiki.com/${encodeURI(t.replace(/ /g, '_'))}`
+  return `https://eqlwiki.com/${encodeURI(t.replace(/ /g, '_')).replace(/\?/g, '%3F')}`
 }
 
 /**

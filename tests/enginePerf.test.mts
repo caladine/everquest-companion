@@ -143,7 +143,7 @@ test('two readings inside one clock tick measure nothing, and say so', () => {
   assert.equal(cpuPercentBetween({ cpuMs: 100, at: 0 }, { cpuMs: 10, at: 1_000 }), 0)
 })
 
-test('the native read is attempted on Windows only — and the e2e is NOT a second gate', () => {
+test('the native read is attempted on Windows and Linux (/proc) — and the e2e is NOT a second gate', () => {
   // The gate is the platform and nothing else. `processPriority` skips under `EQ_E2E` because it
   // WRITES (an integration test must not reschedule the machine running it); this only reads, so
   // the rule that applies is `engineHost.ts`'s — the test mode changes as little about the product
@@ -151,7 +151,7 @@ test('the native read is attempted on Windows only — and the e2e is NOT a seco
   // branch nobody in the field ever takes.
   assert.equal(processSampleIsSupported({ platform: 'win32' }), true)
   assert.equal(processSampleIsSupported({ platform: 'darwin' }), false)
-  assert.equal(processSampleIsSupported({ platform: 'linux' }), false)
+  assert.equal(processSampleIsSupported({ platform: 'linux' }), true)
 })
 
 test('forgetting drops the marks, so the next sample is a first sample again', () => {

@@ -1,8 +1,8 @@
-{{Classic Era}}
+{{Kunark Era}}
 <div style="display: flex;">
   <div style="flex: 1;">
     <ul>
-    <li>Summoning Spell: [[Greater Conjuration: Air]]</li>
+    <li>Summoning Spell: [[Vocarate: Air]]</li>
     <li>Pet Type: Air Elemental</li>
     <li>Pet Classes: [[Monk]] / [[Warrior]]</li>
     <li>Pet Level: 45</li>

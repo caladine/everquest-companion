@@ -164,6 +164,9 @@ export const IPC = {
   // icon id only, as two parallel arrays (`shared/spellIconIndex.ts` SpellIconTable), built once in
   // main from the level-unlock dataset. An overlay asks this instead of the whole dataset. No args.
   spellsIconTable: 'spells:iconTable',
+  // The classes and levels of the spells a zone's scrolls teach (`shared/lootScrolls.ts` scrollLevelsFor), off the same
+  // dataset: the Zone & loot overlay's "Spell scrolls" fold (owner Q30, 2026-12-22). Args: the spell names.
+  spellsScrollLevels: 'spells:scrollLevels',
   // ONE spell, in full (JOS-293): every field the committed DB states for it, the derived effect
   // classes, and the ranks of its line that a source names. The catalog above is the SLIM,
   // whole-list shape the suggestion wizard filters; this is the deep read behind a hover card, and
@@ -579,6 +582,10 @@ export const IPC = {
   // (`CON_CARD_REOPEN_SUPPRESS_MS` — a re-con inside a minute of a close must not nag). Main
   // re-validates the key at the handler, because it is a renderer-supplied string.
   conCardClosed: 'con:card-closed',
+  // renderer(main app) -> main, FIRE-AND-FORGET: the conned mob's drops a plan still needs (shared/conNeeds.ts,
+  // 2026-12-22). Only the app window holds the plans, so it answers; main checks it (`readConCardNeeds`) and
+  // re-sends the card on screen with the line.
+  conCardNeeds: 'con:card-needs',
 
   // ---- cross-window deep link (Task #64) ----
   // renderer(overlay) -> main: "focus the app on this" (AppFocus). Main shows/restores/focuses
@@ -1068,6 +1075,7 @@ export const IPC = {
   // renderer -> main: "several mobs share this name" on or off for one watch (owner, 2026-11-09):
   // the estimate then ignores gaps under ten minutes. Payload is KEY, display and the flag.
   respawnSetSharedName: 'respawn:setSharedName',
+  respawnStartOver: 'respawn:startOver',
   // THE ALERT BEFORE A RESPAWN (shared/respawnAlert.ts): its one setting, normalized at the
   // handler, and main -> renderer a 1 s tick carrying Date.now() while the setting is on.
   respawnAlertGet: 'respawnAlert:get',
@@ -1282,6 +1290,19 @@ export const IPC = {
   wikiDropsGetOn: 'wikiDrops:getOn',
   // Arg: boolean. Returns the switch as stored.
   wikiDropsSetOn: 'wikiDrops:setOn',
+  // (item: string) => ObservedItemDroppers | null (shared/observedDrops.ts): the mobs the wiki's data pack has reports
+  // of the item off, for the wiki figures on the item page's Who drops it. Local, the committed copy; no request.
+  observedDropsForItem: 'observedDrops:forItem',
+
+  // ---- The player's own wiki key (main/ipc/wikiKey.ts; requirements/wiki-traffic.md, 2026-12-23) ----
+  // renderer -> main. The key goes in through save and never comes back. Status returns WikiKeyStatus, the
+  // others WikiKeyReply (shared/wikiKey.ts). Args: save (key: string). Test makes one small wiki read.
+  wikiKeyStatus: 'wikiKey:status',
+  wikiKeySave: 'wikiKey:save',
+  wikiKeyDelete: 'wikiKey:delete',
+  wikiKeyTest: 'wikiKey:test',
+  // main -> renderer: the state changed (a save, a delete, the wiki's answer). Payload: WikiKeyStatus.
+  onWikiKeyStatus: 'wikiKey:statusChanged',
 
   // ---- misc pushes ----
   onCharacter: 'log:character',
@@ -1409,8 +1430,11 @@ export const IPC = {
   // A Mobs or Merchants row's Copy click: the mob's live wiki page, read fresh every click so the copy
   // fills only what the page lacks (src/main/gapCopyLookup.ts; owner, 2026-11-10: "click copy ... give me
   // the updated full wiki"). Payload: (name: string, title?: string). `{ found, title, wikitext }`,
-  // `{ found: false }`, or `{ offline: true }`.
+  // `{ found: false }`, `{ offline: true }`, or `{ notAsked }` with no usable wiki key (as gapQuestPage).
   gapMobPageRead: 'gaps:mobPageRead',
+  // What the shipped data knows of a page the wiki was not asked for (src/main/gapShippedPage.ts; owner,
+  // 2026-12-23). No request. Payload: (kind: 'item' | 'mob' | 'quest', name: string, title?: string).
+  gapShippedPage: 'gaps:shippedPage',
 
   // renderer(main app) -> main: what happened to a damaged settings file at this launch
   // (shared/settingsRecovery.ts). Returns SettingsRecoveryNotice, or null when it opened normally.

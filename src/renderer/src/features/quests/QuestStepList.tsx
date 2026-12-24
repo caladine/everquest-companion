@@ -14,7 +14,7 @@ import { Box } from '@mui/material'
 import type { QuestGraph, QuestGraphNode } from '@shared/quests/questGraphTypes'
 import { questStepOrder, questTree, type QuestTreeItem } from '@shared/quests/questGraphView'
 import { questNodeItems } from '@shared/quests/questItemCard'
-import { questZoneGroups, type QuestZoneGroup } from '@shared/quests/questPlan'
+import { questOrStepTitle, questZoneGroups, type QuestZoneGroup } from '@shared/quests/questPlan'
 import { questInHand, questMakeWords } from '@shared/quests/questTakes'
 import { questZonesShort } from '@shared/quests/questZoneWords'
 import { questNodeSays } from '@shared/quests/questSay'
@@ -78,6 +78,18 @@ function StateIcon({ n, m }: { n: QuestGraphNode; m: QuestMarkColors }): JSX.Ele
   )
 }
 
+/** "· or" after a step of a way not picked, drawn with Optional steps on (`QuestGraph.orSteps`, plan W11): one side of an
+ *  either/or, not a step to do as well; the way picked is on its hover. */
+function OrTag({ g, n }: { g: QuestGraph; n: QuestGraphNode }): JSX.Element | null {
+  const instead = g.orSteps?.[n.key]
+  if (instead === undefined) return null
+  return (
+    <Box component="span" className="ql-s" data-testid="quest-list-or" title={questOrStepTitle(instead)} sx={{ color: 'secondary.main', fontSize: 12 }}>
+      {' · or'}
+    </Box>
+  )
+}
+
 /** A finished row's text steps back, as a finished node's does (its state mark, box and marks do not). */
 const DIM_ROW = { '& .ql-t': { color: QUEST_DIM_TEXT.title }, '& .ql-s': { color: QUEST_DIM_TEXT.sub } } as const
 
@@ -95,6 +107,7 @@ function Row({ n, p, pl, lead, children }: { n: QuestGraphNode; p: ListCtx; pl: 
       {lead}
       <Box component="button" type="button" onClick={() => p.onNode(n.key)} title={marks.note === undefined ? undefined : noteWords(marks.note)} data-testid="quest-list-row" data-key={n.key} data-state={n.state} sx={{ ...ROW, ...(stripe === undefined ? {} : { borderLeft: stripe, pl: 0.75 }), ...(questNodeFinished(n.state) ? DIM_ROW : {}) }}>
         {children}
+        <OrTag g={p.graph} n={n} />
         {n.afterLead !== undefined && (
           <Box component="span" data-testid="quest-list-after" sx={{ display: 'block', fontSize: 11, opacity: 0.85, whiteSpace: 'normal' }}>
             {`${QUEST_AFTER_GIVE_TITLE}: ${n.afterLead}`}

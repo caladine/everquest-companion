@@ -1,0 +1,93 @@
+{{Kunark Era}}
+<div style="display: flex;">
+  <div style="flex: 1;">
+    <ul>
+    <li>Summoning Spell: [[Greater Vocaration: Earth]]</li>
+    <li>Pet Type: Earth Elemental</li>
+    <li>Pet Classes: [[Ranger]] / [[Warrior]]</li>
+    <li>Pet Level: 49</li>
+    <li>Hit Points: 5098 (+1/tick)</li>
+    <li>Mana: 1222 (+96/tick)</li>
+    </ul>
+  </div>
+  <div style="flex: 1;">
+  [[File:extra_large_earth_elemental_summon.png|left|x175px]]
+  </div>
+</div>
+<div style="display: flex;">
+  <div style="flex: 1;">
+    <ul>
+    <li>Defensive Stats</li>
+       <ul>
+       <li>Mitigation: 215</li>
+       <li>Evasion: 525</li>
+       </ul>
+    </ul>
+    <ul>
+    <li>Offensive Stats</li>
+       <ul>
+       <li>Offense: 345</li>
+       <li>Accuracy: 318</li>
+       </ul>
+     </ul>
+  </div>
+  <div style="flex: 1;">
+    <ul><li>Strength: 185</li>
+    <li>Stamina: 185</li>
+    <li>Intelligence: 50</li>
+    <li>Wisdom: 50</li>
+    <li>Agility: 75</li>
+    <li>Dexterity: 90</li>
+    <li>Charisma: 10</li></ul>
+  </div>
+</div>
+==== Melee Attacks ====
+{| class="wikitable"
+!Damage
+!Delay
+!Bonus Damage
+!Dual Wield
+|-
+|28
+|28
+| +14
+| 74% 
+|-
+|}
+== Abilities ==
+* [[Skill_Bash|Bash]]
+* [[Skill_Block|Block]]
+* [[Skill_Cleave|Cleave]]
+* [[Skill_Dodge|Dodge]]
+* [[Skill_Double_Attack|Double Attack]]
+* [[Skill_Kick|Kick]]
+* [[Skill_Parry|Parry]]
+* [[Skill_Riposte|Riposte]]
+* [[Skill_Taunt|Taunt]]
+* [[Skill_Wild_Rampage|Wild Rampage]]
+
+== Spell List ==
+'''Needs Update'''
+* [[Burst of Fire|<span class='itemeff'>Burst of Fire</span>]]
+* [[Careless Lightning|<span class='itemeff'>Careless Lightning</span>]]
+* [[Earth Elemental Attack|<span class='itemeff'>Earth Elemental Attack</span>]]
+* [[Grasping Roots|<span class='itemeff'>Grasping Roots</span>]]
+* [[Greater Healing|<span class='itemeff'>Greater Healing</span>]]
+* [[Invoke Lightning|<span class='itemeff'>Invoke Lightning</span>]]
+* [[Nature's Precision|<span class='itemeff'>Nature's Precision</span>]]
+* [[Riftwind's Protection|<span class='itemeff'>Riftwind's Protection</span>]]
+* [[Searing Arrow|<span class='itemeff'>Searing Arrow</span>]]
+* [[Shield of Thistles|<span class='itemeff'>Shield of Thistles</span>]]
+* [[Skin Like Steel|<span class='itemeff'>Skin Like Steel</span>]]
+* [[Spirit of Wolf|<span class='itemeff'>Spirit of Wolf</span>]]
+* [[Stinging Swarm|<span class='itemeff'>Stinging Swarm</span>]]
+* [[Tangling Weeds|<span class='itemeff'>Tangling Weeds</span>]]
+
+== Focus Items ==
+* [[Staff of Elemental Mastery: Earth]]
+
+== Notes ==
+* None
+
+[[Category: Summoned Pet]]
+[[Category: Magician Pet]]

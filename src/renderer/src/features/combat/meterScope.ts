@@ -29,7 +29,7 @@ import type { DpsMode } from '@shared/meterDpsMode'
 
 // The two row-id readers live beside the pet grouping, which pairs an ally pet with its charmer by
 // the same keys (shared/combatPetGroups.ts); re-exported here for this file's callers and tests.
-import { charmerKeyOf, memberKeyOf } from '../../../../shared/combatPetGroups'
+import { charmerKeyOf, memberKeyOf, twinOwnerKeyOf } from '../../../../shared/combatPetGroups'
 import { rankByRate } from '../../../../shared/meterRank'
 export { charmerKeyOf, memberKeyOf }
 
@@ -61,7 +61,8 @@ export function scopeSources(rows: SourceView[], scope: MeterScope, roster: Rost
     // `'other'` (JOS-430) reads its key exactly where `'member'` does — same id namespace — and is
     // then asked the same question of the ROSTER, which is what makes Group an allowlist rather
     // than a statement about the kind a row happened to be recorded under.
-    const key = r.kind === 'allyPet' ? charmerKeyOf(r.id) : memberKeyOf(r.id)
+    // A twin row (two live pets with your pet's name) is yours or that owner's: it filters like them.
+    const key = r.kind === 'allyPet' ? charmerKeyOf(r.id) : (memberKeyOf(r.id) ?? twinOwnerKeyOf(r.id))
     return key !== null && onRoster(roster, key)
   })
   if (kept.length === rows.length) return rows

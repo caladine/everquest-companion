@@ -34,13 +34,14 @@ nowhere, and closes with any wiki-derived file it left stale and the command tha
 | `resources/wiki-images` | always; a File: page changed | the bundled copy is dropped, then `fetch-wiki-images.mts` fetches what is missing |
 | `dataWeight.generated.json` | always | `gen-data-weight.mts`; under `wiki-delta.sh` once, last (after the quest pack and the second pack import) |
 | `dropGroups.json` (Gaps) | a mob page or a cached group page changed | `scrape-drop-groups.ts --fresh <changed titles>`: only a page its cache lacks or the feed names |
-| `bosses.json` | always | `scrape-bosses.ts`: every portrait it has is kept; only a target with none is looked up, through the render cache; a changed boss page is also named |
+| `bosses.json` | always | `scrape-bosses.ts`: every portrait it has is kept; only a target with none is looked up, on eqlwiki only (the Project 1999 wiki refused every run; dropped 2026-12-23), through the render cache; a changed boss page is also named |
 | `cache/files/files.json`, `mobs.json` `noImage` | always | `scrape-wiki-files.ts --fresh <changed File: titles>` (50 a request), else `--offline`; re-marks every mob whose page names no image or one the wiki lacks |
 | `cache/pages/`, `src/main/data/wikiPages.json` | always | every read page no DB takes is kept raw; the index is rebuilt from the caches, zero requests (next section) |
 | `questDetails.json`, `questItems.json`, `questNpcs.json` (Quests tab), `questReads.json` (engine input), `cache/quest-pack/item-where.json` | always | `build-quest-pack.mts`, zero requests ("The quest pack" below); under `wiki-delta.sh` built once, after the second pack import (the delta's `--quest-pack-after` leaves it out of the follow-ups; until 2026-12-15 it was built in both places, ~13-19 s each) |
 | `src/shared/zoneKeys.json` (zones that need a key: the key, its quests or merchant, and the items its key quests link as its `pieces`) | always | `gen-zone-keys.mts` over the item cache (`--item-cache=<dir>` from a worktree), zero requests; run by `wiki-delta.sh` after the quest pack |
 | `src/shared/zoneRecommended.json` (the wiki's recommended hunting level range and per-level legend marks per zone, from `Recommended Levels and ZEM List`; the ZEM number each zone page states) | always | `gen-zone-recommended.mts` over the committed page cache (the list page, pageid 4) and the item cache's zone pages (`--item-cache=<dir>` from a worktree), zero requests; run by `wiki-delta.sh` after the zone keys. Without the item cache the committed ZEM rows are kept. `tests/zoneRecommended.test.mts` goes red while the committed levels are behind the cached page |
 | `src/shared/zoneLevelTable.json` (Maps > Where to level, baked: each zone's range, ZEM with its source, a dot per level step, the mob band without townsfolk, raid targets and odd levels, the raid version's bosses) | always | `gen-zone-level-table.mts` over `zoneRecommended.json`, `zemMeasured.json` and `mobs.json`, zero requests; run by `wiki-delta.sh` after the recommended levels (owner, 2026-12-09: computed at dev time, hard coded every release). `tests/zoneLevelTable.test.mts` goes red while the committed table is behind a rebuild |
+| `src/main/data/wikiTitles.json` (the titles of the pages that exist) | always | `gen-wiki-titles.mts` over the cached GitHub pack and the committed data, zero requests; run by `wiki-delta.sh` after the second pack import |
 
 A script missing from the checkout it runs in is named stale. The offline generators (mob factions and races,
 `scrape-wiki-files --offline`, the spell overlay, the quest pack, the byte ledger, and in `wiki-delta.sh` the pack
@@ -131,6 +132,26 @@ no spells, no wikitext). Third-party data: read as data, nothing from that repo 
     `--data-weight` re-measures the ledger when it wrote (the delta's own re-measure ran before).
   - The pack's `icons` (iconId -> PNG) were the first exception and still stand: item icons come
     from the pack first, at build time and in the app (owner 2026-10-25), PNG-checked.
+  - `observedDrops` (since the pack of 2026-12-14, `meta.observedDropsVersion === 1`; schema in
+    EQLWiki docs/CLIENT_API.md): the wiki drop database's counts, per NPC name a list of scopes (zone,
+    instance `normal`/`raid`/`unknown`, a rare `difficulty`, `totalReports`, items with `reports` and
+    `quantity`). Taken whole by the same import into `src/main/data/observedDrops.json`
+    (`eozImport.ts importObservedDrops`, owner 2026-12-22): no revision rule (the counts are the
+    database's, not a page's), zones and items as sorted lists the scopes index into, a `difficulty`
+    folded into its zone and instance, `quantity` dropped; one NPC per line. 0.9 MB for the pack of
+    2026-12-21 (2.5 MB as plain rows), read by main on first use (`data/corpusFiles.ts`), never at
+    launch; in the data-weight ledger. Never replaced by an older pack; a pack without it or with
+    another version leaves the file and the run says why ("observedDrops: not taken (...)"). The run
+    prints `observedDrops NPCs +N ~N -N` and the totals. `validate-data` fails on an index out of range
+    or an item over its scope's total, and notes the NPCs and items our data has no record of (374 and
+    321 on 2026-12-21: mostly names players reported that no wiki page carries, and 39 `*`-prefixed
+    names as the database stores them). The pack's `totalReports` is the sum of its items' reports, so
+    the app shows a share of reported loot, never a chance per kill (`shared/observedDrops.ts`).
+  - Items' `amplifyNegatives` (the pack's flag for a page's `|Neg=yes`, ItemLevelSlider rules rev 5:
+    the item's penalties grow with the tier) is NOT taken from the pack: our item parser reads the
+    same `|Neg=yes` from the page (`itemLookupParse.ts`, items.json `amplifyNegatives`, since
+    2026-12-22), so a delta carries it like every parser field. One item on 2026-12-22 (Bracer of the
+    Feeble), in the pack and in our cache alike.
 - Revision indexes: `scripts/sources/cache/items/index.json` and `mobs/index.json`
   (`{ revs: { pageid: revid } }`), written by every delta for the pages it reads or proves current.
   `--seed-revs` seeds them once from the pack, only when our files are newer than the pack, marking
@@ -155,6 +176,17 @@ ends `delta-gate: release-gate exit <N>`), and when overrides moved it runs the 
 stage on the branch (`quest-review.sh prepare --recheck`, offline), so the review starts at its
 readers. `--no-dry-run` skips step 1 for an unattended run (a release): the real delta reads the same
 change feed and prints the same page count, so the preview only read the feed twice.
+
+**The API key.** The delta reads the wiki with the owner's key from `EQL_WIKI_API_KEY` (WIKI.md, "The API
+key"). From 2026-12-31 17:00 UTC `wiki-delta.sh` stops before any work without one; until then it warns.
+
+**A run that does not land keeps its ledger lines** (since 2026-12-23; on 2026-12-22 a run that failed at
+validate-data took 208 requests' lines with its work tree). On every way out, a failed step, a red gate,
+Ctrl-C or `--no-merge`, `scripts/community/wiki-delta-ledger.sh` writes the lines `main_community` does not
+hold yet to `.claude/worktrees/.wiki-ledger/<branch>.jsonl` (gitignored) and prints the path. The next run
+puts them in its own branch and removes the file. Finishing the kept branch by hand is fine: a line already
+in `main_community` is left out, exactly matched. A file whose work tree still stands is left to that tree.
+If no run is coming soon, append the file's lines to `ledger.jsonl` on a work branch.
 
 The script is `scripts/scrape-delta.mts`. It reads MediaWiki
 `list=recentchanges` (articles, then File:) once from the oldest stamp and fetches only changed
@@ -189,8 +221,9 @@ full scrapers).
 6. Gate the work branch and compare `^✖` lines against `main_community`'s head; clear the census
    reds there (next section). Then merge into `main_community` from the main clone and gate again
    (RULES.md rule 11).
-7. Remove the junctions first (`(Get-Item <wt>\node_modules).Delete()`, the same for the four cache
-   junctions), then `git worktree remove --force`, then `git branch -d delta-<date>`.
+7. Remove the worktree and `delta-<date>` in the order WORKFLOW.md, Branch work, "Remove the
+   `node_modules` junction BEFORE removing the worktree" gives (RULES.md rule 18); the four cache
+   junctions are unlinked with `node_modules`.
 - Known gap (2026-10-20 run): the quest scraper tells items by `cache/quests/item-titles.json`, a
   category listing cached once and never refreshed by the delta, so a quest linking a moved or new
   item page loses that requirement (Armor of Ro Quests lost `A Dark Cauldron`, now `Dark Cauldron`).
@@ -221,6 +254,7 @@ full scrapers).
   (`--dry-run` counts only). It prints the pages matched, the records given the field, and the pages
   that state it whose record the cache no longer reproduces (left for the next delta). First run:
   `replaces` / `replacedBy` (37 records, 0 left), then `npm run gen:data-weight` and `scripts/data-diff.mts`.
+  2026-12-22: `amplifyNegatives` (`|Neg=yes`), 1 record, 0 left.
   It serves a parser fix too (`soldBy`, 2026-12-16, 18 records): a field a record holds keeps its place, so compare
   items.json before and after record by record, then `build:quest-pack -- --item-cache=<main clone>/scripts/sources/cache/items`.
   mobs.json `commonRarity` (2026-12-15) was taken the same way by hand: `parseCommonLoot` over the cached mob pages,

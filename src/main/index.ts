@@ -42,6 +42,7 @@ import { errorLogPath, flushErrorLogSync, logError, logInfo } from './errorLog'
 import { flushKnowledgeCaches } from './knowledgeCache'
 import { registerAppSchemes } from './appSchemes'
 import { applyGraphicsCompatibilityFlags, applyGraphicsSafeMode } from './graphics'
+import { applyLinuxLaunch } from './linuxLaunch'
 import { installImageCacheProtocol } from './imageCache'
 // The install root, for the `eqimg://spell/<id>` route - see the `eqRoot` option below.
 import { effectiveEqRoot } from './log/config'
@@ -91,7 +92,7 @@ import {
 } from './windows'
 import { watchDisplays } from './windowPlacement'
 import { OVERLAY_KINDS } from '../shared/types'
-import { setWikiUsageFile, wikiUsageSummary } from './wikiUsage'
+import { setWikiAppVersion, setWikiUsageFile, wikiUsageSummary } from './wikiUsage'
 
 // --- the taskbar identity: before any window, tray icon or notification exists (appUserModelId.ts) ---
 if (process.platform === 'win32') app.setAppUserModelId(appUserModelIdFor(CHANNEL, process.execPath))
@@ -118,6 +119,11 @@ applyGraphicsSafeMode()
 // detected Wine prefix it is the two flags that let the app keep the GPU instead of white-screening
 // on a software renderer Wine does not implement (shared/wineDetect.ts WINE_CHROMIUM_FLAGS).
 applyGraphicsCompatibilityFlags()
+
+// …and, on the native Linux build only, X11 for the overlays and the speech-dispatcher switch
+// (shared/linuxLaunch.ts). On a Wayland session started without `--ozone-platform=x11` this
+// process starts the app again with it and exits; nothing below then gets to `ready`.
+applyLinuxLaunch()
 
 /** How long after `ready` the gear index starts building on its own (see where it is armed). */
 const GEAR_PREWARM_DELAY_MS = 5_000
@@ -226,6 +232,7 @@ if (!gotSingleInstanceLock) {
       `[everquest-companion] Channel '${CHANNEL}' - userData ${USER_DATA}, error log ${errorLogPath()}`
     )
     // This machine's wiki ledger (wikiUsage.ts): every wiki request the app sends, one line each.
+    if (app.isPackaged) setWikiAppVersion(app.getVersion()) // from source it stays `dev` (getVersion is Electron's there)
     setWikiUsageFile(`${USER_DATA}/wiki-requests.jsonl`)
     registerIpc()
     // Trust boundary, installed BEFORE the first window exists: the catch-all fires for every

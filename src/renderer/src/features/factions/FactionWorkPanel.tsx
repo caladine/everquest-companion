@@ -45,7 +45,7 @@ import { QuestFavoriteStar } from '../quests/QuestFavoriteStar'
 import type { QuestFavorites } from '../quests/questProgressSeam'
 import UnlockChips from '../unlocks/UnlockChips'
 import type { FactionQuestRef, FactionWork } from './factionQuests'
-import FactionReceipt, { type ReceiptLinks } from './FactionReceipt'
+import FactionReceipt, { ReportedChip, type ReceiptLinks } from './FactionReceipt'
 import { heldOfCounts, rankRaises, repeatPlanOf, type EffortOf } from './factionRepeatRank'
 import { effortCostWords, effortHowWords, type BuyOf } from './factionRepeatEffort'
 import { useRaiseEffort } from './useRaiseEffort'
@@ -256,6 +256,25 @@ const TONE_COLOR: Record<QuestTone, string> = {
   plain: 'text.disabled'
 }
 
+/** A raising quest's marks after its name: Repeatable, and "player report" when players report the repeat. */
+function RaiseMarks({ quest }: { quest: FactionQuestRef }): JSX.Element {
+  return (
+    <>
+      {quest.repeatable === true && (
+        <Chip
+          label="Repeatable"
+          size="small"
+          variant="outlined"
+          color="success"
+          data-testid="factions-repeatable"
+          sx={{ ml: 0.75, height: 18, fontSize: 11, '& .MuiChip-label': { px: 0.625 } }}
+        />
+      )}
+      {quest.reported !== undefined && <ReportedChip note={quest.reported} />}
+    </>
+  )
+}
+
 /** One quest's line: payout, name, who and where (both linked), then the item lists. */
 function QuestLine({
   quest,
@@ -320,16 +339,7 @@ function QuestLine({
         >
           {openPage === null ? quest.name : ' ↗'}
         </Box>
-        {tone === 'up' && quest.repeatable === true && (
-          <Chip
-            label="Repeatable"
-            size="small"
-            variant="outlined"
-            color="success"
-            data-testid="factions-repeatable"
-            sx={{ ml: 0.75, height: 18, fontSize: 11, '& .MuiChip-label': { px: 0.625 } }}
-          />
-        )}
+        {tone === 'up' && <RaiseMarks quest={quest} />}
         <Typography component="span" variant="caption" sx={{ color: 'text.secondary', ml: 1 }}>
           {quest.giver !== undefined && <GiverLink giver={quest.giver} onOpenMob={links.onOpenMob} />}
           {quest.startZone !== undefined && (

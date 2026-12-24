@@ -22,6 +22,7 @@ use crate::combat::healing::{build_healing_view, HealingView};
 use crate::combat::lifecycle::{
     fight_clock_sec, live_stay_rate, stay_rate, zone_active_sec, zone_duration_sec, StayRate,
 };
+use crate::combat::owntally::{usual_of, OwnTally, OwnUsual};
 use crate::combat::procviews::{build_procs_view, effect_landings, ProcsView, ProcsViewSpec};
 use crate::combat::rounds::round_confidence;
 use crate::combat::state::EngineState;
@@ -418,6 +419,11 @@ pub struct SegmentView {
     incoming_healers: Vec<HealerView>,
     healing: HealingView,
     procs: ProcsView,
+    /// Your own swings and casts here, and your usual over your other fights (`owntally.rs`): the
+    /// Fight tips' numbers. `own_usual` is a fight's only, absent with no other fight to compare.
+    own: OwnTally,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    own_usual: Option<OwnUsual>,
 }
 
 fn skill_view(k: &SkillRow<'_>, sk_max: i64) -> SkillView {
@@ -715,7 +721,7 @@ fn source_views(
 const SWING_CATEGORIES: [&str; 2] = ["melee", "slay"];
 
 /// Landed weapon-swing hits in one row — melee + slay, never the spell/dot/ds lanes.
-fn swing_hits(s: &SourceStat) -> i64 {
+pub(crate) fn swing_hits(s: &SourceStat) -> i64 {
     SWING_CATEGORIES
         .iter()
         .map(|c| s.by_category.get(c).map_or(0, |x| x.hits))
@@ -823,6 +829,8 @@ struct ViewSpec<'a> {
     /// The outgoing headline's divisors: a stay's own (`stay_rate`), a fight's Fight DPS clock and its
     /// busy time. `durationSec` and the incoming rate stay on the segment's length.
     rate: StayRate,
+    /// Your usual over your other fights (`owntally::usual_of`); a fight's only.
+    own_usual: Option<OwnUsual>,
 }
 
 fn build_view(spec: ViewSpec) -> SegmentView {
@@ -878,6 +886,8 @@ fn build_view(spec: ViewSpec) -> SegmentView {
         active: spec.active,
         active_sec: spec.active_sec,
         self_sec: agg.self_clock.ms() as f64 / 1000.0,
+        own: OwnTally::of(agg),
+        own_usual: spec.own_usual,
         out_total,
         entities,
         in_total,
@@ -916,6 +926,7 @@ pub fn build_selected(st: &EngineState, id: &str, now: i64) -> Option<SegmentVie
             end_ts: st.zone_last_ts,
             enc: None,
             rate: live_stay_rate(st),
+            own_usual: None,
         }));
     }
     // A finalized zone session: rebuild its full breakdown from the frozen aggregate.
@@ -940,6 +951,7 @@ pub fn build_selected(st: &EngineState, id: &str, now: i64) -> Option<SegmentVie
                 zs.active_ms,
                 zs.agg.loose.ms(),
             ),
+            own_usual: None,
         }));
     }
     let is_current = st.current.as_ref().is_some_and(|e| e.id == id);
@@ -966,5 +978,6 @@ pub fn build_selected(st: &EngineState, id: &str, now: i64) -> Option<SegmentVie
             sec: fight_clock_sec(e),
             active_sec: f64::max(1.0, active_sec),
         },
+        own_usual: usual_of(st, &e.id),
     }))
 }

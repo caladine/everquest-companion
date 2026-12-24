@@ -83,7 +83,11 @@ const onPage = (c: Carried, item: string): boolean => c.items.has(item) || (c.fa
 function giveKept(s: QuestStep, c: Carried): string | undefined {
   const gives = (s.gives ?? []).map((g) => k(g.item))
   if (c.fallback) return k(s.npc) === c.giver && gives.every((g) => c.fallback?.has(g)) ? 'the no-step hand-in' : undefined
-  return c.steps.some((x) => k(x.npc) === k(s.npc) && gives.every((g) => (x.gives ?? []).some((h) => k(h.item) === g))) ? 'a hand-in to the same NPC' : undefined
+  if (c.steps.some((x) => k(x.npc) === k(s.npc) && gives.every((g) => (x.gives ?? []).some((h) => k(h.item) === g)))) return 'a hand-in to the same NPC'
+  // a hand-in the base named no NPC for, now given its NPC (Beastlord Epic, 2026-12-22: "Hand Totem of the Wolf for Wrapped
+  // Wolf Totem" under Scout Rauntiq's heading): the same items handed in to anyone carry it
+  const named = (x: QuestStep): boolean => x.kind === 'give' && x.npc !== undefined && gives.length > 0 && gives.every((g) => (x.gives ?? []).some((h) => k(h.item) === g))
+  return s.npc === undefined && c.steps.some(named) ? 'a hand-in now naming its NPC' : undefined
 }
 
 function sourceKept(s: QuestStep, c: Carried): string | undefined {

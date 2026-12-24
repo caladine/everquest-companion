@@ -94,16 +94,16 @@ test('the first look is a baseline', () => {
   assert.deepEqual(keys('Lake Nerius', [row('Lake Nerius', BASE)], null, AT), [])
 })
 
-test('nothing for a row seen up, with no estimate, in another zone, in a dungeon crawl, or already due', () => {
+test('nothing for a row seen up, with no estimate, in another zone, or already due', () => {
   const win = (zone: string, rows: RespawnRow[]): string[] => keys(zone, rows, AT - 500, AT + 500)
   assert.deepEqual(win('Lake Nerius', [row('Lake Nerius', BASE, { seenTs: BASE + 60_000, seenVia: 'consider' })]), [])
   assert.deepEqual(win('Lake Nerius', [row('Lake Nerius', BASE, { estimateMs: undefined, source: 'none' })]), [])
   assert.deepEqual(win('Befallen', [row('Lake Nerius', BASE)]), [])
   // Standing elsewhere silences only the other zone's clock, not the one in the zone you are in.
   assert.deepEqual(win('Befallen', [row('Lake Nerius', BASE), row('Befallen', BASE)]), [`befallen::enynti@${String(BASE)}`])
-  const crawl = "Nagafen's Lair - Group 4 (Refined)"
-  assert.deepEqual(win(crawl, [row(crawl, BASE)]), [])
-  assert.deepEqual(win("Nagafen's Lair", [row(crawl, BASE)]), [])
+  // A `- Group` line is a raid instance, not a crawl (owner Q25, 2026-12-22): its clock alerts like any place's.
+  const raid = "Nagafen's Lair - Group 4 (Refined)"
+  assert.equal(win(raid, [row(raid, BASE)]).length, 1)
   // A sleep or a long gap: the lead moment is inside the window, but the clock has run out.
   assert.deepEqual(keys('Lake Nerius', [row('Lake Nerius', BASE)], AT - 500, BASE + EST), [])
   assert.deepEqual(keys('Lake Nerius', [row('Lake Nerius', BASE)], AT - 500, BASE + EST - 1).length, 1)

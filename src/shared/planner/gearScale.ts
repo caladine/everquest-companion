@@ -21,8 +21,11 @@
 
 import {
   amplification,
+  amplifiedDamage,
+  amplifiedShare,
   amplifiedStatState,
   isAmmoOnly,
+  isAmplified,
   scaleBackstab,
   scaleDamage,
   scaleFlat,
@@ -101,6 +104,14 @@ export interface GearScaleFacts {
   penaltiesGrow?: boolean
   /** the row is ammunition (`isAmmoOnly(row.slots)`): its amplified +11 takes only the Void (itemUpgrade.ts "AMMO") */
   ammo?: boolean
+  /** the exaltation in an amplified +11's slot is ANOTHER item's (itemUpgrade.ts "THE DONOR"); absent = the row's own */
+  donor?: GearDonor
+}
+
+/** A donor's numbers, as a row states them: its base vector and its penalty rule. */
+export interface GearDonor {
+  stats: GearStats
+  penaltiesGrow?: boolean
 }
 
 /** `scaleGearStats` with every fact of the row, ammunition included. */
@@ -111,12 +122,19 @@ export function scaleGearVector(stats: GearStats, facts: GearScaleFacts): GearSt
   // Ammunition's stats read the empty slot's state; its Void the amplified one (itemUpgrade.ts "AMMO").
   const st = amplifiedStatState(s, facts.ammo === true)
   const out: GearStats = {}
+  const donor = facts.donor
   // Iterated over the CLOSED key list rather than the object's own keys, so a scaled vector always
   // draws its columns in table order regardless of what order the corpus stated them in.
   for (const key of GEAR_STAT_KEYS) {
     const base = stats[key]
-    if (base === undefined) continue
-    out[key] = scaleGearStat(key, base, st, facts.penaltiesGrow === true)
+    if (donor === undefined) {
+      if (base !== undefined) out[key] = scaleGearStat(key, base, st, facts.penaltiesGrow === true)
+      continue
+    }
+    // Another item's exaltation: its share, even on a key this item states none of (itemUpgrade.ts "THE DONOR").
+    const share = key === 'DMG' ? donorDamage(stats, donor.stats, st) : amplifiedShare(key, donor.stats[key] ?? 0, st, donor.penaltiesGrow === true)
+    if (base !== undefined) out[key] = scaleByRule(key, base, st, facts.penaltiesGrow === true) + share
+    else if (share !== 0 && key !== 'DMG') out[key] = share
   }
   // The synthetic line (and an amplified +11's +2, with or without one); a stated SV Void keeps its own rule.
   const voidSave = voidSaveAt(voidSynth, s)
@@ -124,12 +142,34 @@ export function scaleGearVector(stats: GearStats, facts: GearScaleFacts): GearSt
   return out
 }
 
-/** The same row at `state` — the map the gear table runs on every slider move. */
-export function scaleGearRow(row: GearRow, state: ItemUpgradeState): GearRow {
+/** DMG from a donor's exaltation on this row's delay (itemUpgrade.ts `amplifiedDamage`); 0 when either states no weapon. */
+function donorDamage(host: GearStats, donor: GearStats, state: ItemUpgradeState): number {
+  if (amplifiedShare('DMG', donor.DMG ?? 0, state) === 0 || !((host.DMG ?? 0) > 0)) return 0
+  const hostDelay = host.DELAY ?? 0
+  const donorDelay = donor.DELAY ?? 0
+  return hostDelay > 0 && donorDelay > 0 ? amplifiedDamage(donor.DMG ?? 0, { donor: donorDelay, host: hostDelay }) : 0
+}
+
+/**
+ * The same row at `state` — the map the gear table runs on every slider move. `donor`: the row whose exaltation an
+ * amplified +11 holds (itemUpgrade.ts "THE DONOR"); absent, or the row itself, is its own.
+ */
+export function scaleGearRow(row: GearRow, state: ItemUpgradeState, donor?: GearRow): GearRow {
   // An item that cannot be leveled up reads its base vector at any state (shared/itemNotUpgradeable.ts).
   if (row.notUpgradeable === true) return { ...row, stats: { ...row.stats } }
-  const facts = { state, voidSynth: row.voidSynth === true, penaltiesGrow: row.penaltiesGrow === true, ammo: isAmmoOnly(row.slots) }
+  const facts: GearScaleFacts = { state, voidSynth: row.voidSynth === true, penaltiesGrow: row.penaltiesGrow === true, ammo: isAmmoOnly(row.slots) }
+  if (donor !== undefined && donor.key !== row.key) facts.donor = { stats: donor.stats, ...(donor.penaltiesGrow === true ? { penaltiesGrow: true } : {}) }
   return { ...row, stats: scaleGearVector(row.stats, facts) }
+}
+
+/**
+ * The row an amplified state's donor names (`ItemUpgradeState.donor`, itemUpgrade.ts "THE DONOR"), matched by name
+ * without case; undefined when the state names none, is not an amplified +11, or the name is not among `rows` (each
+ * row then reads its own exaltation). One scan per state, not per row.
+ */
+export function donorRowFor<T extends GearRow>(rows: readonly T[], state: ItemUpgradeState): T | undefined {
+  const name = isAmplified(state) ? normalizeUpgradeState(state).donor?.toLowerCase() : undefined
+  return name === undefined ? undefined : rows.find((r) => r.name.toLowerCase() === name)
 }
 
 /**

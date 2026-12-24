@@ -35,6 +35,16 @@ export function charmerKeyOf(id: string): string | null {
   return cut <= 0 ? null : rest.slice(0, cut)
 }
 
+/**
+ * The other owner's key behind a twin row (engine `combat/pettwin.rs`): two live pets with your pet's
+ * name, the row `twin:<ownerKey>:<petKey>` (both alive) or `twinleft:<ownerKey>:<petKey>` (one died,
+ * the log not saying which). The row is yours or theirs, so it filters like that owner's row.
+ */
+export function twinOwnerKeyOf(id: string): string | null {
+  const m = /^twin(?:left)?:([^:]+):/.exec(id)
+  return m ? m[1] : null
+}
+
 /** The row id of "<you>'s Pets", your pets taken together (shared/combatPetPacks.ts). */
 export const OWN_PETS_ID = 'pets:you'
 const ALLY_PETS = 'allypets:'

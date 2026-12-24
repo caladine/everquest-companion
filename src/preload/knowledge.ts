@@ -174,12 +174,14 @@ export const knowledgeBridge = {
   gapItemTrades: (names: readonly string[]): Promise<Record<string, string[]>> => ipcRenderer.invoke(IPC.gapItemTrades, [...names]),
   /** A faction row's proof lines, by pair key, asked when it is opened or copied (src/main/gapKillFactionSamples.ts). */
   gapKillFactionSamples: (keys: readonly string[]): Promise<Record<string, string[]>> => ipcRenderer.invoke(IPC.gapKillFactionSamples, [...keys]),
-  /** A quest page as it stands on the wiki, read once per Copy click (src/main/gapQuestLive.ts); null offline. */
-  gapQuestPage: (title: string): Promise<import('../shared/gapQuestMerge').LiveQuestPage | null> => ipcRenderer.invoke(IPC.gapQuestPage, title),
+  /** A quest page as it stands on the wiki, read once per Copy click (src/main/gapQuestLive.ts); null offline, `notAsked` with no usable wiki key. */
+  gapQuestPage: (title: string): Promise<import('../shared/gapQuestMerge').LiveQuestPage | { notAsked: import('../shared/gapShipped').KeyMiss } | null> => ipcRenderer.invoke(IPC.gapQuestPage, title),
   /** An item or mob row's Copy click: its wiki lookup, cached, and the row's verdict after it (src/main/gapCopyLookup.ts). */
   gapCopyLookup: (domain: 'item' | 'mob', name: string): Promise<import('../shared/gaps').GapVerdict> => ipcRenderer.invoke(IPC.gapCopyLookup, domain, name),
   /** A Mobs or Merchants row's Copy click: the mob's live page, read fresh, for the copy that fills only its empty fields (owner, 2026-11-10). */
   gapMobPageRead: (name: string, title?: string): Promise<import('../shared/gapPageMerge').MobPageRead> => ipcRenderer.invoke(IPC.gapMobPageRead, name, title),
+  /** What the app's own data knows of a page the wiki was not asked for, no key saved (src/main/gapShippedPage.ts); no request. */
+  gapShippedPage: (kind: import('../shared/gapShipped').ShippedKind, name: string, title?: string): Promise<import('../shared/gapShipped').ShippedPage | null> => ipcRenderer.invoke(IPC.gapShippedPage, kind, name, title),
   /** A copied spell page's fill: what the install's spell files state (src/main/gapSpellFacts.ts). */
   // The type is named inline so the import line spell-upgrades also edits stays untouched.
   gapSpellFacts: (names: readonly string[]): Promise<Record<string, import('../shared/gaps').ClientSpellFacts>> =>

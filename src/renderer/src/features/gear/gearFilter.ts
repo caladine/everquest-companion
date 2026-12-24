@@ -50,6 +50,7 @@ import {
   gearEffectiveDamage,
   gearEffectiveHp,
   gearRatio,
+  donorRowFor,
   scaleGearRow,
   type GearDerivedOpts
 } from '../../../../shared/planner/gearScale'
@@ -790,7 +791,9 @@ function dropLevelMin(row: DropSortFields): number | undefined {
  * what makes dragging the selector reversible rather than cumulative.
  */
 export function scaleAll<T extends GearRow>(rows: readonly T[], state: ItemUpgradeState): T[] {
-  return rows.map((r) => ({ ...r, stats: scaleGearRow(r, state).stats }))
+  // The slider's donor (itemUpgrade.ts "THE DONOR") is one item for every row; none named is each row's own.
+  const donor = donorRowFor(rows, state)
+  return rows.map((r) => ({ ...r, stats: scaleGearRow(r, state, donor).stats }))
 }
 
 /**

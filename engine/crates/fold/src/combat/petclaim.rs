@@ -3,6 +3,7 @@
 //! warder`). Split from `ingest.rs` at the engine's file-size bar (2026-12-13). The name rule binds
 //! somebody else's such pet to them as well (`bind_owner_named_pet`).
 
+use crate::combat::pettwin;
 use crate::combat::routing;
 use crate::combat::state::EngineState;
 use eqlog::names::{id_key, id_key_ref, owner_named_by_pet};
@@ -63,6 +64,8 @@ pub(crate) fn bind_pet_claim(st: &mut EngineState, name: &str, ts: i64, via: &st
     let why = format!("claimed as your pet{}", claim_note(via));
     let mine = routing::pet_source(&id, label.clone());
     st.rekey_other(&key, &mine, &why, since);
+    // …and a twin of this name whose survivor was unknown is yours (`pettwin.rs`).
+    pettwin::your_claim(st, &key, &mine);
     // …and so does a row a summon guess had given to a group mate.
     if let Some(guess) = guess {
         st.settle_guessed_pet(&guess, &mine);
@@ -96,6 +99,7 @@ pub(crate) fn bind_pet_claim(st: &mut EngineState, name: &str, ts: i64, via: &st
     };
     for gone in st.sync_pet_names() {
         st.charm.release(&gone);
+        st.pet_twins.end(&gone);
         st.log_lazy(ts, "pet", "info", || {
             format!("✕ {gone} retired - {why}; {name} is yours now")
         });

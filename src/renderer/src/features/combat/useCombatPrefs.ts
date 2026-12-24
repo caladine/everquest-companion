@@ -27,6 +27,8 @@ import {
   COMBAT_TAB_SCOPE_KEY,
   DEFAULT_METER_SCOPE,
   DPS_MODE_KEY,
+  HEAL_CLICKS_KEY,
+  HEAL_PROCS_KEY,
   HIDDEN_LINES_KEY,
   LEGACY_PET_ROW_KEY,
   METER_SCOPE_KEY,
@@ -220,6 +222,18 @@ export function useDpsMode(): [DpsMode, (m: DpsMode) => void] {
   const [raw, setRaw] = useRawPref(DPS_MODE_KEY)
   const set = useCallback((m: DpsMode) => setRaw(writeDpsMode(m)), [setRaw])
   return [readDpsMode(raw), set]
+}
+
+/** THE HEALING METER'S "+ Procs" CHIP (combatPrefs.HEAL_PROCS_KEY): proc heals in the rows or
+ *  not. Written by the chip in the Combat tab's Healing header; read there and by the heal overlay. */
+export function useHealProcs(): [boolean, (v: boolean) => void] {
+  return useBoolPref(HEAL_PROCS_KEY, false)
+}
+
+/** THE HEALING METER'S "+ Clicks" CHIP (combatPrefs.HEAL_CLICKS_KEY): click heals in the rows or
+ *  not, beside "+ Procs" and kept the same way. */
+export function useHealClicks(): [boolean, (v: boolean) => void] {
+  return useBoolPref(HEAL_CLICKS_KEY, false)
 }
 
 /** The switch as the row builder takes it, with the name your own pets' row goes under.

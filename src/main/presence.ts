@@ -40,7 +40,6 @@
 
 import { join } from 'path'
 import { Worker } from 'node:worker_threads'
-import { screen } from 'electron'
 import { E2E } from './e2e'
 import { logError, logInfo } from './errorLog'
 import { effectiveEqRoot } from './log/config'
@@ -78,6 +77,7 @@ import type { PresenceState, ScreenRect } from '../shared/presencePrefs'
 // window module here, and nothing in this file's dependency closure reaches back into presence.
 import { mainWindowFocused } from './windows'
 import { raiseBuriedOverlays } from './overlayBuried'
+import { physicalToDip } from './screenPixels'
 
 // ------------------------------------------------------------------ the watcher thread itself
 
@@ -90,7 +90,9 @@ const RUNNING_POLL_MS = 5000
  * `npm run dev` AND inside the packaged asar — the same arrangement `speechWorker.js` has used
  * since voice alerts shipped.
  */
-const WORKER_PATH = join(__dirname, 'presenceWorker.js')
+const WORKER_PATH = join(__dirname, process.platform === 'linux' ? 'presenceWorkerLinux.js' : 'presenceWorker.js')
+/** Where a watcher exists: Windows, and Linux since the Linux and Mac plan's phase 2. Not yet on a Mac. */
+const WATCHER_PLATFORMS: readonly string[] = ['win32', 'linux']
 
 type Listener = (state: PresenceState) => void
 
@@ -291,15 +293,14 @@ function applyFocus(observed: boolean): void {
  * screen instead of tracking it, at an offset, across the second one.
  */
 /**
- * The physical-pixel → DIP conversion, bound to Electron (JOS-376). Windows-only by construction:
- * `screenToDipRect` exists on Windows, and so does the watcher — nothing else ever reaches this
- * line, so it needs no platform branch of its own beyond the one that gates presence.
+ * The physical-pixel → DIP conversion, bound to Electron (JOS-376). The Windows and
+ * Linux calls differ; screenPixels.ts picks one.
  *
  * No "is `screen` ready" guard, deliberately: the watcher is started from `refreshPresenceEffects`
  * long after `app.whenReady()`, and a guard that can never fire is a claim that it can.
  */
 function toDip(rect: ScreenRect): ScreenRect {
-  return eqBoundsInDip(rect, (r) => screen.screenToDipRect(null, r))
+  return eqBoundsInDip(rect, (r) => physicalToDip(r))
 }
 
 function applyRecord(rec: PresenceRecord): void {
@@ -649,7 +650,7 @@ function handleWatcherGone(w: Worker, code: number | null): void {
 }
 
 function startWatcher(): void {
-  if (watcher || E2E || process.platform !== 'win32') return
+  if (watcher || E2E || !WATCHER_PLATFORMS.includes(process.platform)) return
   const init: PresenceWorkerInit = {
     eqRootWithSep: eqRootPrefix(effectiveEqRoot()),
     runningPollMs: RUNNING_POLL_MS,

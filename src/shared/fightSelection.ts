@@ -10,6 +10,13 @@
 //               would freeze every surface on the last fight the moment the next pull started.
 //   'e<n>'      one finalized (or open) encounter, by the engine's own id
 //               (`src/main/combat/lifecycle.ts` mints `e${++seq}`).
+//   'arch:<segment>:e<n>'
+//               one fight from an archived log (log archive, step 4.7: `logArchive/mergeFights.ts`
+//               mints it from the segment id and the fight's own `e<n>`). The engine has never seen
+//               it: `engineSideOpts` leaves it out of the engine's ask and the snapshot resolves it
+//               to the fight's summary (step 4.9). Until 2026-12-22 this shape was missing here, so
+//               a pick of an archived fight was dropped by the renderer and by main and did nothing
+//               (owner: "it's showing in the drop down but when i select it nothing is happening").
 //
 // WHAT IT IS NOT (P5, and the standing law in AGENTS.md): it is not a SCOPE. A surface sitting
 // in Overall scope stays in Overall when this changes — the selection is what a fight-scoped
@@ -36,9 +43,19 @@ export const LIVE_FIGHT = '__live__'
  */
 const ENCOUNTER_ID = /^e[1-9][0-9]{0,8}$/
 
-/** Is this exactly one of the two shapes a global fight selection may take? */
+/** What an archived fight's id starts with; `logArchive/mergeFights.ts` mints with it. */
+export const ARCHIVED_FIGHT_PREFIX = 'arch:'
+
+/**
+ * An archived fight: the prefix, the segment's id (`logArchive/capture.ts segmentId`: file-name-safe
+ * letters, digits, `_` and `-`; `.` allowed for a stamp that kept one), and the engine id the fight
+ * had in that log. The length cap is the same sanity cap on renderer input as the encounter's.
+ */
+const ARCHIVED_FIGHT_ID = new RegExp(`^${ARCHIVED_FIGHT_PREFIX}[A-Za-z0-9_.-]{1,200}:e[1-9][0-9]{0,8}$`)
+
+/** Is this exactly one of the three shapes a global fight selection may take? */
 export function isFightSelection(v: unknown): v is string {
-  return typeof v === 'string' && (v === LIVE_FIGHT || ENCOUNTER_ID.test(v))
+  return typeof v === 'string' && (v === LIVE_FIGHT || ENCOUNTER_ID.test(v) || ARCHIVED_FIGHT_ID.test(v))
 }
 
 /**

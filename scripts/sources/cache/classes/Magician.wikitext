@@ -2415,7 +2415,7 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 |kind=Summon Armor
 |targ=Self
 |mana=300
-|effects=1: {{:Summoned: Phantom Satchel}}<br>2: {{:Summoned: Phantom Plate Helm}}<br>3: {{:Summoned: Phantom Breastplate}}<br>4: {{:Summoned: Phantom Plate Vambraces}}<br>5: {{:Summoned: Phantom Plate Bracers}}<br>6: {{:Summoned: Phantom Plate Gauntlets}}<br>7: {{:Summoned: Phantom Plate Greaves}}<br>8: {{:Summoned: Phantom Plate Boots}}
+|effects=1: {{:Summoned: Phantom Satchel}}<br>2: {{:Summoned: Phantom Plate Helm}}<br>3: {{:Summoned: Phantom Plate Breastplate}}<br>4: {{:Summoned: Phantom Plate Vambraces}}<br>5: {{:Summoned: Phantom Plate Bracers}}<br>6: {{:Summoned: Phantom Plate Gauntlets}}<br>7: {{:Summoned: Phantom Plate Greaves}}<br>8: {{:Summoned: Phantom Plate Boots}}
 |duration=Instant
 |school=Conjuration
 |location=
@@ -2971,7 +2971,7 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 |kind=Summon Food/Water
 |targ=Self
 |mana=60
-|effects=1: {{:Summoned: Glowing Backpack}}<br>2: {{:Summoned: Black Bread}} (×20)<br>3: {{:Summoned: Globe of Water}} (×20)<br>4: {{:Summoned: Bandages}} (×20)
+|effects=1: {{:Glowing Backpack}}<br>2: {{:Summoned: Black Bread}} (×20)<br>3: {{:Summoned: Globe of Water}} (×20)<br>4: {{:Summoned: Bandages}} (×20)
 |duration=Instant
 |school=Conjuration
 |location=
@@ -3176,7 +3176,7 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 |kind=Summon Weapon
 |targ=Self
 |mana=60
-|effects=1: {{:Summoned: Bandolier of Luclin}}<br>2: {{:Summoned: Knife of Luclin}} (×100)
+|effects=1: {{:Bandoleer of Luclin (Item)}}<br>2: {{:Summoned: Knife of Luclin}} (×100)
 |duration=Instant
 |school=Conjuration
 |location=
@@ -3292,7 +3292,7 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 |kind=Summon Weapon
 |targ=Self
 |mana=60
-|effects=1: {{:Summoned: Pouch of Quellious}}<br>2: {{:Summoned: Shuriken of Quellious}} (×100)
+|effects=1: {{:Pouch of Quellious (Item)}}<br>2: {{:Summoned: Shuriken of Quellious}} (×100)
 |duration=Instant
 |school=Conjuration
 |location=

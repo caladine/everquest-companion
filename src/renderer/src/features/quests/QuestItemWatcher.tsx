@@ -33,61 +33,35 @@
 // so it asks main for no faction evidence: it takes whatever report the window already holds.
 
 import { type JSX, useEffect, useRef, useState } from 'react'
-import type { LootSnap, TurnInSnap } from '@shared/types'
 import { questItemAlertFor, questItemLogEntry } from '@shared/quests/questItemLog'
 import { questCountKey } from '@shared/quests/questEvidence'
-import { itemNeedOf, type EpicKeepIndex } from '@shared/quests/questEpicKeep'
+import { itemNeedOf } from '@shared/quests/questEpicKeep'
 import {
   freshTail,
   lootItemEvent,
   NO_TAIL,
-  questItemAliases,
   questItemWarning,
-  questPlanItemNeeds,
-  questPlanSellNeeds,
+  questNeedsInBatch,
   saleItemEvent,
   QUEST_ITEM_LIVE_MS,
   type QuestItemEvent,
   type QuestItemNeed,
   type TailMark
 } from '@shared/quests/questLootWarn'
-import { useModule } from '../../lib/useModule'
 import { currentDefs, fireAppSignal } from '../alerts/player'
-import { factionRowsNow } from '../factions/useFactionRows'
-import { useHeldProgress } from '../posky/progressStore'
-import { useOwnedProgress } from '../posky/ownedProgress'
-import { useCountSource } from '../posky/useCountSource'
 import { writeQuestItemLine } from './questItemLogStore'
 import { logCharacterNow } from './questItemLogCharacter'
 import { loadQuestData, questDataNow, type QuestTabData } from './questData'
-import { epicIndexOf } from './questEpicKeepData'
-import { questEvidenceOf } from './questEvidenceStore'
-import { planItemKeys, planRouteGraph } from './questGraphHooks'
-import { questTabEvidenceOf, questTabProgressOf } from './questProgressSeam'
-import { useQuestProgress } from './useQuestProgress'
-import { useQuestSales } from './useQuestSales'
-import { useQuestViewPrefs } from './questViewPrefs'
+import { needsFor, useNeedsInputs, type Needs } from './questNeedsNow'
 
-const NO_LOOT: LootSnap = []
-const NO_NEEDS: ReadonlyMap<string, QuestItemNeed> = new Map()
-const NO_KEYS: ReadonlySet<string> = new Set()
-
-/** What the moments are judged against: the plan's needs, the epic list, and what is held. */
-interface Needs {
-  plan: ReadonlyMap<string, QuestItemNeed>
-  /** the plan's needs and the ways not shown: what a merchant's offer, a sale or a destroy is judged by */
-  sell: ReadonlyMap<string, QuestItemNeed>
-  epic: EpicKeepIndex
-  held: Readonly<Record<string, number>>
-  aliases: ReadonlyMap<string, readonly string[]>
-  /** the count source reads the export and tracks forward from it: a looted count is the log's until the next export */
-  sinceExport: boolean
-}
 
 let seq = 0
 
-function warn(ev: QuestItemEvent, needs: Needs): void {
-  const w = questItemWarning(ev, itemNeedOf(ev.item, ev.kind === 'looted' ? needs.plan : needs.sell, needs.epic, needs), { sinceExport: needs.sinceExport })
+/** The need an event is judged by: a loot by the plan's, a sale, an offer or a destroy by the plan's and the ways not shown. */
+const needOfEvent = (ev: QuestItemEvent, needs: Needs): QuestItemNeed | undefined => itemNeedOf(ev.item, ev.kind === 'looted' ? needs.plan : needs.sell, needs.epic, needs)
+
+function warn(ev: QuestItemEvent, need: QuestItemNeed | undefined, needs: Needs): void {
+  const w = questItemWarning(ev, need, { sinceExport: needs.sinceExport })
   if (w === null) return
   // The Alerts tab's switch is the warning's off switch: with no enabled alert, no line either.
   const alert = questItemAlertFor(currentDefs(), w.signal)
@@ -97,43 +71,10 @@ function warn(ev: QuestItemEvent, needs: Needs): void {
   fireAppSignal(w.signal, w.text, w.captures)
 }
 
-/** What the plan's needs are built from, as the last render held it. */
-interface NeedsInputs {
-  stored: ReturnType<typeof useQuestProgress>['state']
-  loot: LootSnap | null
-  progress: ReturnType<typeof useHeldProgress>[0]
-  countSource: ReturnType<typeof useCountSource>
-  turnIns: TurnInSnap | null
-  sales: ReturnType<typeof useQuestSales>
-  epicKeep: ReturnType<typeof useQuestViewPrefs>['epicKeep']
-}
-
 /** A moment waiting for the needs, with the time that makes it news. */
 interface Pending {
   ev: QuestItemEvent
   ts: number
-}
-
-/**
- * What the plan still needs and what the epic list keeps right now, built only for these events'
- * items; null when none can matter. The plan's graph is built only when an item is one it can need.
- */
-function needsFor(events: readonly QuestItemEvent[], data: QuestTabData, x: NeedsInputs): Needs | null {
-  if (x.stored === null) return null
-  const progress = questTabProgressOf(x.stored, { loading: false, details: data.details })
-  const planKeys = progress.plan.length > 0 ? planItemKeys(data, progress) : NO_KEYS
-  const aliases = questItemAliases(data.items, questCountKey)
-  const epic = epicIndexOf(data, x.epicKeep, progress.plan)
-  const inPlan = (k: string): boolean => planKeys.has(k) || (aliases.get(k) ?? []).some((a) => planKeys.has(a))
-  const keys = events.map((ev) => questCountKey(ev.item))
-  if (!keys.some((k) => inPlan(k) || epic.has(k))) return null
-  // folded as the tab's own (questProgressSeam.ts): the plan graph's slot is shared, and the game's spellings count
-  const raw = questEvidenceOf({ loot: x.loot ?? NO_LOOT, progress: x.progress, countSource: x.countSource, turnIns: x.turnIns, sales: x.sales, factionRows: factionRowsNow() })
-  const evidence = questTabEvidenceOf(raw, data.items)
-  const rg = keys.some(inPlan) ? planRouteGraph(data, progress, evidence) : null
-  const plan = rg === null ? NO_NEEDS : questPlanItemNeeds(rg.graph, rg.plan ?? [], data.items, questCountKey)
-  const sell = rg === null ? NO_NEEDS : questPlanSellNeeds(rg.graph, rg.plan ?? [], data.items, questCountKey)
-  return { plan, sell, epic, held: evidence.held, aliases, sinceExport: x.countSource === 'inventory' }
 }
 
 /** New rows of a list, each handed on once, read from where the last look stopped. */
@@ -153,19 +94,9 @@ function useFreshRows<T extends { ts: number }>(rows: readonly T[] | null, toEve
 }
 
 function QuestItemWatcher(): null {
-  const loot = useModule<LootSnap>('loot')
-  const sales = useQuestSales()
-  const stored = useQuestProgress().state
-  const [progress] = useOwnedProgress()
-  const countSource = useCountSource()
-  const turnIns = useModule<TurnInSnap>('turnins')
-  const epicKeep = useQuestViewPrefs().epicKeep
+  const { now, latest } = useNeedsInputs()
+  const { loot, sales, stored } = now
   const [data, setData] = useState<QuestTabData | null>(questDataNow)
-  const latest = useRef<NeedsInputs>({ stored, loot, progress, countSource, turnIns, sales, epicKeep })
-  // Declared before the readers below: an effect run sees the inputs of its own render.
-  useEffect(() => {
-    latest.current = { stored, loot, progress, countSource, turnIns, sales, epicKeep }
-  })
   const pending = useRef<Pending[]>([])
   // Stable for the component's life: the readers' effects must not re-run for it.
   const [take] = useState(() => (news: Pending[]): void => {
@@ -180,8 +111,11 @@ function QuestItemWatcher(): null {
     const now = Date.now()
     const due = pending.current.filter((p) => now - p.ts <= QUEST_ITEM_LIVE_MS).map((p) => p.ev)
     pending.current = []
-    const needs = needsFor(due, d, latest.current)
-    if (needs !== null) for (const ev of due) warn(ev, needs)
+    const needs = needsFor(due.map((ev) => ev.item), d, latest.current)
+    if (needs === null) return
+    // the held count is read after the whole batch: each moment is told the count as it stood right after it
+    const each = questNeedsInBatch(due, (ev) => needOfEvent(ev, needs), questCountKey)
+    due.forEach((ev, i) => warn(ev, each[i], needs))
   })
   useFreshRows(loot, lootItemEvent, take)
   useFreshRows(sales, saleItemEvent, take)

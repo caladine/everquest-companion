@@ -38,6 +38,8 @@ import { UnreleasedBazaarWatcher } from '../unreleasedBazaar'
 import RespawnAlertWatcher from '../features/timers/RespawnAlertWatcher'
 import AaPointsWatcher from '../features/aa/AaPointsWatcher'
 import SpellOfferWatcher from '../features/spells/SpellOfferWatcher'
+import PetIdleWatcher from '../features/pets/PetIdleWatcher'
+import DebuffedWatcher from '../features/buffs/DebuffedWatcher'
 import TokenWasteWatcher from '../features/loot/TokenWasteWatcher'
 import { getBossData } from '../data'
 import { useBossKills } from '../features/bosses/useBossKills'
@@ -201,6 +203,18 @@ function MoteOverlayFeedGate(): JSX.Element | null {
   )
 }
 
+const LazyConNeedsWatcher = lazy(() => import('../features/mobs/ConNeedsWatcher'))
+
+/** "Needed from this mob" on the con card (2026-12-22): only while the con card overlay is open. */
+function ConNeedsGate(): JSX.Element | null {
+  if (!useOverlayOpen('conCard')) return null
+  return (
+    <Suspense fallback={null}>
+      <LazyConNeedsWatcher />
+    </Suspense>
+  )
+}
+
 const LazyQuestItemWatcher = lazy(() => import('../features/quests/QuestItemWatcher'))
 
 /** The quest item warning (owner, 2026-12-02, plan D31: tracked quests; 2026-12-04: and any epic, the
@@ -248,6 +262,8 @@ export default function AppCelebrations(): JSX.Element {
       <AaPointsWatcher />
       {/* a spell scroll another player offers in chat (owner, 2026-12-16): the Event log, and the alert when it is on */}
       <SpellOfferWatcher />
+      <PetIdleWatcher />
+      <DebuffedWatcher />
       {/* a crawl the game refused the token task for: the overlay toast (owner, 2026-12-06) */}
       <TokenWasteWatcher />
       <CelebrationToasts
@@ -266,6 +282,7 @@ export default function AppCelebrations(): JSX.Element {
       <QuestOverlayFeedGate />
       <MoteOverlayFeedGate />
       <QuestItemWatchGate />
+      <ConNeedsGate />
       <UnreleasedGlobalPaste />
     </>
   )

@@ -85,9 +85,8 @@ const OTHER_SERVERS = ['qeynos', 'halas', 'rivervale', 'neriak'] as const
  * fatal — the viewer's no-packs picker state is a correct, asserted outcome.
  */
 function stageMaps(installDir: string): void {
-  const root = realEqRoot()
-  const packs = root ? join(root, 'maps') : null
-  if (!packs || !existsSync(packs)) return
+  const packs = realMapPacks()
+  if (!packs) return
   try {
     symlinkSync(packs, join(installDir, 'maps'), 'junction')
   } catch {
@@ -291,9 +290,29 @@ export function writeAchievementsDump(installDir: string, fixture: string): stri
 }
 
 /** The real EQ install, if this machine has one — the only source of map packs. */
-function realEqRoot(): string | null {
+export function realEqRoot(): string | null {
   // The FS half of discovery only: no `reg query` subprocesses in a test harness.
   return discoverEqRoot({ hasLogs: rootHasLogs, extraCandidates: () => [], fixedDrives })
+}
+
+/** The real install's map packs folder, or null when this machine has none (a CI runner, any
+ *  machine without the game): what `maps: true` junctions in, asked by the specs that read packs. */
+export function realMapPacks(): string | null {
+  const root = realEqRoot()
+  const packs = root ? join(root, 'maps') : null
+  return packs && existsSync(packs) ? packs : null
+}
+
+/**
+ * A spec that runs on the REAL install (the owner's game folder and whole log, by design) ends
+ * here, green and saying so, on a machine with no install: a CI runner (the Linux e2e job), or any
+ * clone without the game. Without it such a spec waits minutes for a log that is not there and
+ * then reports red for the machine, not the app (the first Linux CI run, 2026-12-22).
+ */
+export function exitUnlessRealInstall(spec: string): void {
+  if (realEqRoot() !== null) return
+  console.log(`${spec}: SKIPPED - no EverQuest install with a log on this machine; this spec runs on the real install only`)
+  process.exit(0)
 }
 
 /**

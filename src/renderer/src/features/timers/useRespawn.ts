@@ -55,6 +55,13 @@ export function useSetSharedName(): (key: string, display: string, shared: boole
   }, [])
 }
 
+/** "Start over" (the edit modal, 2026-12-22): the watch forgets its kills before now. Same shape as `useWatch`. */
+export function useStartOver(): (key: string) => void {
+  return useCallback((key: string) => {
+    void window.eq.startRespawnOver(key)
+  }, [])
+}
+
 /** Clear all (2026-10-17): unwatch every key the tab's scope shows, in one write. */
 export function useUnwatchMany(): (keys: string[]) => void {
   return useCallback((keys: string[]) => {

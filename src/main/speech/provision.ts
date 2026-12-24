@@ -57,13 +57,14 @@ import {
 } from '../../shared/packInstall'
 import { scanVoiceIds } from './voicePack'
 import type { FileHandle } from 'node:fs/promises'
+import { WIKI_APP_NAME } from '../../shared/wikiAgent'
 import type { PinnedAsset } from './pinned'
 import type { VoiceRuntimeLocation } from './runtimePack'
 import type { SpeechInstallProgress } from '../../shared/alertTypes'
 import type { SpeechInstallResult, SpeechVoice } from '../../shared/types'
 
 /** Same polite identity every fetcher in this repo sends (AGENTS.md scraper etiquette). */
-const UA = 'everquest-companion/0.1 (personal quest tracker)'
+const UA = WIKI_APP_NAME
 
 /** Attempts per asset before the install gives up until the user asks again. A rate limit gets
  *  more (`planPackInstallRetry` widens it — see `downloadWithRetries`). */

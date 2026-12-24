@@ -11,6 +11,7 @@
 
 use crate::combat::healing::HealAccum;
 use crate::combat::ownclock::{LooseClock, OwnClock};
+use crate::combat::owntally::CastTally;
 use crate::combat::procdetect::lane_canon_key;
 use crate::combat::procledger::ProcAccum;
 use crate::combat::procwindows::WindowAccum;
@@ -374,6 +375,9 @@ pub struct Agg {
     /// The instant and the fight (encounter counter, 0 for none) of the line being folded, set by
     /// `at` (ownclock.rs) before a row is written so every row door stamps its clock the same way.
     pub(crate) cur: (i64, u64),
+    /// Your own cast lifecycle (`owntally.rs`): begun, fizzled, interrupted, resumed.
+    #[serde(default)]
+    pub casts: CastTally,
 }
 
 impl Agg {

@@ -57,10 +57,26 @@ test('cannot tell: a failed scan, a load failure, a thread that throws, ends sil
   await assert.rejects(isGameRunningNow('C:\\Games\\EQ', { platform: 'win32', start: refuses }), /no threads left/)
 })
 
-test('not Windows: cannot tell, and no thread is started', async () => {
+test('a Mac: cannot tell yet, and no thread is started', async () => {
   const seen = standIn('parentPort.postMessage({ running: 0 })')
-  await assert.rejects(isGameRunningNow('/games/eq', { platform: 'linux', start: seen.start }), /Windows only/)
+  await assert.rejects(isGameRunningNow('/games/eq', { platform: 'darwin', start: seen.start }), /not available on this system/)
   assert.equal(seen.jobs.length, 0)
+})
+
+test('Linux reads /proc instead of starting a thread', async () => {
+  const seen = standIn('parentPort.postMessage({ running: 0 })')
+  const proc = (cmdlines: Record<string, string>) => ({
+    listPids: async () => Object.keys(cmdlines),
+    readCmdline: async (pid: string) => cmdlines[pid]
+  })
+  const folder = '/home/pat/.wine/drive_c/users/Public/Daybreak Game Company/Installed Games/EverQuest Legends'
+  const game = 'C:\\users\\Public\\Daybreak Game Company\\Installed Games\\EverQuest Legends\\eqgame.exe\0patchme\0'
+  assert.equal(await isGameRunningNow(folder, { platform: 'linux', start: seen.start, proc: proc({ 1: '/sbin/init\0', 77: game }) }), true)
+  assert.equal(await isGameRunningNow(folder, { platform: 'linux', start: seen.start, proc: proc({ 1: '/sbin/init\0' }) }), false)
+  assert.equal(seen.jobs.length, 0)
+  // /proc that cannot be listed: cannot tell.
+  const broken = { listPids: () => Promise.reject(new Error('no /proc')), readCmdline: async () => '' }
+  await assert.rejects(isGameRunningNow(folder, { platform: 'linux', proc: broken }), /no \/proc/)
 })
 
 test('a thread that is slow: cannot tell, and it is left to end by itself, never terminated', async () => {

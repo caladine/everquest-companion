@@ -262,6 +262,14 @@ data ships and stays hidden by the era rule until Kunark is in (D13).
   Validated like an AI override (names on the page and in our data). It REPLACES the page's AI
   review file: state every field you want overridden.
 - Page moved: `owner --page="..." --keep` re-validates it against the new page and re-stamps it.
+- Writing one from a stored override (2026-12-22, Rogue and Beastlord Epics): the input takes no `order` (the array's
+  position is the order); a step with an `id` keeps that id and the text the file gives it, so a duplicate line's id can
+  carry a better-worded step and players' ticks survive; a new step leaves `id` out. Item names must be on the page
+  (unresolved ones are kept). A step `note` that is not the page's words is dropped: a player's report goes in the
+  owner's observations store (DATA_REFRESH.md), not the override. Link stages by items, not by page order alone: a
+  step that takes no item from the step before it hangs loose on the final hand-in. Check the drawn graph after
+  `npm run build:quest-pack` (a scratch `buildQuestGraph` dump of the page, as `tests/questsOtherWays.test.mts` builds
+  it), then `loss --base=main_community`.
 - An owner step may state its own `loc` (`{ "y": ..., "x": ... }`): kept only when both numbers are on the page
   (`locFault`, questReviewValidate.ts), and it wins over the NPC record's spot on the card (questWay.ts). For two NPCs of one
   name that one NPC record cannot tell apart (2026-12-17, Monk Epic Quest: mad Kaiaren in the undead ruins at -1609, -2679,

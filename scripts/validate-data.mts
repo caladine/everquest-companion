@@ -18,6 +18,7 @@ import { triageWarn } from './sources/questWarnTriage'
 import { NOTE_MAX } from './sources/questSpawnNotes'
 import type { QuestDetail, QuestItemInfo, QuestStep, QuestStepsFrom } from '../src/shared/quests/types'
 import type { SpellDbFile } from '../src/shared/types'
+import { scopeItems, type ObservedDropsFile, type ObservedScope } from '../src/shared/observedDrops'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (p: string): unknown => JSON.parse(readFileSync(join(ROOT, p), 'utf8'))
@@ -59,7 +60,35 @@ function checkMobs(itemKeys: Set<string>): Set<string> {
   const unknown: string[] = []
   for (const m of mobs) for (const d of m.drops ?? []) if (!itemKeys.has(d.toLowerCase())) unknown.push(`${m.name}: ${d}`)
   note(`mobs: ${String(mobs.length)}; ${String(unknown.length)} drop names with no item record: ${sample(unknown)}`)
+  checkObservedDrops(itemKeys, new Set(mobs.flatMap((m) => [fold(m.name), fold(m.page ?? m.name)])))
   return new Set(mobs.map((m) => m.page ?? m.name))
+}
+
+/** One observed-drop scope's faults: an index out of range, an unknown instance, an item's reports over the scope's total. */
+function observedScopeFaults(f: ObservedDropsFile, npc: string, scope: ObservedScope): string[] {
+  const [z, inst, total] = scope
+  const pairs = scopeItems(scope)
+  const faults = pairs.filter(([i, n]) => f.items[i] === undefined || !(n > 0)).map(([i]) => `${npc}: item ${String(i)}`)
+  const sum = pairs.reduce((n, [, r]) => n + r, 0)
+  if (f.zones[z] === undefined || !['n', 'r', 'u'].includes(inst) || scope.length % 2 === 0 || sum > total) faults.push(`${npc}: scope ${String(z)}/${inst}`)
+  return faults
+}
+
+/** The pack's observed drops (shared/observedDrops.ts): every index in range, every item's reports within its scope's total. */
+function checkObservedDrops(itemKeys: Set<string>, mobNames: Set<string>): void {
+  const path = 'src/main/data/observedDrops.json'
+  if (!existsSync(join(ROOT, path))) {
+    fail(`${path} is missing (scripts/eoz-import.mts writes it)`)
+    return
+  }
+  const f = read(path) as ObservedDropsFile
+  if (f.observedDropsVersion !== 1) fail(`observedDrops: observedDropsVersion ${String(f.observedDropsVersion)}, expected 1`)
+  const bad = Object.entries(f.npcs).flatMap(([npc, scopes]) => scopes.flatMap((sc) => observedScopeFaults(f, npc, sc)))
+  if (bad.length) fail(`observedDrops: ${String(bad.length)} scopes or rows that cannot be a share: ${sample(bad)}`)
+  const npcs = Object.keys(f.npcs)
+  const unmatched = npcs.filter((n) => !mobNames.has(fold(n)))
+  const noItem = f.items.filter((i) => !itemKeys.has(i.toLowerCase()))
+  note(`observedDrops: pack ${f.packVersion}; ${String(npcs.length)} NPCs (${String(unmatched.length)} name no mob record: ${sample(unmatched)}); ${String(f.items.length)} items (${String(noItem.length)} with no item record: ${sample(noItem)})`)
 }
 
 function checkFactions(mobPages: Set<string>): void {

@@ -2,6 +2,10 @@
 // What's new — the browsable release history, and the app's own home for it (JOS-73).
 // ============================================================================
 //
+// TWO HOMES SINCE 2026-12-23, ONE PANEL (owner: "a dedicated what's new page on the side not just
+// hidden in prefences"): the sidebar's What's new page (WhatsNewView.tsx) draws this same component,
+// and the version line, the nav chip's icon and the teaser open that page. The section below stays.
+//
 // WHERE IT LIVES, AND WHY. Preferences → What's new, its own row in the section rail, directly
 // under Updates. Three candidates were on the table and this one wins on both counts that
 // matter:
@@ -16,8 +20,8 @@
 //     something else because a diagnostic/readable surface does not belong tucked inside a card
 //     about switches (PreferencesView.tsx). Release history is the same shape, only more so.
 //
-// …and the Version row up in Updates carries a "What's new" link straight to it, so the version
-// number itself is clickable in the way the ticket asked for, without a second copy of the panel.
+// …and the Version row up in Updates carries a "What's new" link to the page, so the version
+// number itself is clickable in the way the ticket asked for.
 //
 // A GROWING LIST IN A SCROLL BOX THAT FILLS THE PANE (AGENTS.md UI conventions; JOS-76). Fifteen
 // releases today and one more every time we ship; letting it size to its content would push the

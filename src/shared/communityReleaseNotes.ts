@@ -28,6 +28,256 @@ export interface CommunityRelease {
 
 export const COMMUNITY_RELEASE_NOTES: readonly CommunityRelease[] = [
   {
+    "version": "0.1.84",
+    "date": "2026-12-23",
+    "title": "Your own wiki key, What's new page, alerts off until you turn them on, Linux beta",
+    "groups": [
+      {
+        "heading": "The wiki asks for a key from December 31",
+        "items": [
+          {
+            "text": "From December 31, 2026 at noon US Eastern, eqlwiki.com answers apps only with a free key of your own. The app works without one: items, mobs, quests and drops ship with it."
+          },
+          {
+            "text": "With a key, Copy on Wiki Gaps gives you the whole live page to paste, and mob pages can show live drop numbers. Get one free from the wiki, then paste it in Preferences, Wiki key."
+          },
+          {
+            "text": "Without a key, Copy on Wiki Gaps gives you only what the page is missing."
+          },
+          {
+            "text": "Loot to the wiki is not affected. It uses your Bot password, which is not the same thing."
+          }
+        ]
+      },
+      {
+        "heading": "Alerts",
+        "items": [
+          {
+            "text": "Debuffed, Pet idle, Mez or root ending and Calm ending are now off until you turn them on in the Alerts tab. 0.1.83 switched them on for everyone. Any of them you changed stays as you set it."
+          }
+        ]
+      },
+      {
+        "heading": "Linux (beta)",
+        "items": [
+          {
+            "text": "A Linux build of the same app, new and little tested. How to install it and what differs from Windows: https://github.com/kaltinril/everquest-companion/blob/main_community/docs/INSTALL-LINUX.md"
+          },
+          {
+            "text": "Please tell us how it goes, also when it simply works."
+          }
+        ]
+      },
+      {
+        "heading": "What's new",
+        "items": [
+          {
+            "text": "What's new has its own page in the sidebar, with a dot when there is something you have not read."
+          }
+        ]
+      },
+      {
+        "heading": "Items and amplification",
+        "items": [
+          {
+            "text": "The Donor box shows a donor's damage against the item's own exaltation (\"25 → 27 DMG, +2 (+8%)\"), and every other gain and loss."
+          },
+          {
+            "text": "\"Best damage\" picks the hardest hitting donor that keeps all your item's classes. \"Use own\" goes back."
+          }
+        ]
+      },
+      {
+        "heading": "Wiki Gaps",
+        "items": [
+          {
+            "text": "A \"?\" on a wiki page counts as an empty field."
+          },
+          {
+            "text": "Copy shows where your log disagrees with the page, with \"Use yours\" to take your number."
+          },
+          {
+            "text": "A page with a wrong level gets its own row. A common mob's level range is only ever widened."
+          }
+        ]
+      },
+      {
+        "heading": "Quests (thanks to Malkil)",
+        "items": [
+          {
+            "text": "Claw of the Spiritual Elder: each talk now comes before the hand-in it belongs to."
+          },
+          {
+            "text": "The Bard, Necromancer, Ranger and Warrior epics, the Shaman Skull quests and the Sebilis and Veeshan's Peak keys were checked again against their changed wiki pages."
+          }
+        ]
+      },
+      {
+        "heading": "Fixes",
+        "items": [
+          {
+            "text": "Loot to the wiki no longer says you are signed in and that no Bot password is saved at the same time. If Windows cannot unlock the saved password, for example after moving to another PC, it says so and asks you to paste it again."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "A Defense skill mod on gear is still scored from an estimate: it has not been measured in game yet."
+          },
+          {
+            "text": "A worn amplified item can score above its own Best in slot pick on the card."
+          },
+          {
+            "text": "Linux: reading numbers from a screenshot can get digits wrong, and the natural voice is not available."
+          },
+          {
+            "text": "There is no Mac build yet."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "0.1.83",
+    "date": "2026-12-23",
+    "title": "Amplification donors, fight tips and alerts, Needed here, item page cleanup",
+    "groups": [
+      {
+        "heading": "Items and amplification",
+        "items": [
+          {
+            "text": "Amplification takes the donor's numbers: damage on the host's delay, 10% of the donor's +10 stats, its click effect, and the classes narrowed to the ones both items share."
+          },
+          {
+            "text": "A donor picker suggests the best donors for your classes; a donor that narrows the classes is dimmed and says what it leaves."
+          },
+          {
+            "text": "The item page shows what players reported to the wiki beside Who drops it (\"wiki 72%\"), with the rest in one folded line, and each zone once."
+          },
+          {
+            "text": "Worn haste counts an amplified item's haste correctly."
+          }
+        ]
+      },
+      {
+        "heading": "Combat and healing",
+        "items": [
+          {
+            "text": "Picking an old fight from the history opens it again."
+          },
+          {
+            "text": "Fight tips: one short line each about your swings and casts against your usual, the reason on hover."
+          },
+          {
+            "text": "Copy a fight as one line for game chat, or as a Discord table."
+          },
+          {
+            "text": "The healing meter splits cast heals from procs and clicky heals (\"+ Procs\", \"+ Clicks\")."
+          },
+          {
+            "text": "A group mate's pet with your pet's name is no longer counted as yours."
+          }
+        ]
+      },
+      {
+        "heading": "Alerts",
+        "items": [
+          {
+            "text": "Mez, root and calm: a warning 6 seconds before each one on a mob ends."
+          },
+          {
+            "text": "Debuffed: a banner when a debuff lands on you, naming the cure and who in your group can cast it."
+          },
+          {
+            "text": "Pet idle: a silent banner when your pet has not swung for 10 seconds in your fight."
+          }
+        ]
+      },
+      {
+        "heading": "Overview, quests and planning",
+        "items": [
+          {
+            "text": "\"Needed here\": what your plans need in the zone you are in (on for new installs)."
+          },
+          {
+            "text": "The con card says what you still need from that mob."
+          },
+          {
+            "text": "Quests Plan: a Bring list by zone, and either/or ways shown as a choice."
+          },
+          {
+            "text": "Spell scrolls fold into one row by the level you can learn them."
+          },
+          {
+            "text": "Leveling: a short \"Where next\" list from your own log."
+          },
+          {
+            "text": "Factions: turn-ins to a chosen rung."
+          },
+          {
+            "text": "Buffs: pin the buffs you expect per character."
+          },
+          {
+            "text": "XP overlay: a Potency row (motes and fragments per hour)."
+          },
+          {
+            "text": "Inventory: \"Could merge stacks\" and \"No plan needs it\"."
+          },
+          {
+            "text": "Dungeon Crawl: a running clock and a personal best per zone and tier."
+          }
+        ]
+      },
+      {
+        "heading": "Quests (thanks to Malkil)",
+        "items": [
+          {
+            "text": "Rogue Epic: the blades and robes are the main way, the drops the alternative."
+          },
+          {
+            "text": "Beastlord Epic: in walkthrough order, with the totems combined in the Carved Wooden Chest."
+          },
+          {
+            "text": "Shaman Epic: the Truespirit shortcut noted."
+          }
+        ]
+      },
+      {
+        "heading": "Fixes",
+        "items": [
+          {
+            "text": "A trimmed log no longer counts kills twice."
+          },
+          {
+            "text": "Selo's wear-off no longer reads as a slow."
+          },
+          {
+            "text": "Respawn timers: none from Dungeon Crawls, and two mobs never share a timer."
+          },
+          {
+            "text": "Several loots of one item each show the right count on a quest."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "A Defense skill mod on gear is still scored from an estimate: it has not been measured in game yet."
+          },
+          {
+            "text": "A worn amplified item can score above its own Best in slot pick on the card."
+          },
+          {
+            "text": "Linux and Mac builds are still in testing and are not released."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.82",
     "date": "2026-12-22",
     "title": "Spell icons on Buffs, a faster engine, Bzzazzt's loot fixed",

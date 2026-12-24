@@ -15,9 +15,15 @@
 // AGENTS.md "Scraper etiquette" is a LAW here: a 429/5xx, or an API error that says the same inside an
 // HTTP 200 (`maxlag`, `ratelimited`), silences EVERY client until the server's cooldown expires.
 //
+// THE PLAYER'S KEY (owner, 2026-12-23; wikiKey.ts): from 2026-12-31 the wiki answers a signed-out call only
+// with a key. Every read here carries the player's own in a header, to api.php only (no redirect is
+// followed). No key, or one the wiki refused: no request at all, null as offline does.
+//
 // Every request is counted in this machine's wiki ledger under the client's feature name, and sends
 // the fork's User-Agent (wikiUsage.ts, owner 2026-10-23).
 
+import { WIKI_KEY_HEADER, WIKI_KEY_REQUIRED, WIKI_KEY_STATUS_HEADER } from '../shared/wikiKey'
+import { noteWikiKey, wikiKeyForRequest, type WikiKeyUse } from './wikiKey'
 import { recordAppWikiCall, WIKI_UA, wikiKindOf } from './wikiUsage'
 
 /** The wiki's API endpoint: spelled here once; the drop-database client (dropObs/client.ts) reads it too. */
@@ -89,15 +95,18 @@ function quietFor(res: Response): void {
   cooldownUntil = Math.max(cooldownUntil, pace.now() + waitMs)
 }
 
-/** One request, on the shared turn: spaced from the one before, never during a cooldown. */
+/** One request, on the shared turn: spaced from the one before, never during a cooldown or without a usable key. */
 function apiFetch(feature: string, params: Record<string, string>): Promise<unknown> {
   const run = turn.then(async () => {
     if (pace.now() < cooldownUntil) return null // server asked for quiet — stay quiet
     const wait = nextRequestAt - pace.now()
     if (wait > 0) await pace.sleep(wait)
     if (pace.now() < cooldownUntil) return null // a cooldown began while this one waited
+    // Read last, so a key deleted or refused while this one waited is not sent.
+    const use = await wikiKeyForRequest()
+    if (use === null) return null
     nextRequestAt = pace.now() + WIKI_REQUEST_GAP_MS
-    return send(feature, params)
+    return send(feature, params, use)
   })
   turn = run.then(
     () => undefined,
@@ -106,7 +115,17 @@ function apiFetch(feature: string, params: Record<string, string>): Promise<unkn
   return run
 }
 
-async function send(feature: string, params: Record<string, string>): Promise<unknown> {
+type ApiJson = { error?: { code?: unknown } } | null
+
+/** Book what the wiki said about the key: taken, or refused. Any other 403 says nothing about it. */
+async function noteKeyAnswer(res: Response, use: WikiKeyUse): Promise<void> {
+  if (res.headers.get(WIKI_KEY_STATUS_HEADER)?.trim().toLowerCase() === 'accepted') noteWikiKey(use, 'accepted')
+  if (res.status !== 403) return
+  const json = (await res.json()) as ApiJson
+  if (json?.error?.code === WIKI_KEY_REQUIRED) noteWikiKey(use, 'rejected')
+}
+
+async function send(feature: string, params: Record<string, string>, use: WikiKeyUse): Promise<unknown> {
   const url = API + '?' + new URLSearchParams({ format: 'json', formatversion: '2', ...params }).toString()
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS)
@@ -114,11 +133,16 @@ async function send(feature: string, params: Record<string, string>): Promise<un
   const note = (status: number | null, bytes = 0): void =>
     recordAppWikiCall({ feature, kind: wikiKindOf(params), url, status, bytes, ms: Date.now() - t0 })
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': WIKI_UA }, signal: ctrl.signal }).catch((err: unknown) => {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': WIKI_UA, [WIKI_KEY_HEADER]: use.key },
+      redirect: 'manual',
+      signal: ctrl.signal
+    }).catch((err: unknown) => {
       note(null)
       throw err
     })
     if (!res.ok) note(res.status)
+    await noteKeyAnswer(res, use)
     if (res.status === 429 || res.status >= 500) {
       quietFor(res)
       return null
@@ -129,7 +153,7 @@ async function send(feature: string, params: Record<string, string>): Promise<un
       throw err
     })
     note(res.status, Buffer.byteLength(body))
-    const json = JSON.parse(body) as { error?: { code?: unknown } } | null
+    const json = JSON.parse(body) as ApiJson
     if (typeof json?.error?.code === 'string' && QUIET_CODES.has(json.error.code)) {
       quietFor(res) // a 429 in all but status: the whole app goes quiet
       return null
@@ -190,6 +214,11 @@ export function createWikiClient(feature = 'wiki'): WikiClient {
   }
 
   return { fetchWikitext, fetchPage, searchTitles, enqueue, fetchDrops }
+}
+
+/** The Preferences Test button's one small read; true when the wiki answered it. */
+export async function readForKeyTest(): Promise<boolean> {
+  return (await apiFetch('wiki key test', { action: 'query', meta: 'siteinfo', siprop: 'statistics' })) !== null
 }
 
 /** One request per key at a time: a second ask while the first is out shares its promise (the same

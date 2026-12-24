@@ -59,7 +59,7 @@ const APPROX_NOTE = '~ = estimated: this fight kept only a sample of its events.
  * (the `eq.combat.selfMeterName` pref is on) the self row reads that label — `Drammin (You)` —
  * exactly as the on-screen meter does, so a paste matches the meter it came from.
  */
-function sourceName(e: SourceView, selfLabel: string | null = null): string {
+export function sourceName(e: SourceView, selfLabel: string | null = null): string {
   if (e.kind === 'you' && selfLabel) return selfLabel
   // "Malkil's Pets" already says what it is.
   return e.kind === 'pet' && !isPetPackId(e.id) ? `${e.name} (pet)` : e.name

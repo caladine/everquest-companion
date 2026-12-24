@@ -36,7 +36,7 @@ import { OverlayHeader } from './OverlayHeader'
 import { OverlayContent } from './overlayScale'
 import { type OverlayChrome, useOverlayChrome } from './useOverlayChrome'
 import { useOverlayModule } from './useOverlayModule'
-import { useTierLens, useWishKeys, useZonePack } from './useZoneLootData'
+import { useScrollLevels, useTierLens, useWishKeys, useZonePack, zoneScrollSpells } from './useZoneLootData'
 import { useZoneLootEvents } from './useZoneLootEvents'
 import { useZoneLootList, type ZoneLootList } from './useZoneLootList'
 import { useZoneInteract } from './useZoneInteract'
@@ -107,7 +107,7 @@ function emptyText(zone: string, pack: ZoneLootPack, cfg: ZoneLootConfig, filter
 }
 
 /** The modules this window reads, and what it makes of them. */
-function useLive(cfg: ZoneLootConfig): {
+function useLive(cfg: ZoneLootConfig, scrolls: boolean): {
   kills: KillsSnap
   /** null until the module's first snapshot lands: the events' baseline waits for it. */
   killMap: KillsSnap['mobs'] | null
@@ -122,7 +122,8 @@ function useLive(cfg: ZoneLootConfig): {
   const consider = useOverlayModule<ConsiderSnap>('consider', NO_CONS)
   const loot = useOverlayModule<LootSnap>('loot', NO_LOOT)
   const respawn = useOverlayModule<RespawnSnap>('respawn', EMPTY_RESPAWN_SNAP)
-  const combo = useOverlayModule<ComboSnap>('combo', NO_COMBO, cfg.stats)
+  // Your classes: the Stats lens's, and the spell scrolls fold's order (read only while a zone has scrolls).
+  const combo = useOverlayModule<ComboSnap>('combo', NO_COMBO, cfg.stats || scrolls)
   // Hails, trades and merchant lines are read only while the Interaction sort needs them.
   const byInteraction = cfg.sort === 'interaction'
   const hails = useOverlayModule<HailsSnap>(HAILS_MODULE, NO_HAILS, byInteraction)
@@ -278,11 +279,13 @@ function rowCtx({
   lens,
   live,
   wish,
-  list
+  list,
+  levelsOf
 }: {
   filter: string
   cfg: ZoneLootConfig
   lens: RowCtx['lens']
+  levelsOf: RowCtx['scrolls']['levelsOf']
   live: ReturnType<typeof useLive>
   wish: ReturnType<typeof useWishKeys>
   list: ZoneLootList
@@ -296,7 +299,8 @@ function rowCtx({
     wished: wish.keys,
     openGroups: list.openGroups,
     onToggleGroup: list.toggleGroup,
-    onWish: (d) => wish.toggle(d.name)
+    onWish: (d) => wish.toggle(d.name),
+    scrolls: { levelsOf, mine: live.classes }
   }
 }
 
@@ -326,9 +330,11 @@ export default function ZoneLootOverlay(): JSX.Element {
   const asked = useDeferredValue(filter)
   const who = useOverlayModule<CharacterSnap>('character', NO_CHARACTER)
   const zone = who.zone ?? ''
-  const live = useLive(cfg)
   // Main marks the saved cons' rare spawns; this session's own "rare creature" cons join from the consider list.
   const served = useZonePack(zone)
+  const scrollSpells = useMemo(() => zoneScrollSpells(served), [served])
+  const levelsOf = useScrollLevels(scrollSpells)
+  const live = useLive(cfg, scrollSpells.length > 0)
   const pack = useMemo(() => withRareSpawns(served, ringRareCons(live.consider)), [served, live.consider])
   const wish = useWishKeys()
   const lens = useTierLens(live.classes, cfg.stats)
@@ -340,7 +346,7 @@ export default function ZoneLootOverlay(): JSX.Element {
 
   const view = useMemo(() => zoneLootView(pack, cfg, asked, { reveal: list.reveal, seen: live.seen }), [pack, cfg, asked, list.reveal, live.seen])
   const env: RowEnv = { cfg, write, list, filter: asked, now, zone, myLevel: levelOf(who), live }
-  const ctx = rowCtx({ filter: asked, cfg, lens, live, wish, list })
+  const ctx = rowCtx({ filter: asked, cfg, lens, live, wish, list, levelsOf })
 
   return (
     <div data-testid="zone-loot-overlay" data-interact={interact.interact ? 'on' : undefined} onMouseEnter={interact.onEnter} style={rootStyle(bgAlpha, locked, interact.interact)}>

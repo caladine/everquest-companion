@@ -22,8 +22,8 @@
 // THE BARS ARE THE APP'S `Bar`, coloured with the enemy hue like every other incoming row, so the
 // panel reads as part of the direction it sits in rather than as a new visual language.
 
-import { Box, Stack, Typography } from '@mui/material'
-import { Bar, KIND_COLOR, QuietNote } from './combatShared'
+import { Box, Typography } from '@mui/material'
+import { Bar, CaptionHeading, KIND_COLOR, QuietNote } from './combatShared'
 import { defenseHeadline, defenseRows, riposteLine, ripostesTakenLine } from './defenseRows'
 import { Tooltip } from '../../lib/Tooltip'
 import type { DefenseView } from '@shared/combat'
@@ -49,18 +49,9 @@ export function DefensePanel({ d }: { d: DefenseView }): React.JSX.Element {
     // No bottom rule any more: the border existed to separate this block from the attacker rows
     // it used to sit on top of, and inside its own tab there is nothing below it to separate from.
     <Box data-testid="defense-panel">
-      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 0.5 }}>
-        <Typography
-          variant="caption"
-          noWrap
-          sx={{ fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}
-        >
-          Your defence
-        </Typography>
-        <Typography variant="caption" data-testid="defense-headline" noWrap sx={{ color: 'text.secondary', minWidth: 0 }}>
-          {defenseHeadline(d)}
-        </Typography>
-      </Stack>
+      <CaptionHeading right={defenseHeadline(d)} rightTestId="defense-headline">
+        Your defence
+      </CaptionHeading>
       {d.swings === 0 ? (
         <QuietNote>Nothing has swung at you in this segment - no defensive rate to state yet.</QuietNote>
       ) : (

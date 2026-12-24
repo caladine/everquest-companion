@@ -93,6 +93,7 @@ import {
   type RevPage
 } from './sources/pageEraBatch'
 import { wikiGet, wikiPost, wikiRequestCount } from './sources/wikiApi'
+import { WikiKeyError } from './sources/wikiKeyEnv'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CACHE_DIR = resolve(HERE, 'sources/cache/page-era')
@@ -502,6 +503,7 @@ async function main(): Promise<void> {
     mobVerdicts = await fetchMetadata(droppers)
     spellVerdicts = await fetchMetadata(spellTitles)
   } catch (err) {
+    if (err instanceof WikiKeyError) throw err // the fallback would be refused too
     console.log(`eqlmetadata failed (${String(err)}) — falling back to prop=categories, as the skin module documents`)
     verdicts = await fetchCategories(titles)
     mobVerdicts = await fetchCategories(droppers)

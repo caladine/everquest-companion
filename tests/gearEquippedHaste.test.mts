@@ -112,3 +112,49 @@ test('the Plan tab reads worn haste as the Gear tab does (ownedSide, wornHasteAt
   assert.deepEqual(read([worn]), [52, 52], 'Amplification empty: the +11 rule')
   assert.deepEqual(read([{ ...worn, tier: 3 }]), [44, 44], 'a +3: +1 a tier')
 })
+
+test('a worn +11 amplified with ANOTHER item\'s exaltation reads that donor\'s haste share (itemUpgrade.ts "THE DONOR"), Gear and Plan tabs alike', () => {
+  const BELT = 'belt of the four winds'
+  const RING = 'plain ring'
+  const byKey = new Map<string, GearRow>([
+    [BELT, { ...gear(BELT), slots: ['WAIST'], stats: { AC: 5, HASTE: 41 } }],
+    [RING, { ...gear(RING), slots: ['FINGER'], stats: { AC: 5 } }]
+  ])
+  // The ring +11 holds the belt's exaltation: the ring states no haste, and gains floor(10% of the belt's +11 52) = 5.
+  const ring = row({ key: RING, place: 'equipped', location: 'Fingers', tier: 11, slot: 'FINGER', line: 10 })
+  const socket = row({ key: BELT, place: 'equipped', location: 'Fingers-Slot11', exaltation: true, containment: 'socket', parentName: RING, line: 15 })
+  assert.equal(equippedHaste([[RING, [ring]]], byKey), 0, 'Amplification empty: no haste')
+  const amplified = [[RING, [ring, socket]]] as OwnershipEntry[]
+  assert.equal(equippedHaste(amplified, byKey), 5)
+  const side = ownedSide(ownedKeysOf(gearOwnershipMap(amplified, [])), byKey, { role: 'tank', classes: ['WAR'] })
+  assert.equal(side.haste[0]?.haste ?? 0, 5)
+})
+
+// Owner, 2026-12-22: "all haste that comes from a single item like ragebringer counts full including the exaltation,
+// unless you have a different item with higher haste like my belt of the four winds". The `-Slot11` row is filed under
+// its DONOR's key (the dump names the exaltation by the item it came from), and it is no worn Belt.
+test('an Amplification socket row is no haste source of its own: a ring amplified with the Belt\'s exaltation reads the ring\'s share; a real Belt worn too wins', () => {
+  const BELT = 'belt of the four winds'
+  const RING = 'plain ring'
+  const byKey = new Map<string, GearRow>([
+    [BELT, { ...gear(BELT), slots: ['WAIST'], stats: { AC: 5, HASTE: 41 } }],
+    [RING, { ...gear(RING), slots: ['FINGER'], stats: { AC: 5 } }]
+  ])
+  const ring = row({ key: RING, place: 'equipped', location: 'Fingers', tier: 11, slot: 'FINGER', line: 10 })
+  const socket = row({ key: BELT, place: 'equipped', location: 'Fingers-Slot11', exaltation: true, containment: 'socket', parentName: RING, line: 15 })
+  const ringOnly: OwnershipEntry[] = [[RING, [ring]], [BELT, [socket]]]
+  assert.equal(equippedHaste(ringOnly, byKey), 5, "the ring's share, floor(10% of the Belt's +11 52); not the Belt's 41%")
+  const planHaste = (entries: OwnershipEntry[]): number => {
+    const side = ownedSide(ownedKeysOf(gearOwnershipMap(entries, [])), byKey, { role: 'tank', classes: ['WAR'] })
+    return Math.max(0, ...side.haste.map((h) => h.haste))
+  }
+  assert.equal(planHaste(ringOnly), 5, 'the Plan tab reads it the same')
+  const belt = row({ key: BELT, place: 'equipped', location: 'Waist', tier: 11, slot: 'WAIST', line: 20 })
+  const both: OwnershipEntry[] = [[RING, [ring]], [BELT, [socket, belt]]]
+  assert.equal(equippedHaste(both, byKey), 52, 'a real Belt +11 worn (its own slot empty): 52% wins over the ring\'s 5')
+  assert.equal(planHaste(both), 52)
+  const beltSocket = row({ key: BELT, place: 'equipped', location: 'Waist-Slot11', exaltation: true, containment: 'socket', parentName: BELT, line: 25 })
+  const ampBoth: OwnershipEntry[] = [[RING, [ring]], [BELT, [socket, belt, beltSocket]]]
+  assert.equal(equippedHaste(ampBoth, byKey), 57, 'the Belt +11 amplified with its own exaltation: 57%')
+  assert.equal(planHaste(ampBoth), 57)
+})

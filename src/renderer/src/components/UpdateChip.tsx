@@ -6,6 +6,7 @@ import NewReleasesIcon from '@mui/icons-material/NewReleases'
 import type { UpdateStatus } from '@shared/types'
 import { checkEarnsCooldown, readyChipTip, updateChipLine, updateChipState } from '@shared/update'
 import { formatAge } from '../lib/formatDate'
+import { hostPlatform, versionLabel } from '../lib/hostPlatform'
 
 /**
  * UpdateChip (Task #60) — the AMBIENT update affordance, pinned in the left nav
@@ -30,12 +31,12 @@ import { formatAge } from '../lib/formatDate'
  * AND THE VERSION NUMBER HAS A DOOR NEXT TO IT (JOS-254). This line is where the
  * app states which version you are running, from every tab, all the time — so it
  * is where the question "…and what changed in it?" occurs to somebody, and a
- * small icon beside the number answers it in one click. The notes already had a
- * home (Preferences → What's new) and two ways in: a teaser strip that a user can
+ * small icon beside the number answers it in one click (since 2026-12-23 on the
+ * What's new page). The notes already had a home (Preferences → What's new) and two ways in: a teaser strip that a user can
  * dismiss forever in half a second, and a link on a Preferences row you have to
  * already be standing on. Neither is reachable from the number itself, which is
  * why players kept asking for the changelog and going to GitHub for it (feedback
- * 01KZVG3NCT7AAFGFSPYVHBQMHN). The icon is a rail switch to that one panel, never
+ * 01KZVG3NCT7AAFGFSPYVHBQMHN). The icon opens that one panel, never
  * a second copy of it.
  *
  * It rides the two states that PRINT THE INSTALLED VERSION — the quiet line and
@@ -429,7 +430,7 @@ export function UpdateChip({ onWhatsNew, rail = false }: { onWhatsNew: () => voi
   // when a check fails is the only artefact a user like issue 29's ever produced, so it is pinned
   // by a node test rather than by whoever reads this component next.
   const { label, tip, failed } = updateChipLine(ui, {
-    version,
+    version: versionLabel(version, hostPlatform()),
     age: ui.checkedAt === undefined ? null : formatAge(ui.checkedAt, now),
     busy,
     cooldown

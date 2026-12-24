@@ -1,24 +1,24 @@
 {
   "revs": {
-    "Alternate Advancement": 215559,
+    "Alternate Advancement": 222734,
     "Bard": 202160,
     "Beastlord": 204330,
     "Berserker": 178384,
     "Character Classes": 150682,
-    "Cleric": 202541,
+    "Cleric": 220069,
     "Disciplines": 151643,
-    "Druid": 202224,
-    "Enchanter": 202168,
-    "Magician": 202170,
+    "Druid": 215846,
+    "Enchanter": 220099,
+    "Magician": 220191,
     "Monk": 166253,
     "Necromancer": 202171,
     "Paladin": 204584,
     "Ranger": 202173,
     "Rogue": 201781,
     "Shadow Knight": 202174,
-    "Shaman": 202182,
+    "Shaman": 220289,
     "Stances & Invocations": 207083,
     "Warrior": 169712,
-    "Wizard": 202176
+    "Wizard": 215894
   }
 }

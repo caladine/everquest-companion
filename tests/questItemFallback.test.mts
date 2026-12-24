@@ -79,11 +79,14 @@ test('the shipped data: Unjeweled Dragon Head Hilt is at Lake Rathetear 2513, 92
 
 test('an item node always says its zone, the source name cut before the zone, never the zone', () => {
   const g = warriorEpic()
-  const monocle = itemNode(g, 'Giant Sized Monocle')
-  assert.match(monocle.lines[2], /Dreadlands$/, `the Monocle's place line: ${monocle.lines[2]}`)
+  // its step is a Get or, since the 2026-12-23 reading, the kill that drops it: either way the plan names it, its mob and its zone
+  const monocle = g.nodes.find((x) => (x.kind === 'item' || x.kind === 'kill') && x.item === 'Giant Sized Monocle')
+  assert.ok(monocle, 'Giant Sized Monocle: its step is in the plan')
+  assert.match(monocle.lines[2], /Dreadlands( · L\d+)?$/, `the Monocle's place line: ${monocle.lines[2]}`)
   assert.ok(monocle.lines[2].length <= ITEM_PLACE_MAX, monocle.lines[2])
   // the hover has it in full
-  assert.match(monocle.sourceWords ?? '', /A mountain giant patriarch · (The )?Dreadlands/)
+  if (monocle.kind === 'item') assert.match(monocle.sourceWords ?? '', /A mountain giant patriarch · (The )?Dreadlands/)
+  else assert.equal(monocle.lines[0], 'Kill A mountain giant patriarch')
   for (const n of g.nodes.filter((x) => x.kind === 'item')) assert.ok(n.lines[2].length <= ITEM_PLACE_MAX + 1, `${n.item}: ${n.lines[2]}`)
   // ground spawns as before
   assert.equal(itemNode(g, 'Unjeweled Dragon Head Hilt').lines[2], 'Lake Rathetear')

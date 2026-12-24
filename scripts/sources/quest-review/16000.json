@@ -1,9 +1,10 @@
 {
   "by": "ai",
   "models": [
-    "haiku"
+    "haiku",
+    "sonnet"
   ],
-  "note": "The Piranha Tooth link is unclosed ([[Piranha Tooth], loot the ...), so the item name may not parse as a link The bixie kill step names three zones (Misty Thicket, Kithicor Forest, West Commonlands) and the page ties none of them to the step",
+  "note": "The page tells the hail, the three requests, the piranha kill and the bixie kill in prose; the parser kept only hand-ins. The bixie zone is a three-zone list, so that step has no zone.",
   "override": {
     "handIns": [
       {
@@ -16,25 +17,33 @@
     ],
     "steps": [
       {
-        "id": "762d9755",
+        "id": "7e4232d4",
         "kind": "talk",
         "npc": "Hendi Mrubble",
         "order": 0,
-        "part": "Walkthrough",
+        "say": "Hail, Hendi Mrubble",
+        "text": "Hail Hendi Mrubble",
+        "zone": "Rivervale"
+      },
+      {
+        "id": "e3f948f1",
+        "kind": "talk",
+        "npc": "Hendi Mrubble",
+        "order": 1,
         "say": "need of healing",
         "text": "Say need of healing to Hendi Mrubble",
         "zone": "Rivervale"
       },
       {
-        "id": "f869d4b3",
+        "id": "7a7e2f50",
         "kind": "kill",
+        "note": "in the Rivervale lake",
         "npc": "a large piranha",
-        "order": 1,
-        "part": "Walkthrough",
+        "order": 2,
         "receives": [
           "Piranha Tooth"
         ],
-        "text": "Kill a large piranha for a Piranha Tooth",
+        "text": "Loot Piranha Tooth",
         "zone": "Rivervale"
       },
       {
@@ -43,30 +52,28 @@
             "item": "Piranha Tooth"
           }
         ],
-        "id": "27e16ff1",
+        "id": "d45c5e11",
         "kind": "give",
         "npc": "Hendi Mrubble",
-        "order": 2,
-        "part": "Walkthrough",
-        "text": "Hand the Piranha Tooth to Hendi Mrubble",
+        "order": 3,
+        "text": "Give Piranha Tooth to Hendi Mrubble",
         "zone": "Rivervale"
       },
       {
-        "id": "11014da2",
+        "id": "02ad64fc",
         "kind": "talk",
         "npc": "Hendi Mrubble",
-        "order": 3,
-        "part": "Walkthrough",
+        "order": 4,
         "say": "cure poison",
         "text": "Say cure poison to Hendi Mrubble",
         "zone": "Rivervale"
       },
       {
-        "id": "d0f668b9",
+        "id": "8b99d8c1",
         "kind": "kill",
+        "note": "Found in Misty Thicket, Kithicor Forest, and West Commonlands",
         "npc": "a bixie",
-        "order": 4,
-        "part": "Walkthrough",
+        "order": 5,
         "receives": [
           "Bixie Stinger"
         ],
@@ -82,16 +89,15 @@
         "id": "9a977f45",
         "kind": "give",
         "npc": "Hendi Mrubble",
-        "order": 5,
+        "order": 6,
         "text": "Give Bixie Stinger to Hendi Mrubble",
         "zone": "Rivervale"
       },
       {
-        "id": "ff722f90",
+        "id": "67fc94ff",
         "kind": "talk",
         "npc": "Hendi Mrubble",
-        "order": 6,
-        "part": "Walkthrough",
+        "order": 7,
         "say": "cure disease",
         "text": "Say cure disease to Hendi Mrubble",
         "zone": "Rivervale"
@@ -101,14 +107,14 @@
         "id": "aa3612fc",
         "kind": "give",
         "npc": "Hendi Mrubble",
-        "order": 7,
+        "order": 8,
         "text": "Give 10 gold to Hendi Mrubble",
         "zone": "Rivervale"
       }
     ]
   },
   "page": "Healing Spells from Hendi",
-  "pageRev": 179407,
+  "pageRev": 220136,
   "pageid": 16000,
   "reading": {
     "factionGates": [],
@@ -126,13 +132,22 @@
       }
     ],
     "page": "Healing Spells from Hendi",
-    "pageRev": 179407,
+    "pageRev": 220136,
     "prereqQuests": [],
     "problems": [
-      "The Piranha Tooth link is unclosed ([[Piranha Tooth], loot the ...), so the item name may not parse as a link",
-      "The bixie kill step names three zones (Misty Thicket, Kithicor Forest, West Commonlands) and the page ties none of them to the step"
+      "The bixie kill lists three zones (Misty Thicket, Kithicor Forest, West Commonlands) with no single zone; the step is set to Misty Thicket, the first listed.",
+      "The cure disease donation says 10 gold, and also 'or 1 platinum' on the hand-in line; the step carries 10 gold only.",
+      "The piranha hand-in gives no count; 'it' and the dialogue ('one of the Rivervale piranha teeth') read as one tooth."
     ],
     "steps": [
+      {
+        "kind": "talk",
+        "npc": "Hendi Mrubble",
+        "part": "Walkthrough",
+        "say": "Hail, Hendi Mrubble",
+        "text": "Hail Hendi Mrubble",
+        "zone": "Rivervale"
+      },
       {
         "kind": "talk",
         "npc": "Hendi Mrubble",
@@ -143,12 +158,13 @@
       },
       {
         "kind": "kill",
+        "note": "in the Rivervale lake",
         "npc": "a large piranha",
         "part": "Walkthrough",
         "receives": [
           "Piranha Tooth"
         ],
-        "text": "Kill a large piranha for a Piranha Tooth",
+        "text": "Kill a large piranha",
         "zone": "Rivervale"
       },
       {
@@ -173,12 +189,14 @@
       },
       {
         "kind": "kill",
+        "note": "can be found in Misty Thicket, Kithicor Forest, and West Commonlands",
         "npc": "a bixie",
         "part": "Walkthrough",
         "receives": [
           "Bixie Stinger"
         ],
-        "text": "Kill bixies until you have 3 Bixie Stingers"
+        "text": "Kill bixies until you have 3 Bixie Stingers",
+        "zone": "Misty Thicket"
       },
       {
         "gives": [
@@ -190,7 +208,7 @@
         "kind": "give",
         "npc": "Hendi Mrubble",
         "part": "Walkthrough",
-        "text": "Hand 3 Bixie Stingers to Hendi Mrubble",
+        "text": "Hand the Bixie Stingers to Hendi Mrubble",
         "zone": "Rivervale"
       },
       {
@@ -206,20 +224,26 @@
         "kind": "give",
         "npc": "Hendi Mrubble",
         "part": "Walkthrough",
-        "text": "Pay Hendi Mrubble for the cure disease",
+        "text": "Hand 10 gold to Hendi Mrubble",
         "zone": "Rivervale"
       }
     ],
-    "wikiFix": "Close the link in 'loot the [[Piranha Tooth], and bring it' so it reads [[Piranha Tooth]]."
+    "wikiFix": "Split the bixie kill into one step per zone, or name the zone the kill is for, so each step has one zone."
   },
   "reason": "prose",
-  "reviewedAt": "2026-12-12",
-  "rulesHash": "ab3cde6af6a6",
+  "reviewedAt": "2026-12-22",
+  "ruled": [
+    "steps: step \"Loot Piranha Tooth\": kind kill against the rules' loot"
+  ],
+  "rulesHash": "48935840f1f4",
+  "signals": [
+    "pageChanged"
+  ],
   "validation": {
     "ok": true,
     "unmatched": [],
     "unresolved": []
   },
   "verdict": "override",
-  "wikiFix": "Close the link in 'loot the [[Piranha Tooth], and bring it' so it reads [[Piranha Tooth]]."
+  "wikiFix": "Add a Checklist section: Say need of healing to [[Hendi Mrubble]]; Kill [[a large piranha]] (Rivervale lake) for [[Piranha Tooth]]; Give it to Hendi; Say cure poison; Kill [[a bixie]] for 3 [[Bixie Stinger]] (one line per zone); Give them to Hendi; Say cure disease; Give 10 gold."
 }

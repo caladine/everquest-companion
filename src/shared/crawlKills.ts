@@ -233,10 +233,52 @@ export function crawlNeedNote(need: CrawlNeed): string {
 /** A recounted crawl (`CRAWLS_RECOUNTED_AT_KUNARK`) with no run finished since launch. */
 export const CRAWL_RECOUNTED_NOTE = 'The Dec 8 patch lowered the kills this crawl needs: the first run finished since sets the count.'
 
+/**
+ * A personal best: the fastest finished run of one zone line (zone and tier), zone line to
+ * completion, with its kills (competitor plan W6, owner 2026-12-22). It is read from the completed
+ * runs the app already keeps per character (the engine's `runs`, merged across log archives by
+ * `logArchive/mergeCrawlKills.ts`), so nothing new is stored and it moves with the character.
+ */
+export interface CrawlBest {
+  ms: number
+  kills: number
+  doneTs: number
+}
+
+/** The fastest finished run of `zone` (a zone line), leaving out the run that finished at `except`. */
+export function crawlBest(zone: string, runs: readonly CrawlRun[], except?: number): CrawlBest | null {
+  let best: CrawlBest | null = null
+  for (const r of runs) {
+    if (r.zone !== zone || r.doneTs === undefined || r.doneTs === except) continue
+    const ms = r.doneTs - r.startTs
+    if (best === null || ms < best.ms) best = { ms, kills: r.count, doneTs: r.doneTs }
+  }
+  return best
+}
+
+/** How long a run waits for you to come back (`crawl_kills.rs RESUME_MS`): past it a clock would only count an abandoned run. */
+const CRAWL_RESUME_MS = 60 * 60 * 1000
+
+/** The running time of an unfinished run at `now`; null when done, over, or nothing has happened in it for an hour. */
+export function crawlElapsed(live: CrawlLiveRun, now: number): number | null {
+  if (live.doneTs !== undefined || live.removedTs !== undefined || !live.inside) return null
+  if (now - (live.lastKillTs ?? live.startTs) > CRAWL_RESUME_MS) return null
+  return Math.max(0, now - live.startTs)
+}
+
+/** `Best 6:52 (37 kills)`, `New best: 6:40 (was 6:52)`, `First finish here`; null while there is nothing to say. */
+function bestLine(best: CrawlBest | null, tookMs: number | null): string | null {
+  if (tookMs !== null && best === null) return 'First finish here: your best so far'
+  if (best === null) return null
+  const was = `${crawlDuration(best.ms)} (${String(best.kills)} kills)`
+  if (tookMs !== null && tookMs < best.ms) return `New best: ${crawlDuration(tookMs)} (was ${was})`
+  return `Best ${was}`
+}
+
 /** What the overlay and the Overview line say about the newest run. */
 export interface CrawlStatus {
   title: string
-  /** `Dungeon Crawl: 23 / 37 kills`, `Dungeon Crawl done: 37 / 37 kills in 7:14`. */
+  /** `Dungeon Crawl: 23 / 37 kills, 4:12`, `Dungeon Crawl done: 37 / 37 kills in 7:14`. */
   text: string
   count: number
   need: CrawlNeed
@@ -248,17 +290,30 @@ export interface CrawlStatus {
   /** The breakdown as the overlay's two lines (`crawlBreakdownLines`). */
   lines: [string, string]
   note: string
+  /** The running time (`4:12`) while the run is on and a clock was given; else null. */
+  elapsed: string | null
+  /** This zone and tier's best before this run (`crawlBest`), and the line that says it. */
+  best: CrawlBest | null
+  bestLine: string | null
+  /** The finished run beat the best before it. */
+  newBest: boolean
 }
 
-/** The newest run's status, or null when the log has shown no instance. */
-export function crawlStatus(snap: CrawlKillsSnap): CrawlStatus | null {
+/** The newest run's status, or null when the log has shown no instance. With `now`, a run still going carries its clock. */
+export function crawlStatus(snap: CrawlKillsSnap, now?: number): CrawlStatus | null {
   const live = snap.live
   if (!live) return null
   const need = crawlNeed(live.zone, snap.runs, live.startTs)
   const done = live.doneTs !== undefined
   const fraction = crawlFraction(live.count, need)
-  const took = live.doneTs === undefined ? null : crawlDuration(live.doneTs - live.startTs)
-  const text = took !== null ? `Dungeon Crawl done: ${fraction} kills in ${took}` : `Dungeon Crawl: ${fraction} kills`
+  const tookMs = live.doneTs === undefined ? null : live.doneTs - live.startTs
+  const took = tookMs === null ? null : crawlDuration(tookMs)
+  const elapsedMs = now === undefined ? null : crawlElapsed(live, now)
+  const elapsed = elapsedMs === null ? null : crawlDuration(elapsedMs)
+  const best = crawlBest(live.zone, snap.runs, live.doneTs)
+  const newBest = tookMs !== null && best !== null && tookMs < best.ms
+  const clock = elapsed === null ? '' : `, ${elapsed}`
+  const text = took !== null ? `Dungeon Crawl done: ${fraction} kills in ${took}${newBest ? ', a new best' : ''}` : `Dungeon Crawl: ${fraction} kills${clock}`
   return {
     title: crawlTitle(live.zone),
     text,
@@ -269,7 +324,11 @@ export function crawlStatus(snap: CrawlKillsSnap): CrawlStatus | null {
     inside: live.inside,
     breakdown: crawlBreakdown(live),
     lines: crawlBreakdownLines(live),
-    note: crawlNeedNote(need)
+    note: crawlNeedNote(need),
+    elapsed,
+    best,
+    bestLine: bestLine(best, tookMs),
+    newBest
   }
 }
 
@@ -283,16 +342,20 @@ export interface CrawlRunRow {
   needed: number | null
   durationMs: number
   doneTs: number
+  /** The fastest finished run of its zone and tier (`crawlBest`). */
+  best: boolean
 }
 
-/** Completed runs, newest first, each with the count its zone needs. */
+/** Completed runs, newest first, each with the count its zone needs and its zone's best marked. */
 export function crawlRunRows(runs: readonly CrawlRun[]): CrawlRunRow[] {
   const needs = new Map<string, number | null>()
+  const bests = new Map<string, number | undefined>()
   const rows: CrawlRunRow[] = []
   for (const r of runs) {
     if (r.doneTs === undefined) continue
     const side = `${r.zone}|${String(afterKunarkLaunch(r.doneTs))}`
     if (!needs.has(side)) needs.set(side, crawlNeed(r.zone, runs, r.doneTs).required)
+    if (!bests.has(r.zone)) bests.set(r.zone, crawlBest(r.zone, runs)?.doneTs)
     const p = crawlPlace(r.zone)
     rows.push({
       key: `${r.zone}|${String(r.doneTs)}`,
@@ -302,7 +365,8 @@ export function crawlRunRows(runs: readonly CrawlRun[]): CrawlRunRow[] {
       kills: r.count,
       needed: needs.get(side) ?? null,
       durationMs: r.doneTs - r.startTs,
-      doneTs: r.doneTs
+      doneTs: r.doneTs,
+      best: bests.get(r.zone) === r.doneTs
     })
   }
   return rows.reverse()

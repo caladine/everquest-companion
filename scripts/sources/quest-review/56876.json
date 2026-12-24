@@ -1127,19 +1127,20 @@
     "wikiFix": "Use one spelling for the Treanik axe and the McArik bag in the checklist and Quest Details, make the Trial of Mastery wave list match the Quest Details, and spell out LoIO as Lake of Ill Omen."
   },
   "reason": "prose",
-  "reviewedAt": "2026-12-19",
-  "rulesHash": "1a2f021b9266",
+  "reviewedAt": "2026-12-22",
+  "rulesHash": "a6f8ffc29475",
   "signals": [
     "proseSteps",
     "uncoveredHandIn",
     "unaccountedItems",
-    "factionWordNoGate",
-    "pageChanged"
+    "factionWordNoGate"
   ],
   "validation": {
     "ok": true,
     "unmatched": [],
     "unresolved": [
+      "item \"Decaying Liver\": not in our data",
+      "item \"Scent Gland\": not in our data",
       "item \"Maniac's Garbled Tome\": not in our data",
       "npc \"Treanik Ireblade\": not in our data",
       "npc \"Raving Goblinmaster\": not in our data"

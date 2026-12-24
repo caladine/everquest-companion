@@ -116,11 +116,14 @@ files:
 # A MISSING BINARY IS A WARNING HERE, NOT AN ERROR ("file source doesn't exist", then carry on),
 # which would ship an installer with no engine and no failure. That is why `scripts/build-engine.mts`
 # asserts the binary exists after cargo returns, and why the packaging CI steps run it.
+#
+# PER PLATFORM SINCE 2026-12-22 (Linux plan, phase 1): the engine matcher lives under `win:` and
+# `linux:` below, each with its own file name (`engined.exe` / `engined`, ENGINE_BIN_NAME in
+# engineProtocol.ts). app-builder-lib's `getFileMatchers` ADDS a platform's `extraResources` to
+# this top-level list (`config[name]`, then `customBuildOptions[name]`), so the Windows package
+# gets exactly what it got before: the licenses from here and the engine from `win:`.
+# tests/enginePackaging.test.mts reads each platform's matcher.
 extraResources:
-  - from: engine/target/release
-    to: engine
-    filter:
-      - engined.exe
   # THE LICENSES SHIP (owner, 2026-11-29: "send the license files (all of them) with the installer
   # going forward"). FSL-1.1-MIT requires LICENSE to travel with every copy of the code or a build
   # (licenses/LICENSING.md), and the fork's own work is MIT. They land in resources/licenses/ beside
@@ -147,7 +150,9 @@ asarUnpack:
   # and braces: since koffi 3 the binding is its own package, required by name, and naming the
   # directory keeps the binding a real file rather than relying on the asar shim to agree with
   # itself about a path it is rewriting.
-  - node_modules/@koromix/koffi-win32-x64/**
+  #
+  # (koffi's line moved under `win:` on 2026-12-22: the binding is Windows-only, and a platform's
+  # `asarUnpack` is ADDED to this list by `getFileMatchers`, so Windows unpacks the same files.)
 
 # npmRebuild defaults to TRUE, which makes electron-builder shell out to
 # @electron/rebuild -> node-gyp against the whole production tree at package
@@ -211,6 +216,15 @@ win:
         - x64
   # Brand the exe + installer with our generated mark (scripts/gen-icon.mts).
   icon: build/icon.ico
+  # The engine (see `extraResources` above for why a directory with a filter).
+  extraResources:
+    - from: engine/target/release
+      to: engine
+      filter:
+        - engined.exe
+  # koffi's prebuilt binding (see `asarUnpack` above).
+  asarUnpack:
+    - node_modules/@koromix/koffi-win32-x64/**
   # SIGNING IS SWITCHED BY THE SECRETS, NOT BY THIS FILE (since 2026-12-05; owner: "i just want it
   # signed"). This block asks for every signature, and scripts/azure-sign.cjs signs only when the six
   # AZURE_* values are set: the release workflow, once the owner adds them as GitHub secrets
@@ -282,3 +296,37 @@ nsis:
   shortcutName: EQ Legends Companion CE
   # No spaces: test.yml carries this bare file name and it must equal the GitHub asset name.
   artifactName: everquest-companion-ce-Setup-${version}.${ext}
+
+# THE LINUX BUILD (beta; Linux plan phase 1, owner 2026-12-22: Linux first). An AppImage only: it
+# runs on any distro without installing and electron-updater can update it in place (a .deb needs a
+# root prompt to update; plan owner question 2). x64 only. Built by `npm run dist:linux` on Linux and
+# by xplat-ci.yml's informational packaging job, and by community-linux.yml, which adds it to a release
+# that is already out; never by the Windows release workflow. It ships no
+# koffi (every koffi user is gated on win32) and no signing applies.
+linux:
+  target:
+    - target: AppImage
+      arch:
+        - x64
+  icon: build/icon.png
+  category: Game
+  # No spaces in a Linux command name; the top-level executableName (frozen, Windows) has them.
+  executableName: everquest-companion-ce
+  # The desktop entry starts the app on X11 (XWayland): overlays need it (shared/linuxLaunch.ts,
+  # which starts the app again with this switch when it was opened without it on Wayland).
+  executableArgs:
+    - --ozone-platform=x11
+  synopsis: EverQuest Legends companion
+  # The class the app's windows carry (package.json's name): a dock then groups them under this icon.
+  desktop:
+    entry:
+      StartupWMClass: everquest-companion-test
+  extraResources:
+    - from: engine/target/release
+      to: engine
+      filter:
+        - engined
+
+appImage:
+  # No spaces: an update feed carries this bare file name, like the Windows installer's.
+  artifactName: everquest-companion-ce-${version}-x86_64.${ext}

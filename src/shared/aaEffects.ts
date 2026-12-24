@@ -6,6 +6,7 @@
 // the row's rank count is not guessed at: the row then shows its label alone, never "none". A Special
 // row reads its own rank cells. The sign is the text's last verb before the numbers ("reduces" is -).
 
+import { splitRankNotes } from './aaRankLists'
 import type { AaTableRow } from './aaTable.generated'
 import { AA_EFFECT_DEFS, type AaEffectDef, type AaGroup } from './aaEffectTable'
 
@@ -80,12 +81,14 @@ function valuesFromDef(def: AaEffectDef, ranks: number): string[] | null {
   return each.map((t) => (t === '?' || /[a-z]/i.test(t) ? t : `${t}${unit}`))
 }
 
-/** What the text says a row requires (after its last "Requirements:"), or null. */
-export function aaRequirementText(text: string): string | null {
+/** What the text says a row requires (after its last "Requirements:"), then each rank with its own level, or null. */
+export function aaRequirementText(whole: string): string | null {
+  const { text, levels } = splitRankNotes(whole)
   const at = text.lastIndexOf('Requirements:')
   if (at < 0) return null
   const req = text.slice(at + 'Requirements:'.length).trim().replace(/\.$/, '')
-  return req === '' ? null : req
+  if (req === '') return null
+  return [req, ...[...levels].map(([rank, level]) => `rank ${String(rank)}: Level ${String(level)}`)].join('; ')
 }
 
 /** The first words of the text, for an AA the table does not know. */
