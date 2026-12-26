@@ -62,5 +62,6 @@ test('what the player is told: what was found, or what to open', () => {
   assert.match(moteScreenSays({ items: [] }), /^No item window found\. Open the item in the game/)
   assert.equal(moteScreenSays({ items: [], currencyRows: 4 }), 'Your counts are filled in from your Currencies window.')
   assert.match(moteScreenSays({ items: [], currencyRows: 0 }), /scroll to them/)
+  assert.match(moteScreenSays({ items: [], currencyUnread: true }), /^Your Currencies window is open, but its numbers could not be read/)
   assert.equal(moteScreenSays({ items: [], error: 'No EverQuest window was found to capture.' }), 'No EverQuest window was found to capture.')
 })

@@ -24,6 +24,8 @@ export interface MoteScreenReply {
   /** mote and fragment rows read off an open Currencies window (handed to the Currencies section's own store); absent
    *  when it is not open */
   currencyRows?: number
+  /** the Currencies window is open and none of its rows could be read */
+  currencyUnread?: true
   /** why nothing could be read at all */
   error?: string
 }
@@ -69,7 +71,7 @@ export function moteScreenLine(i: MoteScreenItem): string {
 /** The line over the list: what was found, or what to open. */
 export function moteScreenSays(r: MoteScreenReply): string {
   if (r.error !== undefined) return r.error
-  const counts = r.currencyRows === undefined ? '' : r.currencyRows > 0 ? 'Your counts are filled in from your Currencies window.' : 'No mote or fragment shows in your Currencies window: scroll to them and read again.'
+  const counts = r.currencyUnread === true ? 'Your Currencies window is open, but its numbers could not be read. Type them in the boxes instead.' : r.currencyRows === undefined ? '' : r.currencyRows > 0 ? 'Your counts are filled in from your Currencies window.' : 'No mote or fragment shows in your Currencies window: scroll to them and read again.'
   const found = r.items.length === 0 ? '' : `Found ${String(r.items.length)} ${r.items.length === 1 ? 'item' : 'items'}. Pick one.`
   if (counts !== '' || found !== '') return [counts, found].filter(Boolean).join(' ')
   return 'No item window found. Open the item in the game (or Storage > Currencies for your motes) and try again. Spells are not read yet.'

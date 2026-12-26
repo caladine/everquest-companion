@@ -63,6 +63,8 @@ export interface CaptureRead {
   box?: Box
   /** The currency window's rows, when its Currencies tab was open (currencyShot.ts). */
   currency?: CurrencyShot
+  /** Its Currencies tab was seen and not one row could be read. */
+  currencyUnread?: true
   /** The Merchant window's parcels, when its Parcels tab was open (parcelsShot.ts). */
   parcels?: ParcelsShot
   /** How many windows got the full read. */
@@ -129,6 +131,7 @@ async function parcelsAround(img: Rgba, label: Box, readers: ShotReaders): Promi
 /** The windows a capture reads by their own tab rather than as an item window: the currency and Parcels windows. */
 interface ListWindows {
   currency?: CurrencyShot
+  currencySeen?: true
   parcels?: ParcelsShot
 }
 
@@ -136,6 +139,7 @@ interface ListWindows {
 async function readListWindow(img: Rgba, label: { box: Box; text: string }, readers: ShotReaders, found: ListWindows): Promise<boolean> {
   const { box, text } = label
   if (found.currency === undefined && isCurrenciesWord(text)) {
+    found.currencySeen = true
     found.currency = await currencyAround(img, box, readers)
     return true
   }
@@ -165,5 +169,6 @@ export async function readCapture(img: Rgba, readers: ShotReaders): Promise<Capt
   }
   const first = windows.length === 0 ? {} : { reply: windows[0].reply, box: windows[0].box }
   const { currency, parcels } = found
-  return { windows, ...first, ...(currency === undefined ? {} : { currency }), ...(parcels === undefined ? {} : { parcels }), tried, ms: Math.round(performance.now() - t0) }
+  const unread = found.currencySeen === true && currency === undefined ? { currencyUnread: true as const } : {}
+  return { windows, ...first, ...unread, ...(currency === undefined ? {} : { currency }), ...(parcels === undefined ? {} : { parcels }), tried, ms: Math.round(performance.now() - t0) }
 }

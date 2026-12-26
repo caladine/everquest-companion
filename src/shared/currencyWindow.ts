@@ -304,7 +304,8 @@ const letters = (s: string): string => s.toLowerCase().replace(/[^a-z]/g, '').re
  * distance, and the best match must beat the next by one.
  */
 export function matchCurrencyName(read: string): CurrencyItem | undefined {
-  const words = read.replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(Boolean)
+  // A capital I read as the digit (`1zah`, at Windows' 125%) is the same slip as `lzah`.
+  const words = read.replace(/1(?=[a-z])/g, 'l').replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(Boolean)
   while (words.length > 1 && words[0].length <= 2) words.shift()
   const s = letters(words.join(''))
   if (s.length < 6) return undefined
