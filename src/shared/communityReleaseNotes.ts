@@ -28,6 +28,101 @@ export interface CommunityRelease {
 
 export const COMMUNITY_RELEASE_NOTES: readonly CommunityRelease[] = [
   {
+    "version": "0.1.88",
+    "date": "2026-12-26",
+    "title": "Motes and fragments planned together, 12-hour chat times, clicks through pinned overlays on Linux",
+    "groups": [
+      {
+        "heading": "Mote calculator",
+        "items": [
+          {
+            "text": "\"Both\" works out the steps with your motes and fragments together (thanks to dshep82). Minimum gets you to the next level with the least left over; Max spillover pushes the most points into the one after."
+          },
+          {
+            "text": "One table shows what you hold, what each grade is for and what it is worth."
+          },
+          {
+            "text": "Read screen also reads the Currencies window at Windows' 125% scaling. A currency the game leaves out of the list counts as 0."
+          }
+        ]
+      },
+      {
+        "heading": "Chat",
+        "items": [
+          {
+            "text": "Times are 12-hour in your own time zone. \"Time\" in the toolbar switches to 24-hour or UTC."
+          },
+          {
+            "text": "Jump lands on the message in a long log, not at the top (thanks to dshep82)."
+          }
+        ]
+      },
+      {
+        "heading": "Overlays",
+        "items": [
+          {
+            "text": "\"New session\" is now in words in the XP overlay's title bar: unlock the overlay to see it (thanks to eekwon)."
+          },
+          {
+            "text": "A pinned overlay's right edge takes clicks only when its list is long enough to scroll. On Linux a click there took you out of the game (thanks to rookie6256)."
+          }
+        ]
+      },
+      {
+        "heading": "Fixes from a review of the whole app, more than 100 of them. The ones you may notice:",
+        "items": [
+          {
+            "text": "Alerts: deleting one can be undone, a pattern that could never fire is refused with the reason, and spoken alerts save with no sound pack."
+          },
+          {
+            "text": "Combat: a charmed pet that shares its name with another mob, and a pet killed by someone else, are counted right."
+          },
+          {
+            "text": "Quests: one hand-in counts for one step only, and the page, the panel and the overlay agree on what you hold."
+          },
+          {
+            "text": "Monk Shackle Quests follows its corrected wiki page: Kwinn is in Tomar's Terrorfields, and the Steel shackle's keys and Veltar are in Temple of Droga."
+          },
+          {
+            "text": "Plane of Sky: switching characters no longer carries turn-ins over to the other one."
+          },
+          {
+            "text": "Log archive: Put back never adds the same log twice."
+          },
+          {
+            "text": "Wish list: the count leaves out what you cleared."
+          },
+          {
+            "text": "Loot to the wiki: a time zone change or a retry never sends the same report twice."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "The Leveling guide's Developer's route ends on December 23."
+          },
+          {
+            "text": "A Defense skill mod on gear is still scored from an estimate: it has not been measured in game yet."
+          },
+          {
+            "text": "A worn amplified item can score above its own Best in slot pick on the card."
+          },
+          {
+            "text": "The smallest XP and Quests overlays cut off the text size buttons."
+          },
+          {
+            "text": "Linux: overlay dragging is tested on KDE only. Reading numbers from a screenshot can get digits wrong, and the natural voice is not available."
+          },
+          {
+            "text": "There is no Mac build yet."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.87",
     "date": "2026-12-26",
     "title": "Sell warnings for another way through a quest, the 16 epics rewritten, Linux overlays that resize",
