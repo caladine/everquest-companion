@@ -14,7 +14,7 @@
 
 import { ITEM_MERGE_MAX_TIER } from './itemStats'
 import type { MixGoal } from './moteMix'
-import { BEYOND_LEVEL, GRADE_COUNT, voidPlaces, type MoteFamily, type MotePoints, type MoteQuery, type MoteTable, type MoteTarget } from './moteCalc'
+import { BEYOND_LEVEL, GRADE_COUNT, moteItemName, voidPlaces, type MoteFamily, type MotePoints, type MoteQuery, type MoteTable, type MoteTarget } from './moteCalc'
 
 export const MOTE_CALC_KEY = 'eq.moteCalc.state'
 export const MOTE_FEED_KEY = 'eq.moteCalc.feed'
@@ -276,4 +276,9 @@ export function typeCount(s: MoteCalcState, feed: MoteFeed, at: number | { fam: 
 
 /** Every family typed as 0 (the Convert view's "Clear all"), or one press back to the read counts. */
 export const clearCounts = (s: MoteCalcState, feed: MoteFeed): MoteCalcState => UNREAD.reduce((a: MoteCalcState, _n, g) => typeCount(a, feed, g, 0), s)
-export const putBackCounts = (s: MoteCalcState): MoteCalcState => ({ ...s, typed: NO_TYPED })
+/** The typed counts dropped, but for the items named in `keep`. */
+export function putBackCounts(s: MoteCalcState, keep: readonly string[] = []): MoteCalcState {
+  const left = (fam: MoteFamily) => Object.fromEntries(Object.entries(s.typed[fam]).filter(([g]) => keep.includes(moteItemName(fam, Number(g)))))
+  const [m, f] = [left('m'), left('f')]
+  return { ...s, typed: Object.keys(m).length + Object.keys(f).length === 0 ? NO_TYPED : { ...s.typed, m, f } }
+}

@@ -306,7 +306,8 @@ export function ChatTable({
   onWho,
   onJump,
   gapMinutes,
-  locate = null
+  locate = null,
+  onLocated
 }: {
   rows: readonly ChatRow[]
   sort: ColumnSortState<ChatCol>
@@ -319,6 +320,8 @@ export function ChatTable({
   gapMinutes: number
   /** the Chat panel message to find: scrolled to the middle of the view and lit for a moment, no filter added */
   locate?: ChatLocate | null
+  /** it was scrolled to; one identity, or the scroll effect runs again for nothing */
+  onLocated?: ((seq: number) => void) | undefined
 }): JSX.Element {
   const scrollRef = useRef<HTMLDivElement>(null)
   // the bands ride the windowing as rows of their own, the same height as a message
@@ -343,7 +346,8 @@ export function ChatTable({
     // the table itself into the page's view, when the page was scrolled away from it
     el.scrollIntoView({ block: 'nearest' })
     setLit(locate)
-  }, [locate, locateAt, items.length])
+    onLocated?.(locate.seq)
+  }, [locate, locateAt, items.length, onLocated])
   useEffect(() => {
     if (lit === null) return
     const t = window.setTimeout(() => setLit(null), FLASH_MS)

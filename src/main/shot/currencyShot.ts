@@ -13,12 +13,16 @@
 
 import { matchCurrencyName, type CurrencyShotReply, type CurrencyShotRow } from '../../shared/currencyWindow'
 import { editDistance } from '../../shared/itemVocab'
+import { median } from '../../shared/median'
 import { EXACT_FIT } from './fontMerge'
 import type { FontRead } from './fontReader'
 import { readLines, type OcrLine, type OcrWord } from './ocr'
 import { clipBox, cropRgba, type Box, type Rgba } from './pixels'
 
-export type CurrencyShot = Pick<CurrencyShotReply, 'rows' | 'ms'>
+export interface CurrencyShot extends Pick<CurrencyShotReply, 'rows' | 'ms'> {
+  /** names, as OCR read them, of rows seen whose quantity no reader was sure of */
+  missed: string[]
+}
 
 /** The Expansion column's word, OCR's slips allowed. */
 const isExpansionWord = (t: string): boolean => editDistance(t.toLowerCase().replace(/[^a-z]/g, ''), 'everquest') <= 2
@@ -29,7 +33,7 @@ const isExpansionWord = (t: string): boolean => editDistance(t.toLowerCase().rep
 const RIGHT_WIDTHS = 4.2
 
 /** The middle width of the rows' `EverQuest`, so one slipped box does not set it. */
-const wordWidth = (rows: readonly Row[]): number => rows.map((r) => r.ev.w).sort((a, b) => a - b)[Math.floor(rows.length / 2)]
+const wordWidth = (rows: readonly Row[]): number => median(rows.map((r) => r.ev.w))
 
 interface Row {
   name: string
@@ -80,7 +84,7 @@ export async function readCurrencyShot(img: Rgba, font: ((img: Rgba) => Promise<
   const t0 = performance.now()
   const ms = (): number => Math.round(performance.now() - t0)
   const rows = (await readLines(img)).flatMap((l) => rowOf(l) ?? [])
-  if (!isWindow(rows)) return { rows: [], ms: ms() }
+  if (!isWindow(rows)) return { rows: [], missed: [], ms: ms() }
   const x0 = Math.min(...rows.map((r) => r.ev.x)) - 4
   const y0 = Math.min(...rows.map((r) => r.line.y)) - 4
   const y1 = Math.max(...rows.map((r) => r.line.y + r.line.h)) + 4
@@ -88,10 +92,12 @@ export async function readCurrencyShot(img: Rgba, font: ((img: Rgba) => Promise<
   const read = crop === null || font === undefined ? null : await font(cropRgba(img, crop)).catch(() => null)
   const fontFits = read !== null && read.scale > 0
   const out: CurrencyShotRow[] = []
+  const missed: string[] = []
   for (const r of rows) {
     const exact = fontFits && crop !== null ? exactCount(r, read, crop) : undefined
     if (exact !== undefined) out.push({ name: r.name, count: exact, exact: true })
     else if (!fontFits && r.ocrCount !== undefined) out.push({ name: r.name, count: r.ocrCount, exact: false })
+    else missed.push(r.name)
   }
-  return { rows: out, ms: ms() }
+  return { rows: out, missed, ms: ms() }
 }

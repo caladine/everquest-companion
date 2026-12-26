@@ -218,7 +218,7 @@ export default function ChatView(): JSX.Element {
           <QuickFilterChips on={quick} onChange={(k) => setQuick(readMentionKinds(k))} counts={mention.counts} unanswered={nameAsked ? mention.unanswered : null} />
         </Stack>
         </Box>
-        <ChatTable rows={shown} sort={sort} q={deferredQ} clean={clean} onWho={setWho} gapMinutes={gap} locate={locate.target} onJump={jump.onJump} />
+        <ChatTable rows={shown} sort={sort} q={deferredQ} clean={clean} onWho={setWho} gapMinutes={gap} locate={locate.target} onLocated={locate.onLocated} onJump={jump.onJump} />
         {place.shown && (
           <ChatTellsPanel rows={quiet.rows} keys={counts} prefs={panel} onPrefs={setPanel} clean={clean} gapMinutes={gap} onLocate={locate.onLocate} {...(place.close === undefined ? {} : { onClose: place.close })} />
         )}

@@ -12,11 +12,16 @@ import { readCurrencyShot } from '../src/main/shot/currencyShot.ts'
 import { stopOcr } from '../src/main/shot/ocr.ts'
 import { currencyReadCounts, looksLikeCurrencyWindow, matchCurrencyName } from '../src/shared/currencyWindow.ts'
 import { readCapture } from '../src/main/shot/captureRead.ts'
+import type { Rgba } from '../src/main/shot/pixels.ts'
+import type { ShotReaders } from '../src/main/shot/readItemShot.ts'
 import { itemCountKey } from '../src/renderer/src/lib/itemName.ts'
 import { readPng } from './shotPng.mts'
 
 const SHOTS = join(import.meta.dirname, 'fixtures', 'shots')
 const atlas = arialAtlas()
+const font = (img: Rgba) => Promise.resolve(atlas === null ? null : readFont(img, atlas))
+/** The text and font readers alone, no icons. */
+const WITH_FONT: ShotReaders = { index: () => Promise.resolve(null), cell: () => null, textures: () => [], font }
 const NO_GDI = atlas === null ? 'no GDI Arial here (the font reader is Windows only)' : false
 
 /** The owner's window, 2026-12-06, by the window's own names. */
@@ -55,7 +60,7 @@ test('names: the window cuts long names and OCR slips; each read still names one
 
 for (const i of [1, 2, 3, 4, 5, 6]) {
   test(`currency-window-${String(i)}.png: every quantity read is the window's, and every row is read`, { skip: NO_GDI }, async () => {
-    const shot = await readCurrencyShot(readPng(join(SHOTS, `currency-window-${String(i)}.png`)), (img) => Promise.resolve(atlas === null ? null : readFont(img, atlas)))
+    const shot = await readCurrencyShot(readPng(join(SHOTS, `currency-window-${String(i)}.png`)), font)
     const got = shot.rows.map((r) => ({ shown: matchCurrencyName(r.name)?.shown, count: r.count, exact: r.exact, read: r.name }))
     const wrong = got.filter((r) => r.shown === undefined || TRUTH[r.shown] !== r.count)
     assert.deepEqual(wrong, [], 'no row named wrong or counted wrong')
@@ -65,22 +70,17 @@ for (const i of [1, 2, 3, 4, 5, 6]) {
 }
 
 test('the bottom row on the frame is read: Tokens of Reclamation 0 (currency-window-6.png)', { skip: NO_GDI }, async () => {
-  const shot = await readCurrencyShot(readPng(join(SHOTS, 'currency-window-6.png')), (img) => Promise.resolve(atlas === null ? null : readFont(img, atlas)))
+  const shot = await readCurrencyShot(readPng(join(SHOTS, 'currency-window-6.png')), font)
   assert.equal(currencyReadCounts(shot.rows, itemCountKey)['token of reclamation'], 0)
 })
 
 test("the owner's crop of one row is still the window: Tokens of Reclamation 0", { skip: NO_GDI }, async () => {
-  const shot = await readCurrencyShot(readPng(join(SHOTS, 'currency-row-reclamation.png')), (img) => Promise.resolve(atlas === null ? null : readFont(img, atlas)))
+  const shot = await readCurrencyShot(readPng(join(SHOTS, 'currency-row-reclamation.png')), font)
   assert.deepEqual(currencyReadCounts(shot.rows, itemCountKey), { 'token of reclamation': 0 })
 })
 
 test('a window Windows shows at 125% is read, motes and all (currency-window-125.png, 2026-12-26)', { skip: NO_GDI }, async () => {
-  const read = await readCapture(readPng(join(SHOTS, 'currency-window-125.png')), {
-    index: () => Promise.resolve(null),
-    cell: () => null,
-    textures: () => [],
-    font: (img) => Promise.resolve(atlas === null ? null : readFont(img, atlas))
-  })
+  const read = await readCapture(readPng(join(SHOTS, 'currency-window-125.png')), WITH_FONT)
   const got = currencyReadCounts(read.currency?.rows ?? [], itemCountKey)
   const want = {
     'wind rune azia': 7, 'wind rune beza': 12, 'wind rune caza': 10, 'wind rune dena': 6, 'wind rune ena': 16, 'expedient delivery voucher': 10,
@@ -89,6 +89,7 @@ test('a window Windows shows at 125% is read, motes and all (currency-window-125
   }
   // Meda's 11 is read as 1 by OCR and 11 by the font: two answers, so it is left out, never guessed.
   assert.deepEqual(got, want)
+  assert.deepEqual(read.currency?.missed.map((n) => matchCurrencyName(n)?.item), ['Wind Rune Meda'], 'and it is named as not read')
   assert.equal(read.currencyUnread, undefined)
 })
 
@@ -115,12 +116,7 @@ test('a read keeps one count per item; two rows naming one item with two counts 
 })
 
 test('a capture with the Currencies tab open reads the window by its yellow label', { skip: NO_GDI }, async () => {
-  const read = await readCapture(readPng(join(SHOTS, 'currency-window-1.png')), {
-    index: () => Promise.resolve(null),
-    cell: () => null,
-    textures: () => [],
-    font: (img) => Promise.resolve(atlas === null ? null : readFont(img, atlas))
-  })
+  const read = await readCapture(readPng(join(SHOTS, 'currency-window-1.png')), WITH_FONT)
   const counts = currencyReadCounts(read.currency?.rows ?? [], itemCountKey)
   assert.equal(counts['wind rune meda'], 11)
   assert.equal(counts['fragment of major potential'], 2)

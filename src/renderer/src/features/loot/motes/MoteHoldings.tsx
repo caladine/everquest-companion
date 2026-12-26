@@ -80,7 +80,7 @@ export function HeldFrom({ held, feed }: { held: { typed: boolean }; feed: MoteF
         {held.typed ? 'Your own numbers, typed over' : read}
       </Typography>
       {held.typed && (
-        <Button size="small" onClick={() => setMoteCalc(putBackCounts)} title={read} data-testid="mote-held-put-back">
+        <Button size="small" onClick={() => setMoteCalc((s) => putBackCounts(s))} title={read} data-testid="mote-held-put-back">
           Put back my counts
         </Button>
       )}

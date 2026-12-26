@@ -115,7 +115,7 @@ async function capture(via: 'macro' | 'overlay'): Promise<void> {
       return
     }
     const { read } = got
-    if (read.windows.length === 0 && read.currency === undefined && read.parcels === undefined) keep({ at: new Date().toISOString(), via, window: got.name, ms: ms(), error: 'No item window found: snip it and paste on the row.' })
+    if (read.windows.length === 0 && read.currency === undefined && read.parcels === undefined) keep({ at: new Date().toISOString(), via, window: got.name, ms: ms(), error: read.currencyUnread === true ? 'Your Currencies window is open, but its numbers could not be read.' : 'No item window found: snip it and paste on the row.' })
     // Two windows open side by side are two readings, each filed on its own row.
     for (const w of read.windows) {
       const png = windowPng(got.img, w.box)

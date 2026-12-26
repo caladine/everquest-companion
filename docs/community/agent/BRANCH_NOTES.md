@@ -6485,7 +6485,7 @@ Branch `zone-loot-overlay`. The spec was the approved clickable mockup (revision
 - LAW: extra points carry over (MEASURED.md, Motes). The table's counts carry the table's leftovers; `planHeld` carries
   what the player's OWN motes leave, so a row can say "With yours it takes 6" beside a 5.
 - Counts are the Currencies section's screen reads, never the log. With none, rows say "not read", never enough or short.
-  Typed counts are kept apart, for one character, and a Read screen that sees the Currencies window drops them.
+  Typed counts are kept apart, for one character, and a Read screen that sees the Currencies window drops them, but for a row it saw and could not read (`currencyMissed`), which the player is told to type.
 - Read screen: `shotCapture.readGameOnce` shares the wiki capture's grab and its one-at-a-time guard, but answers the
   caller and keeps nothing for Gaps (`ipc/moteScreen.ts`, `shared/moteScreen.ts`). A linked item's window has no Tier bar.
 - ONE PAGE (branch `mote-merge-1216`): Upgrade | Convert | Best use. Best use IS `gear/VoidMoteView.tsx`, the Void motes
