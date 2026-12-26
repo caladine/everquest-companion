@@ -36,7 +36,9 @@
 //! is how an "atomic" write ends up truncated anyway. On failure the scratch file is taken back,
 //! because a whole user ledger left in `.tmp` also fills the volume that just said it had no room.
 //! A journal record is appended in one call and flushed before the next; `state_journal` says why a
-//! torn or stale one cannot be replayed onto the wrong rows.
+//! torn or stale one cannot be replayed onto the wrong rows. A file or journal that is there but could
+//! not be read at attach is not written, nor its journal, for the whole generation: it may hold other
+//! characters' buckets, and nothing in memory does.
 //!
 //! A failed write is a line on stderr and a whole write at the next beat. The ledger's truth is in
 //! memory, every reader comes through the fold, and the folded character re-derives its whole bucket
@@ -116,6 +118,8 @@ pub struct StateDir {
     overlay_at: Option<u64>,
     /// False once the read found a ledger that must not be written over (see the module header).
     ledger_writable: bool,
+    /// False once the overlay or its journal was there and could not be read.
+    overlay_writable: bool,
     /// There was nothing on the disk to amend, so the first write is the whole file.
     ledger_whole_first: bool,
     overlay_whole_first: bool,
@@ -142,6 +146,7 @@ impl StateDir {
             ledger_at: None,
             overlay_at: None,
             ledger_writable: true,
+            overlay_writable: true,
             ledger_whole_first: true,
             overlay_whole_first: true,
             peek: false,
@@ -163,7 +168,8 @@ impl StateDir {
     ///
     /// Never fails: a missing file, an unreadable one, a stale version or a shape from another build
     /// are all an empty seed, which is what both app readers do. Only a missing file or one
-    /// `read_ledger` calls overwritable leaves the ledger writable. A journal is replayed onto the
+    /// `read_ledger` calls overwritable leaves the ledger writable, and an unreadable overlay or
+    /// journal leaves its file as it is (module header). A journal is replayed onto the
     /// file it names and ignored otherwise; the writer then keeps it, folds it in or takes it away.
     ///
     /// `own` is the character this attach folds: the disk's copy of its bucket is handed to the
@@ -184,17 +190,24 @@ impl StateDir {
         if let Some(notice) = &ledger.notice {
             eprintln!("{DIAGNOSTIC_PREFIX} state: {notice}");
         }
-        self.ledger_writable = ledger_read
+        let own_file = ledger_read
             .text
             .as_ref()
             .is_some_and(|t| t.is_empty() || ledger.overwritable);
+        // A ledger left alone keeps its journal unread too.
+        let journal = if own_file {
+            self.slurp_journal(&self.ledger_file)
+        } else {
+            Some(None)
+        };
+        self.ledger_writable = own_file && journal.is_some();
         if !self.ledger_writable {
             eprintln!(
                 "{DIAGNOSTIC_PREFIX} state: {RESIST_LEDGER} is left as it is; not written this run"
             );
         } else {
             let mut base = None;
-            let journal = self.slurp_journal(&self.ledger_file).map(|journal| {
+            let journal = journal.flatten().map(|journal| {
                 let at = fingerprint(text);
                 let replay = state_journal::replay(
                     &mut ledger.sources,
@@ -222,11 +235,36 @@ impl StateDir {
             self.hand_over(&self.ledger_file, ledger_read, base, journal);
         }
 
+        let overlay = self.read_overlay(own);
+        eprintln!(
+            "{DIAGNOSTIC_PREFIX} state: seeded {} resist bucket(s) and {} overlay bucket(s) from {}",
+            ledger.sources.len(),
+            overlay.len(),
+            self.dir.display()
+        );
+        fold::PersistedState {
+            resist: ledger.sources,
+            overlay,
+        }
+    }
+
+    /// [`StateDir::read`]'s half for the message overlay.
+    fn read_overlay(
+        &mut self,
+        own: Option<&str>,
+    ) -> Vec<(String, Vec<fold::message_overlay::SeedMessage>)> {
         let overlay_read = self.slurp(MESSAGE_OVERLAY);
         let text = overlay_read.text.as_deref().unwrap_or("");
         let mut overlay = fold::overlay_file::read_register(text);
         let mut base = None;
-        let journal = self.slurp_journal(&self.overlay_file).map(|journal| {
+        let journal = self.slurp_journal(&self.overlay_file);
+        self.overlay_writable = overlay_read.text.is_some() && journal.is_some();
+        if !self.overlay_writable {
+            eprintln!(
+                "{DIAGNOSTIC_PREFIX} state: {MESSAGE_OVERLAY} is left as it is; not written this run"
+            );
+        }
+        let journal = journal.flatten().map(|journal| {
             let at = fingerprint(text);
             let replay =
                 state_journal::replay(&mut overlay, None, &at, &journal, NewBucket::Appended);
@@ -241,25 +279,16 @@ impl StateDir {
                 self.overlay.on_disk(own, disk);
             }
         }
-        self.hand_over(&self.overlay_file, overlay_read, base, journal);
-
-        let overlay = fold::overlay_file::seeds_of(overlay);
-        eprintln!(
-            "{DIAGNOSTIC_PREFIX} state: seeded {} resist bucket(s) and {} overlay bucket(s) from {}",
-            ledger.sources.len(),
-            overlay.len(),
-            self.dir.display()
-        );
-        fold::PersistedState {
-            resist: ledger.sources,
-            overlay,
+        if self.overlay_writable {
+            self.hand_over(&self.overlay_file, overlay_read, base, journal);
         }
+
+        fold::overlay_file::seeds_of(overlay)
     }
 
     /// What the writer must know of a file read at attach: the text a journal amends (and its
     /// fingerprint, when the replay took it), and the journal found beside it, if any, with how its
-    /// replay ended, to keep or fold in. A file that could not be read is not handed over: the first
-    /// write is then the whole file.
+    /// replay ended, to keep or fold in. Only for a file this generation may write.
     fn hand_over(
         &self,
         file: &Arc<StateFile>,
@@ -302,11 +331,12 @@ impl StateDir {
         }
     }
 
-    /// The `.journal` beside a file, `None` when there is none or it could not be read.
-    fn slurp_journal(&self, file: &StateFile) -> Option<String> {
-        match fs::read_to_string(&file.journal) {
-            Ok(text) => Some(text),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+    /// The `.journal` beside a file: `Some(None)` when there is none, `None` when there is one and it
+    /// could not be read.
+    fn slurp_journal(&self, file: &StateFile) -> Option<Option<String>> {
+        match fs::read(&file.journal) {
+            Ok(bytes) => Some(Some(text_of(bytes))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(None),
             Err(e) => {
                 eprintln!(
                     "{DIAGNOSTIC_PREFIX} state: {} could not be read ({e}); the file alone is read",
@@ -326,10 +356,10 @@ impl StateDir {
     fn slurp(&self, name: &str) -> Slurped {
         let path = self.dir.join(name);
         let read = File::open(&path).and_then(|mut f| {
-            let mut text = String::new();
-            f.read_to_string(&mut text)?;
+            let mut bytes = Vec::new();
+            f.read_to_end(&mut bytes)?;
             let meta = f.metadata()?;
-            Ok((text, Some((meta.len(), meta.modified()?))))
+            Ok((text_of(bytes), Some((meta.len(), meta.modified()?))))
         });
         match read {
             Ok((text, stamp)) => Slurped {
@@ -365,7 +395,7 @@ impl StateDir {
         if let Some(resist) = registry.resist().filter(|_| self.ledger_writable) {
             wrote += self.write_ledger(resist);
         }
-        if let Some(buffs) = registry.buffs() {
+        if let Some(buffs) = registry.buffs().filter(|_| self.overlay_writable) {
             wrote += self.write_overlay(buffs);
         }
         wrote
@@ -449,6 +479,13 @@ impl StateDir {
             text,
         });
     }
+}
+
+/// A file's bytes as text. Bytes that are not UTF-8 are damage in the file rather than a failed
+/// read, and are left to the readers, which already refuse or cut a damaged one. The app decodes
+/// them the same way.
+fn text_of(bytes: Vec<u8>) -> String {
+    String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
 }
 
 fn byte_count(text: &str) -> u64 {

@@ -2466,6 +2466,9 @@ Traps
 - The switch ("Summarize and archive log") is the only control: switch on = archive a log over
   100 MB, one archive per app run (the engine holds archived lines until relaunch).
 - The fold ignores `PollStats.restarted`: only truncate-to-empty or whole-file move is clean.
+- A shrunken log is not taken as new at once (2026-12-26, `eqlog/src/tail.rs` rule 2): the tail holds
+  its place until its last bytes turn up, the size has been still for a second (`SHRINK_SETTLE`), or
+  10 s have passed (`SHRINK_LIMIT`), so a new log's first lines come up to that much late.
 - Log discovery is `/^eqlog_.+\.txt$/i`, non-recursive: an archive must not match it.
 - `tests/e2e/log-archive-trial.mts` (not in the suite) runs the whole flow on a log copy.
 - Law (2026-12-13, branch `arch-3-4-spells-respawn-1213`, app review architecture-4): the archive
@@ -10314,6 +10317,8 @@ performance or functionality loss".
   is all or nothing. Before every append the writer compares the file's length and mtime with the ones
   it last wrote or read; anything else is a whole write at the next beat. Whole writes stay temp +
   fsync + rename, then the journal is removed (a crash between the two leaves a stale journal).
+  A file or journal that is there but could not be read at attach is not written for that whole
+  generation (2026-12-26; the ledger alone had this rule before).
 - **Proof.** `state_track_tests.rs` (with `state_track_ledger_tests.rs` and
   `state_track_overlay_tests.rs`) drives a store and a register through 120 random writes per seed
   and asserts after every record that the file amended by the journal loads exactly what the whole

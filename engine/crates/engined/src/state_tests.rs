@@ -77,6 +77,76 @@ fn only_a_missing_or_overwritable_ledger_is_written_over() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// Something at the path that is there and cannot be read: a directory, on every system.
+fn unreadable(path: &Path) {
+    let _ = fs::remove_file(path);
+    fs::create_dir(path).expect("a directory in the file's place");
+}
+
+/// Finding of 2026-12-26: one failed read of the overlay or of a journal at attach was taken for an
+/// empty one, and the next write beat wrote over every other character's data.
+#[test]
+fn an_unreadable_overlay_or_journal_is_not_written_over() {
+    let dir = scratch("unreadable");
+    let ledger_journal = dir.join("resist-ledger.json.journal");
+    let overlay_journal = dir.join("message-overlay.json.journal");
+    let fresh = || {
+        fs::write(dir.join(RESIST_LEDGER), APP_LEDGER).expect("the ledger is written");
+        fs::write(dir.join(MESSAGE_OVERLAY), APP_OVERLAY).expect("the register is written");
+        StateDir::new(&dir)
+    };
+    let mut store = fresh();
+    let _ = store.read(None);
+    assert!(store.ledger_writable && store.overlay_writable);
+
+    // The journals: each file is still read, and neither is written.
+    unreadable(&ledger_journal);
+    unreadable(&overlay_journal);
+    let mut store = fresh();
+    let state = store.read(None);
+    assert_eq!((state.resist.len(), state.overlay.len()), (1, 1));
+    assert!(!store.ledger_writable && !store.overlay_writable);
+    fs::remove_dir(&ledger_journal).expect("removed");
+    fs::remove_dir(&overlay_journal).expect("removed");
+
+    // The overlay itself.
+    let mut store = fresh();
+    unreadable(&dir.join(MESSAGE_OVERLAY));
+    let state = store.read(None);
+    assert!(state.overlay.is_empty());
+    assert!(store.ledger_writable && !store.overlay_writable);
+
+    // The file is readable again by the first write beat, and is still left alone.
+    fs::remove_dir(dir.join(MESSAGE_OVERLAY)).expect("removed");
+    fs::write(dir.join(MESSAGE_OVERLAY), APP_OVERLAY).expect("the register is written");
+    store.write(&fold::registered(fold::ClusterDeps::default()));
+    settle_writes();
+    assert_eq!(
+        fs::read_to_string(dir.join(MESSAGE_OVERLAY)).expect("readable"),
+        APP_OVERLAY
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// Damage inside a file is not a failed read: a journal whose tail is not text is folded in up to
+/// there, as any damaged one is, rather than stopping every later write.
+#[test]
+fn a_journal_that_is_not_text_is_damaged_not_unreadable() {
+    let dir = scratch("not-text");
+    fs::write(dir.join(MESSAGE_OVERLAY), APP_OVERLAY).expect("the register is written");
+    let journal = dir.join("message-overlay.json.journal");
+    let mut bytes = state_journal::header_line(&fingerprint(APP_OVERLAY)).into_bytes();
+    bytes.extend_from_slice(b"12:ab \xff\xfe\n");
+    fs::write(&journal, bytes).expect("the journal is written");
+    let mut store = StateDir::new(&dir);
+    let state = store.read(None);
+    assert!(store.overlay_writable);
+    assert_eq!(state.overlay.len(), 1);
+    settle_writes();
+    assert!(!journal.exists(), "taken away as a damaged one is");
+    let _ = fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn a_durable_write_leaves_no_scratch_file_and_replaces_the_target() {
     let dir = scratch("durable");

@@ -5,8 +5,90 @@
 use std::fs::File;
 use std::io;
 use std::path::Path;
+use std::time::{Duration, Instant};
 
-use crate::tail::{read_filled, ReadAt, RESYNC_BYTES, TAIL_READ_SLICE_BYTES};
+use crate::tail::{read_filled, PollStats, ReadAt, TailCore, RESYNC_BYTES, TAIL_READ_SLICE_BYTES};
+
+/// How long a shrunken file's size must stay the same before a search that found nothing means a
+/// new log (truncation rule 2). A program rewriting a file writes without pausing, so a second is
+/// far past any gap a slow disk or a virus scan puts between two of its writes; and it is the most a
+/// new log's first lines wait, which nobody watching a log just replaced will notice.
+pub const SHRINK_SETTLE: Duration = Duration::from_secs(1);
+
+/// The longest a shrunken file that keeps growing is held. The game writing a new log mid-fight may
+/// not leave a second's gap for minutes, and its lines must not wait for one; rewriting even a
+/// gigabyte takes less than this.
+pub const SHRINK_LIMIT: Duration = Duration::from_secs(10);
+
+/// A shrink not yet explained: the file may still be being rewritten.
+#[derive(Debug, Default, Clone, Copy)]
+pub(crate) struct Shrink {
+    /// `None` until its first look.
+    held: Option<Held>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Held {
+    /// When the shrink was first seen.
+    began: Instant,
+    /// The size at the last poll, and since when it has been that.
+    size: u64,
+    since: Instant,
+    /// The file has been searched at this size, so it is not searched again until it settles.
+    searched: bool,
+}
+
+/// One poll's look at a shrunken file, `size` bytes long now: `true` once `core` is placed in it and
+/// the shrink is over, `false` while where to go on is not known. An error leaves `core` as it was,
+/// and the next poll looks again.
+pub(crate) fn place(
+    shrink: &mut Option<Shrink>,
+    path: &Path,
+    now: Instant,
+    size: u64,
+    core: &mut TailCore,
+    stats: &mut PollStats,
+) -> io::Result<bool> {
+    let held = &mut shrink.get_or_insert_default().held;
+    let first = held.is_none();
+    let held = held.get_or_insert(Held {
+        began: now,
+        size,
+        since: now,
+        searched: false,
+    });
+    let still = held.size == size;
+    if !still {
+        held.size = size;
+        held.since = now;
+        held.searched = false;
+    }
+    let settled = now.duration_since(held.since) >= SHRINK_SETTLE
+        || now.duration_since(held.began) >= SHRINK_LIMIT;
+    // The search reads the whole file, so not at every poll while it grows: when the shrink is seen,
+    // when the size first holds between two polls, and before the tail gives up on it.
+    if !(first || settled || still && !held.searched) {
+        stats.unsettled = true;
+        return Ok(false);
+    }
+    match find_last(path, size, core.seen())? {
+        Some(end) => {
+            core.resync(end);
+            stats.resynced = true;
+        }
+        None if settled => {
+            core.reset();
+            stats.restarted = true;
+        }
+        None => {
+            held.searched = true;
+            stats.unsettled = true;
+            return Ok(false);
+        }
+    }
+    *shrink = None;
+    Ok(true)
+}
 
 /// The up to [`RESYNC_BYTES`] bytes of `path` just before `offset`.
 pub(crate) fn read_before(path: &Path, offset: u64) -> io::Result<Vec<u8>> {
@@ -18,13 +100,13 @@ pub(crate) fn read_before(path: &Path, offset: u64) -> io::Result<Vec<u8>> {
 }
 
 /// Where the LAST copy of `needle` ends in the first `size` bytes of `path`, read in slices (a
-/// shrink is rare, the file may be large). `None` for an empty needle, a missing file or no copy.
-pub(crate) fn find_last(path: &Path, size: u64, needle: &[u8]) -> Option<u64> {
+/// shrink is rare, the file may be large). `None` for an empty needle or no copy; a file that could
+/// not be opened or read is an error, never "no copy".
+fn find_last(path: &Path, size: u64, needle: &[u8]) -> io::Result<Option<u64>> {
     if needle.is_empty() || (size as usize) < needle.len() {
-        return None;
+        return Ok(None);
     }
-    let file = File::open(path).ok()?;
-    find_last_in(&file, size, needle, TAIL_READ_SLICE_BYTES)
+    find_last_in(&File::open(path)?, size, needle, TAIL_READ_SLICE_BYTES)
 }
 
 fn find_last_in<S: ReadAt + ?Sized>(
@@ -32,7 +114,7 @@ fn find_last_in<S: ReadAt + ?Sized>(
     size: u64,
     needle: &[u8],
     slice: usize,
-) -> Option<u64> {
+) -> io::Result<Option<u64>> {
     let keep = needle.len() - 1;
     let mut window: Vec<u8> = Vec::new();
     let mut window_at = 0u64;
@@ -41,7 +123,7 @@ fn find_last_in<S: ReadAt + ?Sized>(
     while window_at + (window.len() as u64) < size {
         let at = window_at + window.len() as u64;
         let want = buf.len().min((size - at) as usize);
-        let got = read_filled(src, at, &mut buf[..want]).ok()?;
+        let got = read_filled(src, at, &mut buf[..want])?;
         if got == 0 {
             break;
         }
@@ -53,7 +135,7 @@ fn find_last_in<S: ReadAt + ?Sized>(
         window.drain(..drop);
         window_at += drop as u64;
     }
-    found
+    Ok(found)
 }
 
 #[cfg(test)]
@@ -78,13 +160,13 @@ mod tests {
         let needle: &[u8] = b"one\n[d]";
         for slice in 1..hay.len() + 2 {
             assert_eq!(
-                find_last_in(&Bytes(hay.to_vec()), hay.len() as u64, needle, slice),
+                find_last_in(&Bytes(hay.to_vec()), hay.len() as u64, needle, slice).unwrap(),
                 Some(27),
                 "slice {slice}"
             );
         }
         assert_eq!(
-            find_last_in(&Bytes(hay.to_vec()), hay.len() as u64, b"three", 8),
+            find_last_in(&Bytes(hay.to_vec()), hay.len() as u64, b"three", 8).unwrap(),
             None
         );
     }

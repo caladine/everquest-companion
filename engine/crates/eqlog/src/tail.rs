@@ -17,7 +17,8 @@
 //! game takes to finish it.
 //!
 //! No wall clock appears in what this module emits. Poll timing decides when bytes are read and
-//! never what comes out: the same bytes, chunked any way at all, produce the same line sequence.
+//! never what comes out: the same bytes, chunked any way at all, produce the same line sequence. The
+//! one clock read is how long a shrunken file has been still (truncation rule 2).
 //!
 //! ## The leftover is bytes, never a string
 //!
@@ -35,9 +36,14 @@
 //!      file is the same log with its head cut off (a log trimmer keeps the newest lines), and the
 //!      tail resumes right after them: the surviving lines were already emitted, and emitting them
 //!      again counted every kill in them twice (the 2026-12-22 scan of other apps, bug 13). Not
-//!      found (an empty file, a new log, a trim that cut into the lines last read), it restarts at
-//!      zero and emits the file's lines as new. This is a claim about bytes, not content: a match
-//!      is the same 4 KiB at a new place, never "a line that looks like one already seen".
+//!      found, the file may still be being rewritten, and the newest lines are written last: the
+//!      tail holds its place, emits nothing and looks again, even once the file has outgrown the
+//!      old cursor. Only when the size has been still for `tail_resync::SHRINK_SETTLE` (an empty
+//!      file, a new log, a trim that cut into the lines last read) does it restart at zero and emit
+//!      the file's lines as new. A log that never goes still is taken as new after `SHRINK_LIMIT`. A failed
+//!      open or read is not "not found": it is tried again with nothing changed. This is a claim
+//!      about bytes, not content: a match is the same 4 KiB at a new place, never "a line that
+//!      looks like one already seen".
 //!   3. A shrink that is over before it is observed is invisible: grown back past the old cursor
 //!      between two polls, no poll sees the shrink and the tail reads at an offset that now names
 //!      different bytes. Inherent to polling; stated rather than papered over.
@@ -58,7 +64,7 @@ use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::scan::memchr;
 
@@ -244,7 +250,7 @@ impl TailCore {
 
     /// Resume at `offset` of a shrunken file whose bytes just before it are the ones last emitted
     /// (truncation rule 2): the partial line is dropped, what was seen is kept.
-    fn resync(&mut self, offset: u64) {
+    pub(crate) fn resync(&mut self, offset: u64) {
         self.offset = offset;
         self.leftover.clear();
     }
@@ -291,6 +297,9 @@ pub struct PollStats {
     /// The file shrank, and the bytes last emitted were found in it: the tail resumed after them
     /// (truncation rule 2) and emitted none of them again.
     pub resynced: bool,
+    /// The file shrank and it is not known yet whether it is the same log: nothing was emitted and
+    /// the cursor did not move (truncation rule 2).
+    pub unsettled: bool,
     /// The path did not exist at all this cycle. Not an error: the game may not have made the file
     /// yet, and a rotation is exactly this followed by an `add`.
     pub missing: bool,
@@ -322,6 +331,8 @@ pub struct FileTail {
     pending_open: Option<ReopenReason>,
     /// A poll saw the path missing; whatever answers to the name next is a different file.
     vanished: bool,
+    /// The file shrank and the tail is holding its place until it knows what the file now is.
+    shrink: Option<crate::tail_resync::Shrink>,
     slice_bytes: usize,
 }
 
@@ -348,6 +359,7 @@ impl FileTail {
             fh: None,
             pending_open: Some(ReopenReason::First),
             vanished: false,
+            shrink: None,
             slice_bytes: TAIL_READ_SLICE_BYTES,
         }
     }
@@ -389,13 +401,22 @@ impl FileTail {
     /// nothing. Errors leave the tail running (the handle is dropped so the next cycle opens a fresh
     /// one under [`ReopenReason::Error`]) and the offset is untouched, so a failed read costs bytes
     /// nobody has read, never bytes nobody will read.
-    pub fn poll(&mut self, mut emit: impl FnMut(&str)) -> io::Result<PollStats> {
+    pub fn poll(&mut self, emit: impl FnMut(&str)) -> io::Result<PollStats> {
+        self.poll_at(Instant::now(), emit)
+    }
+
+    /// [`FileTail::poll`] at a given moment, so a test can let a shrunken file settle without
+    /// sleeping.
+    #[doc(hidden)]
+    pub fn poll_at(&mut self, now: Instant, mut emit: impl FnMut(&str)) -> io::Result<PollStats> {
         let mut stats = PollStats::default();
 
         let size = match std::fs::metadata(&self.path) {
             Ok(m) => m.len(),
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
                 self.vanished = true;
+                // A shrunken file that went away settles afresh when something is there again.
+                self.shrink = self.shrink.map(|_| Default::default());
                 stats.missing = true;
                 return Ok(stats);
             }
@@ -406,16 +427,10 @@ impl FileTail {
             self.vanished = false;
             self.pending_open = Some(ReopenReason::Replaced);
         }
-        if size < self.core.read_offset() {
-            match crate::tail_resync::find_last(&self.path, size, self.core.seen()) {
-                Some(end) => {
-                    self.core.resync(end);
-                    stats.resynced = true;
-                }
-                None => {
-                    self.core.reset();
-                    stats.restarted = true;
-                }
+        if self.shrink.is_some() || size < self.core.read_offset() {
+            let (shrink, core) = (&mut self.shrink, &mut self.core);
+            if !crate::tail_resync::place(shrink, &self.path, now, size, core, &mut stats)? {
+                return Ok(stats);
             }
             self.pending_open = Some(ReopenReason::Shrunk);
         }
