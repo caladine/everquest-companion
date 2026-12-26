@@ -157,8 +157,7 @@ const BAND_SX = {
   }
 } as const
 
-/** As the rows spell their times. */
-const HM = { hour: '2-digit', minute: '2-digit' } as const
+const HM = { hour: '2-digit', minute: '2-digit', hour12: false } as const
 
 /** A click on a Chat panel message: find message `id` in the table. `seq` makes a second click on the same message
  *  locate it again. */
@@ -241,7 +240,9 @@ function JumpTime({ row, onJump }: { row: ChatRow; onJump: ((id: number) => void
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit'
+    second: '2-digit',
+    // as the gap bands and the chat panel spell theirs
+    hourCycle: 'h23'
   })
   if (onJump === undefined) return <>{time}</>
   return (
@@ -371,7 +372,7 @@ export function ChatTable({
       <Table size="small" stickyHeader sx={FIXED_TABLE} data-testid="chat-table">
         <TableHead>
           <TableRow>
-            <SortHeadCell col="t" state={sort} sx={{ width: 180 }} testid="chat-sort-t">
+            <SortHeadCell col="t" state={sort} sx={{ width: 150 }} testid="chat-sort-t">
               Time
             </SortHeadCell>
             <SortHeadCell col="c" state={sort} sx={{ width: 110 }} testid="chat-sort-c">
