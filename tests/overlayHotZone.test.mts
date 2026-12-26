@@ -99,8 +99,8 @@ test('every kind gets the zone style its own renderer sensor implies', () => {
   for (const kind of OVERLAY_KINDS) assert.equal(hotZoneStyle(kind), expected[kind], kind)
 })
 
-test('a chrome kind publishes the header strip and the grip — never the bars', () => {
-  const zones = overlayHotZones('fight', WINDOW)
+test('a chrome kind with a list to scroll publishes the header strip and the grip — never the bars', () => {
+  const zones = overlayHotZones('fight', WINDOW, { scrolls: true })
   assert.equal(zones.length, 2)
   const [strip, grip] = zones
   // The strip is the top of the window, full width: the pin, the lock and the P3 selector row.
@@ -126,6 +126,15 @@ test('a chrome kind publishes the header strip and the grip — never the bars',
   assert.ok(zones.some((z) => pointInHoverZone(1920 + 360, 300 + 12, z)), 'the pin is unreachable')
 })
 
+test('a list that fits has no grip: a click on the right edge goes to the game (fork issue #55)', () => {
+  const edge = { x: 1920 + 380 - 6, y: 300 + 200 }
+  for (const kind of OVERLAY_KINDS.filter((k) => hotZoneStyle(k) === 'chrome')) {
+    const zones = overlayHotZones(kind, WINDOW)
+    assert.deepEqual(zones, [{ x: 1920, y: 300, width: 380, height: CHROME_STRIP_PX }], kind)
+    assert.equal(zones.some((z) => pointInHoverZone(edge.x, edge.y, z)), false, `${kind} takes the click`)
+  }
+})
+
 test('the stat line publishes only the pin corner at its right end, so the line stays click-through', () => {
   const line: ZoneRect = { x: 100, y: 900, width: 400, height: 28 }
   assert.deepEqual(overlayHotZones('statLine', line), [
@@ -134,7 +143,7 @@ test('the stat line publishes only the pin corner at its right end, so the line 
   const zones = overlayHotZones('statLine', line)
   assert.equal(zones.some((z) => pointInHoverZone(150, 910, z)), false, 'the stats would have taken the mouse')
   assert.ok(zones.some((z) => pointInHoverZone(100 + 400 - 14, 910, z)), 'the pin is unreachable')
-  const [zoomed] = overlayHotZones('statLine', line, 1.5)
+  const [zoomed] = overlayHotZones('statLine', line, { zoom: 1.5 })
   assert.equal(zoomed.width, Math.round(TAIL_BAND_PX * 1.5))
 })
 
@@ -149,7 +158,7 @@ test('the zones never claim a pixel the window does not own', () => {
   // The floor every kind shares is 140x90 (OVERLAY_MIN_SIZE), which is shorter than the strip plus
   // a grip worth having — and a user can drag one there. The rectangles clamp rather than overhang.
   const tiny: ZoneRect = { x: 0, y: 0, width: 140, height: 30 }
-  for (const z of overlayHotZones('fight', tiny)) {
+  for (const z of overlayHotZones('fight', tiny, { scrolls: true })) {
     assert.ok(z.x >= tiny.x && z.y >= tiny.y, 'a zone started outside the window')
     assert.ok(z.x + z.width <= tiny.x + tiny.width, 'a zone ran past the right edge')
     assert.ok(z.y + z.height <= tiny.y + tiny.height, 'a zone ran past the bottom edge')
@@ -161,13 +170,13 @@ test('the strip follows the page ZOOM, because a CSS pixel is only a DIP at zoom
   // text-size control has been MEASURED reaching an accessory window (JOS-154, the cursor ring). A
   // strip measured in CSS px and published as DIP would be silently short there, and a short strip
   // is a pin the user cannot reach — the failure this whole ticket is about, reintroduced.
-  const [strip] = overlayHotZones('fight', WINDOW, 1.25)
+  const [strip] = overlayHotZones('fight', WINDOW, { zoom: 1.25 })
   assert.equal(strip.height, Math.round(CHROME_STRIP_PX * 1.25))
   // Position and WIDTH are the window's and are never scaled.
   assert.equal(strip.x, WINDOW.x)
   assert.equal(strip.width, WINDOW.width)
   // A nonsense zoom cannot collapse the zone: it falls back to 1 rather than to nothing.
-  assert.equal(overlayHotZones('fight', WINDOW, 0)[0].height, CHROME_STRIP_PX)
+  assert.equal(overlayHotZones('fight', WINDOW, { zoom: 0 })[0].height, CHROME_STRIP_PX)
 })
 
 // ----------------------------------------------------------------------------- when it runs
@@ -260,7 +269,7 @@ test('the hit test is a MIDDLE cadence, and it never speeds the ring up', () => 
 // ----------------------------------------------------------------------------- the codec
 
 test('a zone set round-trips, and an empty one is that key CLEARING', () => {
-  const zones = overlayHotZones('fight', WINDOW)
+  const zones = overlayHotZones('fight', WINDOW, { scrolls: true })
   const line = encodeHoverZones('fight', zones)
   assert.deepEqual(parseHoverZones(line), { key: 'fight', zones })
   // The retraction is the same line with no rectangles — one shape for "watch these" and "watch
@@ -331,9 +340,9 @@ test('the alert banner publishes only the column of its move button and ×, full
   // 6 unscaled + 61 scaled + 4 slack = 71 at 100%.
   assert.deepEqual(overlayHotZones('alertBanner', W), [{ x: 100 + 900 - 71, y: 200, width: 71, height: 120 }])
   // At 200% text the scaled part doubles: 6 + 122 + 4 = 132.
-  assert.equal(overlayHotZones('alertBanner', W, 1, 2)[0].width, 132)
+  assert.equal(overlayHotZones('alertBanner', W, { textScale: 2 })[0].width, 132)
   // Page zoom multiplies the whole band.
-  assert.equal(overlayHotZones('alertBanner', W, 1.25)[0].width, Math.round(71 * 1.25))
+  assert.equal(overlayHotZones('alertBanner', W, { zoom: 1.25 })[0].width, Math.round(71 * 1.25))
   // Never wider than the window.
   assert.equal(overlayHotZones('alertBanner', { x: 0, y: 0, width: 30, height: 40 })[0].width, 30)
 })

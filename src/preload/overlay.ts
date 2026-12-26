@@ -292,6 +292,8 @@ const overlayApi = {
     idle === undefined
       ? ipcRenderer.send(IPC.overlaySetIgnoreMouse, KIND, ignore)
       : ipcRenderer.send(IPC.overlaySetIgnoreMouse, KIND, ignore, idle),
+  /** This window's list is (not) longer than the window: pinned, only a list that scrolls takes clicks at its edge. */
+  setScrolls: (scrolls: boolean): void => ipcRenderer.send(IPC.overlaySetScrolls, KIND, scrolls),
   /**
    * "THE CURSOR IS NO LONGER OVER YOU" (JOS-381) — the one leave signal that does not come from
    * this window.

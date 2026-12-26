@@ -70,6 +70,22 @@ function gripState(overlay: Page): Promise<string> {
   )
 }
 
+/** Does main give this window its right edge? It does only while the page says the list scrolls. */
+function mainHasGrip(app: ElectronApplication): Promise<boolean | null> {
+  return app.evaluate(() => {
+    const p = (globalThis as unknown as Record<string, unknown>).__eqOverlayHover as { scrolling: () => string[] } | undefined
+    return p ? p.scrolling().includes('fight') : null
+  })
+}
+
+/** Main and the pane agree about whether there is anything to scroll (fork issue #55). */
+async function checkMainKnows(app: ElectronApplication, overlay: Page, when: string): Promise<void> {
+  const over = (await paneScroll(overlay)).over
+  const want = over > 1
+  const got = await settle(() => mainHasGrip(app), (g) => g === want, { timeoutMs: 8_000 })
+  check(`${when}: the right edge takes the mouse only if the list scrolls`, got === want, `overflow ${String(over)}px, grip ${String(got)}`)
+}
+
 /** How much the pane has to scroll, where it is scrolled to, and how wide it is. */
 function paneScroll(overlay: Page): Promise<{ over: number; top: number; w: number }> {
   return overlay.evaluate((sel) => {
@@ -211,11 +227,15 @@ export async function stepPinnedScroll(
 
   const was = await fightBounds(app)
   if (!check('the overlay window can be measured', was !== null)) return
+  const roomy = (await paneScroll(overlay)).over
+  check('at its own size the meter has nothing to scroll', roomy <= 1, `${String(roomy)}px over`)
+  await checkMainKnows(app, overlay, 'a list that fits')
   const over = await makeItOverflow(app, overlay, was as Bounds)
   if (over > 1) {
     note(
       `the pinned pane has ${over.toFixed(0)}px more rows than room at the ${MIN_OVERLAY_W}x${MIN_OVERLAY_H} floor, text size 2.0`
     )
+    await checkMainKnows(app, overlay, 'a list that overflows')
     await checkGripTakesTheMouse(overlay)
     await checkWheelScrolls(overlay)
     // The grip is held for exactly as long as the pointer is in the strip: leaving releases it,
@@ -230,5 +250,7 @@ export async function stepPinnedScroll(
   // Put the window and the text size back: every step after this one measures this same window.
   await setFightBounds(app, was as Bounds)
   await setTextScale(overlay, 1)
+  await settle(() => paneScroll(overlay), (s) => s.over <= 1, { timeoutMs: 8_000 })
+  await checkMainKnows(app, overlay, 'the window made big again')
   await setLocked(overlay, false)
 }

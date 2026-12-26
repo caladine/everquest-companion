@@ -31,6 +31,7 @@ interface RendererErrorPayload {
   name?: string
 }
 import { fitOverlayHeight, refitStripsForTextScale, restoreOverlayGrowBounds } from '../overlayBounds'
+import { setOverlayScrolls } from '../overlayHover'
 import { giveKeyboard } from '../overlayKeyboard'
 import { stepOverlayResize } from '../overlayResize'
 import {
@@ -328,6 +329,7 @@ export function registerWindowIpc(): void {
   ipcMain.on(IPC.overlaySetIgnoreMouse, (_e, kind: OverlayKind, ignore: boolean, idle?: unknown) => {
     setOverlayIgnoreMouse(kind, ignore, typeof idle === 'boolean' ? idle : ignore)
   })
+  ipcMain.on(IPC.overlaySetScrolls, (_e, kind: OverlayKind, scrolls: unknown) => setOverlayScrolls(kind, scrolls))
   ipcMain.on(IPC.overlayClose, (_e, kind: OverlayKind) => setOverlayOpen(kind, false))
   // "What I drew is this tall" (JOS-386). ONLY the height moves, only for a kind whose height is
   // its content's, and never into the store as a chosen size — all three of those rules live in
