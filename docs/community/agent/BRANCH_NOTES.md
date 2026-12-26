@@ -2481,7 +2481,8 @@ Traps
   its place until its last bytes turn up, the size has been still for a second (`SHRINK_SETTLE`), or
   10 s have passed (`SHRINK_LIMIT`), so a new log's first lines come up to that much late. The 10 s
   do not apply to a file whose first line is older than the last line read: that is the old log being
-  rewritten slowly, and only a second of stillness (or its last bytes) ends the wait.
+  rewritten slowly, and a second of stillness, its last bytes, or a minute in all (`REWRITE_LIMIT`:
+  an older copy put back while the game writes on is never still) ends the wait.
 - Log discovery is `/^eqlog_.+\.txt$/i`, non-recursive: an archive must not match it.
 - `tests/e2e/log-archive-trial.mts` (not in the suite) runs the whole flow on a log copy.
 - Law (2026-12-13, branch `arch-3-4-spells-respawn-1213`, app review architecture-4): the archive

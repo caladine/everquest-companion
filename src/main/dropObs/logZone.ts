@@ -5,7 +5,9 @@
 // changes, and every report ID hashes `ts` (events.ts). Until 2026-12-26 that gave the whole history
 // new IDs and would have sent it all again. Now the state keeps the zone its IDs were built under
 // (state.ts `stampZone`); while the engine reads in another one, each row's stamp is taken back to
-// its wall clock and read in the kept zone, before an event is built.
+// its wall clock and read in the kept zone, before an event is built. That reading is for the ID
+// alone: the engine's own stays beside it (`readTs`) for the time the report carries and the check
+// against now. After a move east the kept zone puts what just dropped hours into the future.
 //
 // ARCHIVED ROWS KEEP THE ZONE THEY WERE CAPTURED IN (`Segment.stampZone`), so one snapshot can hold
 // stamps of several zones; `archived` says how many leading rows are of which. A segment from before
@@ -104,22 +106,22 @@ export function stampsInZone(stamps: readonly number[], archived: readonly Archi
   })
 }
 
-/** The loot module's rows with their stamps in the kept zone (`stampsInZone`). */
+/** The loot module's rows with their stamps in the kept zone (`stampsInZone`), the engine's own in `readTs`. */
 export function lootInZone(rows: readonly unknown[], archived: readonly ArchivedRows[], live: string, kept: string): readonly unknown[] {
   const tsOf = (r: unknown): number => {
     const ts = (r as { ts?: unknown } | null)?.ts
     return typeof ts === 'number' ? ts : 0
   }
   const stamps = stampsInZone(rows.map(tsOf), archived, live, kept)
-  return stamps === null ? rows : rows.map((r, i) => (tsOf(r) === stamps[i] ? r : { ...(r as object), ts: stamps[i] }))
+  return stamps === null ? rows : rows.map((r, i) => (tsOf(r) === stamps[i] ? r : { ...(r as object), ts: stamps[i], readTs: tsOf(r) }))
 }
 
-/** The progression module's state with its kill stamps in the kept zone. */
+/** The progression module's state with its kill stamps in the kept zone, the engine's own in `killReadTs`. */
 export function killsInZone(state: unknown, archived: readonly ArchivedRows[], live: string, kept: string): unknown {
   const killTs = (state as { killTs?: unknown } | null)?.killTs
   if (!Array.isArray(killTs)) return state
   const stamps = stampsInZone(killTs as number[], archived, live, kept)
-  return stamps === null ? state : { ...(state as object), killTs: stamps }
+  return stamps === null ? state : { ...(state as object), killTs: stamps, killReadTs: killTs }
 }
 
 /** Some report was delivered, refused or is on its way: its ID must stay what it is. */

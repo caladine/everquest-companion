@@ -257,6 +257,8 @@ test('a ref into an uninstalled pack names the pack that answers instead', () =>
 test('nothing installed at all says the alert is silent', () => {
   const notice = soundNotice(audioChoiceOf(def()), [], { defaultPackId: 'alan-rickman' })
   assert.match(notice ?? '', /silent/i)
+  // A new alert has no sound to name, so it cannot be saved: say what would let it.
+  assert.equal(soundNotice({ ...audioChoiceOf(def()), packId: '', soundId: '' }, [], { defaultPackId: 'alan-rickman' }), 'Install a sound pack, or pick "Speak it", to save this alert.')
 })
 
 test('a spoken-only alert is not nagged about a pack it never plays', () => {

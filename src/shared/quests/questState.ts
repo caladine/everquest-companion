@@ -427,7 +427,7 @@ function todoVerdict(n: QuestGraphNode, ctx: StateCtx): Verdict {
 const READY_KINDS = new Set(['hand', 'kill', 'combine', 'talk'])
 
 /** `k` yields, or hands over and gets back, an item `n` hands over. */
-function feedsHandIn(k: Pick<QuestGraphNode, 'item' | 'yields' | 'gives'>, n: Pick<QuestGraphNode, 'gives'>): boolean {
+export function feedsHandIn(k: Pick<QuestGraphNode, 'item' | 'yields' | 'gives'>, n: Pick<QuestGraphNode, 'gives'>): boolean {
   const given = new Set((n.gives ?? []).map((g) => g.item.toLowerCase()))
   return [k.item, ...(k.yields ?? []), ...(k.gives ?? []).map((g) => g.item)].some((i) => i !== undefined && given.has(i.toLowerCase()))
 }

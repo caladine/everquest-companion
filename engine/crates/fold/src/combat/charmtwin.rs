@@ -48,12 +48,15 @@ pub(super) fn note_twin(st: &mut EngineState, at: &Attribution, ev: &DamageEvent
 /// an unproven name stays refused, since a one-word named mob fighting your pet looks the same.
 ///
 /// And a one-word named mob can be recorded before anything shows it is a mob (`Undertow hits
-/// Malkil`): once you have struck it, or it has struck you, hits on it count.
+/// Malkil`): once you have struck it, or it has struck you, hits on it count. A PROVEN player's hit
+/// on it counts at once: a player fights mobs.
 pub(super) fn refuses_target(st: &EngineState, attacker_key: &str, target_key: &str) -> bool {
     if st.pet_names.contains(target_key) {
         return !(st.is_known_player(attacker_key) && hits_pets_twin(st, attacker_key, target_key));
     }
-    let proven_mob = st.ever_struck.contains(target_key) || st.others.is_hostile(target_key);
+    let proven_mob = st.ever_struck.contains(target_key)
+        || st.others.is_hostile(target_key)
+        || st.is_known_player(attacker_key);
     st.friendly_person(target_key) || (st.others.is_recorded(target_key) && !proven_mob)
 }
 

@@ -503,6 +503,7 @@ impl EngineState {
         }
         if !self.ever_struck.contains(name_key) {
             self.ever_struck.insert(name_key.to_string());
+            self.retract_mob(name_key, "you hit it");
         }
     }
 
@@ -542,19 +543,7 @@ impl EngineState {
         if !self.others.is_recorded(name_key) {
             return;
         }
-        self.others.forget(name_key);
-        let id = format!("member:{name_key}");
-        self.zone_agg.drop_out(&id);
-        if let Some(enc) = self.current.as_mut() {
-            if enc.agg.drop_out(&id) {
-                enc.summary = None;
-            }
-        }
-        for enc in &mut self.history {
-            if enc.agg.drop_out(&id) {
-                enc.summary = None;
-            }
-        }
+        self.drop_recorded(name_key);
         // The last activity ts, not a clock: a retraction is triggered by a line the engine folded,
         // so it is stamped with the fight's own last instant.
         let ts = self.last_activity_ts;

@@ -20,8 +20,14 @@ pub const SHRINK_SETTLE: Duration = Duration::from_secs(1);
 /// The longest a new log that keeps growing is held. The game writing one mid-fight may not leave a
 /// second's gap for minutes, and its lines must not wait for one. A file that opens with lines older
 /// than the last one read is no new log but the old one being rewritten, however long that takes: it
-/// is searched again each time this has passed, and only [`SHRINK_SETTLE`] ends the wait.
+/// is searched again each time this has passed, until [`SHRINK_SETTLE`] or [`REWRITE_LIMIT`] ends the
+/// wait.
 pub const SHRINK_LIMIT: Duration = Duration::from_secs(10);
+
+/// The longest any shrunken file is held, whatever its first line says. An older copy put back in the
+/// log's place opens with old lines and never holds the last bytes read, so with the game writing on
+/// into it nothing else would end the wait. No rewrite of a log takes this long.
+pub const REWRITE_LIMIT: Duration = Duration::from_secs(60);
 
 /// A shrink not yet explained: the file may still be being rewritten.
 #[derive(Debug, Default, Clone, Copy)]
@@ -32,7 +38,9 @@ pub(crate) struct Shrink {
 
 #[derive(Debug, Clone, Copy)]
 struct Held {
-    /// When the shrink was first seen, or the limit last ran out on a rewrite.
+    /// When the shrink was first seen. Never moved: [`REWRITE_LIMIT`] counts from here.
+    began: Instant,
+    /// When the shrink was first seen, or [`SHRINK_LIMIT`] last ran out on a rewrite.
     waiting: Instant,
     /// The size at the last poll, and since when it has been that.
     size: u64,
@@ -52,6 +60,20 @@ impl Held {
         }
         still
     }
+
+    /// One of the two limits has run out.
+    fn overdue(&self, now: Instant) -> bool {
+        self.given_up(now) || now.duration_since(self.waiting) >= SHRINK_LIMIT
+    }
+
+    fn given_up(&self, now: Instant) -> bool {
+        now.duration_since(self.began) >= REWRITE_LIMIT
+    }
+
+    /// Overdue with nothing found: a new log, or one held as long as any may be.
+    fn is_new_log(&self, now: Instant, path: &Path, seen: &[u8]) -> io::Result<bool> {
+        Ok(self.given_up(now) || !opens_older(path, seen)?)
+    }
 }
 
 /// One poll's look at a shrunken file, `size` bytes long now: `true` once `core` is placed in it and
@@ -68,6 +90,7 @@ pub(crate) fn place(
     let held = &mut shrink.get_or_insert_default().held;
     let first = held.is_none();
     let held = held.get_or_insert(Held {
+        began: now,
         waiting: now,
         size,
         since: now,
@@ -75,7 +98,7 @@ pub(crate) fn place(
     });
     let still = held.still_at(now, size);
     let settled = now.duration_since(held.since) >= SHRINK_SETTLE;
-    let overdue = now.duration_since(held.waiting) >= SHRINK_LIMIT;
+    let overdue = held.overdue(now);
     // The search reads the whole file, so not at every poll while it grows: when the shrink is seen,
     // when the size first holds between two polls, when the limit runs out, and before the tail gives
     // up on it.
@@ -88,7 +111,7 @@ pub(crate) fn place(
             core.resync(end);
             stats.resynced = true;
         }
-        None if settled || overdue && !opens_older(path, core.seen())? => {
+        None if settled || overdue && held.is_new_log(now, path, core.seen())? => {
             core.reset();
             stats.restarted = true;
         }

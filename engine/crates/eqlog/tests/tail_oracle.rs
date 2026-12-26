@@ -30,7 +30,7 @@ use eqlog::event::Ev;
 use eqlog::parse::Parser;
 use eqlog::scan::scan_bytes;
 use eqlog::tail::{FileTail, PollStats, ReopenReason, TailStart, TAIL_READ_SLICE_BYTES};
-use eqlog::tail_resync::{SHRINK_LIMIT, SHRINK_SETTLE};
+use eqlog::tail_resync::{REWRITE_LIMIT, SHRINK_LIMIT, SHRINK_SETTLE};
 use eqlog::timestamp::Clock;
 
 fn repo_root() -> PathBuf {
@@ -1052,6 +1052,38 @@ fn a_rewrite_slower_than_the_limit_emits_nothing_again() {
         assert!(now - done <= SHRINK_LIMIT, "never found its place");
     }
     assert_eq!(emitted, written);
+}
+
+/// An older copy of the log put back in its place opens with old lines and never holds the last bytes
+/// read. With the game writing on into it no poll is still, so only the longest limit ends the wait.
+#[test]
+fn an_older_copy_the_game_keeps_writing_into_is_read_after_the_longest_limit() {
+    let (scratch, lines, mut tail) = a_read_log("older-copy");
+    let path = scratch.log();
+    let older = lines[..lines.len() / 2]
+        .concat()
+        .replace("16:00:00", "15:00:00");
+    std::fs::write(&path, &older).expect("an older copy put back");
+    let began = Instant::now();
+    let mut now = began;
+    let mut written = 0;
+    let mut emitted = Vec::new();
+    loop {
+        append(
+            &path,
+            format!("[Wed Aug 19 17:00:00 2026] after {written}.\n").as_bytes(),
+        );
+        written += 1;
+        let stats = tail.poll_at(now, |l| emitted.push(l.to_string())).unwrap();
+        if stats.restarted {
+            break;
+        }
+        assert!(stats.unsettled && emitted.is_empty(), "{stats:?}");
+        now += Duration::from_millis(400);
+        assert!(now - began <= REWRITE_LIMIT, "held past the longest limit");
+    }
+    assert_eq!(now - began, REWRITE_LIMIT);
+    assert_eq!(emitted.len(), lines.len() / 2 + written);
 }
 
 /// An open that fails says nothing about what is in the file: the poll reports the error, changes

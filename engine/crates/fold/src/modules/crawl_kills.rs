@@ -369,7 +369,11 @@ impl CrawlKillsModule {
 /// `Malkil has asked you to join the instance: Kedge Keep - Group 0 (Normal).        Would you
 /// like to join? ...` → the zone line accepting prints: `0 (Normal)` prints no tier.
 pub fn invite_of(text: &str) -> Option<String> {
-    let (_, rest) = text.split_once(" has asked you to join the instance: ")?;
+    // One word before it: a chat line that quotes an invite is no invite.
+    let (who, rest) = text.split_once(" has asked you to join the instance: ")?;
+    if who.is_empty() || who.contains(' ') {
+        return None;
+    }
     let (zone, _) = rest.split_once(".  ")?;
     let zone = zone.strip_suffix(" 0 (Normal)").unwrap_or(zone).trim();
     (!zone.is_empty()).then(|| zone.to_string())

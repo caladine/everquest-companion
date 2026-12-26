@@ -101,6 +101,9 @@ const BATCH_REFUSALS = new Set(['eoz-invalid-batch', 'eoz-batch-conflict'])
 
 export interface DrainDeps {
   state: ObsState
+  /** Whether this step may still send, asked again after every wait: the player can turn sending off,
+   *  choose "Only when I press Send" or save another sign-in while it runs. Absent: while it is on. */
+  allowed?: () => boolean
   save: () => void
   client: ObsClient
   /** Every sendable event, newest first; null when the loot cannot be read right now. */
@@ -360,9 +363,9 @@ function nameForStep(d: DrainDeps, st: StatusReply): string | undefined {
 }
 
 /** Read afresh after every wait: the player's actions change the state while a step runs. */
-const sending = (s: ObsState): boolean => s.enabled
+const sending = (d: DrainDeps): boolean => d.allowed?.() ?? d.state.enabled
 
-/** The player turned sending off during the step: a session it opened meanwhile ends too. */
+/** The player withdrew the sending during the step: a session it opened meanwhile ends too. */
 function withdrawn(d: DrainDeps): DrainOutcome {
   d.client.forget()
   return 'off'
@@ -373,7 +376,7 @@ class TurnedOff extends Error {}
 
 /** A step that threw: turned off before its submit left, or a failure to book. */
 const ended = (d: DrainDeps, e: unknown, submitted: string | null): DrainOutcome =>
-  e instanceof TurnedOff || (submitted === null && !sending(d.state)) ? withdrawn(d) : fail(d, e, submitted)
+  e instanceof TurnedOff || (submitted === null && !sending(d)) ? withdrawn(d) : fail(d, e, submitted)
 
 /** Why a step may not start, or null. */
 function heldBack(d: DrainDeps): DrainOutcome | null {
@@ -401,7 +404,7 @@ export async function drainOnce(d: DrainDeps): Promise<DrainOutcome> {
   try {
     const st = await signedInStatus(d)
     // Off, Sign out and Delete can come during the seconds a sign-in takes: nothing goes, no session stays.
-    if (!sending(s)) return withdrawn(d)
+    if (!sending(d)) return withdrawn(d)
     const hourly = hourlyOf(st.limits)
     const name = nameForStep(d, st)
     if (waitForTurn(d, hourly)) return 'waiting'
@@ -411,7 +414,7 @@ export async function drainOnce(d: DrainDeps): Promise<DrainOutcome> {
     // Saved the moment its POST leaves, BEFORE the request: an answer lost to a crash or a timeout
     // resends this exact batch, and a restart waits the spacing from this moment.
     const reply = await d.client.submit(batch, (at) => {
-      if (!sending(s)) throw new TurnedOff()
+      if (!sending(d)) throw new TurnedOff()
       submitted = batch.batchId
       s.lastSubmitAt = at
       d.save()

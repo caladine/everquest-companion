@@ -38,7 +38,7 @@ import { factionWords, gateNeedState, graphNeeds, needState, QUEST_NO_FACTION_NA
 import { QUEST_FACTION_NOTE, questConLine, questConWord, questGateNpcs, questGateSure, questGateYou, questOldConLine, questPointsWords } from './questFactionCon'
 import { standingFor } from './questPageView'
 import { questKidLack, questSpawnFirstLine, questSpawnLacks } from './questReady'
-import { questOtherWayKeys } from './questState'
+import { feedsHandIn, questOtherWayKeys } from './questState'
 import { questSpawnsLine } from './questSpawn'
 import { questLineRole } from './questStepRole'
 import { questNpcQualifier } from './questNpcQualifier'
@@ -414,12 +414,14 @@ function ownStatus(n: QuestGraphNode, ctx: QuestFocusCtx): QuestFocusStatus | un
 }
 
 /** The kids whose lack is the step's: never one held in enough copies for this step, another way to an item a sibling
- *  gives (questStepLacks's rule), or a spawn step, said once as "Spawn first". */
+ *  gives (questStepLacks's rule), a spawn step, said once as "Spawn first", or an optional step nothing here is handed in
+ *  from (questState.ts's own rule for Ready). */
 function countedKids(n: QuestGraphNode, ctx: QuestFocusCtx): QuestGraphNode[] {
   const aside = new Set([...(n.spawnedBy ?? []), ...questOtherWayKeys(n, (key) => ctx.byKey.get(key))])
   return n.kids.flatMap((key, i) => {
     const kid = ctx.byKey.get(key)
-    return kid === undefined || aside.has(key) || questEnoughFor(kid, questKidAsks(n, i)) ? [] : [kid]
+    if (kid === undefined || aside.has(key) || questEnoughFor(kid, questKidAsks(n, i))) return []
+    return kid.optional === true && n.optional !== true && !feedsHandIn(kid, n) ? [] : [kid]
   })
 }
 

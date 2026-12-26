@@ -20,6 +20,7 @@ import { questPlanItemNeeds } from '../src/shared/quests/questLootWarn'
 import { questNextSteps } from '../src/shared/quests/questNext'
 import { questNextAll, questsBefore } from '../src/shared/quests/questNextChain'
 import { hydrateQuestPack, type QuestPackFiles } from '../src/shared/quests/questPackCodec'
+import { nodeTickKeys } from '../src/shared/quests/questProgressStore'
 import { questCombineContainer, questWordedOtherWay } from '../src/shared/quests/questSameItem'
 import { questGotCount, questStatedCount } from '../src/shared/quests/questStatedCount'
 import { EMPTY_QUEST_EVIDENCE, EMPTY_QUEST_PROGRESS, type QuestEvidence, type QuestProgressState, type QuestStep } from '../src/shared/quests/types'
@@ -53,6 +54,18 @@ const graph = (pages: readonly string[], o: Opts = {}): QuestGraph =>
 /** What the Keep line and the Sell warnings read. */
 const keeps = (pages: readonly string[], o: Opts = {}) => questPlanItemNeeds(graph(pages, o), pages, PACK.items, questCountKey)
 const need = (item: string, ...pages: string[]): number => keeps(pages).get(questCountKey(item))?.need ?? 0
+
+test('an optional step nothing is handed in from never blocks the step after it', () => {
+  // the graph's Ready and the panel's line must agree (final review 2026-12-26)
+  for (const page of ['Parrying Pick Quest', 'Bonethunder Staff Quest', 'Cannibalize II (Evil)']) {
+    const kids = (g: QuestGraph) => must(g.byKey, `r:${page}`).kids.map((k) => must(g.byKey, k))
+    const ticks = Object.fromEntries(kids(graph([page], { everyWay: true })).filter((k) => k.optional !== true).flatMap((k) => nodeTickKeys(k).map((key) => [key, true])))
+    const g = graph([page], { everyWay: true, progress: { ...EMPTY_QUEST_PROGRESS, ticks } })
+    const last = must(g.byKey, `r:${page}`)
+    assert.ok(kids(g).some((k) => k.optional === true && k.state === 'todo'), `${page}: an optional step is still open`)
+    assert.deepEqual([last.state, questFocusStatus(last, { byKey: g.byKey, standings: {} }).text], ['ready', 'Ready'], page)
+  }
+})
 
 // ---- a hand-in takes a copy of its own --------------------------------------------------------------------------------
 

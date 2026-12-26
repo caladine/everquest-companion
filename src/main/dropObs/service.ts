@@ -59,7 +59,7 @@ import {
 } from './drain'
 import { moveCount } from '../gapSourceMoves'
 import { secretsAvailable, unlockBotPassword } from '../secretStore'
-import { FUTURE_SLACK_MS, KILL_ID_PREFIX, LIMITS, type ObsEvent, type LootRowIn } from './events'
+import { KILL_ID_PREFIX, LIMITS, type ObsEvent, type LootRowIn } from './events'
 import { createEventCache } from './eventCache'
 import { killedMobKeys, killRows } from './killRows'
 import { hasBooked, keptZone, killsInZone, lootInZone } from './logZone'
@@ -180,7 +180,7 @@ const logZone = async (): Promise<string | null> => (await enginePerfSnapshot())
 /** The loot rows and the player's own kills (killRows.ts), their stamps in the zone the booked IDs
  *  were built under (logZone.ts). Null when the loot or the zone cannot be read; no kills when theirs
  *  cannot. Throws a RangeError for a zone this computer does not know. */
-async function readRows(now: number): Promise<{ rows: LootRowIn[]; kills: ReturnType<typeof killRows> } | null> {
+async function readRows(): Promise<{ rows: LootRowIn[]; kills: ReturnType<typeof killRows> } | null> {
   const live = await logZone()
   const snap = await serveModuleSnapshot(LOOT_MODULE)
   const [progression, kills] = await Promise.all([serveModuleSnapshot('progression'), serveModuleSnapshot('kills')])
@@ -194,11 +194,7 @@ async function readRows(now: number): Promise<{ rows: LootRowIn[]; kills: Return
   const loot = lootInZone(snap.state as unknown[], liveHistory.archivedRowsOf(snap.state), live, kept).filter(isRow)
   const state = progression?.state ?? null
   const own = killRows(killsInZone(state, liveHistory.archivedRowsOf(state), live, kept), killedMobKeys(kills?.state ?? null))
-  if (kept === live) return { rows: loot, kills: own }
-  // With the PC now east of the kept zone, the newest rows read as later than now for some hours. They wait
-  // outside the event cache, or it would build everything again at every read (its header, "the clock").
-  const past = (r: { ts: number }): boolean => r.ts <= now + FUTURE_SLACK_MS
-  return { rows: loot.filter(past), kills: own.filter(past) }
+  return { rows: loot, kills: own }
 }
 
 /** The events built so far, extended only by the rows a read adds (eventCache.ts): a full build of
@@ -222,7 +218,7 @@ async function readEvents(): Promise<EventsRead | null> {
   const now = Date.now()
   let read: Awaited<ReturnType<typeof readRows>>
   try {
-    read = await readRows(now)
+    read = await readRows()
     zoneUnknown = false
   } catch (err) {
     if (!(err instanceof RangeError)) throw err
@@ -335,12 +331,16 @@ async function step(s: ObsState, key: string | null): Promise<void> {
   const nothingReady = key !== null && events !== null && readyEvents(s, events).length === 0
   // The switch is read when the batch is built (drain.ts), for the character these events are.
   const creditName = (): string | null => switchedName(s, read?.character ?? '')
-  const deps: DrainDeps = { state: s, save: saveDrainStep, client, events: () => events, credentials, clientVersion: clientVersion(), now: Date.now, cache, creditName }
+  // Turned off, switched to "Only when I press Send", or another sign-in saved while the step runs.
+  const gen = signInGen
+  const allowed = (): boolean => s.enabled && (!s.manual || pushing) && gen === signInGen
+  const deps: DrainDeps = { state: s, allowed, save: saveDrainStep, client, events: () => events, credentials, clientVersion: clientVersion(), now: Date.now, cache, creditName }
   const before = { delivered: s.delivered.length, kept: Object.keys(s.kept).length }
   const outcome = await drainOnce(deps)
   idleMark = nothingReady && outcome === 'idle' ? { key, at: Date.now() } : null
   noteOutcome(s, outcome, before)
-  if (RUN_ENDS.has(outcome)) pushing = false
+  // A step ended by a new sign-in says nothing of a run asked for since.
+  if (RUN_ENDS.has(outcome) && gen === signInGen) pushing = false
 }
 
 /** Start the background drain. Called once at startup; it sends nothing while the switch is off. */
@@ -439,9 +439,11 @@ export async function saveDropObsAccount(username: string, password: string): Pr
   if (password === '' && s.passwordEnc === '') return reply(false, 'Enter the Bot password.')
   // A changed sign-in has not worked yet: the card asks again before it shows a name.
   if (name !== s.username || password !== '') s.signedInAs = ''
+  // Encrypted first: from here on nothing waits, so no step can pair the new name with the old password.
+  const passwordEnc = password === '' ? s.passwordEnc : (await safeStorage.encryptStringAsync(password)).toString('base64')
   signInGen += 1
   s.username = name
-  if (password !== '') s.passwordEnc = (await safeStorage.encryptStringAsync(password)).toString('base64')
+  s.passwordEnc = passwordEnc
   s.stopped = null
   client.forget()
   cache.status = null

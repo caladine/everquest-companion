@@ -967,6 +967,7 @@ fn note_other_hostile(st: &mut EngineState, attacker: &str) {
         return;
     }
     st.others.note_hostile(&key);
+    st.retract_mob(&key, "it hit you");
 }
 
 fn route_other_damage(st: &mut EngineState, ev: &DamageEvent<'_>) -> bool {

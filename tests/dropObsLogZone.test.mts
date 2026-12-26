@@ -56,23 +56,37 @@ const loot = (zone: string, walls = WALLS): LootRowIn[] => walls.map((w) => ({ t
 const kills = (zone: string): object => ({ killTs: WALLS.map((w) => read(w, zone)), killZone: [0, 0, 0, 0], killName: [0, 0, 0, 0], killNames: ['a rat'], zoneName: ['Befallen'] })
 const ctx = { server: 'freeport', character: 'Primitive', players: new Set<string>(), now: utc('2026-09-01T00:00:00') }
 
-test('THE HISTORY KEEPS ITS IDS AND TIMES: every loot and kill read in New York is the report sent from Los Angeles', () => {
+const ids = (events: { id: string }[]): string[] => events.map((e) => e.id).sort()
+
+test('THE HISTORY KEEPS ITS IDS: every loot and kill read in New York is the report sent from Los Angeles', () => {
   const counted = new Set(['a rat'])
   const sent = obsEvents(loot(LA), ctx, killRows(kills(LA), counted))
   assert.equal(sent.length, 8)
-  assert.notDeepEqual(obsEvents(loot(NY), ctx, killRows(kills(NY), counted)), sent, 'the zone alone changes them')
+  assert.notDeepEqual(ids(obsEvents(loot(NY), ctx, killRows(kills(NY), counted))), ids(sent), 'the zone alone changes them')
   const again = obsEvents(lootInZone(loot(NY), [], NY, LA) as LootRowIn[], ctx, killRows(killsInZone(kills(NY), [], NY, LA), counted))
-  assert.deepEqual(again, sent)
+  assert.deepEqual(ids(again), ids(sent))
+})
+
+test('WHAT DROPS AFTER A MOVE EAST goes at once and carries the time it dropped, under the kept zone ID', () => {
+  // 13:00:28 in New York is 17:00:28 UTC; the kept zone reads that wall clock as three hours later.
+  const at = '2026-08-01T17:00:28.000Z'
+  const here = { ...ctx, now: Date.parse(at) + 5000 }
+  const [first] = lootInZone(loot(NY), [], NY, LA) as LootRowIn[]
+  assert.deepEqual(obsEvents([first], here).map((e) => e.observedAt), [at])
+  const own = killRows(killsInZone(kills(NY), [], NY, LA), new Set(['a rat'])).slice(0, 1)
+  assert.deepEqual(obsEvents([], here, own).map((e) => e.observedAt), [at])
+  assert.deepEqual(obsEvents([first], { ...here, now: here.now - 3_600_000 }), [], 'a stamp really ahead of now still waits')
 })
 
 test('ARCHIVED ROWS keep the zone they were captured in: each stretch is read by its own', () => {
   const rows = [...loot(LA, WALLS.slice(0, 1)), ...loot(NY, WALLS.slice(1, 2)), ...loot(LA, WALLS.slice(2, 3)), ...loot(NY, WALLS.slice(3))]
   // One from before the zone was kept, one captured in New York, one in Los Angeles, then the live log.
   const archived = [{ stampZone: undefined, rows: 1 }, { stampZone: NY, rows: 1 }, { stampZone: LA, rows: 1 }]
-  assert.deepEqual(lootInZone(rows, archived, NY, LA), loot(LA))
+  const stamps = (served: readonly unknown[]): number[] => (served as LootRowIn[]).map((r) => r.ts)
+  assert.deepEqual(stamps(lootInZone(rows, archived, NY, LA)), stamps(loot(LA)))
   // Home again: only the stretch captured away is read over.
   const home = [...loot(NY, WALLS.slice(0, 2)), ...loot(LA, WALLS.slice(2))]
-  assert.deepEqual(lootInZone(home, [{ stampZone: NY, rows: 2 }], LA, LA), loot(LA))
+  assert.deepEqual(stamps(lootInZone(home, [{ stampZone: NY, rows: 2 }], LA, LA)), stamps(loot(LA)))
   // A stretch whose zone nobody knows is left out: 0 is never sent.
   assert.deepEqual(stampsInZone([5000, 6000], [{ stampZone: '', rows: 1 }], LA, LA), [0, 6000])
   assert.deepEqual(obsEvents([{ ...loot(LA)[0], ts: 0 }], ctx), [])
