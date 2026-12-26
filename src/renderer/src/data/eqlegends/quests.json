@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-25T22:59:07.849Z",
+  "scrapedAt": "2026-12-26T22:01:59.478Z",
   "source": "eqlwiki.com — Category:Quests + quest subcategories + recentchanges delta (scripts/scrape-delta.mts)",
   "quests": [
     {
@@ -2636,8 +2636,17 @@
       ],
       "requiredItems": [
         "Burning Essence of Rage",
+        "Decaying Liver",
+        "Gnashing Kobold Paw",
         "Scent Gland",
         "Gate Potion",
+        "Throwing Axe of the Spirit",
+        "Medal of Blood",
+        "Bore Axes of the Spirit",
+        "Bloodbeast Tooth",
+        "McArik-Crafted Bandage",
+        "Medal of Mirages",
+        "Sealed Note for Mardic",
         "Axe of Lost Souls"
       ],
       "coin": "1000 platinum"
@@ -23731,8 +23740,9 @@
         "Tektite (Item)",
         "Carnelian",
         "Part of a Large Key",
+        "A Nickel Key",
+        "A Copper Key",
         "Coppernickel Key",
-        "A Bronze Key",
         "Mechanical Iksar Tail",
         "Ring of the Construct",
         "Chokidai Scale"
@@ -32051,6 +32061,7 @@
         "Glohnor wrappings",
         "Head of the Valiant",
         "Will of Innoruuk",
+        "Lhranc's Token",
         "Darkforge Breastplate",
         "Darkforge Greaves",
         "Darkforge Helm",
@@ -32483,7 +32494,7 @@
           "up": true
         },
         {
-          "name": "True Spirit",
+          "name": "Truespirit",
           "up": true
         }
       ]
@@ -43279,7 +43290,8 @@
         "Golem Sprocket",
         "Green Oil",
         "Staff of Gabstik",
-        "Note to Arantir"
+        "Note to Arantir",
+        "Magically Sealed Bag"
       ],
       "factions": [
         {

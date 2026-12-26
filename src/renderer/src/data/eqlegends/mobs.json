@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-25T22:59:07.849Z",
+  "scrapedAt": "2026-12-26T22:01:59.478Z",
   "source": "eqlwiki.com — Category:NPCs/Named Mobs/Merchants/Raid Encounters ∪ embeddedin Template:Namedmobpage/MerchantPage, filtered to pages opening a mob template + recentchanges delta (scripts/scrape-delta.mts)",
   "mobs": [
     {
@@ -10086,21 +10086,6 @@
         "Rathe Mountains",
         "Western Karana"
       ],
-      "drops": [
-        "Rune of the Helix",
-        "Rune of Petrification",
-        "Words of Purification",
-        "Words of the Spectre",
-        "Words of Dissemination",
-        "Words of the Incorporeal",
-        "Golden Pendant",
-        "Gold Ring",
-        "Silver Ring",
-        "Onyx",
-        "Pearl Earring",
-        "Cyclops eye",
-        "Cyclops Toes"
-      ],
       "image": "npc_a_cyclops.png",
       "relatedQuests": [
         "Broom of Trilon Quest"
@@ -10167,7 +10152,6 @@
       "relatedQuests": [
         "Monk Shackle Quests"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -11327,7 +11311,6 @@
         "5"
       ],
       "image": "npc_a_deepwater_barracuda.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -28555,7 +28538,6 @@
       "relatedQuests": [
         "Monk Shackle Quests"
       ],
-      "noImage": true,
       "class": "Necromancer"
     },
     {
@@ -29157,7 +29139,6 @@
       "relatedQuests": [
         "Crusader's Tests"
       ],
-      "noImage": true,
       "class": "Warrior",
       "categoryZones": [
         "Temple of Droga"
@@ -37027,6 +37008,48 @@
         }
       ],
       "image": "npc_a_kobold.png"
+    },
+    {
+      "page": "A kobold (Stonebrunt Mountains)",
+      "eraTag": "Classic",
+      "name": "a kobold",
+      "level": "27",
+      "zones": [
+        "Stonebrunt Mountains"
+      ],
+      "drops": [
+        "Bamboo Splint Boots",
+        "Bamboo Splint Sleeves",
+        "Copper Amulet",
+        "Fine Steel Jutte",
+        "Fine Steel Kusarigama",
+        "Fish Wine",
+        "Forlorn Totem of Rolfron Zek",
+        "Kobold Meat",
+        "Reinforced Bamboo Wakizashi Bo"
+      ],
+      "loc": [
+        {
+          "ns": 1872,
+          "ew": 2360
+        }
+      ],
+      "factions": [
+        "Clan Kolbok",
+        "Heretics",
+        "High Guard of Erudin",
+        "Kerra Isle"
+      ],
+      "factionAmounts": [
+        "-",
+        "5",
+        "+",
+        "+"
+      ],
+      "image": "npc_a_kobold_(stonebrunt_mountains).png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ]
     },
     {
       "page": "A kobold (Warrens)",
@@ -54615,40 +54638,10 @@
       "zones": [
         "Ocean of Tears"
       ],
-      "drops": [
-        "Peridot",
-        "Fire Opal",
-        "Star Ruby",
-        "Fire Emerald",
-        "Sapphire",
-        "Opal Bracelet",
-        "Mithril Amulet",
-        "Emerald Ring",
-        "Pearl Necklace",
-        "Cyclops Toes",
-        "Flame of Vox",
-        "Mug of Sea Foam",
-        "Glove of Rallos Zek",
-        "Rune of Banding",
-        "Rune of Embrace",
-        "Rune of Infraction",
-        "Rune of Paralysis",
-        "Rune of Tyranny",
-        "Rune of Conception",
-        "Words of Cazic-Thule",
-        "Words of Collection (Azia)",
-        "Words of Collection (Beza)",
-        "Words of Seizure",
-        "Words of the Spectre",
-        "Words of Convocation",
-        "Salil's Writ Pg. 174 (Left)",
-        "Salil's Writ Pg. 282 (Left)",
-        "Salil's Writ Pg. 288 (Left)"
-      ],
+      "image": "npc_a_seafury_cyclops.png",
       "otherNames": [
         "Seafury Cyclops"
       ],
-      "image": "npc_a_seafury_cyclops.png",
       "class": "Warrior"
     },
     {
@@ -59245,7 +59238,6 @@
         "Necromancer Skullcap Quests",
         "Monk Shackle Quests"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -66143,6 +66135,9 @@
         "Troll Parts"
       ],
       "image": "npc_a_troll_scout.png",
+      "commonDrops": [
+        "Lightstone"
+      ],
       "noImage": true
     },
     {
@@ -69645,7 +69640,6 @@
       "otherNames": [
         "Young Ronin"
       ],
-      "noImage": true,
       "class": "Monk"
     },
     {
@@ -82100,7 +82094,6 @@
       "relatedQuests": [
         "Monk Shackle Quests"
       ],
-      "noImage": true,
       "class": "GM Monk"
     },
     {
@@ -82332,7 +82325,7 @@
       "name": "an iksar slave",
       "level": "23-26",
       "zones": [
-        "Mines of Nurga"
+        "Temple of Droga"
       ],
       "drops": [
         "Shovel",
@@ -82362,8 +82355,10 @@
       "relatedQuests": [
         "Monk Shackle Quests"
       ],
-      "noImage": true,
-      "class": "Monk"
+      "class": "Monk",
+      "categoryZones": [
+        "Mines of Nurga"
+      ]
     },
     {
       "page": "An iksar tomb raider",
@@ -83292,9 +83287,6 @@
       "zones": [
         "Ocean of Tears"
       ],
-      "drops": [
-        "Mug of Sea Foam"
-      ],
       "loc": [
         {
           "ns": -1200,
@@ -83335,24 +83327,6 @@
       "zones": [
         "Ocean of Tears"
       ],
-      "drops": [
-        "Rune of Karana",
-        "Rune of Attraction",
-        "Rune of Oppression",
-        "Rune of Al'Kabor",
-        "Rune of Velious",
-        "Rune of Expulsion",
-        "Velishoul's Tome Pg. 9",
-        "Velishoul's Tome Pg.17",
-        "Mug of Sea Foam",
-        "Part of Tasarin's Grimoire Pg. 375 (Left)",
-        "Part of Tasarin's Grimoire Pg. 375 (Right)",
-        "Words of Absorption",
-        "Words of Cazic-Thule",
-        "Words of Dimension",
-        "Glove of Rallos Zek",
-        "Jade Shard"
-      ],
       "loc": [
         {
           "ns": 1372,
@@ -83381,10 +83355,6 @@
       "zones": [
         "Ocean of Tears"
       ],
-      "drops": [
-        "Driftwood Pipe",
-        "Mug of Sea Foam"
-      ],
       "loc": [
         {
           "ns": -850,
@@ -83405,10 +83375,6 @@
       "level": "22",
       "zones": [
         "Ocean of Tears"
-      ],
-      "drops": [
-        "Rusty Mace",
-        "Part of Tasarin's Grimoire Pg. 375"
       ],
       "loc": [
         {
@@ -83442,9 +83408,6 @@
       "level": "11",
       "zones": [
         "Ocean of Tears"
-      ],
-      "drops": [
-        "Mug of Sea Foam"
       ],
       "factions": [
         "Goblin"
@@ -96619,7 +96582,6 @@
         "10"
       ],
       "image": "npc_blood_of_chottal.png",
-      "noImage": true,
       "class": "Monk"
     },
     {
@@ -104485,7 +104447,7 @@
         "Rune of Al'Kabor",
         "Words of Projection",
         "Iksar Targ Shield",
-        "A Stone Key"
+        "Stone Key"
       ],
       "loc": [
         {
@@ -105350,7 +105312,6 @@
       "relatedQuests": [
         "Enchanter Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -113162,7 +113123,6 @@
       "relatedQuests": [
         "Druid Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -113265,18 +113225,6 @@
       "zones": [
         "Ocean of Tears"
       ],
-      "drops": [
-        "Fire Opal",
-        "Star Ruby",
-        "Jasper",
-        "Fire Emerald",
-        "Mithril Amulet",
-        "Opal Bracelet",
-        "Emerald Ring",
-        "Sapphire",
-        "Ruby",
-        "Ocean of Tears Seavines"
-      ],
       "loc": [
         {
           "ns": 1183,
@@ -113287,7 +113235,6 @@
       "relatedQuests": [
         "Druid Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -142283,7 +142230,6 @@
       "relatedQuests": [
         "Shadow Knight Epic Quest"
       ],
-      "noImage": true,
       "class": "Shadow Knight"
     },
     {
@@ -144453,6 +144399,29 @@
         "Gnasher's Head"
       ],
       "class": "Warrior"
+    },
+    {
+      "page": "Gnashing Kobold",
+      "eraTag": "Kunark",
+      "name": "Gnashing Kobold",
+      "level": "45",
+      "zones": [
+        "Stonebrunt Mountains"
+      ],
+      "drops": [
+        "Gnashing Kobold Paw"
+      ],
+      "loc": [
+        {
+          "ns": 1872,
+          "ew": 2360
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_gnashing_kobold.png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ]
     },
     {
       "page": "Gnashmaw",
@@ -147390,7 +147359,6 @@
         "Monk Shackle Quests",
         "Trooper Scale Armor Quests"
       ],
-      "noImage": true,
       "class": "Monk"
     },
     {
@@ -173744,6 +173712,20 @@
       "class": "Cleric"
     },
     {
+      "page": "Impervious Bloodbeast",
+      "eraTag": "Kunark",
+      "name": "Impervious Bloodbeast",
+      "level": "50",
+      "zones": [
+        "Lake of Ill Omen"
+      ],
+      "drops": [
+        "Bloodbeast Tooth"
+      ],
+      "outOfEra": true,
+      "image": "npc_impervious_bloodbeast.png"
+    },
+    {
       "page": "Imxil Tbrow",
       "name": "Imxil Tbrow",
       "level": "10",
@@ -180559,7 +180541,6 @@
       "relatedQuests": [
         "Enchanter Epic Quest"
       ],
-      "noImage": true,
       "class": "Paladin"
     },
     {
@@ -183710,7 +183691,6 @@
       "relatedQuests": [
         "Necromancer Epic Quest"
       ],
-      "noImage": true,
       "class": "Necromancer"
     },
     {
@@ -205236,7 +205216,6 @@
         "Monk Shackle Quests",
         "The Penance"
       ],
-      "noImage": true,
       "class": "GM Monk"
     },
     {
@@ -205364,7 +205343,6 @@
       "relatedQuests": [
         "Monk Shackle Quests"
       ],
-      "noImage": true,
       "class": "GM Monk"
     },
     {
@@ -216630,18 +216608,17 @@
       "name": "Noilgin Mindtune",
       "level": "30",
       "zones": [
-        "Firiona Vie"
+        "Cabilis"
       ],
       "loc": [
         {
-          "ns": -4018,
-          "ew": 1862,
-          "pct": 50
+          "ns": -167,
+          "ew": 195,
+          "z": 5
         }
       ],
       "outOfEra": true,
       "image": "npc_noilgin_mindtune.png",
-      "noImage": true,
       "class": "Bard"
     },
     {
@@ -217442,7 +217419,6 @@
         "Druid Epic Quest",
         "Ranger Epic Quest"
       ],
-      "noImage": true,
       "class": "Druid"
     },
     {
@@ -227991,8 +227967,7 @@
         "Ocean of Tears"
       ],
       "drops": [
-        "Alluring Horn",
-        "Ocean of Tears Seavines"
+        "Alluring Horn"
       ],
       "loc": [
         {
@@ -228001,11 +227976,10 @@
           "pct": 50
         }
       ],
-      "image": "npc_quag_maelstrom.jpg",
+      "image": "npc_quag_maelstrom.png",
       "relatedQuests": [
         "Bard Epic Quest"
       ],
-      "noImage": true,
       "class": "Bard"
     },
     {
@@ -248618,7 +248592,6 @@
         "Druid Epic Quest",
         "Ranger Epic Quest"
       ],
-      "noImage": true,
       "class": "Druid"
     },
     {
@@ -258649,7 +258622,6 @@
       "relatedQuests": [
         "Druid Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -258738,7 +258710,6 @@
       "relatedQuests": [
         "Druid Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -261113,7 +261084,6 @@
         "Dragon Scales Quest",
         "Monk Shackle Quests"
       ],
-      "noImage": true,
       "class": "Warrior",
       "categoryZones": [
         "The Overthere"
@@ -261359,7 +261329,6 @@
         "Druid Epic Quest",
         "Ranger Epic Quest"
       ],
-      "noImage": true,
       "class": "Druid"
     },
     {
@@ -263534,7 +263503,6 @@
         "Cannibalize II (Evil)",
         "Monk Shackle Quests"
       ],
-      "noImage": true,
       "class": "Shaman"
     },
     {
@@ -263995,7 +263963,6 @@
         "-30"
       ],
       "image": "npc_the_kly_overseer.png",
-      "noImage": true,
       "class": "Wizard"
     },
     {
@@ -279719,7 +279686,6 @@
       "relatedQuests": [
         "Necromancer Epic Quest"
       ],
-      "noImage": true,
       "class": "Necromancer"
     },
     {
@@ -279913,7 +279879,6 @@
         "Deepwater Greaves",
         "Mrylokar's Greaves",
         "Singing Steel Greaves",
-        "Donal's Leggings of Mourning",
         "Elder Spiritist's Greaves",
         "Ancient Shissar Gauntlet",
         "Diamond Encrusted Staff",

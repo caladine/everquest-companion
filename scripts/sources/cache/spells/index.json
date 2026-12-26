@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T22:59:07.849Z",
+  "updatedAt": "2026-12-26T22:01:59.478Z",
   "revs": {
     "45502": 165835,
     "46874": 192869,
@@ -2171,7 +2171,8 @@
     "74588": 224198,
     "74590": 224204,
     "74591": 224203,
-    "74594": 224210
+    "74594": 224210,
+    "74650": 224425
   },
   "titles": {
     "45502": "Anthem de Arms",
@@ -4344,6 +4345,7 @@
     "74588": "Water Elemental Strike II",
     "74590": "Earth Elemental Strike",
     "74591": "Earth Elemental Strike II",
-    "74594": "Golem Plating"
+    "74594": "Golem Plating",
+    "74650": "Blood Scream"
   }
 }

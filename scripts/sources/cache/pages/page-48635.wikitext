@@ -27,19 +27,19 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 {| class="eoTable3"
 !  Zone  || Item              || Edible || Stack || Lore || Magic || Nodrop ||  Comment
 |-
-| All    || [[Fruit]]         || Y      || Y     || N    || N     || N      || can be used in [[brewing]] and [[baking]]
+| All    || [[Fruit]]         || Y      || Y     || N    || N     || N      || Can be used in [[Brewing]] and [[Baking]]
 |- 
-| All    || [[Berries]]       || Y      || Y     || N    || N     || N      || can be used in [[brewing]] and [[baking]]
+| All    || [[Berries]]       || Y      || Y     || N    || N     || N      || Can be used in [[Brewing]] and [[Baking]]
 |- 
-| All    || [[Vegetables]]    || Y      || Y     || N    || N     || N      || can be used in [[brewing]] and [[baking]]
+| All    || [[Vegetables]]    || Y      || Y     || N    || N     || N      || Can be used in [[Brewing]] and [[Baking]]
 |- 
-| All    || [[Rabbit Meat]]   || Y      || Y     || N    || N     || N      || can be used in [[baking]] to make a stew
+| All    || [[Rabbit Meat]]   || Y      || Y     || N    || N     || N      || Can be used in [[Baking]] to make a [[Rabbit Stew|stew]]
 |-  
-| All    || [[Roots]]         || Y      || Y     || N    || N     || N      || can be used in [[brewing]]
+| All    || [[Roots]]         || Y      || Y     || N    || N     || N      || Can be used in [[Brewing]]
 |- 
-| All    || [[Pod of Water]]  || Y      || Y     || N    || N     || N      || can be used in [[brewing]] to make normal flasks of water 
+| All    || [[Pod of Water]]  || Y      || Y     || N    || N     || N      || Can be used in [[Brewing]] to make normal [[Water Flask|flasks of water]] 
 |- 
-| All    || [[Fishing Grubs]] || N      || Y     || N    || N     || N      || Used w/ [[Fishing]] Skill
+| All    || [[Fishing Grubs]] || N      || Y     || N    || N     || N      || Used with the [[Fishing]] skill
 |}
 
 == Antonica ==
@@ -47,39 +47,39 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 {| class="eoTable3"
 ! Zone                    || Item                     || Edible || Stack || Lore || Magic || Nodrop || Comment
 |- 
-| [[Plains of Karana|All Karanas]] || [[Plains Pebble]]   || N || N*  ||  N || N || N || Can be imbued by Karana Druid or cleric (*then  stackable); Iksar Monk Quest
+| [[Northern Karana]]<br>[[Eastern Karana]]<br>[[Southern Karana]]<br>[[Western Karana]] || [[Plains Pebble]]   || N || N*  ||  N || N || N || Can be imbued by a Karana [[Druid]] or [[Cleric]] (*then stackable); [[Monk Shackle Quests|Iksar Monk Quest]]
 |-  
-| [[East Commonlands]]    || [[Griffon Eggs]]             || Y || Y || N || N || N || can be used in [[baking]] to make [[Clump of Dough]]
+| [[East Commonlands]]    || [[Griffon Eggs]]             || Y || Y || N || N || N || Can be used in [[Baking]] to make a [[Clump of Dough]]
 |- 
-| [[Eastern Karana]]      || [[Tea Leaves]]               || Y || Y || N || N || N || used in [[brewing]] to make teas; also for [[Feskr's Supplies|Kerra Island Quest]]
+| [[Eastern Karana]]      || [[Tea Leaves]]               || Y || Y || N || N || N || Used in [[Brewing]] to make teas; also for the [[Feskr's Supplies|Kerra Island Quest]]
 |- 
 | [[Everfrost]]           || [[Frost Crystal]]            || N || Y || N || N || N || &nbsp; 
 |- 
 | [[Everfrost]]           || [[Frost Turnip]]                || Y || Y || N || N || N || &nbsp; 
 |- 
-| [[Everfrost]]           || [[Chilled Tundra Root]]      || N || N  || Y  || Y || Y || Druid/Ranger Epic Quest item
+| [[Everfrost]]           || [[Chilled Tundra Root]]      || N || N  || Y  || Y || Y || [[Druid Epic Quest|Druid]]/[[Ranger Epic Quest|Ranger]] Epic Quest item
 |- 
-| [[The Feerrott]]        || [[Alligator Eggs]]           || Y || Y || N  || N || N || can be used in [[baking]] to make [[Clump of Dough]]
+| [[The Feerrott]]        || [[Alligator Eggs]]           || Y || Y || N  || N || N || Can be used in [[Baking]] to make a [[Clump of Dough]]
 |- 
 | [[Gorge of King Xorbb]] || [[Gorge Moss]]                   || Y || Y || N || N || N || &nbsp;
 |- 
-| [[Innothule Swamp]]     || [[Speckled Molded Mushroom]] || N || N || Y || Y || Y || Druid/Ranger Epic Quest item
+| [[Innothule Swamp]]     || [[Speckled Molded Mushroom]] || N || N || Y || Y || Y || [[Druid Epic Quest|Druid]]/[[Ranger Epic Quest|Ranger]] Epic Quest item
 |-  
 | [[Innothule Swamp]]     || [[Speckled Toadstool]]       || ? || Y || ? || ? || N || &nbsp; 
 |- 
-| [[Kithicor Forest]]     || [[Oak Bark]]                 || N || Y || N || ? || N || [[brewing|tanning agent]] for wood elf cultural tailoring
+| [[Kithicor Forest]]     || [[Oak Bark]]                 || N || Y || N || ? || N || [[Brewing|Tanning agent]] for [[Cultural Tradeskills: Wood Elf|Wood Elf cultural tailoring]]
 |- 
 | [[Kithicor Forest]]     || [[Wild Radish]]                  || Y || Y || N || N || N || &nbsp;
 |- 
-| [[Lake Rathetear]]      || [[Rathe Berries]]            || Y || Y || N || N || N || used in [[brewing]] to make juice; [[Crest of the Wood Nymphs|Wakening Land Quest]]
+| [[Lake Rathetear]]      || [[Rathe Berries]]            || Y || Y || N || N || N || Used in [[Brewing]] to make [[Flask of Rathe Berry Juice|juice]]; [[Crest of the Wood Nymphs|Wakening Land Quest]]
 |- 
-| [[Lavastorm]]           || [[Ashweed]]                  || Y || Y || N || N || N || Rogue Poison Component
+| [[Lavastorm]]           || [[Ashweed]]                  || Y || Y || N || N || N || [[Rogue]] [[Poison Making|poison component]]
 |- 
-| [[Misty Thicket]]       || [[Sweetened Mudroot]]        || N || N || Y || Y || Y || Druid/Ranger Epic Quest item
+| [[Misty Thicket]]       || [[Sweetened Mudroot]]        || N || N || Y || Y || Y || [[Druid Epic Quest|Druid]]/[[Ranger Epic Quest|Ranger]] Epic Quest item
 |- 
 | [[Misty Thicket]]       || [[Black Root]]               || Y || Y || N || N || N || &nbsp;
 |- 
-| [[Misty Thicket]]       || [[Misty Acorn]]              || N || Y || N || N || N || [[brewing|tanning agent]] for halfling cultural tailoring
+| [[Misty Thicket]]       || [[Misty Acorn]]              || N || Y || N || N || N || [[Brewing|Tanning agent]] for [[Cultural Tradeskills: Halfling|Halfling cultural tailoring]]
 |- 
 | [[Nektulos Forest]]     || [[Glow Lichen]]              || Y || Y || N || N || N || &nbsp;
 |- 
@@ -93,9 +93,9 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 |- 
 | [[Qeynos Hills]]        || [[Surefall Sap]]             || Y || Y || N || N || N || &nbsp;
 |- 
-| [[Rathe Mountains]]     || [[Basilisk Egg]]         || Y || Y || N || N || N || can be used in [[baking]] to make [[Clump of Dough]]
+| [[Rathe Mountains]]     || [[Basilisk Egg]]         || Y || Y || N || N || N || Can be used in [[Baking]] to make a [[Clump of Dough]]
 |- 
-| [[Southern Karana]]     || [[Thunderhoof Mushroom]] || Y || Y || N || N || N || used for [[Feskr's Supplies|Kerra Island Quest]]
+| [[Southern Karana]]     || [[Thunderhoof Mushroom]] || Y || Y || N || N || N || Used for the [[Feskr's Supplies|Kerra Island Quest]]
 |-  
 | [[South Ro]]            || [[Ro Dates]]              || Y || Y || N || N || N || &nbsp;
 |- 
@@ -109,23 +109,23 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 {| class="eoTable3"
 ! Zone                  || Item                     || Edible || Stack || Lore ||  class="intable"  | Magic || Nodrop || Comment
 |- 
-| All Faydarks          || [[Morning Dew]]          || N || Y || N || N || N || can be used for Elven Cultural Armor, also in [[Brewing]] for [[Elven Wine]]
+| [[Greater Faydark]]<br>[[Lesser Faydark]]          || [[Morning Dew]]          || N || Y || N || N || N || Can be used for [[Cultural Tradeskills|Elven cultural armor]]; also used in [[Brewing]] for [[Elven Wine]]
 |- 
-| [[Butcherblock]]      || [[Aviak Eggs]]           || Y || Y || N || N || N || can be used in [[brewing]] to make [[Aviak Egg Oil]] or [[Egg Nog]], also in [[baking]] to make [[Clump of Dough]]
+| [[Butcherblock]]      || [[Aviak Eggs]]           || Y || Y || N || N || N || Can be used in [[Brewing]] to make [[Aviak Egg Oil]] or [[Egg Nog]], and in [[Baking]] to make a [[Clump of Dough]]
 |- 
-| [[Butcherblock]]      || [[Vineclinger Berries]]  || N || N || Y || ? || Y || Druid Only; [[Crest of the Wood Nymphs|Wakening Land Quest]]
+| [[Butcherblock]]      || [[Vineclinger Berries]]  || N || N || Y || ? || Y || [[Druid]] only; [[Crest of the Wood Nymphs|Wakening Land Quest]]
 |- 
 | [[Dagnor's Cauldron]] || [[Cauldron Prawn]]          || Y || Y || N || N || N || &nbsp; 
 |- 
-| [[Greater Faydark]]   || [[Ripened Heartfruit]]   || N || N || Y || Y || Y || Druid/Ranger Epic Quest item; Wakening Land Quest
+| [[Greater Faydark]]   || [[Ripened Heartfruit]]   || N || N || Y || Y || Y || [[Druid Epic Quest|Druid]]/[[Ranger Epic Quest|Ranger]] Epic Quest item; [[Crest of the Wood Nymphs Quest|Wakening Land Quest]]
 |- 
-| [[Greater Faydark]]   || [[Cinnamon Sticks]]      || Y || Y || N || N || N || can be used in [[baking]] to make [[Pixie Powder Cinnesticks]]
+| [[Greater Faydark]]   || [[Cinnamon Sticks]]      || Y || Y || N || N || N || Can be used in [[Baking]] to make [[Pixie Powder Cinnesticks]]
 |- 
-| [[Lesser Faydark]]    || [[Sylvan Berries]]       || Y || Y || N || N || N || can be used in [[brewing]] to make juice
+| [[Lesser Faydark]]    || [[Sylvan Berries]]       || Y || Y || N || N || N || Can be used in [[Brewing]] to make [[Flask of Sylvan Berry Juice|juice]]
 |- 
-| [[Steamfont]]         || [[Steamfont Spring Water]]    || Y || Y || N || N || N || can be used in [[brewing]] 
+| [[Steamfont]]         || [[Steamfont Spring Water]]    || Y || Y || N || N || N || Can be used in [[Brewing]] 
 |- 
-| [[The Estate of Unrest]]         || [[Ashroot]]    || N || Y || N || N || N || can be used in [[Poison Making]]
+| [[The Estate of Unrest]]         || [[Ashroot]]    || N || Y || N || N || N || Can be used in [[Poison Making]]
 |}
 
 == Odus ==
@@ -135,11 +135,11 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 |- 
 | [[Erud's Crossing]]      || [[Seahorse Roe]]          || Y ||  Y || N || N || N || &nbsp; 
 |- class=
-| [[Stonebrunt Mountains]] || [[Bamboo Shoot]]           || Y || Y || N || N || N || Stonebrunt wakizashi quest
+| [[Stonebrunt Mountains]] || [[Bamboo Shoot]]           || Y || Y || N || N || N || [[Yuio's Illness|Stonebrunt Wakizashi Quest]]
 |- class=
-| [[Stonebrunt Mountains]] || [[Kejekan Palm Fruit]]     || Y || ? || N || ? || N || Stonebrunt wakizashi quest
+| [[Stonebrunt Mountains]] || [[Kejekan Palm Fruit]]     || Y || ? || N || ? || N || [[Yuio's Illness|Stonebrunt Wakizashi Quest]]
 |- 
-| [[Toxxulia Forest]]      || [[Bag of Caynar Nuts]] || Y || Y || N || N || N || Wakening Land Quest
+| [[Toxxulia Forest]]      || [[Bag of Caynar Nuts]] || Y || Y || N || N || N || [[Crest of the Wood Nymphs Quest|Wakening Land Quest]]
 |}
 
 == Kunark ==
@@ -149,37 +149,37 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 |- 
 | [[Burning Wood]]       || [[Giant Hornet Egg]]         || Y || Y || N || ? ||  N || &nbsp; 
 |- 
-| [[Burning Wood]]       || [[Mendglow Clay]]            || N || N || N || N || N || Iksar Shaman Quest
+| [[Burning Wood]]       || [[Mendglow Clay]]            || N || N || N || N || N || [[Shaman Skull Quests|Iksar Shaman Quest]]
 |- 
-| [[Burning Wood]]       || [[Radiant Meteorite]]        || N || Y || N || ? || N || Iksar Monk/Warrior Quest
+| [[Burning Wood]]       || [[Radiant Meteorite]]        || N || Y || N || ? || N || [[Monk Shackle Quests|Iksar Monk]]/[[Warrior Pike Quests|Warrior]] Quest
 |- 
-| [[Dreadlands]]         || [[Drachling Silk]]          || N || N || N || N || * || 2 types can be foraged, see page
+| [[Dreadlands]]         || [[Drachling Silk]]          || N || N || N || N || * || Two types can be foraged; see page
 |- 
 | [[Dreadlands]]         || [[Frost Crystal]]            || N || Y || N || N || N || &nbsp; 
 |- 
 | [[Dreadlands]]         || [[Honey Berry]]              || Y || Y || N || N || N || &nbsp; 
 |- 
-| [[Emerald Jungle]]     || [[Emerald Orange]]          || Y || Y || N || N || N || Wakening Land Quest; can also be used in [[brewing]] to make juice
+| [[Emerald Jungle]]     || [[Emerald Orange]]          || Y || Y || N || N || N || [[Crest of the Wood Nymphs Quest|Wakening Land Quest]]; can also be used in [[Brewing]] to make [[Flask of Orange Juice|juice]]
 |- 
-| [[Emerald Jungle]]     || [[Ancient Coin]]             || N || N || N || N || N || used in Nostrolo Tambourine quest
+| [[Emerald Jungle]]     || [[Ancient Coin]]             || N || N || N || N || N || Used in the [[Rare Coins|Nostrolo Tambourine Quest]]
 |- 
-| [[Emerald Jungle]]     || [[Emerald Palm Root]]        || N || Y || N || ? || N || used to make purified water with the tracker's water extractor. No fail combine, makes 3
+| [[Emerald Jungle]]     || [[Emerald Palm Root]]        || N || Y || N || ? || N || Used to make [[Purified Water]] with the [[Tracker's Water Extractor]]. No-fail combine; makes 3.
 |- 
 | [[Emerald Jungle]]     || [[Mantrap Bud]]              || N || Y || N || N || N || &nbsp;
 |- 
-| [[Field of Bone]]      || [[Deadbone Barley]]          || N || Y || N || N || N || can be used in [[brewing]] for an iksar quest
+| [[Field of Bone]]      || [[Deadbone Barley]]          || N || Y || N || N || N || Can be used in [[Brewing]] for an [[Claw of the Spiritual Elder Quest|Iksar quest]]
 |- 
-| [[Field of Bone]]      || [[Flarefire Seeds]]           || N || N || ? || ? || Y || Wakening Land Quest
+| [[Field of Bone]]      || [[Flarefire Seeds]]           || N || N || ? || ? || Y || [[Crest of the Wood Nymphs Quest|Wakening Land Quest]]
 |- 
-| [[Field of Bone]]      || [[Iksar Phalange]]           || N || N || N || N || N || dagger
+| [[Field of Bone]]      || [[Iksar Phalange]]           || N || N || N || N || N || Dagger
 |- 
-| [[Field of Bone]]      || [[Iksar Shank]]           || N || N || N || N || N || dagger
+| [[Field of Bone]]      || [[Iksar Shank]]           || N || N || N || N || N || Dagger
 |- 
 | [[Firiona Vie]]        || [[Drachling Silk]]          || N || N || N || N || Y || &nbsp;
 |- 
 | [[Firiona Vie]]        || Dung Crawler             || Y || Y || N || N || N  || &nbsp; 
 |- 
-| [[Firiona Vie]]        || [[Rose of Firiona]]             || N || N || N || N || N || used in druid/ranger epic quests
+| [[Firiona Vie]]        || [[Rose of Firiona]]             || N || N || N || N || N || Used in [[Druid Epic Quest|Druid]] and [[Ranger Epic Quest|Ranger]] Epic Quests
 |- 
 | [[Firiona Vie]]        || [[Lichenclover]]             || N  || Y  || N  || N  || N  || &nbsp; 
 |- 
@@ -187,25 +187,25 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 |- 
 | [[Frontier Mountains]] || [[Frontier Stink Beetles]]   || Y || Y || N || N || N || &nbsp; 
 |- 
-| [[Frontier Mountains]] || [[Gold Nugget]]              ||  N ||  N || N  || N ||  N || 2 types can be foraged, see page
+| [[Frontier Mountains]] || [[Gold Nugget]]              ||  N ||  N || N  || N ||  N || Two types can be foraged; see page
 |- 
 | [[Frontier Mountains]] || [[Honey Berry]]              ||  Y ||  Y ||  N || N  ||  N || &nbsp; 
 |- 
 | [[Frontier Mountains]] || [[Lichenclover]]             || N ||  Y || ?  || ?  || N || &nbsp;
 |- 
-| [[Frontier Mountains]] || [[Moss Root]]                || N ||  Y || ? || ?  || N  || Use with purification tablet and tracker's water extractor for [[Purified Water]] 
+| [[Frontier Mountains]] || [[Moss Root]]                || N ||  Y || ? || ?  || N  || Use with a [[Purification Tablet]] and [[Tracker's Water Extractor]] to make [[Purified Water]] 
 |- 
 | [[Lake of Ill Omen]]   || [[Barracuda Bones]]          || N || Y || N  || N  || N  || &nbsp; 
 |- 
-| [[Lake of Ill Omen]]   || [[Mud Crabs]]                || Y || Y || N || N || N  || Iksar Shaman Quest 
+| [[Lake of Ill Omen]]   || [[Mud Crabs]]                || Y || Y || N || N || N  || [[Cursed Wafers Quest|Iksar Shaman Quest]] 
 |- 
 | [[Lake of Ill Omen]]   || [[Vein Worm]]                || Y ||  Y ||  N || N  ||  N || &nbsp; 
 |- 
-| [[Lake of Ill Omen]]   || [[Water Reed]]               || N || Y  || N || N  || N  || can be used in [[brewing]]
+| [[Lake of Ill Omen]]   || [[Water Reed]]               || N || Y  || N || N  || N  || Can be used in [[Brewing]]
 |- 
-| [[Mines of Nurga]]     || [[Sponge Mushroom]]          || N || Y || N || N || N || part of an Iksar quest for Xinth
+| [[Mines of Nurga]]     || [[Sponge Mushroom]]          || N || Y || N || N || N || Part of an Iksar quest for Xinth
 |- 
-| [[The Overthere]]      || [[Cockatrice Egg]]           || Y || Y  || N  || N  || N  || can be used in [[baking]] to make [[Clump of Dough]]
+| [[The Overthere]]      || [[Cockatrice Egg]]           || Y || Y  || N  || N  || N  || Can be used in [[Baking]] to make a [[Clump of Dough]]
 |- 
 | [[The Overthere]]      || [[Cracked Shell]]            || N ||  N || Y ||  Y || N  || &nbsp; 
 |- 
@@ -233,25 +233,25 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 |- 
 | [[Timorous Deep]]      || [[Timorous coconut]]         || N ||  N || N || N || N || &nbsp; 
 |- 
-| [[Timorous Deep]]      || [[Rile's Sand Coin]]       || N  ||  N || ?  || ?  || N  || Iksar Monk Quest 
+| [[Timorous Deep]]      || [[Rile's Sand Coin]]       || N  ||  N || ?  || ?  || N  || [[Monk Shackle Quests|Iksar Monk Quest]] 
 |- 
 | [[Timorous Deep]]      || [[Sand Crabs]]               || Y  || Y || N  || N  || N  || &nbsp; 
 |- 
-| [[Trakanon's Teeth]]   || [[Cockatrice Egg]]           || Y || Y  || N  || N  || N  || can be used in [[baking]] to make [[Clump of Dough]]
+| [[Trakanon's Teeth]]   || [[Cockatrice Egg]]           || Y || Y  || N  || N  || N  || Can be used in [[Baking]] to make a [[Clump of Dough]]
 |- 
-| [[Trakanon's Teeth]]   || [[Emerald Orange]]          || Y  || Y  || N  || N || N  ||  Wakening Land Quest; can be [[brewing|brewed]] into juice
+| [[Trakanon's Teeth]]   || [[Emerald Orange]]          || Y  || Y  || N  || N || N  ||  [[Crest of the Wood Nymphs Quest|Wakening Land Quest]]; can be [[Brewing|brewed]] into [[Flask of Orange Juice|juice]]
 |- 
 | [[Trakanon's Teeth]]   || [[Mantrap Bud]]              || N || Y || N || N || N || &nbsp;
 |- 
 | [[Trakanon's Teeth]]   || [[Trakanon Fern Root]]        || N || Y  || N  || N  || N  || &nbsp; 
 |- 
-| [[Warsliks Woods]]     || [[Bixie Berry Pie]]          || Y ||  Y || N  || N  || N  ||  Iksar Warrior Quest 
+| [[Warsliks Woods]]     || [[Bixie Berry Pie]]          || Y ||  Y || N  || N  || N  ||  [[Warrior Pike Quests|Iksar Warrior Quest]] 
 |- 
 | [[Warsliks Woods]]     || [[Kromdul Carrot]]           || Y || Y || N || N || N || &nbsp; 
 |- 
-| [[Warsliks Woods]]     || [[Oak Bark]]                 || N ||  Y || N  || N  || N  || can be used in [[brewing]] for Wood Elf Cultural Tailoring 
+| [[Warsliks Woods]]     || [[Oak Bark]]                 || N ||  Y || N  || N  || N  || Can be used in [[Brewing]] for [[Cultural Tradeskills: Wood Elf|Wood Elf cultural tailoring]] 
 |- 
-| [[Warsliks Woods]]     || [[Petrified Redwood]]        || N ||  N || N  || N  || N ||  Iksar Monk/Warrior Quest 
+| [[Warsliks Woods]]     || [[Petrified Redwood]]        || N ||  N || N  || N  || N ||  [[Monk Shackle Quests|Iksar Monk]]/[[Warrior Pike Quests|Warrior]] Quest 
 |- 
 | [[Warsliks Woods]]     || [[Sop Bark]]                 || N ||  N || N  || N  || N  || &nbsp; 
 |}
@@ -267,7 +267,7 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 |- 
 | All Velious           || [[Small Chunk of Velium]]  || N ||  N ||  N ||  Y ||  N || +5 HP
 |- 
-| [[Cobalt Scar]]       || [[Arctic Mussels]]         || Y ||  Y ||  N || N ||  N || Brewing (Coldain Ring Quests) 
+| [[Cobalt Scar]]       || [[Arctic Mussels]]         || Y ||  Y ||  N || N ||  N || [[Brewing]] ([[Coldain Ring Quests]]) 
 |- 
 | [[Cobalt Scar]]       || [[Arctic Scallop]]         || Y  ||  Y ||  N || N ||  N || &nbsp;
 |- 
@@ -277,13 +277,13 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 |- 
 | [[Cobalt Scar]]       || [[Cobalt Rock Crab]]       || Y || Y || N || N || N || &nbsp;
 |- 
-| [[Cobalt Scar]]       || [[Brackish Water]]         || Y || Y || N || N || N || Brewing
+| [[Cobalt Scar]]       || [[Brackish Water]]         || Y || Y || N || N || N || [[Brewing]]
 |- 
 | [[Cobalt Scar]]       || [[Cobalt Abalone]]         || Y || Y || N || N || N || &nbsp;
 |- 
-| [[Dragon Necropolis]] || [[Cracked Dragon Bone]]    || N || N || Y || N || N || 1HB: dam 5,delay 32, ALL/ALL
+| [[Dragon Necropolis]] || [[Cracked Dragon Bone]]    || N || N || Y || N || N || 1HB: damage 5, delay 32, ALL/ALL
 |- 
-| [[Dragon Necropolis]] || [[Dragon Claw Sliver]]     || N || Y || N || N || N || ranged weapon: dam 5, delay 36, range 45
+| [[Dragon Necropolis]] || [[Dragon Claw Sliver]]     || N || Y || N || N || N || Ranged weapon: damage 5, delay 36, range 45
 |- 
 | [[Dragon Necropolis]] || [[Rotting Dragon Scale]]   || N || N || N || N || Y || &nbsp;
 |- 
@@ -291,15 +291,15 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 |- 
 | [[Eastern Wastes]]    || [[Fresh Fish]]             || Y  ||  Y ||  N || N ||  N || &nbsp;
 |- 
-| [[Great Divide]]      || [[Fresh Fish]]             || Y  ||  Y ||  N || N ||  N || other fished items also foraged in this zone
+| [[Great Divide]]      || [[Fresh Fish]]             || Y  ||  Y ||  N || N ||  N || Other fished items are also foraged in this zone
 |- 
 | [[Great Divide]]      || [[Kedge Carp]]             || Y  ||  Y ||  N || N ||  N || &nbsp;
 |- 
-| [[Great Divide]]      || [[Arctic Mussels]]         || Y  ||  Y ||  N || N ||  N || Baking
+| [[Great Divide]]      || [[Arctic Mussels]]         || Y  ||  Y ||  N || N ||  N || [[Baking]]
 |- 
 | [[Great Divide]]      || [[Lichen Roots]]           || Y  || Y  ||  N || N ||  N || &nbsp;
 |- 
-| [[Iceclad Ocean]]     || [[Arctic Mussels]]         || Y  ||  Y ||  N || N ||  N || Brewing (Coldain Ring Quests) 
+| [[Iceclad Ocean]]     || [[Arctic Mussels]]         || Y  ||  Y ||  N || N ||  N || [[Brewing]] ([[Coldain Ring Quests]]) 
 |- 
 | [[Iceclad Ocean]]     || [[Arctic King Crab]]       || Y ||  Y ||  N || N ||  N || &nbsp; 
 |- 
@@ -309,11 +309,11 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 |- 
 | [[Plane of Growth]]   || [[Branch of Planar Oak]]   ||  N ||  N ||  N || N || N || &nbsp; 
 |- 
-| [[Skyshrine]]         || [[Drake Egg]]              ||  Y ||  Y || N || N ||  N || [[Brewing|tanning agent]] for Velious leathers 
+| [[Skyshrine]]         || [[Drake Egg]]              ||  Y ||  Y || N || N ||  N || [[Brewing|Tanning agent]] for [[Velious Tailoring|Velious leathers]] 
 |- 
 | [[Skyshrine]]         || [[Wurm Egg]]               ||  Y ||  Y ||  N || N ||  N || &nbsp; 
 |- 
-| [[Skyshrine]]         || [[Arctic Mussels]]         || Y  ||  Y ||  N || N ||  N || Brewing (Coldain Ring Quests)
+| [[Skyshrine]]         || [[Arctic Mussels]]         || Y  ||  Y ||  N || N ||  N || [[Brewing]] ([[Coldain Ring Quests]])
 |- 
 | [[Skyshrine]]         || [[Arctic Scallop]]         || Y ||  Y ||  N || N ||  N || &nbsp;
 |- 
@@ -321,13 +321,13 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 |- 
 | [[Temple of Veeshan]] || [[Dragon Egg]]             || Y || Y || N || N || N || &nbsp;
 |- 
-| [[Temple of Veeshan]] || [[Drake Egg]]              ||  Y ||  Y || N || N ||  N || [[Brewing|tanning agent]] for Velious leathers 
+| [[Temple of Veeshan]] || [[Drake Egg]]              ||  Y ||  Y || N || N ||  N || [[Brewing|Tanning agent]] for [[Velious Tailoring|Velious leathers]] 
 |- 
 | [[Temple of Veeshan]] || [[Lichen Roots]]           || Y  || Y  ||  N || N ||  N || &nbsp;
 |- 
 | [[Temple of Veeshan]] || [[Wurm Egg]]               || Y || Y || N || N || N || &nbsp;
 |- 
-| [[Thurgadin]]         || [[Arctic Mussels]]         || Y  ||  Y ||  N || N ||  N || Brewing (Coldain Ring Quests)
+| [[Thurgadin]]         || [[Arctic Mussels]]         || Y  ||  Y ||  N || N ||  N || [[Brewing]] ([[Coldain Ring Quests]])
 |- 
 | [[Thurgadin]]         || [[Arctic Scallop]]         || Y ||  Y ||  N || N ||  N || &nbsp;
 |- 
@@ -343,13 +343,13 @@ Items on  the &quot;All Norrath&quot; table can be foraged in any zone by any pe
 |- 
 | [[Wakening Lands]]    || [[Ripened Mango]]          ||  N ||  Y ||  N || N ||  N || &nbsp;
 |- 
-| [[Wakening Lands]]    || [[Yew Leaf]]               ||  N ||  Y ||  N || N ||  N || Used in Haze/Black Pantherskin armor
+| [[Wakening Lands]]    || [[Yew Leaf]]               ||  N ||  Y ||  N || N ||  N || Used in [[Haze Panther Armor|Haze]]/[[Black Pantherskin Armor|Black Pantherskin]] armor
 |- 
 | [[Western Wastes]]    || [[Dragon Egg]]             || Y || Y || N || N || N || &nbsp;
 |- 
-| [[Western Wastes]]    || [[Drake Egg]]              ||  Y ||  Y || N || N ||  N || [[Brewing|tanning agent]] for Velious leathers 
+| [[Western Wastes]]    || [[Drake Egg]]              ||  Y ||  Y || N || N ||  N || [[Brewing|Tanning agent]] for [[Velious Tailoring|Velious leathers]] 
 |- 
-| [[Western Wastes]]    || [[Oak Bark]]               || N || N || N || ? || N || [[Brewing|tanning agent]] for mithril leathers
+| [[Western Wastes]]    || [[Oak Bark]]               || N || N || N || ? || N || [[Brewing|Tanning agent]] for [[Cultural Tradeskills: Wood Elf|mithril leathers]]
 |}
 
 {{Navbox Skills}}

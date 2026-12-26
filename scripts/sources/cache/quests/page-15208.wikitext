@@ -32,7 +32,7 @@ You also earn two other rewards along the way, and you keep both:
 
 == Faction Requirements ==
 
-'''The whole quest runs on [[True Spirit]] faction.''' If you do every step in order, the quest itself gives you enough. Skipping steps is what causes trouble.
+'''The whole quest runs on [[Truespirit]] faction.''' If you do every step in order, the quest itself gives you enough. Skipping steps is what causes trouble.
 
 {| class="wikitable"
 ! Who !! You need !! Good to know
@@ -165,7 +165,7 @@ These steps assume you already have the items from [[#Items You Can Get Any Time
 <ul>
 <li data-eql-persist="step-give-the-childs-tear-to-lord-rakashiir-in-city-of">Give the [[Child's Tear]] to [[Lord Rak`Ashiir]] in [[City of Mist]] (you need Ally)</li>
 <li data-eql-persist="step-kill-lord-rakashiir-and-loot-the-iksar-scale">Kill [[Lord Rak`Ashiir]] and loot the [[Iksar Scale]]</li>
-<li data-eql-persist="step-check-that-your-true-spirit-faction-is-at-maximum">Check that your [[True Spirit]] faction is at maximum Ally</li>
+<li data-eql-persist="step-check-that-your-true-spirit-faction-is-at-maximum">Check that your [[Truespirit]] faction is at maximum Ally</li>
 <li data-eql-persist="step-give-the-iksar-scale-to-the-pond-sentinel-and">Give the [[Iksar Scale]] to the '''pond''' Sentinel and receive the '''[[Spear of Fate]]'''</li>
 </ul>
 {{End}}
@@ -288,7 +288,7 @@ Kill [[Fright]], [[Dread]] or [[Terror]] in [[Plane of Fear]]. When one dies, an
 
 '''The last hand-in'''
 
-'''Check that your [[True Spirit]] faction can't go any higher.''' If it isn't at maximum Ally, you lose the scale. Give the [[Iksar Scale]] to the '''pond''' Sentinel, not the one in the hut, and receive the '''[[Spear of Fate]]'''!
+'''Check that your [[Truespirit]] faction can't go any higher.''' If it isn't at maximum Ally, you lose the scale. Give the [[Iksar Scale]] to the '''pond''' Sentinel, not the one in the hut, and receive the '''[[Spear of Fate]]'''!
 
 == Full Dialogue ==
 
@@ -328,7 +328,7 @@ Kill [[Fright]], [[Dread]] or [[Terror]] in [[Plane of Fear]]. When one dies, an
 
 : Bondl Felligan says 'WOW, thanks! This must be worth a fortune! I could drink for a month after sellin' this to one of them fool merchants. I'm going to see how much I can get for it right now!'
 
-''Your faction standing with [[True Spirit]] got better.''
+''Your faction standing with [[Truespirit]] got better.''
 
 : Bondl Felligan says 'What!? You don't approve of me buyin' some drinks with this gem? Who the heck are you to offer me a gift and order me what to do with it? Is this some kinda conditional kindness? Well? Are you gonna let me buy some booze with this or not?'
 
@@ -348,13 +348,13 @@ Kill [[Fright]], [[Dread]] or [[Terror]] in [[Plane of Fear]]. When one dies, an
 
 '''You say, 'Hail a greater spirit''''
 
-: a greater spirit says 'It is good to see you. We're glad you trusted in our brother and did what was asked regardless of Bondl's intentions. This fills us with joy, as the true spirits work in ways most people would not understand and trust is the first lesson of the Heyokah.'
+: a greater spirit says 'It is good to see you. We're glad you trusted in our brother and did what was asked regardless of Bondl's intentions. This fills us with joy, as the Truespirits work in ways most people would not understand and trust is the first lesson of the Heyokah.'
 
 '''You say, 'What trust do you speak of?''''
 
 : a greater spirit says 'Trust is the glue of the universe. When one trusts others to do their part, it allows them to focus on what they must do themselves. The trust that others have in us also gives us the confidence to do our parts effectively, thus maintaining harmony. When one becomes dissatisfied with his part and pursues his own desires, this is called greed. And greed destroys the glue of the universe. This is why we wished the bandits under the grass.'
 
-'''You say, 'What true spirits?''''
+'''You say, 'What Truespirits?''''
 
 : a greater spirit says 'As a shaman, spirits are known to you. They aid you if you pay them homage and respect the world around you. They also will bend to your will if you are powerful enough. We are a part of the entire universe and we exist because people believe and feel us. However very few know us in this form. To mortals we are but ideas, wisps of consciousness in an expanse of emptiness and as difficult to grasp as breath in Everfrost.'
 
@@ -382,7 +382,7 @@ Kill [[Fright]], [[Dread]] or [[Terror]] in [[Plane of Fear]]. When one dies, an
 
 : Ooglyn says 'Ahhh, tank you, now me can...OH LOOK!! DA SIGN!!!! Oh, sorry you missed it. The sign show you where to wait for da test. Follow me...I like you so I take you there. We goin for a swim, shaman!'
 
-''Your faction standing with [[True Spirit]] got better.''
+''Your faction standing with [[Truespirit]] got better.''
 
 : Ooglyn says 'Ok, here is place for you to for waiting. Hab fun shaman!'
 
@@ -506,7 +506,7 @@ Kill [[Fright]], [[Dread]] or [[Terror]] in [[Plane of Fear]]. When one dies, an
 
 : a wandering spirit says 'Oh, it is you, shaman! Good! You must hurry before it's too late. Go now to the Mountains they call Rathe and find them! They need your help quickly! They will know you when they see you and instruct you on how you can help, but you must hurry!'
 
-''Your faction standing with [[True Spirit]] got better.''
+''Your faction standing with [[Truespirit]] got better.''
 
 '''You say, 'Hail Tabien the Goodly''''
 
@@ -526,7 +526,7 @@ Kill [[Fright]], [[Dread]] or [[Terror]] in [[Plane of Fear]]. When one dies, an
 
 : a wandering spirit says 'You are close to passing the test, keep up the good work. a wandering spirit says 'You are close to passing the test, keep up the good work. a wandering spirit says 'It is unfortunate that it came to this, but nothing else was to be done. Both paragons had lost sight of their virtures to protect the items given to them. The mere protection of these material belongings was not as important to Mithaniel Marr or Bertoxulous as it was that they act with righteousness in their minds and purpose in their hearts. You saw this and acted accordingly. For that, we will reward you with the three treasures made into one to ward off the falsehood of possession, the Shield of Falsehood. You have walked the path and now, as your final test, we must set you along one last path.'
 
-''Your faction standing with [[True Spirit]] got better.''
+''Your faction standing with [[Truespirit]] got better.''
 
 '''You say, 'What shield of falsehood?''''
 
@@ -544,7 +544,7 @@ Kill [[Fright]], [[Dread]] or [[Terror]] in [[Plane of Fear]]. When one dies, an
 
 : Spirit Sentinel says 'Ahh, you live, shaman! I am glad the beasts of this jungle haven't torn your body asunder. Tell me, do you still walk the path? Are you willing to continue what you have started?'
 
-''Your faction standing with [[True Spirit]] got better.''
+''Your faction standing with [[Truespirit]] got better.''
 
 '''You say, 'I will continue what I have started.''''
 
@@ -576,7 +576,7 @@ Kill [[Fright]], [[Dread]] or [[Terror]] in [[Plane of Fear]]. When one dies, an
 
 : Spirit Sentinel begins to weep softly as he sees the pelt, battered and bloody. After a few moments, he says, 'We can only hope his passing was quick and painless. The Dire was powerful and yet you overcame him. Always remember that when you became Heyokah, it was the passing of a noble, yet misguided being that allowed you to do so. You should hold a special place in your heart for him and what he was in life. To help you remember him, we will fashion this pelt into a pair of boots and give them to you. With every step you take, you must think on the Dire, else his death be in vain forever.'
 
-''Your faction standing with [[True Spirit]] got better.''
+''Your faction standing with [[Truespirit]] got better.''
 
 ''You receive the [[Black Fur Boots]].''
 
@@ -600,7 +600,7 @@ Kill [[Fright]], [[Dread]] or [[Terror]] in [[Plane of Fear]]. When one dies, an
 
 : Spirit Sentinel says 'Ahhh good, let us hope what you have found will point us in the right direction. Hmmm...this is interesting. It appears the disappearance of the first queen may have caused Rak'Ashiir's faith to decline. From there, the first King Rak laid down the groundwork for the city's eventual demise. We need to learn what happened to the queen. Perhaps bringing this knowledge to the King's now cursed form will lift the mantle. We've learned that the last lord of Torsis, Ghiosk, was a bit of a historian. Find him and see what you can learn about the queen. Take what you find to my brother here In the jungle beneath the murky waters of a pond.'
 
-''Your faction standing with [[True Spirit]] got better.''
+''Your faction standing with [[Truespirit]] got better.''
 
 ''If your faction is too low when you hand in the booklet, he says this instead:''
 
@@ -608,21 +608,21 @@ Kill [[Fright]], [[Dread]] or [[Terror]] in [[Plane of Fear]]. When one dies, an
 
 : Spirit Sentinel says 'Hmmm, it appears the queen's disappearance wasn't as random as we thought. It also looks as if this High Scale were having some sort of affair with Neh. We have little but speculation at this point, so making it known to Nak'Ashiir would do nothing. Perhaps finding the resting place of the High Scale will show us more of what really happened. We suspect the icon mentioned in this log could now be located in the city's old temple. Find the icon and bring it to Kirn, wherever he is. Tell us what you learn afterwards.'
 
-''Your faction standing with [[True Spirit]] got better.''
+''Your faction standing with [[Truespirit]] got better.''
 
 === Stage 7 Dialogue: The Queen's Diary ===
 
 : High Scale Kirn looks down at the icon in his hands for a long moment before speaking. 'Why did you bring me this? Are you here to accuse me of the queen's death?' High Scale Kirn chuckles venomously and continues, 'I am High Scale and beyond your petty laws. However, I wish the truth to be known. On my hand is a ring. If you can take it from me, show it to the queen and she will remember. However, I will not give up the ring easily. Defend yourself!'
 
-''Your faction standing with [[True Spirit]] got better.''
+''Your faction standing with [[Truespirit]] got better.''
 
 : Neh`Ashiir says 'Nothing is left to hide now. You shall have the truth. But truth is not won easily and if you cannot defeat me, you have not the ability to see that vengeance is served. Brace yourself!'
 
-''Your faction standing with [[True Spirit]] got better.''
+''Your faction standing with [[Truespirit]] got better.''
 
 : Spirit Sentinel says 'So, the truth is found! Rak mourned over the loss of his child instead of relishing the blessing of his god, Cazic-Thule. His wife and the High Scale then abandoned him in disgust, but even that was an aftereffect of what caused the king to turn his back on his faith. The child is the key! If we put the child to rest, Rak may repent of what he has done and the mantle may be lifted. The most difficult task is now at hand. Find the child, then take proof of her passing to Rak. I can feel the mantle's foundation crumbling! Now, go!'
 
-''Your faction standing with [[True Spirit]] got better.''
+''Your faction standing with [[Truespirit]] got better.''
 
 === Stage 8 Dialogue: Spear of Fate ===
 
