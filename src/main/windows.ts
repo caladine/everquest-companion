@@ -551,7 +551,7 @@ export function createMainWindow(): void {
 // persisted config:
 //   - 'fight'   : current-fight meter + FIGHT selector.
 //   - 'overall' : zone meter + ZONE-session selector.
-//   - 'events'  : the live event log (alerts / notable loot / quest completions).
+//   - 'events'  : the live event log (notable loot / considers / quest items).
 // All can be open simultaneously. The overlay renderer reads its kind from the ?kind= query on
 // its URL so a single overlay.html bundle serves every window.
 //

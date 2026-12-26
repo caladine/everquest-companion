@@ -45,7 +45,7 @@ import { archiveName } from './backup'
 import { logNameOf, type LedgerSource } from './factionLedgerFile'
 import { alreadyJoined, joinAndName, PART, piecesOf, waitingPieces, type Named, type RestoreIo } from './joinLive'
 import { readLogPrefix } from './logPrefix'
-import { resolveArchivePath } from './segmentStore'
+import { resolveArchivePath, segmentPath } from './segmentStore'
 
 export type { RestoreIo } from './joinLive'
 
@@ -176,6 +176,17 @@ async function finishFromMoved(dir: string, j: Journal, deps: RotateDeps): Promi
   return seg
 }
 
+/** The log was not moved: remove the record this try wrote for it. A log that has grown gets a new id,
+ *  so each refused try left one more, read at every attach. Kept when a moved file is there. */
+function dropRecord(dir: string, j: Journal): void {
+  if (existsSync(j.movedPath)) return
+  try {
+    rmSync(segmentPath(dir, j.segmentId), { force: true })
+  } catch {
+    // It costs a little disk; the reply still says why the log was not moved.
+  }
+}
+
 /** Archive the live log behind a captured segment. The caller has run the preflight. */
 export async function rotateLog(logPath: string, dir: string, captured: Segment, deps: RotateDeps): Promise<RotateResult> {
   const j: Journal = { v: 1, logPath, movedPath: join(dir, `${captured.id}.moving`), segmentId: captured.id, step: 'moving' }
@@ -187,6 +198,8 @@ export async function rotateLog(logPath: string, dir: string, captured: Segment,
   // A log captured again at the same length has the same id as the history kept from it (Back up,
   // then Keep, then Archive with nothing played): a move that fails must leave that record as it was.
   const prior = deps.readSegment(dir, captured.id)
+  // Asked of the file, not of `prior`: a record this version cannot read is null there too.
+  const newRecord = !existsSync(segmentPath(dir, captured.id))
   try {
     deps.writeSegment(dir, captured)
     writeJournal(dir, j)
@@ -195,6 +208,7 @@ export async function rotateLog(logPath: string, dir: string, captured: Segment,
   } catch (err) {
     clearJournal(dir)
     if (prior !== null) deps.writeSegment(dir, prior)
+    else if (newRecord) dropRecord(dir, j)
     const busy = (err as NodeJS.ErrnoException).code === 'EBUSY' || (err as NodeJS.ErrnoException).code === 'EPERM'
     const reason = busy
       ? 'another program is holding the log open, so it was not moved. Nothing has changed.'
@@ -399,6 +413,17 @@ function stopped(err: Error, dir: string, seg: Segment, joined: string): string 
 }
 
 /**
+ * The live log already begins with every byte of the archive, and no earlier try left a file: a put
+ * back that finished before its record was written (a full disk, the app killed), or a log unpacked by
+ * hand. Joined again, every archived line would be in the log twice.
+ */
+async function liveHoldsArchive(logPath: string, joined: string, stem: string, source: { bytes: number; sha256: string }): Promise<boolean> {
+  if (existsSync(joined) || piecesOf(stem).length > 0) return false
+  if ((statSync(logPath, { throwIfNoEntry: false })?.size ?? 0) < source.bytes) return false
+  return (await readLogPrefix(logPath, source.bytes)).sha256 === source.sha256
+}
+
+/**
  * Step 3.6: put an archived log back in front of the live one. The archive is unpacked and
  * verified, then joined with the live log (joinLive.ts): move the live log aside, add its bytes to
  * the end, and give the result the live name, by a hard link, or on a drive without them by a
@@ -421,6 +446,7 @@ export async function restoreLog(logPath: string, dir: string, seg: Segment, io:
       rmSync(joined)
       return { ok: true, reason: 'restored' }
     }
+    if (await liveHoldsArchive(logPath, joined, stem, source)) return { ok: true, reason: 'restored' }
     waitingPieces(stem, source.bytes)
     await archiveBase(resolveArchivePath(dir, seg), joined, source, logPath)
     based = true

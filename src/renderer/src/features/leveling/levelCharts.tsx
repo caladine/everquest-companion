@@ -33,6 +33,7 @@ import {
 } from './levelChartGeometry'
 // THE FRACTIONAL CURVE (JOS-292) and the spans it refuses to draw. This file draws what that
 // one derives and adds no arithmetic of its own — the y mapping is the only maths left here.
+import { pointsWithin } from './chartWindow'
 import { gapRect, runArea, runPolyline, type CurveRefusal, type LevelCurve } from './levelCurve'
 import { LevelHoverLayer } from './LevelHoverLayer'
 import { formatTime } from '../../lib/formatDate'
@@ -454,9 +455,9 @@ export function LevelStepChart({
   // to draw: the anchor plus the trailing plateau is the honest picture of "you held this level
   // the whole hour", and a chart that unmounted at a narrow timescale would answer a question
   // with a blank. Nothing at all still draws nothing.
-  const all = segments.flatMap((s) => s.points)
-  if (all.length === 0) return null
   const scale = chrome.scale
+  const all = pointsWithin(segments, scale.t1)
+  if (all.length === 0) return null
   const hi = all.reduce((m, p) => Math.max(m, p.level), all[0].level)
   const lo = all.reduce((m, p) => Math.min(m, p.level), all[0].level)
   // THE AXIS IS THE BAR (JOS-339, levelChartGeometry.levelAxis): the whole level the curve sits in,

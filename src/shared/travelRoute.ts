@@ -249,6 +249,11 @@ export function foldRoutes(ranked: readonly RankedLanding[], o: { canUse: boolea
   return { routes: o.open ? all : all.slice(0, room), listed: all, more, hidden }
 }
 
+/** The ports of items you hold first: a row names only the first few, and "you hold it" must name one you hold. */
+export function heldFirst<T>(ports: readonly T[], held: readonly T[]): T[] {
+  return [...held, ...ports.filter((p) => !held.includes(p))]
+}
+
 /** The route's estimated time as the row shows it: "~3:44 run", "~2:16 at 64/s"; null without an estimate. */
 export function tripText(landing: Landing, speed: { ups: number; measured: boolean }): string | null {
   const e = landing.estimate

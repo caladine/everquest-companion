@@ -2032,15 +2032,17 @@ Traps
     `new:K` and ids are only good against the read they began from). `useSpellSetEditor` reads it;
     `editor.file` is the BASE (its stamp is what a send carries). A new read with other bytes and
     nothing staged starts over; with changes staged it is held as `newer` and the send is refused
-    (`changed-since-read`, never a merge); Undo all takes `newer`.
+    (`changed-since-read`, never a merge); Undo all takes `newer`. When only the rest of the file
+    changed (macros, hotbars: the sets read the same) the new read becomes the base and the staged
+    changes stay (`stageRebase`). A `changed-since-read` refusal reads the files again.
   - One read of the files per window: `spellSetFilesStore.ts` (refresh on each reader's mount,
     `reloadSpellSetFiles` after a send or restore). `useSpellSetSuggestInputs` reads it too.
   - Ids for names: `useSpellIdsFor.ts` (`spellIdLookup` `exact`, 20 a call); found ids cached for
     the window, a name not found is null for that reader only. TRAP (probe, 2026-12-01): caching the
     nulls kept the palette greyed after the spell file gained the names.
   - Target file of a Suggested save = the workbench's (`useWorkbenchFile`, stored pick, else your
-    own character's file). A file with no sets is not listed by main, so a new character has no
-    workbench yet (as before).
+    own character's file). A file with no sets is listed by main only while the app holds a copy of it
+    (`listsSetFile`), so a new character has no workbench yet (as before).
   - Gone: `SpellSetEditor.tsx`, `SpellSetGems.tsx`, `SpellSetFill.tsx`, the side by side compare in
     `SuggestedSpellSet.tsx`. Kept: Copy in (`copySources`), a menu under + New.
   - Spell card on palette spells and gems (fork #13, 2026-12-05, branch `spell-palette-hover-1205`):
@@ -2424,6 +2426,15 @@ Traps
 - Twin evidence on an ally pet is a MELEE line only (`routing.rs lands_on_its_caster`, 2026-11-20).
   A pet's lifetap prints `X hit X ... by Lifebite`; read as a twin it set the sticky `ambiguous`,
   which credits nothing, and a same-owner leader line keeps `ambiguous`.
+- A player's hit on your CHARMED pet's name is on a hostile twin (2026-12-26, `charmtwin.rs
+  hits_pets_twin`; `fold/tests/charmed_pet_twin_by_mate.rs`): no player can hurt a group mate's pet. A
+  roster member's hit is `OutMember` and spawns the twin, as yours does; outside the group only a
+  PROVEN player's (`known_players`) counts. Traps: an unproven one-word name stays refused, because a
+  named mob fighting your pet prints the same line; a mate's DoT tick with no live twin is on your
+  pet (cast before the charm) and books nothing; a mate a charm line has named stays refused.
+- A summoned pet killed by a mob it never hit is dead (`world.rs death_by_foreign_killer`,
+  2026-12-26), when its name is one a summoned pet can have. `PetKind::Summoned` alone does not prove that:
+  a charmed mob whose charm was not seen is bound by its Master tell as Summoned, and keeps the charmed bias.
 - Two live pets with one name (owner, 2026-12-22, Q23 "sure"; bug test row 14 of
   `plans/2026-12-22-competitor-features.md`; requirements/pet-rules.md). Before it, a group mate's
   live pet with your live pet's name was taken for yours (every swing on your pet row) and its death
@@ -2466,6 +2477,12 @@ Traps
 - The switch ("Summarize and archive log") is the only control: switch on = archive a log over
   100 MB, one archive per app run (the engine holds archived lines until relaunch).
 - The fold ignores `PollStats.restarted`: only truncate-to-empty or whole-file move is clean.
+- A shrunken log is not taken as new at once (2026-12-26, `eqlog/src/tail.rs` rule 2): the tail holds
+  its place until its last bytes turn up, the size has been still for a second (`SHRINK_SETTLE`), or
+  10 s have passed (`SHRINK_LIMIT`), so a new log's first lines come up to that much late. The 10 s
+  do not apply to a file whose first line is older than the last line read: that is the old log being
+  rewritten slowly, and a second of stillness, its last bytes, or a minute in all (`REWRITE_LIMIT`:
+  an older copy put back while the game writes on is never still) ends the wait.
 - Log discovery is `/^eqlog_.+\.txt$/i`, non-recursive: an archive must not match it.
 - `tests/e2e/log-archive-trial.mts` (not in the suite) runs the whole flow on a log copy.
 - Law (2026-12-13, branch `arch-3-4-spells-respawn-1213`, app review architecture-4): the archive
@@ -3278,7 +3295,9 @@ Traps
   go look it up myself anyways"), never on render or a timer (`src/main/gapQuestLive.ts`); a title
   ending in `?` that the wiki lacks is asked once more without it. `gapQuestMerge.ts` only adds: rows
   the table lacks or holds `?` in, rewards, walkthrough blocks whose words are not on the page,
-  categories; a differing start zone or faction number is a note, never an edit. The read goes
+  categories; a differing start zone or faction number is a note, never an edit. Only a value the player typed on the
+  row replaces a written one (`withHandRows`), marked as added with what the page said: write a quest's typed values in
+  the merge, never on the merged text, or the dialog's marks miss them. The read goes
   through the shared `wikiClient.fetchPage`. A page whose body is only a link to
   another spelling of its own title is a stub: the read follows it once and says so (the wiki has
   `Unfortunate news` as a stub of `Unfortunate News`). The merge reads sections at `= X =` or
@@ -3736,6 +3755,12 @@ Laws
 - `questGraphNeeds.ts` is the ONE place a need is worked out: `need` in all, `needLeft` what the steps still open ask. Held
   reads, the Keep lines and the tables use `questNeedLeft` / `questHeldNeed`; a hand-in the log proves uses `need`. A
   step's own inputs use `questEnoughFor`: one Dufrenite of eight makes the boots ready.
+- ONE LOGGED HAND-IN IS ONE STEP'S (2026-12-26, `questHandShare.ts`, `questHandShare.test.mts`): steps of one quest taking
+  one item to NPCs of one name share the logged copies in page order. Left out, each read on its own: a list of options,
+  another way (`questOtherWayKeys`), an item handed back, and the quest's last hand-in with one that takes the same under
+  another heading (The Emissary, Mining Caps: two ways to finish). A ticked step takes no copy; one trade of exactly what a
+  step takes is that step's before a smaller step's. Six shipped quests change: Armor of the Priest, Drolvarg Teeth,
+  ShadowBound Armor (one Scepter is one piece's), Taskmaster Earring, The Fishslayers, Trueshot Longbow.
 - ONE ITEM STEP OF TWO PLANNED QUESTS keeps what each page hangs under it (`joinKids`): never drop the second page's kids.
 - NO STEP IS CUT: `DEFAULT_FAN_OUT` is a runaway guard (250). At 16 the Beastlord Epic lost 19 boxes and what hung on them.
 - Open: a second step of ONE quest giving an item of the same name reads held on the first one's copy, and the steps before
@@ -3899,7 +3924,8 @@ Laws
   `<id>.inventory.txt` (a byte copy of the character's inventory export, the export's mtime kept on the copy), the same
   for `spellbook`, `faction` and `achievements` when they exist, and `<id>.storages.json` (`ArchivedStorages`,
   shared/outputs/archivedStorages.ts: the live `inventoryStorages`, each storage with its export's time). A failure is
-  logged and never stops the archive. Every inventory read (`loadInventoryNow`, the manual reload) passes
+  logged and never stops the archive. They are kept as soon as the log has moved (`actions.ts logMoved`); a run closed
+  while compressing is finished by the next launch, which keeps the exports then (`keepExportsOfRecovered`). Every inventory read (`loadInventoryNow`, the manual reload) passes
   `storagesBeforeRead(charId)` as `prev`: a storage the live snapshots never held is filled from the newest archived
   snapshot that has it, keeping that export's time, so the Exports menu says "Dragon's Hoard last seen 16 days ago". A
   storage the live state holds, even empty, is never replaced (a newer export always wins). The files are named
@@ -6318,6 +6344,9 @@ Branch `xp-instance-1215`. What the log shows, counted: MEASURED.md "Instance li
   <Zone>.` read in `on_line` (`removed_of`, as the invite is; the parser leaves it `unknown`, pinned
   by `eqlog` `an_instance_removal_is_left_unknown`): `removedTs` on the run whose place
   (`zone_tier(..).0`) matches; your own name only (the game prints group mates' removals too).
+- Apart from it, `kills.rs` keeps a seven-day memory of base-difficulty instances (their zone line is the open
+  world's), so a kill there files as D0. Your own creation line feeds it, and since 2026-12-26 an invite whose
+  exact zone line follows within `EVIDENCE_MS`: a group mate's creation is never printed. Only a bare line is remembered.
 - A removed run never resumes (`step_for`), so the same zone line after a removal is a new instance
   (a `- Group` line) or a plain stay. This also stops a crawl run swallowing the next instance's kills.
 - Slice id `instance` (`timeslice.ts`), offered only where `availableSlices(.., { instance: true })`
@@ -6443,8 +6472,8 @@ Branch `zone-loot-overlay`. The spec was the approved clickable mockup (revision
   `zoneInteractHotkey`, off until set) makes main send `zoneLoot:interact` to the window. The mode
   holds the chrome's `'window'` capture reason. TRAP: main's leave watch releases every reason
   once the pointer is outside, so while the 2 s leave timer runs the reason is taken again each
-  time (bounded to those 2 s, at the watch's 200 ms cadence). The leave timer starts only after
-  the pointer has entered once in this mode. No Ctrl+click.
+  time (at the watch's 200 ms cadence). The leave timer starts only after the pointer has entered
+  once in this mode; until then the reason is retaken for as long as the mode is on. No Ctrl+click.
 - THE PILL AND CATEGORIES (branch `zone-loot-chips`, owner 2026-11-28) — built, not seen on screen.
   The chips are one pill `[ Raid | Rare | Trash | Drops | Categories | Stats ]` (`ZoneLootTools.tsx`),
   config keys `showRaid`, `showRare`, `showTrash`, `showDrops`, `categories`, `stats` (testids
@@ -6839,6 +6868,8 @@ Branch `timers-tiers-1215`. Owner: "don't restrict by difficulty, show all +0 th
 - Trap, cooldown: `fireAppSignal` defaults to a 2 s per-alert cooldown. The seed sets `cooldownMs:
   0` so two mobs due together are both heard; dedupe is the watcher's fired set keyed
   `row.id@baseTs` (a re-based clock is a new key, a moved estimate is not).
+- Trap, who listens: ask `shared/alertSignal.ts listensFor`, never `trigger.type === 'app'`. A signal inside an `any`
+  alert fires; inside `all` it never can, and the editor refuses to save that.
 - Trap, tokens: a capture is cut at 48 characters (`MAX_CAPTURE_CHARS`) and an empty or missing
   token is spoken literally. So the sentence is `{mob} {when}`, never one whole-sentence token, and
   every `respawnSoon` token always carries text. Tokens: mob, seconds, place, zone, when.
@@ -6931,7 +6962,8 @@ Branch `timers-tiers-1215`. Owner: "don't restrict by difficulty, show all +0 th
 - A reconnect takes a new turn (`bumpGen`) and keeps `attachedTo`: no second attach, no re-read. It
   rests on the engine keeping its world when a connection drops (`conn.rs`: a connection's end only
   calls `world.leave` for its own subscriptions).
-- A clean hang-up is not reported by the transport. `engineLink.ts` hears it through `watchClose`
+- A clean hang-up is not reported by the transport. `engineLink.ts` and each window's `engineProvider.tsx`
+  hear it through `failOnClose` (shared/dataServer/watchClose.ts)
   and, one microtask later, fails the client with `EngineClient.fail()` (so the client stops saying
   `ready` over a closed socket and rejects what is in flight); the client's own reason wins when it
   has one. The `failed` state listener is the one place a loss is reported.
@@ -7191,7 +7223,7 @@ Branch `timers-tiers-1215`. Owner: "don't restrict by difficulty, show all +0 th
   answer once on main's own connection, in the same turn, before readStoppedAfterLive runs. There is
   no poller on main's connection, on purpose.
 - tailCharacter goes through sessionTail.ts storeThenSignal: a failed settings write is logged
-  (main:attachCharacter) and the world-rebuilt signal is still sent.
+  (main:attachCharacter) and the world-rebuilt signal is still sent. Its `tell` step comes after the signal.
 - Traps: noteEngineFolding() resets the fold measurement, so never call it per poll. A reconnect's
   turn re-attaches an ended read; that is bounded by the link keeper, not by readRetry. servingLine
   lives in foldWait.ts now.
@@ -8882,7 +8914,8 @@ what a later change must know. Each fix has a unit test that failed before it.
 - TRAPS: never open an existing `.restoring` for writing and never rename onto a `.part` (each can
   be the only copy of the lines since the archive). Never sweep `.restoring` or `.part` at launch: a
   `.restoring` that is a second name (hard link) of the live log is how a try killed after the link
-  is recognised; without it a second Put back would join the archive twice. After the link succeeds
+  is recognised. With no scratch file left, a log that already begins with the archive's bytes is joined
+  already (2026-12-26: the record's write had failed, and a second press doubled the log). After the link succeeds
   nothing may be reported as a failure.
 - An older version's `<id>.part` (no length) and a `.restoring` that does not begin with the archive
   are refused by name and left alone.
@@ -8965,9 +8998,14 @@ what a later change must know. Each fix has a unit test that failed before it.
   repo) will differ by design wherever a non-damage line followed a finished fight.
 - Dated record moved to [history](../history/BRANCH_NOTES.md#bug-hunt-2026-11-19-the-rules-its-fixes-left-in-force--engine-combat-crediting).
 - 2026-11-23: an own mez still on a mob (`Encounter::mez_on`, name key to bound) vetoes the idle fallback and the death-close until its wear-off line, its death or `MEZ_HOLD_MAX_MS` (180 s); roots do not count.
-- 2026-11-23: the record-everything defender test is `friendly_person`, NOT `ally_friendly`: the ally caster set holds every player-shaped caster, and a proper-named mob casts (`Undertow begins casting`), so every unlearned group-mate hit on it was dropped. `ally_friendly` stays on the charm-break proof only.
+- 2026-11-23: the record-everything defender test is `friendly_person`, NOT `ally_friendly`: the ally caster set holds every player-shaped caster, and a proper-named mob casts (`Undertow begins casting`), so every unlearned group-mate hit on it was dropped. `ally_friendly` stays on the charm-break proof only. A one-word mob recorded as a combatant before any proof (`Undertow hits Malkil` first) stops refusing hits on it once it is in `ever_struck` or `others.hostiles` (2026-12-26); its own row stays.
 - 2026-11-23: a mob's swing at you (hit or miss), at a member, your pet or a member's bound pet engages it in the open fight (`state.rs engage_swing_at_ours`); it never opens a fight or moves a clock. Accepting an invite admits the inviter (roster `accepted`, `ACCEPT_JOIN_MS` 30 s). The 20 s presence rule stays: mob pets vanish with no death line.
 - 2026-12-13 (branch `special-lanes-1212`, requirements/combat-skill-names.md): the special-attack lanes (`others.rs SpecialAttacks`) hold to the last self `/who` row's classes. A lane whose special classes.json `skills` gives to none of them answers nothing, so the swing keeps the parser's name (Kick, Strike); the lane itself is kept and answers again when a later `/who` holds the class. Not reset on a trio change: Warrior/Monk/Shaman to Warrior/Monk/Enchanter keeps Round Kick. Before any `/who`, an anonymous row, or a special the table does not list (or the stub table): the old behaviour. The combo module's inferred loadout is not read: the combat fold has no combo provider (`sweep_coat_class`), and an inferred interval is rebuilt after the fact. Real-log measure: `cargo test -p fold --test special_lanes_loadout -- --ignored --nocapture` with `EQ_LANES_LOG` (a plain-text copy) and `EQ_LANES_CHARACTER`. Trap: a swap the player never `/who`s is still not seen.
+
+- 2026-12-26: a hold's landing and its wear-off can reach different modules. Roots land as `buffApply` (held by
+  `buffs`) and wear off as `cc` refresh, so `buffs.rs on_hold_broke` ends the row, learning no length. Snare lands as
+  `cc` (held by `buffTimers`) and wears off as `buffFade`, so `buffTimers` ends the hold that fade matches. The `ensnar`
+  stem stays narrow: widening it would fire "Mez / root broke" for Snare (`fold/tests/hold_wear_off.rs`).
 
 ### Alerts
 
@@ -8977,6 +9015,9 @@ what a later change must know. Each fix has a unit test that failed before it.
   gone), or that hold's break line is suppressed as "already warned" and the mob gets neither sound.
   Law: a warning that made no sound spends no break. The swallowed warning is dropped, not retried
   later (the cooldown means drop, not defer).
+- Early warning, every other def: only a LANDING event arms (`alerts_rules.rs is_landing`: `buffApply`,
+  `charm`, `cc` without `refresh`; 2026-12-26). Any other match (a cast, a chat line, a wear-off) sounds
+  at once. It asks the event, not the trigger, since a raw-text trigger can match a landing line.
 - `fireToFiring` resolves an engine fire by NAME among ENABLED defs only (the engine never compiles
   a disabled def). Trap still open: two enabled alerts with one name and one sound resolve to the
   first; phrase, banner, colour and volume all come off the resolved def. The fix is `alertId` on
@@ -10314,6 +10355,8 @@ performance or functionality loss".
   is all or nothing. Before every append the writer compares the file's length and mtime with the ones
   it last wrote or read; anything else is a whole write at the next beat. Whole writes stay temp +
   fsync + rename, then the journal is removed (a crash between the two leaves a stale journal).
+  A file or journal that is there but could not be read at attach is not written for that whole
+  generation (2026-12-26; the ledger alone had this rule before).
 - **Proof.** `state_track_tests.rs` (with `state_track_ledger_tests.rs` and
   `state_track_overlay_tests.rs`) drives a store and a register through 120 random writes per seed
   and asserts after every record that the file amended by the journal loads exactly what the whole
@@ -10451,7 +10494,9 @@ end of the launch, never at quit; A8 dev builds verify every resume; A9 the perf
   - The attach-time defines must not depend on load timing (2026-12-15, branch `checkpoint-key-1215`):
     the push before an attach (`pushAllDefines` → `readDefine(op, true)`) carries no late-loading
     data (`buffTrust`'s `clientDurations`, `durationsForPush`); the full set goes when the fold
-    begins (`engineClientHost.ts foldingBegan`) and on the table's load, and the engine applies it at
+    begins (`engineClientHost.ts foldingBegan`), at once when no attach follows (a reconnect, a rebuild
+    of the same log: `attachedTo` is already the target; if the engine then turns out to be on another log,
+    `attachTurn.ts sendAgain` pushes the attach-time set again before its attach), and on the table's load, and the engine applies it at
     the landing. Anything else loaded late that a define reads belongs in the same rule, or two
     launches with nothing changed key differently. The key hashes each family apart (file format
     2), and a "setting changed" refusal names the families on stderr.
@@ -11329,6 +11374,8 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   and slot alone called the owner's unlock tokens, keys, potions and bags useless).
 - An item page's `|relatedquests` says nothing about which side of the quest the item is on, and files zones there too:
   `questSides` drops zones and reads a Plane of Sky test's reward as a reward. A quest that only hands it out is not a use.
+- A loose exaltation or ornament shares its item's page name, so its Keep/Junk mark is kept under `markName` (the suffix
+  back on) and it has no price (`priced`). Read a row's mark or price by `it.item` alone and the two share it again.
 - `Hoard <n>` is the `hoard` lane of `shared/carryAll.ts` since real exports showed it (base token, `Location` table). A row
   in a socket carries `socketOf`; the Inventory tab gives those a place of their own.
 - Price (2026-12-17, branch `inventory-price-1217`): the rule is `shared/itemPrice.ts itemPrice` (typed, else the higher
@@ -11543,7 +11590,8 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   Inventory tab shows it as a card (`PendingExports.tsx`) and files it only on File. This closes the first build's KNOWN
   GAP (an export after a silent swap filed at once under the old loadout): the class-combo module is no longer read here.
 - A loadout is the player's: `id` + `name`, with the classes and race of the `/who` behind its last filed export shown beside
-  it. Two loadouts with the same classes stay two. Rename, Forget and Add (a name with no export yet) in the Loadouts list.
+  it. Two loadouts with the same classes stay two. Rename, Forget (asks first, 2026-12-26) and Add (a name with no export
+  yet) in the Loadouts list.
 - The card's pre-selection (`guessLoadout`): (a) the loadout whose snapshot matches the most worn slots, slot by slot, if at
   least `GEAR_MATCH_SHARE` (60%) and no tie; (b) the one loadout with the `/who` classes (and race when both are known);
   (c) "New loadout" named after the `/who` classes ("Loadout <n>" without one). A loadout whose snapshot is newer than the
@@ -11559,7 +11607,9 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
 - Store: settings key `loadoutGear` by `characterId`, additive (the `buffCastOn` precedent); push `loadoutGear:changed` to
   the main window. A stored loadout from the first build (classes + snapshot, no id) reads as one named by its classes.
 - Tags match on `gearItemKey` (name with its ` +N`, ` +0` dropped, `*` off; since round 3 an exaltation or ornament keeps its suffix, below).
-- TRAP: the startup read in `attachCharacter` runs BEFORE `onCharacter` (session.ts `storeThenSignal`), so it does not push
+- TRAP: the startup reads in `attachCharacter` run BEFORE `onCharacter` (session.ts `storeThenSignal`), so none of them pushes
+  (2026-12-26: `onProgress` did, and the last character's Sky turn-ins, still held by the window, were saved into the new
+  character). `tailCharacter`'s `tell` sends `onInventoryReload` and one `onProgress` after the signal. This read also skips
   `loadoutGear:changed` (`noteInventoryGear(.., announce)` false there); the window asks again on `onCharacter`. Watch reads
   and the manual Reload push.
 - `seen` (the newest export time ever kept) makes Forget and Dismiss stick: the same export file is read again at every
@@ -11695,3 +11745,15 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
 - Playwright loses a page whose process died, even after its reload: ask it through main (`executeJavaScript`).
 - Known and left: a card sent in the instant between `did-finish-load` and `did-stop-loading` waits for a load that
   never comes (`isLoading()` is still true then); toast and banner share the pattern. Never seen.
+
+## Loot to the wiki after a time zone change (branch `fix-outward-1226`, 2026-12-26; requirements/drop-db-submit.md)
+
+- The engine turns the log's wall clock into `ts` through the PC's zone, and every report ID hashes `ts`. Anything that
+  feeds rows to `dropObs/events.ts` must pass `logZone.ts` first, or a zone change sends the history again.
+- Archived segments hold `ts` in the zone they were captured in, not today's: `Segment.stampZone` says which, set by
+  every capture and every refresh (`secondEngine.ts`). Both are refused when the engine does not answer for the zone: ''
+  leaves the segment's loot unsent, and after a refresh the old zone may no longer be the stamps'.
+  A segment without the field is read as the zone of the booked IDs, because its rows were sent under those stamps. No
+  other tab corrects for this yet.
+- `history.ts archivedRowsOf` is keyed by the merged state object: copy that object before asking and the archive's
+  rows are taken for live ones.

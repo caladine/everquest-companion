@@ -24,11 +24,13 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 use eqlog::event::Ev;
 use eqlog::parse::Parser;
 use eqlog::scan::scan_bytes;
-use eqlog::tail::{FileTail, ReopenReason, TailStart, TAIL_READ_SLICE_BYTES};
+use eqlog::tail::{FileTail, PollStats, ReopenReason, TailStart, TAIL_READ_SLICE_BYTES};
+use eqlog::tail_resync::{REWRITE_LIMIT, SHRINK_LIMIT, SHRINK_SETTLE};
 use eqlog::timestamp::Clock;
 
 fn repo_root() -> PathBuf {
@@ -622,6 +624,17 @@ fn eof_start_reads_only_what_the_game_writes_next() {
     assert!(lines[0].ends_with("after the tail."));
 }
 
+/// Poll a shrunken file twice, the settle time apart: the first poll holds the tail's place and
+/// emits nothing, and the second decides (truncation rule 2).
+fn poll_settled(tail: &mut FileTail, mut emit: impl FnMut(&str)) -> PollStats {
+    let now = Instant::now();
+    let held = tail
+        .poll_at(now, |l| panic!("emitted before the file settled: {l}"))
+        .unwrap();
+    assert!(held.unsettled && !held.restarted, "{held:?}");
+    tail.poll_at(now + SHRINK_SETTLE, &mut emit).unwrap()
+}
+
 /// Truncation, characterized in `tail.rs`'s header and reproduced here rule by rule.
 #[test]
 fn a_truncated_file_restarts_at_zero_and_the_half_written_line_is_dropped() {
@@ -642,7 +655,7 @@ fn a_truncated_file_restarts_at_zero_and_the_half_written_line_is_dropped() {
     let new_bytes: &[u8] = b"[Wed Aug 19 17:00:00 2026] after the rotation.\n";
     File::create(&path).expect("truncate in place");
     append(&path, new_bytes);
-    let stats = tail.poll(|l| lines.push(l.to_string())).unwrap();
+    let stats = poll_settled(&mut tail, |l| lines.push(l.to_string()));
     assert!(stats.restarted);
     assert_eq!(stats.reopened, Some(ReopenReason::Shrunk));
     assert_eq!(lines.len(), 3);
@@ -670,7 +683,7 @@ fn a_truncation_re_emits_the_lines_that_survived_it_and_says_so() {
 
     File::create(&path).expect("truncate in place");
     append(&path, b"[Wed Aug 19 16:00:00 2026] one.\n");
-    tail.poll(|l| lines.push(l.to_string())).unwrap();
+    poll_settled(&mut tail, |l| lines.push(l.to_string()));
     assert_eq!(
         lines.len(),
         3,
@@ -723,7 +736,7 @@ fn a_rotated_log_is_read_from_the_new_files_first_byte() {
     assert!(tail.poll(|_| {}).unwrap().missing);
 
     append(&path, b"[Wed Aug 19 17:00:00 2026] the new log.\n");
-    let stats = tail.poll(|l| lines.push(l.to_string())).unwrap();
+    let stats = poll_settled(&mut tail, |l| lines.push(l.to_string()));
     assert!(stats.restarted);
     assert_eq!(stats.reopened, Some(ReopenReason::Shrunk));
     assert_eq!(lines.len(), 5);
@@ -788,8 +801,6 @@ fn a_read_slice_is_bounded_and_a_burst_takes_the_slices_it_should() {
 /// involves real time, and it asserts on lines rather than on timing.
 #[test]
 fn the_follow_loop_picks_up_appends_until_it_is_stopped() {
-    use std::time::Duration;
-
     let scratch = Scratch::new("follow");
     let path = scratch.log();
     append(&path, b"[Wed Aug 19 16:00:00 2026] before.\n");
@@ -894,4 +905,217 @@ fn a_log_trimmed_to_its_newest_lines_emits_none_of_them_again() {
             std::fs::metadata(&path).unwrap().len()
         );
     }
+}
+
+/// A log of numbered lines, longer than the tail remembers, and the tail that has read it all.
+fn a_read_log(tag: &str) -> (Scratch, Vec<String>, FileTail) {
+    let scratch = Scratch::new(tag);
+    let lines: Vec<String> = (0..400)
+        .map(|i| format!("[Wed Aug 19 16:00:00 2026] You have slain rat {i}!\n"))
+        .collect();
+    append(&scratch.log(), lines.concat().as_bytes());
+    let mut tail = FileTail::open(scratch.log(), TailStart::FromStart);
+    let mut read = 0;
+    tail.poll(|_| read += 1).unwrap();
+    assert_eq!(read, lines.len());
+    (scratch, lines, tail)
+}
+
+const POLL: Duration = Duration::from_millis(40);
+
+/// Findings of 2026-12-26: a poll that landed while the trimmer was still writing found no match,
+/// restarted at zero, and every kept line was emitted again.
+#[test]
+fn a_poll_that_lands_mid_rewrite_waits_for_the_rest_of_it() {
+    let (scratch, lines, mut tail) = a_read_log("mid-rewrite");
+    let path = scratch.log();
+    let at = tail.read_offset();
+    let mut now = Instant::now();
+    let hold = |tail: &mut FileTail, now: Instant| {
+        let stats = tail
+            .poll_at(now, |l| panic!("emitted mid-rewrite: {l}"))
+            .unwrap();
+        assert!(stats.unsettled, "{stats:?}");
+        assert_eq!(tail.read_offset(), at, "the cursor holds");
+    };
+
+    // Emptied, then written back in pieces that never pause for the settle time, though together
+    // they take longer than it.
+    File::create(&path).expect("truncate in place");
+    hold(&mut tail, now);
+    hold(&mut tail, now + POLL);
+    for piece in lines[200..390].chunks(38) {
+        append(&path, piece.concat().as_bytes());
+        now += SHRINK_SETTLE - POLL;
+        hold(&mut tail, now);
+    }
+
+    // The newest lines land, and the game writes on.
+    append(&path, lines[390..].concat().as_bytes());
+    append(&path, b"[Wed Aug 19 16:00:09 2026] after the trim.\n");
+    now += POLL;
+    hold(&mut tail, now);
+    let mut emitted = Vec::new();
+    let stats = tail
+        .poll_at(now + POLL, |l| emitted.push(l.to_string()))
+        .unwrap();
+    assert!(stats.resynced && !stats.restarted, "{stats:?}");
+    assert_eq!(emitted, ["[Wed Aug 19 16:00:09 2026] after the trim."]);
+    assert_eq!(
+        tail.checkpoint_offset(),
+        std::fs::metadata(&path).unwrap().len()
+    );
+}
+
+/// A new log mid-fight never goes still. It is held no longer than the limit, and read from its
+/// first byte even though it has outgrown the old cursor by then.
+#[test]
+fn a_new_log_that_never_goes_still_is_read_whole_after_the_limit() {
+    let (scratch, lines, mut tail) = a_read_log("busy-new-log");
+    let path = scratch.log();
+    let old_len = tail.read_offset();
+    let began = Instant::now();
+    let mut now = began;
+    let mut written = 0;
+    let mut emitted = Vec::new();
+    File::create(&path).expect("truncate in place");
+    loop {
+        let burst: String = (0..20)
+            .map(|i| format!("[Wed Aug 19 17:00:00 2026] new line {}.\n", written + i))
+            .collect();
+        append(&path, burst.as_bytes());
+        written += 20;
+        let stats = tail.poll_at(now, |l| emitted.push(l.to_string())).unwrap();
+        if stats.restarted {
+            break;
+        }
+        assert!(stats.unsettled && emitted.is_empty(), "{stats:?}");
+        now += Duration::from_millis(400);
+    }
+    assert_eq!(now - began, SHRINK_LIMIT);
+    assert!(tail.read_offset() > old_len && written > lines.len());
+    assert_eq!(emitted.len(), written);
+    assert!(emitted[0].ends_with("new line 0."));
+}
+
+/// A rewrite slower than the limit is still a rewrite: its first line is older than the last one read,
+/// so the limit does not make it a new log. The game writing on right behind it leaves no still poll,
+/// and the place is found all the same, the next time the limit runs out.
+#[test]
+fn a_rewrite_slower_than_the_limit_emits_nothing_again() {
+    let (scratch, _, _) = a_read_log("slow-rewrite");
+    let path = scratch.log();
+    let lines: Vec<String> = (0..400)
+        .map(|i| {
+            format!(
+                "[Wed Aug 19 16:{:02}:{:02} 2026] You have slain rat {i}!\n",
+                i / 60,
+                i % 60
+            )
+        })
+        .collect();
+    std::fs::write(&path, lines.concat()).unwrap();
+    let mut tail = FileTail::open(&path, TailStart::Eof);
+    let at = tail.read_offset();
+    let began = Instant::now();
+    let mut now = began;
+
+    File::create(&path).expect("truncate in place");
+    // A piece that ends inside the first line: nothing to tell its age by, so nothing is decided.
+    append(&path, &lines[100].as_bytes()[..10]);
+    let mut rest = lines[100].as_bytes()[10..].to_vec();
+    rest.extend_from_slice(lines[101..].concat().as_bytes());
+    for piece in rest.chunks(rest.len() / 40) {
+        let stats = tail
+            .poll_at(now, |l| panic!("emitted mid-rewrite: {l}"))
+            .unwrap();
+        assert!(stats.unsettled, "{stats:?}");
+        assert_eq!(tail.read_offset(), at, "the cursor holds");
+        append(&path, piece);
+        now += SHRINK_SETTLE - POLL;
+    }
+    assert!(now - began > SHRINK_LIMIT * 3);
+
+    let mut written = Vec::new();
+    let mut emitted = Vec::new();
+    let done = now;
+    loop {
+        let line = format!("[Wed Aug 19 17:00:00 2026] after {}.", written.len());
+        append(&path, format!("{line}\n").as_bytes());
+        written.push(line);
+        let stats = tail.poll_at(now, |l| emitted.push(l.to_string())).unwrap();
+        assert!(!stats.restarted, "{stats:?}");
+        if stats.resynced {
+            break;
+        }
+        now += Duration::from_millis(400);
+        assert!(now - done <= SHRINK_LIMIT, "never found its place");
+    }
+    assert_eq!(emitted, written);
+}
+
+/// An older copy of the log put back in its place opens with old lines and never holds the last bytes
+/// read. With the game writing on into it no poll is still, so only the longest limit ends the wait.
+#[test]
+fn an_older_copy_the_game_keeps_writing_into_is_read_after_the_longest_limit() {
+    let (scratch, lines, mut tail) = a_read_log("older-copy");
+    let path = scratch.log();
+    let older = lines[..lines.len() / 2]
+        .concat()
+        .replace("16:00:00", "15:00:00");
+    std::fs::write(&path, &older).expect("an older copy put back");
+    let began = Instant::now();
+    let mut now = began;
+    let mut written = 0;
+    let mut emitted = Vec::new();
+    loop {
+        append(
+            &path,
+            format!("[Wed Aug 19 17:00:00 2026] after {written}.\n").as_bytes(),
+        );
+        written += 1;
+        let stats = tail.poll_at(now, |l| emitted.push(l.to_string())).unwrap();
+        if stats.restarted {
+            break;
+        }
+        assert!(stats.unsettled && emitted.is_empty(), "{stats:?}");
+        now += Duration::from_millis(400);
+        assert!(now - began <= REWRITE_LIMIT, "held past the longest limit");
+    }
+    assert_eq!(now - began, REWRITE_LIMIT);
+    assert_eq!(emitted.len(), lines.len() / 2 + written);
+}
+
+/// An open that fails says nothing about what is in the file: the poll reports the error, changes
+/// nothing, and the next one that can open it finds the place.
+#[cfg(windows)]
+#[test]
+fn a_shrunken_log_that_cannot_be_opened_is_tried_again_with_nothing_changed() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let (scratch, lines, _) = a_read_log("held");
+    let path = scratch.log();
+    // Handed off from the scan and quiet since: it holds no handle, which would keep the trimmer
+    // from having the file to itself.
+    let mut tail = FileTail::open(&path, TailStart::Eof);
+    let at = tail.read_offset();
+    std::fs::write(&path, lines[200..].concat()).expect("trim in place");
+
+    // The trimmer still holds the file and shares it with nobody.
+    let held = OpenOptions::new()
+        .write(true)
+        .share_mode(0)
+        .open(&path)
+        .expect("held");
+    let now = Instant::now();
+    for after in [Duration::ZERO, SHRINK_SETTLE, SHRINK_LIMIT] {
+        tail.poll_at(now + after, |l| panic!("emitted while held: {l}"))
+            .expect_err("the open fails");
+        assert_eq!(tail.read_offset(), at, "the cursor holds");
+    }
+    drop(held);
+
+    let stats = tail
+        .poll_at(now + SHRINK_LIMIT + POLL, |l| panic!("emitted again: {l}"))
+        .unwrap();
+    assert!(stats.resynced && !stats.restarted, "{stats:?}");
 }

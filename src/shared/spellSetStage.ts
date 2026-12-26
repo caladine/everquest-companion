@@ -87,13 +87,16 @@ export function stageUndoAll(st: StagedSets): StagedSets {
 
 /**
  * A new read of the file met the staged state. The same bytes keep everything. Other bytes with
- * nothing staged start over from them; with changes staged, the changes stay and the read is held
- * as `newer` (the send is then refused as changed since read: the existing guard, never a merge).
+ * nothing staged start over from them. With changes staged and the file's sets as they were (macros
+ * and hotbars live in the same file), the read becomes the base and the changes stay. With other
+ * sets, the changes stay and the read is held as `newer` (the send is then refused as changed since
+ * read: the existing guard, never a merge).
  */
 export function stageRebase(st: StagedSets | undefined, file: SpellSetFile): StagedSets {
   if (st?.base.file !== file.file) return stageOf(file)
   if ((st.base.stamp ?? '') === (file.stamp ?? '')) return st.newer === undefined ? st : { ...st, newer: undefined }
   if (stagedChanges(st).length === 0) return stageOf(file)
+  if (sameSets(draftsOf(file.sets), draftsOf(st.base.sets))) return { ...st, base: file, newer: undefined }
   return st.newer?.stamp === file.stamp ? st : { ...st, newer: file }
 }
 

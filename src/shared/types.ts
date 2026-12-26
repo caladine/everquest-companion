@@ -35,8 +35,8 @@ export type { LootDisposition, ItemStatBlock }
  * The spawnable overlay window KINDS (Task #54 — overlay v2; 'events' added in Task #59):
  *   - 'fight'   : the CURRENT-fight meter + a FIGHT selector (recent encounters).
  *   - 'overall' : the ZONE meter + a ZONE-session selector.
- *   - 'events'  : the EVENT LOG — a live reverse-chronological feed of alerts firing,
- *                 notable loot, and quest completions (see FeedEvent below).
+ *   - 'events'  : the EVENT LOG — a live reverse-chronological feed of notable loot,
+ *                 considers, quest items and spell offers (see FeedEvent below).
  *   - 'heal-fight' / 'heal-overall' (Task #59): the HEALING pair — the same two selection
  *                 semantics as the damage pair ('heal-fight' = current encounter, 'heal-overall'
  *                 = zone session), rendering `SegmentView.healing` instead of the damage bars.
@@ -1026,15 +1026,14 @@ export type ItemTiersSnap = Record<string, ItemTierRow>
 // ----- Event feed / event-log overlay (Task #59) -----
 //
 // A capped, LIVE-ONLY stream of "things worth noticing" — what the 'events' overlay renders in
-// reverse-chronological order. The feed module (main/modules/eventFeed.ts) is the single source
-// of truth; it is fed from three places, all of them already-existing detectors:
-//   'alert' — the alerts module fired (main-side event/raw triggers) or the renderer routed an
-//             'app'-signal fire through alerts:appFired.
+// reverse-chronological order. The engine's feed (event_feed.rs) is the single source of truth.
+//   'alert' — an alert fired. NOTHING MAKES ONE NOW: the engine's feed has no row for a firing, and
+//             main has no ring of its own (dataServer/alertsAudio.ts, ipc/alerts.ts).
 //   'loot'  — a LIVE loot line whose item resolved (itemLookup, cache-first) to a NOTABLE
 //             record (lore / quest / used by a quest). Same predicate as the loot tab's
 //             "notable pickups" strip (shared/itemKnowledge.ts).
 //   'quest' — a Sky quest completed live (the renderer's useProgress turn-in detector, reported
-//             over `feed:report`).
+//             over `feed:report`). Dropped by main until the engine can take it (ipc/alerts.ts).
 //
 // HONESTY (world-model law 1): every field here is either observed or scraped. `reward` exists
 // only when the quest dataset actually names a reward item — an unknown reward shows NO item

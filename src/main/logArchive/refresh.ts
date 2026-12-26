@@ -13,7 +13,7 @@
 // parser fix reaches the fight list too, and a segment captured before either step gains it on its
 // first refresh. A refold that could not read one keeps the old field.
 //
-// ONLY THE TOTALS CHANGE. The log's identity, the archive and the state are kept, and so is the
+// ONLY THE TOTALS CHANGE, and the time zone their stamps were read in. The log's identity, the archive and the state are kept, and so is the
 // path the character module names (the refold read a staged copy). A refold that lacks a module
 // the segment held is refused, so a refresh can never lose a module. The one other field that can
 // move is where the archive is: a path gone stale is replaced by where the file is now
@@ -87,13 +87,16 @@ function writeChecked(dir: string, next: Segment): boolean {
 /** The segment with the refold's totals, fights and respawn history; a part the refold could not
  *  read stays as it was. */
 function refreshed(old: Segment, fold: RefoldOk['fold'], producedBy: Segment['producedBy']): Segment {
-  const { fights, respawnHistory } = fold
+  const { fights, respawnHistory, stampZone } = fold
   return {
     ...old,
     producedBy,
     extrasTriedEpoch: producedBy.rereadEpoch ?? 0,
     learnedTriedEpoch: producedBy.rereadEpoch ?? 0,
     modules: keepIdentity(old.modules, fold.modules),
+    // The refold read the stamps in today's zone, not the capture's. One that could not ask for the zone
+    // is refused (secondEngine.ts `foldZone`): neither the old zone nor none would be right for the new stamps.
+    ...(stampZone === undefined ? {} : { stampZone }),
     ...(fights === undefined || fights === null ? {} : { fights }),
     ...(respawnHistory === undefined || respawnHistory === null ? {} : { respawnHistory })
   }

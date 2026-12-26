@@ -2,14 +2,16 @@
 // per-storage snapshots, the archive folder and the log. The caller passes the character, so this module never
 // imports the session (session.ts calls `storagesBeforeRead`).
 
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { findOutputFile } from '../outputs'
-import { characterId, eqLogsDir } from '../log/config'
+import { characterId, eqLogsDir, withAliases } from '../log/config'
+import { parseLogName } from '../log/characterLogs'
 import { readProgress } from '../store'
 import { logInfo } from '../errorLog'
 import { HELD_STORAGE_LABEL, type StorageSnapshots } from '../../shared/outputs/storageSnapshots'
 import type { CharacterRef } from '../../shared/types'
-import { KEPT_EXPORT_KINDS, keepArchiveExports, withArchivedStorages } from './exportKeep'
+import { KEPT_EXPORT_KINDS, keepArchiveExports, keptStoragesPath, withArchivedStorages } from './exportKeep'
 
 /** On archiving: keep the character's exports and per-storage counts beside segment `id`, only when the character
  *  still in play is the one archived (`expected`, its character id). Never throws. */
@@ -23,6 +25,17 @@ export function keepExportsBeside(dir: string, id: string, c: CharacterRef | nul
     logInfo(`[everquest-companion] log archive: kept the exports of ${id} (${what}; storages: ${r.storages.join(', ') || 'none'})`)
   } catch (err) {
     logInfo(`[everquest-companion] log archive: the exports of ${id} were not all kept: ${(err as Error).message}`)
+  }
+}
+
+/** The launch finished an archive the last run was closed in the middle of: its exports, for the character its log
+ *  names (none is in play yet). Nothing when that run had kept them. Never throws. */
+export function keepExportsOfRecovered(dir: string, id: string, logPath: string, expected: string): void {
+  try {
+    const ref = parseLogName(logPath)
+    if (ref !== null && !existsSync(keptStoragesPath(dir, id))) keepExportsBeside(dir, id, withAliases(ref), expected)
+  } catch (err) {
+    logInfo(`[everquest-companion] log archive: the exports of ${id} were not kept: ${(err as Error).message}`)
   }
 }
 

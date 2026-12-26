@@ -125,13 +125,33 @@ function broadcastOverlayBgAlphas(): void {
 /**
  * Tell every window the transparency as stored now: the shared preference to every overlay and Preferences,
  * the per-kind map to Preferences, and each overlay its own config. What `overlay:setBgAlpha` sends after its
- * write, and what a settings import sends after it wrote overlay transparency behind every window's back
- * (ipc/share.ts; 2026-12-13 app review: the open overlays kept their old alpha until reopened).
+ * write.
  */
-export function announceOverlayBgAlpha(prefs: OverlayBgAlphaPrefs = getOverlayBgAlpha()): void {
+function announceOverlayBgAlpha(prefs: OverlayBgAlphaPrefs): void {
   broadcastOverlayBgAlpha(prefs)
   broadcastOverlayBgAlphas()
   echoOverlayConfigs()
+}
+
+/**
+ * Tell every window both settings as stored now: what the one `Independent per overlay` switch sends after its
+ * write, and what a settings import sends after it wrote overlay settings behind every window's back
+ * (ipc/share.ts; 2026-12-13 app review: the open overlays kept their old alpha until reopened).
+ */
+export function announceOverlayLook(): { text: OverlayTextSizePrefs; bg: OverlayBgAlphaPrefs } {
+  const text = getOverlayTextSize()
+  const bg = getOverlayBgAlpha()
+  // The same five sends both setters make, once each rather than twice: the two prefs, the two
+  // per-kind maps the seed just wrote, and every window's own config (a change no window made).
+  broadcastOverlayTextSize(text)
+  broadcastOverlayBgAlpha(bg)
+  broadcastOverlayTextScales()
+  broadcastOverlayBgAlphas()
+  echoOverlayConfigs()
+  // …and the strips are re-placed at the size they now draw at (JOS-406), last, on the store the
+  // write left behind.
+  refitStripsForTextScale()
+  return { text, bg }
 }
 
 /**
@@ -418,19 +438,7 @@ export function registerWindowIpc(): void {
   // would hear about the size flip and re-resolve against a transparency flag that had not moved.
   ipcMain.handle(IPC.overlayIndependentSet, (_e, on: unknown) => {
     applyOverlayIndependent(on === true)
-    const text = getOverlayTextSize()
-    const bg = getOverlayBgAlpha()
-    // The same five sends both setters make, once each rather than twice: the two prefs, the two
-    // per-kind maps the seed just wrote, and every window's own config (a change no window made).
-    broadcastOverlayTextSize(text)
-    broadcastOverlayBgAlpha(bg)
-    broadcastOverlayTextScales()
-    broadcastOverlayBgAlphas()
-    echoOverlayConfigs()
-    // …and the strips are re-placed at the size they now draw at (JOS-406), last, on the store this
-    // write leaves behind.
-    refitStripsForTextScale()
-    return { text, bg }
+    return announceOverlayLook()
   })
 
   // ---- what the X does (JOS-139) ----

@@ -112,13 +112,17 @@ export function hasWish(list: WishList, itemKey: string): boolean {
 
 /**
  * Add one wish. ALREADY THERE ⇒ UNCHANGED, and the same object identity comes back, so a React
- * memo downstream does not re-run over a write that changed nothing.
+ * memo downstream does not re-run over a write that changed nothing. One exception: a wish cleared
+ * from the done strip is drawn nowhere, so adding it again takes its dismissal back.
  *
  * The first line wins rather than the last: someone who adds "Blade of Light" as a gear wish and
  * then meets it again as a donor row has not changed their mind about anything, and silently
  * rewriting the earlier line's `addedAt` and `source` would lose the only two facts it carried.
  */
 export function addWish(list: WishList, entry: WishEntry): WishList {
+  if (list.clearedDone.includes(entry.itemKey) && hasWish(list, entry.itemKey)) {
+    return { ...list, clearedDone: list.clearedDone.filter((k) => k !== entry.itemKey) }
+  }
   if (hasWish(list, entry.itemKey) || list.entries.length >= MAX_WISHES) return list
   return { ...list, entries: [...list.entries, entry] }
 }

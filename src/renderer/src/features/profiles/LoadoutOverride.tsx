@@ -135,7 +135,7 @@ export default function LoadoutOverride({ current }: { current: ComboInterval | 
         >
           Set classes
         </Button>
-        {current.userLocked && (
+        {(current.userLocked || current.userOverruled === true) && (
           <Button
             size="small"
             color="inherit"

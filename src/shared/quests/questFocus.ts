@@ -27,8 +27,8 @@
 // secondary text under the status, never a step of its own.
 
 import type { QuestGraphNode } from './questGraphTypes'
-import { questEnoughFor, questHeldNeed, questNeedLeft, questRuns } from './questHeld'
-import { questBringSplit, questYieldHave, type QuestBringRow } from './questGraphView'
+import { questEnoughFor, questHeldNeed, questKidAsks, questRuns } from './questHeld'
+import { questBringSplit, questYieldHave, questYieldNeed, type QuestBringRow } from './questGraphView'
 import { questItemShownName } from './questItemCard'
 import { itemStepSource } from './questItemFallback'
 import { questStepPlace } from './questZone'
@@ -38,11 +38,12 @@ import { factionWords, gateNeedState, graphNeeds, needState, QUEST_NO_FACTION_NA
 import { QUEST_FACTION_NOTE, questConLine, questConWord, questGateNpcs, questGateSure, questGateYou, questOldConLine, questPointsWords } from './questFactionCon'
 import { standingFor } from './questPageView'
 import { questKidLack, questSpawnFirstLine, questSpawnLacks } from './questReady'
+import { feedsHandIn, questOtherWayKeys } from './questState'
 import { questSpawnsLine } from './questSpawn'
 import { questLineRole } from './questStepRole'
 import { questNpcQualifier } from './questNpcQualifier'
 import { questInHand, questInputDone, questStepGives } from './questTakes'
-import { questAwayTag, questAwayWords, questFetchWords, type QuestAway } from './questAway'
+import { questAwayTag, questAwayWords, questFetchWords, questKidAway, type QuestAway } from './questAway'
 import { shortTitle } from './questText'
 import type { QuestDetailIndex, QuestItemIndex, QuestNpcIndex, QuestStepKind } from './types'
 
@@ -165,7 +166,7 @@ function sourceOf(k: QuestGraphNode, ctx: QuestFocusCtx): string | undefined {
  *  before an export). */
 function tallyOf(k: QuestGraphNode, item: string | undefined = k.item): string {
   const have = questYieldHave(k, item)
-  const need = item === k.item ? questHeldNeed(k) : questNeedLeft(k)
+  const need = questYieldNeed(k, item)
   return questNodeFinished(k.state) && have < need ? 'done' : `${String(Math.min(have, need))} of ${String(need)}`
 }
 
@@ -175,26 +176,29 @@ const enoughTally = (k: QuestGraphNode, item: string | undefined, asks: number):
 
 const isDone = (k: QuestGraphNode, item: string | undefined, enough: string | undefined): boolean => enough !== undefined || questInputDone(k, item)
 
+type StepCtx = QuestFocusCtx & { step?: Pick<QuestGraphNode, 'storedKids'> }
+
 /** One input of a step: a coin (no count: the app cannot see coin), an item (have / need, from), else its
  *  line. `item` is the item the row stands for: one kill dropping Miragul's Robe and Head is two inputs. */
-function inputOf([k, count, item]: QuestBringRow, ctx: QuestFocusCtx, asks: number): QuestFocusInput {
+function inputOf([k, count, item]: QuestBringRow, ctx: StepCtx, asks: number): QuestFocusInput {
   const enough = enoughTally(k, item, asks)
   const done = isDone(k, item, enough)
   if (k.kind === 'coin') return { name: k.coin ?? k.lines[1], done, ...(done ? { tally: 'ticked' } : {}) }
   const from = done ? undefined : sourceOf(k, ctx)
   if (item === undefined) return { name: k.quest === undefined ? k.lines[1] : questSourceName(k.quest, undefined, ctx.questName?.(k.quest)), done, ...(from === undefined ? {} : { from }) }
   const name = shownItem(ctx.items, item) + (count > 1 ? ` ×${String(count)}` : '')
-  return { name, item, ...(count > 1 ? { count } : {}), tally: enough ?? tallyOf(k, item), done, ...(from === undefined ? {} : { from }), ...awayOf(k, done, item) }
+  return { name, item, ...(count > 1 ? { count } : {}), tally: enough ?? tallyOf(k, item), done, ...(from === undefined ? {} : { from }), ...awayOf(k, done, item, ctx.step) }
 }
 
 /** The input's place when it is held but not on you (questAway.ts); nothing otherwise. */
-function awayOf(k: Pick<QuestGraphNode, 'away' | 'item'>, done: boolean, item: string | undefined = k.item): Pick<QuestFocusInput, 'away'> {
-  return done && k.away !== undefined && item?.toLowerCase() === k.item?.toLowerCase() ? { away: k.away } : {}
+function awayOf(k: Pick<QuestGraphNode, 'key' | 'away' | 'item'>, done: boolean, item: string | undefined = k.item, step: Pick<QuestGraphNode, 'storedKids'> = {}): Pick<QuestFocusInput, 'away'> {
+  const away = questKidAway(step, k)
+  return done && away !== undefined && item?.toLowerCase() === k.item?.toLowerCase() ? { away } : {}
 }
 
 /** Rows naming ONE item by two of the page's names (shown by the same real name: `A Froglok Head` and `Froglok
  *  Head`) as one input: "Froglok Head ×2", their have / need summed, each "from" said once (owner, 2026-12-05). */
-function mergedInput(rows: readonly QuestBringRow[], ctx: QuestFocusCtx, runs: number): QuestFocusInput {
+function mergedInput(rows: readonly QuestBringRow[], ctx: StepCtx, runs: number): QuestFocusInput {
   const [, , item0] = rows[0]
   if (rows.length === 1 || item0 === undefined) return inputOf(rows[0], ctx, rows[0][1] * runs)
   const count = Math.max(1, rows.reduce((t, [, c]) => t + c, 0))
@@ -205,8 +209,8 @@ function mergedInput(rows: readonly QuestBringRow[], ctx: QuestFocusCtx, runs: n
   const covered = rows.reduce((t, [k, c, item]) => t + (questInputDone(k, item) ? Math.max(1, c) : 0), 0)
   const done = shared ? covered >= count : rows.every(([k, , item]) => questInputDone(k, item))
   const from = [...new Set(done ? [] : rows.flatMap(([k, , item]) => (questInputDone(k, item) ? [] : (sourceOf(k, ctx) ?? []))))].join('; ')
-  const away = rows.find(([k, , item]) => awayOf(k, done, item).away !== undefined)
-  return { name: shownItem(ctx.items, item0) + (count > 1 ? ` ×${String(count)}` : ''), item: item0, count, tally: `${String(have)} of ${String(need)}`, done, ...(from === '' ? {} : { from }), ...(away === undefined ? {} : awayOf(away[0], done, away[2])) }
+  const away = rows.find(([k, , item]) => awayOf(k, done, item, ctx.step).away !== undefined)
+  return { name: shownItem(ctx.items, item0) + (count > 1 ? ` ×${String(count)}` : ''), item: item0, count, tally: `${String(have)} of ${String(need)}`, done, ...(from === '' ? {} : { from }), ...(away === undefined ? {} : awayOf(away[0], done, away[2], ctx.step)) }
 }
 
 /** What a step hands over (or a combine uses): its coin and `gives`; a combine with no `gives`, its item kids. */
@@ -219,7 +223,7 @@ function handInputs(n: QuestGraphNode, ctx: QuestFocusCtx): QuestFocusInput[] {
     const key = item === undefined || k.kind === 'coin' ? `#${String(i)}` : shownItem(ctx.items, item).toLowerCase()
     groups.set(key, [...(groups.get(key) ?? []), row])
   })
-  return [...groups.values()].map((rows) => mergedInput(rows, ctx, questRuns(n)))
+  return [...groups.values()].map((rows) => mergedInput(rows, { ...ctx, step: n }, questRuns(n)))
 }
 
 /** Each output's "have of need" on an open step yielding several items (all of them its outputs). */
@@ -412,18 +416,27 @@ function ownStatus(n: QuestGraphNode, ctx: QuestFocusCtx): QuestFocusStatus | un
   return n.kind === 'gate' ? gateStatus(n, ctx) : undefined
 }
 
+/** The kids whose lack is the step's: never one held in enough copies for this step, another way to an item a sibling
+ *  gives (questStepLacks's rule), a spawn step, said once as "Spawn first", or an optional step nothing here is handed in
+ *  from (questState.ts's own rule for Ready). */
+function countedKids(n: QuestGraphNode, ctx: QuestFocusCtx): QuestGraphNode[] {
+  const aside = new Set([...(n.spawnedBy ?? []), ...questOtherWayKeys(n, (key) => ctx.byKey.get(key))])
+  return n.kids.flatMap((key, i) => {
+    const kid = ctx.byKey.get(key)
+    if (kid === undefined || aside.has(key) || questEnoughFor(kid, questKidAsks(n, i))) return []
+    return kid.optional === true && n.optional !== true && !feedsHandIn(kid, n) ? [] : [kid]
+  })
+}
+
 /** The one status line under the focus block. */
 export function questFocusStatus(n: QuestGraphNode, ctx: QuestFocusCtx): QuestFocusStatus {
   const own = ownStatus(n, ctx)
   if (own !== undefined) return own
   const known: string[] = []
   const unknown: string[] = []
-  const spawners = new Set(n.spawnedBy ?? [])
-  for (const key of n.kids) {
-    const kid = ctx.byKey.get(key)
-    // a spawn step among the kids is said once, as "Spawn first" (below)
-    const lack = kid === undefined || spawners.has(key) ? null : questKidLack(kid, ctx.standings)
-    if (kid === undefined || lack === null) continue
+  for (const kid of countedKids(n, ctx)) {
+    const lack = questKidLack(kid, ctx.standings)
+    if (lack === null) continue
     // a standing first: it is the one thing no amount of farming today fixes
     const words = lack.unknown === true ? unknownWords(kid, lack.label, ctx) : lackWords(kid, ctx, lack.label)
     if (lack.unknown === true) unknown.push(words)
@@ -437,9 +450,12 @@ export function questFocusStatus(n: QuestGraphNode, ctx: QuestFocusCtx): QuestFo
  *  2026-12-08: "It's not in my hand it's in my bank"). Only for a ready step: anything missing still says so. */
 function fetchStatus(n: QuestGraphNode, ctx: QuestFocusCtx): QuestFocusStatus | undefined {
   if (n.state !== 'ready' || n.fetch === undefined) return undefined
-  const stored = n.kids.flatMap((k) => ctx.byKey.get(k) ?? []).filter((k) => k.away !== undefined && k.item !== undefined)
-  const all = stored.flatMap((k) => (k.away === undefined ? [] : [`${shownItem(ctx.items, k.item ?? '')}: ${questAwayWords(k.away)}`]))
-  const names = [...new Set(stored.filter((k) => k.away?.place === n.fetch).map((k) => shownItem(ctx.items, k.item ?? '')))]
+  const stored = n.kids.flatMap((k) => ctx.byKey.get(k) ?? []).flatMap((k) => {
+    const away = questKidAway(n, k)
+    return away === undefined || k.item === undefined ? [] : [{ away, name: shownItem(ctx.items, k.item) }]
+  })
+  const all = stored.map((k) => `${k.name}: ${questAwayWords(k.away)}`)
+  const names = [...new Set(stored.filter((k) => k.away.place === n.fetch).map((k) => k.name))]
   return { tone: 'fetch', text: `${questFetchWords(n.fetch)}${names.length === 0 ? '' : ': ' + names.join(', ')}`, all }
 }
 

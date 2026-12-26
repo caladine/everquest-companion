@@ -434,11 +434,13 @@ function foldingBegan(mine: number): void {
  * asks for: the app states what it knows, rather than reasoning about what the engine might be
  * remembering.
  */
-async function pushAllDefines(mine: number): Promise<void> {
+async function pushAllDefines(mine: number, attachFollows: boolean): Promise<void> {
   for (const op of DEFINE_OPS) {
     // The attach-time set: no late-loading data in it (`readDefine`'s `atAttach`), so two launches
-    // with nothing changed key the engine's fold checkpoint the same.
-    await pushDefine(mine, op, true)
+    // with nothing changed key the engine's fold checkpoint the same. With no attach to follow (a
+    // reconnect, a rebuild of the same log) no fold begins and nothing sends that data again, and the
+    // engine replaces its whole set with what it is told: it goes now.
+    await pushDefine(mine, op, attachFollows)
     if (gen !== mine) return
   }
 }
@@ -502,7 +504,7 @@ async function attachAndProbe(mine: number): Promise<void> {
     wanted: attachTarget,
     attach: (params) => l.client.request('session.attach', params),
     health: () => l.client.request('session.health', {}),
-    defines: () => pushAllDefines(mine),
+    defines: () => pushAllDefines(mine, l.attachedTo !== target),
     getAttached: () => l.attachedTo,
     setAttached: (logPath) => {
       l.attachedTo = logPath

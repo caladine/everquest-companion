@@ -41,6 +41,7 @@ import { createEngineClient, type EngineClient } from '../../../shared/dataServe
 import { createNdjsonTransport } from '../../../shared/dataServer/ndjson'
 import type { ClientMessage, EngineMessage } from '../../../shared/dataServer/protocol.generated'
 import { onStatusWords, retryAfter, retryPlan, type RetryPhase } from '../../../shared/dataServer/retryPlan'
+import { failOnClose } from '../../../shared/dataServer/watchClose'
 import { useLogReadReport } from './logReadReportHud'
 import { EngineClientProvider } from './useView'
 
@@ -118,7 +119,7 @@ export function EngineProvider({ children }: { children: ReactNode }): JSX.Eleme
         // Taken, not proven: the count stands (retryPlan.ts). Said before the attach, so a failure
         // during it is not written over.
         retry.current = retryAfter(retry.current, 'taken')
-        next.attach(createNdjsonTransport<ClientMessage, EngineMessage>(connection))
+        next.attach(createNdjsonTransport<ClientMessage, EngineMessage>(failOnClose(connection, next, () => live)))
         setClient(next)
       },
       () => {

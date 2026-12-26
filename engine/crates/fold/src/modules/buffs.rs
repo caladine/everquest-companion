@@ -349,6 +349,17 @@ impl BuffsModule {
             .apply_message_buff(&name, &spec, &mut core.stats, &mut self.pets);
     }
 
+    /// `Your Ensnaring Roots spell has worn off of <mob>.` Many root spells land as an
+    /// ordinary buff line, so this module holds the row and not `buffTimers`. The row ends (one off
+    /// the count of several mobs of the name) and no duration is learned: a hold breaks early far more
+    /// often than it runs out. True when a row ended.
+    fn on_hold_broke(&mut self, ev: &Event, core: &BuffsCore) -> bool {
+        let key = spell_key(ev.str(Key::Spell).unwrap_or_default());
+        let mob = id_key(ev.str(Key::Mob).unwrap_or_default());
+        self.inst
+            .close_unlearned(&key, &mob, ev.ts(), &core.stats, &self.pets)
+    }
+
     fn on_buff_fade(&mut self, ev: &Event, core: &mut BuffsCore) {
         let spell = ev.str(Key::Spell).unwrap_or_default().to_string();
         let key = spell_key(&spell);
@@ -704,9 +715,9 @@ impl EqModule for BuffsModule {
                 let mob = ev.str(Key::Mob).unwrap_or_default().to_string();
                 self.pets.pet_target_key = Some(id_key(&mob));
                 self.pets.pet_target_display = Some(mob);
-                // Which mob your pet is on. It names the target a later landing binds to and is
-                // published nowhere.
-                false
+                // Which mob your pet is on names the target a later landing binds to and is
+                // published nowhere. A mez or root wearing off also ends the row it was up as.
+                ev.bool(Key::Refresh) && self.on_hold_broke(ev, &core)
             }
             Kind::Death => {
                 self.on_death(ev, &mut core);

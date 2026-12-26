@@ -7,7 +7,7 @@
 //! row cuts. Before the fix the merge read that group as one swap dated twice and kept one boundary
 //! where there were four, stating `PAL/RNG/SHM` back over two rows that said otherwise.
 use fold::modules::combo::ComboModule;
-use fold::EqModule;
+use fold::{Defines, EqModule};
 use serde_json::Value;
 
 const TZ: &str = "America/Los_Angeles";
@@ -17,6 +17,11 @@ fn at(stamp: &str) -> i64 {
 }
 
 fn intervals() -> Vec<Value> {
+    intervals_with(&Value::Null)
+}
+
+/// The intervals under these user corrections (`Value::Null`: none).
+fn intervals_with(corrections: &Value) -> Vec<Value> {
     let path = format!(
         "{}/../../../tests/fixtures/cw7-who-swap-boundary-aug12.log",
         env!("CARGO_MANIFEST_DIR")
@@ -33,6 +38,7 @@ fn intervals() -> Vec<Value> {
             combo.on_event(&fold::event::Event::from_json(ev.finish()).unwrap(), false);
         }
     }
+    combo.define(corrections);
     combo.snapshot()["state"]["intervals"]
         .as_array()
         .expect("intervals")
@@ -45,6 +51,23 @@ fn classes(i: &Value) -> String {
         .map(|s| s["candidates"][0].as_str().unwrap().to_string())
         .collect::<Vec<_>>()
         .join("/")
+}
+
+/// A loadout is a set: the picker keeps click order and `/who` prints its own, so the same classes
+/// in another order agree. Different classes are still overruled.
+#[test]
+fn a_correction_in_another_order_than_who_is_not_overruled() {
+    let overruled = |set: [&str; 3]| {
+        let start = at("Mon Aug 10 20:13:00 2026");
+        let got = intervals_with(&serde_json::json!([
+            { "startTs": start, "endTs": start, "classes": set, "setAt": start }
+        ]));
+        let named = got.iter().find(|i| i["startTs"] == start).expect("the row");
+        assert_eq!(classes(named), "PAL/ROG/BER");
+        named["userOverruled"] == true
+    };
+    assert!(!overruled(["BER", "PAL", "ROG"]));
+    assert!(overruled(["BER", "PAL", "ENC"]));
 }
 
 #[test]

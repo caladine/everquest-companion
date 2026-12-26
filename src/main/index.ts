@@ -79,7 +79,7 @@ import { installCloseToTray } from './tray'
 // The overlays' two independent-mode flags, made to agree before any window can read either of
 // them (JOS-408). See storeOverlayIndependent.ts for why it runs here and nowhere else.
 import { reconcileOverlayIndependentOnce } from './storeOverlayIndependent'
-import { initUpdater } from './updater'
+import { initUpdater, installsOnQuit } from './updater'
 import {
   createMainWindow,
   flushMainWindowState,
@@ -215,6 +215,12 @@ if (!gotSingleInstanceLock) {
   // behind a guard. Not something the harness can drive (a second instance is a second launch,
   // and E2E skips the lock outright), so it is on the hands-on list for the packaged build.
   app.on('second-instance', () => {
+    // The last window is closed and this process is only finishing its save: it has no window to
+    // raise, and the second launch has already quit. It opens again when this one is done.
+    if (windowsClosed) {
+      startedAgain = true
+      return
+    }
     const mainWindow = getMainWindow()
     if (!mainWindow) return
     // The OTHER deliberate foreground move (JOS-427; its twin is windowControls.ts `focusView`).
@@ -442,6 +448,8 @@ if (!gotSingleInstanceLock) {
 
 /** The last window has closed: its teardown is owed, once, on whichever event gets there first. */
 let windowsClosed = false
+/** The app was started again while `window-all-closed` was still saving: relaunch on the way out. */
+let startedAgain = false
 let tornDown = false
 
 /**
@@ -588,6 +596,8 @@ app.on('window-all-closed', () => {
   // and never rejecting, and `finally` so that nothing about it can leave a windowless process.
   void saveGapsOnLeaving().finally(() => {
     teardownAfterWindowsClosed()
-    if (process.platform !== 'darwin') app.quit()
+    if (process.platform === 'darwin') return
+    if (startedAgain && !installsOnQuit()) app.relaunch()
+    app.quit()
   })
 })

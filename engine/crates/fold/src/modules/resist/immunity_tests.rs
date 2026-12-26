@@ -52,6 +52,20 @@ fn the_client_immunity_sentences_are_recognised_and_the_portion_ones_are_not() {
     }
 }
 
+/// A mez wearing off while a nuke is in flight is no landing of the nuke: the nuke's own result is
+/// the one attempt counted, with the rank its cast line named.
+#[test]
+fn a_mez_wearing_off_does_not_use_up_the_cast_in_flight() {
+    let rows = fold(&[
+        "[Sat Dec 12 18:01:00 2026] You have entered The Overthere.",
+        "[Sat Dec 12 18:01:01 2026] You begin casting Shock of Frost III.",
+        "[Sat Dec 12 18:01:02 2026] Your Mesmerization spell has worn off of a froglok ton knight.",
+        "[Sat Dec 12 18:01:03 2026] a gnoll pup resisted your Shock of Frost!",
+    ]);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(row(&rows, "shock of frost").mob_key, "a gnoll pup");
+}
+
 /// The fold reads them off `unknown`, so the parser must keep leaving them there.
 #[test]
 fn the_parser_leaves_the_immunity_sentences_unclaimed() {

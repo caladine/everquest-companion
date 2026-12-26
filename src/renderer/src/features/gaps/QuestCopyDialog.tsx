@@ -9,7 +9,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type JSX, ty
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from '@mui/material'
 import type { GapRow } from '@shared/gaps'
 import { goodBadTint } from '@shared/goodBad'
-import { questRowLiveCopy, type LiveQuestPage, type QuestLiveCopy } from '@shared/gapQuestMerge'
+import { questRowJournal, questRowLiveCopy, type LiveQuestPage, type QuestLiveCopy } from '@shared/gapQuestMerge'
 import type { RowFactContext } from '@shared/gapQuestPage'
 import { questPageTitle, type QuestCatalogEntry } from '@shared/gapQuests'
 import type { KeyMiss } from '@shared/gapShipped'
@@ -34,7 +34,7 @@ export function QuestCopyScope({ extras, children }: { extras: RowFactContext; c
   const merge = useCallback<QuestCopyFn>(
     (row, read) => {
       if (read.state === 'read') return questRowLiveCopy(row, read.live, { ...extras, players })
-      const c = { zoneName: extras.zoneName, mobPage: extras.mobPage, journal: extras.questJournal?.(row.name), players }
+      const c = { zoneName: extras.zoneName, mobPage: extras.mobPage, journal: questRowJournal(row, extras), players }
       return questShippedCopy(row, { page: read.shipped?.page, guide: read.guide, entry: catalogEntry(row.name, read.shipped?.page) }, c)
     },
     [extras, players]
@@ -80,7 +80,10 @@ export function readQuestPage(row: GapRow, onRead: (r: QuestRead) => void): void
 }
 
 const LEAD: Record<QuestCopy['kind'], (c: QuestCopy, day: string) => string> = {
-  merged: (c) => (c.changes.length === 0 ? 'The wiki page already has everything your log saw.' : 'The wiki page, plus what your log adds (green). Nothing removed.'),
+  merged: (c) => {
+    if (c.changes.length === 0) return 'The wiki page already has everything your log saw.'
+    return 'replaced' in c ? 'The wiki page, with your edits and what your log adds (green).' : 'The wiki page, plus what your log adds (green). Nothing removed.'
+  },
   draft: () => 'The wiki has no page yet: a new page from your log.',
   offline: () => "Couldn't read the wiki: the copy from your log alone.",
   lacks: (c, day) =>
@@ -149,9 +152,9 @@ function useQuestCopy(row: GapRow, read: QuestRead, offline: () => string): Ques
     () => {
       if (read.state === 'reading') return undefined
       const made: QuestCopy = merge !== null ? merge(row, read) : { kind: 'offline', title: row.name, text: offline(), added: [], changes: [], notes: [] }
-      // The player's own corrections, written into what is shown and copied (shared/gapEdits.ts); a merged
-      // live page keeps its own era banner.
-      return { ...made, text: applyEditText(made.text, row, made.kind === 'merged' || made.kind === 'lacks') }
+      // The player's own corrections, written into what is shown and copied (shared/gapEdits.ts); the merge of a
+      // live page has written them itself, and marked them.
+      return made.kind === 'merged' ? made : { ...made, text: applyEditText(made.text, row, made.kind === 'lacks') }
     },
     [read, merge, row, offline]
   )

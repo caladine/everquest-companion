@@ -43,7 +43,7 @@ import { logError } from './errorLog'
 import { createWikiClient, onePerKey } from './wikiClient'
 import { createKnowledgeCache } from './knowledgeCache'
 import { keyMiss, keyWatch, type NotAsked } from './gapReadMiss'
-import { normalizeItemName, parseItemWikitext } from './itemLookupParse'
+import { normalizeItemName, parseItemWikitext, templateField } from './itemLookupParse'
 import { buildQuestItemIndex } from './questItemIndex'
 import { buildItemDbIndex, itemKey, knowledgeFromDb, type ItemDbEntry, type ItemDbFile } from './itemsDb'
 import { replacedByIndex, replacedByOf, type ReplacedByIndex } from './itemReplaced'
@@ -98,7 +98,10 @@ import questsJson from '../renderer/src/data/eqlegends/quests.json'
 //
 // Bumped to 5 when the page's `|Neg=yes` (`amplifyNegatives`) joined the parse and became the penalty rule
 // (itemLaunchClass.ts, 2026-12-22): a page cached under v4 would keep shrinking a flagged item's penalties.
-const CACHE_VERSION = 5
+//
+// Bumped to 6 when another page's facts stopped being kept under the asked name (2026-12-26, the identity
+// gate in `lookupItemOnCopy`): a wrong page cached under v5 would show its stats on this item for ever.
+const CACHE_VERSION = 6
 
 // ---- normalization ------------------------------------------------------------
 
@@ -540,6 +543,10 @@ export async function lookupItemOnCopy(name: string): Promise<ItemKnowledge & No
     const wt = await wiki.fetchWikitext(res.title)
     if (wt === null) return missed() // network failed on the page fetch
     if (wt === '') return finish({ notFound: true }) // page missing
+    // IDENTITY GATE (mobLookup.ts has the same): a search with no such title gives its top hit, another
+    // item's page (`Crude Stein of Moggok` for `Crude Stein`). Only its title is kept, which the row reads
+    // as "unchecked"; none of its stats, drops or quests are this item's.
+    if (![res.title, templateField(wt, 'itemname') ?? ''].some((n) => cacheKey(n) === key)) return finish({ page: res.title })
     // A page of free text (no {{Itempage}}) is a page all the same: the Gaps tab says fix it, never create another.
     return finish({ page: res.title, ...parseItemWikitext(display, wt), ...(hasItemTemplate(wt) ? {} : { notItemPage: true }) })
   }))

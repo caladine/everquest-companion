@@ -26,7 +26,7 @@ import type { CharacterSnap } from '@shared/types'
 import { copyText } from '../../lib/clipboard'
 import { Tooltip } from '../../lib/Tooltip'
 import { useModule } from '../../lib/useModule'
-import { itemRowNamesNow, itemShotNow, keepPartPicture, setCapturedRead, setItemRowNames, setItemShot } from './itemShotsStore'
+import { itemShotNow, keepPartPicture, setCapturedRead, setItemRowNames, setItemShot } from './itemShotsStore'
 import { addCapturedItem } from './capturedItemsStore'
 import { addWindowUpdate, hasWindowUpdateNow, removeWindowUpdate } from './windowUpdatesStore'
 
@@ -149,10 +149,10 @@ function fileNew(c: Captured, unknown: ReadonlySet<string>): string | undefined 
 
 /**
  * One picture of an item window pasted anywhere in the app (GlobalPaste.tsx), filed the capture's way:
- * its row's name, or undefined when no row takes it.
+ * its row's name, or undefined when no row takes it. `rows`: the Items rows' names.
  */
-export async function fileOneCapture(c: Captured): Promise<string | undefined> {
-  const [r] = await withNewRows([file(c, itemRowNamesNow())])
+export async function fileOneCapture(c: Captured, rows: readonly string[]): Promise<string | undefined> {
+  const [r] = await withNewRows([file(c, rows)])
   return typeof r === 'string' ? r : undefined
 }
 

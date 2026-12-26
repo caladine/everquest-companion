@@ -19,7 +19,7 @@ import { Box, Button, Stack, Table, TableBody, TableCell, TableHead, TableRow, T
 import type { BoardStat, TierSetup } from '@shared/planner/tierChips'
 import { statCapCaption, type StatCap } from '@shared/reincarnationCap'
 import { AimBar, AimNote } from './BisAims'
-import { CAPPED_ATTRIBUTES, LEGENDS_STAT_CAP, statCapFor, tankResistTargets, withAims, withCaps, type BisPrefs } from './bisPrefs'
+import { CAPPED_ATTRIBUTES, LEGENDS_STAT_CAP, statCapFor, tankResistTargets, typedTarget, withAims, withCaps, type BisPrefs } from './bisPrefs'
 import { DIFF_COLOUR } from './BisParts'
 import { LANE_COLOUR, LANE_INK, type TotalsRow } from './bisText'
 import { namesUpNumbersDown, sortByColumn, TABLE_SORT_KEYS, type SortValue } from '@shared/tableSort'
@@ -64,8 +64,9 @@ function TargetInput({ row, onSet }: { row: TotalsRow; onSet: SetTarget }): JSX.
   const [text, setText] = useState(row.capValue === undefined ? '' : String(row.capValue))
   useEffect(() => setText(row.capValue === undefined ? '' : String(row.capValue)), [row.capValue])
   const commit = (): void => {
-    const n = Number(text)
-    onSet(row.chip, text.trim() === '' || !Number.isFinite(n) || n <= 0 ? undefined : n)
+    const typed = typedTarget(text, row.capValue)
+    if (typed === null) setText(row.capValue === undefined ? '' : String(row.capValue))
+    else onSet(row.chip, typed.value)
   }
   return (
     <TextField

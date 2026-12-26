@@ -240,7 +240,9 @@ function JumpTime({ row, onJump }: { row: ChatRow; onJump: ((id: number) => void
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit'
+    second: '2-digit',
+    // as the gap bands and the chat panel spell theirs
+    hourCycle: 'h23'
   })
   if (onJump === undefined) return <>{time}</>
   return (

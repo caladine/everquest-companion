@@ -7,19 +7,18 @@
 
 import { type JSX, type ReactNode, useCallback, useState } from 'react'
 import { Button, CircularProgress, Stack, Typography } from '@mui/material'
-import { itemRowNames } from '@shared/itemShotKeep'
 import { pictureFile } from '@shared/mobPicture'
 import { pictureRows, spellRowNames } from '@shared/pasteRoute'
 import { boxReads, misfitOf, pastedKind, type Misfit, type PasteHere, type PasteRows } from '@shared/rowPaste'
-import { itemRowNamesNow, useQuestJournals } from './itemShotsStore'
-import { readAndRoute, saveRowPicture, targetsNow } from './pictureIntake'
+import { useQuestJournals } from './itemShotsStore'
+import { itemRowsOf, readAndRoute, saveRowPicture, targetsNow } from './pictureIntake'
 import { Line } from './PasteZone'
 
 /** The rows a misplaced picture can go to, now: the Gaps snapshot's, with the Items rows the capture bar holds. */
 async function pasteRowsNow(): Promise<PasteRows> {
   const rows = (await targetsNow()).snap?.rows ?? []
   return {
-    items: [...new Set([...itemRowNames(rows), ...itemRowNamesNow()])],
+    items: itemRowsOf(rows),
     spells: spellRowNames(rows),
     pictures: pictureRows(rows).map((r) => ({ name: r.name, file: pictureFile(r) }))
   }

@@ -56,9 +56,10 @@ export interface QuestRaiseList {
   total: number
 }
 
-/** The levels a page states ("36-40" -> 36 to 40, "12" -> 12 to 12); null when it states none. */
+/** The levels a page states ("36-40" -> 36 to 40, "12" -> 12 to 12); null when it states none. What stands in brackets is
+ *  a remark, often a player's level: "36 (... light blue to a 52 mage ...)" is 36. */
 export function levelSpan(level: string | undefined): { lo: number; hi: number } | null {
-  const nums = (level ?? '').match(/\d+/g)?.map(Number) ?? []
+  const nums = (level ?? '').replace(/\([^)]*(?:\)|$)/g, ' ').match(/\d+/g)?.map(Number) ?? []
   return nums.length === 0 ? null : { lo: Math.min(...nums), hi: Math.max(...nums) }
 }
 

@@ -549,6 +549,28 @@ impl BuffInstances {
         self.active.remove(&i_key);
     }
 
+    /// Close this instance's oldest landing and learn nothing from it: a mez or root that broke. True
+    /// when there was one.
+    pub fn close_unlearned(
+        &mut self,
+        key: &str,
+        entity_key: &str,
+        ts: i64,
+        stats: &SpellStats,
+        pets: &PetEntities,
+    ) -> bool {
+        let i_key = instance_key(key, entity_key);
+        if let Some(open) = self.open.get_mut(&i_key) {
+            open.group.close_oldest(ts);
+            if !open.group.is_empty() {
+                self.restat(&i_key, stats, pets);
+                return true;
+            }
+            self.open.remove(&i_key);
+        }
+        self.active.remove(&i_key)
+    }
+
     /// Re-project one live instance after its group changed (count / oldest clock moved).
     fn restat(&mut self, i_key: &str, stats: &SpellStats, pets: &PetEntities) {
         let Some(prev) = self.active.get(i_key) else {

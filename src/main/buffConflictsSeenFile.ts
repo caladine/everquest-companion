@@ -6,6 +6,8 @@
 // A missing file is an empty map. A file that does not parse is moved aside (`.corrupt.json`, the
 // first free slot) and never saved over: it holds pairs from logs since archived that no re-read
 // can bring back. One of another version or shape reads as empty, and the next write replaces it.
+// A file that is there but could not be read (another program holds it), or not moved aside, is
+// `unreadable`: the caller saves nothing and reads it again later.
 // Writes are the resist ledger's writer (temp + fsync + rename, coalesced on identical bytes, a
 // backoff after a failure): `resist/ledgerFile.ts createLedgerWriter`.
 
@@ -19,6 +21,8 @@ export interface SeenBlocksLoad {
   file: SeenBlocksFile
   /** One sentence for the log when the read was anything other than ordinary. */
   notice?: string
+  /** The file is there and its pairs are still in it, unread: nothing may be saved over it. */
+  unreadable?: true
 }
 
 const errText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
@@ -30,7 +34,7 @@ export function loadSeenBlocksFile(path: string): SeenBlocksLoad {
     raw = readFileSync(path, 'utf8')
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { file: emptySeenBlocks() }
-    return { file: emptySeenBlocks(), notice: `${SEEN_BLOCKS_FILE} could not be read (${errText(err)}); starting empty` }
+    return { file: emptySeenBlocks(), notice: `${SEEN_BLOCKS_FILE} could not be read (${errText(err)}); it is read again later`, unreadable: true }
   }
   let parsed: unknown
   try {
@@ -42,7 +46,7 @@ export function loadSeenBlocksFile(path: string): SeenBlocksLoad {
       renameSync(path, to)
       return { file: emptySeenBlocks(), notice: `${SEEN_BLOCKS_FILE} is not valid JSON; kept as ${to}, starting empty` }
     } catch (err) {
-      return { file: emptySeenBlocks(), notice: `${SEEN_BLOCKS_FILE} is not valid JSON and could not be moved aside (${errText(err)})` }
+      return { file: emptySeenBlocks(), notice: `${SEEN_BLOCKS_FILE} is not valid JSON and could not be moved aside (${errText(err)})`, unreadable: true }
     }
   }
   return { file: readSeenBlocks(parsed) ?? emptySeenBlocks() }

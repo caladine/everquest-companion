@@ -160,7 +160,7 @@ impl RespawnModule {
             };
             h.gaps.extend(gaps);
             h.gaps.drain(..h.gaps.len().saturating_sub(RESPAWN_MAX_GAPS));
-            h.min_gap_ms = least(was.as_ref().and_then(|w| w.min_gap_ms), gaps.iter().copied().min());
+            h.min_gap_ms = least(was.as_ref().and_then(|w| w.min_gap_ms), gaps.iter().map(|(g, _)| *g).min());
             h.samples = was.as_ref().map_or(0, |w| w.samples) + stay.samples - samples;
             h.kills = was.as_ref().map_or(0, |w| w.kills) + stay.kills - kills;
             h
@@ -186,8 +186,8 @@ impl RespawnModule {
     /// Castle nameds respawned in 21-24 minutes in the Nov 5 instance; two days on, in a fresh
     /// instance, each clock ran from the open world's hour-long gap alone, "your kills (1 gap)").
     ///
-    /// After a "Start over" (`since` above 0) only the learned store counts: it alone knows when each
-    /// gap ended, and every gap the history holds was recorded there too.
+    /// After a "Start over" (`since` above 0) only the learned store counts: it has when each gap
+    /// ended, and every gap the history holds was recorded there too.
     pub(super) fn pooled_gaps(&self, h: &MobHistory, since: i64) -> (Option<i64>, i64) {
         let base = zone_base(&h.zone);
         if since > 0 {
@@ -227,7 +227,7 @@ impl RespawnModule {
             if o.key != h.key || zone_base(&o.zone) != base {
                 continue;
             }
-            let above = o.gaps.iter().copied().filter(|g| *g >= floor);
+            let above = o.gaps.iter().map(|(g, _)| *g).filter(|g| *g >= floor);
             samples += above.clone().count() as i64;
             min = least(min, above.min());
         }

@@ -11,12 +11,16 @@ import questNpcsJson from '../src/renderer/src/data/eqlegends/questNpcs.json'
 import questsJson from '../src/renderer/src/data/eqlegends/quests.json'
 import { questCameBack } from '../src/shared/quests/questCameBack'
 import { questCountKey } from '../src/shared/quests/questEvidence'
+import { questFocusStatus } from '../src/shared/quests/questFocus'
 import { buildQuestGraph, must } from '../src/shared/quests/questGraph'
 import type { QuestGraph } from '../src/shared/quests/questGraphTypes'
+import { questYieldNeed } from '../src/shared/quests/questGraphView'
 import { questNodeHave } from '../src/shared/quests/questHeld'
 import { questPlanItemNeeds } from '../src/shared/quests/questLootWarn'
+import { questNextSteps } from '../src/shared/quests/questNext'
 import { questNextAll, questsBefore } from '../src/shared/quests/questNextChain'
 import { hydrateQuestPack, type QuestPackFiles } from '../src/shared/quests/questPackCodec'
+import { nodeTickKeys } from '../src/shared/quests/questProgressStore'
 import { questCombineContainer, questWordedOtherWay } from '../src/shared/quests/questSameItem'
 import { questGotCount, questStatedCount } from '../src/shared/quests/questStatedCount'
 import { EMPTY_QUEST_EVIDENCE, EMPTY_QUEST_PROGRESS, type QuestEvidence, type QuestProgressState, type QuestStep } from '../src/shared/quests/types'
@@ -50,6 +54,18 @@ const graph = (pages: readonly string[], o: Opts = {}): QuestGraph =>
 /** What the Keep line and the Sell warnings read. */
 const keeps = (pages: readonly string[], o: Opts = {}) => questPlanItemNeeds(graph(pages, o), pages, PACK.items, questCountKey)
 const need = (item: string, ...pages: string[]): number => keeps(pages).get(questCountKey(item))?.need ?? 0
+
+test('an optional step nothing is handed in from never blocks the step after it', () => {
+  // the graph's Ready and the panel's line must agree (final review 2026-12-26)
+  for (const page of ['Parrying Pick Quest', 'Bonethunder Staff Quest', 'Cannibalize II (Evil)']) {
+    const kids = (g: QuestGraph) => must(g.byKey, `r:${page}`).kids.map((k) => must(g.byKey, k))
+    const ticks = Object.fromEntries(kids(graph([page], { everyWay: true })).filter((k) => k.optional !== true).flatMap((k) => nodeTickKeys(k).map((key) => [key, true])))
+    const g = graph([page], { everyWay: true, progress: { ...EMPTY_QUEST_PROGRESS, ticks } })
+    const last = must(g.byKey, `r:${page}`)
+    assert.ok(kids(g).some((k) => k.optional === true && k.state === 'todo'), `${page}: an optional step is still open`)
+    assert.deepEqual([last.state, questFocusStatus(last, { byKey: g.byKey, standings: {} }).text], ['ready', 'Ready'], page)
+  }
+})
 
 // ---- a hand-in takes a copy of its own --------------------------------------------------------------------------------
 
@@ -278,4 +294,26 @@ test('Next: a thing the page says to have along leads on; another item of the sa
   for (const page of ['Bulthar Trunks', 'Ulthork Tusks Quest']) assert.ok(next(page).includes('Crest of the Fauns Quest'), page)
   assert.ok(!next("Shakey the Scarecrow's Head").includes("Merona's Brother"))
   assert.ok(next('Mining Caps').includes('Zombie Flesh Quest'), 'a reward a piece gives beside its first')
+})
+
+test('one bar held: the step it is enough for reads Ready on its panel too, not "1 of 10"', () => {
+  const g = graph(['Armor of the Priest Quests'], { evidence: { held: { 'enchanted platinum bar': 1 } } })
+  const ready = g.nodes.filter((n) => n.kind === 'hand' && n.state === 'ready')
+  assert.ok(ready.length > 0)
+  assert.deepEqual([...new Set(ready.map((n) => questFocusStatus(n, { byKey: g.byKey, standings: {} }).text))], ['Ready'])
+})
+
+test('two hand-ins of one Bat Wing, the first done: the Next tile and the panel ask for the one still open', () => {
+  const steps = [
+    step({ id: 'a', part: 'A', kind: 'give', text: 'Give a Bat Wing to Gus', npc: 'Gus', gives: [{ item: 'Bat Wing' }], receives: ['Left Shoe'] }),
+    step({ id: 'b', part: 'B', kind: 'give', text: 'Give a Bat Wing to Ann', npc: 'Ann', gives: [{ item: 'Bat Wing' }], receives: ['Right Shoe'] }),
+    step({ id: 'c', part: 'C', kind: 'give', text: 'Give both to Bob', npc: 'Bob', gives: [{ item: 'Left Shoe' }, { item: 'Right Shoe' }], receives: ['Hat'] })
+  ]
+  const g = buildQuestGraph(input([entry('Wings', { rewards: [{ name: 'Hat' }] })], { details: { Wings: detailWith(steps) }, evidence: { ...EMPTY_QUEST_EVIDENCE, handIns: [{ ts: 1, npc: 'Gus', item: 'bat wing', count: 1 }] } }))
+  const wing = must(g.byKey, 'i:bat wing')
+  assert.deepEqual([wing.need, wing.needLeft], [2, 1])
+  assert.equal(questNextSteps(g, { items: {}, npcs: {} }, 10).find((t) => t.key === wing.key)?.text, 'Bat Wing')
+  assert.equal(questYieldNeed(wing, 'Bat Wing'), 1)
+  // one of two pipes a hand-in takes: its whole count, as the box says
+  assert.deepEqual([questYieldNeed({ item: 'A', need: 1, sameItemNeed: 2 }, 'A'), questYieldNeed({ item: 'A', need: 3, needLeft: 1 }, 'B')], [2, 1])
 })

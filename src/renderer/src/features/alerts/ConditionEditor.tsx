@@ -28,6 +28,8 @@ const APP_SIGNALS: AppSignal[] = ['bossDefeat', 'questComplete', 'bazaarWatch', 
 interface ConditionFieldProps {
   draft: ConditionDraft
   onChange: (next: ConditionDraft) => void
+  /** Why an app signal cannot stand here (an ALL alert), drawn under its picker. */
+  signalError?: string | null
 }
 
 /** The typed-log-event fields (kind + optional where-clause); null for other types. */
@@ -127,7 +129,7 @@ function RawConditionFields({ draft, onChange }: ConditionFieldProps): JSX.Eleme
 }
 
 /** The app-signal picker; null for other types. */
-function AppSignalField({ draft, onChange }: ConditionFieldProps): JSX.Element | null {
+function AppSignalField({ draft, onChange, signalError }: ConditionFieldProps): JSX.Element | null {
   if (draft.ttype !== 'app') return null
   return (
     <Box>
@@ -146,12 +148,17 @@ function AppSignalField({ draft, onChange }: ConditionFieldProps): JSX.Element |
           </MenuItem>
         ))}
       </Select>
+      {signalError && (
+        <Typography variant="caption" sx={{ color: 'error.main' }}>
+          {signalError}
+        </Typography>
+      )}
     </Box>
   )
 }
 
 /** Editor for ONE primitive condition (reused for single + each composite row). */
-export default function ConditionEditor({ draft, onChange }: ConditionFieldProps): JSX.Element {
+export default function ConditionEditor({ draft, onChange, signalError }: ConditionFieldProps): JSX.Element {
   return (
     <Stack spacing={1.5}>
       <Box>
@@ -176,7 +183,7 @@ export default function ConditionEditor({ draft, onChange }: ConditionFieldProps
 
       <EventConditionFields draft={draft} onChange={onChange} />
       <RawConditionFields draft={draft} onChange={onChange} />
-      <AppSignalField draft={draft} onChange={onChange} />
+      <AppSignalField draft={draft} onChange={onChange} signalError={signalError} />
     </Stack>
   )
 }

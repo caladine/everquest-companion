@@ -10,7 +10,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { backUpSpellSets, type BackupIo, listSpellSetBackups, nodeBackupIo, readSpellSetBackup } from '../src/main/spellSetBackups'
+import { backUpSpellSets, type BackupIo, listSpellSetBackups, listsSetFile, nodeBackupIo, readSpellSetBackup } from '../src/main/spellSetBackups'
 import {
   backupLabel,
   backupsNewestFirst,
@@ -243,4 +243,14 @@ test('no copies folder yet: an empty list, not an error', async (t) => {
   const dir = folder(t)
   assert.deepEqual((await listSpellSetBackups(dir, INI)).entries, [])
   assert.equal(await readSpellSetBackup(dir, INI, ORIGINAL), null)
+})
+
+test('a file with no saved set is listed only while the app holds a copy of it', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'eqc-sets-listed-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  assert.equal(await listsSetFile(2, dir, INI), true)
+  assert.equal(await listsSetFile(0, join(dir, 'none'), INI), false)
+  assert.equal(await listsSetFile(0, dir, INI), false)
+  writeFileSync(join(dir, LAST_1), ini([['Buffs', [10]]]), 'latin1')
+  assert.equal(await listsSetFile(0, dir, INI), true)
 })

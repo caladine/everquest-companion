@@ -9,8 +9,9 @@ import { buildQuestGraph, must } from '../src/shared/quests/questGraph'
 import { questAwayOf, questAwayWords } from '../src/shared/quests/questAway'
 import { questFocus } from '../src/shared/quests/questFocus'
 import { questInHand, questTakesLines } from '../src/shared/quests/questTakes'
+import { questNodeLog } from '../src/shared/quests/questNodeLog'
 import { questNextSteps } from '../src/shared/quests/questNext'
-import { questOverlayRows } from '../src/shared/quests/questOverlay'
+import { buildQuestOverlayPayload, parseQuestOverlay, questOverlayRows } from '../src/shared/quests/questOverlay'
 import { sameGraphEvidence, graphEvidenceRead } from '../src/shared/quests/questGraphReuse'
 import type { WhereEntry, WhereIndex } from '../src/shared/outputs/heldWhere'
 import { EMPTY_QUEST_EVIDENCE, type QuestEvidence } from '../src/shared/quests/types'
@@ -171,4 +172,41 @@ test('an item only on the Equipment key ring is not in hand: yellow "On key ring
   assert.equal(own.status.tone, 'fetch')
   assert.equal(own.status.text, 'On key ring: take it out of the Equipment key ring')
   assert.equal(questFocus(n, ctxOf(g)).status.text, 'Take off key ring first: Block of Permafrost')
+})
+
+test('the overlay window still has the yellow words and the place after the payload is written and read back', () => {
+  const g = build(PERMA_IN_BANK)
+  const rows = questOverlayRows({ graph: g, standings: {}, ticks: {}, full: false, loading: false, npcs: {}, recent: [] })
+  const row = parseQuestOverlay(JSON.stringify(buildQuestOverlayPayload({ loaded: true, plan: 1, rows })))?.rows.find((r) => r.key === HAND)
+  assert.equal(row?.fetch, 'Get from bank first: Block of Permafrost')
+  assert.deepEqual(row?.focus?.inputs, rows.find((r) => r.key === HAND)?.focus?.inputs)
+  assert.equal(row?.focus?.inputs.find((i) => i.label.startsWith('Block of Permafrost'))?.away, 'In bank')
+})
+
+test("one bar in the bank, two hand-ins that each take one: neither is Ready, though the bar is not all of what is wanted", () => {
+  // Genni's Enchanted Platinum Bar (QA, 2026-12-26): held 1 of the 10 the plan wants, all of it in the bank
+  const both = 'Two Bars'
+  const bars = [
+    step({ id: 'a', kind: 'give', text: 'Give a Platinum Bar to Genni for the Boots', npc: 'Genni', gives: [{ item: 'Platinum Bar' }], receives: ['Boots'] }),
+    step({ id: 'b', kind: 'give', text: 'Give a Platinum Bar to Genni for the Gloves', npc: 'Genni', gives: [{ item: 'Platinum Bar' }], receives: ['Gloves'] })
+  ]
+  const held = { 'platinum bar': 1 }
+  const at = (storage: WhereEntry['storage']) =>
+    buildQuestGraph(input([entry(both, { rewards: [{ name: 'Boots' }, { name: 'Gloves' }] })], {
+      details: { [both]: detailWith(bars) },
+      evidence: { ...EMPTY_QUEST_EVIDENCE, held, inventory: { counted: true, only: true, at: AT, counts: held, where: where({ 'platinum bar': [[storage, 1]] }) } }
+    }))
+  const hands = (g: ReturnType<typeof at>) => g.nodes.filter((n) => n.npc === 'Genni' && n.kind === 'hand' && n.kids.includes('i:platinum bar'))
+  const banked = at('bank')
+  assert.equal(must(banked.byKey, 'i:platinum bar').state, 'todo', 'two are wanted')
+  assert.equal(hands(banked).length, 2)
+  for (const n of hands(banked)) {
+    assert.deepEqual([n.state, n.fetch], ['ready', 'bank'])
+    const f = questFocus(n, ctxOf(banked))
+    assert.equal(f.status.text, 'Get from bank first: Platinum Bar')
+    assert.equal(f.inputs[0]?.away?.place, 'bank')
+    assert.equal(questNodeLog(n, undefined)?.text, 'Everything it needs is done or held, but not all of it is on you')
+  }
+  const carried = at('carried')
+  for (const n of hands(carried)) assert.deepEqual([n.fetch, questFocus(n, ctxOf(carried)).status.text], [undefined, 'Ready'])
 })

@@ -274,9 +274,9 @@ function buyIn(t: MoteTable, q: MoteQuery, steps: MixStep[], fam: MoteFamily): v
   let bar = 0
   for (const s of steps) {
     const width = s.need - s.covered
-    const grade = bestGrade(t, { item: q.item, fam }, s.from)
-    const each = pointsOf(t, { item: q.item, fam }, grade)
     for (const u of s.use) bar += u.each * Math.min(u.n, Math.max(0, Math.ceil((width - bar) / u.each)))
+    const grade = bestGrade(t, { item: q.item, fam }, s.from, width - bar)
+    const each = pointsOf(t, { item: q.item, fam }, grade)
     const n = Math.max(0, Math.ceil((width - bar) / each))
     s.buy[fam] = { grade, n }
     bar += n * each - width

@@ -262,7 +262,7 @@ test('ONLY THE DROP-DATABASE CLIENT ASKS action=eozobservations, only its servic
   assert.deepEqual(filesMatching(/\bcreateObsClient\(/), ['src/main/dropObs/client.ts', 'src/main/dropObs/service.ts'])
   assert.deepEqual(filesMatching(/\bdrainOnce\(/),['src/main/dropObs/drain.ts', 'src/main/dropObs/service.ts'])
   const service = code('src/main/dropObs/service.ts')
-  assert.match(service, /if \(running \|\| !s\.enabled \|\| \(s\.manual && !pushing\) \|\| s\.stopped !== null/, 'the tick returns at once while it is off, and in manual mode unless a Send press is running')
+  assert.match(service, /if \(turns\.busy\(\) \|\| !s\.enabled \|\| \(s\.manual && !pushing\) \|\| s\.stopped !== null/, 'the tick returns at once while it is off, and in manual mode unless a Send press is running')
   assert.match(code('src/main/dropObs/state.ts'), /manual: false/, 'manual is never on by default')
   assert.match(code('src/main/dropObs/drain.ts'), /if \(!s\.enabled\) return 'off'/)
   assert.match(code('src/main/dropObs/state.ts'), /enabled: false,/, 'off by default')
@@ -294,4 +294,26 @@ test('ONLY THE DROP-NUMBERS SERVICE ASKS action=eqldrops, it is off by default, 
   assert.doesNotMatch(packFor, /fetchDrops|\bone\(/, "the pack's copy asks nothing")
   assert.doesNotMatch(code('src/main/observedDrops.ts'), /fetch|wikiClient|net\.|https?:/, 'the pack copy reads the committed file only')
   assert.match(code('src/main/storeWikiDrops.ts'), /settingsStore\.get\('wikiDropsOn'\) === true/, 'off unless the player turned it on')
+})
+
+test("ANOTHER ITEM'S PAGE GIVES THIS ONE NO FACTS (review 2026-12-26): only the found title is kept, unless the page says it is this item", async () => {
+  const pageOf = (title: string, itemname: string) => (url: string): Response =>
+    url.includes('list=search')
+      ? Response.json({ query: { search: [{ title }] } })
+      : Response.json({ parse: { title, wikitext: `{{Itempage\n|itemname = ${itemname}\n|statsblock = LORE ITEM<br>AC: 5\n}}` } })
+  try {
+    answer = pageOf('Zzyzx Stein of Moggok', 'Zzyzx Stein of Moggok')
+    const cousin = await lookupItemOnCopy('Zzyzx Stein')
+    assert.equal(cousin.page, 'Zzyzx Stein of Moggok')
+    assert.equal(cousin.lore, false)
+    assert.equal(cousin.statsBlock, undefined)
+    assert.equal(knownItem('Zzyzx Stein')?.statsBlock, undefined, 'nor does the hover card get them')
+    assert.equal(await copyLookup('item', 'Zzyzx Stein'), 'unchecked')
+    answer = pageOf('Zzyzx Mug (Item)', 'Zzyzx Mug')
+    assert.equal((await lookupItemOnCopy('Zzyzx Mug')).lore, true, "the page's own name is this item's")
+    answer = pageOf('Zzyzx Bowl', 'Zzyzx Bowl')
+    assert.equal((await lookupItemOnCopy('Zzyzx Bowl +2')).lore, true, 'the exact title, as before')
+  } finally {
+    answer = ZERO_HITS
+  }
 })

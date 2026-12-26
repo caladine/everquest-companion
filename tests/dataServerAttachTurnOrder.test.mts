@@ -15,7 +15,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { FoldHealth } from '../src/main/dataServer/foldWait'
-import { LOG_A, LOG_B, held, rig, settle, type AttachAnswer } from './dataServerAttachTurnRig.mts'
+import { LOG_A, LOG_B, held, rig, settle, timedOut, type AttachAnswer } from './dataServerAttachTurnRig.mts'
 
 test('A, B, A WITH B-S REPLY ARRIVING AFTER TURN A2 DECIDED: a second attach for A, and live is never recorded on B', async () => {
   const r = rig()
@@ -97,6 +97,29 @@ test('B-S REPLY NEVER ARRIVING AT ALL is closed by the mark alone', async () => 
   assert.deepEqual(r.attaches.map((a) => a.logPath), [LOG_A, LOG_B, LOG_A])
   assert.deepEqual(r.liveOn, [LOG_A, LOG_A])
   assert.equal(r.attached, LOG_A)
+})
+
+test('B-S ATTACH TIMED OUT BUT WAS TAKEN, then back to A: the attach-time defines go again before A-s attach', async () => {
+  const r = rig()
+  await r.turn(LOG_A)
+  r.attachScripts.push({ fail: timedOut('session.attach'), taken: true })
+  const firstHealth = held<FoldHealth>()
+  r.healthScripts.push(firstHealth)
+  const turnB = r.turn(LOG_B)
+  await settle()
+  assert.equal(r.attached, LOG_A, 'main has not heard that the engine took B')
+
+  const from = r.order.length
+  const turnA2 = r.turn(LOG_A)
+  firstHealth.resolve({ status: 'live', epoch: 2, mark: { log: LOG_B, offset: 9_000 } })
+  await Promise.all([turnB, turnA2])
+
+  // The first push believed no attach would follow, so it was the full set. The attach that did
+  // follow must not find that set held: the fold checkpoint would key differently.
+  assert.deepEqual(r.order.slice(from), ['defines', 'defines', 'stateDir', 'attaching', `attach ${LOG_A}`, 'folding', 'taken'])
+  assert.deepEqual(r.attachTimeSets, [true, true, false, true])
+  assert.equal(r.attached, LOG_A)
+  assert.deepEqual(r.errors, [])
 })
 
 test('A REBUILD OF THE SAME LOG WHILE ITS ATTACH IS OUT: no second attach, and the bar is still told, once', async () => {

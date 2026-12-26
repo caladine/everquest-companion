@@ -38,6 +38,7 @@ function segment(over: Partial<Segment> & { head?: string; first?: string; last?
     },
     producedBy: { app: 'test', engine: 'test' },
     archivePath: null,
+    ...(over.stampZone === undefined ? {} : { stampZone: over.stampZone }),
     modules: over.modules ?? {}
   }
 }
@@ -271,6 +272,18 @@ test('read path: one sealed segment is merged under the live rows', () => {
     { ts: 2, item: 'new' }
   ])
   assert.deepEqual(t.h.status()?.shown, ['seg-a'])
+})
+
+test('read path: a merged loot or progression state says how many rows each archive gave, and their time zone (2026-12-26)', () => {
+  const progression = (killTs: number[]) => ({
+    ...Object.fromEntries(['expTs', 'expPct', 'expFlag', 'witnessTs', 'lootTs', 'zoneStart', 'zoneEnd', 'zoneName', 'offlineStart', 'offlineEnd', 'offlineCamped', 'levelTs', 'levelValue', 'aaGainTs', 'aaGainAmount', 'recentKills'].map((c) => [c, []])),
+    killTs, killZone: killTs.map(() => -1), killCredit: killTs.map(() => 1), lastTs: 0, windowStart: 0, dropped: 0 })
+  const t = harness({ segments: [segment({ stampZone: 'Europe/Berlin', modules: { loot: { seq: 9, state: [{ ts: 1, item: 'old' }] }, progression: { seq: 9, state: progression([1, 2]) } } })] })
+  const live = [{ ts: 3, item: 'new' }]
+  assert.deepEqual(t.h.archivedRowsOf(t.h.mergeHistory('loot', 1, live)), [{ stampZone: 'Europe/Berlin', rows: 1 }])
+  const kills = t.h.mergeHistory('progression', 1, progression([3])) as { killTs: number[] }
+  assert.deepEqual([kills.killTs, t.h.archivedRowsOf(kills)], [[1, 2, 3], [{ stampZone: 'Europe/Berlin', rows: 2 }]])
+  assert.deepEqual(t.h.archivedRowsOf(live), [], 'a state no archive is in')
 })
 
 test('read path: archived states are handed out only with the switch on (step 4.1)', () => {

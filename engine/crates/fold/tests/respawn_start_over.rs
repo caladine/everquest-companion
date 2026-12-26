@@ -59,6 +59,7 @@ fn without_start_over_three_gaps_number_the_clock() {
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].samples, 3);
     assert_eq!(rows[0].observed_ms, Some(1_290_000));
+    assert_eq!(rows[0].gaps_ms, Some(vec![1_290_000; 3]));
 }
 
 #[test]
@@ -81,6 +82,11 @@ fn a_kill_after_start_over_starts_a_clock_that_learned_nothing_yet() {
         "the gaps the 2nd and 3rd kills ended are forgotten"
     );
     assert_eq!(rows[0].observed_ms, Some(1_290_000));
+    assert_eq!(
+        rows[0].gaps_ms,
+        Some(vec![1_290_000]),
+        "the printed gaps are the ones that still count"
+    );
 }
 
 #[test]

@@ -13,7 +13,7 @@ import { Box, GlobalStyles, IconButton, InputBase, Paper, Typography } from '@mu
 import CloseIcon from '@mui/icons-material/Close'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
-import { findCountText, findKeyAction, matchOffsets, stepIndex } from '../lib/findInPage'
+import { findCountText, findKeyAction, findTimers, matchOffsets, stepIndex } from '../lib/findInPage'
 
 const ALL = 'eq-find'
 const ACTIVE = 'eq-find-active'
@@ -137,7 +137,6 @@ export function FindBar(): JSX.Element | null {
   // opened, a live table update) while it is open. Mutations inside the bar itself do not count.
   useEffect(() => {
     if (!open) return
-    let timer = 0
     const run = (keepActive: boolean): void => {
       const found = collectRanges(query, bar.current)
       const next = keepActive ? Math.min(activeRef.current, Math.max(0, found.ranges.length - 1)) : 0
@@ -145,15 +144,14 @@ export function FindBar(): JSX.Element | null {
       setActive(next)
       if (!keepActive) reveal(found.ranges[next])
     }
-    timer = window.setTimeout(() => run(false), 120)
+    const timers = findTimers(run)
     const obs = new MutationObserver((records) => {
       if (records.every((r) => bar.current?.contains(r.target) === true)) return
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => run(true), 250)
+      timers.pageChanged()
     })
     obs.observe(document.body, { childList: true, subtree: true, characterData: true })
     return () => {
-      window.clearTimeout(timer)
+      timers.stop()
       obs.disconnect()
     }
   }, [open, query])
@@ -175,6 +173,8 @@ export function FindBar(): JSX.Element | null {
         elevation={8}
         data-testid="find-bar"
         role="search"
+        // An open dialog or menu takes focus back from anywhere outside it, on a `focusin` it hears on the document.
+        onFocus={(e) => e.nativeEvent.stopPropagation()}
         sx={{ position: 'fixed', top: 44, right: 16, zIndex: (t) => t.zIndex.modal + 1, display: 'flex', alignItems: 'center', gap: 0.5, pl: 1.5, pr: 0.5, py: 0.25, borderRadius: 1, border: 1, borderColor: 'divider' }}
       >
         <InputBase

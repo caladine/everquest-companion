@@ -256,6 +256,8 @@ function deadEndSentence(row: SpellbookRow): string {
   if (gains.length === 0) return 'a tier changes nothing this app can measure'
   const list =
     gains.length === 1 ? gains[0] : `${gains.slice(0, -1).join(', ')} and ${gains[gains.length - 1]}`
+  // A buff's or debuff's stats do grow with rank (`upgradePayoffSentence` drops the claim for them too).
+  if (row.category === 'buff' || row.category === 'debuff') return `it ${list}`
   return `it ${list} - the numbers it grants never change`
 }
 

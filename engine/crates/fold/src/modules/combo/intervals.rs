@@ -710,7 +710,7 @@ fn slots_for(slice: &Slice, input: &IntervalInput, prior: usize) -> SlotDecision
             slots: stated_slots(&row.classes, "who"),
             expected_slots: if row.classes.len() == 2 { 2 } else { 3 },
             provenance_lock: false,
-            overruled: correction.is_some_and(|c| c.classes != row.classes),
+            overruled: correction.is_some_and(|c| !same_loadout(&c.classes, &row.classes)),
         };
     }
     if let Some(c) = correction {
@@ -727,6 +727,11 @@ fn slots_for(slice: &Slice, input: &IntervalInput, prior: usize) -> SlotDecision
         provenance_lock: false,
         overruled: false,
     }
+}
+
+/// The same classes in any order: the picker keeps click order, and `/who` prints its own.
+fn same_loadout(a: &[ClassAbbr], b: &[ClassAbbr]) -> bool {
+    a.len() == b.len() && a.iter().all(|c| b.contains(c))
 }
 
 fn to_interval(slice: &Slice, input: &IntervalInput, index: usize) -> ComboInterval {

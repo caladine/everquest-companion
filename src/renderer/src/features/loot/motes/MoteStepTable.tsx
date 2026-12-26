@@ -132,7 +132,7 @@ export function PlainCells({ r, note }: { r: NoMoteStep; note: string }): JSX.El
 /** What the mote counts rest on. */
 function carryNote(s: MoteCalcState): string {
   if (s.kind === 'item') return 'Points left over count toward the next step. A grade works on an item up to its limit: Infinitesimal to +1, then one more for each grade.'
-  return `Points left over count toward the next step. Any grade works at any level on a ${s.kind === 'disc' ? 'discipline' : 'spell'}: shown is the biggest that wastes nothing, up to Ascendant.`
+  return `Points left over count toward the next step. Any grade works at any level on a ${s.kind === 'disc' ? 'discipline' : 'spell'}: shown is a grade sized to the points still needed, up to Ascendant.`
 }
 
 /** All the steps together, and what is missing. `plan` null: no count is known. */

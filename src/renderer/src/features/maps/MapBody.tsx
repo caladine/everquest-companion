@@ -359,11 +359,10 @@ export interface MapBodyProps {
 export default function MapBody(props: MapBodyProps): JSX.Element {
   const { data, empty, vp, hostRef, layers, bands, floor, pane, zoneName, marker, onJump } = props
   const { locMarker, locHeading, zones, onOpenMob, onOpenLoot } = props
-  // The respawn-timer join for the map ON SCREEN (`data.zone`, like every overlay) — and ONLY
-  // that stem: `zoneName` is the zone being opened, and useMapData keeps the previous `data`
-  // while the next loads, so pairing the two here drew the old map's rows against the new
-  // zone's catalog for the length of a fetch. Subscribed here rather than in MapsView so the
-  // view above stays ignorant of the respawn module.
+  // The respawn-timer join for the map ON SCREEN (`data.zone`, like every overlay), by that stem.
+  // `zoneName` is the same drawn zone's long name (MapsView `drawnZoneName`), not the zone being
+  // opened. Subscribed here rather than in MapsView so the view above stays ignorant of the
+  // respawn module.
   const timers = useTimerPins(data?.zone ?? null)
   // The zone on screen: a mob's height can come from the player's /loc beside it there (waypoint.ts).
   const waypoint = useWaypointCopy(data?.zone ?? null)

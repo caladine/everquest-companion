@@ -24,7 +24,7 @@ use crate::modules::alerts_captures::{
     harvest_captures, merge_captures, wants_target_token, with_auto_captures, CaptureMap,
 };
 use crate::modules::alerts_early::{
-    break_event_identity, break_probes, break_trigger_kinds, early_warn_subject,
+    break_event_identity, break_probes, break_trigger_kinds, early_warn_subject, is_landing,
     normalize_early_warn_sec, ArmedFire, BreakKind, BreakWatchers, EarlyWarnArm, EarlyWarnDue,
     EarlyWarnings,
 };
@@ -829,7 +829,9 @@ fn arming_names(rule: &Rule, ev: &Event) -> Vec<String> {
 /// produces, and the firing is made N seconds before that row's estimated end. The cooldown is
 /// deliberately not spent here — the clock belongs to the sound, and no sound has been made.
 ///
-/// …unless the def's trigger IS the ending, in which case there is nothing left to arm against. A
+/// …unless the event is no landing: it makes no timer row, so it sounds at once.
+///
+/// …and unless the def's trigger IS the ending, in which case there is nothing left to arm against. A
 /// break-family def arms from the row appearing instead and still fires on its own trigger, except
 /// for the one landing whose warning already spoke, which `break_spoken` swallows.
 fn early_warn_takes_it(
@@ -842,6 +844,11 @@ fn early_warn_takes_it(
     let Some(sec) = rule.early_warn_sec else {
         return false;
     };
+    // Only a landing makes a timer row. A cast beginning, a chat line or a wear-off has none to count
+    // back from, so it sounds when it matches.
+    if rule.break_kinds.is_empty() && !is_landing(ev) {
+        return false;
+    }
     let names = arming_names(rule, ev);
     if rule.break_kinds.is_empty() {
         early.arm(EarlyWarnArm {

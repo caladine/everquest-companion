@@ -103,6 +103,17 @@ test('OFF SENDS NOTHING', async () => {
   assert.deepEqual(seen, [])
 })
 
+test('WITHDRAWN DURING THE SIGN-IN (manual chosen, another sign-in saved): nothing is submitted and the session ends', async () => {
+  const { deps, state } = setup(events(3))
+  let allowed = true
+  handler = (p) => {
+    if (p.operation === 'status') allowed = false
+    return undefined
+  }
+  assert.equal(await drainOnce({ ...deps, allowed: () => allowed }), 'off')
+  assert.deepEqual([submits().length, deps.client.account(), state.inFlight, state.enabled], [0, null, null, true])
+})
+
 test('THE HAPPY PATH: login token, login, userinfo, csrf, status, submit; cookies carried; the fork named; the password only in a POST body; every request counted', async () => {
   const { deps, state } = setup(events(3))
   assert.equal(await drainOnce(deps), 'sent')

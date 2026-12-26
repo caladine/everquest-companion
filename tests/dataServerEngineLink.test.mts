@@ -10,7 +10,8 @@ import { test } from 'node:test'
 import { PROTOCOL_VERSION } from '../src/shared/dataServer/protocol.generated'
 import assert from 'node:assert/strict'
 import { EngineError, createEngineClient, type EngineClient } from '../src/shared/dataServer/client'
-import { encodeLine, type ByteChannel } from '../src/shared/dataServer/ndjson'
+import { createNdjsonTransport, encodeLine, type ByteChannel } from '../src/shared/dataServer/ndjson'
+import { failOnClose } from '../src/shared/dataServer/watchClose'
 import { isLinkLost } from '../src/shared/dataServer/ops'
 import type { ClientMessage, EngineMessage } from '../src/shared/dataServer/protocol.generated'
 import { openEngineLink, type EngineLink } from '../src/main/dataServer/engineLink'
@@ -362,3 +363,15 @@ test('reopen drops a connection whose hello was never answered', async () => {
   assert.equal(r.connects, 2)
 })
 
+test('A WINDOW-S OWN CLIENT FAILS WHEN ITS CONNECTION ENDS CLEANLY, and not once it has let go of it', async () => {
+  for (const live of [true, false]) {
+    const w = wire()
+    const client = createEngineClient({ token: TEST_TOKEN })
+    client.attach(createNdjsonTransport<ClientMessage, EngineMessage>(failOnClose(w.channel, client, () => live)))
+    w.say(HELLO_OK)
+    assert.equal(client.state, 'ready')
+    w.end()
+    await tick()
+    assert.equal(client.state, live ? 'failed' : 'ready')
+  }
+})

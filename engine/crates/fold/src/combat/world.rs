@@ -38,6 +38,7 @@ use crate::jsmap::JsMap;
 use eqlog::names::{id_key, id_key_ref};
 use std::collections::{HashMap, HashSet};
 
+mod foreign_death;
 mod succession;
 
 /// How long a live hostile instance may go completely unobserved before its slot is eligible for
@@ -191,6 +192,17 @@ impl WorldModel {
             .iter()
             .copied()
             .find(|&i| !self.insts[i].charmed)
+    }
+
+    /// Is a live pet of this name key one you CHARMED? Its hostile twins share its name.
+    pub fn is_charmed_pet(&self, name_key: &str) -> bool {
+        self.charmed_active(name_key)
+            .is_some_and(|i| self.insts[i].pet_kind == Some(PetKind::Charmed))
+    }
+
+    /// Is a hostile instance of this name key live?
+    pub fn has_hostile(&self, name_key: &str) -> bool {
+        self.hostile_active(name_key).is_some()
     }
 
     /// Spawn a new instance. A `pet_kind` IS the charm flag: a charmed spawn always names its kind
@@ -545,51 +557,6 @@ impl WorldModel {
         }
     }
 
-    /// `death()` case 2b: a charmed pet of `name` is live and the killer is a different name, so
-    /// that killer was fighting something named `name`. The bias is away from retiring the pet: the
-    /// twin is preferred, and with no twin a twin SLOT is spawned and retired instead of the pet.
-    fn death_by_foreign_killer(
-        &mut self,
-        key: &str,
-        name: &str,
-        ts: i64,
-        pet: usize,
-        hostile: Option<usize>,
-        kk: &str,
-    ) -> DeathResolution {
-        let pet_tanked = self.pet_tanked_by.get(&pet).is_some_and(|s| s.contains(kk));
-        if pet_tanked && hostile.is_none() {
-            self.end(pet, ts);
-            return DeathResolution {
-                was_pet: true,
-                ambiguous: false,
-                reason: format!("pet slain by {kk} it was tanking"),
-            };
-        }
-        if let Some(hostile) = hostile {
-            self.end(hostile, ts);
-            return DeathResolution {
-                was_pet: false,
-                ambiguous: pet_tanked,
-                reason: if pet_tanked {
-                    format!("ambiguous: pet also tanked {kk}; kept pet, retired twin")
-                } else {
-                    format!("hostile twin slain by {kk}")
-                },
-            };
-        }
-        // No hostile twin AND no evidence the pet tanked this killer: the killer was fighting a
-        // same-named mob we had not separately instanced. Spawn+retire a hostile twin slot; keep
-        // the pet, flag ambiguity — never silently kill the pet.
-        let ghost = self.spawn(key, name, ts, None);
-        self.end(ghost, ts);
-        DeathResolution {
-            was_pet: false,
-            ambiguous: true,
-            reason: format!("ambiguous: {kk} slew a {name}; kept pet"),
-        }
-    }
-
     /// Retirement by a death or a zone line: the instance ended, it did not just go quiet.
     fn end(&mut self, at: usize, ts: i64) {
         self.insts[at].ended = true;
@@ -838,6 +805,23 @@ mod tests {
         assert!(!res.was_pet);
         assert!(res.ambiguous);
         assert!(w.is_live_pet(&pet.instance_id));
+    }
+
+    /// A summoned pet has no hostile twin, so the same line is its own death. A mob's name bound by a
+    /// Master tell alone is a charm nobody saw, and keeps the bias.
+    #[test]
+    fn a_foreign_killer_ends_a_pet_only_under_a_name_a_summoned_pet_can_have() {
+        for (name, dies) in [
+            ("Xabantik", true),
+            ("Malkil`s warder", true),
+            ("a rock golem", false),
+        ] {
+            let mut w = WorldModel::new();
+            let pet = w.claim(name, 0);
+            let res = w.death(name, 1_000, Some("a gnoll shaman"));
+            assert_eq!(res.was_pet, dies, "{name}");
+            assert_eq!(w.is_retired(&pet.instance_id), dies, "{name}");
+        }
     }
 
     /// …and the one case where the pet really does die: the same-named killer with nothing else

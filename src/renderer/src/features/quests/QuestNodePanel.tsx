@@ -14,7 +14,7 @@ import { type JSX, type ReactNode } from 'react'
 import { Box, Button, FormControlLabel, Switch, Typography } from '@mui/material'
 import type { QuestGraph, QuestGraphNode } from '@shared/quests/questGraphTypes'
 import { questGetSources } from '@shared/quests/questKillSources'
-import { nodeMoreText, planDots, questGateNameWords, questNodeYields, questYieldHave } from '@shared/quests/questGraphView'
+import { nodeMoreText, planDots, questGateNameWords, questNodeYields, questYieldHave, questYieldNeed } from '@shared/quests/questGraphView'
 import { questBeforeStepWords, questFocusBefore } from '@shared/quests/questFocus'
 import { questLeadLoc } from '@shared/quests/questSayChain'
 import { questNodeHave } from '@shared/quests/questHeld'
@@ -363,7 +363,7 @@ function HaveLine({ n, ctx, item = n.item }: BodyProps & { item?: string }): JSX
   const w = questHeldWords(item, have, ctx.evidence)
   return (
     <Box data-testid="quest-node-have-line" sx={{ mt: 0.25 }}>
-      Have <b>{have}</b> of {n.need}
+      Have <b>{have}</b> of {questYieldNeed(n, item)}
       {w.caption !== '' && <Box component="span" sx={dim}>{` · ${w.caption}`}</Box>}
     </Box>
   )

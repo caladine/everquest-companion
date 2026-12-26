@@ -542,8 +542,8 @@ export const IPC = {
 
   // ---- event feed / 'events' overlay (Task #59) ----
   // renderer(main app) -> main: report a renderer-DETECTED feed event (today: a Sky quest
-  // completed live — only the renderer's posky/turn-in machinery can see that). Main owns the
-  // ring + ids; the entry then reaches the overlay over the ordinary module transport.
+  // completed live — only the renderer's posky/turn-in machinery can see that). Main
+  // drops it until the engine's feed can take one (main/ipc/alerts.ts).
   // Payload: FeedReport. Fire-and-forget.
   feedReport: 'feed:report',
 

@@ -11,9 +11,10 @@ import type { CharacterRef } from '../src/shared/types.ts'
 
 const row = (id: string, startedTs: number): BuffTimerRow => ({ id, kind: 'buff', name: id, group: 'self', startedTs }) as BuffTimerRow
 
-function mount(): { host: ReturnType<typeof mountHook<ReturnType<typeof useTimerDismissals>>>; switchTo: (c: CharacterRef | null) => void } {
+function mount(playing: CharacterRef | null = null): { host: ReturnType<typeof mountHook<ReturnType<typeof useTimerDismissals>>>; switchTo: (c: CharacterRef | null) => void } {
   let onChar: ((c: CharacterRef | null) => void) | null = null
   const eqOverlay = {
+    getCharacter: () => Promise.resolve(playing),
     onCharacter: (cb: (c: CharacterRef | null) => void) => {
       onChar = cb
       return (): void => {
@@ -57,10 +58,19 @@ test('a switch to another character clears the dismissals; a rebuild of the same
 test('a dismissal made before the first character notice survives it: the window opened mid-session', () => {
   const { host, switchTo } = mount()
   host.act(() => host.value.dismiss(row('self|self|clarity', 1)))
-  // The first notice is usually a same-character rebuild (an idle rescan); the overlay cannot ask first.
+  // A notice that beats the answer to "who is playing" is usually a same-character rebuild (an idle rescan).
   switchTo({ name: 'Leric', server: 'legends', logPath: 'a' })
   assert.equal(host.value.dismissals.size, 1, 'the first notice is not a switch')
   switchTo({ name: 'Aaron', server: 'legends', logPath: 'b' })
   assert.equal(host.value.dismissals.size, 0)
+  host.unmount()
+})
+
+test('a window opened mid-session clears on the first switch', async () => {
+  const { host, switchTo } = mount({ name: 'Leric', server: 'legends', logPath: 'a' })
+  await new Promise((r) => setImmediate(r))
+  host.act(() => host.value.dismiss(row('self|self|clarity', 1)))
+  switchTo({ name: 'Aaron', server: 'legends', logPath: 'b' })
+  assert.equal(host.value.dismissals.size, 0, "the first notice is the switch itself")
   host.unmount()
 })

@@ -30,7 +30,7 @@ import type { View } from '../../appViews'
 import { getPoskyData } from '../../data'
 import questsJson from '../../data/eqlegends/quests.json'
 import { takeUnlockFocus } from '../../lib/unlockLink'
-import { useAchievementBook } from '../achievements/useAchievementBook'
+import { useCompletedBook } from '../achievements/useCompletedBook'
 import { useFactionData, type FactionRowVm } from '../factions/useFactionRows'
 import type { MobTarget } from '../mobs/mobTarget'
 import { achievementItemsFor } from '../posky/achievementInference'
@@ -192,7 +192,7 @@ export function unlockBookOf(achievements: Parameters<typeof unlockBook>[0] | nu
 
 export function useUnlocksController(props: UnlocksViewProps): UnlocksController {
   const { onOpenQuest, onOpenMob, onSelectView } = props
-  const { book: achievements, readAt, ready } = useAchievementBook()
+  const { book: achievements, readAt, ready } = useCompletedBook()
   const { rows } = useFactionData()
   const [hideOpen, setHideOpen] = useState(() => loadFlag(HIDE_OPEN_KEY))
   // the row a chip asked for rides the history entry a link leaves (lib/viewHistory.ts)

@@ -158,9 +158,9 @@ function levelsText(levelEquiv: number, expSamples: number, expUnstated: number)
 }
 
 /** Order: the farming-efficiency question first (levels/hr desc), nulls last. */
-function byLevels(a: ZoneRangeRow, b: ZoneRangeRow): number {
-  const av = a.levelsPerHourActive
-  const bv = b.levelsPerHourActive
+function byLevels(a: ZoneRangeRow, b: ZoneRangeRow, basis: RateBasis): number {
+  const av = levelsPerShownHour(a, basis)
+  const bv = levelsPerShownHour(b, basis)
   if (av == null && bv == null) return b.spanMs - a.spanMs
   if (av == null) return 1
   if (bv == null) return -1
@@ -168,8 +168,13 @@ function byLevels(a: ZoneRangeRow, b: ZoneRangeRow): number {
 }
 
 /** Order: where the time actually went (span desc), the secondary toggle. */
-function byTime(a: ZoneRangeRow, b: ZoneRangeRow): number {
-  return b.spanMs - a.spanMs || byLevels(a, b)
+function byTime(a: ZoneRangeRow, b: ZoneRangeRow, basis: RateBasis): number {
+  return b.spanMs - a.spanMs || byLevels(a, b, basis)
+}
+
+/** Levels/hr on the row's hour in force, the number the column prints; null for the em-dash. */
+function levelsPerShownHour(z: ZoneRangeRow, basis: RateBasis): number | null {
+  return pickRate(zoneRead(z, basis), z.levelsPerHourActive, z.levelsPerHourWall)
 }
 
 /** '2h 03m active' (+ ' · 8h 12m offline' when a logout landed in this camp), or null. */
@@ -213,12 +218,12 @@ function comparator(
   extras: ReadonlyMap<string, ZoneExtra>,
   basis: RateBasis
 ): (a: ZoneRangeRow, b: ZoneRangeRow) => number {
-  if (sort === 'time') return byTime
-  if (sort === 'levels') return byLevels
+  if (sort === 'time') return (a, b) => byTime(a, b, basis)
+  if (sort === 'levels') return (a, b) => byLevels(a, b, basis)
   if (sort === 'zone') return (a, b) => a.zone.localeCompare(b.zone)
   const value = (z: ZoneRangeRow): number =>
     SORT_VALUE[sort]?.({ z, e: extras.get(zoneIdKey(z.zone)), read: zoneRead(z, basis) }) ?? 0
-  return (a, b) => value(b) - value(a) || byLevels(a, b)
+  return (a, b) => value(b) - value(a) || byLevels(a, b, basis)
 }
 
 /** Whether a row's value in this column is unknown (it prints the em-dash): such rows sort last in
@@ -228,7 +233,7 @@ function unknownIn(
   extras: ReadonlyMap<string, ZoneExtra>,
   basis: RateBasis
 ): (z: ZoneRangeRow) => boolean {
-  if (sort === 'levels') return (z) => z.levelsPerHourActive == null
+  if (sort === 'levels') return (z) => levelsPerShownHour(z, basis) == null
   const of = SORT_VALUE[sort]
   if (of === undefined) return () => false
   return (z) => of({ z, e: extras.get(zoneIdKey(z.zone)), read: zoneRead(z, basis) }) < 0
@@ -292,11 +297,8 @@ function extraRates(
  * The per-zone table rows, sorted. `zones` is left untouched (the array is the snapshot
  * query's, not ours to reorder in place).
  *
- * THE DEFAULT SORT IS DELIBERATELY NOT BASIS-AWARE. It orders by `levelsPerHourActive` — the
- * farming-efficiency question, which is what active time was always the right denominator for — so
- * flipping the displayed hour re-words the table without reshuffling it under the reader's cursor.
- * A per-hour column the reader picked (kills, pp, AA, motes per hour) sorts on the hour it shows
- * (review, 2026-10-13): ordering a column by numbers it does not print reads as a broken sort.
+ * EVERY PER-HOUR COLUMN, THE DEFAULT LEVELS/HR INCLUDED, sorts on the hour it shows (review,
+ * 2026-10-13): ordering a column by numbers it does not print reads as a broken sort.
  *
  * `by` is a column (read on its natural end) or a column and direction: a direction against the
  * column's natural one is the second click on its header, and reverses the order, ties too (the

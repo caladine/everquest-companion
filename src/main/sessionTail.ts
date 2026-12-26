@@ -10,13 +10,20 @@
 // your log." beside "caught up".
 //
 // READING THE LOG MUST NOT DEPEND ON SAVING A PREFERENCE. A leaf because `session.ts` imports
-// Electron: `tests/sessionTail.test.mts` runs this with both halves handed in.
+// Electron: `tests/sessionTail.test.mts` runs this with the steps handed in.
 
 export interface StoreThenSignal {
   /** The settings writes of the attach. May throw. */
   readonly store: () => void
   /** The world-rebuilt signal. Sent whatever the store did. */
   readonly signal: () => void
+  /**
+   * What the store's reads found, pushed to the window AFTER the signal and never before it. Until
+   * `onCharacter` lands the window still holds the last character's log modules, and a progress push
+   * for the new one was paired with them: the last character's Sky turn-ins were saved into the new
+   * character's record.
+   */
+  readonly tell: () => void
   /** The store threw: said, and not passed on. */
   readonly failed: (err: unknown) => void
 }
@@ -28,4 +35,5 @@ export function storeThenSignal(steps: StoreThenSignal): void {
     steps.failed(err)
   }
   steps.signal()
+  steps.tell()
 }

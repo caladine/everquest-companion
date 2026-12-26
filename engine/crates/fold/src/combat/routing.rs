@@ -23,6 +23,7 @@
 
 use crate::combat::aggregate::{Agg, DamageEvent, MissFold, MissType, SourceKind, SourceRef};
 use crate::combat::ally::{AllyBind, AllyVia};
+use crate::combat::charmtwin::{hits_pets_twin, note_twin, refuses_target, tick_on_lone_pet};
 use crate::combat::encounter::{TimelineRaw, ACTIVE_MS};
 use crate::combat::healing::{HealInput, HealSourceKind, SELF_ROW_ID};
 use crate::combat::lifecycle::encounter_for;
@@ -75,6 +76,8 @@ impl Attribution {
 ///     a duel; booking it would credit us the damage and enter that player into `engaged` as a
 ///     hostile, which keeps pulls from ever closing.
 ///   member → other : outgoing, as that member's own row.
+///   member → your CHARMED pet's name : outgoing to a hostile twin (`hits_pets_twin`); any other
+///     pet name of yours is ignored.
 ///   member → You : IGNORED, not incoming — the incoming meter answers "what is hitting me", which
 ///     in this game means hostiles.
 ///   any mob → member : IGNORED. Incoming-on-members is a real feature and out of scope.
@@ -111,8 +114,15 @@ pub fn classify(st: &EngineState, attacker: &str, target: &str) -> Attribution {
     // dropped rather than filed as an enemy's; checked after the pet rules so a charmed mob that
     // shares a member's name still attributes as your pet.
     if st.roster.admitted.contains(a_key.as_ref()) {
-        if b_you || st.pet_names.contains(b_key.as_ref()) {
+        if b_you {
             return Attribution::Ignore;
+        }
+        if st.pet_names.contains(b_key.as_ref()) {
+            return if hits_pets_twin(st, &a_key, &b_key) {
+                Attribution::OutMember
+            } else {
+                Attribution::Ignore
+            };
         }
         if st.known_players.contains(b_key.as_ref()) || st.roster.admitted.contains(b_key.as_ref())
         {
@@ -272,7 +282,11 @@ pub fn route(st: &mut EngineState, ev: &DamageEvent<'_>) -> Option<Attribution> 
         return None;
     }
     bind_owner_named_pet(st, ev.attacker, ev.ts);
-    let at = classify(st, ev.attacker, ev.target);
+    let lone_pet_tick = tick_on_lone_pet(st, ev);
+    let at = match classify(st, ev.attacker, ev.target) {
+        Attribution::OutMember if lone_pet_tick => Attribution::Ignore,
+        at => at,
+    };
     // "You hit it", filed once, off the verdict `classify` just reached — here rather than inside
     // `classify`, which is pure and asked by the miss and resist probes too, so a decision that also
     // mutated state would count one swing three times.
@@ -293,28 +307,13 @@ pub fn route(st: &mut EngineState, ev: &DamageEvent<'_>) -> Option<Attribution> 
         // Offered to the two models that read it — the record-everything ladder first, then a third
         // party's charm pet. Both book aggregate-only; what neither claims stays dropped.
         infer_summoned_pet(st, ev.attacker, ev.target, ev.ts);
-        if !route_other_damage(st, ev) {
+        if lone_pet_tick || !route_other_damage(st, ev) {
             route_ally_pet_damage(st, ev);
         }
         return Some(at);
     }
 
-    // Twin evidence: You→pet-name, or same-name→same-name, proves a hostile twin co-exists with the
-    // pet; ensure the world model has a second instance so the two resolve to distinct identities.
-    if at == Attribution::OutYou && st.pet_names.contains(id_key_ref(ev.target).as_ref()) {
-        st.world.note_twin_evidence(ev.target, ev.ts);
-        st.drain_retirements();
-    }
-    if matches!(
-        &at,
-        Attribution::OutPet {
-            ambiguous: true,
-            ..
-        }
-    ) {
-        st.world.note_twin_evidence(ev.target, ev.ts);
-        st.drain_retirements();
-    }
+    note_twin(st, &at, ev);
 
     // A DoT tick on you can outlive its caster and its fight: `encounter_for` refuses it then.
     let Some(enc) = encounter_for(st, ev, &at) else {
@@ -913,7 +912,8 @@ fn records_other<'a>(
     // group-mate, at anyone the heal stream proved a player, or at another recorded combatant is not
     // a fight this meter models. Dropped rather than booked, and never filed as incoming. Not the
     // ally model's caster set (`friendly_person`): a proper-named mob that casts is in it.
-    if st.friendly_person(&target_key) || st.others.is_recorded(&target_key) {
+    // `refuses_target` has the two exceptions.
+    if refuses_target(st, &key, &target_key) {
         return None;
     }
     Some(key)
@@ -967,6 +967,7 @@ fn note_other_hostile(st: &mut EngineState, attacker: &str) {
         return;
     }
     st.others.note_hostile(&key);
+    st.retract_mob(&key, "it hit you");
 }
 
 fn route_other_damage(st: &mut EngineState, ev: &DamageEvent<'_>) -> bool {

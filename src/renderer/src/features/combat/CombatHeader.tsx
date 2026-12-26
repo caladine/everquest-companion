@@ -13,12 +13,13 @@
 import { Box, Divider, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import CircleIcon from '@mui/icons-material/Circle'
 import { FightPicker } from './FightPicker'
+import { shownOption } from './fightPickerRows'
 // The pill-track chrome for all three switches below. It moved to its own module when the meter
 // card grew tabs of its own (JOS-361) and had to wear the same control — see segmented.ts.
 import { segmented } from './segmented'
 import { ScopeStatus } from './ScopeStatus'
 import { DpsModeSwitch } from './DpsModeSwitch'
-import type { CombatScope, MeterMode, ScopeOptions } from './dashboardData'
+import type { CombatScope, MeterMode, ScopeOption, ScopeOptions } from './dashboardData'
 import type { MeterScope, RosterSnap } from '@shared/roster'
 import { fmtDur } from './combatShared'
 import { headlineClockSec } from './headlineClock'
@@ -199,6 +200,7 @@ function HeadlineStat({ seg }: { seg: SegmentView | null }): React.JSX.Element |
  */
 function SubjectLine({
   seg,
+  shown,
   scope,
   setScope,
   opts,
@@ -210,6 +212,7 @@ function SubjectLine({
   now
 }: {
   seg: SegmentView | null
+  shown: ScopeOption | null
   scope: CombatScope
   setScope: (s: CombatScope) => void
   opts: ScopeOptions
@@ -261,6 +264,7 @@ function SubjectLine({
           scope={scope}
           selection={selection}
           onSelect={setSelection}
+          shown={shown}
           onLoadMore={loadMore}
           capped={capped}
           // While hydrating, the fight list is a churning replay artifact — don't invite a
@@ -451,6 +455,7 @@ export function CombatHeader(p: CombatHeaderProps): React.JSX.Element {
       {/* ── LINE 1: SUBJECT ── */}
       <SubjectLine
         seg={p.seg}
+        shown={shownOption(p.snap)}
         scope={p.scope}
         setScope={p.setScope}
         opts={p.opts}

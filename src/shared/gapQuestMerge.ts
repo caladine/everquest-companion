@@ -15,7 +15,9 @@
 //     whose words the page does not hold, each placed after the last block the page does hold, so a
 //     missing hand-in lands between the talk around it. Task lines are never added (12 of the 931
 //     cached pages write one), only read as anchors;
-//   * the Quests and zone categories.
+//   * the Quests and zone categories;
+//   * the top-table values the player typed on the row (gapEdits.ts). These alone replace a written value, and the
+//     changes say what the page said.
 // A line counts as present when its words are on the page with case, punctuation, markup and the
 // game's backtick folded away; a long NPC line by its first 40 letters, since editors trim them. A
 // hand-in is present when a Hand/Give line of the walkthrough links its item, and a link an article
@@ -28,8 +30,9 @@
 // THE PAGE'S OWN LAYOUT: older pages write level-1 headings (`= Walkthrough =`, 10 of the cache) and
 // `Starts In`; sections are found at any level and a new one takes the page's level.
 
+import type { QuestJournalFacts } from './gapQuests'
 import { questLogOf, questPageTitle, questRewards, questTitleKey, relatedNpcs, relatedZones, type QuestCatalogEntry, type QuestLog } from './gapQuests'
-import { giverOf, homeZone, npcOf, questDraftPage, questRowPage, questWalkBlocks, rewardList, startCell, startsFromQuest, topRow, walkLines, zoneCategory, zoneOf, type QuestPageContext, type RowFactContext, type WalkBlock } from './gapQuestPage'
+import { giverOf, homeZone, npcOf, plainWordsKeep, questDraftPage, questRowPage, questWalkBlocks, rewardList, startCell, startsFromQuest, topRow, walkLines, zoneCategory, zoneOf, type QuestPageContext, type RowFactContext, type WalkBlock } from './gapQuestPage'
 
 /** What Copy shows for a quest row. */
 export interface QuestLiveCopy {
@@ -44,7 +47,23 @@ export interface QuestLiveCopy {
   changes: string[]
   /** What the log proves the page states otherwise; shown, not changed. */
   notes: string[]
+  /** A value the player typed took the place of one the page states. */
+  replaced?: true
 }
+
+/** A Quests row as Copy reads it: its shown name, the log's when edited, and the values typed on it. */
+export interface QuestCopyRow {
+  name: string
+  logName?: string
+  edit?: { fields?: Record<string, string> }
+}
+
+/** The pasted Quest Journal of a row: kept under the log's name, which an edited row no longer shows. */
+export const questRowJournal = (row: QuestCopyRow, x: Pick<RowFactContext, 'questJournal'>): QuestJournalFacts | undefined =>
+  x.questJournal?.(row.name) ?? (row.logName === undefined ? undefined : x.questJournal?.(row.logName))
+
+/** A typed value in the change list: what it is, that it is the player's, and what the page said. */
+export const handChange = (label: string, value: string, said: string): string => `${label}: ${plainWordsKeep(value)} (your edit${said === '' ? '' : `; the page said ${plainWordsKeep(said)}`})`
 
 /** Words alone: markup, case, punctuation and the game's backtick folded away. */
 export function plainWords(s: string): string {
@@ -65,6 +84,7 @@ class Doc {
   added: boolean[]
   changes: string[] = []
   notes: string[] = []
+  replaced = false
   /** Item pages a broken link on the page nearly names (`LiveQuestPage.itemPages`). */
   itemPages: readonly string[] = []
   constructor(text: string) {
@@ -189,9 +209,6 @@ function fillRow(doc: Doc, label: string, value: string): void {
   doc.changes.push(`${label}: ${plainWordsKeep(value)}`)
 }
 
-/** A link's shown text, for the change list: `[[Lake Nerius]]` reads Lake Nerius. */
-const plainWordsKeep = (v: string): string => v.replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1')
-
 /** Related NPCs / Zones: the names the log met that the table names nowhere, appended to the cell. */
 function extendList(doc: Doc, label: string, names: readonly string[], link: (n: string) => string): void {
   const t = table(doc)
@@ -236,6 +253,28 @@ function mergeTopTable(doc: Doc, log: QuestLog, c: QuestPageContext): boolean {
   if (c.journal?.minLevel !== undefined) fillRow(doc, 'Minimum Level', String(c.journal.minLevel))
   extendList(doc, 'Related Zones', relatedZones(log), (z) => zoneOf(z, c))
   extendList(doc, 'Related NPCs', relatedNpcs(log), (n) => npcOf(n, c))
+  return agrees
+}
+
+/** `merge` with the values the player typed written over what it leaves: a row the table lacks is added. */
+function withHandRows(doc: Doc, fields: Readonly<Record<string, string>>, merge: () => boolean): boolean {
+  const hand = Object.entries(fields).map(([label, value]) => ({ label, value, said: cellText(doc, rowKey(label)) }))
+  const agrees = merge()
+  for (const { label, value, said } of hand) {
+    if (plainWordsKeep(said) === plainWordsKeep(value)) continue
+    const at = table(doc)?.rows.get(rowKey(label))
+    const v = cellOf(doc, rowKey(label))
+    if (table(doc) === undefined) {
+      doc.note(`${label}: ${plainWordsKeep(value)} is your edit; the page has no table to put it in.`)
+      continue
+    }
+    if (v >= 0) doc.replace(v, `| ${value}`)
+    else if (at === undefined) addRow(doc, label, value)
+    else doc.insert(at + 1, [`| ${value}`])
+    // The log's own fill of the row, written over just now, is no change of the copy.
+    doc.changes = [...doc.changes.filter((x) => !x.startsWith(`${label}: `)), handChange(label, value, said)]
+    if (said !== '') doc.replaced = true
+  }
   return agrees
 }
 
@@ -505,16 +544,16 @@ function mergeCategories(doc: Doc, log: QuestLog, c: QuestPageContext, zoneOk: b
   doc.changes.push(`Category: ${missing.map((m) => m.replace(/^\[\[Category:|\]\]$/g, '')).join(', ')}`)
 }
 
-/** The log's quest against the page the wiki has: the page with only additions. */
-export function mergeQuestPage(live: string, name: string, log: QuestLog, c: QuestPageContext & { entry?: QuestCatalogEntry; itemPages?: readonly string[] } = {}): Omit<QuestLiveCopy, 'kind' | 'title'> {
+/** The log's quest against the page the wiki has: the page with only additions, and the player's typed values (`hand`). */
+export function mergeQuestPage(live: string, name: string, log: QuestLog, c: QuestPageContext & { entry?: QuestCatalogEntry; itemPages?: readonly string[]; hand?: Readonly<Record<string, string>> } = {}): Omit<QuestLiveCopy, 'kind' | 'title'> {
   const doc = new Doc(live)
   doc.itemPages = c.itemPages ?? []
   // The walkthrough's blocks read the player's names as Soandso themselves (questWalkBlocks).
-  const zoneOk = mergeTopTable(doc, log, c)
+  const zoneOk = withHandRows(doc, c.hand ?? {}, () => mergeTopTable(doc, log, c))
   mergeReward(doc, log)
   mergeWalkthrough(doc, name, log, c)
   mergeCategories(doc, log, c, zoneOk)
-  return { text: doc.lines.join('\n'), added: doc.added, changes: doc.changes, notes: doc.notes }
+  return { text: doc.lines.join('\n'), added: doc.added, changes: doc.changes, notes: doc.notes, ...(doc.replaced ? { replaced: true as const } : {}) }
 }
 
 /** What the live read answered: the page's title and text ('' when the wiki has no such page). */
@@ -552,7 +591,7 @@ export function stubLinkTarget(title: string, text: string): string | undefined 
  * A quest row's Copy: the live page merged, a new-page draft when the wiki has none, or (the read
  * failed) the offline text it always gave, said to be offline.
  */
-export function questLiveCopy(q: { name: string; log: QuestLog; offline: string }, live: LiveQuestPage | null, c: QuestPageContext & { entry?: QuestCatalogEntry } = {}): QuestLiveCopy {
+export function questLiveCopy(q: { name: string; log: QuestLog; offline: string }, live: LiveQuestPage | null, c: QuestPageContext & { entry?: QuestCatalogEntry; hand?: Readonly<Record<string, string>> } = {}): QuestLiveCopy {
   const { name, log, offline } = q
   const flat = (text: string): boolean[] => text.split('\n').map(() => false)
   if (live === null) return { kind: 'offline', title: name, text: offline, added: flat(offline), changes: [], notes: [] }
@@ -566,8 +605,8 @@ export function questLiveCopy(q: { name: string; log: QuestLog; offline: string 
 }
 
 /** A Quests row's Copy against what the wiki answered: the row's log, the page writers' context. */
-export function questRowLiveCopy(row: { name: string }, live: LiveQuestPage | null, x: RowFactContext & { players?: readonly string[] } = {}): QuestLiveCopy {
-  const c = { zoneName: x.zoneName, mobPage: x.mobPage, entry: x.questEntry?.(row.name), journal: x.questJournal?.(row.name), players: x.players }
+export function questRowLiveCopy(row: QuestCopyRow, live: LiveQuestPage | null, x: RowFactContext & { players?: readonly string[] } = {}): QuestLiveCopy {
+  const c = { zoneName: x.zoneName, mobPage: x.mobPage, entry: x.questEntry?.(row.name), journal: questRowJournal(row, x), players: x.players, hand: row.edit?.fields }
   const log = questLogOf(row) ?? { npcs: [], steps: [], reruns: 0 }
   return questLiveCopy({ name: questPageTitle(row.name), log, offline: questRowPage(row, c) }, live, c)
 }

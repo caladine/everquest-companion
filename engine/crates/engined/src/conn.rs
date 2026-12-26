@@ -10,12 +10,15 @@
 //! machine, the constant-time compare leaks nothing about the secret, and a caller that can already
 //! reach loopback learns nothing it could not read off the installed binary.
 //!
+//! Nothing is sent to a peer that has not presented the token: the world's announcements carry raw
+//! log lines, so the connection joins the world only as its hello is accepted ([`World::admit`]).
+//!
 //! Two threads, one outbox: the reader parses and dispatches, the writer drains the connection's
 //! queue. Replies and connection-wide announcements share that queue, so a client observes one
 //! ordered stream and the engine never reasons about two writers.
 
 use std::net::TcpStream;
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::thread;
 
 use protocol::generated::{
@@ -59,48 +62,46 @@ impl Server {
             }
         };
 
-        let membership = self.world.join();
-        let outbox = membership.outbox;
-        let inbox = membership.inbox;
+        let (outbox, inbox) = channel();
         let writer = thread::Builder::new()
             .name("engined-write".to_owned())
             .spawn(move || pump(outgoing, &inbox));
         let Ok(writer) = writer else {
             eprintln!("{DIAGNOSTIC_PREFIX} a connection could not start its writer thread");
-            self.world.leave(membership.id);
             return;
         };
 
-        let ending = self.converse(membership.id, &mut incoming, &outbox);
+        let ending = match self.handshake(&mut incoming, &outbox) {
+            Ok(Some(listener)) => {
+                let ending = self.converse(listener, &mut incoming, &outbox);
+                self.world.leave(listener);
+                ending
+            }
+            Ok(None) => None,
+            Err(why) => Some(why),
+        };
         if let Some(why) = ending {
             eprintln!("{DIAGNOSTIC_PREFIX} connection closed: {why}");
         }
 
-        // Tear-down in this order, and the order is the point: dropping the outbox ends the
-        // writer's queue, and joining it waits for everything already queued to reach the wire —
-        // which is what makes the courtesy refusal a real promise rather than a race against
-        // `close()`. The join is bounded by `wire::WRITE_TIMEOUT`.
-        self.world.leave(membership.id);
+        // Tear-down in this order, and the order is the point: the world has let go of its copy of
+        // the outbox, so dropping this one ends the writer's queue, and joining it waits for
+        // everything already queued to reach the wire — which is what makes the courtesy refusal a
+        // real promise rather than a race against `close()`. The join is bounded by `wire::WRITE_TIMEOUT`.
         drop(outbox);
         if writer.join().is_err() {
             eprintln!("{DIAGNOSTIC_PREFIX} a connection's writer thread ended badly");
         }
     }
 
-    /// The conversation. Returns a diagnostic when the connection ended for a reason worth naming,
-    /// or [`None`] when the peer simply went away.
+    /// The conversation after the hello. Returns a diagnostic when the connection ended for a
+    /// reason worth naming, or [`None`] when the peer simply went away.
     fn converse(
         &self,
         listener: ListenerId,
         incoming: &mut wire::Incoming,
         outbox: &Sender<Outbound>,
     ) -> Option<String> {
-        match self.handshake(incoming, outbox) {
-            Ok(true) => {}
-            Ok(false) => return None,
-            Err(why) => return Some(why),
-        }
-
         // The session is the membership's receipt: everything a connection owns that outlives one
         // request is keyed by this id inside the world, so a connection that dies takes them with
         // it through `leave` and nothing has to be reconciled.
@@ -147,23 +148,24 @@ impl Server {
         }
     }
 
-    /// Run the handshake. `Ok(true)` means the connection may proceed, `Ok(false)` that the peer
-    /// left before or during it, `Err` that it was refused for a reason worth logging.
+    /// Run the handshake. `Ok(Some(_))` means the connection has joined the world and may proceed,
+    /// `Ok(None)` that the peer left before or during it, `Err` that it was refused for a
+    /// reason worth logging.
     fn handshake(
         &self,
         incoming: &mut wire::Incoming,
         outbox: &Sender<Outbound>,
-    ) -> Result<bool, String> {
+    ) -> Result<Option<ListenerId>, String> {
         let raw = match incoming.recv() {
             Ok(Some(raw)) => raw,
-            Ok(None) => return Ok(false),
+            Ok(None) => return Ok(None),
             Err(e) => return Err(format!("no hello arrived: {e}")),
         };
 
         // Every first-frame failure is answered the same way: one `HelloReply { ok: false }`, then
         // the socket closes. A first frame that is a perfectly good `echo` is still a handshake
         // failure, because nothing may precede the hello.
-        let refuse = |why: String| -> Result<bool, String> {
+        let refuse = |why: String| -> Result<Option<ListenerId>, String> {
             let _ignored = outbox.send(EngineMessage::HelloReply(hello_reply(false)).into());
             Err(why)
         };
@@ -186,13 +188,10 @@ impl Server {
             ));
         }
 
-        if outbox
-            .send(EngineMessage::HelloReply(hello_reply(true)).into())
-            .is_err()
-        {
-            return Err("the connection's writer is gone".to_owned());
-        }
-        Ok(true)
+        self.world
+            .admit(outbox, EngineMessage::HelloReply(hello_reply(true)))
+            .map(Some)
+            .ok_or_else(|| "the connection's writer is gone".to_owned())
     }
 }
 

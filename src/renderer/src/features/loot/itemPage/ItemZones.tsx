@@ -29,14 +29,18 @@ const NUM_SX = { ...CELL_SX, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-
 /** The names take what the numbers leave. */
 const ZONE_SX = { ...CELL_SX, width: '99%' } as const
 
+/** Less time than this says nothing about an hour: one drop in the first second read "3600000.00". */
+const RATE_FROM_MS = 60_000
+const rateOf = (r: ItemZoneRow): number | null => (r.activeMs < RATE_FROM_MS ? null : r.dropsPerHourActive)
+
 type ZoneCol = 'zone' | 'drops' | 'rate' | 'active'
 /** Every column sorts (owner, 2026-12-03); the rows start most drops first, as `itemZoneRows` serves them. */
 const ZONE_SORT: ColumnSortSpec<ZoneCol> = { keys: ['zone', 'drops', 'rate', 'active'], initial: { key: 'drops', dir: 'desc' }, natural: namesUpNumbersDown<ZoneCol>(['zone']) }
 const zoneValue = (r: ItemZoneRow, key: ZoneCol): SortValue =>
-  key === 'zone' ? r.zone : key === 'drops' ? r.drops : key === 'rate' ? r.dropsPerHourActive : r.activeMs > 0 ? r.activeMs : null
+  key === 'zone' ? r.zone : key === 'drops' ? r.drops : key === 'rate' ? rateOf(r) : r.activeMs > 0 ? r.activeMs : null
 
 function ZoneRow({ row, doors }: { row: ItemZoneRow; doors: ItemPageDoors }): JSX.Element {
-  const rate = row.dropsPerHourActive
+  const rate = rateOf(row)
   return (
     <TableRow hover data-testid="item-zone-row">
       <TableCell sx={ZONE_SX}>
@@ -45,7 +49,7 @@ function ZoneRow({ row, doors }: { row: ItemZoneRow; doors: ItemPageDoors }): JS
       <TableCell align="right" sx={NUM_SX}>
         {row.drops.toLocaleString()}
       </TableCell>
-      <TableCell align="right" sx={NUM_SX} data-testid="item-zone-rate" title={rate === null ? 'No active time recorded in this zone.' : undefined}>
+      <TableCell align="right" sx={NUM_SX} data-testid="item-zone-rate" title={rate !== null ? undefined : row.activeMs > 0 ? 'Less than a minute of active time in this zone.' : 'No active time recorded in this zone.'}>
         {rate === null ? NONE : rate.toFixed(2)}
       </TableCell>
       <TableCell align="right" sx={{ ...NUM_SX, color: 'text.secondary' }}>

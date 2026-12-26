@@ -4,7 +4,7 @@
 // unit harness), and the words are drawn without the link there.
 
 import { createContext, useContext } from 'react'
-import { CURRENCY_LANE } from '@shared/currencyPlace'
+import { CURRENCY_LANE } from '../../../shared/currencyPlace'
 import { rememberFilter } from './viewHistory'
 
 export const CurrenciesLinkContext = createContext<(() => void) | null>(null)
@@ -13,7 +13,10 @@ export function useCurrenciesLink(): (() => void) | null {
   return useContext(CurrenciesLinkContext)
 }
 
-/** The Inventory tab's next arrival opens on Currencies (its place filter, InventoryView.tsx). */
+/** The Inventory tab's next arrival opens on Currencies (its place filter, InventoryView.tsx), with no search or
+ *  use button left over to empty it. */
 export function pressCurrenciesPlace(): void {
   rememberFilter('inventory', 'place', CURRENCY_LANE)
+  rememberFilter('inventory', 'query', '')
+  rememberFilter('inventory', 'use', null)
 }

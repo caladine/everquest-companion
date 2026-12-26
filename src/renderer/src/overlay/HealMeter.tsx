@@ -18,6 +18,7 @@ import { MeterPane } from './scopeFloor'
 import { BgFooter } from './BgFooter'
 import { useOverlayChrome } from './useOverlayChrome'
 import { useOverlayCombat } from './useOverlayCombat'
+import { useLogSwitched } from './useLogSwitched'
 import { overlayTitle } from '@shared/logReadWords'
 import { useLogReadReport } from '../lib/logReadReportHud'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
@@ -130,6 +131,7 @@ export default function HealMeter(): JSX.Element {
   // this window — the ruling's carve-out.
   const { fightId, selectFight } = useGlobalFight(window.eqOverlay)
   const [zoneSelection, setZoneSelection] = useState<string>('zone')
+  useLogSwitched(() => setZoneSelection('zone'))
   const selection = isFight ? fightId : zoneSelection
 
   const snap = useOverlayCombat(selection === LIVE ? undefined : selection)

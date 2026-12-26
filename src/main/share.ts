@@ -37,6 +37,7 @@ import {
 } from './store'
 import { listPacks } from './sounds'
 import { getOverlayBgAlpha, setOverlayBgAlpha } from './storeOverlayBgAlpha'
+import { applyOverlayIndependent } from './storeOverlayIndependent'
 import { bodyBgAlphaPrefs } from '../shared/shareMerge'
 import type { OverlayKind } from '../shared/types'
 
@@ -178,6 +179,9 @@ function applyOverlayScalar(changeId: string, body: SettingsBundleBody): boolean
  * mean they were not. It runs BEFORE the per-kind rows, because the first opt-in to independent
  * transparency seeds every kind (see planScalarChanges).
  *
+ * THE MODE IS THE ONE SWITCH, so it moves the text size's flag too (shared/overlayIndependent.ts).
+ * Written alone, the two flags disagreed and the next launch's reconcile turned both back on.
+ *
  * Its own function because `applyScalarChange` is at the measured complexity ceiling — the reason
  * `applyOverlayScalar` and `applyUiScalar` beside it are functions too.
  */
@@ -186,7 +190,7 @@ function applyBgAlphaScalar(changeId: string, body: SettingsBundleBody): boolean
   if (!incoming) return false
   const half = changeId.slice('overlayBgAlpha.'.length)
   if (half === 'shared') setOverlayBgAlpha({ shared: incoming.shared })
-  else if (half === 'independent') setOverlayBgAlpha({ independent: incoming.independent })
+  else if (half === 'independent') applyOverlayIndependent(incoming.independent)
   else return false
   return true
 }

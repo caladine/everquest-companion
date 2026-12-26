@@ -11,7 +11,7 @@ import type { QuestGraphNode, QuestNodeInput } from './questGraphTypes'
 import { questBringSplit, questYieldHave, type QuestBringRow } from './questGraphView'
 import { questNodeFinished } from './questLegend'
 import { questEnoughFor, questNeedLeft, questRuns } from './questHeld'
-import { questAwaySummary, questAwayTag } from './questAway'
+import { questAwaySummary, questAwayTag, questKidAway } from './questAway'
 
 /** " ×4", or whose copy it is where each of several steps gives its own. */
 const countFrom = (count: number, from: string | undefined): string => (count > 1 ? ` ×${String(count)}` : '') + (from === undefined ? '' : ` from ${from}`)
@@ -23,7 +23,7 @@ const countFrom = (count: number, from: string | undefined): string => (count > 
  * of 0, covers one). But where every one of those steps gives its own one copy (the two pipes are two things of one name),
  * each is an input: he takes three things, and with one pipe and the robe the step read "1 of 2" (owner 2026-12-16).
  */
-export function questTakes(n: Pick<QuestGraphNode, 'kids' | 'kidCounts' | 'gives'> & Partial<Pick<QuestGraphNode, 'need' | 'needLeft'>>, byKey: ReadonlyMap<string, QuestGraphNode>): QuestNodeInput[] {
+export function questTakes(n: Pick<QuestGraphNode, 'kids' | 'kidCounts' | 'gives'> & Partial<Pick<QuestGraphNode, 'need' | 'needLeft' | 'storedKids'>>, byKey: ReadonlyMap<string, QuestGraphNode>): QuestNodeInput[] {
   const groups = new Map<string, QuestBringRow[]>()
   const runs = questRuns(n)
   questBringSplit(n, byKey).bring.forEach((row, i) => {
@@ -38,7 +38,7 @@ export function questTakes(n: Pick<QuestGraphNode, 'kids' | 'kidCounts' | 'gives
     const covered = rows.reduce((t, [r, c, it]) => t + (questInputDone(r, it) ? Math.max(1, c) : 0), 0)
     const done = rows.length === 1 ? questInputDone(k, item) || questEnoughFor(k, count * runs) : covered >= count
     // held but not on you (questAway.ts): the place, said in yellow instead of the tick
-    const away = done ? rows.find(([r]) => r.away !== undefined)?.[0].away?.place : undefined
+    const away = done ? rows.map(([r]) => questKidAway(n, r)).find((a) => a !== undefined)?.place : undefined
     return {
       key: item === undefined || item === k.item ? k.key : k.key + '#' + item.toLowerCase(),
       label: (k.coin ?? item ?? k.lines[1]) + countFrom(count, from),

@@ -31,7 +31,7 @@ import { questOverlayHere } from '@shared/quests/questOverlayZones'
 import { zoneShortName } from '@shared/zones'
 import { EMPTY_ZONE_NEEDS, zoneNeedDrops, zoneNeedMobs, zoneNeedSteps, zoneNeedUnlocks, type ZoneNeeds } from '@shared/zoneNeeds'
 import { useModule } from '../../lib/useModule'
-import { useAchievementBook } from '../achievements/useAchievementBook'
+import { useCompletedBook } from '../achievements/useCompletedBook'
 import { useZonePack } from '../maps/useZoneLootHere'
 import { NO_SKY, inSkyZone, type SkyIndex } from '../posky/SkyNeedSource'
 import { useQuestData } from '../quests/questData'
@@ -92,7 +92,7 @@ export function useNeededHere(): NeededHere {
     setSkyIndex(i)
   }, [])
   const slayer = useSlayerHere(zoneShortName(raw ?? undefined))
-  const achievements = useAchievementBook().book
+  const achievements = useCompletedBook().book
 
   const needs = useMemo((): ZoneNeeds => {
     if (zone === undefined || pack === null) return EMPTY_ZONE_NEEDS

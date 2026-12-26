@@ -366,10 +366,11 @@ fn buff_row(b: &ActiveBuff) -> BuffTimerRow {
 
 /// True when the CC ledger has recorded an END for this active instance at or after it landed.
 ///
-/// `Your <mez> spell has worn off of <mob>.` routes to the CC half rather than to `buffFade`, so the
-/// buffs model never clears the instance and it would linger to the 90-minute hygiene cap.
-/// Correcting it in the instance store would also mint a land→fade duration sample, so the
-/// correction lives in the projection and is exactly one rule wide.
+/// For a CHARM's end only: `Your <charm> spell has worn off of <mob>.` routes to the CC half rather
+/// than to `buffFade`, so the buffs model never clears the instance and it would linger to the
+/// 90-minute hygiene cap. A mez or root's end is closed in the instance store itself
+/// (`buffs.rs on_hold_broke`): this rule would hide the other mobs of the name still held, and only
+/// while the end is remembered.
 fn ended_by_cc(b: &ActiveBuff, ends: &[CcEnd]) -> bool {
     if b.is_self {
         return false;
@@ -381,11 +382,17 @@ fn ended_by_cc(b: &ActiveBuff, ends: &[CcEnd]) -> bool {
     let spell = timer_name_key(&b.spell);
     ends.iter().any(|e| {
         e.key == key
+            && !e.spell.as_deref().is_some_and(is_mez_or_root)
             && e.ts >= b.started_ts
             && e.spell
                 .as_deref()
                 .is_none_or(|s| timer_name_key(s) == spell)
     })
+}
+
+/// The spells whose wear-off the parser calls a `cc` (`eqlog parse/casts.rs classify_worn_off`).
+fn is_mez_or_root(spell: &str) -> bool {
+    eqlog::stems::cc_stems_test(spell) && !eqlog::stems::charm_stems_test(spell)
 }
 
 /// Soonest-to-expire first; countdowns ahead of count-ups; then oldest first, then by name.
@@ -656,23 +663,39 @@ mod tests {
 
     #[test]
     fn a_cc_end_clears_an_instance_the_buffs_model_never_heard_about() {
-        let mut mez = buff("Mesmerization", 1_000, Some(96_000));
-        mez.is_self = false;
-        mez.cls = BuffClass::Debuff;
-        mez.target = Some("A Sand Giant".to_owned());
+        let mut charm = buff("Allure", 1_000, Some(96_000));
+        charm.is_self = false;
+        charm.cls = BuffClass::Debuff;
+        charm.target = Some("A Sand Giant".to_owned());
         let ends = [CcEnd {
             key: "a sand giant".to_owned(),
             ts: 5_000,
-            spell: Some("Mesmerization VII".to_owned()),
+            spell: Some("Allure VII".to_owned()),
         }];
-        assert!(build_timer_rows(&[mez.clone()], &[], &ends).is_empty());
+        assert!(build_timer_rows(&[charm.clone()], &[], &ends).is_empty());
         // An end BEFORE the landing is a different hold and clears nothing.
         let earlier = [CcEnd {
             key: "a sand giant".to_owned(),
             ts: 500,
             spell: None,
         }];
-        assert_eq!(build_timer_rows(&[mez], &[], &earlier).len(), 1);
+        assert_eq!(build_timer_rows(&[charm], &[], &earlier).len(), 1);
+    }
+
+    /// A root's end closed the ended landing in the buffs model already, so a row still there is
+    /// another mob of the name, still held.
+    #[test]
+    fn a_roots_end_leaves_the_row_the_buffs_model_kept() {
+        let mut root = buff("Ensnaring Roots", 1_000, Some(96_000));
+        root.is_self = false;
+        root.cls = BuffClass::Debuff;
+        root.target = Some("a sand giant".to_owned());
+        let ends = [CcEnd {
+            key: "a sand giant".to_owned(),
+            ts: 5_000,
+            spell: Some("Ensnaring Roots".to_owned()),
+        }];
+        assert_eq!(build_timer_rows(&[root], &[], &ends).len(), 1);
     }
 
     #[test]

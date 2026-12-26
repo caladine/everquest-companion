@@ -163,10 +163,13 @@ pub fn build_timeline(st: &EngineState, id: &str, now: i64) -> Option<TimelineVi
         return None;
     }
     let start = e.start_ts;
+    // The fight's own length (`Encounter::span_ms`), so a hit booked past the last attributed line
+    // is inside the plot.
+    let booked_end = start + e.span_ms();
     let end_ts = if is_current {
-        e.last_ts.max(now)
+        booked_end.max(now)
     } else {
-        e.last_ts
+        booked_end
     };
     let duration_ms = (end_ts - start).max(1);
     let raw_count = e.events.len();

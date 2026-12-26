@@ -81,4 +81,11 @@ fn a_finished_fight_keeps_the_strangers_hit_in_its_length() {
     assert_eq!(done[0]["kind"], "fight");
     assert_eq!(done[0]["total"], 1000);
     assert_eq!(done[0]["durationSec"], 3.0);
+    // The timeline is as long as the fight, so the stranger's hit is inside the plot.
+    let opts = SnapshotOpts {
+        selected_id: Some(done[0]["id"].as_str().expect("id").to_string()),
+        ..SnapshotOpts::full()
+    };
+    let snap = e.snapshot(AT_03 + 3_000, &opts, None);
+    assert_eq!(snap["timeline"]["durationMs"], 3_000, "{snap}");
 }

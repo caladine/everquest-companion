@@ -441,7 +441,10 @@ async function stepPetSockets(p: Page, log: FixtureLog): Promise<void> {
   check("the pet's own exaltations are not offered back to it", procCard.includes('Fangol +10') && !procCard.includes('Bag 9'), procCard.slice(0, 200))
   await p.click(`${FANGOL_ROW} [data-testid="pets-socket-note-Focus"]`)
   await p.fill('[data-testid="pets-socket-note-input"]', 'Test Gem')
-  await p.click('[data-testid="pets-socket-note-save"]')
+  await p.press('[data-testid="pets-socket-note-input"]', 'Enter')
+  // The same key press must not press the pencil it hands focus back to.
+  await p.waitForTimeout(600)
+  check('Enter saves the note and the box stays closed', (await countOf(p, '[data-testid="pets-socket-note-box"]')) === 0)
   const focus = await settle(() => cellText(p, `${FANGOL_ROW} [data-testid="pets-exalt-socket-Focus"]`), (t) => t.includes('Test Gem'), { timeoutMs: 8_000 })
   check('a note by hand fills the socket, marked noted by you', focus.includes('Test Gem') && focus.includes('noted by you'), focus)
   await p.reload()

@@ -7,6 +7,7 @@
 import type { QuestEntry } from '../types'
 import type { QuestGraph, QuestGraphNode, QuestNodeMore, QuestNodeState } from './questGraphTypes'
 import type { QuestLayout } from './questLayout'
+import { questHeldNeed, questNeedLeft } from './questHeld'
 import { questSourcesLine } from './questKillSources'
 import { questTickKey, splitTickKey } from './questProgressStore'
 import { shortTitle } from './questText'
@@ -290,6 +291,9 @@ export function questYieldHave(k: Pick<QuestGraphNode, 'have' | 'yields' | 'yiel
   const i = item === undefined ? -1 : (k.yields ?? []).findIndex((y) => y.toLowerCase() === item.toLowerCase())
   return i <= 0 ? k.have : (k.yieldsHave?.[i] ?? 0)
 }
+
+/** How many of one item a node yields the open steps still ask for, as its box counts (`questHeldNeed` for its own item). */
+export const questYieldNeed = (k: Pick<QuestGraphNode, 'item' | 'need' | 'needLeft' | 'sameItemNeed'>, item: string | undefined): number => (item === k.item ? questHeldNeed(k) : questNeedLeft(k))
 
 /** A node's kids split into what its step hands over (its coin first, then `gives`) and what comes first (the rest). */
 export function questBringSplit(n: Pick<QuestGraphNode, 'kids' | 'kidCounts' | 'gives'>, byKey: ReadonlyMap<string, QuestGraphNode>): { bring: QuestBringRow[]; first: QuestBringRow[] } {

@@ -1,4 +1,4 @@
-import { type JSX, useRef, useState } from 'react'
+import { type JSX, useEffect, useRef, useState } from 'react'
 import {
   HOVER,
   OverlaySelectPopup,
@@ -8,6 +8,7 @@ import {
 import { IconButton, ICON_ACCENT_GOLD } from './IconButton'
 import type { CaptureReason, OverlayChrome } from './useOverlayChrome'
 import { useWindowSize } from './useWindowSize'
+import { onOverlayPointerExit } from './pointerExit'
 import { goodBadVar } from '../../../shared/goodBad'
 
 /**
@@ -350,6 +351,13 @@ function DragGutter(): JSX.Element {
   )
 }
 
+/** Close an open list when the pointer leaves the overlay. */
+export function useCloseOnPointerExit(open: boolean, close: () => void): void {
+  const closeRef = useRef(close)
+  closeRef.current = close
+  useEffect(() => (open ? onOverlayPointerExit(() => closeRef.current()) : undefined), [open])
+}
+
 /**
  * The interactive half: the header's title/tail wrapped as a click target, plus the popup it
  * opens. Anchored to the ROW (not to itself) so the list hangs off the header's bottom edge and
@@ -360,6 +368,7 @@ function HeaderTrigger({
   rowRef,
   noDrag,
   capture,
+  locked,
   children
 }: {
   select: OverlayHeaderSelect
@@ -367,6 +376,7 @@ function HeaderTrigger({
   noDrag: React.CSSProperties
   /** P3: hold the mouse for as long as the list is open (see CaptureReason). No-op unlocked. */
   capture: HeaderCapture
+  locked: boolean
   /** the header body, which needs `open` for its chevron. */
   children: (open: boolean) => JSX.Element
 }): JSX.Element {
@@ -390,6 +400,9 @@ function HeaderTrigger({
     setOpen(next)
     capture('popup', next)
   }
+
+  // Pinned, a pointer that left drops the 'popup' capture, and no click or Escape can reach the list after that.
+  useCloseOnPointerExit(open && locked, () => setOpenCaptured(false))
 
   return (
     <>
@@ -521,7 +534,7 @@ export function OverlayHeader({
       <HeaderTag tag={tag} last={last} />
 
       {selectable ? (
-        <HeaderTrigger select={selectable} rowRef={rowRef} noDrag={noDrag} capture={capture}>
+        <HeaderTrigger select={selectable} rowRef={rowRef} noDrag={noDrag} capture={capture} locked={locked}>
           {body}
         </HeaderTrigger>
       ) : (

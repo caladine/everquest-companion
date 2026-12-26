@@ -18,12 +18,14 @@
 //               says "buy <item> at <merchant>". A buyable item is never priced by its drop rate (owner,
 //               2026-12-07: "it's incorrectly penalizing it based off bandage DROP rate").
 //     drop      the player's own log: drops of the item over kills of the mobs that dropped it, pooled
-//               (`ItemRateOf`, 10 kills at least); count ÷ chance kills at KILL_MIN a kill.
+//               (`ItemRateOf`, 10 kills at least); count ÷ chance kills at KILL_MIN a kill. Two copies off one corpse
+//               are two drops here (half the kills a copy); the percent the row prints counts that corpse once.
 //     unknown   anything else: no estimate, and the row keeps its place in the old order.
 // Rank by faction gained per minute (factionRepeatRank.ts `rankRaises`). The numbers are estimates and the row says
 // how they were made ("say 'I am a new warrior' to Manik Compolten for the items · no kills").
 
 import type { WayItemBuy } from '@shared/factionWays'
+import { corpses } from '../../../../shared/moteDropTiers'
 import type { QuestStep } from '@shared/quests/types'
 import { factionNameKey } from '../../../../shared/outputs/factions'
 import type { FactionQuestRef } from './factionQuests'
@@ -41,6 +43,8 @@ export const RATE_MIN_KILLS = 10
 export interface ItemRate {
   drops: number
   kills: number
+  /** the corpses that held it, when fewer than the drops (two copies off one): the percent the row prints */
+  corpses?: number
   /** the source with the most drops */
   from?: string
 }
@@ -57,7 +61,8 @@ export interface ItemLookups {
 export type ItemSource =
   | { kind: 'dialogue'; item: string; npc?: string; say: string; minutes: number }
   | { kind: 'bought'; item: string; minutes: number; at?: string }
-  | { kind: 'drop'; item: string; chance: number; from?: string; minutes: number }
+  /** `chance` is copies a kill, which the minutes read; `shown` the kills that held one, when it differs (the percent) */
+  | { kind: 'drop'; item: string; chance: number; shown?: number; from?: string; minutes: number }
 
 /** A turn-in's effort: what it raises this faction by, and what it costs. */
 export interface TurnInEffort {
@@ -111,7 +116,8 @@ function sourceOf(item: string, count: number, steps: readonly QuestStep[], look
   const rate = look.rateOf(item)
   if (rate === undefined || rate.kills < RATE_MIN_KILLS || rate.drops <= 0) return undefined
   const chance = Math.min(1, rate.drops / rate.kills)
-  return { kind: 'drop', item, chance, ...(rate.from === undefined ? {} : { from: rate.from }), minutes: (count / chance) * KILL_MIN }
+  const shown = rate.corpses === undefined ? {} : { shown: Math.min(1, rate.corpses / rate.kills) }
+  return { kind: 'drop', item, chance, ...shown, ...(rate.from === undefined ? {} : { from: rate.from }), minutes: (count / chance) * KILL_MIN }
 }
 
 /** The items one turn-in takes: the faction's own step's hand-over, else the whole quest's items. */
@@ -169,45 +175,55 @@ export function effortHowWords(e: TurnInEffort): string {
   for (const s of e.sources) {
     if (s.kind === 'dialogue') parts.push(`say '${s.say}'${s.npc === undefined ? '' : ` to ${s.npc}`} for ${s.item}`)
     else if (s.kind === 'bought') parts.push(`buy ${s.item}${s.at === undefined ? '' : ` at ${s.at}`}`)
-    else parts.push(`${s.item} drops ${pct(s.chance)}${s.from === undefined ? '' : ` from ${s.from}`} (your log)`)
+    else parts.push(`${s.item} drops ${pct(s.shown ?? s.chance)}${s.from === undefined ? '' : ` from ${s.from}`} (your log)`)
   }
   if (e.to !== undefined) parts.push(`hand in to ${e.to}`)
   if (e.sources.every((s) => s.kind !== 'drop')) parts.push('no kills')
   return parts.join(' · ')
 }
 
+/** One item's drops off every mob with kills, pooled; undefined when none has any. */
+function pooled(sources: ReadonlyMap<string, readonly { ts?: number }[]>, killsOf: (mob: string) => number | undefined): ItemRate | undefined {
+  let drops = 0
+  let kills = 0
+  let held = 0
+  let from: string | undefined
+  let best = 0
+  for (const [src, rows] of sources) {
+    const k = killsOf(src)
+    if (k === undefined || k <= 0) continue
+    drops += rows.length
+    held += corpses(rows)
+    kills += k
+    if (rows.length > best) {
+      best = rows.length
+      from = src
+    }
+  }
+  return kills <= 0 ? undefined : { drops, kills, ...(held < drops ? { corpses: held } : {}), ...(from === undefined ? {} : { from }) }
+}
+
 /** Pool the player's drops of each wanted item over the kills of the mobs that dropped it. One pass over the loot. */
 export function itemRates(
   wanted: ReadonlySet<string>,
-  loot: readonly { item: string; source?: string }[],
+  loot: readonly { item: string; source?: string; ts?: number }[],
   killsOf: (mob: string) => number | undefined
 ): Map<string, ItemRate> {
-  const bySource = new Map<string, Map<string, number>>()
+  const bySource = new Map<string, Map<string, { ts?: number }[]>>()
   for (const e of loot) {
     if (e.source === undefined) continue
     const key = base(e.item)
     if (!wanted.has(key)) continue
     let m = bySource.get(key)
-    if (m === undefined) bySource.set(key, (m = new Map<string, number>()))
-    m.set(e.source, (m.get(e.source) ?? 0) + 1)
+    if (m === undefined) bySource.set(key, (m = new Map<string, { ts?: number }[]>()))
+    const rows = m.get(e.source)
+    if (rows === undefined) m.set(e.source, [e])
+    else rows.push(e)
   }
   const out = new Map<string, ItemRate>()
   for (const [key, sources] of bySource) {
-    let drops = 0
-    let kills = 0
-    let from: string | undefined
-    let best = 0
-    for (const [src, n] of sources) {
-      const k = killsOf(src)
-      if (k === undefined || k <= 0) continue
-      drops += n
-      kills += k
-      if (n > best) {
-        best = n
-        from = src
-      }
-    }
-    if (kills > 0) out.set(key, { drops, kills, ...(from === undefined ? {} : { from }) })
+    const rate = pooled(sources, killsOf)
+    if (rate !== undefined) out.set(key, rate)
   }
   return out
 }

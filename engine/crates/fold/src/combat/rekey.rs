@@ -74,6 +74,36 @@ impl EngineState {
 }
 
 impl EngineState {
+    /// A name recorded as another player has just shown itself a mob: you hit it, or it hit you. Its
+    /// row goes, as no mob has one. Never a person's: not one the roster admitted, nor one the heal
+    /// stream proved (a mind-controlled friend trades blows with you too).
+    pub fn retract_mob(&mut self, name_key: &str, why: &str) {
+        if !self.others.is_recorded(name_key)
+            || self.roster.admitted.contains(name_key)
+            || self.is_known_player(name_key)
+        {
+            return;
+        }
+        self.drop_recorded(name_key);
+        let ts = self.last_activity_ts;
+        self.log_lazy(ts, "charm", "dropped", || {
+            format!("✕ {name_key}: {why} - a mob, so its recorded row is gone")
+        });
+    }
+
+    /// Forget a recorded name and take its row out of the zone session, the open fight and every
+    /// finished one.
+    pub(super) fn drop_recorded(&mut self, name_key: &str) {
+        self.others.forget(name_key);
+        let id = format!("member:{name_key}");
+        self.zone_agg.drop_out(&id);
+        for enc in self.current.iter_mut().chain(&mut self.history) {
+            if enc.agg.drop_out(&id) {
+                enc.summary = None;
+            }
+        }
+    }
+
     /// Move the row `from_id` to `to` in the zone session, the open fight and every finished one.
     /// The same id with another name is a rename. True when the zone session had the row.
     pub fn move_recorded(&mut self, from_id: &str, to: &SourceRef) -> bool {

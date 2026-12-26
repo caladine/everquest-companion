@@ -124,7 +124,8 @@ function statedSlots(classes: readonly ClassAbbr[]): ComboSlot[] {
 function corrected(i: ComboInterval, c: ComboCorrection): ComboInterval {
   if (i.slots.length > 0 && i.slots.every((s) => s.provenance === 'who')) {
     const named = i.slots.map((s) => s.candidates[0])
-    const differs = named.length !== c.classes.length || named.some((n, k) => n !== c.classes[k])
+    // Any order is the same loadout: the picker keeps click order, and `/who` prints its own.
+    const differs = named.length !== c.classes.length || named.some((n) => !c.classes.includes(n))
     return differs ? { ...i, userOverruled: true } : i
   }
   return { ...i, slots: statedSlots(c.classes), expectedSlots: c.classes.length === 2 ? 2 : 3, userLocked: true }

@@ -119,7 +119,8 @@ const ClassChips = memo(function ClassChips({
       ? row.classes.map((c) => ({ cls: c, label: c }))
       : row.levels.map((p) => ({ cls: p.cls, label: <ClassLevelText pair={p} /> }))
   return (
-    <>
+    // Fifteen classes do not fit a narrow window: the chips give way before the name does, whole on hover.
+    <Box title={chips.length > 6 ? chips.map((c) => c.cls).join(', ') : undefined} sx={{ display: 'flex', gap: 0.75, minWidth: 0, flexShrink: 1000, overflow: 'hidden', '& > *': { flexShrink: 0 } }}>
       {chips.map((c) => (
         <Chip
           key={c.cls}
@@ -132,7 +133,7 @@ const ClassChips = memo(function ClassChips({
           sx={{ height: 17, fontSize: 10, '& .MuiChip-label': { px: 0.6 } }}
         />
       ))}
-    </>
+    </Box>
   )
 })
 
