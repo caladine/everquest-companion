@@ -512,6 +512,7 @@ function useXpNewSession(id: SliceId, patch: (p: Partial<OverlayConfig>) => void
   return {
     label: 'New session',
     glyph: '⚑',
+    words: true,
     onClick: () => {
       void press().then(() => {
         if (id !== 'session' && id !== 'zoneSession') patch({ xpSlice: 'session' })

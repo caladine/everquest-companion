@@ -6304,6 +6304,8 @@ without a design question; the before/after pictures were taken with a throwaway
   moves), so a window on `Zone + Session` does not drop to `All` on the press.
 - The XP overlay's title-bar New session is the same press as the Loot bar's and the zone meter's.
   Marks are app-wide (not per character) and not stored: a relaunch goes back to the login.
+- Both title bars say "New session" in words from 300 px wide (`OverlayHeaderAction.words`, `WORDS_MIN_W`), the ⚑ below
+  that (fork #54, 2026-12-26: a player asked for the button that was there). Unlocked only, as before.
 
 ## XP overlay Instance filter (a tester, relayed by the owner 2026-12-14; requirements/xp-overlay.md) — built, seen in e2e only
 

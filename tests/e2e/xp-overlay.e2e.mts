@@ -43,6 +43,7 @@ import {
 } from './appHarness.mjs'
 import { mainWindow, overlayWindow } from './appWindow.mjs'
 import { launchOnFixture, type FixtureLog } from './logFixture.mjs'
+import { shootWindow } from './windowShot.mjs'
 import { stepNoTooltipsAnywhere, stepRowsHoverNothing } from './overlayTooltipSteps.mjs'
 
 /** The main window's overlay bridge — the same one the title-bar menu calls. */
@@ -563,6 +564,44 @@ async function stepInstance(overlay: Page, log: FixtureLog): Promise<void> {
 }
 
 /** Close it the way a user would — its own ✕ — and prove main recorded it. */
+/** The XP window made `width` wide (its other bounds kept); 0 only reads. Answers the width it had. */
+function xpWidth(app: ElectronApplication, width: number): Promise<number> {
+  return app.evaluate(({ BrowserWindow }, w) => {
+    const win = BrowserWindow.getAllWindows().find((x) => new URLSearchParams(new URL(x.webContents.getURL()).search).get('kind') === 'xp')
+    if (win === undefined) return 0
+    const at = win.getBounds()
+    if (w > 0) win.setBounds({ ...at, width: w })
+    return at.width
+  }, width)
+}
+
+/** The title bar's New session (fork #54, eekwon asked for the button that was there as a bare flag). */
+async function stepNewSessionButton(app: ElectronApplication, overlay: Page): Promise<void> {
+  const NEW = 'button[aria-label="New session"]'
+  const read = (): Promise<{ text: string; fits: boolean; width: number }> =>
+    overlay.evaluate((sel) => {
+      const b = document.querySelector(sel)
+      const close = document.querySelector('button[aria-label="Close overlay"]')
+      const right = close?.getBoundingClientRect().right ?? Infinity
+      return { text: b?.textContent ?? '', fits: b !== null && b.scrollWidth <= b.clientWidth && right <= window.innerWidth, width: window.innerWidth }
+    }, NEW)
+  const wide = await read()
+  check('the New session button says so in words', wide.text === 'New session' && wide.fits, JSON.stringify(wide))
+  await shootWindow(app, overlay, 'xp-new-session')
+  const was = await xpWidth(app, 200)
+  const narrow = await settle(read, (r) => r.text === '⚑', { timeoutMs: 10_000 })
+  await shootWindow(app, overlay, 'xp-new-session-narrow')
+  check('…and is the flag alone in a narrow window, still inside it', narrow.text === '⚑' && narrow.fits, JSON.stringify(narrow))
+  await xpWidth(app, was)
+  const again = await settle(read, (r) => r.text === 'New session', { timeoutMs: 10_000 })
+  check('…and the words come back with the room', again.text === 'New session', JSON.stringify(again))
+  await setConfig(overlay, { xpSlice: 'all' })
+  await settle(() => getConfig(overlay), (c) => c.xpSlice === 'all', { timeoutMs: 10_000 })
+  await overlay.evaluate((sel) => document.querySelector<HTMLButtonElement>(sel)?.click(), NEW)
+  const pressed = await settle(() => getConfig(overlay), (c) => c.xpSlice === 'session', { timeoutMs: 10_000 })
+  check('a press starts a session and moves the window to it', pressed.xpSlice === 'session', JSON.stringify(pressed.xpSlice))
+}
+
 async function stepClose(page: Page, app: ElectronApplication, overlay: Page | null): Promise<void> {
   if (overlay) {
     // The click destroys the page it is evaluated in, so this evaluate is allowed to lose its
@@ -611,6 +650,7 @@ async function main(): Promise<void> {
       await stepLiveMote(overlay, log)
       await stepRowChecklist(overlay)
       await stepInstance(overlay, log)
+      await stepNewSessionButton(app, overlay)
     } else {
       note('the XP window never opened, so every claim about its contents was skipped')
     }
