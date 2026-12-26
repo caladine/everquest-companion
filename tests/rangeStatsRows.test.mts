@@ -19,6 +19,7 @@
 // Imported RELATIVELY: node tests run through tsx with no `@shared` / `@renderer` aliases.
 
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import {
   AA_RATE_TITLE,
@@ -74,7 +75,8 @@ function zone(over: Partial<ZoneRangeRow> & { zone: string }): ZoneRangeRow {
     expUnstated: 0,
     expSamples: 0,
     levelsPerHourActive: null,
-    levelsPerHourWall: null,
+    // one rate on either hour unless the row says otherwise: a row with an active rate has a wall one
+    levelsPerHourWall: over.levelsPerHourActive ?? null,
     killsPerHourActive: null
   }
   return { ...base, ...over, spanMs, activeMs, idleMs, offlineMs }
@@ -517,5 +519,23 @@ test('a per-hour column sorts on the hour it shows, elapsed or active (review, 2
   for (const sort of ['aa', 'motes', 'frags'] as const) {
     assert.deepEqual(zoneStatRows(zones, sort, 'elapsed', extras).map((r) => r.zone), ['A', 'B'], `${sort} elapsed`)
     assert.deepEqual(zoneStatRows(zones, sort, 'active', extras).map((r) => r.zone), ['B', 'A'], `${sort} active`)
+  }
+})
+
+test('Levels/hr sorts on the hour it shows too', () => {
+  // Idle camp: 1 level in 4 hours, 15 idle minutes of each played (1.00 active, 0.25 elapsed).
+  const zones = [
+    zone({ zone: 'Idle camp', spanMs: 4 * HOUR, idleMs: 3 * HOUR, levelsPerHourActive: 1, levelsPerHourWall: 0.25 }),
+    zone({ zone: 'Busy camp', levelsPerHourActive: 0.5, levelsPerHourWall: 0.5 })
+  ]
+  assert.deepEqual(zoneStatRows(zones, 'levels', 'elapsed').map((r) => r.zone), ['Busy camp', 'Idle camp'])
+  assert.deepEqual(zoneStatRows(zones, { key: 'levels', dir: 'asc' }, 'elapsed').map((r) => r.zone), ['Idle camp', 'Busy camp'])
+  assert.deepEqual(zoneStatRows(zones, 'levels', 'active').map((r) => r.zone), ['Idle camp', 'Busy camp'])
+})
+
+test('the Levels/hr and Kills/hr headers explain the hour in force', () => {
+  const panel = readFileSync(new URL('../src/renderer/src/features/leveling/RangeStatsPanel.tsx', import.meta.url), 'utf8')
+  for (const col of ['levels', 'killsPerHour']) {
+    assert.match(panel, new RegExp(`title=\\{BASIS_TITLE\\[basis\\]\\}>\\s*\\{head\\('${col}',`), col)
   }
 })

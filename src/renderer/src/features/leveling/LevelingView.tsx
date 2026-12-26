@@ -220,8 +220,8 @@ function useLevelingCharts(o: {
     return { ...win, w: CHART_W, padX: PAD_X }
   }, [bounds, slice, fixed])
   // The two windowed series. Both charts and both hover layers read exactly these.
-  const aaVisible = useMemo(() => (scale ? visibleFrom(aas, scale.t0) : []), [aas, scale])
-  const segVisible = useMemo(() => (scale ? visibleSegments(segments, scale.t0) : []), [segments, scale])
+  const aaVisible = useMemo(() => (scale ? visibleFrom(aas, scale.t0, scale.t1) : []), [aas, scale])
+  const segVisible = useMemo(() => (scale ? visibleSegments(segments, scale.t0, scale.t1) : []), [segments, scale])
   // THE CURVE, DERIVED WHERE EVERY OTHER WINDOWED SERIES IS. It is one ascending pass over the
   // CAPPED exp column (~7k rows for a 1.64M-line log — JOS-290 measured the cap, and this memo
   // re-measures the pass in tests/levelCurve.test.mts), then a collapse to at most two vertices

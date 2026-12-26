@@ -141,3 +141,11 @@ test('the datetime-local value is the LOCAL wall time, whatever the zone', () =>
     })
   }
 })
+
+test('a year being typed keeps four digits, so the input does not blank', () => {
+  for (const year of [2, 20, 202]) {
+    const d = new Date(2026, 11, 26, 14, 0)
+    d.setFullYear(year)
+    assert.equal(localInputValue(d.getTime()), `${String(year).padStart(4, '0')}-12-26T14:00`)
+  }
+})

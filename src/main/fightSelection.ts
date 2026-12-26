@@ -7,7 +7,7 @@
 // would have to discover and subscribe to.
 //
 // EPHEMERAL BY DESIGN. Module scope, no electron-store, no migration: it resets to the sentinel
-// on every launch (see the shared model's header for why). That is also why this file has no
+// on every launch (see the shared model's header for why), and `session.ts` puts it back there when another log is attached. That is also why this file has no
 // store import at all — there is nothing here to persist and nothing to migrate.
 //
 // IT NEVER TOUCHES SCOPE (P5). This module knows one string. A surface's Fight-vs-Overall scope

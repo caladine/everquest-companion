@@ -251,7 +251,14 @@ export function useTimesliceOn(
   // own opening goes through the very same degrade, so a log with no logout in it cannot open the
   // Leveling tab on a `Zone + Session` this record could not define.
   const id = resolveSliceId(pickedId ?? initialId, prog, bounds, mark)
-  const custom = pickedCustom
+  // A segment pick is re-derived from the marks: a New session pressed on an overlay reaches this
+  // window as a mark alone, and the segment it closed must stop at it.
+  const picked = pickedSegment
+  const kept = pickedCustom
+  const custom = useMemo(
+    () => (picked === null ? kept : (segmentAt(marks, picked)?.range ?? kept)),
+    [marks, picked, kept]
+  )
   // The split is derived from the marks on every read (JOS-436), never stored: that is what makes
   // "the segment I am browsing" and "the segment that is accruing" the same list. Not memoized —
   // it is a map over at most `MAX_SESSION_MARKS + 1` entries, and the store it reads is a module

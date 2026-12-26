@@ -8,12 +8,12 @@
 // than the dump cannot contradict it, and a newer one is simply news the dump has not caught up with
 // (owner's screenshot, 2026-12-07: Race Unlock - Gnome "to earn" with all three factions at
 // 2000/2000; the dump of 16:33 had it `I`, the log completed it at 23:31). Readers: the Factions tab's
-// race unlocks (`withLoggedRaceUnlocks`) and the Achievements tab (`withLoggedAchievements`). Pure,
-// relative imports.
+// race unlocks (`withLoggedRaceUnlocks`), the Achievements and Unlocks tabs and Needed here
+// (`withLoggedAchievements`), and the Slayer counters (`withoutLoggedCounters`). Pure, relative imports.
 
 import type { AchievementBook } from './outputs/achievementBook'
 import { RACE_UNLOCK_PREFIX, type RaceUnlockClaim } from './outputs/achievements'
-import { achievementKey } from './outputs/slayer'
+import { achievementKey, type SlayerRecord } from './outputs/slayer'
 
 export const ACHIEVEMENT_LOG_MODULE = 'achievementLog'
 
@@ -48,6 +48,19 @@ export function withLoggedRaceUnlocks(
     return { ...c, complete: true }
   })
   return changed ? out : claims
+}
+
+/**
+ * The dump's open Slayer counters less those whose achievement the log completed. The SAME record when the log
+ * adds nothing.
+ */
+export function withoutLoggedCounters(
+  record: SlayerRecord,
+  snap: readonly AchievementLogRow[] | null | undefined
+): SlayerRecord {
+  const done = loggedAchievements(snap)
+  const counters = record.counters.filter((c) => !done.has(achievementKey(c.achievement)))
+  return counters.length === record.counters.length ? record : { ...record, counters }
 }
 
 /**

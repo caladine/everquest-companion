@@ -182,13 +182,13 @@ export function windowFor(lo: number, hi: number, id: TimescaleId): TimeWindow {
  * event inside the window. It keeps its OWN timestamp — it plots off-plot to the left and the
  * SVG viewport clips it — so nothing claims to have happened at the window edge.
  *
- * There is no right-hand clip: every window this module builds ends at or after the newest
- * sample (that is what the trailing pad is), so the tail is always already inside.
+ * Samples after `t1` are dropped: a slice can end in the past (a custom range), and the charts
+ * take their y-range from every point they are handed.
  */
-export function visibleFrom<T extends { ts: number }>(points: readonly T[], t0: number): T[] {
+export function visibleFrom<T extends { ts: number }>(points: readonly T[], t0: number, t1 = Infinity): T[] {
   if (points.length === 0) return []
   const anchor = stepIndexAt(points, t0)
-  return points.slice(Math.max(0, anchor))
+  return points.slice(Math.max(0, anchor)).filter((p) => p.ts <= t1)
 }
 
 /**
@@ -203,7 +203,7 @@ export function visibleFrom<T extends { ts: number }>(points: readonly T[], t0: 
  * `afterSwap` (and `reincarnated`) rides along untouched, so a swap whose first ding is inside the window still draws
  * its dashed rule, and a swap that happened before it draws that rule off-plot where it belongs.
  */
-export function visibleSegments(segments: readonly LevelSegment[], t0: number): LevelSegment[] {
+export function visibleSegments(segments: readonly LevelSegment[], t0: number, t1 = Infinity): LevelSegment[] {
   // The anchor belongs to the LAST run that opened at or before the window — runs are ascending
   // and disjoint by construction, so that is the only one whose older dings still say anything.
   let anchorSeg = -1
@@ -214,7 +214,7 @@ export function visibleSegments(segments: readonly LevelSegment[], t0: number): 
   for (let s = 0; s < segments.length; s++) {
     const pts = segments[s].points
     const after = pts.filter((p) => p.ts > t0)
-    const kept = s === anchorSeg ? [pts[stepIndexAt(pts, t0)], ...after] : after
+    const kept = (s === anchorSeg ? [pts[stepIndexAt(pts, t0)], ...after] : after).filter((p) => p.ts <= t1)
     if (kept.length > 0) out.push(segments[s].reincarnated ? { points: kept, afterSwap: true, reincarnated: true } : { points: kept, afterSwap: segments[s].afterSwap })
   }
   return out

@@ -44,6 +44,8 @@ import { movedRuleFor } from './inventory/logOutflow'
 import { loadAchievements, loadFactions, watchOutputKind, type OutputKindWatch } from './outputs'
 import { followSpellbook } from './outputs/spellbookWatch'
 import { sendWorldRebuilt } from './worldRebuilt'
+import { setFightSelection } from './fightSelection'
+import { LIVE_FIGHT } from '../shared/fightSelection'
 import {
   clearActiveLogPath,
   getActiveLogPath,
@@ -435,6 +437,9 @@ export async function tailCharacter(picked: CharacterRef): Promise<boolean> {
   // engine still answers for that character here, and after the attach below it never will again.
   await leaveLog(turn, { from: character?.logPath ?? null, to: ref.logPath }, beforeSwitchFailed)
   if (!turn.owns()) return preempted(ref, turn) !== null
+  // ENCOUNTER IDS RESTART PER LOG, so a fight picked in the last one would name an unrelated fight here. A
+  // rebuild of the same log keeps it.
+  if (character?.logPath !== ref.logPath) setFightSelection(LIVE_FIGHT)
   character = ref
   // ONE STORE WRITE FOR THE WHOLE ATTACH. The log path and the three dump loads below each wrote
   // `byCharacter` (141 KB, fsync) on their own: six rewrites back to back. The batch lands them

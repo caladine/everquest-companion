@@ -379,6 +379,14 @@ function healHead(seg: SegmentView, dim: Dimension, drill: Drill | null): HealHe
   return healHeadline(healPanel(dim.healing, meterDrill(drill)?.entityId ?? null), seg.healing)
 }
 
+/**
+ * Whether the card is showing its top-level list, the only place the scope's hidden note belongs. The resolved
+ * level, never the remembered drill: a drill whose subject this fight lacks is kept while the list shows.
+ */
+export function atTopLevel(healing: HealingView | undefined, drill: Drill | null, crumb: object | null): boolean {
+  return healing ? healPanel(healing, meterDrill(drill)?.entityId ?? null).level === 1 : crumb === null
+}
+
 export function SegmentBody({
   seg: raw,
   tl,
@@ -525,7 +533,7 @@ export function SegmentBody({
           strip that scrolls away with the rows it switches is not a tab strip. */}
       {tabbed && <MeterTabs tab={shownTab} setTab={setTab} died={died} out={out} />}
       {/* What the You / Group scope keeps off the list at its top level, with Show = Everyone. */}
-      <ScopeHiddenNote count={dim.scopedOut} top={drill === null} scope={scope} roster={roster} />
+      <ScopeHiddenNote count={dim.scopedOut} top={atTopLevel(dim.healing, drill, d.crumb)} scope={scope} roster={roster} />
       <SegmentContent
         seg={seg}
         mode={mode}

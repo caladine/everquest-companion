@@ -35,13 +35,16 @@ function NoteBox({ anchor, at, noted, api, onClose }: NoteProps & { anchor: HTML
           options={names}
           inputValue={text}
           onInputChange={(_e, v) => setText(v)}
+          // Enter saves what MUI chose (the highlighted exaltation, else the typed text); a mouse pick waits for Save.
+          onChange={(e, v) => {
+            if (e.type === 'keydown' && v !== null && v.trim() !== '') done(v)
+          }}
           renderInput={(params) => (
             <TextField
               {...params}
               autoFocus
               label="Exaltation"
               placeholder="Pick or type its name"
-              onKeyDown={(e) => e.key === 'Enter' && text.trim() !== '' && done(text)}
               slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'data-testid': 'pets-socket-note-input' } }}
             />
           )}

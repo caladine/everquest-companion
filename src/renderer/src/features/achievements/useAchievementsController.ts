@@ -34,7 +34,6 @@ import { countersIn, type PlanZone } from '@shared/slayer/slayerPlan'
 import { zoneShortName } from '@shared/zones'
 import { useModule } from '../../lib/useModule'
 import type { AchievementBook } from '@shared/outputs/achievementBook'
-import { ACHIEVEMENT_LOG_MODULE, withLoggedAchievements, type AchievementLogSnap } from '@shared/achievementLog'
 import { MOB_CATALOG } from '../mobs/mobSearch'
 import type { MobTarget } from '../mobs/mobTarget'
 import { loadFlag, savePref } from '../slayer/slayerRows'
@@ -55,7 +54,7 @@ import {
   loadSort,
   scopeIn
 } from './bookPrefs'
-import { useAchievementBook } from './useAchievementBook'
+import { useCompletedBook } from './useCompletedBook'
 
 /** What a row needs to draw its joins and its checkbox. One object, handed down unchanged. */
 export interface RowContext {
@@ -189,11 +188,9 @@ function shownIn(book: AchievementBook | null, scope: Scope): Scope {
 }
 
 export function useAchievementsController(props: SlayerViewProps): AchievementsController {
-  const { book: dumped, readAt, ready } = useAchievementBook()
-  // THE DUMP'S C OR THE LOG'S `You have completed achievement:` line (shared/achievementLog.ts): an
+  // THE DUMP'S C OR THE LOG'S `You have completed achievement:` line (useCompletedBook.ts): an
   // achievement finished after the export reads done without another `/outputfile achievements`.
-  const logged = useModule<AchievementLogSnap>(ACHIEVEMENT_LOG_MODULE)
-  const book = useMemo(() => (dumped === null ? null : withLoggedAchievements(dumped, logged)), [dumped, logged])
+  const { book, dumped, readAt, ready } = useCompletedBook()
   const finished = useMemo(() => (book === null ? [] : finishedCounters(book)), [book])
   const slayer = useSlayerController(props, finished)
   const choices = useChoices()

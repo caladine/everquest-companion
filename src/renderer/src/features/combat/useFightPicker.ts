@@ -145,7 +145,7 @@ function useFightSearch(
 }
 
 export function useFightPicker(props: FightPickerProps): PickerState {
-  const { opts, scope, selection, onSelect, disabled } = props
+  const { opts, scope, selection, onSelect, disabled, shown } = props
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -245,6 +245,6 @@ export function useFightPicker(props: FightPickerProps): PickerState {
     requestMore,
     // What the CLOSED trigger states — read from the LIVE options, not the frozen copy, because
     // the trigger is a state readout and must stay honest while the menu is open above it.
-    current: triggerRow(opts, selection, external)
+    current: triggerRow(opts, selection, external, shown)
   }
 }

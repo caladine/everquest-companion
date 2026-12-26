@@ -5,6 +5,7 @@
 import { formatAge, formatDate, formatTime } from '../../lib/formatDate'
 import { formatRate } from '../../lib/formatRate'
 import { fmtDur } from './copyText'
+import type { CombatSnapshot } from '../../../../shared/combat'
 import type { CombatScope, ScopeOption, ScopeOptions } from './dashboardData'
 
 /**
@@ -107,6 +108,19 @@ export function browseList(frozen: FrozenList | null, scope: CombatScope): Picke
   return [...(frozen.head ? [toRow(frozen.head, true)] : []), ...frozen.rest.map((o) => toRow(o, false))]
 }
 
+/** The fight the snapshot is showing, as an option: an archived one's summary, else the selected segment. */
+export function shownOption(snap: CombatSnapshot | null): ScopeOption | null {
+  const a = snap?.archivedSelected
+  if (a) {
+    return { value: a.id, label: a.name, name: a.name, dps: a.dps, startTs: a.startTs, durationSec: a.durationSec, live: false, archive: a.archive }
+  }
+  const s = snap?.selected
+  if (!s) return null
+  // A segment view states no start of its own; its timeline does, when one was asked for.
+  const startTs = snap.timeline?.id === s.id ? snap.timeline.startTs : 0
+  return { value: s.id, label: s.name, name: s.name, dps: s.outDps, startTs, durationSec: s.durationSec, live: false }
+}
+
 /** A search hit, as a row. Zone rides along because a query spans every zone you have played. */
 export function hitRow(h: FightHit): PickerRow {
   const s = h.summary
@@ -136,11 +150,18 @@ export function hitRow(h: FightHit): PickerRow {
  * the head row keeps re-labelling itself live/last, and ages keep ticking); `external` is the
  * fallback for a fight picked out of an all-time search that the capped list never carried.
  */
-export function triggerRow(opts: ScopeOptions, selection: string, external: ScopeOption | null): ScopeOption | null {
+export function triggerRow(
+  opts: ScopeOptions,
+  selection: string,
+  external: ScopeOption | null,
+  shown: ScopeOption | null = null
+): ScopeOption | null {
   if (opts.head?.value === selection) return opts.head
   const listed = opts.rest.find((o) => o.value === selection)
   if (listed) return listed
   if (external?.value === selection) return external
+  // `external` dies with the Combat tab while the pick lives in main: the snapshot still says which fight it is.
+  if (shown?.value === selection) return shown
   return opts.head
 }
 

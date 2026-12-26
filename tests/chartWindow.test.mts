@@ -236,3 +236,9 @@ test('windowOver never produces a zero-width or inverted domain', () => {
   assert.ok(win.t1 > win.t0, 'one instant of history still spans something to divide by')
   assert.ok(Number.isFinite(win.bucketMs) && win.bucketMs > 0)
 })
+
+test('a window that ends in the past drops the later samples, so the y-range is its own', () => {
+  assert.deepEqual(visibleFrom(pts, T0 + H, T0 + 2 * H).map((p) => p.y), [20, 30])
+  const v = visibleSegments(segs, T0, T0 + 90 * MIN)
+  assert.deepEqual(v.map((s) => s.points.map((p) => p.level)), [[48, 49]], 'the later run is gone altogether')
+})
