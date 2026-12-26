@@ -138,14 +138,16 @@ function lowerPriority(child: EngineProcess): void {
   }
 }
 
-function done(h: HealthResult, req: SecondFoldRequest): boolean {
+function done(h: HealthResult, req: Pick<SecondFoldRequest, 'bytes'>): boolean {
   return h.status === 'live' && (h.mark?.offset ?? 0) >= req.bytes
 }
 
-async function waitLive(client: EngineClient, req: SecondFoldRequest, began: number): Promise<HealthResult> {
+export async function waitLive(client: Pick<EngineClient, 'request'>, req: Pick<SecondFoldRequest, 'bytes' | 'timeoutMs'>, began: number): Promise<HealthResult> {
   for (;;) {
     const h = await client.request('session.health', {})
     if (done(h, req)) return h
+    // `idle` after an accepted attach: the read ended and it will never go live (dataServer/foldWait.ts).
+    if (h.status === 'idle') throw new Error('the second engine stopped reading the log')
     if (Date.now() - began > req.timeoutMs) throw new Error(`the refold did not finish in ${String(Math.round(req.timeoutMs / 1000))} s`)
     await new Promise((r) => setTimeout(r, POLL_MS))
   }

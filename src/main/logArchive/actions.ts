@@ -40,7 +40,7 @@ import { lacksLearned, refreshSegment, sweepRefreshLeftovers } from './refresh'
 import { ARCHIVE_REREAD_EPOCH, needsReread, triedAt } from '../../shared/logArchive/rereadEpoch'
 import { putBackLeftovers, readJournal, recoverRotation, recoveredNote, restoreLog, rotateLog, unfinishedReason, type RotateDeps } from './rotate'
 import { listSegments, resolveArchivePath, writeSegment } from './segmentStore'
-import { keepExportsBeside } from './exportKeepNow'
+import { keepExportsBeside, keepExportsOfRecovered } from './exportKeepNow'
 import { dumpAdvice } from './dumpAdvice'
 
 let busy: string | null = null
@@ -391,6 +391,16 @@ async function archiveBlocked(a: { character: string; logPath: string } | null):
 }
 
 /**
+ * A log has moved into the archive, whether or not the steps after the move finished: a record already sealed is held
+ * back while this engine still holds its lines, or they would count twice, and it keeps the last exports and the hoard
+ * and depot counts (the owner's 2026-12-06 ask, exportKeep.ts).
+ */
+function logMoved(dir: string, id: string, character: string): void {
+  liveHistory.noteSealedThisAttach(id)
+  keepExportsBeside(dir, id, getActiveCharacter(), character)
+}
+
+/**
  * A character with several names: each name's log on its own, the other names' first (aliasArchive.ts). The capture
  * never asks the running engine, so neither the bucket wait nor the one-archive-per-run rule of `rotateNow` applies.
  */
@@ -404,11 +414,9 @@ async function rotateEachLog(character: string, logs: readonly GroupLog[]): Prom
       capture: (path, use) => captureLogAlone(alone, character, path, use),
       unchanged: (path, segment) => sameLength(alone, path, segment),
       rotate: (path, segment) => rotateLog(path, dir, segment, rotateDeps),
-      moved: (segment, buckets, sealed) => {
+      moved: (segment, buckets) => {
         keepBucketStash(dir, segment.id, character, buckets)
-        if (sealed === null) return
-        liveHistory.noteSealedThisAttach(sealed.id)
-        keepExportsBeside(dir, sealed.id, getActiveCharacter(), character)
+        logMoved(dir, segment.id, character)
       }
     }
   )
@@ -449,11 +457,9 @@ async function rotateAttachedLog(a: { character: string; logPath: string }): Pro
   buckets.take()
   const r = await rotateLog(a.logPath, dir, cap.segment, rotateDepsFor(cap.segment, cap.factionLines))
   buckets.keep(dir, cap.segment.id, r.ok || r.logTouched)
+  if (r.ok || r.logTouched) logMoved(dir, cap.segment.id, a.character)
   if (!r.ok && r.logTouched) notFinished = r.reason
   if (!r.ok) return reply(false, r.logTouched ? `Interrupted: ${r.reason}` : `Not archived: ${r.reason}`)
-  liveHistory.noteSealedThisAttach(r.segment.id)
-  // the owner's 2026-12-06 ask: the archive keeps the last exports and the hoard and depot counts (exportKeep.ts)
-  keepExportsBeside(dir, r.segment.id, getActiveCharacter(), a.character)
   autoStopped = null
   const gap = r.segment.gapLines ?? 0
   const extra = gap > 0 ? ` ${gap} line(s) written during the move are in the archive but not in the totals.` : ''
@@ -541,6 +547,9 @@ export async function recoverLogArchiveAtLaunch(note: (line: string) => void): P
     const recovered = recoveredNote(done)
     if (recovered !== null) autoStopped = { character, text: recovered }
     if (done !== null) note(`log archive: ${done}`)
+    if (journal !== null && character !== null && rotateDeps.readSegment(dir, journal.segmentId)?.state === 'sealed') {
+      keepExportsOfRecovered(dir, journal.segmentId, journal.logPath, character)
+    }
     // Never swept: they hold log lines until the same archive's Put back joins them.
     for (const f of putBackLeftovers(dir)) note(`log archive: a put back did not finish; ${join(dir, f)} holds log lines and is kept`)
     // Step 5.2, after any interrupted archive is sealed and before the engine is told where its files are.

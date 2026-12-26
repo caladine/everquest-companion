@@ -13,10 +13,12 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { gunzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { readLogPrefix } from '../src/main/logArchive/logPrefix'
 import { captureSegment, type CaptureDeps, type EngineHealth } from '../src/main/logArchive/capture'
 import { archiveName, backupLog, sweepTemp } from '../src/main/logArchive/backup'
+import { buildFactionLedger } from '../src/main/logArchive/factionLedgerFile'
+import { gunzipFile } from '../src/main/logArchive/gunzipFile'
 import { JOURNAL, readJournal, recoverRotation, restoreLog, rotateLog, type RotateDeps } from '../src/main/logArchive/rotate'
 import { listSegments, writeSegment } from '../src/main/logArchive/segmentStore'
 import { readHeadBytes } from '../src/main/logArchive/history'
@@ -308,6 +310,31 @@ test('rotate: a log that cannot be moved changes nothing and says so', async () 
   assert.equal(readFileSync(f.logPath, 'utf8'), LOG_TEXT)
 })
 
+test('rotate: tries that are refused leave no record behind, however often the log grew', async () => {
+  const f = fixture()
+  for (let i = 0; i < 3; i++) {
+    appendFileSync(f.logPath, `[Sun Aug 02 16:00:0${i} 2026] later\r\n`)
+    const deps = rotateDeps({
+      crashAfter: () => {
+        throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' })
+      }
+    })
+    const r = await rotateLog(f.logPath, f.dir, await captured(f.logPath), deps)
+    assert.equal(r.ok, false)
+    if (!r.ok) assert.match(r.reason, /another program is holding the log open/)
+  }
+  assert.deepEqual(readdirSync(f.dir), [])
+})
+
+test('rotate: a record this version cannot read is not deleted by a refused try', async () => {
+  const f = fixture()
+  const s = await captured(f.logPath)
+  const path = join(f.dir, `${s.id}.segment.json`)
+  writeFileSync(path, '{"v":99}')
+  assert.equal((await rotateLog(join(f.logs, 'missing.txt'), f.dir, s, rotateDeps())).ok, false)
+  assert.ok(existsSync(path))
+})
+
 test('rotate: a failed move leaves the history already kept from the same bytes as it was', async () => {
   const f = fixture()
   const s = await captured(f.logPath)
@@ -467,4 +494,26 @@ test('preflight: drive of a path', () => {
   assert.equal(driveOf('C:/Users/Public/Logs'), 'C:')
   assert.equal(driveOf('\\\\server\\share\\x'), '\\\\server\\share')
   assert.equal(driveOf('/home/x'), '/')
+})
+
+// ── an archive that cannot be read ──────────────────────────────────────────────────────────────
+
+test('a compressed file that cannot be opened, or is damaged, ends the read with its error', { timeout: 5000 }, async () => {
+  const f = fixture()
+  const missing = join(f.dir, 'gone.log.gz')
+  const drain = async (path: string): Promise<void> => {
+    for await (const chunk of gunzipFile(path)) void chunk
+  }
+  await assert.rejects(drain(missing), /ENOENT/)
+  const torn = join(f.dir, 'torn.log.gz')
+  writeFileSync(torn, gzipSync(Buffer.from(LOG_TEXT)).subarray(0, 40))
+  await assert.rejects(drain(torn))
+  // The faction ledger reads the same files through readline, which does not pass an error on.
+  for (const [path, gz] of [[missing, true], [torn, true], [join(f.dir, 'gone.txt'), false]] as const) {
+    await assert.rejects(buildFactionLedger({ path, gz, logName: 'eqlog_Primitive_freeport.txt' }, 'x'), `${path} is not a whole ledger`)
+  }
+  for (const file of ['backup.ts', 'refold.ts', 'factionLedgerFile.ts']) {
+    const code = readFileSync(new URL(`../src/main/logArchive/${file}`, import.meta.url), 'utf8')
+    assert.doesNotMatch(code, /createGunzip/, `${file} reads archives through gunzipFile`)
+  }
 })

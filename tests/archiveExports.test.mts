@@ -80,3 +80,16 @@ test('no archive folder is no archive: nothing restored, no throw', () => {
   assert.deepEqual(r.restored, [])
   assert.equal(r.storages, undefined)
 })
+
+test('a log that moved keeps its exports and is held back, finished or not, and so does one the launch finished', () => {
+  const src = readFileSync(new URL('../src/main/logArchive/actions.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  assert.match(src, /function logMoved\([^)]*\): void \{\s*liveHistory\.noteSealedThisAttach\(id\)\s*keepExportsBeside\(dir, id, getActiveCharacter\(\), character\)/)
+  // One name: before the interrupted archive's early return. Several names: with no test of `sealed`.
+  assert.match(src, /if \(r\.ok \|\| r\.logTouched\) logMoved\(dir, cap\.segment\.id, a\.character\)\n[\s\S]*?if \(!r\.ok\) return reply/)
+  assert.match(src, /moved: \(segment, buckets\) => \{\s*keepBucketStash\([^)]*\)\s*logMoved\(dir, segment\.id, character\)\s*\}/)
+  const launch = src.slice(src.indexOf('export async function recoverLogArchiveAtLaunch('))
+  assert.match(launch, /await recoverRotation\([\s\S]*?\?\.state === 'sealed'\) \{\s*keepExportsOfRecovered\(dir, journal\.segmentId, journal\.logPath, character\)/)
+  // What the run that moved the log kept is older and truer than the export of today: never replaced.
+  const now = readFileSync(new URL('../src/main/logArchive/exportKeepNow.ts', import.meta.url), 'utf8')
+  assert.match(now, /ref !== null && !existsSync\(keptStoragesPath\(dir, id\)\)\) keepExportsBeside\(dir, id, withAliases\(ref\), expected\)/)
+})

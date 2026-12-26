@@ -13,7 +13,8 @@ import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream, existsSync, readdirSync, renameSync, rmSync, statfsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
-import { createGunzip, createGzip } from 'node:zlib'
+import { createGzip } from 'node:zlib'
+import { gunzipFile } from './gunzipFile'
 
 const TEMP_SUFFIX = '.partial'
 
@@ -63,7 +64,7 @@ function freeName(dir: string, name: string): string {
 async function hashGz(path: string): Promise<{ sha256: string; bytes: number }> {
   const h = createHash('sha256')
   let bytes = 0
-  for await (const chunk of createReadStream(path).pipe(createGunzip())) {
+  for await (const chunk of gunzipFile(path)) {
     h.update(chunk as Buffer)
     bytes += (chunk as Buffer).length
   }
