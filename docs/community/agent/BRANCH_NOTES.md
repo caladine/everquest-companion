@@ -10455,7 +10455,8 @@ end of the launch, never at quit; A8 dev builds verify every resume; A9 the perf
     the push before an attach (`pushAllDefines` → `readDefine(op, true)`) carries no late-loading
     data (`buffTrust`'s `clientDurations`, `durationsForPush`); the full set goes when the fold
     begins (`engineClientHost.ts foldingBegan`), at once when no attach follows (a reconnect, a rebuild
-    of the same log: `attachedTo` is already the target), and on the table's load, and the engine applies it at
+    of the same log: `attachedTo` is already the target; if the engine then turns out to be on another log,
+    `attachTurn.ts sendAgain` pushes the attach-time set again before its attach), and on the table's load, and the engine applies it at
     the landing. Anything else loaded late that a define reads belongs in the same rule, or two
     launches with nothing changed key differently. The key hashes each family apart (file format
     2), and a "setting changed" refusal names the families on stderr.

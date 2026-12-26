@@ -53,7 +53,8 @@ export interface AttachTurnDeps {
   readonly attach: (params: ParamsFor<'session.attach'>) => Promise<{ readonly epoch: number; readonly accepted: boolean }>
   /** `session.health` on main's connection. */
   readonly health: () => Promise<FoldHealth>
-  /** Push what the app knows. Before any attach, always. */
+  /** Push what the app knows. Before any attach, always; again before rule 4's re-send. The host
+   *  reads `getAttached` at each call to choose the set: the attach-time one when an attach follows. */
   readonly defines: () => Promise<void>
   /** The log main believes the engine is on. */
   readonly getAttached: () => string | null
@@ -194,7 +195,13 @@ function namesLog(health: FoldHealth, target: string): boolean {
 async function sendAgain(turn: Turn): Promise<boolean> {
   const { deps } = turn
   const pending = turn.unanswered
-  if (pending === null) return differs(turn)
+  if (pending === null) {
+    if (!differs(turn)) return false
+    // The turn may have pushed the full set, believing no attach would follow. One does now, and
+    // what is held at an attach must be the attach-time set, or the fold checkpoint keys differently.
+    await deps.defines()
+    return deps.mine()
+  }
   // The attach nobody answered was not taken either.
   turn.unanswered = null
   if (turn.resends >= ATTACH_RESEND_PAUSES_MS.length) {

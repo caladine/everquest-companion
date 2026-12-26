@@ -404,6 +404,8 @@ test('an OLD profile imports under the LEAST-HARM rule, read off its per-kind al
   const differed: SettingsBundleBody = { overlays: { fight: { bgAlpha: 0.3 }, overall: { bgAlpha: 0.9 } } }
   const rows = planScalarChanges(differed, ctx)
   const mode = rows.find((c) => c.id === 'overlayBgAlpha.independent')
+  // Taking the row moves the text size's flag too, so it says so.
+  assert.equal(mode?.label, 'Independent text size and transparency per overlay')
   assert.deepEqual({ current: mode?.current, incoming: mode?.incoming }, { current: 'Off', incoming: 'On' })
   // A TIE goes to the more opaque, so the shared value the sender is credited with is 90%.
   assert.equal(rows.find((c) => c.id === 'overlayBgAlpha.shared')?.incoming, '90%')
