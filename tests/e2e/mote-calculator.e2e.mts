@@ -82,7 +82,7 @@ async function readCounts(page: Page, app: ElectronApplication): Promise<void> {
   await gameShows(app, 'currency-window-1.png')
   await page.click(id('mote-read-screen'))
   const said = await settle(() => textOf(page, 'mote-screen-found'), (t) => t !== '', { timeoutMs: 90_000 })
-  check('Read screen with the Currencies window open says the counts are filled in', said.includes('Your counts are filled in'), said)
+  check('Read screen with the Currencies window open says the part on screen is filled in', said.includes('Counts filled in for the part of your Currencies list on screen'), said)
   const lesser = await settle(() => page.inputValue(id('mote-held-2')), (v) => v === '3', { timeoutMs: 15_000 })
   check('…and they are: 3 Lesser, as the Currencies section reads them', lesser === '3', lesser)
   check('…with where they came from', (await textOf(page, 'mote-held-from')).startsWith('From your Currencies window'))
