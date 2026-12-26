@@ -11,7 +11,7 @@ import { questKillWhom } from './questKillSources'
 import { itemSourceLine } from './questText'
 import { questStepPlace } from './questZone'
 import { questZonesShort } from './questZoneWords'
-import { questFetchWords } from './questAway'
+import { questFetchWords, questKidAway } from './questAway'
 import { questNodeSays } from './questSay'
 import type { QuestDetailIndex, QuestItemIndex, QuestLoc, QuestNpcIndex } from './types'
 
@@ -163,7 +163,7 @@ function leafTiles(g: QuestGraph, ctx: NextCtx): QuestNextTile[] {
 function fetchLine(n: QuestGraphNode, g: QuestGraph, ctx: NextCtx): string {
   const names = n.kids.flatMap((k) => {
     const kid = g.byKey.get(k)
-    return kid?.item !== undefined && kid.away?.place === n.fetch ? [shown(ctx.items, kid.item)] : []
+    return kid?.item !== undefined && questKidAway(n, kid)?.place === n.fetch ? [shown(ctx.items, kid.item)] : []
   })
   return n.fetch === undefined ? '' : `${questFetchWords(n.fetch)}${names.length === 0 ? '' : ': ' + [...new Set(names)].join(', ')}`
 }

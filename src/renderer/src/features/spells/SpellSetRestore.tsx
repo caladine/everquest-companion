@@ -38,7 +38,7 @@ export default function SpellSetRestore({ file, copy, label, stamp, onRestored }
   }
   return (
     <>
-      <Button size="small" disabled={busy || stamp === ''} onClick={() => setOpen(true)} data-testid="spell-sets-restore">
+      <Button size="small" disabled={busy || stamp === ''} onClick={() => setOpen(true)} sx={{ flexShrink: 0, whiteSpace: 'nowrap' }} data-testid="spell-sets-restore">
         Restore this copy
       </Button>
       {refused !== null && (

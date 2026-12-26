@@ -183,6 +183,7 @@ export function soundNotice(
   if (resolved.status === 'missing') {
     // With no sound to name, the dialog's Save stays off (alertForm.ts `formCanSave`).
     if (choice.soundId === '') return 'Install a sound pack, or pick "Speak it", to save this alert.'
+    if (packs.length > 0) return `"${choice.packId}" is not installed - this alert stays silent until you pick another sound.`
     return `No sound pack installed - this alert stays silent until you install one.`
   }
   if (resolved.packId === choice.packId) return null // same pack, another line: not worth a line of chrome

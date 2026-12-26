@@ -289,6 +289,8 @@ export interface QuestGraphNode {
   away?: QuestAway
   /** a ready step one of whose inputs is held but not on you: where to get it first ("Get from bank first") */
   fetch?: QuestAwayPlace
+  /** by kid: a kid with enough held for this step, though others want more of it, whose copies are not on you */
+  storedKids?: Record<string, QuestAway>
 }
 
 export interface QuestGraph {

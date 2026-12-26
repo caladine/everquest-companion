@@ -375,7 +375,8 @@ function ReadyDot({ row, m }: { row: QuestOverlayRow; m: QuestMarkColors }): JSX
   if (row.fetch !== undefined) {
     return (
       <span data-testid="quest-overlay-fetch" aria-label={row.fetch} style={{ color: AWAY, fontSize: 9, flexShrink: 0, whiteSpace: 'nowrap' }}>
-        {`▲ ${row.fetch.split(' first')[0].toLowerCase()}`}
+        {/* a step taking several things names the place in its count ("1 of 2 in hand · 1 in bank"): once is enough */}
+        {row.inHand === undefined ? `▲ ${row.fetch.split(' first')[0].toLowerCase()}` : '▲'}
       </span>
     )
   }

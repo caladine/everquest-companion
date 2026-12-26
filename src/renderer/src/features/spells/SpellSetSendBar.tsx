@@ -67,6 +67,7 @@ export default function SpellSetSendBar({ editor, hideWhenClean = false }: { edi
   const done = (r: SpellSetWriteResult): void => {
     if (!r.ok) {
       setRefused(r)
+      sayStaged(fileName, null)
       if (r.reason === 'changed-since-read') reloadSpellSetFiles()
       return
     }
@@ -74,6 +75,12 @@ export default function SpellSetSendBar({ editor, hideWhenClean = false }: { edi
     dropStaged(fileName)
     sayStaged(fileName, writeResultText(r))
     reloadSpellSetFiles()
+  }
+  // The words are about a send of edits that are gone now.
+  const undoAll = (): void => {
+    setRefused(null)
+    sayStaged(fileName, null)
+    editor.undoAll()
   }
   return (
     <Box
@@ -90,7 +97,7 @@ export default function SpellSetSendBar({ editor, hideWhenClean = false }: { edi
         <Button size="small" disabled={!editor.canUndo} onClick={editor.undo} data-testid="spell-sets-undo">
           Undo
         </Button>
-        <Button size="small" disabled={n === 0 && !editor.stale} onClick={editor.undoAll} data-testid="spell-sets-undo-all">
+        <Button size="small" disabled={n === 0 && !editor.stale} onClick={undoAll} data-testid="spell-sets-undo-all">
           Undo all
         </Button>
         <SpellSetSendDialog editor={editor} onDone={done} />
