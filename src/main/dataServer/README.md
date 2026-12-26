@@ -208,7 +208,7 @@ rule 5), which is why every launch invalidates every port below.
 | The renderer lets go | the socket | the channel posts the end sentinel; the relay destroys the socket |
 | The window is destroyed | the socket | `webContents 'destroyed'` → `dropRelay` |
 | The window's port is collected | the socket | `MessagePortMain 'close'` → the same settle |
-| The engine dies | the port | the socket ends; the relay posts the sentinel and closes the port; the renderer's transport reports a failed connection |
+| The engine dies | the port | the socket ends; the relay posts the sentinel and closes the port; the renderer hears the close (`shared/dataServer/watchClose.ts`) and fails its client |
 | The engine respawns | **every** relay | `noteEngineLaunch` — the port and token a renderer holds name a process that no longer exists |
 
 A respawn is answered by the renderers asking again: a fresh connect, a fresh token, a fresh reset.

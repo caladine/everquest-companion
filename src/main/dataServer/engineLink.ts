@@ -13,7 +13,7 @@
 //   * A CONNECTION THAT ENDED is reported lost, once, with the best reason there is. The client
 //     says `failed` for everything it notices itself. What it cannot notice is a CLEAN hang-up:
 //     the transport reports a stream that ends inside a message and says nothing about one that
-//     ends between two (`engineHealth.ts watchClose`), so that one is heard here.
+//     ends between two (`shared/dataServer/watchClose.ts`), so that one is heard here.
 //
 // A LEAF: the connect, the timer, the clock and what the host does about each edge are handed in,
 // so `tests/dataServerEngineLink.test.mts` drives it with a real client over hand-made channels.
@@ -22,9 +22,9 @@
 
 import { EngineError, type EngineClient } from '../../shared/dataServer/client'
 import { createNdjsonTransport, type ByteChannel } from '../../shared/dataServer/ndjson'
+import { failOnClose } from '../../shared/dataServer/watchClose'
 import { SIZE_NOTICE_CHARS } from './replySizes'
 import type { ClientMessage, EngineMessage } from '../../shared/dataServer/protocol.generated'
-import { watchClose } from './engineHealth'
 import { createLinkKeeper, type LinkFacts } from './linkKeeper'
 
 export interface EngineLinkDeps {
@@ -84,16 +84,8 @@ export function openEngineLink(deps: EngineLinkDeps): EngineLink {
       return
     }
     channel = opened
-    const watched = watchClose(opened, () => {
-      // One tick later: when the client failed this connection itself, its reason is the better
-      // one and it has been reported by then. A connection since replaced is no news.
-      queueMicrotask(() => {
-        if (channel !== opened || client.state === 'failed') return
-        // Through the client, so it stops saying `ready` over a closed socket and rejects what is
-        // in flight; the `failed` listener below reports the loss.
-        client.fail(new EngineError('unavailable', 'the engine closed the connection'))
-      })
-    })
+    // The `failed` listener below reports the loss.
+    const watched = failOnClose(opened, client, () => channel === opened)
     // The hello rides this call — the client sends it the moment it has a transport, and queues
     // everything else behind the answer, so there is no handshake to sequence here.
     // Every reply of `SIZE_NOTICE_CHARS` or more says its size, for the slow-read log (replySizes.ts).
