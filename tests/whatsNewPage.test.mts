@@ -36,14 +36,17 @@ test('every notice has its own id, a title and something to read', () => {
   for (const n of STANDING_NOTICES) assert.ok(n.title !== '' && n.lines.length > 0, n.id)
 })
 
-test('the wiki key notice says the date, what each way gives, and opens the key section', () => {
+test('the wiki key notice says first that no account is needed, then the date, what each way gives, and opens the key section', () => {
   const n = STANDING_NOTICES.find((x) => x.id === 'wiki-key-2026-12')
   assert.ok(n)
-  assert.match(n.title, /December 31/)
+  // owner, 2026-12-26: the first wording "makes it sound like an account is used for normal operations of my app"
+  assert.match(n.title, /do not need a wiki account or key/)
   const text = n.lines.join(' ')
-  assert.match(text, /Copy on the Wiki Gaps tab reads the live page/)
-  assert.match(text, /Without one, Copy and the wiki's drop numbers use the wiki data shipped with the app/)
-  assert.match(text, /not the Bot password/)
+  assert.match(text, /optional extra changes on December 31/)
+  assert.match(text, /Copy on the Wiki Gaps tab needs a free key from the wiki to read the live page/)
+  assert.match(text, /Without a key, Copy and the wiki's drop numbers use the wiki data shipped with the app/)
+  assert.match(text, /Bot password is separate/)
+  assert.match(n.action?.label ?? '', /optional/)
   assert.equal(n.action?.prefsSection, WIKI_KEY_SECTION)
 })
 

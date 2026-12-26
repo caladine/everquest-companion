@@ -10,7 +10,7 @@ import { TagChip } from '../../lib/TagChip'
 import type { ChatLocate } from './ChatTable'
 
 export interface ChatLocateState {
-  /** the message the table is asked to find, or null */
+  /** the message the table is asked to find, or null; null too until the table's rows match the search box */
   target: ChatLocate | null
   /** the panel's click */
   onLocate: (id: number) => void
@@ -20,8 +20,10 @@ export interface ChatLocateState {
 }
 
 /** `shown` is the table's rows after its filters; `closeDrawer` is the narrow window's panel drawer close, which covers
- *  the table and so gets out of the way. */
-export function useChatLocate(shown: readonly ChatRow[], closeDrawer: (() => void) | undefined): ChatLocateState {
+ *  the table and so gets out of the way. `settled`: the rows match the search box. The table scrolls once per ask, and for
+ *  one render after a Jump its rows are still the old search's few hits: a scroll among those left the full log at its
+ *  top (issue #48), so the ask waits. */
+export function useChatLocate(shown: readonly ChatRow[], settled: boolean, closeDrawer: (() => void) | undefined): ChatLocateState {
   const [target, setTarget] = useState<ChatLocate | null>(null)
   const onLocate = useCallback(
     (id: number) => {
@@ -30,8 +32,8 @@ export function useChatLocate(shown: readonly ChatRow[], closeDrawer: (() => voi
     },
     [closeDrawer]
   )
-  const hidden = target !== null && !shown.some((r) => r.i === target.id)
-  return { target, onLocate, hidden, dismiss: () => setTarget(null) }
+  const hidden = settled && target !== null && !shown.some((r) => r.i === target.id)
+  return { target: settled ? target : null, onLocate, hidden, dismiss: () => setTarget(null) }
 }
 
 export function LocateHiddenNote({ locate }: { locate: ChatLocateState }): JSX.Element | null {

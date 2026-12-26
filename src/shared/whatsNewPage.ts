@@ -21,13 +21,13 @@ export interface StandingNotice {
 export const STANDING_NOTICES: readonly StandingNotice[] = [
   {
     id: 'wiki-key-2026-12',
-    title: 'From December 31 the wiki needs a key for live page reads',
+    title: 'You do not need a wiki account or key to use this app',
     lines: [
-      'The key is free and comes from the wiki, not from this app. With one, Copy on the Wiki Gaps tab reads the live page and gives you the whole page.',
-      "Without one, Copy and the wiki's drop numbers use the wiki data shipped with the app. Everything else works as before.",
-      'The key is not the Bot password used for loot reports.'
+      'One optional extra changes on December 31. If you edit the wiki, Copy on the Wiki Gaps tab needs a free key from the wiki to read the live page.',
+      "Without a key, Copy and the wiki's drop numbers use the wiki data shipped with the app. Everything else works as before.",
+      'If you send loot reports to the wiki, your Bot password is separate and stays as it is.'
     ],
-    action: { label: 'Add your wiki key', prefsSection: WIKI_KEY_SECTION }
+    action: { label: 'Add a wiki key (optional)', prefsSection: WIKI_KEY_SECTION }
   }
 ]
 

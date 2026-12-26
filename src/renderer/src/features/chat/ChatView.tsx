@@ -159,7 +159,7 @@ export default function ChatView(): JSX.Element {
   const marks = useMemo(() => ({ active: new Set(quick), you }), [quick, you])
 
   const place = useChatPanelPlace(panel, setPanel)
-  const locate = useChatLocate(shown, place.close)
+  const locate = useChatLocate(shown, normalizeQuery(query) === deferredQ, place.close)
   const jump = useChatJump(filters, sort, locate.onLocate)
 
   return (
