@@ -3899,7 +3899,8 @@ Laws
   `<id>.inventory.txt` (a byte copy of the character's inventory export, the export's mtime kept on the copy), the same
   for `spellbook`, `faction` and `achievements` when they exist, and `<id>.storages.json` (`ArchivedStorages`,
   shared/outputs/archivedStorages.ts: the live `inventoryStorages`, each storage with its export's time). A failure is
-  logged and never stops the archive. Every inventory read (`loadInventoryNow`, the manual reload) passes
+  logged and never stops the archive. They are kept as soon as the log has moved (`actions.ts logMoved`); a run closed
+  while compressing is finished by the next launch, which keeps the exports then (`keepExportsOfRecovered`). Every inventory read (`loadInventoryNow`, the manual reload) passes
   `storagesBeforeRead(charId)` as `prev`: a storage the live snapshots never held is filled from the newest archived
   snapshot that has it, keeping that export's time, so the Exports menu says "Dragon's Hoard last seen 16 days ago". A
   storage the live state holds, even empty, is never replaced (a newer export always wins). The files are named
@@ -6931,7 +6932,8 @@ Branch `timers-tiers-1215`. Owner: "don't restrict by difficulty, show all +0 th
 - A reconnect takes a new turn (`bumpGen`) and keeps `attachedTo`: no second attach, no re-read. It
   rests on the engine keeping its world when a connection drops (`conn.rs`: a connection's end only
   calls `world.leave` for its own subscriptions).
-- A clean hang-up is not reported by the transport. `engineLink.ts` hears it through `watchClose`
+- A clean hang-up is not reported by the transport. `engineLink.ts` and each window's `engineProvider.tsx`
+  hear it through `failOnClose` (shared/dataServer/watchClose.ts)
   and, one microtask later, fails the client with `EngineClient.fail()` (so the client stops saying
   `ready` over a closed socket and rejects what is in flight); the client's own reason wins when it
   has one. The `failed` state listener is the one place a loss is reported.
@@ -7191,7 +7193,7 @@ Branch `timers-tiers-1215`. Owner: "don't restrict by difficulty, show all +0 th
   answer once on main's own connection, in the same turn, before readStoppedAfterLive runs. There is
   no poller on main's connection, on purpose.
 - tailCharacter goes through sessionTail.ts storeThenSignal: a failed settings write is logged
-  (main:attachCharacter) and the world-rebuilt signal is still sent.
+  (main:attachCharacter) and the world-rebuilt signal is still sent. Its `tell` step comes after the signal.
 - Traps: noteEngineFolding() resets the fold measurement, so never call it per poll. A reconnect's
   turn re-attaches an ended read; that is bounded by the link keeper, not by readRetry. servingLine
   lives in foldWait.ts now.
@@ -8882,7 +8884,8 @@ what a later change must know. Each fix has a unit test that failed before it.
 - TRAPS: never open an existing `.restoring` for writing and never rename onto a `.part` (each can
   be the only copy of the lines since the archive). Never sweep `.restoring` or `.part` at launch: a
   `.restoring` that is a second name (hard link) of the live log is how a try killed after the link
-  is recognised; without it a second Put back would join the archive twice. After the link succeeds
+  is recognised. With no scratch file left, a log that already begins with the archive's bytes is joined
+  already (2026-12-26: the record's write had failed, and a second press doubled the log). After the link succeeds
   nothing may be reported as a failure.
 - An older version's `<id>.part` (no length) and a `.restoring` that does not begin with the archive
   are refused by name and left alone.
@@ -10451,7 +10454,8 @@ end of the launch, never at quit; A8 dev builds verify every resume; A9 the perf
   - The attach-time defines must not depend on load timing (2026-12-15, branch `checkpoint-key-1215`):
     the push before an attach (`pushAllDefines` → `readDefine(op, true)`) carries no late-loading
     data (`buffTrust`'s `clientDurations`, `durationsForPush`); the full set goes when the fold
-    begins (`engineClientHost.ts foldingBegan`) and on the table's load, and the engine applies it at
+    begins (`engineClientHost.ts foldingBegan`), at once when no attach follows (a reconnect, a rebuild
+    of the same log: `attachedTo` is already the target), and on the table's load, and the engine applies it at
     the landing. Anything else loaded late that a define reads belongs in the same rule, or two
     launches with nothing changed key differently. The key hashes each family apart (file format
     2), and a "setting changed" refusal names the families on stderr.
@@ -11559,7 +11563,9 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
 - Store: settings key `loadoutGear` by `characterId`, additive (the `buffCastOn` precedent); push `loadoutGear:changed` to
   the main window. A stored loadout from the first build (classes + snapshot, no id) reads as one named by its classes.
 - Tags match on `gearItemKey` (name with its ` +N`, ` +0` dropped, `*` off; since round 3 an exaltation or ornament keeps its suffix, below).
-- TRAP: the startup read in `attachCharacter` runs BEFORE `onCharacter` (session.ts `storeThenSignal`), so it does not push
+- TRAP: the startup reads in `attachCharacter` run BEFORE `onCharacter` (session.ts `storeThenSignal`), so none of them pushes
+  (2026-12-26: `onProgress` did, and the last character's Sky turn-ins, still held by the window, were saved into the new
+  character). `tailCharacter`'s `tell` sends `onInventoryReload` and one `onProgress` after the signal. This read also skips
   `loadoutGear:changed` (`noteInventoryGear(.., announce)` false there); the window asks again on `onCharacter`. Watch reads
   and the manual Reload push.
 - `seen` (the newest export time ever kept) makes Forget and Dismiss stick: the same export file is read again at every

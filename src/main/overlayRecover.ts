@@ -8,12 +8,11 @@
 import { ipcMain } from 'electron'
 import { IPC } from '../shared/ipc'
 import { raiseOverlays } from './overlayReset'
-import { reconcileOverlayDisplays, setOverlaysUserHidden } from './windows'
+import { reconcileOverlayDisplays } from './windows'
 
-/** Every open overlay back on a screen that exists, then above other windows. */
+/** Every open overlay back on a screen that exists, then seen and above other windows (`raiseOverlays`
+ *  also ends the hide-all key's hiding). */
 export function recoverOverlays(): void {
-  // Overlays hidden by the hide-all key come back too: "back" means seen (owner, 2026-12-10).
-  setOverlaysUserHidden(false)
   reconcileOverlayDisplays()
   raiseOverlays()
 }

@@ -87,6 +87,24 @@ test('the file survives a round trip, a missing file is empty, a torn one is kep
   }
 })
 
+test('a file that is there but cannot be read is marked, and main neither keeps the empty map nor saves over it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'seen-blocks-'))
+  try {
+    // A folder at the path: any read error that is not "missing".
+    const load = loadSeenBlocksFile(dir)
+    assert.equal(load.unreadable, true)
+    assert.ok(load.notice !== undefined)
+    assert.equal(loadSeenBlocksFile(join(dir, SEEN_BLOCKS_FILE)).unreadable, undefined, 'a missing file may be written')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+  const ipc = readFileSync(new URL('../src/main/ipc/buffConflictsSeen.ts', import.meta.url), 'utf8')
+  assert.match(ipc, /if \(load\.unreadable !== true\) file = load\.file/)
+  const refresh = ipc.slice(ipc.indexOf('async function refresh('))
+  const guard = refresh.search(/current\(\)[^=]*if \(file === null\) return/)
+  assert.ok(guard >= 0 && guard < refresh.indexOf('writer.writeAsync('), 'the write is behind the guard')
+})
+
 const REAL = buildLevelUnlocks()
 const seen = (pairs: SeenBlockPair[]) => seenConflicts(pairs, REAL.spells)
 const p = (spell: string, blocker: string): SeenBlockPair => ({ spell, blocker, count: 1, lastTs: 1 })

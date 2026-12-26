@@ -77,6 +77,8 @@ import { sendToEveryWindow, sendToMain } from './windows'
 import type { CharacterRef, EqConfig } from '../shared/types'
 
 let character: CharacterRef | null = null
+/** The inventory export this attach read, told to the window once `onCharacter` is out (`tailCharacter`). */
+let inventoryAtAttach: { path: string; loadedAt: string } | null = null
 let inventoryWatch: OutputKindWatch | null = null
 // The achievements dump gets the SAME treatment as the inventory one (JOS-429): read at session
 // start, followed for rewrites. A separate slot rather than a list because the two are closed
@@ -439,6 +441,7 @@ export async function tailCharacter(picked: CharacterRef): Promise<boolean> {
   // ONE STORE WRITE FOR THE WHOLE ATTACH. The log path and the three dump loads below each wrote
   // `byCharacter` (141 KB, fsync) on their own: six rewrites back to back. The batch lands them
   // together once the last load has run (audit item 1); the reads inside see the pending values.
+  inventoryAtAttach = null
   const store = (): void => {
     batchStore(() => {
       attachCharacter(ref)
@@ -459,11 +462,18 @@ export async function tailCharacter(picked: CharacterRef): Promise<boolean> {
   const signal = (): void => {
     sendWorldRebuilt(ref)
   }
+  // THE EXPORTS READ ABOVE ARE ANNOUNCED LAST (`sessionTail.ts tell`). The exports list, the
+  // Achievements and Slayer tabs and the gear columns refresh on these pushes alone, so they always go.
+  const tell = (): void => {
+    if (inventoryAtAttach) sendToMain(IPC.onInventoryReload, inventoryAtAttach)
+    sendToMain(IPC.onProgress, getProgress(activeCharId()))
+  }
   // A SAVE THAT THROWS DOES NOT STOP THE SIGNAL (fork #9, `sessionTail.ts`): reading the log must
   // not depend on writing the settings file.
   storeThenSignal({
     store,
     signal,
+    tell,
     failed: (err) => {
       logError('main:attachCharacter', err)
     }
@@ -612,7 +622,12 @@ function loadInventoryNow(ref: CharacterRef, why: 'startup' | 'watch'): void {
   logInfo(
     `[everquest-companion] Inventory ${why === 'startup' ? 'loaded at startup' : 'auto-reloaded'}: ${res.path}`
   )
-  sendToMain(IPC.onInventoryReload, { path: res.path, loadedAt: res.loadedAt })
+  const read = { path: res.path, loadedAt: res.loadedAt }
+  if (why === 'startup') {
+    inventoryAtAttach = read // pushed after `onCharacter` (tailCharacter)
+    return
+  }
+  sendToMain(IPC.onInventoryReload, read)
   sendToMain(IPC.onProgress, getProgress(activeCharId()))
 }
 
@@ -640,7 +655,7 @@ function loadAchievementsNow(ref: CharacterRef, why: 'startup' | 'watch'): void 
       why === 'startup' ? 'loaded at startup' : 'auto-reloaded'
     }: ${res.path} (${String(res.unlocks.length)} class-unlock rewards earned)`
   )
-  sendToMain(IPC.onProgress, getProgress(activeCharId()))
+  if (why === 'watch') sendToMain(IPC.onProgress, getProgress(activeCharId()))
 }
 
 /** Follow the achievements dump — `startInventoryWatch`'s twin, same registry, same staleness guard. */
@@ -678,7 +693,7 @@ function loadFactionsNow(ref: CharacterRef, why: 'startup' | 'watch'): void {
       why === 'startup' ? 'loaded at startup' : 'auto-reloaded'
     }: ${res.path} (${String(res.standings.length)} factions)`
   )
-  sendToMain(IPC.onProgress, getProgress(activeCharId()))
+  if (why === 'watch') sendToMain(IPC.onProgress, getProgress(activeCharId()))
 }
 
 /** Follow the factions dump — the third twin, same registry, same staleness guard. */

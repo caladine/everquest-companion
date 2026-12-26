@@ -89,3 +89,19 @@ test('a reset tells the app window the per-overlay sizes and alphas, pane open o
   assert.match(app, /onOverlayTextScales\(\(m\) => \{\s+recordPref\('overlayTextScales', m\)/)
   assert.match(app, /onOverlayBgAlphas\(\(m\) => \{\s+recordPref\('overlayBgAlphas', m\)/)
 })
+
+test('bringing overlays to front also ends the hide-all key-s hiding, before any window is asked about', () => {
+  const code = readFileSync(new URL('../src/main/overlayReset.ts', import.meta.url), 'utf8')
+  assert.match(code, /export function raiseOverlays\(\): OverlayKind\[\] \{\s*setOverlaysUserHidden\(false\)/)
+})
+
+test('the shared size and alpha and a finished update reach the warm snapshot with Preferences closed', () => {
+  const app = readFileSync(new URL('../src/renderer/src/App.tsx', import.meta.url), 'utf8')
+  const start = app.indexOf('function keepPrefsSnapshotCurrent(')
+  const body = app.slice(start, app.indexOf('\n}', start))
+  for (const [hook, key] of [['onOverlayTextSize', 'overlayTextSize'], ['onOverlayBgAlpha', 'overlayBgAlpha'], ['onUpdateStatus', 'updateStatus']]) {
+    const m = new RegExp(`const (\\w+) = window\\.eq\\.${hook}\\(\\((\\w)\\) => \\{\\s*recordPref\\('${key}', \\2\\)`).exec(body)
+    assert.ok(m, `${hook} is recorded`)
+    assert.ok(body.includes(`    ${m[1]}()`), `${hook} is let go`)
+  }
+})
