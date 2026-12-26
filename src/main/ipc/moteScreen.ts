@@ -20,7 +20,7 @@ async function readScreen(): Promise<MoteScreenReply> {
   const read = await readGameOnce(TEXT_READERS)
   if ('error' in read) return { items: [], error: read.error }
   const items = moteScreenItems(read.windows.map((w) => w.reply))
-  if (read.currency === undefined) return { items }
+  if (read.currency === undefined) return { items, ...(read.currencyUnread === true ? { currencyUnread: true as const } : {}) }
   return { items, currencyRows: Object.keys(currencyReadCounts(read.currency.rows, (n) => n)).filter(isPotentialItem).length }
 }
 

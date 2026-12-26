@@ -44,6 +44,7 @@ test('names: the window cuts long names and OCR slips; each read still names one
   assert.equal(matchCurrencyName('@Fragments of Ascendant Potent')?.item, 'Fragment of Ascendant Potential')
   assert.equal(matchCurrencyName('# Fragments of Infinitesimal Pote')?.item, 'Fragment of Infinitesimal Potential')
   assert.equal(matchCurrencyName('® lzah Wind Runes')?.item, 'Wind Rune Izah')
+  assert.equal(matchCurrencyName('® 1zah Wind Runes')?.item, 'Wind Rune Izah')
   assert.equal(matchCurrencyName('P Motes of Lesser Potential')?.item, 'Mote of Lesser Potential')
   assert.equal(matchCurrencyName('@Notes of Superior Potential')?.item, 'Mote of Superior Potential')
   assert.equal(matchCurrencyName('M Motes of Potential')?.item, 'Mote of Potential')
@@ -71,6 +72,24 @@ test('the bottom row on the frame is read: Tokens of Reclamation 0 (currency-win
 test("the owner's crop of one row is still the window: Tokens of Reclamation 0", { skip: NO_GDI }, async () => {
   const shot = await readCurrencyShot(readPng(join(SHOTS, 'currency-row-reclamation.png')), (img) => Promise.resolve(atlas === null ? null : readFont(img, atlas)))
   assert.deepEqual(currencyReadCounts(shot.rows, itemCountKey), { 'token of reclamation': 0 })
+})
+
+test('a window Windows shows at 125% is read, motes and all (currency-window-125.png, 2026-12-26)', { skip: NO_GDI }, async () => {
+  const read = await readCapture(readPng(join(SHOTS, 'currency-window-125.png')), {
+    index: () => Promise.resolve(null),
+    cell: () => null,
+    textures: () => [],
+    font: (img) => Promise.resolve(atlas === null ? null : readFont(img, atlas))
+  })
+  const got = currencyReadCounts(read.currency?.rows ?? [], itemCountKey)
+  const want = {
+    'wind rune azia': 7, 'wind rune beza': 12, 'wind rune caza': 10, 'wind rune dena': 6, 'wind rune ena': 16, 'expedient delivery voucher': 10,
+    'wind rune fana': 5, 'wind rune geza': 6, 'wind rune heda': 13, 'wind rune izah': 14, 'wind rune jaka': 18, 'wind rune kala': 16, 'wind rune lena': 13,
+    'mote of greater potential': 1, 'mote of major potential': 8, 'mote of potential': 1, 'wind rune neza': 13, 'wind rune ozah': 13
+  }
+  // Meda's 11 is read as 1 by OCR and 11 by the font: two answers, so it is left out, never guessed.
+  assert.deepEqual(got, want)
+  assert.equal(read.currencyUnread, undefined)
 })
 
 test('a picture that is not the currency window reads no rows', async () => {

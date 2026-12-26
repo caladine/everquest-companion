@@ -3993,9 +3993,10 @@ Laws
   test on a refreshed history (Preferences > Log archive > Refresh).
 - THE CURRENCY WINDOW READ (owner 2026-12-06). `main/shot/currencyShot.ts` `readCurrencyShot(img, font)`: OCR finds the
   rows (`<icon> <Name> EverQuest <n>`) and names; the quantity comes ONLY from the game font (`readFont`) on a crop
-  of the Expansion and Quantity columns (from the `EverQuest` word, 240 px at 1x): on the whole picture the icons and
+  of the Expansion and Quantity columns (from the `EverQuest` word, 4.2 of its own widths): on the whole picture the icons and
   art leave the font no scale, and OCR alone read Meda's 11 as 1. A row with no exact digit cell on its line takes a
-  looser font cell (fit up to `AGREED_FIT` 0.15) only when OCR's number agrees: the bottom row sits on the frame and
+  looser font cell (fit up to `AGREED_FIT` 0.15; 0.4 on a picture Windows stretched, at 125%, where every digit is
+  blurred) only when OCR's number agrees: the bottom row sits on the frame and
   its shading lifts the fit to about 0.06 (Tokens of Reclamation, currency-window-6.png); otherwise it is left out. OCR's
   number stands alone only when the font has no scale at all (`exact: false`). One row is enough when its name is a
   window row (a crop of one row). Names: `shared/currencyWindow.ts` `matchCurrencyName` (prefix of the window's own spelling, l read
