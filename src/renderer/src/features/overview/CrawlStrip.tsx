@@ -26,9 +26,9 @@ import {
   TableCell,
   TableHead,
   TableRow,
-  Tooltip,
   Typography
 } from '@mui/material'
+import { Tooltip } from '../../lib/Tooltip'
 import {
   CRAWL_KILLS_MODULE,
   CRAWL_RUN_SORT_KEYS,

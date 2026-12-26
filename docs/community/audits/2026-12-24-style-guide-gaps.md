@@ -1,6 +1,6 @@
 # Where the app breaks the style guide (2026-12-24)
 
-Status: a list; item 1, item 5's red and amber buttons, item 10's longest hovers and item 21's overlay lines are fixed. Read on
+Status: a list; items 1, 5, 9, 12, 14, 16 and 19, item 10's longest hovers and item 21's overlay lines are fixed. Read on
 `main_community` at `e208dbedb` with a script over the TypeScript source, plus a look at the lines named. Not checked in the
 running app, except where an item says so. The rules: [../agent/STYLE_GUIDE.md](../agent/STYLE_GUIDE.md).
 
@@ -26,16 +26,9 @@ running app, except where an item says so. The rules: [../agent/STYLE_GUIDE.md](
    `label`, some with a `placeholder`.
 4. **S. Chips not looked at yet** (listed as follow-ups in `tests/filterChip.test.mts`): aa/AaCards, aa/AaSpecial,
    buffs/BuffsView.
-5. **S. A delete or reset in the wrong colour.** The owner's word (2026-12-24): red when something of the player's is lost,
-   amber when nothing is. Done for the ones that were listed here (branches `red-reset-1224`, `red-or-amber-1224`). Found
-   since, plain today, nobody asked yet (the "not ruled yet" list in `tests/goodBad.test.mts`); by the rule they would be:
-   - Red: bosses/BossIcons:98 (Clear, the player's raid note), gaps/GapRowButtons:367 (Remove capture),
-     gaps/UnsortedPictures:42 (Remove), timers/RespawnEditDialog:115 (Start over: the mob's kills are forgotten).
-   - Amber: gear/BisView:407 (Reset arrangement), maps/world/WorldLineSettings:70 (Reset to style defaults),
-     profiles/ClassComboEditor:66 (Reset to detected), preferences/HotkeyField:100, 105 (Clear hotkey, Forget),
-     preferences/CursorDrawingGrid:107 (Clear; Cancel keeps the old drawing), preferences/CursorIconSetting:86 (Remove
-     picture; a drawing stays), macros/ButtonSelection:257 (Remove tag; Undo), chat/ChatPeople:234 (Remove a marker),
-     quests/QuestStepsParts:193 (Clear a tick on a step that is gone).
+5. **Done: a delete or reset in the wrong colour.** The owner's word (2026-12-24): red when something of the player's is lost,
+   amber when nothing is. Branches `red-reset-1224`, `red-or-amber-1224`, `old-issues-1226`; each one is named in
+   `tests/goodBad.test.mts`.
    - Left amber, and not quite a delete: gaps/NpcGiftNote:29 ("Remove", with "Put back"), gaps/GapsTable:204 ("Mark as
      player" and "Mark as pet": hides the name for good).
 
@@ -52,10 +45,7 @@ running app, except where an item says so. The rules: [../agent/STYLE_GUIDE.md](
 
 ## Hovers and links
 
-9. **M. MUI's own `Tooltip` imported, so no hand cursor:** 20 files. components/EraWarning, ExportsMenu, HeldExportNotice,
-   PerfEngineSection, PerfRenderSection; achievements/AchievementRow; factions/RaceUnlocksPanel; gaps/ForcedQuests,
-   SuggestedQuests; gear/BisExcluded, BisParts, BisStartFrom; leveling/guide/GuideControls; overview/CrawlStrip, FriendsOnline;
-   preferences/CursorRingSetting, VoiceSetting; slayer/ZoneList; unlocks/UnlockChips, UnlockRow. The fix is one import line each.
+9. **Done 2026-12-26 (`old-issues-1226`): MUI's own `Tooltip` imported.** Guard: `tests/tooltipCursor.test.mts`.
 10. **M. Long hovers.** The 31 longest written straight into the page (over 25 words) are one short sentence now (branch
     `short-hovers-1224`). The owner saw before and after pictures and the full list, 2026-12-24: "The shoerter hover text is
     good though". Left:
@@ -67,13 +57,13 @@ running app, except where an item says so. The rules: [../agent/STYLE_GUIDE.md](
       menu) and preferences/CombatSection:64 (the caption under the setting).
     - The guard reads constants too now, with three exempt (a dev-only panel, the class guides' credit, the route to +11).
       It still cannot read words a function builds, or passed on through a prop.
-11. **S. Four `ZoneLink` components:** factions/FactionWorkPanel:119 (mouse only, no keyboard), maps/TravelRoutes:55,
+11. **S. Four `ZoneLink` components** (three of them draw the shared `CellLink`; the faction one since 2026-12-26):
+    factions/FactionWorkPanel:119, maps/TravelRoutes:55,
     timers/timerLinks:23, tradeskills/tradeskillLinks:173. One in `lib/` would do.
 
 ## Keyboard and names
 
-12. **S. Icon buttons with no name:** combat/MeterRows:140 (back), loot/ItemDetailDialog:413 (close), planner/EffectRows:423
-    (open and close). Two get theirs only from a `title` on the box around them: posky/TurnInControls:154, 165.
+12. **Done 2026-12-26 (`old-issues-1226`): icon buttons with no name.**
 13. **L. Boxes and rows the mouse can press and the keyboard cannot:** 51 places with `onClick` on a plain element (no role, no
     tab stop). Many are whole rows: bazaar/BazaarItemRow:86, bosses/BossListRow:330, factions/FactionRow:330,
     gaps/GapsTable:131, 362, inventory/CarryTable:145, loot/lootRows:181, 306, 353, tradeskills/HistoryPanel:122,
@@ -81,23 +71,18 @@ running app, except where an item says so. The rules: [../agent/STYLE_GUIDE.md](
 
 ## Words, numbers, colour
 
-14. **S. Three dots instead of …** in words on screen: bosses/BossIcons:86, loot/EngineLootLedger:163,
-    macros/BuiltIns:133, macros/ButtonPanel:254, 264, macros/ButtonSelection:329 to 332, macros/LayoutsMenu:360 to 365,
-    macros/MacroEditor:82, macros/TagGroups:67, maps/TravelRoutes:370, overview/BazaarSearchCard:96, spells/SavedSpellSets:140.
-15. **S. Title case:** spells/SpellLinesView:243, 244 ("Saved Set Workbench", "Spell Lines").
-16. **S. Dates written by hand, not with `lib/formatDate`:** factions/FactionLogSeen:15 (always US English),
-    factions/FactionRow:133, gaps/GiftCopyDialog:42, gaps/MobCopyDialog:62, overview/FriendsOnline:57,
-    preferences/dropObsView:119, 125, preferences/ExpansionsSetting:58, slayer/ZoneList:79, spells/LoadoutParty:131.
+14. **Done 2026-12-26 (`old-issues-1226`): three dots instead of ….**
+15. **Kept: title case** on spells/SpellLinesView's tabs. The owner named them so (2026-12-01).
+16. **Done 2026-12-26 (`old-issues-1226`): dates written by hand, not with `lib/formatDate`.** The times among them read 24h
+    now, as the rest of the app.
 17. **S. "/s" on screen:** components/PerfRenderSection:75, `shared/travelRoute.ts`:259 (a run speed, not a damage rate).
 18. **M. Theme colours written as hex codes:** gold `#d9b25f` 47 times, blue `#6fb3d2` 24, green `#5fbf72` 19. Part of them are
     in overlays, which cannot reach the theme and would need shared constants.
 
 ## Notes in code and tests
 
-19. **S. A deleted guard still named:** `tests/tooltipCursor.test.mts` is gone, but six source files (alerts/BannerBlock,
-    loot/LootChrome, loot/LootView, posky/CleanupList, posky/SkyItemCard, lib/KnownItemTooltip) and four tests
-    (`tests/overlayTooltipPolicy.test.mts`, `tests/e2e/loot-sort`, `sky-cleanup`, `sky-dropdowns`) still name it. So nothing
-    guards the hand cursor, and "no tooltip component on the Loot and Plane of Sky toolbars" is held only by the last three.
+19. **Done 2026-12-26 (`old-issues-1226`): a deleted guard still named.** `tests/tooltipCursor.test.mts` is back: one importer
+    of MUI's Tooltip, and no hover card that can hold a click over the Loot and Plane of Sky controls.
 20. **S. Comments that name AGENTS.md "UI conventions"** for a rule that moved to the guide. AGENTS.md keeps an index of the
     names, so they still lead there. Change them when the file is touched.
 
@@ -125,7 +110,7 @@ window all other text follows, small print, charts and the zone maps too: the si
 
 ## Rules most worth a guard test
 
-1. No import of MUI's `Tooltip` outside `lib/Tooltip.tsx` (item 9).
+1. Built: no import of MUI's `Tooltip` outside `lib/Tooltip.tsx` (`tests/tooltipCursor.test.mts`).
 2. Built: no `ToggleButtonGroup` outside `ViewToggle`, the Combat track, the time strip and the map layers, each with its reason
    (`tests/viewToggle.test.mts`).
 3. Every icon-only button has a name (item 12).

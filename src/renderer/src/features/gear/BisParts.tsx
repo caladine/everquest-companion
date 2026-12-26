@@ -5,7 +5,7 @@
 // is worth and what the words say is each sheet's own.
 
 import { createContext, useContext, useEffect, useMemo, useState, type DOMAttributes, type DragEvent, type JSX, type MouseEvent, type ReactNode } from 'react'
-import { Box, IconButton, Link, Menu, MenuItem, Stack, Tooltip, Typography } from '@mui/material'
+import { Box, IconButton, Link, Menu, MenuItem, Stack, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import CheckIcon from '@mui/icons-material/Check'
 import LockIcon from '@mui/icons-material/Lock'
@@ -19,7 +19,7 @@ import { LootedByYou, useLootedWhere } from '../../lib/lootedByYou'
 import { ItemPlaceChip, MobPlaceChips, useItemPlaceOf } from '../../lib/mobPlaces'
 import { AlignedGrid } from '../../lib/AlignedGrid'
 import { useMeasure } from '../../lib/useColumnFit'
-import { CARD_TIP_SX } from '../../lib/Tooltip'
+import { CARD_TIP_SX, Tooltip } from '../../lib/Tooltip'
 import { HoverQuiet, QuietSlot, useQuietHover, type QuietHover } from '../../lib/quietHover'
 import { ExcludeButton } from './BisExcluded'
 import type { ExcludedItems } from './excludedItems'

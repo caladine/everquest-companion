@@ -358,12 +358,12 @@ export function LayoutsMenu(props: LayoutsProps): JSX.Element {
           setAnchor(null)
         }}
       >
-        {item('save', 'Save these buttons as a layout...')}
-        {item('load', 'Load a layout...')}
-        {item('copy', 'Copy from another character...')}
+        {item('save', 'Save these buttons as a layout…')}
+        {item('load', 'Load a layout…')}
+        {item('copy', 'Copy from another character…')}
         {item('reset', 'Reset to what the game has')}
-        {item('manage', 'Manage layouts...')}
-        {item('tags', 'Groups...')}
+        {item('manage', 'Manage layouts…')}
+        {item('tags', 'Groups…')}
         <Divider />
         <MenuItem
           data-testid="macro-layout-copy-text"

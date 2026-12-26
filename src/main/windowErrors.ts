@@ -125,7 +125,7 @@ interface CaptureHow {
   closeOnSecondGone?: boolean
 }
 
-/** A closing window's death this long after its last reload is a new one, and gets a reload of its own. */
+/** A window's death this long after its last reload is a new one, and gets a reload of its own. */
 const RELOAD_AGAIN_MS = 60_000
 
 /** Windows closed here because their page kept dying: nobody switched them off. */
@@ -140,7 +140,9 @@ function captureWindowErrors(wc: Electron.WebContents, window: WindowRef, how: C
   const gone = `${how.tag}:render-process-gone`
   const which = how.kind === undefined ? {} : { kind: how.kind }
   // The renderer process died/crashed (OOM, GPU crash, killed). Log the reason,
-  // then reload the window ONCE so a transient crash doesn't strand the user.
+  // then reload the window ONCE so a transient crash doesn't strand the user. A later death gets its
+  // own reload, the main window's too: its page plays the alerts, so left dead it silences them for
+  // the rest of the session (docs/community/audits/2026-12-13-app-review.md, risk 1).
   let reloadedAt: number | null = null
   wc.on('render-process-gone', (_e, details) => {
     // THE DETAILS RIDE ALONG UNDERNEATH the name, message and code, so `errors.log` on the
@@ -149,7 +151,7 @@ function captureWindowErrors(wc: Electron.WebContents, window: WindowRef, how: C
     const win = window()
     if (!win || win.isDestroyed()) return
     const longAgo = reloadedAt !== null && Date.now() - reloadedAt > RELOAD_AGAIN_MS
-    if (reloadedAt === null || (longAgo && how.closeOnSecondGone === true)) {
+    if (reloadedAt === null || longAgo) {
       reloadedAt = Date.now()
       logError(gone, 'reloading window once to recover')
       win.reload()

@@ -5,7 +5,9 @@
 // plain `/who` lists one zone.
 
 import { type JSX, useEffect, useState } from 'react'
-import { Box, Chip, IconButton, Popover, Stack, TextField, Tooltip, Typography } from '@mui/material'
+import { Box, Chip, IconButton, Popover, Stack, TextField, Typography } from '@mui/material'
+import { formatDate, formatTime } from '../../lib/formatDate'
+import { Tooltip } from '../../lib/Tooltip'
 import PeopleIcon from '@mui/icons-material/People'
 import { addFriend, FRIENDS_KEY, friendsSeen, readFriends, readWhoResult, removeFriend, seenFriendNames, WHO_LAST_KEY, type WhoResult } from '@shared/whoFriends'
 import { GameCommand } from '../../lib/GameCommand'
@@ -53,9 +55,8 @@ function useFriendsOnline(): { friends: string[]; last: WhoResult | null; setFri
 }
 
 function when(at: number): string {
-  const d = new Date(at)
-  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-  return Date.now() - at < 12 * 3600_000 ? time : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${time}`
+  const time = formatTime(at, { hour: '2-digit', minute: '2-digit' })
+  return Date.now() - at < 12 * 3600_000 ? time : `${formatDate(at, { month: 'short', day: 'numeric' })} ${time}`
 }
 
 export function FriendsOnline(): JSX.Element {

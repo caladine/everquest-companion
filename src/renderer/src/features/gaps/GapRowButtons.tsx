@@ -54,7 +54,8 @@ function ActionButton({
   icon,
   href,
   onClick,
-  testId
+  testId,
+  color
 }: {
   compact: boolean
   label: string
@@ -63,12 +64,14 @@ function ActionButton({
   href?: string
   onClick?: () => void
   testId: string
+  /** the words' colour in the details pane: red where something of the player's goes */
+  color?: 'error'
 }): JSX.Element {
   const link = href === undefined ? {} : { href, target: '_blank', rel: 'noreferrer' }
   if (!compact) {
     return (
       <Tooltip title={tip}>
-        <Button size="small" startIcon={icon} onClick={onClick} {...link} data-testid={testId}>
+        <Button size="small" color={color} startIcon={icon} onClick={onClick} {...link} data-testid={testId}>
           {label}
         </Button>
       </Tooltip>
@@ -366,6 +369,7 @@ function RemoveCaptureButton({ row }: { row: GapRow }): JSX.Element | null {
   return (
     <ActionButton
       compact={false}
+      color="error"
       label="Remove capture"
       tip="Forget this capture (a misread name, say). The item's log and inventory rows stay."
       icon={<DeleteOutlineIcon fontSize="small" />}

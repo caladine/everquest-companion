@@ -420,7 +420,7 @@ export function GroupLine({
         bgcolor: 'action.hover'
       }}
     >
-      <IconButton size="small" sx={{ flexShrink: 0 }}>
+      <IconButton size="small" aria-label={`${expanded ? 'Close' : 'Open'} ${group.label}`} aria-expanded={expanded} sx={{ flexShrink: 0 }}>
         {expanded ? <ExpandMoreIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
       </IconButton>
       {/* The family's own name gets the header's equivalent of the row rule: it does not shrink,

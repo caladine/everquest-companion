@@ -13,6 +13,7 @@
 
 import { type JSX, useState } from 'react'
 import { Box, Button, Chip, Popover, Stack, TextField, Typography } from '@mui/material'
+import { formatDate } from '../../lib/formatDate'
 import AddIcon from '@mui/icons-material/Add'
 import { CLASS_ABBRS, MAX_COMBO_SLOTS, type ClassAbbr } from '@shared/classCombo'
 import { classDisplayName } from '@shared/spellLevels'
@@ -128,7 +129,7 @@ function Suggestions({ group }: { group: LoadoutGroup }): JSX.Element | null {
           title={
             s.statedTs === undefined
               ? 'Add them to the group with the classes their /who row stated.'
-              : `Add them to the group with the classes their /who row stated on ${new Date(s.statedTs).toLocaleDateString()}.`
+              : `Add them to the group with the classes their /who row stated on ${formatDate(s.statedTs)}.`
           }
           onClick={() => setParty(withMember(party, s, colorOf(SELF_CASTER)))}
         />

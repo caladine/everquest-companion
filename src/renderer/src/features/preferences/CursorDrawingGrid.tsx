@@ -106,7 +106,7 @@ function GridTools({
       >
         Eraser
       </ToggleButton>
-      <Button size="small" onClick={onClear}>
+      <Button size="small" color="warning" onClick={onClear}>
         Clear
       </Button>
     </Stack>

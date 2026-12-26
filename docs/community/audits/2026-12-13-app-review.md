@@ -11,7 +11,7 @@ Counts: 18 confirmed and fixed, 2 confirmed and fixed later on branch `arch-3-4-
 
 | Id | Verdict | What was done | Commit |
 | --- | --- | --- | --- |
-| wording-1 | NEEDS OWNER | Both-mode paste header is `DPS \| Active DPS`; the screen says `Fight \| Active`, the rows caption `Rows: Fight · Active DPS`, the Fight paste `Fight DPS`. `meter-dps-clock.md` row of 2026-12-13 (DPS mode) names Both's figures "DPS (fight) and Active DPS", which the paste follows; the later caption and column rows renamed the screen side only. No ruling settles the paste. | none |
+| wording-1 | FIXED 2026-12-13 (d12a2f078: the Both paste says `Fight DPS` and `Active DPS`, "copy matches what is visible") | Both-mode paste header is `DPS \| Active DPS`; the screen says `Fight \| Active`, the rows caption `Rows: Fight · Active DPS`, the Fight paste `Fight DPS`. `meter-dps-clock.md` row of 2026-12-13 (DPS mode) names Both's figures "DPS (fight) and Active DPS", which the paste follows; the later caption and column rows renamed the screen side only. No ruling settles the paste. | none |
 | docs-drift-1 | CONFIRMED | `meter-dps-clock.md` rows 15-17: merged 2026-12-13 in 7b7531bdf, ab7f91f73, 5882e0e09; "not seen on screen" kept. | 92ee36a87 |
 | docs-drift-2 | CONFIRMED | `healing-meter.md` and `pet-rules.md` 2026-12-13 rows: merged in 25278a816. | 92ee36a87 |
 | docs-drift-3 | CONFIRMED | `log-parsing.md` 2026-12-13 row: merged in 25278a816. | 92ee36a87 |
@@ -61,7 +61,8 @@ the record.
    Quests, Wiki Gaps, Slayer, Spell set and Sky overlays; its `render-process-gone` reload is a one-shot latch
    never reset. A second death in a long tray session silences alerts and freezes those overlays with nothing
    on screen saying so. Directions: reset the latch after a healthy interval, or move alert audio to its own
-   window or to main.
+   window or to main. **Part done 2026-12-26** (`old-issues-1226`): a death over a minute after the last reload gets its
+   own reload (`windowErrors.ts`). Two within a minute still leave the window dead.
 2. **The hydrate / ride cursors / re-hydrate contract has four hand-kept copies** (architecture-9):
    `lib/moduleStore.ts`, `overlay/useOverlayModule.ts`, BuffsOverlay's `useWholeSnapshot`, EventLogOverlay's
    `useEventFeed`, plus `useOverlayCombat`'s world count, and delivery depends on hand-kept kind lists

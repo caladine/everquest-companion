@@ -22,7 +22,8 @@
 // argument about whose clock is whose.
 
 import { type JSX } from 'react'
-import { Divider, Stack, Tooltip, Typography } from '@mui/material'
+import { Divider, Stack, Typography } from '@mui/material'
+import { Tooltip } from '../lib/Tooltip'
 import {
   engineFireCount,
   eventFreshnessMs,

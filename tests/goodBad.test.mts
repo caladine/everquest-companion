@@ -230,15 +230,25 @@ const AMBER = new Map([
   ['components/OverlayResetDialog.tsx: Reset', 'place, size, lock, transparency and text size go to their defaults; what an overlay shows is kept'],
   ['components/OverlayResetDialog.tsx: Reset and turn on', 'the same reset, then the overlay is opened'],
   ['features/gaps/NpcGiftNote.tsx: Put back / Remove', 'leaves a giver out of the page; "Put back" takes its place'],
+  ['features/chat/ChatPeople.tsx: Remove', 'a marker on a name, picked again in a click or two'],
   ['features/gear/BisAims.tsx: Clear', 'the sets of targets are one click away'],
   ['features/gear/BisTargets.tsx: Clear targets', 'a few numbers, typed again or filled by the buttons beside it'],
   ['features/gear/BisView.tsx: Reset board', "back to the preset's tiers; saved tier lists stay"],
+  ['features/gear/BisView.tsx: Reset arrangement', 'every item goes back to the slot the sheet chose'],
   ['features/gear/TierBoard.tsx: Clear tiers', 'Start from puts a preset or a saved list back'],
   ['features/leveling/guide/GuideJourneyControls.tsx: Start over from now', "moves the run's start time; the log history stays"],
+  ['features/macros/ButtonSelection.tsx: Remove tag', 'Undo brings the tag back'],
   ['features/macros/GameFileSend.tsx: Discard', 'Undo brings the changes back'],
   ['features/macros/GameFileSend.tsx: Restore', 'the current file is kept as the last copy'],
   ['features/macros/LayoutsMenu.tsx: Reset', 'Undo brings the old buttons back'],
+  ['features/maps/world/WorldLineSettings.tsx: Reset to style defaults', "the line looks go to the map style's own"],
   ['features/overview/OverviewCustomize.tsx: Reset', 'the cards go to the default page; added widgets are kept, turned off'],
+  ['features/preferences/CursorDrawingGrid.tsx: Clear', 'Cancel keeps the old drawing'],
+  ['features/preferences/CursorIconSetting.tsx: Remove picture', "the player's own file and the drawing stay"],
+  ['features/preferences/HotkeyField.tsx: Clear hotkey', 'one key press sets it again'],
+  ['features/preferences/HotkeyField.tsx: Forget …', 'one key press sets it again'],
+  ['features/profiles/ClassComboEditor.tsx: Reset to detected', 'goes back to what the log says; picked again in a few clicks'],
+  ['features/quests/QuestStepsParts.tsx: Clear', 'a tick on a step the page no longer has'],
   ['features/spells/SpellSetRestore.tsx: Restore', 'the app keeps a copy of the file first']
 ])
 
@@ -286,26 +296,7 @@ const PLAIN = new Map([
       'features/wishlist/WishToggle.tsx: Remove … from your wish list / Add … to your wish list'
     ]
   ],
-  ['a note of one word, typed again at once', ['features/pets/PetSocketNote.tsx: Forget']],
-  [
-    'not ruled yet: docs/community/audits/2026-12-24-style-guide-gaps.md, item 5',
-    [
-      'features/bosses/BossIcons.tsx: Clear',
-      'features/chat/ChatPeople.tsx: Remove',
-      'features/gaps/GapRowButtons.tsx: Remove capture',
-      'features/gaps/UnsortedPictures.tsx: Remove',
-      'features/gear/BisView.tsx: Reset arrangement',
-      'features/macros/ButtonSelection.tsx: Remove tag',
-      'features/maps/world/WorldLineSettings.tsx: Reset to style defaults',
-      'features/preferences/CursorDrawingGrid.tsx: Clear',
-      'features/preferences/CursorIconSetting.tsx: Remove picture',
-      'features/preferences/HotkeyField.tsx: Clear hotkey',
-      'features/preferences/HotkeyField.tsx: Forget …',
-      'features/profiles/ClassComboEditor.tsx: Reset to detected',
-      'features/quests/QuestStepsParts.tsx: Clear',
-      'features/timers/RespawnEditDialog.tsx: Start over'
-    ]
-  ]
+  ['a note of one word, typed again at once', ['features/pets/PetSocketNote.tsx: Forget']]
 ])
 
 const DELETES = /\b(delete|remove|reset|clear|discard|restore|forget|start over|wipe|erase|uninstall)\b/i
@@ -366,10 +357,13 @@ test('a button that deletes or resets is red, unless nothing is lost: then it is
   for (const key of [
     'features/alerts/AlertsView.tsx: Reset',
     'features/alerts/MySoundsDialog.tsx: Remove',
+    'features/bosses/BossIcons.tsx: Clear',
     'features/chat/ChatNoiseDialog.tsx: Delete …',
     'features/gaps/GapRowEdit.tsx: Reset',
+    'features/gaps/GapRowButtons.tsx: Remove capture',
     'features/gaps/MobPicture.tsx: Delete it',
     'features/gaps/PasteZone.tsx: Discard',
+    'features/gaps/UnsortedPictures.tsx: Remove',
     'features/gear/BisStartFrom.tsx: Delete this saved tier list',
     'features/inventory/LoadoutGear.tsx: Forget',
     'features/overview/OverviewCustomize.tsx: Remove …',
@@ -377,7 +371,8 @@ test('a button that deletes or resets is red, unless nothing is lost: then it is
     'features/posky/QuestFilterBar.tsx: Confirm reset / Reset turn-ins',
     'features/preferences/WikiKeySetting.tsx: Delete',
     'features/quests/QuestStartOver.tsx: Start over',
-    'features/timers/ClearAllClocks.tsx: Clear all'
+    'features/timers/ClearAllClocks.tsx: Clear all',
+    'features/timers/RespawnEditDialog.tsx: Start over'
   ]) assert.ok(red.has(key), key)
 })
 

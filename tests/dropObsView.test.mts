@@ -125,7 +125,7 @@ test("THE NEXT BATCH MORE THAN A MINUTE OFF (the wiki's hour full, or fewer batc
   const v = progressView(st({ mode: 'background', ready: 5000, delivered: 12_000, nextAttemptAt: at, msLeft: 41 * MIN }), NOW)
   assert.equal(v.tone, 'busy')
   assert.equal(v.headline, 'Sending… 5,000 to go.')
-  const when = new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const when = new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
   assert.equal(v.detail, `Batches go one at a time, spaced out so the wiki is not overloaded; the next goes at ${when} · 12,000 reports sent so far`)
   assert.ok(!/burst/i.test(v.detail ?? ''))
   const b = sendBar(st({ mode: 'background', ready: 5000, delivered: 12_000, nextAttemptAt: at, msLeft: 41 * MIN }))

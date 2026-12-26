@@ -367,7 +367,7 @@ function ZoneRoutesCard({ stem, name }: { stem: string; name: string }): JSX.Ele
       </Typography>
       {!travel.ready && (
         <Typography variant="caption" sx={{ color: 'text.disabled' }}>
-          Reading the ports...
+          Reading the ports…
         </Typography>
       )}
       {travel.ready && shown.length === 0 && (

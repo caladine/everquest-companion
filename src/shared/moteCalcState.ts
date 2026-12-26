@@ -274,7 +274,7 @@ export function typeCount(s: MoteCalcState, feed: MoteFeed, at: number | { fam: 
   return { ...s, typed: { ...base, [fam]: own } }
 }
 
-/** Every family typed as 0 (the Convert view's "Clear all"), or one press back to the read counts. */
+/** Every count of the family on screen typed as 0 (the Convert view's "All to 0"). */
 export const clearCounts = (s: MoteCalcState, feed: MoteFeed): MoteCalcState => UNREAD.reduce((a: MoteCalcState, _n, g) => typeCount(a, feed, g, 0), s)
 /** The typed counts dropped, but for the items named in `keep`. */
 export function putBackCounts(s: MoteCalcState, keep: readonly string[] = []): MoteCalcState {

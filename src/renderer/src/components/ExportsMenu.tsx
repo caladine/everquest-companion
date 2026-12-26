@@ -20,7 +20,8 @@
 // built-in macros (shared/macros/builtIns.ts) offered for this character's buttons; that tab's Review and send writes them.
 
 import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Box, Button, FormControlLabel, Menu, Switch, Tooltip, Typography } from '@mui/material'
+import { Badge, Box, Button, FormControlLabel, Menu, Switch, Typography } from '@mui/material'
+import { Tooltip } from '../lib/Tooltip'
 import TerminalIcon from '@mui/icons-material/Terminal'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import type { LevelingSnap, LootSnap, ProgressionSnap } from '@shared/types'

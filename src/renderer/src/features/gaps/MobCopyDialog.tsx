@@ -16,6 +16,7 @@ import type { LevelSay } from '@shared/gapLevels'
 import { wikiCreateUrl, wikiEditUrl } from '@shared/gapUrls'
 import { hasMobTemplate } from '@shared/wikiTemplates'
 import { copyText } from '../../lib/clipboard'
+import { formatTime } from '../../lib/formatDate'
 import { noteGapVerdict } from '../../lib/gapVerdicts'
 import { lookupVerdict } from '@shared/gapExistingPage'
 import { DiffersPick } from './DiffersPick'
@@ -59,7 +60,7 @@ export function readMobPage(row: GapRow, title: string, onRead: (r: MobRead) => 
 type MobCopy = { kind: 'merged'; title: string; merge: PageMerge; at: number } | { kind: 'draft'; title: string; text: string; at: number } | { kind: 'offline'; title: string; text: string } | { kind: 'freeText'; title: string; text: string } | { kind: 'shipped'; title: string; mob: ShippedMob }
 
 /** When the page was read, as a clock time: a read answers the row's clicks for a while (mobLookup.ts READ_KEEP_MS). */
-const clock = (at: number): string => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const clock = (at: number): string => formatTime(at, { hour: '2-digit', minute: '2-digit' })
 
 const NONE: ReadonlySet<string> = new Set()
 
