@@ -3283,7 +3283,9 @@ Traps
   go look it up myself anyways"), never on render or a timer (`src/main/gapQuestLive.ts`); a title
   ending in `?` that the wiki lacks is asked once more without it. `gapQuestMerge.ts` only adds: rows
   the table lacks or holds `?` in, rewards, walkthrough blocks whose words are not on the page,
-  categories; a differing start zone or faction number is a note, never an edit. The read goes
+  categories; a differing start zone or faction number is a note, never an edit. Only a value the player typed on the
+  row replaces a written one (`withHandRows`), marked as added with what the page said: write a quest's typed values in
+  the merge, never on the merged text, or the dialog's marks miss them. The read goes
   through the shared `wikiClient.fetchPage`. A page whose body is only a link to
   another spelling of its own title is a stub: the read follows it once and says so (the wiki has
   `Unfortunate news` as a stub of `Unfortunate News`). The merge reads sections at `= X =` or
@@ -3741,6 +3743,12 @@ Laws
 - `questGraphNeeds.ts` is the ONE place a need is worked out: `need` in all, `needLeft` what the steps still open ask. Held
   reads, the Keep lines and the tables use `questNeedLeft` / `questHeldNeed`; a hand-in the log proves uses `need`. A
   step's own inputs use `questEnoughFor`: one Dufrenite of eight makes the boots ready.
+- ONE LOGGED HAND-IN IS ONE STEP'S (2026-12-26, `questHandShare.ts`, `questHandShare.test.mts`): steps of one quest taking
+  one item to NPCs of one name share the logged copies in page order. Left out, each read on its own: a list of options,
+  another way (`questOtherWayKeys`), an item handed back, and the quest's last hand-in with one that takes the same under
+  another heading (The Emissary, Mining Caps: two ways to finish). A ticked step takes no copy; one trade of exactly what a
+  step takes is that step's before a smaller step's. Six shipped quests change: Armor of the Priest, Drolvarg Teeth,
+  ShadowBound Armor (one Scepter is one piece's), Taskmaster Earring, The Fishslayers, Trueshot Longbow.
 - ONE ITEM STEP OF TWO PLANNED QUESTS keeps what each page hangs under it (`joinKids`): never drop the second page's kids.
 - NO STEP IS CUT: `DEFAULT_FAN_OUT` is a runaway guard (250). At 16 the Beastlord Epic lost 19 boxes and what hung on them.
 - Open: a second step of ONE quest giving an item of the same name reads held on the first one's copy, and the steps before

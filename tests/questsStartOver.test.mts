@@ -3,6 +3,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { buildQuestGraph } from '../src/shared/quests/questGraph'
 import type { QuestEvidence } from '../src/shared/quests/types'
 import { ZIMEL, input, zimel } from './questsGraphFixtures.mts'
@@ -21,4 +22,10 @@ test('hand-ins before a Start over do not count for that quest; later ones do', 
   // another quest's Start over changes nothing here
   const other = buildQuestGraph(input([zimel], { evidence, progress: { ticks: {}, plan: [], pins: [], since: { Other: 500 } } }))
   assert.equal(other.byKey.get('i:bunker cell #1')?.state, 'done')
+})
+
+test('the Start over dialog says what the held rule does: an item already held ticks nothing', () => {
+  const words = readFileSync('src/renderer/src/features/quests/QuestStartOver.tsx', 'utf8')
+  assert.match(words, /Items you already hold no longer tick their steps; one you get after this does\./)
+  assert.doesNotMatch(words, /still count/)
 })

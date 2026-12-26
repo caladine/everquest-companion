@@ -257,3 +257,10 @@ test('WITH A KEY NOTHING CHANGES: the live read answers, and a wiki out of reach
   assert.equal(await copyLookup('item', 'Zzyzx Offline Ring'), 'unchecked')
   assert.ok(existsSync(userData))
 })
+
+test('the lines to add to a quest page hold the values typed on the row, and say what the page said', () => {
+  const c = questShippedCopy({ ...ROW, edit: { fields: { 'Minimum Level': '46', 'Quest Giver': 'Other Guy' } } }, { page: 'Zzyzx Errand', guide: GUIDE, entry: ENTRY })
+  assert.match(c.text, /Minimum Level: '''\n\| 46/)
+  assert.match(c.text, /Quest Giver: '''\n\| Other Guy/)
+  assert.ok(c.changes.includes('Minimum Level: 46 (your edit)') && c.changes.includes('Quest Giver: Other Guy (your edit; the page said Marda)'))
+})

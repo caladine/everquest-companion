@@ -11,8 +11,8 @@
 // The guide's first pass takes out the top table, the categories and the templates, so nothing is said of a
 // category, and the table is compared with the catalog instead.
 
-import { mergeQuestPage, plainWords } from './gapQuestMerge'
-import { npcOf, questDraftPage, questPageGaps, topRow, zoneOf, type QuestPageContext } from './gapQuestPage'
+import { handChange, mergeQuestPage, plainWords, type QuestCopyRow } from './gapQuestMerge'
+import { handAdds, npcOf, plainWordsKeep, questDraftPage, questPageGaps, topRow, zoneOf, type QuestPageContext } from './gapQuestPage'
 import { questLogOf, questPageTitle, relatedNpcs, relatedZones, type QuestCatalogEntry, type QuestLog } from './gapQuests'
 
 export interface QuestShippedCopy {
@@ -42,19 +42,20 @@ function unnamed(met: readonly string[], cells: readonly (string | undefined)[],
   return met.filter((n) => !has.has(plainWords(n)) && !has.has(plainWords(shown(n))))
 }
 
-/** The top table's lines: a row the page lacks whole, and the names to add to a list it has. */
-function tableAdds(entry: QuestCatalogEntry, log: QuestLog, c: QuestPageContext): { lines: string[]; changes: string[] } {
-  const rows = questPageGaps(entry, log, c).filter(([label]) => label !== 'Related NPCs')
+/** The top table's lines: a row the page lacks whole or the player typed, and the names to add to a list it has. */
+function tableAdds(entry: QuestCatalogEntry, log: QuestLog, c: QuestPageContext, fields: Readonly<Record<string, string>>): { lines: string[]; changes: string[] } {
+  const hand = handAdds(entry, fields)
+  const own = questPageGaps(entry, log, c).filter(([label]) => label !== 'Related NPCs' && !hand.some((h) => h.label === label))
+  const rows = [...own, ...hand.map((h) => [h.label, h.value] as const)]
   const zones = unnamed(relatedZones(log), [entry.startZone, ...(entry.relatedZones ?? [])], (z) => zoneOf(z, c)).map((z) => zoneOf(z, c))
   const npcs = unnamed(relatedNpcs(log), [entry.giver, ...(entry.relatedNpcs ?? [])], (n) => npcOf(n, c)).map((n) => npcOf(n, c))
   const lists = ([['Related Zones', zones], ['Related NPCs', npcs]] as const).filter(([, names]) => names.length > 0)
-  const words = (v: string): string => v.replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1')
   return {
     lines: [
       ...(rows.length === 0 ? [] : ['<!-- Top table: fill these rows -->', rows.map(([label, value]) => topRow(label, value)).join('\n|-\n'), '']),
       ...lists.flatMap(([label, names]) => [`<!-- ${label}: add to the row -->`, names.join(', '), ''])
     ],
-    changes: [...rows.map(([label, value]) => `${label}: ${words(value)}`), ...lists.map(([label, names]) => `${label}: + ${words(names.join(', '))}`)]
+    changes: [...own.map(([label, value]) => `${label}: ${plainWordsKeep(value)}`), ...hand.map((h) => handChange(h.label, h.value, h.said)), ...lists.map(([label, names]) => `${label}: + ${plainWordsKeep(names.join(', '))}`)]
   }
 }
 
@@ -70,7 +71,7 @@ function bodyAdds(guide: string, name: string, log: QuestLog, c: QuestPageContex
 }
 
 /** A quest row's Copy from the app's own data. */
-export function questShippedCopy(row: { name: string }, on: QuestShippedPage, c: QuestPageContext = {}): QuestShippedCopy {
+export function questShippedCopy(row: QuestCopyRow, on: QuestShippedPage, c: QuestPageContext = {}): QuestShippedCopy {
   const name = questPageTitle(row.name)
   const log = questLogOf(row) ?? { npcs: [], steps: [], reruns: 0 }
   const title = on.entry?.page ?? on.page
@@ -78,7 +79,7 @@ export function questShippedCopy(row: { name: string }, on: QuestShippedPage, c:
   if (on.entry === undefined || on.guide === undefined || on.guide.trim() === '' || on.guide.includes(ELSEWHERE)) {
     return { kind: 'logOnly', title, text: questDraftPage(name, log, c), changes: [], notes: [] }
   }
-  const table = tableAdds(on.entry, log, c)
+  const table = tableAdds(on.entry, log, c, row.edit?.fields ?? {})
   const body = bodyAdds(on.guide, name, log, c)
   const text = [...table.lines, ...body.lines].join('\n').trim()
   return { kind: 'lacks', title, text: text === '' ? '' : `${text}\n`, changes: [...table.changes, ...body.changes], notes: body.notes }

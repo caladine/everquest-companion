@@ -130,3 +130,13 @@ test("the real catalog: Series C Black Boxes outranks Minotaur Horns for Eldritc
   assert.match(effortHowWords(e), /say 'I am a new warrior' to Manik Compolten for Shiny Card/)
   assert.match(effortHowWords(e), /no kills/)
 })
+
+test('two copies off one corpse: the percent counts the corpse once, the minutes and the rank count both copies', () => {
+  const loot = [...Array.from({ length: 8 }, (_, i) => ({ item: 'Horn', source: 'a slaver', ts: i })), ...Array.from({ length: 4 }, (_, i) => ({ item: 'Horn', source: 'a slaver', ts: i }))]
+  const rate = itemRates(new Set(['horn']), loot, () => 20).get('horn')
+  assert.deepEqual(rate, { drops: 12, kills: 20, corpses: 8, from: 'a slaver' })
+  const e = turnInEffort(ref('Horns', ['Horn'], 20), 'f', [giveF('Larkon', 'Horn', 20, 3)], () => rate)
+  assert.ok(e)
+  assert.match(effortHowWords(e), /^Horn drops 40% from a slaver/)
+  assert.ok(Math.abs(e.minutes - 3 / (12 / 20)) < 1e-9)
+})

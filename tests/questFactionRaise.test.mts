@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { QUEST_RAISE_SHOWN, questRaiseKills, questRaiseSideWords } from '../src/shared/quests/questFactionRaise'
+import { levelSpan, QUEST_RAISE_SHOWN, questRaiseKills, questRaiseSideWords } from '../src/shared/quests/questFactionRaise'
 import type { MobEntry } from '../src/shared/mobTypes'
 
 const mob = (name: string, level: string, factions: [string, string][], extra: Partial<MobEntry> = {}): MobEntry => ({
@@ -61,4 +61,13 @@ test('a few, not all (owner: "we don\'t want to overwhelm them"); nothing needed
   assert.equal(r.rows.length, QUEST_RAISE_SHOWN)
   assert.deepEqual(r.rows.slice(0, 3).map((x) => x.mob), ['Atdehim Sqonci', 'Guard Ackin', 'A spirit'])
   assert.deepEqual(questRaiseKills('Nobody', MOBS, NEEDS, { inEra }), { rows: [], total: 0 })
+})
+
+test("a level is the mob's: what a page says in brackets of a player's level is no part of it", () => {
+  const span = (t: string): string => `${String(levelSpan(t)?.lo)}-${String(levelSpan(t)?.hi)}`
+  assert.equal(span('36 (there is lvl variation, some light blue to a 52 mage others not)'), '36-36')
+  assert.equal(span('31-34? (Many still blue at 45)'), '31-34')
+  assert.equal(span('30 (Conned white @ level 5 in East Freeport'), '30-30')
+  assert.equal(span('4(Misty) 9-10(Butcherblock)'), '4-10')
+  assert.equal(levelSpan('?'), null)
 })

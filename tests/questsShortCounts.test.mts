@@ -11,10 +11,13 @@ import questNpcsJson from '../src/renderer/src/data/eqlegends/questNpcs.json'
 import questsJson from '../src/renderer/src/data/eqlegends/quests.json'
 import { questCameBack } from '../src/shared/quests/questCameBack'
 import { questCountKey } from '../src/shared/quests/questEvidence'
+import { questFocusStatus } from '../src/shared/quests/questFocus'
 import { buildQuestGraph, must } from '../src/shared/quests/questGraph'
 import type { QuestGraph } from '../src/shared/quests/questGraphTypes'
+import { questYieldNeed } from '../src/shared/quests/questGraphView'
 import { questNodeHave } from '../src/shared/quests/questHeld'
 import { questPlanItemNeeds } from '../src/shared/quests/questLootWarn'
+import { questNextSteps } from '../src/shared/quests/questNext'
 import { questNextAll, questsBefore } from '../src/shared/quests/questNextChain'
 import { hydrateQuestPack, type QuestPackFiles } from '../src/shared/quests/questPackCodec'
 import { questCombineContainer, questWordedOtherWay } from '../src/shared/quests/questSameItem'
@@ -278,4 +281,26 @@ test('Next: a thing the page says to have along leads on; another item of the sa
   for (const page of ['Bulthar Trunks', 'Ulthork Tusks Quest']) assert.ok(next(page).includes('Crest of the Fauns Quest'), page)
   assert.ok(!next("Shakey the Scarecrow's Head").includes("Merona's Brother"))
   assert.ok(next('Mining Caps').includes('Zombie Flesh Quest'), 'a reward a piece gives beside its first')
+})
+
+test('one bar held: the step it is enough for reads Ready on its panel too, not "1 of 10"', () => {
+  const g = graph(['Armor of the Priest Quests'], { evidence: { held: { 'enchanted platinum bar': 1 } } })
+  const ready = g.nodes.filter((n) => n.kind === 'hand' && n.state === 'ready')
+  assert.ok(ready.length > 0)
+  assert.deepEqual([...new Set(ready.map((n) => questFocusStatus(n, { byKey: g.byKey, standings: {} }).text))], ['Ready'])
+})
+
+test('two hand-ins of one Bat Wing, the first done: the Next tile and the panel ask for the one still open', () => {
+  const steps = [
+    step({ id: 'a', part: 'A', kind: 'give', text: 'Give a Bat Wing to Gus', npc: 'Gus', gives: [{ item: 'Bat Wing' }], receives: ['Left Shoe'] }),
+    step({ id: 'b', part: 'B', kind: 'give', text: 'Give a Bat Wing to Ann', npc: 'Ann', gives: [{ item: 'Bat Wing' }], receives: ['Right Shoe'] }),
+    step({ id: 'c', part: 'C', kind: 'give', text: 'Give both to Bob', npc: 'Bob', gives: [{ item: 'Left Shoe' }, { item: 'Right Shoe' }], receives: ['Hat'] })
+  ]
+  const g = buildQuestGraph(input([entry('Wings', { rewards: [{ name: 'Hat' }] })], { details: { Wings: detailWith(steps) }, evidence: { ...EMPTY_QUEST_EVIDENCE, handIns: [{ ts: 1, npc: 'Gus', item: 'bat wing', count: 1 }] } }))
+  const wing = must(g.byKey, 'i:bat wing')
+  assert.deepEqual([wing.need, wing.needLeft], [2, 1])
+  assert.equal(questNextSteps(g, { items: {}, npcs: {} }, 10).find((t) => t.key === wing.key)?.text, 'Bat Wing')
+  assert.equal(questYieldNeed(wing, 'Bat Wing'), 1)
+  // one of two pipes a hand-in takes: its whole count, as the box says
+  assert.deepEqual([questYieldNeed({ item: 'A', need: 1, sameItemNeed: 2 }, 'A'), questYieldNeed({ item: 'A', need: 3, needLeft: 1 }, 'B')], [2, 1])
 })

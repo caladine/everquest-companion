@@ -12,14 +12,14 @@ import { movePicksBut, nameplateRow, pictureKind, pictureRows, questTargets, rou
 import { isSpellWindow, RANKS, readSpellWindow, spellProblem, type SpellWindowRead } from '@shared/spellWindow'
 import { journalPlaces } from '@shared/questJournal'
 import { popupRead, readPopup, withPopup, withoutPopup, type QuestPopup } from '@shared/questPopup'
-import { shotKind } from '@shared/itemShotKeep'
+import { itemRowNames, shotKind } from '@shared/itemShotKeep'
 import { looksLikeCurrencyWindow } from '@shared/currencyWindow'
 import { recordCurrencyShot } from '../loot/useCurrencyReads'
 import { looksLikeParcelsWindow } from '@shared/parcelsWindow'
 import { parcelsNote, recordParcelsShot } from '../bazaar/useParcelReads'
 import type { ItemShotReply } from '@shared/itemWindow'
 import { fileOneCapture } from './CaptureBar'
-import { keepPartPicture, questJournalByKey, setMobPicture, setQuestJournal, setSpellShot } from './itemShotsStore'
+import { itemRowNamesNow, keepPartPicture, questJournalByKey, setMobPicture, setQuestJournal, setSpellShot } from './itemShotsStore'
 import { keepOf } from './SpellShot'
 import { keepJournal, thumbOf } from './QuestShot'
 import { forcedQuestsNow } from './useForcedQuests'
@@ -136,9 +136,12 @@ async function wholeName(png: Uint8Array, reply: ItemShotReply): Promise<ItemSho
   return name === reply.read.name ? reply : { ...reply, read: { ...reply.read, name } }
 }
 
+/** The Items rows a picture can go to: the Gaps snapshot's, with those the capture bar holds once Gaps > Items was opened. */
+export const itemRowsOf = (rows: readonly GapRow[]): string[] => [...new Set([...itemRowNames(rows), ...itemRowNamesNow()])]
+
 async function itemWindow(png: Uint8Array): Promise<Outcome> {
   const reply = await wholeName(png, await window.eq.shotReadItem(png))
-  const row = await fileOneCapture({ at: new Date().toISOString(), reply, png, ms: reply.ms })
+  const row = await fileOneCapture({ at: new Date().toISOString(), reply, png, ms: reply.ms }, itemRowsOf((await targetsNow()).snap?.rows ?? []))
   return row === undefined ? { kind: 'item', text: `Item window read: no Gaps row for ${reply.read.name ?? 'it'}.` } : { kind: 'item', text: `Item window → ${row}.` }
 }
 

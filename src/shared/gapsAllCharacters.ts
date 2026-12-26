@@ -39,6 +39,12 @@ export type GapSourceModule = (typeof GAP_SOURCE_MODULES)[number]
 export const DEFAULT_GAP_DAYS = 60
 export const MAX_GAP_DAYS = 3650
 
+/** The Days back box's typed text as days: a whole number of 1 or more, held to the most; undefined while it is not one. */
+export function gapDaysTyped(text: string): number | undefined {
+  const n = Number(text)
+  return Number.isInteger(n) && n >= 1 ? Math.min(MAX_GAP_DAYS, n) : undefined
+}
+
 /** A saved snapshot older than this many months is flagged (owner, 2026-10-19: "2 months"). */
 export const STALE_MONTHS = 2
 
