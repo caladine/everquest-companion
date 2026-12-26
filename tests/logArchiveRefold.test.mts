@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { liveLogName, refoldSegment, stageSegmentLog, type RefoldResult } from '../src/main/logArchive/refold'
+import { waitLive } from '../src/main/logArchive/secondEngine'
 import { lacksLearned, refreshSegment, sweepRefreshLeftovers } from '../src/main/logArchive/refresh'
 import { listSegments, resolveArchivePath, segmentPath, writeSegment } from '../src/main/logArchive/segmentStore'
 import type { EngineProcess } from '../src/main/logArchive/secondEngine'
@@ -386,4 +387,16 @@ test('refresh: the fight summaries are taken again too, and kept when the refold
   assert.deepEqual(listSegments(dir).segments[0].fights, fights)
   await refreshSegment(dir, segment.id, { refold: giving(null), producedBy: () => NOW })
   assert.deepEqual(listSegments(dir).segments[0].fights, fights)
+})
+
+test('refold: a second engine that stopped reading is given up at once, not after ten minutes', { timeout: 5000 }, async () => {
+  let asks = 0
+  const client = {
+    request: async () => {
+      asks++
+      return asks === 1 ? { status: 'folding' } : { status: 'idle' }
+    }
+  } as unknown as Parameters<typeof waitLive>[0]
+  await assert.rejects(waitLive(client, { bytes: 10, timeoutMs: 600_000 }, Date.now()), /stopped reading the log/)
+  assert.equal(asks, 2)
 })

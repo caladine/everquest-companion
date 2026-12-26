@@ -28,11 +28,11 @@ import { open } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Readable } from 'node:stream'
-import { createGunzip } from 'node:zlib'
 import { LedgerBuilder, ledgerFileName, type FactionLedger } from '../../shared/factionLedger'
 import { decodeFactionLines, type FactionLines } from '../../shared/factionLogEngine'
 import { parseEqTimestamp } from '../../shared/spellKey'
 import { writeFileDurable } from '../telemetry/durableWrite'
+import { gunzipFile } from './gunzipFile'
 
 /** What the engine had read of a log: its first `bytes` and every faction line in them. */
 export interface EngineLines {
@@ -59,30 +59,44 @@ function stampOf(line: string): number {
   return m === null ? 0 : parseEqTimestamp(m[1])
 }
 
-/** The lines of `input`, split as every reader here splits them. */
-const linesOf = (input: Readable): AsyncIterable<string> => createInterface({ input, crlfDelay: Infinity })
+/**
+ * Every line of `input` to `take`, split as every reader here splits them, until `take` answers true.
+ * Rejects when `input` fails: `readline` does not pass its input's error on, so the lines before it
+ * would read as the whole file, or the wait would never end.
+ */
+async function eachLine(input: Readable, take: (line: string) => boolean | undefined): Promise<void> {
+  const lines = createInterface({ input, crlfDelay: Infinity })
+  let failed: Error | null = null
+  input.on('error', (err: Error) => {
+    failed = err
+    lines.close()
+  })
+  try {
+    for await (const line of lines) if (take(line) === true) break
+  } finally {
+    input.destroy()
+  }
+  if (failed !== null) throw failed as Error
+}
 
 /** Every line of `source` through the builder. */
 async function streamed(source: LedgerSource, segmentId: string): Promise<FactionLedger> {
-  const raw = createReadStream(source.path)
-  const input = source.gz ? raw.pipe(createGunzip()) : raw
   const builder = new LedgerBuilder()
-  for await (const line of linesOf(input)) builder.add(line)
+  await eachLine(source.gz ? gunzipFile(source.path) : createReadStream(source.path), (line) => {
+    builder.add(line)
+    return undefined
+  })
   return builder.build(source.logName, segmentId)
 }
 
 /** The time of the first stamped line in the file's first `STAMP_WINDOW` bytes, or 0. */
 async function firstStamp(path: string): Promise<number> {
-  const input = createReadStream(path, { start: 0, end: STAMP_WINDOW - 1 })
-  try {
-    for await (const line of linesOf(input)) {
-      const ts = stampOf(line)
-      if (ts !== 0) return ts
-    }
-    return 0
-  } finally {
-    input.destroy()
-  }
+  let ts = 0
+  await eachLine(createReadStream(path, { start: 0, end: STAMP_WINDOW - 1 }), (line) => {
+    ts = stampOf(line)
+    return ts !== 0
+  })
+  return ts
 }
 
 /** The time of the last stamped line in the `STAMP_WINDOW` bytes before `end`, or 0. The window's
@@ -91,13 +105,11 @@ async function lastStampBefore(path: string, end: number): Promise<number> {
   const start = Math.max(0, end - STAMP_WINDOW)
   let last = 0
   let first = start > 0
-  for await (const line of linesOf(createReadStream(path, { start, end: end - 1 }))) {
-    if (first) {
-      first = false
-      continue
-    }
-    last = stampOf(line) || last
-  }
+  await eachLine(createReadStream(path, { start, end: end - 1 }), (line) => {
+    if (!first) last = stampOf(line) || last
+    first = false
+    return undefined
+  })
   return last
 }
 
@@ -130,7 +142,10 @@ export async function ledgerFromEngine(source: LedgerSource, segmentId: string):
   const builder = new LedgerBuilder()
   builder.addRead(first, last, decodeFactionLines(engine.part))
   if (size > engine.bytes) {
-    for await (const line of linesOf(createReadStream(source.path, { start: engine.bytes }))) builder.add(line)
+    await eachLine(createReadStream(source.path, { start: engine.bytes }), (line) => {
+      builder.add(line)
+      return undefined
+    })
   }
   return builder.build(source.logName, segmentId)
 }

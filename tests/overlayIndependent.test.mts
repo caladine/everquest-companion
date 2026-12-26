@@ -193,10 +193,15 @@ test('ONE CHANNEL carries the pair, and the handler broadcasts only after BOTH w
   // size flip and re-resolve against a transparency flag that had not moved yet.
   assert.match(
     ipc,
-    /overlayIndependentSet[\s\S]*?applyOverlayIndependent\(on === true\)[\s\S]*?broadcastOverlayTextSize\(text\)[\s\S]*?broadcastOverlayBgAlpha\(bg\)/
+    /overlayIndependentSet[\s\S]*?applyOverlayIndependent\(on === true\)\s*return announceOverlayLook\(\)/
   )
   // …and it tells the per-kind lists too, because the seed just wrote all twelve of each.
-  assert.match(ipc, /overlayIndependentSet[\s\S]*?broadcastOverlayTextScales\(\)[\s\S]*?broadcastOverlayBgAlphas\(\)/)
+  assert.match(
+    ipc,
+    /function announceOverlayLook\([\s\S]*?broadcastOverlayTextSize\(text\)\s*broadcastOverlayBgAlpha\(bg\)\s*broadcastOverlayTextScales\(\)\s*broadcastOverlayBgAlphas\(\)\s*echoOverlayConfigs\(\)[\s\S]*?refitStripsForTextScale\(\)/
+  )
+  // A settings import moves the same two flags: one alone was undone by the next launch's reconcile.
+  assert.match(src('../src/main/share.ts'), /half === 'independent'\) applyOverlayIndependent\(incoming\.independent\)/)
   // The eight existing channels are untouched; this is a ninth, not a replacement.
   const chan = src('../src/shared/ipc.ts')
   assert.match(chan, /overlayIndependentSet: 'overlayIndependent:set'/)

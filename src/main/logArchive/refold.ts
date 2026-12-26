@@ -18,11 +18,11 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, mkdtempSync, rmdirSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
-import { createGunzip } from 'node:zlib'
 import { CAPTURED_MODULES } from '../../shared/logArchive/modules'
 import { segmentLogName, type Segment, type SegmentLog } from '../../shared/logArchive/segment'
 import { foldWithSecondEngine, type SecondFold, type SecondFoldRequest } from './secondEngine'
 import { resolveSpellFiles } from '../resist/spellFiles'
+import { gunzipFile } from './gunzipFile'
 import { readLogPrefix } from './logPrefix'
 import type { StashedBucket } from './engineBuckets'
 
@@ -65,7 +65,7 @@ async function gunzipPrefix(archive: string, dest: string, bytes: number): Promi
   const failed = new Promise<never>((_, reject) => out.once('error', reject))
   failed.catch(() => undefined)
   let n = 0
-  for await (const chunk of createReadStream(archive).pipe(createGunzip())) {
+  for await (const chunk of gunzipFile(archive)) {
     const take = (chunk as Buffer).subarray(0, Math.max(0, bytes - n))
     if (take.length === 0) break
     h.update(take)

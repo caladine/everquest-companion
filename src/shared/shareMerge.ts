@@ -325,8 +325,8 @@ function pushUiPrefRows(out: ScalarChange[], body: SettingsBundleBody, ctx: Scal
   }
 }
 
-/** How a transparency mode reads in a preview row. Not `true`/`false`: the row is a sentence a
- *  person opts into, and "Independent transparency per overlay: false → true" is not one. */
+/** How the independent mode reads in a preview row. Not `true`/`false`: the row is a sentence a
+ *  person opts into, and "Independent ... per overlay: false → true" is not one. */
 const alphaMode = (independent: boolean): string => (independent ? 'On' : 'Off')
 
 /**
@@ -349,7 +349,8 @@ function pushBgAlphaRows(out: ScalarChange[], body: SettingsBundleBody, ctx: Sca
   })
   pushScalar(out, {
     id: 'overlayBgAlpha.independent',
-    label: 'Independent transparency per overlay',
+    // Both, because taking the row moves both: one switch (shared/overlayIndependent.ts).
+    label: 'Independent text size and transparency per overlay',
     current: alphaMode(current.independent),
     incoming: alphaMode(incoming.independent),
     merge: 'replace'

@@ -68,6 +68,8 @@ export interface Rig {
   readonly healthScripts: (FoldHealth | Error | Held<FoldHealth>)[]
   /** When set, the next turn's defines wait on it. */
   definesGate: Held<undefined> | null
+  /** For each push of the defines: did the host expect an attach to follow (the attach-time set)? */
+  readonly attachTimeSets: boolean[]
   healthAsks: number
   /** The log main believes the engine is on. */
   attached: string | null
@@ -140,6 +142,7 @@ export function rig(): Rig {
     attachScripts: [],
     healthScripts: [],
     definesGate: null,
+    attachTimeSets: [],
     healthAsks: 0,
     attached: null,
     liveOn: [],
@@ -167,6 +170,8 @@ export function rig(): Rig {
         health: () => healthOf(r),
         defines: async () => {
           r.order.push('defines')
+          // The host's `pushAllDefines(mine, l.attachedTo !== target)`.
+          r.attachTimeSets.push(r.attached !== target)
           if (gate !== null) await gate.promise
         },
         getAttached: () => r.attached,
