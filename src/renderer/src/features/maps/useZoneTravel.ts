@@ -167,7 +167,11 @@ export function useZoneTravel(stem: string | null, zoneName: string | null, data
     return landings(nearestPorts(seed, ports, stem, { eraOnly })).map((l) => ({ ...l, estimate: landingEstimate(l, seed, tricks) }))
   }, [stem, exits, ports, graph, eraOnly, tricks])
 
-  const rides = useMemo(() => travelSeams(exits, eraOnly), [exits, eraOnly])
+  // From the corrected graph, as the routes are: the map's own labels are the interim until it arrives.
+  const rides = useMemo(
+    () => travelSeams(graph === null || stem === null ? exits : (graph.get(stem) ?? []), eraOnly),
+    [graph, stem, exits, eraOnly]
+  )
 
   // One object per change, not per render: the memoized travel card would redraw every map frame.
   const ready = ports !== null

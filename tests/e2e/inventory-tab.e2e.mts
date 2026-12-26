@@ -472,6 +472,7 @@ async function stepLoadoutList(p: Page): Promise<void> {
   const renamed = await settle(() => rowOf(p, 'Crown of Rile').locator(at('inventory-loadouts')).innerText().then((t) => t.trim()), (t) => t === 'Main', { timeoutMs: 8_000 })
   check('Rename shows on the tags', renamed === 'Main', renamed)
   await p.click(at('inventory-loadouts-forget'))
+  await p.click(at('inventory-loadouts-forget-confirm'))
   const gone = await settle(() => text(p, at('inventory-loadouts-chip')), (t) => t.startsWith('Loadouts (0)'), { timeoutMs: 8_000 })
   check('Forget takes it off', gone.startsWith('Loadouts (0)'), gone)
   await p.keyboard.press('Escape')

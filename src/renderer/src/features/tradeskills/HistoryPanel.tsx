@@ -122,7 +122,10 @@ function ItemRow({ line, onOpenRecipe }: { line: HistoryRow; onOpenRecipe: (id: 
     <TableRow hover={open !== undefined} onClick={open} title={open === undefined ? undefined : OPEN_TIP} sx={{ cursor: open === undefined ? 'default' : 'pointer' }} data-testid="tradeskill-history-row">
       <TableCell>
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-          <ItemLabel name={row.item} />
+          {/* The name opens the item; only the rest of the row opens the recipe. */}
+          <Box sx={{ minWidth: 0 }} onClick={(e) => { e.stopPropagation() }}>
+            <ItemLabel name={row.item} />
+          </Box>
           <NoticeChip row={row} />
         </Stack>
       </TableCell>

@@ -41,6 +41,8 @@ export interface QuestFlagStore {
   snapshot: () => Set<string>
   toggle: (questKey: string) => void
   setMany: (questKeys: readonly string[], on: boolean) => void
+  /** Read storage again: something else wrote the key (a settings import). */
+  reload: () => void
 }
 
 function load(storageKey: string): Set<string> {
@@ -87,6 +89,10 @@ export function createQuestFlagStore(storageKey: string): QuestFlagStore {
       }
       current = next
       localStorage.setItem(storageKey, JSON.stringify([...current]))
+      for (const l of listeners) l()
+    },
+    reload() {
+      current = load(storageKey)
       for (const l of listeners) l()
     }
   }

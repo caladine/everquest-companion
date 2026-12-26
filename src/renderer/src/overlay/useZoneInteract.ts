@@ -6,7 +6,8 @@
 // It holds the chrome's 'window' capture reason (the whole-window one; this kind's own sensor is the
 // header strip, so nothing else here holds it). Main's leave watch drops every reason once the
 // pointer is outside, so while the 2 s run the reason is taken again: that is how a pointer that
-// comes back in time still finds the window listening. Bounded: it stops when the 2 s are up.
+// comes back in time still finds the window listening, and one that has not come in yet is waited for.
+// Bounded: it stops when the 2 s are up, or at the hotkey.
 
 import { useEffect, useRef, useState } from 'react'
 import { onOverlayPointerExit } from './pointerExit'
@@ -56,11 +57,12 @@ export function useZoneInteract(chrome: Pick<OverlayChrome, 'locked' | 'capture'
   useEffect(
     () =>
       onOverlayPointerExit(() => {
-        if (!on.current || !entered.current) return
+        if (!on.current) return
         setTimeout(() => {
           if (on.current) chromeRef.current.capture('window', true)
         }, 0)
-        timer.current ??= setTimeout(() => setRef.current(false), INTERACT_LEAVE_MS)
+        // The 2 s are for a pointer that left: one that has not come in yet keeps the mode on.
+        if (entered.current) timer.current ??= setTimeout(() => setRef.current(false), INTERACT_LEAVE_MS)
       }),
     []
   )

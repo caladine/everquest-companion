@@ -6459,8 +6459,8 @@ Branch `zone-loot-overlay`. The spec was the approved clickable mockup (revision
   `zoneInteractHotkey`, off until set) makes main send `zoneLoot:interact` to the window. The mode
   holds the chrome's `'window'` capture reason. TRAP: main's leave watch releases every reason
   once the pointer is outside, so while the 2 s leave timer runs the reason is taken again each
-  time (bounded to those 2 s, at the watch's 200 ms cadence). The leave timer starts only after
-  the pointer has entered once in this mode. No Ctrl+click.
+  time (at the watch's 200 ms cadence). The leave timer starts only after the pointer has entered
+  once in this mode; until then the reason is retaken for as long as the mode is on. No Ctrl+click.
 - THE PILL AND CATEGORIES (branch `zone-loot-chips`, owner 2026-11-28) — built, not seen on screen.
   The chips are one pill `[ Raid | Rare | Trash | Drops | Categories | Stats ]` (`ZoneLootTools.tsx`),
   config keys `showRaid`, `showRare`, `showTrash`, `showDrops`, `categories`, `stats` (testids
@@ -11351,6 +11351,8 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   and slot alone called the owner's unlock tokens, keys, potions and bags useless).
 - An item page's `|relatedquests` says nothing about which side of the quest the item is on, and files zones there too:
   `questSides` drops zones and reads a Plane of Sky test's reward as a reward. A quest that only hands it out is not a use.
+- A loose exaltation or ornament shares its item's page name, so its Keep/Junk mark is kept under `markName` (the suffix
+  back on) and it has no price (`priced`). Read a row's mark or price by `it.item` alone and the two share it again.
 - `Hoard <n>` is the `hoard` lane of `shared/carryAll.ts` since real exports showed it (base token, `Location` table). A row
   in a socket carries `socketOf`; the Inventory tab gives those a place of their own.
 - Price (2026-12-17, branch `inventory-price-1217`): the rule is `shared/itemPrice.ts itemPrice` (typed, else the higher
@@ -11565,7 +11567,8 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   Inventory tab shows it as a card (`PendingExports.tsx`) and files it only on File. This closes the first build's KNOWN
   GAP (an export after a silent swap filed at once under the old loadout): the class-combo module is no longer read here.
 - A loadout is the player's: `id` + `name`, with the classes and race of the `/who` behind its last filed export shown beside
-  it. Two loadouts with the same classes stay two. Rename, Forget and Add (a name with no export yet) in the Loadouts list.
+  it. Two loadouts with the same classes stay two. Rename, Forget (asks first, 2026-12-26) and Add (a name with no export
+  yet) in the Loadouts list.
 - The card's pre-selection (`guessLoadout`): (a) the loadout whose snapshot matches the most worn slots, slot by slot, if at
   least `GEAR_MATCH_SHARE` (60%) and no tie; (b) the one loadout with the `/who` classes (and race when both are known);
   (c) "New loadout" named after the `/who` classes ("Loadout <n>" without one). A loadout whose snapshot is newer than the

@@ -19,7 +19,8 @@ import { ITEM_USES, otherQuests, usesOf, type ItemRowFacts, type ItemUse } from 
 import { epicOwnersOf, epicShortName, type EpicOwner, type EpicOwnersIndex } from '../../../../shared/quests/questEpicKeep'
 import { eraRank, ERA_LABEL } from '../../../../shared/planner/era'
 import { matchWords } from '../../../../shared/searchTerms'
-import { priceCell, priceEach, type PriceColumn, type PriceFacts } from '../../../../shared/itemPrice'
+import { priceCell, priceEach, priceKey, typedPrice, type LogPrices, type PriceColumn, type PriceFacts } from '../../../../shared/itemPrice'
+import type { BazaarWatchlist } from '../../../../shared/bazaarWatch'
 import type { SortValue } from '../../../../shared/tableSort'
 import type { HeldMark } from './keepMarks'
 import { gearItemKey, type LoadoutTag } from '../../../../shared/loadoutGear'
@@ -131,6 +132,19 @@ export function namesToAsk(items: readonly HeldItem[]): string[] {
   return [...new Set(items.map((i) => i.item))]
 }
 
+/** The name a row's Keep or Junk mark is kept under: a loose exaltation or ornament has its own, never its item's. */
+export function markName(it: Pick<HeldItem, 'item' | 'gem'>): string {
+  return it.gem === undefined ? it.item : `${it.item} (${it.gem === 'Ornament' ? 'Ornamentation' : 'Exaltation'})`
+}
+
+/** One row's prices. A socket's content goes with the item it is in; a loose exaltation or ornament is not the item it is named after. */
+export function priced(it: JudgedItem, log: LogPrices, watch: BazaarWatchlist): JudgedItem {
+  if (it.lane === SOCKET_LANE || it.gem !== undefined) return it
+  const k = priceKey(it.item)
+  const wiki = it.facts?.merchantValue ?? null
+  return { ...it, prices: { typed: typedPrice(watch, it.item), sales: log.sales.get(k) ?? [], vendor: log.vendor.get(k) ?? null, wiki } }
+}
+
 /** A held item joined to what it is for. `epics` is empty until the quest data has loaded: nothing is judged before. */
 export function judge(it: HeldItem, facts: ItemRowFacts | undefined, epicIndex: EpicOwnersIndex, marks: ReadonlyMap<string, HeldMark>): JudgedItem {
   const ready = facts !== undefined && epicIndex.size > 0 && it.gem === undefined
@@ -140,7 +154,7 @@ export function judge(it: HeldItem, facts: ItemRowFacts | undefined, epicIndex: 
   const quests = ready ? otherQuests(facts, ctx) : []
   const words = [it.name, ...epics.map((e) => e.short), ...(ready ? [...facts.skyQuests, ...quests, ...facts.rewardOf] : []), ...(facts?.drops ?? []).map((d) => d.mob)]
   const merge = mergeOf(it, facts)
-  return { ...it, facts, epics, quests, uses: ready ? usesOf(facts, ctx) : [], mark: marks.get(it.item.toLowerCase()), searchKey: words.join('\n').toLowerCase(), ...(merge === undefined ? {} : { merge }) }
+  return { ...it, facts, epics, quests, uses: ready ? usesOf(facts, ctx) : [], mark: marks.get(markName(it).toLowerCase()), searchKey: words.join('\n').toLowerCase(), ...(merge === undefined ? {} : { merge }) }
 }
 
 /** Places whose stacks are never merged by hand: what is worn, what sits in a socket, the collection book. */
