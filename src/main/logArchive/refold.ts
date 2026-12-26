@@ -135,14 +135,15 @@ function foldRequest(deps: RefoldDeps, logPath: string, bytes: number, only?: re
     clock: deps.clock,
     timeoutMs: FOLD_TIMEOUT_MS,
     respawnHistory: only === undefined,
-    fights: only === undefined
+    fights: only === undefined,
+    stampZone: only === undefined
   }
 }
 
 /**
  * Fold a segment's archived lines in a second engine and read every module back. `only` names the modules to read
  * instead (the Chat tab reads `chat`, which no segment captures: main/logArchive/chatArchive.ts); then the fight
- * list and the respawn history are not read either.
+ * list, the respawn history and the time zone are not read either.
  */
 export function refoldSegment(segment: Segment, deps: RefoldDeps, only?: readonly string[]): Promise<RefoldResult> {
   return inWorkRoot(deps, async (root) => {

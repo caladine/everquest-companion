@@ -53,7 +53,8 @@ import { MET_MODULE, metFromModules, type MetSnap } from '../../shared/metNames'
 import { firstStart, withCorrections } from '../../shared/logArchive/mergeCombo'
 import { standingAcross, withCurrentWiki, withHistoryRows, type RespawnWikiNow } from '../../shared/logArchive/mergeRespawn'
 import type { ComboCorrection } from '../../shared/classCombo'
-import { HEAD_BYTES, logStampKey, type Segment } from '../../shared/logArchive/segment'
+import { HEAD_BYTES, logStampKey, type ArchivedRows, type Segment } from '../../shared/logArchive/segment'
+import { isProgressionSnap } from '../../shared/logArchive/mergeProgression'
 import { listSegments, type SkippedFile } from './segmentStore'
 
 export interface HistoryDeps {
@@ -115,6 +116,9 @@ function firstStamp(head: Buffer): string | null {
 
 export interface HistoryMerge {
   mergeHistory: (moduleId: string, seq: number, state: unknown) => unknown
+  /** Of a merged loot or progression state: how many leading rows (loot rows, kills) each archive gave, and the zone
+   *  its stamps were read in (main/dropObs/logZone.ts). Empty for a state no archive is in. */
+  archivedRowsOf: (state: unknown) => readonly ArchivedRows[]
   /** The eligible archived states of `moduleId`, oldest first; empty with the switch off. */
   archived: (moduleId: string) => unknown[]
   /** True when a merge of `moduleId` would read the live progression and has not got its answer. */
@@ -172,6 +176,15 @@ function archivedFor(shown: readonly Segment[], moduleId: string, live: unknown,
   return states.map((s, i) => withCorrections(s, corrections, nextStarts[i]))
 }
 
+/** The rows `mergeLoot` and `mergeProgression` take from each archive, in their order: none from a state they refuse. */
+function archivedRows(shown: readonly Segment[], moduleId: string): ArchivedRows[] {
+  return shown.map((s) => {
+    const state = stateOf(s, moduleId)
+    const rows = moduleId === 'loot' ? (Array.isArray(state) ? state.length : 0) : isProgressionSnap(state) ? state.killTs.length : 0
+    return { stampZone: s.stampZone, rows }
+  })
+}
+
 type Folds = ReturnType<typeof createFolds>
 
 const stateOf = (s: Segment, id: string): unknown => (Object.hasOwn(s.modules, id) ? s.modules[id].state : undefined)
@@ -225,6 +238,8 @@ export function createHistoryMerge(deps: HistoryDeps): HistoryMerge {
   const sealedThisAttach = new Set<string>()
   const cache = new Map<string, { seq: number; state: unknown }>()
   const folds = createFolds()
+  /** Held by the merged state itself, so an answer can never be paired with another context's archives. */
+  const rowsOf = new WeakMap<object, ArchivedRows[]>()
 
   function forgetMerges(): void {
     cache.clear()
@@ -311,12 +326,14 @@ export function createHistoryMerge(deps: HistoryDeps): HistoryMerge {
     if (hit?.seq === seq) return hit.state
     const merged =
       moduleId === 'kills' ? mergeKills(c, state, folds) : moduleId === 'loot' ? mergeLoot(c, state, folds) : mergeOne(c, moduleId, state, { folds, deps })
+    if ((moduleId === 'loot' || moduleId === 'progression') && merged !== state) rowsOf.set(merged as object, archivedRows(c.shown, moduleId))
     cache.set(moduleId, { seq, state: merged })
     return merged
   }
 
   return {
     mergeHistory,
+    archivedRowsOf: (state) => (state !== null && typeof state === 'object' ? (rowsOf.get(state) ?? []) : []),
     archived,
     wantsLiveZone,
     noteLiveProgression,

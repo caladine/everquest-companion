@@ -33,6 +33,7 @@ import {
 } from '../../shared/outputs/kinds'
 import { effectiveEqRoot } from '../log/config'
 import { findOutputFile } from './discovery'
+import { isOwnOutputFile } from './ownership'
 import { forgetRootListing } from './rootListing'
 import { subscribeOutputDir, watchOutputFile } from './watch'
 import type { FSWatcher } from 'chokidar'
@@ -55,10 +56,13 @@ function mtimeIso(path: string): string | null {
   }
 }
 
-/** Join one kind's facts to the file on disk. `path: null` ⇒ the command has never been run. */
+/** Join one kind's facts to the file on disk. `path: null` ⇒ the command has never been run. A dump
+ *  of another character's (discovery's fallback) is no file: every loader refuses it, so its age would
+ *  say an export is done that is not. */
 export function outputStatus(id: OutputKindId, character?: OutputCharacter): OutputFileStatus {
   const def = outputKind(id)
-  const path = findOutputFile(id, character?.name, character?.server)
+  const found = findOutputFile(id, character?.name, character?.server)
+  const path = found !== null && isOwnOutputFile(found, id, character?.name, character?.server) ? found : null
   const updatedAt = path === null ? null : mtimeIso(path)
   // A path whose stat failed is a file that is no longer there — `outputFileStatus` then reports
   // neither half of it, which is the never-run state and not a half-known file.

@@ -34,14 +34,15 @@ export class CaptureReadError extends Error {
 /** `engineClientHost.ts engineRequest`, as a capture's reads use it. */
 export type CaptureRequest = <O extends RequestOp>(op: O, params: ParamsFor<O>) => Promise<ResultFor<O>>
 
-/** `CaptureDeps.snapshot` and `fights` (capture.ts). */
+/** `CaptureDeps.snapshot`, `fights` and `stampZone` (capture.ts). */
 export interface CaptureReads {
   snapshot: (module: string) => Promise<SegmentModule | null>
   fights: () => Promise<SegmentSummary[] | null>
+  stampZone: () => Promise<string | null>
 }
 
 /**
- * A capture's two reads of the app's engine. A READ THAT FAILS REJECTS, and so does an answer
+ * A capture's reads of the app's engine. A READ THAT FAILS REJECTS, and so does an answer
  * about another module: `captureRead` below decides what a rejection means. Both used to swallow
  * every failure into null, which reads as "the engine has none" and let a log be moved aside with
  * a module missing. Never catch here.
@@ -62,7 +63,8 @@ export function engineCaptureReads(request: CaptureRequest): CaptureReads {
     fights: async () => {
       const r = await request('combat.snapshot', { opts: { maxSegments: ALL_FIGHTS } })
       return capturedFights((r.snapshot as { segments?: unknown }).segments)
-    }
+    },
+    stampZone: async () => (await request('perf.snapshot', {})).clockZone ?? null
   }
 }
 

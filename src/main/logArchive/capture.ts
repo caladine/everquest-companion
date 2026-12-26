@@ -50,6 +50,8 @@ export interface CaptureDeps {
   health: () => Promise<EngineHealth>
   /** One module's served snapshot, or null when the engine has no such module. */
   snapshot: (module: string) => Promise<SegmentModule | null>
+  /** The time zone the engine reads the log's stamps in, or null when it does not say. */
+  stampZone?: () => Promise<string | null>
   /** Every fight's summary, uncapped (`capturedFights`), or null when the engine has none to give. */
   fights: () => Promise<SegmentSummary[] | null>
   /**
@@ -102,6 +104,8 @@ interface Taken {
   fights: SegmentSummary[] | null
   respawnHistory: RespawnRow[] | null
   factionLines: FactionLines | null
+  /** Undefined when nothing was asked. */
+  stampZone: string | undefined
 }
 
 /** The modules and the fights, inside the before/after pair. */
@@ -109,7 +113,8 @@ async function takeAll(deps: CaptureDeps): Promise<Taken> {
   const modules = await snapshotAll(deps)
   const fights = await captureRead('the fight list', deps.fights())
   const factionLines = (await deps.factionLines?.().catch(() => null)) ?? null
-  return { modules, fights, respawnHistory: null, factionLines }
+  const stampZone = deps.stampZone === undefined ? undefined : ((await captureRead('the time zone', deps.stampZone())) ?? '')
+  return { modules, fights, respawnHistory: null, factionLines, stampZone }
 }
 
 /** The engine read nothing between the two health answers. */
@@ -134,6 +139,7 @@ function toSegment(producedBy: Segment['producedBy'], character: string, log: Se
     log,
     producedBy,
     archivePath: null,
+    ...(t.stampZone === undefined ? {} : { stampZone: t.stampZone }),
     modules: t.modules,
     ...(t.fights === null ? {} : { fights: t.fights }),
     ...(t.respawnHistory === null ? {} : { respawnHistory: t.respawnHistory })
@@ -220,7 +226,7 @@ export type AloneCapture<T> = { ok: true; value: T; buckets: Record<string, Stas
 function aloneSegment(deps: AloneDeps, character: string, log: SegmentLog, fold: SecondFold): Segment | { reason: string } {
   const missing = deps.required().filter((m) => !Object.hasOwn(fold.modules, m))
   if (missing.length > 0) return { reason: `the read of this log on its own did not give ${missing.join(', ')}` }
-  const taken: Taken = { modules: fold.modules, fights: fold.fights ?? null, respawnHistory: fold.respawnHistory ?? null, factionLines: null }
+  const taken: Taken = { modules: fold.modules, fights: fold.fights ?? null, respawnHistory: fold.respawnHistory ?? null, factionLines: null, stampZone: fold.stampZone }
   return toSegment(deps.producedBy(), character, log, taken)
 }
 
