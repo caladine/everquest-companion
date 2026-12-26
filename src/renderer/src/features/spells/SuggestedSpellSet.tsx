@@ -32,7 +32,7 @@
 // NOTHING HERE RANKS OR FILTERS (ruling 4): `suggestSpellSet` in src/shared/spellSetSuggest.ts,
 // node-tested in tests/spellSetSuggest.test.mts; the save and compare rules in SuggestedSave.tsx.
 
-import { type JSX, useMemo } from 'react'
+import { type JSX, useMemo, useState } from 'react'
 import { Alert, Box, Button, Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
 import type { ClassAbbr } from '@shared/classCombo'
 import {
@@ -63,6 +63,7 @@ import { casterChipSx, paintOf } from './partyPaint'
 import SuggestedSave, { SuggestedSaveBar } from './SuggestedSave'
 import { useSpellSetSuggestInputs } from './useSpellSetSuggestInputs'
 import { PetsLink } from '../../lib/petsLink'
+import { copyLabel, copyText, type CopyResult } from '../../lib/clipboard'
 
 /** One gem: its number, icon, name, level, why it is here, its line, and a cast gem's figures. */
 function GemRow({ g, n, level, paint }: { g: SuggestedGem; n: number; level: number; paint?: (caster: string) => string }): JSX.Element {
@@ -156,6 +157,8 @@ function SuggestedList({
   paint: (caster: string) => string
 }): JSX.Element {
   const [showRanks, setShowRanks] = useSpellSetShowRanks()
+  const [copied, setCopied] = useState<CopyResult | null>(null)
+  const text = suggestedSetText(set, classes, level, showRanks)
   const details =
     set.buffs === undefined ? null : (
       <BuffSideDetails side={set.buffs} paint={paint} gem={(g, n, caster) => <GemRow key={`${caster}|${g.name}`} g={g} n={n} level={level} paint={paint} />} />
@@ -180,9 +183,9 @@ function SuggestedList({
         <Button
           size="small"
           data-testid="spell-suggest-copy"
-          onClick={() => void navigator.clipboard.writeText(suggestedSetText(set, classes, level, showRanks))}
+          onClick={() => void copyText(text).then((ok) => setCopied({ text, ok }))}
         >
-          Copy as text
+          {copyLabel(copied, text)}
         </Button>
         <FormControlLabel
           data-testid="spell-suggest-show-ranks"

@@ -26,6 +26,7 @@ import {
 import { chipUnit, modelOffHand, type TierModel } from '@shared/planner/tierWeights'
 import { LANE_COLOUR, LANE_INK, LANE_TRAY, chipFamily, chipHint, unitText } from './bisText'
 import type { ManaVerdict } from '@shared/planner/bisMana'
+import { copyText } from '../../lib/clipboard'
 import { manaBoardNote, noManaText } from './bisManaText'
 
 export interface TierBoardProps {
@@ -185,10 +186,7 @@ function BoardText({ setup, onLoad }: { setup: TierSetup; onLoad: (text: string)
   const copy = (): void => {
     const line = boardToText(setup)
     setText(line)
-    navigator.clipboard.writeText(line).then(
-      () => setMsg('Copied.'),
-      () => setMsg('Select and copy the text.')
-    )
+    void copyText(line).then((ok) => setMsg(ok ? 'Copied.' : 'Select and copy the text.'))
   }
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>

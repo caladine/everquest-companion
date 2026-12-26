@@ -31,7 +31,7 @@ import type { SpellSetWriteResult } from '../../shared/spellSetsEdit'
 import { parseSpellSets, type SpellSetFile, type SpellSetFiles } from '../../shared/spellSetsFile'
 import { logInfo, logWarn } from '../errorLog'
 import { resolveActiveCharacter } from '../log/config'
-import { backUpSpellSets, listSpellSetBackups, readSpellSetBackup } from '../spellSetBackups'
+import { backUpSpellSets, listSpellSetBackups, listsSetFile, readSpellSetBackup } from '../spellSetBackups'
 import { gameWriteSerial } from '../gameWriteQueue'
 import { stampOf } from '../macros/gameFileSend'
 import { isGameRunningNow } from '../macros/gameRunning'
@@ -71,13 +71,14 @@ function keepCopy(file: string, bytes: Buffer, why: 'auto' | 'asked'): Promise<S
   })
 }
 
-/** One file's sets and bytes, or null when it could not be read or holds none. */
+/** One file's sets and bytes, or null when it could not be read or is not listed (`listsSetFile`). */
 async function readSets(folder: string, file: CharacterFile): Promise<{ file: SpellSetFile; bytes: Buffer } | null> {
   const path = join(folder, file.file)
   try {
     const [bytes, info] = await Promise.all([readFile(path), stat(path)])
     const sets = parseSpellSets(bytes.toString('latin1'))
-    return sets.length === 0 ? null : { file: { ...file, mtimeMs: info.mtimeMs, stamp: stampOf(bytes), sets }, bytes }
+    const listed = await listsSetFile(sets.length, backupDir(), file.file)
+    return !listed ? null : { file: { ...file, mtimeMs: info.mtimeMs, stamp: stampOf(bytes), sets }, bytes }
   } catch {
     return null
   }

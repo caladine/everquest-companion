@@ -2032,15 +2032,17 @@ Traps
     `new:K` and ids are only good against the read they began from). `useSpellSetEditor` reads it;
     `editor.file` is the BASE (its stamp is what a send carries). A new read with other bytes and
     nothing staged starts over; with changes staged it is held as `newer` and the send is refused
-    (`changed-since-read`, never a merge); Undo all takes `newer`.
+    (`changed-since-read`, never a merge); Undo all takes `newer`. When only the rest of the file
+    changed (macros, hotbars: the sets read the same) the new read becomes the base and the staged
+    changes stay (`stageRebase`). A `changed-since-read` refusal reads the files again.
   - One read of the files per window: `spellSetFilesStore.ts` (refresh on each reader's mount,
     `reloadSpellSetFiles` after a send or restore). `useSpellSetSuggestInputs` reads it too.
   - Ids for names: `useSpellIdsFor.ts` (`spellIdLookup` `exact`, 20 a call); found ids cached for
     the window, a name not found is null for that reader only. TRAP (probe, 2026-12-01): caching the
     nulls kept the palette greyed after the spell file gained the names.
   - Target file of a Suggested save = the workbench's (`useWorkbenchFile`, stored pick, else your
-    own character's file). A file with no sets is not listed by main, so a new character has no
-    workbench yet (as before).
+    own character's file). A file with no sets is listed by main only while the app holds a copy of it
+    (`listsSetFile`), so a new character has no workbench yet (as before).
   - Gone: `SpellSetEditor.tsx`, `SpellSetGems.tsx`, `SpellSetFill.tsx`, the side by side compare in
     `SuggestedSpellSet.tsx`. Kept: Copy in (`copySources`), a menu under + New.
   - Spell card on palette spells and gems (fork #13, 2026-12-05, branch `spell-palette-hover-1205`):

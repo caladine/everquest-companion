@@ -131,3 +131,7 @@ test('numbers read the way trade chat writes them', () => {
   assert.equal(formatMove(0.123), '+12%')
   assert.equal(formatMove(-0.05), '-5%')
 })
+
+test('a price just under a unit step is written in the next unit, never 1000k or 1000p', () => {
+  assert.deepEqual([999_499, 999_500, 999_999, 999.5, 0.996, 0.99].map(formatPlat), ['999k', '1M', '1M', '1k', '1p', '9.9g'])
+})

@@ -288,7 +288,9 @@ const AFTER_WRITE_TAIL =
 
 /** A restore's answer: as a send's, but a good one says "Restored", not "Sent". */
 export function restoreResultText(r: SpellSetWriteResult): string {
-  return r.ok ? `Restored. ${AFTER_WRITE_TAIL}` : writeResultText(r)
+  if (r.ok) return `Restored. ${AFTER_WRITE_TAIL}`
+  if (r.reason === 'game-running') return 'EverQuest is running. Quit the game fully (and the launcher), then restore again.'
+  return writeResultText(r)
 }
 
 export function writeResultText(r: SpellSetWriteResult): string {
@@ -299,7 +301,7 @@ export function writeResultText(r: SpellSetWriteResult): string {
     case 'game-unknown':
       return 'The app could not tell whether EverQuest is running, so nothing was written.'
     case 'changed-since-read':
-      return 'The game changed this file since you opened it (a set saved in game?). Nothing was written. Load the file again.'
+      return 'The game changed this file since you opened it (a set saved in game?). Nothing was written. The app read it again.'
     case 'unsavable':
       return (r.problems ?? []).map(problemText).join(' ') || 'Some sets cannot be written.'
     case 'backup-failed':

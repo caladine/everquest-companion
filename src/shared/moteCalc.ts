@@ -152,17 +152,21 @@ export const gradeWorks = (t: MoteTable, q: Pick<MoteQuery, 'item' | 'fam'>, gra
 
 /**
  * The grade a step is shown with. An item: the lowest that still works there, the small ones first. A spell or a
- * discipline, where every grade works: the biggest that wastes nothing, the smaller on a tie, and never Infinite, which
- * two players' logs never show dropping.
+ * discipline, where every grade works, is sized to `left`, the points still needed (the whole step when not said): the
+ * biggest that spends no more points on them than the biggest one that fits inside them would, the smaller on a tie,
+ * and never Infinite, which two players' logs never show dropping.
  */
-export function bestGrade(t: MoteTable, q: Pick<MoteQuery, 'item' | 'fam'>, from: number): number {
+export function bestGrade(t: MoteTable, q: Pick<MoteQuery, 'item' | 'fam'>, from: number, left = 2 ** from): number {
   if (q.item) return Math.max(0, t[q.fam].findIndex((p) => p.max > from))
-  let best = 0
-  for (let g = 1; g <= CONDENSE_TOP; g++) {
-    const p = pointsOf(t, q, g)
-    if (p <= 2 ** from && p > pointsOf(t, q, best)) best = g
+  const points = (g: number): number => pointsOf(t, q, g)
+  const spent = (g: number): number => Math.ceil(Math.max(1, left) / points(g)) * points(g)
+  const biggest = (ok: (g: number) => boolean): number => {
+    let best = 0
+    for (let g = 1; g <= CONDENSE_TOP; g++) if (ok(g) && points(g) > points(best)) best = g
+    return best
   }
-  return best
+  const fits = biggest((g) => points(g) <= left)
+  return biggest((g) => spent(g) <= spent(fits))
 }
 
 /** Spare copies go on the last mote steps, where motes are scarce: the points each step takes from them. */
@@ -241,9 +245,10 @@ function moteRows(t: MoteTable, { q, end, needOf, covered }: Climb): { rows: Cal
       continue
     }
     const pick = q.picks?.[s]
-    const grade = pick !== undefined && pick < GRADE_COUNT && gradeWorks(t, q, pick, s) ? pick : bestGrade(t, q, s)
+    const left = Math.max(0, need - cov - carry)
+    const grade = pick !== undefined && pick < GRADE_COUNT && gradeWorks(t, q, pick, s) ? pick : bestGrade(t, q, s, left)
     const each = pointsOf(t, q, grade)
-    const count = Math.ceil(Math.max(0, need - cov - carry) / each)
+    const count = Math.ceil(left / each)
     rows.push({ kind: 'mote', from: s, need, covered: cov, grade, each, count, carried: carry })
     carry += count * each - (need - cov)
   }
@@ -332,14 +337,14 @@ function condenseInto(p: Purse, grade: number, want: number): number {
   return made
 }
 
-/** Other grades of the player's that finish the step: one that does it alone, the small ones first, else several. */
+/** Other grades of the player's for what is left of a step: one that finishes it alone, the small ones first, else several,
+ *  as far as they go when they cannot finish it. */
 function substitute(p: Purse, order: readonly number[], spare: (g: number) => number): void {
   const alone = order.find((g) => spare(g) * p.each(g) >= p.left)
   if (alone !== undefined) {
     spend(p, alone, Math.ceil(p.left / p.each(alone)))
     return
   }
-  if (order.reduce((a, g) => a + spare(g) * p.each(g), 0) < p.left) return
   const up = [...order].sort((a, b) => a - b)
   for (const g of [...up].reverse()) if (p.left > 0) spend(p, g, Math.min(spare(g), Math.floor(p.left / p.each(g))))
   for (const g of up) if (p.left > 0) spend(p, g, Math.min(spare(g), Math.ceil(p.left / p.each(g))))

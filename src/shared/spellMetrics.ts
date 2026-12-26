@@ -90,6 +90,7 @@
 // before JOS-452 is unchanged. The families, the level-range decay and the qualification test live
 // in `shared/wornFocus.ts`, which can be deleted without taking the magnitude reader with it.
 import { clampSpellRank, damageAtRank, healAtRank, normalizeSpellRank } from './spellScale'
+import { magnitudeIsMeasuredStatic } from './spellUpgrade'
 import { applyFocusPct } from './wornFocus'
 // The line reader was this file's until the mana pool joined it; the readers still arrive from
 // here for every importer that ever asked, and the fold below reads hitpoints through it.
@@ -403,6 +404,8 @@ export interface SpellMetrics {
 
 /** The catalog fields this reader needs. A subset of `SpellEntry`, so a caller can pass one. */
 export interface SpellMetricsInput {
+  /** read for one thing: the list of heals measured not to grow with rank (`magnitudeIsMeasuredStatic`) */
+  name?: string
   effects?: string[]
   /**
    * The wiki's mana cost. A stated 0 is the page claiming the spell is FREE, and since JOS-451 that
@@ -506,6 +509,8 @@ interface Side {
  */
 interface Fold {
   rank: number
+  /** the rank the healing is read at: 0 for a spell measured not to heal more with one */
+  healRank: number
   hits: number
   /** the worn damage focus percent for THIS spell; 0 is no focus */
   focusDamagePct: number
@@ -550,7 +555,7 @@ function foldLine(side: Side, line: HpLine, durationTicks: number, fold: Fold): 
     line.direction === 'down'
       ? applyFocusPct(damageAtRank(line.amount, fold.rank, line.perTick), fold.focusDamagePct) *
         fold.hits
-      : applyFocusPct(healAtRank(line.amount, fold.rank), fold.focusHealPct)
+      : applyFocusPct(healAtRank(line.amount, fold.healRank), fold.focusHealPct)
   if (!line.perTick) {
     side.total += amount
     return
@@ -719,6 +724,7 @@ export function spellMetricsAt(
   // Resolved ONCE, here, for `withRecast`'s reason: one number reaches both folds.
   const fold: Fold = {
     rank: foldRankOf(spell),
+    healRank: magnitudeIsMeasuredStatic(spell) ? 0 : foldRankOf(spell),
     hits: hitsOf(spell.hits),
     focusDamagePct: pctOf(spell.focusDamagePct),
     focusHealPct: pctOf(spell.focusHealPct)

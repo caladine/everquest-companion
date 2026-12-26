@@ -481,6 +481,7 @@ export function spellMetricsForLevel(
 ): SpellMetrics | undefined {
   const { rank = 0, targets = 1 } = reading
   const input = {
+    name: spell.name,
     effects: spell.hpLines,
     mana: spell.mana,
     castTimeMs: spell.castTimeMs,
