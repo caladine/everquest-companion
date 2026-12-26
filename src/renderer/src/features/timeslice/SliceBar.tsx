@@ -57,10 +57,14 @@ function fromLocalInput(v: string): number {
  */
 function CustomRange({
   range,
+  custom,
   onChange,
   testId
 }: {
+  /** what the two fields display */
   range: SliceRange
+  /** the raw pick an edit is written over: an end nobody typed stays open and grows with the log */
+  custom: SliceRange | null | undefined
   onChange: (r: SliceRange) => void
   testId: string
 }): JSX.Element {
@@ -73,7 +77,7 @@ function CustomRange({
       data-testid={`${testId}-custom-${key === 't0' ? 'from' : 'to'}`}
       onChange={(e) => {
         const ts = fromLocalInput(e.target.value)
-        if (Number.isFinite(ts)) onChange({ ...range, [key]: ts })
+        if (Number.isFinite(ts)) onChange({ t0: custom?.t0 ?? -Infinity, t1: custom?.t1 ?? Infinity, [key]: ts })
       }}
       slotProps={{ inputLabel: { shrink: true } }}
       sx={{ '& input': { fontSize: 12, py: 0.5 } }}
@@ -230,7 +234,7 @@ export function SliceControls({
         </ToggleButtonGroup>
       )}
       {slice.id === 'custom' && (
-        <CustomRange range={inputRange(custom, slice.range)} onChange={onCustom} testId={testId} />
+        <CustomRange range={inputRange(custom, slice.range)} custom={custom} onChange={onCustom} testId={testId} />
       )}
       {sessions && <SessionSplit sessions={sessions} testId={testId} />}
     </Stack>

@@ -131,7 +131,8 @@ export type ExpColumns = Pick<ProgressionSnap, 'expTs' | 'expPct' | 'expFlag' | 
 
 export interface LevelCurveArgs {
   snap: ExpColumns
-  /** The ding runs, already clipped to the window (`chartWindow.visibleSegments`). */
+  /** The ding runs, already clipped to the window (`chartWindow.visibleSegments`), which keeps one
+   *  ding past `t1`: it decides what the last bar was, and nothing of it is drawn past `t1`. */
   segments: readonly LevelSegment[]
   /** The drawn domain — `ChartScale.t0`/`t1`. */
   t0: number
@@ -285,22 +286,24 @@ function foldBar(o: {
 }
 
 /**
- * Clip a run to `[t0, ∞)` keeping the last point at or before `t0` — `chartWindow.visibleFrom`'s
+ * Clip a run to `[t0, t1]`, keeping the last point at or before `t0` — `chartWindow.visibleFrom`'s
  * anchor rule, applied to curve vertices. The anchor keeps its OWN timestamp and plots off-plot
  * to the left where the viewBox clips it, so the run enters the left edge at the value actually
  * in force there and nothing claims to have happened AT the edge.
  *
- * Returns null when the whole run is behind the window.
+ * Nothing after `t1` survives, so a later level never reaches the y-range or the hover.
+ *
+ * Returns null when the whole run is outside the window.
  */
-function clipRun(run: CurveRun, t0: number): CurveRun | null {
-  if (run.endTs < t0) return null
+function clipRun(run: CurveRun, t0: number, t1: number): CurveRun | null {
+  if (run.endTs < t0 || run.points[0].ts > t1) return null
   let anchor = -1
   for (let i = 0; i < run.points.length; i++) {
     if (run.points[i].ts <= t0) anchor = i
     else break
   }
-  if (anchor <= 0) return run
-  return { points: run.points.slice(anchor), endTs: run.endTs }
+  const points = run.points.slice(Math.max(0, anchor)).filter((p) => p.ts <= t1)
+  return { points, endTs: Math.min(run.endTs, t1) }
 }
 
 /** The y extent of everything drawn — runs, their held tails, and the ding markers. */
@@ -330,7 +333,7 @@ export function levelCurveFull(args: LevelCurveArgs): LevelCurve {
   for (let k = 0; k < dings.length; k++) {
     foldBar({ snap, ding: dings[k], next: dings[k + 1], domainEnd: t1, out })
   }
-  const runs = out.runs.map((r) => clipRun(r, t0)).filter((r): r is CurveRun => r !== null)
+  const runs = out.runs.map((r) => clipRun(r, t0, t1)).filter((r): r is CurveRun => r !== null)
   const gaps = out.gaps
     .map((g) => ({ ...g, t0: Math.max(g.t0, t0), t1: Math.min(g.t1, t1) }))
     .filter((g) => g.t1 > g.t0)

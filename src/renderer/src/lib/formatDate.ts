@@ -194,5 +194,7 @@ export function formatShortStamp(ts: number): string {
 export function localInputValue(ts: number): string {
   const d = new Date(ts)
   const pad = (n: number): string => String(n).padStart(2, '0')
-  return `${localDayKey(ts)}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  // A year typed digit by digit passes through 0002: the input rejects an unpadded one and goes blank.
+  const day = localDayKey(ts).replace(/^\d+/, (y) => y.padStart(4, '0'))
+  return `${day}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }

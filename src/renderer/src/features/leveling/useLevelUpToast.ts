@@ -22,6 +22,7 @@ import type { ComboInterval } from '@shared/classCombo'
 import { comboClassesAt, levelUpSubtitle, unlocksAtLevel } from '@shared/levelUnlocks'
 import type { LevelEvent, LevelingSnap } from '@shared/types'
 import { OBSERVED_SPELL_RANKS_MODULE_ID, type ObservedSpellRanksSnap } from '@shared/spellRanks'
+import { onHistorySwapped } from '../../lib/historySwapped'
 import { useModule } from '../../lib/useModule'
 import { useComboIntervals } from '../profiles/ClassComboData'
 import { levelUnlocks } from './useLevelUnlocks'
@@ -69,19 +70,27 @@ export function useLevelUpToast(): void {
   ranksRef.current = ranks
   // null = "no baseline yet"; the first snapshot sets it and celebrates nothing.
   const baselineRef = useRef<number | null>(null)
+  // A character switch or archived history shown (lib/historySwapped.ts) brings dings nobody just made:
+  // seed again, from the next snapshot, not the old world's one still held.
+  const stateRef = useRef(state)
+  stateRef.current = state
+  const staleRef = useRef<LevelingSnap | null>(null)
 
-  useEffect(() => {
-    const off = window.eq.onCharacter(() => {
-      baselineRef.current = null
-    })
-    return off
-  }, [])
+  useEffect(
+    () =>
+      onHistorySwapped(() => {
+        baselineRef.current = null
+        staleRef.current = stateRef.current
+      }),
+    []
+  )
 
   useEffect(() => {
     if (!state) return
-    const newest = newestDing(state.levels)
-    if (newest === null) return
     const baseline = baselineRef.current
+    if (baseline === null && state === staleRef.current) return
+    // A snapshot with no ding is still a baseline (0): a new character's first level-up toasts.
+    const newest = newestDing(state.levels) ?? 0
     baselineRef.current = newest
     if (baseline === null) return
     // eslint-disable-next-line eqc/no-domain-munging -- JOS-459 cutover ledger item 3: no served view source answers this yet, so the renderer still derives LevelEvent. Becomes a view descriptor when the source lands.

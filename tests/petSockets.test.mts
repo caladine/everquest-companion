@@ -7,6 +7,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { parseInventoryDump } from '../src/main/outputs/inventoryParse'
 import { carryAll, type CarryRow } from '../src/shared/carryAll'
 import type { GearRow } from '../src/shared/planner/gear'
@@ -348,4 +349,12 @@ test("a bag in the Dragon's Hoard is a bag, as one in the bank is", () => {
   const r = bagReadout(CHECK, rowsOf(TRICK_EXPORT.replaceAll('General 10', 'Hoard 4')), EXPORT_AT)
   assert.deepEqual([r.bag, bagWords(r.bag ?? ''), r.missing], ['Hoard 4', "Dragon's Hoard 4", []])
   assert.deepEqual([bagWords('General 9'), bagWords('Bank3'), bagWords('SharedBank1')], ['Bag 9', 'Bank 3', 'Shared bank 1'])
+})
+
+test('Enter in the socket box saves what the Autocomplete chose, never the half-typed text', () => {
+  const box = readFileSync(new URL('../src/renderer/src/features/pets/PetSocketNote.tsx', import.meta.url), 'utf8')
+  // A field handler runs before the highlighted option is chosen, so it saves only a mouse pick, list closed.
+  assert.match(box, /!listOpen && text === picked/)
+  assert.equal(box.match(/done\(text\)/g)?.length, 2, 'the Save button and that one Enter')
+  assert.match(box, /if \(e\.type !== 'keydown'\) setPicked\(v\)\s*else if \(v !== null && v\.trim\(\) !== ''\) done\(v\)/)
 })

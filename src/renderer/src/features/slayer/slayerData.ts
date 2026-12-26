@@ -9,12 +9,14 @@
 // achievements dump when the file changes and sends `onProgress`, so typing `/outputfile
 // achievements` in game updates an open tab by itself.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { ACHIEVEMENT_LOG_MODULE, withoutLoggedCounters, type AchievementLogSnap } from '@shared/achievementLog'
 import type { SlayerRecord } from '@shared/outputs/slayer'
 import { slayerMobs, type SlayerMob } from '@shared/slayer/slayerPlan'
 import type { ProgressState } from '@shared/types'
 import factionsJson from '../../data/eqlegends/mobFactions.json'
 import racesJson from '../../data/eqlegends/mobRaces.json'
+import { useModule } from '../../lib/useModule'
 import { MOB_CATALOG } from '../mobs/mobSearch'
 
 let MOBS: SlayerMob[] | null = null
@@ -66,8 +68,12 @@ export function useSlayerData(): SlayerData {
       off()
     }
   }, [])
+  // A counter the log completed since the dump is finished (shared/achievementLog.ts).
+  const logged = useModule<AchievementLogSnap>(ACHIEVEMENT_LOG_MODULE)
+  const dumped = progress?.slayer ?? null
+  const record = useMemo(() => (dumped === null ? null : withoutLoggedCounters(dumped, logged)), [dumped, logged])
   return {
-    record: progress?.slayer ?? null,
+    record,
     readAt: progress?.achievementsSource?.readAt ?? null,
     ready: progress !== null
   }

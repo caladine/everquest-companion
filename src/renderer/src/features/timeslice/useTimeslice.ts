@@ -87,10 +87,9 @@ import { resetSessionMarks, useSessionMarks } from './useSessionMarks'
  *  `initialId`. See the header for why that is not a second control. */
 let pickedId: SliceId | null = null
 let pickedCustom: SliceRange | null = null
-/** WHICH segment the custom range currently IS, or null when the pair was typed by hand. It is the
- *  ordinal rather than a copy of the range, so a later mark re-derives the pick instead of leaving
- *  a stale open end overlapping the new session. */
-let pickedSegment: number | null = null
+/** Whether the custom range is a SEGMENT rather than a pair typed by hand. The segment is known by
+ *  its instants, never its ordinal: at the mark cap the oldest mark drops and every ordinal shifts. */
+let pickedIsSegment = false
 let version = 0
 const listeners = new Set<() => void>()
 
@@ -118,7 +117,7 @@ function emit(): void {
 export function resetTimeslice(): void {
   pickedId = null
   pickedCustom = null
-  pickedSegment = null
+  pickedIsSegment = false
   resetScopeSelection()
   // AND THE SPLIT (JOS-436): a mark is an instant in ONE character's record, so carrying it into a
   // rebuilt one would draw a picker of segments whose boundaries mean nothing there. It delegates
@@ -129,7 +128,7 @@ export function resetTimeslice(): void {
 }
 
 /**
- * Put a segment in force: its range becomes the custom pick, its ordinal is remembered so the
+ * Put a segment in force: its range becomes the custom pick, marked as a segment so the
  * caption and the picker agree with it, and `custom` becomes the slice.
  *
  * A MODULE FUNCTION, not a hook-local one: it writes only module state, and defining it inside the
@@ -138,9 +137,20 @@ export function resetTimeslice(): void {
  */
 function selectSegment(seg: SessionSegment): void {
   pickedCustom = seg.range
-  pickedSegment = seg.n
+  pickedIsSegment = true
   pickedId = 'custom'
   emit()
+}
+
+/**
+ * End a picked running segment at the first mark after its start: a New session pressed on an overlay
+ * reaches this window as a mark alone. The end is KEPT, so dropping old marks cannot reopen it.
+ */
+function closePick(marks: readonly number[]): void {
+  const held = pickedCustom
+  if (!pickedIsSegment || held === null || Number.isFinite(held.t1)) return
+  const end = marks.find((m) => m > held.t0)
+  if (end !== undefined) pickedCustom = { t0: held.t0, t1: end }
 }
 
 export interface TimesliceState {
@@ -251,6 +261,7 @@ export function useTimesliceOn(
   // own opening goes through the very same degrade, so a log with no logout in it cannot open the
   // Leveling tab on a `Zone + Session` this record could not define.
   const id = resolveSliceId(pickedId ?? initialId, prog, bounds, mark)
+  closePick(marks)
   const custom = pickedCustom
   // The split is derived from the marks on every read (JOS-436), never stored: that is what makes
   // "the segment I am browsing" and "the segment that is accruing" the same list. Not memoized —
@@ -259,8 +270,12 @@ export function useTimesliceOn(
   const segments = sessionSegments(marks)
   // A segment names the slice it resolves to — `session 2` rather than `the custom range` — and
   // only while the custom slice is actually the one in force.
-  const segmentIndex = id === 'custom' ? pickedSegment : null
-  const customCaption = segments.find((s) => s.n === segmentIndex)?.caption ?? null
+  const inForce =
+    id === 'custom' && pickedIsSegment
+      ? segments.find((s) => s.range.t0 === custom?.t0 && s.range.t1 === custom.t1)
+      : undefined
+  const segmentIndex = inForce?.n ?? null
+  const customCaption = inForce?.caption ?? null
   const resolved = useMemo(
     () => resolveSlice({ snap: prog, bounds, id, custom, customCaption, zoneScope, sessionMark: mark }),
     [prog, bounds, id, custom, customCaption, zoneScope, mark]
@@ -283,7 +298,7 @@ export function useTimesliceOn(
     // A HAND-TYPED PAIR IS NOT A SEGMENT ANY MORE (JOS-436). Editing either instant of a segment's
     // range makes it the user's own range, so it stops carrying the segment's name and the picker
     // stops claiming that segment is what you are reading.
-    pickedSegment = null
+    pickedIsSegment = false
     // Choosing a range IS choosing the custom slice — a control that made you press two buttons
     // to see what you just typed would be stating the pick twice.
     if (range) pickedId = 'custom'
