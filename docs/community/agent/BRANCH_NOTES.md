@@ -11610,6 +11610,10 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
 - An overlay opened UNLOCKED is a managed window: it goes under an active full-screen game, locked later or not.
 - Every overlay page has the title "DPS Overlay" (overlay.html's `<title>` replaces `OVERLAY_TITLE`), so a desktop's
   window rule by title meets them all. Tell them apart by URL (`linux-smoke.mts`, `meterId`).
+- A pinned meter's right edge took every click, list to scroll or not, and on Linux the game lost the keyboard with it
+  (issue #55, `pinned-scroll-edge-1226`). The page now says when its list overflows (`overlay:setScrolls`, `useReportScrolls`
+  in `overlayScale.tsx`) and main claims the grip only then. Still true: with a list that does scroll, a click on that edge
+  is the overlay's. Not reproduced on Linux; why the click also moves the keyboard is not known.
 - Test: `linux-smoke.mts --kwin` drags the packaged app's meter with a real mouse under KWin. `stepResizeEdges` (e2e)
   sends the page's messages itself, so it never sees the window manager.
 - `linux-smoke.mts` waits on `performance.now()`: this PC's WSL sets its wall clock 232 s forward for 50 ms every few
