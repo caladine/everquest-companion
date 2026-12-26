@@ -5,7 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { shownRow } from '../src/shared/gapEdits'
+import { applyEditText, shownRow } from '../src/shared/gapEdits'
 import type { GapRow } from '../src/shared/gaps'
 import { itemTitles, mergeQuestPage, nearItemPages, plainWords, questLiveCopy, questRowLiveCopy, stubLinkTarget } from '../src/shared/gapQuestMerge'
 import { questDraftPage } from '../src/shared/gapQuestPage'
@@ -359,6 +359,18 @@ test('A TYPED VALUE THE PAGE HAS NO ROW FOR IS ADDED AS ONE, MARKED AND SAID', (
   assert.equal(out.replaced, undefined)
   const none = questRowLiveCopy(handRow({ 'Minimum Level': '46' }), liveOf('Some words.\n\n[[Category:Quests]]'), ctx)
   assert.ok(none.notes.includes('Minimum Level: 46 is your edit; the page has no table to put it in.'))
+})
+
+test('A GIVER TYPED ON A CHAINED QUEST IS ON ITS NEW PAGE, AND A TYPED VALUE IS AMONG THE ROWS FOR A PAGE OUT OF REACH', () => {
+  const row = { name: 'Unfortunate news', domain: 'quest', quest: chained, edit: { fields: { 'Quest Giver': 'Other Guy' } } } as unknown as GapRow
+  const draft = questRowLiveCopy(row, liveOf(''), ctx)
+  assert.equal(draft.kind, 'draft')
+  const table = applyEditText(draft.text, row).split('|}')[0]
+  assert.match(table, /Starts In: '''\n\| [^\n]*\n\|-\n! ''' Quest Giver: '''\n\| Other Guy\n\|-\n! ''' Minimum Level/)
+  const entry = { name: 'Unfortunate news', page: 'Unfortunate News', startZone: 'Lake Nerius', giver: 'Lord Lyfyx of Burwood', minLevel: 1, relatedNpcs: ['Dorian G`Wyn'] }
+  const offline = questRowLiveCopy(row, null, { ...ctx, questEntry: () => entry })
+  assert.equal(offline.kind, 'offline')
+  assert.match(applyEditText(offline.text, row), /! ''' Quest Giver: '''\n\| Other Guy/)
 })
 
 test('A TYPED VALUE OVER ONE THE PAGE STATES IS MARKED, AND THE CHANGES SAY WHAT THE PAGE SAID', () => {

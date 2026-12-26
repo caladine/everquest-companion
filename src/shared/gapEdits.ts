@@ -274,10 +274,15 @@ function setTemplateField(text: string, key: string, value: string): string {
   return text.replace(new RegExp(`^(\\|\\s*${escapeRegExp(key)}\\s*=[ \\t]*).*$`, 'm'), (_m, head: string) => `${head}${value}`)
 }
 
-/** A quest's top-table row: the value line under `! ''' Label: '''` (`Starts In` is `Start Zone` too). */
+/** A quest's top-table row: the value line under `! ''' Label: '''` (`Starts In` is `Start Zone` too). A new page's table
+ *  without the row (a chained quest's names no giver) gets it under Starts In. */
 function setTopRow(text: string, label: string, value: string): string {
-  const labels = label === 'Starts In' ? 'Starts In|Start Zone' : escapeRegExp(label)
-  return text.replace(new RegExp(`(!\\s*'''\\s*(?:${labels}):\\s*'''\\s*\\n\\|)[^\\n]*`), (_m, head: string) => `${head} ${value}`)
+  const rowOf = (labels: string): RegExp => new RegExp(`(!\\s*'''\\s*(?:${labels}):\\s*'''\\s*\\n\\|)([^\\n]*)`)
+  const start = 'Starts In|Start Zone'
+  const own = rowOf(label === 'Starts In' ? start : escapeRegExp(label))
+  if (own.test(text)) return text.replace(own, (_m, head: string) => `${head} ${value}`)
+  if (!text.includes('questTopTable')) return text
+  return text.replace(rowOf(start), (row) => `${row}\n|-\n! ''' ${label}: '''\n| ${value}`)
 }
 
 /** The edited name into a template page: `name` (and an image named after the old name) or `itemname`. */

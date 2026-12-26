@@ -11,8 +11,8 @@
 // The guide's first pass takes out the top table, the categories and the templates, so nothing is said of a
 // category, and the table is compared with the catalog instead.
 
-import { handChange, mergeQuestPage, plainWords, plainWordsKeep, type QuestCopyRow } from './gapQuestMerge'
-import { npcOf, questDraftPage, questPageGaps, topRow, zoneOf, type QuestPageContext } from './gapQuestPage'
+import { handChange, mergeQuestPage, plainWords, type QuestCopyRow } from './gapQuestMerge'
+import { handAdds, npcOf, plainWordsKeep, questDraftPage, questPageGaps, topRow, zoneOf, type QuestPageContext } from './gapQuestPage'
 import { questLogOf, questPageTitle, relatedNpcs, relatedZones, type QuestCatalogEntry, type QuestLog } from './gapQuests'
 
 export interface QuestShippedCopy {
@@ -40,15 +40,6 @@ const ELSEWHERE = "''See [["
 function unnamed(met: readonly string[], cells: readonly (string | undefined)[], shown: (n: string) => string): string[] {
   const has = new Set(cells.map((c) => plainWords(c ?? '')))
   return met.filter((n) => !has.has(plainWords(n)) && !has.has(plainWords(shown(n))))
-}
-
-/** The values the player typed that the page does not state, with what it does. */
-function handAdds(entry: QuestCatalogEntry, fields: Readonly<Record<string, string>>): { label: string; value: string; said: string }[] {
-  const cells: Partial<Record<string, string>> = { 'Starts In': entry.startZone, 'Quest Giver': entry.giver, 'Minimum Level': entry.minLevel === undefined ? undefined : String(entry.minLevel) }
-  return Object.entries(fields).flatMap(([label, value]) => {
-    const said = cells[label] ?? ''
-    return plainWordsKeep(said) === plainWordsKeep(value) ? [] : [{ label, value, said }]
-  })
 }
 
 /** The top table's lines: a row the page lacks whole or the player typed, and the names to add to a list it has. */

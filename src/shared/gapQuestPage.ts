@@ -282,6 +282,18 @@ function relatedNpcGap(entry: QuestCatalogEntry, log: QuestLog, c: QuestPageCont
   return met.length === 0 ? [] : [['Related NPCs', [...listed, ...met].map((n) => npcOf(n, c)).join(', ')]]
 }
 
+/** A link's shown text: `[[Lake Nerius]]` reads Lake Nerius. */
+export const plainWordsKeep = (v: string): string => v.replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1')
+
+/** The values the player typed that the page does not state, with what it does. */
+export function handAdds(entry: QuestCatalogEntry, fields: Readonly<Record<string, string>>): { label: string; value: string; said: string }[] {
+  const cells: Partial<Record<string, string>> = { 'Starts In': entry.startZone, 'Quest Giver': entry.giver, 'Minimum Level': entry.minLevel === undefined ? undefined : String(entry.minLevel) }
+  return Object.entries(fields).flatMap(([label, value]) => {
+    const said = cells[label] ?? ''
+    return plainWordsKeep(said) === plainWordsKeep(value) ? [] : [{ label, value, said }]
+  })
+}
+
 /** The missing rows in words, for the row's details. */
 export function questGapWords(gaps: readonly [string, string][]): string[] {
   return gaps.map(([label, value]) => `${label} (${value.replace(/\[\[|\]\]/g, '')})`)
@@ -298,10 +310,15 @@ export interface QuestRowContext extends QuestPageContext {
   entry?: QuestCatalogEntry
 }
 
-/** A Quests row's Copy wiki page: the rows its page lacks, or a draft of the page the wiki has none of. */
-export function questRowPage(row: { name: string }, c: QuestRowContext): string {
+/** A Quests row's Copy wiki page: the rows its page lacks and the ones the player typed, or a draft of the page the wiki has
+ *  none of (whose typed values `applyEditText` writes). */
+export function questRowPage(row: { name: string; edit?: { fields?: Record<string, string> } }, c: QuestRowContext): string {
   const log = questLogOf(row) ?? { npcs: [], steps: [], reruns: 0 }
-  if (c.entry !== undefined) return questUpdateText(questPageGaps(c.entry, log, c))
+  if (c.entry !== undefined) {
+    const hand = handAdds(c.entry, row.edit?.fields ?? {})
+    const own = questPageGaps(c.entry, log, c).filter(([label]) => !hand.some((h) => h.label === label))
+    return questUpdateText([...own, ...hand.map((h): [string, string] => [h.label, h.value])])
+  }
   return questDraftPage(questPageTitle(row.name), log, c)
 }
 

@@ -1,30 +1,41 @@
 // shared/quests/questHandShare.ts - the hand-ins the log shows, shared among a quest's hand steps that take the same item
 // to the same NPC: one Brass Earring given to an elven slave is one of Taskmaster Earring's three, not all three. Pure.
 //
-// Each copy counts for one step, in the page's step order; a step the player unticked takes none. An earlier step keeps
-// the copies it has so far (one canine of Drolvarg Teeth's first three is not the fourth). A step taking more things goes
-// first, since its other items prove it. LEFT OUT, each such step read on its own as before:
+// Each copy counts for one step, in the page's step order; a step the player ticked or unticked takes none: its tick
+// answers for it. An earlier step keeps the copies it has so far (one canine of Drolvarg Teeth's first three is not the
+// fourth). A step taking more things goes first, since its other items prove it, and so does one that takes exactly what
+// one trade gave where another step takes fewer (The Fishslayers: a trade of four teeth is the rapier's, never the
+// one-tooth step's). LEFT OUT, each such step read on its own as before:
 //   - a list of options, and another way to an item a sibling gives (`questOtherWayKeys`): the log cannot tell which;
+//   - another way to finish the quest: its last hand-in, and one that takes the same things under another heading of the
+//     page (The Emissary's Slayer and Captain Necklaces, both a Frog Eye Necklace; Mining Caps' two skeletons);
 //   - an item the NPC hands back: the same copy goes to the next step.
 // A step drawn as one node per item it gives (the Lottery Ticket) is one hand-in.
 
 import type { QuestGraphNode } from './questGraphTypes'
 import { nodeTickOf } from './questProgressStore'
 import { handInKey, questOtherWayKeys, sinceOf, type StateCtx } from './questState'
+import type { QuestStep } from './types'
 
 export interface HandShareInput {
   sc: StateCtx
   /** the pages that are a list of options */
   options: ReadonlySet<string>
-  /** where on its page the step a node was built from is */
-  orderOf: (n: QuestGraphNode) => number
+  /** the page's step a node was built from */
+  stepOf: (n: QuestGraphNode) => QuestStep | undefined
 }
 
-/** One hand-in of a page: its nodes (several when it is drawn apart), its place there and how many items it takes. */
+/** One hand-in of a page: its nodes (several when it is drawn apart), its place there and what it takes. */
 interface Hand {
   nodes: QuestGraphNode[]
   order: number
-  items: number
+  takes: Map<string, number>
+}
+
+/** One item of one logged trade. */
+interface Given {
+  key: string
+  count: number
 }
 
 /** A page's hand steps to one NPC (its name in lower case). */
@@ -61,41 +72,72 @@ function handedBack(nodes: readonly QuestGraphNode[], byKey: ReadonlyMap<string,
   return out
 }
 
-/** One NPC's hand-ins of one page, the one with more items first, then in step order. */
-function handsOf(nodes: readonly QuestGraphNode[], x: HandShareInput): Hand[] {
+/** The steps left out as another way to finish the quest: its last hand-in, and each under another heading of the page
+ *  that takes the same things. The log cannot tell which was done. */
+function otherEndings(p: PageNpc, x: HandShareInput): Set<QuestGraphNode> {
+  const words = (n: QuestGraphNode): string => JSON.stringify([...asks(n, x.sc)].sort())
+  const out = new Set<QuestGraphNode>()
+  for (const end of p.nodes.filter((n) => x.sc.rootOf.get(n.key) === p.page)) {
+    const part = x.stepOf(end)?.part
+    const same = p.nodes.filter((n) => x.stepOf(n)?.part !== part && words(n) === words(end))
+    if (part !== undefined && same.length > 0) for (const n of [end, ...same]) out.add(n)
+  }
+  return out
+}
+
+/** One NPC's hand-ins of one page, the one with more items first, then in step order. What is handed back is no part. */
+function handsOf(nodes: readonly QuestGraphNode[], back: ReadonlySet<string>, x: HandShareInput): Hand[] {
   const by = new Map<string, Hand>()
   for (const n of nodes) {
     const key = stepKey(n)
-    const h = by.get(key)
-    if (h === undefined) by.set(key, { nodes: [n], order: x.orderOf(n), items: asks(n, x.sc).size })
-    else h.nodes.push(n)
+    const h = by.get(key) ?? { nodes: [], order: x.stepOf(n)?.order ?? Infinity, takes: new Map<string, number>() }
+    by.set(key, h)
+    h.nodes.push(n)
+    for (const [item, count] of asks(n, x.sc)) if (!back.has(item)) h.takes.set(item, Math.max(h.takes.get(item) ?? 0, count))
   }
-  return [...by.values()].sort((a, b) => b.items - a.items || a.order - b.order)
+  return [...by.values()].sort((a, b) => b.takes.size - a.takes.size || a.order - b.order)
+}
+
+/** The hands with those of one item first that take exactly what one trade gave, where another takes fewer of it. */
+function wholeTradesFirst(hands: readonly Hand[], given: readonly Given[]): Hand[] {
+  const free = [...given]
+  const whole = hands.filter((h) => {
+    if (h.takes.size !== 1) return false
+    const [key, count] = [...h.takes][0]
+    if (!hands.some((o) => (o.takes.get(key) ?? count) < count)) return false
+    const at = free.findIndex((g) => g.key === key && g.count === count)
+    if (at >= 0) free.splice(at, 1)
+    return at >= 0
+  })
+  return [...whole, ...hands.filter((h) => !whole.includes(h))]
+}
+
+/** What the log shows given to the page's NPC since its last Start over, one row per trade and item. */
+function givenTo({ page, npc }: PageNpc, back: ReadonlySet<string>, sc: StateCtx): Given[] {
+  const after = sinceOf([page], sc)
+  const rows = sc.evidence.handIns.filter((h) => h.ts > after && h.npc.toLowerCase() === npc)
+  return rows.map((h) => ({ key: handInKey(h.item, sc), count: h.count })).filter((g) => !back.has(g.key))
 }
 
 /** One NPC's hand steps on one page: the keys of those the log has too few copies left for. */
-function shortAt({ page, npc, nodes }: PageNpc, byKey: ReadonlyMap<string, QuestGraphNode>, x: HandShareInput): string[] {
+function shortAt(p: PageNpc, byKey: ReadonlyMap<string, QuestGraphNode>, x: HandShareInput): string[] {
   const { sc } = x
-  const hands = handsOf(nodes, x)
+  const back = handedBack(p.nodes, byKey, sc)
+  const others = otherEndings(p, x)
+  const hands = handsOf(p.nodes.filter((n) => !others.has(n) && nodeTickOf(n, sc.ticks) === undefined), back, x)
   if (hands.length < 2) return []
-  const after = sinceOf([page], sc)
-  const back = handedBack(nodes, byKey, sc)
+  const given = givenTo(p, back, sc)
   const left = new Map<string, number>()
-  for (const h of sc.evidence.handIns) {
-    const key = handInKey(h.item, sc)
-    if (h.ts > after && h.npc.toLowerCase() === npc && !back.has(key)) left.set(key, (left.get(key) ?? 0) + h.count)
-  }
+  for (const g of given) left.set(g.key, (left.get(g.key) ?? 0) + g.count)
+  // an item one hand alone takes is that step's own reading (`handInVerdict`)
+  const shared = (key: string): boolean => hands.filter((h) => h.takes.has(key)).length > 1
   const short: string[] = []
-  for (const h of hands) {
-    const wants = h.nodes.map((n) => [...asks(n, sc)].filter(([key]) => !back.has(key)))
-    h.nodes.forEach((n, i) => {
-      if (wants[i].some(([key, count]) => (left.get(key) ?? 0) < count)) short.push(n.key)
-    })
+  for (const h of wholeTradesFirst(hands, given)) {
+    const has = (key: string): number => left.get(key) ?? 0
+    short.push(...h.nodes.filter((n) => [...asks(n, sc)].some(([key, count]) => shared(key) && has(key) < count)).map((n) => n.key))
     // nothing of one of its items left: the copies of the others went to another step
-    if (wants.flat().some(([key]) => (left.get(key) ?? 0) <= 0)) continue
-    const took = new Map<string, number>()
-    for (const [key, count] of wants.flat()) took.set(key, Math.max(took.get(key) ?? 0, count))
-    for (const [key, count] of took) left.set(key, Math.max(0, (left.get(key) ?? 0) - count))
+    if ([...h.takes.keys()].some((key) => has(key) <= 0)) continue
+    for (const [key, count] of h.takes) left.set(key, Math.max(0, has(key) - count))
   }
   return short
 }
@@ -106,7 +148,7 @@ export function questHandsShort(nodes: readonly QuestGraphNode[], byKey: Readonl
   const otherWays = new Set(nodes.flatMap((n) => [...questOtherWayKeys(n, (key) => byKey.get(key))]))
   const groups = new Map<string, PageNpc>()
   for (const n of nodes) {
-    if (n.kind !== 'hand' || !n.npc || !n.gives?.length || otherWays.has(n.key) || nodeTickOf(n, x.sc.ticks) === false) continue
+    if (n.kind !== 'hand' || !n.npc || !n.gives?.length || otherWays.has(n.key)) continue
     const npc = n.npc.toLowerCase()
     for (const page of n.own.filter((p) => !x.options.has(p))) {
       const key = `${page}|${npc}`

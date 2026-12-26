@@ -3740,9 +3740,10 @@ Laws
   step's own inputs use `questEnoughFor`: one Dufrenite of eight makes the boots ready.
 - ONE LOGGED HAND-IN IS ONE STEP'S (2026-12-26, `questHandShare.ts`, `questHandShare.test.mts`): steps of one quest taking
   one item to NPCs of one name share the logged copies in page order. Left out, each read on its own: a list of options,
-  another way (`questOtherWayKeys`), an item handed back. Seven shipped quests change: Armor of the Priest, Drolvarg
-  Teeth, Mining Caps, Taskmaster Earring, The Emissary, The Fishslayers, Trueshot Longbow. Known limit: a sub-quest's box
-  reads only its last hand-in (`finalHandIn`), so Marda's Secret Mission reads The Emissary done after one necklace of two.
+  another way (`questOtherWayKeys`), an item handed back, and the quest's last hand-in with one that takes the same under
+  another heading (The Emissary, Mining Caps: two ways to finish). A ticked step takes no copy; one trade of exactly what a
+  step takes is that step's before a smaller step's. Six shipped quests change: Armor of the Priest, Drolvarg Teeth,
+  ShadowBound Armor (one Scepter is one piece's), Taskmaster Earring, The Fishslayers, Trueshot Longbow.
 - ONE ITEM STEP OF TWO PLANNED QUESTS keeps what each page hangs under it (`joinKids`): never drop the second page's kids.
 - NO STEP IS CUT: `DEFAULT_FAN_OUT` is a runaway guard (250). At 16 the Beastlord Epic lost 19 boxes and what hung on them.
 - Open: a second step of ONE quest giving an item of the same name reads held on the first one's copy, and the steps before

@@ -32,7 +32,7 @@
 
 import type { QuestJournalFacts } from './gapQuests'
 import { questLogOf, questPageTitle, questRewards, questTitleKey, relatedNpcs, relatedZones, type QuestCatalogEntry, type QuestLog } from './gapQuests'
-import { giverOf, homeZone, npcOf, questDraftPage, questRowPage, questWalkBlocks, rewardList, startCell, startsFromQuest, topRow, walkLines, zoneCategory, zoneOf, type QuestPageContext, type RowFactContext, type WalkBlock } from './gapQuestPage'
+import { giverOf, homeZone, npcOf, plainWordsKeep, questDraftPage, questRowPage, questWalkBlocks, rewardList, startCell, startsFromQuest, topRow, walkLines, zoneCategory, zoneOf, type QuestPageContext, type RowFactContext, type WalkBlock } from './gapQuestPage'
 
 /** What Copy shows for a quest row. */
 export interface QuestLiveCopy {
@@ -208,9 +208,6 @@ function fillRow(doc: Doc, label: string, value: string): void {
   }
   doc.changes.push(`${label}: ${plainWordsKeep(value)}`)
 }
-
-/** A link's shown text, for the change list: `[[Lake Nerius]]` reads Lake Nerius. */
-export const plainWordsKeep = (v: string): string => v.replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1')
 
 /** Related NPCs / Zones: the names the log met that the table names nowhere, appended to the cell. */
 function extendList(doc: Doc, label: string, names: readonly string[], link: (n: string) => string): void {

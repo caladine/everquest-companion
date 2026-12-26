@@ -50,6 +50,28 @@ test('a step the player unticked takes no copy: the next one gets it', () => {
   assert.deepEqual(states(g, ELVEN), ['open', 'done', 'open'])
 })
 
+test('a step the player ticked takes no copy: the ones logged after it are the next steps', () => {
+  const ticked = { ...EMPTY_QUEST_PROGRESS, ticks: { [`${TASK}|${ELVEN[0]}`]: true } }
+  const g = real(TASK, [gave('an elven slave', 'Brass Earring')], ticked)
+  assert.deepEqual(states(g, ELVEN), ['done', 'done', 'open'])
+  assert.equal(must(g.byKey, 'i:brass earring').needLeft, 4)
+})
+
+test('two ways to finish a quest with one item are not shared: the log cannot tell which', () => {
+  const necklace = real('The Emissary', [gave('Emissary Glib', 'Frog Eye Necklace')])
+  assert.deepEqual(states(necklace, ['r:The Emissary']), ['done'])
+  assert.deepEqual(states(real('Mining Caps', [gave('a skeleton', 'Useless Cloth Cap')]), ['r:Mining Caps']), ['done'])
+})
+
+test('one trade of four teeth is the step that takes four, not the one-tooth step before it', () => {
+  const steps = ['i:piranha bag', 'r:The Fishslayers']
+  const fish = (...counts: number[]): string[] => states(real('The Fishslayers', counts.map((n, i) => gave('Marshal Lanena', 'Piranha Tooth', n, 1000 + i))), steps)
+  assert.equal(fish(4)[1], 'done')
+  assert.deepEqual(fish(1), ['done', 'open'])
+  assert.deepEqual(fish(1, 4), ['done', 'done'])
+  assert.deepEqual(fish(1, 3), ['done', 'open'])
+})
+
 test('one of the first three canines is not the fourth', () => {
   const root = 'r:Drolvarg Teeth'
   assert.deepEqual(states(real('Drolvarg Teeth', [gave('Captain Nealith', 'canine')]), [root]), ['open'])
@@ -83,6 +105,11 @@ test('a step taking more things is proved by its other items, whatever the order
   assert.deepEqual([stepNode(both, 'one'), stepNode(both, 'two')], ['open', 'done'])
   const alone = quest(steps, [gave('Gus', 'Rune')])
   assert.deepEqual([stepNode(alone, 'one'), stepNode(alone, 'two')], ['done', 'open'])
+})
+
+test('an item only one step takes is read as for that step alone, though the NPC takes other things too', () => {
+  const heads = ['A Froglok Head', 'Froglok Head', "Soldier's Pike"].map((item) => gave('Warlord Hikyg', item))
+  assert.deepEqual(states(real('Warrior Pike Quests', heads), ['i:trooper head plans']), ['done'])
 })
 
 test('an item the NPC hands back is not used up', () => {
