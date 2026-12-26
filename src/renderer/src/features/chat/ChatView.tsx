@@ -34,7 +34,8 @@ import { ItemDrillDown } from '../mobs/MobDropRow'
 import { ChatTellsPanel } from './ChatTellsPanel'
 import { ChatNoiseDialog } from './ChatNoiseDialog'
 import { CHAT_SORT, chatTie, chatValue } from './chatSort'
-import { useChatGap, useChatNoise, useChatPanel, useChatProfanity, type ChatPanelPrefs } from './chatPrefs'
+import { ChatClockContext, type ChatClock } from './chatClock'
+import { useChatClock, useChatGap, useChatNoise, useChatPanel, useChatProfanity, type ChatPanelPrefs } from './chatPrefs'
 import { ChatPeopleContext, useChatPeople } from './ChatPeople'
 import { useChatSource } from './useChatSource'
 import { ChatColorsContext, useChatColorsFromGame } from './useChatColors'
@@ -118,12 +119,35 @@ function GapPicker({ gap, onGap }: { gap: ChatGapMinutes; onGap: (next: ChatGapM
   )
 }
 
+const ZONE_OPTIONS = [
+  { value: 'local', label: 'Local', testId: 'chat-zone-local' },
+  { value: 'utc', label: 'UTC', testId: 'chat-zone-utc' }
+] as const
+const CLOCK_OPTIONS = [
+  { value: '12', label: '12 h', testId: 'chat-clock-12' },
+  { value: '24', label: '24 h', testId: 'chat-clock-24' }
+] as const
+
+/** How this tab spells its times: 12-hour and local until the player says otherwise (chatClock.ts). */
+function ClockPicker({ clock, onClock }: { clock: ChatClock; onClock: (next: ChatClock) => void }): JSX.Element {
+  return (
+    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        Time
+      </Typography>
+      <ViewToggle label="12-hour or 24-hour times" value={clock.h24 ? '24' : '12'} options={CLOCK_OPTIONS} onChange={(v) => onClock({ ...clock, h24: v === '24' })} testId="chat-clock" />
+      <ViewToggle label="Your time or UTC" value={clock.utc ? 'utc' : 'local'} options={ZONE_OPTIONS} onChange={(v) => onClock({ ...clock, utc: v === 'utc' })} testId="chat-zone" />
+    </Stack>
+  )
+}
+
 export default function ChatView(): JSX.Element {
   const snap = useHeldModule<ChatSnap>(CHAT_MODULE, 1_000)
   const [rules, setRules] = useChatNoise()
   const [clean, setClean] = useChatProfanity()
   const [panel, setPanel] = useChatPanel()
   const [gap, setGap] = useChatGap()
+  const [clock, setClock] = useChatClock()
   const [noiseOpen, setNoiseOpen] = useState(false)
   // an item name clicked in a message: its window (the Loot tab's item dialog, as every item surface opens)
   const [item, setItem] = useState<string | null>(null)
@@ -167,6 +191,7 @@ export default function ChatView(): JSX.Element {
     <ChatPeopleContext.Provider value={people}>
     <ChatMentionContext.Provider value={marks}>
     <ChatItemOpen.Provider value={setItem}>
+    <ChatClockContext.Provider value={clock}>
       <Box sx={{ pr: `${String(place.room)}px` }} data-testid="chat-view">
         {/* the picker, the search, the filters and the chips stay at the top while the page scrolls (owner,
             2026-12-06: "these items need to always be at the top") */}
@@ -193,6 +218,7 @@ export default function ChatView(): JSX.Element {
           {/* a setting, not a filter: it masks words and leaves no line out, so it is a switch */}
           <FormControlLabel control={<Switch size="small" checked={clean} onChange={(e) => setClean(e.target.checked)} data-testid="chat-profanity" />} label="Profanity filter" />
           <GapPicker gap={gap} onGap={setGap} />
+          <ClockPicker clock={clock} onClock={setClock} />
           <Button size="small" variant="outlined" startIcon={<StarIcon />} onClick={(e) => people.edit('', e.currentTarget)} data-testid="chat-people-open">
             People markers
           </Button>
@@ -226,6 +252,7 @@ export default function ChatView(): JSX.Element {
         {item !== null && <ItemDrillDown item={item} onClose={() => setItem(null)} />}
         {popover}
       </Box>
+    </ChatClockContext.Provider>
     </ChatItemOpen.Provider>
     </ChatMentionContext.Provider>
     </ChatPeopleContext.Provider>

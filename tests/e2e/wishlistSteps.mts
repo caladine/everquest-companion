@@ -315,16 +315,11 @@ export async function stepDoneStrip(page: Page, expected: string): Promise<void>
   check('…which is therefore NOT in the route', !(await rowNames(page)).includes(expected))
   const rows = done.length
   check('the done strip lists what it says it has', rows > 0, `${String(rows)} fulfilled rows`)
-  // The tab's own count is the WHOLE list — dismissals and fulfilled rows included — so it is the
-  // one reading that can tell a dismissal from a deletion.
-  const before = (await textOf(page, WISH_COUNT)).trim()
+  const wishes = async (): Promise<number> => Number.parseInt(await textOf(page, WISH_COUNT), 10)
+  const before = await wishes()
   await page.click(DONE_CLEAR, { timeout: 15_000 })
   const cleared = await until(async () => (await countOf(page, DONE_STRIP)) === 0, 10_000)
   check('Clear dismisses the strip', cleared)
-  const after = (await textOf(page, WISH_COUNT)).trim()
-  check(
-    '…and it is a DISMISSAL, not a deletion — the list is the same length it was',
-    after === before,
-    `"${before}" → "${after}"`
-  )
+  const after = await wishes()
+  check('…and the count leaves out what was cleared', after === before - rows, `${String(before)} → ${String(after)}, ${String(rows)} cleared`)
 }

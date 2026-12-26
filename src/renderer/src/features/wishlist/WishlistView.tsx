@@ -261,10 +261,10 @@ export default function WishlistView({ onOpenLoot, onOpenMob, onOpenMapZone }: W
         />
         <ClearFilters view="wishlist" />
         <Box sx={{ flexGrow: 1, minWidth: 8 }} />
-        {/* The WHOLE list's length, dismissals and fulfilled rows included — the one number on the
-            tab that a Clear must not change, because a dismissal is not a deletion. */}
+        {/* What the tab still shows, found wishes included. A cleared one is gone from it (owner, 2026-12-26: "Why would
+            we want the wishlist to show things that are cleared?"), though the list remembers it. */}
         <Typography variant="caption" data-testid="wishlist-count" sx={{ color: 'text.secondary', flexShrink: 0 }}>
-          {entries.length} {entries.length === 1 ? 'wish' : 'wishes'}
+          {wished.size} {wished.size === 1 ? 'wish' : 'wishes'}
         </Typography>
       </Stack>
 

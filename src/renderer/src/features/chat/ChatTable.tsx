@@ -16,7 +16,7 @@ import { cheapSpans, markedPieces, type MarkPiece } from '@shared/chatMentions'
 import { SortHeadCell } from '../../lib/SortHeadCell'
 import type { ColumnSortState } from '../../lib/useTableSort'
 import { useWindowedRows } from '../../lib/useWindowedRows'
-import { formatDateTime, formatShortStamp, formatTime, localDayKey } from '../../lib/formatDate'
+import { ChatClockContext, chatRowTime, chatTimeBeside } from './chatClock'
 import { centerRowScrollTop, chatItemIndex, chatTableItems, gapLabel, minutesMs } from '@shared/chatGroups'
 import { KnownItemTooltip } from '../../lib/KnownItemTooltip'
 import { useChatItemSpans } from './useChatItemSpans'
@@ -157,8 +157,6 @@ const BAND_SX = {
   }
 } as const
 
-const HM = { hour: '2-digit', minute: '2-digit', hour12: false } as const
-
 /** A click on a Chat panel message: find message `id` in the table. `seq` makes a second click on the same message
  *  locate it again. */
 export interface ChatLocate {
@@ -185,8 +183,8 @@ const GAP_RULES_SX = {
 /** "— 45 min gap —" between two rows further apart than the gap setting (owner, 2026-12-07, the grouping mockup),
  *  with the two times; the same row height as a message, so the windowing stays fixed-height. */
 function GapBand({ gap, from, to }: { gap: number; from: number; to: number }): JSX.Element {
-  const sameDay = localDayKey(from) === localDayKey(to)
-  const ends = sameDay ? `${formatTime(from, HM)} → ${formatTime(to, HM)}` : `${formatShortStamp(from)} → ${formatShortStamp(to)}`
+  const clock = useContext(ChatClockContext)
+  const ends = `${chatTimeBeside(from, to, clock)} → ${chatTimeBeside(to, from, clock)}`
   return (
     <TableRow data-testid="chat-gap-band" sx={BAND_SX}>
       <TableCell colSpan={4}>
@@ -235,15 +233,7 @@ function WhoName({ name, onWho, testid }: { name: string; onWho: (name: string) 
 /** The row's time; while filters hide lines it is a button that shows the chat around this message (issue #48: "jump to
  *  a point in time in chat to get context"). */
 function JumpTime({ row, onJump }: { row: ChatRow; onJump: ((id: number) => void) | undefined }): JSX.Element {
-  const time = formatDateTime(row.t, {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    // as the gap bands and the chat panel spell theirs
-    hourCycle: 'h23'
-  })
+  const time = chatRowTime(row.t, useContext(ChatClockContext))
   if (onJump === undefined) return <>{time}</>
   return (
     <Link component="button" underline="hover" onClick={() => onJump(row.i)} title={JUMP_TITLE} data-testid="chat-jump" sx={{ verticalAlign: 'baseline', fontVariantNumeric: 'inherit' }}>
@@ -328,6 +318,7 @@ export function ChatTable({
   const scrollRef = useRef<HTMLDivElement>(null)
   // the bands ride the windowing as rows of their own, the same height as a message
   const timeDir = sort.sort?.key === 't' ? sort.sort.dir : null
+  const clock = useContext(ChatClockContext)
   const items = useMemo(() => chatTableItems(rows, minutesMs(gapMinutes), timeDir), [rows, gapMinutes, timeDir])
   const win = useWindowedRows({
     count: items.length,
@@ -372,7 +363,7 @@ export function ChatTable({
       <Table size="small" stickyHeader sx={FIXED_TABLE} data-testid="chat-table">
         <TableHead>
           <TableRow>
-            <SortHeadCell col="t" state={sort} sx={{ width: 150 }} testid="chat-sort-t">
+            <SortHeadCell col="t" state={sort} sx={{ width: clock.h24 ? 150 : 180 }} testid="chat-sort-t">
               Time
             </SortHeadCell>
             <SortHeadCell col="c" state={sort} sx={{ width: 110 }} testid="chat-sort-c">

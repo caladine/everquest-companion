@@ -9,6 +9,7 @@ import { DOCK_DEFAULT, readDockLayout, type DockLayout } from '@shared/dockPanel
 import { readNoiseRules, type NoiseRule } from '@shared/chatNoise'
 import { readChatGap, type ChatGapMinutes } from '@shared/chatGroups'
 import { readPeopleMarkers, type PeopleMarkers } from '@shared/chatPeople'
+import { readChatClock, type ChatClock } from './chatClock'
 import { useSortPref } from '../../lib/useTableSort'
 
 /** Never rename a key: an install that wrote it would silently forget. */
@@ -17,7 +18,8 @@ export const CHAT_PREF_KEYS = {
   profanity: 'eq.chat.profanity',
   panel: 'eq.chat.panel',
   gap: 'eq.chat.gap',
-  people: 'eq.chat.people'
+  people: 'eq.chat.people',
+  clock: 'eq.chat.clock'
 } as const
 
 export interface ChatPanelPrefs {
@@ -62,6 +64,11 @@ export function useChatPanel(): [ChatPanelPrefs, (next: ChatPanelPrefs) => void]
 /** The gap setting, in minutes: 10 (the default), 30 or 60 (owner, 2026-12-07, the grouping mockup). */
 export function useChatGap(): [ChatGapMinutes, (next: ChatGapMinutes) => void] {
   return useSortPref(CHAT_PREF_KEYS.gap, readChatGap)
+}
+
+/** 12-hour and local, unless the player chose 24-hour, UTC or both (chatClock.ts). */
+export function useChatClock(): [ChatClock, (next: ChatClock) => void] {
+  return useSortPref(CHAT_PREF_KEYS.clock, readChatClock)
 }
 
 /** The people markers (owner, 2026-12-07, the grouping mockup): a colour, an icon and a tag per name, per server. */
