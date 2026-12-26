@@ -56,6 +56,8 @@ interface Toast {
   text: string
   /** Takes back a delete: the toast stays longer and carries an Undo button. */
   undo?: () => void
+  /** Which delete this is: two alerts can share a name, and each needs its own timer. */
+  key?: number
 }
 
 /** Toast for a share-string copy of one alert (`ids:[id]`) or every alert. */
@@ -82,7 +84,7 @@ function AlertsToast({ toast, onClose }: { toast: Toast | null; onClose: () => v
   return (
     <Snackbar
       // a second delete is a new toast, with its own seven seconds
-      key={toast?.text}
+      key={toast?.key ?? toast?.text}
       open={!!toast}
       autoHideDuration={toast?.undo ? 7000 : 5000}
       // a click elsewhere must not take the Undo away
@@ -261,7 +263,7 @@ function useShareToast(store: AlertsStore): {
     const def = store.alerts.at(at)
     await store.removeAlert(id)
     if (at < 0 || !def) return
-    setToast({ severity: 'success', text: `Deleted "${def.name}"`, undo: () => void store.persistAlerts(def, at) })
+    setToast({ severity: 'success', text: `Deleted "${def.name}"`, key: Date.now(), undo: () => void store.persistAlerts(def, at) })
   }
   return { toast, setToast, copyShare, removeAlert }
 }

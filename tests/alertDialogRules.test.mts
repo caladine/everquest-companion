@@ -10,7 +10,7 @@ import { withReactGlobal } from './reactGlobal.mts'
 import SoundPicker from '../src/renderer/src/features/alerts/SoundPicker'
 import { savedSound } from '../src/renderer/src/features/alerts/audioChoice'
 import { blankCondition, conditionAllAppErr, hasFireHistory, regexError } from '../src/renderer/src/features/alerts/conditionDraft'
-import { listensFor } from '../src/shared/alertSignal.ts'
+import { listensFor, makeHalfGate } from '../src/shared/alertSignal.ts'
 import { sampleCapturesFor } from '../src/shared/alertCaptures.ts'
 import { respawnAlertHeard } from '../src/shared/respawnAlert.ts'
 import { earlyWarnCaption } from '../src/shared/earlyWarning.ts'
@@ -95,4 +95,31 @@ test('an undone delete goes back where it was, and the row delete offers it', ()
   assert.match(view, /onRemove: \(id\) => void removeWithUndo\(id\)/)
   assert.match(view, /store\.persistAlerts\(def, at\)/)
   assert.doesNotMatch(view, /Charm break \+ Raid target/)
+})
+
+test('an any alert with an app signal and a log condition plays once per happening', () => {
+  const def: AlertDef = {
+    id: 'mix',
+    name: 'Mix',
+    enabled: true,
+    sound: { packId: 'p', soundId: 's' },
+    trigger: {
+      type: 'any',
+      conditions: [
+        { type: 'app', signal: 'bossDefeat' },
+        { type: 'raw', regex: 'You have slain' }
+      ]
+    }
+  }
+  const logFirst = makeHalfGate()
+  assert.equal(logFirst.log(def, 1000), true)
+  assert.equal(logFirst.app(def, 1100), false)
+  assert.equal(logFirst.app(def, 3000), true)
+
+  const appFirst = makeHalfGate()
+  assert.equal(appFirst.app(def, 1000), true)
+  assert.equal(appFirst.log(def, 1100), false)
+  assert.equal(appFirst.log(def, 3000), true)
+  // log against log is the engine's cooldown (it may be per target): never held here
+  assert.equal(appFirst.log(def, 3001), true)
 })
