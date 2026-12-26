@@ -241,6 +241,37 @@ async function grouping(page: Page): Promise<void> {
   await page.click('[data-testid="chat-gap-10"]')
 }
 
+/** Times (owner, 2026-12-26): 12-hour and local to start; 24-hour and UTC by choice, in the rows, the gap band and the
+ *  panel alike. */
+async function clockChoice(page: Page): Promise<void> {
+  // no named function inside the page: the spec's compiler would wrap it in a helper the page has not got
+  const times = async (): Promise<{ row: string; band: string; panel: string }> => {
+    const [row, band, panel] = await page.evaluate(() =>
+      [
+        [...document.querySelectorAll('[data-testid="chat-view"] tbody tr')].map((r) => r.querySelector('td')?.textContent ?? '').find((t) => /\d\d:\d\d:\d\d/.test(t)),
+        document.querySelector('[data-testid="chat-gap-band"]')?.textContent,
+        document.querySelector('[data-testid="chat-panel-divider"]')?.textContent
+      ].map((t) => (t ?? '').replace(/\u202f/g, ' '))
+    )
+    return { row, band, panel }
+  }
+  const ampm = /\d\d (AM|PM)/
+  const first = await times()
+  check('Chat times are 12-hour to start: rows, gap band and panel', ampm.test(first.row) && ampm.test(first.band) && ampm.test(first.panel), JSON.stringify(first))
+  await page.click('[data-testid="chat-clock-24"]')
+  const day = await settle(times, (t) => !ampm.test(t.row), { timeoutMs: 5_000 })
+  check('…24 h turns all three over', ![day.row, day.band, day.panel].some((t) => ampm.test(t)) && /\d\d:\d\d:\d\d/.test(day.row), JSON.stringify(day))
+  await page.click('[data-testid="chat-zone-utc"]')
+  await page.waitForTimeout(300)
+  const utc = await times()
+  const away = new Date().getTimezoneOffset() !== 0
+  check('…and UTC moves the times', (utc.row !== day.row) === away, JSON.stringify(utc))
+  await page.click('[data-testid="chat-clock-12"]')
+  await page.click('[data-testid="chat-zone-local"]')
+  const back = await settle(times, (t) => t.row === first.row, { timeoutMs: 5_000 })
+  check('…and back again', back.row === first.row, JSON.stringify(back))
+}
+
 /** People markers (owner, 2026-12-07, the grouping mockup): a name in the panel opens the popover; the marker set
  *  there shows on that name in the panel and the table; it is removed from the popover's list. */
 async function peopleMarkers(page: Page): Promise<void> {
@@ -289,6 +320,7 @@ async function thePanel(page: Page): Promise<void> {
   check('the docked panel shows tells, group and guild', has(feed ?? [], 'omw, 2 min') && has(feed ?? [], 'pull to the wall') && has(feed ?? [], 'port to Kedge'), JSON.stringify(feed))
   check('…and not General', !has(feed ?? [], 'Kedge D0'), JSON.stringify(feed))
   await grouping(page)
+  await clockChoice(page)
   await peopleMarkers(page)
   await panelHeadAndSearch(page)
   await page.click('[data-testid="chat-panel-channel-chan:General"]')
