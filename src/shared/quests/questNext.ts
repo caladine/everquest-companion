@@ -6,6 +6,7 @@
 
 import type { QuestGraph, QuestGraphNode, QuestNodeKind } from './questGraphTypes'
 import { questItemShownName, questNodeItems } from './questItemCard'
+import { questNeedLeft } from './questHeld'
 import { questKillWhom } from './questKillSources'
 import { itemSourceLine } from './questText'
 import { questStepPlace } from './questZone'
@@ -122,7 +123,7 @@ function leafTile(n: QuestGraphNode, r: number, ctx: NextCtx): QuestNextTile {
       // a free-text step ranks below every item, kill and hand-in (it is often prose)
       return tile(n, 'Do', Math.max(r, 1.95), [n.verb, questZonesShort(n)])
     default:
-      return tile(n, 'Get', r, [shown(ctx.items, n.item ?? '') + times(n.need), itemSourceLine(n, ctx.items)])
+      return tile(n, 'Get', r, [shown(ctx.items, n.item ?? '') + times(questNeedLeft(n)), itemSourceLine(n, ctx.items)])
   }
 }
 

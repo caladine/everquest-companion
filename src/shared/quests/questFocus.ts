@@ -27,8 +27,8 @@
 // secondary text under the status, never a step of its own.
 
 import type { QuestGraphNode } from './questGraphTypes'
-import { questEnoughFor, questHeldNeed, questNeedLeft, questRuns } from './questHeld'
-import { questBringSplit, questYieldHave, type QuestBringRow } from './questGraphView'
+import { questEnoughFor, questHeldNeed, questKidAsks, questRuns } from './questHeld'
+import { questBringSplit, questYieldHave, questYieldNeed, type QuestBringRow } from './questGraphView'
 import { questItemShownName } from './questItemCard'
 import { itemStepSource } from './questItemFallback'
 import { questStepPlace } from './questZone'
@@ -38,6 +38,7 @@ import { factionWords, gateNeedState, graphNeeds, needState, QUEST_NO_FACTION_NA
 import { QUEST_FACTION_NOTE, questConLine, questConWord, questGateNpcs, questGateSure, questGateYou, questOldConLine, questPointsWords } from './questFactionCon'
 import { standingFor } from './questPageView'
 import { questKidLack, questSpawnFirstLine, questSpawnLacks } from './questReady'
+import { questOtherWayKeys } from './questState'
 import { questSpawnsLine } from './questSpawn'
 import { questLineRole } from './questStepRole'
 import { questNpcQualifier } from './questNpcQualifier'
@@ -165,7 +166,7 @@ function sourceOf(k: QuestGraphNode, ctx: QuestFocusCtx): string | undefined {
  *  before an export). */
 function tallyOf(k: QuestGraphNode, item: string | undefined = k.item): string {
   const have = questYieldHave(k, item)
-  const need = item === k.item ? questHeldNeed(k) : questNeedLeft(k)
+  const need = questYieldNeed(k, item)
   return questNodeFinished(k.state) && have < need ? 'done' : `${String(Math.min(have, need))} of ${String(need)}`
 }
 
@@ -412,18 +413,25 @@ function ownStatus(n: QuestGraphNode, ctx: QuestFocusCtx): QuestFocusStatus | un
   return n.kind === 'gate' ? gateStatus(n, ctx) : undefined
 }
 
+/** The kids whose lack is the step's: never one held in enough copies for this step, another way to an item a sibling
+ *  gives (questStepLacks's rule), or a spawn step, said once as "Spawn first". */
+function countedKids(n: QuestGraphNode, ctx: QuestFocusCtx): QuestGraphNode[] {
+  const aside = new Set([...(n.spawnedBy ?? []), ...questOtherWayKeys(n, (key) => ctx.byKey.get(key))])
+  return n.kids.flatMap((key, i) => {
+    const kid = ctx.byKey.get(key)
+    return kid === undefined || aside.has(key) || questEnoughFor(kid, questKidAsks(n, i)) ? [] : [kid]
+  })
+}
+
 /** The one status line under the focus block. */
 export function questFocusStatus(n: QuestGraphNode, ctx: QuestFocusCtx): QuestFocusStatus {
   const own = ownStatus(n, ctx)
   if (own !== undefined) return own
   const known: string[] = []
   const unknown: string[] = []
-  const spawners = new Set(n.spawnedBy ?? [])
-  for (const key of n.kids) {
-    const kid = ctx.byKey.get(key)
-    // a spawn step among the kids is said once, as "Spawn first" (below)
-    const lack = kid === undefined || spawners.has(key) ? null : questKidLack(kid, ctx.standings)
-    if (kid === undefined || lack === null) continue
+  for (const kid of countedKids(n, ctx)) {
+    const lack = questKidLack(kid, ctx.standings)
+    if (lack === null) continue
     // a standing first: it is the one thing no amount of farming today fixes
     const words = lack.unknown === true ? unknownWords(kid, lack.label, ctx) : lackWords(kid, ctx, lack.label)
     if (lack.unknown === true) unknown.push(words)

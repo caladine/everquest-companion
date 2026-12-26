@@ -267,7 +267,7 @@ export function withGapEdits(rows: readonly GapRow[], edits: GapEditMap): GapRow
 export const shownName = (row: GapRow): string => row.edit?.name ?? row.name
 
 /** The row as its links and its quest read see it: under its edited name. */
-export const shownRow = (row: GapRow): GapRow => (row.edit?.name === undefined ? row : { ...row, name: row.edit.name })
+export const shownRow = (row: GapRow): GapRow => (row.edit?.name === undefined ? row : { ...row, name: row.edit.name, logName: row.name })
 
 /** `| key   = value` lines of a template page, the padding kept. */
 function setTemplateField(text: string, key: string, value: string): string {
@@ -291,8 +291,8 @@ function setName(text: string, row: GapRow, name: string): string {
 
 /**
  * Copy's page text with the row's edits written in; unchanged for a row without one. `live`: the text is
- * a page the wiki has, merged (a quest's), so its own era banner stays; the picked era is for the
- * app's own page.
+ * lines for a page the wiki has (a quest's), so its own era banner stays; the picked era is for the
+ * app's own page. A quest's live page takes its edits in the merge (gapQuestMerge.ts), never here.
  */
 export function applyEditText(text: string, row: GapRow, live = false): string {
   const edit = row.edit

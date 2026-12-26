@@ -516,7 +516,8 @@ function drawGraph(w: Walker, questRoots: Record<string, string>, questRootKeys:
     subQuestFinal: (page, item) => w.finalHandIn(page, item),
     talkLines: (page) => input.details[page]?.sayLines
   })
-  const maxDepth = settleGraph(nodes, byKey, { order: input.quests.map((q) => q.page), gives: (key) => w.map.get(key)?.t.gives, sc, needs, apart })
+  const orderOf = (n: QuestGraphNode): number => input.details[n.step?.page ?? '']?.steps?.find((s) => s.id === n.step?.id)?.order ?? Infinity
+  const maxDepth = settleGraph(nodes, byKey, { order: input.quests.map((q) => q.page), gives: (key) => w.map.get(key)?.t.gives, sc, needs, apart, options: new Set(questOptions), orderOf })
   // held but not on you (owner 2026-12-08: "It's not in my hand it's in my bank"): the place, and a ready step's fetch
   markAway(nodes, sc.countKey, sc.evidence.inventory?.where)
   markFetch(nodes, byKey)

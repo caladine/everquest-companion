@@ -10,7 +10,7 @@ import { questAwayOf, questAwayWords } from '../src/shared/quests/questAway'
 import { questFocus } from '../src/shared/quests/questFocus'
 import { questInHand, questTakesLines } from '../src/shared/quests/questTakes'
 import { questNextSteps } from '../src/shared/quests/questNext'
-import { questOverlayRows } from '../src/shared/quests/questOverlay'
+import { buildQuestOverlayPayload, parseQuestOverlay, questOverlayRows } from '../src/shared/quests/questOverlay'
 import { sameGraphEvidence, graphEvidenceRead } from '../src/shared/quests/questGraphReuse'
 import type { WhereEntry, WhereIndex } from '../src/shared/outputs/heldWhere'
 import { EMPTY_QUEST_EVIDENCE, type QuestEvidence } from '../src/shared/quests/types'
@@ -171,4 +171,13 @@ test('an item only on the Equipment key ring is not in hand: yellow "On key ring
   assert.equal(own.status.tone, 'fetch')
   assert.equal(own.status.text, 'On key ring: take it out of the Equipment key ring')
   assert.equal(questFocus(n, ctxOf(g)).status.text, 'Take off key ring first: Block of Permafrost')
+})
+
+test('the overlay window still has the yellow words and the place after the payload is written and read back', () => {
+  const g = build(PERMA_IN_BANK)
+  const rows = questOverlayRows({ graph: g, standings: {}, ticks: {}, full: false, loading: false, npcs: {}, recent: [] })
+  const row = parseQuestOverlay(JSON.stringify(buildQuestOverlayPayload({ loaded: true, plan: 1, rows })))?.rows.find((r) => r.key === HAND)
+  assert.equal(row?.fetch, 'Get from bank first: Block of Permafrost')
+  assert.deepEqual(row?.focus?.inputs, rows.find((r) => r.key === HAND)?.focus?.inputs)
+  assert.equal(row?.focus?.inputs.find((i) => i.label.startsWith('Block of Permafrost'))?.away, 'In bank')
 })

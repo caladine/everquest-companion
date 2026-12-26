@@ -107,11 +107,12 @@ export function sinceOf(own: readonly string[], ctx: StateCtx): number {
  * for a hand-in: the NPC took that item in a completed trade (handed-back items are off the row), so it is the one
  * the step asks for. Held counts keep the full key: `A Ruby` and `Ruby` are two items (questEvidence.ts).
  */
-const handKey = (key: string): string => key.replace(/^(?:a|an|the) /, '')
+export const handInKey = (item: string, ctx: Pick<StateCtx, 'countKey'>): string => ctx.countKey(item).replace(/^(?:a|an|the) /, '')
 
 /**
  * Every item the step gives was handed to its NPC, in the count it needs (times the node's own need: a
- * plan needing SoulFire twice needs each of its hand-ins twice), after the quest's last Start over.
+ * plan needing SoulFire twice needs each of its hand-ins twice), after the quest's last Start over. Read for one step
+ * alone: steps of one quest taking the same item to the same NPC share the copies first (questHandShare.ts).
  */
 export function handInVerdict(n: Pick<QuestGraphNode, 'npc' | 'own' | 'need'>, gives: readonly QuestItemNeed[] | undefined, ctx: StateCtx): Verdict | undefined {
   const npc = n.npc
@@ -121,8 +122,8 @@ export function handInVerdict(n: Pick<QuestGraphNode, 'npc' | 'own' | 'need'>, g
   let ts = 0
   let factions: QuestHandInEvidence['factions']
   for (const g of gives) {
-    const key = handKey(ctx.countKey(g.item))
-    const hits = ctx.evidence.handIns.filter((h) => h.ts > after && h.npc.toLowerCase() === who && handKey(ctx.countKey(h.item)) === key)
+    const key = handInKey(g.item, ctx)
+    const hits = ctx.evidence.handIns.filter((h) => h.ts > after && h.npc.toLowerCase() === who && handInKey(h.item, ctx) === key)
     if (hits.reduce((s, h) => s + h.count, 0) < (g.count ?? 1) * Math.max(1, n.need)) return undefined
     // the newest trade's faction lines (questLogHits.ts): what this hand-in moved
     for (const h of hits) if (h.ts > ts || (h.ts === ts && factions === undefined)) [ts, factions] = [h.ts, h.factions]

@@ -5,7 +5,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { itemTitles, mergeQuestPage, nearItemPages, plainWords, questLiveCopy, stubLinkTarget } from '../src/shared/gapQuestMerge'
+import { shownRow } from '../src/shared/gapEdits'
+import type { GapRow } from '../src/shared/gaps'
+import { itemTitles, mergeQuestPage, nearItemPages, plainWords, questLiveCopy, questRowLiveCopy, stubLinkTarget } from '../src/shared/gapQuestMerge'
 import { questDraftPage } from '../src/shared/gapQuestPage'
 import type { QuestLog } from '../src/shared/gapQuests'
 
@@ -337,4 +339,42 @@ test('A HAND-IN WRITTEN AS A BULLET OR A NUMBERED STEP IS A HAND-IN', () => {
     const page = [...TOP, '== Walkthrough ==', '', hand, '', ...END].join('\n')
     assert.deepEqual(mergeQuestPage(page, 'Unfortunate news', log, {}).changes, [], hand)
   }
+})
+
+// ---- the values typed on the row (2026-12-26) ---------------------------------------------------
+
+const handRow = (fields: Record<string, string>) => ({ name: 'Unfortunate news', quest: news, edit: { fields } })
+const liveOf = (text: string) => ({ title: 'Unfortunate News', text })
+
+test('A TYPED VALUE THE PAGE HAS NO ROW FOR IS ADDED AS ONE, MARKED AND SAID', () => {
+  const page = LIVE.replace("! ''' Minimum Level: '''\n| ?\n|-\n", '')
+  assert.ok(!page.includes('Minimum Level'))
+  const out = questRowLiveCopy(handRow({ 'Minimum Level': '46' }), liveOf(page), ctx)
+  const lines = out.text.split('\n')
+  const at = lines.indexOf('| 46')
+  assert.match(lines[at - 1] ?? '', /Minimum Level/)
+  assert.ok(out.added[at])
+  assert.ok(lines.findIndex((l) => l.includes('Quest Giver')) < at && at < lines.findIndex((l) => l.includes('Related NPCs')))
+  assert.ok(out.changes.includes('Minimum Level: 46 (your edit)'))
+  assert.equal(out.replaced, undefined)
+  const none = questRowLiveCopy(handRow({ 'Minimum Level': '46' }), liveOf('Some words.\n\n[[Category:Quests]]'), ctx)
+  assert.ok(none.notes.includes('Minimum Level: 46 is your edit; the page has no table to put it in.'))
+})
+
+test('A TYPED VALUE OVER ONE THE PAGE STATES IS MARKED, AND THE CHANGES SAY WHAT THE PAGE SAID', () => {
+  const out = questRowLiveCopy(handRow({ 'Quest Giver': 'Other Guy' }), liveOf(LIVE), ctx)
+  const at = out.text.split('\n').indexOf('| Other Guy')
+  assert.ok(at > 0 && out.added[at])
+  assert.ok(out.changes.includes('Quest Giver: Other Guy (your edit; the page said Lord Lyfyx of Burwood)'))
+  assert.equal(out.replaced, true)
+  const same = questRowLiveCopy(handRow({ 'Quest Giver': 'Lord Lyfyx of Burwood' }), liveOf(LIVE), ctx)
+  assert.ok(same.text.includes('| [[Lord Lyfyx of Burwood]]'), 'the same giver keeps the page link')
+  assert.ok(!same.changes.some((c) => c.startsWith('Quest Giver')))
+})
+
+test('A ROW RENAMED BY HAND STILL FINDS THE QUEST JOURNAL KEPT UNDER THE NAME THE LOG GAVE', () => {
+  const row = shownRow({ ...handRow({}), edit: { name: 'Fortunate Tidings' } } as unknown as GapRow)
+  const questJournal = (name: string) => (name === 'Unfortunate news' ? ({ minLevel: 33 } as never) : undefined)
+  const out = questRowLiveCopy(row, liveOf(LIVE), { ...ctx, questJournal })
+  assert.ok(out.text.includes('| 33'))
 })

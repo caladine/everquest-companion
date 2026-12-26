@@ -359,7 +359,7 @@ function readRow(v: unknown): QuestOverlayRow | null {
 
 /** The row's optional fields, each kept only as a value it can hold. */
 function withOptional(row: QuestOverlayRow, v: Record<string, unknown>): QuestOverlayRow {
-  for (const k of ['zone', 'count', 'inHand', 'npc', 'set', 'for', 'sayTo', 'at'] as const) {
+  for (const k of ['zone', 'count', 'inHand', 'npc', 'set', 'for', 'fetch', 'sayTo', 'at'] as const) {
     const t = str(v[k])
     if (t !== undefined) row[k] = t
   }
@@ -394,7 +394,7 @@ function readFocus(v: unknown): QuestOverlayFocus | undefined {
   if (!isObj(v)) return undefined
   const inVerb = str(v.inVerb)
   if (inVerb === undefined) return undefined
-  const inputs = arr(v.inputs).flatMap((h) => (isObj(h) && str(h.label) !== undefined && typeof h.done === 'boolean' ? [{ label: h.label as string, done: h.done }] : []))
+  const inputs = arr(v.inputs).flatMap((h) => (isObj(h) && str(h.label) !== undefined && typeof h.done === 'boolean' ? [{ label: h.label as string, done: h.done, ...(typeof h.away === 'string' ? { away: h.away } : {}) }] : []))
   const outputs = strs(v.outputs).filter((y) => y !== '')
   const outVerb = str(v.outVerb)
   const inHand = str(v.inHand)
