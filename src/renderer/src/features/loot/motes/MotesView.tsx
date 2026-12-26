@@ -15,9 +15,10 @@ import type { View } from '../../../appViews'
 import { ViewToggle, type ViewChoiceOption } from '../../../components/ViewToggle'
 import VoidMoteView from '../../gear/VoidMoteView'
 import { MoteConvert } from './MoteConvert'
+import { MoteMixTable } from './MoteMixTable'
 import { MoteStepTable } from './MoteStepTable'
 import { MoteTargetPanel } from './MoteTargetPanel'
-import { setMotesPane, useMoteFeed, useMotesPane, type MotesPane } from './moteStore'
+import { setMotesPane, useMoteCalc, useMoteFeed, useMotesPane, type MotesPane } from './moteStore'
 import { useMoteScreen, type MoteScreen } from './useMoteScreen'
 import { usePublishMoteFeed } from './usePublishMoteFeed'
 
@@ -84,11 +85,12 @@ function ScreenFound({ screen }: { screen: MoteScreen }): JSX.Element | null {
 /** Side by side only where the PAGE has room for both, the side menu counted: the window's own width let a 900 px window
  *  squeeze the table until its counts were cut off (2026-12-16). */
 function UpgradePane({ table }: { table: MoteTable }): JSX.Element {
+  const { mix } = useMoteCalc()
   return (
     <Box sx={{ containerType: 'inline-size' }}>
       <Box sx={{ display: 'grid', gap: 1.5, alignItems: 'start', gridTemplateColumns: 'minmax(0, 1fr)', '@container (min-width: 780px)': { gridTemplateColumns: '340px minmax(0, 1fr)' } }}>
         <MoteTargetPanel />
-        <MoteStepTable table={table} />
+        {mix ? <MoteMixTable table={table} /> : <MoteStepTable table={table} />}
       </Box>
     </Box>
   )

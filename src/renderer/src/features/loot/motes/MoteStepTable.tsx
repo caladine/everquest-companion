@@ -13,9 +13,9 @@ import { FilterChip } from '../../../components/FilterChip'
 import { FamilyToggle } from './MoteHoldings'
 import { setMoteCalc, useMoteCalc, useMoteFeed } from './moteStore'
 
-const COUNT_SX = { fontSize: 22, fontWeight: 700, lineHeight: 1.2, color: 'primary.main', fontVariantNumeric: 'tabular-nums' } as const
+export const COUNT_SX = { fontSize: 22, fontWeight: 700, lineHeight: 1.2, color: 'primary.main', fontVariantNumeric: 'tabular-nums' } as const
 
-function Note({ children, tone = 'text.secondary' }: { children: ReactNode; tone?: string }): JSX.Element {
+export function Note({ children, tone = 'text.secondary' }: { children: ReactNode; tone?: string }): JSX.Element {
   return (
     <Typography variant="caption" component="div" sx={{ color: tone, lineHeight: 1.35 }}>
       {children}
@@ -110,9 +110,8 @@ function plainNote(r: NoMoteStep, s: MoteCalcState, table: MoteTable, q: MoteQue
 }
 
 /** A step no mote does: spare copies, a void mote, the Beyond fragment. */
-function PlainCells({ r, s, table, q }: { r: NoMoteStep; s: MoteCalcState; table: MoteTable; q: MoteQuery }): JSX.Element {
+export function PlainCells({ r, note }: { r: NoMoteStep; note: string }): JSX.Element {
   const copies = r.kind === 'copies'
-  const note = plainNote(r, s, table, q)
   return (
     <>
       <TableCell>
@@ -158,28 +157,30 @@ function Totals({ rows, plan, s, saved }: { rows: CalcStep[]; plan: StepHeld[] |
         </Typography>
       )}
       {motes !== '' && <Note>{carryNote(s)}</Note>}
-      <Note>
-        {`A void mote gives the whole step, up to 512 points, and what the bar holds stays.${s.kind === 'item' ? '' : ' Seen on items; assumed the same here.'}`}
-      </Note>
+      <Note>{voidRule(s)}</Note>
     </Stack>
   )
 }
 
-/** Motes or fragments, the condensing choice, and the press that drops picked grades. */
-function TableControls({ s }: { s: MoteCalcState }): JSX.Element {
+/** What a void mote does, under every plan's totals. */
+export const voidRule = (s: MoteCalcState): string => `A void mote gives the whole step, up to 512 points, and what the bar holds stays.${s.kind === 'item' ? '' : ' Seen on items; assumed the same here.'}`
+
+/** Motes, fragments or both, the condensing choice, and the press that drops picked grades. */
+export function TableControls({ s }: { s: MoteCalcState }): JSX.Element {
   return (
     <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-      <FamilyToggle />
+      <FamilyToggle both />
       {s.kind === 'item' && (
         <FilterChip
           label="Condense smaller ones"
-          on={s.condense}
+          on={s.condense && !s.mix}
           onChange={(condense) => setMoteCalc((now) => ({ ...now, condense }))}
-          title="When you are short, count your smaller ones condensed, two into one. It loses points on most grades."
+          title={s.mix ? 'Two into one is done within motes or within fragments. Pick one of them to count it.' : 'When you are short, count your smaller ones condensed, two into one. It loses points on most grades.'}
+          disabled={s.mix}
           testId="mote-condense"
         />
       )}
-      {Object.keys(s.picks).length > 0 && (
+      {!s.mix && Object.keys(s.picks).length > 0 && (
         <Button size="small" onClick={() => setMoteCalc((now) => ({ ...now, picks: {} }))} data-testid="mote-picks-reset">
           Put back the grades
         </Button>
@@ -214,7 +215,7 @@ export function MoteStepTable({ table }: { table: MoteTable }): JSX.Element {
                   <b>{stepName(r)}</b>
                   {r.need > 0 && <Note>{plural(r.need, 'point')}</Note>}
                 </TableCell>
-                {r.kind === 'mote' ? <MoteCells table={table} q={q} r={r} held={plan === null ? null : plan[i]} /> : <PlainCells r={r} s={s} table={table} q={q} />}
+                {r.kind === 'mote' ? <MoteCells table={table} q={q} r={r} held={plan === null ? null : plan[i]} /> : <PlainCells r={r} note={plainNote(r, s, table, q)} />}
               </TableRow>
             ))}
           </TableBody>
