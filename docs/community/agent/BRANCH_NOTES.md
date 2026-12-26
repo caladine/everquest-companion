@@ -11573,6 +11573,9 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
 
 - Chat: `useChatJump.tsx` owns the tab's filters (`useChatFilters`) and the jump. `onJump` keeps one identity (a ref) so the
   table's memoised rows do not redraw while typing. The button goes once a new filter is set.
+- Trap (2026-12-26, `chat-jump-scroll-1226`): the table's rows follow the DEFERRED search, one render behind the box. A
+  scroll asked for in that render ran on the old hits and was spent, so Jump left a long log at its top. `useChatLocate`
+  gives the table its target only while the two agree (`settled`). A log that fits the view cannot show this: e2e `chat-tab` jumps in a 400-line one.
 - Electron's `moved`, `resized` and `will-resize` are Windows and Mac only. On Linux `installOverlayBounds` listens to
   `move` / `resize` and saves after 600 ms still; the applied-bounds marker still keeps our own moves out.
 - Only the HEIGHT of a fit kind (con card, stat line) is ours (branch `linux-overlay-save-1224`, 2026-12-24). A card

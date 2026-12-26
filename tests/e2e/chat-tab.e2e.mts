@@ -359,6 +359,41 @@ async function sortByTime(page: Page): Promise<void> {
   check('sorted by name, no bands', byName.length === 0)
 }
 
+/** Where a message is against the table's visible rows: 'in view', 'out of view', or 'not drawn' (windowed away). */
+function placeOf(page: Page, text: string): Promise<string> {
+  return page.evaluate((t) => {
+    const box = document.querySelector('[data-testid="chat-scroll"]')
+    const row = [...document.querySelectorAll('[data-testid="chat-row"]')].find((r) => r.textContent?.includes(t) === true)
+    if (box === null || row === undefined) return 'not drawn'
+    const b = box.getBoundingClientRect()
+    const r = row.getBoundingClientRect()
+    const head = box.querySelector('thead')?.getBoundingClientRect().height ?? 0
+    return r.top >= b.top + head && r.bottom <= b.bottom ? 'in view' : 'out of view'
+  }, text)
+}
+
+const LONG_LOG = 400
+const LONG_HIT = 'the zeppelin leaves from line 200'
+
+/** A log far longer than the view (issue #48, dshep82, 2026-12-25: "Clicking 'Jump' seems to jump to the top of the
+ *  log"): Jump scrolls the whole log to the hit, and Back to the search finds the hit again. */
+async function jumpInALongLog(page: Page): Promise<void> {
+  await page.fill('[data-testid="chat-search"] input', 'zeppelin')
+  await settle(() => tableMessages(page), (m) => m.length === 1 && has(m, LONG_HIT), { timeoutMs: 20_000 })
+  for (const by of ['chat-jump-button', 'chat-jump']) {
+    await page.hover('[data-testid="chat-row"]')
+    await page.click(`[data-testid="${by}"]`)
+    await settle(() => tableMessages(page), (m) => m.length > 1, { timeoutMs: 10_000 })
+    const place = await settle(() => placeOf(page, LONG_HIT), (p) => p === 'in view', { timeoutMs: 5_000 })
+    const top = await page.evaluate(() => document.querySelector('[data-testid="chat-scroll"]')?.scrollTop ?? -1)
+    check(`in a long log, ${by} scrolls to the message`, place === 'in view' && top > 0, `${String(place)}, scrollTop ${String(top)}`)
+    await shot(page, `chat-jump-3-long-${by}`)
+    await page.click('[data-testid="chat-jump-back"]')
+    const back = await settle(() => tableMessages(page), (m) => m.length === 1, { timeoutMs: 10_000 })
+    check('…and Back to the search shows the hit again', (back ?? []).length === 1 && has(back ?? [], LONG_HIT), JSON.stringify(back))
+  }
+}
+
 async function main(): Promise<void> {
   buildIfStale()
   const launched = await launchOnFixture('e2e-copy.log')
@@ -389,6 +424,8 @@ async function main(): Promise<void> {
     await quickFilters(page)
     await thePanel(page)
     await sortByTime(page)
+    launched.log.appendAt(t(4), ...Array.from({ length: LONG_LOG }, (_, i) => `Gudor tells the group, '${i === 200 ? LONG_HIT : `camp report number ${String(i)}`}'`))
+    await jumpInALongLog(page)
     if (shotsAsked()) await page.screenshot({ path: 'test-results/chat-tab.png' }) // for a person; a failure dump below has its own
     if (failures.length) await dumpArtifacts(page, 'chat-tab-FAIL')
   } finally {
