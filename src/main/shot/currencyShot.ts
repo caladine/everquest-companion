@@ -9,9 +9,11 @@
 // right of its `EverQuest`. A row the font did not read exactly is left out (its older read stands); only when the
 // font finds no scale at all (another skin or UI scale) does OCR's number stand, marked `exact: false`.
 //
+// A currency the player has none of has no row; where the list skips its name, it is a row of 0 here (`skippedCurrencies`).
+//
 // ELECTRON-FREE: the caller hands in the pixels and the font reader.
 
-import { matchCurrencyName, type CurrencyShotReply, type CurrencyShotRow } from '../../shared/currencyWindow'
+import { matchCurrencyName, skippedCurrencies, type CurrencyShotReply, type CurrencyShotRow } from '../../shared/currencyWindow'
 import { editDistance } from '../../shared/itemVocab'
 import { median } from '../../shared/median'
 import { EXACT_FIT } from './fontMerge'
@@ -99,5 +101,7 @@ export async function readCurrencyShot(img: Rgba, font: ((img: Rgba) => Promise<
     else if (!fontFits && r.ocrCount !== undefined) out.push({ name: r.name, count: r.ocrCount, exact: false })
     else missed.push(r.name)
   }
+  const skipped = skippedCurrencies(rows.map((r) => ({ name: r.name, y: r.ev.y + r.ev.h / 2 })))
+  out.push(...skipped.map((c): CurrencyShotRow => ({ name: c.shown, count: 0, exact: true, skipped: true })))
   return { rows: out, missed, ms: ms() }
 }

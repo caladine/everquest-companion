@@ -26,6 +26,8 @@ export interface MoteScreenReply {
   currencyRows?: number
   /** motes and fragments seen on it whose number could not be read, by item name; absent when there are none */
   currencyMissed?: string[]
+  /** some motes or fragments were outside the part of the list on screen, so their counts were not touched */
+  currencyUnseen?: true
   /** the Currencies window is open and none of its rows could be read */
   currencyUnread?: true
   /** why nothing could be read at all */
@@ -70,6 +72,9 @@ export function moteScreenLine(i: MoteScreenItem): string {
   return `+${String(i.tier)}, ${i.fraction === undefined ? 'progress not read, you type it' : `${i.fraction.toLocaleString('en-US')} / ${size.toLocaleString('en-US')}`}`
 }
 
+/** How to have the rest read: the window's own box lists the ones you have none of. */
+const SHOW_ALL = 'For the rest, tick "Show currencies that you don\'t have" there, scroll to them and read again.'
+
 /** What the Currencies window gave: the counts, and the ones the player must look at. True in the app and on the overlay,
  *  which has no boxes for them. */
 function countsSay(r: MoteScreenReply): string {
@@ -80,6 +85,7 @@ function countsSay(r: MoteScreenReply): string {
     const names = missed.length > 3 ? `${String(missed.length)} of your motes and fragments` : missed.join(', ')
     return `${r.currencyRows > 0 ? 'Your other counts are filled in. ' : ''}Could not read the number of: ${names}. Type it in the app's Mote calculator.`
   }
+  if (r.currencyRows > 0 && r.currencyUnseen === true) return `Counts filled in for the part of your Currencies list on screen. ${SHOW_ALL}`
   return r.currencyRows > 0 ? 'Your counts are filled in from your Currencies window.' : 'No mote or fragment shows in your Currencies window: scroll to them and read again.'
 }
 

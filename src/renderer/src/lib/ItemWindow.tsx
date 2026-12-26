@@ -256,7 +256,7 @@ function NarrowedClassLines({ classes, mark, compact }: { classes: readonly stri
 function IdentityLines({ block, compact, narrowed }: { block?: ItemStatBlock; compact?: boolean; narrowed?: NarrowedClassesMark }): JSX.Element | null {
   if (!block) return null
   // A skill mod is drawn on its own line under the saves (`SkillModLines`), as the game does.
-  const { flags } = splitSkillModFlags(block.flags)
+  const flags = splitSkillModFlags(block.flags).flags.filter((f) => upgradeRow(f) === null)
   return (
     <>
       {flags.length > 0 && <Line compact={compact}>{flags.join(', ')}</Line>}
@@ -268,9 +268,21 @@ function IdentityLines({ block, compact, narrowed }: { block?: ItemStatBlock; co
   )
 }
 
-/** Left column = the physical description. */
+/** A mote's, a fragment's or a void fragment's own numbers. The page keeps them among the flags; the game's window lines them
+ *  up above Size (owner, 2026-12-26: "Yes line things up"). */
+const UPGRADE_ROW = /^((?:Item |Spell |Max )?Upgrade|(?:Item )?Max Tier):\s*(.+)$/
+
+function upgradeRow(flag: string): [string, string] | null {
+  const m = UPGRADE_ROW.exec(flag)
+  return m === null ? null : [m[1], m[2]]
+}
+
+/** Left column = the physical description, under an upgrader's own numbers. */
 function physicalRows(block?: ItemStatBlock): [string, string][] {
-  const left: [string, string][] = []
+  const left: [string, string][] = (block?.flags ?? []).flatMap((f) => {
+    const row = upgradeRow(f)
+    return row === null ? [] : [row]
+  })
   if (block?.size) left.push(['Size', block.size])
   if (block?.weight) left.push(['Weight', block.weight])
   if (block?.skill) left.push(['Skill', block.skill])
