@@ -2431,7 +2431,8 @@ Traps
   named mob fighting your pet prints the same line; a mate's DoT tick with no live twin is on your
   pet (cast before the charm) and books nothing; a mate a charm line has named stays refused.
 - A summoned pet killed by a mob it never hit is dead (`world.rs death_by_foreign_killer`,
-  2026-12-26). The keep-the-pet bias there is for a charmed pet only.
+  2026-12-26), when its name is one a summoned pet can have. `PetKind::Summoned` alone does not prove that:
+  a charmed mob whose charm was not seen is bound by its Master tell as Summoned, and keeps the charmed bias.
 - Two live pets with one name (owner, 2026-12-22, Q23 "sure"; bug test row 14 of
   `plans/2026-12-22-competitor-features.md`; requirements/pet-rules.md). Before it, a group mate's
   live pet with your live pet's name was taken for yours (every swing on your pet row) and its death

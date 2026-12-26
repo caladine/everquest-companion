@@ -92,6 +92,22 @@ fn a_charmed_mates_hit_on_the_pet_stays_dropped() {
     assert_eq!(total_of(&snap, "Malkil"), None, "{snap}");
 }
 
+/// A pet whose charm was never seen is bound by its Master tell alone. A twin killed by a mate is not
+/// that pet, and the pet's damage goes on counting.
+#[test]
+fn a_twins_death_keeps_a_pet_bound_by_its_tell_alone() {
+    let snap = snapshot(&[
+        "[Mon Nov 23 22:00:11 2026] a fire giant warrior has been slain by a fire giant warrior!",
+        "[Mon Nov 23 22:20:00 2026] a rock golem told you, 'Attacking a spite golem Master.'",
+        "[Mon Nov 23 22:20:01 2026] A rock golem hits a spite golem for 10 points of damage.",
+        "[Mon Nov 23 22:20:02 2026] A rock golem has been slain by Malkil!",
+        "[Mon Nov 23 22:20:03 2026] A rock golem hits a spite golem for 20 points of damage.",
+    ]);
+    let own = snap["ownPets"].to_string();
+    assert!(own.contains("rock golem"), "{own}");
+    assert_eq!(total_of(&snap, "a rock golem"), Some(30), "{snap}");
+}
+
 /// Outside the group: a player a heal on you proved gets the row, and an unproven one-word name does
 /// not, because a named mob fighting your pet prints the same line.
 #[test]
