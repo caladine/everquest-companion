@@ -41,6 +41,19 @@ struct Held {
     searched: bool,
 }
 
+impl Held {
+    /// Note the size this poll saw: `true` when it is what the last one saw.
+    fn still_at(&mut self, now: Instant, size: u64) -> bool {
+        let still = self.size == size;
+        if !still {
+            self.size = size;
+            self.since = now;
+            self.searched = false;
+        }
+        still
+    }
+}
+
 /// One poll's look at a shrunken file, `size` bytes long now: `true` once `core` is placed in it and
 /// the shrink is over, `false` while where to go on is not known. An error leaves `core` as it was,
 /// and the next poll looks again.
@@ -60,12 +73,7 @@ pub(crate) fn place(
         since: now,
         searched: false,
     });
-    let still = held.size == size;
-    if !still {
-        held.size = size;
-        held.since = now;
-        held.searched = false;
-    }
+    let still = held.still_at(now, size);
     let settled = now.duration_since(held.since) >= SHRINK_SETTLE;
     let overdue = now.duration_since(held.waiting) >= SHRINK_LIMIT;
     // The search reads the whole file, so not at every poll while it grows: when the shrink is seen,
