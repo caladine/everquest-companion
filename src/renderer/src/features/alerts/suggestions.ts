@@ -354,6 +354,8 @@ export interface Suggestion {
  * argument wins; when nothing is stored, they are the same thing and nothing has changed.
  */
 export const DEFAULT_PACK_ID = 'alan-rickman'
+/** That pack's default line: main's `DEFAULT_ALERT_SOUNDS.buffWearsOff`, the seeds' fallback. */
+export const DEFAULT_SOUND_ID = 'input-required-input-required-01'
 /** Default cooldown for a suggested alert (ms). */
 const DEFAULT_COOLDOWN_MS = 3000
 

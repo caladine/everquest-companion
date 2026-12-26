@@ -331,11 +331,13 @@ export const APP_SIGNAL_SAMPLE_CAPTURES: Record<AppSignal, Record<string, string
 
 /**
  * The sample values a Test of this trigger fills its tokens with, or undefined when it has none.
- * Only a plain app-signal trigger: that is the only shape `fireAppSignal` ever fires with tokens.
+ * An app-signal trigger, or an `any` holding one (its first): the shapes `fireAppSignal` fires.
  */
 export function sampleCapturesFor(trigger: AlertTrigger): Record<string, string> | undefined {
-  if (trigger.type !== 'app') return undefined
-  const sample = signalEntry(APP_SIGNAL_SAMPLE_CAPTURES, trigger.signal)
+  if (trigger.type === 'all') return undefined
+  const app = (trigger.type === 'any' ? trigger.conditions : [trigger]).find((c) => c.type === 'app')
+  if (app === undefined) return undefined
+  const sample = signalEntry(APP_SIGNAL_SAMPLE_CAPTURES, app.signal)
   return sample !== undefined && Object.keys(sample).length > 0 ? sample : undefined
 }
 

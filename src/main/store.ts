@@ -18,6 +18,7 @@ import type {
   VoicePrefs
 } from '../shared/types'
 import { clampBgAlpha, clampTextScale } from '../shared/types'
+import { upsertAlert } from '../shared/alertList'
 import type { InventorySource } from '../shared/outputs/baseline'
 import type { StorageSnapshots } from '../shared/outputs/storageSnapshots'
 // The turn-in ledger's write rule (JOS-131). Shared with the renderer so "what a stored turn-in
@@ -781,11 +782,9 @@ export function saveAlerts(list: AlertDef[]): AlertDef[] {
   return list
 }
 
-/** Upsert an alert by id (insert if new, replace in place otherwise). Returns the list. */
-export function saveAlert(def: AlertDef): AlertDef[] {
-  const list = getAlerts()
-  const idx = list.findIndex((a) => a.id === def.id)
-  const next = idx >= 0 ? list.map((a) => (a.id === def.id ? def : a)) : [...list, def]
+/** Upsert an alert by id (`upsertAlert`; `at` places a new one). Returns the list. */
+export function saveAlert(def: AlertDef, at?: number): AlertDef[] {
+  const next = upsertAlert(getAlerts(), def, at)
   store.set('alerts', next)
   return next
 }

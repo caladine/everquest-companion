@@ -56,9 +56,9 @@ function sanitizeEarlyWarn(def: AlertDef): AlertDef {
 
 export function registerAlertsIpc(): void {
   ipcMain.handle(IPC.listAlerts, () => getAlerts())
-  ipcMain.handle(IPC.saveAlert, (_e, def: AlertDef) => {
+  ipcMain.handle(IPC.saveAlert, (_e, def: AlertDef, at?: number) => {
     // The cooldown too: the engine holds whole milliseconds (shared/alertCooldown.ts).
-    const list = saveAlert(sanitizeCooldownMs(sanitizeEarlyWarn(sanitizeCooldownScope(def))))
+    const list = saveAlert(sanitizeCooldownMs(sanitizeEarlyWarn(sanitizeCooldownScope(def))), at)
     pushAppKnowledge('alerts.define') // …and the engine's, when there is one
     return list
   })

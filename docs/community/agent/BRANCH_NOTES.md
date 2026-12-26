@@ -6855,6 +6855,8 @@ Branch `timers-tiers-1215`. Owner: "don't restrict by difficulty, show all +0 th
 - Trap, cooldown: `fireAppSignal` defaults to a 2 s per-alert cooldown. The seed sets `cooldownMs:
   0` so two mobs due together are both heard; dedupe is the watcher's fired set keyed
   `row.id@baseTs` (a re-based clock is a new key, a moved estimate is not).
+- Trap, who listens: ask `shared/alertSignal.ts listensFor`, never `trigger.type === 'app'`. A signal inside an `any`
+  alert fires; inside `all` it never can, and the editor refuses to save that.
 - Trap, tokens: a capture is cut at 48 characters (`MAX_CAPTURE_CHARS`) and an empty or missing
   token is spoken literally. So the sentence is `{mob} {when}`, never one whole-sentence token, and
   every `respawnSoon` token always carries text. Tokens: mob, seconds, place, zone, when.

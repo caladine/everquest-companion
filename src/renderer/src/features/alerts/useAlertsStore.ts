@@ -63,7 +63,8 @@ export interface AlertsStore {
   reload: () => Promise<void>
   /** Re-list packs after a registry install/uninstall. */
   refreshPacks: () => Promise<void>
-  persistAlerts: (def: AlertDef) => Promise<void>
+  /** `at` is where a def that is not in the list goes (undoing a delete); absent, the end. */
+  persistAlerts: (def: AlertDef, at?: number) => Promise<void>
   removeAlert: (id: string) => Promise<void>
   resetAlerts: () => Promise<void>
   persistPrefs: (next: AlertPrefs) => Promise<void>
@@ -158,8 +159,8 @@ export function useAlertsStore(): AlertsStore {
     invalidateSoundCaches()
   }, [])
 
-  const persistAlerts = useCallback(async (def: AlertDef) => {
-    const list = await window.eq.saveAlert(def)
+  const persistAlerts = useCallback(async (def: AlertDef, at?: number) => {
+    const list = await window.eq.saveAlert(def, at)
     setAlerts(list)
     await refreshAlertStore()
   }, [])

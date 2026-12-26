@@ -25,10 +25,21 @@
 // node:test loads (AGENTS.md toolchain gotchas, the mobSearch.ts precedent). Type-only imports
 // keep the alias, which is erased before Node ever sees the file.
 
-import type { AlertAudioChoice, AlertDef, AlertSpeech, SoundPack, SpeechMode } from '@shared/types'
+import type { AlertAudioChoice, AlertDef, AlertSoundRef, AlertSpeech, SoundPack, SpeechMode } from '@shared/types'
 import type { SoundFallback } from '@shared/soundPacks'
 import { MAX_SPEECH_CHARS, resolveAlertAudio } from '../../../../shared/speechText'
 import { resolveSoundRef } from '../../../../shared/soundPacks'
+import { DEFAULT_PACK_ID, DEFAULT_SOUND_ID } from './suggestions'
+
+/**
+ * The sound the editor stores, or null when the form cannot be saved yet. A spoken alert never plays
+ * its sound, so with no pack to pick from it stores the shipped pack's default line: the alert can
+ * be made, and its `soundId` is not empty (shareSchema drops an alert whose is).
+ */
+export function savedSound(audio: AlertAudioChoice, packId: string, soundId: string): AlertSoundRef | null {
+  if (packId && soundId) return { packId, soundId }
+  return audio === 'speech' ? { packId: DEFAULT_PACK_ID, soundId: DEFAULT_SOUND_ID } : null
+}
 
 /**
  * The audio state ONE row edits, flattened out of the def.

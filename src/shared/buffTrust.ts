@@ -107,14 +107,20 @@ export type BuffDurationOverride = { mode: 'log' } | { mode: 'fixed'; ms: number
 export const MIN_FIXED_DURATION_MS = 1_000
 export const MAX_FIXED_DURATION_MS = 3 * 60 * 60_000
 
+const CLOCK_RE = /^\d+:\d{2}(:\d{2})?$/
+const UNIT_TERMS_RE = /^(?:\d+(?:\.\d+)?\s*(?:hours?|hrs?|minutes?|mins?|seconds?|secs?|ticks?|h|m|s)(?![a-z])[\s,]*)+$/i
+
 /**
  * A duration the player typed, in ms, or null when it is not one within the bounds above. A bare
- * number is seconds (`7.5`); anything else is read by the spell data's own parser (`1m 30s`, `1:30`).
+ * number is seconds (`7.5`); anything else is read by the spell data's own parser (`1m 30s`, `1:30`),
+ * once the whole of it is a clock or numbers with units: that parser skips what it cannot read, so
+ * `1m 30` would save one minute.
  */
 export function parseTypedDuration(text: string): number | null {
   const t = text.trim()
-  if (t === '') return null
-  const ms = /^\d+(\.\d+)?$/.test(t) ? Math.round(parseFloat(t) * 1000) : parseDurationMs(t)
+  const bare = /^\d+(\.\d+)?$/.test(t)
+  if (!bare && !CLOCK_RE.test(t) && !UNIT_TERMS_RE.test(t)) return null
+  const ms = bare ? Math.round(parseFloat(t) * 1000) : parseDurationMs(t.replace(/([a-z])(\d)/gi, '$1 $2'))
   if (ms == null || ms < MIN_FIXED_DURATION_MS || ms > MAX_FIXED_DURATION_MS) return null
   return ms
 }

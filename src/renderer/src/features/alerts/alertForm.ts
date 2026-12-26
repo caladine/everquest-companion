@@ -28,6 +28,7 @@ import {
   blankCondition,
   type CombineMode,
   type ConditionDraft,
+  conditionAllAppErr,
   conditionFieldKeyErr,
   conditionFieldValErr,
   conditionRawErr,
@@ -38,6 +39,7 @@ import { fallbackPack, firstSoundId } from './SoundPicker'
 import { type SpeechForm, speechFieldsFor, useSpeechForm } from './SpeechBlock'
 import { type BannerForm, bannerFieldsFor, useBannerForm } from './BannerBlock'
 import { DEFAULT_PACK_ID } from './suggestions'
+import { savedSound } from './audioChoice'
 
 export const DEFAULT_COOLDOWN_MS = 2000
 
@@ -254,14 +256,16 @@ export function formCanSave(f: AlertForm): boolean {
   // are not going to quietly lose this" the dialog has.
   const conditionsValid = f.conditions.every(
     (c) =>
-      conditionRawErr(c) == null && conditionFieldValErr(c) == null && conditionFieldKeyErr(c) == null
+      conditionRawErr(c) == null &&
+      conditionFieldValErr(c) == null &&
+      conditionFieldKeyErr(c) == null &&
+      conditionAllAppErr(f.mode, c) == null
   )
   return (
     f.name.trim().length > 0 &&
     f.conditions.length > 0 &&
     conditionsValid &&
-    f.packId.length > 0 &&
-    f.soundId.length > 0
+    savedSound(f.speech.audio, f.packId, f.soundId) !== null
   )
 }
 
@@ -275,7 +279,7 @@ export function defFromForm(f: AlertForm, initial: AlertDef | null): AlertDef {
     name: f.name.trim(),
     enabled: initial?.enabled ?? true,
     trigger,
-    sound: { packId: f.packId, soundId: f.soundId },
+    sound: savedSound(f.speech.audio, f.packId, f.soundId) ?? { packId: f.packId, soundId: f.soundId },
     volume: f.volume,
     cooldownMs: f.cooldownMs,
     // Omitted at its default, like the speech fields below: a def that never asked for per-mob

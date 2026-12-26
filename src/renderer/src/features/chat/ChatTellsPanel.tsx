@@ -11,7 +11,7 @@
 // (shared/chatGroups.ts). The noise filter never touches these channels, and the panel ignores the table's
 // search and "Who" filter on purpose: it is the conversation, the table is the search.
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type JSX, type RefObject } from 'react'
 import { Box, IconButton, Stack, Typography } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import { chatKey, chatKeyLabel, panelRows, type ChatRow } from '@shared/chat'
@@ -21,7 +21,7 @@ import { SearchField } from '../../lib/SearchField'
 import { normalizeQuery } from '../../lib/search'
 import { Tooltip } from '../../lib/Tooltip'
 import { formatDateTime, formatShortStamp, formatTime, localDayKey } from '../../lib/formatDate'
-import { bubbleSpot, gapLabel, groupChat, minutesMs, type BubbleSpot, type ChatGroup } from '@shared/chatGroups'
+import { bubbleSpot, gapLabel, groupChat, minutesMs, nearEnd, type BubbleSpot, type ChatGroup } from '@shared/chatGroups'
 import type { ChatPanelPrefs } from './chatPrefs'
 import { ChatText } from './ChatTable'
 import { useChannelColor } from './useChatColors'
@@ -144,6 +144,32 @@ function Group({ group, clean, open, onToggle }: { group: ChatGroup; clean: bool
   )
 }
 
+/**
+ * A new message (`last`) scrolls the conversation to it, as a chat window does, unless the reader has scrolled up to
+ * older ones. Opening the panel, a new search and a change of channels (`view`) start at the newest again.
+ */
+function useFollowNewest(last: number | undefined, view: string): { paper: RefObject<HTMLDivElement | null>; end: RefObject<HTMLDivElement | null> } {
+  const paper = useRef<HTMLDivElement>(null)
+  const end = useRef<HTMLDivElement>(null)
+  const atEnd = useRef(true)
+  useEffect(() => {
+    const box = paper.current
+    if (box === null) return
+    const track = (): void => {
+      atEnd.current = nearEnd(box)
+    }
+    box.addEventListener('scroll', track, { passive: true })
+    return () => box.removeEventListener('scroll', track)
+  }, [])
+  useEffect(() => {
+    atEnd.current = true
+  }, [view])
+  useEffect(() => {
+    if (atEnd.current) end.current?.scrollIntoView({ block: 'end' })
+  }, [last, view])
+  return { paper, end }
+}
+
 export function ChatTellsPanel({
   rows,
   keys,
@@ -185,19 +211,14 @@ export function ChatTellsPanel({
     },
     [onLocate]
   )
-  const end = useRef<HTMLDivElement>(null)
-  const last = shown.at(-1)?.i
-  // A new message scrolls the conversation to it, as a chat window does.
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' })
-  }, [last])
+  const { paper, end } = useFollowNewest(shown.at(-1)?.i, `${q}\n${prefs.keys.join()}`)
   const toggle = (key: string): void =>
     onPrefs({
       ...prefs,
       keys: prefs.keys.includes(key) ? prefs.keys.filter((k) => k !== key) : [...prefs.keys, key]
     })
   return (
-    <DockPanel layout={prefs.layout} onLayout={(layout) => onPrefs({ ...prefs, layout })} ariaLabel="Chat panel" testId="chat-panel">
+    <DockPanel layout={prefs.layout} onLayout={(layout) => onPrefs({ ...prefs, layout })} ariaLabel="Chat panel" testId="chat-panel" paperRef={paper}>
       {/* the header, the channel chips and the search stay at the top while the messages scroll (owner, 2026-12-06:
           "these items need to always be at the top"). The panel's Paper scrolls and pads 14 px, so the strip sits at
           -14 px and fills that padding itself, and inherits the Paper's background so nothing shows through. */}

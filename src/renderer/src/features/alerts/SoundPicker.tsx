@@ -10,11 +10,13 @@
 // mechanism moved WITH the row, to AudioPicker.
 
 import type { JSX } from 'react'
-import { MenuItem, Select, Stack } from '@mui/material'
+import { MenuItem, Select, Stack, Typography } from '@mui/material'
 import type { SoundPack } from '@shared/types'
-import { USER_SOUNDS_PACK_ID } from '@shared/userSounds'
-import { preferredPack } from '@shared/soundPacks'
+// Value imports stay RELATIVE: node:test draws this file (AGENTS.md toolchain gotchas).
+import { USER_SOUNDS_PACK_ID } from '../../../../shared/userSounds'
+import { preferredPack } from '../../../../shared/soundPacks'
 import { DEFAULT_PACK_ID } from './suggestions'
+import { type AudioChoice, soundNotice } from './audioChoice'
 
 /**
  * How a pack reads in a picker's first dropdown. A pack the user dropped into
@@ -51,48 +53,62 @@ export default function SoundPicker({
   packs,
   packId,
   soundId,
+  audio,
   defaultPackId,
   onChange
 }: {
   packs: SoundPack[]
   packId: string
   soundId: string
+  /** The form's channel: a spoken alert plays no pack sound, so it gets no notice. */
+  audio: AudioChoice['audio']
   /** The user's default pack (JOS-273) — what an unresolvable pack falls back to. */
   defaultPackId?: string
   onChange: (packId: string, soundId: string) => void
 }): JSX.Element {
   const pack = packs.find((p) => p.id === packId) ?? fallbackPack(packs, defaultPackId)
   const soundIds = pack ? Object.keys(pack.sounds) : []
+  // The row's own words (AudioPicker) for a sound that is not the one this alert names.
+  const notice = soundNotice({ audio, packId, soundId, mode: 'alertName', phrase: '' }, packs, {
+    defaultPackId: defaultPackId ?? DEFAULT_PACK_ID
+  })
   return (
-    <Stack direction="row" spacing={1}>
-      <Select
-        size="small"
-        value={pack?.id ?? ''}
-        onChange={(e) => {
-          const np = packs.find((p) => p.id === e.target.value)
-          const firstSound = np ? Object.keys(np.sounds)[0] : ''
-          onChange(e.target.value, firstSound)
-        }}
-        sx={{ minWidth: 130 }}
-      >
-        {packs.map((p) => (
-          <MenuItem key={p.id} value={p.id}>
-            {packLabel(p)}
-          </MenuItem>
-        ))}
-      </Select>
-      <Select
-        size="small"
-        value={pack?.sounds[soundId] ? soundId : soundIds[0] ?? ''}
-        onChange={(e) => onChange(pack?.id ?? packId, e.target.value)}
-        sx={{ minWidth: 170 }}
-      >
-        {soundIds.map((sid) => (
-          <MenuItem key={sid} value={sid}>
-            {pack?.sounds[sid]?.label ?? sid}
-          </MenuItem>
-        ))}
-      </Select>
-    </Stack>
+    <>
+      <Stack direction="row" spacing={1}>
+        <Select
+          size="small"
+          value={pack?.id ?? ''}
+          onChange={(e) => {
+            const np = packs.find((p) => p.id === e.target.value)
+            const firstSound = np ? Object.keys(np.sounds)[0] : ''
+            onChange(e.target.value, firstSound)
+          }}
+          sx={{ minWidth: 130 }}
+        >
+          {packs.map((p) => (
+            <MenuItem key={p.id} value={p.id}>
+              {packLabel(p)}
+            </MenuItem>
+          ))}
+        </Select>
+        <Select
+          size="small"
+          value={pack?.sounds[soundId] ? soundId : soundIds[0] ?? ''}
+          onChange={(e) => onChange(pack?.id ?? packId, e.target.value)}
+          sx={{ minWidth: 170 }}
+        >
+          {soundIds.map((sid) => (
+            <MenuItem key={sid} value={sid}>
+              {pack?.sounds[sid]?.label ?? sid}
+            </MenuItem>
+          ))}
+        </Select>
+      </Stack>
+      {notice && (
+        <Typography variant="caption" data-testid="alert-dialog-sound-notice" sx={{ color: 'warning.main', display: 'block', mt: 0.5 }}>
+          {notice}
+        </Typography>
+      )}
+    </>
   )
 }
