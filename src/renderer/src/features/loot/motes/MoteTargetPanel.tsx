@@ -102,7 +102,7 @@ function Voids({ s }: { s: MoteCalcState }): JSX.Element {
     <Stack spacing={0.75}>
       <Typography variant="subtitle2">Void motes to spend</Typography>
       <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }}>
-        Each does a whole step. They go on the dearest steps, the last ones.
+        Each does a whole step. They go on the last steps, which cost the most.
       </Typography>
       <VoidPick by="touched" value={s.voids} room={voidRoom(s)} onPick={(voids) => patch({ voids })} />
       <VoidPick by="beyond" value={s.beyonds} room={beyondRoom(s)} onPick={(beyonds) => patch({ beyonds })} />

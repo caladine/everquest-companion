@@ -34,6 +34,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'features/maps/MapZoneLevelTable.tsx': 'Where to level: the order IS the ranking (fit at your level x ZEM, owner 2026-12-09), drawn like the wiki page; re-sorting by a column would hide the answer',
   'features/loot/motes/MoteStepTable.tsx': 'the mote calculator\'s steps: each row starts where the one above ends, its leftover points included (owner, 2026-12-16)',
   'features/bazaar/AuctionDetail.tsx': 'one item\'s five prices, yours, trade chat\'s and the merchant\'s, each now, over the week and predicted: a grid, not a list',
+  'features/loot/motes/MoteHoldings.tsx': 'the boxes for the ten mote grades, low to high, the order the game and the steps go in',
   'features/loot/motes/MoteConvert.tsx': 'the ten mote grades low to high, each made from the one above it, and a two-row before and after'
 }
 
