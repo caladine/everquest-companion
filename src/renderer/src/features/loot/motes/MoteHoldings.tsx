@@ -106,7 +106,7 @@ function HeldTable({ s, feed, cols }: { s: MoteCalcState; feed: MoteFeed; cols: 
   const rows = MOTE_GRADES.map((name, g) => ({ name, g })).filter(({ g }) => open || idle === 0 || upTo(g) > s.cur)
   return (
     <Box>
-      <Table size="small" sx={{ '& td, & th': { p: 0, pr: 0.5, py: 0.25, border: 0 }, '& td:last-child': { pr: 0 }, '& th': { color: 'text.secondary', whiteSpace: 'nowrap' } }}>
+      <Table size="small" sx={{ '& td, & th': { p: 0, pr: 0.5, py: 0.25, border: 0 }, '& td:first-of-type': { pr: 1.5 }, '& td:last-child': { pr: 0 }, '& th': { color: 'text.secondary', whiteSpace: 'nowrap' } }}>
         {rows.length > 0 && (
           <TableHead>
             <TableRow>

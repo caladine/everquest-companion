@@ -88,7 +88,7 @@ function UpgradePane({ table }: { table: MoteTable }): JSX.Element {
   const { mix } = useMoteCalc()
   return (
     <Box sx={{ containerType: 'inline-size' }}>
-      <Box sx={{ display: 'grid', gap: 1.5, alignItems: 'start', gridTemplateColumns: 'minmax(0, 1fr)', '@container (min-width: 780px)': { gridTemplateColumns: '348px minmax(0, 1fr)' } }}>
+      <Box sx={{ display: 'grid', gap: 1.5, alignItems: 'start', gridTemplateColumns: 'minmax(0, 1fr)', '@container (min-width: 780px)': { gridTemplateColumns: '358px minmax(0, 1fr)' } }}>
         <MoteTargetPanel />
         {mix ? <MoteMixTable table={table} /> : <MoteStepTable table={table} />}
       </Box>
