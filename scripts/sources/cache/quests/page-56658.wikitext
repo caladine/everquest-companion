@@ -431,13 +431,13 @@ These steps tell the start of the story. '''You don't need them for the sword.''
 
 ''Your faction standing with True Spirit got better.''
 
-''Receive [[Lhranc's Coin]].''
+''Receive [[Lhranc's Token]].''
 
 : Lhranc says 'Young one, you cannot fathom how long it has been since I breathed air and felt flesh on my bones. I told you I would show you a weapon that would make you the most powerful of your kind. I said nothing of giving it to you. Feast your eyes on Innoruuk's Curse mortal, thank you for your service.'
 
 : Marl Kastane says 'Alas, I cannot be the one to carry the sword back to my people as proof in fear they will kill me to possess it for their own. I think a simple trade is in order, perhaps you have a symbol or token of Lhranc's that I could take back to the others to ease their worries?'
 
-''Hand [[Lhranc's Coin]] to [[Marl Kastane]].''
+''Hand [[Lhranc's Token]] to [[Marl Kastane]].''
 
 : Marl Kastane says 'Very good, I will go deliver this right away.'
 

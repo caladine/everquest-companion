@@ -1,4 +1,4 @@
-{"scrapedAt":"2026-12-25T22:59:11.053Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1270,"pages":[
+{"scrapedAt":"2026-12-26T22:02:01.192Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1269,"pages":[
 {"title":"A froglok tuk warrior (Swamp of No Hope)","categories":[]},
 {"title":"A goblin aggressor","categories":["Lake of Ill Omen","EoZ"]},
 {"title":"A nisch mas mender","categories":[]},
@@ -260,7 +260,6 @@
 {"title":"Death Fist Orcs","categories":["Monster factions"]},
 {"title":"Debuff Guide","categories":["Technical","Guides"]},
 {"title":"Decayed Armor","categories":["Armor Sets"]},
-{"title":"Decaying Liver","categories":[]},
 {"title":"Deep Muses","categories":["Achievement Faction"]},
 {"title":"Deeppockets","categories":["Achievement Faction"]},
 {"title":"Deepwater Armor","categories":["Armor Sets"]},
@@ -840,7 +839,7 @@
 {"title":"Ranger","categories":[]},
 {"title":"Ranger Arrow Upgrade Chart","categories":[]},
 {"title":"Ranger Spells","categories":[]},
-{"title":"Rathe Mountains","categories":["Zones","Loc Mapped"]},
+{"title":"Rathe Mountains","categories":["Zones","Loc Mapped","EoZ"]},
 {"title":"Ratmen Velium Weapons","categories":["Armor Sets"]},
 {"title":"Ravenscale Armor Set","categories":["Armor Sets"]},
 {"title":"Raw Silk Armor Set","categories":["Armor Sets"]},

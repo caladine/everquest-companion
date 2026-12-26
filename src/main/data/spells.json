@@ -1,8 +1,8 @@
 {
-  "scrapedAt": "2026-12-25T22:59:07.849Z",
+  "scrapedAt": "2026-12-26T22:01:59.478Z",
   "schema": 3,
-  "count": 2136,
-  "withEffects": 2124,
+  "count": 2137,
+  "withEffects": 2125,
   "spells": [
     {
       "name": "Aanya's Animation",
@@ -3746,6 +3746,23 @@
       "mana": 172,
       "effects": [
         "Decrease Hitpoints by 56 (L41) to 68 (L53) per tick"
+      ]
+    },
+    {
+      "name": "Blood Scream",
+      "eraTag": "Kunark",
+      "durationText": "Instant",
+      "durationMs": null,
+      "castTimeMs": 0,
+      "targetType": "Single",
+      "spellType": "Detrimental",
+      "classes": "None",
+      "msgCastOnYou": "You stagger as the blood is burned away.",
+      "msgCastOnOther": "Someone screams as the blood is burned away.",
+      "illusion": false,
+      "mana": 100,
+      "effects": [
+        "Decrease Disease Counter by 1"
       ]
     },
     {

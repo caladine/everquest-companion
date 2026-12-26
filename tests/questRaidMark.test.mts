@@ -18,7 +18,7 @@ import { buildQuestOverlayPayload, parseQuestOverlay, questOverlayRows } from '.
 import { hydrateQuestPack, type QuestPackFiles } from '../src/shared/quests/questPackCodec'
 import { QUEST_RAID_MARK, questRaidLine, questRaidMobs, questRaidShort } from '../src/shared/quests/questRaidMark'
 import { QUEST_ERA_MARK, questStepEraLine, questStepOutOfEra } from '../src/shared/quests/questStepEra'
-import type { QuestNpcIndex } from '../src/shared/quests/types'
+import type { QuestNpcIndex, QuestStep } from '../src/shared/quests/types'
 import type { QuestEntry } from '../src/shared/types'
 
 const REAL: QuestPackFiles = { details: questDetailsJson as never, items: questItemsJson as never, npcs: questNpcsJson as never, quests: questsJson.quests }
@@ -88,13 +88,15 @@ test('only a fight is marked: never a hand-in or a talk to a raid target, never 
 })
 
 // A step of a part the page tags with its own era (owner yes, 2026-12-17): Monk Shackle Quests is bannered Kunark and its
-// Steel section `{{Velious Era Inline}}`. The pack puts the tag on the step (scripts/sources/questPartEra.ts), the graph on
+// Steel section was `{{Velious Era Inline}}` until the page's 2026-12-26 edit, so the test puts the tag on those steps itself. The pack puts the tag on the step (scripts/sources/questPartEra.ts), the graph on
 // the node, and the panel and the list say it beside the raid mark (QuestEraMark.tsx). Nothing is hidden.
-test("Monk Shackle Quests' Steel steps say they are out of era until Velious; the rest say nothing", () => {
+test('a part tagged Velious says it is out of era until Velious; the rest say nothing', () => {
   const page = 'Monk Shackle Quests'
   const q = must(CAT, page)
+  const tagged = (s: QuestStep): QuestStep => (/Steel/.test(s.part ?? '') ? { ...s, era: 'Velious' } : { ...s, era: undefined })
+  const details = { ...FULL.details, [page]: { ...FULL.details[page], steps: FULL.details[page].steps?.map(tagged) } }
   const evidence = buildQuestEvidence({ held: {}, turnIns: [], loot: [], standings: {}, itemKey: questCountKey })
-  const g = buildQuestGraph({ quests: [q], catalog: (p) => CAT.get(p), details: FULL.details, items: FULL.items, npcs: FULL.npcs, inPlan: new Set([page]), progress: { ticks: {}, plan: [page], pins: [] }, evidence, options: { countKey: questCountKey } })
+  const g = buildQuestGraph({ quests: [q], catalog: (p) => CAT.get(p), details, items: FULL.items, npcs: FULL.npcs, inPlan: new Set([page]), progress: { ticks: {}, plan: [page], pins: [] }, evidence, options: { countKey: questCountKey } })
   const nodes = [...g.byKey.values()]
   const steel = nodes.filter((n) => n.era === 'Velious')
   assert.ok(steel.length > 0, 'a Steel step node')

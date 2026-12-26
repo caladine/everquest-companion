@@ -366,7 +366,7 @@ You say, 'what outlander'.
 
 : Klok Ephmir turns pale at the mention of the Outlander. The Outlander!! That is what the lizards in the Tink N' Babble have dubbed him!! He is tall and strong. Get close enough and he will kill you on sight!! I think he could even defeat the likes of Bruiser Noz!! I spotted him near the edge of the swamps. He was headed toward the fields of Firiona.
 
-[[Kwinn the Outlander]] Spawns in [[Firiona Vie]]. He is a rare spawn and is usually killed by Frogloks soon after he spawns.
+[[Kwinn the Outlander]] Spawns in [[Tomar's Terrorfields]]. He is a rare spawn and is usually killed by Frogloks soon after he spawns.
 
 Kill him and he drops [[An Outlander's Head]]. Return his head and shackles of rock and stone to Master Niska to receive the {{:Shackle of Copper}}.
 
@@ -427,17 +427,17 @@ You receive an [[Empty Tin Box (Bronze Shackle)|Empty Tin Box]] (identifies as "
 {{CheckboxList}}
 * Foraged pebbles
 :* [[Radiant Meteorite]] (foraged in [[Burning Woods]])
-:* [[Gold Nugget]] (foraged in [[Frontier Mountains]]). {{Item Lore|Frontier Fool's Gold}} The proper nugget is stackable, cannot be sold to a vendor. The other nugget ("Genuine Gold Nugget") doesn't stack and can be sold.
+:* [[Gold Nugget]] (foraged in [[Frontier Mountains]]).
 :* [[Rile's Sand Coin]] (foraged in [[Timorous Deep]])
 :* [[Plains Pebble]] (foraged in the Karana plains)
 * Looted pebbles
 :* [[Petrified Redwood]] dropped by succulents in [[The Overthere]] -or- foraged in [[Warsliks Woods]] 
-:* [[A Scarlet Stone]] dropped by [[a drolvarg scavenger]] in [[Firiona Vie]]. {{Item Lore|Sulfur Stone}}
+:* [[A Scarlet Stone]] dropped by [[a drolvarg scavenger]] in [[Tomar's Terrorfields]].
 :* [[Jade Magma]] dropped by [[a burynai miner]] in [[Frontier Mountains]]
 :* [[Heart of Ice]] dropped by an [[Icebone Skeleton]] in [[Swamp of No Hope]] or [[Lake of Ill Omen]]
 :* [[Unholy Coldstone]] dropped by [[a goblin priest]] in [[Permafrost]]
 * Quested pebbles
-:* [[Tektite (Item)|Tektite]] Fragment: [[Tektite]] is a gargoyle guard inside the [[The Overthere]] Outpost. He wants new "eyes". What he wants are 2 [[Carnelian]]s. These can be bought from a gem vendor (like [[Tin Merchant IV]]). If KOS, get an invis and sneak through the main tunnel.
+:* [[Tektite (Item)|Tektite Fragment]]: NPC [[Tektite]] is a gargoyle guard inside [[Cabilis]] (-184, 321). He wants new "eyes". What he wants are 2 [[Carnelian]]s. These can be bought from a gem vendor. 
 {{End}}
 
 Combine all pebbles to craft [[Pebble Filled Box]] (identifies as "property of Rinmark"). Hand this in.
@@ -455,18 +455,16 @@ Combine all pebbles to craft [[Pebble Filled Box]] (identifies as "property of R
 You receive the {{:Shackle of Bronze}}.
 
 == Shackle Quest No. 6 (Steel)==
-{{Velious Era Inline}}
 
 ===Checklist===
 {{CheckboxList}}
 * Obtain a Shackle of Copper
 * Obtain a Shackle of Bronze
 * Talk to [[an Iksar master]] "Rinmark" (to receive [[Part of a Large Key]])
-* Obtain a [[Nickel Key]] from [[a coerced penkeeper]] in Dalnir
-* Obtain a [[Copper Key]] from [[a goblin interrogator]] in [[Droga Jail area]]
-* Combine a Nickel and Copper key inside Large Key Part (to craft [[Coppernickel Key]])
-* OPTIONAL Obtain [[A Bronze Key]] from [[a goblin penkeeper]] to gain access to slave cell, Note if you walk into the cell doors near the hinge side of the door you can clip through even as an iksar 5/28/2020
-* Turn in Coppernickle Key, Copper Shackle, and Bronze Shackle to [[an iksar slave]] "Veltar" (to receive [[Shackle of Steel]])
+* Obtain a [[A Nickel Key]] from [[a coerced penkeeper]] in [[Crypt of Dalnir]]
+* Obtain a [[A Copper Key]] from [[a goblin interrogator]] or [[a goblin penkeeper]] in [[Temple of Droga]]
+* Combine [[A Nickel Key]] and [[A Copper Key]] inside [[Part of a Large Key]] (to craft [[Coppernickel Key]])
+* Turn in [[Coppernickel Key]], [[Shackle of Copper]], and [[Shackle of Bronze]] to [[an iksar slave]] "Veltar" in [[Temple of Droga]] (to receive [[Shackle of Steel]])
 {{End}}
 Receive {{:Shackle of Steel}}
 
@@ -485,7 +483,7 @@ You say, 'what legendary whistling fists?'
 : an Iksar master says,'The Whistling Fists are rumored to be magical instruments of destruction which can only be wielded by monks. The founder, Supreme Master Tynn, was the only lizard to ever gaze upon the weapon. He only spoke of it to his student Mathor. Marthor rarely spoke of it and when he did it was usually after a few flagons of Trog Brew. That is why many consider it to be babble.
 
 
-'''Then you need to find "Veltar". "Veltar" ([[an iksar slave]]) can be found in Frontier Mountains, in Goblin cave system -2196, 1664 '''. Veltar's placeholder is a KOS [[a crazed iksar slave]] (not on Cabilis faction). "an enslaved Iksar" is not the PH, and will reduce Cabilis faction.
+'''Then you need to find "Veltar". "Veltar" ([[an iksar slave]]) can be found in [[Temple of Droga]], in the Jail area '''. Veltar's placeholder is a KOS [[a crazed iksar slave]] (not on Cabilis faction). "an enslaved Iksar" is not the PH, and will reduce Cabilis faction.
 
 You say, 'Hail, an Iksar slave'
 
@@ -506,13 +504,12 @@ You say, 'Where is the coppernickel key?'
 '''You now need to collect and combine the three pieces of the coppernickel key.'''
 
 # You already have the base, which you received from Master Rinmark.
-# The second piece is a [[Copper Key]], dropped by the [[a goblin interrogator]] in the jail area of Temple of Droga. {{Item Lore|Coppernickel Key "I.."}}
-# The "lair of flying mouths" is a reference to [[Dalnir]]. A [[Nickel Key]] is dropped by [[a coerced penkeeper]] on the third level. 	{{Item Lore|Coppernickel Key "..I"}}
+# The second piece is a [[A Copper Key]], dropped by the [[a goblin interrogator]] in the jail area of [[Temple of Droga]]. {{Item Lore|Coppernickel Key "I.."}}
+# The "lair of flying mouths" is a reference to [[Dalnir]]. [[A Nickel Key]] is dropped by [[a coerced penkeeper]] on the third level. 	{{Item Lore|Coppernickel Key "..I"}}
 
 Combine the nickel and copper keys inside the base. This results in [[Coppernickel Key]] {{Item Lore|Coppernickel Key "..II.."}}
 
 Give Veltar the Coppernickel Key, and your Bronze and Copper Shackles.'''
-:'''Note: 'a iksar slave' and 'a crazed iksar slave' are different NPC's and the crazed one is KOS and will eat your items, de-pop and pop happens at 6am and 8pm game time. Make sure you hail the NPC first and get a reaction from him, there's also a slave with a shovel who doesn't respond and will eat your items. There is also a report of an unarmed an iksar slave (no faction hits on death) that is also unresponsive and will also eat your items (09/30/2019). Suggested action is to keep turning over spawns until you have a responsive 'an iksar slave'.'''
 
 : an Iksar slave says 'I made a pact to reward the shackle of steel to one who could deliver the coppernickel key and the shackles of copper and bronze.'
 : an Iksar slave says 'I made a pact to reward the shackle of steel to one who could deliver the coppernickel key and the shackles of copper and bronze.'

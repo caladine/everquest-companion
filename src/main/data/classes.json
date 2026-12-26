@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-24T23:19:27.426Z",
+  "scrapedAt": "2026-12-26T22:02:35.878Z",
   "names": {
     "BER": "Berserker",
     "BRD": "Bard",
@@ -2058,7 +2058,9 @@
       "group": "general",
       "activated": false,
       "levels": [
-        51
+        51,
+        52,
+        53
       ]
     },
     "Playing Possum": {

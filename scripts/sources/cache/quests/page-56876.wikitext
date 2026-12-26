@@ -142,13 +142,12 @@ These steps assume you already have the items from [[#Items You Can Get Any Time
 
 === Stage 2: Trial of Blood ===
 
-[[Lingering Axefall]] is in the same zone at {{Loc|Lake of Ill Omen|65, 2490}}. He doesn't answer a hail. Give him the [[Throwing Axe of the Spirit]] and he hands you three [[Bore Axes of the Spirit]]. These are temporary.
+[[Lingering Axefall]] is in the same zone at {{Loc|Lake of Ill Omen|65, 2490}}. He doesn't answer a hail. Give him the [[Throwing Axe of the Spirit]] and he hands you the [[Bore Axes of the Spirit]]. This is a temporary item.
 
 Ask him '''What were you sent to defeat?''' He starts to follow you, and the [[Impervious Bloodbeast]] appears near {{Loc|Lake of Ill Omen|635, 2455}}.
 
-* The Bloodbeast has a shield that absorbs 800 damage. Three throws of the axes remove it.
-* If you run out of axes, hail Lingering Axefall for three more.
-* Keep him alive. If he dies, wait for him to come back, then ask the question again.
+* The [[Impervious Bloodbeast]] has a shield that absorbs 800 damage. Stay ranged, and equip the [[Bore Axes of the Spirit]] to throw and kill the beast.
+* If [[Lingering Axefall]] dies, wait for him to come back, then ask the question again.
 
 Loot the [[Bloodbeast Tooth]] and take it to Keras with the [[Medal of Blood]]. You get the [[McArik-Crafted Bandage]], which heals 3 times, and the [[Medal of Mirages]].
 
@@ -184,7 +183,7 @@ Give the essence and the [[Medal of Fervid Rage]] to Keras for the [[Medal of Hu
 
 Ask Keras '''What must I do?''' for the [[McArik Reagent Bag]]. If you haven't already, gather these:
 
-* '''[[Decaying Liver]]:''' The [[Disease-Ridden Gorilla]] in [[Emerald Jungle]] shares its spawn with one [[a tottering ape|tottering ape]] near {{Loc|Emerald Jungle|2590, 3386}}, which then wanders. Other tottering apes in the zone don't count. It comes back in about 5 minutes.
+* '''[[Decaying Liver]]:''' The [[Disease-Ridden Gorilla]] in [[Emerald Jungle]] shares its spawn with one [[a tottering ape|tottering ape]] near {{Loc|Emerald Jungle|-1530, -90}}, which then wanders. Other tottering apes in the zone don't count. It comes back in about 5 minutes.
 * '''[[Gnashing Kobold Paw]]:''' The [[Gnashing Kobold]] in [[Stonebrunt Mountains]] shares its spawn with a kobold at {{Loc|Stonebrunt Mountains|1885, 2340}}. It comes back in about 5 minutes.
 * '''[[Scent Gland]]:''' The [[Reeking Skunk]] roams [[Toxxulia Forest]]. Keras asks for a spider's poison sac, but this is the item he means.
 * '''[[Gate Potion]]:''' Made with [[Skill Alchemy|Alchemy]].

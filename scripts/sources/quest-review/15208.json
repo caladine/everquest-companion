@@ -798,11 +798,11 @@
     ]
   },
   "page": "Shaman Epic Quest",
-  "pageRev": 224096,
+  "pageRev": 224267,
   "pageid": 15208,
   "reason": "contradiction",
-  "reviewedAt": "2026-12-25",
-  "rulesHash": "8700946e008f",
+  "reviewedAt": "2026-12-26",
+  "rulesHash": "038440cd4189",
   "validation": {
     "ok": true,
     "unmatched": [],

@@ -223,7 +223,7 @@ Keep going and come back before the stop shown.
 <li data-eql-persist="G10">'''Magician:''' Kill magicians for the four Torn Pages of Mastery ([[Torn Page of Mastery Earth|Earth]], [[Torn Page of Mastery Fire|Fire]], [[Torn Page of Mastery Water|Water]], [[Torn Page of Mastery Wind|Wind]]), plus [[A Shovel]] and [[A Broom]]. Give the pages to [[Akksstaff]] (372, -73). Receive [[Words of Mastery]].</li>
 </ul>
 === 4. [[Skyfire Mountains]] ===
-'''Travel:''' Port to [[Dreadlands]] (druid or wizard), then [[Burning Woods]], then [[Skyfire Mountains]].
+'''Travel:''' Port to  [[Skyfire Mountains]].
 
 '''Raid:''' Dragons are in the raid instance (Voidling at the Veeshan's Peak entrance).
 <ul>
@@ -266,8 +266,8 @@ Keep going and come back before the stop shown.
 '''Travel:''' Zone line from [[East Commonlands]].
 <ul>
 <li data-eql-persist="W1">'''Warrior:''' East Freeport: ask [[Kargek Redblade]] (-239, -567) "what favor". Receive [[Wax Sealed Note]].</li>
-<li data-eql-persist="P4">'''Paladin:''' West Freeport: tell a [[peasant woman]] (-190, -725) "I will take this water to him", give the bucket to [[Joshua]] (-246, -706). Receive [[Bucket of Pure Water]].</li>
-<li data-eql-persist="N1">'''Necromancer:''' East Freeport, docks inn: kill [[Sir Edwin Motte]] (clear Tumpy, Groflah and the barbarian in leather until he spawns). Loot his head.</li>
+<li data-eql-persist="P4">'''Paladin:''' West Freeport: tell a [[peasant woman]] (-190, -725) "I will take it to him", give the bucket to [[Joshua]] (-246, -706). Receive [[Bucket of Pure Water]].</li>
+<li data-eql-persist="N1">'''Necromancer:''' East Freeport, docks inn: kill [[Sir Edwin Motte]] (clear Tumpy, Groflah and Talym Shoontar until he spawns). Loot his head.</li>
 </ul>
 === 9. [[Tomar's Terrorfields]] ===
 '''Travel:''' Port to [[Dreadlands]] (druid or wizard), then [[Tomar's Terrorfields]].
@@ -292,7 +292,7 @@ Keep going and come back before the stop shown.
 <li data-eql-persist="L2">'''Beastlord:''' Say "what beast" to [[Elder Animist Dumu]] (3303, 2057), give him the Commendation. Receive the [[Official Seal of the Khati Sha|Official Seal]] and [[Carved Wooden Chest]].</li>
 </ul>
 === 12. [[City of Mist]] ===
-'''Travel:''' [[Emerald Jungle]], then [[City of Mist]].
+'''Travel:''' Port to [[Emerald Jungle]], then [[City of Mist]].
 <ul>
 <li data-eql-persist="H8">'''Shaman:''' Collect all 6 reports ([[Personal Diary Page]], [[Crier's Scroll]], [[Merchant's Letter]], [[Written Announcement]], [[Priest's Diary Page]], [[Student's Log]]). Kill [[Lord Ghiosk]] for [[Historic Article]], [[Head Housekeeper's Log]] and [[Crusades of the High Scale]]. Pick up [[Icon of the High Scale]] (132, -369, -13).</li>
 <li data-eql-persist="G12">'''Magician:''' Kill [[Neh`Ashiir]] (spawns from the black reavers at the end of the floating path). Loot [[Torch of the Elements]].</li>
@@ -620,7 +620,7 @@ Keep going and come back before the stop shown.
 <li data-eql-persist="L3f">'''Beastlord:''' [[Scout ODyer]] (-3654, 2324): Seal, kill the spirit (-2900, 2187), return the totem. Receive [[Wrapped Alligator Totem]].</li>
 </ul>
 === 57. [[Emerald Jungle]] ===
-'''Travel:''' [[Field of Bone]], then [[Emerald Jungle]].
+'''Travel:''' Port to [[Emerald Jungle]].
 <ul>
 <li data-eql-persist="H7">'''Shaman:''' [[Spirit Sentinel]] by City of Mist (1235, 285): give [[Sparkling Gem]], then the Pelt for [[Black Fur Boots]] and the booklet. Combine the 6 reports and hand the booklet in. Then give the 3 books to the '''pond''' Sentinel (about 3685, -640), not this one.</li>
 <li data-eql-persist="D24c">'''Druid:''' Kill the [[corrupted gorilla]] (northern plateau). Loot [[Green Tree Bark]].</li>
@@ -900,7 +900,7 @@ Keep going and come back before the stop shown.
 <li data-eql-persist="D24">'''Druid:''' Give Essence, Pod, Bark and Lakewater to [[Nekexin Virulence]] (3670, -795). Receive [[Cleansed Spirit of Kunark]].</li>
 </ul>
 === 99. [[Skyfire Mountains]] ===
-'''Travel:''' Zone line from [[The Overthere]].
+'''Travel:''' Zone line from [[The Overthere]] (or port).
 <ul>
 <li data-eql-persist="G15">'''Magician:''' Give [[Power of the Orb]], [[Torch of the Elements]], [[Burning Embers]] and [[Blazing Wand]] to [[Jennus Lyklobar]] (roams near the lava lake). Receive [[Element of Fire]].</li>
 <li data-eql-persist="E20">'''Enchanter:''' Charm [[Felia Goldenwing]] (-3604, 957 or -2380, 145) and give her the [[Dull Sapphire]]. Receive [[Enchanted Sapphire]].</li>
@@ -966,7 +966,7 @@ Keep going and come back before the stop shown.
 <li data-eql-persist="L13">'''Beastlord:''' '''Final turn-in:''' combine the Head, Seal of War and both Claws in the final box, give to [[Elder Animist Dumu]]. Receive [[Claw of the Savage Spirit (Claw 1)|both Claws of the Savage Spirit]].</li>
 </ul>
 === 110. [[City of Mist]] ===
-'''Travel:''' [[Emerald Jungle]], then [[City of Mist]].
+'''Travel:''' Port to [[Emerald Jungle]], then [[City of Mist]].
 
 '''Raid:''' Lhranc is a raid fight.
 <ul>
@@ -1061,7 +1061,6 @@ These are optional or only give background, according to the class pages.
 
 == Not confirmed yet ==
 Please update this list as steps are confirmed on live servers.
-* '''Skyfire and Emerald Jungle ports:''' the zone map shows them, but the only seller listed was in the old Firiona Vie outpost. This route does not need them. If you have them, they save a few runs.
 * '''Second Crushed Pot:''' the route assumes [[Alrik Farsight]] gives another one as soon as the first errand is finished.
 * '''Looting ahead:''' Berserker trial items and the Beastlord armory pieces are collected before their NPCs ask for them.
 * '''Red Wurm Gut:''' [[Nezekezena]] drops it. [[Phurzikon]] is listed with a question mark.
