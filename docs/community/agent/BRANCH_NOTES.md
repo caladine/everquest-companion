@@ -6496,6 +6496,16 @@ Branch `zone-loot-overlay`. The spec was the approved clickable mockup (revision
 - RANKING A +10 PIECE (`planner/voidMotes.ts`): by the gain alone, every one at the same hours, because copies and motes
   buy none of +11. Pricing it by its copies (the first cut) put the owner's belt, +6, over the breastplate, +8.
 - `motesToReach` and friends (`spellUpgrade.ts`) count POINTS whatever their names say; on screen they are "mote points".
+- BOTH (dshep82, issue #56, 2026-12-26, branch `mote-mix-1226`): `MoteCalcState.mix`, beside `fam`, which stays the family
+  Convert and the picks use (old state loads with `mix` false). Sums `shared/moteMix.ts` `mixPlan`, exact, not greedy: the
+  climb is a line of points, a piece must START before its grade's last step ends, so a pile is laid in the order of
+  `until + each` and one pass marks every total it reaches; then the fewest of each kind, the highest first, that still
+  reach the total wanted. `tests/moteMix.test.mts` holds it to a search of every order. Its rows are `MixStep`, never
+  `MoteStep`: `moteSteps` and `planHeld` are untouched, and the void, copies and +11 rows are the same `climbTail`.
+  Nothing condenses there. Screens: `MoteMixTable.tsx`, `MoteHoldings.tsx` (two grids, ids `mote-held-m-4`), `MixSteps` in
+  `MoteOverlay.tsx`. Every count carries "mote" or "fragment" (`moteCalcText.ts`, the `mix…` words).
+  Not asked, and open: points left over stay on the item's bar, so "fewest left over" before "small grades first" can
+  spend a Greater to save 4 points a later upgrade would have used.
 
 ## Overlay on/off list: groups, and the copy in Preferences (owner, 2026-11-28; requirements/overlay-reset.md) — built, not seen on screen
 

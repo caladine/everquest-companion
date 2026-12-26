@@ -2,6 +2,7 @@
 // (overlay/MoteOverlay.tsx). Pure (tests/moteCalc.test.mts).
 
 import { fmtCount } from './fmtCount'
+import type { MixStep, MixUse } from './moteMix'
 import { BEYOND_HALF, MOTE_GRADES, type CalcStep, type MoteFamily, type MoteStep, type MoteTarget, type StepHeld, type VoidMote, type VoidStep } from './moteCalc'
 import type { VoidHeld } from './moteCalcState'
 
@@ -60,10 +61,17 @@ export function voidNote(kind: MoteTarget, r: VoidStep, instead: { grade: number
   return instead.length === 0 ? '' : `or ${gradeList(instead)}`
 }
 
+interface Savings {
+  motes: number
+  points: number
+  takes: { grade: number; n: number }[]
+}
+const savesWords = (s: Savings): string => `${s.motes === 1 ? 'The void mote saves' : `The ${String(s.motes)} void motes save`} ${plural(s.points, 'point')}`
+
 /** `They save 768 points: 29 Ascendant, 51 Infinite.`; '' for none. */
-export function savingsText(s: { motes: number; points: number; takes: { grade: number; n: number }[] }): string {
+export function savingsText(s: Savings): string {
   if (s.motes === 0) return ''
-  return `${s.motes === 1 ? 'The void mote saves' : `The ${String(s.motes)} void motes save`} ${plural(s.points, 'point')}: ${gradeList(s.takes)}.`
+  return `${savesWords(s)}: ${gradeList(s.takes)}.`
 }
 
 /** `2 Void-Touched Potentials and 1 Void Fragment of the Beyond`; '' for none. */
@@ -84,3 +92,55 @@ export function heldNotes(step: MoteStep, held: StepHeld): string[] {
   if (held.use.some((u) => u.grade !== step.grade)) out.push(`Use ${gradeList(held.use)} of yours.`)
   return out
 }
+
+// ---- both families together (shared/moteMix.ts): every count says which it is ----------------------
+
+/** `2 Major, 1 Greater motes`, `1 Major fragment`. */
+export function familyList(list: readonly { grade: number; n: number }[], fam: MoteFamily): string {
+  return `${gradeList(list)} ${FAMILY_WORD[fam]}${list.length === 1 && list[0].n === 1 ? '' : 's'}`
+}
+
+/** `3 Major motes`, `1 Major fragment`: the player's own a step spends, a line each. */
+export const mixUses = (use: readonly MixUse[]): string[] => use.map((u) => gradeCount(u.n, u.fam, u.grade))
+
+/** `5 Greater motes or 3 Greater fragments`: what a step's missing points are in either family alone. */
+export const mixBuy = (r: MixStep): string => `${gradeCount(r.buy.m.n, 'm', r.buy.m.grade)} or ${gradeCount(r.buy.f.n, 'f', r.buy.f.grade)}`
+
+/** What a step done with both takes, in one line. */
+export function mixTakes(r: MixStep): string {
+  const own = mixUses(r.use).join(' + ')
+  if (r.short === 0) return own === '' ? 'Nothing more' : own
+  return own === '' ? mixBuy(r) : `${own}, short ${plural(r.short, 'point')}`
+}
+
+/** The same for any row of the plan. */
+export const mixRowTakes = (r: MixStep | Exclude<CalcStep, MoteStep>): string => (r.kind === 'mix' ? mixTakes(r) : stepTakes(r, 'm'))
+
+/** `short 14 points`. */
+export const mixShort = (r: MixStep): string => `short ${plural(r.short, 'point')}`
+
+/** A void step in both families' motes: `or 51 Infinite motes or 12 Infinite fragments`. */
+export function mixVoidNote(kind: MoteTarget, r: VoidStep, m: { grade: number; n: number }[], f: { grade: number; n: number }[]): string {
+  if (r.half === true) return halfNote(kind, r.by)
+  return m.length === 0 || f.length === 0 ? '' : `or ${familyList(m, 'm')} or ${familyList(f, 'f')}`
+}
+
+/** `The void mote saves 512 points: 51 Infinite motes or 12 Infinite fragments.`; '' for none. */
+export function mixSavingsText(m: Savings, f: Savings): string {
+  if (m.motes === 0) return ''
+  return `${savesWords(m)}: ${familyList(m.takes, 'm')} or ${familyList(f.takes, 'f')}.`
+}
+
+/** The whole climb in the player's own: `of yours 3 Major motes, 1 Major fragment`. */
+export const mixSpentText = (spent: readonly MixUse[]): string => (spent.length === 0 ? 'none of yours' : `of yours ${mixUses(spent).join(', ')}`)
+
+/** What is missing over the whole climb, in either family alone. */
+export function mixShortText(short: number, m: { grade: number; n: number }[], f: { grade: number; n: number }[]): string {
+  return `Still short ${plural(short, 'point')}: ${familyList(m, 'm')} or ${familyList(f, 'f')}.`
+}
+
+/** `You hold enough.`, with what is left over. */
+export const mixEnoughText = (over: number): string => (over === 0 ? 'You hold enough.' : `You hold enough, with ${plural(over, 'point')} left over.`)
+
+export const MIX_RULE = 'Both spends your motes and fragments together: the fewest points missing, then the fewest left over, then the small grades first. It does not condense.'
+export const MIX_UNREAD = 'Your counts are not read, so each step is shown both ways. Read or type them, and the steps spend both together.'
