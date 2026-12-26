@@ -6,7 +6,7 @@
 
 import { ipcMain } from 'electron'
 import { isPotentialItem } from '../../shared/currencyLedger'
-import { currencyReadCounts, matchCurrencyName } from '../../shared/currencyWindow'
+import { CURRENCY_WINDOW, currencyReadCounts, matchCurrencyName } from '../../shared/currencyWindow'
 import { IPC } from '../../shared/ipc'
 import { moteScreenItems, type MoteScreenReply } from '../../shared/moteScreen'
 import type { ShotReaders } from '../shot/readItemShot'
@@ -23,7 +23,13 @@ async function readScreen(): Promise<MoteScreenReply> {
   if (read.currency === undefined) return { items, ...(read.currencyUnread === true ? { currencyUnread: true as const } : {}) }
   const got = currencyReadCounts(read.currency.rows, (n) => n)
   const missed = read.currency.missed.flatMap((n) => matchCurrencyName(n)?.item ?? []).filter((n) => isPotentialItem(n) && got[n] === undefined)
-  return { items, currencyRows: Object.keys(got).filter(isPotentialItem).length, ...(missed.length === 0 ? {} : { currencyMissed: [...new Set(missed)] }) }
+  const unseen = CURRENCY_WINDOW.some((c) => isPotentialItem(c.item) && got[c.item] === undefined && !missed.includes(c.item))
+  return {
+    items,
+    currencyRows: Object.keys(got).filter(isPotentialItem).length,
+    ...(missed.length === 0 ? {} : { currencyMissed: [...new Set(missed)] }),
+    ...(unseen ? { currencyUnseen: true as const } : {})
+  }
 }
 
 export function registerMoteScreenIpc(): void {
