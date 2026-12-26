@@ -295,6 +295,9 @@ test("UNBOUND VALUES: the ranks the owner's lists print are filled, every other 
   assert.deepEqual(applyAaCorrections(page).find((x) => x.name === 'Unbound Alacrity'), page[0])
 })
 
+/** A slash list the page fills in over time: a `?` here takes the number the page gives it later; a stated value stands. */
+const openList = (list: string): RegExp => new RegExp('^' + list.replaceAll('?', String.raw`(\?|\d+)`) + '$')
+
 test("KUNARK (2026-12-08): the window's tops and new rows, its prices; the page states them all since rev 215559; no value or price guessed", () => {
   // 26 raised tops and 10 new rows on 2026-12-08. Rev 205653 stated 18 tops, rev 207093 five more, rev 215559
   // (2026-12-18) the rest, every window price and every new row (each class row under its own class): no 12-08
@@ -305,13 +308,16 @@ test("KUNARK (2026-12-08): the window's tops and new rows, its prices; the page 
   assert.deepEqual(AA_ROWS.filter((r) => r.class === 'Warrior/Monk/Shaman').map((r) => r.name), [], 'no unsplit row stands beside the page\'s')
   // A top the page raised: the window's price in its place, the effect lists padded with `?`.
   const aid = row('First Aid')
-  assert.deepEqual([aid.ranks, aid.cost, aid.marks], [8, '1/1/1/3/6/9/12/?', undefined])
-  assert.match(aid.text, /bind wound to 80\/90\/100\/100\/100\/100\/\?\/\?% /)
+  assert.deepEqual([aid.ranks, aid.marks], [8, undefined])
+  assert.match(aid.cost, openList('1/1/1/3/6/9/12/?'))
+  assert.match(aid.text, /bind wound to 80\/90\/100\/100\/100\/100\/(\?|\d+)\/(\?|\d+)% /)
   const ie = row('Innate Eminence')
-  assert.deepEqual([ie.ranks, ie.cost, ie.marks], [15, `3/3/3/3/3/3/3${'/?'.repeat(8)}`, undefined], 'the page states the window, no mark')
-  assert.match(ie.text, /by 2\/4\/6\/8\/10(\/\?){10} points\. Requirements: Level 1\./)
+  assert.deepEqual([ie.ranks, ie.marks], [15, undefined], 'the page states the window, no mark')
+  assert.match(ie.cost, openList(`3/3/3/3/3/3/3${'/?'.repeat(8)}`))
+  assert.match(ie.text, /by 2\/4\/6\/8\/10(\/(\?|\d+)){10} points\. Requirements: Level 1\./)
   for (const [name, cls, cost] of [['Ambidexterity', undefined, '9/12'], ['Healing Boon', undefined, '3/6/9/12/?/?'], ['Quick Damage', undefined, '3/6/9/12'], ['Mastery of the Past', undefined, '2/4/6/8/?/?'], ['Double Riposte', undefined, '3/6/9/3/?/?'], ['Purify Body', 'Monk', '9/9/?/?'], ['Improved Mend', 'Monk', '3/6/9/9/?/?']] as const) {
-    assert.deepEqual([row(name, cls).cost, row(name, cls).marks], [cost, undefined], name)
+    assert.match(row(name, cls).cost, openList(cost), name)
+    assert.equal(row(name, cls).marks, undefined, name)
   }
   // the page fills these in over time (7 on rank 6 on 2026-12-23): its first five prices stand, none is ours
   assert.match(row('Mental Clarity').cost, /^2\/3\/4\/5\/6(\/(\?|\d+)){3}$/)
@@ -356,7 +362,8 @@ test("KUNARK (2026-12-08): the window's tops and new rows, its prices; the page 
   for (const name of ['Energetic Attunement', 'Planar Power', 'Innate Enlightenment', 'Radiant Cure', 'Rabid Bear', 'Virulent Paralysis', 'Living Shield', 'Technique of Master Wu', 'Distant Strike']) {
     const req = aaRequirements(row(name))
     assert.equal(req?.levels[0], 51, name)
-    assert.ok(req?.levels.slice(1).every((l) => Number.isNaN(l)), name)
+    // A higher rank's level is unknown until the page states it, and then at least rank 1's.
+    assert.ok(req?.levels.slice(1).every((l) => Number.isNaN(l) || l >= 51), name)
   }
 })
 
