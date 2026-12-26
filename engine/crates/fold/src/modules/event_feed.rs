@@ -12,8 +12,9 @@
 //! no lookup (the line carries every field) but does need the anti-spam window and the
 //! difficulty-clause table below.
 //!
-//! The other two stay off the bus: `noteAlertFire` and `report` arrive out of band from main and
-//! the renderer, and a fold that invented either would be inventing a row.
+//! The other two make no row at all now: `noteAlertFire` and `report` arrived out of band from main
+//! and the renderer, and a fold that invented either would be inventing a row. So the overlay shows
+//! no alert firing and no Sky quest completion, and its words do not promise them.
 
 use crate::event::{Event, Kind};
 use crate::jsfn::item_base_name;

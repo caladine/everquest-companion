@@ -167,9 +167,10 @@ export function playEngineFire(fire: FireMessage): boolean {
   // included — and the single-audio guarantee is now structural in the simplest possible way:
   // there is one sender and one receiver.
   //
-  // THE RING AND THE FEED ROW ARE THE ENGINE'S NOW rather than lost: the engine evaluates the
-  // alert, its own alerts module records the firing, and its own eventFeed folds the row — both
-  // reach the renderer through the served `module:getSnapshot`. What this call is responsible for
+  // THE RING IS THE ENGINE'S NOW rather than lost: the engine evaluates the alert and its own alerts
+  // module records the firing, which reaches the renderer through the served `module:getSnapshot`.
+  // THE FEED ROW IS GONE: the engine's eventFeed makes none for a firing (event_feed.rs), so the Event
+  // log overlay shows no alerts. What this call is responsible for
   // is the one thing the engine cannot do, which is ruling 9's whole point: make a noise.
   sendToMain(IPC.onAlertFired, firing)
   return true

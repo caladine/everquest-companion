@@ -332,6 +332,9 @@ impl ResistFold {
                     self.on_emote(&target, ev.ts(), Some(&names), bucket);
                 }
             }
+            // A mez or root wearing off is a `cc` line too, and it is no landing: it names no
+            // candidates, so it would take whatever cast is in flight.
+            Kind::Cc if ev.bool(Key::Refresh) => {}
             Kind::Cc | Kind::Charm => {
                 let mob = ev.str(Key::Mob).unwrap_or_default().to_string();
                 let names = ev.has(Key::Candidates).then(|| candidate_names(ev));

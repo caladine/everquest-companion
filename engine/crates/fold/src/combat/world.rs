@@ -35,7 +35,7 @@
 use crate::combat::petcap::PetAllowance;
 use crate::combat::state::name_key_of;
 use crate::jsmap::JsMap;
-use eqlog::names::{id_key, id_key_ref};
+use eqlog::names::{id_key, id_key_ref, is_summoned_pet_name, owner_named_by_pet};
 use std::collections::{HashMap, HashSet};
 
 mod succession;
@@ -191,6 +191,17 @@ impl WorldModel {
             .iter()
             .copied()
             .find(|&i| !self.insts[i].charmed)
+    }
+
+    /// Is a live pet of this name key one you CHARMED? Its hostile twins share its name.
+    pub fn is_charmed_pet(&self, name_key: &str) -> bool {
+        self.charmed_active(name_key)
+            .is_some_and(|i| self.insts[i].pet_kind == Some(PetKind::Charmed))
+    }
+
+    /// Is a hostile instance of this name key live?
+    pub fn has_hostile(&self, name_key: &str) -> bool {
+        self.hostile_active(name_key).is_some()
     }
 
     /// Spawn a new instance. A `pet_kind` IS the charm flag: a charmed spawn always names its kind
@@ -547,7 +558,10 @@ impl WorldModel {
 
     /// `death()` case 2b: a charmed pet of `name` is live and the killer is a different name, so
     /// that killer was fighting something named `name`. The bias is away from retiring the pet: the
-    /// twin is preferred, and with no twin a twin SLOT is spawned and retired instead of the pet.
+    /// twin is preferred, and with no twin a twin SLOT is spawned and retired instead of the pet. A
+    /// SUMMONED pet has no hostile twin (another player's pet of its name is `pettwin.rs`'s), so with
+    /// none live the death is its own. The name must be one a summoned pet can have: a Master tell
+    /// from a charmed mob whose charm was not seen binds it as SUMMONED too, and that one has twins.
     fn death_by_foreign_killer(
         &mut self,
         key: &str,
@@ -558,12 +572,14 @@ impl WorldModel {
         kk: &str,
     ) -> DeathResolution {
         let pet_tanked = self.pet_tanked_by.get(&pet).is_some_and(|s| s.contains(kk));
-        if pet_tanked && hostile.is_none() {
+        let summoned = self.insts[pet].pet_kind == Some(PetKind::Summoned)
+            && (is_summoned_pet_name(key) || owner_named_by_pet(name).is_some());
+        if (pet_tanked || summoned) && hostile.is_none() {
             self.end(pet, ts);
             return DeathResolution {
                 was_pet: true,
                 ambiguous: false,
-                reason: format!("pet slain by {kk} it was tanking"),
+                reason: format!("pet slain by {kk}"),
             };
         }
         if let Some(hostile) = hostile {
@@ -838,6 +854,23 @@ mod tests {
         assert!(!res.was_pet);
         assert!(res.ambiguous);
         assert!(w.is_live_pet(&pet.instance_id));
+    }
+
+    /// A summoned pet has no hostile twin, so the same line is its own death. A mob's name bound by a
+    /// Master tell alone is a charm nobody saw, and keeps the bias.
+    #[test]
+    fn a_foreign_killer_ends_a_pet_only_under_a_name_a_summoned_pet_can_have() {
+        for (name, dies) in [
+            ("Xabantik", true),
+            ("Malkil`s warder", true),
+            ("a rock golem", false),
+        ] {
+            let mut w = WorldModel::new();
+            let pet = w.claim(name, 0);
+            let res = w.death(name, 1_000, Some("a gnoll shaman"));
+            assert_eq!(res.was_pet, dies, "{name}");
+            assert_eq!(w.is_retired(&pet.instance_id), dies, "{name}");
+        }
     }
 
     /// …and the one case where the pet really does die: the same-named killer with nothing else

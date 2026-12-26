@@ -87,8 +87,7 @@ export function registerAlertsIpc(): void {
   })
   // ---- event feed (Task #59): renderer-detected events ----
   // Only the renderer's posky/turn-in machinery can see a Sky quest complete, so it reports
-  // completions here. Main owns the ring + ids; flushNow pushes the row straight out to the
-  // 'events' overlay instead of waiting on the next log event / 1s tick.
+  // completions here.
   // THE SAME NAMED GAP, for the same reason: only the renderer's posky machinery can see a Sky
   // quest complete, and the engine has no `eventFeed.report` command to take it. The row is lost
   // until one exists.
