@@ -148,6 +148,48 @@ async function sizeOverlay(app: ElectronApplication, to: { width: number; height
   }, to)
 }
 
+const want = async (page: Page, level: string): Promise<void> => {
+  await page.click(id('mote-want'))
+  await page.click(`[role="listbox"] >> text="${level}"`)
+}
+
+/** The two goals of Both (owner, 2026-12-26): +4 to +5 with 5 Major motes and 5 Major fragments, Minimum and Max spillover. */
+async function goals(page: Page, overlay: Page, app: ElectronApplication): Promise<void> {
+  await want(page, '+5')
+  await page.fill(id('mote-held-m-4'), '5')
+  await page.fill(id('mote-held-f-4'), '5')
+  const min = await settle(() => textOf(page, 'mote-short'), (t) => t.includes('ends at'), { timeoutMs: 15_000 })
+  check('Minimum is the goal a player starts with, and says where the item ends', min === 'You hold enough. It ends at +5, 0 / 32.' && (await page.getAttribute(id('mote-goal-min'), 'aria-pressed')) === 'true', min)
+  check('…with the two fragments that are exact', (await page.locator(id('mote-mix-use-4')).innerText()).startsWith('2 Major fragments'), await page.locator(id('mote-mix-use-4')).innerText())
+  await shootWindow(app, page, 'g1-minimum-1280')
+  await page.click(id('mote-goal-spill'))
+  const spill = await settle(() => textOf(page, 'mote-short'), (t) => t.includes('7 / 32'), { timeoutMs: 10_000 })
+  check('Max spillover ends 7 points into the next level', spill === 'You hold enough. It ends at +5, 7 / 32.', spill)
+  const use = await page.locator(id('mote-mix-use-4')).innerText()
+  check('…motes to the top of the bar, then a fragment', use.includes('3 Major motes first') && use.includes('then 1 Major fragment') && use.includes('spills 7 points over into +5'), use)
+  check('…and the line under the steps is that goal`s', (await textOf(page, 'mote-totals')).includes('Max spillover:'))
+  const next = await settle(() => textOf(overlay, 'mote-overlay-next'), (t) => t.includes('then'), { timeoutMs: 10_000 })
+  check('the overlay follows the goal', next === '3 Major motes first, then 1 Major fragment' && (await textOf(overlay, 'mote-overlay-end')) === 'It ends at +5, 7 / 32.', `${next} | ${await textOf(overlay, 'mote-overlay-end')}`)
+  await shootWindow(app, overlay, 'g3-overlay-spill')
+  for (const width of [1280, 900]) {
+    await resizeMainWindow(app, page, { width, height: 1000 })
+    await expectShownWhole(page, '[data-testid^="mote-goal-"], [data-testid^="mote-family-"], [data-testid^="mote-count-"], [data-testid^="mote-have-"]', `Max spillover at ${String(width)} px`)
+    await expectNoBrokenWords(page, id('motes-view'), `Max spillover at ${String(width)} px`)
+    await shootWindow(app, page, `g2-spill-${String(width)}`)
+  }
+  await page.click(id('mote-goal-min'))
+  await shootWindow(app, page, 'g1-minimum-900')
+  await resizeMainWindow(app, page, { width: 1280, height: 1000 })
+  await page.click(id('mote-goal-spill'))
+  await page.click(id('mote-kind-spell'))
+  const gone = await settle(() => countOf(page, id('mote-goal-spill')), (n) => n === 0, { timeoutMs: 10_000 })
+  check('a spell takes any grade, so it has no goal to pick', gone === 0 && (await countOf(page, id('mote-family-both'))) === 1 && (await textOf(page, 'mote-totals')).includes('Both:'), await textOf(page, 'mote-totals'))
+  await page.click(id('mote-kind-item'))
+  check('…and the item has its goal back', (await page.getAttribute(id('mote-goal-spill'), 'aria-pressed')) === 'true')
+  await page.click(id('mote-goal-min'))
+  await want(page, '+6')
+}
+
 /** Both: +4 to +6 with 4 Major motes, 2 Major fragments and 3 Greater motes typed, in the section and on the overlay. */
 async function bothTogether(page: Page, overlay: Page, app: ElectronApplication): Promise<void> {
   await page.click(id('mote-kind-item'))
@@ -156,9 +198,9 @@ async function bothTogether(page: Page, overlay: Page, app: ElectronApplication)
   await page.click(id('mote-family-both'))
   for (const fam of ['m', 'f']) for (let g = 0; g < 10; g++) await page.fill(id(`mote-held-${fam}-${String(g)}`), HELD[`${fam}-${String(g)}`] ?? '0')
   const short = await settle(() => textOf(page, 'mote-short'), (t) => t.startsWith('Still short 7 '), { timeoutMs: 15_000 })
-  check('Both spends the two together: 7 points short where motes alone are 10 and fragments 32', short === 'Still short 7 points: 2 Greater motes or 1 Greater fragment.', short)
+  check('Both spends the two together: 7 points short where motes alone are 10 and fragments 32', short === 'Still short 7 points: get 2 Greater motes or 1 Greater fragment.', short)
   const use = await page.locator(id('mote-mix-use-4')).innerText()
-  check('…the first step takes motes and a fragment, each named', use.includes('3 Major motes') && use.includes('1 Major fragment'), use)
+  check('…the first step takes motes and a fragment, each named, in the order they go in', use.includes('3 Major motes first') && use.includes('then 1 Major fragment') && use.includes('The last one spills 7 points over into +5.'), use)
   const count = await textOf(page, 'mote-count-4')
   check('…and its counts say which is which', count === '3motes1fragment', count)
   check('…the step after is short in points', (await textOf(page, 'mote-have-4')) === 'enough' && (await textOf(page, 'mote-have-5')) === 'short 7 points', await textOf(page, 'mote-have-5'))
@@ -172,7 +214,7 @@ async function bothTogether(page: Page, overlay: Page, app: ElectronApplication)
   }
   await resizeMainWindow(app, page, { width: 1280, height: 1000 })
   const next = await settle(() => textOf(overlay, 'mote-overlay-next'), (t) => t.includes('fragment'), { timeoutMs: 10_000 })
-  check('the overlay follows: the next step with both', next === '3 Major motes + 1 Major fragment', next)
+  check('the overlay follows: the next step with both', next === '3 Major motes first, then 1 Major fragment', next)
   const after = await allText(overlay, id('mote-overlay-after'))
   check('…and the step after it', (await textOf(overlay, 'mote-overlay-held')) === 'You hold enough' && after.join('|') === '+5 → +63 Greater motes, short 7 points', after.join('|'))
   await shootWindow(app, overlay, 'b3-overlay-both')
@@ -181,6 +223,7 @@ async function bothTogether(page: Page, overlay: Page, app: ElectronApplication)
   check('…and at 140 x 90 nothing runs off its side', fits && (await textOf(overlay, 'mote-overlay-next')) === next)
   await shootWindow(app, overlay, 'b4-overlay-both-140x90')
   if (was !== null) await sizeOverlay(app, was)
+  await goals(page, overlay, app)
   await page.click(id('mote-pane-convert'))
   check('Convert keeps its two families with Both on', (await countOf(page, id('mote-family-both'))) === 0 && (await textOf(page, 'mote-how-answer')) === '2 Major motes', await textOf(page, 'mote-how-answer'))
   await page.click(id('mote-pane-upgrade'))
