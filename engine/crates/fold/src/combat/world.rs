@@ -193,6 +193,17 @@ impl WorldModel {
             .find(|&i| !self.insts[i].charmed)
     }
 
+    /// Is a live pet of this name key one you CHARMED? Its hostile twins share its name.
+    pub fn is_charmed_pet(&self, name_key: &str) -> bool {
+        self.charmed_active(name_key)
+            .is_some_and(|i| self.insts[i].pet_kind == Some(PetKind::Charmed))
+    }
+
+    /// Is a hostile instance of this name key live?
+    pub fn has_hostile(&self, name_key: &str) -> bool {
+        self.hostile_active(name_key).is_some()
+    }
+
     /// Spawn a new instance. A `pet_kind` IS the charm flag: a charmed spawn always names its kind
     /// and a hostile spawn never does.
     fn spawn(
@@ -547,7 +558,9 @@ impl WorldModel {
 
     /// `death()` case 2b: a charmed pet of `name` is live and the killer is a different name, so
     /// that killer was fighting something named `name`. The bias is away from retiring the pet: the
-    /// twin is preferred, and with no twin a twin SLOT is spawned and retired instead of the pet.
+    /// twin is preferred, and with no twin a twin SLOT is spawned and retired instead of the pet. A
+    /// SUMMONED pet has no hostile twin (another player's pet of its name is `pettwin.rs`'s), so with
+    /// none live the death is its own.
     fn death_by_foreign_killer(
         &mut self,
         key: &str,
@@ -558,12 +571,13 @@ impl WorldModel {
         kk: &str,
     ) -> DeathResolution {
         let pet_tanked = self.pet_tanked_by.get(&pet).is_some_and(|s| s.contains(kk));
-        if pet_tanked && hostile.is_none() {
+        let summoned = self.insts[pet].pet_kind == Some(PetKind::Summoned);
+        if (pet_tanked || summoned) && hostile.is_none() {
             self.end(pet, ts);
             return DeathResolution {
                 was_pet: true,
                 ambiguous: false,
-                reason: format!("pet slain by {kk} it was tanking"),
+                reason: format!("pet slain by {kk}"),
             };
         }
         if let Some(hostile) = hostile {

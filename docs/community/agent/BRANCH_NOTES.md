@@ -2424,6 +2424,14 @@ Traps
 - Twin evidence on an ally pet is a MELEE line only (`routing.rs lands_on_its_caster`, 2026-11-20).
   A pet's lifetap prints `X hit X ... by Lifebite`; read as a twin it set the sticky `ambiguous`,
   which credits nothing, and a same-owner leader line keeps `ambiguous`.
+- A player's hit on your CHARMED pet's name is on a hostile twin (2026-12-26, `charmtwin.rs
+  hits_pets_twin`; `fold/tests/charmed_pet_twin_by_mate.rs`): no player can hurt a group mate's pet. A
+  roster member's hit is `OutMember` and spawns the twin, as yours does; outside the group only a
+  PROVEN player's (`known_players`) counts. Traps: an unproven one-word name stays refused, because a
+  named mob fighting your pet prints the same line; a mate's DoT tick with no live twin is on your
+  pet (cast before the charm) and books nothing; a mate a charm line has named stays refused.
+- A summoned pet killed by a mob it never hit is dead (`world.rs death_by_foreign_killer`,
+  2026-12-26). The keep-the-pet bias there is for a charmed pet only.
 - Two live pets with one name (owner, 2026-12-22, Q23 "sure"; bug test row 14 of
   `plans/2026-12-22-competitor-features.md`; requirements/pet-rules.md). Before it, a group mate's
   live pet with your live pet's name was taken for yours (every swing on your pet row) and its death
@@ -6318,6 +6326,9 @@ Branch `xp-instance-1215`. What the log shows, counted: MEASURED.md "Instance li
   <Zone>.` read in `on_line` (`removed_of`, as the invite is; the parser leaves it `unknown`, pinned
   by `eqlog` `an_instance_removal_is_left_unknown`): `removedTs` on the run whose place
   (`zone_tier(..).0`) matches; your own name only (the game prints group mates' removals too).
+- Apart from it, `kills.rs` keeps a seven-day memory of base-difficulty instances (their zone line is the open
+  world's), so a kill there files as D0. Your own creation line feeds it, and since 2026-12-26 an invite whose
+  exact zone line follows within `EVIDENCE_MS`: a group mate's creation is never printed. Only a bare line is remembered.
 - A removed run never resumes (`step_for`), so the same zone line after a removal is a new instance
   (a `- Group` line) or a plain stay. This also stops a crawl run swallowing the next instance's kills.
 - Slice id `instance` (`timeslice.ts`), offered only where `availableSlices(.., { instance: true })`
@@ -8965,9 +8976,14 @@ what a later change must know. Each fix has a unit test that failed before it.
   repo) will differ by design wherever a non-damage line followed a finished fight.
 - Dated record moved to [history](../history/BRANCH_NOTES.md#bug-hunt-2026-11-19-the-rules-its-fixes-left-in-force--engine-combat-crediting).
 - 2026-11-23: an own mez still on a mob (`Encounter::mez_on`, name key to bound) vetoes the idle fallback and the death-close until its wear-off line, its death or `MEZ_HOLD_MAX_MS` (180 s); roots do not count.
-- 2026-11-23: the record-everything defender test is `friendly_person`, NOT `ally_friendly`: the ally caster set holds every player-shaped caster, and a proper-named mob casts (`Undertow begins casting`), so every unlearned group-mate hit on it was dropped. `ally_friendly` stays on the charm-break proof only.
+- 2026-11-23: the record-everything defender test is `friendly_person`, NOT `ally_friendly`: the ally caster set holds every player-shaped caster, and a proper-named mob casts (`Undertow begins casting`), so every unlearned group-mate hit on it was dropped. `ally_friendly` stays on the charm-break proof only. A one-word mob recorded as a combatant before any proof (`Undertow hits Malkil` first) stops refusing hits on it once it is in `ever_struck` or `others.hostiles` (2026-12-26); its own row stays.
 - 2026-11-23: a mob's swing at you (hit or miss), at a member, your pet or a member's bound pet engages it in the open fight (`state.rs engage_swing_at_ours`); it never opens a fight or moves a clock. Accepting an invite admits the inviter (roster `accepted`, `ACCEPT_JOIN_MS` 30 s). The 20 s presence rule stays: mob pets vanish with no death line.
 - 2026-12-13 (branch `special-lanes-1212`, requirements/combat-skill-names.md): the special-attack lanes (`others.rs SpecialAttacks`) hold to the last self `/who` row's classes. A lane whose special classes.json `skills` gives to none of them answers nothing, so the swing keeps the parser's name (Kick, Strike); the lane itself is kept and answers again when a later `/who` holds the class. Not reset on a trio change: Warrior/Monk/Shaman to Warrior/Monk/Enchanter keeps Round Kick. Before any `/who`, an anonymous row, or a special the table does not list (or the stub table): the old behaviour. The combo module's inferred loadout is not read: the combat fold has no combo provider (`sweep_coat_class`), and an inferred interval is rebuilt after the fact. Real-log measure: `cargo test -p fold --test special_lanes_loadout -- --ignored --nocapture` with `EQ_LANES_LOG` (a plain-text copy) and `EQ_LANES_CHARACTER`. Trap: a swap the player never `/who`s is still not seen.
+
+- 2026-12-26: a hold's landing and its wear-off can reach different modules. Roots land as `buffApply` (held by
+  `buffs`) and wear off as `cc` refresh, so `buffs.rs on_hold_broke` ends the row, learning no length. Snare lands as
+  `cc` (held by `buffTimers`) and wears off as `buffFade`, so `buffTimers` ends the hold that fade matches. The `ensnar`
+  stem stays narrow: widening it would fire "Mez / root broke" for Snare (`fold/tests/hold_wear_off.rs`).
 
 ### Alerts
 
@@ -8977,6 +8993,9 @@ what a later change must know. Each fix has a unit test that failed before it.
   gone), or that hold's break line is suppressed as "already warned" and the mob gets neither sound.
   Law: a warning that made no sound spends no break. The swallowed warning is dropped, not retried
   later (the cooldown means drop, not defer).
+- Early warning, every other def: only a LANDING event arms (`alerts_rules.rs is_landing`: `buffApply`,
+  `charm`, `cc` without `refresh`; 2026-12-26). Any other match (a cast, a chat line, a wear-off) sounds
+  at once. It asks the event, not the trigger, since a raw-text trigger can match a landing line.
 - `fireToFiring` resolves an engine fire by NAME among ENABLED defs only (the engine never compiles
   a disabled def). Trap still open: two enabled alerts with one name and one sound resolve to the
   first; phrase, banner, colour and volume all come off the resolved def. The fix is `alertId` on

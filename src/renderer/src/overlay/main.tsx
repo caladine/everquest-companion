@@ -17,7 +17,7 @@ import { useExpansionPrefsFeed } from '../lib/useMetInLog'
 //
 // ONE bundle serves every overlay KIND; which component mounts is decided by the
 // `?kind=` query the window was opened with (read + validated by the preload):
-//   'events'                          → the event log (alerts / notable loot / quests)
+//   'events'                          → the event log (notable loot / considers / quest items)
 //   'heal-fight' | 'heal-overall'     → the healing meter (Task #59)
 //   'toast'                           → the celebration strip (usually renders nothing)
 //   'buffs' | 'debuffs'               → the timer bars (JOS-89, split in two by JOS-119): ONE

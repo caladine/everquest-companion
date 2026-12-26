@@ -281,10 +281,10 @@ struct MobHistory {
     first_seen_ts: Option<i64>,
     /// How many qualifying gaps back `min_gap_ms`.
     samples: i64,
-    /// The gaps themselves, oldest first, capped at `RESPAWN_MAX_GAPS`. Kept beside `samples` and
+    /// The gaps themselves, each with the death that ended it, oldest first, capped at `RESPAWN_MAX_GAPS`. Kept beside `samples` and
     /// `min_gap_ms` rather than replacing them: those two are computed over EVERY qualifying gap
     /// and must not start describing only the last few.
-    gaps: Vec<i64>,
+    gaps: Vec<(i64, i64)>,
     /// Deaths counted, qualifying or not.
     kills: i64,
     /// The last event that named this mob while the fold stood in this zone. Never a death.
@@ -578,7 +578,7 @@ impl RespawnModule {
         h.samples += 1;
         // Oldest first here and reversed on the way out, so the cap drops the oldest rather than the
         // freshest evidence.
-        h.gaps.push(gap);
+        h.gaps.push((gap, ts));
         if h.gaps.len() > RESPAWN_MAX_GAPS {
             h.gaps.remove(0);
         }

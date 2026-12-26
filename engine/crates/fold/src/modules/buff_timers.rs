@@ -841,6 +841,18 @@ impl BuffTimersModule {
                 ev.ts(),
                 ev.str(Key::Spell),
             ),
+            // Snare lands as `<mob> has been ensnared.` and wears off as an ordinary fade, so the fade
+            // ends the hold it matches. Every other fade (a DoT, a slow) matches none and does nothing.
+            Kind::BuffFade => {
+                let target = ev.str(Key::Target).filter(|t| *t != "pet");
+                if let (Some(target), Some(spell)) = (target, ev.str(Key::Spell)) {
+                    let (mob, line) = (id_key_ref(target), spell_key(spell));
+                    let held = |h: &Held| h.entity_key == mob.as_ref() && h.line_key == line;
+                    if self.holds.values().any(held) {
+                        self.end(&mob, ev.ts(), Some(spell));
+                    }
+                }
+            }
             // Every death shape, on the name that DIED and never on the killer. The parser already
             // unified them into one event, so there is nothing to branch on here.
             Kind::Death => {

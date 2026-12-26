@@ -397,8 +397,8 @@ const api = {
   characterSheet: (): Promise<CharacterSheet | null> => ipcRenderer.invoke(IPC.characterSheet),
 
   /** Report a renderer-detected event into the live event feed (Task #59) — today only quest
-   *  completions, which only the renderer's posky/turn-in detector can see. Fire-and-forget;
-   *  main owns the capped ring and pushes it on to the 'events' overlay. */
+   *  completions, which only the renderer's posky/turn-in detector can see. Fire-and-forget,
+   *  and dropped by main until the engine's feed can take it (main/ipc/alerts.ts). */
   reportFeedEvent: (report: FeedReport): void => ipcRenderer.send(IPC.feedReport, report),
   /** The conned mob's drops a plan still needs (shared/conNeeds.ts): main puts the line on the con card. */
   sendConCardNeeds: (msg: ConCardNeedsMsg): void => ipcRenderer.send(IPC.conCardNeeds, msg),

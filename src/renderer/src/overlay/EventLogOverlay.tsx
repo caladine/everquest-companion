@@ -1,5 +1,9 @@
 // EventLogOverlay (Task #59) — the 'events' overlay kind: a live, reverse-chronological feed of
-// alerts firing, notable loot, and quest completions.
+// notable loot, considers, merchant offers to keep, and voidling hails (engine event_feed.rs).
+//
+// NOT HERE: an alert firing (the Alerts tab's Recent fires has those) and a Sky quest completion
+// (main/ipc/alerts.ts, "the same named gap"). Both row kinds are still drawn if a feed carries one,
+// and neither the engine nor main makes one.
 //
 // THE QUEST ITEM WARNING'S LINES ride along (owner, relayed 2026-12-02: the warning is "a message in
 // the Event log"): the main window writes them to the storage this window shares with it
@@ -503,7 +507,7 @@ export default function EventLogOverlay(): JSX.Element {
       <OverlayContent textScale={textScale}>
         {feed.length === 0 ? (
           <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', padding: '8px 2px' }}>
-            Watching for alerts, notable loot, considers and quest completions…
+            Watching for notable loot, considers, quest items and spell offers…
           </div>
         ) : (
           feed.map((r) => (r.kind === 'quest' ? <QuestItemFeedRow key={`q:${r.q.id}`} q={r.q} interactive={!locked} /> : <Row key={r.e.id} e={r.e} interactive={!locked} />))

@@ -56,6 +56,15 @@ fn a_hit_on_a_proper_named_mob_that_cast_a_spell_is_booked() {
     assert_eq!(total_of(&snap, "Malkil"), Some(633 + 656), "{snap}");
 }
 
+/// The other line order: Undertow hits Malkil before anything shows it is a mob, so it is recorded as
+/// a combatant. Once you strike it, Malkil's hits on it count.
+#[test]
+fn a_mob_recorded_as_a_combatant_first_does_not_refuse_the_hits_on_it() {
+    let first = "[Mon Nov 23 22:25:03 2026] Undertow hits Malkil for 500 points of damage.";
+    let snap = fold(&[first, MINE, SHOT]);
+    assert_eq!(total_of(&snap, "Malkil"), Some(656), "{snap}");
+}
+
 #[test]
 fn the_same_hits_on_a_mob_that_never_cast_were_always_booked() {
     let snap = fold(&[SPELL, MINE, SHOT]);

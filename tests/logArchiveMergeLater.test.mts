@@ -210,6 +210,10 @@ test('combo corrections: a span the game named with /who keeps its classes and s
   const out = withCorrections(snap([who]), [correction(90, 200, ['ROG', 'BER'])], 300) as ComboSnap
   assert.deepEqual(out.intervals[0].slots, who.slots)
   assert.equal(out.intervals[0].userOverruled, true)
+  // The same classes in another order agree with /who: nothing was overruled.
+  const named = who.slots.map((s) => s.candidates[0])
+  const agrees = withCorrections(snap([who]), [correction(90, 200, [...named].reverse())], 300) as ComboSnap
+  assert.equal(agrees.intervals[0].userOverruled, undefined)
 })
 
 test('combo corrections: firstStart reads the live log\'s first interval', () => {

@@ -27,7 +27,7 @@
 //! yields exactly one firing — the warning speaks and the at-break firing is swallowed, or the hold
 //! breaks early and the break fires normally. AN EARLY BREAK MUST NEVER BE SILENT.
 
-use crate::event::Event;
+use crate::event::{Event, Kind};
 use crate::jsmap::JsMap;
 use crate::modules::buff_timer_rows::{
     timer_name_base, timer_name_key, BuffTimerRow, RowGroup, TimerMode,
@@ -400,7 +400,8 @@ fn probe_event(
         .then(|| {
             json!({ "kind": k, "ts": ts, "seq": 0, "raw": raw, "mob": target, "spell": spell, "refresh": true })
         }),
-        BreakKind::Uncharm => (!zelf).then(|| {
+        // An `uncharm` is a charm spell's wear-off and nothing else, so no other row has one.
+        BreakKind::Uncharm => (!zelf && eqlog::stems::charm_stems_test(spell)).then(|| {
             json!({ "kind": k, "ts": ts, "seq": 0, "raw": raw, "mob": target, "spell": spell })
         }),
         BreakKind::BuffFade => Some(if zelf {
@@ -453,6 +454,17 @@ pub fn row_break_identity(row: &BuffTimerRow) -> Vec<String> {
             .unwrap_or_default()
     };
     break_identity_keys(&entity, &row_break_names(row))
+}
+
+/// Is this event a spell landing, the kind the timer rows are made from? Asked of the event and not of
+/// the trigger, because a raw-text trigger can match a landing line. A `cc` with `refresh` is the
+/// wear-off half of its kind.
+pub fn is_landing(ev: &Event) -> bool {
+    match ev.kind_of() {
+        Kind::BuffApply | Kind::Charm => true,
+        Kind::Cc => !ev.bool("refresh"),
+        _ => false,
+    }
 }
 
 /// What a landing was about, from the event that carried it.
@@ -1250,6 +1262,17 @@ mod tests {
                 break_probes(BreakKind::Cc, &row, 9_000).is_empty(),
                 "{spell}"
             );
+        }
+        // An `uncharm` is a charm's wear-off, so only a charm's row has one.
+        for (spell, probes) in [
+            ("Shiftless Deeds", 0),
+            ("Venom of the Snake", 0),
+            ("Dazzle", 0),
+            ("Allure", 1),
+        ] {
+            let row = debuff_row(spell, "a turmoil toad", 1_000, Some(48_000));
+            let got = break_probes(BreakKind::Uncharm, &row, 9_000).len();
+            assert_eq!(got, probes, "{spell}");
         }
         // The self-only kind is the mirror of it.
         let mine = self_row("Clarity", 1_000, Some(60_000));
