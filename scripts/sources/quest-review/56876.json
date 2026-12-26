@@ -506,17 +506,16 @@
     ]
   },
   "page": "Berserker Epic Quest",
-  "pageRev": 224100,
+  "pageRev": 224432,
   "pageid": 56876,
   "reason": "format",
-  "reviewedAt": "2026-12-25",
-  "rulesHash": "c1f1c4e53220",
+  "reviewedAt": "2026-12-26",
+  "rulesHash": "3a7b23309fb9",
   "validation": {
     "ok": true,
     "unmatched": [],
     "unresolved": [
-      "item \"Decaying Liver\": not in our data",
-      "item \"Scent Gland\": not in our data"
+      "note \"Three throws of the axes remove the Bloodbeast's shield. If \": not the page's words (remove), dropped"
     ]
   },
   "verdict": "override",

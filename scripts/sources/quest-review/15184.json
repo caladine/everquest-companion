@@ -1,6 +1,6 @@
 {
   "by": "owner",
-  "note": "Written by an agent from the page, 2026-12-24; the owner has not read it. The AI reading with one change in Shackle Quest No. 7: the ten Tome solutions are asked steps, any one of them (they were optional, so a player with Optional steps off never saw where the tome goes), and the step that only said to give it to the listed NPC is gone. The page says the trial steps and tome solutions follow earlier player accounts and still need confirmation on Legends.",
+  "note": "Written by an agent from the page, 2026-12-26; the owner has not read it. As before, with the page's 2026-12-26 corrections: Kwinn and the drolvarg scavenger in Tomar's Terrorfields, Tektite in Cabilis, the Steel keys and Veltar in Temple of Droga, no Bronze Key. Before (Written by an agent from the page, 2026-12-24; the owner has not read it. The AI reading with one change in Shackle Quest No. 7: the ten Tome solutions are asked steps, any one of them (they were optional, so a player with Optional steps off never saw where the tome goes), and the step that only said to give it to the listed NPC is gone. The page says the trial steps and tome solutions follow earlier player accounts and still need confirmation on Legends.)",
   "override": {
     "factionGates": [
       {
@@ -585,7 +585,7 @@
           "An Outlander's Head"
         ],
         "text": "Kill Kwinn the Outlander",
-        "zone": "Firiona Vie"
+        "zone": "Tomar's Terrorfields"
       },
       {
         "factions": [
@@ -690,10 +690,9 @@
             "item": "Gold Nugget"
           }
         ],
-        "note": "The proper nugget is stackable, cannot be sold to a vendor.",
         "order": 35,
         "part": "Foraged pebbles",
-        "text": "Gold Nugget (foraged in Frontier Mountains). The proper nugget is stackable, cannot be sold to a vendor. The other nugget (\"Genuine Gold Nugget\") doesn't stack and can be sold.",
+        "text": "Gold Nugget (foraged in Frontier Mountains).",
         "zone": "Frontier Mountains"
       },
       {
@@ -747,8 +746,8 @@
         "npc": "a drolvarg scavenger",
         "order": 39,
         "part": "Looted pebbles",
-        "text": "A Scarlet Stone dropped by a drolvarg scavenger in Firiona Vie.",
-        "zone": "Firiona Vie"
+        "text": "A Scarlet Stone dropped by a drolvarg scavenger in Tomar's Terrorfields.",
+        "zone": "Tomar's Terrorfields"
       },
       {
         "id": "cd9168e0",
@@ -816,15 +815,14 @@
         ],
         "id": "0647d807",
         "kind": "give",
-        "note": "If KOS, get an invis and sneak through the main tunnel.",
         "npc": "Tektite",
         "order": 44,
         "part": "Quested pebbles",
         "receives": [
           "Tektite (Item)"
         ],
-        "text": "Tektite Fragment: Tektite is a gargoyle guard inside the The Overthere Outpost. He wants new \"eyes\". What he wants are 2 Carnelians. These can be bought from a gem vendor (like Tin Merchant IV). If KOS, get an invis and sneak through the main tunnel.",
-        "zone": "The Overthere"
+        "text": "Tektite Fragment: NPC Tektite is a gargoyle guard inside Cabilis (-184, 321). He wants new \"eyes\". What he wants are 2 Carnelians. These can be bought from a gem vendor.",
+        "zone": "Cabilis"
       },
       {
         "id": "ed6eda72",
@@ -929,29 +927,29 @@
         "kind": "get",
         "needs": [
           {
-            "item": "Nickel Key"
+            "item": "A Nickel Key"
           }
         ],
         "note": "dropped on the third level",
         "npc": "a coerced penkeeper",
         "order": 50,
         "part": "Shackle Quest No. 6 (Steel)",
-        "text": "Obtain a Nickel Key from a coerced penkeeper in Dalnir",
-        "zone": "Dalnir"
+        "text": "Obtain a Nickel Key from a coerced penkeeper in Crypt of Dalnir",
+        "zone": "Crypt of Dalnir"
       },
       {
         "id": "4470e350",
         "kind": "get",
         "needs": [
           {
-            "item": "Copper Key"
+            "item": "A Copper Key"
           }
         ],
         "note": "in the jail area of Temple of Droga",
         "npc": "a goblin interrogator",
         "order": 51,
         "part": "Shackle Quest No. 6 (Steel)",
-        "text": "Obtain a Copper Key from a goblin interrogator in Droga Jail area",
+        "text": "Obtain a Copper Key from a goblin interrogator or a goblin penkeeper in Temple of Droga",
         "zone": "Temple of Droga"
       },
       {
@@ -959,10 +957,10 @@
         "kind": "craft",
         "needs": [
           {
-            "item": "Copper Key"
+            "item": "A Copper Key"
           },
           {
-            "item": "Nickel Key"
+            "item": "A Nickel Key"
           },
           {
             "item": "Part of a Large Key"
@@ -973,33 +971,18 @@
         "receives": [
           "Coppernickel Key"
         ],
-        "text": "Combine a Nickel and Copper key inside Large Key Part (to craft Coppernickel Key)"
-      },
-      {
-        "id": "5bfef4f8",
-        "kind": "get",
-        "needs": [
-          {
-            "item": "A Bronze Key"
-          }
-        ],
-        "note": "to gain access to slave cell",
-        "npc": "a goblin penkeeper",
-        "optional": true,
-        "order": 53,
-        "part": "Shackle Quest No. 6 (Steel)",
-        "text": "OPTIONAL Obtain A Bronze Key from a goblin penkeeper to gain access to slave cell, Note if you walk into the cell doors near the hinge side of the door you can clip through even as an iksar 5/28/2020"
+        "text": "Combine A Nickel Key and A Copper Key inside Part of a Large Key (to craft Coppernickel Key)"
       },
       {
         "id": "f140c3cb",
         "kind": "talk",
-        "note": "Goblin cave system -2196, 1664",
+        "note": "in the Jail area",
         "npc": "an iksar slave",
-        "order": 54,
+        "order": 53,
         "part": "Shackle Quest No. 6 (Steel)",
         "say": "Are you Veltar?",
-        "text": "Talk to an iksar slave Veltar in the goblin cave",
-        "zone": "Frontier Mountains"
+        "text": "Talk to an iksar slave \"Veltar\" in Temple of Droga, in the Jail area",
+        "zone": "Temple of Droga"
       },
       {
         "gives": [
@@ -1015,23 +998,22 @@
         ],
         "id": "1b202823",
         "kind": "give",
-        "note": "De-pop and pop happens at 6am and 8pm game time",
         "npc": "an iksar slave",
-        "order": 55,
+        "order": 54,
         "part": "Shackle Quest No. 6 (Steel)",
         "receives": [
           "Shackle of Steel"
         ],
-        "text": "Turn in Coppernickle Key, Copper Shackle, and Bronze Shackle to an iksar slave \"Veltar\" (to receive Shackle of Steel)",
+        "text": "Turn in Coppernickel Key, Shackle of Copper, and Shackle of Bronze to an iksar slave \"Veltar\" in Temple of Droga (to receive Shackle of Steel)",
         "warn": "the crazed one is KOS and will eat your items",
-        "zone": "Frontier Mountains"
+        "zone": "Temple of Droga"
       },
       {
         "id": "ca05ae18",
         "kind": "talk",
         "note": "On the roof of the ruins near (394, -4383, 43)",
         "npc": "Veltar",
-        "order": 56,
+        "order": 55,
         "part": "Shackle Quest No. 7 (Tynnonium)",
         "text": "Ask Veltar about the Tynnonium shackle and the three virtues",
         "zone": "Dreadlands"
@@ -1041,7 +1023,7 @@
         "kind": "talk",
         "note": "On the mountain just north of the chessboard (-5061, 2799, 290)",
         "npc": "An Iksar Master",
-        "order": 57,
+        "order": 56,
         "part": "Trial of Patience",
         "text": "Ask an Iksar Master about the trial of patience",
         "zone": "Timorous Deep"
@@ -1051,7 +1033,7 @@
         "kind": "kill",
         "note": "Hold your attack during both name changes; if he despawns, start again",
         "npc": "Rinmark",
-        "order": 58,
+        "order": 57,
         "part": "Trial of Patience",
         "receives": [
           "Mark of Patience"
@@ -1064,7 +1046,7 @@
         "kind": "talk",
         "note": "at 426, -10, 9",
         "npc": "Grand Master Glox",
-        "order": 59,
+        "order": 58,
         "part": "Trial of Agility",
         "text": "Ask Grand Master Glox about the trial of agility",
         "zone": "Cabilis"
@@ -1073,7 +1055,7 @@
         "id": "fe078bd3",
         "kind": "talk",
         "npc": "Grand Master Glox",
-        "order": 60,
+        "order": 59,
         "part": "Trial of Agility",
         "say": "I am ready",
         "text": "Tell Grand Master Glox you are ready to fight alone"
@@ -1083,7 +1065,7 @@
         "kind": "kill",
         "note": "He teleports you to a locked room",
         "npc": "Master Glox",
-        "order": 61,
+        "order": 60,
         "part": "Trial of Agility",
         "receives": [
           "Mark of Agility",
@@ -1094,7 +1076,7 @@
       {
         "id": "ebad8c30",
         "kind": "travel",
-        "order": 62,
+        "order": 61,
         "part": "Trial of Agility",
         "text": "Use the Potion of Escape to reach the Field of Bone",
         "zone": "Field of Bone"
@@ -1104,7 +1086,7 @@
         "kind": "kill",
         "note": "Upper floor of the library (map #5) at (136, -371, -72)",
         "npc": "an iksar spectre",
-        "order": 63,
+        "order": 62,
         "part": "Trial of Peace of Mind",
         "text": "Clear the iksar spectre until a tome keeper appears",
         "zone": "Kaesora"
@@ -1114,7 +1096,7 @@
         "kind": "talk",
         "note": "Wait for him to request the Shackle of Steel",
         "npc": "a tome keeper",
-        "order": 64,
+        "order": 63,
         "part": "Trial of Peace of Mind",
         "text": "Ask the tome keeper about the trial of peace of mind",
         "zone": "Kaesora"
@@ -1129,7 +1111,7 @@
         "kind": "give",
         "note": "He gives one random tome",
         "npc": "a tome keeper",
-        "order": 65,
+        "order": 64,
         "part": "Trial of Peace of Mind",
         "text": "Give the Shackle of Steel to the tome keeper",
         "warn": "This hand-in consumes the shackle."
@@ -1147,7 +1129,7 @@
         "kind": "give",
         "note": "Look on top of a pillar in the lava lake in Skyfire Mountains near (201, 659, -189)",
         "npc": "Prime Hierophant Vek",
-        "order": 66,
+        "order": 65,
         "part": "Tome solutions",
         "receives": [
           "Mark of Clarity"
@@ -1167,7 +1149,7 @@
         "kind": "give",
         "note": "Search the bedroom near the Kly on the third floor of Dalnir (-218, -197, -177)",
         "npc": "War Baron Eator",
-        "order": 67,
+        "order": 66,
         "part": "Tome solutions",
         "receives": [
           "Mark of Clarity"
@@ -1187,7 +1169,7 @@
         "kind": "give",
         "note": "Look in the water barrel in the froglok village in the Swamp of No Hope (-1262, -1411, 28)",
         "npc": "Master Bain",
-        "order": 68,
+        "order": 67,
         "part": "Tome solutions",
         "receives": [
           "Mark of Clarity"
@@ -1207,7 +1189,7 @@
         "kind": "give",
         "note": "Complete Kwinn's Quest in Firiona Vie to obtain the tail",
         "npc": "Master Raska",
-        "order": 69,
+        "order": 68,
         "part": "Tome solutions",
         "receives": [
           "Mark of Clarity"
@@ -1227,7 +1209,7 @@
         "kind": "give",
         "note": "Look on the ground at the cursed hand spawn in Karnor's Castle (-149, -302, 2)",
         "npc": "Master Niska",
-        "order": 70,
+        "order": 69,
         "part": "Tome solutions",
         "receives": [
           "Mark of Clarity"
@@ -1247,7 +1229,7 @@
         "kind": "give",
         "note": "Check the left balcony of the fort between the entrance and exit in Chardok (166, 378, 74)",
         "npc": "War Baron Eator",
-        "order": 71,
+        "order": 70,
         "part": "Tome solutions",
         "receives": [
           "Mark of Clarity"
@@ -1267,7 +1249,7 @@
         "kind": "give",
         "note": "Search the giant mines in the Frontier Mountains (363, 221, -302)",
         "npc": "Master Niska",
-        "order": 72,
+        "order": 71,
         "part": "Tome solutions",
         "receives": [
           "Mark of Clarity"
@@ -1287,7 +1269,7 @@
         "kind": "give",
         "note": "Check the City of Mist stables (map #6) near (-245, -620, 2)",
         "npc": "Master Bain",
-        "order": 73,
+        "order": 72,
         "part": "Tome solutions",
         "receives": [
           "Mark of Clarity"
@@ -1307,7 +1289,7 @@
         "kind": "give",
         "note": "In the Mines of Nurga, look in the opening right of the waterfall (-1972, -1636, -46)",
         "npc": "Master Raska",
-        "order": 74,
+        "order": 73,
         "part": "Tome solutions",
         "receives": [
           "Mark of Clarity"
@@ -1327,7 +1309,7 @@
         "kind": "give",
         "note": "Search the yeti caves in the Dreadlands",
         "npc": "Prime Hierophant Vek",
-        "order": 75,
+        "order": 74,
         "part": "Tome solutions",
         "receives": [
           "Mark of Clarity"
@@ -1350,7 +1332,7 @@
         "kind": "give",
         "note": "Keep the shackle for the Whistling Fists Quest.",
         "npc": "Veltar",
-        "order": 76,
+        "order": 75,
         "part": "Return to Veltar",
         "receives": [
           "Shackle of Tynnonium"
@@ -1361,11 +1343,11 @@
     ]
   },
   "page": "Monk Shackle Quests",
-  "pageRev": 224105,
+  "pageRev": 224422,
   "pageid": 15184,
   "reason": "prose",
-  "reviewedAt": "2026-12-25",
-  "rulesHash": "80669503c3c8",
+  "reviewedAt": "2026-12-26",
+  "rulesHash": "ec92802bf33c",
   "validation": {
     "ok": true,
     "unmatched": [],
@@ -1396,7 +1378,8 @@
       "npc \"Rinmark\": not in our data",
       "npc \"an iksar spectre\": not in our data",
       "npc \"a tome keeper\": not in our data",
-      "zone \"the Karana plains\": not in our data"
+      "zone \"the Karana plains\": not in our data",
+      "note \"De-pop and pop happens at 6am and 8pm game time\": not the page's words (happens, game), dropped"
     ]
   },
   "verdict": "override",
