@@ -11,7 +11,7 @@ mod harness;
 use std::io::Write;
 use std::time::{Duration, Instant};
 
-use harness::{echo, spawn_raw, Client, Engine, PATIENCE, TOKEN, WRONG_TOKEN};
+use harness::{attach, echo, spawn_raw, Client, Engine, PATIENCE, TOKEN, WRONG_TOKEN};
 use protocol::generated::EngineMessage;
 use protocol::PROTOCOL_VERSION;
 
@@ -173,6 +173,29 @@ fn nothing_may_precede_the_hello() {
         other => panic!("an unauthenticated request is a handshake failure, got {other:?}"),
     }
     client.expect_closed();
+}
+
+/// The world's announcements carry raw log lines, so a peer that has not presented the token is
+/// told nothing at all. The proof needs no waiting: whatever was sent before the hello would be read
+/// before its answer, and `handshake` insists the answer comes first.
+#[test]
+fn a_connection_that_sent_no_hello_hears_no_announcement() {
+    let engine = Engine::start();
+    let mut silent = engine.connect();
+    let mut attacher = engine.connected();
+
+    attacher.send(&attach(1, "C:/nowhere/eqlog_Primitive_freeport.txt"));
+    assert!(matches!(attacher.recv(), EngineMessage::EpochMessage(_)));
+    assert!(matches!(attacher.recv(), EngineMessage::Reply(_)));
+
+    silent.handshake(TOKEN, protocol::PROTOCOL_VERSION);
+
+    // Once let in, it hears the next one.
+    attacher.send(&attach(2, "C:/nowhere/eqlog_Primitive_freeport.txt"));
+    let EngineMessage::EpochMessage(heard) = silent.recv() else {
+        panic!("an admitted connection hears the bump");
+    };
+    assert_eq!(*heard.epoch, 3);
 }
 
 #[test]
