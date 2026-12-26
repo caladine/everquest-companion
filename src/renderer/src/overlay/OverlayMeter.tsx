@@ -159,6 +159,7 @@ function useNewSessionAction(isFight: boolean, after: () => void): OverlayHeader
     // the same concept and the vocabulary is unified by ruling.
     label: 'New session',
     glyph: '⚑',
+    words: true,
     onClick: () => {
       void press().then(after, () => undefined)
     }

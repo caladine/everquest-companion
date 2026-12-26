@@ -168,7 +168,7 @@ test('the ZONE meter carries the button; the FIGHT meter carries nothing new', (
   assert.match(mod, /action=\{newSession\}/, 'and the zone meter hands it to the header')
 })
 
-test('the button is CHROME: aria-labelled, one glyph, and unlocked-only', () => {
+test('the button is CHROME: aria-labelled, words with room and one glyph without, and unlocked-only', () => {
   const header = code('../src/renderer/src/overlay/OverlayHeader.tsx')
   // It goes through the ONE overlay button primitive, which is what makes the name an ARIA label
   // and never a native tooltip (the 1111d8d9 ruling), and what makes it the same 20px box as the
@@ -185,6 +185,10 @@ test('the button is CHROME: aria-labelled, one glyph, and unlocked-only', () => 
   assert.match(header, /\{!locked && action &&/, 'a locked, click-through meter must not offer it')
   const meter = code('../src/renderer/src/overlay/OverlayMeter.tsx')
   assert.match(meter, /label: 'New session'/, 'the same three words the ledger prints')
+  // fork #54: a player asked for a button that was already there, as a bare flag
+  for (const f of ['OverlayMeter', 'XpOverlay']) {
+    assert.match(code(`../src/renderer/src/overlay/${f}.tsx`), /label: 'New session',\s+glyph: '⚑',\s+words: true,/, f)
+  }
 })
 
 test('the header action is a NARROW shape, not an open slot', () => {
