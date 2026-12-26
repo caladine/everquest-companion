@@ -256,5 +256,8 @@ test('counts: read ones, typed over for one character, put back with one press',
   assert.deepEqual(heldCounts(typed, feed).known.slice(0, 3), [50, null, 2])
   assert.equal(heldCounts(typed, { ...feed, who: 'Cd_srv' }).typed, false, "another character's typed counts are not shown")
   assert.deepEqual(heldCounts(putBackCounts(typed), feed).counts.slice(0, 3), [6, 0, 2])
+  const [grade, count] = Object.entries(typed.typed[typed.fam])[0]
+  const kept = putBackCounts(typed, [moteItemName(typed.fam, Number(grade))])
+  assert.deepEqual(kept.typed[typed.fam], { [grade]: count }, 'a count the screen could not read keeps the number typed for it')
   assert.equal(heldCounts(typeCount(typed, feed, 0, null), feed).typed, false)
 })

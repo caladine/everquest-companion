@@ -13,7 +13,8 @@
 // They belong to the character they were typed for (EQ Legends allows one per server), so another's are not shown.
 
 import { ITEM_MERGE_MAX_TIER } from './itemStats'
-import { BEYOND_LEVEL, GRADE_COUNT, voidPlaces, type MoteFamily, type MotePoints, type MoteQuery, type MoteTable, type MoteTarget } from './moteCalc'
+import type { MixGoal } from './moteMix'
+import { BEYOND_LEVEL, GRADE_COUNT, moteItemName, voidPlaces, type MoteFamily, type MotePoints, type MoteQuery, type MoteTable, type MoteTarget } from './moteCalc'
 
 export const MOTE_CALC_KEY = 'eq.moteCalc.state'
 export const MOTE_FEED_KEY = 'eq.moteCalc.feed'
@@ -46,6 +47,8 @@ export interface MoteCalcState {
   fam: MoteFamily
   /** plan with both families together (shared/moteMix.ts); `fam` is then the one the Convert view and the picks keep */
   mix: boolean
+  /** with `mix`, on an item: the fewest points left over, or the most pushed into the next level */
+  goal: MixGoal
   condense: boolean
   /** Void-Touched Potentials to spend */
   voids: number
@@ -59,7 +62,7 @@ export interface MoteCalcState {
 
 const NO_TYPED: TypedCounts = { who: null, m: {}, f: {} }
 
-export const MOTE_CALC_DEFAULT: MoteCalcState = { kind: 'item', name: '', cur: 0, x: 0, want: 10, fam: 'm', mix: false, condense: false, voids: 0, beyonds: 0, copies: [], picks: {}, typed: NO_TYPED }
+export const MOTE_CALC_DEFAULT: MoteCalcState = { kind: 'item', name: '', cur: 0, x: 0, want: 10, fam: 'm', mix: false, goal: 'min', condense: false, voids: 0, beyonds: 0, copies: [], picks: {}, typed: NO_TYPED }
 
 const whole = (v: unknown, lo: number, hi: number, fallback = lo): number => {
   const n = typeof v === 'number' ? Math.floor(v) : NaN
@@ -167,6 +170,7 @@ export function parseMoteCalc(raw: string | null): MoteCalcState {
     want: whole(o.want, 1, BEYOND_LEVEL, d.want),
     fam: o.fam === 'f' ? 'f' : 'm',
     mix: o.mix === true,
+    goal: o.goal === 'spill' ? 'spill' : 'min',
     condense: o.condense === true,
     voids: whole(o.voids, 0, MOTE_VOIDS_MAX, d.voids),
     beyonds: whole(o.beyonds, 0, MOTE_VOIDS_MAX, d.beyonds),
@@ -272,4 +276,9 @@ export function typeCount(s: MoteCalcState, feed: MoteFeed, at: number | { fam: 
 
 /** Every family typed as 0 (the Convert view's "Clear all"), or one press back to the read counts. */
 export const clearCounts = (s: MoteCalcState, feed: MoteFeed): MoteCalcState => UNREAD.reduce((a: MoteCalcState, _n, g) => typeCount(a, feed, g, 0), s)
-export const putBackCounts = (s: MoteCalcState): MoteCalcState => ({ ...s, typed: NO_TYPED })
+/** The typed counts dropped, but for the items named in `keep`. */
+export function putBackCounts(s: MoteCalcState, keep: readonly string[] = []): MoteCalcState {
+  const left = (fam: MoteFamily) => Object.fromEntries(Object.entries(s.typed[fam]).filter(([g]) => keep.includes(moteItemName(fam, Number(g)))))
+  const [m, f] = [left('m'), left('f')]
+  return { ...s, typed: Object.keys(m).length + Object.keys(f).length === 0 ? NO_TYPED : { ...s.typed, m, f } }
+}

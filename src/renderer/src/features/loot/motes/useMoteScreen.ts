@@ -25,8 +25,8 @@ export function useMoteScreen(ask: () => Promise<MoteScreenReply>): MoteScreen {
     void ask()
       .catch((e: unknown): MoteScreenReply => ({ items: [], error: `Could not read the screen: ${e instanceof Error ? e.message : String(e)}` }))
       .then((r) => {
-        // The window's own numbers were asked for: counts typed over them go.
-        if ((r.currencyRows ?? 0) > 0) setMoteCalc(putBackCounts)
+        // The window's own numbers were asked for: counts typed over them go, but for one it could not read.
+        if ((r.currencyRows ?? 0) > 0) setMoteCalc((s) => putBackCounts(s, r.currencyMissed))
         setFound(r)
         setBusy(false)
       })

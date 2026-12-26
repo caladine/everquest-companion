@@ -8,7 +8,17 @@
 //   2. then the fewest points left over at the end of the climb;
 //   3. then the higher grades are kept: as few as can be of the Infinite fragment, then of the Infinite mote, then of the
 //      Ascendant fragment, and so on down.
-// What is missing is put on the LOWEST steps the player's own leave open, where the small grades that fill it work.
+// On a step the player's own go in FIRST and what is missing comes after them (`settle`). The other way round, bought
+// pieces that overshoot finish the level before the player's own last piece is in, and a grade at its limit is then lost.
+// What to get (`buyIn`) is played through the steps, so what is asked for always finishes the climb.
+//
+// TWO GOALS (owner, 2026-12-26: "we need it to be 'minimum for next level' and 'maximize spillover'"). MINIMUM is the
+// rule above. MAX SPILLOVER, an item's alone, since a spell takes every grade at any rank: when the climb is covered,
+//   2. the fewest pieces of the grades that still work where the mote steps end (`Climb.end`), the highest first: those
+//      can be put in there directly, so they are never spent only to spill;
+//   3. then the MOST points past the end: fill the last step with the small ones, and finish with the biggest;
+//   4. then the higher grades kept, as above.
+// When the climb is not covered there is nothing to spill, and the plan is Minimum's.
 //
 // HOW. The climb is a line of points, the mote steps end to end. A mote or fragment is a length of it that must START
 // before its grade's last step ends (`until`); where it ends is free, since the extra carries over. A pile can be laid
@@ -18,15 +28,21 @@
 // there is. Rule 3 is then a search per kind, the highest first: the fewest of it that still reach that total. All of it
 // is exact, and tests/moteMix.test.mts holds it to a search of every order on small piles.
 
-import { bestGrade, climbTail, GRADE_COUNT, layClimb, pointsOf, voidSavings, type MoteFamily, type MoteQuery, type MoteTable, type PlainStep, type VoidStep } from './moteCalc'
+import { ITEM_MERGE_MAX_TIER } from './itemStats'
+import { bestGrade, climbTail, GRADE_COUNT, layClimb, pointsOf, stepTotals, voidSavings, type MoteFamily, type MoteQuery, type MoteTable, type PlainStep, type VoidStep } from './moteCalc'
 
 /** What the player holds of each family, by grade. */
 export type MixHeld = Readonly<Record<MoteFamily, readonly number[]>>
+
+/** `min`: the fewest points left over. `spill`: the most points pushed past the end. */
+export type MixGoal = 'min' | 'spill'
 
 export interface MixUse {
   fam: MoteFamily
   grade: number
   n: number
+  /** points each */
+  each: number
 }
 
 /** One step done with both families. */
@@ -39,11 +55,13 @@ export interface MixStep {
   covered: number
   /** points the steps before leave for this one */
   carried: number
-  /** the player's own to spend here, the small ones first */
+  /** the player's own to spend here, in the order they go in: the one worth the most last, so every one goes in */
   use: MixUse[]
+  /** points the last of them pushes past this step */
+  spill: number
   /** points still missing on this step */
   short: number
-  /** the missing points in one family alone, in the grade that family's own plan shows the step with */
+  /** what to get in one family alone, after the player's own (`buyIn`); 0 when the ones got for the step before do it */
   buy: Record<MoteFamily, { grade: number; n: number }>
 }
 export type MixRow = MixStep | PlainStep | VoidStep
@@ -56,6 +74,8 @@ export interface MixPlan {
   short: number
   /** points left over at the end */
   over: number
+  /** where the climb ends when the player's own cover it and no other step follows: the level and the points on its bar */
+  end: { level: number; bar: number } | null
   /** everything of the player's the steps spend */
   spent: MixUse[]
   /** the void motes of each kind on the steps */
@@ -71,6 +91,8 @@ interface Kind {
   /** the point of the climb it must start before */
   until: number
   have: number
+  /** it still works where the mote steps end */
+  later: boolean
 }
 
 /** A mote step's place on the line of points. */
@@ -87,7 +109,7 @@ const FAMILIES = ['m', 'f'] as const
 const keepFirst = (a: Kind, b: Kind): number => b.grade - a.grade || (a.fam === b.fam ? 0 : a.fam === 'f' ? -1 : 1)
 
 /** The steps motes do, end to end, and the steps spare copies cover whole. */
-function spansOf(q: MoteQuery): { spans: Span[]; copies: PlainStep[]; total: number } {
+function spansOf(q: MoteQuery): { spans: Span[]; copies: PlainStep[]; total: number; end: number } {
   const c = layClimb(q)
   const spans: Span[] = []
   const copies: PlainStep[] = []
@@ -102,18 +124,18 @@ function spansOf(q: MoteQuery): { spans: Span[]; copies: PlainStep[]; total: num
     spans.push({ from: s, need, covered, at: total, width: need - covered })
     total += need - covered
   }
-  return { spans, copies, total }
+  return { spans, copies, total, end: c.end }
 }
 
 /** The kinds held that work somewhere on the climb, in the order a pile is laid in. */
-function kindsOf(t: MoteTable, q: MoteQuery, held: MixHeld, line: { spans: readonly Span[]; total: number }): Kind[] {
+function kindsOf(t: MoteTable, q: MoteQuery, held: MixHeld, line: { spans: readonly Span[]; total: number; end: number }): Kind[] {
   const out: Kind[] = []
   for (const fam of FAMILIES) {
     for (let grade = 0; grade < GRADE_COUNT; grade++) {
       const have = Math.max(0, Math.floor(held[fam][grade] ?? 0))
       const past = q.item ? line.spans.find((s) => s.from >= t[fam][grade].max) : undefined
       const until = past === undefined ? line.total : past.at
-      if (have > 0 && until > 0) out.push({ fam, grade, each: pointsOf(t, { item: q.item, fam }, grade), until, have })
+      if (have > 0 && until > 0) out.push({ fam, grade, each: pointsOf(t, { item: q.item, fam }, grade), until, have, later: !q.item || t[fam][grade].max > line.end })
     }
   }
   return out.sort((a, b) => a.until + a.each - (b.until + b.each) || keepFirst(b, a))
@@ -143,29 +165,44 @@ function goalOf(ok: Uint8Array, total: number): number {
   return 0
 }
 
-/** How many of each kind to spend: the fewest of the highest kind that still reach the total, then of the next. */
-function fewest(kinds: readonly Kind[], total: number): { counts: number[]; goal: number } {
-  const size = total + Math.max(1, ...kinds.map((k) => k.each))
-  const counts = kinds.map((k) => Math.min(k.have, Math.ceil(size / k.each)))
-  const goal = goalOf(reach(kinds, counts, size), total)
-  const order = kinds.map((_k, i) => i).sort((a, b) => keepFirst(kinds[a], kinds[b]))
-  for (const i of order) {
-    let lo = 0
-    let hi = counts[i]
-    while (lo < hi) {
-      const mid = Math.floor((lo + hi) / 2)
-      counts[i] = mid
-      if (reach(kinds, counts, size)[goal] === 1) hi = mid
-      else lo = mid + 1
-    }
-    counts[i] = lo
+/** The fewest of kind `i` with which `ok` still holds, the other kinds as they are. */
+function least(kinds: readonly Kind[], counts: number[], at: { i: number; size: number }, ok: (r: Uint8Array) => boolean): void {
+  let lo = 0
+  let hi = counts[at.i]
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    counts[at.i] = mid
+    if (ok(reach(kinds, counts, at.size))) hi = mid
+    else lo = mid + 1
   }
-  return { counts, goal }
+  counts[at.i] = lo
 }
 
-/** Where each one spent starts. A pile short of the climb is moved as late as it may start, so the gaps are the lowest. */
-function starts(kinds: readonly Kind[], counts: readonly number[], total: number): { kind: Kind; start: number }[] {
-  const laid: { kind: Kind; start: number }[] = []
+/** How many of each kind to spend: the fewest of the highest kind that still reach the total, then of the next. */
+function fewest(kinds: readonly Kind[], total: number, goal: MixGoal): { counts: number[]; sum: number } {
+  const size = total + Math.max(1, ...kinds.map((k) => k.each))
+  const counts = kinds.map((k) => Math.min(k.have, Math.ceil(size / k.each)))
+  const order = kinds.map((_k, i) => i).sort((a, b) => keepFirst(kinds[a], kinds[b]))
+  let sum = goalOf(reach(kinds, counts, size), total)
+  if (goal === 'spill' && sum >= total) {
+    // the kinds that work past the end are held back first, then the most that the rest reach is the total to lay
+    const covers = (r: Uint8Array): boolean => r.includes(1, total)
+    for (const i of order) if (kinds[i].later) least(kinds, counts, { i, size }, covers)
+    sum = reach(kinds, counts, size).lastIndexOf(1)
+  }
+  for (const i of order) least(kinds, counts, { i, size }, (r) => r[sum] === 1)
+  return { counts, sum }
+}
+
+interface Laid {
+  kind: Kind
+  start: number
+}
+
+/** Where each one spent starts. A pile short of the climb goes on the latest steps it works on, so what is missing is on
+ *  the lowest, where the small grades that fill it work. */
+function starts(kinds: readonly Kind[], counts: readonly number[], line: { spans: readonly Span[]; total: number }): Laid[] {
+  const laid: Laid[] = []
   let at = 0
   kinds.forEach((kind, i) => {
     for (let n = 0; n < counts[i]; n++) {
@@ -173,11 +210,27 @@ function starts(kinds: readonly Kind[], counts: readonly number[], total: number
       at += kind.each
     }
   })
-  if (at >= total) return laid
-  let next = total
+  if (at >= line.total) return laid
+  let next = line.total
   for (let i = laid.length - 1; i >= 0; i--) {
     next = Math.min(laid[i].kind.until - 1, next - laid[i].kind.each)
     laid[i].start = next
+  }
+  return settle(laid, line.spans)
+}
+
+/** The pieces on each step are moved back to its start, so the gap, if one is left, comes after them. Each stays on its
+ *  step, so as many points are missing as before. */
+function settle(laid: Laid[], spans: readonly Span[]): Laid[] {
+  let i = 0
+  let done = 0
+  for (const s of spans) {
+    const first = i
+    while (i < laid.length && laid[i].start < s.at + s.width) i++
+    let at = Math.max(s.at, done)
+    const packed = laid.slice(first, i).map((p) => (at += p.kind.each) - p.kind.each)
+    packed.forEach((start, k) => (laid[first + k].start = start))
+    done = at
   }
   return laid
 }
@@ -185,60 +238,80 @@ function starts(kinds: readonly Kind[], counts: readonly number[], total: number
 const addUse = (list: MixUse[], k: Kind): void => {
   const seen = list.find((u) => u.fam === k.fam && u.grade === k.grade)
   if (seen) seen.n += 1
-  else list.push({ fam: k.fam, grade: k.grade, n: 1 })
+  else list.push({ fam: k.fam, grade: k.grade, n: 1, each: k.each })
 }
 const smallFirst = (list: MixUse[]): MixUse[] => list.sort((a, b) => a.grade - b.grade || (a.fam === b.fam ? 0 : a.fam === 'm' ? -1 : 1))
+/** The order they go in on one step: the one worth the most last. Any piece but the last must leave the step open. */
+const lastBiggest = (list: MixUse[]): MixUse[] => smallFirst(list).sort((a, b) => a.each - b.each)
 
 /** The steps with what is laid on them: a piece is spent on the step it starts in, and its extra carries over. */
-function fillSteps(spans: readonly Span[], laid: readonly { kind: Kind; start: number }[]): MixStep[] {
-  const steps = spans.map((s): MixStep => ({ kind: 'mix', from: s.from, need: s.need, covered: s.covered, carried: 0, use: [], short: s.width, buy: { m: { grade: 0, n: 0 }, f: { grade: 0, n: 0 } } }))
+function fillSteps(spans: readonly Span[], laid: readonly Laid[]): MixStep[] {
+  const steps = spans.map((s): MixStep => ({ kind: 'mix', from: s.from, need: s.need, covered: s.covered, carried: 0, use: [], spill: 0, short: s.width, buy: { m: { grade: 0, n: 0 }, f: { grade: 0, n: 0 } } }))
   for (const p of laid) {
     const end = p.start + p.kind.each
     spans.forEach((s, i) => {
       const over = Math.min(end, s.at + s.width) - Math.max(p.start, s.at)
       if (over <= 0) return
       steps[i].short -= over
-      if (p.start >= s.at) addUse(steps[i].use, p.kind)
-      else steps[i].carried += over
+      if (p.start < s.at) steps[i].carried += over
+      else {
+        addUse(steps[i].use, p.kind)
+        steps[i].spill += Math.max(0, end - (s.at + s.width))
+      }
     })
   }
-  for (const s of steps) smallFirst(s.use)
+  for (const s of steps) lastBiggest(s.use)
   return steps
 }
 
 /**
- * What the missing points are in one family alone. A step short with nothing of the player's on it is taken as bought in
- * that family's grade, so its extra counts on the next short step, as the one-family plan counts it; with nothing held at
- * all these are that plan's own counts.
+ * What to get in one family alone, in the grade that family's own plan shows the step with. Each step is played: what
+ * the step before really leaves, then the player's own in their order until the level is reached, then the fewest bought
+ * that finish it. So their extra counts on the next step, and an own piece their extra leaves no room for is not counted.
+ * With nothing held these are the one-family plan's own counts.
  */
 function buyIn(t: MoteTable, q: MoteQuery, steps: MixStep[], fam: MoteFamily): void {
-  let extra = 0
+  let bar = 0
   for (const s of steps) {
+    const width = s.need - s.covered
     const grade = bestGrade(t, { item: q.item, fam }, s.from)
     const each = pointsOf(t, { item: q.item, fam }, grade)
-    const n = s.short === 0 ? 0 : Math.ceil(Math.max(0, s.short - extra) / each)
+    for (const u of s.use) bar += u.each * Math.min(u.n, Math.max(0, Math.ceil((width - bar) / u.each)))
+    const n = Math.max(0, Math.ceil((width - bar) / each))
     s.buy[fam] = { grade, n }
-    extra = s.short > 0 && s.use.length === 0 ? extra + n * each - s.short : 0
+    bar += n * each - width
   }
 }
 
-/** The climb with both families: every step with what of the player's goes on it and what is still missing. */
-export function mixPlan(t: MoteTable, q: MoteQuery, held: MixHeld): MixPlan {
+/** Where `over` points past the mote steps leave the item: they run on through the levels, to the +10 bar at most. */
+function endOf(q: MoteQuery, from: number, over: number): { level: number; bar: number } {
+  let level = from
+  let bar = over + (level === q.cur ? q.x : 0)
+  while (level < ITEM_MERGE_MAX_TIER && bar >= 2 ** level) bar -= 2 ** level++
+  return { level, bar: q.item || level < ITEM_MERGE_MAX_TIER ? Math.min(bar, 2 ** level - 1) : 0 }
+}
+
+/**
+ * The climb with both families: every step with what of the player's goes on it and what is still missing. `goal`
+ * `spill` is an item's alone; a spell or a discipline is planned as `min`.
+ */
+export function mixPlan(t: MoteTable, q: MoteQuery, held: MixHeld, goal: MixGoal = 'min'): MixPlan {
   const line = spansOf(q)
   const kinds = kindsOf(t, q, held, line)
-  const { counts, goal } = fewest(kinds, line.total)
-  const steps = fillSteps(line.spans, starts(kinds, counts, line.total))
+  const { counts, sum } = fewest(kinds, line.total, q.item ? goal : 'min')
+  const steps = fillSteps(line.spans, starts(kinds, counts, line))
   for (const fam of FAMILIES) buyIn(t, q, steps, fam)
-  const over = Math.max(0, goal - line.total)
+  const over = Math.max(0, sum - line.total)
   const rows: MixRow[] = [...steps, ...line.copies].sort((a, b) => a.from - b.from)
   const spent: MixUse[] = []
   kinds.forEach((k, i) => {
-    if (counts[i] > 0) spent.push({ fam: k.fam, grade: k.grade, n: counts[i] })
+    if (counts[i] > 0) spent.push({ fam: k.fam, grade: k.grade, n: counts[i], each: k.each })
   })
   const tail = climbTail(layClimb(q), over)
-  const voids = tail.filter((r) => r.kind === 'void' && r.by === 'touched').length
-  const beyonds = tail.filter((r) => r.kind === 'beyond' || (r.kind === 'void' && r.by === 'beyond')).length
-  return { rows: [...rows, ...tail], points: line.total, short: Math.max(0, line.total - goal), over, spent: smallFirst(spent), voids, beyonds }
+  const { voids, beyonds } = stepTotals(tail, null)
+  const short = Math.max(0, line.total - sum)
+  const end = short === 0 && tail.length === 0 && line.total > 0 ? endOf(q, line.end, over) : null
+  return { rows: [...rows, ...tail], points: line.total, short, over, end, spent: smallFirst(spent), voids, beyonds }
 }
 
 /** Per grade, what the short steps take in one family alone, the grades with none left out. */
@@ -257,7 +330,8 @@ export function mixCounts(r: MixStep): { n: number; fam: MoteFamily; or: boolean
   })
 }
 
-/** What the void motes on these rows save, in one family's motes (`voidSavings`). */
+/** What the void motes on these rows save, in one family's motes (`voidSavings`). The grades picked under one family are
+ *  not Both's, which shows no picker. */
 export function mixSavings(t: MoteTable, q: MoteQuery, rows: readonly MixRow[], fam: MoteFamily): ReturnType<typeof voidSavings> {
-  return voidSavings(t, { ...q, fam }, rows.filter((r): r is VoidStep => r.kind === 'void'))
+  return voidSavings(t, { ...q, fam, picks: {} }, rows.filter((r): r is VoidStep => r.kind === 'void'))
 }

@@ -41,7 +41,7 @@ import {
   settle,
   settleStable
 } from './appHarness.mjs'
-import { mainWindow, overlayWindow } from './appWindow.mjs'
+import { mainWindow, overlayWindow, resizeMainWindow } from './appWindow.mjs'
 import { launchOnFixture, type FixtureLog } from './logFixture.mjs'
 import { shootWindow } from './windowShot.mjs'
 import { stepNoTooltipsAnywhere, stepRowsHoverNothing } from './overlayTooltipSteps.mjs'
@@ -563,18 +563,6 @@ async function stepInstance(overlay: Page, log: FixtureLog): Promise<void> {
   await settle(() => span(overlay), (t) => t.includes('the whole log'), { timeoutMs: 15_000 })
 }
 
-/** Close it the way a user would — its own ✕ — and prove main recorded it. */
-/** The XP window made `width` wide (its other bounds kept); 0 only reads. Answers the width it had. */
-function xpWidth(app: ElectronApplication, width: number): Promise<number> {
-  return app.evaluate(({ BrowserWindow }, w) => {
-    const win = BrowserWindow.getAllWindows().find((x) => new URLSearchParams(new URL(x.webContents.getURL()).search).get('kind') === 'xp')
-    if (win === undefined) return 0
-    const at = win.getBounds()
-    if (w > 0) win.setBounds({ ...at, width: w })
-    return at.width
-  }, width)
-}
-
 /** The title bar's New session (fork #54, eekwon asked for the button that was there as a bare flag). */
 async function stepNewSessionButton(app: ElectronApplication, overlay: Page): Promise<void> {
   const NEW = 'button[aria-label="New session"]'
@@ -588,11 +576,11 @@ async function stepNewSessionButton(app: ElectronApplication, overlay: Page): Pr
   const wide = await read()
   check('the New session button says so in words', wide.text === 'New session' && wide.fits, JSON.stringify(wide))
   await shootWindow(app, overlay, 'xp-new-session')
-  const was = await xpWidth(app, 200)
+  await resizeMainWindow(app, overlay, { width: 200 })
   const narrow = await settle(read, (r) => r.text === '⚑', { timeoutMs: 10_000 })
   await shootWindow(app, overlay, 'xp-new-session-narrow')
   check('…and is the flag alone in a narrow window, still inside it', narrow.text === '⚑' && narrow.fits, JSON.stringify(narrow))
-  await xpWidth(app, was)
+  await resizeMainWindow(app, overlay, { width: wide.width })
   const again = await settle(read, (r) => r.text === 'New session', { timeoutMs: 10_000 })
   check('…and the words come back with the room', again.text === 'New session', JSON.stringify(again))
   await setConfig(overlay, { xpSlice: 'all' })
@@ -602,6 +590,7 @@ async function stepNewSessionButton(app: ElectronApplication, overlay: Page): Pr
   check('a press starts a session and moves the window to it', pressed.xpSlice === 'session', JSON.stringify(pressed.xpSlice))
 }
 
+/** Close it the way a user would — its own ✕ — and prove main recorded it. */
 async function stepClose(page: Page, app: ElectronApplication, overlay: Page | null): Promise<void> {
   if (overlay) {
     // The click destroys the page it is evaluated in, so this evaluate is allowed to lose its

@@ -143,7 +143,7 @@ export interface VoidStep {
 }
 export type CalcStep = MoteStep | PlainStep | VoidStep
 /** A step's own key in a list: +10 has two, the half bar and the crossing. */
-export const stepKey = (r: CalcStep): string => `${String(r.from)}${'half' in r && r.half === true ? '-half' : ''}`
+export const stepKey = (r: { from: number; half?: true }): string => `${String(r.from)}${r.half === true ? '-half' : ''}`
 
 export const pointsOf = (t: MoteTable, q: Pick<MoteQuery, 'item' | 'fam'>, g: number): number => (q.item ? t[q.fam][g].item : t[q.fam][g].spell)
 

@@ -33,7 +33,6 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'features/gaps/WindowCompare.tsx': 'the <> Compare dialog: the few fields that differ, wiki against game, in the order the item window lists them',
   'features/maps/MapZoneLevelTable.tsx': 'Where to level: the order IS the ranking (fit at your level x ZEM, owner 2026-12-09), drawn like the wiki page; re-sorting by a column would hide the answer',
   'features/loot/motes/MoteStepTable.tsx': 'the mote calculator\'s steps: each row starts where the one above ends, its leftover points included (owner, 2026-12-16)',
-  'features/loot/motes/MoteMixTable.tsx': 'the same steps done with motes and fragments together, in the same order for the same reason (issue #56)',
   'features/bazaar/AuctionDetail.tsx': 'one item\'s five prices, yours, trade chat\'s and the merchant\'s, each now, over the week and predicted: a grid, not a list',
   'features/loot/motes/MoteConvert.tsx': 'the ten mote grades low to high, each made from the one above it, and a two-row before and after'
 }

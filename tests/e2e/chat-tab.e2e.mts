@@ -392,6 +392,10 @@ async function jumpInALongLog(page: Page): Promise<void> {
     const back = await settle(() => tableMessages(page), (m) => m.length === 1, { timeoutMs: 10_000 })
     check('…and Back to the search shows the hit again', (back ?? []).length === 1 && has(back ?? [], LONG_HIT), JSON.stringify(back))
   }
+  // the jumps are done: a new search that leaves the message out is no "hidden by the filters" news
+  await page.fill('[data-testid="chat-search"] input', 'zeppelin nobody said')
+  await settle(() => tableMessages(page), (m) => m.length === 0, { timeoutMs: 10_000 })
+  check('a later search says nothing of a message already jumped to', (await page.locator('[data-testid="chat-locate-hidden"]').count()) === 0)
 }
 
 async function main(): Promise<void> {
