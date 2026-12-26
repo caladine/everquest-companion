@@ -5,7 +5,8 @@
 // `MarksList` is the list alone, which the Gaps tab's marked players open from their count (gaps/MarkedPlayers.tsx).
 
 import { useMemo, useState, type JSX, type MouseEvent } from 'react'
-import { Button, Chip, IconButton, Link, Popover, Stack, Tooltip, Typography } from '@mui/material'
+import { Button, Chip, IconButton, Link, Popover, Stack, Typography } from '@mui/material'
+import { Tooltip } from '../../lib/Tooltip'
 import BlockIcon from '@mui/icons-material/Block'
 import type { GearRow } from '@shared/planner/gear'
 import { ItemIcon } from '../../lib/ItemIcon'

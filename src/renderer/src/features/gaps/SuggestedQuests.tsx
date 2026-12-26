@@ -4,7 +4,8 @@
 // Quests row like any other (its Copy writes the page). The visit picker stays for what no chain caught.
 
 import { useState, type JSX } from 'react'
-import { Box, Button, Stack, TextField, Tooltip, Typography } from '@mui/material'
+import { Box, Button, Stack, TextField, Typography } from '@mui/material'
+import { Tooltip } from '../../lib/Tooltip'
 import { threadDisplaySteps, threadKey, threadStepLabel, threadStepWhy, visibleThreads, type QuestThread } from '@shared/gapQuestThreads'
 import type { QuestNameClash } from '@shared/gapForcedQuests'
 import { questTitleKey } from '@shared/gapQuests'

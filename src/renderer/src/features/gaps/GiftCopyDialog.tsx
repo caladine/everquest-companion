@@ -15,6 +15,7 @@ import { draftDropsLines, mergeDropsFrom, type DropsMerge } from '@shared/gapDro
 import { wikiEditUrl } from '@shared/gapUrls'
 import { foldDiff, lineDiff } from '@shared/wikiPublish'
 import { copyText } from '../../lib/clipboard'
+import { formatTime } from '../../lib/formatDate'
 import { shippedDropsCopy, type KeyMiss } from '@shared/gapShipped'
 import { DiffBox } from './PublishDialog'
 import { readShipped, shippedDay, type ShippedRead } from './shippedRead'
@@ -39,7 +40,7 @@ type GiftCopy =
   | { kind: 'lines'; why: 'offline' | 'noPage' | 'noTemplate'; title: string; text: string; at?: number }
   | { kind: 'shipped'; miss: KeyMiss; title: string; words: string; text?: string }
 
-const clock = (at: number): string => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const clock = (at: number): string => formatTime(at, { hour: '2-digit', minute: '2-digit' })
 
 /** The lines the app's own copy of the page lacks, and how sure that is. */
 function shippedOf(read: ShippedRead, title: string, draft: string): GiftCopy {

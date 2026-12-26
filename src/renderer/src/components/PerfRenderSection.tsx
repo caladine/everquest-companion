@@ -22,7 +22,8 @@
 // between a number and a word.
 
 import { type JSX } from 'react'
-import { Divider, Stack, Tooltip, Typography } from '@mui/material'
+import { Divider, Stack, Typography } from '@mui/material'
+import { Tooltip } from '../lib/Tooltip'
 import { formatMs } from '@shared/perf'
 import { useRenderCommits } from '../lib/renderMeter'
 import type { RenderCommitSample, SurfaceCommits } from '../lib/renderCommits'

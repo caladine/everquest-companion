@@ -404,7 +404,7 @@ export default function BisView({ onOpenLoot }: BisViewProps = {}): JSX.Element 
               <HiddenNotes hidden={hidden} deity={knownDeity} prefs={prefs} setPrefs={setPrefs} />
             </DotLine>
             {applied !== null && (
-              <Button size="small" variant="outlined" title="Put every item back in the slot the sheet chose for it" data-testid="bis-arrange-reset" onClick={() => setPrefs({ ...prefs, arrangement: null })}>
+              <Button size="small" variant="outlined" color="warning" title="Put every item back in the slot the sheet chose for it" data-testid="bis-arrange-reset" onClick={() => setPrefs({ ...prefs, arrangement: null })}>
                 Reset arrangement
               </Button>
             )}

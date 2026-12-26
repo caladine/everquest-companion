@@ -25,7 +25,8 @@
 // on the name again, or on the card's chevron, takes it back to the row. Kept for the session only (module state).
 
 import { type JSX, useMemo, useState } from 'react'
-import { Box, IconButton, LinearProgress, Link, Paper, Stack, Tooltip, Typography } from '@mui/material'
+import { Box, IconButton, LinearProgress, Link, Paper, Stack, Typography } from '@mui/material'
+import { Tooltip } from '../../lib/Tooltip'
 import { alpha, type Theme } from '@mui/material/styles'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'

@@ -151,7 +151,7 @@ function UndoTurnIn({ q, onUndo }: { q: QuestProgress; onUndo?: () => void }): J
             : 'Nothing to take back'
       }
     >
-      <IconButton size="small" data-testid="posky-undo-turnin" disabled={!canUndo} onClick={onUndo}>
+      <IconButton size="small" aria-label="Take back a turn-in" data-testid="posky-undo-turnin" disabled={!canUndo} onClick={onUndo}>
         <RemoveIcon fontSize="inherit" />
       </IconButton>
     </span>
@@ -162,7 +162,7 @@ function UndoTurnIn({ q, onUndo }: { q: QuestProgress; onUndo?: () => void }): J
 function UndoButton({ title }: { title: string }): JSX.Element {
   return (
     <span title={title}>
-      <IconButton size="small" data-testid="posky-undo-turnin" data-loading="true" disabled>
+      <IconButton size="small" aria-label="Take back a turn-in" data-testid="posky-undo-turnin" data-loading="true" disabled>
         <RemoveIcon fontSize="inherit" />
       </IconButton>
     </span>

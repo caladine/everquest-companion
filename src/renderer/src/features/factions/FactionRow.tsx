@@ -18,6 +18,7 @@
 
 import { type JSX, memo } from 'react'
 import { Box, Checkbox, TableCell, TableRow, Typography } from '@mui/material'
+import { formatTime } from '../../lib/formatDate'
 import { TagChip } from '../../lib/TagChip'
 import { HiddenByFiltersNote } from '../../components/HiddenByFiltersNote'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
@@ -130,7 +131,7 @@ function BestMarks({ best }: { best: BestLineVm }): JSX.Element {
 /** The recent-window chip: how often the log moved this faction lately, and by how much. */
 function RecentChip({ recent }: { recent: FactionRowVm['recent'] }): JSX.Element | null {
   if (recent === null) return null
-  const when = new Date(recent.lastTs).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const when = formatTime(recent.lastTs, { hour: '2-digit', minute: '2-digit' })
   const net = recent.net === 0 ? '' : ` ${recent.net > 0 ? '+' : ''}${String(recent.net)}`
   return (
     <TagChip

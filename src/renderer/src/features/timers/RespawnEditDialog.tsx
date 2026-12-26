@@ -115,7 +115,7 @@ function StartOver({ row, onDone }: { row: RespawnRow; onDone: () => void }): JS
       <Button
         size="small"
         variant="outlined"
-        color="inherit"
+        color="error"
         data-testid="respawn-edit-start-over"
         sx={{ textTransform: 'none' }}
         onClick={() => {

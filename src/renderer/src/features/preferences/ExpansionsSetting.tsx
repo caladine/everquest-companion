@@ -16,6 +16,7 @@
 
 import { type JSX, useCallback, useEffect, useState } from 'react'
 import { Checkbox, FormControlLabel, Stack, Typography } from '@mui/material'
+import { formatDate } from '../../lib/formatDate'
 import HistoryEduIcon from '@mui/icons-material/HistoryEdu'
 import {
   currentEraLabelAt,
@@ -55,7 +56,7 @@ function useExpansionPrefs(): [ExpansionPrefs | null, (next: ExpansionPrefs) => 
 }
 
 function dateText(d: Date): string {
-  return d.toLocaleDateString(undefined, {
+  return formatDate(d.getTime(), {
     year: 'numeric',
     month: 'long',
     day: 'numeric'

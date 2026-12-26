@@ -6,13 +6,14 @@
 import type { JSX } from 'react'
 import { Typography } from '@mui/material'
 import type { WaySeen } from '@shared/factionWays'
+import { formatDate } from '../../lib/formatDate'
 import { TagChip } from '../../lib/TagChip'
 
 /** "Dec 3" (this year) or "Dec 3, 2025". */
 function dayWords(ts: number): string {
   const d = new Date(ts)
   const sameYear = d.getFullYear() === new Date().getFullYear()
-  return d.toLocaleDateString('en-US', sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatDate(ts, sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 /** What the log's faction lines said: the amount, or the at-max line. */

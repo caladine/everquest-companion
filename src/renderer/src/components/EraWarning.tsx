@@ -8,7 +8,8 @@
 // `useMetVersion` moves with both (`shared/metInLog.ts` folds the era scope in).
 
 import { type JSX } from 'react'
-import { Box, Tooltip } from '@mui/material'
+import { Box } from '@mui/material'
+import { Tooltip } from '../lib/Tooltip'
 import type { ExpansionId, ExpansionPrefs } from '@shared/expansions'
 import { eraDisagreements } from '@shared/eraWarnings'
 import { eraNow, expansionPrefs } from '@shared/eraScope'

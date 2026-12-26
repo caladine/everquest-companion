@@ -5,7 +5,8 @@
 // option?").
 
 import type { JSX } from 'react'
-import { Box, MenuItem, Stack, TextField, Tooltip, Typography } from '@mui/material'
+import { Box, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { Tooltip } from '../../../lib/Tooltip'
 import { GROUP_BYS, hasUnsplitMotes, type GroupBy, type GuideData, type GuidePick, type GuidePrefs, type GuideView } from '@shared/levelingGuide'
 import { RATE_MODES, SINCE_CHOICES, type RateMode, type SinceDays } from '@shared/levelingGuideRate'
 import { GROUP_COLOR, SOLO_COLOR } from './guideColors'

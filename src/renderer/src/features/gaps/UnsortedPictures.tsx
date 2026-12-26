@@ -41,7 +41,7 @@ function Row({ popup }: { popup: QuestPopup }): JSX.Element {
       </Button>
       <Button
         size="small"
-        color="inherit"
+        color="error"
         onClick={() => {
           const was = questJournalByKey(UNSORTED)
           if (was !== undefined) setQuestJournal(UNSORTED, { ...was, popups: withoutPopup(was.popups, popup.title) })

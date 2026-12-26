@@ -195,7 +195,7 @@ export function QuestOldSteps({ keys, details, onClear }: { keys: readonly strin
       {keys.map((k) => (
         <Stack key={k} direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.5 }}>
           <Typography variant="body2" sx={{ fontSize: 13 }}>{oldStepLabel(k, details)}</Typography>
-          <Button size="small" onClick={() => onClear(k)} data-testid="quest-old-step-clear">
+          <Button size="small" color="warning" onClick={() => onClear(k)} data-testid="quest-old-step-clear">
             Clear
           </Button>
         </Stack>

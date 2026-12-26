@@ -97,12 +97,12 @@ export function HotkeyField({
           sx={{ minWidth: 260 }}
         />
         {hotkey !== null && (
-          <Button size="small" onClick={() => set(null)}>
+          <Button size="small" color="warning" onClick={() => set(null)}>
             Clear hotkey
           </Button>
         )}
         {hotkey === null && savedOff !== undefined && (
-          <Button size="small" onClick={() => set(null)} data-testid={`${testid}-forget`}>
+          <Button size="small" color="warning" onClick={() => set(null)} data-testid={`${testid}-forget`}>
             {`Forget ${savedOff}`}
           </Button>
         )}

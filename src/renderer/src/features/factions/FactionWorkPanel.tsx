@@ -120,14 +120,9 @@ export function ZoneLink({ zone, onOpenZone }: { zone: string; onOpenZone?: (z: 
   const stem = zoneShortName(zone) ?? zoneShortNameFromCatalog(zone)
   if (stem === null || onOpenZone === undefined) return <>{zone}</>
   return (
-    <Box
-      component="span"
-      data-testid="factions-zone-link"
-      onClick={() => onOpenZone(stem)}
-      sx={{ textDecoration: 'underline dotted', textUnderlineOffset: 2, cursor: 'pointer' }}
-    >
-      {zone}
-    </Box>
+    <span data-testid="factions-zone-link">
+      <CellLink text={zone} onOpen={() => { onOpenZone(stem) }} />
+    </span>
   )
 }
 

@@ -15,9 +15,10 @@ import {
   Link,
   Stack,
   TextField,
-  Tooltip,
   Typography
 } from '@mui/material'
+import { formatDate } from '../../lib/formatDate'
+import { Tooltip } from '../../lib/Tooltip'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import MapIcon from '@mui/icons-material/Map'
@@ -75,7 +76,7 @@ function Killed({ name, kills }: { name: string; kills: KillMap }): JSX.Element 
       </Typography>
     )
   }
-  const last = new Date(k.lastTs).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const last = formatDate(k.lastTs, { month: 'short', day: 'numeric' })
   return (
     <Tooltip title={`Last killed ${last}`}>
       <Typography variant="caption" sx={{ color: 'success.main' }} data-testid="slayer-mob-kills">

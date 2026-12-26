@@ -160,7 +160,7 @@ export function EngineLootLedger({
       )}
       {view.loading && view.error === null && (
         <Alert severity="info" data-testid="loot-engine-loading">
-          Reading your log... loot appears in a moment.
+          Reading your log… loot appears in a moment.
         </Alert>
       )}
       {!view.loading && view.error === null && <EngineSummary shown={rows.length} total={view.total} newest={ledger === LEDGER} />}

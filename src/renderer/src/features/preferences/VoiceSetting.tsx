@@ -39,9 +39,9 @@ import {
   Slider,
   Stack,
   Switch,
-  Tooltip,
   Typography
 } from '@mui/material'
+import { Tooltip } from '../../lib/Tooltip'
 import DownloadIcon from '@mui/icons-material/Download'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import type { SpeechEngine, SpeechInstallProgress, VoicePrefs } from '@shared/types'

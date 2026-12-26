@@ -5,7 +5,8 @@
 // "added by you", so it is never taken for a logged task.
 
 import { createContext, useContext, useState, type JSX, type ReactNode } from 'react'
-import { Autocomplete, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItemButton, ListItemIcon, ListItemText, TextField, Tooltip, Typography } from '@mui/material'
+import { Autocomplete, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItemButton, ListItemIcon, ListItemText, TextField, Typography } from '@mui/material'
+import { Tooltip } from '../../lib/Tooltip'
 import { TagChip } from '../../lib/TagChip'
 import AddCommentIcon from '@mui/icons-material/AddCommentOutlined'
 import LinkOffIcon from '@mui/icons-material/LinkOff'

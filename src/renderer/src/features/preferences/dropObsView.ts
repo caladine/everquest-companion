@@ -12,7 +12,7 @@
 
 import type { DropObsKeptItem, DropObsStatus } from '@shared/dropObs'
 import { fmtCount } from '../../../../shared/fmtCount'
-import { formatAge } from '../../lib/formatDate'
+import { formatAge, formatTime } from '../../lib/formatDate'
 
 export { fmtCount }
 
@@ -116,13 +116,13 @@ interface Lines {
 /** Sending (in the background, or a Send run): a retry waiting, sending, or caught up. */
 function onView(st: DropObsStatus, left: number, { sent, last }: Lines, now: number): ProgressView {
   if (st.nextAttemptAt > 0 && st.lastError !== null) {
-    const at = new Date(st.nextAttemptAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    const at = formatTime(st.nextAttemptAt, { hour: '2-digit', minute: '2-digit' })
     return { tone: 'warn', headline: `${errorWords(st.lastError)}. Trying again at ${at}.`, detail: joined([`${fmtCount(left)} left`, sent]) }
   }
   if (left > 0) {
     // The next batch is more than a minute off (the wiki's hour already full, or it asks for fewer
     // batches an hour): the bar would sit still, so say why and when it moves.
-    const at = st.nextAttemptAt - now > 60_000 ? new Date(st.nextAttemptAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null
+    const at = st.nextAttemptAt - now > 60_000 ? formatTime(st.nextAttemptAt, { hour: '2-digit', minute: '2-digit' }) : null
     const wait = at === null ? null : `Batches go one at a time, spaced out so the wiki is not overloaded; the next goes at ${at}`
     return { tone: 'busy', headline: `Sending… ${fmtCount(left)} to go.`, detail: joined([wait, sent, last]) }
   }

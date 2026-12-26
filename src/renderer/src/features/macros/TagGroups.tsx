@@ -64,7 +64,7 @@ export function TagGroupsDialog({ store, set, onClose }: TagGroupsProps): JSX.El
       <DialogContent>
         <Stack spacing={1}>
           {tags.length === 0 ? (
-            <Quiet testid="macro-tag-groups-none">No group yet. Select buttons, then Save as group...</Quiet>
+            <Quiet testid="macro-tag-groups-none">No group yet. Select buttons, then Save as group…</Quiet>
           ) : (
             <TextField
               select

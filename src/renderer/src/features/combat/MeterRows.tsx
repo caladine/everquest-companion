@@ -137,7 +137,7 @@ export function DrillCrumb({
   if (compact) {
     return (
       <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', mb: 0.25, minWidth: 0 }}>
-        <IconButton size="small" data-testid="drill-back" onClick={up} sx={{ p: 0.25 }}>
+        <IconButton size="small" aria-label="Back" data-testid="drill-back" onClick={up} sx={{ p: 0.25 }}>
           <ChevronLeftIcon sx={{ fontSize: 16 }} />
         </IconButton>
         <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="drill-crumb" noWrap>

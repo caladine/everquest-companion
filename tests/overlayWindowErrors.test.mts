@@ -20,7 +20,7 @@ test('an overlay closed for dying is not switched off, and a death long after th
   // Fork issue #52: two deaths in one evening stored the con card as off, and nothing ever turned it back on.
   const src = read('src/main/windowErrors.ts')
   assert.match(src, /closedDead\.add\(win\)\s+win\.close\(\)/)
-  assert.match(src, /if \(reloadedAt === null \|\| \(longAgo && how\.closeOnSecondGone === true\)\)/)
+  assert.match(src, /if \(reloadedAt === null \|\| longAgo\) \{/, 'the main window too: its page plays the alerts')
   assert.match(read('src/main/windows.ts'), /if \(!closedForDying\(w\)\) setOverlayConfig\(kind, \{ open: false \}\)/)
 })
 

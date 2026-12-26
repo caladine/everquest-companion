@@ -227,7 +227,7 @@ function MarkerForm({ draft, onDraft, has, onSave, onRemove }: { draft: Draft; o
           Save marker
         </Button>
         {has && (
-          <Button size="small" onClick={onRemove} data-testid="chat-people-unset">
+          <Button size="small" color="warning" onClick={onRemove} data-testid="chat-people-unset">
             Remove
           </Button>
         )}
