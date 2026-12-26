@@ -137,17 +137,6 @@ async function overlaySteps(page: Page, app: ElectronApplication): Promise<Page 
 
 const HELD: Readonly<Record<string, string>> = { 'm-4': '4', 'f-4': '2', 'm-5': '3' }
 
-/** The overlay window at a size, and the size it had. */
-async function sizeOverlay(app: ElectronApplication, to: { width: number; height: number }): Promise<{ width: number; height: number } | null> {
-  return app.evaluate(({ BrowserWindow }, size) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('kind=motes'))
-    if (w === undefined) return null
-    const was = w.getBounds()
-    w.setBounds({ x: was.x, y: was.y, ...size })
-    return { width: was.width, height: was.height }
-  }, to)
-}
-
 const want = async (page: Page, level: string): Promise<void> => {
   await page.click(id('mote-want'))
   await page.click(`[role="listbox"] >> text="${level}"`)
@@ -193,8 +182,7 @@ async function goals(page: Page, overlay: Page, app: ElectronApplication): Promi
 /** Both: +4 to +6 with 4 Major motes, 2 Major fragments and 3 Greater motes typed, in the section and on the overlay. */
 async function bothTogether(page: Page, overlay: Page, app: ElectronApplication): Promise<void> {
   await page.click(id('mote-kind-item'))
-  await page.click(id('mote-want'))
-  await page.click('[role="listbox"] >> text="+6"')
+  await want(page, '+6')
   await page.click(id('mote-family-both'))
   for (const fam of ['m', 'f']) for (let g = 0; g < 10; g++) await page.fill(id(`mote-held-${fam}-${String(g)}`), HELD[`${fam}-${String(g)}`] ?? '0')
   const short = await settle(() => textOf(page, 'mote-short'), (t) => t.startsWith('Still short 7 '), { timeoutMs: 15_000 })
@@ -204,6 +192,7 @@ async function bothTogether(page: Page, overlay: Page, app: ElectronApplication)
   const count = await textOf(page, 'mote-count-4')
   check('…and its counts say which is which', count === '3motes1fragment', count)
   check('…the step after is short in points', (await textOf(page, 'mote-have-4')) === 'enough' && (await textOf(page, 'mote-have-5')) === 'short 7 points', await textOf(page, 'mote-have-5'))
+  check('…and what is still to get comes after what is held', (await page.locator(id('mote-mix-use-5')).innerText()).includes('Then get 2 Greater motes or 1 Greater fragment.'), await page.locator(id('mote-mix-use-5')).innerText())
   check('…condensing is one family\'s, so its button is off here', await page.locator(id('mote-condense')).isDisabled())
   check('…and what was typed is kept as typed', (await textOf(page, 'mote-held-from')) === 'Your own numbers, typed over')
   for (const width of [1280, 900]) {
@@ -218,11 +207,12 @@ async function bothTogether(page: Page, overlay: Page, app: ElectronApplication)
   const after = await allText(overlay, id('mote-overlay-after'))
   check('…and the step after it', (await textOf(overlay, 'mote-overlay-held')) === 'You hold enough' && after.join('|') === '+5 → +63 Greater motes, short 7 points', after.join('|'))
   await shootWindow(app, overlay, 'b3-overlay-both')
-  const was = await sizeOverlay(app, { width: 140, height: 90 })
+  const was = await (await app.browserWindow(overlay)).evaluate((w) => w.getBounds())
+  await resizeMainWindow(app, overlay, { width: 140, height: 90 })
   const fits = await settle(() => overlay.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && window.innerWidth <= 150), (ok) => ok, { timeoutMs: 10_000 })
   check('…and at 140 x 90 nothing runs off its side', fits && (await textOf(overlay, 'mote-overlay-next')) === next)
   await shootWindow(app, overlay, 'b4-overlay-both-140x90')
-  if (was !== null) await sizeOverlay(app, was)
+  await resizeMainWindow(app, overlay, { width: was.width, height: was.height })
   await goals(page, overlay, app)
   await page.click(id('mote-pane-convert'))
   check('Convert keeps its two families with Both on', (await countOf(page, id('mote-family-both'))) === 0 && (await textOf(page, 'mote-how-answer')) === '2 Major motes', await textOf(page, 'mote-how-answer'))

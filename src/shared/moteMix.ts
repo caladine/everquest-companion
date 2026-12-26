@@ -8,8 +8,9 @@
 //   2. then the fewest points left over at the end of the climb;
 //   3. then the higher grades are kept: as few as can be of the Infinite fragment, then of the Infinite mote, then of the
 //      Ascendant fragment, and so on down.
-// What is missing is put on the LOWEST steps the player's own leave open, where the small grades that fill it work; but
-// a step the player's own pieces finish by themselves is never called short (`settle`).
+// On a step the player's own go in FIRST and what is missing comes after them (`settle`). The other way round, bought
+// pieces that overshoot finish the level before the player's own last piece is in, and a grade at its limit is then lost.
+// What to get (`buyIn`) is played through the steps, so what is asked for always finishes the climb.
 //
 // TWO GOALS (owner, 2026-12-26: "we need it to be 'minimum for next level' and 'maximize spillover'"). MINIMUM is the
 // rule above. MAX SPILLOVER, an item's alone, since a spell takes every grade at any rank: when the climb is covered,
@@ -28,7 +29,7 @@
 // is exact, and tests/moteMix.test.mts holds it to a search of every order on small piles.
 
 import { ITEM_MERGE_MAX_TIER } from './itemStats'
-import { bestGrade, climbTail, GRADE_COUNT, layClimb, pointsOf, voidSavings, type MoteFamily, type MoteQuery, type MoteTable, type PlainStep, type VoidStep } from './moteCalc'
+import { bestGrade, climbTail, GRADE_COUNT, layClimb, pointsOf, stepTotals, voidSavings, type MoteFamily, type MoteQuery, type MoteTable, type PlainStep, type VoidStep } from './moteCalc'
 
 /** What the player holds of each family, by grade. */
 export type MixHeld = Readonly<Record<MoteFamily, readonly number[]>>
@@ -60,7 +61,7 @@ export interface MixStep {
   spill: number
   /** points still missing on this step */
   short: number
-  /** the missing points in one family alone, in the grade that family's own plan shows the step with */
+  /** what to get in one family alone, after the player's own (`buyIn`); 0 when the ones got for the step before do it */
   buy: Record<MoteFamily, { grade: number; n: number }>
 }
 export type MixRow = MixStep | PlainStep | VoidStep
@@ -198,7 +199,8 @@ interface Laid {
   start: number
 }
 
-/** Where each one spent starts. A pile short of the climb is moved as late as it may start, so the gaps are the lowest. */
+/** Where each one spent starts. A pile short of the climb goes on the latest steps it works on, so what is missing is on
+ *  the lowest, where the small grades that fill it work. */
 function starts(kinds: readonly Kind[], counts: readonly number[], line: { spans: readonly Span[]; total: number }): Laid[] {
   const laid: Laid[] = []
   let at = 0
@@ -217,8 +219,8 @@ function starts(kinds: readonly Kind[], counts: readonly number[], line: { spans
   return settle(laid, line.spans)
 }
 
-/** A step the pieces on it finish by themselves has no gap: they are moved back to its start, and the gap goes after
- *  them. So nobody is told to get a point for a step their own pieces already do. */
+/** The pieces on each step are moved back to its start, so the gap, if one is left, comes after them. Each stays on its
+ *  step, so as many points are missing as before. */
 function settle(laid: Laid[], spans: readonly Span[]): Laid[] {
   let i = 0
   let done = 0
@@ -227,8 +229,8 @@ function settle(laid: Laid[], spans: readonly Span[]): Laid[] {
     while (i < laid.length && laid[i].start < s.at + s.width) i++
     let at = Math.max(s.at, done)
     const packed = laid.slice(first, i).map((p) => (at += p.kind.each) - p.kind.each)
-    if (i > first && at >= s.at + s.width) packed.forEach((start, k) => (laid[first + k].start = start))
-    if (i > first) done = laid[i - 1].start + laid[i - 1].kind.each
+    packed.forEach((start, k) => (laid[first + k].start = start))
+    done = at
   }
   return laid
 }
@@ -263,18 +265,21 @@ function fillSteps(spans: readonly Span[], laid: readonly Laid[]): MixStep[] {
 }
 
 /**
- * What the missing points are in one family alone. A step short with nothing of the player's on it is taken as bought in
- * that family's grade, so its extra counts on the next short step, as the one-family plan counts it; with nothing held at
- * all these are that plan's own counts.
+ * What to get in one family alone, in the grade that family's own plan shows the step with. Each step is played: what
+ * the step before really leaves, then the player's own in their order until the level is reached, then the fewest bought
+ * that finish it. So their extra counts on the next step, and an own piece their extra leaves no room for is not counted.
+ * With nothing held these are the one-family plan's own counts.
  */
 function buyIn(t: MoteTable, q: MoteQuery, steps: MixStep[], fam: MoteFamily): void {
-  let extra = 0
+  let bar = 0
   for (const s of steps) {
+    const width = s.need - s.covered
     const grade = bestGrade(t, { item: q.item, fam }, s.from)
     const each = pointsOf(t, { item: q.item, fam }, grade)
-    const n = s.short === 0 ? 0 : Math.ceil(Math.max(0, s.short - extra) / each)
+    for (const u of s.use) bar += u.each * Math.min(u.n, Math.max(0, Math.ceil((width - bar) / u.each)))
+    const n = Math.max(0, Math.ceil((width - bar) / each))
     s.buy[fam] = { grade, n }
-    extra = s.short > 0 && s.use.length === 0 ? extra + n * each - s.short : 0
+    bar += n * each - width
   }
 }
 
@@ -303,10 +308,9 @@ export function mixPlan(t: MoteTable, q: MoteQuery, held: MixHeld, goal: MixGoal
     if (counts[i] > 0) spent.push({ fam: k.fam, grade: k.grade, n: counts[i], each: k.each })
   })
   const tail = climbTail(layClimb(q), over)
-  const voids = tail.filter((r) => r.kind === 'void' && r.by === 'touched').length
-  const beyonds = tail.filter((r) => r.kind === 'beyond' || (r.kind === 'void' && r.by === 'beyond')).length
+  const { voids, beyonds } = stepTotals(tail, null)
   const short = Math.max(0, line.total - sum)
-  const end = short === 0 && tail.length === 0 && rows.length > 0 ? endOf(q, line.end, over) : null
+  const end = short === 0 && tail.length === 0 && line.total > 0 ? endOf(q, line.end, over) : null
   return { rows: [...rows, ...tail], points: line.total, short, over, end, spent: smallFirst(spent), voids, beyonds }
 }
 
@@ -326,7 +330,8 @@ export function mixCounts(r: MixStep): { n: number; fam: MoteFamily; or: boolean
   })
 }
 
-/** What the void motes on these rows save, in one family's motes (`voidSavings`). */
+/** What the void motes on these rows save, in one family's motes (`voidSavings`). The grades picked under one family are
+ *  not Both's, which shows no picker. */
 export function mixSavings(t: MoteTable, q: MoteQuery, rows: readonly MixRow[], fam: MoteFamily): ReturnType<typeof voidSavings> {
-  return voidSavings(t, { ...q, fam }, rows.filter((r): r is VoidStep => r.kind === 'void'))
+  return voidSavings(t, { ...q, fam, picks: {} }, rows.filter((r): r is VoidStep => r.kind === 'void'))
 }

@@ -106,8 +106,14 @@ export function mixUses(use: readonly MixUse[]): string[] {
   return each.length < 2 ? each : each.map((t, i) => (i === 0 ? `${t} first` : `then ${t}`))
 }
 
-/** `5 Greater motes or 3 Greater fragments`: what a step's missing points are in either family alone. */
-export const mixBuy = (r: MixStep): string => `${gradeCount(r.buy.m.n, 'm', r.buy.m.grade)} or ${gradeCount(r.buy.f.n, 'f', r.buy.f.grade)}`
+/** `5 Greater motes or 3 Greater fragments`: what to get for a step in either family alone. A family that needs none, since
+ *  the ones got for the step before spill enough, says so. */
+export function mixBuy(r: MixStep): string {
+  const { m, f } = r.buy
+  if (m.n === 0 && f.n === 0) return 'nothing more: what you get for the step before spills enough'
+  if (m.n === 0 || f.n === 0) return `${m.n === 0 ? gradeCount(f.n, 'f', f.grade) : gradeCount(m.n, 'm', m.grade)}, or no more ${FAMILY_WORD[m.n === 0 ? 'm' : 'f']}s`
+  return `${gradeCount(m.n, 'm', m.grade)} or ${gradeCount(f.n, 'f', f.grade)}`
+}
 
 /** A step the points spilled into it cover whole. */
 export const MIX_NOTHING = 'Nothing: the spilled points cover it'
@@ -125,8 +131,9 @@ export const mixRowTakes = (r: MixStep | Exclude<CalcStep, MoteStep>): string =>
 /** `short 14 points`. */
 export const mixShort = (r: MixStep): string => `short ${plural(r.short, 'point')}`
 
-/** What to get for a short step that also takes the player's own: the missing points go in before them. */
-export const mixGet = (r: MixStep): string => `Get ${mixBuy(r)} and put them in first.`
+/** What to get for a step that also takes the player's own: it goes in after them. '' when nothing is to get. A step the
+ *  player's own cover can still take one, when what was got before it left no room for a piece of theirs. */
+export const mixGet = (r: MixStep): string => (r.use.length === 0 || (r.short === 0 && r.buy.m.n + r.buy.f.n === 0) ? '' : `Then get ${mixBuy(r)}.`)
 
 /** `Starts with 7 points spilled over from the step before.`; '' for none. */
 export const mixCarried = (r: MixStep): string => (r.carried === 0 ? '' : `Starts with ${plural(r.carried, 'point')} spilled over from the step before.`)
@@ -172,12 +179,13 @@ export function mixEndText(end: { level: number; bar: number }, item = true): st
 /** The two goals of Both on an item (owner, 2026-12-26). */
 export const MIX_GOALS: readonly { goal: MixGoal; label: string; title: string }[] = [
   { goal: 'min', label: 'Minimum', title: 'Reach the level with the fewest points left over' },
-  { goal: 'spill', label: 'Max spillover', title: 'Reach the level and spill the most points over into the next one' }
+  { goal: 'spill', label: 'Max spillover', title: 'Reach the level and spill the most points into the next one. Grades that still work there are kept.' }
 ]
 
-/** One line for the goal in force, under the steps. `goal` null: a spell or a discipline, which has the one. */
-export function mixRule(goal: MixGoal | null): string {
-  if (goal === 'spill') return 'Max spillover: small ones fill the level, and the biggest goes in last to spill the most points over. Grades that still work on the next level are kept.'
-  return `${goal === null ? 'Both' : 'Minimum'}: your motes and fragments together, with the fewest points left over. Small grades go first.`
+/** One line for the goal in force, under the steps. `goal` null: a spell or a discipline, which has the one. `short`: the
+ *  player's own do not cover the climb, so Max spillover has nothing to spill. */
+export function mixRule(goal: MixGoal | null, short = false): string {
+  if (goal === 'spill') return short ? 'Max spillover: nothing spills until you hold enough, so this is the Minimum plan.' : 'Max spillover: the biggest goes in last, so the most points spill over.'
+  return `${goal === null ? 'Both' : 'Minimum'}: the fewest points left over, small grades first.`
 }
-export const MIX_UNREAD = 'Your counts are not read, so each step shows motes or fragments. Read or type them to use both together.'
+export const MIX_UNREAD = 'Read or type your counts to use motes and fragments together.'

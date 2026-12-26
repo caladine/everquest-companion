@@ -193,12 +193,8 @@ export function TableControls({ s }: { s: MoteCalcState }): JSX.Element {
   )
 }
 
-export function MoteStepTable({ table }: { table: MoteTable }): JSX.Element {
-  const s = useMoteCalc()
-  const held = heldCounts(s, useMoteFeed())
-  const q = moteQuery(s)
-  const rows = moteSteps(table, q)
-  const plan = held.blank ? null : planHeld(table, q, rows, { counts: held.counts, condense: s.condense })
+/** The table both plans are shown in: the controls, the headings, the rows, and the totals under them. */
+export function StepTableFrame({ s, totals, children }: { s: MoteCalcState; totals: ReactNode; children: ReactNode }): JSX.Element {
   return (
     <Paper variant="outlined" sx={{ p: 1.5, minWidth: 0 }}>
       <Stack spacing={1}>
@@ -212,20 +208,40 @@ export function MoteStepTable({ table }: { table: MoteTable }): JSX.Element {
               <TableCell align="right">You hold</TableCell>
             </TableRow>
           </TableHead>
-          <TableBody>
-            {rows.map((r, i) => (
-              <TableRow key={stepKey(r)} data-testid="mote-step" data-step={stepKey(r)}>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  <b>{stepName(r)}</b>
-                  {r.need > 0 && <Note>{plural(r.need, 'point')}</Note>}
-                </TableCell>
-                {r.kind === 'mote' ? <MoteCells table={table} q={q} r={r} held={plan === null ? null : plan[i]} /> : <PlainCells r={r} note={plainNote(r, s, table, q)} />}
-              </TableRow>
-            ))}
-          </TableBody>
+          <TableBody>{children}</TableBody>
         </Table>
-        <Totals rows={rows} plan={plan} s={s} saved={savingsText(voidSavings(table, q, rows))} />
+        {totals}
       </Stack>
     </Paper>
+  )
+}
+
+/** One step's row: its name and points, then the plan's own cells. */
+export function StepRow({ r, children }: { r: { from: number; half?: true; need: number }; children: ReactNode }): JSX.Element {
+  return (
+    <TableRow data-testid="mote-step" data-step={stepKey(r)}>
+      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+        <b>{stepName(r)}</b>
+        {r.need > 0 && <Note>{plural(r.need, 'point')}</Note>}
+      </TableCell>
+      {children}
+    </TableRow>
+  )
+}
+
+export function MoteStepTable({ table }: { table: MoteTable }): JSX.Element {
+  const s = useMoteCalc()
+  const held = heldCounts(s, useMoteFeed())
+  const q = moteQuery(s)
+  const rows = moteSteps(table, q)
+  const plan = held.blank ? null : planHeld(table, q, rows, { counts: held.counts, condense: s.condense })
+  return (
+    <StepTableFrame s={s} totals={<Totals rows={rows} plan={plan} s={s} saved={savingsText(voidSavings(table, q, rows))} />}>
+      {rows.map((r, i) => (
+        <StepRow key={stepKey(r)} r={r}>
+          {r.kind === 'mote' ? <MoteCells table={table} q={q} r={r} held={plan === null ? null : plan[i]} /> : <PlainCells r={r} note={plainNote(r, s, table, q)} />}
+        </StepRow>
+      ))}
+    </StepTableFrame>
   )
 }

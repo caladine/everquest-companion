@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { GRADE_COUNT, gradeWorks, layClimb, moteSteps, moteTable, planHeld, stepTotals, type MoteFamily, type MoteQuery, type MoteStep, type MoteTable } from '../src/shared/moteCalc.ts'
 import { bothHeld, EMPTY_MOTE_FEED, heldCounts, MOTE_CALC_DEFAULT, moteQuery, parseMoteCalc, typeCount, type MoteFeed } from '../src/shared/moteCalcState.ts'
 import { familyList, MIX_GOALS, mixBuy, mixCarried, mixEnoughText, mixGet, mixRowTakes, mixRule, mixSavingsText, mixShortText, mixSpentText, mixSpill, mixTakes, mixUses, mixVoidNote } from '../src/shared/moteCalcText.ts'
-import { mixBuys, mixPlan, type MixHeld, type MixPlan, type MixStep, type MixUse } from '../src/shared/moteMix.ts'
+import { mixBuys, mixPlan, mixSavings, type MixHeld, type MixPlan, type MixStep, type MixUse } from '../src/shared/moteMix.ts'
 
 const items = (JSON.parse(readFileSync(join(import.meta.dirname, '..', 'src', 'main', 'data', 'items.json'), 'utf8')) as { items: Record<string, { stats?: { flags?: string[] } }> }).items
 const TABLE = moteTable((name) => items[name.toLowerCase()]?.stats?.flags) as MoteTable
@@ -59,8 +59,8 @@ test('what is missing sits on the lowest steps: 20 Infinite fragments do the las
   const p = mixPlan(TABLE, q(), hold({}, { 9: 20 }))
   assert.deepEqual([p.points, p.short, p.over], [1023, 123, 0])
   const rows = mixes(p)
-  assert.deepEqual(rows.map((r) => r.short), [1, 2, 4, 8, 16, 32, 60, 0, 0, 0])
-  assert.equal(said(rows[6].use), '1f9', 'the first one starts on the +6 bar, 60 points in')
+  assert.deepEqual(rows.map((r) => r.short), [1, 2, 4, 8, 16, 32, 19, 38, 0, 3])
+  assert.equal(said(rows[6].use), '1f9', 'the first one goes in on the +6 bar, and what is missing there after it')
   assert.equal(rows.reduce((n, r) => n + r.use.reduce((a, u) => a + u.n, 0), 0), 20)
 })
 
@@ -166,7 +166,7 @@ function played(o: MoteQuery, p: MixPlan): Best {
     assert.equal(r.carried, Math.min(carry, r.need - r.covered), 'what a step starts with is what the one before left')
     const each = r.use.flatMap((u) => Array.from({ length: u.n }, () => pts(o, u.fam, u.grade)))
     const sum = each.reduce((a, n) => a + n, 0)
-    const room = r.need - r.covered - carry - r.short
+    const room = r.need - r.covered - carry
     for (const u of r.use) assert.ok(gradeWorks(TABLE, { item: o.item, fam: u.fam }, u.grade, r.from))
     if (each.length > 0) assert.ok(sum - Math.max(...each) < room, `+${String(r.from)}: every piece goes in before the level is reached`)
     assert.ok(carry + r.short + sum >= r.need - r.covered || r.short === 0, 'a short step is filled, no more')
@@ -216,6 +216,49 @@ test('it stays instant: the whole climb with 99,999 of every grade', () => {
   assert.ok(performance.now() - start < 1500, `${String(Math.round(performance.now() - start))} ms`)
 })
 
+// ---- what to get -----------------------------------------------------------------------------------
+
+test('what a short plan says to get finishes the climb, in motes and in fragments', () => {
+  const roll = rolls(7)
+  const cases: { o: MoteQuery; held: MixHeld }[] = [
+    // the review's own: 2 Major fragments first would fill +4 and lock the Major mote out
+    { o: q({ cur: 4, want: 6 }), held: hold({ 4: 1 }) },
+    { o: q({ cur: 3, want: 5 }), held: hold({ 3: 1 }) },
+    { o: q({ cur: 6, want: 9 }), held: hold({ 5: 1, 6: 4 }, { 6: 3, 7: 4 }) }
+  ]
+  for (let n = 0; n < 400; n++) {
+    const cur = roll(8)
+    const held = hold()
+    for (let k = 0; k < 4; k++) (held[roll(2) === 0 ? 'm' : 'f'] as number[])[Math.min(GRADE_COUNT - 1, cur + roll(4))] += 1 + roll(3)
+    cases.push({ o: q({ item: roll(5) > 0, cur, x: cur > 0 ? roll(2 ** cur) : 0, want: Math.min(10, cur + 1 + roll(4)) }), held })
+  }
+  let short = 0
+  for (const { o, held } of cases) {
+    const p = mixPlan(TABLE, o, held)
+    if (p.short === 0) continue
+    short += 1
+    for (const fam of ['m', 'f'] as const) {
+      const got: Record<MoteFamily, number[]> = { m: [...held.m], f: [...held.f] }
+      for (const b of mixBuys(p.rows, fam)) got[fam][b.grade] += b.n
+      assert.equal(mixPlan(TABLE, o, got).short, 0, JSON.stringify({ o, held, fam }))
+    }
+  }
+  assert.ok(short > 100, String(short))
+})
+
+test('a family that needs no more for a step says so, never "0 Major fragments"', () => {
+  const [, b] = mixes(mixPlan(TABLE, q({ cur: 3, want: 5 }), hold({ 4: 3 })))
+  assert.deepEqual([b.short, b.buy.m.n, b.buy.f.n], [1, 1, 0])
+  assert.equal(mixGet(b), 'Then get 1 Major mote, or no more fragments.')
+})
+
+test('where it ends is not said when spare copies do every step, and picked grades do not reach Both', () => {
+  assert.equal(mixPlan(TABLE, q({ cur: 3, want: 5, copyPoints: 64 }), hold({ 4: 1 })).end, null)
+  const o = q({ cur: 7, want: 8, voids: 1 })
+  const rows = mixPlan(TABLE, o, hold()).rows
+  for (const fam of ['m', 'f'] as const) assert.deepEqual(mixSavings(TABLE, { ...o, picks: { 7: 9 } }, rows, fam), mixSavings(TABLE, o, rows, fam))
+})
+
 // ---- the stored state and the words -----------------------------------------------------------------
 
 const FEED: MoteFeed = { ...EMPTY_MOTE_FEED, who: 'Tester', m: pile({ 4: 4 }), f: pile({ 4: 2 }) }
@@ -248,7 +291,7 @@ test('every count says whether it is motes or fragments', () => {
   assert.equal(mixTakes(a), '3 Major motes first, then 1 Major fragment')
   assert.deepEqual(mixUses(a.use), ['3 Major motes first', 'then 1 Major fragment'])
   assert.deepEqual([mixSpill(a), mixCarried(b), mixSpill(b)], ['The last one spills 7 points over into +5.', 'Starts with 7 points spilled over from the step before.', ''])
-  assert.equal(mixGet(b), 'Get 2 Greater motes or 1 Greater fragment and put them in first.')
+  assert.equal(mixGet(b), 'Then get 2 Greater motes or 1 Greater fragment.')
   assert.equal(mixTakes(b), '3 Greater motes, short 7 points')
   assert.equal(mixBuy(b), '2 Greater motes or 1 Greater fragment')
   assert.equal(mixSpentText(p.spent), 'you use 3 Major motes, 1 Major fragment, 3 Greater motes')
@@ -261,6 +304,7 @@ test('every count says whether it is motes or fragments', () => {
   assert.equal(mixEnoughText({ level: 10, bar: 0 }, false), 'You hold enough. It ends at +10.')
   assert.deepEqual(MIX_GOALS.map((g) => g.label), ['Minimum', 'Max spillover'])
   assert.ok(mixRule('min').startsWith('Minimum:') && mixRule('spill').startsWith('Max spillover:') && mixRule(null).startsWith('Both:'))
+  assert.match(mixRule('spill', true), /this is the Minimum plan/)
   assert.equal(familyList([{ grade: 9, n: 1 }], 'f'), '1 Infinite fragment')
   const tail = mixPlan(TABLE, q({ cur: 8, want: 10, voids: 1 }), hold()).rows[1]
   assert.equal(mixRowTakes(tail), '1 Void-Touched Potential')
@@ -323,8 +367,8 @@ test('a step the pieces on it finish is not called short: +3 to +5 with 5 Plain 
   // two fragments are 12 on the 8 point step; Plain stops there, so 12 of +4's 16 are missing either way
   assert.deepEqual(mixes(p).map((r) => [said(r.use), r.carried, r.short]), [['2f3', 0, 0], ['', 4, 12]])
   assert.equal(p.short, 12)
-  // one Major mote does not finish +4, so what is missing there stays in front of it
-  assert.deepEqual(mixes(mixPlan(TABLE, q({ cur: 4, want: 6 }), hold({ 4: 1 }, {}))).map((r) => [said(r.use), r.short]), [['1m4', 15], ['', 28]])
+  // one Major mote does not finish +4, so what is missing there comes after it
+  assert.deepEqual(mixes(mixPlan(TABLE, q({ cur: 4, want: 6 }), hold({ 4: 1 }, {}))).map((r) => [said(r.use), r.short]), [['1m4', 11], ['', 32]])
 })
 
 test('on small piles Max spillover is the best of every order that covers the climb', () => {

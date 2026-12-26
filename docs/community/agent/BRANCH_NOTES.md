@@ -6509,8 +6509,9 @@ Branch `zone-loot-overlay`. The spec was the approved clickable mockup (revision
   `spill`, an item's alone; `mixPlan` plans a spell as `min` whatever is stored. Settled by the owner: Minimum keeps the
   fewest points left over. Max spillover (`fewest` in `moteMix.ts`): the kinds that still work at `Climb.end` are held back
   first, then the total to lay is the highest the rest reach, then the usual per-kind search. A short climb is Minimum's
-  plan. `MixPlan.end` is where the item ends, null when void or +11 rows follow or it is short. `settle` moves a step's
-  pieces back to its start when they finish it alone, so that step is not called short. A step's `use` is in the order the
+  plan. `MixPlan.end` is where the item ends, null when void or +11 rows follow or it is short. On a step the player's
+  own go in first and what to get comes after (`settle`); `buyIn` plays the steps, so what it asks for always finishes
+  the climb (bought first, an overshoot finished the level before the player's last piece was in: QA review, 2026-12-26). A step's `use` is in the order the
   pieces go in, the one worth the most last; the words say "first, then". One word each: "spill" for points carried to
   the next level, "short" for what is missing. Both orderings are held to a search of every order, 400 cases each.
 
