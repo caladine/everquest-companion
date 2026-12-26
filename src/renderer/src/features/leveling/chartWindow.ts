@@ -200,6 +200,10 @@ export function visibleFrom<T extends { ts: number }>(points: readonly T[], t0: 
  * whose gap started before the window opened, and what stops the y-range from being computed
  * off the post-swap dings alone.
  *
+ * The FIRST ding after `t1` is kept too, when anything before it was: the log stated it, and only it
+ * can say whether the last bar filled or a class swap made the stretch before `t1` unplaceable. It
+ * is evidence for the curve and the hover, never for the y-range (`pointsWithin`, `levelCurve`).
+ *
  * `afterSwap` (and `reincarnated`) rides along untouched, so a swap whose first ding is inside the window still draws
  * its dashed rule, and a swap that happened before it draws that rule off-plot where it belongs.
  */
@@ -211,11 +215,23 @@ export function visibleSegments(segments: readonly LevelSegment[], t0: number, t
     if (segments[s].points[0].ts <= t0) anchorSeg = s
   }
   const out: LevelSegment[] = []
+  let ahead = false
   for (let s = 0; s < segments.length; s++) {
     const pts = segments[s].points
     const after = pts.filter((p) => p.ts > t0)
-    const kept = (s === anchorSeg ? [pts[stepIndexAt(pts, t0)], ...after] : after).filter((p) => p.ts <= t1)
+    const from = s === anchorSeg ? [pts[stepIndexAt(pts, t0)], ...after] : after
+    const kept = from.filter((p) => p.ts <= t1)
+    const next = from.find((p) => p.ts > t1)
+    if (next && !ahead && (out.length > 0 || kept.length > 0)) {
+      kept.push(next)
+      ahead = true
+    }
     if (kept.length > 0) out.push(segments[s].reincarnated ? { points: kept, afterSwap: true, reincarnated: true } : { points: kept, afterSwap: segments[s].afterSwap })
   }
   return out
+}
+
+/** The dings the level chart's y-range is taken from: those the window reaches, so not the one kept past it. */
+export function pointsWithin(segments: readonly LevelSegment[], t1: number): LevelSegment['points'] {
+  return segments.flatMap((s) => s.points).filter((p) => p.ts <= t1)
 }

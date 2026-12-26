@@ -47,6 +47,32 @@ test('a mark pressed in another window closes the picked session', async () => {
   host.unmount()
 })
 
+test('at the mark cap the picked session keeps its own instants while the ordinals shift', async () => {
+  resetTimeslice()
+  const extra = [500, 50_000]
+  const marks = Array.from({ length: 24 }, (_, i) => (i + 1) * 1_000)
+  const host = mountHook(() => useTimesliceOn(EMPTY_PROGRESSION, extra))
+  await new Promise((r) => setTimeout(r, 0))
+  host.act(() => pushMarks(marks))
+
+  host.act(() => host.value.pickSegment(3))
+  host.act(() => pushMarks([...marks.slice(1), 25_000]))
+  assert.deepEqual(host.value.custom, { t0: 2_000, t1: 3_000 })
+  assert.equal(host.value.segmentIndex, 2)
+
+  host.act(() => pushMarks(marks))
+  host.act(() => host.value.pickSegment(25))
+  host.act(() => pushMarks([...marks.slice(1), 25_000]))
+  assert.deepEqual(host.value.custom, { t0: 24_000, t1: 25_000 }, 'closed, not moved on to the new session')
+  assert.equal(host.value.segmentIndex, 24)
+
+  // Its own start mark dropped: the closed range stays closed and claims no ordinal.
+  host.act(() => pushMarks(Array.from({ length: 24 }, (_, i) => 30_000 + i)))
+  assert.deepEqual(host.value.custom, { t0: 24_000, t1: 25_000 })
+  assert.equal(host.value.segmentIndex, null)
+  host.unmount()
+})
+
 type El = ReactElement<Record<string, unknown>>
 
 /** The datetime field with this label, found by calling the bar's hook-free function components. */

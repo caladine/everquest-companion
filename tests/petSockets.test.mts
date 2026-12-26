@@ -353,6 +353,8 @@ test("a bag in the Dragon's Hoard is a bag, as one in the bank is", () => {
 
 test('Enter in the socket box saves what the Autocomplete chose, never the half-typed text', () => {
   const box = readFileSync(new URL('../src/renderer/src/features/pets/PetSocketNote.tsx', import.meta.url), 'utf8')
-  assert.doesNotMatch(box, /onKeyDown/, 'a field handler runs before the highlighted option is chosen')
-  assert.match(box, /onChange=\{\(e, v\) => \{\s*if \(e\.type === 'keydown'/)
+  // A field handler runs before the highlighted option is chosen, so it saves only a mouse pick, list closed.
+  assert.match(box, /!listOpen && text === picked/)
+  assert.equal(box.match(/done\(text\)/g)?.length, 2, 'the Save button and that one Enter')
+  assert.match(box, /if \(e\.type !== 'keydown'\) setPicked\(v\)\s*else if \(v !== null && v\.trim\(\) !== ''\) done\(v\)/)
 })

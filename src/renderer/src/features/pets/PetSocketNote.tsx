@@ -21,6 +21,8 @@ function NoteBox({ anchor, at, noted, api, onClose }: NoteProps & { anchor: HTML
   const index = useGearIndex()
   const names = useMemo(() => exaltNamesFor(index.rows, at.kind), [index.rows, at.kind])
   const [text, setText] = useState(noted?.exaltation ?? '')
+  // What a mouse pick put in the field. MUI takes no Enter on it (it is already the value).
+  const [picked, setPicked] = useState<string | null>(null)
   const done = (exaltation: string | null): void => {
     api.note(at, exaltation)
     onClose()
@@ -37,11 +39,17 @@ function NoteBox({ anchor, at, noted, api, onClose }: NoteProps & { anchor: HTML
           onInputChange={(_e, v) => setText(v)}
           // Enter saves what MUI chose (the highlighted exaltation, else the typed text); a mouse pick waits for Save.
           onChange={(e, v) => {
-            if (e.type === 'keydown' && v !== null && v.trim() !== '') done(v)
+            if (e.type !== 'keydown') setPicked(v)
+            else if (v !== null && v.trim() !== '') done(v)
           }}
           renderInput={(params) => (
             <TextField
               {...params}
+              // Enter on a mouse pick saves it, only with the list closed: open, the key is MUI's.
+              onKeyDown={(e) => {
+                const listOpen = (e.target as HTMLElement).getAttribute('aria-expanded') === 'true'
+                if (e.key === 'Enter' && !listOpen && text === picked && text.trim() !== '') done(text)
+              }}
               autoFocus
               label="Exaltation"
               placeholder="Pick or type its name"

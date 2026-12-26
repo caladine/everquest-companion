@@ -18,12 +18,14 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
 import {
   TARGET_BUCKETS,
   TIMESCALES,
   TRAILING_FRAC,
   availableTimescales,
   bucketMsFor,
+  pointsWithin,
   resolveTimescale,
   visibleFrom,
   visibleSegments,
@@ -32,6 +34,12 @@ import {
 } from '../src/renderer/src/features/leveling/chartWindow'
 import { buildLevelSegments } from '../src/renderer/src/features/leveling/levelSeries'
 import { levelAt, stepIndexAt } from '../src/renderer/src/features/leveling/levelChartGeometry'
+// levelCurve takes a value from `@shared`, the renderer's Vite alias.
+const aliases = registerHooks({ resolve(specifier, context, next) {
+  return next(specifier.startsWith('@shared/') ? new URL(`../src/shared/${specifier.slice(8)}`, import.meta.url).href : specifier, context)
+} })
+const { levelCurveFull } = await import('../src/renderer/src/features/leveling/levelCurve')
+aliases.deregister()
 
 const T0 = Date.parse('2026-07-28T12:00:00')
 const MIN = 60_000
@@ -240,5 +248,27 @@ test('windowOver never produces a zero-width or inverted domain', () => {
 test('a window that ends in the past drops the later samples, so the y-range is its own', () => {
   assert.deepEqual(visibleFrom(pts, T0 + H, T0 + 2 * H).map((p) => p.y), [20, 30])
   const v = visibleSegments(segs, T0, T0 + 90 * MIN)
-  assert.deepEqual(v.map((s) => s.points.map((p) => p.level)), [[48, 49]], 'the later run is gone altogether')
+  assert.deepEqual(v.map((s) => s.points.map((p) => p.level)), [[48, 49, 50]], 'one ding past the end, as evidence')
+  assert.deepEqual(pointsWithin(v, T0 + 90 * MIN).map((p) => p.level), [48, 49], 'and it never reaches the y-range')
+})
+
+const curveTo = (t1: number): ReturnType<typeof levelCurveFull> => {
+  const exp = [T0 + 150 * MIN, T0 + 3 * H, T0 + 210 * MIN]
+  const snap = { expTs: exp, expPct: exp.map(() => 20), expFlag: exp.map(() => 0), windowStart: 0, floors: {} }
+  const segments = visibleSegments(segs, T0 + 30 * MIN, t1)
+  return levelCurveFull({ snap: snap as unknown as Parameters<typeof levelCurveFull>[0]['snap'], segments, t0: T0 + 30 * MIN, t1 })
+}
+
+test('a range ending between two loadouts refuses the span, on an axis that stops at its own levels', () => {
+  const end = T0 + 4 * H
+  const c = curveTo(end)
+  assert.deepEqual(c.gaps, [{ kind: 'swapped', t0: T0 + 2 * H, t1: end, level: 50 }])
+  assert.equal(c.hiY, 50, 'no run climbs through the exp lines either loadout could own')
+  assert.equal(levelAt(visibleSegments(segs, T0, end), T0 + 3 * H).kind, 'swap-gap')
+})
+
+test('a range ending inside a bar draws nothing of the level reached after it', () => {
+  const c = curveTo(T0 + 90 * MIN)
+  assert.equal(c.hiY, 49)
+  assert.ok(c.runs.every((r) => r.endTs <= T0 + 90 * MIN && r.points.every((p) => p.ts <= T0 + 90 * MIN)))
 })
