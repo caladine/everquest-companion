@@ -344,6 +344,14 @@ export function nameToSend(d: Pick<DrainDeps, 'creditName'>, st: Pick<StatusRepl
   return creditName(d.creditName?.() ?? null)
 }
 
+/** The name the credit switch sends right now (`DrainDeps.creditName`), for the character the events
+ *  are. A batch in flight answers with the name it was built with, or none: it goes again as it was. */
+export function switchedName(s: Pick<ObsState, 'creditName' | 'inFlight'>, character: string): string | null {
+  if (!s.creditName) return null
+  if (s.inFlight !== null) return s.inFlight.events[0]?.characterName ?? null
+  return character === '' ? null : character
+}
+
 /** `nameToSend`, after taking a withdrawn name off the batch in flight (THE CHARACTER NAME above). */
 function nameForStep(d: DrainDeps, st: StatusReply): string | undefined {
   const name = nameToSend(d, st)
@@ -351,12 +359,35 @@ function nameForStep(d: DrainDeps, st: StatusReply): string | undefined {
   return name
 }
 
-/** One drain step. Never throws. */
-export async function drainOnce(d: DrainDeps): Promise<DrainOutcome> {
+/** Read afresh after every wait: the player's actions change the state while a step runs. */
+const sending = (s: ObsState): boolean => s.enabled
+
+/** The player turned sending off during the step: a session it opened meanwhile ends too. */
+function withdrawn(d: DrainDeps): DrainOutcome {
+  d.client.forget()
+  return 'off'
+}
+
+/** Thrown as a submit is about to leave, when the player turned sending off meanwhile. */
+class TurnedOff extends Error {}
+
+/** A step that threw: turned off before its submit left, or a failure to book. */
+const ended = (d: DrainDeps, e: unknown, submitted: string | null): DrainOutcome =>
+  e instanceof TurnedOff || (submitted === null && !sending(d.state)) ? withdrawn(d) : fail(d, e, submitted)
+
+/** Why a step may not start, or null. */
+function heldBack(d: DrainDeps): DrainOutcome | null {
   const s = d.state
   if (!s.enabled) return 'off'
   if (s.stopped !== null) return 'stopped'
-  if (d.now() < s.nextAttemptAt) return 'waiting'
+  return d.now() < s.nextAttemptAt ? 'waiting' : null
+}
+
+/** One drain step. Never throws. */
+export async function drainOnce(d: DrainDeps): Promise<DrainOutcome> {
+  const s = d.state
+  const held = heldBack(d)
+  if (held !== null) return held
   let ready: ObsEvent[] = []
   if (s.inFlight === null) {
     const all = d.events()
@@ -369,6 +400,8 @@ export async function drainOnce(d: DrainDeps): Promise<DrainOutcome> {
   let submitted: string | null = null
   try {
     const st = await signedInStatus(d)
+    // Off, Sign out and Delete can come during the seconds a sign-in takes: nothing goes, no session stays.
+    if (!sending(s)) return withdrawn(d)
     const hourly = hourlyOf(st.limits)
     const name = nameForStep(d, st)
     if (waitForTurn(d, hourly)) return 'waiting'
@@ -378,6 +411,7 @@ export async function drainOnce(d: DrainDeps): Promise<DrainOutcome> {
     // Saved the moment its POST leaves, BEFORE the request: an answer lost to a crash or a timeout
     // resends this exact batch, and a restart waits the spacing from this moment.
     const reply = await d.client.submit(batch, (at) => {
+      if (!sending(s)) throw new TurnedOff()
       submitted = batch.batchId
       s.lastSubmitAt = at
       d.save()
@@ -393,7 +427,7 @@ export async function drainOnce(d: DrainDeps): Promise<DrainOutcome> {
     d.save()
     return 'sent'
   } catch (e) {
-    return fail(d, e, submitted)
+    return ended(d, e, submitted)
   }
 }
 

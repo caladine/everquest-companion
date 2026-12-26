@@ -286,3 +286,15 @@ test('servedOrUnread: only notFound means the engine lacks the module; a failed 
     assert.deepEqual(await servedOrUnread(Promise.reject(error)), { seq: 0, state: null })
   }
 })
+
+// ---- the time zone the stamps were read in (2026-12-26) ------------------------------------------
+
+test("a capture keeps the engine's time zone, '' when the engine does not say, and is refused when it cannot ask", async () => {
+  const zoneOf = async (stampZone: CaptureDeps['stampZone']): Promise<unknown> => {
+    const r = await captureSegment(rig({ stampZone }).deps)
+    return r.ok ? r.segment.stampZone : r.reason
+  }
+  assert.equal(await zoneOf(() => Promise.resolve('Europe/Berlin')), 'Europe/Berlin')
+  assert.equal(await zoneOf(() => Promise.resolve(null)), '')
+  assert.equal(await zoneOf(() => Promise.reject(TIMED_OUT)), 'the data engine did not answer for the time zone; try again in a minute')
+})

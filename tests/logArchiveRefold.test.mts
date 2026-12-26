@@ -305,6 +305,14 @@ test('refresh: the respawn history is taken again with the totals, and kept when
   assert.deepEqual(listSegments(dir).segments[0].respawnHistory, history)
 })
 
+test("refresh: the segment takes the refold's time zone with its totals (2026-12-26)", async () => {
+  const { dir, segment } = olderSegment()
+  writeSegment(dir, { ...segment, stampZone: 'Europe/Berlin' })
+  const refold = async (): Promise<RefoldResult> => ({ ok: true, fold: { modules: REFOLDED, foldMs: 1, events: 2, stampZone: 'America/New_York' }, stageMs: 1, tables: 0 })
+  assert.equal((await refreshSegment(dir, segment.id, { refold, producedBy: () => NOW })).ok, true)
+  assert.equal(listSegments(dir).segments[0].stampZone, 'America/New_York')
+})
+
 test('refresh: the fight summaries are taken again too, and kept when the refold could not read them (step 4.15)', async () => {
   const { dir, segment } = olderSegment()
   writeSegment(dir, { ...segment, fights: [{ id: 'e1', name: 'a gnoll', startTs: 1, kind: 'fight' } as never] })

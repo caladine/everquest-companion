@@ -91,6 +91,8 @@ export interface SecondFold {
   /** From the attach to the engine going live on the whole log. */
   foldMs: number
   events: number
+  /** The time zone the log's stamps were read in; '' when the engine did not say. */
+  stampZone?: string
   /** Present when asked for: the learned rows, or null when they could not be read. */
   respawnHistory?: RespawnRow[] | null
   /** Present when asked for: every fight's summary, or null when the list could not be read. */
@@ -182,11 +184,19 @@ async function foldOn(client: EngineClient, req: SecondFoldRequest): Promise<Sec
   const h = await waitLive(client, req, began)
   const foldMs = Date.now() - began
   const modules = await snapshotAll(client, req.modules)
-  const out: SecondFold = { modules, foldMs, events: h.events ?? 0 }
+  const out: SecondFold = { modules, foldMs, events: h.events ?? 0, stampZone: await foldZone(client) }
   if (req.fights === true) out.fights = await foldFights(client)
   if (req.respawnHistory === true) out.respawnHistory = await foldRespawnHistory(client, modules)
   await req.beforeStop?.(out)
   return out
+}
+
+async function foldZone(client: EngineClient): Promise<string> {
+  try {
+    return (await client.request('perf.snapshot', {})).clockZone ?? ''
+  } catch {
+    return ''
+  }
 }
 
 /** Step 4.15: every fight's summary, as the capture takes it. */

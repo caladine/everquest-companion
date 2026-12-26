@@ -69,6 +69,10 @@ export interface Segment {
   archiveGzBytes?: number
   /** Lines in the archive that the totals do not include (a live archive's capture window). */
   gapLines?: number
+  /** The time zone the engine read the log's stamps in when it took `modules` (an IANA name or `+HH:MM`):
+   *  every `ts` in them depends on it (main/dropObs/logZone.ts). '' when the engine did not say; absent on a
+   *  segment written before 2026-12-26. */
+  stampZone?: string
   /** Every module the engine published, keyed by module id. */
   modules: Record<string, SegmentModule>
   /** Every fight's summary (ruling 0.4: summaries only; the breakdown stays in the archive).
@@ -99,6 +103,12 @@ export function segmentLogName(s: Pick<Segment, 'archivePath' | 'character'>): s
   const name = (s.archivePath ?? '').split(/[\\/]/).pop() ?? ''
   const m = /^(eqlog_.+?)_(?:\d{4}-\d{2}-\d{2}|unknown)_to_/i.exec(name)
   return m !== null ? `${m[1]}.txt` : `eqlog_${s.character}.txt`
+}
+
+/** How many leading rows of a merged module came from one archive, and the zone it was read in. */
+export interface ArchivedRows {
+  stampZone: string | undefined
+  rows: number
 }
 
 /** Two log file names name the same log (Windows file names are case-blind). */
@@ -169,6 +179,7 @@ function segmentProblem(raw: unknown): string | null {
   if (!STATES.includes(raw.state as SegmentState)) return 'unknown state'
   if (raw.archivePath !== null && typeof raw.archivePath !== 'string') return 'bad archive path'
   if (!isObject(raw.producedBy)) return 'no producer'
+  if (raw.stampZone !== undefined && typeof raw.stampZone !== 'string') return 'bad time zone'
   return contentProblem(raw)
 }
 
