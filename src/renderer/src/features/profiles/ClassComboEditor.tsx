@@ -66,7 +66,7 @@ function EditorBody({ interval, onClose }: { interval: ComboInterval; onClose: (
         <Button
           size="small"
           color="warning"
-          disabled={busy || !interval.userLocked}
+          disabled={busy || !(interval.userLocked || interval.userOverruled === true)}
           onClick={() => write(() => window.eq.clearComboCorrection(range))}
         >
           Reset to detected
