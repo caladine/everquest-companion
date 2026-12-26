@@ -94,7 +94,8 @@ function refreshed(old: Segment, fold: RefoldOk['fold'], producedBy: Segment['pr
     extrasTriedEpoch: producedBy.rereadEpoch ?? 0,
     learnedTriedEpoch: producedBy.rereadEpoch ?? 0,
     modules: keepIdentity(old.modules, fold.modules),
-    // The refold read the stamps in today's zone, not the capture's.
+    // The refold read the stamps in today's zone, not the capture's. One that could not ask for the zone
+    // is refused (secondEngine.ts `foldZone`): neither the old zone nor none would be right for the new stamps.
     ...(stampZone === undefined ? {} : { stampZone }),
     ...(fights === undefined || fights === null ? {} : { fights }),
     ...(respawnHistory === undefined || respawnHistory === null ? {} : { respawnHistory })

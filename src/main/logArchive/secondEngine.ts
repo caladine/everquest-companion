@@ -38,6 +38,7 @@ import { readLines, type SupervisedStream } from '../dataServer/supervisorChild'
 import { mintToken } from '../dataServer/token'
 import type { DefineOp } from '../dataServer/definePush'
 import type { RespawnRow } from '../../shared/respawn'
+import { captureRead, engineCaptureReads, readFailure } from './captureReads'
 import { historyKeys, historyRowsOf, readRespawnHistory } from './respawnHistory'
 import type { SegmentSummary } from '../../shared/combat'
 import { ALL_FIGHTS, capturedFights } from '../../shared/logArchive/mergeFights'
@@ -76,6 +77,9 @@ export interface SecondFoldRequest {
   respawnHistory?: boolean
   /** Also read every fight's summary (step 4.15). */
   fights?: boolean
+  /** Also read the time zone the stamps were read in. A read that fails refuses the fold: its stamps would be of
+   *  no known zone, and the loot they date would never be sent (main/dropObs/logZone.ts). */
+  stampZone?: boolean
   /** A state folder of its own (the attach's `stateDir`), its buckets filed under `characterKey`: the
    *  archive of one name's log takes that log's resist and message buckets from it (refold.ts
    *  `foldLogAlone`). Absent: no state folder, nothing read or written, as before. */
@@ -91,7 +95,7 @@ export interface SecondFold {
   /** From the attach to the engine going live on the whole log. */
   foldMs: number
   events: number
-  /** The time zone the log's stamps were read in; '' when the engine did not say. */
+  /** Present when asked for: the time zone the log's stamps were read in; '' when the engine did not say. */
   stampZone?: string
   /** Present when asked for: the learned rows, or null when they could not be read. */
   respawnHistory?: RespawnRow[] | null
@@ -184,18 +188,21 @@ async function foldOn(client: EngineClient, req: SecondFoldRequest): Promise<Sec
   const h = await waitLive(client, req, began)
   const foldMs = Date.now() - began
   const modules = await snapshotAll(client, req.modules)
-  const out: SecondFold = { modules, foldMs, events: h.events ?? 0, stampZone: await foldZone(client) }
+  const out: SecondFold = { modules, foldMs, events: h.events ?? 0 }
+  if (req.stampZone === true) out.stampZone = await foldZone(client)
   if (req.fights === true) out.fights = await foldFights(client)
   if (req.respawnHistory === true) out.respawnHistory = await foldRespawnHistory(client, modules)
   await req.beforeStop?.(out)
   return out
 }
 
+/** The zone, by the capture's own rule (captureReads.ts): '' when the engine does not say, a refusal when it did not answer. */
 async function foldZone(client: EngineClient): Promise<string> {
+  const read = engineCaptureReads((op, params) => client.request(op, params)).stampZone()
   try {
-    return (await client.request('perf.snapshot', {})).clockZone ?? ''
-  } catch {
-    return ''
+    return (await captureRead('the time zone', read)) ?? ''
+  } catch (err) {
+    throw new Error(readFailure(err).reason, { cause: err })
   }
 }
 

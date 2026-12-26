@@ -11701,7 +11701,9 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
 - The engine turns the log's wall clock into `ts` through the PC's zone, and every report ID hashes `ts`. Anything that
   feeds rows to `dropObs/events.ts` must pass `logZone.ts` first, or a zone change sends the history again.
 - Archived segments hold `ts` in the zone they were captured in, not today's: `Segment.stampZone` says which, set by
-  every capture and every refresh (`secondEngine.ts`). A segment without the field is read as the zone of the booked
-  IDs, because its rows were sent under those stamps. No other tab corrects for this yet.
+  every capture and every refresh (`secondEngine.ts`). Both are refused when the engine does not answer for the zone: ''
+  leaves the segment's loot unsent, and after a refresh the old zone may no longer be the stamps'.
+  A segment without the field is read as the zone of the booked IDs, because its rows were sent under those stamps. No
+  other tab corrects for this yet.
 - `history.ts archivedRowsOf` is keyed by the merged state object: copy that object before asking and the archive's
   rows are taken for live ones.

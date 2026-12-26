@@ -9,13 +9,17 @@
 import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { EventEmitter } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { liveLogName, refoldSegment, stageSegmentLog, type RefoldResult } from '../src/main/logArchive/refold'
 import { lacksLearned, refreshSegment, sweepRefreshLeftovers } from '../src/main/logArchive/refresh'
 import { listSegments, resolveArchivePath, segmentPath, writeSegment } from '../src/main/logArchive/segmentStore'
+import type { EngineProcess } from '../src/main/logArchive/secondEngine'
+import { PROTOCOL_VERSION } from '../src/shared/dataServer/protocol.generated'
 import { compareModules, keepIdentity, stateDifference } from '../src/shared/logArchive/refoldCompare'
 import { SEGMENT_VERSION, type Segment } from '../src/shared/logArchive/segment'
 
@@ -310,6 +314,64 @@ test("refresh: the segment takes the refold's time zone with its totals (2026-12
   writeSegment(dir, { ...segment, stampZone: 'Europe/Berlin' })
   const refold = async (): Promise<RefoldResult> => ({ ok: true, fold: { modules: REFOLDED, foldMs: 1, events: 2, stampZone: 'America/New_York' }, stageMs: 1, tables: 0 })
   assert.equal((await refreshSegment(dir, segment.id, { refold, producedBy: () => NOW })).ok, true)
+  assert.equal(listSegments(dir).segments[0].stampZone, 'America/New_York')
+})
+
+/** A second engine on a real loopback socket: live on the whole log at once, `perf` its answer about the zone. */
+function fakeSecondEngine(perf: object): () => EngineProcess {
+  return () => {
+    const out = Object.assign(new EventEmitter(), { setEncoding: () => undefined })
+    const child = Object.assign(new EventEmitter(), { exitCode: null, signalCode: null, stdout: out, stderr: null })
+    const server = createServer((socket) => {
+      let buffered = ''
+      socket.on('error', () => undefined)
+      socket.on('data', (chunk) => {
+        const lines = (buffered + chunk.toString('utf8')).split('\n')
+        buffered = lines.pop() ?? ''
+        for (const line of lines) {
+          const m = JSON.parse(line) as { op: string; id?: number; params?: { module?: string } }
+          const results: Record<string, object> = {
+            'session.attach': { epoch: 1, accepted: true },
+            'session.health': { status: 'live', epoch: 1, uptimeMs: 1, mark: { log: 'x', offset: Buffer.byteLength(TOTALS) }, events: 1 },
+            'module.snapshot': { module: m.params?.module, seq: 1, state: [] },
+            'combat.snapshot': { now: 1, snapshot: { segments: [] } }
+          }
+          const answer = m.op === 'perf.snapshot' ? perf : { kind: 'reply', ok: true, result: results[m.op] ?? {} }
+          const reply = m.op === 'hello' ? { kind: 'hello', ok: true, engineVersion: 'fake', protocolVersion: PROTOCOL_VERSION } : { id: m.id, ...answer }
+          socket.write(`${JSON.stringify(reply)}\n`)
+        }
+      })
+    })
+    server.listen(0, '127.0.0.1', () => {
+      out.emit('data', `EQC-ENGINE PORT=${String((server.address() as { port: number }).port)} PROTOCOL=${String(PROTOCOL_VERSION)}\n`)
+    })
+    const stop = (): void => {
+      server.close()
+      child.emit('exit', 0)
+    }
+    return Object.assign(child, { stdin: { write: () => true, end: stop }, kill: stop }) as unknown as EngineProcess
+  }
+}
+
+test('refresh: a second engine that does not answer for the time zone refuses the refresh, and the old zone stays (2026-12-26)', async () => {
+  const { dir, segment } = olderSegment()
+  writeSegment(dir, { ...segment, stampZone: 'Europe/Berlin' })
+  const before = readFileSync(segmentPath(dir, segment.id), 'utf8')
+  const deps = (perf: object, only?: readonly string[]) => ({
+    refold: (s: Segment) =>
+      refoldSegment(s, { bin: 'fake', spawn: fakeSecondEngine(perf), tablesRoot: null, defines: [], clock: { utcOffsetMin: 0 }, workRoot: join(dir, 'work') }, only),
+    producedBy: () => NOW
+  })
+  const failed = { kind: 'error', ok: false, error: { code: 'timeout', message: 'too slow' } }
+  assert.deepEqual(await refreshSegment(dir, segment.id, deps(failed)), {
+    ok: false,
+    reason: 'the data engine did not answer for the time zone; try again in a minute'
+  })
+  assert.equal(readFileSync(segmentPath(dir, segment.id), 'utf8'), before)
+  // The Chat tab's read of one module does not need the zone.
+  assert.equal((await deps(failed, ['chat']).refold(segment)).ok, true)
+  const r = await refreshSegment(dir, segment.id, deps({ kind: 'reply', ok: true, result: { serve: [], clockZone: 'America/New_York' } }))
+  assert.ok(r.ok, r.ok ? '' : r.reason)
   assert.equal(listSegments(dir).segments[0].stampZone, 'America/New_York')
 })
 
