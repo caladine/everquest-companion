@@ -173,10 +173,37 @@ async function goals(page: Page, overlay: Page, app: ElectronApplication): Promi
   await page.click(id('mote-kind-spell'))
   const gone = await settle(() => countOf(page, id('mote-goal-spill')), (n) => n === 0, { timeoutMs: 10_000 })
   check('a spell takes any grade, so it has no goal to pick', gone === 0 && (await countOf(page, id('mote-family-both'))) === 1 && (await textOf(page, 'mote-totals')).includes('Both:'), await textOf(page, 'mote-totals'))
+  const wide = await page.$eval(id('mote-holdings'), (el) => el.scrollWidth - el.clientWidth)
+  check('…and its bigger points fit beside the boxes', wide <= 0, `${String(wide)} px over`)
+  await shootWindow(app, page, 'g4-both-spell')
   await page.click(id('mote-kind-item'))
   check('…and the item has its goal back', (await page.getAttribute(id('mote-goal-spill'), 'aria-pressed')) === 'true')
   await page.click(id('mote-goal-min'))
   await want(page, '+6')
+}
+
+/** The grades too small for a +4 item, folded and then shown. */
+async function foldedGrades(page: Page): Promise<void> {
+  const idle = await textOf(page, 'mote-grades-idle')
+  check('grades that do nothing for a +4 item are folded away, and the line says how many', idle === 'Show 4 grades that do nothing past +4' && (await countOf(page, id('mote-grade-row'))) === 6, idle)
+  await page.click(id('mote-grades-idle'))
+  check('…and one press shows them', (await settle(() => countOf(page, id('mote-grade-row')), (n) => n === 10, { timeoutMs: 10_000 })) === 10)
+}
+
+/** What a row of the counts says, and how much a box takes; the fold is shut again. */
+async function gradeRows(page: Page, app: ElectronApplication): Promise<void> {
+  const major = await page.locator(id('mote-grade-row')).nth(4).innerText()
+  check('a grade says how far it goes, and each box what one gives', major.includes('up to +5') && major.includes('5 pts') && major.includes('8 pts'), major)
+  await page.click(id('mote-grades-idle'))
+  await page.fill(id('mote-held-m-9'), '99999')
+  await page.locator(id('mote-held-m-9')).blur()
+  const most = await settle(() => page.inputValue(id('mote-held-m-9')), (v) => v === '9999', { timeoutMs: 10_000 })
+  check('a box takes four digits', most === '9999', most)
+  await page.hover(id('mote-held-m-9'))
+  await shootWindow(app, page, 'b5-held-four-digits')
+  await page.fill(id('mote-held-m-9'), '0')
+  await page.locator(id('mote-held-m-9')).blur()
+  await settle(() => textOf(page, 'mote-short'), (t) => t.startsWith('Still short 7 '), { timeoutMs: 15_000 })
 }
 
 /** Both: +4 to +6 with 4 Major motes, 2 Major fragments and 3 Greater motes typed, in the section and on the overlay. */
@@ -184,6 +211,7 @@ async function bothTogether(page: Page, overlay: Page, app: ElectronApplication)
   await page.click(id('mote-kind-item'))
   await want(page, '+6')
   await page.click(id('mote-family-both'))
+  await foldedGrades(page)
   for (const fam of ['m', 'f']) for (let g = 0; g < 10; g++) await page.fill(id(`mote-held-${fam}-${String(g)}`), HELD[`${fam}-${String(g)}`] ?? '0')
   const short = await settle(() => textOf(page, 'mote-short'), (t) => t.startsWith('Still short 7 '), { timeoutMs: 15_000 })
   check('Both spends the two together: 7 points short where motes alone are 10 and fragments 32', short === 'Still short 7 points: get 2 Greater motes or 1 Greater fragment.', short)
@@ -194,6 +222,8 @@ async function bothTogether(page: Page, overlay: Page, app: ElectronApplication)
   check('…the step after is short in points', (await textOf(page, 'mote-have-4')) === 'enough' && (await textOf(page, 'mote-have-5')) === 'short 7 points', await textOf(page, 'mote-have-5'))
   check('…and what is still to get comes after what is held', (await page.locator(id('mote-mix-use-5')).innerText()).includes('Then get 2 Greater motes or 1 Greater fragment.'), await page.locator(id('mote-mix-use-5')).innerText())
   check('…condensing is one family\'s, so its button is off here', await page.locator(id('mote-condense')).isDisabled())
+  await gradeRows(page, app)
+  await page.mouse.move(2, 2)
   check('…and what was typed is kept as typed', (await textOf(page, 'mote-held-from')) === 'Your own numbers, typed over')
   for (const width of [1280, 900]) {
     await resizeMainWindow(app, page, { width, height: 1000 })

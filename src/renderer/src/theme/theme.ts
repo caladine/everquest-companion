@@ -199,6 +199,10 @@ const switches = {
   MuiFormControlLabel: { styleOverrides: { root: { '&:has(> .MuiSwitch-sizeSmall)': { marginLeft: -4 } } } }
 }
 
+/** A number box's own up and down arrows are drawn dark: Chromium's light ones are a white block against the number
+ *  (owner, 2026-12-26). They show on the box under the pointer or being typed in. */
+const numberArrows = { 'input[type=number]': { colorScheme: 'dark' } }
+
 /** The whole theme for one look. The colorblind look also puts shared/goodBad.ts's custom
  *  properties on `:root`, so a `goodBadVar` colour outside the tokens follows it too. */
 function makeTheme(colorblind: boolean): Theme {
@@ -206,7 +210,7 @@ function makeTheme(colorblind: boolean): Theme {
   return createTheme(colorblind ? basePalette(true) : base, {
     components: {
       MuiCssBaseline: {
-        styleOverrides: { ...scrollbars, ...tooltipAnchors, ...(colorblind ? { ':root': vars } : {}) }
+        styleOverrides: { ...scrollbars, ...numberArrows, ...tooltipAnchors, ...(colorblind ? { ':root': vars } : {}) }
       },
       ...popupBounds,
       ...wordTipsOnTop,
