@@ -41,6 +41,7 @@ import type {
 import { describeTrigger } from '@shared/profiles'
 import { formatDateTime } from '../../lib/formatDate'
 import { readUiPrefs, writeUiPrefs } from '../../lib/uiPrefs'
+import { reloadFavorites } from '../favorites/useFavorites'
 import { Tooltip } from '../../lib/Tooltip'
 import { refreshAlertStore } from '../alerts/player'
 
@@ -338,6 +339,7 @@ function useShareImport(props: ShareImportDialogProps): {
       // Main can't touch localStorage; it hands back the merged values for us to write.
       if (res.ok) {
         writeUiPrefs(res.ui)
+        reloadFavorites()
         // The alert player looks a firing up in its own copy of the alerts and their volume and
         // mute; without this an imported alert stays silent until the window is focused again.
         void refreshAlertStore()

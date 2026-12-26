@@ -174,11 +174,13 @@ export function forgetMapAnswers(): void {
   heldLoad = null
 }
 
-/** Counts the times the map files were found changed; the hooks below ask again when it moves. */
+/** Counts the times the map files were found changed, or the folder they are in; the hooks below ask again when it moves. */
 let mapsRevision = 0
 const revisionListeners = new Set<() => void>()
 
 function onMapsRevision(cb: () => void): () => void {
+  // The zone graph may be all that has been asked for, so the folder is watched from here too.
+  watchEqConfig()
   revisionListeners.add(cb)
   return () => {
     revisionListeners.delete(cb)
@@ -190,15 +192,19 @@ export function useMapsRevision(): number {
   return useSyncExternalStore(onMapsRevision, () => mapsRevision)
 }
 
+/** Drop the held answers and have every mounted hook ask again. */
+function mapsChanged(): void {
+  forgetMapAnswers()
+  mapsRevision += 1
+  for (const cb of revisionListeners) cb()
+}
+
 /** One look at the files on disk. A change drops the held answers and every mounted hook re-asks. */
 function checkMapFiles(): void {
   void window.eq
     .refreshMapFiles()
     .then((changed) => {
-      if (!changed) return
-      forgetMapAnswers()
-      mapsRevision += 1
-      for (const cb of revisionListeners) cb()
+      if (changed) mapsChanged()
     })
     .catch(() => undefined)
 }
@@ -209,7 +215,7 @@ function watchEqConfig(): void {
   const eq = (window as { eq?: { onEqConfigChanged?: (cb: () => void) => () => void } }).eq
   if (eq?.onEqConfigChanged === undefined) return
   watchingEqConfig = true
-  eq.onEqConfigChanged(forgetMapAnswers)
+  eq.onEqConfigChanged(mapsChanged)
 }
 
 /**

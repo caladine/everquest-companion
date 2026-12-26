@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { withTimerDismissal, type BuffTimerRow, type TimerDismissals } from '../../../shared/buffTimers'
+import type { CharacterRef } from '../../../shared/types'
 
 interface Held {
   dismissals: TimerDismissals
@@ -30,10 +31,14 @@ export function useTimerDismissals(): Held & { dismiss: (row: BuffTimerRow) => v
   }, [])
   const characterRef = useRef<string | null>(null)
   useEffect(() => {
+    const keyOf = (c: CharacterRef | null): string => (c === null ? '' : `${c.name}|${c.server}`)
+    // Who is playing as the window opens: a notice comes only on a rebuild or a switch.
+    void window.eqOverlay.getCharacter().then((c) => {
+      characterRef.current ??= keyOf(c)
+    })
     return window.eqOverlay.onCharacter((c) => {
-      const key = c === null ? '' : `${c.name}|${c.server}`
-      // A rebuild of the same character keeps them. The first notice only says who this is: the
-      // overlay has no character to compare with, and a window opened mid-session mostly hears a rebuild.
+      const key = keyOf(c)
+      // A rebuild of the same character keeps them. A first notice before that answer only says who this is.
       if (key === characterRef.current) return
       const first = characterRef.current === null
       characterRef.current = key

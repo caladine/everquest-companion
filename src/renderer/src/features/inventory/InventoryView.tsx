@@ -38,6 +38,7 @@ import {
   HELD_COLUMN_LABEL,
   HELD_COLUMNS,
   isPriceColumn,
+  markName,
   placeName,
   SOCKET_LANE,
   type HeldCol,
@@ -166,7 +167,7 @@ function MarkButtons({ it, keep }: { it: JudgedItem; keep: KeepMarks }): JSX.Ele
             data-testid={`inventory-mark-${m.mark}`}
             onClick={(e: MouseEvent) => {
               e.stopPropagation()
-              keep.press(it.item, m.mark)
+              keep.press(markName(it), m.mark)
             }}
             sx={{ mr: 0.5 }}
           />

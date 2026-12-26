@@ -16,6 +16,7 @@ import { copyText } from '../../lib/clipboard'
 import { readUiPrefs } from '../../lib/uiPrefs'
 import { usePrefsSeed } from '../preferences/prefsHydration'
 import ShareImportDialog from './ShareImportDialog'
+import { useAlertCount } from './useAlertCount'
 
 /** What a bundle contains, stated as fact so the user knows what they're handing over. */
 const INCLUDES = ['alerts', 'alert volume + mute', 'overlay look', 'view preferences', 'favorites']
@@ -26,7 +27,7 @@ export function ExportSettingsSetting(): JSX.Element {
   // correct itself, so the sentence describing what a user is about to hand over began life
   // saying they had no alerts. That is not a control, but it is a CLAIM ABOUT THEIR DATA, and a
   // claim that is wrong for a frame is the same defect as a switch that is.
-  const alertCount = usePrefsSeed().alertCount
+  const alertCount = useAlertCount(usePrefsSeed().alertCount)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<{ severity: 'success' | 'warning'; text: string } | null>(null)
 
