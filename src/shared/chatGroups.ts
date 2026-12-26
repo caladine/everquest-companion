@@ -157,3 +157,8 @@ export function centerRowScrollTop(index: number, { rowHeight, view, head, total
   const max = Math.max(0, total * rowHeight + head - view)
   return Math.round(Math.min(max, Math.max(0, want)))
 }
+
+/** Is a scrolled box at its end, or within a couple of lines of it? A new message follows only then. */
+export function nearEnd(box: { scrollHeight: number; scrollTop: number; clientHeight: number }): boolean {
+  return box.scrollHeight - box.scrollTop - box.clientHeight <= 48
+}

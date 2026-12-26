@@ -19,6 +19,7 @@
 
 import { ALERT_BANNER_COLOR_HEX } from '../alertBanner'
 import type { AlertDef, FeedEvent } from '../types'
+import { listensFor } from '../alertSignal'
 import type { QuestItemSignal, QuestItemWarning } from './questLootWarn'
 
 /** What a line is about: a quest item, or (2026-12-16) a spell scroll someone offered in chat (shared/spellOffers.ts). */
@@ -65,7 +66,7 @@ const SIGNAL_COLOR: Record<EventLineSignal, keyof typeof ALERT_BANNER_COLOR_HEX>
 
 /** The enabled alert that listens for the signal, or null: no enabled alert, no line (and no fire). */
 export function questItemAlertFor(defs: readonly Pick<AlertDef, 'enabled' | 'trigger' | 'bannerColor'>[], signal: QuestItemSignal): Pick<AlertDef, 'bannerColor'> | null {
-  return defs.find((d) => d.enabled && d.trigger.type === 'app' && d.trigger.signal === signal) ?? null
+  return defs.find((d) => d.enabled && listensFor(d.trigger, signal)) ?? null
 }
 
 /** A spell offer's line. It has its own switch (SpellOfferPrefs.log), so it needs no alert; a colour chosen for the alert is used. */

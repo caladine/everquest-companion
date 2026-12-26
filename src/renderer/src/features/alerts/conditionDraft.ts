@@ -22,7 +22,8 @@ export function primitiveBadge(t: AlertTriggerPrimitive): string {
  * (shared/alertAppFires.ts), so with none held the row cannot say it has never fired.
  */
 export function hasFireHistory(t: AlertTrigger, fires: number): boolean {
-  return t.type !== 'app' || fires > 0
+  const conditions = 'conditions' in t ? t.conditions : [t]
+  return conditions.some((c) => c.type !== 'app') || fires > 0
 }
 
 /** What each app signal is called to a player (the condition editor's list and the alert row's line). */
@@ -71,13 +72,31 @@ export function triggerBadge(t: AlertTrigger): string {
   return primitiveBadge(t)
 }
 
+/**
+ * Does a pattern JavaScript accepts use something the engine's matcher (the Rust `regex` crate) has
+ * not got: lookaround or a back-reference? Such an alert never fires. A `(?=` inside `[...]` and an
+ * escaped backslash before a digit are ordinary text, so the pattern is walked rather than searched.
+ */
+function engineCannotRun(src: string): boolean {
+  let inClass = false
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] === '\\') {
+      if (/^(?:[1-9]|k<)/.test(src.slice(i + 1))) return true
+      i++
+    } else if (inClass) inClass = src[i] !== ']'
+    else if (src[i] === '[') inClass = true
+    else if (/^\(\?<?[=!]/.test(src.slice(i, i + 4))) return true
+  }
+  return false
+}
+
 /** Validate a raw regex live; returns an error string or null. */
 export function regexError(src: string): string | null {
   if (!src.trim()) return 'Enter a pattern'
   try {
     // eslint-disable-next-line no-new
     new RegExp(src, 'i')
-    return null
+    return engineCannotRun(src) ? 'Look-ahead, look-behind and back-references do not work here' : null
   } catch (e) {
     return e instanceof Error ? e.message : 'Invalid regex'
   }
@@ -185,6 +204,11 @@ export function conditionFieldValErr(d: ConditionDraft): string | null {
   if (d.ttype !== 'event') return null
   const v = d.fieldVal.trim()
   return v.startsWith('/') && v.endsWith('/') ? regexError(v.slice(1, -1)) : null
+}
+
+/** An app signal is never a log event, so an 'all' holding one can never fire. */
+export function conditionAllAppErr(mode: CombineMode, d: ConditionDraft): string | null {
+  return mode === 'all' && d.ttype === 'app' ? 'ALL never fires with an app signal. Pick ANY instead.' : null
 }
 
 /** The raw-regex validation error for a condition draft, or null. */

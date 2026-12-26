@@ -53,6 +53,13 @@ test('a typed duration: bare seconds, the spell-data forms, and refusals', () =>
   assert.equal(parseTypedDuration('1:30'), 90_000)
   assert.equal(parseTypedDuration(''), null)
   assert.equal(parseTypedDuration('soon'), null)
+  assert.equal(parseTypedDuration('1m30s'), 90_000)
+  assert.equal(parseTypedDuration('1 min, 30 sec'), 90_000)
+  // nothing is dropped unread: a trailing number or word refuses the whole text
+  assert.equal(parseTypedDuration('1m 30'), null)
+  assert.equal(parseTypedDuration('10 min 30'), null)
+  assert.equal(parseTypedDuration('2m, 15'), null)
+  assert.equal(parseTypedDuration('1:30x'), null)
   assert.equal(parseTypedDuration('0.5'), null)
   assert.equal(parseTypedDuration('4 hours'), null)
 })

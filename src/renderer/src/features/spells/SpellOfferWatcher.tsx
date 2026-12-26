@@ -4,6 +4,7 @@
 // `Judge`, which is mounted for that offer and goes when it has answered.
 
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react'
+import { listensFor } from '@shared/alertSignal'
 import { scrollSpellName } from '@shared/scrollSpell'
 import { spellOfferLogEntry } from '@shared/quests/questItemLog'
 import { newSpellOfferMemory, spellKeysOf, SPELL_OFFER_ALERT_ID, spellOfferCaptures, spellOfferLine, tellOffer, wantedSpells, type SpellOffer } from '@shared/spellOffers'
@@ -17,7 +18,7 @@ import { spellOfferPrefsNow } from './spellOfferPrefs'
 const memory = newSpellOfferMemory()
 let seq = 0
 
-const listening = (): boolean => spellOfferPrefsNow().log || currentDefs().some((d) => d.enabled && d.trigger.type === 'app' && d.trigger.signal === 'spellOffer')
+const listening = (): boolean => spellOfferPrefsNow().log || currentDefs().some((d) => d.enabled && listensFor(d.trigger, 'spellOffer'))
 
 /** What to say about one offer, given every spell the player has scribed or holds a scroll of. */
 function report(offer: SpellOffer, have: ReadonlySet<string>): void {

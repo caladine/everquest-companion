@@ -316,7 +316,7 @@ const api = {
 
   // ---- alerts extension (Task #18) ----
   listAlerts: (): Promise<AlertDef[]> => ipcRenderer.invoke(IPC.listAlerts),
-  saveAlert: (def: AlertDef): Promise<AlertDef[]> => ipcRenderer.invoke(IPC.saveAlert, def),
+  saveAlert: (def: AlertDef, at?: number): Promise<AlertDef[]> => ipcRenderer.invoke(IPC.saveAlert, def, at),
   deleteAlert: (id: string): Promise<AlertDef[]> => ipcRenderer.invoke(IPC.deleteAlert, id),
   testAlert: (id: string): Promise<AlertDef | null> => ipcRenderer.invoke(IPC.testAlert, id),
   resetAlerts: (): Promise<AlertDef[]> => ipcRenderer.invoke(IPC.resetAlerts),

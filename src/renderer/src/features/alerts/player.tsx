@@ -47,6 +47,7 @@ import {
   type AlertBannerPayload
 } from '@shared/alertBanner'
 import { cooldownOver } from '@shared/alertCooldown'
+import { listensFor } from '@shared/alertSignal'
 import { playSound } from './soundCache'
 import { currentVoicePrefs, loadVoicePrefs, speak, speechPlan } from '../../lib/speech'
 import { alertGain, audioIdentity, coalesceAudio, type AudioWindow } from './audioThrottle'
@@ -215,7 +216,7 @@ export function fireAppSignal(signal: AppSignal, context = '', captures?: Record
   const now = Date.now()
   for (const def of defs) {
     if (!def.enabled) continue
-    if (def.trigger.type !== 'app' || def.trigger.signal !== signal) continue
+    if (!listensFor(def.trigger, signal)) continue
     if (!cooldownOver(def, appCooldown.get(def.id), now)) continue
     appCooldown.set(def.id, now)
     playAlertNow(def, captures ? { captures } : undefined)

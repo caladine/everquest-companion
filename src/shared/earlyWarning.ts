@@ -185,3 +185,16 @@ export function breakTriggerKinds(trigger: AlertTrigger): BreakTriggerKind[] {
   }
   return out
 }
+
+/**
+ * The editor's line under "Warn early", from the number that will be SAVED, not the one typed; null
+ * when that is no warning. A break alert (`isBreak`) also speaks if the spell ends sooner.
+ */
+export function earlyWarnCaption(typed: number, isBreak: boolean): string | null {
+  const sec = normalizeEarlyWarnSec(typed)
+  if (sec === undefined) return null
+  const line = isBreak
+    ? `Fires ${String(sec)}s before it is due to end. If it ends sooner than that, you still hear the alert then.`
+    : `Fires ${String(sec)}s before it is due to wear off, instead of when it lands.`
+  return typed > MAX_EARLY_WARN_SEC ? `${line} (${String(MAX_EARLY_WARN_SEC)}s is the most.)` : line
+}

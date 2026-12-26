@@ -113,8 +113,9 @@ export type AlertTriggerPrimitive =
  * condition (a composite fires at most once per cooldown, however many conditions matched) —
  * and per alert-and-target when the def sets `cooldownScope:'target'`.
  *
- * 'app' conditions inside a composite are ignored by the main-side matcher (they depend on
- * renderer-derived boss state); compose event/raw conditions for main-side alerts.
+ * 'app' conditions inside a composite are ignored by the engine's matcher (they depend on
+ * renderer-derived state). The player fires one inside 'any' (shared/alertSignal.ts); one inside
+ * 'all' can never fire, and the editor refuses to save it.
  */
 export interface AlertTriggerComposite {
   type: 'any' | 'all'

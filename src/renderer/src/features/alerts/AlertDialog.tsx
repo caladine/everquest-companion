@@ -35,8 +35,8 @@ import type { AlertDef, SoundPack } from '@shared/types'
 import { captureNamesIn } from '@shared/alertCaptures'
 import { cooldownFromInput } from '@shared/alertCooldown'
 import { autoTokenNamesFor } from '@shared/alertTargets'
-import { MAX_EARLY_WARN_SEC, breakTriggerKinds } from '@shared/earlyWarning'
-import { blankCondition, type CombineMode, type ConditionDraft } from './conditionDraft'
+import { MAX_EARLY_WARN_SEC, breakTriggerKinds, earlyWarnCaption } from '@shared/earlyWarning'
+import { blankCondition, type CombineMode, conditionAllAppErr, type ConditionDraft } from './conditionDraft'
 import {
   type AlertForm,
   defFromForm,
@@ -88,12 +88,14 @@ function CombineModeSection({
 function ConditionRow({
   index,
   draft,
+  signalError,
   canRemove,
   onChange,
   onRemove
 }: {
   index: number
   draft: ConditionDraft
+  signalError: string | null
   canRemove: boolean
   onChange: (next: ConditionDraft) => void
   onRemove: () => void
@@ -120,7 +122,7 @@ function ConditionRow({
           </IconButton>
         </span>
       </Stack>
-      <ConditionEditor draft={draft} onChange={onChange} />
+      <ConditionEditor draft={draft} onChange={onChange} signalError={signalError} />
     </Paper>
   )
 }
@@ -151,6 +153,7 @@ function ConditionsSection({
           key={i}
           index={i}
           draft={c}
+          signalError={conditionAllAppErr(mode, c)}
           canRemove={conditions.length > 1}
           onChange={(next) => setCondition(i, next)}
           onRemove={() => removeCondition(i)}
@@ -237,6 +240,7 @@ function isBreakForm(f: AlertForm): boolean {
 }
 
 function EarlyWarnSection({ f }: { f: AlertForm }): JSX.Element {
+  const caption = earlyWarnCaption(f.earlyWarnSec, isBreakForm(f))
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
       <TextField
@@ -259,11 +263,9 @@ function EarlyWarnSection({ f }: { f: AlertForm }): JSX.Element {
       >
         <InfoOutlinedIcon fontSize="small" color="disabled" />
       </span>
-      {f.earlyWarnSec > 0 && (
+      {caption !== null && (
         <Typography variant="caption" sx={{ color: 'text.secondary', flexBasis: '100%' }}>
-          {isBreakForm(f)
-            ? `Fires ${String(f.earlyWarnSec)}s before it is due to end. If it ends sooner than that, you still hear the alert then.`
-            : `Fires ${String(f.earlyWarnSec)}s before it is due to wear off, instead of when it lands.`}
+          {caption}
         </Typography>
       )}
     </Stack>
@@ -346,6 +348,7 @@ export default function AlertDialog({
               packs={packs}
               packId={f.packId}
               soundId={f.soundId}
+              audio={f.speech.audio}
               defaultPackId={defaultPackId}
               onChange={f.setSound}
             />
