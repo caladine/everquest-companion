@@ -8,6 +8,7 @@ import { type JSX, useState } from 'react'
 import { Alert, Button } from '@mui/material'
 import { restoreResultText, type SpellSetWriteResult } from '@shared/spellSetsEdit'
 import { Confirm, Line } from '../macros/GameFileSend'
+import { reloadSpellSetFiles } from './spellSetFilesStore'
 
 interface RestoreProps {
   file: string
@@ -27,7 +28,10 @@ export default function SpellSetRestore({ file, copy, label, stamp, onRestored }
     void window.eq.spellSetRestore(file, copy, stamp).then((r) => {
       setBusy(false)
       if (r.ok) onRestored(restoreResultText(r))
-      else setRefused(r)
+      else {
+        setRefused(r)
+        if (r.reason === 'changed-since-read') reloadSpellSetFiles()
+      }
     })
   }
   return (

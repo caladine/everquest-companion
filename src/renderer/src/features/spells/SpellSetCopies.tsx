@@ -10,6 +10,7 @@ import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, 
 import { copyNameLabel, diffSets, type SpellSetBackupView } from '@shared/spellSetBackups'
 import { spellSetRows, type SavedSpellSet, type SpellSetFile } from '@shared/spellSetsFile'
 import SpellSetBackups from './SpellSetBackups'
+import { copyText } from '../../lib/clipboard'
 
 /** The banner over a copy's sets: which copy, and how it differs from the game file now. */
 function CopyBanner({ view, now, onBack }: { view: SpellSetBackupView; now: readonly SavedSpellSet[]; onBack: () => void }): JSX.Element {
@@ -62,6 +63,7 @@ interface CopiesProps {
 export default function SpellSetCopies({ file, text, onRestored }: CopiesProps): JSX.Element {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<SpellSetBackupView | null>(null)
+  const [copied, setCopied] = useState<boolean | null>(null)
   return (
     <>
       <Button size="small" onClick={() => setOpen(true)} data-testid="spell-sets-copies">
@@ -79,8 +81,8 @@ export default function SpellSetCopies({ file, text, onRestored }: CopiesProps):
           )}
         </DialogContent>
         <DialogActions>
-          <Button size="small" data-testid="spell-sets-copy" onClick={() => void navigator.clipboard.writeText(text)}>
-            Copy as text
+          <Button size="small" data-testid="spell-sets-copy" disabled={text === ''} onClick={() => void copyText(text).then(setCopied)}>
+            {copied === true ? 'Copied' : copied === false ? 'Copy failed' : 'Copy as text'}
           </Button>
           <Button size="small" variant="contained" onClick={() => setOpen(false)} data-testid="spell-sets-copies-close">
             Close

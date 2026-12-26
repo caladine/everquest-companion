@@ -785,7 +785,7 @@ const MEASURED_STATIC_MAGNITUDE: ReadonlySet<string> = new Set([
 ])
 
 /** Has this spell been MEASURED not to gain magnitude, overriding its category's rate? */
-function magnitudeIsMeasuredStatic(base: SpellTierBase): boolean {
+export function magnitudeIsMeasuredStatic(base: { name?: string }): boolean {
   const name = base.name
   return name !== undefined && MEASURED_STATIC_MAGNITUDE.has(name.trim().toLowerCase())
 }

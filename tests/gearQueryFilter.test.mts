@@ -22,6 +22,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { GearRow } from '../src/shared/planner/gear'
 import type { ItemUpgradeState } from '../src/shared/itemUpgrade'
+import type { GearDerivedOpts } from '../src/shared/planner/gearScale'
 import {
   DEFAULT_GEAR_FILTERS,
   filterGearRows,
@@ -29,6 +30,7 @@ import {
   parseGearQuery,
   readsDerivedOpts,
   scaleAll,
+  thresholdKnobs,
   type GearFilters
 } from '../src/renderer/src/features/gear/gearFilter'
 
@@ -178,6 +180,13 @@ test('IGNORE HASTE drops the haste credit from EFF DMG and BIS, and the WORN has
     assert.ok(got.includes('Thelvorn, Blade of Light'), 'a no-haste weapon is untouched')
   }
   assert.ok(!names(filterGearRows(ALL, filters({ text: 'effdmg>20', ignoreHaste: true }))).includes('Wooden Club'))
+})
+
+test('a typed threshold on a derived column keys the kept rows by the worn haste and the tier board', () => {
+  const tier = {} as NonNullable<GearDerivedOpts['tier']>
+  assert.deepEqual(thresholdKnobs('best>50', { ownedHaste: 21, tier }), [21, tier])
+  assert.deepEqual(thresholdKnobs('effdmg>20', { ownedHaste: 21 }), [21, undefined])
+  assert.deepEqual(thresholdKnobs('ac>=20 sword', { ownedHaste: 21, tier }), [])
 })
 
 test('readsDerivedOpts names exactly the keys the knobs move - the Ignore-haste chip`s honest-hide gate', () => {

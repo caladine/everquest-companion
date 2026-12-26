@@ -199,7 +199,7 @@ function FilterRow({
         label="Worth upgrading"
         on={worth}
         onChange={(on) => onQuery({ ...query, payoffMagnitudeOnly: on ? true : undefined })}
-        title="Only spells whose damage or healing actually rises with a mote tier. Everything else buys duration, mana and cast time only."
+        title="Only spells whose damage or healing rises with a mote tier. Buff and debuff stats are not counted."
         testId="spellbook-worth-upgrading"
       />
       {/* THE OWNER'S KUNARK QUESTION (2026-12-08): which spells are sold and where, which only drop. The

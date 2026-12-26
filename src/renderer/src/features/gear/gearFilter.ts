@@ -703,6 +703,14 @@ export function readsDerivedOpts(key: GearSortKey): boolean {
 }
 
 /**
+ * What a kept FILTERED list must also be keyed by: the worn haste and the tier board, when the typed
+ * text has a threshold that reads them (`best>50`). Empty otherwise, so those changing re-runs nothing.
+ */
+export function thresholdKnobs(text: string, opts: GearDerivedOpts): unknown[] {
+  return queryOf(text).thresholds.some((t) => readsDerivedOpts(t.key)) ? [opts.ownedHaste, opts.tier] : []
+}
+
+/**
  * A new, sorted array — never a mutation of the caller's, because the filtered array is a memo
  * another render still holds.
  *

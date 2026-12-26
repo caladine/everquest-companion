@@ -330,7 +330,7 @@ function Backups({ file, writer }: { file: CharacterFileMacros; writer: GameWrit
         <Typography variant="body2" sx={MONO_SX}>
           {file.file}
         </Typography>
-        <Line>The WHOLE file goes back to the copy of {asking === null ? '' : copyDate(asking)}, hotbars included.</Line>
+        <Line>The WHOLE file goes back to the copy of {asking === null ? '' : copyDate(asking)}, hotbars and spell sets included.</Line>
         <Line>The current file is kept as the last copy.</Line>
         <Line>The game must be closed.</Line>
       </Confirm>

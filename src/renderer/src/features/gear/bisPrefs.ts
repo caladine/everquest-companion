@@ -392,3 +392,13 @@ export function writeBisPrefs(prefs: BisPrefs): void {
     // A choice that cannot be persisted still applies to this session.
   }
 }
+
+/**
+ * What a target box commits: the value typed (none for an empty or unreadable entry), or null when
+ * that is what the row already holds. Null writes nothing, so a box only clicked into never pins the board.
+ */
+export function typedTarget(text: string, now: number | undefined): { value: number | undefined } | null {
+  const n = Number(text)
+  const value = text.trim() === '' || !Number.isFinite(n) || n <= 0 ? undefined : n
+  return value === now ? null : { value }
+}

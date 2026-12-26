@@ -231,7 +231,11 @@ export default function WishlistView({ onOpenLoot, onOpenMob, onOpenMapZone }: W
     void met
     return foldWishes({ list, index, progressOf: progress.of, era, text, marksOf })
   }, [list, index, progress, era, text, met, marksOf])
-  const wished = useMemo(() => new Set(entries.map((e) => e.itemKey)), [entries])
+  // A cleared wish is drawn nowhere, so Add a wish offers it again (`addWish` takes the clear back).
+  const wished = useMemo(() => {
+    const cleared = new Set(list.clearedDone)
+    return new Set(entries.map((e) => e.itemKey).filter((k) => !cleared.has(k)))
+  }, [entries, list.clearedDone])
   const nothing = view.groups.length === 0 && view.done.length === 0
 
   return (

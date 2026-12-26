@@ -9,7 +9,7 @@ import { BOARD_STATS, CHIP_KEYS, boardToText, laneOf, uniformBoard, type TierChi
 import { sourceText } from '../src/shared/planner/sourceText'
 import { defaultBoard } from '../src/shared/planner/tierDefaults'
 import { conversionsFor, deriveChips, type TierModel } from '../src/shared/planner/tierWeights'
-import { CAPPED_ATTRIBUTES, defaultBisPrefs, LEGENDS_STAT_CAP, activeSetup, tankResistTargets, withCaps, clampLevel, typedLevel, typedNumber, clampSpellHaste, sanitizeBisPrefs, matchesSaved, sanitizeSaved, withCleared, withLoadedBoard, withPasted, withSavedBoard, withSplit } from '../src/renderer/src/features/gear/bisPrefs'
+import { CAPPED_ATTRIBUTES, defaultBisPrefs, LEGENDS_STAT_CAP, activeSetup, tankResistTargets, withCaps, clampLevel, typedLevel, typedNumber, clampSpellHaste, sanitizeBisPrefs, matchesSaved, sanitizeSaved, withCleared, withLoadedBoard, withPasted, withSavedBoard, withSplit, typedTarget } from '../src/renderer/src/features/gear/bisPrefs'
 import { budgetText, chipHint, chipValueText, compareHints, compareRows, hasteNote, loadoutTotals, ownedCopies, termText, totalsRows } from '../src/renderer/src/features/gear/bisText'
 import { levelCapNow } from '../src/shared/eraScope'
 import { sortValue } from '../src/renderer/src/features/gear/gearFilter'
@@ -245,4 +245,13 @@ test('typedNumber: the spell haste and margin boxes commit only a whole value, c
   assert.equal(typedNumber('45', clampSpellHaste), 45)
   assert.equal(typedNumber('150', clampSpellHaste), 100)
   assert.equal(typedNumber('12.6', clampSpellHaste), 13)
+})
+
+test('leaving a target box unchanged writes nothing; a new number, a cleared box and a wrong entry do what they did', () => {
+  assert.equal(typedTarget('', undefined), null)
+  assert.equal(typedTarget('abc', undefined), null)
+  assert.equal(typedTarget('200', 200), null)
+  assert.deepEqual(typedTarget('200', undefined), { value: 200 })
+  assert.deepEqual(typedTarget('', 200), { value: undefined })
+  assert.deepEqual(typedTarget('-5', 200), { value: undefined })
 })
