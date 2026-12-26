@@ -25,6 +25,8 @@ export default function SpellSetRestore({ file, copy, label, stamp, onRestored }
   const [refused, setRefused] = useState<SpellSetWriteResult | null>(null)
   const restore = (): void => {
     setBusy(true)
+    // An earlier refusal says nothing was written: it must not stand beside a restore that writes.
+    setRefused(null)
     void window.eq.spellSetRestore(file, copy, stamp).then((r) => {
       setBusy(false)
       if (r.ok) onRestored(restoreResultText(r))

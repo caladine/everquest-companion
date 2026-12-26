@@ -63,7 +63,7 @@ import { casterChipSx, paintOf } from './partyPaint'
 import SuggestedSave, { SuggestedSaveBar } from './SuggestedSave'
 import { useSpellSetSuggestInputs } from './useSpellSetSuggestInputs'
 import { PetsLink } from '../../lib/petsLink'
-import { copyText } from '../../lib/clipboard'
+import { copyLabel, copyText, type CopyResult } from '../../lib/clipboard'
 
 /** One gem: its number, icon, name, level, why it is here, its line, and a cast gem's figures. */
 function GemRow({ g, n, level, paint }: { g: SuggestedGem; n: number; level: number; paint?: (caster: string) => string }): JSX.Element {
@@ -157,7 +157,8 @@ function SuggestedList({
   paint: (caster: string) => string
 }): JSX.Element {
   const [showRanks, setShowRanks] = useSpellSetShowRanks()
-  const [copied, setCopied] = useState<boolean | null>(null)
+  const [copied, setCopied] = useState<CopyResult | null>(null)
+  const text = suggestedSetText(set, classes, level, showRanks)
   const details =
     set.buffs === undefined ? null : (
       <BuffSideDetails side={set.buffs} paint={paint} gem={(g, n, caster) => <GemRow key={`${caster}|${g.name}`} g={g} n={n} level={level} paint={paint} />} />
@@ -182,9 +183,9 @@ function SuggestedList({
         <Button
           size="small"
           data-testid="spell-suggest-copy"
-          onClick={() => void copyText(suggestedSetText(set, classes, level, showRanks)).then(setCopied)}
+          onClick={() => void copyText(text).then((ok) => setCopied({ text, ok }))}
         >
-          {copied === true ? 'Copied' : copied === false ? 'Copy failed' : 'Copy as text'}
+          {copyLabel(copied, text)}
         </Button>
         <FormControlLabel
           data-testid="spell-suggest-show-ranks"

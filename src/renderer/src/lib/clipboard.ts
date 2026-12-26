@@ -19,6 +19,18 @@
 //
 // Never throws: an IPC rejection is a failed copy, not an exception for the UI to handle.
 
+/** How a copy went, and of which text. */
+export interface CopyResult {
+  text: string
+  ok: boolean
+}
+
+/** A copy button's words. A result stands only for the text it was made from: other text offers the copy again. */
+export function copyLabel(copied: CopyResult | null, text: string): string {
+  if (copied?.text !== text) return 'Copy as text'
+  return copied.ok ? 'Copied' : 'Copy failed'
+}
+
 export async function copyText(text: string): Promise<boolean> {
   try {
     return await window.eq.writeClipboard(text)
