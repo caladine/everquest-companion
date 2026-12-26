@@ -998,6 +998,62 @@ fn a_new_log_that_never_goes_still_is_read_whole_after_the_limit() {
     assert!(emitted[0].ends_with("new line 0."));
 }
 
+/// A rewrite slower than the limit is still a rewrite: its first line is older than the last one read,
+/// so the limit does not make it a new log. The game writing on right behind it leaves no still poll,
+/// and the place is found all the same, the next time the limit runs out.
+#[test]
+fn a_rewrite_slower_than_the_limit_emits_nothing_again() {
+    let (scratch, _, _) = a_read_log("slow-rewrite");
+    let path = scratch.log();
+    let lines: Vec<String> = (0..400)
+        .map(|i| {
+            format!(
+                "[Wed Aug 19 16:{:02}:{:02} 2026] You have slain rat {i}!\n",
+                i / 60,
+                i % 60
+            )
+        })
+        .collect();
+    std::fs::write(&path, lines.concat()).unwrap();
+    let mut tail = FileTail::open(&path, TailStart::Eof);
+    let at = tail.read_offset();
+    let began = Instant::now();
+    let mut now = began;
+
+    File::create(&path).expect("truncate in place");
+    // A piece that ends inside the first line: nothing to tell its age by, so nothing is decided.
+    append(&path, &lines[100].as_bytes()[..10]);
+    let mut rest = lines[100].as_bytes()[10..].to_vec();
+    rest.extend_from_slice(lines[101..].concat().as_bytes());
+    for piece in rest.chunks(rest.len() / 40) {
+        let stats = tail
+            .poll_at(now, |l| panic!("emitted mid-rewrite: {l}"))
+            .unwrap();
+        assert!(stats.unsettled, "{stats:?}");
+        assert_eq!(tail.read_offset(), at, "the cursor holds");
+        append(&path, piece);
+        now += SHRINK_SETTLE - POLL;
+    }
+    assert!(now - began > SHRINK_LIMIT * 3);
+
+    let mut written = Vec::new();
+    let mut emitted = Vec::new();
+    let done = now;
+    loop {
+        let line = format!("[Wed Aug 19 17:00:00 2026] after {}.", written.len());
+        append(&path, format!("{line}\n").as_bytes());
+        written.push(line);
+        let stats = tail.poll_at(now, |l| emitted.push(l.to_string())).unwrap();
+        assert!(!stats.restarted, "{stats:?}");
+        if stats.resynced {
+            break;
+        }
+        now += Duration::from_millis(400);
+        assert!(now - done <= SHRINK_LIMIT, "never found its place");
+    }
+    assert_eq!(emitted, written);
+}
+
 /// An open that fails says nothing about what is in the file: the poll reports the error, changes
 /// nothing, and the next one that can open it finds the place.
 #[cfg(windows)]

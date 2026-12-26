@@ -2468,7 +2468,9 @@ Traps
 - The fold ignores `PollStats.restarted`: only truncate-to-empty or whole-file move is clean.
 - A shrunken log is not taken as new at once (2026-12-26, `eqlog/src/tail.rs` rule 2): the tail holds
   its place until its last bytes turn up, the size has been still for a second (`SHRINK_SETTLE`), or
-  10 s have passed (`SHRINK_LIMIT`), so a new log's first lines come up to that much late.
+  10 s have passed (`SHRINK_LIMIT`), so a new log's first lines come up to that much late. The 10 s
+  do not apply to a file whose first line is older than the last line read: that is the old log being
+  rewritten slowly, and only a second of stillness (or its last bytes) ends the wait.
 - Log discovery is `/^eqlog_.+\.txt$/i`, non-recursive: an archive must not match it.
 - `tests/e2e/log-archive-trial.mts` (not in the suite) runs the whole flow on a log copy.
 - Law (2026-12-13, branch `arch-3-4-spells-respawn-1213`, app review architecture-4): the archive

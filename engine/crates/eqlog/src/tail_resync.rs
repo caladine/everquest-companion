@@ -8,6 +8,8 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use crate::tail::{read_filled, PollStats, ReadAt, TailCore, RESYNC_BYTES, TAIL_READ_SLICE_BYTES};
+use crate::timestamp::Clock;
+use crate::tz::Tz;
 
 /// How long a shrunken file's size must stay the same before a search that found nothing means a
 /// new log (truncation rule 2). A program rewriting a file writes without pausing, so a second is
@@ -15,9 +17,10 @@ use crate::tail::{read_filled, PollStats, ReadAt, TailCore, RESYNC_BYTES, TAIL_R
 /// new log's first lines wait, which nobody watching a log just replaced will notice.
 pub const SHRINK_SETTLE: Duration = Duration::from_secs(1);
 
-/// The longest a shrunken file that keeps growing is held. The game writing a new log mid-fight may
-/// not leave a second's gap for minutes, and its lines must not wait for one; rewriting even a
-/// gigabyte takes less than this.
+/// The longest a new log that keeps growing is held. The game writing one mid-fight may not leave a
+/// second's gap for minutes, and its lines must not wait for one. A file that opens with lines older
+/// than the last one read is no new log but the old one being rewritten, however long that takes: it
+/// is searched again each time this has passed, and only [`SHRINK_SETTLE`] ends the wait.
 pub const SHRINK_LIMIT: Duration = Duration::from_secs(10);
 
 /// A shrink not yet explained: the file may still be being rewritten.
@@ -29,8 +32,8 @@ pub(crate) struct Shrink {
 
 #[derive(Debug, Clone, Copy)]
 struct Held {
-    /// When the shrink was first seen.
-    began: Instant,
+    /// When the shrink was first seen, or the limit last ran out on a rewrite.
+    waiting: Instant,
     /// The size at the last poll, and since when it has been that.
     size: u64,
     since: Instant,
@@ -52,7 +55,7 @@ pub(crate) fn place(
     let held = &mut shrink.get_or_insert_default().held;
     let first = held.is_none();
     let held = held.get_or_insert(Held {
-        began: now,
+        waiting: now,
         size,
         since: now,
         searched: false,
@@ -63,11 +66,12 @@ pub(crate) fn place(
         held.since = now;
         held.searched = false;
     }
-    let settled = now.duration_since(held.since) >= SHRINK_SETTLE
-        || now.duration_since(held.began) >= SHRINK_LIMIT;
+    let settled = now.duration_since(held.since) >= SHRINK_SETTLE;
+    let overdue = now.duration_since(held.waiting) >= SHRINK_LIMIT;
     // The search reads the whole file, so not at every poll while it grows: when the shrink is seen,
-    // when the size first holds between two polls, and before the tail gives up on it.
-    if !(first || settled || still && !held.searched) {
+    // when the size first holds between two polls, when the limit runs out, and before the tail gives
+    // up on it.
+    if !(first || settled || overdue || still && !held.searched) {
         stats.unsettled = true;
         return Ok(false);
     }
@@ -76,12 +80,15 @@ pub(crate) fn place(
             core.resync(end);
             stats.resynced = true;
         }
-        None if settled => {
+        None if settled || overdue && !opens_older(path, core.seen())? => {
             core.reset();
             stats.restarted = true;
         }
         None => {
             held.searched = true;
+            if overdue {
+                held.waiting = now;
+            }
             stats.unsettled = true;
             return Ok(false);
         }
@@ -97,6 +104,32 @@ pub(crate) fn read_before(path: &Path, offset: u64) -> io::Result<Vec<u8>> {
     let got = read_filled(&File::open(path)?, from, &mut buf)?;
     buf.truncate(got);
     Ok(buf)
+}
+
+/// Whether the file at `path` opens with a line older than the last one in `seen`: the log already
+/// read, being written back, where a new log opens no earlier than the old one stopped. `false` when
+/// `seen` has no stamp to compare with; a file with no whole stamped line yet cannot be called new,
+/// so it counts as older.
+fn opens_older(path: &Path, seen: &[u8]) -> io::Result<bool> {
+    let Some(last) = seen.split(|b| *b == b'\n').rev().find_map(stamp_of) else {
+        return Ok(false);
+    };
+    let mut head = vec![0u8; RESYNC_BYTES];
+    let got = read_filled(&File::open(path)?, 0, &mut head)?;
+    let first = head[..got].split(|b| *b == b'\n').find_map(stamp_of);
+    Ok(first.is_none_or(|first| first < last))
+}
+
+/// The time a raw log line is stamped with. Only for comparing two lines of one log, so the zone
+/// does not matter and UTC will do.
+fn stamp_of(line: &[u8]) -> Option<i64> {
+    let line = line.strip_prefix(b"[")?;
+    let end = line.iter().position(|b| *b == b']')?;
+    let stamp = std::str::from_utf8(&line[..end]).ok()?;
+    match Clock::new(Tz::UTC).parse_eq_timestamp(stamp) {
+        0 => None,
+        ms => Some(ms),
+    }
 }
 
 /// Where the LAST copy of `needle` ends in the first `size` bytes of `path`, read in slices (a

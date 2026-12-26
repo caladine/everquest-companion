@@ -40,10 +40,11 @@
 //!      tail holds its place, emits nothing and looks again, even once the file has outgrown the
 //!      old cursor. Only when the size has been still for `tail_resync::SHRINK_SETTLE` (an empty
 //!      file, a new log, a trim that cut into the lines last read) does it restart at zero and emit
-//!      the file's lines as new. A log that never goes still is taken as new after `SHRINK_LIMIT`. A failed
-//!      open or read is not "not found": it is tried again with nothing changed. This is a claim
-//!      about bytes, not content: a match is the same 4 KiB at a new place, never "a line that
-//!      looks like one already seen".
+//!      the file's lines as new. A log that never goes still is taken as new after `SHRINK_LIMIT`,
+//!      unless its first line is older than the last one read: that is the old log being rewritten
+//!      slowly, and the tail goes on holding. A failed open or read is not "not found": it is tried
+//!      again with nothing changed. A match is a claim about bytes, not content: the same 4 KiB at
+//!      a new place, never "a line that looks like one already seen".
 //!   3. A shrink that is over before it is observed is invisible: grown back past the old cursor
 //!      between two polls, no poll sees the shrink and the tail reads at an offset that now names
 //!      different bytes. Inherent to polling; stated rather than papered over.
