@@ -15,7 +15,7 @@
 import type { JSX } from 'react'
 import { moteSteps, planHeld, stepKey, VOID_WORTH_FROM, type CalcStep, type MoteTable, type StepHeld } from '@shared/moteCalc'
 import { bothHeld, heldCounts, moteQuery, type MoteCalcState, type MoteFeed } from '@shared/moteCalcState'
-import { beyondNote, halfNote, heldNotes, mixBuy, mixRowTakes, mixShort, mixTakes, plural, stepName, stepTakes } from '@shared/moteCalcText'
+import { beyondNote, halfNote, heldNotes, mixEndText, mixGet, mixRowTakes, mixShort, mixSpill, mixTakes, plural, stepName, stepTakes } from '@shared/moteCalcText'
 import { mixPlan, type MixRow, type MixStep } from '@shared/moteMix'
 import { goodBadVar } from '../../../shared/goodBad'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
@@ -112,7 +112,11 @@ function MixHeldLine({ step, blank }: { step: MixStep; blank: boolean }): JSX.El
       <div data-testid="mote-overlay-held" style={{ fontSize: 12.5, color: step.short > 0 ? BAD : GOOD }}>
         {step.short > 0 ? `You are ${mixShort(step)}` : 'You hold enough'}
       </div>
-      {step.short > 0 && step.use.length > 0 && <div style={{ fontSize: 11, color: DIM }}>{`Still to get: ${mixBuy(step)}`}</div>}
+      {[step.short > 0 && step.use.length > 0 ? mixGet(step) : '', mixSpill(step)].filter((t) => t !== '').map((t) => (
+        <div key={t} style={{ fontSize: 11, color: DIM }}>
+          {t}
+        </div>
+      ))}
     </>
   )
 }
@@ -126,13 +130,19 @@ function mixCost(step: MixRow, s: MoteCalcState): string {
 /** The steps with Both picked. */
 function MixSteps({ s, feed, table }: { s: MoteCalcState; feed: MoteFeed; table: MoteTable }): JSX.Element {
   const held = bothHeld(s, feed)
-  const [next, ...rest] = mixPlan(table, moteQuery(s), { m: held.m.counts, f: held.f.counts }).rows
+  const plan = mixPlan(table, moteQuery(s), { m: held.m.counts, f: held.f.counts }, s.goal)
+  const [next, ...rest] = plan.rows
   const key = (r: MixRow): string => `${String(r.from)}${'half' in r && r.half === true ? '-half' : ''}`
   return (
     <div data-testid="mote-overlay-mix">
       <NextStep s={s} name={stepName(next)} takes={next.kind === 'mix' ? mixTakes({ ...next, short: next.use.length > 0 ? 0 : next.short }) : mixRowTakes(next)} cost={mixCost(next, s)} />
       {next.kind === 'mix' && <MixHeldLine step={next} blank={held.blank} />}
       <AfterSteps rows={rest.map((r) => ({ key: key(r), name: stepName(r), takes: mixRowTakes(r) }))} />
+      {!held.blank && plan.short === 0 && plan.end !== null && (
+        <div data-testid="mote-overlay-end" style={{ fontSize: 11.5, color: GOOD, marginTop: 4 }}>
+          {mixEndText(plan.end, s.kind === 'item')}
+        </div>
+      )}
     </div>
   )
 }

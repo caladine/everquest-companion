@@ -6505,8 +6505,14 @@ Branch `zone-loot-overlay`. The spec was the approved clickable mockup (revision
   `MoteStep`: `moteSteps` and `planHeld` are untouched, and the void, copies and +11 rows are the same `climbTail`.
   Nothing condenses there. Screens: `MoteMixTable.tsx`, `MoteHoldings.tsx` (two grids, ids `mote-held-m-4`), `MixSteps` in
   `MoteOverlay.tsx`. Every count carries "mote" or "fragment" (`moteCalcText.ts`, the `mix…` words).
-  Not asked, and open: points left over stay on the item's bar, so "fewest left over" before "small grades first" can
-  spend a Greater to save 4 points a later upgrade would have used.
+- TWO GOALS OF BOTH (owner, 2026-12-26, branch `mote-spill-1226`): `MoteCalcState.goal`, `min` (default, old state) or
+  `spill`, an item's alone; `mixPlan` plans a spell as `min` whatever is stored. Settled by the owner: Minimum keeps the
+  fewest points left over. Max spillover (`fewest` in `moteMix.ts`): the kinds that still work at `Climb.end` are held back
+  first, then the total to lay is the highest the rest reach, then the usual per-kind search. A short climb is Minimum's
+  plan. `MixPlan.end` is where the item ends, null when void or +11 rows follow or it is short. `settle` moves a step's
+  pieces back to its start when they finish it alone, so that step is not called short. A step's `use` is in the order the
+  pieces go in, the one worth the most last; the words say "first, then". One word each: "spill" for points carried to
+  the next level, "short" for what is missing. Both orderings are held to a search of every order, 400 cases each.
 
 ## Overlay on/off list: groups, and the copy in Preferences (owner, 2026-11-28; requirements/overlay-reset.md) — built, not seen on screen
 

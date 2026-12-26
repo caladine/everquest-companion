@@ -8,8 +8,9 @@ import { Button, Menu, MenuItem, Paper, Stack, Table, TableBody, TableCell, Tabl
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import { CONDENSE_TOP, countWith, gradeWorks, MOTE_GRADES, moteItemName, moteSteps, planHeld, stepKey, stepTotals, voidSavings, type CalcStep, type MoteQuery, type MoteStep, type MoteTable, type StepHeld } from '@shared/moteCalc'
 import { heldCounts, moteQuery, type MoteCalcState } from '@shared/moteCalcState'
-import { BEYOND_STEP, beyondNote, FAMILY_WORD, gradeList, halfNote, heldNotes, OR_VOID, plural, savingsText, stepName, VOID_NAME, VOID_STEP, voidCount, voidNote } from '@shared/moteCalcText'
+import { MIX_GOALS, BEYOND_STEP, beyondNote, FAMILY_WORD, gradeList, halfNote, heldNotes, OR_VOID, plural, savingsText, stepName, VOID_NAME, VOID_STEP, voidCount, voidNote } from '@shared/moteCalcText'
 import { FilterChip } from '../../../components/FilterChip'
+import { ViewToggle } from '../../../components/ViewToggle'
 import { FamilyToggle } from './MoteHoldings'
 import { setMoteCalc, useMoteCalc, useMoteFeed } from './moteStore'
 
@@ -165,11 +166,14 @@ function Totals({ rows, plan, s, saved }: { rows: CalcStep[]; plan: StepHeld[] |
 /** What a void mote does, under every plan's totals. */
 export const voidRule = (s: MoteCalcState): string => `A void mote gives the whole step, up to 512 points, and what the bar holds stays.${s.kind === 'item' ? '' : ' Seen on items; assumed the same here.'}`
 
-/** Motes, fragments or both, the condensing choice, and the press that drops picked grades. */
+const GOALS = MIX_GOALS.map((g) => ({ value: g.goal, label: g.label, title: g.title, testId: `mote-goal-${g.goal}` }))
+
+/** Motes, fragments or both, with Both on an item its goal, the condensing choice, and the press that drops picked grades. */
 export function TableControls({ s }: { s: MoteCalcState }): JSX.Element {
   return (
     <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
       <FamilyToggle both />
+      {s.mix && s.kind === 'item' && <ViewToggle label="Goal" value={s.goal} options={GOALS} onChange={(goal) => setMoteCalc((now) => ({ ...now, goal }))} />}
       {s.kind === 'item' && (
         <FilterChip
           label="Condense smaller ones"

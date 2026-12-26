@@ -2,7 +2,7 @@
 // (overlay/MoteOverlay.tsx). Pure (tests/moteCalc.test.mts).
 
 import { fmtCount } from './fmtCount'
-import type { MixStep, MixUse } from './moteMix'
+import type { MixGoal, MixStep, MixUse } from './moteMix'
 import { BEYOND_HALF, MOTE_GRADES, type CalcStep, type MoteFamily, type MoteStep, type MoteTarget, type StepHeld, type VoidMote, type VoidStep } from './moteCalc'
 import type { VoidHeld } from './moteCalcState'
 
@@ -100,16 +100,22 @@ export function familyList(list: readonly { grade: number; n: number }[], fam: M
   return `${gradeList(list)} ${FAMILY_WORD[fam]}${list.length === 1 && list[0].n === 1 ? '' : 's'}`
 }
 
-/** `3 Major motes`, `1 Major fragment`: the player's own a step spends, a line each. */
-export const mixUses = (use: readonly MixUse[]): string[] => use.map((u) => gradeCount(u.n, u.fam, u.grade))
+/** The player's own a step spends, a line each, in the order they go in: `3 Major motes first`, `then 1 Major fragment`. */
+export function mixUses(use: readonly MixUse[]): string[] {
+  const each = use.map((u) => gradeCount(u.n, u.fam, u.grade))
+  return each.length < 2 ? each : each.map((t, i) => (i === 0 ? `${t} first` : `then ${t}`))
+}
 
 /** `5 Greater motes or 3 Greater fragments`: what a step's missing points are in either family alone. */
 export const mixBuy = (r: MixStep): string => `${gradeCount(r.buy.m.n, 'm', r.buy.m.grade)} or ${gradeCount(r.buy.f.n, 'f', r.buy.f.grade)}`
 
+/** A step the points spilled into it cover whole. */
+export const MIX_NOTHING = 'Nothing: the spilled points cover it'
+
 /** What a step done with both takes, in one line. */
 export function mixTakes(r: MixStep): string {
-  const own = mixUses(r.use).join(' + ')
-  if (r.short === 0) return own === '' ? 'Nothing more' : own
+  const own = mixUses(r.use).join(', ')
+  if (r.short === 0) return own === '' ? MIX_NOTHING : own
   return own === '' ? mixBuy(r) : `${own}, short ${plural(r.short, 'point')}`
 }
 
@@ -118,6 +124,19 @@ export const mixRowTakes = (r: MixStep | Exclude<CalcStep, MoteStep>): string =>
 
 /** `short 14 points`. */
 export const mixShort = (r: MixStep): string => `short ${plural(r.short, 'point')}`
+
+/** What to get for a short step that also takes the player's own: the missing points go in before them. */
+export const mixGet = (r: MixStep): string => `Get ${mixBuy(r)} and put them in first.`
+
+/** `Starts with 7 points spilled over from the step before.`; '' for none. */
+export const mixCarried = (r: MixStep): string => (r.carried === 0 ? '' : `Starts with ${plural(r.carried, 'point')} spilled over from the step before.`)
+
+/** `The last one spills 7 points over into +5.`; '' for none. */
+export function mixSpill(r: MixStep): string {
+  if (r.spill === 0) return ''
+  const one = r.use.length === 1 && r.use[0].n === 1
+  return `${one ? 'It spills' : 'The last one spills'} ${plural(r.spill, 'point')} over into +${String(r.from + 1)}.`
+}
 
 /** A void step in both families' motes: `or 51 Infinite motes or 12 Infinite fragments`. */
 export function mixVoidNote(kind: MoteTarget, r: VoidStep, m: { grade: number; n: number }[], f: { grade: number; n: number }[]): string {
@@ -131,16 +150,34 @@ export function mixSavingsText(m: Savings, f: Savings): string {
   return `${savesWords(m)}: ${familyList(m.takes, 'm')} or ${familyList(f.takes, 'f')}.`
 }
 
-/** The whole climb in the player's own: `of yours 3 Major motes, 1 Major fragment`. */
-export const mixSpentText = (spent: readonly MixUse[]): string => (spent.length === 0 ? 'none of yours' : `of yours ${mixUses(spent).join(', ')}`)
+/** The whole climb in the player's own: `you use 3 Major motes, 1 Major fragment`. */
+export const mixSpentText = (spent: readonly MixUse[]): string => (spent.length === 0 ? 'none of yours' : `you use ${spent.map((u) => gradeCount(u.n, u.fam, u.grade)).join(', ')}`)
 
 /** What is missing over the whole climb, in either family alone. */
 export function mixShortText(short: number, m: { grade: number; n: number }[], f: { grade: number; n: number }[]): string {
-  return `Still short ${plural(short, 'point')}: ${familyList(m, 'm')} or ${familyList(f, 'f')}.`
+  return `Still short ${plural(short, 'point')}: get ${familyList(m, 'm')} or ${familyList(f, 'f')}.`
 }
 
-/** `You hold enough.`, with what is left over. */
-export const mixEnoughText = (over: number): string => (over === 0 ? 'You hold enough.' : `You hold enough, with ${plural(over, 'point')} left over.`)
+/** `You hold enough. It ends at +5, 7 / 32.` `end` null: other steps follow, so where it ends is not said. */
+export function mixEnoughText(end: { level: number; bar: number } | null, item = true): string {
+  return end === null ? 'You hold enough.' : `You hold enough. ${mixEndText(end, item)}`
+}
 
-export const MIX_RULE = 'Both spends your motes and fragments together: the fewest points missing, then the fewest left over, then the small grades first. It does not condense.'
-export const MIX_UNREAD = 'Your counts are not read, so each step is shown both ways. Read or type them, and the steps spend both together.'
+/** `It ends at +5, 7 / 32.`: the level reached and the points on its bar; a spell's +10 has no bar. */
+export function mixEndText(end: { level: number; bar: number }, item = true): string {
+  const bar = item || end.level < 10 ? `, ${fmtCount(end.bar)} / ${fmtCount(2 ** end.level)}` : ''
+  return `It ends at +${String(end.level)}${bar}.`
+}
+
+/** The two goals of Both on an item (owner, 2026-12-26). */
+export const MIX_GOALS: readonly { goal: MixGoal; label: string; title: string }[] = [
+  { goal: 'min', label: 'Minimum', title: 'Reach the level with the fewest points left over' },
+  { goal: 'spill', label: 'Max spillover', title: 'Reach the level and spill the most points over into the next one' }
+]
+
+/** One line for the goal in force, under the steps. `goal` null: a spell or a discipline, which has the one. */
+export function mixRule(goal: MixGoal | null): string {
+  if (goal === 'spill') return 'Max spillover: small ones fill the level, and the biggest goes in last to spill the most points over. Grades that still work on the next level are kept.'
+  return `${goal === null ? 'Both' : 'Minimum'}: your motes and fragments together, with the fewest points left over. Small grades go first.`
+}
+export const MIX_UNREAD = 'Your counts are not read, so each step shows motes or fragments. Read or type them to use both together.'
