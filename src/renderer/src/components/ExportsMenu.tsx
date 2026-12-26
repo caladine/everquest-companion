@@ -47,7 +47,7 @@ import { useAliasAware } from '../lib/activeAliases'
 
 const NO_LOOT: LootSnap = []
 
-/** Every kind's registry status, re-read whenever a dump is picked up live (OutputKindLine's `useOutputStatus`, all kinds). */
+/** Every kind's registry status, re-read whenever a dump is picked up live or the character changes (OutputKindLine's `useOutputStatus`, all kinds). */
 function useOutputStatuses(): readonly OutputFileStatus[] {
   const [all, setAll] = useState<readonly OutputFileStatus[]>([])
   useEffect(() => {
@@ -63,10 +63,13 @@ function useOutputStatuses(): readonly OutputFileStatus[] {
     read()
     const offInv = window.eq.onInventoryReload(read)
     const offProgress = window.eq.onProgress(read)
+    // A character with no exports loads nothing, so a switch to one pushes neither of the two above.
+    const offCharacter = window.eq.onCharacter(read)
     return () => {
       alive = false
       offInv()
       offProgress()
+      offCharacter()
     }
   }, [])
   return all

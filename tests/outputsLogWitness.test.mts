@@ -10,7 +10,7 @@
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -36,7 +36,7 @@ const savedEnv = { dir: process.env.EQ_INSTALL_DIR, log: process.env.EQ_LOG_PATH
 process.env.EQ_INSTALL_DIR = root
 delete process.env.EQ_LOG_PATH
 
-const { recheckOutputFiles, watchOutputKind } = await import('../src/main/outputs/registry')
+const { outputStatus, recheckOutputFiles, watchOutputKind } = await import('../src/main/outputs/registry')
 const { loadInventoryDump } = await import('../src/main/outputs')
 
 interface Made {
@@ -131,4 +131,22 @@ test('a closed watch (another character picked) says nothing more', async () => 
   f.close()
   await settled()
   assert.deepEqual(f.told, [])
+})
+
+test("ANOTHER CHARACTER'S EXPORT IS NOT THIS ONE'S (review 2026-12-26): no age where every loader refuses the file", () => {
+  write(NEW, 'Primary\tRusty Short Sword\t5013\t1\t10')
+  assert.equal(outputStatus('inventory', { name: 'Tester', server: 'oggok' }).updatedAt, NEW.toISOString())
+  const other = outputStatus('inventory', { name: 'Someone', server: 'freeport' })
+  assert.equal(other.path, null)
+  assert.equal(other.updatedAt, null)
+  assert.equal(outputStatus('inventory').updatedAt, NEW.toISOString(), 'with no character known, any file still answers')
+})
+
+test('the freshness readers ask again when the character changes', () => {
+  // React hooks over window.eq: pinned as text, subscribed and let go.
+  for (const file of ['ExportsMenu', 'OutputKindLine']) {
+    const source = readFileSync(new URL(`../src/renderer/src/components/${file}.tsx`, import.meta.url), 'utf8')
+    assert.match(source, /const offCharacter = window\.eq\.onCharacter\(/)
+    assert.match(source, /offCharacter\(\)/)
+  }
 })

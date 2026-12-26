@@ -35,7 +35,7 @@ export interface OutputStatusState {
   ready: boolean
 }
 
-/** One kind's registry status, re-read whenever a dump is picked up live. */
+/** One kind's registry status, re-read whenever a dump is picked up live or the character changes. */
 export function useOutputStatus(kind: OutputKindId): OutputStatusState {
   const [state, setState] = useState<OutputStatusState>({ status: null, ready: false })
 
@@ -60,10 +60,13 @@ export function useOutputStatus(kind: OutputKindId): OutputStatusState {
     read(live)
     const offInv = window.eq.onInventoryReload(() => read(live))
     const offProgress = window.eq.onProgress(() => read(live))
+    // A character with no exports loads nothing, so a switch to one pushes neither of the two above.
+    const offCharacter = window.eq.onCharacter(() => read(live))
     return () => {
       alive = false
       offInv()
       offProgress()
+      offCharacter()
     }
   }, [read])
 
