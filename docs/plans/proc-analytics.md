@@ -634,37 +634,8 @@ helping the (currently EMPTY) lint ratchet stay empty.
 
 ## 7. Renderer surface
 
-**Extend the Procs tab** (`ProcsPanel.tsx`, reached from `BreakdownCard.tsx`'s second grid
-cell). Nothing else.
-
-**HARD BOUNDARY — do not touch:** `CombatTimeline.tsx`, `TimelineChart.tsx`,
-`timelineGeometry.ts`, `useTimelineViewport.ts`, `dpsChart.ts`, `CombatDashboard.tsx`,
-`CombatView.tsx`, `useCombat.ts`. The first six are the in-flight
-`graph-hover-tooltips` plan's surface; the last two belong to `overview-tab`. **No new
-`TimelineMarkerKind`, no new marker, no chart change.**
-
-Sections added to `ProcsBody`, in the order the questions get asked:
-
-1. **RATES** — a header line above the existing lists: `18 procs · 4.1 ppm · 3.6 per 100
-   swings`, with `ppm` tooltipped as active-time-normalized and the caveat from §4.2.
-2. Per-lane rows gain a right-hand rate: `Smiting Strike ×214 · 4.0 ppm · 3.5/100`. Below
-   the floors the cell is blank, never `0.0`.
-3. **CONTRIBUTION** — `Condemnation of Nife · 231k · 4.6% of out · 41 dps` with a
-   `measured` chip. Slay Undead's row carries `~` and its marginal figure.
-4. **EFFECTS** (Overall scope only, when `attribution` is present) — one row per tracked
-   state with its verdict chip (`measured` / `~estimate` / `no sample` / `not observable`),
-   the delta as a range for estimates, and the confound list as small disabled text.
-
-**UI-law compliance.** Chips convey STATE (`measured`, `~estimate`, `no sample`,
-`not observable`, `exclusive`, `correlated`) — never methodology. The *why* lives in
-Tooltips, exactly as the shipped `SlowHeadline` / `SlowRolling` already do. New formatter
-`formatPpm` goes in `lib/formatRate.ts` (the ONE formatting source), producing `4.1 ppm`
-— word after number, k/M scaling, and **no `/min`**, matching the no-`/s` sweep.
-
-**Copy-out**: extend the Procs copy path. `copyText.ts` is already 490 lines against a
-400-code-line ceiling with an EMPTY ratchet, so the proc half must be **extracted** to a new
-`procsCopy.ts` rather than grown. Same risk on `ProcsPanel.tsx` (247) — split a
-`ProcRates.tsx` if it crosses.
+Removed (JOS-37): see the note at the top. What still holds: a rate below its floor is a blank cell, never `0.0`; a rate reads `4.1 ppm`,
+never `/min` (`formatPpm`, `lib/formatRate.ts`); and a chip states a state, never a method.
 
 ---
 
@@ -690,89 +661,8 @@ Tooltips, exactly as the shipped `SlowHeadline` / `SlowRolling` already do. New 
 
 ## 9. Fixtures
 
-Every window extracted through `tests/extract-combat-fixtures.mjs` + the shared scrub
-(`tests/fixture-scrub.mjs` `scrubKeep`) — never a hand copy, never a re-implemented drop list.
+`w38-proc-ppm.log` (rates, and a pull under 10 s that must answer "absent", not 0), `w39-spellblade-switch.log` (the window holding the
+switch is thrown away), `w40-nife-buff.log` (an exact number from tier A, `insufficient-sample` from tier B: the honesty test, worth
+reading by hand). The slay window was not cut under its planned name.
 
-| fixture | window | goldens |
-|---|---|---|
-| `w38-proc-ppm.log` | a dense melee grind under ONE stable invocation with `Smiting Strike` + `Condemnation of Nife` firing, ≥3 pulls | exact lane counts; `activeSec`; `ppmActive`; `ppmWall`; `per100Swings`; and the **absent-rate case** (a sub-10s pull reports `undefined`, not `0`) |
-| `w39-spellblade-switch.log` | a `You begin reciting the spellblade invocation.` commit with swinging on BOTH sides, containing cast-less `Discordant Mind` / `Siphon Life` after and none before | `StateSpan` edges (`observed` start, prior span `inferred` end); the gem-1 lane's `ProcLink.strength === 'exclusive'`; **the window containing the switch is DISCARDED by the purity gate** |
-| `w40-nife-buff.log` | `A brilliant blue aura surrounds your weapon.` then melee + `Condemnation of Nife` procs, with a later re-apply | buff span opens `observed`; the re-apply supersedes with `endEvidence: 'inferred'`; Tier A returns an exact number; **Tier B returns `insufficient-sample`** — this fixture is the honesty test and the one most worth hand-reading |
-| `w41-slay-undead.log` | an undead pull carrying both `(Slay Undead)` and `(Riposte Slay Undead)` | slay category total **byte-identical** to today (tripwire); slay PPM; `marginalDamage` with its stated assumption |
-| `w36-poison-slow-timing.log` | **existing** | add PPM assertions to `tests/combatPoisonWindows.test.mts` — no new fixture; poison procs are already modeled |
-| `w37-dispel-variants.log` | **existing** | negative case: a fight before any coat must report empty proc lanes AND absent rates |
-
-**Regression gate, every wave** (law 8's tripwire): baseline the full-log damage totals and
-`Σ category.total == source.total` per source BEFORE, diff AFTER — **byte-identical**. This
-feature is entirely additive indexes over damage already counted; if a total moves, the wave
-is wrong.
-
----
-
-## 10. Wave plan
-
-**Overlap hazard is real and is the main constraint.** Two in-flight plans claim files this
-feature would naturally touch:
-
-| file | claimed by | our resolution |
-|---|---|---|
-| `src/shared/combat.ts` | `graph-hover-tooltips` **and** `overview-tab` | new `shared/procAnalytics.ts` holds everything; only **4 field lines + 1 import** land in `combat.ts` |
-| `src/main/combat/segmentViews.ts` | `graph-hover-tooltips` | `buildProcsView` MOVES to a new `procViews.ts`; **1 import + 1 call site** change here |
-| `src/main/combat/engine.ts`, `routing.ts`, `encounter.ts` | `overview-tab` | **not touched at all** — every hook goes in `ingest.ts` (unclaimed), constants in the new modules |
-| `CombatDashboard.tsx`, `CombatTimeline.tsx` | `graph-hover-tooltips` | **not touched** |
-| `CombatView.tsx`, `useCombat.ts`, `preload/index.ts` | `overview-tab` | **not touched** — this is why the feature rides `ProcsView` instead of a new snapshot opt |
-
-### Wave 0 — integrator, ~15 minutes, no agent
-
-Land `src/shared/procAnalytics.ts` (types only) and the 4-line `ProcsView` extension in
-`shared/combat.ts`, with `lanes`/`overall`/`states` **optional at first** so the tree stays
-buildable while waves 1–2 fill them (KEEP THE TREE BUILDABLE — create the file before the
-import). Tighten to required in wave 2.
-
-### Wave 1 — 2 agents, fully disjoint
-
-**Agent A — state timeline + proc detection (main).**
-Owns (new): `src/main/combat/stateTimeline.ts`, `src/main/combat/procDetect.ts`,
-`src/main/combat/procWindows.ts`, `src/shared/procBuffs.ts`.
-Owns (edit): `src/main/combat/state.ts`, `src/main/combat/ingest.ts`,
-`src/main/combat/aggregate.ts`, `src/main/combat/procRouting.ts`.
-Delivers: `StateSpan` ring + query fns + edge-evidence rules; `recentCasts` + the cast-less
-detector (`spell` origin, gated to `dtype 'spell'` and `heal`, never `dot`); the `swings`
-counter; the `WindowAccum` on `Agg`; `castBegin` / `buffWearOff` cases in the ingest switch.
-No view changes, no serialization.
-
-**Agent B — fixtures + goldens.**
-Owns: `tests/extract-combat-fixtures.mjs`, `tests/fixtures/w38…w41*.log`,
-`tests/combatProcRates.test.mts` (new), additions to `tests/combatPoisonWindows.test.mts`.
-Delivers: the four new scrubbed windows with **hand-read** expected values off the clock, and
-the baseline damage-total snapshot for the regression gate.
-
-### Wave 2 — 1 agent
-
-**Agent C — counterfactual + serialization.**
-Owns (new): `src/main/combat/counterfactual.ts`, `src/main/combat/procViews.ts`.
-Owns (edit, surgical): `src/main/combat/segmentViews.ts` (1 import + 1 call).
-Delivers: eligibility gates, median/IQR statistic, the four verdicts, the confound detector,
-`ProcLaneView` / `AttributionReport` assembly. Needs A's ledger and B's goldens.
-**Re-read `segmentViews.ts` immediately before the edit** — `graph-hover-tooltips` may have
-landed there first.
-
-### Wave 3 — 1 agent
-
-**Agent D — renderer.**
-Owns (edit): `src/renderer/src/features/combat/ProcsPanel.tsx`, `BreakdownCard.tsx`,
-`copyText.ts`, `src/renderer/src/lib/formatRate.ts`.
-Owns (new, as needed for the line ceiling): `procsCopy.ts`, `ProcRates.tsx`.
-Delivers: RATES / CONTRIBUTION / EFFECTS sections, verdict chips, tooltips, `formatPpm`,
-copy-out.
-**Constraints in the brief, verbatim:** the timeline chart boundary above; the ratchet is
-EMPTY and must stay empty (`max-lines 400` on code lines, `max-lines-per-function 100`,
-`complexity 12`, `max-params 4`) — `copyText.ts` is already at 490 raw lines, so EXTRACT,
-never grow; adding a ratchet entry is the integrator's call, never an executor's.
-
-### Verification per wave
-
-`npm run typecheck` → `npm run lint` (with `EQ_LINT_NO_RATCHET=1` to confirm the true state)
-→ `npm test` (full golden suite) → the damage-total regression diff. Waves 1–2 touch the
-engine, so the byte-identical gate is mandatory for both. Wave 3 changed the renderer, so
-`npm run test:e2e` runs before the commit.
+**The law for any change here:** this is an index over damage already counted. If a damage total moves, the change is wrong.
