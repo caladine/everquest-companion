@@ -139,7 +139,7 @@ import GearTable, { ROW_HEIGHT } from './GearTable'
 import { useWishlist } from '../wishlist/useWishlist'
 import { wishFromGear } from '../wishlist/wishSearch'
 import { useGearPrefs, type GearPrefs } from './useGearPrefs'
-import { useTierScoring } from './useBisData'
+import { useTierScoring } from './useBisGate'
 import { modelOffHand } from '@shared/planner/tierWeights'
 import { sanitizeGearForm, sanitizeGearSort, type GearFormMemory } from './areaMemory'
 import { useRemembered, useRememberedSearch } from './useAreaMemory'
@@ -680,7 +680,7 @@ export default function GearView({ onOpenLoot, onOpenMob, onOpenMapZone }: GearV
   // item half is a simulation while the equipped half is a fact off the player's dump.
   // BEST reads the Best in slot tab's board (useBisData.ts), the same answer that tab ranks by; the hover's
   // Both hands row reads that board's off hand (classes, level, Ambidexterity, logged skills).
-  const tier = useTierScoring(rows, classes.classes)
+  const tier = useTierScoring(rows, classes.classes, state, ownership.map)
   const offHand = useMemo(() => modelOffHand(tier.model), [tier.model])
   const compare = useGearCompare(rows, state, offHand)
   // The two injected verdicts the pure filter cannot answer for itself, plus the haste this

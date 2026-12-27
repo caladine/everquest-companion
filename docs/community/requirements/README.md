@@ -6,6 +6,9 @@ is added the moment it arrives, before any code. Before changing a feature, read
 the change against every row. The ask text is never rewritten or deleted without the owner's word;
 only the status and notes change. A file named after a retired branch is that feature's list.
 
+A row from Malkil is acted on by default; only facts overrule it, and the owner is shown them
+(`../agent/WORKFLOW.md`, "Owner rulings that shape work", 2026-12-27).
+
 Status words used in the files (the wording varies; these are the meanings):
 
 - **planned / open / waiting**: not built. "waiting" names who or what it waits on.

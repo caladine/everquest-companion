@@ -664,7 +664,8 @@ where one exists.
       in the name (46 arrows, Shardwing DMG 12 the best, state no skill). `GearRow.elementalDmg` =
       Fire+Cold+Poison+Magic+Disease DMG, unscaled; Bane left out (one body type). The bow rule lives
       in THREE places that must agree: the search's bow variant (`bisSearch.ts`), `bisCaps`
-      `bowRuleHolds`, and `withArrow` (places a zero-score arrow the search left out).
+      `bowRuleHolds`, and `withArrow` (places a zero-score arrow the search left out). Since 2026-12-27 the arrow
+      counts in the bow's ratio too ("A bow with its arrow" below).
     - SPLIT RESISTS count a fifth each through `tierWeights.chipUnit()` (Resists unit x 5). Anything
       dividing by `model.units[chip]` directly bypasses it.
     - LEVEL: default 50; `planner/statCaps.maxCharacterLevel` 50, 55 from `KUNARK_LAUNCH` (local
@@ -11888,3 +11889,58 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   other tab corrects for this yet.
 - `history.ts archivedRowsOf` is keyed by the merged state object: copy that object before asking and the archive's
   rows are taken for live ones.
+
+## A bow with its arrow, and where a skill mod shows (2026-12-27, branch `bis-bow-skillmods`; requirements/bis-sheet.md)
+
+- **THE LAW** (Malkil): a bow's ratio = (its DMG + the arrow's DMG + half the arrow's elemental) / the bow's delay. The arrow
+  is `TierModel.arrow` (`bisArrows.ts ArrowShare`), so every reader of `weaponRatio` gets it. Never add an arrow in a view.
+- WHICH ARROW: `bisSheet.armed(opts)` reads the first of the sheet's own Ammo list (classes, era, Owned only, Excluded, Ammo
+  lock, tier) and `planBisSheet` returns the armed model: the UI takes `plan.opts.model`, never the one it passed in. Gear BEST
+  asks the same `bisSheet.sheetArrow` with the tab's stored choices (`useBisGate.ts`, one copy for both). The Plan tab has its
+  own classes, deity and Era menu but no Owned only, Exclude, lock or slider, so its arrow can differ (`usePlanArrow`).
+- One arrow is best for every bow (its share is a constant over the bow's delay), so bow and arrow need no joint search. The one
+  coupling is copies: `bisSearch.ts KeptArrow` holds the arrow's copy for Ammo while a bow is in Range.
+- THE RANGED UNIT IS MEASURED WITHOUT THE ARROW (0.303 at level 55, as before). Measured with it (0.530) a thrown weapon lost
+  43% of its ratio points and, with Ranged ratio in A, RNG/WIZ/MAG's bow lost Range to Hate Crystal. An arrow only ever adds:
+  a sheet with a bow in Range totals a little more than it did, and with Ranged ratio in A to F no Range pick moved (six mixes,
+  +0 and +10).
+- The Gear tab's Ratio column stays the item's own on purpose; BEST and EFF DMG count the arrow.
+- Changed picks, level 55: Wind Saber for Windstriker in RNG, RNG/WIZ/MAG, RNG/WAR/MNK, RNG/DRU/WIZ, PAL/RNG/WAR, RNG/ROG/SHM,
+  at +0 and +10. No change on the default boards of ROG/MNK/BRD, WAR/MNK/SHM, WIZ/MAG/ENC; with Ranged ratio in S the first two
+  take a bow over Shissar Fangs at +10. Several arrows tie at 24; the name breaks it (Blessed Champion before Blessed Guardian).
+- SKILL MODS: `bisModItem.ts` finds the best item but the pick whose mod counts (`BisCell.modItem`; shown only, never picked):
+  a card lists it when it is below the next five, and with no mod in the best loadout the line under the totals names the best
+  placed one, so the closed page says it. `bisSkillMods.skillModBlocks` says why a mod counts nothing. In "Hit my targets" none is counted, so none is listed.
+
+What's new, draft for the next release (rewrite at the release, thanks to Malkil):
+
+- Best in slot: a bow is ranked with the arrow it fires, so a fast bow can beat a harder hitting slow one. The Range card shows
+  the bow alone and with the arrow (thanks to Malkil).
+- Best in slot: a skill mod says how much of the score it is ("Offense skill 5% ≈ +11 Attack, +11.7 score"), and the best item
+  with one is listed with its place even when it is not in the next five (thanks to Malkil).
+
+## One spellbook for every reader (2026-12-27, branch `bis-bow-skillmods`)
+
+- `useSpellbookDump` keeps ONE answer for the window (`lib/sharedAsk.ts`): any reader's ask answers all of them. Each used to
+  hold its own copy, so when `useKnownSpells` became a second reader on Best in slot (fork #57) a deleted export went on
+  counting its buffs there. Never give a reader a copy of its own again. Deleting the file is not pushed: it is seen at the next ask.
+
+## Player reports that a wiki rewrite took (branch `shaman-epic-names`, 2026-12-27; requirements/quests.md)
+
+- An override is replaced whole when its page is read again, its note with it. A fact the page does not state lives in
+  `scripts/sources/quest-observations/` or it goes at the next rewrite. The check: `tests/questReviewReports.test.mts`.
+- `questAddObserved` (`questPageWarns.ts`): an observation's `minutes` used to count only where the page timed the run, so
+  the owner's hour went with the page's minutes and nothing said so. It now stands alone; its `run` names the first and
+  last step for "Took you N min".
+- A note on a step that yields several items shows on each item's box (`itemNode` copies the step).
+- A link to another quest is read from the data, never from the page's wording: `placeSameHandIns` wants the quest's own
+  giver, exactly its items and a reward nothing else gives. Looser (its giver alone) was measured: it also took The Fiery
+  Avenger's Phylactery for the whole of Tome of Ages.
+- A class a quest's NPCs ask for is a warning shape (`questCautionLines.ts`), read on any page.
+- What's new lines, for the next `Community build` commit:
+  - Magician Epic: the Broom of Trilon and Shovel of Ponz steps link to their quests again, and the talk to Vira is back
+    under Optional steps. Four other quests got the same links. Reported by Malkil.
+  - Shaman Epic: it now warns that hand-ins need Shaman in your loadout. Kills and looting do not. Reported by Malkil.
+  - The Shaman Epic names the Ancient Journal and the Report Information pages again, and Lord Ghiosk is a kill step
+    again. Reported by Malkil.
+  - The Shaman Epic's Test of Patience warns again that it takes about 1 hour.

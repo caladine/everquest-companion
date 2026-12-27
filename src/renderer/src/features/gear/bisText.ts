@@ -13,7 +13,7 @@ import { countedAmount, isAttribute, type Attribute, type StatCap } from '../../
 import { ITEM_MERGE_MAX_TIER } from '../../../../shared/itemStats'
 import { skillModsText, type SkillMod } from '../../../../shared/planner/skillMod'
 import { isSkillModMeasured, skillModScoreText } from '../../../../shared/planner/skillModWorth'
-import { skillModPairs, type SkillModPart } from '../../../../shared/planner/bisSkillMods'
+import { skillModPairs, type SkillModBlock, type SkillModPart } from '../../../../shared/planner/bisSkillMods'
 import type { GearOwnershipMap } from './gearOwnership'
 import { bothManaHint, manaAttribute, manaHint, manaParts, manaRowName, manaStats, type ManaSides } from './bisManaText'
 import { mainHandText, offHandText } from './bisWeaponText'
@@ -52,10 +52,11 @@ export function shortLabel(chip: ScoredChip): string {
 /** A term's or a row's short name: the Mana chip in the lower lane, which counts its attribute alone, is `WIS inside Mana`. */
 const countedLabel = (chip: ScoredChip, attributeOnly: boolean | undefined): string => (attributeOnly === true && isManaChip(chip) ? `${manaAttribute(chip)} inside Mana` : shortLabel(chip))
 
-/** A ratio's parts in a reason: `(0.55 + 0.25 damage bonus)` in the main hand, `(0.55 x 52% off hand)` in the off hand. */
+/** A ratio's parts in a reason: `(0.55 + 0.25 damage bonus)` in the main hand, `(0.55 x 52% off hand)` in the off hand; a bow's says it counts the arrow (`bisBowText.ts` has its own ratio). */
 function ratioParts(term: Pick<TierTerm, 'ratio'>): string {
   const r = term.ratio
   if (r === undefined) return ''
+  if (r.arrow > 0) return ' with the arrow'
   if (r.weight < 1) return ` (${r.plain.toFixed(2)} x ${String(Math.round(r.weight * 100))}% off hand)`
   return r.bonus > 0 ? ` (${r.plain.toFixed(2)} + ${r.bonus.toFixed(2)} damage bonus)` : ''
 }
@@ -85,17 +86,27 @@ export function skillModAmountText(amount: number, chip: ScoredChip): string {
   return `\u2248 ${amount < 0 ? '\u2212' : '+'}${amountNumber(amount)} ${shortLabel(chip)}`
 }
 
-/** `Block 3%`: a mod as the card names it, before what it counts as. */
-const modName = (p: Pick<SkillModPart, 'mod'>): string => `${p.mod.skill} ${String(p.mod.percent)}%`
+/** `Block skill 3%`: a mod as the card names it, before what it counts as. "skill", so the number after it is not read as skill points (Malkil, 2026-12-27: his 11 Offense skill beside our 11 Attack). */
+const modName = (p: Pick<SkillModPart, 'mod'>): string => `${p.mod.skill} skill ${String(p.mod.percent)}%`
 
 /**
  * THE CARD'S AND THE RUNNER-UP'S SKILL MOD LINE (owner, 2026-12-14, on a runner-up that said only "skill mods est.":
  * *"i don't see what the skill mod is doing"*): each mod with the stand-in points it counts as at the Skill mods chip's
- * tier, `Block 3% ≈ +1 AC (est.)` (no `est.` on the measured Offense), joined. Undefined when none counts.
+ * tier and what that adds to the score, `Block skill 3% ≈ +1 AC, +0.4 score (est.)` (no `est.` on the measured Offense),
+ * joined. Undefined when none counts.
  */
 export function skillModLabel(parts: readonly SkillModPart[]): string | undefined {
   if (parts.length === 0) return undefined
-  return parts.map((p) => `${modName(p)} ${skillModAmountText(p.amount, p.chip)}${isSkillModMeasured(p.mod.skill) ? '' : ' (est.)'}`).join(', ')
+  return parts.map((p) => `${modName(p)} ${skillModAmountText(p.amount, p.chip)}, ${p.points < 0 ? '\u2212' : '+'}${pointsNumber(p.points)} score${isSkillModMeasured(p.mod.skill) ? '' : ' (est.)'}`).join('; ')
+}
+
+/** Score points as the cards write a score, to a tenth; `under 0.1` for less. */
+const pointsNumber = (v: number): string => (Math.abs(v) < 0.05 ? 'under 0.1' : Math.abs(v).toFixed(1))
+
+/** An item's combat mods that count nothing, and why: `Offense skill 5% not counted: Attack is Unassigned`. Undefined when none. */
+export function skillModBlockText(blocks: readonly SkillModBlock[]): string | undefined {
+  if (blocks.length === 0) return undefined
+  return blocks.map((b) => `${modName(b)} not counted: ${b.chip === null ? 'your classes have no use for it' : `${shortLabel(b.chip)} is Unassigned`}`).join('; ')
 }
 
 /** One reason in a cell: `HP +69 (STA 7)`, `Mana +248 (INT 15)` (only the attribute that gives mana, `TierTerm.mana`; `WIS inside Mana +90 (WIS 15)` for a Mana chip in the lower lane), `DEX +9`, `1H ratio 0.80 (0.55 + 0.25 damage bonus)`. */
@@ -137,7 +148,7 @@ export function chipHint(chip: ScoredChip, conv: Conversions, level: number, off
 
 /** The weapon chips' hints: the wiki's damage bonus and off hand (2026-12-12), and why DMG bonus scores nothing. */
 function weaponHint(chip: ScoredChip, level: number, offHand: OffHand | undefined): string | undefined {
-  if (chip === 'RATIO_RANGED') return "A bow's plain DMG/delay: archery uses the main hand's damage bonus, not the bow's (eqlwiki Game Mechanics). Never counted in an Any slot."
+  if (chip === 'RATIO_RANGED') return "A bow's DMG plus its arrow's, over the bow's delay, with the best arrow the sheet can put in Ammo (elemental damage counts half). A throwing weapon's own DMG/delay. No damage bonus: archery uses the main hand's, not the bow's (eqlwiki Game Mechanics). Never counted in an Any slot."
   if (chip === 'RATIO_2H') return `${mainHandText(level)} Never counted in an Any slot.`
   if (chip === 'RATIO_1H') return `${mainHandText(level)}${offHand === undefined ? '' : ` ${offHandText(offHand)}`} Never counted in an Any slot.`
   if (chip === 'DMG_BONUS') return `Not scored: an item page's "Dmg Bon" is the item window's bonus for the viewer's level, which every weapon of that hand and delay gets. The 1H and 2H ratios count the damage bonus for every weapon instead.`

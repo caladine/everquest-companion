@@ -170,7 +170,8 @@ export function NextBestRow({ row, mark, badges = [], score, compare, notes, doo
         sx={{ alignItems: 'center', px: 0.5, mx: -0.5, borderRadius: 0.5, bgcolor: on ? goodBadTint('good', 'rgb(102, 187, 106)', 18) : undefined, outline: on ? '1px solid' : 'none', outlineColor: 'success.main' }}
       >
         <HoverQuiet.Provider value={hover.quiet}>
-          <ItemIcon name={row.name} />
+          {/* On the name's line, however many lines of notes are under it. */}
+          <Box sx={{ alignSelf: 'flex-start', display: 'flex', flexShrink: 0 }}><ItemIcon name={row.name} /></Box>
           {/* ONE LINE PER ROW (owner, 2026-12-12, names broken letter by letter, "Shiss / ar / Fangs": "we need to make
               sure this type of thing NEVER happens again!"; 2026-12-16, a name with its Raid chip wrapped to three lines):
               the name never wraps, never breaks inside a word, and ellipsises (its whole text on hover) only past the card's

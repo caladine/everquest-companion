@@ -262,6 +262,10 @@ data ships and stays hidden by the era rule until Kunark is in (D13).
 
 ## Owner overrides (D15) and the log witness (D17)
 
+- **What a player reported outlives the page** (2026-12-27). `loss` compares steps, says and warnings, not a name inside a
+  step's text: it printed nothing about the Ancient Journal. `tests/questReviewReports.test.mts` (run by `finish`) holds one
+  test per report on the shipped data, and fails when an override's `note` cites a player's report on a page with no test
+  there. Red after a refresh: put the fact in the observations store; never delete the test without the owner's word.
 - Write a JSON file: `{ "override": { <fields: steps, handIns, factionGates, prereqQuests,
   giverLoc, sayLines, options, guideCuts, notNeeded> }, "reason": "contradiction", "note": "...", "wikiFix": "..." }`, then
   `bash scripts/community/quest-review.sh owner --page="The Fiery Avenger" --file=<path>`.

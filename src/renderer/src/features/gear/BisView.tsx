@@ -11,7 +11,7 @@ import { useDeferredValue, useMemo, type JSX, type ReactNode } from 'react'
 import { Box, Button, Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
 import { CLASS_ABBRS, type ClassAbbr } from '@shared/classCombo'
 import { isAmplified } from '@shared/itemUpgrade'
-import { bisAdmits, type BisSheet } from '@shared/planner/bisSheet'
+import { bisAdmits, wornBySheet, type BisSheet } from '@shared/planner/bisSheet'
 import type { BisHidden } from '@shared/planner/bisHidden'
 import { deityLabel } from '@shared/planner/deity'
 import { FilterChip } from '../../components/FilterChip'
@@ -35,6 +35,7 @@ import { useBisWishes } from './useBisWishes'
 import { ExcludedChip } from './BisExcluded'
 import { LockedChip } from './BisLocked'
 import BisTargets from './BisTargets'
+import { modTotalsText } from './bisModText'
 import { AimPresets, AimSummary, ModeToggle } from './BisAims'
 import BisStartFrom from './BisStartFrom'
 import { clampLevel, clampSpellHaste, typedLevel, typedNumber, withCleared, withPasted, withSplit, type BisPrefs } from './bisPrefs'
@@ -418,7 +419,7 @@ export default function BisView({ onOpenLoot }: BisViewProps = {}): JSX.Element 
           </Typography>
         </Stack>
       </Box>
-      <BisTargets rows={totals} plus={plus.full} prefs={prefs} setPrefs={setPrefs} setup={setup} statCap={statCap} aiming={aims !== null} />
+      <BisTargets rows={totals} plus={plus.full} prefs={prefs} setPrefs={setPrefs} setup={setup} statCap={statCap} aiming={aims !== null} mods={aims === null ? modTotalsText({ best: wornBySheet(sheet), worn: worn.rows, cells: sheet.cells }, { setup, units: model.units, conv: model.conv }) : undefined} />
     </Box>
   )
 }
