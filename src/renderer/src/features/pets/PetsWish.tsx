@@ -125,7 +125,7 @@ const WishTable = memo(function WishTable({ d, filter, era }: { d: PetsData; fil
     <SortHeadCell col={c} state={sort} align={right ? 'right' : 'left'} testid={`pets-wish-sort-${c}`}>{label}</SortHeadCell>
   )
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.petsWish)
-  const fit = useColumnFit(WISH_FIT, all, MUI_TABLE_METRICS, widths.user)
+  const fit = useColumnFit(WISH_FIT, all, MUI_TABLE_METRICS, widths)
   return (
     <>
       <Stack direction="row" sx={{ gap: 1.5, alignItems: 'baseline', flexWrap: 'wrap', mb: 1 }}>
@@ -135,7 +135,7 @@ const WishTable = memo(function WishTable({ d, filter, era }: { d: PetsData; fil
       {rows.length === 0 && <Typography variant="body2" color="text.secondary" data-testid="pets-wish-none">{noneText({ refused: index.refused, listed: all.length, notOut })}</Typography>}
       <Box sx={{ overflow: 'auto', maxHeight: 480 }}>
         <ColumnResizeScope widths={widths} cols={WISH_FIT} ids={WISH_IDS} flex="item" fit={fit} testId="pets-wish">
-          <Table size="small" stickyHeader data-testid="pets-wish-table" sx={fitTableSx(fit)}>
+          <Table ref={widths.tableRef} size="small" stickyHeader data-testid="pets-wish-table" sx={fitTableSx(fit)}>
             <FitColGroup ids={WISH_IDS} fit={fit} flex="item" />
             <TableHead>
               <TableRow>{head('item', 'Item')}{head('wears', 'Wears')}{head('score', 'Score', true)}{head('gain', 'Gain', true)}{head('mob', 'Drops from')}{head('zone', 'Zone')}{head('wish', 'Wish list')}</TableRow>

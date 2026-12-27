@@ -43,21 +43,22 @@ const HEADER_TEST_ID: Readonly<Partial<Record<string, string>>> = {
   source: 'gear-source-header'
 }
 
-/** The seed both gestures start from: every drawn header, read off the DOM, as `gripSeedWidths`
- *  states it (the drawn width in fit mode, the stated one in pixel mode). */
-function seedWidths(headRow: HTMLElement, stated: StatedWidths): GearColumnWidths {
-  const rendered: Record<string, number> = {}
+/** Every drawn header's width, read off the DOM. */
+function renderedWidths(headRow: HTMLElement): Record<string, number> {
+  const out: Record<string, number> = {}
   for (const cell of headRow.querySelectorAll('th[data-col]')) {
     const id = cell.getAttribute('data-col')
-    if (id !== null) rendered[id] = cell.getBoundingClientRect().width
+    if (id !== null) out[id] = cell.getBoundingClientRect().width
   }
-  return gripSeedWidths(rendered, stated.widths, stated.pixel)
+  return out
 }
 
 /** What the table states its widths from: the stored map, and whether it is in pixel mode. */
 interface StatedWidths {
   widths: GearColumnWidths | null
   pixel: boolean
+  /** the list box's inner width, 0 until measured: what a dragged width is held to */
+  pane: number
 }
 
 /** The padding an element states on its two horizontal edges, as the browser resolved it. */
@@ -169,7 +170,7 @@ function gripTarget(e: { target: EventTarget | null }): { th: HTMLTableCellEleme
  * THE FIRST GESTURE SNAPSHOTS EVERY COLUMN, not just the touched one: the automatic layout lets
  * the Item column take the slack, and converting one column to a stored width while the rest stay automatic would
  * reflow the whole row under the cursor mid-drag. So every gesture seeds the whole map off the DOM
- * (`seedWidths`) and the table is in stated-pixel mode from the first tick — nothing moves except
+ * (`gripSeedWidths`) and the table is in stated-pixel mode from the first tick — nothing moves except
  * the edge being worked. DOUBLE-CLICK FITS THE COLUMN to its content (the second fork ask (kaltinril): stat
  * columns do not need their default room); Alt+double-click clears the map, the way back to
  * automatic. On a focused grip an arrow key moves the edge 8 px, as a drag would, and Enter fits.
@@ -183,17 +184,18 @@ function ResizeHandle({
   onWidths: (next: GearColumnWidths | null) => void
   stated: StatedWidths
 }): JSX.Element {
-  // Never narrower than the header (2026-12-10): a move stops at the header floor.
+  // Never narrower than the header (2026-12-10), nor wider than a little less than the panel (2026-12-27).
   const from = (grip: HTMLElement): ((dx: number) => void) | null => {
     const hit = gripTarget({ target: grip })
     if (hit === null) return null
-    const seed = seedWidths(hit.headRow, stated)
-    const startW = seed[hit.id] ?? 0
-    return (dx) => onWidths({ ...seed, [hit.id]: dragColumnPx(hit.id, startW + dx) })
+    const rendered = renderedWidths(hit.headRow)
+    const seed = gripSeedWidths(rendered, stated.widths, stated.pixel)
+    const startW = stated.pixel ? statedColumnPx(hit.id, stated.widths, stated) : (rendered[hit.id] ?? 0)
+    return (dx) => onWidths({ ...seed, [hit.id]: dragColumnPx(hit.id, startW + dx, stated.pane, stated.widths?.[hit.id]) })
   }
   const fit = (grip: HTMLElement): void => {
     const hit = gripTarget({ target: grip })
-    if (hit !== null) onWidths({ ...seedWidths(hit.headRow, stated), [hit.id]: fitColumnPx(hit.id, columnCells(hit.th)) })
+    if (hit !== null) onWidths({ ...gripSeedWidths(renderedWidths(hit.headRow), stated.widths, stated.pixel), [hit.id]: fitColumnPx(hit.id, columnCells(hit.th)) })
   }
   return (
     <ColumnResizeGrip
@@ -277,8 +279,8 @@ function SortHeader({
  * The header row, split from the table when the wish column took the function over the measured
  * 100-line ceiling (the rule is to split, never to ratchet). It takes the host's LAYOUT and the
  * stored WIDTHS as plain values and resolves each column's width itself — in pixel mode (any stored
- * width) every column states `statedColumnPx`, the stored or fitted pixels inside the header floor
- * and the column's max; otherwise each column states its fit to its content (gearFit.ts). `memo`
+ * width) every column states `statedColumnPx`, the stored pixels inside the header floor and
+ * the panel, or the fit up to the column's max; otherwise each column states its fit to its content (gearFit.ts). `memo`
  * because every prop is a stable identity or a primitive, so a scroll tick — which re-renders the
  * table for the row window — never re-renders sixteen header cells whose inputs did not move.
  *
@@ -296,6 +298,7 @@ export const GearHead = memo(function GearHead({
   onWidths,
   widths,
   fit,
+  pane,
   scrolled
 }: {
   /** every drawn column in draw order — `gearColumnIds`, memoized by the host */
@@ -308,13 +311,15 @@ export const GearHead = memo(function GearHead({
   widths: GearColumnWidths | null
   /** every drawn column's fit to its content (gearFit.ts), by id: what a column states with no stored width */
   fit: Readonly<Record<string, number>>
+  /** the list box's inner width, 0 until measured */
+  pane: number
   /** rows are under the sticky header (fork decision, kaltinril 2026-09-04): the shadow that says
    *  "scrolled — there is more above". A primitive, so `memo` re-renders only when it flips. */
   scrolled: boolean
 }): JSX.Element {
   const pixel = widths !== null
-  // One identity per (widths, pixel), so the grips' prop does not change on a scroll tick.
-  const stated = useMemo(() => ({ widths, pixel }), [widths, pixel])
+  // One identity per (widths, pixel, pane), so the grips' prop does not change on a scroll tick.
+  const stated = useMemo(() => ({ widths, pixel, pane }), [widths, pixel, pane])
   return (
     <TableHead sx={{ '& th': { boxShadow: scrolled ? 3 : 'none' } }}>
       <TableRow>
@@ -323,7 +328,7 @@ export const GearHead = memo(function GearHead({
             key={id}
             id={id}
             sort={sort}
-            width={pixel ? `${String(statedColumnPx(id, widths, fit[id]))}px` : id === 'name' ? undefined : `${String(fit[id] ?? headerMinPx(id))}px`}
+            width={pixel ? `${String(statedColumnPx(id, widths, { fit: fit[id], pane }))}px` : id === 'name' ? undefined : `${String(fit[id] ?? headerMinPx(id))}px`}
             hint={id === 'owned' ? ownedHint : HEADER_HINT[id]}
             onSort={onSort}
             onWidths={onWidths}

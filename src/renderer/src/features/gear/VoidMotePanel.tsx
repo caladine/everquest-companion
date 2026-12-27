@@ -353,7 +353,7 @@ function MoteList({ list, plan, motes, hand, classes, onOpenLoot, onCost }: List
   const rows = useMemo(() => sortByColumn(list, sort.sort, (a, k) => moteValue(a, k, plan), (a) => a.name), [list, sort.sort, plan])
   const fitCols = useMemo(() => moteFit(plan, motes.target), [plan, motes.target])
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.voidMotes)
-  const fit = useColumnFit(fitCols, list, MOTE_METRICS, widths.user)
+  const fit = useColumnFit(fitCols, list, MOTE_METRICS, widths)
   return (
     <>
       {/* What the highlight means, said under every sort (Malkil, 2026-11-23). */}
@@ -364,7 +364,7 @@ function MoteList({ list, plan, motes, hand, classes, onOpenLoot, onCost }: List
       )}
       <Box data-testid="gear-motes-list" sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto' }}>
         <ColumnResizeScope widths={widths} cols={fitCols} ids={MOTE_IDS} flex="changes" fit={fit} metrics={MOTE_METRICS} testId="gear-motes">
-          <Table size="small" stickyHeader sx={fitTableSx(fit)}>
+          <Table ref={widths.tableRef} size="small" stickyHeader sx={fitTableSx(fit)}>
             <FitColGroup ids={MOTE_IDS} fit={fit} flex="changes" />
             <TableHead>
               <TableRow>

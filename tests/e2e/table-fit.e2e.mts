@@ -6,7 +6,8 @@
  * tables (headers on three lines, names a word a line), the Maps zone pane's named mobs and the Raid Targets
  * list. They all size their columns through `lib/columnFit.ts` now; this spec opens each at 1280 and 1000 px
  * and asks the drawn page (`clipGuards.mts`) that no text is cut without a title and no column is squeezed to
- * a word a line, and that the page itself never scrolls sideways (a wide table scrolls in its own box).
+ * a word a line, and that the page itself never scrolls sideways (a wide table scrolls in its own box). At 1280 each
+ * table with grips has a column dragged to its limit too (dragLimitSteps.mts); the Gear table's is in gear.e2e.mts.
  *
  * Run: `npm run test:e2e -- table-fit`. Set `EQ_E2E_SHOTS=<folder>` for pictures (`<width>-<screen>.png`).
  */
@@ -16,6 +17,7 @@ import { mainWindow } from './appWindow.mjs'
 import { launchOnFixture, realMapPacks } from './logFixture.mjs'
 import { shootWindow } from './windowShot.mjs'
 import { expectNoCutText } from './clipGuards.mjs'
+import { expectFittedDragLimit } from './dragLimitSteps.mjs'
 
 const id = (s: string): string => `[data-testid="${s}"]`
 
@@ -62,6 +64,7 @@ async function judge({ app, page, w }: At, name: string, roots: readonly string[
       continue
     }
     await expectNoCutText(page, root, `${String(w)} ${name} ${root}`)
+    if (w === 1280 && name !== 'gear' && (await countOf(page, `:is(${root}) [data-resize-col]`)) > 0) await expectFittedDragLimit(page, root, name)
   }
   await expectNoPageScroll(page, `${String(w)} ${name}`)
 }
@@ -209,9 +212,17 @@ async function bosses(at: At): Promise<void> {
   }
 }
 
+/** The Inventory's own spec judges its text (inventory-tab.e2e.mts); here only how far a column drags. */
+async function inventory({ page, w }: At): Promise<void> {
+  if (w !== 1280) return
+  await page.click(id('nav-inventory'), { timeout: 30_000 })
+  await appears(page, id('inventory-table'), 20_000)
+  await expectFittedDragLimit(page, id('inventory-table'), 'inventory')
+}
+
 /** Every screen at one width; a screen that throws is a failed check, and the next one still runs. */
 async function everyScreen(at: At): Promise<void> {
-  for (const screen of [gear, loot, aa, gaps, pets, maps, bosses]) {
+  for (const screen of [gear, loot, inventory, aa, gaps, pets, maps, bosses]) {
     try {
       await screen(at)
     } catch (err) {
