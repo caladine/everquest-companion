@@ -72,6 +72,8 @@ import { stepUnknownSource } from './buffUnknownSourceSteps.mjs'
 // THE BUFFS OVERLAY'S TWO SAVED OPTIONS (fork PR #37): whose buffs it draws, and checked buffs when missing.
 import { stepOverlayOptions } from './buffOverlayOptionsSteps.mjs'
 import { stepDebuffAlertRow } from './debuffAlertSteps.mjs'
+// DENON'S DESPERATE ECHO (fork issue #17): the debuff only a Dirge's damage line gives away.
+import { stepDirgeEcho } from './buffEchoSteps.mjs'
 // HOW SMALL THESE TWO WINDOWS GO (JOS-278). The report that lowered the floor was about the DEBUFF
 // window specifically — a player magnifying the screen with Lossless Scaling — and these two carry
 // the busiest footer of any kind, so they are where the floor is proved.
@@ -616,6 +618,7 @@ async function main(): Promise<void> {
       // AFTER unknown source; it ends where it began (fork PR #37).
       await stepOverlayOptions(app, page, buffsOverlay, log)
       await stepDebuffAlertRow(page)
+      if (debuffsOverlay) await stepDirgeEcho(page, debuffsOverlay, log)
     } else {
       note('the buffs overlay window never appeared — the self-buff assertions could not run')
     }

@@ -1763,6 +1763,14 @@
         "Increase Flurry Chance by 5%",
         "Increase Accuracy by 10%"
       ]
+    },
+    {
+      "name": "Denon's Desperate Echo",
+      "durationText": "2 ticks",
+      "durationMs": 12000,
+      "targetType": "Single",
+      "spellType": "Detrimental",
+      "illusion": false
     }
   ]
 }

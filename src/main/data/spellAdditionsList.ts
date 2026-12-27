@@ -56,5 +56,22 @@ export const SPELL_ADDITIONS: readonly SpellAddition[] = [
       "spells_us.txt id 2754 (name); spells_us_str.txt 2754 ' enters an accelerated frenzy.' " +
       "(landing); the Companion's Fury AA text, aaTable.generated.ts (0:01:06 and the effects). " +
       'The fixture g1-group-lifecycle.log:42-43 prints the landing.'
+  },
+  // No landing or wear-off text, because the game has none: the engine lands it on the Dirge's own damage line
+  // (engine/crates/fold/src/modules/buff_echo.rs). Fork issue #17.
+  {
+    row: {
+      name: "Denon's Desperate Echo",
+      durationText: '2 ticks',
+      durationMs: 12000,
+      targetType: 'Single',
+      spellType: 'Detrimental',
+      illusion: false
+    },
+    verified: '2026-12-27',
+    source:
+      "spells_us.txt id 74148 (name; duration formula 5, cap 2 ticks), which id 742 (Denon's Desperate Dirge) " +
+      'triggers at 100%; spells_us_str.txt 74148 has no text at all; the game tooltip: Target Single, Duration ' +
+      '0:12, Resist Unresistable.'
   }
 ]
