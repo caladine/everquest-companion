@@ -120,8 +120,8 @@ Pulling the guides: [DATA_REFRESH.md](../DATA_REFRESH.md), "The two tradeskill g
 - "Crafted" beside a material is the recipe page's word, not a fact. When no recipe in the book makes it and a spell, a
   merchant, a drop or forage accounts for it, the cell says that instead (`tradeskillWiki.materialOrigin`).
 - Summoned materials list the spells that make them. A spell no class states a level for is left out.
-- Merchants from `|soldby` go nearest first, by the World map's own route from the character's zone, two shown and the
-  rest behind "+N more". Out-of-era ones are hidden and counted. A merchant met in the log is always in era.
+- Merchants from `|soldby` go nearest first, by the World map's own route from the character's zone, one in the
+  Buy at cell and the rest in its hover. Out-of-era ones are hidden and counted. A merchant met in the log is always in era.
 - A made material always opens in the plan. A material that is sold is a thing to get, so its recipe adds no material or
   skill. Pass `paid` wherever a tree is built for the player, or Home's "Working towards" and the plan disagree.
 
@@ -171,8 +171,8 @@ Pulling the guides: [DATA_REFRESH.md](../DATA_REFRESH.md), "The two tradeskill g
   Need and Have out of line.
 - `tradeskill-tile-level` and `tradeskill-level` hold the number alone; "of 300" is its own element.
 - "Nothing yet" on Home waits for both the skills and the crafting module, or it is a guess.
-- A wished crafted item that cannot be worn is not in the Gear index, so the Wish list files it under "Nothing says where
-  these come from". A crafted lane there is not built.
+- A wished crafted item that cannot be worn is not in the Gear index: the Wish list groups it as crafted from the item data's
+  own mark (`collectWishNeeds`, `isCrafted`).
 - The Mobs drop lists, the Recommended plan and the Character tab's depot rows have no link into Tradeskills: the first two
   hold nothing made, and the Character tab links nowhere by design.
 - e2e: steps that raise a level, or need one raised, go in `tradeskills-log.e2e.mts`; the rest in `tradeskills.e2e.mts`.
