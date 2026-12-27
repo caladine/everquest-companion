@@ -29,7 +29,7 @@ An AI assistant inside the app, an MCP server, installing map packs or skins int
 - **W1** the wiki pack's drop counts. **W2** its flag for penalties that grow. **W3** its amplification examples as tests. **W4** cast heals apart from procs. **W5** Fight tips. **W6** the
   Dungeon Crawl timer with a best per zone and tier. **W7** the idle pet warning. **W8** "Needed here". **W9** spell scrolls on a mob's loot. **W10** a fight as text for chat or Discord. **W11** the
   packing list of a quest plan.
-- **Queue:** 1 fix-ups, 2 a reuse review, 3 the bugs below, 4 respawn timers and "Needed:" on the con card, 5 W8, 6 W9 to W11, 7 mez, calm and debuff alerts (**U1**, **U2**), 8 smaller asks (**U5** buffs you
+- **Queue:** 1 fix-ups, 2 a reuse review, 3 the bugs below, 4 respawn timers (**U3**) and "Needed:" on the con card (**U6**; **U4**, bow damage on the meter, is bug row 1), 5 W8, 6 W9 to W11, 7 mez, calm and debuff alerts (**U1**, **U2**), 8 smaller asks (**U5** buffs you
   expect, **U7** motes per hour, **U8** inventory flags, **U9** overlay grow direction; also reading what was logged while the app was closed), 9 "Where next" on the Maps tab, 10 Linux and Mac.
 
 ## Decisions
