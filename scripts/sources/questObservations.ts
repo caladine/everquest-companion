@@ -6,19 +6,20 @@
 // `/regex/flags`) that, once the wiki page holds it, means the wiki says it now. build-quest-pack.mts packs every entry
 // not retired into the quest's detail (`observed`, shown on the step: shared/quests/questPageWarns.ts `questAddObserved`) and prints the
 // retired ones and those whose step key matches nothing on the page; neither is ever deleted from the store here (a
-// person removes a retired entry by hand). The review's AI overrides (quest-review/) are keyed to the wiki revision and go
-// stale on an edit; these do not.
+// person removes a retired entry by hand). A player's report belongs here too, never only in an override's words: the
+// Shaman Epic's Ancient Journal was, and the page rewrite of 2026-12-24 took it (put back 2026-12-27). The review's AI
+// overrides (quest-review/) are keyed to the wiki revision and go stale on an edit; these do not.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { questTalkNpcKey } from '../../src/shared/quests/questTalk'
 import { questWikitext } from './questPackInputs'
-import type { QuestDetail, QuestObservation } from '../../src/shared/quests/types'
+import type { QuestDetail, QuestObservation, QuestStep } from '../../src/shared/quests/types'
 
 export const OBSERVATIONS_DIR = 'scripts/sources/quest-observations'
 
 /** What the store reads of a detail (the slim form or the full). */
-type PageDetail = Pick<QuestDetail, 'pageId' | 'sayLines' | 'observed'> & { steps?: readonly { npc?: string }[] }
+type PageDetail = Pick<QuestDetail, 'pageId' | 'sayLines' | 'observed'> & { steps?: readonly Partial<Pick<QuestStep, 'npc' | 'needs' | 'gives'>>[] }
 
 export interface QuestObservationEntry extends QuestObservation {
   /** text, or `/regex/flags`, that once on the wiki page retires the entry */
@@ -34,8 +35,11 @@ export interface QuestObservationFile {
 
 const isEntry = (v: unknown): v is QuestObservationEntry => {
   const o = v as Partial<QuestObservationEntry> | null
-  return typeof o === 'object' && o !== null && typeof o.step?.npc === 'string' && typeof o.source === 'string' && typeof o.retireWhen === 'string'
+  return typeof o === 'object' && o !== null && (typeof o.step?.npc === 'string' || typeof o.step?.item === 'string') && typeof o.source === 'string' && typeof o.retireWhen === 'string'
 }
+
+/** A step key in the report's words. */
+const stepName = (e: QuestObservationEntry): string => e.step.npc ?? e.step.item ?? ''
 
 /** The store's files, each checked; a malformed one is reported and left out, never rewritten. */
 export function readQuestObservations(root: string): QuestObservationFile[] {
@@ -56,8 +60,10 @@ export function questObservationRetired(e: Pick<QuestObservationEntry, 'retireWh
   return re === null ? wikitext.toLowerCase().includes(e.retireWhen.toLowerCase()) : new RegExp(re[1], re[2]).test(wikitext)
 }
 
-/** Whether a step key names an NPC the page has: a step's, or one its say lines speak to or greet. */
+/** Whether a step key names an NPC the page has: a step's, or one its say lines speak to or greet; without an NPC, an item a
+ *  step takes. */
 function keyMatches(e: QuestObservationEntry, d: PageDetail): boolean {
+  if (e.step.npc === undefined) return (d.steps ?? []).some((s) => [...(s.needs ?? []), ...(s.gives ?? [])].some((g) => g.item.toLowerCase() === e.step.item?.toLowerCase()))
   const key = questTalkNpcKey(e.step.npc)
   const said = (d.sayLines ?? []).flatMap((l) => [l.npc, /^hail,?\s+(.+?)[.!]?$/i.exec(l.say.trim())?.[1], l.greet])
   return [...(d.steps ?? []).map((s) => s.npc), ...said].some((n) => n !== undefined && questTalkNpcKey(n) === key)
@@ -80,7 +86,7 @@ export function applyQuestObservations<D extends PageDetail>(files: readonly Que
   for (const f of files) {
     const page = byId.get(f.pageId)
     if (page === undefined) {
-      report.unmatched.push(...f.observations.map((e) => `${f.page} (page ${String(f.pageId)}, no detail): ${e.step.npc}`))
+      report.unmatched.push(...f.observations.map((e) => `${f.page} (page ${String(f.pageId)}, no detail): ${stepName(e)}`))
       continue
     }
     const text = wikitextOf(f.pageId) ?? ''
@@ -90,7 +96,7 @@ export function applyQuestObservations<D extends PageDetail>(files: readonly Que
         report.retired.push(`${page}: ${e.note ?? `${String(e.minutes ?? '')} min`} (the wiki now says "${e.retireWhen}")`)
         continue
       }
-      if (!keyMatches(e, details[page])) report.unmatched.push(`${page}: ${e.step.npc}`)
+      if (!keyMatches(e, details[page])) report.unmatched.push(`${page}: ${stepName(e)}`)
       const { retireWhen: _r, ...shown } = e
       kept.push(shown)
     }

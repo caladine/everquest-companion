@@ -18,7 +18,7 @@ import { gaveStep, lineKeys, questGoLead, questIsAfterGiveId, wordsKey } from '.
 import { questTalkNpcKey } from './questTalk'
 import { questNodeSays } from './questSay'
 import type { TNode } from './questTemplate'
-import type { QuestDetail, QuestObservation, QuestSayLine, QuestStep } from './types'
+import type { QuestDetail, QuestSayLine, QuestStep, QuestStepKey } from './types'
 
 /** The short line for a wait the walkthrough warns NPCs will try to pull you off ("Do NOT move from this spot", "Some of
  *  the following NPC's will tell you to follow them ... DO NOT."). */
@@ -237,15 +237,26 @@ export function questAddPageWarns(steps: readonly QuestStep[], nodes: ReadonlyMa
 // needs to not get erased by updates to the wiki unless someone puts it on the wiki"). The store is
 // scripts/sources/quest-observations/<pageId>.json (scripts/sources/questObservations.ts reads it and packs it into the
 // quest's detail as `observed`, dropping an entry only once the wiki page holds its `retireWhen` text). Here each packed
-// entry goes to the first step node its key names: the NPC (questTalk.ts key), and its kind and item when given. An
-// entry's measured minutes lengthen a timed run's "This step takes about ..." (questWaitTime.ts). Pure apart from the nodes.
+// entry goes to the first step node its key names: the NPC (questTalk.ts key), and its kind and item when given; a combine,
+// which has no NPC, by an item it takes. An entry's measured minutes lengthen a timed run's "This step takes about ..."
+// (questWaitTime.ts), or stand alone when the page no longer times the run (the Shaman Epic's rewrite of 2026-12-24 took
+// the minutes out, and the owner's hour went with them until 2026-12-27). Pure apart from the nodes.
 
-/** Whether node `n` is the step an observation's key names. */
-function isStep(n: TNode, o: QuestObservation): boolean {
-  if (n.npc === undefined || questTalkNpcKey(n.npc) !== questTalkNpcKey(o.step.npc)) return false
-  if (o.step.kind !== undefined && n.kind !== o.step.kind) return false
-  const item = o.step.item?.toLowerCase()
-  return item === undefined || [n.item, ...(n.gives ?? []).map((g) => g.item)].some((x) => x?.toLowerCase() === item)
+/** The items a node is known by: its own, what it hands over, and for a combine what goes in. */
+const itemsOf = (n: TNode): (string | undefined)[] => [n.item, ...(n.gives ?? []).map((g) => g.item), ...(n.kind === 'combine' ? n.kids.map((e) => e.t.item) : [])]
+
+/** Whether node `n` is the step a key names. */
+function isStep(n: TNode, key: QuestStepKey): boolean {
+  if (key.npc === undefined ? key.item === undefined : n.npc === undefined || questTalkNpcKey(n.npc) !== questTalkNpcKey(key.npc)) return false
+  if (key.kind !== undefined && n.kind !== key.kind) return false
+  const item = key.item?.toLowerCase()
+  return item === undefined || itemsOf(n).some((x) => x?.toLowerCase() === item)
+}
+
+/** The first and last step ids of a measured run the page does not time itself. */
+function runSteps(all: readonly TNode[], n: TNode, run: { from: QuestStepKey; to: QuestStepKey } | undefined): string[] {
+  const ends = run === undefined ? [n] : [run.from, run.to].map((k) => all.find((x) => isStep(x, k)))
+  return ends.flatMap((x) => x?.stepId ?? [])
 }
 
 /** Each observation onto its step (`observed`), in step order; a measured time onto that step's timed run. */
@@ -254,9 +265,11 @@ export function questAddObserved(nodes: Iterable<TNode>, detail: Pick<QuestDetai
   if (observed.length === 0) return
   const all = [...nodes]
   for (const o of observed) {
-    const n = all.find((x) => isStep(x, o))
+    const n = all.find((x) => isStep(x, o.step))
     if (n === undefined) continue
     if (o.note !== undefined) n.observed = [...(n.observed ?? []), { note: o.note, source: o.source }]
-    if (o.minutes !== undefined && n.waitRun !== undefined) n.waitRun = { ...n.waitRun, observed: Math.max(n.waitRun.observed ?? 0, o.minutes) }
+    if (o.minutes === undefined) continue
+    const timed = n.waitRun ?? { minutes: 0, steps: runSteps(all, n, o.run) }
+    n.waitRun = { ...timed, observed: Math.max(timed.observed ?? 0, o.minutes) }
   }
 }

@@ -6,6 +6,7 @@
       "step": { "npc": "Srafen the Soaked", "kind": "talk" },
       "note": "On EQL the Test of Patience took the owner 58 min 47 s, Opaque Gem to Ooglyn (20:13:57) to Abe's quiver (21:12:44).",
       "minutes": 59,
+      "run": { "from": { "npc": "Ooglyn", "kind": "hand", "item": "Opaque Gem" }, "to": { "npc": "a greater spirit", "item": "Small Gem" } },
       "source": "owner log 2026-12-08 20:13:57-21:12:44",
       "retireWhen": "/takes? (about )?(an|1|one) hour/i"
     },
@@ -32,6 +33,24 @@
       "note": "Killing the advisor is what spawns Black Dire. If Black Dire is already up in a public instance, skip this step.",
       "source": "Malkil, relayed by the owner 2026-12-21",
       "retireWhen": "/already (up|spawned)|public instance/i"
+    },
+    {
+      "step": { "npc": "Spirit Sentinel", "kind": "hand", "item": "Black Dire Pelt" },
+      "note": "The booklet he gives you for \"I will find how it all began.\" is named Ancient Journal.",
+      "source": "Malkil, relayed by the owner 2026-12-20",
+      "retireWhen": "/ancient journal/i"
+    },
+    {
+      "step": { "kind": "combine", "item": "Student's Log" },
+      "note": "The booklet is the Ancient Journal. The six pages that go in it identify as Report Information 1 of 6 to 6 of 6.",
+      "source": "Malkil, relayed by the owner 2026-12-20",
+      "retireWhen": "/report information/i"
+    },
+    {
+      "step": { "npc": "Lord Ghiosk" },
+      "note": "Kill Lord Ghiosk and loot all three books. The report puts this after handing in the Ancient Journal; the wiki says you can get the books any time.",
+      "source": "Malkil, relayed by the owner 2026-12-20",
+      "retireWhen": "/\\bkill(ing)?\\s+(\\[\\[)?Lord Ghiosk/i"
     },
     {
       "step": { "npc": "Iksar Broodling", "kind": "kill" },

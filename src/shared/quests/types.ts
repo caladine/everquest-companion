@@ -186,15 +186,24 @@ export interface QuestSayLine {
 }
 
 /** Everything the tab shows for one quest page beyond its `QuestEntry`. Every field optional. */
-/** What the owner saw in his own log, on the step it is about (scripts/sources/quest-observations/, questPageWarns.ts `questAddObserved`):
- *  kept through wiki updates until the wiki page says it. */
+/** A step named so that a wiki edit leaves the name alone: its NPC, and its kind and item when the NPC has several steps.
+ *  A combine has no NPC: kind `combine` and one item it takes. */
+export interface QuestStepKey {
+  npc?: string
+  kind?: string
+  item?: string
+}
+
+/** What the owner saw in his own log or a player reported, on the step it is about (scripts/sources/quest-observations/,
+ *  questPageWarns.ts `questAddObserved`): kept through wiki updates until the wiki page says it. */
 export interface QuestObservation {
-  /** the step, stable across wiki edits: its NPC, and its kind and item when the NPC has several steps */
-  step: { npc: string; kind?: string; item?: string }
+  step: QuestStepKey
   /** what to show on the step (`On EQL, answer "no" to "are you an illusion?"`) */
   note?: string
   /** a measured time for the step's timed run, minutes */
   minutes?: number
+  /** the first and last step of what `minutes` measured, for a page that times no run itself */
+  run?: { from: QuestStepKey; to: QuestStepKey }
   /** where it was seen (`owner log 2026-12-08 20:13:57-21:12:44`) */
   source: string
 }
