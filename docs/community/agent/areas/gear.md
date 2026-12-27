@@ -40,7 +40,8 @@ One helper holds each rule; call it, never copy it.
 - **A `Temporary` item or a `Summoned:` item is never recommended**, held or not: it is gone at the next camp.
 - **Class: NONE** is not "no class stated". `GearRow.noClass` tells them apart; an item for no class is never recommended.
 - A weapon ratio counts only in the hands (1H, 2H) and Range (ranged), never in an Any slot. A 1H ratio in Secondary needs
-  a class that dual wields. Berserker does not.
+  a class that dual wields. Berserker is left out because the wiki names no Dual Wield for it; that is silence, so ask the owner
+  before adding or ruling on it.
 
 ## Upgrade maths
 
@@ -112,7 +113,8 @@ One helper holds each rule; call it, never copy it.
 - The unit for Ranged ratio is measured without the arrow (0.303 at level 55). Measured with it (0.530), thrown weapons
   lost 43% of their ratio points and a ranger mix lost its bow to a stat item. With Ranged ratio in A to F no Range pick moved
   on six class mixes when the arrow came in; a change that moves one there is suspect.
-- The bow rule lives in the search's bow variant, in `bisCaps bowRuleHolds` and in `withArrow`. All three must agree. The
+- The bow rule lives in four places that must agree: the search's bow variant, `bisCaps bowRuleHolds`, `bisLoadout withArrow` and the
+  sheet's Ammo read-back in `buildBisSheet`. With no arrow allowed, Ammo is read off its own list. The
   arrow's copy is held back for Ammo while a bow is in Range, so an Any slot cannot take it.
 - Celestial Fists on a Monk: both hands empty beats Whistling Fists at base tier, and the stat total falls because the weapons'
   stats go. That is right. Player parses: Bo Staff +11 against Fists +6 measured 1.28, the model says 1.30
@@ -120,11 +122,8 @@ One helper holds each rule; call it, never copy it.
 - The Plan's ratio rule is Best in slot's (`roleWeights.slotRatio`). A caller with a slot passes the row's skill; without it the
   ratio counts in any slot.
 - `roleWeights.ts` and `tierWeights.ts` import each other. Never call either's exports at the top level of the other module.
-- Berserker is off the dual wield list because the wiki names no Dual Wield for it. That is silence, not a statement: ask the owner.
 - The Gear tab's EFF columns and the Plan use the cap tables, not the logged skills Best in slot uses, so they can differ for one
   character.
-- The bow rule has a fourth place: the sheet's Ammo read-back in `buildBisSheet`. All four must agree. With no arrow allowed, Ammo
-  is read off its own list.
 - Open: a caps pass can move a bow in while Ammo holds an item that is not an arrow.
 
 ## Gear tab

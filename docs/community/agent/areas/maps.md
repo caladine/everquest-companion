@@ -18,6 +18,7 @@ raid-targets in [requirements](../../requirements/). Measured facts: [MEASURED.m
 
 - A speed tier is the game's own Velocity read in the Stats window, never a percentage over the run: Velocity is not linear in the
   buff's percent. A tier nobody has read shows "-" and why (`SPEED_TIERS` in `shared/zoneSize.ts`).
+  The one exception is Mount L3: its store text says about Spirit of Wolf, so it shows that speed with "~".
 - Your measured speed is the fastest pair of `/loc` lines 2 s to 2 min apart. Over 200 units a second is a port, not a run.
 - Route times are straight lines from landing to zone line to zone line, so they are a floor. Nothing is counted in the zone you arrive
   in. A seam no map places gets no time, and keeps the place the zone count gave it.

@@ -105,7 +105,7 @@ A player sells what the app does not ask for, so a count that is too low costs t
 - An order edge has count 0. Needs multiply down parent edges, so an order edge of 1 doubled what was asked.
 - A list of recipes is a list of options, not steps (owner, Bard Lambent Gems). An owner override marks the page
   `"options": true`: each option is its own root, the quest is done when any is, and a shared input is asked at the most
-  any one option needs. Lambent Armor Quests is the other page.
+  any one option needs. Lambent Armor Quests and Collier's Weapon Treatment carry it too.
 - A coin is one requirement for the whole graph, so a price paid twice is still written once.
 - Name an item as the game's log does. A page's "identified" or lore name matches no log line: no count, no Keep line, no
   warning.

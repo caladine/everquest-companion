@@ -68,7 +68,8 @@ Asks: [expansions-era.md](../../requirements/expansions-era.md).
 ## Unknown era
 
 - The Current era filter hides only what is positively out of era (owner, 2026-11-20: "lets show items that we can't
-  figure out the era"). A row nothing dates is shown with an `Unknown Era` chip. One rule for Gear, Exaltations and the
+  figure out the era"). A row nothing dates is shown with an `Unknown Era` chip, unless the player
+  unticks "Unknown era" in that tab's Era menu (ticked by default, owner). One rule for Gear, Exaltations and the
   Wish list. `tests/unknownEraShown.test.mts` prints how many rows are in that state.
 - Recommenders are stricter: Best in slot and the Plan route take only a positive in-era (`eraUnconfirmed`, `eraLegal`).
   Ask the owner before changing that.
