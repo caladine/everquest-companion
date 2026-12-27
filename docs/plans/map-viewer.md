@@ -1,6 +1,7 @@
 # Map viewer — design
 
-Status: DESIGN ONLY. Nothing in `src/` is modified by this document.
+Status: BUILT, and grown well past this design. The rules in force are in `docs/community/agent/areas/maps.md` and the file format in
+`docs/community/agent/MAP_FILES.md`. This file keeps the measurements and the reasons.
 Scope: render classic-EQ-format zone maps (the game's own default set AND Brewall-style
 packs), search points of interest by label, and auto-open the zone the log says you are in.
 
@@ -22,6 +23,7 @@ it exists today. Numbers in this document are **counts I took**, not estimates.
 | 5 | **Zone long→short mapping is a HAND-AUTHORED, committed table.** | Measured: naive normalization resolves **7 of 51** real zone names from the live log. This is the feature's critical path (§5). |
 | 6 | **Layer `_2` is a LEGEND, not map geometry** — off by default and **excluded from the bounds computation**. | Measured: `brewall\airplane_2.txt` spans y ∈ [-250, 4800] while the actual map is y ∈ [-1668, 1737]. Naively unioning it makes every map render as a speck. |
 | 7 | **No AUTOMATIC player-position marker. Confirmed impossible.** | `Your Location` appears **0 times** in the log (re-measured 2026-08-08 across the whole 116.8 MB `eqlog_Primitive_freeport.txt` and every log beside it). The log states the zone and nothing else positional (law 6 — say what the log cannot say). |
+| 8 | **Height filter: manual z-slice, default OFF, last wave.** | The in-game filter is *player-relative*, and per #7 we have no player Z. A manual discrete-floor selector is the honest substitute (§8). |
 
 > **CORRECTED 2026-08-08 (JOS-98).** #7 said "no player-position marker", and the UI said so too.
 > The measurement is unchanged and still decides the AUTOMATIC case — nothing in the log will ever
@@ -33,7 +35,9 @@ it exists today. Numbers in this document are **counts I took**, not estimates.
 > else — §2.1's, unchanged — and the marker reaches the screen through the same `project` as every
 > other mark. Read #7 as: **the app will never claim to know where you are; it will remember where
 > you said you were.**
-| 8 | **Height filter: manual z-slice, default OFF, last wave.** | The in-game filter is *player-relative*, and per #7 we have no player Z. A manual discrete-floor selector is the honest substitute (§8). |
+>
+> **CHANGED SINCE.** The game now writes `Your Location is …` into the log when the player types `/loc`, and the app marks that spot too
+> (`engine/crates/fold/src/modules/character.rs`). It is still a spot you asked for, never live tracking.
 
 ---
 
@@ -739,7 +743,8 @@ So:
 
   Note also that Brewall's own site advises against installing packs into the main `maps` folder
   ("every time EverQuest starts, it overwrites 100 zones with default maps"), which is a second
-  reason for `<userData>` over the game dir: **we must never write into `<eqRoot>`.**
+  reason for `<userData>` over the game dir: **we must never write into `<eqRoot>`.** Since 2026-12 there is one exception, by the
+  owner's choice: Cartographer writes the app's own map set into a folder of its own under `maps`, and touches no other file there.
 
 ---
 
@@ -767,17 +772,13 @@ Bound by the stated UI conventions:
 - **A growing list lives in a FIXED-height scroll box** — the search-hit list gets an explicit
   height and its own `overflow: 'auto'`; the canvas pane gets `flexGrow: 1` + `minHeight: 0`.
   This is the Task-#56 bug and the e2e harness measures it.
-- **Lint budget, no new ratchet entries** (adding one is the integrator's call, never an
-  executor's): `max-lines 400`, `max-lines-per-function 100`, `complexity 12`, `max-depth 3`,
-  `max-params 4`. The nine-file split above is sized for those budgets; `MapCanvas` and
-  `useMapViewport` are the two at risk — keep the pure math in `mapGeometry.ts`.
 - **`data-testid` on every asserted node** (§12).
 
 ### What the viewer honestly can and cannot do
 
 | Can | Cannot |
 |---|---|
-| Auto-open the **current zone's** map from the log | Show **where you are** on its own — no positional line exists in the log (verified: 0 `Your Location`, re-measured over 116.8 MB) |
+| Auto-open the **current zone's** map from the log | Show **where you are** on its own — the log has a position only when you type `/loc` |
 | Mark a `/loc` **you type or paste**, per zone, until you replace or clear it (JOS-98) | **Follow** you — the mark is a fact you stated once, not live tracking |
 | Search POI labels in-zone and corpus-wide | Show live mob positions, spawn timers, or anything not in the file |
 | Toggle layers, pick per-layer packs, step floors | Follow the player's Z (that is what the in-game filter does; we have no Z) |
@@ -793,150 +794,28 @@ are, so type `/loc` and the map will remember it.
 
 ## 11. Wave plan
 
-Disjoint file ownership per wave. Integrator commits per wave and runs the gauntlet between.
-"Keep the tree buildable" is in force: create any file you import before writing the import.
+Built. The build steps were removed on 2026-12-27; git has them. "Wave 3" in code comments is the wave that wired the view into the app: the nav row, the current
+zone from the `character` module, opening the zone's map on a zone change, and the picks kept under `eq.maps.*`.
 
-> ⚠ **CONTENTION WARNING — read before dispatching.** At the time of writing, the working tree
-> has **uncommitted concurrent work** touching `src/renderer/src/App.tsx`,
-> `src/renderer/src/appViews.ts`, `src/renderer/src/components/NavDrawer.tsx`,
-> `src/shared/combat.ts`, and adding `src/renderer/src/features/overview/`,
-> `src/renderer/src/lib/rafThrottle.ts`, `src/renderer/src/lib/ChartTooltip.tsx`. Those are
-> exactly the three shell files this feature must also edit. **Wave 3 must not start until the
-> overview work is committed**, and its agent must re-read all three files immediately before
-> each surgical edit. Waves 1 and 2 touch none of them and can start immediately.
-
-### Wave 1 — two agents, fully parallel, pure, zero contention
-
-**Agent 1A — the parser and the types.**
-- Owns: `src/shared/maps.ts` (new), `src/main/maps/parseMap.ts` (new),
-  `tests/mapParse.test.mts` (new), `tests/fixtures/map-synthetic*.txt` (new).
-- Deliver the pure `parseMapText(text, layer): { lines, points, skipped }` and a
-  `buildMapData(parts): MapData` that unions bounds **excluding layer 2**, computes `zLevels`,
-  and mines `heightHint` + `credits` from layer 2.
-- **Every §2.2 edge case is a required test case**, each with a one-line comment naming the
-  measured incidence.
-- **FIXTURE LICENSING — hand-author a synthetic fixture; do NOT commit a real map file.**
-  Brewall publishes no license and this repo is public (§9.1). A ~25-line synthetic fixture
-  covers every edge case more legibly than a real 1.7 MB file anyway: a comma-in-label point, a
-  space-in-label point, a `P` record inside the base file, a mixed-case `_1`, an out-of-bounds
-  `_2` legend block with a `Height_Filter:_25/25` and a credit line, a zero-byte `_3`, a blank
-  line, and one malformed line to prove `skipped` counts rather than throws.
-- Pure, no Electron, no network ⇒ this suite **never skips** (the `security.test.mts` /
-  `imageCache.test.mts` precedent).
-
-**Agent 1B — the zone table.**
-- Owns: `src/shared/zones.ts` (new), `tests/zones.test.mts` (new).
-- Hand-author `ZONES` covering **at minimum the 51 zones observed in the live log** (listed in
-  §5.1's measurement — the agent gets the full list in its brief), extended toward the 133
-  default-set stems. Seed from `eqlwiki.com/Zone_short_names` but **verify every row against a
-  real filename**; flag any row whose `short` has no file on disk.
-- Implement `zoneKey`, `zoneShortName`, and the `variants` handling for `The City of Guk`.
-- Test: every entry's `short` is lowercase and matches `isSafePackId`'s allowlist; the article
-  and punctuation folding is exercised; **an unknown name returns `null`, never a guess**;
-  aliases resolve; no two entries collide on `zoneKey`.
-- This agent must **not** import from `src/main` (`zoneTier` stays where it is).
-
-### Wave 2 — two agents, parallel
-
-**Agent 2A — main-side resolution + IPC.**
-- Owns: `src/main/maps/packs.ts` (new), `src/main/maps/index.ts` (new),
-  `src/main/ipc/maps.ts` (new), `src/main/ipc/index.ts` (one import + one call),
-  `src/shared/ipc.ts` (one new banner), `src/preload/index.ts` (one new banner),
-  `tests/mapPacks.test.mts` (new).
-- Pack discovery under `effectiveEqRoot()` + `<userData>/mappacks`; case-insensitive stem
-  resolution; the §6.3 per-layer cross-pack merge; the LRU parse cache; the lazy corpus search
-  index; `isSafePackId` validation on `zone` and every `packId` **at the handler**.
-- Keep the impure file layer thin and inject the roots so the test needs no Electron
-  (`imageCache.ts`'s `ImageCacheOptions` precedent). Test against a temp dir of synthetic packs.
-- **Never write to `<eqRoot>`.** Read-only, always.
-
-**Agent 2B — the viewer core, against wave-1 types with a stub source.**
-- Owns: `src/renderer/src/features/maps/mapGeometry.ts`, `useMapViewport.ts`, `MapCanvas.tsx`,
-  `tests/mapGeometry.test.mts` (new).
-- Pure geometry (fit, project, cursor-anchored zoom, cull) unit-tested; the interaction hook;
-  the canvas with dpr sizing and per-palette `Path2D` batching.
-- **The native non-passive wheel listener is a required detail** (§6.2) — call it out.
-- Renders from a `MapData` prop, so it needs nothing from 2A to compile or to be tested.
-
-### Wave 3 — one agent, AFTER the overview work is committed
-
-- Owns: `src/renderer/src/appViews.ts`, `src/renderer/src/components/NavDrawer.tsx`,
-  `src/renderer/src/App.tsx`, and the rest of `features/maps/` (`MapsView.tsx`, `useMapData.ts`,
-  `MapLabels.tsx`, `MapSearch.tsx`, `MapToolbar.tsx`, `mapSearchIndex.ts`,
-  `tests/mapSearchIndex.test.mts`).
-- Add `'maps'` to `View` **and** `KNOWN_VIEWS` (missing the second silently bounces returning
-  users to the default), a `MapIcon` nav row with `data-testid="nav-maps"`, and the
-  `ViewContent` line.
-- Wire the current zone: `useModule<CharacterSnap, CharacterDelta>('character', (s,d) => ({...s,...d}))`.
-  Note this feature and the overview tab are the **first two consumers** of that module — no
-  bespoke `map:getZone` channel.
-- Auto-open on zone change; unknown zone ⇒ the picker empty state, never a guess.
-- Persist pack prefs + last zone to `localStorage` under `eq.maps.*` (machine-local; do **not**
-  add a `UI_PREF_SPECS` entry unless sharing is wanted).
-
-### Wave 4 — optional, one agent
-
-Height/floor filter (§8), label declutter (§6.4), legend panel + `credits` attribution (§9.2).
-Cut order if time-pressed: declutter → legend → floors. Nothing here blocks the product.
-
-**The downloader is NOT in this plan.** Revisit only if a user turns up without the bundled
-`maps\brewall` directory — and re-measure before building it.
+- **Never commit a real map file as a fixture.** Brewall publishes no licence and this repo is public (§9.1). The fixtures
+  `tests/fixtures/map-synthetic*.txt` are written by hand and cover every edge case of §2.2.
+- A new view goes in `View` and in `KNOWN_VIEWS`. Missing the second sends returning users back to the default with no error.
+- An unknown zone name answers `null` and shows the picker, never a guess.
 
 ---
 
 ## 12. Verification
 
-Per wave: `npm run typecheck` (node + web) → `npm run lint` (**green with ZERO new ratchet
-entries**; check the true state with `EQ_LINT_NO_RATCHET=1 npx eslint .`) → `npm test` (full
-golden-window suite) → `npm run test:e2e` when main or renderer changed.
-
-New tests are direct children of `tests/` (the glob `tests/*.test.mts` is non-recursive),
-`node:test` + `node:assert/strict`, flat top-level `test('sentence stating the invariant', …)`,
-each file opening with a header comment explaining why the boundary exists.
-
-No golden-window fixture is needed for any of this — the feature reads no log lines beyond the
-`zone` event, which is already covered. **No regression gate is required**: nothing here touches
-`CombatEngine`, so the damage-total tripwire is not in play.
-
-### Unit coverage that must exist
-
-| File | Must prove |
-|---|---|
-| `mapParse.test.mts` | Every §2.2 edge case; `skipped` counts instead of throwing; bounds exclude layer 2; `heightHint` + `credits` mined; `zLevels` uses `min(z1,z2)` |
-| `zones.test.mts` | All 51 observed zones resolve; unknown ⇒ `null`; alias + article folding; no `zoneKey` collisions; every `short` passes `isSafePackId` |
-| `mapPacks.test.mts` | Case-insensitive stem resolution; stems ending in digits; cross-pack per-layer merge picks the right file and records it in `sources`; traversal rejected; empty file ≠ error |
-| `mapGeometry.test.mts` | Fit produces the exact bounds; cursor-anchored zoom keeps the anchor fixed; clamping; cull correctness |
-| `mapSearchIndex.test.mts` | Underscore→space matching; comma-bearing labels are searchable in full; empty query returns `[]` |
-
-### e2e (`tests/e2e/maps.e2e.mts`, wave 3)
-
-Floors and identities only — frozen numbers rot. Assert: the nav row mounts the view; the canvas
-element has non-zero size and a dpr-scaled backing store; when `CharacterSnap.zone` resolves,
-the header states that zone and `sources` is non-empty; the search-hit list is a **bounded**
-scroll box (`h <= 320 && scrollHeight >= clientHeight` — the Task-#56 law, measured); typing a
-label prefix present in the loaded zone yields ≥1 hit; no renderer console errors.
-
-Guard for the fresh-machine case: on a machine with **no** EQ install the view must show the
-quiet empty state, not an error — `note()` and skip the zone assertions rather than failing.
+`tests/e2e/maps.e2e.mts` asserts floors and identities, never counts: the canvas has a size and a dpr-scaled backing store, the header
+names the zone and `sources` is not empty, the hit list is a bounded scroll box, a label's prefix finds at least one hit. On a PC with
+no EverQuest the view shows its quiet empty state, and the zone checks are skipped.
 
 ---
 
-## 13. Risk register
+## 13. Traps
 
-| Risk | Severity | Mitigation |
-|---|---|---|
-| **Zone mapping is the critical path and has no algorithm** (7/51 naive hits) | **HIGH** — feature is inert without it | Wave 1B, hand-authored + committed + tested, seeded from eqlwiki, verified against real filenames. Unknown ⇒ picker, never a guess. Log gaps to `errors.log`. |
-| `split(',')[7]` truncates 4.5% of all labels | **HIGH** — silently corrupts the search corpus | Required test case in wave 1A; the incidence (1,607/35,720) goes in the brief |
-| Layer `_2` unioned into bounds ⇒ every map renders as a speck | **HIGH** — instantly visible, easily missed in review | Bounds exclude layer 2 by construction; wave-1A test asserts it with the measured `airplane` numbers |
-| Choosing the default pack alone ⇒ permanently empty search | **HIGH** — silently defeats requirement 2 | Per-layer pack sourcing (§6.3); labels default to a Brewall-style pack; `sources` is surfaced |
-| Shell-file collision with the in-flight overview work | **HIGH** — merge pain in `App.tsx`/`appViews.ts`/`NavDrawer.tsx` | Wave 3 gated on that work landing; re-read before each surgical edit |
-| SVG chosen for 26k segments | MED — unusable pan/zoom | Decided: canvas. The measurement is in §6.1 so it is not re-litigated |
-| React `onWheel` is passive ⇒ zoom silently scrolls the page | MED — costs an hour to rediscover | Native `addEventListener('wheel', …, {passive:false})`, called out in the wave-2B brief |
-| Missing `devicePixelRatio` handling | MED — every map is blurry | Explicit in §6.2 and the 2B brief |
-| Committing a real Brewall map as a test fixture | MED — unlicensed content in a PUBLIC repo | Hand-authored synthetic fixture (wave 1A). Non-negotiable |
-| Writing into `<eqRoot>` | MED — corrupts the user's game install | Read-only by law; any future pack install goes to `<userData>/mappacks` |
-| 690 KB IPC payload per zone change | LOW | Columnar typed arrays + main-side LRU; measured worst case, once per zone |
-| 316 labels unreadable at fit zoom | LOW | Greedy declutter + "show all" toggle (wave 4) |
-| Building a downloader for content the user already has | LOW–MED — wasted effort, real legal ambiguity | Deferred (§9.2). Re-measure before reviving |
-| Renderer importing `zoneTier` from `src/main` | LOW | Resolution happens main-side; `maps:get` accepts the raw long name |
-| New files needing ratchet entries | MED — the ratchet ONLY shrinks | Nine-file split sized for the budgets; executors must not add entries |
+- `split(',')[7]` cuts 4.5% of all labels (1,607 of 35,720), because labels hold commas.
+- Layer `_2` in the bounds draws every map as a speck.
+- Reading labels from the default pack alone leaves the search empty for ever: labels come from the pack that has them (§6.3).
+- React's `onWheel` is passive, so a zoom scrolls the page: use a native listener with `{ passive: false }`.
+- Without `devicePixelRatio` every map is blurred.
