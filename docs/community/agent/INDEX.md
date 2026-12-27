@@ -20,7 +20,7 @@ Each row says only when to open the file; the file itself has the detail, and a 
 | File | Read when |
 | --- | --- |
 | [../RULES.md](../RULES.md) | Always, first. The binding rules. |
-| [WORKFLOW.md](WORKFLOW.md) | At the start of every session ("Owner's working preferences"), and before any branch, merge, gate, build or push. |
+| [WORKFLOW.md](WORKFLOW.md) | At the start of every session ("Owner's working preferences"), before any branch, merge, gate, build or push, before writing or running a test (unit, engine or e2e), and for the lint and engine size bars ("Size and shape of code"). |
 | [STYLE_GUIDE.md](STYLE_GUIDE.md) | Before changing anything a player sees. Update it in the same branch as a shared control. |
 | [AGENTS.md](../../../AGENTS.md) | Before code work: architecture, log formats, how the UI behaves, toolchain traps. |
 | [../requirements/](../requirements/) | Before changing a feature: what was asked (rule 19). [Its README](../requirements/README.md) maps each file to its tab. A new request goes in its area's file. |

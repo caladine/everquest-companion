@@ -44,14 +44,9 @@ How work is organised here (branches, worktrees, merges, gates, commits, flakes)
 - **Headless app test** (`npm run test:e2e`): `EQ_E2E=1` (src/main/e2e.ts) is the whole test mode:
   no window shown, no single-instance lock, a temporary userData. Its input is a committed fixture
   staged by `tests/e2e/logFixture.mts`; `appendAt()` plays the live half. How to run it: WORKFLOW.md.
-- **Wait for the condition, never for the clock** (`tests/e2e/settle.mts`: `settle`, `settleCount`,
-  `settleGone`, and `settleStable` for an absence). `requestAnimationFrame` can be throttled to
-  nothing in a window that is never composited. `hoverAt` clips against every clipping ancestor and
-  checks with `elementFromPoint`.
+- **Wait for the condition, never for the clock** (`tests/e2e/settle.mts`; WORKFLOW.md, "E2e tests").
 - **Frozen numbers rot.** An assertion over a full log or a data file is an identity, a floor or an
-  invariant, never `== <today's count>`. A ratio rots too when its denominator is how the owner
-  plays: condition it on the code's own precondition (at the level cap a grey kill prints no
-  experience line, JOS-234).
+  invariant, never `== <today's count>` (WORKFLOW.md, "Unit tests").
 - **Regression gate:** a refactor of the model proves the untouched parts byte-identical. Run the
   baseline before the change and compare after.
 - **The awaiting-sample law:** no file format, log line shape or era claim ships from imagination.
@@ -108,7 +103,7 @@ How work is organised here (branches, worktrees, merges, gates, commits, flakes)
   change to defines, entries or externals needs the owner to restart `npm run dev`: say so in the
   report.
 - **Dev-only tools** (dev restart button, `UNRELEASED`, boot diagnostics) are gated on plain
-  `import.meta.env.DEV`. That was tier 1 of a two-tier rule; tier 2 (`EQ_OWNER_TOOLS`) is gone.
+  `import.meta.env.DEV`.
 - MediaWiki: an anonymous `eilimit` stops at 500, and more than 50 page ids in one revisions request
   returns HTTP 200 with no pages and no warning. The batch of 50 is measured, not tunable.
 - **`setTimeout(n)` in the main process does not last n ms.** Windows timers end at the next 15.6 ms
@@ -128,16 +123,13 @@ it before touching a threshold.
 - Two layers: correctness (typescript-eslint's strict and stylistic type-aware sets, react-hooks) and
   factoring. The factoring numbers were set from the real tree with `npm run lint:measure`; never
   change one without running it again. Line counts skip blank lines and comments.
-- **A file at its ceiling is split, never ratcheted.** How to do that honestly (and never by packing
-  statements onto a line) is the owner's rule in WORKFLOW.md, "Never game the factoring bars".
+- The bars, for TypeScript and the engine, and what to do at one: WORKFLOW.md, "Size and shape of code".
 - **The ratchet only shrinks.** `config/eslint/eslint.ratchet.mjs` is a generated list of today's
   violations: a debt register, not permission. Work deletes the entries it fixed. Adding one is the
   integrator's call, and `npm run lint:ratchet` to make a red build green widens it silently.
   `EQ_LINT_NO_RATCHET=1 npx eslint .` shows the true state.
-- **The engine has bars too** (JOS-523): complexity 12, 400 code lines a file, 100 a function, with
-  today's debt frozen in `engine/factoring-baseline.json`. `npm run check:rust-factoring` names each
-  violation and `tests/rustFactoring.test.mts` holds it; after a fix run it with `-- --write` in the
-  same commit.
+- **The engine has bars too** (JOS-523). `npm run check:rust-factoring` names each violation and
+  `tests/rustFactoring.test.mts` holds them; the register is `engine/factoring-baseline.json`.
 - **Refactor-wave law:** a refactor of the ratchet's files is BEHAVIOR-PRESERVING only, with no fixes
   along the way. `config/eslint/lint-worklist.md` splits the inventory so agents do not overlap.
 

@@ -47,6 +47,12 @@ How to release and the frozen names (appId, exe, package, settings folder, `chan
   the whole PC can run one sandbox at a time). Never open the `.wsb` file by itself. `scripts/docker/` is the lesser way: files only.
 - Not adapted to this fork: `installer-test.ps1` plants its "settings are kept" marker in `%APPDATA%\everquest-companion`, the
   original app's folder. This build uses `everquest-companion-test`, so that check proves nothing until the path is changed.
+- **With no VM or sandbox:** build two stub Electron apps from `build/installer.nsh` with every name swapped (appId, product,
+  exe, package, shortcut, settings folder, the literal `RMDir` path, publish off). Install the old one, run the new one with
+  `--updated /S`, with `--updated /S --force-run` and bare, then uninstall and remove what is left. **Refuse to run if a real
+  name survives in a live line of the patched script:** that `RMDir` deletes real settings, and the stock installer's `taskkill`
+  matches the exe name. Fingerprint the real install, settings and shortcuts before and after. This proves the installer's
+  mechanics, not the real payload or the network update.
 - If electron-builder cannot unpack winCodeSign on a PC, run `scripts/seed-wincodesign.ps1` once.
 
 ## Updates

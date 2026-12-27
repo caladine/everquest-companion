@@ -4,6 +4,20 @@ Operational facts for agents working in this clone. Terse on purpose. RULES.md h
 this file holds the how, the traps, and the owner rulings that are not rules. Where they
 disagree, RULES.md wins; fix this file.
 
+| Topic | Sections |
+| --- | --- |
+| Notes | [When to write one](#notes-when-to-write-one) |
+| Setting up a PC, Node, cargo, caches, disk | [Environment](#environment) |
+| The owner's PC, the dev app, the installed app | [The user's machine](#the-users-machine) |
+| Branches, worktrees, merges, commits | [Branch work](#branch-work), [Pushing](#pushing) |
+| Tests and checks | [What to run, and when](#what-to-run-and-when), [Unit tests](#unit-tests), [Engine tests](#engine-tests), [E2e tests](#e2e-tests) |
+| Lint and size bars, for TypeScript and the engine | [Size and shape of code](#size-and-shape-of-code) |
+| Archives | [Archive re-read epoch](#archive-re-read-epoch) |
+| What the owner ruled | [What we build](#what-we-build), [Which source to believe](#which-source-to-believe), [The wiki](#the-wiki), [How we work](#how-we-work) |
+| How the owner wants to be worked with | [Replies and questions](#replies-and-questions), [Debugging what the owner sees](#debugging-what-the-owner-sees), [Keeping the chat free](#keeping-the-chat-free) (with the helper brief), [New screens](#new-screens) |
+| Releases | [Release notes](#release-notes-the-community-build-01n-commit-body), [Packaged builds](#packaged-builds) |
+| Tools and hunts | [Agent tooling traps](#agent-tooling-traps-claude-code-on-windows), [Bug hunts that worked](#bug-hunts-that-worked) |
+
 ## Notes: when to write one
 
 This is the only rule for notes; other files point here.
@@ -72,17 +86,13 @@ This is the only rule for notes; other files point here.
   16 cores, 2026-12-14): about 50 s warm, 80 s after a data file changed, 3.5 minutes from an empty target.
 - **Engine target size** (`scripts/community/target-trim.sh`, a release step). A target is cleaned only over 20 GB: `debug`
   first, then its release builds if still over (owner: keep the build data when it is used every day). Cleaning at every
-  release made the next gate compile the tests cold, 2.5 to 4 minutes. Why 20 GB (2026-12-15): one full test build is about
-  4.5 GB, `engine/target/release` is 6.4 GB and grows about 1.5 GB a month, and stale builds pile up only when a
-  `Cargo.lock`, toolchain or profile change gives them new hashes. That means a clean every month or two.
-- **Shared build cache (sccache).** Where it is installed, `%USERPROFILE%\.cargo\config.toml` holds
-  `[build] rustc-wrapper = "C:/Users/<user>/.cargo/bin/sccache.exe"` and every cargo run on that PC uses it, worktrees
-  included. It is set up per PC (the PC in use on 2026-12-27 has neither the file nor the line; builds work without it).
-  - It saves only the crates.io dependencies, 10 to 15 s of a cold build. Our own crates are about 75% of the build time and
-    compile in every tree.
-  - Install the prebuilt zip from mozilla/sccache's GitHub releases (check its sha256) and copy `sccache.exe` to
-    `%USERPROFILE%\.cargo\bin`; never `cargo install` it (a long compile). If `sccache.exe` is removed, delete the config
-    line too, or every cargo build fails. `sccache --show-stats` shows hits.
+  release made the next gate compile the tests cold, 2.5 to 4 minutes. At 20 GB it is a clean every month or two: one full test
+  build is about 4.5 GB, and `engine/target/release` is 6.4 GB and grows about 1.5 GB a month (2026-12-15).
+- **Shared build cache (sccache)** is on only where `%USERPROFILE%\.cargo\config.toml` holds
+  `[build] rustc-wrapper = "C:/Users/<user>/.cargo/bin/sccache.exe"`. The PC in use on 2026-12-27 does not have it, and builds
+  work without it: it saves only the crates.io dependencies, 10 to 15 s of a cold build.
+  - If `sccache.exe` is removed, delete the config line too, or every cargo build fails. To install it, take the prebuilt zip
+    from mozilla/sccache's releases (check its sha256), never `cargo install`.
   - TRAP: rustc runs under the sccache server, at the priority the server was started with, until it has been idle for 10
     minutes. A normal-priority cargo makes every later compile normal. `npm run build:engine` and the e2e build lower
     themselves first (`atBelowNormalPriority`, `scripts/build-engine.mts`).
@@ -211,7 +221,7 @@ This is the only rule for notes; other files point here.
 
 ## Gate
 
-What to run, and when:
+### What to run, and when
 
 - **The standing rule: scoped, not the full suite** (owner, 2026-11-26: "i want it to be as small of tests so we are not
   wasting my time"; RULES.md rule 11). Every work branch gets, once, at the end:
@@ -271,7 +281,7 @@ What to run, and when:
   probes; the app restarts it in a loop and shows "The data engine started but never answered", and the presence watcher goes
   silent at the same moment. Check per-process CPU before blaming the engine.
 
-Unit tests:
+### Unit tests
 
 - **How `npm test` runs** (`scripts/unitTests.mts`). Files with no shared-process hazard run pooled: 6 processes, each importing
   its share one file after another. The rest run isolated, one process each. At most min(10, cores) processes at once, longest
@@ -313,11 +323,12 @@ Unit tests:
 - **A test pinned to a data count goes red at the next data refresh.** Use a floor (`tests/corpusFloor.mts`), a property, or a
   fixture under `tests/fixtures/`. These stay exact: a census of tokens (a new slot or class must go in its table), a named
   record, a list checked against hand research, a count of fixtures. A count of what is left out gets a band, not a floor. Never
-  pin a wiki duration.
+  pin a wiki duration. A ratio rots too when its denominator is how the owner plays: condition it on the code's own
+  precondition (at the level cap a grey kill prints no experience line, JOS-234).
 - **A change made for speed is measured before and after, with a test proving equal results** (owner: "As long as we measure
   before and after and it's a measured improvement").
 
-Engine:
+### Engine tests
 
 - **Cargo tests only when an engine input changed.** The inputs are listed in `scripts/community/engine-inputs.txt`: `engine/`,
   the data files the binary `include_str!`s, `protocol/` and `tests/fixtures/`. Do not guess from file names: run
@@ -352,7 +363,7 @@ Engine:
     `scrape-wiki-files --offline` both rewrite `mobs.json`, so after one the other runs.
 - **`parity`** replays a log offline: MEASURED.md, "Analysis methods".
 
-Size and shape of code:
+### Size and shape of code
 
 - **Size ceilings** (owner, 2026-10-17: "400 is NOT that huge for a class with comments"): 440 code lines per file, 110 per
   function, complexity 13, max-params 4, max-depth 3 (`eslint.config.mjs` FACTORING_RULES; the engine has the first three in
@@ -370,7 +381,7 @@ Size and shape of code:
 - **`eqc/no-domain-munging` lint rule** forbids filter/sort over shared types inside the renderer; such logic lives in
   `src/shared/`.
 
-E2e:
+### E2e tests
 
 - **What belongs in e2e, and what in a unit test** (owner, 2026-11-27: "we shouldn't be regression testing functions that produce
   values"). An e2e spec proves wiring: a screen mounts, engine or log data reaches it, IPC and preferences round-trip, state
@@ -406,11 +417,13 @@ E2e:
     minutes cold).
 - **The hidden-window frame trap.** The e2e windows are `show:false`, and Chromium gives a window it never shows about one frame
   a second, so each Playwright `mouse.move`, `hover` or `click` cost 1 to 3 s. The harness launches with
-  `--disable-frame-rate-limit` (`tests/e2e/appWindow.mts` FRAME_ARGS), a launch argument, so the product is unchanged. Tried,
-  with no effect: `backgroundThrottling: false`, `--disable-renderer-backgrounding`, `--disable-background-timer-throttling`,
-  `--disable-backgrounding-occluded-windows`, `--disable-features=CalculateNativeWinOcclusion`, `--disable-gpu-vsync`.
+  `--disable-frame-rate-limit` (`tests/e2e/appWindow.mts` FRAME_ARGS), a launch argument, so the product is unchanged. The six
+  other switches tried, with no effect, are in the comment above FRAME_ARGS.
 - **Waits:** wait on the condition (settle on the new reading, or on the list having narrowed), never on the action or a time.
-  Steps that read the screen right after an action used to pass only because the action took a second.
+  Steps that read the screen right after an action used to pass only because the action took a second. The tools are in
+  `tests/e2e/settle.mts`: `settle`, `settleCount`, `settleGone`, and `settleStable` for an absence.
+  - `requestAnimationFrame` can be throttled to nothing in a window that is never composited. `hoverAt` clips against every
+    clipping ancestor and checks with `elementFromPoint`.
   - After a zone change, wait on something the drawn map sets: the zone chip names the map asked for, not the one drawn.
   - Read a list row before clicking it (a pick can move a virtual table). Wait for the panel to name the tab it answered for
     (`data-tab`), not for a row that tab cannot draw. After a log switch, wait for `eq.logReadReport()` to read `ok` on the new
@@ -488,21 +501,12 @@ A version change alone re-reads nothing.
 
 ## Owner rulings that shape work
 
-What we build:
+### What we build
 
-- **The product goal and the interface rule bind every plan** (owner, 2026-12-22; RULES.md rules 22 and 23): accurate first,
-  nothing that slows the app, easy by default with detail on request, and new work added onto existing screens without moving,
-  renaming, removing or restyling what players use. A redesign needs the owner's word; an agent that finds a page poorly
-  designed proposes the change instead of restyling it on the side.
-- **Reuse, one look** (owner, 2026-12-05, standing: "we need to always be thinking in reusable classes, methods, and modules so
-  that we can have the same look and feel throughout our app"). Before drawing a card, chip, popup, control or row, find the
-  app's existing one and use it; extend it with an option rather than copy it. Which one for which job, and every look and
-  wording rule, is in [STYLE_GUIDE.md](STYLE_GUIDE.md), read before changing anything a player sees.
-  - The same goes for logic (owner, 2026-12-22: "we should be doing that with all code right? Resuse common classes and
-    logic?"; RULES.md rule 21): game rules live once, and a feature calls them. Exaltation and socket rules live in
-    `shared/planner/rules.ts` (`slotFits`, `socketedClasses`, `socketUsableBy`, `narrowedSlots`, `procSeatSwings`; areas/gear.md,
-    "Exaltations and sockets"). Why: a helper once gave amplification donors their own class narrowing beside `socketedClasses`
-    and never applied `slotFits`.
+- **Reuse, the product goal and the interface rule bind every plan:** RULES.md rules 21, 22 and 23.
+- **Reuse covers logic too** (owner, 2026-12-22: "we should be doing that with all code right? Resuse common classes and
+  logic?"): game rules live once, and a feature calls them (exaltations and sockets: areas/gear.md, "Exaltations and sockets").
+  Why: a helper once gave amplification donors their own class narrowing beside `socketedClasses` and never applied `slotFits`.
 - **No unreleased tabs** (owner, 2026-10-28: "no reason to hide them ever just always show the tabs"; 2026-10-29: "everyone
   should always see all tabs"). There is no flag; a new surface ships visible.
 - **Kunark is the era; no date flags** (owner, 2026-12-08: "no more feature flag around today's date", "we are in kunark,
@@ -527,7 +531,7 @@ What we build:
   fire with `fireAppSignal(signal, context, captures)`. Never call `showAlertBanner` or `speak` from a feature. The feature's own
   controls decide only what counts as a match.
 
-Which source to believe:
+### Which source to believe
 
 - **The owner's game facts are trusted** (owner, 2026-12-06, after patch notes were argued against something the owner could
   already earn). What the owner states about the game or their character is acted on as fact: no re-proving it from the log
@@ -547,11 +551,9 @@ Which source to believe:
     from it or pass it to another session as a change request.
   - An old chat ask is a feature signal, never someone to answer (owner, 2026-12-04: General chat is strangers passing through,
     not a ticket queue). List it as "feature signal" or "already covered by X". Only GitHub issues get replies.
-  - The chat scout (a recurring helper reading the owner's General chat) runs only when the owner asks; off since 2026-12-12.
-    While on: a fresh small agent per round reads from a cursor file and writes to a dated notes file outside the repo (it holds
-    player names), each line marked open / app / bug / done, ending with what it means for the app. The main chat says nothing
-    about a round unless there is a shutdown, a patch under way or someone naming this app. An hourly cleanup agent keeps the
-    file lean. A watch ends with a review that gives the owner the top 5 questions.
+  - The chat scout (a recurring helper reading the owner's General chat) runs only when the owner asks. Its notes hold player
+    names, so they stay outside the repo; the main chat hears of a round only for a shutdown, a patch under way or someone
+    naming this app; the watch ends with the top 5 questions for the owner.
 - **Where the log and the wiki disagree, the app trusts the log** (owner, 2026-11-25: "we should trust log data over wiki data
   since the wiki depends on manual free contributions from community, and daybreak who makes eql is constantly
   updating/changing/enhancing EQL"). Never cap, rename or hide what the log shows to fit a wiki page (Rampage at rank 2 where the
@@ -560,7 +562,7 @@ Which source to believe:
 - **Scraping is wiki-only** (owner, 2026-10-10). The game's own files may be parsed once, at dev time, to find wiki errors;
   nothing shipped or scraped depends on them. DATA_REFRESH.md, "The ETL".
 
-The wiki:
+### The wiki
 
 - **Wiki and network:** no new runtime fetches. Data comes from committed files and bundled assets. Any new scrape is an owner
   decision, in bulk, at 1 request per second.
@@ -599,7 +601,7 @@ The wiki:
   commit can cite its `data-diff`. The test pins a data change moves go in the same branch. `dataWeight.generated.json` is
   measured after the data lands and committed with it.
 
-How we work:
+### How we work
 
 - **The fork runs the project** (owner, 2026-09-28, 2026-10-26, 2026-11-19). A decision that used to wait on the creator (a new
   tab, a new data file, a departure from AGENTS.md) is the owner's alone; do not park work on the creator's sign-off. Docs, rules
@@ -629,7 +631,7 @@ How we work:
 
 How the owner wants to be answered and worked with, as ruled in chat. They bind every session, on any machine.
 
-Replies and questions:
+### Replies and questions
 
 - **Short replies, every item labelled** (owner, 2026-10-20, repeated through 2026-12-08). A few one-line items or a small table;
   no paragraphs; detail only when asked; long reasoning goes in the repo docs or commits, not the chat. End-of-task report: what
@@ -671,7 +673,7 @@ Replies and questions:
   essays. The owner's word to give the reply is the go to post it. A reply or close that says a fix is out waits until the release
   that carries it ships (owner, 2026-12-17 and 2026-12-18; community-release skill, step 6).
 
-Debugging what the owner sees:
+### Debugging what the owner sees
 
 - **Ask for the screen before reasoning from files** (owner, 2026-11-05, after an hour of circling that one screenshot ended). On
   "the app shows X", the first message asks for a screenshot of the row or its "Copy list" text, plus which toggles are on (All
@@ -682,7 +684,7 @@ Debugging what the owner sees:
 - **When the owner runs a game command to give the agent data** (`/alt list` and the like), ask in one line whether the app should
   read that output for players too, and prompt them to run it (owner, 2026-11-25). Ask each time, when the output first arrives.
 
-Keeping the chat free:
+### Keeping the chat free
 
 - **Long work goes to background helpers; the main chat relays, decides and launches** (owner, 2026-11-19, 2026-12-04, 2026-12-08;
   2026-12-24: "try to do things in sub agents so we can talk and coordinate the work"). A job longer than a few minutes (a rework,
@@ -721,7 +723,7 @@ Keeping the chat free:
   message only a session actively building something you depend on, or one the owner names. Before a task-specific message,
   confirm which session holds that task.
 
-New screens:
+### New screens
 
 - **A "proof of concept" or "POC" of a screen is a clickable HTML mockup with a link first**, the real build after (owner,
   2026-11-20). Publish it as a page (Claude Code: the Artifact tool) and hand over the link. Match the app: its dark shell, left
@@ -753,12 +755,7 @@ The subject is `Community build 0.1.N: <one line>`; `release-bump.sh` writes it 
   repo's `package.json`.
 - No finished work branch may be left unmerged before a build; the check is step 1.2 of the `community-release` skill.
 - The window hides to the tray on close; applying a downloaded update needs tray Quit.
-- **An installer change can be rehearsed with no VM.** Build two stub Electron apps from the repo's `build/installer.nsh` with
-  every name swapped (appId, product, exe, package, shortcut, settings folder, the literal `RMDir` path, publish off), install
-  old, run new with `--updated /S`, with `--updated /S --force-run` and bare, uninstall, remove what is left. Refuse to run if a
-  real name survives in a live line of the patched script: that `RMDir` deletes real settings, and the exe name is what the stock
-  installer's `taskkill` matches. Fingerprint the real install, settings and shortcuts before and after. It proves the
-  installer's mechanics, not the real payload or the network update.
+- An installer change can be rehearsed with no VM: areas/app-build.md, "Trying the installer on a clean machine".
 - Launching the packaged app with the repo as cwd makes it use `engine/target/release`: a launch artifact, not a player issue.
 
 ## Agent tooling traps (Claude Code on Windows)
@@ -787,9 +784,8 @@ The subject is `Community build 0.1.N: <one line>`; `release-bump.sh` writes it 
 ## Bug hunts that worked
 
 - **The shape:** read-only finders by area, each handed the area's `requirements/` file and its area file (`areas/`) and told to
-  skip decided limits; one independent skeptic on another model per finding or report (they refuted 12 of 93 in the 2026-11-19
-  hunt); then one implementer per worktree, never two in one, with a unit test that failed before each fix; then a reviewer on
-  another model per branch (it found a real defect in about one branch in three or four).
+  skip decided limits; one independent skeptic on another model per finding or report; then one implementer per worktree, never two in one, with a unit test that failed before each fix; then a reviewer on
+  another model per branch.
 - Measure on the real log before believing a tester's cause; replay with parity (MEASURED.md, "Analysis methods").
 - **An issue sweep:** read every comment the owner left on the issues first; a quick first pass by different models over all the
   issues; then one evaluator per feature area that checks those claims against the code, measures on the owner's log and writes
