@@ -146,6 +146,19 @@ export async function backUpSpellSets(req: BackupRequest, deps: BackupDeps): Pro
   return { done: 'made', name: plan.create, kind: plan.kind, removed: await prune(req.dir, old, io) }
 }
 
+/**
+ * Whether the Spell sets tab lists a file: it holds a saved set, or the app holds a copy of it (a
+ * player who deleted every set still reaches Copies and + New). Never throws.
+ */
+export async function listsSetFile(setCount: number, dir: string, file: string, io: BackupIo = nodeBackupIo): Promise<boolean> {
+  if (setCount > 0) return true
+  try {
+    return backupsNewestFirst(file, await namesIn(dir, io)).length > 0
+  } catch {
+    return false
+  }
+}
+
 /** A file's copies, newest first, each with its set count (one read per copy). Never throws. */
 export async function listSpellSetBackups(dir: string, file: string, io: BackupIo = nodeBackupIo): Promise<SpellSetBackupList> {
   const kept = SPELL_SET_BACKUPS_KEPT

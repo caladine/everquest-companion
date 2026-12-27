@@ -14,7 +14,8 @@
 // something the app knows.
 
 import { type JSX } from 'react'
-import { Box, Chip, Stack, Tooltip, Typography } from '@mui/material'
+import { Box, Chip, Stack, Typography } from '@mui/material'
+import { Tooltip } from '../../lib/Tooltip'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked'
 import { factionNameKey } from '@shared/outputs/factions'

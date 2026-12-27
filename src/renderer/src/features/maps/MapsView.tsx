@@ -113,6 +113,11 @@ function zoneLongName(zone: ZoneShort | null, raw: string | undefined): string |
   return zoneLabel(zone)
 }
 
+/** The long name of the map on screen, for its pins and loot: the last zone's stays up while the next one loads. */
+function drawnZoneName(data: MapData | null, zone: ZoneShort | null, raw: string | undefined): string | null {
+  return zoneLongName(data?.zone ?? zone, raw)
+}
+
 /**
  * WHICH ZONE IS OPEN — and whether that is the app's answer or the user's (JOS-97).
  *
@@ -442,7 +447,8 @@ function MapTab({
   // THE SIDEBAR. Open by default, remembered in `eq.maps.pane`, closed from its own header. Its
   // filtered rows are derived ONCE and read by both the list and the surface's pins.
   const zoneName = zoneLongName(zone, raw)
-  const pane = useZonePane({ vp, data, zoneName, prefs, zones })
+  const drawnName = drawnZoneName(data, zone, raw)
+  const pane = useZonePane({ vp, data, zoneName: drawnName, prefs, zones })
   // A link that asked for one mob's pin (appRouting `openMapAt`): ringed and centred once this
   // zone is drawn. Every other arrival parked nothing and this does nothing (useMapFocus.ts).
   useMapFocus({ pane, zone: data?.zone, sized: vp.size.w > 0 })
@@ -508,7 +514,7 @@ function MapTab({
           bands={bands}
           floor={floor}
           pane={pane}
-          zoneName={zoneName}
+          zoneName={drawnName}
           marker={marker}
           locMarker={loc.marker}
           locHeading={loc.heading}

@@ -47,6 +47,7 @@ import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { expectAlignedCards, expectNamesOnOneLine, expectNoSidewaysScroll } from './pageGuards.mjs'
 import { eraChip, setEraRow } from './eraFilterSteps.mjs'
 import { clearPicks, pickIn } from './gearFilterSteps.mjs'
+import { stepBisAnySlot, stepWishGains } from './petsAnySlotSteps.mjs'
 
 const NAV = '[data-testid="nav-pets"]'
 const VIEW = '[data-testid="pets-view"]'
@@ -221,6 +222,7 @@ async function stepClassesMoved(p: Page, log: FixtureLog): Promise<void> {
 async function stepWishAndLinks(p: Page): Promise<void> {
   const wish = await settle(() => countOf(p, '[data-testid="pets-wish-row"]'), (c) => c > 0, { timeoutMs: 30_000 })
   check('the gear index reaches the pet wishlist', wish > 0, `rows ${String(wish)}`)
+  await stepWishGains(p, (name) => shoot(p, name))
   await p.click('[data-testid="pets-out-links"] >> text=Pet buffs')
   check('Pet buffs opens the Buffs tab', await appears(p, '[data-testid="buffs-allow-mode"]', 15_000))
   await p.click(NAV)
@@ -291,7 +293,12 @@ async function stepBestInSlot(p: Page): Promise<void> {
   await p.click('[data-testid="pets-bis-mode-damage"]')
   const damage = await settle(() => cellText(p, '[data-testid="pets-bis-summary"]'), (t) => t.startsWith('Damage'), { timeoutMs: 8_000 })
   check('Damage ranks the cards again', damage.startsWith('Damage'), damage)
+  await stepBisAnySlot(p, (name) => shoot(p, name))
   await shoot(p, 'pets-bis-damage')
+  await p.click('[data-testid="pets-bis-mode-balanced"]')
+  const balanced = await settle(() => cellText(p, '[data-testid="pets-bis-summary"]'), (t) => t.startsWith('Balanced'), { timeoutMs: 8_000 })
+  check('Balanced ranks the cards too', balanced.startsWith('Balanced'), balanced)
+  await shoot(p, 'pets-bis-balanced')
   await p.click('[data-testid="pets-bis-mode-tank"]')
   await p.click('[data-testid="pets-section-gear"]')
 }
@@ -434,7 +441,10 @@ async function stepPetSockets(p: Page, log: FixtureLog): Promise<void> {
   check("the pet's own exaltations are not offered back to it", procCard.includes('Fangol +10') && !procCard.includes('Bag 9'), procCard.slice(0, 200))
   await p.click(`${FANGOL_ROW} [data-testid="pets-socket-note-Focus"]`)
   await p.fill('[data-testid="pets-socket-note-input"]', 'Test Gem')
-  await p.click('[data-testid="pets-socket-note-save"]')
+  await p.press('[data-testid="pets-socket-note-input"]', 'Enter')
+  // The same key press must not press the pencil it hands focus back to.
+  await p.waitForTimeout(600)
+  check('Enter saves the note and the box stays closed', (await countOf(p, '[data-testid="pets-socket-note-box"]')) === 0)
   const focus = await settle(() => cellText(p, `${FANGOL_ROW} [data-testid="pets-exalt-socket-Focus"]`), (t) => t.includes('Test Gem'), { timeoutMs: 8_000 })
   check('a note by hand fills the socket, marked noted by you', focus.includes('Test Gem') && focus.includes('noted by you'), focus)
   await p.reload()
@@ -451,6 +461,28 @@ async function stepPetSockets(p: Page, log: FixtureLog): Promise<void> {
   check('an export with every pet item alone in one bag is read by itself', auto.includes('found in your inventory export by itself') && !auto.includes('left unknown'), auto)
   await p.$eval('[data-testid="pets-exaltations"]', (el) => el.scrollIntoView({ block: 'start' })).catch(() => undefined)
   await shoot(p, 'pets-exaltations-read-by-itself')
+  await stepNoBag(p, log)
+}
+
+/** Fork #51: the command typed again after the items went back, then a check of a bare pet: the page says what it read. */
+async function stepNoBag(p: Page, log: FixtureLog): Promise<void> {
+  if ((await countOf(p, '[data-testid="pets-sockets-steps"]')) === 0) await p.click('[data-testid="pets-sockets-read-open"]')
+  const preview = '[data-testid="pets-sockets-preview"]'
+  const withBag = await settle(() => cellText(p, preview), (t) => t.includes('Bag 9'), { timeoutMs: 15_000 })
+  const at = join(log.installDir, 'Primitive_freeport-Inventory.txt')
+  writeFileSync(at, readFileSync(FIXTURE_DUMP, 'utf8'))
+  const later = new Date(Date.now() + 60_000)
+  utimesSync(at, later, later)
+  log.appendAt(new Date(), 'Outputfile Complete: Primitive_freeport-Inventory.txt')
+  await p.waitForTimeout(2_500)
+  const still = await cellText(p, preview)
+  check('an export typed again after the items went back leaves the bag of the one before it', withBag.includes('holds 3 of your pet') && still === withBag, still)
+  log.appendAt(new Date(), 'Your pet does not have any items equipped currently. ')
+  const bare = await settle(() => cellText(p, preview), (t) => t.includes('lists no items'), { timeoutMs: 15_000 })
+  check('a check of a bare pet is named as the reason, with the step that helps', bare.startsWith('Your last pet check (') && bare.includes('do step 4'), bare)
+  const from = await cellText(p, '[data-testid="pets-sockets-read-from"]')
+  check('and the page says which export and which check it read', from.includes('Primitive_freeport-Inventory.txt, written ') && from.includes('Pet check read: ') && from.includes('0 items'), from)
+  await shoot(p, 'pets-sockets-no-bag')
 }
 
 async function main(): Promise<void> {

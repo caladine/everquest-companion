@@ -134,9 +134,10 @@ test('a buff goes to the dead-ends panel and says what it DOES buy', () => {
   assert.equal(plan.next.length, 0)
   assert.deepEqual(plan.deadEnds.map((d) => d.name), ['Bear'])
   const s = plan.deadEnds[0].sentence
-  assert.match(s, /the numbers it grants never change/)
+  // A buff's stats grow with rank, so its row never says the numbers stand still.
+  assert.doesNotMatch(s, /never change/)
   assert.match(s, /costs less mana/)
-  // No em dashes in user-facing copy (AGENTS.md, UI conventions).
+  // No em dashes in user-facing copy (STYLE_GUIDE.md, Words).
   assert.ok(!/[–—]/.test(s))
 })
 

@@ -36,6 +36,9 @@ export interface PetsFilter {
 
 export const GOLD = '#d9b25f'
 
+/** What `ItemName` draws beside the name, for a fitted column's `extra`: the 16 px icon and its 4 px gap. */
+export const ITEM_NAME_EXTRA = 20
+
 export function ItemName({ label }: { label: string }): JSX.Element {
   const open = useContext(PetsNavContext).openLoot ?? null
   return (
@@ -92,11 +95,15 @@ export function PetCheck(): JSX.Element {
 
 /** What each score counts. */
 export const SCORE_TIP: Record<PetMode, string> = {
-  damage: 'Damage per pet round over a bare pet: weapon ratio, haste, STR, ATK, DEX',
-  tank: 'Tank points: AC, HP, STA, AGI and resists'
+  damage: 'Damage per pet round over a bare pet: weapon ratio, haste, STR, ATK, DEX. Best in slot also counts weapon procs',
+  balanced: 'Tank points plus damage: between Tank and Damage',
+  tank: 'Tank points: AC, HP, STA, AGI and resists, and how hard the main hand hits, to keep the mob on your pet'
 }
 
-/** Damage or Tank: one choice for the whole Pet Den (Best gear, the wishlist, the Best in slot sheet). */
+/** Each mode in a word. */
+export const MODE_WORD: Record<PetMode, string> = { damage: 'Damage', balanced: 'Balanced', tank: 'Tank' }
+
+/** Damage, Balanced or Tank: one choice for the whole Pet Den (Best gear, the wishlist, the Best in slot sheet). */
 export function PetModeToggle({ mode, onMode, testId }: { mode: PetMode; onMode: (m: PetMode) => void; testId: string }): JSX.Element {
   return (
     <ViewToggle
@@ -104,6 +111,7 @@ export function PetModeToggle({ mode, onMode, testId }: { mode: PetMode; onMode:
       value={mode}
       options={[
         { value: 'damage', label: 'Damage', testId: `${testId}-damage` },
+        { value: 'balanced', label: 'Balanced', testId: `${testId}-balanced` },
         { value: 'tank', label: 'Tank', testId: `${testId}-tank` }
       ]}
       onChange={onMode}

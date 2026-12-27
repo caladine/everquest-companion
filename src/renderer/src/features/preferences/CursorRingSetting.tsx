@@ -25,7 +25,8 @@
 // it says which key is in force, read-only, with a way to the Hotkeys section.
 
 import { type JSX, useCallback, useEffect, useState } from 'react'
-import { Button, FormControlLabel, MenuItem, Select, Slider, Stack, Switch, Tooltip, Typography } from '@mui/material'
+import { Button, FormControlLabel, MenuItem, Select, Slider, Stack, Switch, Typography } from '@mui/material'
+import { Tooltip } from '../../lib/Tooltip'
 import AdjustIcon from '@mui/icons-material/Adjust'
 import type { PrefSection } from './PreferencesView'
 import { recordPref, usePrefsSeed } from './prefsHydration'

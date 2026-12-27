@@ -32,7 +32,10 @@ export function DragFrame({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 8,
+        // On a narrow strip the controls go to a second line: "Done" never runs off the edge.
+        flexWrap: 'wrap',
+        columnGap: 8,
+        rowGap: 2,
         marginBottom: 8,
         padding: '6px 10px',
         borderRadius: 8,

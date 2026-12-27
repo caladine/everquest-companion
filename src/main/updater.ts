@@ -308,6 +308,12 @@ function rearmApplyOnQuit(): void {
   void autoUpdater.downloadUpdate().catch(() => undefined)
 }
 
+/** A downloaded build is installed when this process quits (the library's quit handler, which reads the
+ *  switch again at quit). An app started again beside that installer would only be closed by it. */
+export function installsOnQuit(): boolean {
+  return libraryLoaded && quitArmed && autoUpdater.autoInstallOnAppQuit
+}
+
 /** Launch: read the remembered build back, and drop it once this build is that version or newer. */
 /**
  * After a SUCCESSFUL update only: drop the second installer copy in the updater's `pending` folder

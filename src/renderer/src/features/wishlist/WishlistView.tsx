@@ -231,7 +231,11 @@ export default function WishlistView({ onOpenLoot, onOpenMob, onOpenMapZone }: W
     void met
     return foldWishes({ list, index, progressOf: progress.of, era, text, marksOf })
   }, [list, index, progress, era, text, met, marksOf])
-  const wished = useMemo(() => new Set(entries.map((e) => e.itemKey)), [entries])
+  // A cleared wish is drawn nowhere, so Add a wish offers it again (`addWish` takes the clear back).
+  const wished = useMemo(() => {
+    const cleared = new Set(list.clearedDone)
+    return new Set(entries.map((e) => e.itemKey).filter((k) => !cleared.has(k)))
+  }, [entries, list.clearedDone])
   const nothing = view.groups.length === 0 && view.done.length === 0
 
   return (
@@ -257,10 +261,10 @@ export default function WishlistView({ onOpenLoot, onOpenMob, onOpenMapZone }: W
         />
         <ClearFilters view="wishlist" />
         <Box sx={{ flexGrow: 1, minWidth: 8 }} />
-        {/* The WHOLE list's length, dismissals and fulfilled rows included — the one number on the
-            tab that a Clear must not change, because a dismissal is not a deletion. */}
+        {/* What the tab still shows, found wishes included. A cleared one is gone from it (owner, 2026-12-26: "Why would
+            we want the wishlist to show things that are cleared?"), though the list remembers it. */}
         <Typography variant="caption" data-testid="wishlist-count" sx={{ color: 'text.secondary', flexShrink: 0 }}>
-          {entries.length} {entries.length === 1 ? 'wish' : 'wishes'}
+          {wished.size} {wished.size === 1 ? 'wish' : 'wishes'}
         </Typography>
       </Stack>
 

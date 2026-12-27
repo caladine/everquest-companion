@@ -34,7 +34,7 @@ function heldLine(n: Pick<QuestGraphNode, 'evidence' | 'have'>): QuestNodeLogLin
 }
 
 type LogNode = Pick<QuestGraphNode, 'kind' | 'item' | 'why' | 'evidence' | 'have' | 'state'> &
-  Partial<Pick<QuestGraphNode, 'npc' | 'say' | 'yields' | 'starts' | 'hails' | 'end'>> & { faction?: string; standing?: string; text?: string }
+  Partial<Pick<QuestGraphNode, 'fetch' | 'npc' | 'say' | 'yields' | 'starts' | 'hails' | 'end'>> & { faction?: string; standing?: string; text?: string }
 
 /** What an NPC said, cut to a line's length for the panel. */
 const REPLY_CAP = 90
@@ -91,7 +91,7 @@ const BY_WHY: Record<QuestNodeWhy, (n: LogNode) => QuestNodeLogLine> = {
     n.evidence?.source === 'held'
       ? { tone: 'ok', text: `Covered: you hold ${n.evidence.item ?? 'the item'}, which this step goes into` }
       : { tone: 'ok', text: 'Done: the step it feeds is done' },
-  kids: () => ({ tone: 'ok', text: 'Ready: everything it needs is done or held' }),
+  kids: (n) => ({ tone: 'ok', text: n.fetch === undefined ? 'Ready: everything it needs is done or held' : 'Everything it needs is done or held, but not all of it is on you' }),
   kill: (n) => ({
     tone: 'ok',
     text: `Killed by ${n.evidence?.source === 'pet' ? 'your pet' : 'you'} (seen in your log)`,

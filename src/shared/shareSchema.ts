@@ -21,6 +21,7 @@ import type {
   OverlayKind,
   SpeechMode
 } from './types'
+import { engineCannotRun } from './enginePattern'
 import { ALERT_AUDIO_ACTIONS, MAX_SPEECH_CHARS, SPEECH_MODES } from './speechText'
 import { normalizeEarlyWarnSec } from './earlyWarning'
 import { MAX_BANNER_CHARS, normalizeBannerColor } from './alertBanner'
@@ -294,7 +295,8 @@ function sanitizeRawTrigger(r: Record<string, unknown>): AlertTrigger | null {
   } catch {
     return null
   }
-  return { type: 'raw', regex }
+  // One the engine cannot run would come in looking fine and never fire.
+  return engineCannotRun(regex) ? null : { type: 'raw', regex }
 }
 
 function sanitizePrimitive(v: unknown): AlertTrigger | null {

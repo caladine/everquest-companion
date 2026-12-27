@@ -256,6 +256,12 @@ export async function stepWindowScalesWithText(
  * this land on the SAME listener (overlayBounds.ts `installOverlayBounds`), which reads the
  * window's own bounds rather than anything the event carries. Emitting it explicitly makes the step
  * independent of whether a given Electron build reports a programmatic resize as one.
+ * On Linux it is 'resize': Electron never sends 'resized' there, and the app saves once the window
+ * has been still (issue #49, 2026-12-24).
+ *
+ * A TALLER CARD COMES UP BEFORE THE MOUSE IS LET GO, so the app re-fits the window's height in the
+ * middle of the drag. That took the dragged width for the app's own and it was never saved, on
+ * Linux in every run (the card re-wrapped at the new width inside the wait for a still window).
  */
 export async function stepResizeRecordsLayoutBox(app: ElectronApplication, card: Page): Promise<void> {
   const SCALE = 1.5
@@ -264,17 +270,23 @@ export async function stepResizeRecordsLayoutBox(app: ElectronApplication, card:
   if (!check('the con card window is up at 150% to be dragged', at150 !== null)) return
   const dragged = Math.round((at150 as Bounds).width) + 120
 
-  await app.evaluate(
-    ({ BrowserWindow }, width) => {
-      for (const w of BrowserWindow.getAllWindows()) {
-        if (!w.webContents.getURL().includes('kind=conCard')) continue
-        const b = w.getBounds()
-        w.setBounds({ ...b, width })
-        w.emit('resized')
-      }
-    },
-    dragged
+  const from = await app.evaluate(({ BrowserWindow }, width) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('kind=conCard'))
+    const b = w?.getBounds()
+    if (b) w?.setBounds({ ...b, width })
+    return b?.height ?? 0
+  }, dragged)
+  await showCard(app, payload('drag-five', 5))
+  const refit = await settle(() => overlayBounds(app, KIND), (b) => b !== null && b.height > from, { timeoutMs: 15_000 })
+  check(
+    'a taller card drawn during the drag gets its height, at the width being dragged',
+    refit !== null && refit.height > from && Math.abs(refit.width - dragged) <= SLACK,
+    `${String(from)}px tall -> ${JSON.stringify(refit)} (dragged to ${String(dragged)}px wide)`
   )
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('kind=conCard'))
+    w?.emit(process.platform === 'linux' ? 'resize' : 'resized')
+  })
 
   const want = Math.round(dragged / SCALE)
   const stored = await settle(
@@ -308,7 +320,7 @@ export async function stepResizeRecordsLayoutBox(app: ElectronApplication, card:
       for (const w of BrowserWindow.getAllWindows()) {
         if (!w.webContents.getURL().includes('kind=conCard')) continue
         w.setBounds({ ...w.getBounds(), width })
-        w.emit('resized')
+        w.emit(process.platform === 'linux' ? 'resize' : 'resized')
       }
     },
     Math.round((at150 as Bounds).width / SCALE)

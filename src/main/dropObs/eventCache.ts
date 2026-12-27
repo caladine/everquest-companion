@@ -30,6 +30,7 @@
 import { isPrefix } from '../../shared/lootFrame'
 import {
   FUTURE_SLACK_MS,
+  happenedAt,
   killEventsInto,
   lootEventsInto,
   newestFirst,
@@ -90,10 +91,10 @@ function reusable(held: Held | null, rows: readonly LootRowIn[], ctx: EventConte
 
 const fresh = <R>(): Side<R> => ({ rows: [], events: [], seen: new Map() })
 
-function newestStamp(rows: readonly { ts: number }[], from: number, max: number): number {
+function newestStamp(rows: readonly { ts: number; readTs?: number }[], from: number, max: number): number {
   let out = max
   for (let i = from; i < rows.length; i++) {
-    const ts = rows[i].ts
+    const ts = happenedAt(rows[i])
     if (Number.isFinite(ts) && ts > out) out = ts
   }
   return out

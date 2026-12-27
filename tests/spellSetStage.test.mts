@@ -95,6 +95,18 @@ test('a new read of the file: same bytes keep the stage; new bytes with nothing 
   assert.equal(stageRebase(st, { ...saved, file: 'Other_x_LO1.ini' }).base.file, 'Other_x_LO1.ini', 'another file starts its own stage')
 })
 
+test('the file changed outside its spell sets (a macro send): the edits stay and the new read is the base', () => {
+  const st = stageEdit(stageOf(FILE), (s) => setGem(s, 'slot:1', 0, 7))
+  const other = { ...FILE, stamp: 's2' }
+  const next = stageRebase(st, other)
+  assert.equal(next.base, other, 'the send carries the new stamp')
+  assert.equal(next.newer, undefined)
+  assert.equal(next.sets, st.sets)
+  assert.equal(next.past, st.past)
+  const held = stageRebase(st, fileOf('s3', [{ slot: 1, name: 'Buffs', gems: [10] }]))
+  assert.equal(stageRebase(held, other).newer, undefined, 'the sets back to the old ones clears the warning')
+})
+
 test('each set is new, edited or as in the file', () => {
   let st = stageOf(FILE)
   st = stageEdit(st, (s) => addSet(s, 'Fresh'))

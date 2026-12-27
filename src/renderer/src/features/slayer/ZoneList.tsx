@@ -15,11 +15,10 @@ import {
   Link,
   Stack,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
-  Tooltip,
   Typography
 } from '@mui/material'
+import { formatDate } from '../../lib/formatDate'
+import { Tooltip } from '../../lib/Tooltip'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import MapIcon from '@mui/icons-material/Map'
@@ -28,6 +27,7 @@ import { estimateNote, type PlanMob, type PlanZone, type ZoneOrder } from '@shar
 import type { ZoneListBundle } from './useSlayerController'
 import { HiddenByFiltersNote } from '../../components/HiddenByFiltersNote'
 import { FilterChip } from '../../components/FilterChip'
+import { ViewToggle, type ViewChoiceOption } from '../../components/ViewToggle'
 
 const CHIP_SX = { height: 18, fontSize: 10, '& .MuiChip-label': { px: 0.75 } }
 
@@ -76,7 +76,7 @@ function Killed({ name, kills }: { name: string; kills: KillMap }): JSX.Element 
       </Typography>
     )
   }
-  const last = new Date(k.lastTs).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const last = formatDate(k.lastTs, { month: 'short', day: 'numeric' })
   return (
     <Tooltip title={`Last killed ${last}`}>
       <Typography variant="caption" sx={{ color: 'success.main' }} data-testid="slayer-mob-kills">
@@ -204,6 +204,12 @@ function ZoneRow({ zone, bundle }: { zone: PlanZone; bundle: ZoneListBundle }): 
   )
 }
 
+const ORDER_OPTIONS: readonly ViewChoiceOption<ZoneOrder>[] = [
+  { value: 'matches', label: 'Matches', tip: 'Most of your picked achievements first', testId: 'slayer-sort-matches' },
+  { value: 'spawns', label: 'Spawns', tip: 'Most spawn points first', testId: 'slayer-sort-spawns' },
+  { value: 'level', label: 'Level', tip: 'Lowest average level of the mobs that count first', testId: 'slayer-sort-level' }
+]
+
 function PlanControls(props: ZoneListBundle): JSX.Element {
   return (
     <Stack direction="row" spacing={1.5} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', pb: 0.5 }}>
@@ -232,30 +238,7 @@ function PlanControls(props: ZoneListBundle): JSX.Element {
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
           Sort
         </Typography>
-        <ToggleButtonGroup
-          size="small"
-          exclusive
-          value={props.order}
-          onChange={(_e, next: ZoneOrder | null) => {
-            if (next !== null) props.onOrder(next)
-          }}
-        >
-          <Tooltip title="Most of your picked achievements first">
-            <ToggleButton value="matches" data-testid="slayer-sort-matches" sx={{ py: 0.25 }}>
-              Matches
-            </ToggleButton>
-          </Tooltip>
-          <Tooltip title="Most spawn points first">
-            <ToggleButton value="spawns" data-testid="slayer-sort-spawns" sx={{ py: 0.25 }}>
-              Spawns
-            </ToggleButton>
-          </Tooltip>
-          <Tooltip title="Lowest average level of the mobs that count first">
-            <ToggleButton value="level" data-testid="slayer-sort-level" sx={{ py: 0.25 }}>
-              Level
-            </ToggleButton>
-          </Tooltip>
-        </ToggleButtonGroup>
+        <ViewToggle label="Sort" value={props.order} options={ORDER_OPTIONS} onChange={props.onOrder} />
       </Stack>
     </Stack>
   )

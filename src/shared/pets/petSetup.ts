@@ -5,7 +5,7 @@
 
 import type { ClassAbbr, ComboSnap } from '../classCombo'
 import type { PetGearRead, PetSpellCast } from '../characterTypes'
-import { MAX_PETS, PET_CLEAVE_PER_SWING, PET_FAMILIES, newestPetCasts, ownTierNeeds, petBackstab, petBaseHit, petCleave, petDualWield, petFamily, petLevelOf, petRankOf, petTierAt, type PetFamily, type PetFamilyId, type PetTier } from './petFacts'
+import { MAX_PETS, PET_CLEAVE_PER_SWING, PET_FAMILIES, newestPetCasts, ownTierNeeds, petBackstab, petBaseHit, petCleave, petDualWield, petFamily, petLevelOf, petProcPerSwing, petRankOf, petTierAt, type PetFamily, type PetFamilyId, type PetTier } from './petFacts'
 import { effectiveSpellLevel } from '../spellRankLevel'
 import type { PetScoreContext } from './petScore'
 import type { PetWearRule } from './petPlan'
@@ -120,7 +120,8 @@ export function petSetup(ids: readonly PetFamilyId[], mine: readonly ClassAbbr[]
   const ctx: PetScoreContext = {
     baseHit: hits.reduce((a, h) => a + h.hit, 0) / known,
     dw: hits.reduce((a, h) => a + petDualWield(h.p.family, h.p.tier, h.p.level, { rank: h.p.rank, measured: measuredDw }), 0) / known,
-    cleave: pets.length ? pets.reduce((a, p) => a + petCleave(p.level, p.family), 0) / n : PET_CLEAVE_PER_SWING
+    cleave: pets.length ? pets.reduce((a, p) => a + petCleave(p.level, p.family), 0) / n : PET_CLEAVE_PER_SWING,
+    proc: pets.reduce((a, p) => a + petProcPerSwing(p.family), 0) / n || petProcPerSwing()
   }
   // Backstab: only the picked pets with Rogue in their classes (the water pet, the epic pet); its rate
   // shared over every picked pet like cleave, its fist the backstabbers' own (a weapon's Backstab counts
@@ -148,15 +149,22 @@ export function petCheckStale(gear: PetGearRead | null, now: number): boolean {
   return gear !== null && now - gear.ts > PET_CHECK_STALE_MS
 }
 
+/** How far ahead of the PC a check's stamp may be and still be believed. */
+const CLOCK_SLACK_MS = 60_000
+
 /**
  * The newer of the stored check and the log's: the log can lose an old check to an archive. The same
  * check in both answers the stored one, which keeps its identity while the character module's every
  * zone or /loc hands over a fresh copy of the same check (the Pets tab would climb its plan again).
+ *
+ * A stored check from the FUTURE never hides the log's (fork #51). A log line carries the game's clock and no zone; under
+ * Wine that clock can be in another zone than the PC's for a while, and a check kept hours ahead would beat every new
+ * one until the clock passed it.
  */
-export function newerPetGear(stored: PetGearRead | null, live: PetGearRead | null | undefined): PetGearRead | null {
+export function newerPetGear(stored: PetGearRead | null, live: PetGearRead | null | undefined, now: number): PetGearRead | null {
   if (live == null) return stored
   if (stored === null || live.ts > stored.ts) return live
-  return stored
+  return stored.ts > now + CLOCK_SLACK_MS && live.ts < stored.ts ? live : stored
 }
 
 /** Where one character's check is kept (renderer localStorage): `eq.pets.gear.<server>.<name>`, the name the primary's (characterAliases `aliasKeys`). */

@@ -85,6 +85,7 @@ import { DEFINE_OPS, setAppKnowledgePusher, setLogDirPusher, type DefineOp } fro
 // file reads the app's own resolver and states it to the engine — the store stays persistence truth
 // and the engine never reads a settings file (boundary verdict 3).
 import { attachGroupOf, eqLogsDir } from '../log/config'
+import { recheckOutputFiles } from '../outputs/registry'
 import { connectToEngine } from './socketChannel'
 // THE DELTA ARM (JOS-493). It owns the serve flag's second half and the fan-out; this file supplies
 // the only thing it cannot get for itself — the engine's own `moduleChanged` frames, and the two
@@ -433,11 +434,13 @@ function foldingBegan(mine: number): void {
  * asks for: the app states what it knows, rather than reasoning about what the engine might be
  * remembering.
  */
-async function pushAllDefines(mine: number): Promise<void> {
+async function pushAllDefines(mine: number, attachFollows: boolean): Promise<void> {
   for (const op of DEFINE_OPS) {
     // The attach-time set: no late-loading data in it (`readDefine`'s `atAttach`), so two launches
-    // with nothing changed key the engine's fold checkpoint the same.
-    await pushDefine(mine, op, true)
+    // with nothing changed key the engine's fold checkpoint the same. With no attach to follow (a
+    // reconnect, a rebuild of the same log) no fold begins and nothing sends that data again, and the
+    // engine replaces its whole set with what it is told: it goes now.
+    await pushDefine(mine, op, attachFollows)
     if (gen !== mine) return
   }
 }
@@ -501,7 +504,7 @@ async function attachAndProbe(mine: number): Promise<void> {
     wanted: attachTarget,
     attach: (params) => l.client.request('session.attach', params),
     health: () => l.client.request('session.health', {}),
-    defines: () => pushAllDefines(mine),
+    defines: () => pushAllDefines(mine, l.attachedTo !== target),
     getAttached: () => l.attachedTo,
     setAttached: (logPath) => {
       l.attachedTo = logPath
@@ -907,7 +910,11 @@ export function installEngineClient(): void {
       const r = await engineRequest('module.snapshot', { module })
       return { module: r.module, seq: r.seq, state: r.state }
     },
-    note: debug
+    note: debug,
+    // "Outputfile Complete" in the log: read the export even when no folder watch told of it (fork #51).
+    moved: (module) => {
+      if (module === 'outputFiles') recheckOutputFiles()
+    }
   })
   // THE WIKI-MISS ANSWERER'S CAPABILITIES (JOS-499 item 1), by the same one-slot rule. The two
   // lookups are handed over rather than imported by the leaf because both of them load `electron`

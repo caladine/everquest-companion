@@ -64,6 +64,7 @@ import {
   aaRateTitle,
   AA_RESPEC_CAPTION,
   ACTIVE_TIME_TITLE,
+  BASIS_TITLE,
   OFFLINE_CAPTION,
   OFFLINE_TITLE,
   aaRateText,
@@ -324,12 +325,12 @@ function ZoneTable({ stats, basis }: { stats: RangeStats; basis: RateBasis }): J
             <TableCell align="right" sx={HEAD_SX}>
               {head('levelsTotal', 'Levels')}
             </TableCell>
-            {/* Both rates divide by the ROW's own active time, so both headers say what that is
+            {/* Both rates divide by the ROW's own hour in force, so both headers say what that hour is
                 (JOS-249) — a native title on the label, no popper. */}
-            <TableCell align="right" sx={HEAD_SX} title={ACTIVE_TIME_TITLE}>
+            <TableCell align="right" sx={HEAD_SX} title={BASIS_TITLE[basis]}>
               {head('levels', 'Levels/hr')}
             </TableCell>
-            <TableCell align="right" sx={HEAD_SX} title={ACTIVE_TIME_TITLE}>
+            <TableCell align="right" sx={HEAD_SX} title={BASIS_TITLE[basis]}>
               {head('killsPerHour', 'Kills/hr')}
             </TableCell>
             <TableCell align="right" sx={HEAD_SX} title="Coin received here, in platinum.">
@@ -341,7 +342,7 @@ function ZoneTable({ stats, basis }: { stats: RangeStats; basis: RateBasis }): J
             <TableCell
               align="right"
               sx={HEAD_SX}
-              title="Your best stretch here (kills with no gap over 5 minutes, at least 10 kills and 10 minutes), its best 15 minutes of coin as pp/hr: what the camp pays when you farm the right thing."
+              title="The best 15 minutes of coin in your best stretch here, per hour."
             >
               {head('coinPeak', 'Best pp/hr')}
             </TableCell>

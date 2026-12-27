@@ -23,6 +23,7 @@
 // condenser's return prints nothing, so it is never added.
 
 import { editDistance } from './itemVocab'
+import { median } from './median'
 import { VOID_MOTES_PER_WEEK } from './planner/voidMotes'
 
 export type CurrencyGroup = 'rune' | 'mote' | 'fragment' | 'other' | 'token'
@@ -304,7 +305,8 @@ const letters = (s: string): string => s.toLowerCase().replace(/[^a-z]/g, '').re
  * distance, and the best match must beat the next by one.
  */
 export function matchCurrencyName(read: string): CurrencyItem | undefined {
-  const words = read.replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(Boolean)
+  // A capital I read as the digit (`1zah`, at Windows' 125%) is the same slip as `lzah`.
+  const words = read.replace(/1(?=[a-z])/g, 'l').replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(Boolean)
   while (words.length > 1 && words[0].length <= 2) words.shift()
   const s = letters(words.join(''))
   if (s.length < 6) return undefined
@@ -321,6 +323,40 @@ export interface CurrencyShotRow {
   count: number
   /** true when the game's font read the quantity exactly; false when OCR's number stands */
   exact: boolean
+  /** not on the picture: the list skips it, so the player has none (`skippedCurrencies`) */
+  skipped?: true
+}
+
+/** A row's name and the height of its middle in the picture. */
+export interface CurrencyRowPlace {
+  name: string
+  y: number
+}
+
+/** Rows further apart than this many usual steps have an unread row between them. */
+const NEXT_ROW_STEPS = 1.5
+
+/**
+ * The currencies the window's list skips, so the player has 0 of them (owner, 2026-12-26: "it would never record that 0
+ * ... if they are alphabetic order in game, maybe we can use that"). The game hides a currency you have none of and lists
+ * the rest by name, so one whose name falls between two rows that touch is not there, wherever the list is scrolled. Above
+ * the first row and below the last nothing is said: that may be the scroll. Nor is it when a list is sorted by another
+ * column, or across a gap where a row was not read.
+ */
+export function skippedCurrencies(rows: readonly CurrencyRowPlace[]): CurrencyItem[] {
+  const seen = [...rows].sort((a, b) => a.y - b.y).map((r) => ({ y: r.y, shown: matchCurrencyName(r.name)?.shown.toLowerCase() }))
+  if (seen.length < 3) return []
+  const names = seen.flatMap((r) => r.shown ?? [])
+  if (names.some((n, i) => i > 0 && n <= names[i - 1])) return []
+  const steps = seen.slice(1).map((r, i) => r.y - seen[i].y)
+  const most = median(steps) * NEXT_ROW_STEPS
+  return CURRENCY_WINDOW.filter((c) => {
+    const name = c.shown.toLowerCase()
+    return seen.some((r, i) => {
+      const above = i === 0 ? undefined : seen[i - 1].shown
+      return above !== undefined && r.shown !== undefined && steps[i - 1] <= most && above < name && name < r.shown
+    })
+  })
 }
 
 /** A screen read of the currency window: the rows read, none when the picture is not that window. */

@@ -4,10 +4,11 @@
 // which are older than two months.
 
 import { useMemo, type JSX } from 'react'
-import { CircularProgress, Stack, TextField, Typography } from '@mui/material'
-import { MAX_GAP_DAYS, type CharacterGaps } from '@shared/gapsAllCharacters'
+import { CircularProgress, Stack, Typography } from '@mui/material'
+import { gapDaysTyped, MAX_GAP_DAYS, type CharacterGaps } from '@shared/gapsAllCharacters'
 import { charactersLineEnd, savedWords } from '@shared/gapsOthersLine'
 import { Tooltip } from '../../lib/Tooltip'
+import DraftNumberField from '../../components/DraftNumberField'
 import { HiddenByFiltersNote } from '../../components/HiddenByFiltersNote'
 import type { GapRow } from '@shared/gaps'
 import type { PlayerNames } from '@shared/gapPlayers'
@@ -48,15 +49,14 @@ export function AllCharactersBox({
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       <FilterChip label="All characters" on={on} onChange={onChange} title={WARNING} testId="gaps-all-characters" />
       <Tooltip title="Only rows seen in this many days; a release can change older sightings.">
-        <TextField
+        {/* Handed on at Enter or blur: the "6" of a half-typed "60" would cut the list to six days. */}
+        <DraftNumberField
           size="small"
-          type="number"
           label="Days back"
           value={days}
-          onChange={(e) => {
-            const n = Number(e.target.value)
-            if (Number.isFinite(n) && n >= 1) onDays(n)
-          }}
+          parse={gapDaysTyped}
+          onCommit={onDays}
+          delayMs={null}
           sx={{ width: 96 }}
           slotProps={{ htmlInput: { min: 1, max: MAX_GAP_DAYS, 'data-testid': 'gaps-days' } }}
         />

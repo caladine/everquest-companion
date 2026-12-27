@@ -3,7 +3,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dedupe, linkTargets, parseQuestPage, splitSections, titleKey, transclusionTargets } from '../scripts/sources/questPage'
+import { dedupe, linkTargets, parseQuestPage, splitSections, stripMarkup, titleKey, transclusionTargets } from '../scripts/sources/questPage'
 
 const ITEMS = new Set(['harvester', 'rusty scythe', 'shadowbound gloves'])
 const isItem = (t: string): boolean => ITEMS.has(t.toLowerCase())
@@ -24,6 +24,26 @@ test('a heading followed by a template on the same line still starts a section',
   const q = parseQuestPage('Harvester Quest', wt, isItem)
   assert.deepEqual(q.rewards, ['Harvester'])
   assert.deepEqual(q.requiredItems, ['Rusty Scythe'])
+})
+
+test('a top-level heading (`= Reward =`) is a section: its item is a reward, not a turn-in', () => {
+  const wt = `= Reward =
+<ul><li>{{:Harvester}}</li></ul>
+
+= Walkthrough =
+Hand in the [[Rusty Scythe]] for the [[Harvester]]. Say a = b.
+`
+  assert.deepEqual(splitSections(wt).sections.map((s) => s.heading), ['Reward', 'Walkthrough'])
+  const q = parseQuestPage('Harvester Quest', wt, isItem)
+  assert.deepEqual(q.rewards, ['Harvester'])
+  assert.deepEqual(q.requiredItems, ['Rusty Scythe'])
+})
+
+test("the header's Reward class is the quest's class when it states no Classes row", () => {
+  const table = (rows: string): string => `{| class="questTopTable"\n${rows}\n|}\n`
+  const only = "! Quest giver\n| Marthor\n|-\n! Reward class\n| [[Monk]]"
+  assert.deepEqual(parseQuestPage('Fists', table(only), isItem).classes, ['Monk'])
+  assert.deepEqual(parseQuestPage('Fists', table(`${only}\n|-\n! ''' Classes: '''\n| [[Bard]]`), isItem).classes, ['Bard'], 'Classes says who can do it')
 })
 
 test('Additional and Possible Rewards headings are reward sections; a mixed Rewards and Walkthrough is not', () => {
@@ -96,4 +116,22 @@ test('a Recommended Level is not read as the Minimum Level', () => {
   const q = parseQuestPage('Totemic Armor Quests', top, isItem)
   assert.equal(q.giver, 'Vrynn')
   assert.equal(q.minLevel, undefined)
+})
+
+test('a spell scroll in the Reward section is a reward, named by the link to its spell (55 quests)', () => {
+  const page = (reward: string): string[] => parseQuestPage('Q', `= Reward =\n\n<ul>${reward}</ul>\n\n== Walkthrough ==\n\nHe gives [[Gate|Spell: Gate]].`, (t) => t === 'Fine Steel Short Sword').rewards
+  // Bone Chips Felwithe, Basilisk Tongues, Necromancer Spells (Cabilis), Winds of Karana
+  assert.deepEqual(page('<li> [[Fine Steel Short Sword]]</li>\n<li>  [[Strike|Spell: Strike]]\n</li>'), ['Fine Steel Short Sword', 'Spell: Strike'])
+  assert.deepEqual(page('<li> [[Elementaling: Water|Spell: Elementaling Water]]</li><li>[[Sacrifice (spell)|Spell: Sacrifice]]</li>'), ['Spell: Elementaling: Water', 'Spell: Sacrifice'])
+  assert.deepEqual(page("<li> [[Selo's Accelerando|Song: Selo's Accelerando]]</li>"), ["Song: Selo's Accelerando"])
+  // Lizard Dolls, Behead the Freeport Militia
+  assert.deepEqual(page('<li>  Spell: [[Leering Corpse]]</li>'), ['Spell: Leering Corpse'])
+  assert.deepEqual(page('<li>Spell: Abundant Food</li><li>Spell: Atone</li>'), ['Spell: Abundant Food', 'Spell: Atone'])
+  // a scroll's own item box is counted once
+  assert.deepEqual(page('<li>  {{:Spell: Life Leech}}\n</li>'), ['Spell: Life Leech'])
+})
+
+test('a {{Loc}} in a sentence keeps its place, so a warning never reads "at ."', () => {
+  assert.equal(stripMarkup('A rare spawn in [[Kaesora]], at {{Loc|Kaesora|116, -415}}. Keep clearing.'), 'A rare spawn in Kaesora, at (116, -415). Keep clearing.')
+  assert.equal(stripMarkup('She waits {{Loc|Kaesora|5, 6|by the door}}, asleep.'), 'She waits by the door, asleep.')
 })

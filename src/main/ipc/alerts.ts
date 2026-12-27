@@ -56,9 +56,9 @@ function sanitizeEarlyWarn(def: AlertDef): AlertDef {
 
 export function registerAlertsIpc(): void {
   ipcMain.handle(IPC.listAlerts, () => getAlerts())
-  ipcMain.handle(IPC.saveAlert, (_e, def: AlertDef) => {
+  ipcMain.handle(IPC.saveAlert, (_e, def: AlertDef, at?: number) => {
     // The cooldown too: the engine holds whole milliseconds (shared/alertCooldown.ts).
-    const list = saveAlert(sanitizeCooldownMs(sanitizeEarlyWarn(sanitizeCooldownScope(def))))
+    const list = saveAlert(sanitizeCooldownMs(sanitizeEarlyWarn(sanitizeCooldownScope(def))), at)
     pushAppKnowledge('alerts.define') // …and the engine's, when there is one
     return list
   })
@@ -87,8 +87,7 @@ export function registerAlertsIpc(): void {
   })
   // ---- event feed (Task #59): renderer-detected events ----
   // Only the renderer's posky/turn-in machinery can see a Sky quest complete, so it reports
-  // completions here. Main owns the ring + ids; flushNow pushes the row straight out to the
-  // 'events' overlay instead of waiting on the next log event / 1s tick.
+  // completions here.
   // THE SAME NAMED GAP, for the same reason: only the renderer's posky machinery can see a Sky
   // quest complete, and the engine has no `eventFeed.report` command to take it. The row is lost
   // until one exists.

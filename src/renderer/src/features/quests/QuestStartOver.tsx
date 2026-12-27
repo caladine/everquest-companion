@@ -34,7 +34,7 @@ export function QuestStartOver({ name, disabled = false, compact = false, onConf
         <DialogTitle>{label}?</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Hand-ins your log saw before now stop counting for this quest, and your ticks on its steps are cleared. Items you hold still count.
+            Hand-ins your log saw before now stop counting for this quest, and your ticks on its steps are cleared. Items you already hold no longer tick their steps; one you get after this does.
           </DialogContentText>
         </DialogContent>
         <DialogActions>

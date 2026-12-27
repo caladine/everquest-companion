@@ -301,13 +301,17 @@ export const IPC = {
   // main -> renderer(main app): a /who listing came by. Payload: WhoResult (shared/whoFriends.ts).
   onWhoResult: 'who:result',
   // main -> renderer(main app): a kind's open-state changed. Payload: {kind, open}. Keeps the
-  // TitleBar overlay menu in sync (also fires when an overlay closes itself).
+  // TitleBar overlay menu in sync (also fires when an overlay closes itself). The alert banner's
+  // lock changes come this way too, with `locked` (windows.ts `pushBannerLock`).
   onOverlayState: 'overlay:state',
   // renderer(overlay) -> main: set click-through (locked) vs interactive. Args: kind, locked.
   overlaySetLocked: 'overlay:setLocked',
   // renderer(overlay) -> main: fine-grained mouse-event pass-through toggle used by the
   // hover sensor while locked. Args: kind, ignore (true = pass through, false = capture).
   overlaySetIgnoreMouse: 'overlay:setIgnoreMouse',
+  // renderer(overlay) -> main: this overlay's list is (not) longer than its window, so the pinned
+  // scroll grip has something to scroll (main/overlayHotZone.ts, fork issue #55). Args: kind, boolean.
+  overlaySetScrolls: 'overlay:setScrolls',
   // renderer(overlay) -> main: close the overlay from its own close button. Arg: kind.
   overlayClose: 'overlay:close',
   // renderer(overlay) -> main: "what I drew is this tall - make the window fit it" (JOS-386).
@@ -319,6 +323,10 @@ export const IPC = {
   // window shrinks instead" true even for a card dragged to the bottom of the screen. Main clamps
   // the request to the work area and does NOT persist the result as a chosen size.
   overlayFitHeight: 'overlay:fitHeight',
+  // renderer(overlay) -> main: a drag on the edges, or the header, that the page answers itself on Linux (issue #49). Args: kind, OverlayResizeStep.
+  overlayResize: 'overlay:resize',
+  // renderer(overlay) -> main: a text box was clicked in an unlocked overlay that moves itself. Arg: kind.
+  overlayTakeKeyboard: 'overlay:take-keyboard',
   // renderer(overlay) -> main: read a kind's persisted config. Arg: kind. Returns OverlayConfig.
   overlayGetConfig: 'overlay:getConfig',
   // renderer(overlay) -> main: persist a kind's config (partial merge). Args: kind, patch.
@@ -534,8 +542,8 @@ export const IPC = {
 
   // ---- event feed / 'events' overlay (Task #59) ----
   // renderer(main app) -> main: report a renderer-DETECTED feed event (today: a Sky quest
-  // completed live — only the renderer's posky/turn-in machinery can see that). Main owns the
-  // ring + ids; the entry then reaches the overlay over the ordinary module transport.
+  // completed live — only the renderer's posky/turn-in machinery can see that). Main
+  // drops it until the engine's feed can take one (main/ipc/alerts.ts).
   // Payload: FeedReport. Fire-and-forget.
   feedReport: 'feed:report',
 
@@ -586,6 +594,10 @@ export const IPC = {
   // 2026-12-22). Only the app window holds the plans, so it answers; main checks it (`readConCardNeeds`) and
   // re-sends the card on screen with the line.
   conCardNeeds: 'con:card-needs',
+  // renderer(main app) -> main: what became of the newest con (shared/conCardLast.ts), for the con card's
+  // setting; and main -> renderer: a con was just decided, ask again.
+  conCardLast: 'con:card-last',
+  onConCardLast: 'con:card-last-changed',
 
   // ---- cross-window deep link (Task #64) ----
   // renderer(overlay) -> main: "focus the app on this" (AppFocus). Main shows/restores/focuses

@@ -78,7 +78,7 @@ export const OVERLAY_MENU_ROWS: readonly OverlayMenuRow[] = [
   ['statLine', 'One line of the stats you pick'],
   // The mote calculator (Malkil, relayed by the owner, 2026-12-16).
   ['motes', 'What the next upgrade step takes in motes or fragments'],
-  ['events', 'Alerts, notable loot, quest completions'],
+  ['events', 'Notable loot, considers, quest items, spell offers'],
   // The Wiki Gaps overlay (owner, 2026-10-20).
   ['gaps', 'The top 10 of the Wiki Gaps tab you have showing'],
   // The Spell set overlay (owner, 2026-11-29, fork #13): beta, in its label.

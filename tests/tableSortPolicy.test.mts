@@ -1,5 +1,5 @@
 // tableSortPolicy — EVERY TABLE SORTS (owner, 2026-12-03, standing: "all tabular grids need columns to be
-// sortable always"; docs/community/agent/WORKFLOW.md, "Owner rulings that shape work").
+// sortable always"; docs/community/agent/STYLE_GUIDE.md, "Tables and long lists").
 //
 // A derived sweep, not a list of tables: every renderer file that draws an MUI `<Table>` must draw a
 // sortable header in the same file (`SortHeadCell`, `SortLabel` or MUI's `TableSortLabel`), or draw its
@@ -34,6 +34,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'features/maps/MapZoneLevelTable.tsx': 'Where to level: the order IS the ranking (fit at your level x ZEM, owner 2026-12-09), drawn like the wiki page; re-sorting by a column would hide the answer',
   'features/loot/motes/MoteStepTable.tsx': 'the mote calculator\'s steps: each row starts where the one above ends, its leftover points included (owner, 2026-12-16)',
   'features/bazaar/AuctionDetail.tsx': 'one item\'s five prices, yours, trade chat\'s and the merchant\'s, each now, over the week and predicted: a grid, not a list',
+  'features/loot/motes/MoteHoldings.tsx': 'the boxes for the ten mote grades, low to high, the order the game and the steps go in',
   'features/loot/motes/MoteConvert.tsx': 'the ten mote grades low to high, each made from the one above it, and a two-row before and after'
 }
 

@@ -99,10 +99,12 @@ impl RespawnModule {
             row.seen_via = h.seen_via;
         }
         // Newest first on the wire, and a COPY, so a reader holding a snapshot never sees the fold
-        // mutate it.
-        if !h.gaps.is_empty() {
-            let mut out = h.gaps.clone();
-            out.reverse();
+        // mutate it. A gap that ended before a "Start over" is forgotten with its kill.
+        let out: Vec<i64> = (h.gaps.iter().rev())
+            .filter(|(_, end)| *end >= since)
+            .map(|(gap, _)| *gap)
+            .collect();
+        if !out.is_empty() {
             row.gaps_ms = Some(out);
         }
         row

@@ -7,7 +7,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { createObsClient, type FetchLike } from '../src/main/dropObs/client'
-import { drainOnce, newStatusCache, type DrainDeps } from '../src/main/dropObs/drain'
+import { drainOnce, newStatusCache, switchedName, type DrainDeps } from '../src/main/dropObs/drain'
 import { creditName, nextBatch, obsEvents, type ObsEvent } from '../src/main/dropObs/events'
 import { asState, defaultState, type ObsState } from '../src/main/dropObs/state'
 import { resetWikiUsage } from '../src/main/wikiUsage'
@@ -179,3 +179,52 @@ test('THE NAME AS THE SCHEMA TAKES IT: 1 to 120 characters, no controls, paths o
   const batch = nextBatch(events(1), '0.1', { events: 100, bytes: 262144, eventBytes: 4096 }, 'https://example.com')
   assert.ok(batch !== null && !('characterName' in batch.events[0]))
 })
+
+test('ON, A RETRY (review 2026-12-26): the batch in flight goes again as it was, though no events are read for it', async () => {
+  const { deps, state } = setup(events(3), { name: null })
+  state.creditName = true
+  // As service.ts wires it: with a batch in flight no events are read, so there is no character.
+  deps.creditName = () => switchedName(state, state.inFlight === null ? 'Primitive' : '')
+  onSubmit = (n) => (n === 1 ? 'network' : undefined)
+  assert.equal(await drainOnce(deps), 'retry')
+  later(state)
+  assert.equal(await drainOnce(deps), 'sent')
+  assert.deepEqual(submitted[1], submitted[0], 'the same names under the same batch ID')
+  assert.deepEqual(names(submitted[1]), ['Primitive', 'Primitive', 'Primitive'])
+})
+
+test('switchedName: off sends none; a batch built without a name stays without one', () => {
+  const [plain] = events(1)
+  const inFlight = { schemaVersion: 1 as const, batchId: 'b', clientVersion: 'v', events: [plain] }
+  assert.equal(switchedName({ creditName: false, inFlight: { ...inFlight, events: [{ ...plain, characterName: 'Primitive' }] } }, 'Primitive'), null)
+  assert.equal(switchedName({ creditName: true, inFlight }, 'Primitive'), null)
+  assert.equal(switchedName({ creditName: true, inFlight: null }, 'Primitive'), 'Primitive')
+  assert.equal(switchedName({ creditName: true, inFlight: null }, ''), null)
+})
+
+for (const during of ['action=login', 'operation=status', 'operation=submit'] as const) {
+  test(`TURNED OFF while the step waits on ${during} (review 2026-12-26): nothing more is sent and no session stays`, async () => {
+    const { deps, state } = setup(events(3), { name: null })
+    // Sign out's effects, as service.ts applies them, in the second before the request leaves (a submit) or while it is out.
+    const signOut = (): void => {
+      state.enabled = false
+      deps.client.forget()
+    }
+    deps.client = createObsClient({
+      fetch: (url, init) => {
+        if (during !== 'operation=submit' && `${url} ${init.body ?? ''}`.includes(during)) signOut()
+        return fakeFetch(url, init)
+      },
+      now,
+      sleep: (ms) => {
+        if (during === 'operation=submit' && deps.cache.status !== null) signOut()
+        return Promise.resolve(void (t += ms))
+      }
+    })
+    assert.equal(await drainOnce(deps), 'off')
+    assert.equal(submitted.length, 0)
+    assert.equal(deps.client.account(), null)
+    assert.equal(state.stopped, null, 'no stop message is left behind')
+    assert.equal(state.lastError, null)
+  })
+}

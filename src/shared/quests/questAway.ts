@@ -14,7 +14,8 @@
 // what is on you ("2 of 3 in hand · 1 in bank").
 
 import type { WhereEntry, WhereIndex } from '../outputs/heldWhere'
-import { questHeldNeed } from './questHeld'
+import { questEnoughFor, questHeldNeed, questKidAsks } from './questHeld'
+import { questNodeFinished } from './questLegend'
 import type { QuestGraphNode } from './questGraphTypes'
 
 /** A place a held copy can be that is not on you. */
@@ -100,7 +101,7 @@ export const questFetchWords = (place: QuestAwayPlace): string => PLACE_FETCH[pl
 
 /** "in bank: take it out of the bank" with the export's time when known ("as of your inventory export, Dec 8 20:12"). */
 export function questAwayWords(a: QuestAway, time?: (ms: number) => string): string {
-  const asOf = a.at === undefined || time === undefined || a.place === 'collection' ? '' : ` (as of your inventory export, ${time(a.at)}: bags change between exports)`
+  const asOf = a.at === undefined || time === undefined || a.place === 'collection' ? '' : ` (as of your inventory export, ${time(a.at)})`
   const at = a.of === undefined ? PLACE_IN[a.place] : questAwayTag(a)
   return `${at}: ${awayAct(a)}${asOf}`
 }
@@ -135,13 +136,31 @@ export function markAway(nodes: readonly QuestGraphNode[], countKey: (name: stri
   }
 }
 
+/** Where a kid's copies for `n` are when they are not on you: its own `away`, or this step's share of an item others
+ *  want more of (`storedKids`). */
+export const questKidAway = (n: Pick<QuestGraphNode, 'storedKids'>, kid: Pick<QuestGraphNode, 'key' | 'away'>): QuestAway | undefined => kid.away ?? n.storedKids?.[kid.key]
+
+/** Kid `i` of `n` is not held in full, but enough of it is for this step (`questEnoughFor`), and that is not on you. */
+function storedShare(n: QuestGraphNode, i: number, kid: QuestGraphNode, held: { countKey: (name: string) => string; where: WhereIndex | undefined }): QuestAway | undefined {
+  const asks = questKidAsks(n, i)
+  if (kid.item === undefined || kid.state === 'held' || questNodeFinished(kid.state) || !questEnoughFor(kid, asks)) return undefined
+  return questAwayOf(held.countKey(kid.item), kid.have, asks, held.where)
+}
+
 /** A ready step any of whose kids is held but not on you is not Ready: `fetch` names where to get it first. */
-export function markFetch(nodes: readonly QuestGraphNode[], byKey: ReadonlyMap<string, QuestGraphNode>): void {
+export function markFetch(nodes: readonly QuestGraphNode[], byKey: ReadonlyMap<string, QuestGraphNode>, held: { countKey: (name: string) => string; where: WhereIndex | undefined }): void {
   for (const n of nodes) {
     delete n.fetch
-    if (n.state !== 'ready') continue
-    const kid = n.kids.map((k) => byKey.get(k)).find((k) => k?.away !== undefined)
-    if (kid?.away !== undefined) n.fetch = kid.away.place
+    delete n.storedKids
+    if (questNodeFinished(n.state)) continue
+    const kids = n.kids.flatMap((k, i) => {
+      const kid = byKey.get(k)
+      return kid === undefined ? [] : [{ kid, share: storedShare(n, i, kid, held) }]
+    })
+    const shares = kids.flatMap(({ kid, share }) => (share === undefined ? [] : [[kid.key, share] as const]))
+    if (shares.length > 0) n.storedKids = Object.fromEntries(shares)
+    const away = kids.map(({ kid }) => questKidAway(n, kid)).find((a) => a !== undefined)
+    if (n.state === 'ready' && away !== undefined) n.fetch = away.place
   }
 }
 

@@ -12,6 +12,11 @@ export function toggleFavorite(name: string): void {
   store.toggle(name)
 }
 
+/** After a settings import wrote `eq.favorites`: take what it wrote, or the next star writes over it. */
+export function reloadFavorites(): void {
+  store.reload()
+}
+
 export interface UseFavorites {
   favorites: Set<string>
   isFavorite: (name: string) => boolean

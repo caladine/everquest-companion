@@ -17,6 +17,7 @@ import { PetNudgeCard } from './petNudgeCard'
 import { BgFooter } from './BgFooter'
 import { useOverlayChrome } from './useOverlayChrome'
 import { useOverlayCombat } from './useOverlayCombat'
+import { useLogSwitched } from './useLogSwitched'
 import { useMeterScope } from '../features/combat/useCombatPrefs'
 import { EMPTY_ROSTER, chipLabel } from '@shared/roster'
 import { overlayTitle } from '@shared/logReadWords'
@@ -159,6 +160,7 @@ function useNewSessionAction(isFight: boolean, after: () => void): OverlayHeader
     // the same concept and the vocabulary is unified by ruling.
     label: 'New session',
     glyph: '⚑',
+    words: true,
     onClick: () => {
       void press().then(after, () => undefined)
     }
@@ -180,6 +182,7 @@ export default function OverlayMeter(): JSX.Element {
   // The ZONE half is untouched and deliberately LOCAL — the ruling's explicit carve-out.
   const { fightId, selectFight } = useGlobalFight(window.eqOverlay)
   const [zoneSelection, setZoneSelection] = useState<string>('zone')
+  useLogSwitched(() => setZoneSelection('zone'))
   const selection = isFight ? fightId : zoneSelection
 
   const snap = useOverlayCombat(selection === LIVE ? undefined : selection)
@@ -302,7 +305,7 @@ export default function OverlayMeter(): JSX.Element {
         locked={locked}
         capture={capture}
         scope={{ label: chipLabel(meterScope, roster) }}
-        notice={<PetNudgeCard nudge={liveNudge(snap)} />}
+        notice={<PetNudgeCard nudge={liveNudge(snap)} textScale={textScale} />}
       >
         <MeterBars
           seg={seg}

@@ -137,7 +137,7 @@ function Workbench({ file, files, staged, names }: WorkbenchProps): JSX.Element 
 export default function SavedSpellSets(): JSX.Element {
   const { reply, files, file } = useWorkbenchFile()
   const staged = useStagedFile(file)
-  if (reply === null) return <Typography variant="body2">Reading the game folder...</Typography>
+  if (reply === null) return <Typography variant="body2">Reading the game folder…</Typography>
   if (file === undefined || staged === null) {
     return (
       <Alert severity="info" data-testid="spell-sets-none">

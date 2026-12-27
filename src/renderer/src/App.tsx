@@ -453,11 +453,11 @@ function applyDeepLink(focus: AppFocus | null, open: DeepLinkOpeners): void {
 }
 
 /**
- * THE TWO PREFERENCES FACTS THAT CHANGE WHERE THE PREFERENCES PANE CANNOT SEE THEM.
+ * THE PREFERENCES FACTS THAT CHANGE WHERE THE PREFERENCES PANE CANNOT SEE THEM.
  *
  * The pane's cards seed from a warm snapshot (JOS-340, features/preferences/prefsSnapshot.ts) and
  * that cache is otherwise only ever written by a card's OWN reply — so anything moved from another
- * surface would be invisible in the pane until the next launch. Two things are:
+ * surface would be invisible in the pane until the next launch. The first two were:
  *
  *   * WHAT THE X DOES (JOS-139). The tray icon's menu carries the same checkbox, and it is used
  *     precisely while this window is hidden.
@@ -479,8 +479,10 @@ function keepPrefsSnapshotCurrent(): () => void {
     recordPref('cursorRing', p)
   })
   const offOverlays = window.eq.onOverlayState((s) => {
-    const cur = peekPrefsSnapshot()?.overlayOpen
-    if (cur) recordPref('overlayOpen', { ...cur, [s.kind]: s.open })
+    const cur = peekPrefsSnapshot()
+    if (cur) recordPref('overlayOpen', { ...cur.overlayOpen, [s.kind]: s.open })
+    // Moved from the Alerts tab or by the banner's own Done, with Preferences nowhere in sight.
+    if (cur && s.kind === 'alertBanner' && s.locked !== undefined) recordPref('alertBanner', { ...cur.alertBanner, open: s.open, locked: s.locked })
   })
   // Per-overlay sizes and alphas change from the windows and the Overlay menu's reset too.
   const offScales = window.eq.onOverlayTextScales((m) => {
@@ -489,12 +491,27 @@ function keepPrefsSnapshotCurrent(): () => void {
   const offAlphas = window.eq.onOverlayBgAlphas((m) => {
     recordPref('overlayBgAlphas', m)
   })
+  // …the shared size and alpha, which a press on any overlay moves, and which the next press on the
+  // Overlays card counts from: a stale one made every overlay jump.
+  const offSize = window.eq.onOverlayTextSize((p) => {
+    recordPref('overlayTextSize', p)
+  })
+  const offAlpha = window.eq.onOverlayBgAlpha((p) => {
+    recordPref('overlayBgAlpha', p)
+  })
+  // An update that finished downloading with Preferences closed.
+  const offUpdate = window.eq.onUpdateStatus((s) => {
+    recordPref('updateStatus', s)
+  })
   return () => {
     offTray()
     offRing()
     offOverlays()
     offScales()
     offAlphas()
+    offSize()
+    offAlpha()
+    offUpdate()
   }
 }
 

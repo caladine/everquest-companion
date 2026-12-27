@@ -9,7 +9,7 @@ import { logInfo } from './errorLog'
 import { DEFAULT_OVERLAY_CONFIG, setOverlayConfig } from './store'
 import { raiseTopmost } from './topmost'
 import { setWindowSeen } from './windowSeen'
-import { getOverlayWindow, isOverlayOpen, opaqueStripResting, overlaysParked, raiseCursorRing } from './windows'
+import { getOverlayWindow, isOverlayOpen, opaqueStripResting, overlaysParked, pushBannerLock, raiseCursorRing, setOverlaysUserHidden } from './windows'
 
 function closeAndWait(kind: OverlayKind): Promise<void> {
   const w = getOverlayWindow(kind)
@@ -27,8 +27,12 @@ function closeAndWait(kind: OverlayKind): Promise<void> {
  * screenshot tool the game can come back above them, and toggling each one was the only cure).
  * One unconditional raise per window, on demand only: the automatic un-park makes no z-order
  * change on purpose (topmost.ts, windows.ts parkOverlays). Resolves to the kinds raised.
+ *
+ * Overlays hidden by the hide-all key come back too: "back" means seen (owner, 2026-12-10). A window
+ * raised at opacity 0 looked like a button that does nothing.
  */
 export function raiseOverlays(): OverlayKind[] {
+  setOverlaysUserHidden(false)
   const raised = resetKinds(undefined).filter((k) => isOverlayOpen(k))
   for (const kind of raised) {
     const w = getOverlayWindow(kind)
@@ -52,6 +56,7 @@ export async function resetOverlays(kinds?: unknown): Promise<OverlayKind[]> {
   const open = reset.filter((k) => isOverlayOpen(k))
   await Promise.all(open.map(closeAndWait))
   for (const kind of reset) setOverlayConfig(kind, overlayResetPatch(DEFAULT_OVERLAY_CONFIG[kind]))
+  if (reset.includes('alertBanner')) pushBannerLock()
   logInfo('[everquest-companion]', `overlays reset: ${reset.join(', ')}; reopening ${open.join(', ') || 'none'}`)
   return open
 }

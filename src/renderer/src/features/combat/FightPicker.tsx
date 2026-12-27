@@ -65,7 +65,7 @@ import {
 } from './FightPickerParts'
 import { rowTiming } from './fightPickerRows'
 import { useFightPicker, type PickerState } from './useFightPicker'
-import type { CombatScope, ScopeOptions } from './dashboardData'
+import type { CombatScope, ScopeOption, ScopeOptions } from './dashboardData'
 
 /**
  * The app's popup modifiers (lib/popupBounds.ts: flip above when it does not fit below, kept inside
@@ -82,6 +82,8 @@ export interface FightPickerProps {
   /** the current selection value (a segment id, or the `__live__` sentinel). */
   selection: string
   onSelect: (value: string) => void
+  /** the fight the snapshot is showing, for a selection the list no longer carries. */
+  shown: ScopeOption | null
   /** bump the finalized-fight page size (the "Load more fights…" row). */
   onLoadMore: () => void
   /** the snapshot's fight list is at the cap, so history is probably being truncated. */

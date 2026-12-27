@@ -41,3 +41,25 @@ export function stepIndex(active: number, total: number, dir: 1 | -1): number {
   if (total <= 0) return 0
   return (((active + dir) % total) + total) % total
 }
+
+/**
+ * When the bar searches: once, a short pause after typing (`run(false)`: the first match, scrolled to), and again after
+ * the page changes (`run(true)`: the match kept, nothing scrolled). Two timers: a change never cancels the typed
+ * search, and a page that keeps changing never pushes its rescan further off.
+ */
+export function findTimers(run: (keepActive: boolean) => void): { pageChanged: () => void; stop: () => void } {
+  const typed = setTimeout(() => run(false), 120)
+  let rescan: ReturnType<typeof setTimeout> | undefined
+  return {
+    pageChanged() {
+      rescan ??= setTimeout(() => {
+        rescan = undefined
+        run(true)
+      }, 250)
+    },
+    stop() {
+      clearTimeout(typed)
+      clearTimeout(rescan)
+    }
+  }
+}

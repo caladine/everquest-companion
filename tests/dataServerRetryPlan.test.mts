@@ -93,6 +93,8 @@ test('THE PROVIDER ASKS THE PLAN: no fixed interval is left, and only a proven c
   // attach, so a failure during it is not written over.
   assert.match(provider, /if \(state === 'ready'\) retry\.current = retryAfter\(retry\.current, 'ready'\)/)
   assert.match(provider, /retry\.current = retryAfter\(retry\.current, 'taken'\)\s*next\.attach\(/)
+  // A clean hang-up is heard: the transport reports none, and a dead client went on saying `ready`.
+  assert.match(provider, /createNdjsonTransport<ClientMessage, EngineMessage>\(failOnClose\(connection, next, \(\) => live\)\)/)
   assert.doesNotMatch(provider, /tries: 0, phase: 'connected'/, 'a connection that was only taken clears the count')
   // The changed fact: the engine words of the pushed status, and nothing else.
   assert.match(provider, /const engineWords = useLogReadReport\(\)\?\.engine \?\? null/)

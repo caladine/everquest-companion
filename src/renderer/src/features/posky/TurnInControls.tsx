@@ -38,7 +38,7 @@ const EVIDENCE_HOVER: Record<DerivedEvidence, string> = {
   reward:
     'Turned in at least once: the reward for this quest is in your inventory export, and it cannot be obtained any other way.',
   'class-unlock':
-    'NOT counted as a turn-in. Your achievements export marks this quest’s reward as obtained, but it marks every reward of this class that way: the class unlock was granted (you confirmed the class, or spent a Primary Class Unlock Token) and the game completed its parts for you. Record a turn-in yourself if you did run it.'
+    'NOT counted as a turn-in: a class unlock marks every reward of the class as obtained. Record one yourself if you ran it.'
 }
 
 /**
@@ -144,14 +144,14 @@ function UndoTurnIn({ q, onUndo }: { q: QuestProgress; onUndo?: () => void }): J
       title={
         canUndo
           ? fromLog
-            ? 'Take back the most recent turn-in. This one was read from your log; taking it back tells the app the trade did not count, and it stays taken back'
+            ? 'Undo the latest turn-in, read from your log; the app stops counting it.'
             : 'Take back the most recent turn-in, recorded by hand or read from an older log'
           : q.completionEvidence !== undefined
             ? EVIDENCE_UNDO[q.completionEvidence]
             : 'Nothing to take back'
       }
     >
-      <IconButton size="small" data-testid="posky-undo-turnin" disabled={!canUndo} onClick={onUndo}>
+      <IconButton size="small" aria-label="Take back a turn-in" data-testid="posky-undo-turnin" disabled={!canUndo} onClick={onUndo}>
         <RemoveIcon fontSize="inherit" />
       </IconButton>
     </span>
@@ -162,7 +162,7 @@ function UndoTurnIn({ q, onUndo }: { q: QuestProgress; onUndo?: () => void }): J
 function UndoButton({ title }: { title: string }): JSX.Element {
   return (
     <span title={title}>
-      <IconButton size="small" data-testid="posky-undo-turnin" data-loading="true" disabled>
+      <IconButton size="small" aria-label="Take back a turn-in" data-testid="posky-undo-turnin" data-loading="true" disabled>
         <RemoveIcon fontSize="inherit" />
       </IconButton>
     </span>

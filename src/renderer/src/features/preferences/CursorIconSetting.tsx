@@ -83,7 +83,7 @@ export function PictureRow({ prefs, onChange }: { prefs: CursorRingPrefs; onChan
           {prefs.drawing.cells.some((c) => c !== '') ? 'Edit drawing' : 'Draw one'}
         </Button>
         {has && (
-          <Button size="small" data-testid="pref-cursor-picture-remove" onClick={() => onChange({ imageDataUrl: '' })}>
+          <Button size="small" color="warning" data-testid="pref-cursor-picture-remove" onClick={() => onChange({ imageDataUrl: '' })}>
             Remove picture
           </Button>
         )}

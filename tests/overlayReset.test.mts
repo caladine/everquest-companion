@@ -61,7 +61,8 @@ test('the main process closes the reset overlays before it writes the reset', ()
 test('a reset button only asks: the reset runs from the popup Reset button and nowhere else', () => {
   const src = readFileSync(new URL('../src/renderer/src/components/OverlayResetDialog.tsx', import.meta.url), 'utf8')
   assert.equal(src.match(/runReset\(/g)?.length, 2, 'declared once, called once')
-  assert.match(src, /confirm: \(\) => \{\s+if \(pending != null\) void runReset\(pending\)/)
+  assert.match(src, /const finish = \(turnOn: boolean\): void => \{\s+if \(pending != null\) void runReset\(pending, turnOn\)/)
+  assert.match(src, /confirm: \(\) => \{\s+finish\(false\)/)
   const bar = readFileSync(new URL('../src/renderer/src/components/TitleBar.tsx', import.meta.url), 'utf8')
   assert.doesNotMatch(bar, /runReset|resetOverlays\(/, 'the menu rows never reset directly')
   // The rows and the Reset all row are shared with Preferences and the sidebar's Overlays page.
@@ -69,6 +70,13 @@ test('a reset button only asks: the reset runs from the popup Reset button and n
     const rows = readFileSync(new URL(`../src/renderer/src/${rel}`, import.meta.url), 'utf8')
     assert.doesNotMatch(rows, /runReset|resetOverlays\(/, `${rel} never resets directly`)
   }
+})
+
+test('the popup says when the one overlay it names is off, and can turn it on (fork issue #52)', () => {
+  const src = readFileSync(new URL('../src/renderer/src/components/OverlayResetDialog.tsx', import.meta.url), 'utf8')
+  assert.match(src, /setOff\(!open\[target\]\)/)
+  assert.match(src, /\{off && \([\s\S]*?OVERLAY_RESET_OFF_NOTE[\s\S]*?\{off && \([\s\S]*?onClick=\{reset\.confirmOn\}/)
+  assert.match(src, /if \(turnOn && kinds !== undefined\) open\.push/)
 })
 
 test('a reset tells the app window the per-overlay sizes and alphas, pane open or not', () => {
@@ -80,4 +88,20 @@ test('a reset tells the app window the per-overlay sizes and alphas, pane open o
   const app = readFileSync(new URL('../src/renderer/src/App.tsx', import.meta.url), 'utf8')
   assert.match(app, /onOverlayTextScales\(\(m\) => \{\s+recordPref\('overlayTextScales', m\)/)
   assert.match(app, /onOverlayBgAlphas\(\(m\) => \{\s+recordPref\('overlayBgAlphas', m\)/)
+})
+
+test('bringing overlays to front also ends the hide-all key-s hiding, before any window is asked about', () => {
+  const code = readFileSync(new URL('../src/main/overlayReset.ts', import.meta.url), 'utf8')
+  assert.match(code, /export function raiseOverlays\(\): OverlayKind\[\] \{\s*setOverlaysUserHidden\(false\)/)
+})
+
+test('the shared size and alpha and a finished update reach the warm snapshot with Preferences closed', () => {
+  const app = readFileSync(new URL('../src/renderer/src/App.tsx', import.meta.url), 'utf8')
+  const start = app.indexOf('function keepPrefsSnapshotCurrent(')
+  const body = app.slice(start, app.indexOf('\n}', start))
+  for (const [hook, key] of [['onOverlayTextSize', 'overlayTextSize'], ['onOverlayBgAlpha', 'overlayBgAlpha'], ['onUpdateStatus', 'updateStatus']]) {
+    const m = new RegExp(`const (\\w+) = window\\.eq\\.${hook}\\(\\((\\w)\\) => \\{\\s*recordPref\\('${key}', \\2\\)`).exec(body)
+    assert.ok(m, `${hook} is recorded`)
+    assert.ok(body.includes(`    ${m[1]}()`), `${hook} is let go`)
+  }
 })

@@ -199,6 +199,9 @@ fn an_invite_or_a_group_line_is_an_instance() {
         ),
         Some("The Plane of Sky".to_string())
     );
+    // A chat line that quotes an invite is none.
+    let quoted = "Malkil tells the group, 'Kamas has asked you to join the instance: The Plane of Sky.  Would'";
+    assert_eq!(invite_of(quoted), None);
 }
 
 /// The open world's tier line with no evidence is no run, until a completion names the stay a

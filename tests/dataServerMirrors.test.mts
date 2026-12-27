@@ -148,6 +148,37 @@ test('A BURST OF CURSORS IS ONE ROUND TRIP, not one per frame', async () => {
   assert.deepEqual(e.asked, ['character'])
 })
 
+test('A CURSOR THAT ARRIVES DURING A FLIGHT IS ASKED ABOUT WHEN IT LANDS, once', async () => {
+  // The module may go quiet right after it: a ding then left the old level on every card.
+  const e = engine()
+  e.install()
+  noteMirrorChanged('character', 5)
+  noteMirrorChanged('character', 6)
+  noteMirrorChanged('character', 7)
+  await e.answer(reply('character', 5, { level: { level: 60 } }))
+  assert.deepEqual(e.asked, ['character', 'character'])
+  await e.answer(reply('character', 7, { level: { level: 61 } }))
+  assert.deepEqual(mirroredModuleState('character'), { level: { level: 61 } })
+  assert.equal(e.inFlight(), 0, 'nothing newer came: no third ask')
+  // An answer that already covers the late cursor needs no second one.
+  noteMirrorChanged('character', 8)
+  noteMirrorChanged('character', 9)
+  await e.answer(reply('character', 9, { level: { level: 62 } }))
+  assert.equal(e.asked.length, 3)
+})
+
+test('a refused refresh is not asked again in a loop', async () => {
+  const e = engine()
+  e.install()
+  e.refuseNext('nope')
+  noteMirrorChanged('character', 1)
+  noteMirrorChanged('character', 2)
+  e.refuseNext('nope')
+  await e.answer()
+  await e.answer()
+  assert.equal(e.asked.length, 2, 'once for the cursor that came meanwhile, and no more')
+})
+
 test('a reply that lands out of order cannot move the mirror BACKWARDS', async () => {
   const e = engine()
   e.install()
@@ -249,4 +280,21 @@ test('the mirrored list is exactly the two synchronous readers that have nowhere
   // resist card and every `/con` chip); `outputFiles` is `session.ts inventoryWrittenAt`, handed to
   // the inventory parser by reference and called mid-parse.
   assert.deepEqual([...MIRRORED_MODULES], ['character', 'outputFiles'])
+})
+
+test('a mirror that took a new state says so, and a late or refused reply says nothing (fork #51: main then looks at the exports)', async () => {
+  const moved: string[] = []
+  let give: (r: MirrorReply) => void = () => undefined
+  installMirrors({ request: () => new Promise<MirrorReply>((r) => (give = r)), note: () => undefined, moved: (m) => moved.push(m) })
+  noteMirrorChanged('outputFiles', 5)
+  give(reply('outputFiles', 5, { 'tester_oggok-inventory.txt': 1 }))
+  await Promise.resolve()
+  await Promise.resolve()
+  assert.deepEqual(moved, ['outputFiles'])
+  noteMirrorChanged('outputFiles', 9)
+  resetMirrors()
+  give(reply('outputFiles', 9, {}))
+  await Promise.resolve()
+  await Promise.resolve()
+  assert.deepEqual(moved, ['outputFiles'], 'a reply for a world that is gone')
 })

@@ -93,7 +93,7 @@ export function BazaarSearchCard({ id, settings, onOpenBazaar, onOpenLoot, onEdi
       }
     >
       {!view.ready ? (
-        <QuietNote>Reading your log...</QuietNote>
+        <QuietNote>Reading your log…</QuietNote>
       ) : view.items.length === 0 ? (
         <QuietNote>{view.anyOffers ? 'Nothing matches this search yet.' : 'No trades or trade offers in your log yet.'}</QuietNote>
       ) : (

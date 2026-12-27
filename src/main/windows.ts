@@ -24,6 +24,8 @@ import { join } from 'path'
 // The logo (scripts/gen-icon.mts) as an .ico PATH: Windows takes the frame the title, Alt+Tab and the
 // taskbar each need. A packaged exe carries the same file; this also gives the dev app the mark.
 import appIconAsset from '../../build/icon.ico?asset'
+// Only Windows reads an .ico: on Linux the window then has no icon at all (fork issue #53).
+import appPngAsset from '../../build/icon.png?asset'
 import { IPC } from '../shared/ipc'
 // The mouse's Back button (JOS-201). Its own module, and never installed per-overlay — the
 // scope argument (window-scoped, focused-only, no forward, no global hook) lives in its header.
@@ -31,7 +33,8 @@ import { installBackButton } from './appBack'
 import { devRendererUrl } from './devRendererUrl'
 import { E2E } from './e2e'
 import { logError, logInfo } from './errorLog'
-import { OVERLAY_MIN_SIZE, OVERLAY_TITLE, isStripKind, opaqueStripRests, overlayDefaultSize, overlayMinHeight } from './overlayLayout'
+import { overlayMovesItself, overlayWindowType } from './overlayWindowType'
+import { OVERLAY_TITLE, isStripKind, opaqueStripRests, overlayDefaultSize, overlayResizes, overlaySizeLimits } from './overlayLayout'
 // WHERE AN OVERLAY IS, HOW TALL IT IS, AND WHICH OF THAT IS WRITTEN DOWN (JOS-187 + JOS-386). Its
 // own module for the reason overlaySnapDrag.ts and OVERLAY_TITLE are: this file is at the
 // 400-code-line ceiling, and a persistence policy over pure geometry was never its subject.
@@ -62,7 +65,7 @@ import { allowedExternalUrl, isInternalPageUrl } from './security'
 // below: it answers whether this close is really a hide to the tray, and does the hiding itself.
 // The policy behind it is pure (shared/closeToTray.ts); the icon and the popover are tray.ts.
 import { hideMainWindowToTray } from './tray'
-import { captureMainWindowErrors, captureOverlayWindowErrors, forwardConsoleMessages } from './windowErrors'
+import { captureMainWindowErrors, captureOverlayWindowErrors, closedForDying, forwardConsoleMessages } from './windowErrors'
 import { resolvedGraphics } from './graphics'
 // The z-order guard and its ONE exception (JOS-368). Every re-assert in this file goes through
 // `assertTopmost`; the cursor ring's four raises go through `raiseTopmost` and stay unconditional,
@@ -404,7 +407,7 @@ export function createMainWindow(): void {
     // backgroundColor + min sizes + bounds so the rest of the window UX is intact.
     frame: false,
     title: 'EQ Legends Companion CE',
-    icon: appIconAsset,
+    icon: process.platform === 'win32' ? appIconAsset : appPngAsset,
     backgroundColor: '#0f1115',
     webPreferences: {
       ...WEB_PREFERENCES(join(__dirname, '../preload/index.js')),
@@ -548,7 +551,7 @@ export function createMainWindow(): void {
 // persisted config:
 //   - 'fight'   : current-fight meter + FIGHT selector.
 //   - 'overall' : zone meter + ZONE-session selector.
-//   - 'events'  : the live event log (alerts / notable loot / quest completions).
+//   - 'events'  : the live event log (notable loot / considers / quest items).
 // All can be open simultaneously. The overlay renderer reads its kind from the ?kind= query on
 // its URL so a single overlay.html bundle serves every window.
 //
@@ -609,7 +612,7 @@ export function setOverlayIgnoreMouse(kind: OverlayKind, ignore: boolean, idle: 
   if (!w || w.isDestroyed()) return
   // IDLE IS "DRAWING NOTHING", which for most strips is the same fact as click-through. The alert
   // banner is the exception (owner, 2026-12-10): a line on screen is click-through everywhere but
-  // its × button, so it says ignore=true while NOT idle, and the opaque visibility and its × hot
+  // its two buttons, so it says ignore=true while NOT idle, and the opaque visibility and its hot
   // zone (overlayHover.ts) read this flag rather than the capture.
   overlayDesiredIdle[kind] = idle
   // THE PARK IS A HARD GATE ON CAPTURE (JOS-427). A parked overlay is on screen at opacity 0 —
@@ -739,6 +742,16 @@ export function applyOverlayLocked(kind: OverlayKind, locked: boolean): void {
   setOverlayFocusable(w, !locked)
 }
 
+/**
+ * Put a window in the mouse mode its own page last asked for, through the park gate; the persisted lock
+ * for a kind that has never asked. For a strip the ask is also what shows its opaque window, so a card
+ * drawn before the window's first paint keeps both (fork issue #52: the lock alone hid it again).
+ */
+function replayMouseMode(kind: OverlayKind): void {
+  const ignore = overlayDesiredIgnore[kind] ?? getOverlayConfig(kind).locked
+  setOverlayIgnoreMouse(kind, ignore, overlayDesiredIdle[kind] ?? ignore)
+}
+
 // ---- WHAT IS SHOWN vs WHAT IS STORED — overlayBounds.ts ---------------------------------------
 //
 // The JOS-187 policy (the store keeps the rectangle the user CHOSE, the screen gets the one that
@@ -803,22 +816,20 @@ export function createOverlayWindow(kind: OverlayKind): void {
   // `setFocusable` on Windows moves the FOREGROUND window, and an overlay opened from the
   // Companion's own Overlay menu used to deactivate itself the instant it appeared.
   const locked = getOverlayConfig(kind).locked
+  // Opened locked on Linux, no desktop will ever move or resize this window, so its page does (overlayWindowType.ts).
+  const selfMoved = overlayMovesItself(locked)
+  const limits = overlaySizeLimits(kind)
   const w = new BrowserWindow({
     ...overlayPlacement(kind),
     focusable: !locked,
     // THE FLOOR IS NOT A NUMBER THIS FILE OWNS (JOS-278). It is derived from what the overlay
     // chrome can render without losing a control off an edge, so it lives beside the other
     // overlay geometry — and beside the argument for it — in overlayLayout.ts.
-    minWidth: OVERLAY_MIN_SIZE.width,
-    minHeight: overlayMinHeight(kind),
-    // THE CEILING IS THE SCREEN FOR A STRIP (JOS-406). 720x820 is a sane ceiling for a PANEL — a
-    // meter dragged past it is a window nobody wanted — but a strip's window is its card times the
-    // text scale, and the con card's 530 at 2.0 is 1060: the cap would silently refuse the second
-    // half of a text size the app itself offers. The work-area clamp in `scaledStripBounds` is the
-    // real ceiling for these three, and it is the honest one — it knows how wide the screen is.
-    // The map pin overlay is uncapped too: it is sized to the game's map window (map-waypoints).
-    maxWidth: isStripKind(kind) || kind === 'mapPins' ? undefined : 720,
-    maxHeight: isStripKind(kind) || kind === 'mapPins' ? undefined : 820,
+    minWidth: limits.min[0],
+    minHeight: limits.min[1],
+    // The ceiling's reasons are there too (`overlaySizeLimits`).
+    maxWidth: limits.max[0] || undefined,
+    maxHeight: limits.max[1] || undefined,
     // The toast strip is a fixed-width card LANE, not a resizable panel: the card sizes itself
     // and everything around it is transparent, so resizing that window would only change how
     // much invisible nothing surrounds the card. It still MOVES, and its bounds still persist —
@@ -839,7 +850,10 @@ export function createOverlayWindow(kind: OverlayKind): void {
     // It stays `resizable` rather than growing a height lock, because Electron's flag is
     // both-axes-or-neither and the width IS the user's. Dragging the bottom edge is therefore
     // possible and simply does not stick: the 'resized' handler re-derives (`applyFitHeight`).
-    resizable: kind !== 'toast',
+    //
+    // A window that moves itself has no border for Electron to hand to a desktop that will not answer: its page takes
+    // the edges from the outermost pixel in.
+    resizable: overlayResizes(kind) && !selfMoved,
     show: false,
     frame: false,
     // THE ONE FLAG THE COMPATIBILITY SWITCH EXISTS FOR. A transparent window is composited by the
@@ -856,7 +870,8 @@ export function createOverlayWindow(kind: OverlayKind): void {
     // switching into a lineup of accessories. NOT `parent: mainWindow` — an OWNED
     // window would also leave Alt-Tab but gets minimized with its owner, and hiding
     // the main app while playing must never take the overlays down with it.
-    type: 'toolbar',
+    // Linux gets another type: KDE will not resize a toolbar (issue #49).
+    type: overlayWindowType(),
     // A transparent window can't have a native background; element rgba does the
     // translucency (per-element alpha beats window-level setOpacity). Opaque, it is the SAME
     // RGB the page already paints, so the meter simply loses its see-through and keeps its
@@ -871,6 +886,9 @@ export function createOverlayWindow(kind: OverlayKind): void {
     webPreferences: WEB_PREFERENCES(join(__dirname, '../preload/overlay.js'))
   })
   overlayWindows[kind] = w
+  // A new window has asked for nothing: what the last one asked for is not its answer.
+  overlayDesiredIgnore[kind] = undefined
+  overlayDesiredIdle[kind] = undefined
 
   // Always-on-top at the screen-saver level so it floats above ordinary windows (and the
   // borderless game). Re-asserted after show for reliability on Windows — but ONLY when the
@@ -880,7 +898,7 @@ export function createOverlayWindow(kind: OverlayKind): void {
   raiseCursorRing()
 
   // A dead renderer or a failed load is logged and recovered like the main window's (windowErrors.ts).
-  captureOverlayWindowErrors(w.webContents, () => overlayWindows[kind], kind, (win) => loadOverlayPage(win, kind))
+  captureOverlayWindowErrors(w.webContents, () => overlayWindows[kind], kind, (win) => loadOverlayPage(win, kind, selfMoved))
 
   // External links (the event log's wiki links, Task #59) open in the user's DEFAULT BROWSER —
   // the overlay window itself must NEVER navigate away from overlay.html. Both halves of that
@@ -899,7 +917,7 @@ export function createOverlayWindow(kind: OverlayKind): void {
     // the moment between first paint and the renderer's first capture signal — the very thing
     // this mode exists to avoid.
     if (isStripKind(kind) && opaque) {
-      applyOverlayLocked(kind, getOverlayConfig(kind).locked)
+      replayMouseMode(kind)
       return
     }
     // showInactive so opening the overlay never steals focus from the game.
@@ -909,7 +927,7 @@ export function createOverlayWindow(kind: OverlayKind): void {
     // back in the game, exactly as the already-open ones will.
     setWindowSeen(w, !overlaysInvisible())
     assertTopmost(w)
-    applyOverlayLocked(kind, getOverlayConfig(kind).locked)
+    replayMouseMode(kind)
     raiseCursorRing()
   })
 
@@ -933,21 +951,23 @@ export function createOverlayWindow(kind: OverlayKind): void {
     // …and it is nobody's HOT ZONE either (JOS-370): a closed window's rectangle has to be retracted
     // from the watcher, or the hit test keeps asking about pixels that belong to the desktop now.
     overlayHoverStale?.()
-    setOverlayConfig(kind, { open: false })
+    // Closed because its page kept dying: nobody switched it off, so the next start opens it again.
+    if (!closedForDying(w)) setOverlayConfig(kind, { open: false })
     // Tell the main app so the TitleBar overlay menu reflects the closed state.
     sendToMain(IPC.onOverlayState, { kind, open: false })
   })
 
-  loadOverlayPage(w, kind)
+  loadOverlayPage(w, kind, selfMoved)
 }
 
 /** An overlay's page: the dev server's, else the bundled file; at creation and on a failed load's retry. */
-function loadOverlayPage(w: Electron.BrowserWindow, kind: OverlayKind): void {
+function loadOverlayPage(w: Electron.BrowserWindow, kind: OverlayKind, selfMoved: boolean): void {
+  const search = `kind=${kind}${selfMoved ? '&selfMoved=1' : ''}`
   const rendererUrl = devRendererUrl()
   if (rendererUrl) {
-    void w.loadURL(`${rendererUrl}/overlay.html?kind=${kind}`)
+    void w.loadURL(`${rendererUrl}/overlay.html?${search}`)
   } else {
-    void w.loadFile(join(__dirname, '../renderer/overlay.html'), { search: `kind=${kind}` })
+    void w.loadFile(join(__dirname, '../renderer/overlay.html'), { search })
   }
 }
 
@@ -963,6 +983,13 @@ export function setOverlayOpen(kind: OverlayKind, open: boolean): boolean {
   setOverlayConfig(kind, { open: isOpen })
   sendToMain(IPC.onOverlayState, { kind, open: isOpen })
   return isOpen
+}
+
+/** The alert banner's lock, told to the main window: the Alerts tab's button and Preferences' switch
+ *  both show it, and the banner's own frame, each other and a reset all change it. */
+export function pushBannerLock(): void {
+  const { locked } = getOverlayConfig('alertBanner')
+  sendToMain(IPC.onOverlayState, { kind: 'alertBanner', open: isOverlayOpen('alertBanner'), locked })
 }
 
 /** Current open-state map across all overlay kinds (for the TitleBar menu). Built from
@@ -1036,7 +1063,7 @@ export function setOverlaysUserHidden(hidden: boolean): void {
     const w = overlayWindows[kind]
     if (!w || w.isDestroyed()) continue
     setWindowSeen(w, !overlaysInvisible())
-    setOverlayIgnoreMouse(kind, overlayDesiredIgnore[kind] ?? getOverlayConfig(kind).locked)
+    replayMouseMode(kind)
   }
   if (!hidden) raiseCursorRing()
 }
@@ -1083,8 +1110,7 @@ export function parkOverlays(parked: boolean): void {
     // kind that has never asked. No topmost re-assert after a quick alt-tab, on purpose: the window
     // never hid, and a raise on every refocus is what made alt-tabbing hitch. Only a long absence
     // raises (above), and then the ring is raised after the overlays, as every raise path ends.
-    const ignore = overlayDesiredIgnore[kind] ?? getOverlayConfig(kind).locked
-    setOverlayIgnoreMouse(kind, ignore, overlayDesiredIdle[kind] ?? ignore)
+    replayMouseMode(kind)
   }
   if (raise) {
     raiseCursorRing()

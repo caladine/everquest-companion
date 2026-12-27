@@ -306,15 +306,15 @@ test('A SYNCED DRAG IS A ROUTE, NOT A FAN-OUT — and the per-kind value survive
   assert.match(ipc, /overlayBgAlphaSet[\s\S]*?const prefs = setOverlayBgAlpha\(patch\)[\s\S]*?announceOverlayBgAlpha\(prefs\)/)
   assert.match(
     ipc,
-    /export function announceOverlayBgAlpha[^{]*\{\s*broadcastOverlayBgAlpha\(prefs\)\s*broadcastOverlayBgAlphas\(\)\s*echoOverlayConfigs\(\)/
+    /function announceOverlayBgAlpha[^{]*\{\s*broadcastOverlayBgAlpha\(prefs\)\s*broadcastOverlayBgAlphas\(\)\s*echoOverlayConfigs\(\)/
   )
 })
 
 test('A SETTINGS IMPORT THAT WROTE TRANSPARENCY TELLS EVERY WINDOW, as the slider does (2026-12-13 app review)', () => {
   // share.ts writes the store directly (setOverlayConfig / setOverlayBgAlpha); the IPC door that called it
-  // must then send what overlay:setBgAlpha sends, or the open overlays keep their old alpha until reopened.
+  // must then send what the Preferences controls send, or the open overlays keep their old alpha until reopened.
   const door = src('../src/main/ipc/share.ts')
-  assert.match(door, /applyShare\([\s\S]*?if \(result\.scalarsApplied > 0\) announceOverlayBgAlpha\(\)/)
+  assert.match(door, /applyShare\([\s\S]*?if \(result\.scalarsApplied > 0\) announceOverlayLook\(\)/)
 })
 
 test('EXACTLY ONE function decides what a window paints with, and every surface asks it', () => {
@@ -404,6 +404,8 @@ test('an OLD profile imports under the LEAST-HARM rule, read off its per-kind al
   const differed: SettingsBundleBody = { overlays: { fight: { bgAlpha: 0.3 }, overall: { bgAlpha: 0.9 } } }
   const rows = planScalarChanges(differed, ctx)
   const mode = rows.find((c) => c.id === 'overlayBgAlpha.independent')
+  // Taking the row moves the text size's flag too, so it says so.
+  assert.equal(mode?.label, 'Independent text size and transparency per overlay')
   assert.deepEqual({ current: mode?.current, incoming: mode?.incoming }, { current: 'Off', incoming: 'On' })
   // A TIE goes to the more opaque, so the shared value the sender is credited with is 90%.
   assert.equal(rows.find((c) => c.id === 'overlayBgAlpha.shared')?.incoming, '90%')

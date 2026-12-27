@@ -67,7 +67,7 @@ export function WorldLineSettings({ anchor, onClose }: { anchor: HTMLElement | n
         </Typography>
         <LineRow line="route" value={lines.route} onChange={set('route')} />
         <LineRow line="links" value={lines.links} onChange={set('links')} />
-        <Button size="small" color="inherit" onClick={() => setWorldPrefs({ lines: resetWorldLines(prefs.lines, prefs.style) })} data-testid="world-line-reset">
+        <Button size="small" color="warning" onClick={() => setWorldPrefs({ lines: resetWorldLines(prefs.lines, prefs.style) })} data-testid="world-line-reset">
           Reset to style defaults
         </Button>
       </Stack>

@@ -23,7 +23,7 @@
 //   1. module:delta 'alerts' — the main-side AlertsModule fired an event/raw
 //      trigger on a LIVE log event. We look up the def, respect mute, and play at
 //      globalVolume × alert.volume. (Cooldown/enabled were already enforced in the
-//      module; we don't re-check here.)
+//      module; the one thing held here is an `any` alert's app signal having just played.)
 //   2. fireAppSignal('bossDefeat') — a renderer-only signal (main can't evaluate
 //      it because it depends on derived boss state). App calls this exactly where
 //      boss confetti fires. We match it against every enabled 'app' alert with the
@@ -46,7 +46,7 @@ import {
   makeAlertBannerIds,
   type AlertBannerPayload
 } from '@shared/alertBanner'
-import { cooldownOver } from '@shared/alertCooldown'
+import { listensFor, makeHalfGate } from '@shared/alertSignal'
 import { playSound } from './soundCache'
 import { currentVoicePrefs, loadVoicePrefs, speak, speechPlan } from '../../lib/speech'
 import { alertGain, audioIdentity, coalesceAudio, type AudioWindow } from './audioThrottle'
@@ -56,7 +56,7 @@ import { previewDef, previewFiring } from './preview'
 
 let defs: AlertDef[] = []
 let prefs: AlertPrefs = { globalVolume: 0.7, muted: false }
-const appCooldown = new Map<string, number>()
+const halves = makeHalfGate()
 /**
  * The audio channel's current occupancy — when it was last opened, and everything already heard
  * inside that window (audioThrottle.ts). One cell for the whole app on purpose: coalescing is
@@ -215,9 +215,8 @@ export function fireAppSignal(signal: AppSignal, context = '', captures?: Record
   const now = Date.now()
   for (const def of defs) {
     if (!def.enabled) continue
-    if (def.trigger.type !== 'app' || def.trigger.signal !== signal) continue
-    if (!cooldownOver(def, appCooldown.get(def.id), now)) continue
-    appCooldown.set(def.id, now)
+    if (!listensFor(def.trigger, signal)) continue
+    if (!halves.app(def, now)) continue
     playAlertNow(def, captures ? { captures } : undefined)
     // Route the fire through main so history stays the single source of truth.
     window.eq.appFired(def.id, context)
@@ -249,7 +248,8 @@ export default function AlertPlayer(): null {
       const def = defs.find((a) => a.id === fire.alertId)
       // The firing is passed through: it is where the spell context lives (W1), and the
       // speech modes are the only thing that reads it.
-      if (def) playAlertNow(def, fire)
+      // An early warning (`dueAt`) is its own happening, never the app signal's twin.
+      if (def && (fire.dueAt !== undefined || halves.log(def, Date.now()))) playAlertNow(def, fire)
     })
     // CELEBRATION TOASTS make no sound (owner, 2026-08-05). This player briefly owned a second
     // subscription — `toast:sound` — because the overlay bundle has no audio stack. It is gone:

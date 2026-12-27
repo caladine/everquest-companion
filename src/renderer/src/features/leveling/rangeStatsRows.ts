@@ -158,9 +158,9 @@ function levelsText(levelEquiv: number, expSamples: number, expUnstated: number)
 }
 
 /** Order: the farming-efficiency question first (levels/hr desc), nulls last. */
-function byLevels(a: ZoneRangeRow, b: ZoneRangeRow): number {
-  const av = a.levelsPerHourActive
-  const bv = b.levelsPerHourActive
+function byLevels(a: ZoneRangeRow, b: ZoneRangeRow, basis: RateBasis): number {
+  const av = levelsPerShownHour(a, basis)
+  const bv = levelsPerShownHour(b, basis)
   if (av == null && bv == null) return b.spanMs - a.spanMs
   if (av == null) return 1
   if (bv == null) return -1
@@ -168,8 +168,13 @@ function byLevels(a: ZoneRangeRow, b: ZoneRangeRow): number {
 }
 
 /** Order: where the time actually went (span desc), the secondary toggle. */
-function byTime(a: ZoneRangeRow, b: ZoneRangeRow): number {
-  return b.spanMs - a.spanMs || byLevels(a, b)
+function byTime(a: ZoneRangeRow, b: ZoneRangeRow, basis: RateBasis): number {
+  return b.spanMs - a.spanMs || byLevels(a, b, basis)
+}
+
+/** Levels/hr on the row's hour in force, the number the column prints; null for the em-dash. */
+function levelsPerShownHour(z: ZoneRangeRow, basis: RateBasis): number | null {
+  return pickRate(zoneRead(z, basis), z.levelsPerHourActive, z.levelsPerHourWall)
 }
 
 /** '2h 03m active' (+ ' · 8h 12m offline' when a logout landed in this camp), or null. */
@@ -213,12 +218,12 @@ function comparator(
   extras: ReadonlyMap<string, ZoneExtra>,
   basis: RateBasis
 ): (a: ZoneRangeRow, b: ZoneRangeRow) => number {
-  if (sort === 'time') return byTime
-  if (sort === 'levels') return byLevels
+  if (sort === 'time') return (a, b) => byTime(a, b, basis)
+  if (sort === 'levels') return (a, b) => byLevels(a, b, basis)
   if (sort === 'zone') return (a, b) => a.zone.localeCompare(b.zone)
   const value = (z: ZoneRangeRow): number =>
     SORT_VALUE[sort]?.({ z, e: extras.get(zoneIdKey(z.zone)), read: zoneRead(z, basis) }) ?? 0
-  return (a, b) => value(b) - value(a) || byLevels(a, b)
+  return (a, b) => value(b) - value(a) || byLevels(a, b, basis)
 }
 
 /** Whether a row's value in this column is unknown (it prints the em-dash): such rows sort last in
@@ -228,7 +233,7 @@ function unknownIn(
   extras: ReadonlyMap<string, ZoneExtra>,
   basis: RateBasis
 ): (z: ZoneRangeRow) => boolean {
-  if (sort === 'levels') return (z) => z.levelsPerHourActive == null
+  if (sort === 'levels') return (z) => levelsPerShownHour(z, basis) == null
   const of = SORT_VALUE[sort]
   if (of === undefined) return () => false
   return (z) => of({ z, e: extras.get(zoneIdKey(z.zone)), read: zoneRead(z, basis) }) < 0
@@ -292,11 +297,8 @@ function extraRates(
  * The per-zone table rows, sorted. `zones` is left untouched (the array is the snapshot
  * query's, not ours to reorder in place).
  *
- * THE DEFAULT SORT IS DELIBERATELY NOT BASIS-AWARE. It orders by `levelsPerHourActive` — the
- * farming-efficiency question, which is what active time was always the right denominator for — so
- * flipping the displayed hour re-words the table without reshuffling it under the reader's cursor.
- * A per-hour column the reader picked (kills, pp, AA, motes per hour) sorts on the hour it shows
- * (review, 2026-10-13): ordering a column by numbers it does not print reads as a broken sort.
+ * EVERY PER-HOUR COLUMN, THE DEFAULT LEVELS/HR INCLUDED, sorts on the hour it shows (review,
+ * 2026-10-13): ordering a column by numbers it does not print reads as a broken sort.
  *
  * `by` is a column (read on its natural end) or a column and direction: a direction against the
  * column's natural one is the second click on its header, and reverses the order, ties too (the
@@ -479,8 +481,8 @@ export function membershipText(stats: RangeStats, zoneCaption: string | null | u
  * WHAT "ACTIVE TIME" MEANS, IN ONE SENTENCE, WHEREVER A RATE DIVIDES BY IT (JOS-249).
  *
  * A 0.22.0 user asked the question this string answers — "is that AFK removed, or any time not in
- * combat?" — and neither guess is right, so the sentence says what it IS and then names both
- * guesses to close them out. It is the reading of `progressionStats.rangeStats` exactly:
+ * combat?" — and neither guess is right. The sentence says what it IS; it named both guesses to
+ * close them out until 2026-12-24 (short hovers, owner). It is the reading of `progressionStats.rangeStats` exactly:
  *
  *   activeMs = durationMs - idleMs - offlineMs
  *
@@ -490,7 +492,7 @@ export function membershipText(stats: RangeStats, zoneCaption: string | null | u
  * log closed with a login line. MEASURED while writing this (synthetic snapshots through the real
  * `rangeStats`): a 6-minute hole costs the full 6 minutes, a 4m59s hole costs nothing, loot alone
  * keeps the clock running, and a 30-minute stretch of pure fighting with no kill, exp or loot line
- * scored 0 active — which is why the sentence refuses "out of combat" out loud. Damage is not a
+ * scored 0 active: the clock is not "out of combat" either. Damage is not a
  * column of `ProgressionSnap` at all, so combat can neither start nor stop this clock.
  *
  * ONE SPELLING, ON EVERY SURFACE THAT DIVIDES BY IT — the Leveling range panel, the AA pace,
@@ -499,8 +501,7 @@ export function membershipText(stats: RangeStats, zoneCaption: string | null | u
  * eventually say two things.
  */
 export const ACTIVE_TIME_TITLE =
-  `Active time = the span shown minus every gap over ${IDLE_GAP_MS / MS_PER_MIN} minutes with no experience, credited kill, ` +
-  'or loot line, and minus any stretch the log says you were logged out - not an AFK check, and not out-of-combat time.'
+  `Active time = all but logouts and gaps over ${IDLE_GAP_MS / MS_PER_MIN} minutes without XP, kills or loot.`
 
 /**
  * WHAT THE OTHER DENOMINATOR IS, in one clause, wherever it is shown.
@@ -508,16 +509,14 @@ export const ACTIVE_TIME_TITLE =
  * It was written for the loot ledger (JOS-261, `lootRateText.ts`) and MOVED HERE in JOS-288 — beside
  * its twin, and for the reason the twin's own doc gives: the two sentences define each other's
  * complement, three more surfaces now show them as a pair, and `lootRateText.ts` importing this file
- * while this file imported that one would be a cycle around one string. `lootRateText.ts` re-exports
- * it, so every existing importer is untouched and there is still exactly one spelling.
+ * while this file imported that one would be a cycle around one string.
  *
  * It is `RangeStats.levelsPerHourWall`'s denominator read out loud (`wallMs` = `durationMs -
  * offlineMs`), and the sentence says what stays IN as well as what comes out: the point of this half
  * of the pair is that the medding, the banking and the run back are counted, because you spent them.
  */
 export const ELAPSED_TIME_TITLE =
-  'Elapsed time = the whole stretch the slice covers, including the idle time inside it, minus only ' +
-  'any stretch the log says you were logged out - so medding, banking and travelling stay in this denominator.'
+  'Elapsed time = all but logouts, so medding, banking and travelling stay in.'
 
 /** The defining sentence for each basis. One lookup, so no surface can pair a word with the wrong
  *  definition (JOS-288). */
@@ -697,7 +696,7 @@ export function coinChipText(stats: RangeStats, basis: RateBasis = RATE_BASIS_DE
 export function coinTitle(stats: RangeStats, basis: RateBasis = RATE_BASIS_DEFAULT): string {
   const read = basisRead(basis, stats)
   return withBasis(
-    `Coin received: corpse coin, coin from items and merchants, and auto-sold loot. Rate per hour of ${read.word} time.`,
+    'Coin from corpses, items, merchants and auto-selling, per hour.',
     read
   )
 }

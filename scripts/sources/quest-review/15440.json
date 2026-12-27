@@ -3,7 +3,7 @@
   "models": [
     "haiku"
   ],
-  "note": "The NOTE (Dec 22nd 2026) says the Defiled Key to the Peak is all that is needed to enter Veeshan's Peak, but the paragraph after it says to do the full raid and combine into the Uncorrupted Key: two routes that conflict. Both are written as steps. The sentence 'You need to obtain  and turn it in to Emperor Ganak' names no item, so the obtained item and the turn-in are unclear; no step is written for it. The Uncorrupted Key is not on the checklist and no earlier step gives it, so where it comes from is not stated. The Trakanon's Tooth step names no zone for Trakanon's raid instance. The Packleader Tomar step says he is in the old FV city area, while the later text says Tomar's Terrorfields; zone taken as Tomar's Terrorfields.",
+  "note": "The page never says Watch Captain Troveg, Drusella Sathir or Trakanon is killed; 'Collect ... from' is read as a get, not a kill. The page does not name the zone of Packleader Tomar's 'old FV city area' or of Trakanon's raid instance; Trakanon's zone is taken from 'where you can find Trakanon' (Old Sebilis). The Protector golems are named only in words, not as a link; the kill they need is not its own step. The Trakanon Idol turn-in's zone (Trakanon's Teeth) comes from the infobox Start Zone; the description places Emperor Ganak south of Swamp of No Hope.",
   "override": {
     "handIns": [
       {
@@ -11,6 +11,9 @@
       },
       {
         "item": "Medallion of the Nathsar"
+      },
+      {
+        "item": "Defaced Jade Pauldron"
       },
       {
         "item": "Head of Troveg"
@@ -24,51 +27,11 @@
     ],
     "steps": [
       {
-        "id": "7db6d9fd",
-        "kind": "talk",
-        "npc": "Emperor Ganak",
-        "order": 0,
-        "part": "Key to Old Sebilis",
-        "say": "Hail, Emperor Ganak",
-        "text": "Hail Emperor Ganak",
-        "zone": "Trakanon's Teeth"
-      },
-      {
-        "id": "6f57b1f0",
-        "kind": "talk",
-        "npc": "Emperor Ganak",
-        "order": 1,
-        "part": "Key to Old Sebilis",
-        "say": "Old Sebilis",
-        "text": "Say Old Sebilis to Emperor Ganak",
-        "zone": "Trakanon's Teeth"
-      },
-      {
-        "id": "abf1e143",
-        "kind": "talk",
-        "npc": "Emperor Ganak",
-        "order": 2,
-        "part": "Key to Old Sebilis",
-        "say": "glowing orb",
-        "text": "Say glowing orb to Emperor Ganak",
-        "zone": "Trakanon's Teeth"
-      },
-      {
-        "id": "52ed6b96",
-        "kind": "talk",
-        "npc": "Emperor Ganak",
-        "order": 3,
-        "part": "Key to Old Sebilis",
-        "say": "medallions",
-        "text": "Say medallions to Emperor Ganak",
-        "zone": "Trakanon's Teeth"
-      },
-      {
         "id": "b06a6d14",
         "kind": "kill",
         "note": "There is usually multiple of each spawned and running around the zone.",
         "npc": "froglok forager",
-        "order": 4,
+        "order": 0,
         "part": "Key to Old Sebilis",
         "receives": [
           "Medallion of the Kunzar"
@@ -81,7 +44,7 @@
         "kind": "kill",
         "note": "There is usually multiple of each spawned and running around the zone.",
         "npc": "froglok hunter",
-        "order": 5,
+        "order": 1,
         "part": "Key to Old Sebilis",
         "receives": [
           "Medallion of the Nathsar"
@@ -98,17 +61,44 @@
             "item": "Medallion of the Nathsar"
           }
         ],
-        "id": "57c475ed",
+        "id": "7ac75553",
         "kind": "give",
         "note": "which will get you into Old Sebilis, where you can find Trakanon",
         "npc": "Emperor Ganak",
-        "order": 6,
+        "order": 2,
         "part": "Key to Old Sebilis",
         "receives": [
           "Trakanon Idol"
         ],
-        "text": "Turn in these two medallions to Emperor Ganak",
+        "text": "Turn in the Medallion of the Kunzar and Medallion of the Nathsar to Emperor Ganak",
         "zone": "Trakanon's Teeth"
+      },
+      {
+        "id": "e50255ad",
+        "kind": "kill",
+        "npc": "a drolvarg defector",
+        "optional": true,
+        "order": 3,
+        "part": "Obtain Drolvarg Disguise",
+        "receives": [
+          "Defaced Jade Pauldron"
+        ],
+        "text": "(OPTIONAL) Collect Defaced Jade Pauldron from a drolvarg defector in the Dreadlands.",
+        "zone": "Dreadlands"
+      },
+      {
+        "gives": [
+          {
+            "item": "Defaced Jade Pauldron"
+          }
+        ],
+        "id": "b16c2272",
+        "kind": "give",
+        "npc": "Packleader Tomar",
+        "optional": true,
+        "order": 4,
+        "part": "Obtain Drolvarg Disguise",
+        "text": "(OPTIONAL) Trade Defaced Jade Pauldron to Packleader Tomar and complete dialogue for quest lore."
       },
       {
         "id": "c49cb747",
@@ -119,7 +109,7 @@
           }
         ],
         "npc": "Watch Captain Troveg",
-        "order": 7,
+        "order": 5,
         "part": "Obtain Drolvarg Disguise",
         "text": "Collect Head of Troveg from Watch Captain Troveg in the raid instance of Karnor's Castle.",
         "zone": "Karnor's Castle"
@@ -132,8 +122,7 @@
             "item": "Runic Golem Core"
           }
         ],
-        "note": "after killing the Protector golems in the raid instance",
-        "order": 8,
+        "order": 6,
         "part": "Obtain Drolvarg Disguise",
         "text": "Collect Runic Golem Core from the Chest after killing the Protector golems in the raid instance of Karnor's Castle.",
         "zone": "Karnor's Castle"
@@ -149,15 +138,14 @@
         ],
         "id": "99ea7db3",
         "kind": "give",
-        "note": "Iksar will need a sneak class in your trio [ BRD, MNK, RNG, ROG ]. Packleader is in old FV city area on south side",
+        "note": "Packleader is in old FV city area on south side. Iksar will need a sneak class in your trio [ BRD, MNK, RNG, ROG ]",
         "npc": "Packleader Tomar",
-        "order": 9,
+        "order": 7,
         "part": "Obtain Drolvarg Disguise",
         "receives": [
           "Drolvarg Disguise"
         ],
-        "text": "Trade Head of Troveg and Runic Golem Core to Packleader Tomar for Drolvarg Disguise. Iksar will need a sneak class in your trio [ BRD, MNK, RNG, ROG ] (Packleader is in old FV city area on south side)",
-        "zone": "Tomar's Terrorfields"
+        "text": "Trade Head of Troveg and Runic Golem Core to Packleader Tomar for Drolvarg Disguise. Iksar will need a sneak class in your trio [ BRD, MNK, RNG, ROG ] (Packleader is in old FV city area on south side)"
       },
       {
         "id": "d76e10d6",
@@ -168,7 +156,7 @@
           }
         ],
         "npc": "Drusella Sathir",
-        "order": 10,
+        "order": 8,
         "part": "Obtain Defiled Key to the Peak",
         "text": "Collect Blackened Crystal Heart from Drusella Sathir in the raid instance of Karnor's Castle.",
         "zone": "Karnor's Castle"
@@ -182,9 +170,10 @@
           }
         ],
         "npc": "Trakanon",
-        "order": 11,
+        "order": 9,
         "part": "Obtain Defiled Key to the Peak",
-        "text": "Collect Trakanon's Tooth from Trakanon in his raid instance."
+        "text": "Collect Trakanon's Tooth from Trakanon in his raid instance.",
+        "zone": "Old Sebilis"
       },
       {
         "gives": [
@@ -195,7 +184,7 @@
         "id": "5aaf15aa",
         "kind": "give",
         "npc": "Emperor Ganak",
-        "order": 12,
+        "order": 10,
         "part": "Obtain Defiled Key to the Peak",
         "receives": [
           "Key to the Peak"
@@ -217,7 +206,7 @@
             "item": "Key to the Peak"
           }
         ],
-        "order": 13,
+        "order": 11,
         "part": "Obtain Defiled Key to the Peak",
         "receives": [
           "Defiled Key to the Peak",
@@ -226,58 +215,18 @@
         "text": "Combine Drolvarg Disguise and Blackened Crystal Heart within Key to the Peak to receive Defiled Key to the Peak and Drolvarg Disguise."
       },
       {
-        "id": "a2c1fada",
-        "kind": "travel",
-        "note": "The first, fourth, and last bosses all drop components you need to finish the key.",
-        "order": 14,
+        "id": "2d76b2c4",
+        "kind": "other",
+        "order": 12,
         "part": "Key to Veeshan's Peak",
         "role": "action",
-        "text": "Do the full raid in Karnor's Castle",
-        "zone": "Karnor's Castle"
-      },
-      {
-        "gives": [
-          {
-            "item": "Head of Troveg"
-          },
-          {
-            "item": "Runic Golem Core"
-          }
-        ],
-        "id": "b3f8acc2",
-        "kind": "give",
-        "npc": "Packleader Tomar",
-        "order": 15,
-        "part": "Key to Veeshan's Peak",
-        "receives": [
-          "Drolvarg Disguise"
-        ],
-        "text": "Take Head of Troveg and Runic Golem Core to Packleader Tomar",
-        "zone": "Tomar's Terrorfields"
-      },
-      {
-        "id": "3660d862",
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Drolvarg Disguise"
-          },
-          {
-            "item": "Blackened Crystal Heart"
-          },
-          {
-            "item": "Uncorrupted Key"
-          }
-        ],
-        "note": "You will then be able to enter Veeshan's Peak",
-        "order": 16,
-        "part": "Key to Veeshan's Peak",
-        "text": "Put the disguise and Blackened Crystal Heart into the Uncorrupted Key and combine"
+        "text": "Click the very big door in the northwest area to start a raid instance",
+        "zone": "Skyfire Mountains"
       }
     ]
   },
   "page": "Sebilis and Veeshan's Peak Key Quest",
-  "pageRev": 222700,
+  "pageRev": 224217,
   "pageid": 15440,
   "reading": {
     "factionGates": [],
@@ -287,6 +236,9 @@
       },
       {
         "item": "Medallion of the Nathsar"
+      },
+      {
+        "item": "Defaced Jade Pauldron"
       },
       {
         "item": "Head of Troveg"
@@ -299,48 +251,15 @@
       }
     ],
     "page": "Sebilis and Veeshan's Peak Key Quest",
-    "pageRev": 222700,
+    "pageRev": 224217,
     "prereqQuests": [],
     "problems": [
-      "The NOTE (Dec 22nd 2026) says the Defiled Key to the Peak is all that is needed to enter Veeshan's Peak, but the paragraph after it says to do the full raid and combine into the Uncorrupted Key: two routes that conflict. Both are written as steps.",
-      "The sentence 'You need to obtain  and turn it in to Emperor Ganak' names no item, so the obtained item and the turn-in are unclear; no step is written for it.",
-      "The Uncorrupted Key is not on the checklist and no earlier step gives it, so where it comes from is not stated.",
-      "The Trakanon's Tooth step names no zone for Trakanon's raid instance.",
-      "The Packleader Tomar step says he is in the old FV city area, while the later text says Tomar's Terrorfields; zone taken as Tomar's Terrorfields."
+      "The page never says Watch Captain Troveg, Drusella Sathir or Trakanon is killed; 'Collect ... from' is read as a get, not a kill.",
+      "The page does not name the zone of Packleader Tomar's 'old FV city area' or of Trakanon's raid instance; Trakanon's zone is taken from 'where you can find Trakanon' (Old Sebilis).",
+      "The Protector golems are named only in words, not as a link; the kill they need is not its own step.",
+      "The Trakanon Idol turn-in's zone (Trakanon's Teeth) comes from the infobox Start Zone; the description places Emperor Ganak south of Swamp of No Hope."
     ],
     "steps": [
-      {
-        "kind": "talk",
-        "npc": "Emperor Ganak",
-        "part": "Key to Old Sebilis",
-        "say": "Hail, Emperor Ganak",
-        "text": "Hail Emperor Ganak",
-        "zone": "Trakanon's Teeth"
-      },
-      {
-        "kind": "talk",
-        "npc": "Emperor Ganak",
-        "part": "Key to Old Sebilis",
-        "say": "Old Sebilis",
-        "text": "Say Old Sebilis to Emperor Ganak",
-        "zone": "Trakanon's Teeth"
-      },
-      {
-        "kind": "talk",
-        "npc": "Emperor Ganak",
-        "part": "Key to Old Sebilis",
-        "say": "glowing orb",
-        "text": "Say glowing orb to Emperor Ganak",
-        "zone": "Trakanon's Teeth"
-      },
-      {
-        "kind": "talk",
-        "npc": "Emperor Ganak",
-        "part": "Key to Old Sebilis",
-        "say": "medallions",
-        "text": "Say medallions to Emperor Ganak",
-        "zone": "Trakanon's Teeth"
-      },
       {
         "kind": "kill",
         "note": "There is usually multiple of each spawned and running around the zone.",
@@ -379,8 +298,31 @@
         "receives": [
           "Trakanon Idol"
         ],
-        "text": "Turn in these two medallions to Emperor Ganak",
+        "text": "Turn in the Medallion of the Kunzar and Medallion of the Nathsar to Emperor Ganak",
         "zone": "Trakanon's Teeth"
+      },
+      {
+        "kind": "kill",
+        "npc": "a drolvarg defector",
+        "optional": true,
+        "part": "Obtain Drolvarg Disguise",
+        "receives": [
+          "Defaced Jade Pauldron"
+        ],
+        "text": "Collect Defaced Jade Pauldron from a drolvarg defector",
+        "zone": "Dreadlands"
+      },
+      {
+        "gives": [
+          {
+            "item": "Defaced Jade Pauldron"
+          }
+        ],
+        "kind": "give",
+        "npc": "Packleader Tomar",
+        "optional": true,
+        "part": "Obtain Drolvarg Disguise",
+        "text": "Trade Defaced Jade Pauldron to Packleader Tomar"
       },
       {
         "kind": "get",
@@ -391,7 +333,7 @@
         ],
         "npc": "Watch Captain Troveg",
         "part": "Obtain Drolvarg Disguise",
-        "text": "Collect Head of Troveg from Watch Captain Troveg",
+        "text": "Collect Head of Troveg from Watch Captain Troveg in the raid instance of Karnor's Castle",
         "zone": "Karnor's Castle"
       },
       {
@@ -401,9 +343,8 @@
             "item": "Runic Golem Core"
           }
         ],
-        "note": "after killing the Protector golems in the raid instance",
         "part": "Obtain Drolvarg Disguise",
-        "text": "Collect Runic Golem Core from the Chest",
+        "text": "Collect Runic Golem Core from the Chest after killing the Protector golems",
         "zone": "Karnor's Castle"
       },
       {
@@ -416,14 +357,13 @@
           }
         ],
         "kind": "give",
-        "note": "Iksar will need a sneak class in your trio [ BRD, MNK, RNG, ROG ]. Packleader is in old FV city area on south side",
+        "note": "Packleader is in old FV city area on south side. Iksar will need a sneak class in your trio [ BRD, MNK, RNG, ROG ]",
         "npc": "Packleader Tomar",
         "part": "Obtain Drolvarg Disguise",
         "receives": [
           "Drolvarg Disguise"
         ],
-        "text": "Trade Head of Troveg and Runic Golem Core to Packleader Tomar for Drolvarg Disguise",
-        "zone": "Tomar's Terrorfields"
+        "text": "Trade Head of Troveg and Runic Golem Core to Packleader Tomar for Drolvarg Disguise"
       },
       {
         "kind": "get",
@@ -434,7 +374,7 @@
         ],
         "npc": "Drusella Sathir",
         "part": "Obtain Defiled Key to the Peak",
-        "text": "Collect Blackened Crystal Heart from Drusella Sathir",
+        "text": "Collect Blackened Crystal Heart from Drusella Sathir in the raid instance of Karnor's Castle",
         "zone": "Karnor's Castle"
       },
       {
@@ -446,7 +386,8 @@
         ],
         "npc": "Trakanon",
         "part": "Obtain Defiled Key to the Peak",
-        "text": "Collect Trakanon's Tooth from Trakanon in his raid instance"
+        "text": "Collect Trakanon's Tooth from Trakanon in his raid instance",
+        "zone": "Old Sebilis"
       },
       {
         "gives": [
@@ -484,65 +425,26 @@
         "text": "Combine Drolvarg Disguise and Blackened Crystal Heart within Key to the Peak"
       },
       {
-        "kind": "travel",
-        "note": "The first, fourth, and last bosses all drop components you need to finish the key.",
+        "kind": "other",
         "part": "Key to Veeshan's Peak",
         "role": "action",
-        "text": "Do the full raid in Karnor's Castle",
-        "zone": "Karnor's Castle"
-      },
-      {
-        "gives": [
-          {
-            "item": "Head of Troveg"
-          },
-          {
-            "item": "Runic Golem Core"
-          }
-        ],
-        "kind": "give",
-        "npc": "Packleader Tomar",
-        "part": "Key to Veeshan's Peak",
-        "receives": [
-          "Drolvarg Disguise"
-        ],
-        "text": "Take Head of Troveg and Runic Golem Core to Packleader Tomar",
-        "zone": "Tomar's Terrorfields"
-      },
-      {
-        "kind": "craft",
-        "needs": [
-          {
-            "item": "Drolvarg Disguise"
-          },
-          {
-            "item": "Blackened Crystal Heart"
-          },
-          {
-            "item": "Uncorrupted Key"
-          }
-        ],
-        "note": "You will then be able to enter Veeshan's Peak",
-        "part": "Key to Veeshan's Peak",
-        "text": "Put the disguise and Blackened Crystal Heart into the Uncorrupted Key and combine"
+        "text": "Click the very big door in the northwest area to start a raid instance",
+        "zone": "Skyfire Mountains"
       }
     ],
-    "wikiFix": "Make the NOTE and the paragraph after it one route: name the item to turn in to Emperor Ganak, say whether the full Karnor's Castle raid is still needed, and name the zone of Trakanon's raid instance."
+    "wikiFix": "Link Protector golems and state the zone of Packleader Tomar and of Trakanon's raid instance; say whether Troveg, Drusella Sathir and Trakanon are killed or only looted from."
   },
-  "reason": "contradiction",
-  "reviewedAt": "2026-12-23",
-  "rulesHash": "c702d96543af",
+  "reason": "prose",
+  "reviewedAt": "2026-12-25",
+  "rulesHash": "8bac735ee851",
   "signals": [
-    "unaccountedItems",
-    "pageChanged"
+    "unaccountedItems"
   ],
   "validation": {
     "ok": true,
     "unmatched": [],
-    "unresolved": [
-      "item \"Uncorrupted Key\": not in our data"
-    ]
+    "unresolved": []
   },
   "verdict": "override",
-  "wikiFix": "Make the NOTE and the paragraph after it one route: name the item to turn in to Emperor Ganak, say whether the full Karnor's Castle raid is still needed, and name the zone of Trakanon's raid instance."
+  "wikiFix": "Link Protector golems and state the zone of Packleader Tomar and of Trakanon's raid instance; say whether Troveg, Drusella Sathir and Trakanon are killed or only looted from."
 }

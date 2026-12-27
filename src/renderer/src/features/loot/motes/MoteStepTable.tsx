@@ -8,14 +8,15 @@ import { Button, Menu, MenuItem, Paper, Stack, Table, TableBody, TableCell, Tabl
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import { CONDENSE_TOP, countWith, gradeWorks, MOTE_GRADES, moteItemName, moteSteps, planHeld, stepKey, stepTotals, voidSavings, type CalcStep, type MoteQuery, type MoteStep, type MoteTable, type StepHeld } from '@shared/moteCalc'
 import { heldCounts, moteQuery, type MoteCalcState } from '@shared/moteCalcState'
-import { BEYOND_STEP, beyondNote, FAMILY_WORD, gradeList, halfNote, heldNotes, OR_VOID, plural, savingsText, stepName, VOID_NAME, VOID_STEP, voidCount, voidNote } from '@shared/moteCalcText'
+import { MIX_GOALS, BEYOND_STEP, beyondNote, FAMILY_WORD, gradeList, halfNote, heldNotes, OR_VOID, plural, savingsText, stepName, VOID_NAME, VOID_STEP, voidCount, voidNote } from '@shared/moteCalcText'
 import { FilterChip } from '../../../components/FilterChip'
+import { ViewToggle } from '../../../components/ViewToggle'
 import { FamilyToggle } from './MoteHoldings'
 import { setMoteCalc, useMoteCalc, useMoteFeed } from './moteStore'
 
-const COUNT_SX = { fontSize: 22, fontWeight: 700, lineHeight: 1.2, color: 'primary.main', fontVariantNumeric: 'tabular-nums' } as const
+export const COUNT_SX = { fontSize: 22, fontWeight: 700, lineHeight: 1.2, color: 'primary.main', fontVariantNumeric: 'tabular-nums' } as const
 
-function Note({ children, tone = 'text.secondary' }: { children: ReactNode; tone?: string }): JSX.Element {
+export function Note({ children, tone = 'text.secondary' }: { children: ReactNode; tone?: string }): JSX.Element {
   return (
     <Typography variant="caption" component="div" sx={{ color: tone, lineHeight: 1.35 }}>
       {children}
@@ -110,9 +111,8 @@ function plainNote(r: NoMoteStep, s: MoteCalcState, table: MoteTable, q: MoteQue
 }
 
 /** A step no mote does: spare copies, a void mote, the Beyond fragment. */
-function PlainCells({ r, s, table, q }: { r: NoMoteStep; s: MoteCalcState; table: MoteTable; q: MoteQuery }): JSX.Element {
+export function PlainCells({ r, note }: { r: NoMoteStep; note: string }): JSX.Element {
   const copies = r.kind === 'copies'
-  const note = plainNote(r, s, table, q)
   return (
     <>
       <TableCell>
@@ -132,7 +132,7 @@ function PlainCells({ r, s, table, q }: { r: NoMoteStep; s: MoteCalcState; table
 /** What the mote counts rest on. */
 function carryNote(s: MoteCalcState): string {
   if (s.kind === 'item') return 'Points left over count toward the next step. A grade works on an item up to its limit: Infinitesimal to +1, then one more for each grade.'
-  return `Points left over count toward the next step. Any grade works at any level on a ${s.kind === 'disc' ? 'discipline' : 'spell'}: shown is the biggest that wastes nothing, up to Ascendant.`
+  return `Points left over count toward the next step. Any grade works at any level on a ${s.kind === 'disc' ? 'discipline' : 'spell'}: shown is a grade sized to the points still needed, up to Ascendant.`
 }
 
 /** All the steps together, and what is missing. `plan` null: no count is known. */
@@ -158,28 +158,33 @@ function Totals({ rows, plan, s, saved }: { rows: CalcStep[]; plan: StepHeld[] |
         </Typography>
       )}
       {motes !== '' && <Note>{carryNote(s)}</Note>}
-      <Note>
-        {`A void mote gives the whole step, up to 512 points, and what the bar holds stays.${s.kind === 'item' ? '' : ' Seen on items; assumed the same here.'}`}
-      </Note>
+      <Note>{voidRule(s)}</Note>
     </Stack>
   )
 }
 
-/** Motes or fragments, the condensing choice, and the press that drops picked grades. */
-function TableControls({ s }: { s: MoteCalcState }): JSX.Element {
+/** What a void mote does, under every plan's totals. */
+export const voidRule = (s: MoteCalcState): string => `A void mote gives the whole step, up to 512 points, and what the bar holds stays.${s.kind === 'item' ? '' : ' Seen on items; assumed the same here.'}`
+
+const GOALS = MIX_GOALS.map((g) => ({ value: g.goal, label: g.label, title: g.title, testId: `mote-goal-${g.goal}` }))
+
+/** Motes, fragments or both, with Both on an item its goal, the condensing choice, and the press that drops picked grades. */
+export function TableControls({ s }: { s: MoteCalcState }): JSX.Element {
   return (
     <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-      <FamilyToggle />
+      <FamilyToggle both />
+      {s.mix && s.kind === 'item' && <ViewToggle label="Goal" value={s.goal} options={GOALS} onChange={(goal) => setMoteCalc((now) => ({ ...now, goal }))} />}
       {s.kind === 'item' && (
         <FilterChip
           label="Condense smaller ones"
-          on={s.condense}
+          on={s.condense && !s.mix}
           onChange={(condense) => setMoteCalc((now) => ({ ...now, condense }))}
-          title="When you are short, count your smaller ones condensed, two into one. It loses points on most grades."
+          title={s.mix ? 'Two into one is done within motes or within fragments. Pick one of them to count it.' : 'When you are short, count your smaller ones condensed, two into one. It loses points on most grades.'}
+          disabled={s.mix}
           testId="mote-condense"
         />
       )}
-      {Object.keys(s.picks).length > 0 && (
+      {!s.mix && Object.keys(s.picks).length > 0 && (
         <Button size="small" onClick={() => setMoteCalc((now) => ({ ...now, picks: {} }))} data-testid="mote-picks-reset">
           Put back the grades
         </Button>
@@ -188,12 +193,8 @@ function TableControls({ s }: { s: MoteCalcState }): JSX.Element {
   )
 }
 
-export function MoteStepTable({ table }: { table: MoteTable }): JSX.Element {
-  const s = useMoteCalc()
-  const held = heldCounts(s, useMoteFeed())
-  const q = moteQuery(s)
-  const rows = moteSteps(table, q)
-  const plan = held.blank ? null : planHeld(table, q, rows, { counts: held.counts, condense: s.condense })
+/** The table both plans are shown in: the controls, the headings, the rows, and the totals under them. */
+export function StepTableFrame({ s, totals, children }: { s: MoteCalcState; totals: ReactNode; children: ReactNode }): JSX.Element {
   return (
     <Paper variant="outlined" sx={{ p: 1.5, minWidth: 0 }}>
       <Stack spacing={1}>
@@ -207,20 +208,40 @@ export function MoteStepTable({ table }: { table: MoteTable }): JSX.Element {
               <TableCell align="right">You hold</TableCell>
             </TableRow>
           </TableHead>
-          <TableBody>
-            {rows.map((r, i) => (
-              <TableRow key={stepKey(r)} data-testid="mote-step" data-step={stepKey(r)}>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  <b>{stepName(r)}</b>
-                  {r.need > 0 && <Note>{plural(r.need, 'point')}</Note>}
-                </TableCell>
-                {r.kind === 'mote' ? <MoteCells table={table} q={q} r={r} held={plan === null ? null : plan[i]} /> : <PlainCells r={r} s={s} table={table} q={q} />}
-              </TableRow>
-            ))}
-          </TableBody>
+          <TableBody>{children}</TableBody>
         </Table>
-        <Totals rows={rows} plan={plan} s={s} saved={savingsText(voidSavings(table, q, rows))} />
+        {totals}
       </Stack>
     </Paper>
+  )
+}
+
+/** One step's row: its name and points, then the plan's own cells. */
+export function StepRow({ r, children }: { r: { from: number; half?: true; need: number }; children: ReactNode }): JSX.Element {
+  return (
+    <TableRow data-testid="mote-step" data-step={stepKey(r)}>
+      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+        <b>{stepName(r)}</b>
+        {r.need > 0 && <Note>{plural(r.need, 'point')}</Note>}
+      </TableCell>
+      {children}
+    </TableRow>
+  )
+}
+
+export function MoteStepTable({ table }: { table: MoteTable }): JSX.Element {
+  const s = useMoteCalc()
+  const held = heldCounts(s, useMoteFeed())
+  const q = moteQuery(s)
+  const rows = moteSteps(table, q)
+  const plan = held.blank ? null : planHeld(table, q, rows, { counts: held.counts, condense: s.condense })
+  return (
+    <StepTableFrame s={s} totals={<Totals rows={rows} plan={plan} s={s} saved={savingsText(voidSavings(table, q, rows))} />}>
+      {rows.map((r, i) => (
+        <StepRow key={stepKey(r)} r={r}>
+          {r.kind === 'mote' ? <MoteCells table={table} q={q} r={r} held={plan === null ? null : plan[i]} /> : <PlainCells r={r} note={plainNote(r, s, table, q)} />}
+        </StepRow>
+      ))}
+    </StepTableFrame>
   )
 }

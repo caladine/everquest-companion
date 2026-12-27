@@ -308,6 +308,8 @@ export interface GapRow extends PageFieldRow {
   domain: GapDomain
   /** As the log spelled it; a spell with its rank stripped. */
   name: string
+  /** The log's name, on a row shown under an edited one (shared/gapEdits.ts `shownRow`). */
+  logName?: string
   /** In the order first seen. */
   kinds: GapKind[]
   count: number

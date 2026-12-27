@@ -13,7 +13,7 @@
  * Run: `npm run test:e2e -- chat-tab`.
  */
 import type { Page } from 'playwright-core'
-import { buildIfStale, check, dumpArtifacts, failures, reportRun, settle, shotsAsked } from './appHarness.mjs'
+import { buildIfStale, check, dumpArtifacts, failures, note, reportRun, settle, shotsAsked } from './appHarness.mjs'
 import { mainWindow } from './appWindow.mjs'
 import { launchOnFixture } from './logFixture.mjs'
 
@@ -68,7 +68,40 @@ async function noiseAndSearch(page: Page): Promise<void> {
   check('the search keeps only the messages with the word', (found ?? []).length >= 2, JSON.stringify(found))
   const marks = await page.evaluate(() => document.querySelectorAll('[data-testid="chat-message"] mark').length)
   check('…and marks each hit', marks >= 2, String(marks))
+  await jumpFromHit(page, (found ?? []).length)
   await page.click('[data-testid="chat-search-clear"]')
+  await settle(() => tableMessages(page), (m) => m.length > (found ?? []).length, { timeoutMs: 10_000 })
+}
+
+/** `EQ_E2E_SHOTS=<folder>` takes pictures of the jump. */
+async function shot(page: Page, name: string): Promise<void> {
+  const dir = process.env.EQ_E2E_SHOTS ?? ''
+  if (dir !== '') await page.screenshot({ path: `${dir}/${name}.png` })
+}
+
+/** A hit's Jump button (and its time) shows the talk around it, and one click goes back to the search (issue #48). */
+async function jumpFromHit(page: Page, hits: number): Promise<void> {
+  const hit = (await tableMessages(page))[0]
+  await page.hover('[data-testid="chat-row"]')
+  const offered = await settle(() => page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="chat-jump-button"]')!).opacity), (o) => o === '1', { timeoutMs: 5_000 })
+  check('pointing at a hit shows its Jump button', offered === '1', String(offered))
+  await shot(page, 'chat-jump-1-hit')
+  const t0 = Date.now()
+  await page.click('[data-testid="chat-jump-button"]')
+  const t1 = Date.now()
+  const around = await settle(() => tableMessages(page), (m) => m.length > hits, { timeoutMs: 10_000 })
+  note(`jump: click ${String(t1 - t0)} ms, rows ${String(Date.now() - t1)} ms`)
+  check('Jump on a hit shows the messages around it', has(around ?? [], hit) && has(around ?? [], 'pull to the wall'), JSON.stringify(around))
+  check('…with no filter on, a time is plain text', (await page.$$('[data-testid="chat-jump"]')).length === 0)
+  await shot(page, 'chat-jump-2-around')
+  await page.click('[data-testid="chat-jump-back"]')
+  const again = await settle(() => tableMessages(page), (m) => m.length === hits, { timeoutMs: 10_000 })
+  check('Back to the search puts the search back', (again ?? []).length === hits && (await page.inputValue('[data-testid="chat-search"] input')) === 'kedge', JSON.stringify(again))
+  await page.click('[data-testid="chat-jump"]')
+  const byTime = await settle(() => tableMessages(page), (m) => m.length > hits, { timeoutMs: 10_000 })
+  check('a click on the hit’s time does the same', has(byTime ?? [], hit), JSON.stringify(byTime))
+  await page.click('[data-testid="chat-jump-back"]')
+  await settle(() => tableMessages(page), (m) => m.length === hits, { timeoutMs: 10_000 })
 }
 
 async function whoChannelsAndProfanity(page: Page): Promise<void> {
@@ -208,6 +241,37 @@ async function grouping(page: Page): Promise<void> {
   await page.click('[data-testid="chat-gap-10"]')
 }
 
+/** Times (owner, 2026-12-26): 12-hour and local to start; 24-hour and UTC by choice, in the rows, the gap band and the
+ *  panel alike. */
+async function clockChoice(page: Page): Promise<void> {
+  // no named function inside the page: the spec's compiler would wrap it in a helper the page has not got
+  const times = async (): Promise<{ row: string; band: string; panel: string }> => {
+    const [row, band, panel] = await page.evaluate(() =>
+      [
+        [...document.querySelectorAll('[data-testid="chat-view"] tbody tr')].map((r) => r.querySelector('td')?.textContent ?? '').find((t) => /\d\d:\d\d:\d\d/.test(t)),
+        document.querySelector('[data-testid="chat-gap-band"]')?.textContent,
+        document.querySelector('[data-testid="chat-panel-divider"]')?.textContent
+      ].map((t) => (t ?? '').replace(/\u202f/g, ' '))
+    )
+    return { row, band, panel }
+  }
+  const ampm = /\d\d (AM|PM)/
+  const first = await times()
+  check('Chat times are 12-hour to start: rows, gap band and panel', ampm.test(first.row) && ampm.test(first.band) && ampm.test(first.panel), JSON.stringify(first))
+  await page.click('[data-testid="chat-clock-24"]')
+  const day = await settle(times, (t) => !ampm.test(t.row), { timeoutMs: 5_000 })
+  check('…24 h turns all three over', ![day.row, day.band, day.panel].some((t) => ampm.test(t)) && /\d\d:\d\d:\d\d/.test(day.row), JSON.stringify(day))
+  await page.click('[data-testid="chat-zone-utc"]')
+  await page.waitForTimeout(300)
+  const utc = await times()
+  const away = new Date().getTimezoneOffset() !== 0
+  check('…and UTC moves the times', (utc.row !== day.row) === away, JSON.stringify(utc))
+  await page.click('[data-testid="chat-clock-12"]')
+  await page.click('[data-testid="chat-zone-local"]')
+  const back = await settle(times, (t) => t.row === first.row, { timeoutMs: 5_000 })
+  check('…and back again', back.row === first.row, JSON.stringify(back))
+}
+
 /** People markers (owner, 2026-12-07, the grouping mockup): a name in the panel opens the popover; the marker set
  *  there shows on that name in the panel and the table; it is removed from the popover's list. */
 async function peopleMarkers(page: Page): Promise<void> {
@@ -256,6 +320,7 @@ async function thePanel(page: Page): Promise<void> {
   check('the docked panel shows tells, group and guild', has(feed ?? [], 'omw, 2 min') && has(feed ?? [], 'pull to the wall') && has(feed ?? [], 'port to Kedge'), JSON.stringify(feed))
   check('…and not General', !has(feed ?? [], 'Kedge D0'), JSON.stringify(feed))
   await grouping(page)
+  await clockChoice(page)
   await peopleMarkers(page)
   await panelHeadAndSearch(page)
   await page.click('[data-testid="chat-panel-channel-chan:General"]')
@@ -326,6 +391,45 @@ async function sortByTime(page: Page): Promise<void> {
   check('sorted by name, no bands', byName.length === 0)
 }
 
+/** Where a message is against the table's visible rows: 'in view', 'out of view', or 'not drawn' (windowed away). */
+function placeOf(page: Page, text: string): Promise<string> {
+  return page.evaluate((t) => {
+    const box = document.querySelector('[data-testid="chat-scroll"]')
+    const row = [...document.querySelectorAll('[data-testid="chat-row"]')].find((r) => r.textContent?.includes(t) === true)
+    if (box === null || row === undefined) return 'not drawn'
+    const b = box.getBoundingClientRect()
+    const r = row.getBoundingClientRect()
+    const head = box.querySelector('thead')?.getBoundingClientRect().height ?? 0
+    return r.top >= b.top + head && r.bottom <= b.bottom ? 'in view' : 'out of view'
+  }, text)
+}
+
+const LONG_LOG = 400
+const LONG_HIT = 'the zeppelin leaves from line 200'
+
+/** A log far longer than the view (issue #48, dshep82, 2026-12-25: "Clicking 'Jump' seems to jump to the top of the
+ *  log"): Jump scrolls the whole log to the hit, and Back to the search finds the hit again. */
+async function jumpInALongLog(page: Page): Promise<void> {
+  await page.fill('[data-testid="chat-search"] input', 'zeppelin')
+  await settle(() => tableMessages(page), (m) => m.length === 1 && has(m, LONG_HIT), { timeoutMs: 20_000 })
+  for (const by of ['chat-jump-button', 'chat-jump']) {
+    await page.hover('[data-testid="chat-row"]')
+    await page.click(`[data-testid="${by}"]`)
+    await settle(() => tableMessages(page), (m) => m.length > 1, { timeoutMs: 10_000 })
+    const place = await settle(() => placeOf(page, LONG_HIT), (p) => p === 'in view', { timeoutMs: 5_000 })
+    const top = await page.evaluate(() => document.querySelector('[data-testid="chat-scroll"]')?.scrollTop ?? -1)
+    check(`in a long log, ${by} scrolls to the message`, place === 'in view' && top > 0, `${String(place)}, scrollTop ${String(top)}`)
+    await shot(page, `chat-jump-3-long-${by}`)
+    await page.click('[data-testid="chat-jump-back"]')
+    const back = await settle(() => tableMessages(page), (m) => m.length === 1, { timeoutMs: 10_000 })
+    check('…and Back to the search shows the hit again', (back ?? []).length === 1 && has(back ?? [], LONG_HIT), JSON.stringify(back))
+  }
+  // the jumps are done: a new search that leaves the message out is no "hidden by the filters" news
+  await page.fill('[data-testid="chat-search"] input', 'zeppelin nobody said')
+  await settle(() => tableMessages(page), (m) => m.length === 0, { timeoutMs: 10_000 })
+  check('a later search says nothing of a message already jumped to', (await page.locator('[data-testid="chat-locate-hidden"]').count()) === 0)
+}
+
 async function main(): Promise<void> {
   buildIfStale()
   const launched = await launchOnFixture('e2e-copy.log')
@@ -356,6 +460,8 @@ async function main(): Promise<void> {
     await quickFilters(page)
     await thePanel(page)
     await sortByTime(page)
+    launched.log.appendAt(t(4), ...Array.from({ length: LONG_LOG }, (_, i) => `Gudor tells the group, '${i === 200 ? LONG_HIT : `camp report number ${String(i)}`}'`))
+    await jumpInALongLog(page)
     if (shotsAsked()) await page.screenshot({ path: 'test-results/chat-tab.png' }) // for a person; a failure dump below has its own
     if (failures.length) await dumpArtifacts(page, 'chat-tab-FAIL')
   } finally {

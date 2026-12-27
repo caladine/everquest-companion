@@ -2,6 +2,7 @@
 // (fork #7): its one setting, the seeded alert's phrases, and which clocks cross their lead
 // moment between two looks. Pure; tests/respawnAlert.test.mts.
 
+import { listensFor } from './alertSignal'
 import type { AlertDef } from './alertTypes'
 import { respawnReading, type RespawnSnap } from './respawn'
 import { respawnTierView, respawnZoneTitle, type RespawnPlace, type RespawnTierEntry } from './respawnTiers'
@@ -60,7 +61,7 @@ export type RespawnAlertHeard = 'ok' | 'off' | 'missing'
 export function respawnAlertHeard(alerts: readonly Pick<AlertDef, 'enabled' | 'trigger'>[]): RespawnAlertHeard {
   let found = false
   for (const a of alerts) {
-    if (a.trigger.type !== 'app' || a.trigger.signal !== 'respawnSoon') continue
+    if (!listensFor(a.trigger, 'respawnSoon')) continue
     if (a.enabled) return 'ok'
     found = true
   }
@@ -78,7 +79,7 @@ const RESPAWN_ALERT_NAME = 'Respawn timer ending'
 export function respawnAlertOffNames(alerts: readonly Pick<AlertDef, 'enabled' | 'trigger' | 'name'>[]): string[] {
   const names: string[] = []
   for (const a of alerts) {
-    if (a.trigger.type !== 'app' || a.trigger.signal !== 'respawnSoon' || a.enabled) continue
+    if (!listensFor(a.trigger, 'respawnSoon') || a.enabled) continue
     const name = a.name.trim()
     if (name !== '' && !names.includes(name)) names.push(name)
   }

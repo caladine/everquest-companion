@@ -13,6 +13,7 @@
 
 import { type JSX, useState } from 'react'
 import { Box, Button, Chip, Popover, Stack, TextField, Typography } from '@mui/material'
+import { formatDate } from '../../lib/formatDate'
 import AddIcon from '@mui/icons-material/Add'
 import { CLASS_ABBRS, MAX_COMBO_SLOTS, type ClassAbbr } from '@shared/classCombo'
 import { classDisplayName } from '@shared/spellLevels'
@@ -128,7 +129,7 @@ function Suggestions({ group }: { group: LoadoutGroup }): JSX.Element | null {
           title={
             s.statedTs === undefined
               ? 'Add them to the group with the classes their /who row stated.'
-              : `Add them to the group with the classes their /who row stated on ${new Date(s.statedTs).toLocaleDateString()}.`
+              : `Add them to the group with the classes their /who row stated on ${formatDate(s.statedTs)}.`
           }
           onClick={() => setParty(withMember(party, s, colorOf(SELF_CASTER)))}
         />
@@ -214,7 +215,7 @@ export default function LoadoutParty({ group }: { group: LoadoutGroup }): JSX.El
           icon={<AddIcon />}
           data-testid="loadout-party-open"
           label="Add"
-          title="Add a group-mate and their classes by hand. They add only the buffs they can cast on someone else, read at your level: the log does not state theirs."
+          title="Add a group-mate by hand; only buffs they can cast on others count."
           disabled={party.length >= MAX_PARTY_MEMBERS}
           onClick={() => setAdding((v) => !v)}
         />

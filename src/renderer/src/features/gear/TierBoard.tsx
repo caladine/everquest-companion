@@ -6,7 +6,8 @@
 // features/macros/ButtonGrid.tsx), or clicked for a menu, so nothing is drag-only.
 
 import { useState, type DragEvent, type JSX } from 'react'
-import { Box, Button, Popover, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { Box, Button, Popover, Stack, TextField, ToggleButton, Typography } from '@mui/material'
+import { TOGGLE_SX, ViewToggle } from '../../components/ViewToggle'
 import {
   TIERS,
   TIER_STEPS,
@@ -25,6 +26,7 @@ import {
 import { chipUnit, modelOffHand, type TierModel } from '@shared/planner/tierWeights'
 import { LANE_COLOUR, LANE_INK, LANE_TRAY, chipFamily, chipHint, unitText } from './bisText'
 import type { ManaVerdict } from '@shared/planner/bisMana'
+import { copyText } from '../../lib/clipboard'
 import { manaBoardNote, noManaText } from './bisManaText'
 
 export interface TierBoardProps {
@@ -184,10 +186,7 @@ function BoardText({ setup, onLoad }: { setup: TierSetup; onLoad: (text: string)
   const copy = (): void => {
     const line = boardToText(setup)
     setText(line)
-    navigator.clipboard.writeText(line).then(
-      () => setMsg('Copied.'),
-      () => setMsg('Select and copy the text.')
-    )
+    void copyText(line).then((ok) => setMsg(ok ? 'Copied.' : 'Select and copy the text.'))
   }
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
@@ -198,6 +197,8 @@ function BoardText({ setup, onLoad }: { setup: TierSetup; onLoad: (text: string)
     </Stack>
   )
 }
+
+const STEP_OPTIONS = TIER_STEPS.map((s) => ({ value: s, label: s === 25 ? 'S always wins' : `${String(s)}x the next`, testId: `bis-step-${String(s)}` }))
 
 export default function TierBoard(props: TierBoardProps): JSX.Element {
   const [menu, setMenu] = useState<{ chip: TierChip; anchor: HTMLElement } | null>(null)
@@ -216,14 +217,8 @@ export default function TierBoard(props: TierBoardProps): JSX.Element {
       </Box>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>Each tier counts</Typography>
-        <ToggleButtonGroup size="small" exclusive value={setup.step} onChange={(_e, v: TierStep | null) => v !== null && props.onStep(v)}>
-          {TIER_STEPS.map((s) => (
-            <ToggleButton key={s} value={s} data-testid={`bis-step-${String(s)}`} sx={{ py: 0.25 }}>
-              {s === 25 ? 'S always wins' : `${String(s)}x the next`}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-        <ToggleButton size="small" value="split" selected={setup.split} onChange={props.onSplit} data-testid="bis-split" sx={{ py: 0.25 }}>
+        <ViewToggle label="Each tier counts" value={setup.step} options={STEP_OPTIONS} onChange={props.onStep} />
+        <ToggleButton size="small" value="split" selected={setup.split} onChange={props.onSplit} data-testid="bis-split" sx={TOGGLE_SX}>
           Split resists
         </ToggleButton>
         <Button size="small" variant="outlined" color="warning" onClick={props.onClear} data-testid="bis-clear" sx={{ py: 0.25 }}>

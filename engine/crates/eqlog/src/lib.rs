@@ -33,7 +33,7 @@ pub mod scan;
 pub mod spelldb;
 pub mod stems;
 pub mod tail;
-mod tail_resync;
+pub mod tail_resync;
 pub mod taxonomy;
 pub mod timestamp;
 pub mod tz;

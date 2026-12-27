@@ -9,22 +9,33 @@
 // right of its `EverQuest`. A row the font did not read exactly is left out (its older read stands); only when the
 // font finds no scale at all (another skin or UI scale) does OCR's number stand, marked `exact: false`.
 //
+// A currency the player has none of has no row; where the list skips its name, it is a row of 0 here (`skippedCurrencies`).
+//
 // ELECTRON-FREE: the caller hands in the pixels and the font reader.
 
-import { matchCurrencyName, type CurrencyShotReply, type CurrencyShotRow } from '../../shared/currencyWindow'
+import { matchCurrencyName, skippedCurrencies, type CurrencyShotReply, type CurrencyShotRow } from '../../shared/currencyWindow'
 import { editDistance } from '../../shared/itemVocab'
+import { median } from '../../shared/median'
 import { EXACT_FIT } from './fontMerge'
 import type { FontRead } from './fontReader'
 import { readLines, type OcrLine, type OcrWord } from './ocr'
 import { clipBox, cropRgba, type Box, type Rgba } from './pixels'
 
-export type CurrencyShot = Pick<CurrencyShotReply, 'rows' | 'ms'>
+export interface CurrencyShot extends Pick<CurrencyShotReply, 'rows' | 'ms'> {
+  /** names, as OCR read them, of rows seen whose quantity no reader was sure of */
+  missed: string[]
+}
 
 /** The Expansion column's word, OCR's slips allowed. */
 const isExpansionWord = (t: string): boolean => editDistance(t.toLowerCase().replace(/[^a-z]/g, ''), 'everquest') <= 2
 
-/** Columns right of `EverQuest` the crop takes: the Quantity column and the scrollbar, measured 190-210 px at 1x. */
-const RIGHT_PX = 240
+/** Columns right of `EverQuest` the crop takes, the Quantity column and the scrollbar, in widths of that word, so any
+ *  scale. A quantity ends 3.48 widths from the word's left at 1x (57 px wide) and at Windows' 125% (71 px) alike. It was
+ *  240 px flat, which at 125% ended before the digits: every row was dropped (owner, 2026-12-26). */
+const RIGHT_WIDTHS = 4.2
+
+/** The middle width of the rows' `EverQuest`, so one slipped box does not set it. */
+const wordWidth = (rows: readonly Row[]): number => median(rows.map((r) => r.ev.w))
 
 interface Row {
   name: string
@@ -50,6 +61,9 @@ function rowOf(l: OcrLine): Row | null {
 /** A font fit OCR must agree with: the last row sits on the window's bottom frame, whose shading lifts the font's fit
  *  to about 0.06 ("Tokens of Reclamation ... 0" in currency-window-6.png, owner 2026-12-06). */
 const AGREED_FIT = 0.15
+/** The same on a picture Windows stretched (125%: the font's scale is no whole number), where every digit is blurred: all
+ *  19 of currency-window-125.png read right at 0.21 to 0.34, and nothing under 0.4 was wrong. */
+const AGREED_FIT_STRETCHED = 0.4
 
 /** The digits on `row`'s line in the crop, right of its `EverQuest`: the font's exact read, else a looser font read
  *  that OCR's own number agrees with (two readers, one answer); undefined when neither holds. */
@@ -59,7 +73,7 @@ function exactCount(row: Row, read: FontRead, crop: Box): number | undefined {
   const onLine = (fit: number) => read.cells.filter((c) => c.fit <= fit && /^\d+$/.test(c.text) && c.box.x >= right && Math.abs(c.box.y + c.box.h / 2 - mid) <= Math.max(4, row.ev.h / 2))
   const exact = onLine(EXACT_FIT)
   if (exact.length === 1) return Number(exact[0].text)
-  const loose = onLine(AGREED_FIT)
+  const loose = onLine(Math.abs(read.scale - Math.round(read.scale)) > 0.02 ? AGREED_FIT_STRETCHED : AGREED_FIT)
   return loose.length === 1 && row.ocrCount !== undefined && Number(loose[0].text) === row.ocrCount ? row.ocrCount : undefined
 }
 
@@ -72,18 +86,22 @@ export async function readCurrencyShot(img: Rgba, font: ((img: Rgba) => Promise<
   const t0 = performance.now()
   const ms = (): number => Math.round(performance.now() - t0)
   const rows = (await readLines(img)).flatMap((l) => rowOf(l) ?? [])
-  if (!isWindow(rows)) return { rows: [], ms: ms() }
+  if (!isWindow(rows)) return { rows: [], missed: [], ms: ms() }
   const x0 = Math.min(...rows.map((r) => r.ev.x)) - 4
   const y0 = Math.min(...rows.map((r) => r.line.y)) - 4
   const y1 = Math.max(...rows.map((r) => r.line.y + r.line.h)) + 4
-  const crop = clipBox({ x: Math.floor(x0), y: Math.floor(y0), w: RIGHT_PX, h: Math.ceil(y1 - y0) }, img.w, img.h)
+  const crop = clipBox({ x: Math.floor(x0), y: Math.floor(y0), w: Math.round(wordWidth(rows) * RIGHT_WIDTHS), h: Math.ceil(y1 - y0) }, img.w, img.h)
   const read = crop === null || font === undefined ? null : await font(cropRgba(img, crop)).catch(() => null)
   const fontFits = read !== null && read.scale > 0
   const out: CurrencyShotRow[] = []
+  const missed: string[] = []
   for (const r of rows) {
     const exact = fontFits && crop !== null ? exactCount(r, read, crop) : undefined
     if (exact !== undefined) out.push({ name: r.name, count: exact, exact: true })
     else if (!fontFits && r.ocrCount !== undefined) out.push({ name: r.name, count: r.ocrCount, exact: false })
+    else missed.push(r.name)
   }
-  return { rows: out, ms: ms() }
+  const skipped = skippedCurrencies(rows.map((r) => ({ name: r.name, y: r.ev.y + r.ev.h / 2 })))
+  out.push(...skipped.map((c): CurrencyShotRow => ({ name: c.shown, count: 0, exact: true, skipped: true })))
+  return { rows: out, missed, ms: ms() }
 }

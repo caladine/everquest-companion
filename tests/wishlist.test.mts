@@ -196,3 +196,12 @@ test('a reason change that changes nothing, or names no wish, returns the same o
   assert.equal(setWishReason(list, 'b', { kind: 'donor', effect: 'Haste', socket: 'proc' }), list)
   assert.equal(setWishReason(list, 'missing', { kind: 'gear' }), list)
 })
+
+test('adding a wish cleared from the done strip takes the clear back, and changes nothing else', () => {
+  const entry = gearWish('rusty short sword')
+  const cleared = clearDone(addWish(EMPTY_WISHLIST, entry), ['rusty short sword'])
+  const again = addWish(cleared, { ...entry, addedAt: entry.addedAt + 1 })
+  assert.deepEqual(again.clearedDone, [])
+  assert.deepEqual(again.entries, [entry])
+  assert.equal(addWish(again, entry), again)
+})

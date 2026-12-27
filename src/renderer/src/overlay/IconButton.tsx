@@ -4,6 +4,9 @@
 // `accentBg` is the only thing that ever differed between the copies this replaces: the damage
 // and event windows tint the pressed state gold, the healing pair tints it green, matching each
 // window's own accent so a pinned meter reads as one piece.
+//
+// `words` is the same button for a label the player must READ: as wide as its words, with an outline.
+// An overlay has no hover text, so a rare glyph alone says nothing (fork #54).
 
 import type { JSX } from 'react'
 
@@ -18,7 +21,8 @@ export function IconButton({
   children,
   danger,
   accent,
-  accentBg = ICON_ACCENT_GOLD
+  accentBg = ICON_ACCENT_GOLD,
+  words = false
 }: {
   onClick: () => void
   /** The accessible NAME of the button - never a tooltip (owner ruling 2026-08-16: no hover text anywhere on an overlay). */
@@ -27,6 +31,7 @@ export function IconButton({
   danger?: boolean
   accent?: boolean
   accentBg?: string
+  words?: boolean
 }): JSX.Element {
   return (
     <button
@@ -34,19 +39,21 @@ export function IconButton({
       aria-label={label}
       onClick={onClick}
       style={{
-        width: 20,
+        width: words ? 'auto' : 20,
+        flexShrink: 0,
+        whiteSpace: 'nowrap',
         height: 20,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        border: 'none',
+        border: words ? '1px solid rgba(255,255,255,0.18)' : 'none',
         borderRadius: 4,
         cursor: 'pointer',
         fontSize: 11,
         lineHeight: 1,
         background: accent ? accentBg : 'transparent',
         color: danger ? '#cf6679' : 'inherit',
-        padding: 0
+        padding: words ? '0 6px' : 0
       }}
       onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.14)')}
       onMouseLeave={(e) => (e.currentTarget.style.background = accent ? accentBg : 'transparent')}

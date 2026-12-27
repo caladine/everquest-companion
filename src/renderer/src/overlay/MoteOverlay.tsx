@@ -7,12 +7,16 @@
 //
 // PINNED it is the answer alone: the item, the bar and the steps. Unpinned it has the target's controls and Read screen.
 //
+// BOTH (issue #56): with Both picked in the Motes section the steps are done with motes and fragments together
+// (shared/moteMix.ts), and every count says which it is.
+//
 // MUI-FREE, plain divs and inline styles, like every file in this bundle. No tooltips (JOS-358).
 
 import type { JSX } from 'react'
 import { moteSteps, planHeld, stepKey, VOID_WORTH_FROM, type CalcStep, type MoteTable, type StepHeld } from '@shared/moteCalc'
-import { heldCounts, moteQuery, type MoteCalcState, type MoteFeed } from '@shared/moteCalcState'
-import { beyondNote, halfNote, heldNotes, plural, stepName, stepTakes } from '@shared/moteCalcText'
+import { bothHeld, heldCounts, moteQuery, type MoteCalcState, type MoteFeed } from '@shared/moteCalcState'
+import { beyondNote, halfNote, heldNotes, mixEndText, mixGet, mixRowTakes, mixShort, mixSpill, mixTakes, plural, stepName, stepTakes } from '@shared/moteCalcText'
+import { mixPlan, type MixRow, type MixStep } from '@shared/moteMix'
 import { goodBadVar } from '../../../shared/goodBad'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
 import { useMoteCalc, useMoteFeed } from '../features/loot/motes/moteStore'
@@ -32,10 +36,15 @@ const BAD = goodBadVar('bad', '#ff8079')
 /** Steps listed under the next one. */
 const AFTER = 3
 
+/** What a step no mote does says under the big line. */
+function plainLine(step: Exclude<CalcStep, { kind: 'mote' }>, s: MoteCalcState): string {
+  if (step.kind === 'beyond') return beyondNote(s.cur === step.from ? s.x : 0)
+  return step.half === true ? halfNote(s.kind, step.kind === 'void' ? step.by : null) : ''
+}
+
 /** The line under the big one: its points, and the other family's count for the same step. */
 function costLine(step: CalcStep, s: MoteCalcState, table: MoteTable): string {
-  if (step.kind === 'beyond') return beyondNote(s.cur === step.from ? s.x : 0)
-  if (step.kind !== 'mote') return step.half === true ? halfNote(s.kind, step.kind === 'void' ? step.by : null) : ''
+  if (step.kind !== 'mote') return plainLine(step, s)
   const other = s.fam === 'm' ? 'f' : 'm'
   const same = moteSteps(table, moteQuery(s, other))[0]
   const or = same.kind === 'mote' ? `. Or ${stepTakes(same, other)}` : ''
@@ -47,7 +56,7 @@ function costLine(step: CalcStep, s: MoteCalcState, table: MoteTable): string {
 /** Whether the player's own cover the step; nothing is said when no count is known. */
 function HeldLine({ step, held, blank }: { step: CalcStep; held: StepHeld; blank: boolean }): JSX.Element | null {
   if (step.kind !== 'mote') return null
-  if (blank) return <div style={{ fontSize: 11, color: DIM }}>Your counts are not read yet: open your Currencies window and press Read screen.</div>
+  if (blank) return <div style={{ fontSize: 11, color: DIM }}>{UNREAD}</div>
   return (
     <>
       <div data-testid="mote-overlay-held" style={{ fontSize: 12.5, color: held.short > 0 ? BAD : GOOD }}>
@@ -62,6 +71,81 @@ function HeldLine({ step, held, blank }: { step: CalcStep; held: StepHeld; blank
   )
 }
 
+/** The step's own lines: its name with the bar, the answer large, and what it costs. */
+function NextStep({ s, name, takes, cost }: { s: MoteCalcState; name: string; takes: string; cost: string }): JSX.Element {
+  return (
+    <>
+      <div style={{ fontSize: 12.5, fontWeight: 600 }}>
+        {name}
+        {s.x > 0 && <span style={{ fontWeight: 400, color: DIM }}>{`  ${s.x.toLocaleString('en-US')} / ${(2 ** s.cur).toLocaleString('en-US')}`}</span>}
+      </div>
+      <div data-testid="mote-overlay-next" style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2, color: ACCENT }}>
+        {takes}
+      </div>
+      <div style={{ fontSize: 11.5, color: DIM }}>{cost}</div>
+    </>
+  )
+}
+
+/** Up to three steps after the next, a line each. */
+function AfterSteps({ rows }: { rows: { key: string; name: string; takes: string }[] }): JSX.Element | null {
+  if (rows.length === 0) return null
+  return (
+    <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', marginTop: 6, paddingTop: 4 }}>
+      {rows.slice(0, AFTER).map((r) => (
+        <div key={r.key} data-testid="mote-overlay-after" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12.5, padding: '1px 0', fontVariantNumeric: 'tabular-nums' }}>
+          <span style={{ whiteSpace: 'nowrap' }}>{r.name}</span>
+          <span style={{ textAlign: 'right' }}>{r.takes}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const UNREAD = 'Your counts are not read yet: open your Currencies window and press Read screen.'
+
+/** With both families: whether the player's own cover the step, and what is still to get beside them. */
+function MixHeldLine({ step, blank }: { step: MixStep; blank: boolean }): JSX.Element {
+  if (blank) return <div style={{ fontSize: 11, color: DIM }}>{UNREAD}</div>
+  return (
+    <>
+      <div data-testid="mote-overlay-held" style={{ fontSize: 12.5, color: step.short > 0 ? BAD : GOOD }}>
+        {step.short > 0 ? `You are ${mixShort(step)}` : 'You hold enough'}
+      </div>
+      {[mixGet(step), mixSpill(step)].filter((t) => t !== '').map((t) => (
+        <div key={t} style={{ fontSize: 11, color: DIM }}>
+          {t}
+        </div>
+      ))}
+    </>
+  )
+}
+
+/** The line under a step done with both: its points, and a void mote where one is worth spending. */
+function mixCost(step: MixRow, s: MoteCalcState): string {
+  if (step.kind !== 'mix') return plainLine(step, s)
+  return `${plural(step.need - step.covered, 'point')}, motes and fragments${step.from >= VOID_WORTH_FROM ? '. Or 1 void mote' : ''}`
+}
+
+/** The steps with Both picked. */
+function MixSteps({ s, feed, table }: { s: MoteCalcState; feed: MoteFeed; table: MoteTable }): JSX.Element {
+  const held = bothHeld(s, feed)
+  const plan = mixPlan(table, moteQuery(s), { m: held.m.counts, f: held.f.counts }, s.goal)
+  const [next, ...rest] = plan.rows
+  return (
+    <div data-testid="mote-overlay-mix">
+      <NextStep s={s} name={stepName(next)} takes={next.kind === 'mix' ? mixTakes({ ...next, short: next.use.length > 0 ? 0 : next.short }) : mixRowTakes(next)} cost={mixCost(next, s)} />
+      {next.kind === 'mix' && <MixHeldLine step={next} blank={held.blank} />}
+      <AfterSteps rows={rest.map((r) => ({ key: stepKey(r), name: stepName(r), takes: mixRowTakes(r) }))} />
+      {!held.blank && plan.short === 0 && plan.end !== null && (
+        <div data-testid="mote-overlay-end" style={{ fontSize: 11.5, color: GOOD, marginTop: 4 }}>
+          {mixEndText(plan.end, s.kind === 'item')}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Steps({ s, feed, table }: { s: MoteCalcState; feed: MoteFeed; table: MoteTable }): JSX.Element {
   const q = moteQuery(s)
   const rows = moteSteps(table, q)
@@ -70,25 +154,9 @@ function Steps({ s, feed, table }: { s: MoteCalcState; feed: MoteFeed; table: Mo
   const [next, ...rest] = rows
   return (
     <div>
-      <div style={{ fontSize: 12.5, fontWeight: 600 }}>
-        {stepName(next)}
-        {s.x > 0 && <span style={{ fontWeight: 400, color: DIM }}>{`  ${s.x.toLocaleString('en-US')} / ${(2 ** s.cur).toLocaleString('en-US')}`}</span>}
-      </div>
-      <div data-testid="mote-overlay-next" style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2, color: ACCENT }}>
-        {stepTakes(next, s.fam)}
-      </div>
-      <div style={{ fontSize: 11.5, color: DIM }}>{costLine(next, s, table)}</div>
+      <NextStep s={s} name={stepName(next)} takes={stepTakes(next, s.fam)} cost={costLine(next, s, table)} />
       <HeldLine step={next} held={plan[0]} blank={held.blank} />
-      {rest.length > 0 && (
-        <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', marginTop: 6, paddingTop: 4 }}>
-          {rest.slice(0, AFTER).map((r) => (
-            <div key={stepKey(r)} data-testid="mote-overlay-after" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12.5, padding: '1px 0', fontVariantNumeric: 'tabular-nums' }}>
-              <span style={{ whiteSpace: 'nowrap' }}>{stepName(r)}</span>
-              <span style={{ textAlign: 'right' }}>{stepTakes(r, s.fam)}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <AfterSteps rows={rest.map((r) => ({ key: stepKey(r), name: stepName(r), takes: stepTakes(r, s.fam) }))} />
     </div>
   )
 }
@@ -103,7 +171,7 @@ function Answer({ s, feed }: { s: MoteCalcState; feed: MoteFeed }): JSX.Element 
           {s.name}
         </div>
       )}
-      <Steps s={s} feed={feed} table={feed.table} />
+      {s.mix ? <MixSteps s={s} feed={feed} table={feed.table} /> : <Steps s={s} feed={feed} table={feed.table} />}
     </>
   )
 }

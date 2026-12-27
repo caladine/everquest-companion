@@ -8,8 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { collectionCarryRows } from '@shared/owned'
 import type { CarryRow } from '@shared/carryAll'
 import type { ItemRowFacts } from '@shared/itemUse'
-import type { BazaarWatchlist } from '@shared/bazaarWatch'
-import { logPrices, priceKey, typedPrice, type LogPrices } from '@shared/itemPrice'
+import { logPrices } from '@shared/itemPrice'
 import { useBazaarWatch } from '../bazaar/useBazaarWatch'
 import { useAuctionHouseSnap } from '../bazaar/useParcelReads'
 import { useCharacterSheet } from '../character/useCharacterSheet'
@@ -20,7 +19,7 @@ import { planReads, useNeedsInputs } from '../quests/questNeedsNow'
 import { useWishlist } from '../wishlist/useWishlist'
 import { wishKeysOf } from '@shared/planner/wishlist'
 import { sourceItemKey } from '@shared/itemSources'
-import { heldItems, heldTotals, judge, namesToAsk, noPlanNeeds, pageName, SOCKET_LANE, withLoadouts, type HeldItem, type JudgedItem, type PlanReads } from './heldItems'
+import { heldItems, heldTotals, judge, namesToAsk, noPlanNeeds, pageName, priced, withLoadouts, type HeldItem, type JudgedItem, type PlanReads } from './heldItems'
 import { useKeepMarks, type KeepMarks } from './keepMarks'
 import { useLoadoutGear, type LoadoutGearView } from './useLoadoutGear'
 
@@ -57,14 +56,6 @@ export function useFacts(items: readonly HeldItem[]): ReadonlyMap<string, ItemRo
     }
   }, [items, missing])
   return missing.length === 0 || answered === items ? FACTS : null
-}
-
-/** One row's prices; a socket's content has none, it goes with the item it is in. */
-function priced(it: JudgedItem, log: LogPrices, watch: BazaarWatchlist): JudgedItem {
-  if (it.lane === SOCKET_LANE) return it
-  const k = priceKey(it.item)
-  const wiki = it.facts?.merchantValue ?? null
-  return { ...it, prices: { typed: typedPrice(watch, it.item), sales: log.sales.get(k) ?? [], vendor: log.vendor.get(k) ?? null, wiki } }
 }
 
 export interface HeldItemsState {

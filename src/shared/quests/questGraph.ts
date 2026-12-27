@@ -24,9 +24,10 @@ import { QuestNeeds } from './questGraphNeeds'
 import { optionQuests } from './questGraphOptions'
 import { must, settleGraph, wordNodes } from './questGraphSettle'
 import { questTrimmed } from './questGraphTrim'
+import { questWithWayQuests } from './questWayQuests'
 import { assignZones } from './questZone'
 import { EMPTY_QUEST_EVIDENCE, EMPTY_QUEST_PROGRESS } from './types'
-import type { QuestItemNeed } from './types'
+import type { QuestItemNeed, QuestStep } from './types'
 
 export { must }
 export const DEFAULT_DEPTH_LIMIT = 3
@@ -179,12 +180,14 @@ class Walker {
       }
       const kn = this.walk(e.t, sub)
       if (!kn || kn === root || this.leads(kn, root.key)) continue
+      // the page's quicker way to an item the planned hand-in already takes: another way to that copy, never a second one
+      const n = item !== undefined && taken.has(item) ? 0 : e.n
       if (!root.kidKeys.includes(kn.key)) {
         root.kidKeys.push(kn.key)
-        root.kidCounts.push(e.n)
+        root.kidCounts.push(n)
         kn.parentKeys.push(root.key)
       }
-      kn.need += e.n
+      kn.need += n
     }
   }
 
@@ -470,7 +473,8 @@ function recipeTickKeys(nodes: readonly QuestGraphNode[], w: Walker): Set<string
   return out
 }
 
-/** Build the graph for the quests in view, less the ways not shown and the page's optional steps (questGraphTrim.ts). */
+/** Build the graph for the quests in view, less the ways not shown and the page's optional steps (questGraphTrim.ts), a
+ *  quest that is another way built beside it (questWayQuests.ts). */
 export function buildQuestGraph(input: QuestGraphInput): QuestGraph {
   const w = new Walker(input)
   const questRoots: Record<string, string> = {}
@@ -486,7 +490,7 @@ export function buildQuestGraph(input: QuestGraphInput): QuestGraph {
     }
   }
   questTicksApart(w.map)
-  return questTrimmed(() => drawGraph(w, questRoots, questRootKeys), w.map, input)
+  return questWithWayQuests(questTrimmed(() => drawGraph(w, questRoots, questRootKeys), w.map, input), input, buildQuestGraph)
 }
 
 /** The steps the walk holds now, settled: needs, states, places and words. */
@@ -512,10 +516,11 @@ function drawGraph(w: Walker, questRoots: Record<string, string>, questRootKeys:
     subQuestFinal: (page, item) => w.finalHandIn(page, item),
     talkLines: (page) => input.details[page]?.sayLines
   })
-  const maxDepth = settleGraph(nodes, byKey, { order: input.quests.map((q) => q.page), gives: (key) => w.map.get(key)?.t.gives, sc, needs, apart })
+  const stepOf = (n: QuestGraphNode): QuestStep | undefined => input.details[n.step?.page ?? '']?.steps?.find((s) => s.id === n.step?.id)
+  const maxDepth = settleGraph(nodes, byKey, { order: input.quests.map((q) => q.page), gives: (key) => w.map.get(key)?.t.gives, sc, needs, apart, options: new Set(questOptions), stepOf })
   // held but not on you (owner 2026-12-08: "It's not in my hand it's in my bank"): the place, and a ready step's fetch
   markAway(nodes, sc.countKey, sc.evidence.inventory?.where)
-  markFetch(nodes, byKey)
+  markFetch(nodes, byKey, { countKey: sc.countKey, where: sc.evidence.inventory?.where })
   pinLogHits(nodes, (page) => input.quests.find((q) => q.page === page) ?? input.catalog(page), input.details)
   assignZones(nodes, input.items, input.npcs)
   addKillSources(nodes, input, (n) => w.map.get(n.key)?.t.prereq !== true)

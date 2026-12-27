@@ -3,6 +3,7 @@
 //
 // Extracted verbatim from AlertsView.tsx (Wave D factoring); behavior unchanged.
 
+import { engineCannotRun } from '../../../../shared/enginePattern'
 import type { AlertTrigger, AlertTriggerPrimitive, AppSignal, LogEventKind } from '@shared/types'
 
 /** Compact badge for ONE primitive condition: `event:uncharm`, `raw:/regex/i`, `app:bossDefeat`. */
@@ -22,7 +23,8 @@ export function primitiveBadge(t: AlertTriggerPrimitive): string {
  * (shared/alertAppFires.ts), so with none held the row cannot say it has never fired.
  */
 export function hasFireHistory(t: AlertTrigger, fires: number): boolean {
-  return t.type !== 'app' || fires > 0
+  const conditions = 'conditions' in t ? t.conditions : [t]
+  return conditions.some((c) => c.type !== 'app') || fires > 0
 }
 
 /** What each app signal is called to a player (the condition editor's list and the alert row's line). */
@@ -77,7 +79,7 @@ export function regexError(src: string): string | null {
   try {
     // eslint-disable-next-line no-new
     new RegExp(src, 'i')
-    return null
+    return engineCannotRun(src) ? 'Look-ahead, look-behind and back-references do not work here' : null
   } catch (e) {
     return e instanceof Error ? e.message : 'Invalid regex'
   }
@@ -185,6 +187,11 @@ export function conditionFieldValErr(d: ConditionDraft): string | null {
   if (d.ttype !== 'event') return null
   const v = d.fieldVal.trim()
   return v.startsWith('/') && v.endsWith('/') ? regexError(v.slice(1, -1)) : null
+}
+
+/** An app signal is never a log event, so an 'all' holding one can never fire. */
+export function conditionAllAppErr(mode: CombineMode, d: ConditionDraft): string | null {
+  return mode === 'all' && d.ttype === 'app' ? 'ALL never fires with an app signal. Pick ANY instead.' : null
 }
 
 /** The raw-regex validation error for a condition draft, or null. */

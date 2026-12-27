@@ -6,7 +6,8 @@
 // game's own line. Inert text where the app publishes no opener (lib/unlockLink.tsx).
 
 import { type JSX } from 'react'
-import { Chip, Stack, Tooltip, Typography } from '@mui/material'
+import { Chip, Stack, Typography } from '@mui/material'
+import { Tooltip } from '../../lib/Tooltip'
 import type { UnlockPath, UnlockRef } from '@shared/unlocks/unlockGraph'
 import { useUnlockLink } from '../../lib/unlockLink'
 

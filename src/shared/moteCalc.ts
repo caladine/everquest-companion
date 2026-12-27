@@ -143,26 +143,30 @@ export interface VoidStep {
 }
 export type CalcStep = MoteStep | PlainStep | VoidStep
 /** A step's own key in a list: +10 has two, the half bar and the crossing. */
-export const stepKey = (r: CalcStep): string => `${String(r.from)}${'half' in r && r.half === true ? '-half' : ''}`
+export const stepKey = (r: { from: number; half?: true }): string => `${String(r.from)}${r.half === true ? '-half' : ''}`
 
-const pointsOf = (t: MoteTable, q: Pick<MoteQuery, 'item' | 'fam'>, g: number): number => (q.item ? t[q.fam][g].item : t[q.fam][g].spell)
+export const pointsOf = (t: MoteTable, q: Pick<MoteQuery, 'item' | 'fam'>, g: number): number => (q.item ? t[q.fam][g].item : t[q.fam][g].spell)
 
 /** Whether a grade works on the step from `from`: an item has the grade's max tier, a spell takes any. */
 export const gradeWorks = (t: MoteTable, q: Pick<MoteQuery, 'item' | 'fam'>, grade: number, from: number): boolean => !q.item || t[q.fam][grade].max > from
 
 /**
  * The grade a step is shown with. An item: the lowest that still works there, the small ones first. A spell or a
- * discipline, where every grade works: the biggest that wastes nothing, the smaller on a tie, and never Infinite, which
- * two players' logs never show dropping.
+ * discipline, where every grade works, is sized to `left`, the points still needed (the whole step when not said): the
+ * biggest that spends no more points on them than the biggest one that fits inside them would, the smaller on a tie,
+ * and never Infinite, which two players' logs never show dropping.
  */
-export function bestGrade(t: MoteTable, q: Pick<MoteQuery, 'item' | 'fam'>, from: number): number {
+export function bestGrade(t: MoteTable, q: Pick<MoteQuery, 'item' | 'fam'>, from: number, left = 2 ** from): number {
   if (q.item) return Math.max(0, t[q.fam].findIndex((p) => p.max > from))
-  let best = 0
-  for (let g = 1; g <= CONDENSE_TOP; g++) {
-    const p = pointsOf(t, q, g)
-    if (p <= 2 ** from && p > pointsOf(t, q, best)) best = g
+  const points = (g: number): number => pointsOf(t, q, g)
+  const spent = (g: number): number => Math.ceil(Math.max(1, left) / points(g)) * points(g)
+  const biggest = (ok: (g: number) => boolean): number => {
+    let best = 0
+    for (let g = 1; g <= CONDENSE_TOP; g++) if (ok(g) && points(g) > points(best)) best = g
+    return best
   }
-  return best
+  const fits = biggest((g) => points(g) <= left)
+  return biggest((g) => spent(g) <= spent(fits))
 }
 
 /** Spare copies go on the last mote steps, where motes are scarce: the points each step takes from them. */
@@ -192,7 +196,7 @@ function voidQueue(q: MoteQuery, cross: number): VoidMote[] {
 
 /** The +10 bar's first half, when the points so far leave it short: spare copies when they do all of it and no void mote
  *  is set aside for it, else one void mote. `by`: the void mote set aside. */
-function halfStep(have: number, by: VoidMote | undefined, copyPoints: number): CalcStep[] {
+function halfStep(have: number, by: VoidMote | undefined, copyPoints: number): (PlainStep | VoidStep)[] {
   const need = BEYOND_HALF - have
   if (need <= 0) return []
   if (by === undefined && copyPoints >= need) return [{ kind: 'copies', from: ITEM_MERGE_MAX_TIER, need, half: true }]
@@ -200,7 +204,7 @@ function halfStep(have: number, by: VoidMote | undefined, copyPoints: number): C
 }
 
 /** The climb laid out: which steps motes do, which void mote takes which of the rest, and what spare copies cover. */
-interface Climb {
+export interface Climb {
   q: MoteQuery
   /** the first step a void mote takes; `top` for none */
   end: number
@@ -215,7 +219,7 @@ interface Climb {
   covered: Map<number, number>
 }
 
-function layClimb(q: MoteQuery): Climb {
+export function layClimb(q: MoteQuery): Climb {
   const places = voidPlaces(q)
   const copies = q.copyPoints ?? 0
   const queue = voidQueue(q, places.cross)
@@ -241,25 +245,32 @@ function moteRows(t: MoteTable, { q, end, needOf, covered }: Climb): { rows: Cal
       continue
     }
     const pick = q.picks?.[s]
-    const grade = pick !== undefined && pick < GRADE_COUNT && gradeWorks(t, q, pick, s) ? pick : bestGrade(t, q, s)
+    const left = Math.max(0, need - cov - carry)
+    const grade = pick !== undefined && pick < GRADE_COUNT && gradeWorks(t, q, pick, s) ? pick : bestGrade(t, q, s, left)
     const each = pointsOf(t, q, grade)
-    const count = Math.ceil(Math.max(0, need - cov - carry) / each)
+    const count = Math.ceil(left / each)
     rows.push({ kind: 'mote', from: s, need, covered: cov, grade, each, count, carried: carry })
     carry += count * each - (need - cov)
   }
   return { rows, carry }
 }
 
+/** The steps after the motes' own: a void mote each, then the two of +10 to +11. `carry`: the points the mote steps leave. */
+export function climbTail(c: Climb, carry: number): (PlainStep | VoidStep)[] {
+  const rows: (PlainStep | VoidStep)[] = []
+  for (let s = c.end; s < c.top; s++) rows.push({ kind: 'void', from: s, need: c.needOf(s), by: c.queue[c.top - 1 - s] })
+  if (!c.cross) return rows
+  // What the +10 bar starts with: its own points, else what was left over, the points a void mote jumped past included.
+  const jumped = c.end === c.q.cur && c.end < c.top ? c.q.x : 0
+  const have = c.q.cur === ITEM_MERGE_MAX_TIER ? c.q.x : carry + jumped
+  return [...rows, ...halfStep(have, c.forHalf, c.halfCopies), { kind: 'beyond', from: ITEM_MERGE_MAX_TIER, need: 0 }]
+}
+
 /** One row per step, +cur to +want; the way to +11 is two, half the +10 bar and the crossing. */
 export function moteSteps(t: MoteTable, q: MoteQuery): CalcStep[] {
   const c = layClimb(q)
   const { rows, carry } = moteRows(t, c)
-  for (let s = c.end; s < c.top; s++) rows.push({ kind: 'void', from: s, need: c.needOf(s), by: c.queue[c.top - 1 - s] })
-  if (!c.cross) return rows
-  // What the +10 bar starts with: its own points, else what was left over, the points a void mote jumped past included.
-  const jumped = c.end === q.cur && c.end < c.top ? q.x : 0
-  const have = q.cur === ITEM_MERGE_MAX_TIER ? q.x : carry + jumped
-  return [...rows, ...halfStep(have, c.forHalf, c.halfCopies), { kind: 'beyond', from: ITEM_MERGE_MAX_TIER, need: 0 }]
+  return [...rows, ...climbTail(c, carry)]
 }
 
 /** What the steps the void motes take would cost in motes: the points, and how many of each grade. */
@@ -326,14 +337,14 @@ function condenseInto(p: Purse, grade: number, want: number): number {
   return made
 }
 
-/** Other grades of the player's that finish the step: one that does it alone, the small ones first, else several. */
+/** Other grades of the player's for what is left of a step: one that finishes it alone, the small ones first, else several,
+ *  as far as they go when they cannot finish it. */
 function substitute(p: Purse, order: readonly number[], spare: (g: number) => number): void {
   const alone = order.find((g) => spare(g) * p.each(g) >= p.left)
   if (alone !== undefined) {
     spend(p, alone, Math.ceil(p.left / p.each(alone)))
     return
   }
-  if (order.reduce((a, g) => a + spare(g) * p.each(g), 0) < p.left) return
   const up = [...order].sort((a, b) => a - b)
   for (const g of [...up].reverse()) if (p.left > 0) spend(p, g, Math.min(spare(g), Math.floor(p.left / p.each(g))))
   for (const g of up) if (p.left > 0) spend(p, g, Math.min(spare(g), Math.ceil(p.left / p.each(g))))

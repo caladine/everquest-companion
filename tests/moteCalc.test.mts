@@ -58,7 +58,7 @@ function byHand(o: { item: boolean; fam: MoteFamily; cur: number; x: number }): 
   let bank = o.x
   for (let s = o.cur; s < 10; s++) {
     const full = o.item ? (expToNextTier(s) as number) : motesToReach(s + 1)
-    const p = TABLE[o.fam][bestGrade(TABLE, o, s)][o.item ? 'item' : 'spell']
+    const p = TABLE[o.fam][bestGrade(TABLE, o, s, Math.max(0, full - bank))][o.item ? 'item' : 'spell']
     let n = 0
     for (; bank < full; n++) bank += p
     bank -= full
@@ -256,5 +256,21 @@ test('counts: read ones, typed over for one character, put back with one press',
   assert.deepEqual(heldCounts(typed, feed).known.slice(0, 3), [50, null, 2])
   assert.equal(heldCounts(typed, { ...feed, who: 'Cd_srv' }).typed, false, "another character's typed counts are not shown")
   assert.deepEqual(heldCounts(putBackCounts(typed), feed).counts.slice(0, 3), [6, 0, 2])
+  const [grade, count] = Object.entries(typed.typed[typed.fam])[0]
+  const kept = putBackCounts(typed, [moteItemName(typed.fam, Number(grade))])
+  assert.deepEqual(kept.typed[typed.fam], { [grade]: count }, 'a count the screen could not read keeps the number typed for it')
   assert.equal(heldCounts(typeCount(typed, feed, 0, null), feed).typed, false)
+})
+
+test('a spell step is shown with the grade that fits what is left of the bar, not the whole step', () => {
+  const [step] = motes({ item: false, cur: 9, x: 500, want: 10 })
+  assert.deepEqual([step.need, step.each, step.count], [12, 16, 1])
+  // a point carried over does not split one mote into two halves that spend the same
+  assert.deepEqual(counts({ item: false, fam: 'f' }), [1, 1, 1, 1, 1, 1, 1, 1, 1, 1])
+})
+
+test('other grades are spent as far as they go when they cannot finish the step', () => {
+  const [step] = plan({ cur: 7, want: 8 }, { 8: 13 })
+  assert.deepEqual(step.use, [{ grade: 8, n: 13 }])
+  assert.equal(step.short, 2)
 })

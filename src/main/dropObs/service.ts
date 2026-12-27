@@ -29,7 +29,9 @@
 import { app, safeStorage } from 'electron'
 import { join } from 'node:path'
 import { logInfo, logWarn } from '../errorLog'
+import { enginePerfSnapshot } from '../dataServer/engineClientHost'
 import { serveModuleSnapshot } from '../dataServer/serveShim'
+import { liveHistory } from '../logArchive/liveHistory'
 import { getActiveCharacter } from '../session'
 import { listCharacters } from '../log/config'
 import { itemDbRecords, itemDbScrapedAt } from '../itemLookup'
@@ -49,6 +51,7 @@ import {
   sendMsLeft,
   startDrainLoop,
   stillIdle,
+  switchedName,
   type DrainDeps,
   type DrainLoop,
   type DrainOutcome,
@@ -59,12 +62,18 @@ import { secretsAvailable, unlockBotPassword } from '../secretStore'
 import { KILL_ID_PREFIX, LIMITS, type ObsEvent, type LootRowIn } from './events'
 import { createEventCache } from './eventCache'
 import { killedMobKeys, killRows } from './killRows'
+import { hasBooked, keptZone, killsInZone, lootInZone } from './logZone'
 import { correctOldStop, PASSWORD_LOCKED, PASSWORD_LOCKED_SAID, shownAccount } from './signInStops'
 import { createTitleResolver, type TitleResolver } from './titles'
+import { createTurns } from './turns'
 import { forgetSignInFields, loadStateAndMark, saveSignInErased, saveState, saveStep, signOutFields, type DiskMark, type ObsState } from './state'
 
-/** Sessions that stopped on an assertion start fresh at the next launch: a lapsed session, not a fault. */
-const LAUNCH_CLEARS = new Set(['assertuserfailed', 'assertnameduserfailed'])
+/** The log's time zone changed to or from one this computer cannot work with (logZone.ts). */
+const ZONE_UNKNOWN = 'eqc-zone'
+const ZONE_UNKNOWN_SAID = 'Your computer\'s time zone changed, and the app cannot tell which reports it already sent. Nothing is sent.'
+
+/** Stops that are tried again at the next launch: a lapsed session, or a time zone that may be back. */
+const LAUNCH_CLEARS = new Set(['assertuserfailed', 'assertnameduserfailed', ZONE_UNKNOWN])
 
 const client = createObsClient({ fetch: (url, init) => globalThis.fetch(url, init) })
 const cache = newStatusCache()
@@ -73,7 +82,8 @@ let state: ObsState | null = null
 /** What the files on disk hold of `state` (state.ts `DiskMark`). */
 let onDisk: DiskMark | null = null
 let loop: DrainLoop | null = null
-let running = false
+/** A drain step and a sign-in never share the wiki session (turns.ts). */
+const turns = createTurns()
 /** Manual mode: a Send press is working through what was waiting. */
 let pushing = false
 /** Bumped by Sign out, Delete and Save: a sign-in that was under way when one came is dropped. */
@@ -164,15 +174,35 @@ function titleResolver(): TitleResolver {
  *  "wiki data from" shows). */
 const catalogVersion = (): string => `everquest-companion-wiki/${itemDbScrapedAt()}`
 
-/** The player's own kills (killRows.ts); none when either snapshot cannot be read. */
-async function readKills(): Promise<ReturnType<typeof killRows>> {
+/** The zone the engine reads the log's stamps in; null when it does not say. */
+const logZone = async (): Promise<string | null> => (await enginePerfSnapshot())?.clockZone ?? null
+
+/** The loot rows and the player's own kills (killRows.ts), their stamps in the zone the booked IDs
+ *  were built under (logZone.ts). Null when the loot or the zone cannot be read; no kills when theirs
+ *  cannot. Throws a RangeError for a zone this computer does not know. */
+async function readRows(): Promise<{ rows: LootRowIn[]; kills: ReturnType<typeof killRows> } | null> {
+  const live = await logZone()
+  const snap = await serveModuleSnapshot(LOOT_MODULE)
   const [progression, kills] = await Promise.all([serveModuleSnapshot('progression'), serveModuleSnapshot('kills')])
-  return killRows(progression?.state ?? null, killedMobKeys(kills?.state ?? null))
+  // Asked again after the reads: an engine that attached in another zone meanwhile gave mixed stamps.
+  if (live === null || (await logZone()) !== live || snap === null || !Array.isArray(snap.state)) return null
+  const s = st()
+  const before = s.stampZone
+  const kept = keptZone(s, live)
+  // Nothing booked yet: the zone goes to disk with the first batch.
+  if (kept !== before && hasBooked(s)) save()
+  const loot = lootInZone(snap.state as unknown[], liveHistory.archivedRowsOf(snap.state), live, kept).filter(isRow)
+  const state = progression?.state ?? null
+  const own = killRows(killsInZone(state, liveHistory.archivedRowsOf(state), live, kept), killedMobKeys(kills?.state ?? null))
+  return { rows: loot, kills: own }
 }
 
 /** The events built so far, extended only by the rows a read adds (eventCache.ts): a full build of
  *  the owner's history held main about 1.2 s, once per batch (2026-12-05). */
 const eventCache = createEventCache()
+
+/** The last read met a time zone this computer does not know: nothing may be sent (`step`). */
+let zoneUnknown = false
 
 /** The events a read found, and the character they are (the name the credit switch would send). */
 interface EventsRead {
@@ -185,12 +215,19 @@ interface EventsRead {
 async function readEvents(): Promise<EventsRead | null> {
   const ch = getActiveCharacter()
   if (ch === null) return null
-  const snap = await serveModuleSnapshot(LOOT_MODULE)
-  if (snap === null || !Array.isArray(snap.state)) return null
-  const rows = (snap.state as unknown[]).filter(isRow)
-  const kills = await readKills()
-  const ctx = { server: ch.server, character: ch.name, names: ch.aliases ?? [], players: await playerNames(), now: Date.now(), titles: titleResolver(), catalogVersion: catalogVersion() }
-  return { events: await eventCache.events(rows, ctx, kills), character: ch.name }
+  const now = Date.now()
+  let read: Awaited<ReturnType<typeof readRows>>
+  try {
+    read = await readRows()
+    zoneUnknown = false
+  } catch (err) {
+    if (!(err instanceof RangeError)) throw err
+    zoneUnknown = true
+    return null
+  }
+  if (read === null) return null
+  const ctx = { server: ch.server, character: ch.name, names: ch.aliases ?? [], players: await playerNames(), now, titles: titleResolver(), catalogVersion: catalogVersion() }
+  return { events: await eventCache.events(read.rows, ctx, read.kills), character: ch.name }
 }
 
 /** The modules a new event can come from without its cursor moving nothing else would (drain.ts
@@ -269,7 +306,7 @@ function idleKey(s: ObsState): string {
 
 async function tick(): Promise<void> {
   const s = st()
-  if (running || !s.enabled || (s.manual && !pushing) || s.stopped !== null || Date.now() < s.nextAttemptAt) return
+  if (turns.busy() || !s.enabled || (s.manual && !pushing) || s.stopped !== null || Date.now() < s.nextAttemptAt) return
   // Taken BEFORE the read: a cursor that moves during it makes the next key differ, never hides.
   const key = s.inFlight === null ? idleKey(s) : null
   if (key !== null && stillIdle(idleMark, key, Date.now())) {
@@ -277,28 +314,33 @@ async function tick(): Promise<void> {
     pushing = false
     return
   }
-  running = true
-  try {
-    await step(s, key)
-  } finally {
-    running = false
-  }
+  await turns.run(() => step(s, key))
 }
 
 /** One drain step: read the events (none while a batch is in flight), send, book. `key` is
  *  `idleKey` when the events are read, null when they are not. */
 async function step(s: ObsState, key: string | null): Promise<void> {
   const read = s.inFlight === null ? await currentEvents() : { events: [], character: '' }
+  if (read === null && zoneUnknown) {
+    s.stopped = { code: ZONE_UNKNOWN, message: ZONE_UNKNOWN_SAID }
+    pushing = false
+    save()
+    return
+  }
   const events = read === null ? null : read.events
   const nothingReady = key !== null && events !== null && readyEvents(s, events).length === 0
   // The switch is read when the batch is built (drain.ts), for the character these events are.
-  const creditName = (): string | null => (s.creditName && read !== null && read.character !== '' ? read.character : null)
-  const deps: DrainDeps = { state: s, save: saveDrainStep, client, events: () => events, credentials, clientVersion: clientVersion(), now: Date.now, cache, creditName }
+  const creditName = (): string | null => switchedName(s, read?.character ?? '')
+  // Turned off, switched to "Only when I press Send", or another sign-in saved while the step runs.
+  const gen = signInGen
+  const allowed = (): boolean => s.enabled && (!s.manual || pushing) && gen === signInGen
+  const deps: DrainDeps = { state: s, allowed, save: saveDrainStep, client, events: () => events, credentials, clientVersion: clientVersion(), now: Date.now, cache, creditName }
   const before = { delivered: s.delivered.length, kept: Object.keys(s.kept).length }
   const outcome = await drainOnce(deps)
   idleMark = nothingReady && outcome === 'idle' ? { key, at: Date.now() } : null
   noteOutcome(s, outcome, before)
-  if (RUN_ENDS.has(outcome)) pushing = false
+  // A step ended by a new sign-in says nothing of a run asked for since.
+  if (RUN_ENDS.has(outcome) && gen === signInGen) pushing = false
 }
 
 /** Start the background drain. Called once at startup; it sends nothing while the switch is off. */
@@ -397,9 +439,11 @@ export async function saveDropObsAccount(username: string, password: string): Pr
   if (password === '' && s.passwordEnc === '') return reply(false, 'Enter the Bot password.')
   // A changed sign-in has not worked yet: the card asks again before it shows a name.
   if (name !== s.username || password !== '') s.signedInAs = ''
+  // Encrypted first: from here on nothing waits, so no step can pair the new name with the old password.
+  const passwordEnc = password === '' ? s.passwordEnc : (await safeStorage.encryptStringAsync(password)).toString('base64')
   signInGen += 1
   s.username = name
-  if (password !== '') s.passwordEnc = (await safeStorage.encryptStringAsync(password)).toString('base64')
+  s.passwordEnc = passwordEnc
   s.stopped = null
   client.forget()
   cache.status = null
@@ -494,9 +538,15 @@ export async function forgetDropObsAccount(): Promise<DropObsReply> {
   return reply(true, 'Stored credentials deleted. No Bot user name or password is kept on this computer. Nothing is sent.')
 }
 
-/** Sign in and ask the wiki's status: the account name and whether the drop database takes reports. */
-export async function testDropObs(): Promise<DropObsReply> {
+/** Sign in and ask the wiki's status: the account name and whether the drop database takes reports.
+ *  Waits for a drain step under way to end (turns.ts). */
+export function testDropObs(): Promise<DropObsReply> {
   const gen = signInGen
+  return turns.run(() => signInTest(gen))
+}
+
+/** `gen`: `signInGen` when the player asked. */
+async function signInTest(gen: number): Promise<DropObsReply> {
   const s = st()
   try {
     const creds = await credentials()

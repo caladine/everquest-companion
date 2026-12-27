@@ -11,13 +11,14 @@
 // Showing a toast is FIRE-AND-FORGET: a producer never waits on a notification.
 
 import { ipcRenderer } from 'electron'
-import { push } from './subscribe'
+import { push, signal } from './subscribe'
 import { IPC } from '../shared/ipc'
 import type { ToastRequest } from '../shared/toast'
 import type { AlertBannerPayload } from '../shared/alertBanner'
 import type { ScopeSelection } from '../shared/scopeSelection'
 import type { BuffAllowPatch, BuffAllowPrefs } from '../shared/buffAllow'
 import type { CloseToTrayPrefs } from '../shared/closeToTray'
+import type { ConCardLast } from '../shared/conCardLast'
 import type { OverlayConfig, OverlayKind } from '../shared/types'
 import type { OverlayTextSizePrefs } from '../shared/overlayTextScale'
 import type { OverlayBgAlphaPrefs } from '../shared/overlayBgAlpha'
@@ -74,8 +75,9 @@ export const windowsApi = {
   whoLast: (): Promise<WhoResult | null> => ipcRenderer.invoke(IPC.whoLast),
   /** Subscribe to /who listings as they come by. */
   onWhoResult: push<WhoResult>(IPC.onWhoResult),
-  /** Subscribe to overlay open-state changes (so the TitleBar menu stays in sync). Payload {kind, open}. */
-  onOverlayState: push<{ kind: OverlayKind; open: boolean }>(IPC.onOverlayState),
+  /** Subscribe to overlay open-state changes (so the TitleBar menu stays in sync). Payload {kind, open};
+   *  `locked` comes along when it was the alert banner's lock that changed. */
+  onOverlayState: push<{ kind: OverlayKind; open: boolean; locked?: boolean }>(IPC.onOverlayState),
 
   // ---- global fight selection (docs/plans/combat-overlay-parity.md P4) ----
   // It lives in THIS slice rather than beside the combat snapshot because it is a CROSS-WINDOW
@@ -195,6 +197,11 @@ export const windowsApi = {
     ipcRenderer.invoke(IPC.overlaySetConfig, 'conCard', patch),
   /** Lock (click-through) / unlock (position it). APPLIED to the live window as well as stored. */
   setConCardLocked: (locked: boolean): void => ipcRenderer.send(IPC.overlaySetLocked, 'conCard', locked),
+  /** What became of the last con, told the newest con this window knows (shared/conCardLast.ts). */
+  getConCardLast: (newest: { name: string; ts: number } | null): Promise<ConCardLast | null> =>
+    ipcRenderer.invoke(IPC.conCardLast, newest),
+  /** A con was just decided: ask again. */
+  onConCardLast: signal(IPC.onConCardLast),
 
   // ---- the overlays' TEXT SIZE (JOS-405; shared/overlayTextScale.ts) ------------------------
   //

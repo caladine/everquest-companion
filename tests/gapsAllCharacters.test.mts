@@ -10,10 +10,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { SEGMENT_VERSION, type Segment } from '../src/shared/logArchive/segment'
 import {
   characterGaps,
   cutoffOf,
+  gapDaysTyped,
+  MAX_GAP_DAYS,
   gapsSince,
   isStale,
   joinCharacters,
@@ -395,4 +398,11 @@ test('a save from before given rows (rows 3) says so; a saved given row is seen 
   const joined = joinCharacters([live, ...otherInputs(other === null ? [] : [other], () => false)], null)
   assert.equal(joined.gaps?.rows.find((r) => r.name === 'Sealed Sack')?.domain, 'given')
   assert.deepEqual(joined.seenBy.get(seenByKey({ domain: 'drop', name: 'Sealed Sack' })), ['Drywrought'])
+})
+
+test('THE DAYS BACK BOX MAY STAND EMPTY WHILE TYPED IN: only a whole number of 1 or more is handed on', () => {
+  assert.deepEqual(['', '0', '-3', '1.5', 'x'].map(gapDaysTyped), [undefined, undefined, undefined, undefined, undefined])
+  assert.deepEqual(['1', '30', '99999'].map(gapDaysTyped), [1, 30, MAX_GAP_DAYS])
+  const box = readFileSync('src/renderer/src/features/gaps/AllCharactersControls.tsx', 'utf8')
+  assert.match(box, /<DraftNumberField[^>]*parse=\{gapDaysTyped\}[^>]*delayMs=\{null\}/, 'the shared box, handed on at Enter or blur')
 })

@@ -7,9 +7,7 @@ The first door in Befallen is your best and easiest place to work this skill. Ma
 
 '''NOTE: This skill is capped as you level (e.g. if your backstab/piercing is capped at 180 (@ L35), you won't be able to raise your Pick Locks above 180).'''
 
-'''NOTE: Skill is triggered on closing the door as well as opening it- so don't just wait for the door to close!'''
-<br>Notes:
-* 1. With the lockpick on cursor, you can use the default "U" key on keyboard. This can be easier than clicking. --Greypop/SilentPop
+'''NOTE: With the lockpick on cursor, you can use the default "U" key on keyboard. This can be easier than clicking. --Greypop/SilentPop
 
 == Classes ==
 

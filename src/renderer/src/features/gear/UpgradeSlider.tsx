@@ -46,8 +46,8 @@
 import { useMemo, useState, type HTMLAttributes, type JSX } from 'react'
 import { Autocomplete, Box, Checkbox, FormControlLabel, Slider, Stack, TextField, Typography } from '@mui/material'
 import { itemMaxTierNow } from '@shared/eraScope'
-import { AMPLIFIED_STATS_NOTE, ITEM_MERGE_MAX_TIER, PLUS11_HOW_TO, PLUS11_HOW_TO_FULL } from '@shared/itemStats'
-import { ITEM_UPGRADE_BASE, isAmplified, isPlus11, percentLabel, type ItemUpgradeState } from '@shared/itemUpgrade'
+import { ITEM_MERGE_MAX_TIER, PLUS11_HOW_TO, PLUS11_HOW_TO_FULL } from '@shared/itemStats'
+import { ITEM_UPGRADE_BASE, isAmplified, isPlus11, movedTo, percentLabel, type ItemUpgradeState } from '@shared/itemUpgrade'
 import InfoTip from '../../lib/InfoTip'
 import { useCurrentClasses } from '../profiles/ClassComboData'
 import { normalizeSlotTokens } from '@shared/planner/normalize'
@@ -73,7 +73,7 @@ function withBox(state: ItemUpgradeState, on: boolean): ItemUpgradeState {
 
 /** The donor box's hover (itemUpgrade.ts "THE DONOR"). */
 const DONOR_TITLE =
-  "Whose exaltation is in the Amplification slot. Empty: each item's own. Another item adds its numbers instead (its DMG scaled to each item's delay), narrows the classes to those both items list, and adds its click. Opened empty, it suggests the item itself and the best donors for your classes, then a few that narrow the classes, marked; items not out yet are left out of it. Type to search every item. A worn item counts the exaltation your inventory export shows in its own slot."
+  "Whose exaltation fills the Amplification slot; empty is each item's own. A worn item counts the one it really holds."
 
 /** The list's popper: wider than the field (review 2026-12-22: 220px wrapped names 2 to 4 lines), up to a long name. */
 const DONOR_POPPER_SX = { width: 'max-content !important', minWidth: 340, maxWidth: 460 } as const
@@ -169,8 +169,8 @@ function DonorPick({ state, onChange, testId, hostClasses, hostSlot, hostName }:
   )
 }
 
-/** The box's hover: what ticking it counts, in the app's sourced words. */
-const AMPLIFIED_TITLE = `Count each item as if its Amplification slot holds an exaltation. ${AMPLIFIED_STATS_NOTE}. Pick a donor to count another item's exaltation; a worn item counts its own slot as your inventory export shows it.`
+/** The box's hover: what ticking it counts. What an exaltation adds is on the Character tab's filled +11 slot (AMPLIFIED_STATS_NOTE). */
+const AMPLIFIED_TITLE = 'Counts each item as if its +11 Amplification slot held an exaltation, its own or the donor you pick.'
 
 /** `2^full` — the denominator the game prints, and the fraction slider's ceiling (none from +10). */
 function fractionMax(full: number): number {
@@ -286,7 +286,7 @@ export default function UpgradeSlider({ state, onChange, testId = 'gear', wrap =
           // tier 1 with 17 banked would state a fraction its own denominator (2) cannot hold.
           onChange={(_e, v) => {
             const full = typeof v === 'number' ? v : v[0]
-            onChange(withBox({ full, fraction: Math.min(state.fraction, fractionMax(full)) }, state.amplified === true))
+            onChange(movedTo(state, full, Math.min(state.fraction, fractionMax(full))))
           }}
         />
       </Box>
@@ -319,7 +319,7 @@ export default function UpgradeSlider({ state, onChange, testId = 'gear', wrap =
             data-testid={`${testId}-fraction-slider`}
             aria-label="Merge exp banked toward the next tier"
             onChange={(_e, v) => {
-              onChange(withBox({ full: state.full, fraction: typeof v === 'number' ? v : v[0] }, state.amplified === true))
+              onChange(movedTo(state, state.full, typeof v === 'number' ? v : v[0]))
             }}
           />
         </Box>

@@ -43,19 +43,26 @@ const MODULE = 'buffConflicts'
 let filedAt: { logPath: string; moves: number } | null = null
 
 let file: SeenBlocksFile | null = null
+/** The last notice said, so a file that stays unreadable is one log line and not one a minute. */
+let noticed: string | undefined
 const writer = createLedgerWriter()
 
 function seenPath(): string {
   return join(app.getPath('userData'), SEEN_BLOCKS_FILE)
 }
 
+/** The map. While the file cannot be read it is empty and `file` stays null: the next call reads again. */
 function current(): SeenBlocksFile {
   if (file !== null) return file
   const load = loadSeenBlocksFile(seenPath())
-  if (load.notice !== undefined) logInfo(`[buffConflictsSeen] ${load.notice}`)
-  file = load.file
-  return file
+  if (load.notice !== undefined && load.notice !== noticed) logInfo(`[buffConflictsSeen] ${load.notice}`)
+  noticed = load.notice
+  if (load.unreadable !== true) file = load.file
+  return load.file
 }
+
+/** Neither the log nor the module's cursor has moved since the map was last filed. */
+const filedAlready = (logPath: string, moves: number): boolean => filedAt?.logPath === logPath && filedAt.moves === moves
 
 /** File the engine's newest pairs under the attached log, and write the map when it changed. */
 async function refresh(): Promise<void> {
@@ -63,7 +70,10 @@ async function refresh(): Promise<void> {
   if (logPath === undefined || !engineSaidLive()) return
   // Read before the ask: a cursor that moves while it is out is filed on the next tick.
   const moves = moveCount([MODULE])
-  if (filedAt !== null && filedAt.logPath === logPath && filedAt.moves === moves) return
+  if (filedAlready(logPath, moves)) return
+  current()
+  // Its pairs are on disk, unread: a map saved now would replace them with this log's alone.
+  if (file === null) return
   const snap = (await serveModuleSnapshot(MODULE))?.state as BuffConflictsSnap | undefined
   const next = withEngineSnap(current(), basename(logPath.replace(/\\/g, '/')), snap)
   if (next === null) return

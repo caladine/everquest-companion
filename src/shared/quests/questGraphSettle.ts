@@ -3,9 +3,10 @@
 
 import { setSourceWords, shareApartLeft } from './questGraphFields'
 import type { QuestNeeds } from './questGraphNeeds'
+import { questHandsShort, type HandShareInput } from './questHandShare'
 import type { QuestGraphNode } from './questGraphTypes'
 import { nodeTickOf } from './questProgressStore'
-import { heldCount, nodeVerdict, readyPass, settles, type StateCtx } from './questState'
+import { heldCount, nodeVerdict, readyPass, settles } from './questState'
 import { questTakes } from './questTakes'
 import { nodeLines, nodeVerb, type TextCtx } from './questText'
 import type { QuestItemNeed } from './types'
@@ -17,12 +18,11 @@ export function must<T>(map: ReadonlyMap<string, T>, key: string): T {
   return v
 }
 
-export interface SettleInput {
+export interface SettleInput extends HandShareInput {
   /** the pages in view, in the order they were given */
   order: readonly string[]
   /** what a node's step hands over */
   gives: (key: string) => readonly QuestItemNeed[] | undefined
-  sc: StateCtx
   needs: QuestNeeds
   /** the keys of the steps drawn apart under one item name (questGraphApart.ts) */
   apart: readonly (readonly string[])[]
@@ -41,6 +41,11 @@ function settle(nodes: readonly QuestGraphNode[], byKey: ReadonlyMap<string, Que
     const parents = n.parents.map(get)
     n.depth = parents.length ? Math.max(...parents.map((p) => p.depth)) + 1 : 0
     n.qs = orderQs(new Set([...n.own, ...parents.flatMap((p) => p.qs)]), order)
+  }
+  // after `qs`, which a tick is read by
+  const short = questHandsShort(nodes, byKey, x)
+  for (const n of nodes) {
+    const parents = n.parents.map(get)
     const left = needs.left(n, settles)
     if (left < n.need) n.needLeft = left
     else delete n.needLeft
@@ -48,7 +53,7 @@ function settle(nodes: readonly QuestGraphNode[], byKey: ReadonlyMap<string, Que
     n.have = heldCount(n.item, sc)
     if (n.yields) n.yieldsHave = n.yields.map((y) => heldCount(y, sc))
     if (n.swapWith) n.swapHave = n.swapWith.map((y) => heldCount(y, sc))
-    const v = nodeVerdict(n, parents, x.gives(n.key), sc)
+    const v = nodeVerdict(n, parents, short.has(n.key) ? undefined : x.gives(n.key), sc)
     n.state = v.state
     n.why = v.why
     n.evidence = v.evidence

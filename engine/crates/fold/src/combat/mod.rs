@@ -19,6 +19,7 @@ pub mod aggregate;
 pub mod ally;
 pub mod ally_summon;
 pub mod charm;
+mod charmtwin;
 /// The engine's part of the fold checkpoint (`crate::checkpoint`).
 mod checkpoint;
 pub mod collate;

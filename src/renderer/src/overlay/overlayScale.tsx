@@ -18,19 +18,22 @@
 //
 // MUI-FREE like the rest of this bundle.
 
-import { useEffect, useRef, useState, type JSX } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type JSX, type RefObject } from 'react'
 import type { CaptureReason } from './useOverlayChrome'
 
 /** The zoomed box. Nothing inside it may size itself in viewport units — a `vw`/`vh` resolves
  *  against the WINDOW and is then multiplied by the zoom, i.e. past the pane it lives in. */
 export function ScaledContent({
   textScale,
+  box,
   children
 }: {
   textScale: number
+  /** for a caller that watches how tall the content is */
+  box?: RefObject<HTMLDivElement | null>
   children: React.ReactNode
 }): JSX.Element {
-  return <div style={{ zoom: textScale }}>{children}</div>
+  return <div ref={box} style={{ zoom: textScale }}>{children}</div>
 }
 
 /**
@@ -78,6 +81,46 @@ export const FOOTER_ROW = {
   borderTop: '1px solid rgba(255,255,255,0.08)',
   flexShrink: 0
 } as const satisfies React.CSSProperties
+
+/** Does this pane have more rows than room? */
+const overflows = (el: HTMLElement): boolean => el.scrollHeight - el.clientHeight > 1
+
+/**
+ * TELL MAIN WHETHER THERE IS ANYTHING TO SCROLL (fork issue #55), when the answer changes. Main hands a
+ * pinned window its right edge on this word alone; without it a click there goes to the game.
+ *
+ * Measured on every render AND by an observer, for ConCardOverlay's reason: a window that is not being
+ * drawn delivers no observer callbacks, and a dragged window edge causes no render.
+ *
+ * `onFits` lets the caller let go of a grip whose rows went away under a still pointer.
+ */
+function useReportScrolls(pane: RefObject<HTMLElement | null>, rows: RefObject<HTMLElement | null>, on: boolean, onFits: () => void): void {
+  const sent = useRef<boolean | null>(null)
+  const measure = (): void => {
+    const el = pane.current
+    if (!on || !el) return
+    const now = overflows(el)
+    if (!now) onFits()
+    if (sent.current === now) return
+    sent.current = now
+    window.eqOverlay.setScrolls(now)
+  }
+  const latest = useRef(measure)
+  latest.current = measure
+
+  useLayoutEffect(measure)
+
+  useEffect(() => {
+    if (!on || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => latest.current())
+    for (const el of [pane.current, rows.current]) if (el) ro.observe(el)
+    return () => {
+      ro.disconnect()
+      sent.current = null
+      window.eqOverlay.setScrolls(false)
+    }
+  }, [on, pane, rows])
+}
 
 /**
  * The scrolling content pane the three list-shaped kinds put their rows in: it takes the room the
@@ -128,6 +171,7 @@ export function OverlayContent({
   children: React.ReactNode
 }): JSX.Element {
   const pane = useRef<HTMLDivElement>(null)
+  const rows = useRef<HTMLDivElement>(null)
   /** What main has been told, so a move that changes nothing sends nothing. */
   const heldRef = useRef(false)
   const [held, setHeld] = useState(false)
@@ -139,6 +183,8 @@ export function OverlayContent({
     setHeld(want)
     capture?.('scroll', want)
   }
+
+  useReportScrolls(pane, rows, capture !== undefined, () => hold(false))
 
   // Unpinning releases the grip locally. `toggleLock` already forgets every reason in main's
   // bookkeeping, so this is the local half of the same forgetting — without it a stale `true`
@@ -155,8 +201,7 @@ export function OverlayContent({
     if (!grip || !el) return
     // Ask the layout, every move: a pane with room for all its rows has nothing to scroll, and a
     // strip that took the mouse anyway would be click-through taken away for nothing.
-    const overflows = el.scrollHeight - el.clientHeight > 1
-    hold(overflows && ev.clientX >= el.getBoundingClientRect().right - SCROLL_GRIP_W)
+    hold(overflows(el) && ev.clientX >= el.getBoundingClientRect().right - SCROLL_GRIP_W)
   }
 
   return (
@@ -170,7 +215,7 @@ export function OverlayContent({
       onMouseLeave={() => hold(false)}
       style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', padding: '4px 6px' }}
     >
-      <ScaledContent textScale={textScale}>{children}</ScaledContent>
+      <ScaledContent textScale={textScale} box={rows}>{children}</ScaledContent>
     </div>
   )
 }

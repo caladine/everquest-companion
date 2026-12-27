@@ -213,7 +213,7 @@ function CandidateTable({ plan }: { plan: ReturnType<typeof buildUpgradePlan> })
             </Tooltip>
           </SortHeadCell>
           <SortHeadCell col="motes" state={sort} align="right" testid="upgrade-sort-motes">
-            <Tooltip title="Upgrade points for that one rung. Each tier costs double the last. How many motes that is depends on their grade: Loot > Motes counts them.">
+            <Tooltip title="Upgrade points to reach the next tier; each tier costs double the last.">
               <span>Mote points</span>
             </Tooltip>
           </SortHeadCell>
@@ -281,8 +281,8 @@ export default function SpellUpgradesView(): JSX.Element {
                 Not worth motes for the numbers
               </Typography>
               <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>
-                These still get cheaper and last longer, and that is often worth having. What they
-                never get is bigger.
+                These still get cheaper and last longer, and that is often worth having. Their damage
+                and healing do not grow. A buff&apos;s stats can, and this list does not rank them.
               </Typography>
               <Stack>
                 {plan.deadEnds.map((d) => (

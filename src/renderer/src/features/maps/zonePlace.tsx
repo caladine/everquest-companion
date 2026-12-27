@@ -8,7 +8,7 @@
 // memoized rows redraw only when the view's answer moves.
 
 import { createContext, useContext, useMemo, useSyncExternalStore, type JSX } from 'react'
-import { Box, Link, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { Box, Link, Typography } from '@mui/material'
 import { JUNK_TITLE } from '@shared/junkItem'
 import { perObject } from '@shared/gapMemo'
 import { mobKey } from '@shared/planner/itemSupply'
@@ -18,6 +18,7 @@ import { useLootHistory } from '../loot/useLootHistory'
 import { useCrawlStays } from '../../lib/lootedByYou'
 import type { PaneHiddenCounts } from './paneHidden'
 import { FilterChip } from '../../components/FilterChip'
+import { ViewToggle } from '../../components/ViewToggle'
 import { onOffStore } from './onOffStore'
 
 export const PLACE_MODE_KEY = 'eq.maps.placeMode'
@@ -81,17 +82,16 @@ export const loadNamedOnly = namedOnly.load
 export const saveNamedOnly = namedOnly.save
 export const useNamedOnly = namedOnly.use
 
-/** The pane's "Named only" chip; its hover says how many common mobs it hides. */
+/** The pane's "Named only" chip; its label says how many common mobs it hides. */
 export function NamedOnlyChip(): JSX.Element {
   const on = useNamedOnly()
   const { namedHidden } = useContext(ZonePlaceContext)
-  const hid = on && namedHidden > 0 ? ` ${String(namedHidden)} common ${namedHidden === 1 ? 'mob' : 'mobs'} hidden.` : ''
   return (
     <FilterChip
       label={on ? `Named only${namedHidden > 0 ? ` (-${String(namedHidden)})` : ''}` : 'Named only'}
       on={on}
       onChange={saveNamedOnly}
-      title={`${on ? 'On' : 'Off'}: list and pin only named mobs (a proper name, not a common one like "Di\`zok elite guard") and raid targets; a mob that drops a wish-list item stays.${hid}`}
+      title="Only named mobs, raid targets and mobs that drop your wish-list items."
       testId="maps-named-only"
     />
   )
@@ -102,27 +102,12 @@ export function usePlaceMode(): PlaceMode {
   return useSyncExternalStore(subscribe, loadPlaceMode)
 }
 
+const PLACE_OPTIONS = PLACE_MODES.map((m) => ({ value: m, label: PLACE_MODE_LABEL[m], title: PLACE_MODE_TITLE[m], testId: `maps-place-${m}` }))
+
 /** The toolbar's segmented control. */
 export function PlaceModeToggle(): JSX.Element {
   const mode = usePlaceMode()
-  return (
-    <ToggleButtonGroup
-      size="small"
-      exclusive
-      value={mode}
-      data-testid="maps-place-mode"
-      aria-label="Raid or normal"
-      onChange={(_e, next: PlaceMode | null) => {
-        if (next !== null) savePlaceMode(next)
-      }}
-    >
-      {PLACE_MODES.map((m) => (
-        <ToggleButton key={m} value={m} title={PLACE_MODE_TITLE[m]} data-testid={`maps-place-${m}`} sx={{ textTransform: 'none', px: 1 }}>
-          {PLACE_MODE_LABEL[m]}
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
-  )
+  return <ViewToggle label="Raid or normal" value={mode} options={PLACE_OPTIONS} onChange={savePlaceMode} testId="maps-place-mode" />
 }
 
 /** What the pane's rows read of the view: the choice, the rows listed with no known place, and the zone's raid data. */
@@ -151,7 +136,7 @@ export function PlaceUnknownMark({ id }: { id: string }): JSX.Element | null {
     <Typography
       variant="caption"
       data-testid="maps-pane-place-unknown"
-      title="Place not known: the wiki names no zone or raid for it, it is on no Raid Targets list, and you never looted it. Listed under Normal so nothing is hidden."
+      title="No raid or zone is known for it, so it is listed under Normal."
       sx={{ color: 'text.disabled', flexShrink: 0, pointerEvents: 'auto' }}
     >
       place?

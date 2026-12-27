@@ -21,7 +21,8 @@
 
 import { memo, type JSX, type RefObject, useLayoutEffect, useMemo, useRef } from 'react'
 import { PROGRESS_TRACK_SX } from '../../components/progressTrack'
-import { Box, Chip, Collapse, IconButton, LinearProgress, Stack, Tooltip, Typography } from '@mui/material'
+import { Box, Chip, Collapse, IconButton, LinearProgress, Stack, Typography } from '@mui/material'
+import { Tooltip } from '../../lib/Tooltip'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import MapIcon from '@mui/icons-material/Map'

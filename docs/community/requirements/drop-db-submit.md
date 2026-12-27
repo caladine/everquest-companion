@@ -156,6 +156,12 @@ Nothing here is removed or narrowed without the owner's word (RULES.md, rule 19)
   event goes into a new batch only when it is not delivered, not kept and not in the batch in flight;
   loot, kill and batch IDs are hashes of their content (`tests/dropObsEvents` pins them), so even a
   resend after a reinstall that lost the record is a duplicate on the wiki, never a second report.
+- (2026-12-26) A changed PC time zone keeps every ID. The state saves the zone its
+  booked IDs were built under (`stampZone`; an older file adopts the current one once), and rows the
+  engine reads in another zone are read again in the saved one for the ID (`dropObs/logZone.ts`).
+  `observedAt` is the engine's own reading, right for what drops after the move and sent at once; a
+  report from before it that was not sent yet is off by the hours between the zones. The one hour a
+  year that a spring change makes unclear is not sent while away. A zone the computer does not know stops sending and says so.
 - (2026-12-05) Every request of the sender carries `maxlag=5`, the Test sign-in button's too (one
   client). A `maxlag` answer is no answer about the batch: the drain backs off and resends it as it
   was; at sign-in the card says "The wiki is busy right now. Try again in a minute."

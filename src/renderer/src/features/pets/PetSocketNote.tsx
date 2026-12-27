@@ -21,6 +21,10 @@ function NoteBox({ anchor, at, noted, api, onClose }: NoteProps & { anchor: HTML
   const index = useGearIndex()
   const names = useMemo(() => exaltNamesFor(index.rows, at.kind), [index.rows, at.kind])
   const [text, setText] = useState(noted?.exaltation ?? '')
+  // What a mouse pick put in the field. MUI takes no Enter on it (it is already the value).
+  const [picked, setPicked] = useState<string | null>(null)
+  // An Enter that saves must stop there (`preventDefault`): the closing box hands focus back to the pencil, and the
+  // same key press would open it again.
   const done = (exaltation: string | null): void => {
     api.note(at, exaltation)
     onClose()
@@ -35,13 +39,28 @@ function NoteBox({ anchor, at, noted, api, onClose }: NoteProps & { anchor: HTML
           options={names}
           inputValue={text}
           onInputChange={(_e, v) => setText(v)}
+          // Enter saves what MUI chose (the highlighted exaltation, else the typed text); a mouse pick waits for Save.
+          onChange={(e, v) => {
+            if (e.type !== 'keydown') setPicked(v)
+            else if (v !== null && v.trim() !== '') {
+              e.preventDefault()
+              done(v)
+            }
+          }}
           renderInput={(params) => (
             <TextField
               {...params}
+              // Enter on a mouse pick saves it, only with the list closed: open, the key is MUI's.
+              onKeyDown={(e) => {
+                const listOpen = (e.target as HTMLElement).getAttribute('aria-expanded') === 'true'
+                if (e.key === 'Enter' && !listOpen && text === picked && text.trim() !== '') {
+                  e.preventDefault()
+                  done(text)
+                }
+              }}
               autoFocus
               label="Exaltation"
               placeholder="Pick or type its name"
-              onKeyDown={(e) => e.key === 'Enter' && text.trim() !== '' && done(text)}
               slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'data-testid': 'pets-socket-note-input' } }}
             />
           )}

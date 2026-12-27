@@ -23,27 +23,25 @@
 //     heal-fight, heal-overall, xp, respawn). Their renderers capture on the HEADER ROW alone
 //     (`capture('selector', …)` in OverlayHeader.tsx) precisely so a pinned meter's BARS stay
 //     genuinely click-through, which is what pinning is for. Two rectangles: the header strip, and
-//     the scroll grip along the right edge (overlayScale.tsx `SCROLL_GRIP_W`).
+//     the scroll grip along the right edge (overlayScale.tsx `SCROLL_GRIP_W`) while the list overflows.
 //   'window' — the LIST kinds (events, buffs, debuffs). Their renderers hold capture over the
 //     WHOLE window while hovered (`onEnter`/`onLeave` on the root), which overlayScale.tsx already
 //     names as "the same trade taken at the other extreme". One rectangle: the window.
-//   'close'  — the ALERT BANNER (owner, 2026-12-10: "it should not allow clicks except on the X").
-//     A line on screen is click-through everywhere but its × button, which sits at the right end
-//     of every line. One rectangle: the right-edge column the × buttons live in, full height.
+//   'close'  — the ALERT BANNER (owner, 2026-12-10: "it should not allow clicks except on the X";
+//     2026-12-24: and on the move button beside it, nothing more). A line on screen is
+//     click-through everywhere but those two buttons, which sit at the right end of every line.
+//     One rectangle: the right-edge column the buttons live in, full height.
 //     Published only while a line is on screen (overlayHover.ts reads the strip's idle flag), so
 //     an empty strip claims nothing.
 //   'none'   — the other two STRIPS (toast, conCard). They have no hover sensor at all;
 //     their capture comes from their QUEUE (cardQueue.ts `useQueueMouseCapture`) — a card is on
 //     screen, or it is not — and they never forwarded either. Nothing to watch.
 //
-// ================================ THE ONE HONEST WIDENING ================================
-// The GRIP band is watched whether or not the pane currently overflows, and the renderer's own
-// `track` handler still asks the layout before it holds anything (overlayScale.tsx). So on a
-// pinned meter with nothing to scroll, the right edge now takes the mouse for as long as the
-// pointer is in it — where before it did not. That is a ~23 px strip on a window the user pinned,
-// it is the strip a scrollbar would be drawn in, and it is the price of not knowing a layout result
-// in the main process. It is stated here rather than engineered around because the alternative is a
-// second geometry channel from the renderer, which is a whole transport for a strip of pixels.
+// ================================ THE GRIP NEEDS SOMETHING TO SCROLL ================================
+// The grip band is claimed only while the page says its list is longer than its window
+// (`overlay:setScrolls`, sent by overlayScale.tsx when the answer changes). Until 2026-12-26 it was
+// claimed always, so a pinned meter with nothing to scroll took every click on its right edge and, on
+// Linux, the game lost the keyboard with it (fork issue #55). A page that has said nothing has no grip.
 //
 // COORDINATES ARE THE WINDOW'S OWN (DIP), because `BrowserWindow.getBounds()` is. The conversion to
 // the physical pixels the watcher speaks happens once, at the Electron boundary (overlayHover.ts).
@@ -63,13 +61,15 @@ export interface ZoneRect {
 export type HotZoneStyle = 'chrome' | 'window' | 'tail' | 'close' | 'none'
 
 /**
- * The alert banner's × column, from the window's right edge (BannerLine.tsx / AlertBannerOverlay
- * .tsx). UNSCALED: the root's 6 px padding sits outside the text-size zoom. SCALED: the line's
- * 1 px border, 16 px right padding and the 20 px button sit inside it. Plus 4 px of slack on the
- * safe side (CHROME_STRIP_PX's argument: too narrow is an X you cannot press).
+ * The alert banner's button column (the move button, then the ×), from the window's right edge
+ * (BannerLine.tsx / AlertBannerOverlay.tsx). UNSCALED: the root's 6 px padding sits outside the
+ * text-size zoom. SCALED: the line's 1 px border, 16 px right padding, the 20 px ×, the 4 px gap and
+ * the 20 px move button sit inside it. Plus 4 px of slack on the safe side (CHROME_STRIP_PX's
+ * argument: too narrow is a button you cannot press). tests/e2e/alert-banner.e2e.mts measures the
+ * real buttons against it.
  */
 export const BANNER_CLOSE_EDGE_PX = 6
-export const BANNER_CLOSE_SCALED_PX = 37
+export const BANNER_CLOSE_SCALED_PX = 61
 export const BANNER_CLOSE_SLACK_PX = 4
 
 /**
@@ -113,6 +113,16 @@ export const CHROME_STRIP_PX = 40
  */
 export const GRIP_BAND_PX = 23
 
+/** What a window's own page has to say about its zones. Everything left out is the resting answer. */
+export interface HotZonePage {
+  /** the page's zoom (below) */
+  zoom?: number
+  /** the text size the alert banner's buttons are drawn at */
+  textScale?: number
+  /** the list is longer than its window, so the grip has something to scroll */
+  scrolls?: boolean
+}
+
 /** Which sensor this kind runs. */
 export function hotZoneStyle(kind: OverlayKind): HotZoneStyle {
   if (kind === 'alertBanner') return 'close'
@@ -138,7 +148,8 @@ export function hotZoneStyle(kind: OverlayKind): HotZoneStyle {
  * nothing and makes the strip right in both worlds instead of right in one and silently short in
  * the other. Widths and positions are the WINDOW's and are never scaled.
  */
-export function overlayHotZones(kind: OverlayKind, bounds: ZoneRect, zoom = 1, textScale = 1): ZoneRect[] {
+export function overlayHotZones(kind: OverlayKind, bounds: ZoneRect, page: HotZonePage = {}): ZoneRect[] {
+  const { zoom = 1, textScale = 1, scrolls = false } = page
   const style = hotZoneStyle(kind)
   if (style === 'none') return []
   if (style === 'window') return [{ ...bounds }]
@@ -155,6 +166,7 @@ export function overlayHotZones(kind: OverlayKind, bounds: ZoneRect, zoom = 1, t
   }
   const stripH = Math.min(Math.round(CHROME_STRIP_PX * scale), bounds.height)
   const zones: ZoneRect[] = [{ x: bounds.x, y: bounds.y, width: bounds.width, height: stripH }]
+  if (!scrolls) return zones
   const gripW = Math.min(Math.round(GRIP_BAND_PX * scale), bounds.width)
   const gripH = bounds.height - stripH
   if (gripH > 0) {

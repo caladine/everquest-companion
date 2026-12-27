@@ -19,6 +19,7 @@
 // Imported RELATIVELY: node tests run through tsx with no `@shared` / `@renderer` aliases.
 
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import {
   AA_RATE_TITLE,
@@ -74,7 +75,8 @@ function zone(over: Partial<ZoneRangeRow> & { zone: string }): ZoneRangeRow {
     expUnstated: 0,
     expSamples: 0,
     levelsPerHourActive: null,
-    levelsPerHourWall: null,
+    // one rate on either hour unless the row says otherwise: a row with an active rate has a wall one
+    levelsPerHourWall: over.levelsPerHourActive ?? null,
     killsPerHourActive: null
   }
   return { ...base, ...over, spanMs, activeMs, idleMs, offlineMs }
@@ -407,7 +409,7 @@ test('witnessed kills and AA are context, and vanish when there are none', () =>
   assert.equal(aaText(stats({ aaGained: 0, aaGainEvents: 0 })), null)
   assert.equal(aaText(stats({ aaGained: 7, aaGainEvents: 5 })), '+7 AA')
   // The caption names the source in one phrase; the respec reservation lives in the doc
-  // comment, not on screen (AGENTS.md tooltip and caveat diet).
+  // comment, not on screen (STYLE_GUIDE.md, tooltip and caveat diet).
   assert.match(AA_RESPEC_CAPTION, /gain lines/)
   assert.ok(AA_RESPEC_CAPTION.split(/\s+/).length <= 6, AA_RESPEC_CAPTION)
 })
@@ -430,7 +432,7 @@ test('offline is SAID only where the log said it, and stays out of the idle word
 
 test('the offline caption and tooltip name the state, not the method', () => {
   assert.equal(OFFLINE_CAPTION, 'logged out')
-  // The tooltip diet (AGENTS.md UI conventions): one clause, no account of where the number
+  // The tooltip diet (STYLE_GUIDE.md): one clause, no account of where the number
   // came from or how it might be wrong. The evidence rule itself lives in the doc comments.
   assert.match(OFFLINE_TITLE, /logged out/)
   assert.ok(OFFLINE_TITLE.split(/\s+/).length <= 10, OFFLINE_TITLE)
@@ -469,17 +471,13 @@ test('the unstated footnote appears only when it is true', () => {
 
 test('the active-time definition answers the question a user actually asked (JOS-249)', () => {
   // A 0.22.0 reporter asked whether "active time" was AFK removal or out-of-combat removal. It is
-  // NEITHER, so the sentence has to (a) state what it IS and (b) close out both guesses by name —
-  // otherwise the reader supplies the wrong one and every rate in the app reads as a claim it is
-  // not making.
+  // NEITHER, so the sentence states what it IS: every silence it takes out, by name. (It also refused
+  // both guesses by name until 2026-12-24; the owner likes a hover of one short sentence.)
   assert.match(ACTIVE_TIME_TITLE, /^Active time = /)
-  // The three streams `idleSpans` walks, in the same words `idleRuleCaption` already uses.
-  assert.match(ACTIVE_TIME_TITLE, /experience, credited kill, or loot line/)
+  // The three streams `idleSpans` walks.
+  assert.match(ACTIVE_TIME_TITLE, /without XP, kills or loot/)
   // The logout half — `activeMs` subtracts offline as well as idle.
-  assert.match(ACTIVE_TIME_TITLE, /logged out/)
-  // Both wrong guesses, refused out loud.
-  assert.match(ACTIVE_TIME_TITLE, /not an AFK check/)
-  assert.match(ACTIVE_TIME_TITLE, /not out-of-combat time/)
+  assert.match(ACTIVE_TIME_TITLE, /but logouts/)
   // The threshold is READ from the classifier's own constant, never typed in beside it: a second
   // copy of 5 would go on saying 5 the day the measurement moved it.
   assert.ok(
@@ -521,5 +519,23 @@ test('a per-hour column sorts on the hour it shows, elapsed or active (review, 2
   for (const sort of ['aa', 'motes', 'frags'] as const) {
     assert.deepEqual(zoneStatRows(zones, sort, 'elapsed', extras).map((r) => r.zone), ['A', 'B'], `${sort} elapsed`)
     assert.deepEqual(zoneStatRows(zones, sort, 'active', extras).map((r) => r.zone), ['B', 'A'], `${sort} active`)
+  }
+})
+
+test('Levels/hr sorts on the hour it shows too', () => {
+  // Idle camp: 1 level in 4 hours, 15 idle minutes of each played (1.00 active, 0.25 elapsed).
+  const zones = [
+    zone({ zone: 'Idle camp', spanMs: 4 * HOUR, idleMs: 3 * HOUR, levelsPerHourActive: 1, levelsPerHourWall: 0.25 }),
+    zone({ zone: 'Busy camp', levelsPerHourActive: 0.5, levelsPerHourWall: 0.5 })
+  ]
+  assert.deepEqual(zoneStatRows(zones, 'levels', 'elapsed').map((r) => r.zone), ['Busy camp', 'Idle camp'])
+  assert.deepEqual(zoneStatRows(zones, { key: 'levels', dir: 'asc' }, 'elapsed').map((r) => r.zone), ['Idle camp', 'Busy camp'])
+  assert.deepEqual(zoneStatRows(zones, 'levels', 'active').map((r) => r.zone), ['Idle camp', 'Busy camp'])
+})
+
+test('the Levels/hr and Kills/hr headers explain the hour in force', () => {
+  const panel = readFileSync(new URL('../src/renderer/src/features/leveling/RangeStatsPanel.tsx', import.meta.url), 'utf8')
+  for (const col of ['levels', 'killsPerHour']) {
+    assert.match(panel, new RegExp(`title=\\{BASIS_TITLE\\[basis\\]\\}>\\s*\\{head\\('${col}',`), col)
   }
 })

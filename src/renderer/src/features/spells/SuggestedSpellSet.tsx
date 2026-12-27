@@ -32,7 +32,7 @@
 // NOTHING HERE RANKS OR FILTERS (ruling 4): `suggestSpellSet` in src/shared/spellSetSuggest.ts,
 // node-tested in tests/spellSetSuggest.test.mts; the save and compare rules in SuggestedSave.tsx.
 
-import { type JSX, useMemo } from 'react'
+import { type JSX, useMemo, useState } from 'react'
 import { Alert, Box, Button, Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
 import type { ClassAbbr } from '@shared/classCombo'
 import {
@@ -63,6 +63,7 @@ import { casterChipSx, paintOf } from './partyPaint'
 import SuggestedSave, { SuggestedSaveBar } from './SuggestedSave'
 import { useSpellSetSuggestInputs } from './useSpellSetSuggestInputs'
 import { PetsLink } from '../../lib/petsLink'
+import { copyLabel, copyText, type CopyResult } from '../../lib/clipboard'
 
 /** One gem: its number, icon, name, level, why it is here, its line, and a cast gem's figures. */
 function GemRow({ g, n, level, paint }: { g: SuggestedGem; n: number; level: number; paint?: (caster: string) => string }): JSX.Element {
@@ -92,7 +93,7 @@ function GemRow({ g, n, level, paint }: { g: SuggestedGem; n: number; level: num
           variant="outlined"
           label="not seen in your spellbook"
           data-testid="spell-suggest-unseen"
-          title="The app reads no spellbook. It has not seen this spell memorized, cast or in one of your saved sets, so check your book before you plan on it."
+          title="Check your spellbook first: the app has never seen you use this spell."
           sx={TINY_CHIP}
         />
       )}
@@ -103,7 +104,7 @@ function GemRow({ g, n, level, paint }: { g: SuggestedGem; n: number; level: num
           variant="outlined"
           label={moteDownText(g.needs, level)}
           data-testid="spell-suggest-needs"
-          title="Above your level: every 2 upgrades lower the level a spell needs by 1 (Rulers of Kunark). The motes count from the rank the log saw; the Spell upgrades tab lists these under Reach higher spells sooner."
+          title="Above your level: every 2 upgrades lower the level it needs by 1."
           sx={TINY_CHIP}
         />
       )}
@@ -156,6 +157,8 @@ function SuggestedList({
   paint: (caster: string) => string
 }): JSX.Element {
   const [showRanks, setShowRanks] = useSpellSetShowRanks()
+  const [copied, setCopied] = useState<CopyResult | null>(null)
+  const text = suggestedSetText(set, classes, level, showRanks)
   const details =
     set.buffs === undefined ? null : (
       <BuffSideDetails side={set.buffs} paint={paint} gem={(g, n, caster) => <GemRow key={`${caster}|${g.name}`} g={g} n={n} level={level} paint={paint} />} />
@@ -180,13 +183,13 @@ function SuggestedList({
         <Button
           size="small"
           data-testid="spell-suggest-copy"
-          onClick={() => void navigator.clipboard.writeText(suggestedSetText(set, classes, level, showRanks))}
+          onClick={() => void copyText(text).then((ok) => setCopied({ text, ok }))}
         >
-          Copy as text
+          {copyLabel(copied, text)}
         </Button>
         <FormControlLabel
           data-testid="spell-suggest-show-ranks"
-          title="Put the rank the log saw after a spell's name, as in Frost Shock (rank IV), in Copy as text and on the Spell set overlay. The overlay's Rank button is the same setting."
+          title="Add each spell's rank to Copy as text and the Spell set overlay."
           control={<Switch checked={showRanks} onChange={(e) => setShowRanks(e.target.checked)} />}
           label={<Typography variant="body2">Show ranks</Typography>}
         />
@@ -250,14 +253,14 @@ export default function SuggestedSpellSet({ classes }: { classes: readonly Class
           label="Undead"
           on={query.undead === true}
           onChange={setLinesUndead}
-          title="For a trip to an undead zone: let undead-only spells (Banish Undead and the like) compete for damage gems. Off, they are left out. The Spell set overlay follows this filter."
+          title="Also offer undead-only damage spells, like Banish Undead, here and on the overlay."
           testId="spell-suggest-undead"
         />
         <FilterChip
           label="Mote up higher spells"
           on={moteDown}
           onChange={(on) => setSpellSetsView({ moteDown: on })}
-          title="Since Rulers of Kunark every 2 upgrades lower the level a spell needs by 1, so a spell up to 5 levels above yours can be used once upgraded. On, those compete for gems as if upgraded, and each says the rank and the motes it takes."
+          title="Also offer spells up to 5 levels above yours that upgrades let you cast."
           testId="spell-suggest-mote-down"
         />
       </Stack>

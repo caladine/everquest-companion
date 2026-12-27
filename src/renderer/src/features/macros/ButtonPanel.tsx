@@ -251,7 +251,7 @@ function FilledPane({ store, file, clash, files, set, cell, page, macro, view, o
             setMode('replace')
           }}
         >
-          Replace...
+          Replace…
         </Button>
         <Button
           size="small"
@@ -261,7 +261,7 @@ function FilledPane({ store, file, clash, files, set, cell, page, macro, view, o
             setMode(mode === 'move' ? 'edit' : 'move')
           }}
         >
-          Move or copy to...
+          Move or copy to…
         </Button>
         <Button
           size="small"

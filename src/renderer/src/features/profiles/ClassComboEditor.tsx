@@ -65,8 +65,8 @@ function EditorBody({ interval, onClose }: { interval: ComboInterval; onClose: (
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button
           size="small"
-          color="inherit"
-          disabled={busy || !interval.userLocked}
+          color="warning"
+          disabled={busy || !(interval.userLocked || interval.userOverruled === true)}
           onClick={() => write(() => window.eq.clearComboCorrection(range))}
         >
           Reset to detected

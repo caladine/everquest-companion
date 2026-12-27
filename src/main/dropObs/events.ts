@@ -41,6 +41,8 @@ export type LootRowIn = Pick<LootEvent, 'ts' | 'item' | 'source' | 'zone' | 'cou
 /** One kill the log credits to the player (killRows.ts): when, the mob, the zone line's name. */
 export interface KillRowIn {
   ts: number
+  /** See `LootRowIn`. */
+  readTs?: number
   npc: string
   zone: string
 }
@@ -129,6 +131,14 @@ export const KILL_ID_PREFIX = 'eqck-'
 /** How far ahead of `now` a stamp may be (the wiki refuses more than five minutes ahead). */
 export const FUTURE_SLACK_MS = 60_000
 
+/** When the row happened, for the report's time and the check against now: as the engine reads it
+ *  today, where `ts` is the kept zone's reading, which only the ID needs. */
+export const happenedAt = (row: { ts: number; readTs?: number }): number => row.readTs ?? row.ts
+
+/** The row has a stamp, and it is not from the future. */
+const datable = (row: { ts: number; readTs?: number }, now: number): boolean =>
+  Number.isFinite(row.ts) && row.ts > 0 && happenedAt(row) <= now + FUTURE_SLACK_MS
+
 const REWARD_CHEST = 'reward chest'
 
 // The tier rule is shared with the mob cards (shared/itemTierName.ts); re-exported for this module's readers.
@@ -183,7 +193,7 @@ export function obsEvent(row: LootRowIn, ctx: EventContext, occurrence: number):
   const quantity = quantityOf(row)
   const server = clean(ctx.server)
   if (npc === null || zone === '' || item === '' || quantity === null || server === '') return null
-  if (!Number.isFinite(row.ts) || row.ts <= 0 || row.ts > ctx.now + FUTURE_SLACK_MS) return null
+  if (!datable(row, ctx.now)) return null
   if ([npc, zone, item].some((s) => s.length > LIMITS.name) || server.length > LIMITS.server) return null
   // The ID's key is the server and the row's own facts, no name: EQL allows one character per
   // server, and an alias switch must never make the same row a new report (2026-12-10).
@@ -193,7 +203,7 @@ export function obsEvent(row: LootRowIn, ctx: EventContext, occurrence: number):
   return withLegacy(admitted({
     id: `eqc-${sha(JSON.stringify(['v2', server, ...facts])).slice(0, 40)}`,
     kind: 'loot',
-    observedAt: new Date(row.ts).toISOString(),
+    observedAt: new Date(happenedAt(row)).toISOString(),
     server,
     zone,
     ...optional('zoneTitle', t.zone(zone)),
@@ -233,14 +243,14 @@ export function killEvent(row: KillRowIn, ctx: EventContext, occurrence: number)
   const server = clean(ctx.server)
   if (npc === '' || zone === '' || server === '') return null
   if (ctx.players.has(npc.toLowerCase())) return null
-  if (!Number.isFinite(row.ts) || row.ts <= 0 || row.ts > ctx.now + FUTURE_SLACK_MS) return null
+  if (!datable(row, ctx.now)) return null
   if (npc.length > LIMITS.name || zone.length > LIMITS.name || server.length > LIMITS.server) return null
   // `kill` first: a kill's key can never be a loot row's. No name, as for loot.
   const t = titlesOf(ctx)
   return withLegacy(admitted({
     id: `${KILL_ID_PREFIX}${sha(JSON.stringify(['kill-v2', server, row.ts, npc, occurrence])).slice(0, 40)}`,
     kind: 'kill',
-    observedAt: new Date(row.ts).toISOString(),
+    observedAt: new Date(happenedAt(row)).toISOString(),
     server,
     zone,
     ...optional('zoneTitle', t.zone(zone)),

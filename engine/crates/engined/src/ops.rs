@@ -23,8 +23,8 @@ use protocol::generated::{
     ViewUnsubscribeRequestOp,
 };
 use protocol::generated::{
-    ClassAbbr, ClientSpell, ClientSpellDebuff, ClientSpellDebuffAxis, ClientSpellSlot, ResistAxis,
-    ResistSpellRequestOp, ResistSpellResult, SpellCatalogueRow, SpellCategoryFacet,
+    ClassAbbr, ClientSpell, ClientSpellDebuff, ClientSpellDebuffAxis, ClientSpellSlot, Epoch,
+    ResistAxis, ResistSpellRequestOp, ResistSpellResult, SpellCatalogueRow, SpellCategoryFacet,
     SpellClassLevel, SpellSort, SpellTableState, SpellsSearchRequestOp, SpellsSearchResult,
 };
 use protocol::generated::{KnowledgeTradeParams, OfferedScroll, ScrollDeal};
@@ -210,6 +210,29 @@ pub enum Outcome {
     Close(String),
 }
 
+/// What a new subscription hears first: its ack, then the empty reset that opens the
+/// stream. The world queues both as it registers the stream ([`World::open_subscription`]).
+pub(crate) fn opening_frames(subscription: i64, epoch: Epoch) -> [EngineMessage; 2] {
+    [
+        EngineMessage::Reply(Reply {
+            kind: ReplyKind::Reply,
+            id: RequestId(subscription),
+            ok: true,
+            result: ReplyResult::SubscribeAck(SubscribeAck {
+                subscription: RequestId(subscription),
+                subscribed: true,
+            }),
+        }),
+        EngineMessage::ResetMessage(ResetMessage {
+            kind: ResetMessageKind::Reset,
+            id: RequestId(subscription),
+            epoch,
+            total: 0,
+            rows: Vec::new(),
+        }),
+    ]
+}
+
 impl Session {
     /// Answer one well-formed client message.
     pub fn dispatch(&mut self, world: &World, message: ClientMessage) -> Outcome {
@@ -327,30 +350,10 @@ impl Session {
                         return error(request.id, refusal.code, refusal.message);
                     }
                 };
-                // The registration and the epoch stamp are one act, so the epoch this reset names
-                // cannot be superseded between reading it and sending it.
-                let epoch = world.open_subscription(self.listener, *request.id, view);
-                let subscription = RequestId(*request.id);
-                let ack = Reply {
-                    kind: ReplyKind::Reply,
-                    id: RequestId(*request.id),
-                    ok: true,
-                    result: ReplyResult::SubscribeAck(SubscribeAck {
-                        subscription,
-                        subscribed: true,
-                    }),
-                };
-                let reset = ResetMessage {
-                    kind: ResetMessageKind::Reset,
-                    id: RequestId(*request.id),
-                    epoch,
-                    total: 0,
-                    rows: Vec::new(),
-                };
-                Outcome::Send(vec![
-                    EngineMessage::Reply(ack),
-                    EngineMessage::ResetMessage(reset),
-                ])
+                // The world queues the ack and the reset itself, as it registers the stream: sent
+                // from here, they could land after the fold's full window and blank it.
+                world.open_subscription(self.listener, *request.id, view);
+                Outcome::Send(Vec::new())
             }
 
             // `notFound` for a subscription this connection does not hold, including one it held a
@@ -1295,9 +1298,16 @@ mod tests {
 
     #[test]
     fn a_subscription_acknowledges_then_opens_with_an_empty_reset() {
-        let (world, mut session) = table();
-        let messages = sent(session.dispatch(&world, subscribe(7)));
-        let [EngineMessage::Reply(reply), EngineMessage::ResetMessage(reset)] = messages.as_slice()
+        let world = World::with_ingest(std::sync::Arc::new(|_world, _generation, _attach| {}));
+        let membership = world.join();
+        let mut session = Session::new(membership.id);
+        let answered = sent(session.dispatch(&world, subscribe(7)));
+        assert!(
+            answered.is_empty(),
+            "the world queued both itself: {answered:?}"
+        );
+        let next = || membership.inbox.try_recv().expect("queued").into_message();
+        let (EngineMessage::Reply(reply), EngineMessage::ResetMessage(reset)) = (next(), next())
         else {
             panic!("an ack then a reset, in that order");
         };

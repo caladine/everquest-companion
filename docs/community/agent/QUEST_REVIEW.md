@@ -3,6 +3,11 @@
 Plan: `../plans/2026-12-01-quests.md`, "Q4 (revised 2026-12-02)" (D9 to D18). Asks: `../requirements/quests.md`.
 Checklist form: the `quest-review` skill (`.claude/skills/quest-review/SKILL.md`).
 
+- **The 16 rewritten epic pages are taken in (2026-12-25).** The wiki rewrote them on 2026-12-24 and 0.1.85 still shipped the
+  old ones. The data now holds the new pages, and each review was checked against its new page. They are
+  hand-format overrides (`by: "owner"`): an agent wrote them and the owner has not read them. The record, with one open Monk point:
+  `docs/community/plans/2026-12-24-epic-pages-rewrite.md`. `loss` against a ref from before still prints LOST lines for these
+  pages: names the wiki changed, and steps the new pages no longer have.
 - Rules first. A quest page goes to an AI reader only when a deterministic need signal says the
   rules may have misread it (D18); every other in-era page gets a `rules` stamp, no model.
 - New or changed is a signal of its own (owner, 2026-12-05: "we need to ai review any new quests that
@@ -124,6 +129,7 @@ Checklist form: the `quest-review` skill (`.claude/skills/quest-review/SKILL.md`
   when it is NPC dialogue (first person outside quotes) or empty. `note` is outside `rulesHash` like
   `warn`; `compare` counts a reading's warn against a rule step's warn or note alike (measured:
   [history](../history/QUEST_REVIEW.md#quest-ai-review-danger-triage-measurement-2026-12-02)). A new danger shape is a code change with a test (`tests/questPackWarnTriage.test.mts`).
+  The page's own warnings (`questCautionPlace.ts`) join a step's `warn` after this, with a list of shapes of their own.
 - An override is keyed to the page's wiki revision (`pageRev`) and the rules' output
   (`rulesHash`). It is applied only at that revision; a moved revision sends the page back.
   When the rules catch up, the override retires to a stamp. Owner and log overrides are never
@@ -276,6 +282,8 @@ data ships and stays hidden by the era rule until Kunark is in (D13).
   sane Kaiaren at the lake hut, 305, 2470). The card names them by the page's word before the name ("To: mad Kaiaren",
   `questNpcQualifier.ts`). That override (`15741.json`) was written by an agent at the owner's request and is stored
   `by: "owner"` only because the format has no other hand-written value; its `note` says so.
+- An owner step may state a combine's `container` (2026-12-25): a step that names its `id` pairs with no rule step to take
+  the container from, and without it the Bring list shows no container (Warrior Epic Quest's Red Scabbard).
 - `by: "log"` with `evidence` (log lines) for an override the owner's log proves. The log export
   (F4.9) will write `scripts/sources/cache/quest-review/witness/<pageid>.json`; `compare` puts it
   in the judge file, a judge reading resting on it is stored `by: "log"`. Evidence may hold only NPC
@@ -426,6 +434,16 @@ step of its kind and NPC, a quest gate, a prereq, a hand-in no longer drawn, a s
 no longer stated, a faction hit on no step and not on the catalog line; it notes the rest (steps that went by why, hits now only on the catalog line, notes and
 optional marks on steps that went, step ids gone). Run it after every `redecide`, parser rule or review run. Its
 runs: [history](../history/QUEST_REVIEW.md#when-the-bar-or-the-decide-rules-change-loss-runs-2026-12-05).
+
+`loss` also runs the sell-warning check (`scripts/community/sell-warnings.mts`, about 15 s; owner, 2026-12-25), and so does
+`release-bump.sh`, which stops on it: every item the release marked Latest warns before selling, by its own code and data
+(each quest planned alone, each epic's keep list), against this tree's. A `LOST` line is one of two things:
+- A fault: fix the rule or the reading. The two of 2026-12-25 were a quest only linked as another way (Monk Epic) and a step that
+  named an item by what it identifies as (Rare Coins; Illusion: Iksar's powder), which the game's log never writes.
+- Right to go (the page no longer takes the item): read the page, then name it in `scripts/community/sell-warnings-accepted.json`
+  with the release as `since` and the reason as `why`. An entry holds against that release only; drop it once another is Latest.
+A loss a player would feel is asked of the owner before the release, never put under known issues. A `look:` line is a name with no
+item page: mostly a page's wording, but some are items of the game (Broken Arrow), so read them.
 - Words to say are keyed without the joiner `then` ("what mail, then I am interested" is "what mail; I am interested");
   a step whose id, kind, items and words are still drawn is the same step whatever its NPC is now written as (an accepted
   misspelling renames it). Both were false LOST lines on the 2026-12-05 misspelling re-read.
@@ -446,6 +464,19 @@ builder's step: the override's fields replace the rule-read ones, `reviewRev` se
 `ai` / `owner` / `log` when steps are overridden. Stale (revision, or AI rules hash) and retired
 overrides are skipped and counted.
 
+`withStoryTalks` (`scripts/sources/questTalks.ts`) runs next: a talk with verdict `story` in `scripts/sources/quest-talks.json`
+gets `story` and `optional`, and the graph leaves it out until "Optional steps" is on (`questOptionalSteps.ts`). After a
+delta, a NEW talk has no verdict and is drawn. To add one: read the page, write page > step id > `{verdict, quote, why}`
+(`story` only when the page shows the quest works without it; `needed` when speaking gives, spawns, starts or moves
+something; else `unclear`), then `npm run build:quest-pack`. A verdict lapses by itself when the line's id changes or the
+quote leaves the page; `tests/questTalks.test.mts` then fails and names it. A step that holds more than its talk (the
+Shaman Epic's wait at Srafen's spot) is `needed`.
+
+`withPageWarnings` (`scripts/sources/questCautionPlace.ts`) runs after it: the warnings the page writes that no reading and no
+rule has, on the step each is about, or in `QuestDetail.warns` for the whole quest. An override needs no `warn` for a sentence
+the page itself writes. After a delta run `npx tsx scripts/quest-warnings.mts`: what it lists as left out is shown nowhere.
+How it decides: BRANCH_NOTES.md, "THE PAGE'S OWN WARNINGS".
+
 ## File map
 
 - `scripts/community/quest-review.sh`: the one entry (`npm run quest:review -- <stage>`).
@@ -460,6 +491,7 @@ overrides are skipped and counted.
   `status` prints what each of the three adds on its own (measured:
   [history](../history/QUEST_REVIEW.md#file-map-signal-counts-2026-12-02-2026-12-05)).
 - `scripts/sources/questStepFacts.ts`: the rules for a step's `factions` and `warn` (D20).
+- `scripts/sources/questCautionLines.ts`, `questCautionPlace.ts`: the page's own warnings, read and placed; `scripts/quest-warnings.mts`: where each went.
 - `scripts/sources/questReviewTrim.ts`: the reader's cut of the page.
 - `scripts/sources/questReviewSelect.ts`: era scope, page plan, audit shuffle, batches.
 - `scripts/sources/questReviewDecide.ts`: what one output makes of a page.

@@ -115,7 +115,7 @@ function packTotal(view: WikiView): string {
   return `Wiki drop database, its copy in the data pack of ${wikiPackDate(view.asOf ?? '')}: ${view.shares.total.toLocaleString('en-US')} reported drops`
 }
 
-const PACK_TIP = "Loot every player sent to the wiki, counted per drop, as the wiki's data pack carried it (it ships with the app; no request): a share of reported loot, not a chance per kill"
+const PACK_TIP = 'A share of the loot players reported to the wiki, not a chance per kill'
 
 /** The pack's line, when the pack has this mob. */
 function PackLine({ view }: { view: WikiView | null }): JSX.Element | null {
@@ -181,7 +181,7 @@ function WikiDropsOff({ turnOn, view }: { turnOn: () => void; view: WikiView | n
       <PackLine view={view} />
       <Typography variant="caption" sx={quiet} data-testid="mob-wiki-drops-off">
         {pack ? 'Live numbers are off.' : 'Wiki drop numbers are off.'}{' '}
-        <Tooltip title="Asks the wiki's drop database about each mob page you open, once a day at most. The wiki asks for a key, free from the wiki.">
+        <Tooltip title="Ask the wiki about each mob you open; needs a free wiki key.">
           <span>
             <InlineAction onClick={turnOn}>{pack ? 'Show live numbers' : 'Show them'}</InlineAction>
           </span>

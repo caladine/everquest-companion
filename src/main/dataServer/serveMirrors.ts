@@ -86,10 +86,14 @@ interface Mirror {
    *  world, and the world edges reset both halves together. */
   seq: number
   /** A refresh is in flight. One at a time per module: a burst of cursors during a busy tail must
-   *  not become a burst of round trips, and the one in flight will be superseded by the next
-   *  cursor anyway. */
+   *  not become a burst of round trips. */
   inFlight: boolean
+  /** The newest cursor that arrived during the flight, or -1. The module may go quiet right after
+   *  it, so the flight's end asks once more when its answer was older (`refresh`). */
+  late: number
 }
+
+const freshMirror = (): Mirror => ({ state: null, seq: -1, inFlight: false, late: -1 })
 
 const mirrors = new Map<string, Mirror>()
 
@@ -106,6 +110,8 @@ export interface MirrorDeps {
   request: (module: string) => Promise<MirrorReply>
   /** Where the one narration goes. */
   note: (line: string) => void
+  /** A mirror took a new state: the export receipts send main to look at the exports again (fork #51). */
+  moved?: (module: string) => void
 }
 
 /** Filled by `engineClientHost.ts` at install, null otherwise — which is what makes a launch with no
@@ -146,9 +152,13 @@ export function mirroredModuleState(moduleId: string): unknown {
  */
 export function noteMirrorChanged(moduleId: string, seq: number): void {
   if (!MIRRORED_MODULES.includes(moduleId)) return
-  const m = mirrors.get(moduleId) ?? { state: null, seq: -1, inFlight: false }
+  const m = mirrors.get(moduleId) ?? freshMirror()
   mirrors.set(moduleId, m)
-  if (seq <= m.seq || m.inFlight) return
+  if (seq <= m.seq) return
+  if (m.inFlight) {
+    m.late = Math.max(m.late, seq)
+    return
+  }
   void refresh(moduleId, m)
 }
 
@@ -160,7 +170,7 @@ export function noteMirrorChanged(moduleId: string, seq: number): void {
  */
 export function primeMirrors(): void {
   for (const moduleId of MIRRORED_MODULES) {
-    const m = mirrors.get(moduleId) ?? { state: null, seq: -1, inFlight: false }
+    const m = mirrors.get(moduleId) ?? freshMirror()
     mirrors.set(moduleId, m)
     if (!m.inFlight) void refresh(moduleId, m)
   }
@@ -194,6 +204,7 @@ async function refresh(moduleId: string, m: Mirror): Promise<void> {
     if (reply.seq < m.seq) return
     m.state = reply.state
     m.seq = reply.seq
+    d.moved?.(moduleId)
   } catch (err) {
     // A REFUSAL IS NOT AN ERROR HERE, it is the fallback path. The mirror keeps whatever it had —
     // which for a fresh one is `null`, i.e. nothing to report yet — and says so once, at debug, on
@@ -214,6 +225,11 @@ async function refresh(moduleId: string, m: Mirror): Promise<void> {
     }
   } finally {
     m.inFlight = false
+    // Only a cursor that came DURING this flight asks again, never "the mirror is behind": an engine
+    // that keeps refusing would be asked in a loop.
+    const late = m.late
+    m.late = -1
+    if (late > m.seq && mirrors.get(moduleId) === m) void refresh(moduleId, m)
   }
 }
 

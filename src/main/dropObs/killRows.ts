@@ -21,6 +21,8 @@ import type { KillRowIn } from './events'
 /** The columns of a progression snapshot this reads (shared/progressionTypes.ts). */
 export interface KillColumns {
   killTs?: readonly number[]
+  /** The engine's own stamps, when `killTs` was read over in another zone (logZone.ts). */
+  killReadTs?: readonly number[]
   killZone?: readonly number[]
   killName?: readonly number[]
   killNames?: readonly string[]
@@ -37,23 +39,26 @@ export function killedMobKeys(state: unknown): Set<string> | null {
   return new Set(Object.keys(mobs).map(killKey))
 }
 
+type Columns = Required<Omit<KillColumns, 'killReadTs'>> & Pick<KillColumns, 'killReadTs'>
+
 const isNums = (v: unknown): v is readonly number[] => Array.isArray(v)
 const isStrs = (v: unknown): v is readonly string[] => Array.isArray(v)
 
 /** Kill `i` of the columns as a row, or null when it names no mob or no zone, or the kills module
  *  did not count it. */
-function rowAt(p: Required<KillColumns>, i: number, counted: ReadonlySet<string>): KillRowIn | null {
+function rowAt(p: Columns, i: number, counted: ReadonlySet<string>): KillRowIn | null {
   const npc = p.killNames[p.killName[i] ?? -1]
   const zone = p.zoneName[p.killZone[i] ?? -1]
   if (typeof npc !== 'string' || typeof zone !== 'string' || npc === '' || zone === '') return null
-  return counted.has(killKey(npc)) ? { ts: p.killTs[i], npc, zone } : null
+  if (!counted.has(killKey(npc))) return null
+  return { ts: p.killTs[i], ...(p.killReadTs === undefined ? {} : { readTs: p.killReadTs[i] }), npc, zone }
 }
 
 /** The columns, when every one this reads is there. */
-function columnsOf(progression: unknown): Required<KillColumns> | null {
+function columnsOf(progression: unknown): Columns | null {
   if (progression === null || typeof progression !== 'object') return null
   const p = progression as KillColumns
-  return isNums(p.killTs) && isNums(p.killZone) && isNums(p.killName) && isStrs(p.killNames) && isStrs(p.zoneName) ? (p as Required<KillColumns>) : null
+  return isNums(p.killTs) && isNums(p.killZone) && isNums(p.killName) && isStrs(p.killNames) && isStrs(p.zoneName) ? (p as Columns) : null
 }
 
 /** One row per credited kill that names its mob and its zone, and that the kills module counted. */

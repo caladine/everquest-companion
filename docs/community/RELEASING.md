@@ -175,6 +175,8 @@ with `--publish`, then steps 6 and 7. Same checks, same assets.
 A release with a mistake is corrected by publishing the next 0.1.N, not by replacing an asset
 someone may already have downloaded. A staged release nobody was offered can simply be left
 unpromoted. Deleting a release is the owner's call.
+A release the owner took back (0.1.86, 2026-12-25) keeps its tag and is named in `WITHDRAWN` in
+`community-release-notes.mjs`: What's new leaves it out, and the next version's notes carry what it had.
 
 ## Cross-platform tests (beta)
 
@@ -184,7 +186,8 @@ unpromoted. Deleting a release is the owner's call.
 runs the engine's `cargo test --workspace`, the release engine build, `npm run typecheck` and `npm
 test`; on `ubuntu-latest` also the e2e suite under Xvfb, the app run from its build (no package); and
 on `ubuntu-22.04` the Linux AppImage (phase 1), checked for its engine and kept as the workflow
-artifact `appimage-linux` (since 2026-12-23 also started once, `linux-smoke.mts`; 7 days; `gh run download <id> --repo kaltinril/everquest-companion -n
+artifact `appimage-linux` (since 2026-12-23 also started once, `linux-smoke.mts`, since 2026-12-25 with `--kwin`: under KDE's window manager, an
+overlay dragged by its edges; 7 days; `gh run download <id> --repo kaltinril/everquest-companion -n
 appimage-linux`). The AppImage is never a release asset. It runs on a push to `main_community` that
 touches `engine/`, `src/`, `tests/`, `protocol/`, `scripts/*.mts`, `.gitattributes`,
 `electron-builder.yml`, `build/`, the npm manifests or the workflow, and by hand (`gh workflow run xplat-ci.yml --repo

@@ -24,6 +24,12 @@ export interface MoteScreenReply {
   /** mote and fragment rows read off an open Currencies window (handed to the Currencies section's own store); absent
    *  when it is not open */
   currencyRows?: number
+  /** motes and fragments seen on it whose number could not be read, by item name; absent when there are none */
+  currencyMissed?: string[]
+  /** some motes or fragments were outside the part of the list on screen, so their counts were not touched */
+  currencyUnseen?: true
+  /** the Currencies window is open and none of its rows could be read */
+  currencyUnread?: true
   /** why nothing could be read at all */
   error?: string
 }
@@ -66,10 +72,27 @@ export function moteScreenLine(i: MoteScreenItem): string {
   return `+${String(i.tier)}, ${i.fraction === undefined ? 'progress not read, you type it' : `${i.fraction.toLocaleString('en-US')} / ${size.toLocaleString('en-US')}`}`
 }
 
+/** How to have the rest read: the window's own box lists the ones you have none of. */
+const SHOW_ALL = 'For the rest, tick "Show currencies that you don\'t have" there, scroll to them and read again.'
+
+/** What the Currencies window gave: the counts, and the ones the player must look at. True in the app and on the overlay,
+ *  which has no boxes for them. */
+function countsSay(r: MoteScreenReply): string {
+  const missed = r.currencyMissed ?? []
+  if (r.currencyUnread === true) return "Your Currencies window is open, but its numbers could not be read. Type them in the app's Mote calculator instead."
+  if (r.currencyRows === undefined) return ''
+  if (missed.length > 0) {
+    const names = missed.length > 3 ? `${String(missed.length)} of your motes and fragments` : missed.join(', ')
+    return `${r.currencyRows > 0 ? 'Your other counts are filled in. ' : ''}Could not read the number of: ${names}. Type it in the app's Mote calculator.`
+  }
+  if (r.currencyRows > 0 && r.currencyUnseen === true) return `Counts filled in for the part of your Currencies list on screen. ${SHOW_ALL}`
+  return r.currencyRows > 0 ? 'Your counts are filled in from your Currencies window.' : 'No mote or fragment shows in your Currencies window: scroll to them and read again.'
+}
+
 /** The line over the list: what was found, or what to open. */
 export function moteScreenSays(r: MoteScreenReply): string {
   if (r.error !== undefined) return r.error
-  const counts = r.currencyRows === undefined ? '' : r.currencyRows > 0 ? 'Your counts are filled in from your Currencies window.' : 'No mote or fragment shows in your Currencies window: scroll to them and read again.'
+  const counts = countsSay(r)
   const found = r.items.length === 0 ? '' : `Found ${String(r.items.length)} ${r.items.length === 1 ? 'item' : 'items'}. Pick one.`
   if (counts !== '' || found !== '') return [counts, found].filter(Boolean).join(' ')
   return 'No item window found. Open the item in the game (or Storage > Currencies for your motes) and try again. Spells are not read yet.'

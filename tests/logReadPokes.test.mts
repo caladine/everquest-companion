@@ -95,7 +95,10 @@ test('THE TURN IS RUN BY attachTurn.ts, with the host-s own turn, connection and
   const probe = body(host, /async function attachAndProbe\(mine: number\): Promise<void> \{/)
   assert.match(probe, /await runAttachTurn\(\{/)
   assert.match(probe, /mine: \(\) => gen === mine/, 'the turn is asked, never captured')
-  assert.match(probe, /defines: \(\) => pushAllDefines\(mine\)/)
+  // The late-loading data is left out only when an attach follows: nothing sends it again otherwise,
+  // and the engine replaces its whole set, so a reconnect dropped the game's buff formulas.
+  assert.match(probe, /defines: \(\) => pushAllDefines\(mine, l\.attachedTo !== target\)/)
+  assert.match(body(host, /async function pushAllDefines\(mine: number, attachFollows: boolean\): Promise<void> \{/), /await pushDefine\(mine, op, attachFollows\)/)
   assert.match(probe, /getAttached: \(\) => l\.attachedTo/)
   assert.match(probe, /stateDir: \(\) => attachStateDir\(\{ serving: true,/, 'the artifact handover left the attach')
   assert.match(probe, /saw: \(health\) => \{\s*sawHealth\(l, health\)/, 'the go-live edge is no longer fed')

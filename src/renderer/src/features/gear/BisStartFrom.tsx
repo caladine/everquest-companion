@@ -5,7 +5,8 @@
 // the bin deletes the list in force. Replaces the separate "My tier lists" box of the first R1 pass.
 
 import { useState, type JSX } from 'react'
-import { Button, Chip, IconButton, ListSubheader, MenuItem, Popover, Stack, TextField, Tooltip, Typography } from '@mui/material'
+import { Button, Chip, IconButton, ListSubheader, MenuItem, Popover, Stack, TextField, Typography } from '@mui/material'
+import { Tooltip } from '../../lib/Tooltip'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined'
 import SaveIcon from '@mui/icons-material/Save'
 import type { TierSetup } from '@shared/planner/tierChips'
@@ -93,7 +94,7 @@ export default function BisStartFrom({ prefs, setPrefs, setup }: BisStartFromPro
       </Tooltip>
       {current !== undefined && (
         <Tooltip title={`Delete "${current.name}"`}>
-          <IconButton size="small" onClick={remove} data-testid="bis-saved-delete" aria-label="Delete this saved tier list">
+          <IconButton size="small" color="error" onClick={remove} data-testid="bis-saved-delete" aria-label="Delete this saved tier list">
             <DeleteOutlineIcon fontSize="small" />
           </IconButton>
         </Tooltip>

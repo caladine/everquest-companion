@@ -31,6 +31,7 @@ import type { ToastPayload } from '../shared/toast'
 import type { AlertBannerPayload } from '../shared/alertBanner'
 import type { ConCardPayload } from '../shared/conCard'
 import type { LogReadReport } from '../shared/logReadReport'
+import type { OverlayResizeStep } from '../shared/overlayResize'
 import type { SpellIconTable } from '../shared/spellIconIndex'
 
 export type { CombatSnapshot, SnapshotOpts, OverlayConfig, OverlayDrill, OverlayKind, MobKnowledge }
@@ -59,6 +60,9 @@ function readKind(): OverlayKind {
   }
 }
 const KIND: OverlayKind = readKind()
+
+/** Main's word that this window moves itself (main/overlayWindowType.ts): Linux, opened locked. */
+const SELF_MOVED = new URLSearchParams(window.location.search).get('selfMoved') === '1'
 
 /** What this window reads, reported to main so it is sent only those cursors (moduleCursors.ts). */
 const watchModule = createModuleWatch()
@@ -288,6 +292,8 @@ const overlayApi = {
     idle === undefined
       ? ipcRenderer.send(IPC.overlaySetIgnoreMouse, KIND, ignore)
       : ipcRenderer.send(IPC.overlaySetIgnoreMouse, KIND, ignore, idle),
+  /** This window's list is (not) longer than the window: pinned, only a list that scrolls takes clicks at its edge. */
+  setScrolls: (scrolls: boolean): void => ipcRenderer.send(IPC.overlaySetScrolls, KIND, scrolls),
   /**
    * "THE CURSOR IS NO LONGER OVER YOU" (JOS-381) — the one leave signal that does not come from
    * this window.
@@ -421,6 +427,15 @@ const overlayApi = {
    * ask about ITSELF. Main ignores it for a kind whose height is the user's business.
    */
   fitHeight: (height: number): void => ipcRenderer.send(IPC.overlayFitHeight, KIND, height),
+
+  /** No desktop moves this window: a drag on its header is the page's to answer (overlay/dragRegion.ts). */
+  selfMoved: SELF_MOVED,
+
+  /** A drag on this overlay's own edges or, when it moves itself, its header; Linux (overlay/ResizeEdges.tsx, issue #49). */
+  resizeStep: (step: OverlayResizeStep): void => ipcRenderer.send(IPC.overlayResize, KIND, step),
+
+  /** A text box was clicked in a window that moves itself: no desktop gives it the keyboard. */
+  takeKeyboard: (): void => ipcRenderer.send(IPC.overlayTakeKeyboard, KIND),
 
   /** Put text on the clipboard through main (the web Clipboard API is denied here); true once it is
    *  there. The map pin overlay's click copies a `/waypoint` line. */

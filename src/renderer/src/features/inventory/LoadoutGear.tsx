@@ -7,6 +7,7 @@ import { useMemo, useState, type JSX } from 'react'
 import { Box, Button, Chip, Popover, Stack, TableCell, TextField, Typography } from '@mui/material'
 import { loadoutsByName, STALE_DAYS_MAX, STALE_DAYS_MIN, type Loadout, type LoadoutGearState } from '@shared/loadoutGear'
 import { BETA_MARK_SX } from '../../components/navSx'
+import { Confirm, Line } from '../macros/GameFileSend'
 import type { CarryColumn } from './CarryTable'
 import { cellText, HELD_COLUMN_LABEL, type HeldCol, type JudgedItem } from './heldItems'
 import { asOf, BETA_MARK, HOW_TO_FILE, loadoutsHover, loadoutTitle, NO_SNAPSHOT, staleWords, TAGS_NOTE } from './loadoutWords'
@@ -77,6 +78,7 @@ function NameField({ initial, label, action, onDone, testId }: { initial: string
 /** One loadout in the list: its name and classes, its export's age or that it has none, a stale warning, Rename, Forget. */
 function LoadoutRow({ l, gear, now }: { l: Loadout; gear: LoadoutGearView; now: number }): JSX.Element {
   const [renaming, setRenaming] = useState(false)
+  const [asking, setAsking] = useState(false)
   const stale = staleWords(gear.state, l, now)
   return (
     <Stack spacing={0.25} data-testid="inventory-loadouts-row">
@@ -99,7 +101,7 @@ function LoadoutRow({ l, gear, now }: { l: Loadout; gear: LoadoutGearView; now: 
           <Button size="small" onClick={() => setRenaming(true)} data-testid="inventory-loadouts-rename">
             Rename
           </Button>
-          <Button size="small" onClick={() => gear.forget({ loadout: l.id })} data-testid="inventory-loadouts-forget">
+          <Button size="small" color="error" onClick={() => setAsking(true)} data-testid="inventory-loadouts-forget">
             Forget
           </Button>
         </Stack>
@@ -112,6 +114,9 @@ function LoadoutRow({ l, gear, now }: { l: Loadout; gear: LoadoutGearView; now: 
           {stale}
         </Typography>
       )}
+      <Confirm open={asking} title={`Forget ${l.name}?`} action="Forget" color="error" testid="inventory-loadouts-forget" onClose={() => setAsking(false)} onConfirm={() => gear.forget({ loadout: l.id })}>
+        <Line>{l.snapshot === null ? 'The app forgets this loadout.' : 'The app forgets this loadout and what it had equipped. To get that back, export again in game.'}</Line>
+      </Confirm>
     </Stack>
   )
 }

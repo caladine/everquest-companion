@@ -130,7 +130,7 @@ function BuiltInRow({ store, builtIn, onSelect, onPlace }: ListProps & { builtIn
             onPlace(ensure())
           }}
         >
-          Put on a button...
+          Put on a button…
         </Button>
       </Stack>
       <Typography variant="body2" noWrap sx={{ color: 'text.secondary', ...MONO_SX }}>

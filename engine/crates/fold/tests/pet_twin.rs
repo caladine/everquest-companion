@@ -201,3 +201,15 @@ fn a_twins_leader_line_does_not_answer_the_pet_nudge() {
     let snap = fold(&[ENTER, MY_TELL, HIT_100, summon, THEIR_LEADER, later]);
     assert!(snap.get("petNudge").is_some(), "{:?}", snap.get("petNudge"));
 }
+
+/// A mob you never fought kills your summoned pet: with no hostile of its name alive, the dead one
+/// is your pet, and it leaves the Pets tab.
+#[test]
+fn a_summoned_pet_killed_by_an_unfought_mob_is_gone() {
+    let snap = fold(&[
+        ENTER,
+        MY_TELL,
+        "[Thu Nov 19 23:00:10 2026] Xabantik has been slain by a gnoll shaman!",
+    ]);
+    assert!(own_pets(&snap).is_empty(), "{:?}", snap["ownPets"]);
+}

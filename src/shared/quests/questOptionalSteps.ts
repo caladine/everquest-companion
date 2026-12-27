@@ -22,6 +22,8 @@ import type { QuestDetailIndex, QuestStep } from './types'
 const READ_ON_PAGE: ReadonlySet<string> = new Set([
   // Bard Epic Quest: "This part of the quest is optional, and is for lore purposes only", to "What doll?"
   ...['cb6f1f43', 'fd524b1a', '44955110'],
+  // Claw of the Spiritual Elder, Hidden Plans: "purely narrative however, not required for the final turn in"
+  ...['5d345d1b', 'ff8e934c'],
   // Coldain Ring Quests: "Step 1 (Optional)"
   '8eca0ed3',
   // "(Optional)" after the line: Gharin's Note (evil), Hukulk's Love, Lenka's Pouch, Plaguebringer Proof
@@ -40,8 +42,10 @@ const WORD = /\boptional(?:ly)?\b/i
 const CONDITION = /\boptional\b[^\])]*\b(?:if|unless)\b|\boptional ending\b/i
 const HEADING = /\(optional\)|^\W*optional\b/i
 
-/** The page calls this step optional, in so many words. */
-export function questPageOptional(s: Pick<QuestStep, 'id' | 'text' | 'part' | 'optional'>): boolean {
+/** The page calls this step optional, in so many words, or it is a talk read as only telling the player what to do
+ *  (`story`, scripts/sources/questTalks.ts; owner 2026-12-24: "Remove useless say commands" that are not needed). */
+export function questPageOptional(s: Pick<QuestStep, 'id' | 'text' | 'part' | 'optional' | 'story'>): boolean {
+  if (s.story === true) return true
   if (s.part !== undefined && HEADING.test(s.part)) return true
   return s.optional === true && (READ_ON_PAGE.has(s.id) || (WORD.test(s.text) && !CONDITION.test(s.text)))
 }
@@ -105,20 +109,33 @@ function hideable(nodes: readonly QuestGraphNode[], c: Ctx): Set<string> {
 /** The steps of the quests in view the page calls optional, taken off `links`: their keys. `details`: the pages' steps. */
 export function questHideOptional(nodes: readonly QuestGraphNode[], links: QuestLinks, roots: ReadonlySet<string>, details: QuestDetailIndex): Set<string> {
   const stepOf = (n: QuestGraphNode): QuestStep | undefined => (n.step === undefined ? undefined : details[n.step.page]?.steps?.find((s) => s.id === n.step?.id))
+  // a talk not needed for its words still shows a warning, a standing or a coin that stands on it
+  const holds = (n: QuestGraphNode): boolean => (n.pageWarns?.length ?? 0) > 0 || links.kids(n.key).some(([k]) => ['gate', 'coin'].includes(links.node(k)?.kind ?? ''))
   const isOptional = (n: QuestGraphNode): boolean => {
     const s = stepOf(n)
-    return s !== undefined && questPageOptional(s)
+    return s !== undefined && questPageOptional(s) && !(s.story === true && holds(n))
   }
   const c: Ctx = { links, roots, stepOf, isOptional }
   const off = hideable(nodes.filter((n) => links.drawn(n.key)), c)
   // kids first, so what hangs on an optional step climbs past every one of them
-  for (const n of [...nodes].reverse()) if (off.has(n.key)) stepOver(n, off, c)
+  const climbed: [string, string][] = []
+  for (const n of [...nodes].reverse()) if (off.has(n.key)) climbed.push(...stepOver(n, off, c))
+  for (const [p, k] of climbed) if (!off.has(p)) dropIfLed(links, p, k)
   return off
 }
 
-/** Takes `o` off, its required steps and what it only passed on hung on what it fed. */
-function stepOver(o: QuestGraphNode, off: ReadonlySet<string>, c: Ctx): void {
+/** A climbed line goes when `p` still leads to `k` without it: the step is done once, not once per path (the wait of the
+ *  Shaman Epic's Test of Patience, under Abe's arrow and again under the final hand-in, read x2). */
+function dropIfLed(links: QuestLinks, p: string, k: string): void {
+  const others = links.kids(p).flatMap(([x]) => (x === k ? [] : [x]))
+  if (links.under(others).has(k)) links.cut(p, k)
+}
+
+/** Takes `o` off, its required steps and what it only passed on hung on what it fed. Returns the new lines to its required
+ *  steps, parent then kid. */
+function stepOver(o: QuestGraphNode, off: ReadonlySet<string>, c: Ctx): [string, string][] {
   const { links } = c
+  const climbed: [string, string][] = []
   const kids = links.kids(o.key)
   for (const p of links.parents(o.key)) {
     const parent = links.node(p)
@@ -127,7 +144,13 @@ function stepOver(o: QuestGraphNode, off: ReadonlySet<string>, c: Ctx): void {
     links.cut(p, o.key)
     if (from !== undefined) links.link(p, from, n)
     // a step the page does not call optional is still to do; a bare item only this step took is not
-    for (const [k] of kids) if (k !== from && !off.has(k) && c.stepOf(links.node(k) ?? o) !== undefined) links.link(p, k, 1)
+    for (const [k] of kids) {
+      if (k === from || off.has(k) || c.stepOf(links.node(k) ?? o) === undefined) continue
+      // a line that was there before is the page's own: it stays
+      if (!links.kids(p).some(([x]) => x === k)) climbed.push([p, k])
+      links.link(p, k, 1)
+    }
   }
   for (const [k] of kids) links.cut(o.key, k)
+  return climbed
 }

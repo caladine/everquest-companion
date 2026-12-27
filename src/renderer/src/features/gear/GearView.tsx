@@ -175,6 +175,7 @@ import {
   hiddenByDeity,
   queryOf,
   readsDerivedOpts,
+  thresholdKnobs,
   scaleAll,
   sortGearRows,
   type GearFilterDeps,
@@ -287,9 +288,12 @@ function useTableRows(
   // The form is a fresh object per mount (read back from storage), so it keys by CONTENT; the two
   // injected verdicts key by identity, and only while the toggle that consults each one is on —
   // the owned join arrives after the first paint, and a filter that never asked it must not re-run.
+  // The worn haste rides in `deps` beside the two injected verdicts - the same seam, for the same
+  // reason: it comes off the dump. It and the tier board join a key only where something READS them.
+  const derived = derivedOpts(filters, deps.ownedHaste, deps.tier)
   const filtered = kept(
     FILTERED,
-    [scaled, JSON.stringify(filters), filters.eraOnly ? deps.eraHidden : null, deps.leftOut, filters.ownedOnly ? deps.ownedOrLooted : null, deps.deity],
+    [scaled, JSON.stringify(filters), filters.eraOnly ? deps.eraHidden : null, deps.leftOut, filters.ownedOnly ? deps.ownedOrLooted : null, deps.deity, ...thresholdKnobs(filters.text, derived)],
     () => filterGearRows(scaled, filters, deps)
   )
   // THE TYPO-FORGIVING SEARCH (owner, 2026-12-08): only when the typed text matched nothing, the
@@ -298,10 +302,8 @@ function useTableRows(
   const shown = fix?.rows ?? filtered
   const columns = useMemo(() => columnsFor(chosen, sort), [chosen, sort])
   const inForce = useMemo(() => sortWithin(sort, columns, hiddenCols), [sort, columns, hiddenCols])
-  // The worn haste rides in `deps` beside the two injected verdicts - the same seam, for the same
-  // reason: it comes off the dump. The knobs are in the key only for a column that READS them
-  // (`readsDerivedOpts`): an AC sort is the same order whatever the dump says about haste.
-  const derived = derivedOpts(filters, deps.ownedHaste, deps.tier)
+  // The knobs are in the sort's key only for a column that READS them (`readsDerivedOpts`): an AC
+  // sort is the same order whatever the dump says about haste.
   const knobs = readsDerivedOpts(inForce.key) ? [derived.ignoreHaste, derived.ownedHaste, derived.classes?.join(' '), derived.tier] : []
   // The Wish list and Owned sorts read the host's answers, so those join the key only under them.
   const marked = inForce.key === 'wish' ? [marks.wished] : inForce.key === 'owned' ? [marks.ownedText] : []
@@ -375,7 +377,7 @@ function emptyText(ready: boolean, refused: boolean, table: TableState, deity: s
 function ownedHint(map: GearOwnershipMap | null, uncounted: string | null): string {
   if (map === null) return ''
   const base =
-    'Where your newest /outputfile inventory dump names a copy, and at what +N. Each +N is its own copy, never a total. Looted means the log saw it and the dump names none.'
+    'Copies your newest inventory export lists; Looted means only your log saw it.'
   return uncounted === null ? base : `${base} ${uncounted}`
 }
 

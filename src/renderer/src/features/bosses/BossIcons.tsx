@@ -83,7 +83,7 @@ export function NoteEditor({ name, autoFocus, onDone }: { name: string; autoFocu
         size="small"
         autoFocus={autoFocus}
         disabled={!note.ready}
-        placeholder="Strategy, what dropped, who to bring..."
+        placeholder="Strategy, what dropped, who to bring…"
         value={note.text}
         onChange={(e) => {
           setTyped(true)
@@ -95,7 +95,7 @@ export function NoteEditor({ name, autoFocus, onDone }: { name: string; autoFocu
       />
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
         <Typography sx={{ flex: 1, fontSize: 11, color: 'text.disabled' }}>{typed || note.text !== '' ? 'Saved · shared by all your characters' : 'Saves as you type · shared by all your characters'}</Typography>
-        <Button size="small" color="inherit" sx={{ color: 'text.secondary', minWidth: 0 }} disabled={note.text === ''} onClick={() => setRaidNote(name, '')}>
+        <Button size="small" color="error" sx={{ minWidth: 0 }} disabled={note.text === ''} onClick={() => setRaidNote(name, '')}>
           Clear
         </Button>
         {onDone && (

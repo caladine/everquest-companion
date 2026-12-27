@@ -79,7 +79,7 @@ export function LibraryActions({ store, macro, onSelect, onPlace }: LibraryActio
             onPlace(macro.id)
           }}
         >
-          Put on a button...
+          Put on a button…
         </Button>
         <Button size="small" variant="outlined" onClick={duplicate} data-testid="macro-duplicate">
           Duplicate

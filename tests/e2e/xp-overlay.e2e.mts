@@ -41,8 +41,9 @@ import {
   settle,
   settleStable
 } from './appHarness.mjs'
-import { mainWindow, overlayWindow } from './appWindow.mjs'
+import { mainWindow, overlayWindow, resizeMainWindow } from './appWindow.mjs'
 import { launchOnFixture, type FixtureLog } from './logFixture.mjs'
+import { shootWindow } from './windowShot.mjs'
 import { stepNoTooltipsAnywhere, stepRowsHoverNothing } from './overlayTooltipSteps.mjs'
 
 /** The main window's overlay bridge — the same one the title-bar menu calls. */
@@ -562,6 +563,33 @@ async function stepInstance(overlay: Page, log: FixtureLog): Promise<void> {
   await settle(() => span(overlay), (t) => t.includes('the whole log'), { timeoutMs: 15_000 })
 }
 
+/** The title bar's New session (fork #54, eekwon asked for the button that was there as a bare flag). */
+async function stepNewSessionButton(app: ElectronApplication, overlay: Page): Promise<void> {
+  const NEW = 'button[aria-label="New session"]'
+  const read = (): Promise<{ text: string; fits: boolean; width: number }> =>
+    overlay.evaluate((sel) => {
+      const b = document.querySelector(sel)
+      const close = document.querySelector('button[aria-label="Close overlay"]')
+      const right = close?.getBoundingClientRect().right ?? Infinity
+      return { text: b?.textContent ?? '', fits: b !== null && b.scrollWidth <= b.clientWidth && right <= window.innerWidth, width: window.innerWidth }
+    }, NEW)
+  const wide = await read()
+  check('the New session button says so in words', wide.text === 'New session' && wide.fits, JSON.stringify(wide))
+  await shootWindow(app, overlay, 'xp-new-session')
+  await resizeMainWindow(app, overlay, { width: 200 })
+  const narrow = await settle(read, (r) => r.text === '⚑', { timeoutMs: 10_000 })
+  await shootWindow(app, overlay, 'xp-new-session-narrow')
+  check('…and is the flag alone in a narrow window, still inside it', narrow.text === '⚑' && narrow.fits, JSON.stringify(narrow))
+  await resizeMainWindow(app, overlay, { width: wide.width })
+  const again = await settle(read, (r) => r.text === 'New session', { timeoutMs: 10_000 })
+  check('…and the words come back with the room', again.text === 'New session', JSON.stringify(again))
+  await setConfig(overlay, { xpSlice: 'all' })
+  await settle(() => getConfig(overlay), (c) => c.xpSlice === 'all', { timeoutMs: 10_000 })
+  await overlay.evaluate((sel) => document.querySelector<HTMLButtonElement>(sel)?.click(), NEW)
+  const pressed = await settle(() => getConfig(overlay), (c) => c.xpSlice === 'session', { timeoutMs: 10_000 })
+  check('a press starts a session and moves the window to it', pressed.xpSlice === 'session', JSON.stringify(pressed.xpSlice))
+}
+
 /** Close it the way a user would — its own ✕ — and prove main recorded it. */
 async function stepClose(page: Page, app: ElectronApplication, overlay: Page | null): Promise<void> {
   if (overlay) {
@@ -611,6 +639,7 @@ async function main(): Promise<void> {
       await stepLiveMote(overlay, log)
       await stepRowChecklist(overlay)
       await stepInstance(overlay, log)
+      await stepNewSessionButton(app, overlay)
     } else {
       note('the XP window never opened, so every claim about its contents was skipped')
     }

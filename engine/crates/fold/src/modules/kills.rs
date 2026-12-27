@@ -15,7 +15,8 @@
 //!
 //! A bare zone name is not always the open world — a base-difficulty raid or personal instance
 //! prints the same bare `You have entered <zone>.` line the open world does. So this module
-//! remembers the creating-instance notice, and it lives here rather than in `zone_tier`, which is a
+//! remembers the creating-instance notice (yours) or the accepted invite to a group mate's instance
+//! (whose creation your log never prints), and it lives here rather than in `zone_tier`, which is a
 //! pure fold of a NAME shared with other readers. Four properties keep the memory honest: it is
 //! EVIDENCE, not proximity (a later bare re-entry with no fresh notice still stamps d0); it
 //! overrides `TIER_OPEN_WORLD` and nothing else (d1-d4 and the suffixed d0 already state an
@@ -27,6 +28,7 @@ use crate::jsfn::{starts_with_you_word, zone_id_key, zone_tier, TIER_OPEN_WORLD,
 use crate::jsmap::JsMap;
 use crate::knowledge::Knowledge;
 use crate::message_overlay::message_text_of;
+use crate::modules::crawl_kills::{invite_of, EVIDENCE_MS};
 use crate::modules::kills_leaving::leaving_boss;
 use crate::modules::kills_pack::PackDeaths;
 use crate::modules::met::SharedMet;
@@ -92,6 +94,10 @@ pub struct KillsModule {
     /// A plain `HashMap` rather than a [`JsMap`]: nothing publishes it, so no iteration order of it
     /// is observable. The ordered map is only right where a `values()` walk reaches a snapshot.
     instances: HashMap<String, i64>,
+    /// Invites into a group mate's instance waiting for the zone line accepting prints, with their
+    /// times. Only that line proves the invite was taken.
+    #[serde(default)]
+    invites: Vec<(i64, String)>,
     /// The announce cursor — see [`crate::announce`]. Only a recorded kill and a rebirth change the
     /// KillMap, which is the whole of `snapshot()`; the other four arms mutate state nobody reads.
     announce: crate::announce::Announce,
@@ -147,6 +153,39 @@ impl KillsModule {
         // A charmed named mob answers `/pet leader` too, and is a mob again once the charm breaks.
         let pet = self.pets.contains(id_key_ref(name).as_ref()) && !known_mob(name);
         is_player_death(name, ev.str("killer"), known_mob) || pet
+    }
+
+    /// An instance of `zone` was entered or created at `ts`. A max, not an assignment: a replay is
+    /// chronological, but a fold must not depend on it, and a late older notice must not un-refresh
+    /// the entry.
+    fn remember_instance(&mut self, zone: &str, ts: i64) {
+        let at = self.instances.entry(zone_id_key(zone)).or_insert(ts);
+        *at = (*at).max(ts);
+    }
+
+    /// The zone line an invite named: you took it. Only a bare line is worth remembering, since any
+    /// other already states its instance's difficulty.
+    fn take_invite(&mut self, ts: i64) {
+        let line = self.zone.clone().unwrap_or_default();
+        self.invites.retain(|(at, _)| ts - at <= EVIDENCE_MS);
+        let Some(i) = self.invites.iter().rposition(|(_, zone)| *zone == line) else {
+            return;
+        };
+        self.invites.remove(i);
+        if zone_tier(&line).1 == TIER_OPEN_WORLD {
+            self.remember_instance(&line, ts);
+        }
+    }
+
+    /// A line with no kind of its own here: an invite into an instance, or a boss's parting shout.
+    fn on_text(&mut self, ts: i64, text: &str) {
+        if let Some(line) = invite_of(text) {
+            self.invites.push((ts, line));
+            return;
+        }
+        if let Some(boss) = leaving_boss(text, self.zone.as_deref().unwrap_or("")) {
+            self.file_kill(boss, ts, true);
+        }
     }
 
     /// Is there a live creating-instance notice for this zone at `ts`?
@@ -287,6 +326,7 @@ impl EqModule for KillsModule {
         self.seq = 0;
         self.pending_exp_ts = None;
         self.instances.clear();
+        self.invites.clear();
         self.announce.reset();
         self.pets.clear();
         self.packs.clear();
@@ -301,6 +341,7 @@ impl EqModule for KillsModule {
                 self.kills.clear();
                 self.pending_exp_ts = None;
                 self.instances.clear();
+                self.invites.clear();
                 self.pets.clear();
                 self.packs.clear();
                 self.announce.changed(self.seq);
@@ -308,14 +349,12 @@ impl EqModule for KillsModule {
             }
             Kind::Zone => {
                 self.zone = ev.str("zone").map(str::to_string);
+                self.take_invite(ev.ts());
                 return;
             }
             Kind::InstanceCreate => {
                 if let Some(zone) = ev.str("zone") {
-                    // A max, not an assignment: a replay is chronological, but a fold must not
-                    // depend on it, and a late older notice must not un-refresh the entry.
-                    let at = self.instances.entry(zone_id_key(zone)).or_insert(ev.ts());
-                    *at = (*at).max(ev.ts());
+                    self.remember_instance(zone, ev.ts());
                 }
                 return;
             }
@@ -333,10 +372,7 @@ impl EqModule for KillsModule {
             }
             Kind::Death => {}
             _ => {
-                let zone = self.zone.as_deref().unwrap_or("");
-                if let Some(boss) = leaving_boss(message_text_of(ev.raw()), zone) {
-                    self.file_kill(boss, ev.ts(), true);
-                }
+                self.on_text(ev.ts(), message_text_of(ev.raw()));
                 return;
             }
         }
@@ -472,6 +508,44 @@ mod tests {
         ]);
         let keys: Vec<&String> = mobs.as_object().expect("mobs").keys().collect();
         assert_eq!(keys, ["gobekn"], "{mobs}");
+    }
+
+    /// The tiers a Plane of Sky kill at `kill_ts` files under, after an invite at 1,000 ms and the
+    /// zone line at `zone_ts`.
+    fn sky_tiers(invite_zone: &str, zone_ts: i64, kill_ts: i64) -> Vec<String> {
+        let mobs = fold(&[
+            &format!(
+                r#"{{"kind":"unknown","seq":1,"ts":1000,"raw":"[Mon Dec 14 19:52:37 2026] Malkil has asked you to join the instance: {invite_zone}.        Would you like to join? Accepting will incur you a charge or replay timer."}}"#
+            ),
+            &format!(
+                r#"{{"kind":"zone","seq":2,"ts":{zone_ts},"raw":"z","zone":"The Plane of Sky"}}"#
+            ),
+            &format!(
+                r#"{{"kind":"death","seq":3,"ts":{kill_ts},"raw":"d","name":"Keeper of Souls","bySelf":true}}"#
+            ),
+        ]);
+        let tiers = mobs["keeper of souls"]["tiers"].as_object().expect("tiers");
+        tiers.keys().cloned().collect()
+    }
+
+    /// A group mate's base-difficulty instance prints the open world's zone line and no creation, so
+    /// the invite is what says the kill was in one.
+    #[test]
+    fn a_kill_in_a_group_mates_normal_instance_is_not_an_open_world_kill() {
+        assert_eq!(
+            sky_tiers("The Plane of Sky 0 (Normal)", 31_000, 60_000),
+            ["0"]
+        );
+        // Another zone's invite, and one left unanswered past its window, say nothing.
+        assert_eq!(
+            sky_tiers("Kedge Keep - Group 0 (Normal)", 31_000, 60_000),
+            ["-1"]
+        );
+        let late = 1_000 + EVIDENCE_MS + 1;
+        assert_eq!(
+            sky_tiers("The Plane of Sky 0 (Normal)", late, late + 1),
+            ["-1"]
+        );
     }
 
     /// Owner, 2026-11-28: one name killed in two zones keeps each zone's count, tiers apart as the

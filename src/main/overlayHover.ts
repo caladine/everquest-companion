@@ -80,6 +80,11 @@ interface HoverProbe {
   /** The chrome strip's height, so a spec can MEASURE the real header row against it rather than
    *  restating the number (an e2e file loads no src module). See `CHROME_STRIP_PX`. */
   stripPx: number
+  /** The same for the alert banner: how wide its button column is at a text size. */
+  bannerColumnPx: (textScale: number) => number
+  /** The kinds whose page says its list overflows. A hidden e2e window publishes no zones, so this
+   *  is how a spec sees the grip come and go. */
+  scrolling: () => string[]
 }
 
 /**
@@ -99,6 +104,17 @@ const markZones: Partial<Record<OverlayKind, ZoneRect[]>> = {}
 /** Windows that drew nothing on purpose (the Map pins overlay hidden with the game map): they
  *  claim no zone at all, their header strip included, so nothing invisible eats a click. */
 const hiddenKinds = new Set<OverlayKind>()
+
+/** Windows whose page says its list is longer than the window: only those have a scroll grip. */
+const scrollingKinds = new Set<OverlayKind>()
+
+/** The page's list started or stopped overflowing (overlayScale.tsx); republish its hover zones. */
+export function setOverlayScrolls(kind: OverlayKind, scrolls: unknown): void {
+  if (!(OVERLAY_KINDS as string[]).includes(kind)) return
+  if (scrolls === true) scrollingKinds.add(kind)
+  else scrollingKinds.delete(kind)
+  refreshOverlayHover()
+}
 
 function finiteRect(r: unknown): r is ZoneRect {
   if (typeof r !== 'object' || r === null) return false
@@ -163,13 +179,13 @@ function zonesFor(kind: OverlayKind, w: BrowserWindow | null): ZoneRect[] {
     parked: overlaysParked()
   })
   if (!want || hiddenKinds.has(kind)) return []
-  // The alert banner's × column exists only while a line is on screen: an empty strip claims nothing.
+  // The alert banner's button column exists only while a line is on screen: an empty strip claims nothing.
   if (hotZoneStyle(kind) === 'close' && overlayStripIdle(kind)) return []
   // The page's own zoom, so a CSS-px strip is a DIP strip — overlayHotZone.ts's `zoom` note.
   const bounds = w.getBounds()
   const zoom = w.webContents.getZoomFactor()
   const textScale = effectiveOverlayTextScale(getOverlayTextSize(), getOverlayConfig(kind).textScale)
-  return [...overlayHotZones(kind, bounds, zoom, textScale), ...markZonesOn(kind, bounds, zoom)].map(toPhysical)
+  return [...overlayHotZones(kind, bounds, { zoom, textScale, scrolls: scrollingKinds.has(kind) }), ...markZonesOn(kind, bounds, zoom)].map(toPhysical)
 }
 
 /**
@@ -225,7 +241,9 @@ const probe: HoverProbe | null = E2E
         onTransition(key, inside)
       },
       pushed: () => ({ ...pushedInside }),
-      stripPx: CHROME_STRIP_PX
+      stripPx: CHROME_STRIP_PX,
+      bannerColumnPx: (textScale) => overlayHotZones('alertBanner', { x: 0, y: 0, width: 4000, height: 100 }, { textScale })[0].width,
+      scrolling: () => [...scrollingKinds]
     }
   : null
 

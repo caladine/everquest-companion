@@ -78,13 +78,17 @@ export const hasQuestTopTable = (wikitext: string): boolean => TOP_TABLE_RE.test
 export const EPIC_PAGE_RE = /^(.+) Epic Quest$/
 const NAMESPACED = /^(file|image|category|template|help|user|special|talk|media|mediawiki)\s*:/i
 /** `{{:UNKNOWN}}`-style boxes an editor left where the item is not yet known. */
-const PLACEHOLDER = /^(unknown|none|n\/?a|tbd)$/i
+const PLACEHOLDER = /^(unknown|none|n\/?a|tbd|does not exist)$/i
 
-/** [[Page|Label]] → Label, [[Page]] → Page, then drop templates/html/quotes. */
+/** `{{Loc|Kaesora|116, -415}}`, with the label the page shows for it when it gives one. */
+const LOC_RE = /\{\{\s*Loc\s*\|[^{}|]*\|\s*([^{}|]*?)\s*(?:\|([^{}|]*))?\}\}/gi
+
+/** [[Page|Label]] → Label, [[Page]] → Page, a {{Loc}} → its place, then drop templates/html/quotes. */
 export function stripMarkup(v: string): string {
   return v
     .replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, '$1')
     .replace(/\[\[([^\]]*)\]\]/g, '$1')
+    .replace(LOC_RE, (_m, at: string, label?: string) => ` ${(label ?? `(${at})`).trim()}`)
     .replace(/\{\{[^{}]*\}\}/g, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/'''?/g, '')
@@ -145,6 +149,18 @@ export function transclusionTargets(text: string): string[] {
     if (t && !NAMESPACED.test(t) && !PLACEHOLDER.test(t)) out.push(t)
   }
   return out
+}
+
+/**
+ * Every spell scroll a Reward section names: `[[Strike|Spell: Strike]]` (most pages), `Spell: [[Leering Corpse]]` or plain
+ * `Spell: Atone`. The link is the SPELL's page, no item page, so `linkTargets` with the item filter finds none of them (52
+ * quests on 2026-12-25). Named by the link, which is the spell's own spelling, without the wiki's ` (spell)`.
+ */
+export function scrollRewards(text: string): string[] {
+  const flat = text
+    .replace(/\[\[\s*([^\]|#]+?)\s*\|\s*(Spell|Song):[^\]]*\]\]/gi, '$2: $1\n')
+    .replace(/\[\[\s*([^\]|#]+?)\s*(?:\|[^\]]*)?\]\]/g, '$1')
+  return [...flat.matchAll(/(?<![\w:{])(Spell|Song): *([^\n<{}()]+)/g)].map((m) => `${m[1]}: ${m[2].replace(/_/g, ' ').trim()}`)
 }
 
 /** Positional params of every `{{Gear Set|A|B|...}}` (a quest's armor-set reward list). */
@@ -256,7 +272,8 @@ export function parseTopTable(wikitext: string): QuestTopTable | null {
     giver: cellText(pick('quest giver', 'giver')),
     minLevel: Number.isFinite(minNum) ? minNum : undefined,
     minLevelText: minText && !/^\d+$/.test(minText) ? minText : undefined,
-    classes: cellList(pick('classes')),
+    // 'Reward class' last: who can use the reward, on a page that states no other (Whistling Fists Quest)
+    classes: cellList(pick('classes', 'reward class')),
     relatedZones: cellList(pick('related zones')),
     relatedNpcs: cellList(pick('related npcs', 'related npc'))
   }
@@ -267,7 +284,8 @@ export interface WikiSection {
   text: string
 }
 
-/** Split wikitext into its lead and `== Heading ==` sections (any depth). */
+/** Split wikitext into its lead and `== Heading ==` sections, any depth: a page may use the top level (`= Reward =`, 17
+ *  quests on 2026-12-25), whose rewards were read as items the quest takes in. */
 export function splitSections(wikitext: string): { lead: string; sections: WikiSection[] } {
   const lines = wikitext.split('\n')
   const sections: WikiSection[] = []
@@ -275,7 +293,7 @@ export function splitSections(wikitext: string): { lead: string; sections: WikiS
   let cur: WikiSection | null = null
   for (const line of lines) {
     // A template may follow the closing == on the same line (`== Checklist =={{CheckboxList}}`).
-    const h = /^\s*={2,6}\s*(.+?)\s*={2,6}\s*((?:\{\{[^{}]*\}\}\s*)*)$/.exec(line)
+    const h = /^\s*={1,6}\s*(.+?)\s*={1,6}\s*((?:\{\{[^{}]*\}\}\s*)*)$/.exec(line)
     if (h) {
       cur = { heading: h[1].trim(), text: h[2] ? h[2] + '\n' : '' }
       sections.push(cur)
@@ -534,6 +552,7 @@ export function parseQuestPage(
   const rewards = dedupe([
     ...transclusionTargets(rewardText),
     ...linkTargets(rewardText).filter(isItem),
+    ...scrollRewards(rewardText),
     ...gearSetItems(wikitext).filter(isItem)
   ])
   const rewardKeys = new Set(rewards.map(titleKey))

@@ -54,6 +54,10 @@ import { useSpeechSetup } from '../../lib/useVoices'
 interface Toast {
   severity: 'success' | 'warning'
   text: string
+  /** Takes back a delete: the toast stays longer and carries an Undo button. */
+  undo?: () => void
+  /** Which delete this is: two alerts can share a name, and each needs its own timer. */
+  key?: number
 }
 
 /** Toast for a share-string copy of one alert (`ids:[id]`) or every alert. */
@@ -79,12 +83,36 @@ function importToast(res: ShareApplyResult): Toast {
 function AlertsToast({ toast, onClose }: { toast: Toast | null; onClose: () => void }): JSX.Element {
   return (
     <Snackbar
+      // a second delete is a new toast, with its own seven seconds
+      key={toast?.key ?? toast?.text}
       open={!!toast}
-      autoHideDuration={5000}
-      onClose={onClose}
+      autoHideDuration={toast?.undo ? 7000 : 5000}
+      // a click elsewhere must not take the Undo away
+      onClose={(_e, reason) => {
+        if (reason !== 'clickaway' || !toast?.undo) onClose()
+      }}
       anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
     >
-      <MuiAlert severity={toast?.severity ?? 'success'} variant="filled" onClose={onClose}>
+      <MuiAlert
+        severity={toast?.severity ?? 'success'}
+        variant="filled"
+        onClose={onClose}
+        action={
+          toast?.undo ? (
+            <Button
+              color="inherit"
+              size="small"
+              data-testid="alert-delete-undo"
+              onClick={() => {
+                toast.undo?.()
+                onClose()
+              }}
+            >
+              Undo
+            </Button>
+          ) : undefined
+        }
+      >
         {toast?.text}
       </MuiAlert>
     </Snackbar>
@@ -133,12 +161,12 @@ function ConfirmResetDialog({
       <DialogContent>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           This replaces all alerts, including any you added or edited, with the
-          seeded built-in set (Charm break + Raid target defeated). This can&apos;t be undone.
+          ones the app comes with. This can&apos;t be undone.
         </Typography>
       </DialogContent>
       <DialogActions>
         <Button onClick={onCancel}>Cancel</Button>
-        <Button color="warning" variant="contained" onClick={onConfirm}>
+        <Button color="error" variant="contained" onClick={onConfirm}>
           Reset
         </Button>
       </DialogActions>
@@ -215,8 +243,9 @@ function SoundLibraryDialogs({
   )
 }
 
-/** The share/import toast, plus the one action that raises it (copy a share string). */
-function useShareToast(): {
+/** The view's one toast, plus the two actions that raise it (copy a share string, delete an alert). */
+function useShareToast(store: AlertsStore): {
+  removeAlert: (id: string) => Promise<void>
   toast: Toast | null
   setToast: (t: Toast | null) => void
   copyShare: (ids?: string[]) => Promise<void>
@@ -228,7 +257,15 @@ function useShareToast(): {
     const ok = await copyText(text)
     setToast(shareToast(ok, ids, text.length))
   }, [])
-  return { toast, setToast, copyShare }
+  // One click deletes a row, so the toast offers it back, in the place it was.
+  const removeAlert = async (id: string): Promise<void> => {
+    const at = store.alerts.findIndex((a) => a.id === id)
+    const def = store.alerts.at(at)
+    await store.removeAlert(id)
+    if (at < 0 || !def) return
+    setToast({ severity: 'success', text: `Deleted "${def.name}"`, key: Date.now(), undo: () => void store.persistAlerts(def, at) })
+  }
+  return { toast, setToast, copyShare, removeAlert }
 }
 
 /**
@@ -327,9 +364,9 @@ export default function AlertsView({
   const store = useAlertsStore()
   const { alerts, prefs, sortedPacks, history, persistAlerts, removeAlert } = store
   const voiceSetup = useVoiceSetupNotice(onOpenVoicePrefs)
-  // ONE reader for the whole tab (useBannerOverlay.ts): the list's column and the dialog's block
-  // obey the same visibility rule, so they must read the same answer rather than each asking.
-  const bannerOverlayOn = useBannerOverlay()
+  // ONE reader for the whole tab (useBannerOverlay.ts): the toolbar's move button, the list's column
+  // and the dialog's block obey the same visibility rule, so they must read the same answer.
+  const banner = useBannerOverlay()
   // Local search over every facet an alert carries (JOS-178). It narrows the LIST and nothing
   // else: every alert still fires, whatever the box says.
   const filter = useAlertFilter(alerts, sortedPacks)
@@ -341,7 +378,7 @@ export default function AlertsView({
   // Sharing (src/shared/profiles.ts): copy one/all alerts as a paste-safe EQC1- string, or
   // import someone else's ADDITIVELY through the shared preview dialog.
   const [importOpen, setImportOpen] = useState(false)
-  const { toast, setToast, copyShare } = useShareToast()
+  const { toast, setToast, copyShare, removeAlert: removeWithUndo } = useShareToast(store)
 
   return (
     <Stack spacing={2} sx={{ height: '100%' }}>
@@ -351,6 +388,7 @@ export default function AlertsView({
         onPrefsDrag={store.setPrefs}
         onPrefsCommit={(next) => void store.persistPrefs(next)}
         search={filter}
+        banner={banner}
         hasAlerts={alerts.length > 0}
         onOpenPacks={() => setSoundSurface('packs')}
         onOpenMySounds={() => setSoundSurface('mine')}
@@ -375,7 +413,7 @@ export default function AlertsView({
         packs={sortedPacks}
         voiceSetup={voiceSetup}
         defaultPackId={store.defaultPackId}
-        bannerOverlayOn={bannerOverlayOn}
+        bannerOverlayOn={banner.on}
         filtering={filter.filtering}
         onAddSuggestion={() => setSuggestOpen(true)}
         handlers={{
@@ -384,7 +422,7 @@ export default function AlertsView({
           onTest: previewAlertNow,
           onCopyShare: (ids) => void copyShare(ids),
           onEdit: edit.openEdit,
-          onRemove: (id) => void removeAlert(id)
+          onRemove: (id) => void removeWithUndo(id)
         }}
       />
 
@@ -392,7 +430,7 @@ export default function AlertsView({
         store={store}
         edit={edit}
         voiceSetup={voiceSetup}
-        banner={{ on: bannerOverlayOn, ...(onOpenOverlayPrefs ? { onOpenPrefs: onOpenOverlayPrefs } : {}) }}
+        banner={{ on: banner.on, ...(onOpenOverlayPrefs ? { onOpenPrefs: onOpenOverlayPrefs } : {}) }}
       />
 
       <SoundLibraryDialogs

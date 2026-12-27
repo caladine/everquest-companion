@@ -17,7 +17,7 @@ import type { Landing, ZonePort } from '@shared/zoneTravel'
 import { resolveZone } from '@shared/zoneTravel'
 import { questCountKey } from '@shared/quests/questEvidence'
 import type { ProgressionSnap } from '@shared/types'
-import { blockedWhy, castTitle, needLabel, rankLandings, routeLine, seamWord, tripText, tripWhy, type RankedLanding, type RouteReach } from '@shared/travelRoute'
+import { blockedWhy, castTitle, heldFirst, needLabel, rankLandings, routeLine, seamWord, tripText, tripWhy, type RankedLanding, type RouteReach } from '@shared/travelRoute'
 import { succorHopWord, succorStepText } from '@shared/succor'
 import { hopSavingText, type SuccorHop } from '@shared/routeTime'
 import { RUN_UPS, fastestMeasured } from '@shared/zoneSize'
@@ -124,8 +124,9 @@ const ITEMS_SHOWN = 2
 function ItemChip({ ports, held, onOpenItem, plain }: { ports: readonly ZonePort[]; held: readonly ZonePort[]; onOpenItem?: OpenItem; plain?: boolean }): JSX.Element | null {
   if (ports.length === 0) return null
   // On the Maps row the line is one line high (MapTravelCard): the first names, then "+N" with the rest on hover.
-  const shown = plain === true ? ports : ports.slice(0, ITEMS_SHOWN)
-  const rest = ports.slice(shown.length).map((p) => p.item ?? p.spell)
+  const ordered = heldFirst(ports, held)
+  const shown = plain === true ? ordered : ordered.slice(0, ITEMS_SHOWN)
+  const rest = ordered.slice(shown.length).map((p) => p.item ?? p.spell)
   return (
     <Chip
       size="small"
@@ -367,7 +368,7 @@ function ZoneRoutesCard({ stem, name }: { stem: string; name: string }): JSX.Ele
       </Typography>
       {!travel.ready && (
         <Typography variant="caption" sx={{ color: 'text.disabled' }}>
-          Reading the ports...
+          Reading the ports…
         </Typography>
       )}
       {travel.ready && shown.length === 0 && (

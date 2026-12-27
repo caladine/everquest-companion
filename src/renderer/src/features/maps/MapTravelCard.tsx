@@ -78,7 +78,7 @@ import { Box, Chip, IconButton, Link, Paper, Stack, Typography } from '@mui/mate
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { MAX_HOPS } from '@shared/zoneTravel'
-import type { ZoneLevelBand } from '@shared/zoneLevels'
+import { levelBandHover, type ZoneLevelBand } from '@shared/zoneLevels'
 import type { ZoneTravel } from './useZoneTravel'
 import { loadTravelOpen, saveTravelOpen } from './useMapData'
 // The row itself (the route chain, its levels, items and need) is shared with the Quests tab's zone
@@ -118,7 +118,7 @@ function LevelLine({ band }: { band: ZoneLevelBand | null }): JSX.Element | null
       variant="caption"
       sx={{ color: 'text.secondary' }}
       data-testid="map-level-band"
-      title={`${String(band.n)} catalog mobs (vendors and guildmasters left out). The band is the tenth to ninetieth percentile after ${band.outliers === 1 ? '1 outlier' : `${String(band.outliers)} outliers`} left - what the zone is for. The worst that can walk into you: level ${String(band.max)}.`}
+      title={levelBandHover(band)}
     >
       Levels{' '}
       <Box component="span" sx={{ color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
@@ -129,10 +129,15 @@ function LevelLine({ band }: { band: ZoneLevelBand | null }): JSX.Element | null
   )
 }
 
-/** The lines before the routes, each one line: the key, the loadout swap, the crossings, the empty note. */
+/** The key, the loadout swap and the crossings, a line each: what the body draws above the routes. */
+function crossingEnd(travel: ZoneTravel, zone: string | null | undefined): number {
+  return (zoneKeyFor(zone) === null ? 0 : 1) + (loadoutSwapAt(zone) === null ? 0 : 1) + travel.rides.length
+}
+
+/** The lines the routes do not get: those above them, and the empty note. */
 function leadLines(travel: ZoneTravel, zone: string | null | undefined): number {
   const empty = travel.ready && travel.landings.length === 0 ? 1 : 0
-  return (zoneKeyFor(zone) === null ? 0 : 1) + (loadoutSwapAt(zone) === null ? 0 : 1) + travel.rides.length + empty
+  return crossingEnd(travel, zone) + empty
 }
 
 /** Everything under the "Closest port" head: the crossings, the landings, and the honest empties. */
@@ -349,7 +354,7 @@ function foldedText(fold: RouteFold): string {
 }
 
 /** The card's list state: the ranking, "Can use" (remembered), "+N more routes" (per zone), and the fold. */
-function useTravelFold(travel: ZoneTravel, zone: string | null | undefined): { fold: RouteFold; canUse: boolean; pickCanUse: (next: boolean) => void; showAll: boolean; setShowAll: (next: boolean) => void } {
+function useTravelFold(travel: ZoneTravel, zone: string | null | undefined, fixed: boolean): { fold: RouteFold; more: number; canUse: boolean; pickCanUse: (next: boolean) => void; showAll: boolean; setShowAll: (next: boolean) => void } {
   const canUse = useCanUse()
   // "+N more routes" opens per zone: a new zone starts folded.
   const [allFor, setAllFor] = useState<string | null>(null)
@@ -361,7 +366,9 @@ function useTravelFold(travel: ZoneTravel, zone: string | null | undefined): { f
   // Until the port table has crossed from main, drawing "no ports" would be a claim about the corpus rather than
   // about the wait (law 1).
   const fold = travel.ready ? foldRoutes(ranked, { canUse, room: LINES - leadLines(travel, zone), open: showAll }) : NO_FOLD
-  return { fold, canUse, pickCanUse: saveCanUse, showAll, setShowAll: (next) => setAllFor(next ? here : null) }
+  // A crossing the folded body has no line for is counted in "+N more routes" too, or nothing opens it.
+  const cut = fixed && travel.ready ? Math.max(0, crossingEnd(travel, zone) - LINES) : 0
+  return { fold, more: fold.more + cut, canUse, pickCanUse: saveCanUse, showAll, setShowAll: (next) => setAllFor(next ? here : null) }
 }
 
 const NO_FOLD: RouteFold = { routes: [], listed: [], more: 0, hidden: 0 }
@@ -388,7 +395,7 @@ export default function MapTravelCard({
 }): JSX.Element | null {
   const { band, exits, landings } = travel
   const [open, setOpen] = useState(loadTravelOpen)
-  const { fold, canUse, pickCanUse, showAll, setShowAll } = useTravelFold(travel, zone)
+  const { fold, more, canUse, pickCanUse, showAll, setShowAll } = useTravelFold(travel, zone, fixed)
   const keyName = keyOf(zone)
   const empty = band === null && exits.length === 0 && landings.length === 0 && keyName === null
   if (empty && !fixed) return null
@@ -416,7 +423,7 @@ export default function MapTravelCard({
           }}
           canUse={canUse}
           onCanUse={pickCanUse}
-          more={fold.more}
+          more={more}
           showAll={showAll}
           onShowAll={setShowAll}
         />

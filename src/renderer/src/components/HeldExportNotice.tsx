@@ -12,7 +12,8 @@
 // The words are shared/outputs/heldExport.ts.
 
 import type { JSX } from 'react'
-import { Alert, AlertTitle, Tooltip, Typography } from '@mui/material'
+import { Alert, AlertTitle, Typography } from '@mui/material'
+import { Tooltip } from '../lib/Tooltip'
 import { heldExportSinceLine, heldExportState, heldExportWords, INVENTORY_EXPORT_COMMAND } from '@shared/outputs/heldExport'
 import { CommandText } from '../lib/GameCommand'
 import { formatAge } from '../lib/formatDate'

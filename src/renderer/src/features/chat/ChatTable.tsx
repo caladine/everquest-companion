@@ -9,14 +9,14 @@
 // is the browser's own plain-text title.
 
 import { createContext, memo, useContext, useEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { Box, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { Box, Button, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { chatKey, chatKeyLabel, highlightParts, type ChatRow } from '@shared/chat'
 import { maskProfanity } from '@shared/chatNoise'
 import { cheapSpans, markedPieces, type MarkPiece } from '@shared/chatMentions'
 import { SortHeadCell } from '../../lib/SortHeadCell'
 import type { ColumnSortState } from '../../lib/useTableSort'
 import { useWindowedRows } from '../../lib/useWindowedRows'
-import { formatDateTime, formatShortStamp, formatTime, localDayKey } from '../../lib/formatDate'
+import { ChatClockContext, chatRowTime, chatTimeBeside } from './chatClock'
 import { centerRowScrollTop, chatItemIndex, chatTableItems, gapLabel, minutesMs } from '@shared/chatGroups'
 import { KnownItemTooltip } from '../../lib/KnownItemTooltip'
 import { useChatItemSpans } from './useChatItemSpans'
@@ -157,8 +157,6 @@ const BAND_SX = {
   }
 } as const
 
-const HM = { hour: '2-digit', minute: '2-digit', hour12: false } as const
-
 /** A click on a Chat panel message: find message `id` in the table. `seq` makes a second click on the same message
  *  locate it again. */
 export interface ChatLocate {
@@ -185,8 +183,8 @@ const GAP_RULES_SX = {
 /** "— 45 min gap —" between two rows further apart than the gap setting (owner, 2026-12-07, the grouping mockup),
  *  with the two times; the same row height as a message, so the windowing stays fixed-height. */
 function GapBand({ gap, from, to }: { gap: number; from: number; to: number }): JSX.Element {
-  const sameDay = localDayKey(from) === localDayKey(to)
-  const ends = sameDay ? `${formatTime(from, HM)} → ${formatTime(to, HM)}` : `${formatShortStamp(from)} → ${formatShortStamp(to)}`
+  const clock = useContext(ChatClockContext)
+  const ends = `${chatTimeBeside(from, to, clock)} → ${chatTimeBeside(to, from, clock)}`
   return (
     <TableRow data-testid="chat-gap-band" sx={BAND_SX}>
       <TableCell colSpan={4}>
@@ -232,21 +230,48 @@ function WhoName({ name, onWho, testid }: { name: string; onWho: (name: string) 
   )
 }
 
-const ChatTableRow = memo(function ChatTableRow({ row, q, clean, onWho, lit = false }: { row: ChatRow; q: string; clean: boolean; onWho: (name: string) => void; lit?: boolean }): JSX.Element {
+/** The row's time; while filters hide lines it is a button that shows the chat around this message (issue #48: "jump to
+ *  a point in time in chat to get context"). */
+function JumpTime({ row, onJump }: { row: ChatRow; onJump: ((id: number) => void) | undefined }): JSX.Element {
+  const time = chatRowTime(row.t, useContext(ChatClockContext))
+  if (onJump === undefined) return <>{time}</>
+  return (
+    <Link component="button" underline="hover" onClick={() => onJump(row.i)} title={JUMP_TITLE} data-testid="chat-jump" sx={{ verticalAlign: 'baseline', fontVariantNumeric: 'inherit' }}>
+      {time}
+    </Link>
+  )
+}
+
+const TIME_CELL_SX = { color: 'text.secondary', fontVariantNumeric: 'tabular-nums' } as const
+const JUMP_TITLE = 'Show the chat around this message (puts the search and filters away; a button brings them back)'
+/** The time cell while a jump is on offer: its button shows for the row under the pointer, or by the keyboard. Here and
+ *  not over the message, whose right end is out of view while a narrow table scrolls sideways. */
+const JUMP_CELL_SX = {
+  ...TIME_CELL_SX,
+  position: 'relative',
+  '& .eqc-chat-jump': { position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', py: 0, minWidth: 0, lineHeight: 1.5, opacity: 0 },
+  'tr:hover & .eqc-chat-jump, & .eqc-chat-jump:focus-visible': { opacity: 1 }
+} as const
+
+/** Discord's Jump on a search hit (issue #48, "similar to discord search"): the same jump as the row's time. */
+function JumpButton({ id, onJump }: { id: number; onJump: (id: number) => void }): JSX.Element {
+  return (
+    <Button className="eqc-chat-jump" size="small" variant="contained" onClick={() => onJump(id)} title={JUMP_TITLE} data-testid="chat-jump-button">
+      Jump
+    </Button>
+  )
+}
+
+const ChatTableRow = memo(function ChatTableRow({ row, q, clean, onWho, onJump, lit = false }: { row: ChatRow; q: string; clean: boolean; onWho: (name: string) => void; onJump?: ((id: number) => void) | undefined; lit?: boolean }): JSX.Element {
   const key = chatKey(row)
   const shown = clean ? maskProfanity(row.m) : row.m
   // the game's own colour for the channel (eqclient.ini [TextColors], else stock: useChatColors.ts)
   const channelColor = useChannelColor()
   return (
     <TableRow hover data-testid="chat-row" data-channel={key} data-located={lit ? 'true' : undefined} sx={lit ? FLASH_ROW : FIXED_ROW}>
-      <TableCell sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
-        {formatDateTime(row.t, {
-          month: 'numeric',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit'
-        })}
+      <TableCell sx={onJump === undefined ? TIME_CELL_SX : JUMP_CELL_SX}>
+        <JumpTime row={row} onJump={onJump} />
+        {onJump !== undefined && <JumpButton id={row.i} onJump={onJump} />}
       </TableCell>
       <TableCell sx={{ color: channelColor(key) }}>{chatKeyLabel(key)}</TableCell>
       <TableCell>
@@ -271,22 +296,29 @@ export function ChatTable({
   q,
   clean,
   onWho,
+  onJump,
   gapMinutes,
-  locate = null
+  locate = null,
+  onLocated
 }: {
   rows: readonly ChatRow[]
   sort: ColumnSortState<ChatCol>
   q: string
   clean: boolean
   onWho: (name: string) => void
+  /** a time clicked: show the chat around that message; absent while no filter hides anything */
+  onJump?: ((id: number) => void) | undefined
   /** the gap setting: rows further apart get a band between them, while sorted by time */
   gapMinutes: number
   /** the Chat panel message to find: scrolled to the middle of the view and lit for a moment, no filter added */
   locate?: ChatLocate | null
+  /** it was scrolled to; one identity, or the scroll effect runs again for nothing */
+  onLocated?: ((seq: number) => void) | undefined
 }): JSX.Element {
   const scrollRef = useRef<HTMLDivElement>(null)
   // the bands ride the windowing as rows of their own, the same height as a message
   const timeDir = sort.sort?.key === 't' ? sort.sort.dir : null
+  const clock = useContext(ChatClockContext)
   const items = useMemo(() => chatTableItems(rows, minutesMs(gapMinutes), timeDir), [rows, gapMinutes, timeDir])
   const win = useWindowedRows({
     count: items.length,
@@ -307,7 +339,8 @@ export function ChatTable({
     // the table itself into the page's view, when the page was scrolled away from it
     el.scrollIntoView({ block: 'nearest' })
     setLit(locate)
-  }, [locate, locateAt, items.length])
+    onLocated?.(locate.seq)
+  }, [locate, locateAt, items.length, onLocated])
   useEffect(() => {
     if (lit === null) return
     const t = window.setTimeout(() => setLit(null), FLASH_MS)
@@ -330,7 +363,7 @@ export function ChatTable({
       <Table size="small" stickyHeader sx={FIXED_TABLE} data-testid="chat-table">
         <TableHead>
           <TableRow>
-            <SortHeadCell col="t" state={sort} sx={{ width: 150 }} testid="chat-sort-t">
+            <SortHeadCell col="t" state={sort} sx={{ width: clock.h24 ? 150 : 180 }} testid="chat-sort-t">
               Time
             </SortHeadCell>
             <SortHeadCell col="c" state={sort} sx={{ width: 110 }} testid="chat-sort-c">
@@ -349,9 +382,9 @@ export function ChatTable({
           {items.slice(win.start, win.end).map((x) =>
             x.kind === 'gap' ? <GapBand key={x.key} gap={x.gap} from={x.from} to={x.to} /> : x.row.i === lit?.id ? (
               // keyed by the click, so a second click on the same message lights it again
-              <ChatTableRow key={`${String(x.row.i)}:${String(lit.seq)}`} row={x.row} q={q} clean={clean} onWho={onWho} lit />
+              <ChatTableRow key={`${String(x.row.i)}:${String(lit.seq)}`} row={x.row} q={q} clean={clean} onWho={onWho} onJump={onJump} lit />
             ) : (
-              <ChatTableRow key={x.row.i} row={x.row} q={q} clean={clean} onWho={onWho} />
+              <ChatTableRow key={x.row.i} row={x.row} q={q} clean={clean} onWho={onWho} onJump={onJump} />
             )
           )}
           <PadRow height={win.bottomPad} />

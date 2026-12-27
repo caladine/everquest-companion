@@ -27,7 +27,7 @@ test('the count follows the label, and a chip that cannot be used says why aroun
   assert.match(draw({ disabled: true, title: 'No zone yet' }), /<span[^>]* title="No zone yet"/)
 })
 
-// A Switch is for a setting (AGENTS.md "UI conventions", WHICH CONTROL). Each file here draws one; a new one is either a
+// A Switch is for a setting (STYLE_GUIDE.md, "Which control"). Each file here draws one; a new one is either a
 // setting, and joins the list with its reason, or a filter, and is a FilterChip.
 const ALLOWED = new Map([
   ['components/ExportsMenu.tsx', 'the export reminder on or off'],
@@ -37,7 +37,7 @@ const ALLOWED = new Map([
   ['features/alerts/BannerBlock.tsx', 'an alert\'s banner'],
   ['features/alerts/SpeechBlock.tsx', 'an alert\'s speech'],
   ['features/bazaar/BazaarWatchPanel.tsx', 'a watch on or off'],
-  ['features/buffs/BuffOverlayOptions.tsx', 'saved timer-window settings, not filters on this page'],
+  ['features/buffs/BuffOverlayOptions.tsx', 'a saved Buffs overlay setting: show checked buffs when missing'],
   ['features/buffs/BuffsView.tsx', 'what the timer windows track'],
   ['features/buffs/UnknownSourceSwitch.tsx', 'what the engine tracks'],
   ['features/chat/ChatNoiseDialog.tsx', 'a noise rule on or off'],

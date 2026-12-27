@@ -19,7 +19,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -373,16 +373,13 @@ struct SourceNeed {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ListenerId(u64);
 
-/// What [`World::join`] hands a connection: its receipt, its way to send, and its way to receive.
+/// What [`World::join`] hands a test: a connection's receipt and its queue.
+#[cfg(test)]
 pub struct Membership {
     /// The receipt for [`World::leave`].
     pub id: ListenerId,
-    /// The connection's outbox. Its reader thread pushes replies here; the world pushes
-    /// connection-wide messages here. One queue, so the order a connection observes is the order
-    /// things happened.
-    pub outbox: Sender<Outbound>,
-    /// The other end, drained by the connection's writer thread.
-    pub inbox: Receiver<Outbound>,
+    /// What a connection's writer thread would drain.
+    pub inbox: std::sync::mpsc::Receiver<Outbound>,
 }
 
 impl World {
@@ -428,18 +425,23 @@ impl World {
         }
     }
 
-    /// Register a connection and give it its queue.
+    /// Register a connection whose hello was accepted, over the queue it already has. `None` when
+    /// its writer is gone.
+    ///
+    /// `welcome` is queued under the same lock, so it is the first thing the connection hears and
+    /// nothing announced after it is missed.
+    pub fn admit(&self, outbox: &Sender<Outbound>, welcome: EngineMessage) -> Option<ListenerId> {
+        let mut state = self.lock();
+        outbox.send(welcome.into()).ok()?;
+        Some(register(&mut state, outbox.clone()))
+    }
+
+    /// Register a connection with no socket and no hello, and give it its queue.
+    #[cfg(test)]
     pub fn join(&self) -> Membership {
         let (outbox, inbox) = channel();
-        let mut state = self.lock();
-        let id = ListenerId(state.next_listener);
-        state.next_listener += 1;
-        state.listeners.push(Listener {
-            id,
-            outbox: outbox.clone(),
-            subscriptions: std::collections::BTreeMap::new(),
-        });
-        Membership { id, outbox, inbox }
+        let id = register(&mut self.lock(), outbox);
+        Membership { id, inbox }
     }
 
     /// Deregister a connection, and with it every subscription it held. Idempotent: leaving twice
@@ -449,26 +451,27 @@ impl World {
         self.lock().listeners.retain(|l| l.id != id);
     }
 
-    /// Open one subscription over a validated view, and answer with the epoch its reset must name.
+    /// Open one subscription over a validated view: queue its ack and its empty opening reset, then
+    /// register it.
     ///
-    /// One critical section: the registration and the stamp happen together, so a subscription's
+    /// One critical section: the frames and the registration happen together, so a subscription's
     /// opening reset cannot name a generation an attach on another connection has already
-    /// superseded. An attach that lands after this returns finds the subscription registered and
+    /// superseded, and the ingest thread cannot send the full window ahead of the empty one, which
+    /// would blank it. An attach that lands after this returns finds the subscription registered and
     /// resets it when its fold lands.
     ///
     /// It opens owing a reset, which is why the ack's own reset is empty even over a live fold. The
     /// rows live on the ingest thread and this call is on a connection thread, so the honest
     /// opening frame is the empty window the protocol requires and the fold answers with a full one
     /// at the next boundary it reaches (one tail nap).
-    pub fn open_subscription(
-        &self,
-        listener: ListenerId,
-        subscription: i64,
-        view: views::View,
-    ) -> Epoch {
+    pub fn open_subscription(&self, listener: ListenerId, subscription: i64, view: views::View) {
         let mut state = self.lock();
         let epoch = Epoch(state.epoch);
         if let Some(l) = state.listeners.iter_mut().find(|l| l.id == listener) {
+            for frame in crate::ops::opening_frames(subscription, epoch) {
+                // A writer that is gone is noticed by the connection's own thread.
+                let _gone = l.outbox.send(frame.into());
+            }
             l.subscriptions.insert(
                 subscription,
                 Sub {
@@ -484,7 +487,6 @@ impl World {
         if let Some(asks) = &state.asks {
             let _gone = asks.send(ingest::Ask::Wake);
         }
-        epoch
     }
 
     /// Close one subscription. `false` when this connection does not hold it — including one it
@@ -1540,6 +1542,18 @@ fn subscriber_counts(state: &State) -> BTreeMap<&'static str, i64> {
     counts
 }
 
+/// Add a connection to the world's listeners.
+fn register(state: &mut State, outbox: Sender<Outbound>) -> ListenerId {
+    let id = ListenerId(state.next_listener);
+    state.next_listener += 1;
+    state.listeners.push(Listener {
+        id,
+        outbox,
+        subscriptions: BTreeMap::new(),
+    });
+    id
+}
+
 /// Push a connection-wide message to every open connection, dropping the ones that have gone.
 ///
 /// A send that fails is a connection that ended, not an error: the writer thread drops its receiver
@@ -1912,16 +1926,19 @@ mod tests {
         assert!(land(&world, generation, mark(3, 100.0)));
         assert!(matches!(world.health().status, HealthResultStatus::Live));
 
-        let mut reset_ids = Vec::new();
+        let mut resets = Vec::new();
         while let Ok(message) = listener.inbox.try_recv() {
             if let EngineMessage::ResetMessage(reset) = message.into_message() {
-                assert_eq!(*reset.epoch, 2, "a reset names the generation that landed");
                 assert!(reset.rows.is_empty());
                 assert_eq!(reset.total, 0);
-                reset_ids.push(*reset.id);
+                resets.push((*reset.id, *reset.epoch));
             }
         }
-        assert_eq!(reset_ids, vec![7, 9]);
+        assert_eq!(
+            resets,
+            vec![(7, 1), (9, 1), (7, 2), (9, 2)],
+            "each stream's opening reset, then one naming the generation that landed"
+        );
 
         // A connection with no subscriptions is told about the epoch and nothing else.
         let mut bystander_resets = 0;
@@ -1931,6 +1948,29 @@ mod tests {
             }
         }
         assert_eq!(bystander_resets, 0);
+    }
+
+    /// Findings of 2026-12-26: the full window could overtake the ack and the empty reset, which
+    /// then blanked the list. When the fold is woken, both are already queued.
+    #[test]
+    fn a_subscriptions_ack_and_empty_reset_are_queued_before_the_fold_is_woken() {
+        let world = world();
+        let listener = world.join();
+        world.attach(A_LOG, None, eqlog::ZoneHint::default());
+        let turn = generation(&world);
+        let (asks, answers) = std::sync::mpsc::channel();
+        assert!(world.serve_asks(turn, asks));
+        let _bump = listener.inbox.recv().expect("the attach announcement");
+
+        world.open_subscription(listener.id, 7, a_view());
+        assert!(matches!(answers.try_recv(), Ok(crate::ingest::Ask::Wake)));
+        let next = || listener.inbox.try_recv().expect("queued").into_message();
+        assert!(matches!(next(), EngineMessage::Reply(reply) if *reply.id == 7));
+        let EngineMessage::ResetMessage(reset) = next() else {
+            panic!("the opening reset");
+        };
+        assert_eq!((*reset.id, *reset.epoch, reset.total), (7, 2, 0));
+        assert!(reset.rows.is_empty());
     }
 
     #[test]

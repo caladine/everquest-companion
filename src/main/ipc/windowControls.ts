@@ -11,6 +11,7 @@ import { getFightSelection, setFightSelection } from '../fightSelection'
 import { getScopeSelection, setScopeSelection } from '../scopeSelection'
 import { getSessionMarks, pressNewSession } from '../sessionMarks'
 import { getOverlayConfig, setOverlayConfig } from '../store'
+import { forgetConCardCloses } from '../conCard'
 import { raiseOverlays, resetOverlays } from '../overlayReset'
 import { getOverlaySnap, setOverlaySnap } from '../storeOverlaySnap'
 import { getOverlayTextSize, setOverlayTextSize } from '../storeOverlayTextSize'
@@ -30,11 +31,16 @@ interface RendererErrorPayload {
   name?: string
 }
 import { fitOverlayHeight, refitStripsForTextScale, restoreOverlayGrowBounds } from '../overlayBounds'
+import { setOverlayScrolls } from '../overlayHover'
+import { giveKeyboard } from '../overlayKeyboard'
+import { stepOverlayResize } from '../overlayResize'
 import {
   applyOverlayLocked,
   getMainWindow,
+  getOverlayWindow,
   isOverlayOpen,
   overlayStateMap,
+  pushBannerLock,
   sendToEveryWindow,
   sendToMain,
   sendToOverlay,
@@ -119,13 +125,33 @@ function broadcastOverlayBgAlphas(): void {
 /**
  * Tell every window the transparency as stored now: the shared preference to every overlay and Preferences,
  * the per-kind map to Preferences, and each overlay its own config. What `overlay:setBgAlpha` sends after its
- * write, and what a settings import sends after it wrote overlay transparency behind every window's back
- * (ipc/share.ts; 2026-12-13 app review: the open overlays kept their old alpha until reopened).
+ * write.
  */
-export function announceOverlayBgAlpha(prefs: OverlayBgAlphaPrefs = getOverlayBgAlpha()): void {
+function announceOverlayBgAlpha(prefs: OverlayBgAlphaPrefs): void {
   broadcastOverlayBgAlpha(prefs)
   broadcastOverlayBgAlphas()
   echoOverlayConfigs()
+}
+
+/**
+ * Tell every window both settings as stored now: what the one `Independent per overlay` switch sends after its
+ * write, and what a settings import sends after it wrote overlay settings behind every window's back
+ * (ipc/share.ts; 2026-12-13 app review: the open overlays kept their old alpha until reopened).
+ */
+export function announceOverlayLook(): { text: OverlayTextSizePrefs; bg: OverlayBgAlphaPrefs } {
+  const text = getOverlayTextSize()
+  const bg = getOverlayBgAlpha()
+  // The same five sends both setters make, once each rather than twice: the two prefs, the two
+  // per-kind maps the seed just wrote, and every window's own config (a change no window made).
+  broadcastOverlayTextSize(text)
+  broadcastOverlayBgAlpha(bg)
+  broadcastOverlayTextScales()
+  broadcastOverlayBgAlphas()
+  echoOverlayConfigs()
+  // …and the strips are re-placed at the size they now draw at (JOS-406), last, on the store the
+  // write left behind.
+  refitStripsForTextScale()
+  return { text, bg }
 }
 
 /**
@@ -243,9 +269,11 @@ export function registerWindowIpc(): void {
 
   // ---- floating overlay DPS meters (Task #52; per-kind in Task #54) ----
   // Toggle a kind from the main app's TitleBar menu; returns the resulting open-state.
-  ipcMain.handle(IPC.overlayToggle, (_e, kind: OverlayKind) =>
-    setOverlayOpen(kind, !isOverlayOpen(kind))
-  )
+  ipcMain.handle(IPC.overlayToggle, (_e, kind: OverlayKind) => {
+    const open = setOverlayOpen(kind, !isOverlayOpen(kind))
+    if (open && kind === 'conCard') forgetConCardCloses()
+    return open
+  })
   ipcMain.handle(IPC.overlayGetState, () => overlayStateMap())
   ipcMain.handle(IPC.overlayReset, async (_e, kinds: unknown) => {
     const open = await resetOverlays(kinds)
@@ -311,6 +339,7 @@ export function registerWindowIpc(): void {
     const next = setOverlayConfig(kind, { locked })
     applyOverlayLocked(kind, locked)
     sendToOverlay(kind, IPC.onOverlayConfig, { kind, config: next })
+    if (kind === 'alertBanner') pushBannerLock()
   })
   // Fine-grained pass-through toggle: the meters' hover sensor (locked mode), and the toast
   // overlay's queue transitions (empty ⇒ pass everything through; a card on screen ⇒ capture).
@@ -320,6 +349,7 @@ export function registerWindowIpc(): void {
   ipcMain.on(IPC.overlaySetIgnoreMouse, (_e, kind: OverlayKind, ignore: boolean, idle?: unknown) => {
     setOverlayIgnoreMouse(kind, ignore, typeof idle === 'boolean' ? idle : ignore)
   })
+  ipcMain.on(IPC.overlaySetScrolls, (_e, kind: OverlayKind, scrolls: unknown) => setOverlayScrolls(kind, scrolls))
   ipcMain.on(IPC.overlayClose, (_e, kind: OverlayKind) => setOverlayOpen(kind, false))
   // "What I drew is this tall" (JOS-386). ONLY the height moves, only for a kind whose height is
   // its content's, and never into the store as a chosen size — all three of those rules live in
@@ -329,6 +359,12 @@ export function registerWindowIpc(): void {
   // second one.
   ipcMain.on(IPC.overlayFitHeight, (_e, kind: OverlayKind, height: unknown) => {
     fitOverlayHeight(kind, height)
+  })
+  ipcMain.on(IPC.overlayResize, (_e, kind: OverlayKind, step: unknown) => {
+    stepOverlayResize(getOverlayWindow(kind), kind, getOverlayConfig(kind).locked, step)
+  })
+  ipcMain.on(IPC.overlayTakeKeyboard, (_e, kind: OverlayKind) => {
+    if (!getOverlayConfig(kind).locked) void giveKeyboard(getOverlayWindow(kind))
   })
 
   // ---- overlay snapping (JOS-217) ----
@@ -402,19 +438,7 @@ export function registerWindowIpc(): void {
   // would hear about the size flip and re-resolve against a transparency flag that had not moved.
   ipcMain.handle(IPC.overlayIndependentSet, (_e, on: unknown) => {
     applyOverlayIndependent(on === true)
-    const text = getOverlayTextSize()
-    const bg = getOverlayBgAlpha()
-    // The same five sends both setters make, once each rather than twice: the two prefs, the two
-    // per-kind maps the seed just wrote, and every window's own config (a change no window made).
-    broadcastOverlayTextSize(text)
-    broadcastOverlayBgAlpha(bg)
-    broadcastOverlayTextScales()
-    broadcastOverlayBgAlphas()
-    echoOverlayConfigs()
-    // …and the strips are re-placed at the size they now draw at (JOS-406), last, on the store this
-    // write leaves behind.
-    refitStripsForTextScale()
-    return { text, bg }
+    return announceOverlayLook()
   })
 
   // ---- what the X does (JOS-139) ----

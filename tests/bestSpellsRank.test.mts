@@ -16,6 +16,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { ClassAbbr, ComboInterval, ComboSlot } from '../src/shared/classCombo'
+import { spellMetricsAt } from '../src/shared/spellMetrics'
 import {
   bestSpellsAt,
   defaultSorts,
@@ -322,4 +323,11 @@ test('JOS-447: a simulated rank lifts the healing tabs at the half rate, members
   assert.ok(instant, 'a CLR at 35 owns an instant heal')
   const want = (instant.metrics.heal ?? 0) + Math.floor(((instant.metrics.heal ?? 0) * 30) / 100)
   assert.equal(rowOf(sim.tabs.heal.shown, instant.name).metrics.heal, want)
+})
+
+test('a heal measured not to grow with rank reads the same at any rank (Chloroplast)', () => {
+  const hot = { mana: 100, durationMs: 60000, effects: ['Increase Hitpoints by 16 per tick'] }
+  const at = (name: string, rank: number): number | undefined => spellMetricsAt({ ...hot, name, rank }, 50)?.heal
+  assert.equal(at('Chloroplast', 8), at('Chloroplast', 0))
+  assert.ok((at('Regrowth', 8) ?? 0) > (at('Regrowth', 0) ?? 0))
 })

@@ -255,6 +255,7 @@ function TagDialog({ store, set, selected, group, onClose }: TagDialogProps): JS
         </Button>
         {!group && (
           <Button
+            color="warning"
             disabled={have === 0}
             data-testid="macro-group-tag-remove"
             onClick={() => {
@@ -326,10 +327,10 @@ export function SelectionBar({ store, file, files, set, page, selection, selecte
         <Button size="small" disabled={none} onClick={selection.clear} data-testid="macro-select-clear">
           Clear
         </Button>
-        {action('copy', 'Copy to...')}
-        {action('move', 'Move to...')}
-        {action('save', 'Save as group...')}
-        {action('tag', 'Tag...')}
+        {action('copy', 'Copy to…')}
+        {action('move', 'Move to…')}
+        {action('save', 'Save as group…')}
+        {action('tag', 'Tag…')}
         <Tooltip title="Takes them off these buttons. They stay in your library.">
           <span>
             <Button size="small" variant="outlined" color="error" disabled={none} onClick={onDelete} data-testid="macro-group-delete">

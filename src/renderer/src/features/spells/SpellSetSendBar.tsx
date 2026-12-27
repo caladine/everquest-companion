@@ -31,7 +31,7 @@ function Warnings({ editor, refused, onDismiss }: { editor: SpellSetEditor; refu
     <>
       {editor.stale && (
         <Alert severity="warning" sx={{ mt: 0.75 }} data-testid="spell-sets-stale">
-          The game changed this file since these edits began, so Send will refuse. Undo all loads it again.
+          The game changed this file since these edits began, so Send will refuse. Undo all drops them and shows the file as it is now.
         </Alert>
       )}
       {editor.problems.length > 0 && (
@@ -67,12 +67,20 @@ export default function SpellSetSendBar({ editor, hideWhenClean = false }: { edi
   const done = (r: SpellSetWriteResult): void => {
     if (!r.ok) {
       setRefused(r)
+      sayStaged(fileName, null)
+      if (r.reason === 'changed-since-read') reloadSpellSetFiles()
       return
     }
     setRefused(null)
     dropStaged(fileName)
     sayStaged(fileName, writeResultText(r))
     reloadSpellSetFiles()
+  }
+  // The words are about a send of edits that are gone now.
+  const undoAll = (): void => {
+    setRefused(null)
+    sayStaged(fileName, null)
+    editor.undoAll()
   }
   return (
     <Box
@@ -89,7 +97,7 @@ export default function SpellSetSendBar({ editor, hideWhenClean = false }: { edi
         <Button size="small" disabled={!editor.canUndo} onClick={editor.undo} data-testid="spell-sets-undo">
           Undo
         </Button>
-        <Button size="small" disabled={n === 0 && !editor.stale} onClick={editor.undoAll} data-testid="spell-sets-undo-all">
+        <Button size="small" disabled={n === 0 && !editor.stale} onClick={undoAll} data-testid="spell-sets-undo-all">
           Undo all
         </Button>
         <SpellSetSendDialog editor={editor} onDone={done} />

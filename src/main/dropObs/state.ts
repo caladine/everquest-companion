@@ -87,6 +87,9 @@ export interface ObsState {
    *  owner 2026-12-17. Off by default; files from before this existed read false. Read when a batch
    *  is built and before a batch in flight goes again (drain.ts), so turning it off stops it at once. */
   creditName: boolean
+  /** The time zone the booked IDs' stamps were read in, as the engine names it (logZone.ts). '' in a
+   *  file from before 2026-12-26: the next read saves the zone of that moment. */
+  stampZone: string
 }
 
 export function defaultState(): ObsState {
@@ -107,7 +110,8 @@ export function defaultState(): ObsState {
     manual: false,
     recentBatches: [],
     lastSubmitAt: 0,
-    creditName: false
+    creditName: false,
+    stampZone: ''
   }
 }
 
@@ -141,7 +145,8 @@ export function asState(raw: unknown): ObsState {
     manual: raw.manual === true,
     recentBatches: stamps.map((b) => ({ id: b.id, at: b.at })),
     lastSubmitAt: num(raw.lastSubmitAt, 0),
-    creditName: raw.creditName === true
+    creditName: raw.creditName === true,
+    stampZone: s(raw.stampZone)
   }
 }
 

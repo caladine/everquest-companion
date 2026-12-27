@@ -271,6 +271,7 @@ function LayoutDialogs({ store, game, file, files, set, asking, onClose }: Dialo
       open={asking === 'reset'}
       title="Reset to what the game has?"
       action="Reset"
+      color="warning"
       testid="macro-layout-reset"
       disabled={game.reading}
       onClose={onClose}
@@ -357,12 +358,12 @@ export function LayoutsMenu(props: LayoutsProps): JSX.Element {
           setAnchor(null)
         }}
       >
-        {item('save', 'Save these buttons as a layout...')}
-        {item('load', 'Load a layout...')}
-        {item('copy', 'Copy from another character...')}
+        {item('save', 'Save these buttons as a layout…')}
+        {item('load', 'Load a layout…')}
+        {item('copy', 'Copy from another character…')}
         {item('reset', 'Reset to what the game has')}
-        {item('manage', 'Manage layouts...')}
-        {item('tags', 'Groups...')}
+        {item('manage', 'Manage layouts…')}
+        {item('tags', 'Groups…')}
         <Divider />
         <MenuItem
           data-testid="macro-layout-copy-text"

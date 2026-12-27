@@ -322,3 +322,26 @@ test('preflight: an unfinished put back stops a new archive, which would end tha
   assert.equal(why.length, 1)
   assert.match(why[0], /Put back on the newest archive/)
 })
+
+// The join finished but its record was not written (a full disk, the app killed): the archive is still
+// `sealed`, the card still offers Put back, and the scratch file that says "joined" is gone.
+
+test('put back: pressed again on a log that already begins with the archive, it joins nothing twice', async () => {
+  const f = archivedThenPlayed()
+  assert.ok((await restoreLog(f.logPath, f.dir, f.seg)).ok)
+  appendFileSync(f.logPath, NEWER)
+  const again = await restoreLog(f.logPath, f.dir, f.seg)
+  assert.ok(again.ok, again.reason)
+  assert.equal(readFileSync(f.logPath, 'utf8'), ARCHIVED + FRESH + NEWER)
+  assert.deepEqual(scratch(f.dir), [])
+})
+
+test('put back: lines an earlier try left aside are never skipped by that check', async () => {
+  const f = archivedThenPlayed()
+  // A half copy under the log's name holds the archive; the lines since are only in the joined file.
+  writeFileSync(f.joined, ARCHIVED + FRESH)
+  writeFileSync(f.logPath, ARCHIVED)
+  const back = await restoreLog(f.logPath, f.dir, f.seg)
+  assert.ok(back.ok, back.reason)
+  assert.equal(readFileSync(f.logPath, 'utf8'), ARCHIVED + FRESH)
+})

@@ -19,9 +19,9 @@
 
 import { type JSX, type ReactNode, useEffect, useState } from 'react'
 import type { FeedConsider, MobKnowledge, MobSeenDrop } from '@shared/types'
-import { CONSIDER_FACTION_COLOR, CONSIDER_FACTION_LABEL, considerDifficultyShort } from '@shared/logEvents'
-import { hideMobDrops, splitMobDrops, tiersText, type MobSeenTierDrop } from '@shared/mobDrops'
-import { questWikiUrl } from '@shared/wiki'
+import { CONSIDER_FACTION_COLOR, CONSIDER_FACTION_LABEL, considerDifficultyShort } from '../../../shared/logEvents'
+import { hideMobDrops, splitMobDrops, tiersText, type MobSeenTierDrop } from '../../../shared/mobDrops'
+import { questWikiUrl } from '../../../shared/wiki'
 
 /** Card palette — the same semantics as EQ_ITEM_COLORS, respelled here so importing it
  *  (from ItemWindow.tsx, which pulls MUI at module scope) can't defeat the lazy import. */
@@ -53,27 +53,36 @@ export function MoreLine({ total, shown }: { total: number; shown: number }): JS
   return <div style={LABEL_STYLE}>+{total - shown} more</div>
 }
 
-// ---- mob knowledge: ONE fetch per mob name, for the whole window's lifetime ---------------
+// ---- mob knowledge: one fetch per mob name, held for a few seconds -------------------------
 //
 // A feed (or a list of clocks) costs zero lookups until one row is pointed at, and re-hovering
 // costs nothing at all. `mobs:lookup` is cache-first AND local-first in main (your own loot
 // history + the quest catalog answer with no network), so the usual case is a single round trip.
-const MOB_KNOWLEDGE = new Map<string, MobKnowledge>()
+// NOT FOR THE WINDOW'S LIFE: the record carries the loot counts from the player's own log, which move
+// with every kill and change with the character. The spell card's short hold (lib/SpellCard.tsx).
+const RECORD_TTL_MS = 5_000
+const MOB_KNOWLEDGE = new Map<string, { at: number; data: MobKnowledge }>()
 const MOB_PENDING = new Map<string, Promise<MobKnowledge | null>>()
 
 /** The bridge method this card needs. Each window passes its own — see the file header. */
 export type MobLookup = (name: string) => Promise<MobKnowledge>
 
-/** Resolve a mob's knowledge, at most once per name. Never rejects — a miss resolves null. */
+/** The record held for this name, while it is still fresh. */
+function freshKnowledge(name: string): MobKnowledge | null {
+  const hit = MOB_KNOWLEDGE.get(name.toLowerCase())
+  return hit !== undefined && Date.now() - hit.at <= RECORD_TTL_MS ? hit.data : null
+}
+
+/** Resolve a mob's knowledge, one ask at a time per name. Never rejects — a miss resolves null. */
 function lookupMobCached(name: string, lookup: MobLookup): Promise<MobKnowledge | null> {
   const key = name.toLowerCase()
-  const hit = MOB_KNOWLEDGE.get(key)
+  const hit = freshKnowledge(name)
   if (hit) return Promise.resolve(hit)
   const inflight = MOB_PENDING.get(key)
   if (inflight) return inflight
   const p = lookup(name)
     .then((k: MobKnowledge) => {
-      MOB_KNOWLEDGE.set(key, k)
+      MOB_KNOWLEDGE.set(key, { at: Date.now(), data: k })
       MOB_PENDING.delete(key)
       return k
     })
@@ -97,11 +106,11 @@ export function useMobKnowledge(
   name: string,
   lookup: MobLookup
 ): { data: MobKnowledge | null; loading: boolean } {
-  const [data, setData] = useState<MobKnowledge | null>(() => MOB_KNOWLEDGE.get(name.toLowerCase()) ?? null)
-  const [loading, setLoading] = useState(() => !MOB_KNOWLEDGE.get(name.toLowerCase()))
+  const [data, setData] = useState<MobKnowledge | null>(() => freshKnowledge(name))
+  const [loading, setLoading] = useState(() => !freshKnowledge(name))
 
   useEffect(() => {
-    const hit = MOB_KNOWLEDGE.get(name.toLowerCase())
+    const hit = freshKnowledge(name)
     if (hit) {
       setData(hit)
       setLoading(false)

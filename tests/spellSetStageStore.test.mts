@@ -57,7 +57,7 @@ test('a changed file on disk under staged edits keeps them (the send will refuse
   resetStageForTest()
   const first = fileOf('a')
   editStaged(first, (s) => setGem(s, 'slot:1', 0, 99))
-  const changed = fileOf('b')
+  const changed = { ...fileOf('b'), sets: [{ slot: 1, name: 'Buffs', gems: [10] }] }
   syncStagedFile(changed)
   const held = stageNow().files[first.file]
   assert.equal(held.base.stamp, 'a', 'the stamp a send carries is still the first read')

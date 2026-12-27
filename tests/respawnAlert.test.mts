@@ -131,8 +131,8 @@ test('the box is only heard through an enabled alert on the signal: ok, switched
   const other = [
     { enabled: true, trigger: { type: 'raw', regex: 'respawn' } as const },
     { enabled: true, trigger: { type: 'app', signal: 'bazaarWatch' } as const },
-    // An app condition inside a composite is never fired, so it is not an alert on the signal.
-    { enabled: true, trigger: { type: 'any', conditions: [{ ...respawn }] } as const }
+    // An app condition inside `all` is never fired, so it is not an alert on the signal.
+    { enabled: true, trigger: { type: 'all', conditions: [{ ...respawn }] } as const }
   ]
   assert.equal(respawnAlertHeard([]), 'missing')
   assert.equal(respawnAlertHeard(other), 'missing')
@@ -278,8 +278,8 @@ test('only an app signal that fills tokens has sample values; a log alert is tes
   assert.equal(sampleCapturesFor({ type: 'app', signal: 'bossDefeat' }), undefined)
   assert.equal(sampleCapturesFor({ type: 'raw', regex: '(?<mob>\\w+) hits' }), undefined)
   assert.equal(sampleCapturesFor({ type: 'event', kind: 'uncharm' }), undefined)
-  // An app condition inside a composite never fires (alertTypes.ts), so it has nothing to sample.
-  const composite = { type: 'any', conditions: [{ type: 'app', signal: 'respawnSoon' }] } as const
+  // An app condition inside `all` never fires (alertTypes.ts), so it has nothing to sample.
+  const composite = { type: 'all', conditions: [{ type: 'app', signal: 'respawnSoon' }] } as const
   assert.equal(sampleCapturesFor({ ...composite, conditions: [...composite.conditions] }), undefined)
 })
 

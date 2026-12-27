@@ -417,6 +417,44 @@ mod tests {
         );
     }
 
+    /// Only a landing has a timer row to count back from. Anything else sounds at its match, and arms
+    /// nothing that could speak about an unrelated buff.
+    #[test]
+    fn an_offset_leaves_a_match_that_is_no_landing_alone() {
+        let ten_early = |trigger: serde_json::Value| {
+            let mut m = AlertsModule::new();
+            m.define(&json!([{
+                "id": "a1", "name": "a1", "enabled": true, "earlyWarnSec": 10,
+                "sound": { "packId": "classic", "soundId": "ding" }, "trigger": trigger
+            }]));
+            m
+        };
+        let raw = |pattern: &str| json!({"type":"raw","pattern":pattern,"flags":""});
+        for (trigger, line) in [
+            (
+                json!({"type":"event","kind":"castBegin"}),
+                r#"{"kind":"castBegin","seq":1,"ts":1000,"raw":"You begin casting Mesmerization.","spell":"Mesmerization"}"#,
+            ),
+            (
+                raw("enrage"),
+                r#"{"kind":"unknown","seq":1,"ts":1000,"raw":"a dragon says, 'I enrage'"}"#,
+            ),
+            (
+                raw("worn off"),
+                r#"{"kind":"cc","seq":1,"ts":1000,"raw":"Your Dazzle spell has worn off of a rat.","mob":"a rat","spell":"Dazzle","refresh":true}"#,
+            ),
+        ] {
+            let mut m = ten_early(trigger);
+            m.on_event(&ev(line), true);
+            assert_eq!(m.take_fires().len(), 1, "{line}");
+        }
+        // A raw-text trigger that matches a landing line still arms.
+        let mut m = ten_early(raw("mesmerized"));
+        let landing = r#"{"kind":"cc","seq":1,"ts":1000,"raw":"a rat has been mesmerized.","mob":"a rat","candidates":[{"name":"Dazzle"}]}"#;
+        m.on_event(&ev(landing), true);
+        assert!(m.take_fires().is_empty());
+    }
+
     /// An early break is never silent: the hold ends before the deadline, no warning spoke, so the
     /// wear-off line fires the alert exactly as it would with no offset.
     #[test]

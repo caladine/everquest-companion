@@ -11,7 +11,7 @@
 // (shared/chatGroups.ts). The noise filter never touches these channels, and the panel ignores the table's
 // search and "Who" filter on purpose: it is the conversation, the table is the search.
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { useCallback, useDeferredValue, useContext, useEffect, useMemo, useRef, useState, type JSX, type RefObject } from 'react'
 import { Box, IconButton, Stack, Typography } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import { chatKey, chatKeyLabel, panelRows, type ChatRow } from '@shared/chat'
@@ -20,8 +20,8 @@ import { TagChip } from '../../lib/TagChip'
 import { SearchField } from '../../lib/SearchField'
 import { normalizeQuery } from '../../lib/search'
 import { Tooltip } from '../../lib/Tooltip'
-import { formatDateTime, formatShortStamp, formatTime, localDayKey } from '../../lib/formatDate'
-import { bubbleSpot, gapLabel, groupChat, minutesMs, type BubbleSpot, type ChatGroup } from '@shared/chatGroups'
+import { ChatClockContext, chatBubbleTime, chatStamp, chatTimeBeside, type ChatClock } from './chatClock'
+import { bubbleSpot, gapLabel, groupChat, minutesMs, nearEnd, type BubbleSpot, type ChatGroup } from '@shared/chatGroups'
 import type { ChatPanelPrefs } from './chatPrefs'
 import { ChatText } from './ChatTable'
 import { useChannelColor } from './useChatColors'
@@ -30,19 +30,12 @@ import { ChatName } from './ChatPeople'
 /** The newest messages the panel draws; older ones are in the table. */
 export const PANEL_ROWS = 300
 
-const HM = { hour: '2-digit', minute: '2-digit', hour12: false } as const
-const STAMP = { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false } as const
-
-/** A bubble's time: on hover, and under the bubble once clicked. */
-const bubbleTime = (t: number): string => formatDateTime(t, STAMP)
-
-/** The divider's words: the time a group starts after a gap ("18:52 · 18 min later"), with the date when the day
+/** The divider's words: the time a group starts after a gap ("06:52 PM · 18 min later"), with the date when the day
  *  changed; the top one, the date and time. */
-function dividerText(g: ChatGroup): string {
+function dividerText(g: ChatGroup, clock: ChatClock): string {
   const t = g.rows[0].t
-  if (g.prevT === null || g.gap === null) return formatShortStamp(t)
-  const when = localDayKey(t) === localDayKey(g.prevT) ? formatTime(t, HM) : formatShortStamp(t)
-  return `${when} · ${gapLabel(g.gap)} later`
+  if (g.prevT === null || g.gap === null) return chatStamp(t, clock)
+  return `${chatTimeBeside(t, g.prevT, clock)} · ${gapLabel(g.gap)} later`
 }
 
 /** The joined corners of a stacked bubble: rounded outside, tight where it meets its neighbours, on the speaker's
@@ -58,8 +51,10 @@ function corners(spot: BubbleSpot, mine: boolean): string {
 }
 
 function Bubble({ row, spot, mine, color, clean, open, onToggle }: { row: ChatRow; spot: BubbleSpot; mine: boolean; color: string; clean: boolean; open: boolean; onToggle: (id: number) => void }): JSX.Element {
+  // on hover, and under the bubble once clicked
+  const time = chatBubbleTime(row.t, useContext(ChatClockContext))
   return (
-    <Tooltip title={bubbleTime(row.t)} placement={mine ? 'left' : 'right'}>
+    <Tooltip title={time} placement={mine ? 'left' : 'right'}>
       <Box
         data-testid="chat-panel-message"
         data-channel={chatKey(row)}
@@ -89,7 +84,7 @@ function Bubble({ row, spot, mine, color, clean, open, onToggle }: { row: ChatRo
         </Typography>
         {open && (
           <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }} data-testid="chat-panel-time">
-            {bubbleTime(row.t)}
+            {time}
           </Typography>
         )}
       </Box>
@@ -101,6 +96,7 @@ function Bubble({ row, spot, mine, color, clean, open, onToggle }: { row: ChatRo
 function Group({ group, clean, open, onToggle }: { group: ChatGroup; clean: boolean; open: ReadonlySet<number>; onToggle: (id: number) => void }): JSX.Element {
   const channelColor = useChannelColor()
   const color = channelColor(group.channel)
+  const clock = useContext(ChatClockContext)
   const { mine } = group
   return (
     <>
@@ -110,7 +106,7 @@ function Group({ group, clean, open, onToggle }: { group: ChatGroup; clean: bool
           data-testid="chat-panel-divider"
           sx={{ alignSelf: 'center', color: 'text.secondary', bgcolor: 'action.hover', borderRadius: 2.5, px: 1.25, py: 0.25, mt: 1.5, mb: 0.5 }}
         >
-          {dividerText(group)}
+          {dividerText(group, clock)}
         </Typography>
       )}
       <Box
@@ -142,6 +138,32 @@ function Group({ group, clean, open, onToggle }: { group: ChatGroup; clean: bool
       </Box>
     </>
   )
+}
+
+/**
+ * A new message (`last`) scrolls the conversation to it, as a chat window does, unless the reader has scrolled up to
+ * older ones. Opening the panel, a new search and a change of channels (`view`) start at the newest again.
+ */
+function useFollowNewest(last: number | undefined, view: string): { paper: RefObject<HTMLDivElement | null>; end: RefObject<HTMLDivElement | null> } {
+  const paper = useRef<HTMLDivElement>(null)
+  const end = useRef<HTMLDivElement>(null)
+  const atEnd = useRef(true)
+  useEffect(() => {
+    const box = paper.current
+    if (box === null) return
+    const track = (): void => {
+      atEnd.current = nearEnd(box)
+    }
+    box.addEventListener('scroll', track, { passive: true })
+    return () => box.removeEventListener('scroll', track)
+  }, [])
+  useEffect(() => {
+    atEnd.current = true
+  }, [view])
+  useEffect(() => {
+    if (atEnd.current) end.current?.scrollIntoView({ block: 'end' })
+  }, [last, view])
+  return { paper, end }
 }
 
 export function ChatTellsPanel({
@@ -185,19 +207,14 @@ export function ChatTellsPanel({
     },
     [onLocate]
   )
-  const end = useRef<HTMLDivElement>(null)
-  const last = shown.at(-1)?.i
-  // A new message scrolls the conversation to it, as a chat window does.
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' })
-  }, [last])
+  const { paper, end } = useFollowNewest(shown.at(-1)?.i, `${q}\n${prefs.keys.join()}`)
   const toggle = (key: string): void =>
     onPrefs({
       ...prefs,
       keys: prefs.keys.includes(key) ? prefs.keys.filter((k) => k !== key) : [...prefs.keys, key]
     })
   return (
-    <DockPanel layout={prefs.layout} onLayout={(layout) => onPrefs({ ...prefs, layout })} ariaLabel="Chat panel" testId="chat-panel">
+    <DockPanel layout={prefs.layout} onLayout={(layout) => onPrefs({ ...prefs, layout })} ariaLabel="Chat panel" testId="chat-panel" paperRef={paper}>
       {/* the header, the channel chips and the search stay at the top while the messages scroll (owner, 2026-12-06:
           "these items need to always be at the top"). The panel's Paper scrolls and pads 14 px, so the strip sits at
           -14 px and fills that padding itself, and inherits the Paper's background so nothing shows through. */}

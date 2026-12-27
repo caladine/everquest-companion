@@ -8,6 +8,7 @@ import { type JSX, useState } from 'react'
 import { Alert, Button } from '@mui/material'
 import { restoreResultText, type SpellSetWriteResult } from '@shared/spellSetsEdit'
 import { Confirm, Line } from '../macros/GameFileSend'
+import { reloadSpellSetFiles } from './spellSetFilesStore'
 
 interface RestoreProps {
   file: string
@@ -24,15 +25,20 @@ export default function SpellSetRestore({ file, copy, label, stamp, onRestored }
   const [refused, setRefused] = useState<SpellSetWriteResult | null>(null)
   const restore = (): void => {
     setBusy(true)
+    // An earlier refusal says nothing was written: it must not stand beside a restore that writes.
+    setRefused(null)
     void window.eq.spellSetRestore(file, copy, stamp).then((r) => {
       setBusy(false)
       if (r.ok) onRestored(restoreResultText(r))
-      else setRefused(r)
+      else {
+        setRefused(r)
+        if (r.reason === 'changed-since-read') reloadSpellSetFiles()
+      }
     })
   }
   return (
     <>
-      <Button size="small" disabled={busy || stamp === ''} onClick={() => setOpen(true)} data-testid="spell-sets-restore">
+      <Button size="small" disabled={busy || stamp === ''} onClick={() => setOpen(true)} sx={{ flexShrink: 0, whiteSpace: 'nowrap' }} data-testid="spell-sets-restore">
         Restore this copy
       </Button>
       {refused !== null && (
@@ -44,6 +50,7 @@ export default function SpellSetRestore({ file, copy, label, stamp, onRestored }
         open={open}
         title="Put this copy's spell sets back?"
         action="Restore"
+        color="warning"
         testid="spell-sets-restore"
         onClose={() => setOpen(false)}
         onConfirm={restore}

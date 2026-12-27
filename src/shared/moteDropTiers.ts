@@ -108,7 +108,7 @@ export interface DropSeen {
  * copies, and the chance is drops per KILL ("N of K kills"), the rule Gaps counts by (gapDrops.addDrop). A
  * line with no time counts alone.
  */
-function corpses(drops: readonly DropSeen[]): number {
+export function corpses(drops: readonly DropSeen[]): number {
   const seen = new Set<number>()
   let untimed = 0
   for (const d of drops) {

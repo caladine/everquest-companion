@@ -1,4 +1,4 @@
-import { type JSX, useRef, useState } from 'react'
+import { type JSX, useEffect, useRef, useState } from 'react'
 import {
   HOVER,
   OverlaySelectPopup,
@@ -7,6 +7,8 @@ import {
 } from './OverlaySelect'
 import { IconButton, ICON_ACCENT_GOLD } from './IconButton'
 import type { CaptureReason, OverlayChrome } from './useOverlayChrome'
+import { useWindowSize } from './useWindowSize'
+import { onOverlayPointerExit } from './pointerExit'
 import { goodBadVar } from '../../../shared/goodBad'
 
 /**
@@ -109,6 +111,9 @@ export interface OverlayHeaderAction {
   label: string
   /** One character. It sits in a 20px box at 11px, beside 📌 and ✕. */
   glyph: string
+  /** Draw `label` in words while the window has room (`WORDS_MIN_W`), the glyph below that. For a glyph
+   *  nobody can guess: a player asked for the New session button that was there (fork #54). */
+  words?: boolean
   onClick: () => void
   /** Also drawn on a locked overlay's hover. A locked window cannot take focus, so the click
    *  leaves the game focused (the screenshot capture's camera, owner 2026-10-21). */
@@ -126,6 +131,19 @@ const NO_CAPTURE: HeaderCapture = () => undefined
 
 /** The IconButton's box (IconButton.tsx: 20 x 20), so the slot below can hold its shape. */
 const CONTROL_PX = 20
+
+/** The window width from which an action that asks says its name in words: the opening 380 has it, and a window narrowed
+ *  below this keeps its title instead. */
+const WORDS_MIN_W = 300
+
+function ActionButton({ action, accentBg, roomy }: { action: OverlayHeaderAction; accentBg: string; roomy: boolean }): JSX.Element {
+  const words = roomy && action.words === true
+  return (
+    <IconButton label={action.label} onClick={action.onClick} accentBg={accentBg} words={words}>
+      {words ? action.label : action.glyph}
+    </IconButton>
+  )
+}
 
 /** The action a locked overlay's hover shows too: only one that asked (`whileLocked`). */
 const lockedActionOf = (action?: OverlayHeaderAction): OverlayHeaderAction | undefined => (action?.whileLocked === true ? action : undefined)
@@ -162,6 +180,7 @@ export function HeaderControls({
 }): JSX.Element | null {
   const { locked, hovering, noDrag, toggleLock } = chrome
   const lockedAction = lockedActionOf(action)
+  const roomy = useWindowSize().w >= WORDS_MIN_W
   if (locked && !hovering) {
     // Sized for every control the hover reveals, so the title keeps its width too.
     return <ControlsPlaceholder slots={lockedAction ? 2 : 1} />
@@ -183,16 +202,9 @@ export function HeaderControls({
       >
         {locked ? '🔓' : '📌'}
       </IconButton>
-      {!locked && action && (
-        <IconButton label={action.label} onClick={action.onClick} accentBg={iconAccentBg}>
-          {action.glyph}
-        </IconButton>
-      )}
-      {locked && lockedAction && (
-        <IconButton label={lockedAction.label} onClick={lockedAction.onClick} accentBg={iconAccentBg}>
-          {lockedAction.glyph}
-        </IconButton>
-      )}
+      {!locked && action && <ActionButton action={action} accentBg={iconAccentBg} roomy={roomy} />}
+      {/* the placeholder above is sized for a glyph, so never in words here */}
+      {locked && lockedAction && <ActionButton action={lockedAction} accentBg={iconAccentBg} roomy={false} />}
       {!locked && (
         <IconButton
           label="Close overlay"
@@ -339,6 +351,13 @@ function DragGutter(): JSX.Element {
   )
 }
 
+/** Close an open list when the pointer leaves the overlay. */
+export function useCloseOnPointerExit(open: boolean, close: () => void): void {
+  const closeRef = useRef(close)
+  closeRef.current = close
+  useEffect(() => (open ? onOverlayPointerExit(() => closeRef.current()) : undefined), [open])
+}
+
 /**
  * The interactive half: the header's title/tail wrapped as a click target, plus the popup it
  * opens. Anchored to the ROW (not to itself) so the list hangs off the header's bottom edge and
@@ -349,6 +368,7 @@ function HeaderTrigger({
   rowRef,
   noDrag,
   capture,
+  locked,
   children
 }: {
   select: OverlayHeaderSelect
@@ -356,6 +376,7 @@ function HeaderTrigger({
   noDrag: React.CSSProperties
   /** P3: hold the mouse for as long as the list is open (see CaptureReason). No-op unlocked. */
   capture: HeaderCapture
+  locked: boolean
   /** the header body, which needs `open` for its chevron. */
   children: (open: boolean) => JSX.Element
 }): JSX.Element {
@@ -379,6 +400,9 @@ function HeaderTrigger({
     setOpen(next)
     capture('popup', next)
   }
+
+  // Pinned, a pointer that left drops the 'popup' capture, and no click or Escape can reach the list after that.
+  useCloseOnPointerExit(open && locked, () => setOpenCaptured(false))
 
   return (
     <>
@@ -510,7 +534,7 @@ export function OverlayHeader({
       <HeaderTag tag={tag} last={last} />
 
       {selectable ? (
-        <HeaderTrigger select={selectable} rowRef={rowRef} noDrag={noDrag} capture={capture}>
+        <HeaderTrigger select={selectable} rowRef={rowRef} noDrag={noDrag} capture={capture} locked={locked}>
           {body}
         </HeaderTrigger>
       ) : (

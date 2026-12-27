@@ -2009,7 +2009,11 @@ mod tests {
             }
         }
         assert_eq!(bumps, vec![2, 3]);
-        assert_eq!(resets, vec![(7, 3)], "one reset, naming the winner");
+        assert_eq!(
+            resets,
+            vec![(7, 1), (7, 3)],
+            "the stream's opening reset, then one naming the winner"
+        );
     }
 
     #[test]
