@@ -9,7 +9,7 @@ area file and the code read; nothing run). The rules in force are in [areas/read
 Do not build protection for an open row without a player's report (owner, 2026-11-20: "lets no go wild").
 
 What best explained the report itself: a reply over the old 8 MiB message limit (loot first, on a log of some hundred MB) ended the app's one
-connection at every launch. Fixed; the reporter never confirmed it.
+connection at every launch. Fixed; a best guess, not proven from the reporter's PC.
 
 ## Handled
 
@@ -25,7 +25,7 @@ connection at every launch. Fixed; the reporter never confirmed it.
 | A log deleted and made again while followed | the new file is read from its start |
 | The game folder's drive drops out and comes back | a folder that was good in this run is kept and checked again |
 | Damaged bytes, zero bytes, a byte-order mark, mixed line ends | at most one line lost at each damaged spot |
-| A log with no line the app knows (UTF-16, another language) | "The app read 238.4 MB of ... and recognised no lines." |
+| A log in which no line parses at all (UTF-16) | "The app read 238.4 MB of ... and recognised no lines." |
 | A very large log | read in pieces with no size limit. About 5 to 16 MB a second in 2026-11; today's rates are in [areas/performance.md](../agent/areas/performance.md) |
 | A reply too large | one request fails, the connection stays |
 | The app's connection to the engine fails | reopened under the same client; the log is not read again |
@@ -53,6 +53,7 @@ connection at every launch. Fixed; the reporter never confirmed it.
 | The log is replaced by a file as long or longer, with no moment where the name is gone | the tail keeps following the old file | known hole, stated in `eqlog/src/tail.rs` |
 | The reader is stuck while the engine still answers | numbers stop, "not answering" | deferred: the engine would have to say when its reader last turned |
 | A log name with a second underscore (`eqlog_Name_server_old.txt`) | listed as `Name`, read as `Name_server`, so the player's own lines are not theirs | id dup-main-engine-6 in [the later hunt](2026-11-27-bug-hunt-and-duplicates.md) |
+| A log in another language whose time stamps still parse | empty or half filled tabs, no word | never planned; by the audit, not re-checked |
 | The clock goes back in the middle of a fight | that fight is one long one or many short ones | [open items](../plans/2026-10-28-open-items.md) |
 | Folder names that are not ASCII, or paths over 260 characters | not known | experiment 11 |
 | Sleep in the middle of a read | by the code it goes on | experiment 3 |
