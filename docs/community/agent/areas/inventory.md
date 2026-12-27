@@ -30,6 +30,21 @@ owned-items, loot-*, bazaar-tab and collections in [requirements](../../requirem
 - A typed price is stored in the Auction House watchlist, as a watch that alerts on nothing. There is no second store.
 - `+N` stays in a price key; `+0` is dropped.
 
+## Cleanup
+
+The rules are in `src/shared/cleanup/`, one file a question, with every reason in `reasons.ts`. Asks: requirements/inventory.md, "Cleanup".
+
+- **A false Safe is the worst failure.** What the app does not know is "Check first", and "No use found" is never Safe.
+- **Beaten means in every number**, as levelled and at +0; only an attribute no class or board of the player ranks may be lower. A weapon is beaten
+  only by one of its own skill. Rings, ears, wrists and one-hand weapons need two that beat them.
+- Gear is judged again until no Safe item leans on another that is leaving too.
+- An export older than the time the log filed a piece says nothing about that piece.
+- The game's Add All From Inventory takes from the bags, and from the bank only while it is open; never from the Dragon's Hoard.
+- `useSteps` must not set state during render, nor start over when its key changes: with a live log it would never finish.
+- Open: `HAND_MERGE_INTO_COLLECTION_PROVEN` (`pieces.ts`) stays false until merging a piece into the book by hand is seen in game. Until then a copy
+  of a collected piece says "Check your collection".
+- After any change to `src/shared/cleanup` or the item data run `node --import tsx tests/cleanupSweep.mts` and read its sample of Safe answers.
+
 ## Currencies
 
 - They are a place on the Inventory tab. A currency row leaves blank every column it has nothing for, a price included.

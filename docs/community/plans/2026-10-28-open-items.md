@@ -6,6 +6,9 @@ area's own file already lists as open is not repeated here.
 ## Waiting on the owner
 
 - **Damage-over-time ticks with no fight open** are not counted (173 damage in the case measured). Count them?
+- **Damage-over-time ticks on group members from a charmed pet:** the same gap (69,424 of a group mate's pet damage over 21 fights). Extending
+  the exception would keep crediting a pet whose charm broke, until its next swing. Extend it?
+- **A proc buff's length may be measured down to 0 s in the engine**, a floor the original author chose. Use the measured growth instead?
 - **Warrior Pike's:** does the player keep the Forging Hammer handed in at each step?
 - **Font reader at 1.5x UI scale:** a paste takes up to 0.5 to 1 s longer than OCR alone. Kept, for accuracy.
 - **Upgrade maths:** is one qualifying stat enough for the SV Void of an upgraded item? No window yet (areas/gear.md, "Upgrade maths").

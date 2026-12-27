@@ -5,7 +5,9 @@ and then do a final review of those findings only with fable ... The duplicated 
 identified, i need to personally review what each output change would be."
 
 Everything confirmed was fixed, except what is under "Still open". The duplicates were shown to the owner as before and after
-pictures, and the owner answered "lets do all the agent's recommendations". Code comments cite the ids (`dup-ui-a-7`, `logread-1`).
+pictures, and the owner answered "lets do all the agent's recommendations". Code comments cite the ids (`dup-ui-a-7`).
+Fixed ones they still name: `gear-1` (the Ammo card was empty while its item counted in the total), `gear-4` (clearing the Best in slot Level box),
+`gear-5` (the caps pass put a bow in Range with no arrow), `logread-1` (the second opinion was cut from 20 s to 15 s).
 How a hunt is run: [WORKFLOW.md](../agent/WORKFLOW.md), "Bug hunts that worked". The hunt before it:
 [2026-11-19](2026-11-19-bug-hunt.md). Checked against the code on 2026-12-27, by reading.
 

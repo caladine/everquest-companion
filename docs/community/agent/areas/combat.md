@@ -56,7 +56,7 @@ Counts are in [MEASURED.md](../MEASURED.md).
   categories spoil the resist rate.
 - The overlay's DPS chart line follows the "Its own bar" layout (`dpsAt.outRate` is the one sum). `series.peakOut` still
   includes the pet: quote `chart.peakVis`. The Combat timeline shows you and pet together on purpose.
-- Your summoned pet is shown by its bare name (owner: "Malkil`s warder", not "Malkil`s warder (41)"): it comes back with
+- Your summoned pet is shown by its bare name (owner: "<Name>`s warder", not "<Name>`s warder (41)"): it comes back with
   the same name at every summon and zone. A charmed pet keeps its number, because its twins share the room.
 
 ## Whose pet it is

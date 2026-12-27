@@ -25,7 +25,7 @@ The words of one rank on the Special tab, `-current` for the rank held and `-nex
 | `aa-special-iksar-*` | 1 of 3: hit point regeneration 2, base AC 5 | 4 and 10 |
 | `aa-special-completionist-current` | 0 of 3: melee damage up 1%; "completing all Class Reincarnations" | none |
 
-## Malkil's window (Ranger, Wizard, Magician, 2026-12-01)
+## the second player's window (Ranger, Wizard, Magician, 2026-12-01)
 
 File names start with `malkil-rng-wiz-mag-2026-12-01-`. Every row is written out in `malkil-rng-wiz-mag-2026-12-01.txt`.
 

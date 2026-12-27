@@ -16,7 +16,7 @@ not on this repo's GitHub (offline ones, the original repo's sweep) and what bec
 issue on this repo's GitHub is its own record (RULES.md rule 12).
 [requirements/](requirements/) holds each feature area's list of what was asked for (rule 19).
 [RELEASING.md](RELEASING.md) is how a build reaches the fork's Releases page.
-[BRANCHES.md](BRANCHES.md) is the record of the retired branches and the list of known test reds.
+[BRANCHES.md](BRANCHES.md) is the list of known test reds, and the pull requests the retired branches opened.
 [agent/](agent/INDEX.md) is the working manual for AI agents.
 
 ## How to work in this fork
@@ -41,7 +41,8 @@ The same steps for people and agents:
 5. **Gate it, scoped to the change** (RULES.md rule 11): `npm run typecheck`, `npm run lint`, and
    on Node 24 only the unit test files that touch what changed. Cargo tests only when
    `bash scripts/community/engine-changed.sh` prints yes, and then only for the crates touched.
-   The full suite runs before a release. No test is a known red, so any failure is a regression
+   The full suite runs once on the trunk after the last merge of the night, or on GitHub, and before
+   a release. No test is a known red, so any failure is a regression
    (BRANCHES.md).
 6. **Merge it:** close the dev app and merge the work branch into `main_community` from the main
    folder. A merge whose tree equals the gated tree is not gated again; one that brought in other
@@ -77,7 +78,7 @@ change to that file in the same commit.
 | `main_community` | forever | The trunk. Every change lands here; the dev app runs it and every test build and release is cut from it. The fork's default branch on GitHub, so its root `README.md` is the front page. |
 | `main` | forever | A frozen copy of the original repo's `main` (last commit 2026-09-03), kept as a reference. Never committed to, never synced as routine work (rule 2). Pushed to `origin` only, never to `upstream`. |
 | work branches | one job | A short-lived branch off `main_community` in its own worktree; merged back, then deleted with its worktree. |
-| retired branches | kept | Every other branch, retired on 2026-10-26 with a `RETIRED.md` note: the old feature branches, `catch_all`, `main_community_rules`, `local-data-refresh`, `community_release_rules`, `test-neutering`, the `community/pr-*` copies. Never deleted, never merged again (rule 9). Listed in BRANCHES.md. |
+| retired branches | kept | Every other branch, retired on 2026-10-26 with a `RETIRED.md` note: the old feature branches, `catch_all`, `main_community_rules`, `local-data-refresh`, `community_release_rules`, `test-neutering`, the `community/pr-*` copies. Never deleted, never merged again (rule 9). |
 
 ## Procedures
 

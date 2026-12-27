@@ -35,3 +35,4 @@ Owner, 2026-12-01, on small-window cut-offs: "ignore this until someone reports 
 - MUI puts `top` and `left` for a Snackbar inside a breakpoint, so a plain `sx={{ top: 56 }}` loses. Say it per breakpoint, and measure the box.
 - A field the engine reads from raw JSON can be missing from the typed message, and the engine's own tests still pass. It hit the respawn "several
   mobs share this name" switch. Compare a define's schema with what the app sends before trusting a fold test.
+- The scripts that probed the small-window screens are on the branch `ui-probe` (`tests/e2e/zz-*.mts`), kept to show a defect again; never merge it.

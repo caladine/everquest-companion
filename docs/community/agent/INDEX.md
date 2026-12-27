@@ -26,7 +26,7 @@ Each row says only when to open the file; the file itself has the detail, and a 
 | [../requirements/](../requirements/) | Before changing a feature: what was asked (rule 19). [Its README](../requirements/README.md) maps each file to its tab. A new request goes in its area's file. |
 | [MEASURED.md](MEASURED.md) | Before reasoning about game mechanics or mining a log. A player's history is not only the live log: "Reading a player's history". |
 | [outside-pr skill](../../../.claude/skills/outside-pr/SKILL.md), `scripts/community/pr-scan.sh` | Before looking at any outside pull request, dependabot's included. |
-| [../BRANCHES.md](../BRANCHES.md) | Before a full-suite run (the known reds), or to trace code to a retired branch. |
+| [../BRANCHES.md](../BRANCHES.md) | Before a full-suite run (the known reds), or to find the pull request a retired branch opened. |
 | [../history/](../history/) | The dated records. Only to trace why a rule exists; never needed for normal work. |
 
 ## Area files

@@ -224,7 +224,8 @@ This is the only rule for notes; other files point here.
 ### What to run, and when
 
 - **The standing rule: scoped, not the full suite** (owner, 2026-11-26: "i want it to be as small of tests so we are not
-  wasting my time"; RULES.md rule 11). Every work branch gets, once, at the end:
+  wasting my time"; said again 2026-12-27: "if we touch class "foobar" and it's only used in class or file "abc123" we don't need to run
+  the complete test suite. We only need to run tests for abc123 and foobar"; RULES.md rule 11). Every work branch gets, once, at the end:
   - `npm run typecheck` (then restore tsbuildinfo) and `npm run lint` (or `npx eslint <changed files>` for a small change).
     Never skipped: the test scripts run tests only, and a change that fails `tsc` can pass them.
   - Only the affected unit test files, on Node 24: `grep -lE "<changed basenames, exported names>" tests/*.test.mts`, plus the
@@ -234,9 +235,10 @@ This is the only rule for notes; other files point here.
     touches (`cargo test -p <crate>`).
   - Any change to an engine `.rs` file also runs `tests/rustFactoring.test.mts` (or `npm run check:rust-factoring`, which names
     each violation), whether or not files were added: a function that only grew can cross the bar.
-  - No `known-reds.sh`, no `cargo test --workspace`, no e2e for an ordinary merge. A merge whose tree equals the gated tree
+  - If a screen changed, only the e2e specs of that screen (`npm run test:e2e -- <name>`).
+  - No `known-reds.sh`, no `cargo test --workspace`, no whole e2e suite on a branch. A merge whose tree equals the gated tree
     (`git rev-parse <ref>^{tree}`) is not gated again, and a passed check is not rerun unless code it covers changed.
-  - One exception takes e2e before its merge, in its own worktree: a branch that changes the engine connection, main's import
+  - These also take an e2e run before the merge, in their own worktree: a branch that changes the engine connection, main's import
     order or a dialog a spec drives. Only an e2e run shows a bundle-order fault.
   - "Full testing" from the owner for a merge still means the e2e specs that touch the change (`npm run test:e2e -- <name>`),
     never the whole e2e suite (owner, 2026-11-27, after a 59-minute run for an 8-item batch). Before any run longer than about
@@ -255,7 +257,9 @@ This is the only rule for notes; other files point here.
   a merge-time check, hook or per-screen e2e again (a hook that ran eslint and the factoring test was built and removed the
   same day). The goal is less total time with no check dropped: shorter critical paths, fewer fix loops, results carried when
   provably unchanged.
-- **The full suite runs before a release, or on the owner's word.** One command: `bash scripts/community/release-gate.sh`
+- **The full suite runs once, on the trunk, after the last merge of the night**, or is left to GitHub, which runs the tests on a push
+  that touches the app, engine or tests (`xplat-ci.yml`). Also before a release, or on the owner's word. (Owner, 2026-12-27: "full testing should be
+  reserved for the FINAL change of the night, or github".) One command: `bash scripts/community/release-gate.sh`
   (every lane at once, stamped by tree, 8 to 10 minutes; `--rerun` after a fix; RELEASING.md and the `community-release` skill,
   steps 1.3 to 1.6). By hand it is `npm run typecheck`, restore tsbuildinfo,
   `rm -rf node_modules/.cache/eslint && npm run lint`, `bash scripts/community/known-reds.sh` (the unit suite, about 1.5

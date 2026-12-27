@@ -62,14 +62,14 @@ const mobs = JSON.parse(readFileSync(join(repo, 'src/renderer/src/data/eqlegends
 const pages = JSON.parse(readFileSync(join(repo, 'src/main/data/wikiPages.json'), 'utf8')).pages
 const titles = createTitleResolver({ items, mobs, zonePages: pages.filter((p: any) => Array.isArray(p.categories) && p.categories.includes('Zones')).map((p: any) => p.title) })
 const state = loadState(join(perf, 'ud', 'wiki-observations.json'))
-const history = createHistoryMerge({ on: () => true, dir: () => join(perf, 'logs', 'companion-archive'), attached: () => ({ character: 'drywrought_oggok', logPath: join(perf, 'logs', 'eqlog_Drywrought_oggok.txt') }), readHead: readHeadBytes, note: () => {} })
+const history = createHistoryMerge({ on: () => true, dir: () => join(perf, 'logs', 'companion-archive'), attached: () => ({ character: '<name>_<server>', logPath: join(perf, 'logs', 'eqlog_<Name>_<server>.txt') }), readHead: readHeadBytes, note: () => {} })
 const liveLoot = mod('loot').state as any[]
 const HOLD = steps * 2 + 2
 let sliceStart = 0
 let longest = 0
 const pause = () => { longest = Math.max(longest, performance.now() - sliceStart); return new Promise<void>((r) => setImmediate(() => { sliceStart = performance.now(); r() })) }
 const cache = mode === 'cache' ? (await imp('src/main/dropObs/eventCache.ts')).createEventCache(pause) : null
-const ctx = { server: 'oggok', character: 'Drywrought', players: new Set(['drywrought']), titles, catalogVersion: 'everquest-companion-wiki/x' }
+const ctx = { server: '<server>', character: '<Name>', players: new Set(['<name>']), titles, catalogVersion: 'everquest-companion-wiki/x' }
 let killsAll: any[] | null = null
 const out: string[] = []
 for (let s = 0; s < steps; s++) {
@@ -114,7 +114,7 @@ const st = await imp('src/main/dropObs/state.ts')
 const dr = await imp('src/main/dropObs/drain.ts')
 const med = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
 const real = st.loadState(join(perf, 'ud', 'wiki-observations.json'))
-const ev = (n: number, i: number) => ({ id: `eqc-${(n * 1000 + i).toString(16).padStart(40, '0')}`, kind: 'loot', observedAt: '2026-12-05T11:00:00.000Z', server: 'oggok', zone: 'Befallen', zoneTitle: 'Befallen', npc: 'a decaying skeleton', npcTitle: 'A decaying skeleton', item: 'Bone Chips', itemTitle: 'Bone Chips', quantity: 1, instance: 'normal', sourceKind: 'explicit-corpse', catalogVersion: 'everquest-companion-wiki/2026-12-05T00:00:00Z' })
+const ev = (n: number, i: number) => ({ id: `eqc-${(n * 1000 + i).toString(16).padStart(40, '0')}`, kind: 'loot', observedAt: '2026-12-05T11:00:00.000Z', server: '<server>', zone: 'Befallen', zoneTitle: 'Befallen', npc: 'a decaying skeleton', npcTitle: 'A decaying skeleton', item: 'Bone Chips', itemTitle: 'Bone Chips', quantity: 1, instance: 'normal', sourceKind: 'explicit-corpse', catalogVersion: 'everquest-companion-wiki/2026-12-05T00:00:00Z' })
 function run(way: 'old' | 'new', batches: number) {
   const dir = mkdtempSync(join(tmpdir(), 'eqc-saves-'))
   const file = join(dir, 'wiki-observations.json')

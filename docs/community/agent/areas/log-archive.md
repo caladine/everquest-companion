@@ -13,6 +13,10 @@ Read this before changing the archive, Put back, Refresh, or how archived and li
 - The archive never pushes `respawn.define`. It reads learned respawns with the op `respawn.history`. The old way swapped
   the live watch list, and the Respawn overlay, the Timers tab and the alerts could see it.
 - `tests/e2e/log-archive-trial.mts` (not in the suite) runs the whole flow on a copy of a log.
+- What it buys, measured 2026-11-19 on a log too big for the Loot tab: launch 4.4 s instead of 24 s, engine 0.2 GB instead of 1.9 GB, and the
+  Loot tab works again.
+- An archive is read again under a 10 minute limit (`FOLD_TIMEOUT_MS`, `refold.ts`), so one made from a log over about 2.7 GB (at 4.5 MB/s)
+  cannot be refreshed.
 
 ## Joining the archives with the live log
 

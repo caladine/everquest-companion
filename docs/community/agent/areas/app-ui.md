@@ -87,6 +87,9 @@ Asks: [colorblind-mode.md](../../requirements/colorblind-mode.md). Code: `shared
   look alike, fix the hue, as `questColors.ts` does.
 - Not good or bad, so left alone: class, role, damage and resist colours, con colours, tiers, zone bands, buff kinds,
   the player's own picked colours, quest marks.
+- Also left alone: heal colours, the damage chart's series, the spell card's beneficial / detrimental header, the faction ladder, item-name
+  green, the alert banner's named colours, Wiki Gaps' copy lead tints, map terrain and routes, confetti, collection stripes, the crash page.
+- Everything else that means good or bad was moved to the theme's colours, the overlays' due, ready and live marks included.
 - Known and accepted: in the colorblind look success sits near the info and secondary blues.
 
 ## Back, Forward and what a tab remembers

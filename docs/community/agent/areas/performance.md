@@ -42,6 +42,11 @@ the owner's PC (16 cores, 64 GB) and are the last ones measured. Compare on the 
   and paints. A process's "I/O write bytes" counts its pipes, which for main are mostly replies to windows, not disk.
 - In `cursorRingProbe.mts` main's CPU is noisy (1 to 7% standing still): take medians of three or more rounds. The window is
   off screen, so it cannot see the desktop's own drawing or smoothness.
+- **A made-up log must be dated after the 2026-07-28 launch** (`fold/src/epoch.rs`). On an earlier one every character's module resets
+  partway, so its answers come out 2 to 3 times too small (loot 1.27 MB, where a log dated right gave 3.7 MB).
+- What grows with the log in the engine: the fight history, the loot ledger, leveling, met names and the kills map. Capped: the event
+  feed (100), considers (50), proc windows (4,000), state spans (2,000), zone history (24), chat (200,000), and fight timelines (8,000
+  events, the newest 60 fights).
 
 ## Rules that keep it fast
 
@@ -71,3 +76,5 @@ the owner's PC (16 cores, 64 GB) and are the last ones measured. Compare on the 
 - Still open: combat answers are sent whole each time, main parses and then copies every reply, and a window's own engine
   connection gets every broadcast. Checkpoint phases P3 and P4 are in
   [its plan](../../plans/2026-12-05-engine-checkpoint.md).
+- Not built: `startTransition` around the left menu's switch, which would keep the old tab up while a new one loads. A click in the first
+  seconds after launch can still meet a short blank.

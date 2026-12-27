@@ -46,6 +46,8 @@ saved engine state, and before keying anything to a character. The architecture 
   change both.
 - Known difference: the engine reads a faction message only at the start of a line, so a chat line quoting one does
   not count. An archive read from the log itself matches it anywhere in the line.
+- When what the module serves changes, make the expected answers again from the TypeScript model; the Rust test must then pass unchanged.
+- `faction_of` reads any capped word but "better" as the bottom; TypeScript wants "worse". The log prints only those two.
 
 ## The tail
 

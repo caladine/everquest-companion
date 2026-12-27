@@ -2,7 +2,7 @@
 
 Read this before you change the Pet Den: what the pet wears, how its gear is scored, its Best in slot, its exaltations, or the
 classes and pets it reads. Asks: [pets.md](../../requirements/pets.md). Measured facts: [MEASURED.md](../MEASURED.md), "Pet
-melee", "Malkil's pets", "Water pet backstab", "Pet spells and mana", "The magician's epic pet". In-game tests still to do:
+melee", "The second player's pets", "Water pet backstab", "Pet spells and mana", "The magician's epic pet". In-game tests still to do:
 [the plan](../../plans/2026-12-04-pets-tab.md), "Open tests". Which pet a name in the combat log belongs to:
 [combat.md](combat.md) and [pet-rules.md](../../requirements/pet-rules.md).
 
@@ -51,7 +51,7 @@ melee", "Malkil's pets", "Water pet backstab", "Pet spells and mana", "The magic
   measured off-hand swings" (owner: the guide by default "so if someone updates the guide we stay in compliance").
 - A weapon's Backstab counts for a backstabbing pet only above its fist. The weapon half is the Pet Guide's word, not seen in a
   log.
-- `hold`, `balancedDamage` and the STR, ATTACK and DEX percents are chosen, not measured: they make every pair on Malkil's
+- `hold`, `balancedDamage` and the STR, ATTACK and DEX percents are chosen, not measured: they make every pair on the second player's
   community list lead. A pet parse with and without a STR or ATTACK item would settle them. `petCommunityPairs.test.mts` holds
   that list against the real items. When a wiki refresh moves a pick, find out why before touching a weight. Balanced is
   close (Dagas over a shield by about 2 points of 370), so a new shield may rightly win.

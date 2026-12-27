@@ -58,9 +58,9 @@ One launch:
 
 1. A staged install (a scratch folder): copies of the owner's client files the app reads
    (`spells_us.txt`, `spells_us_str.txt`, `dbstr_us.txt`, `Resources/Collection*.txt`, the four
-   `Drywrought_oggok-*` `/outputfile` dumps, both `Drywrought_oggok_LO*.ini`, `maps/`), and a `Logs`
+   `<Name>_<server>-*` `/outputfile` dumps, both `<Name>_<server>_LO*.ini`, `maps/`), and a `Logs`
    folder replaced before every launch by a fresh copy of a pristine snapshot: the live
-   `eqlog_Drywrought_oggok.txt` and its `companion-archive/` (4 archived logs, 4 segments, 13 months of
+   `eqlog_<Name>_<server>.txt` and its `companion-archive/` (4 archived logs, 4 segments, 13 months of
    history together). The originals were only read.
 2. The snapshot's live log is cut to 104,791,969 bytes, just under the 100 MiB auto-archive limit
    (`AUTO_ARCHIVE_BYTES`, the same in every version), by dropping its last 14 minutes (861 lines). At
@@ -129,7 +129,7 @@ worktrees (junction first, RULES.md rule 18), the staged install and the results
 userData: no stored state files, turn-ins or settings beyond the one switch, so first-launch work is in
 every version's numbers and a change that only touches existing state (no rewrite at launch) cannot show.
 No live lines are appended: play costs (the state journal, the meters) are the 2026-12-05 resource diet's.
-Only Drywrought's log is staged (the owner's other characters' small logs are not).
+Only the owner's main log is staged (the owner's other characters' small logs are not).
 
 **Traps met on the way** (each cost a run):
 

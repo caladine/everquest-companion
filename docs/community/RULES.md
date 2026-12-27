@@ -7,7 +7,7 @@ rule 14). Where the two touch on branches, merges or trust, this file wins.
 Since 2026-10-26 the fork is its own project on one trunk (owner: "the original person we forked
 from may never come back, there are already multiple competing tools ... we need to be able to
 move faster and pivot easier"). The per-feature branches, the recipe and the rebuilt
-`main_community` are retired; BRANCHES.md keeps them as a record.
+`main_community` are retired; git keeps them.
 
 Since 2026-11-19 the pages say so plainly (owner: "we broke away from the original fork but our
 readme still acts like we are trying to stay in-sync with it"). The fork does not track the
@@ -120,13 +120,15 @@ and 4).
     the change touches (owner, 2026-11-26, standing: "i want it to be as small of tests so we are
     not wasting my time"): `npm run typecheck`, `npm run lint`, and on Node 24 only the unit test
     files that name a changed or deleted source file, plus the ones that scan the source tree
-    (WORKFLOW.md, Gate, says how to pick them). It runs once on the work branch; a merge whose tree
+    (WORKFLOW.md, Gate, says how to pick them), and the app test specs of a screen that changed. It runs once on the work branch; a merge whose tree
     equals the gated tree is not gated again. A change that touches an engine input
     (`bash scripts/community/engine-changed.sh` prints yes: `engine/`, the data files the engine
     embeds, `protocol/`, `tests/fixtures/`) runs the cargo tests of the crates it touches; one that
     prints no skips `cargo test` entirely. The FULL suite (`npm test` via `known-reds.sh`, and
-    `cargo test --workspace` after an engine change) runs only before a release (RELEASING.md) or
-    when the owner asks.
+    `cargo test --workspace` after an engine change) never runs on a branch. It runs once on the
+    trunk after the last merge of the night, or is left to GitHub, which runs it on a push that
+    touches code; and before a release (RELEASING.md) or when the owner asks (owner, 2026-12-27: "full testing
+    should be reserved for the FINAL change of the night, or github").
     Known reds are listed in BRANCHES.md (none, unit or engine, since 2026-11-27); anything not on
     that list is a regression and the merge does not stand. A change to `electron`,
     `electron-builder`, `electron-vite` or `electron-builder.yml` also gets a real `npm run dist`.

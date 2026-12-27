@@ -194,7 +194,7 @@ This is that ticket.
 
 The named source's rates are reverse-engineered from community tooltip captures. Before adopting any
 of them this repo did what it did for `spellScale.ts`: measured them against
-`…\EverQuest Legends\Logs\eqlog_Drywrought_oggok.txt` (**2,007,769 lines**, read-only, 2026-09-10).
+`…\EverQuest Legends\Logs\eqlog_<Name>_<server>.txt` (**2,007,769 lines**, read-only, 2026-09-10).
 
 **The measurement is possible at all because the log states the rank on its own DoT ticks.** Nuke
 hits do not carry it (`You hit X for N points of magic damage by Odium.`), which is why

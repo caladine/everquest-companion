@@ -15,7 +15,7 @@ completion (196 stays).
 ## Data and method
 
 - **Owner:** archives Aug 12 to Dec 6 plus the live log, with the duplicate Aug archive dropped
-  (7.7M lines). **Malkil:** `player-logs/malkil/extracted/`: two archives Aug 7 to Nov 12 plus his live
+  (7.7M lines). **Second player:** `player-logs/<name>/extracted/`: two archives Aug 7 to Nov 12 plus his live
   log to Dec 5, which don't overlap (6.8M lines).
 - **Zone and difficulty:** from each `You have entered X.` line. `You have entered an area where ...` is
   not a zone, as the engine's `pseudo_zone` rule also says. Difficulty is the leveling guide's
@@ -46,12 +46,12 @@ completion (196 stays).
    per 1,000), and 20+ gave Major at 45-99 per 1,000, rising with level. Superior first shows at level
    30+.
 5. **Named mobs drop Major about twice as often as common ones** (D4: 79 and 96 per 1,000 named
-   against 38 and 46 common, owner and Malkil).
+   against 38 and 46 common, owner and second player).
 6. **Fragments are rarer and mostly come from Reward Chests.** Fragment of Major Potential: 58 corpse
    drops in D4 (1.3 per 1,000) and 16 in D4 raids, but 154 Reward Chest payouts. Infinitesimal and
    Minor fragments are D0 only (0.5 and 0.1 per 1,000), with 111 Infinitesimal from D0 Reward Chests.
 7. **The two players agree** on every main-tier cell within the noise. One gap stands out: D3's plain
-   mote, 30.7 against 9.4 per 1,000 (owner and Malkil). It's on few kills (1,272 and 1,277), probably
+   mote, 30.7 against 9.4 per 1,000 (owner and second player). It's on few kills (1,272 and 1,277), probably
    from different D3 zones.
 
 ## Tables
@@ -88,11 +88,11 @@ completion (196 stays).
 | Kills | 24,091 + 23,059 | 617 + 2,355 | 877 + 1,329 | 1,272 + 1,277 | 21,484 + 24,824 | 332 + 332 | 327 + 299 | 321 + 305 | 236 + 243 | 1,084 + 1,017 |
 
 
-**Main tier per difficulty, each player** (per 1,000 kills, owner / Malkil): D0 Infinitesimal 15.4 / 22.6;
+**Main tier per difficulty, each player** (per 1,000 kills, owner / second player): D0 Infinitesimal 15.4 / 22.6;
 D1 Minor 21.1 / 23.8; D2 Lesser 26.2 / 16.6; D3 plain 30.7 / 9.4; D4 Major 44.6 / 54.1; DC-D1 Minor
 52.0 / 26.8; DC-D2 Lesser 53.0 / 62.3; DC-D3 plain 118.6 / 78.2; DC-D4 Major 91.3 / 79.6.
 
-**D4 by mob level** (per 1,000 kills of mobs with a /con in D4; owner, Malkil within the same shape):
+**D4 by mob level** (per 1,000 kills of mobs with a /con in D4; owner; the second player within the same shape):
 
 | Level | Kills | Infinitesimal | Minor | Lesser | plain | Major | Greater | Superior |
 |---|---|---|---|---|---|---|---|---|
@@ -104,9 +104,9 @@ D1 Minor 21.1 / 23.8; D2 Lesser 26.2 / 16.6; D3 plain 30.7 / 9.4; D4 Major 44.6 
 | 50-59 | 1,548 | 0 | 0 | 0 | 0 | 88.5 | 9.0 | 0.6 |
 
 D0 shows the same level effect inside its own tier: Infinitesimal climbs from 4.6 per 1,000 at level
-10-19 to 42.9 at 50-59 (owner), and 54.6 to 83.7 at 50-69 (Malkil).
+10-19 to 42.9 at 50-59 (owner), and 54.6 to 83.7 at 50-69 (second player).
 
-**Reward Chest payouts** (owner / Malkil, by difficulty): Infinitesimal mote D0 27 / 28, D4 4 / 20;
+**Reward Chest payouts** (owner / second player, by difficulty): Infinitesimal mote D0 27 / 28, D4 4 / 20;
 Major mote D4 13 / 17; Greater mote D4 4 / 4; Infinitesimal fragment D0 43 / 68; Major fragment D4
 43 / 111.
 

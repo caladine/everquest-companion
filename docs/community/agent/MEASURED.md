@@ -3,8 +3,8 @@
 Facts about EQ Legends from real logs, exports, game windows and the client's files. Use these, not classic EverQuest lore.
 Each one says where it was read, how many samples stand behind it and what is still unknown.
 
-"The owner's log" is Drywrought's on oggok: from 2026-08-12, mostly WAR/MNK/SHM. "Malkil's log" is a second player's (Froglok
-RNG/WIZ/MAG and others), from 2026-08-07, in `player-logs/malkil/` (git-ignored: never commit its lines).
+"The owner's log" is one character's: from 2026-08-12, mostly WAR/MNK/SHM. "The second player's log" is another player's (Froglok
+RNG/WIZ/MAG and others), from 2026-08-07, in `player-logs/<name>/` (git-ignored: never commit its lines).
 
 | Topic | Sections |
 | --- | --- |
@@ -25,7 +25,7 @@ RNG/WIZ/MAG and others), from 2026-08-07, in `player-logs/malkil/` (git-ignored:
 
 A player's history is not just the live log. The live `eqlog_<Name>_<server>.txt` holds only what came after the last archive
 cut. The rest is in `Logs\companion-archive\` beside it: raw `eqlog_<Name>_<server>_<from>_to_<to>.log.gz` files, plus the app's
-`*.segment.json` and `*.buckets.json`. The owner also has `Logs\eqlog_Drywrought_oggok.before-language-strip-2026-10-17.bak`.
+`*.segment.json` and `*.buckets.json`. The owner also has `Logs\eqlog_<Name>_<server>.before-language-strip-2026-10-17.bak`.
 
 - Any question about the past (levels, kills, XP, loot, "have I ever...") reads all of them in time order and drops duplicate
   lines, because two archives can overlap. Of the owner's two `2026-08-12_to_2026-10-06` archives, read only the `_2` one: it
@@ -290,7 +290,7 @@ In an export it is the worn slot's `-Slot11` row.
 - **A penalty that grows takes the 20% too,** sign kept: the Rod's Mana -1050 becomes -1150. "10% of the +11 value" would say -1155.
 - **Backstab adds floor(20% of the donor's +0)** (Thornstinger 12, +2).
 - **Haste adds floor(10% of its +11 value):** Belt of the Four Winds 52% to 57%, where 20% of the page's 41 says +8. One item; a second would confirm it.
-- **Ammunition gets the SV Void only** (Blessed Guardian Arrows, Malkil's window). A bow takes the DMG share. A throwing weapon is not seen.
+- **Ammunition gets the SV Void only** (Blessed Guardian Arrows, the second player's window). A bow takes the DMG share. A throwing weapon is not seen.
 - **Not known:** the share for a penalty that shrinks, the regens and a stated SV Void.
 - The wiki's ItemLevelSlider rules rev 6 state the same rule and transfer list; it says nothing of Backstab or Haste. Its text "floor(10% of their +10
   values)" gives a stat of 4 a +1 the window does not show.
@@ -308,7 +308,7 @@ new kunark stuff appears to do the opposite, but there is no way from the item t
   +10 and +11.
 - **What decides it, best reading: the item ID.** The original game's items shrink: Fungus Covered Scale Tunic 2735, Hammered Golden Hoop 5716, Poison
   Wind Censer 6205, Stonemelder's Band 14761. EQL's own grow: Bracer of the Witless 181451 (Juggernaut's Trinket 181460 and Thurible of Efficacy 181461 are
-  its neighbours). The Rod's ID is the one that would settle it, from an inventory export of someone who holds one (Malkil does).
+  its neighbours). The Rod's ID is the one that would settle it, from an inventory export of someone who holds one (the second player does).
 - **What the app uses,** because it has no ID for an item nobody holds (`main/itemLaunchClass.ts`), in order: a game window (`MEASURED_GROW`,
   `MEASURED_SHRINK`), the wiki's `|Neg=yes` (it says grow; its absence says nothing), then "states a penalty and is not among the 342 names that
   had one on 2026-12-07" (`data/penalty-items-before-kunark.json`). An unknown item shrinks.
@@ -460,7 +460,7 @@ only, berserk swings left out). It is scored as 11 ATK (`skillModWorth.ts`, 0.88
 | With | 1,720 | 23.7% (+-1.1) | 85.9 (+-1.3) | 65.7 (+5.3%, +-3.3) |
 
 - The mod is not in the shown Attack: the window's gain of 8 is the gloves' 13 STR by the STR formula above.
-- **It stays 11 until the test is repeated** (2026-12-27, after Malkil asked why no pick changes). How 11 was worked out is in the header of `skillModWorth.ts`; damage is a product, so 5% more is 5% of one factor, never of every melee point. The classic hit roll would need 28 to 104 ATK for 5% and
+- **It stays 11 until the test is repeated** (2026-12-27, after a player asked why no pick changes). How 11 was worked out is in the header of `skillModWorth.ts`; damage is a product, so 5% more is 5% of one factor, never of every melee point. The classic hit roll would need 28 to 104 ATK for 5% and
   the archery test above gives 25, but one test has a wide band. At 25 no Best in slot pick changes; on the Plan tab the gloves go from 2nd to 1st for Hands in two class mixes.
 - Weak points: the gloves' 13 DEX came along, and nearly all rounds without came before the rounds with. The classic to-hit formula predicts under 1 point. **To repeat:** swap the gloves every round; a second
   drop of about 4 points confirms it. Defense is not tested.
@@ -499,7 +499,7 @@ Read 2026-12-15 (owner: "sure if we know them"). TrioForge (github.com/dumpsteri
   with and without an item that adds only to the lower of the two. Mana that does not move proves it.
 - **Not known, so not built:** how two casters of one stat combine their mana, the WIS and INT bands, endurance's inputs, the +5 constant and the bend at STA 255, whole-character totals. For AC: which AC the cap is compared with, which class's
   cap a trio uses, and the shield. So no score caps AC. No log line states maximum mana or endurance.
-- **The one screenshot that settles most of it:** Drywrought at 55 WAR/MNK/SHM, the Inventory window (HP, Mana, Endurance, AC, ATK, the seven attributes) with no buff on or the Buffs window beside it, and an `/outputfile inventory`
+- **The one screenshot that settles most of it:** the owner's character at 55 WAR/MNK/SHM, the Inventory window (HP, Mana, Endurance, AC, ATK, the seven attributes) with no buff on or the Buffs window beside it, and an `/outputfile inventory`
   of the same minute. The same window after taking off one item with only AC gives the rate past the cap.
 
 ## Pets
@@ -530,9 +530,9 @@ A hit is **bonus + 2 x (fist + weapon)**, where the fist is the pet's base damag
 
 - **The weapon hit carries the pet's fist, the off hand's too.** Without it Fangol would top near 152 and the off-hand Wu at 93.
 - The bonus grows with pet level: about 5 at pet level 33, 11 at 46, 18 to 21 at 50.
-- Swings before 2026-10-13 do not fit: the game changed how pets use weapons that day. (Malkil's Earthshaker +9 topped at 154 where the rule says more; every such swing was before it, and the item window matches the app:
+- Swings before 2026-10-13 do not fit: the game changed how pets use weapons that day. (the second player's Earthshaker +9 topped at 154 where the rule says more; every such swing was before it, and the item window matches the app:
   `petBestGear.test.mts`, "EARTHSHAKER +9 MATCHES ITS ITEM WINDOW".)
-- **No off-hand swing beside a two-hander:** none in about 38,000 swings of the owner's pets with Fangol, nor in 82,501 main-hand swings of 113 of Malkil's pets with Earthshaker.
+- **No off-hand swing beside a two-hander:** none in about 38,000 swings of the owner's pets with Fangol, nor in 82,501 main-hand swings of 113 of the second player's pets with Earthshaker.
 - **Off-hand swings per main-hand swing with two one-hand weapons:**
 
   | Pet | Log | Pet Guide | Main-hand swings |
@@ -565,11 +565,11 @@ A hit is **bonus + 2 x (fist + weapon)**, where the fist is the pet's base damag
 - The Pet Guide: a water pet's top backstab is 8 x its backstab damage, which is its own fist, or the weapon's Backstab when that is higher. The guide itself asks for a new test since the patch of 2026-10-13.
 - Tops that fit 8 x the fist: Elemental 72, Lesser Summoning IV 120, Conjuration 152, Greater Conjuration X 336 (368 from Oct 22). Summoning IV read 144 = 8 x 18, where the table says 134, so Summoning: Water's base may be 13, not 12.
 - **Whether a weapon's Backstab ever counts is not tested.** Nobody knows what those pets held (owner, 2026-12-08: "we didn't start exporting pet equip until later so it's not valid to assume").
-- Backstabs per main-hand swing: 0.114, 0.135 and 0.167 on the owner's low pets, 0.19 to 0.23 on Malkil's Greater Conjuration pets. The score uses 0.15 (`PET_BACKSTAB_PER_SWING`), because the weapon only matters on low pets.
+- Backstabs per main-hand swing: 0.114, 0.135 and 0.167 on the owner's low pets, 0.19 to 0.23 on the second player's Greater Conjuration pets. The score uses 0.15 (`PET_BACKSTAB_PER_SWING`), because the weapon only matters on low pets.
 
 ### The magician's epic pet and pet weapon procs
 
-Malkil's, fighting beside the owner Dec 8 to 18 (the owner's archives).
+the second player's, fighting beside the owner Dec 8 to 18 (the owner's archives).
 
 - **Manifest Elements X has a fist of 76, base 38.** The Rod of Annihilation +10 (ratio 3) tops at 337 and Dagas +10 at 228, which is 2 x (76 + ratio x 28) + 17 for both. At rank XI the off hand went from 243 to 250. Which weapon tops at 243 (ratio
   about 1.31) is not known. It prints `Elemental Mastery Blast` and `Strike`.
@@ -594,14 +594,14 @@ Combat minutes are runs of the pet's actions with gaps of 10 s or less.
 
 - **Mana hardly matters.** No line says a pet is out of mana, and casts do not slow in long fights (Ice Spear every 20, 21, 20 s). A full pool gives at most 9% more casts in a first minute. So no pet score counts mana.
 
-### Malkil's pets
+### The second player's pets
 
-Malkil's log, Aug 7 to Dec 5: 568 pet lives of every summoning class.
+The second player's log, Aug 7 to Dec 5: 568 pet lives of every summoning class.
 
 - **Class skills the score leaves out:** water pets (WAR/ROG) backstab for 15 to 21% of their damage. Earth pets (WAR/RNG) kick 0.36 and bash 0.37 a main-hand swing (kick is 8 to 14% of damage). Air pets (WAR/MNK) kick 0.31, bash 0.32 and strike
   0.44.
 - **A proc needs the pet's level, and the game says so.** Short Sword of the Ykesha's proc (level 37) fired from pets of level 37 and never from pets of 33 the same evening. The game then prints `Your pet's will is not sufficient to command its
-  weapon.` (3,271 lines in Malkil's logs, 1,972 in the owner's archives). An Animate Dead IV pet, level 19 by the wiki, did proc Winter's Roar (required level 30) 33 times in 21 minutes, from a Shaman-only weapon while the owner was WAR/SHD/MNK: the wiki's level and class rule are
+  weapon.` (3,271 lines in the second player's logs, 1,972 in the owner's archives). An Animate Dead IV pet, level 19 by the wiki, did proc Winter's Roar (required level 30) 33 times in 21 minutes, from a Shaman-only weapon while the owner was WAR/SHD/MNK: the wiki's level and class rule are
   both behind the log there.
 - **The level in the log is not the pet's cap.** Greater Conjuration VII pets fired that level 37 proc while the log said 17 to 30, because a lower class was levelling.
 - **Stored pet gear goes on every new pet,** at each summon, zone-in and charm, and the game names each item it will not wear: `Neither you nor your pet has an eligible class to equip <item>.` or `Your pet prefers what it already has equipped and
@@ -615,11 +615,11 @@ owner). 88 of 91 are one group mate's, so the true error could be up to about 11
 
 ## Alternate advancement
 
-What the app does with this: [areas/alt-advancement.md](areas/alt-advancement.md). Pictures and raw list texts: `../plans/2026-11-25-aa-window/` (the owner's window, the owner's Special rank panels, Malkil's window on RNG/WIZ/MAG with every row in
+What the app does with this: [areas/alt-advancement.md](areas/alt-advancement.md). Pictures and raw list texts: `../plans/2026-11-25-aa-window/` (the owner's window, the owner's Special rank panels, the second player's window on RNG/WIZ/MAG with every row in
 `malkil-rng-wiz-mag-2026-12-01.txt`) and `../plans/2026-11-29-aa-reincarnation/` (another player's Special tab and the Completionist chat).
 
 - **The AA point cap stops AA points, not experience.** `You have reached the AA point cap, and cannot gain any further experience until some of your stored AA point pool is used.` is printed on each kill beside the ordinary `You gain experience! (N%)`
-  (7,278 lines of Malkil's, 43 of the owner's), and the dings keep coming. AA points are also earned while levelling, so those are what is lost.
+  (7,278 lines of the second player's, 43 of the owner's), and the dings keep coming. AA points are also earned while levelling, so those are what is lost.
 - **`/outputfile` has no AA kind.** The game's list: achievements, faction, guild, guildbank, guildhall, inventory, missingspells, raid, realestate, recipes [argument], spellbook.
 
 ### `/alternateadv list` (`/alt list`)
@@ -661,7 +661,7 @@ Cost per Level: <n>
 
 ### Ranks that depend on the classes
 
-- **Fear Resistance has 4 ranks, or 3 without the right class.** The owner's WAR/MNK loadouts show 4/4, and the log has the purchases (`You have improved Fear Resistance 2/3/4 at a cost of 4/6/9 ...`). Malkil's RNG/WIZ/MAG window shows 3/3. Not separated: whether Warrior or Monk brings the fourth, and every class
+- **Fear Resistance has 4 ranks, or 3 without the right class.** The owner's WAR/MNK loadouts show 4/4, and the log has the purchases (`You have improved Fear Resistance 2/3/4 at a cost of 4/6/9 ...`). The second player's RNG/WIZ/MAG window shows 3/3. Not separated: whether Warrior or Monk brings the fourth, and every class
   but RNG, WIZ and MAG. The check that settles it: a fresh character's window (Max) on ENC/WIZ, ENC/WAR and ENC/MNK.
 - Steadfast Will is 8 for a Warrior, 7 on RNG/WIZ/MAG.
 - Archetype ranks are held per loadout: Rampage was maxed on the owner's SHD, PAL, ENC and SHM loadouts and at rank 1 on the others.
@@ -669,7 +669,7 @@ Cost per Level: <n>
 ### Archetype AAs by class
 
 The wiki's Archetype table names no classes. The lists come from `/alt list` runs on 2026-11-25 with WAR + MNK + each other class (`alt-list-runs-by-class-2026-11-25.txt`), from a fresh character's WIZ MAG, ENC WIZ, ENC WAR and ENC MNK
-(`alt-list-runs-fresh-character-2026-11-25.txt`) and from Malkil's window. **They are data now: `ARCHETYPE_BY_CLASS` in `shared/aaArchetypeClasses.ts`,** with the Kunark patch's new ones by run.
+(`alt-list-runs-fresh-character-2026-11-25.txt`) and from the second player's window. **They are data now: `ARCHETYPE_BY_CLASS` in `shared/aaArchetypeClasses.ts`,** with the Kunark patch's new ones by run.
 
 - Still uncertain: a class seen only beside WAR and MNK may also have some of the nine melee AAs those two carry (Point Blank Fire, Finishing Blow, Improved Bash, Ambidexterity, Double Riposte, Acrobatics, Rampage, Intimidation, Burst of Power).
   Daybreak's notes add Rampage for Berserkers, and Point Blank Fire for Rangers, Rogues, Monks and Berserkers. Physical Enhancement was in every loadout measured.
@@ -683,7 +683,7 @@ The wiki's Archetype table names no classes. The lists come from `/alt list` run
 - **A reincarnation prints one race line and three class lines in one second,** as AA purchases at cost 0 (`Class Reincarnation: Warrior`, then `... 2`). The dings then start again at 2.
 - Signs that an AA is owned: `You can use the ability <AA> again in N minute(s) N seconds.`; `You begin casting <AA> <roman>.` (`Rampage II`), which names the rank; `... (Finishing Blow)` after your own hit; `You disable Point Blank Fire.`; `Your Quick Buff combat ability is
   interrupted.` `You activate X.` also names skills (`Skull Bash`).
-- Other players: `Malkil begins casting Turn Summoned I.`, `Malkil hit <mob> for 400 points of magic damage by Turn Summoned I.`
+- Other players: `<Name> begins casting Turn Summoned I.`, `<Name> hit <mob> for 400 points of magic damage by Turn Summoned I.`
 - A class swap prints skill lines only, no spell lines.
 
 **The Completionist self-kill in the log.** Rank 3 of `Reincarnation: Completionist` "will instantly return you to your bind point.... with a twist" (ability 26200):
@@ -719,11 +719,11 @@ truth is x1.10). For two sets of kills, count how often before / after lands wit
 | --- | --- | --- | --- |
 | Owner, after reincarnation 1 (Nov 12) | 1 | x1.10 | 126 (7) |
 | Owner, after 3 (Nov 25), event taken out | 3 | x1.30 | 141 (9) |
-| Malkil, after 1 (Nov 12) | 1 | x1.10 | 204 (8) |
-| Malkil, after 2 (Erudite 1, Ranger 2; Kedge) | 2 | x1.20 | 139 (21), with the zone's tier taken out |
-| Malkil, after 4 (Froglok 1, Ranger 3, Wizard 2, Magician 2), two climbs | 3 | x1.30 | 140 (1) and 206 (0) |
+| Second player, after 1 (Nov 12) | 1 | x1.10 | 204 (8) |
+| Second player, after 2 (Erudite 1, Ranger 2; Kedge) | 2 | x1.20 | 139 (21), with the zone's tier taken out |
+| Second player, after 4 (Froglok 1, Ranger 3, Wizard 2, Magician 2), two climbs | 3 | x1.30 | 140 (1) and 206 (0) |
 
-- **Reincarnation penalty proven on a 0/3-class loadout** (2026-12-06). The owner's Half Elf (reincarnated once) with Shadow Knight, Cleric and Ranger (never) at level 26 in open Befallen, against Malkil's kills there at 26 before any reincarnation:
+- **Reincarnation penalty proven on a 0/3-class loadout** (2026-12-06). The owner's Half Elf (reincarnated once) with Shadow Knight, Cleric and Ranger (never) at level 26 in open Befallen, against the second player's kills there at 26 before any reincarnation:
   Soldier of V`Zher 1.893 and 1.721, Baron Telyx V`Zher 2.322 and 2.111, Knight V`Tal 1.520 and 1.382. Every pair is x1.100. So the race counts, and the owner's three classes at 3 outside the loadout do not.
 - From the Kunark FAQ and the owner, not measured: the cap at +300%, AAs being exempt, and the end of the penalty at the level reincarnated from.
 - **An extra x8/7 (1.143) comes and goes in Refined zones,** by the hour and not by the player. Soldier of V`Zher at player level 25 paid 2.954% on most days and 3.376% on Nov 6. It can switch on inside one zone stay (plain at 20h, x8/7 from 21h). Nothing in the
@@ -755,7 +755,7 @@ Owner: "if you can use me AND malkil's data to PROVE a ZEM sure lets do it". **T
 | Old Guk | 86 (1.00) | 1.00 | | the reference |
 | Kedge Keep | 139 (1.62) | 1.50 | 154 (6) against Old Guk, 392 (23) against Old Paineel | proved, both players |
 | Old Paineel | not listed | 1.00 | through Kedge | proved |
-| Plane of Hate | 86 (1.00) | 1.111 | 971 (6) against Old Paineel; Kedge / Hate 1.350, 45 (0) | proved, Malkil |
+| Plane of Hate | 86 (1.00) | 1.111 | 971 (6) against Old Paineel; Kedge / Hate 1.350, 45 (0) | proved, second player |
 | Castle of Mistmoore | 97 (1.13) | 1.00 | 158 (0) | proved only with the x8/7 hours taken out |
 | Nagafen's Lair | 86 (1.00) | 1.00 | 16 (0) | too few |
 | Plane of Fear | 82.5 (0.96) | about 1.11 | 67 (30) | leaning |
@@ -806,9 +806,9 @@ From 95 finished crawls in the owner's logs, 2026-08-12 to 2026-12-03 (engine `c
   Kedge Keep the raid bosses died only there. Both are created alike:
 
   ```text
-  Player Drywrought creating instance Karnor's Castle 484.
+  Player <Name> creating instance Karnor's Castle 484.
   You have entered Karnor's Castle - Group 2 (Adaptive).          <- raid
-  Player Drywrought creating instance Karnor's Castle 2062.
+  Player <Name> creating instance Karnor's Castle 2062.
   You have entered Karnor's Castle.                               <- crawl, finished 20 minutes later
   ```
 
@@ -916,7 +916,7 @@ The achievements export names them as the 7th target of `Conqueror of Veeshan's 
 - **Item Max Tier is the tier a mote raises an item to.** Major (5) does +4 to +5 and nothing after. The wiki's "limit +4" is the same thing said the other way. Fragment of Minor Potential's window (2026-11-22): Item Upgrade 3, Item Max Tier 2, Spell Upgrade 4.
 - Open: Mote of Minor Potential on a spell is 1 on its page and 2 in the Mote Guide. The calculator counts 1.
 - **Loot has the difficulty's tier:** +4 for 7,988 of 7,989 pieces of gear at +4, +3 for 629 of 635, +2 for 416 of 427, +1 for 325 of 402 (76 were +2). A +N copy merges for 2^N points, so a +4 drop is worth 16.
-- **Gear looted per kill at +4** (the owner's own loots, mobs with 10 kills or more): raid bosses 1.83, named 0.99, common 0.39. One item from one mob: Innoruuk's jewellery 21 to 43% a kill (14 kills), Grandmaster R`Tal's Indicolite 33 to 42% (12), the same Indicolite from Hate's trash 1 to 4%.
+- **Gear looted per kill at tier 4 (Refined)** (the owner's own loots, mobs with 10 kills or more): raid bosses 1.83, named 0.99, common 0.39. One item from one mob: Innoruuk's jewellery 21 to 43% a kill (14 kills), Grandmaster R`Tal's Indicolite 33 to 42% (12), the same Indicolite from Hate's trash 1 to 4%.
 - Drop chance of an ordinary item is its drops over all kills of that mob; the two players agree (Bone Chips from a decaying skeleton 47% and 47%). A Minotaur Horn came from 22 of 281 minotaur slavers (7.8%).
 - **Upgrade points an hour at level 50 in Refined zones,** condensed two to one (70.8 active hours of motes, 64 of fragments):
 
@@ -942,7 +942,7 @@ The achievements export names them as the 7th target of `Conqueror of Veeshan's 
 - **Every loot line is the player's own.** No group mate's loot (`<Name> has looted`) or split coin (`as your split`) is ever printed (both players; owner, 2026-12-21: "It doesn't put other player loot in my log").
 - Shapes: `--You have looted a X from Y's corpse.--`; `You looted a X from Y's corpse and sold it for N` (or `for free`); `... and stored it in your currency`; `... in your tradeskill depot`; `... to create` the same item at +N; stored in the Dragon's Hoard; destroyed.
 - **Corpse coin** is paid at the kill: `You receive <coins> from the corpse.` or `... from <mob>'s corpse.` (5,576 of 5,689 within 2.5 s of a death). A kill with no coin and an empty corpse print nothing, and some mobs pay rarely (a basilisk 2 of 103), so no count proves that a mob drops no coin.
-- How often (Malkil, Nov 12 to Dec 5): sold at once 9,831 (1,177 for free), dashed 2,482, currency 1,323, depot 1,151, `to create` 915, destroyed 73, Hoard 3.
+- How often (the second player, Nov 12 to Dec 5): sold at once 9,831 (1,177 for free), dashed 2,482, currency 1,323, depot 1,151, `to create` 915, destroyed 73, Hoard 3.
 - Merchants: `You receive <coins> from <NPC> for the <item>(s).`, `You received <coins> from that item.`, and buying `You purchased N <item> from <merchant> for  N platinum N gold ...` (two spaces after `for`).
 - An NPC's coin reward: `You receive <coin> from <NPC>.`, or with no source.
 
@@ -998,9 +998,9 @@ Both players, Aug to Dec 6. Coin and the currency tab (motes, fragments, Wind Ru
 [Fri Dec 04 23:20:29 2026] You say, 'care for any books'
 [Fri Dec 04 23:20:29 2026] Librarian Kesler says, 'Excellent!  I love to see the young so interested in knowledge.  What subject would you like to research? My most interesting topics today would have to be the Hole, old Paineel, the Underfoot, and the history of Paineel.'
 [Fri Dec 04 23:20:36 2026] You say, 'the hole'
-[Fri Dec 04 23:20:36 2026] Librarian Kesler says, 'Here you are, Drywrought.  The book has old bindings and is worthless to most, but the value of knowledge is priceless.'
+[Fri Dec 04 23:20:36 2026] Librarian Kesler says, 'Here you are, <Name>.  The book has old bindings and is worthless to most, but the value of knowledge is priceless.'
 [Fri Dec 04 23:20:47 2026] You say, 'old paineel'
-[Fri Dec 04 23:20:47 2026] Librarian Kesler says, 'Take this book, Drywrought.  It contains the history of the ancient city from which we came.'
+[Fri Dec 04 23:20:47 2026] Librarian Kesler says, 'Take this book, <Name>.  It contains the history of the ancient city from which we came.'
 [Fri Dec 04 23:21:54 2026] Dannis Faleet told you, 'I'll give you 1 copper for the History of the Hole.'
 [Fri Dec 04 23:21:56 2026] Dannis Faleet told you, 'I'll give you 1 copper for the Old Paineel.'
 ```
@@ -1067,7 +1067,7 @@ The owner's three logs to 2026-11-20. The parser reads none of these lines; `cra
 | Worn | `Head`, ... ; `Any Slot`, `Ear`, `Wrist`, `Fingers` twice | always |
 | Sockets and ornament | `Head-Slot7	Batfang Headband (Exaltation)`, `Head-Slot2	Rubicite Helm (Ornamentation)` under their item | always |
 | Bags | `General 5	Spacious Rucksack`, contents `General 5-SlotN` | always |
-| Bank | `Bank1..24` and their bags; `SharedBank1..6` | always, as of the last visit to the bank |
+| Bank | `Bank1..24` and their bags; `SharedBank1..6`, which read `Empty` in every export seen | always, as of the last visit to the bank |
 | Key rings, after the `KeyRing` header | `Equipment` (the Storage tab, not worn gear), `Activated` (illusions, mounts, Petamorph Wands), `Augmentation` (exaltations) | always, with an empty Count; `Equipment` is not always complete (62 of 68 once) |
 | Dragon's Hoard | `Hoard N` | only if its window was opened this session |
 | Tradeskill Depot | `Personal-DepotN` | only if its window was opened this session |
@@ -1087,7 +1087,7 @@ Reading the files: [areas/engine-and-log.md](areas/engine-and-log.md), "The game
 - Macros are in `<Character>_<server>_LO<n>.ini`, `[Socials]`, one file per class loadout. A new loadout's file starts as a copy of the first. No file names its loadout or classes.
 - A name has 15 characters; a macro has five lines of 255 characters. 10 pages of 12 buttons; page 1 is the 12 built-ins and is not in the file. Colours are 0 to 19 (RGB in `EQUI_SocialEditWnd.xml`).
 - The game writes the file again within seconds of a saved macro. Not measured: whether it reads an outside edit of `[Socials]` at login.
-- No log line names a loadout switch. The character's own `/who` row names classes and race: `[36 WAR/MNK/SHM] Drywrought (Half Elf) <Neon Knights> ZONE: ...`.
+- No log line names a loadout switch. The character's own `/who` row names classes and race: `[36 WAR/MNK/SHM] <Name> (Half Elf) <<Guild>> ZONE: ...`.
 - **A hotbar button** is `PageNButtonM=<code>,<f1>,<16-character token>,<item id or 0>,<label>,<item name>`; `[HotButtons]` is bar 1, `[HotButtonsN]` bar N. No file says which page a bar shows. Decoded in `shared/macros/hotbarEntries.ts`:
 
   | Code | Means |
@@ -1136,7 +1136,9 @@ checkpoint, so a full read is the first launch or a refused checkpoint.
 | 1 GB | 100 to 150 s | 4.3 to 5.8 GB |
 | 2 GB | 208 to 270 s | 8.6 to 11.3 GB |
 
-The memory was measured before finished fights gave their timelines back; it should be lower now and has not been measured again above 97 MB.
+The app's main process peaked under 1 GB and fell back to about 250 MB at every size.
+
+The engine's memory was measured before finished fights gave their timelines back; it should be lower now and has not been measured again above 97 MB.
 
 - **Answers do not slow with size** once the log is live: a meter 1 to 7 ms, a warm module up to 25 ms, the slowest first build 760 ms (gaps).
 - **The loot history is the reply that grows without end,** 122 to 129 characters an item. 32 MiB, where the app stops showing it, is about 260,000 items; 64 MiB, where it stops reading it, about 520,000. At 110,000 rows each pickup held main for 155 to 410 ms when the whole list was sent; since 2026-11-21 windows get only the new rows (`shared/lootFrame.ts`), and the gain has not

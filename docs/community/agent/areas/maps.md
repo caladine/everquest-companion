@@ -143,6 +143,7 @@ The file format, what the game's map window does, how to add a kind of mark and 
 - A class's quest means every class the page names is among those picked. For Monk that gives 46 places; counting quests that state no
   class gives 788, nearly all of them, so it cannot be the default.
 - Kinds are only what the data can tell apart. "Townsfolk and others" stays one kind, because some of them are mobs.
+- The word beside a succor or port mark takes no mouse; only its letter does. The word covered NPC pins on Linux, where the font is wider.
 - A banker or parcel vendor is a mob row: change its mark, never add a second. It stays while the list is filtered.
 - `shared/parcelVendors.ts` holds names and zones only, never positions from another author's map. The wiki class "Parcels Merchant"
   joins by itself.
@@ -172,6 +173,8 @@ The file format, what the game's map window does, how to add a kind of mark and 
 - The extent comes from `overlayExtent`, never `data.bounds`. A map with one flat axis must still fit.
 - Keep the zone name the overlay asked for, not the one in the answer: main folds names, and a difference blanks the map for good.
 - A refresh looks at every map file: a folder's time does not change when a file is overwritten.
+- A name drawn to the left of its mark puts the mark 2 px left of its spot: `right: w - px` counts the window, and the parent sits inside a
+  1 px border. Small, left.
 
 ## Voidlings
 

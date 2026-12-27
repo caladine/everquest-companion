@@ -6,7 +6,7 @@ wish list that already exists. Status: **DONE — shipped on this branch** (impl
 addenda are marked inline; see §0.3, §2.1, §5).
 
 Grounded in a read-only sweep of the real log on this machine
-(`…\EverQuest Legends\Logs\eqlog_Drywrought_oggok.txt`, 134,695 lines, 2026-08-15) and the
+(`…\EverQuest Legends\Logs\eqlog_<Name>_<server>.txt`, 134,695 lines, 2026-08-15) and the
 current source. Directed by the fork user (kaltinril); the ask, near-verbatim: *when finding the
 best gear for me I need a progression tree — Crushbone for the first N levels, Mistmoore,
 Splitpaw… based on the 3 classes someone wants and the target (dps, tank, healer) — and when to
@@ -221,7 +221,7 @@ working is in `skillModWorth.ts` and docs/community/agent/MEASURED.md.
   "score includes Offense +5% as an estimate (skill mods are assumed until tested in game)". The
   owned bars price the same mods, so a worn mod item is measured the way a candidate is. The Gear
   tab's BEST and EFF DMG columns still read stats only.
-- **Test plan, to replace the guess with a measurement.** (1) Malkil's ATK check: the inventory
+- **Test plan, to replace the guess with a measurement.** (1) the second player's ATK check: the inventory
   window's ATK with Pawbusting Gloves on, then off, then a +10 STR item in their place; the
   difference says what 5% Offense buys in displayed ATK against a known stat. (2) Combat-log A/B:
   `/say modtest on`, fight a fixed mob type for a set number of swings with the gloves on, `/say

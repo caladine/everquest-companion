@@ -3,7 +3,7 @@
 The owner, on a table of rules in the Pets tab: "These feel like developer messages that no one cares about", and "shrink or remove it
 if it's 'Dev' info". The other tabs were scanned for the same and fixed ("sure unless we intentionally added it via a directive from me").
 The evidence that left the screen is in the header of `src/shared/spellUpgrade.ts` (what "measured", "reported" and "inferred" mean),
-[MEASURED.md](../agent/MEASURED.md), "Malkil's pets" (off-hand swings), and [tradeskills.md](../agent/areas/tradeskills.md) ("Nothing guessed").
+[MEASURED.md](../agent/MEASURED.md), "the second player's pets" (off-hand swings), and [tradeskills.md](../agent/areas/tradeskills.md) ("Nothing guessed").
 
 ## Kept on purpose
 

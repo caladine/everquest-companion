@@ -72,6 +72,8 @@ screen's empty text. The player's reports and the owner's words are in
 - A window's own connection tries 5 times and then waits for the status words to change. The count is cleared by the
   client's `ready`, never by a connection merely handed over.
 - The second opinion runs under its own deadline, 5 s longer than the engine's own connection timeout. Every other request keeps 15 s.
+- Open (read in the code, not seen): a connection whose hello is never answered stays `connecting`. No loss is reported; requests end on
+  their own 15 s limit.
 
 ## Reading again by itself
 
@@ -86,6 +88,7 @@ screen's empty text. The player's reports and the owner's words are in
 - A refused health check does not end an engine the app's own connection heard within 20 s
   (`supervisorHealth.ts forgiven`): a starved engine answers the app's own in milliseconds but a new one only just inside the
   5 s limit (MEASURED.md, "The engine against a large log"). Before that rule it was ended four times in ten minutes.
+- Raising `ENGINE_HEALTH_TIMEOUT_MS` (5 s) to 20 s was refused: health checks that overlap took up to 18.1 s, so the margin is thin.
 
 ## Finding the log
 

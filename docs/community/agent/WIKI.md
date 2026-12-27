@@ -103,7 +103,7 @@ repository, in an address or in an app people download. Constants: `src/shared/w
 
 - **Every wiki text we read is cached** (owner). A scraper writes what it fetched under `scripts/sources/cache/<kind>/` and re-derives from it. A
   parser fix is a re-parse of the cache, never a hand edit of a data file.
-- **1 request per second, with a User-Agent naming the fork.** No retries on permanent errors; 50 pages a request where the API allows it.
+- **1 request per second, with a User-Agent naming the fork.** Posing as Chrome was refused: it hides the bot from the site's admins, and the wiki asks bots to say who they are. No retries on permanent errors; 50 pages a request where the API allows it.
   The app's read clients share one 1000 ms turn and one quiet period after 429, `maxlag` or `ratelimited` (`src/main/wikiClient.ts`).
 - The Project 1999 wiki is not asked: it answers 403.
 - **Development, testing and validation send zero requests** (owner). A `--dry-run` that reads the wiki counts as a request. Real runs are the

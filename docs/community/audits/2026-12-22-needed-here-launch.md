@@ -32,7 +32,7 @@ the card shown and ready) and the memory at settled. Release builds (`perfTour.m
 with the main clone's `engined.exe` copied in, when no engine input changed).
 
 - Install: a scratch folder with copies of the owner's client files (`spells_us.txt`,
-  `spells_us_str.txt`, `dbstr_us.txt`, `eqstr_us.txt`, `Resources/Collection*.txt`, the Drywrought
+  `spells_us_str.txt`, `dbstr_us.txt`, `eqstr_us.txt`, `Resources/Collection*.txt`, the owner's
   `/outputfile` dumps including Achievements, both `LO*.ini`), no `maps/`.
 - Log: a copy of a 68.5 MB log as the live log, no archive (a fresh install has none). The copy is replaced every launch.
 - Fresh profile: card on is `{"schemaVersion":15}` (the store a fresh install writes: the default

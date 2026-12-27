@@ -59,6 +59,7 @@ Asks and rulings: [owned-items.md](../../requirements/owned-items.md).
 - The Exports button's warning dot has an off switch per character. Nothing turns it back on by itself.
 - Grab from bank counts nothing itself. The log prints a withdrawal only for the Tradeskill Depot, so bank and hoard rows are
   ticked by hand.
+- The parser counts `Hoard N` rows as held, but `storagesCovered` has no entry for the Dragon's Hoard, so it cannot say an export covered it.
 
 ## Trades
 

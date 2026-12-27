@@ -180,7 +180,7 @@ The screen:
 - **Casts must still count**: the game prints no line when the loadout is swapped, so a class's own spells are the only
   witness between two `/who` rows. Dropping all casts was measured and refused.
 - Baseline: casts within 5 minutes of a `/who` row agree with it 98.4 to 99% of the time; of the casts still counted, 29 of 4,179
-  (owner) and 8 of 1,943 (Malkil) disagree. More means a change let bad evidence in. All variants are in the requirements file.
+  (owner) and 8 of 1,943 (a second player) disagree. More means a change let bad evidence in. All variants are in the requirements file.
 - To measure: run `parity <file> --part combo` over the archives and the live log joined (MEASURED.md, "Analysis methods"), and
   count stretches.
 - The group's classes come from the player's own `/who` (`roster_who.rs`). A row never adds anybody to the group.
@@ -254,3 +254,5 @@ The screen:
   wrong answer lasts the whole session.
 - Loadout class pins are per character. The group (`eq.spells.party`) is one per machine, by
   decision.
+- Open, not traced: each `useLoadoutClasses` reads the picked classes once, when it mounts, so `SpellSetOverlayPublisher` may not see a pick
+  made in the tab.

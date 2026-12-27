@@ -262,6 +262,8 @@ A player sells what the app does not ask for, so a count that is too low costs t
   A pure kill can therefore take 15 s to tick; a looted corpse ticks at once.
 - Shared data that loads late is a store read with `useSyncExternalStore`. A module cache copied into a component's state
   left the overlay on "Loading your quests" for minutes.
+- Open: a plan graph of several quests is about a third taller than its busiest column needs, because siblings fan out. A pass that pulled
+  it together broke the bubble rules and was taken out again.
 
 ## The Quests overlay
 
