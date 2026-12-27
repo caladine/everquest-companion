@@ -14,7 +14,7 @@
 //      catches a re-log whose earlier line is gone from the record. With no ding yet there is nothing
 //      against it, and a reincarnation made a minute ago must show.
 //
-// WHERE A CLIMB ENDS: the first ding at the level cap OF THAT DING'S DAY after it (50, then 55 from
+// WHERE A CLIMB ENDS (`levelClimb.ts`): the first ding at the level cap OF THAT DING'S DAY after it (50, then 55 from
 // Rulers of Kunark, 2026-12-08 14:00 UTC: `statCaps.levelCapOn`). The ding's own time, not
 // today's, so a climb finished at 50 in November stays finished after the cap moves (Kunark plan
 // item 6). Not a rising run: a loadout swap can drop the level mid-climb (the owner's first climb
@@ -26,8 +26,9 @@
 
 import type { AASpendEvent, LevelEvent } from './types'
 import type { ProgressionSnap } from './progressionTypes'
+import { capDing, climbDings } from './levelClimb'
 import { levelCapOn } from './planner/statCaps'
-import { rangeStats, wallMs } from './progressionStats'
+import { rangeStats, wallMs, type RangeStats } from './progressionStats'
 import { TAIL_MS } from './timeslice'
 
 /** Lines this close together are one event: the game stamps them in one second, which a line can straddle. */
@@ -131,20 +132,23 @@ function capAt(ts: number): number {
   return levelCapOn(ts)
 }
 
-/** The dings after `ts` and before `until`, cut at the first one at its day's cap, which they include. */
-function climbDings(levels: readonly LevelEvent[], ts: number, until: number): LevelEvent[] {
-  const out: LevelEvent[] = []
-  for (const d of levels) {
-    if (d.ts <= ts || d.ts >= until) continue
-    out.push(d)
-    if (d.level >= capAt(d.ts)) break
-  }
-  return out
-}
-
 function statusOf(reached: LevelEvent | null, until: number): ClimbStatus {
   if (reached) return 'reached'
   return until === Infinity ? 'climbing' : 'unfinished'
+}
+
+/**
+ * Can `stats`, read over a climb from `ts`, not answer for all of it? Shared with the XP overlay's `Run`.
+ *
+ * The uncapped ding column is the check that this snapshot holds the same stretch of log: a
+ * segment that merged into `leveling` and not into `progression` is missing its dings here. Only
+ * dings up to the snapshot's own clock count: the two modules update separately, and a ding one
+ * has heard before the other is a moment's lag, not missing history.
+ */
+export function climbPartial(stats: RangeStats, o: { snap: ProgressionSnap; ts: number; dings: readonly LevelEvent[] }): boolean {
+  const held = stats.levelUps.filter((d) => d.ts > o.ts).length
+  const due = o.dings.filter((d) => d.ts <= o.snap.lastTs).length
+  return stats.clipped || held < due
 }
 
 /** The play inside the climb, or `partial` when the snapshot cannot answer for all of it. */
@@ -155,19 +159,13 @@ function playOf(o: { snap: ProgressionSnap; ts: number; end: number; dings: read
   const { snap, ts, end, dings } = o
   if (snap.lastTs < ts) return { play: null, partial: true }
   const stats = rangeStats({ snap, range: { t0: ts, t1: end + TAIL_MS } })
-  // The uncapped ding column is the check that this snapshot holds the same stretch of log: a
-  // segment that merged into `leveling` and not into `progression` is missing its dings here. Only
-  // dings up to the snapshot's own clock count: the two modules update separately, and a ding one
-  // has heard before the other is a moment's lag, not missing history.
-  const held = stats.levelUps.filter((d) => d.ts > ts).length
-  const due = dings.filter((d) => d.ts <= snap.lastTs).length
-  if (stats.clipped || held < due) return { play: null, partial: true }
+  if (climbPartial(stats, { snap, ts, dings })) return { play: null, partial: true }
   return { play: { activeMs: stats.activeMs, elapsedMs: wallMs(stats), kills: stats.kills }, partial: false }
 }
 
 function toClimb(g: Group, dings: readonly LevelEvent[], until: number, snap: ProgressionSnap): ReincarnationClimb {
   const last = dings[dings.length - 1] ?? null
-  const reached = last && last.level >= capAt(last.ts) ? last : null
+  const reached = capDing(dings)
   const status = statusOf(reached, until)
   const target = capAt(reached ? reached.ts : until === Infinity ? Math.max(g.ts, snap.lastTs) : until)
   const classes = g.lines.filter((l) => l.kind === 'Class')

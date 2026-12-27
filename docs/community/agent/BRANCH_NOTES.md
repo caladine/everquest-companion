@@ -2119,6 +2119,22 @@ Traps
   - Dropped ones join `left` with `reason` and empty `beatenBy`; `RejectRow` prints the reason.
   - The existing 3-minute `DEFAULT_MIN_BUFF_MS` in `loadoutCandidates` still applies to every side.
   - Damage shields (15 min at 50) leave Buffs; ruled 2026-12-01, Combat's last role (above).
+- Your own picks in a suggested set (fork #57, 2026-12-27, branch `issue-57-spells`; `shared/spellSetOverrides.ts`):
+  - A pick is laid over the finished set in `suggestSpellSet`; the solvers never see it. No picks = the
+    set field for field. Do not feed picks to a solver: the rest of the set would move under the player.
+  - One input: `SuggestQuery.overrides`, filled only in `useSpellSetSuggestInputs`, so the pane, Fill and
+    the overlay read the same picks. Best in slot's buffs column does not read them.
+  - Stored as per-character marks `kind>out>in`, lowercase (`eq.spells.setPicks.byCharacter`). `>`, not
+    `:`, because spell names hold colons.
+  - A pick that cannot stand stays stored and comes back in `ignored` with its reason; never delete it.
+  - TRAP: `spell-suggest-swap` is the save diff's testid; the picks' are `spell-suggest-pick*`.
+- What to do about a suggested set (fork #57, `shared/spellSetAdvice.ts`): the gain ranking is the
+  Upgrades tab's (`tierValue`, `tierGainWords`), read at the SET's level so a figure equals its gem
+  row's; the Upgrades tab reads at the level a spell is gained, so the two can differ. A buff or debuff
+  reads its biggest weighted point stat at 3% a rank; a stat of weight 0 (a slow's disease counters)
+  never counts. Never name a rank to stop at: none is measured.
+- `knownSpells` takes the exported spellbook (`book`) as evidence, so "not seen" marks and Best in
+  slot's buffs column follow it.
 
 ## Spell AC lines in the game window's numbers (2026-12-14, branch `gear-facts-1215`; requirements/spell-upgrades.md)
 
@@ -4819,6 +4835,9 @@ Laws
   128 pages changed, lost 0, step ids gone 0; review `status` and `redecide` unchanged. Spot-check of 15: 14 right,
   1 a nearby ground spawn's tip on the NPC's step (Solusek's Flower). Known misses: a follow-on whose "he" is someone
   else with no name to tell (Inert Potion's "before he spawned").
+  Since 2026-12-27 a name in quotes that the line gives a linked NPC (`"Veltar" ([[an iksar slave]])`, or the other way
+  round) means that NPC all along the line, when a step has it: the jailed Veltar's placeholder stood on the step for the
+  Veltar in the Dreadlands. `tests/questSpawnNotesPack.test.mts`.
 - A gate whose line names no faction is named on the FINAL details, after any override and the kill hits
   (`questGateFaction.ts`, `withNamedGates` in questPack.ts), each rule only when it gives ONE faction:
   a. the page: a named gate elsewhere on it (a step's or a quest-wide one) or a requirement sentence that
@@ -6396,6 +6415,28 @@ Branch `xp-instance-1215`. What the log shows, counted: MEASURED.md "Instance li
   tell them apart. A removal from inside comes BEFORE the LOADING, so the usual case is right.
 - Tests: `tests/instanceSlice.test.mts`, `crawl_kills_tests.rs`, `fold/tests/instance_lines.rs`
   (raw line shapes through the real parser), e2e `xp-overlay.e2e.mts stepInstance`.
+
+## XP overlay Run filter (rookie6256, fork issue #58; requirements/xp-overlay.md) — built, seen in e2e only
+
+- Slice id `run`, overlay-only like `instance` (`availableSlices(.., { run: true })`, a stored pick never degraded).
+- ONE reader of which run: `features/leveling/guide/useGuideRun.ts`, called by the Guide (`useGuideJourney`) and by
+  `overlay/xpRun.tsx`, each with its own window's modules. Never a second definition of a run. The hand starts reach
+  the overlay through `useGuidePrefs` (localStorage and its `storage` event).
+- WHERE A DETECTED RUN STARTS (owner, 2026-12-27): at its reincarnation, level 1, by `runReincarnation`
+  (`shared/guideJourney.ts`) over the panel's own `reincarnations`; else at the first recorded ding. Its three class
+  lines name the run, so it is keyed on the trio from level 1 (the pair's key still finds a hand start). It is refused
+  when a stretch that began after it names another class, or the dings after it do not strictly rise.
+  TRAP: class detection cuts at the first DING after a reincarnation, so until then the open stretch is the OLD
+  loadout; that stretch is no evidence against the reincarnation. LIMIT: reincarnate, then swap back to an old loadout
+  before any ding, and the new run shows until class detection opens a new stretch.
+- ONE rule for its end: `shared/levelClimb.ts` (first ding at the cap of that ding's day), shared with
+  `reincarnationClimbs.ts`, as is `climbPartial` (which stretch gets "partial" and no time).
+- `combo` and `leveling` are read only while `Run` is picked. `combo` moves with every class cast, so `useXpRun` hands on
+  the same `RunRead` until its start, dings or cap change; without that each cast re-runs `rangeStats` over the run.
+- What a trim costs: the engine's 20,000-row cap is on the progression's loot STAMPS (`lootTs`), not on the `loot`
+  ledger, which is append-only. So a trimmed run loses its active time and every rate, not its mote counts.
+- TRAP: a log line carries whole seconds, a Start run press milliseconds: a ding in the press's own second is before it.
+- Tests: `tests/runSlice.test.mts`, e2e `xp-overlay.e2e.mts stepRun`.
 
 ## Stat line overlay (owner, 2026-11-27; plans/2026-11-27-overview-widgets.md)
 
@@ -10240,7 +10281,7 @@ test that failed before the fix.
   "Dev 2's Route" from it was generated, 83,490 bytes, and dropped). The button stays "Developer's route".
 
 - **CURRENT TRIO & JOURNEY (fork PR #25, alathon, adopted 2026-12-06).** One checkbox, one Start run, groups of 10.
-  `shared/guideJourney.ts` finds the run (the current trio's latest unbroken use, from its first recorded ding;
+  `shared/guideJourney.ts` finds the run (from its reincarnation, see "XP overlay Run filter"; else the current trio's latest unbroken use, from its first recorded ding;
   `currentTrioKey` is the cheap key, `journeyKey` the per character/server/trio key of a hand start).
   `shared/guideJourneyTime.ts` walks the run's rows ONCE (`journeyBands`, solo and group apart); the cell times,
   the heads' totals and the range table all read that map. `guideJourneyElapsed.ts` is Real time (zone presence

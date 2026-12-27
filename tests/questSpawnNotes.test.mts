@@ -85,3 +85,18 @@ test('the note stays within NOTE_MAX: a long fact is cut at a clause end that ke
   const full = step('t', { kind: 'travel', npc: 'Lord Grimrot', text: 'Find Lord Grimrot', note: 'x'.repeat(NOTE_MAX - 5) })
   assert.equal(withSpawnNotes([full], spawnLines(long, isNpc))[0], full, 'no room: left out')
 })
+
+test('a name the line gives another step\'s NPC is that NPC there, though a step has an NPC of the very name', () => {
+  // Monk Shackle Quests: "an iksar slave" named Veltar in the jail of Droga, and Veltar in the Dreadlands
+  const known = (n: string): boolean => ['Veltar', 'an iksar slave'].includes(n)
+  const fact = "Veltar's placeholder is a KOS crazed iksar slave."
+  const ways = [`"Veltar" ([[an iksar slave]]) can be found in the Jail area. ${fact}`, `'''[[an iksar slave]] "Veltar"''' can be found in the Jail area. ${fact}`]
+  for (const line of ways) {
+    const lines = spawnLines(line, known)
+    const both = ['an iksar slave', 'Veltar']
+    assert.deepEqual(spawnFactsOf('an iksar slave', lines, both), [fact], line)
+    assert.deepEqual(spawnFactsOf('Veltar', lines, both), [], line)
+    assert.deepEqual(spawnFactsOf('Veltar', lines, ['Veltar']), [fact], 'no step for the slave: the name stands')
+  }
+  assert.deepEqual(spawnFactsOf('Veltar', spawnLines(`[[Veltar]] is on the roof. ${fact}`, known), ['an iksar slave', 'Veltar']), [fact], 'a line that says no such thing')
+})

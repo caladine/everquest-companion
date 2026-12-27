@@ -12,6 +12,8 @@
  *      (Gamma Heals against the Heals list: what would go, come in, or be upgraded);
  *      what the Loadout tab had (folded in 2026-11-30): the totals panel and stacking line beside
  *      Buffs, the group strip, Simulate upgrade, a Combat gem's figures.
+ *      Your own spell in a gem (fork #57): Swap, the pick kept and shared with the palette, Undo; the
+ *      "To do" line, its next-motes table and its link to Upgrades.
  *   3. Saved Set Workbench: the file's sets listed, the first set's gems with names, the bar, the
  *      palette; a palette spell (usable and greyed) opens the spell card, no native title; a click on
  *      a filled gem's name picks the gem; the Save Set line; Copies: Back up sets lists a copy.
@@ -38,6 +40,7 @@ import { mainWindow } from './appWindow.mjs'
 import { launchOnFixture, stageFixture } from './logFixture.mjs'
 import { writeCharacterFile, writeSpellTable } from './spellSetsFixture.mjs'
 import { shots, stepBuffsPointer, stepLinesTab, stepSavedSets, stepSuggested } from './spellSetsSteps.mjs'
+import { stepPicksAndAdvice } from './spellSetsPickSteps.mjs'
 import { guardFolder, stepEditAndSend, stepOverlay, stepRestore } from './spellSetsWriteSteps.mjs'
 
 /** The Loadout pin the Spell sets tab reads (LoadoutClasses.tsx, the single pin it falls back to). */
@@ -66,6 +69,7 @@ async function main(): Promise<void> {
 
     if (await stepLinesTab(app, page)) {
       const heals = await stepSuggested(app, page)
+      await stepPicksAndAdvice(app, page)
       // The Heals names into the spell table, so Fill can turn them into ids.
       writeSpellTable(staged.installDir, heals)
       const listed = await stepSavedSets(app, page)

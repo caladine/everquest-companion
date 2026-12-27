@@ -500,6 +500,16 @@ function conflicts(a: LoadoutCandidate, b: LoadoutCandidate, levels: LoadoutRule
   return grantsShareASlot(a.grants, b.grants).some((key) => key !== 'MELEE_PROC')
 }
 
+/**
+ * Do two buffs contest, asked of one pair outside a solve (a buff the player picked, `spellSetOverrides.ts`)? The
+ * solve's own rules, the weapon-proc one included: how the verdict was reached, or null when they stand together.
+ */
+export function buffContest(a: LoadoutCandidate, b: LoadoutCandidate, rules: LoadoutRules): 'exact' | 'flagged' | null {
+  if (grantsProc(a) && grantsProc(b) && (a.line ?? a.name) === (b.line ?? b.name)) return 'exact'
+  if (!conflicts(withoutProc(a), withoutProc(b), rules)) return null
+  return seenBlocks(a, b, rules) || (a.view !== undefined && b.view !== undefined) ? 'exact' : 'flagged'
+}
+
 /** The best subset of one component, by exhaustive search. Exact, and only for a small one. */
 function bestSubset(
   members: readonly LoadoutCandidate[],
@@ -624,6 +634,10 @@ const PROC_EFFECT = 85
 
 const grantsProc = (c: LoadoutCandidate): boolean => c.grants.some((g) => g.key === 'MELEE_PROC')
 
+/** The candidate as the stacking search reads it: a proc buff without its proc effect (`procLadder`). */
+const withoutProc = (c: LoadoutCandidate): LoadoutCandidate =>
+  c.view === undefined || !grantsProc(c) ? c : { ...c, view: withoutEffect(c.view, PROC_EFFECT) }
+
 /**
  * WEAPON-PROC BUFFS CONTEST BY SPELL LINE, NOT BY EFFECT. The game's patch notes of 2026-06-09 and
  * 2026-06-11: the Paladin, Shadow Knight and Ranger combat innates all stack with each other, with
@@ -646,7 +660,7 @@ function procLadder(candidates: readonly LoadoutCandidate[]): {
     const winner = top.get(c.line ?? c.name)
     if (winner === undefined) {
       top.set(c.line ?? c.name, c)
-      solve.push(c.view === undefined ? c : { ...c, view: withoutEffect(c.view, PROC_EFFECT) })
+      solve.push(withoutProc(c))
     } else {
       outranked.push({ name: c.name, score: c.score, beatenBy: winner.name, loses: [], certainty: 'exact' })
     }

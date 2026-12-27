@@ -18,6 +18,7 @@ import { PetsLinkProvider } from './petsLink'
 import { PrefsLinkContext, type OpenPrefsSection } from './prefsLink'
 import { QuestPageLinkProvider } from './questPageLink'
 import { SpellLinkProvider } from './spellLink'
+import { SpellUpgradesLinkContext } from './spellUpgradesLink'
 import { TradeskillLinkProvider } from './tradeskillLink'
 
 /** Every spell name, tradeskill link and faction link below this is live. The values are the router's memoized openers. */
@@ -28,6 +29,7 @@ export function AppLinkProvider({ routing, openPrefs, children }: { routing: App
     askMotesSection()
     openViewBack('loot')
   }, [openViewBack])
+  const openUpgrades = useCallback(() => openViewBack('spellUpgrades'), [openViewBack])
   const openCurrencies = useCallback(() => {
     pressCurrenciesPlace()
     openViewBack('inventory')
@@ -45,7 +47,10 @@ export function AppLinkProvider({ routing, openPrefs, children }: { routing: App
                   {/* The mote calculator (an item page's "Mote cost"). */}
                   <MotesLinkContext.Provider value={openMotes}>
                     {/* The Inventory tab's Currencies (an item page's "How many you have" for a currency). */}
-                    <CurrenciesLinkContext.Provider value={openCurrencies}>{children}</CurrenciesLinkContext.Provider>
+                    <CurrenciesLinkContext.Provider value={openCurrencies}>
+                      {/* Spells > Upgrades (the Suggested set's mote advice). */}
+                      <SpellUpgradesLinkContext.Provider value={openUpgrades}>{children}</SpellUpgradesLinkContext.Provider>
+                    </CurrenciesLinkContext.Provider>
                   </MotesLinkContext.Provider>
                 </PrefsLinkContext.Provider>
               </MapZoneContext.Provider>

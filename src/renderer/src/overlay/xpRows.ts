@@ -60,8 +60,11 @@
 
 import type { LootEvent, ProgressionSnap } from '@shared/types'
 import type { RangeStats } from '@shared/progressionStats'
+import type { RunRead } from '@shared/runSlice'
 import type { Timeslice } from '@shared/timeslice'
 import { rangeStats } from '../../../shared/progressionStats'
+import { climbPartial } from '../../../shared/reincarnationClimbs'
+import { runFinished, runLevels } from '../../../shared/runSlice'
 import { ETA_ABSURD_MS, atCap, levelEta } from '../../../shared/levelEta'
 // The header's level is the STATED fact now (JOS-192) — the later of your last ding and your own
 // `/who` row — because the ding series says nothing across a loadout swap, which is the one moment
@@ -75,6 +78,7 @@ import { moteItemPoints, type MoteTable } from '../../../shared/moteCalc'
 // lives there too is no longer read here — it was a row hover, and JOS-358 took those.
 import {
   RATE_BASIS_DEFAULT,
+  basisMs,
   basisRead,
   pickRate,
   type BasisRead,
@@ -151,6 +155,8 @@ export interface XpOverlayView {
   levelTitle: string
   /** The slice gained experience the log stated no percentage for — this window speaks AA. */
   atCap: boolean
+  /** The Run filter only: older history was trimmed inside the run, so its time and rates are not stated. */
+  partial: boolean
 }
 
 /** '1.42 lvl/hr' → `{ value: '1.42', unit: 'lvl/hr' }`; '—' → `{ value: '—', unit: '' }`. The
@@ -228,6 +234,52 @@ function paceRows(stats: RangeStats, capped: boolean, read: BasisRead): XpOverla
   // does either: the row is always DRAWN, and what changes is whether it has earned a number.
   rows.push(aaRow(stats, read))
   return rows
+}
+
+/** `partial`, the Reincarnations panel's word for a stretch whose older history was trimmed. */
+const PARTIAL = 'partial'
+
+/**
+ * THE RUN'S OWN TIME (rookie6256, fork issue #58: "the time it takes you to hit 55"): the hour in force
+ * as the number, the other one beside it. `To 55` once the cap is reached; `Time` while it climbs.
+ */
+function runTimeRow(run: RunRead, stats: RangeStats, o: { read: BasisRead; partial: boolean }): XpOverlayRow {
+  const { read, partial } = o
+  const other: RateBasis = read.basis === 'active' ? 'elapsed' : 'active'
+  return {
+    id: 'run-time',
+    row: 'xp',
+    label: run.reachedTs === null ? 'Time' : `To ${String(run.target)}`,
+    value: partial ? PARTIAL : fmtDuration(read.ms),
+    unit: partial ? '' : read.word,
+    detail: partial ? '' : `${fmtDuration(basisMs(other, stats))} ${other}`,
+    inferred: false
+  }
+}
+
+/**
+ * The pace rows on the Run filter: the same rates, with the run's totals as their details (the levels it
+ * covers, the ability points it gained), and the run's time above them. The level and AA columns are
+ * never trimmed, so those totals stand even when the time is partial. Any other slice: the pace rows alone.
+ */
+function runPaceRows(run: RunRead | null | undefined, stats: RangeStats, o: { read: BasisRead; partial: boolean }): XpOverlayRow[] {
+  if (!run) return paceRows(stats, atCap(stats), o.read)
+  const total: Record<string, string> = { xp: runLevels(run), aa: `${stats.aaGained.toLocaleString()} pts` }
+  const paces = paceRows(stats, atCap(stats), o.read).map((r) => ({ ...r, detail: total[r.id] ?? r.detail }))
+  return [runTimeRow(run, stats, o), ...paces]
+}
+
+/**
+ * The hour in force, and what a run is missing of its record. A run cut short states no time and no
+ * rate (the Reincarnations panel's rule): `measurable` false is what every rate already refuses on.
+ * The coin column has its own floor, so its total can be short alone. Both false on any other slice.
+ */
+function basisOf(args: XpRowsArgs, stats: RangeStats): { read: BasisRead; partial: boolean; coinPartial: boolean } {
+  const { run, snap } = args
+  const read = basisRead(args.basis ?? RATE_BASIS_DEFAULT, stats)
+  if (!run) return { read, partial: false, coinPartial: false }
+  const partial = climbPartial(stats, { snap, ts: run.startTs, dings: run.dings })
+  return { read: partial ? { ...read, measurable: false } : read, partial, coinPartial: partial || stats.coinClipped }
 }
 
 /** The AA half of the projection row — inferred, and labelled so (see the header). */
@@ -403,9 +455,10 @@ function potencyRow(rows: readonly MoteRateRow[], table: MoteTable, read: BasisR
   }
 }
 
-/** Platinum per hour received in the slice, with the total; a measured zero when none came in. */
-function coinRow(stats: RangeStats, read: BasisRead): XpOverlayRow {
-  const perHour = pickRate(read, stats.coinPerHourActive, stats.coinPerHourWall)
+/** Platinum per hour received in the slice, with the total; a measured zero when none came in.
+ *  `partial`: coin lines inside the slice were trimmed, so the total is short and has no rate. */
+function coinRow(stats: RangeStats, read: BasisRead, partial: boolean): XpOverlayRow {
+  const perHour = partial ? null : pickRate(read, stats.coinPerHourActive, stats.coinPerHourWall)
   const r = split(rate(perHour == null ? null : perHour / 1000, formatPlatRate))
   return {
     id: 'coin',
@@ -413,7 +466,7 @@ function coinRow(stats: RangeStats, read: BasisRead): XpOverlayRow {
     label: 'Coin',
     value: r.value,
     unit: r.unit || 'pp/hr',
-    detail: coinText(stats.coinCopper),
+    detail: partial ? PARTIAL : coinText(stats.coinCopper),
     inferred: false
   }
 }
@@ -433,6 +486,8 @@ export interface XpRowsArgs {
   /** Each mote grade's item upgrade points (shared/moteCalc.ts `moteTable`, off the item windows); absent or null ⇒
    *  no Potency row, never a guessed one. */
   moteTable?: MoteTable | null
+  /** The run the `run` slice measures (shared/runSlice.ts); absent or null on every other slice. */
+  run?: RunRead | null
 }
 
 /**
@@ -441,7 +496,7 @@ export interface XpRowsArgs {
  * measured over a different stretch than the caption claims.
  */
 export function xpOverlayView(args: XpRowsArgs): XpOverlayView {
-  const { snap, loot, slice, visible, level } = args
+  const { snap, loot, slice, visible, level, run } = args
   // BOTH halves of the zone membership travel (JOS-130 / JOS-291) — the tier key is null unless
   // the window is on `this tier`, so the default is the read this window has always given.
   const stats = rangeStats({
@@ -454,21 +509,23 @@ export function xpOverlayView(args: XpRowsArgs): XpOverlayView {
   // ONE BASIS READ FOR THE WHOLE WINDOW, resolved beside the one `rangeStats` call and handed to
   // every row: the span line under the rows states the denominator, and a row measured over a
   // different one than the caption claims is the exact drift that line exists to prevent.
-  const basis = basisRead(args.basis ?? RATE_BASIS_DEFAULT, stats)
+  const { read: basis, partial, coinPartial } = basisOf(args, stats)
   const rows: XpOverlayRow[] = []
-  if (xpRowVisible('xp', visible)) rows.push(...paceRows(stats, capped, basis))
-  if (xpRowVisible('eta', visible)) rows.push(etaRow(snap, stats, level, basis))
+  if (xpRowVisible('xp', visible)) rows.push(...runPaceRows(run, stats, { read: basis, partial }))
+  // A finished run has nothing next: its time is the answer.
+  if (xpRowVisible('eta', visible) && !runFinished(run)) rows.push(etaRow(snap, stats, level, basis))
   if (xpRowVisible('motes', visible)) rows.push(...moteRows(loot, slice, { stats, read: basis, table: args.moteTable }))
-  if (xpRowVisible('coin', visible)) rows.push(coinRow(stats, basis))
+  if (xpRowVisible('coin', visible)) rows.push(coinRow(stats, basis, coinPartial))
   const read = currentLevelRead(level, snap)
   return {
     rows,
-    span: basisSpanText(basis),
+    span: partial ? 'partial: older history was trimmed' : basisSpanText(basis),
     basis: basis.basis,
     measurable: basis.measurable,
     level: read?.level ?? null,
     levelCue: read?.cue ?? '',
     levelTitle: read?.title ?? '',
-    atCap: capped
+    atCap: capped,
+    partial
   }
 }

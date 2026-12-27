@@ -50,7 +50,7 @@
 // ============================================================================
 // The Loadout tab scores a BUFF through `planner/roleWeights.ts`, because what a stat is worth
 // depends on how you play. This tab is about the spells you CAST, and their value is the figure
-// they already state: a nuke's damage, a heal's healing. So `valueOf` below is deliberately narrow
+// they already state: a nuke's damage, a heal's healing. So `tierValue` below is deliberately narrow
 // and deliberately explicit - a percentage OF THE SPELL'S OWN BASE, not a cross-spell comparison.
 //
 // THAT MATTERS, AND IT IS THE ONE SUBTLETY IN THE FILE. Ranking on raw gained damage would put
@@ -129,7 +129,7 @@ export interface UpgradePlan {
  * one a player is spending motes for. Null where neither is stated, which sends the row to
  * `unrankedCount` rather than to a made-up zero.
  */
-function valueOf(reading: SpellTierReading): { value: number; measure: 'damage' | 'heal' } | null {
+export function tierValue(reading: SpellTierReading): { value: number; measure: 'damage' | 'heal' } | null {
   if (reading.damage !== undefined && reading.damage > 0) {
     return { value: reading.damage, measure: 'damage' }
   }
@@ -218,8 +218,8 @@ function candidateFor(
   const nextTier = rank + 1
   if (nextTier > spellMaxRankNow()) return null
   const ladder = spellbookLadder(spell)
-  const here = valueOf(ladder[rank])
-  const there = valueOf(ladder[nextTier])
+  const here = tierValue(ladder[rank])
+  const there = tierValue(ladder[nextTier])
   if (here === null || there === null || here.value <= 0) return null
   const gainFraction = (there.value - here.value) / here.value
   if (!(gainFraction > 0)) return null
@@ -240,6 +240,16 @@ function candidateFor(
   }
 }
 
+/** What a tier buys beside its numbers: "costs less mana and casts faster"; '' for nothing. */
+export function tierGainWords(p: SpellbookRow['payoff']): string {
+  const gains: string[] = []
+  if (p.duration) gains.push('lasts longer')
+  if (p.mana) gains.push('costs less mana')
+  if (p.cast) gains.push('casts faster')
+  if (p.resist) gains.push('is harder to resist')
+  return gains.length < 2 ? gains.join('') : `${gains.slice(0, -1).join(', ')} and ${gains[gains.length - 1]}`
+}
+
 /**
  * What a dead end DOES buy, said plainly.
  *
@@ -247,15 +257,8 @@ function candidateFor(
  * and the sentence on the spell page cannot differ for one spell. NO EM DASHES - user-facing copy.
  */
 function deadEndSentence(row: SpellbookRow): string {
-  const p = row.payoff
-  const gains: string[] = []
-  if (p.duration) gains.push('lasts longer')
-  if (p.mana) gains.push('costs less mana')
-  if (p.cast) gains.push('casts faster')
-  if (p.resist) gains.push('is harder to resist')
-  if (gains.length === 0) return 'a tier changes nothing this app can measure'
-  const list =
-    gains.length === 1 ? gains[0] : `${gains.slice(0, -1).join(', ')} and ${gains[gains.length - 1]}`
+  const list = tierGainWords(row.payoff)
+  if (list === '') return 'a tier changes nothing this app can measure'
   // A buff's or debuff's stats do grow with rank (`upgradePayoffSentence` drops the claim for them too).
   if (row.category === 'buff' || row.category === 'debuff') return `it ${list}`
   return `it ${list} - the numbers it grants never change`
