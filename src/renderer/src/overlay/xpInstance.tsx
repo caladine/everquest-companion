@@ -9,6 +9,7 @@ import { type JSX, useMemo } from 'react'
 import type { OverlayConfig, ProgressionSnap } from '@shared/types'
 import { CRAWL_KILLS_MODULE, EMPTY_CRAWL_KILLS, asCrawlKillsSnap, type CrawlKillsSnap } from '@shared/crawlKills'
 import { instanceRead, instanceTitle, type InstanceRead } from '@shared/instanceSlice'
+import { runTitle, type RunRead } from '@shared/runSlice'
 import { sliceLabel, type SliceId } from '@shared/timeslice'
 import { useOverlayModule } from './useOverlayModule'
 
@@ -18,8 +19,6 @@ export function pickedXpSlice(config: OverlayConfig | null): SliceId {
 }
 
 export interface XpInstance {
-  /** The Instance filter is picked. */
-  on: boolean
   instance: InstanceRead | null
   /** Picked, and the log shows no instance. */
   none: boolean
@@ -30,11 +29,12 @@ export function useXpInstance(prog: ProgressionSnap, config: OverlayConfig | nul
   const on = pickedXpSlice(config) === 'instance'
   const raw = useOverlayModule<CrawlKillsSnap>(CRAWL_KILLS_MODULE, EMPTY_CRAWL_KILLS, on)
   const instance = useMemo(() => (on ? instanceRead(asCrawlKillsSnap(raw), prog) : null), [on, raw, prog])
-  return { on, instance, none: on && instance === null }
+  return { instance, none: on && instance === null }
 }
 
-/** The header title: the slice's label, or `Instance · paused` / `· ended` / `· none`. */
-export function xpTitle(id: SliceId, instance: InstanceRead | null): string {
+/** The header title: the slice's label, or `Instance · paused` / `· ended` / `· none`, or `Run · done`. */
+export function xpTitle(id: SliceId, instance: InstanceRead | null, run: RunRead | null): string {
+  if (id === 'run') return runTitle(run)
   return id === 'instance' ? instanceTitle(instance) : sliceLabel(id)
 }
 
