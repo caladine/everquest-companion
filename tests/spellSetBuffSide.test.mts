@@ -171,7 +171,10 @@ test("the player's conflict map reaches the buff side: a pair the logs show bloc
   const kept = s.gems.filter((g) => pair.has(g.name)).map((g) => g.name)
   assert.equal(kept.length, 1, 'one of the two keeps its gem')
   const loser = [...pair].find((n) => !kept.includes(n))
-  assert.ok(s.buffs?.left.some((r) => r.name === loser && r.beatenBy === kept[0]), `${String(loser)} is left out, beaten by ${kept[0]}`)
+  // Who it is said to lose to is the kept buff that shares the most with it (`closestWinner`): since run speed ranks low
+  // (owner, 2026-12-27) Bih`Li is the loser, and Pack Shrew's run speed then stands in its place.
+  const gems = new Set(s.gems.map((g) => g.name))
+  assert.ok(s.buffs?.left.some((r) => r.name === loser && gems.has(r.beatenBy)), `${String(loser)} is left out, beaten by a kept buff`)
 })
 
 // ---- THE BUFF SET IS WHAT YOU PUT UP AND KEEP (owner, 2026-12-01, the WAR/MNK/SHM set at 50: "these

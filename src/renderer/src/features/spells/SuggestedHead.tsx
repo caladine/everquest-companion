@@ -9,24 +9,24 @@
 import { type JSX, type ReactNode, useMemo, useState } from 'react'
 import { Button, Paper, Stack, Typography } from '@mui/material'
 import { adviseSet, nextMotesLabel, missingLabel } from '@shared/spellSetAdvice'
-import { excludedFor, lessExcluded, type SpellSetOverrides } from '@shared/spellSetOverrides'
+import { lessExcluded, type ExcludedTest } from '@shared/spellSetOverrides'
 import { suggestedSetText, type SuggestPaneKind, type SuggestedSet } from '@shared/spellSetSuggest'
 import type { SpellSetFile } from '@shared/spellSetsFile'
 import { copyLabel, copyText, type CopyResult } from '../../lib/clipboard'
 import { FoldToggle } from '../../lib/FoldToggle'
 import InfoTip from '../../lib/InfoTip'
 import { PetsLink } from '../../lib/petsLink'
-import { MotesPanel, MissingPanel, type AdviceAt } from './SuggestedAdvice'
+import { MotesPanel, MissingPanel, needMotes, type AdviceAt } from './SuggestedAdvice'
 import { ChangesPanel, SaveActions, SaveNotes, useChanges, useSuggestedSave } from './SuggestedSave'
 import { setSpellSetsView, useSpellSetsView } from './spellSetsViewPicks'
 import { useWorkbenchFile } from './useWorkbenchFile'
 
 const BLURB: Record<SuggestPaneKind, string> = {
-  buff: 'The best timed buffs that stack together. Lasting buffs are under Permanent, pet buffs under Pet. Newest spells only.',
-  permanent: 'Your buffs that last until you die or zone. They stack with the Buffs set; the totals are these alone. Newest spells only.',
+  buff: 'The best timed buffs that stack together. Lasting buffs are under Permanent, pet buffs under Pet. An older spell stays where it does more.',
+  permanent: 'Your buffs that last until you die or zone. They stack with the Buffs set; the totals are these alone. Older spells stay where better.',
   pet: 'Buffs for your pet, apart from yours and not in your totals. Newest spells only.',
   heal: 'The best direct heal and heal over time first, then the next best. Newest spells only.',
-  damage: 'All a fight needs: damage first, then slow, malo, cripple, dispel, cures, haste, regen, heal and pet. Newest spells only.'
+  damage: 'All a fight needs: damage first, then slow, malo, cripple, dispel, cures, haste, regen, heal and pet. An older debuff stays where it does more.'
 }
 
 export interface SuggestedHeadProps {
@@ -34,13 +34,13 @@ export interface SuggestedHeadProps {
   at: AdviceAt
   cap: number
   showRanks: boolean
-  /** the picks and exclusions the set was worked out with */
-  overrides?: SpellSetOverrides
+  /** the spells kept out of the set's solve: the player's exclusions, and the missing ones with "Hide missing" (`outOfSolve`) */
+  excluded?: ExcludedTest
 }
 
 function CopyAsText({ set, at, showRanks }: SuggestedHeadProps): JSX.Element {
   const [copied, setCopied] = useState<CopyResult | null>(null)
-  const text = suggestedSetText(set, at.classes, at.level, { showRanks, exported: at.exported })
+  const text = suggestedSetText(set, at.classes, at.level, { showRanks, exported: at.exported, motes: (need) => needMotes(at, need) })
   return (
     <Button size="small" data-testid="spell-suggest-copy" onClick={() => void copyText(text).then((ok) => setCopied({ text, ok }))}>
       {copyLabel(copied, text)}
@@ -69,6 +69,12 @@ function Folds({ folds }: { folds: readonly Fold[] }): JSX.Element {
         .map((f) => (
           <Paper key={f.id} variant="outlined" sx={{ p: 1.5, my: 1 }} data-testid={`spell-suggest-panel-${f.id}`}>
             {f.panel}
+            {/* A long panel scrolls its fold out of sight (owner, 2026-12-27: "it is not obvious how to minimize"), so it closes at its foot too. */}
+            <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 0.5 }}>
+              <Button size="small" onClick={() => setSpellSetsView({ [f.id]: false })} data-testid={`spell-suggest-close-${f.id}`}>
+                Close
+              </Button>
+            </Stack>
           </Paper>
         ))}
     </>
@@ -110,12 +116,12 @@ function Frame({ p, actions, notes, changes }: { p: SuggestedHeadProps; actions?
 }
 
 function HeadWithFile({ p, file, names }: { p: SuggestedHeadProps; file: SpellSetFile; names: Readonly<Record<string, string>> }): JSX.Element {
-  const { set, at, cap, overrides } = p
+  const { set, at, cap, excluded } = p
   // An excluded spell is no newer rung to change to, so the comparison reads the spells the set was picked from.
   const q = useMemo(() => {
-    const spells = [...lessExcluded(at.data.spells, excludedFor(overrides, set.kind))]
+    const spells = [...lessExcluded(at.data.spells, excluded)]
     return { set, data: { ...at.data, spells }, classes: at.classes, level: at.level, cap }
-  }, [set, at, cap, overrides])
+  }, [set, at, cap, excluded])
   const save = useSuggestedSave(q, file, names)
   const diff = useChanges(q, save.choices)
   return (

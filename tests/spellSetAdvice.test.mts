@@ -107,7 +107,7 @@ test('a gem above the level names the rank it needs, and its next motes count fr
   const set = suggestSpellSet(REAL, MNS, 55, { kind: 'damage', moteDown: true, ranks })
   const a = adviseSet(set.gems, { spells: REAL.spells, level: 55, ranks })
   const pet = a.needs.find((n) => n.name === 'Emissary of Thule')
-  assert.deepEqual(pet?.need, { rank: 8, level: 55, motes: 252 })
+  assert.deepEqual(pet?.need, { rank: 8, level: 55, motes: 252, from: 2 })
   assert.match(nextMotesLabel(a, false), /^Next motes: \S.* \+\d+\.\d%$/)
   for (const n of a.next) assert.equal(n.rank, 0, `${n.name}: the rank it must reach is not one it has`)
 })

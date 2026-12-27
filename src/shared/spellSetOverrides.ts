@@ -35,6 +35,7 @@ import { baseLevelOf, lowestGain } from './spellRankLevel'
 import type { ObservedSpellRanksSnap } from './spellRanks'
 import { buffWhy, type BuffSideResult } from './spellSetBuffSide'
 import { buffContest, type LoadoutCandidate } from './spellLoadout'
+import { isKnown, type KnownSpells } from './spellSetKnown'
 import { fold, seenRank, withRank } from './spellSetRankHints'
 import type { SuggestedGem, SuggestPaneKind } from './spellSetSuggest'
 import { UPGRADE_CATEGORY_LABEL } from './spellUpgrade'
@@ -139,6 +140,27 @@ export function excludedFor(all: SpellSetOverrides | undefined, kind: SuggestPan
   const kinds: readonly SuggestPaneKind[] = kind === 'buff' || kind === 'permanent' ? ['buff', 'permanent'] : [kind]
   const out = new Set(kinds.flatMap((k) => (all?.excluded?.[k] ?? []).map(sameSpell)))
   return out.size === 0 ? undefined : (name) => out.has(sameSpell(name))
+}
+
+/** What `outOfSolve` reads of a suggestion's query. */
+export interface SolveLimits {
+  overrides?: SpellSetOverrides
+  /** "Hide missing" is on, and an exported spellbook was read */
+  ownedOnly?: boolean
+  known?: KnownSpells | null
+}
+
+/**
+ * The spells that are not the player's to cast in a kind's solve: the ones they excluded, and with "Hide missing"
+ * (owner, 2026-12-27: "maybe spell sets needs a hide missing so it only suggest what they have") the ones nothing shows
+ * they have. A group-mate may still cast them. The caller asks for `ownedOnly` only once an exported spellbook was
+ * read: the log alone has not seen every spell, and would hide ones the player has. Undefined when there is none.
+ */
+export function outOfSolve(query: SolveLimits, kind: SuggestPaneKind): ExcludedTest | undefined {
+  const excluded = excludedFor(query.overrides, kind)
+  const { known } = query
+  if (query.ownedOnly !== true || known === undefined || known === null) return excluded
+  return (name) => excluded?.(name) === true || !isKnown(name, known)
 }
 
 /** The spells less those kept out of the kind's solve; the same array when nothing is. */

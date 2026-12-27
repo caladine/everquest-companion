@@ -116,6 +116,25 @@ async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
   const best = tags.find(([, tag]) => tag === '') ?? tags[0]
   check('2. …unseen spells are marked, and the summary names a seen one first', line.includes(best[0]) && line.endsWith('(not seen)') === (best[1] !== ''), `${line} | ${tags.map((t) => t.join(' ')).join(', ')}`)
   check('2. …with no export no spell waits as missing', (await countOf(page, '[data-testid="spell-advice-later"]')) === 0)
+  // A cost is said in motes, never in points (owner, 2026-12-27).
+  const costs = await page.$$eval('[data-testid="spell-advice-motes"]', (els) => els.map((el) => el.textContent ?? ''))
+  check('2. …each cost is said in motes or fragments, not points', costs.length > 0 && costs.every((c) => /\b(mote|fragment)s?\b/.test(c) && !/point/.test(c)), costs.join(' | '))
+  check('2. …the table draws at most five rows until asked', rows <= 5, String(rows))
+  // The columns drag, like every table's (owner, 2026-12-27: "columns on spell page aren't resizeable").
+  const grip = '[data-testid="spell-advice-table"] [data-testid="spell-advice-resize"][data-resize-col="figure"]'
+  const width = (): Promise<number> => page.$eval(grip, (g) => Math.round((g.parentElement as HTMLElement).getBoundingClientRect().width)).catch(() => -1)
+  const before = await width()
+  const box = await page.locator(grip).boundingBox()
+  if (box !== null) {
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 30, y, { steps: 4 })
+    await page.mouse.move(x + 60, y, { steps: 4 })
+    await page.mouse.up()
+  }
+  const after = await settle(width, (w) => Math.abs(w - (before + 60)) <= 2, { timeoutMs: 5_000 })
+  check('2. …a drag on a column edge resizes it', before > 0 && Math.abs(after - (before + 60)) <= 2, `${String(before)} to ${String(after)}`)
   await page.locator('[data-testid="spell-advice-ranks"]').first().click()
   const rungs = await settle(() => countOf(page, '[data-testid="spell-advice-rung"]'), (n) => n > 0, { timeoutMs: 5_000 })
   check("2. …and a spell's every rank left, with its cost", rungs > 0, `${String(rungs)} ranks`)
@@ -127,9 +146,21 @@ async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
   await page.click('[data-testid="spell-advice-upgrades"] [role="button"]')
   const view = await settle(() => countOf(page, '[data-testid="spell-upgrades-view"]'), (n) => n === 1, { timeoutMs: 15_000 })
   check('2. …and the link opens Upgrades', view === 1)
+  await shoot(app, page, '2-upgrades')
+  // A spell's own page: its tier table has the grips too (owner, 2026-12-27: "columns on spell page aren't resizeable").
+  await page.click('[data-testid="tab-spells"]')
+  await page.locator('[data-testid="spellbook-row"] p').first().click({ timeout: 20_000 }).catch(() => undefined)
+  const tiers = await settle(() => countOf(page, '[data-testid="spell-tier-table"] [data-testid="spell-tier-resize"]'), (n) => n > 0, { timeoutMs: 15_000 })
+  check("2. …and a spell page's tier table has a grip on its columns", tiers > 0, `${String(tiers)} grips`)
+  await reveal(page, '[data-testid="spell-tier-table"]').catch(() => undefined)
+  await shoot(app, page, '2-spell-page-tiers')
+  await page.click('[data-testid="spell-page-back"]').catch(() => undefined)
   await page.click('[data-testid="tab-spellLines"]')
   await settle(() => countOf(page, '[data-testid="spell-advice-details"]'), (n) => n === 1, { timeoutMs: 15_000 })
-  await setFold(page, 'spell-suggest-fold-advice', '[data-testid="spell-advice-details"]', false)
+  // The panel closes at its own foot, where the player is reading (owner, 2026-12-27).
+  await page.click('[data-testid="spell-suggest-close-advice"]')
+  const shut = await settle(() => countOf(page, '[data-testid="spell-advice-details"]'), (n) => n === 0, { timeoutMs: 10_000 })
+  check('2. …and Close at the foot of the panel shuts it', shut === 0)
   const missing = await page.$eval('[data-testid="spell-suggest-fold-missing"]', (el) => el.textContent ?? '').catch(() => '')
   if (missing === '') note('2. no missing spell in this set')
   else check('2. the missing spells open from their own fold', await setFold(page, 'spell-suggest-fold-missing', '[data-testid="spell-advice-missing"]', true), missing)

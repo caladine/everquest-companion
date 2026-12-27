@@ -102,7 +102,7 @@ flag) needs all three:
 | Number tile, card grid | [StatTile](../../../src/renderer/src/lib/StatTile.tsx), [AlignedGrid](../../../src/renderer/src/lib/AlignedGrid.tsx) | Cards in a row line up |
 | Small tag | [TagChip](../../../src/renderer/src/lib/TagChip.tsx) (18 px, 11 px text) | A tag states a fact; something to press is a control |
 | Item picture | [ItemIcon](../../../src/renderer/src/lib/ItemIcon.tsx) | |
-| Fold, or a list cut short | [FoldToggle](../../../src/renderer/src/lib/FoldToggle.tsx), [ShowAllButton](../../../src/renderer/src/components/ShowAllButton.tsx) | Say what is inside and how many: "Show all 40 mobs". `strong` where the label is itself the answer ("3 to change in WSM: Combat") |
+| Fold, or a list cut short | [FoldToggle](../../../src/renderer/src/lib/FoldToggle.tsx), [ShowAllButton](../../../src/renderer/src/components/ShowAllButton.tsx) | Say what is inside and how many: "Show all 40 mobs". `strong` where the label is itself the answer ("Compare with WSM: Combat (3 different)") |
 
 - A tab's name is written once, in `VIEW_LABELS` ([appViews.ts](../../../src/renderer/src/appViews.ts)). Links and Back buttons read it there.
 - Every tab shows for everyone (owner, 2026-10-28), until the player hides it from the left menu. None is "coming soon".

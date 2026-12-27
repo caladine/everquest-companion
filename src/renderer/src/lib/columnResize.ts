@@ -42,7 +42,9 @@ export const TABLE_WIDTH_KEYS = {
   petsWish: 'eq.pets.wish.widths',
   voidMotes: 'eq.gear.motes.widths',
   spellbook: 'eq.spells.book.widths',
-  spellSetAdvice: 'eq.spells.setAdvice.widths'
+  spellSetAdvice: 'eq.spells.setAdvice.widths',
+  spellUpgrades: 'eq.spells.upgrades.widths',
+  spellTiers: 'eq.spells.tiers.widths'
 } as const
 
 /** A stored map, or `null` when nothing usable is stored: non-numbers and non-positive widths drop, the rest round. */

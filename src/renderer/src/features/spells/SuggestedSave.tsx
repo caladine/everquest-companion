@@ -22,7 +22,9 @@ import { type JSX, useMemo, useState } from 'react'
 import { Box, Button, Link, Menu, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import type { CharacterSnap } from '@shared/characterTypes'
 import type { ClassAbbr } from '@shared/classCombo'
-import type { LevelUnlockData } from '@shared/levelUnlocks'
+import type { LevelUnlockData, UnlockSpell } from '@shared/levelUnlocks'
+import { foldName } from '@shared/spellKey'
+import { NEWER_SPELL, swapGainWords } from '@shared/spellSwapGain'
 import { addSet, fillSet, renameSet, SPELL_SET_NAME_MAX, suggestedIds, suggestedSetName } from '@shared/spellSetsEdit'
 import type { SpellSetFile } from '@shared/spellSetsFile'
 import { compareChoices, olderRungs, overwriteChoices, type CompareChoice } from '@shared/spellSetStage'
@@ -37,6 +39,7 @@ import SpellSetSendBar from './SpellSetSendBar'
 import { setSpellSetsView, useSpellSetsView } from './spellSetsViewPicks'
 import { markSavedAs, pickStaged, useStageState } from './spellSetStageStore'
 import { UnseenChip } from './UnseenChip'
+import { useSpellIconOf } from './useSpellIconOf'
 import { useSpellIdsFor } from './useSpellIdsFor'
 import { type SpellSetEditor, useSpellSetEditor } from './useSpellSetEditor'
 import { useWorkbenchFile } from './useWorkbenchFile'
@@ -83,12 +86,23 @@ function useSuggestedIds(set: SuggestedSet, classes: readonly ClassAbbr[], edito
   return { ready, take }
 }
 
-/** The spell that goes: muted and struck through. */
+/**
+ * The spell that goes: muted and struck through, with its icon and its card like the one that comes in (owner,
+ * 2026-12-27: "i should be able to hover and see the old spell i currently have on the left ... so i can compare").
+ */
 function Outgoing({ name }: { name: string }): JSX.Element {
+  const iconOf = useSpellIconOf()
   return (
-    <Typography variant="body2" noWrap sx={{ color: 'text.secondary', textDecoration: 'line-through' }} data-testid="spell-suggest-swap-out">
-      {name}
-    </Typography>
+    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
+      <Box sx={{ display: 'flex', opacity: 0.6 }}>
+        <SpellIcon iconId={iconOf(name)} />
+      </Box>
+      <SpellTooltip name={name} placement="right">
+        <Typography variant="body2" noWrap sx={{ color: 'text.secondary', textDecoration: 'line-through' }} data-testid="spell-suggest-swap-out">
+          {name}
+        </Typography>
+      </SpellTooltip>
+    </Stack>
   )
 }
 
@@ -135,13 +149,14 @@ function SwapRow({ s, exported }: { s: SpellSwap<SuggestedGem>; exported: boolea
     <Stack
       direction="row"
       spacing={0.75}
-      sx={{ alignItems: 'center', py: 0.125 }}
+      useFlexGap
+      sx={{ alignItems: 'center', flexWrap: 'wrap', py: 0.125 }}
       data-testid="spell-suggest-swap"
       data-kind={s.kind}
       data-out={s.out ?? ''}
       data-in={s.in?.name ?? ''}
     >
-      <Box sx={{ width: '13rem', flexShrink: 0, display: 'flex', justifyContent: s.kind === 'add' ? 'flex-end' : 'flex-start', minWidth: 0 }}>
+      <Box sx={{ width: '15rem', flexShrink: 0, display: 'flex', justifyContent: s.kind === 'add' ? 'flex-end' : 'flex-start', minWidth: 0 }}>
         <SwapLead s={s} />
       </Box>
       <Typography variant="body2" sx={{ color: 'text.secondary', width: 16, textAlign: 'center' }}>
@@ -149,8 +164,8 @@ function SwapRow({ s, exported }: { s: SpellSwap<SuggestedGem>; exported: boolea
       </Typography>
       {s.in !== undefined && <Incoming gem={s.in} />}
       {s.kind === 'upgrade' && (
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          newer spell
+        <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="spell-suggest-swap-gain">
+          {s.gain ?? NEWER_SPELL}
         </Typography>
       )}
       {s.in?.seen === false && <UnseenChip exported={exported} />}
@@ -206,7 +221,12 @@ export function useChanges(p: SaveQuestion, choices: readonly CompareChoice[]): 
   return useMemo(() => {
     if (picked === undefined) return null
     const { pairs } = pairSavedWithSuggested(picked.spells, p.set.gems, p.data.spells, { classes: p.classes, level: p.level, cap: p.cap, ranks })
-    const list = swapsFromPairs(pairs)
+    const found = swapsFromPairs(pairs)
+    // What each change to a newer spell is for (owner, 2026-12-27: a swap "which has no benefit that i can see").
+    const byName = new Map(p.data.spells.map((s) => [foldName(s.name), s] as const))
+    const spell = (name: string | undefined): UnlockSpell | undefined => (name === undefined ? undefined : byName.get(foldName(name)))
+    const swaps = found.swaps.map((s) => (s.kind === 'upgrade' ? { ...s, gain: swapGainWords(spell(s.out), spell(s.in?.name), p.level) } : s))
+    const list = { ...found, swaps }
     return { label: changesLabel(picked.name, list.swaps.length), picked, list }
   }, [picked, p, ranks])
 }

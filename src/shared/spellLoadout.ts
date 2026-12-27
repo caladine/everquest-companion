@@ -54,6 +54,7 @@ import { parseHpLine, parseManaLine, type HpLine } from './spellMetrics'
 import { statAtRank } from './spellScale'
 import { baseLevelOf } from './spellRankLevel'
 import { levelCapNow } from './eraScope'
+import { CLASS_FACTS } from './planner/roleWeights'
 import {
   conflictComponents,
   spellsConflict,
@@ -127,11 +128,27 @@ export const DEFAULT_STAT_WEIGHTS: StatWeights = {
   // numbers in a table that is already round.
   HASTE: 3,
   HASTE_V2: 3,
-  MOVEMENT_SPEED: 0.5,
+  // Run speed ranks low (owner, 2026-12-27: "runspeed is really low on the importance list"). At 0.5 a 55% Spirit of
+  // Wolf (27.5) outranked every resist buff (45 points, 22.5); at 0.1 it is the last buff of a set, and still one.
+  MOVEMENT_SPEED: 0.1,
   SPELL_HASTE: 2,
   // A weapon proc states no magnitude, so this is the whole score of a proc buff: enough to be a
   // recommendation, and the same for every proc, so two that contest fall to the newer one.
   MELEE_PROC: 30
+}
+
+/**
+ * THE WEIGHTS FOR ONE CHARACTER'S CLASSES (owner, 2026-12-27, on a Monk / Shaman / Warrior handed Unfailing
+ * Reverence, CHA +68: "Charisma is useless honestly i feel personally"). The default table, less what does nothing for
+ * these classes, by the gear planner's own class facts (`CLASS_FACTS`, planner/roleWeights.ts): CHA counts only for a
+ * Bard or an Enchanter, whose charm, mez and lull it resolves. For everybody else it is merchant prices, and no buff
+ * gem is spent on those. With no class known, the default table as it is.
+ */
+const NO_CHARISMA_WEIGHTS: StatWeights = { ...DEFAULT_STAT_WEIGHTS, CHA: 0 }
+
+export function buffWeights(classes: readonly ClassAbbr[]): StatWeights {
+  if (classes.length === 0 || classes.some((c) => CLASS_FACTS[c].charisma)) return DEFAULT_STAT_WEIGHTS
+  return NO_CHARISMA_WEIGHTS
 }
 
 /**
@@ -426,7 +443,7 @@ function candidate(s: UnlockSpell, parts: CandidateParts): LoadoutCandidate {
  * the spell is first gained, and Grim Aura's `5 (L1) to 10 (L10)` is 10 on a level-44 caster.
  * Then every point stat is lifted to the spell's rank; a percent has no measured rate and stays.
  */
-function grantsOf(s: UnlockSpell, level: number, tier: number): SpellStatGrant[] {
+export function grantsOf(s: UnlockSpell, level: number, tier: number): SpellStatGrant[] {
   const stated = s.recourse?.grants ?? s.grants ?? []
   const read = stated.map((g) => {
     const amount = g.ramp === undefined ? g.amount : rampAt(g.ramp, level)

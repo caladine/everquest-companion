@@ -22,7 +22,7 @@ export function FoldToggle({
   /** what the fold holds, on hover */
   title?: string
   px?: number
-  /** the size and colour of body text, for a fold whose words are the answer ("3 to change in WSM: Combat") */
+  /** the size and colour of body text, for a fold whose words are the answer ("Compare with WSM: Combat (3 different)") */
   strong?: boolean
 }): JSX.Element {
   return (

@@ -59,19 +59,21 @@ import type { UnlockSpell } from './levelUnlocks'
 import {
   DEFAULT_STAT_WEIGHTS,
   buffTotals,
+  buffWeights,
   buildLoadout,
   loadoutCandidates,
   type BuffTotals,
   type LoadoutCandidate,
   type LoadoutCertainty,
   type LoadoutRejection,
-  type LoadoutRules
+  type LoadoutRules,
+  type StatWeights
 } from './spellLoadout'
 import { SELF_CASTER, keepByCaster, partyCandidates, type PartyMember } from './spellParty'
 import { isUtilityBuff } from './spellLineRef'
 import { durationMsAt } from './spellMetrics'
 import { lowestGain } from './spellRankLevel'
-import { spellStatText, type SpellStatGrant } from './spellStats'
+import { spellStatText, type SpellStatGrant, type SpellStatKey } from './spellStats'
 import type { StackSpellView } from './spellStack'
 import type { SeenConflicts } from './buffConflictsSeen'
 import { buffBeats, hintsByNewer, seenRank, withRank, type PickContext, type UpgradeHint } from './spellSetRankHints'
@@ -180,6 +182,22 @@ function notKeptUp(c: LoadoutCandidate, s: UnlockSpell | undefined, level: numbe
   return undefined
 }
 
+/**
+ * Your buffs that give these classes nothing (owner, 2026-12-27: "Charisma is useless"): no candidates, so they are
+ * named with the left-out buffs and the reason, never dropped in silence.
+ */
+function noUse(at: { spells: readonly UnlockSpell[]; classes: readonly ClassAbbr[]; level: number }, q: BuffSideQuery, scored: readonly LoadoutCandidate[]): SuggestedLeftOut[] {
+  // Only the stats the classes' table leaves out are scored here, so with none left out nothing is read again.
+  const own = buffWeights(at.classes)
+  const unused = Object.fromEntries(Object.entries(DEFAULT_STAT_WEIGHTS).filter(([key]) => own[key as SpellStatKey] === 0)) as StatWeights
+  if (q.side === 'pet' || Object.keys(unused).length === 0) return []
+  const have = new Set(scored.map((c) => c.name))
+  const every = pool({ ...at, weights: unused }, { ...q, party: [] })
+  return every.cands
+    .filter((c) => !have.has(c.name) && admits(c, q, every.casters))
+    .map((c) => ({ name: c.name, score: 0, beatenBy: '', loses: [], certainty: 'exact' as const, reason: `no use to your classes: ${buffWhy(c.grants)}` }))
+}
+
 /** The admitted candidates the Buff set may keep, and the rest with their reasons (the Pet set keeps them all). */
 function keptUp(
   cands: readonly LoadoutCandidate[],
@@ -204,15 +222,17 @@ export function buffWhy(grants: readonly SpellStatGrant[]): string {
 
 /** The pool for one side, read at `tierOf` (base when absent), and who in the group casts each. */
 function pool(
-  at: { spells: readonly UnlockSpell[]; classes: readonly ClassAbbr[]; level: number },
+  at: { spells: readonly UnlockSpell[]; classes: readonly ClassAbbr[]; level: number; /** in place of the side's own table */ weights?: StatWeights },
   q: BuffSideQuery,
   tierOf?: (name: string) => number
 ): { cands: LoadoutCandidate[]; casters: ReadonlyMap<string, readonly string[]> } {
   const { spells, classes, level } = at
   const party = q.side === 'pet' ? [] : (q.party ?? [])
   const query = { level, views: q.views, ...(tierOf === undefined ? {} : { tierOf }) }
-  const p = partyCandidates(spells, classes, party, { weights: DEFAULT_STAT_WEIGHTS, query, excluded: q.excluded })
   const onPet = q.side === 'pet'
+  // Your buffs are worth what your classes get from them (`buffWeights`); a pet's are worth the table as it is.
+  const weights = at.weights ?? (onPet ? DEFAULT_STAT_WEIGHTS : buffWeights(classes))
+  const p = partyCandidates(spells, classes, party, { weights, query, excluded: q.excluded })
   return { cands: p.candidates.filter((c) => (c.pet === true) === onPet), casters: p.casters }
 }
 
@@ -263,7 +283,9 @@ export function suggestBuffSide(
   // A rank is named only where it moved the value: a percent stat (haste) has no measured rate.
   const base = q.ranks === null ? null : new Map(pool(at, q).cands.map((c) => [c.name, c.score] as const))
   const hints = hintsByNewer(buffBeats(all, q))
-  const { standing, dropped } = keptUp(all.filter((c) => admits(c, q, casters)), { spells, level, side: q.side })
+  const kept = keptUp(all.filter((c) => admits(c, q, casters)), { spells, level, side: q.side })
+  const standing = kept.standing
+  const dropped = [...kept.dropped, ...noUse(at, q, all)]
   const rules: LoadoutRules = { worn: level, cast: level, seen: q.seen }
   const set = buildLoadout(standing, rules)
   const party = q.side === 'pet' ? [] : (q.party ?? [])
@@ -329,7 +351,7 @@ export function hasPermanentBuffs(
 ): boolean {
   if (classes.length === 0) return false
   const byName = new Map(spells.map((s) => [s.name, s] as const))
-  return loadoutCandidates(spells, classes, DEFAULT_STAT_WEIGHTS, { level, views }).some(
+  return loadoutCandidates(spells, classes, buffWeights(classes), { level, views }).some(
     (c) => c.pet !== true && !isUtilityBuff(c) && isPermanentBuff(c, byName.get(c.name), level)
   )
 }

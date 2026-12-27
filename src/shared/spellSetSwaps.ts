@@ -30,6 +30,8 @@ export interface SpellSwap<G> {
   out?: string
   /** The suggested gem that comes in; absent on `drop`. */
   in?: G
+  /** On an `upgrade`: what the change is for, in a few words (`swapGainWords`, spellSwapGain.ts). */
+  gain?: string
 }
 
 export interface SpellSwapList<G> {
@@ -78,9 +80,12 @@ export function swapsFromPairs<G extends { name: string }>(pairs: readonly Spell
   return { swaps, same: kept }
 }
 
-/** The fold over the swaps: "3 to change in Gamma Heals". */
+/**
+ * The fold over the swaps: "Compare with Gamma Heals (3 different)". It says what a press does (owner, 2026-12-27:
+ * "8 to change is confusing, maybe "see recommended comparison" or "See comparison"").
+ */
 export function changesLabel(setName: string, changes: number): string {
-  return changes === 0 ? `${setName} already matches` : `${String(changes)} to change in ${setName}`
+  return changes === 0 ? `${setName} already matches` : `Compare with ${setName} (${String(changes)} different)`
 }
 
 /** The collapsed line of what both hold: "4 spells already match". */

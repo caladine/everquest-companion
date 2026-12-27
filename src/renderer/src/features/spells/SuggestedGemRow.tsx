@@ -10,14 +10,14 @@
 import { type JSX, type ReactNode, useState } from 'react'
 import { Box, Chip, IconButton, Stack, Typography } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import { gemFiguresText, gemJobText, gemPlace, moteDownText, upgradeHintText, type SuggestedGem } from '@shared/spellSetSuggest'
+import { gemFiguresText, gemJobText, gemPlace, moteDownNeedText, upgradeHintText, type SuggestedGem } from '@shared/spellSetSuggest'
 import { SpellTooltip } from '../../lib/SpellCard'
 import { GainLevelText } from '../../lib/SpellLevelText'
 import { TINY_CHIP } from './LoadoutRows'
 import { casterChipSx } from './partyPaint'
 import { romanRank } from './spellbookFormat'
 import SpellIcon from './SpellIcon'
-import { NextRank, useSpellSources, type AdviceAt } from './SuggestedAdvice'
+import { needMotes, NextRank, useSpellSources, type AdviceAt } from './SuggestedAdvice'
 import { SwapButtons, SwapNotes, SwapSearch, type SwapSet } from './SuggestedSwap'
 import { UnseenChip } from './UnseenChip'
 
@@ -100,11 +100,16 @@ function Notes({ gem, at, paint }: { gem: SuggestedGem; at: AdviceAt; paint: (ca
           size="small"
           color="info"
           variant="outlined"
-          label={moteDownText(needs, at.level)}
+          label={moteDownNeedText(needs, at.level)}
           data-testid="spell-suggest-needs"
           title="Above your level: every 2 upgrades lower the level it needs by 1."
           sx={TINY_CHIP}
         />
+      )}
+      {needs !== undefined && (
+        <Typography variant="caption" sx={{ color: 'info.main' }} data-testid="spell-suggest-needs-motes">
+          {needMotes(at, needs)}
+        </Typography>
       )}
       {upgrade !== undefined && (
         <Typography variant="caption" sx={{ color: 'warning.main' }} data-testid="spell-suggest-upgrade">

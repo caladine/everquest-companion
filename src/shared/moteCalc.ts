@@ -154,15 +154,15 @@ export const gradeWorks = (t: MoteTable, q: Pick<MoteQuery, 'item' | 'fam'>, gra
  * The grade a step is shown with. An item: the lowest that still works there, the small ones first. A spell or a
  * discipline, where every grade works, is sized to `left`, the points still needed (the whole step when not said): the
  * biggest that spends no more points on them than the biggest one that fits inside them would, the smaller on a tie,
- * and never Infinite, which two players' logs never show dropping.
+ * and never Infinite, which two players' logs never show dropping. `q.top`: the highest grade to offer (a spell's alone).
  */
-export function bestGrade(t: MoteTable, q: Pick<MoteQuery, 'item' | 'fam'>, from: number, left = 2 ** from): number {
+export function bestGrade(t: MoteTable, q: Pick<MoteQuery, 'item' | 'fam'> & { top?: number }, from: number, left = 2 ** from): number {
   if (q.item) return Math.max(0, t[q.fam].findIndex((p) => p.max > from))
   const points = (g: number): number => pointsOf(t, q, g)
   const spent = (g: number): number => Math.ceil(Math.max(1, left) / points(g)) * points(g)
   const biggest = (ok: (g: number) => boolean): number => {
     let best = 0
-    for (let g = 1; g <= CONDENSE_TOP; g++) if (ok(g) && points(g) > points(best)) best = g
+    for (let g = 1; g <= (q.top ?? CONDENSE_TOP); g++) if (ok(g) && points(g) > points(best)) best = g
     return best
   }
   const fits = biggest((g) => points(g) <= left)

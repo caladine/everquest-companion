@@ -35,8 +35,10 @@ export interface MoteDownNeed {
   rank: number
   /** the level it needs at `rank` (the character's level or below) */
   level: number
-  /** motes from the rank the log saw (`motesBetween`) */
+  /** mote points from the rank the log saw (`motesBetween`) */
   motes: number
+  /** the rank the log saw (0 at base or not seen): where the upgrade starts */
+  from: number
 }
 
 export interface MoteDownInputs {
@@ -64,7 +66,7 @@ export function moteDownInputs({ data, ranks, classes, level }: MoteDownQuery): 
   const own = ranks === null ? null : normalizeObservedRanks(ranks)
   const rows = rankReach({ data, ranks: own, classes, charLevel: level }).filter((r) => r.kind === 'spell')
   if (rows.length === 0) return { data, ranks, needs: new Map() }
-  const needs = new Map(rows.map((r) => [r.name, { rank: r.castNowRank, level: r.steps.at(-1)?.level ?? level, motes: r.castNowMotes }] as const))
+  const needs = new Map(rows.map((r) => [r.name, { rank: r.castNowRank, level: r.steps.at(-1)?.level ?? level, motes: r.castNowMotes, from: r.rank }] as const))
   const spells = data.spells.map((s) => {
     const need = needs.get(s.name)
     return need === undefined ? s : { ...s, at: [...rankLoweredPairs(s.at, need.rank)] }
@@ -111,7 +113,15 @@ export function withNeeds<G extends NeedGem>(gems: G[], needs: ReadonlyMap<strin
   })
 }
 
-/** "needs +10 to use at 50 · 1023 mote points": a gem the set offers once it is upgraded. */
-export function moteDownText(need: MoteDownNeed, level: number): string {
-  return `needs +${String(need.rank)} to use at ${String(level)} · ${String(Math.round(need.motes))} mote points`
+/**
+ * "needs +10 to use at 50 · get 64 Major motes or 32 Major fragments": a gem the set offers once it is upgraded.
+ * `motes` is the cost in motes (`spellMotesWords`, spellMotes.ts); without it, the points.
+ */
+export function moteDownText(need: MoteDownNeed, level: number, motes?: string): string {
+  return `${moteDownNeedText(need, level)} · ${motes ?? `${String(Math.round(need.motes))} mote points`}`
+}
+
+/** "needs +10 to use at 50": the rank alone, where the motes are said beside it. */
+export function moteDownNeedText(need: Pick<MoteDownNeed, 'rank'>, level: number): string {
+  return `needs +${String(need.rank)} to use at ${String(level)}`
 }

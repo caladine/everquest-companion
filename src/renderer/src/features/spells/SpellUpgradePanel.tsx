@@ -45,6 +45,11 @@ import { RAID_ITEM_TIER_TEXT } from '@shared/itemStats'
 import { namesUpNumbersDown, sortByColumn, TABLE_SORT_KEYS, type SortValue } from '@shared/tableSort'
 import { useColumnSort, type ColumnSortSpec } from '../../lib/useTableSort'
 import { SortHeadCell } from '../../lib/SortHeadCell'
+import type { FitColumn } from '../../lib/columnFit'
+import { TABLE_WIDTH_KEYS } from '../../lib/columnResize'
+import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
+import { useColumnFit } from '../../lib/useColumnFit'
+import { ColumnResizeScope, useColumnWidths } from '../../lib/useColumnResize'
 import { spellStatText } from '@shared/spellStats'
 import {
   CONFIDENCE_LABEL,
@@ -100,6 +105,8 @@ export function GrantsSection({ detail }: { detail: SpellDetail }): JSX.Element 
 
 type TierCol = 'tier' | 'mana' | 'cast' | 'reuse' | 'duration' | 'payoff' | 'motes'
 
+const NO_TIERS: readonly SpellTierReading[] = []
+
 /** The ladder starts at base and climbs; every other column opens biggest-first. */
 const TIER_SORT: ColumnSortSpec<TierCol> = {
   keys: ['tier', 'mana', 'cast', 'reuse', 'duration', 'payoff', 'motes'],
@@ -116,6 +123,21 @@ function tierValue(r: SpellTierReading, key: TierCol): SortValue {
   if (key === 'payoff') return r.damage ?? r.heal
   return r.tier === 0 || r.raidIngredient === true ? null : r.motesTotal
 }
+
+const TIER_COLS: readonly TierCol[] = ['tier', 'mana', 'cast', 'reuse', 'duration', 'payoff', 'motes']
+
+const motesCell = (r: SpellTierReading): string => (r.tier === 0 ? '-' : r.raidIngredient === true ? RAID_ITEM_TIER_TEXT : whole(r.motesTotal))
+
+/** The ladder's columns for the fit and the drag (owner, 2026-12-27: "columns on spell page aren't resizeable"). */
+const TIER_FIT: readonly FitColumn<SpellTierReading>[] = [
+  { id: 'tier', label: 'Tier', kind: 'text', sortable: true, weight: 700, extra: 36, cell: (r) => (r.tier === 0 ? 'base' : romanRank(r.tier)) },
+  { id: 'mana', label: 'Mana', kind: 'number', sortable: true, weight: 700, cell: (r) => whole(r.mana) },
+  { id: 'cast', label: 'Cast', kind: 'number', sortable: true, weight: 700, cell: (r) => seconds(r.castSeconds) },
+  { id: 'reuse', label: 'Reuse', kind: 'number', sortable: true, weight: 700, cell: (r) => seconds(r.reuseSeconds) },
+  { id: 'duration', label: 'Duration', kind: 'number', sortable: true, weight: 700, cell: (r) => ticksText(r.durationTicks) },
+  { id: 'payoff', label: 'Dmg / heal', kind: 'number', sortable: true, weight: 700, cell: (r) => whole(r.damage ?? r.heal) },
+  { id: 'motes', label: 'Mote points', kind: 'text', sortable: true, weight: 700, max: 280, cell: motesCell }
+]
 
 /** One rung. The row you are observed to hold is marked, the way the line ladder marks yours. */
 function LadderRow({
@@ -151,7 +173,7 @@ function LadderRow({
       <TableCell align="right">{whole(reading.damage ?? reading.heal)}</TableCell>
       <TableCell align="right" data-testid="spell-tier-motes">
         {/* XI (Rulers of Kunark) is not bought with motes: gear's tier row words, no price. */}
-        {reading.tier === 0 ? '-' : reading.raidIngredient === true ? RAID_ITEM_TIER_TEXT : whole(reading.motesTotal)}
+        {motesCell(reading)}
       </TableCell>
     </TableRow>
   )
@@ -167,7 +189,9 @@ function LadderRow({
  */
 export function UpgradeSection({ detail }: { detail: SpellDetail }): JSX.Element | null {
   const sort = useColumnSort(TABLE_SORT_KEYS.spellTiers, TIER_SORT)
+  const widths = useColumnWidths(TABLE_WIDTH_KEYS.spellTiers)
   const ladder = detail.tierLadder
+  const fit = useColumnFit(TIER_FIT, ladder ?? NO_TIERS, undefined, widths)
   const payoff = detail.payoff
   if (ladder === undefined || payoff === undefined || detail.upgradeCategory === undefined) {
     return null
@@ -199,44 +223,49 @@ export function UpgradeSection({ detail }: { detail: SpellDetail }): JSX.Element
       <Typography variant="body2" data-testid="spell-upgrade-payoff" sx={{ mb: 0.5 }}>
         {upgradePayoffSentence(payoff)}
       </Typography>
-      <Table size="small" data-testid="spell-tier-table">
-        <TableHead>
-          <TableRow>
-            <SortHeadCell col="tier" state={sort} testid="spell-tier-sort-tier">
-              Tier
-            </SortHeadCell>
-            <SortHeadCell col="mana" state={sort} align="right" testid="spell-tier-sort-mana">
-              Mana
-            </SortHeadCell>
-            <SortHeadCell col="cast" state={sort} align="right" testid="spell-tier-sort-cast">
-              Cast
-            </SortHeadCell>
-            <SortHeadCell col="reuse" state={sort} align="right" testid="spell-tier-sort-reuse">
-              Reuse
-            </SortHeadCell>
-            <SortHeadCell col="duration" state={sort} align="right" testid="spell-tier-sort-duration">
-              Duration
-            </SortHeadCell>
-            {payoff.magnitude ? (
-              <SortHeadCell col="payoff" state={sort} align="right" testid="spell-tier-sort-payoff">
-                Dmg / heal
-              </SortHeadCell>
-            ) : (
-              <TableCell align="right">-</TableCell>
-            )}
-            <SortHeadCell col="motes" state={sort} align="right" testid="spell-tier-sort-motes">
-              <Tooltip title="Total upgrade points to reach this tier; each tier costs double the last.">
-                <span>Mote points</span>
-              </Tooltip>
-            </SortHeadCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((r) => (
-            <LadderRow key={r.tier} reading={r} here={r.tier === (detail.metricsRank ?? -1)} />
-          ))}
-        </TableBody>
-      </Table>
+      <Box sx={{ overflowX: 'auto' }}>
+        <ColumnResizeScope widths={widths} cols={TIER_FIT} ids={TIER_COLS} flex="tier" fit={fit} testId="spell-tier">
+          <Table ref={widths.tableRef} size="small" data-testid="spell-tier-table" sx={fitTableSx(fit)}>
+            <FitColGroup ids={TIER_COLS} fit={fit} flex="tier" />
+            <TableHead>
+              <TableRow>
+                <SortHeadCell col="tier" state={sort} testid="spell-tier-sort-tier">
+                  Tier
+                </SortHeadCell>
+                <SortHeadCell col="mana" state={sort} align="right" testid="spell-tier-sort-mana">
+                  Mana
+                </SortHeadCell>
+                <SortHeadCell col="cast" state={sort} align="right" testid="spell-tier-sort-cast">
+                  Cast
+                </SortHeadCell>
+                <SortHeadCell col="reuse" state={sort} align="right" testid="spell-tier-sort-reuse">
+                  Reuse
+                </SortHeadCell>
+                <SortHeadCell col="duration" state={sort} align="right" testid="spell-tier-sort-duration">
+                  Duration
+                </SortHeadCell>
+                {payoff.magnitude ? (
+                  <SortHeadCell col="payoff" state={sort} align="right" testid="spell-tier-sort-payoff">
+                    Dmg / heal
+                  </SortHeadCell>
+                ) : (
+                  <TableCell align="right">-</TableCell>
+                )}
+                <SortHeadCell col="motes" state={sort} align="right" testid="spell-tier-sort-motes">
+                  <Tooltip title="Total upgrade points to reach this tier; each tier costs double the last.">
+                    <span>Mote points</span>
+                  </Tooltip>
+                </SortHeadCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((r) => (
+                <LadderRow key={r.tier} reading={r} here={r.tier === (detail.metricsRank ?? -1)} />
+              ))}
+            </TableBody>
+          </Table>
+        </ColumnResizeScope>
+      </Box>
       <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
         {/* The rates in force, so the table is checkable rather than magic. */}
         cast -{String(rates.cast * 100)}% · mana -{String(rates.mana * 100)}% a tier
