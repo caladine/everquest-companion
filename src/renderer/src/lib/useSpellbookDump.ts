@@ -7,10 +7,11 @@
 // character it was asked for (characterEpoch.ts) and to the last ask, so a late reply shows nobody
 // else's book.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { SpellbookSnapshot } from '@shared/outputs/spellbook'
 import { bookWithScribed, OWNED_LOG_MODULE, type OwnedLogSnap } from '@shared/ownedLog'
 import { characterEpoch, heldNow, holdFor, type Held } from './characterEpoch'
+import { createSharedAsk } from './sharedAsk'
 import { useModule } from './useModule'
 
 interface Answer {
@@ -28,36 +29,37 @@ export interface SpellbookDump {
 }
 
 /**
- * The last answer, kept for the next mount (owner, 2026-12-15: "best in slot page loads REALLY slow"): a remount shows it
- * while it asks again, so a reader does not draw "no book yet" and then the book, working out everything it feeds twice
+ * ONE BOOK FOR EVERY READER (2026-12-27): each reader held an answer of its own and asked on its own switches, so Best in
+ * slot's buffs, which read the book twice (here and through `useKnownSpells`), kept counting an export that was gone. Any
+ * reader's ask now answers all of them.
+ *
+ * The last answer is there for the next mount (owner, 2026-12-15: "best in slot page loads REALLY slow"): a remount shows
+ * it while it asks again, so a reader does not draw "no book yet" and then the book, working out everything it feeds twice
  * (Best in slot's buffs searched the sheet again on every visit). Another character's answer is never shown (`heldNow`).
  */
-let LAST: Held<Answer> | null = null
+const BOOK = createSharedAsk<Held<Answer>>(() => {
+  const epoch = characterEpoch()
+  const answer = (book: SpellbookSnapshot | null): Held<Answer> | null => holdFor(epoch, { book, readAt: Date.now() })
+  // A failed read is no book: every reader then says what to type rather than guessing.
+  return window.eq.getSpellbook().then(answer, () => answer(null))
+})
+
+/** Another character: the old book goes at once, and theirs is asked for. */
+function switched(): void {
+  BOOK.clear()
+  BOOK.ask()
+}
 
 export function useSpellbookDump(on = true): SpellbookDump {
-  const [held, setHeld] = useState<Held<Answer> | null>(() => LAST)
-  const [asks, setAsks] = useState(0)
-  const refresh = useCallback(() => setAsks((n) => n + 1), [])
-  useEffect(() => (on ? window.eq.onCharacter(refresh) : undefined), [on, refresh])
-  useEffect(() => (on ? window.eq.onSpellbookChanged(refresh) : undefined), [on, refresh])
+  const held = useSyncExternalStore(BOOK.subscribe, BOOK.snapshot)
+  useEffect(() => (on ? window.eq.onCharacter(switched) : undefined), [on])
+  useEffect(() => (on ? window.eq.onSpellbookChanged(BOOK.ask) : undefined), [on])
   useEffect(() => {
-    if (!on) return undefined
-    let live = true
-    const epoch = characterEpoch()
-    const answer = (book: SpellbookSnapshot | null): void => {
-      const next = holdFor(epoch, { book, readAt: Date.now() })
-      if (next !== null) LAST = next
-      if (live) setHeld(next)
-    }
-    // A failed read is no book: every reader then says what to type rather than guessing.
-    void window.eq.getSpellbook().then(answer, () => answer(null))
-    return () => {
-      live = false
-    }
-  }, [on, asks])
+    if (on) BOOK.ask()
+  }, [on])
   const got = heldNow(held)
   const log = useModule<OwnedLogSnap>(OWNED_LOG_MODULE)
   const dump = got?.book
   const book = useMemo(() => (dump === undefined ? undefined : bookWithScribed(dump, log)), [dump, log])
-  return { book, readAt: dump ? (got?.readAt ?? null) : null, refresh }
+  return { book, readAt: dump ? (got?.readAt ?? null) : null, refresh: BOOK.ask }
 }
