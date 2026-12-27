@@ -3,13 +3,10 @@
 // the ports. A landing the map does not draw is left out.
 
 import { useEffect, useMemo, useState, type JSX } from 'react'
-import { Box } from '@mui/material'
 import type { MapBounds, ZoneShort } from '@shared/maps'
 import { portLandings, type PortLanding } from '@shared/mapMarkers'
 import type { ZonePort } from '@shared/zoneTravel'
-import { Tooltip } from '../../lib/Tooltip'
-import { pinTextStyle } from './mapPinChrome'
-import { MapSuccorMark, MarkGlyph } from './MapSuccorMark'
+import { MapSuccorMark, MarkGlyph, PlaceMark } from './MapSuccorMark'
 import type { MapViewport } from './useMapViewport'
 import { watchZonePorts } from './zonePortsPull'
 
@@ -50,15 +47,7 @@ function MapPortMarks({ zone, bounds, vp }: MarksProps): JSX.Element {
     <>
       {landings.map((l) => {
         const { x, y, label } = l.marker
-        const at = vp.toScreen(x, y)
-        return (
-          <Tooltip key={`${String(x)},${String(y)}`} title={portsTitle(l)}>
-            <Box data-testid="maps-port" sx={{ position: 'absolute', left: at.px, top: at.py, transform: `translate(-${String(GLYPH_PX / 2)}px, -50%)`, zIndex: 2, display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'help' }}>
-              <PortGlyph />
-              <span style={pinTextStyle(PORT_COLOR, 11)}>{label}</span>
-            </Box>
-          </Tooltip>
-        )
+        return <PlaceMark key={`${String(x)},${String(y)}`} testId="maps-port" at={vp.toScreen(x, y)} title={portsTitle(l)} glyph={<PortGlyph />} color={PORT_COLOR} word={label} />
       })}
     </>
   )
