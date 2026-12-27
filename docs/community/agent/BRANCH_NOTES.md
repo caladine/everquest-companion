@@ -1072,33 +1072,29 @@ where one exists.
   owner's maps: Skyfire 8,727 units (3:44 run), Dreadlands 20,618 (8:49; 8,491 from the druid ring to the Burning
   Wood line). Test: `tests/closestPortRoutes.test.mts` (fixture from the default pack's labels; owner-maps check skips
   without the client).
-- THE IN-GAME MAP PACK, "GENERATE MAPS" (owner 2026-12-27: "someone could click on the map tab at the top 'generate maps'
-  and that way in game the could select a map that has all our stuff"; branch `community-map-pack`, NOT MERGED until he has
-  tried it in game). The button on the Maps tab's top row (`maps/GenerateMaps.tsx`) writes `<game>/maps/Community-Edition`.
-  ONE SOURCE OF MARKS: `shared/mapMarkers.ts` (kinds, layer, colour, words; `succorMarker`, `voidlingMarker`,
-  `portLandings`) feeds the Zone map AND the pack; `shared/mapLoc.ts` holds the one /loc to map conversion
-  (x = -second, y = -first). A new kind of mark goes there. The pack gave the Zone map its port landings (`MapPortMarks`).
-  Path: `maps/packMarkers.ts` (catalog, voidlings, ports, quest givers, under the Era chip) → IPC `maps:generatePack` →
-  `main/maps/communityPack.ts` (`safePackZones` rejects a stem that is not a bare file name) → `writeMap.ts`, beside the parser.
-  FILES: the lines and labels are read at run time from the PLAYER'S OWN default maps, never from Brewall or another pack, and no
-  map content is committed or shipped. Always four files a zone: what the game shows when a pack lacks a zone or a layer is not
-  known. Base = the game's lines and labels; 1 = its zone lines, succor, ports, voidlings; 2 = named mobs; 3 = quest NPCs,
-  merchants, bankers, guildmasters. Guards and townsfolk are left out and counted.
-  NEVER A GUESSED SPOT: a mark with no position, or off the map's extent, is dropped and counted; a height nobody states is 0, so
-  the game's Filter Z can fade it (the result dialog says to turn it off). A voidling is written only at a known /loc.
-  SAFETY: `community-edition-pack.json` in the folder lists what the app wrote with a sha256 each. No such file: a stranger's
-  folder, refused. A listed file changed since is kept and named; only listed files are replaced. `maps/packs.ts` skips the
-  folder, or the app would read its own marks back as map labels.
-  HOW THE GAME LOADS A PACK. Read in EQ Legends' own client files (2026-12-27): `uifiles/default/EQUI_MapViewWnd.xml` has the
-  directory list (`MVW_MapsDirCombobox`, "Map source" in eqgame.exe), layer buttons 1 to 3, Labels, Filter Z and Auto Z;
-  eqgame.exe holds the `L` and `P` line formats; the owner's install has a third-party pack in a subfolder of `maps`, its name
-  hyphenated, as ours is. Known only from live EverQuest: pick the folder in the list at the top left
-  (https://www.eqmaps.info/eq-map-files/), and the game rewrites its default maps at start, which is why a pack never goes in
-  `maps` itself. Not known: whether a new folder lists without a relog.
-  HEADLESS: `node --import tsx scripts/community/map-pack.mts --eq-root <game folder> [--out <folder>]`, the same code without a
-  character, so its voidlings are the wiki's and the seed's only.
-  TRAP: `stageFixture({ maps: true })` JUNCTIONS THE REAL maps FOLDER. A spec that presses the button must stage its own
-  (`tests/e2e/map-pack.e2e.mts` does), or it writes into the game. Tests: communityPack.
+- THE IN-GAME MAP PACK, THE CARTOGRAPHER TAB (owner 2026-12-27: "someone could click on the map tab at the top 'generate
+  maps' and that way in game the could select a map that has all our stuff"; then "make this mal feature a tab under maps
+  called cartographer" and "They should be able to exclude or include as they want"; branch `community-map-pack`, NOT MERGED
+  until he has tried it in game). THE FORMAT, THE GAME'S SIDE, HOW TO ADD A KIND, THE SAFETY RULES AND THE FIND WINDOW ARE IN
+  [MAP_FILES.md](MAP_FILES.md); only the design laws are here.
+  ONE SOURCE OF MARKS: `shared/mapMarkers.ts` feeds the Zone map AND the pack (`succorMarker`, `voidlingMarker`,
+  `portLandings`), and its `PACK_STYLES` is the one list of kinds: layer, colour, symbol, switch, count words, default. The
+  pack gave the Zone map its port landings (`MapPortMarks`).
+  Path: `maps/packMarkers.ts` (catalog, voidlings, ports, quest givers, under the Era chip and the switches) → IPC
+  `maps:generatePack` → `main/maps/communityPack.ts` → `writeMap.ts`. `maps:packStatus` reads the pack's own mark file.
+  ONE HOME FOR THE BUTTON: Generate maps is on the Cartographer tab only, never again on the Maps tab's top row.
+  SWITCHES (`packChoices.ts`, one stored key a kind, `eq.maps.pack.<kind>`; a bad stored value is the default). A kind keeps its
+  button in the game whatever else is on. THE DEFAULTS ARE THE FIRST PACK'S CONTENT; symbols are the one addition, and with
+  them off the files are the first pack's byte for byte. Off by default: unnamed mobs, guards, townsfolk.
+  KINDS ARE ONLY WHAT THE DATA CAN TELL APART. "Named" is the app's own name rule plus loot or a raid target. An NPC with no
+  shop, quest or loot known is "Townsfolk and others", because some are mobs; do not split or rename it without a real flag.
+  THE TAB SAYS WHEN THE GAME'S COPY IS BEHIND: the mark file keeps the switches and a stamp of the marks (`packKey`), so other
+  switches or new data show "Regenerate". A run cut short leaves `made: null` and is told as unfinished.
+  FILES: the lines and labels are read at run time from the PLAYER'S OWN default maps, never from Brewall or another pack, and
+  no map content is committed or shipped, pictures included.
+  NEVER A GUESSED SPOT: a mark with no position, or off the map's extent, is dropped and counted; a height nobody states is 0.
+  HEADLESS: `scripts/community/map-pack.mts` (no character, so its voidlings are the wiki's and the seed's only).
+  Tests: communityPack, communityPackChoices; e2e map-pack, which stages its own maps folder (the trap is in MAP_FILES.md).
 - SUCCOR POINTS AND PICK DIFFICULTY (fork #42, eekwon, 2026-12-18; requirements/map-improvements.md; branch
   `succor-points-1218`). Data: the wiki zone pages' `Succor/Evacuate:` infobox row, then (round 3) the Travel Guide's
   "Evacuate Locations" table for the zones no zone page states (`succor.parseEvacTable`; where both state one the zone page

@@ -1,0 +1,217 @@
+# The game's map files, and the Find window
+
+How EverQuest Legends stores a zone's map, how to add to one through our code, and what the game's Find window
+and `/waypoint` can and cannot do for us. Read it before touching a map file, the pack writer, or anything that
+would "add a waypoint to the game". Opened 2026-12-27 (owner: "a reference doc other agents can find that
+describes the map format and all it's details like how to add walls, way points, points of interest").
+
+Every fact carries one of three marks. Do not turn one into another without new evidence.
+
+- **[EQL]** read in the EverQuest Legends install on 2026-12-27 (map files, `eqgame.exe` strings, `uifiles/default`,
+  `eqstr_us.txt`) or on the EQL wiki.
+- **[live]** known from live EverQuest, with its source in the last section. Likely the same here, not proven.
+- **[unknown]** nobody has checked. Section 9 says how to.
+
+## 1. The short version
+
+- A map is up to four plain text files a zone: `<zone>.txt`, `<zone>_1.txt`, `_2`, `_3`.
+- Two records exist: `L`, a coloured line, and `P`, a labelled point. **There are no icons, shapes, fills or
+  pictures.** A symbol is something drawn from `L` lines (section 6).
+- A map set is a subfolder of `<game>\maps`, picked in the list at the top left of the map window.
+- We write one folder, `maps\Community-Edition`, and only through `src/main/maps/communityPack.ts`.
+- The game's Find list is not in any file we may write. `/waypoint` is the supported way to get a path.
+
+## 2. The records
+
+```
+L 559.7800, -265.9100, -307.8800, 545.7800, -265.9100, -307.8800, 0, 0, 255
+P 550.9322, -272.0950, -74.7384, 150, 0, 200, 3, to_The_Qeynos_Aqueduct_System
+```
+
+| `L` field | Meaning | | `P` field | Meaning |
+| --- | --- | --- | --- | --- |
+| 1, 2, 3 | start x, y, z | | 1, 2, 3 | x, y, z |
+| 4, 5, 6 | end x, y, z | | 4, 5, 6 | red, green, blue, 0 to 255 |
+| 7, 8, 9 | red, green, blue, 0 to 255 | | 7 | label size: 1 small, 2 medium, 3 large |
+| | | | 8 | the label |
+
+| Detail | Fact |
+| --- | --- |
+| What the client saves | [EQL] `L %0.4f, %0.4f, %0.4f,  %0.4f, %0.4f, %0.4f,  %d, %d, %d` and `P %0.4f, %0.4f, %0.4f,  %d, %d, %d,  %d,  %s`. `writeMap.ts` writes the same. |
+| Precision | [EQL] Four decimals saved; read back as `%f`. |
+| Spaces in a label | [EQL] Write `_`. The label is read with `%256s`, which stops at the first space. |
+| Label length | [EQL] 256 by that format. Longest in use: 53 (default maps), 101 (a third-party pack). Ours cuts at 80 (`LABEL_MAX`). |
+| Comma in a label | [EQL] 4.5% of labels in the installed maps have one, so a reader must join the tail back (`parseMap.ts` does). Ours never writes one. |
+| Other characters | [EQL] No installed map has a non-ASCII byte. Ours writes printable ASCII only. How the game shows others: [unknown]. |
+| Line endings | [EQL] All 267 default files are CRLF; five files of a third-party pack are LF. Ours writes CRLF. |
+| Encoding | We read and write latin1, so every byte survives. No default file has a header, a comment or a BOM. |
+| Empty file | [EQL] Packs ship zero-byte files, so an empty layer is normal. |
+| Limits | No limit found. [EQL] Biggest default file: 26,383 lines and 144 labels. Biggest third-party: 316 labels. |
+| Marker | [live] The game draws a small `+` at the point with the label beside it, in the record's colour. |
+
+## 3. Coordinates
+
+**Map x is minus the second `/loc` number, map y is minus the first, height is the same.**
+
+`/loc` prints `North/South, West/East, Height`. A `/loc` of `155, -411, 15` is `P 411, -155, 15`. In a file x grows
+to the east and y grows to the south, as on a screen. The signs were measured against 7,423 wiki positions
+(`src/shared/mapLoc.ts` header). Use `mapFromLoc` and `locFromMap` from that file. Never write the minus signs again.
+
+Height: a position whose height nobody states is written as 0. The game's height filter can then fade it (section 5).
+Never estimate a height, and never write a position the app does not know.
+
+## 4. Files, folders, layers
+
+- **Zone names** are the client's short names: `qeynos` is South Qeynos, `qeynos2` is North Qeynos. The names of the
+  zone files in the install are the list (`clientZones.ts`); `src/shared/zones.ts` maps the wiki's names.
+- **Folder**: each subfolder of `<game>\maps` is one map set, by its folder name. [live, March 2012; EQL has the same
+  list, "Map source".] Files directly in `maps` are the default set.
+- **Never write into `maps` itself.** The client says so: "saving maps to the default location will likely result in any
+  changes being overwritten after a game update." [EQL]
+- **A missing file**: [live] the game looks in the chosen folder and, if it cannot find a map there, in the default one.
+  Whether EQL does, and whether it does so for one missing layer: [unknown]. So our pack always writes all four files.
+- **Whether a new folder is listed without a relog**: [unknown]. A changed file is certain after the zone loads again.
+
+| File | Button in the map window | Default maps hold | Our pack adds |
+| --- | --- | --- | --- |
+| `<zone>.txt` | Base | walls and ground, and in some zones labels | nothing: the default map as it is |
+| `<zone>_1.txt` | 1 | in 105 zones, labels, mostly zone lines | getting around: succor, ports, voidlings |
+| `<zone>_2.txt` | 2 | in one zone only | mobs |
+| `<zone>_3.txt` | 3 | nothing: no such file | people |
+
+The file numbers mean nothing to the game beyond the button. Third-party packs often use `_2` as a colour legend drawn
+far outside the zone, so our reader keeps layer 2 out of a map's extent (`LEGEND_LAYER`).
+
+## 5. The map window
+
+[EQL, `uifiles/default/EQUI_MapViewWnd.xml` and `EQUI_MapToolbarWnd.xml`]
+
+- **Layers**: Base, 1, 2 and 3 each have a show button and an "active" button. Active is the layer the game's own
+  editing writes to.
+- **Labels** turns every label off. Lines stay, so our symbols should too: [unknown].
+- **Filter Z** hides lines by height above and below you (Z Min, Z Max, Fade %); **Auto Z** picks the range by zone. The
+  hover text names lines only; whether labels fade too is [unknown].
+- **Search** has a "Matched Labels" list. Our labels should be found by it: [unknown].
+- **Edit Map** opens a toolbar: add, edit, move or remove a label, start and end a line, clear a layer, save. A player
+  can therefore change our files in game. Such a file is kept, not replaced (section 7).
+- The player's settings for this window are in the `[MapViewWnd]` part of the game's UI ini (`LayersVisible`,
+  `ActiveLayer`, `HeightFilter`, `HeightLow`, `HeightHigh`, `LabelsActive`, and others). We never write it.
+
+## 6. How to add something
+
+All of it goes through our code. Never edit a file in the game folder by hand or by script.
+
+**Add a labelled place of a kind we have** (a port, a named mob). Fix the source: the wiki, the shipped seed, or the
+player's log. The mark follows on the zone map and in the pack.
+
+**Add a new kind of mark.** One list decides everything: `PACK_STYLES` in `src/shared/mapMarkers.ts`.
+
+1. Add the name to `MarkerKind` and a row to `PACK_STYLES`: layer, colour, size, switch name, words. `off: true` starts
+   it switched off; `fine: true` puts it under "More choices". The switch, its count and its storage key come from the row.
+2. Make its marks in `src/renderer/src/features/maps/packMarkers.ts` (`packSources`). A mark with no known position is not made.
+3. If the zone map should show it too, draw it there from the same maker function, as `succorMarker` and `portLandings` do.
+4. Pick a mid-tone colour. The map's ground is light or dark by UI skin, and a test needs a contrast of 2.5 on both.
+
+**Add a line or a wall.** The writer takes lines as `MapRawLines`: `coords` (six numbers a line), `rgb` (three) and
+`count`. `formatMap(lines, points)` in `writeMap.ts` turns them into a file. A wall is one `L` a segment. We draw none
+today: walls come from the player's own default maps, read again on every run. Never invent one, and never copy one
+from a third-party pack: those maps are their authors' work and are not in this repo.
+
+**Add a symbol.** Give the kind a `shape`: a closed outline round (0, 0) whose furthest corner is one unit away. Keep it
+to a dozen lines. Today: druid port ring, wizard port star, succor cross, voidling diamond.
+
+- Size (`symbolReach`): 1.2% of the map's longer side, at least 6 and at most 200 map units. Lines are in map units, so
+  one fixed size would be a dot in the Dreadlands (16,500 units) and fill a room in Unrest (940).
+- The symbol is centred on the exact position, in the kind's colour, on the kind's layer. Its label moves right by 1.4
+  times the size so the two do not cover each other.
+- "Draw symbols" turns them all off, and then the labels stand on the exact position again.
+
+**Add a layer.** Not possible: the game has Base and three buttons.
+
+**Try it.** This only reads the game folder and writes a full pack into a folder of its own:
+
+```
+node --import tsx scripts/community/map-pack.mts --eq-root "<game folder>" --out "<empty folder>" [--kinds succor,druidPort] [--no-symbols]
+```
+
+**Remove it.** Delete `maps\Community-Edition`. Nothing else was changed.
+
+## 7. Our code, and its safety rules
+
+| File | Job |
+| --- | --- |
+| `src/main/maps/parseMap.ts` | text to lines and points |
+| `src/main/maps/writeMap.ts` | lines and points to text; `mapLabel` cleans a name |
+| `src/main/maps/packs.ts` | finds the installed map sets; skips ours, so the app never reads its own marks back |
+| `src/main/maps/packFolder.ts` | our folder's name, and the file that proves it is ours |
+| `src/main/maps/communityPack.ts` | checks a request, builds and writes the pack, tells its status |
+| `src/shared/mapMarkers.ts` | the kinds: layer, colour, size, shape, words; one source for the zone map and the pack |
+| `src/shared/mapLoc.ts` | `/loc` to map and back |
+| `src/renderer/src/features/maps/Cartographer.tsx`, `packMarkers.ts`, `packChoices.ts`, `packWords.ts` | the Cartographer tab, its marks, its stored switches, its words |
+
+Rules, each held by a test in `communityPack.test.mts` or `communityPackChoices.test.mts`:
+
+- Writes go to `maps\Community-Edition` only. A zone name must be a bare file name, so none can lead out of it.
+- A folder of that name without our mark file, or one that is a link or junction, is refused.
+- `community-edition-pack.json` lists each file we wrote with its sha256. A file changed since, or added by the player, is
+  kept and named. Only our own unchanged files are replaced or removed.
+- The default maps and every other set stay byte for byte the same.
+- A run starts from the default maps each time, so nothing piles up and what is switched off is gone.
+
+**Trap for e2e specs**: `stageFixture({ maps: true })` links the REAL maps folder. A spec that presses Generate must make
+its own folder, as `tests/e2e/map-pack.e2e.mts` does, or it writes into the game.
+
+## 8. The Find window and `/waypoint`
+
+Owner, 2026-12-27: "how does the game offer Waypoint find locations in game is that in the map files or an ini file or
+core game files we shouldn't touch?"
+
+**Neither the map files nor an ini.** The evidence:
+
+- [EQL] No list of Find places exists as a file in the install. The `[FindLocationWnd]` part of the UI ini holds only the
+  window's layout and column widths.
+- [EQL] The window has Category and Description columns, filters and no add or save control. The client's strings
+  beside it are "Zone Connection" and the tradeskill objects (forge, oven, loom and so on), so those entries appear to be
+  built by the client from the zone it is in.
+- [live] Whether an NPC is findable is a flag the server sends for each NPC (community server emulator notes).
+- [live] The path is asked of the server, and the server answers with its points (packet notes, 2024).
+
+So a player cannot add an entry of their own, and neither can we. The third-party tools that do it change the running
+client. **We never do that**: no client files, no memory, no packets.
+
+| Route | State | Verdict |
+| --- | --- | --- |
+| Copy a `/waypoint` line for the player to paste | [EQL] The command exists: "draw a path to a specific location ... also be marked on your map." The app copies it already (`features/maps/waypoint.ts`, `CopyLoc.tsx`). | Safe. Use this. |
+| A macro line with `/waypoint` | The app has a macro sender with its own rules. Whether the command runs in a macro: [unknown]. | Safe through that sender. Not built. |
+| Labels in our map set as things to click | [live, 2012] Right-click a point on the map for a path to it. EQL has an ini key `SwapCtrlRightClick`, which hints that it may be Ctrl and right-click: [unknown]. | Safe. Needs a try in game. |
+| Write the UI ini | It holds nothing about places. | No gain. Do not. |
+| Add to the Find list | Only by changing the client or its traffic. | Never. |
+
+**Order of the numbers.** [EQL wiki] `/waypoint <y>, <x>, [<z>]`, with commas: the order `/loc` prints. The client's own
+usage text says "x, y, z". The app writes `/loc` order (`NS_FIRST` in `waypoint.ts`).
+
+Our marks are therefore map labels, not Find entries. Do not call them waypoints in the app.
+
+## 9. What only a look in the game can settle
+
+1. Whether `Community-Edition` is in the list without a relog.
+2. Whether the colours read well on the player's UI skin.
+3. Whether symbols are a good size, zoomed out and in, and whether the label beside one is clear.
+4. What Filter Z does to labels and symbols at height 0.
+5. Whether the search box finds our labels.
+6. Whether right-click, or Ctrl and right-click, on the map or on a label draws a path.
+7. `/waypoint` order: stand somewhere, type `/loc`, walk away, use the first two numbers in that order, and see where the path ends.
+8. Whether one missing layer file falls back to the default map (rename one file in a copy of a map set, never in `maps`).
+
+Write each answer here with its date, and change the mark.
+
+## 10. Sources
+
+- EQL: `eqgame.exe` strings; `uifiles/default/EQUI_MapViewWnd.xml`, `EQUI_MapToolbarWnd.xml`, `EQUI_FindLocationWnd.xml`;
+  `eqstr_us.txt` 8326 (the `/waypoint` usage) and 8327; the default maps; the wiki's command page, from the page cache.
+- Live, March 16 2012 patch (map folders, fallback, label search, right-click path): https://everquest.allakhazam.com/story.html?story=29306
+- Live, October 20 2021 patch (`/waypoint`): https://everquest.allakhazam.com/story.html?story=37853
+- Live, map window: https://camelot.allakhazam.com/wiki/eq:Map_Window and https://www.eqmaps.info/eq-map-files/
+- Path request and answer: https://sourceforge.net/p/seq/mailman/message/58807471/
+- Findable NPC flag: https://www.eqemulator.org/forums/archive/index.php/t-39492.html
+- `/wp` as a short form is from another game. It is not in EQL's client: do not write it.

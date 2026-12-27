@@ -4,6 +4,7 @@
 //   L %0.4f, %0.4f, %0.4f,  %0.4f, %0.4f, %0.4f,  %d, %d, %d
 //   P %0.4f, %0.4f, %0.4f,  %d, %d, %d,  %d,  %s
 // and reads one back with the same fields, so a file written here is one the game could have saved itself.
+// The format, the layers, how to add a line, a label or a kind of mark: docs/community/agent/MAP_FILES.md.
 
 import type { MapPoint } from '../../shared/maps'
 import type { MapRawLines } from './parseMap'

@@ -7,6 +7,8 @@
 //     L  x1, y1, z1, x2, y2, z2, r, g, b        (9 fields)
 //     P  x,  y,  z,  r,  g,  b,  size, label    (8 fields, label may itself contain commas)
 //
+// Every field, and what the game does with it: docs/community/agent/MAP_FILES.md.
+//
 // This module is deliberately file-system-free — `text -> MapData`, nothing else — mirroring
 // the `inventoryHeldCounts` / `loadInventory` split. That is what lets tests/mapParse.test.mts
 // run under plain `node --import tsx --test` with no Electron and never skip. File RESOLUTION
