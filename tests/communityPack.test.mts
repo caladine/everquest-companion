@@ -6,75 +6,31 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { generatePack, safePackZones } from '../src/main/maps/communityPack'
+import { dirname, join, resolve } from 'node:path'
+import { generatePack, safePackRequest, safePackZones } from '../src/main/maps/communityPack'
 import { PACK_FOLDER, PACK_MARK_FILE, isOwnPack } from '../src/main/maps/packFolder'
 import { discoverPacks } from '../src/main/maps/packs'
 import { parseMapText } from '../src/main/maps/parseMap'
 import { LABEL_MAX, formatMap, mapLabel } from '../src/main/maps/writeMap'
-import { nodeGameFileIo, type GameFileIo } from '../src/main/macros/gameFileSend'
+import { nodeGameFileIo, stampOf, type GameFileIo } from '../src/main/macros/gameFileSend'
 import { landingSpot } from '../src/main/zonePorts'
-import { mobMarkerKind, packMarkers } from '../src/renderer/src/features/maps/packMarkers'
-import { packLeftOut, packRefused, packSummary, packTrouble } from '../src/renderer/src/features/maps/packWords'
 import { mapFromLoc } from '../src/shared/mapLoc'
-import { MARKER_KINDS, PACK_STYLES, noCounts, portLandings, succorMarker, voidlingMarker, type MapMarker } from '../src/shared/mapMarkers'
-import type { MobEntry } from '../src/shared/mobTypes'
-import { contrastRatio } from '../src/shared/quests/questLegend'
+import { noCounts, succorMarker } from '../src/shared/mapMarkers'
 import { succorPointOf } from '../src/shared/succor'
-import type { VoidlingSpot } from '../src/shared/voidlings'
-import type { ZonePort } from '../src/shared/zoneTravel'
-
-// The game's own Befallen seam, as its default map writes it (befallen_1.txt).
-const SEAM = 'P -31.9430, 75.5264, -0.8014, 150, 0, 200, 3, to_West_Commonlands'
-const BASE = 'L -200.0000, 0.0000, 0.0000, 300.0000, 1000.0000, -90.6200, 128, 128, 128\r\nL 1.5, 2.25, 3, 4, 5, 6, 0, 0, 255\r\n'
-
-const mark = (kind: MapMarker['kind'], x: number, y: number, label: string): MapMarker => ({ kind, x, y, label })
-
-/** A temp game folder with two default maps and another author's pack; `run` gets it, and it is removed after. */
-async function withGame(run: (g: { root: string; maps: string; pack: string }) => Promise<void>): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), 'eq-pack-'))
-  const maps = join(root, 'maps')
-  mkdirSync(join(maps, 'brewall'), { recursive: true })
-  writeFileSync(join(maps, 'befallen.txt'), BASE)
-  writeFileSync(join(maps, 'befallen_1.txt'), `${SEAM}\r\n`)
-  writeFileSync(join(maps, 'Crushbone.txt'), BASE)
-  writeFileSync(join(maps, 'brewall', 'befallen_1.txt'), 'P 1, 1, 0, 0, 0, 0, 2, Somebody_Elses_Label\r\n')
-  try {
-    await run({ root, maps, pack: join(maps, PACK_FOLDER) })
-  } finally {
-    rmSync(root, { recursive: true, force: true })
-  }
-}
-
-/** Every file under a folder with its text, so "nothing else changed" is one compare. */
-function snapshot(dir: string, skip: string): Record<string, string> {
-  const out: Record<string, string> = {}
-  for (const f of readdirSync(dir, { recursive: true, withFileTypes: true })) {
-    const path = join(f.parentPath, f.name)
-    if (f.isFile() && !path.startsWith(skip)) out[path] = readFileSync(path, 'latin1')
-  }
-  return out
-}
-
-const MARKS: MapMarker[] = [
-  mark('succor', -35, 75, 'Succor'),
-  { ...mark('named', 161, 795, 'Kahaptra Z`Taj (22)'), z: -70 },
-  mark('merchant', 10, 20, 'Merchant Kweili'),
-  mark('merchant', 10.2, 20.1, 'Merchant Kwein')
-]
+import { SEAM, BASE, mark, withGame, snapshot, MARKS } from './communityPackFixture.mjs'
 
 test('the pack reads back through the app\'s own parser: the default map kept, the marks where they were put', async () => {
   await withGame(async ({ root, pack }) => {
     const r = await generatePack([{ zone: 'befallen', markers: MARKS }], { eqRoot: root })
     assert.ok(r.ok)
     assert.equal(r.zones, 2, 'a zone with no marks is written too')
-    assert.deepEqual(r.counts, { ...noCounts(), succor: 1, named: 1, merchant: 2 })
+    assert.deepEqual(r.counts, { ...noCounts(), zoneline: 1, succor: 1, named: 1, merchant: 2 })
     const read = (n: string, layer: 0 | 1 | 2 | 3): ReturnType<typeof parseMapText> => parseMapText(readFileSync(join(pack, n), 'latin1'), layer)
     assert.deepEqual(read('befallen.txt', 0).lines, parseMapText(BASE, 0).lines)
     const one = read('befallen_1.txt', 1)
     assert.equal(one.skipped, 0)
     assert.deepEqual(one.points[0], parseMapText(SEAM, 1).points[0], "the game's own zone line, unchanged")
-    assert.deepEqual([one.points[1].x, one.points[1].y, one.points[1].z, one.points[1].label], [-35, 75, 0, 'Succor'])
+    assert.deepEqual([one.points[1].x, one.points[1].y, one.points[1].z, one.points[1].label], [-18.2, 75, 0, 'Succor'], 'just right of its symbol')
     const [named] = read('befallen_2.txt', 2).points
     assert.deepEqual([named.x, named.y, named.z, named.display], [161, 795, -70, 'Kahaptra Z`Taj (22)'])
     const town = read('befallen_3.txt', 3).points
@@ -118,7 +74,7 @@ test('generating again replaces only what the app wrote; a file the player chang
     assert.deepEqual(again.kept, ['crushbone_1.txt'])
     assert.match(readFileSync(join(pack, 'crushbone_1.txt'), 'latin1'), /My_Camp/)
     assert.equal(readFileSync(join(pack, 'notes.txt'), 'latin1'), 'mine')
-    assert.match(readFileSync(join(pack, 'befallen_1.txt'), 'latin1'), /P 5\.0000, 5\.0000/)
+    assert.match(readFileSync(join(pack, 'befallen_1.txt'), 'latin1'), /P 21\.8000, 5\.0000/)
     assert.equal(readFileSync(join(pack, 'befallen_2.txt'), 'latin1'), '', 'a mark that is gone is gone from the map')
     assert.deepEqual(snapshot(maps, pack), before, 'no other map file moved')
   })
@@ -207,7 +163,7 @@ test('marks off the drawing or in a zone with no game map are counted, not writt
   await withGame(async ({ root }) => {
     const r = await generatePack([{ zone: 'befallen', markers: [mark('named', 9000, 9000, 'Far')] }, { zone: 'hole', markers: [mark('succor', 1, 1, 'Succor')] }], { eqRoot: root })
     assert.ok(r.ok)
-    assert.deepEqual([r.offMap, r.noMap, r.counts], [1, 1, noCounts()])
+    assert.deepEqual([r.offMap, r.noMap, r.counts], [1, 1, { ...noCounts(), zoneline: 1 }])
   })
 })
 
@@ -219,6 +175,8 @@ test('a request is checked: zone names cannot leave the folder, marks are number
     assert.equal(safePackZones([{ zone: 'befallen', markers: [{ ...mark('succor', 1, 2, 'S'), ...bad }] }]), null)
   }
   for (const bad of [null, {}, 'x', [null], [{ zone: 'befallen' }]]) assert.equal(safePackZones(bad), null)
+  assert.deepEqual(safePackRequest({ zones: [], kinds: ['succor', 'succor'], symbols: true, key: 'k' }), { zones: [], kinds: ['succor'], symbols: true, key: 'k' })
+  for (const bad of [{ zones: null }, { kinds: ['boat'] }, { kinds: 'succor' }, { key: 5 }, { symbols: 'on' }, { key: 'x'.repeat(65) }]) assert.equal(safePackRequest({ zones: [], kinds: [], symbols: true, key: '', ...bad }), null)
 })
 
 test('the app does not read its own pack back as a map pack', async () => {
@@ -233,54 +191,50 @@ test('the app does not read its own pack back as a map pack', async () => {
   })
 })
 
-// ---- the marks ---------------------------------------------------------------------------------------
+// ---- its own folder and nowhere else (owner, 2026-12-27: "should never overwrite the games default map") ---------------
 
-test('ports share a mark per landing, and no spot means no mark', () => {
-  const port = (via: ZonePort['via'], at?: ZonePort['at']): ZonePort => ({ zone: 'commons', zoneName: 'West Commonlands', via, spell: via, group: false, ...(at === undefined ? {} : { at }) })
-  const all = [port('wizard', { x: 5, y: 5, z: 3 }), port('druid', { x: 5.1, y: 5 }), port('item', { x: 90, y: 90 }), port('druid')]
-  assert.deepEqual(portLandings(all, 'commons').map((l) => [l.marker.label, l.marker.x, l.ports.length]), [['Druid / Wizard port', 5, 2], ['Item port', 90, 1]])
-  assert.deepEqual(portLandings(all, 'commons', { minX: 0, maxX: 10, minY: 0, maxY: 10, minZ: 0, maxZ: 0 }).length, 1)
-  assert.deepEqual(portLandings(all, 'befallen'), [])
-  const spot: VoidlingSpot = { zone: 'x', visits: 0, raidLocs: [], seed: [], seedLast: '', raids: ['Trakanon'], instances: [], wiki: [] }
-  assert.equal(voidlingMarker(spot), null)
-  assert.equal(voidlingMarker(undefined), null)
-  assert.deepEqual(voidlingMarker({ ...spot, loc: [10, -20, 5] }), { kind: 'voidling', x: 20, y: -10, z: 5, label: 'Voidling: Trakanon' })
+test('every write and removal lands in the pack folder, over the whole life of a pack, and every other map stays as it was', async () => {
+  await withGame(async ({ root, maps, pack }) => {
+    writeFileSync(join(maps, 'brewall', 'befallen.txt'), 'L 9, 9, 9, 9, 9, 9, 0, 0, 0')
+    writeFileSync(join(maps, 'brewall', 'befallen_1.txt'), '')
+    const others = snapshot(maps, pack)
+    const touched: string[] = []
+    const watched: GameFileIo = {
+      ...nodeGameFileIo,
+      createNew: (p, b) => (touched.push(p), nodeGameFileIo.createNew(p, b)),
+      replace: (p, b) => (touched.push(p), nodeGameFileIo.replace(p, b)),
+      remove: (p) => (touched.push(p), nodeGameFileIo.remove(p))
+    }
+    const deps = { eqRoot: root, io: watched }
+    await generatePack([{ zone: 'befallen', markers: MARKS }], deps)
+    await generatePack([], deps, { kinds: [], symbols: true, key: '' })
+    // names planted in the mark file: a path out of the folder, and the game's own map
+    const markFile = join(pack, PACK_MARK_FILE)
+    const mark = JSON.parse(readFileSync(markFile, 'utf8')) as { files: Record<string, string[]> }
+    const hash = stampOf(readFileSync(join(maps, 'befallen.txt')))
+    for (const name of ['../befallen.txt', '..\\befallen.txt', join(maps, 'befallen.txt'), '../brewall/befallen.txt']) mark.files[name] = [hash]
+    writeFileSync(markFile, JSON.stringify(mark))
+    await generatePack([{ zone: 'befallen', markers: MARKS }], deps)
+    assert.ok(touched.length > 8)
+    for (const p of touched) assert.equal(dirname(resolve(p)), resolve(pack), p)
+    assert.deepEqual(snapshot(maps, pack), others)
+  })
 })
 
-test('mobs are sorted into named, quest, merchant and service; guards are left out; a mob with no spot gets no mark', () => {
-  const mob = (name: string, o: Partial<MobEntry> = {}): MobEntry => ({ page: name, name, level: '5', zones: ['Befallen'], loc: [{ ns: -10, ew: 20 }], ...o })
-  const givers = new Set(['Giver'])
-  const kinds: [MobEntry, string | null][] = [
-    [mob('Boss', { drops: ['Sword'] }), 'named'],
-    [mob('Giver', { merchant: true }), 'quest'],
-    [mob('Shop', { merchant: true }), 'merchant'],
-    [mob('Bank', { class: 'Banker' }), 'service'],
-    [mob('Trainer', { class: 'GM Warrior', drops: ['Sword'] }), 'service'],
-    [mob('Guard Bob', { drops: ['Sword'] }), null],
-    [mob('Townsperson'), null]
-  ]
-  for (const [m, kind] of kinds) assert.equal(mobMarkerKind(m, givers), kind, m.name)
-  const got = packMarkers({ catalog: [...kinds.map(([m]) => m), mob('Lost', { loc: undefined, drops: ['Sword'] }), mob('Two places', { zones: ['Befallen', 'Crushbone'], drops: ['Sword'] })], voidlings: [], ports: [], givers, era: true })
-  const befallen = got.zones.find((z) => z.zone === 'befallen')?.markers ?? []
-  assert.deepEqual(befallen.find((m) => m.kind === 'named'), { kind: 'named', x: -20, y: 10, label: 'Boss (5)' })
-  assert.equal(befallen.filter((m) => m.kind !== 'succor').length, 5)
-  assert.equal(got.townsfolk, 2)
-  assert.equal(got.noSpot.mobs, 3, 'the lost one, and the one in two zones once in each')
-})
-
-test('every mark can be read on a light and on a dark map ground, and the layers keep to their job', () => {
-  const hex = (c: readonly number[]): string => `#${c.map((n) => n.toString(16).padStart(2, '0')).join('')}`
-  // The two grounds of the default skin: mw_fg_cart.tga's parchment and wnd_bg_dark_rock.tga, averaged.
-  for (const k of MARKER_KINDS) for (const ground of ['#b8ae95', '#0c0b0b']) assert.ok(contrastRatio(hex(PACK_STYLES[k].rgb), ground) >= 2.5, `${k} on ${ground}`)
-  assert.equal(new Set(MARKER_KINDS.map((k) => hex(PACK_STYLES[k].rgb))).size, MARKER_KINDS.length)
-  assert.deepEqual(MARKER_KINDS.filter((k) => PACK_STYLES[k].layer === 1), ['succor', 'port', 'voidling'])
-})
-
-test('the words name what was written, what was not, and what to do about it', () => {
-  const r = { ok: true as const, name: PACK_FOLDER, dir: 'x', again: false, zones: 1, counts: { ...noCounts(), succor: 1, named: 1200 }, offMap: 1, noMap: 0, kept: [], failed: [] }
-  assert.equal(packSummary(r), '1 zone: 1 succor point, 1,200 named mob spots.')
-  assert.deepEqual(packLeftOut(r, { noSpot: { voidlings: 2, ports: 0, mobs: 1 }, townsfolk: 0 }), ['No known spot: 2 voidlings, 1 NPC.', "Outside the zone's map, or in a zone with no game map: 1 mark."])
-  assert.equal(packTrouble(r), '')
-  assert.match(packTrouble({ ...r, failed: ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt', 'f.txt'] }), /e\.txt and 1 more/)
-  assert.match(packRefused('foreign-folder'), /did not make it/)
+test('a file in the folder that links to a default map is left alone, and so is the map', async (t) => {
+  await withGame(async ({ root, maps, pack }) => {
+    await generatePack([], { eqRoot: root })
+    const others = snapshot(maps, pack)
+    rmSync(join(pack, 'befallen.txt'))
+    try {
+      symlinkSync(join(maps, 'befallen.txt'), join(pack, 'befallen.txt'), 'file')
+    } catch {
+      t.skip('this Windows account may not make file links')
+      return
+    }
+    const r = await generatePack([{ zone: 'befallen', markers: MARKS }], { eqRoot: root })
+    assert.ok(r.ok)
+    assert.deepEqual(r.kept, ['befallen.txt'])
+    assert.deepEqual(snapshot(maps, pack), others)
+  })
 })

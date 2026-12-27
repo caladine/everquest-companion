@@ -229,6 +229,9 @@ function crossingOf(raw: string): { body: string; kind: ExitKind } | null {
   return null
 }
 
+/** Is this map label a zone line (or a portal, or a dock), by the shapes above? */
+export const isCrossingLabel = (raw: string): boolean => crossingOf(raw.trim()) !== null
+
 /** One point, as zero or more exits — zero when its label is not a crossing, or names no zone. */
 function exitsOfPoint(point: MapPoint): ZoneExit[] {
   const raw = point.label.trim()

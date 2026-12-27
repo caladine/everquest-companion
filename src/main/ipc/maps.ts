@@ -19,7 +19,7 @@
 import { ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc'
 import { mapLibrary } from '../maps'
-import { generatePack, safePackZones } from '../maps/communityPack'
+import { generatePack, packStatus, safePackRequest } from '../maps/communityPack'
 import { clientZonesIn } from '../maps/clientZones'
 import { effectiveEqRoot } from '../log/config'
 import { isSafePackId } from '../security'
@@ -72,12 +72,12 @@ let packRunning = false
 
 /** Write the in-game map pack, one run at a time. */
 async function writePack(raw: unknown): Promise<PackResult> {
-  const zones = safePackZones(raw)
-  if (zones === null) return { ok: false, reason: 'bad-request' }
+  const request = safePackRequest(raw)
+  if (request === null) return { ok: false, reason: 'bad-request' }
   if (packRunning) return { ok: false, reason: 'busy' }
   packRunning = true
   try {
-    const result = await generatePack(zones, { eqRoot: effectiveEqRoot() })
+    const result = await generatePack(request.zones, { eqRoot: effectiveEqRoot() }, request)
     if (!result.ok || result.failed.length > 0) logError('main:mapPack', { message: 'the in-game map pack was not fully written', err: result })
     return result
   } finally {
@@ -133,7 +133,8 @@ export function registerMapsIpc(): void {
   // Asked once per visit to the Maps tab: the files may have changed since the last look (a pack
   // copied in, a map updated). Local only: names, sizes and times off the disk.
   ipcMain.handle(IPC.mapsRefresh, () => mapLibrary().refreshIfChanged())
-  ipcMain.handle(IPC.mapsGeneratePack, (_e, zones: unknown) => writePack(zones))
+  ipcMain.handle(IPC.mapsGeneratePack, (_e, request: unknown) => writePack(request))
+  ipcMain.handle(IPC.mapsPackStatus, () => packStatus(effectiveEqRoot()))
   ipcMain.handle(IPC.mapsMobPlaces, () => mobPlaces())
   ipcMain.on(IPC.overlaySetMarkZones, (_e, kind: OverlayKind, rects: unknown, hidden: unknown) => {
     setOverlayMarkZones(kind, rects, hidden === true)

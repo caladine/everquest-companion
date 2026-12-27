@@ -4,6 +4,7 @@
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { MARKER_KINDS, isMarkerKind, type PackCounts, type PackMade } from '../../shared/mapMarkers'
 
 /** The name in the game's map list. A hyphen, not a space: a pack folder with hyphens is known to load in EQ Legends. */
 export const PACK_FOLDER = 'Community-Edition'
@@ -19,9 +20,28 @@ export interface PackMark {
   version: 1
   /** every file the app wrote here, with the sha256 of what it wrote (two while a write is under way: new, old) */
   files: Record<string, string[]>
+  /** the last finished run; null while one is under way or was cut short; absent from the first packs */
+  made?: PackMade | null
 }
 
-export const newMark = (files: PackMark['files'] = {}): PackMark => ({ madeBy: MADE_BY, version: 1, files })
+export const newMark = (files: PackMark['files'] = {}): PackMark => ({ madeBy: MADE_BY, version: 1, files, made: null })
+
+const isCount = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0
+
+/** The run as the file states it, each field only when it is what it should be; null for no run at all. */
+function parseMade(raw: unknown): PackMade | null {
+  const m = (raw ?? {}) as Partial<PackMade>
+  if (!isCount(m.at) || !Array.isArray(m.kinds)) return null
+  const counts = m.counts as Partial<PackCounts> | undefined
+  return {
+    at: m.at,
+    kinds: m.kinds.filter(isMarkerKind),
+    symbols: m.symbols === true,
+    ...(typeof m.key === 'string' ? { key: m.key } : {}),
+    ...(isCount(m.zones) ? { zones: m.zones } : {}),
+    ...(typeof counts === 'object' && MARKER_KINDS.every((k) => isCount(counts[k])) ? { counts: counts as PackCounts } : {})
+  }
+}
 
 /** The mark file's text as a mark, or null when it is not one of ours. */
 export function parseMark(text: string): PackMark | null {
@@ -32,7 +52,7 @@ export function parseMark(text: string): PackMark | null {
     for (const [name, hashes] of Object.entries(raw.files)) {
       if (Array.isArray(hashes)) files[name] = hashes.filter((h) => typeof h === 'string')
     }
-    return newMark(files)
+    return { madeBy: MADE_BY, version: 1, files, ...(raw.made === undefined ? {} : { made: parseMade(raw.made) }) }
   } catch {
     return null
   }

@@ -13,10 +13,28 @@ import { succorPointOf, succorSpot } from './succor'
 import type { VoidlingSpot } from './voidlings'
 import type { ZonePort } from './zoneTravel'
 
-export type MarkerKind = 'succor' | 'port' | 'voidling' | 'named' | 'quest' | 'merchant' | 'service'
+/** `zoneline` is the game's own label, kept or taken off; every other kind is a mark the app adds. */
+export type MarkerKind =
+  | 'zoneline'
+  | 'succor'
+  | 'druidPort'
+  | 'wizardPort'
+  | 'itemPort'
+  | 'voidling'
+  | 'named'
+  | 'other'
+  | 'unnamed'
+  | 'quest'
+  | 'merchant'
+  | 'banker'
+  | 'guildmaster'
+  | 'guard'
+  | 'townsfolk'
 
 export interface MapMarker {
   kind: MarkerKind
+  /** the other kinds one mark stands for: a landing a druid and an item share */
+  also?: readonly MarkerKind[]
   /** map-file coordinates (`mapFromLoc`) */
   x: number
   y: number
@@ -26,31 +44,101 @@ export interface MapMarker {
   label: string
 }
 
-/** How the in-game pack writes a kind of mark. */
+/** The game's three layer buttons, and the base map under them. */
+export type PackLayer = Exclude<MapLayer, 0>
+export const PACK_LAYERS: readonly PackLayer[] = [1, 2, 3]
+export const PACK_LAYER_WORDS: Readonly<Record<PackLayer, string>> = { 1: 'Getting around', 2: 'Mobs', 3: 'People' }
+
+/** A kind of mark: how the in-game pack writes it, and how the player switches it (the Cartographer tab). */
 export interface PackStyle {
-  /** the game's layer button: 1 getting around, 2 mobs, 3 town */
-  layer: Exclude<MapLayer, 0>
+  layer: PackLayer
   rgb: readonly [number, number, number]
   size: 1 | 2 | 3
+  /** drawn round the mark's spot when symbols are on; the rest are words only */
+  shape?: MarkShape
+  /** the switch's name */
+  name: string
+  /** the switch's hover: what the kind holds, when the name does not say */
+  title?: string
+  /** off until the player turns it on */
+  off?: true
+  /** behind "More choices" */
+  fine?: true
   /** what the app calls it when it says how many it wrote, one and many */
   words: readonly [string, string]
 }
 
+/** A closed outline round (0, 0), one unit from the middle to its furthest corner; the last corner joins the first. */
+export type MarkShape = readonly (readonly [number, number])[]
+
+/** Corners at these distances from the middle, evenly round it, the first straight up. */
+const round = (radii: readonly number[]): MarkShape =>
+  radii.map((r, i) => {
+    const a = (2 * Math.PI * i) / radii.length
+    return [r * Math.sin(a), -r * Math.cos(a)] as const
+  })
+
+const RING = round(Array.from({ length: 12 }, () => 1))
+const STAR = round(Array.from({ length: 10 }, (_, i) => (i % 2 === 0 ? 1 : 0.42)))
+const DIAMOND = round([1, 0.65, 1, 0.65])
+/** An outlined plus: the game marks every label with a bare "+", which two crossed lines would look like. */
+const ARM = 0.28
+const REACH = Math.sqrt(1 - ARM * ARM)
+const CROSS: MarkShape = [
+  [-ARM, -REACH],
+  [ARM, -REACH],
+  [ARM, -ARM],
+  [REACH, -ARM],
+  [REACH, ARM],
+  [ARM, ARM],
+  [ARM, REACH],
+  [-ARM, REACH],
+  [-ARM, ARM],
+  [-REACH, ARM],
+  [-REACH, -ARM],
+  [-ARM, -ARM]
+]
+
+const PORT = { layer: 1, rgb: [40, 80, 230], size: 2 } as const
+const MOB = { layer: 2, rgb: [160, 70, 0], size: 2 } as const
+const SERVICE = { layer: 3, rgb: [90, 90, 90], size: 1 } as const
+
 /**
+ * THE ONE LIST OF KINDS: the writer, the switches and the counts all read it. A new kind goes here.
+ *
  * THE COLOURS ARE MID-TONES ON PURPOSE: the game draws its map on a light or a dark ground by UI skin, and each of these
- * keeps a contrast of 2.5 or more against both (tests/mapMarkers.test.mts). Purple is the game's own zone lines'.
+ * keeps a contrast of 2.5 or more against both (tests/communityPack.test.mts). Purple is the game's own zone lines'.
  */
 export const PACK_STYLES: Readonly<Record<MarkerKind, PackStyle>> = {
-  succor: { layer: 1, rgb: [0, 105, 110], size: 3, words: ['succor point', 'succor points'] },
-  port: { layer: 1, rgb: [40, 80, 230], size: 2, words: ['port landing', 'port landings'] },
-  voidling: { layer: 1, rgb: [190, 0, 60], size: 3, words: ['voidling', 'voidlings'] },
-  named: { layer: 2, rgb: [160, 70, 0], size: 2, words: ['named mob spot', 'named mob spots'] },
-  quest: { layer: 3, rgb: [110, 90, 0], size: 2, words: ['quest NPC spot', 'quest NPC spots'] },
-  merchant: { layer: 3, rgb: [0, 110, 0], size: 1, words: ['merchant spot', 'merchant spots'] },
-  service: { layer: 3, rgb: [90, 90, 90], size: 1, words: ['banker or guildmaster spot', 'banker and guildmaster spots'] }
+  zoneline: { layer: 1, rgb: [150, 0, 200], size: 3, name: 'Zone lines', title: "The game's own labels, like \"to West Commonlands\"", words: ['zone line', 'zone lines'] },
+  succor: { layer: 1, rgb: [0, 105, 110], size: 3, shape: CROSS, name: 'Succor points', title: 'Where Pick Difficulty, Succor and Evacuate put you', words: ['succor point', 'succor points'] },
+  druidPort: { ...PORT, shape: RING, name: 'Druid ports', title: 'Where a druid port puts you', words: ['druid port', 'druid ports'] },
+  wizardPort: { ...PORT, shape: STAR, name: 'Wizard ports', title: 'Where a wizard port puts you', words: ['wizard port', 'wizard ports'] },
+  itemPort: { ...PORT, name: 'Item ports', title: 'Where an item that ports puts you', fine: true, words: ['item port', 'item ports'] },
+  voidling: { layer: 1, rgb: [190, 0, 60], size: 3, shape: DIAMOND, name: 'Voidlings', title: 'Only where a /loc is known', words: ['voidling', 'voidlings'] },
+  named: { ...MOB, name: 'Named mobs', title: 'A name of its own and loot, or a raid target', words: ['named mob spot', 'named mob spots'] },
+  other: { ...MOB, name: 'Other mobs', title: 'Loot, but a common name with no "a": orc hatchetman', fine: true, words: ['other mob spot', 'other mob spots'] },
+  unnamed: { layer: 2, rgb: [130, 85, 85], size: 1, name: 'Unnamed mobs', title: 'Names that start with "a" or "an": a skeleton', fine: true, off: true, words: ['unnamed mob spot', 'unnamed mob spots'] },
+  quest: { layer: 3, rgb: [110, 90, 0], size: 2, name: 'Quest NPCs', words: ['quest NPC spot', 'quest NPC spots'] },
+  merchant: { layer: 3, rgb: [0, 110, 0], size: 1, name: 'Merchants', words: ['merchant spot', 'merchant spots'] },
+  banker: { ...SERVICE, name: 'Bankers', words: ['banker spot', 'banker spots'] },
+  guildmaster: { ...SERVICE, name: 'Guildmasters', words: ['guildmaster spot', 'guildmaster spots'] },
+  guard: { layer: 3, rgb: [70, 90, 140], size: 1, name: 'Guards', fine: true, off: true, words: ['guard spot', 'guard spots'] },
+  townsfolk: { layer: 3, rgb: [120, 80, 130], size: 1, name: 'Townsfolk and others', title: 'No shop, quest or loot known. Some may be mobs.', fine: true, off: true, words: ['townsfolk spot', 'townsfolk spots'] }
+}
+
+/**
+ * How far a symbol reaches from its middle, in map units, on a map this long. Lines are drawn in map units, so a fixed size would
+ * be a dot on Dreadlands (16,500 units) and fill Unrest (940): 1.2% of the longer side is about 6 px of a 500 px map either way.
+ * The floor keeps it visible in the tiniest maps (230 units), the ceiling stops it covering a place in Timorous Deep (23,000).
+ */
+export function symbolReach(b: MapBounds): number {
+  return Math.min(200, Math.max(6, 0.012 * Math.max(b.maxX - b.minX, b.maxY - b.minY)))
 }
 
 export const MARKER_KINDS = Object.keys(PACK_STYLES) as MarkerKind[]
+export const DEFAULT_KINDS: readonly MarkerKind[] = MARKER_KINDS.filter((k) => PACK_STYLES[k].off !== true)
+export const isMarkerKind = (k: unknown): k is MarkerKind => typeof k === 'string' && (MARKER_KINDS as string[]).includes(k)
 
 /** The zone's succor point, or null when the wiki states none. */
 export function succorMarker(zone: ZoneShort): MapMarker | null {
@@ -73,6 +161,7 @@ export interface PortLanding {
 }
 
 const VIA_WORD = { druid: 'Druid', wizard: 'Wizard', item: 'Item' } as const
+export const PORT_KIND = { druid: 'druidPort', wizard: 'wizardPort', item: 'itemPort' } as const satisfies Record<ZonePort['via'], MarkerKind>
 
 /** Where the zone's ports land, one per spot: "Druid port", "Druid / Wizard port". A port that states no spot is left out,
  *  and with `bounds` one outside the zone's drawing. */
@@ -87,7 +176,8 @@ export function portLandings(ports: readonly ZonePort[], zone: ZoneShort, bounds
     const at = here[0].at
     if (at === undefined) return []
     const vias = (['druid', 'wizard', 'item'] as const).filter((v) => here.some((p) => p.via === v))
-    return [{ marker: { kind: 'port' as const, ...at, label: `${vias.map((v) => VIA_WORD[v]).join(' / ')} port` }, ports: here }]
+    const [kind, ...also] = vias.map((v) => PORT_KIND[v])
+    return [{ marker: { kind, ...(also.length === 0 ? {} : { also }), ...at, label: `${vias.map((v) => VIA_WORD[v]).join(' / ')} port` }, ports: here }]
   })
 }
 
@@ -97,6 +187,17 @@ export function portLandings(ports: readonly ZonePort[], zone: ZoneShort, bounds
 export interface PackZone {
   zone: ZoneShort
   markers: MapMarker[]
+}
+
+/** What the window asks for. */
+export interface PackRequest {
+  zones: PackZone[]
+  /** the kinds the player has on */
+  kinds: MarkerKind[]
+  /** draw the symbols of the kinds that have one */
+  symbols: boolean
+  /** a short stamp of the marks (`packKey`), kept with the pack, so the app can tell when it knows other marks */
+  key: string
 }
 
 /** Every reason a pack is not written, for the player's words (`packWords.ts`). */
@@ -131,5 +232,27 @@ export type PackResult =
       failed: string[]
     }
   | { ok: false; reason: PackRefusal; dir?: string }
+
+/** What the last finished run wrote, as the pack's own mark file keeps it. */
+export interface PackMade {
+  /** epoch ms */
+  at: number
+  kinds: MarkerKind[]
+  symbols: boolean
+  /** absent on a pack from before these were kept */
+  key?: string
+  zones?: number
+  counts?: PackCounts
+}
+
+/** The pack on disk now: none, ours (`made` absent when a run was cut short), somebody else's folder, or no maps folder. */
+export interface PackStatus {
+  state: 'none' | 'ours' | 'foreign' | 'no-maps'
+  name: string
+  dir: string
+  made?: PackMade
+  /** how many zone lines the game's own maps label */
+  zoneLines: number
+}
 
 export const noCounts = (): PackCounts => Object.fromEntries(MARKER_KINDS.map((k) => [k, 0])) as PackCounts
