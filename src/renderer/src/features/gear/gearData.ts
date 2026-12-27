@@ -488,7 +488,7 @@ export function useFollowingClasses(
   // machine-wide pin reads as the `'*'` fallback, so it applies to every character until each one
   // picks its own (`legacyBrowseClassPins`).
   //
-  // KEYED BY THE ALIAS GROUP'S PRIMARY (Rulers of Kunark aliases, BRANCH_NOTES "Character aliases"): an
+  // KEYED BY THE ALIAS GROUP'S PRIMARY (Rulers of Kunark aliases, agent/areas/engine-and-log.md, "A character is a server"): an
   // alias is the same character. A pin an alias saved under its own name still reads (`savedName`).
   const live = useAliasAware(useModule<CharacterSnap>('character')?.character ?? null)
   // THE SAME OBJECT WHILE THE NAMES STAY THE SAME: every character snapshot (a zone, a /loc) hands a
