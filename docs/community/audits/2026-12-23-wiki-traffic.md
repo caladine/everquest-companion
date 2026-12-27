@@ -78,11 +78,8 @@ Measured for doing without live reads. The page titles ship now (`src/main/data/
 - Not worth it: every player downloading the wiki's dataset (7.5 MB compressed, 150 MB unpacked). For our refresh it holds item and mob facts, but no
   page text, quests or spells.
 
-## Mistakes to avoid
-
-- A refresh that fails and has its work tree thrown away loses its ledger lines (208 requests that day). Save them first.
-- An agent reads a wiki page through `wiki-call.mts`, never with its own page fetch: the ledger does not see that.
-- The Project 1999 wiki answers 403 to our boss lookup, and every refresh still asks.
+An agent reads a wiki page through `wiki-call.mts`, never with its own page fetch: the ledger does not see that. Since this audit a refresh that
+fails keeps its ledger lines, and the boss lookup asks only eqlwiki.
 
 ## Questions for the wiki's admin
 
