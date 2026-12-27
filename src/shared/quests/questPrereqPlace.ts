@@ -14,11 +14,15 @@
 //      several do, and nothing is guessed.
 //   4. Nothing in the tree uses what it gives: it stays before the final step, as an order (a count of 0: "do it first" is
 //      one completion however many quests ask it, never a copy of its reward).
+//   5. A hand-in that IS another quest, though the page never says "quest": it gives what only that quest gives, to that
+//      quest's giver, for that quest's own items (`placeSameHandIns`). It carries the quest's name and link as 3 does. The
+//      Magician Epic's two hand-ins to Vira are the Broom of Trilon and Shovel of Ponz quests (Malkil, 2026-12-05: "should
+//      include a link to the sub quests"); the page's rewrite of 2026-12-24 wrote them out and the links went.
 // TICKS NEVER MOVE: the node keeps its meaning and reads the ticks of the box or item it took in (`alsoKeys`).
 
 import type { QuestEntry } from '../types'
 import { questTreeNodes } from './questFinalReward'
-import { addEdge, questKey, type TemplateCtx, type TNode } from './questTemplate'
+import { addEdge, giverName, questKey, rewardQuestOf, type TemplateCtx, type TNode } from './questTemplate'
 import type { QuestDetail } from './types'
 
 const lower = (s: string): string => s.toLowerCase()
@@ -86,4 +90,27 @@ export function placePrereqs(root: TNode, q: QuestEntry, detail: QuestDetail | u
 function foldInto(t: TNode, page: string): void {
   t.folds = [...(t.folds ?? []), page]
   t.alsoKeys = [...(t.alsoKeys ?? []), questKey(page)]
+}
+
+/** The quest hand-in `t` is the whole of (rule 5), when some quest is. */
+function sameHandIn(t: TNode, page: string, ctx: TemplateCtx): string | undefined {
+  if (t.kind !== 'hand' || t.item === undefined || t.npc === undefined) return undefined
+  const quest = rewardQuestOf(t.item, page, ctx)
+  const q = quest === undefined ? undefined : ctx.catalog(quest)
+  const list = (items: readonly string[]): string => items.map(lower).sort().join('|')
+  const takes = list((t.gives ?? []).map((g) => g.item))
+  if (q === undefined || takes === '' || takes !== list(q.requiredItems ?? [])) return undefined
+  return lower(giverName(q.giver) ?? '') === lower(t.npc) ? quest : undefined
+}
+
+/** Every hand-in that is another quest, carrying its name and link; a quest with a box or a step already is left. */
+export function placeSameHandIns(root: TNode, page: string, ctx: TemplateCtx): void {
+  const nodes = questTreeNodes(root)
+  const had = new Set(nodes.flatMap((t) => [...(t.quest === undefined ? [] : [t.quest]), ...(t.folds ?? [])]))
+  for (const t of nodes) {
+    const quest = t === root ? undefined : sameHandIn(t, page, ctx)
+    if (quest === undefined || had.has(quest)) continue
+    had.add(quest)
+    foldInto(t, quest)
+  }
 }

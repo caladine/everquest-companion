@@ -11,13 +11,17 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import questDetailsJson from '../src/renderer/src/data/eqlegends/questDetails.json'
 import type { QuestGraph, QuestGraphNode } from '../src/shared/quests/questGraphTypes'
 import { questTakesLines } from '../src/shared/quests/questWaitTime'
 import { drawnGraph } from './e2e/questPick.mts'
 
 const REVIEWS = join(fileURLToPath(new URL('..', import.meta.url)), 'scripts/sources/quest-review')
 const SHAMAN = 'Shaman Epic Quest'
+const MAGICIAN = 'Magician Epic Quest'
 const BOOKS = ['Historic Article', "Head Housekeeper's Log", 'Crusades of the High Scale']
+
+const SHIPPED = questDetailsJson as unknown as Record<string, { warns?: string[] }>
 
 const reported = new Set<string>()
 /** One report: the page, who said what, and what the drawn quest must still show. */
@@ -86,6 +90,31 @@ report(SHAMAN, '"the \'Talk to Bondl Felligan / You can buy booze\' step is imme
 report(SHAMAN, 'the Test of Patience talks with Dillon, Froham and Abe "are optional"', () => {
   const g = drawnGraph(SHAMAN)
   assert.deepEqual(g.nodes.filter((n) => n.npc === 'Dillon the Drowned' || n.npc === 'Froham the Forgotten').map((n) => n.key), [], 'not asked')
+})
+
+report(SHAMAN, '"requires the Shaman class to be in the player character\'s loadout in order to turn in any quest items. Kills and looted items can still be done by any loadout"', (g) => {
+  // over the steps, in the page's words
+  assert.match((SHIPPED[SHAMAN].warns ?? []).join(' '), /must have Shaman in your class build/)
+  // and on the first hand-in, which no page edit reaches
+  const first = stepOf(g, 'the Tiny Gem, the first hand-in', (n) => n.kind === 'hand' && takes(n, 'Tiny Gem'))
+  assert.match(wordsOf(first), /needs Shaman in your loadout.*Kills and looting do not/)
+})
+
+// Malkil, 2026-12-05
+const VIRA = [['Shovel of Ponz', 'Shovel Of Ponz Quest'], ['Broom of Trilon', 'Broom Of Trilon Quest']]
+report(MAGICIAN, '"Both Quest for Broom of Trilon and Quest for Shovel of Ponz should include a link to the sub quests"', (g) => {
+  for (const [item, quest] of VIRA) {
+    // the step that gets the item: the quest's own box, or a written-out step that carries its link
+    const n = stepOf(g, item, (x) => same(x.item, item))
+    assert.ok(n.quest === quest || n.folds?.includes(quest), `${item} links ${quest}`)
+  }
+})
+
+report(MAGICIAN, '"For these two sub quests the \'Talk to Vira\' steps are optional"', (g) => {
+  const talk = stepOf(g, 'the talk to Vira', (n) => n.kind === 'talk' && n.npc === 'Vira')
+  assert.equal(talk.optional, true)
+  assert.deepEqual([...(talk.starts ?? [])].sort(), VIRA.map(([, quest]) => quest).sort(), 'it starts both')
+  assert.ok(!drawnGraph(MAGICIAN).nodes.some((n) => n.kind === 'talk' && n.npc === 'Vira'), 'not asked')
 })
 
 // the owner, 2026-12-08, his own log: 58 min 47 s

@@ -368,7 +368,8 @@ input (`quest_reads.rs` embeds it): a refresh that changes it runs the fold crat
   observation whose step matches nothing on the page (kept)". Nothing in the delta, the pack build or the quest review
   deletes or rewrites an entry: after a delta, read those two kinds of line in the `wiki-delta.sh` output; remove a retired
   entry by hand, and re-key an unmatched one. Unlike the AI overrides (`quest-review/`, keyed to the revision, stale on
-  an edit), an entry survives any page edit (`tests/questTalkRun.test.mts`). Reader: `scripts/sources/questObservations.ts`.
+  an edit), an entry survives any page edit. A file's `talks` put an optional talk the page does not have before the step
+  they name (`before`: its NPC and an item it takes or gives), e.g. the Magician Epic's "Talk to Vira" (`tests/questTalkRun.test.mts`). Reader: `scripts/sources/questObservations.ts`.
   A PLAYER'S REPORT GOES HERE TOO, never only into an override's words (2026-12-27: the Shaman Epic's Ancient Journal was
   lost that way). Three things in a step key: `npc`, `kind`, `item`; a combine has no NPC, so key it by kind `combine` and one
   item it takes. `minutes` with `run` (`from`, `to`, step keys) gives the "This step takes about ..." warning on a page

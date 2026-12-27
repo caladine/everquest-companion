@@ -166,6 +166,14 @@ test('The Torrid Corruptor: "Quest for the Soulfire first" is the SoulFire sub-q
   assert.equal(hayle.kidCounts[hayle.kids.indexOf(q.key)], 0, 'an order, not an input')
 })
 
+test('a hand-in written out that is another quest carries its link: its giver, its items, what only it gives; no other does', () => {
+  const folds = (page: string): Record<string, string[]> => Object.fromEntries(real(page).nodes.flatMap((n) => (n.folds === undefined ? [] : [[n.item ?? n.key, n.folds]])))
+  assert.deepEqual(folds('Magician Epic Quest'), { 'Broom of Trilon': ['Broom Of Trilon Quest'], 'Shovel of Ponz': ['Shovel Of Ponz Quest'] })
+  assert.deepEqual(folds("Urako's Big Mistake"), { 'Ogre Butcher Apron': ['Pickled Frogloks'], 'Grobb Oven Mittens': ['Oven Mittens'] })
+  // the Phylactery is one hand-in of the longer Tome of Ages; the gloves here go to another NPC than that quest's
+  assert.deepEqual([folds('The Fiery Avenger'), folds('HEHE Meat Quest')], [{}, {}])
+})
+
 test('the whole pack: a sub-quest node carrying a step is an input of a hand-in that takes its item, needed as that hand-in says', () => {
   let carried = 0
   for (const q of REAL.quests) {

@@ -3,6 +3,12 @@
   "page": "Shaman Epic Quest",
   "observations": [
     {
+      "step": { "npc": "Bondl Felligan", "kind": "hand", "item": "Tiny Gem" },
+      "note": "Every hand-in of this epic needs Shaman in your loadout. Kills and looting do not: any loadout can do those.",
+      "source": "Malkil, relayed by the owner 2026-12-20",
+      "retireWhen": "/loot[^.]*\\bany (class|loadout|class build)/i"
+    },
+    {
       "step": { "npc": "Srafen the Soaked", "kind": "talk" },
       "note": "On EQL the Test of Patience took the owner 58 min 47 s, Opaque Gem to Ooglyn (20:13:57) to Abe's quiver (21:12:44).",
       "minutes": 59,
