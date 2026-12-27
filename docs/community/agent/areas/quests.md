@@ -83,6 +83,8 @@ keeping quest items.
 - A standing already met is no mark and is not listed (owner: "don't show things we need that we already meet"); it is
   counted in one "and N met" line. An unmet need is still drawn when the Factions panel is folded (owner: needs must be "VERY
   obvious"). "Needs" never shares a line with the faction changes (owner, asked over and over).
+- The "To max" box counts turn-ins only with proof that the turn-in repeats: two logged ones to that NPC, each with a faction
+  hit, or the page saying so. A newest whole turn-in with no faction line takes the count away (`questFactionToMax.ts`).
 - Ignored factions are the Factions tab's list. An ignored loss keeps a dimmed mark and counts nowhere; a need is never
   ignored.
 
@@ -157,6 +159,8 @@ A player sells what the app does not ask for, so a count that is too low costs t
 - The data's `optional` mark proves nothing by itself: the Shaman Epic's first four kills wore it. A step hides only when
   its line or heading says the word, or it was read on the page (`questOptionalSteps.ts`), and no drawn step needs it.
 - With Hide complete off, a finished step still offers its other ways.
+- An other way (an edge of 0 beside a counted source of the same item) never holds a step back from Ready
+  (`questOtherWayKeys`).
 
 ### What is a step, a note or story
 
@@ -214,10 +218,14 @@ A player sells what the app does not ask for, so a count that is too low costs t
   ([raids-and-factions.md](raids-and-factions.md)).
 - A kill step names a few sources; the item card has the rest (owner: "we don't want to see 500 ways to get an item in that
   little node").
+- A dropper that both the item page and the mob page name is the headline source; one-sided ones come after it, marked
+  (`questDropWitness.ts`; the Rhino Hoof page wrongly named a succulent).
+- The raid mark reads the mob page's own raid category (`raidTarget`), never `raidZones`: that also holds a raid zone's trash.
 - "Ever acquired" in the side panel is information only. It never feeds held, done or ready.
 - Items are shown by our record's name, not the page's shortcut (`questItemShownName`; owner: "I prefer the REAL item names,
   and not shortcuts"). `questItemGameName` maps the few wiki titles whose article the game does not print. It is a map, not
-  a rule: 111 quest items start with an article and many keep it in game. Add a row only from a log line.
+  a rule: 111 quest items start with an article and many keep it in game. Add a row only from a log line. A name with no
+  record at all does answer to the game's spelling without its article (`questItemSpelling.ts`).
 - Item names use `QuestItemCard` or `QuestItemText`, never a bare tooltip. A link inside a button is not allowed: put the
   wiki arrow beside it. A name that carries a card sets `title=""` so two hovers never show at once.
 - There is no wiki link for a zone: a zone name used as a page title is wrong for East Freeport, Cazic Thule and Chardok.
@@ -237,6 +245,8 @@ A player sells what the app does not ask for, so a count that is too low costs t
 - Wiki text anywhere in the app goes through `shared/wikiText/`, `lib/WikiTextView.tsx` and `lib/WikiCredit.tsx` (owner:
   "reusable classes, methods, and modules"). A tab adds only its own links. A template we have words for goes in `MAKERS`;
   any other says nothing, never `{{...}}`.
+- What is drawn as a checklist: the wiki's `{{CheckboxList}}` marker first, then the section's title, then the page's shape
+  (`questGuideSteps.ts`). `scripts/community/quest-guide-survey.mts` counts the pages.
 - `wikiTextSource` must stay idempotent: the shipped text is its output and the screen runs it again. Hints for formatting
   are a second pass (`wikiTextHints.ts`), so the shipped text does not change.
 - The guide's text ships as 16 chunks loaded on demand: 911 pages, 3.85 MB, nothing at startup (2026-12-05).
