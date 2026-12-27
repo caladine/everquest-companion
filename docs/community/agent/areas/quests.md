@@ -295,7 +295,8 @@ A player sells what the app does not ask for, so a count that is too low costs t
   merchant names a price and the count is no more than needed, Lost when it is short afterwards. A loot the plan already has
   enough of says nothing (owner: "Don't warn on every loot").
 - The three alerts are silent by default (owner: "this better be opt in"). Only the Offer shows a banner by default.
-- A replay never warns: rows older than 2 minutes are ignored.
+- A replay never warns: rows older than 2 minutes are ignored. A restart or a switch of character inside those 2 minutes may warn about
+  the same loot again (read in the code, not seen).
 - A sale line states no count. It is the coin over the merchant's price per one when that divides evenly, else 1.
 - Standings never change what the plan needs, so the watcher asks for no faction evidence.
 - A ground pickup writes no line we have a sample of. Forage raises no warning, but counts toward what is held.
