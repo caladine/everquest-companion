@@ -4,7 +4,7 @@ The Dungeon Crawl kill tracker: how many kills a crawl has, out of how many it n
 crawl's zone and tier. Newest at the bottom. Nothing listed here is removed or narrowed without the
 owner's word (RULES.md, rule 19). Code: engine `fold/src/modules/crawl_kills.rs` (the runs) and
 `crawl_kills_rules.rs` (which kills count), `shared/crawlKills.ts` (the needed count, the line,
-the rows); laws in BRANCH_NOTES.md "Dungeon Crawl kill tracker"; counts in MEASURED.md "Dungeon
+the rows); laws in agent/areas/combat.md "Dungeon Crawl kills"; counts in MEASURED.md "Dungeon
 Crawl kill counts".
 
 | Date | Asked by | The ask | Status |
