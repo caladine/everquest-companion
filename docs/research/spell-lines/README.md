@@ -34,8 +34,7 @@ The parser could capture these live — a per-user measured stacking tier for th
 - `lines-<class>.json` — the per-class deliverable: upgrade lines (ordered members, `inDb`
   flags), standalone spells, `missingOnLegends`, `unlinked` facts, stacking conflicts with
   source URLs, and open questions.
-- `lines-merged.json` — the four files merged, plus coverage verification (598/598 spells
-  placed exactly once) and cross-agent contradiction checks (none genuine).
+- `lines-merged.json` — all the class files merged, with the coverage and contradiction checks.
 
 ## The load-bearing model
 
@@ -54,6 +53,5 @@ they occupy the same slot. All four agents converged on this independently. Key 
 - Legends spell LEVELS track modern/live Allakhazam, not P99 classic — levels must come from
   our DB, never from classic sources.
 
-Intended consumer: a future spell-lines OVERLAY (separate module beside
-`spellCorrectionsList.ts`, applied at load in `spellDb.ts`) powering upgrade-sequence
-tracking ("you scribed the replacement for X") and cross-class stacking answers.
+Who reads it: `scripts/gen-spell-lines.ts` turns `lines-merged.json` into the app's data, and the Spells tab's line view shows it
+(`src/main/data/spellLineLookup.ts`, `SpellLinesView.tsx`).
