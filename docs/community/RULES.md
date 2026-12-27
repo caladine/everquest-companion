@@ -232,6 +232,11 @@ and 4).
     keeps one look and feel as features are added (owner, 2026-12-05: "we need to always be
     thinking in reusable classes, methods, and modules so that we can have the same look and
     feel throughout our app, esspecailly on near features added").
+    **A feature joins what is there; it does not stand alone** (owner, 2026-12-27: "always have
+    agents find ways to integrate things, so they are not 1-off things all around the app,
+    disassociated"). Every feature plan names three things: the existing feature it extends, the
+    shared data it reads, and the places that should link to it or show it. A new standalone tab or
+    panel needs a stated reason.
 
 ## What we build
 
