@@ -58,6 +58,8 @@ Asks: [expansions-era.md](../../requirements/expansions-era.md).
   is per kind and per era, so a dropper the build ranks last is still packed.
 - An item only layer 3 dates (a cultural breastplate) carries `eraOpens`. Without it 640 gear rows stayed listed with
   Kunark unticked.
+- A new era banner on the wiki names no era until it has a row in `TAG_ERA` (which expansion), and one in `PAGE_ERA` (the copy of the
+  wiki's `Template:PageEra`, in or out), both in `shared/planner/era.ts`. Look for new ones after a delta.
 - One builder makes a row's era evidence: `main/planner/eraEvidence.ts eraEvidenceOf`. A new index that shows an era takes
   its fields from it, or two lists disagree about one item. The item card and a mob's drop list do not use it yet: they
   read the banner and drops only.
