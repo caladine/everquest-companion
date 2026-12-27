@@ -2043,8 +2043,8 @@ Traps
   sets has no Back, so the link is unanchored, like `openGearSearch`.
 - Spell sets panes (owner 2026-12-01): Suggested (`lines`), Saved Set Workbench (`sets`), Spell
   Lines (`ref`, the reference list); the words are the owner's, the ids stay. `SpellLinesView.tsx
-  usePanePicks` draws the classes and level on `lines` and `ref` only (the palette shows them in one
-  line with "change"). Keep the panes short: the owner finds long explainers "too much information";
+  usePanePicks` gives the classes and level for `lines` (one line with Change) and `ref` (boxes); the
+  palette shows its own line. Keep the panes short: the owner finds long explainers "too much information";
   one line of help per area at most.
 - Saved Set Workbench (owner 2026-12-01, design B; branch `spell-sets-workbench`):
   `SavedSpellSets.tsx` (layout, top row), `SpellSetList.tsx` (left), `SpellSetSlots.tsx` (middle,
@@ -2083,9 +2083,40 @@ Traps
     `pairSavedWithSuggested`'s rows: upgrades (older rung → newer), then yours-only paired with
     suggestion-only in suggestion order, then adds or drops (never both). One row a spell: names keyed
     with the rank suffix kept (not `spellCanonKey`, which folds Clarity II onto Clarity). Incoming
-    spell is the highlight; header and the collapsed "K spells already match" line
+    spell is the highlight; the fold's label (`changesLabel`) and the collapsed "K spells already match" line
     (`sameOpen` in `spellSetsViewPicks`). `diffRowView` / `sameNames` gone; `pairingSummary` kept,
     unused on screen. `CompareChoice.name` / `SavedSetChoice.name` is the set's own name for the header.
+- Suggested pane, simplified (owner 2026-12-27: "Seems all messy and overwhelming"; branch
+  `spells-suggested-cleanup`). THE SPELLS COME FIRST: nothing new goes above the list; a setting goes
+  under Options, advice becomes a fold.
+  - Files: `SuggestedSpellSet.tsx` (layout), `SuggestedHead.tsx` (name, saves, folds),
+    `SuggestedOptions.tsx` (panel, and a removable chip for each option that is not at its default),
+    `SuggestedGemRow.tsx` (the row), `SuggestedSave.tsx` (hooks `useSuggestedSave`, `useChanges`),
+    `SuggestedAdvice.tsx` (`MissingPanel`, `MotesPanel`, `NextRank`), `SuggestedSwap.tsx`.
+  - Folds are remembered: `changes`, `missing`, `advice` (Next motes) in `spellSetsViewPicks`.
+  - The classes and level are `SpellLinesView.tsx`'s one line, its boxes behind Change
+    (`spell-lines-change`); they open by themselves while no class is known.
+  - The row grid is a subgrid with a container query (860 px): below it the job, tag and figures
+    share one column. TRAP: what spans under a row needs `contain: inline-size`, or a long stacking
+    note widens the columns and squeezes every row (the e2e `stepStackNote` guards it).
+  - Words: "newer spell" is another spell of the line, "rank" is the mote rank, "missing" (the
+    owner's word) needs an exported spellbook, "not seen" is the log's silence (`unseenTag`,
+    `missingLabel`, Copy as text).
+  - Motes are never advised on a spell an export proves missing (`motesSplit`, `nextMotesLabel`); every
+    place that names such a spell wears `UnseenChip`.
+  - Gone: `swapsHeader`, `adviceSummary`, test ids `spell-suggest-save`, `spell-suggest-swaps-header`,
+    `spell-advice-toggle`, `spell-advice-summary`.
+- Exclude on a suggested spell (owner 2026-12-27; branch `spells-suggested-cleanup`): one more part of
+  `SpellSetOverrides` (`excluded`, per kind), stored in the picks' own marks as `kind>name` beside
+  `kind>out>in`. A pick is laid over the finished set; an exclusion goes in BEFORE the solve
+  (`pickAll`: `lessExcluded` for lines, tables and roles; `partyCandidates` drops only your own
+  casting), so `query.overrides` alone carries both to every reader.
+  - Buffs and Permanent are one solve: `excludedFor` gives both halves, `SuggestedSet.excluded` names
+    only the kind's own that can be cast now.
+  - Names match by `sameSpell` (case and apostrophe): the catalog holds "Turgur's Insects" and
+    "Turgur`s Insects" at 51, and excluding one brought in the other.
+  - One spell, never its line. Measured 2026-12-27 over five trios: an older rung of the line came next
+    for 78 of 150 suggested spells. Widening it to the line is the owner's call.
 - Combat set (2026-11-30, branch `spell-sets-combat`): `shared/spellCombatRoles.ts` fills the
   suggested set's roles after damage round 1; kind id `damage`, every visible word "Combat".
 - Combat damage shield (owner 2026-12-01: "damage sheilds can be combat but lower priority";

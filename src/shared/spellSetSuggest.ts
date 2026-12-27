@@ -96,10 +96,10 @@ import {
 } from './spellSetRankHints'
 import { withFigures, type GemFigures } from './spellSetFigures'
 import { isKnown, type KnownSpells } from './spellSetKnown'
-import { placePicks, type IgnoredPick, type PickContest, type SpellSetOverrides } from './spellSetOverrides'
+import { excludedFor, excludedNow, lessExcluded, placePicks, type IgnoredPick, type PickContest, type SpellSetOverrides } from './spellSetOverrides'
 import { moteDownFor, moteDownText, withNeeds, type MoteDownNeed } from './spellMoteDown'
 
-export { gemFiguresText, type GemFigures } from './spellSetFigures'
+export { gemFiguresText, gemJobText, gemPlace, type GemFigures } from './spellSetFigures'
 
 export { knownSpells, type KnownSources, type KnownSpells } from './spellSetKnown'
 
@@ -203,6 +203,8 @@ export interface SuggestedSet {
   buffs?: SuggestedBuffSide
   /** The player's picks that do not stand now, each with why; absent when there are none. */
   ignored?: IgnoredPick[]
+  /** The spells the player keeps out of this set and could cast now; absent when there are none. */
+  excluded?: string[]
 }
 
 export interface SuggestQuery {
@@ -227,7 +229,7 @@ export interface SuggestQuery {
   simulate?: number
   /** "Mote up higher spells": a spell an upgrade makes usable now competes as if upgraded. Default off. */
   moteDown?: boolean
-  /** The player's own picks, per kind (`spellSetOverrides.ts`). Absent or empty: the suggestion as it is. */
+  /** The player's own picks and exclusions, per kind (`spellSetOverrides.ts`). Absent or empty: the suggestion as it is. */
   overrides?: SpellSetOverrides
 }
 
@@ -378,13 +380,16 @@ function pickAll(
   query: SuggestQuery & { gems: number }
 ): { side: BuffSideResult | null; all: SuggestedGem[]; figured: Figured } {
   const { kind } = query
-  const ctx = pickContext(spells, classes, level, { cap: query.cap, ranks: query.ranks })
+  // An excluded spell is no candidate: the lines, tables and roles below never see it.
+  const excluded = excludedFor(query.overrides, kind)
+  const own = lessExcluded(spells, excluded)
+  const ctx = pickContext(own, classes, level, { cap: query.cap, ranks: query.ranks })
   const simulate = query.simulate ?? 0
   if (isBuffKind(kind)) {
-    const side = suggestBuffSide(spells, classes, level, { ...ctx, side: kind === 'buff' ? 'self' : kind, views: query.views, party: query.party, simulate, seen: query.seen })
+    const side = suggestBuffSide(spells, classes, level, { ...ctx, side: kind === 'buff' ? 'self' : kind, views: query.views, party: query.party, simulate, seen: query.seen, excluded })
     return { side, all: side.gems, figured: (gems) => gems }
   }
-  const casts = suggestCasts(spells, classes, level, {
+  const casts = suggestCasts(own, classes, level, {
     ...ctx,
     which: kind === 'heal' ? COMBAT_TABLES.heals : COMBAT_TABLES.combat,
     undead: query.undead === true,
@@ -420,7 +425,8 @@ export function suggestSpellSet(
   const shown = placed.gems.some((g) => g.pickedOver !== undefined) ? withNeeds(picked.figured(placed.gems), moted.needs) : placed.gems
   const names = shown.map((g) => g.name)
   const buffs = side === null ? {} : { buffs: { ...side.side, left: side.side.left.filter((r) => !names.includes(r.name)), totals: side.totalsFor(names, placed.blocked) } }
-  const rest = { ...buffs, ...(placed.ignored.length === 0 ? {} : { ignored: placed.ignored }) }
+  const kept = excludedNow(query.overrides, kind, at)
+  const rest = { ...buffs, ...(placed.ignored.length === 0 ? {} : { ignored: placed.ignored }), ...(kept.length === 0 ? {} : { excluded: kept }) }
   const { known } = query
   if (known === undefined || known === null) return { kind, label, gems: shown, gemCount, more, ...rest }
   const gems = shown.map((g) => ({ ...g, seen: isKnown(g.name, known) }))
@@ -434,16 +440,18 @@ export function gemLabel(g: { name: string; rank?: number }, showRank = true): s
 
 /**
  * The suggestion as text to paste or keep beside the game: one gem a line, in gem order. The seen
- * rank follows a name unless `showRanks` is false (owner, 2026-11-30: "give them a setting or toggle
+ * rank follows a name unless `showRanks` is false; a spell nothing shows the player has is "missing" when an
+ * exported spellbook proves it (`exported`), else "not seen" (owner, 2026-11-30: "give them a setting or toggle
  * to hide it"; the setting is shared with the overlay, spellSetOverlay.ts).
  */
-export function suggestedSetText(set: SuggestedSet, classes: readonly ClassAbbr[], level: number, showRanks = true): string {
+export function suggestedSetText(set: SuggestedSet, classes: readonly ClassAbbr[], level: number, say: { showRanks?: boolean; exported?: boolean } = {}): string {
+  const { showRanks = true, exported = false } = say
   const head = `Suggested ${set.label.toLowerCase()} set, ${classes.join(' / ')} level ${String(level)}`
   const lines = set.gems.map(
     (g, i) =>
       `${String(i + 1)}. ${gemLabel(g, showRanks)} (L${gainWords(g.level, g.loweredAt)})${g.line === undefined ? '' : ` - ${g.line}`}` +
       (g.pickedOver === undefined ? '' : ` (your pick for ${g.pickedOver})`) +
-      (g.seen === false ? ' (not seen in your spellbook)' : '') +
+      (g.seen === false ? ` (${exported ? 'missing' : 'not seen'})` : '') +
       (g.needs === undefined ? '' : ` (${moteDownText(g.needs, level)})`)
   )
   return [head, ...lines].join('\n')

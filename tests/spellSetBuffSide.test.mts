@@ -29,6 +29,8 @@ import { suggestedSetName } from '../src/shared/spellSetsEdit'
 import {
   SUGGEST_PANE_KINDS,
   gemFiguresText,
+  gemJobText,
+  gemPlace,
   suggestPaneKinds,
   suggestSpellSet,
   suggestStackNames
@@ -342,4 +344,16 @@ test('the overlay never receives the Permanent set; a saved Permanent set is nam
   assert.deepEqual(Object.keys(payload.sets).sort(), ['buff', 'damage', 'heal'])
   for (const k of ['buff', 'damage', 'heal'] as const) assert.equal(payload.sets[k].gems.length, 0)
   assert.equal(suggestedSetName([], ['SHM', 'WAR', 'MNK'] as never, 'permanent'), 'SH/WR/MK:Perm')
+})
+
+test('a row says its job in plain words, and its place in the table on its own (owner, 2026-12-27)', () => {
+  assert.equal(gemJobText({ why: 'DD #1, rank III seen', rank: 3 }), 'Direct damage')
+  assert.equal(gemPlace({ why: 'DD #1, rank III seen' }), 1)
+  assert.equal(gemJobText({ why: 'Malo' }), 'Lower resists')
+  assert.equal(gemPlace({ why: 'Malo' }), undefined)
+  for (const kind of ['buff', 'heal', 'damage', 'pet'] as const) {
+    for (const g of suggestSpellSet(REAL, SHAMAN_TRIO, 55, { kind }).gems) {
+      assert.ok(gemJobText(g) !== '' && !/ #\d/.test(gemJobText(g)), `${kind} ${g.name}: ${gemJobText(g)}`)
+    }
+  }
 })

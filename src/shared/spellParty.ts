@@ -314,10 +314,10 @@ export function partyCandidates(
   spells: readonly UnlockSpell[],
   own: readonly ClassAbbr[],
   party: readonly PartyMember[],
-  scoring: { weights: StatWeights; query?: CandidateQuery }
+  scoring: { weights: StatWeights; query?: CandidateQuery; /** spells you do not cast; a mate may */ excluded?: (name: string) => boolean }
 ): PartyCandidates {
-  const { weights, query } = scoring
-  const mine = loadoutCandidates(spells, own, weights, query)
+  const { weights, query, excluded } = scoring
+  const mine = loadoutCandidates(spells, own, weights, query).filter((c) => excluded?.(c.name) !== true)
   if (party.length === 0) return { candidates: mine, casters: new Map() }
 
   const byName = new Map<string, LoadoutCandidate>()

@@ -1,16 +1,20 @@
-// spells/SuggestedSwap.tsx - PUT YOUR OWN SPELL IN A SUGGESTED GEM, AND TAKE IT BACK (fork #57).
+// spells/SuggestedSwap.tsx - YOUR OWN SAY IN A SUGGESTED SET: SWAP, EXCLUDE, AND THE WAY BACK (fork #57).
 //
 // The Suggested pane's side of the picks: Swap on a gem opens a search over the spells the classes can
 // cast, the gem's own job first; a swapped gem names the spell it stands in for, says what it does not
 // stack with, and has Undo; a pick that cannot stand is named above the list with why and Remove. The
+// EXCLUDE (owner, 2026-12-27: "maybe someone doesn't want to use the spell in that set or whatever") keeps a
+// spell out of this one set and the next best takes its gem; the excluded ones are named over the list, each
+// with Put back. A swapped gem has Undo in Exclude's place: it is your spell, and Undo is how it leaves. The
 // rules are in src/shared/spellSetOverrides.ts, the store in spellPicksStore.ts.
 
-import { type JSX, type ReactNode, useMemo, useState } from 'react'
+import { type JSX, useMemo } from 'react'
 import { Autocomplete, Box, Button, Chip, Stack, TextField, Typography } from '@mui/material'
 import type { ClassAbbr } from '@shared/classCombo'
 import type { UnlockSpell } from '@shared/levelUnlocks'
 import { contestText, ignoredPickText, pickChoices, type IgnoredPick, type PickChoice } from '@shared/spellSetOverrides'
-import type { SuggestPaneKind, SuggestedGem } from '@shared/spellSetSuggest'
+import type { SuggestPaneKind, SuggestedGem, SuggestedSet } from '@shared/spellSetSuggest'
+import { SpellTooltip } from '../../lib/SpellCard'
 import { TINY_CHIP } from './LoadoutRows'
 import SpellIcon from './SpellIcon'
 import { useSpellPicks } from './spellPicksStore'
@@ -22,10 +26,11 @@ export interface SwapSet {
   spells: readonly UnlockSpell[]
   classes: readonly ClassAbbr[]
   level: number
+  excluded?: readonly string[]
 }
 
 /** A row's small text button: the list has one a gem, so it takes no more room than its word. */
-const ROW_BUTTON = { minWidth: 0, px: 0.75, py: 0.25, flexShrink: 0 } as const
+const ROW_BUTTON = { minWidth: 0, px: 0.75, py: 0, flexShrink: 0 } as const
 
 /** The search over the spells the classes can cast. Mounted only while open: the list is worked out on the click. */
 function SwapPicker({ gem, set, onPick, onClose }: { gem: SuggestedGem; set: SwapSet; onPick: (name: string) => void; onClose: () => void }): JSX.Element {
@@ -54,7 +59,7 @@ function SwapPicker({ gem, set, onPick, onClose }: { gem: SuggestedGem; set: Swa
               <SpellIcon iconId={c.iconId} />
               <Typography variant="body2">{c.name}</Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                {`L${String(c.level)}${c.same ? '' : ` · ${c.job}`}${c.inSet ? ' · in this set' : ''}`}
+                {`L${String(c.level)}${c.same ? '' : ` · ${c.job}`}${c.inSet ? ' · in this set' : ''}${c.excluded === true ? ' · excluded' : ''}`}
               </Typography>
             </Stack>
           </li>
@@ -92,38 +97,79 @@ export function SwapNotes({ gem }: { gem: SuggestedGem }): JSX.Element {
   )
 }
 
-/** A gem's row with Swap (and Undo on a swapped one) at its right edge, and the search under it while open. */
-export function GemSwap({ gem, set, children }: { gem: SuggestedGem; set: SwapSet; children: ReactNode }): JSX.Element {
+/** Swap and Exclude at the right of a row; on a swapped gem, Undo and Swap. */
+export function SwapButtons({ gem, set, open, onToggle }: { gem: SuggestedGem; set: SwapSet; open: boolean; onToggle: () => void }): JSX.Element {
   const picks = useSpellPicks()
-  const [open, setOpen] = useState(false)
-  const out = gem.pickedOver ?? gem.name
+  const over = gem.pickedOver
   return (
-    <Box>
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-        <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>{children}</Box>
-        {gem.pickedOver !== undefined && (
-          <Button size="small" sx={ROW_BUTTON} aria-label={`Undo: back to ${gem.pickedOver}`} data-testid="spell-suggest-undo" onClick={() => picks.undo(set.kind, out)}>
-            Undo
-          </Button>
-        )}
-        <Button size="small" sx={ROW_BUTTON} disabled={picks.blocked !== null} aria-expanded={open} aria-label={`Swap ${gem.name}`} data-testid="spell-suggest-pick" onClick={() => setOpen(!open)}>
-          {open ? 'Cancel' : 'Swap'}
+    <>
+      {over !== undefined && (
+        <Button size="small" sx={ROW_BUTTON} aria-label={`Undo: back to ${over}`} data-testid="spell-suggest-undo" onClick={() => picks.undo(set.kind, over)}>
+          Undo
         </Button>
-      </Stack>
-      {open && (
-        <Box sx={{ pl: 4, py: 0.5 }}>
-          <SwapPicker
-            gem={gem}
-            set={set}
-            onClose={() => setOpen(false)}
-            onPick={(name) => {
-              setOpen(false)
-              picks.pick(set.kind, out, name)
-            }}
-          />
-        </Box>
       )}
-    </Box>
+      <Button size="small" sx={ROW_BUTTON} disabled={picks.blocked !== null} aria-expanded={open} aria-label={`Swap ${gem.name}`} data-testid="spell-suggest-pick" onClick={onToggle}>
+        {open ? 'Cancel' : 'Swap'}
+      </Button>
+      {over === undefined && (
+        <Button
+          size="small"
+          sx={ROW_BUTTON}
+          disabled={picks.blocked !== null}
+          title="Leave it out of this set; the next best spell takes its place."
+          aria-label={`Exclude ${gem.name}`}
+          data-testid="spell-suggest-exclude"
+          onClick={() => picks.exclude(set.kind, gem.name)}
+        >
+          Exclude
+        </Button>
+      )}
+    </>
+  )
+}
+
+/** The search under a row while its Swap is open: the picked spell takes the gem. */
+export function SwapSearch({ gem, set, onClose }: { gem: SuggestedGem; set: SwapSet; onClose: () => void }): JSX.Element {
+  const picks = useSpellPicks()
+  return (
+    <SwapPicker
+      gem={gem}
+      set={set}
+      onClose={onClose}
+      onPick={(name) => {
+        onClose()
+        picks.pick(set.kind, gem.pickedOver ?? gem.name, name)
+      }}
+    />
+  )
+}
+
+/** "1 excluded: Ice Strike", each with its way back: shown whenever something is kept out of this set. */
+export function ExcludedLine({ set: { kind, excluded = [] } }: { set: Pick<SuggestedSet, 'kind' | 'excluded'> }): JSX.Element {
+  const picks = useSpellPicks()
+  return (
+    <Stack direction="row" role="status" sx={{ columnGap: 1, alignItems: 'center', flexWrap: 'wrap', py: excluded.length > 0 ? 0.5 : 0 }}>
+      {excluded.length > 0 && (
+        <Typography variant="body2" sx={{ color: 'text.secondary' }} data-testid="spell-suggest-excluded">
+          {`${String(excluded.length)} excluded:`}
+        </Typography>
+      )}
+      {excluded.map((name) => (
+        <Stack key={name} direction="row" sx={{ alignItems: 'center' }}>
+          <SpellTooltip name={name} placement="right">
+            <Typography variant="body2">{name}</Typography>
+          </SpellTooltip>
+          <Button size="small" sx={ROW_BUTTON} aria-label={`Put back ${name}`} data-testid="spell-suggest-put-back" onClick={() => picks.putBack(kind, [name])}>
+            Put back
+          </Button>
+        </Stack>
+      ))}
+      {excluded.length > 1 && (
+        <Button size="small" sx={ROW_BUTTON} data-testid="spell-suggest-put-back-all" onClick={() => picks.putBack(kind, excluded)}>
+          Put all back
+        </Button>
+      )}
+    </Stack>
   )
 }
 
