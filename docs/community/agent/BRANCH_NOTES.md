@@ -6396,6 +6396,13 @@ Branch `xp-instance-1215`. What the log shows, counted: MEASURED.md "Instance li
 - ONE reader of which run: `features/leveling/guide/useGuideRun.ts`, called by the Guide (`useGuideJourney`) and by
   `overlay/xpRun.tsx`, each with its own window's modules. Never a second definition of a run. The hand starts reach
   the overlay through `useGuidePrefs` (localStorage and its `storage` event).
+- WHERE A DETECTED RUN STARTS (owner, 2026-12-27): at its reincarnation, level 1, by `runReincarnation`
+  (`shared/guideJourney.ts`) over the panel's own `reincarnations`; else at the first recorded ding. Its three class
+  lines name the run, so it is keyed on the trio from level 1 (the pair's key still finds a hand start). It is refused
+  when a stretch that began after it names another class, or the dings after it do not strictly rise.
+  TRAP: class detection cuts at the first DING after a reincarnation, so until then the open stretch is the OLD
+  loadout; that stretch is no evidence against the reincarnation. LIMIT: reincarnate, then swap back to an old loadout
+  before any ding, and the new run shows until class detection opens a new stretch.
 - ONE rule for its end: `shared/levelClimb.ts` (first ding at the cap of that ding's day), shared with
   `reincarnationClimbs.ts`, as is `climbPartial` (which stretch gets "partial" and no time).
 - `combo` and `leveling` are read only while `Run` is picked. `combo` moves with every class cast, so `useXpRun` hands on
@@ -10248,7 +10255,7 @@ test that failed before the fix.
   "Dev 2's Route" from it was generated, 83,490 bytes, and dropped). The button stays "Developer's route".
 
 - **CURRENT TRIO & JOURNEY (fork PR #25, alathon, adopted 2026-12-06).** One checkbox, one Start run, groups of 10.
-  `shared/guideJourney.ts` finds the run (the current trio's latest unbroken use, from its first recorded ding;
+  `shared/guideJourney.ts` finds the run (from its reincarnation, see "XP overlay Run filter"; else the current trio's latest unbroken use, from its first recorded ding;
   `currentTrioKey` is the cheap key, `journeyKey` the per character/server/trio key of a hand start).
   `shared/guideJourneyTime.ts` walks the run's rows ONCE (`journeyBands`, solo and group apart); the cell times,
   the heads' totals and the range table all read that map. `guideJourneyElapsed.ts` is Real time (zone presence

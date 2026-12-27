@@ -1,10 +1,11 @@
 // leveling/guide/useGuideJourney.ts — "Current trio & journey" (PR #25, alathon): the current
-// trio's run, found from its recorded level-ups or started by hand. Its switches live in the
-// Guide's own settings (`GuidePrefs.journey`, `timeMode`, `runStarts`: sanitized, one key), and a
-// hand start is kept per character, server and exact trio (`journeyKey`), never as a global date.
-// Below level 10 the run is on the character's two classes; once the tertiary arrives the trio's run
-// continues it, and a hand start made under the pair's key still applies (`runStartKeys`). Which run
-// it is comes from `useGuideRun`, which the XP overlay's `Run` filter reads too.
+// trio's run, found from its reincarnation (else its recorded level-ups) or started by hand. Its
+// switches live in the Guide's own settings (`GuidePrefs.journey`, `timeMode`, `runStarts`: sanitized,
+// one key), and a hand start is kept per character, server and exact trio (`journeyKey`), never as a
+// global date. With no reincarnation in the log, below level 10 the run is on the character's two
+// classes; once the tertiary arrives the trio's run continues it, and a hand start made under the
+// pair's key still applies (`runStartKeys`). Which run it is comes from `useGuideRun`, which the XP
+// overlay's `Run` filter reads too.
 
 import type { CharacterSnap, LevelingSnap } from '@shared/types'
 import type { GuideJourney } from '@shared/guideJourney'
@@ -28,8 +29,8 @@ export interface GuideJourneyState {
 export function useGuideJourney(prefs: GuidePrefs, set: (patch: Partial<GuidePrefs>) => void): GuideJourneyState {
   const character = useModule<CharacterSnap>('character')?.character
   const combo = useComboSnap()
-  const levels = (useModule<LevelingSnap>('leveling') ?? EMPTY_LEVELING).levels
-  const { identity, run } = useGuideRun({ character, combo, levels, runStarts: prefs.runStarts })
+  const { levels, aaSpends: spends } = useModule<LevelingSnap>('leveling') ?? EMPTY_LEVELING
+  const { identity, run } = useGuideRun({ character, combo, levels, spends, runStarts: prefs.runStarts })
   return {
     identity,
     timeMode: prefs.timeMode,

@@ -6,7 +6,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import type { ClassAbbr, ComboInterval, ComboSnap } from '../src/shared/classCombo'
-import { guideJourney, journeyKey, manualRunStart, runStartKeys, type GuideJourney } from '../src/shared/guideJourney'
+import { guideJourney, journeyKey, manualRunStart, runReincarnation, runStartKeys, type GuideJourney } from '../src/shared/guideJourney'
+import { guideJourneyElapsed } from '../src/shared/guideJourneyElapsed'
 import { levelCapOn, LEVEL_CAP } from '../src/shared/planner/statCaps'
 import { rangeStats, wallMs } from '../src/shared/progressionStats'
 import type { ProgressionSnap } from '../src/shared/progressionTypes'
@@ -214,8 +215,8 @@ const COMBO: ComboSnap = ((): ComboSnap => {
 
 /** The steps `useGuideRun` takes, for one character. */
 function guideRunOf(name: string, runStarts: Record<string, number>, now = at(400)): GuideJourney | null {
-  const keys = runStartKeys(COMBO).map((k) => journeyKey(name, 'oggok', k))
-  return guideJourney({ combo: COMBO, levels: LEVELS, manualStart: manualRunStart(runStarts, keys), now })
+  const keys = runStartKeys(COMBO, null).map((k) => journeyKey(name, 'oggok', k))
+  return guideJourney({ combo: COMBO, levels: LEVELS, reincarnation: null, manualStart: manualRunStart(runStarts, keys), now })
 }
 
 test('a new Start run in the Guide moves the run, and another character’s start never applies', () => {
@@ -227,11 +228,39 @@ test('a new Start run in the Guide moves the run, and another character’s star
   assert.equal(other.source, 'detected')
 })
 
+test('the Guide, the overlay and the Reincarnations panel agree on the start and the elapsed time', () => {
+  // Every level, so the Guide's Real time (which leaves out time at an unknown level) has no hole:
+  // 2 to 19 before the logout, 20 to 55 after it.
+  const ladder = Array.from({ length: 54 }, (_, i) => ding(i < 18 ? 10 + i * 5 : 225 + (i - 18) * 3, i + 2))
+  const spends = ['Race Reincarnation: Froglok', 'Class Reincarnation: Monk', 'Class Reincarnation: Enchanter', 'Class Reincarnation: Paladin']
+    .map((ability) => ({ ts: at(5), ability, cost: 0 }))
+  for (const [levels, lastMin] of [[[ding(-60, 55), ...ladder], 360], [[ding(-60, 55), ...ladder.slice(0, 30)], 262], [[ding(-60, 55)], 8]] as const) {
+    const snap = snapOf(levels, lastMin)
+    const [row0] = reincarnationClimbs({ levels, spends, snap })
+    const reincarnation = runReincarnation({ combo: COMBO, levels, spends, now: at(400) })
+    const guide = guideJourney({ combo: COMBO, levels, reincarnation, manualStart: null, now: at(400) })
+    assert.ok(guide)
+    const overlay = runRead(guide, levels, LEVEL_CAP)
+    assert.ok(overlay)
+    assert.equal(guide.startTs, row0.ts)
+    assert.equal(overlay.startTs, row0.ts)
+    assert.equal(overlay.startLevel, 1)
+    assert.equal(overlay.reachedTs, row0.reachedTs)
+    const elapsed = row0.play?.elapsedMs ?? -1
+    assert.ok(elapsed > 0)
+    assert.equal(row(viewOf(overlay, snap), 'run-time').value, fmtDuration(elapsed))
+    if (levels.length === 1) continue // no level-up yet: the Guide has no level to file the time under
+    const real = guideJourneyElapsed({ snap, dings: levels, spends, from: row0.ts, to: row0.reachedTs ?? undefined })
+    const ms = real.gold.reduce((sum, r) => sum + r[3], 0) * HOUR
+    assert.ok(Math.abs(ms - elapsed) < 1000, `Guide ${String(ms)}, panel ${String(elapsed)}`)
+  }
+})
+
 test('one reader: both windows ask useGuideRun, and the overlay keys it on the character on screen', () => {
   const src = (p: string): string => readFileSync(new URL(`../src/renderer/src/${p}`, import.meta.url), 'utf8')
   const overlay = src('overlay/xpRun.tsx')
   for (const s of [overlay, src('features/leveling/guide/useGuideJourney.ts')]) {
-    assert.match(s, /useGuideRun\(\{/)
+    assert.match(s, /useGuideRun\(\{[^}]*\bspends\b/, 'with the reincarnation lines')
     assert.doesNotMatch(s, /guideJourney\(/)
   }
   // Read only while picked, from the storage every window shares, and never without a character.
