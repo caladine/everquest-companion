@@ -164,7 +164,7 @@ e473 -32% (A), e461 -31% (A), e75 -31% (A).
 
 Owner, answering difference E ("yes like EQL Parser"): the Fight clock starts at the first attack on
 the mob, not at the first damage line of anyone. Built on branch `fight-clock-at-mob-1213`
-(`Agg::out_span`, `Encounter::fight_clock_ms`; `requirements/meter-dps-clock.md`, BRANCH_NOTES "The
+(`Agg::out_span`, `Encounter::fight_clock_ms`; `requirements/meter-dps-clock.md`, agent/areas/combat.md "The
 Fight divisor"). The rule: first to last attack aimed AT the fight's mobs by anyone the rows count,
 hits, misses and resists, floored at 1 s, no +1 s, no gap dropping. The end follows the same rule
 (the mob's hits on you after the last attack on it do not run the clock on), as EQLogParser's raid

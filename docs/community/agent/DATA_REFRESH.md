@@ -646,7 +646,7 @@ a zone page in either cache) through the change feed. The run prints the zones w
 every entry left out; read them in the log. By hand (a checkout with the item cache, or `--item-cache=<dir>` from a
 worktree): `node --import tsx scripts/community/gen-succor-points.mts --maps "<EQ install>/maps"`. Without the item cache
 the points it gave are kept as committed. `tests/succor.test.mts` is red while the committed file is behind the caches.
-No manual overrides: a point found in game goes on the wiki (BRANCH_NOTES "Maps", SUCCOR POINTS).
+No manual overrides: a point found in game goes on the wiki ([areas/maps.md](areas/maps.md), "Succor points and Pick Difficulty").
 
 `mobs.json` spawn facts (`placeholders`, `respawn`, `despawn`; since 2026-12-08, owner on Brother
 Balatin: "why doesn't our info say there is a Placeholder?"): the delta writes them through

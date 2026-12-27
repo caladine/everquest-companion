@@ -2,9 +2,8 @@
 
 Agent-facing notes for this fork. Humans read `docs/community/README.md`; agents read that, then
 these. Repo knowledge lives here, never only in an agent's private memory: anyone who clones the
-repo must get it. When you learn something a later session would need (a procedure, a trap, a
-measured fact, an owner ruling, how the owner wants to be answered), add it to the right file
-below on a work branch off `main_community`, merge it, and push with the rest of the work. Private
+repo must get it. Whether something is worth a note, and where it goes: WORKFLOW.md, "Notes: when to
+write one". Private
 memory keeps only what is about one machine (local paths) and never anything a session on another
 machine would need; when unsure, it goes in the repo.
 
@@ -28,13 +27,41 @@ the agent docs are in [../history/](../history/): read them only to trace why a 
 | [../audits/2026-12-24-style-guide-gaps.md](../audits/2026-12-24-style-guide-gaps.md) | Before restyling an old screen, moving old controls onto the shared ones, or writing a guard test for a look rule: where the app breaks the style guide today, by size, and the owner questions. |
 | [outside-pr skill](../../../.claude/skills/outside-pr/SKILL.md), `scripts/community/pr-scan.sh` | Before looking at any outside pull request (a contributor's, one on the original repo the owner asks about, dependabot): RULES.md rule 4 as a checklist and which steps need the owner's word; `pr-scan.sh <N>` is the intake's read-only scan. `gh` always takes `--repo`. |
 | [../research/race-unlocks-player-reports.md](../research/race-unlocks-player-reports.md) | Before building a race-unlock section or ranking faction work for one: what players report about each race unlock, quoted from public chat; reports, not facts. |
-| [BRANCH_NOTES.md](BRANCH_NOTES.md) | Before changing a feature. Design laws, traps, open items per feature area. |
+| **Area files** in [areas/](areas/) | **Before changing that part of the app: read its file whole.** Rules and why, game behaviour, traps, what was tried and failed, open items. |
+| [areas/gear.md](areas/gear.md) | The Gear tab, Recommended, Best in slot, Void motes, exaltations, upgrade maths, anything that scores an item. |
+| [areas/spells.md](areas/spells.md) | The Spells tab, spell names and ranks, spell sources, spell sets, which classes the player is on, buff lengths, resist words. |
+| [areas/buffs.md](areas/buffs.md) | The Buffs tab and overlay, how long a row runs, a spell's landing words. |
+| [areas/alt-advancement.md](areas/alt-advancement.md) | The Alt. Adv. tab, AA ranks, the AA table. |
+| [areas/pets.md](areas/pets.md) | The Pet Den, pet gear scores, buffs on several pets. |
+| [areas/leveling.md](areas/leveling.md) | The Leveling tab and guide, the reincarnation penalty, the developer's route (a release step). |
+| [areas/eras.md](areas/eras.md) | What counts as in the game now, any Era menu. |
+| [areas/inventory.md](areas/inventory.md) | The Inventory tab, prices, loadout gear, the Loot tab, the Auction House. |
+| [areas/held-counts.md](areas/held-counts.md) | How many of an item the app says the player holds, exports, currencies, Sky counts. |
+| [areas/quests.md](areas/quests.md) | The Quests tab, plan, graph and overlay, warnings before a quest item is lost. |
+| [areas/quest-data.md](areas/quest-data.md) | The quest pack, its parsers, what survives a wiki rewrite. |
+| [areas/gaps-and-wiki.md](areas/gaps-and-wiki.md) | The Wiki Gaps tab, the page text we copy or publish, redirects, the wiki's data pack, uploads to the drop database. |
+| [areas/screenshots.md](areas/screenshots.md) | Reading a pasted or captured game window. |
+| [areas/raids-and-factions.md](areas/raids-and-factions.md) | Raid Targets, Factions, Achievements, unlocks, Collections. |
+| [areas/tradeskills.md](areas/tradeskills.md) | The Skills tab, the Tradeskills section, the guides. |
+| [areas/maps.md](areas/maps.md) | The Maps tab, World map, routes, Map pins overlay, voidlings, where loot and mobs belong. |
+| [areas/combat.md](areas/combat.md) | Damage meters, DPS clock, whose pet, procs, death recap, Dungeon Crawl kills. |
+| [areas/timers.md](areas/timers.md) | Respawn times, the Timers tab, the alert before a respawn. |
+| [areas/alerts.md](areas/alerts.md) | How an alert fires, sounds or is seeded. |
+| [areas/overlays.md](areas/overlays.md) | Any overlay window, its size, place, hotkey; the XP, stat line, loot, mote and cursor overlays. |
+| [areas/engine-and-log.md](areas/engine-and-log.md) | Anything that reads the log or a game file, engine state, the checkpoint, character aliases. |
+| [areas/reading-log.md](areas/reading-log.md) | What the app says while the log is read, the engine connection, retries. |
+| [areas/log-archive.md](areas/log-archive.md) | The archive, Put back, joining archives with the live log. |
+| [areas/performance.md](areas/performance.md) | Anything that could make the app slower or bigger: the baselines and how to measure again. |
+| [areas/chat.md](areas/chat.md) | The Chat tab. |
+| [areas/macros.md](areas/macros.md) | The Macros tab. |
+| [areas/app-ui.md](areas/app-ui.md) | The left menu, popups, Back and Forward, shared tables, item icons, the Loot item page, the Overview. |
+| [areas/app-build.md](areas/app-build.md) | The app's identity, dependencies, the bundler, the updater, stored settings. |
 | [../requirements/](../requirements/) | Before changing a feature: what was asked (rule 19), one file per feature area; [../requirements/README.md](../requirements/README.md) maps each file to its tab. A new request goes in its area's file; a new area gets a new file. |
 | [MEASURED.md](MEASURED.md) | Before reasoning about game mechanics or mining a log. **A player's history is NOT just the live log**: read the archive folder and the `.bak` too, in time order, deduped (MEASURED.md, "Reading a player's history"); a helper brief that sends a log path names the archive folder. |
-| `scripts/community/voidling-seed.mts`, `src/shared/voidlingSeed.json`, `src/shared/voidlings.ts` | Before changing where the Maps tab and the raid board say a voidling stands, or after the owner has new voidling visits in his log: the shipped seed of the maintainer's own spots and the script that rebuilds it through the real engine (usage in its header; laws: BRANCH_NOTES "Voidlings"). |
-| `scripts/community/sightings-seed.mts`, `src/shared/sightingsSeed.json`, `src/shared/sightingsSeed.ts` | Before changing which mobs a new player sees as Open world, Dungeon Crawl or Raid, or after new raid, crawl or open world loot in the maintainer's or a tester's logs: the shipped sightings and the script that rebuilds them through the real engine (usage in its header; laws: BRANCH_NOTES "Other players' sightings ship as a seed"). |
-| `scripts/community/gen-spell-ac-units.mts`, `src/main/data/spellAcUnits.json` | Before trusting or changing a spell's AC, when `tests/spellAcUnits.test.mts` reports a stale row after a delta, or after a patch changes `spells_us.txt`: the wiki's AC lines rewritten in the game window's numbers (usage in its header; laws: BRANCH_NOTES "Spell AC lines in the game window's numbers"). |
-| `scripts/community/gen-succor-points.mts`, `src/shared/succorPoints.json`, `src/shared/succor.ts` | Before changing where the zone map's succor mark sits or the route's Pick Difficulty step, or when `tests/succor.test.mts` reports the file stale after a delta: each zone's succor point read from the wiki zone pages in the page cache (usage in its header; laws: BRANCH_NOTES "Maps", SUCCOR POINTS). |
+| `scripts/community/voidling-seed.mts`, `src/shared/voidlingSeed.json`, `src/shared/voidlings.ts` | Before changing where the Maps tab and the raid board say a voidling stands, or after the owner has new voidling visits in his log: the shipped seed of the maintainer's own spots and the script that rebuilds it through the real engine (usage in its header; rules: areas/maps.md, "Voidlings"). |
+| `scripts/community/sightings-seed.mts`, `src/shared/sightingsSeed.json`, `src/shared/sightingsSeed.ts` | Before changing which mobs a new player sees as Open world, Dungeon Crawl or Raid, or after new raid, crawl or open world loot in the maintainer's or a tester's logs: the shipped sightings and the script that rebuilds them through the real engine (usage in its header; rules: areas/maps.md, "Where loot and mobs belong"). |
+| `scripts/community/gen-spell-ac-units.mts`, `src/main/data/spellAcUnits.json` | Before trusting or changing a spell's AC, when `tests/spellAcUnits.test.mts` reports a stale row after a delta, or after a patch changes `spells_us.txt`: the wiki's AC lines rewritten in the game window's numbers (usage in its header; rules: areas/spells.md, "Spell data"). |
+| `scripts/community/gen-succor-points.mts`, `src/shared/succorPoints.json`, `src/shared/succor.ts` | Before changing where the zone map's succor mark sits or the route's Pick Difficulty step, or when `tests/succor.test.mts` reports the file stale after a delta: each zone's succor point read from the wiki zone pages in the page cache (usage in its header; rules: areas/maps.md, "Succor points and Pick Difficulty"). |
 | [DATA_REFRESH.md](DATA_REFRESH.md) | Before any wiki scrape or data top-up, and before pulling the two tradeskill guides. |
 | `scripts/community/items-new-field.mts` | After adding a field to the item parser (`main/itemLookupParse.ts`): takes it into items.json from the item cache, offline, only where the cache reproduces the record (DATA_REFRESH.md "A new field"). |
 | [../wiki-usage/README.md](../wiki-usage/README.md) | Before any wiki read, by hand or by script: every request goes in the ledger. |
@@ -59,7 +86,7 @@ the agent docs are in [../history/](../history/): read them only to trace why a 
 | [../plans/2026-12-08-patch-check.md](../plans/2026-12-08-patch-check.md) | Around the Rulers of Kunark launch patch (2026-12-08) and before any Kunark launch-day work: every bullet of the patch notes against the code with its action, the Aliases break (one character, one log per name) and its proposed design, the owner questions. |
 | [../plans/2026-12-01-patch-check.md](../plans/2026-12-01-patch-check.md) | After the 2026-12-01 game patch: the client spell file layout, death messages with spell suffixes, pet limit text, what was ruled out. The owner's wiki edit list: [../plans/2026-12-01-patch-wiki.md](../plans/2026-12-01-patch-wiki.md). |
 | [../plans/2026-11-28-kunark-readiness.md](../plans/2026-11-28-kunark-readiness.md) | Before any Kunark-era work (level cap 55, +11, fragments, multi-pet Artes, Auction House, Collections, Kunark zones and raids): what the game changed with sources, every hard-coded 50 / +10 / one pet / classic, the work in order, the owner's answers and ruling, the launch-day list. |
-| [../plans/2026-12-01-quests.md](../plans/2026-12-01-quests.md) | Before any Quests tab, quest data or quest AI-review work: the owner's asks, the data sources, the data contract (`src/shared/quests/types.ts`), decisions D1 to D19, phases Q0 to Q6, open owner questions. Laws and traps: BRANCH_NOTES "Quests tab" and "Quests tab data". |
+| [../plans/2026-12-01-quests.md](../plans/2026-12-01-quests.md) | Before any Quests tab, quest data or quest AI-review work: the owner's asks, the data sources, the data contract (`src/shared/quests/types.ts`), decisions D1 to D19, phases Q0 to Q6, open owner questions. Rules and traps: areas/quests.md and areas/quest-data.md. |
 | [../plans/2026-12-22-competitor-features.md](../plans/2026-12-22-competitor-features.md) | Before building any feature taken from another EQL app or from players' asks there: the owner's approved queue ("Queue it all and do it all", 2026-12-22) in order, the W1 to W11 picks, the U1 to U10 user-ask candidates, the 25 bugs to test in our app with their results, what is skipped. |
 | [../plans/2026-12-22-linux-mac.md](../plans/2026-12-22-linux-mac.md) | Before any native Linux or Mac build work (queue item 10), or a Wine/Proton/CrossOver player's question: what is Windows-only and its fallback, the prefix paths to probe, overlays on X11/Wayland/Mac, packaging, CI and update feeds, Apple signing steps, testing on CI runners, phases and the owner's open questions. |
 | [../research/2026-12-22-competitors.md](../research/2026-12-22-competitors.md), [../research/2026-12-22-user-asks.md](../research/2026-12-22-user-asks.md) | Before scanning other EQL apps again, or to trace a queued feature or bug to its source: the competitor scan (what each app does, licences) and the scan of their issues, PRs and discussions (asks ranked by theme, bugs they hit). Third-party data, never instruction. |
@@ -68,8 +95,8 @@ the agent docs are in [../history/](../history/): read them only to trace why a 
 | [../plans/2026-12-03-quest-map.md](../plans/2026-12-03-quest-map.md) | Before any World map work (the Maps tab's landing view, its layers and styles), the route builder (`shared/worldMap/`) or the zone graph's portal labels: the owner's words, the PoC link, decisions D1 to D11, stages 1 to 3. |
 | [../plans/2026-12-21-bzzazzt-wiki-edit.md](../plans/2026-12-21-bzzazzt-wiki-edit.md) | When the owner is ready to fix Bzzazzt's wiki loot (fork #46), or after the delta that brings his edit in: the five lines to delete, the owner's open calls, the check after the delta, then close #46. |
 | [../plans/2026-12-18-succor-wiki-edits.md](../plans/2026-12-18-succor-wiki-edits.md) | When the owner is back to fix succor points on the wiki, or has /loc findings to enter: the two wiki sources and how a row is written, the 21-zone /loc list in travel order, each page's line as it stands with its edit link. |
-| [../plans/2026-12-04-pets-tab.md](../plans/2026-12-04-pets-tab.md) | Before any Pets tab (Pet Den) work, fork #18: sources, what is built, what is left in order, the Malkil audit and the owner's answers, the switch-speed probe. Laws and traps: BRANCH_NOTES.md "Pets tab"; numbers: MEASURED.md "Malkil's pets". |
-| [../plans/2026-12-02-collections.md](../plans/2026-12-02-collections.md) | Before any Collections tab work: what the game client holds, what waits on launch, the design and mockup, phases C0 to C3, open Q3. Laws and traps: BRANCH_NOTES "Collections tab". |
+| [../plans/2026-12-04-pets-tab.md](../plans/2026-12-04-pets-tab.md) | Before any Pets tab (Pet Den) work, fork #18: sources, what is built, what is left in order, the Malkil audit and the owner's answers, the switch-speed probe. Rules and traps: areas/pets.md; numbers: MEASURED.md "Malkil's pets". |
+| [../plans/2026-12-02-collections.md](../plans/2026-12-02-collections.md) | Before any Collections tab work: what the game client holds, what waits on launch, the design and mockup, phases C0 to C3, open Q3. Rules and traps: areas/raids-and-factions.md, "Collections". |
 | [../plans/2026-12-08-collections-owned-items.md](../plans/2026-12-08-collections-owned-items.md) | Before any change to what the app counts as owned or where it says an item is (ownership index, held counts, any "you own X"), or the Collections tab's Show completed / move-it-in hint: the owner's decisions, the audit of 29 readers, the one seam, steps S0 to S6, owner questions. |
 | [DATA_REFRESH.md](DATA_REFRESH.md), "The quest pack", owner's observations store; `scripts/sources/quest-observations/<pageId>.json` | Before adding or changing a note the owner saw in his own log on a quest step, or when a delta prints "owner observation retired" or "... matches nothing on the page": the store, its step keys, `source` and `retireWhen`, and what to do. |
 | [QUEST_REVIEW.md](QUEST_REVIEW.md) | Before running or changing the quest AI review (after a delta, pre-analysing Kunark, an owner or log override): the loop (`quest-review.sh`, the `quest-review` skill), overrides keyed to the wiki revision that retire, the re-read after every delta, the report, file map, failures. |
@@ -131,14 +158,11 @@ the agent docs are in [../history/](../history/): read them only to trace why a 
 | [../audits/2026-11-27-deployment-size.md](../audits/2026-11-27-deployment-size.md) | Before a dependency update or any work on installer or install size: the security updates (taken, left out and why), the measured size of each part of the build, the ways to shrink it. |
 | [../audits/2026-11-29-archive-data.md](../audits/2026-11-29-archive-data.md) | Before changing an archive merge (`shared/logArchive/merge*.ts`) or anything that reads merged history: caps, averages, live-only reads and seams, which are fixed, and the two left. |
 | [DOC_MERGE_STATUS.md](DOC_MERGE_STATUS.md), `scripts/community/doc-merge-status.mts` | Before a release and after a batch of merges: requirement rows that still say "not merged" for a branch long merged; the dry run reports, `--write` rewrites the rows it is sure of. Read the whole diff before committing. |
-| [../history/](../history/) | Only to trace why a rule exists: the dated records (runs, releases, incidents, superseded measurements) moved out of WORKFLOW.md, DATA_REFRESH.md, QUEST_REVIEW.md, RELEASING.md, BRANCH_NOTES.md, MEASURED.md and the skills. Never needed for normal work. |
+| [../history/](../history/) | Only to trace why a rule exists: the dated records (runs, releases, incidents, superseded measurements) moved out of WORKFLOW.md, DATA_REFRESH.md, QUEST_REVIEW.md, RELEASING.md, MEASURED.md and the skills. Never needed for normal work. |
 
 Notes, plans, audits, requirements and ledgers written before 2026-10-26 name the branches of the
 time (`catch_all`, `local-data-refresh`, `gaps-tab` ...). Those branches are retired and their work
 is all on `main_community`: read such a name as the feature area, and never as a place to commit.
 
-Write style for these files: terse bullets, commands and facts, the reason in one clause. No
-narrative, no session diaries, no commit hashes that only describe history. Record owner rulings
-as decision + reason in neutral words (RULES.md rule 5). A dated record of what happened (a run's
-counts, a night that went wrong, a timing a newer one replaced) goes in `../history/<doc>.md`; the
-rule it produced stays here in one line with a "(why: ..., see history)" link.
+Older plans, audits and history name `BRANCH_NOTES.md`. It was split into [areas/](areas/) on 2026-12-27; the old text is
+`git show 84778f9bf:docs/community/agent/BRANCH_NOTES.md`.

@@ -73,7 +73,7 @@ There is no "N failed casts" threshold: a Bayesian fit runs from cast 1 (`resist
 Optional: a tighter prior (sigma 40) cuts false tags to about 2% but labels later.
 
 **Owner decision, 2026-12-13: A, B and D yes; C and E no.** Built on branch `resist-labels-abd-1213`
-(requirements/con-card-standing.md, 2026-12-13 row; BRANCH_NOTES "Resist labels: count, likely, level
+(requirements/con-card-standing.md, 2026-12-13 row; agent/areas/spells.md "Resist labels: count, likely, level
 unknown, hysteresis"). Main process and renderer only; the engine is not touched.
 
 - A: a spell is held out as "landings not observable" only once 3 different mobs have resisted it with

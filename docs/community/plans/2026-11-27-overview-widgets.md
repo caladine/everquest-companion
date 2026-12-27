@@ -89,7 +89,7 @@ match what the owner checks while farming (buffs, respawns, motes, coin).
   the full-width curve, the twin feeds), so the default page was pixel-identical to the old one.
 - Selectors: `src/shared/overviewCards.ts`, unit-tested; e2e checks the wiring only.
 - Not built: Phase 2, quick wins 3, 4, 6 to 8 and 10 to 14.
-  Details and the laws: agent/BRANCH_NOTES.md, "Overview widgets, Phase 1".
+  Details and the laws: agent/areas/app-ui.md, "Overview widgets, Phase 1".
 
 ### The grid, widths and drag and drop (2026-11-28, branch `overview-grid`)
 

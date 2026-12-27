@@ -6,7 +6,7 @@ skills work"; "re-review my log for jewelcrafting work i did".
 
 - Issue: [fork #6](https://github.com/kaltinril/everquest-companion/issues/6), reopened 2026-11-20
   (no comment posted; a reply draft is at the end).
-- Requirements: `requirements/skills-tab.md`. Feature notes: `agent/BRANCH_NOTES.md`, "Skills tab".
+- Requirements: `requirements/skills-tab.md`. Feature notes: `agent/areas/tradeskills.md`, "Skills tab".
 - State: see "Where it stands" just below. The sections after it are the record of how the work
   was planned.
 
@@ -16,7 +16,7 @@ Later the same day, after the owner read the screens (branch `tradeskill-tighten
 now reads all four ingredient-row leads, so 42 recipes show the wiki's materials (Fleeting Quiver
 among them, which had shown the guide's list); item names on Home open the plan or the workbench;
 the Loot page's crafted line ends in "Plan this item"; the plan's gather list is numbers only and
-"Where you stand" is one head line when nothing is short. Detail: BRANCH_NOTES.md, "After the
+"Where you stand" is one head line when nothing is short. Detail: agent/areas/tradeskills.md, "After the
 owner's first read of the built screens".
 
 On `main_community` (released since, in 0.1.55 and later), not yet tried by the owner in a running app. Two batches, each
@@ -29,7 +29,7 @@ gated once on a candidate branch (WORKFLOW.md, "Gate") and merged with the tree 
   money, depot stock); the two guides as data with the validated pull and its release step; guide
   credits (Preferences > Thanks, README, beside guide data); goal routes (Cheapest, Fastest,
   Explore, Community route) with a shopping list; the item planner; Maps opened at a merchant's
-  pin. Where each lives: BRANCH_NOTES.md, "Tradeskills section", "Crafting module", "Tradeskill
+  pin. Where each lives: agent/areas/tradeskills.md, "Tradeskills section", "Crafting module", "Tradeskill
   guides as data".
 - Checked: batch 1: typecheck, lint, unit suite (known reds only), `cargo test --workspace`, the
   `tradeskills` e2e spec. Batch 2 (no engine change): typecheck, lint, unit suite (7,550 tests,
@@ -40,7 +40,7 @@ gated once on a candidate branch (WORKFLOW.md, "Gate") and merged with the tree 
   a "can make now" mark; links from the Character sheet's depot rows, Mobs drop rows and the
   Recommended tab (reasons in BRANCH_NOTES.md).
 
-Third batch, same day (slices 5 to 8 in BRANCH_NOTES.md, "Tradeskills section"): the owner's six
+Third batch, same day (slices 5 to 8 in agent/areas/tradeskills.md, "Tradeskills section"): the owner's six
 answers and his first look at the section in the dev app.
 
 - Built: "Only use materials I have" on the route, "Can make now", the wiki-first lines and the
@@ -136,7 +136,7 @@ Proposed order, one testable piece at a time:
 
 Status, 2026-11-20: item 3 is started. Slice 1 of it is built on the branch `tradeskills-section`
 (wiki rows only: the menu entry, Home, a workbench with the recipe book, material sources, Have
-from the inventory dump); `agent/BRANCH_NOTES.md`, "Tradeskills section", has where it lives and
+from the inventory dump); `agent/areas/tradeskills.md`, "Tradeskills section", has where it lives and
 the links in from other tabs still to do. Guide rows and merchants wait on item 2.
 
 Validation of a guide pull (a pull that fails is refused and the last good copy stays):

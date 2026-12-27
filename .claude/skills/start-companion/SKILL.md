@@ -56,8 +56,8 @@ and the dev Electron caches, backs up the game client's data files when a patch 
    **The two engine files go with their journals** (since 2026-12-05): copy
    `message-overlay.json.journal` and `resist-ledger.json.journal` too when prod has them, and
    delete dev's when prod has none, so a copied file is never paired with dev's old journal. (A
-   journal that does not match its file is ignored, so this is tidiness, not safety; BRANCH_NOTES,
-   "Engine state files: a journal beside each".)
+   journal that does not match its file is ignored, so this is tidiness, not safety; `agent/areas/engine-and-log.md`,
+   "Saved engine state".)
 
 3. **Launch it in the background** (PowerShell tool, `run_in_background: true`), sending the
    output to a log in the session scratchpad:

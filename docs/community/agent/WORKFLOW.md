@@ -4,6 +4,27 @@ Operational facts for agents working in this clone. Terse on purpose. RULES.md h
 this file holds the how, the traps, and the owner rulings that are not rules. Where they
 disagree, RULES.md wins; fix this file.
 
+## Notes: when to write one
+
+This is the only rule for notes; other files point here.
+
+- **Most work needs no note.** Write one only for something a future developer needs and the code cannot tell them: a rule the owner
+  or the game imposes and why, how the game, its files, the log or the wiki behave, a trap, something tried that failed, an open item.
+- **Put it where the subject is already covered** (INDEX.md lists the files) and correct or remove what it makes untrue. Never add a
+  section for a branch or a day. A new file is for a subject with lasting facts and no home; it gets a row in INDEX.md.
+- **Never record what was done, when or by which branch.** Git has that.
+- **Test results:** keep one only if someone will compare against it: a speed or memory baseline, a count that shows a later change broke
+  something, the figures behind a choice still in force. Say what it measures, how to measure it again and what a worse number
+  means. Keep only the current one. If a test holds the number, point to the test instead. "Typecheck clean, 13,481 tests" is
+  never kept. (Owner, 2026-12-27: "Test results for performance or comparison for validating we didn't break something [are] good. But
+  test results for no reason are bad".)
+- **No size limits on documents**, as a rule, a target or a test. (Owner, 2026-12-27: "I hate forced size limits they are a poor attempt
+  at controlling an unrelated issue".) A file is as long as its useful content.
+- Say it once, in plain short sentences, the rule first. An owner's ruling is the decision and the reason in neutral words (RULES.md
+  rule 5). An ask goes in `requirements/` (rule 19).
+- **At the merge review**, read the diff of the notes against this rule, and send back what breaks it.
+- A line players should read at the next release goes in [../NEXT_RELEASE.md](../NEXT_RELEASE.md), which the release empties.
+
 ## Environment
 
 - **A new PC, from nothing** (owner's laptop, 2026-12-18). Install Node 24 with
@@ -741,7 +762,7 @@ through a version that requires a reread"). A version change alone no longer re-
   The same goes for logic, not only looks (owner, 2026-12-22: "we should be doing that with all code
   right? Resuse common classes and logic?"; RULES.md rule 21): game rules live once, and a feature
   calls them. Exaltation and socket rules live in `shared/planner/rules.ts` (`slotFits`,
-  `socketedClasses`, `socketUsableBy`, `narrowedSlots`, `procSeatSwings`; BRANCH_NOTES "Exaltations
+  `socketedClasses`, `socketUsableBy`, `narrowedSlots`, `procSeatSwings`; areas/gear.md, "Exaltations
   and sockets"). Why: on 2026-12-22 a helper gave amplification donors their own class narrowing
   beside `socketedClasses` and never applied `slotFits`. How it is enforced: Keeping the chat free,
   "Every helper brief".
@@ -1015,6 +1036,39 @@ Since 0.1.55 the subject is `Community build 0.1.N: <one line>` (`Test build 0.1
   (`git log --grep="^Test build" main_community`; test.13 to test.34 were made on the retired
   `test-neutering`); test.1 to test.12 are under tag `archive/local_all_changes_testing-2026-09-15`.
 
+## More test and build traps
+
+- Do not edit sources while an e2e run is going: a spec started mid-edit runs half-changed code. Editing a vite plugin does not mark
+  `out-e2e` stale: delete it before the run.
+- After `setContentSize` once ran on the hidden main window, a smaller size changes the window but not the page. Measure at a set size
+  with `page.setViewportSize`, as the last step.
+- `quests.e2e.mts` with `EQ_E2E_SHOTS` set can hit the runner's 300 s cap.
+- A pointer drag that must scroll part-way never drops. Dispatch the drop on the target (`bisSwapSteps.mts`).
+- Playwright loses a page whose process died, even after it reloads. Ask it through main (`executeJavaScript`).
+- `ready-to-show` returns at once under e2e, so what an overlay does at first paint can only be checked from source.
+- A big log for a spec is written at run time (`bigLogFixture.mts`), never put in `tests/fixtures`, which is an engine input.
+- `resourceProbe.mts`, `cursorRingProbe.mts` and `log-archive-trial.mts` in `tests/e2e` are run by hand
+  (areas/performance.md, areas/log-archive.md).
+- Keep one "data reaches the screen" check per surface, one check per control, and every geometry, remount, relaunch, IPC and pointer
+  check. A check is a duplicate only when the state it measures is the same. Wait on the condition, never on a time.
+- A test file that throws while loading must fail by name: `--test-isolation=none` was refused because Node drops that throw.
+- The unit pool must keep the event loop alive until its last file, or Node cancels the files after the first idle moment.
+- A node test cannot load a renderer module that imports a `@shared/` value, nor a main module that uses `import.meta.glob`. Put the
+  rule in `src/shared` with relative imports.
+- The item marks store lives for a whole test run: each test uses its own item names.
+- Reusing an engine binary: any doubt builds. Never trust file times or the commit id. A file a cargo test reads at run time, outside
+  `engine/`, `protocol/` and `tests/fixtures/`, is added to `engine-inputs.txt` by hand.
+- `tsc --composite false` misses TS6307. Use `npm run typecheck`; it does not cover `tests/`.
+- `layoutGuards.mts` also judges numbers and capital labels with hyphens. A break between `"` and `(` is not a broken word.
+- `cargo fmt -p engined` reformats files you did not touch: format by file.
+- `parity` needs a file named `eqlog_<Name>_<server>.<tag>.txt`. To measure a whole history, join the archives and the live log
+  into one such file.
+- A file at its size ceiling (lint) is split along a real seam (owner: "don't shrink files arbitrarily, can we break the code out into
+  other files").
+- A change made for speed is measured before and after, with a test proving equal results (owner: "As long as we measure before and
+  after and it's a measured improvement").
+- `linux-smoke.mts` waits on `performance.now()`: this PC's WSL sets its wall clock 232 s forward for 50 ms every few seconds.
+
 ## Packaged builds
 
 - `npm run dist` only in the main clone (RULES.md rule 16). The running dev app does not block it.
@@ -1082,8 +1136,9 @@ Since 0.1.55 the subject is `Community build 0.1.N: <one line>` (`Test build 0.1
   every record shipped ("each warning lands on a step"). Why: 65 tests pinned 16 epic pages, and held the better pages
   back from 0.1.85 when the wiki rewrote them. Pages are never held back for tests again.
 - A test pinned to a data count goes red at the next data refresh. Use a floor
-  (`tests/corpusFloor.mts`), a property, or a fixture under `tests/fixtures/` (BRANCH_NOTES.md,
-  Test hygiene).
+  (`tests/corpusFloor.mts`), a property, or a fixture under `tests/fixtures/`. These stay exact: a census of tokens (a new slot or class must
+  go in its table), a named record, a list checked against hand research, a count of fixtures. A count of what is left out gets
+  a band, not a floor. Never pin a wiki duration.
 
 - Before deleting a merged branch, check that no running job names it later: a review stage that
   diffs `base...work` resolves the base when it starts, not when the job was launched (2026-11-19:
@@ -1143,19 +1198,17 @@ Since 0.1.55 the subject is `Community build 0.1.N: <one line>` (`Test build 0.1
   on the owner's log, and writes the plan (the evaluators corrected first-pass claims on every
   issue). Request rows and the phase doc before any code. One worktree per fix with a
   `node_modules` junction; TypeScript fixes in parallel, engine fixes one after the other on this
-  clone's `engine/target`; helpers run focused tests only and leave the ledgers alone (ISSUES.md,
-  BRANCH_NOTES.md and MEASURED.md are written once, by the coordinator, from what they return, so
-  eight branches merge with no conflict). An independent reviewer on another model per diff found
+  clone's `engine/target`; helpers run focused tests only and leave the shared notes alone (ISSUES.md, MEASURED.md and
+  the area files are corrected once, by the coordinator, from what they return, so eight branches merge with no conflict). An independent reviewer on another model per diff found
   one real defect in three of eight. One gate over the merged work.
 - A whole-app hunt that worked (2026-11-19, `audits/2026-11-19-bug-hunt.md`): 18 feature areas, one
   or two read-only finders per area spread over four models, each handed the area's `requirements/`
-  file and its BRANCH_NOTES section and told to skip decided limits; one skeptic on another model
+  file and its area file (`areas/`) and told to skip decided limits; one skeptic on another model
   per finding (12 of 93 refuted, 5 already known). Fixes: one worktree per area, a unit test that
   failed before each fix, a reviewer on another model per branch (4 of 17 branches needed a
   correction). TypeScript areas ran side by side; engine areas ran in two lanes, each lane with its
-  own `CARGO_TARGET_DIR` and its areas one after another. Every fixer returned a `requirements_row`
-  and `notes_for_branch_notes`; the coordinator wrote them into the ledgers once, so 17 branches
-  merged with no conflict in a document.
+  own `CARGO_TARGET_DIR` and its areas one after another. Every fixer returned its `requirements` row and any
+  lasting rule ("Notes: when to write one"); the coordinator filed them once, so 17 branches merged with no conflict in a document.
 - The correction pass after a review is the one stage nobody else reads: read those commits yourself
   before the merge (2026-11-19: both were sound; one added a new JSON import edge in main, which is
   a bundle-order risk only an e2e run settles).

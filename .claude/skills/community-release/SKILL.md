@@ -76,7 +76,7 @@ them; the by-hand commands stay here as the fallback.
    developers route needs to be updated when we release to match my "my log" since I am the
    developer"). Regenerate `src/renderer/src/data/levelingDevRoute.json` with
    `scripts/community/dev-route.mts` in a work tree off `main_community` (the command, the parity
-   build it needs and the archives to skip are in `docs/community/agent/BRANCH_NOTES.md`, "The
+   build it needs and the archives to skip are in `docs/community/agent/areas/leveling.md`, "The
    developer's route is GENERATED"): the owner's main character's archives oldest first, then its
    live log, read-only. Never hand-edit rows. Check that the file's `about` span ends today and
    that its rows match the owner's "My log" for the same character, commit, merge. The run is
@@ -115,7 +115,8 @@ them; the by-hand commands stay here as the fallback.
    merged before the bump, late fixes included: a fix merged after the bump changes code, the carry
    cannot stand in for it, and the full gate runs again (0.1.76: 602 s instead of the ~2 minute
    carry). Draft them with `bash scripts/community/release-bump.sh --draft-notes --out <scratch
-   file>` (every trunk commit subject since the last tag) and rewrite them for players: a `NEW IN
+   file>` (every trunk commit subject since the last tag), add the lines waiting in
+   `docs/community/NEXT_RELEASE.md` (empty that file in the same branch), and rewrite them for players: a `NEW IN
    0.1.<N>` label, then ONLY what changed since the previous version, then the known issues; short.
    Never repeat the cumulative "what this build adds" list: test.20, the first release, carries
    it, and the publish script links to it from every later release (it stops if the heading

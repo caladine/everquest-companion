@@ -301,7 +301,7 @@ Measured numbers below come from the branches' own runs on copies of the owner's
 **Follow-up, 2026-12-05.** The skip above still rewrote both engine files whole on every minute
 that changed anything: 354 MB an hour of play on the owner's profile, 45-683 ms of the ingest thread
 per write. Branch `engine-state-writes-1205` appends only what changed to a journal beside each file
-(0.5 MB/h; 1-24 ms per write beat, on a writer thread for the disk part). BRANCH_NOTES, "Engine state
+(0.5 MB/h; 1-24 ms per write beat, on a writer thread for the disk part). agent/areas/engine-and-log.md, "Engine state
 files: a journal beside each".
 
 **Skipped, with the reason**

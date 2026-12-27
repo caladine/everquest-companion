@@ -51,8 +51,8 @@ The same steps for people and agents:
    work is. Then remove the worktree and the work branch (rule 18).
 7. **Push after testing:** once the owner has tried it in the app, push `main_community` to
    `origin`. Never to `upstream`.
-8. **Record what you learned.** Rules, procedures and measured facts go in this directory, so
-   anyone who clones the repo has them.
+8. **Write a note only when a later developer needs it** and the code cannot say it
+   ([agent/WORKFLOW.md](agent/WORKFLOW.md), "Notes: when to write one"). Most work needs none.
 
 ## At a glance
 

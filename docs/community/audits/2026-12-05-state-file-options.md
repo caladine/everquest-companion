@@ -7,14 +7,14 @@ no longer moves 8,000 rows). On copies of the owner's dev profile and live log, 
 of play: a re-launch writes 74 B-4 KB instead of 25.3-26.1 MB, 108.7 MB in all became 32.7 MB, the
 attach read and the per-beat ingest time are unchanged within noise, and the next read is byte for byte
 the whole write. Play writes 0.53 MB an hour (0.23 before, the fold-ins now come in play). The table and
-the traps: BRANCH_NOTES.md, "Engine state files", "No rewrite at launch". Not seen in the running app.
+the traps: agent/areas/engine-and-log.md, "Engine state files", "No rewrite at launch". Not seen in the running app.
 The estimates below are the report as written.
 
 What makes the engine's two state files big, why opening the app writes about 23 MB, and what each storage
 option would cost, measured on copies of the owner's data. Measurement only: no app or engine code changed.
 Builds on [2026-12-05-resource-diet.md](2026-12-05-resource-diet.md) (the disk table),
 [2026-12-05-checkpoint-binary-format.md](2026-12-05-checkpoint-binary-format.md) (codecs) and the journal
-merged the same day (BRANCH_NOTES.md, "Engine state files: a journal beside each").
+merged the same day (agent/areas/engine-and-log.md, "Engine state files: a journal beside each").
 
 The owner (2026-12-05), word for word: "should we be using sqlite or some other small local database format
 instead? Also why does opening the app cause 23MB of data, that doesn't make sense?", then "sure look at our

@@ -9,7 +9,7 @@ each phase's results are in their sections below.
 Measured on a copy of the owner's live log (deleted after). Rules first: `docs/community/RULES.md`, then `agent/INDEX.md`. Related:
 [2026-11-19-reading-log-robustness.md](2026-11-19-reading-log-robustness.md) ("Deferred": the read
 checkpoint), [../audits/2026-12-03-efficiency-review.md](../audits/2026-12-03-efficiency-review.md)
-(engine: "Full re-fold at every launch"), BRANCH_NOTES "Log archive", `docs/agents-archive.md` "The fold
+(engine: "Full re-fold at every launch"), agent/areas/log-archive.md "Log archive", `docs/agents-archive.md` "The fold
 checkpoint, and why there isn't one".
 
 ## The ask
@@ -18,7 +18,7 @@ checkpoint, and why there isn't one".
   99-480 MB log at every launch.
 - Owner, 2026-12-05: "As long as there is no negative wouldn't this require us to keep our own log
   or summary on disk? And what about things that need to do a 1 time te analyze like new features?"
-- Background, owner the same day (BRANCH_NOTES "The log: one reader, the engine", branch
+- Background, owner the same day (agent/areas/engine-and-log.md "The log: one reader, the engine", branch
   `log-read-once-1205` at the time of writing): "we shouldn't be rereading the entire log if we can
   help it, for anything, ever."
 
@@ -372,7 +372,7 @@ From the independent review of P1 (2026-12-05), E1 to E8, with this branch's own
   `StateDir::seeded` settles the trackers (`state_track.rs`) to what memory holds right after the
   seed, and later records amend positions from there. A restore that replaces the resist or buffs
   state after that must call `seeded` again (or force a whole write of both files), or the next
-  record amends rows the disk no longer has. BRANCH_NOTES, "Engine state files: a journal beside
+  record amends rows the disk no longer has. agent/areas/engine-and-log.md, "Engine state files: a journal beside
   each". Since branch `state-no-startup-rewrite-1205` the attach keeps the journal (no fold-in) and
   `StateDir::read(own)` keeps the disk's copy of this log's bucket (`OnDisk`) until the first
   write, across a second `seeded`: after a restore, call `seeded` again and the first record still

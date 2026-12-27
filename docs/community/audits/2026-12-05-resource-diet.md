@@ -128,7 +128,7 @@ unit files that name a changed file (116 pass) and the 50 that scan the source t
 ## C. Left, with size
 
 1. **Cursor ring as a small moving window** (M). **Built 2026-12-05** (branch `cursor-ring-diet-1205`;
-   BRANCH_NOTES, cursor ring section, "Follow window and the move cap"; requirements `cursor-ring.md`): the
+   agent/areas/overlays.md, cursor ring section, "Follow window and the move cap"; requirements `cursor-ring.md`): the
    shape alone follows in a ring-sized window moved by main, and every overlay moves at most 60 times a
    second (it drew about 112 frames a second on the owner's PC). Measured with a new probe,
    `tests/e2e/cursorRingProbe.mts` (the app's own ring code, the EQ window faked off screen, a synthetic
@@ -151,7 +151,7 @@ unit files that name a changed file (116 pass) and the 50 that scan the source t
    `right`, which is a layout and a paint every frame for each such buff while the tab is shown. A static
    bar (the caption already says "unknown duration") would cost nothing. A look change: owner's word first.
 4. **Gaps save of the attached character** (S). **Built 2026-12-05** (branch `gaps-save-diet-1205`;
-   BRANCH_NOTES "Gaps save: only what changed"; requirements `gaps-tab.md`), without the 30-minute
+   agent/areas/engine-and-log.md "Gaps save: only what changed"; requirements `gaps-tab.md`), without the 30-minute
    cadence: the attach's first save writes the file whole as before; every later save appends what changed
    to `<id>.json.journal` (the engine's journal format), folded in at half the file or the next attach.
    Replayed on the owner's log (114 ten-minute saves, about 19 h of play): 201 MB to 7.3 MB written

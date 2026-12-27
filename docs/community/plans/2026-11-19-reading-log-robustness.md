@@ -10,7 +10,7 @@ asked: `requirements/fix-combat-reading-log.md` (rule 19). The situations this p
 
 Design law since 2026-12-05 (owner, fork #20): the log is read once, then tailed, by ONE reader, the
 engine; every other part consumes from it and keeps its own offset and state. Any change on this path
-checks against it: `agent/BRANCH_NOTES.md` "The log: one reader, the engine" (the quote, the readers
+checks against it: `agent/areas/engine-and-log.md` "The log: one reader, the engine" (the quote, the readers
 still left and their sizes).
 
 ## How this plan was made
@@ -76,7 +76,7 @@ structured-clone size per window, and merged archive history over IPC (experimen
 ## As built
 
 One block per finished phase: what differs from the phase text below in a way a later phase must
-know. The rules each phase left in force are in `agent/BRANCH_NOTES.md` ("Reading log" sections).
+know. The rules each phase left in force are in `agent/areas/reading-log.md` ("Reading log" sections).
 
 ### R1 (2026-11-19)
 
@@ -1340,7 +1340,7 @@ drops
     OverviewHydrating): reads the shared store, shows the Try row and the same button, keeps
     data-testid log-read-report and the rule that a panel mounted 15 s shows the box even for ok and
     noCharacter.
-15. Words: BRANCH_NOTES 'Reading log' section (decision order, push instead of poll, the probe rule,
+15. Words: agent/areas/reading-log.md 'Reading log' section (decision order, push instead of poll, the probe rule,
     e2e note 'at once with a failure') and requirements/fix-combat-reading-log.md.
 
 ### What the player reads

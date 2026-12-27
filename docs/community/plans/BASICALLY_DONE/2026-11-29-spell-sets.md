@@ -409,7 +409,7 @@ Opened 2026-11-29. Requirements: `../../requirements/spell-sets.md`. Status at t
   names"; audit items 4, 5 and 9): `spellCanonKey` in TS and `spell_canon_key` in the engine give
   the same key (apostrophes dropped, rank word in any case), stored keys from older builds are
   re-folded on read, and the client spell file's columns have one table
-  (`src/shared/spellsUsColumns.json`). Rules in `agent/BRANCH_NOTES.md`, Spells. Merged, shipped
+  (`src/shared/spellsUsColumns.json`). Rules in `agent/areas/spells.md`, Spells. Merged, shipped
   in 0.1.61.
 - 2026-12-01: the class combo labels REMOVED on branch `spell-sets-owner-1201` (owner: "i didn't
   realize the classes were not in the files... go back to showing loadout 1 2 3 4"). Decision: a

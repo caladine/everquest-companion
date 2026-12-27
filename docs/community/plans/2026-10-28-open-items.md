@@ -23,6 +23,15 @@ Status on 2026-11-28 (docs review; the sections below are left as written):
   Phase 2, the Gaps-tab open points, and the next wiki delta before ~2027-01-16 (the last ran
   2026-11-28).
 
+## Carried over from the old notes, not checked whether still open
+
+- Owner to decide: damage-over-time ticks with no fight open are not counted (173 damage in the case measured).
+- Owner to say: whether the player keeps the Forging Hammer handed in at each step of Warrior Pike's.
+- The spell page's ladder base carries no magnitudes.
+- Factions: `Obtain <Item>` lines link nowhere. `loadFactionsNow` has no timing seam.
+- `maps.e2e.mts` "the map row never moves or resizes" was once red with and without the change under test.
+- The Sky Ready tab's checkbox has no e2e.
+
 ## Waiting on the owner
 
 - Maps: the travel card (closest port, era, routes) floated over the map's top-left corner since

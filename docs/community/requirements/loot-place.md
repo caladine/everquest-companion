@@ -2,7 +2,7 @@
 
 Where an item drops: open world, Dungeon Crawl or raid, said on every item source line and on each
 looted copy. Newest at the bottom. Nothing listed here is removed or narrowed without the owner's
-word (RULES.md, rule 19). Notes: BRANCH_NOTES.md "Loot place: open world, Dungeon Crawl, raid".
+word (RULES.md, rule 19). Notes: agent/areas/maps.md, "Where loot and mobs belong".
 
 | Date | Asked by | The ask | Status |
 | --- | --- | --- | --- |
