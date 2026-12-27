@@ -22,10 +22,13 @@
 //   the exact spelling the wiki uses for every ranked line.
 
 import type { ClassAbbr } from '../../../../shared/classCombo'
-import type { FocusBenefit, GearRow } from '../../../../shared/planner/gear'
+import type { GearRow } from '../../../../shared/planner/gear'
 import type { OwnedExaltation } from '../../../../shared/characterSheet'
 import { socketTypeOf } from '../../../../shared/planner/normalize'
+import { kindEffectOf, romanRank, type KindEffect } from '../../../../shared/planner/effectRank'
 import { benefitsClasses, unusableReasons } from '../../../../shared/planner/usability'
+
+export type { KindEffect }
 
 /** One exaltation owned in more copies than are socketed — stated, never commanded. */
 export interface DuplicateFinding {
@@ -64,8 +67,6 @@ interface RankedEffect {
   effect: string
 }
 
-const ROMAN: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 }
-
 /**
  * Every ranked effect a row states. The corpus's focus parse is preferred where it ran
  * (`family`/`familyTier`); the trailing-roman fallback covers the worn/click/proc lines it never
@@ -78,9 +79,8 @@ export function rankedEffects(row: GearRow): RankedEffect[] {
       out.push({ family: e.family.toLowerCase(), tier: e.familyTier, effect: e.name })
       continue
     }
-    const m = /^(.+?)\s+([IVX]+)$/.exec(e.name.trim())
-    const tier = m ? ROMAN[m[2]] : undefined
-    if (m && tier !== undefined) out.push({ family: m[1].toLowerCase(), tier, effect: e.name })
+    const ranked = romanRank(e.name)
+    if (ranked !== null) out.push({ ...ranked, effect: e.name })
   }
   return out
 }
@@ -112,16 +112,6 @@ export function usable(row: GearRow, loadout: Loadout): boolean {
   return unusableReasons({ classes: row.classes, deities: row.deities }, who).length === 0
 }
 
-/** One effect ranked for comparison — an UNRANKED effect keeps tier 0: socketable, never "better". */
-export interface KindEffect {
-  family: string
-  tier: number
-  effect: string
-  detail?: string
-  /** who it can help, when the spell list proves a limit (`GearEffect.benefit`) */
-  benefit?: FocusBenefit
-}
-
 /**
  * CAN THIS EFFECT HELP THIS LOADOUT (Malkil via the owner, 2026-10-26: a bard exaltation "provides
  * absolutely no benefit unless I have Bard in my loadout"). Only a limit the spell list proves
@@ -147,27 +137,6 @@ export function bestEffectFor(row: GearRow | undefined, type: string): KindEffec
     if (best === null || k.tier > best.tier) best = k
   }
   return best
-}
-
-/** One effect line as a comparable: the corpus rank first, the roman fallback, tier 0 last. */
-function kindEffectOf(e: GearRow['effects'][number]): KindEffect {
-  const ranked =
-    e.family !== undefined && e.familyTier !== undefined
-      ? { family: e.family.toLowerCase(), tier: e.familyTier }
-      : romanRank(e.name)
-  return {
-    family: ranked?.family ?? e.name.trim().toLowerCase(),
-    tier: ranked?.tier ?? 0,
-    effect: e.name,
-    ...(e.detail === undefined ? {} : { detail: e.detail }),
-    ...(e.benefit === undefined ? {} : { benefit: e.benefit })
-  }
-}
-
-function romanRank(name: string): { family: string; tier: number } | null {
-  const m = /^(.+?)\s+([IVX]+)$/.exec(name.trim())
-  const tier = m ? ROMAN[m[2]] : undefined
-  return m && tier !== undefined ? { family: m[1].toLowerCase(), tier } : null
 }
 
 /** The audit's own copy shape — the `.map` projection out of the domain type (ruling 4's
