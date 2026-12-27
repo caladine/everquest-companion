@@ -1,7 +1,7 @@
 // shared/gapGiftUpdates.ts — a KNOWN item an NPC handed over whose wiki page does not name the giver
-// under `|dropsfrom` (owner, 2026-12-05: "sure", to an Update row like the loot one; BRANCH_NOTES,
-// Gaps tab). The engine serves each known item an NPC handed over as a `given` proof row (gaps_quests.rs
-// `handed_over`): a give line names its giver (`questFacts.givenBy`), or its first mention was a
+// under `|dropsfrom` (owner, 2026-12-05: "sure", to an Update row like the loot one; areas/
+// gaps-and-wiki.md). The engine serves each known item an NPC handed over as a `given` proof row
+// (gaps_quests.rs `handed_over`): a give line names its giver (`questFacts.givenBy`), or its first mention was a
 // merchant's offer or a hand-in, and gapNpcGifts.ts pairs it with a say the NPC answered. Main says what
 // the item's own page names under `|dropsfrom` (gapItemMobs.ts, the loot rows' answer); a page that
 // names neither the giver nor its page title gets one Drops row, "Add giver to page", on the loot row's
