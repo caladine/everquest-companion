@@ -204,7 +204,7 @@ export function paneHiddenRows(zoneRaw: string, catalog: MobEntry[], gate: PaneG
 }
 
 /** One catalog row as a pane row: pinned unless its page names several zones. */
-function paneRow(m: MobEntry): MobPaneRow {
+export function paneRow(m: MobEntry): MobPaneRow {
   const zoneCount = m.zones?.length ?? 0
   const ambiguous = zoneCount > 1
   return {

@@ -47,7 +47,7 @@ P 550.9322, -272.0950, -74.7384, 150, 0, 200, 3, to_The_Qeynos_Aqueduct_System
 | Encoding | We read and write latin1, so every byte survives. No default file has a header, a comment or a BOM. |
 | Empty file | [EQL] Packs ship zero-byte files, so an empty layer is normal. |
 | Limits | No limit found. [EQL] Biggest default file: 26,383 lines and 144 labels. Biggest third-party: 316 labels. |
-| Marker | [live] The game draws a small `+` at the point with the label beside it, in the record's colour. |
+| Marker | [EQL, owner's picture 2026-12-27] The words stand centred ABOVE the point; a small arrow under them has its tip on it. All in the record's colour. |
 
 ## 3. Coordinates
 
@@ -80,9 +80,9 @@ ring of stones at the landing's height, 50 units off, as in West Commonlands and
 | File | Button in the map window | Default maps hold | Our pack adds |
 | --- | --- | --- | --- |
 | `<zone>.txt` | Base | walls and ground, and in some zones labels | nothing: the default map as it is |
-| `<zone>_1.txt` | 1 | in 105 zones, labels: most of the zone lines, and portals inside a zone | getting around: succor, ports, voidlings |
+| `<zone>_1.txt` | 1 | in 105 zones, labels: most of the zone lines, and portals inside a zone | getting around and services: succor, ports, voidlings, bankers, parcel vendors, Constructed Potential, the player's picks |
 | `<zone>_2.txt` | 2 | in one zone only | mobs |
-| `<zone>_3.txt` | 3 | nothing: no such file | people |
+| `<zone>_3.txt` | 3 | nothing: no such file | people: merchants, guildmasters, quest NPCs, guards |
 
 **Some zone lines are on Base.** 84 labels in the default files, 33 of them in zones the client has (Plane of Knowledge 22,
 West Cabilis 5, Bazaar 4). Base is always the game's own map: the "Zone lines" switch takes labels off buttons 1 to 3 only.
@@ -99,8 +99,8 @@ far outside the zone, so our reader keeps layer 2 out of a map's extent (`LEGEND
 - **Layers**: Base, 1, 2 and 3 each have a show button and an "active" button. Active is the layer the game's own
   editing writes to.
 - **Labels** turns every label off. Lines stay, so our symbols should too: [unknown].
-- **Filter Z** hides lines by height above and below you (Z Min, Z Max, Fade %); **Auto Z** picks the range by zone. The
-  hover text names lines only; whether labels fade too is [unknown].
+- **Filter Z** hides lines by height above and below you (Z Min, Z Max, Fade %); **Auto Z** picks the range by zone. Labels
+  fade too [EQL, 2026-12-27]: one written at height 0, for want of a stated one, was nearly gone for a player at -20.
 - **Search** has a "Matched Labels" list. Our labels should be found by it: [unknown].
 - **Edit Map** opens a toolbar: add, edit, move or remove a label, start and end a line, clear a layer, save. A player
   can therefore change our files in game. Such a file is kept, not replaced (section 7).
@@ -132,25 +132,28 @@ from a third-party pack: those maps are their authors' work and are not in this 
 **Add a symbol.** Give the kind a `shape`: one or more strokes round (0, 0), each a run of points joined in order (`closed()` ends
 one where it began), about one unit from the middle to its furthest corner. The writer, the preview and the switch's swatch all draw
 that one list. A dozen lines is plenty; 18 is the most today. Druid port ring, wizard port star, succor cross, voidling diamond,
-the player's picks a triangle, bankers a coin, parcel vendors a letter.
+the player's picks a triangle, bankers a coin, parcel vendors an envelope, the Constructed Potential a cube.
 
 - **The coin** is a ring with a dollar sign in it: 12
   lines, 5 for the S, 1 for its bar. Compared at the size of a whole town in a 640 px window (15 px across): a ring in a ring and
   a ring with a bar read as a second port ring; the sign with no ring is small and looks like part of the walls. Only the sign says money.
-- **The letter** (parcel vendors) is an upright sheet with three lines of writing, 7 lines in all. It is upright and as tall as
-  the coin: lying, or with its corners inside one unit, the three lines run together with the whole town in view.
+- **The envelope** (parcel vendors) is half again as wide as tall, with the flap's V: 6 lines. An upright sheet with three lines did not
+  read as a letter in game (owner, 2026-12-27).
 - **Kinds that stand side by side** (`shares: true`, bankers and parcel vendors): one whose symbol would touch one already drawn gets a small cross
   and its own label instead, so two tellers at one counter are one coin with two names, not a blot. Two kinds never share: a banker by a parcel vendor keeps both.
 
-- Size (`symbolReach`): 1.2% of the map's longer side, at least 6 and at most 200 map units. Lines are in map units, so
-  one fixed size would be a dot in the Dreadlands (16,500 units) and fill a room in Unrest (940).
-- The symbol is centred on the exact position, in the kind's colour, on the kind's layer. Its label moves right by 1.4
-  times the size so the two do not cover each other.
+- Size (`symbolReach`): lines are in map units, so one size has to do for every zoom. At "Range = 90" the window shows about 109 by 120
+  units, 3.1 px each. The first rule, 1.2% of the longer side, gave 19 units in New Sebilis Expedition (1,551 long): a 122 px
+  rectangle (owner: "way too big"). Now the 1.2% is reached at 4,500 units and shrinks with the length below that: 6.4 there, 40 px at that
+  zoom, 3 px with the whole zone in view, where the label does the work. Never more than 0.4 of the usual way to the next mark, never
+  under 0.4% of the length or 3 units, never over 200.
+- The symbol is centred on the exact position, in the kind's colour, on the kind's layer. Its label starts 1.15 times the size above it,
+  so the two do not cover each other.
 - "Draw symbols" turns them all off, and then the labels stand on the exact position again.
 
-**Labels that would overlap** (`packLabels.ts`, `spread`). The game prints every label whole, right of its point, at any zoom, so two
-close points run into each other. With symbols on, ours is set one to four rows above or below when it would hit another, judged
-with the whole zone in a window 640 px long. The game's own labels never move. THE MARK'S PLACE NEVER MOVES: the symbol, or a
+**Labels that would overlap** (`packLabels.ts`, `spread`). The game prints every label whole, above its point, at any zoom, so two
+close points run into each other. With symbols on, ours is set one to four rows above or below when it would hit another or a symbol, judged
+with the whole zone in a window 640 px long; button 1 chooses before 2 and 3. The game's own labels never move. THE MARK'S PLACE NEVER MOVES: the symbol, or a
 small cross for a kind with none, stays on the exact spot, and a thin line leads to the label. A label with no free row stays
 where it was: a town is told of as crowded. What the game's real letter widths are is [unknown]; ours are an estimate.
 
@@ -178,6 +181,7 @@ node --import tsx scripts/community/map-pack.mts --eq-root "<game folder>" --out
 | `src/shared/packLevels.ts` | which kinds a zone shows: its own choice, then Towns, then All zones; one rule for writer, preview and switches |
 | `src/shared/packLabels.ts` | what a zone's files say: shared labels, room between them, symbols; ONE drawing for the writer and the preview |
 | `src/shared/parcelVendors.ts` | who takes parcels: the wiki's class, and a short list of names; no positions, those are the catalog's |
+| `src/shared/townServices.ts` | who is a banker: the wiki's class, a list of names from a log, the player's own log; and where a Constructed Potential stands |
 | `src/shared/mapLoc.ts` | `/loc` to map and back |
 | `src/renderer/src/features/maps/Cartographer.tsx`, `Pack*.tsx` | the Cartographer tab: `PackPreview` and `PackMap` the map, `PackKinds` the switches, `PackLevelPanel` which zones the switches are for, `PackPickPanel` the picks, `PackStatusPanel` what is on disk |
 | `packMarkers.ts`, `packQuests.ts`, `packPicks.ts`, `packChoices.ts`, `packPresetList.ts`, `packWords.ts` (same folder) | the marks, whose a quest is, single picks, what is stored, the starting points, the words |
@@ -242,8 +246,8 @@ Our marks are therefore map labels, not Find entries. Do not call them waypoints
 
 1. Whether `Community-Edition` is in the list without a relog.
 2. Whether the colours read well on the player's UI skin.
-3. Whether symbols are a good size, zoomed out and in, and whether the label beside one is clear.
-4. What Filter Z does to labels and symbols at height 0.
+3. Whether the symbols of 2026-12-27 (smaller, the envelope) are a good size, zoomed out and in.
+4. Whether Filter Z fades our symbols at height 0 as it does labels (it does: section 5).
 5. Whether the search box finds our labels.
 6. `/waypoint` order: stand somewhere, type `/loc`, walk away, use the first two numbers in that order, and see where the path ends.
 7. Whether one missing layer file falls back to the default map (rename one file in a copy of a map set, never in `maps`).

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { mobsInZone } from '../src/renderer/src/features/mobs/mobZone'
 import type { MobEntry } from '../src/shared/mobTypes'
 import { PARCEL_LIKELY, PARCEL_SERVICE, PARCEL_VENDORS, parcelVendor, parcelWords } from '../src/shared/parcelVendors'
+import { BANKERS, CONSTRUCT_SERVICE, isBanker } from '../src/shared/townServices'
 import { DEFAULT_KINDS } from '../src/shared/mapMarkers'
 import { SERVICE_STORES, serviceNote, servicePins, serviceRows, withServices, type MapService } from '../src/renderer/src/features/maps/mapServices'
 import { paneMobRows, pinsForRows } from '../src/renderer/src/features/maps/mobPins'
@@ -40,7 +41,35 @@ test('a zone has its bankers and parcel vendors, those with a spot', () => {
   assert.deepEqual(names('South Qeynos', 'banker').length, 2)
   assert.deepEqual(names('East Cabilis', 'parcel'), ['Trooper Zishrin'])
   assert.deepEqual(names('South Kaladim', 'parcel'), [], 'Guard Kanuf has no known spot')
-  assert.deepEqual(serviceRows(null, CATALOG, true), { banker: [], parcel: [] })
+  assert.deepEqual(names('New Sebilis Expedition', 'banker'), ['Quartermaster Zevrex'])
+  assert.deepEqual(serviceRows(null, CATALOG, true), { banker: [], parcel: [], construct: [] })
+})
+
+test('the bankers of the list are bankers in the catalog, but for three it has no page of', () => {
+  const missing = BANKERS.filter((b) => {
+    const here = mobsInZone(b.zone, CATALOG).filter((m) => m.name === b.name)
+    assert.ok(here.every((m) => isBanker(m)), b.name)
+    return here.length === 0
+  })
+  assert.deepEqual(missing.map((b) => b.name), ['Chest', 'Dar Banker Zlopps', 'Doug Jr'])
+  assert.equal(isBanker(mob('Sorn Copperhold', { zones: ['Befallen'] })), false, 'the same name elsewhere is not')
+})
+
+test("one the player's own log named is a banker on both maps", () => {
+  const learned = new Set(["neuven f'lok", 'dun'])
+  assert.equal(isBanker(mob('Dun')), false)
+  assert.ok(serviceRows('South Qeynos', CATALOG, true, learned).banker.some((r) => r.name === 'Dun'))
+  const src = packSources({ catalog: [mob('Dun')], voidlings: [], ports: [], quests: [], era: true, bankers: learned })
+  assert.deepEqual(packMarkers(src, ['banker']).zones.flatMap((z) => z.markers.map((m) => m.label)), ['Dun (Banker)'])
+})
+
+test('the Constructed Potential stands where a /loc was taken beside it, on both maps, and nowhere else', () => {
+  const [row, ...more] = serviceRows('New Sebilis Expedition', CATALOG, true).construct
+  assert.deepEqual([row.name, row.pins, more.length], ['Constructed Potential', [{ x: -104, y: -319, z: -20 }], 0])
+  assert.deepEqual(serviceNote(row), { label: 'Service:', text: CONSTRUCT_SERVICE, lines: [] })
+  assert.deepEqual(names('Grobb', 'construct'), [])
+  const src = packSources({ catalog: CATALOG, voidlings: [], ports: [], quests: [], era: true })
+  assert.deepEqual(packMarkers(src, ['construct']).zones.map((z) => [z.zone, z.markers]), [['newsebexp', [{ kind: 'construct', x: -104, y: -319, z: -20, label: 'Constructed Potential (motes)' }]]])
 })
 
 test('switched on, each is drawn once: its own mark in place of its pin, and also when the list leaves it out', () => {
@@ -56,12 +85,12 @@ test('switched on, each is drawn once: its own mark in place of its pin, and als
   assert.deepEqual([...servicePins(rows, (s) => s === 'banker').kinds.values()], ['banker', 'banker'])
 })
 
-test('both switches start off and are remembered', () => {
+test('bankers and parcels start off, the Constructed Potential on, and they are remembered', () => {
   const kept = new Map<string, string>()
   const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), removeItem: (k: string) => kept.delete(k) } })
   try {
-    assert.deepEqual([SERVICE_STORES.banker.load(), SERVICE_STORES.parcel.load()], [false, false])
+    assert.deepEqual([SERVICE_STORES.banker.load(), SERVICE_STORES.parcel.load(), SERVICE_STORES.construct.load()], [false, false, true])
     SERVICE_STORES.banker.save(true)
     assert.deepEqual([...kept], [['eq.maps.showBankers', '1']])
     SERVICE_STORES.banker.save(false)

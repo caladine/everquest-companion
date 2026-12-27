@@ -21,6 +21,8 @@ const CROWD: MapMarker[] = [
   mark('pick', 110, 505, 'Picked'),
   mark('named', 100, 500, 'Boss (22)')
 ]
+/** The size of the symbols in CROWD's zone: as the drawing itself shows it. */
+const crowdReach = 4
 const ours = (labels: readonly PackLabel[]): PackLabel[] => labels.filter((p) => p.at !== undefined)
 
 test('the files the pack writes are the drawing the preview shows, label for label and line for line', () => {
@@ -51,17 +53,18 @@ test('labels that would run into each other stand on rows of their own; the game
 
 test('a mark\'s place never moves: a symbol stays centred on it, and a label that stood aside leads back to it', () => {
   const { labels, lines } = packDrawing(theirs, CROWD, { zoneLines: true, bounds })
-  const reach = symbolReach(bounds)
-  const moved = ours(labels).filter((p) => p.y !== p.at?.y)
+  assert.equal(symbolReach(bounds), crowdReach)
+  const moved = ours(labels).filter((p) => p.at !== undefined && Math.abs(p.y - p.at.y) > 2 * crowdReach)
   assert.ok(moved.length >= 3)
   for (const p of moved) {
     const at = p.at
+    assert.equal(p.x, at?.x, 'straight above or below it')
     assert.ok(at !== undefined && CROWD.some((m) => m.x === at.x && m.y === at.y))
     const { coords, count } = lines[p.layer]
     const ends = Array.from({ length: count }, (_, i) => coords.slice(i * 6, i * 6 + 6)).filter((c) => c[3] === p.x && c[4] === p.y)
     assert.equal(ends.length, 1, `${p.label} has one line to it`)
     const from = Math.hypot(ends[0][0] - at.x, ends[0][1] - at.y)
-    assert.ok(PACK_STYLES[p.kinds[0]].shape === undefined ? from === 0 : from <= reach + 1e-9, p.label)
+    assert.ok(PACK_STYLES[p.kinds[0]].shape === undefined ? from === 0 : from <= crowdReach + 1e-9, p.label)
   }
 })
 
@@ -76,18 +79,31 @@ test('bankers in one bank share one coin, each on its own spot and with its own 
   const bank = [mark('banker', 100, 500, 'Ann (Banker)'), mark('banker', 100 + reach, 500, 'Bob (Banker)'), mark('banker', 100, 500 + 1.5 * reach, 'Cy (Banker)'), mark('banker', 100, 800, 'Far (Banker)')]
   const { labels, lines } = packDrawing(theirs, bank, { zoneLines: true, bounds })
   const coin = (PACK_STYLES.banker.shape ?? []).reduce((n, s) => n + s.length - 1, 0)
-  const { coords, count } = lines[3]
+  const { coords, count } = lines[1]
   const near = (x: number, y: number): number => Array.from({ length: count }, (_, i) => coords.slice(i * 6, i * 6 + 6)).filter((c) => [0, 3].every((o) => Math.hypot(c[o] - x, c[o + 1] - y) <= reach + 1e-9)).length
   assert.ok(near(100, 500) >= coin && near(100, 800) === coin)
   assert.ok(count < 3 * coin, `${String(count)} lines: two coins, and crosses with a line for the others`)
   const unit = 1000 / 640
+  const words = (p: PackLabel): { x0: number; x1: number; y0: number; y1: number } => ({ x0: p.x - 3.3 * p.label.length * unit, x1: p.x + 3.3 * p.label.length * unit, y0: p.y - 20 * unit, y1: p.y - 8 * unit })
   for (const p of ours(labels)) {
     assert.ok(bank.some((m) => m.x === p.at?.x && m.y === p.at.y))
-    for (const c of [bank[0], bank[3]]) if (p.at?.x !== c.x || p.at.y !== c.y) assert.ok(p.x - 4 * unit > c.x + 0.8 * reach || Math.abs(p.y - c.y) >= 0.8 * reach, `${p.label} is clear of the coin`)
+    const w = words(p)
+    for (const c of [bank[0], bank[3]]) assert.ok(w.x1 < c.x || w.x0 > c.x || w.y1 <= c.y || w.y0 >= c.y, `${p.label} is clear of the coin`)
   }
 })
 
 test('two of any other kind that close keep a symbol each', () => {
   const { lines } = packDrawing(theirs, [mark('pick', 100, 500, 'A'), mark('pick', 105, 520, 'B')], { zoneLines: true, bounds })
   assert.ok(lines[1].count >= 6)
+})
+
+test('a symbol takes less than half the way to its neighbour, and shows still in a long zone', () => {
+  const long = { ...bounds, minX: 0, maxX: 10_000, minY: 0, maxY: 100 }
+  const wide = (markers: MapMarker[]): number => {
+    const { coords } = packDrawing([], markers, { zoneLines: true, bounds: long }).lines[1]
+    return Math.max(...coords.filter((_, i) => i % 3 === 0)) - 5000
+  }
+  assert.ok(Math.abs(wide([mark('parcel', 5000, 50, 'A')]) - 0.83 * 120) < 1e-6, 'alone: its full share')
+  assert.ok(Math.abs(wide([mark('parcel', 5000, 50, 'A'), mark('merchant', 4800, 50, 'B')]) - 0.83 * 80) < 1e-6)
+  assert.ok(Math.abs(wide([mark('parcel', 5000, 50, 'A'), mark('merchant', 4990, 50, 'B')]) - 0.83 * 40) < 1e-6, 'never under a third')
 })

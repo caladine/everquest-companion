@@ -393,6 +393,8 @@ export interface GapsSnap {
   mobCons?: MobCon[]
   /** The player's own pets by name (gaps.rs `own_pets`): a kill by one is the player's. */
   ownPets?: string[]
+  /** The NPCs the client named a banker, by mob key (gaps_roles.rs). */
+  bankers?: string[]
 }
 
 /** One mob's corpse coin, `[platinum, gold, silver, copper]` (gaps_coin.rs). */

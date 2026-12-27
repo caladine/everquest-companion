@@ -46,6 +46,7 @@ const DESC: Readonly<Record<MarkerKind, string>> = {
   merchant: 'Shopkeepers',
   banker: 'Where your bank is',
   parcel: 'Parcels and Auction House',
+  construct: 'Two motes or fragments for one of the next tier. Only where a /loc is known.',
   guildmaster: 'Trainers, with their class',
   guard: 'Guards, sentries, watchmen, deputies',
   townsfolk: 'No shop, quest or loot known. Some may be mobs.',

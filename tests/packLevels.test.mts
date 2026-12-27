@@ -165,7 +165,7 @@ test('a town\'s files differ from an outdoor zone\'s, and the mark file keeps wh
     assert.match(quiet['befallen_1.txt'], /to_West_Commonlands/)
     assert.match(plain['qeynos_3.txt'], /Shop/)
     assert.doesNotMatch(quiet['qeynos_3.txt'], /Shop/)
-    assert.match(quiet['qeynos_3.txt'], /Bank/)
+    assert.match(quiet['qeynos_1.txt'], /Bank/)
     assert.doesNotMatch(quiet['qeynos_1.txt'], /to_West_Commonlands/, 'the game\'s zone lines are asked zone by zone too')
 
     const status = await packStatus(root)

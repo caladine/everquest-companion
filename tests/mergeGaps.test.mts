@@ -380,6 +380,8 @@ test("THE PLAYER'S OWN PETS SURVIVE THE ARCHIVE MERGE, BOTH SIDES' (OWNER, 2026-
   const older = { ...snap([]), ownPets: ['Gonekn'] }
   const newer = { ...snap([]), ownPets: ['Zobektik', 'Gonekn'] }
   assert.deepEqual((mergeGaps(older, newer) as Snap & { ownPets?: string[] }).ownPets, ['Gonekn', 'Zobektik'])
+  const bankers = (mergeGaps({ ...snap([]), bankers: ['ugoth'] }, { ...snap([]), bankers: ['mort', 'ugoth'] }) as { bankers?: string[] }).bankers
+  assert.deepEqual(bankers, ['mort', 'ugoth'])
   assert.deepEqual((mergeGaps(snap([]), snap([])) as Snap & { ownPets?: string[] }).ownPets, [])
 })
 

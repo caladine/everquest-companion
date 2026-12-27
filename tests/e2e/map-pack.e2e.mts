@@ -18,7 +18,7 @@ import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { expectNoSidewaysScroll } from './pageGuards.mjs'
 import { shootWindow } from './windowShot.mjs'
 
-const ZONES = ['dreadlands', 'commons', 'befallen', 'qeynos', 'ecommons', 'freportw', 'cabeast'] as const
+const ZONES = ['dreadlands', 'commons', 'befallen', 'qeynos', 'ecommons', 'freportw', 'cabeast', 'newsebexp'] as const
 const PACK = 'Community-Edition'
 const SQUARE = [
   'L -5000, -5000, 0, 5000, -5000, 0, 0, 0, 0',
@@ -213,7 +213,7 @@ async function stepBank(app: ElectronApplication, page: Page): Promise<void> {
   const map = await page.locator(id('maps-pack-map')).boundingBox()
   const at = await page.locator(id('maps-pack-label')).first().boundingBox()
   if (map !== null && at !== null) {
-    await page.mouse.move(at.x, at.y + at.height / 2)
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height)
     for (let i = 0; i < 6; i += 1) {
       await page.mouse.wheel(0, -240)
       await page.waitForTimeout(80)
@@ -376,6 +376,23 @@ async function steps(app: ElectronApplication, page: Page, maps: string): Promis
     check('the Zone map marks the port landings the pack has', (await settle(() => ports.count(), (n) => n > 0, { timeoutMs: 20_000 })) > 0)
   }
   await stepServices(app, page)
+  await stepNewSebilis(app, page)
+}
+
+/** The town the owner looked at in game: its services on button 1, apart from the merchants of button 3. */
+async function stepNewSebilis(app: ElectronApplication, page: Page): Promise<void> {
+  await page.click(id('maps-tab-cartographer'), { timeout: 15_000 })
+  await previewZone(page, 'New Sebilis', 'newsebexp')
+  await page.click(id('maps-pack-preset-town'), { timeout: 15_000 })
+  const all = await settle(() => labels(page), (l) => l.includes('parcel') && l.includes('merchant'), { timeoutMs: 15_000 })
+  check('banker, parcel vendor and Constructed Potential are on its map', ['banker', 'parcel', 'construct'].every((k) => all.includes(k)), all.join(' '))
+  await rest(page)
+  await shootWindow(app, page, 'newseb-1-town')
+  await page.click(id('maps-pack-layer-3'), { timeout: 15_000 })
+  const few = await settle(() => labels(page), (l) => !l.includes('merchant'), { timeoutMs: 15_000 })
+  check('with button 3 off they stay and the crowd goes', ['banker', 'parcel', 'construct'].every((k) => few.includes(k)) && !few.includes('merchant') && !few.includes('guildmaster'), few.join(' '))
+  await rest(page)
+  await shootWindow(app, page, 'newseb-2-button-3-off')
 }
 
 /** The Zone map's own bankers and parcel vendors: off at first, each NPC one mark, the same press as a pin, with the sidebar closed too, and kept. */
@@ -419,6 +436,13 @@ async function stepServices(app: ElectronApplication, page: Page): Promise<void>
     check('the one who hands parcels out there is marked', (await settle(() => marks('parcel'), (n) => n === 1, { timeoutMs: 20_000 })) === 1)
     await rest(page)
     await shootWindow(app, page, 'zone-cabilis-both')
+  }
+  if (check('the Zone map opens New Sebilis Expedition', await openZone(page, 'newsebexp'))) {
+    check('its banker, its parcel vendor and the Constructed Potential are marked', (await settle(() => marks('construct'), (n) => n === 1, { timeoutMs: 20_000 })) === 1 && (await marks('banker')) === 1 && (await marks('parcel')) === 1)
+    await page.locator(`${id('maps-mob-pin')}[data-service="construct"]`).hover({ timeout: 15_000 })
+    const does = await page.locator(id('maps-mob-pin-name')).innerText({ timeout: 15_000 })
+    check('its hover says what it does', /two motes or fragments/.test(does), does)
+    await shootWindow(app, page, 'zone-newseb-construct')
   }
 }
 

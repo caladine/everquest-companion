@@ -47,6 +47,7 @@ import { useZoneLoot } from './useZoneLootHere'
 import type { MapService } from './mapServices'
 import { SERVICE_COLOR, SERVICE_PX, ServiceGlyph } from './MapServiceChips'
 import { parcelWords } from '@shared/parcelVendors'
+import { CONSTRUCT_SERVICE } from '@shared/townServices'
 
 /** Name, level, the spot in the /waypoint's order (`?` for a height the page did not state) and
  *  spawn share exactly as the page states them, plus any wish-list drops and the best upgrade it drops
@@ -69,6 +70,7 @@ function pinName(row: MobPaneRow): string {
 /** Under it, for one drawn as a service: which, and how sure that is. */
 function serviceLines(row: MobPaneRow, service: MapService | undefined): readonly string[] {
   if (service === undefined) return []
+  if (service === 'construct') return [CONSTRUCT_SERVICE]
   return service === 'banker' ? ['Banker'] : (parcelWords(row.entry) ?? '').split('. ')
 }
 
@@ -97,7 +99,7 @@ export interface MapMobPinsProps {
   onCard: (card: PinnedCard) => void
   /** A mob card is pinned open: the pins drop their browser tooltip, which drew over the card's head (the card says it). */
   cardOpen?: boolean
-  /** Rows drawn as their service, a coin or an envelope, in place of the teardrop (mapServices.ts). */
+  /** Rows drawn as their service, a coin, an envelope or a cube, in place of the teardrop (mapServices.ts). */
   services: ReadonlyMap<string, MapService>
 }
 

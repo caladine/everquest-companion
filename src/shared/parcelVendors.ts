@@ -27,9 +27,11 @@ const at = (from: ParcelVendor['from'], zone: string, ...names: string[]): Parce
 /** Checked against the catalog 2026-12-27: each is one NPC of its zone there. 35 more of the live names are in no catalog page: left out. */
 export const PARCEL_VENDORS: readonly ParcelVendor[] = [
   // "<name> hands you the ... that was sent from ..."
+  ...at('log', "Ak'Anon", 'Clockwork XXVD'),
   ...at('log', 'East Cabilis', 'Trooper Zishrin'),
+  ...at('log', 'Lake Nerius', 'Yelayna'),
   ...at('log', 'New Sebilis Expedition', 'Klok Koglin'),
-  ...at('live', "Ak'Anon", 'Zenrel Ottonoggin', 'Clockwork XXVD'),
+  ...at('live', "Ak'Anon", 'Zenrel Ottonoggin'),
   ...at('live', 'Erudin Palace', 'Sparlus Penfold', 'Sentinel Knox'),
   ...at('live', 'Greater Faydark', 'Guard Pinebramble'),
   // no spot in the catalog, so on no map yet

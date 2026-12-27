@@ -23,6 +23,7 @@ export interface ZoneMarks {
   mobs: boolean
   banker: boolean
   parcel: boolean
+  construct: boolean
   wished: boolean
   crawled: boolean
   links: boolean
@@ -57,7 +58,7 @@ export function useZoneMarks({ points, layers, linkFor, pane, tracked, timers, l
       killed ||= crawled?.has(mobKey(row.name)) === true
     }
     const kinds = [...(services?.values() ?? [])]
-    return { mobs: mob, wished, crawled: killed, banker: kinds.includes('banker'), parcel: kinds.includes('parcel') }
+    return { mobs: mob, wished, crawled: killed, banker: kinds.includes('banker'), parcel: kinds.includes('parcel'), construct: kinds.includes('construct') }
   }, [pins, wishes, crawled, services])
   return { ...text, ...mobs, tracked, timers: timers.some((t) => t.pins.length > 0), loc }
 }
@@ -67,13 +68,14 @@ export function ZoneMapLegend({ zone, bounds, marks }: { zone: ZoneShort; bounds
   const voidling = useVoidlingsByStem().get(zone)?.loc !== undefined
   const succor = useSuccorOnMap(zone, bounds) !== null
   const ports = usePortsOnMap(zone, bounds).length > 0
-  const { mobs, banker, parcel, wished, crawled, links, labels, tracked, timers, loc } = marks
+  const { mobs, banker, parcel, construct, wished, crawled, links, labels, tracked, timers, loc } = marks
   const rows = useMemo<LegendRow[]>(() => {
     const row = (on: boolean, key: string, icon: JSX.Element, text: string): LegendRow[] => (on ? [{ key, icon, text }] : [])
     return [
       ...row(mobs, 'mob', <span style={teardropStyle(palette.warning.main)} />, 'Named mob (wiki spot)'),
       ...row(banker, 'banker', <ServiceGlyph service="banker" />, 'Banker'),
       ...row(parcel, 'parcel', <ServiceGlyph service="parcel" />, 'Parcels and Auction House'),
+      ...row(construct, 'construct', <ServiceGlyph service="construct" />, 'Constructed Potential: trades motes up a tier'),
       ...row(wished, 'wished', <span style={teardropStyle(palette.success.main)} />, 'Drops something on your wish list'),
       ...row(crawled, 'crawled', <span style={{ ...teardropStyle(palette.warning.main), opacity: 0.3 }} />, 'Killed this visit'),
       ...row(timers, 'timer', <span style={diamondStyle(palette.error.main)} />, 'Respawn timer'),
@@ -85,6 +87,6 @@ export function ZoneMapLegend({ zone, bounds, marks }: { zone: ZoneShort; bounds
       ...row(labels, 'label', <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#d7a24a', boxShadow: '0 0 0 1px rgba(255,255,255,0.92)' }} />, 'Map label, hover for its name'),
       ...row(links, 'link', <span style={{ color: 'rgb(255,0,0)', fontSize: 11, fontWeight: 700 }}>to…</span>, 'Zone line, click to open that map')
     ]
-  }, [palette, mobs, banker, parcel, wished, crawled, links, labels, tracked, timers, loc, voidling, succor, ports])
+  }, [palette, mobs, banker, parcel, construct, wished, crawled, links, labels, tracked, timers, loc, voidling, succor, ports])
   return <MapLegend map="zone" rows={rows} sx={{ bottom: 8, right: 8, maxWidth: 230, maxHeight: 'calc(100% - 16px)' }} />
 }
