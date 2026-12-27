@@ -132,8 +132,8 @@ One helper holds each rule; call it, never copy it.
 - The Zone filter works on map names: 174 spellings in the data are 121 zones.
 - A skill mod column shows percent and skill. Nothing says how a tier moves a skill mod, so the upgrade slider leaves it.
 - The table's stat columns are the item's own, without its worn effect.
-- A column is never narrower than its header's words plus the sort arrow. A drag also stops at the column's maximum
-  (`gearHeaders.columnMaxPx`), so this table does cap the player's own width.
+- A column is never narrower than its header's words plus the sort arrow. How far a drag may go is the
+  rule for every table: [app-ui.md](app-ui.md), "Tables fit their content".
 - Columns the player hides are stored as the hidden list, so a new column shows by default.
 - The row has one hover. Over the Source cell it becomes the source card; never give that cell a tooltip of its own.
 - Drop mobs and drop zones on a row are not parallel lists: `dropZones[i]` is not where `dropMobs[i]` is. Use

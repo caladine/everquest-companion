@@ -168,9 +168,9 @@ The rule is in STYLE_GUIDE.md, "Tables and long lists". Code: `lib/columnFit.ts`
 - A column is as wide as its header or its widest cell over every row, not the drawn ones, up to its kind's maximum, and
   never under its header's longest word. One flex column, the name, takes the rest. Only the 40 longest texts are measured,
   so 7,000 rows fit in a few milliseconds.
-- **The player's width wins, and nothing caps the player** (owner, 2026-12-18: "We shouldn't be restricting the max width, if
-  a user has a wide screen and they want 4000 columns that their choice"). A width target only decides which columns a fresh
-  install shows. It never takes a column out of the picker, limits how many are on, or stops a table growing past the window.
+- **The player's width wins, up to a little less than the panel's visible width**, the same in every table (owner: "Limit to width of
+  the inner panel"; "Slightly less then the panel because they need to be able to find the edge to shrunk it"). The automatic fit
+  keeps its own maxima. A width target only decides which columns a fresh install shows. It never takes a column out of the picker, limits how many are on, or stops a table growing past the window.
 - The metrics handed to the fit are the padding that is drawn. A cell with padding of its own carries `data-own-pad`.
 - The flex column has no width of its own, so its edge sizes the column to its right. Storing a width on it was tried on
   paper and leaves blank room on a wide window.

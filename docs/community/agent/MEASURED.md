@@ -694,6 +694,8 @@ You hit yourself for 100000000 points of unresistable damage by Improved Ranger 
 You have been slain by <your own name>!
 ```
 
+It counts as a death (owner: "A death is a death is a death").
+
 **Open:** the app counts that as an ordinary death (deaths, death recap, buff wipe, the "You died" alert). The self-hit itself gives no damage or fight. The smallest fix: `classify_death` (`eqlog/src/parse/world.rs`) tags a death whose killer is the character, and
 `deathrecap::note_hit` skips hits on yourself. Not seen: whether a `You died.` line follows.
 
