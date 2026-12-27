@@ -286,6 +286,8 @@ A player sells what the app does not ask for, so a count that is too low costs t
   use `components/CopyLoc.tsx`.
 - A mouse click must not leave a button focused: when the window came back after keyboard input, a focus ring appeared on it
   (`keepFocusOnMouse`, `useNoStaleFocus`).
+- Known limit: the overlay's folded and opened quests are kept per overlay, not per character, and are cut to the plan on screen. After a
+  character switch the other character's folds are gone.
 
 ## Warnings before an item is lost
 
