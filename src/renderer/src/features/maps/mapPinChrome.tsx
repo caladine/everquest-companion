@@ -73,7 +73,8 @@ export function PinHoverCard({
   lift,
   color,
   art,
-  text
+  text,
+  notes = []
 }: {
   testId: string
   at: { px: number; py: number }
@@ -81,6 +82,8 @@ export function PinHoverCard({
   color: string
   art?: string | null
   text: string
+  /** short lines under it, one each: a long line runs off the map */
+  notes?: readonly string[]
 }): JSX.Element {
   return (
     <span
@@ -113,7 +116,12 @@ export function PinHoverCard({
           }}
         />
       )}
-      <span style={pinTextStyle(color, 12)}>{text}</span>
+      <span style={{ ...pinTextStyle(color, 12), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+        <span>{text}</span>
+        {notes.map((n) => (
+          <span key={n}>{n}</span>
+        ))}
+      </span>
     </span>
   )
 }

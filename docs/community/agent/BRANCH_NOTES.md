@@ -1073,6 +1073,65 @@ where one exists.
   owner's maps: Skyfire 8,727 units (3:44 run), Dreadlands 20,618 (8:49; 8,491 from the druid ring to the Burning
   Wood line). Test: `tests/closestPortRoutes.test.mts` (fixture from the default pack's labels; owner-maps check skips
   without the client).
+- THE IN-GAME MAP PACK, THE CARTOGRAPHER TAB (owner 2026-12-27: "someone could click on the map tab at the top 'generate
+  maps' and that way in game the could select a map that has all our stuff"; then "make this mal feature a tab under maps
+  called cartographer" and "They should be able to exclude or include as they want"; branch `community-map-pack`, NOT MERGED
+  until he has tried it in game). THE FORMAT, THE GAME'S SIDE, HOW TO ADD A KIND, THE SAFETY RULES AND THE FIND WINDOW ARE IN
+  [MAP_FILES.md](MAP_FILES.md); only the design laws are here.
+  ONE SOURCE OF MARKS: `shared/mapMarkers.ts` feeds the Zone map AND the pack (`succorMarker`, `voidlingMarker`,
+  `portLandings`), and its `PACK_STYLES` is the one list of kinds: layer, colour, symbol, switch, count words, default. The
+  pack gave the Zone map its port landings (`MapPortMarks`).
+  Path: `maps/packMarkers.ts` (catalog, voidlings, ports, quest givers, under the Era chip and the switches) → IPC
+  `maps:generatePack` → `main/maps/communityPack.ts` → `writeMap.ts`. `maps:packStatus` reads the pack's own mark file.
+  BETA (owner, 2026-12-27: "Make sure cartography says beta or experimental"): "(beta)" on the tab and a line in its intro;
+  the release note says beta too.
+  ONE HOME FOR THE BUTTON: Generate maps is on the Cartographer tab only, never again on the Maps tab's top row.
+  SWITCHES (`packChoices.ts`, one stored key a kind, `eq.maps.pack.<kind>`; a bad stored value is the default). A kind keeps its
+  button in the game whatever else is on. THE DEFAULTS ARE THE FIRST PACK'S CONTENT, plus symbols and the review's fixes (the
+  list is in tests/communityPackChoices.test.mts). Off by default: unnamed mobs, guards, townsfolk. An "a ..." name with a shop,
+  a quest or a raid is that first, and unnamed only when that kind is off.
+  WHICH ZONES (owner 2026-12-27: "Can they set what gets included per zone ... defaults they can chose for all zones, ND they
+  cn override settings per zone"; `shared/packLevels.ts`, `PackLevelPanel`). A kind in a zone is the zone's own choice, else Towns'
+  (a `city` of the zone table, 25 of them; no second list), else All zones'. ONLY DIFFERENCES ARE STORED (`eq.maps.pack.levels`), so
+  a change above still reaches every other kind; what cannot be read follows the level above. "Only", the starting points,
+  Undo and Reset act on the level on screen; a press on All zones NEVER changes Towns or a zone, and Undo puts back only what
+  its press changed. Every choice that differs is marked where it stands, on the level above ("Off in Towns"), and in one
+  list that jumps to it or clears it. FOR ALL ZONES ALWAYS: class limits, picks, symbols (said on the tab). The mark file keeps
+  the levels. "Turn off <kind>" under a crowded town is for all towns, elsewhere for that zone alone. THE DEFAULT IS THE SAME
+  EVERYWHERE until the owner says otherwise: Merchants off in Towns would take the 4 crowded zones to 0.
+  A SWITCH POINTED AT SHOWS ITS KIND ON THE PREVIEW, also when it is off: a spec moves the mouse away before it counts labels.
+  NEVER NAME ANOTHER MAP MAKER OR MAP SET IN WHAT A PLAYER READS (owner 2026-12-27: "you mention brells maps in a comment
+  somewhere in the app, don't do that", "Not eveyone knows what brells maps is"): say "your other map sets".
+  NO LABEL IS A LINK IN GAME (owner, from memory): never say one can be clicked for a path; `/waypoint` is the way.
+  THE PREVIEW IS THE WRITER (owner 2026-12-27, "needs a mini zone preview", then "I like after"): both draw `shared/packLabels.ts
+  packDrawing` over the DEFAULT map only (`packPreviewData.ts` drops layers another set filled). Never give one a rule the other
+  lacks; tests/packLabels holds them together. A change to how marks are drawn counts up `DRAWING` in `packMarkers.ts`, so packs
+  made before show as out of date.
+  TARGETED PICKS ("they want bankers, or they want the monk quest npcs only"). "Only" on a row = that kind alone, its class limit
+  kept, Undo back. A CLASS'S QUEST (`packQuests.ts`, over the Quests tab's `questClassSet`): 'only' = every class the page names is
+  among those picked (the default), 'shared' = it names one of them, 'open' = also open to all or unstated. Measured for Monk: 46,
+  85, 788 places; most quests state no class, so the wide reading is nearly all of them and cannot be the default. An NPC
+  counts by the quests it gives (each name of a giver cell) and those its own page links. One that fails the limit is still
+  its next kind (a shop).
+  A PICK IS A WIKI PAGE, NEVER A POSITION (`packPicks.ts`): it has a kind of its own (`pick`, button 1), wins over the NPC's other
+  kinds, and says why when it has no place. The lists the player keeps (tracked mobs and Timers watches, favorite quests,
+  quest plan) go on as one switch each and are read live, never copied into the picks.
+  ALL CHOICES ARE PER INSTALL: every character reads the same maps folder. The two quest lists are the current character's, so a
+  character switch with one on asks for a new run; that is said on the tab.
+  NO "add to in-game maps" button on a quest page or mob card: the star, the plan and Track are already there and reach the maps.
+  KINDS ARE ONLY WHAT THE DATA CAN TELL APART. "Named" is the app's own name rule plus loot or a raid target. An NPC with no
+  shop, quest or loot known is "Townsfolk and others", because some are mobs; do not split or rename it without a real flag.
+  THE TAB SAYS WHEN THE GAME'S COPY IS BEHIND: the mark file keeps the switches and a stamp of the marks (`packKey`), so other
+  switches or new data show "Regenerate", and so do changed default maps (`base`, by content: a game start may rewrite the same
+  text). A run cut short leaves `made: null` and is told as unfinished; one still going is told as running (`packRunning`), also
+  after the player left the tab.
+  FILES: the lines and labels are read at run time from the PLAYER'S OWN default maps, never from Brewall or another pack, and
+  no map content is committed or shipped, pictures included.
+  NEVER A GUESSED SPOT: a mark with no position, or off the map's extent, is dropped and counted; a height nobody states is 0.
+  HEADLESS: `scripts/community/map-pack.mts` (no character, so its voidlings are the wiki's and the seed's only).
+  NO PLACE NAMES (camps, forts): our data has none with coordinates; about 47 lines on 26 wiki zone pages state one and would need
+  a reader in the wiki delta. Never from another author's map set.
+  Tests: communityPack, communityPackChoices, packLabels, packLevels, packPicks; e2e map-pack, which stages its own maps folder (the trap is in MAP_FILES.md).
 - SUCCOR POINTS AND PICK DIFFICULTY (fork #42, eekwon, 2026-12-18; requirements/map-improvements.md; branch
   `succor-points-1218`). Data: the wiki zone pages' `Succor/Evacuate:` infobox row, then (round 3) the Travel Guide's
   "Evacuate Locations" table for the zones no zone page states (`succor.parseEvacTable`; where both state one the zone page

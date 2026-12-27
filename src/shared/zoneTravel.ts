@@ -92,6 +92,8 @@ export interface ZoneExit {
 export interface MapSpot {
   x: number
   y: number
+  /** the height, when the source states one (a port's effect line does) */
+  z?: number
 }
 
 /**
@@ -225,6 +227,17 @@ function crossingOf(raw: string): { body: string; kind: ExitKind } | null {
   const portal = /^(.+?)[_\s]+portal$/i.exec(raw)
   if (portal !== null) return { body: portal[1], kind: 'portal' }
   return null
+}
+
+/**
+ * Is this map label a zone line (or a portal, or a dock), by the shapes above? A "portal to" that names no zone goes somewhere in
+ * its own zone (the Plane of Sky's `Portal_to_Island_2_Azarack_(...)`, West Freeport's `portal_to_Tower`), so it is not one. A
+ * `to_` that names none is still a line out: the maps spell some zones their own way.
+ */
+export function isZoneLineLabel(raw: string): boolean {
+  const crossing = crossingOf(raw.trim())
+  if (crossing === null) return false
+  return !/^portal[_\s]+to/i.test(raw.trim()) || destinationsOf(crossing.body).some((d) => resolveZone(d) !== null)
 }
 
 /** One point, as zero or more exits — zero when its label is not a crossing, or names no zone. */

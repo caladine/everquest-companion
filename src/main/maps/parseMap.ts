@@ -7,6 +7,8 @@
 //     L  x1, y1, z1, x2, y2, z2, r, g, b        (9 fields)
 //     P  x,  y,  z,  r,  g,  b,  size, label    (8 fields, label may itself contain commas)
 //
+// Every field, and what the game does with it: docs/community/agent/MAP_FILES.md.
+//
 // This module is deliberately file-system-free — `text -> MapData`, nothing else — mirroring
 // the `inventoryHeldCounts` / `loadInventory` split. That is what lets tests/mapParse.test.mts
 // run under plain `node --import tsx --test` with no Electron and never skip. File RESOLUTION
@@ -272,7 +274,7 @@ const EMPTY_BOUNDS: MapBounds = { minX: 0, maxX: 0, minY: 0, maxY: 0, minZ: 0, m
  * segments corpus-wide, so bounds computed from lines alone would ignore the label layer
  * almost entirely. Callers pass only the drawn layers; the legend never reaches here.
  */
-function computeBounds(parts: readonly MapParseResult[]): MapBounds {
+export function computeBounds(parts: readonly MapParseResult[]): MapBounds {
   const b: MapBounds = {
     minX: Infinity,
     maxX: -Infinity,
