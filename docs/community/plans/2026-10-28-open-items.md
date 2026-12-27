@@ -10,6 +10,8 @@ area's own file already lists as open is not repeated here.
 - **Font reader at 1.5x UI scale:** a paste takes up to 0.5 to 1 s longer than OCR alone. Kept, for accuracy.
 - **Upgrade maths:** is one qualifying stat enough for the SV Void of an upgraded item? No window yet (areas/gear.md, "Upgrade maths").
 - **Wiki fix:** Enynti's page says a 22 minute respawn; the kills say `| respawn_time = 8:50`.
+- **Wiki fix, check in game first:** An emerald drake's page says race `Dragon`; the wiki's other drakes say `Drake` (fork #5). The app already
+  reads it as a drake by its name.
 - **A "wiki says X, your log says Y" respawn suggestion** on the Gaps tab was offered, not asked for.
 - **Merged loot history has no size limit** when it crosses to a window (`2026-11-21-loot-append-frames.md`).
 
