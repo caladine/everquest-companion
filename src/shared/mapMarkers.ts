@@ -123,7 +123,8 @@ export const PACK_STYLES: Readonly<Record<MarkerKind, PackStyle>> = {
   unnamed: { layer: 2, rgb: [130, 85, 85], size: 1, name: 'Unnamed mobs', title: 'Names that start with "a" or "an", like a skeleton, and no shop, quest or raid known', fine: true, off: true, words: ['unnamed mob spot', 'unnamed mob spots'] },
   quest: { layer: 3, rgb: [110, 90, 0], size: 2, name: 'Quest NPCs', words: ['quest NPC spot', 'quest NPC spots'] },
   merchant: { layer: 3, rgb: [0, 110, 0], size: 1, name: 'Merchants', words: ['merchant spot', 'merchant spots'] },
-  banker: { ...SERVICE, name: 'Bankers', words: ['banker spot', 'banker spots'] },
+  // One size up from the other services: few, and the one people look for on its own.
+  banker: { ...SERVICE, size: 2, name: 'Bankers', words: ['banker spot', 'banker spots'] },
   guildmaster: { ...SERVICE, name: 'Guildmasters', words: ['guildmaster spot', 'guildmaster spots'] },
   guard: { layer: 3, rgb: [70, 90, 140], size: 1, name: 'Guards', fine: true, off: true, words: ['guard spot', 'guard spots'] },
   townsfolk: { layer: 3, rgb: [120, 80, 130], size: 1, name: 'Townsfolk and others', title: 'No shop, quest or loot known. Some may be mobs.', fine: true, off: true, words: ['townsfolk spot', 'townsfolk spots'] },

@@ -129,7 +129,8 @@ test('the default choices are the first pack, kind for kind, and the "a ..." NPC
   // what the first pack wrote, before there were choices: named and other mobs in one look, bankers and guildmasters in one
   const look = (k: MarkerKind): unknown => [PACK_STYLES[k].layer, PACK_STYLES[k].rgb, PACK_STYLES[k].size]
   assert.deepEqual(look('other'), look('named'))
-  assert.deepEqual(look('banker'), look('guildmaster'))
+  // since then a banker's label is one size up: few, and wanted on its own (owner, 2026-12-27: "they want bankers")
+  assert.deepEqual([PACK_STYLES.banker.rgb, PACK_STYLES.banker.size], [PACK_STYLES.guildmaster.rgb, 2])
   assert.deepEqual(look('druidPort'), look('wizardPort'))
 })
 
