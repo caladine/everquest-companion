@@ -5,11 +5,13 @@
 import { useMemo, useState, type HTMLAttributes, type JSX, type Key } from 'react'
 import { Autocomplete, Box, Button, IconButton, Link, Paper, Stack, TextField, Typography } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
+import { ALL_ZONES, isOnAt } from '../../../../shared/packLevels'
 import { FilterChip, FilterChips } from '../../components/FilterChip'
 import { searchMobs } from '../mobs/mobSearch'
 import { savePackKind, savePackList, savePackPicks, usePackLists, type PackList } from './packChoices'
 import { KindRow, type PackKindsProps } from './PackKinds'
 import { MAX_PICKS, missingWords, pickId, placesWords, searchQuests, withPicks, type PackPick, type PickPlaces } from './packPicks'
+import { levelName } from './packWords'
 import type { PackData } from './usePackData'
 
 type OptionProps = HTMLAttributes<HTMLLIElement> & { key: Key }
@@ -151,7 +153,8 @@ export function PackPickPanel({ data, rows, onZone }: { data: PackData; rows: Pa
   const { places, lists } = data
   const [removed, setRemoved] = useState<readonly PackPick[] | null>(null)
   const picks = places.map((p) => p.pick)
-  const off = !data.choices.kinds.includes('pick')
+  const { level } = rows
+  const off = !isOnAt(data.choices, level, 'pick')
   const add = (p: PackPick): void => {
     setRemoved(null)
     savePackPicks(withPicks(picks, [p]))
@@ -199,7 +202,7 @@ export function PackPickPanel({ data, rows, onZone }: { data: PackData; rows: Pa
       <OwnLists lists={lists} />
       {off && places.length > 0 && (
         <Typography variant="caption" sx={{ color: 'warning.main' }}>
-          Your picks are switched off, so they are not on the maps.
+          {level === ALL_ZONES ? 'Your picks are switched off, so they are not on the maps.' : `Your picks are switched off for ${levelName(level)}.`}
         </Typography>
       )}
     </Paper>

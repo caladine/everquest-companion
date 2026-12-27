@@ -164,7 +164,7 @@ test('the tab is told what is on disk: none, ours and with what, cut short, an o
     const { base, baseBytes } = await packStatus(root)
     const bare = { base, baseBytes }
     assert.equal(baseBytes, 2 * BASE.length + SEAM.length + 2)
-    assert.deepEqual(await packStatus(root), { ...bare, state: 'none', name: PACK_FOLDER, dir: pack, zoneLines: 1, running: false })
+    assert.deepEqual(await packStatus(root), { ...bare, state: 'none', name: PACK_FOLDER, dir: pack, zoneLines: { befallen: 1 }, running: false })
     await generatePack([{ zone: 'befallen', markers: MARKS }], { eqRoot: root, now: () => 5 }, { kinds: ['succor'], symbols: true, key: 'k' })
     const ours = await packStatus(root)
     assert.deepEqual([ours.state, ours.made?.at, ours.made?.kinds, ours.made?.key, ours.made?.zones], ['ours', 5, ['succor'], 'k', 2])
@@ -217,15 +217,18 @@ test('a run that could not write every file is not told as finished', async () =
 
 // ---- symbols ------------------------------------------------------------------------------------------
 
-const SHAPED: [MarkerKind, number][] = [['druidPort', 12], ['wizardPort', 10], ['succor', 12], ['voidling', 4], ['pick', 3]]
+const SHAPED: [MarkerKind, number][] = [['druidPort', 12], ['wizardPort', 10], ['succor', 12], ['voidling', 4], ['pick', 3], ['banker', 18]]
+const sidesOf = (kind: MarkerKind): number => (PACK_STYLES[kind].shape ?? []).reduce((n, stroke) => n + stroke.length - 1, 0)
 
-test('five kinds have a symbol: a closed outline centred on the spot, never past its reach', () => {
+test('six kinds have a symbol: a closed outline centred on the spot, never past its reach, and what stands inside it', () => {
   assert.deepEqual(new Set(MARKER_KINDS.filter((k) => PACK_STYLES[k].shape !== undefined)), new Set(SHAPED.map(([k]) => k)))
   for (const [kind, sides] of SHAPED) {
-    const shape = PACK_STYLES[kind].shape ?? []
-    assert.equal(shape.length, sides, kind)
-    for (const axis of [0, 1]) assert.ok(Math.abs(shape.reduce((n, p) => n + p[axis], 0)) < 1e-9, `${kind} is centred`)
-    assert.ok(Math.abs(Math.max(...shape.map(([x, y]) => Math.hypot(x, y))) - 1) < 1e-9, kind)
+    const [outline = [], ...inside] = PACK_STYLES[kind].shape ?? []
+    assert.equal(sidesOf(kind), sides, kind)
+    assert.deepEqual(outline[0], outline[outline.length - 1], `${kind} is closed`)
+    for (const axis of [0, 1]) assert.ok(Math.abs(outline.slice(1).reduce((n, p) => n + p[axis], 0)) < 1e-9, `${kind} is centred`)
+    assert.ok(Math.abs(Math.max(...outline.map(([x, y]) => Math.hypot(x, y))) - 1) < 1e-9, kind)
+    for (const [x, y] of inside.flat()) assert.ok(Math.hypot(x, y) < 0.9, `${kind}: inside its outline`)
   }
 })
 
@@ -241,7 +244,8 @@ test('symbols go on the layer of their label, in its colour, at its height; the 
     // apart, so no label has to make room for another
     const spot = (i: number): number => 150 * i + 200
     const mean = (ns: number[]): number => ns.reduce((a, b) => a + b, 0) / ns.length
-    const markers: MapMarker[] = [...SHAPED.map(([kind], i) => ({ ...mark(kind, 0, spot(i), kind), z: 7 })), mark('named', 5, 5, 'Boss'), mark('merchant', 50, 50, 'Shop')]
+    const FIRST = SHAPED.filter(([kind]) => PACK_STYLES[kind].layer === 1)
+    const markers: MapMarker[] = [...FIRST.map(([kind], i) => ({ ...mark(kind, 0, spot(i), kind), z: 7 })), mark('named', 5, 5, 'Boss'), mark('merchant', 50, 50, 'Shop')]
     const make = async (symbols: boolean): Promise<string[]> => {
       const r = await generatePack([{ zone: 'befallen', markers }], { eqRoot: root }, { kinds: [...DEFAULT_KINDS], symbols, key: '' })
       assert.ok(r.ok)
@@ -250,13 +254,13 @@ test('symbols go on the layer of their label, in its colour, at its height; the 
     const plain = await make(false)
     const drawn = await make(true)
     assert.equal(drawn[0], plain[0], 'the walls are the game\'s')
-    assert.deepEqual(drawn.slice(2), plain.slice(2), 'mobs and people are words only')
+    assert.deepEqual(drawn.slice(2), plain.slice(2), 'mobs and people are words only, but for bankers')
     assert.equal(parseMapText(plain[1], 1).lines.count, 0)
     const got = parseMapText(drawn[1], 1)
     assert.equal(got.lines.count, 41)
     // the seam's extent is 1,000 units, so a symbol reaches 12
     let at = 0
-    SHAPED.forEach(([kind, sides], i) => {
+    FIRST.forEach(([kind, sides], i) => {
       const c = got.lines.coords.slice(at * 6, (at + sides) * 6)
       const xs = c.filter((_, j) => j % 3 === 0)
       const ys = c.filter((_, j) => j % 3 === 1)
@@ -317,7 +321,7 @@ test('Zone lines switches the lines out of a zone on the buttons, never the game
   await withGame(async ({ root, maps, pack }) => {
     writeFileSync(join(maps, 'befallen.txt'), `${BASE}${SEAM}\r\n`)
     writeFileSync(join(maps, 'befallen_1.txt'), `${SEAM}\r\nP 1, 2, 3, 150, 0, 200, 3, Portal_to_Island_1_(above)\r\n`)
-    assert.equal((await packStatus(root)).zoneLines, 1)
+    assert.deepEqual((await packStatus(root)).zoneLines, { befallen: 1 })
     const r = await generatePack([], { eqRoot: root }, { kinds: [], symbols: true, key: '' })
     assert.ok(r.ok && r.counts.zoneline === 0)
     const labels = (f: string): string[] => parseMapText(readFileSync(join(pack, f), 'latin1'), 0).points.map((p) => p.label)

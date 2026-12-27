@@ -3,21 +3,24 @@
 // marks into the game as a map set of its own (main/maps/communityPack.ts).
 //
 // THE MAP IS THE PAGE AND THE CHOICES ARE ITS LEGEND. Wide, they stand side by side and the map stays in view; narrow, the map
-// is on top and the choices scroll under it. The parts: PackPreview (the map), PackPresets (starting points), PackKinds (the switches), PackPickPanel (single mobs,
+// is on top and the choices scroll under it. The parts: PackPreview (the map), PackLevelPanel (which zones the choices are for), PackPresets (starting points), PackKinds (the switches), PackPickPanel (single mobs,
 // NPCs and quests), PackStatusPanel (what is on disk). What they show comes from usePackData, what the player chose
 // from packChoices.ts, and what is drawn from shared/packLabels.ts, which the writer uses too.
 
 import { useMemo, useState, type JSX } from 'react'
 import { Box, Link, Paper, Stack, Typography } from '@mui/material'
-import type { MarkerKind } from '@shared/mapMarkers'
+import type { MarkerKind, PackCounts, PackStatus } from '@shared/mapMarkers'
+import { TOWN_ZONES, type PackLevel } from '../../../../shared/packLevels'
 import { PackKinds, type PackKindsProps } from './PackKinds'
+import { PackLevelPanel, type LevelPick } from './PackLevelPanel'
 import { PackPickPanel } from './PackPickPanel'
 import { PackPresets } from './PackPresets'
 import { PackPreview, usePreviewZone } from './PackPreview'
 import { GenerateButton, PackHelp, PackStatusPanel, canWrite } from './PackStatusPanel'
-import type { PackMarkers } from './packMarkers'
+import { countsAt, type PackMarkers } from './packMarkers'
+import { busiestZone } from './packPreviewData'
 import { packCrowded, packLeftOut, packStale } from './packWords'
-import { usePack, usePackData, type Pack } from './usePackData'
+import { usePack, usePackData, type Pack, type PackData } from './usePackData'
 
 const WIDE = '@container pack (min-width: 900px)'
 
@@ -30,8 +33,10 @@ const COLS_SX = {
 } as const
 /** Narrow: its parts are the column's own, so the map can stay on top of all of it. */
 const MAP_SX = { display: 'contents', [WIDE]: { display: 'grid', gap: 1, gridColumn: 2, gridRow: 1, position: 'sticky', top: 0 } } as const
-const CHOICES_SX = { order: 3, display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)', [WIDE]: { gridColumn: 1, gridRow: 1 } } as const
+/** A flex column, so what is for which zones can stay in view beside the switches: a sticky grid item cannot leave its own row. */
+const CHOICES_SX = { order: 3, display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0, [WIDE]: { gridColumn: 1, gridRow: 1 } } as const
 const STATUS_SX = { order: 4, [WIDE]: { gridColumn: '1 / -1', gridRow: 1 } } as const
+const LEVEL_SX = { [WIDE]: { position: 'sticky', top: 0, zIndex: 3, bgcolor: 'background.default' } } as const
 const BELOW_STATUS = { [WIDE]: { gridRow: 2 } } as const
 
 /** The crowded zones, each a press away on the preview. */
@@ -69,26 +74,41 @@ function Intro({ onOpenZoneMap }: { onOpenZoneMap: () => void }): JSX.Element {
       <Link component="button" variant="body2" onClick={onOpenZoneMap} sx={{ verticalAlign: 'baseline' }} data-testid="maps-pack-zone-link">
         Zone map
       </Link>{' '}
-      on the game&apos;s own map window, as a map set you pick there. It has a folder of its own, as Brewall&apos;s maps do: the game&apos;s default maps and your
-      other map sets are never changed. Every character uses the same maps, so these choices are for all of them. This is in beta: some names or
+      on the game&apos;s own map window, as a map set you pick there. It has a folder of its own: the game&apos;s default maps and your other map sets
+      are never changed. Every character uses the same maps, so these choices are for all of them. This is in beta: some names or
       places may be off.
     </Typography>
   )
 }
 
+/** The town to look at when the preview shows none: the fullest one. */
+function useTown(marks: PackMarkers | null, zones: readonly string[]): string | null {
+  return useMemo(() => busiestZone(marks?.zones ?? [], zones.filter((z) => TOWN_ZONES.has(z)))?.zone ?? null, [marks, zones])
+}
+
+/** The numbers beside the switches of a level; null until the marks and the game's zone lines are known. */
+function useLevelCounts({ marks, choices }: PackData, level: PackLevel, zoneLines: PackStatus['zoneLines'] | undefined): PackCounts | null {
+  return useMemo(() => (marks === null || zoneLines === undefined ? null : countsAt(marks, choices, level, zoneLines)), [marks, choices, level, zoneLines])
+}
+
+/** The level the switches are for: "this zone" is whatever zone the preview shows. */
+const levelOf = (at: LevelPick, zone: string | null): PackLevel => (at === 'zone' ? (zone ?? 'all') : at)
+
 export default function Cartographer({ onOpenZoneMap }: { onOpenZoneMap: () => void }): JSX.Element {
   const [lit, setLit] = useState<MarkerKind | null>(null)
+  const [at, setAt] = useState<LevelPick>('all')
   const data = usePackData()
   const { choices, sources, ask, marks, key, ready } = data
   const preview = usePreviewZone(sources, choices, ask, lit)
+  const level = levelOf(at, preview.zone)
   const pack = usePack()
   const { status, result, busy, run } = pack
   const stale = status !== null && ready && !busy ? packStale(status, choices, key) : ''
   const leftOut = marks === null ? [] : packLeftOut(marks, result?.ok === true && stale === '' ? result : undefined)
   const write = ready && marks !== null ? (): void => run(marks, choices) : undefined
-  const zoneLines = status?.zoneLines
-  const counts = useMemo(() => (marks === null || zoneLines === undefined ? null : { ...marks.counts, zoneline: zoneLines }), [marks, zoneLines])
-  const rows: PackKindsProps = { choices, sources, counts, here: preview.here, onLit: setLit }
+  const counts = useLevelCounts(data, level, status?.zoneLines)
+  const town = useTown(marks, preview.zones)
+  const rows: PackKindsProps = { choices, level, sources, counts, here: preview.here, zone: preview.zone, onLit: setLit }
   return (
     <Box sx={{ minHeight: 0, overflowY: 'auto', pr: 0.5, containerType: 'inline-size', containerName: 'pack' }} data-testid="maps-cartographer">
       <Stack spacing={1.5}>
@@ -98,10 +118,13 @@ export default function Cartographer({ onOpenZoneMap }: { onOpenZoneMap: () => v
             <PackStatusPanel pack={pack} stale={stale} write={write} />
           </Box>
           <Box component="section" aria-label="Preview" sx={{ ...MAP_SX, [WIDE]: { ...MAP_SX[WIDE], ...BELOW_STATUS[WIDE] } }}>
-            <PackPreview preview={preview} choices={choices} lit={lit} marks={marks} />
+            <PackPreview preview={preview} choices={choices} level={level} lit={lit} marks={marks} />
           </Box>
           <Box sx={{ ...CHOICES_SX, [WIDE]: { ...CHOICES_SX[WIDE], ...BELOW_STATUS[WIDE] } }}>
-            <PackPresets choices={choices} />
+            <Box sx={LEVEL_SX}>
+              <PackLevelPanel choices={choices} at={at} onAt={setAt} zone={preview.zone} onZone={preview.pick} town={town} />
+            </Box>
+            <PackPresets choices={choices} level={level} />
             <PackPickPanel data={data} rows={rows} onZone={preview.pick} />
             <PackKinds {...rows} />
             {marks !== null && <CrowdedZones marks={marks} onZone={preview.pick} />}

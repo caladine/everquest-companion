@@ -119,6 +119,7 @@ player's log. The mark follows on the zone map and in the pack.
 1. Add the name to `MarkerKind` and a row to `PACK_STYLES`: layer, colour, size, switch name, words. `off: true` starts
    it switched off; `fine: true` puts it under "More choices". The switch, its count and its storage key come from the row;
    its one line of description is `DESC` in `PackKinds.tsx`. Decide which starting points hold it (`packPresetList.ts`).
+   Which zones show it needs nothing more: All zones, Towns and one zone hold any kind of the list (`packLevels.ts`).
 2. Make its marks in `src/renderer/src/features/maps/packMarkers.ts` (`packSources`). A mark with no known position is not made.
 3. If the zone map should show it too, draw it there from the same maker function, as `succorMarker` and `portLandings` do.
 4. Pick a mid-tone colour. The map's ground is light or dark by UI skin, and a test needs a contrast of 2.5 on both.
@@ -128,8 +129,16 @@ player's log. The mark follows on the zone map and in the pack.
 today: walls come from the player's own default maps, read again on every run. Never invent one, and never copy one
 from a third-party pack: those maps are their authors' work and are not in this repo.
 
-**Add a symbol.** Give the kind a `shape`: a closed outline round (0, 0) whose furthest corner is one unit away. Keep it
-to a dozen lines. Today: druid port ring, wizard port star, succor cross, voidling diamond, the player's picks a triangle.
+**Add a symbol.** Give the kind a `shape`: one or more strokes round (0, 0), each a run of points joined in order (`closed()` ends
+one where it began), with nothing further than one unit from the middle. The writer, the preview and the switch's swatch all draw
+that one list. A dozen lines is plenty; 18 is the most today. Druid port ring, wizard port star, succor cross, voidling diamond,
+the player's picks a triangle, bankers a coin.
+
+- **The coin** (owner, 2026-12-27: "Let's do money icon or coin or something for bankers") is a ring with a dollar sign in it: 12
+  lines, 5 for the S, 1 for its bar. Compared at the size of a whole town in a 640 px window (15 px across): a ring in a ring and
+  a ring with a bar read as a second port ring; the sign with no ring is small and looks like part of the walls. Only the sign says money.
+- **Kinds that stand side by side** (`shares: true`, bankers): one whose symbol would touch one already drawn gets a small cross
+  and its own label instead, so two tellers at one counter are one coin with two names, not a blot.
 
 - Size (`symbolReach`): 1.2% of the map's longer side, at least 6 and at most 200 map units. Lines are in map units, so
   one fixed size would be a dot in the Dreadlands (16,500 units) and fill a room in Unrest (940).
@@ -164,9 +173,10 @@ node --import tsx scripts/community/map-pack.mts --eq-root "<game folder>" --out
 | `src/main/maps/communityPack.ts` | checks a request, builds and writes the pack, one run at a time |
 | `src/main/maps/packStatus.ts` | tells what is on disk, and the stamp of the game's own maps |
 | `src/shared/mapMarkers.ts` | the kinds: layer, colour, size, shape, words; one source for the zone map and the pack |
+| `src/shared/packLevels.ts` | which kinds a zone shows: its own choice, then Towns, then All zones; one rule for writer, preview and switches |
 | `src/shared/packLabels.ts` | what a zone's files say: shared labels, room between them, symbols; ONE drawing for the writer and the preview |
 | `src/shared/mapLoc.ts` | `/loc` to map and back |
-| `src/renderer/src/features/maps/Cartographer.tsx`, `Pack*.tsx` | the Cartographer tab: `PackPreview` and `PackMap` the map, `PackKinds` the switches, `PackPickPanel` the picks, `PackStatusPanel` what is on disk |
+| `src/renderer/src/features/maps/Cartographer.tsx`, `Pack*.tsx` | the Cartographer tab: `PackPreview` and `PackMap` the map, `PackKinds` the switches, `PackLevelPanel` which zones the switches are for, `PackPickPanel` the picks, `PackStatusPanel` what is on disk |
 | `packMarkers.ts`, `packQuests.ts`, `packPicks.ts`, `packChoices.ts`, `packPresetList.ts`, `packWords.ts` (same folder) | the marks, whose a quest is, single picks, what is stored, the starting points, the words |
 
 Rules, each held by a test in `communityPack.test.mts` or `communityPackChoices.test.mts` (labels: `packLabels.test.mts`; picks and classes:
@@ -182,6 +192,12 @@ Rules, each held by a test in `communityPack.test.mts` or `communityPackChoices.
 - The default maps and every other set stay byte for byte the same.
 - A default map that is empty at that moment does not remove the zone's files: the game may be writing it.
 - The mark file keeps a stamp of the default maps' content, so a patch that changes them shows as "Regenerate".
+- **The app never reads our pack back** (owner, 2026-12-27: "I could see issues where there are multiple competing icons"). `isOwnPack`
+  says yes to any folder with a file named `community-edition-pack.json`, whatever its state (made, half made, unreadable) and
+  whatever the folder is called, so a copy is known too; and to a folder named `Community-Edition` with labels in our exact
+  colours and sizes on their buttons, or with files that cannot be read. A folder of that name the player filled themselves is
+  still listed. Measured 2026-12-27: none of 34,448 labels in the owner's other map sets match our inks. A copy under another
+  name with the mark file taken out is not known.
 - A pack is about as big as the default maps: 88 million bytes, 84 MB as Windows and the tab count it.
 - A run starts from the default maps each time, so nothing piles up and what is switched off is gone.
 
@@ -210,7 +226,7 @@ client. **We never do that**: no client files, no memory, no packets.
 | --- | --- | --- |
 | Copy a `/waypoint` line for the player to paste | [EQL] The command exists: "draw a path to a specific location ... also be marked on your map." The app copies it already (`features/maps/waypoint.ts`, `CopyLoc.tsx`). | Safe. Use this. |
 | A macro line with `/waypoint` | The app has a macro sender with its own rules. Whether the command runs in a macro: [unknown]. | Safe through that sender. Not built. |
-| Labels in our map set as things to click | [live, 2012] Right-click a point on the map for a path to it. EQL has an ini key `SwapCtrlRightClick`, which hints that it may be Ctrl and right-click: [unknown]. | Safe. Needs a try in game. |
+| Labels in our map set as things to click | Does nothing in EQL (owner, from memory, 2026-12-27: "Labels in game do nothing, I know from memory"). Live has had a right-click path since 2012; not here. | Closed. Never say in the app that a label can be clicked. |
 | Write the UI ini | It holds nothing about places. | No gain. Do not. |
 | Add to the Find list | Only by changing the client or its traffic. | Never. |
 
@@ -226,9 +242,8 @@ Our marks are therefore map labels, not Find entries. Do not call them waypoints
 3. Whether symbols are a good size, zoomed out and in, and whether the label beside one is clear.
 4. What Filter Z does to labels and symbols at height 0.
 5. Whether the search box finds our labels.
-6. Whether right-click, or Ctrl and right-click, on the map or on a label draws a path.
-7. `/waypoint` order: stand somewhere, type `/loc`, walk away, use the first two numbers in that order, and see where the path ends.
-8. Whether one missing layer file falls back to the default map (rename one file in a copy of a map set, never in `maps`).
+6. `/waypoint` order: stand somewhere, type `/loc`, walk away, use the first two numbers in that order, and see where the path ends.
+7. Whether one missing layer file falls back to the default map (rename one file in a copy of a map set, never in `maps`).
 
 Write each answer here with its date, and change the mark.
 
@@ -236,7 +251,7 @@ Write each answer here with its date, and change the mark.
 
 - EQL: `eqgame.exe` strings; `uifiles/default/EQUI_MapViewWnd.xml`, `EQUI_MapToolbarWnd.xml`, `EQUI_FindLocationWnd.xml`;
   `eqstr_us.txt` 8326 (the `/waypoint` usage) and 8327; the default maps; the wiki's command page, from the page cache.
-- Live, March 16 2012 patch (map folders, fallback, label search, right-click path): https://everquest.allakhazam.com/story.html?story=29306
+- Live, March 16 2012 patch (map folders, fallback, label search, and live's right-click path, which EQL does not have): https://everquest.allakhazam.com/story.html?story=29306
 - Live, October 20 2021 patch (`/waypoint`): https://everquest.allakhazam.com/story.html?story=37853
 - Live, map window: https://camelot.allakhazam.com/wiki/eq:Map_Window and https://www.eqmaps.info/eq-map-files/
 - Path request and answer: https://sourceforge.net/p/seq/mailman/message/58807471/

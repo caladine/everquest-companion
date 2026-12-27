@@ -18,7 +18,7 @@ import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { expectNoSidewaysScroll } from './pageGuards.mjs'
 import { shootWindow } from './windowShot.mjs'
 
-const ZONES = ['dreadlands', 'commons', 'befallen', 'qeynos'] as const
+const ZONES = ['dreadlands', 'commons', 'befallen', 'qeynos', 'ecommons', 'freportw'] as const
 const PACK = 'Community-Edition'
 const SQUARE = [
   'L -5000, -5000, 0, 5000, -5000, 0, 0, 0, 0',
@@ -185,9 +185,9 @@ async function stepPack(app: ElectronApplication, page: Page, maps: string): Pro
   const said = await page.locator(id('maps-pack-status')).innerText()
   await page.click(id('maps-pack-contents'), { timeout: 15_000 })
   await shootWindow(app, page, 'cartographer-3-generated')
-  const names = existsSync(pack) ? readdirSync(pack) : []
+  const files = existsSync(pack) ? readdirSync(pack) : []
   for (const zone of ZONES) {
-    check(`${zone} is written with its three layers`, ['', '_1', '_2', '_3'].every((n) => names.includes(`${zone}${n}.txt`)), names.join(' '))
+    check(`${zone} is written with its three layers`, ['', '_1', '_2', '_3'].every((n) => files.includes(`${zone}${n}.txt`)), files.join(' '))
   }
   check('the tab names the folder', said.includes(pack), said)
   check('Dreadlands carries its succor point, its ports and their symbols', /Succor/.test(one()) && /port/i.test(one()) && /^L /m.test(one()), one().slice(0, 300))
@@ -197,6 +197,99 @@ async function stepPack(app: ElectronApplication, page: Page, maps: string): Pro
   check('a changed choice says the maps in game need a new run', await page.waitForSelector(id('maps-pack-stale'), { timeout: 15_000 }).then(() => true, () => false))
   await generate(page)
   check('what is switched off is gone from the maps', !/Succor/.test(one()) && /port/i.test(one()) && !/^L /m.test(one()))
+}
+
+const names = (page: Page): Promise<string[]> => page.locator(id('maps-pack-label')).evaluateAll((els) => els.map((e) => (e.textContent ?? '').trim()))
+const levelIs = (page: Page): Promise<string> => page.locator(`${id('maps-pack-level')} [aria-pressed="true"]`).innerText()
+
+/** Bankers with their coin, the whole town and up close. */
+async function stepBank(app: ElectronApplication, page: Page): Promise<void> {
+  await previewZone(page, 'South Qeynos', 'qeynos')
+  await page.click(id('maps-pack-level-zone'), { timeout: 15_000 })
+  await page.click(id('maps-pack-only-banker'), { timeout: 15_000 })
+  await settle(() => labels(page), (l) => l.length > 0 && l.every((k) => k === 'banker'), { timeoutMs: 15_000 })
+  await rest(page)
+  await shootWindow(app, page, 'bank-1-whole-town')
+  const map = await page.locator(id('maps-pack-map')).boundingBox()
+  const at = await page.locator(id('maps-pack-label')).first().boundingBox()
+  if (map !== null && at !== null) {
+    await page.mouse.move(at.x, at.y + at.height / 2)
+    for (let i = 0; i < 6; i += 1) {
+      await page.mouse.wheel(0, -240)
+      await page.waitForTimeout(80)
+    }
+  }
+  await rest(page)
+  await shootWindow(app, page, 'bank-2-close')
+  await page.click(id('maps-pack-undo'), { timeout: 15_000 })
+  await page.click(id('maps-pack-level-all'), { timeout: 15_000 })
+}
+
+/** Merchants off in the towns and on outside, one town apart from that, the list of what differs, and every way back. */
+async function stepLevels(app: ElectronApplication, page: Page, maps: string): Promise<void> {
+  const text = (stem: string): string => readFileSync(join(maps, PACK, `${stem}_3.txt`), 'latin1')
+  const seen = async (kind: string, want: boolean): Promise<boolean> => (await settle(() => labels(page), (l) => l.length > 0 && l.includes(kind) === want, { timeoutMs: 15_000 })).includes(kind)
+  check('a first look is for all zones', /all zones/i.test(await levelIs(page)) && (await page.locator(id('maps-pack-own-list')).count()) === 0)
+  await previewZone(page, 'East Commonlands', 'ecommons')
+  const outside = (await names(page)).length
+  await page.click(id('maps-pack-level-towns'), { timeout: 15_000 })
+  await page.click(id('maps-pack-show-town'), { timeout: 15_000 })
+  check('Towns leads to a town', (await page.locator(id('maps-pack-map')).getAttribute('data-zone', { timeout: 15_000 })) !== 'ecommons')
+  await previewZone(page, 'West Freeport', 'freportw')
+  check('West Freeport shows its merchants', await seen('merchant', true))
+  await flip(page, 'maps-pack-kind-merchant')
+  // a switch pointed at shows what it would add
+  await rest(page)
+  check('Towns without merchants: the town in the preview has none', !(await seen('merchant', false)), (await page.locator(`${id('maps-pack-label')}[data-kind="merchant"]`).allInnerTexts()).join(' / '))
+  check('and the switch says it is its own', /Own choice/.test(await page.locator(id('maps-pack-own-merchant')).innerText({ timeout: 15_000 })))
+  await shootWindow(app, page, 'levels-2-towns-merchants-off')
+  await previewZone(page, 'East Commonlands', 'ecommons')
+  check('outside nothing moved', (await seen('merchant', true)) && (await names(page)).length === outside)
+
+  await previewZone(page, 'West Freeport', 'freportw')
+  await page.click(id('maps-pack-level-zone'), { timeout: 15_000 })
+  await flip(page, 'maps-pack-kind-merchant')
+  await flip(page, 'maps-pack-kind-quest')
+  await rest(page)
+  check('one town can be apart from Towns', (await seen('merchant', true)) && !(await seen('quest', false)))
+  await rest(page)
+  await shootWindow(app, page, 'levels-3-one-zone')
+
+  await page.click(id('maps-pack-level-all'), { timeout: 15_000 })
+  check('All zones says where it does not hold', /Off in Towns/.test(await page.locator(id('maps-pack-apart-merchant')).innerText({ timeout: 15_000 })) && (await isOn(page, 'maps-pack-kind-merchant')) === 'true')
+  await previewZone(page, 'East Commonlands', 'ecommons')
+  await page.click(id('maps-pack-own-list'), { timeout: 15_000 })
+  check('the list names both places', (await page.locator(id('maps-pack-own')).evaluateAll((els) => els.map((e) => e.getAttribute('data-level')))).join() === 'towns,freportw')
+  await rest(page)
+  await shootWindow(app, page, 'levels-4-list')
+  await page.locator(`${id('maps-pack-own')}[data-level="freportw"] button`).first().click({ timeout: 15_000 })
+  await page.waitForSelector(`${id('maps-pack-map')}[data-zone="freportw"]`, { timeout: 15_000 })
+  check('a press on one opens it, with its switches', /West Freeport/i.test(await levelIs(page)))
+
+  await generate(page)
+  const shop = /^P .*, {2}0, 110, 0, {2}1, .*$/m
+  const said = ['ecommons', 'freportw', 'qeynos'].map((z) => shop.exec(text(z))?.[0] ?? 'none').join(' / ')
+  check('in the files: merchants outside and in West Freeport, none in the other town', shop.test(text('ecommons')) && shop.test(text('freportw')) && !shop.test(text('qeynos')), said)
+
+  await page.click(id('maps-pack-level-all'), { timeout: 15_000 })
+  await page.click(id('maps-pack-only-banker'), { timeout: 15_000 })
+  check('"Only" for all zones leaves the others their own', (await page.locator(id('maps-pack-own')).count()) === 2)
+  await page.click(id('maps-pack-undo'), { timeout: 15_000 })
+  await page.click(id('maps-pack-own-clear-all'), { timeout: 15_000 })
+  check('Clear all empties the list', (await settle(() => page.locator(id('maps-pack-own-list')).count(), (n) => n === 0)) === 0)
+  await page.click(id('maps-pack-undo'), { timeout: 15_000 })
+  check('and Undo brings it back whole', (await settle(() => page.locator(id('maps-pack-own-list')).count(), (n) => n === 1)) === 1 && (await page.locator(id('maps-pack-stale')).count()) === 0)
+  await page.click(id('maps-pack-own-clear-all'), { timeout: 15_000 })
+
+  await previewZone(page, 'South Qeynos', 'qeynos')
+  const quiet = page.locator(id('maps-pack-crowd-off'))
+  check('a crowded town offers to quiet the towns, by name', /all towns/i.test(await quiet.innerText({ timeout: 15_000 })), await quiet.innerText().catch(() => ''))
+  await rest(page)
+  await shootWindow(app, page, 'levels-5-crowded')
+  await quiet.click({ timeout: 15_000 })
+  check('and does just that', (await isOn(page, 'maps-pack-kind-merchant')) === 'true' && /Off in Towns/.test(await page.locator(id('maps-pack-apart-merchant')).innerText({ timeout: 15_000 })))
+  await page.click(id('maps-pack-undo'), { timeout: 15_000 })
+  check('with a way back', (await settle(() => page.locator(id('maps-pack-own-list')).count(), (n) => n === 0)) === 0)
 }
 
 /** Away and back: the choice is kept, and the tab still knows the pack. */
@@ -226,7 +319,7 @@ async function stepPatchAndLeave(page: Page, maps: string): Promise<void> {
   await page.waitForSelector(`${GENERATE}:not([disabled])`, { timeout: 120_000 })
   await page.click(id('maps-pack-contents'), { timeout: 15_000 })
   const now = await page.locator(id('maps-pack-status')).innerText()
-  check('and the tab shows the new maps when it ends', /In game now/.test(now) && /154 zones/.test(now) && (await page.locator(id('maps-pack-stale')).count()) === 0, now)
+  check('and the tab shows the new maps when it ends', /In game now/.test(now) && /156 zones/.test(now) && (await page.locator(id('maps-pack-stale')).count()) === 0, now)
 }
 
 async function stepNarrow(app: ElectronApplication, page: Page): Promise<void> {
@@ -253,6 +346,8 @@ async function steps(app: ElectronApplication, page: Page, maps: string): Promis
   check('nothing is made before the press', !existsSync(join(maps, PACK)) && (await page.locator(id('maps-pack-status')).getAttribute('data-state')) === 'none')
   await stepChoices(app, page)
   await stepClass(app, page)
+  await stepBank(app, page)
+  await stepLevels(app, page, maps)
   await stepPack(app, page, maps)
   await stepKept(page)
   await stepPicks(app, page, maps)

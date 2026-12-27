@@ -1,13 +1,37 @@
 // maps/packWords.ts — what the player reads about the in-game map pack (Cartographer.tsx): what is on disk, what was written,
 // what is left out, and why nothing was. Pure, node-tested.
 
-import { MARKER_KINDS, PACK_STYLES, type PackCounts, type PackRefusal, type PackResult, type PackStatus } from '../../../../shared/mapMarkers'
+import { MARKER_KINDS, PACK_STYLES, type MarkerKind, type PackCounts, type PackRefusal, type PackResult, type PackStatus } from '../../../../shared/mapMarkers'
+import { ALL_ZONES, TOWNS, isOnAt, isTown, levelsWithOwn, ownChoices, type PackLevel, type PackWanted } from '../../../../shared/packLevels'
 import { sameChoices, type PackChoices } from './packChoices'
 import type { CrowdedZone, PackMarkers } from './packMarkers'
+
+import { zoneLabel } from './zoneOptions'
 
 type Written = Extract<PackResult, { ok: true }>
 
 const many = (n: number, one: string, more: string): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`
+
+// ---- the levels (shared/packLevels.ts) ----------------------------------------------------------------
+
+export const levelName = (level: PackLevel): string => (level === ALL_ZONES ? 'All zones' : level === TOWNS ? 'Towns' : zoneLabel(level))
+
+/** "Towns, West Freeport and 3 more" */
+export function placesList(levels: readonly PackLevel[]): string {
+  const cut = levels.length > 3 ? 2 : levels.length
+  const names = [...levels.slice(0, cut).map(levelName), ...(cut < levels.length ? [`${String(levels.length - cut)} more`] : [])]
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
+/** Where a kind is the other way than at this level: "Off in Towns and West Freeport"; '' for nowhere. */
+export function apartWords(want: PackWanted, level: PackLevel, kind: MarkerKind): string {
+  if (level !== ALL_ZONES && level !== TOWNS) return ''
+  const on = isOnAt(want, level, kind)
+  const apart = want.levels === undefined ? [] : levelsWithOwn(want.levels).filter((l) => l !== level && (level === ALL_ZONES || isTown(l)) && ownChoices(want, l)[kind] === !on)
+  return apart.length === 0 ? '' : `${on ? 'Off' : 'On'} in ${placesList(apart)}`
+}
+
+// ---- the pack ------------------------------------------------------------------------------------------
 
 /** "129 zones: 312 zone lines, 97 succor points, ..." */
 export function packSummary(r: { zones: number; counts: PackCounts }): string {

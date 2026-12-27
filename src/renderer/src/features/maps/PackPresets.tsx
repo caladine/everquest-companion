@@ -4,9 +4,11 @@ import type { JSX } from 'react'
 import { Box, Button, ButtonBase, Stack, Typography } from '@mui/material'
 import { PACK_STYLES } from '@shared/mapMarkers'
 import { MAP_GROUND } from './packPreviewData'
-import { changePackMix, resetPackChoices, undoPackMix, useCanUndoPack, type PackMix } from './packChoices'
+import { ALL_ZONES, kindsAt, levelsWithOwn, type PackLevel } from '../../../../shared/packLevels'
+import { resetPackChoices, savePackKindsAt, undoPackMix, usePackUndo, type PackMix, type PackUndo } from './packChoices'
 import { PACK_PRESETS, presetKinds, presetOf, type PresetId } from './packPresetList'
 import { NO_NARROW } from './packQuests'
+import { levelName } from './packWords'
 
 /** Drawn as a map's own ink would: a folded map, a compass, crossed swords, a house, four marks. */
 const ICON: Readonly<Record<PresetId, string>> = {
@@ -23,11 +25,24 @@ const Icon = ({ id }: { id: PresetId }): JSX.Element => (
   </svg>
 )
 
-export function PackPresets({ choices }: { choices: PackMix }): JSX.Element {
-  const canUndo = useCanUndoPack()
-  const now = presetOf(choices)
-  const only = choices.kinds.length === 1 ? choices.kinds[0] : undefined
-  const mix = only === undefined ? 'Your own mix.' : `Only this is on: ${PACK_STYLES[only].name}.`
+/** Undo, saying where when that is not where the player is looking. */
+function undoWords({ level }: PackUndo, at: PackLevel): string {
+  if (level === null) return 'Undo: bring back own choices'
+  return level === at ? 'Undo' : `Undo in ${levelName(level)}`
+}
+
+/** What the level's switches are now: a starting point, one kind alone, or a mix; and that all zones leave the others theirs. */
+function mixWords(choices: PackMix, level: PackLevel, says: string | undefined): string {
+  const kinds = kindsAt(choices, level)
+  const mix = says ?? (kinds.length === 1 ? `Only this is on: ${PACK_STYLES[kinds[0]].name}.` : 'Your own mix.')
+  return level === ALL_ZONES && levelsWithOwn(choices.levels).length > 0 ? `${mix} Places with their own choices keep them.` : mix
+}
+
+/** They act on the level whose switches are on the page. */
+export function PackPresets({ choices, level }: { choices: PackMix; level: PackLevel }): JSX.Element {
+  const undo = usePackUndo()
+  // the class limits are for all zones, so they do not make one zone's mix its own
+  const now = presetOf({ kinds: kindsAt(choices, level), narrow: level === ALL_ZONES ? choices.narrow : NO_NARROW })
   return (
     <Box data-testid="maps-pack-presets">
       <Typography variant="subtitle2" sx={{ mb: 0.75 }}>
@@ -40,7 +55,7 @@ export function PackPresets({ choices }: { choices: PackMix }): JSX.Element {
             aria-pressed={now === p}
             title={p.says}
             data-testid={`maps-pack-preset-${p.id}`}
-            onClick={() => (p.id === 'standard' ? resetPackChoices() : changePackMix({ kinds: presetKinds(p), narrow: NO_NARROW }))}
+            onClick={() => (p.id === 'standard' && level === ALL_ZONES ? resetPackChoices() : savePackKindsAt(level, presetKinds(p), NO_NARROW))}
             sx={{ minHeight: 38, px: 0.625, gap: 1, justifyContent: 'flex-start', borderRadius: 1, border: 1, typography: 'body2', fontWeight: 600, borderColor: now === p ? 'primary.main' : 'divider', color: now === p ? 'primary.main' : 'text.primary', bgcolor: 'background.paper', '&:hover': { borderColor: 'primary.main' }, '&:focus-visible': { outline: '2px solid', outlineColor: 'secondary.main' } }}
           >
             <Icon id={p.id} />
@@ -50,11 +65,11 @@ export function PackPresets({ choices }: { choices: PackMix }): JSX.Element {
       </Box>
       <Stack direction="row" spacing={1} sx={{ mt: 0.5, alignItems: 'center', minHeight: 30 }}>
         <Typography variant="caption" sx={{ color: 'text.secondary', flex: 1 }} data-testid="maps-pack-mix">
-          {now === undefined ? mix : now.says}
+          {mixWords(choices, level, now?.says)}
         </Typography>
-        {canUndo && (
+        {undo !== null && (
           <Button size="small" variant="outlined" onClick={undoPackMix} data-testid="maps-pack-undo">
-            Undo
+            {undoWords(undo, level)}
           </Button>
         )}
       </Stack>

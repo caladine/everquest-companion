@@ -24,7 +24,7 @@ export function PackSwatch({ kind, off }: { kind: MarkerKind; off: boolean }): J
         </>
       ) : (
         <>
-          <polygon points={shape.map(([x, y]) => `${(13 + x * 9).toFixed(1)},${(14 + y * 9).toFixed(1)}`).join(' ')} fill="none" stroke={ink} strokeWidth={2} />
+          <path d={shape.map((stroke) => `M${stroke.map(([x, y]) => `${(13 + x * 9).toFixed(1)} ${(14 + y * 9).toFixed(1)}`).join('L')}`).join('')} fill="none" stroke={ink} strokeWidth={shape.length > 1 ? 1.5 : 2} strokeLinejoin="round" />
           {plus(28)}
         </>
       )}

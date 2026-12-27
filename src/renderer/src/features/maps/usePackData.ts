@@ -79,15 +79,15 @@ export function usePackData(): PackData {
     return (pick: PackPick): PickPlaces => pickPlaces(pick, sources, rows, { catalog: MOB_CATALOG, details: data.details, npcs: data.npcs })
   }, [sources, data])
   const places = useMemo(() => picks.flatMap((p) => placesOf(p) ?? []), [picks, placesOf])
-  const { kinds, narrow } = choices
+  const { kinds, levels, narrow } = choices
   const ask = useMemo<PackAsk>(() => {
     const own = listsOn.flatMap((l) => lists[l].flatMap((p) => placesOf(p) ?? []))
     return { narrow, picks: pickedPages([...places, ...own]) }
   }, [narrow, places, listsOn, lists, placesOf])
-  const now = useMemo(() => ({ kinds, ask }), [kinds, ask])
+  const now = useMemo(() => ({ want: { kinds, levels }, ask }), [kinds, levels, ask])
   // the switch turns at once; the counts of 8,000 mobs follow
   const settled = useDeferredValue(now)
-  const marks = useMemo(() => (sources === null ? null : packMarkers(sources, settled.kinds, settled.ask)), [sources, settled])
+  const marks = useMemo(() => (sources === null ? null : packMarkers(sources, settled.want, settled.ask)), [sources, settled])
   const key = useMemo(() => (marks === null ? '' : packKey(marks.zones)), [marks])
   return { choices, sources, ask, marks, key, ready: marks !== null && settled === now, places, lists, data, placesOf }
 }
@@ -116,10 +116,10 @@ export function usePack(): Pack {
       clearTimeout(again)
     }
   }, [mine, status, look])
-  const run = (markers: PackMarkers, { kinds, symbols }: PackMix): void => {
+  const run = (markers: PackMarkers, { kinds, levels, symbols }: PackMix): void => {
     setMine(true)
     void window.eq
-      .generateMapPack({ zones: markers.zones, kinds: [...kinds], symbols, key: packKey(markers.zones) })
+      .generateMapPack({ zones: markers.zones, kinds: [...kinds], levels, symbols, key: packKey(markers.zones) })
       .catch((): PackResult => ({ ok: false, reason: 'bad-request' }))
       .then(async (r) => {
         setResult(r)

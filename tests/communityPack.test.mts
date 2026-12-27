@@ -4,13 +4,13 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { generatePack, packRunning, runPack, safePackRequest, safePackZones } from '../src/main/maps/communityPack'
 import { PACK_FOLDER, PACK_MARK_FILE, isOwnPack } from '../src/main/maps/packFolder'
 import { packStatus } from '../src/main/maps/packStatus'
-import { discoverPacks } from '../src/main/maps/packs'
+import { createMapLibrary, discoverPacks } from '../src/main/maps/packs'
 import { parseMapText } from '../src/main/maps/parseMap'
 import { formatMap, mapLabel } from '../src/main/maps/writeMap'
 import { LABEL_MAX } from '../src/shared/packLabels'
@@ -95,7 +95,7 @@ test('a zone the game no longer has loses its files, and only while they are as 
   })
 })
 
-test('a folder of that name the app did not make is refused and left alone', async () => {
+test('the writer refuses a folder whose mark it cannot read, and touches nothing in it', async () => {
   await withGame(async ({ root, maps, pack }) => {
     mkdirSync(pack)
     writeFileSync(join(pack, 'befallen.txt'), 'theirs')
@@ -104,7 +104,6 @@ test('a folder of that name the app did not make is refused and left alone', asy
       if (markText !== null) writeFileSync(join(pack, PACK_MARK_FILE), markText)
       const r = await generatePack([], { eqRoot: root })
       assert.deepEqual(r, { ok: false, reason: 'foreign-folder', dir: pack })
-      assert.equal(isOwnPack(maps, PACK_FOLDER), false)
     }
     rmSync(join(pack, PACK_MARK_FILE))
     assert.deepEqual(snapshot(maps, '-'), before)
@@ -205,8 +204,56 @@ test('the app does not read its own pack back as a map pack', async () => {
     await generatePack([{ zone: 'befallen', markers: MARKS }], { eqRoot: root })
     assert.ok(isOwnPack(maps, PACK_FOLDER))
     assert.deepEqual(ids(), before)
-    rmSync(join(maps, PACK_FOLDER, PACK_MARK_FILE))
-    assert.deepEqual(ids(), [...before, PACK_FOLDER.toLowerCase()], "somebody's own folder of that name is a pack like any other")
+  })
+})
+
+test('the app never draws its own marks twice: not with the mark file damaged, gone or half written, nor from a copy', async () => {
+  await withGame(async ({ root, maps, pack }) => {
+    const ids = (): string[] => discoverPacks({ eqRoot: root }).map((p) => p.pack.id)
+    const library = createMapLibrary({ eqRoot: root })
+    const before = ids()
+    const twice = (when: string): void => {
+      library.refresh()
+      assert.deepEqual(ids(), before, when)
+      const got = library.get('befallen')
+      assert.ok(got.ok && !got.data.points.some((p) => /Succor|Kahaptra/.test(p.label)), when)
+      assert.deepEqual([library.search('Succor'), library.search('Kahaptra', { zone: 'befallen' })], [[], []], when)
+      assert.ok(library.packs().every(({ id }) => !(library.labels('befallen', { labels: id }) ?? []).some((p) => /Succor/.test(p.label))), `${when}: the zone graph's reader`)
+    }
+    // in the middle of a run: asked before every file lands
+    let looked = 0
+    const io: GameFileIo = {
+      ...nodeGameFileIo,
+      replace: async (p, b) => {
+        await nodeGameFileIo.replace(p, b)
+        if (looked++ % 3 === 0) twice(`during the run, after ${p}`)
+      }
+    }
+    await generatePack([{ zone: 'befallen', markers: MARKS }], { eqRoot: root, io })
+    assert.ok(looked > 3)
+    const markFile = join(pack, PACK_MARK_FILE)
+    const good = readFileSync(markFile)
+    for (const bad of ['', '{', '{}', good.subarray(0, 200)]) {
+      writeFileSync(markFile, bad)
+      twice(`mark file: ${bad.toString().slice(0, 10)}`)
+    }
+    rmSync(markFile)
+    twice('no mark file')
+    writeFileSync(markFile, good)
+    cpSync(pack, join(maps, 'My maps'), { recursive: true })
+    twice('a copy under another name')
+    assert.equal(await library.refreshIfChanged(), false, 'the first look')
+    writeFileSync(join(pack, 'befallen_2.txt'), '')
+    assert.equal(await library.refreshIfChanged(), false, 'and what changes in it is no change to the maps')
+  })
+})
+
+test('a map set a player made under that name is read like any other', async () => {
+  await withGame(async ({ root, maps, pack }) => {
+    mkdirSync(pack)
+    writeFileSync(join(pack, 'befallen_1.txt'), `${SEAM}\r\nP 1, 1, 0, 0, 0, 0, 2, Succor\r\nP 1, 1, 0, 0, 110, 0, 1, green_on_another_layer\r\n`)
+    assert.equal(isOwnPack(maps, PACK_FOLDER), false)
+    assert.ok(discoverPacks({ eqRoot: root }).some((p) => p.pack.id === PACK_FOLDER.toLowerCase()))
   })
 })
 

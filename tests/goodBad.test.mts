@@ -241,6 +241,7 @@ const AMBER = new Map([
   ['features/macros/GameFileSend.tsx: Discard', 'Undo brings the changes back'],
   ['features/macros/GameFileSend.tsx: Restore', 'the current file is kept as the last copy'],
   ['features/macros/LayoutsMenu.tsx: Reset', 'Undo brings the old buttons back'],
+  ['features/maps/PackLevelPanel.tsx: Clear all', 'Undo brings back what Towns and single zones had of their own'],
   ['features/maps/world/WorldLineSettings.tsx: Reset to style defaults', "the line looks go to the map style's own"],
   ['features/overview/OverviewCustomize.tsx: Reset', 'the cards go to the default page; added widgets are kept, turned off'],
   ['features/preferences/CursorDrawingGrid.tsx: Clear', 'Cancel keeps the old drawing'],

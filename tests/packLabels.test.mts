@@ -70,3 +70,24 @@ test('with symbols off nothing is drawn, so every label stands on its own spot',
   assert.ok(ours(labels).every((p) => p.x === p.at?.x && p.y === p.at.y))
   assert.ok(Object.values(lines).every((l) => l.count === 0))
 })
+
+test('bankers in one bank share one coin, each on its own spot and with its own name clear of it', () => {
+  const reach = symbolReach(bounds)
+  const bank = [mark('banker', 100, 500, 'Ann (Banker)'), mark('banker', 100 + reach, 500, 'Bob (Banker)'), mark('banker', 100, 500 + 1.5 * reach, 'Cy (Banker)'), mark('banker', 100, 800, 'Far (Banker)')]
+  const { labels, lines } = packDrawing(theirs, bank, { zoneLines: true, bounds })
+  const coin = (PACK_STYLES.banker.shape ?? []).reduce((n, s) => n + s.length - 1, 0)
+  const { coords, count } = lines[3]
+  const near = (x: number, y: number): number => Array.from({ length: count }, (_, i) => coords.slice(i * 6, i * 6 + 6)).filter((c) => [0, 3].every((o) => Math.hypot(c[o] - x, c[o + 1] - y) <= reach + 1e-9)).length
+  assert.ok(near(100, 500) >= coin && near(100, 800) === coin)
+  assert.ok(count < 3 * coin, `${String(count)} lines: two coins, and crosses with a line for the others`)
+  const unit = 1000 / 640
+  for (const p of ours(labels)) {
+    assert.ok(bank.some((m) => m.x === p.at?.x && m.y === p.at.y))
+    for (const c of [bank[0], bank[3]]) if (p.at?.x !== c.x || p.at.y !== c.y) assert.ok(p.x - 4 * unit > c.x + 0.8 * reach || Math.abs(p.y - c.y) >= 0.8 * reach, `${p.label} is clear of the coin`)
+  }
+})
+
+test('two of any other kind that close keep a symbol each', () => {
+  const { lines } = packDrawing(theirs, [mark('pick', 100, 500, 'A'), mark('pick', 105, 520, 'B')], { zoneLines: true, bounds })
+  assert.ok(lines[1].count >= 6)
+})

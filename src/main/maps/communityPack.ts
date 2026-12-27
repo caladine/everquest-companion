@@ -9,7 +9,7 @@
 // SYMBOLS are `L` lines, the only drawing the format has. They live in our folder only: the base is read from the default
 // maps on every run and the app never reads its own pack, so a symbol is never taken for a wall and never piles up.
 // WHAT THE PLAYER SWITCHES OFF (the Cartographer tab) never reaches this file as a mark; the game's zone-line labels are the
-// one kind taken off here, since they are the game's.
+// one kind taken off here, since they are the game's; asked zone by zone (shared/packLevels.ts), as the window asked for its marks.
 //
 // WHAT IT MAY TOUCH: that one folder, and in it only files its mark file (packFolder.ts) lists with the hash the app wrote.
 // A folder of the name without the mark, or a link, is refused. A file the player changed since (the game's own Save Map
@@ -33,6 +33,7 @@ import {
 } from '../../shared/mapMarkers'
 import { onMap } from '../../shared/mapLoc'
 import { isSwitchedLine, packDrawing, type PackDrawOpts } from '../../shared/packLabels'
+import { isOnAt, levelsWithOwn, parseLevels } from '../../shared/packLevels'
 import type { MapLayer, ZoneShort } from '../../shared/maps'
 import { type GameFileIo, nodeGameFileIo, stampOf } from '../macros/gameFileSend'
 import { isSafePackId } from '../security'
@@ -82,10 +83,11 @@ export function safePackZones(raw: unknown): PackZone[] | null {
 
 /** The whole request checked, or null. */
 export function safePackRequest(raw: unknown): PackRequest | null {
-  const { zones, kinds, symbols, key } = (raw ?? {}) as Partial<PackRequest>
+  const { zones, kinds, symbols, key, levels: own = {} } = (raw ?? {}) as Partial<PackRequest>
   const safe = safePackZones(zones)
   if (safe === null || !Array.isArray(kinds) || !kinds.every(isMarkerKind) || typeof symbols !== 'boolean' || typeof key !== 'string' || key.length > 64) return null
-  return { zones: safe, kinds: [...new Set(kinds)], symbols, key }
+  const levels = parseLevels(own)
+  return { zones: safe, kinds: [...new Set(kinds)], ...(levelsWithOwn(levels).length > 0 && { levels }), symbols, key }
 }
 
 // ---- one zone's four files --------------------------------------------------------------------------
@@ -297,7 +299,6 @@ export async function generatePack(zones: readonly PackZone[], deps: PackDeps, w
   const { io, dir, index, mark, again } = open
 
   const wanted = packStems(deps.eqRoot, index)
-  const zoneLines = want.kinds.includes('zoneline')
   const markers = new Map(zones.map((z) => [z.zone, z.markers]))
   // "Not finished" until it is: a run cut short must not be read as the pack the player asked for.
   mark.made = null
@@ -326,12 +327,13 @@ export async function generatePack(zones: readonly PackZone[], deps: PackDeps, w
       const placed = here.filter((m) => onMap(m, bounds))
       markers.delete(zone)
       offMap += here.length - placed.length
+      const zoneLines = isOnAt(want, zone, 'zoneline')
       tally(counts, placed, zoneLines ? parts : [])
       await run.put(packTexts(parts, placed, { zoneLines, bounds: want.symbols ? bounds : undefined }).map((text, i) => ({ name: names[i], text })))
       written += 1
     }
     await run.sweep()
-    if (run.failed.length === 0) mark.made = { at: (deps.now ?? Date.now)(), kinds: want.kinds, symbols: want.symbols, key: want.key, base, zones: written, counts, bytes: run.bytes, kept: run.kept }
+    if (run.failed.length === 0) mark.made = { at: (deps.now ?? Date.now)(), kinds: want.kinds, ...(want.levels && { levels: want.levels }), symbols: want.symbols, key: want.key, base, zones: written, counts, bytes: run.bytes, kept: run.kept }
     await run.saveMark()
   } catch (err) {
     return { ok: false, reason: writeRefusal(err), dir }

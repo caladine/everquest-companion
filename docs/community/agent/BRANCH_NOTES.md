@@ -1089,6 +1089,19 @@ where one exists.
   button in the game whatever else is on. THE DEFAULTS ARE THE FIRST PACK'S CONTENT, plus symbols and the review's fixes (the
   list is in tests/communityPackChoices.test.mts). Off by default: unnamed mobs, guards, townsfolk. An "a ..." name with a shop,
   a quest or a raid is that first, and unnamed only when that kind is off.
+  WHICH ZONES (owner 2026-12-27: "Can they set what gets included per zone ... defaults they can chose for all zones, ND they
+  cn override settings per zone"; `shared/packLevels.ts`, `PackLevelPanel`). A kind in a zone is the zone's own choice, else Towns'
+  (a `city` of the zone table, 25 of them; no second list), else All zones'. ONLY DIFFERENCES ARE STORED (`eq.maps.pack.levels`), so
+  a change above still reaches every other kind; what cannot be read follows the level above. "Only", the starting points,
+  Undo and Reset act on the level on screen; a press on All zones NEVER changes Towns or a zone, and Undo puts back only what
+  its press changed. Every choice that differs is marked where it stands, on the level above ("Off in Towns"), and in one
+  list that jumps to it or clears it. FOR ALL ZONES ALWAYS: class limits, picks, symbols (said on the tab). The mark file keeps
+  the levels. "Turn off <kind>" under a crowded town is for all towns, elsewhere for that zone alone. THE DEFAULT IS THE SAME
+  EVERYWHERE until the owner says otherwise: Merchants off in Towns would take the 4 crowded zones to 0.
+  A SWITCH POINTED AT SHOWS ITS KIND ON THE PREVIEW, also when it is off: a spec moves the mouse away before it counts labels.
+  NEVER NAME ANOTHER MAP MAKER OR MAP SET IN WHAT A PLAYER READS (owner 2026-12-27: "you mention brells maps in a comment
+  somewhere in the app, don't do that", "Not eveyone knows what brells maps is"): say "your other map sets".
+  NO LABEL IS A LINK IN GAME (owner, from memory): never say one can be clicked for a path; `/waypoint` is the way.
   THE PREVIEW IS THE WRITER (owner 2026-12-27, "needs a mini zone preview", then "I like after"): both draw `shared/packLabels.ts
   packDrawing` over the DEFAULT map only (`packPreviewData.ts` drops layers another set filled). Never give one a rule the other
   lacks; tests/packLabels holds them together. A change to how marks are drawn counts up `DRAWING` in `packMarkers.ts`, so packs
@@ -1117,7 +1130,7 @@ where one exists.
   HEADLESS: `scripts/community/map-pack.mts` (no character, so its voidlings are the wiki's and the seed's only).
   NO PLACE NAMES (camps, forts): our data has none with coordinates; about 47 lines on 26 wiki zone pages state one and would need
   a reader in the wiki delta. Never from another author's map set.
-  Tests: communityPack, communityPackChoices, packLabels, packPicks; e2e map-pack, which stages its own maps folder (the trap is in MAP_FILES.md).
+  Tests: communityPack, communityPackChoices, packLabels, packLevels, packPicks; e2e map-pack, which stages its own maps folder (the trap is in MAP_FILES.md).
 - SUCCOR POINTS AND PICK DIFFICULTY (fork #42, eekwon, 2026-12-18; requirements/map-improvements.md; branch
   `succor-points-1218`). Data: the wiki zone pages' `Succor/Evacuate:` infobox row, then (round 3) the Travel Guide's
   "Evacuate Locations" table for the zones no zone page states (`succor.parseEvacTable`; where both state one the zone page

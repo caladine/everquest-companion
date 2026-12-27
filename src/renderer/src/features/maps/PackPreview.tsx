@@ -12,11 +12,12 @@ import { MARKER_KINDS, PACK_LAYER_WORDS, PACK_LAYERS, PACK_STYLES, type MarkerKi
 import type { MapBounds, ZoneShort } from '@shared/maps'
 import { hiddenZoneStems } from '../../../../shared/clientZones'
 import { packDrawing, type PackDrawing } from '../../../../shared/packLabels'
+import { TOWNS, kindsAt, levelToQuiet, type PackLevel } from '../../../../shared/packLevels'
 import { TOGGLE_SX, ViewToggle } from '../../components/ViewToggle'
 import ZoneSelect from './MapZoneSelect'
 import { ZOOM_STEP } from './mapGeometry'
 import { PackMap } from './PackMap'
-import { savePackKind, type PackMix } from './packChoices'
+import { turnOffPackKind, type PackMix } from './packChoices'
 import { CROWDED, packMarkers, type PackAsk, type PackMarkers, type PackSources } from './packMarkers'
 import { DEFAULT_ONLY, busiestZone, defaultMapOf, marksByLayer, marksOnMap, zoneLinesOf, type DefaultMap } from './packPreviewData'
 import { useMapData, useMapPacks, useOfferedZones } from './useMapData'
@@ -34,6 +35,8 @@ export interface PreviewZone {
   /** the game's own map of it; null while it loads, or when there is none */
   map: DefaultMap | null
   loading: boolean
+  /** the kinds on in this zone: its own choices, Towns' or those of all zones */
+  kinds: readonly MarkerKind[]
   /** each kind's places in this zone; null until known */
   here: PackCounts | null
   /** the pack's drawing for the switches, and with one more kind on (the one pointed at) */
@@ -42,7 +45,7 @@ export interface PreviewZone {
 }
 
 /** One zone's marks for some kinds, as the writer would draw them. */
-function drawZone(sources: PackSources, map: DefaultMap, { kinds, symbols }: Pick<PackMix, 'kinds' | 'symbols'>, ask: PackAsk): PackDrawing {
+function drawZone(sources: PackSources, map: DefaultMap, { kinds, symbols }: { kinds: readonly MarkerKind[]; symbols: boolean }, ask: PackAsk): PackDrawing {
   const marks = packMarkers({ ...sources, zones: sources.zones.filter((z) => z.zone === map.zone) }, kinds, ask).zones[0]?.markers ?? []
   return packDrawing(map.points, marksOnMap(marks, map.bounds), { zoneLines: kinds.includes('zoneline'), bounds: symbols ? map.bounds : undefined })
 }
@@ -59,18 +62,20 @@ export function usePreviewZone(sources: PackSources | null, choices: PackMix, as
   const zone = picked ?? (zones.includes(FIRST_ZONE) ? FIRST_ZONE : (zones[0] ?? null))
   const { data, loading } = useMapData(zone, DEFAULT_ONLY)
   const map = useMemo(() => (data?.zone !== zone ? null : defaultMapOf(data)), [data, zone])
+  const { symbols } = choices
+  const kinds = useMemo(() => (zone === null ? choices.kinds : kindsAt(choices, zone)), [choices, zone])
   const here = useMemo(() => {
     if (sources === null || zone === null) return null
-    const { counts } = packMarkers({ ...sources, zones: sources.zones.filter((z) => z.zone === zone) }, choices.kinds, ask)
+    const { counts } = packMarkers({ ...sources, zones: sources.zones.filter((z) => z.zone === zone) }, kinds, ask)
     return { ...counts, zoneline: map === null ? 0 : zoneLinesOf(map.points) }
-  }, [sources, zone, choices.kinds, ask, map])
-  const drawing = useMemo(() => (sources === null || map === null ? null : drawZone(sources, map, choices, ask)), [sources, map, choices, ask])
-  const extra = lit !== null && !choices.kinds.includes(lit) ? lit : null
+  }, [sources, zone, kinds, ask, map])
+  const drawing = useMemo(() => (sources === null || map === null ? null : drawZone(sources, map, { kinds, symbols }, ask)), [sources, map, kinds, symbols, ask])
+  const extra = lit !== null && !kinds.includes(lit) ? lit : null
   const withLit = useMemo(
-    () => (extra === null || sources === null || map === null ? drawing : drawZone(sources, map, { kinds: [...choices.kinds, extra], symbols: choices.symbols }, ask)),
-    [extra, sources, map, choices, ask, drawing]
+    () => (extra === null || sources === null || map === null ? drawing : drawZone(sources, map, { kinds: [...kinds, extra], symbols }, ask)),
+    [extra, sources, map, kinds, symbols, ask, drawing]
   )
-  return { zone, pick, zones, map, loading, here, drawing, withLit }
+  return { zone, pick, zones, map, loading, kinds, here, drawing, withLit }
 }
 
 interface Crowd {
@@ -107,11 +112,21 @@ function Elsewhere({ preview, marks }: { preview: PreviewZone; marks: PackMarker
   )
 }
 
+/** Off for this zone, or for every town when it is one: never for all zones. */
+function QuietButton({ zone, kind, places, choices, level: editing }: { zone: string; kind: MarkerKind; places: number; choices: PackMix; level: PackLevel }): JSX.Element {
+  const level = levelToQuiet(choices, { zone, editing, kind })
+  return (
+    <Button size="small" variant="outlined" onClick={() => turnOffPackKind(level, kind)} data-testid="maps-pack-crowd-off" data-level={level} sx={{ py: 0 }}>
+      Turn off {PACK_STYLES[kind].name} in {level === TOWNS ? `all towns (${String(places)} here)` : `${zoneLabel(zone)} (${String(places)})`}
+    </Button>
+  )
+}
+
 /** The strip under the map: is a button crowded, and the one press that helps most. */
-function CrowdStrip({ preview, kinds, marks }: { preview: PreviewZone; kinds: readonly MarkerKind[]; marks: PackMarkers | null }): JSX.Element | null {
-  const { drawing, here } = preview
-  if (drawing === null || here === null) return null
-  const crowd = crowdOf(drawing, kinds, here)
+function CrowdStrip({ preview, choices, level, marks }: Pick<PackPreviewProps, 'preview' | 'choices' | 'level' | 'marks'>): JSX.Element | null {
+  const { drawing, here, zone } = preview
+  if (drawing === null || here === null || zone === null) return null
+  const crowd = crowdOf(drawing, preview.kinds, here)
   const n = drawing.labels.length
   if (ourMarks(drawing.labels) === 0) return <Elsewhere preview={preview} marks={marks} />
   if (crowd === null) {
@@ -127,11 +142,7 @@ function CrowdStrip({ preview, kinds, marks }: { preview: PreviewZone; kinds: re
       <Typography variant="body2" sx={{ color: 'warning.main', fontWeight: 600 }}>
         Crowded: {crowd.marks} marks on button {crowd.layer}
       </Typography>
-      {kind !== undefined && (
-        <Button size="small" variant="outlined" onClick={() => savePackKind(kind, false)} data-testid="maps-pack-crowd-off" sx={{ py: 0 }}>
-          Turn off {PACK_STYLES[kind].name} ({here[kind]})
-        </Button>
-      )}
+      {kind !== undefined && <QuietButton zone={zone} kind={kind} places={here[kind]} choices={choices} level={level} />}
     </Stack>
   )
 }
@@ -159,6 +170,8 @@ function readOut({ drawing, here }: PreviewZone, lit: MarkerKind | null, read: n
 export interface PackPreviewProps {
   preview: PreviewZone
   choices: PackMix
+  /** whose switches are on the page */
+  level: PackLevel
   lit: MarkerKind | null
   /** every zone's marks; null until known */
   marks: PackMarkers | null
@@ -192,7 +205,7 @@ function NoMap({ preview }: { preview: PreviewZone }): JSX.Element {
 /** Names run right of their spots: the whole-zone view leaves them some room there. */
 const withNameRoom = (b: MapBounds): MapBounds => ({ ...b, maxX: b.maxX + 0.14 * (b.maxX - b.minX) })
 
-function Drawn({ map, preview, choices, lit, marks }: PackPreviewProps & { map: DefaultMap }): JSX.Element {
+function Drawn({ map, preview, choices, level, lit, marks }: PackPreviewProps & { map: DefaultMap }): JSX.Element {
   const hostRef = useRef<HTMLDivElement>(null)
   const vp = useMapViewport({ bounds: useMemo(() => withNameRoom(map.bounds), [map]), id: map.zone, hostRef })
   const [layers, setLayers] = useState<readonly boolean[]>(ALL_LAYERS)
@@ -217,11 +230,11 @@ function Drawn({ map, preview, choices, lit, marks }: PackPreviewProps & { map: 
           </IconButton>
         </Stack>
         <Box sx={FRAME_SX}>{drawing !== null && <PackMap map={map} drawing={drawing} vp={vp} hostRef={hostRef} layers={layers} ground={ground} all={all} lit={lit} read={read} onRead={setRead} />}</Box>
-        <CrowdStrip preview={preview} kinds={choices.kinds} marks={marks} />
+        <CrowdStrip preview={preview} choices={choices} level={level} marks={marks} />
       </Box>
       <Box sx={{ order: 2, display: 'grid', gap: 1 }}>
         <Typography variant="body2" aria-live="polite" data-testid="maps-pack-read" sx={{ px: 1, minHeight: 20 }}>
-          {readOut({ ...preview, drawing }, lit, read, lit !== null && choices.kinds.includes(lit))}
+          {readOut({ ...preview, drawing }, lit, read, lit !== null && preview.kinds.includes(lit))}
         </Typography>
         <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center', px: 1 }}>
           <ToggleButtonGroup

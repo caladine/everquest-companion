@@ -11,6 +11,7 @@ import type { MapBounds, MapLayer, ZoneShort } from './maps'
 import { mapFromLoc, onMap } from './mapLoc'
 import { succorPointOf, succorSpot } from './succor'
 import type { VoidlingSpot } from './voidlings'
+import type { PackLevels } from './packLevels'
 import type { ZonePort } from './zoneTravel'
 
 /** `zoneline` is the game's own label, kept or taken off; every other kind is a mark the app adds. */
@@ -57,6 +58,8 @@ export interface PackStyle {
   size: 1 | 2 | 3
   /** drawn round the mark's spot when symbols are on; the rest are words only */
   shape?: MarkShape
+  /** two whose symbols would touch share the first one's: several bankers stand in one bank */
+  shares?: true
   /** the switch's name */
   name: string
   /** the switch's hover: what the kind holds, when the name does not say */
@@ -69,24 +72,37 @@ export interface PackStyle {
   words: readonly [string, string]
 }
 
-/** A closed outline round (0, 0), one unit from the middle to its furthest corner; the last corner joins the first. */
-export type MarkShape = readonly (readonly [number, number])[]
+/** One stroke of a symbol, corner to corner; a closed one ends where it began. */
+export type MarkStroke = readonly (readonly [number, number])[]
+/** A symbol round (0, 0): its outline first, one unit from the middle to its furthest corner, then what stands inside it. */
+export type MarkShape = readonly MarkStroke[]
+
+const closed = (corners: MarkStroke): MarkStroke => [...corners, corners[0]]
 
 /** Corners at these distances from the middle, evenly round it, the first straight up. */
-const round = (radii: readonly number[]): MarkShape =>
-  radii.map((r, i) => {
-    const a = (2 * Math.PI * i) / radii.length
-    return [r * Math.sin(a), -r * Math.cos(a)] as const
-  })
+const round = (radii: readonly number[]): MarkStroke =>
+  closed(
+    radii.map((r, i) => {
+      const a = (2 * Math.PI * i) / radii.length
+      return [r * Math.sin(a), -r * Math.cos(a)] as const
+    })
+  )
 
-const RING = round(Array.from({ length: 12 }, () => 1))
-const STAR = round(Array.from({ length: 10 }, (_, i) => (i % 2 === 0 ? 1 : 0.42)))
-const DIAMOND = round([1, 0.65, 1, 0.65])
-const TRIANGLE = round([1, 1, 1])
+const CIRCLE = round(Array.from({ length: 12 }, () => 1))
+const RING: MarkShape = [CIRCLE]
+const STAR: MarkShape = [round(Array.from({ length: 10 }, (_, i) => (i % 2 === 0 ? 1 : 0.42)))]
+const DIAMOND: MarkShape = [round([1, 0.65, 1, 0.65])]
+const TRIANGLE: MarkShape = [round([1, 1, 1])]
+/** A coin with a "$". Of the designs tried at 15 px only the sign said money: a second ring or a bar in the circle read as one more ring. */
+const COIN: MarkShape = [
+  CIRCLE,
+  [[0.42, -0.38], [0, -0.55], [-0.42, -0.3], [0.42, 0.3], [0, 0.55], [-0.42, 0.38]],
+  [[0, -0.78], [0, 0.78]]
+]
 /** An outlined plus: the game marks every label with a bare "+", which two crossed lines would look like. */
 const ARM = 0.28
 const REACH = Math.sqrt(1 - ARM * ARM)
-const CROSS: MarkShape = [
+const CROSS: MarkShape = [closed([
   [-ARM, -REACH],
   [ARM, -REACH],
   [ARM, -ARM],
@@ -99,7 +115,7 @@ const CROSS: MarkShape = [
   [-REACH, ARM],
   [-REACH, -ARM],
   [-ARM, -ARM]
-]
+])]
 
 const PORT = { layer: 1, rgb: [40, 80, 230], size: 2 } as const
 const MOB = { layer: 2, rgb: [160, 70, 0], size: 2 } as const
@@ -124,7 +140,7 @@ export const PACK_STYLES: Readonly<Record<MarkerKind, PackStyle>> = {
   quest: { layer: 3, rgb: [110, 90, 0], size: 2, name: 'Quest NPCs', words: ['quest NPC spot', 'quest NPC spots'] },
   merchant: { layer: 3, rgb: [0, 110, 0], size: 1, name: 'Merchants', words: ['merchant spot', 'merchant spots'] },
   // One size up from the other services: few, and the one people look for on its own.
-  banker: { ...SERVICE, size: 2, name: 'Bankers', words: ['banker spot', 'banker spots'] },
+  banker: { ...SERVICE, size: 2, shape: COIN, shares: true, name: 'Bankers', words: ['banker spot', 'banker spots'] },
   guildmaster: { ...SERVICE, name: 'Guildmasters', words: ['guildmaster spot', 'guildmaster spots'] },
   guard: { layer: 3, rgb: [70, 90, 140], size: 1, name: 'Guards', fine: true, off: true, words: ['guard spot', 'guard spots'] },
   townsfolk: { layer: 3, rgb: [120, 80, 130], size: 1, name: 'Townsfolk and others', title: 'No shop, quest or loot known. Some may be mobs.', fine: true, off: true, words: ['townsfolk spot', 'townsfolk spots'] },
@@ -202,8 +218,10 @@ export interface PackZone {
 /** What the window asks for. */
 export interface PackRequest {
   zones: PackZone[]
-  /** the kinds the player has on */
+  /** the kinds the player has on in all zones */
   kinds: MarkerKind[]
+  /** what Towns and single zones have apart from that; absent for nothing */
+  levels?: PackLevels
   /** draw the symbols of the kinds that have one */
   symbols: boolean
   /** a short stamp of the marks (`packKey`), kept with the pack, so the app can tell when it knows other marks */
@@ -250,6 +268,7 @@ export interface PackMade {
   /** epoch ms */
   at: number
   kinds: MarkerKind[]
+  levels?: PackLevels
   symbols: boolean
   /** absent on a pack from before these were kept */
   key?: string
@@ -270,8 +289,8 @@ export interface PackStatus {
   name: string
   dir: string
   made?: PackMade
-  /** how many zone lines the game's own maps label on buttons 1 to 3 */
-  zoneLines: number
+  /** how many zone lines the game's own maps label on buttons 1 to 3, by zone; one with none is not here */
+  zoneLines: Readonly<Record<ZoneShort, number>>
   /** the game's own maps now: their stamp, and their size, which a pack is close to */
   base: string
   baseBytes: number

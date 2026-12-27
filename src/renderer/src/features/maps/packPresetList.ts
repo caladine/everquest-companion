@@ -25,7 +25,7 @@ export const PACK_PRESETS: readonly PackPreset[] = [
 ]
 
 /** The starting point the kinds are now, or undefined for the player's own mix. A class limit makes it their own. */
-export function presetOf({ kinds, narrow }: PackMix): PackPreset | undefined {
+export function presetOf({ kinds, narrow }: Pick<PackMix, 'kinds' | 'narrow'>): PackPreset | undefined {
   if (narrow.questClasses.length > 0 || narrow.gmClasses.length > 0) return undefined
   const on = kinds.filter(NOT_PICK)
   return PACK_PRESETS.find((p) => p.kinds.length === on.length && p.kinds.every((k) => on.includes(k)))

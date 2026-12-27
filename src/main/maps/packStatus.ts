@@ -28,22 +28,24 @@ export interface PackBase {
   /** sha256 over the files' names and bytes */
   stamp: string
   bytes: number
-  /** the zone-line labels the switch takes off */
-  zoneLines: number
+  /** the zone-line labels the switch takes off, by zone */
+  zoneLines: Record<ZoneShort, number>
 }
 
 let lastBase: { key: string; base: Promise<PackBase> } | null = null
 
-async function hashBase(dir: string, files: readonly { name: string; layer: MapLayer }[]): Promise<PackBase> {
+async function hashBase(dir: string, files: readonly { zone: ZoneShort; name: string; layer: MapLayer }[]): Promise<PackBase> {
   const hash = createHash('sha256')
-  let [bytes, zoneLines] = [0, 0]
-  for (const { name, layer } of files) {
+  let bytes = 0
+  const zoneLines: Partial<PackBase['zoneLines']> = {}
+  for (const { zone, name, layer } of files) {
     const data = await readFile(join(dir, name)).catch(() => Buffer.alloc(0))
     hash.update(`${name.toLowerCase()}:${String(data.length)}\n`).update(data)
     bytes += data.length
-    if (layer > 0) zoneLines += parseMapLabels(data.toString('latin1'), layer).filter((p) => isSwitchedLine(p.label, layer)).length
+    const lines = layer === 0 ? 0 : parseMapLabels(data.toString('latin1'), layer).filter((p) => isSwitchedLine(p.label, layer)).length
+    if (lines > 0) zoneLines[zone] = (zoneLines[zone] ?? 0) + lines
   }
-  return { stamp: hash.digest('hex'), bytes, zoneLines }
+  return { stamp: hash.digest('hex'), bytes, zoneLines: zoneLines as PackBase['zoneLines'] }
 }
 
 /**
@@ -52,7 +54,7 @@ async function hashBase(dir: string, files: readonly { name: string; layer: MapL
  */
 export async function readBase(eqRoot: string, index: PackIndex): Promise<PackBase> {
   const { dir } = index.pack
-  const files = packStems(eqRoot, index).flatMap((zone) => [...(index.files.get(zone) ?? [])].map(([layer, name]) => ({ name, layer })))
+  const files = packStems(eqRoot, index).flatMap((zone) => [...(index.files.get(zone) ?? [])].map(([layer, name]) => ({ zone, name, layer })))
   const seen = await Promise.all(files.map(({ name }) => stat(join(dir, name)).then((s) => `${name}:${String(s.size)}:${String(s.mtimeMs)}`, () => `${name}:-`)))
   const key = `${dir}\n${seen.join('\n')}`
   if (lastBase?.key !== key) lastBase = { key, base: hashBase(dir, files) }
@@ -80,8 +82,8 @@ async function folderState(dir: string): Promise<Pick<PackStatus, 'state' | 'mad
 export async function packStatus(eqRoot: string, running = false): Promise<PackStatus> {
   const mapsDir = join(eqRoot, MAPS_SUBDIR)
   const dir = join(mapsDir, PACK_FOLDER)
-  if (eqRoot === '' || !(await isFolder(mapsDir))) return { state: 'no-maps', name: PACK_FOLDER, dir: mapsDir, zoneLines: 0, base: '', baseBytes: 0, running }
+  if (eqRoot === '' || !(await isFolder(mapsDir))) return { state: 'no-maps', name: PACK_FOLDER, dir: mapsDir, zoneLines: {}, base: '', baseBytes: 0, running }
   const index = defaultIndex(mapsDir)
-  const [found, base] = await Promise.all([folderState(dir), index === null ? { stamp: '', bytes: 0, zoneLines: 0 } : readBase(eqRoot, index)])
+  const [found, base] = await Promise.all([folderState(dir), index === null ? { stamp: '', bytes: 0, zoneLines: {} } : readBase(eqRoot, index)])
   return { ...found, name: PACK_FOLDER, dir, zoneLines: base.zoneLines, base: base.stamp, baseBytes: base.bytes, running }
 }
