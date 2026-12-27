@@ -53,7 +53,6 @@ Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../
 - A Recourse spell is folded onto its parent: Siphon Strength's buff on you is the recourse row, and that row answers
   stacking. A group-mate's recourse never reaches you.
 - Archetype AAs are not listed among unlocks, because the class data gives them no classes.
-- Open: how block directives (SPA 148) choose a slot, and SPA 475 rows in one slot (MEASURED.md).
 - The one spell hover is `SpellTooltip`, and a spell name in text is `lib/SpellName.tsx`: see the
   [style guide](../STYLE_GUIDE.md). Overlays have no hover cards (owner). A disabled button fires no pointer events, so put
   the card on a wrapper.
