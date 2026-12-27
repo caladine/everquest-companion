@@ -65,7 +65,7 @@ export interface CollectionsSummary {
 
 type Held = ReadonlyMap<number, readonly HeldCopy[]>
 
-const NO_LOGGED: ReadonlySet<string> = new Set()
+const NO_LOGGED: ReadonlyMap<string, number> = new Map()
 
 export function topTier(copies: readonly HeldCopy[] | undefined): number {
   let top = 0
@@ -148,7 +148,7 @@ function pageState(p: CollectionPage, uniqueTitle: boolean, done: ReadonlySet<st
 }
 
 /** A piece in the collection book: on a done page (`pageDoneOf`) or filed there by the log's Auto-collect line
- *  (`collectionLog`), and named nowhere in the inventory export. */
+ *  (`collectionLog`), and named nowhere in the inventory export, or filed after that export was written. */
 export interface CollectedItem {
   itemId: number
   name: string
@@ -163,10 +163,12 @@ export interface CollectedItem {
 }
 
 /** What else `collectedItems` reads: the +N history (`tierSeen.ts`), and the pieces the log says Auto-collect
- *  stored in the book (`loggedCollected` keys). */
+ *  stored in the book, with when (`loggedCollected`). */
 export interface CollectedFrom {
   tiers?: TierSeen
-  logged?: ReadonlySet<string>
+  logged?: ReadonlyMap<string, number>
+  /** when the held copies' export was written (epoch ms); absent when unknown: any copy in it then reads taken out */
+  exportAt?: number
   /** the +N the log stated when it filed a piece (`loggedTiers`), by `ownershipKey`; it wins over an older export's */
   loggedTiers?: ReadonlyMap<string, LoggedTier>
 }
@@ -185,28 +187,33 @@ function tierOf(seen: TierSeenEntry | undefined, log: LoggedTier | undefined): P
  *  achievement says it was completed ONCE, not that the pieces are still in the book (owner, 2026-12-08:
  *  "the page no longer shows complete, but the achivement is not removed, i have indocite on after i put
  *  them in collection"); a piece taken back out prints nothing but shows in the dump again (worn, bags,
- *  bank, hoard, key ring, depot), so a copy in the dump means it is out of the book. One entry per item id.
+ *  bank, hoard, key ring, depot), so a copy in the dump means it is out of the book. UNLESS the log filed one after
+ *  that dump was written (`from.exportAt`, fork #59, 2026-12-27): the dump cannot know of it, so the book holds that
+ *  one and the dump's copy is another. Its +N is then only what the log stated: an older dump's is the other copy's.
+ *  One entry per item id.
  *  The one rule `withCollected` (this tab) and shared/owned.ts (every other screen) both read. */
 export function collectedItems(catalogue: CollectionCatalogue, held: Held, pageDone: ReadonlyMap<number, boolean>, from: CollectedFrom = {}): CollectedItem[] {
-  const { tiers = {}, logged = NO_LOGGED, loggedTiers } = from
+  const { tiers = {}, logged = NO_LOGGED, loggedTiers, exportAt } = from
   const title = new Map(catalogue.pages.map((p) => [p.id, p.title]))
   const seen = new Set<number>()
   const out: CollectedItem[] = []
   for (const i of catalogue.items) {
-    if (seen.has(i.itemId) || (pageDone.get(i.pageId) !== true && !logged.has(ownershipKey(i.name)))) continue
-    if ((held.get(i.itemId)?.length ?? 0) > 0) continue
-    seen.add(i.itemId)
     const key = ownershipKey(i.name)
-    out.push({ itemId: i.itemId, name: i.name, pageId: i.pageId, pageTitle: title.get(i.pageId) ?? '', ...tierOf(tiers[key], loggedTiers?.get(key)) })
+    const filedAt = logged.get(key)
+    if (seen.has(i.itemId) || (pageDone.get(i.pageId) !== true && filedAt === undefined)) continue
+    const named = (held.get(i.itemId)?.length ?? 0) > 0
+    if (named && !(filedAt !== undefined && exportAt !== undefined && filedAt > exportAt)) continue
+    seen.add(i.itemId)
+    out.push({ itemId: i.itemId, name: i.name, pageId: i.pageId, pageTitle: title.get(i.pageId) ?? '', ...tierOf(named ? undefined : tiers[key], loggedTiers?.get(key)) })
   }
   return out
 }
 
-/** `held` with an `In collection` copy on every collected piece (`collectedItems`). A new map: the dump's own is not changed. */
-export function withCollected(catalogue: CollectionCatalogue, held: Held, pageDone: ReadonlyMap<number, boolean>, logged: ReadonlySet<string> = NO_LOGGED): Map<number, HeldCopy[]> {
+/** `held` with an `In collection` copy, first, on every collected piece (`collectedItems`). A new map: the dump's own is not changed. */
+export function withCollected(catalogue: CollectionCatalogue, held: Held, pageDone: ReadonlyMap<number, boolean>, from: CollectedFrom = {}): Map<number, HeldCopy[]> {
   const out = new Map<number, HeldCopy[]>()
   for (const [id, copies] of held) out.set(id, [...copies])
-  for (const c of collectedItems(catalogue, held, pageDone, { logged })) out.set(c.itemId, [{ place: 'collection', count: 1 }])
+  for (const c of collectedItems(catalogue, held, pageDone, from)) out.set(c.itemId, [{ place: 'collection', count: 1 }, ...(out.get(c.itemId) ?? [])])
   return out
 }
 

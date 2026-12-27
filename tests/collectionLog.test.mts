@@ -55,7 +55,7 @@ function row(over: Partial<OwnershipRow> & { name: string; itemId: number }): Ow
 
 test('a logged Auto-collect piece is collected at once, joined to the catalogue by base name, without its page done', () => {
   const logged = loggedCollected(LOGGED)
-  assert.deepEqual([...logged], ['coif of wrath', "elder spiritist's bracer"])
+  assert.deepEqual([...logged.keys()], ['coif of wrath', "elder spiritist's bracer"])
   assert.deepEqual(
     collectedItems(cat, new Map(), NOT_DONE, { logged }).map((c) => [c.itemId, c.name, c.pageTitle]),
     [
@@ -72,9 +72,22 @@ test('a logged Auto-collect piece is collected at once, joined to the catalogue 
 test('a copy in the inventory export means it was taken back out: no collection copy', () => {
   const out = heldByItem(cat, [row({ name: 'Coif of Wrath', itemId: 55498, place: 'equipped', location: 'Head' })])
   assert.deepEqual(collectedItems(cat, out, NOT_DONE, { logged: loggedCollected(LOGGED) }).map((c) => c.itemId), [4574])
-  const held = withCollected(cat, out, NOT_DONE, loggedCollected(LOGGED))
+  const held = withCollected(cat, out, NOT_DONE, { logged: loggedCollected(LOGGED) })
   assert.deepEqual(held.get(4574), [{ place: 'collection', count: 1 }], 'the Collections tab reads it In collection')
   assert.equal(held.get(55498)?.[0].place, 'worn', 'the worn copy stays where the export put it')
+})
+
+test('a piece the log filed AFTER the export is in the book, beside the copy the export names (fork #59)', () => {
+  const held = heldByItem(cat, [row({ name: 'Coif of Wrath', itemId: 55498, place: 'hoard', location: 'Hoard 3', tier: 2 })])
+  const logged = loggedCollected([{ ts: 5_000, item: 'Coif of Wrath', tier: 1 }])
+  const tiersLogged = loggedTiers([{ ts: 5_000, item: 'Coif of Wrath', tier: 1 }])
+  const at = (exportAt?: number): unknown[] => collectedItems(cat, held, NOT_DONE, { logged, loggedTiers: tiersLogged, exportAt }).map((c) => [c.itemId, c.tier])
+  assert.deepEqual(at(4_000), [[55498, 1]], 'the export is older: both')
+  assert.deepEqual(at(6_000), [], 'the export is newer: taken out')
+  assert.deepEqual(at(), [], 'no export time: the old rule')
+  assert.deepEqual(withCollected(cat, held, NOT_DONE, { logged, exportAt: 4_000 }).get(55498)?.map((c) => c.place), ['collection', 'hoard'])
+  const [c] = collectedItems(cat, held, NOT_DONE, { logged, exportAt: 4_000, tiers: { 'coif of wrath': { tier: 2, at: new Date(4_000).toISOString() } } })
+  assert.equal(c.tier, undefined, 'the +2 the export stated is the hoard copy, never the collected one')
 })
 
 test('through the owned seam: one "In collection" row per logged piece, with the hover naming the book and what to do', () => {
