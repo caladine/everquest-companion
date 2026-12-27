@@ -1,6 +1,6 @@
 # Alerts
 
-Read this before changing how an alert fires, sounds, is seeded or is shown on the banner. Capture rules: AGENTS.md, "World-model laws".
+Read this before changing how an alert fires, sounds, is seeded or is shown on the banner. Capture rules: AGENTS.md, "Alerts".
 Moving the banner: [overlays.md](overlays.md).
 
 - An early warning marks its hold as announced before anyone knows whether it sounds. If it did not (cooldown, alert gone), call
