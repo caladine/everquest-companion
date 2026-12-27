@@ -23,6 +23,7 @@ import type { SpellEntry } from '../../shared/types'
 import type { SpellMetrics } from '../../shared/spellMetrics'
 import { classifyUpgrade, type UpgradeCategory } from '../../shared/spellUpgrade'
 import { spellNature } from './spellDb'
+import { spellHasEffect } from './spellEffectClass'
 
 /** The `classifyUpgrade` facts for one DB row, with the metrics already computed for it. */
 export function upgradeCategoryFor(
@@ -37,6 +38,8 @@ export function upgradeCategoryFor(
     damage: (metrics?.damage ?? 0) > 0,
     heal: (metrics?.heal ?? 0) > 0,
     charm: effects.some((e) => /^(Charm|Mesmeriz)/i.test(e)),
-    pet: effects.some((e) => /^Summon Pet/i.test(e))
+    // The one summon-a-pet rule (`spellEffectClass.ts`): the wiki also writes "Summon Spectre Pet", "Summon Skeleton
+    // Pet" and "Summons a Warder Pet", and a second regex here filed those seven pets as `other` (fork #57).
+    pet: spellHasEffect(s, 'summonPet')
   })
 }

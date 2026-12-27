@@ -96,6 +96,7 @@ import {
 } from './spellSetRankHints'
 import { withFigures, type GemFigures } from './spellSetFigures'
 import { isKnown, type KnownSpells } from './spellSetKnown'
+import { placePicks, type IgnoredPick, type PickContest, type SpellSetOverrides } from './spellSetOverrides'
 import { moteDownFor, moteDownText, withNeeds, type MoteDownNeed } from './spellMoteDown'
 
 export { gemFiguresText, type GemFigures } from './spellSetFigures'
@@ -181,6 +182,11 @@ export interface SuggestedGem {
   enemy?: true
   /** With a group: the others who can cast it too. */
   alsoBy?: string[]
+  /** The player's own pick (`spellSetOverrides.ts`): the suggested spell it stands in place of. */
+  pickedOver?: string
+  /** A picked buff: the buffs of the set it does not stack with, or that the app cannot tell. */
+  contests?: PickContest[]
+  stackUnknown?: true
 }
 
 export interface SuggestedSet {
@@ -195,6 +201,8 @@ export interface SuggestedSet {
   unseen?: number
   /** The buff and pet sets: stacking tally, the group's share, the left-out list, the totals. */
   buffs?: SuggestedBuffSide
+  /** The player's picks that do not stand now, each with why; absent when there are none. */
+  ignored?: IgnoredPick[]
 }
 
 export interface SuggestQuery {
@@ -219,6 +227,8 @@ export interface SuggestQuery {
   simulate?: number
   /** "Mote up higher spells": a spell an upgrade makes usable now competes as if upgraded. Default off. */
   moteDown?: boolean
+  /** The player's own picks, per kind (`spellSetOverrides.ts`). Absent or empty: the suggestion as it is. */
+  overrides?: SpellSetOverrides
 }
 
 // ---- the picks (ranks and the Undead box: the header) ------------------------------------------
@@ -285,16 +295,20 @@ type CastContext = PickContext & {
   views?: ReadonlyMap<string, StackSpellView>
 }
 
+/** Gems with their cast figures, read as the suggestion's own are. */
+type Figured = (gems: SuggestedGem[]) => SuggestedGem[]
+
 function suggestCasts(
   spells: readonly UnlockSpell[],
   classes: readonly ClassAbbr[],
   level: number,
   ctx: CastContext & { simulate: number }
-): SuggestedGem[] {
+): { all: SuggestedGem[]; figured: Figured } {
   const picked = pickCasts(spells, classes, level, ctx)
   // Simulate upgrade moves the figures only: the picks stay what the ranks the log saw give.
   const figureTabs = ctx.simulate > 0 ? rankedTables(spells, classes, level, ctx) : picked.tabs
-  return withFigures(picked.gems, figureTabs)
+  const figured: Figured = (gems) => withFigures(gems, figureTabs)
+  return { all: figured(picked.gems), figured }
 }
 
 function pickCasts(
@@ -362,15 +376,15 @@ function pickAll(
   classes: readonly ClassAbbr[],
   level: number,
   query: SuggestQuery & { gems: number }
-): { side: BuffSideResult | null; all: SuggestedGem[] } {
+): { side: BuffSideResult | null; all: SuggestedGem[]; figured: Figured } {
   const { kind } = query
   const ctx = pickContext(spells, classes, level, { cap: query.cap, ranks: query.ranks })
   const simulate = query.simulate ?? 0
   if (isBuffKind(kind)) {
     const side = suggestBuffSide(spells, classes, level, { ...ctx, side: kind === 'buff' ? 'self' : kind, views: query.views, party: query.party, simulate, seen: query.seen })
-    return { side, all: side.gems }
+    return { side, all: side.gems, figured: (gems) => gems }
   }
-  const all = suggestCasts(spells, classes, level, {
+  const casts = suggestCasts(spells, classes, level, {
     ...ctx,
     which: kind === 'heal' ? COMBAT_TABLES.heals : COMBAT_TABLES.combat,
     undead: query.undead === true,
@@ -379,7 +393,7 @@ function pickAll(
     ...(query.views === undefined ? {} : { views: query.views }),
     simulate
   })
-  return { side: null, all }
+  return { side: null, ...casts }
 }
 
 /**
@@ -401,12 +415,16 @@ export function suggestSpellSet(
   const { side } = picked
   const all = withNeeds(picked.all, moted.needs)
   const more = Math.max(0, all.length - gemCount)
-  const shown = all.slice(0, gemCount)
-  const buffs = side === null ? {} : { buffs: { ...side.side, totals: side.totalsFor(shown.map((g) => g.name)) } }
+  const at = { kind, overrides: query.overrides ?? {}, spells: moted.data.spells, classes, level, ranks: moted.ranks, gemCount, side }
+  const placed = placePicks(all.slice(0, gemCount), at)
+  const shown = placed.gems.some((g) => g.pickedOver !== undefined) ? withNeeds(picked.figured(placed.gems), moted.needs) : placed.gems
+  const names = shown.map((g) => g.name)
+  const buffs = side === null ? {} : { buffs: { ...side.side, left: side.side.left.filter((r) => !names.includes(r.name)), totals: side.totalsFor(names, placed.blocked) } }
+  const rest = { ...buffs, ...(placed.ignored.length === 0 ? {} : { ignored: placed.ignored }) }
   const { known } = query
-  if (known === undefined || known === null) return { kind, label, gems: shown, gemCount, more, ...buffs }
+  if (known === undefined || known === null) return { kind, label, gems: shown, gemCount, more, ...rest }
   const gems = shown.map((g) => ({ ...g, seen: isKnown(g.name, known) }))
-  return { kind, label, gems, gemCount, more, unseen: gems.filter((g) => !g.seen).length, ...buffs }
+  return { kind, label, gems, gemCount, more, unseen: gems.filter((g) => !g.seen).length, ...rest }
 }
 
 /** "Frost Shock (rank IV)", or the bare name when no rank above base was seen or ranks are hidden. */
@@ -424,6 +442,7 @@ export function suggestedSetText(set: SuggestedSet, classes: readonly ClassAbbr[
   const lines = set.gems.map(
     (g, i) =>
       `${String(i + 1)}. ${gemLabel(g, showRanks)} (L${gainWords(g.level, g.loweredAt)})${g.line === undefined ? '' : ` - ${g.line}`}` +
+      (g.pickedOver === undefined ? '' : ` (your pick for ${g.pickedOver})`) +
       (g.seen === false ? ' (not seen in your spellbook)' : '') +
       (g.needs === undefined ? '' : ` (${moteDownText(g.needs, level)})`)
   )

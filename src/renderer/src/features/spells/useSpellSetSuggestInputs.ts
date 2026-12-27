@@ -17,6 +17,7 @@ import type { ClassAbbr } from '@shared/classCombo'
 import { levelCapNow } from '@shared/eraScope'
 import type { LevelUnlockData } from '@shared/levelUnlocks'
 import type { SpellSetFiles } from '@shared/spellSetsFile'
+import { spellbookOwnedKeys } from '@shared/spellbookOwnership'
 import { moteDownInputs } from '@shared/spellMoteDown'
 import { knownSpells, suggestStackNames, type KnownSpells, type SuggestQuery } from '@shared/spellSetSuggest'
 import type { ObservedSpellRanksSnap } from '@shared/spellRanks'
@@ -24,9 +25,11 @@ import { OWNED_LOG_MODULE, scribedSince, type OwnedLogSnap } from '@shared/owned
 import { useAliasAware } from '../../lib/activeAliases'
 import { useModule } from '../../lib/useModule'
 import { useObservedSpellRanks } from '../../lib/useObservedSpellRanks'
+import { useSpellbookDump } from '../../lib/useSpellbookDump'
 import { useLevelUnlocks } from '../leveling/useLevelUnlocks'
 import { useSpellSets } from '../leveling/useSpellSets'
 import { useLinesPicks } from './spellLinesPicks'
+import { useSpellPicks } from './spellPicksStore'
 import { spellSetLevel } from './spellSetLevel'
 import { useSpellSetFileList } from './spellSetFilesStore'
 import { useLoadoutParty } from './spellSetParty'
@@ -59,11 +62,13 @@ export interface KnownSpellsRead {
   files: SpellSetFiles | null
   /** the character's name */
   me: string | undefined
+  /** an exported spellbook was read: a spell it lacks is missing, not just unseen (spellbookOwnership.ts) */
+  exported: boolean
 }
 
 /**
  * The spells you are known to have: the log's memorized gems and sets, the ranks it saw (`ranks`), the
- * spells it saw scribed, and your own saved sets in the game folder. Also Best in slot's buff column's
+ * spells it saw scribed, your exported spellbook, and your own saved sets in the game folder. Also Best in slot's buff column's
  * evidence (gear/useOutsideStats.ts), so both read the same.
  */
 export function useKnownSpells(ranks: ObservedSpellRanksSnap | null): KnownSpellsRead {
@@ -80,8 +85,10 @@ export function useKnownSpells(ranks: ObservedSpellRanksSnap | null): KnownSpell
   const who = useAliasAware(character)
   const fileMe = who === null ? undefined : primaryName(who)
   const server = who?.server
-  const known = useMemo(() => knownSpells({ log: logSets, ranks, files, me: fileMe, server, scribed }), [logSets, ranks, files, fileMe, server, scribed])
-  return useMemo(() => ({ known, files, me }), [known, files, me])
+  const dump = useSpellbookDump().book
+  const book = useMemo(() => spellbookOwnedKeys(dump), [dump])
+  const known = useMemo(() => knownSpells({ log: logSets, ranks, files, me: fileMe, server, scribed, book }), [logSets, ranks, files, fileMe, server, scribed, book])
+  return useMemo(() => ({ known, files, me, exported: book !== null }), [known, files, me, book])
 }
 
 export interface SpellSetSuggestInputs extends SpellSetLevel {
@@ -91,12 +98,15 @@ export interface SpellSetSuggestInputs extends SpellSetLevel {
   /** the game folder's saved sets, for the tab's Compare a saved set */
   files: SpellSetFiles | null
   me: string | undefined
+  /** an exported spellbook was read (`KnownSpellsRead.exported`) */
+  exported: boolean
 }
 
 /**
  * Everything a suggested set is built from, for these classes: the data, the level and cap, the
  * ranks the log saw, the spells you are known to have (the log and your saved sets), the client's
- * stacking rows, the stacking pairs your logs saw, the Undead box and the group. `stacking` false
+ * stacking rows, the stacking pairs your logs saw, the Undead box, the group and the spells you picked
+ * in place of suggested ones (spellPicksStore.ts). `stacking` false
  * skips asking the spell file for stacking rows, for a caller that wants no Buffs or Pet set now;
  * the rows only change those two kinds. `moteDown` (the Suggested pane's "Mote up higher spells" box)
  * asks the spell file about the higher spells an upgrade makes usable now too (spellMoteDown.ts).
@@ -108,7 +118,8 @@ export function useSpellSetSuggestInputs(classes: readonly ClassAbbr[], stacking
   const { undead } = useLinesPicks()
   const party = useLoadoutParty()
   const ranks = useObservedSpellRanks()
-  const { known, files, me } = useKnownSpells(ranks)
+  const { known, files, me, exported } = useKnownSpells(ranks)
+  const { overrides } = useSpellPicks()
   const names = useMemo(() => {
     if (!stacking) return []
     const spells = moteDown ? moteDownInputs({ data, ranks, classes, level }).data.spells : data.spells
@@ -116,6 +127,6 @@ export function useSpellSetSuggestInputs(classes: readonly ClassAbbr[], stacking
   }, [stacking, moteDown, data, ranks, classes, level, party])
   const views = useLoadoutViews(names)
   const seen = useSeenConflicts(data.spells)
-  const query = useMemo(() => ({ views, cap, known, ranks, undead, seen, party }), [views, cap, known, ranks, undead, seen, party])
-  return useMemo(() => ({ ...at, data, query, files, me }), [at, data, query, files, me])
+  const query = useMemo(() => ({ views, cap, known, ranks, undead, seen, party, overrides }), [views, cap, known, ranks, undead, seen, party, overrides])
+  return useMemo(() => ({ ...at, data, query, files, me, exported }), [at, data, query, files, me, exported])
 }

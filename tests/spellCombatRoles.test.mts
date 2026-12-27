@@ -23,6 +23,7 @@ import type { LineRefPick } from '../src/shared/spellLineRef'
 import { stackView, type StackSpellView } from '../src/shared/spellStack'
 import { buildLevelUnlocks, resetLevelUnlocksCache } from '../src/main/data/levelUnlocks'
 import { combatGemOrder, combatRoles, dotKind } from '../src/shared/spellCombatRoles'
+import { liftedUnlocks } from '../src/shared/spellEra'
 import { spellCanonKey } from '../src/shared/spellKey'
 import { suggestSpellSet } from '../src/shared/spellSetSuggest'
 
@@ -322,4 +323,24 @@ test("with the client's row, its SPA 59 slot and length decide: a shield the pag
   ])
   const r = combatRoles(spells, rows, { heal: [], hot: [] }, { ...AT50, views })
   assert.deepEqual(r.low.map((g) => `${g.name}: ${g.why}`), ['Client Shield: Damage shield, 22 per hit'])
+})
+
+// ---- the seven pets the wiki words differently (fork #57) ----------------------------------------
+
+const WORDED_PETS: readonly string[] = [
+  'Emissary of Thule', 'Minion of Shadows', 'Servant of Bones',
+  'Spirit of Omakin', 'Spirit of Zehkes', 'Spirit of Khurenz', 'Spirit of Khati Sha'
+]
+
+test('every pet summon is filed as a pet, however the wiki words it', () => {
+  // "Summon Spectre Pet", "Summon Skeleton Pet: ..." and "Summons a Warder Pet", beside "Summon Pet: ...".
+  const rows = new Map(REAL.spells.map((s) => [s.name, s.upgradeCategory]))
+  for (const name of WORDED_PETS) assert.equal(rows.get(name), 'pet', name)
+})
+
+test("a monk / necromancer / shaman's Combat set at 60 takes Emissary of Thule, not Spirit of the Howler", () => {
+  // The app reads the era marks at today's era (`useLevelUnlocks`): the wiki tags both spells Kunark.
+  const picks = combatOf(liftedUnlocks(REAL), ['MNK', 'NEC', 'SHM'], 60)
+  assert.deepEqual(picks.filter((g) => g.why === 'Pet').map((g) => g.name), ['Emissary of Thule'])
+  assert.ok(!picks.some((g) => g.name === 'Spirit of the Howler'))
 })

@@ -2096,6 +2096,22 @@ Traps
   - Dropped ones join `left` with `reason` and empty `beatenBy`; `RejectRow` prints the reason.
   - The existing 3-minute `DEFAULT_MIN_BUFF_MS` in `loadoutCandidates` still applies to every side.
   - Damage shields (15 min at 50) leave Buffs; ruled 2026-12-01, Combat's last role (above).
+- Your own picks in a suggested set (fork #57, 2026-12-27, branch `issue-57-spells`; `shared/spellSetOverrides.ts`):
+  - A pick is laid over the finished set in `suggestSpellSet`; the solvers never see it. No picks = the
+    set field for field. Do not feed picks to a solver: the rest of the set would move under the player.
+  - One input: `SuggestQuery.overrides`, filled only in `useSpellSetSuggestInputs`, so the pane, Fill and
+    the overlay read the same picks. Best in slot's buffs column does not read them.
+  - Stored as per-character marks `kind>out>in`, lowercase (`eq.spells.setPicks.byCharacter`). `>`, not
+    `:`, because spell names hold colons.
+  - A pick that cannot stand stays stored and comes back in `ignored` with its reason; never delete it.
+  - TRAP: `spell-suggest-swap` is the save diff's testid; the picks' are `spell-suggest-pick*`.
+- What to do about a suggested set (fork #57, `shared/spellSetAdvice.ts`): the gain ranking is the
+  Upgrades tab's (`tierValue`, `tierGainWords`), read at the SET's level so a figure equals its gem
+  row's; the Upgrades tab reads at the level a spell is gained, so the two can differ. A buff or debuff
+  reads its biggest weighted point stat at 3% a rank; a stat of weight 0 (a slow's disease counters)
+  never counts. Never name a rank to stop at: none is measured.
+- `knownSpells` takes the exported spellbook (`book`) as evidence, so "not seen" marks and Best in
+  slot's buffs column follow it.
 
 ## Spell AC lines in the game window's numbers (2026-12-14, branch `gear-facts-1215`; requirements/spell-upgrades.md)
 
