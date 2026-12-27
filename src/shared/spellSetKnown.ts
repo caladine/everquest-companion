@@ -37,6 +37,8 @@ export interface KnownSources {
   server?: string
   /** The spells the log saw scribed or already in the book (`ownedLog`: `You have finished scribing X.`). */
   scribed?: readonly string[]
+  /** The exported spellbook's spells (`spellbookOwnedKeys`), the scribes since included: the strongest evidence. */
+  book?: ReadonlySet<string> | null
 }
 
 /** The log's memorized gems and the spells of every set it has seen. */
@@ -55,7 +57,7 @@ function savedSpells(files: SpellSetFiles | null | undefined, me: string | undef
 /** What the app knows the player has, or null when it knows nothing (then nothing is flagged). */
 export function knownSpells(src: KnownSources): KnownSpells | null {
   const names = new Set([...loggedSpells(src.log), ...savedSpells(src.files, src.me, src.server), ...(src.scribed ?? [])].map(foldName))
-  const lineKeys = new Set(Object.keys(src.ranks ?? {}))
+  const lineKeys = new Set([...Object.keys(src.ranks ?? {}), ...(src.book ?? [])])
   return names.size === 0 && lineKeys.size === 0 ? null : { names, lineKeys }
 }
 

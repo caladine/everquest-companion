@@ -28,7 +28,8 @@
 // and the motes it takes. Off, or before Rulers of Kunark, the set is today's.
 //
 // YOUR OWN PICKS (fork #57): every gem has Swap (SuggestedSwap.tsx), kept per character and per kind, and
-// the picks ride the shared inputs, so Fill and the overlay hold them too.
+// the picks ride the shared inputs, so Fill and the overlay hold them too. WHAT TO DO ABOUT THE SET
+// (SuggestedAdvice.tsx, fork #57): what to scribe, what to upgrade first and what the next motes buy.
 //
 // ITS INPUTS ARE FILL'S AND THE OVERLAY'S (useSpellSetSuggestInputs.ts), so the three suggest the same set.
 //
@@ -66,6 +67,7 @@ import { hasPermanentBuffs, hasPetBuffs } from '@shared/spellSetBuffSide'
 import { BuffSideDetails, SetControls, WithTotals } from './SuggestedBuffSide'
 import { useLoadoutGroup } from './useLoadoutGroup'
 import { casterChipSx, paintOf } from './partyPaint'
+import SuggestedAdvice from './SuggestedAdvice'
 import { GemSwap, IgnoredPicks, SwapNotes, type SwapSet } from './SuggestedSwap'
 import SuggestedSave, { SuggestedSaveBar } from './SuggestedSave'
 import { useSpellSetSuggestInputs } from './useSpellSetSuggestInputs'
@@ -238,7 +240,7 @@ export default function SuggestedSpellSet({ classes }: { classes: readonly Class
   const paint = (caster: string): string => paintOf(group.colorOf(caster))
   // The same inputs Fill and the overlay's feed use (useSpellSetSuggestInputs.ts): level, cap, the
   // known spells, the stacking rows, the seen pairs, the Undead box and the group.
-  const { data, level, cap, query } = useSpellSetSuggestInputs(classes, isBuffKind(picked), moteDown)
+  const { data, level, cap, query, exported } = useSpellSetSuggestInputs(classes, isBuffKind(picked), moteDown)
   const { kind, hasPet, hasPermanent } = useKindNow(picked, { spells: data.spells, classes, level, views: query.views })
   const set = useMemo(
     () => (kind === null ? null : suggestSpellSet(data, classes, level, { ...query, kind, simulate: tier, moteDown })),
@@ -286,6 +288,7 @@ export default function SuggestedSpellSet({ classes }: { classes: readonly Class
           </Typography>
           <SetControls kind={set.kind} tier={tier} onTier={setTier} group={group} />
           {set.gems.length > 0 && <SuggestedSave set={set} data={data} classes={classes} level={level} cap={cap} />}
+          {set.gems.length > 0 && <SuggestedAdvice set={set} data={data} classes={classes} level={level} ranks={query.ranks ?? null} exported={exported} />}
           <IgnoredPicks kind={set.kind} ignored={set.ignored ?? []} />
           <WithTotals set={set} tier={tier} grouped={(set.buffs?.group.length ?? 0) > 0}>
             <SuggestedList set={set} swap={swap} paint={paint} />

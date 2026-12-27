@@ -84,6 +84,7 @@ test('each table keeps its sort under its own fixed key (a rename forgets every 
     skills: 'eq.skills.sort',
     spellTiers: 'eq.spells.tiers.sort',
     spellUpgrades: 'eq.spells.upgrades.sort',
+    spellSetAdvice: 'eq.spells.setAdvice.sort',
     tradeskillHistory: 'eq.tradeskills.history.sort',
     tradeskillRecipes: 'eq.tradeskills.recipes.sort',
     tradeskillGather: 'eq.tradeskills.gather.sort',

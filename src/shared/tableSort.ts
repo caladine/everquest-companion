@@ -55,6 +55,8 @@ export const TABLE_SORT_KEYS = {
   skills: 'eq.skills.sort',
   spellTiers: 'eq.spells.tiers.sort',
   spellUpgrades: 'eq.spells.upgrades.sort',
+  // the Suggested set's mote advice (fork #57, 2026-12-27)
+  spellSetAdvice: 'eq.spells.setAdvice.sort',
   tradeskillHistory: 'eq.tradeskills.history.sort',
   tradeskillRecipes: 'eq.tradeskills.recipes.sort',
   tradeskillGather: 'eq.tradeskills.gather.sort',

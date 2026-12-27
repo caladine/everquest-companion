@@ -6,7 +6,7 @@
 // cannot keep). So the picks live here, one value for the window, read from localStorage on first
 // use and written on every change, the way the group is (spellSetParty.ts): which pane is open, the
 // suggested kind, Simulate upgrade, the "Mote up higher spells" box (owner, 2026-12-08), the saved set being compared, whether "Left out, and why" is
-// open, whether the diff's "spells already match" line is open, the reference list's "Only spells
+// open, whether "To do" is open (fork #57), whether the diff's "spells already match" line is open, the reference list's "Only spells
 // in a line" chip, the character file the Saved Set Workbench shows (and the Suggested pane saves
 // into), and the workbench palette's source chip. The staged edits themselves are in memory (spellSetStageStore.ts). The typed level and the Undead box stay where they were (spellLinesPicks.ts, in
 // memory, shared with the overlay).
@@ -43,6 +43,8 @@ export interface SpellSetsViewPicks {
   compare: string
   /** "Left out, and why" open */
   leftOut: boolean
+  /** "To do" (what to scribe, upgrade and spend motes on) open (fork #57) */
+  advice: boolean
   /** the Suggested diff's "K spells already match" line open */
   sameOpen: boolean
   /** the Saved Set Workbench's character file; null = the player's own */
@@ -60,6 +62,7 @@ export const DEFAULT_SPELL_SETS_VIEW: SpellSetsViewPicks = {
   moteDown: false,
   compare: '',
   leftOut: false,
+  advice: false,
   sameOpen: false,
   file: null,
   linesOnly: false,
@@ -100,6 +103,7 @@ export function parseSpellSetsView(raw: string | null): SpellSetsViewPicks {
     moteDown: typeof r.moteDown === 'boolean' ? r.moteDown : d.moteDown,
     compare: typeof r.compare === 'string' ? r.compare : d.compare,
     leftOut: typeof r.leftOut === 'boolean' ? r.leftOut : d.leftOut,
+    advice: typeof r.advice === 'boolean' ? r.advice : d.advice,
     sameOpen: typeof r.sameOpen === 'boolean' ? r.sameOpen : d.sameOpen,
     file: isFile(r.file) ? r.file : d.file,
     linesOnly: typeof r.linesOnly === 'boolean' ? r.linesOnly : d.linesOnly,
