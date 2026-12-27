@@ -159,7 +159,7 @@ function EraRoster({
 function EraFlow({ layout, density, listWidth, children }: { layout: BossLayout; density: BossDensity; listWidth: number; children: ReactNode }): JSX.Element {
   const roomy = density === 'comfortable' || density === 'large'
   if (layout === 'list') {
-    // LIST_COLUMN (raidBoard.ts; BRANCH_NOTES has the column counts these widths give), widened to the longest
+    // LIST_COLUMN (raidBoard.ts; areas/raids-and-factions.md has the column counts these widths give), widened to the longest
     // name (`useListWidth`); a roster narrower than one column scrolls sideways (BossBoard), never cuts a name.
     return <Box sx={{ columnWidth: listWidth, columnGap: roomy ? '22px' : '18px', minWidth: listWidth }}>{children}</Box>
   }
