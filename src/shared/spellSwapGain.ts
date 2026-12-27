@@ -4,12 +4,16 @@
 // with malo) which has no benefit that i can see really". Whether a newer spell replaces an older one at all is
 // `spellWholeWorth.ts`. This says what the change is for on its row, in place of "newer spell": the stats that differ
 // ("STA 40 to 50", "adds AC 22", "no ATK"), then a shorter cast and a longer run. What it compares is what the pages
-// state for both spells, read at the level asked: the amounts, the cast time and how long it lasts.
+// state for both spells, read at the level asked: the amounts, the cast time and how long it lasts. Buffs and debuffs
+// only: a heal or a nuke is ranked by the tables, and its row keeps "newer spell".
 //
 // Pure. Tests: tests/spellSwapGain.test.mts.
 
 import type { UnlockSpell } from './levelUnlocks'
 import { rampAt, spellStatLabel, type SpellStatGrant } from './spellStats'
+
+/** A buff or a debuff: what it states stays on its target, so two of them compare stat for stat. A heal's "HP 20" is a cast's size, and a nuke's is its damage: the tables rank those, not this. */
+const kept = (s: UnlockSpell): boolean => s.upgradeCategory === 'buff' || s.upgradeCategory === 'debuff'
 
 /** The words when nothing the pages state differs: the app cannot name the gain. */
 export const NEWER_SPELL = 'newer spell'
@@ -72,7 +76,7 @@ function timeWords(older: UnlockSpell, newer: UnlockSpell): string[] {
 
 /** What changing `older` for `newer` does, cast at `level`: "STR 67 to 76; casts in 3 s, not 5"; "newer spell" when nothing stated differs. */
 export function swapGainWords(older: UnlockSpell | undefined, newer: UnlockSpell | undefined, level: number): string {
-  if (older === undefined || newer === undefined) return NEWER_SPELL
+  if (older === undefined || newer === undefined || !kept(older) || !kept(newer)) return NEWER_SPELL
   const stats = statWords(older, newer, level)
   const said = stats.length > STATS_SAID ? [...stats.slice(0, STATS_SAID), `${String(stats.length - STATS_SAID)} more`] : stats
   const words = [...said, ...timeWords(older, newer)]

@@ -26,6 +26,11 @@ test('a stat the newer spell adds is named', () => {
   assert.match(swapGainWords(spell('Spirit of Wolf'), spell('Spirit of Bih`Li'), 50), /adds ATK 15/)
 })
 
+test('a heal or a nuke keeps "newer spell": its amount is a cast\'s size, which the tables rank', () => {
+  assert.equal(swapGainWords(spell('Minor Healing'), spell('Healing Light'), 50), NEWER_SPELL)
+  assert.equal(swapGainWords(spell('Frost Strike'), spell('Ice Strike'), 60), NEWER_SPELL)
+})
+
 test('nothing stated differs, or a spell is not in the data: "newer spell"', () => {
   assert.equal(swapGainWords(spell('Malosi'), spell('Malosi'), 60), NEWER_SPELL)
   assert.equal(swapGainWords(undefined, spell('Malosi'), 60), NEWER_SPELL)

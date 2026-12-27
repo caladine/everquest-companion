@@ -136,7 +136,7 @@ const TIER_FIT: readonly FitColumn<SpellTierReading>[] = [
   { id: 'reuse', label: 'Reuse', kind: 'number', sortable: true, weight: 700, cell: (r) => seconds(r.reuseSeconds) },
   { id: 'duration', label: 'Duration', kind: 'number', sortable: true, weight: 700, cell: (r) => ticksText(r.durationTicks) },
   { id: 'payoff', label: 'Dmg / heal', kind: 'number', sortable: true, weight: 700, cell: (r) => whole(r.damage ?? r.heal) },
-  { id: 'motes', label: 'Mote points', kind: 'text', sortable: true, weight: 700, max: 280, cell: motesCell }
+  { id: 'motes', label: 'Mote points', kind: 'text', sortable: true, weight: 700, max: 200, cell: motesCell }
 ]
 
 /** One rung. The row you are observed to hold is marked, the way the line ladder marks yours. */

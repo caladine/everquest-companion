@@ -135,6 +135,10 @@ async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
   }
   const after = await settle(width, (w) => Math.abs(w - (before + 60)) <= 2, { timeoutMs: 5_000 })
   check('2. …a drag on a column edge resizes it', before > 0 && Math.abs(after - (before + 60)) <= 2, `${String(before)} to ${String(after)}`)
+  // A double-click on the edge puts the column back to its fit, so the pictures below show the table as it opens.
+  await page.dblclick(grip)
+  const back = await settle(width, (w) => Math.abs(w - before) <= 2, { timeoutMs: 5_000 })
+  check('2. …and a double-click on it puts the column back', Math.abs(back - before) <= 2, `${String(after)} to ${String(back)}`)
   await page.locator('[data-testid="spell-advice-ranks"]').first().click()
   const rungs = await settle(() => countOf(page, '[data-testid="spell-advice-rung"]'), (n) => n > 0, { timeoutMs: 5_000 })
   check("2. …and a spell's every rank left, with its cost", rungs > 0, `${String(rungs)} ranks`)

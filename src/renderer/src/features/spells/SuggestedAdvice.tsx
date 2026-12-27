@@ -182,14 +182,18 @@ const figureText = (g: AdviceGain): string => `${whole(g.from)} to ${whole(g.nex
 /** The next rank's cost in motes: the player's own that go in, then what to get. */
 const nextMotes = (g: AdviceGain, motes: SpellMoteInputs | null): string => spellMotesWords(motes, g.rank, g.next.rank, g.next.motes)
 
-/** A long spell name takes two lines, and the motes wrap, so the cost still shows at a 900 px window. */
+/**
+ * A long spell name takes two lines, so the cost still shows at a 900 px window. The motes are the column that takes
+ * the room the others leave: one line in a wide window, and in a narrow one they wrap at their words in the little
+ * width the column is sure of (its `max`), never off the panel's edge.
+ */
 function fitColumns(motes: SpellMoteInputs | null): readonly FitColumn<AdviceGain>[] {
   return [
     { id: 'spell', label: 'Spell', kind: 'name', sortable: true, weight: 500, max: 168, cell: (g) => g.name },
     { id: 'rank', label: 'Next rank', kind: 'text', sortable: true, extra: 20, cell: rankText },
     { id: 'figure', label: 'Figure', kind: 'text', sortable: true, cell: figureText },
     { id: 'gain', label: 'Gain', kind: 'number', sortable: true, cell: (g) => gainText(g.next.gain) },
-    { id: 'motes', label: 'Motes', kind: 'text', sortable: true, max: 260, cell: (g) => nextMotes(g, motes) }
+    { id: 'motes', label: 'Motes', kind: 'text', sortable: true, max: 104, cell: (g) => nextMotes(g, motes) }
   ]
 }
 
@@ -264,9 +268,9 @@ function NextMotes({ next, motes }: { next: readonly AdviceGain[]; motes: SpellM
   return (
     <Stack>
       <Box sx={{ overflowX: 'auto' }}>
-        <ColumnResizeScope widths={widths} cols={cols} ids={COLS} flex="spell" fit={fit} metrics={SPELL_FIT_METRICS} testId="spell-advice">
+        <ColumnResizeScope widths={widths} cols={cols} ids={COLS} flex="motes" fit={fit} metrics={SPELL_FIT_METRICS} testId="spell-advice">
           <Table ref={widths.tableRef} size="small" data-testid="spell-advice-table" sx={fitTableSx(fit)}>
-            <FitColGroup ids={COLS} fit={fit} flex="spell" />
+            <FitColGroup ids={COLS} fit={fit} flex="motes" />
             <TableHead>
               <TableRow>
                 {head('spell', 'Spell')}
