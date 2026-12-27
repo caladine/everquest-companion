@@ -39,6 +39,8 @@ import { MapTrackedLayer } from './MapTrackedLayer'
 import { WaypointNotice, useWaypointCopy, type WaypointCopy } from './MapWaypointCopy'
 import type { TrackedPoint } from './mapTrack'
 import MapMobPane from './MapMobPane'
+import { PinnedMobCard } from './MapMobCard'
+import { useServicePins } from './mapServices'
 import type { MobTarget } from '../mobs/mobTarget'
 import { paneOverlay, type PaneOverlay, type ZonePaneState } from './useMapPane'
 import { connectionTarget } from './zoneLinks'
@@ -49,7 +51,7 @@ import { Tooltip } from '../../lib/Tooltip'
 import UnreleasedSlayerMap from '../../unreleasedSlayerMap'
 import MapZoneSize from './MapZoneSize'
 import { MapVoidlingMark } from './MapVoidlingMark'
-import { MapSuccorMark } from './MapSuccorMark'
+import { MapArrivalMarks } from './MapPortMarks'
 import { ZoneMapLegend, useZoneMarks } from './ZoneMapLegend'
 import { EMPTY_ZONE_LOOT_HERE, ZoneLootHereContext, ZoneLootHereSource } from './useZoneLootHere'
 import { ZonePlaceContext } from './zonePlace'
@@ -172,6 +174,28 @@ function MarkerRing({
   )
 }
 
+/** The mobs' pins, and the bankers and parcel vendors switched on. */
+function PanePins({ pane, vp, copy }: { pane: PaneOverlay; vp: MapViewport; copy: WaypointCopy['copy'] }): JSX.Element {
+  return (
+    <MapMobPins
+      pins={pane.pins}
+      vp={vp}
+      selectedId={pane.selectedId}
+      wishes={pane.wishes}
+      onMark={pane.mark}
+      onCopy={(pin, name) => {
+        copy({ x: pin.x, y: pin.y, ...(pin.z === undefined ? {} : { z: pin.z }), mob: name }, name)
+      }}
+      tracked={pane.tracked}
+      onToggleTrack={pane.toggleTrack}
+      crawled={pane.crawled}
+      onCard={pane.openCard}
+      cardOpen={pane.cardOpen}
+      services={pane.services}
+    />
+  )
+}
+
 /**
  * The drawn map: the positioned host the viewport measures, the canvas, the label layer, and the
  * markers — positioned through `labelPosition`, the SAME arithmetic the labels use.
@@ -268,23 +292,7 @@ function MapSurface({
           onJump({ zone, at: null })
         }}
       />
-      {pane != null && (
-        <MapMobPins
-          pins={pane.pins}
-          vp={vp}
-          selectedId={pane.selectedId}
-          wishes={pane.wishes}
-          onMark={pane.mark}
-          onCopy={(pin, name) => {
-            copy({ x: pin.x, y: pin.y, ...(pin.z === undefined ? {} : { z: pin.z }), mob: name }, name)
-          }}
-          tracked={pane.tracked}
-          onToggleTrack={pane.toggleTrack}
-          crawled={pane.crawled}
-          onCard={pane.openCard}
-          cardOpen={pane.cardOpen}
-        />
-      )}
+      {pane != null && <PanePins pane={pane} vp={vp} copy={copy} />}
       {tracked.length > 0 && <MapTrackedLayer points={tracked} vp={vp} />}
       {timers.length > 0 && <MapTimerPins timers={timers} vp={vp} />}
       {ringAt != null && <MarkerRing at={ringAt} size={26} testId="maps-pane-marker" />}
@@ -294,7 +302,7 @@ function MapSurface({
       {locMarker != null && <MapLocMarker at={mapFromLoc(locMarker)} loc={locMarker} vp={vp} heading={locHeading} />}
       {/* A raid voidling in this zone: a pin at its /loc, else a badge (shared/voidlings.ts). */}
       <MapVoidlingMark zone={data.zone} vp={vp} onJump={onJump} />
-      <MapSuccorMark zone={data.zone} bounds={data.bounds} vp={vp} />
+      <MapArrivalMarks zone={data.zone} bounds={data.bounds} vp={vp} />
       <ZoneMapLegend zone={data.zone} bounds={data.bounds} marks={marks} />
       {/* The picked Slayer counters, shaded where their mobs spawn. */}
       <UnreleasedSlayerMap zone={data.zone} vp={vp} />
@@ -366,6 +374,7 @@ export default function MapBody(props: MapBodyProps): JSX.Element {
   const timers = useTimerPins(data?.zone ?? null)
   // The zone on screen: a mob's height can come from the player's /loc beside it there (waypoint.ts).
   const waypoint = useWaypointCopy(data?.zone ?? null)
+  const services = useServicePins(zoneName)
   const { setOpen } = pane
   const closePane = useCallback(() => {
     setOpen(false)
@@ -392,7 +401,7 @@ export default function MapBody(props: MapBodyProps): JSX.Element {
           marker={marker}
           locMarker={locMarker}
           locHeading={locHeading}
-          pane={paneOverlay(pane)}
+          pane={paneOverlay(pane, services)}
           timers={timers}
           zones={zones}
           onJump={onJump}
@@ -433,11 +442,15 @@ export default function MapBody(props: MapBodyProps): JSX.Element {
           onView={pane.setView}
         />
       ) : (
-        <PaneReopen
-          onOpen={() => {
-            pane.setOpen(true)
-          }}
-        />
+        <>
+          <PaneReopen
+            onOpen={() => {
+              pane.setOpen(true)
+            }}
+          />
+          {/* The sidebar holds the card while it is open; a banker's mark opens one without it. */}
+          {pane.card !== null && <PinnedMobCard card={pane.card} onClose={pane.closeCard} onOpenLoot={onOpenLoot} />}
+        </>
       )}
       {data != null && <MapZoneSize bounds={data.bounds} />}
       <WaypointNotice notice={waypoint.notice} onClose={waypoint.dismiss} />

@@ -26,13 +26,17 @@
 // VOIDLINGS (owner, 2026-12-08): where the raid voidlings stand, from the log and the wiki, and the wiki export
 // (MapVoidlings.tsx). A zone picked there opens its map, as the advice list does.
 //
-// The fifth tab, a pointer to the leveling guide, is gone (2026-12-11 UI review); a saved view that names it
+// CARTOGRAPHER (owner, 2026-12-27: "make this map feature a tab under maps called cartographer"): the app's marks written
+// as a map set for the game's own map window (Cartographer.tsx).
+//
+// An older fifth tab, a pointer to the leveling guide, is gone (2026-12-11 UI review); a saved view that names it
 // falls back to the arrival's view (`firstView`). MapZoneHistory.tsx is kept, unmounted; shared/zoneHistory.ts
 // still feeds the Leveling Stats range table (zoneExtras).
 
 import { Suspense, useState, type JSX, type ReactNode } from 'react'
 import { lazyView } from '../../lazyTab'
 import { Box, Button, CircularProgress, Stack, Tab } from '@mui/material'
+import { BETA_MARK_SX } from '../../components/navSx'
 import { SECTION_ROW_SX, SectionTabs } from '../../components/SectionTabs'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { useBackTarget } from '../../appBack'
@@ -44,7 +48,18 @@ import { setLevelingSection } from '../leveling/levelingSection'
 import MapVoidlings from './MapVoidlings'
 import { takeMapsView, type MapsTab } from './mapsSubView'
 
+/** Beta (owner, 2026-12-27): the menu's quiet "(beta)" after the tab's name. */
+const CARTOGRAPHER_LABEL = (
+  <span>
+    Cartographer{' '}
+    <Box component="span" data-testid="maps-tab-cartographer-beta" sx={BETA_MARK_SX}>
+      (beta)
+    </Box>
+  </span>
+)
+
 const WorldMapView = lazyView(() => import('./world/WorldMapView'))
+const Cartographer = lazyView(() => import('./Cartographer'))
 
 export interface MapsTabsProps {
   /** open a zone's map by stem — the view's own `pick` */
@@ -64,7 +79,7 @@ interface Parked {
   fromWorld: boolean
 }
 
-const TABS: readonly MapsTab[] = ['world', 'map', 'advice', 'voidlings']
+const TABS: readonly MapsTab[] = ['world', 'map', 'advice', 'voidlings', 'cartographer']
 
 /** The view a Back (or Forward) brought this tab back to (lib/viewHistory.ts), else the arrival's (mapsSubView.ts). */
 function firstView(back: Partial<Parked> | undefined): Parked {
@@ -115,6 +130,7 @@ export default function MapsTabs({ onPick, onOpenLeveling, onOpenStep, onOpenLoo
         <Tab value="map" label="Zone" data-testid="maps-tab-map" />
         <Tab value="advice" label="Where to level" data-testid="maps-tab-advice" />
         <Tab value="voidlings" label="Voidlings" data-testid="maps-tab-voidlings" />
+        <Tab value="cartographer" label={CARTOGRAPHER_LABEL} data-testid="maps-tab-cartographer" />
       </SectionTabs>
       <MapsEraChip tab={tab} />
       </Stack>
@@ -137,6 +153,15 @@ export default function MapsTabs({ onPick, onOpenLeveling, onOpenStep, onOpenLoo
             setTab('map')
           }}
         />
+      )}
+      {tab === 'cartographer' && (
+        <Suspense fallback={<CircularProgress size={20} />}>
+          <Cartographer
+            onOpenZoneMap={() => {
+              setTab('map')
+            }}
+          />
+        </Suspense>
       )}
       {tab === 'world' && (
         <Suspense fallback={<CircularProgress size={20} />}>

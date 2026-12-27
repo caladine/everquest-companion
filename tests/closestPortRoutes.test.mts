@@ -64,11 +64,11 @@ const routesInto = (graph: ZoneGraph, ports: readonly ZonePort[], zone: string):
   landings(nearestPorts(graph, ports, zone, { eraOnly: false })).map((l) => ({ ...l, estimate: landingEstimate(l, graph) }))
 
 test("a port's coordinates are a /loc: the map spot is (-second, -first)", () => {
-  assert.deepEqual(landingSpot('3047,9658,1052'), { x: -9658, y: -3047 })
-  assert.deepEqual(landingSpot('-3186, 2732, -161'), { x: -2732, y: 3186 })
+  assert.deepEqual(landingSpot('3047,9658,1052'), { x: -9658, y: -3047, z: 1052 })
+  assert.deepEqual(landingSpot('-3186, 2732, -161'), { x: -2732, y: 3186, z: -161 })
   assert.equal(landingSpot(undefined), undefined)
   const wind = zonePorts().find(byAnyName('Wind of the North'))
-  assert.deepEqual(wind?.at, { x: -2732, y: 3186 }, 'the corpus row carries its landing spot')
+  assert.deepEqual(wind?.at, { x: -2732, y: 3186, z: -161 }, 'the corpus row carries its landing spot')
 })
 
 test('a renamed port survives a client that only knows the new name, under its game name', () => {

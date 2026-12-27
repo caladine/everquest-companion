@@ -123,6 +123,43 @@ raid-targets in [requirements](../../requirements/). Measured facts: [MEASURED.m
 - To compare bundle sizes, build the branch's merge-base, not the moving trunk.
 - Not built: a port seen cast in the log as evidence. Moving the two font licences into `licenses/` needs a real `npm run dist`.
 
+## Cartographer: our map set for the game's own map window
+
+The file format, what the game's map window does, how to add a kind of mark and the file safety rules are in
+[MAP_FILES.md](../MAP_FILES.md).
+
+- One source of marks for the Zone map and the pack: `shared/mapMarkers.ts`; its `PACK_STYLES` is the one list of kinds. The preview and
+  the writer draw through the same `packDrawing`: never give one a rule the other lacks.
+- When marks are drawn differently, count up `DRAWING` in `packMarkers.ts`, or sets made before do not show as out of date.
+- The app never reads its own map set back. `isOwnPack` in `main/maps/packFolder.ts` is the one check. Not caught: a copy under
+  another name with the mark file removed.
+- Map lines come from the player's own default maps at run time. No map content is committed or shipped, pictures included.
+- A mark with no position, or off the map, is dropped and counted, never guessed.
+- A choice for a zone comes from the zone, else Towns, else All zones. Only differences are stored, so a change above still
+  reaches everything below: never copy a whole set down. A press on All zones never changes Towns or a zone. Undo puts back only what
+  its press changed. Class limits, picks and symbols are for all zones.
+- The defaults are the same everywhere until the owner says otherwise. Merchants off in Towns would clear the four crowded zones.
+- All choices are per install, because every character reads the same maps folder. The two quest lists are the current character's, so a
+  switch of character asks for a new run.
+- A pick is a wiki page, never a position. Tracked mobs, favorite quests and the quest plan are read live, never copied into the picks.
+- A class's quest means every class the page names is among those picked. For Monk that gives 46 places; counting quests that state no
+  class gives 788, nearly all of them, so it cannot be the default.
+- Kinds are only what the data can tell apart. "Townsfolk and others" stays one kind, because some of them are mobs.
+- A banker or parcel vendor is a mob row: change its mark, never add a second. It stays while the list is filtered.
+- `shared/parcelVendors.ts` holds names and zones only, never positions from another author's map. The wiki class "Parcels Merchant"
+  joins by itself.
+- Generate maps is on the Cartographer tab only, and no quest page or mob card gets an "add to maps" button: the star, the plan and
+  Track already reach the maps. The tab is marked beta (owner).
+- Never name another map maker or map set in text a player reads; say "your other map sets" (owner: "Not eveyone knows what brells
+  maps is").
+- A label on the game's map does nothing when clicked (owner). `/waypoint` is the only route.
+- Inner lines of a symbol closer than about 3 px run together with a whole town in view.
+- Test trap: pointing at a switch shows its kind on the preview even when it is off. Move the mouse away before counting labels.
+- Open: parcel vendors could be learned from the log's "<name> hands you the ... that was sent from ..." line (name and zone, no
+  position). Camp and fort names: about 47 lines on 26 wiki zone pages state a position and would need a reader in the wiki delta.
+- Towns with no banker in the wiki data: both Freeports, Erudin, North Qeynos, Neriak Foreign Quarter, Third Gate and Palace, South
+  Kaladim, South Felwithe, Surefall Glade, Cabilis West, Thurgadin.
+
 ## Map pins overlay and waypoints
 
 - `/waypoint` takes numbers in `/loc` order as we write it. The client's text says "x, y, z", and nobody has tried it in game: `NS_FIRST`
