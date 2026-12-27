@@ -1,6 +1,6 @@
 # Succor points: the /loc list and the wiki edits (2026-12-18, fork #42)
 
-Status: waiting on the owner (his trip). Nothing in the app changes by hand: the owner takes the /locs below in
+Status: waiting on the owner. None of these had moved in the app's data on 2026-12-27. Nothing in the app changes by hand: the owner takes the /locs below in
 game, edits the wiki, and the next wiki delta brings the points in. Values below are the caches of 2026-12-18
 (`scripts/sources/cache/pages`, the item cache); none is guessed.
 
