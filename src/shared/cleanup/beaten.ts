@@ -6,10 +6,10 @@
 import type { ClassAbbr } from '../classCombo'
 import { usableBy } from '../planner/bisSheet'
 import { GEAR_STAT_KEYS, type GearRow, type GearStatKey } from '../planner/gear'
-import { gearHandedness, isRangedWeapon } from '../planner/roleWeights'
 import { activeChips, laneOf, type TierSetup } from '../planner/tierChips'
 import { CLASS_TIERS } from '../planner/tierDefaults'
 import { MANA_STAT } from '../planner/tierWeights'
+import { weaponTypeOf } from '../planner/weaponType'
 import type { Copy } from './copies'
 
 /** The only numbers that may be ignored, when nothing ranks them. */
@@ -52,12 +52,13 @@ function numbersOf(r: GearRow): Float64Array {
   return out
 }
 
-const pierces = (r: GearRow): boolean => /pierc/i.test(r.skill ?? '')
+/** A weapon is only beaten by one of its own skill: the player may be raising that skill. */
+const sameSkill = (a: string | undefined, b: string | undefined): boolean => weaponTypeOf(a) === weaponTypeOf(b) && (weaponTypeOf(a) !== null || a === b)
 
 function weaponHolds(y: GearRow, x: GearRow): boolean {
   if (x.stats.DMG === undefined || x.stats.DELAY === undefined) return true
   if (y.stats.DMG === undefined || y.stats.DELAY === undefined) return false
-  if (gearHandedness(x.skill) !== gearHandedness(y.skill) || pierces(x) !== pierces(y) || isRangedWeapon(x.skill) !== isRangedWeapon(y.skill)) return false
+  if (!sameSkill(y.skill, x.skill)) return false
   return y.stats.DMG >= x.stats.DMG && y.stats.DMG / y.stats.DELAY >= x.stats.DMG / x.stats.DELAY
 }
 

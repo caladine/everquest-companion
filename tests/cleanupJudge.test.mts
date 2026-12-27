@@ -92,6 +92,13 @@ test('gear is safe only when what stays beats it in every number, both as levell
   assert.equal(one([ring, better, { name: "Dragon's Eye Sage Ring", lane: 'worn' }], 'Ring of Slime', p).group, 'safe')
 })
 
+test('a weapon is beaten only by one of its own skill: the player may be raising that skill', () => {
+  const p: Player = { ...NO_SHEETS, classes: ['WAR'] }
+  const sword = { name: 'Blackened Iron Bastard Sword' }
+  assert.equal(one([sword, { name: "Palladius' Axe of Slaughter", lane: 'worn' }], sword.name, p).group, 'safe', 'both 2H Slashing')
+  assert.equal(one([sword, { name: 'Shovel of the Harvest', lane: 'worn' }], sword.name, p).group, 'check', '2H Blunt, better in every number')
+})
+
 test('two items that beat each other never both go, and nothing leans on an item that goes itself', () => {
   const c = rowsOf([{ name: 'Black Iron Medallion' }, { name: 'Electrum Star Amulet' }, { name: 'Laoch Meditation Beads' }, TALISMAN])
   assert.ok(c.every((r) => r.group !== 'safe' || r.why === "Beaten by Klandicar's Talisman" || r.why.startsWith('Beaten by Laoch')), c.map(said).join('\n'))
