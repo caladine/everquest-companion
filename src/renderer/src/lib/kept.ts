@@ -25,12 +25,12 @@ export interface Kept<T> {
   last: { key: readonly unknown[]; value: T } | null
 }
 
+/** Does the slot answer this key? */
+export const isKept = (slot: Kept<unknown>, key: readonly unknown[]): boolean => slot.last !== null && slot.last.key.length === key.length && slot.last.key.every((k, i) => Object.is(k, key[i]))
+
 /** The slot's answer for `key`, computing and recording it when the key moved. */
 export function kept<T>(slot: Kept<T>, key: readonly unknown[], compute: () => T): T {
-  const last = slot.last
-  if (last !== null && last.key.length === key.length && last.key.every((k, i) => Object.is(k, key[i]))) {
-    return last.value
-  }
+  if (slot.last !== null && isKept(slot, key)) return slot.last.value
   const value = compute()
   slot.last = { key, value }
   return value

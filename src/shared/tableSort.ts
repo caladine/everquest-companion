@@ -83,7 +83,8 @@ export const TABLE_SORT_KEYS = {
   // the Maps tab's Voidlings list (2026-12-08)
   mapsVoidlings: 'eq.maps.voidlings.sort',
   // the Inventory tab (2026-12-16)
-  inventory: 'eq.inventory.sort'
+  inventory: 'eq.inventory.sort',
+  inventoryCleanup: 'eq.inventory.cleanup.sort'
 } as const
 
 /** The natural first direction: the named (text) columns ascending, everything else descending. */

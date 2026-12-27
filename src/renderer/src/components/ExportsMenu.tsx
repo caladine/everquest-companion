@@ -24,18 +24,16 @@ import { Badge, Box, Button, FormControlLabel, Menu, Switch, Typography } from '
 import { Tooltip } from '../lib/Tooltip'
 import TerminalIcon from '@mui/icons-material/Terminal'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
-import type { LevelingSnap, LootSnap, ProgressionSnap } from '@shared/types'
+import type { LevelingSnap } from '@shared/types'
 import type { OutputFileStatus } from '@shared/outputs/kinds'
 import type { CharacterSnap } from '@shared/characterTypes'
-import { acquiredFromCrafting, INVENTORY_EXPORT_WINDOWS, lootedSinceExport } from '@shared/outputs/heldExport'
+import { INVENTORY_EXPORT_WINDOWS } from '@shared/outputs/heldExport'
 import { exportsDotKey, exportsDotShown, exportsSummary, readExportKinds } from '@shared/outputs/exportsSummary'
 import { friendsListingAt, LOG_COMMANDS, logCommandAge, newestSelfWhoAt, type LogCommandId, type LogSeen } from '@shared/outputs/logCommands'
-import { CRAFTING_MODULE, type CraftingSnap } from '@shared/crafting'
 import { useModule } from '../lib/useModule'
 import { formatAge } from '../lib/formatDate'
 import { CopyButton } from '../features/combat/CopyButton'
-import { useHeldProgress } from '../features/posky/progressStore'
-import { rebaselineInstant } from '../features/inventory/countSource'
+import { useExportSince } from '../features/inventory/useExportSince'
 import { isQuestItem } from '../features/loot/lootItemData'
 import { useBoolPref } from '../features/combat/useCombatPrefs'
 import { useKeptPetGear } from '../features/pets/keptPetGear'
@@ -45,7 +43,6 @@ import { parkBuiltInsAsk } from '../features/macros/builtInsAsk'
 import { primaryName } from '@shared/characterAliases'
 import { useAliasAware } from '../lib/activeAliases'
 
-const NO_LOOT: LootSnap = []
 
 /** Every kind's registry status, re-read whenever a dump is picked up live or the character changes (OutputKindLine's `useOutputStatus`, all kinds). */
 function useOutputStatuses(): readonly OutputFileStatus[] {
@@ -77,15 +74,8 @@ function useOutputStatuses(): readonly OutputFileStatus[] {
 
 /** What the inventory row and the button's dot say: arrivals since the export, old age, storages a field export left out. */
 function useInventorySummary(): ReturnType<typeof exportsSummary> {
-  const [progress] = useHeldProgress()
-  const loot = useModule<LootSnap>('loot') ?? NO_LOOT
-  const crafting = useModule<CraftingSnap>(CRAFTING_MODULE)
-  const progression = useModule<ProgressionSnap>('progression')
-  const at = rebaselineInstant(progress?.inventorySource) ?? undefined
-  const acquired = useMemo(() => acquiredFromCrafting(crafting, progression), [crafting, progression])
   // the items quests use, as the Plane of Sky notice names them: every loot would make the dot always on
-  const since = useMemo(() => lootedSinceExport(loot, at, isQuestItem, acquired), [loot, at, acquired])
-  const storages = progress?.inventoryStorages
+  const { at, since, storages } = useExportSince(isQuestItem)
   return useMemo(() => exportsSummary({ at, since, storages, now: Date.now(), age: (ms) => formatAge(ms) }), [at, since, storages])
 }
 

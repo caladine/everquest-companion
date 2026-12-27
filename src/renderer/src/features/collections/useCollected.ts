@@ -5,7 +5,8 @@
 //     window and kept (main re-reads the files only when one moved, so a remount repaints at once);
 //   - which pages are done, from the achievements export OR the log (`pageDoneOf`);
 //   - which pieces the log says Auto-collect stored in the book (the `collectionLog` module), in at once;
-//   - the export's own rows, so a piece taken back out (it shows in the export again) is not in the book.
+//   - the export's own rows and its time, so a piece taken back out (it shows in the export again) is not in the
+//     book, unless the log filed one after that export.
 // Each join is kept for the window (lib/kept.ts), so the many readers of what is owned (and every revisit of
 // a tab) share one answer instead of walking the book again each.
 // `useGearOwnership` reads it and adds the pieces as `collection` rows (`withCollection`), so Gear, BiS, Plan,
@@ -66,21 +67,35 @@ const JOINS = {
   collected: { last: null } as Kept<CollectedItem[]>
 }
 
+/** When the payload's export was written (epoch ms), or undefined when there is none. */
+function exportTime(own: OwnershipPayload): number | undefined {
+  const at = own.loadedAt === null ? Number.NaN : Date.parse(own.loadedAt)
+  return Number.isFinite(at) ? at : undefined
+}
+
+/** Which pages are done and what the log ever filed: what says a piece may be in the book though the export names it. */
+export function useBookSigns(): { catalogue: CollectionsPayload['catalogue']; ready: boolean; pageDone: ReturnType<typeof pageDoneOf>; filed: ReturnType<typeof loggedCollected> } {
+  const { payload, ready } = useCollectionsCatalogue()
+  const { book } = useAchievementBook()
+  const logged = useModule<AchievementLogSnap>(ACHIEVEMENT_LOG_MODULE)
+  const stored = useModule<CollectionLogSnap>(COLLECTION_LOG_MODULE)
+  const filed = kept(JOINS.logged, [stored], () => loggedCollected(stored))
+  const pageDone = kept(JOINS.pageDone, [payload, book, logged], () => pageDoneOf(payload.catalogue.pages, book, logged))
+  return { catalogue: payload.catalogue, ready, pageDone, filed }
+}
+
 /** The pieces in the book, given the export's own payload (before any collection row), each with the +N the
  *  newest older export that named it stated (plan Q6), or none: unknown. */
 export function useCollectedItems(own: OwnershipPayload): CollectedItem[] {
   const { payload } = useCollectionsCatalogue()
-  const { book } = useAchievementBook()
-  const logged = useModule<AchievementLogSnap>(ACHIEVEMENT_LOG_MODULE)
+  const { pageDone, filed } = useBookSigns()
   // The +N history main keeps in userData (storageSnapshots.ts `tiersSeen`), one store per app profile.
   const [progress] = useHeldProgress()
   const storages = progress?.inventoryStorages
   const seen = kept(JOINS.seen, [storages], () => tiersFromStorages(storages))
   const stored = useModule<CollectionLogSnap>(COLLECTION_LOG_MODULE)
-  const autoCollected = kept(JOINS.logged, [stored], () => loggedCollected(stored))
   const autoTiers = kept(JOINS.loggedTiers, [stored], () => loggedTiers(stored))
-  const pageDone = kept(JOINS.pageDone, [payload, book, logged], () => pageDoneOf(payload.catalogue.pages, book, logged))
-  return kept(JOINS.collected, [payload, own, pageDone, seen, autoCollected, autoTiers], () =>
-    collectedItems(payload.catalogue, heldByItemFromEntries(payload.catalogue, own.entries), pageDone, { tiers: seen, logged: autoCollected, loggedTiers: autoTiers })
+  return kept(JOINS.collected, [payload, own, pageDone, seen, filed, autoTiers], () =>
+    collectedItems(payload.catalogue, heldByItemFromEntries(payload.catalogue, own.entries), pageDone, { tiers: seen, logged: filed, loggedTiers: autoTiers, exportAt: exportTime(own) })
   )
 }

@@ -27,7 +27,7 @@ import {
   type JudgedItem,
   type PlanReads
 } from '../src/renderer/src/features/inventory/heldItems'
-import { pressHeldMark, readHeldMarks, type HeldMark } from '../src/renderer/src/features/inventory/keepMarks'
+import { heldMarkOf, NO_MARKS, pressHeldMark, readHeldMarks, type HeldMarks } from '../src/renderer/src/features/inventory/keepMarks'
 
 const NO_EPIC: UseContext = { epic: false, isEpicQuest: () => false }
 const facts = (name: string): ItemRowFacts => itemRowFacts([name])[name]!
@@ -123,7 +123,7 @@ test('the real export: nothing lost, and no socket row among the loose items', (
 })
 
 const EPICS: EpicOwnersIndex = new Map([['bone chips', [{ page: 'Necromancer Epic Quest', short: 'Necromancer Epic', count: 1 }]]])
-const judged = (rows: readonly CarryRow[], marks: ReadonlyMap<string, HeldMark> = new Map()): JudgedItem[] => {
+const judged = (rows: readonly CarryRow[], marks: HeldMarks = NO_MARKS): JudgedItem[] => {
   const held = heldItems(rows)
   const all = itemRowFacts(namesToAsk(held))
   return held.map((h) => judge(h, all[h.item], EPICS, marks))
@@ -137,7 +137,7 @@ const LIST = [
 ]
 
 test('every button’s count is the rows it would list', () => {
-  const items = judged(LIST, new Map([['minotaur blood', 'junk']]))
+  const items = judged(LIST, readHeldMarks(['junk:minotaur blood']))
   const base = { query: '', place: null, use: null }
   const open = filterHeld(items, base)
   assert.equal(open.shown.length, 5)
@@ -164,8 +164,8 @@ test('the search reads the name, the quests and the mobs; an exaltation takes no
 
 test('nothing is judged before main and the epic list have answered', () => {
   const [it] = heldItems([row('Minotaur Blood', 'bags')])
-  assert.deepEqual(judge(it!, undefined, EPICS, new Map()).uses, [])
-  assert.deepEqual(judge(it!, facts('Minotaur Blood'), new Map(), new Map()).uses, [], 'it may be an epic piece')
+  assert.deepEqual(judge(it!, undefined, EPICS, NO_MARKS).uses, [])
+  assert.deepEqual(judge(it!, facts('Minotaur Blood'), new Map(), NO_MARKS).uses, [], 'it may be an epic piece')
 })
 
 test('the columns: the default, a stored choice in draw order, numbers sort as numbers', () => {
@@ -181,15 +181,24 @@ test('the columns: the default, a stored choice in draw order, numbers sort as n
 
 // ---- the marks ----------------------------------------------------------------------------
 
-test('keep and junk: pressed again a mark goes, one gives way to the other, a +N is its own item', () => {
-  let keys = pressHeldMark([], 'Cloak of Flames', 'junk')
-  assert.deepEqual([...readHeldMarks(keys)], [['cloak of flames', 'junk']])
-  keys = pressHeldMark(keys, 'Cloak of Flames', 'keep')
-  assert.deepEqual([...readHeldMarks(keys)], [['cloak of flames', 'keep']])
-  keys = pressHeldMark(keys, 'Cloak of Flames +7', 'junk')
-  assert.equal(readHeldMarks(keys).size, 2)
-  assert.deepEqual([...readHeldMarks(pressHeldMark(keys, 'Cloak of Flames', 'keep'))], [['cloak of flames +7', 'junk']])
-  assert.equal(readHeldMarks(['nonsense']).size, 0)
+test('Keep is on the item, every +N of it; Junk is on one +N; pressed again each goes', () => {
+  const press = (keys: readonly string[], item: string, mark: 'keep' | 'junk'): string[] => pressHeldMark(keys, item, mark)
+  const of = (keys: readonly string[], item: string): string | undefined => heldMarkOf(readHeldMarks(keys), item)
+  let keys = press([], 'Cloak of Flames +7', 'keep')
+  assert.deepEqual(['Cloak of Flames', 'Cloak of Flames +7', 'Cloak of Flames +11', 'Cloak of Frost'].map((n) => of(keys, n)), ['keep', 'keep', 'keep', undefined])
+  keys = press(keys, 'Cloak of Flames', 'junk')
+  assert.deepEqual([of(keys, 'Cloak of Flames'), of(keys, 'Cloak of Flames +7')], ['junk', 'keep'], 'a junk spare never takes the Keep off the item')
+  keys = press(keys, 'Cloak of Flames', 'keep')
+  assert.deepEqual([of(keys, 'Cloak of Flames'), of(keys, 'Cloak of Flames +7')], ['keep', 'keep'])
+  assert.deepEqual(press(keys, 'Cloak of Flames +3', 'keep'), [])
+  assert.deepEqual(readHeldMarks(['nonsense']), NO_MARKS)
+})
+
+test('a Keep stored on one +N before it was on the item still keeps it, and comes off with it', () => {
+  const old = ['keep:cloak of flames +7', 'keep:cloak of flames +2', 'junk:cloak of flames', 'keep:white wolf hide belt', 'keep:cloak of flames (exaltation)']
+  const m = readHeldMarks(old)
+  assert.deepEqual([heldMarkOf(m, 'Cloak of Flames +7'), heldMarkOf(m, 'Cloak of Flames +4'), heldMarkOf(m, 'Cloak of Flames'), heldMarkOf(m, 'White Wolf Hide Belt')], ['keep', 'keep', 'junk', 'keep'])
+  assert.deepEqual(pressHeldMark(old, 'Cloak of Flames +4', 'keep'), ['junk:cloak of flames', 'keep:white wolf hide belt', 'keep:cloak of flames (exaltation)'], 'the exaltation keeps its own')
 })
 
 // ---- "Could merge stacks" and "No plan needs it" (queue item 8, plan U8) ---------------------
