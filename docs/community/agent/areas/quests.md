@@ -81,7 +81,8 @@ keeping quest items.
 - Never compare a faction name by exact key or lower case: standings go through `standingFor`, two names through
   `factionSquash`. Pages run names together.
 - A standing already met is no mark and is not listed (owner: "don't show things we need that we already meet"); it is
-  counted in one "and N met" line. "Needs" never shares a line with the faction changes (owner, asked over and over).
+  counted in one "and N met" line. An unmet need is still drawn when the Factions panel is folded (owner: needs must be "VERY
+  obvious"). "Needs" never shares a line with the faction changes (owner, asked over and over).
 - Ignored factions are the Factions tab's list. An ignored loss keeps a dimmed mark and counts nowhere; a need is never
   ignored.
 
@@ -138,7 +139,6 @@ A player sells what the app does not ask for, so a count that is too low costs t
 - An item handed in, and then again by the talk that follows, counts once (`questAfterGivePlace.ts`).
 - A hand-in worded "Or ..." is an alternative. It hands nothing back, adds no second count and is not the next step. An override step
   worded "Or ..." keeps its words.
-- A spawn is an order between steps, not an item need, so it counts 0.
 - Set pieces stay in page order, with the page's own reward last. The overlay's numbering follows it.
 
 ### Other ways to an item, and optional steps

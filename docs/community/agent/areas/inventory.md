@@ -61,6 +61,7 @@ owned-items, loot-*, bazaar-tab and collections in [requirements](../../requirem
 - The view id and stored keys are still `bazaar`.
 - The item is found from every entry, never from the filtered list. An item the player traded is never hidden by Hide No Drop.
 - A spacer row's colSpan over a fixed-layout table must equal the columns drawn, or an extra column takes the free width.
+
 ## Loot tab
 
 - Search words have one matcher, `shared/searchTerms.ts`, and one box, `ChipTermSearch.tsx`. Enter or a comma makes a chip; text left in
@@ -75,7 +76,8 @@ owned-items, loot-*, bazaar-tab and collections in [requirements](../../requirem
 - Loot times are 24-hour, the same string in the engine (`views/loot.rs`) and the app (`formatShortStamp`): change both.
 
 ## Reading prices from trade chat
-- Reading prices from chat (`bazaar_words.rs`, `bazaar_parse.rs`):
+
+- The rules (`bazaar_words.rs`, `bazaar_parse.rs`):
   - Thousands commas are joined before the text is split. "+4,500pp" is not one number: it is tier 4 at 500pp.
   - A price of 0 is no price. A price before "for" prices one item; "3k each:" prices every item after it.
   - A lead price with no unit is a guess, as a bare price after an item is.

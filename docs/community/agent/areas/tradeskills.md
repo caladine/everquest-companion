@@ -85,8 +85,7 @@ Pulling the guides: [DATA_REFRESH.md](../DATA_REFRESH.md), "The two tradeskill g
   Before calling a recipe "none on the wiki", open its cached page.
 - After any change to the recipe parser: parse every crafted record's cached page again and compare. Only the pages you
   meant to change may differ. Then `npm run gen:data-weight` and `npm run build:quest-pack`.
-- An `items.json` change that gives a quest item a recipe can change how a quest is read (ingredients are not hand-ins)
-  and make its AI override stale: `quest-review.sh status` shows it after `build:quest-pack`.
+- A quest item that gains a recipe can change how its quest is read: [quest-data.md](quest-data.md), "Reading a page".
 - `classes.json` lacks the AAs the wiki writes one cell per line (Full Potential, Widened Perception). The Tradeskills AA
   panel reads its own table, `tradeskillAaTable.generated.ts`, for that reason.
 - Era: a made item is out of era, over its own banner, when every recipe needs a material that only drops and only in

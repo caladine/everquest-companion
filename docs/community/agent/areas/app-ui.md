@@ -150,8 +150,6 @@ Asks: [ui-consistency.md](../../requirements/ui-consistency.md).
 - `data-stable-gutter` is per page, not app-wide: an always reserved gutter slowed Gear's table after a search enough to
   turn `gear.e2e` red.
 - The time strip (All / Zone / Custom) keeps its 11 px buttons: it also sits inside cards.
-- An item mark is one of three things: pending, unknown, known. A null alone does not say which (`itemMarksSettled`);
-  pending must not read as unknown.
 - The Combat log is the live tail only, so "No new combat lines yet" under a finished fight is right.
 - A stored instant shown as a day goes through `localDayOfIso`. `iso.slice(0, 10)` is the UTC day, a day ahead every evening
   in the Americas. File names keep the UTC slice.
