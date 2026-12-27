@@ -834,6 +834,9 @@ export const IPC = {
   mapsGraph: 'maps:graph',
   /** Look at the map files on disk; true when they changed since the last look. Local only. */
   mapsRefresh: 'maps:refresh',
+  /** Write the in-game map pack into the game's maps folder (main/maps/communityPack.ts). Args: (PackZone[]),
+   *  validated at the handler. Returns PackResult. */
+  mapsGeneratePack: 'maps:generatePack',
   /** The mob catalog cut to what places a mob (page, name, level, zones, loc), for the Map pins
    *  overlay, which must not bundle the 3 MB catalog every overlay window would then load. */
   mapsMobPlaces: 'maps:mobPlaces',

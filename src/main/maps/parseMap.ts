@@ -272,7 +272,7 @@ const EMPTY_BOUNDS: MapBounds = { minX: 0, maxX: 0, minY: 0, maxY: 0, minZ: 0, m
  * segments corpus-wide, so bounds computed from lines alone would ignore the label layer
  * almost entirely. Callers pass only the drawn layers; the legend never reaches here.
  */
-function computeBounds(parts: readonly MapParseResult[]): MapBounds {
+export function computeBounds(parts: readonly MapParseResult[]): MapBounds {
   const b: MapBounds = {
     minX: Infinity,
     maxX: -Infinity,

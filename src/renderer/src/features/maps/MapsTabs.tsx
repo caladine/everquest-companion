@@ -41,6 +41,7 @@ import { EraFilterChip } from '../../components/EraFilterChip'
 import { saveTravelEra, useTravelEra } from './useMapData'
 import MapZoneAdvice from './MapZoneAdvice'
 import { setLevelingSection } from '../leveling/levelingSection'
+import { GenerateMaps } from './GenerateMaps'
 import MapVoidlings from './MapVoidlings'
 import { takeMapsView, type MapsTab } from './mapsSubView'
 
@@ -117,6 +118,8 @@ export default function MapsTabs({ onPick, onOpenLeveling, onOpenStep, onOpenLoo
         <Tab value="voidlings" label="Voidlings" data-testid="maps-tab-voidlings" />
       </SectionTabs>
       <MapsEraChip tab={tab} />
+      <Box sx={{ flexGrow: 1 }} />
+      <GenerateMaps />
       </Stack>
       {tab === 'advice' && (
         <MapZoneAdvice

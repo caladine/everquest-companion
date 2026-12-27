@@ -47,6 +47,7 @@ import type { SpellEntry } from '../shared/buffTypes'
 import type { SpellResistTable } from '../shared/resistTypes'
 import { spellCanonKey } from '../shared/spellKey'
 import type { ZoneShort } from '../shared/maps'
+import { mapFromLoc } from '../shared/mapLoc'
 import { currentEra, eraBadgeOverrides, type Era } from '../shared/planner/era'
 import { normalizeClasses } from '../shared/planner/normalize'
 import { CLASS_ABBRS } from '../shared/classCombo'
@@ -94,7 +95,8 @@ export function landingSpot(coords: string | undefined): MapSpot | undefined {
   if (coords === undefined) return undefined
   const n = coords.split(',').map((t) => Number(t.trim()))
   if (n.length < 2 || !Number.isFinite(n[0]) || !Number.isFinite(n[1])) return undefined
-  return { x: -n[1], y: -n[0] }
+  const { x, y, z } = mapFromLoc({ ns: n[0], ew: n[1], z: n[2] })
+  return { x, y, ...(Number.isFinite(z) ? { z } : {}) }
 }
 
 /** `* Druid - Level 29` — the only two classes that carry travel, and the level it opens at. */

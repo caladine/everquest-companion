@@ -8,10 +8,11 @@
 // plain `node --import tsx --test` and never skips. The Electron binding — `effectiveEqRoot()`,
 // `app.getPath('userData')`, `logError` — lives one file over in `./index.ts`.
 //
-// <eqRoot> IS READ-ONLY, ALWAYS. Nothing in this file opens a handle for writing, creates a
+// <eqRoot> IS READ-ONLY HERE, ALWAYS. Nothing in this file opens a handle for writing, creates a
 // directory, or renames anything. Brewall's own site warns that EverQuest rewrites ~100 default
 // maps on every launch, so a future pack INSTALL goes to `<userData>/mappacks` (already a
-// discovered root below) and never into the game directory.
+// discovered root below) and never into the game directory. The one writer under `maps\` is the
+// in-game pack the player asks for (communityPack.ts), in a folder of its own.
 //
 // WHAT MAKES THE RESOLUTION NON-TRIVIAL, all measured against the real 1,900-file corpus:
 //
@@ -33,6 +34,7 @@ import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { scoreQuery, tokenize } from '../../shared/fuzzy'
 import { isSafePackId } from '../security'
+import { isOwnPack } from './packFolder'
 import { buildMapData, parseMapText, type MapParseResult, parseMapLabels } from './parseMap'
 import type {
   MapData,
@@ -162,6 +164,8 @@ function addSubdirPacks(out: PackIndex[], root: string, origin: MapPack['origin'
     // name could not survive `isSafePackId` is not addressable and is skipped rather than
     // listed-but-unusable. `default` is reserved for `<eqRoot>\maps` itself.
     if (id === DEFAULT_PACK_ID || !isSafePackId(id)) continue
+    // The pack the app wrote for the game (communityPack.ts) holds marks this app draws already.
+    if (isOwnPack(root, name)) continue
     const idx = indexPackDir(join(root, name), { id, name, dir: join(root, name), origin })
     if (idx) addPack(out, idx)
   }
@@ -420,7 +424,7 @@ async function mapFilesStamp(opts: MapLibraryOptions): Promise<string> {
   const roots = opts.eqRoot ? [join(opts.eqRoot, MAPS_SUBDIR)] : []
   if (opts.userPacksRoot) roots.push(opts.userPacksRoot)
   for (const root of roots) {
-    for (const name of await addDir(root)) await addDir(join(root, name))
+    for (const name of await addDir(root)) if (!isOwnPack(root, name)) await addDir(join(root, name))
   }
   return hash.digest('hex')
 }

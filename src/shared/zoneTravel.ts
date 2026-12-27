@@ -92,6 +92,8 @@ export interface ZoneExit {
 export interface MapSpot {
   x: number
   y: number
+  /** the height, when the source states one (a port's effect line does) */
+  z?: number
 }
 
 /**
