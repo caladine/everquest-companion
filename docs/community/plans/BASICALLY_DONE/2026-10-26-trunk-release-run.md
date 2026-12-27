@@ -35,8 +35,8 @@ failure scenario; a separate agent fixed each area.
 7. Code review of everything since `b614e946`: respawn learning (2 bugs, 5 risks), the perf pass
    (lazy overlays could drop the first toast / banner / con card), the rest (EOZ release check text,
    release skill wording). All fixed.
-8. Performance re-measured (review, "Re-measured 2026-10-26") and pass 2 done (items 1, 2 short
-   step, 3, 5; review, "Done 2026-10-26 (optimization pass 2)").
+8. Performance re-measured and pass 2 done (items 1, 2 short
+   step, 3, 5).
 9. Bug pass, three read-only hunters: engine fold (DoT ticks from a dead caster merging fights,
    "My leader is" from a group member, player/pet deaths as kills), Gaps wiki text (6), log archive
    / alerts / buff timers (5). All fixed.
