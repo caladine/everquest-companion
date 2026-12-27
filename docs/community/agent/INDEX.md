@@ -27,7 +27,7 @@ Each row says only when to open the file; the file itself has the detail, and a 
 | [MEASURED.md](MEASURED.md) | Before reasoning about game mechanics or mining a log. A player's history is not only the live log: "Reading a player's history". |
 | [outside-pr skill](../../../.claude/skills/outside-pr/SKILL.md), `scripts/community/pr-scan.sh` | Before looking at any outside pull request, dependabot's included. |
 | [../BRANCHES.md](../BRANCHES.md) | Before a full-suite run (the known reds), or to trace code to a retired branch. |
-| [../history/](../history/) | Only to trace why a rule exists. Never needed for normal work. |
+| [../history/](../history/) | The dated records. Only to trace why a rule exists; never needed for normal work. |
 
 ## Area files
 
