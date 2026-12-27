@@ -1082,6 +1082,8 @@ where one exists.
   pack gave the Zone map its port landings (`MapPortMarks`).
   Path: `maps/packMarkers.ts` (catalog, voidlings, ports, quest givers, under the Era chip and the switches) → IPC
   `maps:generatePack` → `main/maps/communityPack.ts` → `writeMap.ts`. `maps:packStatus` reads the pack's own mark file.
+  BETA (owner, 2026-12-27: "Make sure cartography says beta or experimental"): "(beta)" on the tab and a line in its intro;
+  the release note says beta too.
   ONE HOME FOR THE BUTTON: Generate maps is on the Cartographer tab only, never again on the Maps tab's top row.
   SWITCHES (`packChoices.ts`, one stored key a kind, `eq.maps.pack.<kind>`; a bad stored value is the default). A kind keeps its
   button in the game whatever else is on. THE DEFAULTS ARE THE FIRST PACK'S CONTENT, plus symbols and the review's fixes (the

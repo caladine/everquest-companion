@@ -70,7 +70,8 @@ function Intro({ onOpenZoneMap }: { onOpenZoneMap: () => void }): JSX.Element {
         Zone map
       </Link>{' '}
       on the game&apos;s own map window, as a map set you pick there. It has a folder of its own, as Brewall&apos;s maps do: the game&apos;s default maps and your
-      other map sets are never changed. Every character uses the same maps, so these choices are for all of them.
+      other map sets are never changed. Every character uses the same maps, so these choices are for all of them. This is in beta: some names or
+      places may be off.
     </Typography>
   )
 }

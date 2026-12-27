@@ -36,6 +36,7 @@
 import { Suspense, useState, type JSX, type ReactNode } from 'react'
 import { lazyView } from '../../lazyTab'
 import { Box, Button, CircularProgress, Stack, Tab } from '@mui/material'
+import { BETA_MARK_SX } from '../../components/navSx'
 import { SECTION_ROW_SX, SectionTabs } from '../../components/SectionTabs'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { useBackTarget } from '../../appBack'
@@ -46,6 +47,16 @@ import MapZoneAdvice from './MapZoneAdvice'
 import { setLevelingSection } from '../leveling/levelingSection'
 import MapVoidlings from './MapVoidlings'
 import { takeMapsView, type MapsTab } from './mapsSubView'
+
+/** Beta (owner, 2026-12-27): the menu's quiet "(beta)" after the tab's name. */
+const CARTOGRAPHER_LABEL = (
+  <span>
+    Cartographer{' '}
+    <Box component="span" data-testid="maps-tab-cartographer-beta" sx={BETA_MARK_SX}>
+      (beta)
+    </Box>
+  </span>
+)
 
 const WorldMapView = lazyView(() => import('./world/WorldMapView'))
 const Cartographer = lazyView(() => import('./Cartographer'))
@@ -119,7 +130,7 @@ export default function MapsTabs({ onPick, onOpenLeveling, onOpenStep, onOpenLoo
         <Tab value="map" label="Zone" data-testid="maps-tab-map" />
         <Tab value="advice" label="Where to level" data-testid="maps-tab-advice" />
         <Tab value="voidlings" label="Voidlings" data-testid="maps-tab-voidlings" />
-        <Tab value="cartographer" label="Cartographer" data-testid="maps-tab-cartographer" />
+        <Tab value="cartographer" label={CARTOGRAPHER_LABEL} data-testid="maps-tab-cartographer" />
       </SectionTabs>
       <MapsEraChip tab={tab} />
       </Stack>

@@ -92,6 +92,7 @@ async function openZone(page: Page, stem: string): Promise<boolean> {
 
 async function openCartographer(page: Page): Promise<void> {
   await page.click(id('nav-maps'), { timeout: 30_000 })
+  await page.waitForSelector(id('maps-tab-cartographer-beta'), { timeout: 30_000 })
   await page.click(id('maps-tab-cartographer'), { timeout: 30_000 })
   await page.waitForSelector(id('maps-pack-status'), { timeout: 60_000 })
   // the counts are in: the button waits for them
