@@ -24,6 +24,9 @@ upgrades"; the Auction House lines there too; client file layouts in [CLIENT_FIL
 - `/alt list` on a maxed row prints its top rank and the new one; two blocks further apart than one rank take the block whose text was read.
 - `Void Fragment of the Beyond` is what crosses to +11 (the owner's own item window; the client's text says so since 2026-12-10).
 
+From the 2026-12-10 patch, nothing of which the app reads: City of Mist needs no keys and Karnor's door is unlocked (the wiki's quest pages may
+still say otherwise), and the Cabilis factions react less to Kerrans (`Resources/Faction/FactionAssociations.txt`, -1000 to -50).
+
 ## Still to look for
 
 | What | Why |
