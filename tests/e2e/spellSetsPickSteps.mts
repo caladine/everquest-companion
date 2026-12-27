@@ -9,9 +9,10 @@
  */
 
 import type { ElectronApplication, Page } from 'playwright-core'
-import { check, countOf, settle } from './appHarness.mjs'
+import { check, countOf, note, settle } from './appHarness.mjs'
 import { resizeMainWindow } from './appWindow.mjs'
-import { attrs, reveal, shoot } from './spellSetsSteps.mjs'
+import { expectNoSidewaysScroll } from './pageGuards.mjs'
+import { attrs, reveal, setFold, shoot } from './spellSetsSteps.mjs'
 
 const GEM = '[data-testid="spell-suggest-gem"]'
 const names = (page: Page): Promise<string[]> => attrs(page, GEM, 'data-spell')
@@ -48,12 +49,28 @@ async function stepPick(app: ElectronApplication, page: Page): Promise<void> {
   check('2. Undo brings the suggested spell back', undone.join('|') === was.join('|'))
 }
 
-/** STEP 2g: the "To do" line opens on the next motes, a row's ranks open, and it all fits a 900 px window. */
+/** STEP 2f: a buff that does not stack says so under its row, and the long note never widens the list (2026-12-27). */
+async function stepStackNote(app: ElectronApplication, page: Page): Promise<void> {
+  await page.click('[data-testid="spell-suggest-buff"]')
+  await settle(() => names(page), (n) => n.includes('Blessing of Temperance'), { timeoutMs: 10_000 })
+  await page.locator('[data-testid="spell-suggest-pick"]').nth(1).click()
+  await page.fill('[data-testid="spell-suggest-pick-input"]', 'Temperance')
+  await page.click('[data-testid="spell-suggest-pick-option"][data-spell="Temperance"]')
+  const said = await settle(() => page.$eval('[data-testid="spell-suggest-contest"]', (el) => el.textContent ?? '').catch(() => ''), (s) => s !== '', { timeoutMs: 10_000 })
+  check('2. a picked buff that does not stack says so without a click', /(Does|May) not stack with Blessing of Temperance/.test(said), said)
+  await resizeMainWindow(app, page, { width: 900, height: 1000 })
+  await expectNoSidewaysScroll(page, ['[data-testid="spell-suggest"]'], 'a stacking note at 900 px')
+  await resizeMainWindow(app, page, { width: 1280, height: 1000 })
+  await page.click('[data-testid="spell-suggest-undo"]')
+  await settle(() => countOf(page, '[data-testid="spell-suggest-contest"]'), (n) => n === 0, { timeoutMs: 10_000 })
+}
+
+/** STEP 2g: "Next motes" opens on its table and the spells to scribe on theirs, a row's ranks open, and it all fits a 900 px window. */
 async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
-  const line = await page.$eval('[data-testid="spell-advice-summary"]', (el) => el.textContent ?? '').catch(() => '')
-  check('2. a line says what to do about the set', line.startsWith('To do: '), line)
+  const line = await page.$eval('[data-testid="spell-suggest-fold-advice"]', (el) => el.textContent ?? '').catch(() => '')
+  check('2. a fold says what the next motes buy', line.startsWith('Next motes: '), line)
   check('2. …with its detail closed at first', (await countOf(page, '[data-testid="spell-advice-details"]')) === 0)
-  await page.click('[data-testid="spell-advice-toggle"]')
+  await page.click('[data-testid="spell-suggest-fold-advice"]')
   const rows = await settle(() => countOf(page, '[data-testid="spell-advice-row"]'), (n) => n > 0, { timeoutMs: 10_000 })
   check('2. …opened, it lists what the next motes buy', rows > 0, `${String(rows)} rows`)
   await page.locator('[data-testid="spell-advice-ranks"]').first().click()
@@ -61,7 +78,7 @@ async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
   check("2. …and a spell's every rank left, with its cost", rungs > 0, `${String(rungs)} ranks`)
   for (const width of [900, 1280]) {
     await resizeMainWindow(app, page, { width, height: 1000 })
-    await reveal(page, '[data-testid="spell-advice"]')
+    await reveal(page, '[data-testid="spell-suggest-folds"]')
     await shoot(app, page, `2-advice-${String(width)}`)
   }
   await page.click('[data-testid="spell-advice-upgrades"] [role="button"]')
@@ -69,7 +86,11 @@ async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
   check('2. …and the link opens Upgrades', view === 1)
   await page.click('[data-testid="tab-spellLines"]')
   await settle(() => countOf(page, '[data-testid="spell-advice-details"]'), (n) => n === 1, { timeoutMs: 15_000 })
-  await page.click('[data-testid="spell-advice-toggle"]')
+  await setFold(page, 'spell-suggest-fold-advice', '[data-testid="spell-advice-details"]', false)
+  const scribe = await page.$eval('[data-testid="spell-suggest-fold-scribe"]', (el) => el.textContent ?? '').catch(() => '')
+  if (scribe === '') note('2. nothing to scribe in this set')
+  else check('2. the spells to scribe open from their own fold', await setFold(page, 'spell-suggest-fold-scribe', '[data-testid="spell-advice-scribe"]', true), scribe)
+  await setFold(page, 'spell-suggest-fold-scribe', '[data-testid="spell-advice-scribe"]', false).catch(() => undefined)
 }
 
 /** Both, on the Heals set the caller has open. */
@@ -77,5 +98,8 @@ export async function stepPicksAndAdvice(app: ElectronApplication, page: Page): 
   await page.click('[data-testid="spell-suggest-heal"]')
   await settle(() => attrs(page, '[data-testid="spell-suggest-list"]', 'data-kind'), (k) => k[0] === 'heal', { timeoutMs: 15_000 })
   await stepPick(app, page)
+  await stepStackNote(app, page)
+  await page.click('[data-testid="spell-suggest-heal"]')
+  await settle(() => attrs(page, '[data-testid="spell-suggest-list"]', 'data-kind'), (k) => k[0] === 'heal', { timeoutMs: 15_000 })
   await stepAdvice(app, page)
 }

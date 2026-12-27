@@ -5,7 +5,7 @@
 // stack with, and has Undo; a pick that cannot stand is named above the list with why and Remove. The
 // rules are in src/shared/spellSetOverrides.ts, the store in spellPicksStore.ts.
 
-import { type JSX, type ReactNode, useMemo, useState } from 'react'
+import { type JSX, useMemo } from 'react'
 import { Autocomplete, Box, Button, Chip, Stack, TextField, Typography } from '@mui/material'
 import type { ClassAbbr } from '@shared/classCombo'
 import type { UnlockSpell } from '@shared/levelUnlocks'
@@ -25,7 +25,7 @@ export interface SwapSet {
 }
 
 /** A row's small text button: the list has one a gem, so it takes no more room than its word. */
-const ROW_BUTTON = { minWidth: 0, px: 0.75, py: 0.25, flexShrink: 0 } as const
+const ROW_BUTTON = { minWidth: 0, px: 0.75, py: 0, flexShrink: 0 } as const
 
 /** The search over the spells the classes can cast. Mounted only while open: the list is worked out on the click. */
 function SwapPicker({ gem, set, onPick, onClose }: { gem: SuggestedGem; set: SwapSet; onPick: (name: string) => void; onClose: () => void }): JSX.Element {
@@ -92,38 +92,37 @@ export function SwapNotes({ gem }: { gem: SuggestedGem }): JSX.Element {
   )
 }
 
-/** A gem's row with Swap (and Undo on a swapped one) at its right edge, and the search under it while open. */
-export function GemSwap({ gem, set, children }: { gem: SuggestedGem; set: SwapSet; children: ReactNode }): JSX.Element {
+/** Swap, and Undo on a swapped gem, at the right of its row. */
+export function SwapButtons({ gem, set, open, onToggle }: { gem: SuggestedGem; set: SwapSet; open: boolean; onToggle: () => void }): JSX.Element {
   const picks = useSpellPicks()
-  const [open, setOpen] = useState(false)
-  const out = gem.pickedOver ?? gem.name
+  const over = gem.pickedOver
   return (
-    <Box>
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-        <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>{children}</Box>
-        {gem.pickedOver !== undefined && (
-          <Button size="small" sx={ROW_BUTTON} aria-label={`Undo: back to ${gem.pickedOver}`} data-testid="spell-suggest-undo" onClick={() => picks.undo(set.kind, out)}>
-            Undo
-          </Button>
-        )}
-        <Button size="small" sx={ROW_BUTTON} disabled={picks.blocked !== null} aria-expanded={open} aria-label={`Swap ${gem.name}`} data-testid="spell-suggest-pick" onClick={() => setOpen(!open)}>
-          {open ? 'Cancel' : 'Swap'}
+    <>
+      {over !== undefined && (
+        <Button size="small" sx={ROW_BUTTON} aria-label={`Undo: back to ${over}`} data-testid="spell-suggest-undo" onClick={() => picks.undo(set.kind, over)}>
+          Undo
         </Button>
-      </Stack>
-      {open && (
-        <Box sx={{ pl: 4, py: 0.5 }}>
-          <SwapPicker
-            gem={gem}
-            set={set}
-            onClose={() => setOpen(false)}
-            onPick={(name) => {
-              setOpen(false)
-              picks.pick(set.kind, out, name)
-            }}
-          />
-        </Box>
       )}
-    </Box>
+      <Button size="small" sx={ROW_BUTTON} disabled={picks.blocked !== null} aria-expanded={open} aria-label={`Swap ${gem.name}`} data-testid="spell-suggest-pick" onClick={onToggle}>
+        {open ? 'Cancel' : 'Swap'}
+      </Button>
+    </>
+  )
+}
+
+/** The search under a row while its Swap is open: the picked spell takes the gem. */
+export function SwapSearch({ gem, set, onClose }: { gem: SuggestedGem; set: SwapSet; onClose: () => void }): JSX.Element {
+  const picks = useSpellPicks()
+  return (
+    <SwapPicker
+      gem={gem}
+      set={set}
+      onClose={onClose}
+      onPick={(name) => {
+        onClose()
+        picks.pick(set.kind, gem.pickedOver ?? gem.name, name)
+      }}
+    />
   )
 }
 

@@ -7,13 +7,13 @@
  *   1. Spells > Spell sets mounts with its three panes; the reference is on its own Spell lines pane.
  *   2. The Suggested set: a cleric's chips are Buffs / Permanent / Heals / Combat in that order, no Pet;
  *      Buffs, Heals and Combat each reach a list; the Undead box changes
- *      Cleric 50's combat list; Show ranks sits beside Copy as text and stores the shared setting;
- *      the save box (name prefilled, Save as new set, Overwrite) and the closest saved set's difference
+ *      Cleric 50's combat list, a chip saying so while Options is shut; Show ranks stores the shared
+ *      setting; the name (prefilled, typed), Save as new set, Overwrite, and the closest saved set's difference
  *      (Gamma Heals against the Heals list: what would go, come in, or be upgraded);
  *      what the Loadout tab had (folded in 2026-11-30): the totals panel and stacking line beside
  *      Buffs, the group strip, Simulate upgrade, a Combat gem's figures.
  *      Your own spell in a gem (fork #57): Swap, the pick kept and shared with the palette, Undo; the
- *      "To do" line, its next-motes table and its link to Upgrades.
+ *      "Next motes" fold, its table and its link to Upgrades; the spells to scribe.
  *   3. Saved Set Workbench: the file's sets listed, the first set's gems with names, the bar, the
  *      palette; a palette spell (usable and greyed) opens the spell card, no native title; a click on
  *      a filled gem's name picks the gem; the Save Set line; Copies: Back up sets lists a copy.

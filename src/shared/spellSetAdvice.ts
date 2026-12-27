@@ -178,14 +178,20 @@ export function unseenWords(exported: boolean): string {
   return exported ? 'not in your exported spellbook' : 'not seen in your spellbook'
 }
 
-/** The advice on one line: "2 not seen in your spellbook · 1 needs upgrades first · best next: Ice Strike +6.0% for 4 mote points". */
-export function adviceSummary(a: SetAdvice, exported: boolean): string {
+/** The same on a spell's row, in two words. */
+export function unseenTag(exported: boolean): string {
+  return exported ? 'to scribe' : 'not seen'
+}
+
+/** The fold of the spells to scribe: "2 to scribe", "2 not seen in your spellbook"; null when there is nothing to say. */
+export function scribeLabel(a: Pick<SetAdvice, 'unseen' | 'blind'>, exported: boolean): string | null {
+  if (a.blind) return 'To scribe: not known yet'
+  if (a.unseen.length === 0) return null
+  return `${String(a.unseen.length)} ${exported ? unseenTag(true) : unseenWords(false)}`
+}
+
+/** The fold of what motes buy: "Next motes: Ice Strike +6.0%". */
+export function nextMotesLabel(a: Pick<SetAdvice, 'next'>): string {
   const best = a.next[0]
-  return [
-    ...(a.unseen.length === 0 ? [] : [`${String(a.unseen.length)} ${unseenWords(exported)}`]),
-    ...(a.needs.length === 0 ? [] : [`${String(a.needs.length)} ${a.needs.length === 1 ? 'needs' : 'need'} upgrades first`]),
-    best === undefined || best.next.gain <= 0
-      ? 'no measured gain from the next motes'
-      : `best next: ${best.name} ${gainText(best.next.gain)} for ${String(best.next.motes)} mote ${best.next.motes === 1 ? 'point' : 'points'}`
-  ].join(' · ')
+  return `Next motes: ${best === undefined || best.next.gain <= 0 ? 'no measured gain' : `${best.name} ${gainText(best.next.gain)}`}`
 }

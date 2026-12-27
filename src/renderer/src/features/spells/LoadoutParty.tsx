@@ -63,8 +63,8 @@ function Swatches({ worn, onPick }: { worn: number; onPick: (slot: number) => vo
   )
 }
 
-/** The chips: you, then each member, each in its colour. Clicking one opens its swatches. */
-function MemberChips({ group }: { group: LoadoutGroup }): JSX.Element {
+/** The chips: you (unless `self` is false), then each member, each in its colour. Clicking one opens its swatches. */
+export function MemberChips({ group, self = true }: { group: LoadoutGroup; self?: boolean }): JSX.Element {
   const { party, setParty, setSelfColor, colorOf } = group
   const [picking, setPicking] = useState<Picking | null>(null)
   const pick = (slot: number): void => {
@@ -90,7 +90,7 @@ function MemberChips({ group }: { group: LoadoutGroup }): JSX.Element {
   )
   return (
     <>
-      {chip(SELF_CASTER, SELF_CASTER)}
+      {self && chip(SELF_CASTER, SELF_CASTER)}
       {party.map((m) =>
         chip(m.name, `${m.name} · ${m.classes.join(' / ')}`, () =>
           setParty(withoutMember(party, m.name, colorOf(SELF_CASTER)))

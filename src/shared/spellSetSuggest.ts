@@ -99,7 +99,7 @@ import { isKnown, type KnownSpells } from './spellSetKnown'
 import { placePicks, type IgnoredPick, type PickContest, type SpellSetOverrides } from './spellSetOverrides'
 import { moteDownFor, moteDownText, withNeeds, type MoteDownNeed } from './spellMoteDown'
 
-export { gemFiguresText, type GemFigures } from './spellSetFigures'
+export { gemFiguresText, gemJobText, gemPlace, type GemFigures } from './spellSetFigures'
 
 export { knownSpells, type KnownSources, type KnownSpells } from './spellSetKnown'
 

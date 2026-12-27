@@ -48,7 +48,7 @@ const ALLOWED = new Map([
   ['features/quests/QuestEpicKeepFold.tsx', 'the epic keep warnings'],
   ['features/quests/QuestNodePanel.tsx', 'a step done by hand'],
   ['features/spells/SpellOfferWants.tsx', 'which offers are told, in the Event log or as an alert'],
-  ['features/spells/SuggestedSpellSet.tsx', 'ranks in the copied text and on the overlay']
+  ['features/spells/SuggestedOptions.tsx', 'ranks in the copied text and on the overlay']
 ])
 
 // A chip whose fill follows a state is a pressed filter (FilterChip) or a pressed view (ViewToggle), unless it is here.

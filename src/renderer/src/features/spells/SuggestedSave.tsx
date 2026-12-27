@@ -3,7 +3,8 @@
 // Owner, 2026-12-01: "Suggested sets to be able to be "Saved to" a set (either overwriting or a new
 // set)", and "under Suggested, include the DIFF from option C" (the clickable mockup). So beside the
 // suggested gems: "Save as new set" (one click, the name prefilled `SH:Buff`, editable), "Overwrite"
-// (the sets closest first), and the closest saved set against the suggestion as the changes to make
+// (the sets closest first), and, behind the first fold over the list, the closest saved set against the
+// suggestion as the changes to make
 // (owner, 2026-12-01: "perhaps highlight the spell that's being recommended to change"): one row a
 // change, "your spell -> suggested spell" with the incoming spell highlighted, then "add X" or
 // "drop Y", the spells both hold on one collapsed dimmed line, with one-click Overwrite. This is the
@@ -26,9 +27,10 @@ import { addSet, fillSet, renameSet, SPELL_SET_NAME_MAX, suggestedIds, suggested
 import type { SpellSetFile } from '@shared/spellSetsFile'
 import { compareChoices, olderRungs, overwriteChoices, type CompareChoice } from '@shared/spellSetStage'
 import { pairSavedWithSuggested, savedSetChoices, type SuggestedGem, type SuggestedSet } from '@shared/spellSetSuggest'
-import { sameLine, swapsFromPairs, swapsHeader, type SpellSwap } from '@shared/spellSetSwaps'
+import { changesLabel, sameLine, swapsFromPairs, type SpellSwap, type SpellSwapList } from '@shared/spellSetSwaps'
 import { useModule } from '../../lib/useModule'
 import { useObservedSpellRanks } from '../../lib/useObservedSpellRanks'
+import InfoTip from '../../lib/InfoTip'
 import { SpellTooltip } from '../../lib/SpellCard'
 import SpellIcon from './SpellIcon'
 import SpellSetSendBar from './SpellSetSendBar'
@@ -38,7 +40,8 @@ import { useSpellIdsFor } from './useSpellIdsFor'
 import { type SpellSetEditor, useSpellSetEditor } from './useSpellSetEditor'
 import { useWorkbenchFile } from './useWorkbenchFile'
 
-interface SaveProps {
+/** What a save and the changes are worked out from. */
+export interface SaveQuestion {
   set: SuggestedSet
   data: LevelUnlockData
   classes: readonly ClassAbbr[]
@@ -146,7 +149,7 @@ function SwapRow({ s }: { s: SpellSwap<SuggestedGem> }): JSX.Element {
       {s.in !== undefined && <Incoming gem={s.in} />}
       {s.kind === 'upgrade' && (
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          newer rank
+          newer spell
         </Typography>
       )}
     </Stack>
@@ -186,22 +189,35 @@ function Same({ gems }: { gems: readonly SuggestedGem[] }): JSX.Element | null {
   )
 }
 
-/** The compared set against the suggestion: the picker, the summary, the rows that differ, Overwrite. */
-function Diff({ p, editor, choices, onOverwrite }: { p: SaveProps; editor: SpellSetEditor; choices: CompareChoice[]; onOverwrite: (key: string) => void }): JSX.Element | null {
+/** The compared set against the suggestion, for the fold's words and its panel. */
+export interface SuggestedChanges {
+  label: string
+  picked: CompareChoice
+  list: SpellSwapList<SuggestedGem>
+}
+
+/** The picked saved set (the closest until another is) against the suggestion; null with no saved set. */
+export function useChanges(p: SaveQuestion, choices: readonly CompareChoice[]): SuggestedChanges | null {
   const stored = useSpellSetsView().compare
   const ranks = useObservedSpellRanks()
   const picked = choices.find((c) => c.key === stored) ?? choices.at(0)
-  const pairing = useMemo(
-    () => (picked === undefined ? null : pairSavedWithSuggested(picked.spells, p.set.gems, p.data.spells, { classes: p.classes, level: p.level, cap: p.cap, ranks })),
-    [picked, p.set.gems, p.data.spells, p.classes, p.level, p.cap, ranks]
-  )
-  const list = useMemo(() => (pairing === null ? null : swapsFromPairs(pairing.pairs)), [pairing])
-  if (picked === undefined || list === null) return null
+  return useMemo(() => {
+    if (picked === undefined) return null
+    const { pairs } = pairSavedWithSuggested(picked.spells, p.set.gems, p.data.spells, { classes: p.classes, level: p.level, cap: p.cap, ranks })
+    const list = swapsFromPairs(pairs)
+    return { label: changesLabel(picked.name, list.swaps.length), picked, list }
+  }, [picked, p, ranks])
+}
+
+/** The changes fold: the picker, Overwrite, the rows that differ, what both hold. */
+export function ChangesPanel({ diff, save }: { diff: SuggestedChanges; save: SuggestedSaving }): JSX.Element {
+  const stored = useSpellSetsView().compare
+  const { picked, list } = diff
+  const { choices, editor } = save
   const target = picked.draftKey === undefined ? undefined : editor.sets.find((s) => s.key === picked.draftKey)
-  const differs = list.swaps.length > 0
   return (
-    <Box sx={{ mt: 1, pt: 1, borderTop: 1, borderColor: 'divider' }} data-testid="spell-suggest-compare">
-      <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+    <Box data-testid="spell-suggest-compare">
+      <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 0.75 }}>
         <TextField
           select
           size="small"
@@ -217,15 +233,12 @@ function Diff({ p, editor, choices, onOverwrite }: { p: SaveProps; editor: Spell
             </MenuItem>
           ))}
         </TextField>
-        {target !== undefined && differs && (
-          <Button size="small" variant="outlined" onClick={() => onOverwrite(target.key)} data-testid="spell-suggest-closest-overwrite">
+        {target !== undefined && list.swaps.length > 0 && (
+          <Button size="small" variant="outlined" onClick={() => save.overwrite(target.key)} data-testid="spell-suggest-closest-overwrite">
             {`Overwrite ${target.name}`}
           </Button>
         )}
       </Stack>
-      <Typography variant="body2" sx={{ mt: 0.75, mb: 0.25 }} data-testid="spell-suggest-swaps-header">
-        {swapsHeader(picked.name, list.swaps.length)}
-      </Typography>
       <Box data-testid="spell-suggest-swaps">
         {list.swaps.map((s) => (
           <SwapRow key={`${s.kind}|${s.out ?? ''}|${s.in?.name ?? ''}`} s={s} />
@@ -258,15 +271,29 @@ function SavedAs({ editor, fileName }: { editor: SpellSetEditor; fileName: strin
   )
 }
 
-function SaveBox({ p, file, names }: { p: SaveProps; file: SpellSetFile; names: Readonly<Record<string, string>> }): JSX.Element {
+/** What the set's name row, its notes and the changes fold share: the file's staged sets and the two saves. */
+export interface SuggestedSaving {
+  editor: SpellSetEditor
+  choices: CompareChoice[]
+  /** every spell of the suggestion has been looked up in the spell file */
+  ready: boolean
+  /** the name a new set takes: what was typed, else the standard one */
+  name: string
+  setName: (name: string) => void
+  saveNew: () => void
+  overwrite: (key: string) => void
+  /** suggested spells the spell file lacks, left out of the last save */
+  missing: readonly string[]
+}
+
+export function useSuggestedSave(p: SaveQuestion, file: SpellSetFile, names: Readonly<Record<string, string>>): SuggestedSaving {
   const editor = useSpellSetEditor(file, names)
   const me = useModule<CharacterSnap>('character')?.character?.name
   const reply = useWorkbenchFile().reply
   const [typed, setTyped] = useState<string | null>(null)
-  const [menu, setMenu] = useState<HTMLElement | null>(null)
   const [missing, setMissing] = useState<string[]>([])
   const { ready, take } = useSuggestedIds(p.set, p.classes, editor)
-  const prefill = suggestedSetName(editor.sets, p.classes, p.set.kind)
+  const name = typed ?? suggestedSetName(editor.sets, p.classes, p.set.kind)
   const suggestedNames = useMemo(() => p.set.gems.map((g) => g.name), [p.set.gems])
   const staged = useMemo(
     () => editor.sets.map((s) => ({ key: s.key, name: s.name, spells: s.gems.filter((g): g is number => g !== null).map(editor.nameOf) })),
@@ -280,7 +307,7 @@ function SaveBox({ p, file, names }: { p: SaveProps; file: SpellSetFile; names: 
   )
   const saveNew = (): void => {
     const got = take()
-    const next = addSet(editor.sets, typed ?? prefill, got.ids)
+    const next = addSet(editor.sets, name, got.ids)
     editor.edit(() => next)
     const made = next.at(-1)
     if (made !== undefined) {
@@ -295,57 +322,61 @@ function SaveBox({ p, file, names }: { p: SaveProps; file: SpellSetFile; names: 
     editor.edit((s) => fillSet(s, key, got.ids))
     pickStaged(file.file, { key, gem: 0 })
     setMissing(got.missing)
-    setMenu(null)
   }
-  const own = useMemo(() => overwriteChoices(choices), [choices])
+  return { editor, choices, ready, name, setName: setTyped, saveNew, overwrite, missing }
+}
+
+/** The new set's name, Save as new set, Overwrite, and which file they save into. */
+export function SaveActions({ save, file }: { save: SuggestedSaving; file: SpellSetFile }): JSX.Element {
+  const [menu, setMenu] = useState<HTMLElement | null>(null)
+  const own = useMemo(() => overwriteChoices(save.choices), [save.choices])
+  const into = `Saves into ${file.character}, loadout ${String(file.loadout)}; staged until Send.`
   return (
-    <Box data-testid="spell-suggest-save" sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1, mb: 1 }}>
-      <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-        <TextField
-          size="small"
-          value={typed ?? prefill}
-          onChange={(e) => setTyped(e.target.value)}
-          slotProps={{ htmlInput: { 'aria-label': 'Name for the new set', 'data-testid': 'spell-suggest-save-name' } }}
-          sx={{ width: 160 }}
-        />
-        <Button size="small" variant="contained" disabled={!ready} onClick={saveNew} data-testid="spell-suggest-save-new">
-          Save as new set
-        </Button>
-        <Button size="small" variant="outlined" disabled={!ready || own.length === 0} onClick={(e) => setMenu(e.currentTarget)} data-testid="spell-suggest-overwrite">
-          Overwrite ▾
-        </Button>
-        <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="spell-suggest-save-into">
-          {`into ${file.character}, loadout ${String(file.loadout)}; staged until Send`}
-        </Typography>
-      </Stack>
+    <>
+      {/* Wide enough for a full 15-character name, like WR/MK/SH:Combat. */}
+      <TextField
+        size="small"
+        value={save.name}
+        onChange={(e) => save.setName(e.target.value)}
+        slotProps={{ htmlInput: { 'aria-label': 'Name for the new set', 'data-testid': 'spell-suggest-save-name' }, input: { sx: { fontSize: 14 } } }}
+        sx={{ width: 170, '& input': { py: 0.625 } }}
+      />
+      <Button size="small" variant="contained" disabled={!save.ready} onClick={save.saveNew} data-testid="spell-suggest-save-new">
+        Save as new set
+      </Button>
+      <Button size="small" variant="outlined" disabled={!save.ready || own.length === 0} onClick={(e) => setMenu(e.currentTarget)} data-testid="spell-suggest-overwrite">
+        Overwrite ▾
+      </Button>
+      <InfoTip title={into} label={into} testId="spell-suggest-save-into" />
       <Menu anchorEl={menu} open={menu !== null} onClose={() => setMenu(null)}>
         {own.map((c) => (
-          <MenuItem key={c.key} onClick={() => overwrite(c.draftKey ?? '')} data-testid="spell-suggest-overwrite-item" data-set={c.label}>
+          <MenuItem
+            key={c.key}
+            onClick={() => {
+              save.overwrite(c.draftKey ?? '')
+              setMenu(null)
+            }}
+            data-testid="spell-suggest-overwrite-item"
+            data-set={c.label}
+          >
             {c.label}
           </MenuItem>
         ))}
       </Menu>
-      <SavedAs editor={editor} fileName={file.file} />
-      {missing.length > 0 && (
-        <Typography variant="caption" component="p" sx={{ color: 'warning.main' }}>
-          {`Not in your spell file, left out: ${missing.join(', ')}.`}
-        </Typography>
-      )}
-      <Diff p={p} editor={editor} choices={choices} onOverwrite={overwrite} />
-    </Box>
+    </>
   )
 }
 
-/** Save as new set, Overwrite, and the closest saved set's difference, for the file the workbench shows. */
-export default function SuggestedSave(p: SaveProps): JSX.Element | null {
-  const { reply, file } = useWorkbenchFile()
-  if (reply === null) return null
-  if (file === undefined) {
-    return (
-      <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mb: 1 }} data-testid="spell-suggest-save-none">
-        No character file with saved sets was found, so there is nothing to save into yet.
-      </Typography>
-    )
-  }
-  return <SaveBox key={p.set.kind} p={p} file={file} names={reply.names} />
+/** What the last save left to see: its name, still editable, and the spells the file could not take. */
+export function SaveNotes({ save, fileName }: { save: SuggestedSaving; fileName: string }): JSX.Element {
+  return (
+    <>
+      <SavedAs editor={save.editor} fileName={fileName} />
+      {save.missing.length > 0 && (
+        <Typography variant="caption" component="p" sx={{ color: 'warning.main' }}>
+          {`Not in your spell file, left out: ${save.missing.join(', ')}.`}
+        </Typography>
+      )}
+    </>
+  )
 }

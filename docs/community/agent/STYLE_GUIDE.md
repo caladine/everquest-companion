@@ -29,7 +29,7 @@ Owner, 2026-12-16: "we need to conform, some pages have buttons for filters, som
 
 | The player wants to | Use | Seen at |
 | --- | --- | --- |
-| Turn a list filter, or an extra on the list, on or off | [FilterChip](../../../src/renderer/src/components/FilterChip.tsx), several in `FilterChips`. Filled when on; `count` adds "(12)" | Loot, "Hide tradeskill items" |
+| Turn a list filter, or an extra on the list, on or off | [FilterChip](../../../src/renderer/src/components/FilterChip.tsx), several in `FilterChips`. Filled when on; `count` adds "(12)"; `removable` adds an × for a setting shown on away from its control | Loot, "Hide tradeskill items" |
 | Pick one of a few views, groupings or scopes with short names | [ViewToggle](../../../src/renderer/src/components/ViewToggle.tsx): the joined [ A \| B \| C ], in [its one look](#the-one-look-of-a-joined-toggle) | Loot, "By item / Every loot" |
 | Pick one of many, or of long names | MUI `TextField select size="small"` with a `label` | Exaltations, "Slot" |
 | Pick one from a list too long to scroll | MUI `Autocomplete size="small"` | Maps, [zone picker](../../../src/renderer/src/features/maps/MapZoneSelect.tsx) |
@@ -102,7 +102,7 @@ flag) needs all three:
 | Number tile, card grid | [StatTile](../../../src/renderer/src/lib/StatTile.tsx), [AlignedGrid](../../../src/renderer/src/lib/AlignedGrid.tsx) | Cards in a row line up |
 | Small tag | [TagChip](../../../src/renderer/src/lib/TagChip.tsx) (18 px, 11 px text) | A tag states a fact; something to press is a control |
 | Item picture | [ItemIcon](../../../src/renderer/src/lib/ItemIcon.tsx) | |
-| Fold, or a list cut short | [FoldToggle](../../../src/renderer/src/lib/FoldToggle.tsx), [ShowAllButton](../../../src/renderer/src/components/ShowAllButton.tsx) | Say what is inside and how many: "Show all 40 mobs" |
+| Fold, or a list cut short | [FoldToggle](../../../src/renderer/src/lib/FoldToggle.tsx), [ShowAllButton](../../../src/renderer/src/components/ShowAllButton.tsx) | Say what is inside and how many: "Show all 40 mobs". `strong` where the label is itself the answer ("3 to change in WSM: Combat") |
 
 - A tab's name is written once, in `VIEW_LABELS` ([appViews.ts](../../../src/renderer/src/appViews.ts)). Links and Back buttons read it there.
 - Every tab shows for everyone (owner, 2026-10-28), until the player hides it from the left menu. None is "coming soon".

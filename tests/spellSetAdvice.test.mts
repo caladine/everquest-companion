@@ -14,7 +14,7 @@ import type { UnlockSpell } from '../src/shared/levelUnlocks'
 import { liftedUnlocks } from '../src/shared/spellEra'
 import { spellMaxRankNow } from '../src/shared/eraScope'
 import type { ObservedSpellRanksSnap } from '../src/shared/spellRanks'
-import { adviceSummary, adviseSet, unseenWords } from '../src/shared/spellSetAdvice'
+import { adviseSet, nextMotesLabel, scribeLabel, unseenTag, unseenWords } from '../src/shared/spellSetAdvice'
 import { knownSpells, suggestSpellSet } from '../src/shared/spellSetSuggest'
 import { buildUpgradePlan } from '../src/shared/spellUpgradePlan'
 import { spellbookOwnedKeys } from '../src/shared/spellbookOwnership'
@@ -70,7 +70,7 @@ test('a pet has no measured gain, and no number is made up for it', () => {
   const a = adviseSet([gem('Emissary of Thule')], { spells: REAL.spells, level: 60, ranks: null })
   assert.deepEqual(a.next, [])
   assert.deepEqual(a.flat, [{ name: 'Emissary of Thule', words: 'No measured gain for a pet. It costs less mana and casts faster.' }])
-  assert.equal(adviceSummary(a, false), 'no measured gain from the next motes')
+  assert.equal(nextMotesLabel(a), 'Next motes: no measured gain')
 })
 
 test('a spell motes take no further says its rank', () => {
@@ -83,7 +83,10 @@ test('not seen is not "missing": only an exported spellbook changes the words, a
   const plain = suggestSpellSet(REAL, MNS, 60, { kind: 'damage', known: knownSpells({ scribed: ['Bane of Nife'] }) })
   const a = adviseSet(plain.gems, { spells: REAL.spells, level: 60, ranks: null })
   assert.ok(a.unseen.length === plain.gems.length - 1 && !a.unseen.includes('Bane of Nife'))
-  assert.match(adviceSummary(a, false), /^\d+ not seen in your spellbook · /)
+  assert.equal(scribeLabel(a, false), `${String(a.unseen.length)} not seen in your spellbook`)
+  assert.equal(scribeLabel(a, true), `${String(a.unseen.length)} to scribe`)
+  assert.equal(scribeLabel({ unseen: [], blind: false }, true), null, 'nothing to say')
+  assert.deepEqual([unseenTag(false), unseenTag(true)], ['not seen', 'to scribe'])
   assert.equal(unseenWords(true), 'not in your exported spellbook')
   const book = spellbookOwnedKeys({ names: ['Bane of Nife', 'Emissary of Thule'] })
   const withBook = suggestSpellSet(REAL, MNS, 60, { kind: 'damage', known: knownSpells({ book }) })
@@ -95,6 +98,7 @@ test('knowing nothing of the player is said as that, not as fourteen missing spe
   const set = suggestSpellSet(REAL, MNS, 60, { kind: 'damage', known: null })
   const a = adviseSet(set.gems, { spells: REAL.spells, level: 60, ranks: null })
   assert.equal(a.blind, true)
+  assert.equal(scribeLabel(a, false), 'To scribe: not known yet')
   assert.deepEqual(a.unseen, [])
 })
 
@@ -104,6 +108,6 @@ test('a gem above the level names the rank it needs, and its next motes count fr
   const a = adviseSet(set.gems, { spells: REAL.spells, level: 55, ranks })
   const pet = a.needs.find((n) => n.name === 'Emissary of Thule')
   assert.deepEqual(pet?.need, { rank: 8, level: 55, motes: 252 })
-  assert.match(adviceSummary(a, false), /\d+ needs? upgrades first/)
+  assert.match(nextMotesLabel(a), /^Next motes: \S.* \+\d+\.\d%$/)
   for (const n of a.next) assert.equal(n.rank, 0, `${n.name}: the rank it must reach is not one it has`)
 })

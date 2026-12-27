@@ -12,7 +12,8 @@ export function FoldToggle({
   onToggle,
   testId,
   title,
-  px = 0
+  px = 0,
+  strong = false
 }: {
   label: string
   open: boolean
@@ -21,6 +22,8 @@ export function FoldToggle({
   /** what the fold holds, on hover */
   title?: string
   px?: number
+  /** the size and colour of body text, for a fold whose words are the answer ("3 to change in WSM: Combat") */
+  strong?: boolean
 }): JSX.Element {
   return (
     <Stack
@@ -37,9 +40,9 @@ export function FoldToggle({
         }
       }}
       data-testid={testId}
-      sx={{ px, alignItems: 'center', display: 'inline-flex', cursor: 'pointer', color: 'text.secondary', '&:hover': { color: 'primary.main' } }}
+      sx={{ px, alignItems: 'center', display: 'inline-flex', cursor: 'pointer', color: strong ? 'text.primary' : 'text.secondary', '&:hover': { color: 'primary.main' } }}
     >
-      <Typography variant="caption">{label}</Typography>
+      <Typography variant={strong ? 'body2' : 'caption'}>{label}</Typography>
       <ExpandMoreIcon fontSize="inherit" sx={{ transition: 'transform 120ms', transform: open ? 'rotate(180deg)' : undefined }} />
     </Stack>
   )
