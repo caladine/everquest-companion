@@ -35,8 +35,11 @@ calls a model.
 - **On a page that contradicts itself the newest edit wins** (owner), whichever section it is in. When neither side changed in a revision
   we hold, the page's Checklist wins. A witness (the owner's log) beats both. The judge file's `newerLines` (`questPageEdits.ts`, from
   `git blame` of the quest cache) says which lines are newer. Readers do not get it.
-- The 16 epic pages were rewritten on the wiki on 2026-12-24. Their overrides say `by: "owner"` but an agent wrote them and the owner has not
-  read them ([the record](../plans/2026-12-24-epic-pages-rewrite.md)).
+- The 16 epic pages were rewritten on the wiki on 2026-12-24. Their overrides say `by: "owner"` but an agent wrote them (the format has no
+  other word for one written by hand) and the owner has not read them. What `loss` still prints for them is renamed, or gone from the
+  page: Venril Sathir's remains and Dolgin Codslayer (Druid), Cazic's Skin, Mistletoe Powder and Kandin's Bag (Wizard).
+- The new epic pages write "X appears" where the old ones wrote "to spawn X"; `questSpawn.ts` reads both. "Turns into" and "takes its
+  place" are not read: write "to spawn X" in the override, or the graph puts the fight before the hand-in.
 
 ### THE BAR
 

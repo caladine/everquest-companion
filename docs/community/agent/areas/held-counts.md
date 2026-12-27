@@ -29,6 +29,19 @@ Facts about the export and the currency window's lines: MEASURED.md, "/outputfil
 - `foldInventory` (`lib/itemName.ts`) is the one fold of the export's names (`*` and `+N` dropped). Look a held count up by
   `itemCountKey`.
 
+## Pieces in the collection book
+
+Asks and rulings: [owned-items.md](../../requirements/owned-items.md).
+
+- A piece in the collection book is owned and usable (owner: collected items "can be take out and put back in at will"), but no
+  inventory export names it. Taking it out un-completes the page in game; the achievement stays.
+- So no screen reads the export alone for what the player owns. Gear, Best in slot, Plan and Gaps read `useGearOwnership`; held counts
+  read `useOwnedProgress`; main reads `ownedPayloadFor` (`src/main/owned/ownedFor.ts`). `shared/owned.ts` adds the pieces and holds the
+  words ("In collection", "take it out of the collection window").
+- `tests/ownedSeam.test.mts` fails when a new file reads the export around these. Its lists of allowed files are capped: move the
+  reader, do not add to the list. A reader that wants only what is worn needs none of this.
+- Never offer a collected piece for selling or destroying.
+
 ## Exports taken in the field
 
 - An export without a storage never removes that storage's items (owner: "we should not penalize them and REMOVE items from

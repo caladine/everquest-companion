@@ -57,6 +57,17 @@ Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../
   [style guide](../STYLE_GUIDE.md). Overlays have no hover cards (owner). A disabled button fires no pointer events, so put
   the card on a wrapper.
 
+### Spells the wiki has no page for
+
+- An ability with no wiki spell page (many AA abilities) is not in `spells.json`, so its landing is never seen and it never gets a row
+  on the Buffs tab. Never add it to `spells.json`: the next scrape writes that file whole. Add it to
+  `src/main/data/spellAdditionsList.ts` and run `npm run gen:engine-spell-overlay`, which hands it to the engine. A wiki page of the same
+  name wins later.
+- Name it as the log does, with its rank: `Frenzied Burnout I`, not `Frenzied Burnout` as `classes.json` has it.
+- Look for its landing text on other spells first. " enters an accelerated frenzy." is shared by all 26 Frenzied Burnout ranks and Frenzy of
+  the Dead I, so a second row with that text makes one line fit two spells.
+- Not known: whether the game prints a line when Frenzied Burnout ends (the client's wear-off text is empty).
+
 ## Lines and suggested sets
 
 - **There is one set builder, `suggestSpellSet`.** The Loadout tab was folded into it (owner: "loadout and spell set should
@@ -174,6 +185,10 @@ The screen:
   run `parity <file> --part combo`, and count stretches.
 - The group's classes come from the player's own `/who` (`roster_who.rs`). A row never adds anybody to the group.
 - The level the log states is the loadout's lowest class, not the class that casts (MEASURED.md).
+
+- In Spell Sets an empty class pick is stored as "follow detection". The picker stays empty on screen until the next pick
+  (`shown` in `LoadoutClasses.tsx`); drawn from the detected classes it filled itself again as it was cleared (fork #44). Asked for in the
+  same issue and not built: choosing what the palette lists (this build, or all spells) and saving the picked classes with the set file.
 
 ## Messages learned from the log
 
