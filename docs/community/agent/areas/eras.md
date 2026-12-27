@@ -10,6 +10,16 @@ Asks: [expansions-era.md](../../requirements/expansions-era.md).
 - **Which release is it from?** `itemExpansions`, `mobExpansions`, `zoneExpansion`. Never reads the log: a Kunark zone
   you entered is still Kunark. The Era menu of a tab asks this one.
 
+## The rule (owner)
+
+- A thing whose wiki page names the current era, or no era, is in. A page that names an unreleased one is out.
+- **An out-of-era banner beats the zones.** A classic zone or a classic dropper never lets a thing back in: that once
+  let in about 108 mobs, such as Eejag, bannered Kunark in Lavastorm.
+- The player's own log is the only exception, and it holds everywhere: a mob killed, conned or looted, an item looted,
+  a zone entered. Nothing else may depend on the player having seen a thing.
+- Lists that recommend hide what is out. Lookups (search, detail pages) show it with a tag.
+- Blanket rules only, never a list of names.
+
 ## The current era
 
 - `currentEra()` (`shared/eraScope.ts`) is the latest ladder step (classic, Kunark, Velious) that is released and not
