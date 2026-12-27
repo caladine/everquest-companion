@@ -476,8 +476,9 @@ are the ones that surprise. The parser is `engine/crates/eqlog/src/parse/`.
   (`modules/combo/intervals.rs`).
 - **`Your <item> shimmers briefly.` and `feels alive with power.` are a worn focus,** not a cast from an
   item (JOS-79). They say nothing about class.
-- **Feign death has no line for failure,** only the success emote. An alert cannot fire on a missing
-  line, so that group ships hidden.
+- **Feign Death prints only its failure:** `<Name> has fallen to the ground.` (owner; the wiki's Monk FAQ).
+  No line says it worked. The line is the same for anyone nearby, so a group mate's failure fires the
+  `feignDeath` alert too.
 - **A tell's tense says who sent it** (JOS-69): `tells you` is a player, `told you` is the game. The
   capital does not (`A gorgon told you, …`). There is no tell event in the parser and the scrub drops
   speech, so the `tells` alert is a raw trigger and its test makes up the sentence. The Chat tab reads
