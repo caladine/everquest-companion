@@ -328,7 +328,7 @@ async function stepPatchAndLeave(page: Page, maps: string): Promise<void> {
   await page.waitForSelector(`${GENERATE}:not([disabled])`, { timeout: 120_000 })
   await page.click(id('maps-pack-contents'), { timeout: 15_000 })
   const now = await page.locator(id('maps-pack-status')).innerText()
-  check('and the tab shows the new maps when it ends', /In game now/.test(now) && /157 zones/.test(now) && (await page.locator(id('maps-pack-stale')).count()) === 0, now)
+  check('and the tab shows the new maps when it ends', /In game now/.test(now) && /158 zones/.test(now) && (await page.locator(id('maps-pack-stale')).count()) === 0, now)
 }
 
 async function stepNarrow(app: ElectronApplication, page: Page): Promise<void> {
