@@ -14,16 +14,18 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parseAllAas, renderAaTable } from '../scripts/sources/allAas'
 import { aaCells } from '../scripts/sources/generalAas'
+import { withoutClassesCell } from '../scripts/sources/classWiki'
 import { AA_TABLE } from '../src/shared/aaTable.generated'
 import { assertCorpusFloor } from './corpusFloor.mts'
 
 const AA_WT = readFileSync(new URL('../scripts/sources/cache/classes/Alternate_Advancement.wikitext', import.meta.url), 'utf8')
 const of = (section: string): typeof AA_TABLE => AA_TABLE.filter((r) => r.section === section)
 
-/** A one-line row's cell read straight off the page (2 Cost, 3 Description), an independent route to the parser's. */
+/** A one-line row's cell read straight off the page (2 Cost, 3 Description; counted from the end, as the Archetype rows
+ *  have a Classes cell in between), an independent route to the parser's. */
 function rawCell(name: string, cell: 2 | 3): string | undefined {
   const line = AA_WT.split('\n').find((l) => l.startsWith('|') && l.slice(1).split('||')[0].trim() === name)
-  return line?.slice(1).split('||')[cell]?.trim()
+  return line?.slice(1).split('||').at(cell - 4)?.trim()
 }
 
 test('the committed table is what the cached page parses to (regenerate when this fails)', () => {
@@ -37,6 +39,13 @@ test('the committed table is what the cached page parses to (regenerate when thi
     assert.equal(m ? rawCell(m[1], m[2] === 'cost' ? 2 : 3) : undefined, '', `an AA row the parser could not read: ${s}`)
   }
   assert.deepEqual(scan.rows, [...AA_TABLE], 'run: npx tsx scripts/gen-aa-table.mts')
+})
+
+test('the Classes column (2026-12-27) is taken out and nothing else is', () => {
+  assert.deepEqual(withoutClassesCell(['Acrobatics', ' BRD, MNK, ROG ', '3', '3/6/9', 'x']), ['Acrobatics', '3', '3/6/9', 'x'])
+  assert.deepEqual(withoutClassesCell(['Pet Affinity', 'ENC, ?', '1', '2', 'x']), ['Pet Affinity', '1', '2', 'x'])
+  assert.deepEqual(withoutClassesCell(['Banestrike', '3%', '5%', '7%', 'x']), ['Banestrike', '3%', '5%', '7%', 'x'], 'a rank cell stays')
+  assert.deepEqual(withoutClassesCell(['Acrobatics', '3', '3/6/9', 'x']), ['Acrobatics', '3', '3/6/9', 'x'])
 })
 
 test('all four sections are read, every class table with its class', () => {

@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-26T22:01:59.478Z",
+  "scrapedAt": "2026-12-27T22:18:06.907Z",
   "source": "eqlwiki.com — Category:NPCs/Named Mobs/Merchants/Raid Encounters ∪ embeddedin Template:Namedmobpage/MerchantPage, filtered to pages opening a mob template + recentchanges delta (scripts/scrape-delta.mts)",
   "mobs": [
     {
@@ -17890,6 +17890,34 @@
       "image": "npc_a_forsaken_revenant_pet.png",
       "noImage": true,
       "class": "Warrior"
+    },
+    {
+      "page": "A frantic goblin",
+      "eraTag": "Kunark",
+      "name": "a frantic goblin",
+      "level": "40",
+      "zones": [
+        "Warsliks Woods"
+      ],
+      "loc": [
+        {
+          "ns": 1506,
+          "ew": -4
+        },
+        {
+          "ns": 1732,
+          "ew": 70
+        },
+        {
+          "ns": 2008,
+          "ew": 233
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_a_frantic_goblin.png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ]
     },
     {
       "page": "A frantic kerran",
@@ -44246,6 +44274,34 @@
       "class": "Necromancer"
     },
     {
+      "page": "A necro initiate",
+      "eraTag": "Classic",
+      "name": "a necro initiate",
+      "zones": [
+        "Befallen"
+      ],
+      "drops": [
+        "Cat's Eye Agate",
+        "Copper Amulet",
+        "Copper Band",
+        "Damask Armor",
+        "Hematite",
+        "Human Blood",
+        "Lapis Lazuli",
+        "Rusty Weapons",
+        "Silver Stud",
+        "Turquoise"
+      ],
+      "factions": [
+        "Burning Dead"
+      ],
+      "factionAmounts": [
+        "-2"
+      ],
+      "image": "npc_a_necro_initiate.png",
+      "noImage": true
+    },
+    {
       "page": "A necro neophyte",
       "eraTag": "Classic",
       "name": "a necro neophyte",
@@ -52614,7 +52670,6 @@
       "relatedQuests": [
         "Enchanter Epic Quest"
       ],
-      "noImage": true,
       "class": "Enchanter"
     },
     {
@@ -65683,6 +65738,20 @@
       ],
       "noImage": true,
       "class": "Warrior"
+    },
+    {
+      "page": "A tottering ape",
+      "eraTag": "Kunark",
+      "name": "a tottering ape",
+      "zones": [
+        "Emerald Jungle"
+      ],
+      "outOfEra": true,
+      "image": "npc_a_tottering_ape.png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ],
+      "noImage": true
     },
     {
       "page": "A Tottering Gorilla",
@@ -87324,7 +87393,6 @@
         }
       ],
       "image": "npc_annaelia_wylassi.png",
-      "noImage": true,
       "class": "Necromancer"
     },
     {
@@ -94521,6 +94589,30 @@
       "class": "Merchant"
     },
     {
+      "page": "Berserker`s Image",
+      "eraTag": "Kunark",
+      "name": "Berserker`s Image",
+      "level": "45",
+      "zones": [
+        "Field of Bone"
+      ],
+      "drops": [
+        "Axe of Lost Souls"
+      ],
+      "loc": [
+        {
+          "ns": 532,
+          "ew": 1017
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_berserker`s_image.png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ],
+      "class": "Warrior"
+    },
+    {
       "page": "Besklor Tyrenson",
       "name": "Besklor Tyrenson",
       "level": "61",
@@ -96813,6 +96905,9 @@
       "zones": [
         "Swamp of No Hope"
       ],
+      "drops": [
+        "Swamp Leather Gorget"
+      ],
       "loc": [
         {
           "ns": 2573,
@@ -96821,7 +96916,6 @@
       ],
       "outOfEra": true,
       "image": "npc_bloodskull.jpg",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -113159,14 +113253,11 @@
     },
     {
       "page": "Corrupted gorilla",
-      "eraTag": "Epics",
+      "eraTag": "Kunark",
       "name": "corrupted gorilla",
       "level": "47",
       "zones": [
         "Emerald Jungle"
-      ],
-      "drops": [
-        "Green Tree Bark"
       ],
       "outOfEra": true,
       "image": "npc_corrupted_gorilla.png",
@@ -113263,14 +113354,13 @@
     },
     {
       "page": "Corrupted shaman",
+      "eraTag": "Kunark",
       "name": "corrupted shaman",
       "level": "40",
       "zones": [
         "Lake Rathetear"
       ],
-      "drops": [
-        "Clean Lakewater"
-      ],
+      "outOfEra": true,
       "factions": [
         "Riptide Goblins",
         "Emerald Warriors",
@@ -113278,10 +113368,10 @@
         "Storm Guard"
       ],
       "factionAmounts": [
-        "-30",
-        "10",
-        "10",
-        "10"
+        "-1",
+        "5?",
+        "5?",
+        "5?"
       ],
       "image": "npc_corrupted_shaman.png",
       "relatedQuests": [
@@ -121677,7 +121767,9 @@
       ],
       "outOfEra": true,
       "image": "npc_dillon_the_drowned.png",
-      "noImage": true
+      "relatedQuests": [
+        "Shaman Epic Quest"
+      ]
     },
     {
       "page": "Dimlore Stormhammer",
@@ -127417,7 +127509,8 @@
         "Swamp Leather Gloves",
         "Swamp Leather Shoulderpads",
         "Swamp Leather Skullcap",
-        "Swamp Leather Tunic"
+        "Swamp Leather Tunic",
+        "Swamp Leather Mask"
       ],
       "loc": [
         {
@@ -133448,6 +133541,29 @@
       "class": "Wizard"
     },
     {
+      "page": "Ferocious Goblin",
+      "eraTag": "Kunark",
+      "name": "Ferocious Goblin",
+      "zones": [
+        "Warsliks Woods"
+      ],
+      "drops": [
+        "Collector's Iksar Witch Doll"
+      ],
+      "loc": [
+        {
+          "ns": 2385,
+          "ew": 410
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_ferocious_goblin.png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ],
+      "noImage": true
+    },
+    {
       "page": "Feskr Drinkmaker",
       "name": "Feskr Drinkmaker",
       "level": "15",
@@ -136693,7 +136809,6 @@
         "10"
       ],
       "image": "npc_froglok_bok_wizard.png",
-      "noImage": true,
       "class": "Wizard"
     },
     {
@@ -138954,6 +139069,9 @@
       ],
       "outOfEra": true,
       "image": "npc_froham_the_forgotten.png",
+      "relatedQuests": [
+        "Shaman Epic Quest"
+      ],
       "class": "Warrior"
     },
     {
@@ -144094,7 +144212,8 @@
         "Swamp of No Hope"
       ],
       "drops": [
-        "Swamp Leather Wristbands"
+        "Swamp Leather Wristbands",
+        "Swamp Leather Mask"
       ],
       "loc": [
         {
@@ -144104,8 +144223,7 @@
         }
       ],
       "outOfEra": true,
-      "image": "Gluttik.png",
-      "noImage": true
+      "image": "Gluttik.png"
     },
     {
       "page": "Glydoc Fe`Dhar",
@@ -173708,7 +173826,6 @@
         "10"
       ],
       "image": "npc_imperial_crypt_guardian.png",
-      "noImage": true,
       "class": "Cleric"
     },
     {
@@ -176473,6 +176590,29 @@
       ],
       "noImage": true,
       "class": "Merchant"
+    },
+    {
+      "page": "Investigator Zeroszh",
+      "name": "Investigator Zeroszh",
+      "level": "54-55",
+      "zones": [
+        "Howling Stones"
+      ],
+      "drops": [
+        "Boots of Concentration",
+        "Guise of the Hunter"
+      ],
+      "factions": [
+        "Disciples of Rhag'Zadune",
+        "Brood of Ssraeshza",
+        "Emperor Ssraeshza"
+      ],
+      "factionAmounts": [
+        "-3",
+        "-1",
+        "-3"
+      ],
+      "image": "npc_investigator_zeroszh.png"
     },
     {
       "page": "Ioltos V`ghera",
@@ -184807,6 +184947,20 @@
       ]
     },
     {
+      "page": "Keras McArik",
+      "eraTag": "Kunark",
+      "name": "Keras McArik",
+      "level": "65",
+      "zones": [
+        "Lake of Ill Omen"
+      ],
+      "outOfEra": true,
+      "image": "npc_keras_mcarik.png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ]
+    },
+    {
       "page": "Kerd",
       "eraTag": "Velious",
       "name": "Kerd",
@@ -188224,7 +188378,6 @@
         "Trog Brew",
         "White Wine"
       ],
-      "noImage": true,
       "class": "Merchant"
     },
     {
@@ -201680,6 +201833,26 @@
       "class": "Warrior"
     },
     {
+      "page": "Lurking Hopeful",
+      "eraTag": "Kunark",
+      "name": "Lurking Hopeful",
+      "level": "65",
+      "zones": [
+        "Warsliks Woods"
+      ],
+      "loc": [
+        {
+          "ns": 186,
+          "ew": 620
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_lurking_hopeful.png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ]
+    },
+    {
       "page": "LuSun",
       "eraTag": "Classic",
       "name": "LuSun",
@@ -203968,6 +204141,27 @@
         "The Emissary"
       ],
       "class": "GM Shaman"
+    },
+    {
+      "page": "Mardic Crimsonsteel",
+      "eraTag": "Kunark",
+      "name": "Mardic Crimsonsteel",
+      "level": "65",
+      "zones": [
+        "Field of Bone"
+      ],
+      "loc": [
+        {
+          "ns": 2103,
+          "ew": 3635
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_mardic_crimsonsteel.png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ],
+      "class": "Warrior"
     },
     {
       "page": "Mardon Smith",
@@ -214678,7 +214872,6 @@
       "relatedQuests": [
         "Druid Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -225818,6 +226011,30 @@
       "class": "Rogue"
     },
     {
+      "page": "Praklion of the Cauldron",
+      "eraTag": "Kunark",
+      "name": "Praklion of the Cauldron",
+      "level": "60",
+      "zones": [
+        "Dagnor's Cauldron"
+      ],
+      "drops": [
+        "Treanik's Tarnished Axe"
+      ],
+      "loc": [
+        {
+          "ns": -525,
+          "ew": -1400
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_praklion_of_the_cauldron.png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ],
+      "class": "Warrior"
+    },
+    {
       "page": "Praps Gemshard",
       "eraTag": "Velious",
       "name": "Praps Gemshard",
@@ -227136,25 +227353,6 @@
       "level": "55",
       "zones": [
         "Plane of Sky"
-      ],
-      "drops": [
-        "Augmentor's Gem",
-        "Azarack Skin",
-        "Azarack Blood",
-        "Black Face Paint",
-        "Darkstone Emerald",
-        "Drake Fang",
-        "Ebon Shard",
-        "Ethereal Sapphire",
-        "Finely Woven Gold Mesh",
-        "Gem of Invigoration",
-        "Key of Misfortune",
-        "Sky Emerald",
-        "Small Ruby",
-        "Songbird Statuette",
-        "Sphinx Eye Opal",
-        "Ysgaril Root",
-        "Broken Mirror"
       ],
       "image": "npc_protector_of_sky.png",
       "commonDrops": [
@@ -230731,6 +230929,33 @@
       "outOfEra": true,
       "image": "npc_ravenous_war_bone_skeleton.png",
       "class": "Warrior"
+    },
+    {
+      "page": "Raving Goblinmaster",
+      "eraTag": "Kunark",
+      "name": "Raving Goblinmaster",
+      "level": "60",
+      "zones": [
+        "Warsliks Woods"
+      ],
+      "drops": [
+        "Maniac's Garbled Tome"
+      ],
+      "loc": [
+        {
+          "ns": 770,
+          "ew": 387
+        },
+        {
+          "ns": 3542,
+          "ew": 770
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_raving_goblinmaster.png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ]
     },
     {
       "page": "Raz The Rat Misk",
@@ -238256,7 +238481,6 @@
         "+"
       ],
       "image": "npc_sebilite_guardian.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -255423,6 +255647,7 @@
       "page": "Srafen the Soaked",
       "eraTag": "Kunark",
       "name": "Srafen the Soaked",
+      "level": "20",
       "zones": [
         "Erud's Crossing"
       ],
@@ -255434,7 +255659,9 @@
       ],
       "outOfEra": true,
       "image": "npc_srafen_the_soaked.png",
-      "noImage": true
+      "relatedQuests": [
+        "Shaman Epic Quest"
+      ]
     },
     {
       "page": "Sragg Bloodheart",
@@ -258544,18 +258771,6 @@
       "zones": [
         "Lake Rathetear"
       ],
-      "drops": [
-        "Small Raw-hide Mask",
-        "Small Raw-hide Tunic",
-        "Small Raw-hide Shoulderpads",
-        "Rusty Short Sword",
-        "Rusty Long Sword",
-        "Rune of Sorcery",
-        "Arrow",
-        "Hunting Bow",
-        "Opoline Helm",
-        "Lord Bergurgle's Crown"
-      ],
       "loc": [
         {
           "ns": 2765,
@@ -258575,16 +258790,15 @@
         "Storm Guard"
       ],
       "factionAmounts": [
-        "-30",
-        "10",
-        "10",
-        "10"
+        "-1",
+        "5?",
+        "5?",
+        "5?"
       ],
       "image": "npc_tainted_aquagoblin.png",
       "relatedQuests": [
         "Druid Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -258659,7 +258873,6 @@
       "relatedQuests": [
         "Druid Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -265496,7 +265709,6 @@
       ],
       "outOfEra": true,
       "image": "npc_throkkok.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -269587,6 +269799,33 @@
       "class": "Merchant"
     },
     {
+      "page": "Translocator Deela",
+      "eraTag": "Kunark",
+      "name": "Translocator Deela",
+      "level": "1",
+      "zones": [
+        "Timorous Deep"
+      ],
+      "loc": [
+        {
+          "ns": -4557,
+          "ew": -3258
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_translocator_deela.png"
+    },
+    {
+      "page": "Translocator Eniela",
+      "eraTag": "Kunark",
+      "name": "Translocator Eniela",
+      "zones": [
+        "Erudin"
+      ],
+      "outOfEra": true,
+      "image": "npc_translocator_eniela.png"
+    },
+    {
       "page": "Translocator Fithop",
       "name": "Translocator Fithop",
       "level": "1",
@@ -269602,6 +269841,26 @@
       ],
       "image": "npc_translocator_fithop.png",
       "class": "Wizard"
+    },
+    {
+      "page": "Translocator Gethia",
+      "eraTag": "Kunark",
+      "name": "Translocator Gethia",
+      "zones": [
+        "Butcherblock Mountains"
+      ],
+      "outOfEra": true,
+      "image": "npc_translocator_gethia.png"
+    },
+    {
+      "page": "Translocator Jorbin",
+      "eraTag": "Kunark",
+      "name": "Translocator Jorbin",
+      "zones": [
+        "Timorous Deep"
+      ],
+      "outOfEra": true,
+      "image": "npc_translocator_jorbin.png"
     },
     {
       "page": "Translocator Narrik",
@@ -269638,6 +269897,23 @@
       ],
       "image": "npc_translocator_setikan.png",
       "class": "Wizard"
+    },
+    {
+      "page": "Translocator Tradil",
+      "eraTag": "Kunark",
+      "name": "Translocator Tradil",
+      "level": "1",
+      "zones": [
+        "Oasis of Marr"
+      ],
+      "loc": [
+        {
+          "ns": 882,
+          "ew": -836
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_translocator_tradil.png"
     },
     {
       "page": "Trantor Everhot",
@@ -269870,6 +270146,27 @@
       "image": "npc_treah_greenroot.png",
       "noImage": true,
       "class": "Druid"
+    },
+    {
+      "page": "Treanik Ireblade",
+      "eraTag": "Kunark",
+      "name": "Treanik Ireblade",
+      "level": "65",
+      "zones": [
+        "Dagnor's Cauldron"
+      ],
+      "loc": [
+        {
+          "ns": -1594,
+          "ew": 209
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_treanik_ireblade.png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ],
+      "class": "Warrior"
     },
     {
       "page": "Treasure Chest",
@@ -279804,7 +280101,8 @@
         "Swamp Leather Skullcap",
         "Swamp Leather Wristbands",
         "Swamp Leather Leggings",
-        "Swamp Leather Tunic"
+        "Swamp Leather Tunic",
+        "Swamp Leather Gorget"
       ],
       "loc": [
         {
@@ -279928,9 +280226,6 @@
       "level": "55",
       "zones": [
         "Karnor's Castle"
-      ],
-      "drops": [
-        "Pulsing Green Stone"
       ],
       "loc": [
         {
@@ -287568,7 +287863,8 @@
         "Swamp Leather Leggings",
         "Swamp Leather Tunic",
         "Swamp Leather Wristbands",
-        "Swamp Leather Cloak"
+        "Swamp Leather Cloak",
+        "Swamp Leather Sleeves"
       ],
       "outOfEra": true,
       "image": "npc_weeping_mantrap.png",

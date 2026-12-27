@@ -283,10 +283,19 @@ function aaRowNames(section: string): string[] {
   return aaRows(section).map((r) => r.name)
 }
 
+const CLASSES_CELL = /^\s*(?:\?|[A-Z]{3})(?:\s*,\s*(?:\?|[A-Z]{3}))*\s*$/
+
+/**
+ * An AA row without the Classes cell the wiki put after the name in the Archetype table on 2026-12-27
+ * (`BRD, MNK, ROG`; `?` where it does not know them all). The app has its own measured lists.
+ */
+export const withoutClassesCell = (cells: readonly string[]): string[] =>
+  cells.length === 5 && CLASSES_CELL.test(cells[1]) ? [cells[0], ...cells.slice(2)] : [...cells]
+
 /** Each AA row's Name and Description cells, and whether the wiki struck the row out (removed). */
 function aaRows(section: string): { name: string; description: string; struck: boolean }[] {
   return tableRows(section)
-    .map((chunk) => rowCells(chunk)[0]?.split('||') ?? [])
+    .map((chunk) => withoutClassesCell(rowCells(chunk)[0]?.split('||') ?? []))
     .filter((cells) => cells.length >= 3)
     .map((cells) => ({ name: plain(cells[0]), description: plain(cells[3] ?? ''), struck: cells[0].includes('<s>') }))
     .filter((r) => r.name.length > 0 && r.name.length <= 40)

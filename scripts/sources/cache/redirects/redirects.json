@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-26T22:01:59.481Z",
+ "updatedAt": "2026-12-27T22:18:06.910Z",
  "redirects": [
   {
    "from": "1 Hand Blunt",
@@ -8572,6 +8572,10 @@
   {
    "from": "Heart of ice",
    "to": "Heart of Ice"
+  },
+  {
+   "from": "Heart of Zordak Ragefire",
+   "to": "Zordak Ragefire's Heart"
   },
   {
    "from": "Heartsbane drake",

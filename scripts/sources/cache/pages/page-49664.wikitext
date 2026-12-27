@@ -2132,6 +2132,8 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 </div>
 
 = Bard AAs =
+'''[[Alternate Advancement#Archetype AAs|Archetype AAs]]''' include: Acrobatics, Ambidexterity, Double Riposte, Finishing Blow, Intimidation, Thief's Intuition.
+
 All AAs are available at [[Alternate Advancement]], the class AAs listed here are updated automatically from there.
 {{#lsth:Alternate Advancement|Bard Class AAs}}
 
@@ -2150,7 +2152,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[1 Hand Blunt]]
 |200
-|225
+|265
 |
 |250
 |-
@@ -2158,7 +2160,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[Skill Piercing|1 Hand Piercing]]
 |200
-|250
+|265
 |
 |250
 |-
@@ -2166,7 +2168,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[1 Hand Slashing]]
 |200
-|225
+|265
 |
 |250
 |-
@@ -2174,7 +2176,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[Throwing]]
 |200?
-|200?
+|265
 |
 |
 |-
@@ -2182,7 +2184,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[Bind Wound]]
 |100
-|200
+|300
 |
 |
 |-
@@ -2190,7 +2192,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[Defense]]
 |210
-|252
+|245
 |252
 |
 |-
@@ -2198,7 +2200,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No  
 |[[Dual Wield]]
 |210
-|210
+|230
 |245 [https://project1999.com/forums/showthread.php?t=410915]
 |
 |-
@@ -2206,7 +2208,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[Hand to Hand]]
 |100
-|100
+|210
 |
 |
 |-
@@ -2214,7 +2216,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[Offense]]
 |200
-|215
+|230
 |
 |252
 |-
@@ -2222,7 +2224,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No  
 |[[Throwing]]
 |113
-|113
+|265
 |
 |
 |-
@@ -2230,7 +2232,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No  
 |[[Dodge]]
 |125
-|155
+|230
 |
 |
 |-
@@ -2238,7 +2240,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No  
 |[[Skill Intimidation|Intimidation]]
 |100
-|100
+|200
 |
 |
 |-
@@ -2246,7 +2248,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No  
 |[[Parry]]
 |UNK
-|185
+|155
 |
 |185
 |-
@@ -2254,7 +2256,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No  
 |[[Riposte]]
 |UNK
-|75
+|130
 |
 |
 |}
@@ -2271,31 +2273,31 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[Skill Singing|Singing]]
 |235
-|235
+|270
 |-
 |1
 ||No
 |[[Skill Percussion|Percussion]]
 |235
-|235
+|270
 |-
 |1
 ||No
 |[[Skill Stringed Instruments|String]]
 |235
-|235
+|270
 |-
 |1
 ||No
 |[[Skill Brass|Brass]]
 |235
-|235
+|270
 |-
 |1
 |No
 |[[Skill Wind Instruments|Wind]]
 |235
-|235
+|270
 |}
 
 ==Casting Skills==
@@ -2325,25 +2327,25 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[Athletics]]
 |?
-|?
+|250
 |-
 |1
 |No
 |[[Strategy]]
 |?
-|?
+|250
 |-
 |1
 |No
 |[[Alcohol Tolerance]]
 |255
-|255
+|300
 |-
 |1
 |No
 |[[Beg]]
 |200+
-|237+
+|275+
 |-
 |1
 |No
@@ -2361,13 +2363,13 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No  
 |[[Swimming]]
 |200
-|200
+|275
 |-
 |10
 |No
 |[[Pick Lock]]
 |100
-|100
+|230
 |-
 |12
 |No
@@ -2379,7 +2381,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[Sense Traps]]
 |75
-|75
+|120
 |-
 |15
 |No
@@ -2397,19 +2399,19 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[Disarm Traps]]
 |100
-|100
+|120
 |-
 |20
 |No
 |[[Skill Safe Fall|Safe Fall]]
 |40
-|40
+|255
 |-
 |25
 |No
 |[[Hide]]
 |40 (Woodelf 50)
-|40
+|50
 |}
 
 = Disciplines =
