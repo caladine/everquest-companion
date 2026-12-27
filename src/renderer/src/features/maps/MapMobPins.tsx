@@ -31,7 +31,7 @@
 // get the way command"). It opened the mob's page from 2026-08-18; the page stays one click away
 // on the pane row's door. RIGHT-CLICK adds the mob to the track list or takes it off.
 
-import { useMemo, useState, type JSX } from 'react'
+import { useMemo, useState, type CSSProperties, type JSX } from 'react'
 import { useTheme } from '@mui/material'
 import { mobKey } from '@shared/mobKey'
 // The bundled boss roster (profile-keyed) — handed to mobArt.ts, which stays pure and node-tested.
@@ -44,6 +44,9 @@ import { coordText } from './waypoint'
 import { commonLootText, upgradeText, type MobUpgrade } from '@shared/lootHere'
 import { CARD_DOOR, type PinnedCard } from './MapMobCard'
 import { useZoneLoot } from './useZoneLootHere'
+import type { MapService } from './mapServices'
+import { SERVICE_COLOR, SERVICE_PX, ServiceGlyph } from './MapServiceChips'
+import { parcelWords } from '@shared/parcelVendors'
 
 /** Name, level, the spot in the /waypoint's order (`?` for a height the page did not state) and
  *  spawn share exactly as the page states them, plus any wish-list drops and the best upgrade it drops
@@ -53,13 +56,20 @@ function pinText(row: MobPaneRow, pin: MobPin, wished?: readonly string[], upgra
   const share = pin.pct === undefined ? '' : ` - ${String(pin.pct)}% of spawns`
   const wish = wished == null || wished.length === 0 ? '' : ` - drops ${wished.join(', ')} (wish list)`
   const up = upgrade === undefined ? '' : ` - upgrade: ${upgrade.item} ${upgradeText(upgrade.upgrade)}${upgrade.common === undefined ? '' : ` (${commonLootText(upgrade.common)})`}`
-  return `${row.name}${level} at ${coordText(pin)}${share}${wish}${up}`
+  const parcels = parcelWords(row.entry)
+  return `${row.name}${level} at ${coordText(pin)}${share}${wish}${up}${parcels === null ? '' : `\n${parcels}.`}`
 }
 
 /** The hovered pin's label: the name and level only (owner, 2026-12-15: the long line ran across the map); the spot,
  *  share, wish-list drops and upgrade are on the mob card a click pins. */
 function pinName(row: MobPaneRow): string {
   return row.level === undefined || row.level === '' ? row.name : `${row.name} (${row.level})`
+}
+
+/** Under it, for one drawn as a service: which, and how sure that is. */
+function serviceLines(row: MobPaneRow, service: MapService | undefined): readonly string[] {
+  if (service === undefined) return []
+  return service === 'banker' ? ['Banker'] : (parcelWords(row.entry) ?? '').split('. ')
 }
 
 export interface MapMobPinsProps {
@@ -87,6 +97,14 @@ export interface MapMobPinsProps {
   onCard: (card: PinnedCard) => void
   /** A mob card is pinned open: the pins drop their browser tooltip, which drew over the card's head (the card says it). */
   cardOpen?: boolean
+  /** Rows drawn as their service, a coin or an envelope, in place of the teardrop (mapServices.ts). */
+  services: ReadonlyMap<string, MapService>
+}
+
+/** The mark on its spot: the mob's teardrop, or the box round a service's icon. */
+function markStyle(service: MapService | undefined, color: string): CSSProperties {
+  const px = service === undefined ? PIN_PX : SERVICE_PX
+  return { position: 'absolute', marginLeft: -px / 2, marginTop: -px / 2, ...(service === undefined ? teardropStyle(color) : { width: px, height: px }) }
 }
 
 /** A pin's opacity: raised when selected, faint when Crawl mode says you killed it here. */
@@ -96,7 +114,7 @@ function pinOpacity(selected: boolean, crawled: boolean): number {
 }
 
 export function MapMobPins(props: MapMobPinsProps): JSX.Element {
-  const { pins, vp, selectedId, wishes, onMark, onCopy, tracked, onToggleTrack, crawled, onCard, cardOpen = false } = props
+  const { pins, vp, selectedId, wishes, onMark, onCopy, tracked, onToggleTrack, crawled, onCard, cardOpen = false, services } = props
   const { mobUpgradeOf } = useZoneLoot()
   const { toScreen } = vp
   // The hovered pin's key. Its text is drawn INSTANTLY as DOM beside the pin — the same deferred
@@ -114,6 +132,11 @@ export function MapMobPins(props: MapMobPinsProps): JSX.Element {
   // this recomputes per view CHANGE, not per frame.
   const placed = useMemo(() => pins.map((p) => ({ ...p, at: toScreen(p.pin.x, p.pin.y) })), [pins, toScreen])
   const hovered = placed.find((pp) => pp.key === hover)
+  const colorOf = (id: string): string => {
+    const service = services.get(id)
+    if (wishes.has(id)) return wishColor
+    return service === undefined ? pinColor : SERVICE_COLOR[service]
+  }
 
   return (
     <div
@@ -123,6 +146,7 @@ export function MapMobPins(props: MapMobPinsProps): JSX.Element {
       {placed.map(({ row, pin, key, at }) => {
         const selected = row.id === selectedId
         const wished = wishes.get(row.id)
+        const service = services.get(row.id)
         const killed = crawled.size > 0 && crawled.has(mobKey(row.name))
         const mark = (): void => {
           onMark(row, { x: pin.x, y: pin.y })
@@ -132,6 +156,7 @@ export function MapMobPins(props: MapMobPinsProps): JSX.Element {
             key={key}
             data-testid="maps-mob-pin"
             data-wished={wished == null ? undefined : 'true'}
+            data-service={service}
             data-crawled={killed ? 'true' : undefined}
             {...{ [CARD_DOOR]: '' }}
             title={cardOpen ? undefined : `${pinText(row, pin, wished, mobUpgradeOf(row.name))}\nDouble-click: copy /waypoint. Right-click: ${tracked.has(row.id) ? 'untrack' : 'track'}.`}
@@ -165,18 +190,17 @@ export function MapMobPins(props: MapMobPinsProps): JSX.Element {
               onToggleTrack(row)
             }}
             style={{
-              position: 'absolute',
+              ...markStyle(service, colorOf(row.id)),
               left: at.px,
               top: at.py,
-              marginLeft: -PIN_PX / 2,
-              marginTop: -PIN_PX / 2,
-              ...teardropStyle(wished == null ? pinColor : wishColor),
               opacity: pinOpacity(selected, killed),
               pointerEvents: 'auto',
               cursor: 'pointer',
-              zIndex: selected ? 3 : 1
+              zIndex: selected ? 3 : service === undefined ? 1 : 2
             }}
-          />
+          >
+            {service !== undefined && <ServiceGlyph service={service} color={colorOf(row.id)} />}
+          </span>
         )
       })}
       {/* The hovered pin's card, drawn from the same `placed` array as the pins so the two can
@@ -187,9 +211,10 @@ export function MapMobPins(props: MapMobPinsProps): JSX.Element {
           testId="maps-mob-pin-name"
           at={hovered.at}
           lift={PIN_PX}
-          color={wishes.has(hovered.row.id) ? wishColor : pinColor}
+          color={colorOf(hovered.row.id)}
           art={mobPortraitUrl(hovered.row.name, getBossData().targets)}
           text={pinName(hovered.row)}
+          notes={serviceLines(hovered.row, services.get(hovered.row.id))}
         />
       )}
     </div>

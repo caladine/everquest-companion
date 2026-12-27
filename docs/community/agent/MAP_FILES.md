@@ -130,15 +130,17 @@ today: walls come from the player's own default maps, read again on every run. N
 from a third-party pack: those maps are their authors' work and are not in this repo.
 
 **Add a symbol.** Give the kind a `shape`: one or more strokes round (0, 0), each a run of points joined in order (`closed()` ends
-one where it began), with nothing further than one unit from the middle. The writer, the preview and the switch's swatch all draw
+one where it began), about one unit from the middle to its furthest corner. The writer, the preview and the switch's swatch all draw
 that one list. A dozen lines is plenty; 18 is the most today. Druid port ring, wizard port star, succor cross, voidling diamond,
-the player's picks a triangle, bankers a coin.
+the player's picks a triangle, bankers a coin, parcel vendors a letter.
 
-- **The coin** (owner, 2026-12-27: "Let's do money icon or coin or something for bankers") is a ring with a dollar sign in it: 12
+- **The coin** is a ring with a dollar sign in it: 12
   lines, 5 for the S, 1 for its bar. Compared at the size of a whole town in a 640 px window (15 px across): a ring in a ring and
   a ring with a bar read as a second port ring; the sign with no ring is small and looks like part of the walls. Only the sign says money.
-- **Kinds that stand side by side** (`shares: true`, bankers): one whose symbol would touch one already drawn gets a small cross
-  and its own label instead, so two tellers at one counter are one coin with two names, not a blot.
+- **The letter** (parcel vendors) is an upright sheet with three lines of writing, 7 lines in all. It is upright and as tall as
+  the coin: lying, or with its corners inside one unit, the three lines run together with the whole town in view.
+- **Kinds that stand side by side** (`shares: true`, bankers and parcel vendors): one whose symbol would touch one already drawn gets a small cross
+  and its own label instead, so two tellers at one counter are one coin with two names, not a blot. Two kinds never share: a banker by a parcel vendor keeps both.
 
 - Size (`symbolReach`): 1.2% of the map's longer side, at least 6 and at most 200 map units. Lines are in map units, so
   one fixed size would be a dot in the Dreadlands (16,500 units) and fill a room in Unrest (940).
@@ -175,6 +177,7 @@ node --import tsx scripts/community/map-pack.mts --eq-root "<game folder>" --out
 | `src/shared/mapMarkers.ts` | the kinds: layer, colour, size, shape, words; one source for the zone map and the pack |
 | `src/shared/packLevels.ts` | which kinds a zone shows: its own choice, then Towns, then All zones; one rule for writer, preview and switches |
 | `src/shared/packLabels.ts` | what a zone's files say: shared labels, room between them, symbols; ONE drawing for the writer and the preview |
+| `src/shared/parcelVendors.ts` | who takes parcels: the wiki's class, and a short list of names; no positions, those are the catalog's |
 | `src/shared/mapLoc.ts` | `/loc` to map and back |
 | `src/renderer/src/features/maps/Cartographer.tsx`, `Pack*.tsx` | the Cartographer tab: `PackPreview` and `PackMap` the map, `PackKinds` the switches, `PackLevelPanel` which zones the switches are for, `PackPickPanel` the picks, `PackStatusPanel` what is on disk |
 | `packMarkers.ts`, `packQuests.ts`, `packPicks.ts`, `packChoices.ts`, `packPresetList.ts`, `packWords.ts` (same folder) | the marks, whose a quest is, single picks, what is stored, the starting points, the words |
@@ -192,11 +195,11 @@ Rules, each held by a test in `communityPack.test.mts` or `communityPackChoices.
 - The default maps and every other set stay byte for byte the same.
 - A default map that is empty at that moment does not remove the zone's files: the game may be writing it.
 - The mark file keeps a stamp of the default maps' content, so a patch that changes them shows as "Regenerate".
-- **The app never reads our pack back** (owner, 2026-12-27: "I could see issues where there are multiple competing icons"). `isOwnPack`
+- **The app never reads our pack back**, or the Zone map would show each mark twice. `isOwnPack`
   says yes to any folder with a file named `community-edition-pack.json`, whatever its state (made, half made, unreadable) and
   whatever the folder is called, so a copy is known too; and to a folder named `Community-Edition` with labels in our exact
   colours and sizes on their buttons, or with files that cannot be read. A folder of that name the player filled themselves is
-  still listed. Measured 2026-12-27: none of 34,448 labels in the owner's other map sets match our inks. A copy under another
+  still listed: no other map set we have seen uses our exact inks. A copy under another
   name with the mark file taken out is not known.
 - A pack is about as big as the default maps: 88 million bytes, 84 MB as Windows and the tab count it.
 - A run starts from the default maps each time, so nothing piles up and what is switched off is gone.
@@ -226,7 +229,7 @@ client. **We never do that**: no client files, no memory, no packets.
 | --- | --- | --- |
 | Copy a `/waypoint` line for the player to paste | [EQL] The command exists: "draw a path to a specific location ... also be marked on your map." The app copies it already (`features/maps/waypoint.ts`, `CopyLoc.tsx`). | Safe. Use this. |
 | A macro line with `/waypoint` | The app has a macro sender with its own rules. Whether the command runs in a macro: [unknown]. | Safe through that sender. Not built. |
-| Labels in our map set as things to click | Does nothing in EQL (owner, from memory, 2026-12-27: "Labels in game do nothing, I know from memory"). Live has had a right-click path since 2012; not here. | Closed. Never say in the app that a label can be clicked. |
+| Labels in our map set as things to click | Does nothing in EQL (owner, from memory). Live has had a right-click path since 2012; not here. | Closed. Never say in the app that a label can be clicked. |
 | Write the UI ini | It holds nothing about places. | No gain. Do not. |
 | Add to the Find list | Only by changing the client or its traffic. | Never. |
 

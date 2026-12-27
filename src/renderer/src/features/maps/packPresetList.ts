@@ -17,10 +17,10 @@ export interface PackPreset {
 const NOT_PICK = (k: MarkerKind): boolean => k !== 'pick'
 
 export const PACK_PRESETS: readonly PackPreset[] = [
-  { id: 'standard', name: 'Standard', kinds: DEFAULT_KINDS.filter(NOT_PICK), says: 'Every kind except unnamed mobs, guards and townsfolk. This is what the app starts with.' },
+  { id: 'standard', name: 'Standard', kinds: DEFAULT_KINDS.filter(NOT_PICK), says: 'Every kind except parcel vendors, unnamed mobs, guards and townsfolk. This is what the app starts with.' },
   { id: 'travel', name: 'Travel', kinds: ['zoneline', 'succor', 'druidPort', 'wizardPort', 'itemPort'], says: 'Zone lines, succor points, druid, wizard and item ports.' },
   { id: 'hunting', name: 'Hunting', kinds: ['zoneline', 'succor', 'voidling', 'named', 'other'], says: 'Named mobs, other mobs, voidlings, zone lines and succor points.' },
-  { id: 'town', name: 'Town', kinds: ['zoneline', 'quest', 'merchant', 'banker', 'guildmaster'], says: 'Quest NPCs, merchants, bankers, guildmasters and zone lines.' },
+  { id: 'town', name: 'Town', kinds: ['zoneline', 'quest', 'merchant', 'banker', 'parcel', 'guildmaster'], says: 'Quest NPCs, merchants, bankers, parcel vendors, guildmasters and zone lines.' },
   { id: 'all', name: 'Everything', kinds: MARKER_KINDS.filter(NOT_PICK), says: 'Every kind, also unnamed mobs, guards and townsfolk. Towns get crowded.' }
 ]
 

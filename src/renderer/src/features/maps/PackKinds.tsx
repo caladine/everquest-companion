@@ -45,6 +45,7 @@ const DESC: Readonly<Record<MarkerKind, string>> = {
   quest: 'Give a quest or take part in one',
   merchant: 'Shopkeepers',
   banker: 'Where your bank is',
+  parcel: 'Parcels and Auction House',
   guildmaster: 'Trainers, with their class',
   guard: 'Guards, sentries, watchmen, deputies',
   townsfolk: 'No shop, quest or loot known. Some may be mobs.',
@@ -255,7 +256,7 @@ export function PackKinds(p: PackKindsProps): JSX.Element {
             Draw symbols
           </Typography>
           <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }}>
-            Ring, star, cross, diamond, coin and triangle on the exact spot, and names that would overlap set apart with a line
+            Ring, star, cross, diamond, coin, letter and triangle on the exact spot, and names that would overlap set apart with a line
             {level === ALL_ZONES ? '' : '. For all zones.'}
           </Typography>
         </Box>

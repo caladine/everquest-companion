@@ -18,7 +18,7 @@ import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { expectNoSidewaysScroll } from './pageGuards.mjs'
 import { shootWindow } from './windowShot.mjs'
 
-const ZONES = ['dreadlands', 'commons', 'befallen', 'qeynos', 'ecommons', 'freportw'] as const
+const ZONES = ['dreadlands', 'commons', 'befallen', 'qeynos', 'ecommons', 'freportw', 'cabeast'] as const
 const PACK = 'Community-Edition'
 const SQUARE = [
   'L -5000, -5000, 0, 5000, -5000, 0, 0, 0, 0',
@@ -221,6 +221,15 @@ async function stepBank(app: ElectronApplication, page: Page): Promise<void> {
   }
   await rest(page)
   await shootWindow(app, page, 'bank-2-close')
+  await flip(page, 'maps-pack-kind-parcel')
+  await rest(page)
+  const both = await settle(() => labels(page), (l) => l.includes('parcel'), { timeoutMs: 15_000 })
+  check('parcel vendors go on beside the bankers', both.includes('parcel') && both.includes('banker'), both.join(' '))
+  await shootWindow(app, page, 'parcel-2-close')
+  await page.locator(`${id('maps-pack-map')}`).focus()
+  await page.keyboard.press('0')
+  await rest(page)
+  await shootWindow(app, page, 'parcel-1-whole-town')
   await page.click(id('maps-pack-undo'), { timeout: 15_000 })
   await page.click(id('maps-pack-level-all'), { timeout: 15_000 })
 }
@@ -319,7 +328,7 @@ async function stepPatchAndLeave(page: Page, maps: string): Promise<void> {
   await page.waitForSelector(`${GENERATE}:not([disabled])`, { timeout: 120_000 })
   await page.click(id('maps-pack-contents'), { timeout: 15_000 })
   const now = await page.locator(id('maps-pack-status')).innerText()
-  check('and the tab shows the new maps when it ends', /In game now/.test(now) && /156 zones/.test(now) && (await page.locator(id('maps-pack-stale')).count()) === 0, now)
+  check('and the tab shows the new maps when it ends', /In game now/.test(now) && /157 zones/.test(now) && (await page.locator(id('maps-pack-stale')).count()) === 0, now)
 }
 
 async function stepNarrow(app: ElectronApplication, page: Page): Promise<void> {
@@ -365,6 +374,43 @@ async function steps(app: ElectronApplication, page: Page, maps: string): Promis
   if (check('the Zone map opens Dreadlands', await openZone(page, 'dreadlands'))) {
     const ports = page.locator(id('maps-port'))
     check('the Zone map marks the port landings the pack has', (await settle(() => ports.count(), (n) => n > 0, { timeoutMs: 20_000 })) > 0)
+  }
+  await stepServices(app, page)
+}
+
+/** The Zone map's own bankers and parcel vendors: off at first, each NPC one mark, the same press as a pin, with the sidebar closed too, and kept. */
+async function stepServices(app: ElectronApplication, page: Page): Promise<void> {
+  const [bankers, parcels] = [id('maps-show-banker'), id('maps-show-parcel')]
+  const marks = (service: string): Promise<number> => page.locator(`${id('maps-mob-pin')}[data-service="${service}"]`).count()
+  const pins = (): Promise<number> => page.locator(id('maps-mob-pin')).count()
+  if (!check('the Zone map opens South Qeynos', await openZone(page, 'qeynos'))) return
+  const before = await settle(pins, (n) => n > 0, { timeoutMs: 20_000 })
+  check('both start off', (await page.locator(bankers).getAttribute('data-on')) === 'false' && (await page.locator(parcels).getAttribute('data-on')) === 'false' && (await marks('banker')) + (await marks('parcel')) === 0)
+  await page.click(bankers, { timeout: 15_000 })
+  await page.click(parcels, { timeout: 15_000 })
+  check('two bankers and two parcel vendors are marked', (await settle(() => marks('banker'), (n) => n === 2)) === 2 && (await settle(() => marks('parcel'), (n) => n === 2)) === 2)
+  check('none is there twice', (await pins()) === before, `${String(await pins())} of ${String(before)}`)
+  await rest(page)
+  await shootWindow(app, page, 'zone-qeynos-both')
+  await page.locator(`${id('maps-mob-pin')}[data-service="parcel"]`).first().hover({ timeout: 15_000 })
+  const hover = await page.locator(id('maps-mob-pin-name')).innerText({ timeout: 15_000 })
+  check('its hover says the service, and that it is not confirmed', /Parcels and Auction House/.test(hover) && /not confirmed/.test(hover), hover)
+  await shootWindow(app, page, 'zone-qeynos-hover')
+  await page.click(id('maps-pane-close'), { timeout: 15_000 })
+  check('with the sidebar closed only they are left', (await settle(pins, (n) => n === 4)) === 4)
+  await page.locator(`${id('maps-mob-pin')}[data-service="parcel"]`).first().click({ timeout: 15_000 })
+  const card = await page.locator(id('maps-mob-card-pinned')).innerText({ timeout: 15_000 })
+  check('a press opens the same card', /Parcels and Auction House/.test(card), card.slice(0, 200))
+  await page.click(id('maps-mob-card-close'), { timeout: 15_000 })
+  await page.click(id('maps-pane-open'), { timeout: 15_000 })
+  await page.click(id('nav-loot'), { timeout: 30_000 })
+  await page.click(id('nav-maps'), { timeout: 30_000 })
+  await page.click(id('maps-tab-map'), { timeout: 30_000 })
+  check('both are remembered', (await page.locator(bankers).getAttribute('data-on', { timeout: 30_000 })) === 'true' && (await page.locator(parcels).getAttribute('data-on')) === 'true')
+  if (check('the Zone map opens Cabilis', await openZone(page, 'cabeast'))) {
+    check('the one who hands parcels out there is marked', (await settle(() => marks('parcel'), (n) => n === 1, { timeoutMs: 20_000 })) === 1)
+    await rest(page)
+    await shootWindow(app, page, 'zone-cabilis-both')
   }
 }
 

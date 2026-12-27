@@ -28,6 +28,7 @@ export type MarkerKind =
   | 'quest'
   | 'merchant'
   | 'banker'
+  | 'parcel'
   | 'guildmaster'
   | 'guard'
   | 'townsfolk'
@@ -74,7 +75,7 @@ export interface PackStyle {
 
 /** One stroke of a symbol, corner to corner; a closed one ends where it began. */
 export type MarkStroke = readonly (readonly [number, number])[]
-/** A symbol round (0, 0): its outline first, one unit from the middle to its furthest corner, then what stands inside it. */
+/** A symbol round (0, 0): its outline first, one unit from the middle to its furthest corner (the letter: to its top), then what stands inside it. */
 export type MarkShape = readonly MarkStroke[]
 
 const closed = (corners: MarkStroke): MarkStroke => [...corners, corners[0]]
@@ -99,6 +100,10 @@ const COIN: MarkShape = [
   [[0.42, -0.38], [0, -0.55], [-0.42, -0.3], [0.42, 0.3], [0, 0.55], [-0.42, 0.38]],
   [[0, -0.78], [0, 0.78]]
 ]
+/** A letter: a sheet with three lines of writing (owner, 2026-12-27: "a rectangle with 3 lines inside for a letter representation").
+ *  Upright and as tall as the coin, its corners a little past one unit: smaller, the lines ran together with a whole town in view. */
+const line = (y: number): MarkStroke => [[-0.42, y], [0.42, y]]
+const LETTER: MarkShape = [closed([[-0.75, -1], [0.75, -1], [0.75, 1], [-0.75, 1]]), line(-0.5), line(0), line(0.5)]
 /** An outlined plus: the game marks every label with a bare "+", which two crossed lines would look like. */
 const ARM = 0.28
 const REACH = Math.sqrt(1 - ARM * ARM)
@@ -141,6 +146,8 @@ export const PACK_STYLES: Readonly<Record<MarkerKind, PackStyle>> = {
   merchant: { layer: 3, rgb: [0, 110, 0], size: 1, name: 'Merchants', words: ['merchant spot', 'merchant spots'] },
   // One size up from the other services: few, and the one people look for on its own.
   banker: { ...SERVICE, size: 2, shape: COIN, shares: true, name: 'Bankers', words: ['banker spot', 'banker spots'] },
+  // Off until asked for, as on the Zone map. Not every one is confirmed in this game (parcelVendors.ts), and its label says so.
+  parcel: { layer: 3, rgb: [0, 100, 150], size: 2, shape: LETTER, shares: true, off: true, name: 'Parcel vendors', title: 'Parcels and Auction House', words: ['parcel vendor spot', 'parcel vendor spots'] },
   guildmaster: { ...SERVICE, name: 'Guildmasters', words: ['guildmaster spot', 'guildmaster spots'] },
   guard: { layer: 3, rgb: [70, 90, 140], size: 1, name: 'Guards', fine: true, off: true, words: ['guard spot', 'guard spots'] },
   townsfolk: { layer: 3, rgb: [120, 80, 130], size: 1, name: 'Townsfolk and others', title: 'No shop, quest or loot known. Some may be mobs.', fine: true, off: true, words: ['townsfolk spot', 'townsfolk spots'] },

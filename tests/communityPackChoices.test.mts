@@ -125,7 +125,7 @@ test('the default choices are the first pack, kind for kind, and the "a ..." NPC
   const shown = new Set(befallen(DEFAULT_KINDS).map((m) => m.label))
   const common = NPCS.map(([m]) => m.name).filter((n) => /^an? /.test(n))
   assert.deepEqual(common.filter((n) => [...shown].some((l) => l.startsWith(n))), ['a gnome merchant', 'a lost soul', 'a dracoliche'], 'a skeleton stays off')
-  assert.deepEqual(MARKER_KINDS.filter((k) => !DEFAULT_KINDS.includes(k)), ['unnamed', 'guard', 'townsfolk'])
+  assert.deepEqual(MARKER_KINDS.filter((k) => !DEFAULT_KINDS.includes(k)), ['unnamed', 'parcel', 'guard', 'townsfolk'])
   // what the first pack wrote, before there were choices: named and other mobs in one look, bankers and guildmasters in one
   const look = (k: MarkerKind): unknown => [PACK_STYLES[k].layer, PACK_STYLES[k].rgb, PACK_STYLES[k].size]
   assert.deepEqual(look('other'), look('named'))
@@ -217,17 +217,17 @@ test('a run that could not write every file is not told as finished', async () =
 
 // ---- symbols ------------------------------------------------------------------------------------------
 
-const SHAPED: [MarkerKind, number][] = [['druidPort', 12], ['wizardPort', 10], ['succor', 12], ['voidling', 4], ['pick', 3], ['banker', 18]]
+const SHAPED: [MarkerKind, number][] = [['druidPort', 12], ['wizardPort', 10], ['succor', 12], ['voidling', 4], ['pick', 3], ['banker', 18], ['parcel', 7]]
 const sidesOf = (kind: MarkerKind): number => (PACK_STYLES[kind].shape ?? []).reduce((n, stroke) => n + stroke.length - 1, 0)
 
-test('six kinds have a symbol: a closed outline centred on the spot, never past its reach, and what stands inside it', () => {
+test('seven kinds have a symbol: a closed outline centred on the spot, never past its reach, and what stands inside it', () => {
   assert.deepEqual(new Set(MARKER_KINDS.filter((k) => PACK_STYLES[k].shape !== undefined)), new Set(SHAPED.map(([k]) => k)))
   for (const [kind, sides] of SHAPED) {
     const [outline = [], ...inside] = PACK_STYLES[kind].shape ?? []
     assert.equal(sidesOf(kind), sides, kind)
     assert.deepEqual(outline[0], outline[outline.length - 1], `${kind} is closed`)
     for (const axis of [0, 1]) assert.ok(Math.abs(outline.slice(1).reduce((n, p) => n + p[axis], 0)) < 1e-9, `${kind} is centred`)
-    assert.ok(Math.abs(Math.max(...outline.map(([x, y]) => Math.hypot(x, y))) - 1) < 1e-9, kind)
+    assert.ok(Math.abs(Math.max(...outline.map(([x, y]) => (kind === 'parcel' ? Math.abs(y) : Math.hypot(x, y)))) - 1) < 1e-9, kind)
     for (const [x, y] of inside.flat()) assert.ok(Math.hypot(x, y) < 0.9, `${kind}: inside its outline`)
   }
 })
@@ -283,7 +283,7 @@ test('every mark can be read on a light and on a dark map ground, and each kind 
   const on = (layer: number): string[] => MARKER_KINDS.filter((k) => PACK_STYLES[k].layer === layer)
   assert.deepEqual(on(1), ['zoneline', 'succor', 'druidPort', 'wizardPort', 'itemPort', 'voidling', 'pick'])
   assert.deepEqual(on(2), ['named', 'other', 'unnamed'])
-  assert.deepEqual(on(3), ['quest', 'merchant', 'banker', 'guildmaster', 'guard', 'townsfolk'])
+  assert.deepEqual(on(3), ['quest', 'merchant', 'banker', 'parcel', 'guildmaster', 'guard', 'townsfolk'])
 })
 
 test('the words name what was written, what was not, and what to do about it', () => {

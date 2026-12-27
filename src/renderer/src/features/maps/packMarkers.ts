@@ -30,6 +30,7 @@ import {
 } from '../../../../shared/mapMarkers'
 import { isCommonMob } from '../../../../shared/mobNames'
 import { ALL_ZONES, TOWNS, TOWN_ZONES, isOnAt, kindsAt, type PackLevel, type PackWanted } from '../../../../shared/packLevels'
+import { parcelVendor } from '../../../../shared/parcelVendors'
 import { isNamed } from '../../../../shared/planner/itemSupply'
 import { voidlingsByStem } from '../../../../shared/voidlings'
 import { ZONES } from '../../../../shared/zones'
@@ -108,8 +109,12 @@ function lootKind(m: MobEntry): MarkerKind | null {
   return isNamed(m.name) ? 'named' : 'other'
 }
 
-/** What an NPC can be shown as, first choice first; never empty. */
-export function mobMarkerKinds(m: MobEntry, givers: Pick<ReadonlyMap<string, unknown>, 'has'>): MarkerKind[] {
+/** What an NPC can be shown as, first choice first; never empty. One who takes parcels is that first: few do, and only a player
+ *  who wants them has the kind on. */
+export const mobMarkerKinds = (m: MobEntry, givers: Pick<ReadonlyMap<string, unknown>, 'has'>): MarkerKind[] =>
+  parcelVendor(m) === null ? otherKinds(m, givers) : ['parcel', ...otherKinds(m, givers)]
+
+function otherKinds(m: MobEntry, givers: Pick<ReadonlyMap<string, unknown>, 'has'>): MarkerKind[] {
   const town = townKind(m)
   // "a gnome merchant" is a merchant first, and unnamed when merchants are off
   if (isCommonMob(m.name)) return [...(givers.has(m.name) ? (['quest'] as const) : []), ...(town === null ? [] : [town]), m.raidTarget === true ? 'named' : 'unnamed']
@@ -124,6 +129,7 @@ export function mobMarkerKinds(m: MobEntry, givers: Pick<ReadonlyMap<string, unk
 function mobLabel(row: MobPaneRow, kind: MarkerKind): string {
   if (kind === 'quest') return `${row.name} (quest)`
   if (kind === 'banker' || kind === 'guildmaster') return `${row.name} (${row.entry.class ?? ''})`
+  if (kind === 'parcel') return `${row.name} (${parcelVendor(row.entry) === 'likely' ? 'likely ' : ''}Parcels)`
   return PACK_STYLES[kind].layer === 2 && row.level !== undefined ? `${row.name} (${row.level})` : row.name
 }
 

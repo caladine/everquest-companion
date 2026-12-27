@@ -69,6 +69,7 @@ export const NPCS: [MobEntry, MarkerKind[]][] = [
   [mob('Giving Shop', { merchant: true }), ['quest', 'merchant']],
   [mob('Shop', { merchant: true }), ['merchant']],
   [mob('Bank', { class: 'Banker' }), ['banker']],
+  [mob('Post', { class: 'Parcels Merchant', merchant: true }), ['parcel', 'merchant']],
   [mob('Trainer', { class: 'GM Warrior', drops: ['Sword'] }), ['guildmaster', 'named']],
   [mob('Guard Bob', { drops: ['Sword'] }), ['guard']],
   [mob('Townsperson'), ['townsfolk']]

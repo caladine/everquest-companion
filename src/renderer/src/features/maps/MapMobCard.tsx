@@ -34,6 +34,7 @@ import { DonorName } from '../planner/PlannerChips'
 import { mainMobLookup } from '../timers/mobLookup'
 import { rowNote } from './MapMobPaneRow'
 import type { MapPaneRow, MobPaneRow } from './mobPins'
+import { serviceNote } from './mapServices'
 import { useZoneLoot } from './useZoneLootHere'
 import { coordText } from './waypoint'
 import { saveHideJunk, useHideJunk, useModeSeen, usePlaceMode } from './zonePlace'
@@ -150,7 +151,7 @@ export function ZoneMobCard({ row, pinned, onOpenLoot }: { row: MobPaneRow; pinn
   const mode = usePlaceMode()
   const seen = useModeSeen(row.name)
   const hideJunk = useHideJunk()
-  const notes = useMemo(() => [whereNote(row), ...(resists === null ? [] : [resists]), ...(mode === 'all' ? [] : [{ label: 'View:', text: MODE_NOTE[mode] }])], [row, resists, mode])
+  const notes = useMemo(() => [...[serviceNote(row)].filter((n) => n !== null), whereNote(row), ...(resists === null ? [] : [resists]), ...(mode === 'all' ? [] : [{ label: 'View:', text: MODE_NOTE[mode] }])], [row, resists, mode])
   const drops = useMemo<MobCardDrops>(
     () => ({
       ...(seen === undefined ? {} : { seen }),
