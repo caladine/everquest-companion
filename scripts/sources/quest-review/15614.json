@@ -1,10 +1,9 @@
 {
   "by": "ai",
   "models": [
-    "haiku",
-    "sonnet"
+    "haiku"
   ],
-  "note": "The checklist lines hide the real hand-ins (two Carnelians to Tektite, the three scales to Squire Fuzzmin) and the Sir Hobble trigger; the walkthrough prose and dialogue give them, with faction receipts under the Lyfyx and Fuzzmin hand-ins. The parser dropped the scale kills, the Hobble steps and the faction lines.",
+  "note": "Hailing Sir Hobble with an apprehensively faction gets a refusal and no Squire Fuzzmin; the standing a player needs to hail him is not stated. Walkthrough says to let Sir Hobble die so Fuzzmin runs back, but also says Hobble need not be dead to receive Wurmslayer. Walkthrough says most likely an evil race is needed to turn Carnelians in to Tektite; the page does not state it as a rule. Bronto Thudfoot step has no fixed end: the page says to ask until Lenka and the ogre mention Lizardtown and Neriak. Azdalin's Scales and Gylton's Scales are not linked items on the page; the names are taken from the checklist text. Tektite is both the NPC and the item Tektite (Item); the page writes both forms.",
   "override": {
     "handIns": [
       {
@@ -12,19 +11,19 @@
         "item": "Carnelian"
       },
       {
+        "item": "Peridot"
+      },
+      {
         "item": "Tektite (Item)"
       },
       {
-        "item": "Peridot"
+        "item": "Dragon Scales"
       },
       {
         "item": "Azdalin's Scales"
       },
       {
         "item": "Gylton's Scales"
-      },
-      {
-        "item": "Dragon Scales"
       }
     ],
     "steps": [
@@ -33,41 +32,26 @@
         "kind": "get",
         "needs": [
           {
+            "count": 1,
             "item": "Peridot"
           }
         ],
+        "note": "Either purchase from vendor or loot from a slain high level mob",
         "order": 0,
         "text": "Get a Peridot"
       },
       {
-        "gives": [
+        "id": "deb9766c",
+        "kind": "get",
+        "needs": [
           {
-            "count": 2,
-            "item": "Carnelian"
+            "count": 1,
+            "item": "Tektite (Item)"
           }
         ],
-        "id": "deb9766c",
-        "kind": "give",
-        "npc": "Tektite",
+        "note": "Either kill Tektite or hand him two Carnelians",
         "order": 1,
-        "receives": [
-          "Tektite (Item)"
-        ],
-        "text": "Get Tektite (Item)",
-        "zone": "The Overthere"
-      },
-      {
-        "id": "434d686b",
-        "kind": "kill",
-        "npc": "Tektite",
-        "optional": true,
-        "order": 2,
-        "part": "Checklist",
-        "receives": [
-          "Tektite (Item)"
-        ],
-        "text": "Alternate: kill Tektite to get Tektite (Item)",
-        "zone": "The Overthere"
+        "text": "Get Tektite (Item)"
       },
       {
         "factions": [
@@ -82,16 +66,18 @@
         ],
         "gives": [
           {
+            "count": 1,
             "item": "Peridot"
           },
           {
+            "count": 1,
             "item": "Tektite (Item)"
           }
         ],
         "id": "18769136",
         "kind": "give",
         "npc": "Lord Lyfyx of Burwood",
-        "order": 3,
+        "order": 2,
         "receives": [
           "Dragon Scales"
         ],
@@ -99,58 +85,29 @@
         "zone": "Temple of Solusek Ro"
       },
       {
-        "id": "fff32f08",
+        "id": "d5f34db1",
         "kind": "kill",
+        "note": "Spawns from the Gullerback that circles the crater south of the giant fort",
         "npc": "Azdalin",
-        "order": 4,
+        "order": 3,
         "part": "Checklist",
         "receives": [
           "Azdalin's Scales"
         ],
-        "text": "Kill Azdalin for Azdalin's Scales (it spawns from the Gullerback at -449, 2683, -273)",
+        "text": "Get Azdalin's Scales",
         "zone": "Burning Wood"
       },
       {
-        "id": "bdd3b874",
+        "id": "8efb9574",
         "kind": "kill",
         "npc": "Gylton",
-        "order": 5,
+        "order": 4,
         "part": "Checklist",
         "receives": [
           "Gylton's Scales"
         ],
-        "text": "Kill Gylton for Gylton's Scales",
+        "text": "Get Gylton's Scales",
         "zone": "Burning Wood"
-      },
-      {
-        "id": "bd5f8c01",
-        "kind": "talk",
-        "npc": "Lenka Stoutheart",
-        "order": 6,
-        "part": "Walkthrough",
-        "say": "I want to see something interesting",
-        "text": "Tell Lenka Stoutheart in Firiona Vie 'I want to see something interesting'",
-        "zone": "Firiona Vie"
-      },
-      {
-        "id": "6d214664",
-        "kind": "talk",
-        "npc": "Bronto Thudfoot",
-        "order": 7,
-        "part": "Walkthrough",
-        "say": "What Cabby Pale Ale",
-        "text": "Ask Bronto Thudfoot 'What Cabby Pale Ale' until he and the ogre mention Lizardtown and Neriak; this makes Sir Hobble spawn",
-        "zone": "Firiona Vie"
-      },
-      {
-        "id": "5629353c",
-        "kind": "talk",
-        "npc": "Sir Hobble",
-        "order": 8,
-        "part": "Walkthrough",
-        "say": "Hail, Sir Hobble",
-        "text": "Hail Sir Hobble and protect him until Squire Fuzzmin arrives",
-        "zone": "Firiona Vie"
       },
       {
         "factions": [
@@ -189,17 +146,125 @@
         "id": "9b551dba",
         "kind": "give",
         "npc": "Squire Fuzzmin",
-        "order": 9,
+        "order": 5,
         "receives": [
           "Wurmslayer"
         ],
         "text": "Turn in in all three Scales to Squire Fuzzmin to receive Wurmslayer",
         "zone": "Firiona Vie"
+      },
+      {
+        "id": "db62aa52",
+        "kind": "get",
+        "needs": [
+          {
+            "count": 2,
+            "item": "Carnelian"
+          }
+        ],
+        "note": "either through drops or via NPC purchase",
+        "order": 6,
+        "part": "Walkthrough",
+        "text": "Obtain two Carnelians"
+      },
+      {
+        "id": "9440d751",
+        "kind": "talk",
+        "npc": "Lenka Stoutheart",
+        "order": 7,
+        "part": "Walkthrough",
+        "say": "I want to see something interesting",
+        "text": "Speak to Lenka Stoutheart in Firiona Vie Outpost",
+        "zone": "Firiona Vie"
+      },
+      {
+        "id": "b6e6569e",
+        "kind": "talk",
+        "note": "Sir Hobble spawns at approximately P950, N525 in Firiona Vie in less than 18 minutes",
+        "npc": "Bronto Thudfoot",
+        "order": 8,
+        "part": "Walkthrough",
+        "say": "What Cabby Pale Ale",
+        "text": "Speak to Bronto Thudfoot",
+        "zone": "Firiona Vie"
+      },
+      {
+        "id": "17b13508",
+        "kind": "other",
+        "note": "I used Kelin's Lugubrious Lament.  Harmony works.",
+        "optional": true,
+        "order": 9,
+        "role": "advice",
+        "text": "Get Azdalin's Scales"
+      },
+      {
+        "id": "2b30e5e7",
+        "kind": "talk",
+        "note": "If you do not hail him, he will walk a long and winding path across the zone",
+        "npc": "Sir Hobble",
+        "order": 10,
+        "part": "Dialogue",
+        "say": "Hail, Sir Hobble",
+        "text": "Hail Sir Hobble",
+        "warn": "Hailing Sir Hobble with apprehensively faction resulted in the response",
+        "zone": "Firiona Vie"
+      },
+      {
+        "gives": [
+          {
+            "count": 2,
+            "item": "Carnelian"
+          }
+        ],
+        "id": "92524b28",
+        "kind": "give",
+        "npc": "Tektite",
+        "order": 11,
+        "part": "Dialogue",
+        "receives": [
+          "Tektite (Item)"
+        ],
+        "text": "Give two Carnelians to Tektite",
+        "zone": "The Overthere"
+      },
+      {
+        "id": "f0e22d32",
+        "kind": "kill",
+        "note": "In the alternative, you can kill him to get the Tektite.",
+        "npc": "Tektite",
+        "optional": true,
+        "order": 12,
+        "part": "Dialogue",
+        "receives": [
+          "Tektite (Item)"
+        ],
+        "text": "Kill Tektite",
+        "zone": "The Overthere"
+      },
+      {
+        "id": "bc1858df",
+        "kind": "talk",
+        "npc": "Lord Lyfyx of Burwood",
+        "order": 13,
+        "part": "Dialogue",
+        "say": "Hail, Lord Lyfyx of Burwood",
+        "text": "Hail Lord Lyfyx of Burwood",
+        "zone": "Temple of Solusek Ro"
+      },
+      {
+        "id": "e0555c30",
+        "kind": "talk",
+        "npc": "Squire Fuzzmin",
+        "order": 14,
+        "part": "Dialogue",
+        "say": "Hail, Squire Fuzzmin",
+        "text": "Hail Squire Fuzzmin",
+        "zone": "Firiona Vie"
       }
     ]
   },
   "page": "Dragon Scales Quest",
-  "pageRev": 31277,
+  "pageRev": 224487,
   "pageid": 15614,
   "reading": {
     "factionGates": [],
@@ -209,68 +274,56 @@
         "item": "Carnelian"
       },
       {
+        "item": "Peridot"
+      },
+      {
         "item": "Tektite (Item)"
       },
       {
-        "item": "Peridot"
+        "item": "Dragon Scales"
       },
       {
         "item": "Azdalin's Scales"
       },
       {
         "item": "Gylton's Scales"
-      },
-      {
-        "item": "Dragon Scales"
       }
     ],
     "page": "Dragon Scales Quest",
-    "pageRev": 31277,
+    "pageRev": 224487,
     "prereqQuests": [],
     "problems": [
-      "The walkthrough says the carnelin turn-in 'Most likely must be an evil race'; this is not written as a requirement, and it is unresolved.",
-      "The walkthrough reward line reads 'to receive a .' with no name; the checklist names Wurmslayer.",
-      "The page spells the zone both Burning Wood and Burning Woods; the steps use Burning Wood.",
-      "A NOTE says hailing Sir Hobble with apprehensively faction gave a response and did not spawn Squire Fuzzmin; the faction is not named and no gate is written.",
-      "Sir Hobble's spawn depends on Lenka and Bronto's dialogue and on a timer of under 18 minutes; the page gives no fixed trigger."
+      "Hailing Sir Hobble with an apprehensively faction gets a refusal and no Squire Fuzzmin; the standing a player needs to hail him is not stated.",
+      "Walkthrough says to let Sir Hobble die so Fuzzmin runs back, but also says Hobble need not be dead to receive Wurmslayer.",
+      "Walkthrough says most likely an evil race is needed to turn Carnelians in to Tektite; the page does not state it as a rule.",
+      "Bronto Thudfoot step has no fixed end: the page says to ask until Lenka and the ogre mention Lizardtown and Neriak.",
+      "Azdalin's Scales and Gylton's Scales are not linked items on the page; the names are taken from the checklist text.",
+      "Tektite is both the NPC and the item Tektite (Item); the page writes both forms."
     ],
     "steps": [
       {
         "kind": "get",
         "needs": [
           {
+            "count": 1,
             "item": "Peridot"
           }
         ],
+        "note": "Either purchase from vendor or loot from a slain high level mob",
         "part": "Checklist",
-        "text": "Get a Peridot (buy from a vendor or loot from a slain high level mob)"
+        "text": "Get a Peridot"
       },
       {
-        "gives": [
+        "kind": "get",
+        "needs": [
           {
-            "count": 2,
-            "item": "Carnelian"
+            "count": 1,
+            "item": "Tektite (Item)"
           }
         ],
-        "kind": "give",
-        "npc": "Tektite",
+        "note": "Either kill Tektite or hand him two Carnelians",
         "part": "Checklist",
-        "receives": [
-          "Tektite (Item)"
-        ],
-        "text": "Hand two Carnelians to Tektite, the stone gargoyle in The Overthere, for Tektite (Item)",
-        "zone": "The Overthere"
-      },
-      {
-        "kind": "kill",
-        "npc": "Tektite",
-        "optional": true,
-        "part": "Checklist",
-        "receives": [
-          "Tektite (Item)"
-        ],
-        "text": "Alternate: kill Tektite to get Tektite (Item)",
-        "zone": "The Overthere"
+        "text": "Get Tektite (Item)"
       },
       {
         "factions": [
@@ -285,9 +338,11 @@
         ],
         "gives": [
           {
+            "count": 1,
             "item": "Peridot"
           },
           {
+            "count": 1,
             "item": "Tektite (Item)"
           }
         ],
@@ -297,17 +352,18 @@
         "receives": [
           "Dragon Scales"
         ],
-        "text": "Turn in Peridot and Tektite (Item) to Lord Lyfyx of Burwood to receive Dragon Scales",
+        "text": "Turn in Peridot and Tektite (Item) to Lord Lyfyx of Burwood",
         "zone": "Temple of Solusek Ro"
       },
       {
         "kind": "kill",
+        "note": "Spawns from the Gullerback that circles the crater south of the giant fort",
         "npc": "Azdalin",
         "part": "Checklist",
         "receives": [
           "Azdalin's Scales"
         ],
-        "text": "Kill Azdalin for Azdalin's Scales (it spawns from the Gullerback at -449, 2683, -273)",
+        "text": "Get Azdalin's Scales",
         "zone": "Burning Wood"
       },
       {
@@ -317,7 +373,7 @@
         "receives": [
           "Gylton's Scales"
         ],
-        "text": "Kill Gylton for Gylton's Scales",
+        "text": "Get Gylton's Scales",
         "zone": "Burning Wood"
       },
       {
@@ -360,45 +416,113 @@
         "receives": [
           "Wurmslayer"
         ],
-        "text": "Turn in all three Scales to Squire Fuzzmin to receive Wurmslayer",
+        "text": "Turn in all three Scales to Squire Fuzzmin",
         "zone": "Firiona Vie"
+      },
+      {
+        "kind": "get",
+        "needs": [
+          {
+            "count": 2,
+            "item": "Carnelian"
+          }
+        ],
+        "note": "either through drops or via NPC purchase",
+        "part": "Walkthrough",
+        "text": "Obtain two Carnelians"
       },
       {
         "kind": "talk",
         "npc": "Lenka Stoutheart",
         "part": "Walkthrough",
         "say": "I want to see something interesting",
-        "text": "Tell Lenka Stoutheart in Firiona Vie 'I want to see something interesting'",
+        "text": "Speak to Lenka Stoutheart in Firiona Vie Outpost",
         "zone": "Firiona Vie"
       },
       {
         "kind": "talk",
+        "note": "Sir Hobble spawns at approximately P950, N525 in Firiona Vie in less than 18 minutes",
         "npc": "Bronto Thudfoot",
         "part": "Walkthrough",
         "say": "What Cabby Pale Ale",
-        "text": "Ask Bronto Thudfoot 'What Cabby Pale Ale' until he and the ogre mention Lizardtown and Neriak; this makes Sir Hobble spawn",
+        "text": "Speak to Bronto Thudfoot",
         "zone": "Firiona Vie"
       },
       {
-        "kind": "talk",
-        "npc": "Sir Hobble",
+        "kind": "other",
+        "note": "I used Kelin's Lugubrious Lament.  Harmony works.",
+        "optional": true,
         "part": "Walkthrough",
+        "role": "advice",
+        "text": "Lull Sir Hobble once he has spawned"
+      },
+      {
+        "kind": "talk",
+        "note": "If you do not hail him, he will walk a long and winding path across the zone",
+        "npc": "Sir Hobble",
+        "part": "Dialogue",
         "say": "Hail, Sir Hobble",
-        "text": "Hail Sir Hobble and protect him until Squire Fuzzmin arrives",
+        "text": "Hail Sir Hobble",
+        "warn": "Hailing Sir Hobble with apprehensively faction resulted in the response",
+        "zone": "Firiona Vie"
+      },
+      {
+        "gives": [
+          {
+            "count": 2,
+            "item": "Carnelian"
+          }
+        ],
+        "kind": "give",
+        "npc": "Tektite",
+        "part": "Dialogue",
+        "receives": [
+          "Tektite (Item)"
+        ],
+        "text": "Give two Carnelians to Tektite",
+        "zone": "The Overthere"
+      },
+      {
+        "kind": "kill",
+        "note": "In the alternative, you can kill him to get the Tektite.",
+        "npc": "Tektite",
+        "optional": true,
+        "part": "Dialogue",
+        "receives": [
+          "Tektite (Item)"
+        ],
+        "text": "Kill Tektite",
+        "zone": "The Overthere"
+      },
+      {
+        "kind": "talk",
+        "npc": "Lord Lyfyx of Burwood",
+        "part": "Dialogue",
+        "say": "Hail, Lord Lyfyx of Burwood",
+        "text": "Hail Lord Lyfyx of Burwood",
+        "zone": "Temple of Solusek Ro"
+      },
+      {
+        "kind": "talk",
+        "npc": "Squire Fuzzmin",
+        "part": "Dialogue",
+        "say": "Hail, Squire Fuzzmin",
+        "text": "Hail Squire Fuzzmin",
         "zone": "Firiona Vie"
       }
     ],
-    "wikiFix": "Fill in the blank reward line in the walkthrough, and name the faction behind the Apprehensive NOTE as a gate on the Sir Hobble step."
+    "wikiFix": "Link Azdalin's Scales and Gylton's Scales as items, and state the standing needed to hail Sir Hobble."
   },
-  "reason": "prose",
-  "reviewedAt": "2026-12-03",
+  "reason": "missing",
+  "reviewedAt": "2026-12-27",
   "rulesHash": "183f5116a6cd",
   "signals": [
     "proseSteps",
     "uncoveredHandIn",
     "unaccountedItems",
     "factionWordNoGate",
-    "factionHitNoStep"
+    "factionHitNoStep",
+    "pageChanged"
   ],
   "validation": {
     "ok": true,
@@ -409,5 +533,5 @@
     ]
   },
   "verdict": "override",
-  "wikiFix": "Add checklist lines: Give two [[Carnelian]]s to [[Tektite]] (to receive [[Tektite (Item)]]); Kill [[Azdalin]] and [[Gylton]]; Tell [[Lenka Stoutheart]] 'I want to see something interesting', ask Bronto Thudfoot 'What Cabby Pale Ale', hail [[Sir Hobble]]; Give [[Azdalin]]'s Scales, Gylton's Scales and Dragon Scales to [[Squire Fuzzmin]] (to receive [[Wurmslayer]]). Fill the blank in 'to receive a .'"
+  "wikiFix": "Link Azdalin's Scales and Gylton's Scales as items, and state the standing needed to hail Sir Hobble."
 }
