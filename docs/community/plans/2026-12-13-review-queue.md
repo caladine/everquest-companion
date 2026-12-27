@@ -81,7 +81,7 @@ Not asked again since the middle of December. Look in [requirements](../requirem
 - Items that share a name (Illegible Scroll) in wiki reports: skip them, or send them without a page title?
 - An item window with no "Dmg Bon" on the wiki page: show the number the app works out?
 - The wiki turned `ALL except X` into written lists without Beastlord and Berserker on 677 items. If those classes can wear them in game, the wiki is wrong; the app follows the wiki.
-- The Emerald Dragon's Eldreth: does the hand-in need Dubious or Indifferent standing?
+- Rogue Epic Quest, Eldreth: does the hand-in need Dubious or Indifferent standing?
 - The door to Chardok's royal raid: its /loc is still wanted. (The wall into Veeshan's Peak is on the game's own map at /loc 2729, 2977.)
 
 ## 6. Open work
