@@ -1,8 +1,8 @@
 # Leveling analytics — zone bands, drag-select range stats
 
 Design doc. Library-first: one new parser event, one new main-side module, one PURE
-range-stats function in `src/shared`, and a renderer interaction layer. Nothing here is
-implemented yet.
+range-stats function in `src/shared`, and a renderer interaction layer. Status: BUILT. The module now runs in the
+engine (`engine/crates/fold/src/modules/progression*.rs`).
 
 Grounded in a read-only sweep of the real log
 (`C:\Users\Public\Daybreak Game Company\Installed Games\EverQuest Legends\Logs\eqlog_Primitive_freeport.txt`,
@@ -658,84 +658,11 @@ before `windowStart` (`clipped`), zero-duration range, `combo` absent, a single 
 
 ## 8. Wave plan
 
-Three waves, disjoint file ownership. **The integrator sequences waves 2 and 3 against the
-hover-tooltip plan (see the hazard below).**
+Built. The build steps were removed on 2026-12-27; git has them.
 
-### Wave 1 — main + shared + tests (no renderer)
+### Final verification
 
-Owns:
-- `src/shared/logEvents.ts` (add `ExpGainEvent`, extend the union)
-- `src/shared/types.ts` (add `ProgressionSnap` / `ProgressionDelta`)
-- `src/shared/progressionStats.ts` (**new** — `rangeStats`, `RangeStats`, `ComboSource`,
-  `IDLE_GAP_MS`)
-- `src/main/log/parseWorld.ts` (add `classifyExp`)
-- `src/main/log/parser.ts` (register the classifier in `CLASSIFIERS`)
-- `src/main/modules/progression.ts` (**new**)
-- `src/main/pipeline.ts` (construct + `registry.register`, after `killsModule`)
-- `tests/extract-progression-fixtures.mjs` (**new**), `tests/fixtures/wl4*.log` (**new**)
-- `tests/progressionWindows.test.mts`, `tests/rangeStats.test.mts` (**new**)
-
-Verify: `npm run typecheck` · `npm run lint` (zero new ratchet entries — a new module and a
-new pure file must be written under the measured thresholds: `complexity 12`, `max-depth 3`,
-`max-lines 400`, `max-lines-per-function 100`, `max-params 4`) · `npm test` full suite.
-Regression gate: `tests/levelingSwapWindows.test.mts` and `tests/goldenWindows.test.mts` must
-be untouched and green — the new classifier only claims lines that previously produced
-`{kind:'unknown'}`, so **no existing event count may change**. Baseline
-`npm test 2>&1 | tail -40` before and diff after.
-
-### Wave 2 — chart interaction (renderer)
-
-Owns:
-- `src/renderer/src/features/leveling/levelCharts.tsx` (shared `ChartDomain` prop, band
-  strip mount point, selection rect)
-- `src/renderer/src/features/leveling/zoneBands.ts` (**new** — merge + palette + legend rows)
-- `src/renderer/src/features/leveling/useChartSelection.ts` (**new**)
-- `src/renderer/src/features/leveling/LevelingView.tsx` (domain computation, second
-  `useModule('progression')`, selection state, panel mount)
-
-**First edit of the wave**: create a compiling stub
-`features/leveling/RangeStatsPanel.tsx` (renders a Paper with the header row only) so the
-import in `LevelingView.tsx` never points at a missing file — the keep-the-tree-buildable
-law. Wave 3 re-reads and fills it.
-
-### Wave 3 — stats panel (renderer, new files)
-
-Owns:
-- `src/renderer/src/features/leveling/RangeStatsPanel.tsx` (fills Wave 2's stub)
-- `src/renderer/src/features/leveling/rangeStatsRows.ts` (**new** — pure row shaping)
-- `src/renderer/src/lib/formatRate.ts` (add `formatLevelRate` / `formatKillRate`)
-- `tests/rangeStatsRows.test.mts` (**new**)
-
-Depends on Wave 1's `src/shared/progressionStats.ts` types. **Sequence: Wave 1 alone, then
-Waves 2 and 3 in parallel.**
-
-### Coordination hazard — FLAG FOR THE INTEGRATOR
-
-> The separately-planned **hover-tooltip** work targets the SAME chart component
-> (`features/leveling/levelCharts.tsx`) and almost certainly the same
-> `LevelingView.tsx`. These two files must be owned by **exactly one wave at a time** —
-> the concurrent-agents rule (re-read shared files immediately before each surgical edit)
-> is not sufficient protection for two waves both restructuring the same SVG's props and
-> pointer handlers.
->
-> Recommended order: **land this plan's Wave 2 first** (it introduces the shared
-> `ChartDomain` and the `dragging` flag the tooltip must respect), then hand
-> `levelCharts.tsx` to the hover wave, which consumes `dragging` as a `suppressed` prop.
-> The reverse order forces the hover agent to invent a domain and then have it replaced.
->
-> Two further seams to arbitrate before either wave starts:
-> 1. Who owns the SVG's `onPointerMove` — recommend `useChartSelection` owns the pointer
->    handlers and forwards the cursor position to the tooltip, rather than two independent
->    handlers on one element.
-> 2. Whether zone bands carry native SVG `<title>` tooltips (this plan says no; the hover
->    plan may want the band identity inside its own card instead).
-
-### Final verification (integrator, after the last wave)
-
-`npm run typecheck` · `npm run lint` (with `EQ_LINT_NO_RATCHET=1 npx eslint .` checked for
-new debt) · `npm test` · `npm run test:e2e` (main AND renderer changed). E2E addition: assert
-the Leveling tab mounts with the zone-band strip present and NO stats panel until a
-selection exists (mount/empty-state assertions are exactly what the harness is for).
+The end-to-end check: the Leveling tab mounts with the zone-band strip there and no stats panel until a stretch is selected.
 
 ---
 

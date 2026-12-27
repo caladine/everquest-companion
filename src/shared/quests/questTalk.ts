@@ -4,7 +4,7 @@
 // the shovel of Ponz for you'`). The evidence is the engine's `npcTalk` rows (shared/npcTalk.ts): each NPC line that
 // answered the player's own say within 3 s. Pure.
 //
-// THE RULE, measured on the owner's log and archives and Malkil's (BRANCH_NOTES "Quests tab", MEASURED "NPC replies"):
+// THE RULE, measured on the owner's log and archives and Malkil's (areas/quests.md, MEASURED "NPC replies"):
 //   * THE NPC: the row's NPC is the talk's (questNpcFold; a page's "Merchant Tyslin (North Felwithe)" drops its "(...)").
 //   * THE PAGE'S QUOTE DECIDES when the page quotes the NPC's reply to these words (a say line with the same NPC and
 //     words, MIN_QUOTE words at least): the NPC said a line holding the quote, or starting like it, the words in order,

@@ -3,6 +3,9 @@
 The app moves the live log into the archive and leaves a fresh one in its place. This is the
 first and only phase that changes anything in the game's folder.
 
+Built. The rules in force are in `docs/community/agent/areas/log-archive.md`: where it and this file differ, it is right. The step
+numbers are kept because the code cites them; the build notes (files touched, how to undo) were removed on 2026-12-27.
+
 [Back to the plan](README.md) · Needs: phase 2 and rulings 0.2, 0.3 · Touches the game folder: **yes**
 
 The order of the steps is the safety design. The checks, the journal and the recovery are built
@@ -51,10 +54,7 @@ reopens is checked in step 3.3; step 6 above records them either way.
 - **No game check**: step 0.5 removed the need for one. The app's presence watcher is not
   consulted, which also avoids its habit of assuming the game is running until a check says
   otherwise.
-- **Touches**: one new file in `src/shared/` for the rule, one in `src/main/` for the readings.
-- **After this step**: no behaviour change. The panel can show why rotation is unavailable.
 - **Check**: a unit test per reason, including the failed reading.
-- **Undo**: delete the files.
 
 ### 3.2 The preflight in the panel
 
@@ -62,11 +62,7 @@ reopens is checked in step 3.3; step 6 above records them either way.
   step 1.0 and given its control in step 2.4, and turning it on is what allows moving the log;
   the panel's statement beside the switch says so from this step on. There is still no rotate
   button.
-- **Touches**: the panel.
-- **After this step**: a player who has turned the switch on can see whether archiving would be
-  allowed now, and why not.
 - **Check**: each preflight reason shown in the panel.
-- **Undo**: revert the commit.
 
 ### 3.3 The rotation itself, on test folders only
 
@@ -76,12 +72,9 @@ reopens is checked in step 3.3; step 6 above records them either way.
   file. Nothing has changed at that point, and the player is told so.
 - **Also settles**: whether the engine reads the old file's last bytes before it reopens the
   fresh one, using a temp-folder log appended to between the capture and the rename.
-- **Touches**: one new file in `src/main/`.
-- **After this step**: no behaviour change.
 - **Check**: tests on temp folders for the clean run and for a failure injected after each of
   the nine steps. After every injected failure, either the log is where it was or the moved
   file is intact in the archive folder.
-- **Undo**: delete the file.
 
 ### 3.4 Recovery at launch
 
@@ -89,14 +82,12 @@ reopens is checked in step 3.3; step 6 above records them either way.
   5 is cleared. An entry from step 5 or later is finished from where it stopped. If the live
   log's path has no file, an empty one is created, because the app does not retry a log that
   was missing when it started.
-- **Touches**: one new file in `src/main/`; one call from the launch sequence in
-  `src/main/session.ts`.
-- **After this step**: no behaviour change when there is no journal, which is every launch
-  until step 3.5.
 - **Check**: a launch test for each interrupted state from step 3.3.
-- **Undo**: revert the commit.
 
 ### 3.5 The button
+
+Since 2026-10-06 the archive is automatic (owner: "the switch is the only thing a player touches"): `main/logArchive/autoArchive.ts`
+archives a log over 100 MB, one per app run, by the same steps. What follows is the button as first built.
 
 - **Does**: adds "Archive this log and start fresh" to the panel. It is enabled only when the
   preflight passes. Each click asks for confirmation, naming the file, its size and where the
@@ -104,12 +95,8 @@ reopens is checked in step 3.3; step 6 above records them either way.
 - **What the player sees afterwards**: the same history as before. During this session it comes
   from the engine's memory. From the next launch it comes from the sealed segment merged with
   the fresh log.
-- **Touches**: the panel; an IPC channel.
-- **After this step**: the feature is complete for kills, loot and levels.
 - **Check**: an e2e run on a fixture log: rotate, compare Bosses, Loot and Leveling before and
   after, relaunch, compare again, append lines to the fresh log, compare a third time.
-- **Undo**: revert the commit. Logs already rotated stay rotated and their history stays
-  visible, because phases 1 and 2 remain.
 
 ### 3.6 Restore
 
@@ -121,10 +108,7 @@ reopens is checked in step 3.3; step 6 above records them either way.
 - **On the rule that the log is never rewritten**: no line is removed or changed. The result is
   the game's own bytes, oldest first, exactly as if the log had never been moved. The owner had
   this done to their own log on 2026-10-03.
-- **Touches**: the rotation file; the panel.
-- **After this step**: a rotation can be taken back.
 - **Check**: rotate then restore on a fixture; the restored file's SHA-256 equals the original.
-- **Undo**: revert the commit.
 
 ### 3.7 The owner's trial
 
@@ -132,8 +116,6 @@ reopens is checked in step 3.3; step 6 above records them either way.
   real log, and compares the tabs.
 - **Compares**: boss kill counts and first and last seen; this week's lockout rungs; loot row
   count and three item totals; level and AA history; Plane of Sky held counts.
-- **After this step**: the result is recorded here, with anything that differed.
-- **Undo**: step 3.6.
 
 Result (2026-10-03, automated by `tests/e2e/log-archive-trial.mts` on a copy of the owner's
 324 MB log, in a temp install with its own settings folder; the live log was never touched):
@@ -164,6 +146,7 @@ Result (2026-10-03, automated by `tests/e2e/log-archive-trial.mts` on a copy of 
 
 - **Does**: files what a fresh log records before its first zone line in the zone the archive
   ended in, as reading the two as one log would. App-side only; no engine file changes.
+- What a fresh log cannot know yet is now one table, `shared/logArchive/carryOver.ts`; the zone below is one entry of it.
 - **Kills** (`shared/logArchive/carryZone.ts`, applied by `main/logArchive/history.ts`): a
   `-2` run moves only when its last kill is before the stretch's first zone line, read from that
   stretch's `progression` zone column (or the stretch has none yet). `-2` also means an instance
@@ -192,7 +175,6 @@ Result (2026-10-03, automated by `tests/e2e/log-archive-trial.mts` on a copy of 
 - **Tests**: `tests/logArchiveCarryZone.test.mts`, with the la2 fixtures' `kills` and `respawn`
   recorded for this step: the merged split log equals the whole log for both modules. A read-path
   test in `tests/logArchive.test.mts` covers when the live progression is asked for.
-- **Undo**: revert the commit.
 
 ## As built (2026-10-03)
 
@@ -206,16 +188,3 @@ Result (2026-10-03, automated by `tests/e2e/log-archive-trial.mts` on a copy of 
   long one, and a reopened path keeps its read offset (`tail.rs`, rule 5), so only a fresh launch
   folds the restored log correctly. The card says so before the player confirms. The join uses a
   hard link to the live name, which fails if the game recreated it, so it can never overwrite.
-- **Tests**: a clean run; lines written between capture and move (archived and counted); the
-  game recreating the log first (never truncated); a log that cannot be moved; a crash after each
-  step followed by the launch recovery, checking the lines are whole at every point; restore byte
-  for byte; a corrupt archive refused.
-
-## When this phase is done
-
-| Question | Answer |
-|---|---|
-| What changed for players? | Behind the unreleased gate and the switch: one button that archives the log and keeps the history. |
-| Did the app change the game's folder? | Yes: it moved the log, when the player clicked and confirmed. |
-| Can work stop here for good? | Yes. This is the core feature. |
-| What is not covered yet? | Fight history, leveling charts, learned buff durations, resist history. See phases 4 and 5. |

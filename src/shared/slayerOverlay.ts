@@ -3,8 +3,8 @@
 //
 // The areas are worked out in the MAIN window (features/slayer/SlayerOverlayPublisher.tsx) for the
 // zone the log last named, and written here, to the storage the overlay window shares with it: the
-// overlay must not import the mob catalog that reading needs (BRANCH_NOTES, the overlay bundle
-// trap). The key is the main window's data, not an overlay setting, so an overlay reset leaves it.
+// overlay must not import the mob catalog that reading needs (agent/areas/overlays.md, "Adding
+// an overlay"). The key is the main window's data, not an overlay setting, so an overlay reset leaves it.
 
 export const SLAYER_OVERLAY_KEY = 'eq.slayer.overlayAreas'
 

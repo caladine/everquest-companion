@@ -60,7 +60,7 @@ function Places({ row }: { row: DropperRow }): JSX.Element | null {
 }
 
 /** A level's words, each kept whole: a line may break between `1,` and `7-10`, never inside `7-10` (owner, 2026-12-12,
- *  WORKFLOW "Words never break mid-word"). */
+ *  STYLE_GUIDE.md "Words never break mid-word"). */
 function unbroken(text: string): JSX.Element[] {
   return text.split(' ').map((word, i) => (
     <Fragment key={i}>

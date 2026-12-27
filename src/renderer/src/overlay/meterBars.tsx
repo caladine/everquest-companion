@@ -242,7 +242,7 @@ function SkillLine({ s, activeSec, both }: { s: SkillRow; activeSec: number; bot
         </>
       }
       // In Both a lane prints its fight figure in the FIGHT column and leaves ACTIVE blank: it has no
-      // clock of its own (BRANCH_NOTES, "DPS mode").
+      // clock of its own (agent/areas/combat.md).
       right={both ? <BothCols cells={bothCells(rate, null, s.total)} /> : `${formatRate(rate)} · ${fmt(s.total)}`}
     />
   )

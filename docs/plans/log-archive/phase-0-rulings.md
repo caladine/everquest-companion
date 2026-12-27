@@ -1,8 +1,6 @@
 # Phase 0: rulings
 
-No code. Each step is a decision or a measurement, recorded here when it is made. Phases 1 and 2
-need steps 0.1 and 0.2. Phase 3 also needs step 0.3. The fight steps of phase 4 need step 0.4.
-Step 0.5 is optional.
+The decisions and the one measurement, recorded when they were made.
 
 [Back to the plan](README.md)
 
@@ -54,14 +52,14 @@ folder, but the owner ruled that no tester uses the feature yet, so no migration
   folder, and the game starts a fresh one.
 - **What is not being asked**: editing the log, or removing lines from it.
 - **Who decides**: the owner for the fork. The creator's view is asked for on the issue before
-  anything is offered upstream (step 6.4).
+  anything is offered upstream.
 - **If the answer is no**: phases 1, 2, 4 and 5 still stand. The player clears the log by hand,
   and step 3.4's launch check recognises that the log was replaced.
 
 Ruling: yes, on three conditions (owner, 2026-10-03):
 
 1. The feature is off until the player turns it on by hand ([the switch](README.md#the-switch)).
-2. Every move is the player's own click, confirmed each time. Nothing moves the log on its own.
+2. Every move is the player's own click, confirmed each time. (Changed 2026-10-06: automatic while the switch is on.)
 3. The game does not have to be closed. Step 0.5 showed the move is safe while it runs, and the
    owner asked why it should be closed.
 

@@ -196,7 +196,7 @@ export default function BisTargets({ rows, plus, prefs, setPrefs, setup, statCap
       {aiming ? <AimBar prefs={prefs} setPrefs={setPrefs} statCap={statCap.value} /> : <Toolbar prefs={prefs} setPrefs={setPrefs} setup={setup} statCap={statCap} />}
       {/* ITS OWN SIDEWAYS SCROLL (owner, 2026-12-12, the whole Best in slot page shifted left at a wide window): in Hit
           my targets the target inputs make the table wider than a 1000-1100 px window's view; it scrolls in this box,
-          never the page (WORKFLOW.md, "Tables fit their content, up to a max"). */}
+          never the page (STYLE_GUIDE.md, "Tables fit their content, up to a max"). */}
       <Box sx={{ overflowX: 'auto', maxWidth: '100%' }} data-testid="bis-totals-scroll">
         <Table size="small" data-testid="bis-totals" sx={{ maxWidth: 1080 }}>
           <TableHead>

@@ -5,7 +5,7 @@
 // remembered, full width, docked below, and the other panels keeping their own layout; an item shown by its real
 // name. WIRING ONLY: what the panels compute is unit-tested (questsFactionPanel, dockPanel, questPackSpelling).
 //
-// No named inner functions in a page.evaluate: the test bundler wraps them in __name (BRANCH_NOTES, Quests tab traps).
+// No named inner functions in a page.evaluate: the test bundler wraps them in __name (WORKFLOW.md).
 
 import type { Page } from 'playwright-core'
 import { check, settle } from './appHarness.mjs'

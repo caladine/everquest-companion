@@ -1,123 +1,75 @@
-# Where the app breaks the style guide (2026-12-24)
+# Where the app breaks the style guide
 
-Status: a list; items 1, 5, 9, 12, 14, 16 and 19, item 10's longest hovers and item 21's overlay lines are fixed. Read on
-`main_community` at `e208dbedb` with a script over the TypeScript source, plus a look at the lines named. Not checked in the
-running app, except where an item says so. The rules: [../agent/STYLE_GUIDE.md](../agent/STYLE_GUIDE.md).
+Open list, read from the source on 2026-12-24 and checked against the code on 2026-12-27. The rules:
+[../agent/STYLE_GUIDE.md](../agent/STYLE_GUIDE.md). Numbers are kept because other notes name them; a missing number is fixed.
 
 - Restyling an old screen needs the owner's word (RULES.md rule 23). Take a whole item in one pass, not drop by drop.
 - Remove an item here when it is fixed. Add what you find.
-- Paths are under `src/renderer/src/features/` unless they start with `components/`, `lib/`, `overlay/`, `shared/` or `tests/`.
-- Size: S is a few places, M is one small change over many files, L touches most screens.
+- Paths are under `src/renderer/src/features/` unless they start with `components/`, `overlay/` or `shared/`.
+- Size: S is a few places, M one small change over many files, L touches most screens.
 
 ## Controls
 
-1. **Done: joined toggles drawn by hand instead of `ViewToggle`.** The owner's word (2026-12-24): "All buttons should look like
-   that yeah". Branch `toggles-all-1224`: the 40 that pick one are `ViewToggle`; the map layers (several at once) and two lone
-   toggle buttons wear its look (`TOGGLE_SX`). There is one look now, no small and tall. Guard: `tests/viewToggle.test.mts`.
-2. **S. Combat's pill track used outside Combat:** gear/VoidMotePanel:250. The one joined toggle outside Combat and the time strip
-   with a look of its own; item 1 left it, as it is Combat's track.
-3. **M. Search boxes drawn by hand instead of `SearchField`,** nearly all with no X to empty them (aa/AaView:187 and
-   maps/world/WorldFilters:177 draw their own X): achievements/AchievementList:37, alerts/SoundPacksDialog:390,
-   alerts/SuggestAlertsDialog:109, bosses/BossView:279, buffs/BuffStats:351, character/CarryAll:136,
-   collections/CollectionsParts:79, combat/FightPicker:172, factions/FactionControls:393, gaps/GapsView:292,
-   gear/GearFilterBar:173, macros/ButtonSearch:78, maps/MapMobPane:430, maps/MapZoneAdviceBar:66, maps/MapZoneHistory:233,
-   mobs/MobsView:535, planner/EffectFilterBar:279, posky/QuestFilterBar:247, preferences/PreferencesView:432,
-   spells/SpellbookToolbar:146, timers/TimersView:260, wishlist/WishAdd:173, wishlist/WishlistView:250. Some say it with a
-   `label`, some with a `placeholder`.
-4. **S. Chips not looked at yet** (listed as follow-ups in `tests/filterChip.test.mts`): aa/AaCards, aa/AaSpecial,
-   buffs/BuffsView.
-5. **Done: a delete or reset in the wrong colour.** The owner's word (2026-12-24): red when something of the player's is lost,
-   amber when nothing is. Branches `red-reset-1224`, `red-or-amber-1224`, `old-issues-1226`; each one is named in
-   `tests/goodBad.test.mts`.
-   - Left amber, and not quite a delete: gaps/NpcGiftNote:29 ("Remove", with "Put back"), gaps/GapsTable:204 ("Mark as
-     player" and "Mark as pet": hides the name for good).
+2. **S. Combat's pill track used outside Combat:** gear/VoidMotePanel.
+3. **M. Search boxes drawn by hand instead of `SearchField`,** nearly all with no X to empty them (aa/AaView and maps/world/WorldFilters draw
+   their own): achievements/AchievementList, alerts/SoundPacksDialog, alerts/SuggestAlertsDialog, bosses/BossView, buffs/BuffStats,
+   character/CarryAll, collections/CollectionsParts, combat/FightPicker, factions/FactionControls, gaps/GapsView, gear/GearFilterBar,
+   macros/ButtonSearch, maps/MapMobPane, maps/MapZoneAdviceBar, maps/MapZoneHistory, mobs/MobsView, planner/EffectFilterBar,
+   posky/QuestFilterBar (one of its boxes), preferences/PreferencesView, spells/SpellbookToolbar, timers/TimersView, wishlist/WishAdd,
+   wishlist/WishlistView. Some say what they search with a `label`, some with a `placeholder`.
+4. **S. Chips not looked at yet** (follow-ups in `tests/filterChip.test.mts`): aa/AaCards, aa/AaSpecial, buffs/BuffsView.
+
+The delete colours are settled: red when something of the player's is lost, amber when nothing is (`tests/goodBad.test.mts`). Left amber and not
+quite a delete: gaps/NpcGiftNote ("Remove", with "Put back") and gaps/GapsTable ("Mark as player", "Mark as pet").
 
 ## Page pieces
 
-6. **M. Page titles not on `AreaTitle`:** aa/AaView:106, buffs/BuffsView:265, skills/SkillsView:173, timers/TimersView:532,
-   tradeskills/TradeskillsView:222, preferences/PreferencesView:492. The quest pages use a bigger one (`h5`):
-   quests/QuestPage:86, quests/QuestPlanPage:69, 118, 130.
-7. **M. Small tags with a height and font of their own instead of `TagChip`:** achievements/AchievementLines:31,
-   alerts/SoundPackRow:256, bazaar/BazaarItemRow:93, buffs/ActiveBuffRow:120, buffs/BuffStats:108, buffs/BuffsView:107,
-   buffs/OverlayDiagnostics:123, character/GearStats:77, gaps/SpellVendorUpdates:40, 47, leveling/BestSpellsCatalogue:147.
-   Their size is not the gap: any size is fine while it follows the player's text size (owner, 2026-12-24; items 21 to 24).
+6. **M. Page titles not on `AreaTitle`:** aa/AaView, buffs/BuffsView, skills/SkillsView, timers/TimersView, tradeskills/TradeskillsView,
+   preferences/PreferencesView. The quest pages use a bigger one (`h5`): quests/QuestPage, quests/QuestPlanPage.
+7. **M. Small tags with a height and font of their own instead of `TagChip`:** achievements/AchievementLines, alerts/SoundPackRow,
+   bazaar/BazaarItemRow, buffs/ActiveBuffRow, buffs/BuffStats, buffs/BuffsView, buffs/OverlayDiagnostics, character/GearStats,
+   gaps/SpellVendorUpdates, leveling/BestSpellsCatalogue. Their size is not the gap: any size is fine while it follows the player's text size.
 8. **M. Tables not on the column fit:** the Leveling zone stats, the Pet Den facts and exaltations, the Buff timing stats.
 
 ## Hovers and links
 
-9. **Done 2026-12-26 (`old-issues-1226`): MUI's own `Tooltip` imported.** Guard: `tests/tooltipCursor.test.mts`.
-10. **M. Long hovers.** The 31 longest written straight into the page (over 25 words) are one short sentence now (branch
-    `short-hovers-1224`). The owner saw before and after pictures and the full list, 2026-12-24: "The shoerter hover text is
-    good though". Left:
-    - 170 of the 865 the guard reads (in the page or in a constant) are over 15 words, 3 over 25 (`tests/hoverLength.test.mts`).
-    - Kept in a constant or built in code (branch `short-hovers-2-1224`; owner, 2026-12-24: "If it makes sense"). A script
-      that follows constants and functions found 182 places over 25 words. 90 have 25 words or fewer now, 17 are partly
-      shorter, 75 are kept: a number's breakdown, a list, a wiki's or an NPC's own words, an AA's description, a credit,
-      Wiki Gaps' "what to do". Two of the ones named here before are no hovers: gear/bisText:68 (a line in the stat chip's
-      menu) and preferences/CombatSection:64 (the caption under the setting).
-    - The guard reads constants too now, with three exempt (a dev-only panel, the class guides' credit, the route to +11).
-      It still cannot read words a function builds, or passed on through a prop.
-11. **S. Four `ZoneLink` components** (three of them draw the shared `CellLink`; the faction one since 2026-12-26):
-    factions/FactionWorkPanel:119, maps/TravelRoutes:55,
-    timers/timerLinks:23, tradeskills/tradeskillLinks:173. One in `lib/` would do.
+10. **M. Long hovers.** The guide asks for 7 to 15 words; about 170 have 16 to 25. `tests/hoverLength.test.mts` fails over 25.
+    - It cannot read words a function builds or a prop passes on. Of 182 such texts over 25 words, 75 were kept on purpose: a number's
+      breakdown, a list, a wiki's or an NPC's own words, an AA's description, a credit, Wiki Gaps' "what to do".
+11. **S. Four `ZoneLink` components:** factions/FactionWorkPanel, maps/TravelRoutes, timers/timerLinks, tradeskills/tradeskillLinks. One in `lib/`
+    would do.
 
-## Keyboard and names
+## Keyboard
 
-12. **Done 2026-12-26 (`old-issues-1226`): icon buttons with no name.**
-13. **L. Boxes and rows the mouse can press and the keyboard cannot:** 51 places with `onClick` on a plain element (no role, no
-    tab stop). Many are whole rows: bazaar/BazaarItemRow:86, bosses/BossListRow:330, factions/FactionRow:330,
-    gaps/GapsTable:131, 362, inventory/CarryTable:145, loot/lootRows:181, 306, 353, tradeskills/HistoryPanel:122,
-    tradeskills/RecipeTable:207. Some also hold a real button that does the same; not checked one by one.
+13. **L. Boxes and rows the mouse can press and the keyboard cannot:** about 50 `onClick` on a plain element with no role and no tab stop. Many
+    are whole rows: bazaar/BazaarItemRow, bosses/BossListRow, factions/FactionRow, gaps/GapsTable, inventory/CarryTable, loot/lootRows,
+    tradeskills/HistoryPanel, tradeskills/RecipeTable. Some also hold a real button that does the same; not checked one by one.
 
-## Words, numbers, colour
+## Words and colour
 
-14. **Done 2026-12-26 (`old-issues-1226`): three dots instead of ….**
-15. **Kept: title case** on spells/SpellLinesView's tabs. The owner named them so (2026-12-01).
-16. **Done 2026-12-26 (`old-issues-1226`): dates written by hand, not with `lib/formatDate`.** The times among them read 24h
-    now, as the rest of the app.
-17. **S. "/s" on screen:** components/PerfRenderSection:75, `shared/travelRoute.ts`:259 (a run speed, not a damage rate).
-18. **M. Theme colours written as hex codes:** gold `#d9b25f` 47 times, blue `#6fb3d2` 24, green `#5fbf72` 19. Part of them are
-    in overlays, which cannot reach the theme and would need shared constants.
-
-## Notes in code and tests
-
-19. **Done 2026-12-26 (`old-issues-1226`): a deleted guard still named.** `tests/tooltipCursor.test.mts` is back: one importer
-    of MUI's Tooltip, and no hover card that can hold a click over the Loot and Plane of Sky controls.
-20. **S. Comments that name AGENTS.md "UI conventions"** for a rule that moved to the guide. AGENTS.md keeps an index of the
-    names, so they still lead there. Change them when the file is touched.
+15. **Kept: title case** on spells/SpellLinesView's tabs. The owner named them so.
+17. **S. "/s" on screen:** components/PerfRenderSection, `shared/travelRoute.ts` (a run speed, not a damage rate).
+18. **M. Theme colours written as hex codes:** gold `#d9b25f` about 50 times, blue `#6fb3d2`, green `#5fbf72`. Part of them are in overlays,
+    which cannot reach the theme and would need shared constants.
+20. **S. Comments that name AGENTS.md "UI conventions"** for a rule that moved to the guide. Change them when the file is touched.
 
 ## Text that does not follow the player's text size
 
-The owner's word (2026-12-24): no smallest size, "as long as it's all relative to the font size the user choses". In the main
-window all other text follows, small print, charts and the zone maps too: the size is a zoom of the whole window.
+Owner: no smallest size, "as long as it's all relative to the font size the user choses". In the main window all other text follows: the size
+is a zoom of the whole window.
 
-21. **S. Overlay words outside the part that scales, on purpose.** The ones that were a mistake are fixed (branch
-    `overlay-text-1224`: Map pins, and the lines beside the list on Quests, Zone & loot and the Damage meter), and
-    `tests/overlayTextInScale.test.mts` fails on a new one. What is left:
-    - Both meters: overlay/scopeFloor:85 (the "Group" word at the foot), kept small.
-    - Every overlay's header (AGENTS.md, "TWO TEXT SIZES": it must fit the real window): the fight or zone name and
-      the number beside it (overlay/OverlayHeader:505), and the list it opens (overlay/OverlaySelect:90, 112). These are words
-      to read, not only controls.
-22. **S. World map names drawn on the picture:** maps/world/WorldSheet:26 (seas), 31 (lakes), 36 (continents). The picture is
-    fitted to its pane, so they keep about one size on the screen; the map's own zoom makes them bigger. Measured in the app,
-    text size 100% to 150%: a sea or lake name stays 7 px and a continent goes from 25 to 27 px, while a zone's name goes from
-    15 to 23 px. The number in a zone's bubble (maps/world/WorldZones:64) follows only in part (read, not measured).
-23. **S. The "Still running in the tray" card:** a window of its own at a fixed 380 x 170 with 12 and 14 px text
-    (`src/renderer/src/tray/trayNotice.tsx`:44, 78, 79, `shared/closeToTray.ts`:158). It is not zoomed.
-24. **L. Hovers written as a plain `title`:** at least 587 in the main window. Windows draws them, at the size set in Windows
-    (known Chromium behaviour, not measured here). `lib/Tooltip` hovers follow. The same goes for the tray icon's menu and the
-    file pickers.
+21. **S. Overlay words outside the part that scales, on purpose:** the "Group" word at the foot of both meters (overlay/scopeFloor); every
+    overlay's header, its fight or zone name, the number beside it and the list it opens (overlay/OverlayHeader, overlay/OverlaySelect), because
+    the header must fit the real window (AGENTS.md, "TWO TEXT SIZES"). `tests/overlayTextInScale.test.mts` fails on a new one.
+22. **S. World map names drawn on the picture** (maps/world/WorldSheet: seas, lakes, continents). The picture is fitted to its pane, so from
+    100% to 150% text size a lake's name stays 7 px while a zone's goes from 15 to 23. The map's own zoom makes them bigger.
+23. **S. The "Still running in the tray" card:** a window of its own at a fixed 380 x 170 with 12 and 14 px text (`tray/trayNotice.tsx`). It is
+    not zoomed.
+24. **L. Hovers written as a plain `title`:** about 590 in the main window. Windows draws them at its own size. The tray icon's menu and the file
+    pickers are the same.
 
-## Rules most worth a guard test
+## Rules that could still get a guard test
 
-1. Built: no import of MUI's `Tooltip` outside `lib/Tooltip.tsx` (`tests/tooltipCursor.test.mts`).
-2. Built: no `ToggleButtonGroup` outside `ViewToggle`, the Combat track, the time strip and the map layers, each with its reason
-   (`tests/viewToggle.test.mts`).
-3. Every icon-only button has a name (item 12).
-4. A hover written in the page has at most 15 words, with an allowlist that only shrinks (item 10). Built for 25 words:
-   `tests/hoverLength.test.mts`.
-5. No `@mui` import under `overlay/`. It holds today, and only comments say so.
-
-## Questions for the owner
-
-None open. 1 to 4 were answered on 2026-12-24 (items 5, 7, 1 and 10).
+- Every icon-only button has a name.
+- No hover over 15 words, with an allowlist that only shrinks (built for 25).
+- No `@mui` import under `overlay/`. It holds today, and only comments say so.

@@ -14,7 +14,7 @@ of the damage ratio increase."
 
 - Weapon picks are damage and delay (`shared/planner/meleeModel.ts`, `tierWeights.ts`,
   `bisHandsWeapon.ts`); Accuracy is shown on the item only (`itemUpgrade.ts weaponAccuracy`), never
-  scored; no proc is scored anywhere.
+  scored; no proc is scored for the player. (Best in slot on the Pet Den does count procs.)
 - An empty hand swings Celestial Fists (`handsWeapon.ts`) with no proc and no worn effect.
 
 ## Facts and owner assumptions

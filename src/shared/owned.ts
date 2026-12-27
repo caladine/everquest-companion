@@ -1,4 +1,4 @@
-// shared/owned.ts — ITEMS IN THE COLLECTION STILL COUNT AS OWNED (plans/2026-12-08-collections-owned-items.md,
+// shared/owned.ts — ITEMS IN THE COLLECTION STILL COUNT AS OWNED (agent/areas/held-counts.md,
 // requirements/owned-items.md). The one seam every "you own X, use it" reader goes through.
 //
 // The owner, 2026-12-08: collected items "can be take out and put back in at will", so a piece on a completed

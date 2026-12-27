@@ -5,7 +5,7 @@
  * Next door to maps.e2e.mts for the reason every *Steps file in this directory exists: the spec
  * sits near the `max-lines` factoring ceiling, and the rule is SPLIT, never ratchet.
  *
- * WIRING ONLY (BRANCH_NOTES.md, "Test hygiene: what e2e checks"). What the card SAYS (the band,
+ * WIRING ONLY (WORKFLOW.md, "What belongs in e2e"). What the card SAYS (the band,
  * the landings, the walk) is unit-tested over `zoneLevels` and `zoneTravel`; what needs a real
  * window is where the row sits and that its fold reaches the map: folding gives the row's height
  * to the map, opening takes it back. That the row's height never moves while its facts arrive is

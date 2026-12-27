@@ -9,7 +9,7 @@
 > the ENGINE (combat/rounds.ts, roundViews.ts) are unchanged** — same grouping, same fan-out
 > collapse, same per-event vs aggregate tiers. Only the reading changed.
 
-Status: DESIGN. Author: planning session (Fable), 2026-08-05. Owner-requested
+Status: BUILT. Author: planning session (Fable), 2026-08-05. Owner-requested
 ("track double/triple attack percentages — stats orthogonal to damage").
 Research: the 2026-08-05 mechanics sweep (full report in the session; key
 facts restated here with confidence labels). Constrained by AGENTS.md law 8

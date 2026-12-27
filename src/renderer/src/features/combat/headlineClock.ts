@@ -1,7 +1,7 @@
 // THE TIME BESIDE A DAMAGE HEADLINE, and the Overview card's line that prints it.
 //
 // A damage headline is not always over the fight's length: under the You scope it is over your own
-// clock, and over a drill it is the row's own rate (BRANCH_NOTES, "Damage meters: whose scope").
+// clock, and over a drill it is the row's own rate (agent/areas/combat.md, "What DPS divides by").
 // So the time printed beside it is read back off the two figures it sits with, and rate x time is
 // always the total shown. The Combat tab's header and the Overview card both read it here, so the
 // two surfaces cannot print different clocks for one fight.
