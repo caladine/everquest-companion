@@ -84,7 +84,7 @@ resist 4.0, combo 1.7, buffs 1.5, loot 1.1. It shrank from 60 MB at 95% of that 
 
 ## Why the original author took a checkpoint out, and why this one stands
 
-The TypeScript app had one for two days in 2026-08 (`docs/agents-archive.md`, "The fold checkpoint post-mortem").
+The TypeScript app had one for two days in 2026-08 (JOS-208, removed in JOS-230).
 
 - It aimed at slow disks, and measuring found none; the cost was the folding. That is what this one skips.
 - It shipped switched off until enough checks had passed, and no build ever ran a check. This one is on, falls back to a full read, and checks itself in dev builds.
