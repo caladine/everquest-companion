@@ -1,7 +1,7 @@
 // WHERE A WEAPON'S RATIO COUNTS ON THE PLAN (hunt 2026-12-11, UP3) — `roleWeights.ts slotRatio`.
 //
 // The Plan route and its equip advisory read the same law as the BiS sheet's `tierWeights.ratioCounts`
-// (BRANCH_NOTES "Kept laws": ratios only in the hands (1H, 2H) and RANGE (ranged); a 1H ratio in
+// (agent/areas/gear.md "Rules of the game": ratios only in the hands (1H, 2H) and RANGE (ranged); a 1H ratio in
 // SECONDARY only for a dual-wield class). Before, Plan counted any weapon's ratio in PRIMARY,
 // SECONDARY and RANGE for any class: Chill Dagger (states RANGE and SECONDARY) was advised into a
 // cleric's Range slot on its melee ratio. A row that states no skill keeps the old reading.

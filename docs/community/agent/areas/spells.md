@@ -31,6 +31,7 @@ Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../
   memorize lines print the name alone. An activated AA casts its own numbered spell (`Cannibalization I`).
 - So two numerals are spell and upgrade; one numeral is the spell when `shared/spellNumeralNames.json` lists the name, else an
   upgrade. The list is made by `npx tsx scripts/gen-spell-numeral-names.mts` (the wiki delta runs it).
+- A numbered spell (`Clarity II`, `Rune III`) states no rank on its card: "Rank I" would claim the upgrade.
 - **Not solvable:** `Yaulp II` is the spell Yaulp II or Yaulp at II. The owner cast both within a minute. It reads as the
   catalog's spell and claims no upgrade.
 - Divine Aura, Rampage and Stoicism are both a spell and an AA: see [alt-advancement.md](alt-advancement.md).

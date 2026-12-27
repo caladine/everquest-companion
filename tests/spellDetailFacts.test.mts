@@ -162,8 +162,8 @@ test('D8 the derived effect classes come off the effect list, not off the name',
 
 test('D9 a numbered spell the DB carries is a spell of its own: its own row, no rank, tiers on the ladder', () => {
   // REWRITTEN 2026-12-11. It pinned `Rune III` as "Rank III · replaces Rune II", the family reading.
-  // Every DB name ending in a numeral is a spell of its own (spellNumeralNames.json; BRANCH_NOTES
-  // "Spell names that end in a numeral"): Rune III upgrades to `Rune III I`, never from Rune II. The
+  // Every DB name ending in a numeral is a spell of its own (spellNumeralNames.json; agent/areas/
+  // spells.md "Names and ranks"): Rune III upgrades to `Rune III I`, never from Rune II. The
   // tier order Rune I..V is the ladder's (`linePath`), and the Rank block is the upgrade's.
   const d = buildSpellDetail(db, 'Rune III')
   assert.equal(d.found, true)
@@ -258,8 +258,8 @@ test('D17 an empty / whitespace name is answered, never thrown on', () => {
   assert.equal(buildSpellDetail(db, '   ').found, false)
 })
 
-// A NUMBER IN A SPELL'S OWN NAME IS NOT A RANK (2026-12-11, BRANCH_NOTES "Spell names that end in a
-// numeral"). `Clarity II`, `Cannibalize III` and `Burnout III` are spells of their own, each with its
+// A NUMBER IN A SPELL'S OWN NAME IS NOT A RANK (2026-12-11, agent/areas/spells.md "Names and
+// ranks"). `Clarity II`, `Cannibalize III` and `Burnout III` are spells of their own, each with its
 // own upgrades (`Burnout III X` is Burnout III at upgrade X). The card's Rank block is the upgrade,
 // so it reads `spellUpgrade`, never the family fold.
 

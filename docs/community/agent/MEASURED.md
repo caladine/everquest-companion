@@ -1043,7 +1043,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
   rank-2 and rank-3 blocks are back to back, the unsold "rank 4" block about seventy blocks later. So a
   repeated `#id` inside one run is not a new run; every measured run opens on `#1` Innate Eminence.
 - **Other ownership evidence in the owner's live log** (2026-11-25, 35 MB, read-only scan; parsed into
-  the leveling snapshot's used set since then, BRANCH_NOTES.md "Alt. Advancement"):
+  the leveling snapshot's used set since then, areas/alt-advancement.md):
   `You can use the ability <AA> again in N minute(s) N seconds.` (Heroic Leap 20,320, Rampage 887);
   `You begin casting <AA> <roman>.` names the rank (`Rampage II`, `Heroic Leap I`, `Cannibalization I`,
   `Area Taunt I`, `Dragon Force I`); `... (Finishing Blow)` after your own melee hit; `You disable Point
@@ -2121,7 +2121,7 @@ spells and mana". Scripts were scratch (Python over the logs, the release `parit
   owner's archives 1,972. The engine claims the line as nothing (`unknown`).
 - **The log's level is not the pet's cap.** Greater Conjuration VII pets fired that level 37 proc
   while his log stated 17 to 30 (a lower class in the loadout dinging). The Pets tab reads your pet
-  from your newest summon cast (BRANCH_NOTES "Pets tab").
+  from your newest summon cast (areas/pets.md).
 - **Stored pet gear goes on every new pet.** At each summon and zone-in (and a charm) the game puts
   the stored items on the pet and prints one line per item it will not wear: `Neither you nor your
   pet has an eligible class to equip <item>.` (the class rule: Wu's Fist of Mastery, MNK only, refused
@@ -2467,7 +2467,7 @@ What the log adds (the owner's log, archives and `.bak`, Aug 12 to Dec 18):
 
 ## Spells offered in ordinary chat (2026-12-16, the owner's log, archives and .bak, Aug 12 to Dec 16, Malkil's Aug 7 to Dec 5)
 
-293,037 different chat lines on every channel, own lines included. For BRANCH_NOTES "Spells to share".
+293,037 different chat lines on every channel, own lines included. For areas/spells.md, "Spells to share".
 - A scroll link prints as `Spell: X` / `Song: X`; a linked SPELL prints as its bare name with its rank (`Touch of Night X`).
   135 different messages hold `Spell:` or `Song:`; read by hand: 13 offer it in words, 2 only state a price (`Spell: Clarity
   II 5k two more copies`), 3 want it, 30 are merchants (`You look like you could use a Spell: X.`, `That'll be 5 silver per

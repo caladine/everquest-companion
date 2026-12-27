@@ -104,7 +104,7 @@ interface Props {
 }
 
 /** The list mounts a frame after the view, so the tab switch paints the table first: folding the
- *  log into the Guide's rows is the Guide's own cost (~85 ms at the fold caps, BRANCH_NOTES). */
+ *  log into the Guide's rows is the Guide's own cost (~85 ms at the fold caps, agent/areas/leveling.md). */
 export default function MapWhereNext(props: Props): JSX.Element | null {
   const [ready, setReady] = useState(false)
   useEffect(() => {
