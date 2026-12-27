@@ -537,13 +537,13 @@ export default function GearTable({
   // table in stated pixels — a dragged column beside fitted ones would reflow on every pane
   // resize, which is the opposite of "stick". A column the map has no entry for (a numeric column
   // picked after the drag) takes its fit, so it arrives at a legible width instead of an unstated
-  // one. Every stated pixel width is floored at its header and capped at its kind's max
+  // one. Every stated pixel width is floored at its header and held to the panel
   // (`gearHeaders.statedColumnPx`); `GearHead` states each column by the same rule, and the floor
   // here is their SUM over what is drawn, so a hidden column costs nothing.
   const pixel = widths !== null
   // Without a stored map the Item column states no width and takes what the fitted ones leave; the
   // table's floor is still every column's fit, so a narrow pane scrolls sideways instead of squeezing.
-  const minWidth = allIds.reduce((a, id) => a + (pixel ? statedColumnPx(id, widths, fit[id]) : (fit[id] ?? 0)), 0)
+  const minWidth = allIds.reduce((a, id) => a + (pixel ? statedColumnPx(id, widths, { fit: fit[id], pane: paneWidth }) : (fit[id] ?? 0)), 0)
   // ONE object for the row's callbacks, memoized on the callbacks themselves: `GearLine` is
   // `memo`'d and a fresh literal per render would defeat it on every keystroke. It held two until
   // JOS-325 retired the `+`, and holds two again since JOS-335 — which is exactly why it stayed an
@@ -572,6 +572,7 @@ export default function GearTable({
         onWidths={onWidths}
         widths={widths}
         fit={fit}
+        pane={paneWidth}
         scrolled={win.scrollTop > 0}
       />
       <TableBody>

@@ -22,7 +22,8 @@
 //
 // PURE AND NODE-TESTABLE (relative value imports, the house law) — `tests/gearHeaders.test.mts`.
 
-import { FIT_MAX_PX, type FitKind } from '../../lib/columnFit'
+import { FIT_MAX_PX, clampToBounds, dragBounds, type ColumnBounds, type FitKind } from '../../lib/columnFit'
+import { draggedPx } from '../../lib/columnResize'
 import { columnLabel, defaultColumnPx } from './gearColumns'
 import { clampGearWidth, fitColumnWidth, type CellMeasure, type GearColumnWidths } from './gearPrefs'
 import type { GearSortKey } from './gearFilter'
@@ -146,23 +147,28 @@ export function columnFitKind(id: string): FitKind {
  */
 const SIDE_MAX_PX: Readonly<Partial<Record<string, number>>> = { slot: 150, classes: 150, owned: 170, zone: 180, mob: 180 }
 
-/** The widest a column is ever stated, a dragged or fitted one too: its kind's maximum, never under its header. */
+/** The widest the app makes a column by itself (its fit, a double-click, Fit columns): its kind's maximum, never under its header. */
 export function columnMaxPx(id: string): number {
   return Math.max(SIDE_MAX_PX[id] ?? FIT_MAX_PX[columnFitKind(id)], headerMinPx(id))
 }
 
+/** A dragged width's bounds: the header floor up to a little less than the table's panel, the app's one rule (`dragMaxPx`). */
+const gearDragBounds = (id: string, pane: number): ColumnBounds => dragBounds(headerMinPx(id), pane)
+
 /**
- * The px a column states in pixel mode: the user's stored width, or (none stored for it) its fit to the
- * content when the table measured one, else the pixel default; never under its header floor and never over
- * its kind's maximum (`columnMaxPx`). GearHead states it, GearTable sums it.
+ * The px a column states in pixel mode: the player's stored width, held to the panel (`pane`, 0 until measured), or
+ * (none stored for it) its fit to the content when the table measured one, else the pixel default, up to its kind's
+ * maximum (`columnMaxPx`). Never under its header floor. GearHead states it, GearTable sums it.
  */
-export function statedColumnPx(id: string, widths: GearColumnWidths | null, fit?: number): number {
-  return Math.min(columnMaxPx(id), Math.max(widths?.[id] ?? fit ?? defaultColumnPx(id), headerMinPx(id)))
+export function statedColumnPx(id: string, widths: GearColumnWidths | null, room: { fit?: number; pane?: number } = {}): number {
+  const stored = widths?.[id]
+  if (stored !== undefined) return clampToBounds(stored, gearDragBounds(id, room.pane ?? 0))
+  return Math.min(columnMaxPx(id), Math.max(room.fit ?? defaultColumnPx(id), headerMinPx(id)))
 }
 
-/** A drag's width for a column: the drag's own clamp, never under the header floor nor over the column's max. */
-export function dragColumnPx(id: string, value: number): number {
-  return clampGearWidth(Math.min(columnMaxPx(id), Math.max(value, headerMinPx(id))))
+/** A drag's width for a column: never under the header floor, nor over the panel's limit (`draggedPx` for a `stored` one held there). */
+export function dragColumnPx(id: string, value: number, pane = 0, stored?: number): number {
+  return clampGearWidth(draggedPx(value, gearDragBounds(id, pane), stored))
 }
 
 /**
@@ -176,6 +182,10 @@ export function dragColumnPx(id: string, value: number): number {
  * back on every gesture. A second double-click then drew the Item column at 207px where the first
  * drew 216 (e2e red 2026-12-12, once the lighter default set of 2026-12-11 left the fitted table
  * narrower than the pane). Seeded from the stated map, the same content gives the same map.
+ *
+ * Only the column being dragged may pass its kind's maximum: the others freeze at what is drawn up to that maximum, so
+ * the Item column's share of a wide window is not stored as a width the player asked for. A stored width stays as stored,
+ * wider than the panel or not, so a drag in a small window does not shrink the others for good.
  */
 export function gripSeedWidths(
   rendered: Readonly<Record<string, number>>,
@@ -183,7 +193,7 @@ export function gripSeedWidths(
   pixel: boolean
 ): GearColumnWidths {
   const out: GearColumnWidths = {}
-  for (const [id, px] of Object.entries(rendered)) out[id] = pixel ? statedColumnPx(id, widths) : Math.round(px)
+  for (const [id, px] of Object.entries(rendered)) out[id] = pixel ? (widths?.[id] ?? statedColumnPx(id, widths)) : Math.min(columnMaxPx(id), Math.round(px))
   return out
 }
 

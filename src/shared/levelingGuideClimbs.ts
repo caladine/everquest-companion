@@ -10,6 +10,7 @@
 import type { ProgressionSnap } from './progressionTypes'
 import type { AASpendEvent, LevelEvent, LootEvent } from './types'
 import type { CrawlRow, NextClimb } from './levelingGuide'
+import { isRaidZoneLine } from './lootPlace'
 import { climbKey, lastAtOrBefore, levelLookup, levelSpans, PRE_CLIMB } from './levelingGuideLog'
 import { measureClimbs, type ClimbMeasure } from './levelingGuideMeasure'
 import { stayIndexAt } from './progressionAt'
@@ -268,7 +269,7 @@ export function playerCrawls(snap: ProgressionSnap, loot: readonly LootEvent[]):
  * The fallback for a snapshot folded before the completion column (an older archive): a crawl
  * pays out of a `Reward Chest`, so the first chest loot in a zone stay is one completed run, timed
  * from entering the zone. A PROXY: a run whose chest was not looted is missed, and re-entering
- * mid-run shortens it.
+ * mid-run shortens it. A raid instance has a `Reward Chest` too, and is no crawl (`isRaidZoneLine`).
  */
 export function crawlsFromLog(snap: ProgressionSnap, loot: readonly LootEvent[]): CrawlRow[] {
   const seen = new Set<number>()
@@ -280,6 +281,7 @@ export function crawlsFromLog(snap: ProgressionSnap, loot: readonly LootEvent[])
     if (i < 0 || ev.ts >= end || seen.has(i)) continue
     seen.add(i)
     const zone = snap.zoneName[i] ?? ''
+    if (isRaidZoneLine(zone)) continue
     const r = runs.get(zone) ?? [0, 0]
     runs.set(zone, [r[0] + 1, r[1] + (ev.ts - (snap.zoneStart[i] ?? ev.ts)) / 60_000])
   }

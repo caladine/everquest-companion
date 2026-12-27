@@ -225,7 +225,7 @@ function NextMotes({ next }: { next: readonly AdviceGain[] }): JSX.Element {
   const sort = useColumnSort(TABLE_SORT_KEYS.spellSetAdvice, SORT)
   const rows = useMemo(() => sortByColumn(next, sort.sort, sortValue, (g) => g.name), [next, sort.sort])
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.spellSetAdvice)
-  const fit = useColumnFit(FIT, next, SPELL_FIT_METRICS, widths.user)
+  const fit = useColumnFit(FIT, next, SPELL_FIT_METRICS, widths)
   const [open, setOpen] = useState<string | null>(null)
   const head = (col: Col, label: string, right = false): JSX.Element => (
     <SortHeadCell col={col} state={sort} align={right ? 'right' : 'left'} testid={`spell-advice-sort-${col}`}>
@@ -235,7 +235,7 @@ function NextMotes({ next }: { next: readonly AdviceGain[] }): JSX.Element {
   return (
     <Box sx={{ overflowX: 'auto' }}>
       <ColumnResizeScope widths={widths} cols={FIT} ids={COLS} flex="spell" fit={fit} metrics={SPELL_FIT_METRICS} testId="spell-advice">
-        <Table size="small" data-testid="spell-advice-table" sx={fitTableSx(fit)}>
+        <Table ref={widths.tableRef} size="small" data-testid="spell-advice-table" sx={fitTableSx(fit)}>
           <FitColGroup ids={COLS} fit={fit} flex="spell" />
           <TableHead>
             <TableRow>

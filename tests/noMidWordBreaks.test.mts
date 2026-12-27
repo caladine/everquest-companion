@@ -31,6 +31,7 @@ const BREAKS_ANYWHERE = /overflowWrap\s*:\s*['"]anywhere['"]|wordBreak\s*:\s*['"
 
 /** The justified uses: file, how many it holds, why. Only lower a count; a raise needs a reason here. */
 const ALLOWED: Readonly<Record<string, { count: number; why: string }>> = {
+  'src/renderer/src/features/maps/PackStatusPanel.tsx': { count: 1, why: 'the folder the maps were written to, a path' },
   'src/renderer/src/components/EngineLaunchBanner.tsx': { count: 1, why: 'path (monospace)' },
   'src/renderer/src/components/LogReadReport.tsx': { count: 2, why: 'path, log line (monospace)' },
   'src/renderer/src/components/NoLogsEmptyState.tsx': { count: 1, why: 'path' },

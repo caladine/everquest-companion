@@ -18,6 +18,7 @@ import { join } from 'node:path'
 import type { ElectronApplication, Page } from 'playwright-core'
 import { buildIfStale, check, countOf, dumpArtifacts, failures, note, reportRun, settle } from './appHarness.mjs'
 import { mainWindow } from './appWindow.mjs'
+import { expectFittedDragLimit } from './dragLimitSteps.mjs'
 import { launchOnFixture, writeSpellbookDump } from './logFixture.mjs'
 
 const id = (s: string): string => `[data-testid="${s}"]`
@@ -122,6 +123,7 @@ async function main(): Promise<void> {
     await page.click(id('nav-spells'))
     await ownership(app, page, log.installDir)
     await columns(app, page)
+    await expectFittedDragLimit(page, id('spellbook-table'), 'spellbook')
     if (failures.length) await dumpArtifacts(page, 'spellbook-ownership-FAIL')
   } finally {
     await close()

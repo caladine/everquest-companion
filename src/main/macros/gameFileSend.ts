@@ -36,9 +36,10 @@ export function scratchPathFor(path: string): string {
   return `${path}.companion-write.tmp`
 }
 
-/** Write and flush a file. A failure removes what it made and rethrows. */
-async function writeFlushed(path: string, bytes: Buffer, flag: 'wx' | 'w'): Promise<void> {
-  const handle = await open(path, flag)
+/** Make and flush a NEW file ('wx': never one that is there, which could be a hard link to a file that is not ours). A failure
+ *  removes what it made and rethrows. */
+async function writeFlushed(path: string, bytes: Buffer): Promise<void> {
+  const handle = await open(path, 'wx')
   try {
     await handle.writeFile(bytes)
     await handle.sync()
@@ -55,10 +56,12 @@ export const nodeGameFileIo: GameFileIo = {
   list: (folder) => readdir(folder),
   isFile: async (path) => (await lstat(path)).isFile(),
   read: (path) => readFile(path),
-  createNew: (path, bytes) => writeFlushed(path, bytes, 'wx'),
+  createNew: (path, bytes) => writeFlushed(path, bytes),
   replace: async (path, bytes) => {
     const scratch = scratchPathFor(path)
-    await writeFlushed(scratch, bytes, 'w')
+    // One left by a crash. Removing the name leaves whatever else it links to as it was; writing through it would not.
+    await rm(scratch, { force: true })
+    await writeFlushed(scratch, bytes)
     try {
       await rename(scratch, path)
     } catch (err) {

@@ -66,6 +66,7 @@ const OWN_GROUP = new Map([
   ['features/combat/SegmentPanel.tsx', "the Combat tab's pill track, in a card"],
   ['features/gear/VoidMotePanel.tsx', "the Combat tab's pill track, outside Combat (style guide gaps, item 2)"],
   ['features/maps/MapToolbar.tsx', 'the map layers: several at once; wears TOGGLE_SX'],
+  ['features/maps/PackPreview.tsx', "the in-game map window's buttons: several at once; wears TOGGLE_SX"],
   ['features/timeslice/RateBasisBar.tsx', 'the time strip'],
   ['features/timeslice/SliceBar.tsx', 'the time strip'],
   ['features/timeslice/ZoneScopeBar.tsx', 'the time strip']

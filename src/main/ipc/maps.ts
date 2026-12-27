@@ -19,10 +19,13 @@
 import { ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc'
 import { mapLibrary } from '../maps'
+import { packRunning, runPack } from '../maps/communityPack'
+import { packStatus } from '../maps/packStatus'
 import { clientZonesIn } from '../maps/clientZones'
 import { effectiveEqRoot } from '../log/config'
 import { isSafePackId } from '../security'
 import type { MapGetResult, MapPackPrefs, MapSearchOpts } from '../../shared/maps'
+import type { PackResult } from '../../shared/mapMarkers'
 import { portsInClient, portsInEra, zonePorts } from '../zonePorts'
 import { spellTable } from '../resist/spellTable'
 import { logError } from '../errorLog'
@@ -64,6 +67,13 @@ function warmZoneGraph(): void {
       logError('main:zoneGraph', err)
     })
   }, GRAPH_WARM_MS)
+}
+
+/** Write the in-game map pack. */
+async function writePack(raw: unknown): Promise<PackResult> {
+  const result = await runPack(raw, { eqRoot: effectiveEqRoot() })
+  if (result.ok ? result.failed.length > 0 : result.reason !== 'busy') logError('main:mapPack', { message: 'the in-game map pack was not fully written', err: result })
+  return result
 }
 
 export function registerMapsIpc(): void {
@@ -114,6 +124,8 @@ export function registerMapsIpc(): void {
   // Asked once per visit to the Maps tab: the files may have changed since the last look (a pack
   // copied in, a map updated). Local only: names, sizes and times off the disk.
   ipcMain.handle(IPC.mapsRefresh, () => mapLibrary().refreshIfChanged())
+  ipcMain.handle(IPC.mapsGeneratePack, (_e, request: unknown) => writePack(request))
+  ipcMain.handle(IPC.mapsPackStatus, () => packStatus(effectiveEqRoot(), packRunning()))
   ipcMain.handle(IPC.mapsMobPlaces, () => mobPlaces())
   ipcMain.on(IPC.overlaySetMarkZones, (_e, kind: OverlayKind, rects: unknown, hidden: unknown) => {
     setOverlayMarkZones(kind, rects, hidden === true)

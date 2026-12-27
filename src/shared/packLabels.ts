@@ -1,0 +1,211 @@
+// shared/packLabels.ts — WHAT ONE ZONE'S MAP FILES SAY: the labels and the symbol lines of the in-game map pack, worked out
+// once for the writer (main/maps/communityPack.ts) and the Cartographer's preview (features/maps/PackPreview.tsx), so the
+// picture in the app and the map in game cannot differ. Pure.
+//
+// A MARK'S TRUE PLACE NEVER MOVES. A label may stand a row or more above or below its spot when others are in the way; then
+// the spot itself carries a symbol or a small cross, and a thin line leads to the label. With symbols off nothing is drawn
+// and nothing moves: every label stands on its spot.
+
+import { PACK_LAYERS, PACK_STYLES, symbolReach, type MapMarker, type MarkerKind } from './mapMarkers'
+import type { MapBounds, MapLayer, MapPoint } from './maps'
+import { isZoneLineLabel } from './zoneTravel'
+
+/** A label longer than this is cut. The longest in the packs EQ Legends loads today is 101 characters (2026-12-27). */
+export const LABEL_MAX = 80
+
+/**
+ * Plain words in a map label's letters, whole: spaces are underscores, and only printable ASCII without a comma gets through. A comma
+ * separates the record's fields and a line break ends it, so neither may come from a name.
+ */
+export function mapWords(words: string): string {
+  return words
+    .normalize('NFKD')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/,/g, ' ')
+    .replace(/[^\x20-\x7e]/g, '')
+    .trim()
+    .replace(/[\s_]+/g, '_')
+}
+
+/** Does "Zone lines" switch this label? Only on the game's buttons 1 to 3: the Base button is the game's map as it is. */
+export const isSwitchedLine = (label: string, layer: MapLayer): boolean => layer > 0 && isZoneLineLabel(label)
+
+/** Straight lines as a map file has them. */
+export interface PackLines {
+  /** [x1,y1,z1,x2,y2,z2] x count, flattened */
+  coords: number[]
+  /** [r,g,b] x count, flattened */
+  rgb: number[]
+  count: number
+}
+
+/** One label of the files: the game's own as it was, or ours. */
+export interface PackLabel extends Omit<MapPoint, 'display'> {
+  /** what it stands for; none for a label of the game's that is no zone line */
+  kinds: readonly MarkerKind[]
+  /** ours only: the names on the spot, and the spot itself, which the label may stand beside */
+  names?: readonly string[]
+  at?: { x: number; y: number }
+}
+
+export interface PackDrawing {
+  labels: PackLabel[]
+  /** the symbols, crosses and leading lines, by layer */
+  lines: Record<MapLayer, PackLines>
+}
+
+export interface PackDrawOpts {
+  /** keep the game's own zone-line labels on buttons 1 to 3; those it has on Base always stay */
+  zoneLines: boolean
+  /** the map's extent, to size symbols by; undefined draws none */
+  bounds: MapBounds | undefined
+}
+
+// ---- marks on one spot ------------------------------------------------------------------------------
+
+/** How many names one spot spells out before "+N". */
+const STACK_NAMES = 3
+
+/** The marks by spot: marks on the very same one share a label, or the game draws them over each other. */
+function bySpot(markers: readonly MapMarker[]): MapMarker[][] {
+  const by = new Map<string, MapMarker[]>()
+  for (const m of markers) {
+    const key = `${String(Math.round(m.x))},${String(Math.round(m.y))}`
+    const here = by.get(key)
+    if (here === undefined) by.set(key, [m])
+    else here.push(m)
+  }
+  return [...by.values()]
+}
+
+/** The names on one spot as one label: as many whole ones as fit, up to STACK_NAMES, then how many more there are. */
+function stackLabel(names: readonly string[]): string {
+  const rest = (n: number): string => (names.length > n ? `_+${String(names.length - n)}` : '')
+  const words = (n: number): string => mapWords(names.slice(0, n).join(' / '))
+  let n = Math.min(STACK_NAMES, names.length)
+  while (n > 1 && words(n).length + rest(n).length > LABEL_MAX) n -= 1
+  return `${words(n).slice(0, LABEL_MAX - rest(n).length)}${rest(n)}`
+}
+
+/** One of our labels with its spot, and the kinds whose symbol is drawn there. */
+type Spot = PackLabel & { at: { x: number; y: number }; symbols: readonly MarkerKind[] }
+
+/** Is a symbol of this kind drawn so near already that the two would touch? */
+const isShared = (kind: MarkerKind, { x, y }: { x: number; y: number }, reach: number, done: readonly Spot[]): boolean =>
+  PACK_STYLES[kind].shares === true && done.some((p) => p.symbols.includes(kind) && Math.hypot(p.at.x - x, p.at.y - y) < 2 * reach)
+
+/** A spot's marks as one label. With symbols (`reach` over 0) it stands just right of its own, so neither hides the other. */
+function spotLabel(here: readonly MapMarker[], reach: number, done: readonly Spot[]): Spot {
+  const { x, y, z, kind } = here[0]
+  const kinds = [...new Set(here.flatMap((m) => [m.kind, ...(m.also ?? [])]))]
+  const names = [...new Set(here.map((m) => m.label))]
+  const { rgb, size, layer } = PACK_STYLES[kind]
+  const symbols = kinds.filter((k) => PACK_STYLES[k].shape !== undefined && !isShared(k, here[0], reach, done))
+  // A height nobody stated is written 0, as the map packs do.
+  return { layer, x: symbols.length > 0 ? x + 1.4 * reach : x, y, z: z ?? 0, r: rgb[0], g: rgb[1], b: rgb[2], size, label: stackLabel(names), kinds, names, at: { x, y }, symbols }
+}
+
+// ---- room between the labels --------------------------------------------------------------------------
+
+/** The map window this many pixels long, the whole zone in it: what the labels are given room for. */
+const WINDOW_PX = 640
+/** The game's label heights as the app draws them, by size. */
+const LABEL_PX = { 1: 10, 2: 12, 3: 14 } as const
+const CHAR_W = 0.55
+/** Rows a label may stand away from its spot, nearest first. */
+const ROWS = [1, -1, 2, -2, 3, -3, 4, -4]
+
+interface Box {
+  x0: number
+  x1: number
+  y0: number
+  y1: number
+}
+
+/** The room a label takes, in map units: its "+" and the words right of it. */
+function boxOf(p: Pick<PackLabel, 'x' | 'y' | 'size' | 'label'>, unit: number): Box {
+  const px = LABEL_PX[p.size]
+  return { x0: p.x - 4 * unit, x1: p.x + (6 + p.label.length * px * CHAR_W) * unit, y0: p.y - px * 0.55 * unit, y1: p.y + px * 0.55 * unit }
+}
+
+const hit = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
+
+/**
+ * Labels that would run into another stand a row or more above or below their spot, big ones choosing first. The game's own labels
+ * never move. One that finds no room within ROWS stays on its spot: a town is told of as crowded instead. A symbol several share is
+ * kept clear too: the others it stands for are next to it.
+ */
+function spread(theirs: readonly PackLabel[], ours: readonly Spot[], bounds: MapBounds): void {
+  const unit = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) / WINDOW_PX
+  const taken = theirs.map((p) => boxOf(p, unit))
+  const arm = 0.8 * symbolReach(bounds)
+  for (const { at, symbols } of ours) if (symbols.some((k) => PACK_STYLES[k].shares === true)) taken.push({ x0: at.x - arm, x1: at.x + arm, y0: at.y - arm, y1: at.y + arm })
+  const free = (b: Box): boolean => !taken.some((t) => hit(t, b))
+  const shift = 0.6 * symbolReach(bounds)
+  for (const p of [...ours].sort((a, b) => b.size - a.size)) {
+    if (!free(boxOf(p, unit))) {
+      const row = LABEL_PX[p.size] * 1.15 * unit
+      const x = p.x === p.at.x ? p.x + shift : p.x
+      const dy = ROWS.find((n) => free(boxOf({ ...p, x, y: p.y + n * row }, unit)))
+      if (dy !== undefined) {
+        p.x = x
+        p.y += dy * row
+      }
+    }
+    taken.push(boxOf(p, unit))
+  }
+}
+
+// ---- lines ----------------------------------------------------------------------------------------------
+
+type End = readonly [number, number]
+
+function addLine(out: PackLines, [a, b]: readonly [End, End], z: number, rgb: readonly [number, number, number]): void {
+  out.coords.push(a[0], a[1], z, b[0], b[1], z)
+  out.rgb.push(...rgb)
+  out.count += 1
+}
+
+/** One spot's lines: its kinds' symbols, centred on it exactly; and for a label that stands apart, a line to it, from a cross when the spot has no symbol. */
+function spotLines(out: PackLines, p: Spot, reach: number): void {
+  const { x, y } = p.at
+  for (const kind of p.symbols) {
+    const { shape = [], rgb } = PACK_STYLES[kind]
+    for (const stroke of shape) {
+      stroke.slice(1).forEach(([bx, by], i) => {
+        const [ax, ay] = stroke[i]
+        addLine(out, [[x + ax * reach, y + ay * reach], [x + bx * reach, y + by * reach]], p.z, rgb)
+      })
+    }
+  }
+  if (p.y === y) return
+  const rgb = [p.r, p.g, p.b] as const
+  const arm = 0.3 * reach
+  if (p.symbols.length === 0) {
+    addLine(out, [[x - arm, y], [x + arm, y]], p.z, rgb)
+    addLine(out, [[x, y - arm], [x, y + arm]], p.z, rgb)
+  }
+  // from the symbol's edge, not across it
+  const far = Math.hypot(p.x - x, p.y - y)
+  const from = p.symbols.length > 0 ? Math.min(1, reach / far) : 0
+  addLine(out, [[x + (p.x - x) * from, y + (p.y - y) * from], [p.x, p.y]], p.z, rgb)
+}
+
+const noLines = (): PackLines => ({ coords: [], rgb: [], count: 0 })
+
+/** One zone as the pack writes it: the game's own labels (`theirs`), its zone lines only when wanted, and our marks. */
+export function packDrawing(theirs: readonly Omit<MapPoint, 'display'>[], markers: readonly MapMarker[], { zoneLines, bounds }: PackDrawOpts): PackDrawing {
+  const reach = bounds === undefined ? 0 : symbolReach(bounds)
+  const own = theirs.flatMap((p): PackLabel[] => {
+    const line = isZoneLineLabel(p.label)
+    return !zoneLines && line && p.layer > 0 ? [] : [{ ...p, kinds: line ? ['zoneline'] : [] }]
+  })
+  const ours: Spot[] = []
+  for (const layer of PACK_LAYERS) for (const here of bySpot(markers.filter((m) => PACK_STYLES[m.kind].layer === layer))) ours.push(spotLabel(here, reach, ours))
+  const lines: PackDrawing['lines'] = { 0: noLines(), 1: noLines(), 2: noLines(), 3: noLines() }
+  if (bounds !== undefined) {
+    spread(own, ours, bounds)
+    for (const p of ours) spotLines(lines[p.layer], p, reach)
+  }
+  return { labels: [...own, ...ours], lines }
+}
