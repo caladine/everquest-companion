@@ -6,7 +6,7 @@ import { lstat, readFile, readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DEFAULT_KINDS, type PackStatus } from '../../shared/mapMarkers'
 import type { MapLayer, ZoneShort } from '../../shared/maps'
-import { isZoneLineLabel } from '../../shared/zoneTravel'
+import { isSwitchedLine } from '../../shared/packLabels'
 import { isSafePackId } from '../security'
 import { clientZonesIn } from './clientZones'
 import { PACK_FOLDER, PACK_MARK_FILE, exists, isLocked, parseMark, patiently } from './packFolder'
@@ -22,9 +22,6 @@ export function packStems(eqRoot: string, index: PackIndex): ZoneShort[] {
   const stems = [...index.files.keys()].filter(isSafePackId)
   return (clientZonesIn(eqRoot, stems) ?? stems).sort()
 }
-
-/** Does "Zone lines" switch this label? Only on the game's buttons 1 to 3: the Base button is the game's map as it is. */
-export const isSwitchedLine = (label: string, layer: MapLayer): boolean => layer > 0 && isZoneLineLabel(label)
 
 /** The game's own maps, as far as a pack depends on them. */
 export interface PackBase {

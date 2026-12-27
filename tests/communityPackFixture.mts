@@ -7,6 +7,7 @@ import { PACK_FOLDER } from '../src/main/maps/packFolder'
 import { packMarkers, packSources } from '../src/renderer/src/features/maps/packMarkers'
 import { type MapMarker, type MarkerKind } from '../src/shared/mapMarkers'
 import type { MobEntry } from '../src/shared/mobTypes'
+import type { QuestEntry } from '../src/shared/types'
 import type { ZonePort } from '../src/shared/zoneTravel'
 
 // The game's own Befallen seam, as its default map writes it (befallen_1.txt).
@@ -49,6 +50,12 @@ export const MARKS: MapMarker[] = [
 ]
 
 export const mob = (name: string, o: Partial<MobEntry> = {}): MobEntry => ({ page: name, name, level: '5', zones: ['Befallen'], loc: [{ ns: -10, ew: 20 }], ...o })
+/** Whose quests they are: Giver a monk's, Giving Shop one of three classes, a lost soul anyone's. */
+export const QUESTS: QuestEntry[] = [
+  { name: 'Q1', page: 'Q1', giver: 'Giver', classes: ['Monk'] },
+  { name: 'Q2', page: 'Q2', giver: 'Giving Shop (Befallen), Nobody', classes: ['Monk', 'Rogue', 'Bard'] },
+  { name: 'Q3', page: 'Q3', giver: 'a lost soul', classes: ['All'] }
+]
 export const GIVERS = new Set(['Giver', 'Giving Shop', 'a lost soul'])
 export const NPCS: [MobEntry, MarkerKind[]][] = [
   [mob('Boss', { drops: ['Sword'] }), ['named']],
@@ -67,5 +74,5 @@ export const NPCS: [MobEntry, MarkerKind[]][] = [
   [mob('Townsperson'), ['townsfolk']]
 ]
 export const PORTS: ZonePort[] = (['druid', 'item'] as const).map((via) => ({ zone: 'befallen', zoneName: 'Befallen', via, spell: via, group: false, at: { x: 1, y: 2 } }))
-export const sources = (extra: MobEntry[] = []): ReturnType<typeof packSources> => packSources({ catalog: [...NPCS.map(([m]) => m), ...extra], voidlings: [], ports: PORTS, givers: GIVERS, era: true })
+export const sources = (extra: MobEntry[] = []): ReturnType<typeof packSources> => packSources({ catalog: [...NPCS.map(([m]) => m), ...extra], voidlings: [], ports: PORTS, quests: QUESTS, era: true })
 export const befallen = (kinds: readonly MarkerKind[]): MapMarker[] => packMarkers(sources(), kinds).zones.find((z) => z.zone === 'befallen')?.markers ?? []

@@ -1,6 +1,6 @@
 /**
  * THE MAPS TAB'S CARTOGRAPHER VIEW: the button, the files it leaves in the game's maps folder, the switches (kept, reset, a
- * kind taken off the maps by the next run) and what the tab says of the pack on disk. The rules of the pack itself are tests/communityPack.test.mts.
+ * kind taken off the maps by the next run), the preview, "Only", the class limit, the picks, and what the tab says of the pack on disk. The rules of the pack itself are tests/communityPack.test.mts.
  *
  * NEVER `stageFixture({ maps: true })` HERE: that junctions the REAL install's maps folder in, and this spec WRITES to it.
  * It makes a maps folder of its own in the staged install: copies of a few of the game's own maps when this machine has
@@ -18,7 +18,7 @@ import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { expectNoSidewaysScroll } from './pageGuards.mjs'
 import { shootWindow } from './windowShot.mjs'
 
-const ZONES = ['dreadlands', 'commons', 'befallen'] as const
+const ZONES = ['dreadlands', 'commons', 'befallen', 'qeynos'] as const
 const PACK = 'Community-Edition'
 const SQUARE = [
   'L -5000, -5000, 0, 5000, -5000, 0, 0, 0, 0',
@@ -51,11 +51,28 @@ async function generate(page: Page): Promise<string> {
   return page.locator(id('maps-pack-status')).innerText()
 }
 
+/** The mouse where nothing is pointed at, and a hover gone. */
+async function rest(page: Page): Promise<void> {
+  await page.mouse.move(5, 5)
+  await page.waitForTimeout(500)
+}
+
+const labels = (page: Page): Promise<string[]> => page.locator(id('maps-pack-label')).evaluateAll((els) => els.map((e) => e.getAttribute('data-kind') ?? ''))
+
+/** Another zone on the preview. */
+async function previewZone(page: Page, name: string, stem: string): Promise<void> {
+  const box = page.locator(`${id('maps-cartographer')} ${id('maps-zone-filter')}`)
+  await box.click({ timeout: 15_000 })
+  await box.fill(name)
+  await page.locator(id('maps-zone-row')).filter({ hasText: stem }).first().click({ timeout: 15_000 })
+  await page.waitForSelector(`${id('maps-pack-map')}[data-zone="${stem}"]`, { timeout: 30_000 })
+}
+
 const isOn = (page: Page, chip: string): Promise<string | null> => page.locator(id(chip)).getAttribute('data-on')
 
 async function flip(page: Page, chip: string): Promise<void> {
   const was = await isOn(page, chip)
-  await page.click(id(chip), { timeout: 15_000 })
+  await page.click(id(chip.replace('maps-pack-kind-', 'maps-pack-switch-')), { timeout: 15_000 })
   check(`${chip} switches`, (await settle(() => isOn(page, chip), (v) => v !== was, { timeoutMs: 10_000 })) !== was)
 }
 
@@ -81,25 +98,91 @@ async function openCartographer(page: Page): Promise<void> {
   await page.waitForSelector(`${GENERATE}:not([disabled])`, { timeout: 60_000 })
 }
 
-/** The switches before anything is made: a finer kind on, and Reset. */
+/** The switches before anything is made: a finer kind on, "Only" and Undo, and Standard. */
 async function stepChoices(app: ElectronApplication, page: Page): Promise<void> {
+  await previewZone(page, 'South Qeynos', 'qeynos')
+  await rest(page)
   await shootWindow(app, page, 'cartographer-1-default')
   await page.click(id('maps-pack-more'), { timeout: 15_000 })
   await flip(page, 'maps-pack-kind-guard')
-  // off the chip, and its hover faded: the picture shows a switch that is on, not one being pointed at
-  await page.mouse.move(700, 800)
-  await page.waitForTimeout(500)
-  await shootWindow(app, page, 'cartographer-2-choices')
-  await page.click(id('maps-pack-reset'), { timeout: 15_000 })
-  check('Reset puts the default back and goes away', (await settle(() => isOn(page, 'maps-pack-kind-guard'), (v) => v === 'false')) === 'false' && (await page.locator(id('maps-pack-reset')).count()) === 0)
+  await page.click(id('maps-pack-only-banker'), { timeout: 15_000 })
+  const only = await settle(() => labels(page), (l) => l.length > 0 && l.every((k) => k === 'banker'), { timeoutMs: 15_000 })
+  check('Only leaves just that kind on the preview', only.length > 0 && only.every((k) => k === 'banker'), only.join(' ').slice(0, 200))
+  check('and just that switch', (await page.locator('[data-testid^="maps-pack-kind-"][data-on="true"]').count()) === 1)
+  await rest(page)
+  await shootWindow(app, page, 'cartographer-bankers')
+  await page.click(id('maps-pack-undo'), { timeout: 15_000 })
+  check('Undo brings the mix back, the guards too', (await settle(() => isOn(page, 'maps-pack-kind-guard'), (v) => v === 'true')) === 'true' && (await isOn(page, 'maps-pack-kind-merchant')) === 'true')
+  await page.click(id('maps-pack-preset-standard'), { timeout: 15_000 })
+  check('Standard puts the default back', (await settle(() => isOn(page, 'maps-pack-kind-guard'), (v) => v === 'false')) === 'false' && (await page.locator(id('maps-pack-preset-standard')).getAttribute('aria-pressed')) === 'true')
   await page.click(id('maps-pack-more'), { timeout: 15_000 })
+}
+
+/** Quest NPCs of one class: two presses in the menu's way, and fewer of them at each narrower reading. */
+async function stepClass(app: ElectronApplication, page: Page): Promise<void> {
+  const total = async (): Promise<number> => Number((await page.locator(id('maps-pack-count-quest')).innerText()).split('\n')[0].replace(/\D/g, ''))
+  await page.click(id('maps-pack-only-quest'), { timeout: 15_000 })
+  const all = await settle(total, (n) => n > 0, { timeoutMs: 15_000 })
+  await page.click(id('maps-pack-quest-classes'), { timeout: 15_000 })
+  await page.click(id('maps-pack-quest-classes-MNK'), { timeout: 15_000 })
+  await page.keyboard.press('Escape')
+  const monk = await settle(total, (n) => n < all, { timeoutMs: 15_000 })
+  check('only the monk quest NPCs are left', monk > 0 && monk < all / 5, `${String(monk)} of ${String(all)}`)
+  await page.click(`${id('maps-pack-elsewhere')} button`, { timeout: 15_000 })
+  const theirs = await settle(() => labels(page), (l) => l.includes('quest'), { timeoutMs: 20_000 })
+  check('a zone with none of them leads to one that has some', theirs.includes('quest'), theirs.join(' '))
+  await rest(page)
+  await shootWindow(app, page, 'cartographer-monk')
+  await page.click(id('maps-pack-scope-shared'), { timeout: 15_000 })
+  const shared = await settle(total, (n) => n > monk, { timeoutMs: 15_000 })
+  check('quests shared with other classes add more', shared > monk && shared < all, `${String(shared)}`)
+  await page.click(id('maps-pack-preset-standard'), { timeout: 15_000 })
+  check('a starting point lifts the class limit', (await settle(() => page.locator(id('maps-pack-quest-classes')).getAttribute('data-classes'), (v) => v === '')) === '')
+}
+
+async function addPick(page: Page, words: string, kind: 'npc' | 'quest'): Promise<string> {
+  await page.locator(id('maps-pack-pick-search')).fill(words)
+  const option = page.locator(`${id('maps-pack-pick-option')}[data-pick^="${kind}:"]`).first()
+  const pick = (await option.getAttribute('data-pick', { timeout: 15_000 })) ?? ''
+  await option.click({ timeout: 15_000 })
+  await page.waitForSelector(`${id('maps-pack-pick')}[data-pick="${pick}"]`, { timeout: 15_000 })
+  return pick
+}
+
+/** A few picks with every kind off: they are what the files hold, and all of it. */
+async function stepPicks(app: ElectronApplication, page: Page, maps: string): Promise<void> {
+  await previewZone(page, 'South Qeynos', 'qeynos')
+  await addPick(page, 'Trumpy Irontoe', 'npc')
+  await addPick(page, 'Cassius Messus', 'npc')
+  await addPick(page, 'The Lost Circle', 'quest')
+  await page.click(id('maps-pack-only-pick'), { timeout: 15_000 })
+  const drawn = await settle(() => labels(page), (l) => l.length > 0 && l.every((k) => k === 'pick'), { timeoutMs: 15_000 })
+  check('only the picks are on the preview', drawn.length > 0 && drawn.every((k) => k === 'pick'), drawn.join(' '))
+  await rest(page)
+  await shootWindow(app, page, 'cartographer-picks')
+  await generate(page)
+  const text = (n: string): string => readFileSync(join(maps, PACK, `qeynos${n}.txt`), 'latin1')
+  check('the pick is in the files', /Trumpy_Irontoe/.test(text('_1')), text('_1').slice(0, 300))
+  check('and nobody else is', !/^P /m.test(text('_2')) && !/^P /m.test(text('_3')))
+  await page.locator(id('maps-pack-pick-remove')).first().click({ timeout: 15_000 })
+  check('a removed pick asks for a new run', await page.waitForSelector(id('maps-pack-stale'), { timeout: 15_000 }).then(() => true, () => false))
+  await page.click(id('maps-pack-picks-clear'), { timeout: 15_000 })
+  check('Remove all empties the list', (await settle(() => page.locator(id('maps-pack-pick')).count(), (n) => n === 0)) === 0)
+  await page.click(id('maps-pack-picks-undo'), { timeout: 15_000 })
+  check('and Undo brings them back', (await settle(() => page.locator(id('maps-pack-pick')).count(), (n) => n === 2)) === 2)
+  await page.click(id('maps-pack-preset-standard'), { timeout: 15_000 })
 }
 
 /** The first pack, then one without a kind and without symbols: what is on disk and what the tab says of it. */
 async function stepPack(app: ElectronApplication, page: Page, maps: string): Promise<void> {
   const pack = join(maps, PACK)
   const one = (): string => (existsSync(join(pack, 'dreadlands_1.txt')) ? readFileSync(join(pack, 'dreadlands_1.txt'), 'latin1') : '')
-  const said = await generate(page)
+  await previewZone(page, 'Dreadlands', 'dreadlands')
+  await rest(page)
+  await generate(page)
+  await page.click(id('maps-pack-contents'), { timeout: 15_000 })
+  const said = await page.locator(id('maps-pack-status')).innerText()
+  await page.click(id('maps-pack-contents'), { timeout: 15_000 })
   await shootWindow(app, page, 'cartographer-3-generated')
   const names = existsSync(pack) ? readdirSync(pack) : []
   for (const zone of ZONES) {
@@ -121,7 +204,7 @@ async function stepKept(page: Page): Promise<void> {
   await openCartographer(page)
   check('the choice is kept', (await isOn(page, 'maps-pack-kind-succor')) === 'false')
   check('the pack on disk is still told', (await page.locator(id('maps-pack-status')).getAttribute('data-state')) === 'ours')
-  await page.click(id('maps-pack-reset'), { timeout: 15_000 })
+  await page.click(id('maps-pack-preset-standard'), { timeout: 15_000 })
   await generate(page)
 }
 
@@ -135,13 +218,14 @@ async function stepPatchAndLeave(page: Page, maps: string): Promise<void> {
   await page.click(GENERATE, { timeout: 60_000 })
   await page.click(id('maps-tab-voidlings'), { timeout: 15_000 })
   await page.click(id('maps-tab-cartographer'), { timeout: 15_000 })
-  await page.waitForSelector(id('maps-pack-dir'), { timeout: 60_000 })
+  await page.waitForSelector(`${id('maps-pack-status')}[data-state]`, { timeout: 60_000 })
   const told = await page.locator(GENERATE).innerText()
   if (/generating/i.test(told)) check('a run come back to is told as running, not as unfinished', (await page.locator(id('maps-pack-stale')).count()) === 0)
   else note(`the run was over before the tab was back (${told}): the running state was not seen`)
   await page.waitForSelector(`${GENERATE}:not([disabled])`, { timeout: 120_000 })
+  await page.click(id('maps-pack-contents'), { timeout: 15_000 })
   const now = await page.locator(id('maps-pack-status')).innerText()
-  check('and the tab shows the new maps when it ends', /In game now/.test(now) && /153 zones/.test(now) && (await page.locator(id('maps-pack-stale')).count()) === 0, now)
+  check('and the tab shows the new maps when it ends', /In game now/.test(now) && /154 zones/.test(now) && (await page.locator(id('maps-pack-stale')).count()) === 0, now)
 }
 
 async function stepNarrow(app: ElectronApplication, page: Page): Promise<void> {
@@ -152,6 +236,10 @@ async function stepNarrow(app: ElectronApplication, page: Page): Promise<void> {
   await page.click(id('maps-pack-more'), { timeout: 15_000 })
   await expectNoSidewaysScroll(page, [id('maps-cartographer')], 'Cartographer at 900 px')
   await expectNoBrokenWords(page, id('maps-pack-choices'), 'Cartographer at 900 px')
+  await page.locator(id('maps-pack-quest-classes')).scrollIntoViewIfNeeded({ timeout: 15_000 })
+  await rest(page)
+  const map = await page.locator(id('maps-pack-map')).boundingBox()
+  check('at 900 px the map stays in view while the choices scroll', map !== null && map.y >= 0 && map.y < 250, JSON.stringify(map))
   await shootWindow(app, page, 'cartographer-900')
   await resizeMainWindow(app, page, { width: 1280, height: 860 })
 }
@@ -163,8 +251,11 @@ async function steps(app: ElectronApplication, page: Page, maps: string): Promis
   await openCartographer(page)
   check('nothing is made before the press', !existsSync(join(maps, PACK)) && (await page.locator(id('maps-pack-status')).getAttribute('data-state')) === 'none')
   await stepChoices(app, page)
+  await stepClass(app, page)
   await stepPack(app, page, maps)
   await stepKept(page)
+  await stepPicks(app, page, maps)
+  await generate(page)
   check(
     'the maps that were there are as they were',
     before.every((f, i) => readFileSync(join(maps, f), 'latin1') === bytes[i]) && readdirSync(maps).length === before.length + 1,

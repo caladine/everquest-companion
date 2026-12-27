@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { lstat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { MARKER_KINDS, isMarkerKind, type PackCounts, type PackMade } from '../../shared/mapMarkers'
+import { MARKER_KINDS, noCounts, isMarkerKind, type PackCounts, type PackMade } from '../../shared/mapMarkers'
 
 /** The name in the game's map list. A hyphen, not a space: a pack folder with hyphens is known to load in EQ Legends. */
 export const PACK_FOLDER = 'Community-Edition'
@@ -72,7 +72,8 @@ function parseMade(raw: unknown): PackMade | null {
     ...(isCount(m.zones) ? { zones: m.zones } : {}),
     ...(isCount(m.bytes) ? { bytes: m.bytes } : {}),
     ...(kept.length > 0 ? { kept } : {}),
-    ...(typeof counts === 'object' && MARKER_KINDS.every((k) => isCount(counts[k])) ? { counts: counts as PackCounts } : {})
+    // a kind the app did not have yet when the pack was made: none
+    ...(typeof counts === 'object' && MARKER_KINDS.every((k) => isCount(counts[k] ?? 0)) ? { counts: { ...noCounts(), ...counts } } : {})
   }
 }
 

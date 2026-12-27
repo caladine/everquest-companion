@@ -43,6 +43,7 @@ const ALLOWED = new Map([
   ['features/chat/ChatNoiseDialog.tsx', 'a noise rule on or off'],
   ['features/chat/ChatView.tsx', 'the profanity mask'],
   ['features/gear/BisView.tsx', 'what the sheet is worked out from: my buffs, Ambidexterity'],
+  ['features/maps/PackKinds.tsx', 'what the in-game maps hold: saved, and written by the next Generate'],
   ['features/overview/BazaarSearchForm.tsx', 'a widget\'s saved settings'],
   ['features/pets/PetsPlan.tsx', 'how off-hand swings are counted'],
   ['features/quests/QuestEpicKeepFold.tsx', 'the epic keep warnings'],

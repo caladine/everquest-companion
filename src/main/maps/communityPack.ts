@@ -21,10 +21,8 @@ import { lstat, mkdir, readFile, rmdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   DEFAULT_KINDS,
-  PACK_STYLES,
   isMarkerKind,
   noCounts,
-  symbolReach,
   type MapMarker,
   type MarkerKind,
   type PackCounts,
@@ -34,14 +32,15 @@ import {
   type PackZone
 } from '../../shared/mapMarkers'
 import { onMap } from '../../shared/mapLoc'
-import type { MapBounds, MapLayer, MapPoint, ZoneShort } from '../../shared/maps'
+import { isSwitchedLine, packDrawing, type PackDrawOpts } from '../../shared/packLabels'
+import type { MapLayer, ZoneShort } from '../../shared/maps'
 import { type GameFileIo, nodeGameFileIo, stampOf } from '../macros/gameFileSend'
 import { isSafePackId } from '../security'
 import { PACK_FOLDER, PACK_MARK_FILE, errCode, exists, isLocked, newMark, parseMark, patiently, type PackMark } from './packFolder'
-import { defaultIndex, isFolder, isSwitchedLine, packStems, readBase } from './packStatus'
+import { defaultIndex, isFolder, packStems, readBase } from './packStatus'
 import { MAPS_SUBDIR, type PackIndex } from './packs'
 import { LEGEND_LAYER, computeBounds, parseMapText, type MapParseResult, type MapRawLines } from './parseMap'
-import { LABEL_MAX, formatMap, mapWords } from './writeMap'
+import { formatMap } from './writeMap'
 
 const LAYERS: readonly MapLayer[] = [0, 1, 2, 3]
 
@@ -91,57 +90,6 @@ export function safePackRequest(raw: unknown): PackRequest | null {
 
 // ---- one zone's four files --------------------------------------------------------------------------
 
-/** How many names one spot spells out before "+N". */
-const STACK_NAMES = 3
-
-/** The marks by spot: marks on the very same one share a label, or the game draws them over each other. */
-function bySpot(markers: readonly MapMarker[]): MapMarker[][] {
-  const by = new Map<string, MapMarker[]>()
-  for (const m of markers) {
-    const key = `${String(Math.round(m.x))},${String(Math.round(m.y))}`
-    by.set(key, [...(by.get(key) ?? []), m])
-  }
-  return [...by.values()]
-}
-
-/** The names on one spot as one label: as many whole ones as fit, up to STACK_NAMES, then how many more there are. */
-function stackLabel(names: readonly string[]): string {
-  const rest = (n: number): string => (names.length > n ? `_+${String(names.length - n)}` : '')
-  const words = (n: number): string => mapWords(names.slice(0, n).join(' / '))
-  let n = Math.min(STACK_NAMES, names.length)
-  while (n > 1 && words(n).length + rest(n).length > LABEL_MAX) n -= 1
-  return `${words(n).slice(0, LABEL_MAX - rest(n).length)}${rest(n)}`
-}
-
-const kindsOf = (here: readonly MapMarker[]): MarkerKind[] => [...new Set(here.flatMap((m) => [m.kind, ...(m.also ?? [])]))]
-
-/** One spot's symbols, centred on it exactly, each in its kind's colour. */
-function symbolLines(here: readonly MapMarker[], reach: number): MapRawLines {
-  const out: MapRawLines = { coords: [], rgb: [], count: 0 }
-  const { x, y, z = 0 } = here[0]
-  for (const kind of kindsOf(here)) {
-    const { shape = [], rgb } = PACK_STYLES[kind]
-    shape.forEach(([ax, ay], i) => {
-      const [bx, by] = shape[(i + 1) % shape.length]
-      out.coords.push(x + ax * reach, y + ay * reach, z, x + bx * reach, y + by * reach, z)
-      out.rgb.push(...rgb)
-      out.count += 1
-    })
-  }
-  return out
-}
-
-/** The marks of one layer as points. With symbols (`reach` over 0) a label stands just right of its own, so neither hides the other. */
-function markPoints(spots: readonly MapMarker[][], reach: number): Omit<MapPoint, 'layer' | 'display'>[] {
-  return spots.map((here) => {
-    const { y, z, kind } = here[0]
-    const x = here[0].x + (kindsOf(here).some((k) => PACK_STYLES[k].shape !== undefined) ? 1.4 * reach : 0)
-    const { rgb, size } = PACK_STYLES[kind]
-    // A height nobody stated is written 0, as the map packs do.
-    return { x, y, z: z ?? 0, r: rgb[0], g: rgb[1], b: rgb[2], size, label: stackLabel([...new Set(here.map((m) => m.label))]) }
-  })
-}
-
 const NO_LINES: MapRawLines = { coords: [], rgb: [], count: 0 }
 
 function joinLines(all: readonly MapRawLines[]): MapRawLines {
@@ -150,22 +98,12 @@ function joinLines(all: readonly MapRawLines[]): MapRawLines {
   return { coords: some.flatMap((l) => l.coords), rgb: some.flatMap((l) => l.rgb), count: some.reduce((n, l) => n + l.count, 0) }
 }
 
-export interface PackTextOpts {
-  /** keep the game's own zone-line labels on buttons 1 to 3; those it has on Base always stay */
-  zoneLines: boolean
-  /** the map's extent, to size symbols by; undefined draws none */
-  bounds: MapBounds | undefined
-}
-
-/** The four files' text: the default map's layer, its zone lines only when wanted, then our marks for that layer. */
-export function packTexts(parts: readonly MapParseResult[], markers: readonly MapMarker[], { zoneLines, bounds }: PackTextOpts): string[] {
-  const reach = bounds === undefined ? 0 : symbolReach(bounds)
+/** The four files' text: the default map's layer as it is, its zone lines only when wanted, then our marks for that layer (shared/packLabels.ts). */
+export function packTexts(parts: readonly MapParseResult[], markers: readonly MapMarker[], opts: PackDrawOpts): string[] {
+  const { labels, lines } = packDrawing(parts.flatMap((p) => p.points), markers, opts)
   return LAYERS.map((layer) => {
     const base = parts.find((p) => p.layer === layer)
-    const spots = bySpot(markers.filter((m) => PACK_STYLES[m.kind].layer === layer))
-    const symbols = reach > 0 ? spots.map((here) => symbolLines(here, reach)) : []
-    const theirs = (base?.points ?? []).filter((p) => zoneLines || !isSwitchedLine(p.label, layer))
-    return formatMap(joinLines([base?.lines ?? NO_LINES, ...symbols]), [...theirs, ...markPoints(spots, reach)])
+    return formatMap(joinLines([base?.lines ?? NO_LINES, lines[layer]]), labels.filter((p) => p.layer === layer))
   })
 }
 

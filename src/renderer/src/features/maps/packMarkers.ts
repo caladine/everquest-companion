@@ -4,10 +4,12 @@
 // node-tested.
 //
 // AN NPC CAN BE SEVERAL KINDS (a merchant who gives a quest), AND IS SHOWN AS THE FIRST OF THEM THAT IS SWITCHED ON, so
-// switching quest NPCs off does not take the merchant away. "Named" is the app's one named rule (`isNamed`, the Zone
+// switching quest NPCs off does not take the merchant away. ONE THE PLAYER PICKED BY NAME (packPicks.ts) is shown as a pick, whatever
+// else it is, even with all its kinds off. "Named" is the app's one named rule (`isNamed`, the Zone
 // map's "Named only") and "unnamed" its article rule (`isCommonMob`, "Hide unnamed"): nothing is judged here.
 
-import type { MobEntry } from '@shared/types'
+import type { ClassAbbr } from '@shared/classCombo'
+import type { MobEntry, QuestEntry } from '@shared/types'
 import type { ZonePort } from '@shared/zoneTravel'
 import type { VoidlingSpot } from '@shared/voidlings'
 import type { EraAsk } from '../../../../shared/eraView'
@@ -30,13 +32,13 @@ import { isNamed } from '../../../../shared/planner/itemSupply'
 import { voidlingsByStem } from '../../../../shared/voidlings'
 import { ZONES } from '../../../../shared/zones'
 import { paneMobRows, type MobPaneRow } from './mobPins'
+import { NO_NARROW, QUEST_SCOPES, gmClasses, questIndex, questsFit, questsOf, type PackNarrow, type QuestFor, type QuestIndex, type QuestScope } from './packQuests'
 
 export interface PackInput {
   catalog: MobEntry[]
   voidlings: readonly VoidlingSpot[]
   ports: readonly ZonePort[]
-  /** names of the NPCs that give a quest, as the quest catalog spells them */
-  givers: ReadonlySet<string>
+  quests: readonly QuestEntry[]
   /** the Maps tab's Era choice */
   era: EraAsk
 }
@@ -45,6 +47,10 @@ interface SourceRow {
   row: MobPaneRow
   /** what it can be shown as, first choice first */
   kinds: readonly MarkerKind[]
+  /** whose the quests it is part of are, for one that can be a quest NPC */
+  quests: readonly QuestFor[]
+  /** the classes it trains */
+  gm: readonly ClassAbbr[]
 }
 
 /** Everything the pack could hold, before the player's switches: worked out once, read on every switch. */
@@ -52,12 +58,21 @@ export interface PackSources {
   zones: { zone: string; name: string; fixed: MapMarker[]; rows: SourceRow[] }[]
   ports: readonly ZonePort[]
   voidlingsNoSpot: number
+  quests: QuestIndex
+}
+
+/** What the player asked for beside the kinds. */
+export interface PackAsk {
+  narrow?: PackNarrow
+  /** the picked NPCs by wiki page, and what picked them (packPicks.ts) */
+  picks?: ReadonlyMap<string, 'npc' | 'quest'>
 }
 
 /** More marks than this on one button in one zone is a crowd, worth a word when the player's own additions are among them. */
 export const CROWDED = 80
 
 export interface CrowdedZone {
+  zone: string
   name: string
   layer: PackLayer
   marks: number
@@ -89,7 +104,7 @@ function lootKind(m: MobEntry): MarkerKind | null {
 }
 
 /** What an NPC can be shown as, first choice first; never empty. */
-export function mobMarkerKinds(m: MobEntry, givers: ReadonlySet<string>): MarkerKind[] {
+export function mobMarkerKinds(m: MobEntry, givers: Pick<ReadonlyMap<string, unknown>, 'has'>): MarkerKind[] {
   const town = townKind(m)
   // "a gnome merchant" is a merchant first, and unnamed when merchants are off
   if (isCommonMob(m.name)) return [...(givers.has(m.name) ? (['quest'] as const) : []), ...(town === null ? [] : [town]), m.raidTarget === true ? 'named' : 'unnamed']
@@ -107,19 +122,26 @@ function mobLabel(row: MobPaneRow, kind: MarkerKind): string {
   return PACK_STYLES[kind].layer === 2 && row.level !== undefined ? `${row.name} (${row.level})` : row.name
 }
 
-export function packSources({ catalog, voidlings, ports, givers, era }: PackInput): PackSources {
+export function packSources({ catalog, voidlings, ports, quests, era }: PackInput): PackSources {
   const spots = voidlingsByStem(voidlings)
+  const ix = questIndex(quests)
   let voidlingsNoSpot = 0
   for (const v of voidlings) if (v.loc === undefined) voidlingsNoSpot += 1
   return {
     ports,
     voidlingsNoSpot,
+    quests: ix,
     zones: ZONES.map(({ short, name }) => {
       const fixed: MapMarker[] = []
       for (const m of [succorMarker(short), voidlingMarker(spots.get(short))]) if (m !== null) fixed.push(m)
-      return { zone: short, name, fixed, rows: paneMobRows(name, catalog, { era, commons: true }).map((row) => ({ row, kinds: mobMarkerKinds(row.entry, givers) })) }
+      return { zone: short, name, fixed, rows: paneMobRows(name, catalog, { era, commons: true }).map((row) => sourceRow(row, ix)) }
     })
   }
+}
+
+function sourceRow(row: MobPaneRow, ix: QuestIndex): SourceRow {
+  const kinds = mobMarkerKinds(row.entry, ix.byGiver)
+  return { row, kinds, quests: kinds.includes('quest') ? questsOf(row.entry, ix) : [], gm: kinds.includes('guildmaster') ? gmClasses(row.entry) : [] }
 }
 
 type Zone = PackSources['zones'][number]
@@ -140,16 +162,54 @@ function countPlaces({ zone, fixed }: Zone, ports: readonly ZonePort[], counts: 
   for (const m of [...portLandings(ports, zone).map((l) => l.marker), ...fixed]) for (const k of [m.kind, ...(m.also ?? [])]) counts[k] += 1
 }
 
-/** The zone's mob rows as marks, each counted under the kind it is shown as, or could be. */
-function mobMarkers(rows: readonly SourceRow[], on: ReadonlySet<MarkerKind>, out: PackMarkers, lost: Map<string, boolean>): MapMarker[] {
+/** The kinds of the row the player's class limits leave: a quest NPC with no quest of the class can still be a merchant. */
+function kindsLeft({ kinds, quests, gm }: SourceRow, { questClasses, questScope, gmClasses: trains }: PackNarrow): readonly MarkerKind[] {
+  if (questClasses.length === 0 && trains.length === 0) return kinds
+  return kinds.filter((k) => {
+    if (k === 'quest') return questsFit(quests, questClasses, questScope)
+    return k !== 'guildmaster' || trains.length === 0 || gm.some((c) => trains.includes(c))
+  })
+}
+
+/** How many spots of quest NPCs each reading of "a quest of these classes" leaves, all zones. */
+export function questScopeCounts(src: PackSources, classes: readonly ClassAbbr[]): Record<QuestScope, number> {
+  const out = { only: 0, shared: 0, open: 0 }
+  for (const { row, quests } of src.zones.flatMap((z) => z.rows.filter((r) => r.kinds.includes('quest')))) {
+    for (const s of QUEST_SCOPES) if (questsFit(quests, classes, s)) out[s] += row.pins.length
+  }
+  return out
+}
+
+/** The mob rows' share of one run: what is on, and where the numbers go. */
+interface MobAsk {
+  on: ReadonlySet<MarkerKind>
+  narrow: PackNarrow
+  picks: ReadonlyMap<string, 'npc' | 'quest'>
+  out: PackMarkers
+  lost: Map<string, boolean>
+}
+
+const pinMarks = (row: MobPaneRow, kind: MarkerKind, label: string): MapMarker[] => row.pins.map(({ x, y, z }) => ({ kind, x, y, ...(z === undefined ? {} : { z }), label }))
+
+/** The zone's mob rows as marks, each counted under the kind it is shown as, or could be. A pick is drawn as one, whatever else it is. */
+function mobMarkers(rows: readonly SourceRow[], { on, narrow, picks, out, lost }: MobAsk): MapMarker[] {
   const marks: MapMarker[] = []
-  for (const { row, kinds } of rows) {
+  for (const source of rows) {
+    const { row } = source
+    const picked = picks.get(row.id)
+    if (picked !== undefined) {
+      out.counts.pick += row.pins.length
+      if (on.has('pick')) {
+        marks.push(...pinMarks(row, 'pick', mobLabel(row, picked === 'quest' ? 'quest' : source.kinds[0])))
+        continue
+      }
+    }
+    const kinds = kindsLeft(source, narrow)
     const at = kinds.findIndex((k) => on.has(k))
     for (const k of at < 0 ? kinds : kinds.slice(0, at + 1)) out.counts[k] += row.pins.length
     if (at < 0) continue
-    const kind = kinds[at]
     if (row.pins.length === 0) lost.set(row.id, row.unattributable)
-    for (const { x, y, z } of row.pins) marks.push({ kind, x, y, ...(z === undefined ? {} : { z }), label: mobLabel(row, kind) })
+    marks.push(...pinMarks(row, kinds[at], mobLabel(row, kinds[at])))
   }
   return marks
 }
@@ -162,7 +222,7 @@ function placeMarkers({ zone, fixed }: Zone, ports: readonly ZonePort[], on: Rea
 }
 
 /** Only a button the player added a default-off kind to: the default choice is ours, not news to them. */
-function crowdedIn(name: string, markers: readonly MapMarker[]): CrowdedZone[] {
+function crowdedIn({ zone, name }: Zone, markers: readonly MapMarker[]): CrowdedZone[] {
   const out: CrowdedZone[] = []
   for (const layer of PACK_LAYERS) {
     const spots = new Set<string>()
@@ -172,13 +232,15 @@ function crowdedIn(name: string, markers: readonly MapMarker[]): CrowdedZone[] {
       spots.add(`${String(Math.round(x))},${String(Math.round(y))}`)
       added ||= PACK_STYLES[kind].off === true
     }
-    if (added && spots.size > CROWDED) out.push({ name, layer, marks: spots.size })
+    if (added && spots.size > CROWDED) out.push({ zone, name, layer, marks: spots.size })
   }
   return out
 }
 
+const NO_PICKS: ReadonlyMap<string, 'npc' | 'quest'> = new Map()
+
 /** The marks for the kinds switched on. */
-export function packMarkers(src: PackSources, kinds: readonly MarkerKind[]): PackMarkers {
+export function packMarkers(src: PackSources, kinds: readonly MarkerKind[], { narrow = NO_NARROW, picks = NO_PICKS }: PackAsk = {}): PackMarkers {
   const on = new Set(kinds)
   const out: PackMarkers = { zones: [], counts: noCounts(), noSpot: { voidlings: 0, ports: 0, mobs: 0, unsure: 0 }, crowded: [] }
   if (on.has('voidling')) out.noSpot.voidlings = src.voidlingsNoSpot
@@ -188,20 +250,23 @@ export function packMarkers(src: PackSources, kinds: readonly MarkerKind[]): Pac
   const lost = new Map<string, boolean>()
   for (const z of src.zones) {
     countPlaces(z, src.ports, out.counts)
-    const markers = [...placeMarkers(z, mine.ports, on), ...mobMarkers(z.rows, on, out, lost)]
+    const markers = [...placeMarkers(z, mine.ports, on), ...mobMarkers(z.rows, { on, narrow, picks, out, lost })]
     if (markers.length === 0) continue
     out.zones.push({ zone: z.zone, markers })
-    out.crowded.push(...crowdedIn(z.name, markers))
+    out.crowded.push(...crowdedIn(z, markers))
   }
   for (const unsure of lost.values()) out.noSpot[unsure ? 'unsure' : 'mobs'] += 1
   out.crowded.sort((a, b) => b.marks - a.marks)
   return out
 }
 
+/** Counted up when the app draws the same marks in another way, so an earlier pack shows as out of date. 2: labels make room for each other. */
+const DRAWING = 2
+
 /** A short stamp of the marks (FNV-1a over their text), kept with the pack: another stamp means the app now knows other marks. */
 export function packKey(zones: readonly PackZone[]): string {
   let h = 0x811c9dc5
   const text = JSON.stringify(zones)
   for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193)
-  return `${String(text.length)}-${(h >>> 0).toString(16)}`
+  return `${String(DRAWING)}-${String(text.length)}-${(h >>> 0).toString(16)}`
 }

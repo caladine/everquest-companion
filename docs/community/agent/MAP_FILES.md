@@ -117,7 +117,8 @@ player's log. The mark follows on the zone map and in the pack.
 **Add a new kind of mark.** One list decides everything: `PACK_STYLES` in `src/shared/mapMarkers.ts`.
 
 1. Add the name to `MarkerKind` and a row to `PACK_STYLES`: layer, colour, size, switch name, words. `off: true` starts
-   it switched off; `fine: true` puts it under "More choices". The switch, its count and its storage key come from the row.
+   it switched off; `fine: true` puts it under "More choices". The switch, its count and its storage key come from the row;
+   its one line of description is `DESC` in `PackKinds.tsx`. Decide which starting points hold it (`packPresetList.ts`).
 2. Make its marks in `src/renderer/src/features/maps/packMarkers.ts` (`packSources`). A mark with no known position is not made.
 3. If the zone map should show it too, draw it there from the same maker function, as `succorMarker` and `portLandings` do.
 4. Pick a mid-tone colour. The map's ground is light or dark by UI skin, and a test needs a contrast of 2.5 on both.
@@ -128,13 +129,19 @@ today: walls come from the player's own default maps, read again on every run. N
 from a third-party pack: those maps are their authors' work and are not in this repo.
 
 **Add a symbol.** Give the kind a `shape`: a closed outline round (0, 0) whose furthest corner is one unit away. Keep it
-to a dozen lines. Today: druid port ring, wizard port star, succor cross, voidling diamond.
+to a dozen lines. Today: druid port ring, wizard port star, succor cross, voidling diamond, the player's picks a triangle.
 
 - Size (`symbolReach`): 1.2% of the map's longer side, at least 6 and at most 200 map units. Lines are in map units, so
   one fixed size would be a dot in the Dreadlands (16,500 units) and fill a room in Unrest (940).
 - The symbol is centred on the exact position, in the kind's colour, on the kind's layer. Its label moves right by 1.4
   times the size so the two do not cover each other.
 - "Draw symbols" turns them all off, and then the labels stand on the exact position again.
+
+**Labels that would overlap** (`packLabels.ts`, `spread`). The game prints every label whole, right of its point, at any zoom, so two
+close points run into each other. With symbols on, ours is set one to four rows above or below when it would hit another, judged
+with the whole zone in a window 640 px long. The game's own labels never move. THE MARK'S PLACE NEVER MOVES: the symbol, or a
+small cross for a kind with none, stays on the exact spot, and a thin line leads to the label. A label with no free row stays
+where it was: a town is told of as crowded. What the game's real letter widths are is [unknown]; ours are an estimate.
 
 **Add a layer.** Not possible: the game has Base and three buttons.
 
@@ -157,10 +164,13 @@ node --import tsx scripts/community/map-pack.mts --eq-root "<game folder>" --out
 | `src/main/maps/communityPack.ts` | checks a request, builds and writes the pack, one run at a time |
 | `src/main/maps/packStatus.ts` | tells what is on disk, and the stamp of the game's own maps |
 | `src/shared/mapMarkers.ts` | the kinds: layer, colour, size, shape, words; one source for the zone map and the pack |
+| `src/shared/packLabels.ts` | what a zone's files say: shared labels, room between them, symbols; ONE drawing for the writer and the preview |
 | `src/shared/mapLoc.ts` | `/loc` to map and back |
-| `src/renderer/src/features/maps/Cartographer.tsx`, `packMarkers.ts`, `packChoices.ts`, `packWords.ts` | the Cartographer tab, its marks, its stored switches, its words |
+| `src/renderer/src/features/maps/Cartographer.tsx`, `Pack*.tsx` | the Cartographer tab: `PackPreview` and `PackMap` the map, `PackKinds` the switches, `PackPickPanel` the picks, `PackStatusPanel` what is on disk |
+| `packMarkers.ts`, `packQuests.ts`, `packPicks.ts`, `packChoices.ts`, `packPresetList.ts`, `packWords.ts` (same folder) | the marks, whose a quest is, single picks, what is stored, the starting points, the words |
 
-Rules, each held by a test in `communityPack.test.mts` or `communityPackChoices.test.mts`:
+Rules, each held by a test in `communityPack.test.mts` or `communityPackChoices.test.mts` (labels: `packLabels.test.mts`; picks and classes:
+`packPicks.test.mts`):
 
 - Writes go to `maps\Community-Edition` only. A zone name must be a bare file name, so none can lead out of it.
 - A folder of that name without our mark file, or one that is a link or junction, is refused. A completely empty one is used:

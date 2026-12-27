@@ -12,7 +12,8 @@ import { PACK_FOLDER, PACK_MARK_FILE, isOwnPack } from '../src/main/maps/packFol
 import { packStatus } from '../src/main/maps/packStatus'
 import { discoverPacks } from '../src/main/maps/packs'
 import { parseMapText } from '../src/main/maps/parseMap'
-import { LABEL_MAX, formatMap, mapLabel } from '../src/main/maps/writeMap'
+import { formatMap, mapLabel } from '../src/main/maps/writeMap'
+import { LABEL_MAX } from '../src/shared/packLabels'
 import { nodeGameFileIo, scratchPathFor, stampOf, type GameFileIo } from '../src/main/macros/gameFileSend'
 import { landingSpot } from '../src/main/zonePorts'
 import { mapFromLoc } from '../src/shared/mapLoc'
@@ -31,7 +32,8 @@ test('the pack reads back through the app\'s own parser: the default map kept, t
     const one = read('befallen_1.txt', 1)
     assert.equal(one.skipped, 0)
     assert.deepEqual(one.points[0], parseMapText(SEAM, 1).points[0], "the game's own zone line, unchanged")
-    assert.deepEqual([one.points[1].x, one.points[1].y, one.points[1].z, one.points[1].label], [-18.2, 75, 0, 'Succor'], 'just right of its symbol')
+    // it would stand on the seam's label, so it is a row lower; its symbol stays on the spot (packLabels.test.mts)
+    assert.deepEqual([one.points[1].x, Math.round(one.points[1].y), one.points[1].z, one.points[1].label], [-18.2, 100, 0, 'Succor'], 'just right of its symbol, clear of the seam')
     const [named] = read('befallen_2.txt', 2).points
     assert.deepEqual([named.x, named.y, named.z, named.display], [161, 795, -70, 'Kahaptra Z`Taj (22)'])
     const town = read('befallen_3.txt', 3).points

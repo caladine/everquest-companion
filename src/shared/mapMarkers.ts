@@ -30,6 +30,7 @@ export type MarkerKind =
   | 'guildmaster'
   | 'guard'
   | 'townsfolk'
+  | 'pick'
 
 export interface MapMarker {
   kind: MarkerKind
@@ -81,6 +82,7 @@ const round = (radii: readonly number[]): MarkShape =>
 const RING = round(Array.from({ length: 12 }, () => 1))
 const STAR = round(Array.from({ length: 10 }, (_, i) => (i % 2 === 0 ? 1 : 0.42)))
 const DIAMOND = round([1, 0.65, 1, 0.65])
+const TRIANGLE = round([1, 1, 1])
 /** An outlined plus: the game marks every label with a bare "+", which two crossed lines would look like. */
 const ARM = 0.28
 const REACH = Math.sqrt(1 - ARM * ARM)
@@ -124,7 +126,9 @@ export const PACK_STYLES: Readonly<Record<MarkerKind, PackStyle>> = {
   banker: { ...SERVICE, name: 'Bankers', words: ['banker spot', 'banker spots'] },
   guildmaster: { ...SERVICE, name: 'Guildmasters', words: ['guildmaster spot', 'guildmaster spots'] },
   guard: { layer: 3, rgb: [70, 90, 140], size: 1, name: 'Guards', fine: true, off: true, words: ['guard spot', 'guard spots'] },
-  townsfolk: { layer: 3, rgb: [120, 80, 130], size: 1, name: 'Townsfolk and others', title: 'No shop, quest or loot known. Some may be mobs.', fine: true, off: true, words: ['townsfolk spot', 'townsfolk spots'] }
+  townsfolk: { layer: 3, rgb: [120, 80, 130], size: 1, name: 'Townsfolk and others', title: 'No shop, quest or loot known. Some may be mobs.', fine: true, off: true, words: ['townsfolk spot', 'townsfolk spots'] },
+  // On button 1, the least crowded, so picks can be seen with every mob and every NPC off.
+  pick: { layer: 1, rgb: [195, 0, 120], size: 3, shape: TRIANGLE, name: 'Your picks', title: 'Single mobs, NPCs and quests you add by name', words: ['pick', 'picks'] }
 }
 
 /**

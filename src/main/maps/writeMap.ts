@@ -7,24 +7,8 @@
 // The format, the layers, how to add a line, a label or a kind of mark: docs/community/agent/MAP_FILES.md.
 
 import type { MapPoint } from '../../shared/maps'
+import { LABEL_MAX, mapWords } from '../../shared/packLabels'
 import type { MapRawLines } from './parseMap'
-
-/** A label longer than this is cut. The longest in the packs EQ Legends loads today is 101 characters (2026-12-27). */
-export const LABEL_MAX = 80
-
-/**
- * Plain words in a map label's letters, whole: spaces are underscores, and only printable ASCII without a comma gets through. A comma
- * separates the record's fields and a line break ends it, so neither may come from a name.
- */
-export function mapWords(words: string): string {
-  return words
-    .normalize('NFKD')
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/,/g, ' ')
-    .replace(/[^\x20-\x7e]/g, '')
-    .trim()
-    .replace(/[\s_]+/g, '_')
-}
 
 export const mapLabel = (words: string): string => mapWords(words).slice(0, LABEL_MAX)
 

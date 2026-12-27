@@ -37,7 +37,7 @@ const maps = (file: string): Promise<unknown> => import(new URL(`../../src/rende
 const { packKey, packMarkers, packSources } = (await maps('packMarkers')) as {
   packKey: (zones: readonly PackZone[]) => string
   packMarkers: (sources: unknown, kinds: readonly MarkerKind[]) => Marks
-  packSources: (i: { catalog: unknown; voidlings: readonly VoidlingSpot[]; ports: readonly ZonePort[]; givers: ReadonlySet<string>; era: boolean }) => unknown
+  packSources: (i: { catalog: unknown; voidlings: readonly VoidlingSpot[]; ports: readonly ZonePort[]; quests: unknown; era: boolean }) => unknown
 }
 const { packLeftOut, packRefused, packSummary, packTrouble } = (await maps('packWords')) as {
   packLeftOut: (m: Marks, r: Written) => string[]
@@ -56,7 +56,7 @@ function standIn(out: string): string {
 
 const data = (file: string): unknown => JSON.parse(readFileSync(new URL(`../../src/renderer/src/data/eqlegends/${file}`, import.meta.url), 'utf8'))
 const { mobs } = data('mobs.json') as { mobs: unknown }
-const { quests } = data('quests.json') as { quests: { giver?: string }[] }
+const { quests } = data('quests.json') as { quests: unknown }
 const spells = parseSpellsUs(readFileSync(resolveSpellFiles(source).table, 'latin1'))
 const asked = values.kinds?.split(',').map((k) => k.trim())
 const kinds = MARKER_KINDS.filter((k) => (asked ?? DEFAULT_KINDS).includes(k))
@@ -64,7 +64,7 @@ const sources = packSources({
   catalog: mobs,
   voidlings: voidlingSpots(undefined),
   ports: portsInEra(portsInClient(zonePorts(), spells)),
-  givers: new Set(quests.flatMap((q) => q.giver ?? [])),
+  quests,
   era: true
 })
 const markers = packMarkers(sources, kinds)

@@ -1087,6 +1087,22 @@ where one exists.
   button in the game whatever else is on. THE DEFAULTS ARE THE FIRST PACK'S CONTENT, plus symbols and the review's fixes (the
   list is in tests/communityPackChoices.test.mts). Off by default: unnamed mobs, guards, townsfolk. An "a ..." name with a shop,
   a quest or a raid is that first, and unnamed only when that kind is off.
+  THE PREVIEW IS THE WRITER (owner 2026-12-27, "needs a mini zone preview", then "I like after"): both draw `shared/packLabels.ts
+  packDrawing` over the DEFAULT map only (`packPreviewData.ts` drops layers another set filled). Never give one a rule the other
+  lacks; tests/packLabels holds them together. A change to how marks are drawn counts up `DRAWING` in `packMarkers.ts`, so packs
+  made before show as out of date.
+  TARGETED PICKS ("they want bankers, or they want the monk quest npcs only"). "Only" on a row = that kind alone, its class limit
+  kept, Undo back. A CLASS'S QUEST (`packQuests.ts`, over the Quests tab's `questClassSet`): 'only' = every class the page names is
+  among those picked (the default), 'shared' = it names one of them, 'open' = also open to all or unstated. Measured for Monk: 46,
+  85, 788 places; most quests state no class, so the wide reading is nearly all of them and cannot be the default. An NPC
+  counts by the quests it gives (each name of a giver cell) and those its own page links. One that fails the limit is still
+  its next kind (a shop).
+  A PICK IS A WIKI PAGE, NEVER A POSITION (`packPicks.ts`): it has a kind of its own (`pick`, button 1), wins over the NPC's other
+  kinds, and says why when it has no place. The lists the player keeps (tracked mobs and Timers watches, favorite quests,
+  quest plan) go on as one switch each and are read live, never copied into the picks.
+  ALL CHOICES ARE PER INSTALL: every character reads the same maps folder. The two quest lists are the current character's, so a
+  character switch with one on asks for a new run; that is said on the tab.
+  NO "add to in-game maps" button on a quest page or mob card: the star, the plan and Track are already there and reach the maps.
   KINDS ARE ONLY WHAT THE DATA CAN TELL APART. "Named" is the app's own name rule plus loot or a raid target. An NPC with no
   shop, quest or loot known is "Townsfolk and others", because some are mobs; do not split or rename it without a real flag.
   THE TAB SAYS WHEN THE GAME'S COPY IS BEHIND: the mark file keeps the switches and a stamp of the marks (`packKey`), so other
@@ -1097,7 +1113,9 @@ where one exists.
   no map content is committed or shipped, pictures included.
   NEVER A GUESSED SPOT: a mark with no position, or off the map's extent, is dropped and counted; a height nobody states is 0.
   HEADLESS: `scripts/community/map-pack.mts` (no character, so its voidlings are the wiki's and the seed's only).
-  Tests: communityPack, communityPackChoices; e2e map-pack, which stages its own maps folder (the trap is in MAP_FILES.md).
+  NO PLACE NAMES (camps, forts): our data has none with coordinates; about 47 lines on 26 wiki zone pages state one and would need
+  a reader in the wiki delta. Never from another author's map set.
+  Tests: communityPack, communityPackChoices, packLabels, packPicks; e2e map-pack, which stages its own maps folder (the trap is in MAP_FILES.md).
 - SUCCOR POINTS AND PICK DIFFICULTY (fork #42, eekwon, 2026-12-18; requirements/map-improvements.md; branch
   `succor-points-1218`). Data: the wiki zone pages' `Succor/Evacuate:` infobox row, then (round 3) the Travel Guide's
   "Evacuate Locations" table for the zones no zone page states (`succor.parseEvacTable`; where both state one the zone page

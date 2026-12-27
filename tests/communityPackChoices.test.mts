@@ -10,10 +10,10 @@ import { PACK_FOLDER, PACK_MARK_FILE } from '../src/main/maps/packFolder'
 import { packStatus } from '../src/main/maps/packStatus'
 import { parseMapText } from '../src/main/maps/parseMap'
 import { nodeGameFileIo, type GameFileIo } from '../src/main/macros/gameFileSend'
-import { PACK_SYMBOLS_KEY, isDefaultChoices, loadPackKinds, loadPackSymbols, packChoiceKey, resetPackChoices, savePackKind, savePackSymbols } from '../src/renderer/src/features/maps/packChoices'
+import { PACK_SYMBOLS_KEY, isDefaultChoices, loadPackKinds, loadPackNarrow, loadPackPicks, loadPackSymbols, packChoiceKey, resetPackChoices, savePackKind, savePackNarrow, savePackPicks, savePackSymbols, undoPackMix } from '../src/renderer/src/features/maps/packChoices'
 import { CROWDED, mobMarkerKinds, packKey, packMarkers } from '../src/renderer/src/features/maps/packMarkers'
 import { packCrowded, packKept, packLeftOut, packRefused, packStale, packSummary, packTrouble } from '../src/renderer/src/features/maps/packWords'
-import { DEFAULT_KINDS, MARKER_KINDS, PACK_STYLES, noCounts, portLandings, symbolReach, voidlingMarker, type MapMarker, type MarkerKind } from '../src/shared/mapMarkers'
+import { DEFAULT_KINDS, MARKER_KINDS, PACK_STYLES, noCounts, portLandings, symbolReach, voidlingMarker, type MapMarker, type MarkerKind, type PackMade } from '../src/shared/mapMarkers'
 import { contrastRatio } from '../src/shared/quests/questLegend'
 import type { VoidlingSpot } from '../src/shared/voidlings'
 import { isZoneLineLabel, type ZonePort } from '../src/shared/zoneTravel'
@@ -97,9 +97,17 @@ test('the choices are kept, reset, and fall back to the default when what is sto
     savePackKind('guard', true)
     savePackSymbols(false)
     assert.deepEqual([...kept], [[packChoiceKey('voidling'), '0'], [packChoiceKey('guard'), '1'], [PACK_SYMBOLS_KEY, '0']])
+    savePackNarrow({ questClasses: ['MNK'], questScope: 'shared' })
+    savePackPicks([{ type: 'npc', page: 'Boss', name: 'Boss' }])
+    const mix = loadPackKinds()
     resetPackChoices()
-    assert.equal(kept.size, 0)
+    assert.deepEqual([...kept.keys()], ['eq.maps.pack.picks'], 'the defaults store nothing, and the picks stay the player\'s')
     assert.ok(isDefaultChoices({ kinds: loadPackKinds(), symbols: loadPackSymbols() }))
+    assert.deepEqual(loadPackPicks().map((p) => p.page), ['Boss'])
+    undoPackMix()
+    assert.deepEqual([loadPackKinds(), loadPackSymbols(), loadPackNarrow()], [mix, false, { questClasses: ['MNK'], questScope: 'shared', gmClasses: [] }], 'Undo brings the whole mix back')
+    undoPackMix()
+    assert.deepEqual(loadPackKinds(), mix, 'once')
   } finally {
     if (real === undefined) Reflect.deleteProperty(globalThis, 'localStorage')
     else Object.defineProperty(globalThis, 'localStorage', real)
@@ -180,6 +188,9 @@ test('the tab is told what is on disk: none, ours and with what, cut short, an o
     assert.match(packStale(await packStatus(root), succor, 'k'), /did not finish/)
     writeFileSync(markFile, JSON.stringify({ ...text, made: { at: 'x', kinds: 7 } }))
     assert.equal((await packStatus(root)).made, undefined, 'a run that cannot be read is no run')
+    const { pick: _pick, ...noPicks } = (text.made as PackMade).counts ?? noCounts()
+    writeFileSync(markFile, JSON.stringify({ ...text, made: { ...(text.made as PackMade), counts: noPicks } }))
+    assert.equal((await packStatus(root)).made?.counts?.pick, 0, 'a pack from before a kind was there keeps its counts')
     delete text.made
     writeFileSync(markFile, JSON.stringify(text))
     const older = await packStatus(root)
@@ -205,9 +216,9 @@ test('a run that could not write every file is not told as finished', async () =
 
 // ---- symbols ------------------------------------------------------------------------------------------
 
-const SHAPED: [MarkerKind, number][] = [['druidPort', 12], ['wizardPort', 10], ['succor', 12], ['voidling', 4]]
+const SHAPED: [MarkerKind, number][] = [['druidPort', 12], ['wizardPort', 10], ['succor', 12], ['voidling', 4], ['pick', 3]]
 
-test('four kinds have a symbol: a closed outline centred on the spot, never past its reach', () => {
+test('five kinds have a symbol: a closed outline centred on the spot, never past its reach', () => {
   assert.deepEqual(new Set(MARKER_KINDS.filter((k) => PACK_STYLES[k].shape !== undefined)), new Set(SHAPED.map(([k]) => k)))
   for (const [kind, sides] of SHAPED) {
     const shape = PACK_STYLES[kind].shape ?? []
@@ -226,7 +237,10 @@ test('a symbol is sized by the map: a floor in a tiny zone, a share of a middlin
 
 test('symbols go on the layer of their label, in its colour, at its height; the label moves clear; off is the first pack', async () => {
   await withGame(async ({ root, pack }) => {
-    const markers: MapMarker[] = [...SHAPED.map(([kind], i) => ({ ...mark(kind, 10 * i, 500, kind), z: 7 })), mark('named', 5, 5, 'Boss'), mark('merchant', 50, 50, 'Shop')]
+    // apart, so no label has to make room for another
+    const spot = (i: number): number => 150 * i + 200
+    const mean = (ns: number[]): number => ns.reduce((a, b) => a + b, 0) / ns.length
+    const markers: MapMarker[] = [...SHAPED.map(([kind], i) => ({ ...mark(kind, 0, spot(i), kind), z: 7 })), mark('named', 5, 5, 'Boss'), mark('merchant', 50, 50, 'Shop')]
     const make = async (symbols: boolean): Promise<string[]> => {
       const r = await generatePack([{ zone: 'befallen', markers }], { eqRoot: root }, { kinds: [...DEFAULT_KINDS], symbols, key: '' })
       assert.ok(r.ok)
@@ -238,19 +252,19 @@ test('symbols go on the layer of their label, in its colour, at its height; the 
     assert.deepEqual(drawn.slice(2), plain.slice(2), 'mobs and people are words only')
     assert.equal(parseMapText(plain[1], 1).lines.count, 0)
     const got = parseMapText(drawn[1], 1)
-    assert.equal(got.lines.count, 38)
+    assert.equal(got.lines.count, 41)
     // the seam's extent is 1,000 units, so a symbol reaches 12
     let at = 0
     SHAPED.forEach(([kind, sides], i) => {
       const c = got.lines.coords.slice(at * 6, (at + sides) * 6)
       const xs = c.filter((_, j) => j % 3 === 0)
       const ys = c.filter((_, j) => j % 3 === 1)
-      assert.ok(Math.abs((Math.max(...ys) + Math.min(...ys)) / 2 - 500) < 1.3 && Math.abs((Math.max(...xs) + Math.min(...xs)) / 2 - 10 * i) < 1e-3, kind)
-      assert.ok(xs.every((x) => Math.abs(x - 10 * i) <= 12.0001))
+      assert.ok(Math.abs(mean(ys) - spot(i)) < 1e-3 && Math.abs(mean(xs)) < 1e-3, kind)
+      assert.ok(xs.every((x) => Math.abs(x) <= 12.0001))
       assert.ok(c.filter((_, j) => j % 3 === 2).every((z) => z === 7))
       assert.deepEqual(got.lines.rgb.slice(at * 3, at * 3 + 3), PACK_STYLES[kind].rgb)
       const label = got.points.find((p) => p.label === kind)
-      assert.ok(label !== undefined && label.x > 10 * i + 12 && label.y === 500, 'its label is just right of it')
+      assert.ok(label !== undefined && label.x > 12 && label.y === spot(i), 'its label is just right of it')
       at += sides
     })
     assert.deepEqual(await make(true), drawn, 'a second run does not pile them up')
@@ -262,7 +276,7 @@ test('every mark can be read on a light and on a dark map ground, and each kind 
   const hex = (rgb: readonly number[]): string => `#${rgb.map((n) => n.toString(16).padStart(2, '0')).join('')}`
   for (const k of MARKER_KINDS) for (const ground of ['#b8ae95', '#0c0b0b']) assert.ok(k === 'zoneline' || contrastRatio(hex(PACK_STYLES[k].rgb), ground) >= 2.5, `${k} on ${ground}`)
   const on = (layer: number): string[] => MARKER_KINDS.filter((k) => PACK_STYLES[k].layer === layer)
-  assert.deepEqual(on(1), ['zoneline', 'succor', 'druidPort', 'wizardPort', 'itemPort', 'voidling'])
+  assert.deepEqual(on(1), ['zoneline', 'succor', 'druidPort', 'wizardPort', 'itemPort', 'voidling', 'pick'])
   assert.deepEqual(on(2), ['named', 'other', 'unnamed'])
   assert.deepEqual(on(3), ['quest', 'merchant', 'banker', 'guildmaster', 'guard', 'townsfolk'])
 })
