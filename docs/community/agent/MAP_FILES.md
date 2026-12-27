@@ -70,7 +70,7 @@ Never estimate a height, and never write a position the app does not know.
   changes being overwritten after a game update." [EQL]
 - **A missing file**: [live] the game looks in the chosen folder and, if it cannot find a map there, in the default one.
   Whether EQL does, and whether it does so for one missing layer: [unknown]. So our pack always writes all four files.
-- **Whether a new folder is listed without a relog**: [unknown]. A changed file is certain after the zone loads again.
+- **Whether a new folder is listed, or a changed file is read again, without a relog**: [unknown].
 
 | File | Button in the map window | Default maps hold | Our pack adds |
 | --- | --- | --- | --- |
