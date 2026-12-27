@@ -71,6 +71,7 @@ screen's empty text. The player's reports and the owner's words are in
 - A clean hang-up is not reported by the transport; `failOnClose` turns it into a failure.
 - A window's own connection tries 5 times and then waits for the status words to change. The count is cleared by the
   client's `ready`, never by a connection merely handed over.
+- The second opinion runs under its own deadline, 5 s longer than the engine's own connection timeout. Every other request keeps 15 s.
 
 ## Reading again by itself
 

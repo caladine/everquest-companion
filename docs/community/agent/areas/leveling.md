@@ -107,6 +107,11 @@ filed wrong. Replay these before changing them (owner's log):
   Merchant sales are never counted a second time as coin.
 - A hidden base zone name hides every difficulty of it. Filters run on the rows, before any view is built, so the views agree.
 - `MapZoneHistory.tsx` is not shown anywhere and is kept (the owner has not ruled).
+- Zone history rates are per active hour. The zone table's columns follow its own rate switch, but every sort uses the active hour.
+- "Session" means since the last login the log states. A log with no logout is one session.
+- The tab reads two copies of the progression: `live` for the stated level and the AA clock, and `prog`, throttled to 5 s, for the slice,
+  the charts and the ledger. A new heavy read takes `prog`.
+- In the two zone rate tables a row with no figure is last in both sort directions.
 
 ## Reincarnation penalty
 

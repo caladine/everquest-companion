@@ -95,6 +95,9 @@ wiki's data pack, or the loot sent to the wiki's drop database.
 - An item handed in at a step is never that step's reward, even when the NPC hands it back and the log says "You have been given".
 - A spell page is filled from the install's spell files. Level 254 (AA) and 255 there mean no scroll.
 - Temple of Cazic-Thule links `[[Cazic Thule (Zone)|Cazic Thule]]`: the plain title is the god.
+- Sales are one item's price: the coin on a loot line covers the whole stack and is divided by its count.
+- A recipe's Copy never writes `playercrafted =` with a blank value: pasted, it would erase the page's facts.
+- A soldby row can miss a ninth vendor: `sources` keeps no full list, unlike cons and zones.
 
 ## Copy and Publish
 
@@ -140,6 +143,7 @@ wiki's data pack, or the loot sent to the wiki's drop database.
 - Zone aliases are never taken from the pack: `zones.ts` is written by hand. A dozen the pack has and we lack (`kerra`, `northro`,
   `newsebilis`) wait for a review by hand.
 - Wurm Egg's page has the icon id `969a`; the pack reads 969. That is a wiki fix.
+- `MOB_ZONE_FIXES` (`scripts/sources/mobPage.ts`) corrects a page's wrong zone. Each row cites a log line and goes once the wiki agrees.
 
 ## Loot sent to the drop database
 
@@ -149,3 +153,28 @@ wiki's data pack, or the loot sent to the wiki's drop database.
   Without the field, it is read as the zone of the ids already sent. No other tab corrects for this yet.
 - `archivedRowsOf` in `history.ts` is keyed by the merged state object. Copy that object before asking and archived rows are taken for
   live ones.
+
+## Joining saved characters and archives
+
+- `mergeGaps.ts mergeRow` has three rules. Served fields (sold items, greeting, role, quest facts) take the newer side, and a missing
+  one is not a removal. `suggest`, `zoneTitled` and `viaRedirect` take the newer side even when missing. `maybePlayer` stands only when
+  both sides say it.
+- A kill's faction amount is a vote of counts (`adjusts`), never "the newer side wins".
+- The attached character is joined first, so its spelling and first `/loc` lead. Its served fields are joined once more at the end, so
+  its reading stands. Do not simplify this to joining it last.
+- Archives of one character add their turn-in counts; characters never add up. Open: under All characters, a row the attached character
+  never turned in shows another character's count.
+- A row about a page the wiki has (a quest giver, a redirect, a zone-titled page) must not be closed because the name is known.
+  `aboutKnownPage` is the one test, used by main and the tab. Main filters first, so test `withoutNowKnown`.
+- Such a row states wiki facts as old as its save. `knownPageRowNow` serves only what today's data still says. It is a copy of
+  `gap_index.rs mob_quest_gaps_of`: change both. A zone-titled row still waits for the character's next attach.
+- Another character's read that fails is its own state with its own words, never an empty list.
+- The saved file of the attached character is left out of the shared cache key. If All characters ever shows that character from its
+  file, put it back.
+
+## Saving
+
+- `takeMoved` runs before the write and `restoreMoved` puts it back when the write fails. The other order loses what moved during the
+  save.
+- Leaving a character and closing the window save, bounded at 2 s. A quit that closes no window (an update's install, a logoff) does not
+  save.

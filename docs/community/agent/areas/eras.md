@@ -30,6 +30,9 @@ Asks: [expansions-era.md](../../requirements/expansions-era.md).
   hook `useLeftOut`). A worn item still shows where a tab shows what you wear.
 - The "Current era" check inside the menu is the other question, so there a looted item and a held copy still pass.
 - An `EraView` is one object per choice: key memos and caches on it.
+- `eraFilterChoices` (`itemEra.ts`) alone says which ladder eras are in play. It stops at the first unticked step, as the current era
+  does. The Raid Targets board reads it too: an unticked step hides its panel and leaves the tally, but kills there are still
+  detected.
 
 ## Traps
 
@@ -55,6 +58,12 @@ Asks: [expansions-era.md](../../requirements/expansions-era.md).
 - A wiki page the app writes is bannered with the page's own era (`era.ts pageEra`, from the zone table), never the
   player's era.
 - Overlay windows must follow the preference themselves (`useExpansionPrefsFeed` in `overlay/main.tsx`).
+- Item marks read the derived layer (`eraDerivations`), as a Gear row does. A name two pages share takes its own page's answer.
+- Main derives eras without the log, so `donorEra` drops an `overTag` edge whose start zone the log has entered. Only the strongest
+  edge's zone is checked.
+- "The database does not know this item" (null) and "the answer is on its way" (undefined) are two states
+  (`useItemMarksSettledReader`). Only the first is the Unknown era; a pending row stays out until its answer lands.
+- The Recommended tab ignores the derived layer on purpose (`progressionPlan.ts eraLegal`).
 
 ## Unknown era
 
@@ -71,3 +80,5 @@ Asks: [expansions-era.md](../../requirements/expansions-era.md).
 - Unit tests stand on `TEST_DAY`, the day after Kunark opened. A test about a release date calls
   `setEraClock(() => day)` and puts it back with `setEraClock(null)`; one that sets preferences restores them too. The
   app and e2e read the real clock.
+- When a zone's page is renamed on the wiki, its ZEM row can drop out of `zoneRecommended.json`: `gen-zone-recommended.mts` reads
+  only the item cache. That happened to Chardok when its page lost "(Pre-Revamp)". Reading the page cache too adds 27 unrelated rows.

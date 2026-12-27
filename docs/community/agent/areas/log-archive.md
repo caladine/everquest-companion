@@ -51,3 +51,21 @@ Read this before changing the archive, Put back, Refresh, or how archived and li
 - An archive of a 99 MB log reads it twice (198 MB) and takes 1.2 to 1.3 s. It was four reads and 2.4 to 2.6 s, so more
   than two means a check has gone back to reading the file itself.
 - The separate archives stay in main's memory, about 53 MB for the owner's four: the `archived()` readers use them.
+- `captureSegment` refuses when the attached character is not the one the caller read. Keep no await between its return and the rename of
+  the log, or a switch slips in.
+- Put back can stop anywhere and be finished by the next press. Never open an existing `.restoring` for writing, never rename onto a
+  `.part`, and never sweep either at launch: each can hold the only copy of the newest lines.
+- A name ending `.partial` is swept at launch. Never give it to a file that holds the only copy of log lines.
+- A log that already begins with the archive's bytes is joined already. Without that test a second press doubled the log.
+- Put back tries a hard link before any live line moves; exFAT and FAT32 refuse links, and then a copy is made that cannot replace a file
+  (`joinLive.ts`). Nothing may write onto the log's name with an operation that replaces a file. After the join, nothing may be
+  reported as a failure.
+- "Press Put back again" is said only when a second press can finish. Otherwise the message names the files left over; the app never
+  removes them.
+- An archive that cannot be finished is undone at launch. A sealed archive is never undone. Never clear the journal of a segment that is
+  still `captured`: its stash would be deleted.
+- A log that was put back is not archived again by itself. This is worked out, not stored: the live log begins with an archive in the
+  state `backed-up`. Any other use of that state pauses the automatic archive too. The owner has not confirmed the pause.
+- A record's path can be old after the game folder moves: read it through `resolveArchivePath`.
+- An archive refused as too large is remembered by the log's head, its size and the app's version.
+- The launch recovery must finish before the log is tailed.

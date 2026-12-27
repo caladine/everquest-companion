@@ -135,6 +135,11 @@ A player sells what the app does not ask for, so a count that is too low costs t
   split, the owner combined). Ticks work in both.
 - A page's loops are real (a handed-back item). An edge that would close one is refused and the step keeps its old place;
   a blanket guard dropped steps.
+- An item handed in, and then again by the talk that follows, counts once (`questAfterGivePlace.ts`).
+- A hand-in worded "Or ..." is an alternative. It hands nothing back, adds no second count and is not the next step. An override step
+  worded "Or ..." keeps its words.
+- A spawn is an order between steps, not an item need, so it counts 0.
+- Set pieces stay in page order, with the page's own reward last. The overlay's numbering follows it.
 
 ### Other ways to an item, and optional steps
 

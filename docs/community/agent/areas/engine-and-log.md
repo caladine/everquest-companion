@@ -87,6 +87,9 @@ saved engine state, and before keying anything to a character. The architecture 
   Never by listing order.
 - The engine reads every log of the group as one history, merged by time, and tails only the live one
   (`engined/src/ingest/stitch.rs`). Its state then holds several logs, so nothing may capture it as one log's archive.
+- State kept per character goes through `useAliasAware` and the group's main name. Data saved under another name is read as a fallback
+  and never moved or deleted.
+- Trap: an automatic write must wait for `activeGroupKnown`. Before main sends the group, `useAliasAware` answers the alias's own name.
 
 ## The game's other files
 
@@ -123,6 +126,9 @@ saved engine state, and before keying anything to a character. The architecture 
 - `useHeldModule(id, holdMs)` re-reads at most once per hold, but only while no plain `useModule` reader watches the
   same module.
 - Two readers can be handed the same reply object. Never change a reply.
+- Loot windows get only the new rows. The rows live on, so no reader may change a row or sort the list in place.
+- App alerts that fired are kept in main and joined in `useAlertsStore`, not in the engine's module. Open: the event feed has no row for
+  them; it needs an engine command.
 
 ## Saved engine state: `resist-ledger.json` and `message-overlay.json`
 
@@ -184,3 +190,18 @@ Design, every rule and the owner's answers: [the plan](../../plans/2026-12-05-en
 Copy the log as `eqlog_<Name>_<server>.<anything>.txt` and run `cargo build --release -p parity`, then
 `engine/target/release/parity <copy> --snapshots` (`--part <module>/<part>` for one part). `scopes[]` holds every fight's
 rows. Keep the copy and the output out of the repo: they are the owner's log.
+
+## Settings and files on this PC
+
+- The attached character is saved again on attach. The saved log must lie under the chosen EverQuest folder only when the player chose
+  one. With no choice it is kept whenever it exists, because it rescues a launch where the search finds nothing.
+- The switch offer hears a log from the engine's cursors and from the file's size. Only a sample taken at or after the last heard line is
+  evidence. `tests/quietSwitch.test.mts bindingPoll` copies `poll()`: keep them in step.
+- Dump discovery keeps the folder's file names for 2 s. A name nobody watches for can wait that long.
+
+## The protocol
+
+- A property on a module definition must be named in its schema type, or the engine drops it: `ops.rs` passes the typed params on,
+  so `additionalProperties: true` does not carry an unnamed one. A switch did nothing in the app this way while every fold test
+  passed. A new property needs its schema line, `npm run gen:protocol`, and a test at the wire
+  (`engined/tests/live_surfaces.rs`).

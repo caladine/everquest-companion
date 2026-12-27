@@ -30,6 +30,7 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   Overlays page. The owner wants it in the sidebar as well as the menu, with rows indented under their headers.
 - The page embeds the Preferences cards instead of linking to them: size and transparency are one card for all overlays, so a
   link per row would always lead to the same place. It is drawn even with no character.
+- One star list for the menu and the page. "Favorites only" and the folds are kept per place; Preferences shares the page's.
 
 ## Moving, sizing and saving
 
@@ -43,6 +44,12 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   reset per row does move it.
 - A window we closed because its page kept dying keeps `open: true`. Any new way of closing one that is not the player's
   choice needs the same (`closedForDying`).
+- Placing an open overlay again has one door, `replaceOverlay`. `overlayAppliedBounds` returns a placeholder height for a card that fits
+  itself; never give it to a live window.
+- Showing a hidden overlay asks `opaqueStripResting` first, or an empty card built opaque is a solid rectangle over the game. E2E's own
+  check stays at each call.
+- An overlay's page must name the font (`OVERLAY_FONT`), or its cards draw in Times New Roman. `CHIP_MIN_PX` in the con card was measured in
+  that serif: measure again if a chip wraps.
 
 ## Linux
 
@@ -68,6 +75,7 @@ overlays below. The general window rules (click-through, the minimum size, hidin
 - Owner: "everything should be where it is, but also in hotkeys". A key's row stays in its own section and is listed again under
   Hotkeys, as one control.
 - No key is set in e2e: a set takes a real key of the whole PC.
+- A saved key the system refuses at launch stays saved and off, and its reason is shown until the player sets or forgets it.
 
 ## Cards that come and go (alert banner, con card, toast)
 
@@ -127,6 +135,10 @@ overlays below. The general window rules (click-through, the minimum size, hidin
 - Merchants count completed buys and sells only, not quotes or appraisals.
 - No drop rates are in the data, so "rare" for an item means magic gear. Some catalog drops name a group `dropGroups.json` lacks; it
   shows as one "missing" item.
+- A tier chip counts the mana stat the picked classes cast from. For classes that use both it is the one the Best in slot sheet found
+  higher, or both while that is not known.
+- Saved hidden and pinned lists are matched with quotes folded; the inline pattern in `zoneLoot.ts` must stay in step with `mobKey.ts`.
+- Hailing one voidling again and again is one row: the window runs from the last hail.
 
 ## Mote calculator
 

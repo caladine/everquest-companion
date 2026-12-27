@@ -20,6 +20,12 @@ gap between deaths is an upper bound, watching is opt-in) are in [AGENTS.md](../
   order and the alert use the earliest time.
 - A new field that a kill or a sighting writes on a clock must also be moved by `respawn_places.rs join_open`, or a
   corrected stay leaves it behind.
+- Joining archives with the live log: a row of a shared name is read over the 10 minute floor on both sides before the join, because older
+  archives were never floored. The sample count is the larger, never the sum.
+- In the edit dialog, Save writes only what was typed. An untouched field follows the row, because the shared-name switch moves the
+  estimate while the dialog is open. Typing the shown number another way (`525` for `8m 45s`) is saved on purpose: that pins it.
+- The cap of 60 rows counts only zones you are not in; every clock of your own zone is kept. Open: nothing says how many were left out.
+- Pins on the map say seen, then stale, then due, in the Timers tab's words. A seen pin never pulses.
 
 ## Which clocks a surface lists
 
@@ -44,3 +50,15 @@ gap between deaths is an upper bound, watching is opt-in) are in [AGENTS.md](../
 - It counts on a 1 s tick from main (`respawnAlertTick.ts`). A window's own timer may be slowed while it is minimised.
 - Open: the Test button on this alert has nothing to fill its tokens with. A setting per mob needs an engine change: the
   engine publishes its own copy of a watch.
+
+## Learning the respawn
+
+- A learned gap is filed under the zone without its `[instance N]` tag (`learned_place`), because the respawn is the same in
+  every instance and the wiki's three-gap rule needs them in one series. Clocks stay per place.
+- The estimate pools the learned store, not only the history: opening the next private instance drops the last one's history,
+  and an estimate read from history alone forgot every gap it taught.
+- Open: a learned series still keeps the difficulty tier in its key, so the wiki's three-gap rule can split across tiers. The
+  estimate pools by base zone and is not affected.
+- A mob marked "several mobs share this name" estimates only from gaps of 10 minutes or more, the lowest of them
+  (owner: same-named mobs made the clock read a minute or two). With none, it falls back to the wiki.
+- The switch for that mark writes on the click, not on Save: Save is disabled while the row has no number.

@@ -26,6 +26,8 @@ Facts about the export and the currency window's lines: MEASURED.md, "/outputfil
   "Torn, Frost-Covered Book" and the wiki "Torn, Frost covered book". Every quest reader uses it, never `itemCountKey`. The
   reconcile's own hand-ins and sales stay on `itemCountKey`. A `+N` copy counts as the plain item.
 - A new reader of bag counts must call `skippedBags`: loot stored in the collections never reached a bag.
+- `foldInventory` (`lib/itemName.ts`) is the one fold of the export's names (`*` and `+N` dropped). Look a held count up by
+  `itemCountKey`.
 
 ## Exports taken in the field
 
@@ -82,3 +84,17 @@ Facts about the export and the currency window's lines: MEASURED.md, "/outputfil
   the overlay does not was our reading, not an owner ruling.
 - A count set by hand is one control in both places (`HandCountCell`). It is per item, so it moves every quest naming it. A
   Cleanup row set to 0 is gone from Cleanup; its trace is the summary chip, and it is undone from the quest row.
+- A refusal line prints with its trade (141 of 141 within 1 s) and never names the item. The rows keep what came back in `back`, and
+  `shared/turnInRefusals.ts` settles it from the quest list.
+- "You must turn in all quest items at once" does not return the items: they stay in the window (5 of 12 such sessions then completed).
+  Never read it as a cancel.
+- A turn-in recorded with "+" lowers a count only as a witness beside the log: always when counting from the log, and with both sources
+  only where the log holds more than the export. It never lowers an export's count. A count set by hand is the exception.
+  `tests/skyRecordedTurnInCounts.test.mts` ties the hover's words to the real arithmetic.
+- Known inexact: counting from the export with no dated export behaves as "both", while the "+" hover still says counts stay the same.
+- Main replaces a quest's whole list of turn-ins, so each click adds the clicks still in flight (`turnInActions.ts`). A take-back is held
+  only until its own reply; held longer, a trade could never be taken back again.
+- The undo hover reads `undoTakesLogTurnIn`. Never work it out from the two counts: a hand turn-in older than a log one makes that lie.
+- Not checked: whether a stamp still in flight at a character switch could be written for the new character.
+- Every count source waits for both the loot and the turn-ins modules, the export too. Until then the overlay says so
+  (`countsPending`). At launch it first draws the last session's rows.

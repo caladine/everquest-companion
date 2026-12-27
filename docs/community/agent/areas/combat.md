@@ -40,6 +40,10 @@ Counts are in [MEASURED.md](../MEASURED.md).
   rate in every mode. "Active" on screen means only this mode; the older busy-time rate is worded "busy".
 - The switch sits where the player looks, in the overlay's tools row, the Combat tab and Preferences (owner: "WHERE do i
   change it"). The Combat tab's line above the meter is full at the 900 px minimum window: find room before adding to it.
+- A headline's time is `headlineClock.headlineClockSec`, never `durationSec`. The Combat tab, the Overview card and Copy all use it.
+- The Everyone headline of a zone stay divides by your fight time plus the stretches where damage landed with no fight of yours open
+  (`LooseClock`), each ended by a fight or 60 s of quiet. `durationSec` stays your fights alone, because per-minute figures read it.
+- A pet claim can move a clock into your row, so `OwnClock` keeps finished spans per fight and joins one fight's two clocks once.
 
 ## Pets on the meter
 
@@ -125,3 +129,33 @@ Counts are in [MEASURED.md](../MEASURED.md).
   calculate the number of mobs in a DC that are required to complete it". A crawl needs its count and its named, so the
   count at completion is too high when the named came last. Nobody else sees it, and it has no setting.
 - Open: the total of rares is not in the log, and a con-rare mob the catalog does not place in the zone is not listed.
+
+## Copy
+
+- Copy lists what the screen lists: give it the panel's own rows and headline, never the bare segment. The drilled copy does the same.
+- The first line always carries the fight's length. The rate gets " over m:ss" only for outgoing damage and only when its clock differs
+  from that length. Incoming uses the fight's length as its clock; without that guard it prints a wrong time.
+- The healing headline follows the scope and the healer picked (`healRows.healHeadline`). The overlay's stays the whole segment, on
+  purpose. When nothing was removed the engine's own figures come back, and copying the healer array loses that.
+
+## What opens, holds and closes a fight
+
+- Closing is checked on every event, before the line is filed (`eval_closure`). Never check it per kind of line: a replay has no meter
+  reads and would then disagree with the live meter. `fold/tests/replay_matches_live.rs` compares the two; add a case for any new kind of
+  line that books into a fight.
+- A stranger's line or an unclaimed pet's never holds a fight open: 20 s after your last line it closes. The rule stays, because mob pets
+  vanish with no death line.
+- Your own mez on a mob holds the fight open until it wears off, the mob dies, or 180 s pass. Roots do not.
+- A mob's swing at you, your pet or a group member brings it into the open fight. It never opens one or moves a clock.
+- A zone stay is dropped only when nothing in it is ours. Never test for "no start time": a stay with only a fall or a miss has none and
+  holds the death recap.
+- At a zone line a summoned bind crosses. So does a bind known only from a leader line, when the pet's name could be a player's.
+- The rule "record everything" asks `friendly_person`, not `ally_friendly`: named mobs cast too, and the wider test dropped every group
+  mate's hit on them.
+- A special attack's name (Round Kick) holds only while the last own `/who` row has a class with that skill. A class swap with no `/who`
+  is not seen. To measure: `cargo test -p fold --test special_lanes_loadout -- --ignored --nocapture`.
+- A hold's landing and its end can reach different modules: a root lands as a buff and ends as crowd control, a snare the other way round.
+  Do not widen the `ensnar` stem: Snare would then fire "Mez / root broke".
+- Not counted, by the owner's rule that a line counts only when damage passed between us and them: misses on an invulnerable mob, and
+  damage shield hits a mob absorbed.
+- Open: in the repeated hour of the autumn clock change `Fold::last_ts()` is the largest stamp, not the newest.

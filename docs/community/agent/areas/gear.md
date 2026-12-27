@@ -59,6 +59,9 @@ One helper holds each rule; call it, never copy it.
 - The wiki can write a stat so the parser sees a flag (Scalp of the Ghoul Lord, `Charisma: +4`).
 - An item page can name one focus in its block and another in `|focus_effect`; both count, so an item can have two foci.
 - Class lists or slots the owner has seen differ from the page go in `itemsResearch.json` (`classes`, `slots`).
+- Reading a +11 window backwards (`itemDelevel.ts`): an attribute's part drawn apart (`STR: +16 +1`), or the slot's Void two higher
+  than the rule gives, means amplified. A Void line with another number is the item's own and says neither: both readings are
+  tried, and a number they take back apart stays `?`.
 
 ## Which rows may be recommended
 
@@ -75,6 +78,9 @@ One helper holds each rule; call it, never copy it.
   had, plus a margin (5 by default). A reach at the cap hides nothing, so a capped character keeps raid drops. A crafted
   item is always kept; a level nothing states is kept.
 - An owned item is owned: the equip advice (`planOwned.ownedUpgrades`) applies every gate of the route except era.
+- The equip advice never names a donor held only as a melted exaltation. A spare off-body copy of a worn ear, wrist or finger item
+  that is not Lore may be advised.
+- Deity gates the Gear tab, the Plan, Best in slot and Exaltations through `usability.unusableReasons`. No deity known passes.
 
 ## Plan route (Recommended)
 
@@ -111,6 +117,16 @@ One helper holds each rule; call it, never copy it.
 - Celestial Fists on a Monk: both hands empty beats Whistling Fists at base tier, and the stat total falls because the weapons'
   stats go. That is right. Player parses: Bo Staff +11 against Fists +6 measured 1.28, the model says 1.30
   (`research/2026-12-22-community-data/README.md`).
+- The Plan's ratio rule is Best in slot's (`roleWeights.slotRatio`). A caller with a slot passes the row's skill; without it the
+  ratio counts in any slot.
+- `roleWeights.ts` and `tierWeights.ts` import each other. Never call either's exports at the top level of the other module.
+- `Dmg Bon` on a wiki page is the viewer's own level bonus, which is why it is not scored.
+- Berserker is off the dual wield list because the wiki names no Dual Wield for it. That is silence, not a statement: ask the owner.
+- The Gear tab's EFF columns and the Plan use the cap tables, not the logged skills Best in slot uses, so they can differ for one
+  character.
+- The bow rule has a fourth place: the sheet's Ammo read-back in `buildBisSheet`. All four must agree. With no arrow allowed, Ammo
+  is read off its own list.
+- Open: a caps pass can move a bow in while Ammo holds an item that is not an arrow.
 
 ## Gear tab
 
@@ -132,6 +148,10 @@ One helper holds each rule; call it, never copy it.
 - Players can trade it and a mob drops it = "$" (`shared/itemTrade.ts`). Attunable counts as tradeable. A later screen uses
   that function and its words, never a copy. The Bazaar's and two quest readers' own no-trade tests could be folded in.
 - Nobody knows where to get it = "?" (`sourceText.sourceUnknown`), and the player's own loot of it takes the "?" away.
+- Class pins are per character. The old machine-wide key is read as the fallback (`'*'`) only while the new key is absent.
+- `eq.gear.hiddenCols`: absent means the player never chose (Source and Classes hidden); a stored empty list means show all.
+- Open: with every toolbar control shown, the Owned toggle ends about 60 px past the content at 1280 px. The owner decides whether
+  the toolbar wraps. `gearColumnSteps.mts` hides one control before its width check, so no test sees it.
 
 ## Best in slot: scoring
 
@@ -193,6 +213,9 @@ One helper holds each rule; call it, never copy it.
   arrangement is stored with the picks it was made on, and waits when the sheet changes.
 - Reset board keeps the locks, the excluded items and the arrangement (owner, for the locks).
 - The Pet Den's sheet has no locks (owner).
+- Targets are stored as typed; `aimsFor` is only a reading. A joined Resists target is the average of the ones set, never a fifth
+  of their sum.
+- `pastCapPoints` takes a folded attribute's surplus (STA is inside HP) off what the chip's cap left, not twice.
 
 ## Best in slot: speed
 
@@ -205,6 +228,7 @@ One helper holds each rule; call it, never copy it.
   again on each visit. Start it from its last answer.
 - Any change to the search is compared with those figures; the plan (candidates and choice) is the dear part and
   `readBisSheet` the cheap one. An arrangement must only read again.
+- The Pet Den's sheet key (`petSheetKey`) must hold every input. Its test changes each input in turn.
 
 ## Best in slot: the screen
 
@@ -244,6 +268,12 @@ of play the mote saves. Constants with their measurements: `SUPPLY` (`itemSupply
 - Named or common is read from the mob's name (`isNamed`): the wiki's Named Mobs category has 30 pages, with `a beggar`
   among them. Item pages write `Cazic Thule (God)`; `mobKey` folds it.
 - Not modelled: spells (a mote lifts those too), banked progress, an item about to be replaced, the player's own loot.
+- The empty text needs two answers: the gear index and the inventory. `compare.ready` is the inventory's only. While the index
+  loads, every worn item is skipped, so "all +10" may be said only on the last branch of `moteEmptyText`. For the same reason
+  `moteUnranked` names nothing while the index is empty.
+- Whether a Proc socket counts asks the cell (`equipSlotOf(host.slot)`), never the item's own first slot: an off-hand item in an
+  Any slot is not in a weapon hand.
+- Weekly reruns (`SUPPLY.lockoutRerunsPerWeek`, 6) apply to `RERUN_BOSSES` only.
 
 ## Exaltations and sockets
 
@@ -265,3 +295,4 @@ of play the mote saves. Constants with their measurements: `SUPPLY` (`itemSupply
 - Windows case trap again: the panel is `ExaltationAuditPanel.tsx` because `exaltationAudit.ts` exists.
 - Open: whether taking an exaltation out loses anything (never claim either way); the owned filter's choice is not kept
   when the tab closes.
+- An empty donor class list reads "its page states no class list"; the socket is still refused.

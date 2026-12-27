@@ -69,6 +69,19 @@ These run on the final steps, after any override, and stay out of `rulesHash`, s
   `goesOnIn` or see why no link is drawn.
 - The item, mob and data-pack caches are not committed; `|soldby` and ground-spawn text ride in the committed
   `item-where.json`.
+- Owner, on reading an NPC's ask as a hand-in: "use what the players write in quest steps mainly, infer which items etc if we can when
+  needed". The prototype was right about 1 time in 15 (ingredient lists, bag fills, items for others). Do not build it again.
+- Prose is a step only when it opens with a known verb and is a whole act. Tips ("if", "bear in mind") and "one of" lists are no steps.
+  A short item name is trusted only when it is linked or written in full on the line.
+- A say line, then a linked `You receive [[X]]` within 6 lines, is a talk that gives X. A second line from the same NPC ends it, because
+  the item is then the reward of the hand-in between.
+- A kill or loot line after a hand-in ends that hand-in's reach for the next say line.
+- The review's judges can drop steps and givers the page still states. The compare's LOST lines name steps and facts, not a lost giver;
+  the quest tests catch that. Check both before accepting.
+- An `items.json` change that gives a quest item a recipe can move a quest's reading (an ingredient is no hand-in) and make its override
+  stale. Run `quest-review.sh status` after `build:quest-pack`.
+- When one of these pages changes, check its owner override again: Rod of Insidious Glamour, Necromancer Epic, Bard Epic, Bard Lambent
+  Gems, Muffin Quests, Field Supplies, Spirit Aid, Call for Aid, Shaman Skull Quests, The Gnoll Slayer.
 
 ## What a player told us must outlive the page
 

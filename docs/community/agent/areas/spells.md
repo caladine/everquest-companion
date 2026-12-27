@@ -213,3 +213,31 @@ The screen:
   slow and mez look blind.
 - Open: once one cast has a known level, the label drops the level-unknown count (Lord of Loathing: `12 of 12`, then `1 of 1`). A
   mob 21 or more levels above the caster is left out with no label.
+
+## Spell names and the client table
+
+- The client spell table (`parseSpellsUs`) files each row under its family key. A spell whose own name ends in a numeral
+  (`Cannibalize II`) has a second row under its own name. To find a spell by name use `clientSpellRow` (own row first, then family).
+  Family readers (the resist ledger, buff durations, ports) use the family key. Never file the table by own name only: about 49 such
+  spells (Muscle Lock, System Shock, Feeble Mind) have no base row.
+- Every wiki spell name ending in a numeral is a spell of its own, so Clarity II or Rune III states no rank. Its order in a line comes
+  only from `linePath`. To test a rank use a name with two numerals (`Burnout III X`).
+- "Known" folds case, apostrophes and backticks (`foldName`). A saved spell set matches the character by the alias group's main name
+  and the server.
+- The wiki writes numbers with a thousands comma ("by 1,044"). `dropThousands` folds whole groups of three only; teleport coordinates
+  are left alone.
+
+## Loading the client's spell file
+
+- The files come from `resist/spellFiles.ts` and its engine twin `spell_files.rs`: `spells_us.txt`, else the first other
+  `spells_<suffix>.txt`, with its text files falling back to `_us`. Change both.
+- The table reloads when the folder or the file changes, so it can go from a table to nothing and back. Do not hold a table or
+  assume it stays. A file that goes missing during a session reads as missing.
+- One load runs at a time, because two would race for the cache file. An ask made during a load waits and then checks again
+  (`pending !== mine || stale()`). `stale()` alone is false while a load runs, so a second waiter would keep the old folder's table.
+  The test holds two waiters for this reason.
+- Every reader of `spellTableStatus()` also calls `spellTable()`, because that is what starts the reload.
+- A renderer pull made once per window must be dropped on `eqconfig:changed` when its data comes from this table (`heldPull.ts`), or a
+  wrong answer lasts the whole session.
+- Loadout class pins are per character; an empty list means "follow detection". The group (`eq.spells.party`) is one per machine, by
+  decision.

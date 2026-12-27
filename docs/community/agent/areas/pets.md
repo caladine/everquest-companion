@@ -134,3 +134,20 @@ The player puts all the pet's items in one bag, exports, and gives them back (or
 - Say little on the face (owner): when something was seen or checked goes in the hover. A game command is `lib/GameCommand.tsx`. No test
   instructions on the player's screen.
 - Links into the tab go through `lib/petsLink.tsx`, so Back returns.
+
+## Buffs on several pets
+
+- How many pets stand is one rule, `combat/petcap.rs PetAllowance`, read by the buff tracker and the meter. Never change it in one of
+  them.
+- Casting a summon again ends the old pet at the new one's claim, because the client keeps one pet per spell and prints nothing. Without
+  this, old rows stayed up to 84 minutes. It works only when one summon is waiting; with two waiting, nothing says which is which.
+- A fizzled or interrupted summon stops waiting. A warder is named after its owner, so the same name can be a new pet.
+- `Your pet's <X> spell has worn off.` names no pet. The one it landed on first is taken.
+- Summoned pets cross a zone line and a camp with you. A charmed pet does not, nor do buffs on group mates, debuffs, or a pet you buffed
+  with no summon waiting.
+- A pet is known as yours only from its first claim. Rows cast before that are kept over a zone line while a summon waits. The price:
+  a group buff cast then also keeps the rows on group mates' pets until yours speaks. Keeping only as many names as summons wait lost 62
+  of the owner's own rows, so it was refused.
+- A pet sent away prints no line we read; its rows run out.
+- Open: a warder summoned again under the same name, while the app still holds the old one, loses the buffs that landed before its first
+  claim. The meter has no "one pet per spell" rule (`combat/world/succession.rs`); one shared tracker would serve both.

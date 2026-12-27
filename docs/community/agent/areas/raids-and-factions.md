@@ -38,6 +38,12 @@ Asks: [raid-targets.md](../../requirements/raid-targets.md), [faction-tab.md](..
   the kill detector never read it.
 - To check on a real log: copy it to a name of the shape `eqlog_<Name>_<server>.<x>.txt` (the `parity` tool reads the
   character from that), run `parity <copy> --part kills`, and fold `mobs` through `bossStatus.allStatuses`.
+- Raid zones are a named set, `RAID_ZONES` (Fear, Hate, Sky). Add one only on the owner's word. "The category equals the zone" once made
+  whole Kunark dungeons raid zones. Chardok and Karnor's Castle stay out: owner, raid lockouts cover "usually a main boss, and puts a
+  few other mobs in with it", so zone trash is not locked.
+- `onlyInZone` counts a kill only in the target's own zone (Venril Sathir also walks Karnor's Castle as an epic mob). A kill with no zone
+  counts for nothing there. The count by difficulty is not split by zone.
+- A kill whose difficulty the log never stated reads `D?`.
 
 ## Raid Targets: the board on screen
 
@@ -87,6 +93,10 @@ Asks: [raid-targets.md](../../requirements/raid-targets.md), [faction-tab.md](..
   table to 1,780 px in a 1,092 px pane.
 - Trap: the kill tables fit a 900 px window only just. After a column change measure `scrollWidth` of `factions-scroll` with
   every family open.
+- "Moved recently" reads the live log and the archives' ledgers. A ledger keeps a run of one capped line as one entry, so a capped run
+  is one hit there.
+- A faction line in the dump's own second counts only after the game's `Outputfile Complete` line of that second. Without that line the
+  second is left out: too few, never twice. Do not loosen the comparison. Not measured: whether `/outputfile faction` prints the line.
 
 ## Achievements and unlocks
 
@@ -100,6 +110,11 @@ Asks: [raid-targets.md](../../requirements/raid-targets.md), [faction-tab.md](..
   on purpose.
 - The unlocks provider wraps the app at its root, so it is there on every tab.
 - Open: tracked achievements are per machine, not per character.
+- Level text on a page (`slayerPlan.ts LEVEL_RE`): a hyphen, dash, tilde, slash or "to" joins two levels. A comma or a bracket does not,
+  and `~53` or `28~` is one level.
+- The "est." chip shows exactly when `estimateNote` has something to say.
+- "N shown" counts rows (Keys sit in two groups) beside a count of distinct ones, on purpose. An unlock's "done" is the server's flag,
+  even when today's standing is lower.
 
 ## Collections
 
