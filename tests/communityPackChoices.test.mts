@@ -3,20 +3,21 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { generatePack, packStatus } from '../src/main/maps/communityPack'
+import { generatePack } from '../src/main/maps/communityPack'
 import { PACK_FOLDER, PACK_MARK_FILE } from '../src/main/maps/packFolder'
+import { packStatus } from '../src/main/maps/packStatus'
 import { parseMapText } from '../src/main/maps/parseMap'
 import { nodeGameFileIo, type GameFileIo } from '../src/main/macros/gameFileSend'
 import { PACK_SYMBOLS_KEY, isDefaultChoices, loadPackKinds, loadPackSymbols, packChoiceKey, resetPackChoices, savePackKind, savePackSymbols } from '../src/renderer/src/features/maps/packChoices'
 import { CROWDED, mobMarkerKinds, packKey, packMarkers } from '../src/renderer/src/features/maps/packMarkers'
-import { packCrowded, packLeftOut, packRefused, packStale, packSummary, packTrouble } from '../src/renderer/src/features/maps/packWords'
+import { packCrowded, packKept, packLeftOut, packRefused, packStale, packSummary, packTrouble } from '../src/renderer/src/features/maps/packWords'
 import { DEFAULT_KINDS, MARKER_KINDS, PACK_STYLES, noCounts, portLandings, symbolReach, voidlingMarker, type MapMarker, type MarkerKind } from '../src/shared/mapMarkers'
 import { contrastRatio } from '../src/shared/quests/questLegend'
 import type { VoidlingSpot } from '../src/shared/voidlings'
-import type { ZonePort } from '../src/shared/zoneTravel'
-import { mark, withGame, snapshot, MARKS, mob, GIVERS, NPCS, sources, befallen } from './communityPackFixture.mjs'
+import { isZoneLineLabel, type ZonePort } from '../src/shared/zoneTravel'
+import { BASE, SEAM, mark, withGame, snapshot, MARKS, mob, GIVERS, NPCS, sources, befallen } from './communityPackFixture.mjs'
 
 // ---- the marks ---------------------------------------------------------------------------------------
 
@@ -26,6 +27,8 @@ test('ports share a mark per landing, and no spot means no mark', () => {
   assert.deepEqual(portLandings(all, 'commons').map((l) => [l.marker.label, l.marker.x, l.ports.length]), [['Druid / Wizard port', 5, 2], ['Item port', 90, 1]])
   assert.deepEqual(portLandings(all, 'commons', { minX: 0, maxX: 10, minY: 0, maxY: 10, minZ: 0, maxZ: 0 }).length, 1)
   assert.deepEqual(portLandings(all, 'befallen'), [])
+  // South Ro's druid spells state two spots 3 units apart: one place
+  assert.deepEqual(portLandings([port('druid', { x: -317, y: 2034 }), port('druid', { x: -314, y: 2034 }), port('druid', { x: -300, y: 2034 })], 'commons').map((l) => [l.marker.x, l.ports.length]), [[-317, 2], [-300, 1]])
   const spot: VoidlingSpot = { zone: 'x', visits: 0, raidLocs: [], seed: [], seedLast: '', raids: ['Trakanon'], instances: [], wiki: [] }
   assert.equal(voidlingMarker(spot), null)
   assert.equal(voidlingMarker(undefined), null)
@@ -38,6 +41,8 @@ test('an NPC is each kind the data says it is, shown as the first one switched o
   assert.equal(kindOf('Giving Shop', DEFAULT_KINDS), 'quest')
   assert.equal(kindOf('Giving Shop', ['merchant']), 'merchant', 'no quest NPCs still leaves the shop')
   assert.equal(kindOf('Giving Shop', ['banker']), undefined)
+  assert.equal(kindOf('a gnome merchant', DEFAULT_KINDS), 'merchant', 'an "a" name is what it does first')
+  assert.equal(kindOf('a gnome merchant', ['unnamed']), 'unnamed')
 })
 
 test('each kind switches on and off alone, with a count either way', () => {
@@ -57,7 +62,8 @@ test('each kind switches on and off alone, with a count either way', () => {
 
 test('a mark switched on with no spot is counted, not placed', () => {
   const src = sources([mob('Lost', { loc: undefined, drops: ['Sword'] }), mob('Two places', { zones: ['Befallen', 'Crushbone'], drops: ['Sword'] })])
-  assert.equal(packMarkers(src, DEFAULT_KINDS).noSpot.mobs, 3, 'the lost one, and the one in two zones once in each')
+  const { noSpot } = packMarkers(src, DEFAULT_KINDS)
+  assert.deepEqual([noSpot.mobs, noSpot.unsure], [1, 1], 'an NPC in two zones is one NPC, and its spot is known, not its zone')
   assert.equal(packMarkers(src, ['banker']).noSpot.mobs, 0)
 })
 
@@ -100,7 +106,17 @@ test('the choices are kept, reset, and fall back to the default when what is sto
   }
 })
 
-test('the default choices are the first pack, kind for kind', () => {
+/**
+ * THE DEFAULT OUTPUT IS THE FIRST PACK'S (d2a48e8a3) BUT FOR SYMBOLS AND FOUR FIXES, each held where it is named:
+ *   1. an NPC named "a ..." with a shop, a quest or a raid of its own is on the maps (here);
+ *   2. port landings within 10 units are one mark ('ports share a mark per landing');
+ *   3. a shared label too long for the game keeps whole names and its "+N" ('a long shared label ...');
+ *   4. the count of zone lines leaves out Base labels and portals inside a zone; the labels themselves are all still there.
+ */
+test('the default choices are the first pack, kind for kind, and the "a ..." NPCs with a trade', () => {
+  const shown = new Set(befallen(DEFAULT_KINDS).map((m) => m.label))
+  const common = NPCS.map(([m]) => m.name).filter((n) => /^an? /.test(n))
+  assert.deepEqual(common.filter((n) => [...shown].some((l) => l.startsWith(n))), ['a gnome merchant', 'a lost soul', 'a dracoliche'], 'a skeleton stays off')
   assert.deepEqual(MARKER_KINDS.filter((k) => !DEFAULT_KINDS.includes(k)), ['unnamed', 'guard', 'townsfolk'])
   // what the first pack wrote, before there were choices: named and other mobs in one look, bankers and guildmasters in one
   const look = (k: MarkerKind): unknown => [PACK_STYLES[k].layer, PACK_STYLES[k].rgb, PACK_STYLES[k].size]
@@ -136,11 +152,24 @@ test('regenerating without a kind takes its marks off, everything off is still a
 test('the tab is told what is on disk: none, ours and with what, cut short, an older pack, a stranger, no game', async () => {
   await withGame(async ({ root, maps, pack }) => {
     const succor = { kinds: ['succor'] as const, symbols: true }
-    assert.deepEqual(await packStatus(root), { state: 'none', name: PACK_FOLDER, dir: pack, zoneLines: 1 })
+    const { base, baseBytes } = await packStatus(root)
+    const bare = { base, baseBytes }
+    assert.equal(baseBytes, 2 * BASE.length + SEAM.length + 2)
+    assert.deepEqual(await packStatus(root), { ...bare, state: 'none', name: PACK_FOLDER, dir: pack, zoneLines: 1, running: false })
     await generatePack([{ zone: 'befallen', markers: MARKS }], { eqRoot: root, now: () => 5 }, { kinds: ['succor'], symbols: true, key: 'k' })
     const ours = await packStatus(root)
     assert.deepEqual([ours.state, ours.made?.at, ours.made?.kinds, ours.made?.key, ours.made?.zones], ['ours', 5, ['succor'], 'k', 2])
     assert.equal(packStale(ours, succor, 'k'), '')
+    // a run under way is not one cut short
+    const { made: _made, ...writing } = await packStatus(root, true)
+    assert.equal(packStale(writing, succor, 'k'), '')
+    // a patch of the game's maps shows; the same text written again does not
+    writeFileSync(join(maps, 'befallen_1.txt'), `${SEAM}\r\n`)
+    utimesSync(join(maps, 'befallen_1.txt'), 1, 1)
+    assert.equal(packStale(await packStatus(root), succor, 'k'), '')
+    writeFileSync(join(maps, 'befallen_1.txt'), '')
+    assert.match(packStale(await packStatus(root), succor, 'k'), /game's own maps changed/)
+    writeFileSync(join(maps, 'befallen_1.txt'), `${SEAM}\r\n`)
     assert.match(packStale(ours, { ...succor, symbols: false }, 'k'), /choices differ/)
     assert.match(packStale(ours, { kinds: ['succor', 'named'], symbols: true }, 'k'), /choices differ/)
     assert.match(packStale(ours, succor, 'other'), /marks changed/)
@@ -239,13 +268,44 @@ test('every mark can be read on a light and on a dark map ground, and each kind 
 })
 
 test('the words name what was written, what was not, and what to do about it', () => {
-  const r = { ok: true as const, name: PACK_FOLDER, dir: 'x', again: false, zones: 1, counts: { ...noCounts(), succor: 1, named: 1200 }, offMap: 1, noMap: 0, kept: [], failed: [] }
+  const r = { ok: true as const, name: PACK_FOLDER, dir: 'x', again: false, zones: 1, counts: { ...noCounts(), succor: 1, named: 1200 }, offMap: 1, noMap: 0, kept: [], failed: [], emptyBase: [] }
   assert.equal(packSummary(r), '1 zone: 1 succor point, 1,200 named mob spots.')
   assert.equal(packSummary({ zones: 2, counts: noCounts() }), '2 zones, with no marks.')
-  const noSpot = { voidlings: 2, ports: 0, mobs: 1 }
+  const noSpot = { voidlings: 2, ports: 0, mobs: 1, unsure: 0 }
+  assert.deepEqual(packLeftOut({ noSpot: { voidlings: 0, ports: 0, mobs: 0, unsure: 2 } }), ['Found in several zones, and the wiki does not say which one its spot is in: 2 NPCs.'])
+  assert.equal(packKept([]), '')
+  assert.match(packKept(['a.txt']), /left as they are: a\.txt\./)
+  assert.match(packTrouble({ ...r, emptyBase: ['befallen'] }), /empty just now for befallen/)
+  assert.match(packRefused('no-permission'), /in use/)
   assert.deepEqual(packLeftOut({ noSpot }, r), ['No known spot: 2 voidlings, 1 NPC.', "Outside the zone's map, or in a zone with no game map: 1 mark."])
   assert.deepEqual(packLeftOut({ noSpot }), ['No known spot: 2 voidlings, 1 NPC.'])
   assert.equal(packTrouble(r), '')
   assert.match(packTrouble({ ...r, failed: ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt', 'f.txt'] }), /e\.txt and 1 more/)
   assert.match(packRefused('foreign-folder'), /did not make it/)
+})
+
+test('files the player changed are told of on every visit, not once', async () => {
+  await withGame(async ({ root, pack }) => {
+    await generatePack([], { eqRoot: root })
+    writeFileSync(join(pack, 'befallen_3.txt'), 'P 1, 1, 0, 0, 0, 0, 2, My_Camp')
+    await generatePack([], { eqRoot: root })
+    assert.deepEqual((await packStatus(root)).made?.kept, ['befallen_3.txt'])
+    rmSync(join(pack, 'befallen_3.txt'))
+    await generatePack([], { eqRoot: root })
+    assert.equal((await packStatus(root)).made?.kept, undefined)
+  })
+})
+
+test('Zone lines switches the lines out of a zone on the buttons, never the game\'s Base labels or a portal inside the zone', async () => {
+  for (const l of ['to_West_Commonlands', 'to_Nektulos_Forrest', 'portal_to_The_Plane_of_Sky_(click)', 'portal_to_Neriak_-_Third_Gate', 'Ak`Anon_Portal']) assert.ok(isZoneLineLabel(l), l)
+  for (const l of ["Portal_to_Quest_Room_(Efreeti's_Key)", 'Portal_to_Island_1.5_Noble_Dojorn_(Key_of_Swords)', 'Portal_to_Island_7_Drakes(Key_of_Scale)', 'Portal_to_Island_1_(above)', 'portal_to_Tower', 'Druid_Ring']) assert.ok(!isZoneLineLabel(l), l)
+  await withGame(async ({ root, maps, pack }) => {
+    writeFileSync(join(maps, 'befallen.txt'), `${BASE}${SEAM}\r\n`)
+    writeFileSync(join(maps, 'befallen_1.txt'), `${SEAM}\r\nP 1, 2, 3, 150, 0, 200, 3, Portal_to_Island_1_(above)\r\n`)
+    assert.equal((await packStatus(root)).zoneLines, 1)
+    const r = await generatePack([], { eqRoot: root }, { kinds: [], symbols: true, key: '' })
+    assert.ok(r.ok && r.counts.zoneline === 0)
+    const labels = (f: string): string[] => parseMapText(readFileSync(join(pack, f), 'latin1'), 0).points.map((p) => p.label)
+    assert.deepEqual([labels('befallen.txt'), labels('befallen_1.txt')], [['to_West_Commonlands'], ['Portal_to_Island_1_(above)']])
+  })
 })

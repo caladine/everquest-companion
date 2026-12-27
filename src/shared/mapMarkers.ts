@@ -110,7 +110,7 @@ const SERVICE = { layer: 3, rgb: [90, 90, 90], size: 1 } as const
  * keeps a contrast of 2.5 or more against both (tests/communityPack.test.mts). Purple is the game's own zone lines'.
  */
 export const PACK_STYLES: Readonly<Record<MarkerKind, PackStyle>> = {
-  zoneline: { layer: 1, rgb: [150, 0, 200], size: 3, name: 'Zone lines', title: "The game's own labels, like \"to West Commonlands\"", words: ['zone line', 'zone lines'] },
+  zoneline: { layer: 1, rgb: [150, 0, 200], size: 3, name: 'Zone lines', title: "The game's own labels on button 1, like \"to West Commonlands\". The few it has on Base stay.", words: ['zone line', 'zone lines'] },
   succor: { layer: 1, rgb: [0, 105, 110], size: 3, shape: CROSS, name: 'Succor points', title: 'Where Pick Difficulty, Succor and Evacuate put you', words: ['succor point', 'succor points'] },
   druidPort: { ...PORT, shape: RING, name: 'Druid ports', title: 'Where a druid port puts you', words: ['druid port', 'druid ports'] },
   wizardPort: { ...PORT, shape: STAR, name: 'Wizard ports', title: 'Where a wizard port puts you', words: ['wizard port', 'wizard ports'] },
@@ -118,7 +118,7 @@ export const PACK_STYLES: Readonly<Record<MarkerKind, PackStyle>> = {
   voidling: { layer: 1, rgb: [190, 0, 60], size: 3, shape: DIAMOND, name: 'Voidlings', title: 'Only where a /loc is known', words: ['voidling', 'voidlings'] },
   named: { ...MOB, name: 'Named mobs', title: 'A name of its own and loot, or a raid target', words: ['named mob spot', 'named mob spots'] },
   other: { ...MOB, name: 'Other mobs', title: 'Loot, but a common name with no "a": orc hatchetman', fine: true, words: ['other mob spot', 'other mob spots'] },
-  unnamed: { layer: 2, rgb: [130, 85, 85], size: 1, name: 'Unnamed mobs', title: 'Names that start with "a" or "an": a skeleton', fine: true, off: true, words: ['unnamed mob spot', 'unnamed mob spots'] },
+  unnamed: { layer: 2, rgb: [130, 85, 85], size: 1, name: 'Unnamed mobs', title: 'Names that start with "a" or "an", like a skeleton, and no shop, quest or raid known', fine: true, off: true, words: ['unnamed mob spot', 'unnamed mob spots'] },
   quest: { layer: 3, rgb: [110, 90, 0], size: 2, name: 'Quest NPCs', words: ['quest NPC spot', 'quest NPC spots'] },
   merchant: { layer: 3, rgb: [0, 110, 0], size: 1, name: 'Merchants', words: ['merchant spot', 'merchant spots'] },
   banker: { ...SERVICE, name: 'Bankers', words: ['banker spot', 'banker spots'] },
@@ -163,16 +163,21 @@ export interface PortLanding {
 const VIA_WORD = { druid: 'Druid', wizard: 'Wizard', item: 'Item' } as const
 export const PORT_KIND = { druid: 'druidPort', wizard: 'wizardPort', item: 'itemPort' } as const satisfies Record<ZonePort['via'], MarkerKind>
 
+/** Landings this close are one place: two of South Ro's druid spells state it 3 units apart. No two others are within 200. */
+const SAME_LANDING = 10
+
 /** Where the zone's ports land, one per spot: "Druid port", "Druid / Wizard port". A port that states no spot is left out,
  *  and with `bounds` one outside the zone's drawing. */
 export function portLandings(ports: readonly ZonePort[], zone: ZoneShort, bounds?: MapBounds): PortLanding[] {
-  const by = new Map<string, ZonePort[]>()
+  const by: ZonePort[][] = []
   for (const p of ports) {
     if (p.zone !== zone || p.at === undefined || (bounds !== undefined && !onMap(p.at, bounds))) continue
-    const key = `${String(Math.round(p.at.x))},${String(Math.round(p.at.y))}`
-    by.set(key, [...(by.get(key) ?? []), p])
+    const { x, y } = p.at
+    const near = by.find(([{ at }]) => at !== undefined && Math.hypot(at.x - x, at.y - y) <= SAME_LANDING)
+    if (near === undefined) by.push([p])
+    else near.push(p)
   }
-  return [...by.values()].flatMap((here) => {
+  return by.flatMap((here) => {
     const at = here[0].at
     if (at === undefined) return []
     const vias = (['druid', 'wizard', 'item'] as const).filter((v) => here.some((p) => p.via === v))
@@ -230,6 +235,8 @@ export type PackResult =
       kept: string[]
       /** files that could not be written */
       failed: string[]
+      /** zones whose default map was empty just now, so their earlier files stay */
+      emptyBase: string[]
     }
   | { ok: false; reason: PackRefusal; dir?: string }
 
@@ -241,18 +248,30 @@ export interface PackMade {
   symbols: boolean
   /** absent on a pack from before these were kept */
   key?: string
+  /** the stamp of the game's own maps it was made from */
+  base?: string
   zones?: number
   counts?: PackCounts
+  /** on disk */
+  bytes?: number
+  /** files the player changed, left as they are */
+  kept?: string[]
 }
 
-/** The pack on disk now: none, ours (`made` absent when a run was cut short), somebody else's folder, or no maps folder. */
+/** The pack on disk now: none, ours (`made` absent when a run was cut short), somebody else's folder, one whose mark another program
+ *  holds, or no maps folder. */
 export interface PackStatus {
-  state: 'none' | 'ours' | 'foreign' | 'no-maps'
+  state: 'none' | 'ours' | 'foreign' | 'locked' | 'no-maps'
   name: string
   dir: string
   made?: PackMade
-  /** how many zone lines the game's own maps label */
+  /** how many zone lines the game's own maps label on buttons 1 to 3 */
   zoneLines: number
+  /** the game's own maps now: their stamp, and their size, which a pack is close to */
+  base: string
+  baseBytes: number
+  /** a run is writing the pack now */
+  running: boolean
 }
 
 export const noCounts = (): PackCounts => Object.fromEntries(MARKER_KINDS.map((k) => [k, 0])) as PackCounts

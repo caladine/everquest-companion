@@ -29,7 +29,7 @@ if (source === '') throw new Error('--eq-root <game folder> is needed')
 interface Marks {
   zones: PackZone[]
   counts: PackCounts
-  noSpot: { voidlings: number; ports: number; mobs: number }
+  noSpot: { voidlings: number; ports: number; mobs: number; unsure: number }
   crowded: { name: string; layer: number; marks: number }[]
 }
 type Written = Extract<PackResult, { ok: true }>

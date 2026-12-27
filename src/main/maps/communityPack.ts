@@ -17,7 +17,7 @@
 //
 // No Electron: the game folder and the disk calls are passed in, so tests/communityPack.test.mts drives it in a temp folder.
 
-import { lstat, mkdir, readFile, rmdir, stat } from 'node:fs/promises'
+import { lstat, mkdir, readFile, rmdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   DEFAULT_KINDS,
@@ -31,19 +31,17 @@ import {
   type PackRefusal,
   type PackRequest,
   type PackResult,
-  type PackStatus,
   type PackZone
 } from '../../shared/mapMarkers'
 import { onMap } from '../../shared/mapLoc'
 import type { MapBounds, MapLayer, MapPoint, ZoneShort } from '../../shared/maps'
-import { isCrossingLabel } from '../../shared/zoneTravel'
 import { type GameFileIo, nodeGameFileIo, stampOf } from '../macros/gameFileSend'
 import { isSafePackId } from '../security'
-import { clientZonesIn } from './clientZones'
-import { PACK_FOLDER, PACK_MARK_FILE, newMark, parseMark, type PackMark } from './packFolder'
-import { DEFAULT_PACK_ID, DEFAULT_PACK_NAME, MAPS_SUBDIR, indexPackDir, type PackIndex } from './packs'
+import { PACK_FOLDER, PACK_MARK_FILE, errCode, exists, isLocked, newMark, parseMark, patiently, type PackMark } from './packFolder'
+import { defaultIndex, isFolder, isSwitchedLine, packStems, readBase } from './packStatus'
+import { MAPS_SUBDIR, type PackIndex } from './packs'
 import { LEGEND_LAYER, computeBounds, parseMapText, type MapParseResult, type MapRawLines } from './parseMap'
-import { formatMap, mapLabel } from './writeMap'
+import { LABEL_MAX, formatMap, mapWords } from './writeMap'
 
 const LAYERS: readonly MapLayer[] = [0, 1, 2, 3]
 
@@ -106,6 +104,15 @@ function bySpot(markers: readonly MapMarker[]): MapMarker[][] {
   return [...by.values()]
 }
 
+/** The names on one spot as one label: as many whole ones as fit, up to STACK_NAMES, then how many more there are. */
+function stackLabel(names: readonly string[]): string {
+  const rest = (n: number): string => (names.length > n ? `_+${String(names.length - n)}` : '')
+  const words = (n: number): string => mapWords(names.slice(0, n).join(' / '))
+  let n = Math.min(STACK_NAMES, names.length)
+  while (n > 1 && words(n).length + rest(n).length > LABEL_MAX) n -= 1
+  return `${words(n).slice(0, LABEL_MAX - rest(n).length)}${rest(n)}`
+}
+
 const kindsOf = (here: readonly MapMarker[]): MarkerKind[] => [...new Set(here.flatMap((m) => [m.kind, ...(m.also ?? [])]))]
 
 /** One spot's symbols, centred on it exactly, each in its kind's colour. */
@@ -130,10 +137,8 @@ function markPoints(spots: readonly MapMarker[][], reach: number): Omit<MapPoint
     const { y, z, kind } = here[0]
     const x = here[0].x + (kindsOf(here).some((k) => PACK_STYLES[k].shape !== undefined) ? 1.4 * reach : 0)
     const { rgb, size } = PACK_STYLES[kind]
-    const names = [...new Set(here.map((m) => m.label))]
-    const more = names.length > STACK_NAMES ? ` +${String(names.length - STACK_NAMES)}` : ''
     // A height nobody stated is written 0, as the map packs do.
-    return { x, y, z: z ?? 0, r: rgb[0], g: rgb[1], b: rgb[2], size, label: mapLabel(`${names.slice(0, STACK_NAMES).join(' / ')}${more}`) }
+    return { x, y, z: z ?? 0, r: rgb[0], g: rgb[1], b: rgb[2], size, label: stackLabel([...new Set(here.map((m) => m.label))]) }
   })
 }
 
@@ -146,7 +151,7 @@ function joinLines(all: readonly MapRawLines[]): MapRawLines {
 }
 
 export interface PackTextOpts {
-  /** keep the game's own zone-line labels */
+  /** keep the game's own zone-line labels on buttons 1 to 3; those it has on Base always stay */
   zoneLines: boolean
   /** the map's extent, to size symbols by; undefined draws none */
   bounds: MapBounds | undefined
@@ -159,7 +164,7 @@ export function packTexts(parts: readonly MapParseResult[], markers: readonly Ma
     const base = parts.find((p) => p.layer === layer)
     const spots = bySpot(markers.filter((m) => PACK_STYLES[m.kind].layer === layer))
     const symbols = reach > 0 ? spots.map((here) => symbolLines(here, reach)) : []
-    const theirs = (base?.points ?? []).filter((p) => zoneLines || !isCrossingLabel(p.label))
+    const theirs = (base?.points ?? []).filter((p) => zoneLines || !isSwitchedLine(p.label, layer))
     return formatMap(joinLines([base?.lines ?? NO_LINES, ...symbols]), [...theirs, ...markPoints(spots, reach)])
   })
 }
@@ -178,8 +183,8 @@ export interface PackDeps {
 export type PackWant = Omit<PackRequest, 'zones'>
 const DEFAULT_WANT: PackWant = { kinds: [...DEFAULT_KINDS], symbols: true, key: '' }
 
-const errCode = (err: unknown): string => (err as NodeJS.ErrnoException | null)?.code ?? ''
-const writeRefusal = (err: unknown): PackRefusal => (['EACCES', 'EPERM', 'EROFS'].includes(errCode(err)) ? 'no-permission' : 'write-failed')
+/** A lock and a folder that may not be written in look the same, so one answer names both; `patiently` has waited for a short lock. */
+const writeRefusal = (err: unknown): PackRefusal => (isLocked(err) || errCode(err) === 'EROFS' ? 'no-permission' : 'write-failed')
 
 /** The folder, ours and ready: made now with its mark, or found with it. */
 async function openFolder(io: GameFileIo, dir: string): Promise<{ mark: PackMark; again: boolean } | PackRefusal> {
@@ -187,10 +192,13 @@ async function openFolder(io: GameFileIo, dir: string): Promise<{ mark: PackMark
   try {
     const found = await lstat(dir)
     if (!found.isDirectory()) return 'foreign-folder'
+    // Completely empty: a run cut short before its first file. Anything in it, and it is somebody's.
+    if ((await io.list(dir)).length === 0) return await startFolder(io, dir)
     if (!(await io.isFile(markPath))) return 'foreign-folder'
-    const mark = parseMark((await io.read(markPath)).toString('utf8'))
+    const mark = parseMark((await patiently(() => io.read(markPath))).toString('utf8'))
     return mark === null ? 'foreign-folder' : { mark, again: true }
   } catch (err) {
+    if (isLocked(err)) return 'no-permission'
     // Something of that name is there but it, or its mark, could not be read as ours: leave it alone.
     if (errCode(err) !== 'ENOENT' || (await exists(dir))) return 'foreign-folder'
   }
@@ -199,23 +207,19 @@ async function openFolder(io: GameFileIo, dir: string): Promise<{ mark: PackMark
   } catch (err) {
     return writeRefusal(err)
   }
-  const mark = newMark()
-  try {
-    await io.createNew(markPath, markBytes(mark))
-    return { mark, again: false }
-  } catch (err) {
-    // The folder this call made is empty: rmdir takes only an empty one.
-    await rmdir(dir).catch(() => undefined)
-    return writeRefusal(err)
-  }
+  return startFolder(io, dir)
 }
 
-async function exists(path: string): Promise<boolean> {
+/** Our mark in an empty folder, which makes it ours. */
+async function startFolder(io: GameFileIo, dir: string): Promise<{ mark: PackMark; again: boolean } | PackRefusal> {
+  const mark = newMark()
   try {
-    await lstat(path)
-    return true
+    await io.createNew(join(dir, PACK_MARK_FILE), markBytes(mark))
+    return { mark, again: false }
   } catch (err) {
-    return errCode(err) !== 'ENOENT'
+    // The folder is empty: rmdir takes only an empty one.
+    await rmdir(dir).catch(() => undefined)
+    return writeRefusal(err)
   }
 }
 
@@ -225,6 +229,10 @@ const markBytes = (mark: PackMark): Buffer => Buffer.from(`${JSON.stringify(mark
 class PackRun {
   readonly kept: string[] = []
   readonly failed: string[] = []
+  /** zones left as they were because the game's own map was empty: it may be writing it right now */
+  readonly emptyBase: string[] = []
+  /** of the files that are ours */
+  bytes = 0
   private readonly named = new Set<string>()
 
   constructor(
@@ -233,8 +241,8 @@ class PackRun {
     private readonly mark: PackMark
   ) {}
 
-  private saveMark(): Promise<void> {
-    return this.io.replace(join(this.dir, PACK_MARK_FILE), markBytes(this.mark))
+  saveMark(): Promise<void> {
+    return patiently(() => this.io.replace(join(this.dir, PACK_MARK_FILE), markBytes(this.mark)))
   }
 
   /** 'new' when nothing is there, 'ours' when it is as the app wrote it, else 'theirs'. */
@@ -261,6 +269,7 @@ class PackRun {
       }
       const bytes = Buffer.from(text, 'latin1')
       const hash = stampOf(bytes)
+      this.bytes += bytes.length
       if (state === 'ours' && this.mark.files[name][0] === hash && this.mark.files[name].length === 1) continue
       this.mark.files[name] = [hash, ...(this.mark.files[name] ?? [])]
       todo.push({ name, bytes, hash })
@@ -277,13 +286,14 @@ class PackRun {
     }
   }
 
-  /** A zone that could not be read this time keeps the files it has. */
-  leave(names: readonly string[]): void {
+  /** A zone whose map could not be read this time, or is empty (`empty`, its name), keeps the files it has. */
+  leave(names: readonly string[], empty?: ZoneShort): void {
     for (const name of names) this.named.add(name)
+    if (empty !== undefined && names.some((name) => Object.hasOwn(this.mark.files, name))) this.emptyBase.push(empty)
   }
 
   /** Take away the files of an earlier run this one no longer writes, as long as they are as the app wrote them. */
-  async finish(): Promise<void> {
+  async sweep(): Promise<void> {
     const keep: PackMark['files'] = {}
     for (const name of Object.keys(this.mark.files)) {
       if (this.named.has(name)) {
@@ -302,7 +312,6 @@ class PackRun {
       }
     }
     this.mark.files = keep
-    await this.saveMark()
   }
 }
 
@@ -317,58 +326,10 @@ async function readParts(index: PackIndex, zone: ZoneShort): Promise<MapParseRes
   return parts
 }
 
-const isFolder = (path: string): Promise<boolean> => stat(path).then((s) => s.isDirectory(), () => false)
-
-/** The zones a pack covers: the game's maps, cut to those the client has a zone file for when that can be told. */
-function packStems(eqRoot: string, index: PackIndex): ZoneShort[] {
-  const stems = [...index.files.keys()].filter(isSafePackId)
-  return (clientZonesIn(eqRoot, stems) ?? stems).sort()
-}
-
-const defaultIndex = (mapsDir: string): PackIndex | null => indexPackDir(mapsDir, { id: DEFAULT_PACK_ID, name: DEFAULT_PACK_NAME, dir: mapsDir, origin: 'game' })
-
-/** The zone lines the game's own maps label, over the zones a pack covers. Labels only, so no line geometry is parsed. */
-async function countZoneLines(eqRoot: string, mapsDir: string): Promise<number> {
-  const index = defaultIndex(mapsDir)
-  if (index === null) return 0
-  let n = 0
-  for (const zone of packStems(eqRoot, index)) {
-    for (const file of index.files.get(zone)?.values() ?? []) {
-      const text = await readFile(join(mapsDir, file), 'latin1').catch(() => '')
-      const points = text.match(/^P[^\r\n]*/gm) ?? []
-      n += parseMapText(points.join('\n'), 0).points.filter((p) => isCrossingLabel(p.label)).length
-    }
-  }
-  return n
-}
-
-/** Whose folder it is, and the last run when it is ours. A pack from before the runs were kept was the default kinds, words only. */
-async function folderState(dir: string): Promise<Pick<PackStatus, 'state' | 'made'>> {
-  if (!(await exists(dir))) return { state: 'none' }
-  try {
-    const markPath = join(dir, PACK_MARK_FILE)
-    const mark = (await lstat(dir)).isDirectory() ? parseMark(await readFile(markPath, 'utf8')) : null
-    if (mark === null) return { state: 'foreign' }
-    if (mark.made === undefined) return { state: 'ours', made: { at: Math.round((await stat(markPath)).mtimeMs), kinds: [...DEFAULT_KINDS], symbols: false } }
-    return { state: 'ours', ...(mark.made === null ? {} : { made: mark.made }) }
-  } catch {
-    return { state: 'foreign' }
-  }
-}
-
-/** What is on disk now, for the Cartographer tab. Reads only. */
-export async function packStatus(eqRoot: string): Promise<PackStatus> {
-  const mapsDir = join(eqRoot, MAPS_SUBDIR)
-  const dir = join(mapsDir, PACK_FOLDER)
-  if (eqRoot === '' || !(await isFolder(mapsDir))) return { state: 'no-maps', name: PACK_FOLDER, dir: mapsDir, zoneLines: 0 }
-  const [found, zoneLines] = await Promise.all([folderState(dir), countZoneLines(eqRoot, mapsDir)])
-  return { ...found, name: PACK_FOLDER, dir, zoneLines }
-}
-
 /** Count one zone's marks by kind, and the zone lines among the game's own labels in `parts`. */
 function tally(counts: PackCounts, placed: readonly MapMarker[], parts: readonly MapParseResult[]): void {
   for (const m of placed) for (const k of [m.kind, ...(m.also ?? [])]) counts[k] += 1
-  counts.zoneline += parts.flatMap((p) => p.points).filter((p) => isCrossingLabel(p.label)).length
+  counts.zoneline += parts.flatMap((p) => p.points.filter((q) => isSwitchedLine(q.label, p.layer))).length
 }
 
 interface OpenPack {
@@ -406,6 +367,8 @@ export async function generatePack(zones: readonly PackZone[], deps: PackDeps, w
   const counts = noCounts()
   let [written, offMap] = [0, 0]
   try {
+    // before the maps are read: a change during the run then shows as a difference, never as none
+    const base = (await readBase(deps.eqRoot, index)).stamp
     for (const zone of wanted) {
       const names = LAYERS.map((layer) => packFileName(zone, layer))
       let parts: MapParseResult[]
@@ -416,7 +379,10 @@ export async function generatePack(zones: readonly PackZone[], deps: PackDeps, w
         run.failed.push(names[0])
         continue
       }
-      if (!parts.some((p) => p.lines.count > 0)) continue
+      if (!parts.some((p) => p.lines.count > 0)) {
+        run.leave(names, zone)
+        continue
+      }
       const bounds = computeBounds(parts.filter((p) => p.layer !== LEGEND_LAYER))
       const here = markers.get(zone) ?? []
       const placed = here.filter((m) => onMap(m, bounds))
@@ -426,11 +392,30 @@ export async function generatePack(zones: readonly PackZone[], deps: PackDeps, w
       await run.put(packTexts(parts, placed, { zoneLines, bounds: want.symbols ? bounds : undefined }).map((text, i) => ({ name: names[i], text })))
       written += 1
     }
-    if (run.failed.length === 0) mark.made = { at: (deps.now ?? Date.now)(), kinds: want.kinds, symbols: want.symbols, key: want.key, zones: written, counts }
-    await run.finish()
+    await run.sweep()
+    if (run.failed.length === 0) mark.made = { at: (deps.now ?? Date.now)(), kinds: want.kinds, symbols: want.symbols, key: want.key, base, zones: written, counts, bytes: run.bytes, kept: run.kept }
+    await run.saveMark()
   } catch (err) {
     return { ok: false, reason: writeRefusal(err), dir }
   }
   const noMap = [...markers.values()].reduce((n, m) => n + m.length, 0)
-  return { ok: true, name: PACK_FOLDER, dir, again, zones: written, counts, offMap, noMap, kept: run.kept, failed: run.failed }
+  return { ok: true, name: PACK_FOLDER, dir, again, zones: written, counts, offMap, noMap, kept: run.kept, failed: run.failed, emptyBase: run.emptyBase }
+}
+
+// ---- one run at a time --------------------------------------------------------------------------------
+
+let running = false
+export const packRunning = (): boolean => running
+
+/** A window's request, checked and written; 'busy' while another run is under way. */
+export async function runPack(raw: unknown, deps: PackDeps): Promise<PackResult> {
+  const request = safePackRequest(raw)
+  if (request === null) return { ok: false, reason: 'bad-request' }
+  if (running) return { ok: false, reason: 'busy' }
+  running = true
+  try {
+    return await generatePack(request.zones, deps, request)
+  } finally {
+    running = false
+  }
 }

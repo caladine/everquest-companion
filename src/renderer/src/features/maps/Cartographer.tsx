@@ -23,7 +23,7 @@ import { formatDateTime } from '../../lib/formatDate'
 import { MOB_CATALOG } from '../mobs/mobSearch'
 import { isDefaultChoices, resetPackChoices, savePackKind, savePackSymbols, usePackChoices, type PackChoices } from './packChoices'
 import { packKey, packMarkers, packSources, type PackMarkers, type PackSources } from './packMarkers'
-import { packCrowded, packLeftOut, packRefused, packStale, packSummary, packTrouble } from './packWords'
+import { packCrowded, packKept, packLeftOut, packRefused, packSize, packStale, packSummary, packTrouble } from './packWords'
 import { useMapsEra } from './useMapData'
 import { useVoidlingSpots } from './useVoidlings'
 import { watchZonePorts } from './zonePortsPull'
@@ -54,15 +54,25 @@ interface Pack {
   run: (markers: PackMarkers, choices: PackChoices) => void
 }
 
-/** The pack on disk, and the press that writes it. */
+/** How often a run this view did not start is looked at, until it ends. */
+const LOOK_AGAIN_MS = 1000
+
+/** The pack on disk, and the press that writes it. A run goes on in the main process when the player leaves the tab. */
 function usePack(): Pack {
   const [status, setStatus] = useState<PackStatus | null>(null)
   const [result, setResult] = useState<PackResult | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [mine, setMine] = useState(false)
   const look = useCallback((): Promise<void> => window.eq.getMapPackStatus().then(setStatus, () => undefined), [])
   useEffect(() => void look(), [look])
+  useEffect(() => {
+    if (mine || status?.running !== true) return undefined
+    const again = setTimeout(() => void look(), LOOK_AGAIN_MS)
+    return () => {
+      clearTimeout(again)
+    }
+  }, [mine, status, look])
   const run = (markers: PackMarkers, { kinds, symbols }: PackChoices): void => {
-    setBusy(true)
+    setMine(true)
     void window.eq
       .generateMapPack({ zones: markers.zones, kinds: [...kinds], symbols, key: packKey(markers.zones) })
       .catch((): PackResult => ({ ok: false, reason: 'bad-request' }))
@@ -71,10 +81,10 @@ function usePack(): Pack {
         await look()
       })
       .finally(() => {
-        setBusy(false)
+        setMine(false)
       })
   }
-  return { status, result, busy, run }
+  return { status, result, busy: mine || status?.running === true, run }
 }
 
 const Quiet = ({ children, testid }: { children: ReactNode; testid?: string }): JSX.Element => (
@@ -158,7 +168,7 @@ function Choices({ choices, markers, zoneLines }: { choices: PackChoices; marker
           testId="maps-pack-more"
         />
       </Box>
-      <Quiet>The Base button always holds the game&apos;s own map. A number is how many spots the app knows; an NPC of two kinds shows once.</Quiet>
+      <Quiet>The Base button is always the game&apos;s own map, labels included. A number is how many spots the app knows; an NPC of two kinds shows once.</Quiet>
       {crowded !== '' && (
         <Typography variant="body2" sx={{ color: 'warning.main' }} data-testid="maps-pack-crowded">
           {crowded}
@@ -170,14 +180,15 @@ function Choices({ choices, markers, zoneLines }: { choices: PackChoices; marker
 
 /** What the maps in game are now, by their own mark file. */
 function OnDisk({ status }: { status: PackStatus }): JSX.Element {
-  const { state, made, dir } = status
+  const { state, made, dir, baseBytes } = status
   return (
     <Box data-testid="maps-pack-status" data-state={state}>
-      {state === 'none' && <Typography variant="body2">Not made yet.</Typography>}
+      {state === 'none' && <Typography variant="body2">Not made yet. They take about {packSize(baseBytes)} on disk.</Typography>}
       {state === 'foreign' && <Alert severity="warning">{packRefused('foreign-folder')}</Alert>}
+      {state === 'locked' && <Alert severity="warning">{packRefused('no-permission')}</Alert>}
       {state === 'no-maps' && <Alert severity="warning">{packRefused('no-maps-folder')}</Alert>}
       {state === 'ours' && made !== undefined && <Typography variant="body2">In game now, made {formatDateTime(made.at, { dateStyle: 'medium', timeStyle: 'short' })}.</Typography>}
-      {state === 'ours' && made?.zones !== undefined && made.counts !== undefined && <Quiet testid="maps-pack-summary">{packSummary({ zones: made.zones, counts: made.counts })}</Quiet>}
+      {state === 'ours' && made?.zones !== undefined && made.counts !== undefined && <Quiet testid="maps-pack-summary">{packSummary({ zones: made.zones, counts: made.counts })}{made.bytes !== undefined && ` ${packSize(made.bytes)} on disk.`}</Quiet>}
       <Typography variant="caption" component="div" sx={{ color: 'text.secondary', wordBreak: 'break-all' }} data-testid="maps-pack-dir">
         {dir}
       </Typography>
@@ -215,17 +226,16 @@ function InGame({ name }: { name: string }): JSX.Element {
   )
 }
 
-function Trouble({ result }: { result: PackResult }): JSX.Element | null {
-  const words = result.ok ? packTrouble(result) : packRefused(result.reason)
+function Warn({ words, testid }: { words: string; testid: string }): JSX.Element | null {
   return words === '' ? null : (
-    <Alert severity="warning" data-testid="maps-pack-trouble">
+    <Alert severity="warning" data-testid={testid}>
       {words}
     </Alert>
   )
 }
 
 const buttonWords = (busy: boolean, status: PackStatus | null): string => (busy ? 'Generating…' : status?.state === 'ours' ? 'Regenerate maps' : 'Generate maps')
-const canWrite = (status: PackStatus | null): boolean => status?.state === 'none' || status?.state === 'ours'
+const canWrite = (status: PackStatus | null): boolean => status !== null && ['none', 'ours', 'locked'].includes(status.state)
 
 /** The maps on disk, whether they still are what the switches ask for, and the button. `write` is absent while the marks are worked out. */
 function PackPanel({ pack, stale, write }: { pack: Pack; stale: string; write: (() => void) | undefined }): JSX.Element {
@@ -238,7 +248,8 @@ function PackPanel({ pack, stale, write }: { pack: Pack; stale: string; write: (
           {stale}
         </Typography>
       )}
-      {result !== null && !busy && <Trouble result={result} />}
+      {!busy && <Warn words={packKept(status?.made?.kept ?? [])} testid="maps-pack-kept" />}
+      {result !== null && !busy && <Warn words={result.ok ? packTrouble(result) : packRefused(result.reason)} testid="maps-pack-trouble" />}
       <Box>
         <Button size="small" variant="outlined" disabled={busy || !canWrite(status) || write === undefined} onClick={write} data-testid="maps-generate">
           {buttonWords(busy, status)}

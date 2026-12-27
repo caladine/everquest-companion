@@ -125,6 +125,25 @@ async function stepKept(page: Page): Promise<void> {
   await generate(page)
 }
 
+/** The game's own maps change (a patch): the tab says so. Then a longer run, left and come back to: told as running, then as done. */
+async function stepPatchAndLeave(page: Page, maps: string): Promise<void> {
+  const big = readFileSync(join(maps, 'dreadlands.txt'))
+  for (let i = 0; i < 150; i += 1) writeFileSync(join(maps, `zz${String(i)}.txt`), big)
+  await page.click(id('nav-loot'), { timeout: 30_000 })
+  await openCartographer(page)
+  check("changed game maps ask for a new run", /game's own maps changed/.test(await page.locator(id('maps-pack-stale')).innerText({ timeout: 15_000 })))
+  await page.click(GENERATE, { timeout: 60_000 })
+  await page.click(id('maps-tab-voidlings'), { timeout: 15_000 })
+  await page.click(id('maps-tab-cartographer'), { timeout: 15_000 })
+  await page.waitForSelector(id('maps-pack-dir'), { timeout: 60_000 })
+  const told = await page.locator(GENERATE).innerText()
+  if (/generating/i.test(told)) check('a run come back to is told as running, not as unfinished', (await page.locator(id('maps-pack-stale')).count()) === 0)
+  else note(`the run was over before the tab was back (${told}): the running state was not seen`)
+  await page.waitForSelector(`${GENERATE}:not([disabled])`, { timeout: 120_000 })
+  const now = await page.locator(id('maps-pack-status')).innerText()
+  check('and the tab shows the new maps when it ends', /In game now/.test(now) && /153 zones/.test(now) && (await page.locator(id('maps-pack-stale')).count()) === 0, now)
+}
+
 async function stepNarrow(app: ElectronApplication, page: Page): Promise<void> {
   if (!(await resizeMainWindow(app, page, { width: 900, height: 700 }))) {
     note('the window would not go to 900 px: the narrow check is skipped')
@@ -152,6 +171,7 @@ async function steps(app: ElectronApplication, page: Page, maps: string): Promis
     readdirSync(maps).join(' ')
   )
   await stepNarrow(app, page)
+  await stepPatchAndLeave(page, maps)
 
   await page.click(id('maps-pack-zone-link'), { timeout: 15_000 })
   check('the Zone map link opens the Zone map', (await page.locator(id('maps-tab-map')).getAttribute('aria-selected')) === 'true')

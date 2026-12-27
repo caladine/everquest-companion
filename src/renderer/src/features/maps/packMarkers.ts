@@ -67,8 +67,8 @@ export interface PackMarkers {
   zones: PackZone[]
   /** by kind: the spots on the maps for one switched on, the spots it would add for one switched off */
   counts: PackCounts
-  /** switched on, but with no spot to put on a map */
-  noSpot: { voidlings: number; ports: number; mobs: number }
+  /** switched on, but with no spot to put on a map; `unsure`: NPCs of several zones, whose page does not say which one its spot is in */
+  noSpot: { voidlings: number; ports: number; mobs: number; unsure: number }
   /** busiest first */
   crowded: CrowdedZone[]
 }
@@ -90,8 +90,9 @@ function lootKind(m: MobEntry): MarkerKind | null {
 
 /** What an NPC can be shown as, first choice first; never empty. */
 export function mobMarkerKinds(m: MobEntry, givers: ReadonlySet<string>): MarkerKind[] {
-  if (isCommonMob(m.name)) return ['unnamed']
   const town = townKind(m)
+  // "a gnome merchant" is a merchant first, and unnamed when merchants are off
+  if (isCommonMob(m.name)) return [...(givers.has(m.name) ? (['quest'] as const) : []), ...(town === null ? [] : [town]), m.raidTarget === true ? 'named' : 'unnamed']
   const guard = town === null && GUARD.test(m.name)
   const kinds = [givers.has(m.name) ? 'quest' : null, town, guard ? 'guard' : null, lootKind(m), (m.relatedQuests ?? []).length > 0 ? 'quest' : null] as const
   const out = [...new Set(kinds.filter((k) => k !== null))]
@@ -140,14 +141,14 @@ function countPlaces({ zone, fixed }: Zone, ports: readonly ZonePort[], counts: 
 }
 
 /** The zone's mob rows as marks, each counted under the kind it is shown as, or could be. */
-function mobMarkers(rows: readonly SourceRow[], on: ReadonlySet<MarkerKind>, out: PackMarkers): MapMarker[] {
+function mobMarkers(rows: readonly SourceRow[], on: ReadonlySet<MarkerKind>, out: PackMarkers, lost: Map<string, boolean>): MapMarker[] {
   const marks: MapMarker[] = []
   for (const { row, kinds } of rows) {
     const at = kinds.findIndex((k) => on.has(k))
     for (const k of at < 0 ? kinds : kinds.slice(0, at + 1)) out.counts[k] += row.pins.length
     if (at < 0) continue
     const kind = kinds[at]
-    if (row.pins.length === 0) out.noSpot.mobs += 1
+    if (row.pins.length === 0) lost.set(row.id, row.unattributable)
     for (const { x, y, z } of row.pins) marks.push({ kind, x, y, ...(z === undefined ? {} : { z }), label: mobLabel(row, kind) })
   }
   return marks
@@ -179,17 +180,20 @@ function crowdedIn(name: string, markers: readonly MapMarker[]): CrowdedZone[] {
 /** The marks for the kinds switched on. */
 export function packMarkers(src: PackSources, kinds: readonly MarkerKind[]): PackMarkers {
   const on = new Set(kinds)
-  const out: PackMarkers = { zones: [], counts: noCounts(), noSpot: { voidlings: 0, ports: 0, mobs: 0 }, crowded: [] }
+  const out: PackMarkers = { zones: [], counts: noCounts(), noSpot: { voidlings: 0, ports: 0, mobs: 0, unsure: 0 }, crowded: [] }
   if (on.has('voidling')) out.noSpot.voidlings = src.voidlingsNoSpot
   const mine = portsOn(src.ports, on)
   out.noSpot.ports = mine.noSpot
+  // by page: an NPC of three zones is a row in each
+  const lost = new Map<string, boolean>()
   for (const z of src.zones) {
     countPlaces(z, src.ports, out.counts)
-    const markers = [...placeMarkers(z, mine.ports, on), ...mobMarkers(z.rows, on, out)]
+    const markers = [...placeMarkers(z, mine.ports, on), ...mobMarkers(z.rows, on, out, lost)]
     if (markers.length === 0) continue
     out.zones.push({ zone: z.zone, markers })
     out.crowded.push(...crowdedIn(z.name, markers))
   }
+  for (const unsure of lost.values()) out.noSpot[unsure ? 'unsure' : 'mobs'] += 1
   out.crowded.sort((a, b) => b.marks - a.marks)
   return out
 }

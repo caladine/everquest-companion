@@ -13,19 +13,20 @@ import type { MapRawLines } from './parseMap'
 export const LABEL_MAX = 80
 
 /**
- * Plain words as a map label: spaces are underscores, and only printable ASCII without a comma gets through. A comma
+ * Plain words in a map label's letters, whole: spaces are underscores, and only printable ASCII without a comma gets through. A comma
  * separates the record's fields and a line break ends it, so neither may come from a name.
  */
-export function mapLabel(words: string): string {
-  const plain = words
+export function mapWords(words: string): string {
+  return words
     .normalize('NFKD')
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/,/g, ' ')
     .replace(/[^\x20-\x7e]/g, '')
     .trim()
     .replace(/[\s_]+/g, '_')
-  return plain.slice(0, LABEL_MAX)
 }
+
+export const mapLabel = (words: string): string => mapWords(words).slice(0, LABEL_MAX)
 
 const at = (n: number): string => n.toFixed(4)
 

@@ -49,12 +49,15 @@ export const MARKS: MapMarker[] = [
 ]
 
 export const mob = (name: string, o: Partial<MobEntry> = {}): MobEntry => ({ page: name, name, level: '5', zones: ['Befallen'], loc: [{ ns: -10, ew: 20 }], ...o })
-export const GIVERS = new Set(['Giver', 'Giving Shop'])
+export const GIVERS = new Set(['Giver', 'Giving Shop', 'a lost soul'])
 export const NPCS: [MobEntry, MarkerKind[]][] = [
   [mob('Boss', { drops: ['Sword'] }), ['named']],
   [mob('orc hatchetman', { drops: ['Axe'] }), ['other']],
   [mob('orc king of old', { raidTarget: true }), ['named']],
   [mob('a skeleton', { drops: ['Bone'] }), ['unnamed']],
+  [mob('a gnome merchant', { merchant: true, loc: [{ ns: -300, ew: 0 }] }), ['merchant', 'unnamed']],
+  [mob('a lost soul', { loc: [{ ns: -400, ew: 0 }] }), ['quest', 'unnamed']],
+  [mob('a dracoliche', { raidTarget: true, drops: ['Bone'] }), ['named']],
   [mob('Giver'), ['quest']],
   [mob('Giving Shop', { merchant: true }), ['quest', 'merchant']],
   [mob('Shop', { merchant: true }), ['merchant']],

@@ -3,6 +3,7 @@
 // reads the pack back as if another author had drawn them.
 
 import { readFileSync } from 'node:fs'
+import { lstat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { MARKER_KINDS, isMarkerKind, type PackCounts, type PackMade } from '../../shared/mapMarkers'
 
@@ -13,6 +14,34 @@ export const PACK_FOLDER = 'Community-Edition'
 export const PACK_MARK_FILE = 'community-edition-pack.json'
 
 const MADE_BY = 'eq-legends-companion-map-pack'
+
+export const errCode = (err: unknown): string => (err as NodeJS.ErrnoException | null)?.code ?? ''
+
+/** What Windows answers for a file another program holds; a folder the app may not write in answers the same, but for good. */
+export const isLocked = (err: unknown): boolean => ['EPERM', 'EACCES', 'EBUSY'].includes(errCode(err))
+
+/** Do it, and again a few times when another program (a virus scan, a backup) holds the file for a moment. */
+export async function patiently<T>(act: () => Promise<T>): Promise<T> {
+  for (const wait of [50, 150, 300, 500]) {
+    try {
+      return await act()
+    } catch (err) {
+      if (!isLocked(err)) throw err
+      await new Promise((r) => setTimeout(r, wait))
+    }
+  }
+  return act()
+}
+
+/** Is anything of that name there, a link included? Not being able to tell counts as yes. */
+export async function exists(path: string): Promise<boolean> {
+  try {
+    await lstat(path)
+    return true
+  } catch (err) {
+    return errCode(err) !== 'ENOENT'
+  }
+}
 
 /** What the mark file holds. */
 export interface PackMark {
@@ -33,12 +62,16 @@ function parseMade(raw: unknown): PackMade | null {
   const m = (raw ?? {}) as Partial<PackMade>
   if (!isCount(m.at) || !Array.isArray(m.kinds)) return null
   const counts = m.counts as Partial<PackCounts> | undefined
+  const kept = Array.isArray(m.kept) ? m.kept.filter((f) => typeof f === 'string') : []
   return {
     at: m.at,
     kinds: m.kinds.filter(isMarkerKind),
     symbols: m.symbols === true,
     ...(typeof m.key === 'string' ? { key: m.key } : {}),
+    ...(typeof m.base === 'string' ? { base: m.base } : {}),
     ...(isCount(m.zones) ? { zones: m.zones } : {}),
+    ...(isCount(m.bytes) ? { bytes: m.bytes } : {}),
+    ...(kept.length > 0 ? { kept } : {}),
     ...(typeof counts === 'object' && MARKER_KINDS.every((k) => isCount(counts[k])) ? { counts: counts as PackCounts } : {})
   }
 }

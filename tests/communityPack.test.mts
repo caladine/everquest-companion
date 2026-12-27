@@ -4,15 +4,16 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { generatePack, safePackRequest, safePackZones } from '../src/main/maps/communityPack'
+import { generatePack, packRunning, runPack, safePackRequest, safePackZones } from '../src/main/maps/communityPack'
 import { PACK_FOLDER, PACK_MARK_FILE, isOwnPack } from '../src/main/maps/packFolder'
+import { packStatus } from '../src/main/maps/packStatus'
 import { discoverPacks } from '../src/main/maps/packs'
 import { parseMapText } from '../src/main/maps/parseMap'
 import { LABEL_MAX, formatMap, mapLabel } from '../src/main/maps/writeMap'
-import { nodeGameFileIo, stampOf, type GameFileIo } from '../src/main/macros/gameFileSend'
+import { nodeGameFileIo, scratchPathFor, stampOf, type GameFileIo } from '../src/main/macros/gameFileSend'
 import { landingSpot } from '../src/main/zonePorts'
 import { mapFromLoc } from '../src/shared/mapLoc'
 import { noCounts, succorMarker } from '../src/shared/mapMarkers'
@@ -167,6 +168,22 @@ test('marks off the drawing or in a zone with no game map are counted, not writt
   })
 })
 
+test('one run at a time: a second press is told so, and the first goes on', async () => {
+  await withGame(async ({ root, pack }) => {
+    const request = { zones: [], kinds: ['succor'], symbols: true, key: 'k' }
+    const first = runPack(request, { eqRoot: root })
+    assert.equal(packRunning(), true)
+    assert.deepEqual(await runPack(request, { eqRoot: root }), { ok: false, reason: 'busy' })
+    assert.equal(packRunning(), true, 'the refused one does not end the other')
+    assert.equal((await first).ok, true)
+    assert.equal(packRunning(), false)
+    assert.ok(existsSync(join(pack, 'befallen_1.txt')))
+    assert.deepEqual(await runPack({ zones: 'x' }, { eqRoot: root }), { ok: false, reason: 'bad-request' })
+    assert.equal((await runPack(request, { eqRoot: '' })).ok, false)
+    assert.equal(packRunning(), false, 'a run that failed is over too')
+  })
+})
+
 test('a request is checked: zone names cannot leave the folder, marks are numbers and known kinds', () => {
   const ok = [{ zone: 'Befallen', markers: [mark('succor', 1, 2, 'Succor')] }]
   assert.equal(safePackZones(ok)?.[0].zone, 'befallen')
@@ -236,5 +253,83 @@ test('a file in the folder that links to a default map is left alone, and so is 
     assert.ok(r.ok)
     assert.deepEqual(r.kept, ['befallen.txt'])
     assert.deepEqual(snapshot(maps, pack), others)
+  })
+})
+
+test('a scratch file left behind that is a hard link to a default map is replaced, never written through', async () => {
+  await withGame(async ({ root, maps, pack }) => {
+    await generatePack([], { eqRoot: root })
+    const others = snapshot(maps, pack)
+    for (const f of ['befallen_1.txt', PACK_MARK_FILE]) linkSync(join(maps, 'befallen.txt'), scratchPathFor(join(pack, f)))
+    const r = await generatePack([{ zone: 'befallen', markers: MARKS }], { eqRoot: root })
+    assert.ok(r.ok)
+    assert.deepEqual([r.kept, r.failed], [[], []])
+    assert.match(readFileSync(join(pack, 'befallen_1.txt'), 'latin1'), /Succor/)
+    assert.deepEqual(snapshot(maps, pack), others)
+    assert.deepEqual(readdirSync(pack).filter((f) => f.endsWith('.tmp')), [])
+  })
+})
+
+test('a completely empty folder is what a cut-short run leaves, and is used; with anything in it, it is somebody\'s', async () => {
+  await withGame(async ({ root, pack }) => {
+    mkdirSync(pack)
+    assert.equal((await packStatus(root)).state, 'none')
+    const r = await generatePack([], { eqRoot: root })
+    assert.ok(r.ok && !r.again)
+    rmSync(pack, { recursive: true })
+    mkdirSync(join(pack, 'sub'), { recursive: true })
+    assert.equal((await packStatus(root)).state, 'foreign')
+    assert.deepEqual(await generatePack([], { eqRoot: root }), { ok: false, reason: 'foreign-folder', dir: pack })
+    assert.deepEqual(readdirSync(pack), ['sub'])
+  })
+})
+
+test('a mark file held for a moment does not end the run; one held for good says so', async () => {
+  await withGame(async ({ root, pack }) => {
+    await generatePack([], { eqRoot: root })
+    const busy = Object.assign(new Error('held'), { code: 'EBUSY' })
+    const held = (times: number): GameFileIo => {
+      const left = { read: times, replace: times }
+      const once = <T>(what: 'read' | 'replace', p: string, act: () => Promise<T>): Promise<T> => (p.endsWith(PACK_MARK_FILE) && left[what]-- > 0 ? Promise.reject(busy) : act())
+      return { ...nodeGameFileIo, read: (p) => once('read', p, () => nodeGameFileIo.read(p)), replace: (p, b) => once('replace', p, () => nodeGameFileIo.replace(p, b)) }
+    }
+    const markers = [{ zone: 'befallen', markers: MARKS }]
+    const r = await generatePack(markers, { eqRoot: root, io: held(2) })
+    assert.ok(r.ok)
+    assert.deepEqual([r.kept, r.failed], [[], []])
+    const before = readFileSync(join(pack, 'befallen_1.txt'), 'latin1')
+    assert.deepEqual(await generatePack([], { eqRoot: root, io: held(Infinity) }), { ok: false, reason: 'no-permission', dir: pack })
+    assert.equal(readFileSync(join(pack, 'befallen_1.txt'), 'latin1'), before)
+  })
+})
+
+test('a default map that is empty for a moment does not take the zone\'s files away', async () => {
+  await withGame(async ({ root, maps, pack }) => {
+    await generatePack([{ zone: 'befallen', markers: MARKS }], { eqRoot: root })
+    const files = (): Record<string, string> => Object.fromEntries(readdirSync(pack).filter((f) => f.endsWith('.txt')).map((f) => [f, readFileSync(join(pack, f), 'latin1')]))
+    const before = files()
+    writeFileSync(join(maps, 'befallen.txt'), '')
+    const r = await generatePack([{ zone: 'befallen', markers: MARKS }], { eqRoot: root })
+    assert.ok(r.ok)
+    assert.deepEqual([r.emptyBase, r.zones, r.failed], [['befallen'], 1, []])
+    assert.deepEqual(files(), before)
+    writeFileSync(join(maps, 'befallen.txt'), BASE)
+    const s = await packStatus(root)
+    assert.notEqual(s.made?.base, s.base, 'its return shows as a change')
+  })
+})
+
+test('a long shared label keeps whole names and says how many more there are', async () => {
+  await withGame(async ({ root, pack }) => {
+    const label = async (names: string[]): Promise<string> => {
+      await generatePack([{ zone: 'befallen', markers: names.map((n) => mark('named', 5, 5, n)) }], { eqRoot: root })
+      const text = parseMapText(readFileSync(join(pack, 'befallen_2.txt'), 'latin1'), 2).points[0].label
+      assert.ok(text.length <= LABEL_MAX, text)
+      return text
+    }
+    const long = (c: string): string => `${c.repeat(30)} (45)`
+    assert.equal(await label(['A', 'B', 'C', 'D', 'E']), 'A_/_B_/_C_+2')
+    assert.equal(await label(['a', 'b', 'c', 'd'].map(long)), `${'a'.repeat(30)}_(45)_/_${'b'.repeat(30)}_(45)_+2`)
+    assert.equal(await label(['x'.repeat(200), 'y']), `${'x'.repeat(LABEL_MAX - 3)}_+1`)
   })
 })

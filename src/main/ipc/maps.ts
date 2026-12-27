@@ -19,7 +19,8 @@
 import { ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc'
 import { mapLibrary } from '../maps'
-import { generatePack, packStatus, safePackRequest } from '../maps/communityPack'
+import { packRunning, runPack } from '../maps/communityPack'
+import { packStatus } from '../maps/packStatus'
 import { clientZonesIn } from '../maps/clientZones'
 import { effectiveEqRoot } from '../log/config'
 import { isSafePackId } from '../security'
@@ -68,21 +69,11 @@ function warmZoneGraph(): void {
   }, GRAPH_WARM_MS)
 }
 
-let packRunning = false
-
-/** Write the in-game map pack, one run at a time. */
+/** Write the in-game map pack. */
 async function writePack(raw: unknown): Promise<PackResult> {
-  const request = safePackRequest(raw)
-  if (request === null) return { ok: false, reason: 'bad-request' }
-  if (packRunning) return { ok: false, reason: 'busy' }
-  packRunning = true
-  try {
-    const result = await generatePack(request.zones, { eqRoot: effectiveEqRoot() }, request)
-    if (!result.ok || result.failed.length > 0) logError('main:mapPack', { message: 'the in-game map pack was not fully written', err: result })
-    return result
-  } finally {
-    packRunning = false
-  }
+  const result = await runPack(raw, { eqRoot: effectiveEqRoot() })
+  if (result.ok ? result.failed.length > 0 : result.reason !== 'busy') logError('main:mapPack', { message: 'the in-game map pack was not fully written', err: result })
+  return result
 }
 
 export function registerMapsIpc(): void {
@@ -134,7 +125,7 @@ export function registerMapsIpc(): void {
   // copied in, a map updated). Local only: names, sizes and times off the disk.
   ipcMain.handle(IPC.mapsRefresh, () => mapLibrary().refreshIfChanged())
   ipcMain.handle(IPC.mapsGeneratePack, (_e, request: unknown) => writePack(request))
-  ipcMain.handle(IPC.mapsPackStatus, () => packStatus(effectiveEqRoot()))
+  ipcMain.handle(IPC.mapsPackStatus, () => packStatus(effectiveEqRoot(), packRunning()))
   ipcMain.handle(IPC.mapsMobPlaces, () => mobPlaces())
   ipcMain.on(IPC.overlaySetMarkZones, (_e, kind: OverlayKind, rects: unknown, hidden: unknown) => {
     setOverlayMarkZones(kind, rects, hidden === true)

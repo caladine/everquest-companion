@@ -43,7 +43,7 @@ P 550.9322, -272.0950, -74.7384, 150, 0, 200, 3, to_The_Qeynos_Aqueduct_System
 | Label length | [EQL] 256 by that format. Longest in use: 53 (default maps), 101 (a third-party pack). Ours cuts at 80 (`LABEL_MAX`). |
 | Comma in a label | [EQL] 4.5% of labels in the installed maps have one, so a reader must join the tail back (`parseMap.ts` does). Ours never writes one. |
 | Other characters | [EQL] No installed map has a non-ASCII byte. Ours writes printable ASCII only. How the game shows others: [unknown]. |
-| Line endings | [EQL] All 267 default files are CRLF; five files of a third-party pack are LF. Ours writes CRLF. |
+| Line endings | [EQL] CRLF in every installed file with more than one record. Five third-party files hold one record and no line ending. Ours writes CRLF. |
 | Encoding | We read and write latin1, so every byte survives. No default file has a header, a comment or a BOM. |
 | Empty file | [EQL] Packs ship zero-byte files, so an empty layer is normal. |
 | Limits | No limit found. [EQL] Biggest default file: 26,383 lines and 144 labels. Biggest third-party: 316 labels. |
@@ -60,6 +60,11 @@ to the east and y grows to the south, as on a screen. The signs were measured ag
 Height: a position whose height nobody states is written as 0. The game's height filter can then fade it (section 5).
 Never estimate a height, and never write a position the app does not know.
 
+**A port's position is the client's own spell text** ("Teleport to 432,-772,35 in nektulos"). Do not judge it by a third-party
+pack's labels: those show live's rebuilt zones. In Nektulos and Lavastorm the nearest third-party port label is far away, while the
+default map has a structure there: Nektulos has four spires whose middle is within 1 unit of the landing, and Lavastorm has a
+ring of stones at the landing's height, 50 units off, as in West Commonlands and South Ro.
+
 ## 4. Files, folders, layers
 
 - **Zone names** are the client's short names: `qeynos` is South Qeynos, `qeynos2` is North Qeynos. The names of the
@@ -75,9 +80,14 @@ Never estimate a height, and never write a position the app does not know.
 | File | Button in the map window | Default maps hold | Our pack adds |
 | --- | --- | --- | --- |
 | `<zone>.txt` | Base | walls and ground, and in some zones labels | nothing: the default map as it is |
-| `<zone>_1.txt` | 1 | in 105 zones, labels, mostly zone lines | getting around: succor, ports, voidlings |
+| `<zone>_1.txt` | 1 | in 105 zones, labels: most of the zone lines, and portals inside a zone | getting around: succor, ports, voidlings |
 | `<zone>_2.txt` | 2 | in one zone only | mobs |
 | `<zone>_3.txt` | 3 | nothing: no such file | people |
+
+**Some zone lines are on Base.** 84 labels in the default files, 33 of them in zones the client has (Plane of Knowledge 22,
+West Cabilis 5, Bazaar 4). Base is always the game's own map: the "Zone lines" switch takes labels off buttons 1 to 3 only.
+A "portal to" that names no zone (the Plane of Sky's islands, West Freeport's tower) goes nowhere outside its zone and is
+never taken off (`isZoneLineLabel` in `zoneTravel.ts`).
 
 The file numbers mean nothing to the game beyond the button. Third-party packs often use `_2` as a colour legend drawn
 far outside the zone, so our reader keeps layer 2 out of a map's extent (`LEGEND_LAYER`).
@@ -144,7 +154,8 @@ node --import tsx scripts/community/map-pack.mts --eq-root "<game folder>" --out
 | `src/main/maps/writeMap.ts` | lines and points to text; `mapLabel` cleans a name |
 | `src/main/maps/packs.ts` | finds the installed map sets; skips ours, so the app never reads its own marks back |
 | `src/main/maps/packFolder.ts` | our folder's name, and the file that proves it is ours |
-| `src/main/maps/communityPack.ts` | checks a request, builds and writes the pack, tells its status |
+| `src/main/maps/communityPack.ts` | checks a request, builds and writes the pack, one run at a time |
+| `src/main/maps/packStatus.ts` | tells what is on disk, and the stamp of the game's own maps |
 | `src/shared/mapMarkers.ts` | the kinds: layer, colour, size, shape, words; one source for the zone map and the pack |
 | `src/shared/mapLoc.ts` | `/loc` to map and back |
 | `src/renderer/src/features/maps/Cartographer.tsx`, `packMarkers.ts`, `packChoices.ts`, `packWords.ts` | the Cartographer tab, its marks, its stored switches, its words |
@@ -152,10 +163,16 @@ node --import tsx scripts/community/map-pack.mts --eq-root "<game folder>" --out
 Rules, each held by a test in `communityPack.test.mts` or `communityPackChoices.test.mts`:
 
 - Writes go to `maps\Community-Edition` only. A zone name must be a bare file name, so none can lead out of it.
-- A folder of that name without our mark file, or one that is a link or junction, is refused.
+- A folder of that name without our mark file, or one that is a link or junction, is refused. A completely empty one is used:
+  a run cut short leaves that.
+- Each file is written to a scratch file first, made new every time. One left behind may be a hard link to another file, so it is
+  removed, never opened (`gameFileSend.ts`, shared with the macro and spell set senders).
 - `community-edition-pack.json` lists each file we wrote with its sha256. A file changed since, or added by the player, is
-  kept and named. Only our own unchanged files are replaced or removed.
+  kept, and named on the tab until it is gone. Only our own unchanged files are replaced or removed.
 - The default maps and every other set stay byte for byte the same.
+- A default map that is empty at that moment does not remove the zone's files: the game may be writing it.
+- The mark file keeps a stamp of the default maps' content, so a patch that changes them shows as "Regenerate".
+- A pack is about as big as the default maps: 88 million bytes, 84 MB as Windows and the tab count it.
 - A run starts from the default maps each time, so nothing piles up and what is switched off is gone.
 
 **Trap for e2e specs**: `stageFixture({ maps: true })` links the REAL maps folder. A spec that presses Generate must make

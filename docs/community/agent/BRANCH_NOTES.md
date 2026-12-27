@@ -1084,12 +1084,15 @@ where one exists.
   `maps:generatePack` → `main/maps/communityPack.ts` → `writeMap.ts`. `maps:packStatus` reads the pack's own mark file.
   ONE HOME FOR THE BUTTON: Generate maps is on the Cartographer tab only, never again on the Maps tab's top row.
   SWITCHES (`packChoices.ts`, one stored key a kind, `eq.maps.pack.<kind>`; a bad stored value is the default). A kind keeps its
-  button in the game whatever else is on. THE DEFAULTS ARE THE FIRST PACK'S CONTENT; symbols are the one addition, and with
-  them off the files are the first pack's byte for byte. Off by default: unnamed mobs, guards, townsfolk.
+  button in the game whatever else is on. THE DEFAULTS ARE THE FIRST PACK'S CONTENT, plus symbols and the review's fixes (the
+  list is in tests/communityPackChoices.test.mts). Off by default: unnamed mobs, guards, townsfolk. An "a ..." name with a shop,
+  a quest or a raid is that first, and unnamed only when that kind is off.
   KINDS ARE ONLY WHAT THE DATA CAN TELL APART. "Named" is the app's own name rule plus loot or a raid target. An NPC with no
   shop, quest or loot known is "Townsfolk and others", because some are mobs; do not split or rename it without a real flag.
   THE TAB SAYS WHEN THE GAME'S COPY IS BEHIND: the mark file keeps the switches and a stamp of the marks (`packKey`), so other
-  switches or new data show "Regenerate". A run cut short leaves `made: null` and is told as unfinished.
+  switches or new data show "Regenerate", and so do changed default maps (`base`, by content: a game start may rewrite the same
+  text). A run cut short leaves `made: null` and is told as unfinished; one still going is told as running (`packRunning`), also
+  after the player left the tab.
   FILES: the lines and labels are read at run time from the PLAYER'S OWN default maps, never from Brewall or another pack, and
   no map content is committed or shipped, pictures included.
   NEVER A GUESSED SPOT: a mark with no position, or off the map's extent, is dropped and counted; a height nobody states is 0.
