@@ -3,7 +3,8 @@
 //
 // - `useColumnWidths(key)`: the table's stored map (one localStorage key per table, `TABLE_WIDTH_KEYS`), through the
 //   app's live pref store (`useRawPref`): two readers of one key stay in step (the Inventory's table and its Columns
-//   picker's "Reset column widths"), and it survives a restart. Hand its `user` to `useColumnFit`.
+//   picker's "Reset column widths"), and it survives a restart. Hand it whole to `useColumnFit`, and its `tableRef` to the
+//   `<Table>`: that is how the drag limit knows the table's panel (`dragMaxPx`).
 // - `<ColumnResizeScope>` around the `<Table>`: the columns, the flex one and the fit, for the grips below it.
 // - `<ColumnGrip col>` inside each header cell (`SortHeadCell` draws its own when its `col` is one of the scope's
 //   columns): the shared grip (ColumnResizeGrip.tsx) wired to the map. The flex column's header also carries the
@@ -17,6 +18,7 @@ import { MUI_TABLE_METRICS, userBounds, type ColumnBounds, type FitColumn, type 
 import { gripTarget, resetColumn, resizeColumn, sanitizeUserWidths, type ResizeTable, type UserWidths } from './columnResize'
 import { ColumnResizeGrip } from './ColumnResizeGrip'
 import { useMeasure } from './useColumnFit'
+import { usePanelWidth } from './useElementWidth'
 
 /** The words of the reset, in a Columns picker and on the header button alike. */
 export const RESET_WIDTHS_LABEL = 'Reset column widths'
@@ -25,6 +27,10 @@ export interface ColumnWidths {
   /** the dragged widths, `null` while nothing is stored (the table is its fit, exactly) */
   user: UserWidths | null
   set: (next: UserWidths | null) => void
+  /** the visible width of the table's panel, 0 until measured: what a dragged width is held to */
+  pane: number
+  /** the `<Table>`'s ref, which finds that panel */
+  tableRef: (table: HTMLTableElement | null) => void
   /** anything stored */
   resized: boolean
   /** every column back to its fit */
@@ -56,7 +62,8 @@ export function useColumnWidths(key: string): ColumnWidths {
     },
     [setRaw]
   )
-  return useMemo(() => ({ user, set, resized: user !== null, resetAll: () => set(null) }), [user, set])
+  const { pane, tableRef } = usePanelWidth()
+  return useMemo(() => ({ user, set, pane, tableRef, resized: user !== null, resetAll: () => set(null) }), [user, set, pane, tableRef])
 }
 
 interface Scope {
@@ -90,11 +97,12 @@ export interface ColumnResizeScopeProps<R> {
 /** The grips' context around one fitted table. */
 export function ColumnResizeScope<R>({ widths, cols, ids, flex, fit, metrics = MUI_TABLE_METRICS, resetInMenu = false, testId, children }: ColumnResizeScopeProps<R>): JSX.Element {
   const measure = useMeasure()
+  const pane = widths.pane
   const bounds = useMemo(() => {
     const out: Record<string, ColumnBounds> = {}
-    for (const c of cols) out[c.id] = userBounds(c, measure, metrics)
+    for (const c of cols) out[c.id] = userBounds(c, measure, metrics, pane)
     return out
-  }, [cols, measure, metrics])
+  }, [cols, measure, metrics, pane])
   const labels = useMemo(() => Object.fromEntries(cols.map((c) => [c.id, c.label])), [cols])
   const flexMin = flex === undefined ? 0 : (fit.widths[flex] ?? 0)
   const scope = useMemo<Scope>(

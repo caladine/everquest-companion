@@ -13,6 +13,13 @@ export function useMeasure(): Measure {
   return useMemo(() => (text: string, size: number, weight: number) => textWidth(text, `${String(weight)} ${String(size)}px ${family}`), [family])
 }
 
+/** The widths a player dragged and the panel that holds them (`useColumnWidths`). */
+export interface DraggedWidths {
+  user: Readonly<Record<string, number>> | null
+  pane: number
+}
+const NOTHING_DRAGGED: DraggedWidths = { user: null, pane: 0 }
+
 /**
  * The columns' widths over `rows` (see `columnFit.ts` for the rule). `cols` and `metrics` should keep one
  * identity (a module constant or a memo): they are what the answer is memoised on, with the rows.
@@ -21,8 +28,11 @@ export function useColumnFit<R>(
   cols: readonly FitColumn<R>[],
   rows: FitRows<R>,
   metrics: FitMetrics = MUI_TABLE_METRICS,
-  user: Readonly<Record<string, number>> | null = null
+  dragged: DraggedWidths = NOTHING_DRAGGED
 ): FitWidths {
   const measure = useMeasure()
-  return useMemo(() => fitColumns(cols, rows, measure, { metrics, user }), [cols, rows, measure, metrics, user])
+  const user = dragged.user
+  // The panel only holds dragged widths, so with none a window resize measures nothing again.
+  const pane = user === null ? 0 : dragged.pane
+  return useMemo(() => fitColumns(cols, rows, measure, { metrics, user, pane }), [cols, rows, measure, metrics, user, pane])
 }

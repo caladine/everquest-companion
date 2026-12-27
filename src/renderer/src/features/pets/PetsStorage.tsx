@@ -125,11 +125,11 @@ function StorageTable({ rows, sort, ask }: { rows: readonly PetTableRow[]; sort:
   const bodyRef = useRef<HTMLTableSectionElement>(null)
   const win = useMeasuredRows({ rows, keyOf, guess, scrollRef, bodyRef })
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.petsStorage)
-  const fit = useColumnFit(STORAGE_FIT, rows, MUI_TABLE_METRICS, widths.user)
+  const fit = useColumnFit(STORAGE_FIT, rows, MUI_TABLE_METRICS, widths)
   return (
     <Box ref={scrollRef} sx={{ overflow: 'auto', maxHeight: 520 }}>
       <ColumnResizeScope widths={widths} cols={STORAGE_FIT} ids={COLS} flex="item" fit={fit} testId="pets-storage">
-        <Table size="small" stickyHeader data-testid="pets-storage-table" sx={fitTableSx(fit)}>
+        <Table ref={widths.tableRef} size="small" stickyHeader data-testid="pets-storage-table" sx={fitTableSx(fit)}>
           <FitColGroup ids={COLS} fit={fit} flex="item" />
           <TableHead>
             <TableRow>

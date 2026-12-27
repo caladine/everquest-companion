@@ -9,7 +9,8 @@
 
 import { EVERY_RELEASE, zoneHiddenHere, type EraView } from './eraView'
 import type { FarmVisitRow, GoldRow, GuideData, LevelRow, LevelVisitRow, MoteRow } from './levelingGuide'
-import { baseZoneName, zoneKind } from './levelingGuide'
+import { baseZoneName } from './levelingGuide'
+import { isRaidZoneLine } from './lootPlace'
 import { mobKey } from './planner/itemSupply'
 import type { RaidTarget } from './types'
 import { zoneBaseName, zoneEntryFor, zoneEntryFromCatalog, zoneKey } from './zones'
@@ -168,11 +169,11 @@ export function guideRaidZones(targets: readonly Pick<RaidTarget, 'name' | 'zone
  * Group*` / `- Solo 4` 25 of 27, Innoruuk in `The Plane of Hate - Group*` 29 of 31), never in a
  * plain or `N (Word)` version, and none of those 99 stays printed `You have completed the Dungeon
  * Crawl` (the Planes' crawls came in the plain versions: Fear 6, Hate 6). So here the `- Group` name
- * is the voidling's raid instance, not a crawl, though `zoneKind` calls it `DC`. A drop-by-drop
+ * is the voidling's raid instance, not a crawl (`isRaidZoneLine`). A drop-by-drop
  * rule (only the boss's own loot) is not open to the guide: its rows are per zone, not per mob.
  */
 export function isGuideRaidZone(zone: string, raidZones: ReadonlySet<string>): boolean {
-  if (zoneKind(zone) !== 'DC') return false
+  if (!isRaidZoneLine(zone)) return false
   const entry = zoneEntryFor(zone)
   return entry !== null && raidZones.has(entry.short)
 }

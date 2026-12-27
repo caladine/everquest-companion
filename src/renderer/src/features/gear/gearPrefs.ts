@@ -115,9 +115,12 @@ export function toggleHiddenColumn(hidden: readonly GearHideableKey[], key: Gear
 
 // ---- the column widths (fork decision, kaltinril 2026-08-15: *resize and have the sizes stick*) -----------
 
-/** The drag clamp: narrower than 48 has no legible content, wider than 1200 is a typo. */
+/**
+ * What a stored width may be: narrower than 48 has no legible content, wider than 10,000 is a corrupted write. What a
+ * drag may reach is the panel's (`dragMaxPx`, lib/columnFit.ts), since 2026-12-27; it was 1200 here.
+ */
 export const GEAR_WIDTH_MIN = 48
-export const GEAR_WIDTH_MAX = 1200
+export const GEAR_WIDTH_MAX = 10_000
 
 /** The ONE spelling of a legal column width — the drag, the double-click fit and the sanitizer all
  *  answer through it, so the three paths cannot round or bound differently. */

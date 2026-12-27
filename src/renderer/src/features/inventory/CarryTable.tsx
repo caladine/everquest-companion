@@ -107,7 +107,7 @@ export function CarryTable<R, K extends string>(props: CarryTableProps<R, K>): J
   const { rows, columns, flex, roomy = NO_ROOMY, flexFloor, sort, rowKey, lane, scrollRef, testId, onOpen, dim, widthsKey, resetInMenu } = props
   const win = useWindowedRows({ count: rows.length, rowHeight: ROW_HEIGHT, scrollRef })
   const widths = useColumnWidths(widthsKey)
-  const typical = useColumnFit(columns, rows, MUI_TABLE_METRICS, widths.user)
+  const typical = useColumnFit(columns, rows, MUI_TABLE_METRICS, widths)
   // A column the user sized keeps that width: the spare room goes to the others (columnResize.ts).
   const grows = useMemo(() => (widths.user === null ? roomy : roomy.filter((id) => widths.user?.[id] === undefined)), [roomy, widths.user])
   const wholeCols = useMemo(() => columns.filter((c) => grows.includes(c.id)).map((c) => ({ ...c, cover: 1 })), [columns, grows])
@@ -121,7 +121,7 @@ export function CarryTable<R, K extends string>(props: CarryTableProps<R, K>): J
   return (
     <Box ref={scrollRef} data-testid={`${testId}-list`} sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
       <ColumnResizeScope widths={widths} cols={columns} ids={ids} flex={flex} fit={fit} resetInMenu={resetInMenu} testId={testId}>
-        <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid={`${testId}-table`}>
+        <Table ref={widths.tableRef} size="small" stickyHeader sx={fitTableSx(fit)} data-testid={`${testId}-table`}>
           <FitColGroup ids={ids} fit={fit} flex={flex} />
           <TableHead>
             <TableRow>

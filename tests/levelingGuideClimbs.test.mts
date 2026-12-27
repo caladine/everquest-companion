@@ -107,14 +107,17 @@ test('crawls: the first Reward Chest loot in a zone stay is one run, timed from 
     ['Chardok', 0, 60],
     ['West Freeport', 60, 70],
     ['Chardok', 70, 100],
-    ["Karnor's Castle 4 (Refined)", 100, 200]
+    ["Karnor's Castle 4 (Refined)", 100, 200],
+    ["Karnor's Castle - Group 4 (Refined)", 200, 300]
   ])
   const loot: LootEvent[] = [
     { ts: at(20), item: 'Shiny Thing', source: 'Reward Chest' },
     { ts: at(25), item: 'Other Thing', source: 'Reward Chest' },
     { ts: at(65), item: 'Rat Ear', source: 'a rat' },
     { ts: at(90), item: 'Shiny Thing', source: 'Reward Chest' },
-    { ts: at(150), item: 'Shiny Thing', source: 'Reward Chest' }
+    { ts: at(150), item: 'Shiny Thing', source: 'Reward Chest' },
+    // a raid instance's chest: no crawl
+    { ts: at(250), item: 'Shiny Thing', source: 'Reward Chest' }
   ]
   const dc = crawlsFromLog(snap, loot)
   assert.deepEqual(dc, [

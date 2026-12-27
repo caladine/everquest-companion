@@ -4,8 +4,8 @@
 //
 // THE RULE, for every table sized through `columnFit.ts` (FitColGroup + fitTableSx):
 //   1. Nothing stored is today's fit, exactly: a table nobody dragged draws as it did.
-//   2. A drag on a column's right edge sets THAT column's width, inside `userBounds` (its header floor up to
-//      `USER_MAX_PX`); the flex column (the name) still takes what the others leave, so the table keeps filling its
+//   2. A drag on a column's right edge sets THAT column's width, inside `userBounds` (its header floor up to a
+//      little less than the table's panel); the flex column (the name) still takes what the others leave, so the table keeps filling its
 //      pane. Past the flex column's own fit the table scrolls sideways in its box, as any table wider than its pane.
 //   3. The flex column states no width, so its own edge moves the column to its right: dragging the Item's edge left
 //      by 100 px makes the next column 100 px wider, and the Item takes the rest as before. It stops where the flex
@@ -93,6 +93,15 @@ export interface EdgeMove {
   start: Readonly<Record<string, number>>
 }
 
+/**
+ * The width a gesture stores. A column drawn at the panel's limit whose stored width is wider keeps the stored one until
+ * the gesture makes it narrower than the limit: a press, or a pull further out, in a small window loses nothing.
+ */
+export function draggedPx(px: number, bounds: ColumnBounds, stored: number | undefined): number {
+  const w = clampToBounds(px, bounds)
+  return stored !== undefined && stored > bounds.max && w >= bounds.max ? stored : w
+}
+
 /** The map after a gesture on a column's edge (the file header's rules 2 and 3). */
 export function resizeColumn(user: UserWidths | null, table: ResizeTable, { id, dx, start }: EdgeMove): UserWidths | null {
   const target = gripTarget(table, id)
@@ -100,11 +109,11 @@ export function resizeColumn(user: UserWidths | null, table: ResizeTable, { id, 
   const bounds = table.bounds[target]
   const from = start[target]
   if (bounds === undefined || from === undefined) return user
-  if (target === id) return withUserWidth(user, id, clampToBounds(from + dx, bounds))
+  if (target === id) return withUserWidth(user, id, draggedPx(from + dx, bounds, user?.[target]))
   // The flex column's edge: its neighbour takes the move the other way, and the flex column stops at its fit.
   const flexFrom = start[id] ?? table.flexMin
   const move = Math.max(dx, Math.min(0, table.flexMin - flexFrom))
-  return withUserWidth(user, target, clampToBounds(from - move, bounds))
+  return withUserWidth(user, target, draggedPx(from - move, bounds, user?.[target]))
 }
 
 /** A double-click (or Enter) on `id`'s edge: the column that edge sizes goes back to its fit. */
