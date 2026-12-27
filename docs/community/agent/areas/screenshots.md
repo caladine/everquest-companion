@@ -48,6 +48,7 @@ Asks: [screenshot-to-wiki.md](../../requirements/screenshot-to-wiki.md). Plan an
 - A piece of art fits `i`, `j` or `f` exactly at 1.5x. A cell over no OCR word therefore needs three characters and never makes a line
   of its own.
 - The scale is not judged on the widest cell alone: that can be the title bar, whose shadow fits no scale.
+- Tried and failed for Linux: drawing the letters from a font file (MEASURED.md, "The screenshot reader's font atlas off Windows").
 - The title bar corrects the name only at 1x. At other scales it made names worse.
 - Auto-find looks for a tab's yellow label and reads that word first. By shape alone, chat titles and map buttons outranked the tabs. A
   spell window has no yellow tab, so it has no anchor yet.

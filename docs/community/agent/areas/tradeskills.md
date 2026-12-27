@@ -11,7 +11,9 @@ Pulling the guides: [DATA_REFRESH.md](../DATA_REFRESH.md), "The two tradeskill g
   faction row states a chance, a number of combines to reach a level, a loss per point, or a total for a stretch. A count
   of combines is a count of materials, never a promise of a level. Where a chance would be wanted the screen says
   "Fail chance unknown" (`FAIL_CHANCE_UNKNOWN`), one plain phrase. The "NOTHING GUESSED" and "NOTHING FORECAST" tests
-  (`tests/tradeskillRoute.test.mts`, `tradeskillHeld`, `tradeskillAa`, `tradeskillRouteFaction`) scan every sentence.
+  (`tests/tradeskillRoute.test.mts`, `tradeskillHeld`, `tradeskillAa`, `tradeskillRouteFaction`) scan every sentence. The
+  data holds no faction thresholds either, and a held-materials route cannot say whether the combines it allows reach a
+  step's trivial.
 - **Wiki first** (owner: "WIKI is our PRIMARY source, and others are secondary. If there are issues with the wiki, the
   users need to find out and fix the wiki"). A guide's materials are read only when the wiki's recipe lists none, and the
   screen then says what the wiki lacks, with a link to the page. A guide that differs is shown beside the wiki, never in

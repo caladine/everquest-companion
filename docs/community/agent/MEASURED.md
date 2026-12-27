@@ -19,7 +19,7 @@ RNG/WIZ/MAG and others), from 2026-08-07, in `player-logs/malkil/` (git-ignored:
 | Crafting | [Tradeskills, fishing and forage](#tradeskills-fishing-and-forage) |
 | Files the game writes | [/outputfile dumps](#outputfile-dumps), [In-game macros](#in-game-macros) |
 | Chat and trade | [Spells offered in ordinary chat](#spells-offered-in-ordinary-chat), [Auction House lines](#auction-house-lines) |
-| The app itself | [The engine against a large log](#the-engine-against-a-large-log), [The font atlas off Windows](#the-screenshot-readers-font-atlas-off-windows), [Text moved off screen](#text-moved-off-screen-by-the-dev-text-scan) |
+| The app itself | [The engine against a large log](#the-engine-against-a-large-log), [The font atlas off Windows](#the-screenshot-readers-font-atlas-off-windows) |
 
 ## Reading a player's history
 
@@ -458,10 +458,8 @@ only, berserk swings left out). It is scored as 11 ATK (`skillModWorth.ts`, 0.88
 | With | 1,720 | 23.7% (+-1.1) | 85.9 (+-1.3) | 65.7 (+5.3%, +-3.3) |
 
 - The mod is not in the shown Attack: the window's gain of 8 is the gloves' 13 STR by the STR formula above.
-- **Why 11:** in Best in slot's arithmetic 5% of what two Wu's Fist +10 earn is 12.0 points = 11.2 ATK, and 5% of haste is 9.7 ATK. Damage is a product, so 5% more is 5% of one factor, never
-  of every melee point added up.
-- **It stays 11 until the test is repeated** (2026-12-27, after Malkil asked why no pick changes). For more: the classic hit roll needs 28 to 104 ATK for 5%, and the archery test above gives 25. Against: one test with a wide
-  band. At 25 no Best in slot pick changes; on the Plan tab the gloves go from 2nd to 1st for Hands in two class mixes.
+- **It stays 11 until the test is repeated** (2026-12-27, after Malkil asked why no pick changes). How 11 was worked out is in the header of `skillModWorth.ts`; damage is a product, so 5% more is 5% of one factor, never of every melee point. The classic hit roll would need 28 to 104 ATK for 5% and
+  the archery test above gives 25, but one test has a wide band. At 25 no Best in slot pick changes; on the Plan tab the gloves go from 2nd to 1st for Hands in two class mixes.
 - Weak points: the gloves' 13 DEX came along, and nearly all rounds without came before the rounds with. The classic to-hit formula predicts under 1 point. **To repeat:** swap the gloves every round; a second
   drop of about 4 points confirms it. Defense is not tested.
 
@@ -743,19 +741,7 @@ too: `You gain party experience! (0.718%)`.
   Paineel; four New Sebilis crawls counted for nothing.
 - Since Kunark the eight are Kunark dungeons (`shared/levelingGuideToken.ts`, from the FAQ, not yet seen in zone lines). Before it they were Permafrost, Lower Guk, SolB, Kedge, Hole, Hate, Fear and Nektropos.
 - Not seen: that a repeat crawl prints no update line.
-- Run times in the classic zones, zone line to completion: Nagafen's 14 min, Permafrost 17, Kedge 20, Old Guk 33, Fear D4 44, Hate 52, Old Paineel 54, Nektropos D4 258.
-
-### Leveling speed by zone
-
-The owner's fastest zone by level, base rate (active time is gaps of 10 minutes or less between combat lines): 1-10 New Sebilis Expedition 4, 10-26 Befallen 4 (Old Guk 21-23, Mistmoore 2 23-24), 26-46 Kedge Keep, 46-50 Plane of Hate. Levels 26 to 35, gaps of 5 minutes or less, penalty divided out:
-
-| Zone | Kills an hour | XP a kill |
-| --- | --- | --- |
-| Kedge Keep, owner / Malkil | 163 / 186 | 5.45% / 5.48% |
-| Befallen 4, Malkil | 169 | 1.95% |
-| Mistmoore 4, Malkil / owner | 170 / 132 | 2.33% / 2.91% |
-| Old Guk 4, Malkil | 142 | 2.59% |
-| Splitpaw, owner | 332 | 2.14% |
+- Run times by zone, and the fastest zones by level, are data: `src/renderer/src/data/levelingDevRoute.json` ([areas/leveling.md](areas/leveling.md), "The developer's route is GENERATED").
 
 ## Zone experience modifiers (ZEM), measured (2026-12-09)
 
@@ -1161,22 +1147,9 @@ The memory was measured before finished fights gave their timelines back; it sho
 
 ## The screenshot reader's font atlas off Windows
 
-2026-12-22, question 11 of [the Linux plan](../plans/2026-12-22-linux-mac.md), where the owner's options are. **Drawing the letters from a font file does not work:** the reader needs the exact pixels of the game's text.
+2026-12-22, for question 11 of [the Linux plan](../plans/2026-12-22-linux-mac.md), where the owner's options are. **Drawing the letters from a font file does not work:** the reader needs the exact pixels of the game's text (`EXACT_FIT` 0.02).
 
-| Atlas (2,681 characters, 10 pictures) | Read wrong |
-| --- | --- |
-| GDI Arial, as the app does on Windows | 0 |
-| Liberation Sans, like ClearType / grayscale | 1,826 / 1,856 |
-| Windows' own `arial.ttf`, drawn the same way | 1,731 / 1,701 |
-
-- The font is not the problem. GDI draws hinted letters: x-height 7 rows, cap height 9, stems one full column, and 12 of 95 widths moved by a pixel. The exact match (`EXACT_FIT` 0.02) needs those pixels. On `tests/fixtures/shots/bloodstar-pendant-8.png` the Liberation atlas fits no scale at all.
+- Of 2,681 characters on 10 pictures, GDI Arial (what the app does on Windows) read 0 wrong. Liberation Sans read 1,826 wrong drawn like ClearType and 1,856 in grayscale; Windows' own `arial.ttf` drawn the same two ways 1,731 and 1,701.
+- So the font is not the problem. GDI draws hinted letters: x-height 7 rows, cap height 9, stems one full column, and 12 of 95 widths moved by a pixel. On `tests/fixtures/shots/bloodstar-pendant-8.png` the Liberation atlas fits no scale at all.
 - A Linux player's game runs under Wine, which draws with FreeType's hinting, so neither GDI nor this matches it. Measure against pictures taken under Wine.
 - The prototype is in git: `git show 020e254c5` (`src/main/shot/fontTtf.ts`, `ttfAtlas`, `tests/_measure.mts`).
-
-## Text moved off screen by the dev-text scan
-
-Meanings that used to be on screen (2026-12-06, [the scan](../audits/2026-12-06-dev-text-scan.md)):
-
-- **Spell upgrade confidence:** "measured" is fitted to the owner's own log, "reported" is a community model's window captures, "inferred" is that model's own guess. The upgrades happen on the server, so none of it is in the client's files.
-- **Pets, off-hand swings:** a log measured air pets at Greater Conjuration X at 89% of rounds, against the Pet Guide's 69% ("Malkil's pets").
-- **The faction route forecasts nothing,** because the data holds no faction thresholds. A held-materials route cannot say whether the combines it allows reach a step's trivial.
