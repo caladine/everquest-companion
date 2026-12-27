@@ -4,7 +4,7 @@ Read this before you change the Leveling tab, the Leveling guide, the reincarnat
 Developer's route. Asks: [leveling-zones.md](../../requirements/leveling-zones.md),
 [reincarnation-leveling.md](../../requirements/reincarnation-leveling.md),
 [zone-history.md](../../requirements/zone-history.md). Measured facts: [MEASURED.md](../MEASURED.md), "XP per kill",
-"Reincarnation penalty proven", "Progression and world".
+"The reincarnation penalty", "Zone experience modifiers", "Progression and world".
 
 - [The developer's route is GENERATED](#the-developers-route-is-generated)
 - [What the log gives](#what-the-log-gives)
@@ -123,8 +123,8 @@ reincarnated race or class, only for levels up to the cap it was made at.
 - The log states a loadout's race only when it reincarnates.
 - Detected is the default; the player can override it. Measuring it from kills:
   - Compare one mob, level and zone with itself. Kills with a `/con` level pair only with each other.
-  - **Count on the 10% steps, never take the clearest ratio.** On some days Refined kills paid exactly 8/7 more, so x1.257 stands
-    beside x1.10. A kill is corrected for that only when its own key also paid the plain amount: 1.3 x 8/7 is nearly 1.5.
+  - **Count on the 10% steps, never take the clearest ratio** (the extra x8/7 in Refined zones: MEASURED.md, "The reincarnation
+    penalty"). A kill is corrected for it only when its own key also paid the plain amount: 1.3 x 8/7 is nearly 1.5.
   - Mobs of one `/con` level do not pay alike (a Rosch Mas Gnoll about half a Tesch Mas Gnoll), so keep the zone in the key.
   - One percent paid by two different mobs at one level is the per-kill cap, not a pair.
   - Another player's kills are never a reference in the app (owner).

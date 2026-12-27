@@ -22,8 +22,8 @@ Which rows an era or an Era menu hides: [eras.md](eras.md).
 
 One helper holds each rule; call it, never copy it.
 
-- **Lore limits what is equipped, per wearer, not what is held.** One copy on you and one on the pet; any number in bags.
-  Every Lore flag counts the same. Never add a "you already hold one" rule: merging needs many copies at once.
+- **Lore limits what is equipped, per wearer, not what is held** (MEASURED.md, "Using an item"). Never add a "you already
+  hold one" rule.
 - **An item in the Ammo slot gives no stats** (owner: "all ammo slot items give no stats when in ammo"). Its damage only
   helps a bow in Range. In an Any slot the same item's stats count.
 - **A weapon worn in Hands swings in an empty hand** (Malkil: Celestial Fists). Each hand swings its own weapon; an empty

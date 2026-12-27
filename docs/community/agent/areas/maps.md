@@ -16,9 +16,9 @@ raid-targets in [requirements](../../requirements/). Measured facts: [MEASURED.m
 
 ## Zone size, speeds and route times
 
-- A speed tier is the game's own Velocity read in the Stats window, never a percentage over the run: Velocity is not linear in the
-  buff's percent. A tier nobody has read shows "-" and why (`SPEED_TIERS` in `shared/zoneSize.ts`).
-  The one exception is Mount L3: its store text says about Spirit of Wolf, so it shows that speed with "~".
+- A speed tier is the game's own Velocity read in the Stats window, never worked out from the buff's percent (MEASURED.md, "Moving
+  about"). A tier nobody has read shows "-" and why (`SPEED_TIERS` in `shared/zoneSize.ts`). The one exception is Mount L3, shown at
+  Spirit of Wolf's speed with "~".
 - Your measured speed is the fastest pair of `/loc` lines 2 s to 2 min apart. Over 200 units a second is a port, not a run.
 - Route times are straight lines from landing to zone line to zone line, so they are a floor. Nothing is counted in the zone you arrive
   in. A seam no map places gets no time, and keeps the place the zone count gave it.
@@ -32,17 +32,16 @@ raid-targets in [requirements](../../requirements/). Measured facts: [MEASURED.m
   is one.
 - A port spell's coordinates may be bare, missing or in parentheses (Combine Gate). A new spelling drops the spell with no error; the
   sign is a chip with no cheapest level.
-- Holding a port item is not being able to use it. Every item click needs a class of the loadout on now and the item's level (owner's
-  game fact, 2026-12-15: "no you have to be that class to use it"). An unknown class list, loadout or level blocks nothing. The hover
-  says what it requires. Race is not checked, because the app does not know it; all 31 port items say ALL.
+- Holding a port item is not being able to use it: a click needs a class of the loadout on now and the item's level (MEASURED.md,
+  "Using an item"). An unknown class list, loadout or level blocks nothing. The hover says what it requires. Race is not checked,
+  because the app does not know it; all 31 port items say ALL.
 - The item data can lag the game: Tolan's breastplate lacks its Lore Equipped and Attunable flags.
 
 ## Succor points and Pick Difficulty
 
-- Owner's game fact: Pick Difficulty lands at the succor point in every zone, and so does a succor or evacuate spell. A raid exit
-  returns you to the voidling and is not a pick.
-- A point comes from the zone's wiki page, then from the Travel Guide's table. An exact 0, 0 is a placeholder, not data. A point the
-  map refutes goes in `OFF_MAP` in `succor.ts` with the reason.
+- In every zone Pick Difficulty and a succor or evacuate spell land at the succor point; a raid exit does not and is not a pick
+  (MEASURED.md, "Pick Difficulty and the succor point", with where the points come from).
+- A point the map refutes goes in `OFF_MAP` in `succor.ts` with the reason.
 - No correction table in the app (owner: "I should be updating that instead of manually overriding that with my app, right?"). Fix the
   wiki; the next delta rebuilds the file (`gen-succor-points.mts`, checked by `tests/succor.test.mts`).
 - Succor spells are not rituals: they need a druid or wizard in the loadout on now, never "a class ever played" as ports do.

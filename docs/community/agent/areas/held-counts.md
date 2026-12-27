@@ -62,9 +62,8 @@ Asks and rulings: [owned-items.md](../../requirements/owned-items.md).
 
 ## Trades
 
-- A trade window can close with no cancel line. A banker's greeting, a zone change or a camp drops every open offer. Not every
-  "told you" line does: a pet's `Attacking X Master` is one too.
-- Two offers of one item in one trade are two items, never a replacement.
+- A trade window can close with no cancel line. What drops every open offer, and why two offers of one item are two items:
+  MEASURED.md, "Currency in the log". Not every "told you" line drops one: a pet's `Attacking X Master` is one too.
 - A trade with a player is not closed by a banker's greeting.
 - `turnins` rows carry `items` (everything offered) and `given` (what the trade took). Crediting reads `given`; an old
   archived row without it falls back to `items`.
@@ -74,9 +73,9 @@ Asks and rulings: [owned-items.md](../../requirements/owned-items.md).
 
 - Wind Runes are in no export. They are counted from the log, in less out (owner: "LEDGER counted (INCOMING vs OUTGOING)";
   `shared/currencyLedger.ts`).
-- Motes and fragments are never counted from the log: upgrades spend them with no line. The app once said 1,057 Motes of
-  Major Potential and the game said 0 (owner: "The change is flawed beyond belief"). They show only from a read of the currency
-  window. Before adding a currency to the ledger, check that spending it prints a line and compare with the player's window.
+- Motes and fragments are never counted from the log: upgrades spend them with no line (MEASURED.md, "Currency in the
+  log"; owner: "The change is flawed beyond belief"). They show only from a read of the currency window. Before adding a
+  currency to the ledger, check that spending it prints a line and compare with the player's window.
 - In the Currencies table a screen read wins. A rune then adds the ledger's moves since; a mote does not. An unknown count
   says "Unknown".
 - The table is a section of its own, not a ledger filter: the ledger shows loot events in a window of time. Its words say

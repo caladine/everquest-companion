@@ -727,7 +727,7 @@ truth is x1.10). For two sets of kills, count how often before / after lands wit
   Soldier of V`Zher 1.893 and 1.721, Baron Telyx V`Zher 2.322 and 2.111, Knight V`Tal 1.520 and 1.382. Every pair is x1.100. So the race counts, and the owner's three classes at 3 outside the loadout do not.
 - From the Kunark FAQ and the owner, not measured: the cap at +300%, AAs being exempt, and the end of the penalty at the level reincarnated from.
 - **An extra x8/7 (1.143) comes and goes in Refined zones,** by the hour and not by the player. Soldier of V`Zher at player level 25 paid 2.954% on most days and 3.376% on Nov 6. It can switch on inside one zone stay (plain at 20h, x8/7 from 21h). Nothing in the
-  log says why. A pair of one kill with it and one without reads 8/7 or 7/8 times the true factor, off every step, and can outnumber the true one. So count on the +10% steps and never take the clearest ratio. `levelingGuideMeasure.ts` (`extraRatio`, `plainKills`)
+  log says why. A pair of one kill with it and one without reads 8/7 or 7/8 times the true factor (x1.257 beside x1.10), off every step, and can outnumber the true one. So count on the +10% steps and never take the clearest ratio. `levelingGuideMeasure.ts` (`extraRatio`, `plainKills`)
   takes it out.
 
 ### XP events
@@ -967,7 +967,7 @@ Both players, Aug to Dec 6. Coin and the currency tab (motes, fragments, Wind Ru
 - **Silent:** what the condenser gives back, motes and fragments spent on an upgrade, coin handed over in a trade. Not seen: a currency reward line, a destroyed currency item, a trade to a player, any total of currency or coin.
 - **The ledger against the currency window** (2026-12-06, the owner's windows): looted less handed in matched 13 of 15 Wind Runes, 170 against 172 in all. The two misses were trades that never closed: one refused ("You must turn in all quest items at once"), one cut by opening the bank. So a banker's `Welcome to my bank!`, a zone change and a camp close an open trade. A repeated offer with no
   bank between is two items (19 trades), never a replacement.
-- **Motes and fragments cannot be counted this way:** the ledger said 1,056 Major where the window said 0, because upgrades spend them silently.
+- **Motes and fragments cannot be counted this way:** the ledger said 1,056 Major Potential where the window said 0, because upgrades spend them silently.
 
 ## Bzzazzt's loot on EQL
 
@@ -1041,7 +1041,7 @@ Both players, Aug to Dec 6. Coin and the currency tab (motes, fragments, Wind Ru
 
 ## Tradeskills, fishing and forage
 
-- **Skill-ups:** `You have become better at <Skill>! (<n>)`, always with the number (5,071 lines, 61 skills). It can repeat a number (`Specialize Evocation! (50)` 37 times in 7 minutes) and a skill can go down between lines (200, then 50).
+- **Skill-ups:** `You have become better at <Skill>! (<n>)`, always with the number (5,071 lines, 61 skills). At the cap it repeats a number (`Specialize Evocation! (50)` 37 times in 7 minutes) and a skill can go down between lines (200, then 50).
 - **Feign Death** prints only its failure, `<You> has fallen to the ground.`, and `You are no longer feigning death, because a spell hit you.` No attempt and no success line, so a success rate cannot be worked out.
 - Skill-mod items: `Skill Mod: Fishing +5% (10 Max)` in `stats.flags`; four Fishing and one Baking in items.json on 2026-11-20.
 

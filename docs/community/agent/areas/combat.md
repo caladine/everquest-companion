@@ -129,10 +129,9 @@ owner's log (1.4 million lines), so nobody has to earn them again:
 
 - The game prints no progress, so the number needed is learned: the count a zone's finished runs most often ended at, the
   lower on a tie. `MEASURED_CRAWLS` starts it off. A zone with neither says "? (learning)".
-- Counted: you, your pet, the group, and the guards (`Trooper <Name>`, `Crusader <Name>`). Not counted: a slain NPC pet, a
-  slain friend, and an NPC the game stopped counting, from the minute it stopped (`NO_CRAWL_CREDIT`; only names the game
-  gave).
-- The completion line comes before the slain line of the kill that finished the run, in the same second.
+- Which kills count, and the order of the finishing lines: MEASURED.md, "Dungeon Crawl kill counts". The guards are matched as
+  `Trooper <Name>` and `Crusader <Name>`. Also not counted: a slain friend, and an NPC the game stopped counting, from the
+  minute it stopped (`NO_CRAWL_CREDIT`; only names the game gave).
 - `warder` alone is a mob word (`a decrepit warder`); only `'s warder` is a pet. The looser rule lost 3 kills a run in Fear.
 - The hub and the instance share a base name, so a run resumes only on the exact zone line, within an hour. A plain
   instance line is also the open world's: only a creation notice, an invite or a `- Group` / `- Solo` line starts a run.

@@ -33,19 +33,15 @@ Pulling the guides: [DATA_REFRESH.md](../DATA_REFRESH.md), "The two tradeskill g
 
 ## How the game and its log behave
 
-- A skill-up line repeats at the cap: the game reprints the level it already stated (`Specialize Evocation! (50)`, 37 times
-  in 7 minutes). A line is a raise only when its level differs from the stored one. Lines are not points gained.
-- A level can drop (Specialize Evocation 200, then 50). Keep the newest stated, never the highest.
+The lines, their order and how often each was seen: MEASURED.md, "Tradeskills, fishing and forage".
+
+- A skill-up line can reprint a level already stated. A line is a raise only when its level differs from the stored one.
+  Lines are not points gained.
+- A level can drop. Keep the newest stated, never the highest.
 - A skill that never went up in the log has no line at all, so the Skills table is never complete.
-- A raise and its combine share a log second, in either order.
-- Not combines: the refused attempt (`Sorry, but you don't have everything ...`) and the by-product line
-  (`... create an alternate product: Bottle.`), which rides on a failed combine already counted.
-- The trivial notice belongs to the next combine within 1 second, made or failed.
 - A sale line states no quantity, so Sells is what one sale line paid. `Consumed ... (leaving N)` counts the tradeskill
-  depot only; a deposit or withdrawal prints no count, so N is as old as the last draw.
-- Fishing: a cast and its outcome are separate lines. Lost bait, spilled and broken pole each print beside a
-  `You didn't catch anything.` of the same second, so they are not outcomes: adding them to a denominator counts a cast
-  twice. `You caught something...` is a catch the game does not name.
+  depot only, and N is as old as the last draw.
+- Fishing: lost bait, a spilled beer and a broken pole are not outcomes. Adding them to a denominator counts a cast twice.
 - The wiki says every other tradeskill caps at 200 once one passes it, until Crafting Mastery. Its AA text names seven
   (Baking, Blacksmithing, Brewing, Fletching, Jewelcraft, Pottery, Tailoring), its Tradeskills page says "all other
   tradeskills". Which is right in game is not known, so the 200 note is drawn for the seven only and worded as the wiki's.
