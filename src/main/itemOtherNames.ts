@@ -5,8 +5,6 @@
 //
 // FOR LOOKUPS BY NAME ONLY. A walk over every item (a planner index, the zone ports) keeps reading
 // the file's own map, so no page is visited twice.
-//
-// Kept byte-identical on every branch that reads it (WORKFLOW.md, shared code across branches).
 
 import { itemKey } from './itemsDb'
 
