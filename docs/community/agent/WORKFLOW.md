@@ -668,6 +668,13 @@ through a version that requires a reread"). A version change alone no longer re-
   pass and goes in What's new; an agent that finds a page poorly designed proposes the change to the
   owner instead of restyling it on the side.
 
+- **Malkil's reports about the game are trusted** (owner, 2026-12-27: "Malkil should be trusted on input unless facts
+  overrule him"). A game fact or a piece of feedback from Malkil is acted on by default, not parked as unproven. Only a
+  fact overrules one: a log, a measurement, the client's files, or a clear statement on the wiki. Then show the owner the
+  evidence; never drop the report silently. Every report still gets its row in `../requirements/`, and one about a quest
+  gets its test in `tests/questReviewReports.test.mts`. This is about facts and feedback only: code or files from anyone
+  outside go through the intake rules (RULES.md, "outside change"), unchanged.
+
 - **Kunark is the era; no date flags** (owner, 2026-12-08, after launch: "no more feature flag around today's
   date", "we are in kunark, everything kunark is now in era"). Kunark behavior is unconditional: no code
   compares TODAY's date with a launch instant (removed 2026-12-08, 0962ad7da: `kunarkLiveAt`, `kunarkLiveNow`

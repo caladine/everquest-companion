@@ -11829,3 +11829,23 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   other tab corrects for this yet.
 - `history.ts archivedRowsOf` is keyed by the merged state object: copy that object before asking and the archive's
   rows are taken for live ones.
+
+## Player reports that a wiki rewrite took (branch `shaman-epic-names`, 2026-12-27; requirements/quests.md)
+
+- An override is replaced whole when its page is read again, its note with it. A fact the page does not state lives in
+  `scripts/sources/quest-observations/` or it goes at the next rewrite. The check: `tests/questReviewReports.test.mts`.
+- `questAddObserved` (`questPageWarns.ts`): an observation's `minutes` used to count only where the page timed the run, so
+  the owner's hour went with the page's minutes and nothing said so. It now stands alone; its `run` names the first and
+  last step for "Took you N min".
+- A note on a step that yields several items shows on each item's box (`itemNode` copies the step).
+- A link to another quest is read from the data, never from the page's wording: `placeSameHandIns` wants the quest's own
+  giver, exactly its items and a reward nothing else gives. Looser (its giver alone) was measured: it also took The Fiery
+  Avenger's Phylactery for the whole of Tome of Ages.
+- A class a quest's NPCs ask for is a warning shape (`questCautionLines.ts`), read on any page.
+- What's new lines, for the next `Community build` commit:
+  - Magician Epic: the Broom of Trilon and Shovel of Ponz steps link to their quests again, and the talk to Vira is back
+    under Optional steps. Four other quests got the same links. Reported by Malkil.
+  - Shaman Epic: it now warns that hand-ins need Shaman in your loadout. Kills and looting do not. Reported by Malkil.
+  - The Shaman Epic names the Ancient Journal and the Report Information pages again, and Lord Ghiosk is a kill step
+    again. Reported by Malkil.
+  - The Shaman Epic's Test of Patience warns again that it takes about 1 hour.

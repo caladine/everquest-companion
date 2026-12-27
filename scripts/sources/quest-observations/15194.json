@@ -1,0 +1,13 @@
+{
+  "pageId": 15194,
+  "page": "Magician Epic Quest",
+  "observations": [],
+  "talks": [
+    {
+      "before": { "npc": "Vira", "item": "Shovel of Ponz" },
+      "add": { "npc": "Vira", "text": "Talk to Vira for the Shovel and Broom quests", "zone": "The Temple of Solusek Ro" },
+      "source": "Malkil, relayed by the owner 2026-12-05 (\"For these two sub quests the 'Talk to Vira' steps are optional\")",
+      "retireWhen": "/(talk|speak) (to|with) \\[*Vira/i"
+    }
+  ]
+}

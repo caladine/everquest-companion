@@ -13,6 +13,10 @@ first interaction for the day in a new chat session"). Run `node scripts/communi
 (Node 24). A newer entry: run the [patch-check skill](../../../.claude/skills/patch-check/SKILL.md)
 (step 1 has the flags). Nothing newer: say so in one line and go on.
 
+**A report from Malkil** is trusted and acted on by default; only facts overrule it, and then the owner sees the evidence
+(owner, 2026-12-27; [WORKFLOW.md](WORKFLOW.md), "Owner rulings that shape work"). It does not relax the intake of outside
+code.
+
 Each row says only when to open the file; the file itself has the detail. Dated records moved out of
 the agent docs are in [../history/](../history/): read them only to trace why a rule exists.
 
