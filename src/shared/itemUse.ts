@@ -11,6 +11,7 @@
 //
 // A QUEST THAT ONLY HANDS THE ITEM OUT IS NOT A USE (`rewardOf`): it tells where the item came from.
 
+import type { CleanupItemFacts } from './cleanup/itemFacts'
 import type { Era } from './planner/era'
 import type { Tradeskill } from './tradeskills'
 
@@ -53,6 +54,8 @@ export interface ItemRowFacts {
   drops: ItemRowDrop[]
   /** the page's `|merchant_value`, in copper (0: `absolutely nothing`); absent when the page gives none */
   merchantValue?: number
+  /** what speaks against throwing it away, for the tab's Cleanup; absent when the app has no page for it */
+  cleanup?: CleanupItemFacts
 }
 
 /** The use buttons, in order. */
