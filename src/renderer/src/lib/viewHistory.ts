@@ -18,7 +18,7 @@
 // so a tab opened any other way opens as it always did. The React side is `useViewHistory.ts`.
 //
 // It replaced `lib/navReturn.ts`, the one-slot park that only a few tabs used and that a second tab's
-// park overwrote (BRANCH_NOTES "TRAP: lib/navReturn is ONE slot"): the state now rides each entry, so
+// park overwrote (agent/areas/app-ui.md, "Back, Forward and what a tab remembers"): the state now rides each entry, so
 // a chain of links (Quests -> Factions -> Loot) unwinds with every tab as it was.
 //
 // SESSION-LIFETIME, IN MEMORY: no storage, no IPC, no JSON. A part's value is whatever the tab keeps

@@ -5,7 +5,7 @@
 // It runs after the pet steps because only they leave a live fight with a pet of yours in it, and
 // after stepPetsTogether, which leaves the layout on Inside its owner's bar (merged).
 //
-// WIRING ONLY (BRANCH_NOTES "Test hygiene: what e2e checks"): the button writes the one layout key,
+// WIRING ONLY (WORKFLOW.md "What belongs in e2e"): the button writes the one layout key,
 // its pressed state follows, and the meter it sits on redraws: split, each pet of yours has a line of
 // its own under you; merged, none has. Which pets merge into whom, the sums and the DPS time rules
 // are tests/meterPetsMerged.test.mts; the hook's path is tests/petSplitToggle.test.mts.

@@ -139,7 +139,7 @@ plain words and what to try. A silent wait and a wrong reason are both bugs. Rec
   - Players drag columns: wrap the table in `ColumnResizeScope` ([useColumnResize](../../../src/renderer/src/lib/useColumnResize.tsx)) with a new key
     in `TABLE_WIDTH_KEYS`.
   - A wide table scrolls sideways in its own box, never the page. Cut text ends in … and has a `title` or a hover card.
-  - The sizes, traps and guards: [BRANCH_NOTES.md](BRANCH_NOTES.md), "Tables fit their content".
+  - The sizes, traps and guards: [areas/app-ui.md](areas/app-ui.md), "Tables fit their content".
 - **A growing list lives in a FIXED-height scroll box:** its own height and `overflow: auto`. The panel that must survive gets
   `flexGrow: 1` and `minHeight: 0`. (Why: the content area scrolls, so `height: 100%` holds nothing and a growing panel
   squeezes its neighbours to 0 px.) The Leveling tab is the exception: one tall page the app scrolls (owner, 2026-08-13); a
@@ -249,7 +249,7 @@ Overlays are small windows over the game ([src/renderer/src/overlay](../../../sr
   `secondary.main` blue (a filter that is on), `text.secondary`, `divider`, `background.paper`.
 - Good, bad and caution are `success`, `error` and `warning`. Where the theme does not reach (overlays, a shade of its own),
   `goodBadVar` or `goodBadTint` ([goodBad](../../../src/shared/goodBad.ts)), so the colorblind setting works. Guards:
-  `tests/goodBad.test.mts`, `tests/goodBadWiring.test.mts`. Detail: BRANCH_NOTES.md, "Colorblind-friendly colours".
+  `tests/goodBad.test.mts`, `tests/goodBadWiring.test.mts`. Detail: [areas/app-ui.md](areas/app-ui.md), "Colours for good and bad".
 - **A button that deletes or resets is red or amber, by what the player loses** (owner, 2026-12-24: "Red and follow the color
   settings the user choses", then "maybe less dangerous things like resetting should stay amber?"). Read what its handler
   throws away, then pick:

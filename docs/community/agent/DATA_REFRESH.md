@@ -259,8 +259,8 @@ full scrapers).
   items.json before and after record by record, then `build:quest-pack -- --item-cache=<main clone>/scripts/sources/cache/items`.
   mobs.json `commonRarity` (2026-12-15) was taken the same way by hand: `parseCommonLoot` over the cached mob pages,
   only where it reproduced `commonDrops` (220 pages, 152 given, 68 state no rarity, 0 left).
-- A parser fix to an existing item field (2026-12-04, `|playercrafted`, BRANCH_NOTES "The item parser
-  reads the recipes it dropped"): put the trunk's parser beside the new one for the run only (`git
+- A parser fix to an existing item field (2026-12-04, `|playercrafted`, areas/tradeskills.md): put the trunk's parser beside
+  the new one for the run only (`git
   show origin/main_community:src/main/itemLookupParse.ts > src/main/__oldItemLookupParse.ts`, so its
   relative imports resolve; delete it before the gate), re-parse every page of the item cache with
   both, list each page whose parse differs in ANY field (only the fields the fix means to move may

@@ -46,7 +46,7 @@ function calls(): Call[] {
 }
 
 /** What each tab puts back on Back / Forward (and, for its filters, on every arrival). Tabs with
- *  nothing to restore are listed in BRANCH_NOTES "Back and Forward" with the reason. */
+ *  nothing to restore are listed in agent/areas/app-ui.md "Back, Forward and what a tab remembers" with the reason. */
 const EXPECTED: Record<string, readonly string[]> = {
   // the owner's tab: the search, every switch, the open factions, where the list stood
   factions: ['classes', 'cleanOnly', 'coinOnly', 'expanded', 'favoritesOnly', 'hideMaxed', 'hideUntouched', 'planner', 'query', 'races', 'recentMinutes', 'recentOnly', 'repeatableOnly', 'rewardsOnly', 'scroll', 'slot', 'unlocksOnly', 'unlocksPending'],

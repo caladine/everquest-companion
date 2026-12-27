@@ -7,7 +7,7 @@
 // Kunark's launch day the harness's lines carry a Kunark date and both stay yours, engine
 // combat/petcap.rs). Two rows of kind `pet` is exactly what the switch gathers, either way.
 //
-// WIRING ONLY (BRANCH_NOTES "Test hygiene: what e2e checks"): the switch reaches the store, the
+// WIRING ONLY (WORKFLOW.md "What belongs in e2e"): the switch reaches the store, the
 // example and the meter, and the gathered bar drills into its pets. Which pets gather, the name, the
 // sums and every layout's reading are tests/combatPetPacks.test.mts.
 //
