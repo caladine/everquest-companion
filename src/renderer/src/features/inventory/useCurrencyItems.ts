@@ -25,7 +25,7 @@ import { useCurrencyInputs } from '../posky/useProgress'
 import { useEpicOwners } from '../quests/questEpicKeepData'
 import { judge, type JudgedItem } from './heldItems'
 import { useFacts } from './useHeldItems'
-import type { HeldMark } from './keepMarks'
+import { NO_MARKS } from './keepMarks'
 
 /** An Inventory row that is a currency: the table's row and the currency's own. */
 export interface CurrencyItem extends JudgedItem {
@@ -70,7 +70,6 @@ function useCurrencyRows(): { rows: CurrencyRow[]; never: boolean } {
   return { rows: noted, never: neverRead(reads) }
 }
 
-const NO_MARKS: ReadonlyMap<string, HeldMark> = new Map<string, HeldMark>()
 
 /** A judged currency row. A currency is never "No known use" nor "Not on the wiki" (the game's own currency window lists
  *  it; "No known use" is what an item is destroyed on): where its page gives it no other use, its own few words say what

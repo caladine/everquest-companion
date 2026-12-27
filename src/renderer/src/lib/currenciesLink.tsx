@@ -5,6 +5,7 @@
 
 import { createContext, useContext } from 'react'
 import { CURRENCY_LANE } from '../../../shared/currencyPlace'
+import { rememberInventoryMode } from './inventoryMode'
 import { rememberFilter } from './viewHistory'
 
 export const CurrenciesLinkContext = createContext<(() => void) | null>(null)
@@ -19,4 +20,6 @@ export function pressCurrenciesPlace(): void {
   rememberFilter('inventory', 'place', CURRENCY_LANE)
   rememberFilter('inventory', 'query', '')
   rememberFilter('inventory', 'use', null)
+  // Currencies are on the List, not on Cleanup
+  rememberInventoryMode('list')
 }
