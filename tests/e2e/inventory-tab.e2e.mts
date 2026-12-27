@@ -149,7 +149,7 @@ async function stepFilters(p: Page): Promise<void> {
   const inBank = await settle(async () => ((await countOf(p, bankOn)) === 1 ? text(p, COUNT) : ''), (t) => t !== '', { timeoutMs: 15_000 })
   const banked = Number(/^(\d+) of /.exec(inBank)?.[1] ?? '0')
   check('…and the bank ones of them', banked >= 1 && banked <= noUseRows && (await rowOf(p, NO_USE_ITEM).count()) === 1, inBank)
-  check('the pressed buttons say so', (await p.$$eval(`${VIEW} [aria-pressed="true"]`, (els) => els.length)) === 2)
+  check('the pressed buttons say so', (await p.$$eval(`${VIEW} [aria-pressed="true"]:not([data-testid^="inventory-mode-"])`, (els) => els.length)) === 2)
   await p.click(at('inventory-clear-filters'))
   check('Clear filters lists everything again', (await counted(p, `${String(ALL)} of ${String(ALL)}`)).startsWith(String(ALL)))
   await p.fill(at('inventory-search'), 'phara dar')

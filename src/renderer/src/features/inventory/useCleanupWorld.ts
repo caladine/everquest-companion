@@ -109,7 +109,8 @@ function useCleanupGear(held: readonly JudgedItem[], extra: readonly ClassAbbr[]
     return yield* sheetSteps({ held, gearOf, deity, boards: boardsOf(x, prefs, setup, extra), excluded, hasteRoom, statCaps, outside: outside.total, worn })
   }
   const loaded = ready && compare.ready && rows.length > 0
-  const sheets = useSteps(SHEETS, key, loaded ? start : null)
+  // the sheets of a moment ago serve until the next ones are ready, while the held list is the same
+  const sheets = useSteps(SHEETS, key, loaded ? start : null) ?? (SHEETS.last?.key[0] === text ? SHEETS.last.value : null)
   if (!loaded) return null
   return { gearOf, setups: [setup, ...readSavedBoards()], sheets, classes: classes.classes, deity, prefs, locked, excluded }
 }

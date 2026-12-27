@@ -123,7 +123,7 @@ function Answer({ page, settings, onLevels, onOpenBis }: { page: CleanupPage; se
 
 function ToastBar({ toast, onClose }: { toast: Toast | null; onClose: () => void }): JSX.Element {
   return (
-    <Snackbar open={toast !== null} autoHideDuration={6000} onClose={(_e, why) => (why === 'clickaway' ? undefined : onClose())} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+    <Snackbar open={toast !== null} autoHideDuration={10_000} onClose={(_e, why) => (why === 'clickaway' ? undefined : onClose())} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
       <Alert
         severity="success"
         data-testid="cleanup-toast"
