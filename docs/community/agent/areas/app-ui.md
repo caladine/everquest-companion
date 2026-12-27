@@ -120,13 +120,12 @@ Asks: [back-navigation.md](../../requirements/back-navigation.md). Mechanism: th
 
 - A tab loaded on first use goes through `lazyView` or `lazyTab` (`lazyTab.tsx`), never a bare `lazy`. React 19 keeps a
   Suspense fallback up for at least 300 ms once it shows, and a bare `lazy` always suspends on its first render. That was
-  300 ms on every first visit. Overlays and always-mounted watchers keep a plain `lazy`.
-- Baseline, `tests/e2e/perfTour.mts` on copies of the owner's data (2026-12-06): Overview ready 2.0 to
-  2.3 s from launch, 0.6 s after the engine serves; renderer CPU launch to settled 3.4 s, main 4.8 s; first visits Combat
-  46 ms, Skills 24, Alerts 45, Gear 320, all tabs together 5.5 s. Before the fix: 13 s, 27.7 s of CPU, 14.5 s. A first visit
-  near 300 ms means a bare `lazy` is back.
+  300 ms on every first visit. `lazyTab(view, load)` is for a tab that draws nothing off its own view: a bare `lazy` of it
+  loads at launch. Overlays and always-mounted watchers keep a plain `lazy`.
+- Baseline: [the version benchmark](../../audits/2026-12-06-version-benchmark.md). A first visit near 300 ms means a bare
+  `lazy` is back.
 - Read the CPU counters, not only the long tasks: a stall made of many tasks under 50 ms does not show as a long task (68 ms
-  in both builds above).
+  in the benchmark's builds before and after the fix).
 - An effect that writes to main and hears its own push must skip what is still in flight, or N writes run the effect
   N + (N-1) + ... times (the launch's turn-ins did).
 - `useWindowedRows().scrollTop` moves a row at a time. Code that needs the pixel reads the element.

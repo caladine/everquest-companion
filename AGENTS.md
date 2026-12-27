@@ -72,6 +72,8 @@ How work is organised here (branches, worktrees, merges, gates, commits, flakes)
 
 - In a fresh shell node, git and gh may be missing from PATH. Prepend `C:\Program Files\nodejs`,
   `C:\Program Files\git\bin`, `C:\Program Files\GitHub CLI`.
+- **Windows ignores case in file names.** Two files that differ only by case (`AlignedGrid.tsx` beside `alignedGrid.ts`) break
+  the build (TS1261). That is why the panel beside `exaltationAudit.ts` is `ExaltationAuditPanel.tsx`.
 - **No raw control bytes in source files.** Write the escape (`\u0000`), not the byte: with a raw NUL
   git treats the file as binary, and diff, blame and grep go dark (JOS-133, JOS-150).
 - EverQuest names with a backtick (`` Innoruuk`s Chosen ``) break an inline `node -e`: use a temporary

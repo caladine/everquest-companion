@@ -118,7 +118,6 @@ raid-targets in [requirements](../../requirements/). Measured facts: [MEASURED.m
   point. Gate is offered only when the export lists it.
 - `shared/worldMap/filters.ts`, `ports.ts` and `layers.ts` are shared with the Factions tab. Never import `layout.ts` or `data.ts` from
   them, or the poster tables land in that tab's chunk.
-- The two sub-view files must not differ only by case (`mapsView.ts` against `MapsView.tsx`): Windows treats them as one.
 - To compare bundle sizes, build the branch's merge-base, not the moving trunk.
 - Not built: a port seen cast in the log as evidence. Moving the two font licences into `licenses/` needs a real `npm run dist`.
 
@@ -164,9 +163,7 @@ The file format, what the game's map window does, how to add a kind of mark and 
 - `/waypoint` takes numbers in `/loc` order as we write it. The client's text says "x, y, z", and nobody has tried it in game: `NS_FIRST`
   in `waypoint.ts` flips it.
 - The app may read `[MapViewWnd] Show=` in the game's UI ini, read-only, for Follow map (owner). The game never saves zoom or pan.
-- An overlay must never import the mob catalog, directly or through `features/mobs/mobSearch`, `lib/itemSources` or
-  `features/slayer/`: it lands in a chunk every overlay loads. After a build,
-  `grep -c 'Sandgiant Husam' out*/renderer/assets/conCard-*.js` must be 0.
+- The overlay never imports the mob catalog, by any path: overlays.md, "Adding an overlay".
 - A new `localStorage` key of the overlay starts with `eq.maps.overlay`, so its reset finds it (`tests/mapPinsReset.test.mts`).
 - Auto-hide never hides an unlocked overlay: a hidden window has no button to bring it back.
 - Overlays have no native `title`. Area labels show on hover only (owner). Text size changes names, never a mark's place.

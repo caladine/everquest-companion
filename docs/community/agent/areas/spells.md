@@ -181,8 +181,8 @@ The screen:
   witness between two `/who` rows. Dropping all casts was measured and refused.
 - Baseline: casts within 5 minutes of a `/who` row agree with it 98.4 to 99% of the time; of the casts still counted, 29 of 4,179
   (owner) and 8 of 1,943 (Malkil) disagree. More means a change let bad evidence in. All variants are in the requirements file.
-- To measure: join the archives and the live log into `eqlog_<Name>_<server>.all.txt` (the parity runner needs that middle part),
-  run `parity <file> --part combo`, and count stretches.
+- To measure: run `parity <file> --part combo` over the archives and the live log joined (MEASURED.md, "Analysis methods"), and
+  count stretches.
 - The group's classes come from the player's own `/who` (`roster_who.rs`). A row never adds anybody to the group.
 - The level the log states is the loadout's lowest class, not the class that casts (MEASURED.md).
 
@@ -234,8 +234,7 @@ The screen:
   (`Cannibalize II`) has a second row under its own name. To find a spell by name use `clientSpellRow` (own row first, then family).
   Family readers (the resist ledger, buff durations, ports) use the family key. Never file the table by own name only: about 49 such
   spells (Muscle Lock, System Shock, Feeble Mind) have no base row.
-- Every wiki spell name ending in a numeral is a spell of its own, so Clarity II or Rune III states no rank. Its order in a line comes
-  only from `linePath`. To test a rank use a name with two numerals (`Burnout III X`).
+- A numbered spell's order in a line comes only from `linePath`. To test a rank use a name with two numerals (`Burnout III X`).
 - "Known" folds case, apostrophes and backticks (`foldName`). A saved spell set matches the character by the alias group's main name
   and the server.
 - The wiki writes numbers with a thousands comma ("by 1,044"). `dropThousands` folds whole groups of three only; teleport coordinates
@@ -253,5 +252,5 @@ The screen:
 - Every reader of `spellTableStatus()` also calls `spellTable()`, because that is what starts the reload.
 - A renderer pull made once per window must be dropped on `eqconfig:changed` when its data comes from this table (`heldPull.ts`), or a
   wrong answer lasts the whole session.
-- Loadout class pins are per character; an empty list means "follow detection". The group (`eq.spells.party`) is one per machine, by
+- Loadout class pins are per character. The group (`eq.spells.party`) is one per machine, by
   decision.

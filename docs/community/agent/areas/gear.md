@@ -244,9 +244,7 @@ One helper holds each rule; call it, never copy it.
 - **A menu or a button's tooltip is never under the compare hover.** The compare stays shut while the pointer is on a button,
   a menu is open or a card is dragged (`lib/quietHover.tsx`). A menu's backdrop takes the pointer, so the button never gets
   its mouse-leave; forget "on the button" when the menu opens or closes, or the hover stays dead.
-- Renderer modules that Node tests import use relative paths, not `@shared`. Lint forbids `.filter` over gear rows in the
-  renderer: filter in the shared model.
-- Windows ignores case in file names: `AlignedGrid.tsx` beside `alignedGrid.ts` breaks the build (TS1261).
+- Lint forbids `.filter` over gear rows in the renderer: filter in the shared model.
 - `tests/e2e/bisPageProbe.mts` is a diagnostic for sideways scroll on a real player's export, not a spec.
 - Not built: effect chips, a "My tier list" focus on Recommended and Void motes, boards per character, the Lore Group rule.
 
@@ -290,7 +288,6 @@ of play the mote saves. Constants with their measurements: `SUPPLY` (`itemSupply
 - A lock fixes its family only at its own tier or below. Fixing the whole family pulled out a rank II beside a locked I.
 - The Character tab and the Pets tab share one stock: what your plan uses is not offered to the pet.
 - Advice in the chips and the panel comes from one computation (`useSocketAdvice`).
-- Windows case trap again: the panel is `ExaltationAuditPanel.tsx` because `exaltationAudit.ts` exists.
 - Open: whether taking an exaltation out loses anything (never claim either way); the owned filter's choice is not kept
   when the tab closes.
 - An empty donor class list reads "its page states no class list"; the socket is still refused.

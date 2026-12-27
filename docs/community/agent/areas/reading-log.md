@@ -84,8 +84,8 @@ screen's empty text. The player's reports and the owner's words are in
   another, every launch attaches twice and stops on "mismatch".
 - Do not call `noteEngineFolding()` per poll: it resets the read's measurement.
 - A refused health check does not end an engine the app's own connection heard within 20 s
-  (`supervisorHealth.ts forgiven`). A starved engine took 4.8 to 4.9 s of the 5 s limit to answer a new connection while
-  answering the app's own in milliseconds, and was ended four times in ten minutes.
+  (`supervisorHealth.ts forgiven`): a starved engine answers the app's own in milliseconds but a new one only just inside the
+  5 s limit (MEASURED.md, "The engine against a large log"). Before that rule it was ended four times in ten minutes.
 
 ## Finding the log
 

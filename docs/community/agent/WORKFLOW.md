@@ -350,8 +350,7 @@ Engine:
   - The comparison is exact bytes, so a fresh checkout's CRLF copy of a file the generator wrote as LF counts as a change: in
     a new delta worktree most generators run, and the skips land on re-runs in one tree. `eoz-import` and
     `scrape-wiki-files --offline` both rewrite `mobs.json`, so after one the other runs.
-- **`parity`** needs a file named `eqlog_<Name>_<server>.<tag>.txt`. To measure a whole history, join the archives and the live
-  log into one such file.
+- **`parity`** replays a log offline: MEASURED.md, "Analysis methods".
 
 Size and shape of code:
 

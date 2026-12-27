@@ -36,8 +36,7 @@ Asks: [raid-targets.md](../../requirements/raid-targets.md), [faction-tab.md](..
 - The achievements export is a second witness on Overall only (owner: "sure, but it won't show what level so maybe not worth it
   without a D?"). Such a kill reads "D?", with no date and no count. Only `C` lines are evidence. This Week, celebrations and
   the kill detector never read it.
-- To check on a real log: copy it to a name of the shape `eqlog_<Name>_<server>.<x>.txt` (the `parity` tool reads the
-  character from that), run `parity <copy> --part kills`, and fold `mobs` through `bossStatus.allStatuses`.
+- To check on a real log: run `parity <copy> --part kills` (MEASURED.md, "Analysis methods"), and fold `mobs` through `bossStatus.allStatuses`.
 - Raid zones are a named set, `RAID_ZONES` (Fear, Hate, Sky). Add one only on the owner's word. "The category equals the zone" once made
   whole Kunark dungeons raid zones. Chardok and Karnor's Castle stay out: owner, raid lockouts cover "usually a main boss, and puts a
   few other mobs in with it", so zone trash is not locked.

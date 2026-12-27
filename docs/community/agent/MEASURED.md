@@ -37,8 +37,9 @@ cut. The rest is in `Logs\companion-archive\` beside it: raw `eqlog_<Name>_<serv
 ## Analysis methods
 
 - **Replay a log offline:** `cd engine && cargo build --release -p parity`, then `engine/target/release/parity.exe <log>
-  [--snapshots]`. The file must be named `eqlog_<Char>_<server>.<tag>.txt` (one extra dot part) or parity refuses it. Each
-  snapshot is one giant JSON line, so count with `grep -o <token> | wc -l`, never `grep -c`. To find a line that breaks the
+  [--snapshots]` (`--part <module>/<part>` for one part; `scopes[]` holds every fight's rows). The file must be named
+  `eqlog_<Char>_<server>.<tag>.txt` (one extra dot part) or parity refuses it. For a whole history, join the archives and the
+  live log into one such file. The copy and the output are a player's log: keep them out of the repo. Each snapshot is one giant JSON line, so count with `grep -o <token> | wc -l`, never `grep -c`. To find a line that breaks the
   replay, slice the log (`awk '/^\[Sat Aug 15/,0'`) and replay the slices.
 - **Find lines the parser misses:** take parity's `kind:"unknown"` rows and group them by template (digits to N, chat folded)
   and by the last four words, with a count per week. A changed format shows as one kind dying while an unknown family is born.

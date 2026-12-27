@@ -45,8 +45,7 @@ the owner's PC (16 cores, 64 GB) and are the last ones measured. Compare on the 
 
 ## Rules that keep it fast
 
-- Every tab is loaded on first use. A tab that draws nothing off its own view goes through `lazyTab(view, load)`; a bare
-  `lazy()` of it loads at launch.
+- Every tab is loaded on first use, through `lazyTab` or `lazyView`: app-ui.md, "How tabs load and redraw".
 - Nothing the launch reaches may import `mobSearch.ts`, `lib/itemSources.ts` or `mobs.json`. A new surface that shows
   droppers outside the Sky tab awaits `loadMobCatalog()`.
 - Main reads the big data files with `readCorpus(name)` inside a function, on first use. Never `import` one of those JSON

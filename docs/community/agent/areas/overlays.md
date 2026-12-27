@@ -14,11 +14,13 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   module ([engine-and-log.md](engine-and-log.md), "Cursors").
 - Do not add it to the meters' grid. A thirteenth place there made every meter's first size smaller at 1080p and overlapped two
   on a 1366x768 laptop. The swing timer, the stat line and Zone & loot each have a place of their own.
-- An overlay never imports the mob catalog (about 75 ms at every open). Main or the main window works the answer out and
-  sends it.
+- An overlay never imports the mob catalog (about 75 ms at every open), directly or through `features/mobs/mobSearch`,
+  `lib/itemSources` or `features/slayer/`: it lands in a chunk every overlay loads. Main or the main window works the answer
+  out and sends it. After a build, `grep -c 'Sandgiant Husam' out*/renderer/assets/conCard-*.js` must be 0.
 - Overlays have no tooltips. What a hover would say goes on the face.
-- Text uses `OVERLAY_FONT`; a fixed font stack fails a test. With no font picked nothing is set, so the con card keeps the face
-  it was measured with.
+- Text uses `OVERLAY_FONT`, and the page must name it, or its cards draw in Times New Roman; a fixed font stack fails a test.
+  With no font picked nothing is set, so the con card keeps the face it was measured with: `CHIP_MIN_PX` was measured in that
+  serif, so measure again if a chip wraps.
 - Take `DRAG` and `NO_DRAG` from `dragRegion.ts`. A bare `WebkitAppRegion` does nothing on a Linux window opened locked.
 - A switch row is built from `OverlaySegments.tsx` and shown only while the overlay is unlocked. Use `useToolsRowRoom` with it,
   so it goes away when the window is too small to hold it. The Quests overlay's row is not wired to that.
@@ -48,8 +50,6 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   itself; never give it to a live window.
 - Showing a hidden overlay asks `opaqueStripResting` first, or an empty card built opaque is a solid rectangle over the game. E2E's own
   check stays at each call.
-- An overlay's page must name the font (`OVERLAY_FONT`), or its cards draw in Times New Roman. `CHIP_MIN_PX` in the con card was measured in
-  that serif: measure again if a chip wraps.
 
 ## Linux
 

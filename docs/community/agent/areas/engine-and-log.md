@@ -187,9 +187,7 @@ Design, every rule and the owner's answers: [the plan](../../plans/2026-12-05-en
 
 ## To see what the engine makes of a real log
 
-Copy the log as `eqlog_<Name>_<server>.<anything>.txt` and run `cargo build --release -p parity`, then
-`engine/target/release/parity <copy> --snapshots` (`--part <module>/<part>` for one part). `scopes[]` holds every fight's
-rows. Keep the copy and the output out of the repo: they are the owner's log.
+Replay it with `parity`: MEASURED.md, "Analysis methods".
 
 ## Testing a fold
 

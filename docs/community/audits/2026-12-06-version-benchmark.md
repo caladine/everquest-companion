@@ -27,6 +27,8 @@ On the owner's PC, hidden release build, trunk `a9f9f4cc1`, median of three laun
 | Main window bridge | 712 ±119 ms |
 | Engine serving | 10,994 ±2,932 ms (best 10,609). A launch that uses the checkpoint is far faster: areas/performance.md |
 | Overview ready after the engine serves, with the turn-in fix | 0.6 s (11.6 to 12.0 before) |
+| The same from launch | 2.0 to 2.3 s (13 s before) |
+| CPU, launch to settled, with the fix | renderer 3.4 s, main 4.8 s (27.7 s before) |
 | All first visits together, with the fix | 5.5 s (14.5 before): Combat 46 ms, Skills 24, Alerts 45, Loot 177, Gear 320, Sky 135, Quests 104 |
 | The 52 second visits every version has | 2,455 ±41 ms |
 | Engine memory, peak / idle | 428 / 421 MB |

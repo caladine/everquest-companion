@@ -130,7 +130,7 @@ What else it showed:
 - **The cost of a big reply is the hand-over to a window,** not the engine or main's parse: at 12.8 MiB 45 ms, 35 to 48 ms, and 255 to 280 ms.
 - **The meter waits 2 s, a module 10 s.** The meter's read once queued 0.7 to 1.3 s behind a big loot reply at go-live, so a slower PC can show one "Reading log..." frame.
 - **At the owner's loot density** (10.5 KB of reply per MB of log) the 32 and 64 MiB limits fall near 3.2 and 6.4 GB of log. On a shape 11 times denser, 311 and 622 MB.
-- **A starved engine.** A new connection was answered in 4.8 to 4.9 s; the app's own was never silent longer than 8.4 s, which is why the
+- **A starved engine** (its slow health answers: MEASURED.md, same section). The app's own connection was never silent longer than 8.4 s, which is why the
   window is 20 s and not 10. Ended engines came back every 41.3 s. A starved read crawls at about 0.05 MB/s: a 99 MB log takes 37 minutes, and only priority cures that.
 - **The workaround for a player** on such a PC is turning off "yield CPU to the game". Keeping the engine at Normal is the owner's ruling to make (`processPriority.ts`).
 

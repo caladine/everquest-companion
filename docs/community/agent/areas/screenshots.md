@@ -72,4 +72,3 @@ Asks: [screenshot-to-wiki.md](../../requirements/screenshot-to-wiki.md). Plan an
 - The folder wins over the saved store: an entry whose file is missing from a listed folder is not held.
 - Nothing in `shotPicture.ts` throws to the renderer, and every call clears its spinner on failure.
 - An `<img>` from a Blob URL needs `blob:` in `img-src` in `index.html`. Nothing in the gate checks this.
-- Overlay code that tests import uses relative `shared/` paths, not `@shared`.
