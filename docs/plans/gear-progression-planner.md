@@ -307,20 +307,10 @@ Leveling tab is observed history and should stay that). Designed as "Plan"; LABE
 
 ---
 
-## 5. Dependencies and branch base
+## 5. Two choices that keep the fold apart
 
-`role` extends `GearDerivedOpts`, which exists only on `gear-tab-improvements` (PR #31). The
-implementation branch therefore bases on that branch (or on main after #31 merges) — **this plan
-doc rides its own branch off main** so the design can be reviewed independently. If #31 is
-rejected, §2.3 falls back to a standalone `roleValue(stats, role)` in the new plan fold and
-nothing else here changes.
-
-**Decision (2026-08-15): the fallback IS the implementation.** The user directed the feature
-onto its own branch off main, so `roleValue(stats, role)` lives in `progressionPlan.ts` and
-`gearScale.ts` is untouched. If #31 merges later, folding `role` into `GearDerivedOpts` is a
-contained refactor. A second decoupling taken at the same time: `buildProgressionPlan` takes the
-con function INJECTED via `PlanCorpora` (`con: (my, mob) => ConBand`) rather than importing
-`conBand` — production wires the real one, tests hand in a synthetic table.
+`roleValue(stats, role)` lives in `progressionPlan.ts` and not in `gearScale.ts`. `buildProgressionPlan` is handed its con function
+(`PlanCorpora.con`) instead of importing `conBand`: production wires the real one, and tests hand in a small table.
 
 ## 6. Fixtures and tests
 
@@ -341,19 +331,7 @@ con function INJECTED via `PlanCorpora` (`con: (my, mob) => ConBand`) rather tha
   Wish list tab and they stay flagged, a row's own wish control toggles, the hover comparison
   pair opens, the loot deep link and its Back.
 
-## 7. Wave plan
 
-- **Wave 1 — shared model + extraction (no renderer).** `conBands.ts` + extractor + fixture,
-  `zoneLevelProfile`, `plusSuffix`, `progressionPlan.ts`, all unit tests. Gate: typecheck +
-  lint + new suites green; executor REPORTS the measured diff table before the seed is pinned.
-- **Wave 2 — role weights.** `GearRole` into `gearScale.ts`/`derivedOpts` (on the PR #31 base),
-  weight profiles + tests beside `gearDerivedScores.test.mts`. Small; may ride with Wave 1 if
-  the base question (§5) is settled first.
-- **Wave 3 — renderer.** The Plan tab, prefs, wishlist seeding, e2e step. Gate: full unit suite
-  no worse than base, gear + plan e2e green.
-
-Waves own disjoint files; measured numbers here (102 lines, 7,872 mobs, phrase counts) are
-planning-time facts executors re-derive fresh (AGENTS.md: plans go stale while agents fly).
 
 ## 8. Open questions / deliberate non-goals
 
