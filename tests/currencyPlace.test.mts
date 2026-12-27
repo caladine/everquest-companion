@@ -5,6 +5,7 @@
 // and counts. The rows themselves are tests/currencyWindow.test.mts.
 // Run: `node --import tsx --test tests/currencyPlace.test.mts`.
 
+import { NO_MARKS } from '../src/renderer/src/features/inventory/keepMarks'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { currencyRows, type CurrencyInputs, type CurrencyRow } from '../src/shared/currencyWindow'
@@ -104,9 +105,9 @@ test('an unknown count and total sort with the empty cells, not as 0', () => {
 })
 
 test('the place lane: a Currencies button with its count, the rows counted in Everywhere and found by search', () => {
-  const bag: JudgedItem = { ...judge({ id: 'b|bone chips', name: 'Bone Chips', item: 'Bone Chips', lane: 'bags', count: 20, spots: ['General1'], hosts: [] }, undefined, new Map(), new Map()) }
+  const bag: JudgedItem = { ...judge({ id: 'b|bone chips', name: 'Bone Chips', item: 'Bone Chips', lane: 'bags', count: 20, spots: ['General1'], hosts: [] }, undefined, new Map(), NO_MARKS) }
   const cur = rows().map((r) => {
-    const it = judge(currencyHeld(r), undefined, new Map(), new Map())
+    const it = judge(currencyHeld(r), undefined, new Map(), NO_MARKS)
     return { ...it, searchKey: `${it.searchKey}\n${currencySearchText(r)}` }
   })
   const all = [bag, ...cur]
