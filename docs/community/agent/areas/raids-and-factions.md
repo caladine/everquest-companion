@@ -86,6 +86,11 @@ Asks: [raid-targets.md](../../requirements/raid-targets.md), [faction-tab.md](..
   price gets no estimate.
 - A quest page marks a repeatable turn-in only when the page's hand-in step gives item, count, NPC and the receipt right
   below. A mark over mixed receipts stays mixed. Trap: a number in a hand-in line can be a position ("+780, -5440").
+  The signals are read in `scripts/sources/questRepeat.ts`. No quest is marked by a hand-written list.
+- Not marked, because the page's words are too loose: Coldain Ring Quests, Shaman Epic Quest, Langseax Quest, The Velium Focus, Note for
+  Janam, Pickled Frogloks. The four Bone Chips quests (Field of Bone, Felwithe, Grobb, Qeynos) state the repeat only on their hub page, which a
+  delta that reads one page at a time cannot carry.
+- A raise's row has no seller and no price: the owner wants no more text on that screen.
 - The planner page shows the real quest and mob pages. A context a quest page needs goes in `quests/questContexts.tsx`, not in
   `QuestsView`. The kill plan has no time estimate, because the renderer has no respawn per mob.
 - Every faction change is drawn by `FactionReceipt.tsx`: red and green only, no "+N more" (owner: "stick to red/green").
@@ -107,7 +112,10 @@ Asks: [raid-targets.md](../../requirements/raid-targets.md), [faction-tab.md](..
 - The one exception for dragons is a rule, not a list of bosses (owner: "I would hate to hard code it to the 2 raid bosses"):
   `yieldsTo` lets drakes, wurms and wyverns be read by name when the page says Dragon. A race of such a term must belong to that
   term alone, and each term it yields to must have `names` (`tests/slayerYield.test.mts`). `drakeling` and `wyrm` are left out
-  on purpose.
+  on purpose. Refused: the raid roster as the list (every expansion dragon by hand), a level floor (no basis in the game), and learning
+  from exports (the game counts at most 10 dragon kills a day, so real ones would read as not counting).
+- Pages whose race looks like a slip and nobody checked in game: A werebat (Kobold), A minor scarab (Giant Spider), A glyphed ghoul (Dark
+  Elf), Skeleton private (Zombie), Monstrous zombie and Ghoul boss (Skeleton).
 - The unlocks provider wraps the app at its root, so it is there on every tab.
 - Open: tracked achievements are per machine, not per character.
 - Level text on a page (`slayerPlan.ts LEVEL_RE`): a hyphen, dash, tilde, slash or "to" joins two levels. A comma or a bracket does not,
