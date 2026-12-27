@@ -24,7 +24,7 @@
 
 import type { ClassAbbr } from '../classCombo'
 import { isObtainable, isTemporary, type GearRow } from './gear'
-import { arrowRank, isArrow, isBow } from './bisArrows'
+import { arrowShare, byArrow, isArrow, isBow } from './bisArrows'
 import { aimReadings, aimSetup, aimTerms, aimsInForce, type AimReading, type AimRest, type AimTargets } from './aimStats'
 import { aimLoadout, mostOfEach, type AimAnswer, type AimProblem } from './bisAims'
 import { countedBeside, manaPair, othersHaste, restOfEach, wornPart, wornRepeatCells, type CapRules, type FoldedCap, type LoadoutRest } from './bisCaps'
@@ -33,6 +33,7 @@ import type { BisLocks } from './bisLocks'
 import { lockedLists, markLocked, onLists } from './bisLockSearch'
 import { handsVariant, markHandSwings, offSwing, rankedWorth } from './bisHandsWeapon'
 import { planByMana, type ManaVerdict } from './bisMana'
+import { byScore, modItemOf } from './bisModItem'
 import { PAIRS } from './bisPairs'
 import { rearrange, type Rearranged } from './bisRearrange'
 import type { SkillMod } from './skillMod'
@@ -41,7 +42,7 @@ import { roomFor, type AttributeSum } from './statOutside'
 import { HARD_STAT_CAPS, WORN_CAPS, isAttribute, type Attribute, type StatCap, type StatCaps } from './statCaps'
 import { unusableReasons } from './usability'
 import { BOARD_STATS, RATIO_CHIPS, activeChips, boardStat, boardStats, isRatioChip, laneOf, lowerMana, scoredChips, tierWeight, type AimStat, type BoardStat, type ScoredChip, type TierChip, type TierSetup } from './tierChips'
-import { cellRatio, chipUnit, round3, statOnBoard, tierTerms, type TierModel, type TierTerm } from './tierWeights'
+import { cellRatio, chipUnit, round3, statOnBoard, tierTerms, withArrow, type TierModel, type TierTerm } from './tierWeights'
 import { PLAN_SLOTS, equipSlotOf, isAnyCell, type PlanSlotId } from './types'
 import { statsWithWorn, withoutWorn } from './wornEffect'
 
@@ -114,6 +115,12 @@ export interface BisCell {
   pick?: BisPick & { reasons: TierTerm[] }
   /** the next best in this cell, picked or not elsewhere, scored against the same other-haste */
   runnersUp: BisPick[]
+  /**
+   * the best item here whose skill mods count, when it is neither the pick nor one of `runnersUp`, and where it stands
+   * among all this cell may hold (Malkil, 2026-12-27: *"I still don't see skill mods making any sort of difference"*:
+   * the four items with a combat mod often stand below the five, so nothing on the sheet said they were counted)
+   */
+  modItem?: { pick: BisPick; place: number; of: number }
   /** the best haste percent the picks in the OTHER cells give (0 when none) */
   otherHaste: number
   /** what the picks in the OTHER cells give towards the caps, for scoring any item in this cell (`cellScore`) */
@@ -278,7 +285,7 @@ export const DAMAGE_FIRST = 1_000_000
  * The ratio an item is ranked by first in this cell (two places), or 0 when no S ratio chip counts there.
  * It is the ratio AS IT COUNTS IN THE CELL (`tierWeights.cellRatio`, the wiki's model, 2026-12-12): the
  * main hand's and a two-hander's with their damage bonus, an off-hand one-hander's plain ratio times the
- * off hand's weight. So the search's two-hander variant weighs the 2H's ratio against the main hand's
+ * off hand's weight; a bow's with the arrow the sheet puts in Ammo (`armed`). So the search's two-hander variant weighs the 2H's ratio against the main hand's
  * plus the weighted off hand's, and the assignment tries both one-handers in either hand (`bisSearch.ts`).
  */
 export function damageFirst(row: GearRow, cell: PlanSlotId, opts: Pick<BisOptions, 'setup' | 'model' | 'classes'>): number {
@@ -310,9 +317,32 @@ function scoreCell(cell: PlanSlotId, rows: readonly GearRow[], opts: BisOptions)
   return out.sort((a, b) => b.prio - a.prio || b.display - a.display || a.row.name.localeCompare(b.row.name))
 }
 
-/** AMMO's arrows best-first: DMG with elemental damage at its weight (`bisArrows.ts`), then the score, then the name. */
-function arrowList(list: readonly Scored[]): Scored[] {
-  return list.filter((s) => isArrow(s.row)).sort((a, b) => arrowRank(b.row) - arrowRank(a.row) || b.display - a.display || a.row.name.localeCompare(b.row.name))
+/** Is a copy left for Ammo beside the cells the player locked this item in? */
+function freeForAmmo(row: GearRow, opts: BisOptions): boolean {
+  const locks = Object.entries(opts.locked ?? {}).filter(([cell, key]) => cell !== 'AMMO' && key === row.key).length
+  return copiesOf(row, opts) > locks
+}
+
+/** AMMO's arrows best-first (`bisArrows.byArrow`: DMG with elemental damage at its weight, then the name), those with a copy left for it. */
+function arrowList(list: readonly Scored[], opts: BisOptions): Scored[] {
+  return list.filter((s) => isArrow(s.row) && freeForAmmo(s.row, opts)).sort(byArrow)
+}
+
+/**
+ * THE BOW AND ITS ARROW TOGETHER (Malkil, 2026-12-27: *"take into account what the combined damage between the bow and BiS
+ * arrow is"*): the options with the model counting every bow's ratio with the arrow this sheet puts in Ammo for one: the
+ * first of `arrowList`, so Owned only, an exclusion, the Era menu, the classes, a lock and the slider's tier all bear on
+ * it. None usable, and a bow has its own ratio alone. The plan carries these options, so the cards, the hover, the caps
+ * and the drops beside what is worn read the same ratio.
+ */
+function armed(opts: BisOptions): BisOptions {
+  const best = opts.rows
+    .filter((r) => isArrow(r) && bisAdmits(r, opts) && freeForAmmo(r, opts))
+    .map((row) => ({ row }))
+    .sort(byArrow)
+    .at(0)
+  const model = withArrow(opts.model, best === undefined ? undefined : arrowShare(best.row))
+  return model === opts.model ? opts : { ...opts, model }
 }
 
 /** Out whatever the character holds: the player excluded it, its release is unticked here, it is gone at the next camp, or no player wears it. */
@@ -462,16 +492,17 @@ function modsOf(terms: readonly TierTerm[]): Pick<BisPick, 'skillMods'> {
 /** One cell read back; `ordered` keeps the list's own order for the runners-up (the arrows, by damage). */
 function readCell(cell: PlanSlotId, list: readonly Scored[], index: number, { otherHaste, opts, ordered, taken, rest, aim, surplus, wornRepeat }: CellReading): BisCell {
   const picked = index >= 0 ? list[index] : undefined
+  const read = (s: Scored): BisPick => {
+    const c = cellScore(s.row, cell, { otherHaste, rest, aim }, opts)
+    return { row: s.row, score: c.score, hasteCounted: c.hasteCounted, ...(s.prio > 0 ? { damageFirst: s.prio } : {}), ...modsOf(c.terms) }
+  }
   const free = (from: readonly Scored[]): Scored[] => from.filter((s) => s !== picked && !(taken?.has(s.key) ?? false)).slice(0, RUNNER_POOL)
   // Past a cap, the best by full price are not the best here: the best at the past-the-cap prices compete too.
   const scored = [...new Set([...free(list), ...(surplus === undefined || ordered === true ? [] : free(surplus))])]
-    .map((s) => {
-      const c = cellScore(s.row, cell, { otherHaste, rest, aim }, opts)
-      return { row: s.row, score: c.score, hasteCounted: c.hasteCounted, ...(s.prio > 0 ? { damageFirst: s.prio } : {}), ...modsOf(c.terms) }
-    })
-  if (ordered !== true) scored.sort((a, b) => (b.damageFirst ?? 0) - (a.damageFirst ?? 0) || b.score - a.score || a.row.name.localeCompare(b.row.name))
+    .map(read)
+  if (ordered !== true) scored.sort(byScore)
   const runnersUp = scored.slice(0, RUNNERS_UP)
-  const base = { cell, runnersUp, otherHaste, ...(rest === undefined ? {} : { rest }), ...(aim === undefined ? {} : { aim }) }
+  const base = { cell, runnersUp, ...modItemOf(cell, { list, taken, aim, shown: [picked?.key, ...runnersUp.map((r) => r.row.key)] }, read), otherHaste, ...(rest === undefined ? {} : { rest }), ...(aim === undefined ? {} : { aim }) }
   if (picked === undefined) return base
   const c = cellScore(wornRepeat === true ? withoutWorn(picked.row) : picked.row, cell, base, opts)
   const reasons = c.terms.filter((t) => t.points > 0).slice(0, REASONS)
@@ -523,7 +554,7 @@ function candidatesOf(opts: BisOptions): Candidates {
   const lists = order.map((cell) => scoreCell(cell, rows, opts))
   const floor = hasteFloor(opts, lists)
   const search = lockedLists(order, lists, opts.locked, { rows: opts.rows, score: (cell, one) => scoreCell(cell, one, opts), prioWeight: DAMAGE_FIRST })
-  return { order, lists, search, arrows: arrowList(lists[order.indexOf('AMMO')]), hasteFloor: floor }
+  return { order, lists, search, arrows: arrowList(lists[order.indexOf('AMMO')], opts), hasteFloor: floor }
 }
 
 /** How much of the best haste that can count the one kept haste item must give. */
@@ -558,7 +589,8 @@ function aimProblem(opts: BisOptions, c: Candidates, rules: CapRules | undefined
  * The most of each stat asked for that this sheet could hold if it aimed for nothing else, whole character
  * or gear as its target counts it: what to say beside a target no gear reaches.
  */
-export function mostPossible(opts: BisOptions, stats: readonly AimStat[]): Partial<Record<AimStat, number>> {
+export function mostPossible(asked: BisOptions, stats: readonly AimStat[]): Partial<Record<AimStat, number>> {
+  const opts = armed(asked)
   const aims = stats.map((stat) => ({ stat, target: 1, beside: opts.aims?.beside?.[stat] ?? 0, weight: 1 }))
   const c = candidatesOf(opts)
   const most = mostOfEach({ order: c.order, lists: c.search, arrow: c.arrows.at(0), aims, model: opts.model, rules: withFloor(capRules(opts) ?? uncapped(opts), c.hasteFloor) })
@@ -621,7 +653,7 @@ function pickIndex(at: number, { ammoWithoutBow, arrows, list }: { ammoWithoutBo
 
 /** The loadout chosen and what it was chosen from: the expensive part, read back by `readBisSheet` as often as the player rearranges it. */
 export interface BisPlan {
-  /** what it was chosen with; the model stands on the side of `mana` */
+  /** what it was chosen with; the model stands on the side of `mana` and counts a bow with the sheet's own arrow (`armed`) */
   opts: BisOptions
   candidates: Candidates
   chosen: Chosen
@@ -633,7 +665,7 @@ export interface BisPlan {
  * WIS, once with each as the one that gives mana, the better loadout winning (`bisMana.ts`).
  */
 export function planBisSheet(opts: BisOptions): BisPlan {
-  return planByMana(opts, (side) => {
+  return planByMana(armed(opts), (side) => {
     const candidates = candidatesOf(side)
     return withHandsWeapon({ opts: side, candidates, chosen: choose(side, candidates) })
   })

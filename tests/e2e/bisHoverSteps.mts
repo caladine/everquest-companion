@@ -1,7 +1,7 @@
 /**
  * THE SLOT HOVER, LIGHTER (owner, 2026-12-14, on the CHEST hover: "i don't see what the skill mod is doing, too much
  * going on here"): the steps bis-sheet.e2e.mts runs, kept here so the spec stays under the size ceiling. What is proven
- * is the wiring: a runner-up's skill mod line (`Block 3% ≈ +1 AC (est.)`; `Offense 5% ≈ +11 Attack`, measured since
+ * is the wiring: a runner-up's skill mod line (`Block skill 3% ≈ +1 AC, +0.4 score (est.)`; `Offense skill 5% ≈ +11 Attack, +11.7 score`, measured since
  * 2026-12-16, with no `est.`) reaches its hover as a table row, marked an estimate where it is one, with the same stand-in amount in its Diff; the slider line waits behind Details. The amounts, and that
  * they are the score's own, are unit-tested (tests/bisSkillMods.test.mts).
  */

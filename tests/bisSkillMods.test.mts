@@ -16,7 +16,7 @@
 //   6. The card's words: the reason is marked an estimate (but Offense, measured 2026-12-16), and the note is the Plan
 //      hover's own.
 //   7. What a mod counts as (owner, 2026-12-14: "i don't see what the skill mod is doing"): the card and runner-up
-//      line `Block 3% ≈ +2 AC (est.)`, the hover's row whose Diff is the score's own Skill mods term, and no words
+//      line `Block skill 3% ≈ +2 AC, +0.4 score (est.)`, the hover's row whose Diff is the score's own Skill mods term, and no words
 //      with the chip in Unassigned.
 
 import { test } from 'node:test'
@@ -33,8 +33,9 @@ import { TIER_PRESETS, defaultBoard } from '../src/shared/planner/tierDefaults'
 import { conversionsFor, deriveChips, tierTerms, type TierModel } from '../src/shared/planner/tierWeights'
 import type { PlanSlotId } from '../src/shared/planner/types'
 import { activeSetup, defaultBisPrefs, sanitizeBisPrefs, sanitizeSaved, withPasted } from '../src/renderer/src/features/gear/bisPrefs'
-import { compareRows, skillModLabel, skillModNote, termText } from '../src/renderer/src/features/gear/bisText'
-import { skillModParts, type SkillModBoard } from '../src/shared/planner/bisSkillMods'
+import { SKILL_MOD_UNITS, modTotalsText, placeText } from '../src/renderer/src/features/gear/bisModText'
+import { compareRows, skillModBlockText, skillModLabel, skillModNote, termText } from '../src/renderer/src/features/gear/bisText'
+import { skillModBlocks, skillModParts, type SkillModBoard } from '../src/shared/planner/bisSkillMods'
 import { tierWeight } from '../src/shared/planner/tierChips'
 
 const OFFENSE: SkillMod[] = [{ skill: 'Offense', percent: 5 }]
@@ -206,10 +207,39 @@ const boardOf = (s: TierSetup, m: TierModel): SkillModBoard => ({ setup: s, unit
 
 test('the card and runner-up line: Block 3% at C is about 1 AC (1.125), at B about 5 (4.5); several mods joined', () => {
   const m = acFiveModel()
-  assert.equal(skillModLabel(skillModParts(BLOCK, boardOf(setup({ AC: 'B', SKILL_MOD: 'C' }), m))), 'Block 3% \u2248 +1 AC (est.)')
-  assert.equal(skillModLabel(skillModParts(BLOCK, boardOf(setup({ AC: 'S', SKILL_MOD: 'B' }), m))), 'Block 3% \u2248 +5 AC (est.)', 'the chip\'s tier, not the stand-in\'s')
+  assert.equal(skillModLabel(skillModParts(BLOCK, boardOf(setup({ AC: 'B', SKILL_MOD: 'C' }), m))), 'Block skill 3% \u2248 +1 AC, +0.9 score (est.)')
+  assert.equal(skillModLabel(skillModParts(BLOCK, boardOf(setup({ AC: 'S', SKILL_MOD: 'B' }), m))), 'Block skill 3% \u2248 +5 AC, +57.6 score (est.)', 'the chip\'s tier, not the stand-in\'s')
   const two = skillModParts([...BLOCK, ...OFFENSE], boardOf(setup({ AC: 'C', ATTACK: 'C', SKILL_MOD: 'C' }), m))
-  assert.equal(skillModLabel(two), 'Block 3% \u2248 +1 AC (est.), Offense 5% \u2248 +11 Attack')
+  assert.equal(skillModLabel(two), 'Block skill 3% \u2248 +1 AC, +0.2 score (est.); Offense skill 5% \u2248 +11 Attack, +11.0 score')
+  assert.match(SKILL_MOD_UNITS, /points of that stat \(Attack, AC\), not points of the skill/, 'the 11 is Attack, not the 11 points 5% of an Offense of 220 comes to (Malkil, 2026-12-27)')
+})
+
+test('a combat mod that counts nothing says why (Malkil, 2026-12-27: "I still don\'t see skill mods making any sort of difference")', () => {
+  const m = acFiveModel()
+  const said = (mods: SkillMod[], lanes: Partial<Record<TierChip, Tier>>): string | undefined => skillModBlockText(skillModBlocks(mods, boardOf(setup(lanes), m)))
+  assert.equal(said(OFFENSE, { ATTACK: 'A', SKILL_MOD: 'C' }), undefined, 'it counts')
+  assert.equal(said(OFFENSE, { SKILL_MOD: 'C' }), 'Offense skill 5% not counted: Attack is Unassigned')
+  assert.equal(said(OFFENSE, { ATTACK: 'A' }), 'Offense skill 5% not counted: Skill mods is Unassigned')
+  assert.equal(said([{ skill: 'Archery', percent: 5 }], { DEX: 'S', SKILL_MOD: 'C' }), 'Archery skill 5% not counted: Ranged ratio is Unassigned')
+  assert.equal(said([{ skill: 'Fishing', percent: 5 }], { ATTACK: 'A' }), undefined, 'a tradeskill never counts here, so it is not explained')
+})
+
+test('an item whose mod counts is listed under the next five with its place; the totals say what each side counts', () => {
+  const m = flatModel()
+  const s = setup({ STR: 'S', ATTACK: 'B', SKILL_MOD: 'C' })
+  const gloves = Array.from({ length: 8 }, (_, i) => row(`Glove ${String(i)}`, { slots: ['HANDS'], stats: { STR: 20 - i } }))
+  const paw = row('Pawbusting Gloves', { slots: ['HANDS'], stats: { STR: 1 }, skillMods: OFFENSE })
+  const hands = (rows: GearRow[], at: TierSetup): BisSheet['cells'][number] | undefined => buildBisSheet({ rows, setup: at, model: m, classes: [], held: new Map() }).cells.find((c) => c.cell === 'HANDS')
+  const cell = hands([...gloves, paw], s)
+  assert.equal(cell?.runnersUp.length, 5)
+  assert.deepEqual([cell?.modItem?.pick.row.name, cell?.modItem?.place, cell?.modItem?.of], ['Pawbusting Gloves', 9, 9])
+  assert.equal(placeText(9, 9), '9th of 9 here')
+  assert.deepEqual([1, 2, 3, 11, 12, 13, 21, 112].map((n) => placeText(n, 200).split(' ')[0]), ['1st', '2nd', '3rd', '11th', '12th', '13th', '21st', '112th'])
+  assert.equal(hands([...gloves, paw], setup({ STR: 'S', ATTACK: 'B' }))?.modItem, undefined, 'nothing counts it: no row')
+  assert.equal(hands([...gloves.slice(0, 3), paw], s)?.modItem, undefined, 'among the five already')
+  const board = boardOf(s, m)
+  assert.equal(modTotalsText([paw], [gloves[0]], board), 'Skill mods counted in the scores, not in the rows above. Best: Pawbusting Gloves: Offense skill 5% \u2248 +11 Attack, +44.0 score. Worn: none.')
+  assert.equal(modTotalsText([paw], [], boardOf(setup({ ATTACK: 'B' }), m)), undefined)
 })
 
 test("the hover's row agrees with the card's score: its Diff is the Skill mods term in the stand-in's points", () => {
@@ -236,7 +266,7 @@ test('the hover row of a measured mod is drawn as any stat: no est., no italics'
   const m = acFiveModel()
   const rows = compareRows({ STR: 10 }, { STR: 10 }, setup({ ATTACK: 'B', SKILL_MOD: 'C' }), { ratioShown: () => true, mods: { best: skillModParts(OFFENSE, boardOf(setup({ ATTACK: 'B', SKILL_MOD: 'C' }), m)), worn: [] } })
   const mod = rows.find((r) => r.chip === 'SKILL_MOD')
-  assert.deepEqual([mod?.label, mod?.estimate, mod?.diff, mod?.title], ['Offense', undefined, '\u2248 +11 Attack', 'Tested in game: Offense 5% counts as 11 Attack'])
+  assert.deepEqual([mod?.label, mod?.estimate, mod?.diff, mod?.title], ['Offense', undefined, '\u2248 +11 Attack', 'Tested in game: Offense skill 5% counts as 11 Attack'])
 })
 
 test('no skill mod words with the chip in Unassigned, or its stand-in there', () => {

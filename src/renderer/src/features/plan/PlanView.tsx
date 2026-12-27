@@ -359,7 +359,7 @@ export default function PlanView({ onOpenLoot, onOpenMapZone, onOpenMob }: PlanV
   const corpora = usePlanCorpora(rows, ownership.map, { role, classes: classes.classes, manaStat, survivability, era })
   const god = usePlanDeity()
   const deity = god.deity
-  const ownedUps = useOwnedUpgrades(rows, ownership.map, { role, classes: classes.classes, manaStat, survivability, deity })
+  const ownedUps = useOwnedUpgrades(rows, ownership.map, { role, classes: classes.classes, manaStat, survivability, deity }, corpora.arrow)
   const picks = useMemo(
     () => ({ classes: classes.classes, manaStat, role, reach, era, survivability, deity }),
     [classes.classes, manaStat, role, reach, era, survivability, deity]

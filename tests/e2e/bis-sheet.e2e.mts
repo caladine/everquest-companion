@@ -50,6 +50,7 @@
  *      is what the window draws at its centre, on a layer above the compare's (bisTipSteps.mts).
  *  18. Mana is two chips (owner, 2026-12-16): each in its own lane, one Mana row in the totals, and a board line from
  *      before the split gives the same picks (bisManaSteps.mts).
+ *  19. A ranger's bow is ranked with its arrow, its own stats beside it (Malkil, 2026-12-27; bisBowSteps.mts).
  *
  * Runs on the committed `Primitive_freeport-Inventory.txt` dump, as gear.e2e.mts does, for a pinned
  * WAR/MNK/SHM at +11.
@@ -69,6 +70,7 @@ import { stepSwap, stepSwapKept, type Swapped } from './bisSwapSteps.mjs'
 import { hoverDetails, stepSkillModHover } from './bisHoverSteps.mjs'
 import { stepLock, stepLockKept, type Locked } from './bisLockSteps.mjs'
 import { stepTradeable } from './bisTradeSteps.mjs'
+import { stepBow } from './bisBowSteps.mjs'
 import { stepManaChips, stepManaHighest } from './bisManaSteps.mjs'
 import { stepLockTipOverHover } from './bisTipSteps.mjs'
 
@@ -523,6 +525,7 @@ async function main(): Promise<void> {
       await stepBuffs(page, () => rmSync(book, { force: true }))
       await stepManaChips(page, shoot)
       await stepManaHighest(page, shoot, openTab)
+      await stepBow(page, shoot, openTab)
       await stepNextBestWords(page)
       await stepPacked(page)
       await stepLooted(page, (...lines) => log.append(...lines))

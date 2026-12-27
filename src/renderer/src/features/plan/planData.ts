@@ -63,6 +63,7 @@ import { eraVersion } from '@shared/metInLog'
 import { mobKey } from '@shared/mobKey'
 import { gapMobKey } from '@shared/gapMemo'
 import type { MobEntry } from '@shared/mobTypes'
+import { bestArrow } from '@shared/planner/bisArrows'
 import type { GearRow } from '@shared/planner/gear'
 import type { ManaStat } from '@shared/planner/roleWeights'
 import type { WishList } from '@shared/planner/wishlist'
@@ -239,6 +240,10 @@ export function mobEntryOf(page: string): MobEntry | undefined {
   return MOB_PAGES.get(mobKey(page))
 }
 
+/** The best arrow these classes fire from the releases the Era menu lets in, at base stats as the plan reads everything: what a bow's ratio is counted with (Malkil, 2026-12-27). */
+const usePlanArrow = (rows: readonly GearRow[], classes: readonly ClassAbbr[], leftOut: PlanCorpora['leftOut']): PlanCorpora['arrow'] =>
+  useMemo(() => bestArrow(rows, classes, { admit: (r) => leftOut?.(r) !== true }), [rows, classes, leftOut])
+
 // ---- the corpora ------------------------------------------------------------------------------
 
 /** What the player told the header. The level arrives separately because it can be UNSTATED. */
@@ -311,9 +316,10 @@ export function usePlanCorpora(
   // this 6,766-entry map is built once per window and never per pick — `useGearCompare` builds the
   // same map next door for the hover cards and for the same reason.
   const byKey = useMemo(() => new Map(rows.map((row) => [row.key, row])), [rows])
+  const arrow = usePlanArrow(rows, classes, leftOut)
   const side = useMemo(
-    () => ownedSide(keys, byKey, { role, classes, manaStat, survivability }),
-    [keys, byKey, role, classes, manaStat, survivability]
+    () => ownedSide(keys, byKey, { role, classes, manaStat, survivability, arrow }),
+    [keys, byKey, role, classes, manaStat, survivability, arrow]
   )
   // The log's evidence version: the two folds are taken again when it moves (`eraCached`), and
   // the corpora with them, so a flagged mob the player met is evidence again.
@@ -325,6 +331,7 @@ export function usePlanCorpora(
       const key = [rows, owned, era, met, role, classes.join(' '), manaStat, survivability]
       return kept(owned === OWNS_NOTHING ? CORPORA_BARE : CORPORA_OWNED, key, () => ({
         gear: rows,
+        arrow,
         profiles: zoneProfiles(eraOnly),
         leftOut,
         mobLevel: (name: string) => mobLevelOf(name, eraOnly),
@@ -337,7 +344,7 @@ export function usePlanCorpora(
       }))
     },
     // `met` is in the key because it keys the era verdicts both folds read through mobOutOfEra.
-    [rows, keys, side, era, eraOnly, leftOut, met, role, classes, manaStat, survivability]
+    [rows, keys, side, arrow, era, eraOnly, leftOut, met, role, classes, manaStat, survivability]
   )
 }
 
@@ -350,16 +357,17 @@ export function usePlanCorpora(
 export function useOwnedUpgrades(
   rows: readonly GearRow[],
   ownership: GearOwnershipMap | null,
-  picks: Pick<PlanPicks, 'role' | 'classes' | 'manaStat' | 'survivability' | 'deity'>
+  picks: Pick<PlanPicks, 'role' | 'classes' | 'manaStat' | 'survivability' | 'deity'>,
+  arrow: PlanCorpora['arrow']
 ): OwnedUpgrade[] {
   // The deity gates what may be advised (`wearable`, the Exaltations screen's rule); null while unknown or switched off.
   const { role, classes, manaStat, survivability, deity } = picks
   const keys = useMemo(() => ownedKeysOf(ownership), [ownership])
   const byKey = useMemo(() => new Map(rows.map((row) => [row.key, row])), [rows])
   return useMemo(() => {
-    const scope = { role, classes, manaStat, survivability, deity }
+    const scope = { role, classes, manaStat, survivability, deity, arrow }
     return ownedUpgrades(keys, byKey, ownedSide(keys, byKey, scope), scope)
-  }, [keys, byKey, role, classes, manaStat, survivability, deity])
+  }, [keys, byKey, role, classes, manaStat, survivability, deity, arrow])
 }
 
 /** The Deity chip's state (`PlanHiddenLine.tsx`): the log's deity, the stored switch (on by default), and the deity that gates. */

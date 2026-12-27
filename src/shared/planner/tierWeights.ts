@@ -29,12 +29,14 @@
 // THE HANDS BY THE WIKI'S MODEL (owner, 2026-12-12; `meleeModel.ts` has the sources): a 1H or 2H
 // ratio is its MAIN-HAND ratio, DMG/delay plus the wiki's damage bonus at the board's level over
 // 2 x delay; in SECONDARY a one-hander counts its plain DMG/delay times the off hand's weight (dual
-// wield chance and the off hand's lost triple attacks), never the bonus. A bow's ratio is plain.
+// wield chance and the off hand's lost triple attacks), never the bonus. A bow gets no bonus either; its ratio is
+// counted with the arrow it fires (Malkil, 2026-12-27; `bisArrows.ts`, `TierModel.arrow`), a throwing weapon's is plain.
 //
 // PURE, relative value imports (the shared/planner house rule) so the node test runner loads it.
 
 import type { ClassAbbr } from '../classCombo'
 import { poolPoints, type ClassPoolTable } from '../classPools'
+import { arrowRatio, bestArrow, bowElementalRatio, type ArrowShare } from './bisArrows'
 import type { GearRow, GearStats } from './gear'
 import { castsFromBoth, manaStatOf, oneMana, startingMana } from './manaStat'
 import type { ManaStat } from './roleWeights'
@@ -67,7 +69,7 @@ import { equipSlotOf, type PlanSlotId } from './types'
 import { statsWithWorn } from './wornEffect'
 
 /** What a score reads off an item. `GearRow` is one. */
-export type TierItem = Pick<GearRow, 'stats'> & Partial<Pick<GearRow, 'skill' | 'dropLevels' | 'eraTag' | 'slots' | 'skillMods' | 'worn'>>
+export type TierItem = Pick<GearRow, 'stats'> & Partial<Pick<GearRow, 'skill' | 'dropLevels' | 'eraTag' | 'slots' | 'skillMods' | 'worn' | 'elementalDmg' | 'name' | 'classes' | 'flags'>>
 
 /** What an item gives each chip; `onBoard` reads the Mana ones off a board. */
 export type ChipValues = Partial<Record<ScoredChip, number>>
@@ -185,19 +187,23 @@ export function statOnBoard(values: ChipValues, stat: BoardStat, board: TierBoar
 
 /**
  * A weapon's slot-free ratio: a 1H or 2H one's main-hand ratio with the wiki's damage bonus at `level`
- * (`meleeModel.mainHandRatio`), a bow's plain DMG/delay (the wiki: archery uses the primary hand's
- * bonus, not the bow's). Undefined for anything that is not a weapon of a known kind.
+ * (`meleeModel.mainHandRatio`), a bow's DMG and its `arrow`'s over the bow's delay (the wiki: archery uses the primary
+ * hand's bonus, not the bow's), a throwing weapon's plain DMG/delay. Undefined for anything that is not a weapon of a
+ * known kind.
  */
-export function weaponRatio(item: TierItem, level: number): number | undefined {
+export function weaponRatio(item: TierItem, level: number, arrow?: ArrowShare): number | undefined {
   const kind = weaponKindOf(item.skill)
   if (kind === null) return undefined
-  if (kind === 'ranged') return gearRatio(item.stats)
+  if (kind === 'ranged') {
+    const own = gearRatio(item.stats)
+    return own === undefined ? undefined : own + bowElementalRatio(item) + arrowRatio(item, arrow)
+  }
   const r = mainHandRatio(item.stats.DMG, item.stats.DELAY, kind, level)
   return r === undefined ? undefined : r.plain + r.bonus
 }
 
-/** Every chip's value on an item, both RESISTS and the five split chips; ratios at `level` (`weaponRatio`). */
-export function deriveChips(item: TierItem, conv: Conversions, level: number = MELEE_REFERENCE_LEVEL): ChipValues {
+/** Every chip's value on an item, both RESISTS and the five split chips; ratios at `level`, a bow's with `arrow` (`weaponRatio`). */
+export function deriveChips(item: TierItem, conv: Conversions, level: number = MELEE_REFERENCE_LEVEL, arrow?: ArrowShare): ChipValues {
   // The worn effect's stats count like the item's own (owner, 2026-12-14; `wornEffect.ts`).
   const stats = statsWithWorn(item)
   const out: ChipValues = {}
@@ -214,7 +220,7 @@ export function deriveChips(item: TierItem, conv: Conversions, level: number = M
   }
   if (any) out.RESISTS = sum / SPLIT_RESISTS.length
   const kind = weaponKindOf(item.skill)
-  const ratio = weaponRatio(item, level)
+  const ratio = weaponRatio(item, level, arrow)
   if (kind !== null && ratio !== undefined) out[RATIO_CHIP_OF[kind]] = ratio
   return out
 }
@@ -254,6 +260,8 @@ export interface TierModel {
   conv: Conversions
   /** the level, classes and Ambidexterity the ratio chips are worked out at (`meleeModel.ts`) */
   melee: MeleeSetup
+  /** the arrow every bow's ratio is counted with (`bisArrows.ts`): the best the classes can fire, or the sheet's own (`withArrow`); absent = none */
+  arrow?: ArrowShare
   /** one good endgame piece of each stat; both Mana chips share Mana's (`chipUnit`) */
   units: Readonly<Record<BoardStat, number>>
   /** the median stat budget per `slot|band` */
@@ -329,12 +337,12 @@ export type TierModelOptions =
   | { admit?: (row: TierItem) => boolean; ambidexterity?: boolean; skills?: LoggedSkills; pools?: ClassPoolTable }
 
 /** `deriveChips`, each item worked out once. */
-function valuesAt(conv: Conversions, level: number): TierModel['valuesOf'] {
+function valuesAt(conv: Conversions, level: number, arrow: ArrowShare | undefined): TierModel['valuesOf'] {
   const cache = new WeakMap<TierItem, ChipValues>()
   return (item) => {
     let v = cache.get(item)
     if (v === undefined) {
-      v = deriveChips(item, conv, level)
+      v = deriveChips(item, conv, level, arrow)
       cache.set(item, v)
     }
     return v
@@ -356,9 +364,24 @@ export function withMana(model: TierModel, stat: ManaStat): TierModel {
   const held = sides[stat]
   if (held !== undefined) return held
   const conv = oneMana(model.conv, stat)
-  const made: TierModel = { ...model, conv, valuesOf: valuesAt(conv, model.melee.level) }
+  const made: TierModel = { ...model, conv, valuesOf: valuesAt(conv, model.melee.level, model.arrow) }
   sides[stat] = made
   SIDES.set(made, sides)
+  return made
+}
+
+/** The last model `withArrow` made of each, so a bow's ratio asked for again reads the same one. */
+const ARMED = new WeakMap<TierModel, TierModel>()
+
+const sameArrow = (a: ArrowShare | undefined, b: ArrowShare | undefined): boolean => a?.name === b?.name && a?.damage === b?.damage
+
+/** The model with every bow's ratio counted with `arrow`: the one the sheet puts in Ammo, at the slider's tier. The units stay. */
+export function withArrow(model: TierModel, arrow: ArrowShare | undefined): TierModel {
+  if (sameArrow(model.arrow, arrow)) return model
+  const held = ARMED.get(model)
+  if (held !== undefined && sameArrow(held.arrow, arrow)) return held
+  const made: TierModel = { ...model, arrow, valuesOf: valuesAt(model.conv, model.melee.level, arrow) }
+  ARMED.set(model, made)
   return made
 }
 
@@ -369,7 +392,9 @@ export function buildTierModel(all: readonly TierItem[], classes: readonly Class
   const conv = conversionsFor(classes, level, opts.pools)
   const melee: MeleeSetup = { level, classes, ambidexterity: opts.ambidexterity === true, ...(opts.skills === undefined ? {} : { skills: opts.skills }) }
   // With both mana stats the units and budgets are measured with each item's larger one, so both sides share one Mana unit.
-  const valuesOf = valuesAt(conv, level)
+  // A bow's ratio is measured with the best arrow the classes fire, so the ranged unit means the figure bows are ranked by.
+  const arrow = bestArrow(rows, classes)
+  const valuesOf = valuesAt(conv, level, arrow)
   const units = measureUnits(rows, valuesOf)
   const groups = new Map<string, number[]>()
   for (const row of rows) {
@@ -378,7 +403,7 @@ export function buildTierModel(all: readonly TierItem[], classes: readonly Class
   }
   const typicalBudget = new Map<string, number>()
   for (const [key, list] of groups) if (list.length >= 5) typicalBudget.set(key, median(list) ?? 0)
-  return withMana({ conv, melee, units, typicalBudget, valuesOf }, startingMana(classes))
+  return withMana({ conv, melee, ...(arrow === undefined ? {} : { arrow }), units, typicalBudget, valuesOf }, startingMana(classes))
 }
 
 export interface ItemBudget {
@@ -449,12 +474,14 @@ export function modelOffHand(model: Pick<TierModel, 'melee'>): OffHand {
   return offHandWeight(model.melee.classes, model.melee.level, model.melee.ambidexterity, model.melee.skills)
 }
 
-/** A ratio as it counts in a cell: `value = weight x (plain + bonus)`. */
+/** A ratio as it counts in a cell: `value = weight x (plain + bonus + arrow)`. */
 export interface RatioParts {
   /** DMG / delay */
   plain: number
-  /** the wiki damage bonus's share: bonus / (2 x delay); 0 in the off hand and on a bow */
+  /** the wiki damage bonus's share: bonus / (2 x delay); 0 in the off hand; on a bow, its own elemental damage's share */
   bonus: number
+  /** a bow's: what the arrow it fires adds (`bisArrows.arrowRatio`); 0 on anything else */
+  arrow: number
   /** 1, or the off hand's weight in SECONDARY */
   weight: number
   value: number
@@ -468,8 +495,9 @@ export function cellRatio(item: TierItem, chip: RatioChip, ctx: Pick<TierContext
   const weight = ratioWeight(chip, ctx.slot, ctx.classes, ctx.model.melee)
   if (weight === 0) return undefined
   const offHand = ctx.slot !== undefined && equipSlotOf(ctx.slot) === 'SECONDARY'
-  const bonus = offHand ? 0 : stated - plain
-  return { plain, bonus, weight, value: weight * (plain + bonus) }
+  const arrow = arrowRatio(item, ctx.model.arrow)
+  const bonus = offHand ? 0 : chip === 'RATIO_RANGED' ? bowElementalRatio(item) : stated - plain
+  return { plain, bonus, arrow, weight, value: weight * (plain + bonus + arrow) }
 }
 
 /** An item's chip values as they count in the context's cell: a ratio by `cellRatio`, left out where it does not swing. */

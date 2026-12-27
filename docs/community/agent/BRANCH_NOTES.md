@@ -664,7 +664,8 @@ where one exists.
       in the name (46 arrows, Shardwing DMG 12 the best, state no skill). `GearRow.elementalDmg` =
       Fire+Cold+Poison+Magic+Disease DMG, unscaled; Bane left out (one body type). The bow rule lives
       in THREE places that must agree: the search's bow variant (`bisSearch.ts`), `bisCaps`
-      `bowRuleHolds`, and `withArrow` (places a zero-score arrow the search left out).
+      `bowRuleHolds`, and `withArrow` (places a zero-score arrow the search left out). Since 2026-12-27 the arrow
+      counts in the bow's ratio too ("A bow with its arrow" below).
     - SPLIT RESISTS count a fifth each through `tierWeights.chipUnit()` (Resists unit x 5). Anything
       dividing by `model.units[chip]` directly bypasses it.
     - LEVEL: default 50; `planner/statCaps.maxCharacterLevel` 50, 55 from `KUNARK_LAUNCH` (local
@@ -11829,3 +11830,28 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   other tab corrects for this yet.
 - `history.ts archivedRowsOf` is keyed by the merged state object: copy that object before asking and the archive's
   rows are taken for live ones.
+
+## A bow with its arrow, and where a skill mod shows (2026-12-27, branch `bis-bow-skillmods`; requirements/bis-sheet.md)
+
+- **THE LAW** (Malkil): a bow's ratio = (its DMG + the arrow's DMG + half the arrow's elemental) / the bow's delay. The arrow
+  is `TierModel.arrow` (`bisArrows.ts ArrowShare`), so every reader of `weaponRatio` gets it. Never add an arrow in a view.
+- WHICH ARROW: `bisSheet.armed(opts)` reads the first of the sheet's own Ammo list (classes, era, Owned only, Excluded, Ammo
+  lock, tier) and `planBisSheet` returns the armed model: the UI takes `plan.opts.model`, never the one it passed in. Gear BEST
+  and the Plan tab have no Ammo cell: `useTierScoring` and `usePlanArrow` take the best in-era arrow the classes can fire.
+- One arrow is best for every bow (its share is a constant over the bow's delay), so bow and arrow need no joint search. The one
+  coupling is copies: `bisSearch.ts KeptArrow` holds the arrow's copy for Ammo while a bow is in Range.
+- THE UNIT MOVED: with an arrow a point of ranged ratio is measured against bows with arrows (0.303 to 0.530 at level 55), so
+  Ranged ratio points outside "damage first" keep their size. Classes that fire no arrow keep 0.303.
+- The Gear tab's Ratio column stays the item's own on purpose; BEST and EFF DMG count the arrow.
+- Changed picks, level 55: Wind Saber for Windstriker in RNG, RNG/WIZ/MAG, RNG/WAR/MNK, RNG/DRU/WIZ, PAL/RNG/WAR, RNG/ROG/SHM,
+  at +0 and +10. No change on the default boards of ROG/MNK/BRD, WAR/MNK/SHM, WIZ/MAG/ENC; with Ranged ratio in S the first two
+  take a bow over Shissar Fangs at +10. Several arrows tie at 24; the name breaks it (Blessed Champion before Blessed Guardian).
+- SKILL MODS: `bisModItem.ts` finds the best item whose mod counts below the next five (`BisCell.modItem`; shown only, never
+  picked). `bisSkillMods.skillModBlocks` says why a mod counts nothing. In "Hit my targets" none is counted, so none is listed.
+
+What's new, draft for the next release (rewrite at the release, thanks to Malkil):
+
+- Best in slot: a bow is ranked with the arrow it fires, so a fast bow can beat a harder hitting slow one. The Range card shows
+  the bow alone and with the arrow (thanks to Malkil).
+- Best in slot: a skill mod says how much of the score it is ("Offense skill 5% ≈ +11 Attack, +11.7 score"), and the best item
+  with one is listed with its place even when it is not in the next five (thanks to Malkil).

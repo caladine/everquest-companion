@@ -132,7 +132,8 @@ export function useBisSheet(rows: readonly GearRow[], prefs: BisPrefs, { classes
   // For classes that cast from both INT and WIS the sheet says which gives its mana, and all that reads the sheet reads
   // the model on that side (owner, 2026-12-16; `planner/bisMana.ts`). What is worn has totals and an answer of its own.
   const side = built.mana?.stat
-  const model = side === undefined ? anySide : withMana(anySide, side)
+  // The plan's own model: on that side, and counting a bow with the arrow this sheet puts in Ammo (`bisSheet.armed`).
+  const model = plan.opts.model
   useEffect(() => {
     if (side !== undefined) keepManaSide(classes, side)
   }, [classes, side])
