@@ -4,6 +4,7 @@
 // export), rename and forget, the guess (gear, then /who classes and race, then a new name), the stale warning, the
 // own /who row with its race, and the tags the Inventory tab draws, with the column, its default and its filter.
 
+import { NO_MARKS } from '../src/renderer/src/features/inventory/keepMarks'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -309,7 +310,7 @@ test('Equipped in: in the picker, a default once an export is filed, and a filte
   assert.deepEqual(defaultHeldColumns(false), DEFAULT_HELD_COLUMNS)
   assert.deepEqual(defaultHeldColumns(true), [...DEFAULT_HELD_COLUMNS, 'loadouts'])
   const row = (name: string, loadouts?: JudgedItem['loadouts']): JudgedItem => ({
-    ...judge({ id: `bags|${name}`, name, item: name, lane: 'bags', count: 1, spots: [], hosts: [] }, undefined, new Map(), new Map()),
+    ...judge({ id: `bags|${name}`, name, item: name, lane: 'bags', count: 1, spots: [], hosts: [] }, undefined, new Map(), NO_MARKS),
     ...(loadouts === undefined ? {} : { loadouts })
   })
   const items = [row('Sword', [{ id: 'a', label: 'DPS', classes: 'WAR/BER', at: T0, slots: ['primary'] }, { id: 'b', label: 'Tank', classes: '', at: T0, slots: ['secondary'] }]), row('Junk')]
@@ -323,7 +324,7 @@ test('a row is tagged by the item it is: a spare copy is, a socketed or spare ex
   const s = fileExport(noteExport(EMPTY_LOADOUT_GEAR, { at: T0, slots: [{ slot: 'face', name: 'Polished Mithril Mask' }, { slot: 'face/7', name: 'Batfang Headband (Exaltation)' }] }), T0, { name: 'Tank' })
   const tags = loadoutTags(s)
   const row = (name: string, lane: string, count = 1, gem?: 'Exaltation' | 'Ornament'): JudgedItem =>
-    judge({ id: `${lane}|${name}`, name, item: name, lane, count, spots: [], hosts: [], ...(gem === undefined ? {} : { gem }) }, undefined, new Map(), new Map())
+    judge({ id: `${lane}|${name}`, name, item: name, lane, count, spots: [], hosts: [], ...(gem === undefined ? {} : { gem }) }, undefined, new Map(), NO_MARKS)
   const rows = [row('Polished Mithril Mask', 'bank'), row('Polished Mithril Mask (Exaltation)', 'keyring', 2, 'Exaltation'), row('Batfang Headband (Exaltation)', SOCKET_LANE, 1, 'Exaltation'), row('Batfang Headband (Exaltation)', 'bags', 2, 'Exaltation')]
   const totals = heldTotals(rows)
   const [mask, spareMaskExaltation, socketed, spareExaltation] = rows.map((r) => withLoadouts(r, tags, totals))

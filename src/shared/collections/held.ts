@@ -152,7 +152,9 @@ function placeWords(c: HeldCopy): string | null {
  *
  * THE WINDOW'S "Add All From Inventory" BUTTON takes only from your bags and your bank (owner,
  * 2026-12-08, with a screenshot of the window: "it will collect from BAGS on you or in bank, but not
- * equipment or tradeskill or dragon horde"). So a piece in bags or bank says the button picks it up,
+ * equipment or tradeskill or dragon horde"), from the bank only while it is open: the button's own tooltip in the client's EQUI_CollectionsWnd.xml (2026-12-27), "Moves every
+ * collectable item from your inventory (and your bank, while it is open) into its collection slot." So a piece in
+ * the bags says the button picks it up, one in the bank says to open the bank first,
  * and a piece in the Dragon's Hoard, on a key ring or in the shared bank (not named either way, so not
  * promised) says to drag it in by hand.
  */
@@ -162,7 +164,8 @@ export function moveInHint(copies: readonly HeldCopy[] | undefined): string | nu
     const where = placeWords(c)
     if (where === null) return null
     const at = `${c.place === 'keyring' ? 'On' : 'In'} ${where}`
-    if (c.place === 'bag' || c.place === 'bank') return `${at}: Add All From Inventory picks it up`
+    if (c.place === 'bank') return `${at}: open it, then Add All From Inventory`
+    if (c.place === 'bag') return `${at}: Add All From Inventory picks it up`
     if (c.place === 'depot') return `${at}: take it out to your bags, then Add All From Inventory`
     return `${at}: Add All From Inventory skips it, so drag it into the collection window`
   }
