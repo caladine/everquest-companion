@@ -135,6 +135,18 @@ impl HoldGroup {
         self.round_used += 1;
     }
 
+    /// A landing the caller KNOWS is another mob of this name (`buff_echo.rs`), so it refreshes none
+    /// and is never measurable. On a singleton there is no other: it lands as usual.
+    pub fn append(&mut self, ts: i64) {
+        if self.singleton {
+            return self.land(ts, true);
+        }
+        self.holds.push(Hold {
+            started_ts: ts,
+            clean: false,
+        });
+    }
+
     /// Every landing of the current round loses its clean flag — a round of two is two mobs.
     fn contaminate_round(&mut self) {
         let round_ts = self.round_ts;

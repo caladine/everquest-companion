@@ -23,7 +23,7 @@ test('every addition is still missing from the scrape (delete one the wiki now c
 test('a scraped row of the same name wins over the addition', () => {
   const scraped = { ...SPELL_ADDITIONS[0].row, durationMs: 1 }
   const { spells, report } = applySpellAdditions([scraped])
-  assert.equal(spells.length, 1)
+  assert.equal(spells.length, SPELL_ADDITIONS.length)
   assert.equal(spells[0].durationMs, 1)
   assert.deepEqual(report.superseded, [scraped.name])
 })
@@ -37,6 +37,18 @@ test('Frenzied Burnout I is in the loaded catalog, its landing resolvable', () =
     [...db.castOnOtherSuffix.values()].some((c) => c.some((s) => s.name === 'Frenzied Burnout I')),
     'its cast-on-other landing is in the suffix table'
   )
+})
+
+test("Denon's Desperate Echo is a 12 second debuff that no line lands and no class scribes", () => {
+  const db = loadSpellDb()
+  const row = db.spells.find((s) => s.name === "Denon's Desperate Echo")
+  assert.equal(row?.durationMs, 12_000)
+  assert.equal(row.spellType, 'Detrimental')
+  assert.equal(row.classes, undefined)
+  assert.ok(![...db.castOnOtherSuffix.values()].some((c) => c.some((s) => s.name === row.name)))
+  // the Dirge's own page is what says it is applied every time
+  const dirge = db.spells.find((s) => s.name === "Denon's Desperate Dirge")
+  assert.ok(dirge?.effects?.includes("100% chance · Denon's Desperate Echo"))
 })
 
 test("the engine's sidecar carries the same rows", () => {

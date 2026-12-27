@@ -33,6 +33,8 @@ pub mod bazaar_parse;
 pub mod bazaar_words;
 pub mod buff_anchors;
 pub mod buff_conflicts;
+/// Denon's Desperate Echo: a debuff the log never names, landed by its spell's damage line.
+pub mod buff_echo;
 pub mod buff_landing;
 pub mod buff_procs;
 pub mod buff_rounds;

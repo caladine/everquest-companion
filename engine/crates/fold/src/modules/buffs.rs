@@ -274,7 +274,7 @@ impl BuffsModule {
             return self.on_level(ev.int(Key::Level), core);
         }
         self.pets.note_acted(ev);
-        self.on_swing(ev, core)
+        self.land_echo(ev, core) | self.on_swing(ev, core)
     }
 
     /// The log stated your level. The floors read the highest since the last rebirth
