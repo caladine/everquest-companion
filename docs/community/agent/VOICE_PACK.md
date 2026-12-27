@@ -29,7 +29,7 @@ The updater reads `https://github.com/kaltinril/everquest-companion/releases/lat
 install look for `test.yml` in it and stop updating. So create every voice release with both `--prerelease` and `--latest=false`, and never promote
 one.
 
-- `tests/speechRuntimePack.test.mts` fails if a workflow gains a tag trigger a voice tag would match.
+- `tests/speechRuntimePack.test.mts` fails if a workflow gains any tag trigger but `community-*`.
 - **Create a voice tag only on a `main_community` commit from 2026-12-15 on** (or at least f2dc011d0). A tag starts the workflows of the commit it
   points at, and an older commit's `build.yml` would run the original's release job.
 

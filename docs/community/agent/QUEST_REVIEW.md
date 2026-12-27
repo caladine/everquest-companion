@@ -204,7 +204,7 @@ Narrow on purpose. Do not widen one without listing every page it moves and read
 - **A combine's ingredients are its needs** (owner; `withRecipeNeeds`), from the result's one items.json recipe, when the line's own linked
   ingredients are all in it. Not reached: a combine whose line names no result, a result with no recipe, and a combine in prose.
 - **A kill with its drops listed under it** yields them; the list lines are no steps, and a kill's drops are never its `needs` (`yieldLists`).
-- The giver's position is read from his own sentence (`is located at -206, -677`; `questInfo.ts`), in `/loc` order.
+- The giver's position is read from the giver's own sentence (`is located at -206, -677`; `questInfo.ts`), in `/loc` order.
 - A generic `Checklist` heading takes its part's name from the section above it (`questChecklist.ts`). A quest section with no checklist, on a
   page whose other sections have one, is read from its walkthrough (`questSectionSteps.ts`). Not reached: prose after a checklist, and `;*` lines.
 - A capitalised name quoted right after an NPC link, with no verb of saying, is a nickname and not words to say.
