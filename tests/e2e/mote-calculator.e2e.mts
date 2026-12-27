@@ -51,26 +51,26 @@ async function openMotes(page: Page): Promise<void> {
 
 /** The How many column (owner, 2026-12-27: "things do not line up (the orange numbers)"): numbers under numbers, words under words, on the Use text's line. */
 async function linedUp(page: Page, label: string): Promise<void> {
-  const got = await page.evaluate(() => {
-    const spread = (xs: number[]): number => Math.max(...xs) - Math.min(...xs)
-    const all = (id: string): Element[] => [...document.querySelectorAll(`[data-testid="${id}"]`)]
-    /** where the text of an element stands: a zero-size mark on its baseline */
-    const base = (el: Element): number => {
-      const mark = document.createElement('span')
-      mark.style.cssText = 'display:inline-block;width:0;height:0'
-      el.prepend(mark)
-      const y = mark.getBoundingClientRect().bottom
-      mark.remove()
-      return y
-    }
-    const off = [...document.querySelectorAll('[data-testid="mote-step"]')].flatMap((row) => {
-      const n = row.querySelector('[data-testid="mote-number"]')
-      const use = row.querySelector('td:nth-child(2) p')
-      return n === null || use === null ? [] : [Math.abs(base(n) - base(use))]
-    })
-    const words = all('mote-word').filter((w) => w.textContent !== '')
-    return { n: all('mote-number').length, numbers: spread(all('mote-number').map((e) => e.getBoundingClientRect().right)), words: spread(words.map((e) => e.getBoundingClientRect().left)), line: Math.max(...off) }
-  })
+  // No named function inside: the page has no `__name`, which the test's compiler would call for one.
+  const rows = await page.$$eval('[data-testid="mote-step"]', (steps) =>
+    steps.map((row) => ({
+      numbers: [...row.querySelectorAll('[data-testid="mote-number"]')].map((e) => e.getBoundingClientRect().right),
+      words: [...row.querySelectorAll('[data-testid="mote-word"]')].filter((e) => e.textContent !== '').map((e) => e.getBoundingClientRect().left),
+      // the Use text's first line and the first number, each by a zero-size mark on its baseline
+      lines: [row.querySelector('td:nth-child(2) p'), row.querySelector('[data-testid="mote-number"]')].flatMap((el) => {
+        if (el === null) return []
+        const mark = document.createElement('span')
+        mark.style.cssText = 'display:inline-block;width:0;height:0'
+        el.prepend(mark)
+        const y = mark.getBoundingClientRect().bottom
+        mark.remove()
+        return [y]
+      })
+    }))
+  )
+  const spread = (xs: number[]): number => Math.max(...xs) - Math.min(...xs)
+  const numbers = rows.flatMap((r) => r.numbers)
+  const got = { n: numbers.length, numbers: spread(numbers), words: spread(rows.flatMap((r) => r.words)), line: Math.max(...rows.filter((r) => r.lines.length === 2).map((r) => spread(r.lines))) }
   check(`[${label}] the counts line up, numbers and words, on the line of the Use text`, got.n > 1 && got.numbers <= 1 && got.words <= 1 && got.line <= 1, JSON.stringify(got))
 }
 
