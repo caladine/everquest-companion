@@ -255,7 +255,8 @@ test('known spells: log gems and sets, cast ranks, and only my own saved sets co
   assert.equal(seen["Garrison's Mighty Mana Shock"], true, 'a cast rank counts, apostrophe folded')
   assert.equal(seen['Inferno Shock'], false, "another character's saved set is not my book")
   assert.equal(s.unseen, s.gems.filter((g) => g.seen === false).length)
-  assert.match(suggestedSetText(s, ['WIZ'] as never, 35), /Inferno Shock \(L26\) - .* \(not seen in your spellbook\)/)
+  assert.match(suggestedSetText(s, ['WIZ'] as never, 35), /Inferno Shock \(L26\) - .* \(not seen\)/)
+  assert.match(suggestedSetText(s, ['WIZ'] as never, 35, { exported: true }), /Inferno Shock \(L26\) - .* \(missing\)/)
 })
 
 // ---- ranks the log has seen (built 2026-11-30) ---------------------------------------------------
@@ -287,6 +288,7 @@ test('ranks: the newer rung keeps the gem even when an older rung at rank IV bea
   const hint = s.gems[0].upgrade
   assert.deepEqual(hint, { older: 'Frost Shock', rank: 4, side: 'damage' })
   assert.equal(upgradeHintText(s.gems[0].name, hint), 'Older Frost Shock at rank IV hits harder: upgrade Ice Shock')
+  assert.equal(upgradeHintText(s.gems[0].name, hint, true), 'Older Frost Shock at rank IV hits harder: get Ice Shock, then upgrade it', 'a spell the spellbook lacks')
 })
 
 test('ranks: no hint when the older rung at rank II does not beat the newer rung, nor at IV when the newer is IV too', () => {
@@ -304,7 +306,7 @@ test('the upgrade hint, by what the older rung does better', () => {
 test('the text names the seen rank after a gem, unless ranks are hidden', () => {
   const s = suggestSpellSet(COLD, ['WIZ'] as never, 40, { kind: 'damage', ranks: seen({ 'Ice Shock': 4 }) })
   assert.match(suggestedSetText(s, ['WIZ'] as never, 40), /^1\. Ice Shock \(rank IV\) \(L34\) - Cold DD$/m)
-  assert.match(suggestedSetText(s, ['WIZ'] as never, 40, false), /^1\. Ice Shock \(L34\) - Cold DD$/m)
+  assert.match(suggestedSetText(s, ['WIZ'] as never, 40, { showRanks: false }), /^1\. Ice Shock \(L34\) - Cold DD$/m)
 })
 
 test('ranks: an observed rank I is base, and says nothing', () => {

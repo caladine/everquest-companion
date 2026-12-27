@@ -5,7 +5,7 @@
 // THE CLAIM UNDER TEST: only an export turns "not seen" into "not in your exported spellbook"; the next
 // rank's gain is the Spell upgrades tab's own figure; a buff is read on its biggest point stat at the
 // measured rate; what no rank is measured to move says so and gets no number; every rank left is listed
-// with its cost, the raid one apart.
+// with its cost, the raid one apart; motes are never advised on a spell the player is proved to lack.
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -14,7 +14,7 @@ import type { UnlockSpell } from '../src/shared/levelUnlocks'
 import { liftedUnlocks } from '../src/shared/spellEra'
 import { spellMaxRankNow } from '../src/shared/eraScope'
 import type { ObservedSpellRanksSnap } from '../src/shared/spellRanks'
-import { adviceSummary, adviseSet, unseenWords } from '../src/shared/spellSetAdvice'
+import { adviseSet, missingLabel, motesSplit, nextMotesLabel, unseenTag, unseenWords } from '../src/shared/spellSetAdvice'
 import { knownSpells, suggestSpellSet } from '../src/shared/spellSetSuggest'
 import { buildUpgradePlan } from '../src/shared/spellUpgradePlan'
 import { spellbookOwnedKeys } from '../src/shared/spellbookOwnership'
@@ -70,7 +70,7 @@ test('a pet has no measured gain, and no number is made up for it', () => {
   const a = adviseSet([gem('Emissary of Thule')], { spells: REAL.spells, level: 60, ranks: null })
   assert.deepEqual(a.next, [])
   assert.deepEqual(a.flat, [{ name: 'Emissary of Thule', words: 'No measured gain for a pet. It costs less mana and casts faster.' }])
-  assert.equal(adviceSummary(a, false), 'no measured gain from the next motes')
+  assert.equal(nextMotesLabel(a, false), 'Next motes: no measured gain')
 })
 
 test('a spell motes take no further says its rank', () => {
@@ -83,8 +83,11 @@ test('not seen is not "missing": only an exported spellbook changes the words, a
   const plain = suggestSpellSet(REAL, MNS, 60, { kind: 'damage', known: knownSpells({ scribed: ['Bane of Nife'] }) })
   const a = adviseSet(plain.gems, { spells: REAL.spells, level: 60, ranks: null })
   assert.ok(a.unseen.length === plain.gems.length - 1 && !a.unseen.includes('Bane of Nife'))
-  assert.match(adviceSummary(a, false), /^\d+ not seen in your spellbook · /)
-  assert.equal(unseenWords(true), 'not in your exported spellbook')
+  assert.equal(missingLabel(a, false), `${String(a.unseen.length)} not seen`)
+  assert.equal(missingLabel(a, true), `${String(a.unseen.length)} missing`)
+  assert.equal(missingLabel({ unseen: [], blind: false }, true), null, 'nothing to say')
+  assert.deepEqual([unseenTag(false), unseenTag(true)], ['not seen', 'missing'])
+  assert.equal(unseenWords(true), 'Missing from your exported spellbook')
   const book = spellbookOwnedKeys({ names: ['Bane of Nife', 'Emissary of Thule'] })
   const withBook = suggestSpellSet(REAL, MNS, 60, { kind: 'damage', known: knownSpells({ book }) })
   assert.ok(!adviseSet(withBook.gems, { spells: REAL.spells, level: 60, ranks: null }).unseen.includes('Emissary of Thule'))
@@ -95,6 +98,7 @@ test('knowing nothing of the player is said as that, not as fourteen missing spe
   const set = suggestSpellSet(REAL, MNS, 60, { kind: 'damage', known: null })
   const a = adviseSet(set.gems, { spells: REAL.spells, level: 60, ranks: null })
   assert.equal(a.blind, true)
+  assert.equal(missingLabel(a, false), 'Missing: not known yet')
   assert.deepEqual(a.unseen, [])
 })
 
@@ -104,6 +108,34 @@ test('a gem above the level names the rank it needs, and its next motes count fr
   const a = adviseSet(set.gems, { spells: REAL.spells, level: 55, ranks })
   const pet = a.needs.find((n) => n.name === 'Emissary of Thule')
   assert.deepEqual(pet?.need, { rank: 8, level: 55, motes: 252 })
-  assert.match(adviceSummary(a, false), /\d+ needs? upgrades first/)
+  assert.match(nextMotesLabel(a, false), /^Next motes: \S.* \+\d+\.\d%$/)
   for (const n of a.next) assert.equal(n.rank, 0, `${n.name}: the rank it must reach is not one it has`)
+})
+
+test('an exported spellbook: the summary names the best spell the player has, and the missing ones wait in their own group', () => {
+  const advise = (gems: ReturnType<typeof gem>[]): ReturnType<typeof adviseSet> => adviseSet(gems, { spells: REAL.spells, level: 60, ranks: held({ 'Torrent of Poison': 3 }) })
+  const missing = gem('Ice Strike', { seen: false })
+  const a = advise([missing, gem('Emissary of Thule', { seen: false }), gem('Torrent of Poison', { seen: true }), gem('Alacrity', { seen: true })])
+  assert.equal(a.next[0].name, 'Ice Strike', 'the best per point is the one not held')
+  assert.match(nextMotesLabel(a, true), /^Next motes: Torrent of Poison \+\d+\.\d%$/)
+  const { now, later } = motesSplit(a, true)
+  assert.deepEqual([now.next.map((g) => g.name), now.flat.map((f) => f.name)], [['Torrent of Poison'], ['Alacrity']])
+  assert.deepEqual([later.next.map((g) => g.name), later.flat.map((f) => f.name)], [['Ice Strike'], ['Emissary of Thule']])
+  // Nothing the player has gains: said as that, and no missing spell is named.
+  assert.equal(nextMotesLabel(advise([missing, gem('Alacrity', { seen: true })]), true), 'Next motes: no measured gain on the spells you have')
+  assert.equal(nextMotesLabel(advise([gem('Alacrity', { seen: true })]), true), 'Next motes: no measured gain')
+})
+
+test('with no export the ranking keeps every spell; the summary prefers one seen, and marks one that is not', () => {
+  const advise = (seen: boolean | undefined): ReturnType<typeof adviseSet> =>
+    adviseSet([gem('Ice Strike', { seen: false }), gem('Torrent of Poison', seen === undefined ? {} : { seen })], { spells: REAL.spells, level: 60, ranks: held({ 'Torrent of Poison': 3 }) })
+  const a = advise(true)
+  const { now, later } = motesSplit(a, false)
+  assert.deepEqual(now.next.map((g) => [g.name, g.unseen]), [['Ice Strike', true], ['Torrent of Poison', undefined]])
+  assert.deepEqual(later, { next: [], flat: [] })
+  assert.match(nextMotesLabel(a, false), /^Next motes: Torrent of Poison \+\d+\.\d%$/)
+  assert.match(nextMotesLabel(advise(false), false), /^Next motes: Ice Strike \+\d+\.\d% \(not seen\)$/)
+  // Nothing known of the player's spells: nothing is marked.
+  const blind = adviseSet([gem('Ice Strike')], { spells: REAL.spells, level: 60, ranks: null })
+  assert.match(nextMotesLabel(blind, false), /^Next motes: Ice Strike \+\d+\.\d%$/)
 })

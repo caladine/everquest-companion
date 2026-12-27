@@ -17,8 +17,14 @@
 // set), stays stored, and works again when it can. A picked buff that does not stack with another buff
 // of the set still stands, says so (`contests`), and the totals leave out what it does not stack with.
 //
+// EXCLUDE IS THE OTHER HALF (owner, 2026-12-27: "Add an exclude button also, maybe someone doesn't want to use
+// the spell in that set or whatever"). An excluded spell is no candidate of its set, so the set re-solves and
+// the next best takes the gem. It names one spell, never its line: an older rung may come next. Buffs and
+// Permanent are one solve, so both leave out what either excludes. A group-mate may still cast it on you. A
+// pick is the later word: picking an excluded spell puts it back, and excluding a spell drops your picks of it.
+//
 // STORED as the shared per-character marks (renderer `lib/characterMarks.ts`), one `kind>out>in` mark
-// a pick. Marks are lowercase, so names are matched case folded and drawn from the catalog. `>` is
+// a pick and one `kind>name` an exclusion. Marks are lowercase, so names are matched case folded and drawn from the catalog. `>` is
 // the separator because spell names hold colons ("Conjuration: Air").
 //
 // Pure: no React, no Electron. Tests: tests/spellSetOverrides.test.mts.
@@ -39,8 +45,11 @@ export interface SpellPick {
   in: string
 }
 
-/** The picks of each suggested kind, in the order they were made. */
-export type SpellSetOverrides = Partial<Record<SuggestPaneKind, readonly SpellPick[]>>
+/** The spells kept out of each suggested kind, case folded. */
+export type ExcludedSpells = Partial<Record<SuggestPaneKind, readonly string[]>>
+
+/** The picks of each suggested kind, in the order they were made, and the spells kept out of each. */
+export type SpellSetOverrides = Partial<Record<SuggestPaneKind, readonly SpellPick[]>> & { excluded?: ExcludedSpells }
 
 /** A buff of the set a picked one does not stack with. */
 export interface PickContest {
@@ -68,26 +77,31 @@ const SEP = '>'
 
 // ---- the store's shape --------------------------------------------------------------------------
 
-/** The picks read back from marks: a mark of another shape is skipped; an `out` named twice keeps the last. */
+/** The picks and exclusions read back from marks: a mark of another shape is skipped; an `out` named twice keeps the last. */
 export function overridesFromMarks(marks: Iterable<string>): SpellSetOverrides {
+  const read = [...marks].flatMap((mark) => {
+    const [head, ...names] = mark.split(SEP)
+    const kind = KINDS.find((k) => k === head)
+    return kind === undefined || names.some((n) => n.trim() === '') ? [] : [{ kind, names }]
+  })
+  // Exclusions first, so a pick of the same spell wins whatever order the marks are kept in.
   let all: SpellSetOverrides = {}
-  for (const mark of marks) {
-    const parts = mark.split(SEP)
-    const kind = KINDS.find((k) => k === parts[0])
-    if (kind === undefined || parts.length !== 3 || parts[1] === '' || parts[2] === '') continue
-    all = withPick(all, kind, parts[1], parts[2])
-  }
+  for (const { kind, names } of read) if (names.length === 1) all = withExcluded(all, kind, names[0])
+  for (const { kind, names } of read) if (names.length === 2) all = withPick(all, kind, names[0], names[1])
   return all
 }
 
-/** The picks as marks, one `kind>out>in` each. */
+/** The picks as marks, one `kind>out>in` each, and the exclusions, one `kind>name` each. */
 export function overrideMarks(all: SpellSetOverrides): string[] {
-  return KINDS.flatMap((kind) => (all[kind] ?? []).map((p) => [kind, p.out, p.in].join(SEP)))
+  return KINDS.flatMap((kind) => [
+    ...(all[kind] ?? []).map((p) => [kind, p.out, p.in].join(SEP)),
+    ...(all.excluded?.[kind] ?? []).map((name) => [kind, name].join(SEP))
+  ])
 }
 
-/** The picks with `spell` in place of `out`; putting the suggested spell back is no pick at all. */
+/** The picks with `spell` in place of `out`, no longer excluded; putting the suggested spell back is no pick at all. */
 export function withPick(all: SpellSetOverrides, kind: SuggestPaneKind, out: string, spell: string): SpellSetOverrides {
-  const kept = withoutPick(all, kind, out)
+  const kept = withoutExcluded(withoutPick(all, kind, out), kind, [spell])
   if (fold(out) === fold(spell)) return kept
   return { ...kept, [kind]: [...(kept[kind] ?? []), { out: fold(out), in: fold(spell) }] }
 }
@@ -95,6 +109,60 @@ export function withPick(all: SpellSetOverrides, kind: SuggestPaneKind, out: str
 /** The picks without the one in place of `out`. */
 export function withoutPick(all: SpellSetOverrides, kind: SuggestPaneKind, out: string): SpellSetOverrides {
   return { ...all, [kind]: (all[kind] ?? []).filter((p) => p.out !== fold(out)) }
+}
+
+// ---- the exclusions -------------------------------------------------------------------------------
+
+/** One spell's name whatever its case and apostrophe: the catalog has "Turgur's Insects" and "Turgur`s Insects". */
+const sameSpell = (name: string): string => fold(name).replace(/[`’]/g, "'")
+
+/** The choices with `spell` kept out of the kind's set, and your picks of it there dropped. */
+export function withExcluded(all: SpellSetOverrides, kind: SuggestPaneKind, spell: string): SpellSetOverrides {
+  const kept = withoutExcluded(all, kind, [spell])
+  const picks = kept[kind]?.filter((p) => sameSpell(p.in) !== sameSpell(spell))
+  return { ...kept, ...(picks === undefined ? {} : { [kind]: picks }), excluded: { ...kept.excluded, [kind]: [...(kept.excluded?.[kind] ?? []), fold(spell)] } }
+}
+
+/** The choices with these spells put back in the kind's suggestion. */
+export function withoutExcluded(all: SpellSetOverrides, kind: SuggestPaneKind, spells: readonly string[]): SpellSetOverrides {
+  const held = all.excluded?.[kind]
+  if (held === undefined) return all
+  const back = new Set(spells.map(sameSpell))
+  return { ...all, excluded: { ...all.excluded, [kind]: held.filter((n) => !back.has(sameSpell(n))) } }
+}
+
+/** Whether a spell is kept out of a solve. */
+export type ExcludedTest = (name: string) => boolean
+
+/** The test for the kind's solve: its own exclusions, and on Buffs and Permanent the other half's too. Undefined when there are none. */
+export function excludedFor(all: SpellSetOverrides | undefined, kind: SuggestPaneKind): ExcludedTest | undefined {
+  const kinds: readonly SuggestPaneKind[] = kind === 'buff' || kind === 'permanent' ? ['buff', 'permanent'] : [kind]
+  const out = new Set(kinds.flatMap((k) => (all?.excluded?.[k] ?? []).map(sameSpell)))
+  return out.size === 0 ? undefined : (name) => out.has(sameSpell(name))
+}
+
+/** The spells less those kept out of the kind's solve; the same array when nothing is. */
+export function lessExcluded(spells: readonly UnlockSpell[], out: ExcludedTest | undefined): readonly UnlockSpell[] {
+  return out === undefined ? spells : spells.filter((s) => !out(s.name))
+}
+
+/**
+ * The kind's own exclusions these classes could cast at the level, as the catalog spells them, A to Z. The
+ * others are kept and change nothing until the classes or the level bring them back.
+ */
+export function excludedNow(
+  all: SpellSetOverrides | undefined,
+  kind: SuggestPaneKind,
+  at: { spells: readonly UnlockSpell[]; classes: readonly ClassAbbr[]; level: number }
+): string[] {
+  const held = new Set((all?.excluded?.[kind] ?? []).map(sameSpell))
+  if (held.size === 0) return []
+  const names = new Map<string, string>()
+  for (const s of at.spells) {
+    const key = sameSpell(s.name)
+    if (held.has(key) && !names.has(key) && notCastable(s, at.classes, at.level) === undefined) names.set(key, s.name)
+  }
+  return [...names.values()].sort((a, b) => a.localeCompare(b))
 }
 
 // ---- which spells can be picked -----------------------------------------------------------------
@@ -126,6 +194,8 @@ export interface PickChoice {
   same: boolean
   /** it already has a gem in this set */
   inSet: boolean
+  /** you excluded it from this set; picking it puts it back */
+  excluded?: true
 }
 
 /**
@@ -135,7 +205,7 @@ export interface PickChoice {
  */
 export function pickChoices(
   spells: readonly UnlockSpell[],
-  at: { classes: readonly ClassAbbr[]; level: number },
+  at: { classes: readonly ClassAbbr[]; level: number; excluded?: readonly string[] },
   gem: string,
   inSet: readonly string[]
 ): PickChoice[] {
@@ -152,7 +222,8 @@ export function pickChoices(
         level: Math.min(...mine.map((p) => baseLevelOf(p))),
         job: UPGRADE_CATEGORY_LABEL[cat],
         same: cat === job,
-        inSet: taken.has(fold(s.name))
+        inSet: taken.has(fold(s.name)),
+        ...(at.excluded?.includes(s.name) === true ? { excluded: true as const } : {})
       }
     ]
   })
@@ -204,6 +275,7 @@ function gemFor(s: UnlockSpell, q: PlaceQuery, pickedOver: string): SuggestedGem
 function layOver(gems: readonly SuggestedGem[], picks: readonly SpellPick[], q: PlaceQuery): Pick<PlacedSet, 'gems' | 'ignored'> {
   const byFold = new Map(q.spells.map((s) => [fold(s.name), s] as const))
   const nameOf = (folded: string): string => byFold.get(folded)?.name ?? folded
+  const gone = excludedFor(q.overrides, q.kind)
   const out = [...gems]
   const ignored: IgnoredPick[] = []
   for (const p of picks) {
@@ -213,7 +285,7 @@ function layOver(gems: readonly SuggestedGem[], picks: readonly SpellPick[], q: 
     const cannot = notCastable(spell, q.classes, q.level)
     if (spell === undefined || cannot !== undefined) ignore(cannot ?? '')
     else if (out.some((g) => g.name === spell.name)) ignore('it is in the set already')
-    else if (at === -1) ignore(`${nameOf(p.out)} is not suggested now`)
+    else if (at === -1) ignore(gone?.(p.out) === true ? `you excluded ${nameOf(p.out)}` : `${nameOf(p.out)} is not suggested now`)
     else out[at] = gemFor(spell, q, out[at].name)
   }
   return { gems: out, ignored }

@@ -6,7 +6,7 @@
 // cannot keep). So the picks live here, one value for the window, read from localStorage on first
 // use and written on every change, the way the group is (spellSetParty.ts): which pane is open, the
 // suggested kind, Simulate upgrade, the "Mote up higher spells" box (owner, 2026-12-08), the saved set being compared, whether "Left out, and why" is
-// open, whether "To do" is open (fork #57), whether the diff's "spells already match" line is open, the reference list's "Only spells
+// open, which of the three folds over the list are open (changes, missing, next motes), whether the diff's "spells already match" line is open, the reference list's "Only spells
 // in a line" chip, the character file the Saved Set Workbench shows (and the Suggested pane saves
 // into), and the workbench palette's source chip. The staged edits themselves are in memory (spellSetStageStore.ts). The typed level and the Undead box stay where they were (spellLinesPicks.ts, in
 // memory, shared with the overlay).
@@ -43,7 +43,11 @@ export interface SpellSetsViewPicks {
   compare: string
   /** "Left out, and why" open */
   leftOut: boolean
-  /** "To do" (what to scribe, upgrade and spend motes on) open (fork #57) */
+  /** the changes against the closest saved set open */
+  changes: boolean
+  /** the missing spells open */
+  missing: boolean
+  /** "Next motes" open (stored as `advice` since it was the "To do" line, fork #57) */
   advice: boolean
   /** the Suggested diff's "K spells already match" line open */
   sameOpen: boolean
@@ -62,6 +66,8 @@ export const DEFAULT_SPELL_SETS_VIEW: SpellSetsViewPicks = {
   moteDown: false,
   compare: '',
   leftOut: false,
+  changes: false,
+  missing: false,
   advice: false,
   sameOpen: false,
   file: null,
@@ -91,6 +97,8 @@ function readObject(raw: string | null): Record<string, unknown> | null {
   }
 }
 
+const flag = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d)
+
 /** The stored text read back; any field that is missing or wrong is the default. */
 export function parseSpellSetsView(raw: string | null): SpellSetsViewPicks {
   const r = readObject(raw)
@@ -100,13 +108,15 @@ export function parseSpellSetsView(raw: string | null): SpellSetsViewPicks {
     pane: oneOf(SPELL_SETS_PANES, r.pane) ? r.pane : d.pane,
     kind: oneOf(KINDS, r.kind) ? r.kind : d.kind,
     tier: isTier(r.tier) ? r.tier : d.tier,
-    moteDown: typeof r.moteDown === 'boolean' ? r.moteDown : d.moteDown,
+    moteDown: flag(r.moteDown, d.moteDown),
     compare: typeof r.compare === 'string' ? r.compare : d.compare,
-    leftOut: typeof r.leftOut === 'boolean' ? r.leftOut : d.leftOut,
-    advice: typeof r.advice === 'boolean' ? r.advice : d.advice,
-    sameOpen: typeof r.sameOpen === 'boolean' ? r.sameOpen : d.sameOpen,
+    leftOut: flag(r.leftOut, d.leftOut),
+    changes: flag(r.changes, d.changes),
+    missing: flag(r.missing, d.missing),
+    advice: flag(r.advice, d.advice),
+    sameOpen: flag(r.sameOpen, d.sameOpen),
     file: isFile(r.file) ? r.file : d.file,
-    linesOnly: typeof r.linesOnly === 'boolean' ? r.linesOnly : d.linesOnly,
+    linesOnly: flag(r.linesOnly, d.linesOnly),
     palette: oneOf(PALETTE_SOURCES, r.palette) ? r.palette : d.palette
   }
 }

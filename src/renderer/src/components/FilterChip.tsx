@@ -21,9 +21,11 @@ export interface FilterChipProps {
   disabled?: boolean
   testId?: string
   icon?: ReactElement
+  /** Drawn only while on, away from the filter's own place: an x shows that a press takes it off. */
+  removable?: boolean
 }
 
-export function FilterChip({ label, on, onChange, count, title, disabled = false, testId, icon }: FilterChipProps): JSX.Element {
+export function FilterChip({ label, on, onChange, count, title, disabled = false, testId, icon, removable = false }: FilterChipProps): JSX.Element {
   const chip = (
     <Chip
       size="small"
@@ -37,6 +39,7 @@ export function FilterChip({ label, on, onChange, count, title, disabled = false
       data-on={on ? 'true' : 'false'}
       data-testid={testId}
       {...(icon === undefined ? {} : { icon })}
+      {...(removable ? { onDelete: () => onChange(!on) } : {})}
     />
   )
   if (!disabled) return chip

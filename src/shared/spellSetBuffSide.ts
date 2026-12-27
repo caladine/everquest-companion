@@ -117,6 +117,8 @@ export interface BuffSideQuery extends PickContext {
   simulate?: number
   /** The player's own conflict map (buffConflictsSeen.ts): pairs the logs show blocking, for the set and the left-out list. */
   seen?: SeenConflicts
+  /** The spells the player keeps out of this set (`spellSetOverrides.ts excludedFor`): not yours to cast here; a group-mate may. */
+  excluded?: (name: string) => boolean
 }
 
 /** The buff side's gems (best first, untrimmed) and the rest, with totals once the gems are trimmed. */
@@ -209,7 +211,7 @@ function pool(
   const { spells, classes, level } = at
   const party = q.side === 'pet' ? [] : (q.party ?? [])
   const query = { level, views: q.views, ...(tierOf === undefined ? {} : { tierOf }) }
-  const p = partyCandidates(spells, classes, party, { weights: DEFAULT_STAT_WEIGHTS, query })
+  const p = partyCandidates(spells, classes, party, { weights: DEFAULT_STAT_WEIGHTS, query, excluded: q.excluded })
   const onPet = q.side === 'pet'
   return { cands: p.candidates.filter((c) => (c.pet === true) === onPet), casters: p.casters }
 }

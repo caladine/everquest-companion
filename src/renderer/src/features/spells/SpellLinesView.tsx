@@ -22,8 +22,8 @@
 // NOTHING HERE FILTERS OR SORTS (ruling 4): `spellLineReference` in src/shared does all of it,
 // node-tested in tests/spellLineRef.test.mts. Plan: docs/community/plans/BASICALLY_DONE/2026-11-29-spell-sets.md.
 
-import { type JSX, useEffect, useMemo } from 'react'
-import { Alert, Box, Chip, Stack, Tab, TextField, Typography } from '@mui/material'
+import { type JSX, useEffect, useMemo, useState } from 'react'
+import { Alert, Box, Button, Chip, Paper, Stack, Tab, TextField, Typography } from '@mui/material'
 import { FilterChip } from '../../components/FilterChip'
 import { SectionTabs } from '../../components/SectionTabs'
 import type { ClassAbbr } from '@shared/classCombo'
@@ -31,7 +31,7 @@ import { spellLineReference, type LineRefPick } from '@shared/spellLineRef'
 import { useLevelUnlocks } from '../leveling/useLevelUnlocks'
 import { SpellTooltip } from '../../lib/SpellCard'
 import { ClassLevelText, GainLevelText } from '../../lib/SpellLevelText'
-import LoadoutClasses, { useLoadoutClasses } from './LoadoutClasses'
+import LoadoutClasses, { ClassOffer, useLoadoutClasses, type LoadoutClassesState } from './LoadoutClasses'
 import { TINY_CHIP } from './LoadoutRows'
 import SpellIcon from './SpellIcon'
 import SavedSpellSets from './SavedSpellSets'
@@ -72,17 +72,19 @@ function LineRow({ p, casters }: { p: LineRefPick; casters: number }): JSX.Eleme
   )
 }
 
+function MyLevelChip({ mine }: { mine: number }): JSX.Element {
+  return <Chip size="small" variant="outlined" color="warning" label={`use my level (${String(mine)})`} data-testid="spell-lines-my-level" onClick={() => setLinesTypedLevel(null)} />
+}
+
 /** The level box: the log's level until the player types another, and a chip to go back. */
 function LevelPicker({
   level,
   mine,
-  cap,
-  onLevel
+  cap
 }: {
   level: number
   mine: number
   cap: number
-  onLevel: (next: number | null) => void
 }): JSX.Element {
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
@@ -93,21 +95,12 @@ function LevelPicker({
         value={level}
         onChange={(e) => {
           const n = Number.parseInt(e.target.value, 10)
-          if (Number.isFinite(n)) onLevel(Math.min(Math.max(n, 1), cap))
+          if (Number.isFinite(n)) setLinesTypedLevel(Math.min(Math.max(n, 1), cap))
         }}
         slotProps={{ htmlInput: { min: 1, max: cap, 'data-testid': 'spell-lines-level' } }}
         sx={{ width: 110 }}
       />
-      {level !== mine && (
-        <Chip
-          size="small"
-          variant="outlined"
-          color="warning"
-          label={`use my level (${String(mine)})`}
-          data-testid="spell-lines-my-level"
-          onClick={() => onLevel(null)}
-        />
-      )}
+      {level !== mine && <MyLevelChip mine={mine} />}
     </Stack>
   )
 }
@@ -117,7 +110,7 @@ function LevelPicker({
  * reads no level, so they are not drawn above the pane tabs. One value each for the window: the
  * classes are the stored pin, the level is spellLinesPicks.ts, so both panes follow one pick.
  */
-function usePanePicks(): { classes: readonly ClassAbbr[]; level: number; cap: number; header: JSX.Element } {
+function usePanePicks(): { picked: LoadoutClassesState; classes: readonly ClassAbbr[]; level: number; mine: number; cap: number } {
   const picked = useLoadoutClasses()
   const classes = picked.combo.resolved
   // The typed level, else the log's, else the cap, never above the cap: the rule Fill and the
@@ -128,13 +121,7 @@ function usePanePicks(): { classes: readonly ClassAbbr[]; level: number; cap: nu
   useEffect(() => {
     bumpLinesClasses()
   }, [classesKey])
-  const header = (
-    <>
-      <LoadoutClasses state={picked} />
-      <LevelPicker level={level} mine={mine} cap={cap} onLevel={setLinesTypedLevel} />
-    </>
-  )
-  return { classes, level, cap, header }
+  return { picked, classes, level, mine, cap }
 }
 
 function NoClasses(): JSX.Element {
@@ -145,16 +132,45 @@ function NoClasses(): JSX.Element {
   )
 }
 
-/** The first pane: the classes and level, then the suggested set. */
+/**
+ * The first pane: the suggested set, the classes and level on one line with Change (owner, 2026-12-27: "Seems
+ * all messy and overwhelming"). The boxes open by themselves while the app knows no class, and stay open
+ * while they are being used: clearing the picker to enter another build must not close it (fork issue #44).
+ */
 function LinesPane(): JSX.Element {
-  const { classes, header } = usePanePicks()
+  const { picked, classes, level, mine, cap } = usePanePicks()
+  const [opened, setOpened] = useState<boolean | null>(null)
+  const open = opened ?? classes.length === 0
+  const state: LoadoutClassesState = {
+    ...picked,
+    set: (next) => {
+      setOpened(true)
+      picked.set(next)
+    }
+  }
+  const who = (
+    <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+      <Typography variant="body2" sx={{ color: 'text.secondary' }} data-testid="spell-lines-who">
+        {`${classes.length === 0 ? 'No classes picked' : classes.join(' / ')} · level ${String(level)}`}
+      </Typography>
+      <Button size="small" sx={{ minWidth: 0, px: 0.5, py: 0 }} aria-expanded={open} aria-label={open ? 'Close classes and level' : 'Change classes and level'} onClick={() => setOpened(!open)} data-testid="spell-lines-change">
+        {open ? 'Done' : 'Change'}
+      </Button>
+      {!open && <ClassOffer state={picked} />}
+      {!open && level !== mine && <MyLevelChip mine={mine} />}
+    </Stack>
+  )
+  const edit = open && (
+    <Paper variant="outlined" sx={{ px: 1.5, pt: 1.5, mt: 1 }}>
+      <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
+        <LoadoutClasses state={state} />
+        <LevelPicker level={level} mine={mine} cap={cap} />
+      </Stack>
+    </Paper>
+  )
   return (
     <Stack data-testid="spell-lines-pane">
-      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
-        The best spells to memorize for these classes at this level.
-      </Typography>
-      {header}
-      {classes.length === 0 ? <NoClasses /> : <SuggestedSpellSet classes={classes} />}
+      <SuggestedSpellSet classes={classes} who={who} edit={edit} none={<NoClasses />} />
     </Stack>
   )
 }
@@ -167,7 +183,7 @@ function LinesPane(): JSX.Element {
  */
 function LineListPane(): JSX.Element {
   const data = useLevelUnlocks()
-  const { classes, level, cap, header } = usePanePicks()
+  const { picked, classes, level, mine, cap } = usePanePicks()
   const { linesOnly } = useSpellSetsView()
   const setLinesOnly = (next: boolean): void => setSpellSetsView({ linesOnly: next })
   const ref = useMemo(
@@ -176,7 +192,8 @@ function LineListPane(): JSX.Element {
   )
   return (
     <Stack data-testid="spell-lines-ref-pane">
-      {header}
+      <LoadoutClasses state={picked} />
+      <LevelPicker level={level} mine={mine} cap={cap} />
       {classes.length === 0 ? (
         <NoClasses />
       ) : (
@@ -237,7 +254,7 @@ export default function SpellLinesView(): JSX.Element {
   // The open pane outlives the tab (owner, 2026-12-01; spellSetsViewPicks.ts).
   const { pane } = useSpellSetsView()
   return (
-    <Stack sx={{ maxWidth: pane === 'sets' ? 1500 : 900, pb: 4 }} data-testid="spell-lines-view">
+    <Stack sx={{ maxWidth: pane === 'sets' ? 1500 : pane === 'lines' ? 1100 : 900, pb: 4 }} data-testid="spell-lines-view">
       <SectionTabs value={pane} onChange={(_e, v: SpellSetsPane) => setSpellSetsView({ pane: v })} data-testid="spell-lines-panes" sx={{ mb: 1.5 }}>
         <Tab value="lines" label="Suggested" data-testid="spell-lines-pane-lines" />
         <Tab value="sets" label="Saved Set Workbench" data-testid="spell-lines-pane-sets" />

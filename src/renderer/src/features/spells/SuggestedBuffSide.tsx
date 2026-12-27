@@ -5,9 +5,7 @@
 // things from loadout that are missing into the new Spell sets". What the Loadout tab had and the
 // suggested set did not is drawn here, around the suggestion's own gems:
 //
-//   * the controls: the group strip on Buffs (Garrett, 2026-09-26) and Simulate upgrade (owner,
-//     2026-09-10: "on the loadout tab, put the +0 to +10 slider"), which moves the figures and the
-//     totals and never the picks: the set is what the ranks the log saw give;
+//   * its controls (the group strip, Simulate upgrade) are in SuggestedOptions.tsx;
 //   * beside the Buffs and Pet sets, the "From your buffs" totals (owner, 2026-09-10);
 //   * under them: how sure the stacking is, what a group-mate keeps up on you (by caster, in their
 //     colour), and "Left out, and why" with what each buff that lost its slot would have given.
@@ -17,44 +15,12 @@
 import { type JSX, type ReactNode } from 'react'
 import { Box, Button, Chip, Stack, Typography } from '@mui/material'
 import type { GroupGems, SuggestedBuffSide } from '@shared/spellSetBuffSide'
-import type { SuggestPaneKind, SuggestedGem, SuggestedSet } from '@shared/spellSetSuggest'
+import type { SuggestedSet } from '@shared/spellSetSuggest'
 import BuffStatsPanel from './BuffStatsPanel'
-import LoadoutParty from './LoadoutParty'
 import { RejectRow, TINY_CHIP } from './LoadoutRows'
-import SpellTierSlider from './SpellTierSlider'
 import InfoTip from '../../lib/InfoTip'
 import { sourceCreditText } from '@shared/sourceCredits'
-import type { LoadoutGroup } from './useLoadoutGroup'
 import { setSpellSetsView, useSpellSetsView } from './spellSetsViewPicks'
-
-/** What the slider moves, per kind: never the picks. */
-const SLIDER_NOTE: Record<SuggestPaneKind, string> = {
-  buff: 'the totals move (buff stats grow 3% a rank); the picks stay what your ranks give',
-  permanent: 'the totals move (buff stats grow 3% a rank); the picks stay what your ranks give',
-  pet: 'the totals move (buff stats grow 3% a rank); the picks stay what your ranks give',
-  heal: 'the healing figures move; the picks stay what your ranks give',
-  damage: 'the damage figures move; the picks stay what your ranks give'
-}
-
-/** The group strip on Buffs, and Simulate upgrade on every kind. */
-export function SetControls({
-  kind,
-  tier,
-  onTier,
-  group
-}: {
-  kind: SuggestPaneKind
-  tier: number
-  onTier: (next: number) => void
-  group: LoadoutGroup
-}): JSX.Element {
-  return (
-    <Stack spacing={0.5} sx={{ mb: 0.5 }}>
-      {kind === 'buff' && <LoadoutParty group={group} />}
-      <SpellTierSlider tier={tier} onTier={onTier} testId="spell-suggest-tier" baseLabel="your ranks" note={SLIDER_NOTE[kind]} />
-    </Stack>
-  )
-}
 
 /** The list, with the totals panel beside it on Buffs and Pet. */
 export function WithTotals({
@@ -71,7 +37,7 @@ export function WithTotals({
   if (set.buffs === undefined || set.gems.length + set.buffs.group.length === 0) return <>{children}</>
   return (
     <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-      <Box sx={{ flex: '1 1 420px', minWidth: 0 }}>{children}</Box>
+      <Box sx={{ flex: '1 1 560px', minWidth: 0 }}>{children}</Box>
       <Box sx={{ width: 220, flexShrink: 0 }}>
         <BuffStatsPanel totals={set.buffs.totals} tier={tier} grouped={grouped} pet={set.kind === 'pet'} />
       </Box>
@@ -129,11 +95,11 @@ function StackingLine({ side }: { side: SuggestedBuffSide }): JSX.Element {
 function GroupBlocks({
   group,
   paint,
-  gem
+  rows
 }: {
   group: readonly GroupGems[]
   paint: (caster: string) => string
-  gem: (g: SuggestedGem, n: number, caster: string) => JSX.Element
+  rows: (g: GroupGems) => JSX.Element
 }): JSX.Element | null {
   if (group.length === 0) return null
   return (
@@ -152,7 +118,7 @@ function GroupBlocks({
             <Typography variant="subtitle2" sx={{ color: paint(g.caster) }}>
               {`${g.caster} (${String(g.gems.length)})`}
             </Typography>
-            {g.gems.map((x, i) => gem(x, i + 1, g.caster))}
+            {rows(g)}
           </Box>
         ))}
       </Stack>
@@ -186,16 +152,16 @@ function LeftOut({ side, paint }: { side: SuggestedBuffSide; paint: (caster: str
 export function BuffSideDetails({
   side,
   paint,
-  gem
+  rows
 }: {
   side: SuggestedBuffSide
   paint: (caster: string) => string
-  gem: (g: SuggestedGem, n: number, caster: string) => JSX.Element
+  rows: (g: GroupGems) => JSX.Element
 }): JSX.Element {
   return (
     <>
       <StackingLine side={side} />
-      <GroupBlocks group={side.group} paint={paint} gem={gem} />
+      <GroupBlocks group={side.group} paint={paint} rows={rows} />
       <LeftOut side={side} paint={paint} />
     </>
   )

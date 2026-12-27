@@ -9,9 +9,11 @@
  */
 
 import type { ElectronApplication, Page } from 'playwright-core'
-import { check, countOf, settle } from './appHarness.mjs'
+import { check, countOf, note, settle } from './appHarness.mjs'
 import { resizeMainWindow } from './appWindow.mjs'
-import { attrs, reveal, shoot } from './spellSetsSteps.mjs'
+import { expectNoBrokenWords } from './layoutGuards.mjs'
+import { expectNoSidewaysScroll } from './pageGuards.mjs'
+import { attrs, reveal, setFold, shoot } from './spellSetsSteps.mjs'
 
 const GEM = '[data-testid="spell-suggest-gem"]'
 const names = (page: Page): Promise<string[]> => attrs(page, GEM, 'data-spell')
@@ -32,6 +34,7 @@ async function stepPick(app: ElectronApplication, page: Page): Promise<void> {
   const now = await pickFirst(app, page, was)
   check('2. Swap puts the picked spell in that gem, and no other gem moves', now[0] !== was[0] && now.slice(1).join('|') === was.slice(1).join('|'), `${was[0] ?? ''} -> ${now[0] ?? ''}`)
   const chip = await page.$eval('[data-testid="spell-suggest-picked"]', (el) => el.textContent ?? '').catch(() => '')
+  check('2. …with Undo where Exclude was', (await countOf(page, '[data-testid="spell-suggest-exclude"]')) === now.length - 1)
   check('2. …and the gem names the spell it stands in for', chip === `yours, not ${was[0] ?? ''}`, chip)
   await page.click('[data-testid="spell-lines-pane-sets"]')
   await settle(() => countOf(page, '[data-testid="spell-sets-palette-heal"]'), (n) => n === 1, { timeoutMs: 15_000 })
@@ -48,20 +51,77 @@ async function stepPick(app: ElectronApplication, page: Page): Promise<void> {
   check('2. Undo brings the suggested spell back', undone.join('|') === was.join('|'))
 }
 
-/** STEP 2g: the "To do" line opens on the next motes, a row's ranks open, and it all fits a 900 px window. */
+/** STEP 2h: Exclude (owner, 2026-12-27): the next best takes the gem here and in the palette, and Put back undoes it. */
+async function stepExclude(app: ElectronApplication, page: Page): Promise<void> {
+  const EXCLUDE = '[data-testid="spell-suggest-exclude"]'
+  const LINE = '[data-testid="spell-suggest-excluded"]'
+  const BACK = '[data-testid="spell-suggest-put-back"]'
+  const was = await names(page)
+  check('2. every suggested row has Exclude beside Swap', (await countOf(page, EXCLUDE)) === was.length && was.length > 1)
+  check('2. …and with nothing excluded no line says so', (await countOf(page, LINE)) === 0)
+  await page.focus(EXCLUDE)
+  await page.keyboard.press('Enter')
+  const now = await settle(() => names(page), (n) => n.length > 0 && !n.includes(was[0]), { timeoutMs: 10_000 })
+  check('2. Exclude takes the spell out of the set', !now.includes(was[0]), `${was[0]} -> ${now.join(', ')}`)
+  const line = await page.$eval(LINE, (el) => el.parentElement?.textContent ?? '').catch(() => '')
+  check('2. …and a line over the list names it, with Put back', line === `1 excluded:${was[0]}Put back`, line)
+  await shoot(app, page, '2-excluded')
+  await resizeMainWindow(app, page, { width: 900, height: 1000 })
+  await expectNoSidewaysScroll(page, ['[data-testid="spell-suggest"]'], 'an excluded spell at 900 px')
+  await expectNoBrokenWords(page, '[data-testid="spell-suggest"]', 'an excluded spell at 900 px')
+  await resizeMainWindow(app, page, { width: 1280, height: 1000 })
+  await page.click('[data-testid="spell-lines-pane-sets"]')
+  await settle(() => countOf(page, '[data-testid="spell-sets-palette-heal"]'), (n) => n === 1, { timeoutMs: 15_000 })
+  await page.click('[data-testid="spell-sets-palette-heal"]')
+  const palette = await settle(() => attrs(page, '[data-testid="spell-sets-palette-cell"]', 'data-spell'), (n) => n.join('|') === now.join('|'), { timeoutMs: 10_000 })
+  check("2. …the workbench's Heals palette leaves it out too", palette.join('|') === now.join('|'), palette.join(', '))
+  await page.click('[data-testid="spell-sets-palette-buff"]')
+  await page.click('[data-testid="spell-lines-pane-lines"]')
+  await settle(() => countOf(page, BACK), (n) => n === 1, { timeoutMs: 15_000 })
+  check('2. …and it is still excluded after leaving the pane', (await names(page)).join('|') === now.join('|'))
+  await page.click(EXCLUDE)
+  const all = await settle(() => countOf(page, '[data-testid="spell-suggest-put-back-all"]'), (n) => n === 1, { timeoutMs: 10_000 })
+  check('2. two excluded: one button puts all back', all === 1 && (await countOf(page, BACK)) === 2)
+  await page.click('[data-testid="spell-suggest-put-back-all"]')
+  const back = await settle(() => names(page), (n) => n.join('|') === was.join('|'), { timeoutMs: 10_000 })
+  check('2. …and the set is what it was', back.join('|') === was.join('|') && (await countOf(page, LINE)) === 0, back.join(', '))
+}
+
+/** STEP 2f: a buff that does not stack says so under its row, and the long note never widens the list (2026-12-27). */
+async function stepStackNote(app: ElectronApplication, page: Page): Promise<void> {
+  await page.click('[data-testid="spell-suggest-buff"]')
+  await settle(() => names(page), (n) => n.includes('Blessing of Temperance'), { timeoutMs: 10_000 })
+  await page.locator('[data-testid="spell-suggest-pick"]').nth(1).click()
+  await page.fill('[data-testid="spell-suggest-pick-input"]', 'Temperance')
+  await page.click('[data-testid="spell-suggest-pick-option"][data-spell="Temperance"]')
+  const said = await settle(() => page.$eval('[data-testid="spell-suggest-contest"]', (el) => el.textContent ?? '').catch(() => ''), (s) => s !== '', { timeoutMs: 10_000 })
+  check('2. a picked buff that does not stack says so without a click', /(Does|May) not stack with Blessing of Temperance/.test(said), said)
+  await resizeMainWindow(app, page, { width: 900, height: 1000 })
+  await expectNoSidewaysScroll(page, ['[data-testid="spell-suggest"]'], 'a stacking note at 900 px')
+  await resizeMainWindow(app, page, { width: 1280, height: 1000 })
+  await page.click('[data-testid="spell-suggest-undo"]')
+  await settle(() => countOf(page, '[data-testid="spell-suggest-contest"]'), (n) => n === 0, { timeoutMs: 10_000 })
+}
+
+/** STEP 2g: "Next motes" opens on its table and the missing spells on theirs, a row's ranks open, and it all fits a 900 px window. */
 async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
-  const line = await page.$eval('[data-testid="spell-advice-summary"]', (el) => el.textContent ?? '').catch(() => '')
-  check('2. a line says what to do about the set', line.startsWith('To do: '), line)
+  const line = await page.$eval('[data-testid="spell-suggest-fold-advice"]', (el) => el.textContent ?? '').catch(() => '')
+  check('2. a fold says what the next motes buy', line.startsWith('Next motes: '), line)
   check('2. …with its detail closed at first', (await countOf(page, '[data-testid="spell-advice-details"]')) === 0)
-  await page.click('[data-testid="spell-advice-toggle"]')
+  await page.click('[data-testid="spell-suggest-fold-advice"]')
   const rows = await settle(() => countOf(page, '[data-testid="spell-advice-row"]'), (n) => n > 0, { timeoutMs: 10_000 })
   check('2. …opened, it lists what the next motes buy', rows > 0, `${String(rows)} rows`)
+  // No spellbook is exported here: what the log has not seen is marked in the table, and nothing is called missing.
+  const tags = await page.$$eval('[data-testid="spell-advice-row"]', (els) => els.map((el) => [el.getAttribute('data-spell') ?? '', el.querySelector('[data-testid="spell-suggest-unseen"]')?.textContent ?? '']))
+  const best = tags.find(([, tag]) => tag === '') ?? tags[0]
+  check('2. …unseen spells are marked, and the summary names a seen one first', line.includes(best[0]) && line.endsWith('(not seen)') === (best[1] !== ''), `${line} | ${tags.map((t) => t.join(' ')).join(', ')}`)
+  check('2. …with no export no spell waits as missing', (await countOf(page, '[data-testid="spell-advice-later"]')) === 0)
   await page.locator('[data-testid="spell-advice-ranks"]').first().click()
   const rungs = await settle(() => countOf(page, '[data-testid="spell-advice-rung"]'), (n) => n > 0, { timeoutMs: 5_000 })
   check("2. …and a spell's every rank left, with its cost", rungs > 0, `${String(rungs)} ranks`)
   for (const width of [900, 1280]) {
     await resizeMainWindow(app, page, { width, height: 1000 })
-    await reveal(page, '[data-testid="spell-advice"]')
+    await reveal(page, '[data-testid="spell-suggest-folds"]')
     await shoot(app, page, `2-advice-${String(width)}`)
   }
   await page.click('[data-testid="spell-advice-upgrades"] [role="button"]')
@@ -69,7 +129,11 @@ async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
   check('2. …and the link opens Upgrades', view === 1)
   await page.click('[data-testid="tab-spellLines"]')
   await settle(() => countOf(page, '[data-testid="spell-advice-details"]'), (n) => n === 1, { timeoutMs: 15_000 })
-  await page.click('[data-testid="spell-advice-toggle"]')
+  await setFold(page, 'spell-suggest-fold-advice', '[data-testid="spell-advice-details"]', false)
+  const missing = await page.$eval('[data-testid="spell-suggest-fold-missing"]', (el) => el.textContent ?? '').catch(() => '')
+  if (missing === '') note('2. no missing spell in this set')
+  else check('2. the missing spells open from their own fold', await setFold(page, 'spell-suggest-fold-missing', '[data-testid="spell-advice-missing"]', true), missing)
+  await setFold(page, 'spell-suggest-fold-missing', '[data-testid="spell-advice-missing"]', false).catch(() => undefined)
 }
 
 /** Both, on the Heals set the caller has open. */
@@ -77,5 +141,9 @@ export async function stepPicksAndAdvice(app: ElectronApplication, page: Page): 
   await page.click('[data-testid="spell-suggest-heal"]')
   await settle(() => attrs(page, '[data-testid="spell-suggest-list"]', 'data-kind'), (k) => k[0] === 'heal', { timeoutMs: 15_000 })
   await stepPick(app, page)
+  await stepExclude(app, page)
+  await stepStackNote(app, page)
+  await page.click('[data-testid="spell-suggest-heal"]')
+  await settle(() => attrs(page, '[data-testid="spell-suggest-list"]', 'data-kind'), (k) => k[0] === 'heal', { timeoutMs: 15_000 })
   await stepAdvice(app, page)
 }
