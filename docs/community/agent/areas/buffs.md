@@ -31,6 +31,9 @@ Read this before changing what the Buffs tab or its overlay draws, how long a ro
 - Not measured: a bard holding one song past the 10 s window may see that song as `Unknown source`. Measure on a bard's log first.
 - By design, tell testers: two mobs with one name, debuffed in different seconds, share a row; 30 quiet minutes with no login line clear
   every row; a zone line clears all debuffs.
+- **An item's proc prints no cast line, and its landing words print before the swing's own line** (5,769 of 5,769), on a miss as
+  readily as on a hit. So a debuff your weapon procs is tied to the swing that follows it in the same second (`buff_procs.rs`). It is
+  behind a switch, off by default: a group-mate swinging the same weapon at the same mob prints the same words.
 
 ## Wording corrections (`spellCorrections*.ts`)
 

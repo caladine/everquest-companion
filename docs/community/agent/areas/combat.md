@@ -159,3 +159,5 @@ Counts are in [MEASURED.md](../MEASURED.md).
 - Not counted, by the owner's rule that a line counts only when damage passed between us and them: misses on an invulnerable mob, and
   damage shield hits a mob absorbed.
 - Open: in the repeated hour of the autumn clock change `Fold::last_ts()` is the largest stamp, not the newest.
+- `You were hit by non-melee for N damage.` (lava, a trap, a fall) is damage you took from nobody: it goes in one Environment row
+  and opens, extends and names no fight (owner: "if we didn't do damage to them, or they didn't do damage to us it doesn't count").
