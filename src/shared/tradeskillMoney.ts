@@ -5,7 +5,7 @@
 // - A material's price is the newest purchase line's, per unit (`crafting.unitCopper`).
 // - A material never bought is costed from its own recipe when every input of that recipe has a
 //   price (the cheapest such recipe, divided by what one combine yields).
-// - A material the wiki marks as returned on success (a tool) costs a made combine nothing.
+// - A material a made combine gives back (a tool, tradeskillTools.ts) costs a made combine nothing.
 // - A material the wiki sources as "Bought + Enchanted" and names "Enchanted <X>" (Enchanted Gold
 //   Bar) is never bought and has no wiki recipe: a spell makes it from a bought <X>. It costs what
 //   the player last paid for <X>, and the parts text says so (owner, 2026-11-20). The spell's own
@@ -19,6 +19,7 @@ import { combineCost, unitCopper, type BoughtRow, type SoldRow } from './craftin
 import { sourceItemKey } from './itemSources'
 import { subRecipes, type BookIndex, type BookIngredient, type BookRecipe } from './tradeskillBook'
 import type { CraftBook } from './tradeskillHistory'
+import { returnedOnSuccess } from './tradeskillTools'
 
 /**
  * Copper as platinum to two decimals, the one price format of the Tradeskills section (owner,
@@ -67,7 +68,7 @@ export interface RecipeMoney {
   parts: CostPart[]
   /** Materials with no price: never bought, and no recipe of their own that could be costed. */
   unpriced: string[]
-  /** Materials left out of the cost because the wiki says the combine gives them back. */
+  /** Materials left out of the cost because a made combine gives them back (tradeskillTools.ts). */
   returned: string[]
   /** An enchanted material's bar, by the material's name: "Enchanted Gold Bar" to "Gold Bar". */
   bars: Record<string, string>
@@ -75,13 +76,6 @@ export interface RecipeMoney {
   sale: SoldRow | null
   /** `sale - perCombine` for a recipe that yields one item: above zero is money made. */
   difference: number | null
-}
-
-const RETURNED_ON_SUCCESS = /returned on (?:success|failure or success)/i
-
-/** The wiki says a made combine gives this material back (a tool, a mold). */
-export function returnedOnSuccess(ingredient: BookIngredient): boolean {
-  return (ingredient.sources ?? []).some((word) => RETURNED_ON_SUCCESS.test(word))
 }
 
 const ENCHANTED_WORD = /bought\s*\+\s*enchanted/i

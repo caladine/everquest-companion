@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { TRADESKILL_BOOK_VERSION, indexBook, type BookIndex, type BookRecipe } from '../src/shared/tradeskillBook'
 import { indexCrafting } from '../src/shared/tradeskillHistory'
+import { returnedOnSuccess } from '../src/shared/tradeskillTools'
 import {
   costCell,
   costPartsText,
@@ -17,7 +18,6 @@ import {
   moneyBook,
   noCostText,
   ppText,
-  returnedOnSuccess,
   sellsCell,
   type RecipeMoney
 } from '../src/shared/tradeskillMoney'

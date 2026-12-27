@@ -103,6 +103,8 @@ interface Tally {
   pool: Map<string, number>
   leaves: Map<string, { node: PlanNode; need: number }>
   made: Map<string, MakeLine>
+  /** The tools already counted, by key: every recipe that gives one back shares it. */
+  tools: Set<string>
 }
 
 function poolOf(t: Tally, node: PlanNode): number {
@@ -121,8 +123,7 @@ function wanted(node: PlanNode, combines: number): number {
 function noteLeaf(t: Tally, node: PlanNode, qty: number): void {
   const had = t.leaves.get(node.key)
   if (had === undefined) t.leaves.set(node.key, { node, need: qty })
-  // A tool two recipes both give back is still one tool.
-  else had.need = node.returned ? Math.max(had.need, qty) : had.need + qty
+  else had.need += qty
 }
 
 /** Takes a made material from what is held or spare, makes the rest, and walks into its recipe for that many combines. */
@@ -144,6 +145,9 @@ function noteMade(t: Tally, node: PlanNode, made: PlanRecipe, qty: number): void
 
 function walk(t: Tally, plan: PlanRecipe, combines: number): void {
   for (const node of plan.materials) {
+    // A tool two recipes both give back is still one tool, bought or made.
+    if (node.returned && t.tools.has(node.key)) continue
+    if (node.returned) t.tools.add(node.key)
     const qty = wanted(node, combines)
     if (node.made === null || node.bought) noteLeaf(t, node, qty)
     else noteMade(t, node, node.made, qty)
@@ -161,7 +165,7 @@ function leafLine(t: Tally, price: PlanPrice, leaf: { node: PlanNode; need: numb
 /** What `count` of the tree's item takes, in the tree's own order: the leaves to gather and the materials to make on the way. */
 export function gatherFor(root: PlanRecipe, ask: GatherAsk): Gather {
   const count = clampCount(ask.count)
-  const t: Tally = { have: ask.have, pool: new Map(), leaves: new Map(), made: new Map() }
+  const t: Tally = { have: ask.have, pool: new Map(), leaves: new Map(), made: new Map(), tools: new Set() }
   walk(t, root, Math.ceil(count / Math.max(1, root.recipe.yieldQty ?? 1)))
   const leaves = [...t.leaves.values()].map((leaf) => leafLine(t, ask.price, leaf))
   const unpriced: string[] = []

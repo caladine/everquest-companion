@@ -16,6 +16,7 @@
  *     and its Back returns to that workbench;
  *   - where a "Show on map" link is drawn, it opens the Maps tab with a Back to Tradeskills, rings
  *     a pin when the zone's map is installed, and Back returns to the plan;
+ *   - a tool the combines give back is on the gather list once, whatever the count;
  *   - the recipe button after a made material's name opens that material's recipe as the plan, the
  *     plan's own head has none, and the planner's Back names the plan it came from and returns to it;
  *   - a material a spell makes says so with the spell's name as a link (no gap line, no recipe
@@ -32,6 +33,7 @@
  *
  * Written on `tradeskill-planner` (2026-11-20) and NOT yet run.
  */
+import { join } from 'node:path'
 import type { Page } from 'playwright-core'
 import { check, countOf, note, settle, settleGone } from './appHarness.mjs'
 
@@ -179,6 +181,23 @@ async function stepGuideLocCopy(page: Page): Promise<void> {
   if (said !== '') await page.click(`${sel('maps-waypoint-copied')} button`)
 }
 
+/** Fork #60: a File is given back by each combine, so a plan for 50 needs one. Soft, like Fleeting Quiver. */
+async function stepToolOnce(page: Page): Promise<void> {
+  if (!(await planByName(page, 'Mithril Champion Arrows'))) {
+    note('the data holds no craftable Mithril Champion Arrows: the returned tool was not checked')
+    return
+  }
+  await page.fill(sel('tradeskill-plan-count-input'), '50')
+  await settle(() => textOf(page, sel('tradeskill-plan-gather-heading')), (t) => t.includes('for 50 '), { timeoutMs: 15_000 })
+  const needs = await page.evaluate(
+    ([row, need]) => [...document.querySelectorAll<HTMLElement>(row)].filter((r) => r.innerText.includes('File Mold')).map((r) => r.querySelector(need)?.textContent ?? ''),
+    [sel('tradeskill-plan-gather-line'), sel('tradeskill-plan-gather-need')] as const
+  )
+  check('What to gather for 50 arrows asks for one File Mold', needs.length === 1 && needs[0] === '1', JSON.stringify(needs))
+  const dir = process.env.EQ_E2E_SHOTS ?? ''
+  if (dir !== '') await page.locator(sel('tradeskill-plan-gather')).screenshot({ path: join(dir, 'returned-tool-gather.png'), timeout: 20_000 }).catch(() => { note('the picture of the gather list was not taken') })
+}
+
 /** The owner's own example. Soft: a data refresh that drops the item turns this into a note. */
 async function stepQuiverAndMap(page: Page): Promise<void> {
   if (!(await planByName(page, 'Fleeting Quiver'))) {
@@ -314,6 +333,7 @@ export async function stepPlanner(page: Page): Promise<void> {
   await stepGather(page, item)
   await stepRemembered(page, item)
   await stepFromWorkbench(page)
+  await stepToolOnce(page)
   await stepQuiverAndMap(page)
   await stepRecipeButton(page)
 }
