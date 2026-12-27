@@ -1,0 +1,214 @@
+# Spells
+
+Read this before you change the Spells tab (spellbook, lines, suggested sets, workbench), spell names and ranks, spell
+sources, "Spells to share", how the app works out the player's classes, buff lengths, or the resist words.
+Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../../requirements/spell-upgrades.md),
+[spell-copytext.md](../../requirements/spell-copytext.md), [class-detection.md](../../requirements/class-detection.md),
+[buff-durations.md](../../requirements/buff-durations.md), [buff-tracking.md](../../requirements/buff-tracking.md),
+[con-card-standing.md](../../requirements/con-card-standing.md). Measured facts: [MEASURED.md](../MEASURED.md), "Spells".
+
+- [Names and ranks](#names-and-ranks)
+- [Spell data](#spell-data)
+- [Lines and suggested sets](#lines-and-suggested-sets)
+- [Saved sets: the workbench and the game's file](#saved-sets-the-workbench-and-the-games-file)
+- [Where a spell comes from](#where-a-spell-comes-from)
+- [Spells to share](#spells-to-share)
+- [Spellbook](#spellbook)
+- [Which classes the player is on](#which-classes-the-player-is-on)
+- [Messages learned from the log](#messages-learned-from-the-log)
+- [Buff and debuff lengths](#buff-and-debuff-lengths)
+- [Resist words](#resist-words)
+
+## Names and ranks
+
+- **One spell key**, `spellCanonKey` (`shared/spellKey.ts`) and `spell_canon_key` (engine `eqlog/src/names.rs`): the rank word
+  cut, quote marks dropped, lower case, inner spaces kept (the client has names with a double space). A rule change goes in
+  both and in `tests/fixtures/spell-key-parity.json`, which both sides test.
+- Saved data under an older key is folded again when read, never dropped.
+- When two catalog rows share a key, the one that spells more apostrophes wins: the game writes the possessive in full.
+- **How the log prints a name.** A cast or merge prints the spell's own name plus the upgrade numeral (`Cannibalize`, then
+  `Cannibalize I`). A spell whose own name ends in a numeral gets a second one (`Yaulp II I`, `Burnout III X`). Fade, block and
+  memorize lines print the name alone. An activated AA casts its own numbered spell (`Cannibalization I`).
+- So two numerals are spell and upgrade; one numeral is the spell when `shared/spellNumeralNames.json` lists the name, else an
+  upgrade. The list is made by `npx tsx scripts/gen-spell-numeral-names.mts` (the wiki delta runs it).
+- **Not solvable:** `Yaulp II` is the spell Yaulp II or Yaulp at II. The owner cast both within a minute. It reads as the
+  catalog's spell and claims no upgrade.
+- Divine Aura, Rampage and Stoicism are both a spell and an AA: see [alt-advancement.md](alt-advancement.md).
+
+## Spell data
+
+- A new pass over the spell list goes in two places: `loadSpellDb` and `buildLevelUnlocks` (`levelUnlocks.ts`) each read
+  `spells.json` for themselves.
+- A change to the key rule or the row shape read from `spells_us.txt` raises `SPELL_RESIST_CACHE_VERSION`. The file's columns
+  are defined once in `shared/spellsUsColumns.json`; the engine's copy is tested against it. The two parsers are still two.
+- The preference between wiki pages runs after the corrections.
+- Two pages with one name but different messages are two spells. Pages are folded only when their three messages are the
+  same (Healing Water broke on this). `levelUnlocks.test.mts` fails when two spells stay under one name: rename one in the
+  corrections. Nothing later folds by name.
+- **Armor Class lines are rewritten to the game's numbers.** The game prints the client value / 4; the wiki mostly writes
+  x 0.3, up to a fifth too high. The rows are in `main/data/spellAcUnits.json`; never edit it by hand, see
+  [DATA_REFRESH.md](../DATA_REFRESH.md). Open: a caster's spell window may divide by 3 (MEASURED.md names the window that
+  settles it).
+- A Recourse spell is folded onto its parent: Siphon Strength's buff on you is the recourse row, and that row answers
+  stacking. A group-mate's recourse never reaches you.
+- Archetype AAs are not listed among unlocks, because the class data gives them no classes.
+- Open: how block directives (SPA 148) choose a slot, and SPA 475 rows in one slot (MEASURED.md).
+- The one spell hover is `SpellTooltip`, and a spell name in text is `lib/SpellName.tsx`: see the
+  [style guide](../STYLE_GUIDE.md). Overlays have no hover cards (owner). A disabled button fires no pointer events, so put
+  the card on a wrapper.
+
+## Lines and suggested sets
+
+- **There is one set builder, `suggestSpellSet`.** The Loadout tab was folded into it (owner: "loadout and spell set should
+  be combined into 1"). Never build a second one for a view.
+- **One rule for the newest spell of a line**, `shared/spellRungs.ts`: a later spell you cannot cast yet replaces nothing, and
+  it is judged per class. Used by the lines list, the sets and the Spellbook's Newest only.
+- The newest castable spell always takes the gem. An older one that beats it at the rank the player holds is a hint.
+- **Buffs and Permanent are one solve, split afterwards.** Solved apart, a timed gem could be one that a permanent buff blocks.
+- The player's set and the pet's are solved apart.
+- **Buffs hold what you keep up**: 20 minutes or more at level 10 and up (`BUFF_KEEP_MINUTES`). At 50 no class has a buff
+  between 16 and 27 minutes, so the line falls in a gap. An illusion needs a real gain (`ILLUSION_MIN_WORTH`): riders score
+  10 to 32, purpose-made ones 46 to 300. No floor on worth works for all buffs: the owner keeps Agility at 22.
+- Damage shields are Combat's last role (owner: "damage sheilds can be combat but lower priority"). A shield is in Combat or
+  in Buffs by its length, never both.
+- A flat per-tick heal under 2 is a buff's rider only when the base length is 10 ticks or more. Under a minute it is a heal.
+- Proc buffs of different lines stack in game, so only the newest of each line competes.
+- Without the client's spell file, stacking is guessed from shared stats. Exceptions go in `spellStackSeen.ts`, and only when
+  the log and the client's own stacking check agree.
+- A group-mate adds only spells that can reach another player, read at your level.
+- Percents, regens and procs do not grow with rank. "Simulate upgrade" moves figures, never picks.
+- **The player's picks are laid over the finished set; the solver never sees them**, or the rest would move under the player.
+  An exclusion goes in before the solve. A pick that cannot stand stays stored and says why. Best in slot does not read picks.
+- Excluding a spell excludes that spell, not its line. An older one of the line came next for 78 of 150 suggested spells; the
+  owner decides if that should widen. Names are matched without apostrophes: the catalog has "Turgur's Insects" twice.
+- Upgrade advice never names a rank to stop at (none is measured) and never advises motes on a spell the export proves the
+  player lacks.
+- The Upgrades tab reads a spell at the level it is gained, the set at the set's level, so their figures can differ. The
+  Upgrades tab still shows no bigger stat for a ranked buff.
+- Open: `spellLoadout.ts` still has its own `DEFAULT_STAT_WEIGHTS` instead of the Plan's `roleWeights`.
+
+The screen:
+
+- **The spells come first** (owner: "Seems all messy and overwhelming"). Nothing new goes above the list: a setting goes under
+  Options, advice becomes a fold. One line of help per area at most.
+- Words: "newer spell" is another spell of the line, "rank" is the mote rank, "missing" (the owner's word) needs an exported
+  spellbook, "not seen" means only that the log is silent.
+- A choice on this tab is kept in `spellSetsViewPicks.ts`, not in component state (owner: "when i swtch tabs i'm losing my
+  selections"). To link into a pane, write the pick there, then switch the view.
+- A set compared with the suggestion is shown as swaps, one row a spell. Rank words are kept in that comparison: the spell key
+  would fold Clarity II onto Clarity.
+- Trap: what spans under a row of the list needs `contain: inline-size`, or a long note squeezes every row.
+- The Combat pane reads the page's lengths and the overlay the client's. A spell whose two lengths fall on either side of 20
+  minutes could differ; none is known.
+
+## Saved sets: the workbench and the game's file
+
+- **The game reads `[SpellLoadouts]` only when it starts.** A camp does not read it again. A send needs the game fully closed,
+  and nothing can change a set live.
+- Every write into a character file first forces a copy and refuses without one. Copies live in
+  `<userData>/spell-set-backups/`, never in the game folder. The first copy is never pruned, and a restore spares the copy it
+  reads from.
+- The order in `main/spellSetSend.ts` is the safety: game closed, file unchanged since it was read, copy, read again, replace
+  by rename, read back, put back when wrong. A file that changed since it was read is refused, never merged. When only another
+  section changed, the staged edits stay.
+- A restore puts back the sets only. The macro editor's restore puts back the whole file.
+- The game's own files number sets 1 to n with no gaps and order them by lower-cased character code, not by locale.
+- `SPELL_SET_NAME_MAX` (15) is the owner's longest name, not a known game limit. A name the file already holds is never
+  refused.
+- **No class label on a loadout file** (owner): the game writes no class in it, and the guess was wrong. It is "loadout N".
+- Spell ids not found must not be cached: the palette stayed grey after the spell file gained the names.
+- E2E `spell-sets` runs against a fake game folder, but the "is the game running" check has no seam: with EverQuest open, its
+  send and restore steps fail as refused.
+
+## Where a spell comes from
+
+- The verdict is `shared/spellSource.ts`: sold when the wiki or the log names a merchant; drop only when the wiki says drop and
+  nobody sells it; else unknown. Only the player's log, the wiki and the game's files count.
+- **The wiki's Kunark vendors are classic EverQuest's** (Firiona Vie, Overthere). EQ Legends sells those spells in New Sebilis
+  Expedition.
+- **One sighting may be a player's resell** (owner: "we have to be careful"). A merchant counts as selling a scroll only on
+  evidence: a later visit, bought twice, or a vendor of that class (`shared/spellVendorStock.ts`, with the measurement). A row
+  seen once says so, and stays out of the text to paste on the wiki. Every screen reads `judgedVendorRowsBySpell`.
+- For items, a merchant's stock is never generated from the log. Spells are the exception, because the owner asked.
+- Copies with a `+N` are skipped: they are resells.
+- `spellNameKey` drops punctuation and reads `vs.` as `versus`. Scroll names it still cannot match have no wiki page, or
+  another name there.
+- Done marks on the Gaps list use their own key: the general one is written whole and would drop them.
+- Not built: the merchant's greeting `Have you seen the Spell: X I just got in?` as a sighting; the merchant pages' scroll
+  lines; the place and location of a wiki vendor row; the price as a wiki field.
+
+## Spells to share
+
+- **What another player typed is never shown.** Only spell names the app or the player's `spells_us.txt` knows, the app's own
+  words, and a parsed price.
+- `Spells available: ` and `EQLCE:SpellsAvail - ` open the app's own messages and other installs read them. Never change
+  them; add a new one. The message is cut at 255 characters and each line repeats the marker, so each reads alone.
+- Whether ordinary chat offers a spell is decided in the engine only (`bazaar_offers.rs`); no trade word is read in
+  TypeScript. The Auction House index never gets the scrolls. A "want" must read as nothing: add the line to
+  `bazaar_offers_tests.rs`, then measure again with `offers_corpus` (usage in the test's header; figures in MEASURED.md, "Spells
+  offered in ordinary chat").
+- Trap: the parser splits `Spell: X` at the colon, so a plain index key never matches a scroll.
+- Trap: an alert's `message` is the whole log line, time first. Test lines must carry the time.
+- A repeat of an offer starts its ten minutes again; one player sets off at most 5 alerts in ten minutes. Offers hold at most
+  10 of the 30 shared lines, so other players never push quest items out.
+- Look names up with `spellsByAnyName`: the game writes the new name, the app's list may have the old.
+- An alert seeded on its own must also be in `resetAlerts`, or Reset alerts loses it for good (`tests/spellOffers.test.mts`).
+- Not built: `Song:` scrolls in the list to share. Offers of them are read.
+
+## Spellbook
+
+- The app follows the `/outputfile spellbook` export: main watches the file and every reader asks again. Overlays cannot read it.
+- `spellbookColumns.ts` fits only the picked columns. The default five fit an 824 px pane (1100 px window, nav open).
+
+## Which classes the player is on
+
+- **Not every cast says something about the class** (owner: "illusion can be cast by MANY classes, and there are ITEMS that can
+  cast things"). Not evidence: zone ports (cast from the Rituals tab on every loadout), illusions, invisibility, levitation, a
+  spell four or more classes share, a spell an item clicks, and a cast an AA may have printed. A proc prints no cast line, so
+  it does not mislead. The list is in the engine's `combo/evidence.rs`.
+- **Casts must still count**: the game prints no line when the loadout is swapped, so a class's own spells are the only
+  witness between two `/who` rows. Dropping all casts was measured and refused.
+- Baseline: casts within 5 minutes of a `/who` row agree with it 98.4 to 99% of the time; of the casts still counted, 29 of 4,179
+  (owner) and 8 of 1,943 (Malkil) disagree. More means a change let bad evidence in. All variants are in the requirements file.
+- To measure: join the archives and the live log into `eqlog_<Name>_<server>.all.txt` (the parity runner needs that middle part),
+  run `parity <file> --part combo`, and count stretches.
+- The group's classes come from the player's own `/who` (`roster_who.rs`). A row never adds anybody to the group.
+- The level the log states is the loadout's lowest class, not the class that casts (MEASURED.md).
+
+## Messages learned from the log
+
+- The miner learns a spell's landing and fade text from lines near a cast. `spell_facts.rs never_a_spell_message` lists what is
+  never one: faction lines, item focus lines, weapon will, runes, forage, eating and the like.
+- Why a list is needed: the miner asks for one distinct spell in the window, and a player who repeats one nuke always has
+  one. Six faction lines read as Mana Shock landing 447 times each.
+- A landing the catalog names for another spell is never learned for your cast. Trap: build that owner table from the parser's
+  finished landing tables, not from the catalog rows. The corrections change only the parser's index.
+- Hidden rows stay in the saved file: a bucket is only replaced whole.
+
+## Buff and debuff lengths
+
+- Every bar's length comes from one engine function, `SpellStats::estimate_for`. Automatic is the spell data's length, raised to
+  the longest of the last five clean cycles, so one long outlier sets the bar. The player's own choice comes first.
+- "From my log" is the median of the last five clean cycles, with no floor from the data.
+- The Preferences card and the Buffs tab each hold a copy, so main merges a saved length. Saving one whole copy would wipe the
+  other's.
+- A new field in `BuffDurationOverride` needs `npm run gen:protocol`.
+- Across archives only the newest stretch's summary is kept: it holds a median, and medians do not add. A true total needs
+  the engine to serve counts per length.
+- How the game sets a length (the caster's level, the duration codes, focus): MEASURED.md, "Spells".
+
+## Resist words
+
+`shared/resistModel.ts`, `resistFormula.ts` and `resistRow.ts`; the review behind them is in
+`plans/2026-12-13-review-queue.md`, section 2, with its numbers. The owner took its parts A, B and D and declined C and E.
+
+- A spell that never shows a landing counts as blind only after 3 different mobs resisted it. Below that it counts normally.
+- Casts with an unknown mob or caster level are counted and shown as "level unknown". They are never dropped in silence.
+- Under 8 casts the word is "likely". The count is shown beside it.
+- The word does not flicker: a mob becomes resistant below 50% and stops only above 70%. The memory lasts one launch and is
+  shared by the mob page and the con card.
+- A mob whose only sign is lower damage can read "resistant, 0 of 12 resisted". That is part E, declined.
+- To check a change, replay logs through `mobResistProfile` and `notableChips`. A stream of damage lines alone makes every
+  slow and mez look blind.
+- Open: once one cast has a known level, the label drops the level-unknown count (Lord of Loathing: `12 of 12`, then `1 of 1`). A
+  mob 21 or more levels above the caster is left out with no label.
