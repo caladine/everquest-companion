@@ -5,7 +5,7 @@ nothing listed here is removed or narrowed without the owner's word (RULES.md, r
 
 The Loot tab's Motes section and the Mote calculator overlay: what each upgrade step takes in motes
 or fragments, what the player holds of it, and what condensing makes. How it is built:
-BRANCH_NOTES.md, "Mote calculator". What is measured about motes: MEASURED.md, "Motes".
+agent/areas/overlays.md, "Mote calculator". What is measured about motes: MEASURED.md, "Motes".
 
 | Date | Asked by | The ask | Status |
 | --- | --- | --- | --- |

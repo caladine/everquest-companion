@@ -2345,7 +2345,7 @@ overlaps the first archive). Counts are parser events before and after branch `p
 
 ## Instance lines (2026-12-14, the owner's log, archives and .bak, Aug 12 to Dec 14, merged and deduped)
 
-For the XP overlay's Instance filter (BRANCH_NOTES "XP overlay Instance filter"). An instance = a start line
+For the XP overlay's Instance filter (areas/overlays.md "XP overlay"). An instance = a start line
 followed by its zone line within 10 minutes; 444 of them.
 - `Player <Name> creating instance <Zone> <Id>.`: 288 (Aug 14 to Dec 14), every one naming the log's own
   character; no group mate's creation is ever printed. `<Zone>` is the base name; the zone line 8 to 30 s later
@@ -2543,3 +2543,15 @@ What the log adds (the owner's log, archives and `.bak`, Aug 12 to Dec 18):
   a minute); Blaze on Malkil's epic pets 89 in 4,514 main-hand swings (0.020, 1.1 a minute). A resisted proc prints
   nothing. No log shows a Conflagration proc from a pet, or an off hand's rate apart from the main hand's.
 - Buff procs are another thing: Puma Maw 10.8% of swings.
+
+## What the log shows behind Gaps and Quests (the owner's logs, October to December 2026)
+
+- **Corpse coin** is paid at the kill: `You receive ... from the corpse.` in the kill's second (5,576 of 5,689 lines belong to a death
+  within 2.5 s). A kill with no coin and an empty corpse print nothing, and rare payers exist (a basilisk paid on 2 of 103 kills), so no
+  count proves that a mob drops no coin.
+- **A hand-in's faction lines** come before "You complete the trade with X.", in its second (all 67 trades that had any, to 2026-12-03);
+  none came after. A trade of two sets prints every line twice. A kill prints its faction lines just before its death line.
+- **Con levels by difficulty** (2026-11-28): how often a tier's level range overlapped the same mob's untiered range: Adaptive 17 of 28,
+  Refined 163 of 185, Awakened 34 of 39, Fused 23 of 27. So an Adaptive con says little about a page's level.
+- **NPCs send no tells** on Legends: 77 names sent one, none of them in the mob catalog. Merchants and bankers use "told you".
+- **Drop example for the faction effort estimate** (2026-12-06): 22 Minotaur Horns in 281 minotaur slaver kills (7.8%).

@@ -4,8 +4,8 @@ Every request this feature has taken, newest at the bottom. Read it before chang
 nothing listed here is removed or narrowed without the owner's word (RULES.md, rule 19).
 
 The ring itself (off by default, drawn only over the EverQuest window, size, thickness, colour)
-predates this file; its rules are in `src/shared/presencePrefs.ts` and the cursor-ring section of
-`agent/BRANCH_NOTES.md`.
+predates this file; its rules are in `src/shared/presencePrefs.ts` and the "Cursor overlay" section of
+`agent/areas/overlays.md`.
 
 The owner's words, 2026-11-26: "ok, the curor thing is very plain. Can we have more shape options ?
 diamond (45 degree rotated square ish) square, oval, and then 4 more things 1. user can upload an
