@@ -44,6 +44,7 @@ import {
 import { mainWindow, overlayWindow, resizeMainWindow } from './appWindow.mjs'
 import { launchOnFixture, type FixtureLog } from './logFixture.mjs'
 import { shootWindow } from './windowShot.mjs'
+import { stepRun } from './xpRunSteps.mjs'
 import { stepNoTooltipsAnywhere, stepRowsHoverNothing } from './overlayTooltipSteps.mjs'
 
 /** The main window's overlay bridge — the same one the title-bar menu calls. */
@@ -639,6 +640,7 @@ async function main(): Promise<void> {
       await stepLiveMote(overlay, log)
       await stepRowChecklist(overlay)
       await stepInstance(overlay, log)
+      await stepRun({ app, page, overlay, log, span, rows, setConfig })
       await stepNewSessionButton(app, overlay)
     } else {
       note('the XP window never opened, so every claim about its contents was skipped')

@@ -50,6 +50,10 @@
 //     overlay (`availableSlices`' `offer`); `shared/instanceSlice.ts` reads which instance and
 //     whether you are in it (a tester, relayed by the owner 2026-12-14).
 //
+//   • RUN (`run`) — THE CURRENT REINCARNATION RUN, every zone: from the start the Leveling tab's Guide
+//     tracks to the first ding at the level cap (or the live edge). Offered only by the XP overlay,
+//     like `instance`; `shared/runSlice.ts` reads the run's end (rookie6256, fork issue #58).
+//
 //   • CUSTOM (`custom`) — the two instants the user picked, clamped to the record, no zone filter.
 //     Always offerable; a surface that has not been given a custom range yet falls back to `All`.
 //     AN END MAY BE OPEN (JOS-436): `+Infinity` clamps to the live edge on every read, so a range
@@ -105,6 +109,7 @@
 
 import type { ProgressionSnap } from './progressionTypes'
 import { instanceCaption, type InstanceRead } from './instanceSlice'
+import { runCaption, type RunRead } from './runSlice'
 import { zoneKey } from './zones'
 import {
   ZONE_SCOPE_PHRASE,
@@ -137,6 +142,7 @@ export type SliceId =
   | 'zone'
   | 'zoneSession'
   | 'instance'
+  | 'run'
   | 'd7'
   | 'h24'
   | 'h6'
@@ -217,6 +223,7 @@ const LABELS: Record<SliceId, string> = {
   zone: 'Zone',
   zoneSession: 'Zone + Session',
   instance: 'Instance',
+  run: 'Run',
   d7: '7d',
   h24: '24h',
   h6: '6h',
@@ -305,7 +312,7 @@ export function availableSlices(
   snap: ProgressionSnap,
   bounds: RecordBounds | null,
   mark?: number | null,
-  offer?: { instance?: boolean }
+  offer?: { instance?: boolean; run?: boolean }
 ): SliceId[] {
   const out: SliceId[] = ['all']
   const session = sessionStartOf(snap, mark)
@@ -317,6 +324,7 @@ export function availableSlices(
   if (hasSession && zone) out.push('zoneSession')
   // Always offered where asked for: with no instance in the log it reads `no instance`.
   if (offer?.instance === true) out.push('instance')
+  if (offer?.run === true) out.push('run')
   for (const id of ['d7', 'h24', 'h6', 'h1'] as const) {
     const ms = DURATION_MS[id]
     if (ms !== undefined && ms < spanMs) out.push(id)
@@ -363,6 +371,8 @@ export interface ResolveSliceArgs {
   sessionMark?: number | null
   /** The newest instance (`instanceRead`), read by `instance` only. Absent or null: `no instance`. */
   instance?: InstanceRead | null
+  /** The current run (`runRead`), read by `run` only. Absent or null: `no run`. */
+  run?: RunRead | null
 }
 
 /** The whole-record range: the identity every other slice narrows. */
@@ -478,6 +488,7 @@ function rangeFor(args: ResolveSliceArgs): SliceRange {
  */
 export function resolveSlice(args: ResolveSliceArgs): Timeslice {
   if (args.id === 'instance') return resolveInstanceSlice(args.instance ?? null, args.bounds)
+  if (args.id === 'run') return resolveRunSlice(args.run ?? null, args.bounds)
   const { snap, id } = args
   const zone = id === 'zone' || id === 'zoneSession' ? currentZoneOf(snap) : null
   const where = zoneHalfOf(zone, args.zoneScope)
@@ -509,6 +520,17 @@ function resolveInstanceSlice(read: InstanceRead | null, bounds: RecordBounds | 
     range,
     ...zoneHalfOf(zone, 'exactTier')
   }
+}
+
+/** THE RUN SLICE: from its start through the ding that reached the cap (or the live edge), every zone.
+ *  With no run, an empty range at the live edge. */
+function resolveRunSlice(run: RunRead | null, bounds: RecordBounds | null): Timeslice {
+  const whole = wholeRange(bounds)
+  const range =
+    run === null
+      ? { t0: whole.t1, t1: whole.t1 }
+      : clamp({ t0: run.startTs, t1: run.reachedTs === null ? Infinity : run.reachedTs + TAIL_MS }, bounds)
+  return { id: 'run', label: LABELS.run, caption: runCaption(run), range, ...zoneHalfOf(null, null) }
 }
 
 /** The ZONE HALF of a resolved slice — its four fields, derived together so no caller can assemble

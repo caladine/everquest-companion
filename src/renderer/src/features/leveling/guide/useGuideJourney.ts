@@ -3,17 +3,16 @@
 // Guide's own settings (`GuidePrefs.journey`, `timeMode`, `runStarts`: sanitized, one key), and a
 // hand start is kept per character, server and exact trio (`journeyKey`), never as a global date.
 // Below level 10 the run is on the character's two classes; once the tertiary arrives the trio's run
-// continues it, and a hand start made under the pair's key still applies (`runStartKeys`).
+// continues it, and a hand start made under the pair's key still applies (`runStartKeys`). Which run
+// it is comes from `useGuideRun`, which the XP overlay's `Run` filter reads too.
 
-import { useMemo } from 'react'
 import type { CharacterSnap, LevelingSnap } from '@shared/types'
-import { guideJourney, journeyKey, manualRunStart, runStartKeys, type GuideJourney } from '@shared/guideJourney'
+import type { GuideJourney } from '@shared/guideJourney'
 import type { GuidePrefs, JourneyTime } from '@shared/levelingGuide'
 import { useModule } from '../../../lib/useModule'
 import { useComboSnap } from '../../profiles/ClassComboData'
 import { EMPTY_LEVELING } from '../levelingModule'
-import { primaryName } from '@shared/characterAliases'
-import { useAliasAware } from '../../../lib/activeAliases'
+import { useGuideRun } from './useGuideRun'
 
 export interface GuideJourneyState {
   /** the run's key, '' while the character or the trio is not known */
@@ -27,18 +26,10 @@ export interface GuideJourneyState {
 }
 
 export function useGuideJourney(prefs: GuidePrefs, set: (patch: Partial<GuidePrefs>) => void): GuideJourneyState {
-  // An alias's run is its character's: kept under the primary's name (lib/activeAliases.ts).
-  const character = useAliasAware(useModule<CharacterSnap>('character')?.character)
+  const character = useModule<CharacterSnap>('character')?.character
   const combo = useComboSnap()
   const levels = (useModule<LevelingSnap>('leveling') ?? EMPTY_LEVELING).levels
-  const keys = character ? runStartKeys(combo).map((classes) => journeyKey(primaryName(character), character.server, classes)) : []
-  const identity = keys[0] ?? ''
-  const manual = manualRunStart(prefs.runStarts, keys)
-  // the clock is read when the run's inputs change, not per render: a run only moves on new log lines
-  const run = useMemo(
-    () => (identity === '' ? null : guideJourney({ combo, levels, manualStart: manual, now: Date.now() })),
-    [identity, combo, levels, manual]
-  )
+  const { identity, run } = useGuideRun({ character, combo, levels, runStarts: prefs.runStarts })
   return {
     identity,
     timeMode: prefs.timeMode,
