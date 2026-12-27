@@ -29,13 +29,18 @@ function notHad(copy: Copy, { name, classes }: ItemFx, j: Judge): Verdict {
   return { code: 'bestEffect', x: familyWords(name) }
 }
 
-function gemVerdict(copy: Copy, fx: readonly ItemFx[], by: readonly (FxHolder | undefined)[], j: Judge): Verdict {
-  const { held } = copy
+/** What the player's own choices already say of it. */
+function heldGem({ held, base }: Copy, j: Judge): Verdict | undefined {
   if (held?.gem === 'Ornament') return { code: 'ornament' }
-  if (j.world.kept(`${copy.base} (Exaltation)`)) return { code: 'kept' }
+  if (j.world.kept(`${base} (Exaltation)`)) return { code: 'kept' }
   const label = held?.loadouts?.[0]?.label
-  if (label !== undefined) return { code: 'loadout', x: label }
-  const facts = j.world.factsOf(held?.item ?? copy.base)
+  return label === undefined ? undefined : { code: 'loadout', x: label }
+}
+
+function gemVerdict(copy: Copy, fx: readonly ItemFx[], by: readonly (FxHolder | undefined)[], j: Judge): Verdict {
+  const own = heldGem(copy, j)
+  if (own !== undefined) return own
+  const facts = j.world.factsOf(copy.held?.item ?? copy.base)
   if (fx.length === 0 || facts === undefined) return { code: 'unknown' }
   const open = fx.find((_e, i) => by[i] === undefined)
   return ruleWord(facts, fx, j) ?? (open === undefined ? allHad(fx, by, facts, j) : notHad(copy, open, j))

@@ -32,6 +32,7 @@ import { readCorpus } from '../src/main/data/corpusFiles'
 import type { ItemDbFile } from '../src/main/itemsDb'
 import { eraDerivations } from '../src/main/planner/indexCurrent'
 import { heldItems, judge } from '../src/renderer/src/features/inventory/heldItems'
+import { readHeldMarks } from '../src/renderer/src/features/inventory/keepMarks'
 
 const json = (name: string): unknown => JSON.parse(readFileSync(new URL(`../src/renderer/src/data/eqlegends/${name}.json`, import.meta.url), 'utf8'))
 const quests = (json('quests') as { quests: QuestEntry[] }).quests
@@ -97,7 +98,7 @@ const carryRow = (h: Hold, i: number): CarryRow => ({ name: h.name, count: h.cou
 export function worldOf(holds: readonly Hold[], p: Player = {}): CleanupWorld {
   const classes = p.classes ?? ['WAR', 'MNK', 'CLR']
   const rules: CleanupRules = { ...NO_RULES, ...p.rules }
-  const marks = new Map(holds.flatMap((h) => (h.mark === undefined ? [] : [[h.name.toLowerCase(), h.mark] as const])))
+  const marks = readHeldMarks(holds.flatMap((h) => (h.mark === undefined ? [] : [`${h.mark}:${h.name.toLowerCase()}`])))
   const held = heldItems(holds.map(carryRow)).map((it) => {
     const label = holds.find((h) => h.name === it.name && h.loadout !== undefined)?.loadout
     return { ...judge(it, factsOf(it.item), epics, marks), ...(label === undefined ? {} : { loadouts: [{ label }] as never }) }

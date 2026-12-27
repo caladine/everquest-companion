@@ -1,6 +1,8 @@
 // cleanup/view.ts — THE CLEANUP PAGE'S GROUPS, FILTERS, COUNTS AND ORDER (fork #59), so the renderer only draws. Pure.
 
-import { CHECK_HEADINGS, type CheckHeading, type CleanAct, type CleanGroup } from './reasons'
+import { coinText } from '../auctionLedger'
+import { sortByColumn, type ColumnSort } from '../tableSort'
+import { ACT_LABEL, CHECK_HEADINGS, type CheckHeading, type CleanAct, type CleanGroup } from './reasons'
 import type { CleanRow } from './rows'
 
 export type CleanPlace = 'bags' | 'bank' | 'hoard' | 'depot' | 'all'
@@ -81,4 +83,24 @@ export function cleanSearch(rows: readonly CleanRow[], query: string): CleanRow[
   const q = query.trim().toLowerCase()
   const rank = (r: CleanRow): number => (r.name.toLowerCase().startsWith(q) ? 0 : 1)
   return rows.filter((r) => r.name.toLowerCase().includes(q)).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+}
+
+/** What to do in words, with what a merchant pays for all of it: "Sell 14p". */
+export function actWords(r: CleanRow): string {
+  return r.act === 'sell' && r.price !== undefined ? `${ACT_LABEL.sell} ${coinText((r.price * r.count) / 1000)}` : ACT_LABEL[r.act]
+}
+
+export type CleanCol = 'name' | 'act' | 'why'
+export const CLEAN_COLS: readonly CleanCol[] = ['name', 'act', 'why']
+
+/** The rows by a pressed header; none pressed, in the page's own order. */
+export function sortClean(rows: readonly CleanRow[], sort: ColumnSort<CleanCol> | null): readonly CleanRow[] {
+  return sort === null ? rows : sortByColumn(rows, sort, (r, k) => (k === 'act' ? actWords(r) : r[k]), (r) => r.name)
+}
+
+/** Every held row a search finds, then what it finds that is not held. */
+export function searchRows(rows: readonly CleanRow[], query: string, others: readonly CleanRow[]): CleanRow[] {
+  const mine = cleanSearch(rows, query)
+  const had = new Set(rows.map((r) => r.base.toLowerCase()))
+  return [...mine, ...others.filter((r) => !had.has(r.base.toLowerCase()))]
 }

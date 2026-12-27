@@ -9,6 +9,7 @@ import type { GearRow } from '../planner/gear'
 import { SPLIT_RESISTS, uniformBoard, type TierSetup } from '../planner/tierChips'
 import type { TierModel } from '../planner/tierWeights'
 import type { PlanSlotId } from '../planner/types'
+import { finish, type Steps } from '../steps'
 import { copyOf, isLoose, type Copy } from './copies'
 import type { Verdict } from './reasons'
 import type { CleanupHeld, CleanupWorld } from './types'
@@ -124,8 +125,8 @@ function notWorn(key: string, { ask, pool, sheet, opts }: { ask: SheetAsk; pool:
   return wearWord(row, sheet, opts, wornRows(ask))
 }
 
-/** Every held copy a board would wear, told by the first board that does. */
-export function sheetUse(ask: SheetAsk): SheetAnswer {
+/** Every held copy a board would wear, told by the first board that does; a breath after each board. */
+export function* sheetSteps(ask: SheetAsk): Steps<SheetAnswer> {
   const pool = poolOf(ask)
   const use = new Map<string, Verdict>()
   const twice = new Set<string>()
@@ -138,6 +139,9 @@ export function sheetUse(ask: SheetAsk): SheetAnswer {
       const verdict = (b.active === true ? notWorn(key, { ask, pool, sheet, opts }) : undefined) ?? b.verdict
       for (const c of copies.slice(0, n).filter((x) => !use.has(x.id))) use.set(c.id, verdict)
     }
+    yield
   }
   return { use, twice }
 }
+
+export const sheetUse = (ask: SheetAsk): SheetAnswer => finish(sheetSteps(ask))

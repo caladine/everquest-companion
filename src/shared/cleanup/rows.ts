@@ -6,6 +6,7 @@
 import { ITEM_MERGE_MAX_TIER, expToNextTier } from '../itemStats'
 import { priceEach } from '../itemPrice'
 import { sourceItemKey } from '../itemSources'
+import { finish, type Steps } from '../steps'
 import { MOTE_GRADES } from '../moteCalc'
 import { rankedAttributes } from './beaten'
 import { copyOf, DEPOT, isLoose, SOCKET, standIns, type Copy } from './copies'
@@ -94,7 +95,19 @@ function tagsOf(s: RowSeed): CleanRow['tags'] {
 }
 
 const GEM_WORD = { Ornament: ' (Ornamentation)', Exaltation: ' (Exaltation)' } as const
-const levelWord = (c: Copy): string => `+${String(c.plus)}${c.count > 1 ? ` x${String(c.count)}` : ''}`
+
+/** "+7 +0 x3": the copies' levels, whatever places they lie in. */
+function levelWords(copies: readonly Copy[]): string {
+  const at = new Map<number, number>()
+  for (const c of copies) at.set(c.plus, (at.get(c.plus) ?? 0) + c.count)
+  return [...at].map(([plus, n]) => `+${String(plus)}${n > 1 ? ` x${String(n)}` : ''}`).join(' ')
+}
+
+/** The reason in words; an exaltation to save also says whether the item is high enough for it. */
+function whyOf(v: Verdict, top: Copy): string {
+  const at = v.code === 'save' ? (v.n ?? 0) : null
+  return at === null ? whyWords(v) : `${whyWords(v)}, ${top.plus >= at ? 'ready now' : `needs +${String(at)}`}`
+}
 
 function rowOf(world: CleanupWorld, s: RowSeed): CleanRow {
   const [top] = s.copies
@@ -114,9 +127,9 @@ function rowOf(world: CleanupWorld, s: RowSeed): CleanRow {
     group,
     act: reason.act ?? safeAct(world, top, price),
     ...(reason.heading === undefined ? {} : { heading: reason.heading }),
-    why: whyWords(s.verdict),
+    why: whyOf(s.verdict, top),
     count: s.copies.reduce((n, c) => n + c.count, 0),
-    ...(many ? { levels: s.copies.map(levelWord).join(' ') } : {}),
+    ...(many ? { levels: levelWords(s.copies) } : {}),
     lanes: s.lanes,
     ...(price === undefined ? {} : { price }),
     held: held !== undefined,
@@ -233,11 +246,15 @@ function callGear(copies: readonly Copy[], j: Judge): GearCall {
 
 /**
  * Every item of gear judged, then what goes judged again with nothing that goes standing in for it, until all agree: a
- * belt is never called worse than one that is itself on the way out.
+ * belt is never called worse than one that is itself on the way out. A breath after each item, as in `cleanupSteps`.
  */
-function settleGear(g: Ground): Map<string, GearCall> {
+function* settleGear(g: Ground): Steps<Map<string, GearCall>> {
   const calls = new Map<string, GearCall>()
-  for (const [key, copies] of g.groups) if (copies[0].row !== undefined && g.world.piece(copies[0].base) === undefined) calls.set(key, callGear(copies, g.judge))
+  for (const [key, copies] of g.groups) {
+    if (copies[0].row === undefined || g.world.piece(copies[0].base) !== undefined) continue
+    calls.set(key, callGear(copies, g.judge))
+    yield
+  }
   for (;;) {
     const out = [...calls].filter(([, c]) => goes(c.verdict))
     const leaving = new Set(out.flatMap(([, c]) => c.copies.map((x) => x.id)))
@@ -247,6 +264,7 @@ function settleGear(g: Ground): Map<string, GearCall> {
       const next = callGear(c.copies, g.judge)
       calls.set(key, next)
       changed ||= !goes(next.verdict)
+      yield
     }
     if (!changed) return calls
   }
@@ -334,9 +352,9 @@ function askOf(g: Ground, item: string): CleanRow {
 }
 
 /** The whole list, and the question for any one item. */
-export function cleanup(world: CleanupWorld): Cleanup {
+export function* cleanupSteps(world: CleanupWorld): Steps<Cleanup> {
   const g = groundOf(world)
-  const calls = settleGear(g)
+  const calls = yield* settleGear(g)
   const rows: CleanRow[] = []
   for (const [key, copies] of g.groups) {
     const call = calls.get(key)
@@ -344,6 +362,7 @@ export function cleanup(world: CleanupWorld): Cleanup {
     if (piece !== undefined) rows.push(...pieceRows(g, copies, piece))
     else if (call !== undefined) rows.push(...gearRows(world, call))
     else rows.push(...copies.filter((c) => !c.worn).map((c) => itemRow(g, c)))
+    yield
   }
   for (const h of world.held) if (h.gem !== undefined && isLoose(h.lane)) rows.push(gemRow(g, copyOf(world, h.item, h)))
   const asked = new Map<string, CleanRow>()
@@ -355,3 +374,5 @@ export function cleanup(world: CleanupWorld): Cleanup {
   }
   return { rows, ask }
 }
+
+export const cleanup = (world: CleanupWorld): Cleanup => finish(cleanupSteps(world))

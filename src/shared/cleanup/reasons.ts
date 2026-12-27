@@ -6,6 +6,20 @@ export type CleanGroup = 'safe' | 'free' | 'check' | 'use'
 
 export type CleanAct = 'sell' | 'either' | 'destroy' | 'collect' | 'combine' | 'upgrade' | 'move' | 'wear' | 'check' | 'save' | 'keep'
 
+export const ACT_LABEL: Readonly<Record<CleanAct, string>> = {
+  sell: 'Sell',
+  either: 'Sell or destroy',
+  destroy: 'Destroy',
+  collect: 'Collect',
+  combine: 'Combine',
+  upgrade: 'Upgrade',
+  move: 'Move',
+  wear: 'Wear',
+  check: 'Check',
+  save: 'Save exaltation',
+  keep: 'Has a use'
+}
+
 export const GROUP_LABEL: Readonly<Record<CleanGroup, string>> = {
   safe: 'Safe to get rid of',
   free: 'Free space, lose nothing',

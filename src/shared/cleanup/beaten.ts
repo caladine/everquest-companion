@@ -39,7 +39,19 @@ export function rankedAttributes(classes: readonly ClassAbbr[], setups: readonly
   return out
 }
 
-const num = (r: GearRow, k: GearStatKey): number => (r.stats[k] ?? 0) + (RESISTS.has(k) ? (r.stats.SV_ALL ?? 0) : 0)
+const COMPARED: readonly GearStatKey[] = GEAR_STAT_KEYS.filter((k) => !APART.has(k))
+const NUMBERS = new WeakMap<GearRow, Float64Array>()
+
+/** A row's compared numbers, in `COMPARED`'s order: every held item is asked against every other, so they are read once. */
+function numbersOf(r: GearRow): Float64Array {
+  const had = NUMBERS.get(r)
+  if (had !== undefined) return had
+  const all = r.stats.SV_ALL ?? 0
+  const out = Float64Array.from(COMPARED, (k) => (r.stats[k] ?? 0) + (RESISTS.has(k) ? all : 0))
+  NUMBERS.set(r, out)
+  return out
+}
+
 const pierces = (r: GearRow): boolean => /pierc/i.test(r.skill ?? '')
 
 function weaponHolds(y: GearRow, x: GearRow): boolean {
@@ -51,9 +63,11 @@ function weaponHolds(y: GearRow, x: GearRow): boolean {
 
 /** No number of `x` is higher than `y`'s. */
 function numbersHold(y: GearRow, x: GearRow, ranked: ReadonlySet<GearStatKey>): boolean {
-  for (const k of GEAR_STAT_KEYS) {
-    if (APART.has(k) || num(y, k) >= num(x, k)) continue
-    if (!ATTRIBUTES.includes(k) || ranked.has(k)) return false
+  const more = numbersOf(y)
+  const less = numbersOf(x)
+  for (let i = 0; i < less.length; i++) {
+    if (more[i] >= less[i]) continue
+    if (!ATTRIBUTES.includes(COMPARED[i]) || ranked.has(COMPARED[i])) return false
   }
   return weaponHolds(y, x) && (y.elementalDmg ?? 0) >= (x.elementalDmg ?? 0) && (x.shield !== true || y.shield === true)
 }
@@ -102,6 +116,18 @@ function enough(list: readonly Copy[], need: number): boolean {
 
 const wears = (row: GearRow, c: ClassAbbr, deity: string | null): boolean => usableBy(row, [c], deity)
 
+const BY_SLOTS = new WeakMap<readonly Copy[], Map<string, readonly Copy[]>>()
+
+/** What stands in everywhere these slots are, worked out once for each set of slots. */
+function standingIn(stand: readonly Copy[], slots: GearRow['slots']): readonly Copy[] {
+  const lists = BY_SLOTS.get(stand) ?? new Map<string, readonly Copy[]>()
+  BY_SLOTS.set(stand, lists)
+  const key = slots.join(' ')
+  const had = lists.get(key) ?? stand.filter((y) => y.row !== undefined && slots.every((s) => y.row?.slots.includes(s)))
+  lists.set(key, had)
+  return had
+}
+
 /** Is `x` beaten, for every class of the player that can wear it? */
 export function beatenBy(x: Copy, ask: BeatenAsk): Beaten {
   const row = x.row
@@ -111,10 +137,8 @@ export function beatenBy(x: Copy, ask: BeatenAsk): Beaten {
   const need = placesFor(row)
   const over: Copy[] = []
   const now: Copy[] = []
-  for (const y of ask.stand) {
-    if (y.id === x.id || y.key === x.key || ask.leaving.has(y.id) || y.row === undefined) continue
-    const slots = y.row.slots
-    if (!row.slots.every((s) => slots.includes(s))) continue
+  for (const y of standingIn(ask.stand, row.slots)) {
+    if (y.id === x.id || y.key === x.key || ask.leaving.has(y.id)) continue
     const v = beats(y, x, ask.ranked)
     if (v === 'no') continue
     now.push(y)

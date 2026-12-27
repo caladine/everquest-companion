@@ -4,6 +4,7 @@
 import type { ClassAbbr } from '../classCombo'
 import { isEpicQuest, questClassSet } from '../quests/questBrowse'
 import type { QuestDetailIndex } from '../quests/types'
+import type { ItemRowFacts } from '../itemUse'
 import type { QuestEntry } from '../types'
 import { questKey } from '../poskyKey'
 import type { CleanupQuest } from './types'
@@ -68,4 +69,14 @@ export function questFacts(x: QuestFactsInput): (name: string) => CleanupQuest |
     read.set(key, facts)
     return facts
   }
+}
+
+/** What the quests these items are for give: the judge asks what each of those is good for in turn. */
+export function rewardNames(items: readonly string[], facts: ReadonlyMap<string, ItemRowFacts>, quest: (name: string) => CleanupQuest | undefined): string[] {
+  const out = new Set<string>()
+  for (const i of items) {
+    const f = facts.get(i)
+    for (const q of f === undefined ? [] : [...f.quests, ...f.skyQuests]) for (const r of quest(q)?.rewards ?? []) out.add(r)
+  }
+  return [...out]
 }

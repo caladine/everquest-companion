@@ -30,27 +30,34 @@ export interface PurposeAsk {
   beaten: BeatenAsk
   holders: readonly FxHolder[]
   /** what a thing's own reward or product comes to, each worked out once */
-  memo: Map<string, Fate>
+  memo: Map<string, Fated>
 }
 
 type Fate = 'have' | 'other' | 'beaten' | 'wanted' | 'notGear'
 
+interface Fated {
+  fate: Fate
+  /** what beats it */
+  by?: Copy
+}
+
 const byName = (a: string): string => sourceItemKey(a)
 
 /** What an item the player could still get would be to them. */
-export function fateOf(item: string, a: PurposeAsk): { fate: Fate; by?: Copy } {
+export function fateOf(item: string, a: PurposeAsk): Fated {
   const key = byName(item)
   if (a.heldKeys.has(key)) return { fate: 'have' }
-  const copy = copyOf(a.world, item)
-  if (copy.row === undefined) return { fate: 'notGear' }
   const known = a.memo.get(key)
-  if (known !== undefined && known !== 'beaten') return { fate: known }
-  const row = copy.row
+  if (known !== undefined) return known
+  const copy = copyOf(a.world, item)
+  const { row } = copy
+  if (row === undefined) return { fate: 'notGear' }
   const lost = effectsOf(row).some((e) => coveredBy(e, a.holders, copy.id) === undefined)
   const b = beatenBy(copy, a.beaten)
   const fate: Fate = a.world.classes.length === 0 ? 'wanted' : !usableBy(row, a.classes, a.world.deity) ? 'other' : b.v === 'yes' && !lost ? 'beaten' : 'wanted'
-  a.memo.set(key, fate)
-  return { fate, ...(fate === 'beaten' ? { by: b.by[0] } : {}) }
+  const out: Fated = { fate, ...(fate === 'beaten' ? { by: b.by[0] } : {}) }
+  a.memo.set(key, out)
+  return out
 }
 
 /** A collection piece the player does not have, among these. */
