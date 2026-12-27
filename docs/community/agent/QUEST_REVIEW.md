@@ -109,6 +109,7 @@ git add scripts/sources/quest-review docs/community/ai-usage/ledger.jsonl src/re
 | `--recheck` | also read owner and log overrides whose page moved, or that `--pages` names |
 | `--fresh` | drop an open run |
 
+- **The token figure `prepare` prints is only the page text.** Real use of the readers and judges together was 10 to 20 times that.
 - One subagent per batch, all at once. Prompt for each, and nothing about the output's shape:
 
   > You are a reader for the EQ Legends Companion quest review. Read

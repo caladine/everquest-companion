@@ -32,7 +32,8 @@ bash scripts/community/quest-review.sh status                 # what is due, per
 bash scripts/community/quest-review.sh prepare                # or --recheck after a delta; --era=<era> --audit=0 for one era
 ```
 
-1. `prepare` prints the batches, the input tokens and the next step. Tell the owner the token figure before a big first run.
+1. `prepare` prints the batches, the input tokens and the next step. Before a big run tell the owner
+   the figure, and that real use is 10 to 20 times it.
 2. Spawn one **Haiku** subagent (`model: haiku`) per batch in `scripts/sources/cache/quest-review/todo/BATCHES.json`, every batch at once, with
    `scripts/sources/quest-review/READER.md` and that batch's files (prompt in QUEST_REVIEW.md, "The loop"). Wait for all of them.
 3. `bash scripts/community/quest-review.sh compare`.
