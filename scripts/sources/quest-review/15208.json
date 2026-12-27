@@ -1,6 +1,6 @@
 {
   "by": "owner",
-  "note": "Written by an agent from the page, 2026-12-25; the owner has not read it. A talk with several lines to say lists them all, in the page's order. The steps that bring an NPC say so with the word spawn, which the app reads to put them first. As before, with the lesser spirit step's text made shorter; its words to say are the same. Before (2026-12-24, by an agent, not read by the owner): The AI reading with these put back: (1) the four first kills, each its own step with its zone, one of them asked (owner, 2026-12-16), and the five lines to a lesser spirit as words to say; (2) the Test of Patience talk by talk: the wait, the talks while waiting optional (owner, 2026-12-20; the page: \"You don't have to talk to anyone\"), Abe the Abandoned gives the Broken Arrow, a greater spirit gives the Small Gem; (3) the killer shark warning; (4) \"I will find how it all began.\" gives the booklet (owner, 2026-12-20; the page's dialogue still says so); (5) the golems see through undead invisibility, as a warning; (6) an advisor is no optional step, his death brings Black Dire; (7) the last words to a greater spirit, I will walk the path of the Heyokah, on the Opaque Gem step, so its card shows the whole talk in order. The page now writes Small Gem and Broken Arrow, not A Small Gem and A Broken Arrow. Old step ids kept where the step is the same. The old owner note: Judge/reader dropped steps the page still states; restored from the previous review (2026-12-12 release). 2026-12-16: the first four kills are no optional steps, one of them is asked (questOneOf.ts). 2026-12-20 (player report via the owner): Bondl's greater spirit talk follows his hand-in; the Test of Patience talks while waiting are optional; \"I will find how it all began.\" gives the booklet (Ancient Journal); Lord Ghiosk drops the three books, handed to the Spirit Sentinel in the lake (the override had \"Take gem\" there).",
+  "note": "2026-12-27, by an agent: Lord Ghiosk is a kill again (player report, 2026-12-20; the page lists him under Fights to plan for). The names Ancient Journal and Report Information are in quest-observations/15208.json. Before: Written by an agent from the page, 2026-12-25; the owner has not read it. A talk with several lines to say lists them all, in the page's order. The steps that bring an NPC say so with the word spawn, which the app reads to put them first. As before, with the lesser spirit step's text made shorter; its words to say are the same. Before (2026-12-24, by an agent, not read by the owner): The AI reading with these put back: (1) the four first kills, each its own step with its zone, one of them asked (owner, 2026-12-16), and the five lines to a lesser spirit as words to say; (2) the Test of Patience talk by talk: the wait, the talks while waiting optional (owner, 2026-12-20; the page: \"You don't have to talk to anyone\"), Abe the Abandoned gives the Broken Arrow, a greater spirit gives the Small Gem; (3) the killer shark warning; (4) \"I will find how it all began.\" gives the booklet (owner, 2026-12-20; the page's dialogue still says so); (5) the golems see through undead invisibility, as a warning; (6) an advisor is no optional step, his death brings Black Dire; (7) the last words to a greater spirit, I will walk the path of the Heyokah, on the Opaque Gem step, so its card shows the whole talk in order. The page now writes Small Gem and Broken Arrow, not A Small Gem and A Broken Arrow. Old step ids kept where the step is the same. The old owner note: Judge/reader dropped steps the page still states; restored from the previous review (2026-12-12 release). 2026-12-16: the first four kills are no optional steps, one of them is asked (questOneOf.ts). 2026-12-20 (player report via the owner): Bondl's greater spirit talk follows his hand-in; the Test of Patience talks while waiting are optional; \"I will find how it all began.\" gives the booklet (Ancient Journal); Lord Ghiosk drops the three books, handed to the Spirit Sentinel in the lake (the override had \"Take gem\" there).",
   "override": {
     "handIns": [
       {
@@ -529,7 +529,7 @@
       },
       {
         "id": "89a52a19",
-        "kind": "get",
+        "kind": "kill",
         "note": "You need a rogue to open the locked door",
         "npc": "Lord Ghiosk",
         "order": 30,
@@ -539,7 +539,7 @@
           "Head Housekeeper's Log",
           "Crusades of the High Scale"
         ],
-        "text": "Get the three books from Lord Ghiosk",
+        "text": "Kill Lord Ghiosk and loot the Historic Article, Head Housekeeper's Log and Crusades of the High Scale",
         "zone": "City of Mist"
       },
       {
@@ -801,7 +801,7 @@
   "pageRev": 224267,
   "pageid": 15208,
   "reason": "contradiction",
-  "reviewedAt": "2026-12-26",
+  "reviewedAt": "2026-12-27",
   "rulesHash": "038440cd4189",
   "validation": {
     "ok": true,
