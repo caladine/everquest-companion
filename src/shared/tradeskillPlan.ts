@@ -17,7 +17,7 @@ import { eraLimited, type EraAsk } from './eraView'
 import { recipeFacts, recipeOrder, subRecipes, type BookIndex, type BookIngredient, type BookRecipe } from './tradeskillBook'
 import { guideMaterialsFor, tipsFor, type GuideIndex, type GuideMaterialLine } from './tradeskillGuide'
 import { soldByMerchant } from './tradeskillMaterials'
-import { returnedOnSuccess } from './tradeskillMoney'
+import { returnedOnSuccess } from './tradeskillTools'
 
 /** What a plan is built against: the recipe book and the two guides. */
 export interface PlanDeps {

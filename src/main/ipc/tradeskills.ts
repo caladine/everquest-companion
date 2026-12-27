@@ -25,6 +25,7 @@ import { itemDb, itemDbScrapedAt } from '../itemLookup'
 import { eraDerivations } from '../planner/indexCurrent'
 import { eraVersion } from '../../shared/metInLog'
 import { versionedMemo } from '../../shared/versionedMemo'
+import { returnedTools, withReturnedTools } from '../../shared/tradeskillTools'
 import { buildTradeskillBook, wikiItemName } from '../tradeskillBook'
 import guidesJson from '../data/tradeskillGuides.json'
 
@@ -52,7 +53,8 @@ function build(): TradeskillBookPayload {
   const index = itemDb()
   const guides = guidePayload(NEWEST, wikiItemName(index))
   // The data's own date rides along for the Home screen's sources line.
-  return { ...buildTradeskillBook(index, eraDerivations(), appSpellDb().spells), guides, guideVersions: olderDates(), scrapedAt: itemDbScrapedAt() }
+  const made = withReturnedTools(buildTradeskillBook(index, eraDerivations(), appSpellDb().spells), guides)
+  return { ...made, guideVersions: olderDates(), scrapedAt: itemDbScrapedAt() }
 }
 
 const older = new Map<string, Promise<GuidePayload | null>>()
@@ -63,7 +65,10 @@ function olderGuides(date: string): Promise<GuidePayload | null> {
   let got = older.get(date)
   if (got === undefined) {
     got = load().then(
-      (file) => guidePayload(file as TradeskillGuidesFile, wikiItemName(itemDb())),
+      (file) => {
+        const guides = guidePayload(file as TradeskillGuidesFile, wikiItemName(itemDb()))
+        return { ...guides, tools: returnedTools(book.get(build).recipes, guides) }
+      },
       () => null
     )
     older.set(date, got)
