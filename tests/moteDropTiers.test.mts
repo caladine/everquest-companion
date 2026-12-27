@@ -12,13 +12,15 @@ import {
   potentialDropKinds,
   potentialTierKey
 } from '../src/shared/moteDropTiers'
+import { crawlStays, isRaidZoneLine, lootRowPlace } from '../src/shared/lootPlace'
+import { zoneKind } from '../src/shared/levelingGuide'
 
-test('zone lines map to a difficulty, crawls apart', () => {
+test('zone lines map to a difficulty, raid instances apart', () => {
   assert.equal(dropKindOfZone('Befallen'), 'D0')
   assert.equal(dropKindOfZone('Befallen 4 (Refined)'), 'D4')
   assert.equal(dropKindOfZone('Lake Nerius 3 (Fused)'), 'D3')
-  assert.equal(dropKindOfZone('The Plane of Hate - Group 4 (Refined)'), 'DC-D4')
-  assert.equal(dropKindOfZone('The Plane of Hate - Group'), 'DC-D0')
+  assert.equal(dropKindOfZone('The Plane of Hate - Group 4 (Refined)'), 'Raid-D4')
+  assert.equal(dropKindOfZone('The Plane of Hate - Group'), 'Raid-D0')
 })
 
 test('mote and fragment tiers key by family and tier, ordinary items have none', () => {
@@ -27,14 +29,14 @@ test('mote and fragment tiers key by family and tier, ordinary items have none',
   assert.equal(potentialTierKey('Bone Chips'), undefined)
   assert.equal(potentialDropKinds('Bone Chips'), undefined)
   // the owner's rule: each tier at its own difficulty only, "MAJOR = D4, infinitesimal = D0, etc"
-  assert.deepEqual(potentialDropKinds('Mote of Major Potential'), ['D4', 'DC-D4'])
-  assert.deepEqual(potentialDropKinds('Mote of Infinitesimal Potential'), ['D0', 'DC-D0'])
-  assert.deepEqual(potentialDropKinds('Mote of Minor Potential'), ['D1', 'DC-D1'])
-  assert.deepEqual(potentialDropKinds('Mote of Lesser Potential'), ['D2', 'DC-D2'])
-  assert.deepEqual(potentialDropKinds('Mote of Potential'), ['D3', 'DC-D3'])
-  assert.deepEqual(potentialDropKinds('Fragment of Major Potential'), ['D4', 'DC-D4'])
+  assert.deepEqual(potentialDropKinds('Mote of Major Potential'), ['D4', 'Raid-D4'])
+  assert.deepEqual(potentialDropKinds('Mote of Infinitesimal Potential'), ['D0', 'Raid-D0'])
+  assert.deepEqual(potentialDropKinds('Mote of Minor Potential'), ['D1', 'Raid-D1'])
+  assert.deepEqual(potentialDropKinds('Mote of Lesser Potential'), ['D2', 'Raid-D2'])
+  assert.deepEqual(potentialDropKinds('Mote of Potential'), ['D3', 'Raid-D3'])
+  assert.deepEqual(potentialDropKinds('Fragment of Major Potential'), ['D4', 'Raid-D4'])
   // a tier never seen (Infinite) drops where Superior does
-  assert.deepEqual(potentialDropKinds('Mote of Infinite Potential'), ['D4', 'DC-D4'])
+  assert.deepEqual(potentialDropKinds('Mote of Infinite Potential'), ['D4', 'Raid-D4'])
 })
 
 test('an ordinary item counts every kill of the mob', () => {
@@ -104,4 +106,38 @@ test('corpses, not lines: two copies off one corpse count once, on both the ordi
     zones: { 'Befallen 4 (Refined)': 20 }
   })
   assert.deepEqual(major, { n: 1, k: 20, p: 0.05 })
+})
+
+// Owner's log, 2026-12-24: the game assigned the weekly raid task on entering "Chardok - Group 2 (Adaptive)", "Veeshan's
+// Peak - Group 3 (Fused)" and "Karnor's Castle - Group 4 (Refined)". They are raid instances, never Dungeon Crawls.
+test('the mote rule, the guide and the loot place call the same zone lines raid', () => {
+  for (const [zone, kind] of [
+    ['Chardok - Group 2 (Adaptive)', 'Raid-D2'],
+    ["Veeshan's Peak - Group 3 (Fused)", 'Raid-D3'],
+    ["Karnor's Castle - Group 4 (Refined)", 'Raid-D4'],
+    ['The Plane of Fear - Solo 4 (Refined)', 'Raid-D4'],
+    ["Karnor's Castle 4 (Refined)", 'D4']
+  ] as const) {
+    assert.equal(dropKindOfZone(zone), kind)
+    assert.equal(isRaidZoneLine(zone), kind.startsWith('Raid-'), zone)
+    assert.equal(zoneKind(zone) === 'Raid', isRaidZoneLine(zone), zone)
+  }
+})
+
+test('a mote from a raid instance keeps its place in the chance, and so does one from a real Dungeon Crawl', () => {
+  // a crawl prints the plain zone name; its completion line is what tells it (crawlStays)
+  const crawl = { zone: "Karnor's Castle 4 (Refined)", place: 'instance', stay: 1000 }
+  const done = crawlStays({ live: null, runs: [{ startTs: 1000, doneTs: 9000 }] } as never)
+  assert.equal(lootRowPlace(crawl, done), 'crawl')
+  assert.equal(lootRowPlace(crawl, new Set()), 'instance', 'no completion line, no crawl')
+  const raid = { zone: "Karnor's Castle - Group 4 (Refined)", place: 'raid', stay: 2000 }
+  assert.equal(lootRowPlace(raid, new Set([2000])), 'raid')
+  const drops = [
+    { ts: 1, zone: crawl.zone },
+    { ts: 2, zone: raid.zone },
+    { ts: 3, zone: raid.zone }
+  ]
+  // the D0 raid's kills stay out, as the open world's do: only the difficulty decides
+  const zones = { [crawl.zone]: 20, [raid.zone]: 10, "Karnor's Castle - Group": 70 }
+  assert.deepEqual(dropChance('Mote of Major Potential', drops, { count: 100, zones }), { n: 3, k: 30, p: 0.1 })
 })

@@ -11,10 +11,11 @@
 // series: it files a climb restarted at 11 under its loadout's highest level (the "Befallen at 44"
 // report, 2026-11-28).
 //
-// Every kind of content ranks together (D0 to D4, Dungeon Crawl): the point is the fastest option
+// Every kind of content ranks together (D0 to D4, raid instances): the point is the fastest option
 // (owner, 2026-11-28).
 
 import { levelCapNow } from './eraScope'
+import { isRaidZoneLine } from './lootPlace'
 import { chosenSides, pooledSides, visitCells, type Chosen, type GuideVisits, type RateMode, type SinceDays, type VisitNote } from './levelingGuideRate'
 // visit rows (My log): levelingGuideRate.ts
 export type { FarmVisitRow, GuideVisits, LevelVisitRow } from './levelingGuideRate'
@@ -89,13 +90,15 @@ export function parseGuideData(raw: unknown): GuideData {
 
 /** The game's printed names: "Befallen 4 (Refined)" is difficulty 4; no suffix is D0. */
 export const TIER_SUFFIX = / (\d) \((?:Refined|Fused|Adaptive|Awakened)\)$/
-/** "The Plane of Hate - Group", "The Plane of Fear - Solo 4 (Refined)": an instance-selection line, kind `DC` here for history. It is the RAID instance, not a Dungeon Crawl (MEASURED.md "Places of a zone": 189 stays, none printed a crawl completion; crawls print the plain name); `isRaidZoneLine` in lootPlace.ts is the place rule. */
-const CRAWL_NAME = / - (?:Solo|Group)\b/
-
-export type ZoneKind = 'D0' | 'D1' | 'D2' | 'D3' | 'D4' | 'DC'
+/**
+ * What a printed zone name is: its difficulty, or `Raid` for a raid instance ("The Plane of Hate - Group", "The Plane of
+ * Fear - Solo 4 (Refined)"), by the app's one raid rule (`isRaidZoneLine`). A Dungeon Crawl prints the plain name, so it
+ * is its difficulty here; only its completion line tells it apart (`crawlStays`, lootPlace.ts).
+ */
+export type ZoneKind = 'D0' | 'D1' | 'D2' | 'D3' | 'D4' | 'Raid'
 
 export function zoneKind(zone: string): ZoneKind {
-  if (CRAWL_NAME.test(zone)) return 'DC'
+  if (isRaidZoneLine(zone)) return 'Raid'
   const m = TIER_SUFFIX.exec(zone)
   return m ? (`D${m[1] ?? '0'}` as ZoneKind) : 'D0'
 }
