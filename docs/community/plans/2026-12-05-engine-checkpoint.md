@@ -8,8 +8,7 @@ against 9.3-9.6 s for a full read ("P2: built", below). P3 and P4 not started. O
 each phase's results are in their sections below.
 Measured on a copy of the owner's live log (deleted after). Rules first: `docs/community/RULES.md`, then `agent/INDEX.md`. Related:
 [2026-11-19-reading-log-robustness.md](2026-11-19-reading-log-robustness.md) ("Deferred": the read
-checkpoint), [../audits/2026-12-03-efficiency-review.md](../audits/2026-12-03-efficiency-review.md)
-(engine: "Full re-fold at every launch"), agent/areas/log-archive.md "Log archive", `docs/agents-archive.md` "The fold
+checkpoint), [../audits/2026-12-03-efficiency-review.md](../audits/2026-12-03-efficiency-review.md), agent/areas/log-archive.md "Log archive", `docs/agents-archive.md` "The fold
 checkpoint, and why there isn't one".
 
 ## The ask
