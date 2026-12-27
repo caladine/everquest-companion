@@ -127,7 +127,7 @@ raid-targets in [requirements](../../requirements/). Measured facts: [MEASURED.m
 - `/waypoint` takes numbers in `/loc` order as we write it. The client's text says "x, y, z", and nobody has tried it in game: `NS_FIRST`
   in `waypoint.ts` flips it.
 - The app may read `[MapViewWnd] Show=` in the game's UI ini, read-only, for Follow map (owner). The game never saves zoom or pan.
-- An overlay must never import the mob catalog (3 MB), directly or through `features/mobs/mobSearch`, `lib/itemSources` or
+- An overlay must never import the mob catalog, directly or through `features/mobs/mobSearch`, `lib/itemSources` or
   `features/slayer/`: it lands in a chunk every overlay loads. After a build,
   `grep -c 'Sandgiant Husam' out*/renderer/assets/conCard-*.js` must be 0.
 - A new `localStorage` key of the overlay starts with `eq.maps.overlay`, so its reset finds it (`tests/mapPinsReset.test.mts`).

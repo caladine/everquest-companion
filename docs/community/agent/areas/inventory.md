@@ -72,7 +72,7 @@ owned-items, loot-*, bazaar-tab and collections in [requirements](../../requirem
 - Group by item is kept per character; the Wiki Gaps grouping is one for the app.
 - "Hide tradeskill items" has one rule for the table, the held tail and Notable pickups, and is off by default. Something with an equip
   slot is never only a tradeskill item. Marks still on their way hide nothing.
-- Loot times are 24-hour in both the TypeScript and the engine; change both together.
+- Loot times are 24-hour, the same string in the engine (`views/loot.rs`) and the app (`formatShortStamp`): change both.
 
 ## Reading prices from trade chat
 - Reading prices from chat (`bazaar_words.rs`, `bazaar_parse.rs`):

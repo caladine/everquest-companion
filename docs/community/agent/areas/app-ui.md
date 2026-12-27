@@ -150,15 +150,11 @@ Asks: [ui-consistency.md](../../requirements/ui-consistency.md).
 - `data-stable-gutter` is per page, not app-wide: an always reserved gutter slowed Gear's table after a search enough to
   turn `gear.e2e` red.
 - The time strip (All / Zone / Custom) keeps its 11 px buttons: it also sits inside cards.
-- Loot "Hide tradeskill items" is one rule for the table, the held rows and Notable pickups. An item with an equip slot is
-  never "tradeskill only" (rusty weapons smelt). Marks still on their way hide nothing.
 - An item mark is one of three things: pending, unknown, known. A null alone does not say which (`itemMarksSettled`);
   pending must not read as unknown.
 - The Combat log is the live tail only, so "No new combat lines yet" under a finished fight is right.
 - A stored instant shown as a day goes through `localDayOfIso`. `iso.slice(0, 10)` is the UTC day, a day ahead every evening
   in the Americas. File names keep the UTC slice.
-- A loot time in the engine's view (`views/loot.rs`) and in the app's own (`formatShortStamp`) is the same string: change
-  both.
 - One rule for a header click is `nextSort` (`shared/tableSort.ts`). Stored sort keys are never renamed, and the
   `sanitize` passed to it is at module level.
 - The no-broken-words guard cuts punctuation first: Chromium may break a line between `"` and `(`, and no word is broken

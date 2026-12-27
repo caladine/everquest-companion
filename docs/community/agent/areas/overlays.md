@@ -14,7 +14,7 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   module ([engine-and-log.md](engine-and-log.md), "Cursors").
 - Do not add it to the meters' grid. A thirteenth place there made every meter's first size smaller at 1080p and overlapped two
   on a 1366x768 laptop. The swing timer, the stat line and Zone & loot each have a place of their own.
-- An overlay never imports the mob catalog (4 MB, about 75 ms at every open). Main or the main window works the answer out and
+- An overlay never imports the mob catalog (about 75 ms at every open). Main or the main window works the answer out and
   sends it.
 - Overlays have no tooltips. What a hover would say goes on the face.
 - Text uses `OVERLAY_FONT`; a fixed font stack fails a test. With no font picked nothing is set, so the con card keeps the face

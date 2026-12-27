@@ -48,8 +48,8 @@ the AA, the player's pick, purchase lines, then free grants.
   nothing. Not measured: whether Lay on Hands and Hunter's Attack Power grant their ranks one by one.
 - A race purchase line states no rank, so a race's rank is the number of reincarnations into it.
 - A reincarnation from before the log began is not counted. Loadout swaps are not detected.
-- Three AAs share their name with a spell (`AA_SPELL_NAMES`: divine aura, stoicism, rampage). A cast line with no numeral does not
-  prove the AA. The list is pinned against `spells.json`; regenerate it when `tests/aaList.test.mts` goes red after a data refresh.
+- For those three names a cast line with no numeral does not prove the AA. `tests/aaList.test.mts` goes red when a data refresh adds a
+  shared name: add it to the table and to the engine's copy by hand.
 - `aaPickHeard` is the one rule for the rank picker: the picker is closed when the `/alt list` states the rank, and a rank below one the
   log saw used cannot be picked.
 - Two rows can share one AA key (only Quick Evacuation does). Counts, totals, recommendations and the plan's difference take one per
