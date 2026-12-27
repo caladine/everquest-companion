@@ -2,9 +2,9 @@
 // if the maps had the Succor points on the maps, so that we can pick difficulty and instantly port across maps"): a
 // mark and a "Succor" label at the spot the wiki's zone page states (shared/succor.ts), where Pick Difficulty, Succor
 // and Evacuate put you. Its hover says what it is, the wiki's words, the /loc and the page. A point outside the drawn
-// map is not drawn (a wiki typo would float off the map). Takes no pointer events but its own.
+// map is not drawn (a wiki typo would float off the map).
 
-import { useMemo, type JSX } from 'react'
+import { useMemo, type JSX, type ReactNode } from 'react'
 import { Box } from '@mui/material'
 import type { MapBounds, ZoneShort } from '@shared/maps'
 import { onMap } from '@shared/mapLoc'
@@ -44,6 +44,23 @@ export function MarkGlyph({ letter, color, size }: { letter: string; color: stri
 /** The succor mark, drawn on the map and in the icon legend (ZoneMapLegend.tsx). */
 export const SuccorGlyph = (): JSX.Element => <MarkGlyph letter="S" color={SUCCOR_COLOR} size={GLYPH_PX} />
 
+/**
+ * A place magic puts you: its ringed letter on the spot and its word beside it. Only the letter takes the mouse: the word
+ * is wide, and an NPC's pin under it must still be hovered and pressed (South Qeynos: "Succor" over a parcel vendor).
+ */
+export function PlaceMark({ testId, at, title, glyph, color, word }: { testId: string; at: { px: number; py: number }; title: string; glyph: ReactNode; color: string; word: string }): JSX.Element {
+  return (
+    <Box data-testid={testId} sx={{ position: 'absolute', left: at.px, top: at.py, transform: `translate(-${String(GLYPH_PX / 2)}px, -50%)`, zIndex: 2, display: 'flex', alignItems: 'center', gap: 0.5, pointerEvents: 'none' }}>
+      <Tooltip title={title}>
+        <Box component="span" sx={{ display: 'inline-flex', pointerEvents: 'auto', cursor: 'help' }}>
+          {glyph}
+        </Box>
+      </Tooltip>
+      <span style={pinTextStyle(color, 11)}>{word}</span>
+    </Box>
+  )
+}
+
 /** The hover: what the point is, the wiki's words, the /loc and where it is written. */
 export function succorTitle(p: SuccorPoint): string {
   const where = succorWhere(p)
@@ -62,13 +79,5 @@ export function MapSuccorMark({ zone, bounds, vp }: { zone: ZoneShort; bounds: M
   const point = useSuccorOnMap(zone, bounds)
   if (point === null) return null
   const s = succorSpot(point)
-  const at = vp.toScreen(s.x, s.y)
-  return (
-    <Tooltip title={succorTitle(point)}>
-      <Box data-testid="maps-succor" sx={{ position: 'absolute', left: at.px, top: at.py, transform: `translate(-${String(GLYPH_PX / 2)}px, -50%)`, zIndex: 2, display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'help' }}>
-        <SuccorGlyph />
-        <span style={pinTextStyle(SUCCOR_COLOR, 11)}>Succor</span>
-      </Box>
-    </Tooltip>
-  )
+  return <PlaceMark testId="maps-succor" at={vp.toScreen(s.x, s.y)} title={succorTitle(point)} glyph={<SuccorGlyph />} color={SUCCOR_COLOR} word="Succor" />
 }

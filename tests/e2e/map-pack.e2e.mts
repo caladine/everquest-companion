@@ -392,6 +392,14 @@ async function stepServices(app: ElectronApplication, page: Page): Promise<void>
   check('none is there twice', (await pins()) === before, `${String(await pins())} of ${String(before)}`)
   await rest(page)
   await shootWindow(app, page, 'zone-qeynos-both')
+  // the word beside the succor point's letter lies over a pin where the font is wide (Linux): it must let the mouse through
+  const [letter, word] = await page.locator(id('maps-succor')).evaluate((mark) =>
+    [mark.firstElementChild, mark.lastElementChild].map((el) => {
+      const r = (el ?? mark).getBoundingClientRect()
+      return mark.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+    })
+  )
+  check('the Succor letter has its hover, and its word takes no pin\'s place', letter && !word, `letter ${String(letter)}, word ${String(word)}`)
   await page.locator(`${id('maps-mob-pin')}[data-service="parcel"]`).first().hover({ timeout: 15_000 })
   const hover = await page.locator(id('maps-mob-pin-name')).innerText({ timeout: 15_000 })
   check('its hover says the service, and that it is not confirmed', /Parcels and Auction House/.test(hover) && /not confirmed/.test(hover), hover)
