@@ -1,7 +1,8 @@
 /**
  * THE XP OVERLAY'S `Run` FILTER (rookie6256, fork issue #58): the run the Leveling tab's Guide tracks. The fixture's
  * PAL/MNK/ENC dings 48, 49, then 50 on 2026-08-04, that day's cap, so the detected run opens FINISHED. A
- * Start run pressed in the Guide, in the other window, then moves this one while it is open.
+ * Start run pressed in the Guide, in the other window, then moves this one while it is open; then a
+ * reincarnation as other classes starts the next run by itself, in both windows, before any ding.
  * Next door to xp-overlay.e2e.mts, which is at the repo's line budget.
  */
 import type { ElectronApplication, Page } from 'playwright-core'
@@ -63,6 +64,22 @@ export async function stepRun({ app, page, overlay, log, span, rows, setConfig }
   const time = (await rows(overlay)).find((r) => r.id === 'run-time')
   check('…its time still running, not yet "To 55"', time?.label === 'Time', JSON.stringify(time))
   await shootWindow(app, overlay, 'xp-run-climbing')
+  await stepReincarnated({ app, page, overlay, log, span })
   await setConfig(overlay, { xpSlice: 'all' })
   await settle(() => span(overlay), (t) => t.includes('the whole log'), { timeoutMs: 15_000 })
+}
+
+async function stepReincarnated({ app, page, overlay, log, span }: Pick<RunStep, 'app' | 'page' | 'overlay' | 'log' | 'span'>): Promise<void> {
+  const line = (name: string): string => `You have gained the ability "${name}" at a cost of 0 ability points.`
+  await overlay.waitForTimeout(1_100)
+  log.append(...['Race Reincarnation: Iksar', 'Class Reincarnation: Warrior', 'Class Reincarnation: Shaman', 'Class Reincarnation: Monk'].map(line))
+  const fresh = await settle(() => span(overlay), (t) => t.startsWith('MNK/SHM/WAR run'), { timeoutMs: 30_000 })
+  check('a reincarnation starts the new run at once, at level 1 and on its own classes', fresh.startsWith('MNK/SHM/WAR run, level 1 · over '), fresh)
+  await shootWindow(app, overlay, 'xp-run-reincarnated')
+  const guide = await settle(() => page.innerText('[data-testid="guide-run-start"]'), (t) => t.includes('at level 1.'), { timeoutMs: 15_000 })
+  check('…and the Guide shows the same run', /^MNK \/ SHM \/ WAR: Recorded from .+ at level 1\.$/.test(guide.trim()), guide)
+  await overlay.waitForTimeout(1_100)
+  log.append('You have gained a level! Welcome to level 2!')
+  const climbed = await settle(() => span(overlay), (t) => t.includes('level 1 to 2'), { timeoutMs: 30_000 })
+  check('…and the first ding climbs it, still from level 1', climbed.startsWith('MNK/SHM/WAR run, level 1 to 2 · over '), climbed)
 }

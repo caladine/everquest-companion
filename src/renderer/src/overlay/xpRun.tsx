@@ -42,8 +42,8 @@ export function useXpRun(character: CharacterSnap['character'], lastTs: number, 
   const combo = useOverlayModule<ComboSnap>('combo', EMPTY_COMBO, on)
   const leveling = useOverlayModule<LevelingSnap>('leveling', EMPTY_LEVELING, on)
   const [prefs] = useGuidePrefs()
-  const { levels } = leveling
-  const { run: found } = useGuideRun({ character: on ? character : null, combo, levels, runStarts: prefs.runStarts })
+  const { levels, aaSpends: spends } = leveling
+  const { run: found } = useGuideRun({ character: on ? character : null, combo, levels, spends, runStarts: prefs.runStarts })
   const { trioKey = '', startTs = null, startLevel = null } = found ?? {}
   // The cap moves on one day, not with every line, so it is the memo's key and not `lastTs`.
   const capNow = levelCapOn(lastTs)

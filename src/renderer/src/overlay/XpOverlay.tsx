@@ -527,7 +527,6 @@ export default function XpOverlay(): JSX.Element {
   const { instance, none: noInstance } = useXpInstance(prog, config)
   // The Run filter's run, the Guide's own, read only while that filter is picked (overlay/xpRun.tsx).
   const { run, none: noRun } = useXpRun(who.character, prog.lastTs, config)
-  const nothing = noInstance ? <NoInstanceLine /> : noRun === null ? null : <NoRunLine why={noRun} />
   // The scope both knobs describe, resolved together (see `useXpSlice`) — so the caption and every
   // number below travel with the same slice AND the same membership by construction.
   const scope: XpSliceScope = { zoneScope, sessionMark, instance, run }
@@ -580,7 +579,7 @@ export default function XpOverlay(): JSX.Element {
       />
 
       <OverlayContent textScale={textScale} testId="xp-rows" locked={locked} capture={capture}>
-        {nothing ?? <XpBody view={view} slice={slice} />}
+        {noInstance ? <NoInstanceLine /> : noRun !== null ? <NoRunLine why={noRun} /> : <XpBody view={view} slice={slice} />}
       </OverlayContent>
 
       {!locked && (
