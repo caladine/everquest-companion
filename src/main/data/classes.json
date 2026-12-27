@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-26T22:02:35.878Z",
+  "scrapedAt": "2026-12-27T22:18:37.443Z",
   "names": {
     "BER": "Berserker",
     "BRD": "Bard",
@@ -1068,10 +1068,7 @@
     },
     "Acrobatics": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Act of Valor": {
       "group": "class",
@@ -1099,11 +1096,7 @@
     },
     "Ambidexterity": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1,
-        51
-      ]
+      "activated": false
     },
     "Area Taunt": {
       "group": "class",
@@ -1183,10 +1176,7 @@
     },
     "Burst of Power": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        46
-      ]
+      "activated": false
     },
     "Cannibalization": {
       "group": "class",
@@ -1312,10 +1302,7 @@
     },
     "Companion's Discipline": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Companion's Fury": {
       "group": "class",
@@ -1347,10 +1334,7 @@
     },
     "Critical Affliction": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Dead Mesmerization": {
       "group": "class",
@@ -1374,17 +1358,11 @@
     },
     "Destructive Cascade": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Destructive Fury": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Distant Strike": {
       "group": "class",
@@ -1438,10 +1416,7 @@
     },
     "Double Riposte": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        15
-      ]
+      "activated": false
     },
     "Dragon Force": {
       "group": "class",
@@ -1499,10 +1474,7 @@
     },
     "Exodus": {
       "group": "archetype",
-      "activated": true,
-      "levels": [
-        10
-      ]
+      "activated": false
     },
     "Fear Resistance": {
       "group": "general",
@@ -1523,10 +1495,7 @@
     },
     "Finishing Blow": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "First Aid": {
       "group": "general",
@@ -1581,10 +1550,7 @@
     },
     "Fury of Magic": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Gather Party": {
       "group": "general",
@@ -1654,24 +1620,15 @@
     },
     "Healing Adept": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Healing Boon": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Healing Gift": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Heroic Leap": {
       "group": "class",
@@ -1715,10 +1672,7 @@
     },
     "Improved Bash": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Improved Divine Intervention": {
       "group": "class",
@@ -1772,10 +1726,7 @@
     },
     "Innate Camouflage": {
       "group": "archetype",
-      "activated": true,
-      "levels": [
-        40
-      ]
+      "activated": false
     },
     "Innate Divine Healing": {
       "group": "class",
@@ -1806,10 +1757,7 @@
     },
     "Innate Invis to Undead": {
       "group": "archetype",
-      "activated": true,
-      "levels": [
-        40
-      ]
+      "activated": false
     },
     "Innate Lung Capacity": {
       "group": "general",
@@ -1871,10 +1819,7 @@
     },
     "Intimidation": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Jam Fest": {
       "group": "class",
@@ -1945,45 +1890,27 @@
     },
     "Mass Group Buff": {
       "group": "archetype",
-      "activated": true,
-      "levels": [
-        50
-      ]
+      "activated": false
     },
     "Master of All": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        20
-      ]
+      "activated": false
     },
     "Mastery of the Past": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Mend Companion": {
       "group": "archetype",
-      "activated": true,
-      "levels": [
-        39
-      ]
+      "activated": false
     },
     "Mental Clarity": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Mnemonic Retention": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Natural Durability": {
       "group": "general",
@@ -2035,24 +1962,15 @@
     },
     "Persistent Casting": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Pet Affinity": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Physical Enhancement": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Planar Power": {
       "group": "general",
@@ -2075,10 +1993,7 @@
     },
     "Point Blank Fire": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Poison Injection": {
       "group": "class",
@@ -2147,10 +2062,7 @@
     },
     "Quick Damage": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Quick Evacuation": {
       "group": "class",
@@ -2239,17 +2151,11 @@
     },
     "Radiant Cure": {
       "group": "archetype",
-      "activated": true,
-      "levels": [
-        51
-      ]
+      "activated": false
     },
     "Rampage": {
       "group": "archetype",
-      "activated": true,
-      "levels": [
-        30
-      ]
+      "activated": false
     },
     "Rapid Feign": {
       "group": "class",
@@ -2341,31 +2247,19 @@
     },
     "Spell Casting Deftness": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Spell Casting Mastery": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Spell Casting Reinforcement": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Spell Casting Subtlety": {
       "group": "archetype",
-      "activated": true,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Spirit of the Wood": {
       "group": "class",
@@ -2400,11 +2294,7 @@
     },
     "Strikethrough": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        51,
-        53
-      ]
+      "activated": false
     },
     "Strong Root": {
       "group": "class",
@@ -2452,10 +2342,7 @@
     },
     "Thief's Intuition": {
       "group": "archetype",
-      "activated": false,
-      "levels": [
-        1
-      ]
+      "activated": false
     },
     "Tireless Sprint": {
       "group": "class",

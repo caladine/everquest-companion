@@ -113,8 +113,8 @@ These steps assume you already have the items from [[#Items You Can Get Any Time
 <li data-eql-persist="step-combine-the-4-pearlescent-fragments-in-zordaks-box">Combine the 4 [[Pearlescent Fragment|Pearlescent Fragments]] in [[Zordak's Box of Bindings]] to make the [[Assembled Pearlescent Shard]]</li>
 <li data-eql-persist="step-give-the-assembled-pearlescent-shard-to-warder">Give the [[Assembled Pearlescent Shard]] to [[Warder Cecilia]] in [[Skyfire Mountains]] and receive the [[Pearlescent Seal]]</li>
 <li data-eql-persist="step-kill-zordak-ragefire-then-zordakalicus-ragefire-and">Kill [[Zordak Ragefire]], then [[Zordakalicus Ragefire]], and loot the [[Impure Heart of Zordak Ragefire]]</li>
-<li data-eql-persist="step-combine-the-swirling-pearl-and-pearlescent-seal-in">Combine the [[Swirling Pearl]] and [[Pearlescent Seal]] in the [[Impure Heart of Zordak Ragefire]] to make the [[Heart of Zordak Ragefire]]</li>
-<li data-eql-persist="step-give-the-heart-of-zordak-ragefire-to-omat-vastsea">Give the [[Heart of Zordak Ragefire]] to [[Omat Vastsea]] and receive the '''[[Orb of Vapor]]'''</li>
+<li data-eql-persist="step-combine-the-swirling-pearl-and-pearlescent-seal-in">Combine the [[Swirling Pearl]] and [[Pearlescent Seal]] in the [[Impure Heart of Zordak Ragefire]] to make the [[Zordak Ragefire's Heart]]</li>
+<li data-eql-persist="step-give-the-heart-of-zordak-ragefire-to-omat-vastsea">Give the [[Zordak Ragefire's Heart]] to [[Omat Vastsea]] and receive the '''[[Orb of Vapor]]'''</li>
 </ul>
 
 '''Stage 4: Water Sprinkler of Nem Ankh'''
@@ -194,7 +194,7 @@ Kill drakes, wurms, wyverns and other creatures in [[Skyfire Mountains]] until y
 
 Kill him, and his dragon form, [[Zordakalicus Ragefire]], appears right away. He fights like [[Lord Nagafen]], with [[Lava Breath]] and [[Dragon Roar]]. Loot the [[Impure Heart of Zordak Ragefire]], which is a container.
 
-Put the [[Swirling Pearl]] and the [[Pearlescent Seal]] inside the Impure Heart and combine them to make the [[Heart of Zordak Ragefire]].
+Put the [[Swirling Pearl]] and the [[Pearlescent Seal]] inside the Impure Heart and combine them to make the [[Zordak Ragefire's Heart]].
 
 '''Wait until you are ready to finish the quest before you hand in the heart''', because it also makes [[Jhassad Oceanson]] appear. Give it to [[Omat Vastsea]] for the '''[[Orb of Vapor]]'''.
 
@@ -300,7 +300,7 @@ Give him the [[Orb of the Triumvirate]] and receive the '''[[Water Sprinkler of 
 
 : Natasha Whitewater lowers her head in mourning and whispers a prayer. It is a shame that fate has decided one so young and from such a background should perish, but we must not attempt to change what was destined to be. Priestess Naxot sacrificed herself selflessly so that others may be spared the horrors Ixiblat would have brought to Norrath. May the waters of Norrath forever remember her reflection. I thank you for delivering Naxot's message to me and give you this pearl imbued with the power of the Triumvirate. Should you find Zordak Ragefire, speak with him before all else then hold this pearl before him. When the pearl begins to swirl its enchantment will have taken effect.'
 
-''Give [[Omat Vastsea]] the [[Heart of Zordak Ragefire]].''
+''Give [[Omat Vastsea]] the [[Zordak Ragefire's Heart]].''
 
 : Omat Vastsea says, 'I see now that Zordak Ragefire and the exiled elder dragon Zordakalicus were the same being. That explains how he resisted our attempts to divine his affairs and past. Each of these orbs I have granted you represents one of the Triumvirate. Jhassad Oceanson awaits on the shore below to perform the ritual that will merge the orbs into a single Orb of the Triumvirate and summon an avatar from the Plane of Water. Present the Orb of the Triumvirate to the Avatar of Water when it arrives and allow your destiny to be unraveled.'
 
