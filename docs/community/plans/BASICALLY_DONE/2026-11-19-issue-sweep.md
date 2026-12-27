@@ -199,7 +199,7 @@ Page: Enynti (Castle of Mistmoore named).
 Field: respawn_time.
 Says now: 22 minutes (scripts/sources/cache/mobs/page-39409.wikitext:17; src/main/data/respawns.json:1383-1388, unchanged by the 2026-11-19 delta).
 Should say: 8:50.
-Evidence: 31 same-stay gaps from the owner's Aug-Oct log with the peak at 529-533 s (docs/community/agent/MEASURED.md:375; tests/respawnLearn.test.mts:16); three more on 2026-11-12 at 527, 567 and 529 s; the reporter independently sees 8m 45s. The longer gaps are spawn cycles the mob did not take.
+Evidence: 31 same-stay gaps from the owner's Aug-Oct log with the peak at 529-533 s (docs/community/agent/MEASURED.md, "Respawn constants"; tests/respawnLearn.test.mts:16); three more on 2026-11-12 at 527, 567 and 529 s; the reporter independently sees 8m 45s. The longer gaps are spawn cycles the mob did not take.
 
 https://eqlwiki.com/index.php?title=Enynti&action=edit
 | respawn_time      = 8:50

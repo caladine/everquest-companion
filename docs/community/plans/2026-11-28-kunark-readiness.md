@@ -315,7 +315,7 @@ the same until launch and changes over by itself.
 ## P2: new features worth adding (owner picks; Q2-Q4)
 
 12. **Add: a Dungeon Crawl completions source.** `You have completed the Dungeon Crawl and earned
-    reward loot!` is measured (`docs/community/agent/MEASURED.md:301`) and **not parsed**. With
+    reward loot!` is measured (`docs/community/agent/MEASURED.md`, "Dungeon Crawls") and **not parsed**. With
     the zone line before it, it gives which crawls were done and when. Needed by 13, and by the
     fragment source in 15.
     - Since 2026-12-04 the engine's `crawlKills` module keeps each completed crawl (zone line,
@@ -328,7 +328,7 @@ the same until launch and changes over by itself.
       Nektropos Castle. From Dec 8: Chardok, Karnor's Castle, Sebilis, Charasis, Kaesora, City of
       Mist, Nurga, Droga. Repeatable; you can hold only 1 at a time.
     - Void-Touched: the 3rd "Potential of the Void - <boss> - Weekly" task each lockout week
-      (task text at `MEASURED.md:336`; not parsed). Hold 1. Reuses the lockout week
+      (task text in `MEASURED.md`, "Void motes"; not parsed). Hold 1. Reuses the lockout week
       (`lockout.ts`).
     - Token of Reincarnation drops from Voidlings outside instances: a loot alert.
     - The game's Quest Journal tracks the DC task too. See whether `src/shared/questJournal.ts`
