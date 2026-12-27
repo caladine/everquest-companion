@@ -7,9 +7,10 @@
 //
 // THE RULE: a piece the log says went into the book is In collection at once, without waiting for its
 // page's achievement (`collections/view.ts collectedItems`, read by shared/owned.ts and the Collections
-// tab). A copy in the inventory export still means it was taken back out (owner, 2026-12-08: pieces come
-// out at will). The `Added N items to your collections.` line is not read (owner ruling). Pure, relative
-// imports.
+// tab). A copy in an inventory export written AFTER the filing still means it was taken back out (owner,
+// 2026-12-08: pieces come out at will); one written before it says nothing about the book, so the piece is in
+// the book and the export's copy is another one (fork #59, 2026-12-27). The `Added N items to your collections.` line is
+// not read (owner ruling). Pure, relative imports.
 
 import { ownershipKey } from './planner/ownership'
 
@@ -25,7 +26,7 @@ export interface CollectionLogRow {
 /** The `collectionLog` module's published state, oldest filing first. */
 export type CollectionLogSnap = CollectionLogRow[]
 
-const NONE: ReadonlySet<string> = new Set()
+const NONE: ReadonlyMap<string, number> = new Map()
 
 /** The +N the log stated for a piece and when (a merge's created tier, or the filed piece's own ` +N`). */
 export interface LoggedTier {
@@ -44,8 +45,9 @@ export function loggedTiers(snap: readonly CollectionLogRow[] | null | undefined
   return out
 }
 
-/** The pieces the log filed in the book, by `ownershipKey` (the key the catalogue's names join on). */
-export function loggedCollected(snap: readonly CollectionLogRow[] | null | undefined): ReadonlySet<string> {
+/** The pieces the log filed in the book, by `ownershipKey` (the key the catalogue's names join on), each with when
+ *  its newest filing was (epoch ms): `collectedItems` compares that time with the export's. */
+export function loggedCollected(snap: readonly CollectionLogRow[] | null | undefined): ReadonlyMap<string, number> {
   if (snap === null || snap === undefined || snap.length === 0) return NONE
-  return new Set(snap.map((r) => ownershipKey(r.item)))
+  return new Map(snap.map((r) => [ownershipKey(r.item), r.ts]))
 }

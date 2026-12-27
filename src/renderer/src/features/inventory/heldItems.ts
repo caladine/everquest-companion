@@ -22,7 +22,7 @@ import { matchWords } from '../../../../shared/searchTerms'
 import { priceCell, priceEach, priceKey, typedPrice, type LogPrices, type PriceColumn, type PriceFacts } from '../../../../shared/itemPrice'
 import type { BazaarWatchlist } from '../../../../shared/bazaarWatch'
 import type { SortValue } from '../../../../shared/tableSort'
-import type { HeldMark } from './keepMarks'
+import { heldMarkOf, type HeldMark, type HeldMarks } from './keepMarks'
 import { gearItemKey, type LoadoutTag } from '../../../../shared/loadoutGear'
 
 /** The place of what sits in a socket. */
@@ -146,7 +146,7 @@ export function priced(it: JudgedItem, log: LogPrices, watch: BazaarWatchlist): 
 }
 
 /** A held item joined to what it is for. `epics` is empty until the quest data has loaded: nothing is judged before. */
-export function judge(it: HeldItem, facts: ItemRowFacts | undefined, epicIndex: EpicOwnersIndex, marks: ReadonlyMap<string, HeldMark>): JudgedItem {
+export function judge(it: HeldItem, facts: ItemRowFacts | undefined, epicIndex: EpicOwnersIndex, marks: HeldMarks): JudgedItem {
   const ready = facts !== undefined && epicIndex.size > 0 && it.gem === undefined
   const epics = ready ? epicOwnersOf(epicIndex, it.item) : []
   const isEpicQuest = (quest: string): boolean => epics.some((e) => e.page === quest || e.short === epicShortName(quest))
@@ -154,7 +154,7 @@ export function judge(it: HeldItem, facts: ItemRowFacts | undefined, epicIndex: 
   const quests = ready ? otherQuests(facts, ctx) : []
   const words = [it.name, ...epics.map((e) => e.short), ...(ready ? [...facts.skyQuests, ...quests, ...facts.rewardOf] : []), ...(facts?.drops ?? []).map((d) => d.mob)]
   const merge = mergeOf(it, facts)
-  return { ...it, facts, epics, quests, uses: ready ? usesOf(facts, ctx) : [], mark: marks.get(markName(it).toLowerCase()), searchKey: words.join('\n').toLowerCase(), ...(merge === undefined ? {} : { merge }) }
+  return { ...it, facts, epics, quests, uses: ready ? usesOf(facts, ctx) : [], mark: heldMarkOf(marks, markName(it)), searchKey: words.join('\n').toLowerCase(), ...(merge === undefined ? {} : { merge }) }
 }
 
 /** Places whose stacks are never merged by hand: what is worn, what sits in a socket, the collection book. */
