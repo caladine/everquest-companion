@@ -111,6 +111,11 @@ async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
   await page.click('[data-testid="spell-suggest-fold-advice"]')
   const rows = await settle(() => countOf(page, '[data-testid="spell-advice-row"]'), (n) => n > 0, { timeoutMs: 10_000 })
   check('2. …opened, it lists what the next motes buy', rows > 0, `${String(rows)} rows`)
+  // No spellbook is exported here: what the log has not seen is marked in the table, and nothing is called missing.
+  const tags = await page.$$eval('[data-testid="spell-advice-row"]', (els) => els.map((el) => [el.getAttribute('data-spell') ?? '', el.querySelector('[data-testid="spell-suggest-unseen"]')?.textContent ?? '']))
+  const best = tags.find(([, tag]) => tag === '') ?? tags[0]
+  check('2. …unseen spells are marked, and the summary names a seen one first', line.includes(best[0]) && line.endsWith('(not seen)') === (best[1] !== ''), `${line} | ${tags.map((t) => t.join(' ')).join(', ')}`)
+  check('2. …with no export no spell waits as missing', (await countOf(page, '[data-testid="spell-advice-later"]')) === 0)
   await page.locator('[data-testid="spell-advice-ranks"]').first().click()
   const rungs = await settle(() => countOf(page, '[data-testid="spell-advice-rung"]'), (n) => n > 0, { timeoutMs: 5_000 })
   check("2. …and a spell's every rank left, with its cost", rungs > 0, `${String(rungs)} ranks`)

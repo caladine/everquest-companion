@@ -10,7 +10,6 @@
 import { type JSX, type ReactNode, useState } from 'react'
 import { Box, Chip, IconButton, Stack, Typography } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import { unseenTag } from '@shared/spellSetAdvice'
 import { gemFiguresText, gemJobText, gemPlace, moteDownText, upgradeHintText, type SuggestedGem } from '@shared/spellSetSuggest'
 import { SpellTooltip } from '../../lib/SpellCard'
 import { GainLevelText } from '../../lib/SpellLevelText'
@@ -20,6 +19,7 @@ import { romanRank } from './spellbookFormat'
 import SpellIcon from './SpellIcon'
 import { NextRank, useSpellSources, type AdviceAt } from './SuggestedAdvice'
 import { SwapButtons, SwapNotes, SwapSearch, type SwapSet } from './SuggestedSwap'
+import { UnseenChip } from './UnseenChip'
 
 export interface GemRowProps {
   gem: SuggestedGem
@@ -81,17 +81,7 @@ function Name({ gem, showRanks, open, onToggle }: { gem: SuggestedGem; showRanks
 function Tags({ gem, exported }: { gem: SuggestedGem; exported: boolean }): JSX.Element {
   return (
     <Stack direction="row" spacing={0.5}>
-      {gem.seen === false && (
-        <Chip
-          size="small"
-          color="warning"
-          variant="outlined"
-          label={unseenTag(exported)}
-          data-testid="spell-suggest-unseen"
-          title={exported ? 'It is not in the spellbook you exported.' : 'Check your spellbook first: the app has never seen you use this spell.'}
-          sx={TINY_CHIP}
-        />
-      )}
+      {gem.seen === false && <UnseenChip exported={exported} />}
       {gem.enemy === true && <Chip size="small" variant="outlined" label="cast on enemy" title="You cast it on an enemy; this is what it gives you." sx={TINY_CHIP} />}
     </Stack>
   )
@@ -118,7 +108,7 @@ function Notes({ gem, at, paint }: { gem: SuggestedGem; at: AdviceAt; paint: (ca
       )}
       {upgrade !== undefined && (
         <Typography variant="caption" sx={{ color: 'warning.main' }} data-testid="spell-suggest-upgrade">
-          {upgradeHintText(gem.name, upgrade)}
+          {upgradeHintText(gem.name, upgrade, at.exported && gem.seen === false)}
         </Typography>
       )}
       {alsoBy.map((name) => (

@@ -288,6 +288,7 @@ test('ranks: the newer rung keeps the gem even when an older rung at rank IV bea
   const hint = s.gems[0].upgrade
   assert.deepEqual(hint, { older: 'Frost Shock', rank: 4, side: 'damage' })
   assert.equal(upgradeHintText(s.gems[0].name, hint), 'Older Frost Shock at rank IV hits harder: upgrade Ice Shock')
+  assert.equal(upgradeHintText(s.gems[0].name, hint, true), 'Older Frost Shock at rank IV hits harder: get Ice Shock, then upgrade it', 'a spell the spellbook lacks')
 })
 
 test('ranks: no hint when the older rung at rank II does not beat the newer rung, nor at IV when the newer is IV too', () => {

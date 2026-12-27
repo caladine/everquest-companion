@@ -2076,6 +2076,8 @@ Traps
   - Words: "newer spell" is another spell of the line, "rank" is the mote rank, "missing" (the
     owner's word) needs an exported spellbook, "not seen" is the log's silence (`unseenTag`,
     `missingLabel`, Copy as text).
+  - Motes are never advised on a spell an export proves missing (`motesSplit`, `nextMotesLabel`); every
+    place that names such a spell wears `UnseenChip`.
   - Gone: `swapsHeader`, `adviceSummary`, test ids `spell-suggest-save`, `spell-suggest-swaps-header`,
     `spell-advice-toggle`, `spell-advice-summary`.
 - Exclude on a suggested spell (owner 2026-12-27; branch `spells-suggested-cleanup`): one more part of

@@ -12,6 +12,11 @@
 //           point stat, at the measured 3% a rank (`statAtRank`), which that tab does not rank yet.
 //   flat    the ones whose numbers no rank is measured to move (a pet, a cure, a haste), said as that.
 //
+// MOTES GO TO SPELLS THE PLAYER HAS (coordinator review, 2026-12-27: "Next motes: Ice Strike" over a row that
+// calls Ice Strike missing). With an exported spellbook the summary and the ranking hold the spells in it, and
+// the missing ones follow apart (`motesSplit`). Without one, ownership is unknown: the ranking keeps every
+// spell, the summary takes the best one seen, and an unseen one is marked.
+//
 // NO STOPPING RANK. "What level to take them to before hitting diminishing returns" is asked for too, and there is no measured
 // one: each rank adds about the same and costs twice the last. So every rank left is listed with its
 // gain and its cost (`rungs`) and the player judges.
@@ -47,6 +52,8 @@ export interface AdviceRung {
 /** A spell of the set whose numbers ranks move. */
 export interface AdviceGain {
   name: string
+  /** nothing shows the player has it; whether that proves it missing is the export's to say */
+  unseen?: true
   /** the rank the log saw; 0 at base or not seen */
   rank: number
   /** the log saw this spell cast or upgraded, so `rank` is its rank and not a guess */
@@ -64,6 +71,7 @@ export interface AdviceGain {
 /** A spell of the set motes do not improve in numbers, or that motes cannot take further. */
 export interface AdviceFlat {
   name: string
+  unseen?: true
   words: string
 }
 
@@ -72,7 +80,7 @@ export interface SetAdvice {
   unseen: string[]
   /** the app has seen none of the player's spells, so it cannot say which are missing */
   blind: boolean
-  needs: { name: string; need: MoteDownNeed }[]
+  needs: { name: string; unseen?: true; need: MoteDownNeed }[]
   /** best gain per mote point first */
   next: AdviceGain[]
   flat: AdviceFlat[]
@@ -156,13 +164,14 @@ export function adviseSet(
   const byName = new Map(at.spells.map((s) => [s.name, s] as const))
   const out: SetAdvice = { unseen: [], blind: gems.length > 0 && gems.every((g) => g.seen === undefined), needs: [], next: [], flat: [] }
   for (const g of gems) {
+    const mark = g.seen === false ? { unseen: true as const } : {}
     if (g.seen === false) out.unseen.push(g.name)
-    if (g.needs !== undefined) out.needs.push({ name: g.name, need: g.needs })
+    if (g.needs !== undefined) out.needs.push({ name: g.name, ...mark, need: g.needs })
     const s = byName.get(g.name)
     if (s === undefined) continue
     const said = adviseOn(s, at.level, at.ranks)
-    if ('gain' in said) out.next.push(said.gain)
-    else out.flat.push(said.flat)
+    if ('gain' in said) out.next.push({ ...said.gain, ...mark })
+    else out.flat.push({ ...said.flat, ...mark })
   }
   out.next.sort((a, b) => b.perMote - a.perMote || a.name.localeCompare(b.name))
   return out
@@ -193,8 +202,26 @@ export function missingLabel(a: Pick<SetAdvice, 'unseen' | 'blind'>, exported: b
   return `${String(a.unseen.length)} ${unseenTag(exported)}`
 }
 
-/** The fold of what motes buy: "Next motes: Ice Strike +6.0%". */
-export function nextMotesLabel(a: Pick<SetAdvice, 'next'>): string {
-  const best = a.next[0]
-  return `Next motes: ${best === undefined || best.next.gain <= 0 ? 'no measured gain' : `${best.name} ${gainText(best.next.gain)}`}`
+/** What motes can go to now, and what waits until the player has the spell. */
+export interface MotesSplit {
+  now: Pick<SetAdvice, 'next' | 'flat'>
+  /** the spells an exported spellbook proves missing; empty without one */
+  later: Pick<SetAdvice, 'next' | 'flat'>
+}
+
+export function motesSplit(a: Pick<SetAdvice, 'next' | 'flat'>, exported: boolean): MotesSplit {
+  const waits = (x: { unseen?: true }): boolean => exported && x.unseen === true
+  return {
+    now: { next: a.next.filter((g) => !waits(g)), flat: a.flat.filter((f) => !waits(f)) },
+    later: { next: a.next.filter(waits), flat: a.flat.filter(waits) }
+  }
+}
+
+/** The fold of what motes buy: "Next motes: Torrent of Poison +5.9%", a spell the player has when that is known. */
+export function nextMotesLabel(a: Pick<SetAdvice, 'next' | 'flat'>, exported: boolean): string {
+  const { now, later } = motesSplit(a, exported)
+  const gains = now.next.filter((g) => g.next.gain > 0)
+  const best = gains.find((g) => g.unseen !== true) ?? gains.at(0)
+  if (best !== undefined) return `Next motes: ${best.name} ${gainText(best.next.gain)}${best.unseen === true ? ` (${unseenTag(exported)})` : ''}`
+  return `Next motes: no measured gain${later.next.length > 0 ? ' on the spells you have' : ''}`
 }

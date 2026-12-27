@@ -85,7 +85,7 @@ function Frame({ p, actions, notes, changes }: { p: SuggestedHeadProps; actions?
   const folds: Fold[] = [
     ...(changes === undefined ? [] : [changes]),
     ...(missing === null ? [] : [{ id: 'missing' as const, label: missing, panel: <MissingPanel advice={advice} at={at} /> }]),
-    { id: 'advice', label: nextMotesLabel(advice), panel: <MotesPanel advice={advice} at={at} /> }
+    { id: 'advice', label: nextMotesLabel(advice, at.exported), panel: <MotesPanel advice={advice} at={at} /> }
   ]
   return (
     <>
@@ -123,7 +123,7 @@ function HeadWithFile({ p, file, names }: { p: SuggestedHeadProps; file: SpellSe
       p={p}
       actions={<SaveActions save={save} file={file} />}
       notes={<SaveNotes save={save} fileName={file.file} />}
-      {...(diff === null ? {} : { changes: { id: 'changes' as const, label: diff.label, panel: <ChangesPanel diff={diff} save={save} /> } })}
+      {...(diff === null ? {} : { changes: { id: 'changes' as const, label: diff.label, panel: <ChangesPanel diff={diff} save={save} exported={at.exported} /> } })}
     />
   )
 }

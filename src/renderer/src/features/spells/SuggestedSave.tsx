@@ -36,6 +36,7 @@ import SpellIcon from './SpellIcon'
 import SpellSetSendBar from './SpellSetSendBar'
 import { setSpellSetsView, useSpellSetsView } from './spellSetsViewPicks'
 import { markSavedAs, pickStaged, useStageState } from './spellSetStageStore'
+import { UnseenChip } from './UnseenChip'
 import { useSpellIdsFor } from './useSpellIdsFor'
 import { type SpellSetEditor, useSpellSetEditor } from './useSpellSetEditor'
 import { useWorkbenchFile } from './useWorkbenchFile'
@@ -128,7 +129,7 @@ function SwapLead({ s }: { s: SpellSwap<SuggestedGem> }): JSX.Element {
 }
 
 /** One change: "your spell → suggested spell", "add X" or "drop Y" (owner, 2026-12-01: "highlight the spell that's being recommended"). */
-function SwapRow({ s }: { s: SpellSwap<SuggestedGem> }): JSX.Element {
+function SwapRow({ s, exported }: { s: SpellSwap<SuggestedGem>; exported: boolean }): JSX.Element {
   const arrow = s.kind === 'upgrade' || s.kind === 'swap'
   return (
     <Stack
@@ -152,6 +153,7 @@ function SwapRow({ s }: { s: SpellSwap<SuggestedGem> }): JSX.Element {
           newer spell
         </Typography>
       )}
+      {s.in?.seen === false && <UnseenChip exported={exported} />}
     </Stack>
   )
 }
@@ -210,7 +212,7 @@ export function useChanges(p: SaveQuestion, choices: readonly CompareChoice[]): 
 }
 
 /** The changes fold: the picker, Overwrite, the rows that differ, what both hold. */
-export function ChangesPanel({ diff, save }: { diff: SuggestedChanges; save: SuggestedSaving }): JSX.Element {
+export function ChangesPanel({ diff, save, exported }: { diff: SuggestedChanges; save: SuggestedSaving; exported: boolean }): JSX.Element {
   const stored = useSpellSetsView().compare
   const { picked, list } = diff
   const { choices, editor } = save
@@ -241,7 +243,7 @@ export function ChangesPanel({ diff, save }: { diff: SuggestedChanges; save: Sug
       </Stack>
       <Box data-testid="spell-suggest-swaps">
         {list.swaps.map((s) => (
-          <SwapRow key={`${s.kind}|${s.out ?? ''}|${s.in?.name ?? ''}`} s={s} />
+          <SwapRow key={`${s.kind}|${s.out ?? ''}|${s.in?.name ?? ''}`} s={s} exported={exported} />
         ))}
       </Box>
       <Same gems={list.same} />
