@@ -249,7 +249,8 @@ const AMBER = new Map([
   ['features/preferences/HotkeyField.tsx: Forget …', 'one key press sets it again'],
   ['features/profiles/ClassComboEditor.tsx: Reset to detected', 'goes back to what the log says; picked again in a few clicks'],
   ['features/quests/QuestStepsParts.tsx: Clear', 'a tick on a step the page no longer has'],
-  ['features/spells/SpellSetRestore.tsx: Restore', 'the app keeps a copy of the file first']
+  ['features/spells/SpellSetRestore.tsx: Restore', 'the app keeps a copy of the file first'],
+  ['features/spells/SuggestedSwap.tsx: Remove', 'a pick that is not used now; Swap picks it again']
 ])
 
 /** PLAIN (no colour of its own), by reason. A new button that deletes or resets is red, amber, or named here. */

@@ -2096,6 +2096,15 @@ Traps
   - Dropped ones join `left` with `reason` and empty `beatenBy`; `RejectRow` prints the reason.
   - The existing 3-minute `DEFAULT_MIN_BUFF_MS` in `loadoutCandidates` still applies to every side.
   - Damage shields (15 min at 50) leave Buffs; ruled 2026-12-01, Combat's last role (above).
+- Your own picks in a suggested set (fork #57, 2026-12-27, branch `issue-57-spells`; `shared/spellSetOverrides.ts`):
+  - A pick is laid over the finished set in `suggestSpellSet`; the solvers never see it. No picks = the
+    set field for field. Do not feed picks to a solver: the rest of the set would move under the player.
+  - One input: `SuggestQuery.overrides`, filled only in `useSpellSetSuggestInputs`, so the pane, Fill and
+    the overlay read the same picks. Best in slot's buffs column does not read them.
+  - Stored as per-character marks `kind>out>in`, lowercase (`eq.spells.setPicks.byCharacter`). `>`, not
+    `:`, because spell names hold colons.
+  - A pick that cannot stand stays stored and comes back in `ignored` with its reason; never delete it.
+  - TRAP: `spell-suggest-swap` is the save diff's testid; the picks' are `spell-suggest-pick*`.
 
 ## Spell AC lines in the game window's numbers (2026-12-14, branch `gear-facts-1215`; requirements/spell-upgrades.md)
 

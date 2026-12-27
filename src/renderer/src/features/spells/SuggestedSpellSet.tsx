@@ -27,6 +27,9 @@
 // that an upgrade makes usable now take a gem as if upgraded (spellMoteDown.ts); its row says the rank
 // and the motes it takes. Off, or before Rulers of Kunark, the set is today's.
 //
+// YOUR OWN PICKS (fork #57): every gem has Swap (SuggestedSwap.tsx), kept per character and per kind, and
+// the picks ride the shared inputs, so Fill and the overlay hold them too.
+//
 // ITS INPUTS ARE FILL'S AND THE OVERLAY'S (useSpellSetSuggestInputs.ts), so the three suggest the same set.
 //
 // NOTHING HERE RANKS OR FILTERS (ruling 4): `suggestSpellSet` in src/shared/spellSetSuggest.ts,
@@ -35,6 +38,8 @@
 import { type JSX, useMemo, useState } from 'react'
 import { Alert, Box, Button, Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
 import type { ClassAbbr } from '@shared/classCombo'
+import type { UnlockSpell } from '@shared/levelUnlocks'
+import { moteDownFor } from '@shared/spellMoteDown'
 import {
   gemFiguresText,
   isBuffKind,
@@ -44,6 +49,7 @@ import {
   suggestedSetText,
   upgradeHintText,
   type SuggestPaneKind,
+  type SuggestQuery,
   type SuggestedGem,
   type SuggestedSet
 } from '@shared/spellSetSuggest'
@@ -60,6 +66,7 @@ import { hasPermanentBuffs, hasPetBuffs } from '@shared/spellSetBuffSide'
 import { BuffSideDetails, SetControls, WithTotals } from './SuggestedBuffSide'
 import { useLoadoutGroup } from './useLoadoutGroup'
 import { casterChipSx, paintOf } from './partyPaint'
+import { GemSwap, IgnoredPicks, SwapNotes, type SwapSet } from './SuggestedSwap'
 import SuggestedSave, { SuggestedSaveBar } from './SuggestedSave'
 import { useSpellSetSuggestInputs } from './useSpellSetSuggestInputs'
 import { PetsLink } from '../../lib/petsLink'
@@ -140,22 +147,14 @@ function GemRow({ g, n, level, paint }: { g: SuggestedGem; n: number; level: num
           {upgradeHintText(g.name, g.upgrade)}
         </Typography>
       )}
+      <SwapNotes gem={g} />
     </Stack>
   )
 }
 
 /** The suggested list for one kind, with its Copy as text; on Buffs and Pet, what stands around it. */
-function SuggestedList({
-  set,
-  classes,
-  level,
-  paint
-}: {
-  set: SuggestedSet
-  classes: readonly ClassAbbr[]
-  level: number
-  paint: (caster: string) => string
-}): JSX.Element {
+function SuggestedList({ set, swap, paint }: { set: SuggestedSet; swap: SwapSet; paint: (caster: string) => string }): JSX.Element {
+  const { classes, level } = swap
   const [showRanks, setShowRanks] = useSpellSetShowRanks()
   const [copied, setCopied] = useState<CopyResult | null>(null)
   const text = suggestedSetText(set, classes, level, showRanks)
@@ -195,7 +194,9 @@ function SuggestedList({
         />
       </Stack>
       {set.gems.map((g, i) => (
-        <GemRow key={g.name} g={g} n={i + 1} level={level} paint={paint} />
+        <GemSwap key={g.name} gem={g} set={swap}>
+          <GemRow g={g} n={i + 1} level={level} paint={paint} />
+        </GemSwap>
       ))}
       {details}
     </Box>
@@ -215,6 +216,17 @@ const KIND_TITLE: Partial<Record<SuggestPaneKind, string>> = {
   permanent: 'The buffs that last until you die or zone (Yaulp, Shielding, the coats ...), kept out of Buffs so its gems go to timed buffs.'
 }
 
+/** Which kinds these classes have, and the picked one when it is among them. */
+function useKindNow(
+  picked: SuggestPaneKind | null,
+  { spells, classes, level, views }: { spells: readonly UnlockSpell[]; classes: readonly ClassAbbr[]; level: number; views: SuggestQuery['views'] }
+): { kind: SuggestPaneKind | null; hasPet: boolean; hasPermanent: boolean } {
+  const hasPet = useMemo(() => hasPetBuffs(spells, classes, level), [spells, classes, level])
+  const hasPermanent = useMemo(() => hasPermanentBuffs(spells, classes, level, views), [spells, classes, level, views])
+  const gone = (picked === 'pet' && !hasPet) || (picked === 'permanent' && !hasPermanent)
+  return { kind: gone ? null : picked, hasPet, hasPermanent }
+}
+
 /** The sets to pick from and, once one is picked, its list and the compare. */
 export default function SuggestedSpellSet({ classes }: { classes: readonly ClassAbbr[] }): JSX.Element {
   // The kind and Simulate upgrade (figures and totals only) outlive the pane and the tab
@@ -227,13 +239,16 @@ export default function SuggestedSpellSet({ classes }: { classes: readonly Class
   // The same inputs Fill and the overlay's feed use (useSpellSetSuggestInputs.ts): level, cap, the
   // known spells, the stacking rows, the seen pairs, the Undead box and the group.
   const { data, level, cap, query } = useSpellSetSuggestInputs(classes, isBuffKind(picked), moteDown)
-  const hasPet = useMemo(() => hasPetBuffs(data.spells, classes, level), [data.spells, classes, level])
-  const hasPermanent = useMemo(() => hasPermanentBuffs(data.spells, classes, level, query.views), [data.spells, classes, level, query.views])
-  const kind = (picked === 'pet' && !hasPet) || (picked === 'permanent' && !hasPermanent) ? null : picked
+  const { kind, hasPet, hasPermanent } = useKindNow(picked, { spells: data.spells, classes, level, views: query.views })
   const set = useMemo(
     () => (kind === null ? null : suggestSpellSet(data, classes, level, { ...query, kind, simulate: tier, moteDown })),
     [data, classes, level, kind, query, tier, moteDown]
   )
+  const swap = useMemo((): SwapSet | null => {
+    if (set === null) return null
+    const { spells } = moteDownFor(data, classes, level, { moteDown, ranks: query.ranks }).data
+    return { kind: set.kind, names: set.gems.map((g) => g.name), spells, classes, level }
+  }, [set, data, classes, level, moteDown, query.ranks])
   return (
     <Box sx={{ mb: 1.5 }} data-testid="spell-suggest">
       <SuggestedSaveBar />
@@ -264,15 +279,16 @@ export default function SuggestedSpellSet({ classes }: { classes: readonly Class
           testId="spell-suggest-mote-down"
         />
       </Stack>
-      {set !== null && (
+      {set !== null && swap !== null && (
         <>
           <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>
             {`${BLURB[set.kind]} Newest spells only; memorize them in game by hand.`}
           </Typography>
           <SetControls kind={set.kind} tier={tier} onTier={setTier} group={group} />
           {set.gems.length > 0 && <SuggestedSave set={set} data={data} classes={classes} level={level} cap={cap} />}
+          <IgnoredPicks kind={set.kind} ignored={set.ignored ?? []} />
           <WithTotals set={set} tier={tier} grouped={(set.buffs?.group.length ?? 0) > 0}>
-            <SuggestedList set={set} classes={classes} level={level} paint={paint} />
+            <SuggestedList set={set} swap={swap} paint={paint} />
           </WithTotals>
         </>
       )}
