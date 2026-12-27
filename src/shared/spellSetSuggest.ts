@@ -440,16 +440,18 @@ export function gemLabel(g: { name: string; rank?: number }, showRank = true): s
 
 /**
  * The suggestion as text to paste or keep beside the game: one gem a line, in gem order. The seen
- * rank follows a name unless `showRanks` is false (owner, 2026-11-30: "give them a setting or toggle
+ * rank follows a name unless `showRanks` is false; a spell nothing shows the player has is "missing" when an
+ * exported spellbook proves it (`exported`), else "not seen" (owner, 2026-11-30: "give them a setting or toggle
  * to hide it"; the setting is shared with the overlay, spellSetOverlay.ts).
  */
-export function suggestedSetText(set: SuggestedSet, classes: readonly ClassAbbr[], level: number, showRanks = true): string {
+export function suggestedSetText(set: SuggestedSet, classes: readonly ClassAbbr[], level: number, say: { showRanks?: boolean; exported?: boolean } = {}): string {
+  const { showRanks = true, exported = false } = say
   const head = `Suggested ${set.label.toLowerCase()} set, ${classes.join(' / ')} level ${String(level)}`
   const lines = set.gems.map(
     (g, i) =>
       `${String(i + 1)}. ${gemLabel(g, showRanks)} (L${gainWords(g.level, g.loweredAt)})${g.line === undefined ? '' : ` - ${g.line}`}` +
       (g.pickedOver === undefined ? '' : ` (your pick for ${g.pickedOver})`) +
-      (g.seen === false ? ' (not seen in your spellbook)' : '') +
+      (g.seen === false ? ` (${exported ? 'missing' : 'not seen'})` : '') +
       (g.needs === undefined ? '' : ` (${moteDownText(g.needs, level)})`)
   )
   return [head, ...lines].join('\n')

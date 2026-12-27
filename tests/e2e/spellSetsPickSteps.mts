@@ -103,7 +103,7 @@ async function stepStackNote(app: ElectronApplication, page: Page): Promise<void
   await settle(() => countOf(page, '[data-testid="spell-suggest-contest"]'), (n) => n === 0, { timeoutMs: 10_000 })
 }
 
-/** STEP 2g: "Next motes" opens on its table and the spells to scribe on theirs, a row's ranks open, and it all fits a 900 px window. */
+/** STEP 2g: "Next motes" opens on its table and the missing spells on theirs, a row's ranks open, and it all fits a 900 px window. */
 async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
   const line = await page.$eval('[data-testid="spell-suggest-fold-advice"]', (el) => el.textContent ?? '').catch(() => '')
   check('2. a fold says what the next motes buy', line.startsWith('Next motes: '), line)
@@ -125,10 +125,10 @@ async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
   await page.click('[data-testid="tab-spellLines"]')
   await settle(() => countOf(page, '[data-testid="spell-advice-details"]'), (n) => n === 1, { timeoutMs: 15_000 })
   await setFold(page, 'spell-suggest-fold-advice', '[data-testid="spell-advice-details"]', false)
-  const scribe = await page.$eval('[data-testid="spell-suggest-fold-scribe"]', (el) => el.textContent ?? '').catch(() => '')
-  if (scribe === '') note('2. nothing to scribe in this set')
-  else check('2. the spells to scribe open from their own fold', await setFold(page, 'spell-suggest-fold-scribe', '[data-testid="spell-advice-scribe"]', true), scribe)
-  await setFold(page, 'spell-suggest-fold-scribe', '[data-testid="spell-advice-scribe"]', false).catch(() => undefined)
+  const missing = await page.$eval('[data-testid="spell-suggest-fold-missing"]', (el) => el.textContent ?? '').catch(() => '')
+  if (missing === '') note('2. no missing spell in this set')
+  else check('2. the missing spells open from their own fold', await setFold(page, 'spell-suggest-fold-missing', '[data-testid="spell-advice-missing"]', true), missing)
+  await setFold(page, 'spell-suggest-fold-missing', '[data-testid="spell-advice-missing"]', false).catch(() => undefined)
 }
 
 /** Both, on the Heals set the caller has open. */

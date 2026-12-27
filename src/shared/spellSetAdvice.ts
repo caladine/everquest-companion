@@ -173,21 +173,24 @@ export function gainText(fraction: number): string {
   return fraction <= 0 ? 'none' : `+${(fraction * 100).toFixed(1)}%`
 }
 
-/** How the player's spells are known: only an export proves one is missing. */
-export function unseenWords(exported: boolean): string {
-  return exported ? 'not in your exported spellbook' : 'not seen in your spellbook'
-}
-
-/** The same on a spell's row, in two words. */
+/**
+ * What the pane calls a spell nothing shows the player has (owner, 2026-12-27: "Probably just missing if they
+ * don't have the spell"): "missing" only when an exported spellbook proves it, else "not seen".
+ */
 export function unseenTag(exported: boolean): string {
-  return exported ? 'to scribe' : 'not seen'
+  return exported ? 'missing' : 'not seen'
 }
 
-/** The fold of the spells to scribe: "2 to scribe", "2 not seen in your spellbook"; null when there is nothing to say. */
-export function scribeLabel(a: Pick<SetAdvice, 'unseen' | 'blind'>, exported: boolean): string | null {
-  if (a.blind) return 'To scribe: not known yet'
+/** The heading over those spells, with what the word rests on. */
+export function unseenWords(exported: boolean): string {
+  return exported ? 'Missing from your exported spellbook' : 'Not seen in your spellbook'
+}
+
+/** The fold of those spells: "2 missing", "5 not seen"; null when there is nothing to say. */
+export function missingLabel(a: Pick<SetAdvice, 'unseen' | 'blind'>, exported: boolean): string | null {
+  if (a.blind) return 'Missing: not known yet'
   if (a.unseen.length === 0) return null
-  return `${String(a.unseen.length)} ${exported ? unseenTag(true) : unseenWords(false)}`
+  return `${String(a.unseen.length)} ${unseenTag(exported)}`
 }
 
 /** The fold of what motes buy: "Next motes: Ice Strike +6.0%". */

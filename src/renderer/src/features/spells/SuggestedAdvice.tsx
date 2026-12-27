@@ -1,6 +1,6 @@
 // spells/SuggestedAdvice.tsx - WHAT TO SCRIBE, UPGRADE FIRST AND SPEND MOTES ON, FOR THE SET ON SCREEN (fork #57).
 //
-// What two of the folds over the list open (SuggestedHead.tsx): the spells to check or scribe with where to
+// What two of the folds over the list open (SuggestedHead.tsx): the missing spells with where to
 // get them; and the ones that need upgrades before you can cast them with what the next mote points buy for
 // each gem, every rank left behind its "Next rank". One gem's own next rank is on its row's detail. The rules
 // and the words are in src/shared/spellSetAdvice.ts; the whole spellbook's ranking is Spells > Upgrades, one
@@ -267,10 +267,10 @@ function Flat({ flat }: { flat: readonly AdviceFlat[] }): JSX.Element | null {
   )
 }
 
-/** The scribe fold: what the app has not seen you have, or that it knows none of your spells yet. */
-export function ScribePanel({ advice, at }: { advice: SetAdvice; at: AdviceAt }): JSX.Element {
+/** The missing fold: what the app has not seen you have, or that it knows none of your spells yet. */
+export function MissingPanel({ advice, at }: { advice: SetAdvice; at: AdviceAt }): JSX.Element {
   return (
-    <Box data-testid="spell-advice-scribe">
+    <Box data-testid="spell-advice-missing">
       {advice.blind && <ExportHint text="The app has not seen any of your spells yet." />}
       <Unseen names={advice.unseen} at={at} />
     </Box>

@@ -6,7 +6,7 @@
 // cannot keep). So the picks live here, one value for the window, read from localStorage on first
 // use and written on every change, the way the group is (spellSetParty.ts): which pane is open, the
 // suggested kind, Simulate upgrade, the "Mote up higher spells" box (owner, 2026-12-08), the saved set being compared, whether "Left out, and why" is
-// open, which of the three folds over the list are open (changes, to scribe, next motes), whether the diff's "spells already match" line is open, the reference list's "Only spells
+// open, which of the three folds over the list are open (changes, missing, next motes), whether the diff's "spells already match" line is open, the reference list's "Only spells
 // in a line" chip, the character file the Saved Set Workbench shows (and the Suggested pane saves
 // into), and the workbench palette's source chip. The staged edits themselves are in memory (spellSetStageStore.ts). The typed level and the Undead box stay where they were (spellLinesPicks.ts, in
 // memory, shared with the overlay).
@@ -45,8 +45,8 @@ export interface SpellSetsViewPicks {
   leftOut: boolean
   /** the changes against the closest saved set open */
   changes: boolean
-  /** the spells to scribe open */
-  scribe: boolean
+  /** the missing spells open */
+  missing: boolean
   /** "Next motes" open (stored as `advice` since it was the "To do" line, fork #57) */
   advice: boolean
   /** the Suggested diff's "K spells already match" line open */
@@ -67,7 +67,7 @@ export const DEFAULT_SPELL_SETS_VIEW: SpellSetsViewPicks = {
   compare: '',
   leftOut: false,
   changes: false,
-  scribe: false,
+  missing: false,
   advice: false,
   sameOpen: false,
   file: null,
@@ -112,7 +112,7 @@ export function parseSpellSetsView(raw: string | null): SpellSetsViewPicks {
     compare: typeof r.compare === 'string' ? r.compare : d.compare,
     leftOut: flag(r.leftOut, d.leftOut),
     changes: flag(r.changes, d.changes),
-    scribe: flag(r.scribe, d.scribe),
+    missing: flag(r.missing, d.missing),
     advice: flag(r.advice, d.advice),
     sameOpen: flag(r.sameOpen, d.sameOpen),
     file: isFile(r.file) ? r.file : d.file,

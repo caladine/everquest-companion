@@ -14,7 +14,7 @@ import type { UnlockSpell } from '../src/shared/levelUnlocks'
 import { liftedUnlocks } from '../src/shared/spellEra'
 import { spellMaxRankNow } from '../src/shared/eraScope'
 import type { ObservedSpellRanksSnap } from '../src/shared/spellRanks'
-import { adviseSet, nextMotesLabel, scribeLabel, unseenTag, unseenWords } from '../src/shared/spellSetAdvice'
+import { adviseSet, nextMotesLabel, missingLabel, unseenTag, unseenWords } from '../src/shared/spellSetAdvice'
 import { knownSpells, suggestSpellSet } from '../src/shared/spellSetSuggest'
 import { buildUpgradePlan } from '../src/shared/spellUpgradePlan'
 import { spellbookOwnedKeys } from '../src/shared/spellbookOwnership'
@@ -83,11 +83,11 @@ test('not seen is not "missing": only an exported spellbook changes the words, a
   const plain = suggestSpellSet(REAL, MNS, 60, { kind: 'damage', known: knownSpells({ scribed: ['Bane of Nife'] }) })
   const a = adviseSet(plain.gems, { spells: REAL.spells, level: 60, ranks: null })
   assert.ok(a.unseen.length === plain.gems.length - 1 && !a.unseen.includes('Bane of Nife'))
-  assert.equal(scribeLabel(a, false), `${String(a.unseen.length)} not seen in your spellbook`)
-  assert.equal(scribeLabel(a, true), `${String(a.unseen.length)} to scribe`)
-  assert.equal(scribeLabel({ unseen: [], blind: false }, true), null, 'nothing to say')
-  assert.deepEqual([unseenTag(false), unseenTag(true)], ['not seen', 'to scribe'])
-  assert.equal(unseenWords(true), 'not in your exported spellbook')
+  assert.equal(missingLabel(a, false), `${String(a.unseen.length)} not seen`)
+  assert.equal(missingLabel(a, true), `${String(a.unseen.length)} missing`)
+  assert.equal(missingLabel({ unseen: [], blind: false }, true), null, 'nothing to say')
+  assert.deepEqual([unseenTag(false), unseenTag(true)], ['not seen', 'missing'])
+  assert.equal(unseenWords(true), 'Missing from your exported spellbook')
   const book = spellbookOwnedKeys({ names: ['Bane of Nife', 'Emissary of Thule'] })
   const withBook = suggestSpellSet(REAL, MNS, 60, { kind: 'damage', known: knownSpells({ book }) })
   assert.ok(!adviseSet(withBook.gems, { spells: REAL.spells, level: 60, ranks: null }).unseen.includes('Emissary of Thule'))
@@ -98,7 +98,7 @@ test('knowing nothing of the player is said as that, not as fourteen missing spe
   const set = suggestSpellSet(REAL, MNS, 60, { kind: 'damage', known: null })
   const a = adviseSet(set.gems, { spells: REAL.spells, level: 60, ranks: null })
   assert.equal(a.blind, true)
-  assert.equal(scribeLabel(a, false), 'To scribe: not known yet')
+  assert.equal(missingLabel(a, false), 'Missing: not known yet')
   assert.deepEqual(a.unseen, [])
 })
 

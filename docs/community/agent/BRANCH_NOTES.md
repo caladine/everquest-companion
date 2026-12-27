@@ -2066,15 +2066,16 @@ Traps
   - Files: `SuggestedSpellSet.tsx` (layout), `SuggestedHead.tsx` (name, saves, folds),
     `SuggestedOptions.tsx` (panel, and a removable chip for each option that is not at its default),
     `SuggestedGemRow.tsx` (the row), `SuggestedSave.tsx` (hooks `useSuggestedSave`, `useChanges`),
-    `SuggestedAdvice.tsx` (`ScribePanel`, `MotesPanel`, `NextRank`), `SuggestedSwap.tsx`.
-  - Folds are remembered: `changes`, `scribe`, `advice` (Next motes) in `spellSetsViewPicks`.
+    `SuggestedAdvice.tsx` (`MissingPanel`, `MotesPanel`, `NextRank`), `SuggestedSwap.tsx`.
+  - Folds are remembered: `changes`, `missing`, `advice` (Next motes) in `spellSetsViewPicks`.
   - The classes and level are `SpellLinesView.tsx`'s one line, its boxes behind Change
     (`spell-lines-change`); they open by themselves while no class is known.
   - The row grid is a subgrid with a container query (860 px): below it the job, tag and figures
     share one column. TRAP: what spans under a row needs `contain: inline-size`, or a long stacking
     note widens the columns and squeezes every row (the e2e `stepStackNote` guards it).
-  - Words: "newer spell" is another spell of the line, "rank" is the mote rank, "to scribe" needs an
-    exported spellbook, "not seen" is the log's silence (`unseenTag`, `scribeLabel`).
+  - Words: "newer spell" is another spell of the line, "rank" is the mote rank, "missing" (the
+    owner's word) needs an exported spellbook, "not seen" is the log's silence (`unseenTag`,
+    `missingLabel`, Copy as text).
   - Gone: `swapsHeader`, `adviceSummary`, test ids `spell-suggest-save`, `spell-suggest-swaps-header`,
     `spell-advice-toggle`, `spell-advice-summary`.
 - Exclude on a suggested spell (owner 2026-12-27; branch `spells-suggested-cleanup`): one more part of

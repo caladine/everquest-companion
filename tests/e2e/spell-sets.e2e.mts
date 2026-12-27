@@ -14,7 +14,7 @@
  *      Buffs, the group strip, Simulate upgrade, a Combat gem's figures.
  *      Your own spell in a gem (fork #57): Swap, the pick kept and shared with the palette, Undo;
  *      Exclude, the next best in its place, Put back; the
- *      "Next motes" fold, its table and its link to Upgrades; the spells to scribe.
+ *      "Next motes" fold, its table and its link to Upgrades; the missing spells.
  *   3. Saved Set Workbench: the file's sets listed, the first set's gems with names, the bar, the
  *      palette; a palette spell (usable and greyed) opens the spell card, no native title; a click on
  *      a filled gem's name picks the gem; the Save Set line; Copies: Back up sets lists a copy.

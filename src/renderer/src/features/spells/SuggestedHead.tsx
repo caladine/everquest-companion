@@ -2,13 +2,13 @@
 //
 // "Seems all messy and overwhelming": saving, the compare and the advice stood between the picked set and
 // its spells. Now the set's name and what to do with it are one row, and one line of three folds sits over
-// the list: the changes against the closest saved set (its count always there), the spells to scribe, and
+// the list: the changes against the closest saved set (its count always there), the missing spells, and
 // what the next motes buy. Each opens what stood there before (SuggestedSave.tsx, SuggestedAdvice.tsx), and
 // open or closed outlives the pane and the tab (spellSetsViewPicks.ts).
 
 import { type JSX, type ReactNode, useMemo, useState } from 'react'
 import { Button, Paper, Stack, Typography } from '@mui/material'
-import { adviseSet, nextMotesLabel, scribeLabel } from '@shared/spellSetAdvice'
+import { adviseSet, nextMotesLabel, missingLabel } from '@shared/spellSetAdvice'
 import { excludedFor, lessExcluded, type SpellSetOverrides } from '@shared/spellSetOverrides'
 import { suggestedSetText, type SuggestPaneKind, type SuggestedSet } from '@shared/spellSetSuggest'
 import type { SpellSetFile } from '@shared/spellSetsFile'
@@ -16,7 +16,7 @@ import { copyLabel, copyText, type CopyResult } from '../../lib/clipboard'
 import { FoldToggle } from '../../lib/FoldToggle'
 import InfoTip from '../../lib/InfoTip'
 import { PetsLink } from '../../lib/petsLink'
-import { MotesPanel, ScribePanel, type AdviceAt } from './SuggestedAdvice'
+import { MotesPanel, MissingPanel, type AdviceAt } from './SuggestedAdvice'
 import { ChangesPanel, SaveActions, SaveNotes, useChanges, useSuggestedSave } from './SuggestedSave'
 import { setSpellSetsView, useSpellSetsView } from './spellSetsViewPicks'
 import { useWorkbenchFile } from './useWorkbenchFile'
@@ -40,7 +40,7 @@ export interface SuggestedHeadProps {
 
 function CopyAsText({ set, at, showRanks }: SuggestedHeadProps): JSX.Element {
   const [copied, setCopied] = useState<CopyResult | null>(null)
-  const text = suggestedSetText(set, at.classes, at.level, showRanks)
+  const text = suggestedSetText(set, at.classes, at.level, { showRanks, exported: at.exported })
   return (
     <Button size="small" data-testid="spell-suggest-copy" onClick={() => void copyText(text).then((ok) => setCopied({ text, ok }))}>
       {copyLabel(copied, text)}
@@ -50,7 +50,7 @@ function CopyAsText({ set, at, showRanks }: SuggestedHeadProps): JSX.Element {
 
 /** One fold of the line: its words and what it opens. Its id is its key in the remembered view. */
 interface Fold {
-  id: 'changes' | 'scribe' | 'advice'
+  id: 'changes' | 'missing' | 'advice'
   label: string
   panel: ReactNode
 }
@@ -80,11 +80,11 @@ function Frame({ p, actions, notes, changes }: { p: SuggestedHeadProps; actions?
   const { set, at } = p
   const advice = useMemo(() => adviseSet(set.gems, { spells: at.data.spells, level: at.level, ranks: at.ranks }), [set.gems, at.data.spells, at.level, at.ranks])
   const some = set.gems.length > 0
-  const scribe = scribeLabel(advice, at.exported)
+  const missing = missingLabel(advice, at.exported)
   const blurb = BLURB[set.kind]
   const folds: Fold[] = [
     ...(changes === undefined ? [] : [changes]),
-    ...(scribe === null ? [] : [{ id: 'scribe' as const, label: scribe, panel: <ScribePanel advice={advice} at={at} /> }]),
+    ...(missing === null ? [] : [{ id: 'missing' as const, label: missing, panel: <MissingPanel advice={advice} at={at} /> }]),
     { id: 'advice', label: nextMotesLabel(advice), panel: <MotesPanel advice={advice} at={at} /> }
   ]
   return (
