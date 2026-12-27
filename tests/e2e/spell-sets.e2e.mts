@@ -12,7 +12,8 @@
  *      (Gamma Heals against the Heals list: what would go, come in, or be upgraded);
  *      what the Loadout tab had (folded in 2026-11-30): the totals panel and stacking line beside
  *      Buffs, the group strip, Simulate upgrade, a Combat gem's figures.
- *      Your own spell in a gem (fork #57): Swap, the pick kept and shared with the palette, Undo; the
+ *      Your own spell in a gem (fork #57): Swap, the pick kept and shared with the palette, Undo;
+ *      Exclude, the next best in its place, Put back; the
  *      "Next motes" fold, its table and its link to Upgrades; the spells to scribe.
  *   3. Saved Set Workbench: the file's sets listed, the first set's gems with names, the bar, the
  *      palette; a palette spell (usable and greyed) opens the spell card, no native title; a click on

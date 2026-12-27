@@ -11,6 +11,7 @@
 import type { ElectronApplication, Page } from 'playwright-core'
 import { check, countOf, note, settle } from './appHarness.mjs'
 import { resizeMainWindow } from './appWindow.mjs'
+import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { expectNoSidewaysScroll } from './pageGuards.mjs'
 import { attrs, reveal, setFold, shoot } from './spellSetsSteps.mjs'
 
@@ -33,6 +34,7 @@ async function stepPick(app: ElectronApplication, page: Page): Promise<void> {
   const now = await pickFirst(app, page, was)
   check('2. Swap puts the picked spell in that gem, and no other gem moves', now[0] !== was[0] && now.slice(1).join('|') === was.slice(1).join('|'), `${was[0] ?? ''} -> ${now[0] ?? ''}`)
   const chip = await page.$eval('[data-testid="spell-suggest-picked"]', (el) => el.textContent ?? '').catch(() => '')
+  check('2. …with Undo where Exclude was', (await countOf(page, '[data-testid="spell-suggest-exclude"]')) === now.length - 1)
   check('2. …and the gem names the spell it stands in for', chip === `yours, not ${was[0] ?? ''}`, chip)
   await page.click('[data-testid="spell-lines-pane-sets"]')
   await settle(() => countOf(page, '[data-testid="spell-sets-palette-heal"]'), (n) => n === 1, { timeoutMs: 15_000 })
@@ -47,6 +49,42 @@ async function stepPick(app: ElectronApplication, page: Page): Promise<void> {
   await page.click('[data-testid="spell-suggest-undo"]')
   const undone = await settle(() => names(page), (n) => n.join('|') === was.join('|'), { timeoutMs: 10_000 })
   check('2. Undo brings the suggested spell back', undone.join('|') === was.join('|'))
+}
+
+/** STEP 2h: Exclude (owner, 2026-12-27): the next best takes the gem here and in the palette, and Put back undoes it. */
+async function stepExclude(app: ElectronApplication, page: Page): Promise<void> {
+  const EXCLUDE = '[data-testid="spell-suggest-exclude"]'
+  const LINE = '[data-testid="spell-suggest-excluded"]'
+  const BACK = '[data-testid="spell-suggest-put-back"]'
+  const was = await names(page)
+  check('2. every suggested row has Exclude beside Swap', (await countOf(page, EXCLUDE)) === was.length && was.length > 1)
+  check('2. …and with nothing excluded no line says so', (await countOf(page, LINE)) === 0)
+  await page.focus(EXCLUDE)
+  await page.keyboard.press('Enter')
+  const now = await settle(() => names(page), (n) => n.length > 0 && !n.includes(was[0]), { timeoutMs: 10_000 })
+  check('2. Exclude takes the spell out of the set', !now.includes(was[0]), `${was[0]} -> ${now.join(', ')}`)
+  const line = await page.$eval(LINE, (el) => el.parentElement?.textContent ?? '').catch(() => '')
+  check('2. …and a line over the list names it, with Put back', line === `1 excluded:${was[0]}Put back`, line)
+  await shoot(app, page, '2-excluded')
+  await resizeMainWindow(app, page, { width: 900, height: 1000 })
+  await expectNoSidewaysScroll(page, ['[data-testid="spell-suggest"]'], 'an excluded spell at 900 px')
+  await expectNoBrokenWords(page, '[data-testid="spell-suggest"]', 'an excluded spell at 900 px')
+  await resizeMainWindow(app, page, { width: 1280, height: 1000 })
+  await page.click('[data-testid="spell-lines-pane-sets"]')
+  await settle(() => countOf(page, '[data-testid="spell-sets-palette-heal"]'), (n) => n === 1, { timeoutMs: 15_000 })
+  await page.click('[data-testid="spell-sets-palette-heal"]')
+  const palette = await settle(() => attrs(page, '[data-testid="spell-sets-palette-cell"]', 'data-spell'), (n) => n.join('|') === now.join('|'), { timeoutMs: 10_000 })
+  check("2. …the workbench's Heals palette leaves it out too", palette.join('|') === now.join('|'), palette.join(', '))
+  await page.click('[data-testid="spell-sets-palette-buff"]')
+  await page.click('[data-testid="spell-lines-pane-lines"]')
+  await settle(() => countOf(page, BACK), (n) => n === 1, { timeoutMs: 15_000 })
+  check('2. …and it is still excluded after leaving the pane', (await names(page)).join('|') === now.join('|'))
+  await page.click(EXCLUDE)
+  const all = await settle(() => countOf(page, '[data-testid="spell-suggest-put-back-all"]'), (n) => n === 1, { timeoutMs: 10_000 })
+  check('2. two excluded: one button puts all back', all === 1 && (await countOf(page, BACK)) === 2)
+  await page.click('[data-testid="spell-suggest-put-back-all"]')
+  const back = await settle(() => names(page), (n) => n.join('|') === was.join('|'), { timeoutMs: 10_000 })
+  check('2. …and the set is what it was', back.join('|') === was.join('|') && (await countOf(page, LINE)) === 0, back.join(', '))
 }
 
 /** STEP 2f: a buff that does not stack says so under its row, and the long note never widens the list (2026-12-27). */
@@ -98,6 +136,7 @@ export async function stepPicksAndAdvice(app: ElectronApplication, page: Page): 
   await page.click('[data-testid="spell-suggest-heal"]')
   await settle(() => attrs(page, '[data-testid="spell-suggest-list"]', 'data-kind'), (k) => k[0] === 'heal', { timeoutMs: 15_000 })
   await stepPick(app, page)
+  await stepExclude(app, page)
   await stepStackNote(app, page)
   await page.click('[data-testid="spell-suggest-heal"]')
   await settle(() => attrs(page, '[data-testid="spell-suggest-list"]', 'data-kind'), (k) => k[0] === 'heal', { timeoutMs: 15_000 })

@@ -2077,6 +2077,17 @@ Traps
     exported spellbook, "not seen" is the log's silence (`unseenTag`, `scribeLabel`).
   - Gone: `swapsHeader`, `adviceSummary`, test ids `spell-suggest-save`, `spell-suggest-swaps-header`,
     `spell-advice-toggle`, `spell-advice-summary`.
+- Exclude on a suggested spell (owner 2026-12-27; branch `spells-suggested-cleanup`): one more part of
+  `SpellSetOverrides` (`excluded`, per kind), stored in the picks' own marks as `kind>name` beside
+  `kind>out>in`. A pick is laid over the finished set; an exclusion goes in BEFORE the solve
+  (`pickAll`: `lessExcluded` for lines, tables and roles; `partyCandidates` drops only your own
+  casting), so `query.overrides` alone carries both to every reader.
+  - Buffs and Permanent are one solve: `excludedFor` gives both halves, `SuggestedSet.excluded` names
+    only the kind's own that can be cast now.
+  - Names match by `sameSpell` (case and apostrophe): the catalog holds "Turgur's Insects" and
+    "Turgur`s Insects" at 51, and excluding one brought in the other.
+  - One spell, never its line. Measured 2026-12-27 over five trios: an older rung of the line came next
+    for 78 of 150 suggested spells. Widening it to the line is the owner's call.
 - Combat set (2026-11-30, branch `spell-sets-combat`): `shared/spellCombatRoles.ts` fills the
   suggested set's roles after damage round 1; kind id `damage`, every visible word "Combat".
 - Combat damage shield (owner 2026-12-01: "damage sheilds can be combat but lower priority";

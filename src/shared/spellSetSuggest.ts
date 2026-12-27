@@ -96,7 +96,7 @@ import {
 } from './spellSetRankHints'
 import { withFigures, type GemFigures } from './spellSetFigures'
 import { isKnown, type KnownSpells } from './spellSetKnown'
-import { placePicks, type IgnoredPick, type PickContest, type SpellSetOverrides } from './spellSetOverrides'
+import { excludedFor, excludedNow, lessExcluded, placePicks, type IgnoredPick, type PickContest, type SpellSetOverrides } from './spellSetOverrides'
 import { moteDownFor, moteDownText, withNeeds, type MoteDownNeed } from './spellMoteDown'
 
 export { gemFiguresText, gemJobText, gemPlace, type GemFigures } from './spellSetFigures'
@@ -203,6 +203,8 @@ export interface SuggestedSet {
   buffs?: SuggestedBuffSide
   /** The player's picks that do not stand now, each with why; absent when there are none. */
   ignored?: IgnoredPick[]
+  /** The spells the player keeps out of this set and could cast now; absent when there are none. */
+  excluded?: string[]
 }
 
 export interface SuggestQuery {
@@ -227,7 +229,7 @@ export interface SuggestQuery {
   simulate?: number
   /** "Mote up higher spells": a spell an upgrade makes usable now competes as if upgraded. Default off. */
   moteDown?: boolean
-  /** The player's own picks, per kind (`spellSetOverrides.ts`). Absent or empty: the suggestion as it is. */
+  /** The player's own picks and exclusions, per kind (`spellSetOverrides.ts`). Absent or empty: the suggestion as it is. */
   overrides?: SpellSetOverrides
 }
 
@@ -378,13 +380,16 @@ function pickAll(
   query: SuggestQuery & { gems: number }
 ): { side: BuffSideResult | null; all: SuggestedGem[]; figured: Figured } {
   const { kind } = query
-  const ctx = pickContext(spells, classes, level, { cap: query.cap, ranks: query.ranks })
+  // An excluded spell is no candidate: the lines, tables and roles below never see it.
+  const excluded = excludedFor(query.overrides, kind)
+  const own = lessExcluded(spells, excluded)
+  const ctx = pickContext(own, classes, level, { cap: query.cap, ranks: query.ranks })
   const simulate = query.simulate ?? 0
   if (isBuffKind(kind)) {
-    const side = suggestBuffSide(spells, classes, level, { ...ctx, side: kind === 'buff' ? 'self' : kind, views: query.views, party: query.party, simulate, seen: query.seen })
+    const side = suggestBuffSide(spells, classes, level, { ...ctx, side: kind === 'buff' ? 'self' : kind, views: query.views, party: query.party, simulate, seen: query.seen, excluded })
     return { side, all: side.gems, figured: (gems) => gems }
   }
-  const casts = suggestCasts(spells, classes, level, {
+  const casts = suggestCasts(own, classes, level, {
     ...ctx,
     which: kind === 'heal' ? COMBAT_TABLES.heals : COMBAT_TABLES.combat,
     undead: query.undead === true,
@@ -420,7 +425,8 @@ export function suggestSpellSet(
   const shown = placed.gems.some((g) => g.pickedOver !== undefined) ? withNeeds(picked.figured(placed.gems), moted.needs) : placed.gems
   const names = shown.map((g) => g.name)
   const buffs = side === null ? {} : { buffs: { ...side.side, left: side.side.left.filter((r) => !names.includes(r.name)), totals: side.totalsFor(names, placed.blocked) } }
-  const rest = { ...buffs, ...(placed.ignored.length === 0 ? {} : { ignored: placed.ignored }) }
+  const kept = excludedNow(query.overrides, kind, at)
+  const rest = { ...buffs, ...(placed.ignored.length === 0 ? {} : { ignored: placed.ignored }), ...(kept.length === 0 ? {} : { excluded: kept }) }
   const { known } = query
   if (known === undefined || known === null) return { kind, label, gems: shown, gemCount, more, ...rest }
   const gems = shown.map((g) => ({ ...g, seen: isKnown(g.name, known) }))

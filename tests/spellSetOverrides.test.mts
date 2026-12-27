@@ -13,15 +13,19 @@ import type { UnlockSpell } from '../src/shared/levelUnlocks'
 import { liftedUnlocks } from '../src/shared/spellEra'
 import {
   contestText,
+  excludedFor,
+  lessExcluded,
   ignoredPickText,
   overrideMarks,
   overridesFromMarks,
   pickChoices,
+  withExcluded,
   withPick,
+  withoutExcluded,
   withoutPick,
   type SpellSetOverrides
 } from '../src/shared/spellSetOverrides'
-import { SUGGEST_PANE_KINDS, suggestSpellSet, suggestedSetText, type SuggestedSet } from '../src/shared/spellSetSuggest'
+import { pairSavedWithSuggested, SUGGEST_PANE_KINDS, suggestSpellSet, suggestedSetText, type SuggestedSet } from '../src/shared/spellSetSuggest'
 import type { ObservedSpellRanksSnap } from '../src/shared/spellRanks'
 
 const REAL = liftedUnlocks(buildLevelUnlocks())
@@ -85,7 +89,7 @@ test('the picks are per kind, undo takes one away, and they survive the store (l
   o = withPick(o, 'buff', 'Talisman of Altuna', 'Conjuration: Air')
   o = withPick(o, 'damage', 'Spirit of the Howler', 'Servant of Bones')
   assert.deepEqual(overrideMarks(o), ['buff>talisman of altuna>conjuration: air', 'damage>spirit of the howler>servant of bones'])
-  assert.deepEqual(overrideMarks(overridesFromMarks([...overrideMarks(o), 'nonsense', 'damage>x', 'other>a>b', 'heal>>b'])), overrideMarks(o))
+  assert.deepEqual(overrideMarks(overridesFromMarks([...overrideMarks(o), 'nonsense', 'damage>', 'other>a', 'other>a>b', 'heal>>b', 'a>b>c>d'])), overrideMarks(o))
   assert.deepEqual(overrideMarks(withoutPick(o, 'damage', 'Spirit of the Howler')), ['buff>talisman of altuna>conjuration: air'])
   assert.deepEqual(overrideMarks(withPick(o, 'damage', 'Spirit of the Howler', 'Spirit of the Howler')), ['buff>talisman of altuna>conjuration: air'], 'the suggested spell back is no pick')
 })
@@ -153,4 +157,109 @@ test('the choices: the same job first, newest first, castable now, the set marke
   assert.ok(list.every((c) => c.level <= 60))
   assert.ok(list.some((c) => c.name === 'Spirit of the Howler' && c.same && !c.inSet))
   assert.equal(new Set(list.map((c) => c.name)).size, list.length)
+})
+
+// ---- Exclude (owner, 2026-12-27: "Add an exclude button also, maybe someone doesn't want to use the spell in that set or whatever") ----
+
+type Kind = Parameters<typeof withExcluded>[1]
+const exclude = (kind: Kind, ...spells: string[]): SpellSetOverrides => spells.reduce<SpellSetOverrides>((o, s) => withExcluded(o, kind, s), {})
+const WMS = ['WAR', 'MNK', 'SHM'] as never
+
+test('excluding a spell takes it from that one set, and the set solves again without it', () => {
+  for (const { kind } of SUGGEST_PANE_KINDS) {
+    const plain = suggestSpellSet(REAL, MNS, 60, { kind })
+    const gone = plain.gems[0].name
+    const s = suggestSpellSet(REAL, MNS, 60, { kind, overrides: exclude(kind, gone) })
+    assert.ok(!names(s).includes(gone), `${kind}: ${gone} is gone`)
+    assert.deepEqual(s.excluded, [gone])
+    // The same answer as a game without the spell: a true re-solve, not a hole.
+    const without = suggestSpellSet({ ...REAL, spells: REAL.spells.filter((x) => x.name !== gone) }, MNS, 60, { kind })
+    assert.deepEqual({ ...s, excluded: undefined }, { ...without, excluded: undefined }, kind)
+    for (const other of SUGGEST_PANE_KINDS) {
+      if (other.kind === kind || (['buff', 'permanent'].includes(kind) && ['buff', 'permanent'].includes(other.kind))) continue
+      assert.deepEqual(suggestSpellSet(REAL, MNS, 60, { kind: other.kind, overrides: exclude(kind, gone) }), suggestSpellSet(REAL, MNS, 60, { kind: other.kind }), `${kind} leaves ${other.kind} alone`)
+    }
+  }
+})
+
+test('only that spell is excluded: the older one of its line may come next, and the changes to a saved set agree', () => {
+  const o = exclude('damage', 'Ice Strike')
+  const s = suggestSpellSet(REAL, WMS, 55, { kind: 'damage', overrides: o })
+  assert.ok(names(suggestSpellSet(REAL, WMS, 55, { kind: 'damage' })).includes('Ice Strike'))
+  const spells = lessExcluded(REAL.spells, excludedFor(o, 'damage'))
+  const saved = pairSavedWithSuggested([names(s)[0]], s.gems, spells, { classes: WMS, level: 55 })
+  assert.equal(saved.pairs[0].kind, 'same')
+  assert.ok(!saved.pairs.some((p) => p.older?.newest === 'Ice Strike' || p.suggested?.name === 'Ice Strike'))
+  assert.equal(lessExcluded(REAL.spells, excludedFor({}, 'damage')), REAL.spells, 'nothing excluded: the same list')
+})
+
+test('the catalog spells one spell with two apostrophes: excluding it takes both, and either puts it back', () => {
+  const twins = REAL.spells.filter((x) => /^turgur.s insects$/i.test(x.name)).map((x) => x.name)
+  assert.equal(twins.length, 2, twins.join(', '))
+  for (const name of twins) {
+    const o = exclude('damage', name)
+    const s = suggestSpellSet(REAL, WMS, 55, { kind: 'damage', overrides: o })
+    assert.ok(!names(s).some((n) => twins.includes(n)))
+    assert.equal(s.excluded?.length, 1)
+    assert.deepEqual(overrideMarks(withoutExcluded(o, 'damage', s.excluded ?? [])), [])
+  }
+})
+
+test('Buffs and Permanent are one solve: each leaves out what the other excludes, and names only its own', () => {
+  const both = data([...BUFFS.spells, row('Coat', [stat('INT', 9)], { permanent: true, durationMs: undefined }), row('Forever Strong', [stat('STR', 45)], { permanent: true, durationMs: undefined })])
+  const ask = (kind: Kind, overrides: SpellSetOverrides): SuggestedSet => suggestSpellSet(both, SHM, 20, { kind, overrides })
+  assert.ok(!names(ask('buff', {})).includes('Big Strength'), 'the permanent one beats it')
+  const o = exclude('permanent', 'Forever Strong')
+  assert.ok(names(ask('buff', o)).includes('Big Strength'), 'its slot is free, so the timed one stands')
+  assert.equal(ask('buff', o).excluded, undefined)
+  assert.deepEqual(ask('permanent', o).excluded, ['Forever Strong'])
+  assert.deepEqual(names(ask('pet', exclude('pet', 'Coat'))), [])
+})
+
+test('a group-mate may still cast on you what you exclude', () => {
+  const party = [{ name: 'Bob', classes: ['SHM'] }] as never
+  const s = suggestSpellSet(BUFFS, SHM, 20, { kind: 'buff', party, overrides: exclude('buff', 'Agility') })
+  assert.deepEqual(names(s), ['Big Strength'])
+  assert.deepEqual(s.buffs?.group.map((g) => [g.caster, g.gems.map((x) => x.name)]), [['Bob', ['Agility']]])
+  // Nobody else casts it: it is out of the set, the totals and the left-out list.
+  const solo = suggestSpellSet(BUFFS, SHM, 20, { kind: 'buff', overrides: exclude('buff', 'Agility') })
+  assert.ok(!solo.buffs?.totals.points.some((r) => r.key === 'AGI') && !solo.buffs?.left.some((r) => r.name === 'Agility'))
+})
+
+test('picks and exclusions: the later word wins, and a pick for an excluded spell waits', () => {
+  // Picking an excluded spell puts it back.
+  assert.deepEqual(overrideMarks(withPick(exclude('damage', 'Ice Strike'), 'damage', 'Torrent of Poison', 'Ice Strike')), ['damage>torrent of poison>ice strike'])
+  // Excluding a spell drops your pick of it, in that set only.
+  const o = withPick(pick('damage', 'Cripple', 'Scourge'), 'heal', 'Regrowth', 'Scourge')
+  assert.deepEqual(overrideMarks(withExcluded(o, 'damage', 'Scourge')), ['heal>regrowth>scourge', 'damage>scourge'])
+  // The original of a swap excluded: the pick is kept, says why it waits, and works again once it is back.
+  const swapped = withExcluded(pick('damage', 'Cripple', 'Scourge'), 'damage', 'Cripple')
+  const s = suggestSpellSet(REAL, WMS, 55, { kind: 'damage', overrides: swapped })
+  assert.deepEqual((s.ignored ?? []).map(ignoredPickText), ['Your pick Scourge (for Cripple) is not used: you excluded Cripple.'])
+  const back = suggestSpellSet(REAL, WMS, 55, { kind: 'damage', overrides: withoutExcluded(swapped, 'damage', ['Cripple']) })
+  assert.ok(names(back).includes('Scourge') && back.excluded === undefined)
+  // The search says so.
+  const list = pickChoices(REAL.spells, { classes: WMS, level: 55, excluded: ['Ice Strike'] }, 'Cripple', [])
+  assert.deepEqual(list.filter((c) => c.excluded).map((c) => c.name), ['Ice Strike'])
+})
+
+test('exclusions are kept while the classes or level cannot cast them, and put back one by one or all at once', () => {
+  const o = exclude('damage', 'Ice Strike', 'Cripple')
+  const at = (classes: never, level: number): string[] | undefined => suggestSpellSet(REAL, classes, level, { kind: 'damage', overrides: o }).excluded
+  assert.deepEqual(at(WMS, 55), ['Cripple', 'Ice Strike'])
+  assert.deepEqual(at(WMS, 53), ['Cripple'], 'Ice Strike is gained at 54')
+  assert.equal(at(['WAR'] as never, 55), undefined)
+  assert.deepEqual(overrideMarks(withoutExcluded(o, 'damage', ['Ice Strike'])), ['damage>cripple'])
+  assert.deepEqual(overrideMarks(withoutExcluded(o, 'damage', ['Ice Strike', 'Cripple'])), [])
+  assert.deepEqual(overrideMarks(withoutExcluded(o, 'heal', ['Ice Strike'])), overrideMarks(o))
+})
+
+test('stored exclusions: any order reads the same, bad ones are skipped, unknown spells change nothing', () => {
+  const marks = ['damage>ice strike', 'damage>cripple>ice strike', 'heal>regrowth']
+  const read = (m: string[]): string[] => overrideMarks(overridesFromMarks(m)).sort()
+  assert.deepEqual(read(marks), ['damage>cripple>ice strike', 'heal>regrowth'], 'the pick wins')
+  assert.deepEqual(read([...marks].reverse()), read(marks))
+  assert.deepEqual(read(['damage> ', 'nope>x', 'damage', '', 'damage>x>', 'damage>ice strike', 'damage>ice strike']), ['damage>ice strike'])
+  const plain = suggestSpellSet(REAL, WMS, 55, { kind: 'damage' })
+  assert.deepEqual(suggestSpellSet(REAL, WMS, 55, { kind: 'damage', overrides: exclude('damage', 'no such spell') }), plain)
 })

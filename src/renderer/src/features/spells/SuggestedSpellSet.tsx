@@ -16,7 +16,7 @@
 // THE RULES IT SHOWS: the newest rung always takes the gem, and one whose older rung the log saw at a rank that
 // beats it says so (owner, 2026-11-30). Undead and "Mote up higher spells" (owner, 2026-12-08) widen what
 // competes; Simulate upgrade moves figures and totals only. Every gem has Swap (fork #57, SuggestedSwap.tsx),
-// and a pick rides the shared inputs, so Fill and the overlay hold it too.
+// and Exclude (owner, 2026-12-27), and both ride the shared inputs, so Fill and the overlay hold them too.
 //
 // ITS INPUTS ARE FILL'S AND THE OVERLAY'S (useSpellSetSuggestInputs.ts), so the three suggest the same set.
 //
@@ -40,7 +40,7 @@ import { GemRow, GemRows } from './SuggestedGemRow'
 import SuggestedHead from './SuggestedHead'
 import { OptionsOn, OptionsPanel } from './SuggestedOptions'
 import { SuggestedSaveBar } from './SuggestedSave'
-import { IgnoredPicks, type SwapSet } from './SuggestedSwap'
+import { ExcludedLine, IgnoredPicks, type SwapSet } from './SuggestedSwap'
 import { useLoadoutGroup } from './useLoadoutGroup'
 import { useSpellSetShowRanks } from './useSpellSetShowRanks'
 import { useSpellSetSuggestInputs } from './useSpellSetSuggestInputs'
@@ -73,7 +73,9 @@ function SuggestedList({ set, swap, at, showRanks, paint }: ListProps): JSX.Elem
     return (
       <Box sx={{ mt: 1 }}>
         <Alert severity="info" data-testid="spell-suggest-empty">
-          No {set.label.toLowerCase()} spell for these classes at this level that the app can rank.
+          {set.excluded === undefined
+            ? `No ${set.label.toLowerCase()} spell for these classes at this level that the app can rank.`
+            : `No other ${set.label.toLowerCase()} spell for these classes at this level. Put one back to see it here.`}
         </Alert>
         {(set.buffs?.group.length ?? 0) > 0 && details}
       </Box>
@@ -143,7 +145,7 @@ export default function SuggestedSpellSet({ classes, who, edit, none }: Suggeste
   const swap = useMemo((): SwapSet | null => {
     if (set === null) return null
     const { spells } = moteDownFor(data, classes, level, { moteDown, ranks: query.ranks }).data
-    return { kind: set.kind, names: set.gems.map((g) => g.name), spells, classes, level }
+    return { kind: set.kind, names: set.gems.map((g) => g.name), spells, classes, level, excluded: set.excluded }
   }, [set, data, classes, level, moteDown, query.ranks])
   const at = useMemo((): AdviceAt => ({ data, classes, level, ranks: query.ranks ?? null, exported }), [data, classes, level, query.ranks, exported])
   const options = { undead: query.undead === true, group, ranks: ranksShown }
@@ -178,7 +180,8 @@ export default function SuggestedSpellSet({ classes, who, edit, none }: Suggeste
       )}
       {set !== null && swap !== null && (
         <>
-          <SuggestedHead set={set} at={at} cap={cap} showRanks={ranksShown[0]} />
+          <SuggestedHead set={set} at={at} cap={cap} showRanks={ranksShown[0]} overrides={query.overrides} />
+          <ExcludedLine set={set} />
           <IgnoredPicks kind={set.kind} ignored={set.ignored ?? []} />
           <WithTotals set={set} tier={tier} grouped={(set.buffs?.group.length ?? 0) > 0}>
             <SuggestedList set={set} swap={swap} at={at} showRanks={ranksShown[0]} paint={paint} />

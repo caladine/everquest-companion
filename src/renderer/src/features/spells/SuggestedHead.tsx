@@ -9,6 +9,7 @@
 import { type JSX, type ReactNode, useMemo, useState } from 'react'
 import { Button, Paper, Stack, Typography } from '@mui/material'
 import { adviseSet, nextMotesLabel, scribeLabel } from '@shared/spellSetAdvice'
+import { excludedFor, lessExcluded, type SpellSetOverrides } from '@shared/spellSetOverrides'
 import { suggestedSetText, type SuggestPaneKind, type SuggestedSet } from '@shared/spellSetSuggest'
 import type { SpellSetFile } from '@shared/spellSetsFile'
 import { copyLabel, copyText, type CopyResult } from '../../lib/clipboard'
@@ -33,6 +34,8 @@ export interface SuggestedHeadProps {
   at: AdviceAt
   cap: number
   showRanks: boolean
+  /** the picks and exclusions the set was worked out with */
+  overrides?: SpellSetOverrides
 }
 
 function CopyAsText({ set, at, showRanks }: SuggestedHeadProps): JSX.Element {
@@ -107,7 +110,12 @@ function Frame({ p, actions, notes, changes }: { p: SuggestedHeadProps; actions?
 }
 
 function HeadWithFile({ p, file, names }: { p: SuggestedHeadProps; file: SpellSetFile; names: Readonly<Record<string, string>> }): JSX.Element {
-  const q = useMemo(() => ({ set: p.set, data: p.at.data, classes: p.at.classes, level: p.at.level, cap: p.cap }), [p.set, p.at, p.cap])
+  const { set, at, cap, overrides } = p
+  // An excluded spell is no newer rung to change to, so the comparison reads the spells the set was picked from.
+  const q = useMemo(() => {
+    const spells = [...lessExcluded(at.data.spells, excludedFor(overrides, set.kind))]
+    return { set, data: { ...at.data, spells }, classes: at.classes, level: at.level, cap }
+  }, [set, at, cap, overrides])
   const save = useSuggestedSave(q, file, names)
   const diff = useChanges(q, save.choices)
   return (
