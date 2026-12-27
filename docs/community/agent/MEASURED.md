@@ -189,7 +189,7 @@ cycles at two ranks well apart, on mobs nobody wakes. No usable cycle exists for
   music.` 32 spells, `You feel replenished.` 29, `stumbles.` 62) and the engine fills in the database's name, so a wiki typo looks like the
   log's spelling. Count `begin singing`, `casting X`, `resisted your X`, `Your X spell has worn off`, scribe and vendor lines. The owner's 5.37
   million lines never name Largo's Assonant or Absonant Binding, Cantata or Cantana of Replenishment, or GelatRoot; for those
-  `spells_us.txt` is the game's spelling (`audits/2026-10-11-data-gaps.md` section 4).
+  `spells_us.txt` is the game's spelling (`audits/2026-10-11-data-gaps.md`, "Three spell names").
 - **A discipline is activated, not cast:** `You activate Skull Bash.`, `Duvad activates Asp Venom.` (the same shape as an AA, `You activate Quick
   Buff.`). Another player's rank shows on a damage line: `... by Asp Venom Strike III.` Not seen: `You activate <disc> II.`, or a discipline's
   merge line. An activation with a numeral counts as a cast; a merge of a discipline the spell database lacks is refused.
