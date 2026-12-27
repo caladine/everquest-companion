@@ -394,8 +394,8 @@ They say what the fold means. Where one names a file or function without a path,
 
 A launch resumes from a saved engine state instead of reading the whole log. The rules are in
 [engine-and-log.md](docs/community/agent/areas/engine-and-log.md), "The fold checkpoint", and the
-design in [the plan](docs/community/plans/2026-12-05-engine-checkpoint.md). The original's older
-checkpoint, why it was removed (JOS-230) and the seeding law (JOS-231) are in the archive.
+design in [the plan](docs/community/plans/2026-12-05-engine-checkpoint.md), with why the original's older
+checkpoint was removed (JOS-230). Never seed a fold with what it will derive again (JOS-231).
 
 ## Log-format quick reference (all validated against the real log)
 
@@ -408,7 +408,7 @@ are the ones that surprise. The parser is `engine/crates/eqlog/src/parse/`.
   `melee_skill` (`parse/combat.rs`) splits off Backstab, Bash, Kick, Frenzy, Flurry, Cleave (WAR),
   Smite (PAL), Ranged and Strike; slash, pierce, crush, hit, slice, claw and gore share "Melee". The
   table is written by hand against `classes.json`, never a matcher over spelling. The proof differs per
-  lane (counts in the archive), and all kept law 8:
+  lane (counts in [combat.md](docs/community/agent/areas/combat.md)), and all kept law 8:
   - Smite: skill-ups tick under the name `Smite`. A spell called `Smite` exists too, and the two must
     never merge.
   - Ranged: `shoot` ticks under `Archery`. The verb is the only discriminator; no thrown lane exists,
