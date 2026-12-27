@@ -419,7 +419,7 @@ export default function BisView({ onOpenLoot }: BisViewProps = {}): JSX.Element 
           </Typography>
         </Stack>
       </Box>
-      <BisTargets rows={totals} plus={plus.full} prefs={prefs} setPrefs={setPrefs} setup={setup} statCap={statCap} aiming={aims !== null} mods={aims === null ? modTotalsText(wornBySheet(sheet), worn.rows, { setup, units: model.units, conv: model.conv }) : undefined} />
+      <BisTargets rows={totals} plus={plus.full} prefs={prefs} setPrefs={setPrefs} setup={setup} statCap={statCap} aiming={aims !== null} mods={aims === null ? modTotalsText({ best: wornBySheet(sheet), worn: worn.rows, cells: sheet.cells }, { setup, units: model.units, conv: model.conv }) : undefined} />
     </Box>
   )
 }

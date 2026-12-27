@@ -180,7 +180,7 @@ function Tags({ cell, owned, collected, worn, obtainNote }: { cell: BisCell; own
 }
 
 /** The rows under a card: the next five, then the best item with a skill mod when it is further down (`BisCell.modItem`). */
-const shownNext = (cell: BisCell): BisPick[] => [...cell.runnersUp, ...(cell.modItem === undefined ? [] : [cell.modItem.pick])]
+const shownNext = (cell: BisCell): BisPick[] => [...cell.runnersUp, ...(cell.modItem === undefined || cell.modItem.listed ? [] : [cell.modItem.pick])]
 
 /**
  * "Lock worn" (owner, 2026-12-14: *"if their item isn't in the top 5 comparison to lock, a "lock worn" button"*): the item

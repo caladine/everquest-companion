@@ -392,10 +392,13 @@ export function buildTierModel(all: readonly TierItem[], classes: readonly Class
   const conv = conversionsFor(classes, level, opts.pools)
   const melee: MeleeSetup = { level, classes, ambidexterity: opts.ambidexterity === true, ...(opts.skills === undefined ? {} : { skills: opts.skills }) }
   // With both mana stats the units and budgets are measured with each item's larger one, so both sides share one Mana unit.
-  // A bow's ratio is measured with the best arrow the classes fire, so the ranged unit means the figure bows are ranked by.
+  // The best arrow the classes fire stands until the sheet, Gear or the Plan names its own (`withArrow`).
   const arrow = bestArrow(rows, classes)
   const valuesOf = valuesAt(conv, level, arrow)
-  const units = measureUnits(rows, valuesOf)
+  // THE UNITS ARE MEASURED WITHOUT IT (2026-12-27): an arrow only ever adds to a bow. Measured with it, a point of ranged
+  // ratio was worth 0.57 of what it had been, so a thrown weapon lost points for an arrow it does not fire, and with Ranged
+  // ratio in A a bow lost Range to Hate Crystal, a stat item (`bisBowArrow.test.mts`).
+  const units = measureUnits(rows, valuesAt(conv, level, undefined))
   const groups = new Map<string, number[]>()
   for (const row of rows) {
     const key = budgetKey(row)

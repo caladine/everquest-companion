@@ -224,22 +224,36 @@ test('a combat mod that counts nothing says why (Malkil, 2026-12-27: "I still do
   assert.equal(said([{ skill: 'Fishing', percent: 5 }], { ATTACK: 'A' }), undefined, 'a tradeskill never counts here, so it is not explained')
 })
 
-test('an item whose mod counts is listed under the next five with its place; the totals say what each side counts', () => {
+/** Eight better gloves and Pawbusting Gloves in HANDS, and the board they are read on. */
+function pawBelow(): { m: TierModel; s: TierSetup; gloves: GearRow[]; paw: GearRow; hands: (rows: GearRow[], at: TierSetup) => BisSheet['cells'][number] | undefined } {
   const m = flatModel()
   const s = setup({ STR: 'S', ATTACK: 'B', SKILL_MOD: 'C' })
   const gloves = Array.from({ length: 8 }, (_, i) => row(`Glove ${String(i)}`, { slots: ['HANDS'], stats: { STR: 20 - i } }))
   const paw = row('Pawbusting Gloves', { slots: ['HANDS'], stats: { STR: 1 }, skillMods: OFFENSE })
   const hands = (rows: GearRow[], at: TierSetup): BisSheet['cells'][number] | undefined => buildBisSheet({ rows, setup: at, model: m, classes: [], held: new Map() }).cells.find((c) => c.cell === 'HANDS')
+  return { m, s, gloves, paw, hands }
+}
+
+test('an item whose mod counts is listed under the next five with its place', () => {
+  const { s, gloves, paw, hands } = pawBelow()
   const cell = hands([...gloves, paw], s)
   assert.equal(cell?.runnersUp.length, 5)
-  assert.deepEqual([cell?.modItem?.pick.row.name, cell?.modItem?.place, cell?.modItem?.of], ['Pawbusting Gloves', 9, 9])
+  const { pick, ...where } = cell?.modItem ?? {}
+  assert.deepEqual([pick?.row.name, where], ['Pawbusting Gloves', { place: 9, of: 9, listed: false }])
   assert.equal(placeText(9, 9), '9th of 9 here')
   assert.deepEqual([1, 2, 3, 11, 12, 13, 21, 112].map((n) => placeText(n, 200).split(' ')[0]), ['1st', '2nd', '3rd', '11th', '12th', '13th', '21st', '112th'])
   assert.equal(hands([...gloves, paw], setup({ STR: 'S', ATTACK: 'B' }))?.modItem, undefined, 'nothing counts it: no row')
-  assert.equal(hands([...gloves.slice(0, 3), paw], s)?.modItem, undefined, 'among the five already')
+  assert.partialDeepStrictEqual(hands([...gloves.slice(0, 3), paw], s), { modItem: { listed: true, place: 4 } }, 'among the five already: no second row')
+})
+
+test('the line under the totals says what each side counts, and names the best placed item when the best has none', () => {
+  const { m, s, gloves, paw, hands } = pawBelow()
   const board = boardOf(s, m)
-  assert.equal(modTotalsText([paw], [gloves[0]], board), 'Skill mods counted in the scores, not in the rows above. Best: Pawbusting Gloves: Offense skill 5% \u2248 +11 Attack, +44.0 score. Worn: none.')
-  assert.equal(modTotalsText([paw], [], boardOf(setup({ ATTACK: 'B' }), m)), undefined)
+  const cells = [hands([...gloves, paw], s)].flatMap((c) => (c === undefined ? [] : [c]))
+  assert.equal(modTotalsText({ best: [paw], worn: [gloves[0]], cells }, board), 'Skill mods in the scores: best Pawbusting Gloves (Offense 5% = +44.0), worn none.')
+  assert.equal(modTotalsText({ best: [gloves[0]], worn: [], cells }, board), 'Skill mods in the scores: best none, worn none. Best with a mod: Pawbusting Gloves, 9th for Hands, Offense 5% = +44.0.')
+  assert.equal(modTotalsText({ best: [], worn: [], cells: [] }, board), 'Skill mods in the scores: best none, worn none.')
+  assert.equal(modTotalsText({ best: [paw], worn: [], cells }, boardOf(setup({ ATTACK: 'B' }), m)), undefined)
 })
 
 test("the hover's row agrees with the card's score: its Diff is the Skill mods term in the stand-in's points", () => {

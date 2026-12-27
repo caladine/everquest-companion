@@ -24,6 +24,12 @@ export async function stepBow(page: Page, shoot: (page: Page, name: string) => P
   const ammo = await textOf(page, '[data-testid="bis-cell"][data-cell="AMMO"] [data-testid="bis-cell-item"]')
   check('…and names the arrow the AMMO card holds', m !== null && ammo.includes(m[2]), `${m?.[2] ?? ''} / ${ammo}`)
 
+  // With every card closed, the line under the totals names the item with a counted mod that came closest.
+  const mods = await textOf(page, '[data-testid="bis-totals-mods"]')
+  check('the closed page names the best placed item with a skill mod', /^Skill mods in the scores: best .+, worn .+\./.test(mods) && /[A-Z][a-z]+ \d+% = \+[\d.]+/.test(mods), mods)
+  await page.locator('[data-testid="bis-totals-mods"]').scrollIntoViewIfNeeded()
+  await shoot(page, '0-mods-line')
+
   await page.locator(RANGE).scrollIntoViewIfNeeded()
   await page.locator(RANGE).click({ position: { x: 12, y: 8 } })
   await settle(() => countOf(page, RATIO), (n) => n > 0, { timeoutMs: 10_000 })

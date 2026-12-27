@@ -15,8 +15,8 @@ import { eraHides } from '../src/renderer/src/features/planner/plannerData'
 import { bowText } from '../src/renderer/src/features/gear/bisBowText'
 import type { ClassAbbr } from '../src/shared/classCombo'
 import { upgradeStateForTier } from '../src/shared/itemUpgrade'
-import { arrowRank, arrowShare, bestArrow } from '../src/shared/planner/bisArrows'
-import { buildBisSheet, cellScore, damageFirst, planBisSheet, type BisCell, type BisOptions } from '../src/shared/planner/bisSheet'
+import { arrowRank, arrowShare, bestArrow, isArrow, isBow } from '../src/shared/planner/bisArrows'
+import { buildBisSheet, cellScore, damageFirst, planBisSheet, sheetArrow, type BisCell, type BisOptions } from '../src/shared/planner/bisSheet'
 import type { GearRow } from '../src/shared/planner/gear'
 import { gearEffectiveDamage, gearRatio, scaleGearRow } from '../src/shared/planner/gearScale'
 import { roleValue } from '../src/shared/planner/roleWeights'
@@ -118,8 +118,8 @@ test("the card, the hover's worn bow, the Gear tab's BEST and EFF DMG and the Pl
   const worn = cellScore(named('Windstriker'), 'RANGE', range, plan.opts)
   assert.equal(worn.terms.find((t) => t.chip === 'RATIO_RANGED')?.value.toFixed(2), '1.90')
   assert.equal(range.runnersUp.find((r) => r.row.name === 'Windstriker')?.score, worn.score)
-  // Gear: the best arrow at the slider's tier (`useTierScoring`)
-  const gearArrow = bestArrow(ROWS, classes, { scale: (r) => scaleGearRow(r, upgradeStateForTier(10)) })
+  // Gear: the sheet's own arrow at the slider's tier (`useTierScoring`)
+  const gearArrow = sheetArrow({ rows: TEN.filter(isArrow), classes })
   assert.deepEqual(gearArrow, plan.opts.model.arrow)
   const setup: TierSetup = { board: { ...uniformBoard('Off'), RATIO_RANGED: 'C' }, step: 4, split: false, caps: {} }
   const model = withArrow(opts.model, gearArrow)
@@ -133,4 +133,37 @@ test("the card, the hover's worn bow, the Gear tab's BEST and EFF DMG and the Pl
   const [saber0, striker0] = [named('Wind Saber', ROWS), named('Windstriker', ROWS)]
   assert.ok(value(saber0) > value(striker0))
   assert.equal(value(named('Shissar Fangs', ROWS)), value(named('Shissar Fangs', ROWS), { name: 'x', damage: 0 }))
+})
+
+test('an arrow never costs a bow its slot, and a thrown weapon scores as it did: the ranged unit is measured without it', () => {
+  // Ranged ratio in A: bows compete with stat items by points. Before the arrow counted this board took Drolvarg Warbow
+  // (369.4) over Hate Crystal (348); with the unit measured over bows and arrows the crystal won and Ammo went empty.
+  const opts = options(['RNG', 'WIZ', 'MAG'])
+  const setup: TierSetup = { ...opts.setup, board: { ...opts.setup.board, RATIO_RANGED: 'A' } }
+  const range = cellOf({ ...opts, setup }, 'RANGE')
+  assert.ok(range.pick !== undefined && isBow(range.pick.row), range.pick?.row.name)
+  assert.ok(cellOf({ ...opts, setup }, 'AMMO').pick !== undefined, 'and its arrow is in Ammo')
+  const noArrow = buildBisSheet({ ...opts, setup, rows: TEN.filter((r) => !isArrow(r)) }).cells.find((c) => c.cell === 'RANGE')
+  assert.equal(noArrow?.pick?.row.name, 'Drolvarg Warbow', 'the pick of the bows alone, as before')
+  assert.ok(range.pick.score > (noArrow?.pick?.score ?? 0))
+  // The unit is the bows' and thrown weapons' own, whether the classes can fire an arrow or not.
+  const bare = buildTierModel(ROWS.filter((r) => !isArrow(r)), ['RNG', 'WIZ', 'MAG'], 55)
+  assert.equal(bare.arrow, undefined)
+  assert.equal(opts.model.units.RATIO_RANGED, bare.units.RATIO_RANGED)
+  const points = (row: GearRow, model: BisOptions['model']): number => tierScore(row, { model, setup, slot: 'RANGE' })
+  for (const name of ['Shissar Fangs', 'Shuriken of the Tranquil']) assert.equal(points(named(name), opts.model), points(named(name), bare), name)
+  for (const row of TEN.filter((r) => r.slots.includes('RANGE') && isBow(r))) assert.ok(points(row, opts.model) >= points(row, bare), row.name)
+})
+
+test("the Gear tab's arrow follows the sheet's choices: deity, Exclude and Owned only", () => {
+  const classes: ClassAbbr[] = ['RNG']
+  const rows = TEN.filter(isArrow)
+  assert.equal(sheetArrow({ rows, classes })?.name, 'Blessed Champion Arrows')
+  assert.equal(sheetArrow({ rows, classes, excluded: new Set([named('Blessed Champion Arrows').key]) })?.name, 'Blessed Guardian Arrows')
+  assert.equal(sheetArrow({ rows, classes, owned: new Map([[named('Gloomwater Arrow').key, 1]]) })?.name, 'Gloomwater Arrow')
+  // Champion is Tunare's and Guardian is Karana's: a follower of anyone else fires neither.
+  for (const [deity, name] of [['TUNARE', 'Blessed Champion Arrows'], ['KARANA', 'Blessed Guardian Arrows'], ['BRELL SERILIS', 'Shardwing Arrow']]) {
+    assert.equal(sheetArrow({ rows, classes, deity })?.name, name, deity)
+    assert.equal(bestArrow(rows, classes, { deity })?.name, name, `the Plan tab, ${deity}`)
+  }
 })

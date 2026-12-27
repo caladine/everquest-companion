@@ -11837,17 +11837,21 @@ https://claude.ai/artifact/5Jc9WGRqrMKVWzcYzr8QtS.
   is `TierModel.arrow` (`bisArrows.ts ArrowShare`), so every reader of `weaponRatio` gets it. Never add an arrow in a view.
 - WHICH ARROW: `bisSheet.armed(opts)` reads the first of the sheet's own Ammo list (classes, era, Owned only, Excluded, Ammo
   lock, tier) and `planBisSheet` returns the armed model: the UI takes `plan.opts.model`, never the one it passed in. Gear BEST
-  and the Plan tab have no Ammo cell: `useTierScoring` and `usePlanArrow` take the best in-era arrow the classes can fire.
+  asks the same `bisSheet.sheetArrow` with the tab's stored choices (`useBisGate.ts`, one copy for both). The Plan tab has its
+  own classes, deity and Era menu but no Owned only, Exclude, lock or slider, so its arrow can differ (`usePlanArrow`).
 - One arrow is best for every bow (its share is a constant over the bow's delay), so bow and arrow need no joint search. The one
   coupling is copies: `bisSearch.ts KeptArrow` holds the arrow's copy for Ammo while a bow is in Range.
-- THE UNIT MOVED: with an arrow a point of ranged ratio is measured against bows with arrows (0.303 to 0.530 at level 55), so
-  Ranged ratio points outside "damage first" keep their size. Classes that fire no arrow keep 0.303.
+- THE RANGED UNIT IS MEASURED WITHOUT THE ARROW (0.303 at level 55, as before). Measured with it (0.530) a thrown weapon lost
+  43% of its ratio points and, with Ranged ratio in A, RNG/WIZ/MAG's bow lost Range to Hate Crystal. An arrow only ever adds:
+  a sheet with a bow in Range totals a little more than it did, and with Ranged ratio in A to F no Range pick moved (six mixes,
+  +0 and +10).
 - The Gear tab's Ratio column stays the item's own on purpose; BEST and EFF DMG count the arrow.
 - Changed picks, level 55: Wind Saber for Windstriker in RNG, RNG/WIZ/MAG, RNG/WAR/MNK, RNG/DRU/WIZ, PAL/RNG/WAR, RNG/ROG/SHM,
   at +0 and +10. No change on the default boards of ROG/MNK/BRD, WAR/MNK/SHM, WIZ/MAG/ENC; with Ranged ratio in S the first two
   take a bow over Shissar Fangs at +10. Several arrows tie at 24; the name breaks it (Blessed Champion before Blessed Guardian).
-- SKILL MODS: `bisModItem.ts` finds the best item whose mod counts below the next five (`BisCell.modItem`; shown only, never
-  picked). `bisSkillMods.skillModBlocks` says why a mod counts nothing. In "Hit my targets" none is counted, so none is listed.
+- SKILL MODS: `bisModItem.ts` finds the best item but the pick whose mod counts (`BisCell.modItem`; shown only, never picked):
+  a card lists it when it is below the next five, and with no mod in the best loadout the line under the totals names the best
+  placed one, so the closed page says it. `bisSkillMods.skillModBlocks` says why a mod counts nothing. In "Hit my targets" none is counted, so none is listed.
 
 What's new, draft for the next release (rewrite at the release, thanks to Malkil):
 
@@ -11855,3 +11859,9 @@ What's new, draft for the next release (rewrite at the release, thanks to Malkil
   the bow alone and with the arrow (thanks to Malkil).
 - Best in slot: a skill mod says how much of the score it is ("Offense skill 5% ≈ +11 Attack, +11.7 score"), and the best item
   with one is listed with its place even when it is not in the next five (thanks to Malkil).
+
+## One spellbook for every reader (2026-12-27, branch `bis-bow-skillmods`)
+
+- `useSpellbookDump` keeps ONE answer for the window (`lib/sharedAsk.ts`): any reader's ask answers all of them. Each used to
+  hold its own copy, so when `useKnownSpells` became a second reader on Best in slot (fork #57) a deleted export went on
+  counting its buffs there. Never give a reader a copy of its own again. Deleting the file is not pushed: it is seen at the next ask.

@@ -4,12 +4,8 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import type { ClassAbbr } from '@shared/classCombo'
-import type { ItemUpgradeState } from '@shared/itemUpgrade'
 import type { GearRow } from '@shared/planner/gear'
-import type { TierSetup } from '@shared/planner/tierChips'
-import { bestArrow } from '@shared/planner/bisArrows'
-import { scaleGearRow } from '@shared/planner/gearScale'
-import { buildTierModel, withArrow, withMana, type TierModel } from '@shared/planner/tierWeights'
+import { buildTierModel, type TierModel } from '@shared/planner/tierWeights'
 import {
   catalogDrops,
   highestLevelReached,
@@ -36,9 +32,8 @@ import type { LoggedSkills } from '@shared/planner/meleeModel'
 import { SKILLS_MODULE, loggedSkillsOf, type SkillsSnap } from '@shared/skills'
 import { useAaRanks } from '../aa/useAaRanks'
 import { poskyItemDrops, questSourcesOf, zoneProfiles } from '../plan/planData'
-import { activeSetup, clampLevel, readBisPrefs, writeBisPrefs, type BisPrefs } from './bisPrefs'
+import { clampLevel, readBisPrefs, writeBisPrefs, type BisPrefs } from './bisPrefs'
 import { useEraHidden } from './gearData'
-import { useManaSide } from './manaSide'
 import { useClassPools } from './useClassPools'
 
 /** The tab's choices, stored at `eq.gear.tiers` on every change. */
@@ -187,28 +182,3 @@ export function useObtainableGate(rows: readonly GearRow[], ask: ObtainableAsk):
 const OBTAIN_LOOKUPS: Kept<LevelLookups> = { last: null }
 const OBTAIN_ADMIT: Kept<((row: GearRow) => boolean) | undefined> = { last: null }
 
-/** What the Gear tab's BEST column scores by: the board in force and its model. */
-export interface TierScoring {
-  model: TierModel
-  setup: TierSetup
-}
-
-/**
- * THE BEST COLUMN'S BOARD: the one the Best in slot tab stores, or the default for the classes picked
- * when the player has never touched it. Read once per mount (the two tabs are never on screen
- * together, and each tab switch remounts the view). A bow's ratio counts the best arrow these classes fire, at the
- * slider's `state` as the bow is (Malkil, 2026-12-27; `bisArrows.ts`); the Ratio column stays the item's own.
- */
-export function useTierScoring(rows: readonly GearRow[], classes: readonly ClassAbbr[], state: ItemUpgradeState): TierScoring {
-  const [prefs] = useState<BisPrefs>(readBisPrefs)
-  const ambidexterity = useAmbidexterity(prefs.ambidexterity).on
-  const skills = useLoggedSkills()
-  const anySide = useTierModel(rows, classes, prefs.level, { ambidexterity, skills })
-  // Classes that cast from both INT and WIS: the one the Best in slot sheet found to give the mana (`manaSide.ts`).
-  const side = useManaSide(classes)
-  const { eraHidden } = useEraHidden()
-  const arrow = useMemo(() => bestArrow(rows, classes, { admit: (r) => !eraHidden(r), scale: (r) => scaleGearRow(r, state) }), [rows, eraHidden, classes, state])
-  const model = withArrow(side === undefined ? anySide : withMana(anySide, side), arrow)
-  const key = classes.join(' ')
-  return useMemo(() => ({ model, setup: activeSetup(prefs, key === '' ? [] : (key.split(' ') as ClassAbbr[])) }), [model, prefs, key])
-}

@@ -38,6 +38,9 @@ export function isArrow(row: Pick<GearRow, 'slots' | 'skill' | 'name'>): boolean
   return row.skill === undefined ? ARROW_NAME.test(row.name) : ARCHERY.test(row.skill)
 }
 
+/** The arrows among the rows. */
+export const arrowsOf = (rows: readonly GearRow[]): GearRow[] => rows.filter(isArrow)
+
 /** What an arrow is ranked by first: DMG, plus elemental damage at `ARROW_ELEMENTAL_WEIGHT`. */
 export function arrowRank(row: Pick<GearRow, 'stats' | 'elementalDmg'>): number {
   return (row.stats.DMG ?? 0) + ARROW_ELEMENTAL_WEIGHT * (row.elementalDmg ?? 0)
@@ -59,19 +62,19 @@ export const arrowShare = (row: Pick<GearRow, 'stats' | 'elementalDmg' | 'name'>
 type ArrowRow = Partial<GearRow> & Pick<GearRow, 'stats'>
 
 /** Is this row an arrow a player could get and these classes fire (no class picked: any)? */
-function firedBy(row: ArrowRow, classes: readonly ClassAbbr[]): row is GearRow {
+function firedBy(row: ArrowRow, classes: readonly ClassAbbr[], deity: string | null): row is GearRow {
   if (row.name === undefined || row.slots === undefined || row.flags === undefined) return false
   const r = row as GearRow
   if (!isArrow(r) || !isRecommendable(r) || (r.replacedBy ?? []).length > 0) return false
-  return unusableReasons({ classes: r.classes ?? [], deities: r.deities }, { classes, deity: null, level: null }).length === 0
+  return unusableReasons({ classes: r.classes ?? [], deities: r.deities }, { classes, deity, level: null }).length === 0
 }
 
-/** The best arrow these classes could fire: of the rows `admit` lets in, at the tier `scale` puts them. */
-export function bestArrow(rows: Iterable<ArrowRow>, classes: readonly ClassAbbr[], { admit = () => true, scale = (r) => r }: { admit?: (row: GearRow) => boolean; scale?: (row: GearRow) => GearRow } = {}): ArrowShare | undefined {
+/** The best arrow these classes could fire, following `deity` (null: unknown, or not asked): of the rows `admit` lets in. A reader with the Best in slot choices asks `bisSheet.sheetArrow`. */
+export function bestArrow(rows: Iterable<ArrowRow>, classes: readonly ClassAbbr[], { admit = () => true, deity = null }: { admit?: (row: GearRow) => boolean; deity?: string | null } = {}): ArrowShare | undefined {
   let best: { row: GearRow } | undefined
   for (const r of rows) {
-    if (!firedBy(r, classes) || !admit(r)) continue
-    const one = { row: scale(r) }
+    if (!firedBy(r, classes, deity) || !admit(r)) continue
+    const one = { row: r }
     if (best === undefined || byArrow(one, best) < 0) best = one
   }
   return best === undefined ? undefined : arrowShare(best.row)

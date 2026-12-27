@@ -240,9 +240,13 @@ export function mobEntryOf(page: string): MobEntry | undefined {
   return MOB_PAGES.get(mobKey(page))
 }
 
-/** The best arrow these classes fire from the releases the Era menu lets in, at base stats as the plan reads everything: what a bow's ratio is counted with (Malkil, 2026-12-27). */
-const usePlanArrow = (rows: readonly GearRow[], classes: readonly ClassAbbr[], leftOut: PlanCorpora['leftOut']): PlanCorpora['arrow'] =>
-  useMemo(() => bestArrow(rows, classes, { admit: (r) => leftOut?.(r) !== true }), [rows, classes, leftOut])
+/**
+ * What a bow's ratio is counted with (Malkil, 2026-12-27): the best arrow for this tab's own classes, deity and Era menu,
+ * at base stats as the plan reads everything. IT CAN DIFFER FROM THE BEST IN SLOT CARD'S: this tab has no Owned only (it
+ * plans what to get) and no slider, and an item excluded or locked on that sheet is so there only (`excludedItems.ts`).
+ */
+const usePlanArrow = (rows: readonly GearRow[], { classes, deity }: Pick<PlanPicks, 'classes' | 'deity'>, leftOut: PlanCorpora['leftOut']): PlanCorpora['arrow'] =>
+  useMemo(() => bestArrow(rows, classes, { deity, admit: (r) => leftOut?.(r) !== true }), [rows, classes, deity, leftOut])
 
 // ---- the corpora ------------------------------------------------------------------------------
 
@@ -304,11 +308,11 @@ function keptPool(scope: PlanScope, corpora: PlanCorpora): PlanCandidate[] {
 export function usePlanCorpora(
   rows: readonly GearRow[],
   ownership: GearOwnershipMap | null,
-  picks: Pick<PlanPicks, 'role' | 'classes' | 'manaStat' | 'survivability' | 'era'>
+  picks: Pick<PlanPicks, 'role' | 'classes' | 'manaStat' | 'survivability' | 'era' | 'deity'>
 ): PlanCorpora {
   // Destructured so the memos key on the values and not on the pick object's identity. The era
   // chip picks which zone profiles the route reads (out-of-era mobs are no evidence while it is on).
-  const { role, classes, manaStat, survivability, era } = picks
+  const { role, classes, manaStat, survivability, era, deity } = picks
   const eraOnly = !era.later
   const leftOut = useLeftOut(era)
   const keys = useMemo(() => ownedKeysOf(ownership), [ownership])
@@ -316,7 +320,7 @@ export function usePlanCorpora(
   // this 6,766-entry map is built once per window and never per pick — `useGearCompare` builds the
   // same map next door for the hover cards and for the same reason.
   const byKey = useMemo(() => new Map(rows.map((row) => [row.key, row])), [rows])
-  const arrow = usePlanArrow(rows, classes, leftOut)
+  const arrow = usePlanArrow(rows, { classes, deity }, leftOut)
   const side = useMemo(
     () => ownedSide(keys, byKey, { role, classes, manaStat, survivability, arrow }),
     [keys, byKey, role, classes, manaStat, survivability, arrow]
@@ -328,7 +332,7 @@ export function usePlanCorpora(
     () => {
       const owned = ownedSignature(keys)
       // `side` is a function of the owned keys, the corpus and the four scope values, all in the key.
-      const key = [rows, owned, era, met, role, classes.join(' '), manaStat, survivability]
+      const key = [rows, owned, era, met, role, classes.join(' '), manaStat, survivability, arrow?.name]
       return kept(owned === OWNS_NOTHING ? CORPORA_BARE : CORPORA_OWNED, key, () => ({
         gear: rows,
         arrow,

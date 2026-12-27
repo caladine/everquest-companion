@@ -24,7 +24,7 @@
 
 import type { ClassAbbr } from '../classCombo'
 import { isObtainable, isTemporary, type GearRow } from './gear'
-import { arrowShare, byArrow, isArrow, isBow } from './bisArrows'
+import { arrowShare, arrowsOf, byArrow, isArrow, isBow, type ArrowShare } from './bisArrows'
 import { aimReadings, aimSetup, aimTerms, aimsInForce, type AimReading, type AimRest, type AimTargets } from './aimStats'
 import { aimLoadout, mostOfEach, type AimAnswer, type AimProblem } from './bisAims'
 import { countedBeside, manaPair, othersHaste, restOfEach, wornPart, wornRepeatCells, type CapRules, type FoldedCap, type LoadoutRest } from './bisCaps'
@@ -116,11 +116,11 @@ export interface BisCell {
   /** the next best in this cell, picked or not elsewhere, scored against the same other-haste */
   runnersUp: BisPick[]
   /**
-   * the best item here whose skill mods count, when it is neither the pick nor one of `runnersUp`, and where it stands
-   * among all this cell may hold (Malkil, 2026-12-27: *"I still don't see skill mods making any sort of difference"*:
+   * the best item here but the pick whose skill mods count, and where it stands among all this cell may hold; `listed`
+   * when it is one of `runnersUp` (Malkil, 2026-12-27: *"I still don't see skill mods making any sort of difference"*:
    * the four items with a combat mod often stand below the five, so nothing on the sheet said they were counted)
    */
-  modItem?: { pick: BisPick; place: number; of: number }
+  modItem?: { pick: BisPick; place: number; of: number; listed: boolean }
   /** the best haste percent the picks in the OTHER cells give (0 when none) */
   otherHaste: number
   /** what the picks in the OTHER cells give towards the caps, for scoring any item in this cell (`cellScore`) */
@@ -318,7 +318,7 @@ function scoreCell(cell: PlanSlotId, rows: readonly GearRow[], opts: BisOptions)
 }
 
 /** Is a copy left for Ammo beside the cells the player locked this item in? */
-function freeForAmmo(row: GearRow, opts: BisOptions): boolean {
+function freeForAmmo(row: GearRow, opts: Pick<BisOptions, 'owned' | 'held' | 'locked'>): boolean {
   const locks = Object.entries(opts.locked ?? {}).filter(([cell, key]) => cell !== 'AMMO' && key === row.key).length
   return copiesOf(row, opts) > locks
 }
@@ -326,6 +326,13 @@ function freeForAmmo(row: GearRow, opts: BisOptions): boolean {
 /** AMMO's arrows best-first (`bisArrows.byArrow`: DMG with elemental damage at its weight, then the name), those with a copy left for it. */
 function arrowList(list: readonly Scored[], opts: BisOptions): Scored[] {
   return list.filter((s) => isArrow(s.row) && freeForAmmo(s.row, opts)).sort(byArrow)
+}
+
+/** The arrow a sheet with these choices puts in Ammo for a bow. The Gear tab's BEST asks it too, so its bows count the card's arrow. */
+export function sheetArrow(opts: BisGate & Pick<BisOptions, 'rows' | 'locked'>): ArrowShare | undefined {
+  const free = arrowsOf(opts.rows).filter((r) => bisAdmits(r, opts) && freeForAmmo(r, opts))
+  const best = free.map((row) => ({ row })).sort(byArrow).at(0)
+  return best === undefined ? undefined : arrowShare(best.row)
 }
 
 /**
@@ -336,12 +343,7 @@ function arrowList(list: readonly Scored[], opts: BisOptions): Scored[] {
  * and the drops beside what is worn read the same ratio.
  */
 function armed(opts: BisOptions): BisOptions {
-  const best = opts.rows
-    .filter((r) => isArrow(r) && bisAdmits(r, opts) && freeForAmmo(r, opts))
-    .map((row) => ({ row }))
-    .sort(byArrow)
-    .at(0)
-  const model = withArrow(opts.model, best === undefined ? undefined : arrowShare(best.row))
+  const model = withArrow(opts.model, sheetArrow(opts))
   return model === opts.model ? opts : { ...opts, model }
 }
 
@@ -502,7 +504,7 @@ function readCell(cell: PlanSlotId, list: readonly Scored[], index: number, { ot
     .map(read)
   if (ordered !== true) scored.sort(byScore)
   const runnersUp = scored.slice(0, RUNNERS_UP)
-  const base = { cell, runnersUp, ...modItemOf(cell, { list, taken, aim, shown: [picked?.key, ...runnersUp.map((r) => r.row.key)] }, read), otherHaste, ...(rest === undefined ? {} : { rest }), ...(aim === undefined ? {} : { aim }) }
+  const base = { cell, runnersUp, ...modItemOf(cell, { list, taken, aim, picked: picked?.key, runnersUp }, read), otherHaste, ...(rest === undefined ? {} : { rest }), ...(aim === undefined ? {} : { aim }) }
   if (picked === undefined) return base
   const c = cellScore(wornRepeat === true ? withoutWorn(picked.row) : picked.row, cell, base, opts)
   const reasons = c.terms.filter((t) => t.points > 0).slice(0, REASONS)
