@@ -31,6 +31,12 @@ export interface SpellIconTable {
 
 export const EMPTY_SPELL_ICON_TABLE: SpellIconTable = { names: [], ids: [] }
 
+/**
+ * A name the dataset does not place, drawn with the icon of one it does. The dataset holds spells a class
+ * can scribe; the Echo is only ever put on a mob by the Dirge, and the client gives both the same icon.
+ */
+const SAME_ICON_AS = new Map([[spellCanonKey("Denon's Desperate Echo"), spellCanonKey("Denon's Desperate Dirge")]])
+
 interface Keys {
   exact: Map<string, number>
   canon: Map<string, number>
@@ -64,7 +70,8 @@ export function spellIconLookup(table: SpellIconTable): SpellIconOf {
   const keys: Keys = { exact: new Map(), canon: new Map() }
   const n = Math.min(table.names.length, table.ids.length)
   for (let i = 0; i < n; i++) keep(keys, table.names[i], table.ids[i])
-  return (name) => keys.exact.get(foldName(name)) ?? keys.canon.get(spellCanonKey(name))
+  const byCanon = (k: string): number | undefined => keys.canon.get(k) ?? keys.canon.get(SAME_ICON_AS.get(k) ?? k)
+  return (name) => keys.exact.get(foldName(name)) ?? byCanon(spellCanonKey(name))
 }
 
 /** The index over one dataset. Pure: the renderer hook (`features/spells/useSpellIconOf.ts`) holds one per dataset. */

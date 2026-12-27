@@ -19,7 +19,7 @@ use crate::jsmap::JsMap;
 use crate::modules::buff_rounds::HoldGroup;
 use crate::modules::buffs_entities::PetEntities;
 use crate::modules::buffs_instance_rules::{
-    death_bound_span, death_censors_active, death_censors_open, hygiene_cap, landing_is_permanent,
+    death_bound_span, death_censors_active, death_censors_open, landing_is_permanent,
     reap_orphaned_open, unwitnessed_cull_cap, OpenCast, Pending,
 };
 use crate::modules::buffs_shapes::{
@@ -339,7 +339,7 @@ impl BuffInstances {
             let record = self.open.get_mut(&i_key).expect("just opened");
             // A family never mints — we do not know which spell it was — so its landings open
             // contaminated.
-            record.group.land(spec.ts, spec.candidates.is_some());
+            crate::modules::buff_echo::land(&mut record.group, &key, spec);
         }
         // A permanent self illusion has no expiry to pair with, so it keeps no open record at all.
         if permanent {
@@ -815,7 +815,7 @@ impl BuffInstances {
             // The long stop goes first, because it means "we lost the thread" and is the only one
             // that takes the PAIRING RECORD with it. A multiset retires ONE landing at a time, so
             // the row keeps whichever landings are still inside the cap.
-            let long_cap = hygiene_cap(a, db_ms);
+            let long_cap = crate::modules::buff_echo::long_stop(instance_spell_key(ik), a, db_ms);
             let elapsed = (now - a.started_ts) as f64;
             if elapsed > long_cap {
                 // The cap is fractional whenever the p75 statistic beat the 90-minute floor, and
