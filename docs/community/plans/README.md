@@ -10,7 +10,7 @@ name for its evidence (screenshots, sources, mockups). Every plan has a row in
 | --- | --- |
 | `plans/` (top level) | Open: phases still to build, or the work is still in progress. |
 | [BASICALLY_DONE/](BASICALLY_DONE/) | 90% or more built. Only small leftovers remain, and they are listed below. |
-| [DONE/](DONE/) | Built and finished. Kept as the record of the decisions behind it. |
+| [DONE/](DONE/) | Built and finished, and still the only home of a decision or a fact. When nothing is left to teach, delete the file: git keeps it. |
 
 A folder with a plan's name holds that plan's evidence. `2026-11-25-aa-window/` and
 `2026-11-29-aa-reincarnation/` have no plan: they are evidence for

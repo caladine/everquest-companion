@@ -52,7 +52,7 @@ folder, but the owner ruled that no tester uses the feature yet, so no migration
   folder, and the game starts a fresh one.
 - **What is not being asked**: editing the log, or removing lines from it.
 - **Who decides**: the owner for the fork. The creator's view is asked for on the issue before
-  anything is offered upstream (step 6.4).
+  anything is offered upstream.
 - **If the answer is no**: phases 1, 2, 4 and 5 still stand. The player clears the log by hand,
   and step 3.4's launch check recognises that the log was replaced.
 

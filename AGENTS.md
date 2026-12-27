@@ -6,8 +6,7 @@ read that file whole before changing the feature. [docs/community/RULES.md](docs
 wins on branches, merges and trust.
 
 A ticket number (`JOS-nnn`) is the name code comments use for a rule. The long story behind most of
-them is in [docs/agents-archive.md](docs/agents-archive.md) under a heading with the same number;
-many `src/` paths there are gone.
+them is in git, under a heading with the same number: `git show 53fdf4944:docs/agents-archive.md`.
 
 ## What this is
 

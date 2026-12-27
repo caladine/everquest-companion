@@ -160,8 +160,8 @@ and 4).
 14. **The fork maintains `AGENTS.md` as its code manual** (owner, 2026-12-15: "clean the docs up
     then for things we don't use"). This file still wins on branches, merges and trust; `CLAUDE.md`
     at the root is the hook that carries the pointer. History does not go into `AGENTS.md`: the
-    original author's moved sections are in `docs/agents-archive.md`, the fork's dated records in
-    `docs/community/history/`.
+    original author's moved sections (`docs/agents-archive.md`) and the fork's dated records
+    (`docs/community/history/`) are in git.
 
 15. **The wiki is not ours to hammer.** No new network fetches ship without the owner's
     sign-off (the creator's sign-off is no longer needed, owner 2026-09-28). Data refreshes are
