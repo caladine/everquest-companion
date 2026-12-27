@@ -288,7 +288,7 @@ Unit tests:
     moment and the files not yet imported are lost without a word.
   - The run is bound by total work, not by one long file, so less work per file is the lever, not more splitting. The longest is
     `shotFontReader` (about 61 s): it runs the same OCR pass twice per picture, and the fix needs a product seam
-    (`audits/2026-12-14-test-efficiency.md`, Part C item 8).
+    (`audits/2026-12-14-test-efficiency.md`, "shotFontReader and the duplicate OCR pass").
 - **Counting:** `grep -E "ℹ (tests|pass|fail)"`; failures are `^✖` lines. The pass count can move by one between runs (a
   skipping test).
 - **Known unit flake** (each passes alone; re-run before treating it as red): `presenceWorker.test.mts` "THE WATCHER LOOKS AT THE
@@ -398,7 +398,8 @@ E2e:
 - **Known e2e reds/flakes.** No red. Flaky under parallel load and green alone: `engine-boots`, `sky-cleanup`, and at times
   `maps`, `engine-absent`, `sky-achievements`, `sky-reward-inference`.
   - `character-switch-storm` failed about 3 runs in 5 even alone ("ZERO module deltas reached the renderer ... 1 or 4 while
-    folding"; 2026-11-23, the same rate on the pushed trunk): a flake of the spec or a standing defect. Open.
+    folding"; 2026-11-23): it asserts that no engine push lands in a 1.6 s window while eight attaches re-fold big logs. A flake
+    of the spec or a standing defect. Open.
   - `copy` on a locked workstation: the OS clipboard reads back empty, so the spec skips its two round-trip checks and a green
     run proves less. Rerun it unlocked.
   - A baseline needs a worktree of its own at the older commit with its own `engine/target` (release profile only: 0.6 GB, a few

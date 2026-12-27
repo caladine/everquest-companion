@@ -2,18 +2,14 @@
 
 How a build of EQ Legends Companion CE (Community Edition) goes from `main_community` to a download
 link anyone can use, on the fork's own Releases page:
-<https://github.com/kaltinril/everquest-companion/releases>. The script it describes is
-`scripts/community/publish-release.sh`. The build, the version bump, the notes and the release all
-come from `main_community`, the trunk (RULES.md, rule 1); changes to this procedure land there
-through a work branch like any other.
+<https://github.com/kaltinril/everquest-companion/releases>. The build, the version bump, the notes and the
+release all come from `main_community`, the trunk (RULES.md, rule 1).
 
 ## What a community release is
 
 The `everquest-companion-ce-Setup-<version>.exe` installer that `main_community` produces, attached
-to a GitHub Release on the fork. Versions are plain `0.1.N` since 0.1.55, which continues the old
-`0.1.0-test.N` count and sorts above all of it (the core number is higher). Nothing about the build
-changes for the release; its identity, which the retired `test-neutering` branch brought in, is
-what makes it safe to hand to strangers:
+to a GitHub Release on the fork. Versions are plain `0.1.N`, which sorts above the old `0.1.0-test.N`. Its
+identity is what makes it safe to hand to strangers:
 
 - **It installs beside the original app, not over it.** Its own appId, product name, install
   folder and settings.
@@ -21,11 +17,10 @@ what makes it safe to hand to strangers:
   `electron-builder.yml` points the app's updater at a generic feed,
   `https://github.com/kaltinril/everquest-companion/releases/latest/download/`, so an install reads
   `test.yml` from the release marked Latest here, downloads the newer installer quietly and applies
-  it when the app closes. Nothing points at the original repo, so the original app never replaces
-  this one and a release here never reaches an original install. The updates are unsigned, which
-  is the same trust a manual download from this page has: the fork's GitHub account and HTTPS.
-- **Telemetry and feedback are off.** Both addresses are compiled in empty, so nothing is sent to
-  the original author's servers or anywhere else.
+  it when the app closes. Nothing points at the original repo. The updates are unsigned, which is the
+  same trust a manual download from this page has: the fork's GitHub account and HTTPS.
+- **Telemetry and feedback are gone.** Nothing is sent to the original author's servers. The one upload, Loot
+  to the wiki, is off until the player turns it on.
 - **It is not code-signed yet.** The pipeline signs as soon as the owner adds six secrets
   ("Code signing", below); until then the browser warns that the file "isn't commonly downloaded"
   (Edge: **...**, **Keep**, then **Keep anyway**), and Windows SmartScreen says "Windows protected
@@ -44,7 +39,8 @@ them (the reasons are in `plans/BASICALLY_DONE/2026-11-19-own-project.md`, Part 
 
 - `appId` `com.kaltinril.everquest-companion.test`, and no `nsis.guid`
 - `executableName` `EQ Legends Companion TEST`, so the exe and uninstaller keep their file names
-- the package name `everquest-companion-test`: the install folder and the updater cache
+- the package name `everquest-companion-test`: the install folder and the updater cache (a one-click
+  install is named after the package, so sharing the original's name meant sharing its folder)
 - the settings folder `%APPDATA%\everquest-companion-test` (`PROD_DIR_NAME`)
 - `channel: test`, so the update file is `test.yml` on every release
 
@@ -54,42 +50,34 @@ them (the reasons are in `plans/BASICALLY_DONE/2026-11-19-own-project.md`, Part 
 
 ## Why the tag is `community-<version>`
 
-A GitHub Release always creates a tag. Only `community-*` tags start a release on `main_community`.
-The original's `.github/workflows/build.yml` ran its `release` job on any `v*` tag; it was removed
-from `main_community` on 2026-12-15, but a tag starts the workflows of the commit it points at, so
-a `v*` tag on an older commit (or on `main`) would still run it. That job is the original repo's
-release path: it expects the original app's file
-names (`latest.yml`, `everquest-companion-Setup-<version>.exe`), which this repo's
-`electron-builder.yml` never produces, so a `v0.1.N` tag here would publish nothing: the
-job fails, at the latest when it looks for those files after the build. `community-0.1.N`
-matches only `community-release.yml`, the workflow that builds this project's releases (Procedure,
-below).
+A GitHub Release always creates a tag, and only `community-*` tags start a release: they match only
+`community-release.yml`. Never a `v*` tag. A tag starts the workflows of the commit it points at, and an older
+commit (or `main`) still holds the original's `build.yml`, whose `release` job runs on `v*`. That job expects
+the original app's file names, so it would fail and publish nothing.
 
 ## Procedure
 
 **The steps are the `community-release` skill's** (`.claude/skills/community-release/SKILL.md`),
 and its numbers are the ones to cite: section 0 the gates before anything, 1.1 to 1.7 before the
-tag, 2 the tag, 3 watching the run, 4 trying and promoting, 5 failures, 6 after. This file does not
-repeat them; it keeps the reasons, what the workflow does, and the numbered outline below, whose
-numbers older notes and scripts still cite ("RELEASING.md step 1"). Two scripts do the mechanical
-part, each with `--dry-run`: `scripts/community/release-bump.sh` (skill steps 1.4 to 1.6, and
-`--draft-notes`) and `scripts/community/release-tag.sh` (skill steps 1.7 to 3).
+tag, 2 the tag, 3 watching the run, 4 trying and promoting, 5 failures, 6 after. This file keeps the
+reasons, what the workflow does, and the numbered outline below, whose numbers scripts still cite
+("RELEASING.md step 1"). Two scripts do the mechanical part, each with `--dry-run`:
+`scripts/community/release-bump.sh` (skill steps 1.4 to 1.6, and `--draft-notes`) and
+`scripts/community/release-tag.sh` (skill steps 1.7 to 3).
 
 **Two gates come first** (owner, 2026-10-22: "i never told you to release something, we should
 ALWAYS do a delta scrape before a release"): a release is cut only on the owner's explicit word to
-release, and only after a delta scrape has brought the data up to today's wiki (why: see
-[history](history/RELEASING.md#procedure-two-gates-test31-2026-10-22)). The owner's own request to release IS that word: the chain runs through the tag and
-the watched run without a confirming question, and he is never asked "release now?" unprompted; the
-agent waits for him to say it (skill step 0.1, with the 2026-10-24 ruling behind it).
+release, and only after a delta scrape has brought the data up to today's wiki. The owner's own request
+to release IS that word: the chain runs through the tag and the watched run without a confirming
+question. Never ask "release now?" unprompted (skill step 0.1).
 
 **The GitHub pack compare AND the delta, every release** (owner, 2026-10-25: "wiki github pack
 from eoz and delta scrape should always run before a release"; "should run when i ask"): the
 compare, the delta with `--titles-from-compare`, then the compare once more with `--release`, which
 exits 1 while anything is behind (`wiki-delta.sh` does all three; DATA_REFRESH.md). No age of the
-pack stands in for the delta. The same pair runs
-whenever the owner asks for a delta or a data refresh, with no condition attached. At release prep
-a delta that is hours old runs again (owner, 2026-12-09; skill step 0.2): "once a day" never ships
-hours-stale wiki data.
+pack stands in for the delta. The same pair runs whenever the owner asks for a delta or a data refresh. At
+release prep a delta that is hours old runs again (owner, 2026-12-09; skill step 0.2): a release never
+ships hours-stale wiki data.
 
 **The two tradeskill guides, every release, after the delta** (owner, 2026-11-20: "as part of the
 delta refresh we do from the wiki every time we release can we do a fresh pull from the google
@@ -99,29 +87,18 @@ delta has merged (DATA_REFRESH.md, "The two tradeskill guides"; its three outcom
 
 **Why the gate starts before the bump** (owner, 2026-12-14: "how come it takes us 2-4 hours to get a
 release out"; 2026-12-15: "as long as it doesn't miss something"): `release-gate.sh` runs every lane
-at once (the e2e wall, 8 to 10 minutes), on the final trunk
-while the notes are written; the bump then changes only the version, the notes and docs, which
-`release-carry.mts` proves from the changed lines, so the gate's green result carries to the bumped
-tree and only typecheck, lint, the unit suite and the version specs run again (about 2 minutes).
-Anything merged after the bump is code the carry cannot vouch for, so the full gate runs again
-(0.1.76: 602 s): the bump waits for the final trunk (skill step 1.4). Since 2026-12-15 the delta,
-its quest review, the guides and the developer's route can ride one branch gated once on its tip
-(`delta-gate.sh --final`): merged `--no-ff` into a trunk that has not moved, the merge has the
-tip's tree and the trunk's gate is that green stamp (agent/DATA_REFRESH.md, "One release-prep
-branch"; skill step 0.2).
+at once (8 to 10 minutes) on the final trunk while the notes are written. The bump then changes only the
+version, the notes and docs, which `release-carry.mts` proves from the changed lines, so the green result
+carries to the bumped tree and only typecheck, lint, the unit suite and the version specs run again (about
+2 minutes). Anything else merged after the bump makes the full gate run again, so the bump waits for the
+final trunk (skill step 1.4). The delta, its quest review, the guides and the developer's route can ride one
+branch gated once on its tip (`delta-gate.sh --final`; agent/DATA_REFRESH.md, "One release-prep branch";
+skill step 0.2).
 
-Since 2026-10-08 a release is built and published by GitHub Actions
-(`.github/workflows/community-release.yml`) when a `community-<version>` tag is pushed (the
-creator's were by `build.yml` on a `v*` tag; removed from the fork 2026-12-15). Nothing is built
-on the owner's machine.
-
-**Pushing branches never releases anything** (owner, 2026-10-08: branches go up between
-releases without starting a version). Only the `community-*` tag starts `community-release.yml`.
-The original's `build.yml` (on a push to `main` and on `v*` tags, neither of which the fork pushes)
-was removed on 2026-12-15. Pushing `main_community` starts no release workflow (only the
-informational "Cross-platform tests (beta)" below, which builds and publishes nothing), so it is
-pushed whenever the work is done and tested, and a release is only ever the deliberate tag (step 4
-below, skill section 2).
+**Pushing branches never releases anything** (owner, 2026-10-08). Only the `community-*` tag starts
+`community-release.yml`, which builds and publishes on GitHub; nothing is built on the owner's machine.
+Pushing `main_community` starts only the informational "Cross-platform tests (beta)" below, so it is pushed
+whenever the work is done and tested.
 
 The outline, each step pointing at the skill:
 
@@ -132,39 +109,37 @@ The outline, each step pointing at the skill:
 2. **The owner's word:** skill step 0.1.
 3. **Push** `main_community` to `origin`: skill step 1.7 (`release-tag.sh` does it first).
 4. **Tag and push the tag:** skill section 2 (`release-tag.sh`).
-5. **What the workflow does** (only here): it checks the tag names the `package.json` version; runs
-   typecheck, lint and the unit suite (`known-reds.sh`: only the known reds in
-   `scripts/community/known-reds.txt` may fail, by name, none are listed since 2026-11-27, and a
-   failing test runs again alone once, so a load flake does not stop the release); builds
-   the engine and the installer on a clean Windows runner (signed, and every signature checked,
-   once the six `AZURE_*` secrets exist; unsigned until then, "Code signing" below); then runs
-   `scripts/community/publish-release.sh --publish`, which checks the installer, its `test.yml` and
-   `.blockmap`, the identity above, the asar (every runtime dependency `package.json` declares, and
-   `node_modules/conf`), that the tagged commit is on `origin/main_community` and contains the
-   version's notes commit, and that the tag has no release yet, then creates the release, **not
-   marked Latest**, with the installer, `test.yml`, the blockmap, the previous release's blockmap
-   (under the `-ce-` name the updater asks for, copied once from the `-test-` one for the first CE
-   release) and `SHA256SUMS.txt`. Its last job runs `scripts/community/verify-release.sh --tag
-   community-<version>` (also runnable by hand on a staged release): it downloads the release as
-   GitHub serves it and stops unless it carries exactly those five assets, `SHA256SUMS.txt` matches
-   the installer, `test.yml`'s version, sha512 and size match the installer, and the release marked
-   Latest is still the previous one. Watching it: skill section 3.
-   The npm and cargo caches it restores are saved on `main_community` by
-   `.github/workflows/community-cache-seed.yml` (twice a week and by hand): a tag run cannot read a
-   cache another tag saved. Both restore by prefix (`npm-release-<os>-`, `cargo-release-<os>-`), so a
-   release bump's lockfile change still finds the newest seeded cache; npm ci and cargo fetch only
-   what changed. Run it by hand (`gh workflow run community-cache-seed.yml --repo
-   kaltinril/everquest-companion --ref main_community`) only after a big dependency or toolchain change.
+5. **What the workflow does** (only here; watching it: skill section 3):
+   - It checks the tag names the `package.json` version, and runs typecheck, lint and the unit suite
+     (`known-reds.sh`: only names in `scripts/community/known-reds.txt` may fail, and a failing test runs
+     again alone once).
+   - It builds the engine and the installer on a clean Windows runner (signed, and every signature
+     checked, once the six `AZURE_*` secrets exist; "Code signing" below).
+   - `scripts/community/publish-release.sh --publish` checks the installer, its `test.yml` and
+     `.blockmap`, the identity above, the asar (every runtime dependency `package.json` declares, and
+     `node_modules/conf`), that the tagged commit is on `origin/main_community` and contains the
+     version's notes commit, and that the tag has no release yet. Then it creates the release, **not
+     marked Latest**, with five assets: the installer, `test.yml`, the blockmap, the previous release's
+     blockmap (under the `-ce-` name the updater asks for) and `SHA256SUMS.txt`.
+   - The last job runs `scripts/community/verify-release.sh --tag community-<version>` (also runnable by
+     hand on a staged release): it downloads the release as GitHub serves it and stops unless it carries
+     exactly those five assets, `SHA256SUMS.txt` matches the installer, `test.yml`'s version, sha512 and
+     size match the installer, and the release marked Latest is still the previous one.
+   - The npm and cargo caches it restores are saved on `main_community` by
+     `.github/workflows/community-cache-seed.yml` (twice a week and by hand): a tag run cannot read a
+     cache another tag saved. Both restore by prefix (`npm-release-<os>-`, `cargo-release-<os>-`), so a
+     bump's lockfile change still finds the newest seeded cache. Run it by hand (`gh workflow run
+     community-cache-seed.yml --repo kaltinril/everquest-companion --ref main_community`) only after a big
+     dependency or toolchain change.
 6. **Try it before anyone gets it** on a test install, never the owner's own, WHEN the release
    changes the installer or update path (`electron-builder.yml`, `build/installer.nsh` or another
    installer script, the updater code in `src/main`, the `electron` / `electron-builder` /
    `electron-updater` versions): skill section 4 has the check. Otherwise the test install is skipped
-   and the release report says so; the CI job "Verify the published release" checks every file the
-   updater reads (`test.yml` sha512 and size against the installer, `SHA256SUMS.txt`, the five
-   assets). The feed still serves the previous release until step 7.
+   and the release report says so, because the verify job already checks every file the updater reads.
+   The feed still serves the previous release until step 7.
 7. **Promote, on the owner's word:** skill section 4. This is the step that reaches players, within
    hours, and it has no undo: `allowDowngrade` is off, so from here a fault is fixed by the next
-   version. The owner is never asked to promote; his own words say when.
+   version. Never ask the owner to promote; wait for the owner's own words.
 8. **Share** <https://github.com/kaltinril/everquest-companion/releases/latest>, which follows the
    release marked Latest: skill section 6.
 
@@ -175,47 +150,43 @@ with `--publish`, then steps 6 and 7. Same checks, same assets.
 A release with a mistake is corrected by publishing the next 0.1.N, not by replacing an asset
 someone may already have downloaded. A staged release nobody was offered can simply be left
 unpromoted. Deleting a release is the owner's call.
-A release the owner took back (0.1.86, 2026-12-25) keeps its tag and is named in `WITHDRAWN` in
+A release the owner took back (0.1.86) keeps its tag and is named in `WITHDRAWN` in
 `community-release-notes.mjs`: What's new leaves it out, and the next version's notes carry what it had.
 
 ## Cross-platform tests (beta)
 
-`.github/workflows/xplat-ci.yml`, phase 0 of the
-[Linux and Mac plan](plans/2026-12-22-linux-mac.md) (since 2026-12-22; phase 1 added the AppImage). On `ubuntu-latest` and
-`macos-15-intel` (Intel since 2026-12-22: no Apple Silicon runner was acquired on the first run) it
-runs the engine's `cargo test --workspace`, the release engine build, `npm run typecheck` and `npm
-test`; on `ubuntu-latest` also the e2e suite under Xvfb, the app run from its build (no package); and
-on `ubuntu-22.04` the Linux AppImage (phase 1), checked for its engine and kept as the workflow
-artifact `appimage-linux` (since 2026-12-23 also started once, `linux-smoke.mts`, since 2026-12-25 with `--kwin`: under KDE's window manager, an
-overlay dragged by its edges; 7 days; `gh run download <id> --repo kaltinril/everquest-companion -n
-appimage-linux`). The AppImage is never a release asset. It runs on a push to `main_community` that
-touches `engine/`, `src/`, `tests/`, `protocol/`, `scripts/*.mts`, `.gitattributes`,
-`electron-builder.yml`, `build/`, the npm manifests or the workflow, and by hand (`gh workflow run xplat-ci.yml --repo
-kaltinril/everquest-companion --ref main_community`); never on a tag, and a newer push cancels the
-run in progress.
+`.github/workflows/xplat-ci.yml` ([Linux and Mac plan](plans/2026-12-22-linux-mac.md)) runs:
+
+- on `ubuntu-latest` and `macos-15-intel` (no Apple Silicon runner could be had), the engine's
+  `cargo test --workspace`, the release engine build, `npm run typecheck` and `npm test`;
+- on `ubuntu-latest`, the e2e suite under Xvfb, the app run from its build (no package);
+- on `ubuntu-22.04`, the Linux AppImage, checked for its engine, started once (`linux-smoke.mts --kwin`: under
+  KDE's window manager, an overlay dragged by its edges) and kept 7 days as the artifact `appimage-linux`
+  (`gh run download <id> --repo kaltinril/everquest-companion -n appimage-linux`).
+
+It runs on a push to `main_community` that touches the app, engine, tests, protocol, build files or the workflow,
+and by hand (`gh workflow run xplat-ci.yml --repo kaltinril/everquest-companion --ref main_community`); never on a
+tag, and a newer push cancels the run in progress.
 
 **It is informational and never part of a release.** Nothing in the release path reads it
-(`community-release.yml`, `publish-release.sh`, `verify-release.sh`, `release-gate.sh` and
-`known-reds.sh`; `tests/xplatCi.test.mts` keeps it that way), it publishes nothing, and every job is
+(`tests/xplatCi.test.mts` keeps it that way), it publishes nothing, and every job is
 `continue-on-error`. A red Linux or macOS job never blocks a Windows release.
 
 **Reading it:** the run's own tick is green even when a job failed, so open the run and look at the
 four jobs (`Engine, typecheck and unit tests (ubuntu-latest)`, the same for `macos-15-intel`,
-`E2e tests (ubuntu-latest, Xvfb)` and `Linux AppImage (ubuntu-22.04)`). In a red job, each step after the install runs even when an earlier
-one failed, so one run shows every red; the unit suite's summary at the end of "Unit tests" names
-the failing files. A red e2e run uploads `tests/e2e/artifacts` as `e2e-artifacts-linux` (kept 7
+`E2e tests (ubuntu-latest, Xvfb)` and `Linux AppImage (ubuntu-22.04)`). Each step after the install runs even
+when an earlier one failed, so one run shows every red; the unit suite's summary at the end of "Unit tests"
+names the failing files. A red e2e run uploads `tests/e2e/artifacts` as `e2e-artifacts-linux` (kept 7
 days). Compare the reds with the plan's list,
 ["Known Linux and Mac test reds"](plans/2026-12-22-linux-mac.md#known-linux-and-mac-test-reds): a
-red on that list is known; a red not on it is new (a portability slip in a recent merge, or one the
-list missed), and goes on the list or gets fixed. A fixed red comes off the list. The list is
-maintained by hand; it gates nothing.
+red not on it is new (a portability slip in a recent merge, or one the list missed), and goes on the list or
+gets fixed. A fixed red comes off the list. The list is maintained by hand; it gates nothing.
 
 ## The Linux beta
 
-`.github/workflows/community-linux.yml` adds the Linux files to a release that is already published
-(built 2026-12-23; not run yet). It is started by hand and nothing in the Windows release waits for
-it or knows it (`tests/xplatCi.test.mts` pins that), so a red here means that release has no Linux
-file and nothing else.
+`.github/workflows/community-linux.yml` adds the Linux files to a release that is already published. It is
+started by hand and nothing in the Windows release waits for it or knows it (`tests/xplatCi.test.mts` pins
+that), so a red here means that release has no Linux file and nothing else.
 
 1. Release Windows as always, to the end of "Verify the published release".
 2. `gh workflow run community-linux.yml --repo kaltinril/everquest-companion --ref main_community -f
@@ -236,7 +207,7 @@ signed"), through Azure Artifact Signing, Basic tier, US$9.99 a month, under the
 as an individual. The research, prices and what players see are in
 [plans/2026-12-05-code-signing.md](plans/2026-12-05-code-signing.md).
 
-**The pipeline is ready and switched by the secrets** (since 2026-12-05). Until the six
+**The pipeline is ready and switched by the secrets.** Until the six
 secrets below exist, `community-release.yml` builds the same unsigned installer as before. Once they
 exist, every release:
 
@@ -324,7 +295,7 @@ charged in full whatever day it starts.
 3. **Checks on it, before promoting:** download the installer from the release page in a browser
    and run `pwsh -NoProfile -File scripts/community/verify-signatures.ps1 -Installer <the download>`
    (OK, the owner's subject); the owner checks Properties > **Digital Signatures** on the download,
-   and that SmartScreen's box names him instead of "Unknown publisher"; on a test install of the
+   and that SmartScreen's box names the owner instead of "Unknown publisher"; on a test install of the
    previous release (never the owner's own), point `app-update.yml` at the new release (step 6 of
    the Procedure) and let the updater take it: unsigned to signed must update normally.
 4. **Promote** on the owner's word (step 7 of the Procedure). From then on every release signs; the
@@ -341,30 +312,29 @@ the end of the month in progress). Files already signed stay valid (timestamped)
 
 ## Not done, and why
 
-- **The Microsoft Store**, which signs for free, was suggested while signing was shelved; the plan
-  is [MS-STORE.md](MS-STORE.md), parked: it signs only the Store's MSIX, never this installer, and the owner
-  wants the installer signed (2026-12-05). Free signing services (SignPath Foundation) require an
-  OSI licence, which the original code's FSL is not (until it converts in 2028).
-- **Auto-update: on since test.20**, without signing. No `publisherName` in the build: with it
-  every unsigned update is rejected (how it was switched on:
-  [history](history/RELEASING.md#not-done-auto-update-what-it-took-test20)). A release reaches
-  installs only once it is marked Latest (step 7), and an install older than test.20 never updates: those players
-  download once by hand. Each release also carries the previous release's `.blockmap`, so an
-  install one version behind downloads only what changed; one further behind gets the whole
-  installer.
-- **Moving over from older installs (since test.20)**, all checked on the owner's machine:
-  - *An older TEST build* (test.19 and before) lived in `%LOCALAPPDATA%\Programs\everquest-companion`,
-    the original app's folder. test.20's installer (`build/installer.nsh`, `eqLeaveSharedFolder`) moves it to
-    `everquest-companion-test`; settings are untouched.
-  - *Both apps installed*: the original app's files in the shared folder are left alone; only the
-    TEST exes are removed. The TEST settings are kept and win, since they already exist. An
-    original app that an earlier TEST install had overwritten needs one reinstall from the
-    original repo's Releases page.
-  - *Only the original app*: on first launch this build copies the original app's settings,
-    learned messages, resist history, item cache, installed sound packs, the player's own imported
-    sounds (`my-sounds`) and UI choices (`userDataSeed.ts` `SEED_ENTRIES`); the original app is
-    never changed. An install seeded by an earlier build gets the imported sounds on its next
-    launch, once.
-- **The front page** is the root `README.md` on `main_community`, the default branch since
-  2026-10-09. It is the one front page: there is no `.github/README.md`
-  ([history](history/RELEASING.md#not-done-the-front-page-github-readme-2026-11-19)).
+- **The Microsoft Store**, which signs for free, is parked ([MS-STORE.md](MS-STORE.md)): it signs only the
+  Store's MSIX, never this installer, and the owner wants the installer signed (2026-12-05). Free signing
+  services (SignPath Foundation) require an OSI licence, which the original code's FSL is not (until it
+  converts in 2028).
+- **`publisherName` stays out of the build** while releases are unsigned: with it every unsigned update is
+  rejected.
+
+## Older installs
+
+- An install older than test.20 never updates: those players download once by hand.
+- Each release also carries the previous release's `.blockmap`, so an install one version behind downloads
+  only what changed; one further behind gets the whole installer.
+- *An older TEST build* (test.19 and before) lived in `%LOCALAPPDATA%\Programs\everquest-companion`,
+  the original app's folder. The installer (`build/installer.nsh`, `eqLeaveSharedFolder`) moves it to
+  `everquest-companion-test`; settings are untouched.
+- *Both apps installed*: the original app's files in the shared folder are left alone; only the
+  TEST exes are removed. The TEST settings are kept and win, since they already exist. An
+  original app that an earlier TEST install had overwritten needs one reinstall from the
+  original repo's Releases page.
+- *Only the original app*: on first launch this build copies the original app's settings,
+  learned messages, resist history, item cache, installed sound packs, the player's own imported
+  sounds (`my-sounds`) and UI choices (`userDataSeed.ts` `SEED_ENTRIES`); the original app is
+  never changed.
+
+The front page is the root `README.md` on `main_community`; there is no `.github/README.md`, which GitHub
+would show in its place.
