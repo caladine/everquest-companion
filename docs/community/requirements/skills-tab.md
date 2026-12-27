@@ -3,7 +3,7 @@
 Every request this feature has taken, newest at the bottom. Read it before changing the feature;
 nothing listed here is removed or narrowed without the owner's word (RULES.md, rule 19).
 
-Note: this file covers the Tradeskills tab (`src/renderer/src/features/tradeskills`) as well as the Skills tab; its plan is [plans/2026-11-20-tradeskills-real-work.md](../plans/2026-11-20-tradeskills-real-work.md). Everything marked built is on `main_community`.
+Note: this file covers the Tradeskills tab (`src/renderer/src/features/tradeskills`) as well as the Skills tab; its plan is [plans/2026-11-20-tradeskills-real-work.md](../plans/2026-11-20-tradeskills-real-work.md). Everything marked built is on `main_community`. A row from 2026-11-06 to 2026-11-22 that says only "built" was not yet tried by the owner when it was built, and some e2e steps for it were written but not run then.
 
 | Date | Asked by | The ask | Status |
 | --- | --- | --- | --- |
