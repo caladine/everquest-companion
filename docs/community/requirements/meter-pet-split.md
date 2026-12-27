@@ -1,7 +1,6 @@
 # meter-pet-split: what was asked for
 
 Every request this feature has taken, newest at the bottom; rules in RULES.md, rule 19. How it works now: [areas/combat.md](../agent/areas/combat.md).
-The plan is `plans/DONE/2026-10-20-meter-pet-split.md`.
 
 | Date | Asked by | The ask | Status |
 | --- | --- | --- | --- |

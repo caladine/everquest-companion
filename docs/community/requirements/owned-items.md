@@ -2,7 +2,7 @@
 
 What the app counts as owned across every screen, and where it says the item is. Newest at the
 bottom. Nothing listed here is removed or narrowed without the owner's word (RULES.md, rule 19).
-Plan: `plans/2026-12-08-collections-owned-items.md`.
+How it works: [areas/held-counts.md](../agent/areas/held-counts.md).
 
 | Date | Asked by | The ask | Status |
 | --- | --- | --- | --- |

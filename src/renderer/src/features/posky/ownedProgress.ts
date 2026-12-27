@@ -1,5 +1,5 @@
-// posky/ownedProgress.ts — THE HELD COUNTS WITH THE COLLECTION BOOK IN THEM (plans/2026-12-08-collections-owned-items.md,
-// S3, path B). The progress main keeps holds what the inventory export saw; a piece on a completed collection page is
+// posky/ownedProgress.ts — THE HELD COUNTS WITH THE COLLECTION BOOK IN THEM (agent/areas/held-counts.md,
+// "Pieces in the collection book"). The progress main keeps holds what the inventory export saw; a piece on a completed collection page is
 // named nowhere in it, yet it is owned (owner, 2026-12-08: collected items "can be take out and put back in at will").
 // Every reader of held counts (the Plane of Sky counts and its reward inference, the Quests evidence and loot warning,
 // the World map's "you have it", planner progress, the "where" hovers) reads `useOwnedProgress` instead of
