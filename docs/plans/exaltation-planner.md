@@ -1,6 +1,8 @@
 # Exaltation planner (BiS sets) — design
 
-Status: DESIGN. Author: planning session (Fable), 2026-08-04.
+Status: BUILT, then changed by [planner-v2.md](planner-v2.md) (2026-08-05). Author: planning session (Fable), 2026-08-04.
+JOS-326 later took out the named sets, the board (§5.3) and the farm tab (§5.4): the tab is now the effect browser alone, and its farm
+arithmetic serves the Wish list. The rules of the game (§1), the types and the index are in force.
 Constrained by `AGENTS.md` — wave model, lint ceilings, world-model laws (esp. 1
 "messages over inference", 2 "canonicalize at boundaries", 12 "renames are
 knowledge, never fuzzy"), UI conventions ("state, never process"). Read that
@@ -331,23 +333,6 @@ mob to camp, tier math ("needs +4 ≈ 15 D0 or 1 D4 copy" via
 hold — "go to Lower Guk, it feeds 4 sockets" falls out naturally. Questable
 and crafted donors group under their own headings after the zones.
 
-### 5.5 File layout (lint ceilings shape this)
-
-```
-src/shared/planner/{types.ts, normalize.ts, rules.ts}
-src/main/planner/effectIndex.ts
-src/main/ipc/planner.ts
-src/renderer/src/features/planner/
-  PlannerView.tsx      — shell + toolbar + mode switch
-  EffectBrowser.tsx    — §5.2
-  PlanBoard.tsx        — §5.3
-  FarmList.tsx         — §5.4
-  plannerData.ts       — donor fetch/caching hook, filter model, progress joins
-  sourceIndex.ts       — §4.2
-  usePlans.ts          — plan CRUD over IPC, set selection (localStorage ui pref)
-tests/{plannerNormalize,plannerRules,plannerEffectIndex,plannerStore}.test.mts
-```
-
 ## 6. Persistence & IPC summary
 
 - `store.ts`: `getExaltPlans(charId)` / `setExaltPlans(charId, plans)` on
@@ -382,8 +367,8 @@ pages carry an explicit page-top era template (`{{Velious Era}}` …) OUTSIDE
 126 orphan effect donors. The era model is therefore LAYERED EVIDENCE
 (wave G): zone provenance (mob catalog ∪ wikiSources) decides first and is
 final in both directions; the page era tag resolves only what zones leave
-unknown, through a hand-authored tag→era table. `|soldby` stays unparsed —
-recorded in §8.
+unknown, through a hand-authored tag→era table. `|soldby` was left unparsed
+then and is read now (`src/main/itemSoldByParse.ts`).
 
 ## 8. Open questions (owner)
 
@@ -394,26 +379,8 @@ recorded in §8.
    `openMob`)? Cheap once the pane exists; not in v1 waves.
 3. Inventory Location column (equipped-vs-bag) — extend `parseInventory` in a
    later wave to power an "equipped now" board overlay?
-4. `|soldby` (ItemWhereTable, 1,208 pages, unparsed): would give vendor
-   provenance — "buy from Coldain Outcast, Icewell Keep" farm rows and a
-   zone-evidence layer for vendor items. Worth a wave if vendor-sourced
-   donors matter in practice; the era tag already settles their era.
+4. ~~`|soldby` would give vendor provenance.~~ Built: `src/main/itemSoldByParse.ts`.
 
-## 9. Wave plan (Opus executors, disjoint ownership)
+## 9. Wave plan
 
-- **Wave 1 — A (foundations, solo):** `src/shared/planner/*` (types,
-  normalize, rules) + tests. No hot files. Re-derives every measured count
-  (slot variants, class dirt, effect-kind split) from items.json fresh; the
-  brief's numbers are hypotheses, not law.
-- **Wave 2 — B (backend) ∥ C (renderer shell):**
-  - B: `src/main/planner/effectIndex.ts`, `src/main/ipc/planner.ts`, store
-    accessors, channel names, preload bridge + tests. Hot files: `shared/ipc.ts`,
-    `preload/index.ts`, `store.ts`, `ipc/index.ts` (re-read immediately before
-    each surgical edit).
-  - C: view registration + `PlannerView` shell + `sourceIndex` + `usePlans`
-    stub against B's channel names (stub-first so the tree stays buildable) +
-    `EffectBrowser`. Hot files: `appViews.ts`, `NavDrawer.tsx`, `App.tsx`.
-- **Wave 3 — D:** `PlanBoard` + `FarmList` + progress joins + polish;
-  e2e assertion that the pane mounts with a set created.
-- Gauntlet per wave: `npm run typecheck` + `npm run lint` + `npm test`;
-  e2e when main/renderer changed. Integrator commits per wave, path-scoped.
+Built. The build steps were removed on 2026-12-27; git has them.
