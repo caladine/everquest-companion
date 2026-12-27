@@ -22,7 +22,7 @@ the owner's PC (16 cores, 64 GB) and are the last ones measured. Compare on the 
 
 - Reading large logs (time, memory and reply sizes from 99 MB to 2 GB): MEASURED.md, "The engine against a large log". Its
   memory figures are from before old fights gave their timelines back.
-- Versions 0.1.60 to 0.1.64 compared, tab by tab: [the version benchmark](../../audits/2026-12-06-version-benchmark.md).
+- What each tab takes to open, and how to compare two versions: [the version benchmark](../../audits/2026-12-06-version-benchmark.md).
 - Checkpoint bench: `EQ_BENCH_LOG=<copy> EQ_BENCH_PROFILE=<copy of the two state files> EQ_BENCH_TAIL_MB=7 cargo test
   --release -p engined --test checkpoint -- --ignored --nocapture`. It cuts and appends to the copy.
 - State files: the ignored tests `state_replay`, `state_two_launches`, `state_read_breakdown` and `state_write_cost` in
