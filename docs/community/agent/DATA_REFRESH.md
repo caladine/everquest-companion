@@ -358,7 +358,7 @@ New wiki content turns the census tests red. A refresh is not finished until the
 
 ## Where the caches are
 
-- Committed: spells, quests, classes, era verdicts, pages, drop groups, file list, redirects, guides, quest-pack extract.
+- Which cache lies where, and which are committed: [WIKI.md](WIKI.md), "The caches".
 - Gitignored: `scripts/sources/cache/{items,mobs,rendered,eoz}` in the main clone. A delta keeps them current through its junctions.
 - They are also one archive on the `wiki-cache` GitHub pre-release (`--latest=false`, so no install sees it). `wiki-delta.sh` pulls it when
   this clone has none and pushes it when it merges or stops for `--no-merge`. **It does not push when it stops for moved overrides:** run

@@ -76,8 +76,7 @@ before the release after a patch.
 
 ## Known layouts
 
-What a patch changed is in its plan page, `plans/<date>-patch-check.md`. The `spells_us.txt` layout so far:
+What a patch changed is in its plan page, `plans/<date>-patch-check.md`.
 
-- 191 fields a row, shift 18: up to the client of 2026-12-09.
-- 192 fields, shift 19 (one more column right before the slots): since the client of 2026-12-14. The readers find the shift by themselves.
+- The `spells_us.txt` layout by date, and the sign of a new shift: [MEASURED.md](MEASURED.md), "The client's spell file, names and icons".
 - One patch day can bring two client updates (2026-12-08), so take a snapshot again before calling a patch checked.

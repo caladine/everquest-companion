@@ -295,3 +295,5 @@ The counts are from October to December 2026: they say which form is common, not
 | Redirects | `scripts/sources/cache/redirects/redirects.json` | yes | `scrape-mob-redirects.ts`, kept current by the delta |
 | Every other page | `scripts/sources/cache/pages/` | yes | the delta |
 | The GitHub data pack | `scripts/sources/cache/eoz/` | no | `eoz-compare.mts` |
+| Tradeskill guides | `scripts/sources/cache/guides/` | yes | DATA_REFRESH.md, "The two tradeskill guides" |
+| Quest pack extract | `scripts/sources/cache/quest-pack/` | yes | DATA_REFRESH.md, "The quest pack" |

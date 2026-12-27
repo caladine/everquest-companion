@@ -172,7 +172,8 @@ cycles at two ranks well apart, on mobs nobody wakes. No usable cycle exists for
 ### The client's spell file, names and icons
 
 - **`spells_us.txt` gains columns with patches.** 173 fields at first with the effect slots at 172; 174 on 2026-10-13; 190 on 2026-11-16; 191 on
-  2026-12-01; 192 on 2026-12-15 (slots at 191). Icon 76, resist adjustment 79, good effect 127 and aemaxtargets 144 have stayed since
+  2026-12-01 (shift 18, up to the client of 2026-12-09); 192 on 2026-12-15 (shift 19, one more column right before the slots, now at 191;
+  since the client of 2026-12-14). Icon 76, resist adjustment 79, good effect 127 and aemaxtargets 144 have stayed since
   2026-10-13. The rule reads the shift from the file itself: `src/main/resist/spellsUsLayout.ts` and
   `engine/crates/fold/src/spells_us/layout.rs`, one rule in both.
   - **Sign of a new shift:** `resistBaseline` and `stackGroundTruth` go red on an untouched trunk (they read the install's file) and every

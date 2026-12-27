@@ -39,6 +39,8 @@ connection at every launch. Fixed; a best guess, not proven from the reporter's 
 
 ## Still open
 
+What each needs, and why it waits, is in [the plan](../plans/2026-11-19-reading-log-robustness.md) under the phase named here, or under "Deferred, with the reason".
+
 | Situation | What the player gets | Where it stands |
 | --- | --- | --- |
 | The engine reaches ready and then dies, every time (out of memory, a security program) | the catch-up bar starts again and again, no card | R5, the death cap |
@@ -47,12 +49,12 @@ connection at every launch. Fixed; a best guess, not proven from the reporter's 
 | Loopback refused by a firewall, or no free local ports | general engine words | R5, own words |
 | Logging was never turned on, or the game runs from another folder | yesterday's numbers, no word | R6 |
 | The log's drive hangs instead of failing | the health answer asks the disk for the log's time, so a healthy engine can be ended | R7; experiment 10 |
-| The log is deleted or cut and made again **during** the first read | the lines written before go-live are lost: `FileTail::open` starts at the smaller of its mark and the file's size | R7. Taking that limit off alone would read a cut log twice |
-| A line that makes the parser panic | the read ends, says so, is tried once more, and stops at the same line at each launch | deferred: skipping the line may leave a module half changed. Experiment 14 |
+| The log is deleted or cut and made again **during** the first read | the lines written before go-live are lost: `FileTail::open` starts at the smaller of its mark and the file's size | R7 |
+| A line that makes the parser panic | the read ends, says so, is tried once more, and stops at the same line at each launch | deferred; experiment 14 |
 | One line of many megabytes (a binary file named like a log) | kept in memory and searched again and again; slow, then empty tabs | deferred |
 | The log is replaced by a file as long or longer, with no moment where the name is gone | the tail keeps following the old file | known hole, stated in `eqlog/src/tail.rs` |
-| The reader is stuck while the engine still answers | numbers stop, "not answering" | deferred: the engine would have to say when its reader last turned |
-| A log name with a second underscore (`eqlog_Name_server_old.txt`) | listed as `Name`, read as `Name_server`, so the player's own lines are not theirs | id dup-main-engine-6 in [the later hunt](2026-11-27-bug-hunt-and-duplicates.md) |
+| The reader is stuck while the engine still answers | numbers stop, "not answering" | deferred |
+| A log name with a second underscore (`eqlog_Name_server_old.txt`) | listed as `Name` (`logs.rs split_log_name`), read as `Name_server` (`ingest.rs character_of`), so the player's own lines are not theirs | id dup-main-engine-6 in [the later hunt](2026-11-27-bug-hunt-and-duplicates.md) |
 | A log in another language whose time stamps still parse | empty or half filled tabs, no word | never planned; by the audit, not re-checked |
 | The clock goes back in the middle of a fight | that fight is one long one or many short ones | [open items](../plans/2026-10-28-open-items.md) |
 | Folder names that are not ASCII, or paths over 260 characters | not known | experiment 11 |

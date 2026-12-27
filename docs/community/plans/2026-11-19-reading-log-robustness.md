@@ -80,7 +80,9 @@ advice for a missing folder too.
 
 ## Waiting: R7, the engine side
 
-Built: a dropped fight gives its timeline's memory back, and the character name in a log name with more than one underscore. Not built:
+Built: a dropped fight gives its timeline's memory back, and the reader takes a character name from a log name with more than one
+underscore (`ingest.rs character_of`, split at the last one). The engine's log list still splits at the first (`logs.rs split_log_name`;
+dup-main-engine-6 in [the later hunt](../audits/2026-11-27-bug-hunt-and-duplicates.md)). Not built:
 
 - `world.rs health()` still asks the disk for the log's time on every answer. On a dropped share that call hangs and a healthy engine is ended.
   Copy the stamp the reader last took instead.
@@ -102,7 +104,8 @@ Built: a dropped fight gives its timeline's memory back, and the character name 
 - **Main's synchronous file calls** (folder discovery, `switchNudge.ts`): on a dropped share they can freeze the window. Wide; needs experiment 10.
 - **Skipping a line that panics** instead of ending the read: the module may be half changed, so it trades a stopped read for wrong numbers. Needs experiment 14.
 - **A cap on one line's length:** it touches the end-of-last-line mark the tail tests are built on.
-- **A log cut to a shorter, non-empty length, or replaced by one of the same size, after live:** the rest is counted again as live lines. The archive relies on cut-to-zero.
+- **A log replaced after live by one of the same size or longer,** when no poll sees it shrink: the tail reads on from its old place (`eqlog/src/tail.rs`,
+  "Truncation and rotation"). A log with its head trimmed off is followed correctly now. One cut to nothing starts again at zero, and the archive relies on that.
 - **An engine whose reader is stuck while health says live:** cannot be told from a slow reply. The engine would have to say when its reader last turned.
 - A panic can quote log text: a panic hook that prints file and line only.
 - Two copies of the app on different channels, both archiving; a game folder found without the exe path; the tray's last-line time.
