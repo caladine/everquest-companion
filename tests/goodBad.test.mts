@@ -291,7 +291,7 @@ const PLAIN = new Map([
       'features/combat/ScopeStatus.tsx: Remove …',
       'features/gaps/GapRecipePanel.tsx: Remove …',
       'features/gear/BisParts.tsx: Remove from wish list / Add to wishlist',
-      'features/maps/PackLevelPanel.tsx: Clear the own choices of �',
+      'features/maps/PackLevelPanel.tsx: Clear the own choices of …',
       'features/loot/motes/MoteTargetPanel.tsx: Forget this item',
       'features/loot/motes/MoteTargetPanel.tsx: Remove these copies',
       'features/quests/QuestPlanParts.tsx: Remove … from the plan',
