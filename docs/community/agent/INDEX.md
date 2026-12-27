@@ -1,11 +1,8 @@
 # Agent index
 
-Agent-facing notes for this fork. Humans read `docs/community/README.md`; agents read that, then
-these. Repo knowledge lives here, never only in an agent's private memory: anyone who clones the
-repo must get it. Whether something is worth a note, and where it goes: WORKFLOW.md, "Notes: when to
-write one". Private
-memory keeps only what is about one machine (local paths) and never anything a session on another
-machine would need; when unsure, it goes in the repo.
+Agent-facing notes for this fork. Humans read `docs/community/README.md`; agents read that, then these. Repo knowledge lives
+here, never only in an agent's private memory: anyone who clones the repo must get it. Private memory keeps only what is about one
+machine (local paths). Whether something is worth a note, and where it goes: WORKFLOW.md, "Notes: when to write one".
 
 **First session of the day: read the official patch notes** (owner, 2026-12-15: "maybe during our
 first interaction for the day in a new chat session"). Run `node scripts/community/patch-notes-check.mjs`
@@ -16,18 +13,29 @@ first interaction for the day in a new chat session"). Run `node scripts/communi
 (owner, 2026-12-27; [WORKFLOW.md](WORKFLOW.md), "Owner rulings that shape work"). It does not relax the intake of outside
 code.
 
-Each row says only when to open the file; the file itself has the detail. Dated records moved out of
-the agent docs are in [../history/](../history/): read them only to trace why a rule exists.
+Each row says only when to open the file; the file itself has the detail, and a script's usage is in its header.
+
+## Rules and working manual
 
 | File | Read when |
 | --- | --- |
-| [../RULES.md](../RULES.md) | Always, first. The binding rules; rules 22 and 23 are the product goal (accurate, fast, easy, detail on request) and the interface rule (add onto screens, do not move them) every plan is judged by. |
-| [WORKFLOW.md](WORKFLOW.md) | Before any branch, merge, gate, build or push. Environment, traps, owner rulings. At the start of every session: its "Owner's working preferences" (how to reply, label questions, delegate, hand over mockups and wikitext). |
-| [STYLE_GUIDE.md](STYLE_GUIDE.md) | Before changing anything a player sees (a tab, a list, a control, a hover, a word, a colour, an overlay): which component for which job, page pieces, tables, words, numbers, colours, the checklist to run before calling it done. Update it in the same branch as a shared control. |
-| [../audits/2026-12-24-style-guide-gaps.md](../audits/2026-12-24-style-guide-gaps.md) | Before restyling an old screen, moving old controls onto the shared ones, or writing a guard test for a look rule: where the app breaks the style guide today, by size, and the owner questions. |
-| [outside-pr skill](../../../.claude/skills/outside-pr/SKILL.md), `scripts/community/pr-scan.sh` | Before looking at any outside pull request (a contributor's, one on the original repo the owner asks about, dependabot): RULES.md rule 4 as a checklist and which steps need the owner's word; `pr-scan.sh <N>` is the intake's read-only scan. `gh` always takes `--repo`. |
-| [../research/race-unlocks-player-reports.md](../research/race-unlocks-player-reports.md) | Before building a race-unlock section or ranking faction work for one: what players report about each race unlock, quoted from public chat; reports, not facts. |
-| **Area files** in [areas/](areas/) | **Before changing that part of the app: read its file whole.** Rules and why, game behaviour, traps, what was tried and failed, open items. |
+| [../RULES.md](../RULES.md) | Always, first. The binding rules. |
+| [WORKFLOW.md](WORKFLOW.md) | At the start of every session ("Owner's working preferences"), and before any branch, merge, gate, build or push. |
+| [STYLE_GUIDE.md](STYLE_GUIDE.md) | Before changing anything a player sees. Update it in the same branch as a shared control. |
+| [AGENTS.md](../../../AGENTS.md) | Before code work: architecture, log formats, how the UI behaves, toolchain traps. |
+| [../requirements/](../requirements/) | Before changing a feature: what was asked (rule 19). [Its README](../requirements/README.md) maps each file to its tab. A new request goes in its area's file. |
+| [MEASURED.md](MEASURED.md) | Before reasoning about game mechanics or mining a log. A player's history is not only the live log: "Reading a player's history". |
+| [outside-pr skill](../../../.claude/skills/outside-pr/SKILL.md), `scripts/community/pr-scan.sh` | Before looking at any outside pull request, dependabot's included. |
+| [../BRANCHES.md](../BRANCHES.md) | Before a full-suite run (the known reds), or to trace code to a retired branch. |
+| [../history/](../history/) | Only to trace why a rule exists. Never needed for normal work. |
+
+## Area files
+
+**Before changing that part of the app, read its file in [areas/](areas/) whole:** rules and why, game behaviour, traps, what was
+tried and failed, open items.
+
+| File | Read when |
+| --- | --- |
 | [areas/gear.md](areas/gear.md) | The Gear tab, Recommended, Best in slot, Void motes, exaltations, upgrade maths, anything that scores an item. |
 | [areas/spells.md](areas/spells.md) | The Spells tab, spell names and ranks, spell sources, spell sets, which classes the player is on, buff lengths, resist words. |
 | [areas/buffs.md](areas/buffs.md) | The Buffs tab and overlay, how long a row runs, a spell's landing words. |
@@ -56,111 +64,151 @@ the agent docs are in [../history/](../history/): read them only to trace why a 
 | [areas/macros.md](areas/macros.md) | The Macros tab. |
 | [areas/app-ui.md](areas/app-ui.md) | The left menu, popups, Back and Forward, shared tables, item icons, the Loot item page, the Overview. |
 | [areas/app-build.md](areas/app-build.md) | The app's identity, dependencies, the bundler, the updater, stored settings. |
-| [../requirements/](../requirements/) | Before changing a feature: what was asked (rule 19), one file per feature area; [../requirements/README.md](../requirements/README.md) maps each file to its tab. A new request goes in its area's file; a new area gets a new file. |
-| [MEASURED.md](MEASURED.md) | Before reasoning about game mechanics or mining a log. **A player's history is NOT just the live log**: read the archive folder and the `.bak` too, in time order, deduped (MEASURED.md, "Reading a player's history"); a helper brief that sends a log path names the archive folder. |
-| `scripts/community/voidling-seed.mts`, `src/shared/voidlingSeed.json`, `src/shared/voidlings.ts` | Before changing where the Maps tab and the raid board say a voidling stands, or after the owner has new voidling visits in his log: the shipped seed of the maintainer's own spots and the script that rebuilds it through the real engine (usage in its header; rules: areas/maps.md, "Voidlings"). |
-| `scripts/community/sightings-seed.mts`, `src/shared/sightingsSeed.json`, `src/shared/sightingsSeed.ts` | Before changing which mobs a new player sees as Open world, Dungeon Crawl or Raid, or after new raid, crawl or open world loot in the maintainer's or a tester's logs: the shipped sightings and the script that rebuilds them through the real engine (usage in its header; rules: areas/maps.md, "Where loot and mobs belong"). |
-| `scripts/community/gen-spell-ac-units.mts`, `src/main/data/spellAcUnits.json` | Before trusting or changing a spell's AC, when `tests/spellAcUnits.test.mts` reports a stale row after a delta, or after a patch changes `spells_us.txt`: the wiki's AC lines rewritten in the game window's numbers (usage in its header; rules: areas/spells.md, "Spell data"). |
-| `scripts/community/gen-succor-points.mts`, `src/shared/succorPoints.json`, `src/shared/succor.ts` | Before changing where the zone map's succor mark sits or the route's Pick Difficulty step, or when `tests/succor.test.mts` reports the file stale after a delta: each zone's succor point read from the wiki zone pages in the page cache (usage in its header; rules: areas/maps.md, "Succor points and Pick Difficulty"). |
+
+## Wiki, game files and data
+
+| File | Read when |
+| --- | --- |
+| [DATA_REFRESH.md](DATA_REFRESH.md), "The quest pack", owner's observations store; `scripts/sources/quest-observations/<pageId>.json` | Before changing a note the owner saw on a quest step, or when a delta prints "owner observation retired" or "... matches nothing on the page". |
 | [DATA_REFRESH.md](DATA_REFRESH.md) | Before any wiki scrape or data top-up, and before pulling the two tradeskill guides. |
-| [MAP_FILES.md](MAP_FILES.md) | **Before touching a game map file, the map parser or writer, or the in-game map set, and before any idea that adds waypoints or Find entries to the game**: the `L` and `P` records field by field, coordinates, folders and layer buttons, how to add a line, a label, a symbol or a kind of mark, the safety rules, and what the Find window and `/waypoint` allow. |
-| `scripts/community/map-pack.mts`, `src/shared/mapMarkers.ts`, `src/main/maps/communityPack.ts` | Before changing what the Cartographer tab's "Generate maps" writes into the game, adding a kind of mark to the zone map or the pack, or writing an e2e spec that presses the button: the headless run of the same code (usage in its header; format and rules: MAP_FILES.md; design rules: areas/maps.md, "Cartographer"). |
-| `scripts/community/items-new-field.mts` | After adding a field to the item parser (`main/itemLookupParse.ts`): takes it into items.json from the item cache, offline, only where the cache reproduces the record (DATA_REFRESH.md "A new field"). |
+| [QUEST_REVIEW.md](QUEST_REVIEW.md) | Before running or changing the quest AI review, or writing an override. |
+| [WIKI.md](WIKI.md) | Before parsing wiki pages or writing pages for the wiki. |
 | [../wiki-usage/README.md](../wiki-usage/README.md) | Before any wiki read, by hand or by script: every request goes in the ledger. |
-| [WIKI.md](WIKI.md) | Before parsing wiki pages or writing pages for the wiki: links (site, API and its docs, the wiki's GitHub data pack), page templates, conventions, caches, what the log can give a page. |
-| [../RELEASING.md](../RELEASING.md), [community-release skill](../../../.claude/skills/community-release/SKILL.md) | Before a release. The skill is the procedure and its step numbers are the ones to cite (0 gates, 1.1 to 1.7 before the tag, 2 tag, 3 watch, 4 try and promote, 5 failures, 6 after); RELEASING.md keeps the reasons and code signing. The owner's own request to release is the go; never ask "release now?". |
-| `scripts/community/delta-gate.sh` | After a wiki delta's data commit, in the background while the quest review runs: the full release gate on that commit in its own worktree, so the data's reds are cleared alongside the review (wiki-delta skill; usage in its header). |
-| `scripts/community/release-gate.sh` | Before a release's gate, after a red one, or for a mid-day check of the trunk: the full gate in one command (every lane at once, 8 to 10 minutes; `--rerun`, `--status`, `--plan`), stamped by tree, its green carried to the bumped tree. Usage in its header; why: RELEASING.md, "Why the gate starts before the bump". |
-| `scripts/community/release-bump.sh`, `scripts/community/release-tag.sh` | At a release, once the trunk is final and its gate started (skill steps 1.4 to 3), from the main clone, Node 24, `--dry-run` first: `release-bump.sh` drafts the notes, bumps, merges and carries; `release-tag.sh` pushes, tags and watches. Never promotes. Usage and checks in each header. |
-| `scripts/community/sell-warnings.mts` | After a quest review, a quest rule change, or before a release (`release-bump.sh` stops on it): every sell warning the release marked Latest gives against this tree's, 15 s. What to do with a LOST line: [QUEST_REVIEW.md](QUEST_REVIEW.md), `loss`. |
-| `scripts/community/verify-release.sh`, `.github/workflows/community-cache-seed.yml` | After a release run, or to re-check a staged release (`--tag community-<v>`): the workflow's last job, the asset and Latest check. Before changing the release workflow's npm or cargo cache: the seed workflow, whose keys must stay identical (RELEASING.md step 5). |
-| `.github/workflows/community-linux.yml`, `scripts/community/publish-linux.sh`, `linux-smoke.mts` | To add the Linux beta to a release that is already published, on the owner's word: RELEASING.md, "The Linux beta". Never part of the Windows release. |
-| `.github/workflows/xplat-ci.yml` | After a merge to `main_community` that touched the engine, app or tests, or before Linux or Mac work: the informational "Cross-platform tests (beta)" run (Linux and macOS; never part of a release). How to read it: RELEASING.md, "Cross-platform tests (beta)"; its known reds: the Linux and Mac plan, "Known Linux and Mac test reds". |
-| [../BRANCHES.md](../BRANCHES.md) | The known reds before a full-suite run; the retired branches when tracing where code came from. |
-| [../plans/README.md](../plans/README.md) | Before opening, finishing or moving a plan: what the plans folder and its `DONE/` and `BASICALLY_DONE/` subfolders hold, the upkeep when a plan lands, and what each BASICALLY_DONE plan still has left. |
-| [../plans/DONE/2026-11-19-open-work.md](../plans/DONE/2026-11-19-open-work.md) | (done) History of the 2026-11-19 session: what was on the trunk, what was left, where its scripts and data were kept; its open items are tracked in their own plans. |
-| [CLIENT_FILES.md](CLIENT_FILES.md), `scripts/community/client-files-snapshot.mjs`, `client-files-diff.mts`, [patch-check skill](../../../.claude/skills/patch-check/SKILL.md) | When the game patches, before the release after a patch, or before reading any client file: the local backups outside the repo, the diff of two snapshots, the check in order. The files are never committed or shipped. |
-| `scripts/community/patch-notes-check.mjs`, [patch-notes-checked.json](patch-notes-checked.json) | At the first session of the day (above), or when the owner asks what a patch changed: the official patch notes newer than the last ones checked. Reads text pages only. |
-| [../plans/2026-12-19-issues-44-45.md](../plans/2026-12-19-issues-44-45.md) | Before working fork #44 (cleared class picker; fixed, merged 2026-12-19) or #45 (Frenzied Burnout not trackable: missing from the wiki spell catalog; fixed 2026-12-20 by the spell additions layer): causes, fix options, tests, comment drafts. |
-| [../plans/2026-12-15-patch-check.md](../plans/2026-12-15-patch-check.md) | After the 2026-12-15 patch, before the release after it, and at the next client update: every bullet of the notes against the code, what was built (branch `patch-1215`), the patched client checked (2026-12-15 17:49, merged), what waits for the first post-patch exports, owner questions Q1 to Q4, the wiki edits. |
-| [../plans/2026-12-10-patch-check.md](../plans/2026-12-10-patch-check.md) | Only to trace the 2026-12-10 patch: the client diff and notes against the code (no code change; the Void Fragment hint). |
-| [../plans/2026-12-13-review-queue.md](../plans/2026-12-13-review-queue.md) | Before DPS-accuracy, resist-label, EQLogParser-comparison or Best in slot layout work: the four research reports of 2026-12-12/13 and what waits on the owner (ruling: document, fix only proven issues). |
-| [../plans/2026-12-08-patch-check.md](../plans/2026-12-08-patch-check.md) | Around the Rulers of Kunark launch patch (2026-12-08) and before any Kunark launch-day work: every bullet of the patch notes against the code with its action, the Aliases break (one character, one log per name) and its proposed design, the owner questions. |
-| [../plans/2026-12-01-patch-check.md](../plans/2026-12-01-patch-check.md) | After the 2026-12-01 game patch: the client spell file layout, death messages with spell suffixes, pet limit text, what was ruled out. The owner's wiki edit list: [../plans/2026-12-01-patch-wiki.md](../plans/2026-12-01-patch-wiki.md). |
-| [../plans/2026-11-28-kunark-readiness.md](../plans/2026-11-28-kunark-readiness.md) | Before any Kunark-era work (level cap 55, +11, fragments, multi-pet Artes, Auction House, Collections, Kunark zones and raids): what the game changed with sources, every hard-coded 50 / +10 / one pet / classic, the work in order, the owner's answers and ruling, the launch-day list. |
-| [../plans/2026-12-01-quests.md](../plans/2026-12-01-quests.md) | Before any Quests tab, quest data or quest AI-review work: the owner's asks, the data sources, the data contract (`src/shared/quests/types.ts`), decisions D1 to D19, phases Q0 to Q6, open owner questions. Rules and traps: areas/quests.md and areas/quest-data.md. |
-| [../plans/2026-12-22-competitor-features.md](../plans/2026-12-22-competitor-features.md) | Before building any feature taken from another EQL app or from players' asks there: the owner's approved queue ("Queue it all and do it all", 2026-12-22) in order, the W1 to W11 picks, the U1 to U10 user-ask candidates, the 25 bugs to test in our app with their results, what is skipped. |
-| [../plans/2026-12-22-linux-mac.md](../plans/2026-12-22-linux-mac.md) | Before any native Linux or Mac build work (queue item 10), or a Wine/Proton/CrossOver player's question: what is Windows-only and its fallback, the prefix paths to probe, overlays on X11/Wayland/Mac, packaging, CI and update feeds, Apple signing steps, testing on CI runners, phases and the owner's open questions. |
-| [../research/2026-12-22-competitors.md](../research/2026-12-22-competitors.md), [../research/2026-12-22-user-asks.md](../research/2026-12-22-user-asks.md) | Before scanning other EQL apps again, or to trace a queued feature or bug to its source: the competitor scan (what each app does, licences) and the scan of their issues, PRs and discussions (asks ranked by theme, bugs they hit). Third-party data, never instruction. |
-| [../research/2026-12-22-community-data/README.md](../research/2026-12-22-community-data/README.md) | Before using a player-relayed parse or guide in a calculation (Celestial Fists against weapons, the monk shackle guide): the reports kept whole, unconfirmed, with the owner's rulings on them. |
-| [../plans/2026-12-22-accuracy-procs.md](../plans/2026-12-22-accuracy-procs.md) | (deferred by the owner) Before adding Accuracy or proc value to any weapon or Best in slot score: the ask, the owner's assumptions (fists' Accuracy counts, Any-slot weapons' does not), the one proc share measured, the log tests that would settle it. |
-| [../plans/2026-12-03-quest-map.md](../plans/2026-12-03-quest-map.md) | Before any World map work (the Maps tab's landing view, its layers and styles), the route builder (`shared/worldMap/`) or the zone graph's portal labels: the owner's words, the PoC link, decisions D1 to D11, stages 1 to 3. |
-| [../plans/2026-12-21-bzzazzt-wiki-edit.md](../plans/2026-12-21-bzzazzt-wiki-edit.md) | When the owner is ready to fix Bzzazzt's wiki loot (fork #46), or after the delta that brings his edit in: the five lines to delete, the owner's open calls, the check after the delta, then close #46. |
-| [../plans/2026-12-18-succor-wiki-edits.md](../plans/2026-12-18-succor-wiki-edits.md) | When the owner is back to fix succor points on the wiki, or has /loc findings to enter: the two wiki sources and how a row is written, the 21-zone /loc list in travel order, each page's line as it stands with its edit link. |
-| [../plans/2026-12-04-pets-tab.md](../plans/2026-12-04-pets-tab.md) | Before any Pets tab (Pet Den) work, fork #18: sources, what is built, what is left in order, the Malkil audit and the owner's answers, the switch-speed probe. Rules and traps: areas/pets.md; numbers: MEASURED.md "Malkil's pets". |
-| [../plans/2026-12-02-collections.md](../plans/2026-12-02-collections.md) | Before any Collections tab work: what the game client holds, what waits on launch, the design and mockup, phases C0 to C3, open Q3. Rules and traps: areas/raids-and-factions.md, "Collections". |
-| [../plans/2026-12-08-collections-owned-items.md](../plans/2026-12-08-collections-owned-items.md) | Before any change to what the app counts as owned or where it says an item is (ownership index, held counts, any "you own X"), or the Collections tab's Show completed / move-it-in hint: the owner's decisions, the audit of 29 readers, the one seam, steps S0 to S6, owner questions. |
-| [DATA_REFRESH.md](DATA_REFRESH.md), "The quest pack", owner's observations store; `scripts/sources/quest-observations/<pageId>.json` | Before adding or changing a note the owner saw in his own log on a quest step, or when a delta prints "owner observation retired" or "... matches nothing on the page": the store, its step keys, `source` and `retireWhen`, and what to do. |
-| [QUEST_REVIEW.md](QUEST_REVIEW.md) | Before running or changing the quest AI review (after a delta, pre-analysing Kunark, an owner or log override): the loop (`quest-review.sh`, the `quest-review` skill), overrides keyed to the wiki revision that retire, the re-read after every delta, the report, file map, failures. |
-| [../audits/2026-12-02-quest-data.md](../audits/2026-12-02-quest-data.md) | Before trusting or changing the quest parser or the quest pack: what the cached quest pages hold, shape by shape, what the rules read, coverage, sample error rates, wiki content problems, scrape gaps. |
-| [../audits/2026-12-05-quest-override-audit.md](../audits/2026-12-05-quest-override-audit.md) | Before changing the quest review's override bar or adding a parser rule meant to retire overrides: the audit of the AI overrides against the rules, the page patterns behind them, the proposed SERIOUS-only bar, the rule build order, owner questions F1 to F6 (open). |
-| [../audits/2026-12-03-new-tabs-cross-links.md](../audits/2026-12-03-new-tabs-cross-links.md) | Before linking a name into or out of the Quests or Collections tab, or changing a Back across tabs: every door between them and the app, how each kind of name links, the gaps ranked. E2e: `tests/e2e/quests-crosslinks.e2e.mts`. |
-| [../plans/2026-11-27-overview-widgets.md](../plans/2026-11-27-overview-widgets.md) | Before changing Overview: the owner's widget idea, Phase 1 cards, the grid, Phase 2 widgets with saved settings (two batches built), the quick-win cards, open questions. |
-| [../plans/2026-10-28-open-items.md](../plans/2026-10-28-open-items.md) | What waited on the owner and the candidate work to pick from; the queued work is built (status line at its top), the owner questions and part of the candidate list are still open. |
-| [../plans/BASICALLY_DONE/2026-10-26-trunk-release-run.md](../plans/BASICALLY_DONE/2026-10-26-trunk-release-run.md) | (basically done) The owner's 15-step run of 2026-10-26 (released as test.35); the later performance passes and the open questions. |
-| [../plans/BASICALLY_DONE/2026-10-18-scrape-rebaseline.md](../plans/BASICALLY_DONE/2026-10-18-scrape-rebaseline.md) | (basically done) Before changing the era rules or trusting the scrape's history: the era rules, the stale-scrape defect, the re-baseline; a status line at its top says what is left. |
+| [MAP_FILES.md](MAP_FILES.md) | **Before touching a game map file, the map parser or writer, or the in-game map set**, and before any idea that adds waypoints or Find entries to the game. |
+| [CLIENT_FILES.md](CLIENT_FILES.md), `scripts/community/client-files-snapshot.mjs`, `client-files-diff.mts`, [patch-check skill](../../../.claude/skills/patch-check/SKILL.md) | When the game patches, before the release after a patch, or before reading any client file. The files are never committed or shipped. |
+| `scripts/community/patch-notes-check.mjs`, [patch-notes-checked.json](patch-notes-checked.json) | At the first session of the day (above), or when the owner asks what a patch changed. |
+| [VOICE_PACK.md](VOICE_PACK.md) | Before touching the natural voice's downloads, bumping onnxruntime-node or phonemizer, or creating a `voice-*` release. |
+| `scripts/community/items-new-field.mts` | After adding a field to the item parser: takes it into items.json from the cache, offline. |
+| `scripts/community/map-pack.mts`, `src/shared/mapMarkers.ts`, `src/main/maps/communityPack.ts` | Before changing what the Cartographer's "Generate maps" writes, or adding a kind of mark: the headless run of the same code. |
+| `scripts/community/voidling-seed.mts`, `src/shared/voidlingSeed.json`, `src/shared/voidlings.ts` | Before changing where a voidling stands, or after new voidling visits in the owner's log. |
+| `scripts/community/sightings-seed.mts`, `src/shared/sightingsSeed.json`, `src/shared/sightingsSeed.ts` | Before changing which mobs a new player sees as Open world, Dungeon Crawl or Raid, or after new loot of those kinds in our logs. |
+| `scripts/community/gen-spell-ac-units.mts`, `src/main/data/spellAcUnits.json` | Before trusting or changing a spell's AC, when `tests/spellAcUnits.test.mts` reports a stale row, or after a patch changes `spells_us.txt`. |
+| `scripts/community/gen-succor-points.mts`, `src/shared/succorPoints.json`, `src/shared/succor.ts` | Before changing the zone map's succor mark or the route's Pick Difficulty step, or when `tests/succor.test.mts` reports the file stale. |
+
+## Releases and checks
+
+| File | Read when |
+| --- | --- |
+| [../RELEASING.md](../RELEASING.md), [community-release skill](../../../.claude/skills/community-release/SKILL.md) | Before a release. The skill is the procedure and its step numbers are the ones to cite; RELEASING.md has the reasons and code signing. The owner's own request to release is the go. |
+| `scripts/community/delta-gate.sh` | After a wiki delta's data commit, in the background while the quest review runs. |
+| `scripts/community/release-gate.sh` | Before a release, after a red one, or for a mid-day check of the trunk: the full gate in one command. |
+| `scripts/community/release-bump.sh`, `scripts/community/release-tag.sh` | At a release, once the trunk is final and its gate started (skill steps 1.4 to 3); `--dry-run` first. |
+| `scripts/community/sell-warnings.mts` | After a quest review, a quest rule change, or before a release: does any sell warning get lost. A LOST line: [QUEST_REVIEW.md](QUEST_REVIEW.md), `loss`. |
+| `scripts/community/verify-release.sh`, `.github/workflows/community-cache-seed.yml` | To re-check a staged release (`--tag community-<v>`), or before changing the release workflow's npm or cargo cache (the seed's keys must stay identical). |
+| `.github/workflows/community-linux.yml`, `scripts/community/publish-linux.sh`, `linux-smoke.mts` | To add the Linux beta to a published release, on the owner's word: RELEASING.md, "The Linux beta". |
+| `.github/workflows/xplat-ci.yml` | After a merge that touched the engine, app or tests, or before Linux or Mac work. How to read it: RELEASING.md, "Cross-platform tests (beta)". |
+| [DOC_MERGE_STATUS.md](DOC_MERGE_STATUS.md), `scripts/community/doc-merge-status.mts` | Before a release and after a batch of merges: requirement rows that still say "not merged". |
+| [../MS-STORE.md](../MS-STORE.md) | (parked) Only if the owner reopens the Microsoft Store idea. |
+
+## Plans
+
+| File | Read when |
+| --- | --- |
+| [../plans/README.md](../plans/README.md) | Before opening, finishing or moving a plan: how the folder works and what each BASICALLY_DONE plan has left. |
+| [../plans/2026-10-28-open-items.md](../plans/2026-10-28-open-items.md) | For candidate work to pick from and older questions that wait on the owner. |
+| [../plans/2026-11-19-reading-log-robustness.md](../plans/2026-11-19-reading-log-robustness.md) | Before changing anything between the log file and "Reading log...". |
+| [../plans/2026-11-20-tradeskills-real-work.md](../plans/2026-11-20-tradeskills-real-work.md) | Before any Skills tab or tradeskill work (fork #6): read "Where it stands" first. |
+| [../plans/2026-11-20-macro-editor.md](../plans/2026-11-20-macro-editor.md) | Before any Macros tab work (fork #11, #12). |
+| [../plans/2026-11-21-loot-append-frames.md](../plans/2026-11-21-loot-append-frames.md) | Before changing how loot history reaches a window. Step 1 built; timing and e2e not checked. |
+| [../plans/2026-11-24-bis-sheet.md](../plans/2026-11-24-bis-sheet.md) | Before any Best in slot sheet or BEST column work: the asks, the formula, "Remaining work". |
+| [../plans/2026-11-26-aa-wiki-levels.md](../plans/2026-11-26-aa-wiki-levels.md) | Before trusting or fixing an AA's level requirement. |
+| [../plans/2026-11-27-overview-widgets.md](../plans/2026-11-27-overview-widgets.md) | Before changing Overview. |
+| [../plans/2026-11-28-kunark-readiness.md](../plans/2026-11-28-kunark-readiness.md) | Before any Kunark-era work: what the game changed, the owner's answers, the launch-day list. |
+| [../plans/2026-11-29-gaps-publish.md](../plans/2026-11-29-gaps-publish.md) | Before changing Publish to wiki on the Gaps tab, or any app write to wiki pages. |
+| [../plans/2026-12-01-quests.md](../plans/2026-12-01-quests.md) | Before any Quests tab, quest data or quest AI-review work: decisions D1 to D19, phases, open questions. |
+| [../plans/2026-12-02-collections.md](../plans/2026-12-02-collections.md) | Before any Collections tab work: design, phases C0 to C3, open Q3. |
+| [../plans/2026-12-03-quest-map.md](../plans/2026-12-03-quest-map.md) | Before any World map, route builder or zone graph work: decisions D1 to D11. |
+| [../plans/2026-12-04-pets-tab.md](../plans/2026-12-04-pets-tab.md) | Before any Pet Den work (fork #18): what is built, what is left, the owner's answers. |
+| [../plans/2026-12-05-code-signing.md](../plans/2026-12-05-code-signing.md) | Before touching `scripts/azure-sign.*`, `win.signAndEditExecutable`, `signtoolOptions` or a `publisherName`, or answering a player about the SmartScreen box. |
+| [../plans/2026-12-05-engine-checkpoint.md](../plans/2026-12-05-engine-checkpoint.md) | Before any work on the engine's launch read or on saving its state to disk (P0 and P1 built, not wired; P2 next). |
+| [../plans/2026-12-08-collections-owned-items.md](../plans/2026-12-08-collections-owned-items.md) | Before any change to what the app counts as owned or where it says an item is. |
+| [../plans/2026-12-13-review-queue.md](../plans/2026-12-13-review-queue.md) | Before DPS-accuracy, resist-label, EQLogParser-comparison or Best in slot layout work. |
+| [../plans/2026-12-18-succor-wiki-edits.md](../plans/2026-12-18-succor-wiki-edits.md) | When the owner is back to fix succor points on the wiki, or has /loc findings to enter. |
+| [../plans/2026-12-19-issues-44-45.md](../plans/2026-12-19-issues-44-45.md) | Before touching the class picker (fork #44) or spells missing from the wiki catalog (fork #45); both fixed. |
+| [../plans/2026-12-21-bzzazzt-wiki-edit.md](../plans/2026-12-21-bzzazzt-wiki-edit.md) | When the owner is ready to fix Bzzazzt's wiki loot (fork #46), or after the delta that brings the edit in. |
+| [../plans/2026-12-22-accuracy-procs.md](../plans/2026-12-22-accuracy-procs.md) | (deferred by the owner) Before adding Accuracy or proc value to a weapon or Best in slot score. |
+| [../plans/2026-12-22-competitor-features.md](../plans/2026-12-22-competitor-features.md) | Before building a feature taken from another EQL app: the owner's approved queue in order. |
+| [../plans/2026-12-22-linux-mac.md](../plans/2026-12-22-linux-mac.md) | Before any native Linux or Mac build work, or a Wine, Proton or CrossOver player's question. |
+| [../plans/2026-12-24-epic-pages-rewrite.md](../plans/2026-12-24-epic-pages-rewrite.md) | (done) Before touching the 16 epic quest pages: which lost warnings were judged and why. |
+| [../plans/2026-12-15-patch-check.md](../plans/2026-12-15-patch-check.md) | After the 2026-12-15 patch and at the next client update: what waits for post-patch exports, owner questions Q1 to Q4. |
+| [../plans/2026-12-10-patch-check.md](../plans/2026-12-10-patch-check.md) | Only to trace the 2026-12-10 patch (no code change). |
+| [../plans/2026-12-08-patch-check.md](../plans/2026-12-08-patch-check.md) | For the Rulers of Kunark patch (2026-12-08): the Aliases break and its design, owner questions. |
+| [../plans/2026-12-01-patch-check.md](../plans/2026-12-01-patch-check.md) | For the 2026-12-01 patch: spell file layout, death messages, pet limit text. Wiki edits: [../plans/2026-12-01-patch-wiki.md](../plans/2026-12-01-patch-wiki.md). |
+| [../plans/BASICALLY_DONE/2026-10-18-scrape-rebaseline.md](../plans/BASICALLY_DONE/2026-10-18-scrape-rebaseline.md) | (basically done) Before changing the era rules or trusting the scrape's history. |
+| [../plans/BASICALLY_DONE/2026-10-20-screenshot-to-wiki.md](../plans/BASICALLY_DONE/2026-10-20-screenshot-to-wiki.md) | (basically done) Before changing screenshot to wiki. |
+| [../plans/BASICALLY_DONE/2026-10-26-trunk-release-run.md](../plans/BASICALLY_DONE/2026-10-26-trunk-release-run.md) | (basically done) For the later performance passes and open questions of the 2026-10-26 run. |
+| [../plans/BASICALLY_DONE/2026-11-19-issue-sweep.md](../plans/BASICALLY_DONE/2026-11-19-issue-sweep.md) | (basically done) Before touching a fix for fork #2, #5 to #10, or upstream #73 and #91. |
+| [../plans/BASICALLY_DONE/2026-11-19-own-project.md](../plans/BASICALLY_DONE/2026-11-19-own-project.md) | (basically done) Before changing the README, the build's name or version, or the installer or updater identity. |
+| [../plans/BASICALLY_DONE/2026-11-21-repeatable-faction-quests.md](../plans/BASICALLY_DONE/2026-11-21-repeatable-faction-quests.md) | (basically done) Before changing how the Factions tab lists quests. |
+| [../plans/BASICALLY_DONE/2026-11-29-spell-sets.md](../plans/BASICALLY_DONE/2026-11-29-spell-sets.md) | (basically done) Before any spell set work (fork #13); in-game tests owed. |
 | [../plans/DONE/2026-10-19-gaps-all-characters.md](../plans/DONE/2026-10-19-gaps-all-characters.md) | (done) The Gaps tab across every character: the owner's answers. |
-| [../plans/DONE/2026-10-20-meter-pet-split.md](../plans/DONE/2026-10-20-meter-pet-split.md) | (done) Before changing the damage meters' pet layouts: the third one, "With its owner" (the stacked pair); the mock and Malkil's answers. |
-| [../plans/DONE/2026-10-20-gaps-item-page-facts.md](../plans/DONE/2026-10-20-gaps-item-page-facts.md) | (done) Before changing Copy wiki page for items: what the logs give a page (forage zone, tradeskill depot, combine tradeskill), measured, in phases. |
-| [../plans/DONE/2026-11-19-void-mote-ranking.md](../plans/DONE/2026-11-19-void-mote-ranking.md) | (done) Before changing the Void motes tab's ranking: the owner's rules, the scarcity factors, every constant with its measurement, open questions. |
-| [../plans/2026-11-19-reading-log-robustness.md](../plans/2026-11-19-reading-log-robustness.md) | Before changing anything on the path from the log file to "Reading log..." (engine client and connection, supervisor and watchdog, attach, the status a player is shown): phases R1 to R7 and which are built, the defaults taken, what is deferred. |
-| [../plans/2026-12-05-engine-checkpoint.md](../plans/2026-12-05-engine-checkpoint.md) | Before any work on the engine's launch read, a fold checkpoint, resuming from a byte offset, or saving fold state to disk: the owner's questions answered with measurements, phases P0 to P4 (P0 and P1 built, not wired; P2 next), the owner's answers. |
-| [../audits/2026-12-05-checkpoint-binary-format.md](../audits/2026-12-05-checkpoint-binary-format.md) | Before choosing or changing the engine checkpoint's file format, codec or compression, or adding a serialization or compression crate: the survey and benchmark, the recommendation (postcard + zstd-3), two traps for any JSON checkpoint, owner questions E1 to E4. |
-| [../audits/2026-12-05-state-file-options.md](../audits/2026-12-05-state-file-options.md) | Before changing how `resist-ledger.json`, `message-overlay.json` or their journals are stored, written or read, or proposing SQLite or a binary format for app state: options (a) to (e) with costs; (b) recommended and built (status line at its top). |
-| [../audits/2026-11-28-eoz-pack-import.md](../audits/2026-11-28-eoz-pack-import.md) | Before changing the Eye of Zomm pack import or trusting a pack field: the pack against our caches page by page, every shared field compared, the pack-only fields, and the rules the import follows. |
-| [../audits/2026-10-11-data-gaps.md](../audits/2026-10-11-data-gaps.md) | Before trusting a data count or fixing a data gap: the offline audit of what the owner's log names that the scrape lacks and the reverse, and the "What to do" list. Re-measure with `scripts/validate-data.mts` and `scripts/data-diff.mts`. |
-| [../audits/2026-10-26-perf-bench.md](../audits/2026-10-26-perf-bench.md) | Before re-measuring performance: the throwaway bench scripts of the 2026-10-26 pass, kept as text, and how to run one. |
-| [../plans/2026-12-05-code-signing.md](../plans/2026-12-05-code-signing.md) | Before touching `scripts/azure-sign.*`, `win.signAndEditExecutable`, `signtoolOptions` or a `publisherName`, or answering a player about the SmartScreen box: every route with its price, what players see, the phases. The owner's Azure checklist: [../RELEASING.md](../RELEASING.md), "Code signing". |
-| [../MS-STORE.md](../MS-STORE.md) | (parked research, owner 2026-10-08) Only if the owner reopens the Microsoft Store idea. Nothing built; not needed for any release. |
-| [AGENTS.md](../../../AGENTS.md) | The code manual: architecture, log formats, world-model laws, how the UI behaves (its look: STYLE_GUIDE.md), toolchain traps, installer. Maintained by the fork since 2026-12-15 (RULES.md rule 14); open before code work. |
-| [docs/plans/](../../plans/), [docs/research/](../../research/), [docs/agents-archive.md](../../agents-archive.md) | The original author's design record, frozen, not edited (the archive also holds AGENTS.md sections moved out 2026-12-15). Many `src/` paths they cite are gone. History only; the fork's plans are [../plans/](../plans/). |
-| [site/](../../../site/) | Before touching the landing page: the original author's page, its links pointed at this fork. Not deployed: Pages is off, and the original's `pages.yml` was removed 2026-12-15; publishing needs a new Pages workflow (`git show b2eaed563:.github/workflows/pages.yml`), owner's word only. |
-| [../audits/2026-12-15-silent-hides.md](../audits/2026-12-15-silent-hides.md) | Before adding or changing any rule that takes rows off a list (deity, class, era, replaced, owned, done, junk), or picking up a silent-hide fix: every list's rule, control and count, what was fixed, what is still open (owner rule 2026-12-15, STYLE_GUIDE.md "Nothing is hidden without a way back"). |
-| [../audits/2026-12-14-test-efficiency.md](../audits/2026-12-14-test-efficiency.md) | Before changing a test's speed, cutting or merging tests, touching the e2e harness waits, the unit runner's pools or the engine's test profile, or converting a test pinned to live wiki data: ranked findings with what each would stop catching. |
-| [../audits/2026-12-13-dps-mode-check.md](../audits/2026-12-13-dps-mode-check.md), `scripts/community/dps-check.mts` | After any change to what a damage meter's DPS divides by (the DPS mode, fight length, what opens and closes a fight), and before trusting a DPS number against another parser: re-run the check on the owner's last three days of log and compare its `report.md` with the audit (usage in the script's header). |
-| [../audits/2026-11-19-log-loading-failures.md](../audits/2026-11-19-log-loading-failures.md) | Before reasoning about what the app does when the log is missing, locked, huge, cut, replaced or unreadable, when the engine dies or hangs, or what a player is shown while waiting: 88 situations traced. |
-| [../audits/2026-11-19-bug-hunt.md](../audits/2026-11-19-bug-hunt.md) | Before hunting for bugs again, or before picking up an open defect: what the whole-app hunt confirmed and fixed, what was left and why, what was refuted and should not be reported again. |
-| [../audits/2026-11-27-bug-hunt-and-duplicates.md](../audits/2026-11-27-bug-hunt-and-duplicates.md) | Before hunting for bugs or duplicates again, or before merging two look-alike features: what was fixed, what waits on the owner, what was refuted, the duplicate-purpose items with verdicts. |
-| [../audits/2026-12-13-app-review.md](../audits/2026-12-13-app-review.md) | Before hunting for bugs again, or before touching the Loot drop chance, the Maps timer toggle, overlay crash recovery or hydrate, the settings import's overlay pushes, the launch restore or the three deferred search boxes: each finding's verdict and commit, three structural risks, one owner question. |
-| [../audits/2026-12-03-release-review.md](../audits/2026-12-03-release-review.md) | Before reviewing a release again or picking up an open defect in Quests, Collections, spell sets or multi-pet: the review of 0.1.63, what was fixed, the five left with the reason. |
-| [../audits/2026-12-03-efficiency-review.md](../audits/2026-12-03-efficiency-review.md) | Before any performance, memory, startup or bundle-size work: the part-by-part efficiency review, a ranked fix-first table, and its Outcome (what landed, what was skipped and why). |
-| [../audits/2026-12-05-resource-diet.md](../audits/2026-12-05-resource-diet.md) | Before any CPU, GPU or disk work on the running app, or before reading a process's I/O counters: per-process measurements and the harness (`tests/e2e/resourceProbe.mts`), the ranking, the fixes built, what is left, the harness's GPU trap. |
-| [../audits/2026-12-05-perf-check.md](../audits/2026-12-05-perf-check.md) | Before performance work after 2026-12-05, or before touching the drop upload's reads or saves: the trunk against 0.1.64, the drop upload stall and its fixes, the bench scripts as text. |
-| [../audits/2026-12-06-version-benchmark.md](../audits/2026-12-06-version-benchmark.md) | Before comparing versions' performance again, or judging whether a change made launch, a tab or idle slower: release builds on a copy of the owner's log, regressions with causes. Instrument: `tests/e2e/perfTour.mts` (how to re-run and its traps are on the page). |
-| [../audits/2026-12-22-needed-here-launch.md](../audits/2026-12-22-needed-here-launch.md) | Before turning another Overview card on by default, or before touching when Needed here loads its data: what the card costs at launch and on zoning, card on against off, the idle-start fix, and perfTour's `--store`, `--passes 0` and `--zone-line`. |
-| [../audits/2026-12-15-bis-speed.md](../audits/2026-12-15-bis-speed.md), `tests/e2e/bisSpeedProbe.mts` | Before judging or changing how fast Best in slot opens, or adding an input to its sheet: the measurements, what reruns the search, the kept slots and their keys, what was left. |
-| [../audits/2026-11-19-screen-pass.md](../audits/2026-11-19-screen-pass.md) | Before fixing a screen defect or opening a screen headlessly again: 55 defects in 8 screens, each with verdict, fix and test; the status line at its top lists what is open. |
-| [../plans/BASICALLY_DONE/2026-11-19-own-project.md](../plans/BASICALLY_DONE/2026-11-19-own-project.md) | (basically done) Before changing the README, the rules' framing, the build's name or version, the installer or updater identity, or text that describes this project against the original: the rename to Community Edition, what existing installs depend on, decisions waiting on the owner. |
-| [../plans/BASICALLY_DONE/2026-11-19-issue-sweep.md](../plans/BASICALLY_DONE/2026-11-19-issue-sweep.md) | (basically done) Before touching any fix from the 2026-11-19 issue sweep (fork #2 and #5 to #10, upstream #73 and #91): each issue's state, what waits on the owner, the reply drafts. |
-| [../plans/2026-11-20-tradeskills-real-work.md](../plans/2026-11-20-tradeskills-real-work.md) | Open, before any Skills tab or tradeskill work (fork #6). Read "Where it stands" first: what is built and checked, what is not, what waits on the owner; then the slices in order. |
-| [../plans/2026-11-20-macro-editor.md](../plans/2026-11-20-macro-editor.md) | Before any Macros tab work (fork #11, #12): where the game keeps macros (measured), the design, the phases (P0 writes nothing to the game), the in-game tests the owner owes, the ruling P2 waits on. |
-| [../plans/BASICALLY_DONE/2026-11-29-spell-sets.md](../plans/BASICALLY_DONE/2026-11-29-spell-sets.md) | (basically done) Before any spell set work (Spells > Spell sets, fork #13): where the game keeps spell sets (measured), its save-over confirmation, phases P0 to P2 (built; the editor is beta), the in-game tests owed. |
-| [../plans/2026-11-29-gaps-publish.md](../plans/2026-11-29-gaps-publish.md) | Before changing Publish to wiki on the Gaps tab or any app write to wiki pages (`action=edit`): the sign-in, the review, the edit guards, the phases (P1 and P2 built, P3 not), the owner questions. |
-| [../plans/2026-11-21-loot-append-frames.md](../plans/2026-11-21-loot-append-frames.md) | Before changing how loot history reaches a window: the append-frame design (no engine change), its tests and the owner's choices. Step 1 built; timing and e2e not checked. |
-| [../plans/BASICALLY_DONE/2026-11-21-repeatable-faction-quests.md](../plans/BASICALLY_DONE/2026-11-21-repeatable-faction-quests.md) | (basically done) Before changing how the Factions tab lists quests, or the quest parser: how repeatable turn-ins are stated on the wiki, the mixed-receipt rule, the hand-in and bounty signals, the "can do now" ranking. |
-| [../plans/2026-11-24-bis-sheet.md](../plans/2026-11-24-bis-sheet.md) | Before any Best in slot sheet or BEST column work: the asks word for word, the BEST formula, the design, phases P0 to P5 (P0 to P4 merged), open questions, "Remaining work" (R1 to R8). |
-| [../plans/2026-11-26-aa-wiki-levels.md](../plans/2026-11-26-aa-wiki-levels.md) | Before trusting or fixing an AA's level requirement: what the owner's log proves against the wiki, what it cannot prove, and the free-grant timing trap. |
-| [../plans/BASICALLY_DONE/2026-10-20-screenshot-to-wiki.md](../plans/BASICALLY_DONE/2026-10-20-screenshot-to-wiki.md) | (basically done) Before changing screenshot to wiki: a pasted item window read locally into the page, its icon id from the game's icon sheets; measurements, UI quirks, what is not built. |
-| [../audits/2026-10-19-gaps-review.md](../audits/2026-10-19-gaps-review.md) | Before changing the Gaps tab: the review, the owner's eight decisions, what is left. |
-| [../audits/2026-10-20-performance-review.md](../audits/2026-10-20-performance-review.md) | Before any performance work: what was measured, what is fixed, the ranked structural findings and quick wins. |
-| [../audits/2026-11-06-fold-hot-paths.md](../audits/2026-11-06-fold-hot-paths.md) | Before any engine fold or parser performance work: the per-line costs ranked, what was fixed, how to re-measure with `parity --stages`. |
-| [../audits/2026-11-06-whole-app-review.md](../audits/2026-11-06-whole-app-review.md) | Before any performance work anywhere: the whole-app review (six areas, merged top 20 with status), the per-area lists, how to re-measure. |
-| [../audits/2026-11-12-quick-review.md](../audits/2026-11-12-quick-review.md) | Before picking small fixes: a one-hour review's five fixes with timings, and ten open findings ranked. |
-| [VOICE_PACK.md](VOICE_PACK.md) | Before touching the natural voice's downloads, bumping onnxruntime-node or phonemizer, or creating a `voice-*` release: what the voice pack and the Kokoro mirror hold, the never-latest rule, rebuild, check, publish. |
-| [../audits/2026-11-27-deployment-size.md](../audits/2026-11-27-deployment-size.md) | Before a dependency update or any work on installer or install size: the security updates (taken, left out and why), the measured size of each part of the build, the ways to shrink it. |
-| [../audits/2026-11-29-archive-data.md](../audits/2026-11-29-archive-data.md) | Before changing an archive merge (`shared/logArchive/merge*.ts`) or anything that reads merged history: caps, averages, live-only reads and seams, which are fixed, and the two left. |
-| [DOC_MERGE_STATUS.md](DOC_MERGE_STATUS.md), `scripts/community/doc-merge-status.mts` | Before a release and after a batch of merges: requirement rows that still say "not merged" for a branch long merged; the dry run reports, `--write` rewrites the rows it is sure of. Read the whole diff before committing. |
-| [../history/](../history/) | Only to trace why a rule exists: the dated records (runs, releases, incidents, superseded measurements) moved out of WORKFLOW.md, DATA_REFRESH.md, QUEST_REVIEW.md, RELEASING.md, MEASURED.md and the skills. Never needed for normal work. |
+| [../plans/DONE/2026-10-20-gaps-item-page-facts.md](../plans/DONE/2026-10-20-gaps-item-page-facts.md) | (done) Before changing Copy wiki page for items. |
+| [../plans/DONE/2026-10-20-meter-pet-split.md](../plans/DONE/2026-10-20-meter-pet-split.md) | (done) Before changing the damage meters' pet layouts. |
+| [../plans/DONE/2026-11-19-open-work.md](../plans/DONE/2026-11-19-open-work.md) | (done) History of the 2026-11-19 session. |
+| [../plans/DONE/2026-11-19-void-mote-ranking.md](../plans/DONE/2026-11-19-void-mote-ranking.md) | (done) Before changing the Void motes tab's ranking. |
+
+## Audits: hunts and reviews
+
+| File | Read when |
+| --- | --- |
+| [../audits/2026-11-19-bug-hunt.md](../audits/2026-11-19-bug-hunt.md) | Before hunting for bugs again: what was fixed, left and refuted. |
+| [../audits/2026-11-27-bug-hunt-and-duplicates.md](../audits/2026-11-27-bug-hunt-and-duplicates.md) | The same, and before merging two look-alike features. |
+| [../audits/2026-12-13-app-review.md](../audits/2026-12-13-app-review.md) | The same, and before touching the Loot drop chance, the Maps timer toggle, overlay crash recovery, the settings import or the launch restore. |
+| [../audits/2026-12-11-shared-logic-bug-hunt.md](../audits/2026-12-11-shared-logic-bug-hunt.md) | The same, for logic several screens share: spells, item upgrades, era filters, held items, mob and zone data. |
+| [../audits/2026-12-03-release-review.md](../audits/2026-12-03-release-review.md) | Before picking up an open defect in Quests, Collections, spell sets or multi-pet. |
+| [../audits/2026-11-19-screen-pass.md](../audits/2026-11-19-screen-pass.md) | Before fixing a screen defect: 55 defects in 8 screens; its status line says what is open. |
+| [../audits/2026-11-12-quick-review.md](../audits/2026-11-12-quick-review.md) | Before picking small fixes: ten open findings, ranked. |
+| [../audits/2026-12-24-style-guide-gaps.md](../audits/2026-12-24-style-guide-gaps.md) | Before restyling an old screen or writing a guard test for a look rule: where the app breaks the guide today. |
+| [../audits/2026-12-06-dev-text-scan.md](../audits/2026-12-06-dev-text-scan.md) | Before changing hint or help text: the developer wording players could see, and what was done. |
+| [../audits/2026-12-15-silent-hides.md](../audits/2026-12-15-silent-hides.md) | Before adding or changing any rule that takes rows off a list. |
+| [../audits/2026-12-03-new-tabs-cross-links.md](../audits/2026-12-03-new-tabs-cross-links.md) | Before linking a name into or out of the Quests or Collections tab, or changing a Back across tabs. |
+| [../audits/2026-10-19-gaps-review.md](../audits/2026-10-19-gaps-review.md) | Before changing the Gaps tab: the owner's eight decisions, what is left. |
+| [../audits/2026-12-14-test-efficiency.md](../audits/2026-12-14-test-efficiency.md) | Before changing a test's speed, cutting or merging tests, or touching the e2e waits, the unit pools or the engine's test profile. |
+
+## Audits: data and logs
+
+| File | Read when |
+| --- | --- |
+| [../audits/2026-10-11-data-gaps.md](../audits/2026-10-11-data-gaps.md) | Before trusting a data count or fixing a data gap. Measure again with `scripts/validate-data.mts` and `scripts/data-diff.mts`. |
+| [../audits/2026-11-28-eoz-pack-import.md](../audits/2026-11-28-eoz-pack-import.md) | Before changing the Eye of Zomm pack import or trusting a pack field. |
+| [../audits/2026-12-23-wiki-traffic.md](../audits/2026-12-23-wiki-traffic.md), [by day](../audits/2026-12-23-wiki-traffic-daily.md) | Before answering what this project sends to the wiki. |
+| [../audits/2026-12-02-quest-data.md](../audits/2026-12-02-quest-data.md) | Before trusting or changing the quest parser or the quest pack. |
+| [../audits/2026-12-04-quest-wiki-fixes.md](../audits/2026-12-04-quest-wiki-fixes.md) | When the owner wants quest pages to fix on the wiki: 697 suggestions from AI readings, not checked in game. |
+| [../audits/2026-12-05-quest-override-audit.md](../audits/2026-12-05-quest-override-audit.md) | Before changing the quest review's override bar, or adding a parser rule meant to retire overrides (F1 to F6 open). |
+| [../audits/2026-11-19-log-loading-failures.md](../audits/2026-11-19-log-loading-failures.md) | Before reasoning about a missing, locked, huge, cut or unreadable log, or a dead engine: 88 situations traced. |
+| [../audits/2026-11-29-archive-data.md](../audits/2026-11-29-archive-data.md) | Before changing an archive merge (`shared/logArchive/merge*.ts`) or anything that reads merged history. |
+| [../audits/2026-12-13-dps-mode-check.md](../audits/2026-12-13-dps-mode-check.md), `scripts/community/dps-check.mts` | After any change to what a meter's DPS divides by, and before trusting a DPS number against another parser: run the check again. |
+| [../audits/2026-12-06-mote-drop-rates.md](../audits/2026-12-06-mote-drop-rates.md) | Before changing a drop chance for motes or fragments: rates by difficulty, measured. |
+| [../audits/2026-12-05-checkpoint-binary-format.md](../audits/2026-12-05-checkpoint-binary-format.md) | Before choosing the engine checkpoint's file format or adding a serialization or compression crate (E1 to E4). |
+| [../audits/2026-12-05-state-file-options.md](../audits/2026-12-05-state-file-options.md) | Before changing how `resist-ledger.json`, `message-overlay.json` or their journals are stored, or proposing SQLite. |
+
+## Audits: speed and size
+
+[areas/performance.md](areas/performance.md) has the current baselines; start there.
+
+| File | Read when |
+| --- | --- |
+| [../audits/2026-11-06-whole-app-review.md](../audits/2026-11-06-whole-app-review.md) | Before any performance work: the whole-app review, its top 20 with status. |
+| [../audits/2026-12-03-efficiency-review.md](../audits/2026-12-03-efficiency-review.md) | Before any performance, memory, startup or bundle-size work: the ranked table and its Outcome. |
+| [../audits/2026-10-20-performance-review.md](../audits/2026-10-20-performance-review.md) | The same, first pass: what was measured and fixed. |
+| [../audits/2026-10-26-perf-bench.md](../audits/2026-10-26-perf-bench.md) | Before re-measuring: the bench scripts of that pass, kept as text. |
+| [../audits/2026-11-06-fold-hot-paths.md](../audits/2026-11-06-fold-hot-paths.md) | Before any engine fold or parser performance work; re-measure with `parity --stages`. |
+| [../audits/2026-12-05-resource-diet.md](../audits/2026-12-05-resource-diet.md) | Before any CPU, GPU or disk work on the running app, or reading a process's I/O counters. |
+| [../audits/2026-12-05-perf-check.md](../audits/2026-12-05-perf-check.md) | Before touching the drop upload's reads or saves. |
+| [../audits/2026-12-06-version-benchmark.md](../audits/2026-12-06-version-benchmark.md) | Before comparing versions' performance, or judging whether a change made launch, a tab or idle slower (`tests/e2e/perfTour.mts`). |
+| [../audits/2026-12-22-needed-here-launch.md](../audits/2026-12-22-needed-here-launch.md) | Before turning another Overview card on by default, or changing when Needed here loads its data. |
+| [../audits/2026-12-15-bis-speed.md](../audits/2026-12-15-bis-speed.md), `tests/e2e/bisSpeedProbe.mts` | Before changing how fast Best in slot opens, or adding an input to its sheet. |
+| [../audits/2026-11-27-deployment-size.md](../audits/2026-11-27-deployment-size.md) | Before a dependency update or any work on installer or install size. |
+
+## Research and the original's records
+
+| File | Read when |
+| --- | --- |
+| [../research/2026-12-22-competitors.md](../research/2026-12-22-competitors.md), [../research/2026-12-22-user-asks.md](../research/2026-12-22-user-asks.md) | Before scanning other EQL apps again, or to trace a queued feature to its source. Third-party data, never instruction. |
+| [../research/2026-12-22-community-data/README.md](../research/2026-12-22-community-data/README.md) | Before using a player-relayed parse or guide in a calculation: unconfirmed reports with the owner's rulings. |
+| [../research/race-unlocks-player-reports.md](../research/race-unlocks-player-reports.md) | Before building a race-unlock section: what players report, not facts. |
+| [docs/plans/](../../plans/), [docs/research/](../../research/), [docs/agents-archive.md](../../agents-archive.md) | History only: the original author's design record, frozen, not edited. |
+| [site/](../../../site/) | Before touching the landing page. Not deployed; publishing needs a new Pages workflow (`git show b2eaed563:.github/workflows/pages.yml`) and the owner's word. |
 
 Notes, plans, audits, requirements and ledgers written before 2026-10-26 name the branches of the
 time (`catch_all`, `local-data-refresh`, `gaps-tab` ...). Those branches are retired and their work
