@@ -96,11 +96,11 @@ raid-targets in [requirements](../../requirements/). Measured facts: [MEASURED.m
 - The open world and your own instance can print the same line, so a stay may be corrected later. Loot rows are never rewritten: the
   app only appends them. That is why "crawl", known only at the end, is worked out by a join.
 - An instance with no completion line stays "Instance": the log cannot tell a normal instance from an unfinished crawl.
-- The wiki's zone alone is a guess, shown as "Open world ?".
+- The wiki's zone alone is a guess, shown as "Open world ?". It is dropped for a mob the player has looted only in crawls or raids.
 - An upload's ID leaves the place out, so a report already sent is not sent again when its label changes.
 - Other players' sightings ship as `sightingsSeed.json`: mob names only, no counts, dates or zones. A mob the player has looted never
   reads it. Key it with `mobKey` from `planner/itemSupply.ts`, not `shared/mobKey.ts`. Only names the wiki or the roster knows may
-  ship, because a looted player's corpse is a source too.
+  ship, because a looted player's corpse is a source too. At least two separate visits must place a mob.
 - In the Normal view, a mob nothing places stays, with a mark. A mob in the open world and in a raid is in both views.
 
 ## The World map

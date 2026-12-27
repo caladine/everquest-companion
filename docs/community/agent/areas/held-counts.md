@@ -40,6 +40,8 @@ Asks and rulings: [owned-items.md](../../requirements/owned-items.md).
   words ("In collection", "take it out of the collection window").
 - `tests/ownedSeam.test.mts` fails when a new file reads the export around these. Its lists of allowed files are capped: move the
   reader, do not add to the list. A reader that wants only what is worn needs none of this.
+- A collected piece's +N is the one in the newest export that still named it, or the log's when that is newer; else unknown. It is kept in
+  main's storage snapshots (`tiersSeen`), not in `localStorage`, which differs between the dev server, `-Prod` and the installed app.
 - Never offer a collected piece for selling or destroying.
 
 ## Exports taken in the field
