@@ -696,8 +696,7 @@ You have been slain by <your own name>!
 
 It counts as a death (owner: "A death is a death is a death").
 
-**Open:** the app counts that as an ordinary death (deaths, death recap, buff wipe, the "You died" alert). The self-hit itself gives no damage or fight. The smallest fix: `classify_death` (`eqlog/src/parse/world.rs`) tags a death whose killer is the character, and
-`deathrecap::note_hit` skips hits on yourself. Not seen: whether a `You died.` line follows.
+So it counts in the deaths, the death recap, the buff wipe and the "You died" alert. The self-hit itself gives no damage or fight. Not seen: whether a `You died.` line follows.
 
 ## XP per kill
 
@@ -815,7 +814,7 @@ From 95 finished crawls in the owner's logs, 2026-08-12 to 2026-12-03 (engine `c
 - **A zone's tier is in its line:** `You have entered <Zone> <N> (<Word>).` with 1 Awakened, 2 Adaptive, 3 Fused, 4 Refined; no number is +0. Difficulty sets loot and XP.
 - **The open zone** has all five tiers, which anyone can join; `/pickzone` moves between them, five minutes apart. **A private instance** is announced by `Player <You> creating instance <Zone> <Id>.`, starts with every mob up, and is closed by the next one. **Both print the same zone line** (owner, 2026-11-03). The respawn time is the same in every
   place of a zone (owner).
-- **` - Group` and ` - Solo` lines are raid instances, in every zone** (`shared/lootPlace.ts isRaidZoneLine`, engine `loot_place.rs is_raid_line`). Every log of the owner's, Aug 12 to Dec 15: 189 such stays in 12 zones, and none finished a Dungeon Crawl, while all 121 completions came in a plain zone line. In Fear, Hate, Permafrost, Nagafen's Lair, Old Paineel and
+- **` - Group` and ` - Solo` lines are raid instances, in every zone** (`shared/lootPlace.ts isRaidZoneLine`, engine `loot_place.rs is_raid_line`). Every log of the owner's, Aug 12 to Dec 27: 196 such stays, and none finished a Dungeon Crawl, while all 125 completions came in a plain zone line. Entering one assigns the weekly "Fragment of the Void" raid task. Raid instances have a `Reward Chest` too. In Fear, Hate, Permafrost, Nagafen's Lair, Old Paineel and
   Kedge Keep the raid bosses died only there. Both are created alike:
 
   ```text
@@ -923,7 +922,7 @@ The achievements export names them as the 7th target of `Conqueror of Veeshan's 
 - **Motes:** the grades are Infinitesimal, Minor, Lesser, plain, Major, Greater, Superior, Grand, Ascendant, Infinite. Yellow and red cons give 7 to 10 per 100 kills, blue 4.2, green 3.1.
 - **Each difficulty has its own mote:** +0 Infinitesimal, +1 Minor, +2 Lesser, +3 plain, +4 Major. Each is about 2% of kills, Major 5% (49.7 per 1,000 over 46,308 kills). Greater and higher drop only at +4. At +4 a mob under level 10 gives Infinitesimal and Minor, 10 to 19 Lesser and plain, 20 and up Major. Named mobs give Major about twice as often. Tables, method
   and the app's rule: [the drop rate audit](../audits/2026-12-06-mote-drop-rates.md) (both players, Aug to Dec 6).
-- **Read the audit's "DC" columns as raid instances, not Dungeon Crawls.** It took ` - Group` and ` - Solo` zone lines for crawls, and those are raids ("Places of a zone"). They give 2 to 5 times the open rate.
+- **Read the audit's "DC" columns as raid instances, not Dungeon Crawls.** It took ` - Group` and ` - Solo` zone lines for crawls, and those are raids ("Places of a zone"). They give 2 to 5 times the open rate. In the owner's logs, Aug 12 to Dec 27: 263 motes and 23 fragments, at the instance's own difficulty. From named raid bosses: 62 motes Aug to Oct, 4 motes and 7 fragments in Nov, 0 and 1 in Dec. A game change is possible, not confirmed; nothing in the app changed for it.
 - **Fragments of Potential** exist since the 2026-11-10 patch, mostly from Reward Chests: Major 154 from chests, 74 from corpses. Line: `You looted N Fragment of <grade> Potential from <source> and stored it in your currency`.
 - **Points carry over** (owner, 2026-12-16): "if you are at 15/16 on a +4 and you put 1 major in at +5, it goes to 4/32 as a +5". A step from +N costs 2^N points on items, spells and disciplines. What a mote gives is on its window (`Item Upgrade`, `Spell Upgrade`; items.json).
 - **Item Max Tier is the tier a mote raises an item to.** Major (5) does +4 to +5 and nothing after. The wiki's "limit +4" is the same thing said the other way. Fragment of Minor Potential's window (2026-11-22): Item Upgrade 3, Item Max Tier 2, Spell Upgrade 4.

@@ -170,7 +170,10 @@ The rule is in STYLE_GUIDE.md, "Tables and long lists". Code: `lib/columnFit.ts`
   so 7,000 rows fit in a few milliseconds.
 - **The player's width wins, up to a little less than the panel's visible width**, the same in every table (owner: "Limit to width of
   the inner panel"; "Slightly less then the panel because they need to be able to find the edge to shrunk it"). The automatic fit
-  keeps its own maxima. A width target only decides which columns a fresh install shows. It never takes a column out of the picker, limits how many are on, or stops a table growing past the window.
+  keeps its own maxima. The limit is 32 px less than the visible panel (`dragMaxPx`). A table with draggable columns must put
+  `tableRef` from `useColumnWidths` on its `<Table>`, or it has no limit. The stored width is kept when the panel shrinks.
+- A width target only decides which columns a fresh install shows. It never takes a column out of the picker, limits how many
+  are on, or stops a table growing past the window.
 - The metrics handed to the fit are the padding that is drawn. A cell with padding of its own carries `data-own-pad`.
 - The flex column has no width of its own, so its edge sizes the column to its right. Storing a width on it was tried on
   paper and leaves blank room on a wide window.

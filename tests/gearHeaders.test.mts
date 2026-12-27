@@ -23,6 +23,7 @@ import {
   headerTitle,
   statedColumnPx
 } from '../src/renderer/src/features/gear/gearHeaders'
+import { EDGE_ROOM_PX, dragMaxPx } from '../src/renderer/src/lib/columnFit'
 import {
   DROP_COLUMNS,
   HIDEABLE_COLUMNS,
@@ -104,16 +105,22 @@ test('a header`s minimum width holds its label, the sort arrow and the padding -
     assert.ok(floor >= headerTextPx(headerLabel(id)) + SORT_ARROW_PX + 2 * HEADER_PAD_PX, `${id}: the whole header fits`)
     // A stored width below the floor is drawn AT the floor; a wider one is kept as stored.
     assert.equal(statedColumnPx(id, { [id]: 10 }), floor, `${id}: a too-narrow stored width is raised`)
-    assert.equal(statedColumnPx(id, { [id]: floor + 40 }), Math.min(floor + 40, columnMaxPx(id)), `${id}: a wide stored width stands, up to the column's max`)
-    assert.equal(statedColumnPx(id, { [id]: 5000 }), columnMaxPx(id), `${id}: never over its max (owner, 2026-12-12)`)
+    assert.equal(statedColumnPx(id, { [id]: floor + 40 }, { pane: 1000 }), floor + 40, `${id}: a wide stored width stands`)
+    // The player's own width passes the kind's max, up to a little less than the panel (owner, 2026-12-27).
+    assert.equal(statedColumnPx(id, { [id]: 5000 }, { pane: 1000 }), 1000 - EDGE_ROOM_PX, `${id}: held to the panel`)
+    assert.ok(1000 - EDGE_ROOM_PX > columnMaxPx(id))
+    assert.equal(statedColumnPx(id, { [id]: 5000 }, { pane: 40 }), floor, `${id}: the header floor beats a tiny panel`)
     // No stored width: the pixel default, still never under the floor.
     assert.equal(statedColumnPx(id, null), Math.min(columnMaxPx(id), Math.max(defaultColumnPx(id), floor)))
     // ...or the column's measured fit when the table has one.
-    assert.equal(statedColumnPx(id, null, floor + 3), Math.min(columnMaxPx(id), floor + 3))
+    assert.equal(statedColumnPx(id, null, { fit: floor + 3, pane: 1000 }), Math.min(columnMaxPx(id), floor + 3))
     // The drag stops at the floor.
     assert.equal(dragColumnPx(id, 0), floor, `${id}: a drag cannot go under the header`)
-    assert.equal(dragColumnPx(id, floor + 7.4), Math.min(floor + 7, columnMaxPx(id)))
-    assert.equal(dragColumnPx(id, 5000), columnMaxPx(id), `${id}: a drag stops at the max`)
+    assert.equal(dragColumnPx(id, floor + 7.4, 1000), floor + 7)
+    assert.equal(dragColumnPx(id, 5000, 1000), dragMaxPx(1000), `${id}: a drag stops a little short of the panel`)
+    // The app's own fit keeps its maximum (owner, 2026-12-12), whatever the panel.
+    assert.equal(statedColumnPx(id, null, { fit: 5000, pane: 1000 }), columnMaxPx(id), `${id}: the fit stops at its max`)
+    assert.equal(fitColumnPx(id, [{ content: 5000, padding: 16 }]), columnMaxPx(id))
   }
 })
 
@@ -155,7 +162,7 @@ test('a second double-click fit lands where the first did, in a table the pane s
   const auto = { name: 294, slot: 120, AC: 60, HP: 60, mana: 60, wish: 66, owned: 60, zone: 280 }
   const fit = (seed: Record<string, number>): Record<string, number> => ({ ...seed, name: 204 })
   const first = fit(gripSeedWidths(auto, null, false))
-  assert.deepEqual(first, { ...auto, name: 204 }, 'percent mode seeds from what is drawn')
+  assert.deepEqual(first, { ...auto, zone: columnMaxPx('zone'), name: 204 }, 'percent mode seeds from what is drawn, up to each max')
   const drawn1 = stretch(first, pane)
   assert.ok(drawn1.name > 204, 'the pane stretches the stated set')
   // THE BUG: seeding from the drawn (stretched) widths drifts the second fit.
@@ -171,6 +178,19 @@ test('a second double-click fit lands where the first did, in a table the pane s
   // Pixel mode with no stored map (a set too wide for percentages) seeds at the stated defaults.
   assert.equal(gripSeedWidths({ slot: 131.6 }, null, true).slot, statedColumnPx('slot', null))
   assert.equal(gripSeedWidths({ slot: 131.6 }, null, false).slot, 132)
+})
+
+test('a drag in a small window keeps the widths the bigger one had', () => {
+  const stored = { name: 1200, zone: 500, AC: 60 }
+  const small = 700
+  assert.equal(statedColumnPx('name', stored, { pane: small }), small - EDGE_ROOM_PX)
+  assert.equal(statedColumnPx('name', stored, { pane: 1600 }), 1200, 'the room is back, so is the width')
+  // another column's drag seeds this one at its stored width, not the one it is held to
+  assert.deepEqual(gripSeedWidths({ name: 668, zone: 500, AC: 60 }, stored, true), stored)
+  // a press on its own grip, or a pull further out, changes nothing; pulling it in does
+  assert.equal(dragColumnPx('name', small - EDGE_ROOM_PX, small, 1200), 1200)
+  assert.equal(dragColumnPx('name', 5000, small, 1200), 1200)
+  assert.equal(dragColumnPx('name', 600, small, 1200), 600)
 })
 
 test('hiding a non-stat column: Slot leaves the roster, a sort on it falls to a drawn column, and the choice is stored as the HIDDEN list', () => {

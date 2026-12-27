@@ -7,6 +7,11 @@ Only count from the level, so major = +4, but could MAYBE be acquired in +3, not
 statistics on my log, my archived log, malkil's log ... See if we can identify patterns to help drive the
 rules."
 
+**Correction, 2026-12-27:** where this page says Dungeon Crawl or DC, read RAID INSTANCE. A ` - Solo` / ` - Group` zone line is a raid
+instance; a crawl prints the plain zone name, so crawl kills are inside D0 to D4 here. The numbers stand; the app's table
+(`moteDropTiers.ts`) now says `Raid-D4`. In the owner's own log from Aug 12 to Dec 27 no such stay printed a crawl
+completion (196 stays).
+
 ## Data and method
 
 - **Owner:** archives Aug 12 to Dec 6 plus the live log, with the duplicate Aug archive dropped

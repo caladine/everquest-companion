@@ -297,6 +297,7 @@ Unit tests:
 - **Test imports:** tests import renderer code by relative path for values (`@shared` resolves for types only under tsx). A
   plain `C:/` path fails under ESM in an ad-hoc script; use `file:///`. A node test cannot load a renderer module that imports a
   `@shared/` value, nor a main module that uses `import.meta.glob`: put the rule in `src/shared` with relative imports.
+- **Never run the app tests (e2e) and a full unit suite at the same time:** the app tests time out.
 - **Do not run `npm test` while `npm run dist` rebuilds `out/`.** `ROUND TRIP: every emitted bundle has a map beside it` scans
   `out/renderer/assets` and goes red for that alone, and also (`ENOENT ... out\renderer\assets`) when a dev launch has left
   `out/renderer` empty in the main clone. A worktree has no `out/` and skips it.

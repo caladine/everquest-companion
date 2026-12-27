@@ -83,7 +83,7 @@ function PlanTable({ rows, outs, petLevel, fit, widths }: { rows: PlanRow[]; out
   return (
     <Box sx={{ overflowX: 'auto' }}>
       <ColumnResizeScope widths={widths} cols={PLAN_FIT} ids={PLAN_IDS} flex="item" fit={fit} testId="pets-plan">
-        <Table size="small" data-testid="pets-plan" sx={fitTableSx(fit)}>
+        <Table ref={widths.tableRef} size="small" data-testid="pets-plan" sx={fitTableSx(fit)}>
           <FitColGroup ids={PLAN_IDS} fit={fit} flex="item" />
           <TableHead>
             <TableRow>{head('order', 'Pet slot', true)}{head('slot', 'Wears')}{head('item', 'Give the pet')}{head('from', 'From')}{head('score', 'Score', true)}{head('vs', 'vs now', true)}{head('todo', 'Do')}</TableRow>
@@ -171,7 +171,7 @@ export function PetsPlan({ d }: { d: PetsData }): JSX.Element {
   const worthOf = useProcWorth(exaltationNames, usePetProcScale(d, view.placed))
   const swaps = useMemo(() => procSwaps(view.picks, d.exaltations, petLevel, worthOf), [view.picks, d.exaltations, petLevel, worthOf])
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.petsPlan)
-  const fit = useColumnFit(PLAN_FIT, view.rows, MUI_TABLE_METRICS, widths.user)
+  const fit = useColumnFit(PLAN_FIT, view.rows, MUI_TABLE_METRICS, widths)
   return (
     // Beside Your pets while both fit, below it when they do not (PetsView's flex row wraps it).
     <Paper variant="outlined" sx={{ p: 2, flex: `1 1 ${String(planCardPx(fit))}px`, minWidth: 0 }} data-testid="pets-best">

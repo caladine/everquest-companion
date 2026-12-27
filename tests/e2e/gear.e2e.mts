@@ -144,6 +144,7 @@ import { stepGearVoidMotes, stepGearVoidMotesNarrow } from './gearVoidMoteSteps.
 import { stepGearMemory, stepGearMemoryRelaunched } from './areaMemorySteps.mjs'
 // The 2026-08-25 review round: the Drop columns chip, and the fit that must not drift.
 import { stepGearColumnFit, stepGearDropsToggle } from './gearReviewSteps.mjs'
+import { stepGearDragLimit } from './dragLimitSteps.mjs'
 // Phase 0's scaler and phase 2's ratio, so the EXPECTED numbers are computed rather than typed.
 import { gearRatio, scaleGearRow } from '../../src/shared/planner/gearScale'
 import type { GearRow } from '../../src/shared/planner/gear'
@@ -530,6 +531,7 @@ async function steps(app: ElectronApplication, page: Page, log: FixtureLog): Pro
     // derived and no width stored; it hands the widths back to automatic, which every picker step
     // below reads `data-layout` against.
     await stepGearColumnFit(page)
+    await stepGearDragLimit(app, page)
     // JOS-302's weapon-type step runs on a table nothing is narrowing and hands it back with its
     // picker empty.
     await stepGearWeaponTypes(page)

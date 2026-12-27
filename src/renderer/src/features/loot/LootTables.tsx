@@ -273,10 +273,10 @@ export function GroupedLootTable({
   const where = useHeldWhere()
   const fitCols = useMemo(() => groupedFit(invByKey), [invByKey])
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.lootGrouped)
-  const fit = useColumnFit(fitCols, rows, MUI_TABLE_METRICS, widths.user)
+  const fit = useColumnFit(fitCols, rows, MUI_TABLE_METRICS, widths)
   return (
     <ColumnResizeScope widths={widths} cols={fitCols} ids={GROUPED_IDS} flex="item" fit={fit} testId="loot-grouped">
-      <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid="loot-grouped-table">
+      <Table ref={widths.tableRef} size="small" stickyHeader sx={fitTableSx(fit)} data-testid="loot-grouped-table">
         <FitColGroup ids={GROUPED_IDS} fit={fit} flex="item" />
         <GroupedHead sort={sort} onSort={onSort} />
         <TableBody>
@@ -335,10 +335,10 @@ export function EngineLootTable({
   sort: ColumnSortState<FlatLootCol>
 }): JSX.Element {
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.lootEngine)
-  const fit = useColumnFit(ENGINE_FIT, rows, MUI_TABLE_METRICS, widths.user)
+  const fit = useColumnFit(ENGINE_FIT, rows, MUI_TABLE_METRICS, widths)
   return (
     <ColumnResizeScope widths={widths} cols={ENGINE_FIT} ids={FLAT_IDS} flex="item" fit={fit} testId="loot-engine">
-      <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid="loot-engine-table">
+      <Table ref={widths.tableRef} size="small" stickyHeader sx={fitTableSx(fit)} data-testid="loot-engine-table">
         <FitColGroup ids={FLAT_IDS} fit={fit} flex="item" />
         <TableHead>
           <TableRow>
@@ -393,10 +393,10 @@ export function FlatLootTable({
   const sorted = useMemo(() => sortFlat(events, sort.sort), [events, sort.sort])
   // Fitted over the events, not the sorted copy: a sort changes no width.
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.lootFlat)
-  const fit = useColumnFit(FLAT_FIT, events, MUI_TABLE_METRICS, widths.user)
+  const fit = useColumnFit(FLAT_FIT, events, MUI_TABLE_METRICS, widths)
   return (
     <ColumnResizeScope widths={widths} cols={FLAT_FIT} ids={FLAT_IDS} flex="item" fit={fit} testId="loot-flat">
-      <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid="loot-flat-table">
+      <Table ref={widths.tableRef} size="small" stickyHeader sx={fitTableSx(fit)} data-testid="loot-flat-table">
         <FitColGroup ids={FLAT_IDS} fit={fit} flex="item" />
         <FlatHead sort={sort} />
         <TableBody>

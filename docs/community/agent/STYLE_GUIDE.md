@@ -136,7 +136,9 @@ plain words and what to try. A silent wait and a wrong reason are both bugs. Rec
   [FitColGroup](../../../src/renderer/src/lib/FitColGroup.tsx) (`fitTableSx`); a grid list takes `fitGridTemplate`
   ([columnFit](../../../src/renderer/src/lib/columnFit.ts)). No percentage widths.
   - Players drag columns: wrap the table in `ColumnResizeScope` ([useColumnResize](../../../src/renderer/src/lib/useColumnResize.tsx)) with a new key
-    in `TABLE_WIDTH_KEYS`.
+    in `TABLE_WIDTH_KEYS`, and give the `<Table>` the hook's `tableRef`.
+  - A drag stops a little short of the table's panel (`dragMaxPx`; owner, 2026-12-27: "Slightly less then the panel because they
+    need to be able to find the edge to shrunk it"). The fit keeps its own max.
   - A wide table scrolls sideways in its own box, never the page. Cut text ends in … and has a `title` or a hover card.
   - The sizes, traps and guards: [areas/app-ui.md](areas/app-ui.md), "Tables fit their content".
 - **A growing list lives in a FIXED-height scroll box:** its own height and `overflow: auto`. The panel that must survive gets
