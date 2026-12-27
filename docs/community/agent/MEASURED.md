@@ -1981,7 +1981,7 @@ Sources beside `plans/2026-11-25-aa-window/`: seven AA-window screenshots and th
   fading embers within your palm, ...`, no prefix, no speaker, the whole text on one line (694 and 666
   characters for the Burning Souls of the Pious and the Virtuous). The engine's parser claims it as
   nothing (`unknown`). So a line is a read only when its whole text is a known one (`questReads.json`;
-  BRANCH_NOTES "A READ STEP TICKS ITSELF FROM THE LOG").
+  areas/quests.md).
 - **The wiki copies it word for word**: the item pages' `|bookcontents =` and The Torrid Corruptor's
   quotes equal the log's lines after straightening quotes and folding whitespace. The three Souls share
   their first 54 characters ("As you stare into the fading embers within your palm, "), so a prefix

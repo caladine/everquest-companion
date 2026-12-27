@@ -340,7 +340,7 @@ quest names comes from), `questNpcs.json` (zone, level, position of each NPC a q
 `src/shared/quests/types.ts`. Three files because `quests.json` and `items.json` are engine inputs
 and must not change shape. Audit of what they hold: `../audits/2026-12-02-quest-data.md`.
 A fourth, `questReads.json`, holds the text each item a step says to read prints when right-clicked
-(`scripts/sources/questReads.ts`; BRANCH_NOTES "A READ STEP TICKS ITSELF FROM THE LOG"). It IS an engine
+(`scripts/sources/questReads.ts`; areas/quests.md). It IS an engine
 input (`quest_reads.rs` embeds it): a refresh that changes it runs the fold crate's cargo tests.
 
 - `npm run build:quest-pack` (`scripts/build-quest-pack.mts`, parsers `scripts/sources/quest*.ts`).

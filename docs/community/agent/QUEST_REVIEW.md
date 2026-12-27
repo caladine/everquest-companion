@@ -94,7 +94,7 @@ Checklist form: the `quest-review` skill (`.claude/skills/quest-review/SKILL.md`
   judge wrote a gate with no `standing` (malformed, the stored review stands); telling the retry's
   subagents so in the prompt fixed all 5.
 - Story lines (owner 2026-12-04: "filter them out, but make sure our AI agents extract anything important from
-  it"). App side: `src/shared/quests/questStoryNote.ts` (BRANCH_NOTES "STORY IS NO NOTE"), a closed-shape filter
+  it"). App side: `src/shared/quests/questStoryNote.ts` (areas/quests.md), a closed-shape filter
   that drops a note sentence which only tells the story and says nothing a later step does not. AI side (built
   2026-12-04, branch `quest-story-label-1204`):
   - READER.md: `text` is the act only (never what the NPC says or hands back, never the writer's tale); before
@@ -391,7 +391,7 @@ all 913 pages, the stored reviews re-compared by `prepare` with no model):
   59 of them an override had read, 58 agree and one (The Seax) has the AI's x and y swapped against
   the page's `(553, -414)` in `/loc` order.
 - 2026-12-05 (Malkil, Magician Epic): a kill with its drops listed under it yields them and the list
-  lines are no steps (`yieldLists`, BRANCH_NOTES "Quests tab data"); READER.md and JUDGE.md say so,
+  lines are no steps (`yieldLists`, areas/quest-data.md); READER.md and JUDGE.md say so,
   and that a kill's drops are never its `needs` (the run that followed:
   [history](../history/QUEST_REVIEW.md#parser-rules-the-first-reviews-overrides-asked-for-runs-2026-12-05)).
 
@@ -479,7 +479,7 @@ Shaman Epic's wait at Srafen's spot) is `needed`.
 `withPageWarnings` (`scripts/sources/questCautionPlace.ts`) runs after it: the warnings the page writes that no reading and no
 rule has, on the step each is about, or in `QuestDetail.warns` for the whole quest. An override needs no `warn` for a sentence
 the page itself writes. After a delta run `npx tsx scripts/quest-warnings.mts`: what it lists as left out is shown nowhere.
-How it decides: BRANCH_NOTES.md, "THE PAGE'S OWN WARNINGS".
+How it decides: areas/quest-data.md.
 
 ## File map
 
