@@ -38,6 +38,8 @@ wiki's data pack, or the loot sent to the wiki's drop database.
 - A one-word name may be a player. It is a Mobs row marked "may be a player" until an answered hail, or the same name in the same
   zone 10 or more minutes later; chat, tells, group joins and `/who` prove a player. A con above the level cap proves an NPC
   (`player_level_cap` in `gaps_players.rs`; raise it with an expansion).
+- Counting the game's made-up pet names (a G, J, K, L, V, X or Z start, then syllables, ending er, ab, n or tik) as pets was offered to the
+  owner and not chosen: a mob could have such a name.
 - An NPC's emote can run into its speech (`Froham the Forgotten sighs heavily and says, ...`). Every such line ends its emote in
   " and", and no name does. `gaps_speaker.rs` cuts the name there; without it the emote became a mob.
 - A mob page split by zone (`A kobold (Warrens)`) answers for the plain name only in its own zones. Elsewhere the row asks for a
@@ -156,6 +158,8 @@ wiki's data pack, or the loot sent to the wiki's drop database.
 
 ## Joining saved characters and archives
 
+- "All characters" is a view. Nothing of a character's log, archive or save is merged or rewritten for it (owner).
+- Refused: folding every character's log in the background. It would read whole logs again while the player plays.
 - `mergeGaps.ts mergeRow` has three rules. Served fields (sold items, greeting, role, quest facts) take the newer side, and a missing
   one is not a removal. `suggest`, `zoneTitled` and `viaRedirect` take the newer side even when missing. `maybePlayer` stands only when
   both sides say it.
