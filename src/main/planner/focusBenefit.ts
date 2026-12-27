@@ -26,6 +26,7 @@ import type { SpellEntry } from '../../shared/types'
 import { parseSpellClassString } from '../data/spellClasses'
 import { applySpellCorrections } from '../data/spellCorrections'
 import { applySpellRemovals } from '../data/spellRemovals'
+import { spellHasEffect } from '../data/spellEffectClass'
 import spellsJson from '../data/spells.json'
 import type { SpellDbFile } from '../../shared/types'
 
@@ -37,14 +38,13 @@ interface ClassPowers {
 }
 
 const SKELETON_SUMMON = /^Summon Skeleton Pet\b|^Summon Pet:.*\bskelet(al|on)\b/i
-const ANY_SUMMON = /^Summon (\w+ )?Pet\b/i
 
 function classPowers(spells: readonly SpellEntry[]): ClassPowers {
   const out: ClassPowers = { casters: new Set(), pets: new Set(), skeletons: new Set() }
   for (const s of spells) {
     const classes = parseSpellClassString(s.classes)
     const effects = s.effects ?? []
-    const pet = effects.some((e) => ANY_SUMMON.test(e))
+    const pet = spellHasEffect(s, 'summonPet')
     const skeleton = effects.some((e) => SKELETON_SUMMON.test(e))
     for (const c of classes) {
       out.casters.add(c)
