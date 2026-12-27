@@ -270,6 +270,14 @@ The counts are from October to December 2026: they say which form is common, not
   sell is kept (`spellVendors`) and offered as a `{{SpellWhereRow` to add, marked "from your log, check
   before saving" (areas/spells.md, "Where a spell comes from"); a pair with no stock evidence (seen once, no class vendor)
   is held back as a possible player resell (`spellVendorStock.ts`).
+- Looked into and not used for a page:
+  - `Your X (Exaltation) <message>.` The five messages name no page field, and the wiki hardly mentions exaltations.
+  - `cannot be moved into <Bag> because it is too big to fit` gives only a lower bound on Size.
+  - `You offered N X to Y`: an offer is not an accepted turn-in (owner). An item named in chat is a player's word, not the game's.
+  - A recipe's trivial: skill-ups stop at it, so the log cannot state it.
+  - Lore, flags and charges are never in the log (owner: "lore flags we can't gather here"). They come from a picture of the item window.
+  - The inventory export cannot give the `Slot:` line (owner): an item fits several slots and may lie in a bag. Its `ID` column is the item's
+    id, not its icon. Its `Slots` column is a bag's size, and 11, of unknown meaning, on everything else.
 
 ## The caches (where each wiki text lives)
 
