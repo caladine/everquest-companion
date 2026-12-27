@@ -181,6 +181,9 @@ function tierOf(seen: TierSeenEntry | undefined, log: LoggedTier | undefined): P
   return seen === undefined ? {} : { tier: seen.tier, tierSeenAt: seen.at }
 }
 
+/** Did the log file one after the dump was written? Unknown times say no. */
+const filedSince = (filedAt: number | undefined, exportAt: number | undefined): boolean => filedAt !== undefined && exportAt !== undefined && filedAt > exportAt
+
 /** Every piece in the book: each item of a done page, or that the log says Auto-collect stored in the book
  *  (`from.logged`, 2026-12-08, so the piece counts at once, before its page's achievement),
  *  that the inventory dump names nowhere. The page's
@@ -194,15 +197,16 @@ function tierOf(seen: TierSeenEntry | undefined, log: LoggedTier | undefined): P
  *  The one rule `withCollected` (this tab) and shared/owned.ts (every other screen) both read. */
 export function collectedItems(catalogue: CollectionCatalogue, held: Held, pageDone: ReadonlyMap<number, boolean>, from: CollectedFrom = {}): CollectedItem[] {
   const { tiers = {}, logged = NO_LOGGED, loggedTiers, exportAt } = from
+  const inBook = (i: CollectionCatalogue['items'][number], filedAt: number | undefined, named: boolean): boolean =>
+    (pageDone.get(i.pageId) === true || filedAt !== undefined) && (!named || filedSince(filedAt, exportAt))
   const title = new Map(catalogue.pages.map((p) => [p.id, p.title]))
   const seen = new Set<number>()
   const out: CollectedItem[] = []
   for (const i of catalogue.items) {
     const key = ownershipKey(i.name)
     const filedAt = logged.get(key)
-    if (seen.has(i.itemId) || (pageDone.get(i.pageId) !== true && filedAt === undefined)) continue
     const named = (held.get(i.itemId)?.length ?? 0) > 0
-    if (named && !(filedAt !== undefined && exportAt !== undefined && filedAt > exportAt)) continue
+    if (seen.has(i.itemId) || !inBook(i, filedAt, named)) continue
     seen.add(i.itemId)
     out.push({ itemId: i.itemId, name: i.name, pageId: i.pageId, pageTitle: title.get(i.pageId) ?? '', ...tierOf(named ? undefined : tiers[key], loggedTiers?.get(key)) })
   }

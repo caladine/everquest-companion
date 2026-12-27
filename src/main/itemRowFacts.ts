@@ -149,6 +149,12 @@ function materialOf(key: string, record: Omit<ItemKnowledge, 'cached'> | null): 
 const merchantValueOf = (record: Omit<ItemKnowledge, 'cached'> | null): Pick<ItemRowFacts, 'merchantValue'> =>
   record?.merchantValue === undefined ? {} : { merchantValue: record.merchantValue }
 
+/** What the page itself adds: its note, and the facts Cleanup judges by. Nothing without a page. */
+function pageOnly(base: string, record: Omit<ItemKnowledge, 'cached'> | null, sources: readonly ItemSource[], rewardOf: readonly string[]): Pick<ItemRowFacts, 'note' | 'cleanup'> {
+  if (record === null) return {}
+  return { ...(record.summary === undefined ? {} : { note: record.summary }), cleanup: cleanupFactsOf(base, record, sources, rewardOf) }
+}
+
 /** One name's facts. */
 function factsOf(name: string): ItemRowFacts {
   const base = itemBaseName(name)
@@ -165,12 +171,11 @@ function factsOf(name: string): ItemRowFacts {
     ...(facts.slot === undefined && facts.flags.some(isQuestFlag) ? { questItem: true as const } : {}),
     ...materialOf(itemKey(base), record),
     ...(scroll ? { other: 'Spell scroll' } : other === undefined ? {} : { other }),
-    ...(record?.summary === undefined ? {} : { note: record.summary }),
     ...facts,
     eras: itemMarks([base])[base]?.eras ?? [],
     drops: sources.map(dropOf),
     ...merchantValueOf(record),
-    ...(record === null ? {} : { cleanup: cleanupFactsOf(base, record, sources, sides.rewardOf) })
+    ...pageOnly(base, record, sources, sides.rewardOf)
   }
 }
 

@@ -45,15 +45,23 @@ const words = (name: string): string[] => name.toLowerCase().split(' ')
 const headOf = (w: readonly string[]): string => w.slice(0, 2).join(' ')
 const tailOf = (w: readonly string[]): string => w.slice(-2).join(' ')
 
+/** Every item some recipe takes. */
+function ingredientKeys(): ReadonlySet<string> {
+  const crafts = Object.values(itemDbRecords()).flatMap((r) => r.craftedBy ?? [])
+  return new Set(crafts.flatMap((c) => c.ingredients.map((i) => itemKey(i.name))))
+}
+
+/** Its own page gives it a recipe, or a quest that takes it. */
+const pageUses = (r: ReturnType<typeof itemDbRecords>[string]): boolean => (r.recipes?.length ?? 0) > 0 || (r.questUses ?? []).some((q) => q.role !== 'reward')
+
 function alike(): NonNullable<typeof ALIKE> {
   if (ALIKE !== null) return ALIKE
-  const taken = new Set<string>()
-  for (const r of Object.values(itemDbRecords())) for (const c of r.craftedBy ?? []) for (const i of c.ingredients) taken.add(itemKey(i.name))
+  const taken = ingredientKeys()
   const pre = new Map<string, NamedAlike[]>()
   const suf = new Map<string, NamedAlike[]>()
   const push = (map: Map<string, NamedAlike[]>, at: string, it: NamedAlike): void => void (map.get(at)?.push(it) ?? map.set(at, [it]))
   for (const [key, r] of Object.entries(itemDbRecords())) {
-    if (!taken.has(key) && (r.recipes?.length ?? 0) === 0 && !(r.questUses ?? []).some((q) => q.role !== 'reward')) continue
+    if (!taken.has(key) && !pageUses(r)) continue
     const name = r.name ?? r.page
     const w = words(name)
     if (w.length > 2) push(pre, headOf(w), { name, key })
@@ -89,12 +97,15 @@ const has = (flags: readonly string[], re: RegExp): boolean => flags.some((f) =>
 /** The page's own warning boxes; in the data, not in `ItemKnowledge`. */
 const pageNotices = (r: Record_ & { notices?: readonly unknown[] }): number => r.notices?.length ?? 0
 
+/** No icon, no weight or no class line: nobody has filled the page in. */
+const isUnfinished = (r: Record_): boolean => r.iconId === undefined || !r.stats?.weight || !r.stats.classes?.length
+
 /** What the page itself says or leaves out. */
 function pageFacts(r: Record_): Partial<CleanupItemFacts> {
   const flags = r.stats?.flags ?? []
   const value = statedValue(flags)
   return {
-    ...(r.iconId === undefined || !r.stats?.weight || !r.stats.classes?.length ? { unfinished: true as const } : {}),
+    ...(isUnfinished(r) ? { unfinished: true as const } : {}),
     ...(r.recipesNote !== undefined || pageNotices(r) > 0 ? { oddPage: true as const } : {}),
     ...(FOOD.test(`${flags.join(' ')} ${r.summary ?? ''}`) ? { food: true as const } : {}),
     ...(has(flags, /temporary|no ?rent/i) ? { temporary: true as const } : {}),
