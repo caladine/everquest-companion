@@ -100,6 +100,19 @@ Counts are in [MEASURED.md](../MEASURED.md).
 - Open: a hand-cast area spell whose lines cross a second is partly filed as procs. A group heal proc counts once per
   member healed.
 
+## Which verbs get their own lane
+
+A class skill's verb gets a lane (`melee_skill`); a weapon verb does not. The proofs, from the original author's counts of the
+owner's log (1.4 million lines), so nobody has to earn them again:
+
+- Cleave: 71,104 `You slash`, 0 `You cleave`, and 20,334 cleaves coming in. A verb that never prints for a player without the skill
+  is gated on the skill.
+- Smite: skill-ups tick under its own name (280, beside Kick 296, Bash 222, Backstab 200, Frenzy 196). A weapon verb never does:
+  slash ticks `1H Slashing`.
+- Ranged: `You shoot` ticks under Archery, and the bow is in another slot than the hands. `You throw`: 0 lines.
+- Strike: the verb of every monk special. The line that names the special prints once, at the level-up, so a log that starts later
+  never has it. The row then says "Strike"; never guess the first special of the class.
+
 ## Death recap and swing timer
 
 - The recap keeps every hit and heal on you in the last 15 s, whoever the meter credits. A death with no fight open shows

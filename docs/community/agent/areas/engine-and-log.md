@@ -191,6 +191,14 @@ Copy the log as `eqlog_<Name>_<server>.<anything>.txt` and run `cargo build --re
 `engine/target/release/parity <copy> --snapshots` (`--part <module>/<part>` for one part). `scopes[]` holds every fight's
 rows. Keep the copy and the output out of the repo: they are the owner's log.
 
+## Testing a fold
+
+- Fold the same bytes twice, in two ways (whole and resumed, or one piece and many), and compare the outputs. That found both product
+  bugs of the first checkpoint, which no test of one fold did.
+- A replay never reads the wall clock: only the time in the lines.
+- Never seed a fold with its own earlier output if it will read those lines again. The message overlay doubled at every launch that
+  way (22, 44, 88).
+
 ## Settings and files on this PC
 
 - The attached character is saved again on attach. The saved log must lie under the chosen EverQuest folder only when the player chose

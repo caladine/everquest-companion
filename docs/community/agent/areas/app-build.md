@@ -41,6 +41,14 @@ How to release and the frozen names (appId, exe, package, settings folder, `chan
 - `electron-updater` and `tesseract.js` load on first need. `autoUpdater` is undefined until the first check: a new use goes
   behind `runCheck` or `libraryLoaded`.
 
+## Trying the installer on a clean machine
+
+- `scripts/sandbox/run-installer-test.ps1` runs it in Windows Sandbox (the feature `Containers-DisposableClientVM` must be on, and
+  the whole PC can run one sandbox at a time). Never open the `.wsb` file by itself. `scripts/docker/` is the lesser way: files only.
+- Not adapted to this fork: `installer-test.ps1` plants its "settings are kept" marker in `%APPDATA%\everquest-companion`, the
+  original app's folder. This build uses `everquest-companion-test`, so that check proves nothing until the path is changed.
+- If electron-builder cannot unpack winCodeSign on a PC, run `scripts/seed-wincodesign.ps1` once.
+
 ## Updates
 
 Asks: [auto-update-toggle.md](../../requirements/auto-update-toggle.md).
