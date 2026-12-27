@@ -69,7 +69,7 @@ const RAW_PROGRESS: Readonly<Record<string, string>> = {
   'renderer/src/features/posky/ownedProgress.ts': 'THE seam for held counts: adds the book to it',
   'renderer/src/features/collections/useCollected.ts': "the seam's input: the +N history (a merged copy would feed the book back into itself)",
   'renderer/src/features/posky/useProgress.ts': 'useQuestTurnInWatch: writes turn-ins, reads no held count',
-  'renderer/src/components/ExportsMenu.tsx': 'export freshness and storages carried over: about the export itself',
+  'renderer/src/features/inventory/useExportSince.ts': 'export freshness and storages carried over: about the export itself',
   'renderer/src/features/quests/QuestPlanParts.tsx': "the export's read time only",
   'renderer/src/features/character/useDeity.ts': 'deity: no held count',
   'renderer/src/features/loot/useTokenStatus.ts': 'currency tokens: never a collection piece'

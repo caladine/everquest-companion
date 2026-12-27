@@ -31,31 +31,46 @@ const FACTS = new Map<string, ItemRowFacts>()
 /** Names per ask, so a first visit with a thousand names never holds main up in one piece. */
 const ASK_SIZE = 250
 
-async function askFacts(names: readonly string[]): Promise<void> {
+async function askInTurn(names: readonly string[]): Promise<void> {
   for (let i = 0; i < names.length; i += ASK_SIZE) {
     const got = await window.eq.itemRowFacts(names.slice(i, i + ASK_SIZE))
     for (const [name, facts] of Object.entries(got)) FACTS.set(name, facts)
   }
 }
 
-/** The facts for these items: null until every name has its answer (a failed ask stays null). */
-export function useFacts(items: readonly HeldItem[]): ReadonlyMap<string, ItemRowFacts> | null {
-  const [answered, setAnswered] = useState<readonly HeldItem[] | null>(null)
-  const missing = useMemo(() => namesToAsk(items).filter((n) => !FACTS.has(n)), [items])
+/** What is being asked now, so two readers of one list ask for it once. */
+const ASKING = new Map<string, Promise<void>>()
+
+async function askFacts(names: readonly string[]): Promise<void> {
+  const open = names.filter((n) => !ASKING.has(n) && !FACTS.has(n))
+  const run = askInTurn(open).finally(() => open.forEach((n) => ASKING.delete(n)))
+  for (const n of open) ASKING.set(n, run)
+  await Promise.all(new Set(names.flatMap((n) => ASKING.get(n) ?? [])))
+}
+
+/** The facts for these names: null until every one has its answer (a failed ask stays null). */
+export function useItemFacts(names: readonly string[]): ReadonlyMap<string, ItemRowFacts> | null {
+  const [answered, setAnswered] = useState<readonly string[] | null>(null)
+  const missing = useMemo(() => names.filter((n) => !FACTS.has(n)), [names])
   useEffect(() => {
     if (missing.length === 0) return undefined
     let alive = true
     askFacts(missing).then(
       () => {
-        if (alive) setAnswered(items)
+        if (alive) setAnswered(names)
       },
       () => undefined
     )
     return () => {
       alive = false
     }
-  }, [items, missing])
-  return missing.length === 0 || answered === items ? FACTS : null
+  }, [names, missing])
+  return missing.length === 0 || answered === names ? FACTS : null
+}
+
+/** The facts for these items. */
+export function useFacts(items: readonly HeldItem[]): ReadonlyMap<string, ItemRowFacts> | null {
+  return useItemFacts(useMemo(() => namesToAsk(items), [items]))
 }
 
 export interface HeldItemsState {
@@ -67,6 +82,8 @@ export interface HeldItemsState {
   /** false while main or the quest data has not said what the items are for */
   judged: boolean
   keep: KeepMarks
+  /** what the player's plans and wish list read; null until they have loaded */
+  reads: PlanReads | null
   /** sets or (null) takes off his price for one of the named item, in the Auction House watchlist */
   setPrice: (name: string, price: number | null) => void
   /** what each remembered loadout has equipped (useLoadoutGear.ts) */
@@ -117,5 +134,5 @@ export function useHeldItems(): HeldItemsState {
     [held, facts, epics, keep.marks, log, watch.list, gear.tags, reads]
   )
   const classesOf = useCallback((name: string) => facts?.get(pageName(name))?.classes, [facts])
-  return { items, ready, exported: sheet !== null, judged: facts !== null && epics.size > 0, keep, setPrice: watch.setPrice, gear, classesOf }
+  return { items, ready, exported: sheet !== null, judged: facts !== null && epics.size > 0, keep, reads, setPrice: watch.setPrice, gear, classesOf }
 }

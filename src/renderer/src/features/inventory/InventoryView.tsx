@@ -8,7 +8,7 @@
 // (`useFilterState`: Back and a tab switch find them as left, Clear filters empties them); the columns and the
 // sort outlive a restart.
 
-import { type JSX, type MouseEvent, useCallback, useDeferredValue, useMemo, useRef } from 'react'
+import { type JSX, type MouseEvent, type ReactNode, useCallback, useDeferredValue, useMemo, useRef } from 'react'
 import { Box, TableCell, Typography } from '@mui/material'
 import { ITEM_USES, ITEM_USE_LABEL } from '@shared/itemUse'
 import { namesUpNumbersDown, sortByColumn, TABLE_SORT_KEYS } from '@shared/tableSort'
@@ -16,7 +16,6 @@ import type { NavBack } from '../../appRouting'
 import { AreaTitle } from '../../components/AreaTitle'
 import OutputKindLine from '../../components/OutputKindLine'
 import { ClearFilters } from '../../lib/ClearFilters'
-import { GameCommand } from '../../lib/GameCommand'
 import { OriginBack } from '../../lib/OriginBack'
 import { SearchField } from '../../lib/SearchField'
 import { TagChip } from '../../lib/TagChip'
@@ -48,6 +47,7 @@ import {
   type UseFilter
 } from './heldItems'
 import { ItemUseTags } from './ItemUseTags'
+import { NoExport } from './NoExport'
 import { tagPieces } from './usedForCell'
 import type { HeldMark, KeepMarks } from './keepMarks'
 import { useHeldItems } from './useHeldItems'
@@ -144,7 +144,7 @@ const USE_COLUMN: CarryColumn<JudgedItem, HeldCol> = {
 }
 
 const MARKS: readonly { mark: HeldMark; label: string; color: 'success' | 'error'; on: string; off: string }[] = [
-  { mark: 'keep', label: 'Keep', color: 'success', on: 'Marked keep. Press to take the mark off.', off: 'Mark it to keep. Only a note: the app never touches the item.' },
+  { mark: 'keep', label: 'Keep', color: 'success', on: 'Kept, at every +N. Press to take it off.', off: 'Keep it, at every +N. Only a note: the app never touches the item.' },
   { mark: 'junk', label: 'Junk', color: 'error', on: 'Marked junk. Press to take the mark off.', off: 'Mark it as junk. Only a note: the app never sells or destroys it.' }
 ]
 
@@ -216,16 +216,6 @@ function useColumns(chosen: readonly HeldColumn[], keep: KeepMarks, setPrice: (n
   )
 }
 
-/** No export yet: the one thing to type. */
-function NoExport(): JSX.Element {
-  return (
-    <Typography variant="body2" data-testid="inventory-none" sx={{ color: 'text.secondary' }}>
-      Type <GameCommand cmd="/outputfile inventory" /> in EverQuest and everything you hold is listed here. Open your bank, Dragon&apos;s Hoard and tradeskill depot first: the game
-      leaves out what is closed.
-    </Typography>
-  )
-}
-
 const USE_TITLE: Partial<Record<UseFilter, string>> = {
   none: 'Its wiki page gives it no quest, recipe, effect or slot',
   nopage: 'The wiki pages this app has do not include it',
@@ -256,7 +246,7 @@ function useChips(view: HeldView, judged: boolean, loadouts: boolean): { places:
   }, [view, judged, loadouts])
 }
 
-export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpenLoot: (item: string) => void }): JSX.Element {
+export default function InventoryView({ nav, toggle, onOpenLoot }: { nav: NavBack; toggle: ReactNode; onOpenLoot: (item: string) => void }): JSX.Element {
   const { items: held, ready, exported, judged, keep, setPrice, gear, classesOf } = useHeldItems()
   const filed = hasFiledGear(gear.state)
   const fallback = defaultHeldColumns(filed)
@@ -294,7 +284,9 @@ export default function InventoryView({ nav, onOpenLoot }: { nav: NavBack; onOpe
 
   return (
     <Box data-testid="inventory-view" sx={{ display: 'flex', flexDirection: 'column', gap: 1, height: '100%', minHeight: 0, p: 0.5 }}>
-      <AreaTitle title="Inventory" caption="Everything you hold and what each item is for." start={<OriginBack nav={nav} testId="inventory-back" />} />
+      <AreaTitle title="Inventory" caption="Everything you hold and what each item is for." start={<OriginBack nav={nav} testId="inventory-back" />}>
+        <Box sx={{ ml: 'auto' }}>{toggle}</Box>
+      </AreaTitle>
       {exported && <OutputKindLine kind="inventory" why={EXPORT_WHY} testId="inventory-outputfile" />}
       {ready && !exported && <NoExport />}
       {(exported || currencies.items.length > 0) && (
