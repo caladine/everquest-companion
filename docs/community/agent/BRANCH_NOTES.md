@@ -6374,6 +6374,21 @@ Branch `xp-instance-1215`. What the log shows, counted: MEASURED.md "Instance li
 - Tests: `tests/instanceSlice.test.mts`, `crawl_kills_tests.rs`, `fold/tests/instance_lines.rs`
   (raw line shapes through the real parser), e2e `xp-overlay.e2e.mts stepInstance`.
 
+## XP overlay Run filter (rookie6256, fork issue #58; requirements/xp-overlay.md) — built, seen in e2e only
+
+- Slice id `run`, overlay-only like `instance` (`availableSlices(.., { run: true })`, a stored pick never degraded).
+- ONE reader of which run: `features/leveling/guide/useGuideRun.ts`, called by the Guide (`useGuideJourney`) and by
+  `overlay/xpRun.tsx`, each with its own window's modules. Never a second definition of a run. The hand starts reach
+  the overlay through `useGuidePrefs` (localStorage and its `storage` event).
+- ONE rule for its end: `shared/levelClimb.ts` (first ding at the cap of that ding's day), shared with
+  `reincarnationClimbs.ts`, as is `climbPartial` (which stretch gets "partial" and no time).
+- `combo` and `leveling` are read only while `Run` is picked. `combo` moves with every class cast, so `useXpRun` hands on
+  the same `RunRead` until its start, dings or cap change; without that each cast re-runs `rangeStats` over the run.
+- What a trim costs: the engine's 20,000-row cap is on the progression's loot STAMPS (`lootTs`), not on the `loot`
+  ledger, which is append-only. So a trimmed run loses its active time and every rate, not its mote counts.
+- TRAP: a log line carries whole seconds, a Start run press milliseconds: a ding in the press's own second is before it.
+- Tests: `tests/runSlice.test.mts`, e2e `xp-overlay.e2e.mts stepRun`.
+
 ## Stat line overlay (owner, 2026-11-27; plans/2026-11-27-overview-widgets.md)
 
 - Kind `statLine`: one line of picked stats. List and picker operations `shared/statLine.ts`;

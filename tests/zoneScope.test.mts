@@ -212,7 +212,12 @@ test('the XP overlay reads and writes the app-wide selection, not a config key o
   assert.doesNotMatch(overlay, /xpZoneScope|xpBasis/, 'the overlay grew its persisted copy back')
   // And applied through `resolveSlice`, so the caption, the rates and the mote rows cannot end up
   // on different memberships.
-  assert.match(overlay, /resolveSlice\(\{ snap: prog, bounds, id, zoneScope(, sessionMark)?(, instance)? \}\)/)
+  // The slice half of the window is overlay/xpSlice.ts; the selection reaches it in `scope`.
+  assert.match(overlay, /const scope: XpSliceScope = \{ zoneScope, sessionMark, instance, run \}/)
+  assert.match(overlay, /useXpSlice\(prog, bounds, config, scope\)/)
+  const pick = code('../src/renderer/src/overlay/xpSlice.ts')
+  assert.match(pick, /resolveSlice\(\{ snap: prog, bounds, id, zoneScope, sessionMark, instance, run \}\)/)
+  assert.doesNotMatch(pick, /xpZoneScope|xpBasis/)
   // Drawn only while the slice names a zone — the same rule as the in-app control. The Instance
   // filter (2026-12-14) is one exact zone line by construction, so it has no tier to toggle.
   assert.match(overlay, /slice\.zoneName !== null( && slice\.id !== 'instance')? && \(\s*<TierToggle/)
