@@ -15,7 +15,7 @@ import { IconButton } from '@mui/material'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import { useRawPref } from '../features/combat/useCombatPrefs'
 import { MUI_TABLE_METRICS, userBounds, type ColumnBounds, type FitColumn, type FitMetrics, type FitWidths } from './columnFit'
-import { gripTarget, resetColumn, resizeColumn, sanitizeUserWidths, type ResizeTable, type UserWidths } from './columnResize'
+import { resetColumn, resizeColumn, sanitizeUserWidths, type ResizeTable, type UserWidths } from './columnResize'
 import { ColumnResizeGrip } from './ColumnResizeGrip'
 import { useMeasure } from './useColumnFit'
 import { usePanelWidth } from './useElementWidth'
@@ -68,6 +68,9 @@ export function useColumnWidths(key: string): ColumnWidths {
 
 interface Scope {
   table: ResizeTable
+  flex?: string
+  /** the drawn fit, for a column whose header has no grip to measure */
+  fit: FitWidths
   labels: Readonly<Record<string, string>>
   widths: ColumnWidths
   /** the flex column's header carries the reset button (no Columns picker to hold it) */
@@ -84,7 +87,7 @@ export interface ColumnResizeScopeProps<R> {
   /** the drawn columns in draw order (the `FitColGroup`'s ids) */
   ids: readonly string[]
   flex?: string
-  /** the drawn fit: the flex column's edge stops at its width there */
+  /** the drawn fit */
   fit: FitWidths
   metrics?: FitMetrics
   /** the table has a Columns picker that offers "Reset column widths": no button in the header */
@@ -104,17 +107,16 @@ export function ColumnResizeScope<R>({ widths, cols, ids, flex, fit, metrics = M
     return out
   }, [cols, measure, metrics, pane])
   const labels = useMemo(() => Object.fromEntries(cols.map((c) => [c.id, c.label])), [cols])
-  const flexMin = flex === undefined ? 0 : (fit.widths[flex] ?? 0)
   const scope = useMemo<Scope>(
-    () => ({ table: { ids, flex, bounds, flexMin }, labels, widths, resetInHead: !resetInMenu, testId }),
-    [ids, flex, bounds, flexMin, labels, widths, resetInMenu, testId]
+    () => ({ table: { ids, bounds }, flex, fit, labels, widths, resetInHead: !resetInMenu, testId }),
+    [ids, flex, bounds, fit, labels, widths, resetInMenu, testId]
   )
   return <ScopeContext.Provider value={scope}>{children}</ScopeContext.Provider>
 }
 
-/** Every grip's column and its header cell's drawn width, in the grip's header row. */
-function drawnWidths(grip: HTMLElement): Record<string, number> {
-  const out: Record<string, number> = {}
+/** Every column's drawn width, off the header cells in the grip's row. */
+function drawnWidths(grip: HTMLElement, fit: FitWidths): Record<string, number> {
+  const out: Record<string, number> = { ...fit.widths }
   for (const g of grip.closest('tr')?.querySelectorAll('[data-resize-col]') ?? []) {
     const id = g.getAttribute('data-resize-col')
     const th = g.parentElement
@@ -147,8 +149,7 @@ export function ColumnGrip({ col }: { col: string }): JSX.Element | null {
   const scope = useContext(ScopeContext)
   if (scope?.table.ids.includes(col) !== true) return null
   const { table, widths } = scope
-  const reset = col === table.flex && scope.resetInHead && widths.resized ? <ResetWidthsButton scope={scope} /> : null
-  if (gripTarget(table, col) === null) return reset
+  const reset = col === scope.flex && scope.resetInHead && widths.resized ? <ResetWidthsButton scope={scope} /> : null
   const user = widths.user
   return (
     <>
@@ -158,12 +159,12 @@ export function ColumnGrip({ col }: { col: string }): JSX.Element | null {
         label={scope.labels[col] ?? col}
         testId={`${scope.testId}-resize`}
         onDragStart={(grip) => {
-          const start = drawnWidths(grip)
+          const start = drawnWidths(grip, scope.fit)
           return (dx) => widths.set(resizeColumn(user, table, { id: col, dx, start }))
         }}
-        onStep={(grip, dx) => widths.set(resizeColumn(user, table, { id: col, dx, start: drawnWidths(grip) }))}
-        onDoubleClick={() => widths.set(resetColumn(user, table, col))}
-        onReset={() => widths.set(resetColumn(user, table, col))}
+        onStep={(grip, dx) => widths.set(resizeColumn(user, table, { id: col, dx, start: drawnWidths(grip, scope.fit) }))}
+        onDoubleClick={() => widths.set(resetColumn(user, col))}
+        onReset={() => widths.set(resetColumn(user, col))}
       />
     </>
   )

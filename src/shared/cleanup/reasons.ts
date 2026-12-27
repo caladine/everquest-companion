@@ -49,9 +49,11 @@ interface Reason {
   why: string
   heading?: CheckHeading
   act?: CleanAct
+  /** its words after another reason, where the plain ones would read as said of the item */
+  after?: string
 }
 
-const safe = (why: string): Reason => ({ group: 'safe', why })
+const safe = (why: string, after?: string): Reason => ({ group: 'safe', why, ...(after === undefined ? {} : { after }) })
 const free = (act: CleanAct, why: string): Reason => ({ group: 'free', act, why })
 const check = (heading: CheckHeading, why: string, act: CleanAct = 'check'): Reason => ({ group: 'check', heading, why, act })
 const use = (why: string, act: CleanAct = 'keep'): Reason => ({ group: 'use', why, act })
@@ -60,11 +62,11 @@ export const REASONS = {
   // ---- safe: every question was asked and every answer is clear
   beaten: safe('Beaten by {x}'),
   trivial: safe('Only trivial recipes'),
-  otherClass: safe('Not your class'),
+  otherClass: safe('Not your class', 'quest not for your class'),
   notSkill: safe('Not your tradeskill'),
   questDone: safe('Quest done'),
-  rewardBeaten: safe('Reward beaten'),
-  rewardHave: safe('You have the reward'),
+  rewardBeaten: safe('Reward beaten', 'quest reward beaten'),
+  rewardHave: safe('You have the reward', 'you have the quest reward'),
   spellKnown: safe('In your spellbook'),
   pieceCapped: safe('Your collection has it at +{n}'),
   effectHave: safe('Have {x}'),
@@ -162,7 +164,7 @@ export interface Verdict {
   code: ReasonCode
   x?: string
   n?: number
-  /** a second reason of the same group: "Not your class, only trivial recipes" */
+  /** what became of its quest or recipe, after the first reason: "Not your class, only trivial recipes" */
   also?: ReasonCode
 }
 
@@ -176,6 +178,7 @@ const fill = (text: string, v: Verdict): string =>
 export function whyWords(v: Verdict): string {
   const first = fill(REASONS[v.code].why, v)
   if (v.also === undefined) return first
-  const second = fill(REASONS[v.also].why, v)
+  const also: Reason = REASONS[v.also]
+  const second = fill(also.after ?? also.why, v)
   return `${first}, ${second.charAt(0).toLowerCase()}${second.slice(1)}`
 }

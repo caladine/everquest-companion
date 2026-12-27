@@ -36,7 +36,7 @@
  *
  * Run: `npm run test:e2e -- loot-sort`.
  */
-import type { Page } from 'playwright-core'
+import type { ElectronApplication, Page } from 'playwright-core'
 import {
   buildIfStale,
   check,
@@ -50,7 +50,9 @@ import {
   waitHydrated
 } from './appHarness.mjs'
 import { mainWindow } from './appWindow.mjs'
+import { expectEdgeFollows } from './dragLimitSteps.mjs'
 import { launchOnFixture } from './logFixture.mjs'
+import { shootWindow } from './windowShot.mjs'
 // The app-wide timeslice's loot half (JOS-130) — next door, like every other step module here.
 // `stepNewSession` is JOS-436's, and it rides this spec for the same reason: it is a LEDGER
 // surface, and it needs the ledger in the state a user first sees it in.
@@ -211,6 +213,16 @@ async function stepRowStillDrills(page: Page): Promise<void> {
   check('a ledger row still opens that item’s drill-down', await appears(page, '[data-testid="loot-detail"]'))
 }
 
+/** A dragged column's edge follows the mouse, as on the Gear tab, and Reset column widths fills the panel again. */
+async function stepColumnsDrag(app: ElectronApplication, page: Page): Promise<void> {
+  const table = '[data-testid="loot-grouped-table"]'
+  await expectEdgeFollows(page, table, 'loot')
+  await shootWindow(app, page, 'loot-columns-dragged')
+  await page.click('[data-testid="loot-grouped-reset-widths"]')
+  const room = await page.$eval(table, (t) => (t.parentElement?.clientWidth ?? 0) - t.getBoundingClientRect().width)
+  check('Reset column widths fills the panel again', Math.abs(room) <= 1, room.toFixed(1))
+}
+
 async function main(): Promise<void> {
   buildIfStale()
 
@@ -233,6 +245,7 @@ async function main(): Promise<void> {
     await stepNothingCoversSort(page, LOOT_NAME, 'first row’s item name')
     await stepNothingCoversSort(page, PICKUP, 'notable-pickups chip')
     await stepSortChanges(page)
+    await stepColumnsDrag(app, page)
     // BEFORE the drill: that step takes the pane over and the ledger unmounts with it. The slice
     // control is a ledger surface, and it must be read in the state a user first sees.
     await stepLootSlice(page)

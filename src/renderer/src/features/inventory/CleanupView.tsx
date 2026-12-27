@@ -153,9 +153,7 @@ export default function CleanupView({ nav, toggle, onOpenBis }: { nav: NavBack; 
   const { held, view, place } = page
   return (
     <Box data-testid="cleanup-view" sx={{ display: 'flex', flexDirection: 'column', gap: 1, height: '100%', minHeight: 0, p: 0.5 }}>
-      <AreaTitle title="Inventory" caption="What you can get rid of, and why. You do it in game." start={<OriginBack nav={nav} testId="inventory-back" />}>
-        <Box sx={{ ml: 'auto' }}>{toggle}</Box>
-      </AreaTitle>
+      <AreaTitle title="Inventory" caption="What you can get rid of, and why. You do it in game." start={<OriginBack nav={nav} testId="inventory-back" />} views={toggle} />
       {held.ready && !held.exported && <NoExport />}
       {held.exported && (
         <>

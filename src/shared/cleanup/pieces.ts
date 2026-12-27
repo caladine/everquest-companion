@@ -7,11 +7,10 @@ import type { Verdict } from './reasons'
 import type { CleanupPiece } from './types'
 
 /**
- * THE ONE SWITCH. Loot merges into a collected piece by itself; whether a player can merge one in BY HAND nobody has
- * shown yet, so a copy of a collected piece says "Check your collection". Once the owner confirms it in game, true makes
- * it Combine.
+ * THE ONE SWITCH. Loot merges into a collected piece by itself, and the owner confirmed in game (2026-12-27) that a player
+ * can combine a spare with the one in the collection by hand, so a copy of a collected piece says Combine.
  */
-export const HAND_MERGE_INTO_COLLECTION_PROVEN = false as boolean
+export const HAND_MERGE_INTO_COLLECTION_PROVEN = true as boolean
 
 /** What to do with a loose copy, off what the book holds. `copies`: how many are loose in all. */
 export function pieceVerdict(piece: CleanupPiece, copies: number, handMerge = HAND_MERGE_INTO_COLLECTION_PROVEN): Verdict {

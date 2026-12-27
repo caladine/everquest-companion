@@ -49,6 +49,31 @@ async function openMotes(page: Page): Promise<void> {
   await page.waitForSelector(id('motes-view'), { timeout: 30_000 })
 }
 
+/** The How many column (owner, 2026-12-27: "things do not line up (the orange numbers)"): numbers under numbers, words under words, on the Use text's line. */
+async function linedUp(page: Page, label: string): Promise<void> {
+  const got = await page.evaluate(() => {
+    const spread = (xs: number[]): number => Math.max(...xs) - Math.min(...xs)
+    const all = (id: string): Element[] => [...document.querySelectorAll(`[data-testid="${id}"]`)]
+    /** where the text of an element stands: a zero-size mark on its baseline */
+    const base = (el: Element): number => {
+      const mark = document.createElement('span')
+      mark.style.cssText = 'display:inline-block;width:0;height:0'
+      el.prepend(mark)
+      const y = mark.getBoundingClientRect().bottom
+      mark.remove()
+      return y
+    }
+    const off = [...document.querySelectorAll('[data-testid="mote-step"]')].flatMap((row) => {
+      const n = row.querySelector('[data-testid="mote-number"]')
+      const use = row.querySelector('td:nth-child(2) p')
+      return n === null || use === null ? [] : [Math.abs(base(n) - base(use))]
+    })
+    const words = all('mote-word').filter((w) => w.textContent !== '')
+    return { n: all('mote-number').length, numbers: spread(all('mote-number').map((e) => e.getBoundingClientRect().right)), words: spread(words.map((e) => e.getBoundingClientRect().left)), line: Math.max(...off) }
+  })
+  check(`[${label}] the counts line up, numbers and words, on the line of the Use text`, got.n > 1 && got.numbers <= 1 && got.words <= 1 && got.line <= 1, JSON.stringify(got))
+}
+
 /** Both with no count known: each step both ways, both families' boxes, and nothing called enough or short. */
 async function bothUnread(page: Page, app: ElectronApplication): Promise<void> {
   await page.click(id('mote-family-both'))
@@ -57,6 +82,7 @@ async function bothUnread(page: Page, app: ElectronApplication): Promise<void> {
   check('…and calls nothing enough or short', (await textOf(page, 'mote-have-4')) === 'not read' && (await countOf(page, id('mote-short'))) === 0)
   const boxes = [await countOf(page, '[data-testid^="mote-held-m-"]'), await countOf(page, '[data-testid^="mote-held-f-"]')]
   check('…with a box for every grade of motes and of fragments', boxes.join(' ') === '10 10', boxes.join(' '))
+  await linedUp(page, 'Both, unread')
   await shootWindow(app, page, 'b1-both-unread')
 }
 
@@ -229,6 +255,7 @@ async function bothTogether(page: Page, overlay: Page, app: ElectronApplication)
     await resizeMainWindow(app, page, { width, height: 1000 })
     await expectShownWhole(page, '[data-testid^="mote-count-"], [data-testid^="mote-have-"], [data-testid^="mote-held-"]', `Both at ${String(width)} px`)
     await expectNoBrokenWords(page, id('motes-view'), `Both at ${String(width)} px`)
+    await linedUp(page, `Both at ${String(width)} px`)
     await shootWindow(app, page, `b2-both-${String(width)}`)
   }
   await resizeMainWindow(app, page, { width: 1280, height: 1000 })

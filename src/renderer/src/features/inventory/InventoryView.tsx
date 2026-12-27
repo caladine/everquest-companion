@@ -284,9 +284,7 @@ export default function InventoryView({ nav, toggle, onOpenLoot }: { nav: NavBac
 
   return (
     <Box data-testid="inventory-view" sx={{ display: 'flex', flexDirection: 'column', gap: 1, height: '100%', minHeight: 0, p: 0.5 }}>
-      <AreaTitle title="Inventory" caption="Everything you hold and what each item is for." start={<OriginBack nav={nav} testId="inventory-back" />}>
-        <Box sx={{ ml: 'auto' }}>{toggle}</Box>
-      </AreaTitle>
+      <AreaTitle title="Inventory" caption="Everything you hold and what each item is for." start={<OriginBack nav={nav} testId="inventory-back" />} views={toggle} />
       {exported && <OutputKindLine kind="inventory" why={EXPORT_WHY} testId="inventory-outputfile" />}
       {ready && !exported && <NoExport />}
       {(exported || currencies.items.length > 0) && (

@@ -100,12 +100,25 @@ const answers = async (p: Page, name: string, want: string): Promise<boolean> =>
 /** Press a row's own line (an open proof under it is for reading, not for closing). */
 const press = (p: Page, name: string): Promise<void> => p.click(`${row(name)} ${at('cleanup-why')}`)
 
+/** Where the List / Cleanup switch is, and how far after the page's title. */
+const toggleAt = (p: Page): Promise<{ x: number; y: number; gap: number }> =>
+  p.evaluate(() => {
+    const box = document.querySelector('[data-testid="inventory-mode"]')?.getBoundingClientRect()
+    const title = [...document.querySelectorAll('h1')].find((h) => h.textContent === 'Inventory')?.getBoundingClientRect()
+    return { x: box?.left ?? -1, y: box?.top ?? -1, gap: (box?.left ?? -1) - (title?.right ?? 0) }
+  })
+
 async function openCleanup(p: Page): Promise<boolean> {
   if (!check('the app lands on the nav', await appears(p, at('nav-inventory'), 60_000))) return false
   await p.click(at('nav-inventory'), { timeout: 30_000 })
   if (!check('the tab opens on the List', await appears(p, at('inventory-view'), 30_000))) return false
+  const list = await toggleAt(p)
+  await shoot(p, '0-list')
   await p.click(at('inventory-mode-cleanup'))
-  return check('Cleanup is one press away and answers', await appears(p, at('cleanup-headline'), 60_000))
+  const open = check('Cleanup is one press away and answers', await appears(p, at('cleanup-headline'), 60_000))
+  const cleanup = await toggleAt(p)
+  check('List / Cleanup sits right after the title, in the same place in both', list.gap > 0 && list.gap < 40 && Math.abs(list.x - cleanup.x) <= 1 && Math.abs(list.y - cleanup.y) <= 1, JSON.stringify({ list, cleanup }))
+  return open
 }
 
 async function stepSafe(p: Page): Promise<void> {
@@ -133,7 +146,7 @@ async function stepCheckFirst(p: Page): Promise<void> {
     if (await appears(p, at(`cleanup-check-fold-${id}`), 5_000)) await p.click(at(`cleanup-check-fold-${id}`))
   }
   await answers(p, 'Efreeti Statuette', 'check check: Raid drop')
-  await answers(p, 'Indicolite Gauntlets +2', 'check check: Also in your collection')
+  await answers(p, 'Indicolite Gauntlets +2', 'free combine: Into the one in your collection')
   await answers(p, 'An Item Nobody Wrote Down', 'check check: Not known to the app')
   await press(p, 'Indicolite Gauntlets +2')
   await shoot(p, '3-check-first', 1280, 1100)
