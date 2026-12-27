@@ -41,6 +41,7 @@ and `quests.json`; these follow:
 | `src/shared/zoneRecommended.json` (recommended level ranges, and each zone page's ZEM) | always, by `wiki-delta.sh` | `gen-zone-recommended.mts` over the page `Recommended Levels and ZEM List` (page cache, pageid 4) and the zone pages of the item cache. Without the item cache the committed ZEM rows are kept |
 | `src/shared/zoneLevelTable.json` (Maps > Where to level) | always, by `wiki-delta.sh` | `gen-zone-level-table.mts` over `zoneRecommended.json`, `zemMeasured.json` and `mobs.json`. Computed at dev time and shipped as a file (owner) |
 | `src/shared/succorPoints.json` | always, by `wiki-delta.sh` | "Succor points" below |
+| `factionWikiPicks.json` (Factions: the wiki's own best way) | a faction page changed; by hand, `wiki-delta.sh` does not run it | `gen-faction-wiki-picks.mts` over the page cache, zero requests |
 | `dataWeight.generated.json` | always, last | `gen-data-weight.mts` |
 
 - From a worktree the zone generators take `--item-cache=<dir>`. `tests/zoneRecommended.test.mts` and `tests/zoneLevelTable.test.mts`
