@@ -4812,6 +4812,9 @@ Laws
   128 pages changed, lost 0, step ids gone 0; review `status` and `redecide` unchanged. Spot-check of 15: 14 right,
   1 a nearby ground spawn's tip on the NPC's step (Solusek's Flower). Known misses: a follow-on whose "he" is someone
   else with no name to tell (Inert Potion's "before he spawned").
+  Since 2026-12-27 a name in quotes that the line gives a linked NPC (`"Veltar" ([[an iksar slave]])`, or the other way
+  round) means that NPC all along the line, when a step has it: the jailed Veltar's placeholder stood on the step for the
+  Veltar in the Dreadlands. `tests/questSpawnNotesPack.test.mts`.
 - A gate whose line names no faction is named on the FINAL details, after any override and the kill hits
   (`questGateFaction.ts`, `withNamedGates` in questPack.ts), each rule only when it gives ONE faction:
   a. the page: a named gate elsewhere on it (a step's or a quest-wide one) or a requirement sentence that

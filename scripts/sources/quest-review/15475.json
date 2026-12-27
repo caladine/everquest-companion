@@ -1,16 +1,12 @@
 {
-  "by": "ai",
-  "models": [
-    "haiku"
-  ],
-  "note": "The page never names the pack or sack that holds the four items; the four are read as handed in inside the full sack. The page does not say which related NPC (a pygmy skulking brute, a sabertooth tiger, a stoneglint cockatrice, war boned skeleton) drops each item. The upon-turn-in dialogue ends without a closing quote, so the last line of the reward is unclear.",
+  "by": "owner",
+  "note": "Written by an agent at the owner's word, 2026-12-27. The AI reading with one change: one Intact Pygmy Brute Choppers, not two. The page's \"a pair of\" is how one pair is said (one item page, one of the four boxes, like \"a pair of\" boots on the armor quests), no count. Still needed: the parser reads no steps from this page.",
   "override": {
     "handIns": [
       {
         "item": "Sabertooth Tiger Mane"
       },
       {
-        "count": 2,
         "item": "Intact Pygmy Brute Choppers"
       },
       {
@@ -37,7 +33,6 @@
             "item": "Sabertooth Tiger Mane"
           },
           {
-            "count": 2,
             "item": "Intact Pygmy Brute Choppers"
           },
           {
@@ -63,75 +58,9 @@
   "page": "Kwinn's Quest",
   "pageRev": 30999,
   "pageid": 15475,
-  "reading": {
-    "factionGates": [],
-    "handIns": [
-      {
-        "item": "Sabertooth Tiger Mane"
-      },
-      {
-        "count": 2,
-        "item": "Intact Pygmy Brute Choppers"
-      },
-      {
-        "item": "Stoneglint Lime Plume"
-      },
-      {
-        "item": "Skeleton Fist"
-      }
-    ],
-    "page": "Kwinn's Quest",
-    "pageRev": 30999,
-    "prereqQuests": [],
-    "problems": [
-      "The page never names the pack or sack that holds the four items; the four are read as handed in inside the full sack.",
-      "The page does not say which related NPC (a pygmy skulking brute, a sabertooth tiger, a stoneglint cockatrice, war boned skeleton) drops each item.",
-      "The upon-turn-in dialogue ends without a closing quote, so the last line of the reward is unclear."
-    ],
-    "steps": [
-      {
-        "kind": "talk",
-        "npc": "Kwinn the Outlander",
-        "part": "Walkthrough",
-        "say": "I am looking to trade for the mechanical thing",
-        "text": "Hail Kwinn the Outlander and ask about the mechanical thing",
-        "zone": "Firiona Vie"
-      },
-      {
-        "gives": [
-          {
-            "item": "Sabertooth Tiger Mane"
-          },
-          {
-            "count": 2,
-            "item": "Intact Pygmy Brute Choppers"
-          },
-          {
-            "item": "Stoneglint Lime Plume"
-          },
-          {
-            "item": "Skeleton Fist"
-          }
-        ],
-        "kind": "give",
-        "npc": "Kwinn the Outlander",
-        "part": "Walkthrough",
-        "receives": [
-          "Mechanical Iksar Tail"
-        ],
-        "text": "Return the full sack with the four combined items to Kwinn the Outlander",
-        "zone": "Firiona Vie"
-      }
-    ],
-    "wikiFix": "Add a Checklist section listing each of the four items with the mob that drops it."
-  },
-  "reason": "ambiguous",
-  "reviewedAt": "2026-12-03",
+  "reason": "contradiction",
+  "reviewedAt": "2026-12-27",
   "rulesHash": "981884f51bc7",
-  "signals": [
-    "unaccountedItems",
-    "walkthroughNoSteps"
-  ],
   "validation": {
     "ok": true,
     "unmatched": [],

@@ -19,6 +19,9 @@
  *   a list, about none. An NPC name that only opens a possessive item name ("Zordak Ragefire's Heart") names no NPC.
  *   A lead-in to a quote or a list ("until you loot:", "the following respawn command") is no fact; nor a sentence that
  *   opens with an act a step makes (give, kill, loot, obtain, talk ...: the step's own text, the spawn often another's).
+ * - A line that gives the proper name of an NPC of another step ('"Veltar" ([[an iksar slave]])', '[[an iksar slave]]
+ *   "Veltar"') means THAT NPC by the name, all along the line: two NPCs of one page can share it (2026-12-27: the jailed
+ *   Veltar's placeholder stood on the step for the Veltar in the Dreadlands). With no step for that NPC the name stands.
  * - The facts go, in page order and in the page's words, on the FIRST step whose NPC is that NPC, joined to its own
  *   note (`joinNotes`); one a step's text or note on the page already says (most of its words) is left out. The whole
  *   note stays within NOTE_MAX: a sentence that does not fit is cut at a clause end (`,` `;` ` - `) while the kept
@@ -46,6 +49,8 @@ export interface SpawnSentence {
 export interface SpawnLine {
   sentences: SpawnSentence[]
   masks: string[]
+  /** the names in quotes the line gives an NPC page it links: [name, NPC] */
+  aka: [string, string][]
 }
 
 const SPAWN_FACT = [
@@ -73,6 +78,12 @@ const PRONOUN_OPENING = /^\W*(he|she|it|they)(?:'s|'re)?\b/i
 const LEAD_IN = /:\s*$|\bthe following\b/i
 const KEEP = String.fromCharCode(0xe000)
 
+/** `"Veltar" ([[an iksar slave]])` and `[[an iksar slave]] "Veltar"`, bold marks between them allowed. */
+const AKA = [/"(?<name>[A-Z][^"[\]]*)"[\s']*\(\s*\[\[(?<npc>[^\]|#]+)[^\]]*\]\]\s*\)/g, /\[\[(?<npc>[^\]|#]+)[^\]]*\]\][\s']*"(?<name>[A-Z][^"[\]]*)"/g]
+
+const akaOf = (raw: string, isNpc: (name: string) => boolean): [string, string][] =>
+  AKA.flatMap((re) => [...raw.matchAll(re)].map((m): [string, string] => [m.groups?.name ?? '', (m.groups?.npc ?? '').trim()])).filter(([, npc]) => isNpc(npc))
+
 const isFact = (s: string): boolean => SPAWN_FACT.some((re) => re.test(s))
 
 /** The page's prose lines that hold a spawn fact, cut into sentences. `isNpc`: is a link target an NPC page of ours? */
@@ -93,7 +104,7 @@ export function spawnLines(wikitext: string, isNpc: (name: string) => boolean): 
       .map((x) => x.split(KEEP).join(' '))
       .map((x) => ({ text: stripMarkup(x), npcs: linkTargets(x).filter(isNpc) }))
       .filter((x) => x.text !== '')
-    if (sentences.some((x) => isFact(x.text))) out.push({ sentences, masks })
+    if (sentences.some((x) => isFact(x.text))) out.push({ sentences, masks, aka: akaOf(raw, isNpc) })
   }
   return out
 }
@@ -197,6 +208,13 @@ function isAbout(sentence: SpawnSentence, npc: string, state: LineState, ctx: { 
   return !(followOn && namesAnother(sentence.text, npc, masks))
 }
 
+/** Who a name means on this line: the step NPC the line gives it to, else the name itself. */
+function meantBy(name: string | undefined, line: SpawnLine, stepNpcs: readonly string[]): string | undefined {
+  if (name === undefined) return undefined
+  const npc = line.aka.find(([called]) => nameCore(called) === nameCore(name))?.[1]
+  return npc !== undefined && stepNpcs.some((s) => nameCore(s) === nameCore(npc)) ? npc : name
+}
+
 /** The spawn facts the page states about one NPC, in page order. `stepNpcs`: every NPC of the page's steps. */
 export function spawnFactsOf(npc: string, lines: readonly SpawnLine[], stepNpcs: readonly string[]): string[] {
   const out: string[] = []
@@ -204,7 +222,7 @@ export function spawnFactsOf(npc: string, lines: readonly SpawnLine[], stepNpcs:
     const state: LineState = { taken: false }
     for (const sentence of line.sentences) {
       const pronoun = PRONOUN_OPENING.exec(sentence.text)?.[1].toLowerCase()
-      const named = firstNamed(sentence, stepNpcs, line.masks)
+      const named = meantBy(firstNamed(sentence, stepNpcs, line.masks), line, stepNpcs)
       follow(state, pronoun, named)
       state.taken = isAbout(sentence, npc, state, { pronoun, named, stepNpcs, masks: line.masks }) && isTip(sentence.text)
       if (state.taken) out.push(sentence.text)
