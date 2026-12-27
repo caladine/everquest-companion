@@ -55,6 +55,8 @@ export interface BisTargetsProps {
   statCap: StatCap
   /** the rows are for "Hit my targets" (`bisAimText.aimRows`): the column edits the aims, not the caps */
   aiming: boolean
+  /** the skill mods the scores count (`bisText.modTotalsText`), a line under the table */
+  mods?: string
 }
 
 type SetTarget = (chip: TotalsRow['chip'], v: number | undefined) => void
@@ -82,7 +84,7 @@ function TargetInput({ row, onSet }: { row: TotalsRow; onSet: SetTarget }): JSX.
   )
 }
 
-function Toolbar({ prefs, setPrefs, setup, statCap: inForce }: Omit<BisTargetsProps, 'rows' | 'plus' | 'aiming'>): JSX.Element {
+function Toolbar({ prefs, setPrefs, setup, statCap: inForce }: Omit<BisTargetsProps, 'rows' | 'plus' | 'aiming' | 'mods'>): JSX.Element {
   const typed = statCapFor(prefs, inForce.value)
   const [cap, setCap] = useState(String(typed))
   useEffect(() => setCap(String(typed)), [typed])
@@ -182,7 +184,7 @@ function AimCell({ row, onSet }: { row: TotalsRow; onSet: SetTarget }): JSX.Elem
 /** Best with buffs: amber past a cap; aiming for a target, green once it is reached. */
 const withBuffsColour = (r: TotalsRow): string | undefined => (r.aim?.reached === true ? 'success.main' : r.withBuffsWhy === undefined ? undefined : 'warning.main')
 
-export default function BisTargets({ rows, plus, prefs, setPrefs, setup, statCap, aiming }: BisTargetsProps): JSX.Element {
+export default function BisTargets({ rows, plus, prefs, setPrefs, setup, statCap, aiming, mods }: BisTargetsProps): JSX.Element {
   const onSet: SetTarget = (chip, v) => setPrefs(aiming ? withAims(prefs, { [chip]: v }) : withCaps(prefs, setup, { [chip]: v }))
   const targets = aiming || prefs.targets
   const sort = useColumnSort(TABLE_SORT_KEYS.bisTotals, SORT)
@@ -240,6 +242,7 @@ export default function BisTargets({ rows, plus, prefs, setPrefs, setup, statCap
           </TableBody>
         </Table>
       </Box>
+      {mods !== undefined && <Typography variant="caption" sx={{ color: 'text.secondary', maxWidth: 1080 }} data-testid="bis-totals-mods">{mods}</Typography>}
     </Stack>
   )
 }

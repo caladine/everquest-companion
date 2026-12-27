@@ -101,10 +101,10 @@ function bowCells(next: () => number): SearchCell[] {
   return cells
 }
 
-/** The bow rule on top of `value`: a bow in RANGE leaves AMMO only its arrow or nothing. */
+/** The bow rule on top of `value`: a bow in RANGE has its arrow in AMMO, since its score counts that arrow (Malkil, 2026-12-27). */
 function bowValue(cells: readonly SearchCell[], choice: readonly number[], rate: HasteRate): number {
   const bowUp = choice[2] >= 0 && cells[2].candidates[choice[2]].bow === true
-  if (bowUp && choice[3] >= 0 && cells[3].candidates[choice[3]].key !== 'arrow') return Number.NEGATIVE_INFINITY
+  if (bowUp && (choice[3] < 0 || cells[3].candidates[choice[3]].key !== 'arrow')) return Number.NEGATIVE_INFINITY
   return value(cells, choice, rate)
 }
 

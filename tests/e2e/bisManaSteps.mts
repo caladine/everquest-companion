@@ -49,7 +49,7 @@ const noteText = (page: Page, ok: (m: RegExpExecArray) => boolean = () => true):
   }, { timeoutMs: 30_000 })
 
 /** Opens the tab with other classes picked; the stored classes and board as they were, for putting back. */
-async function withClasses(page: Page, classes: readonly string[], open: (page: Page) => Promise<boolean>): Promise<[string, string | null][]> {
+export async function withClasses(page: Page, classes: readonly string[], open: (page: Page) => Promise<boolean>): Promise<[string, string | null][]> {
   const was = await page.evaluate((c) => {
     const held = ['eq.gear.classes', 'eq.gear.tiers'].map((k): [string, string | null] => [k, localStorage.getItem(k)])
     localStorage.setItem('eq.gear.classes', JSON.stringify({ '*': c }))
@@ -58,6 +58,18 @@ async function withClasses(page: Page, classes: readonly string[], open: (page: 
   await page.reload()
   await open(page)
   return was
+}
+
+/** Undoes `withClasses`: the stored classes and board as they were, and the tab open on them. */
+export async function putBack(page: Page, was: readonly [string, string | null][], open: (page: Page) => Promise<boolean>): Promise<boolean> {
+  await page.evaluate((held) => {
+    for (const [k, v] of held) {
+      if (v === null) localStorage.removeItem(k)
+      else localStorage.setItem(k, v)
+    }
+  }, was)
+  await page.reload()
+  return open(page)
 }
 
 export async function stepManaHighest(page: Page, shoot: (page: Page, name: string) => Promise<void>, open: (page: Page) => Promise<boolean>): Promise<void> {
@@ -90,14 +102,7 @@ export async function stepManaHighest(page: Page, shoot: (page: Page, name: stri
   const turned = await noteText(page, (x) => x[1] === loses)
   check('with only the other stat in a tier the sheet builds for it', LINE.exec(turned)?.[1] === loses, turned)
   await shoot(page, '0-mana-highest-one')
-  await page.evaluate((held) => {
-    for (const [k, v] of held) {
-      if (v === null) localStorage.removeItem(k)
-      else localStorage.setItem(k, v)
-    }
-  }, was)
-  await page.reload()
-  check('back on the trio', await open(page))
+  check('back on the trio', await putBack(page, was, open))
   check('…with no line again', (await countOf(page, NOTE)) === 0)
 }
 

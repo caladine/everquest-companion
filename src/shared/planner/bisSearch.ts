@@ -9,7 +9,7 @@
 // two-hander in PRIMARY closes SECONDARY. (3) Worn haste does not stack, so the loadout is paid for
 // its single best haste once, not once per item. (4) A bow in RANGE puts the cell's arrow in AMMO
 // (owner, 2026-11-25: *"If a bow is equipped in the ranged slot an arrow should be equipped in the
-// ammo slot"*).
+// ammo slot"*). A bow's `base` counts the arrow's damage (`bisSheet.armed`), so that copy is the bow's: no other cell may take it.
 //
 // HOW, AND WHY NOT BRANCH AND BOUND: (1) alone is an ASSIGNMENT problem — cells on one side, item
 // copies on the other, each cell takes one copy or stays empty — and the Hungarian method solves it
@@ -237,19 +237,38 @@ function hasteChoices(lists: readonly (readonly Option[])[], rate: HasteRate): (
   return out
 }
 
-function solve(lists: readonly (readonly Option[])[], forced: Forced | null, rate: HasteRate): Omit<SearchResult, 'bow'> {
+/** The bow's arrow and the cell that holds it, AMMO. */
+interface KeptArrow {
+  cell: number
+  arrow: SearchCandidate
+}
+
+function keptArrow(cells: readonly SearchCell[]): KeptArrow | null {
+  const cell = cells.findIndex((c) => c.arrow !== undefined)
+  const arrow = cells.at(cell)?.arrow
+  return cell < 0 || arrow === undefined ? null : { cell, arrow }
+}
+
+/** The one copy is the bow's: it cannot also be the haste item somewhere else. */
+const takesArrow = (forced: Forced, kept: KeptArrow): boolean => forced.option.cand.key === kept.arrow.key && (forced.cell === kept.cell || kept.arrow.copies < 2)
+
+function solve(lists: readonly (readonly Option[])[], forced: Forced | null, rate: HasteRate, kept: KeptArrow | null): Omit<SearchResult, 'bow'> {
   const left = new Map<string, number>()
   // the most any entry allows: a locked entry may allow more copies than the same item elsewhere (`lockedLists`)
   for (const list of lists) for (const o of list) left.set(o.cand.key, Math.max(left.get(o.cand.key) ?? 0, o.cand.copies))
   let total = 0
+  if (kept !== null) {
+    left.set(kept.arrow.key, (left.get(kept.arrow.key) ?? 0) - 1)
+    total += weightOf(kept.arrow, rate)
+  }
   if (forced !== null) {
     const c = forced.option.cand
     left.set(c.key, (left.get(c.key) ?? 0) - 1)
     total += weightOf(c, rate) + c.haste * rate.perPercent
   }
-  const open = lists.map((list, i) => (forced !== null && i === forced.cell ? [] : list))
+  const open = lists.map((list, i) => ((forced !== null && i === forced.cell) || i === kept?.cell ? [] : list))
   const { picks, value } = assign(open, left, rate)
-  const choice = picks.map((p, i) => (forced !== null && i === forced.cell ? forced.option.index : (p?.index ?? -1)))
+  const choice = picks.map((p, i) => (i === kept?.cell ? 0 : forced !== null && i === forced.cell ? forced.option.index : (p?.index ?? -1)))
   return { choice, total: total + value }
 }
 
@@ -270,8 +289,10 @@ function bestOver(cells: readonly SearchCell[], rate: HasteRate, start: SearchRe
   for (const [twoHand, bow] of VARIANTS) {
     const lists = variant(cells, twoHand, bow)
     if ((twoHand && !holds(cells, lists, (c) => c.isPrimary)) || (bow && !holds(cells, lists, (c) => c.isRange === true))) continue
+    const kept = bow ? keptArrow(cells) : null
     for (const forced of hasteChoices(lists, rate)) {
-      const result = solve(lists, forced, rate)
+      if (kept !== null && forced !== null && takesArrow(forced, kept)) continue
+      const result = solve(lists, forced, rate, kept)
       if (result.total > best.total + 1e-9) best = { ...result, bow }
     }
   }

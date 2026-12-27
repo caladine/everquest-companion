@@ -26,6 +26,7 @@ import { equipSlotOf, isAnyCell } from '@shared/planner/types'
 import { weaponSkillGap } from '@shared/planner/meleeModel'
 import { handSwingRow, handsWeaponLabel } from '@shared/planner/handsWeapon'
 import { skillModParts, type SkillModBoard, type SkillModPart } from '@shared/planner/bisSkillMods'
+import { bowArrowHint, bowText } from './bisBowText'
 import { budgetText, capsLine, compareHints, compareRows, hasteNote, mainHandText, offHandText, plusNote, weaponSkillText, type CompareRow, type Tone } from './bisText'
 import { wornName, type WornCell } from './gearCompare'
 import { pastTargetText } from './bisAimText'
@@ -121,6 +122,7 @@ function compareNotes({ cell, wornRow, model }: Pick<BisCompareProps, 'cell' | '
   const past = (name: string, terms: CellScore['terms']): string | undefined => (cell.aim === undefined ? undefined : pastTargetText(name, terms))
   return [
     untrainedNote(cell, model),
+    ...bowNotes(cell, wornRow, model),
     pick === undefined ? undefined : past(pick.row.name, picked?.terms ?? []),
     wornRow === undefined ? undefined : past(wornRow.name, wornScore?.terms ?? []),
     pick === undefined ? undefined : hasteNote(statsWithWorn(pick.row).HASTE, pick.hasteCounted, cell.otherHaste),
@@ -128,6 +130,16 @@ function compareNotes({ cell, wornRow, model }: Pick<BisCompareProps, 'cell' | '
     pick === undefined ? undefined : wornEffectNote(pick.row, pick.wornElsewhere === true),
     wornRow === undefined ? undefined : wornEffectNote(wornRow, false)
   ].filter((n): n is string => n !== undefined)
+}
+
+/** Each bow's own stats under the RANGE table, whose ratio row counts the arrow with them (`bisArrows.ts`). */
+function bowNotes(cell: BisCell, wornRow: GearRow | undefined, model: TierModel): string[] {
+  if (cell.cell !== 'RANGE') return []
+  const note = (row: GearRow | undefined): string[] => {
+    const own = row === undefined ? undefined : bowText(row, model.arrow)?.own
+    return row === undefined || own === undefined ? [] : [`${row.name}. ${own}`]
+  }
+  return [...note(cell.pick?.row), ...note(wornRow)]
 }
 
 /** An item's worn effect under the table: its stats are in the rows above, or count once when another pick gives the same effect. */
@@ -147,6 +159,7 @@ function untrainedNote(cell: BisCell, model: TierModel): string | undefined {
 
 /** Under the table when a hand's ratio is compared: why it is worth what it is in this hand (eqlwiki's Dual Wield model). */
 function ratioHint(rows: readonly CompareRow[], cell: BisCell['cell'], model: TierModel): string[] {
+  if (cell === 'RANGE' && model.arrow !== undefined && rows.some((r) => r.chip === 'RATIO_RANGED')) return [bowArrowHint(model.arrow)]
   if (!rows.some((r) => r.chip === 'RATIO_1H' || r.chip === 'RATIO_2H')) return []
   const hand = equipSlotOf(cell)
   if (hand === 'SECONDARY') return [offHandText(modelOffHand(model))]

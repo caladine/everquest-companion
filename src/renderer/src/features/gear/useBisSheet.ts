@@ -21,21 +21,21 @@ import { attributeCaps, itemHasteRoom, type StatCaps } from '@shared/planner/sta
 import { withMana, type TierModel } from '@shared/planner/tierWeights'
 import type { PlanSlotId } from '@shared/planner/types'
 import { kept, type Kept } from '../../lib/kept'
-import { useEraView } from '../../lib/useEraFilter'
 import { useReincarnationCap } from '../aa/useAaRanks'
 import { useDeity } from '../character/useDeity'
 import type { WornCell } from './BisCells'
 import { aimRows, aimSummary } from './bisAimText'
 import { activeSetup, type BisPrefs } from './bisPrefs'
-import { loadoutTotals, ownedCopies, totalsRows } from './bisText'
+import { loadoutTotals, totalsRows } from './bisText'
 import { collectionOnlyKeys } from './gearOwnership'
-import { useEraHidden, useLeftOut, useGearClasses, useGearCompare, useGearIndex, useGearOwnership, useUpgradeState } from './gearData'
+import { useGearClasses, useGearCompare, useGearIndex, useGearOwnership, useUpgradeState } from './gearData'
 import { wornCell } from './gearCompare'
 import type { ManaSides } from './bisManaText'
 import { keepManaSide } from './manaSide'
 import { scaleAll } from './gearFilter'
 import { useAims, useMostPossible } from './useBisAims'
-import { useAmbidexterity, useLoggedSkills, useObtainableGate, useTierModel } from './useBisData'
+import { useAmbidexterity, useLoggedSkills, useTierModel } from './useBisData'
+import { useBisGate } from './useBisGate'
 import { useOutsideStats } from './useOutsideStats'
 
 /** What is worn in each cell (the dump's join), with the item data's row when it knows the item. */
@@ -89,25 +89,13 @@ export function useBisInputs(prefs: BisPrefs) {
  * like with like. The model (units) stays measured at base, so the slider moves scores, not what S means.
  */
 export function useBisSheet(rows: readonly GearRow[], prefs: BisPrefs, { classes, deity, model: anySide, state, statCaps, outside, excluded, locked }: { classes: readonly ClassAbbr[]; deity: string | null; excluded: ReadonlySet<string>; locked: BisLocks; model: TierModel; state: ItemUpgradeState; statCaps: StatCaps; outside: OutsideStats }) {
-  const { eraUnconfirmed } = useEraHidden()
-  // The Era menu's releases bind every row, held, looted and worn too (`BisOptions.listed`; owner, 2026-12-14).
-  const leftOut = useLeftOut(useEraView('bis', !prefs.era))
-  const listed = kept(LISTED, [leftOut], () => (leftOut === undefined ? undefined : (r: GearRow): boolean => !leftOut(r)))
   const ownership = useGearOwnership()
+  const { listed, held: owned, admit, obtain } = useBisGate(rows, prefs, ownership.map)
   const compare = useGearCompare(rows, ITEM_UPGRADE_BASE)
   // Only what the board is made of: a choice beside it (a target, the Target column) does not run the sheet again.
   const { preset, board, step, split, caps } = prefs
   const setup = useMemo(() => activeSetup({ preset, board, step, split, caps }, classes), [preset, board, step, split, caps, classes])
-  const owned = kept(OWNED, [ownership.map], () => ownedCopies(ownership.map))
   const collected = kept(COLLECTED, [ownership.map], () => collectionOnlyKeys(ownership.map))
-  // Current era here is the Recommended tab's rule: only a positive in-era (`eraUnconfirmed`); a held copy passes anyway (`bisAdmits`).
-  // Obtainable (owner, 2026-11-29): a source within reach (the Level box or the highest level ever, plus the margin), crafted, or no stated level at all (`planner/bisObtainable`).
-  const obtain = useObtainableGate(rows, { on: prefs.obtainable, level: prefs.level, margin: prefs.obtainableMargin, eraOnly: prefs.era })
-  const admit = kept(ADMIT, [prefs.era, eraUnconfirmed, obtain.admit], () => {
-    const era = (r: GearRow): boolean => !(prefs.era && eraUnconfirmed(r))
-    const reach = obtain.admit
-    return reach === undefined ? era : (r: GearRow) => era(r) && reach(r)
-  })
   const scaled = kept(SCALED, [rows, state.full, state.fraction, state.amplified, state.donor], () => scaleAll(rows, state))
   const worn = useWorn(compare, state)
   const hasteRoom = itemHasteRoom(prefs.level, prefs.spellHaste)
@@ -132,7 +120,8 @@ export function useBisSheet(rows: readonly GearRow[], prefs: BisPrefs, { classes
   // For classes that cast from both INT and WIS the sheet says which gives its mana, and all that reads the sheet reads
   // the model on that side (owner, 2026-12-16; `planner/bisMana.ts`). What is worn has totals and an answer of its own.
   const side = built.mana?.stat
-  const model = side === undefined ? anySide : withMana(anySide, side)
+  // The plan's own model: on that side, and counting a bow with the arrow this sheet puts in Ammo (`bisSheet.armed`).
+  const model = plan.opts.model
   useEffect(() => {
     if (side !== undefined) keepManaSide(classes, side)
   }, [classes, side])
@@ -155,10 +144,7 @@ export function useBisSheet(rows: readonly GearRow[], prefs: BisPrefs, { classes
   return { model, mana: built.mana, setup, ranked, aims, summary, owned, collected, admit, listed, worn, sheet, chosen, applied, totals, hasteRoom, obtainNote: obtain.note, reach: obtain.reach, scaled, options: base, hasDump: compare.hasDump, hidden }
 }
 
-const LISTED: Kept<((r: GearRow) => boolean) | undefined> = { last: null }
-const OWNED: Kept<ReadonlyMap<string, number>> = { last: null }
 const COLLECTED: Kept<ReadonlySet<string>> = { last: null }
-const ADMIT: Kept<(r: GearRow) => boolean> = { last: null }
 const SCALED: Kept<GearRow[]> = { last: null }
 const BASE: Kept<BisOptions> = { last: null }
 const HIDDEN: Kept<ReturnType<typeof bisHidden>> = { last: null }

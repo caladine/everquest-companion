@@ -628,6 +628,13 @@ wiki.project1999.com refused the fetch (403).
     points an ATK): 5% of what two Wu's Fist of Mastery +10 earn as weapons, (145.8 + 94.0) x 5% = 12.0 points = 11.2
     ATK; 5% of haste 10.3 points = 9.7 ATK. `skillModWorth.OFFENSE_ATK_PER_POINT` 0.88 x 12.5 skill points = 11. The Plan
     tab's ATK weight (2) is far above its weapon term's (5% of it is 2.9 ATK), so there the same 11 ATK reads generous.
+  - Is 11 too low? Looked at 2026-12-27 (Malkil asked why the mod changes no pick); IT STAYS 11 UNTIL THE TEST IS REPEATED.
+    For more: +11 ATK itself buys 0.5% to 1.7% damage at offense 512 by the classic emulators' hit roll (EQMacEmu
+    `attack.cpp`; sourced, not measured in Legends), where 5% takes 28 to 104 ATK; the archery test below (132.7 offense,
+    average hit 118 to 153) gives 25. Against: one test with a wide band, and archery standing for melee. At 25 no Best in
+    slot pick changes (ten class mixes, +0 and +10; the gloves move 0 to 2 places in Hands), but on the Plan tab they go
+    from 2nd to 1st in Hands for the Damage focus of WAR/MNK/SHM and RNG/WAR/MNK. Not ten times 11: damage is a product, so
+    5% more is 5% of any ONE factor (ratio 12.0 points, haste 10.3), not of every melee point added up (108 to 232).
   - Where it lands (2026-12-16, nine class picks, +0 and +10, class and melee boards): no Best in slot pick changes;
     Pawbusting Gloves, the only item with the mod, go 9th to 8th for HANDS at +0 and 17th to 16th at +10 on the trio.
   - What is still weak in it: the gloves' 13 DEX rode along; all but one of the off rounds came before the on rounds;
