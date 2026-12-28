@@ -121,7 +121,7 @@ test("BURST OF POWER: ranks that print the same 15% are told apart by price, els
   assert.deepEqual(at([blk(9), blk(11)], [...bought, spend('Burst of Power', 4, T + 5)]), [4, 'log'])
 })
 
-test("PAST THE CAP: a list right after buying the top rank prints a rank the game does not sell; no rank is added (owner's list, 2026-12-28 23:44)", () => {
+test("PAST THE CAP: a list can print a rank above the window's last one; no rank is added (owner's list, 2026-12-28 23:44)", () => {
   const fury = (pct: number, cost: number): AaListBlock => ({ id: 40, name: 'Combat Fury', description: `This passive ability increases your chance of performing a critical melee hit with all skills by ${String(pct)}%.`, cost })
   const blocks = [fury(7, 6), fury(10, 9), fury(227, 40)]
   const r = row(ranks({ list: { ts: T, blocks, zoneBefore: T - 60_000 }, spends: [spend('Combat Fury', 6, T - 6000)] }), 'Combat Fury')

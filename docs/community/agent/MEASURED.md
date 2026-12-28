@@ -636,7 +636,7 @@ Cost per Level: <n>
 - **It follows the loadout in force and includes AAs not owned.** It ignores level: a level-1 character sees level-50 AAs. So a fresh character's list cannot show an AA's top rank.
 - **Trap: a list taken soon after a purchase can be out of date until a swap or a zone,** and can print a rank the game does not sell. Right after a rank-3 purchase Pottery Mastery printed ranks 2 and 3 back to back and a "rank 4" at cost 20 about
   seventy blocks later; after a swap it was one block, 3/3. Again on 2026-12-28 23:44, seconds after buying the top rank: Circular Breathing 7, 8 and a "9" at cost 10, Combat Fury
-  7%, 10% and "227%" at cost 40; the window shows 8 and 6 as the last ranks. That run also left out blocks the one 18 minutes earlier had (lower Unbound ranks, Rampage); why is not known. So the same id twice in one run is not a new run. Every run measured opens on `#1` Innate Eminence.
+  7%, 10% and "227%" at cost 40; the window shows 8 and 6 as the last ranks. That run also left out blocks the one 18 minutes earlier had (lower Unbound ranks, Rampage). Not proven why, for the extra blocks or the missing ones: the two runs may also differ in character level. So the same id twice in one run is not a new run. Every run measured opens on `#1` Innate Eminence.
 - It prints no requirements, no timer, and for an activated rank neither its passive half nor its refresh.
 - `Class Reincarnation: <class>` rows (#26000 to #26044) print Thrash's text as their description since at least 2026-12-06: the game's mistake, never data.
 - Since the Kunark patch a maxed AA prints its top rank and a new rank above it.
