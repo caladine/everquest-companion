@@ -19,3 +19,4 @@ Rewrite them for players then. Keep the thanks.
 - Best in slot: a worn item with its Amplification slot filled scores the same as the worn item and as the pick.
 - The smallest overlays: A- / A+ stay whole, and nothing covers Lock and Close.
 - Cartographer: one Light / Dark choice, "Map background in game". The second one, under the map, only changed the background and showed black lines on black.
+- Leveling guide: gold and motes are counted at the level your log shows, also after a loadout swap; before, play on another loadout could sit at the wrong level. The Developer's route is counted again the same way. After a swap, type /who.

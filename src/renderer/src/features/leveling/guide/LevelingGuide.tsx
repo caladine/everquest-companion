@@ -47,6 +47,7 @@ import { guideShowsOwnLog } from '@shared/guideJourney'
 import GuideJourneyTime from './GuideJourneyTime'
 import { guideJourneyHours, guideJourneyTime, guideJourneyTimeColumn, journeyBands, guideColumnAfterClick } from '@shared/guideJourneyTime'
 import { useRowFlash } from './useRowFlash'
+import { GameCommand } from '../../../lib/GameCommand'
 import { useEraShowAll, useEraView } from '../../../lib/useEraFilter'
 
 const SUBTITLE: Record<GuidePrefs['view'], string> = {
@@ -198,7 +199,7 @@ function SourceNote({ mine, log, days, scoped }: { mine: boolean; log: GuideLog;
       </Typography>
     )
   }
-  const { unknownBonus } = log
+  const { unknownBonus, unknownHours } = log
   return (
     <>
       <Typography variant="body2" sx={{ color: 'text.secondary' }} data-testid="guide-log-span">
@@ -208,6 +209,12 @@ function SourceNote({ mine, log, days, scoped }: { mine: boolean; log: GuideLog;
             : 'Your log has no experience lines yet.'
           : `From your log ${spanWords(log, days)}: ${String(log.levelsMeasured)} levels measured, ${log.activeHours.toFixed(1)} active hours${log.levelsUnstated > 0 ? `, ${String(log.levelsUnstated)} levels not enough data (no experience line stated a percent)` : ''}. Archived logs are included while Summarize and archive log (Preferences) is on.`}
       </Typography>
+      {unknownHours >= 0.05 && (
+        <Typography variant="body2" sx={{ color: 'text.secondary' }} data-testid="guide-unknown-level">
+          {unknownHours.toFixed(1)} of those hours are left out of Gold and Potential: your log does not say what level you were. After a loadout
+          swap, type <GameCommand cmd="/who" />.
+        </Typography>
+      )}
       {unknownBonus.lines > 0 && (
         <Typography variant="body2" sx={{ color: 'warning.main' }} data-testid="guide-unknown-event">
           Unknown XP event, not divided out: {unknownBonus.lines} experience lines carry a bonus outside every event the app

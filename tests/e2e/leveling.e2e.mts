@@ -716,7 +716,7 @@ async function main(): Promise<void> {
       // …and the new readout beside it (JOS-445), for the same reason and in the same place: a
       // surface the owner asked for gets a picture. Both cameras run after every measurement.
       await shootBestSpells(app, page)
-      await stepGuideSource(page)
+      await stepGuideSource(app, page, log)
     }
 
     check('no renderer console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '))
