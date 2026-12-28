@@ -16,7 +16,12 @@ const PURPLE = '[data-testid="bis-cell"][data-upgrade]'
 
 const counted = (page: Page, sel: string, some: boolean): Promise<number> => settle(() => countOf(page, sel), (n) => n > 0 === some, { timeoutMs: 20_000 })
 
+/** The board total and every pick, which follow the controls a moment later. */
+const sheet = (page: Page): Promise<string> =>
+  page.locator('[data-testid="bis-summary"], [data-testid="bis-cell-item"]').evaluateAll((els) => els.map((e) => e.textContent?.trim() ?? '').join(' | '))
+
 export async function stepKeepRank(page: Page): Promise<void> {
+  const was = await sheet(page)
   await page.click(OWNED, { timeout: 15_000 })
   check('a worn pick below the slider is a purple card', (await counted(page, PURPLE, true)) > 0)
   // the slider to +0, under every worn rank
@@ -31,4 +36,6 @@ export async function stepKeepRank(page: Page): Promise<void> {
   check('and off again takes it away', (await counted(page, BADGE, false)) === 0)
   await page.locator(TIER).press('End', { timeout: 15_000 })
   await page.click(OWNED, { timeout: 15_000 })
+  // the steps after this one read the sheet at once
+  check('the slider and Owned only put back give the same sheet', (await settle(() => sheet(page), (t) => t === was, { timeoutMs: 20_000 })) === was)
 }
