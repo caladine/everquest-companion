@@ -181,6 +181,15 @@ test('AN UNFILLED ITEM BLUEPRINT STATES NOTHING: NO SLOTS, STATS, DROPS, QUESTS,
   assert.equal(isUnfilledItemBlueprint(BLUEPRINT.replace(/Mob_Name/, 'Lord Rikantus Everling').replace(/Zone_Name/, 'Nektropos Castle').replace(/Quest_Name/, 'The Betrayer').replace(/Slot: PRIMARY[^<]*/, 'Slot: BACK')), false)
 })
 
+test('AN ICON ID IS ITS DIGITS, WITH ONE STRAY LETTER AFTER THEM DROPPED; A WORD IS NO ID (Wurm Egg, 2026-12-28)', () => {
+  const iconOf = (id: string): number | undefined =>
+    parseItemWikitext('Wurm Egg', `{{Itempage\n|itemname = Wurm Egg\n|lucy_img_ID = ${id}\n|statsblock = WT: 0.6 Size: SMALL\n}}`).iconId
+  assert.equal(iconOf('969a'), 969)
+  assert.equal(iconOf('969'), 969)
+  assert.equal(iconOf('evil_eye_eyestalks'), undefined)
+  assert.equal(iconOf(''), undefined)
+})
+
 // The cached Oakwynd page, whole (2026-11-25): a GM-event bow whose page opens with the banner.
 const OAKWYND = `{{:Does Not Exist}}
 

@@ -144,7 +144,8 @@ wiki's data pack, or the loot sent to the wiki's drop database.
 - `lootSets.json` is imported by no screen yet; showing it waits for the owner. It could expand 383 mob drops that name a set.
 - Zone aliases are never taken from the pack: `zones.ts` is written by hand. A dozen the pack has and we lack (`kerra`, `northro`,
   `newsebilis`) wait for a review by hand.
-- Wurm Egg's page has the icon id `969a`; the pack reads 969. That is a wiki fix.
+- Wurm Egg's page has the icon id `969a`; the parser drops the one letter (`parseIconId`) and reads 969, the pack's own number and
+  an egg picture.
 - `MOB_ZONE_FIXES` (`scripts/sources/mobPage.ts`) corrects a page's wrong zone. Each row cites a log line and goes once the wiki agrees.
 
 ## Loot sent to the drop database
