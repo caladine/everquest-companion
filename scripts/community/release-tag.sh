@@ -5,7 +5,9 @@
 # Usage (Git Bash, from the MAIN clone on a clean main_community, Node 24 first on PATH in /c/ form):
 #   bash scripts/community/release-tag.sh --dry-run    # every check, the commands it would run; no push, no tag
 #   bash scripts/community/release-tag.sh              # push main_community, tag, push the tag, watch the run
-#   bash scripts/community/release-tag.sh --no-watch   # the same, without waiting for the run
+#   bash scripts/community/release-tag.sh --no-watch   # the same, without waiting for the runs
+#   bash scripts/community/release-tag.sh --linux [--dry-run]   # only the Linux files again, for this
+#                                                      # version's published release (a retry)
 #
 # It runs only on the owner's word to release (RULES.md rule 10; the skill, step 0.1: his own
 # request to release is that word). It never promotes: the release is published NOT marked Latest,
@@ -22,16 +24,23 @@
 # push origin community-<v> (never a v* tag: on an older commit it starts the creator's build.yml);
 # the run started by the tag is found and watched with `gh run watch --exit-status`. Its last job,
 # "Verify the published release" (verify-release.sh), is the check on the assets and on Latest
-# still being the previous release: exit 0 here means that job passed.
+# still being the previous release. Then the Linux run (community-linux.yml), which GitHub starts by itself
+# when that one is green, is found by its title and watched, and `release-complete.sh --staged` checks every
+# platform's files.
+#
+# Exit 0: every platform's files are on the release, ready to promote. 1: stopped, or the Windows run is red.
+# 3: the Windows release is out and fine, but its Linux files are not on it: do not promote; `--linux` starts
+# that build again (skill section 5, "The Linux run").
 set -uo pipefail
 
 repo_slug=kaltinril/everquest-companion
-dry=0; watch=1
+dry=0; watch=1; linux_only=0
 for a in "$@"; do
   case "$a" in
     --dry-run) dry=1 ;;
     --no-watch) watch=0 ;;
-    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+    --linux) linux_only=1 ;;
+    -h|--help) sed -n '2,/^set /p' "$0" | sed '$d'; exit 0 ;;
     *) echo "release-tag: unknown argument $a" >&2; exit 2 ;;
   esac
 done
@@ -42,6 +51,42 @@ run() { if [ $dry = 1 ]; then echo "  (dry run) $*"; else "$@"; fi; }
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(git rev-parse --show-toplevel) || fail "not in a git checkout"
 cd "$repo"
+
+# ---- the Linux files ----------------------------------------------------------------------------------
+linux_workflow=community-linux.yml
+# The newest Linux run for $tag, by its title (the workflow's run-name); empty when there is none.
+linux_run() {
+  gh run list --repo "$repo_slug" --workflow "$linux_workflow" --limit 20 --json databaseId,displayTitle \
+    --jq "[.[] | select(.displayTitle == \"community-linux $tag\") | .databaseId] | max // empty" 2>/dev/null | tr -d '\r'
+}
+no_linux() {
+  echo "release-tag: LINUX FILES MISSING on $tag: $*" >&2
+  echo "release-tag: the Windows release is out and fine. Do not promote it yet; start the Linux build again with: bash scripts/community/release-tag.sh --linux (skill section 5)" >&2
+  exit 3
+}
+# Wait for a Linux run other than $1 (empty: any), then check the release.
+watch_linux() {
+  local old=$1 id="" n=0
+  while [ $n -lt 36 ]; do   # up to 3 minutes for the run to appear
+    id=$(linux_run)
+    [ -n "$id" ] && [ "$id" != "$old" ] && break
+    id=""; n=$((n + 1)); sleep 5
+  done
+  [ -n "$id" ] || no_linux "no $linux_workflow run for $tag after 3 minutes"
+  say "Linux run $id: https://github.com/$repo_slug/actions/runs/$id (about 5 minutes)"
+  gh run watch "$id" --repo "$repo_slug" --exit-status > /dev/null || no_linux "run $id is red: gh run view $id --repo $repo_slug --log-failed"
+  bash "$here/release-complete.sh" --tag "$tag" --staged || no_linux "the check above"
+}
+if [ $linux_only = 1 ]; then
+  v=$(node -p "require('./package.json').version")
+  [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "package.json version $v is not a plain x.y.z"
+  tag="community-$v"
+  if bash "$here/release-complete.sh" --tag "$tag" --staged; then say "nothing to do"; exit 0; fi
+  old=$(linux_run)
+  run gh workflow run "$linux_workflow" --repo "$repo_slug" --ref main_community -f "tag=$tag" -f publish=true || fail "the Linux build could not be started"
+  [ $dry = 0 ] && watch_linux "$old"
+  exit 0
+fi
 
 # ---- checks -----------------------------------------------------------------------------------------
 [ "$(git rev-parse --git-dir)" = "$(git rev-parse --git-common-dir)" ] || fail "run it from the main clone, not a worktree"
@@ -69,16 +114,19 @@ say "Latest now: $latest; this release: $tag (published NOT marked Latest)"
 
 # ---- push, tag, watch ---------------------------------------------------------------------------------
 run git push origin main_community || fail "git push origin main_community failed"
+old_linux=$(linux_run)   # a tag moved after a red Windows run left a skipped Linux run under the same title
 run git tag "$tag" main_community || fail "git tag failed"
 run git push origin "$tag" || fail "git push origin $tag failed; the local tag stays (git tag -d $tag to drop it)"
 if [ $dry = 1 ]; then
   echo "  (dry run) gh run list --repo $repo_slug --workflow community-release.yml --branch $tag --limit 1"
   echo "  (dry run) gh run watch <id> --repo $repo_slug --exit-status"
   echo "  (dry run) gh release view $tag --repo $repo_slug"
+  echo "  (dry run) gh run watch <the $linux_workflow run titled 'community-linux $tag'> --repo $repo_slug --exit-status"
+  echo "  (dry run) release-complete.sh --tag $tag --staged"
   say "--dry-run: nothing pushed or tagged."
   exit 0
 fi
-[ $watch = 1 ] || { say "tag pushed; --no-watch: gh run list --repo $repo_slug --workflow community-release.yml --limit 1"; exit 0; }
+[ $watch = 1 ] || { say "tag pushed; --no-watch: gh run list --repo $repo_slug --workflow community-release.yml --limit 1; the Linux run follows it by itself. Before promoting: release-complete.sh --tag $tag --staged"; exit 0; }
 
 id=""
 for _ in $(seq 1 24); do   # the run appears a few seconds after the tag; up to 2 minutes
@@ -91,6 +139,7 @@ say "run $id: https://github.com/$repo_slug/actions/runs/$id (about 6 to 8 minut
 if gh run watch "$id" --repo "$repo_slug" --exit-status > /dev/null; then
   say "run $id green, the published release verified (its last job)"
   gh release view "$tag" --repo "$repo_slug" --json tagName,isDraft,isPrerelease,assets --jq '"\(.tagName) draft=\(.isDraft) prerelease=\(.isPrerelease) assets=\([.assets[].name] | join(", "))"'
+  watch_linux "$old_linux"
   say "Latest is still $(gh release view --repo "$repo_slug" --json tagName --jq .tagName 2>/dev/null); promote only on the owner's word (skill step 4)"
 else
   say "run $id is RED: gh run view $id --repo $repo_slug --log-failed (skill section 5)"

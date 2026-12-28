@@ -6,8 +6,12 @@ description: Cut and publish a community build of EQ Legends Companion to the fo
 # Release a community build
 
 GitHub Actions (`.github/workflows/community-release.yml`) builds and publishes the release when a `community-<version>` tag is pushed on a
-`main_community` commit. Nothing is built on the owner's machine. This skill is the procedure, and its step numbers are the ones to cite;
+`main_community` commit; when that run is green, `community-linux.yml` starts by itself and adds the Linux files. Nothing is built on the owner's
+machine. This skill is the procedure, and its step numbers are the ones to cite;
 `docs/community/RELEASING.md` holds the reasons, what the workflow does and code signing.
+
+**Every platform we ship, every release: Windows and Linux** (owner, 2026-12-28). The owner's request to release covers them all. A release is marked
+Latest only once all their files are on it, and it is done only when `scripts/community/release-complete.sh` passes (section 6).
 
 **The release is published NOT marked Latest.** Every install updates itself from the release marked Latest, so promoting it (step 4) reaches
 players within hours and has no undo (`allowDowngrade` is off). Only publish or promote what the owner has asked for.
@@ -106,7 +110,7 @@ Two scripts do the mechanical steps, each with `--dry-run`: `scripts/community/r
 
 One call, from the main clone on `main_community`: `bash scripts/community/release-tag.sh` (`--dry-run` first). It stops unless the notes commit is on
 the trunk, What's new names the version, the trunk's tree is green (a carried stamp counts) and the tag is new here and on `origin`. Then it pushes
-`main_community`, tags, pushes the tag and watches the run (step 3; `--no-watch` returns after the push). By hand:
+`main_community`, tags, pushes the tag and watches both runs (step 3; `--no-watch` returns after the push). By hand:
 
 ```
 v=$(node -p "require('./package.json').version")
@@ -119,7 +123,8 @@ the original's release job.
 
 ## 3. Watch it
 
-`release-tag.sh` finds the run the tag started and watches it; by hand:
+`release-tag.sh` watches the Windows run the tag started, then the Linux run that follows it, then runs `release-complete.sh --staged`. Exit 0: every
+platform's files are on the release. **Exit 3: Windows is fine, Linux is not; go to section 5, "The Linux run".** By hand, Windows first:
 
 ```
 gh run list --repo kaltinril/everquest-companion --workflow community-release.yml --limit 1
@@ -131,6 +136,17 @@ About 6 to 8 minutes. The checks run beside the build, and nothing is published 
 (`scripts/community/verify-release.sh`), downloads the release as GitHub serves it and checks its five assets, their hashes and versions, and that it is
 not marked Latest. **Do not download or check the assets by hand:** `gh run watch --exit-status` exiting 0 is the check. On a red, read that job's log
 (`gh run view <id> --log-failed`); the release exists but no install has it (section 5, "After publishing, before promoting").
+
+Then Linux, about 5 minutes. It appears by itself within a minute of the green Windows run, titled `community-linux community-<version>`:
+
+```
+gh run list --repo kaltinril/everquest-companion --workflow community-linux.yml --limit 3
+gh run watch <id> --repo kaltinril/everquest-companion --exit-status
+bash scripts/community/release-complete.sh --tag "community-$v" --staged
+```
+
+The last command must print `READY TO PROMOTE`. A green Linux run alone is not the check: one started by hand without `publish=true` is green and adds
+nothing.
 
 ## 4. Try it, then promote on the owner's word
 
@@ -148,9 +164,11 @@ git diff "$prev" "community-$v" -- package.json | grep -E '^[-+] *"electron(-bui
 - Nothing printed: skip it and say so in the release report ("installer and update path unchanged since <prev>; the test install was skipped").
 
 **Promote only on the owner's own word to promote, and never ask for it.** A request that says so ("... and mark it latest") is the word, given up front
-or later. A bare release request is not: the release then waits, staged. On that word:
+or later. A bare release request is not: the release then waits, staged. On that word, and **only when the check passes** (never while the Linux files
+are missing, unless the owner, told so, says to promote without them):
 
 ```
+bash scripts/community/release-complete.sh --tag "community-$v" --staged &&
 gh release edit "community-$v" --repo kaltinril/everquest-companion --latest
 ```
 
@@ -158,6 +176,13 @@ gh release edit "community-$v" --repo kaltinril/everquest-companion --latest
 
 - **Before "Publish the release":** nothing is public. Fix on a work branch, merge, push, then move the tag only if it was never published:
   `git push origin :refs/tags/community-$v`, `git tag -d community-$v`, tag again, push again.
+- **The Linux run is red, or never appeared** (`release-tag.sh` exit 3). The Windows release stands, not Latest; players keep the previous one.
+  1. Read it: `gh run view <id> --repo kaltinril/everquest-companion --log-failed`.
+  2. Try again: `bash scripts/community/release-tag.sh --linux` (it starts `community-linux.yml` for this version with `publish=true`, watches it and
+     checks the release).
+  3. Still red: **tell the owner plainly** that the release has no Linux files, why, and that it is not Latest. The owner chooses: wait for a fix in
+     the next version, or mark it Latest without Linux (Linux players' update check then fails until a release has the files). Never finish
+     silently.
 - **After publishing, before promoting:** no install has it. Leave it unpromoted and fix it in the next version.
 - **After promoting:** a mistake is fixed by the next version (`0.1.N+1`), never by replacing an asset someone may have downloaded. Deleting a release is
   the owner's call.
@@ -166,9 +191,19 @@ gh release edit "community-$v" --repo kaltinril/everquest-companion --latest
 
 ## 6. After
 
+**The last check, before calling the release done and before any issue is closed:**
+
+```
+bash scripts/community/release-complete.sh --tag "community-$v"
+```
+
+It must print `COMPLETE`: the release is Latest, every platform's files are on it, and each update feed names this version at the URL the app reads.
+Each `MISSING` line names what is not there; fix it (section 5) or tell the owner. Right after promoting or uploading, GitHub can serve the old answer
+for a few minutes: run it again. A release still waiting for the word to promote fails only on Latest: report it as "staged, not done".
+
 Tell the owner the release URL (`https://github.com/kaltinril/everquest-companion/releases/latest` once promoted) and the run URL. The record of
 releases is GitHub itself (`gh release list --repo kaltinril/everquest-companion`); nothing goes to an agent's private memory. The issues this release
-fixed get their reply and close now, not before it shipped (owner), once the owner gives the word: short, per WORKFLOW.md, Owner's working
+fixed get their reply and close once that check passes, not before it shipped (owner), once the owner gives the word: short, per WORKFLOW.md, Owner's working
 preferences, "Issue replies".
 
 **Clean up the build and test data** (owner: only on a release, and keep the build data while it is used every day). In the main clone:
@@ -184,4 +219,5 @@ preferences, "Issue replies".
 ## Fallback: publish from the owner's machine
 
 `npm run dist` in the main clone (never a junctioned worktree), then `bash scripts/community/publish-release.sh` (dry run) and `--publish`, then step 4.
-Same checks, same assets; use it only when Actions is unavailable.
+Same checks, same assets; use it only when Actions is unavailable. Such a release cannot get Linux files (`publish-linux.sh` wants a green Windows
+run): tell the owner.

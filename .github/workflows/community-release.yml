@@ -22,6 +22,9 @@
 #      serves it and checks the five assets, SHA256SUMS.txt, test.yml's sha512 and size against the
 #      installer, and that the release marked Latest is still the previous one.
 #
+# This run is Windows only and waits for no other platform; what adds the others starts after it, in runs
+# of its own (RELEASING.md, "The Linux beta"), and the release is promoted once they are done.
+#
 # CACHES: a run on a tag can restore only caches saved on its own ref or on the default branch, so
 # a cache this workflow saved under one tag was never read by the next (every run to 0.1.76 logged
 # "Cache not found"). community-cache-seed.yml builds the same keys on main_community; the npm and

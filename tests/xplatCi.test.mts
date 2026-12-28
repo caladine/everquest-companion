@@ -42,20 +42,32 @@ test('it runs by hand and on main_community pushes, never on a tag', () => {
   assert.equal(/^\s*tags(-ignore)?:/m.test(yml), false, 'no tag trigger')
 })
 
-// THE LINUX BETA'S OWN WORKFLOW (community-linux.yml, 2026-12-23) adds files to a release that is already
-// out. The owner's condition: it must never be able to break or delay a Windows release.
-test('the Linux beta workflow runs by hand only, and only its publish job can write', () => {
+// THE LINUX BETA'S OWN WORKFLOW (community-linux.yml) adds files to a release whose Windows run is over. It
+// starts by itself since 2026-12-28 (0.1.88 and 0.1.89 went out without Linux files while it was by hand).
+// The owner's condition stands: it must never be able to break or delay a Windows release.
+test('the Linux beta workflow starts after a green Windows release or by hand, and only its publish job can write', () => {
   const linux = read('.github', 'workflows', 'community-linux.yml')
-  assert.match(linux, /^on:\n {2}workflow_dispatch:\n {4}inputs:\n/m)
-  assert.equal(/^ {2}(push|schedule|workflow_run|release|pull_request\w*):/m.test(linux), false, 'nothing starts it but a person')
+  assert.match(
+    linux,
+    /^on:\n {2}workflow_run:\n {4}workflows: \[community-release\]\n {4}types: \[completed\]\n {2}workflow_dispatch:\n {4}inputs:\n/m
+  )
+  // The name `workflows:` matches is the Windows workflow's own `name:`.
+  assert.match(read('.github', 'workflows', 'community-release.yml'), /^name: community-release$/m)
+  assert.equal(/^ {2}(push|schedule|workflow_call|release|pull_request\w*):/m.test(linux), false, 'a run of its own')
+  assert.match(linux, /workflow_run\.conclusion == 'success' &&\n +github\.event\.workflow_run\.event == 'push' &&/)
   assert.match(linux, /^permissions: \{\}$/m)
   const [build, publish] = linux.slice(linux.indexOf('\n  build:\n')).split('\n  publish:\n')
   assert.match(build, /^ {4}permissions:\n {6}contents: read\n(?! {6})/m, 'the job that runs npm cannot write')
   assert.equal(/secrets\./.test(build), false)
-  assert.match(publish, /^ {4}needs: build\n {4}if: \$\{\{ inputs\.publish \}\}$/m)
+  assert.match(publish, /^ {4}needs: build\n {4}if: \$\{\{ github\.event_name == 'workflow_run' \|\| inputs\.publish \}\}$/m)
   assert.equal(/npm |npx /.test(publish), false, 'the job that can write runs no dependency code')
-  // The tag is typed by a person: it is an env var in a shell, never text inside a `run:`.
-  assert.equal(/run:.*\$\{\{/.test(linux), false)
+  // The tag comes from an event or a person: an env var in a shell, never text inside a `run:` (one line or
+  // block), and its shape is checked before the first checkout uses it.
+  const expressions = linux.split('\n').filter((l) => !l.startsWith('#') && l.includes('${{'))
+  for (const line of expressions) {
+    assert.match(line, /^(run-name|\s+(TAG|WINDOWS_SHA|GH_TOKEN|ref|if)): |^ {6}\$\{\{ github\.event_name/, line)
+  }
+  assert.equal(build.indexOf('[[ "$TAG" =~ ^community-') < build.indexOf('actions/checkout@'), true)
 })
 
 test('the Linux publisher never touches a Windows file or Latest, and the Windows release never names it', () => {
@@ -72,6 +84,22 @@ test('the Linux publisher never touches a Windows file or Latest, and the Window
   ]) {
     assert.equal(/publish-linux|community-linux/.test(read(...parts)), false, `${parts.join('/')} must not wait on Linux`)
   }
+})
+
+test('the release skill promotes only a release with every platform on it, and ends with the check over all of them', () => {
+  const skill = read('.claude', 'skills', 'community-release', 'SKILL.md')
+  assert.match(skill, /release-complete\.sh --tag "community-\$v" --staged &&\ngh release edit "community-\$v" .*--latest/)
+  assert.equal(skill.match(/^gh release edit .*--latest/gm)?.length, 1, 'one place promotes')
+  assert.match(skill.slice(skill.indexOf('\n## 6. After\n')), /^bash scripts\/community\/release-complete\.sh --tag "community-\$v"$/m)
+
+  const check = read('scripts', 'community', 'release-complete.sh')
+  assert.match(check, /^Windows\|everquest-companion-ce-Setup-@V@\.exe\|test\.yml\|SHA256SUMS\.txt\|/m)
+  assert.match(check, /^Linux\|everquest-companion-ce-@V@-x86_64\.AppImage\|test-linux\.yml\|SHA256SUMS-linux\.txt\|/m)
+  assert.equal(/gh release|gh workflow|--method|-X /.test(check), false, 'it only reads')
+
+  // release-tag.sh finds the Linux run by the title the workflow gives it.
+  assert.match(read('.github', 'workflows', 'community-linux.yml'), /^run-name: community-linux \$\{\{/m)
+  assert.match(read('scripts', 'community', 'release-tag.sh'), /displayTitle == \\"community-linux \$tag\\"/)
 })
 
 test('no release workflow or script waits on it', () => {
