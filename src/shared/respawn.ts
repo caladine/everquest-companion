@@ -419,6 +419,11 @@ export function cappedRowCount(count: number, elsewhere: number): string {
   return elsewhere >= RESPAWN_MAX_ROWS ? `${String(count)}+` : String(count)
 }
 
+/** The line under a list that reached the cap, or null under it. How many were left out is not published, so it says none. */
+export function cappedRowsNote(elsewhere: number): string | null {
+  return elsewhere < RESPAWN_MAX_ROWS ? null : `At most ${String(RESPAWN_MAX_ROWS)} clocks from other zones are listed. More may be running.`
+}
+
 /** Most recently-killed mobs offered as watch candidates in the view. */
 export const RESPAWN_MAX_RECENT = 40
 

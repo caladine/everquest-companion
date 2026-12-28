@@ -247,7 +247,9 @@ function HeaderBody({
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
-          flexGrow: 1
+          flexGrow: 1,
+          // The title gives its width first, all of it, and only then the tail: a short count beside a long name stays whole.
+          flexShrink: 1e6
         }}
       >
         {title}
@@ -263,7 +265,9 @@ function HeaderBody({
       {tail !== undefined && tail !== '' && (
         <span
           aria-label={tailTitle}
-          style={{ color: tailColor, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+          // It gives way too, once the title is gone: uncut, a long one ("lvl 50 22h 39m ago", a loadout's classes) ran on
+          // under Lock and Close in a narrow window (2026-12-28).
+          style={{ color: tailColor, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
         >
           {tail}
         </span>

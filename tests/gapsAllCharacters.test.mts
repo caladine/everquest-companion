@@ -39,6 +39,7 @@ import { deriveGaps } from '../src/shared/gapDerive'
 import type { ConMet } from '../src/shared/gapImages'
 import { killIndex } from '../src/shared/kills'
 import { wikiPageText } from '../src/shared/wikiPage'
+import { questFactLines, type ItemQuestFacts } from '../src/shared/itemQuestFacts'
 
 const sha = (s: string): string => createHash('sha256').update(s).digest('hex')
 
@@ -207,7 +208,7 @@ test("the join keeps the attached character's merchant stock, hail answer and qu
   assert.deepEqual(kogg.kinds, ['quoted', 'hailed', 'sold'])
   assert.equal(of('item', 'Bat Wing').count, 5)
   // What only another character saw is kept: the attached character's row says nothing against it.
-  assert.deepEqual(of('item', 'Bat Wing').questFacts, { turnedInTo: [{ npc: 'Only The Alt Saw', n: 1 }] })
+  assert.deepEqual(of('item', 'Bat Wing').questFacts, { turnedInTo: [{ npc: 'Only The Alt Saw', n: 1, by: 'Alt' }] })
   assert.deepEqual(j.seenBy.get(seenByKey({ domain: 'merchant', name: 'Kogg' })), ['Live', 'Alt', 'Third'])
   assert.deepEqual(j.gaps?.totals.merchant, 1)
 })
@@ -385,7 +386,13 @@ test('"Turned in to" is never summed across characters: each character shows its
   const mine = joinCharacters([input('Live', [turnIn(2)]), input('Alt', [turnIn(5)])], null)
   assert.deepEqual(facts(mine), { turnedInTo: [{ npc: 'Sir Mollin', n: 2 }] })
   const theirs = joinCharacters([input('Live', [row('item', 'Bat Wing', 1)]), input('Alt', [turnIn(5)]), input('Third', [turnIn(3)])], null)
-  assert.deepEqual(facts(theirs), { turnedInTo: [{ npc: 'Sir Mollin', n: 3 }] })
+  // It says whose they are, so another character's count never reads as the player's own (2026-12-28).
+  assert.deepEqual(facts(theirs), { turnedInTo: [{ npc: 'Sir Mollin', n: 3, by: 'Third' }] })
+  assert.deepEqual(questFactLines(facts(theirs) as ItemQuestFacts), ['Turned in to Sir Mollin x3 (Third)'])
+  // The attached character's row with no turn-in of its own still names the other character.
+  const both = joinCharacters([input('Live', [row('item', 'Plea to Freeport', 1)]), input('Alt', [turnIn(5)])], null)
+  assert.deepEqual(questFactLines(facts(both) as ItemQuestFacts), ['Turned in to Sir Mollin x5 (Alt)'])
+  assert.deepEqual(questFactLines(facts(mine) as ItemQuestFacts), ['Turned in to Sir Mollin x2'])
 })
 
 test('a save from before given rows (rows 3) says so; a saved given row is seen under its Drops row (2026-12-05)', () => {

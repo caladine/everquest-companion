@@ -35,11 +35,12 @@
 // real Error one property down and `caughtFields` unwraps it — `Unable to load preload script:
 // <path>` is that family, and it was never blank.
 
-import { app } from 'electron'
+import { app, dialog } from 'electron'
 import { join } from 'path'
 import { consoleForward } from './consoleForward'
 import { devRendererUrl } from './devRendererUrl'
 import { logError, logWarn } from './errorLog'
+import { createPageDiedNotice } from './pageDied'
 import { DID_FAIL_LOAD_ERROR_NAME, didFailLoadMessage, numericOr, renderGoneReport } from './windowGone'
 
 /** How the capture reaches the window it may need to reload. Injected rather than imported so
@@ -87,8 +88,10 @@ export function forwardConsoleMessages(wc: Electron.WebContents, tag: string): v
  * (`!window() || window().isDestroyed()`) mean exactly what they meant when they read a mutable
  * module variable — which is the property that matters, since every one of them fires long after
  * this function has returned.
+ *
+ * A second death within a minute is put to the player (`pageDied.ts`): reload, or `quit`.
  */
-export function captureMainWindowErrors(wc: Electron.WebContents, window: WindowRef): void {
+export function captureMainWindowErrors(wc: Electron.WebContents, window: WindowRef, quit: () => void): void {
   captureWindowErrors(wc, window, {
     tag: 'main',
     consoleTag: 'renderer:console',
@@ -96,7 +99,8 @@ export function captureMainWindowErrors(wc: Electron.WebContents, window: Window
       const url = devRendererUrl()
       if (url) void live.loadURL(url)
       else void live.loadFile(join(__dirname, '../renderer/index.html'))
-    }
+    },
+    askOnSecondGone: { quit }
   })
 }
 
@@ -123,6 +127,8 @@ interface CaptureHow {
   load: (win: Electron.BrowserWindow) => void
   /** a second renderer death soon after the reload closes the window rather than leave it dead */
   closeOnSecondGone?: boolean
+  /** …or it is put to the player, who reloads it or quits */
+  askOnSecondGone?: { quit: () => void }
 }
 
 /** A window's death this long after its last reload is a new one, and gets a reload of its own. */
@@ -136,6 +142,14 @@ export function closedForDying(win: Electron.BrowserWindow): boolean {
   return closedDead.has(win)
 }
 
+/** The box over the window when it is on screen; on its own when it is minimized or in the tray, where a child
+ *  of the window would be hidden with it. */
+function askInBox(window: WindowRef, question: Electron.MessageBoxOptions): Promise<Electron.MessageBoxReturnValue> {
+  const win = window()
+  const seen = win !== null && !win.isDestroyed() && win.isVisible() && !win.isMinimized()
+  return seen ? dialog.showMessageBox(win, question) : dialog.showMessageBox(question)
+}
+
 function captureWindowErrors(wc: Electron.WebContents, window: WindowRef, how: CaptureHow): void {
   const gone = `${how.tag}:render-process-gone`
   const which = how.kind === undefined ? {} : { kind: how.kind }
@@ -144,6 +158,23 @@ function captureWindowErrors(wc: Electron.WebContents, window: WindowRef, how: C
   // own reload, the main window's too: its page plays the alerts, so left dead it silences them for
   // the rest of the session (docs/community/audits/2026-12-13-app-review.md, risk 1).
   let reloadedAt: number | null = null
+  const reload = (why: string): void => {
+    const win = window()
+    if (!win || win.isDestroyed()) return
+    reloadedAt = Date.now()
+    logError(gone, why)
+    win.reload()
+  }
+  const askPlayer = how.askOnSecondGone && createPageDiedNotice({
+    ask: (question) => askInBox(window, question),
+    reload: () => {
+      reload('reloading window: the player asked')
+    },
+    quit: how.askOnSecondGone.quit,
+    failed: (err) => {
+      logError(gone, err)
+    }
+  })
   wc.on('render-process-gone', (_e, details) => {
     // THE DETAILS RIDE ALONG UNDERNEATH the name, message and code, so `errors.log` on the
     // machine holds Electron's payload verbatim beside a sentence.
@@ -152,13 +183,14 @@ function captureWindowErrors(wc: Electron.WebContents, window: WindowRef, how: C
     if (!win || win.isDestroyed()) return
     const longAgo = reloadedAt !== null && Date.now() - reloadedAt > RELOAD_AGAIN_MS
     if (reloadedAt === null || longAgo) {
-      reloadedAt = Date.now()
-      logError(gone, 'reloading window once to recover')
-      win.reload()
+      reload('reloading window once to recover')
     } else if (how.closeOnSecondGone === true) {
       logError(gone, 'died again after its reload: closing the window')
       closedDead.add(win)
       win.close()
+    } else if (askPlayer) {
+      logError(gone, 'died again after its reload: asking the player')
+      askPlayer()
     }
   })
 

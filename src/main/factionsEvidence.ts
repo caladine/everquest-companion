@@ -22,7 +22,9 @@
 // truncation, so its first line may be the archived log's: that ledger then gives nothing). They are
 // read only when the window reaches before the engine's first line, and kept until a ledger file
 // changes. The ledgers are read whether or not the archive switch is on: they correct today's
-// standing, not a history.
+// standing, not a history. An archived log of this name whose ledger is missing or does not parse is a
+// known hole: the answer is then not complete (2026-12-28). An archive whose record is gone too leaves
+// no trace, so it cannot be told from time logged out.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -41,8 +43,12 @@ import {
   ledgerWindow,
   parseLedger,
   type FactionLedger,
-  type LedgerEvent
+  type LedgerEvent,
+  type LostStretch
 } from '../shared/factionLedger'
+import { stampMs } from '../shared/chatArchive'
+import { sameLogName, segmentLogName } from '../shared/logArchive/segment'
+import { readSegment, segmentIdOf } from './logArchive/segmentStore'
 import { liveEvidence, parseFactionLogState, type FactionLogState } from '../shared/factionLogEngine'
 
 /** Where the live evidence comes from: the engine's `factionLog` module (ipc/factions.ts wires it). */
@@ -54,19 +60,45 @@ export interface FactionLogSource {
   mark: () => number
 }
 
-// ---- the ledgers, kept until a ledger file changes -------------------------------------------
+// ---- the ledgers, kept until a ledger or segment file changes ----------------------------------
 
-let ledgerMemo: { key: string; ledgers: FactionLedger[] } | null = null
+/** What the archives of one log left: their ledgers, and the stretches with none. */
+interface ArchivedLedgers {
+  ledgers: FactionLedger[]
+  lost: LostStretch[]
+}
 
-/** Every ledger an archive left for this log. Read-only; an unreadable or foreign file is skipped.
- *  Kept per (folder, log, each ledger's name, size and mtime): an ask re-reads only a changed set. */
-export function readLedgers(logPath: string): FactionLedger[] {
+let ledgerMemo: ({ key: string } & ArchivedLedgers) | null = null
+
+/** The sealed archives of `log` that no ledger in `have` belongs to. (A backup writes none, and its log is still live.) */
+function lostStretches(dir: string, files: readonly string[], have: ReadonlySet<string>, log: string): LostStretch[] {
+  return files.flatMap((f) => {
+    const id = segmentIdOf(f)
+    const s = id === null || have.has(id) ? null : readSegment(dir, id)
+    if (s?.state !== 'sealed' || !sameLogName(segmentLogName(s), log)) return []
+    const firstTs = stampMs(s.log.firstStamp)
+    const lastTs = stampMs(s.log.lastStamp)
+    return firstTs === null || lastTs === null ? [] : [{ firstTs, lastTs }]
+  })
+}
+
+function parsedLedger(path: string): FactionLedger | null {
+  try {
+    return parseLedger(JSON.parse(readFileSync(path, 'utf8')))
+  } catch {
+    return null
+  }
+}
+
+/** Every ledger an archive left for this log, and its archives that left none. Read-only; an unreadable or foreign
+ *  file is skipped. Kept per (folder, log, each file's name, size and mtime): an ask re-reads only a changed set. */
+export function readLedgers(logPath: string): ArchivedLedgers {
   const dir = join(dirname(logPath), FACTION_LEDGER_DIR)
   let files: string[]
   try {
-    files = readdirSync(dir).filter(isLedgerFileName)
+    files = readdirSync(dir).filter((f) => isLedgerFileName(f) || segmentIdOf(f) !== null)
   } catch {
-    return []
+    return { ledgers: [], lost: [] }
   }
   const want = basename(logPath).toLowerCase()
   const stamps = files
@@ -80,17 +112,11 @@ export function readLedgers(logPath: string): FactionLedger[] {
     })
     .sort()
   const key = [dir, want, ...stamps].join('\n')
-  if (ledgerMemo?.key === key) return ledgerMemo.ledgers
-  const ledgers = files.flatMap((f) => {
-    try {
-      const l = parseLedger(JSON.parse(readFileSync(join(dir, f), 'utf8')))
-      return l !== null && l.log.toLowerCase() === want ? [l] : []
-    } catch {
-      return []
-    }
-  })
-  ledgerMemo = { key, ledgers }
-  return ledgers
+  if (ledgerMemo?.key === key) return ledgerMemo
+  const all = files.filter(isLedgerFileName).flatMap((f) => parsedLedger(join(dir, f)) ?? [])
+  const lost = lostStretches(dir, files, new Set(all.map((l) => l.segment)), want)
+  ledgerMemo = { key, ledgers: all.filter((l) => sameLogName(l.log, want)), lost }
+  return ledgerMemo
 }
 
 const asLogEvent = (e: LedgerEvent): FactionLogEvent =>
@@ -100,17 +126,19 @@ const asLogEvent = (e: LedgerEvent): FactionLogEvent =>
  * The live evidence joined to the ledgers'. `liveComplete` is the live side's own answer; with
  * ledgers, completeness is how far back the two reach together. A ledger holds only lines from
  * before the live log began, so it can carry the window back only when the live lines are the whole
- * live log's (`liveWhole`, always so for the engine's read except an inexact fallback).
+ * live log's (`liveWhole`, always so for the engine's read except an inexact fallback). Never complete
+ * with a `lost` archive in the window.
  */
 export function withLedgers(
   ledgers: readonly FactionLedger[],
   live: { rows: FactionEvidence[]; windowStartTs: number; liveComplete: boolean; liveWhole?: boolean },
-  sinceMs: number
+  sinceMs: number,
+  lost: readonly LostStretch[] = []
 ): FactionEvidenceReport {
-  if (ledgers.length === 0) return { complete: live.liveComplete, sinceMs, rows: live.rows }
-  const w = ledgerWindow(ledgers, live.windowStartTs === 0 ? Infinity : live.windowStartTs, sinceMs)
+  const w = ledgerWindow(ledgers, live.windowStartTs === 0 ? Infinity : live.windowStartTs, sinceMs, lost)
+  if (ledgers.length === 0) return { complete: live.liveComplete && !w.lost, sinceMs, rows: live.rows }
   return {
-    complete: live.liveWhole === false ? live.liveComplete : w.reachedTs <= sinceMs,
+    complete: !w.lost && (live.liveWhole === false ? live.liveComplete : w.reachedTs <= sinceMs),
     sinceMs,
     rows: joinEvidence(foldFactionEvidence(w.events.map(asLogEvent)), live.rows)
   }
@@ -175,9 +203,9 @@ export async function readFactionEvidence(
   const live = liveEvidence(state, sinceMs, recentFromMs ?? Infinity)
   // The ledgers only hold lines before the engine's first one: read them only when a window does.
   const reach = Math.min(sinceMs, recentFromMs === undefined ? Infinity : recentFromMs - 1)
-  const ledgers = live.windowStartTs === 0 || live.windowStartTs > reach ? readLedgers(logPath) : []
+  const { ledgers, lost } = live.windowStartTs === 0 || live.windowStartTs > reach ? readLedgers(logPath) : { ledgers: [], lost: [] }
   if (live.windowStartTs === 0 && ledgers.length === 0) return null
-  const report = withLedgers(ledgers, live, sinceMs)
+  const report = withLedgers(ledgers, live, sinceMs, lost)
   if (recentFromMs === undefined) return report
   return { ...report, recent: recentWithLedgers(ledgers, live, recentFromMs), recentFromMs }
 }

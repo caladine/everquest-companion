@@ -17,18 +17,15 @@ Each needs the owner's word or a real log first.
 
 | Id | What | Where | Why it was left |
 | --- | --- | --- | --- |
-| gear-3 | After a reincarnation, 510 typed in Best in slot's "Your stat cap" is lost when the tab is opened again. 510 also means "not typed" | `bisPrefs.ts LEGENDS_STAT_CAP`, `BisTargets.tsx` | Only that field and "Attributes to the cap" are touched. Fix: store "follow the cap" as its own value |
 | logread-2 | The watchdog's notes say an unknown engine status counts as live; `engineSaidLive` says not live, so the cap of 6 forgiven checks does not hold then | `dataServer/logReadState.ts` | Low harm. Counting null as live everywhere would end an engine in the middle of a starved read: count only the settled states (no character, read given up) |
 | engine-1 | A mob fighting someone who left your group, or a name you removed, keeps your fight open and joins two pulls | `combat/state.rs engage_swing_at_ours`, `combat/routing.rs classify` | The wide member set is a decided rule (a member who left mid-pull stays recorded). The question is whether that person's damage may still open and extend your fight |
 | engine-2 | A proper-named mob that first hit a stranger or a group mate's pet is recorded as a combatant, and then never joins the fight by swinging at the group | same function, `others.is_recorded` | Fix idea: a recorded name that swings at an admitted member or their bound pet is a mob. Case for `fold/tests/fight_pull_engagement.rs` |
 | engine-3 | `/alt list` typed right after buying a rank of the first AA in the list may be cut in two, losing the AAs before the cut | `modules/leveling_aa.rs AaListRun::continues` | Never seen: the extra third block was measured for Pottery Mastery only. Needs a list taken right after buying Innate Eminence |
-| prefs-1 | Shrinking the cursor ring to 20 or 22 px cuts a stroke of 11 or 12 px for good | `presencePrefs.ts normalizeCursorRing` | 1 to 2 px. The drawing caps the stroke by itself, so the cap here is not needed |
 | dup-main-engine-6 | The engine's log list splits a log's name at the first underscore, its reader at the last, each with a written reason against the other | `engined/src/logs.rs`, `ingest.rs character_of`, `foldsink.rs server_of` | No real name has a second underscore. A copy named `eqlog_Name_server_old.txt` is read as character `Name_server` |
 | dup-main-engine-5 | Files written to a temporary name and renamed with no flush first. After a power cut a spoken phrase or a voice DLL could stay broken, because both are trusted for existing | `speech/worker.ts`, `speech/vcRuntime.ts`, `eozPack.ts`, `imageCache.ts`, `userSounds.ts` | `writeFileDurable` takes text only: it needs a bytes form and a scratch name of its own per write |
 
 Small things seen in the review of the fixes: the Best in slot Level box shows an out-of-range number until it loses focus; archive
-segments older than `castOnly` count a bare Divine Aura, Stoicism or Rampage cast until refolded; the Combat timeline's `fmtClock` can print
-`0:60`.
+segments older than `castOnly` count a bare Divine Aura, Stoicism or Rampage cast until refolded.
 
 ## Refuted: do not report again without new evidence
 

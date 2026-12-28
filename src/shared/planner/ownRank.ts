@@ -7,11 +7,16 @@
 // 2. BELOW IT, always (*"use a new color to highlight it to indicate that the item can be upgraded to that rank"*):
 //    `upgradeTo` says so for a pick that is what is worn there. It is still scored at the slider, like for like.
 //
+// 3. AT THE SLIDER'S +11 WITH ITS AMPLIFICATION SLOT FILLED, always: what is worn counts its own slot (owner, 2026-12-12), and
+//    nothing moves an amplification to another item, so the sheet's picks read that copy amplified as the worn side does,
+//    whatever the slider's Amplified box says. Read on the worn side alone, a card scored the worn copy above the same item
+//    as its pick. `GearRow.ownAmplified` marks it.
+//
 // TWO COPIES OF ONE ITEM ARE TWO RANKS: each worn place reads its own copy (`WornRanks.cells`).
 //
 // PURE, relative value imports (the shared/planner house rule).
 
-import { upgradeStateForTier, type ItemUpgradeState } from '../itemUpgrade'
+import { isAmplified, upgradeStateForTier, withAmplification, type ItemUpgradeState } from '../itemUpgrade'
 import { itemTierKey } from '../itemStats'
 import type { ItemTiersSnap } from '../types'
 import type { GearRow } from './gear'
@@ -29,6 +34,14 @@ export function countedState(state: ItemUpgradeState, tier: number | undefined, 
 export function markOwnRank(row: GearRow, state: ItemUpgradeState, tier: number | undefined, on: boolean): GearRow {
   return on && aboveSlider(tier, state) && row.notUpgradeable !== true ? { ...row, ownRank: tier } : row
 }
+
+/** A worn copy's row, already scaled with its own Amplification, marked when that is what it is read with: the slot is filled and the slider is at +11. */
+export function markOwnAmplified(row: GearRow, state: ItemUpgradeState, amplified: boolean): GearRow {
+  return amplified && isAmplified(withAmplification(state, true)) && row.notUpgradeable !== true ? { ...row, ownAmplified: true } : row
+}
+
+/** Is this worn copy's row its own reading, not the slider's? */
+const readsOwn = (row: GearRow): boolean => row.ownRank !== undefined || row.ownAmplified === true
 
 /** A worn copy's rank as the export or the pet's check printed it: no `+N` is +0, both always print one above it. */
 export interface WornRank {
@@ -51,34 +64,34 @@ export function mergedSince(tiers: ItemTiersSnap | null, name: string, tier: num
   return seen?.tier !== undefined && readAt != null && seen.lastAt > readAt && seen.tier > (tier ?? 0)
 }
 
-/** The worn copies above the slider, as the Gear sheet's search reads them. */
+/** The worn copies read as their own (above the slider, or amplified), as the Gear sheet's search reads them. */
 export interface WornRanks {
-  /** each place with a known item: its key, and the copy's row when it is read at its own rank */
+  /** each place with a known item: its key, and the copy's row when it is read as its own */
   cells: ReadonlyMap<PlanSlotId, { key: string; row?: GearRow }>
-  /** an item every worn copy of which is above the slider: the lowest copy, for a place it is not worn in, and how many are worn */
+  /** an item every worn copy of which is read as its own: the lowest copy, for a place it is not worn in, and how many are worn */
   elsewhere: ReadonlyMap<string, { row: GearRow; copies: number }>
 }
 
-/** `WornRanks` of what is worn (rows from `markOwnRank`); undefined when no copy is above the slider. */
+/** `WornRanks` of what is worn (rows from `markOwnRank` and `markOwnAmplified`); undefined when every copy is read at the slider. */
 export function wornRanks(worn: Iterable<readonly [PlanSlotId, GearRow | undefined]>): WornRanks | undefined {
   const cells = new Map<PlanSlotId, { key: string; row?: GearRow }>()
   const copies = new Map<string, GearRow[]>()
   for (const [cell, row] of worn) {
     if (row === undefined) continue
-    cells.set(cell, { key: row.key, ...(row.ownRank === undefined ? {} : { row }) })
+    cells.set(cell, { key: row.key, ...(readsOwn(row) ? { row } : {}) })
     copies.set(row.key, [...(copies.get(row.key) ?? []), row])
   }
   if (![...cells.values()].some((c) => c.row !== undefined)) return undefined
   const elsewhere = new Map<string, { row: GearRow; copies: number }>()
   for (const [key, rows] of copies) {
-    if (rows.some((r) => r.ownRank === undefined)) continue
+    if (!rows.every(readsOwn)) continue
     elsewhere.set(key, { row: rows.reduce((low, r) => ((r.ownRank ?? 0) < (low.ownRank ?? 0) ? r : low)), copies: rows.length })
   }
   return { cells, elsewhere }
 }
 
 /**
- * The row the sheet reads for an item in one cell: the copy worn there at its own rank; in another cell, a worn copy that
+ * The row the sheet reads for an item in one cell: the copy worn there as its own; in another cell, a worn copy that
  * would move there, but only while `copies` (held, or locked in) are no more than are worn: a second copy out of a bag is not the
  * worn one, so it is read at the slider.
  */

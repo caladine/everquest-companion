@@ -249,6 +249,22 @@ test('level runs: a REGRESSION opens a new run, and a run never descends', () =>
   for (const run of r.levelRuns) assert.ok(run.toLevel >= run.fromLevel)
 })
 
+test("a drop with a reincarnation inside it is that reincarnation's run; any other drop is a class swap (2026-12-28)", () => {
+  const snap = emptySnap()
+  addZone(snap, T0, 'Befallen')
+  for (const [i, level] of [49, 50, 2, 3, 40, 12].entries()) {
+    snap.levelTs.push(T0 + i * MIN)
+    snap.levelValue.push(level)
+    snap.lastTs = T0 + i * MIN
+  }
+  const range = { t0: T0, t1: T0 + 10 * MIN }
+  const marks = (reincarnationTs?: number[]): (boolean | undefined)[] => rangeStats({ snap, range, reincarnationTs }).levelRuns.map((r) => r.reincarnated)
+  assert.deepEqual(marks([T0 + 1.5 * MIN]), [undefined, true, undefined])
+  assert.deepEqual(marks(), [undefined, undefined, undefined])
+  // its times can be read off the chart's own segments, whose reset is the first ding after it
+  assert.deepEqual(marks([T0 + 2 * MIN]), [undefined, true, undefined])
+})
+
 test('the COMBO seam is optional: absent ⇒ [], present ⇒ verbatim, and queried exactly once', () => {
   const snap = emptySnap()
   addZone(snap, T0, 'Befallen')

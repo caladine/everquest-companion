@@ -205,7 +205,7 @@ Overlays are small windows over the game ([src/renderer/src/overlay](../../../sr
   the scroll grip; on the alert banner, except on a
   line's move button and × (owner). Draw tools and the footer only while unlocked. Guards:
   `tests/overlayLockedSelector.test.mts`, `tests/overlayHotZone.test.mts`.
-- It works at the smallest size, 140 x 90. `useToolsRowRoom` says when the tools row fits.
+- It works at the smallest size, 140 x 90. `useToolsRowRoom` says when the tools row fits. A− / A+ stay whole there and nothing lies on Lock and Close (e2e `overlay-footer-fit`); lines beside the list go inside `OverlayBody`.
 
 | Need | Use |
 | --- | --- |

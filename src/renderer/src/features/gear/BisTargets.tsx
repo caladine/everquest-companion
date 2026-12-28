@@ -19,7 +19,7 @@ import { Box, Button, Stack, Table, TableBody, TableCell, TableHead, TableRow, T
 import type { BoardStat, TierSetup } from '@shared/planner/tierChips'
 import { statCapCaption, type StatCap } from '@shared/reincarnationCap'
 import { AimBar, AimNote } from './BisAims'
-import { CAPPED_ATTRIBUTES, LEGENDS_STAT_CAP, statCapFor, tankResistTargets, typedTarget, withAims, withCaps, type BisPrefs } from './bisPrefs'
+import { CAPPED_ATTRIBUTES, keptStatCap, statCapFor, tankResistTargets, typedTarget, withAims, withCaps, type BisPrefs } from './bisPrefs'
 import { DIFF_COLOUR } from './BisParts'
 import { LANE_COLOUR, LANE_INK, type TotalsRow } from './bisText'
 import { namesUpNumbersDown, sortByColumn, TABLE_SORT_KEYS, type SortValue } from '@shared/tableSort'
@@ -91,8 +91,7 @@ function Toolbar({ prefs, setPrefs, setup, statCap: inForce }: Omit<BisTargetsPr
   useEffect(() => setCap(String(typed)), [typed])
   const set = (change: Partial<Record<BoardStat, number | undefined>>): void => setPrefs(withCaps(prefs, setup, change))
   const statCap = Number(cap) > 0 ? Math.round(Number(cap)) : inForce.value
-  // Only a number the player changed is kept, so the cap follows the next reincarnation by itself.
-  const kept = statCap === inForce.value ? LEGENDS_STAT_CAP : statCap
+  const kept = keptStatCap(statCap, inForce.value)
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap data-testid="bis-targets-bar">
       <Button size="small" variant={prefs.targets ? 'contained' : 'outlined'} onClick={() => setPrefs({ ...prefs, targets: !prefs.targets })} data-testid="bis-targets-toggle">
@@ -108,11 +107,11 @@ function Toolbar({ prefs, setPrefs, setup, statCap: inForce }: Omit<BisTargetsPr
             label="Your stat cap"
             value={cap}
             onChange={(e) => setCap(e.target.value)}
-            onBlur={() => setPrefs({ ...prefs, statCap: kept })}
+            onBlur={() => setPrefs({ ...prefs, ...kept })}
             slotProps={{ htmlInput: { inputMode: 'numeric', 'data-testid': 'bis-stat-cap' } }}
             sx={{ width: 120 }}
           />
-          <Button size="small" variant="outlined" onClick={() => setPrefs({ ...withCaps(prefs, setup, Object.fromEntries(CAPPED_ATTRIBUTES.map((c) => [c, statCap]))), statCap: kept })} data-testid="bis-targets-attrs">
+          <Button size="small" variant="outlined" onClick={() => setPrefs({ ...withCaps(prefs, setup, Object.fromEntries(CAPPED_ATTRIBUTES.map((c) => [c, statCap]))), ...kept })} data-testid="bis-targets-attrs">
             Attributes to the cap
           </Button>
           <Button size="small" color="warning" onClick={() => set(Object.fromEntries(Object.keys(prefs.caps).map((c) => [c, undefined])))} data-testid="bis-targets-clear">

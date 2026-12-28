@@ -103,6 +103,7 @@ import { dataBounds } from '../features/leveling/zoneBands'
 // The two definitions of the two hours, imported and never re-worded (JOS-249 / JOS-261).
 import { BASIS_TITLE } from '../features/leveling/rangeStatsRows'
 import { OverlayHeader, type OverlayHeaderAction } from './OverlayHeader'
+import { useToolsRowRoom } from './OverlaySegments'
 import { FOOTER_ROW, OverlayContent } from './overlayScale'
 import { TextScaleStepper } from './TextScaleStepper'
 import { useOverlayModule } from './useOverlayModule'
@@ -341,6 +342,9 @@ function TierToggle({
   )
 }
 
+/** Does the slice name a zone whose tiers can be told apart: the tier button is drawn. */
+const hasTiers = (slice: Timeslice): slice is Timeslice & { zoneName: string } => slice.zoneName !== null && slice.id !== 'instance'
+
 /**
  * Footer — interactive mode only: the bg-alpha slider, the ROW CHECKLIST, the ZONE MEMBERSHIP and
  * DENOMINATOR toggles, and the text size.
@@ -360,6 +364,7 @@ function XpFooter({
   patch,
   setZoneScope,
   setBasis,
+  roomy,
   noDrag
 }: {
   bgAlpha: number
@@ -373,6 +378,8 @@ function XpFooter({
   /** The app-wide setters (`useScopeSelection`) — NOT `patch`: these two move every window. */
   setZoneScope: (next: ZoneScope) => void
   setBasis: (next: RateBasis) => void
+  /** the window has the height for the row, tier and basis buttons (`useToolsRowRoom`); without it, only the slider and A− / A+ */
+  roomy: boolean
   noDrag: React.CSSProperties
 }): JSX.Element {
   return (
@@ -398,42 +405,46 @@ function XpFooter({
         }}
         style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 20, accentColor: ACCENT, height: 4 }}
       />
-      {/* THE WHOLE OF THE CONFIGURABILITY (owner scope). Each press writes the SAME persisted
-          per-kind config the alpha slider beside it writes, so the window remembers its rows the
-          way it remembers its position. */}
-      {XP_ROW_IDS.map((id) => (
-        <RowToggle
-          key={id}
-          id={id}
-          on={xpRowVisible(id, visible)}
-          onClick={() => {
-            patch({ xpRows: toggleXpRow(id, visible) })
-          }}
-          noDrag={noDrag}
-        />
-      ))}
-      {/* WHICH TIERS, beside WHICH ROWS — but through the APP-WIDE selection, not this window's
-          config (JOS-332): pressing it moves the Leveling tab's toggle too, which is the whole
-          point of the ticket. Drawn only while the slice names a zone (the `ZoneScopeBar` rule, in
-          a floating window). */}
-      {slice.zoneName !== null && slice.id !== 'instance' && (
-        <TierToggle
-          scope={slice.zoneScope}
-          zoneName={slice.zoneName}
-          onClick={() => {
-            setZoneScope(toggleZoneScope(slice.zoneScope))
-          }}
-          noDrag={noDrag}
-        />
+      {roomy && (
+        <>
+          {/* THE WHOLE OF THE CONFIGURABILITY (owner scope). Each press writes the SAME persisted
+              per-kind config the alpha slider beside it writes, so the window remembers its rows the
+              way it remembers its position. */}
+          {XP_ROW_IDS.map((id) => (
+            <RowToggle
+              key={id}
+              id={id}
+              on={xpRowVisible(id, visible)}
+              onClick={() => {
+                patch({ xpRows: toggleXpRow(id, visible) })
+              }}
+              noDrag={noDrag}
+            />
+          ))}
+          {/* WHICH TIERS, beside WHICH ROWS — but through the APP-WIDE selection, not this window's
+              config (JOS-332): pressing it moves the Leveling tab's toggle too, which is the whole
+              point of the ticket. Drawn only while the slice names a zone (the `ZoneScopeBar` rule, in
+              a floating window). */}
+          {hasTiers(slice) && (
+            <TierToggle
+              scope={slice.zoneScope}
+              zoneName={slice.zoneName}
+              onClick={() => {
+                setZoneScope(toggleZoneScope(slice.zoneScope))
+              }}
+              noDrag={noDrag}
+            />
+          )}
+          {/* WHICH HOUR, beside WHICH ROWS — the same app-wide selection, the same one press. */}
+          <BasisToggle
+            basis={basis}
+            onClick={() => {
+              setBasis(toggleRateBasis(basis))
+            }}
+            noDrag={noDrag}
+          />
+        </>
       )}
-      {/* WHICH HOUR, beside WHICH ROWS — the same app-wide selection, the same one press. */}
-      <BasisToggle
-        basis={basis}
-        onClick={() => {
-          setBasis(toggleRateBasis(basis))
-        }}
-        noDrag={noDrag}
-      />
       <TextScaleStepper textScale={textScale} patch={patch} noDrag={noDrag} />
     </div>
   )
@@ -543,8 +554,12 @@ export default function XpOverlay(): JSX.Element {
     [snap, loot, slice, visible, who.level, basis, moteTable, run]
   )
 
+  const shell = useRef<HTMLDivElement>(null)
+  const roomy = useToolsRowRoom(shell, !locked, String(hasTiers(slice)))
+
   return (
     <div
+      ref={shell}
       data-testid="xp-overlay"
       style={{
         // 100%, NOT 100vw/100vh — a viewport unit inside the scaled content pane resolves against
@@ -592,6 +607,7 @@ export default function XpOverlay(): JSX.Element {
           patch={patch}
           setZoneScope={setZoneScope}
           setBasis={setBasis}
+          roomy={roomy}
           noDrag={noDrag}
         />
       )}

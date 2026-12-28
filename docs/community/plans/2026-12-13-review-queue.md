@@ -86,8 +86,9 @@ Not asked again since the middle of December. Look in [requirements](../requirem
 
 ## 6. Open work
 
-- **The Alternate Advancement table shows `?` at rank 4 of the Unbound abilities.** The owner's `/alt list` prints 40% (Cascade), 40% (Wrath) and 12% (Alacrity), and a cost of 5, where the
-  log shows the rank granted for 0 points. Fill the table, and say "free" or 5?
+- Unbound abilities, rank 4: Cascade and Wrath (40%) come from the wiki and Alacrity (12%, granted for 0 points) from
+  `shared/aaOfficial.ts` since 2026-12-25. Still `?`, because no list has printed them: rank 4 of Boon, Strikethrough, Lethality,
+  Versatility and Destruction, and rank 3 of Companion.
 - **Quest data:** a kept override's prerequisites never follow a quest page's redirect (`questPack.ts settleOverridden`). `questSpawn.ts` reads "not required to spawn Stanos" as a spawn. No shipped
   data was wrong.
 - **`release-tag.sh` watches the wrong run when a tag is moved:** it takes the newest run by the tag's name. It should pick by the tagged commit (`headSha`).

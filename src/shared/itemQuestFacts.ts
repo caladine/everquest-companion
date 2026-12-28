@@ -17,7 +17,8 @@
  */
 export interface ItemQuestFacts {
   givenBy?: { npc: string; zone?: string; keywords?: string[]; guess?: true; quest?: string }
-  turnedInTo?: { npc: string; n: number }[]
+  /** `by`: the character whose turn-ins these are, when it is not the attached one (All characters, gapsAllCharacters.ts) */
+  turnedInTo?: { npc: string; n: number; by?: string }[]
   quests?: string[]
   /** Who a Quest Journal objective says the item goes to (`petition Lord Lyfyx`): a guess. */
   turnInGuess?: { npc: string; quest?: string }
@@ -104,7 +105,7 @@ export function questFactLines(f: ItemQuestFacts | undefined, giverShown = false
   return [
     ...guessLines(f),
     ...(g === undefined ? [] : [`Given by ${g.npc}${g.zone === undefined ? '' : ` in ${g.zone}`}${(g.keywords ?? []).length === 0 ? '' : ` (you said: ${(g.keywords ?? []).join(', ')})`}`]),
-    ...(f.turnedInTo ?? []).map((t) => `Turned in to ${t.npc}${t.n > 1 ? ` x${String(t.n)}` : ''}`),
+    ...(f.turnedInTo ?? []).map((t) => `Turned in to ${t.npc}${t.n > 1 ? ` x${String(t.n)}` : ''}${t.by === undefined ? '' : ` (${t.by})`}`),
     ...(f.quests ?? []).map((q) => `Quest: ${q}`)
   ]
 }
