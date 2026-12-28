@@ -16,6 +16,7 @@ import { mainWindow, resizeMainWindow } from './appWindow.mjs'
 import { launchOnFixture, realMapPacks, stageFixture } from './logFixture.mjs'
 import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { expectNoSidewaysScroll } from './pageGuards.mjs'
+import { stepDarkSet } from './mapDarkSteps.mjs'
 import { shootWindow } from './windowShot.mjs'
 
 const ZONES = ['dreadlands', 'commons', 'befallen', 'qeynos', 'ecommons', 'freportw', 'cabeast', 'newsebexp'] as const
@@ -366,6 +367,7 @@ async function steps(app: ElectronApplication, page: Page, maps: string): Promis
     before.every((f, i) => readFileSync(join(maps, f), 'latin1') === bytes[i]) && readdirSync(maps).length === before.length + 1,
     readdirSync(maps).join(' ')
   )
+  await stepDarkSet(page, maps, generate)
   await stepNarrow(app, page)
   await stepPatchAndLeave(page, maps)
 
