@@ -1,7 +1,8 @@
 # The game's Alternate Advancement window, in pictures and `/alt list` texts
 
 Evidence for the app's AA table. What was learned from it: [MEASURED.md](../../agent/MEASURED.md), "Alternate advancement". Good for checking a rank count, a timer number, a cost, or the exact
-words of a rank. All of it is from before the Kunark patch of 2026-12-08, which changed some rank counts.
+words of a rank. All but the pictures of 2026-12-28 is
+from before the Kunark patch of 2026-12-08, which changed some rank counts.
 
 ## The owner's window (Warrior, Shaman, Monk, 2026-11-25)
 
@@ -24,6 +25,25 @@ The words of one rank on the Special tab, `-current` for the rank held and `-nex
 | `aa-special-half-elf-*` | 1 of 3: stat caps and all resists up 3 | 6 |
 | `aa-special-iksar-*` | 1 of 3: hit point regeneration 2, base AC 5 | 4 and 10 |
 | `aa-special-completionist-current` | 0 of 3: melee damage up 1%; "completing all Class Reincarnations" | none |
+
+## The owner's window after the Kunark patch (Warrior, Monk, Shaman, level 24, 2026-12-28)
+
+File names start with `aa-2026-12-28-`. Each has one ability picked; `-next` is the rank after the one held. The list above the words also
+shows the cost of the next rank of every row in view.
+
+| Picture | Held | Rank shown | Cost | Level | Words |
+| --- | --- | --- | --- | --- | --- |
+| `combat-fury-current` | 5 of 6 | 5 | | 51 | 7% |
+| `combat-fury-next` | 5 of 6 | 6 | 9 | 53 | 10% |
+| `circular-breathing-next` | 7 of 8 | 8 | 9 | 54 | endurance regeneration 8 |
+| `first-aid-next` | 6 of 8 | 7 | 12 | 51 | bind wound to 100% health, a bandage heals 110% more |
+| `burst-of-power-next` | 7 of 12 | 8 | 19 | 53 | double attack 9%, extra 2-handed attack 5%, flurry 15% |
+| `finishing-blow-next` | 3 of 6 | 4 | 8 | 51 | 100% chance of 400% damage, level 56 and lower, 15% health or less |
+| `mental-clarity-next` | 4 of 8 | 5 | 6 | 51 | mana regeneration 5 |
+| `healing-boon-next` | 3 of 6 | 4 | 12 | 51 | heal over time exceptional 12% |
+| `healing-gift-next` | 3 of 6 | 4 | 8 | 52 | instant heal exceptional 12% |
+| `rabid-bear-next-1`, `-2` | 1 of 4 | 2 | 6 | 53 | the words in two parts: refresh 32 minutes, reuse 4 minutes shorter, Feral Bite I 285 damage |
+| `virulent-paralysis-next` | 1 of 3 | 2 | 5 | 53 | root up to 1 minute 36 seconds, resist modifier 20, refresh 2 minutes |
 
 ## the second player's window (Ranger, Wizard, Magician, 2026-12-01)
 
