@@ -17,7 +17,7 @@
 //
 // MUI-FREE, plain divs and inline styles, like every file in this bundle.
 
-import { type JSX, useEffect, useMemo, useState } from 'react'
+import { type JSX, useEffect, useMemo, useRef, useState } from 'react'
 import { BG_ALPHA_MAX, BG_ALPHA_MIN, BG_ALPHA_STEP } from '@shared/overlayBgAlpha'
 import { QUEST_MARK_COLORS_KEY, readMarkColors, type QuestMarkColors } from '@shared/quests/questLegend'
 import {
@@ -35,10 +35,12 @@ import {
   questOverlayTail,
   questOverlayView,
   readQuestOverlayKnobs,
+  pagesLeftPlan,
   prunedPages,
   toggledCollapsed,
   type QuestOverlayKnobs,
   type QuestOverlaySort,
+  type QuestPlanPages,
   type QuestOverlayView as QuestOverlayViewT
 } from '@shared/quests/questOverlayView'
 import { OverlayHeader } from './OverlayHeader'
@@ -287,19 +289,21 @@ function useListModel(payload: QuestOverlayPayload, k: QuestOverlayKnobs): { zon
   return { zone, here, view, tree }
 }
 
-/** The remembered folded and opened quests lose the pages that left the plan (once the payload has its
- *  tree, so a loading overlay never wipes them). */
+/** The remembered folded and opened quests lose the pages that left the plan while the overlay is open, for
+ *  one character's plan only: the list is one for every character, so a switch must not wipe the others'. */
 function usePrunePlanPages(payload: QuestOverlayPayload, k: QuestOverlayKnobs, set: (v: KnobPatch) => void): void {
-  const pages = useMemo(() => (payload.loaded && payload.tree !== undefined ? questTreePages(payload.tree) : null), [payload])
+  const plan = useMemo((): QuestPlanPages | null => (payload.loaded && payload.tree !== undefined ? { character: payload.character, pages: questTreePages(payload.tree) } : null), [payload])
+  const before = useRef<QuestPlanPages | null>(null)
   const { collapsed, revealed } = k
   useEffect(() => {
-    if (pages === null) return
-    const c = prunedPages(collapsed, pages)
-    const r = prunedPages(revealed, pages)
+    const left = pagesLeftPlan(before.current, plan)
+    before.current = plan
+    const c = prunedPages(collapsed, left)
+    const r = prunedPages(revealed, left)
     if (c !== collapsed || r !== revealed) set({ collapsed: [...c], revealed: [...r] })
-    // set is a fresh closure each render; the lists and the plan decide
+    // set and the lists are fresh each render; only a new plan can drop a page
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pages, collapsed.join('|'), revealed.join('|')])
+  }, [plan])
 }
 
 /**

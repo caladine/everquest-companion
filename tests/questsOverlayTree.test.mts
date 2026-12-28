@@ -11,7 +11,7 @@ import { buildQuestGraph } from '../src/shared/quests/questGraph'
 import { buildQuestOverlayPayload, parseQuestOverlay, questOverlayRows, type QuestOverlayRow } from '../src/shared/quests/questOverlay'
 import { questHereEmptyText, questHereTail, questNoZoneText, questOverlayTree, questOverlayTreeView, questTreePages, type QuestOverlayTreeRow } from '../src/shared/quests/questOverlayTree'
 import { questWarnName } from '../src/shared/quests/questPageWarns'
-import { prunedPages, questOverlayView, questRowHere, readQuestOverlayKnobs } from '../src/shared/quests/questOverlayView'
+import { pagesLeftPlan, prunedPages, type QuestPlanPages, questOverlayView, questRowHere, readQuestOverlayKnobs } from '../src/shared/quests/questOverlayView'
 import { applyQuestOverlayKnobs } from '../src/main/storeSkyQuestsKnob'
 import type { OverlayConfig } from '../src/shared/types'
 import { NO_MARKS } from '../src/shared/quests/questMarks'
@@ -238,8 +238,25 @@ test('remembered opened quests: kept on the quest overlay only, pruned when a qu
   assert.deepEqual(cfg.questOverlay, { revealed: ['Q'], collapsed: ['R'] })
   assert.deepEqual(readQuestOverlayKnobs({ revealed: ['Q'] }).revealed, ['Q'])
   const list = ['Q', 'Gone']
-  assert.deepEqual(prunedPages(list, new Set(['Q', 'R'])), ['Q'])
+  assert.deepEqual(prunedPages(list, ['Gone']), ['Q'])
   const same = ['Q']
-  assert.equal(prunedPages(same, new Set(['Q'])), same, 'nothing left the plan: the same list, no write')
+  assert.equal(prunedPages(same, []), same, 'nothing left the plan: the same list, no write')
   assert.deepEqual([...questTreePages(TREE)], ['Q'])
+})
+
+test('a character switch keeps the folded quests; one taken off the plan loses its fold (2026-12-28)', () => {
+  const plan = (character: string, ...pages: string[]): QuestPlanPages => ({ character, pages: new Set(pages) })
+  // as the overlay runs it: each payload against the one before, over the one remembered list
+  const run = (list: readonly string[], payloads: (QuestPlanPages | null)[]): readonly string[] => {
+    let before: QuestPlanPages | null = null
+    for (const now of payloads) {
+      list = prunedPages(list, pagesLeftPlan(before, now))
+      before = now
+    }
+    return list
+  }
+  const folded = ['Q', 'Epic']
+  assert.deepEqual(run(folded, [plan('Main', 'Q', 'Epic'), plan('Alt', 'Other'), plan('Main', 'Q', 'Epic')]), folded)
+  assert.deepEqual(run(folded, [plan('Main', 'Q', 'Epic'), null, plan('Alt'), null, plan('Main', 'Q', 'Epic')]), folded)
+  assert.deepEqual(run(folded, [plan('Main', 'Q', 'Epic'), plan('Main', 'Q')]), ['Q'])
 })
