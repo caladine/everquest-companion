@@ -54,6 +54,7 @@ import {
   tightenPauseText
 } from '../../../shared/speechText'
 import { noteAudioPlayed, reportAudioFailure } from '../features/alerts/audioHealth'
+import { loadSystemVoices, noteSystemSpeechFailed, synth } from './systemVoices'
 
 // ------------------------------------------------------------------ the pure decisions
 
@@ -187,57 +188,7 @@ export async function loadVoicePrefs(): Promise<VoicePrefs> {
   return prefs
 }
 
-// ------------------------------------------------------------------ system-tier voices
-
-/**
- * `speechSynthesis.getVoices()` IS ASYNC IN DISGUISE. On a cold renderer it returns an EMPTY
- * array and fires `voiceschanged` once the platform's voice list has actually loaded — so a
- * picker built from the first call renders "no voices" forever, and an utterance built from it
- * silently gets the default voice. This is the dance: answer immediately when the list is
- * already there, otherwise wait for the event, with a deadline so a platform that never fires
- * it (or has genuinely zero voices) resolves empty instead of hanging.
- *
- * The promise is cached because the list is stable for the app's lifetime — EXCEPT when it
- * resolved empty, which is the one answer worth retrying.
- */
-const VOICES_TIMEOUT_MS = 2000
-let voicesPromise: Promise<SpeechSynthesisVoice[]> | null = null
-
-function synth(): SpeechSynthesis | null {
-  return typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null
-}
-
-export function loadSystemVoices(): Promise<SpeechSynthesisVoice[]> {
-  if (voicesPromise) return voicesPromise
-  const s = synth()
-  if (!s) return Promise.resolve([])
-  const ready = s.getVoices()
-  if (ready.length) {
-    voicesPromise = Promise.resolve(ready)
-    return voicesPromise
-  }
-  voicesPromise = new Promise<SpeechSynthesisVoice[]>((resolve) => {
-    let timer: ReturnType<typeof setTimeout> | null = null
-    const finish = (): void => {
-      if (timer !== null) clearTimeout(timer)
-      timer = null
-      s.removeEventListener('voiceschanged', finish)
-      resolve(s.getVoices())
-    }
-    timer = setTimeout(finish, VOICES_TIMEOUT_MS)
-    s.addEventListener('voiceschanged', finish)
-  }).then((list) => {
-    // An empty answer is not knowledge — drop the cache so the next caller asks again.
-    if (!list.length) voicesPromise = null
-    return list
-  })
-  return voicesPromise
-}
-
-/** Forget the cached voice list (the preferences panel's refresh). */
-export function forgetSystemVoices(): void {
-  voicesPromise = null
-}
+// ------------------------------------------------------------------ a tier's voices (systemVoices.ts has the system tier's)
 
 /** One tier's voices, in the shared shape the pickers render. Never rejects. */
 export async function listVoices(engine: SpeechEngine): Promise<SpeechVoice[]> {
@@ -266,8 +217,9 @@ export async function listVoices(engine: SpeechEngine): Promise<SpeechVoice[]> {
  *  - 'engine-not-installed' → the natural (Kokoro) tier is selected but its ~115 MB pack is not
  *    downloaded. Speech still happens — `speak()` falls back to the system voice and warns once —
  *    so this is "not the voice you asked for", not silence.
- *  - 'no-voices' → the system tier has no voices at all (a stripped Windows image, a platform
- *    with no `speechSynthesis`). This one IS silence, and it is the only one that is.
+ *  - 'no-voices' → the system tier has nothing to speak with (a stripped Windows image, a platform
+ *    with no `speechSynthesis`). This one IS silence, and it is the only one that is. It is said only
+ *    on proof (`systemVoicesMissing`): an empty list alone may just be late.
  *
  * …and the last two are JOS-247: the pack IS downloaded and it still is not the voice you hear.
  *
@@ -293,13 +245,14 @@ export type SpeechEngineFault = 'engine-failed' | 'engine-unloadable'
  * Resolve a tier + its actual voice inventory into the gap, if any. Pure, so the annotation the
  * alert row and the editor render is one decision rather than two lookalike conditionals.
  *
- * The caller must only pass a LOADED inventory: `[]` from a system tier that is still doing the
- * `voiceschanged` dance means "not yet", not "none", and flashing "no voices" for 200 ms on every
- * row would be a lie with a UI attached (see `useSpeechSetup`).
+ * The caller must only pass a LOADED inventory. For the downloaded tier `[]` is an answer (main read
+ * the files). For the system tier it is not: the list can come later than any wait, so `[]` says
+ * nothing unless speaking has failed too (`missing`, systemVoices.ts).
  */
-export function speechSetupGap(engine: SpeechEngine, voices: readonly unknown[]): SpeechSetupGap | null {
+export function speechSetupGap(engine: SpeechEngine, voices: readonly unknown[], missing = false): SpeechSetupGap | null {
   if (voices.length > 0) return null
-  return engine === 'kokoro' ? 'engine-not-installed' : 'no-voices'
+  if (engine === 'kokoro') return 'engine-not-installed'
+  return missing ? 'no-voices' : null
 }
 
 /**
@@ -543,6 +496,9 @@ async function sayThroughEngine(
   return true
 }
 
+/** Ways an utterance ends that say nothing about the voices: cut short, or refused by the page. */
+const NO_FAULT_OF_VOICES: ReadonlySet<string> = new Set(['canceled', 'interrupted', 'not-allowed'])
+
 /** The system tier: Chromium's own synthesizer, right here in the renderer. */
 function speakSystem(text: string, voicePrefs: VoicePrefs, opts: SpeakOptions): void {
   const s = synth()
@@ -557,6 +513,9 @@ function speakSystem(text: string, voicePrefs: VoicePrefs, opts: SpeakOptions): 
   if (voice) {
     utterance.voice = voice
     if (voice.lang) utterance.lang = voice.lang
+  }
+  utterance.onerror = (e) => {
+    if (!NO_FAULT_OF_VOICES.has(e.error)) noteSystemSpeechFailed()
   }
   s.speak(utterance)
 }

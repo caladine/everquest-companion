@@ -5,3 +5,4 @@ Rewrite them for players then. Keep the thanks.
 
 - If the main window crashes twice in a minute, the app now tells you that alert sounds are off and offers Reload. Before, it stayed blank and
   silent.
+- The Alerts tab no longer says a working Windows voice is "not set up" when Windows is slow to list its voices.
