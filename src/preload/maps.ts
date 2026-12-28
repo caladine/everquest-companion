@@ -18,7 +18,7 @@ import type {
   MapSearchOpts,
   ZoneShort
 } from '../shared/maps'
-import type { PackRequest, PackResult, PackStatus } from '../shared/mapMarkers'
+import type { PackRequest, PackResult, PackStatuses } from '../shared/mapMarkers'
 import type { ZoneExit, ZonePort } from '../shared/zoneTravel'
 import type { SpellbookSnapshot } from '../shared/outputs/spellbook'
 
@@ -54,5 +54,5 @@ export const mapsBridge = {
   /** Write the in-game map pack: every zone's marks, over the player's own default maps. */
   generateMapPack: (request: PackRequest): Promise<PackResult> => ipcRenderer.invoke(IPC.mapsGeneratePack, request),
   /** The in-game map pack on disk now. */
-  getMapPackStatus: (): Promise<PackStatus> => ipcRenderer.invoke(IPC.mapsPackStatus)
+  getMapPackStatus: (): Promise<PackStatuses> => ipcRenderer.invoke(IPC.mapsPackStatus)
 }

@@ -6,12 +6,14 @@
 // now, and our marks on layer 1 (getting around), 2 (mobs) and 3 (town). Never another pack's lines or labels: those are
 // their author's. Every zone the client has gets files, marked or not, and always all four: live EverQuest falls back to
 // its default map for one a pack lacks, and nothing here leans on EQ Legends doing the same (docs: MAP_FILES.md).
+// TWO SETS, one a look (shared/mapInk.ts): `Community-Edition`, whose walls are the game's to the byte, and `Community-Edition-Dark`,
+// the same maps with every colour lifted for the game's dark map window. A run writes the one it was asked for and never the other.
 // SYMBOLS are `L` lines, the only drawing the format has. They live in our folder only: the base is read from the default
 // maps on every run and the app never reads its own pack, so a symbol is never taken for a wall and never piles up.
 // WHAT THE PLAYER SWITCHES OFF (the Cartographer tab) never reaches this file as a mark; the game's zone-line labels are the
 // one kind taken off here, since they are the game's; asked zone by zone (shared/packLevels.ts), as the window asked for its marks.
 //
-// WHAT IT MAY TOUCH: that one folder, and in it only files its mark file (packFolder.ts) lists with the hash the app wrote.
+// WHAT IT MAY TOUCH: that set's one folder, and in it only files its mark file (packFolder.ts) lists with the hash the app wrote.
 // A folder of the name without the mark, or a link, is refused. A file the player changed since (the game's own Save Map
 // writes there) or added stays as it is and is reported.
 //
@@ -31,13 +33,14 @@ import {
   type PackResult,
   type PackZone
 } from '../../shared/mapMarkers'
+import { inkRun, isMapLook, type MapLook } from '../../shared/mapInk'
 import { onMap } from '../../shared/mapLoc'
 import { isSwitchedLine, packDrawing, type PackDrawOpts } from '../../shared/packLabels'
 import { isOnAt, levelsWithOwn, parseLevels } from '../../shared/packLevels'
 import type { MapLayer, ZoneShort } from '../../shared/maps'
 import { type GameFileIo, nodeGameFileIo, stampOf } from '../macros/gameFileSend'
 import { isSafePackId } from '../security'
-import { PACK_FOLDER, PACK_MARK_FILE, errCode, exists, isLocked, newMark, parseMark, patiently, type PackMark } from './packFolder'
+import { PACK_FOLDERS, PACK_MARK_FILE, errCode, exists, isLocked, newMark, parseMark, patiently, type PackMark } from './packFolder'
 import { defaultIndex, isFolder, packStems, readBase } from './packStatus'
 import { MAPS_SUBDIR, type PackIndex } from './packs'
 import { LEGEND_LAYER, computeBounds, parseMapText, type MapParseResult, type MapRawLines } from './parseMap'
@@ -83,11 +86,12 @@ export function safePackZones(raw: unknown): PackZone[] | null {
 
 /** The whole request checked, or null. */
 export function safePackRequest(raw: unknown): PackRequest | null {
-  const { zones, kinds, symbols, key, levels: own = {} } = (raw ?? {}) as Partial<PackRequest>
+  const { zones, kinds, symbols, key, look = 'light', levels: own = {} } = (raw ?? {}) as Partial<PackRequest>
   const safe = safePackZones(zones)
   if (safe === null || !Array.isArray(kinds) || !kinds.every(isMarkerKind) || typeof symbols !== 'boolean' || typeof key !== 'string' || key.length > 64) return null
+  if (!isMapLook(look)) return null
   const levels = parseLevels(own)
-  return { zones: safe, kinds: [...new Set(kinds)], ...(levelsWithOwn(levels).length > 0 && { levels }), symbols, key }
+  return { zones: safe, kinds: [...new Set(kinds)], ...(levelsWithOwn(levels).length > 0 && { levels }), symbols, ...(look === 'dark' && { look }), key }
 }
 
 // ---- one zone's four files --------------------------------------------------------------------------
@@ -100,12 +104,13 @@ function joinLines(all: readonly MapRawLines[]): MapRawLines {
   return { coords: some.flatMap((l) => l.coords), rgb: some.flatMap((l) => l.rgb), count: some.reduce((n, l) => n + l.count, 0) }
 }
 
-/** The four files' text: the default map's layer as it is, its zone lines only when wanted, then our marks for that layer (shared/packLabels.ts). */
+/** The four files' text: the default map's layer as it is (its colours lifted in the dark set), its zone lines only when wanted, then our marks for that layer (shared/packLabels.ts). */
 export function packTexts(parts: readonly MapParseResult[], markers: readonly MapMarker[], opts: PackDrawOpts): string[] {
   const { labels, lines } = packDrawing(parts.flatMap((p) => p.points), markers, opts)
   return LAYERS.map((layer) => {
-    const base = parts.find((p) => p.layer === layer)
-    return formatMap(joinLines([base?.lines ?? NO_LINES, lines[layer]]), labels.filter((p) => p.layer === layer))
+    const base = parts.find((p) => p.layer === layer)?.lines ?? NO_LINES
+    const walls = { ...base, rgb: inkRun(base.rgb, opts.look ?? 'light') }
+    return formatMap(joinLines([walls, lines[layer]]), labels.filter((p) => p.layer === layer))
   })
 }
 
@@ -275,6 +280,7 @@ function tally(counts: PackCounts, placed: readonly MapMarker[], parts: readonly
 interface OpenPack {
   ok: true
   io: GameFileIo
+  name: string
   dir: string
   index: PackIndex
   mark: PackMark
@@ -282,21 +288,22 @@ interface OpenPack {
 }
 
 /** The game's own maps found and our folder opened, or why not. */
-async function openPack({ eqRoot, io = nodeGameFileIo }: PackDeps): Promise<OpenPack | Extract<PackResult, { ok: false }>> {
+async function openPack({ eqRoot, io = nodeGameFileIo }: PackDeps, look: MapLook = 'light'): Promise<OpenPack | Extract<PackResult, { ok: false }>> {
   const mapsDir = join(eqRoot, MAPS_SUBDIR)
-  const dir = join(mapsDir, PACK_FOLDER)
+  const name = PACK_FOLDERS[look]
+  const dir = join(mapsDir, name)
   if (eqRoot === '' || !(await isFolder(mapsDir))) return { ok: false, reason: 'no-maps-folder', dir: mapsDir }
   const index = defaultIndex(mapsDir)
   if (index === null) return { ok: false, reason: 'no-game-maps', dir: mapsDir }
   const folder = await openFolder(io, dir)
-  return typeof folder === 'string' ? { ok: false, reason: folder, dir } : { ok: true, io, dir, index, ...folder }
+  return typeof folder === 'string' ? { ok: false, reason: folder, dir } : { ok: true, io, name, dir, index, ...folder }
 }
 
 /** Write the pack for every zone the game has a map for. Never throws. */
 export async function generatePack(zones: readonly PackZone[], deps: PackDeps, want: PackWant = DEFAULT_WANT): Promise<PackResult> {
-  const open = await openPack(deps)
+  const open = await openPack(deps, want.look)
   if (!open.ok) return open
-  const { io, dir, index, mark, again } = open
+  const { io, name, dir, index, mark, again } = open
 
   const wanted = packStems(deps.eqRoot, index)
   const markers = new Map(zones.map((z) => [z.zone, z.markers]))
@@ -329,7 +336,7 @@ export async function generatePack(zones: readonly PackZone[], deps: PackDeps, w
       offMap += here.length - placed.length
       const zoneLines = isOnAt(want, zone, 'zoneline')
       tally(counts, placed, zoneLines ? parts : [])
-      await run.put(packTexts(parts, placed, { zoneLines, bounds: want.symbols ? bounds : undefined }).map((text, i) => ({ name: names[i], text })))
+      await run.put(packTexts(parts, placed, { zoneLines, bounds: want.symbols ? bounds : undefined, look: want.look }).map((text, i) => ({ name: names[i], text })))
       written += 1
     }
     await run.sweep()
@@ -339,7 +346,7 @@ export async function generatePack(zones: readonly PackZone[], deps: PackDeps, w
     return { ok: false, reason: writeRefusal(err), dir }
   }
   const noMap = [...markers.values()].reduce((n, m) => n + m.length, 0)
-  return { ok: true, name: PACK_FOLDER, dir, again, zones: written, counts, offMap, noMap, kept: run.kept, failed: run.failed, emptyBase: run.emptyBase }
+  return { ok: true, name, dir, again, zones: written, counts, offMap, noMap, kept: run.kept, failed: run.failed, emptyBase: run.emptyBase }
 }
 
 // ---- one run at a time --------------------------------------------------------------------------------

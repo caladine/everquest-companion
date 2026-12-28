@@ -6,6 +6,7 @@
 // the spot itself carries a symbol or a small cross, and a thin line leads to the label. With symbols off nothing is drawn
 // and nothing moves: every label stands on its spot.
 
+import { inkFor, inkRun, type Ink, type MapLook } from './mapInk'
 import { PACK_LAYERS, PACK_STYLES, symbolReach, type MapMarker, type MarkerKind } from './mapMarkers'
 import type { MapBounds, MapLayer, MapPoint } from './maps'
 import { isZoneLineLabel } from './zoneTravel'
@@ -59,6 +60,8 @@ export interface PackDrawOpts {
   zoneLines: boolean
   /** the map's extent, to size symbols by; undefined draws none */
   bounds: MapBounds | undefined
+  /** the map window the colours are for; absent for the light one. The walls are not here: their reader asks mapInk.ts the same. */
+  look?: MapLook
 }
 
 // ---- marks on one spot ------------------------------------------------------------------------------
@@ -195,6 +198,12 @@ function spotLines(out: PackLines, p: Spot, reach: number): void {
   addLine(out, [[x, y + from], [p.x, p.y]], p.z, rgb)
 }
 
+/** A label in the colour the look asks for. */
+function inked<T extends PackLabel>(p: T, look: MapLook): T {
+  const [r, g, b]: Ink = inkFor([p.r, p.g, p.b], look)
+  return { ...p, r, g, b }
+}
+
 const noLines = (): PackLines => ({ coords: [], rgb: [], count: 0 })
 
 /** How far apart the marks with a symbol stand: the middle one of their distances to the nearest other mark. Two of a kind that shares a
@@ -210,7 +219,7 @@ function symbolGap(markers: readonly MapMarker[]): number {
 }
 
 /** One zone as the pack writes it: the game's own labels (`theirs`), its zone lines only when wanted, and our marks. */
-export function packDrawing(theirs: readonly Omit<MapPoint, 'display'>[], markers: readonly MapMarker[], { zoneLines, bounds }: PackDrawOpts): PackDrawing {
+export function packDrawing(theirs: readonly Omit<MapPoint, 'display'>[], markers: readonly MapMarker[], { zoneLines, bounds, look = 'light' }: PackDrawOpts): PackDrawing {
   const reach = bounds === undefined ? 0 : symbolReach(bounds, symbolGap(markers))
   const own = theirs.flatMap((p): PackLabel[] => {
     const line = isZoneLineLabel(p.label)
@@ -223,5 +232,6 @@ export function packDrawing(theirs: readonly Omit<MapPoint, 'display'>[], marker
     spread(own, ours, bounds, reach)
     for (const p of ours) spotLines(lines[p.layer], p, reach)
   }
-  return { labels: [...own, ...ours], lines }
+  for (const layer of PACK_LAYERS) lines[layer].rgb = inkRun(lines[layer].rgb, look)
+  return { labels: [...own, ...ours].map((p) => inked(p, look)), lines }
 }

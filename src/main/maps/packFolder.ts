@@ -5,11 +5,15 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { lstat } from 'node:fs/promises'
 import { join } from 'node:path'
+import { inkFor, type MapLook } from '../../shared/mapInk'
 import { MARKER_KINDS, PACK_STYLES, noCounts, isMarkerKind, type PackCounts, type PackMade } from '../../shared/mapMarkers'
 import { levelsWithOwn, parseLevels } from '../../shared/packLevels'
 
 /** The name in the game's map list. A hyphen, not a space: a pack folder with hyphens is known to load in EQ Legends. */
 export const PACK_FOLDER = 'Community-Edition'
+
+/** One folder a look, so both can be in the game's list: a character on the dark map window and one on the light share the maps folder. */
+export const PACK_FOLDERS: Readonly<Record<MapLook, string>> = { light: PACK_FOLDER, dark: `${PACK_FOLDER}-Dark` }
 
 /** The app's file in it. Not a .txt, so neither the game nor a map reader takes it for a zone. */
 export const PACK_MARK_FILE = 'community-edition-pack.json'
@@ -97,20 +101,22 @@ export function parseMark(text: string): PackMark | null {
 
 // ---- is a folder one the app must not read back? ------------------------------------------------------
 
-/** The app's inks by layer file: colour and size of every kind it adds, as a label record has them. */
-const INKS = Object.fromEntries(
-  ([1, 2, 3] as const).map((layer) => [layer, new Set(MARKER_KINDS.filter((k) => k !== 'zoneline' && PACK_STYLES[k].layer === layer).map((k) => [...PACK_STYLES[k].rgb, PACK_STYLES[k].size].join()))])
-) as Record<number, ReadonlySet<string>>
+/** The app's inks in one look by layer file: colour and size of every kind it adds, as a label record has them. */
+const inksOf = (look: MapLook): Record<number, ReadonlySet<string>> =>
+  Object.fromEntries(
+    ([1, 2, 3] as const).map((layer) => [layer, new Set(MARKER_KINDS.filter((k) => k !== 'zoneline' && PACK_STYLES[k].layer === layer).map((k) => [...inkFor(PACK_STYLES[k].rgb, look), PACK_STYLES[k].size].join()))])
+  )
+const INKS: Readonly<Record<MapLook, Record<number, ReadonlySet<string>>>> = { light: inksOf('light'), dark: inksOf('dark') }
 
 const LABEL_INK = /^P [^,\r\n]*,[^,\r\n]*,[^,\r\n]*,\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),/gm
 
 /** Does a layer file of the folder hold a label in one of the app's own inks, on that ink's own layer? No label of the game's maps or of
  *  another author's set of 34,000 does (2026-12-27). */
-function holdsOurMarks(dir: string): boolean {
+function holdsOurMarks(dir: string, look: MapLook): boolean {
   for (const file of readdirSync(dir)) {
     const layer = /_([123])\.txt$/i.exec(file)?.[1]
     if (layer === undefined) continue
-    for (const m of readFileSync(join(dir, file), 'latin1').matchAll(LABEL_INK)) if (INKS[Number(layer)].has(m.slice(1, 5).join())) return true
+    for (const m of readFileSync(join(dir, file), 'latin1').matchAll(LABEL_INK)) if (INKS[look][Number(layer)].has(m.slice(1, 5).join())) return true
   }
   return false
 }
@@ -121,16 +127,17 @@ function holdsOurMarks(dir: string): boolean {
  *
  * - A folder with a file of the mark's name is ours, whatever it is called now and whatever the file says: a copy holds the same marks.
  * - Without one, a folder of the pack's name is ours when its labels are. A set a player made under that name is a map set like any
- *   other, unless they took some of our labels into it.
+ *   other, unless they took some of our labels into it. The dark set's folder likewise, by its own colours.
  *
  * Only for READING. The writer asks for a mark it can read (communityPack.ts `openFolder`) before it touches anything.
  */
 export function isOwnPack(root: string, name: string): boolean {
   const dir = join(root, name)
   if (existsSync(join(dir, PACK_MARK_FILE))) return true
-  if (name.toLowerCase() !== PACK_FOLDER.toLowerCase()) return false
+  const look = (['light', 'dark'] as const).find((l) => PACK_FOLDERS[l].toLowerCase() === name.toLowerCase())
+  if (look === undefined) return false
   try {
-    return holdsOurMarks(dir)
+    return holdsOurMarks(dir, look)
   } catch {
     // A file of it cannot be read now: not drawing the folder this once beats drawing every mark twice.
     return true

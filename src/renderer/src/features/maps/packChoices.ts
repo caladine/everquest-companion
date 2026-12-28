@@ -11,6 +11,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import type { ClassAbbr } from '@shared/classCombo'
 import { ALL_ZONES, NO_LEVELS, kindsAt, levelsWithOwn, ownChoices, ownFor, ownWith, parseLevels, sameWanted, withOwn, type KindChoices, type PackLevel, type PackLevels } from '../../../../shared/packLevels'
+import type { MapLook } from '../../../../shared/mapInk'
 import { DEFAULT_KINDS, MARKER_KINDS, PACK_STYLES, type MarkerKind, type PackMade } from '../../../../shared/mapMarkers'
 import { QUEST_CLASS_OPTIONS } from '../../../../shared/quests/questBrowse'
 import { onOffStore, type OnOffStore } from './onOffStore'
@@ -35,6 +36,14 @@ export const PACK_SYMBOLS_KEY = 'eq.maps.pack.symbols'
 const SYMBOLS = onOffStore(PACK_SYMBOLS_KEY, true, listeners)
 export const loadPackSymbols = SYMBOLS.load
 export const savePackSymbols = SYMBOLS.save
+
+/** Which of the two sets the page is about: the one for the game's light map window, or the dark one. Not a choice of the mix: each set is
+ *  a folder of its own, so no starting point, reset or Undo moves it. */
+export const PACK_DARK_KEY = 'eq.maps.pack.dark'
+const DARK = onOffStore(PACK_DARK_KEY, false, listeners)
+export const loadPackLook = (): MapLook => (DARK.load() ? 'dark' : 'light')
+export const savePackLook = (look: MapLook): void => DARK.save(look === 'dark')
+export const usePackLook = (): MapLook => (DARK.use() ? 'dark' : 'light')
 
 export const loadPackKinds = (): MarkerKind[] => MARKER_KINDS.filter((k) => STORES[k].load())
 /** Switch one kind at one level; the others keep their own. */

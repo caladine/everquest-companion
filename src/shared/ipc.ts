@@ -837,7 +837,7 @@ export const IPC = {
   /** Write the in-game map pack into the game's maps folder (main/maps/communityPack.ts). Args: (PackRequest),
    *  validated at the handler. Returns PackResult. */
   mapsGeneratePack: 'maps:generatePack',
-  /** The in-game map pack on disk now: whose folder, when it was made and with what. No argument. Returns PackStatus. */
+  /** The in-game map packs on disk now, light and dark: whose folder, when it was made and with what. No argument. Returns PackStatuses. */
   mapsPackStatus: 'maps:packStatus',
   /** The mob catalog cut to what places a mob (page, name, level, zones, loc), for the Map pins
    *  overlay, which must not bundle the 3 MB catalog every overlay window would then load. */

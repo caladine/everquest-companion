@@ -18,7 +18,8 @@ Every fact carries one of three marks. Do not turn one into another without new 
 - Two records exist: `L`, a coloured line, and `P`, a labelled point. **There are no icons, shapes, fills or
   pictures.** A symbol is something drawn from `L` lines (section 6).
 - A map set is a subfolder of `<game>\maps`, picked in the list at the top left of the map window.
-- We write one folder, `maps\Community-Edition`, and only through `src/main/maps/communityPack.ts`.
+- We write two folders, `maps\Community-Edition` and, when the player asks for it, `maps\Community-Edition-Dark` (section 6, "Dark maps"), and only
+  through `src/main/maps/communityPack.ts`.
 - The game's Find list is not in any file we may write. `/waypoint` is the supported way to get a path.
 
 ## 2. The records
@@ -162,10 +163,27 @@ where it was: a town is told of as crowded. What the game's real letter widths a
 **Try it.** This only reads the game folder and writes a full pack into a folder of its own:
 
 ```
-node --import tsx scripts/community/map-pack.mts --eq-root "<game folder>" --out "<empty folder>" [--kinds succor,druidPort] [--no-symbols]
+node --import tsx scripts/community/map-pack.mts --eq-root "<game folder>" --out "<empty folder>" [--kinds succor,druidPort] [--no-symbols] [--dark]
 ```
 
-**Remove it.** Delete `maps\Community-Edition`. Nothing else was changed.
+**Dark maps** (Malkil, 2026-12-28). The game prints a file's colours as they are, on a light or a near-black ground, so the dark window needs
+a set of its own. "Map background in game" on the Cartographer picks which set the page shows and writes.
+
+- **Two folders, not one set recoloured**: every character reads the one maps folder, and one may play with the dark window and another with the
+  light. Each run writes one set; the page says when the other is in game too and out of date. The second costs as much disk again (about 85 MB).
+- **Colours** come from `darkInk` in `src/shared/mapInk.ts`, on walls, the game's labels and our marks alike; the preview asks the same function.
+  It works in OKLab: hue kept, lightness lifted on a slope, never to one floor. Black becomes (158, 158, 158), gray 128 becomes 215, water
+  (0, 0, 255) becomes (84, 136, 255); bright yellow, green and cyan stay.
+- **Measured** in the [pictures](../screenshots/2026-12-28-map-dark-mode/): the dark ground is (16, 16, 16), the light one (148, 146, 148). Most walls there are
+  blended to about 17% of their colour (black is 13 on dark, 123 on light), which looks like Filter Z fading other floors. So black needs far more
+  than the usual 4.5 to 1: at 17% it now has a contrast of 1.29 on dark, against 1.02 before and 1.40 for black on the light ground.
+- Over the 100 colours of the game's default maps, 69 were under 4.5 to 1 on the dark ground (lowest 1.03) and now none is (lowest 4.68; black 7.1).
+  Colours of one file that were clearly apart stay so; near twins, like water 240 and 255, become nearer.
+- Change a number in `mapInk.ts` and dark sets made before do not show as out of date, unless `DRAWING` in `packMarkers.ts` is counted up.
+  That marks the light sets too.
+- The light set is the same to the byte as before this was added.
+
+**Remove it.** Delete `maps\Community-Edition` or `maps\Community-Edition-Dark`. Nothing else was changed.
 
 ## 7. Our code, and its safety rules
 
@@ -174,10 +192,11 @@ node --import tsx scripts/community/map-pack.mts --eq-root "<game folder>" --out
 | `src/main/maps/parseMap.ts` | text to lines and points |
 | `src/main/maps/writeMap.ts` | lines and points to text; `mapLabel` cleans a name |
 | `src/main/maps/packs.ts` | finds the installed map sets; skips ours, so the app never reads its own marks back |
-| `src/main/maps/packFolder.ts` | our folder's name, and the file that proves it is ours |
+| `src/main/maps/packFolder.ts` | our folders' names, and the file that proves it is ours |
 | `src/main/maps/communityPack.ts` | checks a request, builds and writes the pack, one run at a time |
 | `src/main/maps/packStatus.ts` | tells what is on disk, and the stamp of the game's own maps |
 | `src/shared/mapMarkers.ts` | the kinds: layer, colour, size, shape, words; one source for the zone map and the pack |
+| `src/shared/mapInk.ts` | the dark set's colours: one pure function |
 | `src/shared/packLevels.ts` | which kinds a zone shows: its own choice, then Towns, then All zones; one rule for writer, preview and switches |
 | `src/shared/packLabels.ts` | what a zone's files say: shared labels, room between them, symbols; ONE drawing for the writer and the preview |
 | `src/shared/parcelVendors.ts` | who takes parcels: the wiki's class, and a short list of names; no positions, those are the catalog's |
@@ -189,7 +208,7 @@ node --import tsx scripts/community/map-pack.mts --eq-root "<game folder>" --out
 Rules, each held by a test in `communityPack.test.mts` or `communityPackChoices.test.mts` (labels: `packLabels.test.mts`; picks and classes:
 `packPicks.test.mts`):
 
-- Writes go to `maps\Community-Edition` only. A zone name must be a bare file name, so none can lead out of it.
+- Writes go to the asked set's folder only, `maps\Community-Edition` or `maps\Community-Edition-Dark`; the other is never touched (`mapInk.test.mts`). A zone name must be a bare file name, so none can lead out of it.
 - A folder of that name without our mark file, or one that is a link or junction, is refused. A completely empty one is used:
   a run cut short leaves that.
 - Each file is written to a scratch file first, made new every time. One left behind may be a hard link to another file, so it is
@@ -201,7 +220,7 @@ Rules, each held by a test in `communityPack.test.mts` or `communityPackChoices.
 - The mark file keeps a stamp of the default maps' content, so a patch that changes them shows as "Regenerate".
 - **The app never reads our pack back**, or the Zone map would show each mark twice. `isOwnPack`
   says yes to any folder with a file named `community-edition-pack.json`, whatever its state (made, half made, unreadable) and
-  whatever the folder is called, so a copy is known too; and to a folder named `Community-Edition` with labels in our exact
+  whatever the folder is called, so a copy is known too; and to a folder named `Community-Edition` or `Community-Edition-Dark` with labels in that set's exact
   colours and sizes on their buttons, or with files that cannot be read. A folder of that name the player filled themselves is
   still listed: no other map set we have seen uses our exact inks. A copy under another
   name with the mark file taken out is not known.
@@ -245,7 +264,7 @@ Our marks are therefore map labels, not Find entries. Do not call them waypoints
 ## 9. What only a look in the game can settle
 
 1. Whether `Community-Edition` is in the list without a relog.
-2. Whether the colours read well on the player's UI skin.
+2. Whether the colours read well on the player's UI skin; and for the dark set, whether black walls on other floors now show enough.
 3. Whether the symbols of 2026-12-27 (smaller, the envelope) are a good size, zoomed out and in.
 4. Whether Filter Z fades our symbols at height 0 as it does labels (it does: section 5).
 5. Whether the search box finds our labels.
