@@ -13,3 +13,7 @@ Moving the banner: [overlays.md](overlays.md).
 - The Bazaar seed sets 0 wherever that alert has no cooldown stored, on every read. It relies on the editor always storing one.
 - Cooldowns round the same way in the app and the engine; change both. The engine must not read the number as an integer: `2000.0` would
   read as absent.
+- The main window's page plays every sound and voice. It is reloaded by itself once a minute at most; a second death inside that minute asks
+  the player (`main/pageDied.ts`). Never add an automatic reload there: a page that dies as it loads would loop for ever.
+- An empty list of Windows voices means "not yet", never "none": it can arrive later than any wait. Only an utterance that failed with no
+  voice there says "no voices" (`lib/systemVoices.ts`). A GitHub runner has no voices, so there the list stays empty.

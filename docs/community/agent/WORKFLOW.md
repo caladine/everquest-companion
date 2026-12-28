@@ -414,9 +414,6 @@ This is the only rule for notes; other files point here.
   nothing on the owner's desktop. `quests.e2e.mts` with `EQ_E2E_SHOTS` set can hit the runner's 300 s cap.
 - **Known e2e reds/flakes.** No red. Flaky under parallel load and green alone: `engine-boots`, `sky-cleanup`, and at times
   `maps`, `engine-absent`, `sky-achievements`, `sky-reward-inference`.
-  - `character-switch-storm` failed about 3 runs in 5 even alone ("ZERO module deltas reached the renderer ... 1 or 4 while
-    folding"; 2026-11-23): it asserts that no engine push lands in a 1.6 s window while eight attaches re-fold big logs. A flake
-    of the spec or a standing defect. Open.
   - `copy` on a locked workstation: the OS clipboard reads back empty, so the spec skips its two round-trip checks and a green
     run proves less. Rerun it unlocked.
   - A baseline needs a worktree of its own at the older commit with its own `engine/target` (release profile only: 0.6 GB, a few

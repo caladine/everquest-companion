@@ -148,7 +148,7 @@ export interface RangeStats {
    * drops that level with NO log line of any kind; the same rule as `buildLevelSegments`
    * (renderer levelSeries.ts): a value below the previous one starts a new run.
    */
-  levelRuns: { fromLevel: number; toLevel: number; startTs: number; endTs: number }[]
+  levelRuns: LevelRun[]
 
   /** Σ of the gain LINES in range. NOT the AA identity — a respec re-logs purchases and
    *  refunds nothing, so this over-reports re-earned points. Label it at every surface,
@@ -209,11 +209,23 @@ export interface RangeStats {
   coinClipped: boolean
 }
 
+/** One level run of a range (`RangeStats.levelRuns`). */
+export interface LevelRun {
+  fromLevel: number
+  toLevel: number
+  startTs: number
+  endTs: number
+  /** The drop that opened it is a reincarnation's reset (`RangeStatsArgs.reincarnationTs`), not a class swap. */
+  reincarnated?: true
+}
+
 export interface RangeStatsArgs {
   snap: ProgressionSnap
   range: { t0: number; t1: number }
   /** OPTIONAL seam. Absent ⇒ `combos: []`. */
   combo?: ComboSource
+  /** When the log's reincarnations happened: a drop with one inside it is a reset, not a class swap. Absent = none known. */
+  reincarnationTs?: readonly number[]
   /**
    * RESTRICT EVERY NUMBER TO ONE ZONE (JOS-130) — a `shared/zones.zoneKey` fold, or null/absent
    * for every zone, which is byte-identical to what this function has always done.

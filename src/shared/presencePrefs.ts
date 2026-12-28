@@ -446,8 +446,9 @@ const bool = (value: unknown, fallback: boolean): boolean =>
  * The cursor-ring prefs, defaulted + clamped field by field. Takes `unknown` on purpose — the
  * same value flows in from the store file, from a renderer slider, and from a share import.
  *
- * The thickness is additionally capped at HALF the diameter: a 4px stroke on a 6px ring is a
- * filled dot, and a stroke wider than the radius is not a ring at all.
+ * The thickness is kept as picked even where it is over half the diameter. The drawing caps it there
+ * (`cursorRingShape.ringGeometry`); a cap here stored the smaller number, so a ring shrunk to 20 px and
+ * grown again came back with a thinner stroke.
  */
 export function normalizeCursorRing(value: unknown): CursorRingPrefs {
   const v = isPlainObject(value) ? value : {}
@@ -461,7 +462,7 @@ export function normalizeCursorRing(value: unknown): CursorRingPrefs {
   return {
     enabled: bool(v.enabled, DEFAULT_CURSOR_RING.enabled),
     sizePx,
-    thicknessPx: Math.max(MIN_RING_THICKNESS_PX, Math.min(thickness, Math.floor(sizePx / 2))),
+    thicknessPx: thickness,
     colorHex: normalizeRingColor(v.colorHex),
     shape: normalizeRingShape(v.shape),
     offsetXPx: clampPx(v.offsetXPx, MIN_RING_OFFSET_PX, MAX_RING_OFFSET_PX, 0),

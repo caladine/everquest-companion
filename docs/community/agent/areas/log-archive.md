@@ -34,7 +34,8 @@ Read this before changing the archive, Put back, Refresh, or how archived and li
   have moved since.
 - No archive captures `met` or `chat`. `met` is rebuilt from the other modules; chat is read on demand
   ([chat.md](chat.md)).
-- Open: a missing middle ledger can read "complete".
+- An archive record (sealed) with no readable faction ledger is a known hole: the faction window is then not complete
+  (`factionsEvidence.ts lostStretches`). An archive whose record was deleted too leaves no trace and is not noticed.
 
 ## Several names, one character
 

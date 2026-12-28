@@ -24,7 +24,9 @@ gap between deaths is an upper bound, watching is opt-in) are in [AGENTS.md](../
   archives were never floored. The sample count is the larger, never the sum.
 - In the edit dialog, Save writes only what was typed. An untouched field follows the row, because the shared-name switch moves the
   estimate while the dialog is open. Typing the shown number another way (`525` for `8m 45s`) is saved on purpose: that pins it.
-- The cap of 60 rows counts only zones you are not in; every clock of your own zone is kept. Open: nothing says how many were left out.
+- The cap of 60 rows counts only zones you are not in; every clock of your own zone is kept. At the cap
+  the counts read `60+` and the All zones list ends with a line saying so. Open: the exact number left out, which the engine would
+  have to publish as row ids, so the archive join can count each clock once.
 - Pins on the map say seen, then stale, then due, in the Timers tab's words. A seen pin never pulses.
 
 ## Which clocks a surface lists

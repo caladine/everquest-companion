@@ -18,6 +18,8 @@ import { readFactionEvidence, readLedgers, resetFactionEvidenceMemo, withLedgers
 import { parseFactionLogLine, type FactionEvidenceReport } from '../src/shared/factionLog'
 import { FACTION_LEDGER_DIR, LedgerBuilder, ledgerEventOf, ledgerFileName, type FactionLedger } from '../src/shared/factionLedger'
 import { parseEqTimestamp } from '../src/shared/spellKey'
+import { segmentPath } from '../src/main/logArchive/segmentStore'
+import { SEGMENT_VERSION, type Segment, type SegmentState } from '../src/shared/logArchive/segment'
 import { FactionLogModel, fullRead } from './factionLogFixture.mts'
 
 const at = (hms: string): number => parseEqTimestamp(`Sun Aug 02 ${hms} 2026`)
@@ -84,6 +86,61 @@ test('a dump older than every archive is not complete: the lines before the firs
   assert.equal(r?.complete, false)
 })
 
+/** An archive's own record in the install's folder, whose log ran `from` to `to`. */
+function archived(i: Install, id: string, [from, to]: [string, string], more: { state?: SegmentState; log?: string } = {}): void {
+  const hash = 'a'.repeat(64)
+  const s: Segment = {
+    v: SEGMENT_VERSION,
+    id,
+    character: 'primitive_freeport',
+    state: more.state ?? 'sealed',
+    log: { bytes: 10, sha256: hash, headBytes: 10, headSha256: hash, firstStamp: `2026-08-02 ${from}`, lastStamp: `2026-08-02 ${to}` },
+    producedBy: { app: '0', engine: '0' },
+    archivePath: `C:\\x\\${more.log ?? 'eqlog_Primitive_freeport'}_2026-08-02_to_2026-08-02.txt.gz`,
+    modules: {}
+  }
+  writeFileSync(segmentPath(join(i.logPath, '..', FACTION_LEDGER_DIR), id), JSON.stringify(s))
+}
+
+/** Archives of 08:00 to 08:30 and 10:00 to 10:07, each with its ledger, and the live log from 11:00. */
+function twoArchives(): Install {
+  const inst = install([line('11:00:00', 'You are hungry.')], [ledgerOf([line('08:00:00', 'Hi.'), line('08:30:00', 'Bye.')], 'seg-1'), ledgerOf(ARCHIVED, 'seg-3')])
+  archived(inst, 'seg-1', ['08:00:00', '08:30:00'])
+  archived(inst, 'seg-3', ['10:00:00', '10:07:00'])
+  return inst
+}
+const completeSince = async (i: Install, hms: string): Promise<boolean | undefined> => {
+  resetFactionEvidenceMemo()
+  return (await readFactionEvidence(i.logPath, at(hms), undefined, engineOf(i.live)))?.complete
+}
+
+test('a middle archive with no faction ledger: a dump before it is not complete, one after it is', async () => {
+  const inst = twoArchives()
+  assert.equal(await completeSince(inst, '08:10:00'), true, 'a gap with no archive in it is time logged out')
+  archived(inst, 'seg-2', ['09:00:00', '09:30:00'])
+  assert.equal(await completeSince(inst, '08:10:00'), false)
+  assert.equal(await completeSince(inst, '09:45:00'), true)
+})
+
+test('a ledger that does not parse is a lost one, and so is the only archive`s', async () => {
+  const inst = twoArchives()
+  archived(inst, 'seg-2', ['09:00:00', '09:30:00'])
+  writeFileSync(join(inst.logPath, '..', FACTION_LEDGER_DIR, ledgerFileName('seg-2')), '{ not json')
+  assert.equal(await completeSince(inst, '08:10:00'), false)
+  const only = install([line('11:00:00', 'You are hungry.')], [])
+  archived(only, 'seg-1', ['10:00:00', '10:07:00'])
+  assert.equal(await completeSince(only, '09:00:00'), false)
+  assert.equal(await completeSince(only, '10:30:00'), true)
+})
+
+test('no hole: a backup, another name`s archive, or an archive another ledger covers', async () => {
+  const inst = twoArchives()
+  archived(inst, 'seg-b', ['09:00:00', '09:30:00'], { state: 'backed-up' })
+  archived(inst, 'seg-o', ['09:00:00', '09:30:00'], { log: 'eqlog_Other_freeport' })
+  archived(inst, 'seg-c', ['10:00:00', '10:06:00'])
+  assert.equal(await completeSince(inst, '08:10:00'), true)
+})
+
 test('with no ledger the reader is what it was: an untruncated live log is complete', async () => {
   const inst = install([line('11:00:00', adj('Heretics', 1))], [])
   const r = await read(inst, at('09:00:00'))
@@ -94,7 +151,7 @@ test('with no ledger the reader is what it was: an untruncated live log is compl
 test('a ledger of another character, or one that does not parse, is skipped', () => {
   const inst = install([], [ledgerOf(ARCHIVED, 'seg-mine'), ledgerOf(ARCHIVED, 'seg-other', 'eqlog_Someone_else.txt')])
   writeFileSync(join(inst.logPath, '..', FACTION_LEDGER_DIR, 'broken.factions.json'), '{ not json')
-  assert.deepEqual(readLedgers(inst.logPath).map((l) => l.segment), ['seg-mine'])
+  assert.deepEqual(readLedgers(inst.logPath).ledgers.map((l) => l.segment), ['seg-mine'])
 })
 
 test('a backup of the live log beside the live log counts nothing twice', async () => {

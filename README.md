@@ -213,11 +213,14 @@ project. What it does ask the network for:
   choose to install. These come from GitHub (and, for the spoken-alert voice, a Microsoft runtime
   download when your PC does not already have it).
 
-[`.github/SECURITY.md`](.github/SECURITY.md) in this repo was written for the original app. It does not describe this build.
+[`.github/SECURITY.md`](.github/SECURITY.md) says how to report a security hole privately. The rest of that page was written for the original
+app and does not describe this build everywhere.
 
 ## Reporting a problem
 
-Open an issue on [**this repo's Issues page**](https://github.com/kaltinril/everquest-companion/issues).
+Found a security hole? Use the [private report form](https://github.com/kaltinril/everquest-companion/security/advisories/new), not an issue.
+
+For anything else, open an issue on [**this repo's Issues page**](https://github.com/kaltinril/everquest-companion/issues).
 The **Open GitHub issue** row in the app's menu opens the page for a new one.
 
 ## Development

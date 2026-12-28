@@ -8,8 +8,8 @@ Read this before changing what the Buffs tab or its overlay draws, how long a ro
 - What the log teaches never reads a choice the player made: `automatic_estimate` for learning, `estimate_for` for what is drawn.
 - Anything that changes an estimate without a log line must call `restat_all`, or the table and the cards disagree.
 - An `Unknown source` row never teaches a duration. The one guard is `push_sample`; do not add another.
-- Past the estimate is "overdue" for every source. Open: for an observed estimate the usual length can sit below the estimate, so a card
-  can say so with time left on its bar.
+- Past the estimate is "overdue" for every source, and the estimate alone decides it (`format.ts estimateState`, since 2026-11-23): an
+  observed estimate can sit above the usual length, and the card said "past estimate" with time left on its bar.
 
 ## How long a buff is drawn
 

@@ -322,10 +322,8 @@ async function stepReset(page: Page): Promise<void> {
  */
 export async function stepGearColumns(page: Page): Promise<void> {
   // THE SLOT CONTROL IS HIDDEN FOR THE WIDTH STEPS, as it always was (it used to be hidden to widen a
-  // PRIMARY pick away). MEASURED 2026-11-27 when the pick went: with EVERY toolbar control on, the
-  // Owned toggle ends 60px past the content area at the e2e window (1280 wide) whatever the columns
-  // or the sort — a toolbar that does not wrap, reported as an app defect and not this step's
-  // subject. Hiding one control keeps these steps measuring the TABLE's width law.
+  // PRIMARY pick away). These steps measure the TABLE's width law. The toolbar has wrapped since
+  // 2026-12-11 (GearFilterBar.tsx); before that the full one ran 60px past the content area.
   await pick(page, FILTERS_TOGGLE, 'gear-filters', ['slot'])
   if (!(await stepPick(page))) return
   await stepWidth(page)

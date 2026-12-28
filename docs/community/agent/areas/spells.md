@@ -231,8 +231,9 @@ The screen:
 - A mob whose only sign is lower damage can read "resistant, 0 of 12 resisted". That is part E, declined.
 - To check a change, replay logs through `mobResistProfile` and `notableChips`. A stream of damage lines alone makes every
   slow and mez look blind.
-- Open: once one cast has a known level, the label drops the level-unknown count (Lord of Loathing: `12 of 12`, then `1 of 1`). A
-  mob 21 or more levels above the caster is left out with no label.
+- While the word is "likely", the level-unknown casts stay beside the count (`1 of 1 resisted · level unknown 12 of 12`,
+  `labelCountText`). From 8 known casts they are in the row's details only.
+- Open: a mob 21 or more levels above the caster is left out with no label.
 
 ## Spell names and the client table
 

@@ -99,7 +99,8 @@ The rules are in `src/shared/cleanup/`, one file a question, with every reason i
   - Two different prices in a row make the offer unsure, unless "for" or "if" follows ("2500pp, 2000pp for multiples": 24 good offers on
     the owner's log).
   - An item with a price before it and another right after its name is listed with no price.
-  - Open: after "3k each:", a later item's own price is dropped.
+  - After "3k each:" an item with another price of its own is listed with no price, the raw line beneath. Not a defect: the owner's
+    ruling for irregular price lines (2026-11-23, `../../requirements/bazaar-tab.md`).
 - To measure a change set `BAZAAR_CORPUS` to the trade lines of the live log and the archives; the live log alone has too few. On
   2026-11-19: 1,972 trade lines, 2,326 offers, 1,376 priced, 1,309 counted. Fewer counted without a reason is a regression.
 - `alertingWatch` decides alerts and `findWatch` what the panel shows. A tier's watch with neither box ticked mutes nothing.

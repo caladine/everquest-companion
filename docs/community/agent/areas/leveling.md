@@ -82,8 +82,7 @@ node --max-old-space-size=8192 --import tsx scripts/community/dev-route.mts --pa
   recommended at 44.
 - A ding is measured only when it is one above the last one, or a ding to 2 after a reincarnation.
 - Time at a level nobody can know is left out, never guessed. The guide's note says how many hours (`unknownHours`).
-- A reincarnation's reset is not a class swap; the charts and the feed name them apart. Not done: the range readout's "class swap"
-  count still includes resets.
+- A reincarnation's reset is not a class swap; the charts, the feed and the range readout name them apart.
 - Every period at the cap counts toward the cap, not only the last (owner: "i've been 50 MULTIPLE times").
 
 ## Which level was being played

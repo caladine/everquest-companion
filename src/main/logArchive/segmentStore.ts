@@ -47,6 +47,17 @@ interface ParsedFile {
 }
 const parsedFiles = new Map<string, ParsedFile>()
 
+/** A segment's id off its file name, or null for any other file. */
+export function segmentIdOf(file: string): string | null {
+  return file.endsWith(SUFFIX) ? file.slice(0, -SUFFIX.length) : null
+}
+
+/** One segment by id, from the listing's own cache; null when it is missing or unreadable. */
+export function readSegment(dir: string, id: string): Segment | null {
+  const one = readOne(dir, `${id}${SUFFIX}`)
+  return 'reason' in one ? null : one
+}
+
 const unreadable = (file: string, err: unknown): SkippedFile => ({ file, reason: `unreadable: ${(err as Error).message}` })
 
 function parseOne(file: string, text: string): Segment | SkippedFile {

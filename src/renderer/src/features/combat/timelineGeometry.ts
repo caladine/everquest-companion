@@ -59,7 +59,9 @@ export function fmtDur(ms: number): string {
 
 export function fmtClock(ms: number): string {
   // finer-grained axis label at deep zoom (m:ss.d)
-  const s = Math.max(0, ms / 1000)
+  const exact = Math.max(0, ms / 1000)
+  // Rounded before the minute is split off, so 59.7 s reads 1:00.0 and never 0:60.
+  const s = exact % 60 < 10 ? Math.round(exact * 10) / 10 : Math.round(exact)
   const m = Math.floor(s / 60)
   const rem = s - m * 60
   return `${m}:${rem.toFixed(rem < 10 ? 1 : 0).padStart(rem < 10 ? 4 : 2, '0')}`

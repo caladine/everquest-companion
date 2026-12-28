@@ -205,6 +205,9 @@ Replay it with `parity`: MEASURED.md, "Analysis methods".
   one. With no choice it is kept whenever it exists, because it rescues a launch where the search finds nothing.
 - The switch offer hears a log from the engine's cursors and from the file's size. Only a sample taken at or after the last heard line is
   evidence. `tests/quietSwitch.test.mts bindingPoll` copies `poll()`: keep them in step.
+- During fast character switches a character picked in passing can go live: a read that resumes from its checkpoint takes about 0.1 s. Its
+  updates then reach the page, and are right. What must never happen is an update before that character's "world changed" word, or an answer
+  about another character: e2e `character-switch-storm`.
 - Dump discovery keeps the folder's file names for 2 s. A name nobody watches for can wait that long.
 
 ## The protocol

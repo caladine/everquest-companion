@@ -10,7 +10,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mobResistProfile, type ProfileDeps } from '../src/main/resist/profile'
 import { conCardChips } from '../src/shared/conCard'
-import { notableChips } from '../src/renderer/src/overlay/conCardRows'
+import { chipLabelParts, notableChips } from '../src/renderer/src/overlay/conCardRows'
+import { labelCountText } from '../src/renderer/src/features/resists/resistRow'
 import { provisional } from '../src/shared/resistModel'
 import type { ResistRow } from '../src/shared/resistTypes'
 import { SPELLS, blank } from './resistFixtures.mts'
@@ -81,6 +82,23 @@ test('B: the profile hands the surfaces the count and the provisional mark', () 
   const kept = notableChips(conCardChips(mobResistProfile('a test mob', deps(rows))))
   assert.deepEqual(kept.map((c) => [c.axis, c.from]), [['magic', 'benchmark']])
   assert.deepEqual(kept[0].empirical, { total: 6, resisted: 5 })
+})
+
+test('A: one cast with a known level does not hide the level-unknown casts before it (2026-12-28)', () => {
+  // Lord of Loathing read `level unknown · 12 of 12 resisted`, then `1 of 1 resisted` after one more cast.
+  const rows = [
+    blank({ mobKey: 'a test mob', spellKey: 'test hold', family: 'cast', mobLevel: null, resist: 12, land: 0 }),
+    blank({ mobKey: 'a test mob', spellKey: 'test hold', family: 'cast', resist: 1, land: 0 })
+  ]
+  const profile = mobResistProfile('a test mob', deps(rows, undefined, null))
+  const est = profile.axes.find((a) => a.axis === 'magic')?.estimate
+  assert.ok(est)
+  assert.deepEqual([est.empirical, est.levelUnknown], [{ total: 1, resisted: 1 }, { total: 12, resisted: 12 }])
+  const [chip] = notableChips(conCardChips(profile))
+  assert.equal(chipLabelParts(chip).count, '1 of 1 resisted · level unknown 12 of 12')
+  // From eight known casts the word stands on those alone, and with none unknown nothing is added.
+  assert.equal(labelCountText({ total: 9, resisted: 9 }, { total: 12, resisted: 12 }, false), '9 of 9 resisted')
+  assert.equal(labelCountText({ total: 1, resisted: 1 }, { total: 0, resisted: 0 }, true), '1 of 1 resisted')
 })
 
 test('A: casts with no level known make a `level unknown` cell, on the page and on the card', () => {
