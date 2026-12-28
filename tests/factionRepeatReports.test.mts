@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildFactionWorkIndex } from '../src/renderer/src/features/factions/factionQuests'
+import { buildFactionWorkIndex, factionWorkFor } from '../src/renderer/src/features/factions/factionQuests'
 import { FACTION_TIER_FLOORS } from '../src/renderer/src/features/factions/factionTiers'
 import { FACTION_REPEAT_REPORTS, withReportedRepeats } from '../src/shared/factionRepeatReports'
 import { factionWays } from '../src/shared/factionWays'
@@ -28,7 +28,7 @@ test('every report names a page the catalog has, and a page the wiki reads no re
 test('Truespirit: the Marl Kastane loop is a repeatable +5 raise any class can do, marked as a player report', () => {
   const sk = QUESTS.find((q) => q.page === SK)
   assert.deepEqual(sk?.factions, [{ name: 'Truespirit', plain: true, up: true }], 'the page itself states no amount')
-  const work = buildFactionWorkIndex(QUESTS).get('truespirit')
+  const work = factionWorkFor('truespirit', buildFactionWorkIndex(QUESTS))
   const loop = work?.raise.find((r) => r.page === SK)
   assert.ok(loop !== undefined)
   assert.equal(loop.giver, 'Marl Kastane')
@@ -51,13 +51,13 @@ test('the wiki wins: a page with its own repeat step keeps it', () => {
     repeatStep: { giver: 'Someone Else', items: ['Other'], factions: [{ name: 'Truespirit', up: true, amount: 2 }] }
   }
   assert.equal(withReportedRepeats([own])[0], own)
-  const loop = buildFactionWorkIndex([own]).get('truespirit')?.raise[0]
+  const loop = factionWorkFor('truespirit', buildFactionWorkIndex([own]))?.raise[0]
   assert.equal(loop?.giver, 'Someone Else')
   assert.equal(loop?.reported, undefined)
 })
 
 test('turn-ins to max and to a rung: Truespirit at 1,000 of 2,000 is 200 to max, 20 to ally, 200 Notes to Marl', () => {
-  const loop = buildFactionWorkIndex(QUESTS).get('truespirit')?.raise.find((r) => r.page === SK)
+  const loop = factionWorkFor('truespirit', buildFactionWorkIndex(QUESTS))?.raise.find((r) => r.page === SK)
   assert.ok(loop !== undefined)
   const way = factionWays({ faction: 'Truespirit', toMax: 1000, quests: [loop], kills: [] })[0]
   assert.equal(way?.repeats, 200)

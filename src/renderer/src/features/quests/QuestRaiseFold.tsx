@@ -17,7 +17,7 @@ import { questCountKey } from '@shared/quests/questEvidence'
 import type { QuestGraphNode } from '@shared/quests/questGraphTypes'
 import { CopyLoc } from '../../components/CopyLoc'
 import { FactionLink } from '../../lib/factionLink'
-import { factionWorkIndex } from '../factions/factionQuests'
+import { factionWorkFor } from '../factions/factionQuests'
 import { FactionRepeatPointer } from '../factions/FactionRepeatPointer'
 import { useQuestStepView } from './questStepContext'
 import { loadMobCatalog, loadedMobCatalog, mobCatalogLoaded, subscribeMobCatalog } from '../mobs/mobCatalog'
@@ -75,7 +75,7 @@ function RaiseBody({ faction, byKey, standings, links }: QuestRaiseFoldProps): J
     const mobs = ready ? loadedMobCatalog() : null
     return mobs === null ? null : questRaiseKills(faction, mobs, graphNeeds({ nodes: [...byKey.values()] }))
   }, [ready, faction, byKey])
-  const quests = factionWorkIndex().get(factionNameKey(faction))?.raise.length ?? 0
+  const quests = factionWorkFor(faction)?.raise.length ?? 0
   const { held, standingPoints } = useQuestStepView().evidence
   const heldOf = useMemo(() => (item: string): number => held[questCountKey(item)] ?? 0, [held])
   const need = useMemo(() => graphNeeds({ nodes: [...byKey.values()] }).get(factionNameKey(faction)), [byKey, faction])

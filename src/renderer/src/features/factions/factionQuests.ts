@@ -4,9 +4,10 @@
 // THE SOURCE is the committed quest catalog (data/eqlegends/quests.json), whose entries carry the
 // faction receipt lines their wiki pages quote (`QuestEntry.factions`, scraped offline from the
 // cached corpus — scripts/sources/questPage.ts parseFactionHits). The JOIN KEY is the faction's
-// name: the wiki links `[[Kerra Isle]]` and the `/outputfile faction` dump's Name column says
-// `Kerra Isle`, so a name equality is the whole join — keyed through `factionNameKey`, the one join
-// key, since the quest pages also drop the dump's spelling (`Freeport Militia`, `Da Bashers`).
+// name, folded past spelling (`factionSquash`, the fold `careReader` and the kills use): the wiki writes
+// `King Ak'Anon`, `Opal Dark Briar` and `Song weavers` where the `/outputfile faction` dump says
+// King Ak`Anon, Opal Darkbriar and Song Weavers. Read the index through `factionWorkFor`, never by a
+// key of your own. The Ignore marks keep their own key (`factionNameKey`), which stays as it is.
 // Factions the dump tracks but no quest page names simply have no work on record; factions quest
 // pages name but the dump does not track (Kunark/Velious-era names in a classic dump) are indexed
 // anyway and shown or not by the caller.
@@ -33,6 +34,8 @@
 import type { QuestData, QuestEntry, QuestFactionHit, QuestRepeatStep } from '@shared/types'
 import { factionNameKey } from '../../../../shared/outputs/factions'
 import type { Era } from '../../../../shared/planner/era'
+import { sameFaction } from '../../../../shared/quests/questFactionNames'
+import { factionSquash } from '../../../../shared/quests/questMarks'
 import { inEraQuests } from '../../../../shared/questEra'
 import { metVersion } from '../../../../shared/metInLog'
 import { withReportedRepeats } from '../../../../shared/factionRepeatReports'
@@ -175,8 +178,7 @@ function stepRef(q: QuestEntry, step: QuestRepeatStep, amount: number | undefine
 /** One faction's row for a quest: the repeat step when that step moves it, else the whole quest. */
 function refFor(q: QuestEntry, hit: QuestFactionHit): FactionQuestRef {
   const step = q.repeatStep
-  const key = factionNameKey(hit.name)
-  const own = step?.factions.find((h) => h.up === hit.up && factionNameKey(h.name) === key)
+  const own = step?.factions.find((h) => h.up === hit.up && sameFaction(h.name, hit.name))
   return step === undefined || own === undefined ? toRef(q, hit.amount) : stepRef(q, step, own.amount)
 }
 
@@ -215,7 +217,7 @@ function homeZoneOf(raise: readonly FactionQuestRef[]): string | undefined {
 
 /**
  * The whole index, built once per process from the committed catalog (904 quests is a
- * milliseconds-scale walk) — keyed by LOWERCASED faction name.
+ * milliseconds-scale walk) — keyed by `factionSquash`: read it through `factionWorkFor`.
  */
 /** File one silent quest (no stated faction effect) under its start zone. */
 function fileSilent(q: QuestEntry, silentByZone: Map<string, FactionQuestRef[]>): void {
@@ -249,7 +251,7 @@ export function buildFactionWorkIndex(quests: readonly QuestEntry[], era?: Era):
   for (const q of inEraQuests(withReportedRepeats(quests), era)) {
     fileSilent(q, silentByZone)
     for (const hit of q.factions ?? []) {
-      const key = factionNameKey(hit.name)
+      const key = factionSquash(hit.name)
       let work = index.get(key)
       if (work === undefined) {
         work = { raise: [], lower: [], nearby: [] }
@@ -276,11 +278,16 @@ export function factionWorkIndex(): Map<string, FactionWork> {
   return cached
 }
 
-/** The join keys of every faction at least one IN-ERA quest RAISES — `raisedFactionKeys` folds it.
+/** One faction's work, under any spelling of its name (the dump's, the wiki's, a join key). */
+export function factionWorkFor(faction: string, index: ReadonlyMap<string, FactionWork> = factionWorkIndex()): FactionWork | undefined {
+  return index.get(factionSquash(faction))
+}
+
+/** The `factionSquash` of every faction at least one IN-ERA quest RAISES — `raisedFactionKeys` folds it.
  *  A Kunark quest that would win a faction back cannot today, so it is no witness. */
 export function raisedKeysOf(quests: readonly QuestEntry[], era?: Era): Set<string> {
   const out = new Set<string>()
-  for (const q of inEraQuests(quests, era)) for (const h of q.factions ?? []) if (h.up) out.add(factionNameKey(h.name))
+  for (const q of inEraQuests(quests, era)) for (const h of q.factions ?? []) if (h.up) out.add(factionSquash(h.name))
   return out
 }
 

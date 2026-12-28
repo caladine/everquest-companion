@@ -11,7 +11,7 @@ import { factionNameKey } from '@shared/outputs/factions'
 import type { CareOf } from '@shared/factionKills'
 import { CellLink } from '../../lib/CellLink'
 import { useQuestPageLink } from '../../lib/questPageLink'
-import { factionWorkIndex, type FactionQuestRef } from './factionQuests'
+import { factionWorkFor, type FactionQuestRef } from './factionQuests'
 import { useRaiseEffort } from './useRaiseEffort'
 import {
   bestRepeats,
@@ -90,7 +90,7 @@ function PickLine({ pick, first, floorWord, points, care, onOpenQuest }: { pick:
 }
 
 export interface FactionRepeatPointerProps {
-  /** the faction the need names (any spelling: joined by `factionNameKey`) */
+  /** the faction the need names (any spelling: `factionWorkFor`) */
   faction: string
   /** the standing the need asks ("Kindly"): the turn-ins to it are said when the points are known */
   standing: string
@@ -112,7 +112,7 @@ const NO_RAISES: readonly FactionQuestRef[] = []
 export function FactionRepeatPointer({ faction, standing, points, held, care, skip, onOpenQuest, inset = true }: FactionRepeatPointerProps): JSX.Element | null {
   const appDoor = useQuestPageLink()
   const key = factionNameKey(faction)
-  const work = factionWorkIndex().get(key)
+  const work = factionWorkFor(faction)
   // the same effort order as the Factions tab (factionRepeatEffort.ts, owner 2026-12-06)
   const effortOf = useRaiseEffort(work?.raise ?? NO_RAISES, key)
   const picks = bestRepeats(work, key, held, { max: REPEAT_POINTER_MAX, ...(skip === undefined ? {} : { skip }), ...(effortOf === undefined ? {} : { effortOf }) })

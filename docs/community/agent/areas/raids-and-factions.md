@@ -67,6 +67,9 @@ Asks: [raid-targets.md](../../requirements/raid-targets.md), [faction-tab.md](..
   "could not possibly get any better" or worse fixes the value at the cap.
 - Never call `window.eq.factionsEvidence` from a component: one store asks for the whole window. Read `useFactionData`, or
   `factionRowsNow` to read without asking. A reader that opens after the last one left always asks again.
+- **Read a faction's quests with `factionWorkFor`**, never by a key of your own: the wiki spells 15 of the export's factions another way
+  (King Ak'Anon, Opal Dark Briar), and the index folds past spelling. `factionNameKey` stays the key of the saved Ignore marks: do not
+  widen it. To ask whether a name is the open row's faction, use `sameFaction`.
 - Main reads no log for this; it asks the engine's `factionLog` module.
 - Wiki quest pages quote receipts unevenly, so quests of a faction's home zone with no stated receipt are listed apart. The
   class filter keeps a quest when the page's class words are unclear.
