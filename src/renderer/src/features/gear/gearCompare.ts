@@ -61,7 +61,7 @@ import { isAmplified, percentLabel, withAmplification, type ItemUpgradeState } f
 import { GEAR_PERCENT_STAT_KEYS, GEAR_STAT_KEYS, isGearStatKey, type GearRow, type GearStatKey, type GearStats } from '../../../../shared/planner/gear'
 import { gearRatio, scaleGearRow } from '../../../../shared/planner/gearScale'
 import { countedState, markOwnAmplified, markOwnRank, type WornRank } from '../../../../shared/planner/ownRank'
-import { withWornSocket, wornInSocket, wornStatsWords } from '../../../../shared/planner/wornEffect'
+import { exaltationRecord, withWornSocket, wornInSocket, wornStatsWords } from '../../../../shared/planner/wornEffect'
 import { itemTierKey } from '../../../../shared/itemStats'
 import { handsRatio, type OffHand, type Swing } from '../../../../shared/planner/meleeModel'
 import { effectiveHands, handSwingRow, handsWeaponLabel } from '../../../../shared/planner/handsWeapon'
@@ -143,7 +143,7 @@ export function wornCell(host: PlannerInventoryHost, byKey: ReadonlyMap<string, 
   const base = byKey.get(host.key)
   const amplified = host.amplified === true
   // Its Worn socket as the dump states it: a worn exaltation's effect counts on it, an emptied socket gives none (`wornEffect.ts`).
-  const exaltation = host.wornSocket === undefined ? undefined : host.wornSocket === null ? null : (byKey.get(itemTierKey(host.wornSocket)) ?? { worn: { name: host.wornSocket } })
+  const exaltation = host.wornSocket === undefined ? undefined : host.wornSocket === null ? null : (exaltationRecord(host.wornSocket, (key) => byKey.get(key)) ?? { worn: { name: host.wornSocket } })
   // Its Amplification's donor as the dump names it (itemUpgrade.ts "THE DONOR"); an item the data does not know reads as its own.
   // Its own exaltation is the default reading, so only another item's is carried (and named in the words).
   const by = amplified && host.amplifiedBy !== undefined && host.amplifiedBy.toLowerCase() !== host.name.toLowerCase() ? host.amplifiedBy : undefined
@@ -155,8 +155,7 @@ export function wornCell(host: PlannerInventoryHost, byKey: ReadonlyMap<string, 
 /** Another item's exaltation in the copy's Worn socket, when it adds a stat; Ammo gives none whatever it holds. */
 function movableWorn(host: PlannerInventoryHost, byKey: ReadonlyMap<string, GearRow>): WornCell['leftOut'] {
   if (typeof host.wornSocket !== 'string' || host.slot === 'AMMO' || itemTierKey(host.wornSocket) === itemTierKey(host.name)) return undefined
-  // A few are listed only as the exaltation itself ("Salvaged Golem Plating (Exaltation)").
-  const donor = byKey.get(itemTierKey(host.wornSocket)) ?? byKey.get(`${host.wornSocket.toLowerCase()} (exaltation)`)
+  const donor = exaltationRecord(host.wornSocket, (key) => byKey.get(key))
   const adds = wornStatsWords((donor === undefined ? undefined : wornInSocket({}, donor))?.stats ?? {})
   return donor === undefined || adds === '' ? undefined : { item: host.wornSocket, adds }
 }

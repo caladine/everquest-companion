@@ -29,6 +29,7 @@
 // PURE, relative value imports (the shared/planner house rule) so the node test runner loads it.
 
 import { isGearStatKey, type GearRow, type GearStatKey, type GearStats } from './gear'
+import { itemTierKey } from '../itemStats'
 import { spellStatGrants, type SpellStatGrant } from '../spellStats'
 import { parseHpLine, parseManaLine } from '../spellPoolLine'
 
@@ -129,6 +130,14 @@ export function gearWornOf(name: string, lines: readonly string[] | undefined, o
   const all = wornStats(lines, level)
   const { stats, same } = wornBeyondOwn(all, own)
   return same.length === 0 ? { name, stats } : { name, stats, all, same }
+}
+
+/**
+ * The item data's record of a socketed exaltation, by the name the inventory export gives it. A few are listed only as the
+ * exaltation itself ("Salvaged Golem Plating (Exaltation)"). One lookup for the Gear tab, Best in slot and the Character tab.
+ */
+export function exaltationRecord<T>(name: string, get: (key: string) => T | undefined): T | undefined {
+  return get(itemTierKey(name)) ?? get(itemTierKey(`${name} (Exaltation)`))
 }
 
 /** The worn effect a row's Worn socket holds: the exaltation's (`exaltation`), none for a stated empty socket (`null`), the row's own when unstated (`undefined`). */

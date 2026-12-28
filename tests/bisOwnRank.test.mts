@@ -14,6 +14,7 @@ import { scaleGearRow } from '../src/shared/planner/gearScale'
 import { countedState, markOwnRank, mergedSince, upgradeTo, wornRanks, type WornRanks } from '../src/shared/planner/ownRank'
 import { BOARD_STATS, uniformBoard } from '../src/shared/planner/tierChips'
 import { conversionsFor, deriveChips, type TierModel } from '../src/shared/planner/tierWeights'
+import { exaltationRecord } from '../src/shared/planner/wornEffect'
 import type { PlanSlotId } from '../src/shared/planner/types'
 
 const row = (name: string, slots: string[], stats: Record<string, number>, more: Partial<GearRow> = {}): GearRow =>
@@ -243,4 +244,14 @@ test('what is left out is said, and only then', () => {
   assert.deepEqual(alone.leftOut, { item: 'Salvaged Plating', adds: '+12 AC' }, 'an item the data lists only as its exaltation')
   for (const none of [{}, { wornSocket: null }, { wornSocket: 'My Helm' }, { wornSocket: 'Ring' }, { wornSocket: 'Unknown Thing' }, { slot: 'AMMO', wornSocket: 'Golem Plate' }] as const) assert.equal(read(none).leftOut, undefined, JSON.stringify(none))
   assert.equal(leftOutTotals(new Map([['HEAD', read({})]])), undefined)
+})
+
+test("the Gear hover finds an exaltation the item data lists only as itself (Salvaged Golem Plating)", () => {
+  const listed = row('Salvaged Golem Plating (Exaltation)', ['CHEST'], {}, { worn: GOLEM.worn })
+  const byKey = new Map([HELM, listed].map((r) => [r.key, r]))
+  assert.deepEqual(wornCell({ slot: 'HEAD', name: 'My Helm', key: HELM.key, wornSocket: 'Salvaged Golem Plating' }, byKey, at(2)).row?.worn, GOLEM.worn)
+  // the Character tab's index is asked the same way
+  assert.equal(exaltationRecord('Salvaged Golem Plating', (key) => byKey.get(key)), listed)
+  assert.equal(exaltationRecord('My Helm', (key) => byKey.get(key)), HELM, 'the item itself first')
+  assert.equal(exaltationRecord('Nothing Known', (key) => byKey.get(key)), undefined)
 })
