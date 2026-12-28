@@ -21,29 +21,45 @@ import {
   type SpeechEngineFault,
   type SpeechSetupGap
 } from './speech'
+import { onSystemVoices, systemVoicesMissing } from './systemVoices'
 
 /** A tier's voices plus the one fact `[]` alone cannot state: has the answer ARRIVED yet. */
 interface VoiceInventory {
   voices: SpeechVoice[]
   loaded: boolean
+  /** proof that the system tier has nothing to speak with (systemVoices.ts); an empty list is not */
+  missing: boolean
 }
 
+const NOT_ASKED: VoiceInventory = { voices: [], loaded: false, missing: false }
+
 /**
- * The subscription both public hooks are built on. `loaded` exists because an empty list means
- * two different things one frame apart — "still doing the `voiceschanged` dance" and "this
- * machine genuinely has none" — and a UI that renders a setup warning must only ever react to
- * the second (see `useSpeechSetup`).
+ * The subscription both public hooks are built on. The system tier's list can arrive long after the
+ * ask, so it is listened to for as long as the hook is mounted: whatever the UI says about voices
+ * corrects itself when they come.
  */
 function useVoiceInventory(engine: SpeechEngine, refreshKey: number): VoiceInventory {
-  const [inventory, setInventory] = useState<VoiceInventory>({ voices: [], loaded: false })
+  const [inventory, setInventory] = useState<VoiceInventory>(NOT_ASKED)
   useEffect(() => {
     let alive = true
-    setInventory({ voices: [], loaded: false })
-    void listVoices(engine).then((list) => {
-      if (alive) setInventory({ voices: list, loaded: true })
-    })
+    let newest = 0
+    const missing = (): boolean => engine === 'system' && systemVoicesMissing()
+    const ask = (): void => {
+      const mine = ++newest
+      void listVoices(engine).then((voices) => {
+        if (alive && mine === newest) setInventory({ voices, loaded: true, missing: missing() })
+      })
+    }
+    setInventory(NOT_ASKED)
+    ask()
+    const moved = (): void => {
+      setInventory((held) => ({ ...held, missing: missing() }))
+      ask()
+    }
+    const off = engine === 'system' ? onSystemVoices(moved) : null
     return () => {
       alive = false
+      off?.()
     }
   }, [engine, refreshKey])
   return inventory
@@ -94,8 +110,8 @@ export function useSpeechEngineFault(): SpeechEngineFault | null {
  * this cannot annotate a Windows voice with a Kokoro failure.
  */
 export function useSpeechSetup(engine: SpeechEngine = currentVoicePrefs().engine): SpeechSetupGap | null {
-  const { voices, loaded } = useVoiceInventory(engine, 0)
+  const { voices, loaded, missing } = useVoiceInventory(engine, 0)
   const fault = useSpeechEngineFault()
   if (engine === 'kokoro' && fault) return fault
-  return loaded ? speechSetupGap(engine, voices) : null
+  return loaded ? speechSetupGap(engine, voices, missing) : null
 }

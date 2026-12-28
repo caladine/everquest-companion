@@ -54,10 +54,10 @@ import {
 import {
   applyVoicePrefs,
   clearSpeechEngineFault,
-  forgetSystemVoices,
   speak,
   SPEECH_SETUP_NOTES
 } from '../../lib/speech'
+import { forgetSystemVoices } from '../../lib/systemVoices'
 import { useSpeechEngineFault, useVoiceOptions } from '../../lib/useVoices'
 import InfoTip from '../../lib/InfoTip'
 import { sourceCreditText } from '@shared/sourceCredits'

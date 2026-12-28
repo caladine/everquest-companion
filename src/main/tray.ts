@@ -156,7 +156,7 @@ function restoreMainWindow(): void {
  * The popover is destroyed first: an open BrowserWindow, however small, is a window, and
  * `window-all-closed` does not fire while one is up.
  */
-function requestQuit(): void {
+export function requestQuit(): void {
   quitting = true
   destroyTrayNotice()
   const w = getMainWindow()
