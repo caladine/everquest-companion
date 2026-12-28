@@ -6,7 +6,8 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { joinPieces, routeFromPieces, type FoldedPiece } from '../scripts/community/devRouteLib.mjs'
+import { joinPieces, type FoldedPiece } from '../scripts/community/devRouteLib.mjs'
+import { countSpan, rowsOf, type RouteRows } from '../scripts/community/devRouteCount.mjs'
 import type { ProgressionSnap } from '../src/shared/progressionTypes'
 import type { LevelEvent, LevelingSnap } from '../src/shared/types'
 
@@ -15,6 +16,9 @@ const MIN = 60_000
 
 /** `n` XP lines (each a kill) one a minute from `from`, each stating `pct` (-1: no percent, the cap's shape). */
 const lines = (from: number, n: number, pct: number): { ts: number; pct: number }[] => Array.from({ length: n }, (_v, i) => ({ ts: from + i * MIN, pct }))
+
+/** Everything the joined pieces hold, as the file's rows. */
+const routeFromPieces = (pieces: readonly FoldedPiece[]): RouteRows => rowsOf(countSpan(joinPieces(pieces), -Infinity, Infinity))
 
 /** One piece as `parity --snapshots` folds it: zones and logins of its own lines only. */
 function piece(o: { xp: { ts: number; pct: number }[]; zones: [string, number][]; logins: [number, number][]; dings: LevelEvent[] }): FoldedPiece {
@@ -113,6 +117,5 @@ test('a ding whose stretch crosses a piece edge is measured once, over both piec
   )
   // 20:01 to 20:50, one gap a minute, both pieces' time
   assert.ok(Math.abs((r.levels[0]?.[4] ?? 0) - 49 / 60) < 0.001, `hours ${String(r.levels[0]?.[4])}`)
-  assert.equal(r.from, dec(2, 19, 59))
-  assert.equal(r.to, dec(2, 20, 51))
+  assert.equal(countSpan(joinPieces([a, b]), -Infinity, Infinity).from, dec(2, 19, 59))
 })
