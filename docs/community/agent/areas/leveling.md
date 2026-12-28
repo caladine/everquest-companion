@@ -40,7 +40,7 @@ node --max-old-space-size=8192 --import tsx scripts/community/dev-route.mts --pa
   the script warned of no dropped lines. Compare the level 49 rows with the committed file, because of the bug below.
 - **Open bug:** adding a day of log can move the level a stretch is filed at. A run on the log to Dec 24 lost about 56 gold rows at
   level 49 (11 hours) and filed 4 Kunark group rows at level 19; the run of Dec 18 wobbled the same way. The committed file is the
-  Dec 23 run.
+  Dec 23 run. The run on the log to Dec 27 did it again: level 49 went from 23 to 12 hours of gold rows. Not committed.
 - Why the pieces are joined before they are read: each piece read alone split a silent loadout swap too early when the login that dates it
   was in a later piece. The `window` option is never a way to read a log in parts.
 - **Another player's data never ships** (owner: "use the data from malkil's for help during DEVELOPMENT"). No second route, and

@@ -41,8 +41,8 @@ The rules are in `src/shared/cleanup/`, one file a question, with every reason i
 - An export older than the time the log filed a piece says nothing about that piece.
 - The game's Add All From Inventory takes from the bags, and from the bank only while it is open; never from the Dragon's Hoard.
 - `useSteps` must not set state during render, nor start over when its key changes: with a live log it would never finish.
-- Open: `HAND_MERGE_INTO_COLLECTION_PROVEN` (`pieces.ts`) stays false until merging a piece into the book by hand is seen in game. Until then a copy
-  of a collected piece says "Check your collection".
+- A spare copy of a collected piece can be combined into the collection by hand (seen in game by the owner, 2026-12-27), so Cleanup says Combine.
+- An item's `quest: true` can mean only that its wiki page links a quest, not that one takes it. Cleanup never calls such an item Safe.
 - After any change to `src/shared/cleanup` or the item data run `node --import tsx tests/cleanupSweep.mts` and read its sample of Safe answers.
 
 ## Currencies

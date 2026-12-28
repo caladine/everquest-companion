@@ -74,6 +74,12 @@ Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../
   be combined into 1"). Never build a second one for a view.
 - **One rule for the newest spell of a line**, `shared/spellRungs.ts`: a later spell you cannot cast yet replaces nothing, and
   it is judged per class. Used by the lines list, the sets and the Spellbook's Newest only.
+- **A newer buff or debuff replaces an older one only when it is worth at least as much as a whole**, both at base rank
+  (`spellWholeWorth.ts`, owner 2026-12-27: Spirit of Bih`Li keeps its gem from Spirit of Scale). Otherwise both stay listed. Kinds with
+  no readable worth keep the line's order.
+- Buff weights go by class (`buffWeights`): Charisma counts only for a Bard or an Enchanter. A pet's buffs keep the default table.
+- A spell's cost in motes is always `spellMotes.ts` over the Mote calculator's `mixPlan`. What to get is never above Major
+  (`SURE_DROP_TOP_TIER`).
 - The newest castable spell always takes the gem. An older one that beats it at the rank the player holds is a hint.
 - **Buffs and Permanent are one solve, split afterwards.** Solved apart, a timed gem could be one that a permanent buff blocks.
 - The player's set and the pet's are solved apart.
