@@ -23,7 +23,13 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   serif, so measure again if a chip wraps.
 - Take `DRAG` and `NO_DRAG` from `dragRegion.ts`. A bare `WebkitAppRegion` does nothing on a Linux window opened locked.
 - A switch row is built from `OverlaySegments.tsx` and shown only while the overlay is unlocked. Use `useToolsRowRoom` with it,
-  so it goes away when the window is too small to hold it. The Quests overlay's row is not wired to that.
+  so it goes away when the window is too small to hold it. The XP footer's row, tier and basis buttons follow the same rule.
+- A window that draws lines beside its list (a note, a status) puts everything between its title bar and its footer in
+  `OverlayBody`: those lines follow the text size, do not shrink, and pushed A− / A+ off the bottom.
+- A− / A+ are measured at 140 x 90 for every kind with a footer in e2e `overlay-footer-fit`; add a new kind there. Click by the mouse
+  in such a check: a locator's click scrolls a cut-off button into view first, and passes.
+- Known: at 140 x 90 the Map pins chips cover its own pin and close buttons, and a long level text on the XP title bar runs under its
+  buttons. Neither was asked for yet.
 - Every overlay page has the same title, "DPS Overlay". Tell them apart by address.
 
 ## The on/off list

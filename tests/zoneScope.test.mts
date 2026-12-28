@@ -220,7 +220,8 @@ test('the XP overlay reads and writes the app-wide selection, not a config key o
   assert.doesNotMatch(pick, /xpZoneScope|xpBasis/)
   // Drawn only while the slice names a zone — the same rule as the in-app control. The Instance
   // filter (2026-12-14) is one exact zone line by construction, so it has no tier to toggle.
-  assert.match(overlay, /slice\.zoneName !== null( && slice\.id !== 'instance')? && \(\s*<TierToggle/)
+  assert.match(overlay, /const hasTiers = [^\n]*=> slice\.zoneName !== null && slice\.id !== 'instance'\r?\n/)
+  assert.match(overlay, /hasTiers\(slice\) && \(\s*<TierToggle/)
   // The SLICE is still this window's own persisted business, and that is deliberate, not an
   // oversight — a slice chosen on the Loot tab has no business re-scoping a window over the game.
   assert.match(overlay, /patch\(\{ xpSlice: v as SliceId \}\)/)
