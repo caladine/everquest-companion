@@ -28,6 +28,93 @@ export interface CommunityRelease {
 
 export const COMMUNITY_RELEASE_NOTES: readonly CommunityRelease[] = [
   {
+    "version": "0.1.90",
+    "date": "2026-12-28",
+    "title": "Best in slot at your items' own ranks, dark maps for the game's map window, clearer map labels",
+    "groups": [
+      {
+        "heading": "Best in slot (ideas by Malkil)",
+        "items": [
+          {
+            "text": "Your worn best item can show at its own rank: turn on \"Keep higher ranks\" in Best in slot or in Pets' Best in slot. Before, an item you wore above the slider's rank was drawn at the slider's rank."
+          },
+          {
+            "text": "A purple card means you already wear the best item, but at a lower rank than the slider, so you can upgrade it."
+          }
+        ]
+      },
+      {
+        "heading": "Maps",
+        "items": [
+          {
+            "text": "Cartographer can make dark maps for the game's map window: pick Dark under \"Map background in game\". They are a second set, Community-Edition-Dark, and your light set is left alone (asked for by Malkil)."
+          },
+          {
+            "text": "The lines from map labels to their spots now lean apart, so crowded towns are easier to read. Press Regenerate maps to get them."
+          }
+        ]
+      },
+      {
+        "heading": "Fixes",
+        "items": [
+          {
+            "text": "Bazaar: a Parcels window picture with only one sale in it is read (reported by Malkil)."
+          },
+          {
+            "text": "Alternate Advancement: Burst of Power shows its real rank, and more ranks have prices."
+          },
+          {
+            "text": "Factions: quests are listed for factions the wiki spells another way, like King Ak`Anon and Opal Darkbriar."
+          },
+          {
+            "text": "Macros: hotbar buttons for 11 more Kunark AAs are named."
+          },
+          {
+            "text": "Quests: Crusader's Tests says what to tell Lord Qyzar."
+          },
+          {
+            "text": "A hover card at the right edge of the window no longer reaches past the page."
+          },
+          {
+            "text": "Linux: 0.1.88 and 0.1.89 first came out without their Linux files, so checking for updates failed. Both have them now, and later releases add them automatically (thanks to rookie6256, #61)."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "Dark maps are new and have not been tried in the game's own map window yet. Tell us how they look."
+          },
+          {
+            "text": "Cartographer: names can overlap in busy towns when the whole zone is in view."
+          },
+          {
+            "text": "Constructed Potential is marked in New Sebilis Expedition only; its other places are not known yet."
+          },
+          {
+            "text": "The Leveling guide's Developer's route ends on December 23."
+          },
+          {
+            "text": "A Defense skill mod on gear is still scored from an estimate: it has not been measured in game yet."
+          },
+          {
+            "text": "A worn amplified item can score above its own Best in slot pick on the card."
+          },
+          {
+            "text": "The smallest XP and Quests overlays cut off the text size buttons."
+          },
+          {
+            "text": "Linux: overlay dragging is tested on KDE only. Reading numbers from a screenshot can get digits wrong, and the natural voice is not available."
+          },
+          {
+            "text": "There is no Mac build yet."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.89",
     "date": "2026-12-28",
     "title": "Inventory Cleanup, your own maps for the game's map window, simpler spell sets",
