@@ -119,7 +119,8 @@ test('the switch is off by default and is stored', () => {
 // ---- the pets' sheet ------------------------------------------------------------------------
 
 const petRows = (rows: GearRow[]): GearRow[] => rows.map((r) => ({ ...r, classes: ['WAR'] as never }))
-function pets(rows: GearRow[], items: { slot: string; name: string }[], slider: number, keepRank: boolean, worn = petWornRows({ ts: 1, items }, gearByKey(rows))): PetSheet {
+function pets(rows: GearRow[], items: { slot: string; name: string; mergedSince?: true }[], slider: number, keepRank: boolean): PetSheet {
+  const worn = petWornRows({ ts: 1, items }, gearByKey(rows)).map((w, i) => ({ ...w, mergedSince: items[i].mergedSince }))
   return petSheet({ rows, state: at(slider), worn, storage: [], rule: { pairs: [['WAR', 'BST']] as never[], mine: ['WAR'] as never[] }, slots: 2, mode: 'tank', ctx: { baseHit: 40, dw: 0.55, cleave: 0.25 }, admit: () => true, excluded: new Set(), keepRank })
 }
 
@@ -143,8 +144,7 @@ test("the pet's two copies at two ranks each keep their own, and the lower one c
 
 test("the pet's sheet carries the mark from its rows to the card", () => {
   const rows = petRows([row('Belt', ['WAIST'], { AC: 20 }, LORE)])
-  const worn = petWornRows({ ts: 1, items: [{ slot: 'Waist', name: 'Belt +10' }] }, gearByKey(rows))
-  const card = (marked: boolean): PetSheet['cards'][number] => pets(rows, [], 11, false, marked ? worn.map((w) => ({ ...w, mergedSince: true as const })) : worn).cards[0]
-  assert.equal(upgradeTo(card(false).pick!.cand.row, card(false).worn, 11), 11)
+  const card = (mergedSince?: true): PetSheet['cards'][number] => pets(rows, [{ slot: 'Waist', name: 'Belt +10', mergedSince }], 11, false).cards[0]
+  assert.equal(upgradeTo(card().pick!.cand.row, card().worn, 11), 11)
   assert.equal(upgradeTo(card(true).pick!.cand.row, card(true).worn, 11), undefined)
 })
