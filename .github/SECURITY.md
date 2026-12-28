@@ -6,14 +6,14 @@ it does not, and how you can verify that the copy you installed is the one we bu
 
 ## Reporting a vulnerability
 
-Email **[jmoyers+eqc@gmail.com](mailto:jmoyers+eqc@gmail.com)** — that inbox reaches the
-person who maintains this project directly and privately, so a vulnerability can be confirmed
-and fixed before anything is public. Put enough to reproduce it in the mail; don't file it in
-a public issue.
+Use GitHub's private report form:
+**[Report a vulnerability](https://github.com/kaltinril/everquest-companion/security/advisories/new)**
+(the repository's Security tab, then "Report a vulnerability"; it needs a free GitHub account). Only you and
+this project's maintainers can see the report, so the problem can be confirmed and fixed before
+anything is public. Say how to reproduce it. Please don't file it as a public issue.
 
-If you'd rather use GitHub, [private security advisories](https://github.com/jmoyers/everquest-companion/security/advisories/new)
-are an optional second channel when they're available on the repo — but the email above is the
-one that's always open, so prefer it if you're unsure.
+This project is a community fork. Don't send reports to the original app's author, who no longer
+works on it.
 
 This is a small hobby project maintained by one person. There is no bounty and no
 guaranteed response time, but reports are taken seriously and credited unless you
