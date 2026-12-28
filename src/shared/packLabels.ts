@@ -2,8 +2,8 @@
 // once for the writer (main/maps/communityPack.ts) and the Cartographer's preview (features/maps/PackPreview.tsx), so the
 // picture in the app and the map in game cannot differ. Pure.
 //
-// A MARK'S TRUE PLACE NEVER MOVES. A label may stand a row or more above or below its spot when others are in the way; then
-// the spot itself carries a symbol or a small cross, and a thin line leads to the label. With symbols off nothing is drawn
+// A MARK'S TRUE PLACE NEVER MOVES. A label may stand a row or more above or below its spot, and a little to one side, when others are
+// in the way; then the spot itself carries a symbol or a small cross, and a thin line leads to the label. With symbols off nothing is drawn
 // and nothing moves: every label stands on its spot.
 
 import { inkFor, inkRun, type Ink, type MapLook } from './mapInk'
@@ -121,6 +121,12 @@ const LABEL_PX = { 1: 10, 2: 12, 3: 14 } as const
 const CHAR_W = 0.55
 /** Rows a label may stand away from its spot, nearest first; above it before below, where the line to it would cross its words. */
 const ROWS = [-1, 1, -2, 2, -3, 3, -4, 4]
+/** No line is longer than this many rows, however it leans. */
+const FAR = 4
+/** How far off straight up a line leans, in degrees: a little, or more where that finds no room. */
+const LEANS = [20, 35].map((deg) => (deg * Math.PI) / 180)
+/** Two lines closer than this, in the window's pixels, would read as one. */
+const APART_PX = 2
 
 interface Box {
   x0: number
@@ -143,10 +149,50 @@ function boxOf(p: Pick<PackLabel, 'x' | 'y' | 'size' | 'label'>, unit: number): 
 
 const hit = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 
+type End = readonly [number, number]
+/** The line from a mark to its label. */
+type Lead = readonly [End, End]
+
+/** Which side of the line a-b the point c is on: over 0, under 0, or 0 on it. */
+const sideOf = ([a, b]: Lead, c: End): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+function distTo([a, b]: Lead, c: End): number {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]]
+  const t = Math.max(0, Math.min(1, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)))
+  return Math.hypot(a[0] + t * dx - c[0], a[1] + t * dy - c[1])
+}
+
+/** Do two lines cross, or does one end so near the other that they read as one? Two from the same spot may part ways. */
+const tangled = (a: Lead, b: Lead, apart: number): boolean =>
+  (sideOf(a, b[0]) * sideOf(a, b[1]) < 0 && sideOf(b, a[0]) * sideOf(b, a[1]) < 0) || distTo(a, b[1]) < apart || distTo(b, a[1]) < apart
+
+/** The side a label leans to, 1 for right: away from the marks and labels near its spot, the nearest counting most; with none to
+ *  either side, away from the middle of the map, where most of the walls are. */
+function leanSide({ at }: Spot, others: readonly { x: number; y: number }[], middle: number): 1 | -1 {
+  let push = 0
+  for (const { x, y } of others) {
+    const [dx, dy] = [at.x - x, at.y - y]
+    if (dx !== 0) push += dx / (dx * dx + dy * dy) ** 1.5
+  }
+  return (push === 0 ? at.x - middle : push) < 0 ? -1 : 1
+}
+
+/** The places a label may move to, best first: the nearest row, the smaller lean, then the better side. Never past the map's sides. */
+function placesFor({ at, home }: Spot, row: number, side: 1 | -1, { minX, maxX }: MapBounds): End[] {
+  return ROWS.flatMap((r) =>
+    LEANS.flatMap((lean) =>
+      [side, -side].map((s): End => {
+        const far = Math.min(Math.abs(r) / Math.cos(lean), FAR) * row
+        return [at.x + s * Math.sin(lean) * far, home + Math.sign(r) * Math.cos(lean) * far]
+      })
+    )
+  ).filter(([x]) => x >= minX && x <= maxX)
+}
+
 /**
- * Labels that would run into another, or over a symbol, stand a row or more above or below their spot, big ones choosing first and
- * then button 1. The game's own labels never move. One that finds no room within ROWS stays on its spot: a town is told of as crowded
- * instead.
+ * Labels that would run into another, or over a symbol, stand a row or more above or below their spot and a little to one side, big ones
+ * choosing first and then button 1. A place must be free and its line must meet no other's. The game's own labels never move. One that
+ * finds no room within ROWS stays on its spot: a town is told of as crowded instead.
  */
 function spread(theirs: readonly PackLabel[], ours: readonly Spot[], bounds: MapBounds, reach: number): void {
   const unit = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) / WINDOW_PX
@@ -154,11 +200,18 @@ function spread(theirs: readonly PackLabel[], ours: readonly Spot[], bounds: Map
   const arm = 0.8 * reach
   for (const { at, symbols } of ours) if (symbols.length > 0) taken.push({ x0: at.x - arm, x1: at.x + arm, y0: at.y - arm, y1: at.y + arm })
   const free = (b: Box): boolean => !taken.some((t) => hit(t, b))
+  const near = [...theirs, ...ours.map((p) => p.at)]
+  const leads: Lead[] = []
   for (const p of [...ours].sort((a, b) => b.size - a.size)) {
     if (!free(boxOf(p, unit))) {
-      const row = LABEL_PX[p.size] * 1.15 * unit
-      const n = ROWS.find((r) => free(boxOf({ ...p, y: p.home + r * row }, unit)))
-      if (n !== undefined) p.y = p.home + n * row
+      const from: End = [p.at.x, p.at.y]
+      const clear = (to: End): boolean => free(boxOf({ ...p, x: to[0], y: to[1] }, unit)) && !leads.some((l) => tangled(l, [from, to], APART_PX * unit))
+      const to = placesFor(p, LABEL_PX[p.size] * 1.15 * unit, leanSide(p, near, (bounds.minX + bounds.maxX) / 2), bounds).find(clear)
+      if (to !== undefined) {
+        ;[p.x, p.y] = to
+        leads.push([from, to])
+        near.push(p)
+      }
     }
     taken.push(boxOf(p, unit))
   }
@@ -166,9 +219,7 @@ function spread(theirs: readonly PackLabel[], ours: readonly Spot[], bounds: Map
 
 // ---- lines ----------------------------------------------------------------------------------------------
 
-type End = readonly [number, number]
-
-function addLine(out: PackLines, [a, b]: readonly [End, End], z: number, rgb: readonly [number, number, number]): void {
+function addLine(out: PackLines, [a, b]: Lead, z: number, rgb: readonly [number, number, number]): void {
   out.coords.push(a[0], a[1], z, b[0], b[1], z)
   out.rgb.push(...rgb)
   out.count += 1
@@ -193,9 +244,10 @@ function spotLines(out: PackLines, p: Spot, reach: number): void {
     addLine(out, [[x - arm, y], [x + arm, y]], p.z, rgb)
     addLine(out, [[x, y - arm], [x, y + arm]], p.z, rgb)
   }
-  // from the symbol's edge, not across it
-  const from = p.symbols.length > 0 ? Math.min(reach, Math.abs(p.y - y)) * Math.sign(p.y - y) : 0
-  addLine(out, [[x, y + from], [p.x, p.y]], p.z, rgb)
+  // from the symbol's edge, not across it; to the label's point, the one part of it that keeps its place at every zoom
+  const far = Math.hypot(p.x - x, p.y - y)
+  const skip = p.symbols.length > 0 ? Math.min(reach / far, 1) : 0
+  addLine(out, [[x + skip * (p.x - x), y + skip * (p.y - y)], [p.x, p.y]], p.z, rgb)
 }
 
 /** A label in the colour the look asks for. */

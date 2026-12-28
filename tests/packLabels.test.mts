@@ -58,14 +58,55 @@ test('a mark\'s place never moves: a symbol stays centred on it, and a label tha
   assert.ok(moved.length >= 3)
   for (const p of moved) {
     const at = p.at
-    assert.equal(p.x, at?.x, 'straight above or below it')
     assert.ok(at !== undefined && CROWD.some((m) => m.x === at.x && m.y === at.y))
     const { coords, count } = lines[p.layer]
     const ends = Array.from({ length: count }, (_, i) => coords.slice(i * 6, i * 6 + 6)).filter((c) => c[3] === p.x && c[4] === p.y)
     assert.equal(ends.length, 1, `${p.label} has one line to it`)
     const from = Math.hypot(ends[0][0] - at.x, ends[0][1] - at.y)
     assert.ok(PACK_STYLES[p.kinds[0]].shape === undefined ? from === 0 : from <= crowdReach + 1e-9, p.label)
+    const [side, up] = [Math.abs(p.x - at.x), Math.abs(p.y - at.y)]
+    assert.ok(side > 0.2 * up && side < up, `${p.label} leans, and still stands above or below more than beside`)
   }
+})
+
+/** The lines from a mark to its label, each as its two ends. */
+const leads = (labels: readonly PackLabel[]): [number, number, number, number][] =>
+  ours(labels).flatMap((p) => (p.at === undefined || p.x === p.at.x ? [] : [[p.at.x, p.at.y, p.x, p.y]]))
+const cross = (a: readonly number[], b: readonly number[]): boolean => {
+  const side = ([x1, y1, x2, y2]: readonly number[], x: number, y: number): number => (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)
+  return side(a, b[0], b[1]) * side(a, b[2], b[3]) < 0 && side(b, a[0], a[1]) * side(b, a[2], a[3]) < 0
+}
+
+test('a label with nothing in its way stays over its mark, with no line', () => {
+  const { labels, lines } = packDrawing([], [mark('named', 100, 500, 'Alone (1)')], { zoneLines: true, bounds })
+  assert.deepEqual([labels[0].x, labels[0].y, lines[2].count], [100, 500, 0])
+})
+
+test('labels of one spot or one column fan out, and a label leans away from a neighbour', () => {
+  const kinds = ['voidling', 'named', 'quest'] as const
+  for (const step of [0, 4]) {
+    const { labels } = packDrawing([], kinds.map((k, i) => mark(k, 100, 500 + i * step, `Somebody ${String(i)}`)), { zoneLines: true, bounds })
+    const sides = leads(labels).map(([x, , to]) => Math.sign(to - x))
+    assert.deepEqual([...sides].sort((a, b) => a - b), [-1, 1], `step ${String(step)}`)
+  }
+  for (const dx of [-12, 12]) {
+    const { labels } = packDrawing([], [mark('named', 100 + dx, 500, 'First (1)'), mark('named', 100, 500, 'Second (2)')], { zoneLines: true, bounds })
+    assert.deepEqual(leads(labels).map(([x, , to]) => [x, Math.sign(to - x)]), [[100, -Math.sign(dx)]])
+  }
+})
+
+test('in a crowd no two lines cross, none is longer than four rows, none leads off the side of the map, and a second run is the same', () => {
+  const crowd = Array.from({ length: 60 }, (_, i) => mark(i % 2 === 0 ? 'quest' : 'named', bounds.maxX - ((i * 37) % 90), 500 + ((i * 53) % 80), `Mob ${String(i)}`))
+  const drawing = packDrawing(theirs, crowd, { zoneLines: true, bounds })
+  const all = leads(drawing.labels)
+  assert.ok(all.length >= 10, String(all.length))
+  const row = (12 * 1.15 * Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY)) / 640
+  for (const [i, a] of all.entries()) {
+    assert.ok(Math.hypot(a[2] - a[0], a[3] - a[1]) <= 4 * row + 1e-9)
+    assert.ok(a[2] >= bounds.minX && a[2] <= bounds.maxX)
+    for (const b of all.slice(i + 1)) assert.ok(!cross(a, b), `${a.join()} and ${b.join()}`)
+  }
+  assert.deepEqual(packDrawing(theirs, crowd, { zoneLines: true, bounds }), drawing)
 })
 
 test('with symbols off nothing is drawn, so every label stands on its own spot', () => {

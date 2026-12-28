@@ -132,6 +132,7 @@ The file format, what the game's map window does, how to add a kind of mark and 
   both ask it. The look is no part of the mix: starting points, reset and Undo leave it. The light set must stay byte for byte what it was.
 - The preview draws black as black on either ground, as the game does. It drew it light on the dark ground until 2026-12-28, which hid the
   problem Malkil met in game.
+- The lines from marks to labels lean by a rule, never at random (MAP_FILES.md, "Labels that would overlap"): the same marks must give the same files.
 - When marks are drawn differently, count up `DRAWING` in `packMarkers.ts`, or sets made before do not show as out of date.
 - The app never reads its own map set back. `isOwnPack` in `main/maps/packFolder.ts` is the one check. Not caught: a copy under
   another name with the mark file removed.

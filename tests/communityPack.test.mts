@@ -32,8 +32,8 @@ test('the pack reads back through the app\'s own parser: the default map kept, t
     const one = read('befallen_1.txt', 1)
     assert.equal(one.skipped, 0)
     assert.deepEqual(one.points[0], parseMapText(SEAM, 1).points[0], "the game's own zone line, unchanged")
-    // it would stand on the seam's label, so it is a row higher; its symbol stays on the spot (packLabels.test.mts)
-    assert.deepEqual([one.points[1].x, Math.round(one.points[1].y), one.points[1].z, one.points[1].label], [-35, 45, 0, 'Succor'], 'above its symbol, clear of the seam')
+    // it would stand on the seam's label, so it is a row higher and a little to the left; its symbol stays on the spot (packLabels.test.mts)
+    assert.deepEqual([Math.round(one.points[1].x), Math.round(one.points[1].y), one.points[1].z, one.points[1].label], [-44, 45, 0, 'Succor'], 'above its symbol, clear of the seam')
     const [named] = read('befallen_2.txt', 2).points
     assert.deepEqual([named.x, named.y, named.z, named.display], [161, 795, -70, 'Kahaptra Z`Taj (22)'])
     const town = read('befallen_3.txt', 3).points
