@@ -191,10 +191,11 @@ export function WornNotes({ worn, same }: { worn: WornCell | undefined; same: bo
   )
 }
 
-/** Another item's exaltation in the worn copy, which the sheet does not count (`gearCompare.sheetWornCell`): said on its card and in the hover. */
+/** A worn effect the sheet does not count for the worn copy (`gearCompare.leftOutText`): said on its card and in the hover. */
 export function LeftOutLine({ worn }: { worn: WornCell | undefined }): JSX.Element | null {
-  if (worn?.leftOut === undefined) return null
-  return <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="bis-left-out">{leftOutText(worn.leftOut)}</Typography>
+  const text = worn === undefined ? undefined : leftOutText(worn)
+  if (text === undefined) return null
+  return <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="bis-left-out">{text}</Typography>
 }
 
 /** Behind the Details toggle: how the numbers were worked out. Closed each time the hover opens. */

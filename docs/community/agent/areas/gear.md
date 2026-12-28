@@ -232,8 +232,9 @@ One rule for this sheet and the Pet Den's, `shared/planner/ownRank.ts` (Malkil, 
   it can be moved to whatever replaces the item. The worn copy is read with its own worn effect, in the scores, the totals, the caps, haste,
   targets and the Zone page's upgrades. The card, the hover and a line under the totals say what is left out (`WornCell.leftOut`).
   An amplification, another item's too, cannot be moved, so it stays counted. The Gear hover and the Character tab show what is really worn.
-- Open: an emptied Worn socket gives nothing on the Worn line, but the pick still counts the item's own worn effect. The owner's rule does
-  not name this case.
+- **An emptied Worn socket: the pick in that place reads that very copy, without its own worn effect** (`GearRow.ownEmptied`, ownRank.ts
+  rule 4). The card and the hover say so. The item's own exaltation in its own socket reads as the item itself (`gearCompare.ownSocket`).
+- Look up a socketed exaltation with `wornEffect.exaltationRecord`: a few items are listed only as "<name> (Exaltation)".
 - The Zone page's upgrades follow the switch, because they read this sheet. The Gear table and BEST stay at the slider.
 - "Can be upgraded" (purple) is judged only for a pick worn in that very cell, so it never meets amber.
 - **Never say it when the log has merged that item higher since the export or the pet's check was read** (`mergedSince`, from the `itemTiers`
