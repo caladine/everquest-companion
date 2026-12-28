@@ -160,14 +160,21 @@ git diff --name-only "$prev" "community-$v" -- electron-builder.yml build/ \
 git diff "$prev" "community-$v" -- package.json | grep -E '^[-+] *"electron(-builder|-updater)?":'
 ```
 
-- Anything printed: **the agent does the test itself, now.** It is the one pause between the release and Latest, and it never waits for the owner. On a
-  test install (**never the owner's own**), point `resources\app-update.yml`'s `url` at
-  `https://github.com/kaltinril/everquest-companion/releases/download/community-$v/`, let the real updater take it.
-  - Where: a clean machine such as Windows Sandbox, or the stub apps for the installer's mechanics (`docs/community/agent/areas/app-build.md`, "Trying the
-    installer on a clean machine", which says what each one proves). `scripts/sandbox/` still looks for the original app's file and folder
-    names, so it does not test this build as it is.
-  - Passed: mark it Latest. **Failed: leave it not Latest and tell the owner** what failed.
-  - A part an agent cannot do on this PC does not hold the release: mark it Latest, and say in the report exactly what was not tested.
+- Anything printed: **the agent does the test itself, now**, on GitHub's clean Windows runner. It is the one pause between the release and Latest, and
+  it never waits for the owner. **Never install, start or remove the packaged app on the owner's PC.**
+
+  ```
+  gh workflow run installer-test.yml --repo kaltinril/everquest-companion --ref main_community -f tag="community-$v"
+  gh run list --repo kaltinril/everquest-companion --workflow installer-test.yml --limit 1
+  gh run watch <id> --repo kaltinril/everquest-companion --exit-status
+  ```
+
+  - Expect about 10 minutes; the run is stopped at 45. The run is titled `installer-test community-<v>`; its page shows every check as PASS or FAIL.
+    `RELEASING.md` step 6 says what it checks.
+  - Exit 0: mark it Latest. **A FAIL: read the log (`gh run view <id> --log-failed`).** The app or the installer is at fault: leave it not Latest and tell
+    the owner what failed. The test itself is at fault (GitHub down, a download that timed out): run it once more.
+  - **Not covered, so say so in the release report:** SmartScreen and the browser's warning, antivirus programs, the installer's own windows and questions
+    (it runs silently), Windows 10 and 11 themselves (the runner is Windows Server) and real players' settings and logs. That does not hold the release.
 - Nothing printed: skip it and say so in the release report ("installer and update path unchanged since <prev>; the test install was skipped").
 
 **Then mark it Latest, in the same session, without asking** (owner, 2026-12-28: "I almost never am up so always mark latest, unless you yourself are
