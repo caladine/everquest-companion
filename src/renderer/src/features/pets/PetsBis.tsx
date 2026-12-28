@@ -20,8 +20,7 @@ import { isLoreRow } from '@shared/planner/bisSheet'
 import { sourceMob, sourceText } from '@shared/planner/sourceText'
 import type { EquipSlot } from '@shared/planner/types'
 import { CellLink } from '../../lib/CellLink'
-import { placeLabel, useItemPlaceOf } from '../../lib/mobPlaces'
-import { CardTags, CompareLine, CompareTable, ItemLine, NextBestList, NextBestRow, ownedTag, SheetCard, SheetGrid, SourceLine, useSheetCardMin, type CardTag, type ItemDoors } from '../gear/BisParts'
+import { CardTags, CompareLine, CompareTable, ItemLine, NextBestList, NextBestRow, ownedTag, SheetCard, SheetGrid, SourceLine, type CardTag, type ItemDoors } from '../gear/BisParts'
 import { ExcludedChip } from '../gear/BisExcluded'
 import { nameBadges, replacedTag, tradeTag, unknownSourceTag, type LootedItem } from '../gear/BisTags'
 import { useLootedItem } from '../../lib/lootedByYou'
@@ -306,17 +305,6 @@ const Sheet = memo(function Sheet({ d, tier, era, keepRank, show, excluded, wish
   const sheet = usePetSheet(d, rows, { state, eraOnly, excluded: keys, keepRank: keep })
   const looted = useLootedItem()
   const at: CardContext = { d, plus: state.full, amplified: isAmplified(state), doors: { wishes, excluded, onOpenLoot }, looted }
-  const placeOf = useItemPlaceOf()
-  // What each card draws on a line of its own, for the cards' least width (BisParts.tsx `useSheetCardMin`).
-  const lines = useMemo(
-    () =>
-      sheet.cards.map((c) => {
-        const rows = c.next.map((n) => ({ name: n.cand.row.name, mark: markOf(n), badge: badgesOf(n, looted).map((t) => t.label).join(' ') || undefined, place: placeLabel(placeOf(n.cand.row)), score: n.score.toFixed(1) }))
-        return { head: c.pick === undefined ? [] : [c.pick.cand.row.name], rows }
-      }),
-    [sheet.cards, placeOf, looted]
-  )
-  const min = useSheetCardMin(lines)
   return (
     <Stack spacing={1}>
       <Typography variant="body2" title={SCORE_TIP[d.mode]} data-testid="pets-bis-summary">
@@ -324,7 +312,7 @@ const Sheet = memo(function Sheet({ d, tier, era, keepRank, show, excluded, wish
         {` with this set${d.gear === null ? '' : `, ${String(Math.round(sheet.now))} with your pet's gear${keep ? '' : ' at the same tier'}`}`}
       </Typography>
       <SheetHidden sheet={sheet} show={show} />
-      <SheetGrid min={min} cards={sheet.cards} keyOf={(c) => String(c.order)} card={(card, open, onToggle) => <PetCard key={card.order} card={card} at={at} open={open} onToggle={onToggle} />} />
+      <SheetGrid cards={sheet.cards} keyOf={(c) => String(c.order)} card={(card, open, onToggle) => <PetCard key={card.order} card={card} at={at} open={open} onToggle={onToggle} />} />
       {sheet.leftOut.length > 0 && (
         <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="pets-bis-left-out">{`On your pet now, not in this set: ${sheet.leftOut.join(', ')}.`}</Typography>
       )}

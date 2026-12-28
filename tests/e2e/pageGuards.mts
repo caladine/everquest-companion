@@ -97,14 +97,12 @@ export async function expectAlignedCards(page: Page, root: string, label: string
 /**
  * Every item name in a card's item line and in its Next best rows (`bis-cell-item`, `bis-next-name-text`) sits on one
  * line beside its icon, score and buttons (owner, 2026-12-13, "Enchanted / Dwarven Plate / Helm": "it's like the panel
- * doesn't realize the 2 icons are inside it"). A name wider than `cap` px may wrap at its spaces. A Next best name never
- * wraps (it ellipsises), so for it "on one line" means drawn whole: not cut short by the ellipsis (2026-12-16, names
- * with their Raid chip wrapped to three lines). The name alone is judged: its marks and place chip are smaller type on
- * the same line, whose boxes start at another height.
+ * doesn't realize the 2 icons are inside it"). Only a name longer than the whole room it has may wrap, and to two lines at
+ * most: one squeezed by its marks or its place chip fails (2026-12-16, names with their Raid chip wrapped to three lines).
  */
-export async function expectNamesOnOneLine(page: Page, root: string, label: string, cap = 260): Promise<{ seen: number; widest: string; px: number }> {
+export async function expectNamesOnOneLine(page: Page, root: string, label: string): Promise<{ seen: number; widest: string; px: number }> {
   const r = await page.evaluate(
-    ({ root, cap }) => {
+    ({ root }) => {
       const els = Array.from(document.querySelectorAll<HTMLElement>(`${root} [data-testid="bis-cell-item"], ${root} [data-testid="bis-next-name-text"]`))
       const ctx = document.createElement('canvas').getContext('2d')
       const bad: string[] = []
@@ -116,6 +114,7 @@ export async function expectNamesOnOneLine(page: Page, root: string, label: stri
         seen++
         const cs = getComputedStyle(el)
         const text = (el.textContent ?? '').trim()
+        let long = false
         if (ctx !== null) {
           ctx.font = cs.font
           const w = ctx.measureText(text).width + text.length * (parseFloat(cs.letterSpacing) || 0)
@@ -123,17 +122,17 @@ export async function expectNamesOnOneLine(page: Page, root: string, label: stri
             px = w
             widest = text
           }
-          if (w > cap) continue
+          long = w > (el.parentElement?.clientWidth ?? 0) - 1
         }
         const range = document.createRange()
         range.selectNodeContents(el)
         const lines = new Set(Array.from(range.getClientRects()).filter((q) => q.width > 0).map((q) => Math.round(q.top)))
-        if (lines.size > 1) bad.push(`${text} (${String(lines.size)} lines, ${String(Math.round(el.getBoundingClientRect().width))} px)`)
+        if (lines.size > (long ? 2 : 1)) bad.push(`${text} (${String(lines.size)} lines, ${String(Math.round(el.getBoundingClientRect().width))} px)`)
         else if (el.scrollWidth > el.clientWidth + 1) bad.push(`${text} (cut short: ${String(el.scrollWidth)} px in ${String(el.clientWidth)} px)`)
       }
       return { bad, seen, widest, px }
     },
-    { root, cap }
+    { root }
   )
   check(`[${label}] every item name sits on one line`, r.seen > 0 && r.bad.length === 0, r.bad.length === 0 ? `${String(r.seen)} names` : r.bad.join('; '))
   return { seen: r.seen, widest: r.widest, px: r.px }
