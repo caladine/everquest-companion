@@ -8,7 +8,7 @@ import { aaPace, type AaPace } from '@shared/aaPace'
 import { useStatedLevel } from './useStatedLevel'
 import { useModule } from '../../lib/useModule'
 import { LogReadInline } from '../../components/LogReadInline'
-import { breakCounts, peakLevel, type LevelBreaks, type LevelSegment } from './levelSeries'
+import { breakCounts, peakLevel, resetTimes, type LevelBreaks, type LevelSegment } from './levelSeries'
 // Every fold over the `leveling` snapshot — see that file's header for why they left this one.
 import { useLevelingSeries } from './useLevelingSeries'
 import { AreaChart, LevelStepChart, SWAP_COLOR, ZoneLegendStrip, type ChartChrome } from './levelCharts'
@@ -269,10 +269,11 @@ function useLevelingCharts(o: {
             zoneCaption: slice.zoneCaption,
             label: slice.caption,
             selection: sel,
-            combo
+            combo,
+            reincarnationTs: resetTimes(segments)
           })
         : null,
-    [scale, bounds, prog, slice, fixed, sel, combo]
+    [scale, bounds, prog, slice, fixed, sel, combo, segments]
   )
   // Rebuilt narrow, NOT the whole SelectionApi: the charts spread this straight onto a DOM
   // element, so anything else on the object would land there as an unknown attribute.
