@@ -1,0 +1,73 @@
+// planner/ownRank.ts: A WORN COPY'S OWN RANK AGAINST THE UPGRADE SLIDER'S, for both Best in slot sheets (Gear and the Pet
+// Den; Malkil, 2026-12-28). The slider scores every item at one tier; a worn copy has a rank of its own (` +N`).
+//
+// 1. ABOVE THE SLIDER, with the sheet's switch on (*"show the item at its equipped level instead of the selected rank"*):
+//    the copy is read at its own rank EVERYWHERE the sheet reads it: ranked, scored, totalled, shown, and on the worn side
+//    of every compare. One reading, so a card never says +10 over a score worked out at +7. `GearRow.ownRank` marks it.
+// 2. BELOW IT, always (*"use a new color to highlight it to indicate that the item can be upgraded to that rank"*):
+//    `upgradeTo` says so for a pick that is what is worn there. It is still scored at the slider, like for like.
+//
+// TWO COPIES OF ONE ITEM ARE TWO RANKS: each worn place reads its own copy (`WornRanks.cells`).
+//
+// PURE, relative value imports (the shared/planner house rule).
+
+import { upgradeStateForTier, type ItemUpgradeState } from '../itemUpgrade'
+import type { GearRow } from './gear'
+import type { PlanSlotId } from './types'
+
+/** Is a worn copy at `tier` above the slider? A slider part way to the next tier (+7 and a bit) is still under a +8. */
+export const aboveSlider = (tier: number | undefined, state: Pick<ItemUpgradeState, 'full'>): boolean => (tier ?? 0) > state.full
+
+/** The state a worn copy is read at: its own rank when that is above the slider and the switch is `on`, else the slider's. */
+export function countedState(state: ItemUpgradeState, tier: number | undefined, on: boolean): ItemUpgradeState {
+  return on && aboveSlider(tier, state) ? upgradeStateForTier(tier) : state
+}
+
+/** A worn copy's row, already scaled to `countedState`, marked with its rank when it is the copy's own. */
+export function markOwnRank(row: GearRow, state: ItemUpgradeState, tier: number | undefined, on: boolean): GearRow {
+  return on && aboveSlider(tier, state) && row.notUpgradeable !== true ? { ...row, ownRank: tier } : row
+}
+
+/** The slider's rank when the worn copy is below it and can be raised to it; undefined when there is nothing to say. */
+export function upgradeTo(row: Pick<GearRow, 'notUpgradeable'>, tier: number | undefined, full: number): number | undefined {
+  return row.notUpgradeable !== true && (tier ?? 0) < full ? full : undefined
+}
+
+/** The worn copies above the slider, as the Gear sheet's search reads them. */
+export interface WornRanks {
+  /** each place with a known item: its key, and the copy's row when it is read at its own rank */
+  cells: ReadonlyMap<PlanSlotId, { key: string; row?: GearRow }>
+  /** an item every worn copy of which is above the slider: the lowest copy, for a place it is not worn in, and how many are worn */
+  elsewhere: ReadonlyMap<string, { row: GearRow; copies: number }>
+}
+
+/** `WornRanks` of what is worn (rows from `markOwnRank`); undefined when no copy is above the slider. */
+export function wornRanks(worn: Iterable<readonly [PlanSlotId, GearRow | undefined]>): WornRanks | undefined {
+  const cells = new Map<PlanSlotId, { key: string; row?: GearRow }>()
+  const copies = new Map<string, GearRow[]>()
+  for (const [cell, row] of worn) {
+    if (row === undefined) continue
+    cells.set(cell, { key: row.key, ...(row.ownRank === undefined ? {} : { row }) })
+    copies.set(row.key, [...(copies.get(row.key) ?? []), row])
+  }
+  if (![...cells.values()].some((c) => c.row !== undefined)) return undefined
+  const elsewhere = new Map<string, { row: GearRow; copies: number }>()
+  for (const [key, rows] of copies) {
+    if (rows.some((r) => r.ownRank === undefined)) continue
+    elsewhere.set(key, { row: rows.reduce((low, r) => ((r.ownRank ?? 0) < (low.ownRank ?? 0) ? r : low)), copies: rows.length })
+  }
+  return { cells, elsewhere }
+}
+
+/**
+ * The row the sheet reads for an item in one cell: the copy worn there at its own rank; in another cell, a worn copy that
+ * would move there, but only while `copies` (held, or locked in) are no more than are worn: a second copy out of a bag is not the
+ * worn one, so it is read at the slider.
+ */
+export function rowInCell(row: GearRow, cell: PlanSlotId, ranks: WornRanks | undefined, copies: (key: string) => number): GearRow {
+  if (ranks === undefined) return row
+  const here = ranks.cells.get(cell)
+  if (here?.key === row.key) return here.row ?? row
+  const other = ranks.elsewhere.get(row.key)
+  return other !== undefined && copies(row.key) <= other.copies ? other.row : row
+}

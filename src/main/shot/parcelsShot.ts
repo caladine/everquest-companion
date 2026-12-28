@@ -9,13 +9,18 @@
 // `spelt` slip; a name OCR spaced wrong still matches the ledger, which compares letters only. A name the column cut
 // (`Spell: Greater Vocar`) stays cut: four spells start so, and the log's purchase line has the whole name anyway.
 //
+// A SELECTED ROW is white text on a grey bar, which OCR read as junk: with no row left in OCR's text the font reader was
+// never asked, and a one-parcel window read as nothing (Malkil, 2026-12-28, tests/fixtures/shots/parcels-window-one-sale.png).
+// So the bar is levelled first (pixels.ts `levelBars`), and the window's header or count line, not a read row, is what
+// sends the picture on to the font.
+//
 // ELECTRON-FREE: the caller hands in the pixels and the readers.
 
-import { parcelRowsOf, type ParcelsShotReply } from '../../shared/parcelsWindow'
+import { looksLikeParcelsWindow, parcelRowsOf, type ParcelsShotReply } from '../../shared/parcelsWindow'
 import { mergeFont } from './fontMerge'
 import type { FontRead } from './fontReader'
-import { readLines } from './ocr'
-import type { Rgba } from './pixels'
+import { readLines, type OcrLine } from './ocr'
+import { levelBars, type Rgba } from './pixels'
 
 export type ParcelsShot = Pick<ParcelsShotReply, 'rows' | 'ms'>
 
@@ -25,13 +30,26 @@ export interface ParcelsReaders {
   words?: () => ReadonlyMap<string, number>
 }
 
+/**
+ * A line's text without the scrollbar's arrow, which can read as a digit (`Sold Fruit x158 1`): a last word of one
+ * character that stands more than a line's height off the text. A digit OCR split from its number stands closer, and stays.
+ */
+export function lineText(l: Pick<OcrLine, 'text' | 'words'>): string {
+  const words = l.words ?? []
+  const last = words.at(-1)
+  const prev = words.at(-2)
+  if (last === undefined || prev === undefined || last.text.length !== 1 || last.box.x - (prev.box.x + prev.box.w) <= prev.box.h) return l.text
+  return words.slice(0, -1).map((w) => w.text).join(' ')
+}
+
 /** The rows of a Parcels window picture; none when it is not one (no column header or parcel count line). */
 export async function readParcelsShot(img: Rgba, readers: ParcelsReaders): Promise<ParcelsShot> {
   const t0 = performance.now()
   const ms = (): number => Math.round(performance.now() - t0)
-  const ocr = await readLines(img)
-  if (parcelRowsOf(ocr.map((l) => l.text)).length === 0) return { rows: [], ms: ms() }
-  const read = readers.font === undefined ? null : await readers.font(img).catch(() => null)
+  const flat = levelBars(img)
+  const ocr = await readLines(flat)
+  if (!looksLikeParcelsWindow(ocr.map((l) => l.text))) return { rows: [], ms: ms() }
+  const read = readers.font === undefined ? null : await readers.font(flat).catch(() => null)
   const lines = read !== null && read.scale > 0 ? mergeFont(ocr, read, readers.words?.() ?? new Map<string, number>()) : ocr
-  return { rows: parcelRowsOf(lines.map((l) => l.text)), ms: ms() }
+  return { rows: parcelRowsOf(lines.map(lineText)), ms: ms() }
 }

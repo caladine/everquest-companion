@@ -59,7 +59,7 @@ the original app's file names, so it would fail and publish nothing.
 
 **The steps are the `community-release` skill's** (`.claude/skills/community-release/SKILL.md`),
 and its numbers are the ones to cite: section 0 the gates before anything, 1.1 to 1.7 before the
-tag, 2 the tag, 3 watching the run, 4 trying and promoting, 5 failures, 6 after. This file keeps the
+tag, 2 the tag, 3 watching the run, 4 testing what needs it and marking it Latest, 5 failures, 6 after. This file keeps the
 reasons, what the workflow does, and the numbered outline below, whose numbers scripts still cite
 ("RELEASING.md step 1"). Two scripts do the mechanical part, each with `--dry-run`:
 `scripts/community/release-bump.sh` (skill steps 1.4 to 1.6, and `--draft-notes`) and
@@ -68,8 +68,8 @@ reasons, what the workflow does, and the numbered outline below, whose numbers s
 **Two gates come first** (owner, 2026-10-22: "i never told you to release something, we should
 ALWAYS do a delta scrape before a release"): a release is cut only on the owner's explicit word to
 release, and only after a delta scrape has brought the data up to today's wiki. The owner's own request
-to release IS that word: the chain runs through the tag and the watched run without a confirming
-question. Never ask "release now?" unprompted (skill step 0.1).
+to release IS that word: the chain runs through the tag, the watched runs and marking it Latest without a
+confirming question. Never ask "release now?" unprompted (skill step 0.1).
 
 **The GitHub pack compare AND the delta, every release** (owner, 2026-10-25: "wiki github pack
 from eoz and delta scrape should always run before a release"; "should run when i ask"): the
@@ -131,24 +131,30 @@ The outline, each step pointing at the skill:
      bump's lockfile change still finds the newest seeded cache. Run it by hand (`gh workflow run
      community-cache-seed.yml --repo kaltinril/everquest-companion --ref main_community`) only after a big
      dependency or toolchain change.
-6. **Try it before anyone gets it** on a test install, never the owner's own, WHEN the release
+   - When the run is green, `community-linux.yml` starts by itself and adds the Linux files ("The Linux beta"
+     below).
+6. **The agent tries it before anyone gets it**, on a test install, never the owner's own and never
+   waiting for the owner, WHEN the release
    changes the installer or update path (`electron-builder.yml`, `build/installer.nsh` or another
    installer script, the updater code in `src/main`, the `electron` / `electron-builder` /
    `electron-updater` versions): skill section 4 has the check. Otherwise the test install is skipped
    and the release report says so, because the verify job already checks every file the updater reads.
    The feed still serves the previous release until step 7.
-7. **Promote, on the owner's word:** skill section 4. This is the step that reaches players, within
+7. **Mark it Latest, in the same session and without asking, once every platform's files are on it**
+   (`release-complete.sh --staged`) and step 6 passed or was not needed: skill section 4. The request to
+   release covers it, unless the owner said to hold it. This is the step that reaches players, within
    hours, and it has no undo: `allowDowngrade` is off, so from here a fault is fixed by the next
-   version. Never ask the owner to promote; wait for the owner's own words.
+   version.
 8. **Share** <https://github.com/kaltinril/everquest-companion/releases/latest>, which follows the
-   release marked Latest: skill section 6.
+   release marked Latest, once `release-complete.sh` passes: skill section 6.
 
 **Fallback, when Actions is unavailable:** `npm run dist` in this clone (never a junctioned
 worktree, RULES.md rule 16), then `scripts/community/publish-release.sh` as a dry run and again
-with `--publish`, then steps 6 and 7. Same checks, same assets.
+with `--publish`, then steps 6 and 7. Same checks, same assets. The Linux files need Actions, and
+`publish-linux.sh` wants a green Windows run: such a release has none, and the owner is told so.
 
 A release with a mistake is corrected by publishing the next 0.1.N, not by replacing an asset
-someone may already have downloaded. A staged release nobody was offered can simply be left
+someone may already have downloaded. A staged release found faulty before step 7 is simply left
 unpromoted. Deleting a release is the owner's call.
 A release the owner took back (0.1.86) keeps its tag and is named in `WITHDRAWN` in
 `community-release-notes.mjs`: What's new leaves it out, and the next version's notes carry what it had.
@@ -184,21 +190,44 @@ gets fixed. A fixed red comes off the list. The list is maintained by hand; it g
 
 ## The Linux beta
 
-`.github/workflows/community-linux.yml` adds the Linux files to a release that is already published. It is
-started by hand and nothing in the Windows release waits for it or knows it (`tests/xplatCi.test.mts` pins
-that), so a red here means that release has no Linux file and nothing else.
+**Every release has its Linux files, and is marked Latest only once they are on it** (owner, 2026-12-28: "make sure
+the releases for all [the] versions we currently support exist and are [marked] latest after a release"). The
+owner's request to release covers them. 0.1.88 and 0.1.89 went out without: the step was by hand and only in this
+file, not in the skill, and a run without `publish=true` is green and adds nothing. A Linux install asks
+Latest for `test-linux.yml`, so its update check failed with a 404 (issue #61).
 
-1. Release Windows as always, to the end of "Verify the published release".
-2. `gh workflow run community-linux.yml --repo kaltinril/everquest-companion --ref main_community -f
-   tag=community-<version>` builds the AppImage from the tag and starts it
-   (`scripts/community/linux-smoke.mts`). With `-f publish=true`, on the owner's word, it also runs
-   `scripts/community/publish-linux.sh`: adds the AppImage, `test-linux.yml` (the Linux update feed)
-   and `SHA256SUMS-linux.txt`, and a "Linux (beta)" section at the end of the notes.
-3. Do it before the release is marked Latest: a Linux install asks Latest for `test-linux.yml`, and
-   until one is there it says "update check failed" and keeps the version it has.
+`.github/workflows/community-linux.yml` starts by itself when a `community-release.yml` run ends in success:
 
-After step 2 a by-hand `verify-release.sh` on that tag stops at "exactly the five assets"; that check
-belongs before the Linux files. Players' page: [INSTALL-LINUX.md](../INSTALL-LINUX.md).
+1. It takes the tag from the finished run, checks it, and stops if the tag has moved off the commit that run built.
+2. It builds the AppImage from the tag and starts it (`scripts/community/linux-smoke.mts`).
+3. `scripts/community/publish-linux.sh` adds the AppImage, `test-linux.yml` (the Linux update feed) and
+   `SHA256SUMS-linux.txt`, and a "Linux (beta)" section at the end of the notes. It never replaces a file and
+   never moves Latest.
+
+**It cannot break or hold up the Windows release.** It is a run of its own that begins when the Windows run is
+over, and nothing in the Windows release knows it (`tests/xplatCi.test.mts` pins both). A red here leaves the
+Windows release published, whole and not Latest.
+
+**While a release waits for Latest, players see the previous one:** the updaters read
+`releases/latest/download/`, and the README's and INSTALL.md's links are `releases/latest`; both follow Latest. Only
+the full Releases list shows the new one.
+
+**By hand,** to retry, or to give an older release its files (this never makes it Latest):
+
+```
+gh workflow run community-linux.yml --repo kaltinril/everquest-companion --ref main_community \
+  -f tag=community-<version> -f publish=true
+```
+
+`bash scripts/community/release-tag.sh --linux` does it for the version in `package.json`, watches the run and checks
+the result. Without `publish=true` the run only builds and tests. It runs the tag's own `publish-linux.sh` and app
+code, so a fault in those is fixed by the next version. If a run stopped halfway through adding files, the next is
+refused ("already has"): what to do then is the owner's call.
+
+**The check over all platforms** is `scripts/community/release-complete.sh --tag community-<version>`: Latest, every
+platform's files, checksums, and each update feed at the URL the app reads (`--staged` before promoting). Its table is
+the one list of the platforms we ship. A by-hand `verify-release.sh` stops at "exactly the five assets" once
+the Linux files are there; it belongs before them. Players' page: [INSTALL-LINUX.md](../INSTALL-LINUX.md).
 
 ## Code signing
 
@@ -288,17 +317,18 @@ charged in full whatever day it starts.
    not code-signed (`publish-release.sh`'s release body, `README.md`'s install step and update note,
    `docs/INSTALL.md`'s "Why the warnings?") become "signed, and Windows may still warn while the
    new signature builds reputation"; this section's "not code-signed yet" goes too.
-2. **A test release, not marked Latest**, on the owner's word to release (the Procedure above; the
-   workflow never marks a release Latest). In its run log: the build step prints "Code signing: on",
+2. **The first signed release**, on the owner's word to release (the Procedure above; the workflow
+   never marks a release Latest, so the checks in 3 come first). In its run log: the build step prints "Code signing: on",
    azure-sign prints one "signed" line per file, and "Check the signatures" prints every file Valid
    with one signer, the owner's subject from step 6.
-3. **Checks on it, before promoting:** download the installer from the release page in a browser
+3. **The agent's checks on it, before promoting:** download the installer from the release page
    and run `pwsh -NoProfile -File scripts/community/verify-signatures.ps1 -Installer <the download>`
-   (OK, the owner's subject); the owner checks Properties > **Digital Signatures** on the download,
-   and that SmartScreen's box names the owner instead of "Unknown publisher"; on a test install of the
+   (OK, the owner's subject); on a test install of the
    previous release (never the owner's own), point `app-update.yml` at the new release (step 6 of
-   the Procedure) and let the updater take it: unsigned to signed must update normally.
-4. **Promote** on the owner's word (step 7 of the Procedure). From then on every release signs; the
+   the Procedure) and let the updater take it: unsigned to signed must update normally. SmartScreen's box naming the owner
+   instead of "Unknown publisher" is for the owner to see on a browser download, whenever they can; it does
+   not hold the release.
+4. **Promote** (step 7 of the Procedure). From then on every release signs; the
    SmartScreen box fades as reputation builds over weeks.
 5. **If a signed release fails at signing**: "N of 6 secrets" names what to add; an authentication or
    permission error from the signing client is the client secret expired or the Signer role

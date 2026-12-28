@@ -1,9 +1,9 @@
 // Write the in-game map pack without the app: the same marks (features/maps/packMarkers.ts) and the same writer
 // (main/maps/communityPack.ts) as the Cartographer view's "Generate maps". For trying a change to either against real maps.
 //
-//   node --import tsx scripts/community/map-pack.mts --eq-root <game folder> [--out <folder>] [--kinds <a,b>] [--no-symbols]
+//   node --import tsx scripts/community/map-pack.mts --eq-root <game folder> [--out <folder>] [--kinds <a,b>] [--no-symbols] [--dark]
 //
-// It writes <game folder>/maps/Community-Edition and nothing else. With --out, the default maps are copied there first and
+// It writes <game folder>/maps/Community-Edition (with --dark, Community-Edition-Dark, for the game's dark map window) and nothing else. With --out, the default maps are copied there first and
 // the pack is written beside the copy, so the game folder is only read.
 // --kinds a,b,c writes only those kinds (shared/mapMarkers.ts MARKER_KINDS); without it, the default ones.
 // UNLIKE THE APP it has no player: the voidlings are the wiki's and the shipped seed's, not those of a log, and the Era
@@ -21,7 +21,7 @@ import { voidlingSpots, type VoidlingSpot } from '../../src/shared/voidlings'
 import type { ZonePort } from '../../src/shared/zoneTravel'
 import { ZONE_FILE_EXTS } from '../../src/shared/clientZones'
 
-const { values } = parseArgs({ options: { 'eq-root': { type: 'string' }, out: { type: 'string' }, kinds: { type: 'string' }, 'no-symbols': { type: 'boolean', default: false } } })
+const { values } = parseArgs({ options: { 'eq-root': { type: 'string' }, out: { type: 'string' }, kinds: { type: 'string' }, 'no-symbols': { type: 'boolean', default: false }, dark: { type: 'boolean', default: false } } })
 const source = values['eq-root'] ?? ''
 if (source === '') throw new Error('--eq-root <game folder> is needed')
 
@@ -68,7 +68,7 @@ const sources = packSources({
   era: true
 })
 const markers = packMarkers(sources, kinds)
-const request = safePackRequest({ zones: markers.zones, kinds, symbols: !values['no-symbols'], key: packKey(markers.zones) })
+const request = safePackRequest({ zones: markers.zones, kinds, symbols: !values['no-symbols'], look: values.dark ? 'dark' : 'light', key: packKey(markers.zones) })
 if (request === null) throw new Error('the marks do not pass the app\'s own check')
 const started = Date.now()
 const result = await generatePack(request.zones, { eqRoot: values.out === undefined ? source : standIn(values.out) }, request)

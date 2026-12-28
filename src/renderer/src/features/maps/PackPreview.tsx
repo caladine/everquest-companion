@@ -8,6 +8,7 @@ import { Box, Button, IconButton, Link, Stack, ToggleButton, ToggleButtonGroup, 
 import AddIcon from '@mui/icons-material/Add'
 import FitScreenIcon from '@mui/icons-material/FitScreen'
 import RemoveIcon from '@mui/icons-material/Remove'
+import type { MapLook } from '@shared/mapInk'
 import { MARKER_KINDS, PACK_LAYER_WORDS, PACK_LAYERS, PACK_STYLES, type MarkerKind, type PackCounts, type PackLayer } from '@shared/mapMarkers'
 import type { MapBounds, ZoneShort } from '@shared/maps'
 import { hiddenZoneStems } from '../../../../shared/clientZones'
@@ -17,7 +18,7 @@ import { TOGGLE_SX, ViewToggle } from '../../components/ViewToggle'
 import ZoneSelect from './MapZoneSelect'
 import { ZOOM_STEP } from './mapGeometry'
 import { PackMap } from './PackMap'
-import { turnOffPackKind, type PackMix } from './packChoices'
+import { turnOffPackKind, usePackLook, type PackMix } from './packChoices'
 import { CROWDED, packMarkers, type PackAsk, type PackMarkers, type PackSources } from './packMarkers'
 import { DEFAULT_ONLY, busiestZone, defaultMapOf, marksByLayer, marksOnMap, zoneLinesOf, type DefaultMap } from './packPreviewData'
 import { useMapData, useMapPacks, useOfferedZones } from './useMapData'
@@ -45,9 +46,9 @@ export interface PreviewZone {
 }
 
 /** One zone's marks for some kinds, as the writer would draw them. */
-function drawZone(sources: PackSources, map: DefaultMap, { kinds, symbols }: { kinds: readonly MarkerKind[]; symbols: boolean }, ask: PackAsk): PackDrawing {
+function drawZone(sources: PackSources, map: DefaultMap, { kinds, symbols, look }: { kinds: readonly MarkerKind[]; symbols: boolean; look: MapLook }, ask: PackAsk): PackDrawing {
   const marks = packMarkers({ ...sources, zones: sources.zones.filter((z) => z.zone === map.zone) }, kinds, ask).zones[0]?.markers ?? []
-  return packDrawing(map.points, marksOnMap(marks, map.bounds), { zoneLines: kinds.includes('zoneline'), bounds: symbols ? map.bounds : undefined })
+  return packDrawing(map.points, marksOnMap(marks, map.bounds), { zoneLines: kinds.includes('zoneline'), bounds: symbols ? map.bounds : undefined, look })
 }
 
 /** The zone on the preview, starting at the Zone map's. */
@@ -63,17 +64,18 @@ export function usePreviewZone(sources: PackSources | null, choices: PackMix, as
   const { data, loading } = useMapData(zone, DEFAULT_ONLY)
   const map = useMemo(() => (data?.zone !== zone ? null : defaultMapOf(data)), [data, zone])
   const { symbols } = choices
+  const look = usePackLook()
   const kinds = useMemo(() => (zone === null ? choices.kinds : kindsAt(choices, zone)), [choices, zone])
   const here = useMemo(() => {
     if (sources === null || zone === null) return null
     const { counts } = packMarkers({ ...sources, zones: sources.zones.filter((z) => z.zone === zone) }, kinds, ask)
     return { ...counts, zoneline: map === null ? 0 : zoneLinesOf(map.points) }
   }, [sources, zone, kinds, ask, map])
-  const drawing = useMemo(() => (sources === null || map === null ? null : drawZone(sources, map, { kinds, symbols }, ask)), [sources, map, kinds, symbols, ask])
+  const drawing = useMemo(() => (sources === null || map === null ? null : drawZone(sources, map, { kinds, symbols, look }, ask)), [sources, map, kinds, symbols, look, ask])
   const extra = lit !== null && !kinds.includes(lit) ? lit : null
   const withLit = useMemo(
-    () => (extra === null || sources === null || map === null ? drawing : drawZone(sources, map, { kinds: [...kinds, extra], symbols }, ask)),
-    [extra, sources, map, kinds, symbols, ask, drawing]
+    () => (extra === null || sources === null || map === null ? drawing : drawZone(sources, map, { kinds: [...kinds, extra], symbols, look }, ask)),
+    [extra, sources, map, kinds, symbols, look, ask, drawing]
   )
   return { zone, pick, zones, map, loading, kinds, here, drawing, withLit }
 }
@@ -210,7 +212,10 @@ function Drawn({ map, preview, choices, level, lit, marks }: PackPreviewProps & 
   const vp = useMapViewport({ bounds: useMemo(() => withNameRoom(map.bounds), [map]), id: map.zone, hostRef })
   const [layers, setLayers] = useState<readonly boolean[]>(ALL_LAYERS)
   const [all, setAll] = useState(false)
-  const [ground, setGround] = useState<'light' | 'dark'>('light')
+  // the set's own map window, until the player turns it to see the set on the other
+  const look = usePackLook()
+  const [ground, setGround] = useState<MapLook>(look)
+  useEffect(() => setGround(look), [look])
   const [read, setRead] = useState<number | null>(null)
   const drawing = preview.withLit
   useEffect(() => setRead(null), [drawing])
@@ -229,7 +234,7 @@ function Drawn({ map, preview, choices, level, lit, marks }: PackPreviewProps & 
             <FitScreenIcon fontSize="small" />
           </IconButton>
         </Stack>
-        <Box sx={FRAME_SX}>{drawing !== null && <PackMap map={map} drawing={drawing} vp={vp} hostRef={hostRef} layers={layers} ground={ground} all={all} lit={lit} read={read} onRead={setRead} />}</Box>
+        <Box sx={FRAME_SX}>{drawing !== null && <PackMap map={map} drawing={drawing} vp={vp} hostRef={hostRef} layers={layers} look={look} ground={ground} all={all} lit={lit} read={read} onRead={setRead} />}</Box>
         <CrowdStrip preview={preview} choices={choices} level={level} marks={marks} />
       </Box>
       <Box sx={{ order: 2, display: 'grid', gap: 1 }}>

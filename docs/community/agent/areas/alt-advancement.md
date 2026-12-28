@@ -38,6 +38,9 @@ the AA, the player's pick, purchase lines, then free grants.
   that came before the list are superseded, because respecs exist. A list from before a patch reads raised rows too low.
 - **A one-rank AA the list printed is "can't tell"**, never owned and never for sale: the list prints it the same way both
   ways. It leaves the counts and gets its own card.
+- **Two blocks that read as one rank are settled by their prices** (`pairRankByCost`), and when the prices cannot, the list says nothing
+  and the log decides. Burst of Power's ranks 3 to 8 print the same percent, so the list said 3 for a held 7. A lone block at another
+  rank's price is no proof either. A price the page leaves at `?` and the log states goes in `aaOfficial.ts`.
 - The log beats the wiki on the top rank too, and on the name.
 - **A spell's tier is not an AA rank.** Divine Aura, Rampage and Stoicism are both a spell and an AA. `Stoicism VI` is the
   spell at tier VI; reading it as an AA made a sixth rank to buy. The shared names and their tops are in

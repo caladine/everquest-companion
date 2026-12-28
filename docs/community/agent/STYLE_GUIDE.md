@@ -266,6 +266,8 @@ Overlays are small windows over the game ([src/renderer/src/overlay](../../../sr
   - In doubt, red. `contained` on the step that does it. Never a hex code: with Colorblind-friendly colours red turns orange
     and amber turns yellow.
   - Guard: `tests/goodBad.test.mts` lists every amber and every plain one with its reason. Any other must be red.
+- `upgrade.main` (purple, with its own colorblind shade) is one thing only: an item already equipped that can go up in rank.
+  Amber on a Best in slot card means a better item, and wins. Guard: `tests/goodBad.test.mts`.
 - Colour never says it alone: add a word, a sign or an icon.
 - Game colours have one table each: tiers (tierChip), the item window ([itemWindowParts](../../../src/renderer/src/lib/itemWindowParts.tsx)), damage
   kinds ([combatShared](../../../src/renderer/src/features/combat/combatShared.tsx)), resists ([resistColors](../../../src/renderer/src/features/resists/resistColors.ts)), /con

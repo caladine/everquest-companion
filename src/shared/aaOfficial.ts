@@ -185,6 +185,16 @@ const KUNARK_RAISES: readonly (readonly [string, string | undefined, number, num
  *  what the grant charged. */
 const GRANT_55: AaSource = { by: 'game', date: '2026-12-09', where: "the owner's log at the level-55 ding (\"You have improved Unbound Alacrity 4 at a cost of 0 ability points.\")" }
 
+/** The owner's log, two purchases: `You have improved Burst of Power 6 at a cost of 15 ability points.` (2026-12-17
+ *  23:20:46) and `... 7 at a cost of 17 ...` (2026-12-23 22:03:33). The page leaves both prices at `?`. */
+const BURST_COSTS: readonly (readonly [rank: number, cost: number, date: string])[] = [[6, 15, '2026-12-17'], [7, 17, '2026-12-23']]
+
+const burstCosts = (): AaCorrection[] =>
+  BURST_COSTS.map(([rank, cost, date]) => ({
+    name: 'Burst of Power', source: { by: 'game', date, where: `the owner's log ("You have improved Burst of Power ${String(rank)} at a cost of ${String(cost)} ability points.")` },
+    ranks: 12, costAt: { rank, cost }, tip: `The game's log shows Burst of Power rank ${String(rank)} costing ${String(cost)} points.`
+  }))
+
 const kunarkRaises = (): AaCorrection[] =>
   KUNARK_RAISES.map(([name, cls, cur, max, cost]) => ({
     name, ...(cls === undefined ? {} : { class: cls }), source: WINDOW_1208, ranks: max, costAt: { rank: cur + 1, cost },
@@ -362,6 +372,7 @@ const ENTRIES: readonly AaCorrection[] = [
   ...malkilClassTab(),
   ...windowTimers(),
   ...kunarkRaises(),
+  ...burstCosts(),
   ...KUNARK_ROWS,
   // The page of 2026-12-24 against the owner's window of 2026-12-08: Living Shield is 0/2 there (the page: 3 ranks),
   // and the new Kunark AAs need level 51 in the Next Rank panel (the page moved Distant Strike to 55).

@@ -1,20 +1,33 @@
-# Add the LINUX BETA files to a community release that is already published. By hand only:
+# Add the LINUX BETA files to a community release. IT STARTS BY ITSELF when a community-release.yml run (the
+# Windows release) ends in success, for that run's tag, and publishes. By hand, to retry one or to give an
+# older release its Linux files:
 #
 #   gh workflow run community-linux.yml --repo kaltinril/everquest-companion --ref main_community \
-#     -f tag=community-<version> [-f publish=true]
+#     -f tag=community-<version> -f publish=true      (without publish: build and start test only)
 #
-# IT CANNOT HOLD A WINDOWS RELEASE BACK. community-release.yml does not know this workflow; this one
-# starts from a tag whose Windows release is finished, and scripts/community/publish-linux.sh refuses
-# anything else. It only adds three new files (the AppImage, test-linux.yml, SHA256SUMS-linux.txt) and
-# a "Linux (beta)" section at the end of the notes; it never replaces a file and never moves Latest.
-# Without publish=true it builds, starts the app and stops. RELEASING.md, "The Linux beta".
+# IT CANNOT HOLD A WINDOWS RELEASE BACK OR TURN IT RED. community-release.yml does not know this workflow:
+# `workflow_run` fires only once that run is over, and this is a run of its own. (A job inside that run
+# would be refused by scripts/community/publish-linux.sh, which wants the Windows run finished and green,
+# and a red one would turn it red.) It only adds three new files (the AppImage, test-linux.yml,
+# SHA256SUMS-linux.txt) and a "Linux (beta)" section at the end of the notes; it never replaces a file and
+# never moves Latest. Latest waits for it: the community-release skill promotes a release only once these
+# files are on it. RELEASING.md, "The Linux beta".
+#
+# `workflow_run` always runs main_community's copy of this file, with main_community as its ref, so the
+# release is named by TAG: the finished run's tag, or the one typed. It is checked against
+# community-x.y.z before anything uses it, and the tag must still be on the commit the Windows run built.
 #
 # Least privilege: the build job, which runs the whole dependency tree, has a read-only token; the job
 # that can write runs no npm at all. The tag reaches scripts as an env var, never pasted into a `run:`.
 
 name: community-linux
+# The tag in the run's title: release-tag.sh finds the run by it.
+run-name: community-linux ${{ inputs.tag || github.event.workflow_run.head_branch }}
 
 on:
+  workflow_run:
+    workflows: [community-release]
+    types: [completed]
   workflow_dispatch:
     inputs:
       tag:
@@ -33,11 +46,16 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TAG: ${{ inputs.tag }}
+  TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
 
 jobs:
   build:
     name: Build and start the AppImage
+    # After a Windows release: only a green one, started by a tag pushed to this repository.
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository) }}
     # 22.04 for an older glibc floor, as xplat-ci.yml's packaging job.
     runs-on: ubuntu-22.04
     timeout-minutes: 45
@@ -49,8 +67,16 @@ jobs:
         run: '[[ "$TAG" =~ ^community-[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "STOP: tag must be community-x.y.z" >&2; exit 1; }'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: refs/tags/${{ env.TAG }}
           persist-credentials: false
+      - name: The tag is still on the commit the Windows run built
+        if: ${{ github.event_name == 'workflow_run' }}
+        shell: bash
+        env:
+          WINDOWS_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          here=$(git rev-parse HEAD)
+          [ "$here" = "$WINDOWS_SHA" ] || { echo "STOP: $TAG is on $here, the Windows run built $WINDOWS_SHA" >&2; exit 1; }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7 (v7.1.0)
         with:
           node-version: 24
@@ -89,7 +115,7 @@ jobs:
   publish:
     name: Add the files to the release
     needs: build
-    if: ${{ inputs.publish }}
+    if: ${{ github.event_name == 'workflow_run' || inputs.publish }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -98,7 +124,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: refs/tags/${{ env.TAG }}
           persist-credentials: false
           sparse-checkout: scripts/community/publish-linux.sh
           sparse-checkout-cone-mode: false

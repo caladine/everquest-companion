@@ -19,6 +19,7 @@
 import type { HeldCounts } from '@shared/types'
 import { itemCountKey } from '../../lib/itemName'
 import { FACTION_TIER_FLOORS } from './factionTiers'
+import { sameFaction } from '../../../../shared/quests/questFactionNames'
 import { repeatsSurely, type FactionQuestRef, type FactionWork } from './factionQuests'
 import type { TurnInEffort } from './factionRepeatEffort'
 
@@ -74,7 +75,7 @@ export function repeatPlanOf(ref: FactionQuestRef, selfKey: string, held: HeldOf
   const per = ref.itemCount ?? 1
   const have = item === undefined ? 0 : held(item)
   const now = Math.floor(have / per)
-  const self = ref.hits.find((h) => h.key === selfKey && h.up)
+  const self = ref.hits.find((h) => h.up && sameFaction(h.name, selfKey))
   const each = self?.amount ?? ref.amount
   const sides = ref.hits
     .filter((h) => h !== self)

@@ -5,15 +5,19 @@
 // the pack never holds those.
 
 import type { MapBounds, MapData, MapLines, MapPoint } from '@shared/maps'
+import { inkRun, type MapLook } from '../../../../shared/mapInk'
 import { onMap } from '../../../../shared/mapLoc'
 import type { MapMarker, MarkerKind, PackLayer, PackZone } from '../../../../shared/mapMarkers'
 import { isSwitchedLine, type PackDrawing, type PackLabel } from '../../../../shared/packLabels'
 import type { LayerMask } from './mapGeometry'
 
-/** The game draws its map on tan or on near-black, by UI skin. */
-export const MAP_GROUND = { light: '#b7ab91', dark: '#14161a' } as const
-/** What near-black lines and labels are drawn in on each. */
-export const MAP_INK = { light: '#000000', dark: '#c8d0de' } as const
+/** The game draws its map on tan or on near-black, by UI skin. The dark one is as measured (mapInk.ts DARK_GROUND). */
+export const MAP_GROUND: Readonly<Record<MapLook, string>> = { light: '#b7ab91', dark: '#101010' }
+/** Black stays black on both, as in the game: the light set's walls are lost on the dark ground, which is what the dark set is for. */
+export const MAP_INK = '#000000'
+
+/** The game's own walls in the colours the set for this look writes. */
+export const wallsFor = (lines: MapLines, look: MapLook): MapLines => (look === 'light' ? lines : { ...lines, palette: Uint8Array.from(inkRun([...lines.palette], look)) })
 
 export const DEFAULT_ONLY = { geometry: 'default', labels: 'default' } as const
 

@@ -27,7 +27,8 @@ import type { ClassAbbr } from '../classCombo'
 import type { BuffTotals } from '../spellLoadout'
 import type { SkippedBuff, TrioBuff } from '../spellSetUsable'
 import { isGearStatKey, type GearStatKey, type GearStats } from './gear'
-import { ATTRIBUTES, type Attribute, type StatCaps } from './statCaps'
+import { ATTRIBUTES, WORN_CAPS, type Attribute, type StatCap, type StatCaps } from './statCaps'
+import type { ScoredChip } from './tierChips'
 
 export type AttributeSum = Readonly<Partial<Record<Attribute, number>>>
 
@@ -137,4 +138,21 @@ export function roomFor(caps: StatCaps, outside: AttributeSum): StatCaps {
       return cap === undefined ? [] : [[a, { value: Math.max(0, cap.value - Math.max(0, outside[a] ?? 0)), over: cap.over }]]
     })
   )
+}
+
+/** A cap on the gear alone: the player's own number or the game's worn cap, the lower. */
+export function wornCap(chip: ScoredChip, own: number | undefined): StatCap | undefined {
+  const game = chip === 'END_REGEN' ? WORN_CAPS.END_REGEN : undefined
+  return own === undefined || (game !== undefined && game.value <= own) ? game : { value: own, over: 0 }
+}
+
+/**
+ * The gear room under one attribute's cap. A number the player set is the WHOLE character's total too,
+ * and hard, unless it is the cap in force itself (the "Attributes to the cap" button), which keeps the
+ * soft cap's fifth.
+ */
+export function attributeRoom(chip: Attribute, own: number | undefined, whole: StatCaps, outside: AttributeSum | undefined): StatCap | undefined {
+  const inForce = whole[chip]
+  const cap = own === undefined || own === inForce?.value ? inForce : { value: own, over: 0 }
+  return cap === undefined || outside === undefined ? cap : roomFor({ [chip]: cap }, outside)[chip]
 }

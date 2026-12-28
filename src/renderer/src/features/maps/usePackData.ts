@@ -2,7 +2,8 @@
 // lists they keep elsewhere in the app, and the pack on disk.
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
-import type { PackResult, PackStatus } from '@shared/mapMarkers'
+import type { MapLook } from '@shared/mapInk'
+import type { PackResult, PackStatus, PackStatuses } from '@shared/mapMarkers'
 import type { ZonePort } from '@shared/zoneTravel'
 import { MOB_CATALOG } from '../mobs/mobSearch'
 import { mobRowsNamed } from '../mobs/mobNameIndex'
@@ -95,7 +96,10 @@ export function usePackData(): PackData {
 }
 
 export interface Pack {
+  /** the set the page is about */
   status: PackStatus | null
+  /** the other look's set */
+  other: PackStatus | null
   result: PackResult | null
   busy: boolean
   run: (markers: PackMarkers, choices: PackMix) => void
@@ -104,32 +108,33 @@ export interface Pack {
 /** How often a run this view did not start is looked at, until it ends. */
 const LOOK_AGAIN_MS = 1000
 
-/** The pack on disk, and the press that writes it. A run goes on in the main process when the player leaves the tab. */
-export function usePack(): Pack {
-  const [status, setStatus] = useState<PackStatus | null>(null)
-  const [result, setResult] = useState<PackResult | null>(null)
+/** The packs on disk, and the press that writes the one of this look. A run goes on in the main process when the player leaves the tab. */
+export function usePack(look: MapLook): Pack {
+  const [both, setBoth] = useState<PackStatuses | null>(null)
+  const [last, setLast] = useState<{ look: MapLook; result: PackResult } | null>(null)
   const [mine, setMine] = useState(false)
-  const look = useCallback((): Promise<void> => window.eq.getMapPackStatus().then(setStatus, () => undefined), [])
-  useEffect(() => void look(), [look])
+  const see = useCallback((): Promise<void> => window.eq.getMapPackStatus().then(setBoth, () => undefined), [])
+  const status = both?.[look] ?? null
+  useEffect(() => void see(), [see])
   useEffect(() => {
     if (mine || status?.running !== true) return undefined
-    const again = setTimeout(() => void look(), LOOK_AGAIN_MS)
+    const again = setTimeout(() => void see(), LOOK_AGAIN_MS)
     return () => {
       clearTimeout(again)
     }
-  }, [mine, status, look])
+  }, [mine, status, see])
   const run = (markers: PackMarkers, { kinds, levels, symbols }: PackMix): void => {
     setMine(true)
     void window.eq
-      .generateMapPack({ zones: markers.zones, kinds: [...kinds], levels, symbols, key: packKey(markers.zones) })
+      .generateMapPack({ zones: markers.zones, kinds: [...kinds], levels, symbols, look, key: packKey(markers.zones) })
       .catch((): PackResult => ({ ok: false, reason: 'bad-request' }))
       .then(async (r) => {
-        setResult(r)
-        await look()
+        setLast({ look, result: r })
+        await see()
       })
       .finally(() => {
         setMine(false)
       })
   }
-  return { status, result, busy: mine || status?.running === true, run }
+  return { status, other: both?.[look === 'dark' ? 'light' : 'dark'] ?? null, result: last?.look === look ? last.result : null, busy: mine || status?.running === true, run }
 }

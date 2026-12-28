@@ -6,6 +6,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type DOMAttributes, type DragEvent, type JSX, type MouseEvent, type ReactNode } from 'react'
 import { Box, IconButton, Link, Menu, MenuItem, Stack, Typography } from '@mui/material'
+import { alpha, type Theme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add'
 import CheckIcon from '@mui/icons-material/Check'
 import LockIcon from '@mui/icons-material/Lock'
@@ -199,7 +200,9 @@ export function NextBestRow({ row, mark, badges = [], score, compare, notes, doo
 }
 
 /** A slot with a suggested change is tinted as well as bordered, so the suggestions stand out in a row of cards (owner: *"can we change the background slightly too not just the border? this way the recomendations POP"*). */
-function cardBorder(open: boolean, differs: boolean): { border: number; borderColor: string; p: string | number; bgcolor: string } {
+/** Amber wins: a slot with a better item says so, whatever rank is worn there. `upgrade`: the worn item is the pick and can go up in rank (Malkil, 2026-12-28). */
+function cardBorder(open: boolean, differs: boolean, upgrade: boolean): { border: number; borderColor: string; p: string | number; bgcolor: string | ((t: Theme) => string) } {
+  if (upgrade && !differs) return { border: 2, borderColor: open ? 'primary.main' : 'upgrade.main', p: '7px', bgcolor: (t) => alpha(t.palette.upgrade.main, 0.13) }
   return { border: differs ? 2 : 1, borderColor: open ? 'primary.main' : differs ? 'warning.main' : 'divider', p: differs ? '7px' : 1, bgcolor: differs ? 'rgba(255, 167, 38, 0.13)' : 'background.paper' }
 }
 
@@ -340,6 +343,8 @@ export interface SheetCardProps {
   score?: number
   /** THE DIFFERENCE BORDER (owner: *"do some sort of border if there is a suggested difference for the slot"*) */
   differs: boolean
+  /** the item is worn here below the slider's rank: the purple border (`cardBorder`) */
+  upgrade?: boolean
   /** something is worn in the cell */
   worn: boolean
   open: boolean
@@ -388,7 +393,7 @@ function SwapSlot({ menu, onMenu }: { menu: ReactNode; onMenu: (on: boolean) => 
 }
 
 /** One card: its label and score, the item, the hover, and the next five on a click. */
-export function SheetCard({ cell, label, score, differs, worn, open, onToggle, compare, next, move, children }: SheetCardProps): JSX.Element {
+export function SheetCard({ cell, label, score, differs, upgrade = false, worn, open, onToggle, compare, next, move, children }: SheetCardProps): JSX.Element {
   const [inner, setInner] = useState(false)
   const [over, setOver] = useState(false)
   const hover = useCardHover(move, inner)
@@ -403,6 +408,7 @@ export function SheetCard({ cell, label, score, differs, worn, open, onToggle, c
         data-testid="bis-cell"
         data-cell={cell}
         data-differs={differs ? 'true' : undefined}
+        data-upgrade={upgrade ? 'true' : undefined}
         data-worn={worn ? 'true' : undefined}
         data-drop={move?.droppable === true ? 'true' : undefined}
         onClick={onToggle}
@@ -417,7 +423,7 @@ export function SheetCard({ cell, label, score, differs, worn, open, onToggle, c
           handlers.onDragEnd?.(e)
         }}
         sx={{
-          ...cardBorder(open, differs),
+          ...cardBorder(open, differs, upgrade),
           ...dropOutline(move, over),
           borderRadius: 1,
           display: 'flex',

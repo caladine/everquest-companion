@@ -25,10 +25,11 @@
 //   * `StandingValue` is a signed integer and every observed value sits in [-2000, 2000], with
 //     both endpoints occurring (21 rows at 2000, 12 at -2000). The endpoints read as CAPS — a
 //     dozen-plus distinct factions parked at exactly ±2000 is clamping, not coincidence.
-//   * `PointsToMax` equals `2000 - StandingValue` on ALL 185 rows. It is derived today, but it is
-//     KEPT on the row (see `FactionStanding.toMax`) because it is the file's own statement of
-//     where this faction's ceiling is: the day a faction caps somewhere other than 2000, the
-//     reader that computed `standing + toMax` keeps working and the one that hardcoded 2000 lies.
+//   * `PointsToMax` equalled `2000 - StandingValue` on ALL 185 rows of that file. It is KEPT on the
+//     row (see `FactionStanding.toMax`) because it is the file's own statement of where this
+//     faction's ceiling is, and a faction can cap elsewhere: Venril Sathir's standing + PointsToMax
+//     is -501 in the 2026-12-17 and 2026-12-27 files, every other row's 2000. So the cap is always
+//     `standing + toMax`, never a hardcoded 2000.
 //   * `ID` is a numeric faction id, unique across the file (185 distinct values). It is the join
 //     key the day any faction knowledge base lands; the NAME is display.
 //   * The roster includes factions at 0 the character has plainly never met — it is the server's
@@ -62,8 +63,8 @@ export interface FactionStanding {
   /** The absolute standing, signed. Every observed value sits in [-2000, 2000]. */
   standing: number
   /**
-   * The file's `PointsToMax` — today always `2000 - standing`, kept because it is the server's
-   * own statement of this faction's ceiling: `standing + toMax` is the cap without hardcoding it.
+   * The file's `PointsToMax`: the server's own statement of this faction's ceiling. The cap is
+   * `standing + toMax`, 2000 on nearly every row but -501 on Venril Sathir's.
    */
   toMax: number
 }

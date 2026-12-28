@@ -27,7 +27,7 @@
 import type { WayItemBuy } from '@shared/factionWays'
 import { corpses } from '../../../../shared/moteDropTiers'
 import type { QuestStep } from '@shared/quests/types'
-import { factionNameKey } from '../../../../shared/outputs/factions'
+import { sameFaction } from '../../../../shared/quests/questFactionNames'
 import type { FactionQuestRef } from './factionQuests'
 
 /** Minutes a dialogue-given item costs (player report: 400 turn-ins in about 45 minutes, items from a say line). */
@@ -80,7 +80,7 @@ const base = (name: string): string => name.trim().replace(/ \+\d+$/, '').toLowe
 /** The step that moves `selfKey` up, with a stated amount: the quest's turn-in for this faction. */
 function selfStep(steps: readonly QuestStep[], selfKey: string): { step: QuestStep; gain: number } | undefined {
   for (const step of steps) {
-    const hit = step.factions?.find((f) => f.up && f.amount !== undefined && f.amount > 0 && factionNameKey(f.faction) === selfKey)
+    const hit = step.factions?.find((f) => f.up && f.amount !== undefined && f.amount > 0 && sameFaction(f.faction, selfKey))
     if (hit?.amount !== undefined && (step.gives?.length ?? 0) > 0) return { step, gain: hit.amount }
   }
   return undefined

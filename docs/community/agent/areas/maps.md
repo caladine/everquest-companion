@@ -128,6 +128,10 @@ The file format, what the game's map window does, how to add a kind of mark and 
 
 - One source of marks for the Zone map and the pack: `shared/mapMarkers.ts`; its `PACK_STYLES` is the one list of kinds. The preview and
   the writer draw through the same `packDrawing`: never give one a rule the other lacks.
+- Two sets, light and dark, each a folder of its own (`PACK_FOLDERS`). A dark colour comes only from `shared/mapInk.ts`; the preview and the writer
+  both ask it. The look is no part of the mix: starting points, reset and Undo leave it. The light set must stay byte for byte what it was.
+- The preview draws black as black on either ground, as the game does. It drew it light on the dark ground until 2026-12-28, which hid the
+  problem Malkil met in game.
 - When marks are drawn differently, count up `DRAWING` in `packMarkers.ts`, or sets made before do not show as out of date.
 - The app never reads its own map set back. `isOwnPack` in `main/maps/packFolder.ts` is the one check. Not caught: a copy under
   another name with the mark file removed.

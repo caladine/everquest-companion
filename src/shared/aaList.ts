@@ -105,12 +105,35 @@ export function aaBlockRank(row: AaTableRow, block: AaListBlock): number | null 
 }
 
 /**
- * Neighbours cannot both be one rank: two blocks the price alone placed at the same rank are a misread.
- * Planar Power's table cost is `2/?/?/?/?` and every rank costs 2, so its 15 and 20 point blocks both
- * read rank 1 and a holder of rank 3 showed 1 (the owner's 2026-12-13 list; cap 548 for 558).
+ * Two blocks that read as ONE rank, settled by their prices alone. Neighbours cannot both be one rank, so
+ * the text or the price that placed them is a misread: Burst of Power's ranks 3 to 8 all print "by 15%", and
+ * the table's `?` values cannot say so (the owner's 2026-12-27 list, prices 17 and 19, read 3 for rank 7).
+ * The pair is k and k + 1 where each price is one only its rank has; failing that, where one is and the
+ * neighbour's price is `?`. The game nearly always prints the lower rank first, but not always (Natural
+ * Durability, 2026-12-08), so both orders are tried. More than one such k, or none, says nothing, and the
+ * log's own lines decide. Two equal prices place nothing: every rank of Planar Power costs 2, its table says
+ * `2/?/?/?/?`, and a holder of rank 3 showed 1 (the owner's 2026-12-13 list; cap 548 for 558).
  */
-function samePriceRank(known: readonly BlockRead[]): boolean {
-  return known.length === 2 && known.every((k) => k.by === 'cost') && known[0].rank === known[1].rank
+function pairRankByCost(row: AaTableRow, blocks: readonly AaListBlock[]): number | null {
+  const [a, b] = blocks.map((x) => x.cost)
+  if (a === null || b === null || a === b) return null
+  const costs = aaRankCosts(row)
+  const placed = (cost: number, k: number): boolean => costs[k - 1] === cost && costs.filter((c) => c === cost).length === 1
+  const open = (k: number): boolean => costs[k - 1] === null
+  const lows = Array.from({ length: row.ranks - 1 }, (_, i) => i + 1)
+  const pairs = (fit: (lo: number, hi: number, k: number) => boolean): number[] => lows.filter((k) => fit(a, b, k) || fit(b, a, k))
+  const sure = pairs((lo, hi, k) => placed(lo, k) && placed(hi, k + 1))
+  return oneOf(sure.length > 0 ? sure : pairs((lo, hi, k) => (placed(lo, k) && open(k + 1)) || (open(k) && placed(hi, k + 1))))
+}
+
+/** A lone block's rank, rank 1 being unowned. One whose text names a rank at another price, in a row whose text
+ *  leaves ranks at `?`, says nothing: a later rank can print the same words (Burst of Power maxed would read 3). */
+function loneRank(row: AaTableRow, block: AaListBlock, read: BlockRead | null): number | null {
+  if (read === null) return null
+  const cost = aaRankCosts(row)[read.rank - 1]
+  const priceDenies = read.by === 'text' && block.cost !== null && cost !== null && cost !== block.cost
+  if (priceDenies && rankGroups(row).some((g) => g.includes('NaN'))) return null
+  return read.rank === 1 ? 0 : read.rank
 }
 
 /**
@@ -123,15 +146,15 @@ function samePriceRank(known: readonly BlockRead[]): boolean {
  * top rank and the new one; the new one's text fits no rank of the table and its cost can fit a low
  * one (the owner's list of 10:05: Natural Durability 12% at 2 and "13.25%" at 4 read 4 and 2,
  * Double Riposte 15% at 9 and "20%" at 3 read 3 and 1). Then the block its text read is the rank.
- * A pair read as one rank (Burst of Power's new rank still says "15%") keeps that rank, as before.
+ * A pair read as one rank is settled by its prices, or not at all (`pairRankByCost`).
  */
 export function aaRowListRank(row: AaTableRow, blocks: readonly AaListBlock[]): number | null {
   if (row.ranks <= 1 || blocks.length === 0 || blocks.length > 2) return null
   const read = blocks.map((b) => aaBlockRead(row, b))
-  if (blocks.length === 1) return read[0] === null ? null : read[0].rank === 1 ? 0 : read[0].rank
+  if (blocks.length === 1) return loneRank(row, blocks[0], read[0])
   const known = read.filter((k): k is BlockRead => k !== null)
   if (known.length === 0) return null
-  if (samePriceRank(known)) return null
+  if (known.length === 2 && known[0].rank === known[1].rank) return pairRankByCost(row, blocks)
   if (known.length === 2 && Math.abs(known[0].rank - known[1].rank) > 1) {
     const byText = known.filter((k) => k.by === 'text')
     return byText.length === 1 ? byText[0].rank : null

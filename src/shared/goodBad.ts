@@ -44,6 +44,13 @@ export const GOOD_BAD_COLORBLIND_LIGHT: Readonly<Record<GoodBadRole, string>> = 
   warn: '#e69f00'
 }
 
+/**
+ * "CAN BE UPGRADED" (Malkil, 2026-12-28: "use a new color to highlight it"), theme.ts's `upgrade.main`: violet, apart from
+ * the amber that means a better item. The colorblind set's is Okabe-Ito's reddish purple, its fourth colour beside
+ * blue, orange and yellow. Never good or bad, so it is no `GoodBadRole`.
+ */
+export const UPGRADE_COLOR = { standard: '#b794f6', colorblind: '#cc79a7' } as const
+
 /** The custom property a window's root sets for each role, only while the colorblind look is on. */
 export const GOOD_BAD_VAR: Readonly<Record<GoodBadRole, string>> = {
   good: '--eqc-good',

@@ -15,6 +15,7 @@ import { higherMana, manaTotals } from '@shared/planner/manaStat'
 import { arrangementApplies, placementOf, type BisArrangement } from '@shared/planner/bisArrange'
 import { keepWornInPlace } from '@shared/planner/bisWornSide'
 import type { GearRow } from '@shared/planner/gear'
+import { countedState, markOwnRank, wornRanks, type WornRanks } from '@shared/planner/ownRank'
 import type { BisLocks } from '@shared/planner/bisLocks'
 import type { OutsideStats } from '@shared/planner/statOutside'
 import { attributeCaps, itemHasteRoom, type StatCaps } from '@shared/planner/statCaps'
@@ -38,20 +39,21 @@ import { useAmbidexterity, useLoggedSkills, useTierModel } from './useBisData'
 import { useBisGate } from './useBisGate'
 import { useOutsideStats } from './useOutsideStats'
 
-/** What is worn in each cell (the dump's join), with the item data's row when it knows the item. */
-function useWorn(compare: ReturnType<typeof useGearCompare>, state: ItemUpgradeState): { cells: Map<PlanSlotId, WornCell>; rows: GearRow[] } {
+/** What is worn in each cell (the dump's join), with the item data's row when it knows the item; `keepRank`: a copy above the slider at its own rank. */
+function useWorn(compare: ReturnType<typeof useGearCompare>, state: ItemUpgradeState, keepRank: boolean): { cells: Map<PlanSlotId, WornCell>; rows: GearRow[]; ranks: WornRanks | undefined } {
   return useMemo(() => {
     const cells = new Map<PlanSlotId, WornCell>()
     const rows: GearRow[] = []
     for (const [cell, host] of compare.equipped) {
       // At the slider's state, as the candidates are, with its own Amplification (gearCompare.ts `wornCell`).
-      const worn = wornCell(host, compare.byKey, state)
+      const read = wornCell(host, compare.byKey, countedState(state, host.tier, keepRank))
+      const worn = read.row === undefined ? read : { ...read, row: markOwnRank(read.row, state, host.tier, keepRank) }
       // What is worn gives its stats, except in Ammo (owner, 2026-12-13: "all ammo slot items give no stats when in ammo").
       if (worn.row !== undefined && cell !== 'AMMO') rows.push(worn.row)
       cells.set(cell, worn)
     }
-    return { cells, rows }
-  }, [compare, state])
+    return { cells, rows, ranks: wornRanks([...cells].map(([cell, w]) => [cell, w.row] as const)) }
+  }, [compare, state, keepRank])
 }
 
 /**
@@ -97,7 +99,9 @@ export function useBisSheet(rows: readonly GearRow[], prefs: BisPrefs, { classes
   const setup = useMemo(() => activeSetup({ preset, board, step, split, caps }, classes), [preset, board, step, split, caps, classes])
   const collected = kept(COLLECTED, [ownership.map], () => collectionOnlyKeys(ownership.map))
   const scaled = kept(SCALED, [rows, state.full, state.fraction, state.amplified, state.donor], () => scaleAll(rows, state))
-  const worn = useWorn(compare, state)
+  const worn = useWorn(compare, state, prefs.keepRank)
+  // By what is in it, since each mount builds it again: the kept sheet stays kept (lib/kept.ts).
+  const ranks = kept(RANKS, [rows, worn.ranks === undefined ? null : JSON.stringify([...worn.ranks.cells])], () => worn.ranks)
   const hasteRoom = itemHasteRoom(prefs.level, prefs.spellHaste)
   const aims = useAims(prefs, outside, anySide)
   // Aiming for targets, the board's own caps step aside: the targets say how much of a stat is enough.
@@ -109,8 +113,8 @@ export function useBisSheet(rows: readonly GearRow[], prefs: BisPrefs, { classes
   // moved reads the last sheet instead of searching again (about 250 ms in a release build, twice that in dev).
   const base = kept(
     BASE,
-    [scaled, JSON.stringify(ranked), anySide, classes.join(' '), deity, admit, listed, owned, prefs.owned, excluded, JSON.stringify(locked), hasteRoom, JSON.stringify(statCaps), JSON.stringify(outside.total)],
-    (): BisOptions => ({ rows: scaled, setup: ranked, model: anySide, classes, deity, admit, listed, owned: prefs.owned ? owned : undefined, held: owned, excluded, locked, hasteRoom, statCaps, outside: outside.total })
+    [scaled, JSON.stringify(ranked), anySide, classes.join(' '), deity, admit, listed, owned, prefs.owned, excluded, JSON.stringify(locked), hasteRoom, JSON.stringify(statCaps), JSON.stringify(outside.total), ranks],
+    (): BisOptions => ({ rows: scaled, setup: ranked, model: anySide, classes, deity, admit, listed, owned: prefs.owned ? owned : undefined, held: owned, excluded, locked, hasteRoom, statCaps, outside: outside.total, wornRanks: ranks })
   )
   // NOTHING IS HIDDEN WITHOUT A WAY BACK (owner, 2026-12-15): what the deity rule keeps off the sheet.
   const hidden = kept(HIDDEN, [rows, base], () => bisHidden(rows, base))
@@ -146,6 +150,7 @@ export function useBisSheet(rows: readonly GearRow[], prefs: BisPrefs, { classes
 
 const COLLECTED: Kept<ReadonlySet<string>> = { last: null }
 const SCALED: Kept<GearRow[]> = { last: null }
+const RANKS: Kept<WornRanks | undefined> = { last: null }
 const BASE: Kept<BisOptions> = { last: null }
 const HIDDEN: Kept<ReturnType<typeof bisHidden>> = { last: null }
 const PLAN: Kept<BisPlan> = { last: null }

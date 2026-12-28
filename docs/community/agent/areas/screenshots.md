@@ -14,6 +14,8 @@ Asks: [screenshot-to-wiki.md](../../requirements/screenshot-to-wiki.md). Plan an
 - Game art is never committed or shipped. The icon index is built from the player's own install.
 - Every game screenshot the owner or a tester sends goes to `tests/fixtures/shots/` with a test (owner: "they should be saved into the
   repo for test images"). Screenshots of the app are not fixtures.
+  Merchant > Parcels window: `parcels-window-one-sale.png` (Malkil, 2026-12-28; 936x254, one parcel on a selected gray row). Pictures of
+  the game's map window are for the eye, not for reading: `../../screenshots/2026-12-28-map-dark-mode/`.
 - An item name may be two OCR slips off, but never a changed digit, and never when another known name is as near. A capture files
   itself only on an exact name. A name that was not read asks; it never passes.
 - A paste with nothing usable keeps nothing. A window paste replaces every window field, a Lore paste only the lore.
@@ -49,6 +51,12 @@ Asks: [screenshot-to-wiki.md](../../requirements/screenshot-to-wiki.md). Plan an
   of its own.
 - The scale is not judged on the widest cell alone: that can be the title bar, whose shadow fits no scale.
 - Tried and failed for Linux: drawing the letters from a font file (MEASURED.md, "The screenshot reader's font atlas off Windows").
+- A list's selected row is white text on a flat grey bar (128), which OCR reads as junk. `levelBars` (`pixels.ts`) takes the bar to
+  black and stretches its text; a picture with no bar comes back untouched. Only the Parcels reader uses it. The journal's hard cut
+  (`journalPrep`) is no substitute there: it read `15010p` as `150100`.
+- Never let OCR's rows decide whether the font reader runs: ask whether it is the window, not whether a row was read.
+- The first letter beside a row's icon (`Money`) joins the icon, so that cell is often not exact and its amount is OCR's.
+- The scrollbar's arrow can read as a digit after a count (`x158 1`). Its distance from the text tells it, not its letter.
 - The title bar corrects the name only at 1x. At other scales it made names worse.
 - Auto-find looks for a tab's yellow label and reads that word first. By shape alone, chat titles and map buttons outranked the tabs. A
   spell window has no yellow tab, so it has no anchor yet.

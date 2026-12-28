@@ -142,7 +142,7 @@ test('the Pet Den tags as Gear does: Lore before owned, the "$" on cards and Nex
   const read = (rel: string): string => readFileSync(join(import.meta.dirname, '../src/renderer/src/features', rel), 'utf8')
   const pets = read('pets/PetsBis.tsx')
   assert.match(pets, /\[tradeTag\(cand\.row\), unknownSourceTag\(cand\.row, looted\), replacedTag\(cand\.row\)\]/, 'the card: "$", "?", "replaced by", as Gear\'s marksOf')
-  assert.match(pets, /\[n\.pair\?\.twin === true \? TWIN : null, tradeTag\(n\.cand\.row\), unknownSourceTag\(n\.cand\.row, looted\)\]/, 'Next best: "×2", then "$" and "?", as Gear\'s nameBadges')
+  assert.match(pets, /\[\.\.\.\(n\.pair\?\.twin === true \? \[TWIN\] : \[\]\), \.\.\.nameBadges\(n\.cand\.row, looted\)\]/, 'Next best: "×2", then Gear\'s own nameBadges ("$" and "?")')
   assert.match(pets, /tags\.push\(\{ label: 'Lore'[^\n]*\n\s*if \(owned && !cand\.worn\) tags\.push\(ownedTag/, 'Lore, then owned, and not owned when you wear it')
   assert.match(read('gear/BisCells.tsx'), /'Lore'[^\n]*\n[^\n]*\n\s*if \(!worn && held\)/, "Gear's own order, the one the Pet Den follows")
 })

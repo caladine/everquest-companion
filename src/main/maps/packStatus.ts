@@ -4,12 +4,13 @@
 import { createHash } from 'node:crypto'
 import { lstat, readFile, readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { DEFAULT_KINDS, type PackStatus } from '../../shared/mapMarkers'
+import type { MapLook } from '../../shared/mapInk'
+import { DEFAULT_KINDS, type PackStatus, type PackStatuses } from '../../shared/mapMarkers'
 import type { MapLayer, ZoneShort } from '../../shared/maps'
 import { isSwitchedLine } from '../../shared/packLabels'
 import { isSafePackId } from '../security'
 import { clientZonesIn } from './clientZones'
-import { PACK_FOLDER, PACK_MARK_FILE, exists, isLocked, parseMark, patiently } from './packFolder'
+import { PACK_FOLDERS, PACK_MARK_FILE, exists, isLocked, parseMark, patiently } from './packFolder'
 import { DEFAULT_PACK_ID, DEFAULT_PACK_NAME, MAPS_SUBDIR, indexPackDir, type PackIndex } from './packs'
 import { parseMapLabels } from './parseMap'
 
@@ -79,11 +80,18 @@ async function folderState(dir: string): Promise<Pick<PackStatus, 'state' | 'mad
 }
 
 /** What is on disk now, for the Cartographer tab. `running`: a run is writing it, asked before the look, so an end is never missed. */
-export async function packStatus(eqRoot: string, running = false): Promise<PackStatus> {
+export async function packStatus(eqRoot: string, running = false, look: MapLook = 'light'): Promise<PackStatus> {
+  const name = PACK_FOLDERS[look]
   const mapsDir = join(eqRoot, MAPS_SUBDIR)
-  const dir = join(mapsDir, PACK_FOLDER)
-  if (eqRoot === '' || !(await isFolder(mapsDir))) return { state: 'no-maps', name: PACK_FOLDER, dir: mapsDir, zoneLines: {}, base: '', baseBytes: 0, running }
+  const dir = join(mapsDir, name)
+  if (eqRoot === '' || !(await isFolder(mapsDir))) return { state: 'no-maps', name, dir: mapsDir, zoneLines: {}, base: '', baseBytes: 0, running }
   const index = defaultIndex(mapsDir)
   const [found, base] = await Promise.all([folderState(dir), index === null ? { stamp: '', bytes: 0, zoneLines: {} } : readBase(eqRoot, index)])
-  return { ...found, name: PACK_FOLDER, dir, zoneLines: base.zoneLines, base: base.stamp, baseBytes: base.bytes, running }
+  return { ...found, name, dir, zoneLines: base.zoneLines, base: base.stamp, baseBytes: base.bytes, running }
+}
+
+/** Both sets; the game's own maps are read once for the two. */
+export async function packStatuses(eqRoot: string, running = false): Promise<PackStatuses> {
+  const [light, dark] = await Promise.all([packStatus(eqRoot, running), packStatus(eqRoot, running, 'dark')])
+  return { light, dark }
 }

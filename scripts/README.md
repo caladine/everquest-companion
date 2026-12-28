@@ -104,7 +104,8 @@ docker run --rm everquest-companion-installer-test
 ## CI (`.github/workflows/community-release.yml`)
 
 - **push tag `community-<version>`** → checks, builds and publishes a GitHub **release**, not
-  marked Latest (docs/community/RELEASING.md). Nothing else starts a release; pushing a branch
+  marked Latest; `community-linux.yml` then adds the Linux files by itself, and the release is
+  marked Latest after that (docs/community/RELEASING.md). Nothing else starts a release; pushing a branch
   runs no workflow.
 - `community-cache-seed.yml` refreshes the npm and cargo caches on `main_community` on a schedule.
 

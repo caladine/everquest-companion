@@ -97,6 +97,8 @@ export interface BisPrefs {
   arrangement: BisArrangement | null
   /** The "Deity" switch: leave out items for deities the character does not follow, while the deity is known. On by default. */
   deityOn: boolean
+  /** "Keep higher ranks" (Malkil, 2026-12-28): a worn item above the slider is read at its own rank (`planner/ownRank.ts`). Off by default. */
+  keepRank: boolean
 }
 
 /** Legends' published attribute cap (agent/MEASURED.md, "BiS sheet research"; eqlwiki's Statistics page). */
@@ -106,7 +108,7 @@ export const LEGENDS_STAT_CAP = ATTRIBUTE_HARD_CAP
  * The board as a new player gets it. The level is the cap, 55 (Rulers of Kunark; Kunark plan item 6).
  */
 export function defaultBisPrefs(): BisPrefs {
-  return { preset: 'classes', board: null, step: DEFAULT_STEP, split: false, caps: {}, level: LEVEL_CAP, era: true, owned: false, list: null, targets: false, statCap: LEGENDS_STAT_CAP, spellHaste: 0, obtainable: false, obtainableMargin: OBTAINABLE_MARGIN, ambidexterity: false, countBuffs: true, mode: 'tier', aims: {}, arrangement: null, deityOn: true }
+  return { preset: 'classes', board: null, step: DEFAULT_STEP, split: false, caps: {}, level: LEVEL_CAP, era: true, owned: false, list: null, targets: false, statCap: LEGENDS_STAT_CAP, spellHaste: 0, obtainable: false, obtainableMargin: OBTAINABLE_MARGIN, ambidexterity: false, countBuffs: true, mode: 'tier', aims: {}, arrangement: null, deityOn: true, keepRank: false }
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -198,7 +200,8 @@ export function sanitizeBisPrefs(raw: unknown): BisPrefs {
     mode: raw.mode === 'aims' ? 'aims' : 'tier',
     aims: sanitizeNumbers(raw.aims, AIM_KEYS),
     arrangement: sanitizeArrangement(raw.arrangement),
-    deityOn: raw.deityOn !== false
+    deityOn: raw.deityOn !== false,
+    keepRank: raw.keepRank === true
   }
 }
 
