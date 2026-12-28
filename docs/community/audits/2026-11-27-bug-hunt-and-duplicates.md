@@ -27,8 +27,7 @@ Each needs the owner's word or a real log first.
 | dup-main-engine-5 | Files written to a temporary name and renamed with no flush first. After a power cut a spoken phrase or a voice DLL could stay broken, because both are trusted for existing | `speech/worker.ts`, `speech/vcRuntime.ts`, `eozPack.ts`, `imageCache.ts`, `userSounds.ts` | `writeFileDurable` takes text only: it needs a bytes form and a scratch name of its own per write |
 
 Small things seen in the review of the fixes: the Best in slot Level box shows an out-of-range number until it loses focus; archive
-segments older than `castOnly` count a bare Divine Aura, Stoicism or Rampage cast until refolded; the Combat timeline's `fmtClock` can print
-`0:60`.
+segments older than `castOnly` count a bare Divine Aura, Stoicism or Rampage cast until refolded.
 
 ## Refuted: do not report again without new evidence
 
