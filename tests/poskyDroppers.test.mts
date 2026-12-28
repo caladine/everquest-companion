@@ -43,6 +43,7 @@ import {
   type ItemDropRow,
   type KillTargetItem
 } from '../src/renderer/src/features/posky/poskyDroppers'
+import { skyDropsOf } from '../src/renderer/src/features/posky/skyLastKnownDrops'
 // The mob-island overlay's own audit lives in tests/skyMobIslands.test.mts; this suite only needs
 // to know which pages it speaks for, so the "every island came from an item" invariant below stays
 // exact rather than being loosened into uselessness.
@@ -228,6 +229,13 @@ test('an item with no known dropper resolves EMPTY', () => {
   // A name nothing in EverQuest has ever heard of.
   assert.deepEqual(skyDroppersFor('Sword of Nonexistence'), [])
   assert.deepEqual(skyDroppersFor(''), [])
+})
+
+test('a boss whose wiki page lists no loot keeps its last known list; a page that lists loot wins', () => {
+  // The Protector of Sky page lost its whole list in an edit on 2026-12-27 (skyLastKnownDrops.ts).
+  assert.ok(skyDropsOf({ page: 'Protector of Sky' }).includes('Azarack Skin'))
+  assert.deepEqual(skyDropsOf({ page: 'Protector of Sky', drops: ['Azarack Skin'] }), ['Azarack Skin'])
+  assert.deepEqual(skyDropsOf({ page: 'Gorgalosk' }), [])
 })
 
 test('the 2026-08-22 rescrape gave the Azarack pair a real dropper', () => {

@@ -289,6 +289,11 @@
     "source": "eqlwiki.com/Stone of Gnoming — |notes: \"GM Only item.\"",
     "checkedAt": "2026-08-06"
   },
+  "tambourine of rituals": {
+    "instrument": "percussion",
+    "source": "eqlwiki.com/Tambourine of Rituals — |focus_effect: \"Percussion Resonance 12\"",
+    "checkedAt": "2026-12-28"
+  },
   "the butcherblock hammer": {
     "gmEvent": true,
     "note": "unfarmable: the page states a GM hand-out and names no drop source, quest or recipe",

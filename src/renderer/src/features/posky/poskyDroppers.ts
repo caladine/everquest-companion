@@ -60,6 +60,7 @@ import { loadedMobCatalog } from '../mobs/mobCatalog'
 // The one place a mob's island is NOT its items' island (JOS-415) — read its header before
 // touching the island fold below; it is the whole argument for why the join alone is not enough.
 import { mobIslands } from './skyMobIslands'
+import { skyDropsOf } from './skyLastKnownDrops'
 
 /** The catalog's spelling of the zone this whole tab is about. */
 export const SKY_ZONE = 'Plane of Sky'
@@ -139,10 +140,13 @@ export function isRandomDropWho(who: readonly string[]): boolean {
  * rest of the tracker already folds — ask for `Sphinx Claw +1` and you get Sphinx Claw's dropper.
  * (The catalog itself lists zero ` +N` names today; the folding is on the QUERY side.)
  */
-export function buildDropperIndex(mobs: readonly MobEntry[]): DropperIndex {
+export function buildDropperIndex(
+  mobs: readonly MobEntry[],
+  dropsOf: (m: MobEntry) => readonly string[] = (m) => m.drops ?? []
+): DropperIndex {
   const idx = new Map<string, DropperMob[]>()
   for (const m of mobs) {
-    for (const drop of m.drops ?? []) {
+    for (const drop of dropsOf(m)) {
       const key = itemCountKey(drop)
       if (key === '') continue
       const list = idx.get(key)
@@ -425,6 +429,6 @@ export function skyDroppersFor(itemName: string, who?: readonly string[]): Dropp
   const catalog = loadedMobCatalog()
   if (catalog === null) return []
   SKY_NAMES ??= buildMobNameIndex(skyMobs(catalog))
-  SKY_INDEX ??= buildDropperIndex(skyMobs(catalog))
+  SKY_INDEX ??= buildDropperIndex(skyMobs(catalog), skyDropsOf)
   return mergeDroppers(statedDroppers(who, SKY_NAMES), droppersFor(itemName, SKY_INDEX))
 }

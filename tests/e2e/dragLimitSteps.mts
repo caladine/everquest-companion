@@ -157,10 +157,12 @@ export async function expectFittedDragLimit(page: Page, table: string, label: st
   }
   const g: Grip = { table: root, col }
   const before = await read(page, g)
-  await expectDragLimit(page, g, `${label} ${col}`)
+  const pulled = await expectDragLimit(page, g, `${label} ${col}`)
   await page.$eval(`${root} [data-resize-col="${col}"]`, (el) => {
     el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))
   })
-  const after = await settle(() => read(page, g), (r) => Math.abs(r.col - before.col) <= 1.5, { timeoutMs: 8_000 })
-  check(`[${label} ${col}] a double-click puts it back to its fit`, Math.abs(after.col - before.col) <= 1.5, `${before.col.toFixed(1)} then ${after.col.toFixed(1)}`)
+  // Its fit, or less than it was drawn at: before the drag it may have held a share of the panel's spare room.
+  const fits = (r: Reading): boolean => r.col > 0 && r.col <= before.col + 1.5 && r.col < pulled.col - 1.5
+  const after = await settle(() => read(page, g), fits, { timeoutMs: 8_000 })
+  check(`[${label} ${col}] a double-click puts it back to its fit`, fits(after), `${before.col.toFixed(1)}, dragged ${pulled.col.toFixed(1)}, then ${after.col.toFixed(1)}`)
 }
