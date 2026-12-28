@@ -154,6 +154,8 @@ export function aaRowListRank(row: AaTableRow, blocks: readonly AaListBlock[]): 
   if (blocks.length === 1) return loneRank(row, blocks[0], read[0])
   const known = read.filter((k): k is BlockRead => k !== null)
   if (known.length === 0) return null
+  // An unread block with no price may be the rank below or above the one read: nothing says which.
+  if (blocks.some((b, i) => b.cost === null && read[i] === null)) return null
   if (known.length === 2 && known[0].rank === known[1].rank) return pairRankByCost(row, blocks)
   if (known.length === 2 && Math.abs(known[0].rank - known[1].rank) > 1) {
     const byText = known.filter((k) => k.by === 'text')

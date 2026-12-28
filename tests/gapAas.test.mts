@@ -32,8 +32,8 @@ test('with no log, each correction the page lacks is a row; one row per AA, name
   assert.equal(new Set(NO_LOG.map((r) => r.name)).size, NO_LOG.length, 'one row per name (Done marks and rows key on it)')
   assert.ok(NO_LOG.every((r) => r.domain === 'aa' && r.page === AA_PAGE))
   // Each row is a correction the page does not state: a page that states it lists no row (rev 215559 took up
-  // Strike As One, Rampage's rank 2 price and sentences, Quick Buff's four rules, Point Blank Fire's classes).
-  for (const name of ['Strike As One', 'Rampage', 'Quick Buff', 'Point Blank Fire']) assert.equal(ROWS.get(name), undefined, name)
+  // Strike As One, Quick Buff's four rules, Point Blank Fire's classes).
+  for (const name of ['Strike As One', 'Quick Buff', 'Point Blank Fire']) assert.equal(ROWS.get(name), undefined, name)
   assert.equal(ROWS.get('Unbound Strikethrough'), undefined, 'the page names it as the notes do since rev 205653')
   assert.equal(ROWS.get('Pottery Mastery'), undefined, 'the game window shows 3/3, as the page says')
   // The page names its race rows as the game does since 2026-12-03: no rename row is left.
@@ -100,13 +100,13 @@ test('each row says what the page says, what it should say, and the evidence wit
   for (const i of [price, level]) assert.match(i.evidence[0], /^the owner's log at the level-55 ding .*, 2026-12-09$/)
 })
 
-test("the 2026-12-24 page against the game: rank 4's price, a rank the window lacks and a level are rows", () => {
+test("the 2026-12-24 page against the game: rank 4's price, and a level are rows", () => {
   const says = (name: string): string[][] => (ROWS.get(name)?.aaFix?.issues ?? []).map((i) => [i.field, i.says, i.should])
   assert.deepEqual(says('Unbound Destruction'), [['cost', 'cost 0/0/0/5', 'cost 0/0/0/0']])
   assert.match(ROWS.get('Unbound Destruction')?.aaFix?.issues[0].evidence[0] ?? '', /^Daybreak's 2026-12-15 notes: https:/)
-  assert.deepEqual(says('Living Shield'), [['ranks', '3 ranks', '2 ranks'], ['cost', 'cost 2/?/?', 'cost 2/?']])
+  assert.equal(ROWS.get('Living Shield'), undefined, "the owner's window shows 0/3 since 2026-12-28, as the page says")
   assert.deepEqual(says('Distant Strike'), [['text', 'Level 55', 'Level 51']])
-  for (const name of ['Living Shield', 'Distant Strike']) assert.deepEqual(ROWS.get(name)?.aaFix?.issues[0].evidence, ["the owner's AA window (screenshots), 2026-12-08"], name)
+  assert.deepEqual(ROWS.get('Distant Strike')?.aaFix?.issues[0].evidence, ["the owner's AA window (screenshots), 2026-12-08"])
 })
 
 test("a row's dates and kinds are its sources'; a second source joins the same issue", () => {
@@ -125,12 +125,16 @@ test("a row's dates and kinds are its sources'; a second source joins the same i
 
 test("KUNARK (2026-12-08): each new row and each raised top was a row, until the page stated it (rev 215559)", () => {
   // The page states every new row (each class row under its own class), every raised top and the window's prices.
-  // Living Shield and Distant Strike are rows again since the 2026-12-24 page (the test above).
-  for (const name of ['Energetic Attunement', 'Innate Enlightenment', 'Strikethrough', 'Rabid Bear', 'Virulent Paralysis', 'Technique of Master Wu', 'Planar Power', 'Radiant Cure', 'Purify Body', 'Improved Mend', 'First Aid', 'Area Taunt']) {
+  // Distant Strike is a row again since the 2026-12-24 page (the test above).
+  for (const name of ['Energetic Attunement', 'Innate Enlightenment', 'Radiant Cure', 'Purify Body', 'Improved Mend', 'Area Taunt']) {
     assert.equal(ROWS.get(name), undefined, name)
   }
-  // Burst of Power is a row again until the page states ranks 6 and 7's prices (the owner's log, 2026-12-28).
-  assert.deepEqual(fieldsOf(ROWS.get('Burst of Power')), ['cost'])
+  // Rows again until the page states what the owner's logs prove (2026-12-28): a price, then a line a value, then rank 8's level.
+  assert.deepEqual(fieldsOf(ROWS.get('Burst of Power')), ['cost', 'text', 'text', 'text', 'text', 'text', 'text'])
+  assert.deepEqual((ROWS.get('Strikethrough')?.aaFix?.issues ?? []).map((i) => [i.field, i.says, i.should]), [['cost', 'cost 2/3/?', 'cost 2/3/4'], ['text', 'a Description without it', "the Description gives rank 3's value, 20"]])
+  assert.equal(ROWS.get('Finishing Blow')?.aaFix?.issues[0].should, "the Description gives rank 4's value, 400, 56, 15")
+  // A rank with its own sentence: the level there (the owner's window, 2026-12-28).
+  assert.deepEqual((ROWS.get('Combat Fury')?.aaFix?.issues ?? []).map((i) => [i.says, i.should]).at(-1), ['rank 6 at Level 55', 'rank 6 at Level 53'])
   // A new row the page lacks, in the page's own layout (Rabid Bear as it was until rev 215559).
   const bear = { section: 'class' as const, class: 'Warrior/Monk/Shaman', name: 'Rabid Bear', ranks: 4, cost: '5/?/?/?', text: 'Rabid Bear I, when activated, x. Feral Bite I deals 285 damage. Ability Timer(s): 3. Requirements: Level 51/?/?/?.' }
   const row = aaGapRows([], [], [{ name: 'Rabid Bear', class: 'Warrior/Monk/Shaman', source: { by: 'game', date: '2026-12-08', where: "the owner's /alternateadv list (10:05:24 and 10:33:29)" }, tip: "In the game's /alt list and AA window, not the wiki: Rabid Bear.", add: bear, onPage: /Requirements:/i }])[0]

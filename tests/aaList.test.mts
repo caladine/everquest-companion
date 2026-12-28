@@ -81,7 +81,12 @@ test('KUNARK NEW RANKS: a maxed row printing its top rank and a rank the table l
   const ndNew = blk('Natural Durability', 315, 'This passive ability increases your maximum base health (derived from your stamina) by 13.25%.', 4)
   const ndTop = blk('Natural Durability', 315, 'This passive ability increases your maximum base health (derived from your stamina) by 12%.', 2)
   // Since the window's top ranks (aaOfficial.ts KUNARK_RAISES) its cost 4 fits ranks 2 and 5: no rank alone.
-  assert.equal(aaBlockRank(nd, ndNew), null, 'read alone, the cost fits two ranks')
+  const ndPage = AA_TABLE.find((r) => r.name === 'Natural Durability')
+  assert.ok(ndPage !== undefined)
+  const ndOpen = { ...ndPage, text: ndPage.text.replace(/2\/5\/10\/12[\d./?]*%/, '2/5/10/12/?/?/?%') }
+  assert.equal(aaBlockRank(ndOpen, ndNew), null, 'read alone, the cost fits two ranks')
+  assert.equal(aaRowListRank(ndOpen, [ndNew, ndTop]), 4)
+  assert.equal(aaBlockRank(nd, ndNew), 5, "the owner's lists give rank 5 its 13.25%")
   assert.equal(aaRowListRank(nd, [ndNew, ndTop]), 4)
   const drTop = blk('Double Riposte', 104, 'This passive ability grants you a 15% chance to perform a double riposte.', 9)
   const drNew = blk('Double Riposte', 104, 'This passive ability grants you a 20% chance to perform a double riposte.', 3)
@@ -99,7 +104,7 @@ test("BURST OF POWER: ranks that print the same 15% are told apart by price, els
   assert.deepEqual([pair(9, 11), pair(11, 13), pair(13, 15), pair(15, 17), pair(17, 19)], [3, 4, 5, 6, 7])
   assert.equal(pair(19, 17), 7, 'either order')
   // One price the table lacks: its neighbour places it. Two it lacks, equal ones, none: nothing.
-  const open = { ...bp, cost: '3/6/9/11/13/?/?/19/?/?/?/?' }
+  const open = { ...bp, cost: '3/6/9/11/13/?/?/19/?/?/?/?', text: 'increases your flurry chance by 7/11/15/?/?/?/?/?/?/?/?/?%.' }
   assert.equal(aaRowListRank(open, [blk(11), blk(13)]), 4)
   assert.deepEqual([pair(19, 21), pair(21, 23), pair(17, 17), pair(null, 17)], [8, null, null, null])
   // A lone block at another rank's price is no proof of the rank its words name.
@@ -114,6 +119,15 @@ test("BURST OF POWER: ranks that print the same 15% are told apart by price, els
   // A respec before the zone-in: the list's lower rank beats the older purchases; a rank bought since beats the list.
   assert.deepEqual(at([blk(9), blk(11)], bought), [3, 'list'])
   assert.deepEqual(at([blk(9), blk(11)], [...bought, spend('Burst of Power', 4, T + 5)]), [4, 'log'])
+})
+
+test("PAST THE CAP: a list right after buying the top rank prints a rank the game does not sell; no rank is added (owner's list, 2026-12-28 23:44)", () => {
+  const fury = (pct: number, cost: number): AaListBlock => ({ id: 40, name: 'Combat Fury', description: `This passive ability increases your chance of performing a critical melee hit with all skills by ${String(pct)}%.`, cost })
+  const blocks = [fury(7, 6), fury(10, 9), fury(227, 40)]
+  const r = row(ranks({ list: { ts: T, blocks, zoneBefore: T - 60_000 }, spends: [spend('Combat Fury', 6, T - 6000)] }), 'Combat Fury')
+  assert.deepEqual([r.rank, r.max, r.source], [6, 6, 'log'])
+  assert.equal(aaRowListRank(r.row, blocks), null, 'three blocks: the list had not settled')
+  assert.equal(aaRowListRank(r.row, [fury(10, 9)]), 6, 'once it settles, one block')
 })
 
 test("KUNARK LIST (the owner's 10:05:24 run, 2026-12-08): every rank the AA window shows, and no top short of its Max", () => {
@@ -140,7 +154,7 @@ test("KUNARK LIST (the owner's 10:05:24 run, 2026-12-08): every rank the AA wind
     ['Fury of Magic', '4/6 next 6'], ['Mental Clarity', '4/8 next 6'], ['Innate Enlightenment', '0/5 next 5'], ['Rampage', '2/4 next 5'],
     ['Double Riposte', '3/6 next 3'], ['Radiant Cure', '0/3 next 2'], ['Strikethrough', '0/3 next 2'], ['Acrobatics', '3/3'],
     ['Improved Mend', '3/6 next 9'], ['Rabid Bear', '0/4 next 5'], ['Unbound Cascade', '3/4 next 0'], ['Unbound Wrath', '3/4 next 0'],
-    ['Unbound Alacrity', '3/4 next 0'], ['Virulent Paralysis', '0/3 next 3'], ['Living Shield', '0/2 next 2'], ['Technique of Master Wu', '0/5 next 2']
+    ['Unbound Alacrity', '3/4 next 0'], ['Virulent Paralysis', '0/3 next 3'], ['Living Shield', '0/3 next 2'], ['Technique of Master Wu', '0/5 next 2']
   ]
   for (const [key, shown] of window) assert.equal(at(key), shown, key)
   // A one-block row or a pair of like blocks the list cannot read stays can't-tell, never maxed.
@@ -180,12 +194,12 @@ test("A STALE LIST says nothing of the row it printed three times: the purchase 
 test("OWNER'S MAXED LIST (2026-11-25): only the Kunark patch's new ranks and rows are left to buy", () => {
   const board = aaBoard(ranks({ list: OWNER }), { classes: WSM, own: true })
   const recs = aaRecommend(board, 50)
-  // The patch's rows and ranks: a 2026-12-08 correction, a rank the page leaves unvalued (`?`), a rank past the old cap
+  // The patch's rows and ranks: a correction of 2026-12-08 or later, a rank the page leaves unvalued (`?`), a rank past the old cap
   // of 50 (the page states Unbound Cascade's rank 4 at 55 since rev 215559, so no correction or `?` names it), or a top
   // the page raised in its prices only (Critical Affliction, rev 215559: 6 prices, its effect list still 3/6/9).
   const lists = (t: string): number => Math.max(1, ...[...t.replace(/Requirements:.*$/, '').matchAll(/\d+(?:\/[\d?]+)+/g)].map((m) => m[0].split('/').length))
   const pricedPast = (r: (typeof AA_ROWS)[number]): boolean => lists(r.text) > 1 && r.cost.split('/').length > lists(r.text)
-  const kunark = new Set(AA_ROWS.filter((r) => (r.marks ?? []).some((m) => m.date === '2026-12-08') || /\?/.test(`${r.cost} ${r.text}`) || (aaRequirements(r)?.levels ?? []).some((l) => l > 50) || pricedPast(r)).map((r) => r.name))
+  const kunark = new Set(AA_ROWS.filter((r) => (r.marks ?? []).some((m) => m.date >= '2026-12-08') || /\?/.test(`${r.cost} ${r.text}`) || (aaRequirements(r)?.levels ?? []).some((l) => l > 50) || pricedPast(r)).map((r) => r.name))
   assert.ok(recs.items.length > 0)
   for (const i of recs.items) assert.ok(kunark.has(i.b.r.row.name), i.b.r.key)
   assert.ok(aaLeft(board).count > 0)

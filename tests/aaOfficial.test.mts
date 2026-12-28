@@ -8,6 +8,7 @@ import { aaKey, aaPointsSpent, aaRankCosts, aaRankOf, rankAas } from '../src/sha
 import { aaGrantedRank, aaRequirements } from '../src/shared/aaGranted'
 import { aaActivation } from '../src/shared/aaLinks'
 import { aaEffect, aaRequirementText } from '../src/shared/aaEffects'
+import { withRankLevel, withRankValue } from '../src/shared/aaRankLists'
 import { AA_TABLE, type AaTableRow } from '../src/shared/aaTable.generated'
 import type { AASpendEvent } from '../src/shared/types'
 
@@ -45,13 +46,14 @@ test('Strike As One: the Beastlord row, cost 6, in the class table in name order
   assert.equal(AA_ROWS.filter((x) => x.name === 'Strike As One').length, 1, 'no second row')
 })
 
-test('Rampage: 4 ranks at 5/4/5/?, rank 2 at level 40, the window\'s rank sentences (the page states them all since rev 215559)', () => {
+test('Rampage: 4 ranks at 5/4/5/5 (rank 4 from the log), rank 2 at level 40, the window\'s rank sentences (the page\'s since rev 215559)', () => {
   const r = row('Rampage')
   const page = AA_TABLE.find((x) => x.name === 'Rampage')
   // The window's rank 2 price and rank sentences, corrections until 2026-12-18, are the page's now.
-  assert.deepEqual([page?.ranks, page?.cost], [4, '5/4/5/?'])
+  assert.equal(page?.ranks, 4)
+  assert.match(page?.cost ?? '', /^5\/4\/5\/(\?|5)$/)
   assert.match(page?.text ?? '', /Rank 2 Available at level 40 to Warriors and Berserkers\./)
-  assert.deepEqual([r.ranks, r.cost, r.marks], [4, '5/4/5/?', undefined])
+  assert.deepEqual([r.ranks, r.cost], [4, '5/4/5/5'])
   assert.match(r.text, /Rank 2: two primary slot combat rounds, refresh 0:09:00\. Rank 3: Level 50, refresh 0:08:30\. Rank 4: Level 55, refresh 0:08:00\. Requirements: Level 30\./)
   assert.deepEqual(aaRequirements(r)?.levels, [30], 'the rank sentences are not the Requirements')
   assert.equal(aaPointsSpent(rankAas([spend('Rampage'), spend('Rampage', 2, 4)], {})).unknown, 0, 'rank 2 is priced')
@@ -167,7 +169,7 @@ test("Fear Resistance keeps 4 ranks in the table; both windows back its ranks (4
 })
 
 test('a correction the page already holds changes nothing (the wiki caught up)', () => {
-  const table: AaTableRow[] = [{ section: 'archetype', name: 'Rampage', ranks: 4, cost: '5/4/5/6', text: 'x. Rank 2: Level 40. Rank 3: Level 50. Requirements: Level 30.' }]
+  const table: AaTableRow[] = [{ section: 'archetype', name: 'Rampage', ranks: 4, cost: '5/4/5/5', text: 'x. Rank 2: Level 40. Rank 3: Level 50. Requirements: Level 30.' }]
   assert.deepEqual(applyAaCorrections(table).find((r) => r.name === 'Rampage'), table[0])
 })
 
@@ -301,27 +303,27 @@ const openList = (list: string): RegExp => new RegExp('^' + list.replaceAll('?',
 test("KUNARK (2026-12-08): the window's tops and new rows, its prices; the page states them all since rev 215559; no value or price guessed", () => {
   // 26 raised tops and 10 new rows on 2026-12-08. Rev 205653 stated 18 tops, rev 207093 five more, rev 215559
   // (2026-12-18) the rest, every window price and every new row (each class row under its own class): no 12-08
-  // raise, price or row is left. The 2026-12-24 page gives Living Shield a third rank: the window's 0/2 stands.
-  assert.deepEqual(AA_ROWS.filter((r) => (r.marks ?? []).some((m) => m.date === '2026-12-08' && m.field !== 'text')).map((r) => r.name), ['Living Shield'])
+  // raise, price or row is left. Living Shield has the page's third rank: the window showed 0/2 then and 0/3 on 2026-12-28.
+  assert.deepEqual(AA_ROWS.filter((r) => (r.marks ?? []).some((m) => m.date === '2026-12-08' && m.field !== 'text')).map((r) => r.name), [])
   const shield = row('Living Shield')
-  assert.deepEqual([shield.ranks, shield.cost, fields(shield), aaRequirementText(shield.text)], [2, '2/?', ['ranks', 'cost'], 'Level 51/?'])
+  assert.deepEqual([shield.ranks, shield.cost, shield.marks, aaRequirements(shield)?.levels[0]], [3, '2/?/?', undefined, 51])
   assert.deepEqual(AA_ROWS.filter((r) => r.class === 'Warrior/Monk/Shaman').map((r) => r.name), [], 'no unsplit row stands beside the page\'s')
   // A top the page raised: the window's price in its place, the effect lists padded with `?`.
   const aid = row('First Aid')
-  assert.deepEqual([aid.ranks, aid.marks], [8, undefined])
+  assert.equal(aid.ranks, 8)
   assert.match(aid.cost, openList('1/1/1/3/6/9/12/?'))
   assert.match(aid.text, /bind wound to 80\/90\/100\/100\/100\/100\/(\?|\d+)\/(\?|\d+)% /)
   const ie = row('Innate Eminence')
-  assert.deepEqual([ie.ranks, ie.marks], [15, undefined], 'the page states the window, no mark')
+  assert.equal(ie.ranks, 15)
   assert.match(ie.cost, openList(`3/3/3/3/3/3/3${'/?'.repeat(8)}`))
   assert.match(ie.text, /by 2\/4\/6\/8\/10(\/(\?|\d+)){10} points\. Requirements: Level 1\./)
   for (const [name, cls, cost] of [['Ambidexterity', undefined, '9/12'], ['Healing Boon', undefined, '3/6/9/12/?/?'], ['Quick Damage', undefined, '3/6/9/12'], ['Mastery of the Past', undefined, '2/4/6/8/?/?'], ['Double Riposte', undefined, '3/6/9/3/?/?'], ['Purify Body', 'Monk', '9/9/?/?'], ['Improved Mend', 'Monk', '3/6/9/9/?/?']] as const) {
     assert.match(row(name, cls).cost, openList(cost), name)
-    assert.equal(row(name, cls).marks, undefined, name)
+    assert.equal(aaMarks(row(name, cls), 'cost').length, 0, name)
   }
   // the page fills these in over time (7 on rank 6 on 2026-12-23): its first five prices stand, none is ours
   assert.match(row('Mental Clarity').cost, /^2\/3\/4\/5\/6(\/(\?|\d+)){3}$/)
-  assert.equal(row('Mental Clarity').marks, undefined)
+  assert.deepEqual(fields(row('Mental Clarity')), ['text'], "the window's level for rank 5")
   // Rank 4 of the Unbound rows: the page's `Rank 4 Granted at level 55 for 0 AA points.` (rev 207093) joins the
   // level list, and the log's grant at the level-55 ding agrees; the window's Cost 5 was not what it charged.
   const wrath = row('Unbound Wrath', 'Warrior')
@@ -337,8 +339,8 @@ test("KUNARK (2026-12-08): the window's tops and new rows, its prices; the page 
   }
   // The new rows: the list's rank-1 text, the window's Max, rank 1's price only, its Timer as the game's number.
   const bear = row('Rabid Bear')
-  assert.deepEqual([bear.section, bear.class, bear.ranks, bear.cost], ['class', 'Shaman', 4, '5/?/?/?'])
-  assert.match(bear.text, /Feral Bite I deals 285 damage\. Ability Timer\(s\): 3\. Requirements: Level 51\/\?\/\?\/\?\.$/)
+  assert.deepEqual([bear.section, bear.class, bear.ranks, bear.cost], ['class', 'Shaman', 4, '5/6/?/?'])
+  assert.match(bear.text, /Feral Bite I deals 285 damage\. Ability Timer\(s\): 3\. Requirements: Level 51\/53\/\?\/\?\.$/)
   assert.deepEqual([row('Virulent Paralysis').class, row('Living Shield').class, row('Technique of Master Wu').class, row('Distant Strike').class], ['Shaman', 'Warrior', 'Monk', 'Monk'])
   assert.equal(row('Distant Strike').cost, '2', 'one rank')
   assert.match(row('Distant Strike').text, / Requirements: Level 51\.$/)
@@ -351,10 +353,10 @@ test("KUNARK (2026-12-08): the window's tops and new rows, its prices; the page 
   const cure = row('Radiant Cure')
   assert.deepEqual(aaActivation(cure.text), { refresh: '3 min', timer: 8 })
   assert.deepEqual([cure.cost, aaRequirements(cure)?.levels[0]], ['2/?/?', 51])
-  // Strikethrough's ranks 1 and 2 from the window (10% at 51 for 2, 15% at 53 for 3); rank 3 unknown.
+  // Strikethrough's ranks 1 and 2 from the window (10% at 51 for 2, 15% at 53 for 3); rank 3's price and value from the log, its level unknown.
   const st = row('Strikethrough')
-  assert.equal(st.cost, '2/3/?')
-  assert.match(st.text, /riposte by 10\/15\/\?%\. Requirements: Level 51\/53\/\?\.$/)
+  assert.equal(st.cost, '2/3/4')
+  assert.match(st.text, /riposte by 10\/15\/20%\. Requirements: Level 51\/53\/\?\.$/)
   assert.deepEqual(aaRequirements(st)?.levels.slice(0, 2), [51, 53])
   const pp = row('Planar Power')
   assert.deepEqual([pp.cost, aaEffect(pp).values.slice(0, 4)], ['2/2/2/2/2', ['+5', '+10', '+15', '+20']], "the page's prices, the owner's lists' values")
@@ -396,4 +398,70 @@ test("UNBOUND DESTRUCTION (Daybreak's 2026-12-15 notes): rank 4 granted automati
   const raised = applyAaCorrections(old, [notes])[0]
   assert.deepEqual([raised.ranks, raised.cost, raised.text], [4, '0/0/0/0', 'by 2/4/6/?%. Requirements: Level 12/30/50/55.'])
   assert.deepEqual(applyAaCorrections([r], [notes])[0], r, 'a page that states it: the notes change nothing')
+})
+
+/** The owner's lists and purchase lines (2026-12-08 to 2026-12-28): every number that filled a `?`. */
+const FILLED: readonly (readonly [name: string, cls: string | undefined, values: string, costs: string])[] = [
+  ['Circular Breathing', undefined, '+1 +2 +3 +4 +5 +6 +7 +8', '2/3/4/5/6/7/8/9'],
+  ['Combat Agility', undefined, '+2% +5% +10% +13% ? ? ? ?', '2/4/6/8/10/12/?/16'],
+  ['Combat Fury', undefined, '+1% +2% +3% +5% +7% +10%', '1/2/3/4/6/9'],
+  ['Combat Stability', undefined, '+2% +5% +10% +13% ? ? ? ?', '2/4/6/8/10/12/14/16'],
+  ['First Aid', undefined, '80% 90% 100% 100% 100% 100% 100% ?', '1/1/1/3/6/9/12/?'],
+  ['Innate Eminence', undefined, '+2 +4 +6 +8 +10 +12 +14 +16 ? ? ? ? ? ? ?', '3/3/3/3/3/3/3/3/?/?/?/?/?/?/?'],
+  ['Innate Spell Resistance', undefined, '+2 +4 +6 +8 +10 +12 ? ? ? ? ? ? ? ? ?', '2/2/2/2/2/2/?/?/?/?/?/?/?/?/?'],
+  ['Natural Durability', undefined, '+2% +5% +10% +12% +13.25% ? +15.75%', '2/4/6/2/4/6/8'],
+  ['Planar Power', undefined, '+5 +10 +15 +20 +25', '2/2/2/2/2'],
+  ['Ambidexterity', undefined, '+32% +32%', '9/12'],
+  ['Burst of Power', undefined, '+7% +11% +15% +15% +15% +15% +15% +15% ? ? ? ?', '3/6/9/11/13/15/17/19/?/?/?/?'],
+  ['Double Riposte', undefined, '5% 10% 15% 20% 25% 30%', '3/6/9/3/3/3'],
+  ['Finishing Blow', undefined, '100% 200% 300% 400% ? ?', '2/4/6/8/?/12'],
+  ['Fury of Magic', undefined, '+2% +4% +7% +10% +12% ?', '1/2/3/4/6/?'],
+  ['Healing Adept', undefined, '+2% +5% +10% +13% ? ?', '2/4/6/8/?/?'],
+  ['Healing Boon', undefined, '+3% +6% +10% +12% ? ?', '3/6/9/12/?/?'],
+  ['Healing Gift', undefined, '3% 6% 10% 12% ? ?', '2/4/6/8/?/12'],
+  ['Rampage', undefined, '', '5/4/5/5'],
+  ['Strikethrough', undefined, '+10% +15% +20%', '2/3/4'],
+  ['Rabid Bear', 'Shaman', '', '5/6/?/?'],
+  ['Virulent Paralysis', 'Shaman', '', '3/5/?'],
+  ['Technique of Master Wu', 'Monk', '', '2/4/6/8/10'],
+  ['Theft of Life', 'Necromancer', '+3% +6% +10%', '3/6/9']
+]
+
+// Owner, 2026-12-28: fill what his logs prove, never a guess.
+test("FILLED FROM THE OWNER'S LOGS (2026-12-28): each proven number, and a `?` for every rank no line states until the page does", () => {
+  const open = (list: string, sep: string): RegExp => new RegExp(`^${list.split(sep).map((v) => (v === '?' ? String.raw`(\?|[-+\d.%]+)` : v.replace(/[+.]/g, String.raw`\$&`))).join(sep)}$`)
+  for (const [name, cls, values, costs] of FILLED) {
+    const r = row(name, cls)
+    if (values !== '') assert.match((aaEffect(r).values ?? []).join(' '), open(values, ' '), name)
+    assert.match(r.cost, open(costs, '/'), name)
+  }
+  // Three lists take three numbers; a list that writes `%` on each item keeps it.
+  assert.match(row('Finishing Blow').text, /deal 100\/200\/300\/400\/(\?|\d+)\/(\?|\d+)% damage to level 50\/53\/55\/56\/(\?|\d+)\/(\?|\d+) and lower NPC targets with 10\/12\/15\/15\/(\?|\d+)\/(\?|\d+)% or less health/)
+  assert.match(row('Healing Gift').text, /3%\/6%\/10%\/12%\//)
+  assert.match(row('Double Riposte').text, /5%\/10%\/15%\/20%\/25%\/30%/)
+})
+
+test("NEXT RANK LEVELS (the owner's window, 2026-12-28): the rank shown, the page's level below it, unknown above it", () => {
+  const cases: readonly (readonly [string, string | undefined, string])[] = [
+    ['Burst of Power', undefined, '46/46/46/46/46/46/46/53/?/?/?/?'], ['Circular Breathing', undefined, '1/1/1/1/1/1/1/54'], ['Finishing Blow', undefined, '1/1/1/51/?/55'],
+    ['Healing Boon', undefined, '1/1/1/51/?/?'], ['Healing Gift', undefined, '1/1/1/52/?/?'], ['Mental Clarity', undefined, '1/1/1/1/51/?/?/?'],
+    ['First Aid', undefined, '1/1/1/1/1/1/51/?'], ['Rabid Bear', 'Shaman', '51/53/?/?'], ['Virulent Paralysis', 'Shaman', '51/53/?']
+  ]
+  for (const [name, cls, want] of cases) assert.equal((aaRequirements(row(name, cls))?.levels ?? []).map((l) => (Number.isNaN(l) ? '?' : String(l))).join('/'), want, name)
+})
+
+test("COMBAT FURY rank 6 (the owner's window, 2026-12-28): level 53 over the page's 55; rank 5's Current Rank panel sets no level", () => {
+  assert.deepEqual(aaRequirements(row('Combat Fury'))?.levels, [1, 1, 1, 1, 1, 53])
+  assert.equal(aaRequirementText(row('Combat Fury').text), 'Level 1; rank 6: Level 53')
+})
+
+test('withRankValue: one number for each list with a `?`, or nothing; withRankLevel sets a rank\'s own sentence', () => {
+  assert.equal(withRankValue('deal 1/?% to level 5/?. Requirements: Level 1/?.', 2, 2, [3, 7]), 'deal 1/3% to level 5/7. Requirements: Level 1/?.')
+  assert.equal(withRankValue('deal 1/?% to level 5/?.', 2, 2, [3]), null, 'too few numbers')
+  assert.equal(withRankValue('deal 1/?% to level 5/6.', 2, 2, [3, 7]), null, 'the page filled one list: which number is left is not guessed')
+  assert.equal(withRankValue('by 1/2%.', 2, 2, 3), null, 'stated already')
+  assert.equal(withRankValue('a 3%/?/? chance', 3, 2, 6), 'a 3%/6%/? chance')
+  const note = 'by 1/2%. Requirements: Level 1. Rank 2 Increases it by 2%. Requirements: Level 55.'
+  assert.equal(withRankLevel(note, 2, 2, 53), 'by 1/2%. Requirements: Level 1. Rank 2 Increases it by 2%. Requirements: Level 53.')
+  assert.equal(withRankLevel(note, 2, 2, 55), null)
 })

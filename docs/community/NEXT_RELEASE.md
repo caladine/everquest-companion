@@ -31,3 +31,4 @@ Rewrite them for players then. Keep the thanks.
 - Gear hover and Character tab: the 12 AC of a socketed Salvaged Golem Plating now counts.
 - Gear hover and Character tab: from +3, an item whose stats already show its worn effect (Ragebringer's 40 ATK) no longer counts it twice.
 - Best in slot: a worn item whose own worn exaltation was taken out is scored without that effect as the pick too, and the card says so.
+- Alt. Adv.: many question marks are now real numbers, such as Strikethrough rank 3 (20% for 4 points) and Combat Fury rank 6 (10% for 9 points, from level 53).

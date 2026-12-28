@@ -15,6 +15,12 @@ unspent points warning. Asks: [alt-advancement.md](../../requirements/alt-advanc
 - **The window and `/alt list` print `Cost per Level: 5` for a rank 4 the game gives free.** The log at the level 55 ding says
   `You have improved Unbound Cascade 4 at a cost of 0 ability points.` The log wins over the window.
 - `?` means nobody knows yet: a price, value or level. Never fill it with a guess. A `?` level is never treated as met.
+- **What proves a rank's number from the logs:** a purchase line (rank and price), or a list block whose rank is fixed by the purchase
+  lines or the window's Cur/Max: the rank held, or the one printed beside it. The tables are `BOUGHT_COSTS`, `LISTED_COSTS` and
+  `LISTED_VALUES` in `aaOfficial.ts`. A rank between two known ones that no line printed stays `?` (Natural Durability 6).
+- Levels from a Next Rank panel go in `NEXT_RANK_LEVELS`. Where the page has one level for the whole row, the ranks after that one turn `?`:
+  the page's level cannot hold for them.
+- A filled value also makes `/alt list` readable: a maxed row whose top rank was `?` fell back to the purchase lines.
 - **Never take a level from the current-rank panel of a new AA** ("Level: 1" is wrong, owner). Only the Next Rank panel is
   right.
 - **A rank count above the game's makes a maxed AA read as not owned.** The list prints one block for a maxed AA and one
@@ -96,4 +102,11 @@ counts a fifth. Planar Power raises it either way. Best in slot reads this.
   cost 0, which fits no reading of the page's `2/4/6`.
 - A level 55 ding of the classes of Unbound Drain, Nature, Clarity and Life settles whether their rank 4 is free. The page
   says 5 points.
-- Living Shield (2 ranks, the page says 3) and Distant Strike (level 51, the page says 55) rest on one AA window.
+- Distant Strike (level 51, the page says 55) rests on one AA window (2026-12-08). Living Shield has 3 ranks since the owner's window of
+  2026-12-28, as the page says; the window of 2026-12-08 showed 2.
+- A pair whose lower rank is still `?` and whose upper one is known reads one too high (Natural Durability 6 with 7 beside it would read 7).
+  Not seen in a log yet.
+- Combat Fury rank 5: the Current Rank panel says level 51 (the owner's window, 2026-12-28) and the log bought it at level 52. The table
+  still says level 1, because a level is never taken from that panel. The owner can lift that for a rank he holds.
+- The page's own sentence states the top rank of Combat Agility, Combat Stability, Innate Eminence, Innate Spell Resistance, Finishing Blow,
+  Fury of Magic and Healing Adept, but the tab's rank list still shows `?` there: only the level of such a sentence is read.

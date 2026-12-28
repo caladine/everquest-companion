@@ -138,9 +138,9 @@ test("KUNARK'S NEW CLASS AAS (2026-12-08): each its class's since the page split
     assert.equal(aaStartLevel(find(board, key)), 51, key)
     assert.deepEqual([aaWithinLevel(find(board, key), 50), aaWithinLevel(find(board, key), 51)], [false, true], key)
   }
-  // Strikethrough at 1/3: rank 2 costs 3 and gives +15% (the window); rank 3 unknown.
+  // Strikethrough at 1/3: rank 2 costs 3 and gives +15% (the window); rank 3 gives +20% (the owner's list, 2026-12-28).
   const st = find(aaBoard(ranked({ Strikethrough: 1 }), own), 'Strikethrough')
-  assert.deepEqual([st.r.rank, st.max, st.cost?.next, st.effect.values], [1, 3, 3, ['+10%', '+15%', '?']])
+  assert.deepEqual([st.r.rank, st.max, st.cost?.next, st.effect.values], [1, 3, 3, ['+10%', '+15%', '+20%']])
   // Raised tops read as the window shows them, never maxed short of the Max.
   const raised = aaBoard(ranked({ 'Burst of Power': 3, 'Innate Eminence': 5 }), own)
   assert.deepEqual([find(raised, 'Burst of Power').max, find(raised, 'Burst of Power').buyable, find(raised, 'Burst of Power').cost?.next], [12, true, 11])
@@ -279,12 +279,11 @@ test('LINKS: masteries to their workbench, stat AAs to Best in slot, activated A
   const board = aaBoard(ranked(), own)
   const labels = (key: string): string[] => aaLinks(find(board, key).r.row, key).map((l) => l.label)
   assert.deepEqual(labels('Pottery Mastery'), ['Pottery'])
-  assert.deepEqual(labels('Innate Eminence'), ['Best in slot'], 'the page states its Kunark top since rev 205653: no correction left')
-  assert.ok(!labels('First Aid').includes('Wiki Gaps · AAs'), 'the page states the window price of rank 7 since rev 215559: no correction left')
+  assert.deepEqual(labels('Innate Eminence'), ['Best in slot', 'Wiki Gaps · AAs'], "the owner's list gives ranks 6 to 8, which the page leaves at `?`")
   assert.ok(labels('Unbound Alacrity').includes('Wiki Gaps · AAs'), "the log's rank 4 the page lacks is a correction")
   assert.deepEqual(labels('Mnemonic Retention'), ['Spells'])
   assert.deepEqual(labels('Gather Party'), ['Timers · 6 h'])
-  assert.ok(!labels('Rampage').includes('Wiki Gaps · AAs'), 'the page states the window since rev 215559')
+  assert.ok(!labels('Quick Damage').includes('Wiki Gaps · AAs'), 'the page states the window since rev 215559')
   assert.ok(labels('Race Reincarnation: Half Elf').includes('Leveling · reincarnations'))
   assert.deepEqual(labels('Banestrike'), ['Slayer achievements'])
   assert.deepEqual(aaActivation('Ability Activation ID: 109 - Refresh Time: 0:10:00 - Ability Timer(s): 81. x'), { refresh: '10 min', timer: 81 })
