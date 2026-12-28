@@ -1,5 +1,5 @@
-// THE SPELL LINE DATA ODDITIES (docs/community/plans/BASICALLY_DONE/2026-11-29-spell-sets.md, "Open questions",
-// the bullet "Data oddities P1 found in spellLines.json"), each pinned where it was fixed:
+// THE SPELL LINE DATA ODDITIES (docs/community/plans/BASICALLY_DONE/2026-11-29-spell-sets.md, "Choices in the spell data",
+// and areas/spells.md), each pinned where it was fixed:
 //
 //   1. Cannibalize in the damage tables  -> a Self spell's decrease is the caster's cost (spellMetrics)
 //   2. Form of the Bear / Blessing of Temperance as heals -> a 1-a-tick regen is a rider when the

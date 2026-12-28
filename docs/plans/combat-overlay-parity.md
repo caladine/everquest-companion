@@ -1,6 +1,6 @@
 # Combat panel ⇄ overlay parity — one model, five owner rulings
 
-Status: DESIGN. Author: planning session (Fable), 2026-08-05. Owner-requested.
+Status: BUILT. Author: planning session (Fable), 2026-08-05. Owner-requested.
 Builds ON wave M (in flight: overlay meter rows collapse onto petRows.ts —
 one row builder for both surfaces). Constrained by AGENTS.md: overlay laws
 (MUI-free bundle, WH_MOUSE_LL cursor-freeze note in windows.ts, persisted

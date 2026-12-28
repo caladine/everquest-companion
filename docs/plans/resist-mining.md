@@ -1,6 +1,8 @@
 # Resist mining: per-mob resist profiles from the log
 
-Status: research + API proposal (2026-08-16). Nothing implemented yet.
+Status: BUILT. Written as research and a proposal, 2026-08-16. The fold runs in the engine (`engine/crates/fold/src/modules/resist/`),
+the maths in `src/shared/resist*.ts`, the ledger's reading side in `src/main/resist/`. What a player sees and the rules in force are in
+`docs/community/agent/areas/`. §6 holds the decisions, with what was tried and taken out again.
 
 ## 1. How resists work (what the engine has to model)
 
@@ -231,54 +233,12 @@ of the user's spells against the current target.
   can fold into the next baseline. Consistent with the telemetry bright line: gameplay data
   never leaves a client automatically.
 
-## 5. Proposed API
+## 5. Where it shows
 
-Main-side module `src/main/resist/` (fold + store), shared pure math in
-`src/shared/resistModel.ts`, IPC under `resist:*`, renderer feature `features/resists/`.
-
-```ts
-// src/shared/resistModel.ts  (pure, tested against synthetic rolls)
-export function levelMod(casterLevel: number, mobLevel: number): number
-export function estimateCell(cell: ResistCell, prior?: ResistPrior): ResistEstimate
-export function mergeCells(a: ResistCell, b: ResistCell): ResistCell
-export function predict(input: {
-  R: number; casterLevel: number; mobLevel: number; resistAdj: number; debuff?: number; kind: 'aon' | 'dd'
-}): { pLand: number; pFull?: number; pResistMsg: number; expectedDmgFrac?: number }
-
-// src/main/resist/spellResist.ts  (from generated spellResist.json)
-export function spellResistInfo(spellKey: string): { axis: ResistAxis | 'none'; resistAdj: number; kind: 'aon' | 'ddFix' | 'ddVar'; levelCap?: number } | undefined
-
-// src/main/resist/ledger.ts
-export function foldObservation(ledger: ResistLedger, sourceKey: string, obs: ResistObservation): void
-export function loadLedger(): ResistLedger            // userData overlay
-export function saveLedger(l: ResistLedger): void      // debounced, atomic write, no BOM
-export function baselineLedger(): ResistLedger         // bundled, read-only
-
-// IPC (src/main/ipc/resist.ts) -> renderer
-'resist:profile'   (mobKey)             -> MobResistProfile     // per axis: estimate + evidence + top spells
-'resist:predict'   (mobKey, spellKeys[]) -> Array<{ spellKey; pLand; pFull; note }>  // uses current level + debuffs on that mob
-'resist:search'    (query)               -> Array<{ mobKey; zones; axesSummary }>
-'resist:cell'      (mobKey, axis)        -> ResistCell + estimate (evidence drilldown)
-'resist:export'    ()                    -> path of the written per-source ledger
-'resist:import'    (path)                -> { cellsAdded, sourcesReplaced }
-'resist:reset'     (sourceKey)           -> void
-
-interface MobResistProfile {
-  mobKey: string; displayName: string; level?: { lo: number; hi: number; from: 'con' | 'catalog' }
-  axes: Record<ResistAxis, { R: number; lo: number; hi: number; n: number; immune: boolean;
-                             confidence: 'none' | 'thin' | 'ok' | 'solid'; fromBaseline: number; fromYou: number }>
-  debuffsActive: Array<{ axis: ResistAxis; amount: number; spell: string; until: number }>
-  bestAxis: ResistAxis | null       // lowest R with confidence >= 'ok'
-}
-```
-
-Surfaces (depth-over-surface: hang these on existing places, no new top-level tab first):
-1. Mob page (`features/mobs/MobPage.tsx`): a "Resists" card - per-axis bar with CI and n,
-   evidence list ("Chaos Flux 155 casts, 17 resisted, 61 partial").
-2. Combat/target context: for the current target, per-spell predicted land % for the spells
-   in the user's loadout (this is the "should I nuke fire or cold" answer, and where
-   tash/malo state visibly changes the number).
-3. Zone view: heat table of mobs x axes for the current zone.
+The proposed signatures are gone; the code is the truth. The mob page has a Resists card, and a `/con` shows the con card. Of the
+proposal's IPC, `resist:predict`, `resist:search`, `resist:export` and `resist:import` were not built. Two ideas are open: the chance to
+land of each spell in your loadout on the current target (where tash or malo visibly moves the number), and a heat table of mobs by axis
+for the current zone.
 
 ## 6. Decisions
 
@@ -452,14 +412,3 @@ Surfaces (depth-over-surface: hang these on existing places, no new top-level ta
   all went with it; a card says one thing about a creature.
 - Presentation: **no acronyms**. Every axis is shown as its word (magic, fire, cold, poison,
   disease) with a stable colour per axis; the colour and the word always appear together.
-
-## 7. Roadmap (owner, 2026-08-16)
-
-1. Answer the open questions, then build the library (sections 4-5): spellResist.json from
-   spells_us.txt, fold + ledger + estimator + predict, baseline freeze script, IPC.
-2. First surface: the mob listing / mob page inside the app (Resists card, per-axis, scannable).
-3. Then the con tooltip: on `/con` of a creature, show an alerts-overlay-style card at top
-   centre of the screen, tooltip-shaped, semi-transparent, closable, ON by default, toggle in
-   preferences. Content: resists (visually scannable at a glance - per-axis chips/bars, colour
-   for weak/neutral/resistant/unknown), drops, other useful mob facts (level from con,
-   respawn, zone). Reuses the alerts overlay plumbing (`consider.ts` already parses con lines).

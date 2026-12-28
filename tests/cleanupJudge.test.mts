@@ -4,7 +4,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanupOf, worldOf, type Hold, type Player } from './cleanupWorld.mts'
+import { cleanupOf, itemNames, worldOf, type Hold, type Player } from './cleanupWorld.mts'
 import { doneSince, readRules, withDone, withKey, withSkill } from '../src/shared/cleanup/choices'
 import { pieceVerdict } from '../src/shared/cleanup/pieces'
 import { proofOf } from '../src/shared/cleanup/proof'
@@ -148,21 +148,21 @@ test('spares of a staying item are merged in, and the proof says what they add',
   assert.equal(rowsOf([{ ...TALISMAN, name: "Klandicar's Talisman +11" }, { name: "Klandicar's Talisman" }]).find((r) => r.name === "Klandicar's Talisman" && r.group === 'check')?.why, '1 spare of a +11')
 })
 
-test('Indicolite Boots: only in the hoard, collect; twice, merge then collect; in both, check; the lower at the cap, safe', () => {
+test('Indicolite Boots: only in the hoard, collect; twice, merge then collect; in both, combine; the lower at the cap, safe', () => {
   const hoard = { name: 'Indicolite Boots', lane: 'hoard' }
   const p = (x: CleanupPiece): Player => ({ ...NO_SHEETS, pieces: { 'Indicolite Boots': x } })
   assert.equal(said(one([hoard], 'Indicolite Boots', p(piece('no')))), 'free collect: Not in your collection')
   assert.match(answer(one([hoard], 'Indicolite Boots', p(piece('no'))), 'How'), /drag it into the collection window/)
   assert.equal(said(one([hoard, { name: 'Indicolite Boots +1' }], 'Indicolite Boots', p(piece('no')))), 'free combine: 2 copies, then collect')
-  assert.equal(said(one([hoard], 'Indicolite Boots', p(piece('yes', 3)))), 'check check: Also in your collection')
+  assert.equal(said(one([hoard], 'Indicolite Boots', p(piece('yes', 3)))), 'free combine: Into the one in your collection')
+  assert.match(answer(one([hoard], 'Indicolite Boots', p(piece('yes', 3))), 'How'), /drag it into the collection window/)
   assert.equal(said(one([hoard], 'Indicolite Boots', p(piece('maybe')))), 'check check: Check your collection')
   assert.equal(rowsOf([{ name: 'Indicolite Boots', lane: 'collection' }], p(piece('yes', 3))).length, 0)
   const capped = one([hoard], 'Indicolite Boots', p(piece('yes', 11)))
   assert.ok(capped.group === 'safe' || capped.act === 'save', said(capped))
   const high = one([{ name: 'Indicolite Boots +7' }], 'Indicolite Boots +7', p(piece('yes', 3)))
-  assert.equal(high.group, 'check')
-  assert.match(answer(high, 'Level'), /Higher than the \+3 in your collection, so keep it/)
-  assert.equal(pieceVerdict(piece('yes', 3), 1, true).code, 'mergeInto')
+  assert.equal(said(high), 'free combine: Into the one in your collection', 'its points are added, so nothing is lost')
+  assert.equal(pieceVerdict(piece('yes', 3), 1, false).code, 'pieceBoth')
 })
 
 test('an item that leads to a missing collection piece asks, and unread collection files make nothing safe', () => {
@@ -242,6 +242,21 @@ test('settings and Done as stored: read back, one level a skill, Done gone with 
   assert.equal(doneSince(keys, '2026-01-02T00:00:00Z').size, 0)
   keys = withDone(keys, '2026-01-02T00:00:00Z', 'bags|a doll')
   assert.equal(keys.filter((k) => k.startsWith('done:')).length, 1)
+})
+
+test('gear the wiki ties to a quest asks when no known quest takes it; a quest that only gives it settles nothing', () => {
+  const worn = { name: 'Indicolite Breastplate +10', lane: 'worn' }
+  const tunic = one([worn, { name: 'Crescent Gi', lane: 'bank' }, { name: 'Torn Cloth Tunic* +3' }], 'Torn Cloth Tunic* +3')
+  assert.equal(said(tunic), 'check check: For an unknown quest')
+  assert.match(answer(tunic, 'Quests'), /^ask \| Flagged as a quest item, no known quest takes it \| Guild Summons - Order of the Silent Fist: only gives it$/)
+})
+
+test('beaten gear a quest takes says what became of the quest too', () => {
+  const c = cleanupOf([{ name: "Klandicar's Talisman", lane: 'worn' }], { ...NO_SHEETS, skills: ALL_300 })
+  const used = itemNames.map((n) => c.ask(n)).filter((r) => r.verdict.code === 'beaten' && (r.facts.look?.purposes.length ?? 0) > 0)
+  assert.ok(used.length > 0)
+  for (const r of used) assert.notEqual(r.verdict.also, undefined, r.name)
+  assert.equal(whyWords({ code: 'beaten', x: 'X', also: 'otherClass' }), 'Beaten by X, quest not for your class')
 })
 
 test('every reason fills its words', () => {

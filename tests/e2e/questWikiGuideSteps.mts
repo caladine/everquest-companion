@@ -7,8 +7,7 @@
 // closes it with the graph untouched. WIRING ONLY: the converter is tests/wikiText.test.mts, the shipped
 // chunks tests/questGuide.test.mts.
 //
-// No named inner functions in a page.evaluate: the test bundler wraps them in __name (BRANCH_NOTES, Quests
-// tab traps).
+// No named inner functions in a page.evaluate: the test bundler wraps them in __name (WORKFLOW.md).
 
 import type { Page } from 'playwright-core'
 import { check, settle } from './appHarness.mjs'

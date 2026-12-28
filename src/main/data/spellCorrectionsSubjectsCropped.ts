@@ -4,7 +4,7 @@
 // the only open claim, that a name was cropped. Then the two shapes that file describes:
 //   * a MINT needs lines of its own (a cast or damage line, or no other spell with the sentence);
 //   * a JOIN goes in on `db`, as the JOS-412 joins did: a sibling already owns the sentence.
-// Mints without a line stay out (BRANCH_NOTES.md, Buffs, lists them), and so do the rogue poisons.
+// Mints without a line stay out (docs areas/buffs.md, lists them), and so do the rogue poisons.
 // A player's report is a line's equal when the client's table has the sentence for that one spell and
 // no other: Savagery (2026-12-24), whose timer a beastlord missed on their pets.
 //

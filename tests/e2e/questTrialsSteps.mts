@@ -6,7 +6,7 @@
 // leads to that quest, in the graph and in the List.
 // WIRING ONLY: the list, the step's words and its place are unit-tested (questsTrials.test.mts).
 //
-// No named inner functions in a page.evaluate: the test bundler wraps them in __name (BRANCH_NOTES, Quests tab traps).
+// No named inner functions in a page.evaluate: the test bundler wraps them in __name (WORKFLOW.md).
 
 import type { Page } from 'playwright-core'
 import { check, settle } from './appHarness.mjs'

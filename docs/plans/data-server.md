@@ -1,21 +1,8 @@
 # The Rust Data Server ("the engine")
 
-Status: **BUILT.** Phases 0–3 are complete and shipped; the TypeScript fold was deleted in the
-JOS-499 release and the engine is unconditional. Phase 4 has begun: both boundary laws landed in
-JOS-501 (the engine's own CI budgets, and the renderer no-munging lint), and what remains of the
-program is the surface-by-surface view cutover — cutover-ledger item 3 below, which is now the
-program's whole backlog.
-
-The design was ratified by the owner 2026-08-24. The Linear ticket is **JOS-459**; its comments
-carry the ruling history, and the rendered design one-pager (diagram, worked diff examples) lives
-at https://claude.ai/code/artifact/dbb6689f-6d0b-4d5b-ac4f-27ccb6a8dc0c (readable via WebFetch).
-Project memory carries the standing laws; this file is the self-contained technical spec.
-
-**HOW TO READ THIS DOCUMENT NOW THAT IT IS BUILT.** The rulings, the shape, the eight surfaces, the
-diff protocol and the cache laws are all CURRENT — they describe the engine that exists. The
-phasing section and the cutover ledger are HISTORY plus a short live backlog, and each is marked.
-Where a sentence was falsified by the deletion release it has been rewritten rather than deleted,
-because the argument usually outlived the fact.
+Status: **BUILT.** The fold runs in the Rust engine only; the TypeScript fold was deleted in JOS-499. The rulings, the shape, the eight
+surfaces, the diff protocol and the cache laws below describe the engine that exists. "What is left" is the open work, with what the
+"cutover ledger item N" in code comments stands for. The owner ratified the design on 2026-08-24 (ticket JOS-459).
 
 ## Why (one paragraph)
 
@@ -218,8 +205,8 @@ rows; connection-wide epoch messages; float `pct`).
 
 The destination: an engine that parses any given log byte **once, ever**, with a cache under the
 store seam so transparent that even the engine's own internal callers cannot tell cached from
-computed. Nothing is built now; these are the interface laws that keep the door open, and every
-phase-1/2 ticket inherits them:
+computed. The first such cache is built: a launch resumes from a saved engine state (`engined/src/checkpoint.rs`,
+[the fork's plan](../community/plans/2026-12-05-engine-checkpoint.md)). These laws are what made it possible:
 
 1. **Determinism IS cacheability.** A checkpoint of fold state at byte offset N is only sound if
    the fold is a pure function of the bytes — which is exactly what the golden oracle already
@@ -464,228 +451,45 @@ From the JOS-502 wave (surface 8's completion — all verified in the doing):
 7. The client spell table (`spells_us.txt`) parse is engine-owned.
 8. Renderer-bundled corpora (mobs/quests JSON) move behind Knowledge queries during phase 3.
 
-## The census (what moves, what stays)
+## The census (what moved, what stayed)
 
-Full inventory posted on JOS-459 (comment "THE BOUNDARY CENSUS"); regenerate any time with a
-read-only sweep. Headlines: 20 registry modules + spellDb + CombatEngine (28 files) move; 18
-synchronous main-side readers of fold state (only three are genuine queries; the rest mirror);
-148 handle + 21 on IPC channels of which the fold-derived domains are world/knowledge/resist/
-respawn/combo/roster/alerts/buffTrust/sessionMarks/conCard — the other ~120 are app-side and
-stay; 9 construction-time + 14 post-construction impure injections; 21 persisted artifacts
-classified fold-owned vs app-owned. The whole fold already runs Electron-free under plain node
-(`tests/bench/foldArm.mts` constructs it with stubs) — the seam exists. `ModuleRegistry.list()`
-is dead code from the canceled checkpoint (JOS-208) and can go.
+"The census" in code comments is the count taken before the move: 20 modules, the spell database and the combat engine moved; 18 places
+in main read fold state synchronously, of which three were real questions (now ops) and the rest mirrors (now pushed streams); about 120
+of the IPC channels had nothing to do with the fold and stayed.
 
 ## The equivalence oracle
 
-Six uncommitted slices of the owner's real log, cut byte-exact on day boundaries, live in
-`tests/bench/fixtures/slices/` with `manifest.json` (early-leveling 12.6 MB, mid-grind 29.0 MB,
-sky-era 22.9 MB, patch-week 5.2 MB, hate-pets 8.2 MB, current 21.9 MB — chosen for mechanic
-diversity: leveling, dense grind, Sky turn-ins, the Aug-18 patch shapes, charm pets +
-auto-sell, current-era). The slicer script is reproducible (session scratchpad; trivially
-re-derivable: byte-exact line-boundary cuts at first-line-of-day offsets). The bar:
+The move was proved, not judged: six slices of the owner's real log, cut on day boundaries for their different mechanics, had to give the
+same events byte for byte and the same snapshots per module, at adverse split points too. The slices and goldens are local only
+(`tests/bench/fixtures/`, never committed). `npm run oracle:rust-parser` and `oracle:rust-fold` still run them; nothing gates on them
+now that there is one fold.
 
-- **Phase 1**: the Rust parser's serialized event stream is byte-identical to the TS parser's
-  over all six slices.
-- **Phase 2**: each module cluster's published snapshots deep-equal the TS modules' over all six
-  slices, including adversarial split points (the JOS-208 differential-harness pattern, reborn
-  language-neutral).
-- Once green across the board: **full cutover; the TS fold is deleted in the same release.**
+## What is left
 
-## Phasing — MARKED BY ACTUAL STATE (2026-08-26)
+The code cites the items of the old "cutover ledger" by number. Those still open:
 
-- **Phase 0 — the seam**: **DONE.** Protocol schema as a checked artifact both sides generate from;
-  Rust process skeleton (health + echo); main-process supervisor (spawn/respawn/token); TS client
-  lib with subscribe hook + loading states; e2e harness boots both.
-- **Phase 1 — the parser, proven**: **DONE** (tail + scan + parse), byte-identical over all six
-  slices.
-- **Phase 2 — the fold, proven in clusters**: **DONE** — all twenty modules plus the combat engine,
-  deep-equal against the TS snapshots on all six slices.
-- **Phase 3 — serve layer and cutover**: **DONE, and it ended as promised**: views, subscriptions
-  and epochs; renderers brokered onto the engine; alerts firing engine-side with word parity
-  (JOS-500); **the TS fold deleted** (JOS-499). The one thing this phase's description promised and
-  did NOT deliver on time was the pair of boundary laws — they landed one release later, in JOS-501.
-- **Phase 4 — post-cutover**: **BEGUN.**
-  - ~~budgets in CI against a pinned fixture~~ **DONE** (JOS-501): `engine/crates/engined/tests/
-    budget.rs`, two tiers — a committed deterministic GENERATOR gating every push, and the G3 check
-    (`npm run budget:g3`) against the owner's 209 MB fixture at the release cut. **The G3 GOAL IS
-    NOT MET**: measured 199.6 MB in 52.5 s (3.8 MB/s) where the goal is under 20 s. The instrument
-    exists precisely so that this is a number somebody can act on rather than an assumption. The
-    "main p95 < 50 ms concurrently" half of the original goal is NOT measured by it — see the open
-    items below.
-  - ~~the renderer no-munging lint~~ **DONE** (JOS-501): `config/eslint/eslint.domainMunging.mjs`.
-  - JOS-461's burst class dissolves; the GC-wave items (JOS-226 lossless combat compression,
-    JOS-462 item-corpus heap) become engine-internal where they are cheap. **Still open.**
+- **Item 3, the view sources.** The renderer still works out rows no served source gives it. The size of the item is the number of
+  `eqc/no-domain-munging` exemptions, which `tests/domainMunging.test.mts` lets only shrink. Missing: fights and their drill-down and the
+  incoming meter as views of their own (the `combat.snapshot` op carries both), and effect classes and rank lines in `knowledge.spell`
+  (named in `src/main/appSpellDb.ts`).
+- **Item 8, the bundled corpora.** `mobs.json`, `posky.json` and `bosses.json` (about 3.7 MB) are still in the renderer, because mob
+  search, item sources and the whole Sky tab are catalogues in memory with no query to replace them.
+- **Two named gaps** that need an engine command: the event feed has no row for a fire the app detects itself (a boss defeated, a quest
+  complete; `src/main/ipc/alerts.ts`), and an inventory dump written in the middle of a session does not re-arm the sorting of clickies
+  until the next full read (`src/main/session.ts`).
+- **The fold's speed goal (G3) is not met.** 199.6 MB took 52.5 s (3.8 MB/s) against a goal of 20 s, before the saved state. Whether 20 s
+  is the right number is the owner's to say. `npm run budget:g3` measures it.
+- **No measurement of serving alone.** `foldToFrameUs` includes the 10 Hz beat (52 ms for a one-row change is a beat, not work). A second
+  instant at the start of building a frame would split them. The performance panel says so on the row.
+- **Not measured:** main's p95 under 50 ms while the engine folds, the other half of the original goal.
 
-## The cutover ledger — CLOSED (JOS-499 shipped the deletion release)
+Closed: item 1 (live tail), 2 (the `*.define` commands: a full set each time, never a change), 4 (streams), 5 (`useView`; the loot ledger
+was first), 6 (main's synchronous readers, and the resist ledger and learned messages written by the engine), 7 (`perf.budgets`,
+`perf.timeline`), 9 (dates and numbers are en-US, ruling 25).
 
-**THE FOLD IS DELETED.** 97 source files and 180 test suites left in JOS-499; the engine is
-unconditional and there are no flags. What follows is the ledger as it stood before that
-release, kept because it records what was built and in what order; the items it lists as
-remaining are the ones that survived into the post-cutover backlog, and they are re-stated
-honestly at the bottom of this section.
+What deleting the old fold taught: the audio went through the module being deleted (`playEngineFire` called `alertsModule`), so the
+deletion would have silenced every alert. Read what calls a module before removing it, not only what imports it.
 
+## Related
 
-State at writing: phases 0–2 COMPLETE (ingest, all 20 modules + combat proven, serve layer first
-light, app connected with the parity probe, packaging signed). Remaining to build, in rough order:
-
-1. ~~Engine live tick + file facts~~ **DONE** (JOS-481) — except the `logs.list` discovery
-   surface, still open (and carrying an owner question: who names the directory).
-2. ~~`*.define` commands~~ **DONE** (JOS-482) — all five families push on connect and on change;
-   fires stream live (logged, not played). TWO NAMED GAPS for the audio-cutover ticket:
-   `earlyWarnSec` defs are compiled out of the engine evaluator (needs the timer-row projection),
-   and Rust's regex refuses lookaround/backreferences V8 accepts — measure against the owner's
-   real def set before cutover.
-3. **The remaining view sources** — every list in the product. ~~`combat.live`~~ **DONE** (JOS-485)
-   and it is where update-op coverage arrived: the meter's rows edit rather than append, so the
-   diff protocol's third op is proven over a socket at last. The two combat OPS landed with it —
-   `combat.snapshot` (verdict 1) and `combat.searchFights`. ~~ONE NAMED GAP: `hydrating` is `true`
-   in every answer this build gives~~ **CLOSED** (JOS-488): the snapshot-time sweep block — charm
-   sweep, ally expiry, pet nudge, deferred encounter closure — is ported, `set_live()` is wired to
-   the go-live beat, and a live meter now closes a fight the log stopped talking about. The oracle
-   stayed green without special-casing because the parity path has no tail to hand over to and so
-   cannot enter the block. THE SMALLER GAP THAT REPLACES IT: the classification ring is still
-   unported, so `recent` is `[]` in a live answer where the app publishes classified lines.
-   ~~the Knowledge surface~~ **KNOWLEDGE DONE ENGINE-SIDE** (JOS-486): items/mobs/quests/posky
-   `include_str`'d into a `knowledge` crate, indexed on first use, served as
-   `knowledge.item/mob/spell/search`, with `consider`/`eventFeed` folding against the real lookups
-   in the PRODUCTION construction only (the parity construction cannot reach a corpus — the crate
-   depends on `fold`, never the reverse). Remaining of this item: the ~12 MB still ALSO lives in
-   main's heap and the renderer bundle until the app's surfaces cut over; `knowledge.spell` carries
-   a named gap (no effect classes/rank lineage/metrics — boundary verdict 7's client table +
-   joins). ~~encounters/drilldown, the INCOMING meter, buff+timer rows, respawn, progression,
-   kills~~ **THE REMAINING SOURCES AND STREAMS DONE** (JOS-487): buffs.active, timers.rows,
-   respawn.watches, kills.recent, progression.recent, eventFeed.recent served; conCard,
-   sessionMarks.add, moduleChanged live; the timer projection lands in fold where the alerts
-   evaluator is its second caller. Still open in this item: encounters/drilldown and the INCOMING
-   meter as dedicated views (the combat.snapshot op already carries both).
-4. **Streams**: `alerts.fires` DONE as a stream (JOS-482; the AUDIO cutover — app plays from the
-   frame and the TS evaluator dies — is its own ticket, owning the two named gaps above);
-   `world.conCard` fully resolved engine-side still open.
-5. **Renderer brokering DONE** (JOS-484: byte relay through MessagePorts, main never parses a
-   frame; loot.ledger proven by DOM equality behind the dev toggle) — remaining surfaces cut over
-   one-by-one, `useModule` → `useView`.
-6. **Main's 18 sync readers rewired** (3 genuine queries → ops; mirrors → pushed streams);
-   fold-owned persisted artifacts (resist ledger, message-overlay register) move their IO into
-   the engine; `sessionMarks` as a command; `spells_us.txt` parse engine-side. **Wiki-miss events
-   DONE engine-side** (JOS-486): the `knowledgeMiss` stream frame (connection-wide, no id, no epoch,
-   each name announced at most once per process) and the `knowledge.define` push-back into the
-   engine's runtime overlay both exist and are proven end to end. **THE APP-SIDE FETCH HANDLER IS
-   NOT BUILT** — the half that hears the frame, runs `itemLookup`/`mobLookup`'s existing serialized
-   queue with its 150 ms spacing and its `Retry-After` cooldown, and pushes the answer back. It is
-   deliberately left to the surface-cutover ticket, because that is where the app stops asking its
-   own lookups anything and the queue has one caller instead of two.
-7. **Ruling 19 surface**: the in-app performance panel section is DONE (JOS-483: engine
-   CPU/memory row, `perf.snapshot`, serve table, parity summary). ~~CI budgets~~ **DONE**
-   (JOS-501, item 2 — see phase 4 above). `perf.budgets`/`perf.timeline` ops and the bug-report
-   attachment are **STILL OPEN — the one item JOS-501 did not close**; successor named at the
-   bottom of this section.
-8. ~~**The no-munging lint** (ruling 4) failing builds on renderer sort/filter over domain data.~~
-   **DONE** (JOS-501, item 1): `config/eslint/eslint.domainMunging.mjs`, scoped to `src/renderer/**`, deciding by
-   the element TYPE's declaration site. It landed with **89 sites across 45 files** exempted inline,
-   every one naming its cutover ticket — which makes this ledger's item 3 measurable for the first
-   time: the exemption count is the size of the remaining cutover, and
-   `tests/domainMunging.test.mts` holds it to only ever shrinking.
-9. ~~Open owner item: the render-cell LOCALE (dates/numbers) as pushed app knowledge vs fixed
-   en-US~~ **SETTLED** (ruling 25): fixed en-US.
-
-### THE LEDGER AS IT STANDS AFTER JOS-501 — what is actually left
-
-Everything above is either done or folded into one of these three. This is the program's whole
-remaining backlog:
-
-- **THE VIEW CUTOVER (item 3), and it is now measured.** Encounters/drilldown and the INCOMING
-  meter as dedicated views; the renderer-bundled corpora (mobs/posky/bosses, ~3.7 MB) behind
-  knowledge queries; `knowledge.spell`'s named gap (no effect classes, rank lineage or metrics);
-  the classification ring, so `recent` stops being `[]` in a live answer. **The size of this item is
-  the no-munging lint's exemption count**: 89 sites that re-derive in the renderer because no served
-  source answers them yet. Each one deleted is one exemption removed.
-- ~~**RULING 19'S LAST TWO OPS**~~ — **DONE (JOS-502), and surface 8 is complete.** `perf.budgets`
-  serves the definitions AND the live verdict off `engined/src/budgets.rs` (the same two ceilings
-  `tests/budget.rs` asserts in CI, judged against the running generation); `perf.timeline` serves a
-  fixed-capacity ring of INTERVALS, never running totals, sampled off the serve beat. The panel draws
-  the budget rows and the bug report carries verdicts, rates and latencies —
-  `src/shared/feedbackPerfEngine.ts`, whose whole shape is integers and closed enums so the engine's
-  absolute log path and the log's own clock are kept off a report BY SHAPE rather than by a scrub.
-  **The unmet G3 goal is stated in the fold-rate row itself**, which is where the honesty belongs: a
-  pass sits on a floor an eighth below the measured rate, and a row that let that read as the goal
-  reached would be lying by omission.
-- **THE NAMED GAPS THE DELETION OPENED** (JOS-499), each needing an engine-side command rather than
-  an app-side fix: `alerts:appFired` and `eventFeed:report` (renderer-detected bossDefeat /
-  questComplete / Sky completes lose their history and feed rows — the SOUND is unaffected), and a
-  mid-session inventory dump no longer re-arming clicky classification until the next re-fold.
-
-Two smaller things JOS-501 found and named rather than fixed, so they are not lost:
-
-- **There is no COMPUTE-ONLY serve measurement.** `views/meter.rs` takes one instant, so
-  `foldToFrameUs` is fold-to-outbox and includes the ~10 Hz coalescing beat — measured at 52 ms for
-  a one-row diff, which is a beat and not work. Ruling 19's own discipline is that queue time is
-  named as queue time, and a single number the performance panel labels "latency" is in tension
-  with it. The fix is a second instant taken at frame-build start. **JOS-502 did not fix it and did
-  the next best thing: the caveat now TRAVELS WITH THE NUMBER.** `perf.budgets`'s `serveLatency` row
-  carries a `note` saying in words that the figure includes the beat and that the ceiling is a wedge
-  detector rather than a performance budget, and the panel draws it as that row's tooltip. A caveat
-  in a plan document is one nobody has open at the moment they read the number.
-- **The G3 goal is not met** (52.5 s against a 20 s goal), and now that there is an instrument the
-  question of whether 20 s was ever the right number is an owner call rather than a guess. **JOS-502
-  put the admission where a reader meets it**: the `foldRate` budget's own `note` says the G3 goal is
-  NOT met and quotes the 52.5 s, so a passing row can never be misread as the goal reached. The owner
-  call is still open; what is closed is the possibility of the surface hiding it.
-
-### What actually happened (JOS-499)
-
-Everything on the list below was deleted, plus three things the list did not name and the
-import graph did:
-
-- **The audio cutover routed THROUGH the deleted module.** `playEngineFire` called
-  `alertsModule.engineFired()`, so the renderer heard an engine fire as a `module:delta`.
-  Deleting the module would have silenced every alert in the product. A dedicated
-  `alerts:fired` channel replaces it — one sender, one receiver, the same `FiredAlert`.
-- **The meter nudge and the quiet-switch clock were fed by the tailer's line handler.** Both
-  moved to `serveDeltas.ts`, where the engine's cursors land.
-- **`ringDisposition` had to outlive the replay gate** — it moved to `presenceProtocol.ts`
-  minus its `replayRunning` term, since the engine folds in another process.
-
-NAMED GAPS the deletion opened, each needing an engine-side command rather than a fix here:
-`alerts:appFired` and `eventFeed:report` (renderer-detected bossDefeat / questComplete / Sky
-completes lose their history and feed rows; the SOUND is unaffected), and a mid-session
-inventory dump no longer re-arms clicky classification until the next re-fold. The renderer
-still bundles `mobs.json` / `posky.json` / `bosses.json`: those three consumers are whole
-in-memory catalogs (mob search, item drop sources, the entire Sky tab) and there is no
-reachable query surface to replace them, so the ~3.7 MB bundle reduction waits for the
-knowledge-ops surface cutover with the rest of item 3.
-
-THE ORACLE SURVIVED THE DELETION AND WAS GREEN AFTER IT (ruling 26 working as designed):
-`oracle:rust-fold` — 1,283,963 events over 6 slices, 22 modules each — run against goldens
-recorded at the pre-deletion commit, off a `goldenPaths.mts` leaf that imports no fold.
-
-**WHAT WAS DELETED** (ruling 12: once proven, move fully — one release). All of it went, in
-JOS-499: `src/main/modules/**` (registry, wiring, all twenty), `src/main/combat/**`, the TS parse
-path (`parser.ts`, `parse*.ts`, `scanHistory.ts`, `Tailer.ts`, `replaySlicer.ts`, `bus.ts`,
-`rulesets.ts`, epoch/session detectors), main's spellDb load, `pipeline.ts` fold construction,
-`session.ts` replay orchestration + heartbeat (attach forwarding remains), the replay gate, the
-`module:*`/`combat:*` IPC and per-window snapshot fan-out, the fold-derived IPC families, renderer
-`useModule`. **The renderer-bundled corpora are the one line of that list that did NOT go** — mob
-search, item drop sources and the entire Sky tab are whole in-memory catalogs with no reachable
-query surface to replace them, so the ~3.7 MB waits for the knowledge-ops cutover with the rest of
-item 3. App-side kept: store/prefs, speech/sounds playback, overlay/window management, presence,
-tray, updater, planner, maps, feedback/telemetry, triage.
-
-**THE ORACLES HAVE RETIRED, AND THEIR SUCCESSOR EXISTS.** goldenOracle/rustParity existed to
-compare two implementations and the cutover left one. Ruling 26 kept `oracle:rust-fold` alive for
-exactly one release as a safety net, gating the deletion release and phase-4 stabilisation; its
-successor — the engine's own budgets in CI — landed in JOS-501 and is described in phase 4 above.
-The tail/scan invariance suites are self-contained and stay. The goldens may now be retired at the
-integrator's discretion; nothing gates on them.
-
-## Related tickets & instruments
-
-- JOS-459 — this program's ticket (rulings + census + phasing in comments).
-- JOS-461 (post-replay burst, QUEUED) — dissolves in phase 3; a tactical fix before then is
-  optional and must not fight this architecture.
-- JOS-226 / JOS-462 / JOS-463 — GC-wave, owner-sequenced LAST.
-- JOS-457/458/370/371 (all shipped in v1.10.0) — the preemption ownership model, the stall
-  instruments (`shared/perfSeams.ts`, `main/perfAttribution.ts`), the mouse-path law, and the
-  off-main disk discipline this engine inherits.
-- Bench: `npm run bench:replay` (ledger `.bench/replay.jsonl`); pinned 209 MB fixture at
-  `tests/bench/fixtures/Logs/` (gitignored); data-weight ledger `npm run gen:data-weight`.
+The data-weight ledger is `npm run gen:data-weight`.

@@ -1,15 +1,14 @@
 // THE DRAGGED COLUMN WIDTHS OF A FITTED TABLE (lib/columnResize.ts, lib/columnFit.ts `userBounds`; owner, 2026-12-17:
 // "allow users to adjust column widths if they want to"). A drag sets one column between its header floor and a little
-// less than the table's panel (2026-12-27: "Limit to width of the inner panel / window"); the flex column's edge moves its right-hand neighbour and stops at the flex column's fit; a double-click
-// forgets the width; nothing stored is the fit, exactly. The measure is a stub (7px a character).
+// less than the table's panel (2026-12-27: "Limit to width of the inner panel / window"), the grabbed edge follows the mouse and
+// no other column changes; a double-click forgets the width; nothing stored is the fit, exactly. The measure is a stub (7px a character).
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FIT_MAX_PX, FIT_MIN_PX, MUI_TABLE_METRICS, SORT_ARROW_PX, clampToBounds, dragBounds, dragMaxPx, fitColumns, headerFloorPx, userBounds, type FitColumn } from '../src/renderer/src/lib/columnFit'
+import { FIT_MAX_PX, FIT_MIN_PX, ALL_STATED, MUI_TABLE_METRICS, SORT_ARROW_PX, clampToBounds, dragBounds, dragMaxPx, fitColumns, headerFloorPx, userBounds, type FitColumn } from '../src/renderer/src/lib/columnFit'
 import {
   RESIZE_STEP_PX,
   TABLE_WIDTH_KEYS,
-  gripTarget,
   resetColumn,
   resizeColumn,
   sanitizeUserWidths,
@@ -17,6 +16,7 @@ import {
   withoutUserWidth,
   type ResizeTable
 } from '../src/renderer/src/lib/columnResize'
+import { fitTableSx } from '../src/renderer/src/lib/FitColGroup'
 
 const measure = (text: string): number => text.length * 7
 
@@ -35,7 +35,11 @@ const COLS: FitColumn<Row>[] = [
 const PANE = 1000
 const bounds = Object.fromEntries(COLS.map((c) => [c.id, userBounds(c, measure, MUI_TABLE_METRICS, PANE)]))
 const LIMIT = dragMaxPx(PANE)
-const TABLE: ResizeTable = { ids: ['name', 'use', 'n'], flex: 'name', bounds, flexMin: 120 }
+const TABLE: ResizeTable = { ids: ['name', 'use', 'n'], bounds }
+/** the drawn table: the name has the room the others leave */
+const DRAWN = { name: 720, use: 160, n: 120 }
+/** where a column's right edge is drawn */
+const edge = (w: Readonly<Record<string, number>>, id: string): number => TABLE.ids.slice(0, TABLE.ids.indexOf(id) + 1).reduce((a, c) => a + w[c], 0)
 
 test('nothing stored is the fit, exactly', () => {
   assert.deepEqual(fitColumns(COLS, ROWS, measure, { user: null }), fitColumns(COLS, ROWS, measure))
@@ -67,35 +71,39 @@ test('a dragged width is held between the header floor and a little less than th
   assert.equal(fitColumns(COLS, long, measure, { user: { n: 80 }, pane: 3000 }).widths.use, FIT_MAX_PX.text)
 })
 
-test('a drag on a column sets that column from its drawn width; the flex column keeps no width', () => {
-  const after = resizeColumn(null, TABLE, { id: 'use', dx: 140, start: { use: 160 } })
-  assert.deepEqual(after, { use: 300 })
-  assert.equal(after?.name, undefined)
-  // a second drag starts from the stored map and the drawn width again
-  assert.deepEqual(resizeColumn(after, TABLE, { id: 'n', dx: -RESIZE_STEP_PX, start: { n: 80 } }), { use: 300, n: 72 })
-  // clamped both ways
-  assert.equal(resizeColumn(null, TABLE, { id: 'use', dx: 5000, start: { use: 160 } })?.use, LIMIT)
-  assert.equal(resizeColumn(null, TABLE, { id: 'use', dx: -5000, start: { use: 160 } })?.use, bounds.use.min)
+test('after a drag of N px the grabbed edge has moved N px, on every column, and no other column changed', () => {
+  for (const id of TABLE.ids) {
+    for (const dx of [60, -30, RESIZE_STEP_PX]) {
+      const user = resizeColumn(null, TABLE, { id, dx, start: DRAWN })
+      const fit = fitColumns(COLS, ROWS, measure, { user, pane: PANE })
+      assert.equal(edge(fit.widths, id) - edge(DRAWN, id), dx, `${id} by ${String(dx)}`)
+      assert.deepEqual({ ...fit.widths, [id]: 0 }, { ...DRAWN, [id]: 0 })
+      // the table is exactly its columns, so the browser shares no room out among them
+      assert.equal(fit.pixels, true)
+      assert.equal(fitTableSx(fit).width, 1000 + dx)
+    }
+  }
+  assert.equal(fitTableSx(fitColumns(COLS, ROWS, measure)).width, '100%')
 })
 
-test('the flex column`s edge moves its right-hand neighbour, and stops at the flex column`s fit', () => {
-  assert.equal(gripTarget(TABLE, 'name'), 'use')
-  assert.equal(gripTarget(TABLE, 'n'), 'n')
-  // Item 1500 drawn, dragged 300 left: Used for 300 wider
-  assert.deepEqual(resizeColumn(null, TABLE, { id: 'name', dx: -300, start: { name: 1500, use: 160 } }), { use: 460 })
-  // dragged right: the neighbour narrows, down to its floor
-  assert.deepEqual(resizeColumn(null, TABLE, { id: 'name', dx: 40, start: { name: 1500, use: 160 } }), { use: 120 })
-  assert.equal(resizeColumn(null, TABLE, { id: 'name', dx: 400, start: { name: 1500, use: 160 } })?.use, bounds.use.min)
-  // the Item stops at its fit (120): from 200 drawn, only 80 px can go to the neighbour
-  assert.deepEqual(resizeColumn(null, TABLE, { id: 'name', dx: -300, start: { name: 200, use: 160 } }), { use: 240 })
-  // a flex column with nothing to its right has no edge to drag
-  const last: ResizeTable = { ...TABLE, ids: ['use', 'n', 'name'] }
-  assert.equal(gripTarget(last, 'name'), null)
-  assert.equal(resizeColumn(null, last, { id: 'name', dx: -300, start: { name: 900 } }), null)
+test('a second drag starts from the first, and a drag stops at the bounds', () => {
+  const after = resizeColumn(null, TABLE, { id: 'use', dx: 140, start: DRAWN })
+  assert.deepEqual(after, { [ALL_STATED]: 1, name: 720, use: 300, n: 120 })
+  assert.deepEqual(resizeColumn(after, TABLE, { id: 'n', dx: -RESIZE_STEP_PX, start: { ...DRAWN, use: 300 } }), { ...after, n: 112 })
+  assert.equal(resizeColumn(null, TABLE, { id: 'use', dx: 5000, start: DRAWN })?.use, LIMIT)
+  assert.equal(resizeColumn(null, TABLE, { id: 'use', dx: -5000, start: DRAWN })?.use, bounds.use.min)
+  assert.equal(resizeColumn(null, TABLE, { id: 'name', dx: -5000, start: DRAWN })?.name, bounds.name.min)
+  assert.equal(resizeColumn(null, TABLE, { id: 'gone', dx: 5, start: DRAWN }), null)
+})
+
+test('widths stored before every drag gave all of them one: kept, with the flex column filling the panel until the next drag', () => {
+  const old = { use: 300 }
+  assert.equal(fitColumns(COLS, ROWS, measure, { user: old, pane: PANE }).pixels, undefined)
+  assert.deepEqual(resizeColumn(old, TABLE, { id: 'n', dx: 10, start: { name: 580, use: 300, n: 120 } }), { [ALL_STATED]: 1, name: 580, use: 300, n: 130 })
 })
 
 test('a panel made narrower holds the drawn width; the stored one stays and comes back', () => {
-  const user = { use: 800, n: 90 }
+  const user = { [ALL_STATED]: 1, name: 120, use: 800, n: 90 }
   const at = (pane: number): number => fitColumns(COLS, ROWS, measure, { user, pane }).widths.use
   assert.equal(at(1000), 800)
   assert.equal(at(500), dragMaxPx(500))
@@ -105,18 +113,16 @@ test('a panel made narrower holds the drawn width; the stored one stays and come
   const start = { use: at(500), n: 90, name: 120 }
   assert.deepEqual(resizeColumn(user, small, { id: 'use', dx: 0, start }), user)
   assert.deepEqual(resizeColumn(user, small, { id: 'use', dx: 60, start }), user)
-  assert.deepEqual(resizeColumn(user, small, { id: 'use', dx: -60, start }), { use: dragMaxPx(500) - 60, n: 90 })
+  assert.deepEqual(resizeColumn(user, small, { id: 'use', dx: -60, start }), { ...user, use: dragMaxPx(500) - 60 })
   // and another column's drag leaves it alone
-  assert.deepEqual(resizeColumn(user, small, { id: 'n', dx: 10, start }), { use: 800, n: 100 })
+  assert.deepEqual(resizeColumn(user, small, { id: 'n', dx: 10, start }), { ...user, n: 100 })
 })
 
-test('a double-click forgets the width its edge sizes; the last one forgotten stores nothing', () => {
-  const user = { use: 400, n: 90 }
-  assert.deepEqual(resetColumn(user, TABLE, 'n'), { use: 400 })
-  // the flex column's edge sizes its neighbour, so that is what it forgets
-  assert.deepEqual(resetColumn(user, TABLE, 'name'), { n: 90 })
-  assert.equal(resetColumn({ use: 400 }, TABLE, 'use'), null)
-  assert.equal(resetColumn(null, TABLE, 'use'), null)
+test('a double-click forgets its column`s width; the last one forgotten stores nothing', () => {
+  assert.deepEqual(resetColumn({ use: 400, n: 90 }, 'n'), { use: 400 })
+  assert.equal(resetColumn({ use: 400 }, 'use'), null)
+  assert.equal(resetColumn({ [ALL_STATED]: 1, use: 400 }, 'use'), null)
+  assert.equal(resetColumn(null, 'use'), null)
   assert.equal(withoutUserWidth({ n: 1 }, 'use')?.n, 1)
   assert.deepEqual(withUserWidth(null, 'use', 200.6), { use: 201 })
 })

@@ -18,6 +18,7 @@ import {
   PACK_LAYERS,
   PACK_STYLES,
   PORT_KIND,
+  constructMarkers,
   noCounts,
   portLandings,
   succorMarker,
@@ -31,6 +32,7 @@ import {
 import { isCommonMob } from '../../../../shared/mobNames'
 import { ALL_ZONES, TOWNS, TOWN_ZONES, isOnAt, kindsAt, type PackLevel, type PackWanted } from '../../../../shared/packLevels'
 import { parcelVendor } from '../../../../shared/parcelVendors'
+import { BANKER_CLASS, NO_BANKERS, isBanker } from '../../../../shared/townServices'
 import { isNamed } from '../../../../shared/planner/itemSupply'
 import { voidlingsByStem } from '../../../../shared/voidlings'
 import { ZONES } from '../../../../shared/zones'
@@ -44,6 +46,8 @@ export interface PackInput {
   quests: readonly QuestEntry[]
   /** the Maps tab's Era choice */
   era: EraAsk
+  /** the bankers the player's own log named (logBankers.ts) */
+  bankers?: ReadonlySet<string>
 }
 
 interface SourceRow {
@@ -96,10 +100,10 @@ export interface PackMarkers {
 
 const GUARD = /^(guard|sentry|sentinel|watchman|deputy)\s/i
 
-/** A shopkeeper, a banker or a guildmaster, by the wiki page's own word; null for anyone else. */
-function townKind(m: MobEntry): MarkerKind | null {
+/** A banker, a shopkeeper or a guildmaster; null for anyone else. The banker first: the wiki marks some of them merchants too. */
+function townKind(m: MobEntry, bankers: ReadonlySet<string>): MarkerKind | null {
+  if (isBanker(m, bankers)) return 'banker'
   if (m.merchant === true || m.class === 'Merchant') return 'merchant'
-  if (m.class === 'Banker') return 'banker'
   return m.class?.startsWith('GM ') === true ? 'guildmaster' : null
 }
 
@@ -111,11 +115,11 @@ function lootKind(m: MobEntry): MarkerKind | null {
 
 /** What an NPC can be shown as, first choice first; never empty. One who takes parcels is that first: few do, and only a player
  *  who wants them has the kind on. */
-export const mobMarkerKinds = (m: MobEntry, givers: Pick<ReadonlyMap<string, unknown>, 'has'>): MarkerKind[] =>
-  parcelVendor(m) === null ? otherKinds(m, givers) : ['parcel', ...otherKinds(m, givers)]
+export const mobMarkerKinds = (m: MobEntry, givers: Pick<ReadonlyMap<string, unknown>, 'has'>, bankers = NO_BANKERS): MarkerKind[] =>
+  parcelVendor(m) === null ? otherKinds(m, givers, bankers) : ['parcel', ...otherKinds(m, givers, bankers)]
 
-function otherKinds(m: MobEntry, givers: Pick<ReadonlyMap<string, unknown>, 'has'>): MarkerKind[] {
-  const town = townKind(m)
+function otherKinds(m: MobEntry, givers: Pick<ReadonlyMap<string, unknown>, 'has'>, bankers: ReadonlySet<string>): MarkerKind[] {
+  const town = townKind(m, bankers)
   // "a gnome merchant" is a merchant first, and unnamed when merchants are off
   if (isCommonMob(m.name)) return [...(givers.has(m.name) ? (['quest'] as const) : []), ...(town === null ? [] : [town]), m.raidTarget === true ? 'named' : 'unnamed']
   const guard = town === null && GUARD.test(m.name)
@@ -128,12 +132,13 @@ function otherKinds(m: MobEntry, givers: Pick<ReadonlyMap<string, unknown>, 'has
 
 function mobLabel(row: MobPaneRow, kind: MarkerKind): string {
   if (kind === 'quest') return `${row.name} (quest)`
-  if (kind === 'banker' || kind === 'guildmaster') return `${row.name} (${row.entry.class ?? ''})`
+  if (kind === 'banker') return `${row.name} (${BANKER_CLASS})`
+  if (kind === 'guildmaster') return `${row.name} (${row.entry.class ?? ''})`
   if (kind === 'parcel') return `${row.name} (${parcelVendor(row.entry) === 'likely' ? 'likely ' : ''}Parcels)`
   return PACK_STYLES[kind].layer === 2 && row.level !== undefined ? `${row.name} (${row.level})` : row.name
 }
 
-export function packSources({ catalog, voidlings, ports, quests, era }: PackInput): PackSources {
+export function packSources({ catalog, voidlings, ports, quests, era, bankers }: PackInput): PackSources {
   const spots = voidlingsByStem(voidlings)
   const ix = questIndex(quests)
   const voidlingsNoSpot: string[] = []
@@ -143,15 +148,15 @@ export function packSources({ catalog, voidlings, ports, quests, era }: PackInpu
     voidlingsNoSpot,
     quests: ix,
     zones: ZONES.map(({ short, name }) => {
-      const fixed: MapMarker[] = []
+      const fixed: MapMarker[] = constructMarkers(short)
       for (const m of [succorMarker(short), voidlingMarker(spots.get(short))]) if (m !== null) fixed.push(m)
-      return { zone: short, name, fixed, rows: paneMobRows(name, catalog, { era, commons: true }).map((row) => sourceRow(row, ix)) }
+      return { zone: short, name, fixed, rows: paneMobRows(name, catalog, { era, commons: true }).map((row) => sourceRow(row, ix, bankers)) }
     })
   }
 }
 
-function sourceRow(row: MobPaneRow, ix: QuestIndex): SourceRow {
-  const kinds = mobMarkerKinds(row.entry, ix.byGiver)
+function sourceRow(row: MobPaneRow, ix: QuestIndex, bankers?: ReadonlySet<string>): SourceRow {
+  const kinds = mobMarkerKinds(row.entry, ix.byGiver, bankers)
   return { row, kinds, quests: kinds.includes('quest') ? questsOf(row.entry, ix) : [], gm: kinds.includes('guildmaster') ? gmClasses(row.entry) : [] }
 }
 
@@ -307,8 +312,8 @@ export function countsAt({ byZone }: Pick<PackMarkers, 'byZone'>, want: PackWant
 }
 
 /** Counted up when the app draws the same marks in another way, so an earlier pack shows as out of date. 2: labels make room for each
- *  other. 3: a coin for bankers. */
-const DRAWING = 3
+ *  other. 3: a coin for bankers. 4: smaller symbols, an envelope, labels above their mark, the services on button 1. */
+const DRAWING = 4
 
 /** A short stamp of the marks (FNV-1a over their text), kept with the pack: another stamp means the app now knows other marks. */
 export function packKey(zones: readonly PackZone[]): string {

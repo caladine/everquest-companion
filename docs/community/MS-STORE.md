@@ -35,12 +35,9 @@ Store. So:
 
 - **One commit.** Both packages of a release are built from the same `main_community` commit, in
   the same session. The only differences allowed are packaging and where updates come from.
-- **One version number.** Today's `0.1.0-test.N` cannot be written as a Store version (four plain
-  numbers, the last reserved as 0), so the scheme moves to plain `0.1.N`: the GitHub build is
+- **One version number.** A Store version is four plain numbers, the last reserved as 0. The GitHub build is
   `0.1.N` and the Store build is `0.1.N.0`, the same number in the Store's form. The app shows
-  `0.1.N` either way. Semver puts `0.1.21` above `0.1.0-test.20`, so installs already out there
-  update to it, and the update file stays `test.yml` because its name is pinned
-  (`electron-builder.yml`, checked with a build numbered 0.2.0).
+  `0.1.N` either way.
 - **Released together.** The GitHub release is published when the Store submission is certified,
   or the GitHub one goes first and the Store one follows within the certification delay; RELEASING.md
   says which (Phase 0 ruling). A Store submission that fails certification is fixed as the next
@@ -60,10 +57,8 @@ settled by a ruling in Phase 0 or tested in Phase 2.
    The Store build turns the app's own updater off (Electron sets `process.windowsStore` in an
    AppX/MSIX package, which is the switch). The GitHub build keeps updating itself.
 3. **Version numbers.** MSIX versions are four numbers, the fourth reserved by the Store (0), and
-   each submission must be higher than the last. electron-builder turns `0.1.0-test.20` into
-   `0.1.0.x` for every test build (it drops the `-test` part), which is why the version rule above
-   moves both channels to plain `0.1.N`. (Update 2026-12-02: versions have been plain `0.1.N`
-   since 0.1.55; the latest is 0.1.62.)
+   each submission must be higher than the last. Releases have been plain `0.1.N` since 0.1.55, so
+   `0.1.N.0` works as it stands.
 4. **Settings live somewhere else.** A packaged app's writes under `%APPDATA%` are virtualized into
    the package's private folder and deleted on uninstall, unlike the NSIS build, which keeps them.
    Two ways out, an owner ruling: accept separate settings (a player moving from the GitHub build
@@ -94,8 +89,6 @@ Every phase ends in a state that can stop: nothing reaches players before Phase 
   Daybreak for permission first.
 - Settings: separate per build, or shared through an unvirtualized folder (item 4 above). Shared is
   what "the same app however it was installed" asks for.
-- When the version scheme moves to plain `0.1.N`: at the next build (it can be done before the
-  Store exists, and nothing has been published yet), or with the first Store release.
 - Release order between the two channels.
 
 ### Phase 1: account and name (owner, about an hour, no code)
@@ -105,14 +98,6 @@ Every phase ends in a state that can stop: nothing reaches players before Phase 
 - Reserve the app name in Partner Center.
 - Copy the identity values from Product management, Product identity: Package/Identity/Name,
   Package/Identity/Publisher, and PublisherDisplayName. They go into Phase 2's config, exactly.
-
-### Phase 1b: the version scheme (code, small; can land before any Store work)
-
-- **Touches:** `package.json` (version `0.1.N`; the test-build procedure's bump), and
-  `scripts/community/publish-release.sh` (it accepts `0.1.N`, finds the `Test build 0.1.N:`
-  notes, and refuses a prerelease-shaped version; the tag stays `community-<version>`).
-- **Check:** a build numbered `0.1.21` is offered to an installed `0.1.0-test.20` by the local
-  feed test used for test.20 (RELEASING.md), and its `test.yml` and installer name carry `0.1.21`.
 
 ### Phase 2: a Store build that runs locally (code, about half a day)
 
@@ -141,8 +126,8 @@ Every phase ends in a state that can stop: nothing reaches players before Phase 
 - Description and feature list from the release notes, with the unofficial-and-not-affiliated line
   and the original author credited.
 - Screenshots of the main tabs.
-- A privacy policy page: the app reads the game's local files, sends nothing anywhere (telemetry and
-  feedback are off in the community build), and stores everything on the player's machine. It can
+- A privacy policy page: the app reads the game's local files and stores everything on the player's
+  machine. It sends nothing except Loot to the wiki, which is off until the player turns it on. It can
   be a page in this repository.
 - Age rating questionnaire; category Utilities or Games companion.
 - The `runFullTrust` justification (and `unvirtualizedResources`, if ruled): short, it gets cut off.
@@ -160,4 +145,4 @@ Every phase ends in a state that can stop: nothing reaches players before Phase 
 - Money: none for an individual account. Time: certification on every release, and keeping a second
   build config working.
 - It does not sign the GitHub installer. Players who download from GitHub still see SmartScreen
-  until the GitHub build is signed some other way (code signing is shelved; see RELEASING.md).
+  until the GitHub build is signed its own way, which the owner wants (RELEASING.md, "Code signing").

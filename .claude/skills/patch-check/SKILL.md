@@ -16,7 +16,7 @@ owner's install.
    entry: this whole check, its bullets against the code in the write-up (step 5), and `--record` on the work
    branch once the write-up is there. Notes can be posted before the client patches: the snapshot then prints
    "unchanged" (the launcher's `.DownloadInfo.txt` says "All files are up to date"); build what the notes alone
-   settle and leave the client rows for the next launch (2026-12-15 write-up).
+   settle and leave the client rows for the next launch.
 1. **Snapshot** (from the repo root, Node 24):
    `node scripts/community/client-files-snapshot.mjs`. It prints "unchanged" when no file moved
    since the last backup; then there is nothing to check unless the owner says the game patched (the
@@ -27,8 +27,7 @@ owner's install.
 3. **Read it as the doc's steps 3-5 say**: layout line first (both readers), then the spells data
    (removed keys are often the app's own key change), then each new or changed message id against the
    engine's parsers. A line the app should read gets a parser built from the client text with tests,
-   marked unconfirmed by a log line (owner, 2026-12-08: "if we can get real data from eqstr_us.txt
-   why not?").
+   marked unconfirmed by a log line (owner).
 4. **Build** what the findings call for on a work branch off `main_community` (RULES.md), scoped
    tests, merge.
 5. **Write up** in `docs/community/plans/<date>-patch-check.md` (a row per finding: the game change,

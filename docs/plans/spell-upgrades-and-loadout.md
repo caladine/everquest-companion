@@ -2,7 +2,9 @@
 
 Design doc. Library-first, in this tree's usual shape: pure models in `src/shared`, the joins in
 `src/main`, one new renderer AREA behind one nav row, and the spell page that already exists gaining
-the three sections it was always missing. Status: **PLANNED — not started.**
+the three sections it was always missing. Status: **BUILT and released.** The Loadout tab (§4.3, view id
+`spellLoadout`) was folded into the spell sets tab on 2026-11-30 (`appViews.ts` RETIRED_VIEWS). The rules in force are in
+`docs/community/agent/areas/spells.md`.
 
 Directed by the fork user (kaltinril). The ask, near-verbatim (2026-09-10):
 
@@ -192,7 +194,7 @@ This is that ticket.
 
 The named source's rates are reverse-engineered from community tooltip captures. Before adopting any
 of them this repo did what it did for `spellScale.ts`: measured them against
-`…\EverQuest Legends\Logs\eqlog_Drywrought_oggok.txt` (**2,007,769 lines**, read-only, 2026-09-10).
+`…\EverQuest Legends\Logs\eqlog_<Name>_<server>.txt` (**2,007,769 lines**, read-only, 2026-09-10).
 
 **The measurement is possible at all because the log states the rank on its own DoT ticks.** Nuke
 hits do not carry it (`You hit X for N points of magic damage by Odium.`), which is why
@@ -362,9 +364,7 @@ Nav row:  Spells                     (icon: AutoStoriesIcon; badge: beta)
 ```
 
 `VIEW_LABELS` gains three rows (a `Record<View, string>`, so forgetting one is a type error).
-`KNOWN_VIEWS` gains the three ids **inside the `UNRELEASED` splice** — the review gate the Factions
-tab is standing in today, and the exact path the Character sheet took to release (JOS-45 → JOS-327).
-`spell` stays out of `KNOWN_VIEWS`, unchanged and for its stated reason.
+`KNOWN_VIEWS` gains the three ids. `spell` stays out of `KNOWN_VIEWS`, unchanged and for its stated reason.
 
 `SPELL_AREA_VIEWS` is filtered by `KNOWN_VIEWS` the way `GEAR_AREA_VIEWS` is, so a tab appears exactly
 when the build can draw the view behind it. `SPELL_TAB_KEY = 'eq.spells.tab'` remembers the last tab;
@@ -648,43 +648,6 @@ owner-and-creator decision, not a thing this feature helps itself to.
 
 ---
 
-## 5. Waves
-
-Each wave is mergeable and leaves the app working. Branch `spell-upgrades`, worktree
-`.claude/worktrees/spell-upgrades`, based on **`origin/main`** — verified current: `origin/main` and
-`upstream/main` are both at `af7a938a` today, so no stale-base dance is needed. Fixes land on this
-branch and merge into `main_community`, never the reverse. **This branch never touches
-`shared/releaseNotes.ts`.**
-
-| wave | status | what landed |
-|---|---|---|
-| **0** | **DONE** | This doc. |
-| **1** | **DONE** `d3329b27` | `spellUpgrade.ts` + `spellStats.ts`, fully tested. AND the DoT damage rate corrected 6% → 3% tree-wide, measured on the owner's log (§0.9). |
-| **2** | **DONE** `bbf35432` `92b2e668` | The area shell: three view ids behind `UNRELEASED`, the nav row, `GearAreaTabs` → shared `AreaTabs`, main-side grant fold, `spellbook.ts`, and the Spellbook tab. Strip verified by grep on the build. |
-| **3** | **DONE** `f839ce54` | Spell page sections 5-7: grants, the whole mote ladder, and the donor-index inversion for "what carries it". The planner index memo moved to `planner/indexCurrent.ts` so one walk of the item corpus serves both handlers. |
-| **4** | **DONE** `bfe8eb21` | `spellsUsParse.ts` slot widening, cache **v6**, `good_effect` identified by measurement (field 126, 96.7% over 2,697 rows), `spellStack.ts` + 26 fixtures, and `conflictComponents`. Rust twin DEFERRED with a stated reason (§3.4). |
-| **5** | **DONE** `2a1d9d71` | The Upgrades tab: your own ladder ranked by value per mote, the dead-ends panel, and the unranked count. |
-| **6** | **DONE** `df5893b6` | The Loadout tab, `spellLoadout.ts`, and the `spells:stackViews` door. Scoring is caller-supplied pending `roleWeights.ts` (§3.5). |
-| **7** | **PARTIAL - blocked on the owner** | `tests/e2e/spells-gate.e2e.mts` lands and passes (14 checks on a real launch). **The gate is NOT flipped**, and must not be by an executor - see below. |
-
-### 5.1 What graduation still needs, and why it was not done here
-
-Two steps, in this order, and the ORDER is the whole point:
-
-1. **`TELEMETRY_VIEWS` (shared/telemetry.ts) widened, and the ingest Lambda DEPLOYED FIRST.** That
-   enum is validated server-side, so a client that reports a view the schema does not carry **400s
-   the whole batch and drops every counter in it** - not just the new tab's. `dwellView` already
-   fails closed for an unknown id, which is what makes the current gated state safe.
-2. **Then** the `KNOWN_VIEWS` splice in `appViews.ts` and the `UNRELEASED &&` guards in
-   `NavDrawer.tsx` / `MainColumn.tsx` become unconditional, and `unreleasedSpells.tsx` collapses to
-   plain imports the way `unreleasedCharacter.tsx` did.
-
-A server deploy is not an executor's call, and neither is deciding a surface is ready for players.
-So the gate stays up and `spells-gate.e2e.mts` guards it until the owner sequences the release -
-which is exactly the path the character sheet took (JOS-45 → JOS-327).
-
----
-
 ## 6. Fixtures and tests
 
 * `tests/spellUpgrade.test.mts` — the rate table, every rounding rule, the mote curve, and
@@ -699,7 +662,7 @@ which is exactly the path the character sheet took (JOS-45 → JOS-327).
   optimality, role-weight sensitivity, the gem-count report.
 * `tests/spellsUsParse.test.mts` — extended with slot rows; **still hand-authored**, never client
   bytes.
-* e2e per §5. The `respawn-timers` red on upstream main is unrelated and is not this branch's.
+* e2e: `tests/e2e/spells-area.e2e.mts`.
 
 ---
 
@@ -710,7 +673,6 @@ which is exactly the path the character sheet took (JOS-45 → JOS-327).
 1. **The DoT rate (§3.1) — ADOPT the source's 3%/tick, tree-wide.** The Leveling tab's `dot` and
    `hot` tables move with it. **Subsequently CONFIRMED against the owner's own log (§0.9)** — three
    spells, 2.6-3.0%/tier, with 6% excluded — so it ships marked `'measured'`.
-2. **Scope — all seven waves, straight through**, on one branch.
 
 **Taken at implementation time, recorded here as they land.**
 

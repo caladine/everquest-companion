@@ -56,6 +56,8 @@ export interface GuidePayload {
   stamps?: GuideStamp[]
   /** The leveling guide's "Where to obtain mats:" notes, per tradeskill (shared/guideTips.ts); absent reads as none. */
   tips?: Partial<Record<Tradeskill, GuideTip[]>>
+  /** The tools a combine gives back, as `recipeSlot`s (tradeskillTools.ts `returnedTools`); absent reads as none. */
+  tools?: string[]
 }
 
 export const EMPTY_GUIDES: GuidePayload = { leveling: {}, recipes: {}, names: {} }
@@ -142,6 +144,8 @@ export interface GuideIndex {
   recipes: ReadonlyMap<string, GuideRecipe>
   /** The leveling guide's named tips, by each item key they stand for, every tradeskill's together. */
   tips: ReadonlyMap<string, readonly GuideTip[]>
+  /** `GuidePayload.tools`. */
+  tools: ReadonlySet<string>
 }
 
 /** The wiki item a guide's spelling names exactly, or null: the name then stays plain text. */
@@ -166,7 +170,8 @@ function sourceOf(material: RecipeMaterial): GuideSource {
   }
 }
 
-const recipeSlot = (tradeskill: Tradeskill, key: string): string => `${tradeskill}|${key}`
+/** One item within one tradeskill. */
+export const recipeSlot = (tradeskill: Tradeskill, key: string): string => `${tradeskill}|${key}`
 
 /** Notes each material a recipe places at a merchant with a loc; the first place stated for a material stays. */
 function noteLocated(located: Map<string, GuideSource>, payload: GuidePayload, recipe: GuideRecipe): void {
@@ -191,7 +196,7 @@ export function indexGuides(payload: GuidePayload): GuideIndex {
     const route = payload.leveling[tradeskill]
     return { steps: route === undefined ? [] : [...route.steps, ...route.alternates], tips }
   })
-  return { payload, located, recipes, tips: tipsByItem(ladders, payload.names) }
+  return { payload, located, recipes, tips: tipsByItem(ladders, payload.names), tools: new Set(payload.tools ?? []) }
 }
 
 export const NO_GUIDES: GuideIndex = indexGuides(EMPTY_GUIDES)
@@ -248,15 +253,19 @@ export function guideRecipeFor(guide: GuideIndex, recipe: BookRecipe): GuideReci
 export function guideMaterialsFor(guide: GuideIndex, recipe: BookRecipe): readonly GuideMaterialLine[] {
   if (recipe.ingredients.length > 0) return NO_GUIDE_LINES
   const found = guideRecipeFor(guide, recipe)
-  if (found === null) return NO_GUIDE_LINES
-  return found.materials.map((material) => ({
-    name: material.name,
-    wikiName: wikiNameOf(guide, material.name),
-    key: guideKey(guide.payload, material.name),
-    ...(material.qty === undefined ? {} : { qty: material.qty }),
-    returned: material.returned === true,
-    source: sourceOf(material)
-  }))
+  if (found === null || recipe.tradeskill === undefined) return NO_GUIDE_LINES
+  const { tradeskill } = recipe
+  return found.materials.map((material) => {
+    const key = guideKey(guide.payload, material.name)
+    return {
+      name: material.name,
+      wikiName: wikiNameOf(guide, material.name),
+      key,
+      ...(material.qty === undefined ? {} : { qty: material.qty }),
+      returned: material.returned === true || guide.tools.has(recipeSlot(tradeskill, key)),
+      source: sourceOf(material)
+    }
+  })
 }
 
 /**

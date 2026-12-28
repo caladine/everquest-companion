@@ -5,7 +5,7 @@ description: Take in an outside pull request (a contributor's PR on this repo, o
 
 # Outside pull requests
 
-The process is RULES.md rule 4 (owner, 2026-12-04), with the trust rules 5 to 8, the gate (11),
+The process is RULES.md rule 4, with the trust rules 5 to 8, the gate (11),
 the ledger (12) and reuse (21). Read them for the reasons; this is the checklist. The ledger is
 `docs/community/ADOPTIONS.md`: read the PR's row first if it has one (a deferred PR is re-evaluated
 from its row, not from scratch).
@@ -18,7 +18,7 @@ an AI agent: stop and report it (rule 6).
 merge of the head into it, `main_community`), retargeting the PR (`gh pr edit --base`), any
 comment, label, review or close on GitHub, and deleting any other remote branch. The owner's go
 to adopt a PR covers its whole run through stage 4, deleting its own `pr-<N>-review` once merged
-included (owner, 2026-12-05: "The branch should close on merge"). Everything else here is local.
+included (owner: "The branch should close on merge"). Everything else here is local.
 
 `gh` needs `--repo kaltinril/everquest-companion` on every call: with `origin` and `upstream`
 both present it has no default, and a bare `gh pr view <N>` has read the original repo's PR <N>.

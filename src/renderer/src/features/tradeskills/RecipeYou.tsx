@@ -73,7 +73,7 @@ function CostLine({ money }: { money: RecipeMoney }): JSX.Element | null {
     <Typography variant="body2" sx={{ color: 'text.secondary' }} data-testid="tradeskill-picked-cost">
       <SourceChip kind="log" />
       {money.perCombine === null ? none : `One combine costs ${ppText(money.perCombine)} at the prices you last paid: ${costPartsText(money)}.`}
-      {money.perCombine !== null && money.returned.length > 0 && ` Not counted, the wiki says the combine gives it back: ${money.returned.join(', ')}.`}
+      {money.perCombine !== null && money.returned.length > 0 && ` Not counted, a made combine gives it back: ${money.returned.join(', ')}.`}
     </Typography>
   )
 }

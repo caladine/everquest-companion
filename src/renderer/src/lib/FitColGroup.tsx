@@ -9,13 +9,13 @@ import type { FitWidths } from './columnFit'
 
 /**
  * One `<col>` per id, in draw order. The `flex` column states no width: it takes what the others leave,
- * and the table's floor keeps that at least its own fit.
+ * and the table's floor keeps that at least its own fit. Once the player dragged an edge every column states its own.
  */
 export function FitColGroup({ ids, fit, flex }: { ids: readonly string[]; fit: FitWidths; flex?: string }): JSX.Element {
   return (
     <colgroup>
       {ids.map((id) => (
-        <col key={id} data-col={id} style={id === flex ? undefined : { width: fit.widths[id] }} />
+        <col key={id} data-col={id} style={id === flex && fit.pixels !== true ? undefined : { width: fit.widths[id] }} />
       ))}
     </colgroup>
   )
@@ -34,7 +34,8 @@ export const OWN_PAD = 'data-own-pad'
 export function fitTableSx(fit: FitWidths): Record<string, unknown> {
   return {
     tableLayout: 'fixed',
-    width: '100%',
+    // dragged: exactly the columns' sum, or the browser would share the room left among them and move the grabbed edge
+    width: fit.pixels === true ? fit.total : '100%',
     minWidth: fit.total,
     [`& tbody td:not([${OWN_PAD}])`]: { paddingLeft: '8px', paddingRight: '8px' },
     [`& thead th:not([${OWN_PAD}])`]: { paddingLeft: '4px', paddingRight: '4px' },

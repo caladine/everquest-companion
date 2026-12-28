@@ -122,7 +122,8 @@ function tryCover(ctx: RouteCtx, stock: Stock, recipe: BookRecipe, combines: num
     if (maker === null) return null
     const runs = Math.ceil(short / yieldOf(maker))
     if (recipeMaterials(ctx.facts.guides, maker).some((input) => spend(input, runs) !== 0)) return null
-    left.set(material.ingredient.key, runs * yieldOf(maker) - short)
+    // A tool made first is still there after the combines.
+    left.set(material.ingredient.key, runs * yieldOf(maker) - (material.tool ? 0 : short))
     premakes.push({ recipe: maker, combines: runs })
   }
   return { combines, premakes, left, fromAbove }

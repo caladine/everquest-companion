@@ -1,7 +1,7 @@
 # Design: hover tooltips on the combat + leveling charts
 
-Status: DESIGN ONLY — no source touched. Grounded in a read of the real components
-(paths below are absolute-from-repo-root).
+Status: BUILT. §0 describes the charts before it. The combat code named as `src/main/combat/*.ts` now runs in the engine
+(`engine/crates/fold/src/combat/`).
 
 ---
 
@@ -353,10 +353,9 @@ The curve's existing legend already names the marker kinds present; hover is wha
 
 ---
 
-## 5. (Deliberately not designed) — leveling drag-select
+## 5. Leveling drag-select
 
-A separate planning agent owns drag-select range statistics on the leveling chart (zone
-overlays, per-range stats). Nothing below designs it. §7.2 defines the seam it needs.
+Designed in [leveling-analytics.md](leveling-analytics.md) §6.3. §7.2 here is the seam between the two.
 
 ---
 
@@ -503,84 +502,13 @@ row: elapsed-only tooltips are complete without it. Marked optional in the wave 
 
 ---
 
-## 11. Risks
+## 11. Risks worth remembering
 
-| Risk | Mitigation |
-|---|---|
-| Removing per-tick `onMouseEnter` regresses hover fidelity (nearest-in-time can pick a neighbour). | The highlight ring (§3.1) makes the pick visible; `TICK_TOL_PX = 6` with lane restriction; unit tests pin the tie-break order. |
-| The marker rail changes `timelineMetrics.laneTop`, shifting lane geometry. | Rail height is 0 when `tl.markers` is empty (same conditional pattern `pinRows` already uses). Timeline isn't covered by `checkGrid`, so e2e layout risk is low — but re-run `test:e2e` anyway. |
-| `max-lines` (400) on `CombatDashboard.tsx` / `TimelineChart.tsx`. | Both are near the ceiling. New code goes into NEW files (`markerStyle.ts`, `timelineHitTest.ts`, `dpsAt.ts`, `ChartTooltip.tsx`); extracting `MARKER_COLOR`/`MARKER_WORD` out of `CombatDashboard.tsx` buys headroom. **Executors may not add ratchet entries.** |
-| `pointerEvents` layering swallows the wheel-zoom listener (native, non-passive, on the `<svg>`). | Hover listeners go on the **wrapper Box**, hover layer is `pointerEvents:'none'`. Verify wheel-zoom + drag-pan by hand after the change; the e2e can assert a wheel still changes the toolbar's visible-window text. |
-| Tooltip flicker at high pointer rates. | rAF + change-gating (§8.3); tolerance hysteresis is implicit because the picked index only changes when the cursor genuinely leaves the tick's ±6px. |
-| A `swap-gap` hover that guesses a level. | `levelAt` returns a discriminated union; the `swap-gap` arm has no `level` field at all, so a component **cannot** render one (TS enforces the honesty). |
-| Type-only-import rule for node tests. | D6. Any `@shared/combat` value import in a new pure module breaks `npm test` (no renderer alias). Enforce in review. |
-
----
-
-## 12. Wave plan
-
-Two waves, two agents each, **disjoint file ownership**. Each agent writes its own
-`tests/*.test.mts` (distinct filenames ⇒ no collision).
-
-### Wave 1 — shared primitives + the two hover surfaces that don't touch `CombatDashboard.tsx`
-
-**Agent 1A — shared tooltip + combat timeline hover**
-Owns (new): `src/renderer/src/lib/ChartTooltip.tsx`, `src/renderer/src/lib/rafThrottle.ts`,
-`src/renderer/src/features/combat/timelineHitTest.ts`,
-`src/renderer/src/features/combat/dpsAt.ts`,
-`src/renderer/src/features/combat/markerStyle.ts`, `tests/timelineHitTest.test.mts`.
-Owns (edit): `CombatTimeline.tsx`, `TimelineChart.tsx`, `timelineGeometry.ts`,
-`ProcsPanel.tsx` (re-export the two hues from `markerStyle.ts`), and the **import-line-only**
-edit in `CombatDashboard.tsx` that deletes `MARKER_COLOR`/`MARKER_WORD` and imports them.
-Optional (integrator's call): `src/shared/combat.ts` + `src/main/combat/segmentViews.ts`
-`startTs` addition (§9).
-Does NOT touch: anything under `features/leveling`, the rest of `CombatDashboard.tsx`.
-
-**Agent 1B — leveling hover**
-Owns (new): `src/renderer/src/features/leveling/levelChartGeometry.ts`,
-`tests/levelHover.test.mts`.
-Owns (edit): `levelCharts.tsx`, `LevelingView.tsx` (pass `aaPoints` to the level chart).
-Depends on `ChartTooltip` + `rafThrottle` from 1A → **1B must be briefed with the exact
-`ChartTooltip` prop contract from §2.1 and stub nothing**; if the two run truly in parallel,
-have 1A create both lib files FIRST (AGENTS.md: create any file you import before writing the
-import — keep the tree buildable).
-
-Gate: `npm run typecheck` · `npm run lint` (ratchet must not grow — `EQ_LINT_NO_RATCHET=1 npx
-eslint .` for the true state) · `npm test`. Commit.
-
-### Wave 2 — the DPS curve + proof
-
-**Agent 2A — DPS-over-time curve hover**
-Owns (edit): `CombatDashboard.tsx` (hover layer, delete `MarkerTicks`' `<title>`),
-`dpsChart.ts` (add `tAtUserX`). Owns (new): `tests/dpsChartHover.test.mts`.
-Reuses 1A's `pickMarker` / `dpsAt` / `ChartTooltip` untouched.
-
-**Agent 2B — e2e hover assertions**
-Owns: `tests/e2e/appHarness.mts`, `tests/e2e/combat-dashboard.e2e.mts` only.
-New helper in the harness:
-
-```ts
-export async function hoverAt(page: Page, sel: string, fx: number, fy: number): Promise<void>
-// resolve the element rect, then page.mouse.move(x, y) — a REAL pointer move, so
-// ev.buttons === 0 and the bail-out in §7 is exercised as the user exercises it.
-export function tooltipText(page: Page): Promise<string>   // [data-testid="chart-tooltip"]
-```
-
-Assertions (identities, never today's numbers — AGENTS.md "frozen numbers rot"):
-1. In Timeline view, moving the mouse into the plot renders exactly one
-   `[data-testid="chart-tooltip"]`; moving out removes it.
-2. That tooltip's text **matches `/\d+(\.\d+)?[kM]? dps/`** and contains `rolling`.
-3. Hovering the plot with the **button held** (`page.mouse.down()` → `move` → `up`) renders
-   **zero** tooltips — the drag/hover seam, asserted rather than assumed.
-4. On the Dashboard's DPS card, a hover produces a tooltip (marker presence is
-   log-dependent ⇒ if `tl.markers` is empty in the live log, `note()` it rather than fail —
-   same convention as the existing quiet-log steps).
-5. `no renderer console errors` (the existing final check) still passes.
-
-Gate: `npm run typecheck` · `npm run lint` · `npm test` · `npm run test:e2e`. Commit.
-
-### Out of scope (state plainly, do not drift into)
-
-Drag-select range statistics on the leveling chart (owned by a separate planning agent);
-any change to the game log; any change to the engine's aggregates; touching the overlay
-bundle.
+- Picking the nearest tick in time can pick a neighbour. The highlight ring shows which one was picked, `TICK_TOL_PX = 6` holds it to
+  one lane, and tests pin the tie-break.
+- The marker rail has height 0 when there are no markers, or every lane would shift.
+- Hover listeners sit on the wrapper box and the hover layer has `pointerEvents: 'none'`. On the `<svg>` they would swallow the native
+  wheel zoom.
+- `levelAt` answers a union whose `swap-gap` arm has no `level` field, so no component can show a guessed level.
+- A value import of `@shared/combat` in a pure module breaks `npm test`: node knows no such alias (D6).
+- A hover test must send a real pointer move and must hold: with the button down, no tooltip is drawn.

@@ -124,11 +124,18 @@ export const HEADER_MAX_PX = 200
 /** How many of a column's longest texts are measured, per column (see the file header). */
 export const SAMPLE = 40
 
-/** The widths of a table's columns, by id, and their sum: the table's `minWidth`. */
+/**
+ * The widths of a table's columns, by id, and their sum: the table's `minWidth`. `pixels`: the player dragged an edge
+ * (`ALL_STATED`), so every column states its width, the flex one too, and the table is exactly their sum.
+ */
 export interface FitWidths {
   widths: Readonly<Record<string, number>>
   total: number
+  pixels?: true
 }
+
+/** The mark a drag leaves in a stored width map: every column was given a width then, not only the one dragged. */
+export const ALL_STATED = '*'
 
 const piecesOf = (c: FitCell): readonly FitPiece[] => (typeof c === 'string' ? [{ text: c }] : c)
 const lengthOf = (c: FitCell): number => piecesOf(c).reduce((n, p) => n + p.text.length, 0)
@@ -285,7 +292,7 @@ export function fitColumns<R>(cols: readonly FitColumn<R>[], rows: FitRows<R>, m
     widths[c.id] = w
     total += w
   }
-  return { widths, total }
+  return { widths, total, ...(user?.[ALL_STATED] === undefined ? {} : { pixels: true as const }) }
 }
 
 /**
@@ -310,7 +317,7 @@ export const ROOM_MARGIN_PX = 8
  */
 export function growIntoRoom(fit: FitWidths, whole: Readonly<Record<string, number>>, pane: number, order: readonly string[]): FitWidths {
   let spare = pane - ROOM_MARGIN_PX - fit.total
-  if (pane <= 0 || spare <= 0) return fit
+  if (fit.pixels === true || pane <= 0 || spare <= 0) return fit
   const widths: Record<string, number> = { ...fit.widths }
   let grown = 0
   for (const id of order) {
@@ -336,7 +343,7 @@ export function growIntoRoom(fit: FitWidths, whole: Readonly<Record<string, numb
 export function flexGivesWay(fit: FitWidths, flex: string, pane: number, floor: number): FitWidths {
   const over = fit.total - (pane - ROOM_MARGIN_PX)
   const have = fit.widths[flex]
-  if (pane <= 0 || over <= 0 || have === undefined || have <= floor) return fit
+  if (fit.pixels === true || pane <= 0 || over <= 0 || have === undefined || have <= floor) return fit
   const give = Math.min(over, have - floor)
   return { widths: { ...fit.widths, [flex]: have - give }, total: fit.total - give }
 }

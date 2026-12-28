@@ -25,7 +25,7 @@ the one home for look and wording rules. Find your need in a table, use the comp
 
 ## Which control
 
-Owner, 2026-12-16: "we need to conform, some pages have buttons for filters, some have toggles, etc".
+Owner: "we need to conform, some pages have buttons for filters, some have toggles, etc".
 
 | The player wants to | Use | Seen at |
 | --- | --- | --- |
@@ -59,8 +59,7 @@ Owner, 2026-12-16: "we need to conform, some pages have buttons for filters, som
 24 px, as tall as a filter chip; 12 px words as written, 8 px at each side. The same everywhere: beside chips, beside a search
 box, in a card, for a setting.
 
-- Owner, 2026-12-24, shown the 39 px one in capitals in Preferences and on the Maps list: "Those things are too tall now". Then,
-  asked whether every joined button takes the new small look: "All buttons should look like that yeah".
+- Owner, on the taller one in capitals: "Those things are too tall now"; on this one: "All buttons should look like that yeah".
 - **What an option can hold:** a `label` (words, or a picture with an `ariaLabel`), a dimmed `note` after it (a count), a hover
   (`title`, or `tip` for one the app draws), `disabled`. `onNone` lets the picked one go. A row that needs more adds an option to
   `ViewToggle`, never a group of its own.
@@ -71,7 +70,7 @@ box, in a card, for a setting.
 
 ## Nothing is hidden without a way back
 
-Owner, 2026-12-15, standing: "we need to make sure nothing is ever hidden if we don't have a filter to bring it back".
+Owner, standing: "we need to make sure nothing is ever hidden if we don't have a filter to bring it back".
 Any rule that takes rows, items or cards off a list (deity, class, era, junk, owned, done, collected, trivial, a removal
 flag) needs all three:
 
@@ -96,7 +95,7 @@ flag) needs all three:
 | Piece | Use | Rules |
 | --- | --- | --- |
 | Tab bar | [SectionTabs](../../../src/renderer/src/components/SectionTabs.tsx); Gear and Spells: [AreaTabs](../../../src/renderer/src/components/AreaTabs.tsx) | Never a bare `<Tabs>`. Beside other controls: `divider={false}`, and `SECTION_ROW_SX` on the row |
-| Page title | [AreaTitle](../../../src/renderer/src/components/AreaTitle.tsx): name, one short help line, extras | A page that starts with a tab bar has no title row |
+| Page title | [AreaTitle](../../../src/renderer/src/components/AreaTitle.tsx): name, `views` (a `ViewToggle` between a page's views, right after the name), one short help line, extras | A page that starts with a tab bar has no title row |
 | Toolbar | MUI `small` throughout, one wrapping row | Order: search, Clear filters, pickers, view toggle, filter chips, then the count and actions |
 | Panel | `Paper variant="outlined"`, padding 1.5 | Shadows are for popups only |
 | Number tile, card grid | [StatTile](../../../src/renderer/src/lib/StatTile.tsx), [AlignedGrid](../../../src/renderer/src/lib/AlignedGrid.tsx) | Cards in a row line up |
@@ -105,11 +104,11 @@ flag) needs all three:
 | Fold, or a list cut short | [FoldToggle](../../../src/renderer/src/lib/FoldToggle.tsx), [ShowAllButton](../../../src/renderer/src/components/ShowAllButton.tsx) | Say what is inside and how many: "Show all 40 mobs". `strong` where the label is itself the answer ("Compare with WSM: Combat (3 different)") |
 
 - A tab's name is written once, in `VIEW_LABELS` ([appViews.ts](../../../src/renderer/src/appViews.ts)). Links and Back buttons read it there.
-- Every tab shows for everyone (owner, 2026-10-28), until the player hides it from the left menu. None is "coming soon".
-- Pages use the window's full width; no cap on it (owner, 2026-12-18).
+- Every tab shows for everyone (owner), until the player hides it from the left menu. None is "coming soon".
+- Pages use the window's full width; no cap on it (owner).
 - A page whose sub-tabs differ in height puts `data-stable-gutter` on its root, so it does not shift sideways.
 
-**A player is never left guessing what is wrong** (owner, 2026-11-19). A screen that is empty, stuck or old says why in
+**A player is never left guessing what is wrong** (owner). A screen that is empty, stuck or old says why in
 plain words and what to try. A silent wait and a wrong reason are both bugs. Recovering by itself is good, and comes second.
 
 | State | Show |
@@ -121,7 +120,7 @@ plain words and what to try. A silent wait and a wrong reason are both bugs. Rec
 
 ## Tables and long lists
 
-- **Every table sorts, on every column** (owner, 2026-12-03, standing), a grid with a header row too. Use
+- **Every table sorts, on every column** (owner, standing), a grid with a header row too. Use
   `useColumnSort(TABLE_SORT_KEYS.<new key>, SPEC)` ([useTableSort](../../../src/renderer/src/lib/useTableSort.ts)), `SortHeadCell` or `SortLabel`
   ([SortHeadCell](../../../src/renderer/src/lib/SortHeadCell.tsx)) and `sortByColumn` ([tableSort](../../../src/shared/tableSort.ts)). Guard:
   `tests/tableSortPolicy.test.mts`; an exemption there needs its reason.
@@ -132,7 +131,7 @@ plain words and what to try. A silent wait and a wrong reason are both bugs. Rec
   - Sort the whole list before cutting it to a page or a window. Sort keys are added, never renamed.
   - Not sorted, on purpose: a list with no headers, a tree, a sequence (route steps), and the respawn overlay (a header click
     there hides the column; its own setting sorts).
-- **Tables fit their content, up to a max** (owner, 2026-12-12; 2026-12-17: "as SMALL and SHORT as possible, without
+- **Tables fit their content, up to a max** (owner: "as SMALL and SHORT as possible, without
   sacrificing UI/UX and information"). Size columns with [useColumnFit](../../../src/renderer/src/lib/useColumnFit.ts) and
   [FitColGroup](../../../src/renderer/src/lib/FitColGroup.tsx) (`fitTableSx`); a grid list takes `fitGridTemplate`
   ([columnFit](../../../src/renderer/src/lib/columnFit.ts)). No percentage widths.
@@ -140,18 +139,20 @@ plain words and what to try. A silent wait and a wrong reason are both bugs. Rec
     in `TABLE_WIDTH_KEYS`, and give the `<Table>` the hook's `tableRef`.
   - A drag stops a little short of the table's panel (`dragMaxPx`; owner, 2026-12-27: "Slightly less then the panel because they
     need to be able to find the edge to shrunk it"). The fit keeps its own max.
+  - The grabbed edge follows the mouse and no other column changes width (owner, 2026-12-27, the Loot tab made like Gear). E2e:
+    `expectEdgeFollows` (`tests/e2e/dragLimitSteps.mts`).
   - A wide table scrolls sideways in its own box, never the page. Cut text ends in … and has a `title` or a hover card.
-  - The sizes, traps and guards: [BRANCH_NOTES.md](BRANCH_NOTES.md), "Tables fit their content".
+  - The sizes, traps and guards: [areas/app-ui.md](areas/app-ui.md), "Tables fit their content".
 - **A growing list lives in a FIXED-height scroll box:** its own height and `overflow: auto`. The panel that must survive gets
   `flexGrow: 1` and `minHeight: 0`. (Why: the content area scrolls, so `height: 100%` holds nothing and a growing panel
-  squeezes its neighbours to 0 px.) The Leveling tab is the exception: one tall page the app scrolls (owner, 2026-08-13); a
+  squeezes its neighbours to 0 px.) The Leveling tab is the exception: one tall page the app scrolls (owner); a
   list there is capped only when its measured length asks for it.
 - Long lists draw only the rows in view: [useWindowedRows](../../../src/renderer/src/lib/useWindowedRows.ts) for one row height,
   [useMeasuredRows](../../../src/renderer/src/lib/useMeasuredRows.ts) for mixed heights.
 
 ## Hovers and links
 
-**Tooltip and caveat diet** (owner, 2026-08-05) and **screen text is short** (owner, 2026-10-21: "a single 7-15 word
+**Tooltip and caveat diet** (owner) and **screen text is short** (owner: "a single 7-15 word
 sentence"; "we just hit them with so much text to read").
 
 - A tooltip names a control or helps the player act: one sentence of 7 to 15 words. When in doubt, delete it and let the
@@ -166,7 +167,7 @@ sentence"; "we just hit them with so much text to read").
 
 | For | Use |
 | --- | --- |
-| A word tooltip | [lib/Tooltip](../../../src/renderer/src/lib/Tooltip.tsx), never MUI's own: it gives the hand cursor (owner, 2026-08-04). `cursor="inherit"` on text to select |
+| A word tooltip | [lib/Tooltip](../../../src/renderer/src/lib/Tooltip.tsx), never MUI's own: it gives the hand cursor (owner). `cursor="inherit"` on text to select |
 | A sentence about a toolbar control | [InfoTip](../../../src/renderer/src/lib/InfoTip.tsx), the small (i), not a caption |
 | A hover that is a card | `lib/Tooltip` with `CARD_TIP_SX`. Buttons inside its anchor go in a `QuietSlot` ([quietHover](../../../src/renderer/src/lib/quietHover.tsx)) |
 | An item, a spell, a mob | [KnownItemTooltip](../../../src/renderer/src/lib/KnownItemTooltip.tsx), `SpellTooltip` ([SpellCard](../../../src/renderer/src/lib/SpellCard.tsx)), `MobCard` ([hoverCards](../../../src/renderer/src/lib/hoverCards.tsx)) |
@@ -179,7 +180,7 @@ sentence"; "we just hit them with so much text to read").
   `tests/e2e/loot-sort.e2e.mts`, `tests/e2e/sky-dropdowns.e2e.mts`.
 - A name the app cannot open is plain text. No dead links.
 - A Back button says where it goes: "Back to Loot" ([OriginBack](../../../src/renderer/src/lib/OriginBack.tsx)).
-- Popups stay inside the window (owner, 2026-12-03). The theme does it; a popup with its own `modifiers` spreads
+- Popups stay inside the window (owner). The theme does it; a popup with its own `modifiers` spreads
   `POPUP_MODIFIERS` ([popupBounds](../../../src/renderer/src/lib/popupBounds.ts)) first. Guards: `tests/popupBounds.test.mts`,
   `tests/tooltipLayer.test.mts`.
 
@@ -198,11 +199,11 @@ sentence"; "we just hit them with so much text to read").
 Overlays are small windows over the game ([src/renderer/src/overlay](../../../src/renderer/src/overlay)) with parts of their own.
 
 - Plain React and inline styles. Never import `@mui` there; the theme does not reach them.
-- **No tooltips** (owner, 2026-08-16): a button's name is its `aria-label`. Item and mob hover cards are fine. Guard:
+- **No tooltips** (owner): a button's name is its `aria-label`. Item and mob hover cards are fine. Guard:
   `tests/overlayTooltipPolicy.test.mts`.
 - Locked, clicks go through to the game, except on the header's selector and, while the list is longer than its window,
   the scroll grip; on the alert banner, except on a
-  line's move button and × (owner, 2026-12-10 and 2026-12-24). Draw tools and the footer only while unlocked. Guards:
+  line's move button and × (owner). Draw tools and the footer only while unlocked. Guards:
   `tests/overlayLockedSelector.test.mts`, `tests/overlayHotZone.test.mts`.
 - It works at the smallest size, 140 x 90. `useToolsRowRoom` says when the tools row fits.
 
@@ -216,7 +217,7 @@ Overlays are small windows over the game ([src/renderer/src/overlay](../../../sr
 
 ## Words
 
-- **No em dashes in copy** (owner, 2026-08-08), and no en dashes. Use " - ", or better, write two sentences. An empty value
+- **No em dashes in copy** (owner), and no en dashes. Use " - ", or better, write two sentences. An empty value
   is "-" or a short label. This covers strings, hovers, overlays and release notes, old ones too; not code comments.
   Guard: `tests/copyNoEmDash.test.mts`.
 - **Sentence case:** "Hide tradeskill items". Names keep their capitals: "Plane of Sky", "Open in Combat".
@@ -226,7 +227,7 @@ Overlays are small windows over the game ([src/renderer/src/overlay](../../../sr
   [healRows](../../../src/renderer/src/features/combat/healRows.ts)). Once per row; any longer form goes in the hover.
 - Plain, short words a player knows. Never file names, ticket numbers or how a number was worked out.
 - Waiting words end in one … character, not three dots: "Reading log…".
-- **Words never break mid-word** (owner, 2026-12-12: "we need to make sure this type of thing NEVER happens again!"). Names wrap
+- **Words never break mid-word** (owner: "we need to make sure this type of thing NEVER happens again!"). Names wrap
   at spaces. Never `overflowWrap: 'anywhere'`, `wordBreak: 'break-all'` or `'break-word'` on names, least of all with
   `minWidth: 0` in a flex row. Give the text room: small notes on their own line, buttons fixed on the right. Only a path, a
   log line, a URL or a code may break. A short hyphenated label takes `whiteSpace: 'nowrap'`. Guards:
@@ -251,8 +252,8 @@ Overlays are small windows over the game ([src/renderer/src/overlay](../../../sr
   `secondary.main` blue (a filter that is on), `text.secondary`, `divider`, `background.paper`.
 - Good, bad and caution are `success`, `error` and `warning`. Where the theme does not reach (overlays, a shade of its own),
   `goodBadVar` or `goodBadTint` ([goodBad](../../../src/shared/goodBad.ts)), so the colorblind setting works. Guards:
-  `tests/goodBad.test.mts`, `tests/goodBadWiring.test.mts`. Detail: BRANCH_NOTES.md, "Colorblind-friendly colours".
-- **A button that deletes or resets is red or amber, by what the player loses** (owner, 2026-12-24: "Red and follow the color
+  `tests/goodBad.test.mts`, `tests/goodBadWiring.test.mts`. Detail: [areas/app-ui.md](areas/app-ui.md), "Colours for good and bad".
+- **A button that deletes or resets is red or amber, by what the player loses** (owner: "Red and follow the color
   settings the user choses", then "maybe less dangerous things like resetting should stay amber?"). Read what its handler
   throws away, then pick:
 
@@ -271,7 +272,7 @@ Overlays are small windows over the game ([src/renderer/src/overlay](../../../sr
   ([conColor](../../../src/shared/conColor.ts)), quests ([questColors](../../../src/renderer/src/features/quests/questColors.ts)).
 - Text sizes are theme variants: `h6` page title, `subtitle2` card title, `body2` text, `caption` small print, `overline` small
   section heading. The font comes from the theme.
-- **There is no smallest text size, but every text follows the size the player picked** (owner, 2026-12-24: "As long as
+- **There is no smallest text size, but every text follows the size the player picked** (owner: "As long as
   it's all relative to the font size the user choses it's fine").
   - Main window: Preferences > Text size zooms the whole window ([uiScale](../../../src/shared/uiScale.ts)), so a size in px
     follows by itself, in charts too. Overlays: only what is inside `ScaledContent` (`OverlayContent` has it) follows.

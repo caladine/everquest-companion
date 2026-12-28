@@ -285,7 +285,7 @@ test('U5 offer ids are stable and content-derived (the per-offer dismissal key)'
   assert.equal(a.id, 'upgrade:allure:allure iii>allure vi')
 })
 
-test('U6 a spell whose own name ends in a numeral is not a rank of its family (BRANCH_NOTES 2026-12-06)', () => {
+test('U6 a spell whose own name ends in a numeral is not a rank of its family (agent/areas/spells.md)', () => {
   // Cannibalize III is a spell; Cannibalize V is Cannibalize at upgrade V. Not an upgrade of III.
   const canni = [buildSpellLine('cannibalize', ['Cannibalize', 'Cannibalize III', 'Cannibalize V'], { 'Cannibalize V': 5000 })]
   assert.deepEqual(detectRankUpgrades([rankAlert('a1', 'Cannibalize III')], canni), [])

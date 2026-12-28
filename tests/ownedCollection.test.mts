@@ -1,4 +1,4 @@
-// Items in the collection still count as owned (plans/2026-12-08-collections-owned-items.md, S2/S4).
+// Items in the collection still count as owned (agent/areas/held-counts.md).
 // The owner, 2026-12-08: collected items "can be take out and put back in at will", so a piece on a
 // completed collection page is owned; recommendations should say "you have this item, we know because of
 // the achievement, go ahead and use it on you or your pet". The export never names a piece in the book, so

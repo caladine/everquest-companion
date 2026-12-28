@@ -337,7 +337,7 @@ const migrateToV5: Migration = {
 
 // -------------------------------------------------- 5 → 6: usage-analytics prefs
 //
-// docs/plans/usage-analytics.md wave A1. ONE new top-level blob:
+// Analytics was removed 2026-11-20; the step stays for old stores. ONE new top-level blob:
 //
 //   `telemetry` {enabled:true, noticeShown:false, analyticsId:null}
 //

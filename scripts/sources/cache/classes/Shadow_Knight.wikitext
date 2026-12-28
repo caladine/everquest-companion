@@ -2101,6 +2101,8 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 </div>
 
 = Alternate Advancement =
+'''[[Alternate Advancement#Archetype AAs|Archetype AAs]]''' include: Double Riposte, Finishing Blow, Improved Bash.
+
 {{#lsth:Alternate Advancement|Shadow Knight Class AAs}}
 
 = Pet Guide =
@@ -2113,44 +2115,45 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 
 {| class="eoTable2 sortable"
 ! Level || Skill || Cap at level 50
+! Cap Above 50
 |-
-|1 || [[1 Hand Blunt]] || 250
+|1 || [[1 Hand Blunt]] || 250 || 265
 |-
-|1 || [[Skill Piercing|1 Hand Piercing]] || 250
+|1 || [[Skill Piercing|1 Hand Piercing]] || 250 || 265
 |-
-|1 || [[1 Hand Slashing]] || 250
+|1 || [[1 Hand Slashing]] || 250 || 265
 |-
-|1 || [[2 Hand Blunt]] || 250
+|1 || [[2 Hand Blunt]] || 250 || 265
 |-
-|1 || [[2H Piercing|2 Hand Piercing]] || 250
+|1 || [[2H Piercing|2 Hand Piercing]] || 250 || 265
 |-
-|1 || [[2 Hand Slashing]] || 250
+|1 || [[2 Hand Slashing]] || 250 || 265
 |-
-|1 || [[Archery]] || 220
+|1 || [[Archery]] || 220 || 235
 |-
-|1 || [[Throwing]] || 250
+|1 || [[Throwing]] || 250 || 265
 |-
-|1 || [[Bash]] || 225
+|1 || [[Bash]] || 225 || 250
 |-
-|1 || [[Defense]] || 230
+|1 || [[Defense]] || 230 || 250
 |-
-|1 || [[Hand to Hand]] || 195
+|1 || [[Hand to Hand]] || 195 || 210
 |-
-|1 || [[Offense]] || 200
+|1 || [[Offense]] || 200 || 215
 |-
-|1 || [[Taunt]] || 200
+|1 || [[Taunt]] || 200 || 215
 |-
-|9 || [[Skill Reave|Reave]] || 210
+|9 || [[Skill Reave|Reave]] || 210 || 235
 |-
-|10 || [[Disarm]] || 255
+|10 || [[Disarm]] || 255 || 280
 |-
-|10 || [[Dodge]] || 205
+|10 || [[Dodge]] || 205 || 230
 |-
-|15 || [[Parry]] || 180
+|15 || [[Parry]] || 180 || 205
 |-
-|20 || [[Double Attack]] || 255
+|20 || [[Double Attack]] || 255 || 235
 |-
-|20 || [[Riposte]] || 155
+|20 || [[Riposte]] || 155 || 180
 |}
 
 ==Casting Skills==
@@ -2158,19 +2161,19 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 {| class="eoTable2"
 ! Level || Trained || Skill || Cap Until 50 || Cap Above 50
 |-
-|1 || No || Abjuration || 235 || 235
+|1 || No || Abjuration || 235 || 270
 |-
-|1 || No || Alteration || 235 || 235
+|1 || No || Alteration || 235 || 270
 |-
-|1 || No || Channelling || 200 || 220
+|1 || No || Channelling || 200 || 210
 |-
-|1 || No || Conjuration || 235 || 235
+|1 || No || Conjuration || 235 || 270
 |-
-|1 || No || Divination || 235 || 235
+|1 || No || Divination || 235 || 270
 |-
-|1 || No || Evocation || 235 || 235
+|1 || No || Evocation || 235 || 270
 |-
-|1 || No || Meditate || 185 || 235
+|1 || No || Meditate || 185 || 275
 |}
 
 ==Miscellaneous Skills==
@@ -2178,19 +2181,19 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 {| class="eoTable2"
 ! Level || Trained || Skill || Cap Until 50 || Cap Above 50
 |-
-|1 || No || Athletics || ? || ?
+|1 || No || Athletics || ? || 250
 |-
-|1 || No || Strategy || ? || ?
+|1 || No || Strategy || ? || 250
 |-
-|1 || No || Beg || 200 || 200
+|1 || No || Beg || 200 || 275
 |-
-|1 || No || Bind Wound || 100 || 200
+|1 || No || Bind Wound || 100 || 300
 |-
 |1 || No || Fishing || 200 || 200
 |-
 |1 || No || Sense Heading || 200 || 200
 |-
-|1 || No || Swimming || 200 || 200
+|1 || No || Swimming || 200 || 275
 |-
 |35 || No || Hide || 75 || 75
 |}

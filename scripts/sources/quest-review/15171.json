@@ -8,7 +8,7 @@
     },
     "handIns": [
       {
-        "item": "The head of Sir Edwin Motte"
+        "item": "Head of Sir Edwin Motte"
       },
       {
         "item": "Symbol of the Apprentice"
@@ -59,7 +59,7 @@
         "item": "Slime Blood of Cazic-Thule"
       },
       {
-        "item": "Prepared Reagents Box"
+        "item": "Prepared Reagent Box"
       },
       {
         "item": "Tome of Instruction"
@@ -87,7 +87,7 @@
         "order": 1,
         "part": "Stage 1: Symbol of the Apprentice",
         "receives": [
-          "The head of Sir Edwin Motte"
+          "Head of Sir Edwin Motte"
         ],
         "text": "Kill Sir Edwin Motte and loot his head",
         "zone": "East Freeport"
@@ -95,7 +95,7 @@
       {
         "gives": [
           {
-            "item": "The head of Sir Edwin Motte"
+            "item": "Head of Sir Edwin Motte"
           }
         ],
         "id": "bda74071",
@@ -320,14 +320,14 @@
         "order": 15,
         "part": "Stage 5: Gkzzallk in a Box",
         "receives": [
-          "Prepared Reagents Box"
+          "Prepared Reagent Box"
         ],
-        "text": "Give the journal, Cloak of Spiroc Feathers, Eye of Innoruuk and Slime Blood of Cazic-Thule to Drendico Metalbones and receive the Prepared Reagents Box"
+        "text": "Give the journal, Cloak of Spiroc Feathers, Eye of Innoruuk and Slime Blood of Cazic-Thule to Drendico Metalbones and receive the Prepared Reagent Box"
       },
       {
         "gives": [
           {
-            "item": "Prepared Reagents Box"
+            "item": "Prepared Reagent Box"
           }
         ],
         "id": "ec85da9a",
@@ -338,7 +338,7 @@
         "receives": [
           "Tome of Instruction"
         ],
-        "text": "Give the Prepared Reagents Box to Kazen Fecae and receive the Tome of Instruction"
+        "text": "Give the Prepared Reagent Box to Kazen Fecae and receive the Tome of Instruction"
       },
       {
         "coin": "10 gold",
@@ -386,11 +386,11 @@
     ]
   },
   "page": "Necromancer Epic Quest",
-  "pageRev": 224091,
+  "pageRev": 224456,
   "pageid": 15171,
   "reason": "missing",
-  "reviewedAt": "2026-12-25",
-  "rulesHash": "e45f560ef941",
+  "reviewedAt": "2026-12-27",
+  "rulesHash": "e07441af6a19",
   "validation": {
     "ok": true,
     "unmatched": [],

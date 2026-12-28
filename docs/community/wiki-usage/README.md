@@ -1,11 +1,10 @@
 # Wiki usage ledger
 
-Every request this project sends to eqlwiki.com, so it can be audited (owner, 2026-10-23: "i want to
-audit and make sure we are not using it more than we need to"; "he doesn't care for what reason we
-hit the EQLWiki, so i want to track it all"). Every request names the fork in its User-Agent:
+Every request this project sends to eqlwiki.com, so it can be audited (owner: "i want to audit and make
+sure we are not using it more than we need to"). Every request names the fork in its User-Agent:
 `eql-companion-community/<version> (+https://github.com/kaltinril/everquest-companion)`, the version being
-`dev` for the scripts (`src/shared/wikiAgent.ts`). Up to 0.1.83 it was `everquest-companion/0.1 (+…kaltinril…)`,
-the same first word as the original app, so the wiki's admin counted the two together (2026-12-23).
+`dev` for the scripts (`src/shared/wikiAgent.ts`). The first word must differ from the original app's
+(`everquest-companion`), or the wiki's admin counts the two together, as happened up to 0.1.83.
 
 ## What writes here
 
@@ -14,20 +13,18 @@ the same first word as the original app, so the wiki's admin counted the two tog
   run's end by `scripts/sources/wikiLedger.ts`, with the same summary printed to the console.
 - **Ad-hoc reads** by people and agents: `npx tsx scripts/wiki-call.mts --reason "<why>" action=...`.
   Use it instead of curl or a browser fetch for any wiki read during development; it needs a reason.
-  Since 2026-12-23 a hook blocks an agent's curl, WebFetch or inline fetch of eqlwiki.com and names this
-  script instead (`.claude/settings.json`, `scripts/community/wiki-guard.mjs`), and
-  `tests/wikiGuard.test.mts` fails when a script opens its own connection instead of using the two clients.
-- **By hand**, only for calls made before this existed (`backfilled: true`, `approx: true` where the
-  time or size is estimated).
+  A hook blocks an agent's curl, WebFetch or inline fetch of eqlwiki.com and names this script instead
+  (`.claude/settings.json`, `scripts/community/wiki-guard.mjs`), and `tests/wikiGuard.test.mts` fails when a
+  script opens its own connection instead of using the two clients.
+- **By hand**, only for calls that were not recorded (`backfilled: true`, `approx: true` where the time or
+  size is estimated).
 
 A run writes into the checkout it runs in. Commit the new lines on the run's work branch with the
 run's data (DATA_REFRESH.md, step 5). `WIKI_LEDGER=<path>` writes elsewhere; `WIKI_LEDGER=off`
 writes nothing; tests (a stubbed fetch, nothing sent) never write. Lines written elsewhere are
 copied into this file on the work branch before it merges (a `wiki-delta.sh` run that did not merge
 keeps its lines in `.claude/worktrees/.wiki-ledger/`, and the next run carries them in by itself:
-DATA_REFRESH.md, "Delta procedure"): a scratch ledger is lost with its
-session (2026-12-05: 18 reads, the 2026-12-04 drop-database audit's 11 and a 2026-12-05 question's
-7, were found only in a session scratch file and back-filled, `backfilled: true`, times exact).
+DATA_REFRESH.md, "Delta procedure"): a scratch ledger is lost with its session.
 
 An interrupted script (Ctrl-C) still writes its line. The owner's API key, which the scripts send from
 `EQL_WIKI_API_KEY` (`../agent/WIKI.md`, "The API key"), is never in a line.
@@ -38,11 +35,11 @@ logged at quit (`src/main/wikiUsage.ts`).
 
 ## The app's wiki touch points
 
-Since 2026-10-26 the app reads the wiki only when the player clicks Copy (owner: "the app should not
-be hitting the WIKI ever except (delta refresh before build, user clicks COPY on an item and it does
-the lookup)"; `../requirements/wiki-traffic.md`). Pinned by `tests/wikiTraffic.test.mts`.
+The app reads the wiki only when the player clicks Copy, or turned on one of the switches below (owner:
+"the app should not be hitting the WIKI ever except (delta refresh before build, user clicks COPY on an
+item and it does the lookup)"; `../requirements/wiki-traffic.md`). Pinned by `tests/wikiTraffic.test.mts`.
 
-**The player's own key** (owner, 2026-12-23): from 2026-12-31 the wiki answers a signed-out API call only
+**The player's own key** (owner): from 2026-12-31 the wiki answers a signed-out API call only
 with a key. The three Copy reads, the drop numbers and the key's Test go through `src/main/wikiClient.ts`,
 which sends the key saved in Preferences → Wiki key (`src/main/wikiKey.ts`) in the `X-EQL-App-Key` header.
 With no key, or one the wiki refused, they send nothing and add no ledger line. The two signed-in clients
@@ -55,19 +52,19 @@ With no key, or one the wiki refused, they send nothing and add no ledger line. 
 | `readQuestPage` (`src/main/gapQuestLive.ts`): the quest page, at most one more read | Copy on a Gaps quest row | `quest copy` |
 | `createWikiDrops` (`src/main/wikiDrops.ts`, client in `src/main/ipc/wikiDrops.ts`): GET `action=eqldrops&npc=<name>&limit=500`, the mob's name and its page title when different | Opening a mob page while the player's switch is on, Preferences → Loot to the wiki → "Show the wiki's drop numbers" (off by default); each name's answer cached a day in `wiki-drops-cache.json`, a failed one not asked again for 10 minutes; 1 s between requests | `wiki drops` |
 | `readForKeyTest` (`src/main/wikiClient.ts`): GET `action=query&meta=siteinfo&siprop=statistics` | The Test button in Preferences → Wiki key, with a saved key the wiki has not refused; one request a click | `wiki key test` |
-| `createObsClient` (`src/main/dropObs/client.ts`): Bot-password login, `meta=userinfo`, a CSRF token, then `action=eozobservations` `operation=status` and `operation=submit` (POST) | The player's own switch, Settings → Game → "Send loot to the wiki's drop database" (off by default), and its Test sign-in button; the drain (`src/main/dropObs/drain.ts`) sends a backlog a batch at a time as each receipt books, a second between requests at least, never more than the wiki's `hourlyBatches` (120) in any hour (since 2026-12-05; one batch per 30 s before), every request with `maxlag=5`, backing off 1, 2, 4 ... minutes up to an hour, or the server's Retry-After when longer | `drop observations` |
+| `createObsClient` (`src/main/dropObs/client.ts`): Bot-password login, `meta=userinfo`, a CSRF token, then `action=eozobservations` `operation=status` and `operation=submit` (POST) | The player's own choice, Preferences → Loot to the wiki (off by default), and its Test sign-in button; the drain (`src/main/dropObs/drain.ts`) sends one batch every 30 s, never more than the wiki's `hourlyBatches` (120) in any hour, every request with `maxlag=5`, backing off 1, 2, 4 ... minutes up to an hour, or the server's Retry-After when longer | `drop observations` |
 | `createEditClient` (`src/main/wikiEdit/client.ts`): Bot-password login, `meta=userinfo` (rights), one page read (`prop=revisions|info` + a title search), a CSRF token, then `action=edit` (POST) | The Gaps details pane's "Publish to wiki": Sign in, the review read when the dialog opens signed in or after Review again, the edit only on the Publish click; a second between requests, no retry | `wiki publish` |
 
-The one write is the drop-database submission (owner, 2026-11-23, `../requirements/drop-db-submit.md`):
-the player's own corpse loot, sent only while the player's switch is on. Nothing else asks the wiki. Hover cards, the item dialog, the mob page, the con card and the loot
+Two of them write: the drop-database submission (`../requirements/drop-db-submit.md`; the player's own corpse
+loot and kills) and Publish to wiki. Nothing else asks the wiki. Hover cards, the item dialog, the mob page, the con card and the loot
 toast answer from the committed data and what a Copy cached. The Quests tab's Wiki guide shows the
 committed quest cache, bundled at build (`scripts/vite/questGuidePlugin.ts`): no request. The engine's miss announcements are
 answered from that local data or left unanswered. Images come from the bundle or the image cache;
 a missing one shows the placeholder. The app asks no GitHub pack either: new item icons are pulled
 at build time by the delta scrape (`scripts/fetch-wiki-images.mts`) and bundled. Links the player
 clicks (Search wiki, Create page, a page link) open the system browser and are the player's visit,
-not an app request. Ledgers from before 2026-10-26 also hold `item lookup`, `mob lookup` and
-`images`, the automatic reads this replaced.
+not an app request. Older ledgers also hold `item lookup`, `mob lookup` and `images`, automatic reads
+that are gone.
 
 ## A line
 
@@ -78,7 +75,7 @@ not an app request. Ledgers from before 2026-10-26 also hold `item lookup`, `mob
  "statuses":{"200":31},"key":{"accepted":31}}
 ```
 
-`key` (since 2026-12-23) counts eqlwiki API calls by what the wiki said of the API key: `accepted`,
+`key` counts eqlwiki API calls by what the wiki said of the API key: `accepted`,
 another status, `no status` (sent, no answer about it) or `not sent`.
 `requests` counts every attempt, retries included. `bytes` is the response bodies as received.
 
@@ -88,7 +85,5 @@ another status, `no status` (sent, no answer about it) or `not sent`.
 
 ## Before the ledger
 
-Runs before 2026-10-23 are not in it. Their counts are in the commit messages of the data they
-produced (`Delta scrape <date> (... pages)`, made on the retired local-data-refresh) and in DATA_REFRESH.md (the
-2026-10-18 full scrape, the 2026-10-21 redirect list: 19 requests). The 2026-10-10 development
-incident (~46 requests, WORKFLOW.md "TRAP") is backfilled as one approximate line.
+Runs before 2026-10-23 are not in it. Their counts are in the commit messages of the data they produced
+(`Delta scrape <date> (... pages)`).

@@ -37,10 +37,10 @@ For the chest item, see [[The Lost Circle|the Robe of the Whistling Fists quest]
 = Walkthrough =
 
 == Marthor and Gandan Tailfist ==
-# Buy four [[Trog Brew]] from [[Klok Poklon]] on the second floor of the Tink n' Babble in [[Cabilis#Map|East Cabilis]] (913, -85).
-# Find '''Marthor''' in the sewers under West Cabilis. Give him the four brews, then hand him the [[Shackle of Tynnonium]]. He returns the shackle and directs you to Gandan Tailfist.
+# '''*OPTIONAL*''' Buy four [[Trog Brew]] from [[Klok Poklon]] on the second floor of the Tink n' Babble in [[Cabilis#Map|East Cabilis]] (913, -85).
+# '''*OPTIONAL*''' Find '''Marthor''' in the sewers under West Cabilis. Give him the four brews, then hand him the [[Shackle of Tynnonium]]. He returns the shackle and directs you to Gandan Tailfist. *** Marthor is inaccessible right now but you can skip this step.
 # In [[Howling Stones]] (Charasis), hail '''Gandan Tailfist''' at (300, -25, -176) to receive a '''Flayed Skin Tome'''.
-# Give Gandan the shackle. He returns it along with a '''Satchel of Flayed Skin'''.
+# Give Gandan Tailfist the [[Shackle of Tynnonium]]. He returns it along with a '''Satchel of Flayed Skin'''.
 
 '''Finding Marthor.''' The Legends walkthrough gives (-348, 116). The older Monkly Business guide gives (-348, -116), past the forbidden scribe. Use <code>/tar Marthor</code> to check for him. One player pulled Marthor with a pet, then used mez and memory blur before handing in the brews.
 
@@ -53,7 +53,7 @@ In the [[Plane of Fear]], tell [[Cazic-Thule (God)|Cazic-Thule]] ''“Gandan has
 Find [[Annaelia Wylassi]] in [[The Feerrott]] at (-2419, 2797), near the portal to the Plane of Fear. Give her all four items together to receive the '''Resonant Bone Chips'''.
 
 * [[Human Blood]]
-* [[Jade Inlaid Coffin]] from a vendor
+* [[Jade Inlaid Coffin]] from a vendor (Key Master in Sky sells it)
 * [[Vial of Clear Mana]], made with the Enchanter spell [[Clarify Mana]]
 * [[Essence Emerald]], obtained with the Necromancer spell [[Sacrifice]]
 

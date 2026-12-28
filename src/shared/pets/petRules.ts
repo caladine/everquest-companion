@@ -1,7 +1,8 @@
 // pets/petRules.ts: the Pet facts section's rows: each pet type at the level you cast, and the
 // rules the tab leans on, each with how sure we are and the evidence (updated with the owner's test of
 // 2026-12-04). Only `rule` reaches the screen, in a closed "How this tab works" fold; `status` and
-// `evidence` are developer notes (owner 2026-12-06), copied to docs/community/agent/MEASURED.md.
+// `evidence` are developer notes (owner 2026-12-06); the measurements behind them are in
+// docs/community/agent/MEASURED.md, "Pets".
 
 import type { ClassAbbr } from '../classCombo'
 import { PET_FAMILIES, measuredDualWield, ownTierNeeds, petBaseHit, petCleave, petDualWield, petLevelOf, petRankOf, petTierAt, type MeasuredDualWield, type PetFamily, type PetTier } from './petFacts'

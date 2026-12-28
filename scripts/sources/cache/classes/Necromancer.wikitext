@@ -3221,6 +3221,8 @@ For a comparison of the efficiency of spells by level see: [[Necromancer Spell L
 </div>
 
 = Necromancer AAs =
+'''[[Alternate Advancement#Archetype AAs|Archetype AAs]]''' include: Innate Invis to Undead, Mend Companion.
+
 All AAs are available at [[Alternate Advancement]], the class AAs listed here are updated automatically from there.
 {{#lsth:Alternate Advancement|Necromancer Class AAs}}
 
@@ -3249,9 +3251,11 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 ! Lifetap Damage (Max)
 ! Pet Skills
 ! Appearance
+! Cap Above 50
 |-
 | [[Cavorting Bones]]
 | 1
+| 1-2
 | 1-2
 | Warrior
 | 20-30
@@ -3265,6 +3269,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 | [[Leering Corpse]]
 | 4
 | 3-5
+| 3-5
 | Warrior
 | 70-90
 | 8-12
@@ -3275,6 +3280,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 |-
 | [[Bone Walk]]
 | 8
+| 7-9
 | 7-9
 | Warrior
 | 180-200
@@ -3287,6 +3293,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 | [[Convoke Shadow]]
 | 12
 | 7-11
+| 7-11
 | Warrior
 | 180-200
 | 11-16
@@ -3297,6 +3304,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 |-
 | [[Restless Bones]]
 | 16
+| 12-16
 | 12-16
 | Warrior
 | 260-300
@@ -3309,6 +3317,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 | [[Animate Dead]]
 | 20
 | 15-19
+| 15-19
 | Warrior
 | 325-375
 | 14-22
@@ -3319,6 +3328,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 |-
 | [[Haunting Corpse]]
 | 24
+| 18-22
 | 18-22
 | Warrior
 | 650-700
@@ -3332,6 +3342,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 | [[Summon Dead]]
 | 29
 | 21-25
+| 21-25
 | Warrior
 | 675-775
 | 20-28
@@ -3342,6 +3353,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 |-
 | [[Invoke Shadow]]
 | 34
+| 25-29
 | 25-29
 | Warrior
 | 750-850
@@ -3354,6 +3366,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 | [[Malignant Dead]]
 | 39
 | 29-33
+| 29-33
 | Warrior
 | 800-1000
 | 31-39
@@ -3364,6 +3377,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 |-
 | [[Cackling Bones]]
 | 44
+| 33-37
 | 33-37
 | Warrior
 | 1100-1400
@@ -3376,6 +3390,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 | [[Invoke Death]]<sup>1</sup>&Dagger;
 | 48
 | 37-41
+| 37-41
 | Warrior
 | 1900-2300
 | 47-55
@@ -3386,6 +3401,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 |-
 | [[Minion of Shadows]]<sup>1</sup>&Dagger;
 | 53
+| 40-44
 | 40-44
 | Rogue
 | 1200-1400
@@ -3398,6 +3414,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 | [[Servant of Bones]]<sup>1</sup>&dagger;
 | 56
 | 40-44 (45&dagger;)
+| 40-44 (45&dagger;)
 | Monk
 | 1400-1700
 | 52-59 (61&dagger;)
@@ -3408,6 +3425,7 @@ The only pet focus item that Necromancers can obtain is the {{:Encyclopedia Necr
 |-
 | [[Emissary of Thule]]<sup>1</sup>&dagger;
 | 59
+| 43-47 (48&dagger;)
 | 43-47 (48&dagger;)
 | Warrior
 | 2700 (3300&dagger;)
@@ -3461,43 +3479,43 @@ Kebaner
 | No
 | [[Abjuration]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Alteration]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Channelling]]
 | 200
-| 200
+| 210
 |-
 | 1
 | No
 | [[Conjuration]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Divination]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Evocation]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Meditate]]
 | 235
-| 252
+| 300
 |-
 | 20
 | No
@@ -3518,31 +3536,31 @@ Kebaner
 | No
 | [[1 Hand Blunt]]
 | 110
-| 110
+| 210
 |-
 | 1
 | No
 | [[2 Hand Blunt]]
 | 110
-| 110
+| 210
 |-
 | 1
 | No
 | [[Bind Wound]]
 | 100
-| 100
+| 300
 |-
 | 1
 | No
 | [[Defense]]
 | 145
-| 145
+| 215
 |-
 | 1
 | No
 | [[Hand to Hand]]
 | 100
-| 100
+| 165
 |-
 | 1
 | No
@@ -3554,19 +3572,19 @@ Kebaner
 | No
 |[[Skill Piercing|1 Hand Piercing]]
 | 110
-| 110
+| 210
 |-
 | 1
 | No
 | [[Throwing]]
 | 75
-| 75
+| 265
 |-
 | 20
 | No
 | [[Dodge]]
 | 75
-| 75
+| 180
 |}
 
 ==Miscellaneous Skills==
@@ -3581,25 +3599,25 @@ Kebaner
 |No
 |[[Athletics]]
 |?
-|?
+|250
 |-
 |1
 |No
 |[[Strategy]]
 |?
-|?
+|200
 |-
 | 1
 | No
 | [[Alcohol Tolerance]]
 | 200
-| 200
+| 300
 |-
 | 1
 | No
 | [[Beg]]
 | 200
-| 200
+| 275
 |-
 | 1
 | No
@@ -3617,7 +3635,7 @@ Kebaner
 | No
 | [[Swimming]]
 | 200</td>
-| 200</td>
+| 275</td>
 |}
 
 = Reincarnation =

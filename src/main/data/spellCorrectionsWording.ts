@@ -10,7 +10,7 @@
 // name, with the player's client files (`spells_us.txt` for the ids, `spells_us_str.txt` for the
 // text): 128 sentences differ in wording. THAT TABLE ONLY NAMES SUSPECTS. A row is here because a
 // LOG printed the client's sentence for that spell (63 of them, and Slugs Healing in
-// `spellCorrectionsHealing.ts`); the other 64 wait for a line (BRANCH_NOTES.md, Buffs).
+// `spellCorrectionsHealing.ts`); the other 64 wait for a line (docs areas/buffs.md).
 //
 // THE LOGS, whole history, read-only, measured 2026-12-12: the owner's (8,266,199 lines, 2026-08-12
 // to 2026-12-12, live and archive, overlaps left out) and a second player's (6,839,522 lines,

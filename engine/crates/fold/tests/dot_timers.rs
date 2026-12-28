@@ -140,7 +140,7 @@ fn every_dot_opens_a_counting_row_in_the_games_words() {
 const KNOWN_SILENT: &[&str] = &[
     "Anathema", // no wiki page, so no catalog row
     "Ancient: Scourge of Nife", // no wiki page
-    "Burning Arrow", // a six-second burn, left out on purpose (BRANCH_NOTES.md, Buffs)
+    "Burning Arrow", // a six-second burn, left out on purpose (docs areas/buffs.md)
     "Fire Swarm", // no wiki page
     "Flaming Arrow", // a six-second burn
     "Imprecation", // no wiki page
