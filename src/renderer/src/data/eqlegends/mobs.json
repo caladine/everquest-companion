@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-28T01:44:22.683Z",
+  "scrapedAt": "2026-12-28T19:52:36.436Z",
   "source": "eqlwiki.com — Category:NPCs/Named Mobs/Merchants/Raid Encounters ∪ embeddedin Template:Namedmobpage/MerchantPage, filtered to pages opening a mob template + recentchanges delta (scripts/scrape-delta.mts)",
   "mobs": [
     {
@@ -15776,6 +15776,56 @@
       "image": "npc_a_fallen_iksar.png",
       "noImage": true,
       "class": "Warrior"
+    },
+    {
+      "page": "A fallen iksar master",
+      "eraTag": "Kunark",
+      "name": "a fallen iksar master",
+      "level": "57",
+      "zones": [
+        "Old Sebilis"
+      ],
+      "loc": [
+        {
+          "ns": -1111,
+          "ew": 134,
+          "pct": 100
+        }
+      ],
+      "outOfEra": true,
+      "factions": [
+        "Trakanon",
+        "Legion of Cabilis"
+      ],
+      "factionAmounts": [
+        "-30",
+        "10"
+      ],
+      "image": "npc_a_fallen_iksar_master.png",
+      "relatedQuests": [
+        "Whistling Fists Quest"
+      ]
+    },
+    {
+      "page": "A fallen monk",
+      "eraTag": "Kunark",
+      "name": "a fallen monk",
+      "level": "52",
+      "zones": [
+        "Old Sebilis"
+      ],
+      "loc": [
+        {
+          "ns": -1111,
+          "ew": 134,
+          "pct": 100
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_a_fallen_monk.png",
+      "relatedQuests": [
+        "Whistling Fists Quest"
+      ]
     },
     {
       "page": "A Fallen Noble",
@@ -43466,7 +43516,6 @@
       "relatedQuests": [
         "The Penance"
       ],
-      "noImage": true,
       "class": "Merchant"
     },
     {
@@ -49667,35 +49716,6 @@
       "level": "52",
       "zones": [
         "Plane of Hate"
-      ],
-      "drops": [
-        "Fire Opal",
-        "Star Ruby",
-        "Fire Emerald",
-        "Sapphire",
-        "Ruby",
-        "Black Sapphire",
-        "Diamond",
-        "Jacinth",
-        "Blue Diamond",
-        "Indicolite Helm",
-        "Indicolite Breastplate",
-        "Indicolite Vambraces",
-        "Indicolite Bracer",
-        "Indicolite Gauntlets",
-        "Indicolite Greaves",
-        "Indicolite Boots",
-        "Legionnaire Scale Helm",
-        "Legionnaire Scale Breastplate",
-        "Legionnaire Scale Pauldron",
-        "Legionnaire Scale Vambraces",
-        "Legionnaire Scale Bracers",
-        "Legionnaire Scale Gauntlets",
-        "Legionnaire Scale Greaves",
-        "Legionnaire Scale Boots",
-        "Revultant Whip",
-        "Star Ruby Earring",
-        "Ruby Crown"
       ],
       "loc": [
         {
@@ -101998,12 +102018,18 @@
         "Swamp Leather Belt",
         "Swamp Leather Mask",
         "Swamp Leather Shoulderpads",
-        "Swamp Leather Skullcap"
+        "Swamp Leather Skullcap",
+        "Swamp Leather Wristbands"
       ],
       "loc": [
         {
           "ns": 2573,
           "ew": -132
+        },
+        {
+          "ns": -1048.97,
+          "ew": 1457.14,
+          "z": -12.56
         }
       ],
       "outOfEra": true,
@@ -122234,8 +122260,17 @@
       "drops": [
         "Decaying Liver"
       ],
+      "loc": [
+        {
+          "ns": -1530,
+          "ew": -90
+        }
+      ],
       "outOfEra": true,
-      "image": "npc_disease-ridden_gorilla.png"
+      "image": "npc_disease-ridden_gorilla.png",
+      "relatedQuests": [
+        "Berserker Epic Quest"
+      ]
     },
     {
       "page": "Diseased female rat",
@@ -125986,29 +126021,6 @@
       "eraTag": "Kunark",
       "name": "Druushk",
       "level": "65",
-      "zones": [
-        "Veeshan's Peak"
-      ],
-      "drops": [
-        "Maelstrom",
-        "Blood Orchid Katana",
-        "Katana of Endurance",
-        "Sarnak Summoners Staff",
-        "Sarnak Channeler Staff",
-        "Shissar Deathspeaker Staff",
-        "Shissar Focus Staff",
-        "Skullcrusher",
-        "Veridix's Shortsword",
-        "Spell: Lure of Ice",
-        "Spell: Pox of Bertoxxulous",
-        "Spell: Trucidation"
-      ],
-      "loc": [
-        {
-          "ns": 1418,
-          "ew": -206
-        }
-      ],
       "outOfEra": true,
       "factions": [
         "Ring of Scale",
@@ -126017,14 +126029,17 @@
         "Venril Sathir"
       ],
       "factionAmounts": [
-        "-300",
-        "100",
-        "100",
-        "100"
+        "-",
+        "+",
+        "+",
+        "+"
       ],
       "image": "npc_druushk.png",
       "noImage": true,
-      "class": "Ranger"
+      "class": "Ranger",
+      "categoryZones": [
+        "Veeshan's Peak"
+      ]
     },
     {
       "page": "Dry Bones Skeleton",
@@ -136542,7 +136557,8 @@
       "image": "npc_froglok_armsman.png",
       "commonDrops": [
         "Sebilite Scale Bracelet",
-        "Sebilite Scale Leggings"
+        "Sebilite Scale Leggings",
+        "Star Ruby"
       ],
       "class": "Warrior"
     },
@@ -136590,7 +136606,7 @@
     {
       "page": "Froglok Berserker",
       "eraTag": "Kunark",
-      "name": "Froglok Berserker",
+      "name": "a froglok berserker",
       "level": "25",
       "zones": [
         "Swamp of No Hope"
@@ -203708,7 +203724,8 @@
       ],
       "drops": [
         "Creeper Cabbage",
-        "Shrub Lettuce"
+        "Shrub Lettuce",
+        "Fern Flower"
       ],
       "outOfEra": true,
       "image": "Man_Eating_Creeper.jpeg",
@@ -203801,7 +203818,8 @@
         "Cat's Eye Agate",
         "Shrub Lettuce",
         "A Twisted Stalk",
-        "Maneater Bud"
+        "Maneater Bud",
+        "Fern Flower"
       ],
       "loc": [
         {
@@ -203830,6 +203848,9 @@
       "level": "25",
       "zones": [
         "Swamp of No Hope"
+      ],
+      "drops": [
+        "Fern Flower"
       ],
       "outOfEra": true,
       "image": "npc_man_eating_vine.png",
@@ -215734,8 +215755,8 @@
         "Ring of Scale"
       ],
       "factionAmounts": [
-        "-30",
-        "-30"
+        "-1",
+        "-1"
       ],
       "image": "npc_nezekezena.png",
       "relatedQuests": [
@@ -224298,8 +224319,8 @@
         "Ring of Scale"
       ],
       "factionAmounts": [
-        "-30",
-        "-30"
+        "-1",
+        "-1"
       ],
       "image": "npc_phurzikon.png",
       "relatedQuests": [
@@ -248514,32 +248535,6 @@
       "eraTag": "Kunark",
       "name": "Silverwing",
       "level": "65",
-      "zones": [
-        "Veeshan's Peak"
-      ],
-      "drops": [
-        "Dragon Claw Main Gauche",
-        "Dragon Spine Staff",
-        "Blued Flower Katana",
-        "Executioner's Blade",
-        "Hammer of the Dragonborn",
-        "Lyran's Mystical Lute",
-        "Robe of Asphyxiation",
-        "Robe of Smothering",
-        "Runestone Maul",
-        "Sarnak Channeler Staff",
-        "Shissar Seance Staff",
-        "Spell: Flaming Sword of Xuzl",
-        "Spell: Torpor",
-        "Spell: Wind of Tishanian",
-        "The Scimitar of Lifestealing"
-      ],
-      "loc": [
-        {
-          "ns": 319,
-          "ew": -258
-        }
-      ],
       "outOfEra": true,
       "factions": [
         "Ring of Scale",
@@ -248548,15 +248543,17 @@
         "Venril Sathir"
       ],
       "factionAmounts": [
-        "-300",
-        "100",
-        "100",
-        "100"
+        "-",
+        "+",
+        "+",
+        "+"
       ],
-      "image": "Npc_Silverwing.png",
-      "raidTarget": true,
+      "image": "npc_silverwing.png",
       "noImage": true,
-      "class": "Enchanter"
+      "class": "Enchanter",
+      "categoryZones": [
+        "Veeshan's Peak"
+      ]
     },
     {
       "page": "Silverwing (duck)",
@@ -251224,6 +251221,13 @@
         "Locustlure",
         "Bone Chips",
         "Salil's Writ Pg. 174 (Left)"
+      ],
+      "loc": [
+        {
+          "ns": -125,
+          "ew": -439,
+          "z": 19
+        }
       ],
       "outOfEra": true,
       "image": "npc_skeletal_scryer.png",
@@ -265365,13 +265369,19 @@
         "Swamp of No Hope"
       ],
       "drops": [
-        "Swamp Leather Shoulderpads"
+        "Swamp Leather Shoulderpads",
+        "Swamp Leather Wristbands"
       ],
       "loc": [
         {
           "ns": 41.22,
           "ew": -350.18,
           "z": -48.29
+        },
+        {
+          "ns": 1770.54,
+          "ew": -2304.28,
+          "z": 19.53
         }
       ],
       "outOfEra": true,
@@ -287890,7 +287900,8 @@
         "Swamp Leather Tunic",
         "Swamp Leather Wristbands",
         "Swamp Leather Cloak",
-        "Swamp Leather Sleeves"
+        "Swamp Leather Sleeves",
+        "Swamp Leather Shoulderpads"
       ],
       "outOfEra": true,
       "image": "npc_weeping_mantrap.png",
@@ -290424,48 +290435,17 @@
       "page": "Xygoz",
       "eraTag": "Kunark",
       "name": "Xygoz",
-      "level": "65",
       "zones": [
         "Veeshan's Peak"
       ],
-      "drops": [
-        "Frozen Zweihander",
-        "Left Eye of Xygoz",
-        "Malevolent Runeblade",
-        "Razor Fang of Xygoz",
-        "Smoldering Cudgel",
-        "Robe of Invocation",
-        "Staff of Null",
-        "Spear of Constriction",
-        "Robe of the Spring",
-        "Razor Sharp Short Sword",
-        "Envenomed Runeblade",
-        "Ykeshan Broad Axe"
-      ],
-      "loc": [
-        {
-          "ns": 1261,
-          "ew": 1217,
-          "z": 762
-        }
-      ],
       "outOfEra": true,
       "factions": [
-        "Ring of Scale",
-        "League of Antonican Bards",
-        "Mayong Mistmoore",
-        "Venril Sathir"
+        "Ring of Scale"
       ],
       "factionAmounts": [
-        "-300",
-        "100",
-        "100",
-        "100"
+        "-"
       ],
-      "image": "npc_xygoz.png",
-      "raidTarget": true,
-      "noImage": true,
-      "class": "Wizard"
+      "image": "npc_xygoz.png"
     },
     {
       "page": "Xylania Rainsparkle",
@@ -291982,7 +291962,8 @@
       "drops": [
         "Swamp Leather Mask",
         "Swamp Leather Gorget",
-        "Swamp Leather Shoulderpads"
+        "Swamp Leather Shoulderpads",
+        "Swamp Leather Belt"
       ],
       "factions": [
         "The Forsaken",

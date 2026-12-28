@@ -64,14 +64,14 @@ Find [[Annaelia Wylassi]] in [[The Feerrott]] at (-2419, 2797), near the portal 
 # Give him the Thin Flute, then kill him and loot the '''[[Ancient Thin Flute]]'''. This is the flute that goes in the satchel.
 
 == Faintly Glowing Fist ==
-'''This hand-in consumes the Shackle of Tynnonium.''' Check that you have the Satchel of Flayed Skin from Gandan before proceeding.
+'''This hand-in consumes the [[Shackle of Tynnonium]].''' Check that you have the '''Satchel of Flayed Skin''' from Gandan before proceeding.
 
-# In the crypt in [[Old Sebilis]], find '''a fallen monk''' in the small room near the [[Crypt Caretaker]] spawn. He should con indifferent.
-# Give him the shackle. He turns into '''a fallen iksar master'''.
+# In the crypt in [[Old Sebilis]], find [[a fallen monk]] in the small room near the [[Crypt Caretaker]] spawn. He should con indifferent.
+# Give him the [[Shackle of Tynnonium]]. He turns into [[a fallen iksar master]].
 # Kill the master and loot the '''Faintly Glowing Fist'''.
 
 == Thule Touched Bones ==
-Buy a '''[[Crusader's Coffin]]''' from [[A mortician|a mortician]] upstairs near the Necromancer guild in West Cabilis (160, 665). Keep it for Crusader Vragor. The [[Jade Inlaid Coffin]] is for Annaelia Wylassi.
+Buy a '''[[Crusader's Coffin]]''' from [[A mortician|a mortician]] upstairs near the Necromancer guild in West Cabilis (160, 665). Keep it for Crusader Vragor.
 
 === Collect six Illegible Scrolls ===
 Check the Lore tab on each [[Illegible Scroll]]. You need one copy of each ''Vok Na Zov'' scroll, I through VI. Scrolls with the lore ''Oracle Scroll'' do not count.
