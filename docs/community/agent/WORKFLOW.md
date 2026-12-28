@@ -356,6 +356,8 @@ This is the only rule for notes; other files point here.
 - **`npm run dev` / `npm start` check the engine first** (`scripts/ensure-engine.mts` as `predev`/`prestart`), because a stale
   `engined.exe` refuses the log file. Not fresh: it copies or builds one; with no cargo it prints the rustup.rs hint and exits 1.
   `EQC_SKIP_ENGINE_CHECK=1` skips it.
+- **A spec red on CI and green here:** run it with `EQC_E2E_NO_INSTALL=1` first. It answers as a machine without the game, so the spec
+  uses its stand-in maps and files, as CI does (`map-pack`, 2026-12-28: the stand-in map was too small for Dreadlands' ports).
 - **Generator stamps** (`scripts/sources/genStamp.ts`, `scripts/gen-stamped.mts`; owner, 2026-12-15: "if we can reduce build
   waste do it"). An offline data generator is skipped while every file its last run read, listed, checked or wrote, and its own
   code, still hold the bytes that run left. The file list is traced from the run, not declared.
