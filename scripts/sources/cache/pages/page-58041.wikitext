@@ -50,4 +50,8 @@ To use, simply Hail the translocator.  They will tell you the available options,
 |[[Translocator Jorbin]]
 |[[Timorous Deep]]
 |[[Oasis of Marr]], [[Field of Bone]]
+|-
+|[[Translocator Srathus]]
+|[[Field of Bone]]
+|[[Timorous Deep|Timorous Deep (Elves)]], [[Timorous Deep|Timorous Deep (Ogres)]]
 |}

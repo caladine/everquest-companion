@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-27T22:18:06.907Z",
+  "scrapedAt": "2026-12-28T01:44:22.683Z",
   "source": "eqlwiki.com — Category:NPCs/Named Mobs/Merchants/Raid Encounters ∪ embeddedin Template:Namedmobpage/MerchantPage, filtered to pages opening a mob template + recentchanges delta (scripts/scrape-delta.mts)",
   "mobs": [
     {
@@ -17917,7 +17917,8 @@
       "image": "npc_a_frantic_goblin.png",
       "relatedQuests": [
         "Berserker Epic Quest"
-      ]
+      ],
+      "class": "Warrior"
     },
     {
       "page": "A frantic kerran",
@@ -176612,7 +176613,8 @@
         "-1",
         "-3"
       ],
-      "image": "npc_investigator_zeroszh.png"
+      "image": "npc_investigator_zeroszh.png",
+      "class": "Wizard"
     },
     {
       "page": "Ioltos V`ghera",
@@ -201850,7 +201852,8 @@
       "image": "npc_lurking_hopeful.png",
       "relatedQuests": [
         "Berserker Epic Quest"
-      ]
+      ],
+      "class": "Warrior"
     },
     {
       "page": "LuSun",
@@ -230955,7 +230958,8 @@
       "image": "npc_raving_goblinmaster.png",
       "relatedQuests": [
         "Berserker Epic Quest"
-      ]
+      ],
+      "class": "Warrior"
     },
     {
       "page": "Raz The Rat Misk",
@@ -269813,7 +269817,8 @@
         }
       ],
       "outOfEra": true,
-      "image": "npc_translocator_deela.png"
+      "image": "npc_translocator_deela.png",
+      "class": "Wizard"
     },
     {
       "page": "Translocator Eniela",
@@ -269823,7 +269828,8 @@
         "Erudin"
       ],
       "outOfEra": true,
-      "image": "npc_translocator_eniela.png"
+      "image": "npc_translocator_eniela.png",
+      "class": "Wizard"
     },
     {
       "page": "Translocator Fithop",
@@ -269850,7 +269856,8 @@
         "Butcherblock Mountains"
       ],
       "outOfEra": true,
-      "image": "npc_translocator_gethia.png"
+      "image": "npc_translocator_gethia.png",
+      "class": "Wizard"
     },
     {
       "page": "Translocator Jorbin",
@@ -269860,7 +269867,8 @@
         "Timorous Deep"
       ],
       "outOfEra": true,
-      "image": "npc_translocator_jorbin.png"
+      "image": "npc_translocator_jorbin.png",
+      "class": "Wizard"
     },
     {
       "page": "Translocator Narrik",
@@ -269899,6 +269907,23 @@
       "class": "Wizard"
     },
     {
+      "page": "Translocator Srathus",
+      "eraTag": "Kunark",
+      "name": "Translocator Srathus",
+      "level": "1",
+      "zones": [
+        "Field of Bone"
+      ],
+      "loc": [
+        {
+          "ns": 2033,
+          "ew": 1501
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_translocator_srathus.png"
+    },
+    {
       "page": "Translocator Tradil",
       "eraTag": "Kunark",
       "name": "Translocator Tradil",
@@ -269913,7 +269938,8 @@
         }
       ],
       "outOfEra": true,
-      "image": "npc_translocator_tradil.png"
+      "image": "npc_translocator_tradil.png",
+      "class": "Wizard"
     },
     {
       "page": "Trantor Everhot",

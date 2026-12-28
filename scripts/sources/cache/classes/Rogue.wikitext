@@ -904,7 +904,7 @@ In Everquest Legends rogues receive the Chaotic Stab Alternate Advancement for f
 
 To perform backstab the character must have a piercing weapon equipped on his primary/secondary or on one of the <ANY> slots.<br>
 ''<what about a spear equipped on the ranged slot?><br>''
-''<if he has a piercing weapon equipped on main hand with better ratio and a piercing weapon with higher backstab bonus on the secondary or any slot which one will be used for backstab?><br>''
+The best backstabbing weapon among these slots is used. Haste, backstab and Bash work from an Any Slot. Weapon procs do not.<br>
 ''<what is the cooldown on backstab?><br>''
 
 ==Evade==

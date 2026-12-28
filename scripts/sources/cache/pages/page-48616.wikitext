@@ -2,7 +2,7 @@ Classes: CLR, PAL, SHD, WAR
 
 Autoskill: Yes
 
-This ability uses a shield to bash your current target, giving a chance to stun. The AC of the shield impacts the damage amount.
+This ability uses a shield to bash your current target, giving a chance to stun. The AC of the shield impacts the damage amount. The shield can be in an Any Slot. Haste, backstab and Bash work from an Any Slot. Weapon procs do not.
 
 Bash will double and triple attack based on your skill.
 

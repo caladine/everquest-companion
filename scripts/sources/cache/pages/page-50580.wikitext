@@ -2,6 +2,8 @@
 
 == Brief Overview ==
 
+Haste, backstab and Bash work from an Any Slot. Weapon procs do not.
+
 Haste is an extremely important game mechanic for all melee classes in Everquest. There are various types of haste, and it is important to understand how they all work together to maximize your DPS (damage per second).
 
 Item Haste is only one type of haste and may not be affordable at the beginning of your adventure through Everquest but you should strive to obtain these pieces as you progress through the game.
