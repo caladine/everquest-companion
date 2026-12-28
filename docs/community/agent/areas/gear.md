@@ -148,8 +148,8 @@ One helper holds each rule; call it, never copy it.
 - Nobody knows where to get it = "?" (`sourceText.sourceUnknown`), and the player's own loot of it takes the "?" away.
 - Class pins are per character. The old machine-wide key is read as the fallback (`'*'`) only while the new key is absent.
 - `eq.gear.hiddenCols`: absent means the player never chose (Source and Classes hidden); a stored empty list means show all.
-- Open: with every toolbar control shown, the Owned toggle ends about 60 px past the content at 1280 px. The owner decides whether
-  the toolbar wraps. `gearColumnSteps.mts` hides one control before its width check, so no test sees it.
+- The toolbar wraps (`GearFilterBar.tsx`, since 2026-12-11), so with every control shown nothing ends past the content.
+  `gearColumnSteps.mts` still hides one control before its width check, so no test measures the full toolbar.
 
 ## Best in slot: scoring
 
