@@ -101,7 +101,7 @@ test('the command list: every row is well formed and in a known group', () => {
     assert.ok(!seen.has(c.command), `twice: ${c.command}`)
     seen.add(c.command)
   }
-  // /echo does not exist in the game (BRANCH_NOTES, capture trigger): never offer it.
+  // /echo does not exist in the game (areas/screenshots.md): never offer it.
   assert.ok(!seen.has('/echo'))
   for (const must of ['/pause', '/alt act', '/memspellslot', '/cast', '/assist', '/target', '/pet attack', '/waypoint', '/doability']) assert.ok(seen.has(must), must)
 })

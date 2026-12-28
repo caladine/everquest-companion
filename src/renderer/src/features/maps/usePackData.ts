@@ -13,6 +13,7 @@ import { useRespawnSnap } from '../timers/useRespawn'
 import { usePackChoices, usePackLists, usePackPicks, type PackList, type PackMix } from './packChoices'
 import { packKey, packMarkers, packSources, type PackAsk, type PackMarkers, type PackSources } from './packMarkers'
 import { pickPlaces, pickedPages, rowsByPage, withPicks, type PackPick, type PickPlaces } from './packPicks'
+import { useLogBankers } from './logBankers'
 import { useMapTrack } from './useMapTrack'
 import { useMapsEra } from './useMapData'
 import { useVoidlingSpots } from './useVoidlings'
@@ -22,10 +23,11 @@ import { watchZonePorts } from './zonePortsPull'
 function usePackSources(data: QuestDataState): PackSources | null {
   const voidlings = useVoidlingSpots()
   const era = useMapsEra()
+  const bankers = useLogBankers()
   const [ports, setPorts] = useState<readonly ZonePort[] | null>(null)
   useEffect(() => watchZonePorts(setPorts), [])
   const { quests, loading } = data
-  return useMemo(() => (ports === null || loading ? null : packSources({ catalog: MOB_CATALOG, voidlings, ports, quests, era })), [voidlings, era, ports, quests, loading])
+  return useMemo(() => (ports === null || loading ? null : packSources({ catalog: MOB_CATALOG, voidlings, ports, quests, era, bankers })), [voidlings, era, bankers, ports, quests, loading])
 }
 
 /** The player's own lists as picks: the Zone map's tracked mobs with the Timers tab's watches (which that map tracks too), and

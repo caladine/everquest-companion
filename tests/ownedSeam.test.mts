@@ -1,4 +1,4 @@
-// NO SCREEN READS THE INVENTORY EXPORT AROUND THE OWNED SEAM (plans/2026-12-08-collections-owned-items.md, S5;
+// NO SCREEN READS THE INVENTORY EXPORT AROUND THE OWNED SEAM (agent/areas/held-counts.md;
 // owner, 2026-12-08: "Make sure no screen is missed now or later").
 //
 // A piece in the collection book is owned, but the inventory export never names it. The one place that adds

@@ -151,7 +151,7 @@ export { itemTier, itemBaseName }
  * private instance, a Dungeon Crawl, which keeps the plain zone line). Owner, 2026-12-04: "raid is
  * only when we've created a raid instance to kill one of the raid bosses"; everything else is
  * normal. Until 2026-12-15 only the six classic raid zones counted, so Kunark raid reports went as
- * `normal` (BRANCH_NOTES "Loot place"). `unknown` only for no zone line at all (never sent).
+ * `normal` (docs areas/maps.md). `unknown` only for no zone line at all (never sent).
  */
 export function instanceOf(zoneLine: string): ObsInstance {
   if (zoneLine.trim() === '') return 'unknown'

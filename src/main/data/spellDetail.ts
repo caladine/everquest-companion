@@ -97,7 +97,7 @@ function notFound(queried: string, combo: readonly ClassAbbr[]): SpellDetail {
  * `key` is ONE SPELL's upgrade key (`spellUpgrade(name).key`), not the family fold: `Clarity II`,
  * `Cannibalize III` and `Burnout III` are spells of their own (spellNumeralNames.json), so the
  * Burnout card never lists `Burnout III X` (Burnout III at upgrade X) and Clarity II is not
- * Clarity's rank II (BRANCH_NOTES "Spell names that end in a numeral"). A member's rank is the
+ * Clarity's rank II (agent/areas/spells.md, "Names and ranks"). A member's rank is the
  * upgrade its name states, an unupgraded name rank 1.
  *
  * The DB side reads `db.spells` rather than `db.byKey`, which keeps only the FIRST row per line -

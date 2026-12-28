@@ -87,6 +87,8 @@ Bring these with you, and finish the quest listed. Tick each one off as you go.
 |}
 '''Platinum:''' turn-ins take about 3,100pp in total: Rogue 100pp at stop 44, Wizard about 1,000pp at stop 48, Wizard 1,000pp at stop 52, Berserker 1,000pp at stop 106.
 
+You should have about 80 or so bag slots open for all the drops.
+
 === Faction to build first ===
 {| class="eoTable2"
 ! Class || Faction || Needed at stop
@@ -281,7 +283,7 @@ Keep going and come back before the stop shown.
 <ul>
 <li data-eql-persist="D24b">'''Druid:''' Kill [[Faydedar]] (raid). Loot [[Pod of Seawater]].</li>
 <li data-eql-persist="D24d">'''Druid:''' Kill the [[corrupted barracuda]] (-900, -830). Loot [[Pure Lakewater]].</li>
-<li data-eql-persist="X1">'''Berserker:''' [[Keras McArik]] (-110, -3400): say "I wish to master the fires", then "I wish to take this great stride". Give the [[Throwing Axe of the Spirit|axe]] to [[Lingering Axefall]] (65, 2490), ask "What were you sent to defeat?", kill the [[Impervious Bloodbeast]] with the [[Bore Axes of the Spirit|thrown axes]], return the [[Bloodbeast Tooth|Tooth]] and [[Medal of Blood]]. Say "I am ready for this challenge". Receive [[Sealed Note for Mardic]].</li>
+<li data-eql-persist="X1">'''Berserker:''' [[Keras McArik]] (-110, -3400): say "I wish to master the fires", then "I wish to take this great stride". Give the [[Throwing Axe of the Spirit|axe]] to [[Lingering Axefall]] (65, 2490), ask "What were you sent to defeat?", kill the [[Impervious Bloodbeast]] with the [[Bore Axes of the Spirit|thrown axes]]. Return to Keras and hand in the [[Bloodbeast Tooth|Tooth]] and [[Medal of Blood]]. Say "I am ready for this challenge". Receive [[Sealed Note for Mardic]].</li>
 </ul>
 === 11. [[Field of Bone]] ===
 '''Travel:''' [[Cabilis]], then [[Field of Bone]].
@@ -307,12 +309,12 @@ Keep going and come back before the stop shown.
 '''Travel:''' Port to [[The Feerrott|Feerrott]] (druid).
 <ul>
 <li data-eql-persist="W2">'''Warrior:''' Give the [[Wax Sealed Note]] to [[Oknoggin Stonesmacker]] (804, 1153). Receive [[Tiny Lute]].</li>
-<li data-eql-persist="L3c">'''Beastlord:''' [[Scout Noglak]] (367, -2439): Seal, kill the spirit (1104, -2828), return the totem. Receive [[Wrapped Spider Totem]].</li>
+<li data-eql-persist="L3c">'''Beastlord:''' [[Scout Noglak]] (367, -2439): Hand him the [[Official Seal of the Khati Sha]], kill the spirit (1104, -2828). Loot and return the totem to Noglak. Receive [[Wrapped Spider Totem]].</li>
 </ul>
 === 14. [[Oggok]] ===
 '''Travel:''' Zone line from [[The Feerrott|Feerrott]].
 <ul>
-<li data-eql-persist="E11">'''Enchanter:''' Pick up [[Large Muddy Sandals]] (230, 400), give to [[Bozlum Blossom]] (540, 1166), take the parchment to [[Brokk Boxtripper]] (220, 378), take his gift back to Bozlum. Receive [[Snow Blossoms]].</li>
+<li data-eql-persist="E11">'''Enchanter:''' Pick up [[Large Muddy Sandals]] (230, 400), give to [[Bozlum Blossom]] (540, 1166), take the [[Scribbled Parchment]] to [[Brokk Boxtripper]] (220, 378), take his [[Gift to Bozlum]] back to Bozlum. Receive [[Snow Blossoms]].</li>
 </ul>
 === 15. [[Rathe Mountains]] ===
 '''Travel:''' [[The Feerrott|Feerrott]], then [[Rathe Mountains]].
@@ -320,7 +322,7 @@ Keep going and come back before the stop shown.
 <li data-eql-persist="B13">'''Bard:''' Kill [[Blackwing]] (1412, 1993). Loot [[Onyx Drake Gut]].</li>
 <li data-eql-persist="K4">'''Shadow Knight:''' Kill [[Rharzar]] (-1700, -15). Loot [[Drake Spine]].</li>
 <li data-eql-persist="H5">'''Shaman:''' Kill [[Glaron the Wicked]] (2870, -1905) for [[Envy]] and [[Woe]], and [[Tabien the Goodly]] (6325, 1570) for [[Marr's Promise]].</li>
-<li data-eql-persist="M1">'''Monk:''' Kill [[Brother Zephyl]] (hill giant hill). Loot [[Robe of the Lost Circle]]. Backup: [[Brother Qwinn]] in South Karana, or the [[Monks of The Whistling Fist]] quest.</li>
+<li data-eql-persist="M1">'''Monk:''' Kill [[Brother Zephyl]] (near Hill Giant Hill, 2004, -2316). Loot [[Robe of the Lost Circle]]. Backup: [[Brother Qwinn]] in South Karana, or the [[Monks of The Whistling Fist]] quest.</li>
 <li data-eql-persist="G18b">'''Magician:''' Loot [[Hill Giant Toes]] (for the Shovel).</li>
 <li data-eql-persist="G18c">'''Magician:''' Loot [[Cyclops Toes]] (for the Broom).</li>
 <li data-eql-persist="D22c">'''Druid:''' Kill a [[corrupted hill giant]]. Loot [[Ancient Rock]].</li>
@@ -337,7 +339,7 @@ Keep going and come back before the stop shown.
 '''Travel:''' Zone line from [[Lake Rathetear]].
 <ul>
 <li data-eql-persist="B6">'''Bard:''' Ask [[Baenar Swiftsong]] (-13, 94) "what doll". Receive [[Solusek Mining Company Invoice]].</li>
-<li data-eql-persist="B16">'''Bard:''' Give the Onyx Drake, Red Wurm and Chromodrac Guts to [[Kelkim Menkia]] (-246, -3671). Receive [[Maestro's Symphony Page 25]].</li>
+<li data-eql-persist="B16">'''Bard:''' Give the  [[Onyx Drake Gut]], [[Red Wurm Gut]], and [[Chromodrac Gut]] to [[Kelkim Menkia]] (-246, -3671). Receive [[Maestro's Symphony Page 25]].</li>
 </ul>
 === 18. [[Timorous Deep]] ===
 '''Travel:''' Port to [[Butcherblock Mountains]] (druid), then translocator to [[Timorous Deep]].
@@ -356,7 +358,7 @@ Keep going and come back before the stop shown.
 
 '''Raid:''' Maestro of Rancor is in the raid instance (Voidling in Oasis of Marr).
 <ul>
-<li data-eql-persist="W9">'''Warrior:''' Kill [[Maestro of Rancor]] (-82, 295). Loot [[Hand of the Maestro]].</li>
+<li data-eql-persist="W9">'''Warrior:''' Kill [[Maestro of Rancor]] (-82, 295). Loot [[Hand of the Maestro]].<br>Or, in non-raid, kill the mob  Hand of the Maestro which, upon its death, spawns [[a very unpleasant hand]]. It will drop the item.</li>
 <li data-eql-persist="P1">'''Paladin:''' Kill a [[thought destroyer]] (night only, spawns from the corpse of a [[A Scorn Banshee|scorn banshee]]) or [[thought corruptor]]. Loot [[Tainted Darksteel Breastplate]].</li>
 <li data-eql-persist="K5">'''Shadow Knight:''' Kill [[An Ashenbone Drake|an ashenbone drake]]. Loot [[Decrepit Hide]].</li>
 <li data-eql-persist="N11">'''Necromancer:''' Kill the minibosses. Loot [[Eye of Innoruuk]].</li>

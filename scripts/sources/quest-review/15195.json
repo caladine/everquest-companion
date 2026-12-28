@@ -470,15 +470,17 @@
     ]
   },
   "page": "Paladin Epic Quest",
-  "pageRev": 224093,
+  "pageRev": 224460,
   "pageid": 15195,
   "reason": "missing",
-  "reviewedAt": "2026-12-25",
-  "rulesHash": "4bf96b2f8eb3",
+  "reviewedAt": "2026-12-27",
+  "rulesHash": "59421d24f527",
   "validation": {
     "ok": true,
     "unmatched": [],
-    "unresolved": []
+    "unresolved": [
+      "npc \"peasant woman\": not in our data"
+    ]
   },
   "verdict": "override",
   "wikiFix": "Add to the Checklist, Stage 2: Say '''I am a Paladin''' to [[Kirak Vil]] in [[Nektulos Forest]], kill him and loot the [[Tainted Darksteel Shield]]. In the Checklist, name the pieces: Give [[Gleaming Crested Breastplate]], [[Gleaming Crested Sword]] and [[Gleaming Crested Shield]] to [[Reklon Gnallen]]. State whether the final Inte Akera hand-in needs Warmly or Amiable."

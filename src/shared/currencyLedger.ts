@@ -7,7 +7,7 @@
 // counted here, and the Plane of Sky tab, the Quests tab and the Loot ledger read this one fold through the
 // reconcile (features/inventory/reconcile.ts).
 //
-// THE LINE KINDS, measured on the owner's and Malkil's logs and archives (BRANCH_NOTES "Currency ledger"):
+// THE LINE KINDS, measured on the owner's and Malkil's logs and archives (areas/held-counts.md):
 //   in   `--You have looted a Wind Rune Kala from ...--` and `You looted a Wind Rune Jaka from ... and stored it in
 //        your currency`: the engine's loot rows.
 //   out  `You offered 2 Wind Rune Ozah to Holwin.` then `You complete the trade with Holwin.`: the engine's

@@ -320,7 +320,7 @@ const WITH_LOADOUTS: readonly HeldColumn[] = [...DEFAULT_HELD_COLUMNS, 'loadouts
 
 /**
  * The columns drawn while none are chosen. Equipped in joins them once the player has filed an export under a loadout
- * (owner, 2026-12-18: they opted in by filing; no width cap on the player, BRANCH_NOTES "Compact tables"); before that
+ * (owner, 2026-12-18: they opted in by filing; no width cap on the player, agent/areas/app-ui.md "Tables fit their content"); before that
  * the defaults are the five above, which fit 1100 px.
  */
 export const defaultHeldColumns = (filed: boolean): readonly HeldColumn[] => (filed ? WITH_LOADOUTS : DEFAULT_HELD_COLUMNS)

@@ -239,7 +239,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 {{CheckboxList}}
 
 * '''Beastlord — [[Claw of the Savage Spirit]] | Ice Bear Totem'''
-** Use the quest seal to trigger the [[Icebound Spirit]] encounter. (-231, -26, 4)
+** Use the quest seal to trigger the [[The Icebound Spirit]] encounter. (-231, -26, 4)
 ** Kill the spirit. near the area where the raid Voidling is found, in the ice giant fortress.
 ** Loot [[Totem of the Ice Bear]].
 
@@ -471,7 +471,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 ** Loot [[Green Heartwood Branch]].
 
 * '''Beastlord — [[Claw of the Savage Spirit]] | Wolf Totem'''
-** Find [[Scout Rauntiq]], Give him the quest seal to trigger the [[Spirit of Malevolence]] encounter. (192, -1894, -50)
+** Find [[Scout Rauntiq]], Give him the quest seal to trigger the [[The Spirit of Malevolence]] encounter. (192, -1894, -50)
 ** Kill the spirit to the south of Rauntiq. (-267, -1649, 4)
 ** Loot [[Totem of the Wolf]]. give him for [[Wrapped Wolf Totem]]
 
@@ -574,7 +574,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 
 * '''Beastlord — [[Claw of the Savage Spirit]] | YOU WILL NEED LEVITATION FOR THIS.'''
 ** Find Scout Skogsra in the northeast corner of the zone.  (3642, -3532, 1308)
-** Give Skogsra the quest seal to trigger the [[Spirit of Torment]] encounter.
+** Give Skogsra the quest seal to trigger the [[The Spirit of Torment]] encounter.
 ** Levitate and run on top of waterfall.
 ** Kill the spirit.
 ** Loot [[Totem of the Watcher]]. Give him for [[Wrapped Watcher Totem|Wrapped Watcher totem]]
@@ -727,9 +727,9 @@ These are required or useful components, but they are not ordinary mob-farming t
 {{CheckboxList}}
 
 * '''Beastlord — [[Claw of the Savage Spirit]] | Gorilla Totem'''
-** Use the quest seal to trigger the [[Spirit of Rage]] encounter. (248, 4204, 32)
+** Use the quest seal to trigger the [[The Spirit of Rage]] encounter. (248, 4204, 32)
 ** If the [[Totem Fiendling]] appears, defeat it to continue the encounter.
-** Kill the [[Spirit of Rage]]. (-568, 4053, -53)
+** Kill the [[The Spirit of Rage]]. (-568, 4053, -53)
 ** Loot [[Totem of the Gorilla]].
 ----
 * '''Druid — [[Nature Walkers Scimitar]] | Spirit of Kunark'''
@@ -764,7 +764,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 ** This is a quest-triggered item, not a normal mob drop.
 ----
 * '''Beastlord — [[Claw of the Savage Spirit]] | Starting encounter'''
-** Speak to [[Grand Animist]] on the island on the north side of the zone.(2115, 3625, -145)
+** Speak to [[Elder Animist Dumu]] on the island on the north side of the zone.(2115, 3625, -145)
 ** Say "what beast".
 ** Hand Him [[Ancient War Commendation]] From Karnor's Castle
 ** Receive the [[Official Seal of the Khati Sha]]. and [[Carved Wooden Chest]]
@@ -843,7 +843,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 ** Give him the tooth and the [[Medal of Blood]].
 * You receive [[McArik-Crafted Bandage]] (3 charges of Greater Healing) and a new [[Medal of Mirages]].
 ** Say, '(I am ready for this challenge.)'
-* You receive [[A Sealed Note for Mardic]].
+* You receive a [[Sealed Note for Mardic]].
 ** You can find [[Mardic Crimsonsteel]] in the Field of Bone at (2115, 3625, -145).
 ** Give him the Image Essence and Medal of Mirages received from the Field of Bone challenge.
 * You receive the Medal of Strategy.
@@ -919,7 +919,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 ----
 * '''Beastlord — [[Claw of the Savage Spirit]] | Alligator Totem'''
 ** Find Scout ODyer near the Tomar's Terrorfields zone entrance. (-3654, 2324, 40)
-** Give Odyer the quest seal to trigger the [[Spirit of Sorrow]] encounter.
+** Give Odyer the quest seal to trigger the [[The Spirit of Sorrow]] encounter.
 ** Kill the spirit northeast of ODyer. (-2900, 2187, -11)
 ** Loot [[Totem of the Alligator]].
 ** Hand him Totem for [[Wrapped Alligator Totem]]

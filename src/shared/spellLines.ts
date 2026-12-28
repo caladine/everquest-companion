@@ -94,7 +94,7 @@ export function parseSpellRank(name: string): { base: string; rank: number; suff
  *
  * A member's rank is the UPGRADE its name states (`spellUpgrade`, 2026-12-11), not the numeral the
  * family fold cuts: `Clarity II` and `Burnout III` are spells of their own (rank 1, unsuffixed) and
- * `Burnout III X` is Burnout III at X (BRANCH_NOTES "Spell names that end in a numeral").
+ * `Burnout III X` is Burnout III at X (agent/areas/spells.md, "Names and ranks").
  */
 export function buildSpellLine(
   key: string,

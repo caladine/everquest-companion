@@ -1,5 +1,5 @@
 // shared/gapsAllCharacters.ts — THE GAPS TAB ACROSS EVERY CHARACTER (owner, 2026-10-19;
-// docs/community/plans/DONE/2026-10-19-gaps-all-characters.md).
+// docs/community/agent/areas/gaps-and-wiki.md).
 //
 // DATA IS JOINED, LOGS NEVER ARE (owner ruling: "it should not create a combined set of log files, it
 // should just aggregate the data together INTO a single source of gaps in the tab"). Each character

@@ -68,6 +68,16 @@ impl Roles {
     pub fn of(&self, key: &str) -> Option<&str> {
         self.by_key.get(key).map(String::as_str)
     }
+
+    /// The bankers' mob keys in order, for the maps (owner, 2026-12-27). Served as `bankers`.
+    pub fn bankers(&self) -> Vec<&str> {
+        let mut keys: Vec<&str> = (self.by_key.iter())
+            .filter(|(_, role)| *role == "Banker")
+            .map(|(key, _)| key.as_str())
+            .collect();
+        keys.sort_unstable();
+        keys
+    }
 }
 
 impl GapsModule {
@@ -156,5 +166,7 @@ mod tests {
             "the same role again changes nothing"
         );
         assert_eq!(r.of("neuven f'lok"), Some("Banker"));
+        r.set("Klok Koglin", "Merchant");
+        assert_eq!(r.bankers(), ["neuven f'lok"]);
     }
 }

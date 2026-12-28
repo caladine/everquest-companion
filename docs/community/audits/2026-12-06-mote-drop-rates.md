@@ -15,43 +15,43 @@ completion (196 stays).
 ## Data and method
 
 - **Owner:** archives Aug 12 to Dec 6 plus the live log, with the duplicate Aug archive dropped
-  (7.7M lines). **Malkil:** `player-logs/malkil/extracted/`: two archives Aug 7 to Nov 12 plus his live
+  (7.7M lines). **Second player:** `player-logs/<name>/extracted/`: two archives Aug 7 to Nov 12 plus his live
   log to Dec 5, which don't overlap (6.8M lines).
 - **Zone and difficulty:** from each `You have entered X.` line. `You have entered an area where ...` is
   not a zone, as the engine's `pseudo_zone` rule also says. Difficulty is the leveling guide's
   `zoneKind` (`levelingGuide.ts`): ` N (Awakened|Adaptive|Fused|Refined)` is DN, and no suffix is D0.
-  A ` - Solo` / ` - Group` zone is a Dungeon Crawl, shown here as DC-DN.
+  A ` - Solo` / ` - Group` zone is shown here as DC-DN. **Read DC as a raid instance, not a Dungeon Crawl:** the study took those
+  zone names for crawls, and they are raids (MEASURED.md, "Motes, fragments and loot").
 - **Kills:** every `You have slain X!` and `X has been slain by Y!` line, so group and pet kills count.
   The same mob slain in the same second counts once. This is the kills module's own counting rule.
 - **Drops:** `You looted ... Mote/Fragment of ... Potential from <mob>'s corpse` (a drop event; a
   stack counts as one event, and every mote stack was 1). `from Reward Chest` is counted apart.
 - **Rates** are drop events per 1,000 kills in that difficulty (all mobs), with a 95% Wilson interval.
-  Scripts: `motestudy.py` and `moteanalyze.py` in the session scratchpad. They are short, so re-derive
-  them from this method if they are gone.
+  The scripts are not kept: they are short, so write them again from this method.
 
 ## Headline
 
 1. **Each difficulty has its own mote tier, one step per difficulty.** D0 Infinitesimal, D1 Minor,
    D2 Lesser, D3 plain (Mote of Potential), D4 Major. Each is about 2% of kills, and 5% for Major at
-   D4. A Dungeon Crawl at the same difficulty gives the same tier at 2 to 5 times the rate.
-2. **Major is a D4 drop.** 2,301 of the 2,314 open-world corpse drops (both players) were in D4, and 180 more came from D4 crawls.
+   D4. A raid instance at the same difficulty gives the same tier at 2 to 5 times the rate.
+2. **Major is a D4 drop.** 2,301 of the 2,314 open-world corpse drops (both players) were in D4, and 180 more came from D4 raids.
    **D3 does drop it, rarely:** 11 drops, 4.3 per 1,000 kills, about a tenth of D4's 49.7. A D3
-   crawl gave 11 more. **D2 is a fluke:** 1 drop in D2, and 3 in D2 crawls. **D0 never** (1 drop, in
+   raid gave 11 more. **D2 is a fluke:** 1 drop in D2, and 3 in D2 raids. **D0 never** (1 drop, in
    The Plane of Sky).
 3. **Above Major (Greater, Superior, Grand, Ascendant) only drops in D4 and DC-D4.** Greater is 4.3
-   per 1,000 at D4 and 15.2 in a D4 crawl. Superior is 0.6 and 4.8. Grand and Ascendant are 1 or 2
+   per 1,000 at D4 and 15.2 in a D4 raid. Superior is 0.6 and 4.8. Grand and Ascendant are 1 or 2
    drops each.
 4. **D4 also drops every LOWER tier, at about 3 per 1,000 each, and mob level sets which.** In D4,
    mobs that con level 0-9 gave Infinitesimal and Minor, 10-19 gave Lesser and plain (Major only 3-5
    per 1,000), and 20+ gave Major at 45-99 per 1,000, rising with level. Superior first shows at level
    30+.
 5. **Named mobs drop Major about twice as often as common ones** (D4: 79 and 96 per 1,000 named
-   against 38 and 46 common, owner and Malkil).
+   against 38 and 46 common, owner and second player).
 6. **Fragments are rarer and mostly come from Reward Chests.** Fragment of Major Potential: 58 corpse
-   drops in D4 (1.3 per 1,000) and 16 in D4 crawls, but 154 Reward Chest payouts. Infinitesimal and
+   drops in D4 (1.3 per 1,000) and 16 in D4 raids, but 154 Reward Chest payouts. Infinitesimal and
    Minor fragments are D0 only (0.5 and 0.1 per 1,000), with 111 Infinitesimal from D0 Reward Chests.
 7. **The two players agree** on every main-tier cell within the noise. One gap stands out: D3's plain
-   mote, 30.7 against 9.4 per 1,000 (owner and Malkil). It's on few kills (1,272 and 1,277), probably
+   mote, 30.7 against 9.4 per 1,000 (owner and second player). It's on few kills (1,272 and 1,277), probably
    from different D3 zones.
 
 ## Tables
@@ -88,11 +88,11 @@ completion (196 stays).
 | Kills | 24,091 + 23,059 | 617 + 2,355 | 877 + 1,329 | 1,272 + 1,277 | 21,484 + 24,824 | 332 + 332 | 327 + 299 | 321 + 305 | 236 + 243 | 1,084 + 1,017 |
 
 
-**Main tier per difficulty, each player** (per 1,000 kills, owner / Malkil): D0 Infinitesimal 15.4 / 22.6;
+**Main tier per difficulty, each player** (per 1,000 kills, owner / second player): D0 Infinitesimal 15.4 / 22.6;
 D1 Minor 21.1 / 23.8; D2 Lesser 26.2 / 16.6; D3 plain 30.7 / 9.4; D4 Major 44.6 / 54.1; DC-D1 Minor
 52.0 / 26.8; DC-D2 Lesser 53.0 / 62.3; DC-D3 plain 118.6 / 78.2; DC-D4 Major 91.3 / 79.6.
 
-**D4 by mob level** (per 1,000 kills of mobs with a /con in D4; owner, Malkil within the same shape):
+**D4 by mob level** (per 1,000 kills of mobs with a /con in D4; owner; the second player within the same shape):
 
 | Level | Kills | Infinitesimal | Minor | Lesser | plain | Major | Greater | Superior |
 |---|---|---|---|---|---|---|---|---|
@@ -104,9 +104,9 @@ D1 Minor 21.1 / 23.8; D2 Lesser 26.2 / 16.6; D3 plain 30.7 / 9.4; D4 Major 44.6 
 | 50-59 | 1,548 | 0 | 0 | 0 | 0 | 88.5 | 9.0 | 0.6 |
 
 D0 shows the same level effect inside its own tier: Infinitesimal climbs from 4.6 per 1,000 at level
-10-19 to 42.9 at 50-59 (owner), and 54.6 to 83.7 at 50-69 (Malkil).
+10-19 to 42.9 at 50-59 (owner), and 54.6 to 83.7 at 50-69 (second player).
 
-**Reward Chest payouts** (owner / Malkil, by difficulty): Infinitesimal mote D0 27 / 28, D4 4 / 20;
+**Reward Chest payouts** (owner / second player, by difficulty): Infinitesimal mote D0 27 / 28, D4 4 / 20;
 Major mote D4 13 / 17; Greater mote D4 4 / 4; Infinitesimal fragment D0 43 / 68; Major fragment D4
 43 / 111.
 
@@ -126,7 +126,7 @@ everywhere.
 Owner, 2026-12-06 (U1): "lets leave D2 out, and focus in same level, because it's a super small chance from
 lower, so MAJOR = D4, infinitesimal = D0, etc right?"
 
-1. **Each tier counts at its own difficulty only**, open world plus a Dungeon Crawl at that difficulty:
+1. **Each tier counts at its own difficulty only**, open world plus an instance at that difficulty:
    Infinitesimal D0, Minor D1, Lesser D2, plain D3, Major D4, and Greater, Superior, Grand, Ascendant
    (and the never-seen Infinite) D4. Fragments follow the same rule by tier name.
 2. **Both sides of the chance**, drops and kills, count only there. A stray drop a tier away (Major at
@@ -135,17 +135,11 @@ lower, so MAJOR = D4, infinitesimal = D0, etc right?"
 3. **Group kills count** (owner, 2026-12-06, U2: "every group member has their complete own loot
    table"): a groupmate's kill is a full roll for the player, so K is every kill the kills module saw.
 
-The first build (same day) counted every difficulty that passed 3 drops and 0.5 per 1,000 kills, plus
-any difficulty where the mob itself dropped the tier; the owner's rule above replaced it.
 Known gap: Fragment of Minor Potential was seen only at D0 (2 drops, 0.1 per 1,000), so its D1 chance
 shows nothing until one drops at D1.
 
 ## Doubtful, or not settled by these logs
 
-- **Major in D2:** 1 open-world drop plus 3 in D2 crawls. Too few to say whether D2 can roll Major or
+- **Major in D2:** 1 open-world drop plus 3 in D2 raids. Too few to say whether D2 can roll Major or
   whether these were mislabelled zones. Left out by the owner's rule (U1).
 - **D3's plain mote rate differs** between the players (30.7 against 9.4 per 1,000).
-- **Mob level inside D4** decides the tier (finding 4), but the app's per-mob drop chance needs no
-  level rule: a mob that drops Major is a mob of the right level.
-- **Group kills:** settled by the owner (U2): "every group member has their complete own loot table",
-  so a groupmate's kill counts as a full roll.

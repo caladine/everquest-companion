@@ -20,8 +20,8 @@ five 5-minute parses on the level-60 test dummy ("Test Sixty").
 | Empty | Empty (retest) | 494 | 407 | 443 | 276 | 697 |
 
 - Each empty hand swings the fists on its own; a weapon in a hand takes precedence over the fists
-  even when its ratio is worse. First measurement of Malkil's 2026-12-18 rule (BRANCH_NOTES
-  "Celestial Fists in an empty hand", which says "NOT MEASURED").
+  even when its ratio is worse. First measurement of Malkil's 2026-12-18 rule (agent/areas/gear.md,
+  "Weapons").
 - The OP reads the extra hits with dual Wu's as the fists' Accuracy stacking with each weapon's
   own. Commenters dispute it (Wu's is faster); the test that would settle it, dual Wu's with and
   without the fists in Hands, has not been run. A Magician Air pet with the fists alone "missed a

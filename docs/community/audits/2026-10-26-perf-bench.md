@@ -1,11 +1,16 @@
-# Performance bench scripts, 2026-10-26
+# Performance bench scripts
 
-The scripts the optimization pass 1 agents measured with (perf-renderer), kept so the re-measurement
-after all changes (plans/BASICALLY_DONE/2026-10-26-trunk-release-run.md, "Re-run the performance review") can
-repeat them. Kept here as text, not as files under `scripts/`, because they were throwaway: copy one
-into a scratch folder, fix the import paths to the checkout being measured, and run it with
-`node --import tsx <file> [args]` (Node 24). Results are in
-[2026-10-20-performance-review.md](2026-10-20-performance-review.md), "Done 2026-10-26".
+Small scripts that time a derivation or size a window's script, kept as text because they are throwaway. Copy one into a scratch
+folder, set `<repo>` to the checkout being measured, and run it with `node --import tsx <file> [args]` (Node 24). Each figure is
+the owner's PC, 2026-10-26; the first call is the cold one, and the app now keeps most of these across visits (`lib/kept.ts`).
+
+| Script | Figure |
+| --- | --- |
+| `maps.mts` | 3.1 to 4.6 ms cold, 0.01 ms repeat |
+| `slayer.mts` | 16 to 35 ms a call |
+| `plan.mts`: pool / `gear.mts`: gearMaps | 12 to 30 ms / 2.9 to 4.4 ms |
+| `dps.mts` | 0.1 to 0.7 ms (2,000 events), 0.2 to 0.5 ms (6,000) |
+| `chunks.mjs` | an overlay window loads 242 KB shared plus 27 to 134 KB for its own kind (before minifying) |
 
 ## Derivations (timed 5 times each; the first call is the cold one)
 
@@ -25,7 +30,7 @@ t('mobsInZone keep', () => mobsInZone('The Plane of Sky', cat, (m) => m.level !=
 t('rosterInZone', () => rosterInZone('Lower Guk', cat))
 ```
 
-`slayer.mts <achievements dump>`: Slayer's `planZones` (arg: the owner's `Drywrought_oggok-Achievements.txt`).
+`slayer.mts <achievements dump>`: Slayer's `planZones` (arg: a `<Name>_<server>-Achievements.txt` export).
 
 ```ts
 import { readFileSync } from 'node:fs'
@@ -93,13 +98,9 @@ const dyn = new Set(); for (const f of base) for (const d of dynDeps(f)) dyn.add
 for (const d of dyn) { const extra = [...closure(d, new Set(base))].filter((x) => !base.has(x)); const e = extra.reduce((a, f) => a + size(f), 0); console.log('lazy', d, '+', kb(e), 'total', kb(baseSize + e)) }
 ```
 
-Measured 2026-10-26: before, every overlay window loaded 715.3 KB (5 files); after, 241.9 KB shared
-plus 27-134 KB for its own kind (268.9-376.3 KB a window).
-
 ## Engine-side sizes
 
 - Whole-log fold time and module snapshot sizes: `engine/target/release/parity.exe <log copy> --snapshots`
   (no knowledge installed, so the gaps rows come out empty).
 - The gaps snapshot with knowledge: `VERIFY_LOG=<log copy> cargo test --release -p knowledge --test verify_fold -- --ignored`
-  in `engine/` (perf-gaps-slim measured with it: October log 951 KB to 482 KB).
-- Respawn learned evidence: MEASURED.md, "Respawn constants" (fold time and snapshot size).
+  in `engine/`.

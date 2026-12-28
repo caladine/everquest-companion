@@ -1,6 +1,7 @@
 # Buffs / Timer overlay (JOS-89; split into two windows by JOS-119)
 
-**Status**: built, default OFF, for internal validation before promotion.
+**Status**: built. The model (`buffs`, `buffTimers`) now runs in the engine: read a `src/main/modules/<x>.ts` path below as
+`engine/crates/fold/src/modules/<x>.rs`. The rules in force for the overlays are in `docs/community/agent/areas/buffs.md`.
 **Amended (JOS-119, 2026-08-08)**: what shipped as ONE window is now TWO — `'buffs'` and
 `'debuffs'` — each with its own open/locked/bounds config, its own window and its own chrome, so
 they can be enabled and positioned separately. Everything below still describes the model, the
@@ -353,11 +354,6 @@ fits wins) rather than letting two windows open on the same spot. Anything 1080p
 untouched at 380×320; the laptop opens every overlay at 323×272. Uniformity and the no-overlap
 guarantee both survive, and `overlayLayout.test.mts` states them per work area now.
 
-**Telemetry.** `TelemetryOverlayKind` gains `'debuffs'` and `TELEMETRY.md` is regenerated. The
-enum is CLOSED and the ingest Lambda validates it through the same shared validator, which fails
-the WHOLE batch on one unknown value (the endpoint answers 400, which the client classes as a
-permanent refusal and drops) — **so the Lambda ships before any client that can emit it.**
-
 ### 2.5 The one piece of plumbing that is missing today
 
 `pipeline.ts` pushes `module:delta` to the main window and then forwards it to the `'events'`
@@ -396,123 +392,25 @@ regression run that this ticket is not the place for.
 
 ---
 
-## 4. Verification
+## 4. Tests
 
-- `tests/buffTimers.test.mts` — the entry model over REAL fixture bytes, through the real
-  parser + real modules:
-  - **`w10-cazic-slow.log`** is the chain-mez the reports describe, in the owner's own log:
-    `You begin casting Mesmerization III.` at 20:50:33 lands on `a turmoil toad` and
-    `a scareling` in the same second (one AE cast, two broadcasts), then
-    `Your Mesmerization spell has worn off of a scareling.` at 20:50:36 and
-    `…of a turmoil toad.` at 20:50:52. Asserts: two named per-target rows from one cast; each
-    resolved to `Mesmerization` (own cast narrows 4 candidates to 1) and therefore counting
-    DOWN from the stated 24 s; the scareling's row gone after its break line while the toad's
-    survives; the toad's gone after its own. Later in the same fixture a single cast lands on
-    three mobs at once.
-  - unknown-duration rows count UP and carry no `durationMs`, ever (asserted as an invariant
-    over every row every fixture produces, not just one case).
-  - **`w7-quick-buff.log`** — a Quick Buff burst of self buffs followed by
-    `You have been slain by …!`: self rows exist, then death clears them (JOS-88) while
-    non-self rows survive.
-  - `w16-shared-wearsoff-speed.log` — the shared-message family, to pin that a row's name is
-    never a coin flip.
-- `tests/overlayLayout.test.mts`, `tests/replayGate.test.mts`, `tests/telemetryContract.test.mts`
-  cover the new kind automatically by iterating `OVERLAY_KINDS`; `tests/overlayTextScale.test.mts`
-  needs the new surface added to its `SURFACES` list.
-- `tests/e2e/buffs-overlay.e2e.mts` — the real app: default OFF (a fresh install's
-  `getOverlayState()` says so), toggle open, the surface renders its labeled chrome, the
-  first-open window is `< 25 %` of the work area read from MAIN via `browserWindow.getBounds()`,
-  and the close affordance actually closes it. Modelled on `toast.e2e.mts`.
+`tests/e2e/buffs-overlay.e2e.mts` drives the real app. `w10-cazic-slow.log` is the chain-mez of the reports, in the owner's own log:
+one `Mesmerization III` lands on `a turmoil toad` and `a scareling` in the same second, and each ends on its own line.
+`w7-quick-buff.log` is a burst of self buffs followed by a death. `w16-shared-wearsoff-speed.log` pins that a row's name is never a
+coin flip between two spells with one message.
 
----
+## 5. What the build corrected
 
-## 5. Log of changes
-
-- **2026-08-08** — first draft, written before any code, from a study of `parseCasts.ts`,
-  `rulesets.ts`, `buffs.ts`/`buffsInstances.ts`/`buffsStats.ts`/`buffsView.ts`, `spells.json`
-  (measured), the JOS-83 overlay conventions and the JOS-84/JOS-87/JOS-88 rulings.
-- **2026-08-08, built** — phases 1 (model) and 2 (surface) landed. Corrections the build made to
-  the draft above, each one measured rather than assumed:
-  - **`buildTimerRows` takes NO clock.** The draft gave it `nowMs`; nothing used it, because the
-    decision "is this row still worth showing" belongs to the module's own expiry sweep and the
-    reading against a clock is `timerReading`. Dropping it keeps the projection a pure fold over
-    two snapshots.
-  - **The mined-estimate branch is structurally covered, NOT observed** (the awaiting-sample law's
-    "say which"). A sweep of all 103 committed `tests/fixtures/*.log` through the DB-enabled
-    replay produced **zero** actives with `durationSource === 'observed'` — with the real
-    spells.json installed, every buff that survives own-cast gating is a spell the DB knows. So
-    that assertion is made on the projection over a typed `ActiveBuff`, and the test says so.
-  - **`CC_UNKNOWN_CAP_MS` is re-derived by a test, not computed at runtime.** Runtime derivation
-    would have needed the CC roster regex out of `rulesets.ts` and the DB inside the module; the
-    `charmCcRoster.test.mts` pattern (re-derive from `spells.json` against the parser's own
-    `ccSpell` on every run) gets the same guarantee with the constant staying a constant.
-  - **A death line for a mob we were never holding records no END.** The draft had `death` always
-    write one; that would have churned the snapshot on every kill in the zone AND been a second
-    opinion about a fact `retireEntity(key, {hostileOnly:true})` already settles. **JOS-228 took
-    the remaining half**: a death that DID close a hold still wrote an anonymous END, and an END
-    with no spell on it matches EVERY `ActiveBuff` on that entity in `endedByCc` — so it blanked
-    the slow row the buffs half had correctly kept standing at one fewer on its own count chip.
-    A death now records nothing here at all.
-  - **The `module:delta` fan-out is a per-kind list, not a broadcast.** `pipeline.ts` forwarded
-    only to `'events'`, by name; it is now `MODULE_READING_OVERLAYS`. An overlay that reads no
-    module should not be woken ~10×/second.
-  - **`src/shared/types.ts` was at its 400-code-line ceiling**, so `OVERLAY_KINDS` stays on one
-    line. Noted here because the next kind added will hit it again.
-
-### What the e2e actually proved in the running app
-
-`tests/e2e/buffs-overlay.e2e.mts`, 18 checks, green:
-
-- a fresh install has it **OFF** and spawns no window for it;
-- toggling it open gives labelled `BUFFS` chrome, a close control and a lock control;
-- the first-open window is **3.4 %** of a 2560×1392 work area (invariant: < 25 %), on-screen;
-- opening mid-session **hydrates from the replay** — the fixture's own buffs render, with the
-  debuffs filed under the enemies they are on (`Your buffs` / `Lord Nagafen` /
-  `a fire giant warrior`), which is the per-target half of the reports' ask, unscripted.
-  **THAT SENTENCE COVERED ONLY THE WINDOW YOU OPEN AFTER LAUNCH, AND FOR MONTHS IT READ AS IF IT
-  COVERED BOTH (JOS-172).** Opening the window mid-session hydrates from a FINISHED fold; a window
-  that was ALREADY OPEN when the app started hydrates part-way THROUGH one, and `endReplay()`
-  discards what that fold accumulated, so nothing ever described the rest of it. A charm or an
-  Ensnare that survived a restart was in the model, in the app, and missing here. The fix is the
-  rebuilt-world signal (`log:character`) reaching the module-reading overlays as well as the main
-  window — `sendWorldRebuilt` in pipeline.ts — and the restart is now a step of its own
-  (`tests/e2e/buffRestartSteps.mts`), with its fold deliberately PADDED so the window really does
-  hydrate mid-fold: measured, the unpadded fixture folds faster than a second BrowserWindow loads,
-  and the first cut of that step passed with the bug still in the tree;
-- **the chain-mez**: one `You begin casting Mesmerization III.` appended to the LIVE log, followed
-  by two `has been mesmerized.` broadcasts, produces **two rows, both named `Mesmerization`, both
-  counting down from 24 s, grouped under `a turmoil toad` and `a scareling`** — the whole real
-  path, chokidar → Tailer → parser → module → IPC → React;
-- one break line clears **only** its target and the other enemy keeps counting;
-- **the self-buff bar and the drop flash**: a `You begin casting Valor.` + `You feel valorous.`
-  raises a self row counting down from `54m 00s` (the duration spells.json states), and
-  `Your valor fades.` clears it and flashes `Valor dropped`;
-- the ✕ closes the window and main records it closed.
-
-Two things the e2e taught that the draft did not anticipate, both now encoded:
-
-1. **The first appended line trips the session-gap clear.** The fixture's last event is ~30 min of
-   event time before "now", so `SESSION_GAP_MS` fires and correctly wipes every replayed active —
-   which is why the drop-flash step casts its own buff instead of borrowing one from the replay.
-2. **The drop notice has to carry the target.** The fixture has `Valor` up on the player AND on
-   `a fire giant warrior`, so the first cut printed two identical `Valor dropped` lines for two
-   genuinely different drops. The label is now `Valor · a fire giant warrior` for a non-self row,
-   and the spec asserts no two notices are indistinguishable.
-
-### Verification, final
-
-Rebased onto current main (10 commits had landed under it — JOS-31 Wine, JOS-101, JOS-102,
-JOS-104; the rebase was clean) and re-verified at that tip:
-
-`npm run typecheck` (node+web) green · `npm run lint` green (**no ratchet entries added**) ·
-`npm test` **2521 pass / 0 fail / 2 skipped** (the two full-log tests, which need the real game
-log) · `npm run test:e2e` **23/23 green**.
-
-Two reds seen along the way, neither this branch's:
-
-- `feedback.e2e.mts` fails its "owner-tools opt-in reads FALSE with nothing set" check on THIS
-  MACHINE, because the owner has `EQ_OWNER_TOOLS=1` set user-wide (`setx`, exactly as AGENTS.md
-  describes) and the spec's deliberately-bare launch inherits it. With the variable cleared it
-  passes every check. Nothing in JOS-89 goes near owner tools.
-- `leveling.e2e.mts` failed once under full-suite parallelism and passed solo and in three of
-  four full runs. Flake, and nothing in this branch touches the leveling path.
+- **`buildTimerRows` takes no clock.** Whether a row is still worth showing is the module's own expiry sweep; reading it against a
+  clock is `timerReading`.
+- **The mined-estimate branch was never seen in a fixture.** With the real `spells.json`, none of the 103 committed logs of the time
+  gave an active with `durationSource === 'observed'`: every buff that survives own-cast gating is a spell the database knows.
+- **`CC_UNKNOWN_CAP_MS` is a constant that a test derives again**, not something computed at run time.
+- **A death records no END at all.** An END with no spell on it matches every `ActiveBuff` on that mob in `endedByCc`, so one
+  written for a death blanked the slow row that should have stayed at one fewer (JOS-228).
+- **An overlay that reads no module is not woken.** The fan-out is a list per kind (`MODULE_READING_OVERLAYS`), not a broadcast.
+- **A window already open at launch reads a fold that is still running** (JOS-172). Opening it later reads a finished one, so only the
+  first case showed the bug: a charm that survived a restart was missing. The rebuilt-world signal reaches those overlays too. The
+  test pads its log, because a small one is folded before a second window has loaded, and the step then passed with the bug present.
+- **The first live line can trip the session-gap clear**, which wipes every replayed buff. A test must cast its own.
+- **The drop notice carries its target**, `Valor · a fire giant warrior`: the same buff can drop on you and on another in one moment.

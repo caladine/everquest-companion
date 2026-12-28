@@ -180,15 +180,14 @@ test('where a boss name appears nowhere else, typing it and picking it give the 
 // =============================================================================
 
 test('LAW 1 — a quest that resolves no boss is found by no boss name', () => {
-  // Re-measured 2026-08-22: the Azarack pair — the two quests this test used to name — gained a
-  // real dropper when the Protector of Sky page began listing Azarack Skin/Blood, so NO committed
-  // quest is boss-less any more (questFacets.test.mts measures the same zero and enforces the law
-  // on a synthetic row). What this file can still assert over real data: the pair is now found BY
-  // that boss's name, and still by the island it states.
-  assert.deepEqual(ALL.filter((q) => questBosses(q).length === 0), [])
-  const byBoss = keys(filterByQuery(ALL, 'Protector of Sky'))
-  assert.ok(byBoss.includes('Beastlord::Beastlord Test of Azarack'), 'Azarack found by its new boss')
-  assert.ok(byBoss.includes('Berserker::Berserker Test of Blood'), 'Blood found by its new boss')
+  // Which quests these are moves with the wiki (the Azarack pair lost its dropper again on 2026-12-27), so every one is
+  // read: no boss's name finds it, unless its own words hold that name. The island it states still does.
+  const bossless = ALL.filter((q) => questBosses(q).length === 0)
+  const bosses = [...new Set(ALL.flatMap((q) => questBosses(q)))]
+  for (const boss of bosses) {
+    const found = new Set(filterByQuery(ALL, boss))
+    for (const q of bossless) assert.equal(found.has(q), false, `${q.name} found by ${boss}`)
+  }
   assert.ok(keys(filterByQuery(ALL, 'Island 2')).includes('Beastlord::Beastlord Test of Azarack'))
 })
 

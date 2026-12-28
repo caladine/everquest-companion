@@ -3,7 +3,7 @@
  * hover cards or click cards on the mob names ... and a suggested loot here based on the mobs"; requirements/
  * map-improvements.md).
  *
- * WIRING ONLY (BRANCH_NOTES, Test hygiene: what e2e checks): the ranking, the marks and the worn compare are pinned by
+ * WIRING ONLY (WORKFLOW.md, "What belongs in e2e"): the ranking, the marks and the worn compare are pinned by
  * tests/lootHere.test.mts. Here:
  *   1. a mob name in the sidebar shows the app's mob card on hover, with its drops;
  *   2. a click pins the card: its drop names are the app's item anchors; Escape closes it;

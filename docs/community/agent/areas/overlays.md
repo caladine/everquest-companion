@@ -1,0 +1,186 @@
+# Overlays
+
+Read this before adding or changing an overlay window, its size, place, mouse or keyboard behaviour, a hotkey, or one of the
+overlays below. The general window rules (click-through, the minimum size, hiding, transparency, Wine) are in
+[AGENTS.md](../../../../AGENTS.md), "Overlay windows". Asked for in:
+[overlay-reset](../../requirements/overlay-reset.md), [xp-overlay](../../requirements/xp-overlay.md),
+[zone-loot-overlay](../../requirements/zone-loot-overlay.md), [mote-calculator](../../requirements/mote-calculator.md),
+[cursor-ring](../../requirements/cursor-ring.md), [con-card-standing](../../requirements/con-card-standing.md),
+[buff-tracking](../../requirements/buff-tracking.md). Meters: [combat.md](combat.md). Respawns: [timers.md](timers.md).
+
+## Adding an overlay
+
+- Give it a group in `OVERLAY_KIND_CATEGORY`, or it does not compile. List it in `MODULE_READING_OVERLAYS` when it reads a
+  module ([engine-and-log.md](engine-and-log.md), "Cursors").
+- Do not add it to the meters' grid. A thirteenth place there made every meter's first size smaller at 1080p and overlapped two
+  on a 1366x768 laptop. The swing timer, the stat line and Zone & loot each have a place of their own.
+- An overlay never imports the mob catalog (about 75 ms at every open), directly or through `features/mobs/mobSearch`,
+  `lib/itemSources` or `features/slayer/`: it lands in a chunk every overlay loads. Main or the main window works the answer
+  out and sends it. After a build, `grep -c 'Sandgiant Husam' out*/renderer/assets/conCard-*.js` must be 0.
+- Overlays have no tooltips. What a hover would say goes on the face.
+- Text uses `OVERLAY_FONT`, and the page must name it, or its cards draw in Times New Roman; a fixed font stack fails a test.
+  With no font picked nothing is set, so the con card keeps the face it was measured with: `CHIP_MIN_PX` was measured in that
+  serif, so measure again if a chip wraps.
+- Take `DRAG` and `NO_DRAG` from `dragRegion.ts`. A bare `WebkitAppRegion` does nothing on a Linux window opened locked.
+- A switch row is built from `OverlaySegments.tsx` and shown only while the overlay is unlocked. Use `useToolsRowRoom` with it,
+  so it goes away when the window is too small to hold it. The Quests overlay's row is not wired to that.
+- Every overlay page has the same title, "DPS Overlay". Tell them apart by address.
+
+## The on/off list
+
+- One list, `OverlayToggleList.tsx`, drawn in three places: the title bar's menu, Preferences > Overlays, and the sidebar's
+  Overlays page. The owner wants it in the sidebar as well as the menu, with rows indented under their headers.
+- The page embeds the Preferences cards instead of linking to them: size and transparency are one card for all overlays, so a
+  link per row would always lead to the same place. It is drawn even with no character.
+- One star list for the menu and the page. "Favorites only" and the folds are kept per place; Preferences shares the page's.
+
+## Moving, sizing and saving
+
+- Only the height of a card that fits itself (con card, stat line) is ours. A card redrawn during a drag must not be marked as
+  our own move, or the drag is never saved (`holdsUnsavedDrag`).
+- Windows: Electron keeps the last `setBounds` made during a drag and applies it again when the mouse is let go. The end of a
+  drag therefore sets the final rectangle last.
+- Windows keeps a resizable window at least 39 px tall, so a minimum below that asks for a height it cannot have (the stat
+  line's is 40).
+- Recover puts back the stored rectangle. An overlay on a monitor that is switched off but still listed is not moved by it; the
+  reset per row does move it.
+- A window we closed because its page kept dying keeps `open: true`. Any new way of closing one that is not the player's
+  choice needs the same (`closedForDying`).
+- Placing an open overlay again has one door, `replaceOverlay`. `overlayAppliedBounds` returns a placeholder height for a card that fits
+  itself; never give it to a live window.
+- Showing a hidden overlay asks `opaqueStripResting` first, or an empty card built opaque is a solid rectangle over the game. E2E's own
+  check stays at each call.
+
+## Linux
+
+- `moved`, `resized` and `will-resize` exist on Windows and Mac only. Linux listens to `move` and `resize` and saves after 600 ms
+  of stillness. Closing the window or changing its text size saves at once; a monitor change and the Recover key do not, because
+  the desktop itself moves windows off a lost screen.
+- An overlay is a `utility` window. As a `toolbar` KWin refuses to resize it; with no type it shows in Alt-Tab.
+- Electron keeps the outer 5 px of a frameless window for the window manager. The page's own edges are the fallback. 10 px was
+  asked for and does not fit.
+- An overlay opened locked is a window nobody manages, for life. That is on purpose: KWin puts every window it manages under an
+  active full-screen game, whatever its type. So such a window moves and resizes itself, and a click in a text box has to ask the
+  X server for the keyboard (`overlayKeyboard.ts`).
+- An overlay opened unlocked is managed and goes under a full-screen game, also when it is locked later.
+- A locked overlay takes clicks on its right edge only while its list overflows. With a list that does scroll, a click there
+  still takes the keyboard from the game; why is not known.
+- Test with `linux-smoke.mts --kwin`, which drags the packaged app under KWin. The e2e step sends the page's messages itself and
+  never sees the window manager.
+
+## Hotkeys
+
+- `main/hotkeys.ts` is the only user of `globalShortcut`, and every key is off until the player sets it. A key another action
+  holds is refused, also when that one is saved and off.
+- Owner: "everything should be where it is, but also in hotkeys". A key's row stays in its own section and is listed again under
+  Hotkeys, as one control.
+- No key is set in e2e: a set takes a real key of the whole PC.
+- A saved key the system refuses at launch stays saved and off, and its reason is shown until the player sets or forgets it.
+
+## Cards that come and go (alert banner, con card, toast)
+
+- Every action goes through the dispatch `useCardClock` returns, never the reducer's own, or the hold times are not brought up to
+  date first. A card that shows a running time keeps its own clock.
+- A locked banner takes the mouse on its move button and × only. The width is counted in three places:
+  `BANNER_CLOSE_SCALED_PX`, the buttons in `BannerLine.tsx` and the invisible twin on the left. Change all three.
+- The banner's lock has four doors (the line's button, Done, the Alerts tab, Preferences) and one state. A change of lock forgets
+  the hover on both sides; otherwise the mouse stays held after Done.
+- The move frame stands under the lines, so what is dragged is where the next alert lands. Clocks stop while it is open.
+- The banner opens where it was left, also over the taskbar or across two screens. The toast and the con card are still pushed into
+  the work area.
+- Why a con showed no card: `conCardMiss` is the one order of the reasons, and Preferences' "Last con" line reads it. A con refused
+  as a player never reaches main.
+- Known: a card sent in the instant between `did-finish-load` and `did-stop-loading` would wait for ever. Never seen.
+
+## XP overlay
+
+- A session starts at the later of the last login and the newest New session press (`sessionStartOf`). Everything that can land on
+  Session or Zone + Session must pass that mark, or the surfaces disagree. Marks are for the whole app and are not stored.
+- A log line has whole seconds and a press has milliseconds: a level in the same second as the press counts as before it.
+- Instance: the engine's `crawlKills` run is the one tracker; never add a second. XP and time outside the instance never count,
+  whatever the tier choice.
+- The end of an instance is `<You> has been removed from <Zone>.`, your own name only. About a quarter of instances never print
+  one and stay paused until the next. A run that was removed never resumes.
+- An instance's zone line can be the open world's own (`The Plane of Fear`). Going back into the open zone before a removal reads
+  as being back in; the log cannot tell.
+- The finished instance stays on screen until the next one starts. That is our default; the owner has not ruled.
+- Run: `useGuideRun.ts` is the one answer to which run, shared with the Leveling guide, and `levelClimb.ts` the one rule for its
+  end. Owner, 2026-12-27: a run found by itself starts at its reincarnation, at level 1.
+- Class detection cuts at the first level after a reincarnation, so until then the open stretch is the old loadout and says nothing
+  against the reincarnation. Known limit: reincarnate, swap back to an old loadout before any level, and the new run shows until
+  class detection catches up.
+- A run cut at the engine's 20,000 loot times loses its active time and every rate, not its mote counts.
+
+## Stat line
+
+- A stat shows the number its home screen already shows; it never works out its own. Frags are never added to Motes.
+- Each source is read only while a picked stat needs it.
+- The window grows down. When locked, only the pin's corner takes the mouse.
+- Later, maybe (owner): the picker outside the game.
+
+## Zone & loot
+
+- Nothing jumps. A con, a hail or a kill never scrolls the list, opens a row or unfolds a section, and there is no setting for it
+  (owner, after trying it). A con lights its row; a kill lights it for 3 s.
+- Raid, Rare and Trash are inclusive. Owner: "enabled means show raid or show rare".
+- Rare also holds every mob a con called "a rare creature" in this zone. Placeholder means a common mob at the same catalog spot as
+  a rare or raid mob.
+- `zoneCatalogMobs` repeats the Mobs tab's `mobsInZone`, because main cannot import window code. Change both.
+- The first snapshot is the baseline, so opening the overlay or switching character replays nothing.
+- Stored settings are read through `migrateZoneLootBlob`. Keep its reading of the old `hideTrash`: a store not written since then
+  still has it.
+- Interact mode: main drops every reason for holding the mouse once the pointer is outside, so the mode takes it again on a timer.
+- Hails: a known player is never filed, and a row goes when its name turns out to be a player. An unknown one-word name is filed; it
+  may be an NPC.
+- Merchants count completed buys and sells only, not quotes or appraisals.
+- No drop rates are in the data, so "rare" for an item means magic gear. Some catalog drops name a group `dropGroups.json` lacks; it
+  shows as one "missing" item.
+- A tier chip counts the mana stat the picked classes cast from. For classes that use both it is the one the Best in slot sheet found
+  higher, or both while that is not known.
+- Saved hidden and pinned lists are matched with quotes folded; the inline pattern in `zoneLoot.ts` must stay in step with `mobKey.ts`.
+- Hailing one voidling again and again is one row: the window runs from the last hail.
+
+## Mote calculator
+
+- The Loot section and the overlay are one calculator over two stored keys: the choices, written by either, and the counts, written
+  only by the main window.
+- Extra points carry over to the next level (MEASURED.md, "Motes"). So a row may say "With yours it takes 6" beside a 5.
+- Counts come from reading the Currencies window on screen, never from the log. With none the row says "not read", never enough or
+  short.
+- A linked item's window has no Tier bar.
+- Best use is the Void motes tab's own component and choices; never copy it.
+- +10 to +11 is two rows, half the bar and the crossing. No mote works on the first half, so the first Potential goes there. A +10
+  piece is ranked by its gain alone: every one costs the same hours.
+- `motesToReach` and its friends count points, whatever their names say.
+- Both (motes and fragments together) is an exact plan, not greedy: a piece must start before its grade's last step ends. Owner: the
+  default goal is the fewest points left over; the other is the most points spilled into the next level, for items only.
+  `tests/moteMix.test.mts` holds both to a search of every order.
+- On a step the player's own pieces go in first and what to get comes after, or an overshoot ends the level before their last piece is
+  in. "Spill" is points carried on; "short" is what is missing.
+
+## Cursor overlay
+
+- It is called "Cursor overlay" on screen (owner) and `cursorRing` in code, settings and test ids. Renaming those would lose every
+  player's settings.
+- The performance rules are in the headers of `cursorRing.ts` and `cursorRingFollow.ts`, with the measured cost. With the shape alone
+  the window is small and follows the pointer; the crosshair or a trail needs it to cover the game.
+- Moves per second is 60 by default, with 15, 30, 45 or the screen's rate to pick. Never limit it to exactly the poll's own rate:
+  jitter then loses up to half the moves.
+- A changed display rate is picked up at the next focus or move of the game window, not by itself.
+- An uploaded picture is checked by `normalizePictureDataUrl` (PNG only, 64 KB, 128 px a side), and that check is the security
+  boundary. The page's policy allows `data:` pictures only.
+- Clear the last sent point and park the page before changing between the two window shapes, or it draws at the wrong place once.
+- Never tried: screens at 125% or 150%, or two of different scale.
+
+## Missing buffs
+
+- The overlay remembers where your own last cast of a checked line landed: you, your pet, or somebody else. A pet is stored as "pet",
+  not by name, so the next one inherits it. Group buffs and Quick Buff bursts are not remembered.
+- A cast that landed and faded while the overlay was closed is not seen.
+- Whether a row is on a pet of yours is asked of its target (`yourPets`), never of the row's own `disposition`: a buff that landed
+  before the pet's first claim stays "hostile" for its whole life. A new pet that has not answered once is not yet yours.
+
+## Friends online
+
+- `/who` rows are the only source; the game announces no logins. The list is as old as the last `/who`. A `/who all` in a city writes
+  hundreds of lines to dev.log.

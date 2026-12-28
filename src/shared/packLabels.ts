@@ -87,14 +87,17 @@ function stackLabel(names: readonly string[]): string {
   return `${words(n).slice(0, LABEL_MAX - rest(n).length)}${rest(n)}`
 }
 
-/** One of our labels with its spot, and the kinds whose symbol is drawn there. */
-type Spot = PackLabel & { at: { x: number; y: number }; symbols: readonly MarkerKind[] }
+/** One of our labels with its spot, the kinds whose symbol is drawn there, and the height it stands at when nothing is in the way. */
+type Spot = PackLabel & { at: { x: number; y: number }; symbols: readonly MarkerKind[]; home: number }
+
+/** A label over a symbol starts this many reaches above the middle. */
+const ABOVE = 1.15
 
 /** Is a symbol of this kind drawn so near already that the two would touch? */
 const isShared = (kind: MarkerKind, { x, y }: { x: number; y: number }, reach: number, done: readonly Spot[]): boolean =>
   PACK_STYLES[kind].shares === true && done.some((p) => p.symbols.includes(kind) && Math.hypot(p.at.x - x, p.at.y - y) < 2 * reach)
 
-/** A spot's marks as one label. With symbols (`reach` over 0) it stands just right of its own, so neither hides the other. */
+/** A spot's marks as one label. With symbols (`reach` over 0) it stands just above its own, so neither hides the other. */
 function spotLabel(here: readonly MapMarker[], reach: number, done: readonly Spot[]): Spot {
   const { x, y, z, kind } = here[0]
   const kinds = [...new Set(here.flatMap((m) => [m.kind, ...(m.also ?? [])]))]
@@ -102,7 +105,8 @@ function spotLabel(here: readonly MapMarker[], reach: number, done: readonly Spo
   const { rgb, size, layer } = PACK_STYLES[kind]
   const symbols = kinds.filter((k) => PACK_STYLES[k].shape !== undefined && !isShared(k, here[0], reach, done))
   // A height nobody stated is written 0, as the map packs do.
-  return { layer, x: symbols.length > 0 ? x + 1.4 * reach : x, y, z: z ?? 0, r: rgb[0], g: rgb[1], b: rgb[2], size, label: stackLabel(names), kinds, names, at: { x, y }, symbols }
+  const up = symbols.length > 0 ? y - ABOVE * reach : y
+  return { layer, x, y: up, home: up, z: z ?? 0, r: rgb[0], g: rgb[1], b: rgb[2], size, label: stackLabel(names), kinds, names, at: { x, y }, symbols }
 }
 
 // ---- room between the labels --------------------------------------------------------------------------
@@ -112,8 +116,8 @@ const WINDOW_PX = 640
 /** The game's label heights as the app draws them, by size. */
 const LABEL_PX = { 1: 10, 2: 12, 3: 14 } as const
 const CHAR_W = 0.55
-/** Rows a label may stand away from its spot, nearest first. */
-const ROWS = [1, -1, 2, -2, 3, -3, 4, -4]
+/** Rows a label may stand away from its spot, nearest first; above it before below, where the line to it would cross its words. */
+const ROWS = [-1, 1, -2, 2, -3, 3, -4, 4]
 
 interface Box {
   x0: number
@@ -122,35 +126,36 @@ interface Box {
   y1: number
 }
 
-/** The room a label takes, in map units: its "+" and the words right of it. */
+/** Where the words stand over a label's point, in label heights: the game sets them centred above a small arrow whose tip is the point
+ *  (its map window, 2026-12-27). */
+export const LABEL_LIFT = 1.15
+
+/** The room a label's words take, in map units. */
 function boxOf(p: Pick<PackLabel, 'x' | 'y' | 'size' | 'label'>, unit: number): Box {
   const px = LABEL_PX[p.size]
-  return { x0: p.x - 4 * unit, x1: p.x + (6 + p.label.length * px * CHAR_W) * unit, y0: p.y - px * 0.55 * unit, y1: p.y + px * 0.55 * unit }
+  const half = (p.label.length * px * CHAR_W * unit) / 2
+  const mid = p.y - LABEL_LIFT * px * unit
+  return { x0: p.x - half, x1: p.x + half, y0: mid - px * 0.55 * unit, y1: mid + px * 0.55 * unit }
 }
 
 const hit = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 
 /**
- * Labels that would run into another stand a row or more above or below their spot, big ones choosing first. The game's own labels
- * never move. One that finds no room within ROWS stays on its spot: a town is told of as crowded instead. A symbol several share is
- * kept clear too: the others it stands for are next to it.
+ * Labels that would run into another, or over a symbol, stand a row or more above or below their spot, big ones choosing first and
+ * then button 1. The game's own labels never move. One that finds no room within ROWS stays on its spot: a town is told of as crowded
+ * instead.
  */
-function spread(theirs: readonly PackLabel[], ours: readonly Spot[], bounds: MapBounds): void {
+function spread(theirs: readonly PackLabel[], ours: readonly Spot[], bounds: MapBounds, reach: number): void {
   const unit = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) / WINDOW_PX
   const taken = theirs.map((p) => boxOf(p, unit))
-  const arm = 0.8 * symbolReach(bounds)
-  for (const { at, symbols } of ours) if (symbols.some((k) => PACK_STYLES[k].shares === true)) taken.push({ x0: at.x - arm, x1: at.x + arm, y0: at.y - arm, y1: at.y + arm })
+  const arm = 0.8 * reach
+  for (const { at, symbols } of ours) if (symbols.length > 0) taken.push({ x0: at.x - arm, x1: at.x + arm, y0: at.y - arm, y1: at.y + arm })
   const free = (b: Box): boolean => !taken.some((t) => hit(t, b))
-  const shift = 0.6 * symbolReach(bounds)
   for (const p of [...ours].sort((a, b) => b.size - a.size)) {
     if (!free(boxOf(p, unit))) {
       const row = LABEL_PX[p.size] * 1.15 * unit
-      const x = p.x === p.at.x ? p.x + shift : p.x
-      const dy = ROWS.find((n) => free(boxOf({ ...p, x, y: p.y + n * row }, unit)))
-      if (dy !== undefined) {
-        p.x = x
-        p.y += dy * row
-      }
+      const n = ROWS.find((r) => free(boxOf({ ...p, y: p.home + r * row }, unit)))
+      if (n !== undefined) p.y = p.home + n * row
     }
     taken.push(boxOf(p, unit))
   }
@@ -178,7 +183,7 @@ function spotLines(out: PackLines, p: Spot, reach: number): void {
       })
     }
   }
-  if (p.y === y) return
+  if (p.y === p.home) return
   const rgb = [p.r, p.g, p.b] as const
   const arm = 0.3 * reach
   if (p.symbols.length === 0) {
@@ -186,16 +191,27 @@ function spotLines(out: PackLines, p: Spot, reach: number): void {
     addLine(out, [[x, y - arm], [x, y + arm]], p.z, rgb)
   }
   // from the symbol's edge, not across it
-  const far = Math.hypot(p.x - x, p.y - y)
-  const from = p.symbols.length > 0 ? Math.min(1, reach / far) : 0
-  addLine(out, [[x + (p.x - x) * from, y + (p.y - y) * from], [p.x, p.y]], p.z, rgb)
+  const from = p.symbols.length > 0 ? Math.min(reach, Math.abs(p.y - y)) * Math.sign(p.y - y) : 0
+  addLine(out, [[x, y + from], [p.x, p.y]], p.z, rgb)
 }
 
 const noLines = (): PackLines => ({ coords: [], rgb: [], count: 0 })
 
+/** How far apart the marks with a symbol stand: the middle one of their distances to the nearest other mark. Two of a kind that shares a
+ *  symbol do not count, and one mark alone stands far from everything. */
+function symbolGap(markers: readonly MapMarker[]): number {
+  const near = markers.flatMap((m) => {
+    const { shape, shares } = PACK_STYLES[m.kind]
+    if (shape === undefined) return []
+    const others = markers.filter((o) => (o.x !== m.x || o.y !== m.y) && !(shares === true && o.kind === m.kind))
+    return [Math.min(...others.map((o) => Math.hypot(o.x - m.x, o.y - m.y)))]
+  })
+  return near.length === 0 ? Infinity : near.sort((a, b) => a - b)[Math.floor((near.length - 1) / 2)]
+}
+
 /** One zone as the pack writes it: the game's own labels (`theirs`), its zone lines only when wanted, and our marks. */
 export function packDrawing(theirs: readonly Omit<MapPoint, 'display'>[], markers: readonly MapMarker[], { zoneLines, bounds }: PackDrawOpts): PackDrawing {
-  const reach = bounds === undefined ? 0 : symbolReach(bounds)
+  const reach = bounds === undefined ? 0 : symbolReach(bounds, symbolGap(markers))
   const own = theirs.flatMap((p): PackLabel[] => {
     const line = isZoneLineLabel(p.label)
     return !zoneLines && line && p.layer > 0 ? [] : [{ ...p, kinds: line ? ['zoneline'] : [] }]
@@ -204,7 +220,7 @@ export function packDrawing(theirs: readonly Omit<MapPoint, 'display'>[], marker
   for (const layer of PACK_LAYERS) for (const here of bySpot(markers.filter((m) => PACK_STYLES[m.kind].layer === layer))) ours.push(spotLabel(here, reach, ours))
   const lines: PackDrawing['lines'] = { 0: noLines(), 1: noLines(), 2: noLines(), 3: noLines() }
   if (bounds !== undefined) {
-    spread(own, ours, bounds)
+    spread(own, ours, bounds, reach)
     for (const p of ours) spotLines(lines[p.layer], p, reach)
   }
   return { labels: [...own, ...ours], lines }

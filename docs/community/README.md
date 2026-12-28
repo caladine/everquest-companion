@@ -1,11 +1,9 @@
 # How the fork is run
 
 This repo (`kaltinril/everquest-companion`, git remote `origin`) runs EQ Legends Companion as its
-own project on one trunk, `main_community`, to move fast and change course easily (since
-2026-10-26). It began as a fork of `jmoyers/everquest-companion`; the creator is no longer active
-on the project and other tools now compete for the same players, so nothing here tracks the
-original repo or waits on it ([The original repo](#the-original-repo), last section). This
-directory holds the rules and records that make that safe.
+own project on one trunk, `main_community`. It began as a fork of `jmoyers/everquest-companion`; the
+creator is no longer active on it, and nothing here tracks the original repo or waits on it
+([The original repo](#the-original-repo), last section).
 
 **The goal** (owner, 2026-12-22): "I want us to be the #1 app, accurate, efficient, fast, and easy
 to use but with the option to be as detailed as users want." Accuracy first, nothing that slows the
@@ -18,7 +16,7 @@ not on this repo's GitHub (offline ones, the original repo's sweep) and what bec
 issue on this repo's GitHub is its own record (RULES.md rule 12).
 [requirements/](requirements/) holds each feature area's list of what was asked for (rule 19).
 [RELEASING.md](RELEASING.md) is how a build reaches the fork's Releases page.
-[BRANCHES.md](BRANCHES.md) is the record of the retired branches and the list of known test reds.
+[BRANCHES.md](BRANCHES.md) is the list of known test reds, and the pull requests the retired branches opened.
 [agent/](agent/INDEX.md) is the working manual for AI agents.
 
 ## How to work in this fork
@@ -43,38 +41,32 @@ The same steps for people and agents:
 5. **Gate it, scoped to the change** (RULES.md rule 11): `npm run typecheck`, `npm run lint`, and
    on Node 24 only the unit test files that touch what changed. Cargo tests only when
    `bash scripts/community/engine-changed.sh` prints yes, and then only for the crates touched.
-   The full suite (`known-reds.sh`, `cargo test --workspace`, the e2e suite) runs before a
-   release. No unit or engine test is a known red since 2026-11-27, so any failure is a
-   regression (BRANCHES.md).
+   The full suite runs once on the trunk after the last merge of the night, or on GitHub, and before
+   a release. No test is a known red, so any failure is a regression
+   (BRANCHES.md).
 6. **Merge it:** close the dev app and merge the work branch into `main_community` from the main
    folder. A merge whose tree equals the gated tree is not gated again; one that brought in other
    work is. Then remove the worktree and the work branch (rule 18).
 7. **Push after testing:** once the owner has tried it in the app, push `main_community` to
    `origin`. Never to `upstream`.
-8. **Record what you learned.** Rules, procedures and measured facts go in this directory, so
-   anyone who clones the repo has them.
+8. **Write a note only when a later developer needs it** and the code cannot say it
+   ([agent/WORKFLOW.md](agent/WORKFLOW.md), "Notes: when to write one"). Most work needs none.
 
 ## At a glance
 
 ![How the project is run: main_community is the trunk; every change is a short-lived work branch off it, gated, merged back and removed; a community tag on main_community builds a release; the original repo is a frozen reference from which nothing is synced](fork-workflow.svg)
 
-Every change of ours, and every vetted outside pull request, is a short-lived work branch off
-`main_community` that merges back behind the gate and is then removed. A `community-<version>` tag
-on `main_community` builds a release. The original repo is a frozen reference: nothing is synced
-from it. The picture is [fork-workflow.svg](fork-workflow.svg), plain SVG, so a change to the
-process is a change to that file in the same commit.
+The picture is [fork-workflow.svg](fork-workflow.svg), plain SVG, so a change to the process is a
+change to that file in the same commit.
 
 ## Why
 
 1. **One trunk is fast.** Until 2026-10-26 every change was its own branch off `main`, kept so it
-   could go back to the creator as a pull request, and `main_community` was rebuilt from an
-   ordered recipe of about seventy of them. That cost a branch, a recipe line and a merge per fix,
-   and conflicts between branches that touched the same files. With the creator no longer active
-   on the project and handing changes back no longer a goal, all of it is retired.
+   could go back to the creator as a pull request, and `main_community` was rebuilt from about
+   seventy of them. That cost a branch, a recipe line and a merge per fix, and conflicts between
+   branches that touched the same files.
 2. **The original is a frozen reference, not something to track.** Its `main` has not moved since
-   2026-09-03 and the trunk is over 5,000 commits past it (2026-12-02), so no sync is routine work.
-   `main` and the
-   `upstream` remote stay, untouched, so the original can still be read.
+   2026-09-03 and the trunk is over 5,000 commits past it, so no sync is routine work.
 3. **Outside code stays untrusted.** Whatever comes from outside, a pull request on this repo or
    anything the owner asks for from the original, is read in full before it merges (RULES.md,
    rules 5 to 8).
@@ -86,7 +78,7 @@ process is a change to that file in the same commit.
 | `main_community` | forever | The trunk. Every change lands here; the dev app runs it and every test build and release is cut from it. The fork's default branch on GitHub, so its root `README.md` is the front page. |
 | `main` | forever | A frozen copy of the original repo's `main` (last commit 2026-09-03), kept as a reference. Never committed to, never synced as routine work (rule 2). Pushed to `origin` only, never to `upstream`. |
 | work branches | one job | A short-lived branch off `main_community` in its own worktree; merged back, then deleted with its worktree. |
-| retired branches | kept | Every other branch, retired on 2026-10-26 with a `RETIRED.md` note: the old feature branches, `catch_all`, `main_community_rules`, `local-data-refresh`, `community_release_rules`, `test-neutering`, the `community/pr-*` copies. Never deleted, never merged again (rule 9). Listed in BRANCHES.md. |
+| retired branches | kept | Every other branch, retired on 2026-10-26 with a `RETIRED.md` note: the old feature branches, `catch_all`, `main_community_rules`, `local-data-refresh`, `community_release_rules`, `test-neutering`, the `community/pr-*` copies. Never deleted, never merged again (rule 9). |
 
 ## Procedures
 
@@ -103,18 +95,17 @@ same way, from its `upstream/pr/N` ref, and only when the owner asks (last secti
 so every file a merge writes restarts Electron, and a merge burst relaunches the app on a
 half-merged tree. Close the app before merging into `main_community`, and make sure the watcher
 itself is gone: stopping the shell or task that started `npm run dev` can leave the
-`node ... electron-vite.js dev --watch` process running, and it relaunches the app on its own
-(2026-10-01). Find it with `Get-CimInstance Win32_Process -Filter "Name='node.exe'"` and a
+`node ... electron-vite.js dev --watch` process running, and it relaunches the app on its own.
+Find it with `Get-CimInstance Win32_Process -Filter "Name='node.exe'"` and a
 CommandLine match on `electron-vite`, stop that one process, and its Electron exits with it.
 Relaunch after the merges with `node_modules/.vite` cleared.
 
 **Background work while the owner uses the app.** The app's engine must announce itself within
-10 seconds of launch. Several parallel typecheck, test or cargo runs pinned the CPU at 100% and
-the engine missed that deadline three times (2026-10-01, the "data engine started but never
-answered" banner, nothing actually broken). While the owner has the app open, run build and test
-work at a low priority, one job at a time. Since 2026-11-27 the e2e runner, `known-reds.sh`,
-`npm test` and the engine builds the repo starts lower themselves to BelowNormal; a hand-run
-cargo does not (agent/WORKFLOW.md, Agent tooling traps).
+10 seconds of launch. Parallel typecheck, test or cargo runs that pin the CPU at 100% make it miss
+that, and the app then says the data engine "started but never answered" with nothing broken. While
+the owner has the app open, run build and test work at a low priority, one job at a time. The
+scripts the repo starts lower themselves; a hand-run cargo does not (agent/WORKFLOW.md, Gate, "Low
+priority while the owner plays").
 
 **Cut a test build.** Bump the version and write the tester notes as a commit on a work branch
 off `main_community`, merge it, then `npm run dist`. Read the previous build's notes first; they
@@ -128,12 +119,10 @@ owner's word only (rule 10).
 
 ## The original repo
 
-`jmoyers/everquest-companion` (git remote `upstream`) is a frozen reference, not something the
-fork tracks. The creator is no longer active on it: its last release is v1.16.0 (2026-09-04), the
-last commit on its `main` is 2026-09-03, and `main_community` is over 5,000 commits past that and 0
-behind (2026-12-02). Nothing is synced from it as routine work, nothing is offered to it, and nothing is ever
-pushed to it (RULES.md, rules 2, 4 and 9). The pull requests and issues the fork opened there
-earlier are left as they are.
+`jmoyers/everquest-companion` (git remote `upstream`) is a frozen reference. Its last release is
+v1.16.0 (2026-09-04) and the last commit on its `main` is 2026-09-03. Nothing is synced from it as
+routine work, nothing is offered to it, and nothing is ever pushed to it (RULES.md, rules 2, 4 and
+9). The pull requests and issues the fork opened there earlier are left as they are.
 
 **Look at it, when the owner asks.** `git fetch upstream` (read-only). It updates `upstream/main`
 and, through the remote's second refspec `+refs/pull/*/head:refs/remotes/upstream/pr/*`, one
@@ -144,5 +133,4 @@ brought in on a work branch (rules 4 to 7), with its row in ADOPTIONS.md.
 original's, and then by fast-forward (`git fetch upstream main:main`), never by a commit;
 `releaseNotes.ts` then follows rule 13. A push of `main` to `origin` starts `build.yml` (and
 `infra.yml` or `pages.yml` when their paths changed): those workflows trigger on that branch and
-live in `main`'s own tree. `main_community` has none of them (`build.yml` and `pages.yml` were
-removed there on 2026-12-15).
+live in `main`'s own tree. `main_community` has none of them.

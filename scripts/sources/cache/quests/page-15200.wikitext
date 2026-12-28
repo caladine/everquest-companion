@@ -59,7 +59,7 @@ You don't need to be on a step of the quest to get these, so gather them wheneve
 ! Item !! NPC !! Zone !! Stage
 |-
 | <ul style="margin-top:0; margin-bottom:0;"><li data-eql-persist="anytime-rose-of-firiona">[[Rose of Firiona]]</li></ul>
-| Foraged || [[Tomar's Terrorfields]] || 3
+| Foraged, or bought from a player|| [[Tomar's Terrorfields]] || 3
 |-
 | <ul style="margin-top:0; margin-bottom:0;"><li data-eql-persist="anytime-chilled-tundra-root">[[Chilled Tundra Root]]</li></ul>
 | Foraged || [[Everfrost Peaks]] || 2

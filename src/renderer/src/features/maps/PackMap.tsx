@@ -5,15 +5,13 @@
 import { useMemo, useRef, type JSX, type KeyboardEvent, type RefObject } from 'react'
 import { Box } from '@mui/material'
 import type { MarkerKind } from '@shared/mapMarkers'
-import type { PackDrawing, PackLabel } from '@shared/packLabels'
+import { LABEL_LIFT, type PackDrawing, type PackLabel } from '@shared/packLabels'
 import { LABEL_FONT_PX, layoutLabels, type LabelItem } from './labelLayout'
 import { MapCanvas } from './MapCanvas'
 import { ZOOM_STEP, type LayerMask } from './mapGeometry'
 import { MAP_GROUND, MAP_INK, drawnLines, labelsOf, type DefaultMap } from './packPreviewData'
 import type { MapViewport } from './useMapViewport'
 
-/** A label starts this far right of its spot, after the game's "+". */
-const GAP = 6
 const CHAR_W = 0.55
 
 export interface PackMapProps {
@@ -41,18 +39,18 @@ interface Placed {
   shown: boolean
 }
 
-/** The labels in view, each told whether its words are drawn. */
+/** The labels in view, the words centred above their point as the game sets them, each told whether its words are drawn. */
 export function placeLabels(labels: readonly PackLabel[], vp: Pick<MapViewport, 'toScreen' | 'size'>, layers: LayerMask, all: boolean): Placed[] {
   const items: LabelItem[] = []
   labels.forEach((label, index) => {
     if (!layers[label.layer]) return
     const { px, py } = vp.toScreen(label.x, label.y)
     const display = label.label.replace(/_/g, ' ')
-    const w = display.length * LABEL_FONT_PX[label.size] * CHAR_W
-    if (px + w + GAP < 0 || px > vp.size.w || py < -20 || py > vp.size.h + 20) return
-    items.push({ index, point: { ...label, display }, px: px + GAP + w / 2, py, inBand: true })
+    const half = (display.length * LABEL_FONT_PX[label.size] * CHAR_W) / 2
+    if (px + half < 0 || px - half > vp.size.w || py < 0 || py > vp.size.h + 30) return
+    items.push({ index, point: { ...label, display }, px, py: py - LABEL_LIFT * LABEL_FONT_PX[label.size], inBand: true })
   })
-  return layoutLabels(items).map((s) => ({ index: s.index, label: labels[s.index], px: s.px - GAP - (s.point.display.length * LABEL_FONT_PX[s.point.size] * CHAR_W) / 2, py: s.py, shown: all || s.shown }))
+  return layoutLabels(items).map((s) => ({ index: s.index, label: labels[s.index], px: s.px, py: s.py + LABEL_LIFT * LABEL_FONT_PX[s.point.size], shown: all || s.shown }))
 }
 
 const inkOf = ({ r, g, b }: PackLabel, ground: 'light' | 'dark'): string => (Math.max(r, g, b) < 32 ? MAP_INK[ground] : `rgb(${String(r)},${String(g)},${String(b)})`)
@@ -68,14 +66,15 @@ function MarkLabel({ p, ground, dim, bold, onRead }: { p: Placed; ground: 'light
         e.stopPropagation()
         onRead(p.index)
       }}
-      sx={{ position: 'absolute', left: p.px - 3, top: p.py, height: px * 1.25, mt: `${String(-px * 0.625)}px`, minWidth: 8, display: 'flex', alignItems: 'center', opacity: dim ? 0.18 : 1, zIndex: bold ? 3 : dim ? 0 : 1, cursor: 'pointer', color: ink, whiteSpace: 'nowrap' }}
+      sx={{ position: 'absolute', left: p.px, top: p.py, transform: 'translate(-50%, -100%)', minWidth: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: dim ? 0.18 : 1, zIndex: bold ? 3 : dim ? 0 : 1, cursor: 'pointer', color: ink, whiteSpace: 'nowrap' }}
     >
-      <Box component="span" sx={{ width: 7, height: 7, flexShrink: 0, background: `linear-gradient(${ink},${ink}) center/7px 1px no-repeat, linear-gradient(${ink},${ink}) center/1px 7px no-repeat` }} />
       {(p.shown || bold) && (
-        <Box component="span" sx={{ ml: '2px', fontSize: px, lineHeight: 1.25, fontWeight: bold ? 700 : 400, textShadow: `0 0 2px ${MAP_GROUND[ground]}, 0 0 2px ${MAP_GROUND[ground]}, 0 0 3px ${MAP_GROUND[ground]}` }}>
+        <Box component="span" sx={{ fontSize: px, lineHeight: 1.25, fontWeight: bold ? 700 : 400, textShadow: `0 0 2px ${MAP_GROUND[ground]}, 0 0 2px ${MAP_GROUND[ground]}, 0 0 3px ${MAP_GROUND[ground]}` }}>
           {p.label.label.replace(/_/g, ' ')}
         </Box>
       )}
+      {/* the game's own small arrow, its tip on the point */}
+      <Box component="span" sx={{ width: 5, height: LABEL_LIFT * px - px * 0.625, flexShrink: 0, background: `linear-gradient(${ink},${ink}) center top/1px 100% no-repeat, linear-gradient(${ink},${ink}) center calc(100% - 1px)/3px 1px no-repeat` }} />
     </Box>
   )
 }

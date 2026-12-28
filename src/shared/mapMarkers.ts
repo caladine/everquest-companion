@@ -10,6 +10,7 @@
 import type { MapBounds, MapLayer, ZoneShort } from './maps'
 import { mapFromLoc, onMap } from './mapLoc'
 import { succorPointOf, succorSpot } from './succor'
+import { CONSTRUCT, CONSTRUCT_SPOTS } from './townServices'
 import type { VoidlingSpot } from './voidlings'
 import type { PackLevels } from './packLevels'
 import type { ZonePort } from './zoneTravel'
@@ -29,6 +30,7 @@ export type MarkerKind =
   | 'merchant'
   | 'banker'
   | 'parcel'
+  | 'construct'
   | 'guildmaster'
   | 'guard'
   | 'townsfolk'
@@ -50,7 +52,7 @@ export interface MapMarker {
 /** The game's three layer buttons, and the base map under them. */
 export type PackLayer = Exclude<MapLayer, 0>
 export const PACK_LAYERS: readonly PackLayer[] = [1, 2, 3]
-export const PACK_LAYER_WORDS: Readonly<Record<PackLayer, string>> = { 1: 'Getting around', 2: 'Mobs', 3: 'People' }
+export const PACK_LAYER_WORDS: Readonly<Record<PackLayer, string>> = { 1: 'Getting around and services', 2: 'Mobs', 3: 'People' }
 
 /** A kind of mark: how the in-game pack writes it, and how the player switches it (the Cartographer tab). */
 export interface PackStyle {
@@ -75,7 +77,7 @@ export interface PackStyle {
 
 /** One stroke of a symbol, corner to corner; a closed one ends where it began. */
 export type MarkStroke = readonly (readonly [number, number])[]
-/** A symbol round (0, 0): its outline first, one unit from the middle to its furthest corner (the letter: to its top), then what stands inside it. */
+/** A symbol round (0, 0): its outline first, one unit from the middle to its furthest corner, then what stands inside it. */
 export type MarkShape = readonly MarkStroke[]
 
 const closed = (corners: MarkStroke): MarkStroke => [...corners, corners[0]]
@@ -100,10 +102,12 @@ const COIN: MarkShape = [
   [[0.42, -0.38], [0, -0.55], [-0.42, -0.3], [0.42, 0.3], [0, 0.55], [-0.42, 0.38]],
   [[0, -0.78], [0, 0.78]]
 ]
-/** A letter: a sheet with three lines of writing (owner, 2026-12-27: "a rectangle with 3 lines inside for a letter representation").
- *  Upright and as tall as the coin, its corners a little past one unit: smaller, the lines ran together with a whole town in view. */
-const line = (y: number): MarkStroke => [[-0.42, y], [0.42, y]]
-const LETTER: MarkShape = [closed([[-0.75, -1], [0.75, -1], [0.75, 1], [-0.75, 1]]), line(-0.5), line(0), line(0.5)]
+/** An envelope: half again as wide as tall, with the flap's V. (A sheet with three lines, tried first, did "not look like an envelope" in
+ *  game: owner, 2026-12-27.) */
+const [WIDE, TALL] = [0.83, Math.sqrt(1 - 0.83 * 0.83)]
+const ENVELOPE: MarkShape = [closed([[-WIDE, -TALL], [WIDE, -TALL], [WIDE, TALL], [-WIDE, TALL]]), [[-WIDE, -TALL], [0, 0.12], [WIDE, -TALL]]]
+/** A cube seen from a corner, for the thing that presses motes together. */
+const CUBE: MarkShape = [round([1, 1, 1, 1, 1, 1]), ...[1, 3, 5].map((i): MarkStroke => [[0, 0], [0.88 * Math.sin((Math.PI * i) / 3), -0.88 * Math.cos((Math.PI * i) / 3)]])]
 /** An outlined plus: the game marks every label with a bare "+", which two crossed lines would look like. */
 const ARM = 0.28
 const REACH = Math.sqrt(1 - ARM * ARM)
@@ -124,7 +128,7 @@ const CROSS: MarkShape = [closed([
 
 const PORT = { layer: 1, rgb: [40, 80, 230], size: 2 } as const
 const MOB = { layer: 2, rgb: [160, 70, 0], size: 2 } as const
-const SERVICE = { layer: 3, rgb: [90, 90, 90], size: 1 } as const
+const TRAINER = { layer: 3, rgb: [90, 90, 90], size: 1 } as const
 
 /**
  * THE ONE LIST OF KINDS: the writer, the switches and the counts all read it. A new kind goes here.
@@ -144,24 +148,35 @@ export const PACK_STYLES: Readonly<Record<MarkerKind, PackStyle>> = {
   unnamed: { layer: 2, rgb: [130, 85, 85], size: 1, name: 'Unnamed mobs', title: 'Names that start with "a" or "an", like a skeleton, and no shop, quest or raid known', fine: true, off: true, words: ['unnamed mob spot', 'unnamed mob spots'] },
   quest: { layer: 3, rgb: [110, 90, 0], size: 2, name: 'Quest NPCs', words: ['quest NPC spot', 'quest NPC spots'] },
   merchant: { layer: 3, rgb: [0, 110, 0], size: 1, name: 'Merchants', words: ['merchant spot', 'merchant spots'] },
-  // One size up from the other services: few, and the one people look for on its own.
-  banker: { ...SERVICE, size: 2, shape: COIN, shares: true, name: 'Bankers', words: ['banker spot', 'banker spots'] },
+  // THE SERVICES ARE ON BUTTON 1, away from the crowd: a town's merchants and trainers fill button 3 (owner, 2026-12-27: "i did get a
+  // whole lot more names when i turned on layer 3"). Few, and what people look for on their own, so one size up too.
+  banker: { layer: 1, rgb: [90, 90, 90], size: 2, shape: COIN, shares: true, name: 'Bankers', words: ['banker spot', 'banker spots'] },
   // Off until asked for, as on the Zone map. Not every one is confirmed in this game (parcelVendors.ts), and its label says so.
-  parcel: { layer: 3, rgb: [0, 100, 150], size: 2, shape: LETTER, shares: true, off: true, name: 'Parcel vendors', title: 'Parcels and Auction House', words: ['parcel vendor spot', 'parcel vendor spots'] },
-  guildmaster: { ...SERVICE, name: 'Guildmasters', words: ['guildmaster spot', 'guildmaster spots'] },
+  parcel: { layer: 1, rgb: [0, 100, 150], size: 2, shape: ENVELOPE, shares: true, off: true, name: 'Parcel vendors', title: 'Parcels and Auction House', words: ['parcel vendor spot', 'parcel vendor spots'] },
+  construct: { layer: 1, rgb: [140, 75, 0], size: 2, shape: CUBE, name: CONSTRUCT, title: 'Trades two motes or fragments for one of the next tier. Only where a /loc is known.', words: ['Constructed Potential', 'Constructed Potentials'] },
+  guildmaster: { ...TRAINER, name: 'Guildmasters', words: ['guildmaster spot', 'guildmaster spots'] },
   guard: { layer: 3, rgb: [70, 90, 140], size: 1, name: 'Guards', fine: true, off: true, words: ['guard spot', 'guard spots'] },
   townsfolk: { layer: 3, rgb: [120, 80, 130], size: 1, name: 'Townsfolk and others', title: 'No shop, quest or loot known. Some may be mobs.', fine: true, off: true, words: ['townsfolk spot', 'townsfolk spots'] },
   // On button 1, the least crowded, so picks can be seen with every mob and every NPC off.
   pick: { layer: 1, rgb: [195, 0, 120], size: 3, shape: TRIANGLE, name: 'Your picks', title: 'Single mobs, NPCs and quests you add by name', words: ['pick', 'picks'] }
 }
 
+/** A map this long or longer gives a symbol its full share. */
+const LONG = 4500
+
 /**
- * How far a symbol reaches from its middle, in map units, on a map this long. Lines are drawn in map units, so a fixed size would
- * be a dot on Dreadlands (16,500 units) and fill Unrest (940): 1.2% of the longer side is about 6 px of a 500 px map either way.
- * The floor keeps it visible in the tiniest maps (230 units), the ceiling stops it covering a place in Timorous Deep (23,000).
+ * How far a symbol reaches from its middle, in map units. Lines are drawn in map units, so ONE SIZE HAS TO DO FOR EVERY ZOOM: a share
+ * that shows with the whole zone in view (1.2% of the longer side) filled the window in New Sebilis Expedition (1,551 long) zoomed in
+ * to one room (owner, 2026-12-27: "way too big"). People zoom in on a small zone and look at a large one whole, so the share grows
+ * with the length up to LONG. A label can be read at any zoom, so a symbol too small to see costs little.
+ *
+ * `gap` is how far apart the marks stand (packLabels.ts): a symbol takes less than half of it, but never under a third of its share,
+ * 3 units (a doorway is about 10) or over 200.
  */
-export function symbolReach(b: MapBounds): number {
-  return Math.min(200, Math.max(6, 0.012 * Math.max(b.maxX - b.minX, b.maxY - b.minY)))
+export function symbolReach(b: MapBounds, gap = Infinity): number {
+  const long = Math.max(b.maxX - b.minX, b.maxY - b.minY)
+  const share = 0.012 * long * Math.min(1, long / LONG)
+  return Math.min(200, Math.max(3, 0.004 * long, Math.min(share, 0.4 * gap)))
 }
 
 export const MARKER_KINDS = Object.keys(PACK_STYLES) as MarkerKind[]
@@ -181,6 +196,10 @@ export function voidlingMarker(spot: VoidlingSpot | undefined): MapMarker | null
   const [ns, ew, z] = spot.loc
   return { kind: 'voidling', ...mapFromLoc({ ns, ew, z }), label: spot.raids.length === 1 ? `Voidling: ${spot.raids[0]}` : 'Voidling' }
 }
+
+/** The zone's Constructed Potential, where a /loc was taken beside it (townServices.ts). */
+export const constructMarkers = (zone: ZoneShort): MapMarker[] =>
+  (CONSTRUCT_SPOTS[zone] ?? []).map((loc) => ({ kind: 'construct', ...mapFromLoc(loc), label: `${CONSTRUCT} (motes)` }))
 
 /** One spot a zone's ports land on, with the ports that do. */
 export interface PortLanding {

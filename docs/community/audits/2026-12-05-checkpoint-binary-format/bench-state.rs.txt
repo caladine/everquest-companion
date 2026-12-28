@@ -1012,7 +1012,7 @@ pub fn build(scale: f64, seed: u64) -> State {
     let current = None;
     let zone_agg = agg(&mut r, &v, nf, ts, 600, 40, &[format!("{}#3", v.mobs[0])], 2);
     State {
-        header: Header { magic: "EQCK".into(), fold_stamp: "9f2c1d0a7b6e5f4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c".into(), character: "Drywrought".into(), server: "oggok".into(), tz: "America/Anchorage".into(), offset: (99_123_261.0 * scale) as u64, events: (1_145_380.0 * scale) as u64 },
+        header: Header { magic: "EQCK".into(), fold_stamp: "9f2c1d0a7b6e5f4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c".into(), character: "<Name>".into(), server: "<server>".into(), tz: "America/Anchorage".into(), offset: (99_123_261.0 * scale) as u64, events: (1_145_380.0 * scale) as u64 },
         combat: CombatState {
             zone: Some(zone.to_string()),
             seq: nf,

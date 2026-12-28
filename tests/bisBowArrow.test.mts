@@ -144,8 +144,11 @@ test('an arrow never costs a bow its slot, and a thrown weapon scores as it did:
   assert.ok(range.pick !== undefined && isBow(range.pick.row), range.pick?.row.name)
   assert.ok(cellOf({ ...opts, setup }, 'AMMO').pick !== undefined, 'and its arrow is in Ammo')
   const noArrow = buildBisSheet({ ...opts, setup, rows: TEN.filter((r) => !isArrow(r)) }).cells.find((c) => c.cell === 'RANGE')
-  assert.equal(noArrow?.pick?.row.name, 'Drolvarg Warbow', 'the pick of the bows alone, as before')
-  assert.ok(range.pick.score > (noArrow?.pick?.score ?? 0))
+  // Which item wins with no arrow is a near tie that moves with the wiki (the warbow until 2026-12-27, then the crystal), so
+  // only the law is held: counting the arrow raises the slot's best, and the best bow's own points.
+  assert.ok(noArrow?.pick !== undefined && range.pick.score > noArrow.pick.score)
+  const bowAlone = [noArrow.pick, ...noArrow.runnersUp].find((r) => r.row.name === range.pick?.row.name)
+  assert.ok(range.pick.score > (bowAlone?.score ?? 0), range.pick.row.name)
   // The unit is the bows' and thrown weapons' own, whether the classes can fire an arrow or not.
   const bare = buildTierModel(ROWS.filter((r) => !isArrow(r)), ['RNG', 'WIZ', 'MAG'], 55)
   assert.equal(bare.arrow, undefined)

@@ -13,7 +13,7 @@
 //     252/252, Double Attack 250/250, Triple Attack 175/175. Cited as [55]. Where the wiki states a
 //     value it is kept; [55] fills levels the wiki leaves open (`MEASURED_AT_55`).
 // The research behind this file, with every number checked, is the fork's melee-facts note of
-// 2026-12-12 (BRANCH_NOTES, Gear section, "Melee model").
+// 2026-12-12 (agent/areas/gear.md, "Weapons").
 //
 // THE WIKI'S SCORE [DW], which this file reduces to a per-hand ratio:
 //   main hand  = (2 x DMG + damage bonus) / delay x (1 + pDA + pDA x pTA)

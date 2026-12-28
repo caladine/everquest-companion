@@ -1,6 +1,8 @@
 # Overview tab — design
 
-Status: DESIGN ONLY. Nothing in `src/` is modified by this document.
+Status: BUILT. The player can now choose and arrange the cards ([the widgets plan](../community/plans/2026-11-27-overview-widgets.md));
+this file keeps why the tab is a composition in the window and what its first cards claim. The combat code named as
+`src/main/combat/` runs in the engine (`engine/crates/fold/src/combat/`).
 Scope: the at-a-glance landing surface — current DPS (with a link down to Combat),
 the mob you're fighting and its drops, your zone, and a recent-drops feed with
 quest items highlighted. Maps and class-combo are OUT of scope; seams for them are
@@ -570,81 +572,9 @@ src/renderer/src/features/overview/
 
 ---
 
-## 7. Wave plan
-
-Disjoint file ownership per wave; the integrator commits per wave and runs the gauntlet
-between them. "Keep the tree buildable" is in force throughout: create any file you import
-before writing the import.
-
-### Wave 1 — two agents, parallel, disjoint
-
-**Agent 1A — main + shared: the `currentTarget` accessor.**
-- Owns: `src/shared/combat.ts`, `src/main/combat/engine.ts`, `tests/combatCurrentTarget.test.mts` (new).
-- Add `CurrentTarget`; add optional `currentTarget` to `CombatSnapshot`; add
-  `CombatEngine.currentTarget()`; wire it into `snapshot()`.
-- Test: drive the engine over a fixture with a multi-mob pull; assert
-  `currentTarget.name` is the MOST RECENT outgoing target (not the largest), `others` equals
-  distinct-targets − 1, and that it is `undefined` once the encounter finalizes. Extract the
-  fixture through `tests/fixture-scrub.mjs` (`scrubKeep`) — never hand-copy a log span. If an
-  existing combat fixture already contains a multi-mob pull, reuse it.
-- **Regression gate:** baseline damage totals before, diff after — byte-identical.
-
-**Agent 1B — renderer shell + navigation.**
-- Owns: `src/renderer/src/appViews.ts`, `src/renderer/src/components/NavDrawer.tsx`,
-  `src/renderer/src/App.tsx`, `src/renderer/src/features/combat/combatFocus.ts` (new),
-  `src/renderer/src/features/combat/useCombat.ts`, `src/renderer/src/features/combat/CombatView.tsx`,
-  `src/renderer/src/features/overview/OverviewView.tsx` (**stub only**).
-- `appViews.ts`: add `'overview'` to `View` and `KNOWN_VIEWS`. **Leave `DEFAULT_VIEW = 'combat'`.**
-- `NavDrawer`: add the Overview row FIRST in the list, with an icon
-  (`DashboardIcon` / `SpaceDashboardIcon`), and add `data-testid={'nav-' + v}` to **every**
-  `ListItemButton` (the e2e needs a stable nav handle; today there is none).
-- `App.tsx`: `combatFocus` + `combatNonce` + `openCombat`; render `<OverviewView …/>` in
-  `ViewContent`; thread the focus props into `<CombatView/>`.
-- `combatFocus.ts`, `useCombat.focusFight`, `CombatView` focus props (§5.2).
-- The **stub** `OverviewView.tsx` is a minimal MUI placeholder taking the real props, so main
-  compiles from this agent's first edit onward. Wave 2 replaces it.
-- Note for the agent: `App.tsx` and `CombatView.tsx` are shared-ish files — re-read immediately
-  before each surgical edit (AGENTS.md, concurrent agents).
-
-### Wave 2 — one or two agents over `features/overview/**` only
-
-Nothing outside that directory is touched. Split only if the brief runs long:
-
-**Agent 2A — data (`overviewData.ts`, `useOverviewCombat.ts`, `useCurrentMob.ts`, `useRecentDrops.ts`)**
-plus `tests/overviewData.test.mts`. The integrator writes the exact exported signatures into
-the brief (§1.2, §1.3) so 2B can code against them without waiting.
-
-**Agent 2B — presentation (`OverviewView.tsx`, `DpsCard.tsx`, `CurrentMobCard.tsx`,
-`RecentDropsCard.tsx`, `ZoneStrip.tsx`)**, consuming those signatures.
-
-If run as one agent, same file set, same order (data first).
-
-Hard requirements for the brief: the debounce+memo rule (§3.2), the fixed-height law (§6),
-`formatRate`/`formatDate` only, `eqimg://` icons only, the hydration gate (§4), relative VALUE
-imports in `overviewData.ts` (§1.2), and every `data-testid` in §8.
-
-### Wave 3 — one agent: default view + e2e
-
-- Owns: `src/renderer/src/appViews.ts` (`DEFAULT_VIEW = 'overview'` — the ONE line),
-  `tests/e2e/overview.e2e.mts` (new), `tests/e2e/combat-dashboard.e2e.mts` (one added nav step),
-  `package.json` (`test:e2e` script), `tests/e2e/appHarness.mts` (only if a shared helper is
-  genuinely needed).
-- `combat-dashboard.e2e.mts`: before the existing `waitForSelector('[data-testid="segment-select"]')`,
-  click `[data-testid="nav-combat"]`. One added step — do **not** grow that file further;
-  it is near the `max-lines 400` (code-lines) budget, which is why the Overview assertions go
-  in their own file.
-- `package.json`: `"test:e2e": "node --import tsx tests/e2e/combat-dashboard.e2e.mts && node --import tsx tests/e2e/overview.e2e.mts"`.
-
----
-
 ## 8. Verification
 
-Per wave: `npm run typecheck` (node + web) → `npm run lint` (**must be green with ZERO new
-ratchet entries**; check the true state with `EQ_LINT_NO_RATCHET=1 npx eslint .`) → `npm test`
-(full golden-window suite) → `npm run test:e2e` when main or renderer changed. Wave 1A
-additionally runs the byte-identical damage-total regression gate.
-
-### `data-testid` contract (wave 2 must emit these; wave 3 asserts them)
+### `data-testid` contract
 
 `overview-grid`, `overview-hydrating`, `overview-dps`, `overview-dps-label`,
 `overview-open-combat`, `overview-mob`, `overview-mob-name`, `overview-zone`,
@@ -694,19 +624,11 @@ knowledge yet is un-highlighted rather than absent.
 
 ---
 
-## 9. Risk register
+## 9. Traps
 
-| Risk | Severity | Mitigation |
-|---|---|---|
-| `DEFAULT_VIEW` flip breaks the existing e2e's first selector wait | HIGH — reddens the whole suite | Flip and the e2e nav step land in the SAME commit (wave 3); waves 1–2 keep `'combat'` |
-| `lookupMob` storm — `lastOutTarget` flips per swing in a multi-mob pull | HIGH — violates the scraper-etiquette LAW for uncatalogued mobs | Canonical-key + 750ms debounce + per-key memo (§3.2). Call it out explicitly in the wave-2 brief |
-| Adding `'overview'` to `View` but not `KNOWN_VIEWS` | MED — silent bounce to default for returning users | Both edits in `appViews.ts`, wave 1B; covered by e2e step 10 |
-| The drops feed grows and eats the page | MED — the exact Task #56 bug | Fixed height + own `overflow:auto`; e2e step 8 measures it |
-| A second `combat:snapshot` poller | LOW | `ViewContent` mounts one view at a time; Overview's poll is strictly cheaper (`timeline:false, maxSegments:1`) |
-| Duplicating the live/last wording instead of reusing `fightScopeOptions` | MED — drift against the Combat tab | Reuse `head.label` verbatim; e2e step 5 asserts the identity |
-| Re-deriving the mob name from `SegmentSummary.name` by stripping `+N` | MED — brittle, and unnecessary | That is why `currentTarget` exists (§1.1) |
-| Renderer importing `zoneTier` from `src/main` | MED — layering violation | Display raw zone; the move to `src/shared` is a named future seam |
-| `overviewData.ts` using `@shared/*` VALUE imports | LOW but blocks the unit test | Relative VALUE imports; type-only imports keep the alias (`mobSearch.ts:33` precedent) |
-| New files needing ratchet entries | MED — the ratchet ONLY shrinks | Executors must not add entries; keep files inside the five factoring budgets |
-| Growing `combat-dashboard.e2e.mts` past `max-lines 400` | LOW | Overview assertions go in their own file; only a one-line nav step is added |
-| A raw `https://` item icon | LOW — fails visibly in dev | `itemIconUrl()` / `eqimg://` only; CSP is the enforcement |
+- `lastOutTarget` flips at every swing in a pull of several mobs. Without the canonical key, the 750 ms debounce and the memo per key
+  (§3.2) that is a storm of wiki lookups.
+- A view added to `View` but not to `KNOWN_VIEWS` sends returning users to the default with no error.
+- Reuse `head.label` word for word; a second wording drifts from the Combat tab.
+- Never get the mob's name by stripping `+N` from `SegmentSummary.name`: `currentTarget` exists for that (§1.1).
+- `overviewData.ts` uses relative value imports; an `@shared/*` value import blocks its node test.

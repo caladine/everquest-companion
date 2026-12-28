@@ -359,14 +359,14 @@
         "order": 22,
         "part": "Stage 3: Orb of Vapor",
         "receives": [
-          "Heart of Zordak Ragefire"
+          "Zordak Ragefire's Heart"
         ],
-        "text": "Combine the Swirling Pearl and Pearlescent Seal in the Impure Heart of Zordak Ragefire to make the Heart of Zordak Ragefire"
+        "text": "Combine the Swirling Pearl and Pearlescent Seal in the Impure Heart of Zordak Ragefire to make the Zordak Ragefire's Heart"
       },
       {
         "gives": [
           {
-            "item": "Heart of Zordak Ragefire"
+            "item": "Zordak Ragefire's Heart"
           }
         ],
         "id": "9491f238",
@@ -378,7 +378,7 @@
         "receives": [
           "Orb of Vapor"
         ],
-        "text": "Give the Heart of Zordak Ragefire to Omat Vastsea to receive the Orb of Vapor and spawn Jhassad Oceanson",
+        "text": "Give the Zordak Ragefire's Heart to Omat Vastsea to receive the Orb of Vapor and spawn Jhassad Oceanson",
         "zone": "Timorous Deep"
       },
       {
@@ -426,11 +426,11 @@
     ]
   },
   "page": "Cleric Epic Quest",
-  "pageRev": 224088,
+  "pageRev": 224591,
   "pageid": 15166,
   "reason": "prose",
-  "reviewedAt": "2026-12-25",
-  "rulesHash": "b57e4a1f7126",
+  "reviewedAt": "2026-12-27",
+  "rulesHash": "8a8bb7ca3fbb",
   "validation": {
     "ok": true,
     "unmatched": [],

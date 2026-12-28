@@ -4,8 +4,8 @@
 // (overlay/meterDpsTools.tsx); Preferences > Combat holds the three layouts behind it.
 //
 // IN THE METER PANEL'S HEADER, beside the copy button, not on the tab's lens line: that line never
-// wraps from md up and was already measured full at the 900px minimum window (BRANCH_NOTES, "TRAP,
-// Combat lens line width"). So it takes the roster button's shape (an icon button with a hover
+// wraps from md up and was already measured full at the 900px minimum window (agent/areas/combat.md,
+// "What DPS divides by"). So it takes the roster button's shape (an icon button with a hover
 // line), the one small control this tab already wears, lit in the view switch's gold while pets are
 // split.
 //

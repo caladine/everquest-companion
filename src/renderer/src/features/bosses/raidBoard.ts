@@ -111,7 +111,7 @@ export function parseBossDensity(v: string | null): BossDensity {
 
 /**
  * The detail panel's column on the right, per layout, and the List's column width per density. Measured at
- * 1280 in the app frame (see BRANCH_NOTES "Raid board redesign" for the counts these give).
+ * 1280 in the app frame (see areas/raids-and-factions.md for the counts these give).
  */
 export const DETAIL_PANEL_WIDTH: Record<BossLayout, number> = { tile: 340, list: 300 }
 export const LIST_COLUMN: Record<BossDensity, number> = { compact: 272, medium: 360, comfortable: 470, large: 560 }
