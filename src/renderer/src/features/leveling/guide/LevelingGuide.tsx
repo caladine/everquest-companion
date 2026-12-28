@@ -198,7 +198,7 @@ function SourceNote({ mine, log, days, scoped }: { mine: boolean; log: GuideLog;
       </Typography>
     )
   }
-  const { unknownBonus } = log
+  const { unknownBonus, unknownHours } = log
   return (
     <>
       <Typography variant="body2" sx={{ color: 'text.secondary' }} data-testid="guide-log-span">
@@ -208,6 +208,11 @@ function SourceNote({ mine, log, days, scoped }: { mine: boolean; log: GuideLog;
             : 'Your log has no experience lines yet.'
           : `From your log ${spanWords(log, days)}: ${String(log.levelsMeasured)} levels measured, ${log.activeHours.toFixed(1)} active hours${log.levelsUnstated > 0 ? `, ${String(log.levelsUnstated)} levels not enough data (no experience line stated a percent)` : ''}. Archived logs are included while Summarize and archive log (Preferences) is on.`}
       </Typography>
+      {unknownHours >= 0.05 && (
+        <Typography variant="body2" sx={{ color: 'text.secondary' }} data-testid="guide-unknown-level">
+          {unknownHours.toFixed(1)} of those hours are not in Gold or Potential: your level then is not known. A /who after a loadout swap states it.
+        </Typography>
+      )}
       {unknownBonus.lines > 0 && (
         <Typography variant="body2" sx={{ color: 'warning.main' }} data-testid="guide-unknown-event">
           Unknown XP event, not divided out: {unknownBonus.lines} experience lines carry a bonus outside every event the app

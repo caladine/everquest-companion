@@ -41,6 +41,8 @@ test('recorded offline gaps are excluded, including gaps crossing a zone boundar
     zoneStart: [at(0), at(15)], zoneEnd: [at(15), 0], zoneName: ['Permafrost', 'Hub'],
     offlineStart: [at(10)], offlineEnd: [at(20)], offlineCamped: [1]
   })
+  // a ding after the login says the time since it was at 9 too (a login can follow a loadout swap)
+  o.dings = [...o.dings, { ts: at(30), level: 10 }]
   const data = guideJourneyElapsed(o)
   close(minutes(data), 20)
   close((data.gold.find((r) => r[0] === 'Permafrost')?.[3] ?? 0) * 60, 10)
@@ -51,6 +53,7 @@ test('run and selection boundaries clip elapsed time at both edges', () => {
   close(minutes(guideJourneyElapsed({ ...input(), from: at(7), to: at(23) })), 16)
   const o = input()
   Object.assign(o.snap, { offlineStart: [at(10)], offlineEnd: [at(20)], offlineCamped: [1] })
+  o.dings = [...o.dings, { ts: at(30), level: 10 }]
   close(minutes(guideJourneyElapsed({ ...o, from: at(12), to: at(25) })), 5)
   close(minutes(guideJourneyElapsed({ ...o, from: at(5), to: at(12) })), 5)
 })

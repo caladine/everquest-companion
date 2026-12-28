@@ -64,6 +64,19 @@ fn the_weekly_raid_tasks_lines_are_columns() {
     assert_eq!(s["voidTs"], json!([2000]));
 }
 
+/// A loadout swap prints nothing: your own `/who` row is the one line between dings that states the level.
+#[test]
+fn each_own_who_row_states_its_level() {
+    let s = fold(&[
+        r#"{"kind":"level","seq":1,"ts":1000,"raw":"[x] You have gained a level! Welcome to level 49!","level":49}"#,
+        r#"{"kind":"selfWho","seq":2,"ts":2000,"raw":"[x] [55 WAR/MNK/SHM] Me (Iksar) ZONE: Cabilis (cabeast)","level":55,"classes":["WAR","MNK","SHM"]}"#,
+        r#"{"kind":"selfWho","seq":3,"ts":3000,"raw":"[x] [49 WAR/MNK/SHM] Me (Iksar) ZONE: Cabilis (cabeast)","level":49,"classes":["WAR","MNK","SHM"]}"#,
+    ]);
+    assert_eq!(s["selfWhoTs"], json!([2000, 3000]));
+    assert_eq!(s["selfWhoLevel"], json!([55, 49]));
+    assert_eq!(s["levelValue"], json!([49]), "a /who row is not a ding");
+}
+
 #[test]
 fn a_bonus_line_sets_bit_4_and_the_old_bits_keep_their_meaning() {
     let s = fold(&[

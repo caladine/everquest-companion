@@ -171,6 +171,10 @@ export interface ProgressionSnap {
   spendTs?: number[]
   spendCurrency?: string[]
   spendAmount?: number[]
+  /** the level each of the character's own `/who` rows states (engine since 2026-12-28): a loadout swap prints
+   *  nothing, so this is the one line between dings that says which level is being played */
+  selfWhoTs?: number[]
+  selfWhoLevel?: number[]
 
   // --- coin received and your deaths, capped like the columns above. Optional so a snapshot
   // built without them (a test literal, the delta reducer) reads as none. ---

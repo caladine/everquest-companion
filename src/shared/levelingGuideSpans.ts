@@ -1,39 +1,31 @@
 // shared/levelingGuideSpans.ts — the level the player was at, stretch by stretch, for the Leveling
-// guide's farm rows (moved out of levelingGuideLog.ts, which re-exports it; the method and its traps
-// are documented there and below). Pure.
+// guide's farm rows (moved out of levelingGuideLog.ts, which re-exports it). Pure.
+//
+// WHERE THE LEVEL CAN'T BE KNOWN, THE TIME IS LEFT OUT, never guessed (2026-12-28; the guide says how
+// much). The evidence, strongest first:
+//   1. a ding, a reincarnation, and your own `/who` row: the level at that moment;
+//   2. ONE LEVEL OF PERCENTS: between a ding to N and the ding to N+1 the stated percents add up to one
+//      level when they are all one loadout's (the owner's 450 such pairs: 6.7 to 106.7, but for one
+//      mixed pair at 143). Then every stated line is at N, however many logins lie between;
+//   3. an experience line with no percent is the cap's, 50 or 55 by the day and by what was reached;
+//   4. the swap rules below, for two moments at different levels.
+// What is between is cut at the logins and at each change of kind (levelingGuideStretch.ts).
+//
+// AFTER THE LAST KNOWN MOMENT only its own session is at its level: a login may follow a swap, so
+// later play waits for the next ding or /who (the owner's Dec 14 to 23, 2026: 11.3 hours on the
+// level-55 loadout filed at 49, and gone at the next ding).
 
 import type { LevelEvent } from './types'
 import type { ProgressionSnap } from './progressionTypes'
 import { levelCapOn } from './planner/statCaps'
+import { fileParts, holdsCapLines, lastAtOrBefore, linesIn, percentShift, sessionsOf, statedOf, statedSum, type LevelSpan } from './levelingGuideStretch'
 
-/** Index of the last value <= t in an ascending array, or -1. */
-export function lastAtOrBefore(xs: readonly number[], t: number): number {
-  let lo = 0
-  let hi = xs.length - 1
-  let ans = -1
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1
-    if (xs[mid] <= t) {
-      ans = mid
-      lo = mid + 1
-    } else hi = mid - 1
-  }
-  return ans
-}
-
-// ---- the level a player was at ----------------------------------------------------------------
-
-export interface LevelSpan {
-  t0: number
-  t1: number
-  level: number
-}
+export { lastAtOrBefore, type LevelSpan }
 
 /**
- * The split of a stretch between two dings that are not one level apart (a loadout swap or a
- * reincarnation): a reincarnation in it, else, from the cap, the latest of the three moments below,
- * else (below the cap) `swapBetween`; null when nothing says when the level changed. The cap is the
- * one on the day of the stretch's starting ding (50, 55 from Rulers of Kunark: `levelCapOn`).
+ * When a loadout at the cap gave way to a lower one: the latest of the four moments below; null when
+ * nothing says. The cap is the one on the day of the stretch's start (50, 55 from Rulers of Kunark:
+ * `levelCapOn`).
  *
  * A LOADOUT SWAP PRINTS NOTHING (owner's log, 2026-11-25: dings 10 then 2 in New Sebilis, no line
  * between), and THE CAP CAN STATE A PERCENT: on 2026-11-22 the owner dinged 50, farmed The Plane of
@@ -45,16 +37,13 @@ export interface LevelSpan {
  *   1. the first stated percent (a cap that printed none ends no earlier);
  *   2. the last login before the lower ding (a swap made at character select);
  *   3. one level back: summed backwards from the lower ding, the line where the stated percents pass
- *      100 is the cap's (the lower loadout earned at most one level before dinging).
+ *      100 is the cap's (the lower loadout earned at most one level before dinging);
+ *   4. the last of the cap's own lines, with no percent.
  */
-function splitAt(o: { t0: number; t1: number; from: number; reinc: readonly number[]; snap: ProgressionSnap }): number | null {
-  const r = [...o.reinc].reverse().find((t) => t > o.t0 && t < o.t1)
-  if (r !== undefined) return r
-  if (o.from < levelCapOn(o.t0)) return swapBetween(o)
+function splitFromCap(o: { t0: number; t1: number; snap: ProgressionSnap }): number | null {
   const { expTs, offlineEnd } = o.snap
   const stated = statedOf(o.snap)
-  const lo = lastAtOrBefore(expTs, o.t0) + 1
-  const hi = lastAtOrBefore(expTs, o.t1 - 1)
+  const { lo, hi } = linesIn(o.snap, o.t0, o.t1)
   const at: number[] = []
   for (let i = lo; i <= hi; i++) {
     if (stated(i) >= 0) {
@@ -72,14 +61,10 @@ function splitAt(o: { t0: number; t1: number; from: number; reinc: readonly numb
       break
     }
   }
+  const capRun = sessionsOf(o.snap, o.t0, o.t1).flatMap((s) => s.runs.filter((x) => x.cap)).at(-1)
+  if (capRun !== undefined) at.push(capRun.last + 1)
   return at.length === 0 ? null : Math.max(...at)
 }
-
-/** A line's stated percent, or -1 when it printed none. */
-const statedOf =
-  ({ expFlag, expPct }: ProgressionSnap) =>
-  (i: number): number =>
-    (expFlag[i] & 1) === 0 && expPct[i] >= 0 ? expPct[i] : -1
 
 /**
  * A SILENT SWAP BETWEEN TWO LOADOUTS BELOW THE CAP (owner's Dec 5 night: ding 35 at 21:52 in The Lair
@@ -97,18 +82,16 @@ const statedOf =
  * disagree (the owner's Aug 16 ding 24 to Aug 17 ding 45: the longest pause is a night's logout, the
  * percents change 1.5 hours before it, from Befallen at 1.9% a kill to The Estate of Unrest at
  * 0.05%), when the bounds cross (more than two levels of percents: a ding missing from the log), with
- * no line at all, or with any line that states no percent: that is the cap's shape (a loadout below
- * the cap states one), so a third loadout played in between (the owner's Nov 29 ding 9 to Dec 1 ding
- * 47 holds Plane of Hate 4 party lines with no percent: a level-50 loadout, which one swap would file
- * at 9 or 46). Before 2026-12-06 every such stretch was left out, the Dec 5 night's 40 kills at 25 with it.
+ * no line at all. A stretch with the cap's lines never gets here: a third loadout played in between (the
+ * owner's Nov 29 ding 9 to Dec 1 ding 47 holds Plane of Hate 4 party lines with no percent: a level-50
+ * loadout, which one swap would file at 9 or 46). Before 2026-12-06 every such stretch was left out, the
+ * Dec 5 night's 40 kills at 25 with it.
  */
 function swapBetween(o: { t0: number; t1: number; snap: ProgressionSnap }): number | null {
   const { expTs } = o.snap
   const stated = statedOf(o.snap)
-  const lo = lastAtOrBefore(expTs, o.t0) + 1
-  const hi = lastAtOrBefore(expTs, o.t1 - 1)
+  const { lo, hi } = linesIn(o.snap, o.t0, o.t1)
   if (hi < lo) return null
-  for (let i = lo; i <= hi; i++) if (stated(i) < 0) return null
   const { jMin, jMax } = percentBounds(stated, lo, hi)
   if (jMin > jMax) return null
   const pause = (j: number): number => (j > hi ? o.t1 : expTs[j]) - (j === lo ? o.t0 : expTs[j - 1])
@@ -144,32 +127,11 @@ function percentBounds(stated: (i: number) => number, lo: number, hi: number): {
   return { jMin, jMax }
 }
 
-/** The line `j` in [from, to] that best splits the stated percents of lines lo..hi into two groups,
- *  lo..j-1 and j..hi: the least squared distance of their logs from each group's mean. */
-function percentShift(stated: (i: number) => number, lo: number, hi: number, range: { from: number; to: number }): number | null {
-  const sum = [0]
-  const sq = [0]
-  for (let i = lo; i <= hi; i++) {
-    const x = Math.log(Math.max(stated(i), 0.001))
-    sum.push((sum.at(-1) ?? 0) + x)
-    sq.push((sq.at(-1) ?? 0) + x * x)
-  }
-  // the squared distance from their mean of the logs of lines a..b-1, counted from lo
-  const spread = (a: number, b: number): number => (b <= a ? 0 : sq[b] - sq[a] - (sum[b] - sum[a]) ** 2 / (b - a))
-  let at: number | null = null
-  let least = Infinity
-  for (let j = range.from; j <= range.to; j++) {
-    const cost = spread(0, j - lo) + spread(j - lo, hi - lo + 1)
-    if (cost < least) [least, at] = [cost, j]
-  }
-  return at
-}
-
 /**
  * THE SILENT SWAP UP before a reincarnation: a reincarnation needs a level-50 loadout, so play after
  * a lower last ding (owner's log: 20 on Nov 7, then Hate 4 on Nov 8 and 11 before the Nov 12
  * reincarnation; 36 on Nov 23, then Permafrost Caverns - Group on Nov 24) was at the cap from the
- * swap on. A swap prints nothing (the trap at `splitAt`), so the swap is taken at the EARLIEST of:
+ * swap on. A swap prints nothing (the trap at `splitFromCap`), so the swap is taken at the EARLIEST of:
  *   1. the first experience line with no stated percent (the cap's shape: a lower loadout states one);
  *   2. the first login after the ding (a swap made at character select);
  *   3. the line where the stated percents since the ding pass 100 (the lower loadout would have dinged).
@@ -194,37 +156,150 @@ function swapUpAt(o: { t0: number; t1: number; level: number; snap: ProgressionS
   return at.length === 0 ? null : Math.min(...at)
 }
 
-/** The stretch from a ding at `level` to the reincarnation at `t1`: at the cap from a swap up on. */
-function toReincarnation(t0: number, t1: number, level: number, snap: ProgressionSnap): LevelSpan[] {
-  const s = swapUpAt({ t0, t1, level, snap })
-  return s === null ? [{ t0, t1, level }] : [{ t0, t1: s, level }, { t0: s, t1, level: levelCapOn(t0) }]
+/** A moment whose level the log states: before it, and from it on. */
+interface Moment {
+  ts: number
+  /** null: a reincarnation, made at a cap the log need not name */
+  before: number | null
+  after: number
+  /** a ding's level */
+  ding?: number
+  who?: boolean
+}
+
+/** How long a `/who` can still state the level before a ding (the owner's log: 10, 10 and 16 s). */
+const WHO_LAG_MS = 30_000
+
+/** Every moment in time order, less the `/who` rows that lag a ding. */
+function momentsOf(dings: readonly LevelEvent[], reinc: readonly number[], snap: ProgressionSnap): Moment[] {
+  const levels = snap.selfWhoLevel ?? []
+  const lags = (ts: number, level: number): boolean => dings.some((d) => d.level === level + 1 && ts >= d.ts && ts - d.ts <= WHO_LAG_MS)
+  return [
+    ...reinc.map((ts): Moment => ({ ts, before: null, after: 1 })),
+    ...dings.map((d): Moment => ({ ts: d.ts, before: d.level - 1, after: d.level, ding: d.level })),
+    ...(snap.selfWhoTs ?? []).flatMap((ts, i): Moment[] => (lags(ts, levels[i]) ? [] : [{ ts, before: levels[i], after: levels[i], who: true }]))
+  ].sort((a, b) => a.ts - b.ts)
+}
+
+type CapAt = (t: number) => number | null
+
+/** The cap a line with no percent was earned at: 50 before Rulers of Kunark; after it 55, once a ding or
+ *  a /who has shown the character there; else null (nothing says which). */
+function capAtOf(moments: readonly Moment[]): CapAt {
+  return (t) => {
+    const cap = levelCapOn(t)
+    return cap === levelCapOn(0) || moments.some((m) => m.ts <= t && m.after >= cap) ? cap : null
+  }
+}
+
+/** The most the percents of one level add up to: lines round, and a ding's last line overshoots. */
+const ONE_LEVEL = 110
+
+/** For each moment, the level N of the ding pair N to N+1 it lies in when all its stated percents are one
+ *  loadout's (rule 2 at the top): they add up to one level, and no /who inside names a third loadout. */
+function oneLoadout(moments: readonly Moment[], snap: ProgressionSnap): (number | null)[] {
+  const out: (number | null)[] = moments.map(() => null)
+  const firm = moments.flatMap((m, i) => (m.who === true ? [] : [i]))
+  firm.forEach((i, k) => {
+    const j = firm.at(k + 1)
+    const from = moments[i]
+    const to = j === undefined ? undefined : moments[j]
+    if (j === undefined || to?.ding === undefined || from.ding === undefined || to.ding !== from.ding + 1) return
+    const inside = moments.slice(i + 1, j)
+    const named = inside.every((m) => m.after === from.ding || m.after >= levelCapOn(m.ts))
+    if (named && statedSum(snap, from.ts, to.ts) <= ONE_LEVEL) out.fill(from.ding, i, j)
+  })
+  return out
+}
+
+/** Two dings below the cap with a `/who` between: `swapBetween` reads the whole stretch, since a /who in
+ *  the pause leaves too little on either side of it to place the swap (the Dec 5 night: ding 35, a /who at
+ *  25 in the pause, ding 26). Null unless every /who agrees with the swap found. */
+function swapPastWho(inside: readonly Moment[], from: Moment, to: Moment, snap: ProgressionSnap): LevelSpan[] | null {
+  const level = to.before
+  if (inside.length === 0 || level === null || from.after >= levelCapOn(from.ts) || holdsCapLines(sessionsOf(snap, from.ts, to.ts))) return null
+  const s = swapBetween({ t0: from.ts, t1: to.ts, snap })
+  if (s === null) return null
+  const lastLine = snap.expTs[lastAtOrBefore(snap.expTs, s - 1)] ?? from.ts
+  if (!inside.every((m) => (m.after === from.after && m.ts <= s) || (m.after === level && m.ts >= lastLine))) return null
+  const at = Math.min(s, ...inside.filter((m) => m.after === level).map((m) => m.ts))
+  return [{ t0: from.ts, t1: at, level: from.after }, { t0: at, t1: to.ts, level }]
+}
+
+interface Stretch {
+  a: Moment
+  b: Moment
+  /** `oneLoadout` */
+  one: number | null
+  snap: ProgressionSnap
+  capAt: CapAt
+}
+
+/** The stretch from `a` to the reincarnation `b`: at the cap from a swap up on (left out after Rulers of
+ *  Kunark, when nothing says whether the loadout stood at 50 or 55). */
+function toReincarnation({ a, b, snap, capAt }: Stretch): LevelSpan[] {
+  const s = swapUpAt({ t0: a.ts, t1: b.ts, level: a.after, snap })
+  if (s === null) return [{ t0: a.ts, t1: b.ts, level: a.after }]
+  const sessions = sessionsOf(snap, s, b.ts)
+  const cap = levelCapOn(s) === levelCapOn(0) || holdsCapLines(sessions) ? capAt(s) : null
+  return [{ t0: a.ts, t1: s, level: a.after }, ...(cap === null ? [] : [{ t0: s, t1: b.ts, level: cap }])]
+}
+
+/** Both ends at one level: it holds between them, but for the cap's lines and, past one level of percents,
+ *  every session that touches neither end. */
+function sameEnds({ a, b, snap, capAt }: Stretch, level: number): LevelSpan[] {
+  const sessions = sessionsOf(snap, a.ts, b.ts)
+  if (level >= levelCapOn(a.ts) || (sessions.length === 1 && !holdsCapLines(sessions))) return [{ t0: a.ts, t1: b.ts, level }]
+  const mid = statedSum(snap, a.ts, b.ts) <= ONE_LEVEL ? level : null
+  return fileParts(sessions, { first: level, last: level, mid, idle: level, cap: capAt, ends: { from: level, to: level } })
+}
+
+/** The two ends at different levels: a loadout swap somewhere between. */
+function swapped({ a, b, snap, capAt }: Stretch, to: number): LevelSpan[] {
+  const o = { t0: a.ts, t1: b.ts, snap }
+  if (a.after >= levelCapOn(a.ts)) {
+    const s = splitFromCap(o)
+    if (s === null) return []
+    const before = fileParts(sessionsOf(snap, a.ts, s), { first: a.after, last: null, mid: null, idle: a.after, cap: capAt, ends: { from: a.after, to: null } })
+    return [...before, { t0: s, t1: b.ts, level: to }]
+  }
+  const sessions = sessionsOf(snap, a.ts, b.ts)
+  if (holdsCapLines(sessions)) return fileParts(sessions, { first: a.after, last: to, mid: null, idle: null, cap: capAt, ends: { from: a.after, to } })
+  const s = swapBetween(o)
+  // no one swap fits: a login between still leaves each end its own session
+  if (s === null) return sessions.length === 1 ? [] : fileParts(sessions, { first: a.after, last: to, mid: null, idle: null, cap: capAt, ends: { from: a.after, to } })
+  return [{ t0: a.ts, t1: s, level: a.after }, { t0: s, t1: b.ts, level: to }]
+}
+
+function between(o: Stretch): LevelSpan[] {
+  const { a, b, one, snap, capAt } = o
+  if (b.before === null) return toReincarnation(o)
+  const sessions = sessionsOf(snap, a.ts, b.ts)
+  // two /who rows of one session that agree: nobody swapped twice between them
+  if (one !== null && !(a.after === b.before && sessions.length === 1 && a.after !== one)) {
+    return fileParts(sessions, { first: one, last: one, mid: one, idle: a.after === b.before ? a.after : null, cap: capAt, ends: { from: a.after, to: b.before } })
+  }
+  return a.after === b.before ? sameEnds(o, a.after) : swapped(o, b.before)
 }
 
 /** The level the player was at, stretch by stretch; time at no known level is absent. */
 export function levelSpans(dings: readonly LevelEvent[], reinc: readonly number[], snap: ProgressionSnap): LevelSpan[] {
-  const d = [...dings].sort((a, b) => a.ts - b.ts)
-  const first = d[0]
-  if (first === undefined) return []
-  const before = [...reinc].reverse().find((t) => t < first.ts) ?? -Infinity
-  const out: LevelSpan[] = first.level >= 2 ? [{ t0: before, t1: first.ts, level: first.level - 1 }] : []
-  for (let i = 0; i + 1 < d.length; i++) {
-    const p = d[i]
-    const n = d[i + 1]
-    if (n.level === p.level + 1) {
-      out.push({ t0: p.ts, t1: n.ts, level: p.level })
-      continue
-    }
-    // any other next ding is a loadout swap (up or down) or a reincarnation in between
-    const s = splitAt({ t0: p.ts, t1: n.ts, from: p.level, reinc, snap })
-    if (s === null) continue
-    const head = reinc.includes(s) ? toReincarnation(p.ts, s, p.level, snap) : [{ t0: p.ts, t1: s, level: p.level }]
-    out.push(...head, { t0: s, t1: n.ts, level: Math.max(1, n.level - 1) })
+  const moments = momentsOf(dings, reinc, snap)
+  const first = moments.at(0)
+  const last = moments.at(-1)
+  if (first === undefined || last === undefined || moments.length === reinc.length) return []
+  const capAt = capAtOf(moments)
+  const one = oneLoadout(moments, snap)
+  const unknown = { first: null, last: null, mid: null, idle: null, cap: capAt, ends: { from: null, to: null } }
+  const out = first.before === null || first.before < 1 ? [] : fileParts(sessionsOf(snap, -Infinity, first.ts), { ...unknown, last: first.before, ends: { from: null, to: first.before } })
+  for (let i = 0; i + 1 < moments.length; i++) {
+    const j = moments.findIndex((m, k) => k > i && m.who !== true)
+    const past = moments[i].who === true || j < 0 || one[i] !== null ? null : swapPastWho(moments.slice(i + 1, j), moments[i], moments[j], snap)
+    out.push(...(past ?? between({ a: moments[i], b: moments[i + 1], one: one[i], snap, capAt })))
+    if (past !== null) i = j - 1
   }
-  const last = d[d.length - 1]
-  const after = reinc.find((t) => t > last.ts)
-  if (after === undefined) out.push({ t0: last.ts, t1: Infinity, level: last.level })
-  else out.push(...toReincarnation(last.ts, after, last.level, snap), { t0: after, t1: Infinity, level: 1 })
-  return out
+  // after the last moment its own session only: the cap's lines still say the cap
+  return [...out, ...fileParts(sessionsOf(snap, last.ts, Infinity), { ...unknown, first: last.after, ends: { from: last.after, to: null } })].filter((s) => s.t1 > s.t0 && s.level >= 1)
 }
 
 /** The level at an instant, over spans in time order. */
