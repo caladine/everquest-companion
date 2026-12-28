@@ -16,7 +16,7 @@ import type { ConCardChip } from '@shared/conCard'
 import type { ResistTag } from '@shared/resistTypes'
 // VALUE imports, spelled relatively: the node suite imports this module directly (tests/conCard.test.mts).
 import { provisional } from '../../../shared/resistModel'
-import { LEVEL_UNKNOWN_TEXT, resistRateText, resistedText, tagText } from '../features/resists/resistRow'
+import { LEVEL_UNKNOWN_TEXT, labelCountText, resistRateText, resistedText, tagText } from '../features/resists/resistRow'
 
 // ---- the resist chips the card keeps (JOS-386) -------------------------------------------
 
@@ -149,12 +149,13 @@ export const CON_CARD_OPEN_HINT = 'Open in the app'
  * THE LABEL LINE'S WORDS, per route (owner, 2026-12-13, review queue section 2 options A and B), for the con card's
  * `ChipLabel` and the Maps tab's mob card (2026-12-14), so a resist reads the same wherever a player meets it:
  *
- *   benchmark      `likely resistant` + `5 of 6 resisted` under eight casts, `resistant` + `40 of 52 resisted` after
+ *   benchmark      `likely resistant` + `5 of 6 resisted` under eight casts (and `level unknown 11 of 11` after it, when
+ *                  casts were seen with no level known), `resistant` + `40 of 52 resisted` after
  *   resistRate     `resists 53% of casts` (the fit did not fit; no count beside it)
  *   levelUnknown   `level unknown` + `19 of 19 resisted`
  */
 export function chipLabelParts(chip: ConCardNotableChip): { word: string; count?: string } {
   if (chip.from === 'resistRate') return { word: resistRateText(chip.empirical) }
-  if (chip.from === 'benchmark' && chip.tag !== null) return { word: tagText(chip.tag, provisional(chip.n)), count: resistedText(chip.empirical) }
+  if (chip.from === 'benchmark' && chip.tag !== null) return { word: tagText(chip.tag, provisional(chip.n)), count: labelCountText(chip.empirical, chip.levelUnknown, provisional(chip.n)) }
   return { word: LEVEL_UNKNOWN_TEXT, count: resistedText(chip.levelUnknown) }
 }

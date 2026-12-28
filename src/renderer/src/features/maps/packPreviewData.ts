@@ -13,7 +13,8 @@ import type { LayerMask } from './mapGeometry'
 
 /** The game draws its map on tan or on near-black, by UI skin. The dark one is as measured (mapInk.ts DARK_GROUND). */
 export const MAP_GROUND: Readonly<Record<MapLook, string>> = { light: '#b7ab91', dark: '#101010' }
-/** Black stays black on both, as in the game: the light set's walls are lost on the dark ground, which is what the dark set is for. */
+/** Black stays black, as in the game. Each set is drawn on its own ground only: a second Light / Dark choice, for the ground alone, showed the
+ *  light set's black walls on near-black and read as a broken dark set (owner, 2026-12-28). */
 export const MAP_INK = '#000000'
 
 /** The game's own walls in the colours the set for this look writes. */

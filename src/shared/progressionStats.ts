@@ -444,7 +444,7 @@ function foldExp(
 
 /** Dings in range (and inside the range's segments, which is the same set unless a zone filter
  *  is in force), plus the disjoint runs a loadout swap splits them into. */
-function levelSeriesIn(snap: ProgressionSnap, ctx: FoldCtx): Pick<RangeStats, 'levelUps' | 'levelRuns'> {
+function levelSeriesIn(snap: ProgressionSnap, ctx: FoldCtx, reincarnationTs: readonly number[]): Pick<RangeStats, 'levelUps' | 'levelRuns'> {
   const { t0, t1, segs } = ctx
   const levelUps: RangeStats['levelUps'] = []
   const levelRuns: RangeStats['levelRuns'] = []
@@ -454,8 +454,10 @@ function levelSeriesIn(snap: ProgressionSnap, ctx: FoldCtx): Pick<RangeStats, 'l
     const level = snap.levelValue[i]
     levelUps.push({ ts, level })
     const run = levelRuns[levelRuns.length - 1]
-    if (!run || level < run.toLevel) levelRuns.push({ fromLevel: level, toLevel: level, startTs: ts, endTs: ts })
-    else {
+    if (!run || level < run.toLevel) {
+      const reset = run !== undefined && reincarnationTs.some((t) => t > run.endTs && t <= ts)
+      levelRuns.push({ fromLevel: level, toLevel: level, startTs: ts, endTs: ts, ...(reset ? { reincarnated: true as const } : {}) })
+    } else {
       run.toLevel = level
       run.endTs = ts
     }
@@ -536,7 +538,7 @@ export function rangeStats(args: RangeStatsArgs): RangeStats {
     levelsPerHourWall: unknown ? null : perHour(exp.levelEquiv, wall),
     killsPerHourActive: perHour(kills.kills, activeMs),
     killsPerHourWall: perHour(kills.kills, wall),
-    ...levelSeriesIn(snap, ctx),
+    ...levelSeriesIn(snap, ctx, args.reincarnationTs ?? []),
     aaGained,
     aaGainEvents: aaEvents,
     aaPerHourActive: perHour(aaEvents, activeMs),

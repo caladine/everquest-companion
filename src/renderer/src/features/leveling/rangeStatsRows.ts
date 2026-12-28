@@ -48,6 +48,7 @@ import {
 } from '../../../../shared/rateBasis'
 import type { ZoneExtra } from '@shared/zoneHistory'
 import { zoneIdKey } from '../../../../shared/zoneScope'
+import { plural } from '../../../../shared/plural'
 import { formatAaRate, formatKillRate, formatLevelRate, formatPlatRate, formatPointRate } from '../../lib/formatRate'
 import { fmtDuration } from './levelChartGeometry'
 import { zoneColor } from './zoneBands'
@@ -379,7 +380,11 @@ function levelRangeSub(stats: RangeStats): string {
   const n = stats.levelUps.length
   if (n === 0) return 'no level-ups in this range'
   const dings = `${n} ding${n === 1 ? '' : 's'}`
-  return stats.levelRuns.length > 1 ? `${dings} · ${stats.levelRuns.length - 1} class swap` : dings
+  // Every run after the first opened with a drop: a reincarnation's reset, or a class swap.
+  let resets = 0
+  for (const r of stats.levelRuns.slice(1)) if (r.reincarnated) resets++
+  const swaps = Math.max(0, stats.levelRuns.length - 1) - resets
+  return [dings, ...(swaps > 0 ? [plural(swaps, 'class swap')] : []), ...(resets > 0 ? [plural(resets, 'reincarnation')] : [])].join(' · ')
 }
 
 /**

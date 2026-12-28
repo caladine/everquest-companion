@@ -17,7 +17,7 @@
 //
 // MUI-FREE, plain divs and inline styles, like every file in this bundle.
 
-import { type JSX, useEffect, useMemo, useState } from 'react'
+import { type JSX, type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { BG_ALPHA_MAX, BG_ALPHA_MIN, BG_ALPHA_STEP } from '@shared/overlayBgAlpha'
 import { QUEST_MARK_COLORS_KEY, readMarkColors, type QuestMarkColors } from '@shared/quests/questLegend'
 import {
@@ -35,14 +35,16 @@ import {
   questOverlayTail,
   questOverlayView,
   readQuestOverlayKnobs,
+  pagesLeftPlan,
   prunedPages,
   toggledCollapsed,
   type QuestOverlayKnobs,
   type QuestOverlaySort,
+  type QuestPlanPages,
   type QuestOverlayView as QuestOverlayViewT
 } from '@shared/quests/questOverlayView'
 import { OverlayHeader } from './OverlayHeader'
-import { Segment, SegmentGroup, ToolsRow } from './OverlaySegments'
+import { OverlayBody, Segment, SegmentGroup, ToolsRow, useToolsRowRoom } from './OverlaySegments'
 import { FOOTER_ROW, OverlayContent, ScaledContent } from './overlayScale'
 import { QuestOverlayRowLine } from './questOverlayRow'
 import { QuestOverlayStatus } from './questOverlayStatus'
@@ -287,19 +289,21 @@ function useListModel(payload: QuestOverlayPayload, k: QuestOverlayKnobs): { zon
   return { zone, here, view, tree }
 }
 
-/** The remembered folded and opened quests lose the pages that left the plan (once the payload has its
- *  tree, so a loading overlay never wipes them). */
+/** The remembered folded and opened quests lose the pages that left the plan while the overlay is open, for
+ *  one character's plan only: the list is one for every character, so a switch must not wipe the others'. */
 function usePrunePlanPages(payload: QuestOverlayPayload, k: QuestOverlayKnobs, set: (v: KnobPatch) => void): void {
-  const pages = useMemo(() => (payload.loaded && payload.tree !== undefined ? questTreePages(payload.tree) : null), [payload])
+  const plan = useMemo((): QuestPlanPages | null => (payload.loaded && payload.tree !== undefined ? { character: payload.character, pages: questTreePages(payload.tree) } : null), [payload])
+  const before = useRef<QuestPlanPages | null>(null)
   const { collapsed, revealed } = k
   useEffect(() => {
-    if (pages === null) return
-    const c = prunedPages(collapsed, pages)
-    const r = prunedPages(revealed, pages)
+    const left = pagesLeftPlan(before.current, plan)
+    before.current = plan
+    const c = prunedPages(collapsed, left)
+    const r = prunedPages(revealed, left)
     if (c !== collapsed || r !== revealed) set({ collapsed: [...c], revealed: [...r] })
-    // set is a fresh closure each render; the lists and the plan decide
+    // set and the lists are fresh each render; only a new plan can drop a page
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pages, collapsed.join('|'), revealed.join('|')])
+  }, [plan])
 }
 
 /**
@@ -327,6 +331,13 @@ function useNoStaleFocus(): void {
   }, [])
 }
 
+/** Whether the switches are drawn: while the overlay takes clicks and its body has room for them. */
+function useQuestTools(unlocked: boolean, drawn: string): { body: RefObject<HTMLDivElement | null>; tools: boolean } {
+  const body = useRef<HTMLDivElement>(null)
+  const room = useToolsRowRoom(body, unlocked, drawn)
+  return { body, tools: unlocked && room }
+}
+
 export default function QuestOverlay(): JSX.Element {
   const payload = useSharedStorage(QUEST_OVERLAY_KEY, parseQuestOverlay, EMPTY_QUEST_OVERLAY)
   const m = useSharedStorage(QUEST_MARK_COLORS_KEY, readMarkColors, DEFAULT_COLORS)
@@ -350,6 +361,7 @@ export default function QuestOverlay(): JSX.Element {
   const way = useQuestWayCopy()
   const say = useQuestSayCopy()
   useNoStaleFocus()
+  const { body, tools } = useQuestTools(!locked, `${String(textScale)} ${String(payload.logNote)} ${String(grab !== null)}`)
 
   return (
     <div
@@ -383,17 +395,19 @@ export default function QuestOverlay(): JSX.Element {
         iconAccentBg={ACCENT_BG}
         chrome={{ locked, hovering, dragRegion, noDrag, toggleLock, capture }}
       />
-      {!locked && <QuestTools k={k} set={set} noDrag={noDrag} zoneKnown={zone !== undefined} textScale={textScale} grab={grab} />}
-      {/* the main window's word that the log's ticks are still coming: one quiet line, no tooltip */}
-      <ScaledContent textScale={textScale}>
-        <FootLine text={payload.logNote} testId="quest-overlay-log-note" />
-      </ScaledContent>
+      <OverlayBody box={body}>
+        {tools && <QuestTools k={k} set={set} noDrag={noDrag} zoneKnown={zone !== undefined} textScale={textScale} grab={grab} />}
+        {/* the main window's word that the log's ticks are still coming: one quiet line, no tooltip */}
+        <ScaledContent textScale={textScale}>
+          <FootLine text={payload.logNote} testId="quest-overlay-log-note" />
+        </ScaledContent>
 
-      <OverlayContent textScale={textScale} testId="quest-overlay-rows" locked={locked} capture={capture}>
-        <QuestBody grab={grab} payload={payload} view={view} tree={tree} sort={sort} focus={k.focus} here={here} m={m} interactive={!locked} onToggleQuest={onToggleQuest} onRevealQuest={onRevealQuest} onWay={way.copy} say={say} />
-      </OverlayContent>
-      <CopyNotes way={way.note} say={say.note} textScale={textScale} />
-      {k.status && <QuestOverlayStatus textScale={textScale} />}
+        <OverlayContent textScale={textScale} testId="quest-overlay-rows" locked={locked} capture={capture}>
+          <QuestBody grab={grab} payload={payload} view={view} tree={tree} sort={sort} focus={k.focus} here={here} m={m} interactive={!locked} onToggleQuest={onToggleQuest} onRevealQuest={onRevealQuest} onWay={way.copy} say={say} />
+        </OverlayContent>
+        <CopyNotes way={way.note} say={say.note} textScale={textScale} />
+        {k.status && <QuestOverlayStatus textScale={textScale} />}
+      </OverlayBody>
 
       {!locked && <QuestFooter bgAlpha={bgAlpha} textScale={textScale} patch={patch} noDrag={noDrag} />}
     </div>

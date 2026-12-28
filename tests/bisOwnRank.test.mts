@@ -5,6 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultBisPrefs, sanitizeBisPrefs } from '../src/renderer/src/features/gear/bisPrefs'
+import { sheetWornCell } from '../src/renderer/src/features/gear/gearCompare'
 import { gearByKey, petWornRows } from '../src/shared/pets/petPlan'
 import { petSheet, type PetSheet } from '../src/shared/pets/petSheet'
 import { buildBisSheet, cellScore, type BisOptions, type BisSheet } from '../src/shared/planner/bisSheet'
@@ -108,6 +109,50 @@ test('nothing above the slider, or the switch off: no ranks, so the sheet is the
   const rows = [row('Band', ['FINGER'], { AC: 20 })]
   assert.equal(ranksOf(rows, [['FINGER', 'Band', 5]], 5), undefined)
   assert.equal(ranksOf(rows, [['FINGER', 'Band', 10]], 5, false), undefined)
+})
+
+// ---- a worn +11 whose Amplification slot is filled, at the slider's +11 ------------------------
+
+/** The Gear sheet over an inventory export's worn copies, as useBisSheet reads them, and each worn copy's score in its cell. */
+function dumpSheet(rows: GearRow[], hosts: { slot: PlanSlotId; name: string; tier?: number; amplified?: true; amplifiedBy?: string }[], amplifiedBox = false): { s: BisSheet; wornScore: (cell: PlanSlotId) => number } {
+  const state = { ...at(11), ...(amplifiedBox ? { amplified: true } : {}) }
+  const byKey = new Map(rows.map((r) => [r.key, r]))
+  const worn = new Map(hosts.map((h) => [h.slot, sheetWornCell({ ...h, key: h.name.toLowerCase() }, byKey, state, false).row!]))
+  const held = new Map<string, number>()
+  for (const r of worn.values()) held.set(r.key, (held.get(r.key) ?? 0) + 1)
+  const s = buildBisSheet({ rows: rows.map((r) => scaleGearRow(r, state)), setup: SETUP, model: MODEL, classes: [], held, wornRanks: wornRanks(worn) })
+  return { s, wornScore: (cell) => cellScore(worn.get(cell)!, cell, cellOf(s, cell), { setup: SETUP, model: MODEL, classes: [] }).score }
+}
+const HELM = row('My Helm', ['HEAD'], { AC: 20 }, LORE)
+const AMPED = { slot: 'HEAD', name: 'My Helm', tier: 11, amplified: true, amplifiedBy: 'My Helm' } as const
+
+test('a worn amplified +11 that is the pick scores the same on both lines of its card, the Amplified box on or off', () => {
+  for (const box of [false, true]) {
+    const { s, wornScore } = dumpSheet([HELM, row('Cap', ['HEAD'], { AC: 10 }, LORE)], [AMPED], box)
+    assert.equal(cellOf(s, 'HEAD').pick?.row.name, 'My Helm')
+    assert.equal(cellOf(s, 'HEAD').pick?.score, wornScore('HEAD'), `box ${String(box)}`)
+    assert.equal(s.totals.AC, s.cells.reduce((sum, c) => sum + (c.pick?.row.stats.AC ?? 0), 0), 'the total counts it too')
+  }
+})
+
+test('a worn amplified +11 is never passed over for an item its card scores lower', () => {
+  const rows = [HELM, row('New Helm', ['HEAD'], { AC: 21 }, LORE)]
+  const { s, wornScore } = dumpSheet(rows, [AMPED])
+  assert.equal(cellOf(s, 'HEAD').pick?.row.name, 'My Helm')
+  assert.ok(cellOf(s, 'HEAD').runnersUp[0].score < wornScore('HEAD'))
+  assert.equal(cellOf(dumpSheet(rows, [AMPED], true).s, 'HEAD').pick?.row.name, 'New Helm', 'with the box on the new one is amplified too, and wins')
+  assert.equal(cellOf(dumpSheet(rows, [{ slot: 'HEAD', name: 'My Helm', tier: 11 }]).s, 'HEAD').pick?.row.name, 'New Helm', 'an empty slot adds nothing')
+})
+
+test("another item's exaltation in the worn copy's slot: the pick reads that one, not the slider's", () => {
+  const { s, wornScore } = dumpSheet([HELM, row('Donor', ['HEAD'], { AC: 5 }, LORE)], [{ ...AMPED, amplifiedBy: 'Donor' }], true)
+  assert.deepEqual([cellOf(s, 'HEAD').pick?.row.name, cellOf(s, 'HEAD').pick?.score], ['My Helm', wornScore('HEAD')])
+})
+
+test('two worn copies, one amplified: only its own place counts the amplification', () => {
+  const { s, wornScore } = dumpSheet([row('Band', ['FINGER'], { AC: 20 })], [{ slot: 'FINGER', name: 'Band', tier: 11 }, { slot: 'FINGER2', name: 'Band', tier: 11, amplified: true, amplifiedBy: 'Band' }])
+  assert.deepEqual([cellOf(s, 'FINGER').pick?.score, cellOf(s, 'FINGER2').pick?.score], [wornScore('FINGER'), wornScore('FINGER2')])
+  assert.ok(wornScore('FINGER2') > wornScore('FINGER'))
 })
 
 test('the switch is off by default and is stored', () => {

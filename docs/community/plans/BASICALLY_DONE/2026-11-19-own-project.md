@@ -9,8 +9,8 @@ owner's decisions below. How a release works is in [RELEASING.md](../../RELEASIN
 
 ## Left for the owner to decide
 
-1. **`.github/SECURITY.md` still sends vulnerability reports to the creator's inbox** and names the original app's folders. It needs a private channel first.
-   Suggested: turn on private vulnerability reporting for this repo (one GitHub setting), then rewrite the file for this build.
+1. **`.github/SECURITY.md`:** reports go to this repo's private form since 2026-12-28 (owner: "Sure"; the GitHub setting is on). Left: the rest of the
+   page still names the original app's folders and hosts in places; rewrite it for this build.
 2. **What the fork left on the original repo:** 13 pull requests (BRANCHES.md) and issue #74, which still says the changes wait there for the creator. Leave
    them, or close them (a write on their repo, so only on the owner's word).
 3. **`site/`,** the landing page. Its links point at this repo, but nothing publishes it. Leave it, publish it, or delete it.

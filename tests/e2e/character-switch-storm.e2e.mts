@@ -43,8 +43,10 @@
  *     completed proves nothing and says so instead of passing;
  *   • the LAST pick wins and the app ends attached to it, and every intermediate pick answers
  *     `ok:false` (dropped, never stacked — the owner's rule);
- *   • ZERO module deltas reached the renderer across the whole storm, snapshotted by the driver in
- *     the same turn the last reply lands so no later heartbeat can blur the reading;
+ *   • nothing of ANOTHER character reached the page: no update before the world it is about was live,
+ *     and no answer naming a character other than the one on screen (`watchWorlds`). It is not "no
+ *     update at all": a read that resumes from its checkpoint is live in about 0.1 s, so a pick in the
+ *     middle can be read to the end before the next one, and is then that character's own live world;
  *   • ZERO alert fires and ZERO celebration cards, which is the reported symptom itself;
  *   • and a live kill AFTER the storm still fires exactly once.
  *
@@ -76,6 +78,7 @@ import {
 } from './appHarness.mjs'
 import { mainWindow, overlayWindow } from './appWindow.mjs'
 import { launchOnFixture, stamp, type FixtureLog } from './logFixture.mjs'
+import { MODULE_WORLD_CHANGED } from '../../src/shared/types'
 
 /** The second character staged beside `Primitive` — same fixture, so they start out identical. */
 const OTHER = 'Alterna'
@@ -175,18 +178,9 @@ function toastsSeen(page: Page): Promise<number> {
 }
 
 /**
- * Count every increment that reaches the main window, from the moment this is installed.
- *
- * THE SUBJECT OF THE WHOLE TICKET, in one number. A replay may not push a single increment
- * (JOS-60), and a STORM of replays may not either — each one would be another character's history
- * arriving against the state the renderer is still holding, which is what the celebration
- * detectors read as news.
- *
- * THE INCREMENT IS A CURSOR NOW (JOS-499): `module:delta` carried this process's own fold and is
- * deleted with it, and `module:changed` is the engine saying a module moved. The COUNT means the
- * same thing — how many times the renderer was told to go and look again — and the claim is
- * unchanged, so this watches the channel that exists. It rides the app's own preload bridge, so
- * it counts exactly what the product delivers.
+ * Count every update that reaches the main window, from the moment this is installed. It rides the
+ * app's own preload bridge, so it counts exactly what the product delivers. The count is only
+ * printed; what an update may be is `watchWorlds`'.
  */
 function watchDeltas(page: Page): Promise<void> {
   return page.evaluate(() => {
@@ -200,6 +194,86 @@ function watchDeltas(page: Page): Promise<void> {
       w.__eqDeltas = (w.__eqDeltas ?? 0) + 1
     })
   })
+}
+
+/** What `watchWorlds` saw since `clearWorlds`. */
+interface Worlds {
+  /** updates that came while the page's character was not live yet: they can only be another world's */
+  early: string[]
+  /** answers about a character other than the one on screen when they were asked and answered */
+  wrong: string[]
+  /** answers judged */
+  answers: number
+}
+
+/** How often the page's character is asked about. */
+const ASK_EVERY_MS = 40
+/** Both modules answered several times, so a pass is never an empty one. */
+const MIN_ANSWERS = 10
+
+/**
+ * COULD A PLAYER SEE ANOTHER CHARACTER'S DATA? Asked of the page, as a view would, all through the storm.
+ *
+ * `character` names the log it is about, and only Primitive has killed BOSS, so an answer from the other world
+ * gives itself away. An answer that lands after a switch is not judged: `moduleStore.ts` drops those
+ * (tests/moduleStore.test.mts).
+ *
+ * AND EVERY UPDATE MUST BE THE LIVE WORLD'S. Main says "the world changed" once per attach, when the engine has
+ * read that character's log to the end; an update between a switch and that word is the old world's.
+ */
+function watchWorlds(page: Page): Promise<void> {
+  return page.evaluate(
+    ({ worldChanged, boss, killer, everyMs }) => {
+      const w = window as unknown as {
+        __eqWorlds?: Worlds
+        eq: {
+          onCharacter: (cb: (c: { name?: string; logPath?: string } | null) => void) => () => void
+          onModuleChanged: (cb: (c: { moduleId: string; seq: number }) => void) => () => void
+          getCharacter: () => Promise<{ name?: string; logPath?: string } | null>
+          getModuleSnapshot: (id: string) => Promise<{ state?: { character?: { logPath?: string } } } | null>
+        }
+      }
+      const seen: Worlds = { early: [], wrong: [], answers: 0 }
+      w.__eqWorlds = seen
+      const now = { turn: 0, live: true, name: '', logPath: '' }
+      void w.eq.getCharacter().then((c) => {
+        if (now.turn > 0) return
+        now.name = c?.name ?? ''
+        now.logPath = c?.logPath ?? ''
+      })
+      w.eq.onCharacter((c) => {
+        now.turn += 1
+        now.live = false
+        now.name = c?.name ?? ''
+        now.logPath = c?.logPath ?? ''
+      })
+      w.eq.onModuleChanged((c) => {
+        if (c.moduleId === worldChanged) now.live = true
+        else if (!now.live) seen.early.push(`${c.moduleId}@${String(c.seq)} under ${now.name}`)
+      })
+      setInterval(() => {
+        const { turn, name, logPath } = now
+        if (logPath === '') return
+        void w.eq.getModuleSnapshot('character').then((s) => {
+          if (s === null || turn !== now.turn) return
+          seen.answers += 1
+          const about = s.state?.character?.logPath
+          if (about !== logPath) seen.wrong.push(`${name} was told about ${String(about)}`)
+        })
+        void w.eq.getModuleSnapshot('kills').then((s) => {
+          if (s === null || turn !== now.turn) return
+          seen.answers += 1
+          const has = JSON.stringify(s.state).includes(boss)
+          if (has !== (name === killer)) seen.wrong.push(`${name} ${has ? 'was shown' : 'was not shown'} the kill of ${boss}`)
+        })
+      }, everyMs)
+    },
+    { worldChanged: MODULE_WORLD_CHANGED, boss: BOSS, killer: 'Primitive', everyMs: ASK_EVERY_MS }
+  )
+}
+
+function worldsSeen(page: Page): Promise<Worlds> {
+  return page.evaluate(() => (window as unknown as { __eqWorlds: Worlds }).__eqWorlds)
 }
 
 interface Tally {
@@ -296,10 +370,6 @@ interface StormPick {
 
 interface StormState {
   done: boolean
-  /** The delta count AT THE INSTANT the last reply landed — snapshotted in the driver's own turn,
-   *  so no heartbeat that ticks a poll interval later can be blamed on the replay window. */
-  deltasAtEnd: number
-  deltas: number
   picks: StormPick[]
 }
 
@@ -314,12 +384,10 @@ function startStorm(page: Page, picks: readonly string[], gapMs: number): Promis
     ({ paths, gap }) => {
       const w = window as unknown as {
         __eqStorm?: unknown
-        __eqDeltas?: number
         eq: { setCharacter: (x: string) => Promise<{ ok: boolean; character?: { name?: string } }> }
       }
       const state = {
         done: false,
-        deltasAtEnd: -1,
         picks: [] as { ok: boolean; name: string; ms: number }[]
       }
       w.__eqStorm = state
@@ -338,7 +406,6 @@ function startStorm(page: Page, picks: readonly string[], gapMs: number): Promis
         }
         const results = await Promise.all(inFlight)
         state.picks = results.map((r) => ({ ok: r.ok, name: r.character?.name ?? '', ms: r.ms }))
-        state.deltasAtEnd = w.__eqDeltas ?? 0
         state.done = true
       })()
     },
@@ -351,16 +418,12 @@ function stormState(page: Page): Promise<StormState> {
     const w = window as unknown as {
       __eqStorm?: {
         done: boolean
-        deltasAtEnd: number
         picks: { ok: boolean; name: string; ms: number }[]
       }
-      __eqDeltas?: number
     }
     const s = w.__eqStorm
     return {
       done: s?.done ?? false,
-      deltasAtEnd: s?.deltasAtEnd ?? -1,
-      deltas: w.__eqDeltas ?? 0,
       picks: s?.picks ?? []
     }
   })
@@ -485,21 +548,12 @@ async function drive(page: Page, strip: Page, log: FixtureLog, otherPath: string
   const paths = Array.from({ length: STORM_PICKS }, (_, i) =>
     i % 2 === 0 ? otherPath : log.logPath
   )
+  // Installed here, on a live world both characters' data is settled in: before it the boss was not killed yet.
+  await watchWorlds(page)
   const t0 = Date.now()
   await startStorm(page, paths, STORM_GAP_MS)
 
-  // Watch the delta counter WHILE the storm runs, not only after it: a push that arrived mid-fold
-  // and was then overwritten by a later reading would otherwise be invisible.
-  let peakDuring = 0
-  const state = await settle(
-    async () => {
-      const s = await stormState(page)
-      if (!s.done) peakDuring = Math.max(peakDuring, s.deltas - before.deltas)
-      return s
-    },
-    (s) => s.done,
-    { timeoutMs: 180_000, pollMs: 100 }
-  )
+  const state = await settle(() => stormState(page), (st) => st.done, { timeoutMs: 180_000, pollMs: 100 })
   note(`storm: ${String(STORM_PICKS)} picks ${String(STORM_GAP_MS)}ms apart, settled in ${String(Date.now() - t0)}ms`)
 
   if (!check('the storm completed (every pick answered)', state.done && state.picks.length === STORM_PICKS)) {
@@ -546,14 +600,6 @@ async function drive(page: Page, strip: Page, log: FixtureLog, otherPath: string
   )
   check('…and the app ends attached to that final pick', attached === 'Primitive', attached)
 
-  // ── THE SUBJECT: nothing of any of those replays reached a renderer ────────────────────────────
-  check(
-    'ZERO module deltas reached the renderer across the whole storm',
-    state.deltasAtEnd - before.deltas === 0,
-    `${String(state.deltasAtEnd - before.deltas)} at the last reply · peak ${String(peakDuring)} while folding`
-  )
-  check('…and none was seen mid-storm either', peakDuring === 0, String(peakDuring))
-
   const after = await settleStable(() => tally(page, strip), { timeoutMs: 20_000, stable: 4, pollMs: 200 })
   check(
     'ZERO alert fires and ZERO celebration cards — the random audio and the announcements are gone',
@@ -580,6 +626,14 @@ async function drive(page: Page, strip: Page, log: FixtureLog, otherPath: string
     (ready) => ready,
     { timeoutMs: 120_000 }
   )
+
+  // ── THE SUBJECT: nothing of another character reached the page ─────────────────────────────────
+  // Read once the winner answers, so the last switch is covered to its end.
+  const worlds = await settle(() => worldsSeen(page), (w) => w.answers >= MIN_ANSWERS, { timeoutMs: 30_000 })
+  note(`${String(worlds.answers)} answers judged · ${since(before, after)}`)
+  check('every answer the page got was about the character on screen', worlds.answers >= MIN_ANSWERS && worlds.wrong.length === 0, worlds.wrong.slice(0, 5).join(' | '))
+  check('no update reached the page before the world it is about was live', worlds.early.length === 0, worlds.early.slice(0, 5).join(' | '))
+
   log.append(...KILL_LINES)
   const live2 = await settle(
     () => tally(page, strip),

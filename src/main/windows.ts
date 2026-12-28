@@ -64,7 +64,7 @@ import { allowedExternalUrl, isInternalPageUrl } from './security'
 // WHAT THE X MEANS (JOS-139). One predicate, asked FIRST by the main window's `close` handler
 // below: it answers whether this close is really a hide to the tray, and does the hiding itself.
 // The policy behind it is pure (shared/closeToTray.ts); the icon and the popover are tray.ts.
-import { hideMainWindowToTray } from './tray'
+import { hideMainWindowToTray, requestQuit } from './tray'
 import { captureMainWindowErrors, captureOverlayWindowErrors, closedForDying, forwardConsoleMessages } from './windowErrors'
 import { resolvedGraphics } from './graphics'
 // The z-order guard and its ONE exception (JOS-368). Every re-assert in this file goes through
@@ -480,7 +480,7 @@ export function createMainWindow(): void {
   // --- webContents error capture (Task #13) ---
   // The window is passed as a GETTER: every guard inside fires long after this call returns, and
   // must see the module's current `mainWindow` rather than the one that existed at wiring time.
-  captureMainWindowErrors(mainWindow.webContents, () => mainWindow)
+  captureMainWindowErrors(mainWindow.webContents, () => mainWindow, requestQuit)
 
   // Remember window position + size across restarts (JOS-248 — the policy is in windowState.ts).
   // `moved`/`resized` are END-of-gesture events, and the saver debounces on top of that; `close`

@@ -26,6 +26,10 @@
 // it) therefore count once, and a backup of a log that is still live gives only what the live read
 // no longer reaches. A line in the very second the coverage starts is left out: it may be in both,
 // and leaving it out is the safe direction.
+//
+// A STRETCH KNOWN TO BE LOST (2026-12-28). Time between two ledgers is no sign of one: nothing is written
+// while the player is logged out. The archive record is: an archived log whose ledger is missing or does
+// not parse is a `LostStretch`, and the window says so when one falls where nothing else covers it.
 
 import { parseFactionLogLine, type FactionLogEvent } from './factionLog'
 import { parseEqTimestamp } from './spellKey'
@@ -143,6 +147,12 @@ export function parseLedger(raw: unknown): FactionLedger | null {
   return l.events.every(isEvent) ? (raw as FactionLedger) : null
 }
 
+/** The first and last line of an archived log that left no readable ledger. */
+export interface LostStretch {
+  firstTs: number
+  lastTs: number
+}
+
 export interface LedgerWindow {
   /** The ledgers' events after `sinceMs` and before the coverage, oldest first. */
   events: LedgerEvent[]
@@ -150,22 +160,34 @@ export interface LedgerWindow {
   reachedTs: number
   /** How many ledgers gave anything. */
   used: number
+  /** An archived log known to be lost lies between `sinceMs` and the coverage, with nothing over it. */
+  lost: boolean
 }
 
 /**
  * The window rule (header): `coveredFrom` is the first time the live read holds (Infinity when it
- * holds none). Ledgers of other logs must already be filtered out.
+ * holds none). Ledgers and lost stretches of other logs must already be filtered out.
  */
-export function ledgerWindow(ledgers: readonly FactionLedger[], coveredFrom: number, sinceMs: number): LedgerWindow {
+export function ledgerWindow(
+  ledgers: readonly FactionLedger[],
+  coveredFrom: number,
+  sinceMs: number,
+  lostStretches: readonly LostStretch[] = []
+): LedgerWindow {
   const newestFirst = [...ledgers].sort((a, b) => b.lastTs - a.lastTs)
   const chunks: LedgerEvent[][] = []
   let from = coveredFrom
+  const lostIn = (after: number, before: number): boolean =>
+    lostStretches.some((s) => s.lastTs > Math.max(after, sinceMs) && s.firstTs < before)
+  let lost = false
   for (const l of newestFirst) {
     if (from <= sinceMs) break
     if (l.firstTs >= from || l.firstTs === 0) continue
     const upTo = from
+    lost ||= lostIn(l.lastTs, upTo)
     chunks.push(l.events.filter((e) => e.ts > sinceMs && e.ts < upTo))
     from = l.firstTs
   }
-  return { events: chunks.reverse().flat(), reachedTs: from, used: chunks.length }
+  lost ||= from > sinceMs && lostIn(sinceMs, from)
+  return { events: chunks.reverse().flat(), reachedTs: from, used: chunks.length, lost }
 }

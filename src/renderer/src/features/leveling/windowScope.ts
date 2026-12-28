@@ -160,6 +160,8 @@ export interface ScopeArgs {
   selection: ScopeRange | null
   /** The optional class-combo seam `rangeStats` declares. Absent ⇒ `combos: []`. */
   combo?: ComboSource
+  /** The log's reincarnations, for the level runs (`rangeStats`). */
+  reincarnationTs?: readonly number[]
   /**
    * THE SLICE'S OWN RANGE, when the caller has one (JOS-130). Absent ⇒ derived from the drawn
    * window exactly as before (rule 2), which is what the duration rungs still want: their ends
@@ -219,6 +221,6 @@ export function scopedStats(args: ScopeArgs): ScopedStats {
     zoneExactKey,
     zoneName,
     zoneCaption,
-    stats: rangeStats({ snap, range, combo, zoneKey, zoneExactKey })
+    stats: rangeStats({ snap, range, combo, zoneKey, zoneExactKey, reincarnationTs: args.reincarnationTs })
   }
 }
