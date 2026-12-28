@@ -28,7 +28,7 @@ import { handSwingRow, handsWeaponLabel } from '@shared/planner/handsWeapon'
 import { skillModParts, type SkillModBoard, type SkillModPart } from '@shared/planner/bisSkillMods'
 import { bowArrowHint, bowText } from './bisBowText'
 import { budgetText, capsLine, compareHints, compareRows, hasteNote, mainHandText, offHandText, plusNote, weaponSkillText, type CompareRow, type Tone } from './bisText'
-import { wornName, type WornCell } from './gearCompare'
+import { leftOutText, wornName, type WornCell } from './gearCompare'
 import { pastTargetText } from './bisAimText'
 import { CompareLine, CompareTable, SourceLine } from './BisParts'
 import { UpgradeLine, ownRankHead } from './WornRank'
@@ -185,9 +185,16 @@ export function WornNotes({ worn, same }: { worn: WornCell | undefined; same: bo
   return (
     <>
       {worn !== undefined && worn.row === undefined && <Typography variant="caption" sx={{ color: 'text.secondary' }}>The item data does not know the worn item, so it cannot be scored.</Typography>}
+      <LeftOutLine worn={worn} />
       {same && <Typography variant="caption" sx={{ color: 'success.main' }}>You already wear this item here.</Typography>}
     </>
   )
+}
+
+/** Another item's exaltation in the worn copy, which the sheet does not count (`gearCompare.sheetWornCell`): said on its card and in the hover. */
+export function LeftOutLine({ worn }: { worn: WornCell | undefined }): JSX.Element | null {
+  if (worn?.leftOut === undefined) return null
+  return <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="bis-left-out">{leftOutText(worn.leftOut)}</Typography>
 }
 
 /** Behind the Details toggle: how the numbers were worked out. Closed each time the hover opens. */

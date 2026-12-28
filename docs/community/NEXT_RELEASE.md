@@ -19,3 +19,5 @@ Rewrite them for players then. Keep the thanks.
 - Best in slot: a worn item with its Amplification slot filled scores the same as the worn item and as the pick.
 - The smallest overlays: A- / A+ stay whole, and nothing covers Lock and Close.
 - Cartographer: one Light / Dark choice, "Map background in game". The second one, under the map, only changed the background and showed black lines on black.
+- Best in slot: an exaltation from another item in what you wear is no longer counted when items are compared, since you can move it. The card says
+  what is left out.

@@ -223,13 +223,17 @@ One rule for this sheet and the Pet Den's, `shared/planner/ownRank.ts` (Malkil, 
   search, the scores, the totals and the worn side alike (`GearRow.ownRank` marks the row). Never show a rank the score was not worked out at.
 - Each worn cell reads its own copy. In a cell where it is not worn, a worn item keeps its rank only while no more copies are held than
   worn; otherwise the bag's copy would borrow it. So one item can score differently in two cells: compare `Scored` per cell, never by key.
-- Its own rank brings its own Amplification and Worn socket (`gearCompare.wornCell`).
+- Its own rank brings its own Amplification (`gearCompare.sheetWornCell`).
 - **A worn +11 with its Amplification slot filled is read amplified as a pick too**, whatever the switch and the Amplified box say
   (`GearRow.ownAmplified`): what is worn counts its own slot, and an amplification cannot be moved. So the Worn line and the
   pick of one item in one cell always read the same, and it can hold a slot against an item read un-amplified. To compare both
   amplified, tick the box.
-- Open: a worn item with another item's exaltation in its Worn socket still reads higher on the Worn line than as the pick. That
-  exaltation can be moved to the new item, so which side should count it is the owner's call.
+- **An item is compared for itself: another item's exaltation in its Worn socket counts on neither side** (owner, 2026-12-28), because
+  it can be moved to whatever replaces the item. The worn copy is read with its own worn effect, in the scores, the totals, the caps, haste,
+  targets and the Zone page's upgrades. The card, the hover and a line under the totals say what is left out (`WornCell.leftOut`).
+  An amplification, another item's too, cannot be moved, so it stays counted. The Gear hover and the Character tab show what is really worn.
+- Open: an emptied Worn socket gives nothing on the Worn line, but the pick still counts the item's own worn effect. The owner's rule does
+  not name this case.
 - The Zone page's upgrades follow the switch, because they read this sheet. The Gear table and BEST stay at the slider.
 - "Can be upgraded" (purple) is judged only for a pick worn in that very cell, so it never meets amber.
 - **Never say it when the log has merged that item higher since the export or the pet's check was read** (`mergedSince`, from the `itemTiers`

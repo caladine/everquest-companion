@@ -53,6 +53,8 @@
  *  19. A ranger's bow is ranked with its arrow, its own stats beside it (Malkil, 2026-12-27; bisBowSteps.mts).
  *  20. A worn pick below the slider is purple; Keep higher ranks gives one above it a "+N" badge (Malkil, 2026-12-28;
  *      bisRankSteps.mts).
+ *  21. another item's exaltation in a worn item counts on neither side, and the card, its hover and the totals say so
+ *      (owner, 2026-12-28; bisExaltSteps.mts).
  *
  * Runs on the committed `Primitive_freeport-Inventory.txt` dump, as gear.e2e.mts does, for a pinned
  * WAR/MNK/SHM at +11.
@@ -74,6 +76,7 @@ import { stepLock, stepLockKept, type Locked } from './bisLockSteps.mjs'
 import { stepTradeable } from './bisTradeSteps.mjs'
 import { stepBow } from './bisBowSteps.mjs'
 import { stepKeepRank } from './bisRankSteps.mjs'
+import { socketRing, stepLeftOut } from './bisExaltSteps.mjs'
 import { stepManaChips, stepManaHighest } from './bisManaSteps.mjs'
 import { stepLockTipOverHover } from './bisTipSteps.mjs'
 
@@ -509,6 +512,7 @@ async function main(): Promise<void> {
   buildIfStale()
   const userData = makeUserData()
   const log = stageFixture('e2e-planner.log', { inventory: DUMP_FIXTURE })
+  socketRing(log.installDir, DUMP_FIXTURE)
   // A `/outputfile spellbook` export holding the shaman's Strength (SHM 46, STR +67), beside the executable as the
   // player's own would be. My buffs counts only the suggested buffs the character can cast now (spellSetUsable.ts):
   // with no export none counts, and the STR hover never says `Buffs:`. `stepBuffs` removes it again, so every later
@@ -527,6 +531,7 @@ async function main(): Promise<void> {
       await stepLockTipOverHover(page)
       await stepBuffs(page, () => rmSync(book, { force: true }))
       await stepKeepRank(page)
+      await stepLeftOut(page, shoot)
       await stepManaChips(page, shoot)
       await stepManaHighest(page, shoot, openTab)
       await stepBow(page, shoot, openTab)

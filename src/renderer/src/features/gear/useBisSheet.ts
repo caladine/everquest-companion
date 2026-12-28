@@ -47,7 +47,7 @@ function useWorn(compare: ReturnType<typeof useGearCompare>, state: ItemUpgradeS
     const cells = new Map<PlanSlotId, WornCell>()
     const rows: GearRow[] = []
     for (const [cell, host] of compare.equipped) {
-      // At the slider's state, as the candidates are, with its own Amplification (gearCompare.ts `sheetWornCell`).
+      // At the slider's state, as the candidates are, with its own Amplification and without another item's exaltation (gearCompare.ts `sheetWornCell`).
       const worn = sheetWornCell(host, compare.byKey, state, keepRank)
       if (mergedSince(tiers, host.name, host.tier, compare.exportedAt)) worn.mergedSince = true
       // What is worn gives its stats, except in Ammo (owner, 2026-12-13: "all ammo slot items give no stats when in ammo").
