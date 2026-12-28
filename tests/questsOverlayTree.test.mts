@@ -247,7 +247,8 @@ test('remembered opened quests: kept on the quest overlay only, pruned when a qu
 test('a character switch keeps the folded quests; one taken off the plan loses its fold (2026-12-28)', () => {
   const plan = (character: string, ...pages: string[]): QuestPlanPages => ({ character, pages: new Set(pages) })
   // as the overlay runs it: each payload against the one before, over the one remembered list
-  const run = (list: readonly string[], payloads: (QuestPlanPages | null)[]): readonly string[] => {
+  const run = (remembered: readonly string[], payloads: (QuestPlanPages | null)[]): readonly string[] => {
+    let list = remembered
     let before: QuestPlanPages | null = null
     for (const now of payloads) {
       list = prunedPages(list, pagesLeftPlan(before, now))
