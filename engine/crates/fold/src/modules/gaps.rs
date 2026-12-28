@@ -479,7 +479,7 @@ impl EqModule for GapsModule {
         let kill_factions = self.kill_factions.serve();
         let mob_locs = self.mob_locs.serve();
         let mob_specials = self.specials.serve();
-        json!({ "seq": self.seq, "state": { "rows": rows, "totals": totals, "seen": seen, "killFactions": kill_factions, "mobLocs": mob_locs, "mobSpecials": mob_specials, "mobCoin": self.kill_coin.serve(), "mobCons": self.mob_cons.serve(), "ownPets": self.own_pets, "talks": self.quest_log.served_talks(), "questThreads": self.quest_log.served_threads(), "character": self.quest_log.player() } })
+        json!({ "seq": self.seq, "state": { "rows": rows, "totals": totals, "seen": seen, "killFactions": kill_factions, "mobLocs": mob_locs, "mobSpecials": mob_specials, "mobCoin": self.kill_coin.serve(), "mobCons": self.mob_cons.serve(), "ownPets": self.own_pets, "bankers": self.roles.bankers(), "talks": self.quest_log.served_talks(), "questThreads": self.quest_log.served_threads(), "character": self.quest_log.player() } })
     }
 
     fn install_knowledge(&mut self, k: &Arc<dyn Knowledge>) {
