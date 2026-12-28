@@ -97,7 +97,7 @@ const base = basePalette(false)
  * runs in Electron/Chromium. Do not "restore" them for Firefox parity — doing so
  * silently disables everything below.
  */
-const SCROLLBAR_SIZE = 12
+const SCROLLBAR_SIZE = 12 // popupBounds.ts PAGE_GUTTER is the same number: hover cards stop short of the bar
 const THUMB_INSET = 3 // 12 - 2*3 => a 6px visible thumb, 3px clear on each side
 
 const scrollbars = {

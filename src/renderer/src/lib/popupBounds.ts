@@ -24,6 +24,14 @@
 /** Gap every popup keeps from the window's edges, in CSS px. */
 export const POPUP_EDGE = 8
 
+/** The strip the page keeps free for its scrollbar, right of everything it draws (theme.ts: the bar's width, and the
+ *  document's `scrollbar-gutter: stable`). Popper.js measures the window, strip included. */
+export const PAGE_GUTTER = 12
+
+/** The gap the Popper half keeps. Without the strip on the right, a card at the right edge lay 4 px past the page, and
+ *  while it was up the page could be scrolled sideways by those 4 px (2026-12-28). */
+export const POPUP_PADDING = { top: POPUP_EDGE, right: PAGE_GUTTER + POPUP_EDGE, bottom: POPUP_EDGE, left: POPUP_EDGE }
+
 // ---------------------------------------------------------------------------------------------
 // The MUI Popper half
 // ---------------------------------------------------------------------------------------------
@@ -117,8 +125,8 @@ const observePopperSize = {
  * identity for every popper (BasePopper rebuilds the Popper.js instance when `modifiers` changes).
  */
 export const POPUP_MODIFIERS = [
-  { name: 'flip', enabled: true, options: { padding: POPUP_EDGE, rootBoundary: 'viewport' as const } },
-  { name: 'preventOverflow', enabled: true, options: { mainAxis: true, altAxis: true, padding: POPUP_EDGE, rootBoundary: 'viewport' as const } },
+  { name: 'flip', enabled: true, options: { padding: POPUP_PADDING, rootBoundary: 'viewport' as const } },
+  { name: 'preventOverflow', enabled: true, options: { mainAxis: true, altAxis: true, padding: POPUP_PADDING, rootBoundary: 'viewport' as const } },
   fitViewportHeight,
   observePopperSize
 ]
