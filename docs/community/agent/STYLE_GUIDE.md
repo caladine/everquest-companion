@@ -95,7 +95,7 @@ flag) needs all three:
 | Piece | Use | Rules |
 | --- | --- | --- |
 | Tab bar | [SectionTabs](../../../src/renderer/src/components/SectionTabs.tsx); Gear and Spells: [AreaTabs](../../../src/renderer/src/components/AreaTabs.tsx) | Never a bare `<Tabs>`. Beside other controls: `divider={false}`, and `SECTION_ROW_SX` on the row |
-| Page title | [AreaTitle](../../../src/renderer/src/components/AreaTitle.tsx): name, one short help line, extras | A page that starts with a tab bar has no title row |
+| Page title | [AreaTitle](../../../src/renderer/src/components/AreaTitle.tsx): name, `views` (a `ViewToggle` between a page's views, right after the name), one short help line, extras | A page that starts with a tab bar has no title row |
 | Toolbar | MUI `small` throughout, one wrapping row | Order: search, Clear filters, pickers, view toggle, filter chips, then the count and actions |
 | Panel | `Paper variant="outlined"`, padding 1.5 | Shadows are for popups only |
 | Number tile, card grid | [StatTile](../../../src/renderer/src/lib/StatTile.tsx), [AlignedGrid](../../../src/renderer/src/lib/AlignedGrid.tsx) | Cards in a row line up |
@@ -139,6 +139,8 @@ plain words and what to try. A silent wait and a wrong reason are both bugs. Rec
     in `TABLE_WIDTH_KEYS`, and give the `<Table>` the hook's `tableRef`.
   - A drag stops a little short of the table's panel (`dragMaxPx`; owner, 2026-12-27: "Slightly less then the panel because they
     need to be able to find the edge to shrunk it"). The fit keeps its own max.
+  - The grabbed edge follows the mouse and no other column changes width (owner, 2026-12-27, the Loot tab made like Gear). E2e:
+    `expectEdgeFollows` (`tests/e2e/dragLimitSteps.mts`).
   - A wide table scrolls sideways in its own box, never the page. Cut text ends in … and has a `title` or a hover card.
   - The sizes, traps and guards: [areas/app-ui.md](areas/app-ui.md), "Tables fit their content".
 - **A growing list lives in a FIXED-height scroll box:** its own height and `overflow: auto`. The panel that must survive gets

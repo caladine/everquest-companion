@@ -109,7 +109,7 @@ function pageFacts(r: Record_): Partial<CleanupItemFacts> {
     ...(r.recipesNote !== undefined || pageNotices(r) > 0 ? { oddPage: true as const } : {}),
     ...(FOOD.test(`${flags.join(' ')} ${r.summary ?? ''}`) ? { food: true as const } : {}),
     ...(has(flags, /temporary|no ?rent/i) ? { temporary: true as const } : {}),
-    ...(has(flags, /^quest/i) ? { questFlag: true as const } : {}),
+    ...(r.quest || has(flags, /^quest/i) ? { questFlag: true as const } : {}),
     ...(has(flags, /no (?:drop|trade)/i) ? { noTrade: true as const } : {}),
     ...(value === undefined ? {} : { value })
   }

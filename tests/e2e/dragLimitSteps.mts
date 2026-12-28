@@ -124,11 +124,32 @@ export async function stepGearDragLimit(app: ElectronApplication, page: Page): P
   await resizeMainWindow(app, page, before)
 }
 
+/** Where a column's right edge is from its table's left side, px: a sideways scroll does not move it. */
+const edgeAt = (page: Page, g: Grip): Promise<number> =>
+  page.$eval(`${g.table} [data-resize-col="${g.col}"]`, (grip) => (grip.parentElement?.getBoundingClientRect().right ?? 0) - (grip.closest('table')?.getBoundingClientRect().left ?? 0))
+
+/**
+ * THE GRABBED EDGE STAYS UNDER THE MOUSE (owner, 2026-12-27: on the Loot tab "column resizing is..... weird"): every column
+ * of a fitted table pulled out and in, its edge moving as far as the mouse each time.
+ */
+export async function expectEdgeFollows(page: Page, table: string, label: string): Promise<void> {
+  const cols = await page.$$eval(`${table} [data-resize-col]`, (grips) => grips.map((g) => g.getAttribute('data-resize-col') ?? ''))
+  check(`[${label}] every column has an edge to drag`, cols.length === (await page.$$eval(`${table} thead th`, (ths) => ths.length)), cols.join(' '))
+  for (const col of cols) {
+    const g: Grip = { table, col }
+    for (const dx of [70, -40]) {
+      const from = await edgeAt(page, g)
+      await pull(page, g, dx)
+      const moved = (await settle(() => edgeAt(page, g), (x) => Math.abs(x - from - dx) <= 1, { timeoutMs: 5_000 })) - from
+      check(`[${label} ${col}] dragged ${String(dx)} px, its edge moves ${String(dx)} px`, Math.abs(moved - dx) <= 1, moved.toFixed(1))
+    }
+  }
+}
+
 /** A fitted table (lib/useColumnResize.tsx) on the page now: its first plain column pulled out, then put back. */
 export async function expectFittedDragLimit(page: Page, table: string, label: string): Promise<void> {
   const root = `:is(${table})`
   const cols = await page.$$eval(`${root} [data-resize-col]`, (grips) => grips.map((g) => g.getAttribute('data-resize-col') ?? ''))
-  // the last grip: never the flex column's, whose own edge moves its neighbour
   const col = cols[cols.length - 1]
   if (col === undefined) {
     console.log(`  (${label}: no grips drawn)`)

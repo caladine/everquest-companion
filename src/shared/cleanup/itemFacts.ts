@@ -29,7 +29,7 @@ export interface CleanupItemFacts {
   oddPage?: true
   food?: true
   temporary?: true
-  /** its window says Quest */
+  /** its window says Quest, or its wiki page is linked to a quest: nothing here says that a quest takes it */
   questFlag?: true
   noTrade?: true
   /** an item named alike has a use ("Rune of Fennin" beside "Rune of Karana"), so this one may too */

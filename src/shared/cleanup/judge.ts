@@ -144,6 +144,10 @@ function isTool(copy: Copy): boolean {
   return Object.keys(row.stats).every((k) => k === 'WEIGHT')
 }
 
+/** Why gear's first quest or recipe no longer matters (asked after `ASK`, so all are settled): no row gives the gear's
+ *  reason alone. */
+const settledUse = (f: Findings): Pick<Verdict, 'also'> => (f.purposes.length === 0 ? {} : { also: f.purposes[0].verdict.code })
+
 const GEAR_RULES: readonly Rule[] = [
   ...ANY_FIRST,
   RAID,
@@ -154,13 +158,13 @@ const GEAR_RULES: readonly Rule[] = [
   (_f, j) => (j.world.classes.length === 0 ? { code: 'noClasses' } : undefined),
   (f) => (f.gear.v === 'other' ? { code: 'gearClass', x: classWords(f.copy.row?.classes ?? []) || 'another class' } : undefined),
   ASK,
-  (f) => (f.gear.v === 'no' ? { code: f.copy.held === undefined ? 'closeNew' : 'close' } : undefined),
-  (f) => (f.gear.v === 'now' ? { code: 'levelOnly' } : undefined),
+  (f) => (f.gear.v === 'no' ? { code: f.copy.held === undefined ? 'closeNew' : 'close', ...settledUse(f) } : undefined),
+  (f) => (f.gear.v === 'now' ? { code: 'levelOnly', ...settledUse(f) } : undefined),
   (f) => {
     const stuck = f.lostFx.find((e) => e.saveAt === undefined)
-    return stuck === undefined ? undefined : { code: 'effectLost', x: stuck.name }
+    return stuck === undefined ? undefined : { code: 'effectLost', x: stuck.name, ...settledUse(f) }
   },
-  (f) => (f.lostMod === undefined ? undefined : { code: 'modLost', x: f.lostMod }),
+  (f) => (f.lostMod === undefined ? undefined : { code: 'modLost', x: f.lostMod, ...settledUse(f) }),
   DOUBT,
   (f) => (f.lostFx.length === 0 ? undefined : { code: 'save', x: f.lostFx[0].name, n: f.lostFx[0].saveAt ?? 0 })
 ]
@@ -192,7 +196,7 @@ const ITEM_RULES: readonly Rule[] = [
 
 /** What a clean item is safe for: the better item, or why its quests and recipes no longer matter (at most two). */
 function safeWord(f: Findings): Verdict {
-  if (f.gear.by.length > 0) return { code: 'beaten', x: nameAt(f.gear.by[0]) }
+  if (f.gear.by.length > 0) return { code: 'beaten', x: nameAt(f.gear.by[0]), ...settledUse(f) }
   const codes = [...new Set(f.purposes.map((p) => p.verdict.code))]
   return { code: codes[0], ...(codes[1] === undefined ? {} : { also: codes[1] }) }
 }

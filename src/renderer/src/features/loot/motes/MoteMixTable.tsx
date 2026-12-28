@@ -4,12 +4,12 @@
 
 import { fmtCount } from '../../../../../shared/fmtCount'
 import type { JSX } from 'react'
-import { Box, Stack, TableCell, Typography } from '@mui/material'
+import { Stack, TableCell, Typography } from '@mui/material'
 import { stepKey, type MoteQuery, type MoteTable } from '@shared/moteCalc'
 import { bothHeld, moteQuery, type MoteCalcState } from '@shared/moteCalcState'
 import { beyondNote, FAMILY_WORD, familyList, halfNote, MIX_NOTHING, MIX_UNREAD, mixBuy, mixCarried, mixEnoughText, mixGet, mixRule, mixSavingsText, mixShort, mixShortText, mixSpentText, mixSpill, mixUses, mixVoidNote, plural, voidCount } from '@shared/moteCalcText'
 import { mixBuys, mixCounts, mixPlan, mixSavings, type MixPlan, type MixRow, type MixStep } from '@shared/moteMix'
-import { COUNT_SX, Note, PlainCells, StepRow, StepTableFrame, voidRule } from './MoteStepTable'
+import { CountLine, Note, PlainCells, StepRow, StepTableFrame, voidRule } from './MoteStepTable'
 import { useMoteCalc, useMoteFeed } from './moteStore'
 
 /** The lines of the Use cell: the player's own, then what is still to get. */
@@ -36,19 +36,7 @@ function MixCells({ r, blank }: { r: MixStep; blank: boolean }): JSX.Element {
       </TableCell>
       <TableCell align="right" data-testid={`mote-count-${String(r.from)}`} sx={{ whiteSpace: 'nowrap' }}>
         {mixCounts(r).map((c) => (
-          <Box key={c.fam}>
-            {c.or && (
-              <Typography component="span" variant="caption" sx={{ color: 'text.secondary', mr: 0.5 }}>
-                or
-              </Typography>
-            )}
-            <Box component="span" sx={COUNT_SX}>
-              {fmtCount(c.n)}
-            </Box>
-            <Typography component="span" variant="caption" sx={{ color: 'text.secondary', ml: 0.5 }}>
-              {`${FAMILY_WORD[c.fam]}${c.n === 1 ? '' : 's'}`}
-            </Typography>
-          </Box>
+          <CountLine key={c.fam} n={fmtCount(c.n)} word={`${FAMILY_WORD[c.fam]}${c.n === 1 ? '' : 's'}`} or={c.or} />
         ))}
       </TableCell>
       <TableCell align="right" data-testid={`mote-have-${String(r.from)}`} sx={{ whiteSpace: 'nowrap' }}>
@@ -110,7 +98,7 @@ export function MoteMixTable({ table }: { table: MoteTable }): JSX.Element {
     <StepTableFrame s={s} totals={<Totals plan={plan} blank={held.blank} s={s} saved={saved} />}>
       {plan.rows.map((r) => (
         <StepRow key={stepKey(r)} r={r}>
-          {r.kind === 'mix' ? <MixCells r={r} blank={held.blank} /> : <PlainCells r={r} note={plainNote(r, s, table, q)} />}
+          {r.kind === 'mix' ? <MixCells r={r} blank={held.blank} /> : <PlainCells worded r={r} note={plainNote(r, s, table, q)} />}
         </StepRow>
       ))}
     </StepTableFrame>

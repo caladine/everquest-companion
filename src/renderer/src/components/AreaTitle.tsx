@@ -15,18 +15,21 @@ export interface AreaTitleProps {
   caption?: ReactNode
   /** Drawn before the name (a Back link). */
   start?: ReactNode
+  /** Drawn right after the name, before the caption: a page's two or three views (Inventory's List / Cleanup). */
+  views?: ReactNode
   /** Drawn after the caption, in the same row. */
   children?: ReactNode
   testId?: string
 }
 
-export function AreaTitle({ title, caption, start, children, testId }: AreaTitleProps): JSX.Element {
+export function AreaTitle({ title, caption, start, views, children, testId }: AreaTitleProps): JSX.Element {
   return (
     <Stack direction="row" useFlexGap sx={{ alignItems: 'baseline', columnGap: 1.5, rowGap: 0.5, flexWrap: 'wrap', flexShrink: 0 }} data-testid={testId}>
       {start}
       <Typography variant="h6" component="h1">
         {title}
       </Typography>
+      {views}
       {caption !== undefined && (
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
           {caption}

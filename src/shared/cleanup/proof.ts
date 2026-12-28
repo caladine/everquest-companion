@@ -100,7 +100,7 @@ function toCheck(row: CleanRow, piece: CleanupPiece): ProofLine[] {
 function pieceLines(row: CleanRow, piece: CleanupPiece): ProofLine[] {
   const tier = piece.tier === undefined ? '' : `, at +${String(piece.tier)}`
   const book: Readonly<Record<CleanupPiece['inBook'], ProofLine>> = {
-    yes: line('Collection', row.group === 'safe' ? 'clear' : 'ask', `It is in your collection${tier}`),
+    yes: line('Collection', row.verdict.code === 'pieceBoth' ? 'ask' : 'clear', `It is in your collection${tier}`),
     maybe: line('Collection', 'ask', 'Its page was completed once. This copy may be a spare, or the piece taken out'),
     no: line('Collection', 'none', 'Nothing shows it in your collection')
   }
@@ -173,7 +173,7 @@ function judged(row: CleanRow, f: Findings): ProofLine[] {
   const out = [...(gear ? gearLines(f) : []), ...spellLine(f)]
   const quests = f.purposes.filter((p) => p.kind === 'quest')
   const flagged = quests.length === 0 && facts.cleanup?.questFlag === true
-  out.push(flagged ? line('Quests', 'ask', 'Flagged as a quest item, quest not known') : purposeAnswer('Quests', quests))
+  out.push(flagged ? line('Quests', 'ask', 'Flagged as a quest item, no known quest takes it', ...facts.rewardOf.map((q) => `${q}: only gives it`)) : purposeAnswer('Quests', quests))
   out.push(purposeAnswer('Tradeskills', f.purposes.filter((p) => p.kind === 'recipe')))
   if (!gear && facts.other?.startsWith('Effect') === true) out.push(line('Effect', 'use', facts.other.replace(/^Effect: /, '')))
   if (row.verdict.code === 'alike') out.push(line('Alike', 'ask', `${row.verdict.x ?? 'Another'} has a use, so this may too`))
