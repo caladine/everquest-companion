@@ -28,8 +28,9 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   `OverlayBody`: those lines follow the text size, do not shrink, and pushed A− / A+ off the bottom.
 - A− / A+ are measured at 140 x 90 for every kind with a footer in e2e `overlay-footer-fit`; add a new kind there. Click by the mouse
   in such a check: a locator's click scrolls a cut-off button into view first, and passes.
-- Known: at 140 x 90 the Map pins chips cover its own pin and close buttons, and a long level text on the XP title bar runs under its
-  buttons. Neither was asked for yet.
+- Nothing may lie on Lock, Close or the button between them, at any size (the same spec measures it). In `OverlayHeader` the title
+  gives its width first, then the tail is cut with an ellipsis. The Map pins footer wraps upward: it stands in a box that ends at the
+  header, and its chips go when they do not fit in that.
 - Every overlay page has the same title, "DPS Overlay". Tell them apart by address.
 
 ## The on/off list

@@ -7,7 +7,10 @@
  * the button itself, not something drawn over it. Then what makes the XP and Quests windows' chrome tallest is staged (a
  * slice with a zone; every line the Quests window draws beside its list), and a real press on A+ has to land.
  *
- * Run: `npm run test:e2e -- overlay-footer-fit`. `EQ_E2E_SHOTS=<folder>` keeps pictures of the XP and Quests windows.
+ * AND THE TITLE BAR'S BUTTONS STAY CLEAR (2026-12-28): there too, no text and no other control's box may meet the box of
+ * Lock, Close or the button between them, and each takes the pointer (XP's level text and the Map pins chips lay over them).
+ *
+ * Run: `npm run test:e2e -- overlay-footer-fit`. `EQ_E2E_SHOTS=<folder>` keeps pictures of the XP, Quests and Map pins windows.
  */
 import type { ElectronApplication, Page } from 'playwright-core'
 import { buildIfStale, check, countOf, dumpArtifacts, failures, reportRun, settle } from './appHarness.mjs'
@@ -63,6 +66,66 @@ const cutButtons = (o: Page): Promise<string[]> =>
       .map((el) => el.getAttribute('aria-label') ?? el.textContent ?? '?')
   )
 
+interface Box {
+  what: string
+  l: number
+  t: number
+  r: number
+  b: number
+}
+
+/** The title bar's own buttons: Lock, Close and what stands between them; `hit` when the pointer reaches the button's middle. */
+const headerButtons = (o: Page): Promise<(Box & { hit: boolean })[]> =>
+  o.evaluate(() =>
+    [...document.querySelectorAll('button[aria-label="Lock (click-through)"] ~ button, button[aria-label="Lock (click-through)"]')].map((el) => {
+      const c = el.getBoundingClientRect()
+      const at = document.elementFromPoint((c.left + c.right) / 2, (c.top + c.bottom) / 2)
+      return { what: el.getAttribute('aria-label') ?? '?', l: c.left, t: c.top, r: c.right, b: c.bottom, hit: at !== null && el.contains(at) }
+    })
+  )
+
+/** Every other text and control in the window, as much of each as is seen (cut by every box around it that clips). */
+const otherBoxes = (o: Page): Promise<Box[]> =>
+  o.evaluate(() => {
+    const own = document.querySelector('button[aria-label="Lock (click-through)"]')?.parentElement
+    return [...document.querySelectorAll('body *')]
+      .filter((el) => own?.contains(el) !== true)
+      .flatMap((el) => {
+        const range = document.createRange()
+        const texts = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '')
+        const rects = texts.map((n) => {
+          range.selectNodeContents(n)
+          return { what: `text "${(n.textContent ?? '').slice(0, 24)}"`, rect: range.getBoundingClientRect() }
+        })
+        if (el.matches('button, input, [role="button"]')) rects.push({ what: el.getAttribute('data-testid') ?? el.getAttribute('aria-label') ?? el.tagName, rect: el.getBoundingClientRect() })
+        const clips: DOMRect[] = []
+        for (let p: Element | null = el; p !== null; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') clips.push(p.getBoundingClientRect())
+        return rects.map(({ what, rect }) => ({
+          what,
+          l: Math.max(rect.left, ...clips.map((c) => c.left)),
+          t: Math.max(rect.top, ...clips.map((c) => c.top)),
+          r: Math.min(rect.right, ...clips.map((c) => c.right)),
+          b: Math.min(rect.bottom, ...clips.map((c) => c.bottom))
+        }))
+      })
+  })
+
+/** Do two boxes share more than half a pixel each way? */
+const meet = (a: Box, b: Box): boolean => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 0.5 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 0.5
+
+/** What is wrong with the title bar's buttons now: off the window, covered, or with a text or another control on them. */
+async function headerFaults(o: Page): Promise<string[]> {
+  const own = await headerButtons(o)
+  if (own.length < 2) return [`${String(own.length)} title bar buttons drawn`]
+  const others = await otherBoxes(o)
+  const { w, h } = await o.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }))
+  return own.flatMap((b) => [
+    ...(b.l < 0 || b.t < 0 || b.r > w || b.b > h ? [`${b.what}: past the window's edge`] : []),
+    ...(b.hit ? [] : [`${b.what}: covered`]),
+    ...others.filter((x) => meet(x, b)).map((x) => `${b.what}: under ${x.what}`)
+  ])
+}
+
 /** Both buttons at the smallest window, at each text size. The window is left there, at normal text. */
 async function stepWhole(app: ElectronApplication, o: Page, what: string, shot?: string): Promise<void> {
   const got = await resize(app, o, MIN_W, MIN_H)
@@ -74,8 +137,8 @@ async function stepWhole(app: ElectronApplication, o: Page, what: string, shot?:
     const bad = await settle(() => faults(o), (f) => f.length === 0, { timeoutMs: 1_500 })
     if (shot !== undefined) await shootWindow(app, o, `${shot}-${pct}`)
     check(`${what}: A- and A+ are whole and take the pointer at ${pct}% text`, bad.length === 0, bad.join('; '))
-    // Map pins is sized to the game's map: at the floor its chips cover its title bar, known and left (areas/overlays.md)
-    if (what === 'mapPins') continue
+    const over = await headerFaults(o)
+    check(`${what}: nothing lies on the title bar's buttons at ${pct}% text`, over.length === 0, over.join('; '))
     const cut = await cutButtons(o)
     check(`${what}: no other button is drawn cut at ${pct}% text`, cut.length === 0, cut.join('; '))
   }
@@ -125,6 +188,27 @@ async function stepQuests(app: ElectronApplication, page: Page, o: Page): Promis
   check('Quests: in a larger window its switches are drawn', (await settle(() => countOf(o, TOOLS), (n) => n === 1, { timeoutMs: 5_000 })) === 1)
 }
 
+const CHIPS = '[data-testid^="map-pins-chip-"]'
+
+/** The Map pins window, whose chips give way to its title bar; they are back once there is room. */
+async function stepMapPins(app: ElectronApplication, o: Page): Promise<void> {
+  await shootWindow(app, o, 'mappins-roomy')
+  await stepWhole(app, o, 'Map pins', 'mappins-min')
+  await stepPress(o, 'Map pins')
+  await resize(app, o, 380, 320)
+  const back = await settle(() => countOf(o, CHIPS), (n) => n >= 4, { timeoutMs: 5_000 })
+  check('Map pins: in a larger window its chips are drawn', back >= 4 && (await countOf(o, '[data-testid="map-pins-follow"]')) === 1, String(back))
+}
+
+/** The stat line fits its own height, so only its row's buttons are measured, at the smallest width. */
+async function stepStatLine(app: ElectronApplication, o: Page): Promise<void> {
+  const win = await app.browserWindow(o)
+  await win.evaluate((w, width) => w.setBounds({ ...w.getBounds(), width }), MIN_W)
+  const width = await settle(() => o.evaluate(() => window.innerWidth), (w) => w === MIN_W, { timeoutMs: 8_000 })
+  const over = await settle(() => headerFaults(o), (f) => f.length === 0, { timeoutMs: 1_500 })
+  check(`statLine: nothing lies on its buttons at ${String(width)} px wide`, width === MIN_W && over.length === 0, over.join('; '))
+}
+
 async function main(): Promise<void> {
   buildIfStale()
   const { app, close } = await launchOnFixture('e2e-leveling.log')
@@ -139,9 +223,13 @@ async function main(): Promise<void> {
       if (!check(`${kind}: it draws A- and A+`, drawn === 1)) continue
       if (kind === 'xp') await stepXp(app, o)
       else if (kind === 'quests') await stepQuests(app, page, o)
+      else if (kind === 'mapPins') await stepMapPins(app, o)
       else await stepWhole(app, o, kind)
       await toggle(kind)
     }
+    await toggle('statLine')
+    const line = await overlayWindow(app, 'statLine')
+    if (check('statLine: the overlay opens', line !== null) && line !== null) await stepStatLine(app, line)
   } catch (err) {
     check('the spec ran to completion', false, String(err))
   } finally {
