@@ -92,7 +92,7 @@ export interface BisOptions {
    */
   locked?: BisLocks
   /**
-   * The worn copies above the slider, each read at its own rank (Malkil, 2026-12-28; `ownRank.ts`): `rows` are at the
+   * The worn copies above the slider, or amplified, each read as its own (Malkil, 2026-12-28; `ownRank.ts`): `rows` are at the
    * slider's, and a cell reads its worn item from here, so the choice, the scores and the totals all use the rank shown.
    * Absent = every item at the slider.
    */
@@ -308,7 +308,7 @@ export function damageFirst(row: GearRow, cell: PlanSlotId, opts: Pick<BisOption
 /** How many cells but Ammo the player locked this item in. */
 const locksOn = (key: string, opts: Pick<BisOptions, 'locked'>): number => Object.entries(opts.locked ?? {}).filter(([cell, k]) => cell !== 'AMMO' && k === key).length
 
-/** The row a cell reads for an item: the slider's, or its worn copy's at its own rank (`ownRank.rowInCell`). */
+/** The row a cell reads for an item: the slider's, or its worn copy's own (`ownRank.rowInCell`). */
 const readIn = (row: GearRow, cell: PlanSlotId, opts: Pick<BisOptions, 'held' | 'locked' | 'wornRanks'>): GearRow => rowInCell(row, cell, opts.wornRanks, (key) => Math.max(opts.held?.get(key) ?? 0, locksOn(key, opts)))
 
 /** Every admitted row in one cell, scored and sorted best-first: damage first where it applies, then the score. */
