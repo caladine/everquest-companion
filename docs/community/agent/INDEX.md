@@ -88,12 +88,12 @@ tried and failed, open items.
 
 | File | Read when |
 | --- | --- |
-| [../RELEASING.md](../RELEASING.md), [community-release skill](../../../.claude/skills/community-release/SKILL.md) | Before a release. The skill is the procedure and its step numbers are the ones to cite; RELEASING.md has the reasons and code signing. The owner's own request to release is the go. |
+| [../RELEASING.md](../RELEASING.md), [community-release skill](../../../.claude/skills/community-release/SKILL.md) | Before a release. The skill is the procedure and its step numbers are the ones to cite; RELEASING.md has the reasons and code signing. The owner's own request to release is the go, for marking it Latest too. |
 | `scripts/community/delta-gate.sh` | After a wiki delta's data commit, in the background while the quest review runs. |
 | `scripts/community/release-gate.sh` | Before a release, after a red one, or for a mid-day check of the trunk: the full gate in one command. |
 | `scripts/community/release-bump.sh`, `scripts/community/release-tag.sh` | At a release, once the trunk is final and its gate started (skill steps 1.4 to 3); `--dry-run` first. `release-tag.sh --linux` builds a release's missing Linux files again. |
 | `scripts/community/sell-warnings.mts` | After a quest review, a quest rule change, or before a release: does any sell warning get lost. A LOST line: [QUEST_REVIEW.md](QUEST_REVIEW.md), `loss`. |
-| `scripts/community/release-complete.sh` | Before promoting a release (`--staged`), and last, before calling it done or closing its issues: Latest, every platform's files, every update feed. Its table is the list of platforms we ship. |
+| `scripts/community/release-complete.sh` | Before marking a release Latest (`--staged`; when it passes, the agent marks it without asking: skill step 4), and last, before calling it done or closing its issues: Latest, every platform's files, every update feed. Its table is the list of platforms we ship. |
 | `scripts/community/verify-release.sh`, `.github/workflows/community-cache-seed.yml` | To re-check a staged release's Windows files before the Linux ones are on it (`--tag community-<v>`), or before changing the release workflow's npm or cargo cache (the seed's keys must stay identical). |
 | `.github/workflows/community-linux.yml`, `scripts/community/publish-linux.sh`, `linux-smoke.mts` | The Linux files, added to every release by themselves once its Windows run is green. To retry, to give an older release its files, or to change it: RELEASING.md, "The Linux beta". |
 | `.github/workflows/xplat-ci.yml` | After a merge that touched the engine, app or tests, or before Linux or Mac work. How to read it: RELEASING.md, "Cross-platform tests (beta)". |

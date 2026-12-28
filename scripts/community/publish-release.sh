@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publish a Community Edition build to the fork's GitHub Releases page, NOT marked Latest: installs
-# only take it once the owner promotes it (gh release edit community-<version> --latest).
+# only take it once it is promoted (the community-release skill, step 4: gh release edit community-<version> --latest).
 #
 #   scripts/community/publish-release.sh [--version <v>] [--target <commit>] [--publish]
 #
@@ -177,7 +177,7 @@ if [ $publish -eq 0 ]; then
 fi
 
 # STAGED: public but NOT Latest, so the feed (/releases/latest/download/) keeps serving the previous
-# release and no install takes this one until the owner promotes it. There is no way back after
+# release and no install takes this one until it is promoted. There is no way back after
 # that: allowDowngrade is off, so a bad build can only be fixed by a newer one.
 gh release create "$tag" --repo "$repo_slug" --target "$target" --latest=false \
   --title "EQ Legends Companion CE (Community Edition) $version" --notes-file "$notes" \
@@ -185,5 +185,5 @@ gh release create "$tag" --repo "$repo_slug" --target "$target" --latest=false \
 
 echo
 echo "Published $tag, NOT marked Latest: no install will take it yet."
-echo "Try it from https://github.com/$repo_slug/releases/download/$tag/ , then, on the owner's word:"
+echo "Try it from https://github.com/$repo_slug/releases/download/$tag/ , when the installer or update path changed. Then, once release-complete.sh --staged passes (the community-release skill, step 4):"
 echo "  gh release edit $tag --repo $repo_slug --latest"

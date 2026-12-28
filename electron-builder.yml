@@ -300,8 +300,8 @@ nsis:
 # THE LINUX BUILD (beta; Linux plan phase 1, owner 2026-12-22: Linux first). An AppImage only: it
 # runs on any distro without installing and electron-updater can update it in place (a .deb needs a
 # root prompt to update; plan owner question 2). x64 only. Built by `npm run dist:linux` on Linux and
-# by xplat-ci.yml's informational packaging job, and by community-linux.yml, which adds it to each
-# release once its Windows run is green; never by the Windows release workflow. It ships no
+# by xplat-ci.yml's informational packaging job, and by community-linux.yml, which adds it to a release
+# that is already out; never by the Windows release workflow. It ships no
 # koffi (every koffi user is gated on win32) and no signing applies.
 linux:
   target:

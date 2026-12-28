@@ -112,7 +112,8 @@ and 4).
 
 10. **A GitHub release is cut only on the owner's explicit word**, and only after the wiki's
     GitHub pack compare and a delta scrape have brought the data up to today's wiki
-    (RELEASING.md). A local build for the owner's PC is not a release.
+    (RELEASING.md). That word covers marking it Latest, once the staged check and any test the agent
+    does itself pass (the `community-release` skill, step 4). A local build for the owner's PC is not a release.
 
 ## Gate
 

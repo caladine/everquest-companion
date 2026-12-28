@@ -11,7 +11,7 @@
 #
 # It runs only on the owner's word to release (RULES.md rule 10; the skill, step 0.1: his own
 # request to release is that word). It never promotes: the release is published NOT marked Latest,
-# and promoting is the skill's step 4.
+# and promoting is the skill's step 4, which the agent does next, without asking.
 #
 # Checks (stops on any): the main clone, on main_community, no tracked change; a plain x.y.z version
 # in package.json; no community-<v> tag here or on origin; a "Community build <v>:" notes commit on
@@ -28,7 +28,7 @@
 # when that one is green, is found by its title and watched, and `release-complete.sh --staged` checks every
 # platform's files.
 #
-# Exit 0: every platform's files are on the release, ready to promote. 1: stopped, or the Windows run is red.
+# Exit 0: every platform's files are on the release, ready to promote (skill step 4: do it now). 1: stopped, or the Windows run is red.
 # 3: the Windows release is out and fine, but its Linux files are not on it: do not promote; `--linux` starts
 # that build again (skill section 5, "The Linux run").
 set -uo pipefail
@@ -140,7 +140,7 @@ if gh run watch "$id" --repo "$repo_slug" --exit-status > /dev/null; then
   say "run $id green, the published release verified (its last job)"
   gh release view "$tag" --repo "$repo_slug" --json tagName,isDraft,isPrerelease,assets --jq '"\(.tagName) draft=\(.isDraft) prerelease=\(.isPrerelease) assets=\([.assets[].name] | join(", "))"'
   watch_linux "$old_linux"
-  say "Latest is still $(gh release view --repo "$repo_slug" --json tagName --jq .tagName 2>/dev/null); promote only on the owner's word (skill step 4)"
+  say "Latest is still $(gh release view --repo "$repo_slug" --json tagName --jq .tagName 2>/dev/null); now mark $tag Latest without asking, after your own test if the installer or update path changed (skill step 4)"
 else
   say "run $id is RED: gh run view $id --repo $repo_slug --log-failed (skill section 5)"
   exit 1
