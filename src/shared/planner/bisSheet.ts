@@ -38,7 +38,8 @@ import { PAIRS } from './bisPairs'
 import { rearrange, type Rearranged } from './bisRearrange'
 import type { SkillMod } from './skillMod'
 import { gearHandedness, isPureCaster } from './roleWeights'
-import { roomFor, type AttributeSum } from './statOutside'
+import { attributeRoom, roomFor, wornCap, type AttributeSum } from './statOutside'
+import { rowInCell, type WornRanks } from './ownRank'
 import { HARD_STAT_CAPS, WORN_CAPS, isAttribute, type Attribute, type StatCap, type StatCaps } from './statCaps'
 import { unusableReasons } from './usability'
 import { BOARD_STATS, RATIO_CHIPS, activeChips, boardStat, boardStats, isRatioChip, laneOf, lowerMana, scoredChips, tierWeight, type AimStat, type BoardStat, type ScoredChip, type TierChip, type TierSetup } from './tierChips'
@@ -90,6 +91,12 @@ export interface BisOptions {
    * it. Never Ammo. A lock the item cannot meet (no such row, it does not fit the cell) is passed over.
    */
   locked?: BisLocks
+  /**
+   * The worn copies above the slider, each read at its own rank (Malkil, 2026-12-28; `ownRank.ts`): `rows` are at the
+   * slider's, and a cell reads its worn item from here, so the choice, the scores and the totals all use the rank shown.
+   * Absent = every item at the slider.
+   */
+  wornRanks?: WornRanks
 }
 
 export interface BisPick {
@@ -298,14 +305,21 @@ export function damageFirst(row: GearRow, cell: PlanSlotId, opts: Pick<BisOption
   return Math.round(best * 100) / 100
 }
 
+/** How many cells but Ammo the player locked this item in. */
+const locksOn = (key: string, opts: Pick<BisOptions, 'locked'>): number => Object.entries(opts.locked ?? {}).filter(([cell, k]) => cell !== 'AMMO' && k === key).length
+
+/** The row a cell reads for an item: the slider's, or its worn copy's at its own rank (`ownRank.rowInCell`). */
+const readIn = (row: GearRow, cell: PlanSlotId, opts: Pick<BisOptions, 'held' | 'locked' | 'wornRanks'>): GearRow => rowInCell(row, cell, opts.wornRanks, (key) => Math.max(opts.held?.get(key) ?? 0, locksOn(key, opts)))
+
 /** Every admitted row in one cell, scored and sorted best-first: damage first where it applies, then the score. */
 function scoreCell(cell: PlanSlotId, rows: readonly GearRow[], opts: BisOptions): Scored[] {
   const rate = hastePerPercent(opts)
   const ctx = { model: opts.model, setup: opts.setup, slot: cell, classes: opts.classes, skipHaste: true }
   const cap = itemHasteCap(opts)
   const out: Scored[] = []
-  for (const row of rows) {
-    if (!fitsCell(row, cell)) continue
+  for (const at of rows) {
+    if (!fitsCell(at, cell)) continue
+    const row = readIn(at, cell, opts)
     // Ammo gives no stats (owner, 2026-12-13), so only an arrow, for the bow in Range, is worth listing there.
     if (cell === 'AMMO' && !isArrow(row)) continue
     const terms = tierTerms(row, ctx)
@@ -319,8 +333,7 @@ function scoreCell(cell: PlanSlotId, rows: readonly GearRow[], opts: BisOptions)
 
 /** Is a copy left for Ammo beside the cells the player locked this item in? */
 function freeForAmmo(row: GearRow, opts: Pick<BisOptions, 'owned' | 'held' | 'locked'>): boolean {
-  const locks = Object.entries(opts.locked ?? {}).filter(([cell, key]) => cell !== 'AMMO' && key === row.key).length
-  return copiesOf(row, opts) > locks
+  return copiesOf(row, opts) > locksOn(row.key, opts)
 }
 
 /** AMMO's arrows best-first (`bisArrows.byArrow`: DMG with elemental damage at its weight, then the name), those with a copy left for it. */
@@ -329,9 +342,9 @@ function arrowList(list: readonly Scored[], opts: BisOptions): Scored[] {
 }
 
 /** The arrow a sheet with these choices puts in Ammo for a bow. The Gear tab's BEST asks it too, so its bows count the card's arrow. */
-export function sheetArrow(opts: BisGate & Pick<BisOptions, 'rows' | 'locked'>): ArrowShare | undefined {
+export function sheetArrow(opts: BisGate & Pick<BisOptions, 'rows' | 'locked' | 'wornRanks'>): ArrowShare | undefined {
   const free = arrowsOf(opts.rows).filter((r) => bisAdmits(r, opts) && freeForAmmo(r, opts))
-  const best = free.map((row) => ({ row })).sort(byArrow).at(0)
+  const best = free.map((row) => ({ row: readIn(row, 'AMMO', opts) })).sort(byArrow).at(0)
   return best === undefined ? undefined : arrowShare(best.row)
 }
 
@@ -427,23 +440,6 @@ function foldedCaps(opts: BisOptions, statCaps: StatCaps, perValue: Map<ScoredCh
     out.push({ attr: f.attr, chip, cap, perPoint })
   }
   return out
-}
-
-/** A cap on the gear alone: the player's own number or the game's worn cap, the lower. */
-function wornCap(chip: ScoredChip, own: number | undefined): StatCap | undefined {
-  const game = chip === 'END_REGEN' ? WORN_CAPS.END_REGEN : undefined
-  return own === undefined || (game !== undefined && game.value <= own) ? game : { value: own, over: 0 }
-}
-
-/**
- * The gear room under one attribute's cap. A number the player set is the WHOLE character's total too,
- * and hard, unless it is the cap in force itself (the "Attributes to the cap" button), which keeps the
- * soft cap's fifth.
- */
-function attributeRoom(chip: Attribute, own: number | undefined, whole: StatCaps, outside: AttributeSum | undefined): StatCap | undefined {
-  const inForce = whole[chip]
-  const cap = own === undefined || own === inForce?.value ? inForce : { value: own, over: 0 }
-  return cap === undefined || outside === undefined ? cap : roomFor({ [chip]: cap }, outside)[chip]
 }
 
 /**

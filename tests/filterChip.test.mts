@@ -42,6 +42,7 @@ const ALLOWED = new Map([
   ['features/buffs/UnknownSourceSwitch.tsx', 'what the engine tracks'],
   ['features/chat/ChatNoiseDialog.tsx', 'a noise rule on or off'],
   ['features/chat/ChatView.tsx', 'the profanity mask'],
+  ['features/gear/WornRank.tsx', 'what the Best in slot sheets are worked out from: a worn item\'s own rank'],
   ['features/gear/BisView.tsx', 'what the sheet is worked out from: my buffs, Ambidexterity'],
   ['features/inventory/CleanupSettings.tsx', 'what Cleanup always keeps'],
   ['features/maps/PackKinds.tsx', 'what the in-game maps hold: saved, and written by the next Generate'],

@@ -31,6 +31,7 @@ import { budgetText, capsLine, compareHints, compareRows, hasteNote, mainHandTex
 import { wornName, type WornCell } from './gearCompare'
 import { pastTargetText } from './bisAimText'
 import { CompareLine, CompareTable, SourceLine } from './BisParts'
+import { UpgradeLine, ownRankHead } from './WornRank'
 import { statsWithWorn, wornLine } from '@shared/planner/wornEffect'
 
 export type { WornCell } from './gearCompare'
@@ -216,6 +217,12 @@ function Details({ lines }: { lines: readonly { text: string; colour: string }[]
   )
 }
 
+/** Which tier the numbers are at: the slider's (`plusNote`), or a side's own rank kept above it. */
+function tierLine({ cell, worn, plus, amplified }: BisCompareProps): string {
+  const own = ownRankHead({ plus, amplified, best: cell.pick?.row, worn: worn?.row })
+  return own === undefined ? plusNote(plus, worn, amplified) : `${own}.`
+}
+
 export default function BisCompare(props: BisCompareProps): JSX.Element {
   const { cell, worn } = props
   const pick = cell.pick
@@ -223,11 +230,12 @@ export default function BisCompare(props: BisCompareProps): JSX.Element {
   const details = [
     ...(m.same ? [] : m.hints.map((h) => ({ text: h, colour: 'text.secondary' }))),
     ...(m.budget === undefined ? [] : [{ text: m.budget.text, colour: TONE_COLOUR[m.budget.tone] }]),
-    { text: plusNote(props.plus, worn, props.amplified), colour: 'text.disabled' }
+    { text: tierLine(props), colour: 'text.disabled' }
   ]
   return (
     <Stack spacing={0.5} sx={{ p: 0.5, minWidth: 260, maxWidth: 380 }} data-testid="bis-compare">
       <WornPart worn={worn} score={m.wornScore?.score} same={m.same} fromHands={props.fromHands} />
+      {m.same && worn !== undefined && <UpgradeLine row={worn.row} from={worn.tier} plus={props.plus} />}
       {pick !== undefined && <CompareLine label={props.label ?? 'Best:'} name={pick.row.name} score={pick.score} />}
       {m.rows.length > 0 && !m.same && <CompareTable rows={m.rows} head={(props.label ?? 'Best:').replace(/:$/, '')} />}
       {m.caps !== undefined && (

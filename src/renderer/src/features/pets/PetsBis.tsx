@@ -23,9 +23,12 @@ import { CellLink } from '../../lib/CellLink'
 import { placeLabel, useItemPlaceOf } from '../../lib/mobPlaces'
 import { CardTags, CompareLine, CompareTable, ItemLine, NextBestList, NextBestRow, ownedTag, SheetCard, SheetGrid, SourceLine, useSheetCardMin, type CardTag, type ItemDoors } from '../gear/BisParts'
 import { ExcludedChip } from '../gear/BisExcluded'
-import { replacedTag, tradeTag, unknownSourceTag, type LootedItem } from '../gear/BisTags'
+import { nameBadges, replacedTag, tradeTag, unknownSourceTag, type LootedItem } from '../gear/BisTags'
 import { useLootedItem } from '../../lib/lootedByYou'
 import { hasteNote, plusHead } from '../gear/bisText'
+import { KEPT_RANK_NOTE, KeepRankSwitch, UPGRADE_LEGEND, UpgradeLine, ownRankHead, rankTags } from '../gear/WornRank'
+import { upgradeTo } from '@shared/planner/ownRank'
+import { useBoolPref } from '../combat/useCombatPrefs'
 import { usePetExcludedItems } from '../gear/excludedItems'
 import { useGearIndex, useUpgradeState } from '../gear/gearData'
 import { EraFilterChip } from '../../components/EraFilterChip'
@@ -38,6 +41,9 @@ import { useWhileShown } from './useWhileShown'
 import { usePetSheet } from './usePetSheet'
 import { usePetEraSwitch } from './usePetEra'
 import type { PetsData } from './usePets'
+
+/** "Keep higher ranks" on the pets' sheet, its own setting beside the Gear sheet's; off by default. */
+const KEEP_RANK_KEY = 'eq.pets.bisKeepRank'
 
 const PETS_LIKE_FOR_LIKE = "Every item, your pet's too, is scored at this tier."
 
@@ -59,14 +65,18 @@ function hasteWords(item: PetSheetItem, mode: PetMode): string | undefined {
   return mode === 'tank' ? undefined : hasteNote(haste, Math.max(0, (haste ?? 0) - item.otherHaste), item.otherHaste)
 }
 
+/** The slider's rank when the pet wears this copy below it. */
+const petUpgrade = (cand: PetSheetItem['cand'], worn: PetSheetWorn | undefined, plus: number): number | undefined => (cand.onPet ? upgradeTo(cand.row, worn?.tier, plus) : undefined)
+
 /**
  * On your pet, Lore, owned (with its place in the hover), and the pets' own notes: your class, deity, you wear it. The
  * Gear sheet's order (2026-12-16 review), and as there one worn by you says "you wear it" alone, never "owned" as well.
  * `placeAt`: the item's place chip (Raid / Dungeon Crawl loot) stands after the "$", "?" and "replaced by", before the notes.
  */
-function tagsOf({ cand, owned }: PetSheetItem, { d, looted }: Pick<CardContext, 'd' | 'looted'>): { tags: CardTag[]; placeAt: number } {
+function tagsOf({ cand, owned }: PetSheetItem, { d, looted, plus }: Pick<CardContext, 'd' | 'looted' | 'plus'>, worn: PetSheetWorn | undefined): { tags: CardTag[]; placeAt: number } {
   const tags: CardTag[] = []
   if (cand.onPet) tags.push({ label: 'on pet', color: 'success' })
+  tags.push(...rankTags(cand.row, { to: petUpgrade(cand, worn, plus), from: worn?.tier }))
   if (isLoreRow(cand.row)) tags.push({ label: 'Lore', color: 'warning' })
   if (owned && !cand.worn) tags.push(ownedTag(cand.note ?? null, cand.where))
   // the Gear sheet's "$" (tradeable, a mob drops it), "?" (nothing says where to get it) and "replaced by X" (held, a newer item replaced it)
@@ -80,8 +90,15 @@ function tagsOf({ cand, owned }: PetSheetItem, { d, looted }: Pick<CardContext, 
 const afterName = (slot: EquipSlot, beside: EquipSlot): string | undefined => (slot === beside ? undefined : ` · ${slot}`)
 
 /** The pet's item this one takes the place of, in the hover, its wear slot said when it is another; `slot`: the item's own; `elsewhere`: that is not its card's. */
-function WornLines({ worn, same, known, slot, elsewhere }: { worn: PetSheetWorn | undefined; same: boolean; known: boolean; slot: EquipSlot; elsewhere: boolean }): JSX.Element {
-  if (same) return <Typography variant="caption" sx={{ color: 'success.main' }}>Your pet already wears this.</Typography>
+function WornLines({ worn, plus, same, known, slot, elsewhere }: { worn: PetSheetWorn | undefined; plus: number; same: boolean; known: boolean; slot: EquipSlot; elsewhere: boolean }): JSX.Element {
+  if (same) {
+    return (
+      <>
+        <Typography variant="caption" sx={{ color: 'success.main' }}>Your pet already wears this.</Typography>
+        <UpgradeLine row={worn?.item?.cand.row} from={worn?.tier} plus={plus} />
+      </>
+    )
+  }
   if (!known) return <Typography variant="caption" sx={{ color: 'text.secondary' }}>What your pet wears is not read yet.</Typography>
   if (worn === undefined) return <Typography variant="caption" sx={{ color: 'text.secondary' }}>{elsewhere ? `Your pet wears nothing in ${slot}.` : 'Your pet wears nothing here.'}</Typography>
   return (
@@ -125,6 +142,9 @@ function MovesLine({ moves }: { moves: PetSheetItem['moves'] }): JSX.Element | n
   return moves === undefined ? null : <Typography variant="caption" data-testid="pets-bis-moves">{`${moves.cand.row.name} moves to ${moves.slot}.`}</Typography>
 }
 
+/** Which tier the numbers are at: the slider's, or a side's own rank kept above it. */
+const tierLine = (item: PetSheetItem, worn: PetSheetWorn | undefined, { plus, amplified }: CardContext): string => `${ownRankHead({ plus, amplified, best: item.cand.row, worn: worn?.item?.cand.row }) ?? plusHead(plus, amplified)}.`
+
 /** The hover: an item against the pet's item it takes the place of, both at the slider's tier, and where it drops. `card`: the card's own wear slot. */
 function PetCompare({ item, card, worn, label, at }: { item: PetSheetItem; card: EquipSlot; worn: PetSheetWorn | undefined; label: string; at: CardContext }): JSX.Element {
   const { mode, setup, gear } = at.d
@@ -135,7 +155,7 @@ function PetCompare({ item, card, worn, label, at }: { item: PetSheetItem; card:
   const haste = hasteWords(item, mode)
   return (
     <Stack spacing={0.5} sx={{ p: 0.5, minWidth: 260, maxWidth: 380 }} data-testid="bis-compare">
-      <WornLines worn={worn} same={same} known={gear !== null} slot={slot} elsewhere={slot !== card} />
+      <WornLines worn={worn} plus={at.plus} same={same} known={gear !== null} slot={slot} elsewhere={slot !== card} />
       <CompareLine label={`${label}:`} name={pairName(item)} score={item.score} after={afterName(slot, card)} />
       <MovesLine moves={item.moves} />
       <PairLines item={item} at={at} />
@@ -145,7 +165,7 @@ function PetCompare({ item, card, worn, label, at }: { item: PetSheetItem; card:
       {haste !== undefined && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{haste}</Typography>}
       {item.owned && <Typography variant="caption" sx={{ color: 'success.main' }}>{`You have one: ${item.cand.where}`}</Typography>}
       <SourceLine text={sourceText(item.cand.row)} item={item.cand.row.name} mob={sourceMob(item.cand.row)} />
-      <Typography variant="caption" sx={{ color: 'text.disabled' }}>{`${plusHead(at.plus, at.amplified)}.`}</Typography>
+      <Typography variant="caption" sx={{ color: 'text.disabled' }}>{tierLine(item, worn, at)}</Typography>
     </Stack>
   )
 }
@@ -153,9 +173,9 @@ function PetCompare({ item, card, worn, label, at }: { item: PetSheetItem; card:
 /** A twin pair's mark after the name: two of the item, one in each hand. */
 const TWIN: CardTag = { label: '×2', color: 'default', title: 'Two of it, one in each hand, in the two-hander’s place', testId: 'pets-bis-twin' }
 
-/** After a Next best name: "×2" for a twin pair, then the Gear sheet's "$" (tradeable) and "?" (nothing says where to get it). */
+/** After a Next best name: "×2" for a twin pair, then the Gear sheet's marks (a kept rank, "$" tradeable, "?" nothing says where to get it). */
 function badgesOf(n: PetSheetItem, looted: LootedItem): CardTag[] {
-  return [n.pair?.twin === true ? TWIN : null, tradeTag(n.cand.row), unknownSourceTag(n.cand.row, looted)].filter((t): t is CardTag => t !== null)
+  return [...(n.pair?.twin === true ? [TWIN] : []), ...nameBadges(n.cand.row, looted)]
 }
 
 /** The mark of a next best the pet wears now. */
@@ -213,13 +233,13 @@ function PetNextBest({ card, slot, at, onInner }: { card: PetSheetCard; slot: Eq
 
 const NOTHING_MORE: Readonly<Record<PetMode, string>> = { damage: 'Nothing more adds damage.', balanced: 'Nothing more adds points.', tank: 'Nothing more adds tank points.' }
 
-function PetCardBody({ item, slot, at }: { item: PetSheetItem; slot: EquipSlot; at: CardContext }): JSX.Element {
+function PetCardBody({ item, slot, worn, at }: { item: PetSheetItem; slot: EquipSlot; worn: PetSheetWorn | undefined; at: CardContext }): JSX.Element {
   const { mode, setup } = at.d
   const haste = hasteWords(item, mode)
   return (
     <>
       <ItemLine row={item.cand.row} doors={at.doors} />
-      <CardTags {...tagsOf(item, at)} item={item.cand.row} />
+      <CardTags {...tagsOf(item, at, worn)} item={item.cand.row} />
       <Typography variant="caption" sx={{ color: 'text.secondary' }}>{petStats(item.cand.row, slot, mode, setup.ctx).map((s) => `${s.label} ${petStatText(s)}`).join('  ·  ')}</Typography>
       <ProcLine item={item} slot={slot} mode={mode} />
       {haste !== undefined && <Typography variant="caption" sx={{ color: 'text.disabled' }}>{haste}</Typography>}
@@ -244,13 +264,14 @@ function PetCard({ card, at, open, onToggle }: { card: PetSheetCard; at: CardCon
       label={`Pet slot ${String(order)} · ${slot}`}
       score={pick.score}
       differs={at.d.gear !== null && !pick.cand.onPet}
+      upgrade={petUpgrade(pick.cand, worn, at.plus) !== undefined}
       worn={worn !== undefined}
       open={open}
       onToggle={onToggle}
       compare={<PetCompare item={pick} card={slot} worn={worn} label="Best" at={at} />}
       next={(onInner) => <PetNextBest card={card} slot={slot} at={at} onInner={onInner} />}
     >
-      <PetCardBody item={pick} slot={slot} at={at} />
+      <PetCardBody item={pick} slot={slot} worn={worn} at={at} />
     </SheetCard>
   )
 }
@@ -276,12 +297,13 @@ function SheetHidden({ sheet, show }: { sheet: PetSheet; show: SheetShows }): JS
 }
 
 /** The cards, worked out from the deferred data: the controls above answer at once and these follow. */
-const Sheet = memo(function Sheet({ d, tier, era, show, excluded, wishes, onOpenLoot }: { d: PetsData; tier: ItemUpgradeState; era: boolean; show: SheetShows } & ItemDoors): JSX.Element {
+const Sheet = memo(function Sheet({ d, tier, era, keepRank, show, excluded, wishes, onOpenLoot }: { d: PetsData; tier: ItemUpgradeState; era: boolean; keepRank: boolean; show: SheetShows } & ItemDoors): JSX.Element {
   const { rows } = useGearIndex()
   const state = useDeferredValue(tier)
   const eraOnly = useDeferredValue(era)
   const keys = useDeferredValue(excluded.keys)
-  const sheet = usePetSheet(d, rows, { state, eraOnly, excluded: keys })
+  const keep = useDeferredValue(keepRank)
+  const sheet = usePetSheet(d, rows, { state, eraOnly, excluded: keys, keepRank: keep })
   const looted = useLootedItem()
   const at: CardContext = { d, plus: state.full, amplified: isAmplified(state), doors: { wishes, excluded, onOpenLoot }, looted }
   const placeOf = useItemPlaceOf()
@@ -299,7 +321,7 @@ const Sheet = memo(function Sheet({ d, tier, era, show, excluded, wishes, onOpen
     <Stack spacing={1}>
       <Typography variant="body2" title={SCORE_TIP[d.mode]} data-testid="pets-bis-summary">
         <b>{`${MODE_WORD[d.mode]} ${String(Math.round(sheet.total))}`}</b>
-        {` with this set${d.gear === null ? '' : `, ${String(Math.round(sheet.now))} with your pet's gear at the same tier`}`}
+        {` with this set${d.gear === null ? '' : `, ${String(Math.round(sheet.now))} with your pet's gear${keep ? '' : ' at the same tier'}`}`}
       </Typography>
       <SheetHidden sheet={sheet} show={show} />
       <SheetGrid min={min} cards={sheet.cards} keyOf={(c) => String(c.order)} card={(card, open, onToggle) => <PetCard key={card.order} card={card} at={at} open={open} onToggle={onToggle} />} />
@@ -327,6 +349,7 @@ export function PetsBis({ d: live, on, onOpenGear }: { d: PetsData; on: boolean;
   const index = useGearIndex()
   const upgrade = useUpgradeState()
   const [eraOnly, setEraOnly] = usePetEraSwitch()
+  const [keepRank, setKeepRank] = useBoolPref(KEEP_RANK_KEY, false)
   const show = useMemo<SheetShows>(() => ({ era: () => setEraOnly(false) }), [setEraOnly])
   const wishes = useBisWishes()
   const excluded = usePetExcludedItems()
@@ -343,7 +366,8 @@ export function PetsBis({ d: live, on, onOpenGear }: { d: PetsData; on: boolean;
         <ExcludedChip rows={index.rows} excluded={excluded} onOpenLoot={onOpenLoot} />
         {/* The Gear sheet's compact slider (owner's review, 2026-12-16: the +11 route wrapped to two lines at 1280 px): the
             route and the note behind its info icon, so the row stays one line. */}
-        <UpgradeSlider state={upgrade.state} onChange={upgrade.set} testId="pets-bis" compact note={PETS_LIKE_FOR_LIKE} />
+        <UpgradeSlider state={upgrade.state} onChange={upgrade.set} testId="pets-bis" compact note={keepRank ? KEPT_RANK_NOTE : PETS_LIKE_FOR_LIKE} />
+        <KeepRankSwitch on={keepRank} onChange={setKeepRank} testId="pets-bis-keep-rank" />
       </Stack>
       {d.gear === null && (
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }} data-testid="pets-bis-no-check">
@@ -353,12 +377,12 @@ export function PetsBis({ d: live, on, onOpenGear }: { d: PetsData; on: boolean;
       {index.refused ? (
         <Typography color="text.secondary">The item data could not be read, so nothing can be ranked.</Typography>
       ) : later?.ready === true ? (
-        <Sheet d={later} tier={upgrade.state} era={eraOnly} show={show} excluded={excluded} wishes={wishes} onOpenLoot={onOpenLoot} />
+        <Sheet d={later} tier={upgrade.state} era={eraOnly} keepRank={keepRank} show={show} excluded={excluded} wishes={wishes} onOpenLoot={onOpenLoot} />
       ) : (
         <CircularProgress size={18} data-testid="pets-bis-loading" />
       )}
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
-        Hover a card to compare it with what your pet wears and see where it drops. Click it for the next best, from any slot; in a two-hander's place, a one-hander is scored with its best off hand. Amber: your pet does not wear it. Haste does not stack. A weapon at +4 or more is scored with the best damage proc that fits it.
+        Hover a card to compare it with what your pet wears and see where it drops. Click it for the next best, from any slot; in a two-hander's place, a one-hander is scored with its best off hand. Amber: your pet does not wear it. {UPGRADE_LEGEND} Haste does not stack. A weapon at +4 or more is scored with the best damage proc that fits it.
       </Typography>
     </Paper>
   )

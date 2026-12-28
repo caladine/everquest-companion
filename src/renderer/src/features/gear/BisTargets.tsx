@@ -47,7 +47,8 @@ const WITH_BUFFS_TITLE =
 export interface BisTargetsProps {
   rows: readonly TotalsRow[]
   /** the slider's tier the totals are at */
-  plus: number
+  /** as the headers say it: "+7", or "+7 or higher" while a worn item keeps a higher rank */
+  tier: string
   prefs: BisPrefs
   setPrefs: (p: BisPrefs) => void
   setup: TierSetup
@@ -84,7 +85,7 @@ function TargetInput({ row, onSet }: { row: TotalsRow; onSet: SetTarget }): JSX.
   )
 }
 
-function Toolbar({ prefs, setPrefs, setup, statCap: inForce }: Omit<BisTargetsProps, 'rows' | 'plus' | 'aiming' | 'mods'>): JSX.Element {
+function Toolbar({ prefs, setPrefs, setup, statCap: inForce }: Omit<BisTargetsProps, 'rows' | 'tier' | 'aiming' | 'mods'>): JSX.Element {
   const typed = statCapFor(prefs, inForce.value)
   const [cap, setCap] = useState(String(typed))
   useEffect(() => setCap(String(typed)), [typed])
@@ -184,7 +185,7 @@ function AimCell({ row, onSet }: { row: TotalsRow; onSet: SetTarget }): JSX.Elem
 /** Best with buffs: amber past a cap; aiming for a target, green once it is reached. */
 const withBuffsColour = (r: TotalsRow): string | undefined => (r.aim?.reached === true ? 'success.main' : r.withBuffsWhy === undefined ? undefined : 'warning.main')
 
-export default function BisTargets({ rows, plus, prefs, setPrefs, setup, statCap, aiming, mods }: BisTargetsProps): JSX.Element {
+export default function BisTargets({ rows, tier, prefs, setPrefs, setup, statCap, aiming, mods }: BisTargetsProps): JSX.Element {
   const onSet: SetTarget = (chip, v) => setPrefs(aiming ? withAims(prefs, { [chip]: v }) : withCaps(prefs, setup, { [chip]: v }))
   const targets = aiming || prefs.targets
   const sort = useColumnSort(TABLE_SORT_KEYS.bisTotals, SORT)
@@ -208,10 +209,10 @@ export default function BisTargets({ rows, plus, prefs, setPrefs, setup, statCap
                 Tier
               </SortHeadCell>
               <SortHeadCell col="worn" state={sort} align="right" testid="bis-totals-sort-worn">
-                {`Worn (+${String(plus)})`}
+                {`Worn (${tier})`}
               </SortHeadCell>
               <SortHeadCell col="best" state={sort} align="right" testid="bis-totals-sort-best">
-                {`Best in slot (+${String(plus)})`}
+                {`Best in slot (${tier})`}
               </SortHeadCell>
               <SortHeadCell col="outside" state={sort} align="right" testid="bis-totals-sort-outside">
                 {prefs.countBuffs ? 'Race, AAs, buffs' : 'Race, AAs'}

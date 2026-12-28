@@ -320,6 +320,8 @@ export interface GearRow {
    * one is marked "replaced by X".
    */
   replacedBy?: string[]
+  /** only on a Best in slot sheet's reading of a worn copy above the slider: the rank its numbers are at (`planner/ownRank.ts`) */
+  ownRank?: number
   /** a merchant sells it (the page's `|soldby`); present only when true. A road `sourceUnknown` counts. */
   sold?: true
   /** the page says it is foraged (`|foraged` or its category); present only when true. A road `sourceUnknown` counts. */
