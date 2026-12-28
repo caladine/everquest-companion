@@ -61,6 +61,14 @@ import { romanRank, whole } from './spellbookFormat'
 import { namesUpNumbersDown, sortByColumn, TABLE_SORT_KEYS, type SortValue } from '@shared/tableSort'
 import { useColumnSort, type ColumnSortSpec } from '../../lib/useTableSort'
 import { SortHeadCell } from '../../lib/SortHeadCell'
+import type { FitColumn } from '../../lib/columnFit'
+import { TABLE_WIDTH_KEYS } from '../../lib/columnResize'
+import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
+import { useColumnFit } from '../../lib/useColumnFit'
+import { ColumnResizeScope, useColumnWidths } from '../../lib/useColumnResize'
+import SpellIcon from './SpellIcon'
+import { SPELL_FIT_METRICS } from './SpellbookRow'
+import { useSpellIconOf } from './useSpellIconOf'
 
 /** How many candidates are DRAWN. The whole list is folded; a decision needs a shortlist. */
 const SHOWN = 25
@@ -87,23 +95,39 @@ function upgradeValue(c: UpgradeCandidate, key: UpgradeCol): SortValue {
   return c.motes
 }
 
+const UPGRADE_COLS: readonly UpgradeCol[] = ['spell', 'tier', 'figure', 'gain', 'motes']
+
+const tierWords = (c: UpgradeCandidate): string => `${c.rank === 0 ? 'base' : romanRank(c.rank)} to ${romanRank(c.nextTier)}`
+
+/** The table's columns for the fit and the drag (owner, 2026-12-27: "columns on spell page aren't resizeable"). */
+const UPGRADE_FIT: readonly FitColumn<UpgradeCandidate>[] = [
+  { id: 'spell', label: 'Spell', kind: 'name', sortable: true, weight: 500, extra: 90, cell: (c) => c.name },
+  { id: 'tier', label: 'Tier', kind: 'text', sortable: true, size: 12, cell: tierWords },
+  { id: 'figure', label: 'Figure', kind: 'number', sortable: true, size: 12, cell: (c) => `${whole(c.from)} to ${whole(c.to)}` },
+  { id: 'gain', label: 'Gain', kind: 'number', sortable: true, size: 12, cell: (c) => `+${pct(c.gainFraction)}` },
+  { id: 'motes', label: 'Mote points', kind: 'number', sortable: true, size: 12, cell: (c) => whole(c.motes) }
+]
+
 /** One line you could spend on. */
-function CandidateRow({ c }: { c: UpgradeCandidate }): JSX.Element {
+function CandidateRow({ c, iconId }: { c: UpgradeCandidate; iconId: number | undefined }): JSX.Element {
   return (
     <TableRow hover data-testid="upgrade-candidate" data-spell={c.name}>
       <TableCell>
-        <SpellTooltip name={c.name} placement="right">
-          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-            {c.name}
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
+          <SpellIcon iconId={iconId} />
+          <SpellTooltip name={c.name} placement="right">
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              {c.name}
+            </Typography>
+          </SpellTooltip>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            {UPGRADE_CATEGORY_LABEL[c.category]}
           </Typography>
-        </SpellTooltip>
-        <Typography variant="caption" sx={{ color: 'text.secondary', ml: 0.75 }}>
-          {UPGRADE_CATEGORY_LABEL[c.category]}
-        </Typography>
+        </Stack>
       </TableCell>
       <TableCell data-testid="upgrade-from-to">
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          {c.rank === 0 ? 'base' : romanRank(c.rank)} to {romanRank(c.nextTier)}
+          {tierWords(c)}
         </Typography>
       </TableCell>
       <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -126,15 +150,16 @@ function CandidateRow({ c }: { c: UpgradeCandidate }): JSX.Element {
 }
 
 /** One line whose numbers a tier will never move. */
-function DeadEndRow({ d }: { d: DeadEnd }): JSX.Element {
+function DeadEndRow({ d, iconId }: { d: DeadEnd; iconId: number | undefined }): JSX.Element {
   return (
     <Stack
       direction="row"
       spacing={1}
       data-testid="upgrade-dead-end"
       data-spell={d.name}
-      sx={{ alignItems: 'baseline', py: 0.25 }}
+      sx={{ alignItems: 'center', py: 0.25 }}
     >
+      <SpellIcon iconId={iconId} />
       <SpellTooltip name={d.name} placement="right">
         <Typography variant="body2">{d.name}</Typography>
       </SpellTooltip>
@@ -186,6 +211,9 @@ function OtherClasses({ count }: { count: number }): JSX.Element | null {
 function CandidateTable({ plan }: { plan: ReturnType<typeof buildUpgradePlan> }): JSX.Element {
   const sort = useColumnSort(TABLE_SORT_KEYS.spellUpgrades, UPGRADE_SORT)
   const rows = useMemo(() => sortByColumn(plan.next, sort.sort, upgradeValue, (c) => c.name), [plan.next, sort.sort])
+  const iconOf = useSpellIconOf()
+  const widths = useColumnWidths(TABLE_WIDTH_KEYS.spellUpgrades)
+  const fit = useColumnFit(UPGRADE_FIT, plan.next, SPELL_FIT_METRICS, widths)
   if (plan.next.length === 0) {
     return (
       <Alert severity="info" data-testid="upgrade-none-rankable">
@@ -195,36 +223,41 @@ function CandidateTable({ plan }: { plan: ReturnType<typeof buildUpgradePlan> })
     )
   }
   return (
-    <Table size="small" data-testid="upgrade-table">
-      <TableHead>
-        <TableRow>
-          <SortHeadCell col="spell" state={sort} testid="upgrade-sort-spell">
-            Spell
-          </SortHeadCell>
-          <SortHeadCell col="tier" state={sort} testid="upgrade-sort-tier">
-            Tier
-          </SortHeadCell>
-          <SortHeadCell col="figure" state={sort} align="right" testid="upgrade-sort-figure">
-            Figure
-          </SortHeadCell>
-          <SortHeadCell col="gain" state={sort} align="right" testid="upgrade-sort-gain">
-            <Tooltip title="How much of its own base the next tier adds. Comparable across spells, which raw damage is not.">
-              <span>Gain</span>
-            </Tooltip>
-          </SortHeadCell>
-          <SortHeadCell col="motes" state={sort} align="right" testid="upgrade-sort-motes">
-            <Tooltip title="Upgrade points to reach the next tier; each tier costs double the last.">
-              <span>Mote points</span>
-            </Tooltip>
-          </SortHeadCell>
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {rows.slice(0, SHOWN).map((c) => (
-          <CandidateRow key={c.name} c={c} />
-        ))}
-      </TableBody>
-    </Table>
+    <Box sx={{ overflowX: 'auto' }}>
+      <ColumnResizeScope widths={widths} cols={UPGRADE_FIT} ids={UPGRADE_COLS} flex="spell" fit={fit} metrics={SPELL_FIT_METRICS} testId="upgrade">
+        <Table ref={widths.tableRef} size="small" data-testid="upgrade-table" sx={fitTableSx(fit)}>
+          <FitColGroup ids={UPGRADE_COLS} fit={fit} flex="spell" />
+          <TableHead>
+            <TableRow>
+              <SortHeadCell col="spell" state={sort} testid="upgrade-sort-spell">
+                Spell
+              </SortHeadCell>
+              <SortHeadCell col="tier" state={sort} testid="upgrade-sort-tier">
+                Tier
+              </SortHeadCell>
+              <SortHeadCell col="figure" state={sort} align="right" testid="upgrade-sort-figure">
+                Figure
+              </SortHeadCell>
+              <SortHeadCell col="gain" state={sort} align="right" testid="upgrade-sort-gain">
+                <Tooltip title="How much of its own base the next tier adds. Comparable across spells, which raw damage is not.">
+                  <span>Gain</span>
+                </Tooltip>
+              </SortHeadCell>
+              <SortHeadCell col="motes" state={sort} align="right" testid="upgrade-sort-motes">
+                <Tooltip title="Upgrade points to reach the next tier; each tier costs double the last.">
+                  <span>Mote points</span>
+                </Tooltip>
+              </SortHeadCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.slice(0, SHOWN).map((c) => (
+              <CandidateRow key={c.name} c={c} iconId={iconOf(c.name)} />
+            ))}
+          </TableBody>
+        </Table>
+      </ColumnResizeScope>
+    </Box>
   )
 }
 
@@ -237,6 +270,7 @@ export default function SpellUpgradesView(): JSX.Element {
     () => buildUpgradePlan(data.spells, observed, classes),
     [data.spells, observed, classes]
   )
+  const iconOf = useSpellIconOf()
 
   return (
     <Stack spacing={2} sx={{ maxWidth: 900 }} data-testid="spell-upgrades-view">
@@ -286,7 +320,7 @@ export default function SpellUpgradesView(): JSX.Element {
               </Typography>
               <Stack>
                 {plan.deadEnds.map((d) => (
-                  <DeadEndRow key={d.name} d={d} />
+                  <DeadEndRow key={d.name} d={d} iconId={iconOf(d.name)} />
                 ))}
               </Stack>
             </Box>

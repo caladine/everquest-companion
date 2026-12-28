@@ -14,6 +14,9 @@
 //               classes: a row behind its enchanter successor may still be a shaman's best. The
 //               answer is `name|cls` keys; a caller decides how classes merge.
 //   SAME LINE - a higher castable rung of the same shipped line supersedes too (see `supersededKeys`).
+//   WORTH IT  - a newer buff or debuff replaces an older one only when it is worth at least as much as a whole
+//               (owner, 2026-12-27; `spellWholeWorth.ts`): Spirit of Scale drops Spirit of Bih`Li's Attack, and Malo
+//               takes less off than Malosini, so the older one stays beside it for whoever it is worth more to.
 //
 // The ladder is `UnlockSpell.replaces` (from `spellLines.json`), stated on the LATER rung. The
 // forward reading (name -> the rungs that replace it) is built once per catalog (`forwardLadder`).
@@ -28,6 +31,7 @@
 import type { ClassAbbr } from './classCombo'
 import type { UnlockSpell } from './levelUnlocks'
 import { baseLevelOf } from './spellRankLevel'
+import { standsBeside, worthReader } from './spellWholeWorth'
 
 export function castableVia(s: UnlockSpell, cls: ClassAbbr, level: number): boolean {
   return s.at.some((p) => p.cls === cls && p.level <= level)
@@ -67,6 +71,66 @@ export function supersededKeys(
     if (!onLadder(s)) continue
     for (const p of s.at) {
       if (baseLevelOf(p) < (top.get(`${s.line}|${p.cls}`) ?? 0)) out.add(`${s.name}|${p.cls}`)
+    }
+  }
+  return lessStanding(out, spells, classes, level)
+}
+
+/** What `rungsAfter` reads: each ladder's spells by line, and each `name|cls` with the spells that replace it. */
+interface After {
+  ladders: ReadonlyMap<string, UnlockSpell[]>
+  edges: ReadonlyMap<string, UnlockSpell[]>
+}
+
+/** The castable spells up `name`'s `replaces` edges for one class, the ones in `found` left out. */
+function replacers(name: string, cls: ClassAbbr, level: number, at: { edges: After['edges']; found: ReadonlyMap<string, UnlockSpell> }): UnlockSpell[] {
+  return (at.edges.get(`${name}|${cls}`) ?? []).filter((up) => !at.found.has(up.name) && castableVia(up, cls, level))
+}
+
+/** The castable higher rungs of `s`'s own ladder for one class; none for a spell on no ladder. */
+function higherRungs(s: UnlockSpell, cls: ClassAbbr, level: number, ladders: After['ladders']): UnlockSpell[] {
+  const own = s.at.find((p) => p.cls === cls)
+  if (own === undefined || !onLadder(s)) return []
+  const higher = (o: UnlockSpell): boolean => o.at.some((p) => p.cls === cls && p.level <= level && baseLevelOf(p) > baseLevelOf(own))
+  return (ladders.get(s.line) ?? []).filter((o) => o.name !== s.name && higher(o))
+}
+
+/** The castable spells that come after `s` for one class: up its `replaces` edges, and the higher rungs of its ladder. */
+function rungsAfter(s: UnlockSpell, cls: ClassAbbr, level: number, at: After): UnlockSpell[] {
+  const found = new Map<string, UnlockSpell>()
+  let wave = [s.name]
+  while (wave.length > 0) {
+    const next = wave.flatMap((name) => replacers(name, cls, level, { edges: at.edges, found }))
+    for (const up of next) found.set(up.name, up)
+    wave = next.map((up) => up.name)
+  }
+  for (const o of higherRungs(s, cls, level, at.ladders)) found.set(o.name, o)
+  return [...found.values()]
+}
+
+/**
+ * The superseded keys less the older buffs and debuffs that are worth more as a whole than every castable spell after
+ * them (`spellWholeWorth.ts`): those are not replaced, and stay listed beside the newer one.
+ */
+function lessStanding(out: Set<string>, spells: readonly UnlockSpell[], classes: readonly ClassAbbr[], level: number): Set<string> {
+  if (out.size === 0) return out
+  const edges = new Map<string, UnlockSpell[]>()
+  const ladders = new Map<string, UnlockSpell[]>()
+  const file = (into: Map<string, UnlockSpell[]>, key: string, s: UnlockSpell): void => {
+    const list = into.get(key)
+    if (list === undefined) into.set(key, [s])
+    else list.push(s)
+  }
+  for (const s of spells) {
+    for (const r of s.replaces ?? []) file(edges, `${r.name}|${r.cls}`, s)
+    if (onLadder(s)) file(ladders, s.line, s)
+  }
+  const worth = worthReader(classes, level)
+  for (const s of spells) {
+    if (s.upgradeCategory !== 'buff' && s.upgradeCategory !== 'debuff') continue
+    for (const cls of classes) {
+      const key = `${s.name}|${cls}`
+      if (out.has(key) && standsBeside(s, rungsAfter(s, cls, level, { ladders, edges }), worth)) out.delete(key)
     }
   }
   return out

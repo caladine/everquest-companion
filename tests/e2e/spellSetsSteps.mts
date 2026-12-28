@@ -191,7 +191,14 @@ async function stepShowRanks(page: Page): Promise<void> {
     { timeoutMs: 5_000 }
   )
   check('2. Show ranks off stores the shared setting (off)', stored === 'off', String(stored))
+  // Hide missing (owner, 2026-12-27): no spellbook is exported here, so it hides nothing and says so.
+  await page.click('[data-testid="spell-suggest-hide-missing"]')
+  const waits = await settle(() => page.$eval('[data-testid="spell-suggest-hide-missing-waits"]', (el) => el.textContent ?? '').catch(() => ''), (t) => t !== '', { timeoutMs: 5_000 })
+  check('2. Hide missing with no spellbook read says nothing is hidden', waits.includes('nothing is hidden') && waits.includes('/outputfile spellbook'), waits)
   await setFold(page, 'spell-suggest-options', OPTIONS, false)
+  check('2. …a chip says it is on, and a press takes it off', (await countOf(page, '[data-testid="spell-suggest-on-hide-missing"]')) === 1)
+  await page.click('[data-testid="spell-suggest-on-hide-missing"]')
+  await settle(() => countOf(page, '[data-testid="spell-suggest-hide-missing-waits"]'), (n) => n === 0, { timeoutMs: 5_000 })
   check('2. …and a chip says the ranks are hidden', (await countOf(page, '[data-testid="spell-suggest-on-ranks"]')) === 1)
 }
 
@@ -239,7 +246,7 @@ async function stepCompare(app: ElectronApplication, page: Page): Promise<void> 
   check('2. …the name can be typed, and a full 15-character one shows whole', fits)
   await page.fill('[data-testid="spell-suggest-save-name"]', 'CL:Heal')
   const label = await settle(() => page.$eval('[data-testid="spell-suggest-fold-changes"]', (el) => el.textContent ?? '').catch(() => ''), (s) => s !== '', { timeoutMs: 15_000 })
-  check('2. a fold over the list counts the changes to the closest saved set', /^\d+ to change in Gamma Heals$/.test(label), label)
+  check('2. a fold over the list counts the changes to the closest saved set', /^Compare with Gamma Heals \(\d+ different\)$/.test(label), label)
   check('2. …shut at first', (await countOf(page, '[data-testid="spell-suggest-compare"]')) === 0)
   // By keyboard, and the focus stays on the fold.
   await page.focus('[data-testid="spell-suggest-fold-changes"]')
@@ -262,7 +269,15 @@ async function stepCompare(app: ElectronApplication, page: Page): Promise<void> 
   const named = [...outs, ...rows.map((r) => r.in).filter((s) => s !== '')]
   check('2. …and no spell on two rows', new Set(named).size === named.length, brief)
   check('2. an older rung of the heal line is listed first, as an upgrade to its newer rung', rows[0]?.kind === 'upgrade' && rows[0].in !== '', brief)
-  check('2. …and the fold counted those rows', label.startsWith(`${String(rows.length)} to change`), label)
+  check('2. …and the fold counted those rows', label.endsWith(`(${String(rows.length)} different)`), label)
+  // The spell that goes has its icon and its card, like the one that comes in (owner, 2026-12-27).
+  const out = page.locator(`${SWAP}[data-kind="upgrade"] [data-testid="spell-suggest-swap-out"]`).first()
+  await out.hover()
+  const card = await settle(() => countOf(page, '[role="tooltip"]'), (n) => n > 0, { timeoutMs: 5_000 })
+  check('2. …the spell that goes opens its card on hover', card > 0)
+  await page.mouse.move(0, 0)
+  const gain = await page.$eval(`${SWAP}[data-kind="upgrade"] [data-testid="spell-suggest-swap-gain"]`, (el) => el.textContent ?? '').catch(() => '')
+  check('2. …and an upgrade says what it is for', gain !== '', gain)
   check('2. one-click "Overwrite Gamma Heals" is offered', (await page.$eval('[data-testid="spell-suggest-closest-overwrite"]', (el) => el.textContent ?? '').catch(() => '')).includes('Gamma Heals'))
   await reveal(page, '[data-testid="spell-suggest"]')
   await shoot(app, page, '2-suggested-save-diff')

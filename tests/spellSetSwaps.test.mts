@@ -33,7 +33,7 @@ test("swaps: the owner's Gamma Heals (three older rungs of one line) against the
   assert.deepEqual(same, [])
   const named = swaps.flatMap((s) => [s.out, s.in?.name]).filter((n) => n !== undefined)
   assert.equal(new Set(named).size, named.length, 'Healing Light is the upgrade target once, not named again on the other older rungs')
-  assert.equal(changesLabel('Gamma Heals', swaps.length), '5 to change in Gamma Heals')
+  assert.equal(changesLabel('Gamma Heals', swaps.length), 'Compare with Gamma Heals (5 different)')
 })
 
 test('swaps: plain pairs take the suggestion in its order (best first); the rest are drops', () => {
@@ -78,7 +78,7 @@ test('swaps: a set that matches has no rows; the header says so', () => {
   assert.deepEqual(swaps, [])
   assert.deepEqual(same.map((g) => g.name), ['Snare', 'Gate'])
   assert.equal(changesLabel('Utility', 0), 'Utility already matches')
-  assert.equal(changesLabel('Utility', 1), '1 to change in Utility')
+  assert.equal(changesLabel('Utility', 1), 'Compare with Utility (1 different)')
 })
 
 test('the collapsed line of what both hold', () => {

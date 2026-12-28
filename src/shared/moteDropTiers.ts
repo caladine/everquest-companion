@@ -72,6 +72,13 @@ export const POTENTIAL_DROP_KINDS: Readonly<Record<string, readonly DropKind[]>>
   'Fragment:Grand': ABOVE_MAJOR
 }
 
+/**
+ * The highest grade a player can go and farm: Major, at D4, where 5% of kills drop the mote (the rates above). Greater
+ * and up drop there too, at a tenth of that and less. Owner, 2026-12-27: "the highest guaranteed drop is fragment or
+ * mote of major potential. greater and others CAN drop from mobs but they are rare chance."
+ */
+export const SURE_DROP_TOP_TIER = 'Major'
+
 const POTENTIAL = /^(mote|fragment) of (?:([a-z]+) )?potential$/i
 
 /** `Mote of Major Potential` -> `Mote:Major`, `Fragment of Potential` -> `Fragment:plain`; else undefined. */

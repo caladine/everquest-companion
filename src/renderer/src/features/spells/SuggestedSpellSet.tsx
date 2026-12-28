@@ -29,6 +29,7 @@ import type { ClassAbbr } from '@shared/classCombo'
 import type { UnlockSpell } from '@shared/levelUnlocks'
 import { moteDownFor } from '@shared/spellMoteDown'
 import { hasPermanentBuffs, hasPetBuffs } from '@shared/spellSetBuffSide'
+import { outOfSolve, type ExcludedTest } from '@shared/spellSetOverrides'
 import { isBuffKind, suggestSpellSet, suggestPaneKinds, type SuggestPaneKind, type SuggestQuery, type SuggestedSet } from '@shared/spellSetSuggest'
 import { ViewToggle } from '../../components/ViewToggle'
 import { FoldToggle } from '../../lib/FoldToggle'
@@ -38,11 +39,12 @@ import type { AdviceAt } from './SuggestedAdvice'
 import { BuffSideDetails, WithTotals } from './SuggestedBuffSide'
 import { GemRow, GemRows } from './SuggestedGemRow'
 import SuggestedHead from './SuggestedHead'
-import { OptionsOn, OptionsPanel } from './SuggestedOptions'
+import { HideMissingWaits, OptionsOn, OptionsPanel } from './SuggestedOptions'
 import { SuggestedSaveBar } from './SuggestedSave'
 import { ExcludedLine, IgnoredPicks, type SwapSet } from './SuggestedSwap'
 import { useLoadoutGroup } from './useLoadoutGroup'
 import { useSpellSetShowRanks } from './useSpellSetShowRanks'
+import { useSpellMotes } from './useSpellMotes'
 import { useSpellSetSuggestInputs } from './useSpellSetSuggestInputs'
 
 interface ListProps {
@@ -114,6 +116,19 @@ function useKindNow(
   return { kind: gone ? null : picked, hasPet, hasPermanent }
 }
 
+type Asked = Omit<SuggestQuery, 'kind' | 'simulate' | 'gems'>
+
+/** The query with "Hide missing" in it. It hides only once an exported spellbook was read: the log alone has not seen every spell. */
+function useHideMissing(asked: Asked, exported: boolean): Asked {
+  const { hideMissing } = useSpellSetsView()
+  return useMemo(() => (hideMissing && exported ? { ...asked, ownedOnly: true } : asked), [asked, hideMissing, exported])
+}
+
+/** The spells kept out of the kind's solve, for the comparison with a saved set. */
+function useExcluded(query: Asked, kind: SuggestPaneKind | null): ExcludedTest | undefined {
+  return useMemo(() => (kind === null ? undefined : outOfSolve(query, kind)), [query, kind])
+}
+
 interface SuggestedSpellSetProps {
   classes: readonly ClassAbbr[]
   /** the classes and level on one line, with Change */
@@ -136,7 +151,9 @@ export default function SuggestedSpellSet({ classes, who, edit, none }: Suggeste
   const paint = (caster: string): string => paintOf(group.colorOf(caster))
   // The same inputs Fill and the overlay's feed use (useSpellSetSuggestInputs.ts): level, cap, the
   // known spells, the stacking rows, the seen pairs, the Undead box and the group.
-  const { data, level, cap, query, exported } = useSpellSetSuggestInputs(classes, isBuffKind(picked), moteDown)
+  const { data, level, cap, query: asked, exported } = useSpellSetSuggestInputs(classes, isBuffKind(picked), moteDown)
+  const query = useHideMissing(asked, exported)
+  const motes = useSpellMotes()
   const { kind, hasPet, hasPermanent } = useKindNow(picked, { spells: data.spells, classes, level, views: query.views })
   const set = useMemo(
     () => (kind === null || classes.length === 0 ? null : suggestSpellSet(data, classes, level, { ...query, kind, simulate: tier, moteDown })),
@@ -147,8 +164,9 @@ export default function SuggestedSpellSet({ classes, who, edit, none }: Suggeste
     const { spells } = moteDownFor(data, classes, level, { moteDown, ranks: query.ranks }).data
     return { kind: set.kind, names: set.gems.map((g) => g.name), spells, classes, level, excluded: set.excluded }
   }, [set, data, classes, level, moteDown, query.ranks])
-  const at = useMemo((): AdviceAt => ({ data, classes, level, ranks: query.ranks ?? null, exported }), [data, classes, level, query.ranks, exported])
-  const options = { undead: query.undead === true, group, ranks: ranksShown }
+  const at = useMemo((): AdviceAt => ({ data, classes, level, ranks: query.ranks ?? null, exported, motes }), [data, classes, level, query.ranks, exported, motes])
+  const options = { undead: query.undead === true, group, ranks: ranksShown, exported }
+  const excluded = useExcluded(query, kind)
   return (
     <Box sx={{ mb: 1.5 }} data-testid="spell-suggest">
       <SuggestedSaveBar />
@@ -171,6 +189,7 @@ export default function SuggestedSpellSet({ classes, who, edit, none }: Suggeste
         )}
       </Stack>
       {edit}
+      <HideMissingWaits exported={exported} />
       {optionsOpen && set !== null && <OptionsPanel kind={set.kind} {...options} />}
       {classes.length === 0 && <Box sx={{ mt: 1 }}>{none}</Box>}
       {classes.length > 0 && set === null && (
@@ -180,7 +199,7 @@ export default function SuggestedSpellSet({ classes, who, edit, none }: Suggeste
       )}
       {set !== null && swap !== null && (
         <>
-          <SuggestedHead set={set} at={at} cap={cap} showRanks={ranksShown[0]} overrides={query.overrides} />
+          <SuggestedHead set={set} at={at} cap={cap} showRanks={ranksShown[0]} excluded={excluded} />
           <ExcludedLine set={set} />
           <IgnoredPicks kind={set.kind} ignored={set.ignored ?? []} />
           <WithTotals set={set} tier={tier} grouped={(set.buffs?.group.length ?? 0) > 0}>

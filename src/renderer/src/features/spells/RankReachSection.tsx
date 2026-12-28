@@ -20,6 +20,8 @@ import { SpellTooltip } from '../../lib/SpellCard'
 import { SpellLevelText } from '../../lib/SpellLevelText'
 import { Tooltip } from '../../lib/Tooltip'
 import { whole } from './spellbookFormat'
+import SpellIcon from './SpellIcon'
+import { useSpellIconOf } from './useSpellIconOf'
 
 /** How many rows are drawn; the rest are counted. */
 const SHOWN = 15
@@ -44,9 +46,11 @@ function ownWords(r: RankReach): string {
 /** One spell: `Ice Spear (L52): +8 casts it now (you're 48)`, then the motes and the earlier steps. */
 function ReachRow({ r, charLevel }: { r: RankReach; charLevel: number }): JSX.Element {
   const earlier = r.steps.slice(0, -1)
+  const iconOf = useSpellIconOf()
   return (
     <Box data-testid="rank-reach-row" data-spell={r.name} data-rank={r.castNowRank} sx={{ py: 0.25 }}>
-      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }} useFlexGap>
+      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
+        <SpellIcon iconId={r.kind === 'spell' ? iconOf(r.name) : undefined} />
         <ReachName r={r} />
         <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>
           ({r.kind === 'disc' ? 'discipline, ' : ''}

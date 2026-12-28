@@ -1,10 +1,18 @@
 // spells/SuggestedAdvice.tsx - WHAT TO SCRIBE, UPGRADE FIRST AND SPEND MOTES ON, FOR THE SET ON SCREEN (fork #57).
 //
 // What two of the folds over the list open (SuggestedHead.tsx): the missing spells with where to
-// get them; and the ones that need upgrades before you can cast them with what the next mote points buy for
+// get them; and the ones that need upgrades before you can cast them with what the next motes buy for
 // each gem, every rank left behind its "Next rank". One gem's own next rank is on its row's detail. The rules
 // and the words are in src/shared/spellSetAdvice.ts; the whole spellbook's ranking is Spells > Upgrades, one
 // link away. Nothing here names a rank to stop at: none is measured.
+//
+// A COST IS SAID IN MOTES (owner, 2026-12-27: "sort of useless to list how many points i need to level a spell, i
+// need to know how many of what i have i need to dump in, or, if I don't have enough, give me the optimal"): which
+// of the player's own go in, then what to get, by the Mote calculator's own plan (shared/spellMotes.ts).
+//
+// SHORT UNTIL ASKED (same day: "it is not obvious how to minimize the giant mote upgrade info"): the table draws its
+// best five with "Show all N spells" (ShowAllButton, the app's cap for a long list), the spells no rank improves sit
+// behind one line, and each fold's panel has its own Close at its foot (SuggestedHead.tsx).
 
 import { Fragment, type JSX, type ReactNode, useMemo, useState } from 'react'
 import { Box, Button, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
@@ -12,6 +20,7 @@ import type { ClassAbbr } from '@shared/classCombo'
 import { RAID_ITEM_TIER_TEXT } from '@shared/itemStats'
 import type { LevelUnlockData } from '@shared/levelUnlocks'
 import { moteDownInputs } from '@shared/spellMoteDown'
+import { rankMotesWords, spellMotesWords, type SpellMoteInputs } from '@shared/spellMotes'
 import type { ObservedSpellRanksSnap } from '@shared/spellRanks'
 import { adviseSet, gainText, motesSplit, unseenWords, type AdviceFlat, type AdviceGain, type AdviceRung, type MotesSplit, type SetAdvice } from '@shared/spellSetAdvice'
 import { moteDownText, type SuggestedGem } from '@shared/spellSetSuggest'
@@ -19,6 +28,7 @@ import { findUnlockSpell, spellNameKey, spellSourceOfSpell, spellSourceText } fr
 import { judgedVendorRowsBySpell } from '@shared/spellVendorStock'
 import { SPELL_VENDORS_MODULE, type SpellVendorsSnap } from '@shared/spellVendors'
 import { namesUpNumbersDown, sortByColumn, TABLE_SORT_KEYS, type SortValue } from '@shared/tableSort'
+import { ShowAllButton } from '../../components/ShowAllButton'
 import { CellLink } from '../../lib/CellLink'
 import type { FitColumn } from '../../lib/columnFit'
 import { TABLE_WIDTH_KEYS } from '../../lib/columnResize'
@@ -26,6 +36,7 @@ import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
 import { FoldToggle } from '../../lib/FoldToggle'
 import { GameCommand } from '../../lib/GameCommand'
 import { SortHeadCell } from '../../lib/SortHeadCell'
+import { useMotesLink } from '../../lib/motesLink'
 import { SpellTooltip } from '../../lib/SpellCard'
 import { useSpellUpgradesLink } from '../../lib/spellUpgradesLink'
 import { useColumnFit } from '../../lib/useColumnFit'
@@ -45,6 +56,13 @@ export interface AdviceAt {
   ranks: ObservedSpellRanksSnap | null
   /** an exported spellbook was read, so a spell it lacks is missing and not just unseen */
   exported: boolean
+  /** the Mote calculator's table and the player's counts, to say a cost in motes (useSpellMotes.ts); null until read */
+  motes: SpellMoteInputs | null
+}
+
+/** A needed upgrade in motes: "use 1 Major mote you hold". */
+export function needMotes(at: Pick<AdviceAt, 'motes'>, need: { from: number; rank: number; motes: number }): string {
+  return spellMotesWords(at.motes, need.from, need.rank, need.motes)
 }
 
 /** A spell's name with its card, as every list of the area draws one. */
@@ -129,7 +147,7 @@ function Needs({ needs, at }: { needs: SetAdvice['needs']; at: AdviceAt }): JSX.
   return (
     <Block title="Upgrade before you can cast" testId="spell-advice-needs">
       {needs.map((n) => (
-        <Line key={n.name} name={n.name} words={moteDownText(n.need, at.level)} mark={n.unseen === true && <UnseenChip exported={at.exported} />} />
+        <Line key={n.name} name={n.name} words={moteDownText(n.need, at.level, needMotes(at, n.need))} mark={n.unseen === true && <UnseenChip exported={at.exported} />} />
       ))}
       {higher > 0 && (
         <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
@@ -161,41 +179,50 @@ function sortValue(g: AdviceGain, col: Col): SortValue {
 const rankText = (g: AdviceGain): string => `${g.rank > 0 ? romanRank(g.rank) : 'base'} to ${romanRank(g.next.rank)}`
 const figureText = (g: AdviceGain): string => `${whole(g.from)} to ${whole(g.next.value)} ${g.measure}`
 
-/** A long spell name takes two lines, so the cost still shows at a 900 px window. */
-const FIT: readonly FitColumn<AdviceGain>[] = [
-  { id: 'spell', label: 'Spell', kind: 'name', sortable: true, weight: 500, max: 168, cell: (g) => g.name },
-  { id: 'rank', label: 'Next rank', kind: 'text', sortable: true, extra: 20, cell: rankText },
-  { id: 'figure', label: 'Figure', kind: 'text', sortable: true, cell: figureText },
-  { id: 'gain', label: 'Gain', kind: 'number', sortable: true, cell: (g) => gainText(g.next.gain) },
-  { id: 'motes', label: 'Mote points', kind: 'number', sortable: true, cell: (g) => whole(g.next.motes) }
-]
+/** The next rank's cost in motes: the player's own that go in, then what to get. */
+const nextMotes = (g: AdviceGain, motes: SpellMoteInputs | null): string => spellMotesWords(motes, g.rank, g.next.rank, g.next.motes)
 
-const costText = (r: AdviceRung): string => (r.raid === true ? RAID_ITEM_TIER_TEXT : `${String(r.motes)} mote ${r.motes === 1 ? 'point' : 'points'}`)
+/**
+ * A long spell name takes two lines, so the cost still shows at a 900 px window. The motes are the column that takes
+ * the room the others leave: one line in a wide window, and in a narrow one they wrap at their words in the little
+ * width the column is sure of (its `max`), never off the panel's edge.
+ */
+function fitColumns(motes: SpellMoteInputs | null): readonly FitColumn<AdviceGain>[] {
+  return [
+    { id: 'spell', label: 'Spell', kind: 'name', sortable: true, weight: 500, max: 168, cell: (g) => g.name },
+    { id: 'rank', label: 'Next rank', kind: 'text', sortable: true, extra: 20, cell: rankText },
+    { id: 'figure', label: 'Figure', kind: 'text', sortable: true, cell: figureText },
+    { id: 'gain', label: 'Gain', kind: 'number', sortable: true, cell: (g) => gainText(g.next.gain) },
+    { id: 'motes', label: 'Motes', kind: 'text', sortable: true, max: 104, cell: (g) => nextMotes(g, motes) }
+  ]
+}
 
-/** One rank of a spell: "VIII · 128 points · 402 · +4.2%". */
-function Rung({ r }: { r: AdviceRung }): JSX.Element {
+const costText = (r: AdviceRung, motes: SpellMoteInputs | null): string => (r.raid === true ? RAID_ITEM_TIER_TEXT : rankMotesWords(motes, r.rank, r.motes))
+
+/** One rank of a spell: "VIII · 8 Major motes or 4 Major fragments · 402 · +4.2%". */
+function Rung({ r, motes }: { r: AdviceRung; motes: SpellMoteInputs | null }): JSX.Element {
   return (
     <Box component="span" sx={{ display: 'grid', gridTemplateColumns: 'subgrid', gridColumn: '1 / -1' }} data-testid="spell-advice-rung">
       <span>{romanRank(r.rank)}</span>
-      <span>{costText(r)}</span>
+      <span>{costText(r, motes)}</span>
       <span>{whole(r.value)}</span>
       <span>{gainText(r.gain)}</span>
     </Box>
   )
 }
 
-/** Every rank left of a spell, lined up. */
-function Rungs({ rungs }: { rungs: readonly AdviceRung[] }): JSX.Element {
+/** Every rank left of a spell, lined up: each rank's own cost, as what to get for it. */
+function Rungs({ rungs, motes }: { rungs: readonly AdviceRung[]; motes: SpellMoteInputs | null }): JSX.Element {
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, max-content)', columnGap: 2, pl: 2, fontSize: 13, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
       {rungs.map((r) => (
-        <Rung key={r.rank} r={r} />
+        <Rung key={r.rank} r={r} motes={motes} />
       ))}
     </Box>
   )
 }
 
-function GainRow({ g, open, onToggle }: { g: AdviceGain; open: boolean; onToggle: () => void }): JSX.Element {
+function GainRow({ g, motes, open, onToggle }: { g: AdviceGain; motes: SpellMoteInputs | null; open: boolean; onToggle: () => void }): JSX.Element {
   return (
     <Fragment>
       <TableRow data-testid="spell-advice-row" data-spell={g.name}>
@@ -207,12 +234,12 @@ function GainRow({ g, open, onToggle }: { g: AdviceGain; open: boolean; onToggle
         </TableCell>
         <TableCell>{figureText(g)}</TableCell>
         <TableCell align="right">{gainText(g.next.gain)}</TableCell>
-        <TableCell align="right">{whole(g.next.motes)}</TableCell>
+        <TableCell data-testid="spell-advice-motes">{nextMotes(g, motes)}</TableCell>
       </TableRow>
       {open && (
         <TableRow data-testid="spell-advice-rungs">
           <TableCell colSpan={COLS.length}>
-            <Rungs rungs={g.rungs} />
+            <Rungs rungs={g.rungs} motes={motes} />
           </TableCell>
         </TableRow>
       )}
@@ -220,12 +247,18 @@ function GainRow({ g, open, onToggle }: { g: AdviceGain; open: boolean; onToggle
   )
 }
 
-/** What the next mote points buy, per gem. A spell proved missing is not in it (`motesSplit`), so an unseen one here is "not seen". */
-function NextMotes({ next }: { next: readonly AdviceGain[] }): JSX.Element {
+/** The rows the table draws until "Show all" is pressed. */
+const NEXT_SHOWN = 5
+
+/** What the next motes buy, per gem. A spell proved missing is not in it (`motesSplit`), so an unseen one here is "not seen". */
+function NextMotes({ next, motes }: { next: readonly AdviceGain[]; motes: SpellMoteInputs | null }): JSX.Element {
   const sort = useColumnSort(TABLE_SORT_KEYS.spellSetAdvice, SORT)
-  const rows = useMemo(() => sortByColumn(next, sort.sort, sortValue, (g) => g.name), [next, sort.sort])
+  const sorted = useMemo(() => sortByColumn(next, sort.sort, sortValue, (g) => g.name), [next, sort.sort])
+  const [all, setAll] = useState(false)
+  const rows = all ? sorted : sorted.slice(0, NEXT_SHOWN)
+  const cols = useMemo(() => fitColumns(motes), [motes])
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.spellSetAdvice)
-  const fit = useColumnFit(FIT, next, SPELL_FIT_METRICS, widths)
+  const fit = useColumnFit(cols, next, SPELL_FIT_METRICS, widths)
   const [open, setOpen] = useState<string | null>(null)
   const head = (col: Col, label: string, right = false): JSX.Element => (
     <SortHeadCell col={col} state={sort} align={right ? 'right' : 'left'} testid={`spell-advice-sort-${col}`}>
@@ -233,40 +266,43 @@ function NextMotes({ next }: { next: readonly AdviceGain[] }): JSX.Element {
     </SortHeadCell>
   )
   return (
-    <Box sx={{ overflowX: 'auto' }}>
-      <ColumnResizeScope widths={widths} cols={FIT} ids={COLS} flex="spell" fit={fit} metrics={SPELL_FIT_METRICS} testId="spell-advice">
-        <Table ref={widths.tableRef} size="small" data-testid="spell-advice-table" sx={fitTableSx(fit)}>
-          <FitColGroup ids={COLS} fit={fit} flex="spell" />
-          <TableHead>
-            <TableRow>
-              {head('spell', 'Spell')}
-              {head('rank', 'Next rank')}
-              {head('figure', 'Figure')}
-              {head('gain', 'Gain', true)}
-              {head('motes', 'Mote points', true)}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.map((g) => (
-              <GainRow key={g.name} g={g} open={open === g.name} onToggle={() => setOpen(open === g.name ? null : g.name)} />
-            ))}
-          </TableBody>
-        </Table>
-      </ColumnResizeScope>
-    </Box>
+    <Stack>
+      <Box sx={{ overflowX: 'auto' }}>
+        <ColumnResizeScope widths={widths} cols={cols} ids={COLS} flex="motes" fit={fit} metrics={SPELL_FIT_METRICS} testId="spell-advice">
+          <Table ref={widths.tableRef} size="small" data-testid="spell-advice-table" sx={fitTableSx(fit)}>
+            <FitColGroup ids={COLS} fit={fit} flex="motes" />
+            <TableHead>
+              <TableRow>
+                {head('spell', 'Spell')}
+                {head('rank', 'Next rank')}
+                {head('figure', 'Figure')}
+                {head('gain', 'Gain', true)}
+                {head('motes', 'Motes')}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((g) => (
+                <GainRow key={g.name} g={g} motes={motes} open={open === g.name} onToggle={() => setOpen(open === g.name ? null : g.name)} />
+              ))}
+            </TableBody>
+          </Table>
+        </ColumnResizeScope>
+      </Box>
+      <ShowAllButton all={all} total={sorted.length} cap={NEXT_SHOWN} noun="spells" less={`Show the first ${String(NEXT_SHOWN)}`} onToggle={() => setAll(!all)} testId="spell-advice-show-all" />
+    </Stack>
   )
 }
 
-/** The next rank in words: "base to I: 650 to 689 dmg, +6.0% for 1 mote point". */
-const nextRankText = (g: AdviceGain): string => `${rankText(g)}: ${figureText(g)}, ${gainText(g.next.gain)} for ${costText(g.next)}`
+/** The next rank in words: "base to I: 650 to 689 dmg, +6.0%; use 1 Minor mote you hold". */
+const nextRankText = (g: AdviceGain, motes: SpellMoteInputs | null): string => `${rankText(g)}: ${figureText(g)}, ${gainText(g.next.gain)}; ${nextMotes(g, motes)}`
 
 /** The spells an exported spellbook proves missing: what motes would buy once they are scribed. */
-function Later({ later }: { later: MotesSplit['later'] }): JSX.Element | null {
+function Later({ later, motes }: { later: MotesSplit['later']; motes: SpellMoteInputs | null }): JSX.Element | null {
   if (later.next.length + later.flat.length === 0) return null
   return (
     <Block title="Once you have them" testId="spell-advice-later">
       {later.next.map((g) => (
-        <Line key={g.name} name={g.name} words={nextRankText(g)} mark={<UnseenChip exported />} />
+        <Line key={g.name} name={g.name} words={nextRankText(g, motes)} mark={<UnseenChip exported />} />
       ))}
       {later.flat.map((f) => (
         <Line key={f.name} name={f.name} words={f.words} mark={<UnseenChip exported />} />
@@ -275,15 +311,30 @@ function Later({ later }: { later: MotesSplit['later'] }): JSX.Element | null {
   )
 }
 
-/** The spells motes do not improve in numbers, each with what they do buy. */
+/** The spells motes do not improve in numbers, each with what they do buy: one line until it is opened. */
 function Flat({ flat }: { flat: readonly AdviceFlat[] }): JSX.Element | null {
+  const [open, setOpen] = useState(false)
   if (flat.length === 0) return null
   return (
-    <Block title="No gain measured" testId="spell-advice-flat">
-      {flat.map((f) => (
-        <Line key={f.name} name={f.name} words={f.words} mark={f.unseen === true && <UnseenChip exported={false} />} />
-      ))}
-    </Block>
+    <Box sx={{ mt: 0.75 }} data-testid="spell-advice-flat">
+      <FoldToggle label={`${String(flat.length)} with no measured gain`} open={open} onToggle={() => setOpen(!open)} testId="spell-advice-flat-toggle" />
+      {open &&
+        flat.map((f) => (
+          <Line key={f.name} name={f.name} words={f.words} mark={f.unseen === true && <UnseenChip exported={false} />} />
+        ))}
+    </Box>
+  )
+}
+
+/** With no count read, a cost can only say what to get: where the player's own are read. */
+function CountsHint({ motes }: { motes: SpellMoteInputs | null }): JSX.Element | null {
+  const openMotes = useMotesLink()
+  if (motes?.held !== null) return null
+  return (
+    <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }} data-testid="spell-advice-counts">
+      {'Your own motes are not counted yet. '}
+      {openMotes === null ? 'Read them in the Mote calculator.' : <CellLink text="Read them in the Mote calculator" onOpen={openMotes} />}
+    </Typography>
   )
 }
 
@@ -312,9 +363,10 @@ export function MotesPanel({ advice, at }: { advice: SetAdvice; at: AdviceAt }):
       {now.next.length > 0 && (
         <Block title="What the next motes buy" testId="spell-advice-next">
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Best gain per mote point first. Each rank adds about as much as the last and costs twice the points; how far to go is up to you.
+            Best gain for its cost first. Each rank costs twice the last. Motes to get are Major or smaller: those drop for sure, Major at D4.
           </Typography>
-          <NextMotes next={now.next} />
+          <CountsHint motes={at.motes} />
+          <NextMotes next={now.next} motes={at.motes} />
           {now.next.some((n) => !n.rankSeen) && (
             <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="spell-advice-from-base">
               A spell the log has not seen you cast is counted from base.
@@ -323,7 +375,7 @@ export function MotesPanel({ advice, at }: { advice: SetAdvice; at: AdviceAt }):
         </Block>
       )}
       <Flat flat={now.flat} />
-      <Later later={later} />
+      <Later later={later} motes={at.motes} />
       {openUpgrades !== null && (
         <Typography variant="body2" sx={{ mt: 0.75 }} data-testid="spell-advice-upgrades">
           <CellLink text="Every spell you hold, in Upgrades" onOpen={openUpgrades} />
@@ -333,7 +385,7 @@ export function MotesPanel({ advice, at }: { advice: SetAdvice; at: AdviceAt }):
   )
 }
 
-/** One gem's next rank on its row: "base to I: 650 to 689 dmg, +6.0% for 1 mote point", and every later rank on a click. */
+/** One gem's next rank on its row: "base to I: 650 to 689 dmg, +6.0%; use 1 Minor mote you hold", and every later rank on a click. */
 export function NextRank({ gem, at }: { gem: SuggestedGem; at: AdviceAt }): JSX.Element {
   const [open, setOpen] = useState(false)
   const { next, flat } = useMemo(() => adviseSet([gem], { spells: at.data.spells, level: at.level, ranks: at.ranks }), [gem, at])
@@ -341,9 +393,9 @@ export function NextRank({ gem, at }: { gem: SuggestedGem; at: AdviceAt }): JSX.
   if (g === undefined) return <>{flat.at(0)?.words ?? 'Not known'}</>
   return (
     <>
-      {`${at.exported && gem.seen === false ? 'Once you have it, ' : ''}${nextRankText(g)} `}
+      {`${at.exported && gem.seen === false ? 'Once you have it, ' : ''}${nextRankText(g, at.motes)} `}
       <FoldToggle label="every rank" open={open} onToggle={() => setOpen(!open)} testId="spell-suggest-details-ranks" />
-      {open && <Rungs rungs={g.rungs} />}
+      {open && <Rungs rungs={g.rungs} motes={at.motes} />}
     </>
   )
 }
