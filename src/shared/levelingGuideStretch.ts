@@ -38,7 +38,7 @@ export interface LevelSpan {
 }
 
 /** At most this many lines of one kind, close among the other kind, are not a swap. */
-const ODD_LINES = 5
+export const ODD_LINES = 5
 /** How far a run of lines speaks for the time after it when a swap follows (the guide's active gap). */
 const NEAR_MS = 10 * 60_000
 
@@ -95,7 +95,7 @@ const SHIFT = 8
 const SHIFT_LINES = 8
 
 /** The stated lines among lo..hi pay alike enough to be one loadout's. */
-function steady(snap: ProgressionSnap, lo: number, hi: number): boolean {
+export function steady(snap: ProgressionSnap, lo: number, hi: number): boolean {
   const stated = statedOf(snap)
   const logs: number[] = []
   for (let i = lo; i <= hi; i++) if (stated(i) > 0) logs.push(Math.log(stated(i)))
@@ -139,7 +139,7 @@ function runsOf(snap: ProgressionSnap, lo: number, hi: number): Run[] {
   return out
 }
 
-interface Session {
+export interface Session {
   t0: number
   t1: number
   runs: Run[]

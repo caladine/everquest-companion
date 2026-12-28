@@ -11,14 +11,15 @@
 //   4. the swap rules below, for two moments at different levels.
 // What is between is cut at the logins and at each change of kind (levelingGuideStretch.ts).
 //
-// AFTER THE LAST KNOWN MOMENT only its own session is at its level: a login may follow a swap, so
-// later play waits for the next ding or /who (the owner's Dec 14 to 23, 2026: 11.3 hours on the
-// level-55 loadout filed at 49, and gone at the next ding).
+// AFTER THE LAST KNOWN MOMENT the play stays at its level across logins while the log shows no second
+// loadout (`swapSeen`, `tailSwap`): most players have one. From the first sign on, only the moment's own
+// session is at its level: a login may follow a swap, so later play waits for the next ding or /who (the
+// owner's Dec 14 to 23, 2026: 11.3 hours on the level-55 loadout filed at 49, and gone at the next ding).
 
 import type { LevelEvent } from './types'
 import type { ProgressionSnap } from './progressionTypes'
 import { levelCapOn } from './planner/statCaps'
-import { fileParts, holdsCapLines, lastAtOrBefore, linesIn, percentShift, sessionsOf, statedOf, statedSum, type LevelSpan } from './levelingGuideStretch'
+import { fileParts, holdsCapLines, lastAtOrBefore, linesIn, ODD_LINES, percentShift, sessionsOf, statedOf, statedSum, steady, type LevelSpan, type Session } from './levelingGuideStretch'
 
 export { lastAtOrBefore, type LevelSpan }
 
@@ -282,6 +283,45 @@ function between(o: Stretch): LevelSpan[] {
   return a.after === b.before ? sameEnds(o, a.after) : swapped(o, b.before)
 }
 
+/** The cap's lines, more than an odd few, on a loadout last known to be below the cap. */
+const capBelowCap = ({ runs }: Session, level: number): boolean => runs.some((r) => r.cap && r.n > ODD_LINES && level < levelCapOn(r.first))
+
+/** Whether the log up to its last known moment shows a second loadout: a level that does not follow from the
+ *  one before it, a reincarnation (made at the cap) from below 50, or the cap's lines below the cap. */
+function swapSeen(moments: readonly Moment[], snap: ProgressionSnap): boolean {
+  return moments.slice(1).some((b, i) => {
+    const a = moments[i]
+    if (b.before === null ? a.after < levelCapOn(0) : b.before !== a.after) return true
+    return sessionsOf(snap, a.ts, b.ts).some((s) => capBelowCap(s, a.after))
+  })
+}
+
+/** The first session after the last known moment that shows a second loadout, or -1: the cap's lines below
+ *  the cap; more than one level of percents with no ding; or percents per kill that changed `SHIFT` times
+ *  over since the moment, logins between or not (the owner's 433 one-loadout ding pairs: 5 do, and the next
+ *  ding puts such a session back). At the cap itself nothing can show one. */
+function tailSwap(sessions: readonly Session[], level: number, snap: ProgressionSnap): number {
+  const t0 = sessions.find((s) => level < levelCapOn(s.t0))?.t0
+  if (t0 === undefined) return -1
+  return sessions.findIndex((s) => {
+    if (s.t1 <= t0) return false
+    const { lo, hi } = linesIn(snap, t0, s.t1)
+    return capBelowCap(s, level) || statedSum(snap, t0, s.t1) > ONE_LEVEL || !steady(snap, lo, hi)
+  })
+}
+
+/** The play after the last known moment (the top of this file). */
+function afterLast(moments: readonly Moment[], last: Moment, snap: ProgressionSnap, capAt: CapAt): LevelSpan[] {
+  const level = last.after
+  const sessions = sessionsOf(snap, last.ts, Infinity)
+  const k = swapSeen(moments, snap) ? 0 : tailSwap(sessions, level, snap)
+  if (k < 0) return [{ t0: last.ts, t1: Infinity, level }]
+  const own = k === 0 ? level : null
+  // from the sign on, the cap's lines still say the cap
+  const rest = fileParts(sessions.slice(k), { first: own, last: null, mid: null, idle: null, cap: capAt, ends: { from: own, to: null } })
+  return k === 0 ? rest : [{ t0: last.ts, t1: sessions[k].t0, level }, ...rest]
+}
+
 /** The level the player was at, stretch by stretch; time at no known level is absent. */
 export function levelSpans(dings: readonly LevelEvent[], reinc: readonly number[], snap: ProgressionSnap): LevelSpan[] {
   const moments = momentsOf(dings, reinc, snap)
@@ -298,8 +338,7 @@ export function levelSpans(dings: readonly LevelEvent[], reinc: readonly number[
     out.push(...(past ?? between({ a: moments[i], b: moments[i + 1], one: one[i], snap, capAt })))
     if (past !== null) i = j - 1
   }
-  // after the last moment its own session only: the cap's lines still say the cap
-  return [...out, ...fileParts(sessionsOf(snap, last.ts, Infinity), { ...unknown, first: last.after, ends: { from: last.after, to: null } })].filter((s) => s.t1 > s.t0 && s.level >= 1)
+  return [...out, ...afterLast(moments, last, snap, capAt)].filter((s) => s.t1 > s.t0 && s.level >= 1)
 }
 
 /** The level at an instant, over spans in time order. */

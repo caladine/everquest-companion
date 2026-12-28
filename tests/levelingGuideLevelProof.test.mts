@@ -96,13 +96,61 @@ test("cap time in the ding's own zone is not counted in the ding's hours", () =>
   )
 })
 
-test('play after a login is left out and counted as unknown until a ding or your own /who says the level', () => {
+// One loadout: a ding to 30, then three evenings and no ding.
+const evenings: Told = {
+  play: [20, 21, 22, 23].map((d) => ({ zone: 'Unrest', from: at(d, 18, 1), n: 16, pct: 1 })),
+  dings: [
+    [at(19, 18), 29],
+    [at(20, 18), 30]
+  ],
+  logins: [20, 21, 22].map((d) => [at(d, 19), at(d + 1, 18)])
+}
+
+test('a player whose log shows no loadout swap keeps every evening after a ding at its level', () => {
+  for (const until of [21, 22, 23]) {
+    const log = guide({ ...evenings, until: at(until, 23) })
+    assert.deepEqual(farm(log), [['Unrest', 30, (until - 19) * 15]])
+    assert.equal(log.unknownHours, 0)
+  }
+})
+
+test('after a first sign of a second loadout the same player keeps only the evening of the ding', () => {
+  const only = (o: Told, besides = 0): void => {
+    const log = guide(o)
+    assert.equal(farm(log).find((r) => r[1] === 30)?.[2], 15)
+    assert.ok(Math.abs(log.unknownHours - 0.75 - besides) < 1e-9)
+  }
+  only({ ...evenings, dings: [[at(18, 18), 41], [at(19, 18), 29], [at(20, 18), 30]] })
+  only({ ...evenings, who: [[at(19, 19), 41]] })
+  only({ ...evenings, play: [{ zone: 'Hate', from: at(19, 18, 30), n: 10, pct: null }, ...evenings.play] }, 0.15)
+})
+
+test('a sign after the ding takes that evening and later ones, not the evenings before it', () => {
+  const [a, b, c, d] = evenings.play
+  const signs = [
+    { ...c, pct: null },
+    { ...c, pct: 0.05 },
+    { ...c, pct: 6 }
+  ]
+  for (const sign of signs) {
+    const log = guide({ ...evenings, play: [a, b, sign, d] })
+    assert.deepEqual(farm(log), [['Unrest', 30, 30]])
+    assert.ok(Math.abs(log.unknownHours - 0.5) < 1e-9)
+  }
+  // a few lines too small to state a percent are no sign
+  assert.deepEqual(farm(guide({ ...evenings, play: [a, b, { ...c, n: 3, pct: null }, d] })), [['Unrest', 30, 47]])
+})
+
+test('once a swap is seen, play after a login is left out and counted as unknown until a ding or your own /who says the level', () => {
   const told: Told = {
     play: [
       { zone: 'Unrest', from: at(20, 18, 1), n: 11, pct: 1 },
       { zone: 'Mistmoore', from: at(21, 18, 1), n: 31, pct: 1 }
     ],
-    dings: [[at(20, 18), 30]],
+    dings: [
+      [at(19, 18), 12],
+      [at(20, 18), 30]
+    ],
     logins: [[at(20, 19), at(21, 18)]]
   }
   const open = guide(told)

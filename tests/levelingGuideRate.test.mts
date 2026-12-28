@@ -242,8 +242,7 @@ test('a visit is one stay in one zone: a zone line or a logout starts the next; 
   // a logout inside one zone interval splits the stay too
   const camped = guideFromLog({
     snap: snapOf({ samples: [...every2(2, 38), ...every2(52, 118)], zones: [['A', -1, 120]], offline: [[40, 50]] }),
-    // the ding after the login: it says the play since the login was at 20 too
-    dings: [ding(0, 20), ding(120, 21)],
+    dings: [ding(0, 20)],
     spends: [],
     loot: [],
     rate: 'base'

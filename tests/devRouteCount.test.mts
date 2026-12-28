@@ -92,6 +92,25 @@ test('play whose level no line has said yet is pending, and is counted exactly o
   assert.equal(pendingHours(later, once), 0)
 })
 
+test('evenings My log files at the last ding because no swap was ever seen stay pending, then are counted once', () => {
+  const told: Told = {
+    play: [19, 20, 21, 22].map((d) => ({ zone: 'Unrest', from: at(d, 18, 1), n: 16, pct: 1 })),
+    dings: [[at(19, 17), 29], [at(20, 18), 30]],
+    logins: [19, 20, 21].map((d) => [at(d, 19), at(d + 1, 18)])
+  }
+  const joined = (o: Told): JoinedLog => ({ snap: { ...snapOf(o), lastTs: at(22, 23) }, leveling: { levels: dingsOf(o), aaGains: [], aaSpends: [], aaPotions: [] }, loot: [] })
+  const hours = (t: RouteTotal): number => t.gold.reduce((a, g) => a + g[3], 0)
+  const total = countOn(joined(told), null)
+  assert.equal(total.countedTo, at(20, 18))
+  const before = hours(total)
+  assert.ok(Math.abs(before - 0.25) < 1e-9, 'only the evening before the ding')
+  assert.deepEqual(countOn(joined(told), total), total, 'another run adds nothing')
+  assert.ok(Math.abs(pendingHours(joined(told), total) - 0.75) < 1e-9)
+  const next = joined({ ...told, dings: [...told.dings, [at(22, 18, 17), 31]] })
+  assert.ok(Math.abs(hours(countOn(next, total)) - before - 0.75) < 1e-9)
+  assert.equal(pendingHours(next, countOn(next, total)), 0)
+})
+
 test('a moment is settled only once the log runs a minute past it', () => {
   const ding = at(23, 21, 17)
   assert.ok(countOn(logOf(ding + 30_000), null).countedTo < ding)

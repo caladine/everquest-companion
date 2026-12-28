@@ -99,7 +99,14 @@ node --max-old-space-size=8192 --import tsx scripts/community/dev-route.mts --pa
 4. The swap rules in the next section.
 
 - A stretch is cut at each login and at each change between the two kinds of line (`levelingGuideStretch.ts`). A part with no evidence is left out.
-- After the last known moment only its own session is at its level: a login may follow a swap.
+- **After the last known moment** play stays at its level across logins while the log shows no second loadout: most players have one. From the
+  first sign on, only the moment's own session is at its level, since a login may follow a swap. The signs (`swapSeen`, `tailSwap`):
+  - a ding or `/who` that does not follow from the level before it, or a reincarnation from below 50;
+  - more than 5 lines with no percent on a loadout below the cap;
+  - after the last moment only: over 110 percent with no ding, or percents per kill that change 8 times over, logins between or not. The change
+    alone is false in 5 of the owner's 433 one-loadout ding pairs, so it never counts against play before a known moment.
+  - A sign after the last moment leaves the evenings before it alone. A hole in the log over a ding looks like a swap too.
+  - The developer's route counts none of this play: it stops at the last settled moment.
 - A session whose percents per kill change 8 times over at one line is two loadouts, so an end's level does not hold through it.
 - Checked on the owner's 517 `/who` rows, each judged with the rows within 30 minutes of it taken away: 441 right, 38 wrong, 38 at no level.
   The old rule: 205 right, 43 wrong, 269 at no level. The wrong ones are mostly the minutes around a swap.
