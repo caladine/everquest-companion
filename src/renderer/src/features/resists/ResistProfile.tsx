@@ -44,6 +44,7 @@ import {
   benchmarkRangeText,
   benchmarkText,
   countText,
+  labelCountText,
   doesNotFitText,
   estimateText,
   evidenceByFamily,
@@ -259,7 +260,7 @@ function AxisAnswer({ row, color }: { row: MobResistAxis; color: string }): JSX.
       <Typography variant="caption" sx={{ color, flex: 1, minWidth: 0 }} data-testid={`resist-tag-${row.axis}`}>
         {tagText(row.tag, provisional(est.nInformative))}
         <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }} data-testid={`resist-count-${row.axis}`}>
-          {` · ${resistedText(est.empirical)}`}
+          {` · ${labelCountText(est.empirical, est.levelUnknown, provisional(est.nInformative))}`}
         </Typography>
         {row.benchmark && (
           <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }} data-testid={`resist-guidance-${row.axis}`}>
