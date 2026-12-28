@@ -60,7 +60,7 @@ import { ITEM_MERGE_MAX_TIER } from '../../../../shared/itemStats'
 import { isAmplified, percentLabel, withAmplification, type ItemUpgradeState } from '../../../../shared/itemUpgrade'
 import { GEAR_PERCENT_STAT_KEYS, GEAR_STAT_KEYS, isGearStatKey, type GearRow, type GearStatKey, type GearStats } from '../../../../shared/planner/gear'
 import { gearRatio, scaleGearRow } from '../../../../shared/planner/gearScale'
-import type { WornRank } from '../../../../shared/planner/ownRank'
+import { countedState, markOwnAmplified, markOwnRank, type WornRank } from '../../../../shared/planner/ownRank'
 import { withWornSocket } from '../../../../shared/planner/wornEffect'
 import { itemTierKey } from '../../../../shared/itemStats'
 import { handsRatio, type OffHand, type Swing } from '../../../../shared/planner/meleeModel'
@@ -148,6 +148,12 @@ export function wornCell(host: PlannerInventoryHost, byKey: ReadonlyMap<string, 
   const donor = by === undefined ? undefined : byKey.get(itemTierKey(by))
   const row = base === undefined ? undefined : withWornSocket(scaleGearRow(base, withAmplification(state, amplified, donor === undefined ? undefined : by), donor), exaltation)
   return { name: host.name, tier: host.tier, ...(amplified ? { amplified } : {}), ...(by === undefined ? {} : { amplifiedBy: by }), row }
+}
+
+/** The worn copy as the Best in slot sheet reads it, beside its picks: at the slider, or at its own rank above it (`keepRank`), with its own Amplification. */
+export function sheetWornCell(host: PlannerInventoryHost, byKey: ReadonlyMap<string, GearRow>, state: ItemUpgradeState, keepRank: boolean): WornCell {
+  const read = wornCell(host, byKey, countedState(state, host.tier, keepRank))
+  return read.row === undefined ? read : { ...read, row: markOwnAmplified(markOwnRank(read.row, state, host.tier, keepRank), state, read.amplified === true) }
 }
 
 /** `Thelvorn, Blade of Light +5`, `Ring +11 (amplified)`: a worn copy's name, its tier when past base. */

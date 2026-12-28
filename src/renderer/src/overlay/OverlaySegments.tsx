@@ -55,24 +55,40 @@ export function ToolsRow({ noDrag, testId, children }: { noDrag: CSSProperties; 
  * they run over, the row goes and the window height it would have needed is remembered at that
  * width. It comes back when the window is that tall, or at any new width (the row wraps by width,
  * so the old need no longer holds; a layout effect, so the trial frame is never painted).
+ *
+ * `shell` is the box the row must fit in: the window's own root, or its `OverlayBody`. `drawn` names what else decides the
+ * height (the text size, a line that comes and goes): when it changes, the row is tried again.
  */
-export function useToolsRowRoom(shell: RefObject<HTMLElement | null>, wanted: boolean): boolean {
+export function useToolsRowRoom(shell: RefObject<HTMLElement | null>, wanted: boolean, drawn = ''): boolean {
   const size = useWindowSize()
-  const [need, setNeed] = useState<{ w: number; h: number } | null>(null)
-  const room = need?.w !== size.w || size.h >= need.h
+  const [need, setNeed] = useState<{ w: number; h: number; drawn: string } | null>(null)
+  const room = need?.w !== size.w || need.drawn !== drawn || size.h >= need.h
   useLayoutEffect(() => {
     const el = shell.current
     if (!wanted || !room || el === null) return
     let used = 0
     for (const child of Array.from(el.children)) {
       const pos = getComputedStyle(child).position
-      if (pos !== 'absolute' && pos !== 'fixed' && child instanceof HTMLElement) used += child.offsetHeight
+      if (pos !== 'absolute' && pos !== 'fixed' && child instanceof HTMLElement) used += child.getBoundingClientRect().height // the drawn height: a scaled line's own is the unscaled one
     }
     const over = used - el.clientHeight
-    if (over > 1) setNeed({ w: size.w, h: size.h + over })
+    if (over > 1) setNeed({ w: size.w, h: size.h + over, drawn })
     // Once a need is set at this size `room` turns false and this returns above: no loop.
-  }, [shell, wanted, room, size.w, size.h])
+  }, [shell, wanted, room, size.w, size.h, drawn])
   return room
+}
+
+/**
+ * EVERYTHING BETWEEN THE TITLE BAR AND THE FOOTER, for a window that draws lines beside its list (a note, a status). Those
+ * lines follow the text size and do not shrink, so in a small window at large text they pushed the footer, and A− / A+
+ * with it, past the bottom edge. This box takes the room the two bars leave and cuts off what does not fit.
+ */
+export function OverlayBody({ box, children }: { box: RefObject<HTMLDivElement | null>; children: ReactNode }): JSX.Element {
+  return (
+    <div ref={box} style={{ flex: '1 1 0', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      {children}
+    </div>
+  )
 }
 
 /** One pill: the sections inside it share a border and read as one switch. */

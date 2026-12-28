@@ -27,6 +27,7 @@ import { slayerOverlayAreasFor } from '@shared/slayerOverlay'
 import { OverlayHeader } from './OverlayHeader'
 import { type OverlayChrome, useOverlayChrome } from './useOverlayChrome'
 import { FOOTER_ROW, ScaledContent } from './overlayScale'
+import { useToolsRowRoom } from './OverlaySegments'
 import { markZones, type MarkZoneInput, timerLabelLengths } from './markZones'
 import { labelRows } from '../features/maps/mobPins'
 import { useOverlayModule } from './useOverlayModule'
@@ -190,7 +191,8 @@ function Corners({ fit }: { fit: ExtentFit }): JSX.Element {
 
 /** The footer bar, unlocked only: the layer chips, Fit, the background slider and the text size, at
  *  the bottom like the XP window's controls, so the header stays one slim line over the map (owner,
- *  2026-10-13). */
+ *  2026-10-13). It wraps upward, so it stands in a box that ends at the header: when it would be taller than that, the
+ *  chips go and the header keeps its Lock and Close (2026-12-28). The box itself takes no pointer; the map does. */
 function PinsFooter({
   layers,
   achievements,
@@ -208,12 +210,17 @@ function PinsFooter({
   follow: [boolean, () => void]
   chrome: OverlayChrome
 }): JSX.Element {
+  const box = useRef<HTMLDivElement>(null)
+  const zoomed = zoom.view != null
+  const roomy = useToolsRowRoom(box, true, `${String(achievements)} ${String(zoomed)}`)
   return (
-    <div
-      data-testid="map-pins-footer"
-      style={{ ...FOOTER_ROW, ...BAR, bottom: 0, padding: 0, background: 'rgba(14,17,21,0.78)' }}
-    >
-      <LayerChips layers={layers} achievements={achievements} onToggle={onToggle} onFit={zoom.reset} zoomed={zoom.view != null} follow={follow[0]} onFollow={follow[1]} bg={bg[0]} onBg={bg[1]} textScale={chrome.textScale} patch={chrome.patch} noDrag={chrome.noDrag} />
+    <div ref={box} style={{ ...BAR, top: HEADER_PX, bottom: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', pointerEvents: 'none' }}>
+      <div
+        data-testid="map-pins-footer"
+        style={{ ...FOOTER_ROW, padding: 0, background: 'rgba(14,17,21,0.78)', pointerEvents: 'auto' }}
+      >
+        <LayerChips layers={layers} achievements={achievements} onToggle={onToggle} onFit={zoom.reset} zoomed={zoomed} follow={follow[0]} onFollow={follow[1]} bg={bg[0]} onBg={bg[1]} textScale={chrome.textScale} patch={chrome.patch} noDrag={chrome.noDrag} roomy={roomy} />
+      </div>
     </div>
   )
 }

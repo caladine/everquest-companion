@@ -139,7 +139,8 @@ export function LayerChips({
   onBg,
   textScale,
   patch,
-  noDrag
+  noDrag,
+  roomy
 }: {
   layers: PinLayers
   /** Offer the Achievements chip (there are picked counters to draw). */
@@ -157,36 +158,42 @@ export function LayerChips({
   textScale: number
   patch: OverlayChrome['patch']
   noDrag: CSSProperties
+  /** The window has the height for the chips; without it, only the slider and A− / A+. */
+  roomy: boolean
 }): JSX.Element {
   return (
     <div style={{ display: 'flex', flexGrow: 1, alignItems: 'center', gap: 4, padding: '2px 6px', flexWrap: 'wrap', color: 'rgba(255,255,255,0.7)', ...noDrag }}>
-      {(achievements ? [...CHIPS, ACHIEVEMENTS_CHIP] : CHIPS).map(([k, label]) => (
-        <button
-          key={k}
-          type="button"
-          data-testid={`map-pins-chip-${k}`}
-          aria-pressed={layers[k]}
-          onClick={() => {
-            onToggle(k)
-          }}
-          style={chipStyle(layers[k])}
-        >
-          {label}
-        </button>
-      ))}
-      <button
-        type="button"
-        data-testid="map-pins-follow"
-        aria-pressed={follow}
-        onClick={onFollow}
-        style={chipStyle(follow)}
-      >
-        Auto-hide
-      </button>
-      {zoomed && (
-        <button type="button" data-testid="map-pins-fit" onClick={onFit} style={{ ...chipStyle(true), borderStyle: 'dashed' }}>
-          Fit
-        </button>
+      {roomy && (
+        <>
+          {(achievements ? [...CHIPS, ACHIEVEMENTS_CHIP] : CHIPS).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              data-testid={`map-pins-chip-${k}`}
+              aria-pressed={layers[k]}
+              onClick={() => {
+                onToggle(k)
+              }}
+              style={chipStyle(layers[k])}
+            >
+              {label}
+            </button>
+          ))}
+          <button
+            type="button"
+            data-testid="map-pins-follow"
+            aria-pressed={follow}
+            onClick={onFollow}
+            style={chipStyle(follow)}
+          >
+            Auto-hide
+          </button>
+          {zoomed && (
+            <button type="button" data-testid="map-pins-fit" onClick={onFit} style={{ ...chipStyle(true), borderStyle: 'dashed' }}>
+              Fit
+            </button>
+          )}
+        </>
       )}
       {/* The slider gives up its width first, so the text size fits beside it in the default window. */}
       <span style={{ display: 'flex', flexGrow: 1, alignItems: 'center', gap: 4, font: `600 10px ${OVERLAY_FONT}`, color: 'rgba(255,255,255,0.7)' }}>
