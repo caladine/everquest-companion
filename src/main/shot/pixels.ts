@@ -165,6 +165,91 @@ export function ocrGray(img: Rgba, k: number): { w: number; h: number; gray: Uin
   return { w: W, h: H, gray }
 }
 
+/** A flat bar behind a line of text: a list's selected row. `rgb` is its own colour. */
+interface Bar {
+  box: Box
+  rgb: readonly [number, number, number]
+}
+
+/** A bar's brightest channel: over the dark skin, under the text (the game's selected row is 128, its text 170 and up). */
+const BAR_MIN = 60
+const BAR_MAX = 200
+/** Pixels this near the bar's colour are the bar. */
+const BAR_SLACK = 4
+/** The unbroken stretch of one colour that starts a bar, in pixels: the padding over its text (about 570 at 1x). Not a share
+ *  of the picture's width: the window may be a small part of a whole screen. */
+const BAR_WIDTH = 200
+/** A row still in the bar shows its colour over this much of it, whatever text and icon cover the rest. */
+const BAR_SHOWN = 0.2
+/** Shorter than a line of text at 1x is a rule or a frame, not a row. */
+const BAR_ROWS = 10
+/** The bar's blurred edge on a magnified picture. */
+const BAR_EDGE = 2
+
+const nearRgb = (d: Uint8Array, p: number, q: readonly [number, number, number]): boolean =>
+  Math.abs(d[p] - q[0]) <= BAR_SLACK && Math.abs(d[p + 1] - q[1]) <= BAR_SLACK && Math.abs(d[p + 2] - q[2]) <= BAR_SLACK
+
+/** The longest stretch of one bar colour on row `y`, as a one-row bar; null when none is wide enough. */
+function flatRun(img: Rgba, y: number): Bar | null {
+  const { w, data } = img
+  let best: Bar | null = null
+  let x = 0
+  while (x < w) {
+    const p = (y * w + x) * 4
+    const rgb = [data[p], data[p + 1], data[p + 2]] as const
+    let end = x + 1
+    while (end < w && nearRgb(data, (y * w + end) * 4, rgb)) end++
+    const lit = Math.max(...rgb)
+    if (lit >= BAR_MIN && lit <= BAR_MAX && end - x >= BAR_WIDTH && end - x > (best?.box.w ?? 0)) best = { box: { x, y, w: end - x, h: 1 }, rgb }
+    x = end
+  }
+  return best
+}
+
+function showsBar(img: Rgba, y: number, { box, rgb }: Bar): boolean {
+  let n = 0
+  for (let x = box.x; x < box.x + box.w; x++) if (nearRgb(img.data, (y * img.w + x) * 4, rgb)) n++
+  return n >= box.w * BAR_SHOWN
+}
+
+function bars(img: Rgba): Bar[] {
+  const out: Bar[] = []
+  let y = 0
+  while (y < img.h) {
+    const bar = flatRun(img, y)
+    let end = y + 1
+    while (bar !== null && end < img.h && showsBar(img, end, bar)) end++
+    if (bar !== null && end - y >= BAR_ROWS) out.push({ ...bar, box: { ...bar.box, h: end - y } })
+    y = bar !== null && end - y >= BAR_ROWS ? end : y + 1
+  }
+  return out
+}
+
+/** One bar's pixels of `img` written to `data`: its colour to black, what is brighter stretched to full contrast. */
+function levelBar(img: Rgba, { box, rgb }: Bar, data: Uint8Array): void {
+  const x0 = Math.max(0, box.x - BAR_EDGE)
+  const x1 = Math.min(img.w, box.x + box.w + BAR_EDGE)
+  const y1 = Math.min(img.h, box.y + box.h + BAR_EDGE)
+  for (let y = Math.max(0, box.y - BAR_EDGE); y < y1; y++) {
+    for (let p = (y * img.w + x0) * 4; p < (y * img.w + x1) * 4; p += 4) {
+      for (let c = 0; c < 3; c++) data[p + c] = Math.round((Math.max(0, img.data[p + c] - rgb[c]) * 255) / (255 - rgb[c]))
+    }
+  }
+}
+
+/**
+ * The picture with each selected row's bar taken down to black and its text stretched back to full contrast, so the row
+ * reads as its neighbours do (Malkil, 2026-12-28: tesseract read `Money (15010p) ... x158` on the grey bar as
+ * `@orer rs) 10 konvosmOnczr`). The same picture back when it has no bar.
+ */
+export function levelBars(img: Rgba): Rgba {
+  const found = bars(img)
+  if (found.length === 0) return img
+  const data = new Uint8Array(img.data)
+  for (const bar of found) levelBar(img, bar, data)
+  return { w: img.w, h: img.h, data }
+}
+
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1

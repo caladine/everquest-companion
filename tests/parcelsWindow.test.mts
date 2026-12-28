@@ -6,17 +6,21 @@
 
 import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import type { AhRow, AuctionHouseSnap } from '../src/shared/auctionHouse'
 import { ledgerLines } from '../src/shared/auctionLedger'
 import { mergeParcelReads, parseParcelReads, withParcels, SLACK_MS } from '../src/shared/auctionParcels'
 import { logPrices } from '../src/shared/itemPrice'
-import { looksLikeParcelsWindow, parcelCellsOf, parcelKey, parcelRowOf, parcelRowsOf, sentOf, type ParcelRow } from '../src/shared/parcelsWindow'
-import { isParcelsWord } from '../src/main/shot/captureRead.ts'
+import { looksLikeParcelsWindow, parcelCellsOf, parcelKey, parcelRowOf, parcelRowsOf, sentOf, soldOf, type ParcelRow } from '../src/shared/parcelsWindow'
+import { isParcelsWord, readCapture } from '../src/main/shot/captureRead.ts'
 import { arialAtlas, type FontAtlas } from '../src/main/shot/fontAtlas.ts'
 import { readFont } from '../src/main/shot/fontReader.ts'
 import { stopOcr } from '../src/main/shot/ocr.ts'
-import { readParcelsShot } from '../src/main/shot/parcelsShot.ts'
-import type { Rgba } from '../src/main/shot/pixels.ts'
+import { lineText, readParcelsShot } from '../src/main/shot/parcelsShot.ts'
+import { levelBars, type Rgba } from '../src/main/shot/pixels.ts'
+import type { ShotReaders } from '../src/main/shot/readItemShot.ts'
+import { readPopupLines } from '../src/main/shot/popupLines.ts'
+import { readPng } from './shotPng.mts'
 
 after(() => stopOcr())
 
@@ -69,6 +73,18 @@ test('a read line splits into its cells: the weekday glued to From, a cut Qty, t
     note: 'Purchased'
   })
   assert.equal(parcelCellsOf('Item Name Qty From Sent Note'), null)
+})
+
+test('a count OCR glued to its item is still the count; a Note with none sold one', () => {
+  assert.deepEqual(soldOf('Sold Fruitx158'), { item: 'Fruit', count: 158 })
+  assert.deepEqual(soldOf('Sold Pretend Box x2'), { item: 'Pretend Box', count: 2 })
+  assert.deepEqual(soldOf('Sold Pretend Box'), { item: 'Pretend Box', count: 1 })
+})
+
+test('the scrollbar’s arrow read as a digit is not part of the Note; a digit split from its number is kept', () => {
+  const word = (text: string, x: number, w: number): { text: string; box: { x: number; y: number; w: number; h: number } } => ({ text, box: { x, y: 0, w, h: 17 } })
+  assert.equal(lineText({ text: 'Fruit x158 1', words: [word('Fruit', 610, 40), word('x158', 656, 38), word('1', 896, 10)] }), 'Fruit x158')
+  assert.equal(lineText({ text: 'Fruit x15 8', words: [word('Fruit', 610, 40), word('x15', 656, 28), word('8', 687, 8)] }), 'Fruit x15 8')
 })
 
 test('the window is told by its header or its count line; rows are read only under one', () => {
@@ -193,12 +209,15 @@ function drawGlyph(img: Rgba, g: FontAtlas['glyphs'][string], at: { pen: number;
     }
 }
 
-/** The window's dark background with lines of text drawn in Arial at 12 px, each `[x, text, rgb]` on its row. */
-function drawWindow(a: FontAtlas, rows: readonly (readonly [number, string, readonly [number, number, number]][])[], w = 900): Rgba {
+/** The window's dark background with lines of text drawn in Arial at 12 px, each `[x, text, rgb]` on its row; the rows in
+ *  `selected` on the game's grey bar. */
+function drawWindow(a: FontAtlas, rows: readonly (readonly [number, string, readonly [number, number, number]][])[], selected: readonly number[] = []): Rgba {
+  const w = 900
   const pitch = 22
   const h = pitch * (rows.length + 1)
   const img: Rgba = { w, h, data: new Uint8Array(w * h * 4) }
   for (let i = 0; i < w * h; i++) img.data.set([20, 20, 22, 255], i * 4)
+  for (const r of selected) for (let y = pitch * r + 6; y < pitch * (r + 1) + 6; y++) for (let x = 12; x < w - 20; x++) img.data.set([128, 128, 128, 255], (y * w + x) * 4)
   rows.forEach((cells, r) => {
     for (const [x0, text, rgb] of cells) {
       let pen = x0
@@ -212,40 +231,87 @@ function drawWindow(a: FontAtlas, rows: readonly (readonly [number, string, read
   return img
 }
 
+const TEXT = [220, 220, 220] as const
+const HEAD = [120, 150, 230] as const
+const cols = (name: string, qty: string, sent: string, note: string): [number, string, readonly [number, number, number]][] => [
+  [40, name, TEXT],
+  [205, qty, TEXT],
+  [235, 'Auction Ho', TEXT],
+  [310, sent, TEXT],
+  [505, note, TEXT]
+]
+
+/** A window of four parcels, the rows of `selected` (0 the first parcel) on the game's grey bar. */
+const fourParcels = (a: FontAtlas, selected: readonly number[] = []): Rgba =>
+  drawWindow(
+    a,
+    [
+      [[10, 'Total Parcel Count: 4', [60, 200, 60]]],
+      [
+        [40, 'Item Name', HEAD],
+        [205, 'Qty', HEAD],
+        [235, 'From', HEAD],
+        [310, 'Sent', HEAD],
+        [505, 'Note', HEAD]
+      ],
+      // No capital I: Arial draws I and l alike, and the app tells them apart by the catalog's words (fontWords.ts).
+      cols('Money (2471p)', '247', 'Thu Dec 17 12:08:16 2026', 'Sold Spell: Dreamt Bolt x1'),
+      cols('Money (902p)', '902', 'Wed Dec 16 05:52:55 2026', 'Sold Fictional Blade +2 x3'),
+      cols('Spell: Pretend Wa', '3', 'Thu Dec 17 19:08:28 2026', 'Purchased'),
+      cols('Made Up Gem', '1', 'Thu Dec 17 19:07:11 2026', 'Purchased')
+    ],
+    selected.map((r) => r + 2)
+  )
+
+const FOUR_ROWS = [
+  ['sold', '2026-12-17', '12:08:16', 2471, 'Spell: Dreamt Bolt', 1],
+  ['sold', '2026-12-16', '05:52:55', 902, 'Fictional Blade +2', 3],
+  ['bought', '2026-12-17', '19:08:28', null, 'Spell: Pretend Wa', 3],
+  ['bought', '2026-12-17', '19:07:11', null, 'Made Up Gem', 1]
+]
+
+const told = (rows: readonly ParcelRow[]): unknown[] => rows.map((r) => [r.kind, r.day, r.at, r.plat ?? null, r.item, r.count])
+
 test('a drawn Parcels window reads back row by row', { skip: NO_GDI }, async () => {
   const a = atlas as FontAtlas
-  const text = [220, 220, 220] as const
-  const head = [120, 150, 230] as const
-  const cols = (name: string, qty: string, sent: string, note: string): [number, string, readonly [number, number, number]][] => [
-    [40, name, text],
-    [205, qty, text],
-    [235, 'Auction Ho', text],
-    [310, sent, text],
-    [505, note, text]
-  ]
-  const img = drawWindow(a, [
-    [[10, 'Total Parcel Count: 4', [60, 200, 60]]],
-    [
-      [40, 'Item Name', head],
-      [205, 'Qty', head],
-      [235, 'From', head],
-      [310, 'Sent', head],
-      [505, 'Note', head]
-    ],
-    // No capital I: Arial draws I and l alike, and the app tells them apart by the catalog's words (fontWords.ts).
-    cols('Money (2471p)', '247', 'Thu Dec 17 12:08:16 2026', 'Sold Spell: Dreamt Bolt x1'),
-    cols('Money (902p)', '902', 'Wed Dec 16 05:52:55 2026', 'Sold Fictional Blade +2 x3'),
-    cols('Spell: Pretend Wa', '3', 'Thu Dec 17 19:08:28 2026', 'Purchased'),
-    cols('Made Up Gem', '1', 'Thu Dec 17 19:07:11 2026', 'Purchased')
-  ])
-  const shot = await readParcelsShot(img, { font: (i) => Promise.resolve(readFont(i, a)) })
-  assert.deepEqual(
-    shot.rows.map((r) => [r.kind, r.day, r.at, r.plat ?? null, r.item, r.count]),
-    [
-      ['sold', '2026-12-17', '12:08:16', 2471, 'Spell: Dreamt Bolt', 1],
-      ['sold', '2026-12-16', '05:52:55', 902, 'Fictional Blade +2', 3],
-      ['bought', '2026-12-17', '19:08:28', null, 'Spell: Pretend Wa', 3],
-      ['bought', '2026-12-17', '19:07:11', null, 'Made Up Gem', 1]
-    ]
-  )
+  const shot = await readParcelsShot(fourParcels(a), { font: (i) => Promise.resolve(readFont(i, a)) })
+  assert.deepEqual(told(shot.rows), FOUR_ROWS)
+})
+
+test('a selected row on its grey bar reads like the rest, whichever row it is', { skip: NO_GDI }, async () => {
+  const a = atlas as FontAtlas
+  for (const selected of [[0], [1], [2], [3], [1, 2]]) {
+    const shot = await readParcelsShot(fourParcels(a, selected), { font: (i) => Promise.resolve(readFont(i, a)) })
+    assert.deepEqual(told(shot.rows), FOUR_ROWS, `selected: ${selected.join(', ')}`)
+  }
+})
+
+test('levelBars gives back the very picture when no row is selected', { skip: NO_GDI }, () => {
+  const img = fourParcels(atlas as FontAtlas)
+  assert.equal(levelBars(img), img)
+})
+
+// ---- the real window ----
+
+const ONE_SALE = readPng(join(import.meta.dirname, 'fixtures', 'shots', 'parcels-window-one-sale.png'))
+/** OCR alone, no install and no font. */
+const NO_READERS: ShotReaders = { index: () => Promise.resolve(null), cell: () => null, textures: () => [] }
+const FRUIT = [['sold', '2026-12-27', '15:46:26', 15010, 'Fruit', 158]]
+
+test('one parcel, its row selected, reads as its sale by OCR alone and with the font (Malkil, 2026-12-28)', async () => {
+  assert.deepEqual(told((await readParcelsShot(ONE_SALE, {})).rows), FRUIT)
+  if (atlas !== null) assert.deepEqual(told((await readParcelsShot(ONE_SALE, { font: (i) => Promise.resolve(readFont(i, atlas)) })).rows), FRUIT)
+})
+
+test('that picture is known as the Parcels window by a paste and by a capture, and its sale reaches the ledger', async () => {
+  // A paste, a drop and the inbox tell the window by the popup read (pictureIntake.ts).
+  assert.ok(looksLikeParcelsWindow((await readPopupLines(ONE_SALE)).lines))
+  const { parcels } = await readCapture(ONE_SALE, NO_READERS)
+  assert.deepEqual(told(parcels?.rows ?? []), FRUIT)
+  const kept = Object.values(mergeParcelReads({}, parcels?.rows ?? []))
+  const out = withParcels(snap([pickup('Sun Dec 27 16:10:00 2026', 15010)]), kept)
+  assert.equal(out?.rows.length, 1)
+  const line = ledgerLines(out, null)[0]
+  assert.deepEqual({ item: line.item, count: line.count, net: line.net, parcels: line.parcels }, { item: 'Fruit', count: 158, net: 15010, parcels: 'named' })
+  assert.deepEqual(ledgerLines(withParcels(snap([]), kept), null).map((l) => [l.item, l.count, l.net, l.parcels]), [['Fruit', 158, 15010, 'added']])
 })

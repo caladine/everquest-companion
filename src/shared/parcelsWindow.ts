@@ -88,9 +88,9 @@ export function moneyOf(name: string): number | undefined {
   return m === null ? undefined : Number(m[1].replace(/,/g, ''))
 }
 
-/** `Sold Spell: Forlorn Deeds x1` → the item and the count; a Note with no `xN` sold one. */
+/** `Sold Spell: Forlorn Deeds x1` → the item and the count, OCR's lost space too (`Fruitx158`); a Note with no `xN` sold one. */
 export function soldOf(note: string): { item: string; count: number } | null {
-  const m = /^Sold\s+(.+?)(?:\s+x\s*(\d+))?$/i.exec(note.trim())
+  const m = /^Sold\s+(.+?)(?:(?:\s+x\s*|x)(\d+))?$/i.exec(note.trim())
   if (m === null || m[1].trim() === '') return null
   return { item: m[1].trim(), count: m[2] === undefined ? 1 : Number(m[2]) }
 }
