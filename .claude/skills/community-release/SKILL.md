@@ -55,8 +55,8 @@ Two scripts do the mechanical steps, each with `--dry-run`: `scripts/community/r
    `src/renderer/src/data/levelingDevRoute.json` with `scripts/community/dev-route.mts` in a work tree (the command, the parity build it needs and the
    archives to skip: `docs/community/agent/areas/leveling.md`, "The developer's route is GENERATED"): the owner's main character's archives oldest
    first, then its live log, read-only.
-   - Never hand-edit rows. Check that the file's `about` span ends today and that its rows match "My log" for the same character. Commit, merge.
-   - It reads only the log written since the last run, and rebuilds by itself when the formula changed (`--full` forces it).
+   - Never hand-edit rows. It adds only the play since the last run, up to the last ding or `/who`; the `about` span ends there. Commit, merge.
+   - Never pass `--full` (a recount) without the owner's word. A run that refuses to write because counted rows would shrink is a failed run.
    - A failed run does not stop the release: it ships the last file, and the owner is told.
 
 ## 1. Before the tag

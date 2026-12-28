@@ -9,6 +9,7 @@ Developer's route. Asks: [leveling-zones.md](../../requirements/leveling-zones.m
 - [The developer's route is GENERATED](#the-developers-route-is-generated)
 - [What the log gives](#what-the-log-gives)
 - [Reading levels](#reading-levels)
+- [Which level was being played](#which-level-was-being-played)
 - [Loadout swaps the log does not state](#loadout-swaps-the-log-does-not-state)
 - [Rates](#rates)
 - [Reincarnation penalty](#reincarnation-penalty)
@@ -18,8 +19,9 @@ Developer's route. Asks: [leveling-zones.md](../../requirements/leveling-zones.m
 ## The developer's route is GENERATED
 
 `src/renderer/src/data/levelingDevRoute.json` holds final rates only: no character names, no dates per row, no log lines. Never edit
-a row by hand; run the script and commit the whole file. It must match the developer's "My log" row for row (owner: "lower level stuff
-should match exactly").
+a row by hand; run the script and commit the whole file. It counts by the same code as the developer's "My log" (owner: "lower level
+stuff should match exactly"). A recount equals My log; play added later is priced and leveled by what the log said by then, so
+a row can differ from My log by minutes or a sale.
 
 ```
 node --max-old-space-size=8192 --import tsx scripts/community/dev-route.mts --parity engine/target/release/parity.exe --scratch <dir> <archives oldest first> <live log>
@@ -31,18 +33,27 @@ node --max-old-space-size=8192 --import tsx scripts/community/dev-route.mts --pa
   reads it, and it holds 18 more minutes). Leave out the short one.
 - **Parity build:** build it from the same tree first, `cargo build --release -p parity` in `engine/`. The script refuses a parity
   older than the engine files that turn a log line into the numbers.
-- **It is incremental** (owner: "the ONLY time we need to recalculate is if we changed a core formula"). Folded pieces are kept in
-  `%LOCALAPPDATA%/everquest-companion-dev-route/<Char>_<server>` (`--cache` moves it). A change to the guide's own code needs no rebuild. A
-  change to the engine's parser or fold rebuilds by itself; `--full` forces it.
-- Time on the owner's logs (5 files, 8 pieces): full 30 s at `--jobs 4`, 78 s at `--jobs 1`; no new log 4.3 s; one more day of log 12 s. Much more
-  means the cache is not being reused.
-- **Check before committing:** the span in `about` ends today, the rows match "My log" (`tests/devRouteLib.test.mts` holds the method), and
-  the script warned of no dropped lines. Compare the level 49 rows with the committed file, because of the bug below.
-- **Open bug:** adding a day of log can move the level a stretch is filed at. A run on the log to Dec 24 lost about 56 gold rows at
-  level 49 (11 hours) and filed 4 Kunark group rows at level 19; the run of Dec 18 wobbled the same way. The committed file is the
-  Dec 23 run. The run on the log to Dec 27 did it again: level 49 went from 23 to 12 hours of gold rows. Not committed.
+- **Forward only** (owner, 2026-12-28: "We should only be doing forward / delta. We should not be calculating again and again my old
+  paths"). The counted total is kept in `route.json`, in `%LOCALAPPDATA%/everquest-companion-dev-route/<Char>_<server>` (`--cache` moves
+  it). A run adds the play since `countedTo` and never works out an older hour again. A row may grow; it never shrinks, moves or goes.
+  - **It counts up to the last settled moment**: a ding, a reincarnation or the owner's own `/who`, with a minute of log after it. Both ends
+    of every stretch before it are known. Play after it is pending, and is counted once, when the next such moment comes. The run prints the
+    pending hours; a `/who` in game settles them.
+  - **It refuses to write** when a row of the committed file would shrink or go, and names the rows. Only `--full` may do that.
+  - **A recount** happens with `--full`, or when `ROUTE_RULES` (`devRouteCount.mts`) was raised: the run says so first. Raise it only when a
+    rule change makes the counted play wrong; it is the owner's call.
+  - **An engine change is not a recount.** The kept folds are the starting state of new play (level, reincarnations, prices), so the logs
+    are read again for them, and the run says so. Counted rows stay.
+  - With no `route.json` the script stops and asks for `--full`. On a new PC copy the folder over instead.
+  - A run that dies halfway loses nothing: each file is renamed into place, the total before the committed file.
+- Time on the owner's logs (6 files, 9 pieces, 2026-12-28): `--full` 54 s; no new log 13 s; each ding or `/who` in the new log adds about half a second.
+- **Check before committing:** the span in `about` ends at the last ding or `/who`, the pending hours are small, and the script warned of no
+  dropped lines. Tests: `tests/devRouteCount.test.mts` (forward only, the refusal), `tests/devRouteLib.test.mts` (the joined pieces).
+- **Why rows used to move (fixed 2026-12-28).** Play after the last ding was filed at that ding's level until a later ding disproved it: a
+  ding to 49 on Dec 14, then 11.3 hours on the level-55 loadout filed at 49, all gone at the ding to 13 on Dec 23. The same guess
+  between two dings one level apart never corrected itself (Dec 24's Kunark groups at 19). See "Which level was being played".
 - Why the pieces are joined before they are read: each piece read alone split a silent loadout swap too early when the login that dates it
-  was in a later piece. The `window` option is never a way to read a log in parts.
+  was in a later piece. The `window` option is never a way to read a log in parts; `count` is the running total's.
 - **Another player's data never ships** (owner: "use the data from malkil's for help during DEVELOPMENT"). No second route, and
   the button stays "Developer's route". It may be used as a reference while measuring.
 
@@ -70,24 +81,44 @@ node --max-old-space-size=8192 --import tsx scripts/community/dev-route.mts --pa
   series of the zone history: it files a climb restarted at 11 under the loadout's highest level, which is how Befallen was
   recommended at 44.
 - A ding is measured only when it is one above the last one, or a ding to 2 after a reincarnation.
-- Time at a level nobody can know is left out, never guessed.
+- Time at a level nobody can know is left out, never guessed. The guide's note says how many hours (`unknownHours`).
 - A reincarnation's reset is not a class swap; the charts and the feed name them apart. Not done: the range readout's "class swap"
   count still includes resets.
 - Every period at the cap counts toward the cap, not only the last (owner: "i've been 50 MULTIPLE times").
+
+## Which level was being played
+
+`levelingGuideSpans.ts` files gold, motes and a ding's hours only at a level the log proves. The evidence, strongest first:
+
+1. A ding, a reincarnation, and the player's own `/who` row (`selfWhoTs`/`selfWhoLevel`, engine since 2026-12-28). A `/who` within 30 s after a ding can
+   still state the level before it (3 times on the owner's log): the ding stands.
+2. **One level of percents.** Between a ding to N and the ding to N+1 the stated percents of one loadout add up to about 100. On the owner's log 449 of
+   450 such pairs are under 107, and one is 143. Up to 110, every stated line is at N, whatever logins lie between.
+3. **An experience line with no percent is the cap's**: 50 before Rulers of Kunark, then 55 once a ding or `/who` has shown the character
+   at 55, else unknown. Not the crawl's reward line, nor up to 5 odd lines close among the other kind.
+4. The swap rules in the next section.
+
+- A stretch is cut at each login and at each change between the two kinds of line (`levelingGuideStretch.ts`). A part with no evidence is left out.
+- After the last known moment only its own session is at its level: a login may follow a swap.
+- A session whose percents per kill change 8 times over at one line is two loadouts, so an end's level does not hold through it.
+- Checked on the owner's 517 `/who` rows, each judged with the rows within 30 minutes of it taken away: 441 right, 38 wrong, 38 at no level.
+  The old rule: 205 right, 43 wrong, 269 at no level. The wrong ones are mostly the minutes around a swap.
+- A ding's own hours leave out the time on another loadout. It had inflated few: 10 of 325 level rows moved, 1.2 hours taken out.
 
 ## Loadout swaps the log does not state
 
 The game prints nothing on a loadout swap, so `levelingGuideSpans.ts` works out where one happened. The rules came from real nights that were
 filed wrong. Replay these before changing them (owner's log):
 
-- **Down from the cap:** split at the latest of the first stated percent, the last login, and one level back from the lower ding. On Nov 22, the
+- **Down from the cap:** split at the latest of the first stated percent, the last login, one level back from the lower ding, and the last line with no
+  percent. On Nov 22, the
   first percent alone filed 3.6 hours and 45 motes of Plane of Hate at level 28.
 - **Up before a reincarnation** (it needs a loadout at the cap): only that stretch is split. "No experience" is not the cap's shape: on Nov 11 a
   kill at 50 paid 2.2%.
 - **Between two levels below the cap** (`swapBetween`): only when the sums from both sides, the longest pause and the change in percent per kill all agree.
   - Dec 5: ding 35, a swap, ding 26; 40 kills at 25 belong there.
-  - Any line with no percent in between means a third loadout at the cap, so the stretch is left out (Nov 29 to Dec 1: 9.6 hours of cap
-    play would have been filed at 9, 46 and 48).
+  - Lines with no percent in between mean a third loadout at the cap: they are filed there, and only the ends' own sessions at the ends' levels
+    (Nov 29 to Dec 1: one swap would have filed 9.6 hours of cap play at 9, 46 and 48).
   - Aug 16 to 17: the longest pause is a night's logout, but the percents changed 1.5 hours before it. The pause alone is wrong.
 
 ## Rates
