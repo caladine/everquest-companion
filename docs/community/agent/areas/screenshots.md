@@ -14,6 +14,8 @@ Asks: [screenshot-to-wiki.md](../../requirements/screenshot-to-wiki.md). Plan an
 - Game art is never committed or shipped. The icon index is built from the player's own install.
 - Every game screenshot the owner or a tester sends goes to `tests/fixtures/shots/` with a test (owner: "they should be saved into the
   repo for test images"). Screenshots of the app are not fixtures.
+  Merchant > Parcels window: `parcels-window-one-sale.png` (Malkil, 2026-12-28; 936x254, one parcel on a selected gray row). Pictures of
+  the game's map window are for the eye, not for reading: `../../screenshots/2026-12-28-map-dark-mode/`.
 - An item name may be two OCR slips off, but never a changed digit, and never when another known name is as near. A capture files
   itself only on an exact name. A name that was not read asks; it never passes.
 - A paste with nothing usable keeps nothing. A window paste replaces every window field, a Lore paste only the lore.
