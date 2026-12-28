@@ -41,6 +41,7 @@ import {
 } from '../../shared/characterSheet'
 import { committedSpellLines } from '../planner/spellLines'
 import { sheetWornEffect } from '../planner/wornSheet'
+import { exaltationRecord } from '../../shared/planner/wornEffect'
 import { withPenaltyRule } from '../../shared/itemUpgrade'
 import { withUpgradeRule } from '../../shared/itemNotUpgradeable'
 import { penaltiesGrowFor } from '../itemLaunchClass'
@@ -84,7 +85,7 @@ function wornOf(cell: SheetCellView): WornItemBlock {
   const donor = donorName === undefined || donorEntry?.stats === undefined ? undefined : withPenaltyRule(donorEntry.stats, penaltiesGrowFor(donorName, donorEntry.page, donorEntry.stats, donorEntry.amplifyNegatives))
   // Its worn effect (owner, 2026-12-14): the Worn socket's exaltation, none for an emptied socket, else its own.
   const socket = cell.item.sockets.find((s) => s.type === 'Worn')
-  const wornEffect = entry?.stats === undefined ? undefined : sheetWornEffect(entry.stats, socket, (name) => itemIndex().get(itemKey(name))?.stats, committedSpellLines)
+  const wornEffect = entry?.stats === undefined ? undefined : sheetWornEffect(entry.stats, socket, (name) => exaltationRecord(name, (key) => itemIndex().get(key))?.stats, committedSpellLines)
   return {
     tier: cell.item.tier,
     amplified,

@@ -14,6 +14,7 @@ import { scaleGearRow } from '../src/shared/planner/gearScale'
 import { countedState, markOwnRank, mergedSince, upgradeTo, wornRanks, type WornRanks } from '../src/shared/planner/ownRank'
 import { BOARD_STATS, uniformBoard } from '../src/shared/planner/tierChips'
 import { conversionsFor, deriveChips, type TierModel } from '../src/shared/planner/tierWeights'
+import { exaltationRecord } from '../src/shared/planner/wornEffect'
 import type { PlanSlotId } from '../src/shared/planner/types'
 
 const row = (name: string, slots: string[], stats: Record<string, number>, more: Partial<GearRow> = {}): GearRow =>
@@ -236,11 +237,55 @@ test('what is left out is said, and only then', () => {
   const byKey = new Map([HELM, GOLEM, RING].map((r) => [r.key, r]))
   const read = (more: { slot?: PlanSlotId; wornSocket?: string | null }): ReturnType<typeof sheetWornCell> => sheetWornCell({ slot: 'HEAD', name: 'My Helm', key: HELM.key, ...more }, byKey, at(2), false)
   const cell = read({ wornSocket: 'Golem Plate' })
-  assert.equal(leftOutText(cell.leftOut!), 'Not counted: +12 AC from the Golem Plate exaltation in it, which can go in another item.')
+  assert.equal(leftOutText(cell), 'Not counted: +12 AC from the Golem Plate exaltation in it, which can go in another item.')
   assert.equal(leftOutTotals(new Map([['HEAD', cell]])), 'Worn does not count exaltations from other items: Golem Plate +12 AC (HEAD).')
   const listed = row('Salvaged Plating (Exaltation)', ['CHEST'], {}, { worn: GOLEM.worn })
   const alone = sheetWornCell({ slot: 'HEAD', name: 'My Helm', key: HELM.key, wornSocket: 'Salvaged Plating' }, new Map([HELM, listed].map((r) => [r.key, r])), at(2), false)
   assert.deepEqual(alone.leftOut, { item: 'Salvaged Plating', adds: '+12 AC' }, 'an item the data lists only as its exaltation')
   for (const none of [{}, { wornSocket: null }, { wornSocket: 'My Helm' }, { wornSocket: 'Ring' }, { wornSocket: 'Unknown Thing' }, { slot: 'AMMO', wornSocket: 'Golem Plate' }] as const) assert.equal(read(none).leftOut, undefined, JSON.stringify(none))
   assert.equal(leftOutTotals(new Map([['HEAD', read({})]])), undefined)
+})
+
+test("the Gear hover finds an exaltation the item data lists only as itself (Salvaged Golem Plating)", () => {
+  const listed = row('Salvaged Golem Plating (Exaltation)', ['CHEST'], {}, { worn: GOLEM.worn })
+  const byKey = new Map([HELM, listed].map((r) => [r.key, r]))
+  assert.deepEqual(wornCell({ slot: 'HEAD', name: 'My Helm', key: HELM.key, wornSocket: 'Salvaged Golem Plating' }, byKey, at(2)).row?.worn, GOLEM.worn)
+  // the Character tab's index is asked the same way
+  assert.equal(exaltationRecord('Salvaged Golem Plating', (key) => byKey.get(key)), listed)
+  assert.equal(exaltationRecord('My Helm', (key) => byKey.get(key)), HELM, 'the item itself first')
+  assert.equal(exaltationRecord('Nothing Known', (key) => byKey.get(key)), undefined)
+})
+
+test("the Gear hover counts an item's own exaltation once: what its stats already show is not added again", () => {
+  const byKey = new Map([[RAGE.key, RAGE], [HELM.key, HELM]])
+  assert.deepEqual(wornCell({ slot: 'PRIMARY', name: 'Rager', key: RAGE.key, wornSocket: 'Rager' }, byKey, at(2)).row?.worn, RAGE.worn)
+  assert.deepEqual(wornCell({ slot: 'HEAD', name: 'My Helm', key: HELM.key, wornSocket: 'Rager' }, byKey, at(2)).row?.worn?.stats, { HASTE: 40, AC: 9 }, 'moved, the whole effect counts')
+})
+
+test('an emptied Worn socket: the pick reads that very copy, so one item has one score on its card', () => {
+  for (const [item, slot] of [[GOLEM, 'CHEST'], [RAGE, 'PRIMARY']] as const) {
+    const { s, wornScore } = dumpSheet([item], [{ slot, name: item.name, wornSocket: null }], false, 2)
+    assert.equal(cellOf(s, slot).pick?.score, wornScore(slot), item.name)
+    assert.equal(cellOf(s, slot).pick?.row.worn, undefined)
+    assert.ok(wornScore(slot) < dumpSheet([item], [{ slot, name: item.name }], false, 2).wornScore(slot))
+  }
+  const other = row('Plate', ['CHEST'], { AC: 10 }, LORE)
+  assert.equal(cellOf(dumpSheet([GOLEM, other], [{ slot: 'CHEST', name: 'Golem Plate' }], false, 2).s, 'CHEST').pick?.row.name, 'Golem Plate')
+  assert.equal(cellOf(dumpSheet([GOLEM, other], [{ slot: 'CHEST', name: 'Golem Plate', wornSocket: null }], false, 2).s, 'CHEST').pick?.row.name, 'Plate', 'without its effect the other is better')
+  const cell = sheetWornCell({ slot: 'CHEST', name: 'Golem Plate', key: GOLEM.key, wornSocket: null }, new Map([[GOLEM.key, GOLEM]]), at(2), false)
+  assert.equal(leftOutText(cell), 'Not counted: its own +12 AC, because its worn exaltation was taken out.')
+  assert.equal(leftOutTotals(new Map([['CHEST', cell]])), undefined, 'nothing that is on the character is left out')
+  assert.equal(leftOutText(sheetWornCell({ slot: 'HEAD', name: 'My Helm', key: HELM.key, wornSocket: null }, new Map([[HELM.key, HELM]]), at(2), false)), undefined, 'no worn effect to miss')
+})
+
+test('two worn copies, one with its Worn socket emptied: each place reads its own copy', () => {
+  const band = row('Band', ['FINGER'], { AC: 20 }, { worn: { name: 'Regeneration', stats: { AC: 3 } } })
+  for (const slider of [2, 11]) {
+    const { s, wornScore } = dumpSheet([band], [{ slot: 'FINGER', name: 'Band', wornSocket: null }, { slot: 'FINGER2', name: 'Band' }], false, slider)
+    const seen = (['FINGER', 'FINGER2'] as const).map((c) => cellOf(s, c).pick?.row.ownEmptied)
+    assert.deepEqual(seen, [true, undefined])
+    assert.ok(wornScore('FINGER') < wornScore('FINGER2'))
+  }
+  const read = (slot: PlanSlotId, more: object): readonly [PlanSlotId, GearRow] => [slot, sheetWornCell({ slot, name: 'Band', key: band.key, tier: 11, amplified: true, amplifiedBy: 'Band', ...more }, new Map([[band.key, band]]), at(11), false).row!]
+  assert.equal(wornRanks([read('FINGER', {}), read('FINGER2', { wornSocket: null })])?.elsewhere.get('band')?.row.ownEmptied, true, 'the lower copy is the one read in another place')
 })

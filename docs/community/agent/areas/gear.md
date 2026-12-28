@@ -232,8 +232,9 @@ One rule for this sheet and the Pet Den's, `shared/planner/ownRank.ts` (Malkil, 
   it can be moved to whatever replaces the item. The worn copy is read with its own worn effect, in the scores, the totals, the caps, haste,
   targets and the Zone page's upgrades. The card, the hover and a line under the totals say what is left out (`WornCell.leftOut`).
   An amplification, another item's too, cannot be moved, so it stays counted. The Gear hover and the Character tab show what is really worn.
-- Open: an emptied Worn socket gives nothing on the Worn line, but the pick still counts the item's own worn effect. The owner's rule does
-  not name this case.
+- **An emptied Worn socket: the pick in that place reads that very copy, without its own worn effect** (`GearRow.ownEmptied`, ownRank.ts
+  rule 4). The card and the hover say so. The item's own exaltation in its own socket reads as the item itself (`gearCompare.ownSocket`).
+- Look up a socketed exaltation with `wornEffect.exaltationRecord`: a few items are listed only as "<name> (Exaltation)".
 - The Zone page's upgrades follow the switch, because they read this sheet. The Gear table and BEST stay at the slider.
 - "Can be upgraded" (purple) is judged only for a pick worn in that very cell, so it never meets amber.
 - **Never say it when the log has merged that item higher since the export or the pet's check was read** (`mergedSince`, from the `itemTiers`
@@ -257,8 +258,12 @@ One rule for this sheet and the Pet Den's, `shared/planner/ownRank.ts` (Malkil, 
 
 - Shared pieces with the Pet Den's sheet are in `gear/BisParts.tsx`; change them there.
 - **Names never break inside a word** (owner: "NEVER happens again!"). The name column has no `minWidth: 0` and no
-  `overflowWrap: 'anywhere'`; the least card width is worked out from the names, the badges and the buttons
-  (`sheetCardWidth.ts`). Something new on a row must be counted there.
+  `overflowWrap: 'anywhere'`; a long name wraps at a space, and a Next best row's marks and place chip go under a name they do
+  not fit beside.
+- **The number of columns follows the room there is, never the items, switches, slider or filters** (owner, 2026-12-28, "why does turning
+  on keep higher ranks make this change to larger widths"). One least card width for both sheets, `SHEET_CARD_MIN` in `BisParts.tsx`,
+  with the share of item names it holds on one line; measure again before changing it. It was once worked out from the listed names:
+  do not go back. Guard: e2e `cardColumnSteps.mts`.
 - **Cards line up in rows** (owner, on staggered tops: "ewwww ugly", and on a stretched empty row before that). An open card
   hangs over the rows below instead of stretching its row (`lib/AlignedGrid.tsx`). Packed columns were tried and refused.
 - The page must not scroll sideways: a wide table scrolls in its own box. An `overflow: hidden` box still scrolls on a drag

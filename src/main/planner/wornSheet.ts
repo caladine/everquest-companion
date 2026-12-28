@@ -3,7 +3,7 @@
 // item corpus and the spell list live here. Electron-free so `tests/wornEffectStats.test.mts` drives it.
 //
 // The Worn socket decides (MEASURED.md "Exaltations": from +3 the item's own effect sits in that
-// socket as its exaltation): an exaltation there gives ITS donor's worn effect, whole; a socket the dump
+// socket as its exaltation): another item's there gives ITS worn effect, whole; its own counts as below; a socket the dump
 // states `Empty` gives none; no socket row (below +3, or a dump without one) leaves the item's own,
 // less what its block already shows at the same value (`wornEffect.ts` rule 1).
 
@@ -36,6 +36,8 @@ export function sheetWornEffect(
   if (socket === undefined) return wornOfBlock(block, readGearStats(block).stats, linesOf)
   if (socket.name === null) return undefined
   const exaltation = exaltationBlock(socket.name)
-  const own = exaltation === undefined ? undefined : wornOfBlock(exaltation, undefined, linesOf)
+  // Its own exaltation in its own socket (the normal case from +3): its block shows what it shows, so only the rest is added.
+  const beside = exaltation === block ? readGearStats(block).stats : undefined
+  const own = exaltation === undefined ? undefined : wornOfBlock(exaltation, beside, linesOf)
   return { ...(own ?? { name: socket.name }), exaltation: socket.name }
 }

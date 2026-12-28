@@ -64,8 +64,7 @@ In order of value to a Legends player:
 
 ## 4. The width of Best in slot cards
 
-A card is as wide as the longest item name needs, so a 2226 px window shows 3 columns; it was 6. Room for about 85 to 90% of the names (272 px) gives about 5, with a rare long name wrapping
-at a space. The number is `NAME_CAP` in `src/renderer/src/features/gear/sheetCardWidth.ts`. **Question: 3 wide columns, or about 5?**
+Answered 2026-12-28: one fixed least width, 360 px, so the columns follow the window only (bis-sheet.md, the row of that day).
 
 ## 5. Questions for the owner
 

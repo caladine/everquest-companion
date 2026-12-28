@@ -55,6 +55,8 @@
  *      bisRankSteps.mts).
  *  21. another item's exaltation in a worn item counts on neither side, and the card, its hover and the totals say so
  *      (owner, 2026-12-28; bisExaltSteps.mts).
+ *  22. the cards' columns stay when the slider moves, Keep higher ranks turns or a card opens (owner, 2026-12-28;
+ *      cardColumnSteps.mts, the Pet Den's sheet too).
  *
  * Runs on the committed `Primitive_freeport-Inventory.txt` dump, as gear.e2e.mts does, for a pinned
  * WAR/MNK/SHM at +11.
@@ -76,6 +78,7 @@ import { stepLock, stepLockKept, type Locked } from './bisLockSteps.mjs'
 import { stepTradeable } from './bisTradeSteps.mjs'
 import { stepBow } from './bisBowSteps.mjs'
 import { stepKeepRank } from './bisRankSteps.mjs'
+import { stepColumnsKept } from './cardColumnSteps.mjs'
 import { socketRing, stepLeftOut } from './bisExaltSteps.mjs'
 import { stepManaChips, stepManaHighest } from './bisManaSteps.mjs'
 import { stepLockTipOverHover } from './bisTipSteps.mjs'
@@ -294,7 +297,7 @@ async function stepPacked(page: Page): Promise<void> {
     await page.mouse.move(5, 5)
     await page.evaluate(() => document.querySelector('[data-testid="bis-cells"]')?.scrollIntoView({ block: 'start' }))
     const shut = await expectAlignedCards(page, VIEW, `Best in slot at ${String(w)} px, all closed`)
-    // Columns as wide as the longest name needs (owner, 2026-12-13): one at 1000 and 1280 px beside the tier board.
+    // One least card width whatever is listed (BisParts.tsx SHEET_CARD_MIN): one column at 1000 and 1280 px beside the tier board.
     const cols = new Set(shut.map((b) => b.left)).size
     if (w >= 1600) check(`[${String(w)} px] the cards fill more than one column`, cols > 1, String(cols))
     else console.log(`  info [${String(w)} px] ${String(cols)} card column(s)`)
@@ -532,6 +535,7 @@ async function main(): Promise<void> {
       await stepBuffs(page, () => rmSync(book, { force: true }))
       await stepKeepRank(page)
       await stepLeftOut(page, shoot)
+      if (APP !== null) await stepColumnsKept(APP, page, { name: 'Gear', root: VIEW, slider: '[data-testid="bis-tier-slider"]', keep: '[data-testid="bis-keep-rank"] input', filter: '[data-testid="bis-owned"]' }, (name) => shoot(page, name))
       await stepManaChips(page, shoot)
       await stepManaHighest(page, shoot, openTab)
       await stepBow(page, shoot, openTab)

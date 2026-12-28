@@ -324,6 +324,8 @@ export interface GearRow {
   ownRank?: number
   /** the same for a worn +11 read with its own Amplification slot's exaltation, whatever the slider's box says */
   ownAmplified?: true
+  /** the same for a worn copy whose Worn socket was emptied: read without the item's own worn effect */
+  ownEmptied?: true
   /** a merchant sells it (the page's `|soldby`); present only when true. A road `sourceUnknown` counts. */
   sold?: true
   /** the page says it is foraged (`|foraged` or its category); present only when true. A road `sourceUnknown` counts. */

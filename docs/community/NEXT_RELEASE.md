@@ -26,3 +26,8 @@ Rewrite them for players then. Keep the thanks.
   If you had already chosen what goes on your maps, your choice stays as it was.
 - Cartographer: press Regenerate maps to get the new maps in game.
 - Leveling guide: gold and motes are counted at the level your log shows, also after a loadout swap; before, play on another loadout could sit at the wrong level. The Developer's route is counted again the same way. After a swap, type /who.
+- Best in slot, Gear and Pet Den: the cards keep their number of columns when you turn on Keep higher ranks, move the slider or filter. Only the
+  window's width changes it.
+- Gear hover and Character tab: the 12 AC of a socketed Salvaged Golem Plating now counts.
+- Gear hover and Character tab: from +3, an item whose stats already show its worn effect (Ragebringer's 40 ATK) no longer counts it twice.
+- Best in slot: a worn item whose own worn exaltation was taken out is scored without that effect as the pick too, and the card says so.

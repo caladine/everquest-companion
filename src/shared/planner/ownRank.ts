@@ -12,6 +12,9 @@
 //    whatever the slider's Amplified box says. Read on the worn side alone, a card scored the worn copy above the same item
 //    as its pick. `GearRow.ownAmplified` marks it.
 //
+// 4. ITS WORN SOCKET EMPTIED, always: the item's own exaltation was taken out, so that copy gives no worn effect, and the pick
+//    reads it as it is. `GearRow.ownEmptied` marks it (`gearCompare.sheetWornCell`).
+//
 // TWO COPIES OF ONE ITEM ARE TWO RANKS: each worn place reads its own copy (`WornRanks.cells`).
 //
 // PURE, relative value imports (the shared/planner house rule).
@@ -41,7 +44,10 @@ export function markOwnAmplified(row: GearRow, state: ItemUpgradeState, amplifie
 }
 
 /** Is this worn copy's row its own reading, not the slider's? */
-const readsOwn = (row: GearRow): boolean => row.ownRank !== undefined || row.ownAmplified === true
+const readsOwn = (row: GearRow): boolean => row.ownRank !== undefined || row.ownAmplified === true || row.ownEmptied === true
+
+/** The lower of two worn copies: by rank, then the one with its Worn socket emptied. */
+const lowerCopy = (a: GearRow, b: GearRow): GearRow => ((b.ownRank ?? 0) - (a.ownRank ?? 0) || Number(a.ownEmptied === true) - Number(b.ownEmptied === true)) < 0 ? b : a
 
 /** A worn copy's rank as the export or the pet's check printed it: no `+N` is +0, both always print one above it. */
 export interface WornRank {
@@ -64,15 +70,15 @@ export function mergedSince(tiers: ItemTiersSnap | null, name: string, tier: num
   return seen?.tier !== undefined && readAt != null && seen.lastAt > readAt && seen.tier > (tier ?? 0)
 }
 
-/** The worn copies read as their own (above the slider, or amplified), as the Gear sheet's search reads them. */
+/** The worn copies read as their own (above the slider, amplified, or with the Worn socket emptied), as the Gear sheet's search reads them. */
 export interface WornRanks {
   /** each place with a known item: its key, and the copy's row when it is read as its own */
   cells: ReadonlyMap<PlanSlotId, { key: string; row?: GearRow }>
-  /** an item every worn copy of which is read as its own: the lowest copy, for a place it is not worn in, and how many are worn */
+  /** an item every worn copy of which is read as its own, or one of which has its Worn socket emptied: the lowest copy, for a place it is not worn in, and how many are worn */
   elsewhere: ReadonlyMap<string, { row: GearRow; copies: number }>
 }
 
-/** `WornRanks` of what is worn (rows from `markOwnRank` and `markOwnAmplified`); undefined when every copy is read at the slider. */
+/** `WornRanks` of what is worn (rows from `gearCompare.sheetWornCell`); undefined when every copy is read at the slider. */
 export function wornRanks(worn: Iterable<readonly [PlanSlotId, GearRow | undefined]>): WornRanks | undefined {
   const cells = new Map<PlanSlotId, { key: string; row?: GearRow }>()
   const copies = new Map<string, GearRow[]>()
@@ -84,8 +90,9 @@ export function wornRanks(worn: Iterable<readonly [PlanSlotId, GearRow | undefin
   if (![...cells.values()].some((c) => c.row !== undefined)) return undefined
   const elsewhere = new Map<string, { row: GearRow; copies: number }>()
   for (const [key, rows] of copies) {
-    if (!rows.every(readsOwn)) continue
-    elsewhere.set(key, { row: rows.reduce((low, r) => ((r.ownRank ?? 0) < (low.ownRank ?? 0) ? r : low)), copies: rows.length })
+    // An emptied copy is the one lower than the slider's reading: beside a full one it must not read full in a place neither is worn in.
+    if (!rows.every(readsOwn) && !rows.some((r) => r.ownEmptied === true)) continue
+    elsewhere.set(key, { row: rows.reduce(lowerCopy), copies: rows.length })
   }
   return { cells, elsewhere }
 }
