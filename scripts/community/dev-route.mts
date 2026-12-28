@@ -34,7 +34,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { constants, homedir, setPriority } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { countOn, pendingHours, ROUTE_RULES, type RouteTotal } from './devRouteCount.mjs'
+import { countOn, pendingHours, ROUTE_RULES, rowsOf, type RouteTotal } from './devRouteCount.mjs'
 import { joinPieces, type FoldedPiece } from './devRouteLib.mjs'
 import { readCursor, splitAndFold } from './devRouteSplit.mjs'
 import { readTotal, saveRoute, totalPath } from './devRouteState.mjs'
@@ -161,7 +161,8 @@ async function main(): Promise<void> {
   const since = prior === null ? 'everything' : prior.countedTo === total.countedTo ? 'nothing new' : `from ${moment(prior.countedTo)}`
   console.log(`counted ${since} to ${moment(total.countedTo)}; pending until the next ding or /who: ${pendingHours(log, total).toFixed(2)} active hours; left out in all, level not known: ${total.unknownHours.toFixed(2)} hours`)
   if (lost.length > 0) console.log(`the recount took back ${String(lost.length)} figures of the file before it`)
-  console.log(`wrote ${a.out}: ${String(total.levels.length)} level rows, ${String(total.gold.length)} gold rows, ${String(total.dc.length)} crawl zones`)
+  const rows = rowsOf(total)
+  console.log(`wrote ${a.out}: ${String(rows.levels.length)} level rows, ${String(rows.gold.length)} gold rows, ${String(rows.dc.length)} crawl zones`)
 }
 
 await main()
