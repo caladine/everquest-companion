@@ -17,10 +17,13 @@
 #      file, the blockmap and the identity every install depends on, that the tagged commit is on
 #      main_community and contains the version's notes commit, then creates the release with the
 #      installer, test.yml, the blockmap, the previous release's blockmap and SHA256SUMS.txt, NOT
-#      marked Latest. No install takes it until the owner promotes it (RELEASING.md);
+#      marked Latest. No install takes it until it is promoted (the community-release skill, step 4);
 #   5. scripts/community/verify-release.sh, in its own read-only job: downloads the release as GitHub
 #      serves it and checks the five assets, SHA256SUMS.txt, test.yml's sha512 and size against the
 #      installer, and that the release marked Latest is still the previous one.
+#
+# This run is Windows only and waits for no other platform; what adds the others starts after it, in runs
+# of its own (RELEASING.md, "The Linux beta"), and the release is promoted once they are done.
 #
 # CACHES: a run on a tag can restore only caches saved on its own ref or on the default branch, so
 # a cache this workflow saved under one tag was never read by the next (every run to 0.1.76 logged

@@ -87,6 +87,7 @@ const OTHER_HOSTS = [
   'scripts/community/guides/source.ts', // Google Sheets
   'scripts/community/patch-notes-check.mjs', // the game's patch notes
   'scripts/community/publish-release.sh', // GitHub release files
+  'scripts/community/release-complete.sh', // GitHub release files
   'scripts/community/wsl-linux-test.sh', // nodejs.org, rustup
   'scripts/fetch-packs.mts', // the voice pack
   'scripts/seed-wincodesign.ps1', // the code-signing tool

@@ -11,7 +11,8 @@
 #   - no Linux file is on it yet: a file on a release is never replaced, the next version fixes it;
 #   - test-linux.yml names this version and AppImage, with its real sha512 and size.
 # Then it uploads the two files and SHA256SUMS-linux.txt, adds a "Linux (beta)" section to the end of the
-# notes, and downloads the files again to compare. It never touches a Windows file or what is Latest.
+# notes, and downloads the files again to compare. It never touches a Windows file or what is Latest, and
+# checks at the end that this release did not become Latest (an older one may be getting its files late).
 set -euo pipefail
 
 repo_slug=kaltinril/everquest-companion
@@ -86,6 +87,9 @@ if [ $publish -eq 0 ]; then
   exit 0
 fi
 
+latest_tag() { gh api "repos/$repo_slug/releases/latest" --jq .tag_name | tr -d '\r'; }
+latest_before=$(latest_tag)
+
 # 4. The app first, its update file last: an update file never names a file that is not there.
 gh release upload "$tag" --repo "$repo_slug" "$work/up/$image" "$work/up/$sums"
 gh release upload "$tag" --repo "$repo_slug" "$work/up/test-linux.yml"
@@ -96,5 +100,8 @@ gh release download "$tag" --repo "$repo_slug" --dir "$work/down" --pattern "$im
 for name in "$image" test-linux.yml "$sums"; do
   cmp "$work/up/$name" "$work/down/$name" || fail "$name on the release differs from the one built"
 done
+if [ "$latest_before" != "$tag" ] && [ "$(latest_tag)" = "$tag" ]; then
+  fail "$tag became Latest while its Linux files were added; Latest was $latest_before"
+fi
 echo
 echo "Added the Linux beta to $tag: $image, test-linux.yml, $sums. Windows files and Latest are untouched."

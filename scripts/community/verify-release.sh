@@ -38,7 +38,7 @@ exe="everquest-companion-ce-Setup-$version.exe"
 state=$(gh release view "$tag" --repo "$repo_slug" --json isDraft,isPrerelease --jq '"\(.isDraft) \(.isPrerelease)"' | tr -d '\r')
 [ "$state" = "false false" ] || fail "$tag is draft/prerelease '$state'; expected a published, non-prerelease release"
 latest=$(gh api "repos/$repo_slug/releases/latest" --jq .tag_name | tr -d '\r')
-[ "$latest" != "$tag" ] || fail "$tag is already marked Latest; the workflow publishes it unpromoted and only the owner's word promotes it"
+[ "$latest" != "$tag" ] || fail "$tag is already marked Latest; the workflow publishes it unpromoted, and it is promoted only after this check"
 [[ "$latest" =~ ^community-[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "the release marked Latest is '$latest', not a community-x.y.z release"
 prev_version=${latest#community-}
 echo "ok: $tag is published, not a prerelease, not Latest; Latest is still $latest"
