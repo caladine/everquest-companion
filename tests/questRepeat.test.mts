@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseQuestPage, titleKey } from '../scripts/sources/questPage'
 import { repeatFields, saysManyHandIns } from '../scripts/sources/questRepeat'
-import { buildFactionWorkIndex } from '../src/renderer/src/features/factions/factionQuests'
+import { buildFactionWorkIndex, factionWorkFor } from '../src/renderer/src/features/factions/factionQuests'
 import questsJson from '../src/renderer/src/data/eqlegends/quests.json'
 import type { QuestData, QuestEntry } from '../src/shared/types'
 import { assertCorpusFloor } from './corpusFloor.mts'
@@ -140,7 +140,7 @@ test('a mixed repeat keeps its chip but its payout rank', () => {
   const big: QuestEntry = { name: 'Big Once', page: 'Big Once', factions: [{ name: 'F', up: true, amount: 50 }] }
   const mixed: QuestEntry = { name: 'Mixed', page: 'Mixed', repeatable: true, repeatMixed: true, factions: [{ name: 'F', up: true, amount: 5 }] }
   const sure: QuestEntry = { name: 'Sure', page: 'Sure', repeatable: true, factions: [{ name: 'F', up: true, amount: 1 }] }
-  const raise = buildFactionWorkIndex([big, mixed, sure]).get('f')?.raise ?? []
+  const raise = factionWorkFor('f', buildFactionWorkIndex([big, mixed, sure]))?.raise ?? []
   assert.deepEqual(raise.map((q) => q.name), ['Sure', 'Big Once', 'Mixed'])
   assert.equal(raise[2].repeatable, true)
 })
@@ -179,7 +179,7 @@ const STEP_QUEST: QuestEntry = {
 
 test('a faction the step moves shows the step; a faction only a later step moves stays unmarked', () => {
   const index = buildFactionWorkIndex([STEP_QUEST])
-  const work = index.get('repeat faction')
+  const work = factionWorkFor('repeat faction', index)
   assert.ok(work)
   const row = work.raise[0]
   assert.equal(row.repeatable, true)
@@ -190,7 +190,7 @@ test('a faction the step moves shows the step; a faction only a later step moves
   assert.deepEqual(row.rewards, [])
   assert.deepEqual(row.hits.map((h) => h.name), ['Repeat Faction', 'Lost Faction'])
   assert.equal(work.homeZone, 'Home Town', 'the page still votes its own start zone')
-  const later = index.get('later faction')?.raise[0]
+  const later = factionWorkFor('later faction', index)?.raise[0]
   assert.ok(later)
   assert.equal(later.repeatable, undefined)
   assert.equal(later.giver, 'First NPC')
@@ -200,7 +200,7 @@ test('a faction the step moves shows the step; a faction only a later step moves
 test('repeatable raises sort first, even over a bigger one-time payout', () => {
   const one: QuestEntry = { name: 'Big Once', page: 'Big Once', factions: [{ name: 'F', up: true, amount: 50 }] }
   const again: QuestEntry = { name: 'Small Again', page: 'Small Again', repeatable: true, factions: [{ name: 'F', up: true, amount: 1 }] }
-  assert.deepEqual(buildFactionWorkIndex([one, again]).get('f')?.raise.map((q) => q.name), ['Small Again', 'Big Once'])
+  assert.deepEqual(factionWorkFor('f', buildFactionWorkIndex([one, again]))?.raise.map((q) => q.name), ['Small Again', 'Big Once'])
 })
 
 test('the real catalog: The Painting is the ale step, first of the marked raises it belongs to', () => {
@@ -214,7 +214,7 @@ test('the real catalog: The Painting is the ale step, first of the marked raises
   )
   const index = buildFactionWorkIndex(CATALOG)
   for (const name of ['craftkeepers', 'high council of erudin', 'high guard of erudin']) {
-    const raise = index.get(name)?.raise ?? []
+    const raise = factionWorkFor(name, index)?.raise ?? []
     const at = raise.findIndex((r) => r.page === 'The Painting')
     assert.ok(at >= 0, name)
     assert.ok(raise.slice(0, at).every((r) => r.repeatable === true && r.repeatMixed !== true), `${name}: only sure repeats sit above it`)
@@ -343,7 +343,7 @@ test('the hand-in wording, sentence by sentence', () => {
 })
 
 test('the real catalog: Assist the Great Xelha is the first raise of Dismal Rage, ahead of bigger one-time quests', () => {
-  const raise = buildFactionWorkIndex(CATALOG).get('dismal rage')?.raise ?? []
+  const raise = factionWorkFor('dismal rage', buildFactionWorkIndex(CATALOG))?.raise ?? []
   assert.equal(raise[0]?.page, 'Assist the Great Xelha')
   assert.equal(raise[0]?.repeatable, true)
   assert.equal(raise[0]?.itemCount, 4)

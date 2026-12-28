@@ -7,11 +7,12 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildFactionWorkIndex, raisedKeysOf } from '../src/renderer/src/features/factions/factionQuests'
+import { buildFactionWorkIndex, factionWorkFor, raisedKeysOf } from '../src/renderer/src/features/factions/factionQuests'
 import { caredLosses, isCleanQuest } from '../src/renderer/src/features/factions/factionCare'
 import { filterWork, type WorkFilters } from '../src/renderer/src/features/factions/factionFilters'
 import questsJson from '../src/renderer/src/data/eqlegends/quests.json'
 import { factionNameKey } from '../src/shared/outputs/factions'
+import { factionSquash } from '../src/shared/quests/questMarks'
 import { careReader } from '../src/shared/factionKills'
 import type { QuestData, QuestEntry } from '../src/shared/types'
 
@@ -60,7 +61,7 @@ const QUESTS: QuestEntry[] = [
 ]
 
 test('every quest carries its whole receipt, raises first, keyed for the marks', () => {
-  const work = buildFactionWorkIndex(QUESTS).get(factionNameKey('Miners Guild 628'))
+  const work = factionWorkFor('Miners Guild 628', buildFactionWorkIndex(QUESTS))
   const rat = work?.raise.find((q) => q.name === 'Rat Run')
   assert.deepEqual(
     rat?.hits.map((h) => `${h.up ? '+' : '-'}${h.name}`),
@@ -71,7 +72,7 @@ test('every quest carries its whole receipt, raises first, keyed for the marks',
 })
 
 test('a quest is clean only when every stated loss is marked don\'t care', () => {
-  const work = buildFactionWorkIndex(QUESTS).get(factionNameKey('Miners Guild 628'))
+  const work = factionWorkFor('Miners Guild 628', buildFactionWorkIndex(QUESTS))
   const rat = work?.raise.find((q) => q.name === 'Rat Run')
   assert.ok(rat !== undefined)
   const marks = new Set([factionNameKey('Butcherblock Bandits')])
@@ -82,7 +83,7 @@ test('a quest is clean only when every stated loss is marked don\'t care', () =>
 })
 
 test("the kills' rule: a loss on a faction not in the dump, or already at -2000, is free too (2026-12-04)", () => {
-  const work = buildFactionWorkIndex(QUESTS).get(factionNameKey('Miners Guild 628'))
+  const work = factionWorkFor('Miners Guild 628', buildFactionWorkIndex(QUESTS))
   const rat = work?.raise.find((q) => q.name === 'Rat Run')
   assert.ok(rat !== undefined)
   const noBandits = dumpOf(['Miners Guild 628', 'Hall of the Ebon Mask'])
@@ -95,7 +96,7 @@ test("the kills' rule: a loss on a faction not in the dump, or already at -2000,
 })
 
 test('the clean switch narrows the raising quests and drops the unstated home-zone ones', () => {
-  const work = buildFactionWorkIndex(QUESTS).get(factionNameKey('Miners Guild 628'))
+  const work = factionWorkFor('Miners Guild 628', buildFactionWorkIndex(QUESTS))
   assert.ok(work !== undefined)
   assert.equal(work.nearby.length, 1, 'the unstated quest is a home-zone candidate')
   const narrowed = filterWork(work, clean(['Butcherblock Bandits', 'Hall of the Ebon Mask']), NO_SLOTS)
@@ -104,7 +105,7 @@ test('the clean switch narrows the raising quests and drops the unstated home-zo
 })
 
 test('the real catalog answers the Miners Guild 628 question with Rat Patrol', () => {
-  const work = buildFactionWorkIndex(CATALOG).get(factionNameKey('Miners Guild 628'))
+  const work = factionWorkFor('Miners Guild 628', buildFactionWorkIndex(CATALOG))
   assert.ok(work !== undefined)
   const narrowed = filterWork(
     work,
@@ -118,6 +119,6 @@ test('the real catalog answers the Miners Guild 628 question with Rat Patrol', (
 
 test('a faction no quest raises is known: Butcherblock Bandits can only fall', () => {
   const raised = raisedKeysOf(CATALOG)
-  assert.equal(raised.has(factionNameKey('Butcherblock Bandits')), false)
-  assert.equal(raised.has(factionNameKey('Miners Guild 628')), true)
+  assert.equal(raised.has(factionSquash('Butcherblock Bandits')), false)
+  assert.equal(raised.has(factionSquash('Miners Guild 628')), true)
 })

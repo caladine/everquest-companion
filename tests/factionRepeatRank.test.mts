@@ -4,7 +4,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildFactionWorkIndex } from '../src/renderer/src/features/factions/factionQuests'
+import { buildFactionWorkIndex, factionWorkFor } from '../src/renderer/src/features/factions/factionQuests'
 import {
   bestRepeats,
   heldOfCounts,
@@ -35,13 +35,13 @@ const step = (name: string, item: string, count: number, amount: number): QuestE
 })
 const once = (name: string, amount: number): QuestEntry => ({ name, page: name, factions: [{ name: 'F', up: true, amount }] })
 const raiseOf = (quests: QuestEntry[]): ReturnType<typeof buildFactionWorkIndex> extends Map<string, infer W> ? W : never => {
-  const work = buildFactionWorkIndex(quests).get('f')
+  const work = factionWorkFor('f', buildFactionWorkIndex(quests))
   assert.ok(work)
   return work
 }
 
 test("the held-count math: Xelha's Bone Chips with 1,687 held", () => {
-  const work = buildFactionWorkIndex(CATALOG).get('dismal rage')
+  const work = factionWorkFor('dismal rage', buildFactionWorkIndex(CATALOG))
   const xelha = work?.raise.find((r) => r.page === 'Assist the Great Xelha')
   assert.ok(xelha)
   const plan = repeatPlanOf(xelha, 'dismal rage', heldOfCounts({ 'bone chips': 1687 }))
@@ -102,7 +102,7 @@ test('the pointer: sure repeats only, in the one order, never the quest on scree
 })
 
 test("the real catalog's Dismal Rage pointer is Xelha's Bone Chips, never The Torrid Corruptor", () => {
-  const picks = bestRepeats(buildFactionWorkIndex(CATALOG).get('dismal rage'), 'dismal rage', heldOfCounts({ 'bone chips': 1687 }), { max: 2, skip: new Set(['The Torrid Corruptor']) })
+  const picks = bestRepeats(factionWorkFor('dismal rage', buildFactionWorkIndex(CATALOG)), 'dismal rage', heldOfCounts({ 'bone chips': 1687 }), { max: 2, skip: new Set(['The Torrid Corruptor']) })
   assert.equal(picks[0]?.ref.page, 'Assist the Great Xelha')
   assert.equal(picks[0]?.plan?.now, 421)
   assert.ok(picks.every((p) => p.ref.page !== 'The Torrid Corruptor'))

@@ -639,6 +639,9 @@ Cost per Level: <n>
 - It prints no requirements, no timer, and for an activated rank neither its passive half nor its refresh.
 - `Class Reincarnation: <class>` rows (#26000 to #26044) print Thrash's text as their description since at least 2026-12-06: the game's mistake, never data.
 - Since the Kunark patch a maxed AA prints its top rank and a new rank above it.
+- **Ranks can print the same flurry percent:** Burst of Power's ranks 3 to 8 all say "by 15%" and differ in the double attack part and the price. Ranks 1 to 8 cost 3, 6, 9, 11, 13, 15, 17, 19: rank 6 at 15 (2026-12-17) and rank 7 at 17 (2026-12-23) from
+  the purchase lines, the pair 17 / 19 in the list of 2026-12-27. The page leaves 6 and 7 at `?`.
+- A pair prints the lower rank first: all 270 readable pairs of 39 runs (2026-08 to 2026-12-27). One pair did not, Natural Durability on 2026-12-08 (13.25% before 12%), so code must not rely on the order.
 
 ### The window
 
@@ -1075,7 +1078,8 @@ The owner's three logs to 2026-11-20. The parser reads none of these lines; `cra
 - **A field export keeps the bank:** taken in Lake Rathetear three hours after the last bank visit, it listed all 24 bags.
 - **Never in it:** the currency tab, coin, and the pet's gear (`/pet inventory check` in the log is the only way to read that).
 - **Spellbook:** `<Character>_<server>-<CLASS>-Spellbook.txt`, one `<level>	<name>` a line, no header. The name carries only the first class of the loadout. It is the character's whole book: the level is the loadout's lowest, and `255` marks a spell none of its classes casts. It holds no message text and is as fresh as its last export.
-- **Factions:** `/outputfile faction` (singular) writes `<Char>_<server>-<CLASS>-Factions.txt` in the install folder: `ID/Name/StandingValue/PointsToMax`, standings within +/-2000.
+- **Factions:** `/outputfile faction` (singular) writes `<Char>_<server>-<CLASS>-Factions.txt` in the install folder: `ID/Name/StandingValue/PointsToMax`, standings within +/-2000. Standing + PointsToMax is the faction's cap: 2000 on
+  224 of 225 rows, -501 on Venril Sathir (files of 2026-12-17 and 2026-12-27; -628 + 127, then -2000 + 1499).
 - **Achievements:** the export holds what the window shows, so its Show and Complete boxes matter. `General: Keys` and `EverQuest: Keys` are printed twice. `General: Class` (epics) and `General: Skills` name the current loadout's classes.
 - The Kunark patch changed no column in any of them (2026-12-08).
 - **Reading a picture of the currency window** (`tests/fixtures/shots/currency-window-*.png`): the game font read every quantity on all six pictures once cropped to the Expansion and Quantity columns; on the whole picture it found no scale on three of them. OCR found every name but slipped on digits (1 for 11).
@@ -1100,7 +1104,7 @@ Reading the files: [areas/engine-and-log.md](areas/engine-and-log.md), "The game
   | `M<n>`, `U<n>` | an item: id in field 3, sometimes its name in field 5 |
 
   Not decoded: `B1`, `G3`, `G4`, `G12`; `M` against `U`, `M0` against `M-1`, `A<n>` in field 1, and the token.
-- **AA numbers:** `/alt list` numbers equal the wiki's Ability Activation IDs on all 45 that both have. The 179 known are `shared/macros/aaNumbers.json`; run `npx tsx scripts/gen-aa-numbers.mts <logs or .log.gz>` on a log with a fresh `/alt list` when the game adds AAs (it adds and never drops).
+- **AA numbers:** `/alt list` numbers equal the wiki's Ability Activation IDs on all 45 that both have. The 190 known (2026-12-28) are `shared/macros/aaNumbers.json`; run `npx tsx scripts/gen-aa-numbers.mts <logs or .log.gz>` on a log with a fresh `/alt list` when the game adds AAs (it adds and never drops).
 - `/alt act <id>` fires that AA (331 Origin, 4 Quick Buff, 47 Cannibalization). One not trained answers "you don't have this AA", an unknown number "not a valid id". The game's window does not show the id.
 
 ## Spells offered in ordinary chat

@@ -86,10 +86,34 @@ test('KUNARK NEW RANKS: a maxed row printing its top rank and a rank the table l
   const drTop = blk('Double Riposte', 104, 'This passive ability grants you a 15% chance to perform a double riposte.', 9)
   const drNew = blk('Double Riposte', 104, 'This passive ability grants you a 20% chance to perform a double riposte.', 3)
   assert.equal(aaRowListRank(dr, [drTop, drNew]), 3)
-  // Both read as one rank (the new rank still states 15%): that rank, as before.
+  // Both read as one rank (the new rank still states 15%): their prices, 9 and 11, say 3 and 4.
   const bpTop = blk('Burst of Power', 189, 'This passive ability increases your flurry chance (up to two extra attacks after a primary slot triple attack) by 15%.', 9)
   const bpNew = blk('Burst of Power', 189, 'This passive ability increases your double attack chance by 3% and your flurry chance (up to two extra attacks after a primary slot triple attack) by 15%.', 11)
   assert.equal(aaRowListRank(bp, [bpTop, bpNew]), 3)
+})
+
+test("BURST OF POWER: ranks that print the same 15% are told apart by price, else the log decides (owner's list, 2026-12-27)", () => {
+  const bp = row(ranks({}), 'Burst of Power').row
+  const blk = (cost: number | null): AaListBlock => ({ id: 189, name: 'Burst of Power', description: 'increases your flurry chance by 15%.', cost })
+  const pair = (a: number | null, b: number | null): number | null => aaRowListRank(bp, [blk(a), blk(b)])
+  assert.deepEqual([pair(9, 11), pair(11, 13), pair(13, 15), pair(15, 17), pair(17, 19)], [3, 4, 5, 6, 7])
+  assert.equal(pair(19, 17), 7, 'either order')
+  // One price the table lacks: its neighbour places it. Two it lacks, equal ones, none: nothing.
+  const open = { ...bp, cost: '3/6/9/11/13/?/?/19/?/?/?/?' }
+  assert.equal(aaRowListRank(open, [blk(11), blk(13)]), 4)
+  assert.deepEqual([pair(19, 21), pair(21, 23), pair(17, 17), pair(null, 17)], [8, null, null, null])
+  // A lone block at another rank's price is no proof of the rank its words name.
+  assert.deepEqual([aaRowListRank(bp, [blk(9)]), aaRowListRank(bp, [blk(27)])], [3, null])
+  const at = (blocks: AaListBlock[], spends: AASpendEvent[]): [number, string] => {
+    const r = row(ranks({ list: { ts: T, blocks, zoneBefore: T - 10 }, spends }), 'Burst of Power')
+    return [r.rank, r.source]
+  }
+  const bought = [5, 6, 7].map((n) => spend('Burst of Power', n, T - 1000 + n))
+  assert.deepEqual(at([blk(17), blk(19)], bought), [7, 'list'])
+  assert.deepEqual(at([blk(21), blk(23)], bought), [7, 'log'], 'the list says nothing: the purchase line')
+  // A respec before the zone-in: the list's lower rank beats the older purchases; a rank bought since beats the list.
+  assert.deepEqual(at([blk(9), blk(11)], bought), [3, 'list'])
+  assert.deepEqual(at([blk(9), blk(11)], [...bought, spend('Burst of Power', 4, T + 5)]), [4, 'log'])
 })
 
 test("KUNARK LIST (the owner's 10:05:24 run, 2026-12-08): every rank the AA window shows, and no top short of its Max", () => {
