@@ -17,7 +17,6 @@ Each needs the owner's word or a real log first.
 
 | Id | What | Where | Why it was left |
 | --- | --- | --- | --- |
-| gear-3 | After a reincarnation, 510 typed in Best in slot's "Your stat cap" is lost when the tab is opened again. 510 also means "not typed" | `bisPrefs.ts LEGENDS_STAT_CAP`, `BisTargets.tsx` | Only that field and "Attributes to the cap" are touched. Fix: store "follow the cap" as its own value |
 | logread-2 | The watchdog's notes say an unknown engine status counts as live; `engineSaidLive` says not live, so the cap of 6 forgiven checks does not hold then | `dataServer/logReadState.ts` | Low harm. Counting null as live everywhere would end an engine in the middle of a starved read: count only the settled states (no character, read given up) |
 | engine-1 | A mob fighting someone who left your group, or a name you removed, keeps your fight open and joins two pulls | `combat/state.rs engage_swing_at_ours`, `combat/routing.rs classify` | The wide member set is a decided rule (a member who left mid-pull stays recorded). The question is whether that person's damage may still open and extend your fight |
 | engine-2 | A proper-named mob that first hit a stranger or a group mate's pet is recorded as a combatant, and then never joins the fight by swinging at the group | same function, `others.is_recorded` | Fix idea: a recorded name that swings at an admitted member or their bound pet is a mob. Case for `fold/tests/fight_pull_engagement.rs` |
