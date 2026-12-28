@@ -134,6 +134,8 @@ The file format, what the game's map window does, how to add a kind of mark and 
 - The preview draws black as black, as the game does. It drew it light on the dark ground until 2026-12-28, which hid the
   problem Malkil met in game.
 - The lines from marks to labels lean by a rule, never at random (MAP_FILES.md, "Labels that would overlap"): the same marks must give the same files.
+- Where names stand is `shared/packRoom.ts`. Judge a change to it by the names more than half covered as well as by overlapping pairs, and look at it zoomed in
+  too: a longer line reads well with the whole zone in view and leaves the name far from its mark up close.
 - When marks are drawn differently, count up `DRAWING` in `packMarkers.ts`, or sets made before do not show as out of date.
 - The app never reads its own map set back. `isOwnPack` in `main/maps/packFolder.ts` is the one check. Not caught: a copy under
   another name with the mark file removed.
@@ -142,7 +144,11 @@ The file format, what the game's map window does, how to add a kind of mark and 
 - A choice for a zone comes from the zone, else Towns, else All zones. Only differences are stored, so a change above still
   reaches everything below: never copy a whole set down. A press on All zones never changes Towns or a zone. Undo puts back only what
   its press changed. Class limits, picks and symbols are for all zones.
-- The defaults are the same everywhere until the owner says otherwise. Merchants off in Towns would clear the four crowded zones.
+- Merchants start off in Towns and on everywhere else (owner, 2026-12-28: "sure"; `START_LEVELS`). Every other default is the same everywhere.
+  Only a player who never chose a kind at any level gets it. A choice from before it is never touched: a kind stored and no levels stored
+  means nothing apart. So every change of kinds first writes the levels down whole, also when empty: never go back to removing the key.
+  Standard for Towns is without merchants; Standard for all zones is still no reset of Towns. Old mark files without levels mean nothing apart.
+  Not told apart: a player who once chose and then cleared every choice before this looks untouched.
 - All choices are per install, because every character reads the same maps folder. The two quest lists are the current character's, so a
   switch of character asks for a new run.
 - A pick is a wiki page, never a position. Tracked mobs, favorite quests and the quest plan are read live, never copied into the picks.

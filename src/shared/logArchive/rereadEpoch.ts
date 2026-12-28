@@ -34,10 +34,12 @@
 //   8  2026-12-22  respawn learned gaps carry the death that ended each (`endsMs`), and a Dungeon Crawl's gaps and
 //                  clocks are taken back at its completion (respawn_crawl.rs): an archive folded before carries crawl
 //                  gaps in its zones' learned evidence, and a "Start over" would drop all its gaps of that mob.
+//   9  2026-12-28  progression `selfWho*` (the level each of your own `/who` rows states): an archive folded before
+//                  carries none, and My log would leave out play whose level only a /who tells.
 
 import type { Segment } from './segment'
 
-export const ARCHIVE_REREAD_EPOCH = 8
+export const ARCHIVE_REREAD_EPOCH = 9
 
 /** The epoch an archive was folded at: 0 for one written before the epoch existed. */
 export function segmentEpoch(s: Pick<Segment, 'producedBy'>): number {

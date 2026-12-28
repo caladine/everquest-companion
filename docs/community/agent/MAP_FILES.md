@@ -152,23 +152,41 @@ the player's picks a triangle, bankers a coin, parcel vendors an envelope, the C
   so the two do not cover each other.
 - "Draw symbols" turns them all off, and then the labels stand on the exact position again.
 
-**Labels that would overlap** (`packLabels.ts`, `spread`). The game prints every label whole, above its point, at any zoom, so two
-close points run into each other. With symbols on, ours is set one to four rows above or below, and a little to one side, when it would hit another or a symbol, judged
-with the whole zone in a window 640 px long; button 1 chooses before 2 and 3. The game's own labels never move. THE MARK'S PLACE NEVER MOVES: the symbol, or a
-small cross for a kind with none, stays on the exact spot, and a thin line leads to the label. A label with no free row stays
-where it was: a town is told of as crowded. What the game's real letter widths are is [unknown]; ours are an estimate.
+**Labels that would overlap** (`packRoom.ts`, `makeRoom`). The game prints every label whole, above its point, at any zoom, so two
+close points run into each other. With symbols on, ours is set up to six rows above or below, and to one side, when it would hit another or a symbol. This is judged
+with the whole zone in a window 640 px long. The game's own labels never move. THE MARK'S PLACE NEVER MOVES: the symbol, or a
+small cross for a kind with none, stays on the exact spot, and a thin line leads to the label. No name is left out for want of room. What the game's real
+letter widths are is [unknown]; ours are an estimate (0.55 of the height a letter, heights 10, 12 and 14 px), and so is the 640 px.
 
-- **The line leans** (owner, 2026-12-28: "can we do a slight angle away from the point"): 20 degrees off straight up, or 35 where that finds no
-  room. The small arrow over every point is the game's own, always upright, and nothing in a file turns it. Our line is an `L` record, so it can lean.
-- The side is a rule, so the same marks give the same files: away from the marks and labels near the spot, the nearest counting most, and with
-  none to either side away from the middle of the map. Marks in one column so fan out. No point goes past the map's left or right side.
-- No line crosses another or ends on one: a place whose line would is not free. No line is longer than four rows, however it leans.
+- **Each label takes the place that costs least** (`COST`), big ones first; then each is asked again when something near it moved, up to eight rounds. Every
+  move lowers the zone's whole cost, so it ends and the same marks give the same files.
+- **Judge a change by the names that are mostly covered, not only by the pairs.** Counting pairs alone took them from 7,054 to 2,502 but in South Qeynos left
+  as many names more than half covered as before (110, then 111 of 143): piles became pairs, one name flat on another. So how much is covered costs more than touching.
+- **The line leans** (owner, 2026-12-28: "can we do a slight angle away from the point"): 20 degrees off straight up, or 35 or 50 where that is
+  better. The small arrow over every point is the game's own, always upright, and nothing in a file turns it. Our line is an `L` record, so it can lean.
+- The side is a rule: away from the marks and labels near the spot, the nearest counting most, and with
+  none to either side away from the middle of the map. No point goes past the map's left or right side.
+- No line crosses another or ends on one: a place whose line would is never taken. No line is longer than six rows, however it leans.
 - The line ends at the label's point (the arrow's tip), under the words. That is the one part of a label that keeps its place at every zoom: words keep
-  their pixels, so a line cut short at them would hang loose when zoomed in. A label below its mark so has the line through its own words,
-  which is why above is tried first in each row.
-- Measured over the 129 zones with the default kinds, straight lines to leaning ones: overlapping label pairs 7,317 to 7,047 (793 to 767 in South Qeynos),
-  crossing lines 0 and 0, lines lying on each other 78 to 0, longest line 59 to 55 px of the 640. Lines over some label's words went from 4,209 to
-  4,430, as 74 more labels found room. Allowing a crossing, or a straight line as the last try, freed a few more labels and was not worth it.
+  their pixels, so a line cut short at them would hang loose when zoomed in. A label below its mark so has the line through its own words.
+- **The price is paid zoomed in**: a line grows with the zoom, so a name that made room stands farther from its mark on the screen. So length costs (`row`).
+- Measured over the 129 zones with the default kinds, 2026-12-28 (4,676 labels; the whole zone in 640 px), before and after `makeRoom`:
+
+| | Before | After |
+| --- | --- | --- |
+| Overlapping pairs, whole zone in view | 7,054 | 2,480 |
+| of them, the game's own labels on each other, which we never move | 793 | 793 |
+| Overlapping pairs zoomed in 2 times, 4 times | 3,203, 1,454 | 825, 410 |
+| Names more than half covered | 1,533 | 730 |
+| Names with a line, and its mean length | 1,584, 28 px | 2,707, 34 px |
+| Longest line | 55 px | 83 px |
+| Our names within 150 px of their mark, zoomed in 4 times (of 3,972) | 3,554 | 3,010 |
+| Lines that cross, lines that lie on each other | 0, 0 | 0, 0 |
+| Working out all 129 zones | 0.03 s | 0.6 to 1.2 s, on a busy PC |
+
+- What is left is towns with more names than room: in Ak'Anon the names together are as large as the whole map. So merchants
+  start off in the 25 cities (owner, 2026-12-28; `START_LEVELS`). With what the app starts with now: 3,901 labels, 1,670 pairs (600 and 318 zoomed in 2 and 4
+  times; 793 are the game's own), 441 names more than half covered. South Qeynos 767, then 185, now 67. The table is with merchants on everywhere.
 
 **Add a layer.** Not possible: the game has Base and three buttons.
 
@@ -210,7 +228,8 @@ a set of its own. "Map background in game" on the Cartographer picks which set t
 | `src/shared/mapMarkers.ts` | the kinds: layer, colour, size, shape, words; one source for the zone map and the pack |
 | `src/shared/mapInk.ts` | the dark set's colours: one pure function |
 | `src/shared/packLevels.ts` | which kinds a zone shows: its own choice, then Towns, then All zones; one rule for writer, preview and switches |
-| `src/shared/packLabels.ts` | what a zone's files say: shared labels, room between them, symbols; ONE drawing for the writer and the preview |
+| `src/shared/packLabels.ts` | what a zone's files say: shared labels, symbols, lines; ONE drawing for the writer and the preview |
+| `src/shared/packRoom.ts` | room between the labels: where each name stands |
 | `src/shared/parcelVendors.ts` | who takes parcels: the wiki's class, and a short list of names; no positions, those are the catalog's |
 | `src/shared/townServices.ts` | who is a banker: the wiki's class, a list of names from a log, the player's own log; and where a Constructed Potential stands |
 | `src/shared/mapLoc.ts` | `/loc` to map and back |
