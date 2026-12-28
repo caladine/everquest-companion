@@ -166,8 +166,8 @@ wiki's data pack, or the loot sent to the wiki's drop database.
 - A kill's faction amount is a vote of counts (`adjusts`), never "the newer side wins".
 - The attached character is joined first, so its spelling and first `/loc` lead. Its served fields are joined once more at the end, so
   its reading stands. Do not simplify this to joining it last.
-- Archives of one character add their turn-in counts; characters never add up. Open: under All characters, a row the attached character
-  never turned in shows another character's count.
+- Archives of one character add their turn-in counts; characters never add up. Under All characters, a row the attached character
+  never turned in keeps another character's turn-in, because the item page needs who takes it; the line says whose it is (`by`).
 - A row about a page the wiki has (a quest giver, a redirect, a zone-titled page) must not be closed because the name is known.
   `aboutKnownPage` is the one test, used by main and the tab. Main filters first, so test `withoutNowKnown`.
 - Such a row states wiki facts as old as its save. `knownPageRowNow` serves only what today's data still says. It is a copy of
