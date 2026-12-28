@@ -23,6 +23,7 @@
 == Reward ==
 
 <ul><li>  {{:Di'zok Signet of Service}}
+<p style="font-size: 20px; color: red;">CURRENTLY NOT IN GAME! SHOULDERS DROP FROM CHARDOK RAID!</p>
 </li></ul>
 
 == Walkthrough ==

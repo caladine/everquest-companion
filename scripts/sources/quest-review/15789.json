@@ -3,13 +3,13 @@
   "models": [
     "haiku"
   ],
-  "note": "The faction receipts for the skin and salts hand-ins read '+5' struck through then '+3', '+3?' or '-1?' with question marks; no faction amount is written, so none is set. The second-ring turn-in line says 'Return to me your ring' and names no ring item; the step lists only the head. The faction is written Brood of Di`Zok in the receipts and Brood of Di'Zok in the gate sentence. The 'Slay the warriors and menials of the Mountain Death Clan' step names a group, not an NPC, so no npc is set.",
+  "note": "The level is stated three ways: 51+ in the walkthrough, above Level 50 in the ring heading, and below Level 50 in the refusal message (no number given). Herald Telcha asks for the ring back along with the Head of Skargus; the page gives no time for that hand-in and does not say the ring is returned. The faction receipts strike out +5 and write +3 (Brood, Sarnak); the Goblins -1 is marked with a question mark. Amounts are read as written. 'Droga' is written plain in the herald's words; the infobox links Temple of Droga. The zone is written as the page writes it. The Brood faction is written 'Brood of Di`Zok' in the receipt lines and 'Brood of Di'Zok' in the gate sentence; each is kept as written.",
   "override": {
     "factionGates": [
       {
         "faction": "Brood of Di'Zok",
         "standing": "Warmly",
-        "text": "you need warmly faction with Brood of Di'Zok and to have attained 51st level"
+        "text": "In order to get the first ring, you need warmly faction with Brood of Di'Zok and to have attained 51st level"
       }
     ],
     "handIns": [
@@ -26,24 +26,74 @@
     ],
     "steps": [
       {
-        "id": "1b51387b",
-        "kind": "kill",
+        "id": "f306ab8d",
+        "kind": "talk",
+        "npc": "Herald Telcha",
         "order": 0,
         "part": "Walkthrough",
+        "role": "action",
+        "say": "Hail, Herald Telcha",
+        "text": "Hail Herald Telcha"
+      },
+      {
+        "id": "e20387e4",
+        "kind": "talk",
+        "npc": "Herald Telcha",
+        "order": 1,
+        "part": "Walkthrough",
+        "say": "I will aid the Sarnak",
+        "text": "Say \"I will aid the Sarnak\" to Herald Telcha"
+      },
+      {
+        "id": "4c82251d",
+        "kind": "talk",
+        "npc": "Herald Telcha",
+        "order": 2,
+        "part": "Walkthrough",
+        "say": "What cause?",
+        "text": "Say \"What cause?\" to Herald Telcha"
+      },
+      {
+        "id": "51e3d4e0",
+        "kind": "travel",
+        "order": 3,
+        "part": "Walkthrough",
+        "role": "action",
+        "text": "Go to Droga",
+        "zone": "Droga"
+      },
+      {
+        "id": "1b51387b",
+        "kind": "kill",
+        "order": 4,
+        "part": "Walkthrough",
+        "role": "action",
         "text": "Slay the warriors and menials of the Mountain Death Clan",
-        "zone": "Temple of Droga"
+        "zone": "Droga"
+      },
+      {
+        "id": "dca09667",
+        "kind": "talk",
+        "npc": "Herald Telcha",
+        "order": 5,
+        "part": "Walkthrough",
+        "say": "What tokens?",
+        "text": "Say \"What tokens?\" to Herald Telcha"
       },
       {
         "factions": [
           {
+            "amount": 3,
             "faction": "Brood of Di`Zok",
             "up": true
           },
           {
+            "amount": 3,
             "faction": "Sarnak Collective",
             "up": true
           },
           {
+            "amount": -1,
             "faction": "Goblins of Mountain Death",
             "up": false
           }
@@ -57,20 +107,23 @@
         "kind": "give",
         "note": "Starting with no faction modifiers, it takes 604 Green Goblin Skins to attain Warmly",
         "npc": "Herald Telcha",
-        "order": 1,
+        "order": 6,
         "text": "Give Green Goblin Skin to Herald Telcha"
       },
       {
         "factions": [
           {
+            "amount": 3,
             "faction": "Brood of Di`Zok",
             "up": true
           },
           {
+            "amount": 3,
             "faction": "Sarnak Collective",
             "up": true
           },
           {
+            "amount": -1,
             "faction": "Goblins of Mountain Death",
             "up": false
           }
@@ -85,7 +138,7 @@
         "kind": "give",
         "note": "You can turn in salts and skins while KOS to the Herald.",
         "npc": "Herald Telcha",
-        "order": 2,
+        "order": 7,
         "text": "Give 2x Mt. Death Mineral Salts to Herald Telcha"
       },
       {
@@ -96,7 +149,7 @@
         "id": "d525bedd",
         "kind": "talk",
         "npc": "Herald Telcha",
-        "order": 3,
+        "order": 8,
         "receives": [
           "Di'Zok Signet of Service"
         ],
@@ -109,24 +162,24 @@
             "item": "Head of Skargus"
           }
         ],
-        "id": "f3ea178f",
+        "id": "6b291fee",
         "kind": "give",
         "npc": "Herald Telcha",
-        "order": 4,
-        "part": "Walkthrough",
-        "text": "Return your ring and the head of the Drogan Warlord Skargus to Herald Telcha"
+        "order": 9,
+        "part": "Once you achieve Warmly faction, and you are Level 51+",
+        "text": "Hand the Head of Skargus to Herald Telcha"
       }
     ]
   },
   "page": "Di'Zok Signet of Service Quest",
-  "pageRev": 204812,
+  "pageRev": 224680,
   "pageid": 15789,
   "reading": {
     "factionGates": [
       {
         "faction": "Brood of Di'Zok",
         "standing": "Warmly",
-        "text": "you need warmly faction with Brood of Di'Zok and to have attained 51st level"
+        "text": "In order to get the first ring, you need warmly faction with Brood of Di'Zok and to have attained 51st level"
       }
     ],
     "handIns": [
@@ -142,32 +195,73 @@
       }
     ],
     "page": "Di'Zok Signet of Service Quest",
-    "pageRev": 204812,
+    "pageRev": 224680,
     "prereqQuests": [],
     "problems": [
-      "The faction receipts for the skin and salts hand-ins read '+5' struck through then '+3', '+3?' or '-1?' with question marks; no faction amount is written, so none is set.",
-      "The second-ring turn-in line says 'Return to me your ring' and names no ring item; the step lists only the head.",
-      "The faction is written Brood of Di`Zok in the receipts and Brood of Di'Zok in the gate sentence.",
-      "The 'Slay the warriors and menials of the Mountain Death Clan' step names a group, not an NPC, so no npc is set."
+      "The level is stated three ways: 51+ in the walkthrough, above Level 50 in the ring heading, and below Level 50 in the refusal message (no number given).",
+      "Herald Telcha asks for the ring back along with the Head of Skargus; the page gives no time for that hand-in and does not say the ring is returned.",
+      "The faction receipts strike out +5 and write +3 (Brood, Sarnak); the Goblins -1 is marked with a question mark. Amounts are read as written.",
+      "'Droga' is written plain in the herald's words; the infobox links Temple of Droga. The zone is written as the page writes it.",
+      "The Brood faction is written 'Brood of Di`Zok' in the receipt lines and 'Brood of Di'Zok' in the gate sentence; each is kept as written."
     ],
     "steps": [
       {
+        "kind": "talk",
+        "npc": "Herald Telcha",
+        "part": "Walkthrough",
+        "role": "action",
+        "say": "Hail, Herald Telcha",
+        "text": "Hail Herald Telcha"
+      },
+      {
+        "kind": "talk",
+        "npc": "Herald Telcha",
+        "part": "Walkthrough",
+        "say": "I will aid the Sarnak",
+        "text": "Say \"I will aid the Sarnak\" to Herald Telcha"
+      },
+      {
+        "kind": "talk",
+        "npc": "Herald Telcha",
+        "part": "Walkthrough",
+        "say": "What cause?",
+        "text": "Say \"What cause?\" to Herald Telcha"
+      },
+      {
+        "kind": "travel",
+        "part": "Walkthrough",
+        "role": "action",
+        "text": "Go to Droga",
+        "zone": "Droga"
+      },
+      {
         "kind": "kill",
         "part": "Walkthrough",
+        "role": "action",
         "text": "Slay the warriors and menials of the Mountain Death Clan",
-        "zone": "Temple of Droga"
+        "zone": "Droga"
+      },
+      {
+        "kind": "talk",
+        "npc": "Herald Telcha",
+        "part": "Walkthrough",
+        "say": "What tokens?",
+        "text": "Say \"What tokens?\" to Herald Telcha"
       },
       {
         "factions": [
           {
+            "amount": 3,
             "faction": "Brood of Di`Zok",
             "up": true
           },
           {
+            "amount": 3,
             "faction": "Sarnak Collective",
             "up": true
           },
           {
+            "amount": -1,
             "faction": "Goblins of Mountain Death",
             "up": false
           }
@@ -180,20 +274,23 @@
         "kind": "give",
         "note": "Starting with no faction modifiers, it takes 604 Green Goblin Skins to attain Warmly",
         "npc": "Herald Telcha",
-        "part": "Walkthrough",
+        "part": "Hand Herald Telcha 1x Green Goblin Skin",
         "text": "Hand Green Goblin Skin to Herald Telcha"
       },
       {
         "factions": [
           {
+            "amount": 3,
             "faction": "Brood of Di`Zok",
             "up": true
           },
           {
+            "amount": 3,
             "faction": "Sarnak Collective",
             "up": true
           },
           {
+            "amount": -1,
             "faction": "Goblins of Mountain Death",
             "up": false
           }
@@ -207,8 +304,8 @@
         "kind": "give",
         "note": "You can turn in salts and skins while KOS to the Herald.",
         "npc": "Herald Telcha",
-        "part": "Walkthrough",
-        "text": "Hand Mt. Death Mineral Salts to Herald Telcha"
+        "part": "Hand Herald Telcha 2x Mt. Death Mineral Salts",
+        "text": "Hand 2 Mt. Death Mineral Salts to Herald Telcha"
       },
       {
         "gate": {
@@ -217,12 +314,12 @@
         },
         "kind": "talk",
         "npc": "Herald Telcha",
-        "part": "Walkthrough",
+        "part": "Once you achieve Warmly faction, and you are Level 51+",
         "receives": [
           "Di'Zok Signet of Service"
         ],
         "say": "I serve the sarnak",
-        "text": "Say I serve the sarnak to Herald Telcha"
+        "text": "Say \"I serve the sarnak\" to Herald Telcha"
       },
       {
         "gives": [
@@ -232,19 +329,20 @@
         ],
         "kind": "give",
         "npc": "Herald Telcha",
-        "part": "Walkthrough",
-        "text": "Return your ring and the head of the Drogan Warlord Skargus to Herald Telcha"
+        "part": "Once you achieve Warmly faction, and you are Level 51+",
+        "text": "Hand the Head of Skargus to Herald Telcha"
       }
     ],
-    "wikiFix": "Write the receipt amounts as plain numbers without strikethrough or question marks, and give the return of the ring and head its own checklist line."
+    "wikiFix": "Make the level one number, give the Head of Skargus hand-in its own line with its timing, and write the receipts without struck-through amounts."
   },
-  "reason": "prose",
-  "reviewedAt": "2026-12-14",
+  "reason": "missing",
+  "reviewedAt": "2026-12-28",
   "rulesHash": "8266700b2134",
   "signals": [
     "uncoveredHandIn",
     "unaccountedItems",
-    "factionWordNoGate"
+    "factionWordNoGate",
+    "pageChanged"
   ],
   "validation": {
     "ok": true,
@@ -252,5 +350,5 @@
     "unresolved": []
   },
   "verdict": "override",
-  "wikiFix": "Write the receipt amounts as plain numbers without strikethrough or question marks, and give the return of the ring and head its own checklist line."
+  "wikiFix": "Make the level one number, give the Head of Skargus hand-in its own line with its timing, and write the receipts without struck-through amounts."
 }

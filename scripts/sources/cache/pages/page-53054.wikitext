@@ -2,7 +2,7 @@
 
 ==Shields and proc rate==
 
-A shield worn in the off-hand (Secondary) slot alongside a weapon halves the proc rate of weapon effects and of the [[Spellblade]] invocation. A shield worn in an Any Slot does not reduce proc rate, and can still be used to [[Skill Bash|bash]].
+A shield worn in the off-hand (Secondary) slot alongside a weapon halves the proc rate of weapon effects and of the [[Spellblade]] invocation. A shield worn in an Any Slot does not reduce proc rate, and can still be used to [[Skill Bash|bash]]. A shield's own proc does not fire from an Any Slot. Haste, backstab and Bash work from an Any Slot. Weapon procs do not.
 
 ==Proc rates==
 

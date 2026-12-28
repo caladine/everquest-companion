@@ -104,7 +104,7 @@ Check the Lore tab on each [[Illegible Scroll]]. You need one copy of each ''Vok
 # Give him the Stupendous Tome and the Crusader's Coffin to spawn '''Zhaoku''', a level 59 creature resembling a large raptor, at (2230, -1925, -350).
 # Kill Zhaoku and loot the '''Thule Touched Bones'''.
 
-'''Player experience.''' A level 55 Cleric/Enchanter/Magician defeated Zhaoku in an instance to avoid competition for the spawn. An instance requirement has not been confirmed.
+'''Player experience.''' A level 55 Cleric/Enchanter/Magician defeated Zhaoku in an instance to avoid competition for the spawn. An instance requirement has not been confirmed. Spawned in public D0 on Rivervale 12/27/2026
 
 == Return to Cazic-Thule ==
 # Place the '''Resonant Bone Chips''', '''Ancient Thin Flute''', '''Faintly Glowing Fist''' and '''Thule Touched Bones''' in the '''Satchel of Flayed Skin'''. Click '''Combine''' to receive the '''Satchel of Cazic-Thule'''.

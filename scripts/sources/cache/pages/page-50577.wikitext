@@ -258,6 +258,10 @@ Each of your three classes has its own HP pool and mana pool. Your character get
 
 = Melee, Archery, and Throwing damage =
 
+== Any Slots ==
+
+Haste, backstab and Bash work from an Any Slot. Weapon procs do not. A shield in an Any Slot does not reduce proc rates, and its own proc does not fire.
+
 == Weapon Proc Rates ==
 
 :''See [[Weapon Procs]].''

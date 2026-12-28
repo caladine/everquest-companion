@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-27T22:18:06.907Z",
+  "scrapedAt": "2026-12-28T01:44:22.683Z",
   "source": "eqlwiki.com — Category:Quests + quest subcategories + recentchanges delta (scripts/scrape-delta.mts)",
   "quests": [
     {
@@ -5795,7 +5795,8 @@
         "Assembled Pearlescent Shard",
         "Pearlescent Seal",
         "Impure Heart of Zordak Ragefire",
-        "Zordak Ragefire's Heart"
+        "Zordak Ragefire's Heart",
+        "Orb of Vapor"
       ]
     },
     {
@@ -32490,6 +32491,7 @@
         "Head Housekeeper's Log",
         "Crusades of the High Scale",
         "Icon of the High Scale",
+        "Sparkling Gem",
         "Opaque Gem",
         "Broken Arrow",
         "Small Gem",
