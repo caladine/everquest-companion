@@ -332,6 +332,8 @@ New wiki content turns the census tests red. A refresh is not finished until the
 - Shapes the parser knows (`sources/generalAas.ts`, `shared/aaRankLists.ts`): a cost note (`<small>Ranks 1–5</small>`); one price naming its ranks
   (`5 each<br><small>Ranks 1 and 3</small>` is `5/?/5/?`); a leading `Ranks 1 - N` label; lists shorter than the rank count, padded with `?`;
   `Rank 4 Granted at level 55`, which joins the level list; an external link, of which only the label is kept.
+- The Archetype table has a Classes column since 2026-12-27. `withoutClassesCell` (`classWiki.ts`) takes it out for both readers, the AA table and
+  the levels in `classes.json`. A new column again empties a section with no error: look at the row counts `gen-aa-table.mts` prints.
 - A placeholder row with no cost is skipped; its game row in `KUNARK_ROWS` stands in.
 - A raise or correction the page now states retires from `aaOfficial.ts`; one it states in part keeps the rest
   ([areas/alt-advancement.md](areas/alt-advancement.md)).

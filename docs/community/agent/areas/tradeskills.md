@@ -26,6 +26,9 @@ Pulling the guides: [DATA_REFRESH.md](../DATA_REFRESH.md), "The two tradeskill g
 - **The recipe icon stays on Tradeskills and the item page** until the owner says otherwise ("put it on the item page,
   but lets not put it everywhere yet"). It opens that item's recipe in Make an item. It follows the recipe book: no recipe
   in the book, no icon, whatever a recipe line calls "Crafted".
+- **A tool a combine gives back is counted once** (#60), by the one rule in `shared/tradeskillTools.ts`: the recipe line's own word, else the
+  other recipes of the same tradeskill. Never across tradeskills: Tinkering builds a Pie Tin into a Compass. A test that builds a book
+  with `buildTradeskillBook` gets the inferred marks only through `withReturnedTools`.
 - **An unknown level is never 0 on screen.** A tradeskill the log has not shown says so. The climbing routes start such
   a skill from 0 and say it; the faction rows then call no recipe trivial.
 - **A log that shows no AA purchase is not proof there is none:** "Your log shows no purchase", never "you do not have it".
