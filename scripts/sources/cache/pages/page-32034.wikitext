@@ -1,0 +1,16 @@
+{{Kunark Era}}
+
+A planar armor set for [[Warrior]]s added in the Rulers of Kunark expansion. Drops in the Plane of Hate from [[a kiraikuei]] and [[Grandmaster R`Tal]].
+
+{{Gear Set
+|Legionnaire Scale Boots
+|Legionnaire Scale Helm
+|Legionnaire Scale Breastplate
+|Legionnaire Scale Pauldron
+|Legionnaire Scale Vambraces
+|Legionnaire Scale Bracers
+|Legionnaire Scale Gauntlets
+|Legionnaire Scale Greaves
+}}
+
+[[Category: Armor Sets]]

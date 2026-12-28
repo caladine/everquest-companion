@@ -81,6 +81,9 @@ The cave to Trackanon's Teeth is located at 1200, -3500.
 * [[Gluttik]]: near (1003.78, -2267.39, 34.81); dropped [[Swamp Leather Wristbands]].
 * [[Torgis]]: near (125.48, -2339.82, -18.40); dropped [[Swamp Leather Skullcap]].
 * [[Thirgus]]: near (41.22, -350.18, -48.29); dropped [[Swamp Leather Shoulderpads]].
+* [[Thirgus]]: near (1770.54, -2304.28, 19.53); dropped [[Swamp Leather Wristbands]].
+* [[Bulsgor]]: near (-1048.97, 1457.14, -12.56); dropped [[Swamp Leather Wristbands]].
+* [[Vissix]]: near (-723.20, -343.12, -22.63); dropped [[Swamp Leather Belt]].
 
 {{Special:DynamicZoneList/Swamp of No Hope}}
 

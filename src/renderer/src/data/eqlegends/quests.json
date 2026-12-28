@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-28T01:44:22.683Z",
+  "scrapedAt": "2026-12-28T19:52:36.436Z",
   "source": "eqlwiki.com — Category:Quests + quest subcategories + recentchanges delta (scripts/scrape-delta.mts)",
   "quests": [
     {
@@ -5796,7 +5796,8 @@
         "Pearlescent Seal",
         "Impure Heart of Zordak Ragefire",
         "Zordak Ragefire's Heart",
-        "Orb of Vapor"
+        "Orb of Vapor",
+        "Orb of the Triumvirate"
       ]
     },
     {
@@ -7663,10 +7664,10 @@
         "Sarnak Whelp Head",
         "Tome Binder",
         "Magically Locked Tome",
+        "Shovel",
         "Misscribed Gate",
         "Misscribed Lifetap",
         "Scroll in a Bottle",
-        "Shovel",
         "Chalp Diagram",
         "Coin",
         "Charasis Tome",
@@ -7687,6 +7688,8 @@
         "Greenish Metal Shard",
         "Rile's Shattered Blade",
         "Mirror of Self-loathing",
+        "Piece of Parchment",
+        "Quill",
         "Cracked Mirror of Self-Loathing",
         "Greenmist Design Pattern",
         "Greenmist Khukri Blade",
@@ -19306,7 +19309,7 @@
         {
           "name": "Primordial Malice",
           "up": false,
-          "amount": -100
+          "amount": -800
         }
       ]
     },
@@ -21003,19 +21006,23 @@
       "factions": [
         {
           "name": "Wolves of the North",
-          "up": true
+          "up": true,
+          "amount": 5
         },
         {
           "name": "Shamen of Justice",
-          "up": true
+          "up": true,
+          "amount": 5
         },
         {
           "name": "Merchants of Halas",
-          "up": true
+          "up": true,
+          "amount": 5
         },
         {
           "name": "Steel Warriors",
-          "up": true
+          "up": true,
+          "amount": 5
         },
         {
           "name": "Freeport Militia",
@@ -24490,6 +24497,7 @@
         "Wind Rune Neza",
         "Eye of Innoruuk",
         "Slime Blood of Cazic-Thule",
+        "Symbol of the Apprentice",
         "Rolling Stone Moss",
         "Scaled Symbol of the Serpent",
         "Symbol of Insanity",

@@ -34,6 +34,7 @@
 | where_to_obtain = 
 
 * Drops from Level 50+ Kunark Mobs
+* [[Plane of Sky]] (level 50+ spell loot)
 
 [[Chardok]]
 * [[An Ancient Guardian]]

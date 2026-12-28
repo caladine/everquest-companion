@@ -41,5 +41,6 @@
 * [[Krup Ghoul Knight]] 
 <ul>
 <li>[[Kunark Spells Quests]]</li>
+<li>[[Plane of Sky]] (level 50+ spell loot)</li>
 </ul>
 }}

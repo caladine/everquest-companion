@@ -305,6 +305,11 @@ These are required or useful components, but they are not ordinary mob-farming t
 * '''Cleric — [[Water Sprinkler of Nem Ankh]]'''
 ** Kill [[Lord Gimblox]].
 ** Loot [[Lord Gimblox's Signet Ring]].
+
+* '''Bard:''' — [[Singing Short Sword]] | Mechanical Doll
+** Give the [[Solusek Mining Company Invoice]] to [[Marfen Binkdirple]] (-306, -1072).
+** Receive [[Mechanical Doll]].
+
 {{End}}
 
 === [[Splitpaw Lair]] ===
@@ -357,7 +362,8 @@ These are required or useful components, but they are not ordinary mob-farming t
 === [[Western Plains of Karana]] ===
 {{CheckboxList}}
 * '''Bard — [[Singing Short Sword]] | Started - Maestro's Symphony Page 24 Bottom'''
-** Talk to [[Konia Swiftfoot]] receive a Torch of Misty 
+** Talk to [[Konia Swiftfoot]]
+*** Receive a Torch of Misty 
 *** Go Misty Thicket (-130, -54), 
 ***South Ro (-3045, 1211), 
 ***Lake Rathetear (2430, 2580) and 
@@ -862,8 +868,8 @@ These are required or useful components, but they are not ordinary mob-farming t
 ----
 * '''Druid — [[Nature Walkers Scimitar]] | Spirit of Kunark'''
 ** Kill a [[Corrupted barracuda]].
-** Loot [[Pure Lakewater]].
-*** Kill [[Faydedar]]. Raid
+*** Loot [[Pure Lakewater]].
+** Kill [[Faydedar]]. Raid
 *** Loot [[Pod of Seawater]].
 ----
 * '''Monk — [[Celestial Fists]] | Fist of Water'''
@@ -880,10 +886,10 @@ These are required or useful components, but they are not ordinary mob-farming t
 
 * '''Magician — [[Orb of Mastery]] | Elemental components'''
 ** Bring these all to [[Tiblner Milnik]]. 
-*  [[Staff of Elemental Mastery: Earth]].
-** [[Dirt of Underfoot]].
-** [[Shovel of Ponz]].
-** [[Broom of Trilon]].
+***  [[Staff of Elemental Mastery: Earth]].
+*** [[Dirt of Underfoot]].
+*** [[Shovel of Ponz]].
+*** [[Broom of Trilon]].
 * Receive [[Element of Earth]].
 ----
 * '''Enchanter — [[Staff of the Serpent]] | Test of Enlightenment'''
