@@ -5,7 +5,7 @@
 //
 // It writes <game folder>/maps/Community-Edition (with --dark, Community-Edition-Dark, for the game's dark map window) and nothing else. With --out, the default maps are copied there first and
 // the pack is written beside the copy, so the game folder is only read.
-// --kinds a,b,c writes only those kinds (shared/mapMarkers.ts MARKER_KINDS); without it, the default ones.
+// --kinds a,b,c writes only those kinds (shared/mapMarkers.ts MARKER_KINDS), in every zone; without it, what the app starts with.
 // UNLIKE THE APP it has no player: the voidlings are the wiki's and the shipped seed's, not those of a log, and the Era
 // choice is the default (what is out now).
 
@@ -16,7 +16,8 @@ import { generatePack, safePackRequest } from '../../src/main/maps/communityPack
 import { portsInClient, portsInEra, zonePorts } from '../../src/main/zonePorts'
 import { resolveSpellFiles } from '../../src/main/resist/spellFiles'
 import { parseSpellsUs } from '../../src/main/resist/spellsUsParse'
-import { DEFAULT_KINDS, MARKER_KINDS, type MarkerKind, type PackCounts, type PackRefusal, type PackResult, type PackZone } from '../../src/shared/mapMarkers'
+import { DEFAULT_KINDS, MARKER_KINDS, type PackCounts, type PackRefusal, type PackResult, type PackZone } from '../../src/shared/mapMarkers'
+import { NO_LEVELS, START_LEVELS, type PackWanted } from '../../src/shared/packLevels'
 import { voidlingSpots, type VoidlingSpot } from '../../src/shared/voidlings'
 import type { ZonePort } from '../../src/shared/zoneTravel'
 import { ZONE_FILE_EXTS } from '../../src/shared/clientZones'
@@ -36,7 +37,7 @@ type Written = Extract<PackResult, { ok: true }>
 const maps = (file: string): Promise<unknown> => import(new URL(`../../src/renderer/src/features/maps/${file}.ts`, import.meta.url).href) as Promise<unknown>
 const { packKey, packMarkers, packSources } = (await maps('packMarkers')) as {
   packKey: (zones: readonly PackZone[]) => string
-  packMarkers: (sources: unknown, kinds: readonly MarkerKind[]) => Marks
+  packMarkers: (sources: unknown, want: PackWanted) => Marks
   packSources: (i: { catalog: unknown; voidlings: readonly VoidlingSpot[]; ports: readonly ZonePort[]; quests: unknown; era: boolean }) => unknown
 }
 const { packLeftOut, packRefused, packSummary, packTrouble } = (await maps('packWords')) as {
@@ -60,6 +61,7 @@ const { quests } = data('quests.json') as { quests: unknown }
 const spells = parseSpellsUs(readFileSync(resolveSpellFiles(source).table, 'latin1'))
 const asked = values.kinds?.split(',').map((k) => k.trim())
 const kinds = MARKER_KINDS.filter((k) => (asked ?? DEFAULT_KINDS).includes(k))
+const levels = asked === undefined ? START_LEVELS : NO_LEVELS
 const sources = packSources({
   catalog: mobs,
   voidlings: voidlingSpots(undefined),
@@ -67,8 +69,8 @@ const sources = packSources({
   quests,
   era: true
 })
-const markers = packMarkers(sources, kinds)
-const request = safePackRequest({ zones: markers.zones, kinds, symbols: !values['no-symbols'], look: values.dark ? 'dark' : 'light', key: packKey(markers.zones) })
+const markers = packMarkers(sources, { kinds, levels })
+const request = safePackRequest({ zones: markers.zones, kinds, levels, symbols: !values['no-symbols'], look: values.dark ? 'dark' : 'light', key: packKey(markers.zones) })
 if (request === null) throw new Error('the marks do not pass the app\'s own check')
 const started = Date.now()
 const result = await generatePack(request.zones, { eqRoot: values.out === undefined ? source : standIn(values.out) }, request)

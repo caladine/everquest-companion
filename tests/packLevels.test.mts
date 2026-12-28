@@ -71,20 +71,20 @@ test('the words say where a kind is the other way', () => {
 
 // ---- what the player's presses store --------------------------------------------------------------------
 
-function withStorage(run: (kept: Map<string, string>) => void): void {
+async function withStorage(run: (kept: Map<string, string>) => void | Promise<void>): Promise<void> {
   const kept = new Map<string, string>()
   const real = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), removeItem: (k: string) => kept.delete(k) } })
   try {
-    run(kept)
+    await run(kept)
   } finally {
     if (real === undefined) Reflect.deleteProperty(globalThis, 'localStorage')
     else Object.defineProperty(globalThis, 'localStorage', real)
   }
 }
 
-test('every press acts on its own level, no press on all zones wipes another, and Undo brings back exactly what one changed', () => {
-  withStorage((kept) => {
+test('every press acts on its own level, no press on all zones wipes another, and Undo brings back exactly what one changed', async () => {
+  await withStorage((kept) => {
     for (const bad of ['{', '"x"', '{"towns":3}']) {
       kept.set(PACK_LEVELS_KEY, bad)
       assert.deepEqual(loadPackLevels(), NO_LEVELS, bad)
@@ -120,13 +120,95 @@ test('every press acts on its own level, no press on all zones wipes another, an
     assert.deepEqual(loadPackLevels(), mine)
 
     clearPackLevels()
-    assert.equal(kept.has(PACK_LEVELS_KEY), false)
+    assert.deepEqual(loadPackLevels(), NO_LEVELS)
     undoPackMix()
     assert.deepEqual(loadPackLevels(), mine, 'clearing everything can be taken back')
     clearPackLevel(TOWNS)
     clearPackLevel('freportw')
-    assert.equal(kept.has(PACK_LEVELS_KEY) || kept.has(packChoiceKey('merchant')), false)
+    assert.deepEqual([loadPackLevels(), kept.has(packChoiceKey('merchant'))], [NO_LEVELS, false], 'cleared stays cleared: the start does not come back')
   })
+})
+
+/** The choices module as a new window of the app loads it: nothing held from this session, only what is stored. */
+let windows = 0
+const freshWindow = async (): Promise<typeof import('../src/renderer/src/features/maps/packChoices')> => {
+  windows += 1
+  return (await import(`../src/renderer/src/features/maps/packChoices.ts?window=${String(windows)}`)) as typeof import('../src/renderer/src/features/maps/packChoices')
+}
+type Choices = Awaited<ReturnType<typeof freshWindow>>
+const merchantsIn = (c: Choices): Record<string, boolean> => {
+  const now = { kinds: c.loadPackKinds(), levels: c.loadPackLevels() }
+  return Object.fromEntries(['all', TOWNS, 'qeynos', 'freportw', 'ecommons'].map((l) => [l, isOnAt(now, l, 'merchant')]))
+}
+const EVERYWHERE = { all: true, [TOWNS]: true, qeynos: true, freportw: true, ecommons: true }
+const NOT_IN_TOWNS = { all: true, [TOWNS]: false, qeynos: false, freportw: false, ecommons: true }
+
+test('a player who never chose starts with merchants off in the towns, and one switch turns them on for good', async () => {
+  await withStorage(async (kept) => {
+    let c = await freshWindow()
+    assert.deepEqual(merchantsIn(c), NOT_IN_TOWNS)
+    assert.equal(kept.size, 0, 'looking stores nothing')
+    c.savePackKind('merchant', true, TOWNS)
+    assert.deepEqual(merchantsIn(c), EVERYWHERE)
+    c = await freshWindow()
+    assert.deepEqual(merchantsIn(c), EVERYWHERE, 'after a restart too')
+    c.resetPackChoices()
+    assert.deepEqual(merchantsIn(await freshWindow()), EVERYWHERE, 'Standard for all zones is not a reset of Towns')
+  })
+})
+
+test('a first choice elsewhere, reset and Undo leave the towns as the player saw them', async () => {
+  const presses: ((c: Choices) => void)[] = [
+    (c) => c.savePackKind('guard', true),
+    (c) => c.savePackKind('guard', true, 'freportw'),
+    (c) => c.savePackKind('named', false, 'befallen'),
+    (c) => c.resetPackChoices(),
+    (c) => {
+      c.savePackKindsAt('all', ['banker'])
+      c.undoPackMix()
+    },
+    (c) => {
+      c.clearPackLevel(TOWNS)
+      c.undoPackMix()
+    }
+  ]
+  for (const press of presses) {
+    await withStorage(async () => {
+      const c = await freshWindow()
+      press(c)
+      assert.deepEqual([merchantsIn(c), merchantsIn(await freshWindow())], [NOT_IN_TOWNS, NOT_IN_TOWNS], String(press))
+    })
+  }
+})
+
+test('a player with a choice of their own from before the start keeps it exactly, whatever they press next', async () => {
+  const guard = packChoiceKey('guard')
+  const shops = packChoiceKey('merchant')
+  const own = (l: Partial<PackLevels>): string => JSON.stringify({ ...NO_LEVELS, ...l })
+  const NOWHERE = Object.fromEntries(Object.keys(EVERYWHERE).map((l) => [l, false]))
+  const before: [string, Record<string, string>, Record<string, boolean>][] = [
+    ['all zones, another kind', { [guard]: '1' }, EVERYWHERE],
+    ['all zones, merchants off', { [shops]: '0' }, NOWHERE],
+    ['Towns, another kind', { [PACK_LEVELS_KEY]: own({ towns: { guard: true } }) }, EVERYWHERE],
+    ['Towns, merchants off', { [PACK_LEVELS_KEY]: own({ towns: { merchant: false } }) }, NOT_IN_TOWNS],
+    ['one zone', { [PACK_LEVELS_KEY]: own({ zones: { freportw: { merchant: false } } }) }, { ...EVERYWHERE, freportw: false }]
+  ]
+  for (const [name, stored, sees] of before) {
+    await withStorage(async (kept) => {
+      for (const [k, v] of Object.entries(stored)) kept.set(k, v)
+      const c = await freshWindow()
+      assert.deepEqual(merchantsIn(c), sees, name)
+      assert.deepEqual(Object.fromEntries(kept), stored, `${name}: nothing rewritten by looking`)
+      // the one choice they had goes back to the default: the towns must not follow
+      c.savePackKind('guard', true)
+      c.savePackKind('guard', false)
+      assert.deepEqual(merchantsIn(await freshWindow()), sees, `${name}: a kind there and back`)
+      if (sees.all) {
+        c.resetPackChoices()
+        assert.deepEqual(merchantsIn(await freshWindow()), sees, `${name}: Standard for all zones`)
+      }
+    })
+  }
 })
 
 // ---- the marks, the files and "out of date" --------------------------------------------------------------

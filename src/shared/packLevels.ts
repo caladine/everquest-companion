@@ -21,6 +21,9 @@ export interface PackLevels {
 }
 
 export const NO_LEVELS: PackLevels = { towns: {}, zones: {} }
+/** What the app starts with: merchants off in Towns, where their names crowd the map (owner, 2026-12-28), on everywhere else. It
+ *  stands only until a player's first choice of kinds; what is stored or in a mark file without levels means NO_LEVELS. */
+export const START_LEVELS: PackLevels = { towns: { merchant: false }, zones: {} }
 
 /** `all`, `towns`, or a zone's map stem. */
 export type PackLevel = ZoneShort

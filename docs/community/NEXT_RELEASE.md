@@ -19,4 +19,8 @@ Rewrite them for players then. Keep the thanks.
 - Best in slot: a worn item with its Amplification slot filled scores the same as the worn item and as the pick.
 - The smallest overlays: A- / A+ stay whole, and nothing covers Lock and Close.
 - Cartographer: one Light / Dark choice, "Map background in game". The second one, under the map, only changed the background and showed black lines on black.
+- Cartographer: names spread out better in busy towns, on longer and more slanted lines, so far fewer lie on each other. The biggest towns still have some.
+- Cartographer: merchants now start off on town maps and stay on everywhere else. To turn them on, pick Towns under "Applies to" and switch Merchants on.
+  If you had already chosen what goes on your maps, your choice stays as it was.
+- Cartographer: press Regenerate maps to get the new maps in game.
 - Leveling guide: gold and motes are counted at the level your log shows, also after a loadout swap; before, play on another loadout could sit at the wrong level. The Developer's route is counted again the same way. After a swap, type /who.
