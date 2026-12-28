@@ -28,12 +28,12 @@ function useProcDonors(rows: readonly GearRow[], petLevel: number | null, shown:
 }
 
 /** The sheet for these inputs; `eraOnly` is the Gear sheet's Current era rule (only a positive in-era, or a copy you hold). */
-export function usePetSheet(d: PetsData, rows: readonly GearRow[], ask: { state: ItemUpgradeState; eraOnly: boolean; excluded: ReadonlySet<string> }): PetSheet {
+export function usePetSheet(d: PetsData, rows: readonly GearRow[], ask: { state: ItemUpgradeState; eraOnly: boolean; excluded: ReadonlySet<string>; keepRank: boolean }): PetSheet {
   const { eraUnconfirmed } = useEraHidden()
   const leftOut = useLeftOut(useEraView('pets', !ask.eraOnly))
   const { ctx, rule } = d.setup
   const { worn, storage, mode } = d
-  const { state, eraOnly, excluded } = ask
+  const { state, eraOnly, excluded, keepRank } = ask
   const slots = petSlotCount(d.mine)
   const gate = GATE([eraUnconfirmed, eraOnly], () => (row) => !(eraOnly && eraUnconfirmed(row)))
   const admit = eraOnly ? gate : ANY_ERA
@@ -41,6 +41,6 @@ export function usePetSheet(d: PetsData, rows: readonly GearRow[], ask: { state:
   const listed = useMemo(() => (leftOut === undefined ? undefined : (row: GearRow): boolean => !leftOut(row)), [leftOut])
   const shown = useCallback((row: GearRow): boolean => admit(row) && row.unobtainable !== true && listed?.(row) !== false, [admit, listed])
   const procs = useProcDonors(rows, d.setup.petLevel, shown)
-  const input = { rows, state, worn, storage, rule, slots, mode, ctx, admit, listed, excluded, procs }
+  const input = { rows, state, worn, storage, rule, slots, mode, ctx, admit, listed, excluded, procs, keepRank }
   return LAST(petSheetKey(input), () => petSheet(input))
 }

@@ -37,6 +37,8 @@ import BisCompare, { type WornCell } from './BisCompare'
 import { handsSwingWorn } from './gearCompare'
 import { ItemLine, NextBestList, NextBestRow, SheetCard, SheetGrid, SwapMenu, useSheetCardMin, type CardMove, type ItemDoors, type LockDoor } from './BisParts'
 import { CardTags, marksOf, nameBadges, ownedTag, replacedTag, type CardTag, type LootedItem } from './BisTags'
+import { rankTags } from './WornRank'
+import { upgradeTo } from '@shared/planner/ownRank'
 import { placeLabel, useItemPlaceOf } from '../../lib/mobPlaces'
 import { useLootedItem } from '../../lib/lootedByYou'
 import { swapTargets } from '@shared/planner/bisArrange'
@@ -159,13 +161,14 @@ function levelTags(row: GearRow, kept: { worn: boolean; held: boolean }, obtainN
   return note === null ? [] : [OBTAIN_TAGS[note]]
 }
 
-function Tags({ cell, owned, collected, worn, obtainNote }: { cell: BisCell; owned: ReadonlyMap<string, number>; collected?: ReadonlySet<string>; worn: boolean; obtainNote?: (row: GearRow) => ObtainNote | null }): JSX.Element | null {
+function Tags({ cell, owned, collected, worn, rank, obtainNote }: { cell: BisCell; rank: CardTag[]; owned: ReadonlyMap<string, number>; collected?: ReadonlySet<string>; worn: boolean; obtainNote?: (row: GearRow) => ObtainNote | null }): JSX.Element | null {
   const looted = useLootedItem()
   const row = cell.pick?.row
   if (row === undefined) return null
   const kind = weaponKindOf(row.skill)
   const tags: CardTag[] = []
   if (worn) tags.push({ label: 'worn', color: 'success' })
+  tags.push(...rank)
   if (isLoreRow(row)) tags.push({ label: 'Lore', color: 'warning' })
   const held = (owned.get(row.key) ?? 0) > 0
   if (!worn && held) tags.push(heldTag(collected, row.key))
@@ -297,6 +300,7 @@ function emptyCellText(cell: BisCell): string {
 /** The card's item half: the pick with its icon, tags and why, or why the cell is empty. */
 function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsProps; pickWorn: boolean }): JSX.Element {
   const pick = cell.pick
+  const wornTier = props.worn.get(cell.cell)?.tier
   if (pick === undefined) {
     return (
       <>
@@ -320,7 +324,7 @@ function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsPro
           {untrained}
         </Typography>
       )}
-      <Tags cell={cell} owned={props.owned} collected={props.collected} worn={pickWorn} obtainNote={props.obtainNote} />
+      <Tags cell={cell} owned={props.owned} collected={props.collected} worn={pickWorn} rank={rankTags(pick.row, { to: pickWorn ? upgradeTo(pick.row, wornTier, props.plus) : undefined, from: wornTier })} obtainNote={props.obtainNote} />
       <Typography variant="caption" sx={{ color: 'text.secondary' }}>{reasonsText(cell, pick)}</Typography>
       {bow !== undefined && (
         <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="bis-bow-alone">
@@ -367,6 +371,7 @@ function Card({ cell, props, open, onToggle, move }: { cell: BisCell; props: Bis
       label={cellLabel(cell.cell)}
       score={pick?.score}
       differs={pick !== undefined && !pickWorn}
+      upgrade={pickWorn && upgradeTo(pick.row, worn?.tier, props.plus) !== undefined}
       worn={worn !== undefined}
       open={open}
       onToggle={onToggle}

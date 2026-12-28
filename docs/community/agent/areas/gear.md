@@ -215,6 +215,18 @@ One helper holds each rule; call it, never copy it.
   of their sum.
 - `pastCapPoints` takes a folded attribute's surplus (STA is inside HP) off what the chip's cap left, not twice.
 
+## Best in slot: a worn item's own rank
+
+One rule for this sheet and the Pet Den's, `shared/planner/ownRank.ts` (Malkil, 2026-12-28).
+
+- **"Keep higher ranks" is one reading, not a label.** An equipped copy above the slider is read at its own rank by the
+  search, the scores, the totals and the worn side alike (`GearRow.ownRank` marks the row). Never show a rank the score was not worked out at.
+- Each worn cell reads its own copy. In a cell where it is not worn, a worn item keeps its rank only while no more copies are held than
+  worn; otherwise the bag's copy would borrow it. So one item can score differently in two cells: compare `Scored` per cell, never by key.
+- Its own rank brings its own Amplification and Worn socket (`gearCompare.wornCell`).
+- The Zone page's upgrades follow the switch, because they read this sheet. The Gear table and BEST stay at the slider.
+- "Can be upgraded" (purple) is judged only for a pick worn in that very cell, so it never meets amber.
+
 ## Best in slot: speed
 
 - The sheet is kept across tab switches in `lib/kept.ts` slots and warmed 5 s after the engine is up (owner: "best in slot

@@ -14,7 +14,7 @@ import { useQuietHandlers } from '../../lib/quietHover'
 
 export interface CardTag {
   label: string
-  color: 'warning' | 'success' | 'info' | 'error' | 'default'
+  color: 'warning' | 'success' | 'info' | 'error' | 'upgrade' | 'default'
   title?: string
   /** for the specs */
   testId?: string
@@ -63,9 +63,12 @@ export function marksOf(row: GearRow, looted: LootedItem): CardTag[] {
   return [tradeTag(row), unknownSourceTag(row, looted), replacedTag(row)].filter((t): t is CardTag => t !== null)
 }
 
-/** The marks said after a Next best name: the "$" and the "?", in that order; empty when neither applies. */
+/** "+10" after a Next best name read at its equipped rank, above the slider (`planner/ownRank.ts`). */
+const ownRankBadge = (row: Pick<GearRow, 'ownRank'>): CardTag | null => (row.ownRank === undefined ? null : { label: `+${String(row.ownRank)}`, color: 'success', title: 'Scored at the rank it is equipped at, above the slider.' })
+
+/** The marks said after a Next best name: its kept rank, the "$" and the "?", in that order; empty when none applies. */
 export function nameBadges(row: GearRow, looted: LootedItem): CardTag[] {
-  return [tradeTag(row), unknownSourceTag(row, looted)].filter((t): t is CardTag => t !== null)
+  return [ownRankBadge(row), tradeTag(row), unknownSourceTag(row, looted)].filter((t): t is CardTag => t !== null)
 }
 
 /**

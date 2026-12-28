@@ -74,6 +74,9 @@ melee", "The second player's pets", "Water pet backstab", "Pet spells and mana",
   what excluding the pick would bring in, when that is a one-item change.
 - An item takes the place of the pet's item in the same wear slot, else of the most valuable one that leaves.
 
+- **"Keep higher ranks" and the purple "can be upgraded" card** are the Gear sheet's rule ([gear.md](gear.md), "Best in slot: a worn
+  item's own rank"), judged per copy on the pet by its copy id. The switch is the Pet Den's own (`eq.pets.bisKeepRank`).
+
 ## Speed
 
 - Baseline on the owner's export (about 330 storage rows, medians of 5, `tests/e2e/petsSwitchProbe.mts`; `EQ_PROBE_INVENTORY=<copy

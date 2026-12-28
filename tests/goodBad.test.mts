@@ -19,6 +19,7 @@ import {
   GOOD_BAD_COLORBLIND_LIGHT,
   GOOD_BAD_STANDARD,
   GOOD_BAD_VAR,
+  UPGRADE_COLOR,
   goodBadPalette,
   goodBadTint,
   goodBadVar,
@@ -57,7 +58,9 @@ test('the standard look is the theme exactly as it was: same palette, nothing on
     }
   })
   // JSON drops the palette's helper functions, which are new objects per theme; every colour stays.
-  assert.equal(JSON.stringify(themeFor(false).palette), JSON.stringify(before.palette))
+  // `upgrade` is a token of its own added beside them (Malkil, 2026-12-28), tested below.
+  const { upgrade: _new, ...rest } = themeFor(false).palette
+  assert.equal(JSON.stringify(rest), JSON.stringify(before.palette))
   assert.equal(themeFor(false).palette.error.main, '#f44336', "MUI's own dark red, untouched")
   assert.equal(themeFor(false).palette.error.light, '#e57373')
   assert.equal(themeFor(false).palette.error.dark, '#d32f2f')
@@ -102,6 +105,21 @@ test('red-green safe: good is blue, bad is orange, and no colorblind colour is g
     }
   }
   assert.notEqual(GOOD_BAD_COLORBLIND.bad, GOOD_BAD_COLORBLIND.warn, 'bad and caution stay apart')
+})
+
+test('"can be upgraded" has a colour of its own in both looks: purple, readable, never the amber of a better item', () => {
+  for (const colorblind of [false, true]) {
+    const { palette } = themeFor(colorblind)
+    const { main, contrastText } = palette.upgrade
+    assert.equal(main, colorblind ? UPGRADE_COLOR.colorblind : UPGRADE_COLOR.standard)
+    assert.ok(contrastText !== '', 'MUI draws a chip in it')
+    assert.ok(hue(main) >= 250 && hue(main) <= 335, `${main} is purple (${hue(main).toFixed(0)})`)
+    for (const other of ['warning', 'success', 'error', 'primary', 'secondary'] as const) {
+      const gap = Math.abs(hue(main) - hue(palette[other].main))
+      assert.ok(Math.min(gap, 360 - gap) >= 30, `apart from ${other}`)
+    }
+    for (const ground of ['#0f1115', '#171a21']) assert.ok(contrastRatio(main, ground) >= 4.5, `${main} on ${ground}`)
+  }
 })
 
 test('every colorblind colour passes WCAG AA for text on both dark grounds', () => {
