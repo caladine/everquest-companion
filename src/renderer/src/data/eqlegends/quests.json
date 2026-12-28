@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-26T22:01:59.478Z",
+  "scrapedAt": "2026-12-27T22:18:06.907Z",
   "source": "eqlwiki.com — Category:Quests + quest subcategories + recentchanges delta (scripts/scrape-delta.mts)",
   "quests": [
     {
@@ -2618,7 +2618,7 @@
         "Lingering Axefall",
         "Impervious Bloodbeast",
         "Mardic Crimsonsteel",
-        "Berserker's Image",
+        "Berserker`s Image",
         "Treanik Ireblade",
         "Praklion of the Cauldron",
         "Enraged Imp",
@@ -2647,7 +2647,18 @@
         "McArik-Crafted Bandage",
         "Medal of Mirages",
         "Sealed Note for Mardic",
-        "Axe of Lost Souls"
+        "Axe of Lost Souls",
+        "Image Essence",
+        "Medal of Strategy",
+        "Note for Treanik",
+        "Treanik's Tarnished Axe",
+        "Bone Trinket",
+        "Medal of Fervid Rage",
+        "Medal of Hunting",
+        "McArik Reagent Satchel",
+        "Bag of Image Essence Dust",
+        "Medal of Mastery",
+        "Maniac's Garbled Tome"
       ],
       "coin": "1000 platinum"
     },
@@ -5779,7 +5790,12 @@
         "Orb of Frozen Water",
         "Orb of Clear Water",
         "Shimmering Pearl*",
-        "Heart of Zordak Ragefire"
+        "Swirling Pearl",
+        "Zordak's Box of Bindings",
+        "Assembled Pearlescent Shard",
+        "Pearlescent Seal",
+        "Impure Heart of Zordak Ragefire",
+        "Zordak Ragefire's Heart"
       ]
     },
     {
@@ -24466,6 +24482,7 @@
         }
       ],
       "requiredItems": [
+        "Head of Sir Edwin Motte",
         "Flowing Black Robe",
         "Manisi Herb",
         "Black Silk Cape",
@@ -32474,6 +32491,7 @@
         "Crusades of the High Scale",
         "Icon of the High Scale",
         "Opaque Gem",
+        "Broken Arrow",
         "Small Gem",
         "Engraved Ring",
         "Neh`Ashiir's Diary",

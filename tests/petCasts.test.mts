@@ -1,5 +1,5 @@
 // The pet you run, from your own summon casts (engine `pet_summons.rs`, character `petSpells`), not
-// from the log's level: the log's level is the loadout's LOWEST class (BRANCH_NOTES "Pets tab").
+// from the log's level: the log's level is the loadout's LOWEST class (agent/areas/pets.md).
 // Malkil's log, 2026-12-05: a magician running air pets, at Greater Conjuration ranks while the log
 // stated 17 to 30. Synthetic casts below.
 

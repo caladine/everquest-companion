@@ -367,7 +367,7 @@ function neverPlaced(row: GearRow, gate: Pick<BisOptions, 'excluded' | 'listed'>
  *     owner, 2026-12-15, Pearly Sarnak Bangle and Bauble), and a row the caller's gates refuse
  *     (Current era, which here admits only a POSITIVE in-era, the Recommended tab's rule), unless
  *     the character holds a copy: holding it proves it can be had (owner, 2026-11-25: *"If the
- *     character ACTUALLY OWNS an item, sure it should be considered"*; BRANCH_NOTES: an owned item is owned).
+ *     character ACTUALLY OWNS an item, sure it should be considered"*; agent/areas/gear.md: an owned item is owned).
  * Exported so the tab's other walk over the rows (`BisView.useStated`) asks the same question.
  */
 export type BisGate = Pick<BisOptions, 'classes' | 'deity' | 'admit' | 'owned' | 'held' | 'excluded' | 'listed'>

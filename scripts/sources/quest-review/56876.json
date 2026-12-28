@@ -29,7 +29,7 @@
         ],
         "id": "fbfd1883",
         "kind": "give",
-        "note": "Three throws of the axes remove the Bloodbeast's shield. If you run out, hail Lingering Axefall for three more.",
+        "note": "Its shield breaks after 3 throws of the axes you are given",
         "npc": "Lingering Axefall",
         "order": 1,
         "part": "Stage 2: Trial of Blood",
@@ -113,13 +113,13 @@
         "id": "cf14caa9",
         "kind": "kill",
         "note": "You fight it alone. It pauses so you can heal",
-        "npc": "Berserker's Image",
+        "npc": "Berserker`s Image",
         "order": 7,
         "part": "Stage 3: Trial of Mirages",
         "receives": [
           "Axe of Lost Souls"
         ],
-        "text": "Kill Berserker's Image and loot the Axe of Lost Souls"
+        "text": "Kill Berserker`s Image and loot the Axe of Lost Souls"
       },
       {
         "id": "db980ef5",
@@ -312,10 +312,10 @@
         "order": 22,
         "part": "Stage 6: Trial of Hunting",
         "receives": [
-          "McArik Reagent Bag"
+          "McArik Reagent Satchel"
         ],
         "say": "What must I do?",
-        "text": "Ask Keras McArik What must I do? and receive the McArik Reagent Bag"
+        "text": "Ask Keras McArik What must I do? and receive the McArik Reagent Satchel"
       },
       {
         "id": "e92f0b9e",
@@ -369,7 +369,7 @@
         "text": "Make a Gate Potion with Alchemy, or buy one from a player"
       },
       {
-        "container": "McArik Reagent Bag",
+        "container": "McArik Reagent Satchel",
         "id": "39d135ab",
         "kind": "craft",
         "needs": [
@@ -386,7 +386,7 @@
             "item": "Gate Potion"
           },
           {
-            "item": "McArik Reagent Bag"
+            "item": "McArik Reagent Satchel"
           }
         ],
         "order": 27,
@@ -506,17 +506,15 @@
     ]
   },
   "page": "Berserker Epic Quest",
-  "pageRev": 224432,
+  "pageRev": 224476,
   "pageid": 56876,
   "reason": "format",
-  "reviewedAt": "2026-12-26",
-  "rulesHash": "3a7b23309fb9",
+  "reviewedAt": "2026-12-27",
+  "rulesHash": "22f1a5e7fcbd",
   "validation": {
     "ok": true,
     "unmatched": [],
-    "unresolved": [
-      "note \"Three throws of the axes remove the Bloodbeast's shield. If \": not the page's words (remove), dropped"
-    ]
+    "unresolved": []
   },
   "verdict": "override",
   "wikiFix": "Add the Stage 5 scarelings, Enraged Imp and Ireblind Imp kills and the Stage 6 gathering steps to the Checklist; only the Walkthrough has them."

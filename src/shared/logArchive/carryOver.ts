@@ -15,7 +15,7 @@
 // its own gets `carryOverRule` in mergeRules.ts; a module with its own rule calls `carriedValue` for
 // the field (respawn's header zone does, in mergeRespawn.ts).
 //
-// DISPLAY ONLY. The engine is never seeded with these (BRANCH_NOTES, log-archive: a fold is never
+// DISPLAY ONLY. The engine is never seeded with these (agent/areas/log-archive.md: a fold is never
 // seeded with what it re-derives): a respawn sample still needs a real zone stay in the live log.
 
 /** Per module, the fields a fresh log does not know until the game states them again. */

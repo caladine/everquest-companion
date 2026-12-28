@@ -6,7 +6,7 @@
 // acquisition-line sweep in the Task #53 notes — the loot family is the ONLY
 // item-into-inventory line the log carries.)
 //
-// DESIGN (per AGENTS.md "Data sources & scrapers" + the Task #34 spell-DB precedent):
+// DESIGN (per AGENTS.md "Data sources" + the Task #34 spell-DB precedent):
 //   0. THE COMMITTED ITEM DATABASE IS THE PRIMARY SOURCE (`src/main/data/items.json`,
 //      scripts/scrape-items.ts — every item page on the wiki, 11,288 of them, parsed by the
 //      very same `parseItemWikitext` the live path below uses). It answers instantly,

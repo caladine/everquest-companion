@@ -153,7 +153,7 @@ export interface MeasuredDualWield {
 }
 
 /**
- * Off-hand swings per main-hand swing read from logs (MEASURED.md "Malkil's pets" and "Pet melee"),
+ * Off-hand swings per main-hand swing read from logs (MEASURED.md "The second player's pets" and "Pet melee"),
  * used in place of the guide's Dual Wield % only when the player ticks "Use measured off-hand swings"
  * (owner, 2026-12-06: "We can use the guide, but have a checkbox ... This way if someone updates the
  * guide we stay in compliance"). Keyed by spell AND rank: Malkil's air pets at rank 0 run close to the
@@ -205,7 +205,7 @@ export function petDualWield(family: PetFamily, tier: PetTier, petLevel: number,
  *
  * Per pet kind since 2026-12-06 (owner: "If we know a real value why use one value, use the correct
  * value that we know"), each `<pet> cleaves|tries to cleave <its target>` per `<pet> slashes|tries
- * to slash` (MEASURED.md "Malkil's pets"): magician pets 0.21 (Malkil, water, earth and air,
+ * to slash` (MEASURED.md "The second player's pets"): magician pets 0.21 (Malkil, water, earth and air,
  * 274,411 main-hand swings; fire and monster pets not measured on their own), shaman spirits 0.25
  * (the owner's, 78,252), beastlord warders 0.20 (Malkil, 31,012), necromancer and shadow knight
  * undead 0.20 (Malkil, 9,994), enchanter animations 0.35 (Malkil, 8,086 over 27 pets: the fewest).
@@ -236,7 +236,7 @@ export function petCleave(petLevel: number, family?: PetFamily): number {
  * Backstab (15 at most, 22 at +10 since it scales with upgrades) passes the fist only for the lower
  * water pets. Rate: backstabs (hits and misses) per main-hand swing, 0.11 to 0.17 on the owner's
  * three low water pets (Nov 6, 1,296 main-hand swings), where a weapon's Backstab can count; 0.19
- * to 0.23 on Malkil's Greater Conjuration pets (MEASURED.md "Malkil's pets"). The low figure is used.
+ * to 0.23 on Malkil's Greater Conjuration pets (MEASURED.md "The second player's pets"). The low figure is used.
  */
 export const PET_BACKSTAB_PER_SWING = 0.15
 export const PET_BACKSTAB_TOP_X = 8

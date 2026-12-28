@@ -5,7 +5,7 @@ import { Tooltip } from './Tooltip'
 
 /**
  * THE INFO ICON: a small (i) whose hover holds the sentence a toolbar would otherwise print (owner, 2026-12-13, the
- * Best in slot top: "clean up the top part so it uses less words"; WORKFLOW.md "Screen text is short": detail goes
+ * Best in slot top: "clean up the top part so it uses less words"; STYLE_GUIDE.md, "Words": detail goes
  * behind a tooltip or an info icon). `title` may be lines (a ReactNode); `label` is the same words as plain text for
  * a screen reader and the specs (`aria-label`). Focusable, so a keyboard reaches the hover too.
  */

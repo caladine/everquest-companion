@@ -39,7 +39,15 @@ To use, simply Hail the translocator.  They will tell you the available options,
 |[[Butcherblock Mountains]]
 |[[Timorous Deep]]
 |-
+|[[Translocator Tradil]]
+|[[Oasis of Marr]]
+|[[Timorous Deep]]
+|-
 |[[Translocator Deela]]
 |[[Timorous Deep]]
 |[[Butcherblock Mountains]], [[Field of Bone]]
+|-
+|[[Translocator Jorbin]]
+|[[Timorous Deep]]
+|[[Oasis of Marr]], [[Field of Bone]]
 |}

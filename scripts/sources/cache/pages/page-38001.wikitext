@@ -24,13 +24,24 @@
 | quests_raise = 
 
 * [[Enchanter Epic Quest]]
+** [[Enchanter Epic Quest#Stage 1: Jeb's Seal|Stage 1: Jeb's Seal]]
 * [[Shadow Knight Epic Quest]]
+** [[Shadow Knight Epic Quest#Stage 1: Corrupted Ghoulbane|Stage 1: Corrupted Ghoulbane]]
+** [[Shadow Knight Epic Quest#Stage 2: The Dark Shroud|Stage 2: The Dark Shroud]]
+** [[Shadow Knight Epic Quest#Stage 3: Glohnor|Stage 3: Glohnor]]
 * [[Shaman Epic Quest]]
+** [[Shaman Epic Quest#Stage 2: The Drunken Shaman|Stage 2: The Drunken Shaman]]
 * [[Wizard Epic Quest]]
+** [[Wizard Epic Quest#Stage 1: Arantir Karondor|Stage 1: Arantir Karondor]]
+** [[Wizard Epic Quest#Stage 2: Staff of Gabstik|Stage 2: Staff of Gabstik]]
+** [[Wizard Epic Quest#Stage 3: Staff of the Four|Stage 3: Staff of the Four]]
 
 | quests_lower = 
 
+* [[Shadow Knight Epic Quest]]
+** [[Shadow Knight Epic Quest#Stage 4: Innoruuk's Curse|Stage 4: Innoruuk's Curse]]
 * [[Wizard Epic Quest]]
+** [[Wizard Epic Quest#Stage 3: Staff of the Four|Stage 3: Staff of the Four]]
 
 | mobs_raise = 
 

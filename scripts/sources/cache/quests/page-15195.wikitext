@@ -120,7 +120,7 @@ These steps assume you already have the items from [[#Items You Can Get Any Time
 <li data-eql-persist="step-tell-jark-in-north-kaladim-i-will-get-your-dinner">Tell [[Jark]] in [[Kaladim|North Kaladim]] '''I will get your dinner'''. [[Nella Stonebraids]] appears</li>
 <li data-eql-persist="step-ask-nella-do-you-have-jarks-dinner-and-receive-the">Ask Nella '''Do you have Jark's dinner?''' and receive the [[Cold Plate of Beef and Bread]]</li>
 <li data-eql-persist="step-give-the-cold-plate-of-beef-and-bread-to-jark-and">Give the [[Cold Plate of Beef and Bread]] to [[Jark]] and receive the [[Pure Crystal]]</li>
-<li data-eql-persist="step-tell-the-peasant-woman-in-west-freeport-i-will-take">Tell the [[peasant woman]] in [[Freeport|West Freeport]] '''I will take this water to him''' and receive the [[Bucket of Water]]</li>
+<li data-eql-persist="step-tell-the-peasant-woman-in-west-freeport-i-will-take">Tell the [[peasant woman]] in [[Freeport|West Freeport]] '''I will take this water to him''' or '''I will take the bucket''' and receive the [[Bucket of Water]]</li>
 <li data-eql-persist="step-give-the-bucket-of-water-to-joshua-and-receive-the">Give the [[Bucket of Water]] to [[Joshua]] and receive the [[Bucket of Pure Water]]</li>
 <li data-eql-persist="step-give-the-tainted-darksteel-shield-to-elia-the-pure">Give the [[Tainted Darksteel Shield]] to [[Elia the Pure]] in [[Felwithe|Northern Felwithe]] and receive the [[Gleaming Crested Shield]]</li>
 <li data-eql-persist="step-give-the-tainted-darksteel-breastplate-and-pure">Give the [[Tainted Darksteel Breastplate]] and [[Pure Crystal]] to [[Reklon Gnallen]] in [[Erudin]] and receive the [[Gleaming Crested Breastplate]]</li>

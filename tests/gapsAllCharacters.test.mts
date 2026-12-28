@@ -1,6 +1,6 @@
 // ============================================================================
 // gapsAllCharacters.test.mts — the Gaps tab across every character (owner, 2026-10-19;
-// docs/community/plans/DONE/2026-10-19-gaps-all-characters.md).
+// docs/community/agent/areas/gaps-and-wiki.md).
 // ============================================================================
 //
 // Each character's state is its saved snapshot plus the archive segments its SAVED log does not

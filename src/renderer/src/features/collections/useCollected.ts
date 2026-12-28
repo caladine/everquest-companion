@@ -1,5 +1,5 @@
 // collections/useCollected.ts — THE PIECES IN THE COLLECTION BOOK, for every screen that says "you own it"
-// (plans/2026-12-08-collections-owned-items.md, shared/owned.ts). The export never names a piece in the book,
+// (agent/areas/held-counts.md, shared/owned.ts). The export never names a piece in the book,
 // so this joins the three sources that say it is there:
 //   - the book, from main (`collectionsCatalogue`: the install's Resources/Collection*.txt), asked once per
 //     window and kept (main re-reads the files only when one moved, so a remount repaints at once);

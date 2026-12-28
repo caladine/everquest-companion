@@ -1975,6 +1975,8 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 </div>
 
 = Paladin AAs =
+'''[[Alternate Advancement#Archetype AAs|Archetype AAs]]''' include: Double Riposte, Finishing Blow, Healing Adept, Healing Boon, Healing Gift, Improved Bash.
+
 All AAs are available at [[Alternate Advancement]], the class AAs listed here are updated automatically from there.
 {{#lsth:Alternate Advancement|Paladin Class AAs}}
 
@@ -1985,45 +1987,45 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 {| class="eoTable2 sortable"
 ! Level || Trained || Skill || Cap Until 50 || Cap Above 50 || Feb 21, 2001 || Oct 8, 2001
 |-
-|1 || No || [[1 Hand Blunt]] || 200 || 225
+|1 || No || [[1 Hand Blunt]] || 200 || 265
 |-
-|1 || No || [[Skill Piercing|1 Hand Piercing]] || 200 || 225
+|1 || No || [[Skill Piercing|1 Hand Piercing]] || 200 || 265
 |-
-|1 || No || [[1 Hand Slashing]] || 200 || 225
+|1 || No || [[1 Hand Slashing]] || 200 || 265
 |-
-|1 || No || [[2 Hand Blunt]] || 200 || 225
+|1 || No || [[2 Hand Blunt]] || 200 || 265
 |-
-|1 || No || [[2 Hand Slashing]] || 200 || 225
+|1 || No || [[2 Hand Slashing]] || 200 || 265
 |-
-|1 || No || [[Archery]] || 75 || 75
+|1 || No || [[Archery]] || 75 || 235
 |-
-|1 || No || [[Hand to Hand]] || 100 || 100
+|1 || No || [[Hand to Hand]] || 100 || 210
 |-
-|1 || No || [[Throwing]] || 200? || 200?
+|1 || No || [[Throwing]] || 200? || 265
 |-
-|1 || No || [[Bind Wound]] || 200 || 210
+|1 || No || [[Bind Wound]] || 200 || 300
 |-
-|1 || No || [[Defense]] || 210 || 230 || 252
+|1 || No || [[Defense]] || 210 || 250 || 252
 |-
 |1 || No || [[Skill Lay Hands|Lay on Hands]] * || 200 || 200
 |-
-|1 || No || [[Offense]] || 200 || 225
+|1 || No || [[Offense]] || 200 || 215
 |-
-|1 || No || [[Taunt]] || 180 || 180 || || 220
+|1 || No || [[Taunt]] || 180 || 215 || || 220
 |-
-|1 || No || [[Bash]] || 175 || 200
+|1 || No || [[Bash]] || 175 || 250
 |-
-|9 || No || [[Skill Smite|Smite]]** || 210
+|9 || No || [[Skill Smite|Smite]]** || 210 || 235
 |-
-|10 || No || [[Disarm]] || 70 || 70
+|10 || No || [[Disarm]] || 70 || 280
 |-
-|10 || No || [[Dodge]] || 125 || 155
+|10 || No || [[Dodge]] || 125 || 230
 |-
 |15 || No || [[Parry]] || 175 || 205
 |-
 |20 || No || [[Double Attack]] || 200 || 235
 |-
-|20 || No || [[Riposte]] || 175 || 200
+|20 || No || [[Riposte]] || 175 || 180
 |}
 
 : * Lay on Hands is an Ability, not a Skill (put here since there isn't an Abilities section)
@@ -2036,19 +2038,19 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 {| class="eoTable2"
 ! Level || Trained || Skill || Cap Until 50 || Cap Above 50
 |-
-|1 || No || [[Abjuration]] || 235 || 235
+|1 || No || [[Abjuration]] || 235 || 270
 |-
-|1 || No || [[Alteration]] || 235 || 235
+|1 || No || [[Alteration]] || 235 || 270
 |-
-|1 || No || [[Channelling]] || 200 || 215
+|1 || No || [[Channelling]] || 200 || 210
 |-
-|1 || No || [[Conjuration]] || 235 || 235
+|1 || No || [[Conjuration]] || 235 || 270
 |-
-|1 || No || [[Divination]] || 235 || 235
+|1 || No || [[Divination]] || 235 || 270
 |-
-|1 || No || [[Evocation]] || 235 || 235
+|1 || No || [[Evocation]] || 235 || 270
 |-
-|1 || No || [[Meditate]] || 185 || 225
+|1 || No || [[Meditate]] || 185 || 275
 |}
 
 ==Miscellaneous Skills==
@@ -2056,19 +2058,19 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 {| class="eoTable2"
 ! Level || Trained || Skill || Cap Until 50 || Cap Above 50
 |-
-|1 || No || [[Athletics]] || ? || ?
+|1 || No || [[Athletics]] || ? || 250
 |-
-|1 || No || [[Strategy]] || ? || ?
+|1 || No || [[Strategy]] || ? || 250
 |-
-|1 || No || [[Alcohol Tolerance]] || 200 || 255
+|1 || No || [[Alcohol Tolerance]] || 200 || 300
 |-
-|1 || No || [[Beg]] || 200 || 200
+|1 || No || [[Beg]] || 200 || 275
 |-
 |1 || No || [[Fishing]] || 200 || 200
 |-
 |1 || No || [[Sense Heading]] || 200 || 200
 |-
-|1 || No || [[Swimming]] || 200 || 200
+|1 || No || [[Swimming]] || 200 || 275
 |}
 
 = Disciplines =

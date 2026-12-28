@@ -20,7 +20,8 @@ import type { OwnershipIndex } from './planner/ownership'
 import { dumpHeld, recipeOrder, subRecipes, type BookIndex, type BookIngredient, type BookRecipe } from './tradeskillBook'
 import { guideMaterialsFor, locatedSource, type GuideIndex, type GuideSource } from './tradeskillGuide'
 import { haveNow, type CraftBook } from './tradeskillHistory'
-import { enchantedFrom, lastPaid, returnedOnSuccess } from './tradeskillMoney'
+import { enchantedFrom, lastPaid } from './tradeskillMoney'
+import { returnedOnSuccess } from './tradeskillTools'
 
 /** How many of a material the player holds, by its item key and name; null when nothing says. */
 export type HaveLookup = (key: string, name: string) => number | null
@@ -210,6 +211,8 @@ interface Walk {
   lines: Map<string, NeedLine>
   /** Held counts not yet spoken for, by key: one stock serves every place a material is used. */
   left: Map<string, number>
+  /** The tools already counted, by key: every recipe that gives one back shares it. */
+  tools: Set<string>
 }
 
 interface NeedAsk {
@@ -275,8 +278,9 @@ function addNeed(w: Walk, ask: NeedAsk): void {
   const line = lineFor(w, ask.material)
   if (ask.into !== null && !line.into.includes(ask.into)) line.into.push(ask.into)
   // A tool is needed once: a second recipe that takes the same tool adds nothing.
-  const qty = ask.material.tool ? Math.max(0, 1 - line.need) : ask.qty
-  if (qty === 0) return
+  if (ask.material.tool && w.tools.has(line.key)) return
+  if (ask.material.tool) w.tools.add(line.key)
+  const qty = ask.material.tool ? 1 : ask.qty
   line.need += qty
   const short = takeHeld(w, line, qty)
   if (short === 0) return
@@ -303,7 +307,7 @@ function walk(w: Walk, ask: WalkAsk): void {
  * the made and enchanted ones the player lacks opened into what they take in turn.
  */
 export function expandMaterials(facts: MaterialFacts, recipe: BookRecipe, combines: number): MaterialPlan {
-  const w: Walk = { facts, lines: new Map(), left: new Map() }
+  const w: Walk = { facts, lines: new Map(), left: new Map(), tools: new Set() }
   walk(w, { recipe, combines, trail: [recipe.key], into: null })
   const lines = [...w.lines.values()]
   return {

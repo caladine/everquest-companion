@@ -135,8 +135,8 @@ export const DPS_MODE_TAG: Record<DpsMode, string> = {
  * lit Fight | Active | Both button says it), the Overview card.
  *
  * It names the ROWS, never the headline (2026-12-13 review): under the Group and Everyone scopes,
- * and for incoming, the headline is the fight-length share in every mode (BRANCH_NOTES, "DPS
- * mode"), so a bare "Active DPS" beside it would mislabel it. Both names the two figures each row
+ * and for incoming, the headline is the fight-length share in every mode (agent/areas/
+ * combat.md), so a bare "Active DPS" beside it would mislabel it. Both names the two figures each row
  * prints, fight first.
  */
 export const DPS_ROWS_TAG: Record<DpsMode, string> = {

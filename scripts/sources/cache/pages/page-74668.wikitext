@@ -1,0 +1,128 @@
+A personal checklist of the Kunark class armor sets, organized by the zone each piece drops in. Pieces that drop in two zones are listed under both, so you only need to tick one.
+ 
+'''Sets:''' [[Singing Steel Armor]] (Bard) &bull; [[Wild Lord's Armor]] (Beastlord) &bull; [[Wrath Armor]] (Berserker) &bull; [[Donal's Armor of Mourning]] (Cleric) &bull; [[Elder Spiritist's Armor]] (Druid) &bull; [[Deepwater Armor]] (Paladin) &bull; [[Tolan's Darkwood Armor]] (Ranger) &bull; [[Mrylokar's Armor]] (Rogue) &bull; [[Blood Ember Armor]] (Shadow Knight) &bull; [[Jaundiced Bone Armor]] (Shaman) &bull; [[Cobalt Armor]] (Warrior)
+ 
+{{TOC}}
+ 
+== [[Karnor's Castle]] ==
+ 
+=== [[Drusella Sathir]] (legs) ===
+{{CheckboxList}}
+* '''Bard:''' [[Singing Steel Greaves]] - [[Drusella Sathir]]
+* '''Beastlord:''' [[Wild Lord's Trousers]] - [[Drusella Sathir]]
+* '''Berserker:''' [[Leggings of Wrath]] - [[Drusella Sathir]]
+* '''Cleric:''' [[Donal's Leggings of Mourning]] - [[Drusella Sathir]]
+* '''Druid:''' [[Elder Spiritist's Greaves]] - [[Drusella Sathir]]
+* '''Paladin:''' [[Deepwater Greaves]] - [[Drusella Sathir]]
+* '''Ranger:''' [[Tolan's Darkwood Greaves]] - [[Drusella Sathir]]
+* '''Rogue:''' [[Mrylokar's Greaves]] - [[Drusella Sathir]]
+* '''Shadow Knight:''' [[Blood Ember Greaves]] - [[Drusella Sathir]]
+* '''Shaman:''' [[Jaundiced Bone Greaves]] - [[Drusella Sathir]]
+* '''Warrior:''' [[Cobalt Greaves]] - [[Drusella Sathir]]
+{{End}}
+ 
+=== Other Karnor's Castle drops ===
+{{CheckboxList}}
+* '''Bard:''' [[Singing Steel Gauntlets]] (hands) - [[Decayed Kylong Iksar]], [[Decayed prisoner]], [[Decayed Soldier]], [[Skeletal Guardian]], [[Skeletal watcher]]
+* '''Bard:''' [[Singing Steel Boots]] (feet) - [[A Drolvarg Bodyguard]], [[A Drolvarg Guardian]], [[A Drolvarg Sentry]]
+* '''Beastlord:''' [[Wild Lord's Gauntlets]] (hands) - [[Spectral Turnkey]]
+* '''Beastlord:''' [[Wild Lord's Sandals]] (feet) - [[Skeletal Captain]]
+* '''Berserker:''' [[Gloves of Wrath]] (hands) - [[Spectral Turnkey]]
+* '''Berserker:''' [[Boots of Wrath]] (feet) - [[Undead Jailer]]
+* '''Cleric:''' [[Donal's Gauntlets of Mourning]] (hands) - [[A construct]], [[A cursed hand]], [[Hangnail]]
+* '''Cleric:''' [[Donal's Boots of Mourning]] (feet) - [[A Drolvarg warlord]]
+* '''Druid:''' [[Elder Spiritist's Vambraces]] (arms) - [[A Drolvarg Captain]], [[A Drolvarg Sentry]], [[Hangnail]]
+* '''Druid:''' [[Elder Spiritist's Gauntlets]] (hands) - [[Hangnail]]
+* '''Paladin:''' [[Deepwater Gauntlets]] (hands) - [[Skeletal Scryer]]
+* '''Paladin:''' [[Deepwater Boots]] (feet) - [[Skeletal warlord]]
+* '''Ranger:''' [[Tolan's Darkwood Gauntlets]] (hands) - [[Skeletal Captain]]
+* '''Ranger:''' [[Tolan's Darkwood Boots]] (feet) - [[Skeletal Caretaker]]
+* '''Rogue:''' [[Mrylokar's Gauntlets]] (hands) - [[Spectral Turnkey]]
+* '''Rogue:''' [[Mrylokar's Boots]] (feet) - [[Undead Jailer]]
+* '''Shadow Knight:''' [[Blood Ember Gauntlets]] (hands) - [[Construct of Sathir]]
+* '''Shadow Knight:''' [[Blood Ember Boots]] (feet) - [[Knight of Sathir]]
+* '''Shaman:''' [[Jaundiced Bone Gauntlets]] (hands) - [[Construct of Sathir]], [[Sentry of Sathir]]
+* '''Shaman:''' [[Jaundiced Bone Boots]] (feet) - [[Skeletal Berserker]]
+* '''Warrior:''' [[Cobalt Gauntlets]] (hands) - [[A Drolvarg Captain]]
+* '''Warrior:''' [[Cobalt Boots]] (feet) - [[Caller of Sathir]]
+{{End}}
+ 
+== [[Old Sebilis]] ==
+ 
+=== [[Trakanon]] (chest) ===
+{{CheckboxList}}
+* '''Bard:''' [[Singing Steel Breastplate]] - [[Trakanon]]
+* '''Beastlord:''' [[Wild Lord's Tunic]] - [[Trakanon]]
+* '''Berserker:''' [[Tunic of Wrath]] - [[Trakanon]]
+* '''Cleric:''' [[Donal's Chestplate of Mourning]] - [[Trakanon]]
+* '''Druid:''' [[Elder Spiritist's Breastplate]] - [[Trakanon]]
+* '''Paladin:''' [[Deepwater Breastplate]] - [[Trakanon]]
+* '''Ranger:''' [[Tolan's Darkwood Breastplate]] - [[Trakanon]]
+* '''Rogue:''' [[Mrylokar's Breastplate]] - [[Trakanon]]
+* '''Shadow Knight:''' [[Blood Ember Breastplate]] - [[Trakanon]]
+* '''Shaman:''' [[Jaundiced Bone Breastplate]] - [[Trakanon]]
+* '''Warrior:''' [[Cobalt Breastplate]] - [[Trakanon]]
+{{End}}
+ 
+=== Other Old Sebilis drops ===
+{{CheckboxList}}
+* '''Bard:''' [[Singing Steel Helm]] (head) - [[Froggy]]
+* '''Bard:''' [[Singing Steel Vambraces]] (arms) - [[Froglok repairer (Old Sebilis)|Froglok repairer]]
+* '''Bard:''' [[Singing Steel Bracer]] (wrist) - [[Froglok armorer]]
+* '''Beastlord:''' [[Wild Lord's Crown]] (head) - [[Froggy]]
+* '''Beastlord:''' [[Wild Lord's Bracer]] (wrist) - [[Froglok armorer]]
+* '''Berserker:''' [[Coif of Wrath]] (head) - [[Froglok armsman]]
+* '''Berserker:''' [[Sleeves of Wrath]] (arms) - [[Froglok bartender]]
+* '''Berserker:''' [[Bracer of Wrath]] (wrist) - [[Froglok chef]]
+* '''Cleric:''' [[Donal's Helm of Mourning]] (head) - [[Froglok commander]]
+* '''Cleric:''' [[Donal's Vambraces of Mourning]] (arms) - [[Froglok ostiary]]
+* '''Cleric:''' [[Donal's Bracer of Mourning]] (wrist) - [[Froglok pickler]]
+* '''Druid:''' [[Elder Spiritist's Helm]] (head) - [[Gangrenous scarab]]
+* '''Druid:''' [[Elder Spiritist's Bracer]] (wrist) - [[Gruplinort]]
+* '''Paladin:''' [[Deepwater Helm]] (head) - [[Crypt caretaker]]
+* '''Paladin:''' [[Deepwater Vambraces]] (arms) - [[Emperor Chottal]]
+* '''Paladin:''' [[Deepwater Bracer]] (wrist) - [[A Sebilite Golem]], [[Frenzied pox scarab]]
+* '''Ranger:''' [[Tolan's Darkwood Helm]] (head) - [[Baron Yosig]]
+* '''Ranger:''' [[Tolan's Darkwood Vambraces]] (arms) - [[Blood of chottal]]
+* '''Ranger:''' [[Tolan's Darkwood Bracer]] (wrist) - [[Brogg]]
+* '''Rogue:''' [[Mrylokar's Helm]] (head) - [[Froglok armsman]]
+* '''Rogue:''' [[Mrylokar's Vambraces]] (arms) - [[Froglok bartender]]
+* '''Rogue:''' [[Mrylokar's Bracer]] (wrist) - [[Froglok chef]]
+* '''Shadow Knight:''' [[Blood Ember Helm]] (head) - [[Sebilite Juggernaut]]
+* '''Shadow Knight:''' [[Blood Ember Vambraces]] (arms) - [[Skeletal baron]], [[Skeletal champion]], [[Skeletal duke]], [[Skeletal harbinger]], [[Spectral revenant]]
+* '''Shadow Knight:''' [[Blood Ember Bracer]] (wrist) - [[Spectral Duke]], [[Spectral harbinger]], [[Spectral revenant]] (also drops in [[Trakanon's Teeth]])
+* '''Shaman:''' [[Jaundiced Bone Helm]] (head) - [[An Iksar Necromancer]]
+* '''Shaman:''' [[Jaundiced Bone Vambraces]] (arms) - [[A necrosis scarab]]
+* '''Shaman:''' [[Jaundiced Bone Bracer]] (wrist) - [[Arch Duke Latol]]
+* '''Warrior:''' [[Cobalt Helm]] (head) - [[Froglok Reet Knight]], [[Froglok Reet Shaman]], [[Froglok Reet Wizard]], [[Sebilite Juggernaut]]
+* '''Warrior:''' [[Cobalt Vambraces]] (arms) - [[Froglok Zol Knight]]
+* '''Warrior:''' [[Cobalt Bracer]] (wrist) - [[Myconid Adept]], [[Myconid priest]], [[Myconid Reaver]], [[Myconid Warrior]]
+{{End}}
+ 
+== [[Veeshan's Peak]] ==
+ 
+=== [[Venril Sathir]] (legs) ===
+{{CheckboxList}}
+* '''Bard:''' [[Singing Steel Greaves]] - [[Venril Sathir]]
+* '''Beastlord:''' [[Wild Lord's Trousers]] - [[Venril Sathir]]
+* '''Berserker:''' [[Leggings of Wrath]] - [[Venril Sathir]]
+* '''Cleric:''' [[Donal's Leggings of Mourning]] - [[Venril Sathir]]
+* '''Druid:''' [[Elder Spiritist's Greaves]] - [[Venril Sathir]]
+* '''Paladin:''' [[Deepwater Greaves]] - [[Venril Sathir]]
+* '''Ranger:''' [[Tolan's Darkwood Greaves]] - [[Venril Sathir]]
+* '''Rogue:''' [[Mrylokar's Greaves]] - [[Venril Sathir]]
+* '''Shadow Knight:''' [[Blood Ember Greaves]] - [[Venril Sathir]]
+* '''Shaman:''' [[Jaundiced Bone Greaves]] - [[Venril Sathir]]
+* '''Warrior:''' [[Cobalt Greaves]] - [[Venril Sathir]]
+{{End}}
+ 
+== [[Chardok]] ==
+{{CheckboxList}}
+* '''Beastlord:''' [[Wild Lord's Sleeves]] (arms) - [[Grave Master Zo`lun]]
+{{End}}
+ 
+== [[Howling Stones|Howling Stones (Charasis)]] ==
+{{CheckboxList}}
+Note: this item may not be available in game right now, as the Mortiferous Protector was moved to the Karnor's Castle raid.
+* '''Druid:''' [[Elder Spiritist's Boots]] (feet) - [[Mortiferous Protector]]
+{{End}}

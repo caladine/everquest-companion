@@ -20,6 +20,8 @@ export const TRADESKILL_BOOK_VERSION = 1
 /** A recipe's material, with the item database's key for it (aliases resolved in main). */
 export interface BookIngredient extends ItemCraftIngredient {
   key: string
+  /** The line says nothing, and other recipes of the tradeskill or a guide give it back (tradeskillTools.ts). */
+  returned?: boolean
 }
 
 /** What a made item's own window states: `STR +3`, `SV MAGIC +5`, and the names of its effects. */

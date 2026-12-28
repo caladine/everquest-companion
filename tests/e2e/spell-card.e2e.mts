@@ -255,7 +255,7 @@ async function checkTheSong(page: Page): Promise<void> {
  * REWRITTEN 2026-12-12. A suggestion row is a LINE and prints the line's own row, `Rune I` (the
  * search for `Rune III` lands on it). This step pinned that card at "Rank I", the family reading.
  * Since 2026-12-11 every DB name ending in a numeral is a spell of its own (spellNumeralNames.json;
- * BRANCH_NOTES "Spell names that end in a numeral": "A numbered spell (Clarity II, Burnout III,
+ * agent/areas/spells.md "Names and ranks": "A numbered spell (Clarity II, Burnout III,
  * Rune III) states no rank"; unit pin D9 in tests/spellDetailFacts.test.mts): Rune I is upgrade 0
  * of the spell Rune I, and "Rank I" would claim the upgrade `Rune I I`. So the card states no
  * rank here. The bare rank is pinned by the Buffs step below, where the cast line spells one.

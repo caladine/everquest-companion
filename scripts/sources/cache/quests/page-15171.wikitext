@@ -33,7 +33,7 @@ You don't need to be on a step of the quest to get these, so gather them wheneve
 {| class="wikitable"
 ! Item !! NPC !! Zone !! Stage
 |-
-| <ul style="margin-top:0; margin-bottom:0;"><li data-eql-persist="anytime-the-head-of-sir-edwin-motte">The head of [[Sir Edwin Motte]]</li></ul>
+| <ul style="margin-top:0; margin-bottom:0;"><li data-eql-persist="anytime-the-head-of-sir-edwin-motte">[[Head of Sir Edwin Motte|The head]] of [[Sir Edwin Motte]]</li></ul>
 | Often found || [[Freeport|East Freeport]] || 1
 |-
 | <ul style="margin-top:0; margin-bottom:0;"><li data-eql-persist="anytime-flowing-black-robe">[[Flowing Black Robe]]</li></ul>
@@ -87,7 +87,7 @@ These steps assume you already have the items from [[#Items You Can Get Any Time
 {{CheckboxList}}
 '''Stage 1: Symbol of the Apprentice'''
 <ul>
-<li data-eql-persist="step-give-sir-edwin-mottes-head-to-kazen-fecae-in-lake">Give Sir Edwin Motte's head to [[Kazen Fecae]] in [[Lake Rathetear]] and receive the '''[[Symbol of the Apprentice]]'''</li>
+<li data-eql-persist="step-give-sir-edwin-mottes-head-to-kazen-fecae-in-lake">Give [[Head of Sir Edwin Motte|Sir Edwin Motte's head]] to [[Kazen Fecae]] in [[Lake Rathetear]] and receive the '''[[Symbol of the Apprentice]]'''</li>
 </ul>
 
 '''Stage 2: Symbol of the Serpent'''
@@ -115,8 +115,8 @@ These steps assume you already have the items from [[#Items You Can Get Any Time
 <ul>
 <li data-eql-persist="step-give-the-symbol-of-insanity-to-drendico-metalbones">Give the [[Symbol of Insanity]] to [[Drendico Metalbones]] in [[Timorous Deep]] and receive his journal</li>
 <li data-eql-persist="step-give-the-black-silk-cape-and-1-wind-rune-neza-to">Give the [[Black Silk Cape]] and 1 [[Wind Rune Neza]] to [[Drakis Bloodcaster]] in [[Plane of Sky]] and receive the [[Cloak of Spiroc Feathers]]</li>
-<li data-eql-persist="step-give-the-journal-cloak-of-spiroc-feathers-eye-of">Give the journal, [[Cloak of Spiroc Feathers]], [[Eye of Innoruuk]] and [[Slime Blood of Cazic-Thule]] to [[Drendico Metalbones]] and receive the [[Prepared Reagents Box]]</li>
-<li data-eql-persist="step-give-the-prepared-reagents-box-to-kazen-fecae-and">Give the [[Prepared Reagents Box]] to [[Kazen Fecae]] and receive the [[Tome of Instruction]]</li>
+<li data-eql-persist="step-give-the-journal-cloak-of-spiroc-feathers-eye-of">Give the journal, [[Cloak of Spiroc Feathers]], [[Eye of Innoruuk]] and [[Slime Blood of Cazic-Thule]] to [[Drendico Metalbones]] and receive the [[Prepared Reagent Box]]</li>
+<li data-eql-persist="step-give-the-prepared-reagents-box-to-kazen-fecae-and">Give the [[Prepared Reagent Box]] to [[Kazen Fecae]] and receive the [[Tome of Instruction]]</li>
 <li data-eql-persist="step-give-10-gold-to-a-thunder-spirit-princess-on-island">Give 10 gold to [[a thunder spirit princess]] on island 1 in [[Plane of Sky]]. [[Gkzzallk]] appears on island 3</li>
 <li data-eql-persist="step-give-the-tome-of-instruction-to-gkzzallk-and">Give the [[Tome of Instruction]] to [[Gkzzallk]] and receive '''[[Gkzzallk in a Box]]'''</li>
 </ul>
@@ -169,7 +169,7 @@ When [[Kazen Fecae]] takes the [[Symbol of Testing]], [[a bone golem]] appears o
 * '''[[Eye of Innoruuk]]:''' from the minibosses in [[Plane of Hate]], such as the [[Lord of Ire]], [[Lord of Loathing]] and [[Magi P`Tasa]].
 * '''[[Slime Blood of Cazic-Thule]]:''' from [[Fright]], [[Dread]] or [[Terror]] in [[Plane of Fear]].
 
-Give him all three '''and the journal''' for the [[Prepared Reagents Box]]. Take that to [[Kazen Fecae]] for the [[Tome of Instruction]].
+Give him all three '''and the journal''' for the [[Prepared Reagent Box]]. Take that to [[Kazen Fecae]] for the [[Tome of Instruction]].
 
 '''Gkzzallk'''
 
@@ -299,7 +299,7 @@ Give [[Gkzzallk in a Box]] to [[Kazen Fecae]] and receive the '''[[Scythe of the
 
 : Drendico Metalbones turns to you in amazement. 'You actually did it! These are the correct components! Kazen will be most pleased. I searched the planes for almost a year and could not find all the correct components.' Drendico fiddles with the components, puts them into a box and hands it to you. 'You must have access to an army, [Name]. Return the components to Kazen quickly.'
 
-''You receive a [[Prepared Reagents Box]]. Take this to Kazen''
+''You receive a [[Prepared Reagent Box]]. Take this to Kazen''
 
 : Kazen Fecae stares through you at the horizon, pausing as he reaches into his robes. Kazen pulls out a scythe with a shimmering black blade that seems too large to have been hidden there. As quickly and gracefully as it was displayed to you, it is returned to the void inside Kazen's robes. 'It is a creation of Miragul which was looted from his lair under the ice. Take this tome, it will be your final task for me as an apprentice.'
 

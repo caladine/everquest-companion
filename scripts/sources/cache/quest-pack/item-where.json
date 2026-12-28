@@ -1,6 +1,6 @@
 {
 "note": "Vendor rows (|soldby) and ground-spawn sentences of the item pages, extracted from the item cache by scripts/build-quest-pack.mts. soldBy rows are [vendor, zone, area, y, x, z]. Do not edit: re-run the script where the item cache exists.",
-"pages": 11982,
+"pages": 12014,
 "soldBy": {
 "A Bowyers Guide": [["Klok Gogon","East Cabilis","",143,-204],["Fugla","The Feerrott","",975,1267],["Jessica Winter","Firiona Vie","",-3426,3310],["Winsa Tanner","East Freeport","",38,-539],["Timor Strongbranch","North Freeport","",-104,-57],["Merchant Sylnis","Greater Faydark","",-409,-519],["Sojan the Sleepless","Iceclad Ocean","",4539,1269],["Dianax C`Luzz","Neriak Commons","",-147,-1064],["Klok Nylsi","New Sebilis Expedition","",238,-131],["Tonsia","Surefall Glade","",125,-111],["Gerb Jinklebelly","Rivervale","",-211,-77],["Argash","Thurgadin","",-203,-298]],
 "A Mancatcher Crown": [["Weaponsmith Grugl","East Cabilis","",-432,-33]],
@@ -1157,6 +1157,9 @@
 "Tan Silken Bridle": [["Stable Hand Brack","East Freeport","Right past the gate entrance"],["Stable Hand Kaye","North Qeynos","To the west of gate entrance, outside gate"],["Stable Hand V`Shal","Lake Nerius","Just outside the 2 tents"]],
 "Targ Shield": [["Smithy Bashdyn","East Cabilis","",-527,37],["Ranon Strongarm","West Commonlands","",-463,2827],["Altunic Jartin","East Commonlands","",-115,4734],["Merchant Tearlan","Felwithe","",-79,-385],["Kervis Ackblor","Paineel","",1097,428],["Raffy Conticede","South Qeynos","",-282,-491]],
 "Targ Shield Mold": [["Smithy Zern","East Cabilis","",-512,8],["Merchant Tearlan","Felwithe","",-79,-385],["Kif","East Freeport","",42,-183],["Ton Firepride","South Qeynos","",173,-327]],
+"Teachings: Anchored Invocation": [["A forbidden scribe","Cabilis","",-101,638]],
+"Teachings: Bifurcation Invocation": [["A forbidden scribe","Cabilis","",-101,638]],
+"Teachings: Weapon Affinity Stance": [["A forbidden scribe","Cabilis","",-101,638]],
 "Teir`dal Smithy Hammer": [["Draan N`Ryt","Neriak Third Gate","",694,-1780]],
 "Telryd's Expansive Writ": [["a clockwork merchant","Ak'Anon","",1074,-1041],["Lyth Spellstar","East Commonlands","",269,4915],["Harban Ranflash","Erudin Palace","",695,883],["Merchant Jewyln","Felwithe","",567,-609],["Mekoma Buma","West Freeport","",145,-761],["Genzal R`Jyen","Neriak Commons","",119,-919],["Hanlore Escaval","South Qeynos","",303,-569],["Tran Lilspin","Toxxulia Forest","",1761,-736]],
 "Telryd's Writ": [["a clockwork merchant","Ak'Anon","",1074,-1041],["Lyth Spellstar","East Commonlands","",269,4915],["Harban Ranflash","Erudin Palace","",695,883],["Merchant Jewyln","Felwithe","",567,-609],["Mekoma Buma","West Freeport","",145,-761],["Genzal R`Jyen","Neriak Commons","",119,-919],["Hanlore Escaval","South Qeynos","",303,-569],["Tran Lilspin","Toxxulia Forest","",1761,-736]],
@@ -1186,6 +1189,8 @@
 "Tracker's Water Extractor": [["Klok Dytar","East Cabilis","",51,-197],["Klok Acet","Field of Bone","",-2463,2984],["Klok Gnask","Lake of Ill Omen","",6392,-6350],["Klok Migo","Swamp of No Hope","",2467,2911],["Klok Gragin","Warsliks Woods","",-1651,-707],["Klok Rogalin","Warsliks Woods","",-1882,-600]],
 "Traveler's Boots": [["Marfen Binkdirple","Solusek's Eye","Outside Castle Entrance",-306,-1072]],
 "Treatise on the Summoner Arte": [["a forbidden scribe","Cabilis",""]],
+"Treatise on the Triumvirate Arte": [["A forbidden scribe","Cabilis","",-101,638]],
+"Treatise on the Unyielding Arte": [["A forbidden scribe","Cabilis","",-101,638]],
 "Treble Hook": [["Kogg","The Feerrott","",1045,1462],["Craven Jonsbrow","Ocean of Tears","",-2255,7595],["Sanian Shearsin","Ocean of Tears","",-2102,7798],["Misla McMannus","Western Plains of Karana","",-4023,-2344]],
 "Tregrum": [["A Clockwork Alchemist","Ak'Anon","",890,-301],["Sven Felligan","Everfrost Peaks","",2848,-3454],["Raztara","Grobb","",441,-392],["Murtog MacYee","Halas","",124,-364],["Sithgok","Innothule Swamp","",1169,529],["Kizzie Mintopp","Rivervale","",-229,-217],["Melixis","Kerra Island","",519,179],["Klok Scaleroot","West Cabilis","",407,511],["Marlyn McMerin","Firiona Vie","",-3813,1669],["Hulda","Thurgadin","",-294,133]],
 "Tri-Fern Leaf": [["Sven Felligan","Everfrost Peaks","",2848,-3454],["Sithgok","Innothule Swamp","",1169,529],["Melixis","Kerra Island","",519,179],["Klok Scaleroot","West Cabilis","",407,511],["Marlyn McMerin","Firiona Vie","",-3813,1669],["Hulda","Thurgadin","",-294,133]],

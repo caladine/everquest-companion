@@ -1,6 +1,6 @@
 # Level-up celebration + "what's new at this level"
 
-Status: DESIGN. Author: planning session (Fable), 2026-08-05. Owner-requested.
+Status: BUILT. Author: planning session (Fable), 2026-08-05. Owner-requested.
 Companion to docs/plans/celebration-toasts.md (the toast infra it rides).
 Constrained by AGENTS.md: celebrations law (live transitions only), law 1
 (messages over inference — unlock data is scraped knowledge, labeled), law 10

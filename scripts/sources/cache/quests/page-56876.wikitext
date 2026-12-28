@@ -16,7 +16,7 @@
 | [[Lake of Ill Omen]], [[Field of Bone]], [[Dagnor's Cauldron]], [[Plane of Fear]], [[Emerald Jungle]], [[Stonebrunt Mountains]], [[Toxxulia Forest]], [[Warsliks Woods]]
 |-
 ! ''' Related NPCs: '''
-| [[Keras McArik]], [[Lingering Axefall]], [[Impervious Bloodbeast]], [[Mardic Crimsonsteel]], [[Berserker's Image]], [[Treanik Ireblade]], [[Praklion of the Cauldron]], [[Enraged Imp]], [[Ireblind Imp]], [[Disease-Ridden Gorilla]], [[Gnashing Kobold]], [[Reeking Skunk]], [[Lurking Hopeful]], [[Raving Goblinmaster]]
+| [[Keras McArik]], [[Lingering Axefall]], [[Impervious Bloodbeast]], [[Mardic Crimsonsteel]], [[Berserker`s Image]], [[Treanik Ireblade]], [[Praklion of the Cauldron]], [[Enraged Imp]], [[Ireblind Imp]], [[Disease-Ridden Gorilla]], [[Gnashing Kobold]], [[Reeking Skunk]], [[Lurking Hopeful]], [[Raving Goblinmaster]]
 |}
 
 == Reward ==
@@ -50,7 +50,7 @@ You don't need to be on a step of the quest to get these, so gather them wheneve
 
 == Before You Start ==
 
-'''One fight is solo.''' You face [[Berserker's Image]] alone in a sealed room in Stage 3, so bring bandages.
+'''One fight is solo.''' You face [[Berserker`s Image]] alone in a sealed room in Stage 3, so bring bandages.
 
 '''Save 1,000 platinum''' for the [[Lurking Hopeful]] in Stage 7. She is only up from about 11 PM to 7 AM game time.
 
@@ -65,7 +65,7 @@ You don't need to be on a step of the quest to get these, so gather them wheneve
 |-
 | [[Impervious Bloodbeast]] || [[Lake of Ill Omen]] || 50 || Its shield breaks after 3 throws of the axes you are given
 |-
-| [[Berserker's Image]] || Sealed room || Not known || You fight it alone. It pauses so you can heal
+| [[Berserker`s Image]] || Sealed room || Not known || You fight it alone. It pauses so you can heal
 |-
 | [[Praklion of the Cauldron]] || [[Dagnor's Cauldron]] || Not known || Underwater. Swims away and heals fully at 70% and 30%
 |-
@@ -97,7 +97,7 @@ These steps assume you already have the items from [[#Items You Can Get Any Time
 <ul>
 <li data-eql-persist="step-say-i-am-ready-for-this-challenge-to-keras-mcarik">Say '''I am ready for this challenge''' to [[Keras McArik]] and receive the [[Sealed Note for Mardic]]</li>
 <li data-eql-persist="step-give-the-sealed-note-for-mardic-to-mardic">Give the [[Sealed Note for Mardic]] to [[Mardic Crimsonsteel]] in [[Field of Bone]]. He sends you to a sealed room</li>
-<li data-eql-persist="step-kill-berserkers-image-and-loot-the-axe-of-lost">Kill [[Berserker's Image]] and loot the [[Axe of Lost Souls]]</li>
+<li data-eql-persist="step-kill-berserkers-image-and-loot-the-axe-of-lost">Kill [[Berserker`s Image]] and loot the [[Axe of Lost Souls]]</li>
 <li data-eql-persist="step-say-return-to-leave-the-room-then-hail-mardic">Say '''return''' to leave the room, then hail [[Mardic Crimsonsteel]] and receive the [[Image Essence]]</li>
 <li data-eql-persist="step-give-the-image-essence-and-medal-of-mirages-to">Give the [[Image Essence]] and [[Medal of Mirages]] to [[Keras McArik]] and receive the [[Medal of Strategy]]</li>
 </ul>
@@ -118,7 +118,7 @@ These steps assume you already have the items from [[#Items You Can Get Any Time
 
 '''Stage 6: Trial of Hunting'''
 <ul>
-<li data-eql-persist="step-ask-keras-mcarik-what-must-i-do-and-receive-the">Ask [[Keras McArik]] '''What must I do?''' and receive the [[McArik Reagent Bag]]</li>
+<li data-eql-persist="step-ask-keras-mcarik-what-must-i-do-and-receive-the">Ask [[Keras McArik]] '''What must I do?''' and receive the [[McArik Reagent Satchel]]</li>
 <li data-eql-persist="step-combine-the-decaying-liver-gnashing-kobold-paw">Combine the [[Decaying Liver]], [[Gnashing Kobold Paw]], [[Scent Gland]] and [[Gate Potion]] in the bag to make the [[Bag of Image Essence Dust]]</li>
 <li data-eql-persist="step-give-the-bag-of-image-essence-dust-and-medal-of">Give the [[Bag of Image Essence Dust]] and [[Medal of Hunting]] to [[Keras McArik]] and receive the [[Medal of Mastery]]</li>
 </ul>
@@ -155,7 +155,7 @@ Loot the [[Bloodbeast Tooth]] and take it to Keras with the [[Medal of Blood]]. 
 
 Tell Keras '''I am ready for this challenge''' to get the [[Sealed Note for Mardic]]. [[Mardic Crimsonsteel]] is in [[Field of Bone]] at {{Loc|Field of Bone|2115, 3625}}.
 
-'''Heal up before you give him the note.''' He sends you to a sealed room, where you fight [[Berserker's Image]] alone. It stops at certain points in the fight so you can bandage and heal.
+'''Heal up before you give him the note.''' He sends you to a sealed room, where you fight [[Berserker`s Image]] alone. It stops at certain points in the fight so you can bandage and heal.
 
 Loot the [[Axe of Lost Souls]], say '''return''', and you go back to Mardic. Hail him for the [[Image Essence]]. Take it to Keras with the [[Medal of Mirages]] for the [[Medal of Strategy]].
 
@@ -181,7 +181,7 @@ Give the essence and the [[Medal of Fervid Rage]] to Keras for the [[Medal of Hu
 
 === Stage 6: Trial of Hunting ===
 
-Ask Keras '''What must I do?''' for the [[McArik Reagent Bag]]. If you haven't already, gather these:
+Ask Keras '''What must I do?''' for the [[McArik Reagent Satchel]]. If you haven't already, gather these:
 
 * '''[[Decaying Liver]]:''' The [[Disease-Ridden Gorilla]] in [[Emerald Jungle]] shares its spawn with one [[a tottering ape|tottering ape]] near {{Loc|Emerald Jungle|-1530, -90}}, which then wanders. Other tottering apes in the zone don't count. It comes back in about 5 minutes.
 * '''[[Gnashing Kobold Paw]]:''' The [[Gnashing Kobold]] in [[Stonebrunt Mountains]] shares its spawn with a kobold at {{Loc|Stonebrunt Mountains|1885, 2340}}. It comes back in about 5 minutes.
@@ -258,7 +258,7 @@ Give the tome and the [[Medal of Mastery]] to [[Keras McArik]] and receive the '
 
 : Mardic Crimsonsteel says 'Hail to you, feared one. I see the glint of rage in them eyes of yours there. One day you'll be able to recognize the same in others. I suppose now is the time to talk to you about the mirage around here. Tell you the truth, I wasn't able to beat it myself... that's why I'm out here and not establishing myself as a berserker. I wasn't meant for that path. I'm here to guide folk like yourself and help you gain control of the insane beast that lurks inside you. You must be prepared to fight one like yourself. All ye need are your wits, brawn, and skill, nought else. When you are ready give me the note McArik gave you and I'll send you to the training grounds.'
 
-''Give [[Mardic Crimsonsteel]] the note, then kill [[Berserker's Image]].''
+''Give [[Mardic Crimsonsteel]] the note, then kill [[Berserker`s Image]].''
 
 : Berserker's Image's corpse nods and grins at you as you release its essence and falls. As its hands rest on the ground, one unfurls, revealing an essence vial. A notion enters your mind. It says, 'Speak return and you shall be back.'
 

@@ -1,7 +1,7 @@
 // The currency ledger (owner, 2026-12-06: "currency items that don't show up need to be LEDGER counted (INCOMING vs
 // OUTGOING)"): shared/currencyLedger.ts, and the three readers that use it, the reconcile under Export only (the Sky
 // and Loot tabs), the Quests held rows and the hand-ins count source. Synthetic rows in the shapes the engine serves
-// for the logged lines (MEASURED on the owner's and Malkil's logs, BRANCH_NOTES "Currency ledger").
+// for the logged lines (MEASURED on the owner's and Malkil's logs, areas/held-counts.md).
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

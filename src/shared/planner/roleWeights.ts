@@ -612,7 +612,7 @@ const WEAPON_SLOTS: ReadonlySet<EquipSlot> = new Set<EquipSlot>(['PRIMARY', 'SEC
 
 /**
  * The ratio the focus reads in `at.slot` — none outside the hands and the range slot, and inside them
- * THE BEST IN SLOT SHEET'S LAW (hunt 2026-12-11; BRANCH_NOTES "Kept laws"): a weapon of a known kind
+ * THE BEST IN SLOT SHEET'S LAW (hunt 2026-12-11; agent/areas/gear.md, "Rules of the game"): a weapon of a known kind
  * counts where `tierWeights.ratioCounts` says it swings — a bow in RANGE only, a melee weapon in the
  * hands only, a one-hander in SECONDARY only for a dual-wield class (or no class picked), a two-hander
  * never there. Chill Dagger states RANGE and SECONDARY, and was advised into a cleric's Range on its
