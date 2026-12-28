@@ -140,7 +140,7 @@ test('the choice of set is light until picked, is kept, and no starting point or
     undoPackMix()
     assert.equal(loadPackLook(), 'dark')
     savePackLook('light')
-    assert.equal(kept.size, 0)
+    assert.equal(kept.has(PACK_DARK_KEY), false)
   } finally {
     if (real === undefined) Reflect.deleteProperty(globalThis, 'localStorage')
     else Object.defineProperty(globalThis, 'localStorage', real)

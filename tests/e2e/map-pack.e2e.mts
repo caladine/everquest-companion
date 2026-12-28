@@ -17,6 +17,7 @@ import { launchOnFixture, realMapPacks, stageFixture } from './logFixture.mjs'
 import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { expectNoSidewaysScroll } from './pageGuards.mjs'
 import { stepDarkSet } from './mapDarkSteps.mjs'
+import { stepTownsStart } from './mapTownsSteps.mjs'
 import { shootWindow } from './windowShot.mjs'
 
 const ZONES = ['dreadlands', 'commons', 'befallen', 'qeynos', 'ecommons', 'freportw', 'cabeast', 'newsebexp'] as const
@@ -250,7 +251,8 @@ async function stepBank(app: ElectronApplication, page: Page): Promise<void> {
 async function stepLevels(app: ElectronApplication, page: Page, maps: string): Promise<void> {
   const text = (stem: string): string => readFileSync(join(maps, PACK, `${stem}_3.txt`), 'latin1')
   const seen = async (kind: string, want: boolean): Promise<boolean> => (await settle(() => labels(page), (l) => l.length > 0 && l.includes(kind) === want, { timeoutMs: 15_000 })).includes(kind)
-  check('a first look is for all zones', /all zones/i.test(await levelIs(page)) && (await page.locator(id('maps-pack-own-list')).count()) === 0)
+  check('a first look is for all zones', /all zones/i.test(await levelIs(page)))
+  await stepTownsStart(app, page, { showTown: () => previewZone(page, 'South Qeynos', 'qeynos'), rest, seen })
   await previewZone(page, 'East Commonlands', 'ecommons')
   const outside = (await names(page)).length
   await page.click(id('maps-pack-level-towns'), { timeout: 15_000 })

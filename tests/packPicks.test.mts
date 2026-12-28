@@ -5,8 +5,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { packMarkers, packSources, questScopeCounts, type PackSources } from '../src/renderer/src/features/maps/packMarkers'
 import { missingWords, parsePicks, pickPlaces, pickedPages, placesWords, rowsByPage, searchQuests, withPicks, MAX_PICKS, type PackPick, type PickData, type PickPlaces } from '../src/renderer/src/features/maps/packPicks'
-import { PACK_PRESETS, presetKinds, presetOf } from '../src/renderer/src/features/maps/packPresetList'
+import { PACK_PRESETS, presetKinds, presetOf, presetSays } from '../src/renderer/src/features/maps/packPresetList'
 import { NO_NARROW, giverNames, gmClasses, type PackNarrow } from '../src/renderer/src/features/maps/packQuests'
+import { ALL_ZONES, START_LEVELS, TOWNS, kindsAt } from '../src/shared/packLevels'
 import { DEFAULT_KINDS, MARKER_KINDS, type MarkerKind } from '../src/shared/mapMarkers'
 import type { MobEntry, QuestEntry } from '../src/shared/types'
 import { NPCS, QUESTS, mob } from './communityPackFixture.mjs'
@@ -102,5 +103,11 @@ test('a starting point is recognised, shows the picks, and a class limit makes i
     assert.equal(presetOf({ kinds: kinds.filter((k) => k !== 'pick'), symbols: true, narrow: NO_NARROW }), p, 'picks aside')
     assert.equal(presetOf({ kinds, symbols: true, narrow: { ...NO_NARROW, questClasses: ['MNK'] } }), undefined)
   }
-  assert.deepEqual(new Set(presetKinds(PACK_PRESETS[0])), new Set(DEFAULT_KINDS), 'Standard is what the app ships')
+  const start = { kinds: DEFAULT_KINDS, levels: START_LEVELS }
+  for (const level of [ALL_ZONES, TOWNS, 'qeynos', 'befallen']) {
+    const kinds = kindsAt(start, level)
+    assert.deepEqual(presetKinds(PACK_PRESETS[0], level), kinds, `Standard is what the app starts with: ${level}`)
+    assert.equal(presetOf({ kinds, narrow: NO_NARROW }, level)?.id, 'standard', level)
+    assert.equal(/except merchants/.test(presetSays(PACK_PRESETS[0], level)), !kinds.includes('merchant'), `and says so: ${level}`)
+  }
 })

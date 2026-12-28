@@ -184,8 +184,9 @@ letter widths are is [unknown]; ours are an estimate (0.55 of the height a lette
 | Lines that cross, lines that lie on each other | 0, 0 | 0, 0 |
 | Working out all 129 zones | 0.03 s | 0.6 to 1.2 s, on a busy PC |
 
-- What is left is towns with more names than room: in Ak'Anon the names together are as large as the whole map. Without merchants in the 25 cities the pairs are
-  1,631 and the names more than half covered 420 (owner's choice; the switch exists).
+- What is left is towns with more names than room: in Ak'Anon the names together are as large as the whole map. So merchants
+  start off in the 25 cities (owner, 2026-12-28; `START_LEVELS`). With what the app starts with now: 3,901 labels, 1,670 pairs (600 and 318 zoomed in 2 and 4
+  times; 793 are the game's own), 441 names more than half covered. South Qeynos 767, then 185, now 67. The table is with merchants on everywhere.
 
 **Add a layer.** Not possible: the game has Base and three buttons.
 

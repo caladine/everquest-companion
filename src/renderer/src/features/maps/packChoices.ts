@@ -6,11 +6,15 @@
 //
 // One stored switch a kind (onOffStore.ts), its default the shared table's (mapMarkers.ts PACK_STYLES), so nothing stored, or
 // something unreadable, is the default. That is All zones; Towns and single zones store only what they have apart from it
-// (shared/packLevels.ts), so All zones never writes over them. The class limits, the picks and the symbols are for all zones. The Zone map's own switches (Hide unnamed, Named only) are its own: these never move them.
+// (shared/packLevels.ts), so All zones never writes over them.
+// THE START IS NOT "NOTHING APART": a player who never chose a kind anywhere starts with merchants off in Towns (START_LEVELS). Every
+// change of kinds writes the levels down whole, also when none is left ('{"towns":{},"zones":{}}'), so the start never comes back over
+// a choice. A player who had chosen kinds before there was a start (no levels stored, a kind stored) has nothing apart, as before.
+// The class limits, the picks and the symbols are for all zones. The Zone map's own switches (Hide unnamed, Named only) are its own: these never move them.
 
 import { useMemo, useSyncExternalStore } from 'react'
 import type { ClassAbbr } from '@shared/classCombo'
-import { ALL_ZONES, NO_LEVELS, kindsAt, levelsWithOwn, ownChoices, ownFor, ownWith, parseLevels, sameWanted, withOwn, type KindChoices, type PackLevel, type PackLevels } from '../../../../shared/packLevels'
+import { ALL_ZONES, NO_LEVELS, START_LEVELS, kindsAt, ownChoices, ownFor, ownWith, parseLevels, sameWanted, withOwn, type KindChoices, type PackLevel, type PackLevels } from '../../../../shared/packLevels'
 import type { MapLook } from '../../../../shared/mapInk'
 import { DEFAULT_KINDS, MARKER_KINDS, PACK_STYLES, type MarkerKind, type PackMade } from '../../../../shared/mapMarkers'
 import { QUEST_CLASS_OPTIONS } from '../../../../shared/quests/questBrowse'
@@ -48,12 +52,14 @@ export const usePackLook = (): MapLook => (DARK.use() ? 'dark' : 'light')
 export const loadPackKinds = (): MarkerKind[] => MARKER_KINDS.filter((k) => STORES[k].load())
 /** Switch one kind at one level; the others keep their own. */
 export function savePackKind(kind: MarkerKind, on: boolean, level: PackLevel = ALL_ZONES): void {
-  if (level === ALL_ZONES) STORES[kind].save(on)
-  else savePackLevels(withOwn(loadPackLevels(), level, ownWith(loadWanted(), { level, kind, on })))
+  if (level === ALL_ZONES) {
+    keepLevels()
+    STORES[kind].save(on)
+  } else savePackLevels(withOwn(loadPackLevels(), level, ownWith(loadWanted(), { level, kind, on })))
 }
 
 export const sameChoices = (a: PackChoices, b: PackChoices): boolean => a.symbols === b.symbols && sameWanted(a, b)
-export const isDefaultChoices = (c: PackChoices): boolean => sameChoices(c, { kinds: DEFAULT_KINDS, symbols: true })
+export const isDefaultChoices = (c: PackChoices): boolean => sameChoices(c, { kinds: DEFAULT_KINDS, symbols: true, levels: START_LEVELS })
 
 // ---- text choices: the class limits and the picks -----------------------------------------------------
 
@@ -88,17 +94,18 @@ const PICKS = textStore('eq.maps.pack.picks')
 export const PACK_LEVELS_KEY = 'eq.maps.pack.levels'
 const LEVELS = textStore(PACK_LEVELS_KEY)
 
-function levelsIn(text: string): PackLevels {
+export function loadPackLevels(): PackLevels {
+  const text = LEVELS.load()
+  if (text === '') return MARKER_KINDS.every((k) => STORES[k].load() === DEFAULT_KINDS.includes(k)) ? START_LEVELS : NO_LEVELS
   try {
-    return text === '' ? NO_LEVELS : parseLevels(JSON.parse(text))
+    return parseLevels(JSON.parse(text))
   } catch {
     return NO_LEVELS
   }
 }
-export const loadPackLevels = (): PackLevels => levelsIn(LEVELS.load())
-const savePackLevels = (levels: PackLevels): void => {
-  LEVELS.save(levelsWithOwn(levels).length === 0 ? '' : JSON.stringify(levels))
-}
+const savePackLevels = (levels: PackLevels): void => LEVELS.save(JSON.stringify(levels))
+/** Before a kind changes in all zones: write down what Towns and the zones have now, which else would follow from the kinds. */
+const keepLevels = (): void => savePackLevels(loadPackLevels())
 const loadWanted = (): { kinds: MarkerKind[]; levels: PackLevels } => ({ kinds: loadPackKinds(), levels: loadPackLevels() })
 
 const classesIn = (text: string): ClassAbbr[] => QUEST_CLASS_OPTIONS.map((c) => c.abbr).filter((c) => text.split(' ').includes(c))
@@ -134,6 +141,7 @@ type AllZones = Omit<PackMix, 'levels'>
 const loadMix = (): AllZones => ({ kinds: loadPackKinds(), symbols: SYMBOLS.load(), narrow: loadPackNarrow() })
 
 function saveMix({ kinds, symbols, narrow }: AllZones): void {
+  keepLevels()
   for (const k of MARKER_KINDS) STORES[k].save(kinds.includes(k))
   SYMBOLS.save(symbols)
   savePackNarrow(narrow)
@@ -205,17 +213,18 @@ const subscribe = (l: () => void): (() => void) => {
 }
 const kindStamp = (): string => loadPackKinds().join(',')
 const narrowStamp = (): string => JSON.stringify(loadPackNarrow())
+const levelStamp = (): string => JSON.stringify(loadPackLevels())
 const listStamp = (): string => loadPackLists().join(',')
 
 /** The choices, live, the kinds in the table's order. Each part keeps its identity while only another changes. */
 export function usePackChoices(): PackMix {
   const now = useSyncExternalStore(subscribe, kindStamp)
   const limits = useSyncExternalStore(subscribe, narrowStamp)
-  const apart = useSyncExternalStore(subscribe, LEVELS.load)
+  const apart = useSyncExternalStore(subscribe, levelStamp)
   const symbols = SYMBOLS.use()
   const kinds = useMemo(() => MARKER_KINDS.filter((k) => now.split(',').includes(k)), [now])
   const narrow = useMemo(() => JSON.parse(limits) as PackNarrow, [limits])
-  const levels = useMemo(() => levelsIn(apart), [apart])
+  const levels = useMemo(() => JSON.parse(apart) as PackLevels, [apart])
   return useMemo(() => ({ kinds, symbols, narrow, levels }), [kinds, symbols, narrow, levels])
 }
 
