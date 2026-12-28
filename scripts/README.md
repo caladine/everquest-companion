@@ -86,20 +86,6 @@ gh workflow run installer-test.yml --repo kaltinril/everquest-companion --ref ma
 powershell -ExecutionPolicy Bypass -File scripts\sandbox\run-installer-test.ps1 -Tag community-<version>
 ```
 
-### Windows containers — file-level verification (`scripts/docker/`)
-
-Not adapted to this fork: it looks for the original app's file and folder names, so it fails on our installer.
-
-`Dockerfile` (Server Core) silent-installs and asserts the app exe + uninstaller are
-laid down, then silent-uninstalls and asserts cleanup — all at the file level (no
-GUI). A failed check throws so `docker build` fails.
-
-```powershell
-# requires Windows containers (Docker Desktop → Switch to Windows containers)
-docker build -f scripts/docker/Dockerfile -t everquest-companion-installer-test .
-docker run --rm everquest-companion-installer-test
-```
-
 ## CI (`.github/workflows/community-release.yml`)
 
 - **push tag `community-<version>`** → checks, builds and publishes a GitHub **release**, not
