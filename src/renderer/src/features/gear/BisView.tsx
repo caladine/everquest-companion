@@ -44,6 +44,7 @@ import { useLockedItems, type LockedItems } from './lockedItems'
 import { type GearClasses } from './gearData'
 import TierBoard from './TierBoard'
 import UpgradeSlider from './UpgradeSlider'
+import { leftOutTotals } from './gearCompare'
 import { KEPT_RANK_NOTE, KeepRankSwitch, UPGRADE_LEGEND } from './WornRank'
 import { useBisPrefs } from './useBisData'
 import { useBisInputs, useBisSheet } from './useBisSheet'
@@ -425,7 +426,7 @@ export default function BisView({ onOpenLoot }: BisViewProps = {}): JSX.Element 
           </Typography>
         </Stack>
       </Box>
-      <BisTargets rows={totals} tier={`+${String(plus.full)}${worn.ranks === undefined ? '' : ' or higher'}`} prefs={prefs} setPrefs={setPrefs} setup={setup} statCap={statCap} aiming={aims !== null} mods={aims === null ? modTotalsText({ best: wornBySheet(sheet), worn: worn.rows, cells: sheet.cells }, { setup, units: model.units, conv: model.conv }) : undefined} />
+      <BisTargets rows={totals} tier={`+${String(plus.full)}${worn.ranks === undefined ? '' : ' or higher'}`} prefs={prefs} setPrefs={setPrefs} setup={setup} statCap={statCap} aiming={aims !== null} leftOut={leftOutTotals(worn.cells)} mods={aims === null ? modTotalsText({ best: wornBySheet(sheet), worn: worn.rows, cells: sheet.cells }, { setup, units: model.units, conv: model.conv }) : undefined} />
     </Box>
   )
 }

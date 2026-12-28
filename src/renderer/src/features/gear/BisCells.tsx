@@ -33,7 +33,7 @@ import type { TierSetup } from '@shared/planner/tierChips'
 import { REVAMP_ERA_TAGS, weaponKindOf, type TierModel } from '@shared/planner/tierWeights'
 import type { PlanSlotId } from '@shared/planner/types'
 import { ownedNote } from '@shared/owned'
-import BisCompare, { type WornCell } from './BisCompare'
+import BisCompare, { LeftOutLine, type WornCell } from './BisCompare'
 import { handsSwingWorn } from './gearCompare'
 import { ItemLine, NextBestList, NextBestRow, SheetCard, SheetGrid, SwapMenu, useSheetCardMin, type CardMove, type ItemDoors, type LockDoor } from './BisParts'
 import { CardTags, marksOf, nameBadges, ownedTag, replacedTag, type CardTag, type LootedItem } from './BisTags'
@@ -341,6 +341,7 @@ function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsPro
           {pick.wornElsewhere === true ? `${worn} (another pick gives it: counted once)` : worn}
         </Typography>
       )}
+      {pickWorn && <LeftOutLine worn={wornHere} />}
       {cell.keptForHaste !== undefined && (
         <Typography variant="caption" sx={{ color: 'info.main' }} data-testid="bis-kept-for-haste" title="While Haste is in a tier the sheet always keeps one good haste item: at least three quarters of the best haste that can count.">
           {`Kept for its haste: ${String(Math.round(cell.keptForHaste))}%`}

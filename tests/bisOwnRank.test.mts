@@ -5,7 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultBisPrefs, sanitizeBisPrefs } from '../src/renderer/src/features/gear/bisPrefs'
-import { sheetWornCell } from '../src/renderer/src/features/gear/gearCompare'
+import { leftOutText, leftOutTotals, sheetWornCell, wornCell } from '../src/renderer/src/features/gear/gearCompare'
 import { gearByKey, petWornRows } from '../src/shared/pets/petPlan'
 import { petSheet, type PetSheet } from '../src/shared/pets/petSheet'
 import { buildBisSheet, cellScore, type BisOptions, type BisSheet } from '../src/shared/planner/bisSheet'
@@ -114,8 +114,8 @@ test('nothing above the slider, or the switch off: no ranks, so the sheet is the
 // ---- a worn +11 whose Amplification slot is filled, at the slider's +11 ------------------------
 
 /** The Gear sheet over an inventory export's worn copies, as useBisSheet reads them, and each worn copy's score in its cell. */
-function dumpSheet(rows: GearRow[], hosts: { slot: PlanSlotId; name: string; tier?: number; amplified?: true; amplifiedBy?: string }[], amplifiedBox = false): { s: BisSheet; wornScore: (cell: PlanSlotId) => number } {
-  const state = { ...at(11), ...(amplifiedBox ? { amplified: true } : {}) }
+function dumpSheet(rows: GearRow[], hosts: { slot: PlanSlotId; name: string; tier?: number; amplified?: true; amplifiedBy?: string; wornSocket?: string | null }[], amplifiedBox = false, slider = 11): { s: BisSheet; wornScore: (cell: PlanSlotId) => number } {
+  const state = { ...at(slider), ...(amplifiedBox ? { amplified: true } : {}) }
   const byKey = new Map(rows.map((r) => [r.key, r]))
   const worn = new Map(hosts.map((h) => [h.slot, sheetWornCell({ ...h, key: h.name.toLowerCase() }, byKey, state, false).row!]))
   const held = new Map<string, number>()
@@ -192,4 +192,55 @@ test("the pet's sheet carries the mark from its rows to the card", () => {
   const card = (mergedSince?: true): PetSheet['cards'][number] => pets(rows, [{ slot: 'Waist', name: 'Belt +10', mergedSince }], 11, false).cards[0]
   assert.equal(upgradeTo(card().pick!.cand.row, card().worn, 11), 11)
   assert.equal(upgradeTo(card(true).pick!.cand.row, card(true).worn, 11), undefined)
+})
+
+// ---- the Worn socket (owner, 2026-12-28: another item's exaltation counts on neither side) -----
+
+const GOLEM = row('Golem Plate', ['CHEST'], { AC: 5 }, { ...LORE, worn: { name: 'Golem Plating', stats: { AC: 12 } } })
+const RAGE = row('Rager', ['PRIMARY'], { AC: 4, HASTE: 40 }, { ...LORE, worn: { name: 'Seething Fury', stats: { AC: 9 }, all: { HASTE: 40, AC: 9 }, same: ['HASTE'] } })
+const RING = row('Ring', ['FINGER'], { AC: 20 })
+
+test("another item's exaltation in the Worn socket counts for neither the Worn line nor the pick, at the slider and at +11 amplified", () => {
+  for (const [slider, more] of [[2, {}], [11, {}], [11, { tier: 11, amplified: true, amplifiedBy: 'My Helm' }]] as const) {
+    const { s, wornScore } = dumpSheet([HELM, GOLEM], [{ slot: 'HEAD', name: 'My Helm', ...more, wornSocket: 'Golem Plate' }], false, slider)
+    const plain = dumpSheet([HELM, GOLEM], [{ slot: 'HEAD', name: 'My Helm', ...more }], false, slider)
+    assert.equal(cellOf(s, 'HEAD').pick?.row.name, 'My Helm')
+    assert.equal(cellOf(s, 'HEAD').pick?.score, wornScore('HEAD'), `slider ${String(slider)}`)
+    assert.equal(wornScore('HEAD'), plain.wornScore('HEAD'))
+    assert.equal(s.totals.AC, plain.s.totals.AC)
+  }
+})
+
+test("an item's own exaltation, or none printed, reads as the item itself; its own effect still counts, once", () => {
+  for (const [item, slot] of [[GOLEM, 'CHEST'], [RAGE, 'PRIMARY']] as const) {
+    for (const wornSocket of [item.name, undefined]) {
+      const { s, wornScore } = dumpSheet([item], [{ slot, name: item.name, wornSocket }], false, 2)
+      assert.equal(cellOf(s, slot).pick?.score, wornScore(slot), `${item.name} ${String(wornSocket)}`)
+    }
+  }
+  const byKey = new Map([[GOLEM.key, GOLEM], [HELM.key, HELM]])
+  const helm = { slot: 'HEAD', name: 'My Helm', key: HELM.key, wornSocket: 'Golem Plate' } as const
+  assert.deepEqual(sheetWornCell({ slot: 'CHEST', name: 'Golem Plate', key: GOLEM.key, wornSocket: 'Golem Plate' }, byKey, at(2), false).row?.worn, GOLEM.worn)
+  assert.equal(sheetWornCell(helm, byKey, at(2), false).row?.worn, undefined)
+  assert.equal(wornCell(helm, byKey, at(2)).row?.worn?.name, 'Golem Plating', 'the Gear tab still shows what is really worn')
+})
+
+test("two worn copies, one with another item's exaltation: both read alike, a kept rank too", () => {
+  const { s, wornScore } = dumpSheet([RING, GOLEM], [{ slot: 'FINGER', name: 'Ring', wornSocket: 'Golem Plate' }, { slot: 'FINGER2', name: 'Ring', wornSocket: null }], false, 2)
+  for (const cell of ['FINGER', 'FINGER2'] as const) assert.equal(cellOf(s, cell).pick?.score, wornScore(cell), cell)
+  const kept = sheetWornCell({ slot: 'FINGER', name: 'Ring', key: RING.key, tier: 10, wornSocket: 'Golem Plate' }, new Map([[RING.key, RING], [GOLEM.key, GOLEM]]), at(2), true)
+  assert.deepEqual([kept.row?.ownRank, kept.row?.worn], [10, undefined])
+})
+
+test('what is left out is said, and only then', () => {
+  const byKey = new Map([HELM, GOLEM, RING].map((r) => [r.key, r]))
+  const read = (more: { slot?: PlanSlotId; wornSocket?: string | null }): ReturnType<typeof sheetWornCell> => sheetWornCell({ slot: 'HEAD', name: 'My Helm', key: HELM.key, ...more }, byKey, at(2), false)
+  const cell = read({ wornSocket: 'Golem Plate' })
+  assert.equal(leftOutText(cell.leftOut!), 'Not counted: +12 AC from the Golem Plate exaltation in it, which can go in another item.')
+  assert.equal(leftOutTotals(new Map([['HEAD', cell]])), 'Worn does not count exaltations from other items: Golem Plate +12 AC (HEAD).')
+  const listed = row('Salvaged Plating (Exaltation)', ['CHEST'], {}, { worn: GOLEM.worn })
+  const alone = sheetWornCell({ slot: 'HEAD', name: 'My Helm', key: HELM.key, wornSocket: 'Salvaged Plating' }, new Map([HELM, listed].map((r) => [r.key, r])), at(2), false)
+  assert.deepEqual(alone.leftOut, { item: 'Salvaged Plating', adds: '+12 AC' }, 'an item the data lists only as its exaltation')
+  for (const none of [{}, { wornSocket: null }, { wornSocket: 'My Helm' }, { wornSocket: 'Ring' }, { wornSocket: 'Unknown Thing' }, { slot: 'AMMO', wornSocket: 'Golem Plate' }] as const) assert.equal(read(none).leftOut, undefined, JSON.stringify(none))
+  assert.equal(leftOutTotals(new Map([['HEAD', read({})]])), undefined)
 })

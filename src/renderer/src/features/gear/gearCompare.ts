@@ -61,7 +61,7 @@ import { isAmplified, percentLabel, withAmplification, type ItemUpgradeState } f
 import { GEAR_PERCENT_STAT_KEYS, GEAR_STAT_KEYS, isGearStatKey, type GearRow, type GearStatKey, type GearStats } from '../../../../shared/planner/gear'
 import { gearRatio, scaleGearRow } from '../../../../shared/planner/gearScale'
 import { countedState, markOwnAmplified, markOwnRank, type WornRank } from '../../../../shared/planner/ownRank'
-import { withWornSocket } from '../../../../shared/planner/wornEffect'
+import { withWornSocket, wornInSocket, wornStatsWords } from '../../../../shared/planner/wornEffect'
 import { itemTierKey } from '../../../../shared/itemStats'
 import { handsRatio, type OffHand, type Swing } from '../../../../shared/planner/meleeModel'
 import { effectiveHands, handSwingRow, handsWeaponLabel } from '../../../../shared/planner/handsWeapon'
@@ -130,6 +130,8 @@ export interface WornCell extends WornRank {
   amplified?: boolean
   /** that exaltation's item (the dump's `-Slot11` row), whose numbers it adds (itemUpgrade.ts "THE DONOR") */
   amplifiedBy?: string
+  /** the Best in slot sheet only: another item's exaltation in its Worn socket, left out of `row` (`sheetWornCell`), with what it adds */
+  leftOut?: { item: string; adds: string }
   row?: GearRow
 }
 
@@ -150,10 +152,36 @@ export function wornCell(host: PlannerInventoryHost, byKey: ReadonlyMap<string, 
   return { name: host.name, tier: host.tier, ...(amplified ? { amplified } : {}), ...(by === undefined ? {} : { amplifiedBy: by }), row }
 }
 
-/** The worn copy as the Best in slot sheet reads it, beside its picks: at the slider, or at its own rank above it (`keepRank`), with its own Amplification. */
+/** Another item's exaltation in the copy's Worn socket, when it adds a stat; Ammo gives none whatever it holds. */
+function movableWorn(host: PlannerInventoryHost, byKey: ReadonlyMap<string, GearRow>): WornCell['leftOut'] {
+  if (typeof host.wornSocket !== 'string' || host.slot === 'AMMO' || itemTierKey(host.wornSocket) === itemTierKey(host.name)) return undefined
+  // A few are listed only as the exaltation itself ("Salvaged Golem Plating (Exaltation)").
+  const donor = byKey.get(itemTierKey(host.wornSocket)) ?? byKey.get(`${host.wornSocket.toLowerCase()} (exaltation)`)
+  const adds = wornStatsWords((donor === undefined ? undefined : wornInSocket({}, donor))?.stats ?? {})
+  return donor === undefined || adds === '' ? undefined : { item: host.wornSocket, adds }
+}
+
+/**
+ * The worn copy as the Best in slot sheet reads it, beside its picks: at the slider, or at its own rank above it (`keepRank`),
+ * with its own Amplification. AN ITEM IS COMPARED FOR ITSELF (owner, 2026-12-28: leave another item's exaltation out on both
+ * sides): what sits in its Worn socket can be moved to whatever replaces it, so the copy is read with its own worn effect, as
+ * the pick is, and `leftOut` says what was left out. An emptied socket still gives none.
+ */
 export function sheetWornCell(host: PlannerInventoryHost, byKey: ReadonlyMap<string, GearRow>, state: ItemUpgradeState, keepRank: boolean): WornCell {
-  const read = wornCell(host, byKey, countedState(state, host.tier, keepRank))
-  return read.row === undefined ? read : { ...read, row: markOwnAmplified(markOwnRank(read.row, state, host.tier, keepRank), state, read.amplified === true) }
+  const own: PlannerInventoryHost = typeof host.wornSocket === 'string' ? { ...host, wornSocket: undefined } : host
+  const read = wornCell(own, byKey, countedState(state, host.tier, keepRank))
+  if (read.row === undefined) return read
+  const leftOut = movableWorn(host, byKey)
+  return { ...read, ...(leftOut === undefined ? {} : { leftOut }), row: markOwnAmplified(markOwnRank(read.row, state, host.tier, keepRank), state, read.amplified === true) }
+}
+
+/** The card's and the hover's line for a worn copy's exaltation the sheet does not count. */
+export const leftOutText = ({ item, adds }: NonNullable<WornCell['leftOut']>): string => `Not counted: ${adds} from the ${item} exaltation in it, which can go in another item.`
+
+/** The line under the totals, so the Worn column is not taken for everything you have on; undefined when nothing is left out. */
+export function leftOutTotals(worn: ReadonlyMap<PlanSlotId, WornCell>): string | undefined {
+  const said = [...worn].flatMap(([cell, w]) => (w.leftOut === undefined ? [] : [`${w.leftOut.item} ${w.leftOut.adds} (${planSlotLabel(cell)})`]))
+  return said.length === 0 ? undefined : `Worn does not count exaltations from other items: ${said.join('; ')}.`
 }
 
 /** `Thelvorn, Blade of Light +5`, `Ring +11 (amplified)`: a worn copy's name, its tier when past base. */
