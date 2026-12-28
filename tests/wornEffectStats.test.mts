@@ -131,6 +131,13 @@ test('Character tab: a worn exaltation counts on the item it is socketed in; an 
   assert.deepEqual(sheetWornEffect(host, { name: 'Ragebringer' }, () => rage, linesOf)?.stats, { HASTE: 40, AC: 9, ATTACK: 40 })
 })
 
+test("Character tab: an item's own exaltation in its own Worn socket adds only what its stats do not show", () => {
+  const rage = block({ stats: [{ key: 'ATTACK', value: '+40' }, { key: 'HASTE', value: '40%' }], effects: [{ kind: 'worn', name: 'Seething Fury' }] })
+  const own = sheetWornEffect(rage, { name: 'Ragebringer' }, () => rage, linesOf)
+  assert.deepEqual(own, { name: 'Seething Fury', stats: { AC: 9 }, exaltation: 'Ragebringer' })
+  assert.equal(sumGear([{ block: rage, item: 'Ragebringer', wornEffect: own }]).stats.find((s) => s.label === 'Attack')?.total, 40)
+})
+
 test('Character tab: a spell the list lacks counts nothing and says so; Ammo counts nothing', () => {
   const keras = block({ ac: 0, effects: [{ kind: 'worn', name: 'Rage of Keras' }] })
   const e = sheetWornEffect(keras, undefined, () => undefined, linesOf)

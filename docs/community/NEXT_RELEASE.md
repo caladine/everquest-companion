@@ -29,3 +29,4 @@ Rewrite them for players then. Keep the thanks.
 - Best in slot, Gear and Pet Den: the cards keep their number of columns when you turn on Keep higher ranks, move the slider or filter. Only the
   window's width changes it.
 - Gear hover and Character tab: the 12 AC of a socketed Salvaged Golem Plating now counts.
+- Gear hover and Character tab: from +3, an item whose stats already show its worn effect (Ragebringer's 40 ATK) no longer counts it twice.

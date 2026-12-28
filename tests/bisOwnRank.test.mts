@@ -255,3 +255,9 @@ test("the Gear hover finds an exaltation the item data lists only as itself (Sal
   assert.equal(exaltationRecord('My Helm', (key) => byKey.get(key)), HELM, 'the item itself first')
   assert.equal(exaltationRecord('Nothing Known', (key) => byKey.get(key)), undefined)
 })
+
+test("the Gear hover counts an item's own exaltation once: what its stats already show is not added again", () => {
+  const byKey = new Map([[RAGE.key, RAGE], [HELM.key, HELM]])
+  assert.deepEqual(wornCell({ slot: 'PRIMARY', name: 'Rager', key: RAGE.key, wornSocket: 'Rager' }, byKey, at(2)).row?.worn, RAGE.worn)
+  assert.deepEqual(wornCell({ slot: 'HEAD', name: 'My Helm', key: HELM.key, wornSocket: 'Rager' }, byKey, at(2)).row?.worn?.stats, { HASTE: 40, AC: 9 }, 'moved, the whole effect counts')
+})
