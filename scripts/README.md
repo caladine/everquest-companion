@@ -64,32 +64,31 @@ is already dirty.
   Alternative: enable Windows **Developer Mode** (grants symlink privilege) and
   electron-builder extracts winCodeSign itself — then the seed script isn't needed.
 
-## Clean-machine installer harnesses (Task #25)
+## Clean-machine installer test (`scripts/sandbox/`)
 
-Two ready-to-run harnesses verify the installer on a pristine Windows (neither
-Windows Sandbox nor Windows containers is enabled on this dev machine yet — enable
-per the notes below, then run).
+Installs, starts, updates and removes the real app, so it runs only on a machine that is thrown away
+afterwards, and refuses any other. What it checks and what it does not: `docs/community/RELEASING.md`, step 6.
 
-### Windows Sandbox — full GUI launch test (`scripts/sandbox/`)
+| Script | What it does |
+| --- | --- |
+| `installer-test.ps1` | The checks, for both places below. |
+| `installer-lib.ps1` | Its helpers, which touch nothing by themselves (`tests/installerTest.test.mts`). |
+| `fetch-release.ps1` | Downloads a release's installer and the previous one, and checks their checksums. Installs nothing. |
+| `run-installer-test.ps1`, `installer-test.wsb`, `sandbox-lifecycle.ps1` | The same test in Windows Sandbox (Windows 11 Pro or Enterprise). |
 
-`installer-test.wsb` maps `release/` read-only + a `results/` folder read-write into
-a disposable sandbox, and on logon runs `installer-test.ps1`, which silent-installs
-the newest `everquest-companion-Setup-*.exe`, verifies the install path + Start-menu shortcut +
-that the **app window process starts**, silent-uninstalls, checks cleanup, and writes
-`PASS`/`FAIL` + details to `scripts/sandbox/results/result.txt`.
-
-```powershell
-# one-time: enable Windows Sandbox (Win11 Pro/Enterprise), then reboot
-Enable-WindowsOptionalFeature -Online -FeatureName 'Containers-DisposableClientVM' -All
-# run:
-WindowsSandbox scripts\sandbox\installer-test.wsb
-# then read scripts\sandbox\results\result.txt
+```bash
+# on GitHub's clean Windows runner (.github/workflows/installer-test.yml), for a published release:
+gh workflow run installer-test.yml --repo kaltinril/everquest-companion --ref main_community -f tag=community-<version>
 ```
 
-Host paths in the `.wsb` are absolute and assume the repo lives at
-`C:\Users\jmoye\everquest-companion` — adjust if it moves.
+```powershell
+# in Windows Sandbox; without -Tag it tests the newest local build, as a fresh install only:
+powershell -ExecutionPolicy Bypass -File scripts\sandbox\run-installer-test.ps1 -Tag community-<version>
+```
 
 ### Windows containers — file-level verification (`scripts/docker/`)
+
+Not adapted to this fork: it looks for the original app's file and folder names, so it fails on our installer.
 
 `Dockerfile` (Server Core) silent-installs and asserts the app exe + uninstaller are
 laid down, then silent-uninstalls and asserts cleanup — all at the file level (no
@@ -107,6 +106,7 @@ docker run --rm everquest-companion-installer-test
   marked Latest; `community-linux.yml` then adds the Linux files by itself, and the release is
   marked Latest after that (docs/community/RELEASING.md). Nothing else starts a release; pushing a branch
   runs no workflow.
+- `installer-test.yml`, by hand: the clean-machine installer test above.
 - `community-cache-seed.yml` refreshes the npm and cargo caches on `main_community` on a schedule.
 
 The original's `build.yml` (push to `main`, `v*` tags) and `pages.yml` were removed on 2026-12-15.

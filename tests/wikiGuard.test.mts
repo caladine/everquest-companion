@@ -90,6 +90,7 @@ const OTHER_HOSTS = [
   'scripts/community/release-complete.sh', // GitHub release files
   'scripts/community/wsl-linux-test.sh', // nodejs.org, rustup
   'scripts/fetch-packs.mts', // the voice pack
+  'scripts/sandbox/installer-lib.ps1', // the app under test, on this machine (127.0.0.1)
   'scripts/seed-wincodesign.ps1', // the code-signing tool
   'scripts/youtube-comments.mts' // YouTube
 ]

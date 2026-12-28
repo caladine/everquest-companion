@@ -312,8 +312,9 @@ export function countsAt({ byZone }: Pick<PackMarkers, 'byZone'>, want: PackWant
 }
 
 /** Counted up when the app draws the same marks in another way, so an earlier pack shows as out of date. 2: labels make room for each
- *  other. 3: a coin for bankers. 4: smaller symbols, an envelope, labels above their mark, the services on button 1. */
-const DRAWING = 4
+ *  other. 3: a coin for bankers. 4: smaller symbols, an envelope, labels above their mark, the services on button 1.
+ *  5: a line to a label leans to one side. */
+const DRAWING = 5
 
 /** A short stamp of the marks (FNV-1a over their text), kept with the pack: another stamp means the app now knows other marks. */
 export function packKey(zones: readonly PackZone[]): string {

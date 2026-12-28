@@ -1,0 +1,73 @@
+# Test a PUBLISHED release's installer and update path on a clean Windows machine, by hand. An agent
+# runs it between a release's publish and marking it Latest, when the installer or update path changed
+# (the community-release skill, step 4):
+#
+#   gh workflow run installer-test.yml --repo kaltinril/everquest-companion --ref main_community \
+#     -f tag=community-<version>
+#
+# GitHub starts a workflow by hand only once its file is on the default branch (main_community).
+#
+# WHAT IT DOES: downloads the release's installer and the one players update from, checks both against
+# their SHA256SUMS.txt (scripts/sandbox/fetch-release.ps1), then runs scripts/sandbox/installer-test.ps1:
+# a fresh install, start and uninstall; the new installer over the previous release; and the previous
+# release's own updater taking the new one, by "restart to update" and on close. Every check prints PASS
+# or FAIL, and one FAIL turns the run red.
+#
+# WHAT IT DOES NOT COVER: SmartScreen and the browser's download warning, antivirus programs, the
+# installer's own windows (it runs silently), a player's Windows 10 or 11 with their settings and years of
+# logs. The runner is Windows Server with an administrator account.
+#
+# The scripts come from the branch it is started on, not from the tag, so an older release can be tested
+# too. It runs no npm and changes nothing on GitHub: a read-only token, no secret. The two inputs reach
+# the script as env vars, never pasted into a `run:`, and fetch-release.ps1 checks their shape first.
+
+name: installer-test
+# The tag in the run's title, so the run can be found by it.
+run-name: installer-test ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The published release to test, community-x.y.z'
+        required: true
+        type: string
+      from:
+        description: 'The release to update from (empty: Latest, or the newest one older than the tag)'
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  installer:
+    name: Install, update and remove
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/sandbox/
+            tests/fixtures/e2e-combat.log
+          sparse-checkout-cone-mode: false
+      # Windows PowerShell 5.1, not pwsh: Windows Sandbox has only that, so both places run the same.
+      - name: Download both installers and check their checksums
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          FROM: ${{ inputs.from }}
+        run: ./scripts/sandbox/fetch-release.ps1 -Tag $env:TAG -From $env:FROM -Dir "$env:RUNNER_TEMP\installers"
+      - name: Install, start, update and remove it
+        shell: powershell
+        run: ./scripts/sandbox/installer-test.ps1 -Dir "$env:RUNNER_TEMP\installers" -GameLog "$PWD\tests\fixtures\e2e-combat.log" -ResultFile "$env:RUNNER_TEMP\result.txt"
+      - name: The report on the run's page
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          [ -f "$RUNNER_TEMP/result.txt" ] || exit 0
+          { echo '```'; cat "$RUNNER_TEMP/result.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

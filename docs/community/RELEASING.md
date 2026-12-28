@@ -133,13 +133,23 @@ The outline, each step pointing at the skill:
      dependency or toolchain change.
    - When the run is green, `community-linux.yml` starts by itself and adds the Linux files ("The Linux beta"
      below).
-6. **The agent tries it before anyone gets it**, on a test install, never the owner's own and never
-   waiting for the owner, WHEN the release
-   changes the installer or update path (`electron-builder.yml`, `build/installer.nsh` or another
+6. **The agent tries it before anyone gets it**, never on the owner's PC and never waiting for the owner, WHEN the
+   release changes the installer or update path (`electron-builder.yml`, `build/installer.nsh` or another
    installer script, the updater code in `src/main`, the `electron` / `electron-builder` /
-   `electron-updater` versions): skill section 4 has the check. Otherwise the test install is skipped
+   `electron-updater` versions): skill section 4 has the check. Otherwise the test is skipped
    and the release report says so, because the verify job already checks every file the updater reads.
-   The feed still serves the previous release until step 7.
+   - The command is `gh workflow run installer-test.yml --repo kaltinril/everquest-companion --ref main_community
+     -f tag=community-<version>`. About 3 minutes (0.1.89, the first run, 2026-12-28; the run is stopped at 45).
+   - On a clean GitHub Windows runner it checks both installers against `SHA256SUMS.txt`, then: a fresh
+     install (folder, version, engine, shortcuts, uninstall entry), the app started and reading a log, and a silent
+     uninstall that keeps the settings; the new installer over the previous release; and the previous
+     release's own updater taking the new one, both by "restart to update" and on close. A changed setting must
+     survive each update.
+   - The updater step uses the real updater and the real release. Only the address in the test install's `app-update.yml`
+     is changed, to the release's own download page, because the feed serves the previous release until step 7.
+   - It does not cover SmartScreen and the browser's warning, antivirus programs, the installer's own windows and
+     questions (it runs silently), Windows 10 and 11 themselves (the runner is Windows Server, with an
+     administrator account), or real players' settings and logs.
 7. **Mark it Latest, in the same session and without asking, once every platform's files are on it**
    (`release-complete.sh --staged`) and step 6 passed or was not needed: skill section 4. The request to
    release covers it, unless the owner said to hold it. This is the step that reaches players, within
@@ -323,9 +333,8 @@ charged in full whatever day it starts.
    with one signer, the owner's subject from step 6.
 3. **The agent's checks on it, before promoting:** download the installer from the release page
    and run `pwsh -NoProfile -File scripts/community/verify-signatures.ps1 -Installer <the download>`
-   (OK, the owner's subject); on a test install of the
-   previous release (never the owner's own), point `app-update.yml` at the new release (step 6 of
-   the Procedure) and let the updater take it: unsigned to signed must update normally. SmartScreen's box naming the owner
+   (OK, the owner's subject); then run the installer test (step 6 of the Procedure), whose updater
+   phases take it from the previous, unsigned release: unsigned to signed must update normally. SmartScreen's box naming the owner
    instead of "Unknown publisher" is for the owner to see on a browser download, whenever they can; it does
    not hold the release.
 4. **Promote** (step 7 of the Procedure). From then on every release signs; the

@@ -153,10 +153,22 @@ the player's picks a triangle, bankers a coin, parcel vendors an envelope, the C
 - "Draw symbols" turns them all off, and then the labels stand on the exact position again.
 
 **Labels that would overlap** (`packLabels.ts`, `spread`). The game prints every label whole, above its point, at any zoom, so two
-close points run into each other. With symbols on, ours is set one to four rows above or below when it would hit another or a symbol, judged
+close points run into each other. With symbols on, ours is set one to four rows above or below, and a little to one side, when it would hit another or a symbol, judged
 with the whole zone in a window 640 px long; button 1 chooses before 2 and 3. The game's own labels never move. THE MARK'S PLACE NEVER MOVES: the symbol, or a
 small cross for a kind with none, stays on the exact spot, and a thin line leads to the label. A label with no free row stays
 where it was: a town is told of as crowded. What the game's real letter widths are is [unknown]; ours are an estimate.
+
+- **The line leans** (owner, 2026-12-28: "can we do a slight angle away from the point"): 20 degrees off straight up, or 35 where that finds no
+  room. The small arrow over every point is the game's own, always upright, and nothing in a file turns it. Our line is an `L` record, so it can lean.
+- The side is a rule, so the same marks give the same files: away from the marks and labels near the spot, the nearest counting most, and with
+  none to either side away from the middle of the map. Marks in one column so fan out. No point goes past the map's left or right side.
+- No line crosses another or ends on one: a place whose line would is not free. No line is longer than four rows, however it leans.
+- The line ends at the label's point (the arrow's tip), under the words. That is the one part of a label that keeps its place at every zoom: words keep
+  their pixels, so a line cut short at them would hang loose when zoomed in. A label below its mark so has the line through its own words,
+  which is why above is tried first in each row.
+- Measured over the 129 zones with the default kinds, straight lines to leaning ones: overlapping label pairs 7,317 to 7,047 (793 to 767 in South Qeynos),
+  crossing lines 0 and 0, lines lying on each other 78 to 0, longest line 59 to 55 px of the 640. Lines over some label's words went from 4,209 to
+  4,430, as 74 more labels found room. Allowing a crossing, or a straight line as the last try, freed a few more labels and was not worth it.
 
 **Add a layer.** Not possible: the game has Base and three buttons.
 
