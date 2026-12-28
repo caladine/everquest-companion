@@ -173,12 +173,14 @@ A release the owner took back (0.1.86) keeps its tag and is named in `WITHDRAWN`
 
 `.github/workflows/xplat-ci.yml` ([Linux and Mac plan](plans/2026-12-22-linux-mac.md)) runs:
 
-- on `ubuntu-latest` and `macos-15-intel` (no Apple Silicon runner could be had), the engine's
+- on `ubuntu-latest`, the engine's
   `cargo test --workspace`, the release engine build, `npm run typecheck` and `npm test`;
 - on `ubuntu-latest`, the e2e suite under Xvfb, the app run from its build (no package);
 - on `ubuntu-22.04`, the Linux AppImage, checked for its engine, started once (`linux-smoke.mts --kwin`: under
   KDE's window manager, an overlay dragged by its edges) and kept 7 days as the artifact `appimage-linux`
   (`gh run download <id> --repo kaltinril/everquest-companion -n appimage-linux`).
+
+There is no Mac job while there is no Mac version (owner, 2026-12-28).
 
 It runs on a push to `main_community` that touches the app, engine, tests, protocol, build files or the workflow,
 and by hand (`gh workflow run xplat-ci.yml --repo kaltinril/everquest-companion --ref main_community`); never on a
@@ -186,15 +188,15 @@ tag, and a newer push cancels the run in progress.
 
 **It is informational and never part of a release.** Nothing in the release path reads it
 (`tests/xplatCi.test.mts` keeps it that way), it publishes nothing, and every job is
-`continue-on-error`. A red Linux or macOS job never blocks a Windows release.
+`continue-on-error`. A red Linux job never blocks a Windows release.
 
 **Reading it:** the run's own tick is green even when a job failed, so open the run and look at the
-four jobs (`Engine, typecheck and unit tests (ubuntu-latest)`, the same for `macos-15-intel`,
+three jobs (`Engine, typecheck and unit tests (ubuntu-latest)`,
 `E2e tests (ubuntu-latest, Xvfb)` and `Linux AppImage (ubuntu-22.04)`). Each step after the install runs even
 when an earlier one failed, so one run shows every red; the unit suite's summary at the end of "Unit tests"
 names the failing files. A red e2e run uploads `tests/e2e/artifacts` as `e2e-artifacts-linux` (kept 7
 days). Compare the reds with the plan's list,
-["Known Linux and Mac test reds"](plans/2026-12-22-linux-mac.md#known-linux-and-mac-test-reds): a
+["Known Linux test reds"](plans/2026-12-22-linux-mac.md#known-linux-test-reds): a
 red not on it is new (a portability slip in a recent merge, or one the list missed), and goes on the list or
 gets fixed. A fixed red comes off the list. The list is maintained by hand; it gates nothing.
 
