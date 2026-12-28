@@ -3,9 +3,12 @@
 
 import { useState, type JSX, type ReactNode } from 'react'
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material'
+import type { MapLook } from '@shared/mapInk'
 import type { PackStatus } from '@shared/mapMarkers'
+import { ViewToggle } from '../../components/ViewToggle'
 import { FoldToggle } from '../../lib/FoldToggle'
 import { formatDateTime } from '../../lib/formatDate'
+import { savePackLook } from './packChoices'
 import { packKept, packRefused, packSize, packSummary, packTrouble } from './packWords'
 import type { Pack } from './usePackData'
 
@@ -78,11 +81,48 @@ export function GenerateButton({ pack, stale, write, testid }: { pack: Pack; sta
   )
 }
 
-/** `write` is absent while the marks are worked out. */
-export function PackStatusPanel({ pack, stale, write }: { pack: Pack; stale: string; write: (() => void) | undefined }): JSX.Element {
+/** Which set the page is about: the one for the game's light map window, or the dark one. Each is a folder of its own. */
+function LookPick({ look }: { look: MapLook }): JSX.Element {
+  return (
+    <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+      <Typography variant="body2">Map background in game</Typography>
+      <ViewToggle
+        label="Map background in game"
+        value={look}
+        onChange={savePackLook}
+        testId="maps-pack-look"
+        options={[
+          { value: 'light', label: 'Light', title: "The game's own map colors", testId: 'maps-pack-look-light' },
+          { value: 'dark', label: 'Dark', title: 'Lighter walls, names and marks, as a map set of their own', testId: 'maps-pack-look-dark' }
+        ]}
+      />
+    </Stack>
+  )
+}
+
+function OtherSet({ words }: { words: string }): JSX.Element | null {
+  return words === '' ? null : (
+    <Typography variant="body2" sx={{ color: 'text.secondary' }} data-testid="maps-pack-other">
+      {words}
+    </Typography>
+  )
+}
+
+export interface PackStatusPanelProps {
+  pack: Pack
+  look: MapLook
+  stale: string
+  /** what there is to say of the other look's set (`packOther`) */
+  other: string
+  /** absent while the marks are worked out */
+  write: (() => void) | undefined
+}
+
+export function PackStatusPanel({ pack, look, stale, other, write }: PackStatusPanelProps): JSX.Element {
   const { status, result, busy } = pack
   return (
     <Paper variant="outlined" sx={{ p: 1.5, display: 'grid', gap: 1 }} data-testid="maps-pack-status" data-state={status?.state}>
+      <LookPick look={look} />
       <Stack direction="row" useFlexGap spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
           {status !== null && <OnDisk status={status} />}
@@ -91,6 +131,7 @@ export function PackStatusPanel({ pack, stale, write }: { pack: Pack; stale: str
               {stale}
             </Typography>
           )}
+          <OtherSet words={other} />
         </Box>
         <GenerateButton pack={pack} stale={stale} write={write} testid="maps-generate" />
       </Stack>

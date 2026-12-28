@@ -17,9 +17,10 @@ import { PackPickPanel } from './PackPickPanel'
 import { PackPresets } from './PackPresets'
 import { PackPreview, usePreviewZone } from './PackPreview'
 import { GenerateButton, PackHelp, PackStatusPanel, canWrite } from './PackStatusPanel'
+import { usePackLook } from './packChoices'
 import { countsAt, type PackMarkers } from './packMarkers'
 import { busiestZone } from './packPreviewData'
-import { packCrowded, packLeftOut, packStale } from './packWords'
+import { packCrowded, packLeftOut, packOther, packStale } from './packWords'
 import { usePack, usePackData, type Pack, type PackData } from './usePackData'
 
 const WIDE = '@container pack (min-width: 900px)'
@@ -101,9 +102,11 @@ export default function Cartographer({ onOpenZoneMap }: { onOpenZoneMap: () => v
   const { choices, sources, ask, marks, key, ready } = data
   const preview = usePreviewZone(sources, choices, ask, lit)
   const level = levelOf(at, preview.zone)
-  const pack = usePack()
+  const look = usePackLook()
+  const pack = usePack(look)
   const { status, result, busy, run } = pack
-  const stale = status !== null && ready && !busy ? packStale(status, choices, key) : ''
+  const staleOf = (s: PackStatus | null): string => (s !== null && ready && !busy ? packStale(s, choices, key) : '')
+  const stale = staleOf(status)
   const leftOut = marks === null ? [] : packLeftOut(marks, result?.ok === true && stale === '' ? result : undefined)
   const write = ready && marks !== null ? (): void => run(marks, choices) : undefined
   const counts = useLevelCounts(data, level, status?.zoneLines)
@@ -115,7 +118,7 @@ export default function Cartographer({ onOpenZoneMap }: { onOpenZoneMap: () => v
         <Intro onOpenZoneMap={onOpenZoneMap} />
         <Box sx={COLS_SX}>
           <Box sx={STATUS_SX}>
-            <PackStatusPanel pack={pack} stale={stale} write={write} />
+            <PackStatusPanel pack={pack} look={look} stale={stale} other={packOther(pack.other, look, staleOf(pack.other))} write={write} />
           </Box>
           <Box component="section" aria-label="Preview" sx={{ ...MAP_SX, [WIDE]: { ...MAP_SX[WIDE], ...BELOW_STATUS[WIDE] } }}>
             <PackPreview preview={preview} choices={choices} level={level} lit={lit} marks={marks} />

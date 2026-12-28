@@ -8,6 +8,7 @@
 // Pure, relative imports: main, the renderer and the node tests all read it.
 
 import type { MapBounds, MapLayer, ZoneShort } from './maps'
+import type { MapLook } from './mapInk'
 import { mapFromLoc, onMap } from './mapLoc'
 import { succorPointOf, succorSpot } from './succor'
 import { CONSTRUCT, CONSTRUCT_SPOTS } from './townServices'
@@ -250,6 +251,8 @@ export interface PackRequest {
   levels?: PackLevels
   /** draw the symbols of the kinds that have one */
   symbols: boolean
+  /** which of the two sets to write; absent for the light one */
+  look?: MapLook
   /** a short stamp of the marks (`packKey`), kept with the pack, so the app can tell when it knows other marks */
   key: string
 }
@@ -320,8 +323,11 @@ export interface PackStatus {
   /** the game's own maps now: their stamp, and their size, which a pack is close to */
   base: string
   baseBytes: number
-  /** a run is writing the pack now */
+  /** a run is writing a pack now, this one or the other */
   running: boolean
 }
+
+/** The two sets on disk, each a folder of its own: the light one and the one for the game's dark map window. */
+export type PackStatuses = Readonly<Record<MapLook, PackStatus>>
 
 export const noCounts = (): PackCounts => Object.fromEntries(MARKER_KINDS.map((k) => [k, 0])) as PackCounts

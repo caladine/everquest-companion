@@ -3,6 +3,7 @@
 
 import { MARKER_KINDS, PACK_STYLES, type MarkerKind, type PackCounts, type PackRefusal, type PackResult, type PackStatus } from '../../../../shared/mapMarkers'
 import { ALL_ZONES, TOWNS, isOnAt, isTown, levelsWithOwn, ownChoices, type PackLevel, type PackWanted } from '../../../../shared/packLevels'
+import type { MapLook } from '../../../../shared/mapInk'
 import { sameChoices, type PackChoices } from './packChoices'
 import type { CrowdedZone, PackMarkers } from './packMarkers'
 
@@ -59,6 +60,14 @@ export function packStale(status: PackStatus, choices: PackChoices, key: string)
   if (!sameChoices(made, choices)) return 'Your choices differ from the maps in game. Regenerate to use them.'
   if (made.base !== undefined && made.base !== status.base) return "The game's own maps changed since these were made. Regenerate to update them."
   return made.key === undefined || made.key === '' || made.key === key ? '' : 'The marks changed since these maps were made. Regenerate to update them.'
+}
+
+/** The set of the other look, when the player has it in game too: a run writes one set, so this one can fall behind. '' for none. `stale`
+ *  is its own `packStale`. */
+export function packOther(other: PackStatus | null, look: MapLook, stale: string): string {
+  if (other?.state !== 'ours') return ''
+  const its = look === 'dark' ? 'light' : 'dark'
+  return `The ${its} maps are in game too, as ${other.name}.${stale === '' ? '' : ` They are out of date: pick ${its === 'dark' ? 'Dark' : 'Light'} to regenerate them.`}`
 }
 
 /** The crowded zones as a caution; '' for none. */

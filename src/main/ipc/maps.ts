@@ -20,7 +20,7 @@ import { ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc'
 import { mapLibrary } from '../maps'
 import { packRunning, runPack } from '../maps/communityPack'
-import { packStatus } from '../maps/packStatus'
+import { packStatuses } from '../maps/packStatus'
 import { clientZonesIn } from '../maps/clientZones'
 import { effectiveEqRoot } from '../log/config'
 import { isSafePackId } from '../security'
@@ -125,7 +125,7 @@ export function registerMapsIpc(): void {
   // copied in, a map updated). Local only: names, sizes and times off the disk.
   ipcMain.handle(IPC.mapsRefresh, () => mapLibrary().refreshIfChanged())
   ipcMain.handle(IPC.mapsGeneratePack, (_e, request: unknown) => writePack(request))
-  ipcMain.handle(IPC.mapsPackStatus, () => packStatus(effectiveEqRoot(), packRunning()))
+  ipcMain.handle(IPC.mapsPackStatus, () => packStatuses(effectiveEqRoot(), packRunning()))
   ipcMain.handle(IPC.mapsMobPlaces, () => mobPlaces())
   ipcMain.on(IPC.overlaySetMarkZones, (_e, kind: OverlayKind, rects: unknown, hidden: unknown) => {
     setOverlayMarkZones(kind, rects, hidden === true)

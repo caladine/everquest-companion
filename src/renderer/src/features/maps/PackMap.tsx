@@ -4,12 +4,13 @@
 
 import { useMemo, useRef, type JSX, type KeyboardEvent, type RefObject } from 'react'
 import { Box } from '@mui/material'
+import type { MapLook } from '@shared/mapInk'
 import type { MarkerKind } from '@shared/mapMarkers'
 import { LABEL_LIFT, type PackDrawing, type PackLabel } from '@shared/packLabels'
 import { LABEL_FONT_PX, layoutLabels, type LabelItem } from './labelLayout'
 import { MapCanvas } from './MapCanvas'
 import { ZOOM_STEP, type LayerMask } from './mapGeometry'
-import { MAP_GROUND, MAP_INK, drawnLines, labelsOf, type DefaultMap } from './packPreviewData'
+import { MAP_GROUND, MAP_INK, drawnLines, labelsOf, wallsFor, type DefaultMap } from './packPreviewData'
 import type { MapViewport } from './useMapViewport'
 
 const CHAR_W = 0.55
@@ -21,7 +22,10 @@ export interface PackMapProps {
   hostRef: RefObject<HTMLDivElement | null>
   /** the four buttons of the game's map window */
   layers: LayerMask
-  ground: 'light' | 'dark'
+  /** the set drawn; `drawing` is in its colours already, the walls are not */
+  look: MapLook
+  /** the map window it is drawn on, which the player may turn */
+  ground: MapLook
   /** every name, as the game prints them, or only those that fit */
   all: boolean
   /** ring this kind's marks */
@@ -53,10 +57,10 @@ export function placeLabels(labels: readonly PackLabel[], vp: Pick<MapViewport, 
   return layoutLabels(items).map((s) => ({ index: s.index, label: labels[s.index], px: s.px, py: s.py + LABEL_LIFT * LABEL_FONT_PX[s.point.size], shown: all || s.shown }))
 }
 
-const inkOf = ({ r, g, b }: PackLabel, ground: 'light' | 'dark'): string => (Math.max(r, g, b) < 32 ? MAP_INK[ground] : `rgb(${String(r)},${String(g)},${String(b)})`)
+const inkOf = ({ r, g, b }: PackLabel): string => `rgb(${String(r)},${String(g)},${String(b)})`
 
-function MarkLabel({ p, ground, dim, bold, onRead }: { p: Placed; ground: 'light' | 'dark'; dim: boolean; bold: boolean; onRead: (index: number) => void }): JSX.Element {
-  const ink = inkOf(p.label, ground)
+function MarkLabel({ p, ground, dim, bold, onRead }: { p: Placed; ground: MapLook; dim: boolean; bold: boolean; onRead: (index: number) => void }): JSX.Element {
+  const ink = inkOf(p.label)
   const px = LABEL_FONT_PX[p.label.size]
   return (
     <Box
@@ -80,7 +84,7 @@ function MarkLabel({ p, ground, dim, bold, onRead }: { p: Placed; ground: 'light
 }
 
 /** A ring round every spot of the kind pointed at. */
-function Rings({ labels, lit, vp, ground }: { labels: readonly PackLabel[]; lit: MarkerKind; vp: MapViewport; ground: 'light' | 'dark' }): JSX.Element {
+function Rings({ labels, lit, vp, ground }: { labels: readonly PackLabel[]; lit: MarkerKind; vp: MapViewport; ground: MapLook }): JSX.Element {
   const here = labelsOf(labels, lit)
   const r = here.length > 25 ? 6 : 10
   return (
@@ -108,9 +112,10 @@ function useKeys(vp: MapViewport): (e: KeyboardEvent) => void {
   }
 }
 
-export function PackMap({ map, drawing, vp, hostRef, layers, ground, all, lit, read, onRead }: PackMapProps): JSX.Element {
+export function PackMap({ map, drawing, vp, hostRef, layers, look, ground, all, lit, read, onRead }: PackMapProps): JSX.Element {
   const symbols = useMemo(() => drawnLines(drawing.lines), [drawing])
   const placed = useMemo(() => placeLabels(drawing.labels, vp, layers, all), [drawing, vp, layers, all])
+  const lines = useMemo(() => wallsFor(map.lines, look), [map, look])
   const walls = useMemo<LayerMask>(() => map.layers.map((own, l) => own && layers[l]), [map, layers])
   const onKeyDown = useKeys(vp)
   const down = useRef<number>(0)
@@ -122,6 +127,8 @@ export function PackMap({ map, drawing, vp, hostRef, layers, ground, all, lit, r
       aria-label="Map preview. Arrow keys move it, plus and minus zoom."
       data-testid="maps-pack-map"
       data-zone={map.zone}
+      data-look={look}
+      data-ground={ground}
       data-labels={drawing.labels.length}
       onKeyDown={onKeyDown}
       onPointerDown={(e) => {
@@ -138,8 +145,8 @@ export function PackMap({ map, drawing, vp, hostRef, layers, ground, all, lit, r
       sx={{ position: 'absolute', inset: 0, overflow: 'hidden', touchAction: 'none', cursor: vp.dragging ? 'grabbing' : 'grab', userSelect: 'none', bgcolor: MAP_GROUND[ground], '&:focus-visible': { outline: '2px solid', outlineColor: 'secondary.main', outlineOffset: -2 } }}
     >
       <Box sx={{ position: 'absolute', inset: 0, opacity: lit === null ? 1 : 0.45 }}>
-        <MapCanvas lines={map.lines} vp={vp} layers={walls} ink={MAP_INK[ground]} />
-        <MapCanvas lines={symbols} vp={vp} layers={layers} ink={MAP_INK[ground]} />
+        <MapCanvas lines={lines} vp={vp} layers={walls} ink={MAP_INK} />
+        <MapCanvas lines={symbols} vp={vp} layers={layers} ink={MAP_INK} />
       </Box>
       {placed.map((p) => (
         <MarkLabel key={p.index} p={p} ground={ground} dim={lit !== null && !p.label.kinds.includes(lit)} bold={read === p.index} onRead={onRead} />
