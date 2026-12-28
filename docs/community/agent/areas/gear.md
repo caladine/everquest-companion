@@ -226,6 +226,9 @@ One rule for this sheet and the Pet Den's, `shared/planner/ownRank.ts` (Malkil, 
 - Its own rank brings its own Amplification and Worn socket (`gearCompare.wornCell`).
 - The Zone page's upgrades follow the switch, because they read this sheet. The Gear table and BEST stay at the slider.
 - "Can be upgraded" (purple) is judged only for a pick worn in that very cell, so it never meets amber.
+- **Never say it when the log has merged that item higher since the export or the pet's check was read** (`mergedSince`, from the `itemTiers`
+  module). Which copy was merged is not known, so the worn one's rank is not either. Only a merge raises a rank, so an old check with no later
+  merge still holds. A name with no `+N` is +0: the game always prints the rank above it.
 
 ## Best in slot: speed
 

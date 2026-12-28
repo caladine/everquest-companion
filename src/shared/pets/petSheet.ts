@@ -12,7 +12,7 @@ import { donorRowFor, scaleGearRow } from '../planner/gearScale'
 import { PAIRED_SLOTS, type EquipSlot } from '../planner/types'
 import { isAmplified, type ItemUpgradeState } from '../itemUpgrade'
 import { parseItemName } from '../outputs/inventory'
-import { countedState, markOwnRank } from '../planner/ownRank'
+import { countedState, markOwnRank, type WornRank } from '../planner/ownRank'
 import { bestPetSet, rankSlots } from './petBestSet'
 import { hasteOfPicks, nextBest, RUNNERS_REACH, type NextAsk } from './petNextBest'
 import { canPlace, currentPicks, petSlots, petUse, petWearRow, planValue, type PetCandidate, type PetWearRule, type PetWornRow } from './petPlan'
@@ -84,13 +84,11 @@ export interface PetSheetPair {
 }
 
 /** What the pet wears now that an item takes the place of: in the same wear slot, or any other that leaves (`planRows`). */
-export interface PetSheetWorn {
+export interface PetSheetWorn extends WornRank {
   /** as its check printed it */
   label: string
   /** where the pet wears it */
   slot: EquipSlot
-  /** its own rank, as the check printed it; absent at base */
-  tier?: number
   /** the item at the sheet's tier and what it would add in the place of the item it stands beside; absent when the data does not know it or the pet cannot use it */
   item?: { cand: PetCandidate; score: number }
 }
@@ -126,9 +124,9 @@ const copyId = (key: string, nth: number): string => `${key}#${String(nth)}`
 const sheetRow = (row: GearRow, state: ItemUpgradeState, donor?: GearRow): GearRow => petWearRow(scaleGearRow(row, state, donor))
 
 /** An item on the pet as a card says it: its label, its place, its own rank. */
-const wornLabel = (label: string, slot: EquipSlot): PetSheetWorn => {
+const wornLabel = ({ label, mergedSince }: PetWornRow, slot: EquipSlot): PetSheetWorn => {
   const { tier } = parseItemName(label)
-  return { label, slot, ...(tier === undefined ? {} : { tier }) }
+  return { label, slot, ...(tier === undefined ? {} : { tier }), ...(mergedSince === undefined ? {} : { mergedSince }) }
 }
 
 /** What the pet wears, each item the data knows at the sheet's tier (its own when that is higher, with `keepRank`) under its copy id. */
@@ -229,27 +227,27 @@ function sheetPool(input: PetSheetInput, worn: readonly PetWornRow[]): Pool {
 /** What the pet wears in this wear slot and gets nothing from: an item the data does not know, or its classes cannot use. */
 function idleIn(slot: EquipSlot, worn: readonly PetWornRow[], rule: PetWearRule): PetSheetWorn | undefined {
   const idle = worn.find((w) => w.slot === slot && (w.candidate === null || petUse(w.candidate.row, rule) === null))
-  return idle === undefined ? undefined : wornLabel(idle.label, slot)
+  return idle === undefined ? undefined : wornLabel(idle, slot)
 }
 
 /** The pet's item this one takes the place of: the item itself, the one that leaves for it, or one that gives nothing (unknown, or unused). */
 function wornIn({ pick, score, vsNow, was }: PlanRow, worn: readonly PetWornRow[], rule: PetWearRule): PetSheetWorn | undefined {
   const own = worn.find((w) => w.candidate?.id === pick.cand.id)
-  if (own !== undefined) return { ...wornLabel(own.label, own.slot ?? pick.slot), item: { cand: pick.cand, score } }
-  if (was?.candidate) return { ...wornLabel(was.label, was.slot ?? pick.slot), item: { cand: was.candidate, score: score - (vsNow ?? 0) } }
+  if (own !== undefined) return { ...wornLabel(own, own.slot ?? pick.slot), item: { cand: pick.cand, score } }
+  if (was?.candidate) return { ...wornLabel(was, was.slot ?? pick.slot), item: { cand: was.candidate, score: score - (vsNow ?? 0) } }
   return idleIn(pick.slot, worn, rule)
 }
 
 /** The same for a next best (`score` more than the set without the card's item, whose own is `now`). */
 function wornBeside(next: PetSheetItem, now: PetSheetWorn | undefined, leaving: readonly PetWornRow[], { worn, rule, valueWith }: { worn: readonly PetWornRow[]; rule: PetWearRule; valueWith: (cand: PetCandidate, slot: EquipSlot) => number | null }): PetSheetWorn | undefined {
   const own = worn.find((w) => w.candidate?.id === next.cand.id)
-  if (own !== undefined) return { ...wornLabel(own.label, own.slot ?? next.slot), item: { cand: next.cand, score: next.score } }
+  if (own !== undefined) return { ...wornLabel(own, own.slot ?? next.slot), item: { cand: next.cand, score: next.score } }
   if (now?.slot === next.slot) return now
   // What the pet wears in the item's own wear slot must leave for it, when the set does not keep it.
   const was = leaving.find((w) => w.slot === next.slot)
   const score = was?.candidate ? valueWith(was.candidate, next.slot) : null
   if (!was?.candidate || score === null) return idleIn(next.slot, worn, rule) ?? now
-  return { ...wornLabel(was.label, next.slot), item: { cand: was.candidate, score } }
+  return { ...wornLabel(was, next.slot), item: { cand: was.candidate, score } }
 }
 
 /** The sheet: the best set for the pets' slots, each item against the pet's item it takes the place of, and the next five. */

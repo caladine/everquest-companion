@@ -139,7 +139,7 @@ The outline, each step pointing at the skill:
    `electron-updater` versions): skill section 4 has the check. Otherwise the test is skipped
    and the release report says so, because the verify job already checks every file the updater reads.
    - The command is `gh workflow run installer-test.yml --repo kaltinril/everquest-companion --ref main_community
-     -f tag=community-<version>`. Expect about 10 minutes (not measured yet; the run is stopped at 45).
+     -f tag=community-<version>`. About 3 minutes (0.1.89, the first run, 2026-12-28; the run is stopped at 45).
    - On a clean GitHub Windows runner it checks both installers against `SHA256SUMS.txt`, then: a fresh
      install (folder, version, engine, shortcuts, uninstall entry), the app started and reading a log, and a silent
      uninstall that keeps the settings; the new installer over the previous release; and the previous

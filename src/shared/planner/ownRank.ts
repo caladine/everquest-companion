@@ -12,6 +12,8 @@
 // PURE, relative value imports (the shared/planner house rule).
 
 import { upgradeStateForTier, type ItemUpgradeState } from '../itemUpgrade'
+import { itemTierKey } from '../itemStats'
+import type { ItemTiersSnap } from '../types'
 import type { GearRow } from './gear'
 import type { PlanSlotId } from './types'
 
@@ -28,9 +30,25 @@ export function markOwnRank(row: GearRow, state: ItemUpgradeState, tier: number 
   return on && aboveSlider(tier, state) && row.notUpgradeable !== true ? { ...row, ownRank: tier } : row
 }
 
-/** The slider's rank when the worn copy is below it and can be raised to it; undefined when there is nothing to say. */
-export function upgradeTo(row: Pick<GearRow, 'notUpgradeable'>, tier: number | undefined, full: number): number | undefined {
-  return row.notUpgradeable !== true && (tier ?? 0) < full ? full : undefined
+/** A worn copy's rank as the export or the pet's check printed it: no `+N` is +0, both always print one above it. */
+export interface WornRank {
+  tier?: number
+  /** the log has merged this item higher since that was read (`mergedSince`), so its rank today is not known */
+  mergedSince?: true
+}
+
+/** The slider's rank when the worn copy is below it and can be raised to it; undefined when there is nothing to say, or its rank is not known. */
+export function upgradeTo(row: Pick<GearRow, 'notUpgradeable'>, worn: WornRank | undefined, full: number): number | undefined {
+  return row.notUpgradeable !== true && worn?.mergedSince !== true && (worn?.tier ?? 0) < full ? full : undefined
+}
+
+/**
+ * Has the log merged this item to a higher rank than the one read at `readAt`? That copy may be the worn one (the owner's
+ * pet's belt: +10 in its last check, a +11 made nine days later), and nothing in the log says which. Only a merge raises a rank.
+ */
+export function mergedSince(tiers: ItemTiersSnap | null, name: string, tier: number | undefined, readAt: number | null | undefined): boolean {
+  const seen = tiers?.[itemTierKey(name)]
+  return seen?.tier !== undefined && readAt != null && seen.lastAt > readAt && seen.tier > (tier ?? 0)
 }
 
 /** The worn copies above the slider, as the Gear sheet's search reads them. */

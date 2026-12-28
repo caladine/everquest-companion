@@ -51,7 +51,6 @@ How to release and the frozen names (appId, exe, package, settings folder, `chan
 - On a PC with Windows Sandbox (Windows 11 Pro or Enterprise, the feature `Containers-DisposableClientVM` on; the owner's is Home, without it):
   `scripts/sandbox/run-installer-test.ps1 -Tag community-<version>`, or without `-Tag` for a local `npm run dist` (fresh install only). One
   sandbox at a time per PC. Never open the `.wsb` file by itself.
-- `scripts/docker/` still looks for the original app's names, so it tests nothing of ours.
 - **An installer change before any release, with no VM or sandbox:** build two stub Electron apps from `build/installer.nsh` with every name swapped (appId, product,
   exe, package, shortcut, settings folder, the literal `RMDir` path, publish off). Install the old one, run the new one with
   `--updated /S`, with `--updated /S --force-run` and bare, then uninstall and remove what is left. **Refuse to run if a real

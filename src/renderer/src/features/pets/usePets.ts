@@ -12,11 +12,14 @@ import type { PetFamilyId } from '@shared/pets/petFacts'
 import type { PetMode } from '@shared/pets/petScore'
 import { defaultPetTypes, loadoutSince, petSetup, sanitizePetTypes, type PetSetup } from '@shared/pets/petSetup'
 import { collectedNotOnPet, gearByKey, petWornRows, storageCandidates, type PetCandidate, type PetWornRow } from '@shared/pets/petPlan'
+import { parseItemName } from '@shared/outputs/inventory'
 import { collectionCarryRows } from '@shared/owned'
 import { ownedProcExaltations, refusedProcIds, type OwnedProcExaltation } from '@shared/pets/petProcs'
 import { withoutPetCopies, type ExportRead } from '@shared/pets/petSockets'
 import type { CarryRow } from '@shared/carryAll'
 import type { CharacterSheet } from '@shared/characterSheet'
+import { mergedSince } from '@shared/planner/ownRank'
+import { useItemTiers } from '../../lib/ObservedItemWindow'
 import { useModule } from '../../lib/useModule'
 import { useObservedSpellRanks } from '../../lib/useObservedSpellRanks'
 import { useBoolPref, useRawPref } from '../combat/useCombatPrefs'
@@ -165,6 +168,13 @@ function markRefused(rows: PetWornRow[], petLevel: number | null, refusedAt: num
   return rows.map((r) => (r.candidate !== null && ids.has(r.candidate.id) ? { ...r, candidate: { ...r.candidate, refused: true } } : r))
 }
 
+/** The pet's rows, each marked whose item the log has merged higher since the check. The same array until a mark moves: a merge elsewhere never works the sheets out again. */
+function useMergedSince(rows: PetWornRow[], checkAt: number | null): PetWornRow[] {
+  const tiers = useItemTiers()
+  const marks = rows.map((r) => (mergedSince(tiers, r.label, parseItemName(r.label).tier, checkAt) ? '1' : '0')).join('')
+  return useMemo(() => (marks.includes('1') ? rows.map((r, i) => (marks[i] === '1' ? { ...r, mergedSince: true as const } : r)) : rows), [rows, marks])
+}
+
 /** The pet's check joined to the item data with its socket record, the refused weapons marked. */
 function useWorn(rows: PetWornRow[], petLevel: number | null, who: CharacterSnap | null, gear: PetGearRead | null): PetWornRow[] {
   const refusedAt = who?.petProcRefusedAt
@@ -210,7 +220,7 @@ export function usePets(): PetsData {
   const rankOf = useCallback((spell: string) => observedRankRow(ranks, spell)?.rank, [ranks])
   const [measuredDw, setMeasuredDw] = useBoolPref('eq.pets.measuredDw', false)
   const setup = useMemo(() => petSetup(typesKey ? (typesKey.split(',') as PetFamilyId[]) : [], mine, level, { rankOf, casts, measuredDw }), [typesKey, mine, level, rankOf, casts, measuredDw])
-  const worn = useWorn(rows, setup.petLevel, who, gear)
+  const worn = useWorn(useMergedSince(rows, gear?.ts ?? null), setup.petLevel, who, gear)
   const [mode, setMode] = usePetMode()
   const [includeWorn, setIncludeWorn] = useBoolPref('eq.pets.includeWorn', false)
   const setTypes = useCallback((ids: PetFamilyId[]) => setTypesRaw(JSON.stringify(ids)), [setTypesRaw])

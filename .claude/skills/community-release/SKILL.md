@@ -169,7 +169,7 @@ git diff "$prev" "community-$v" -- package.json | grep -E '^[-+] *"electron(-bui
   gh run watch <id> --repo kaltinril/everquest-companion --exit-status
   ```
 
-  - Expect about 10 minutes; the run is stopped at 45. The run is titled `installer-test community-<v>`; its page shows every check as PASS or FAIL.
+  - About 3 minutes (0.1.89, the first run, 2026-12-28); the run is stopped at 45. The run is titled `installer-test community-<v>`; its page shows every check as PASS or FAIL.
     `RELEASING.md` step 6 says what it checks.
   - Exit 0: mark it Latest. **A FAIL: read the log (`gh run view <id> --log-failed`).** The app or the installer is at fault: leave it not Latest and tell
     the owner what failed. The test itself is at fault (GitHub down, a download that timed out): run it once more.

@@ -60,6 +60,7 @@ import { ITEM_MERGE_MAX_TIER } from '../../../../shared/itemStats'
 import { isAmplified, percentLabel, withAmplification, type ItemUpgradeState } from '../../../../shared/itemUpgrade'
 import { GEAR_PERCENT_STAT_KEYS, GEAR_STAT_KEYS, isGearStatKey, type GearRow, type GearStatKey, type GearStats } from '../../../../shared/planner/gear'
 import { gearRatio, scaleGearRow } from '../../../../shared/planner/gearScale'
+import type { WornRank } from '../../../../shared/planner/ownRank'
 import { withWornSocket } from '../../../../shared/planner/wornEffect'
 import { itemTierKey } from '../../../../shared/itemStats'
 import { handsRatio, type OffHand, type Swing } from '../../../../shared/planner/meleeModel'
@@ -123,9 +124,8 @@ export function equippedCells(index: EquippedIndex, slots: readonly EquipSlot[])
 // ---- the worn copy, at the slider ---------------------------------------------------------
 
 /** What the dump says is worn in a cell: the name and tier as worn, and the item data's row (at the slider) when it knows it. */
-export interface WornCell {
+export interface WornCell extends WornRank {
   name: string
-  tier?: number
   /** its +11 Amplification slot holds an exaltation (the dump): its row is read amplified */
   amplified?: boolean
   /** that exaltation's item (the dump's `-Slot11` row), whose numbers it adds (itemUpgrade.ts "THE DONOR") */

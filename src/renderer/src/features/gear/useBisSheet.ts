@@ -15,13 +15,14 @@ import { higherMana, manaTotals } from '@shared/planner/manaStat'
 import { arrangementApplies, placementOf, type BisArrangement } from '@shared/planner/bisArrange'
 import { keepWornInPlace } from '@shared/planner/bisWornSide'
 import type { GearRow } from '@shared/planner/gear'
-import { countedState, markOwnRank, wornRanks, type WornRanks } from '@shared/planner/ownRank'
+import { countedState, markOwnRank, mergedSince, wornRanks, type WornRanks } from '@shared/planner/ownRank'
 import type { BisLocks } from '@shared/planner/bisLocks'
 import type { OutsideStats } from '@shared/planner/statOutside'
 import { attributeCaps, itemHasteRoom, type StatCaps } from '@shared/planner/statCaps'
 import { withMana, type TierModel } from '@shared/planner/tierWeights'
 import type { PlanSlotId } from '@shared/planner/types'
 import { kept, type Kept } from '../../lib/kept'
+import { useItemTiers } from '../../lib/ObservedItemWindow'
 import { useReincarnationCap } from '../aa/useAaRanks'
 import { useDeity } from '../character/useDeity'
 import type { WornCell } from './BisCells'
@@ -41,6 +42,7 @@ import { useOutsideStats } from './useOutsideStats'
 
 /** What is worn in each cell (the dump's join), with the item data's row when it knows the item; `keepRank`: a copy above the slider at its own rank. */
 function useWorn(compare: ReturnType<typeof useGearCompare>, state: ItemUpgradeState, keepRank: boolean): { cells: Map<PlanSlotId, WornCell>; rows: GearRow[]; ranks: WornRanks | undefined } {
+  const tiers = useItemTiers()
   return useMemo(() => {
     const cells = new Map<PlanSlotId, WornCell>()
     const rows: GearRow[] = []
@@ -48,12 +50,13 @@ function useWorn(compare: ReturnType<typeof useGearCompare>, state: ItemUpgradeS
       // At the slider's state, as the candidates are, with its own Amplification (gearCompare.ts `wornCell`).
       const read = wornCell(host, compare.byKey, countedState(state, host.tier, keepRank))
       const worn = read.row === undefined ? read : { ...read, row: markOwnRank(read.row, state, host.tier, keepRank) }
+      if (mergedSince(tiers, host.name, host.tier, compare.exportedAt)) worn.mergedSince = true
       // What is worn gives its stats, except in Ammo (owner, 2026-12-13: "all ammo slot items give no stats when in ammo").
       if (worn.row !== undefined && cell !== 'AMMO') rows.push(worn.row)
       cells.set(cell, worn)
     }
     return { cells, rows, ranks: wornRanks([...cells].map(([cell, w]) => [cell, w.row] as const)) }
-  }, [compare, state, keepRank])
+  }, [compare, state, keepRank, tiers])
 }
 
 /**
