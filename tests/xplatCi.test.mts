@@ -2,7 +2,7 @@
 // THE CROSS-PLATFORM WORKFLOW STAYS INFORMATIONAL (Linux and Mac plan, phase 0).
 // ============================================================================
 //
-// `.github/workflows/xplat-ci.yml` runs the engine, typecheck, unit and e2e tests on Linux and macOS
+// `.github/workflows/xplat-ci.yml` runs the engine, typecheck, unit and e2e tests on Linux
 // (docs/community/plans/2026-12-22-linux-mac.md). During the beta a red there must never hold a
 // Windows release back, so: every job is continue-on-error, it never runs on a tag, it publishes
 // nothing, and no release workflow or script names it.
@@ -31,9 +31,10 @@ test('the cross-platform workflow is informational: every job continue-on-error,
   assert.equal(jobs.length >= 2, true, 'the unit and e2e jobs')
   for (const job of jobs) {
     const name = job.split('\n')[0].trim()
-    assert.match(job, /^ {4}continue-on-error: true$/m, `${name} a red Linux or macOS job must not turn the run red`)
+    assert.match(job, /^ {4}continue-on-error: true$/m, `${name} a red Linux job must not turn the run red`)
     assert.match(job, /^ {4}permissions:\n {6}contents: read\n(?! {6})/m, `${name} read-only token`)
   }
+  assert.equal(/^[^#\n]*macos/m.test(yml), false, 'no Mac job while there is no Mac version (owner, 2026-12-28)')
   assert.equal(/secrets\.|contents: write|gh release/.test(yml), false, 'no secret, no write token, publishes nothing')
 })
 
