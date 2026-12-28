@@ -43,11 +43,16 @@ How to release and the frozen names (appId, exe, package, settings folder, `chan
 
 ## Trying the installer on a clean machine
 
-- `scripts/sandbox/run-installer-test.ps1` runs it in Windows Sandbox (the feature `Containers-DisposableClientVM` must be on, and
-  the whole PC can run one sandbox at a time). Never open the `.wsb` file by itself. `scripts/docker/` is the lesser way: files only.
-- Not adapted to this fork: `installer-test.ps1` plants its "settings are kept" marker in `%APPDATA%\everquest-companion`, the
-  original app's folder. This build uses `everquest-companion-test`, so that check proves nothing until the path is changed.
-- **With no VM or sandbox:** build two stub Electron apps from `build/installer.nsh` with every name swapped (appId, product,
+- **A published release, by an agent:** `gh workflow run installer-test.yml --repo kaltinril/everquest-companion --ref main_community
+  -f tag=community-<version>`. What it checks, how long it takes and what it does not cover: RELEASING.md, Procedure, step 6. `-f from=community-<older>`
+  updates from another release. GitHub starts it only once the file is on `main_community`, and runs the scripts of the branch in `--ref`.
+- The checks are `scripts/sandbox/installer-test.ps1`, for the runner and for Windows Sandbox alike: Windows PowerShell 5.1, ASCII, no Node.
+  It looks inside the app over Chromium's debugging port. **It refuses every other machine, and must:** it removes the app and its settings.
+- On a PC with Windows Sandbox (Windows 11 Pro or Enterprise, the feature `Containers-DisposableClientVM` on; the owner's is Home, without it):
+  `scripts/sandbox/run-installer-test.ps1 -Tag community-<version>`, or without `-Tag` for a local `npm run dist` (fresh install only). One
+  sandbox at a time per PC. Never open the `.wsb` file by itself.
+- `scripts/docker/` still looks for the original app's names, so it tests nothing of ours.
+- **An installer change before any release, with no VM or sandbox:** build two stub Electron apps from `build/installer.nsh` with every name swapped (appId, product,
   exe, package, shortcut, settings folder, the literal `RMDir` path, publish off). Install the old one, run the new one with
   `--updated /S`, with `--updated /S --force-run` and bare, then uninstall and remove what is left. **Refuse to run if a real
   name survives in a live line of the patched script:** that `RMDir` deletes real settings, and the stock installer's `taskkill`

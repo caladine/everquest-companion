@@ -4,8 +4,7 @@
 #
 #   . (Join-Path $PSScriptRoot 'sandbox-lifecycle.ps1')
 #
-# EXTRACTED VERBATIM from run-installer-test.ps1 when a SECOND harness needed the same four
-# hard-won behaviours. They were learned the hard way once and there must be exactly one copy:
+# Used by run-installer-test.ps1. Four behaviours, each learned the hard way:
 #
 #   1. SINGLE-INSTANCE GUARD. Only ONE Windows Sandbox instance is allowed machine-wide; a
 #      leftover VM makes the next launch fail with "Only one running instance of Windows

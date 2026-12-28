@@ -1,214 +1,316 @@
-# installer-test.ps1 - runs INSIDE Windows Sandbox (invoked by installer-test.wsb's
-# LogonCommand). Clean-machine verification of the one-click installer (Task #25):
-# silent-install, verify files + Start-menu shortcut + Add/Remove-Programs registration,
-# confirm the app process starts, uninstall, assert full cleanup - then write PASS/FAIL +
-# details to C:\results\result.txt (mapped back to the host).
+# installer-test.ps1 - install, start, update and remove the real app on a CLEAN, THROWAWAY machine.
 #
-# The sandbox is a pristine Windows with none of our build tooling - this proves the
-# installer stands alone (no Node, no dev instance, no prior install).
+# The one set of checks for both places it can run:
+#   - a GitHub-hosted Windows runner: .github/workflows/installer-test.yml (what an agent uses);
+#   - Windows Sandbox, on a PC that has it: run-installer-test.ps1.
+# It refuses to start anywhere else (Test-DisposableMachine): it removes the app and its settings.
 #
-# ASCII ONLY. The sandbox runs Windows PowerShell 5.1, which reads a BOM-less .ps1 as
-# ANSI; a stray non-ASCII character inside a string is a parse error there and the whole
-# harness dies before it can test anything.
+#   -Dir <folder>     holds the installer(s) and versions.json ({ version, previous }); previous is
+#                     empty for a local build, and the update phases are then reported as SKIP
+#   -GameLog <file>   a character log to put in the game's default folder, so that the app has
+#                     something to find and read
+#   -ResultFile <f>   also write the report there
+#   -FeedUrl <url>    where the tested release's update feed is; default: its own download page
 #
-# FRESH-MACHINE CONFIG NOTE: the sandbox also has NO EverQuest install and NO EQ logs,
-# so this doubles as the fresh-machine config check - EQ install-dir discovery finds
-# nothing, and the app MUST still launch cleanly (step 5 asserts the process stays
-# alive). The user then sets the install folder via the in-app Settings gear
-# (SettingsDialog -> eqconfig:pick, persisted as electron-store `eqInstallDir`); there
-# is no install-time log/config prompt to assert here. See AGENTS.md "EQ install-dir
-# discovery + manual override".
+# THE PHASES, each from a machine with no app and no settings:
+#   1. fresh install, start, silent uninstall;
+#   2. the previous release with a changed setting, then the new installer run over it by hand;
+#   3. the previous release, whose own updater downloads the new one, then "restart to update";
+#   4. the same, applied when the app closes (what most players get).
+# Phases 3 and 4 use the real updater on the real release. The one thing changed is the address in
+# the installed app-update.yml, because the release under test is not marked Latest yet.
 #
-# HARNESS RULES (learned the hard way):
-#  * result.txt is written from a finally block - a harness that dies silently looks
-#    exactly like a hung VM from the host side. Always leave a verdict behind.
-#  * The installer glob is the CURRENT product name. A release/ folder holding only a
-#    stale-named build FAILS loudly rather than testing nothing.
-#  * An NSIS uninstaller launched without `_?=` relaunches itself from %TEMP% and the
-#    original process exits IMMEDIATELY, so `Start-Process -Wait` does NOT mean the
-#    uninstall finished. Post-uninstall assertions poll instead of sleeping.
-#  * This harness only ever uninstalls with `/S`, which must ALWAYS preserve
-#    %APPDATA%\everquest-companion (steps 5b/6c). The interactive "Keep your settings and
-#    history?" prompt in build/installer.nsh is a MANUAL test - see 6c.
+# Prints PASS, FAIL or SKIP per check and a RESULT line; exit 0 only when nothing failed, 2 when the
+# machine is not one to throw away.
+#
+# TRAPS:
+#   - An NSIS uninstaller copies itself to %TEMP% and the first process exits at once, so its end
+#     is polled for (files, uninstall entry, the Un_* process), never assumed from -Wait.
+#   - Silent uninstalls must keep the settings; only a person answering No to the question in
+#     build/installer.nsh deletes them. That question is not tested here: it needs a click.
+#   - The app looks for an update about 45 s after a start. Start-App turns that off at once, so
+#     that no phase is updated by the ordinary feed behind the test's back.
+# ASCII only, Windows PowerShell 5.1 (installer-lib.ps1).
 
-$ErrorActionPreference = 'Continue'
-$result = 'C:\results\result.txt'
-$lines = New-Object System.Collections.Generic.List[string]
-function Log($m) { $lines.Add($m); Write-Host $m }
-$pass = $true
-function Check($name, $ok, $detail = '') {
-  if ($ok) { Log "PASS  $name $detail" }
-  else { Log "FAIL  $name $detail"; $script:pass = $false }
+[CmdletBinding()]
+param(
+  [string]$Dir = '',
+  [string]$GameLog = '',
+  [string]$ResultFile = '',
+  [string]$FeedUrl = ''
+)
+
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'installer-lib.ps1')
+
+if (-not (Test-DisposableMachine -UserName $env:USERNAME -GitHubActions $env:GITHUB_ACTIONS -RunnerEnvironment $env:RUNNER_ENVIRONMENT)) {
+  Write-Host 'REFUSED: this test removes the app and its settings, so it runs only on a GitHub-hosted runner or in Windows Sandbox.'
+  exit 2
 }
 
-# Add/Remove Programs lookup. electron-builder names the uninstall key after a UUIDv5 of
-# appId (NOT the product name), so we find our entry by DisplayName across every hive
-# Settings -> Apps reads.
-$arpRoots = @(
-  'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
-  'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
-  'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
-)
-function Get-ArpEntry {
-  foreach ($root in $arpRoots) {
-    foreach ($key in @(Get-ChildItem $root -ErrorAction SilentlyContinue)) {
-      $props = Get-ItemProperty $key.PSPath -ErrorAction SilentlyContinue
-      if ($props -and $props.DisplayName -like 'EQ Legends Companion*') {
-        Add-Member -InputObject $props -NotePropertyName '_ArpKeyPath' -NotePropertyValue "$root\$($key.PSChildName)" -Force
-        return $props
-      }
+# The names every install is matched on (docs/community/RELEASING.md, "The name changed; the ids
+# did not"); tests/installerTest.test.mts holds them to electron-builder.yml and package.json.
+$PackageName = 'everquest-companion-test'
+$ExeName = 'EQ Legends Companion TEST'
+$ProductName = 'EQ Legends Companion CE'
+$StoreFile = 'everquest-companion-progress.json'
+
+$InstallDir = Join-Path $env:LOCALAPPDATA "Programs\$PackageName"
+$Exe = Join-Path $InstallDir "$ExeName.exe"
+$FeedFile = Join-Path $InstallDir 'resources\app-update.yml'
+$UserData = Join-Path $env:APPDATA $PackageName
+$UpdaterCache = Join-Path $env:LOCALAPPDATA "$PackageName-updater"
+$StartLink = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$ProductName.lnk"
+$DesktopLink = Join-Path ([Environment]::GetFolderPath('Desktop')) "$ProductName.lnk"
+$Marker = Join-Path $UserData 'installer-test-marker.txt'
+$GameLogs = 'C:\Users\Public\Daybreak Game Company\Installed Games\EverQuest Legends\Logs'
+$Port = 9333
+$TextSize = 1.25 # a setting the test changes in the app, and looks for after an update
+
+$lines = New-Object System.Collections.Generic.List[string]
+$script:failed = 0
+function Log([string]$Text) { $lines.Add($Text); Write-Host $Text }
+function Check([string]$Name, [bool]$Ok, [string]$Detail = '') {
+  $word = 'PASS'
+  if (-not $Ok) { $word = 'FAIL'; $script:failed += 1 }
+  $tail = ''
+  if ($Detail) { $tail = " ($Detail)" }
+  Log "$word  $Name$tail"
+}
+
+# ---- the machine ----
+
+# Settings -> Apps reads these. The key's name is made from the appId, so ours is found by its name.
+# The comma keeps one entry a list: 5.1 has no .Count on a lone registry object.
+function Get-UninstallEntries {
+  $roots = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+  return , @(Get-ChildItem $roots -ErrorAction SilentlyContinue |
+      ForEach-Object { Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue } |
+      Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -like 'EQ Legends Companion*' })
+}
+
+function Get-AppProcesses { return , @(Get-Process -Name $ExeName -ErrorAction SilentlyContinue) }
+
+# Only where asking it to close is not possible or did not work.
+function Stop-AppHard {
+  Get-Process -Name $ExeName, 'engined' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  $null = Wait-Until -Seconds 30 { (Get-AppProcesses).Count -eq 0 -and -not (Test-EngineRunning) }
+}
+function Test-EngineRunning { return @(Get-Process -Name 'engined' -ErrorAction SilentlyContinue).Count -gt 0 }
+
+function Get-LinkTarget([string]$Link) {
+  if (-not (Test-Path $Link)) { return 'missing' }
+  return (New-Object -ComObject WScript.Shell).CreateShortcut($Link).TargetPath
+}
+
+function Get-InstalledVersion {
+  if (-not (Test-Path $Exe)) { return 'none' }
+  return (Get-Item -LiteralPath $Exe).VersionInfo.FileVersion
+}
+
+function Install-Version([string]$Version) {
+  $setup = Join-Path $Dir (Get-InstallerName $Version)
+  $run = Start-Process -FilePath $setup -ArgumentList '/S' -PassThru -Wait
+  Check "$Version installs silently" ($run.ExitCode -eq 0) "exit $($run.ExitCode)"
+}
+
+# Remove it the way Settings -> Apps does, with /S; true once the files, the entry and the
+# uninstaller itself are gone.
+function Uninstall-App {
+  $command = Split-CommandLine ([string](Get-UninstallEntries)[0].UninstallString)
+  Start-Process -FilePath $command.Exe -ArgumentList ("$($command.Rest) /S".Trim()) -Wait
+  return (Wait-Until -Seconds 90 {
+      @(Get-ChildItem $InstallDir -Force -ErrorAction SilentlyContinue).Count -eq 0 -and (Get-UninstallEntries).Count -eq 0 -and
+      @(Get-Process -Name 'Un_*' -ErrorAction SilentlyContinue).Count -eq 0
+    })
+}
+
+function Clear-Machine {
+  Stop-AppHard
+  if ((Get-UninstallEntries).Count -gt 0) {
+    if (-not (Uninstall-App)) { throw 'the machine could not be cleaned: the last install would not go' }
+  }
+  foreach ($folder in $UserData, $UpdaterCache) {
+    if (Test-Path $folder) { Remove-Item -Recurse -Force -LiteralPath $folder }
+  }
+}
+
+# ---- the app ----
+
+$script:page = ''
+function Ask([string]$Js, [int]$TimeoutSeconds = 60) { return Invoke-Page -SocketUrl $script:page -Js $Js -TimeoutSeconds $TimeoutSeconds }
+
+function Start-App {
+  $script:page = ''
+  Start-Process -FilePath $Exe -ArgumentList "--remote-debugging-port=$Port", '--mute-audio'
+  $found = Wait-Until -Seconds 90 {
+    $main = @(Get-DebugTargets $Port | Where-Object { $_.type -eq 'page' -and $_.url -like '*/renderer/index.html*' })[0]
+    if ($main -and (Invoke-Page -SocketUrl $main.webSocketDebuggerUrl -Js "'eq' in window")) { $script:page = $main.webSocketDebuggerUrl }
+    $script:page -ne ''
+  }
+  if (-not $found) { throw 'the app started no main window in 90 s' }
+  $null = Ask 'window.eq.setAutoUpdate(false)'
+}
+
+# Close it as its own X does; true when the app and its engine have both gone.
+function Close-App {
+  $null = Ask 'void setTimeout(() => window.eq.closeWindow(), 200)'
+  return (Wait-Until -Seconds 60 { (Get-AppProcesses).Count -eq 0 -and -not (Test-EngineRunning) })
+}
+
+# ---- the checks each phase shares ----
+
+function Test-Installed([string]$Version) {
+  Check 'the app is in its folder, at this version' ((Get-InstalledVersion) -eq $Version) "$Exe, $(Get-InstalledVersion)"
+  Check 'the engine is there' (Test-Path (Join-Path $InstallDir 'resources\engine\engined.exe'))
+  Check 'the Start menu shortcut opens it' ((Get-LinkTarget $StartLink) -eq $Exe) (Get-LinkTarget $StartLink)
+  $entries = Get-UninstallEntries
+  Check 'Windows lists it once in its apps' ($entries.Count -eq 1) "$($entries.Count) entries"
+  if ($entries.Count -eq 0) { return }
+  $entry = $entries[0]
+  Check 'with its name and version' ($entry.DisplayName -eq "$ProductName $Version" -and $entry.DisplayVersion -eq $Version) "$($entry.DisplayName), $($entry.DisplayVersion)"
+  Check 'with a publisher' (-not [string]::IsNullOrWhiteSpace([string]$entry.Publisher)) ([string]$entry.Publisher)
+  Check 'with its folder' (([string]$entry.InstallLocation).TrimEnd('\') -eq $InstallDir) ([string]$entry.InstallLocation)
+  $uninstaller = (Split-CommandLine ([string]$entry.UninstallString)).Exe
+  Check 'with an uninstaller that exists' ((Split-Path -Leaf $uninstaller) -eq "Uninstall $ExeName.exe" -and (Test-Path $uninstaller)) $uninstaller
+}
+
+# The same proof as scripts/community/linux-smoke.mts: the window opens, the game folder is found,
+# and the packaged engine reads the log into it.
+function Test-Running([string]$Version) {
+  Start-App
+  $says = Ask 'window.eq.getAppVersion()'
+  Check 'it starts, and says it is this version' ($says -eq $Version) $says
+  Check 'the game log is found and shown' (Wait-Until -Seconds 90 { Ask "document.body.innerText.includes('Primitive')" })
+  Check 'the packaged engine is running' (Test-EngineRunning)
+}
+
+function Install-PreviousWithSettings {
+  Clear-Machine
+  Install-Version $previous
+  Start-App
+  $says = Ask 'window.eq.getAppVersion()'
+  Check 'the previous release starts' ($says -eq $previous) $says
+  $size = Ask "window.eq.setUiScale($TextSize)"
+  Check 'a setting is changed in it' ($size -eq $TextSize) "text size $size"
+  Set-Content -LiteralPath $Marker -Encoding ASCII -Value 'an update or a silent uninstall must not delete this'
+}
+
+function Test-SettingsKept {
+  $size = Ask 'window.eq.getUiScale()'
+  Check 'the changed setting survived' ($size -eq $TextSize) "text size $size"
+  Check 'the settings folder was not emptied' (Test-Path $Marker)
+}
+
+function Test-FreshInstall {
+  Clear-Machine
+  Install-Version $version
+  Test-Installed $version
+  Check 'the desktop shortcut opens it' ((Get-LinkTarget $DesktopLink) -eq $Exe) (Get-LinkTarget $DesktopLink)
+  Test-Running $version
+  Check 'closing its window ends the app and its engine' (Close-App)
+  Set-Content -LiteralPath $Marker -Encoding ASCII -Value 'a silent uninstall must not delete this'
+  $gone = Uninstall-App
+  Check 'uninstalling removes the program and its entry' $gone
+  Check 'and both shortcuts' (-not (Test-Path $StartLink) -and -not (Test-Path $DesktopLink))
+  Check 'and keeps the settings' ((Test-Path $Marker) -and (Test-Path (Join-Path $UserData $StoreFile))) $UserData
+}
+
+function Test-InstallOver {
+  Install-PreviousWithSettings
+  Check 'it closes' (Close-App)
+  Remove-Item -LiteralPath $DesktopLink # a player's own choice, which an update must respect
+  Install-Version $version
+  Test-Installed $version
+  Check 'a desktop shortcut the player deleted stays deleted' (-not (Test-Path $DesktopLink))
+  Test-Running $version
+  Test-SettingsKept
+  Check 'it closes' (Close-App)
+}
+
+function Test-Updater([switch]$Restart) {
+  Install-PreviousWithSettings
+  Check 'it closes' (Close-App)
+  $text = Set-FeedUrl -Yml ([IO.File]::ReadAllText($FeedFile)) -Url $FeedUrl
+  [IO.File]::WriteAllText($FeedFile, $text) # UTF-8 with no BOM
+  Start-App
+  $null = Ask 'window.eq.setAutoUpdate(true)' # a player's default: install on close
+  $null = Ask 'window.eq.checkForUpdates()' 120
+  $script:status = ''
+  $ready = Wait-Until -Seconds 600 -EveryMs 2000 {
+    $script:status = Ask 'window.eq.getUpdateStatus().then((s) => JSON.stringify(s))'
+    $now = $script:status | ConvertFrom-Json
+    if ($now.state -eq 'error') { return $true }
+    $now.state -eq 'ready' -and $now.version -eq $version
+  }
+  $ok = $ready -and ($script:status | ConvertFrom-Json).state -eq 'ready'
+  Check "its updater downloads $version" $ok $script:status
+  if (-not $ok) { return }
+  if ($Restart) { $null = Ask 'void setTimeout(() => window.eq.installUpdate(), 200)' }
+  else { $null = Ask 'void setTimeout(() => window.eq.closeWindow(), 200)' }
+  $installed = Wait-Until -Seconds 180 {
+    (Get-InstalledVersion) -eq $version -and (Get-UninstallEntries).Count -eq 1 -and
+    (Get-UninstallEntries)[0].DisplayVersion -eq $version -and
+    @(Get-Process -Name 'everquest-companion-ce-Setup-*' -ErrorAction SilentlyContinue).Count -eq 0
+  }
+  Check 'the update installs by itself' $installed (Get-InstalledVersion)
+  if (-not $installed) { return }
+  if ($Restart) {
+    Check 'the app opens again by itself' (Wait-Until -Seconds 60 { (Get-AppProcesses).Count -gt 0 })
+    # It opened without the debugging port: let it finish starting, end it, and start it again to look inside.
+    Start-Sleep -Seconds 15
+    Stop-AppHard
+  }
+  Test-Installed $version
+  Check 'the new version reads the ordinary feed again' ([IO.File]::ReadAllText($FeedFile) -match '(?m)^url: \S+/releases/latest/download/\s*$')
+  Test-Running $version
+  Test-SettingsKept
+  Check 'it closes' (Close-App)
+}
+
+function Invoke-Phase([string]$Name, [scriptblock]$Body) {
+  Log ''
+  Log "--- $Name"
+  $watch = [Diagnostics.Stopwatch]::StartNew()
+  $before = $script:failed
+  try { & $Body } catch { Check 'the phase ran to its end' $false $_.Exception.Message }
+  if ($script:failed -gt $before) {
+    $errors = Join-Path $UserData 'errors.log'
+    if (Test-Path $errors) {
+      Log "      the app's errors.log, last lines:"
+      Get-Content -LiteralPath $errors -Tail 40 | ForEach-Object { Log "      $_" }
     }
   }
-  return $null
+  Log "      $([int]$watch.Elapsed.TotalSeconds) s"
 }
 
 try {
-  Log "=== everquest-companion installer clean-machine test ==="
-  Log "time: $(Get-Date -Format o)"
-  Log "host: $env:COMPUTERNAME (sandbox)"
+  $versions = Get-Content -Raw -LiteralPath (Join-Path $Dir 'versions.json') | ConvertFrom-Json
+  $version = [string]$versions.version
+  $previous = [string]$versions.previous
+  if (-not $FeedUrl) { $FeedUrl = "https://github.com/kaltinril/everquest-companion/releases/download/community-$version/" }
+  Log "=== installer test: $version, updating from '$previous' ==="
+  Log "$([Environment]::OSVersion.VersionString), PowerShell $($PSVersionTable.PSVersion)"
 
-  # 1. Find the newest installer in the mapped read-only release folder. The glob is the
-  #    CURRENT artifactName; a release/ holding only pre-rename builds must fail loudly.
-  $setup = Get-ChildItem -Path 'C:\release' -Recurse -Filter 'everquest-companion-Setup-*.exe' -ErrorAction SilentlyContinue |
-    Sort-Object LastWriteTime -Descending | Select-Object -First 1
-  if (-not $setup) {
-    $other = @(Get-ChildItem -Path 'C:\release' -Recurse -Filter '*Setup*.exe' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
-    $why = 'no everquest-companion-Setup-*.exe under C:\release'
-    if ($other.Count) { $why += " -- only stale-named build(s) present: $($other -join ', '). Run 'npm run dist' and re-launch the sandbox." }
-    else { $why += " -- release/ is empty. Run 'npm run dist' to completion BEFORE launching the sandbox." }
-    Check 'installer-present' $false $why
-    return
+  New-Item -ItemType Directory -Force -Path $GameLogs | Out-Null
+  Copy-Item -LiteralPath $GameLog -Destination (Join-Path $GameLogs 'eqlog_Primitive_freeport.txt')
+
+  Invoke-Phase "1. fresh install of $version" { Test-FreshInstall }
+  if ($previous) {
+    Invoke-Phase "2. $version installed by hand over $previous" { Test-InstallOver }
+    Invoke-Phase "3. $previous updates itself, restart to update" { Test-Updater -Restart }
+    Invoke-Phase "4. $previous updates itself, applied on close" { Test-Updater }
   }
-  Check 'installer-present' $true "$($setup.FullName) (built $($setup.LastWriteTime.ToString('o')))"
-
-  # Version comes from the artifact name (everquest-companion-Setup-<version>.exe) so the
-  # Add/Remove-Programs assertions below do not need package.json in the sandbox.
-  $expectedVersion = ''
-  if ($setup.Name -match '^everquest-companion-Setup-(.+)\.exe$') { $expectedVersion = $Matches[1] }
-  Log "expected version: $expectedVersion"
-
-  # 2. Silent install.
-  $p = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -PassThru -Wait
-  Check 'installer-exit-0' ($p.ExitCode -eq 0) "(exit $($p.ExitCode))"
-  Start-Sleep -Seconds 3
-
-  # 3. Verify install path + key files (per-user under %LOCALAPPDATA%\Programs). The
-  #    install dir derives from package.json `name`, NOT productName.
-  $installDir = Join-Path $env:LOCALAPPDATA 'Programs\everquest-companion'
-  $exe = Join-Path $installDir 'EQ Legends Companion.exe'
-  Check 'install-dir-exists' (Test-Path $installDir) $installDir
-  Check 'app-exe-exists' (Test-Path $exe)
-
-  # 4. Start-menu shortcut.
-  $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\EQ Legends Companion.lnk'
-  Check 'start-menu-shortcut' (Test-Path $startMenu) $startMenu
-
-  # 4b. Add/Remove Programs registration - the ONLY route a normal user has to uninstall
-  #     (Settings -> Apps -> Installed apps reads these keys). Files, shortcut and the
-  #     on-disk uninstaller can ALL be present while this is missing; that is precisely
-  #     the bug this block exists to catch, so each field is named individually.
-  $arp = Get-ArpEntry
-  if ($null -eq $arp) {
-    Check 'arp-entry-exists' $false ("no uninstall key with DisplayName like 'EQ Legends Companion*' under: " + ($arpRoots -join '; ') + " - the app will NOT appear in Settings -> Apps")
-  }
-  else {
-    Check 'arp-entry-exists' $true "($($arp._ArpKeyPath))"
-    Check 'arp-DisplayName' ($arp.DisplayName -like 'EQ Legends Companion*') "(DisplayName='$($arp.DisplayName)')"
-    Check 'arp-DisplayVersion' ($arp.DisplayVersion -eq $expectedVersion) "(DisplayVersion='$($arp.DisplayVersion)' expected '$expectedVersion')"
-    Check 'arp-Publisher' (-not [string]::IsNullOrWhiteSpace($arp.Publisher)) "(Publisher='$($arp.Publisher)')"
-    $unStr = [string]$arp.UninstallString
-    Check 'arp-UninstallString-points-at-uninstaller' ($unStr -like '*Uninstall EQ Legends Companion.exe*') "(UninstallString='$unStr')"
-    $unExe = ''
-    if ($unStr -match '^"([^"]+)"') { $unExe = $Matches[1] } else { $unExe = ($unStr -split ' ')[0] }
-    Check 'arp-UninstallString-exe-exists' ((-not [string]::IsNullOrWhiteSpace($unExe)) -and (Test-Path $unExe)) "(resolved '$unExe')"
-    $loc = [string]$arp.InstallLocation
-    Check 'arp-InstallLocation' ($loc.TrimEnd('\') -eq $installDir.TrimEnd('\')) "(InstallLocation='$loc' expected '$installDir')"
-  }
-
-  # 5. Launch the app and confirm a process starts (GUI shows in the sandbox; here we
-  #    just confirm the process is alive a few seconds after launch, then close it).
-  if (Test-Path $exe) {
-    $proc = Start-Process -FilePath $exe -PassThru
-    Start-Sleep -Seconds 6
-    $alive = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
-    Check 'app-process-started' ($null -ne $alive) "(pid $($proc.Id))"
-    if ($alive) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
-    Start-Sleep -Seconds 2
-  }
-
-  # 5b. Seed the userData dir with a marker so step 6c can prove a SILENT uninstall left
-  #     it alone. Launching the app above normally creates it; create it ourselves if not,
-  #     so the assertion is deterministic rather than dependent on how far startup got.
-  #     (build/installer.nsh's customUnInstall only deletes userData when a HUMAN answers
-  #     No to the keep-settings prompt; `/S` must never prompt and never delete. There is
-  #     deliberately NO automation of that MessageBox here - see the manual note at 6c.)
-  $userData = Join-Path $env:APPDATA 'everquest-companion'
-  $marker = Join-Path $userData 'sandbox-uninstall-marker.txt'
-  if (-not (Test-Path $userData)) {
-    Log "userData dir absent after launch - creating it for the preservation check"
-    New-Item -ItemType Directory -Path $userData -Force | Out-Null
-  }
-  Set-Content -Path $marker -Value 'a silent uninstall must not delete this' -ErrorAction SilentlyContinue
-  Check 'userdata-marker-written' (Test-Path $marker) $marker
-
-  # 6. Silent uninstall + cleanup check. NSIS relaunches the uninstaller from %TEMP% and
-  #    the process we waited on exits immediately, so poll for real completion (install
-  #    dir gone AND the ARP entry - which the uninstaller deletes LAST - gone).
-  $uninstaller = Join-Path $installDir 'Uninstall EQ Legends Companion.exe'
-  if (Test-Path $uninstaller) {
-    $u = Start-Process -FilePath $uninstaller -ArgumentList '/S' -PassThru -Wait
-    Check 'uninstaller-exit-0' ($u.ExitCode -eq 0) "(exit $($u.ExitCode))"
-    $waited = 0
-    for ($i = 0; $i -lt 60; $i++) {
-      $waited = $i
-      $left = @(Get-ChildItem $installDir -Force -ErrorAction SilentlyContinue)
-      if ($left.Count -eq 0 -and $null -eq (Get-ArpEntry)) { break }
-      Start-Sleep -Seconds 1
-    }
-    Log "uninstall settled after ~$waited s"
-    $remaining = @(Get-ChildItem $installDir -Force -ErrorAction SilentlyContinue)
-    Check 'uninstall-removed-files' ($remaining.Count -eq 0) "($($remaining.Count) files left)"
-    # 6b. ...and the Add/Remove Programs entry must be gone, or the app haunts Settings.
-    $arpAfter = Get-ArpEntry
-    if ($null -eq $arpAfter) { Check 'uninstall-removed-arp-entry' $true }
-    else { Check 'uninstall-removed-arp-entry' $false "orphaned key left behind: $($arpAfter._ArpKeyPath) (DisplayName='$($arpAfter.DisplayName)')" }
-
-    # 6c. ...but the user's settings/history must SURVIVE a silent uninstall. This is the
-    #     contract the keep-settings prompt is built on: `/S` never asks and never
-    #     deletes, so scripted uninstalls (and this harness) are non-destructive. Poll
-    #     first: the detached uninstaller tail could still be running when we look.
-    #     MANUAL TEST, not automated here: run the uninstaller WITHOUT /S (or from
-    #     Settings -> Apps) and answer No to "Keep your settings and history?" - the
-    #     userData dir must then be gone. Driving that MessageBox from the harness would
-    #     mean UI automation inside the VM, which is exactly the flakiness this suite
-    #     avoids; the silent half below is the part a script can prove.
-    #     The poll above stops at "ARP key gone", but the uninstaller deletes that key
-    #     BEFORE customUnInstall runs, so wait for the uninstaller PROCESS to be gone
-    #     too: NSIS's relaunched copy runs as Un_<x>.exe out of %TEMP%\~nsu*. (Do NOT
-    #     poll for that temp FOLDER instead - it outlives the process and the loop just
-    #     burns its whole budget.)
-    $unWaited = 0
-    for ($i = 0; $i -lt 30; $i++) {
-      $unWaited = $i
-      if (-not @(Get-Process -Name 'Un_*' -ErrorAction SilentlyContinue).Count) { break }
-      Start-Sleep -Seconds 1
-    }
-    Log "uninstaller process gone after ~$unWaited s"
-    Check 'silent-uninstall-preserved-userdata-dir' (Test-Path $userData) $userData
-    Check 'silent-uninstall-preserved-userdata-files' (Test-Path $marker) "(marker $marker)"
-  }
-  else {
-    Check 'uninstaller-present' $false "$uninstaller missing - cannot test uninstall"
-  }
+  else { Log 'SKIP  phases 2 to 4 (no previous release given): the update path is NOT tested' }
 }
-catch {
-  Check 'harness-completed' $false "unhandled error: $($_.Exception.Message)"
-}
+catch { Check 'the test ran to its end' $false $_.Exception.Message }
 finally {
+  # A test that dies without a verdict looks like a hung VM from outside, so always leave one.
   Log ''
-  if ($pass) { Log 'RESULT: PASS' } else { Log 'RESULT: FAIL' }
-  try { Set-Content -Path $result -Value ($lines -join "`r`n") } catch { Write-Host "could not write ${result}: $_" }
-  # Teardown is the HOST launcher's job (run-installer-test.ps1 force-kills the client the
-  # moment result.txt appears). Shutting the guest down from in here pops a modal
-  # "Windows Sandbox is shutting down" notice on the host desktop - don't.
+  if ($script:failed -eq 0) { Log 'RESULT: PASS' } else { Log "RESULT: FAIL ($($script:failed) failed)" }
+  if ($ResultFile) { Set-Content -LiteralPath $ResultFile -Encoding ASCII -Value $lines }
 }
+if ($script:failed -eq 0) { exit 0 }
+exit 1

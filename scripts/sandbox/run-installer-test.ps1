@@ -1,71 +1,73 @@
-# run-installer-test.ps1 - THE way to run the tier-2 clean-machine installer test.
-# Runs on the HOST. Wraps installer-test.wsb so the whole thing is hands-off and stays
-# out of the way of whatever is on the primary monitor (the user games there).
+# run-installer-test.ps1 - the installer test in Windows Sandbox, from the HOST.
 #
-#   powershell -ExecutionPolicy Bypass -File scripts\sandbox\run-installer-test.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\sandbox\run-installer-test.ps1 [-Tag community-<v>]
 #
-# What it does:
-#   1. Pre-flight: force-closes any stale sandbox (only ONE Windows Sandbox instance is
-#      allowed machine-wide - a leftover VM makes the next launch fail with
-#      "Only one running instance of Windows Sandbox is allowed"), and verifies a
-#      CURRENT installer artifact exists before booting a VM to test nothing.
-#   2. Launches the .wsb, waits for the WindowsSandboxClient window, then parks it on the
-#      first NON-PRIMARY monitor and pushes it to the bottom of the z-order, never
-#      stealing focus (SWP_NOACTIVATE). Single-monitor machines minimize instead.
-#   3. Polls for the mapped results file, then force-kills the client so teardown is
-#      non-interactive (an in-guest shutdown pops a modal on the host desktop).
-#   4. Prints the verdict and exits 0 on PASS, 1 on anything else.
+# Needs Windows 11 Pro or Enterprise with the feature Containers-DisposableClientVM. Without it, and
+# for an agent at a release, use .github/workflows/installer-test.yml: the same checks on a GitHub
+# runner (docs/community/agent/areas/app-build.md, "Trying the installer on a clean machine").
 #
-# Steps 1-3 are NOT implemented here: they are the shared host-side sandbox lifecycle and live
-# in sandbox-lifecycle.ps1, dot-sourced below, because run-smoke-feedback.ps1 needs exactly the
-# same four behaviours and a second copy of them would be a second thing to get wrong.
+# With -Tag it tests that published release and the update to it (fetch-release.ps1). Without, it
+# tests the newest installer under release/: a fresh install only, no update.
 #
-# ASCII only (see installer-test.ps1 for why).
+# It closes a stale sandbox (one instance per PC), starts installer-test.wsb with this clone's paths,
+# keeps its window off the primary monitor without taking the focus, waits for the result, closes the
+# sandbox and exits 0 on PASS, 1 on anything else. The window handling is sandbox-lifecycle.ps1.
+#
+# ASCII only (installer-lib.ps1).
 
 [CmdletBinding()]
 param(
+  # The published release to test, community-x.y.z. Empty: the newest build under release/.
+  [string]$Tag = '',
   # Minimize instead of parking on a second monitor, even if one is available.
   [switch]$Minimize,
   # Give up waiting for results after this long.
-  [int]$TimeoutSeconds = 900,
+  [int]$TimeoutSeconds = 2400,
   # Leave the VM running after the results land (for poking at it by hand).
   [switch]$KeepOpen
 )
 
 $ErrorActionPreference = 'Stop'
 $sandboxDir = $PSScriptRoot
-$repoRoot = Resolve-Path (Join-Path $sandboxDir '..\..')
-$wsb = Join-Path $sandboxDir 'installer-test.wsb'
+$repoRoot = (Resolve-Path (Join-Path $sandboxDir '..\..')).Path
 $resultsDir = Join-Path $sandboxDir 'results'
+$inputDir = Join-Path $resultsDir 'input'
 $resultFile = Join-Path $resultsDir 'result.txt'
-$releaseDir = Join-Path $repoRoot 'release'
-$setupGlob = 'everquest-companion-Setup-*.exe'
+$wsb = Join-Path $resultsDir 'run.wsb'
 
 . (Join-Path $PSScriptRoot 'sandbox-lifecycle.ps1')
+. (Join-Path $PSScriptRoot 'installer-lib.ps1')
 
-Write-Host "=== tier-2 clean-machine installer test (Windows Sandbox) ==="
+Write-Host "=== installer test (Windows Sandbox) ==="
 
 # --- 1. Pre-flight -----------------------------------------------------------------
-if (-not (Test-Path $wsb)) { throw "missing harness config: $wsb" }
+if (-not (Test-Path "$env:SystemRoot\System32\WindowsSandbox.exe")) {
+  throw 'this PC has no Windows Sandbox; use .github/workflows/installer-test.yml'
+}
 if (Stop-Sandbox) { Write-Host 'pre-flight: closed a stale Windows Sandbox instance' }
 
-$setup = Get-ChildItem -Path $releaseDir -Recurse -Filter $setupGlob -ErrorAction SilentlyContinue |
-  Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $setup) {
-  $stale = @(Get-ChildItem -Path $releaseDir -Recurse -Filter '*Setup*.exe' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
-  $msg = "no $setupGlob under $releaseDir - run 'npm run dist' to COMPLETION first"
-  if ($stale.Count) { $msg += " (found only stale-named build(s): $($stale -join ', '))" }
-  throw $msg
+# results/ is gitignored but for its .gitkeep; only what an earlier run left is cleared.
+foreach ($old in $inputDir, $resultFile, $wsb) {
+  if (Test-Path $old) { Remove-Item -Recurse -Force -Confirm:$false -LiteralPath $old }
 }
-$ageMin = [math]::Round(((Get-Date) - $setup.LastWriteTime).TotalMinutes, 1)
-Write-Host "installer: $($setup.FullName)"
-Write-Host "           built $($setup.LastWriteTime.ToString('o')) ($ageMin min ago)"
-if ($ageMin -gt 120) { Write-Warning "that build is $ageMin minutes old - tier 2 must test the CURRENT 'npm run dist' output" }
+New-Item -ItemType Directory -Force -Path $inputDir | Out-Null
 
-if (-not (Test-Path $resultsDir)) { New-Item -ItemType Directory -Path $resultsDir | Out-Null }
-# Clear stale verdicts ONLY - results/.gitkeep is tracked, don't nuke the whole folder.
-Get-ChildItem $resultsDir -Filter 'result*.txt' -Force -ErrorAction SilentlyContinue |
-  Remove-Item -Force -Confirm:$false
+if ($Tag) { & (Join-Path $PSScriptRoot 'fetch-release.ps1') -Tag $Tag -Dir $inputDir }
+else {
+  $releaseDir = Join-Path $repoRoot 'release'
+  $setup = Get-ChildItem -Path $releaseDir -Recurse -Filter (Get-InstallerName '*') -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if (-not $setup) { throw "no $(Get-InstallerName '*') under $releaseDir - run 'npm run dist' to completion first, or pass -Tag" }
+  Write-Host "installer: $($setup.FullName), built $($setup.LastWriteTime.ToString('o'))"
+  Copy-Item -LiteralPath $setup.FullName -Destination $inputDir
+  @{ version = ($setup.BaseName -replace '^.*-Setup-', ''); previous = '' } | ConvertTo-Json |
+    Set-Content -Encoding ASCII -Path (Join-Path $inputDir 'versions.json')
+}
+
+$template = [IO.File]::ReadAllText((Join-Path $sandboxDir 'installer-test.wsb'))
+$filled = $template.Replace('@SANDBOX@', [Security.SecurityElement]::Escape($sandboxDir)).
+  Replace('@FIXTURES@', [Security.SecurityElement]::Escape((Join-Path $repoRoot 'tests\fixtures')))
+[IO.File]::WriteAllText($wsb, $filled)
 
 # --- 2. Launch + park --------------------------------------------------------------
 Start-SandboxRun -Wsb $wsb -Minimize:$Minimize | Out-Null
