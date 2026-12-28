@@ -798,16 +798,15 @@
     ]
   },
   "page": "Shaman Epic Quest",
-  "pageRev": 224267,
+  "pageRev": 224725,
   "pageid": 15208,
   "reason": "contradiction",
-  "reviewedAt": "2026-12-27",
+  "reviewedAt": "2026-12-28",
   "rulesHash": "038440cd4189",
   "validation": {
     "ok": true,
     "unmatched": [],
     "unresolved": [
-      "item \"Broken Arrow\": not in our data",
       "item \"6-slot booklet\": not in our data",
       "item \"finished booklet\": not in our data"
     ]
