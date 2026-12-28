@@ -130,7 +130,8 @@ The file format, what the game's map window does, how to add a kind of mark and 
   the writer draw through the same `packDrawing`: never give one a rule the other lacks.
 - Two sets, light and dark, each a folder of its own (`PACK_FOLDERS`). A dark colour comes only from `shared/mapInk.ts`; the preview and the writer
   both ask it. The look is no part of the mix: starting points, reset and Undo leave it. The light set must stay byte for byte what it was.
-- The preview draws black as black on either ground, as the game does. It drew it light on the dark ground until 2026-12-28, which hid the
+- The page has one Light / Dark choice, "Map background in game"; the preview shows that set on its own ground. Never add one that turns only the ground.
+- The preview draws black as black, as the game does. It drew it light on the dark ground until 2026-12-28, which hid the
   problem Malkil met in game.
 - The lines from marks to labels lean by a rule, never at random (MAP_FILES.md, "Labels that would overlap"): the same marks must give the same files.
 - When marks are drawn differently, count up `DRAWING` in `packMarkers.ts`, or sets made before do not show as out of date.

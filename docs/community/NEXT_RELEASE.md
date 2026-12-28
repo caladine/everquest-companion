@@ -18,3 +18,4 @@ Rewrite them for players then. Keep the thanks.
 - The Alerts tab no longer says a working Windows voice is "not set up" when Windows is slow to list its voices.
 - Best in slot: a worn item with its Amplification slot filled scores the same as the worn item and as the pick.
 - The smallest overlays: A- / A+ stay whole, and nothing covers Lock and Close.
+- Cartographer: one Light / Dark choice, "Map background in game". The second one, under the map, only changed the background and showed black lines on black.
