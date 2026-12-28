@@ -5,7 +5,7 @@
 import type { JSX } from 'react'
 import { FormControlLabel, Switch, Typography } from '@mui/material'
 import type { GearRow } from '@shared/planner/gear'
-import { upgradeTo } from '@shared/planner/ownRank'
+import { upgradeTo, type WornRank } from '@shared/planner/ownRank'
 import type { CardTag } from './BisTags'
 import { plusHead } from './bisText'
 
@@ -37,10 +37,10 @@ export function rankTags(row: Pick<GearRow, 'ownRank'>, upgrade: { to: number | 
 const upgradeWords = (to: number): string => `can be upgraded to +${String(to)}`
 
 /** The hover's line under the worn item, `row` when it is the hovered one too; nothing when it is another or not below the slider. */
-export function UpgradeLine({ row, from, plus }: { row: GearRow | undefined; from: number | undefined; plus: number }): JSX.Element | null {
-  const to = row === undefined ? undefined : upgradeTo(row, from, plus)
+export function UpgradeLine({ row, worn, plus }: { row: GearRow | undefined; worn: WornRank | undefined; plus: number }): JSX.Element | null {
+  const to = row === undefined ? undefined : upgradeTo(row, worn, plus)
   if (to === undefined) return null
-  return <Typography variant="caption" sx={{ color: 'upgrade.main' }} data-testid="bis-upgrade-line">{`Equipped at +${String(from ?? 0)}, ${upgradeWords(to)}.`}</Typography>
+  return <Typography variant="caption" sx={{ color: 'upgrade.main' }} data-testid="bis-upgrade-line">{`Equipped at +${String(worn?.tier ?? 0)}, ${upgradeWords(to)}.`}</Typography>
 }
 
 /** The hover's tier line when a side is read at its own rank; undefined when both are at the slider (`plusNote` says it). */

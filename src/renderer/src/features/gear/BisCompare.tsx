@@ -235,7 +235,7 @@ export default function BisCompare(props: BisCompareProps): JSX.Element {
   return (
     <Stack spacing={0.5} sx={{ p: 0.5, minWidth: 260, maxWidth: 380 }} data-testid="bis-compare">
       <WornPart worn={worn} score={m.wornScore?.score} same={m.same} fromHands={props.fromHands} />
-      {m.same && worn !== undefined && <UpgradeLine row={worn.row} from={worn.tier} plus={props.plus} />}
+      {m.same && worn !== undefined && <UpgradeLine row={worn.row} worn={worn} plus={props.plus} />}
       {pick !== undefined && <CompareLine label={props.label ?? 'Best:'} name={pick.row.name} score={pick.score} />}
       {m.rows.length > 0 && !m.same && <CompareTable rows={m.rows} head={(props.label ?? 'Best:').replace(/:$/, '')} />}
       {m.caps !== undefined && (

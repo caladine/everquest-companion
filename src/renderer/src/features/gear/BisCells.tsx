@@ -300,7 +300,7 @@ function emptyCellText(cell: BisCell): string {
 /** The card's item half: the pick with its icon, tags and why, or why the cell is empty. */
 function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsProps; pickWorn: boolean }): JSX.Element {
   const pick = cell.pick
-  const wornTier = props.worn.get(cell.cell)?.tier
+  const wornHere = props.worn.get(cell.cell)
   if (pick === undefined) {
     return (
       <>
@@ -324,7 +324,7 @@ function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsPro
           {untrained}
         </Typography>
       )}
-      <Tags cell={cell} owned={props.owned} collected={props.collected} worn={pickWorn} rank={rankTags(pick.row, { to: pickWorn ? upgradeTo(pick.row, wornTier, props.plus) : undefined, from: wornTier })} obtainNote={props.obtainNote} />
+      <Tags cell={cell} owned={props.owned} collected={props.collected} worn={pickWorn} rank={rankTags(pick.row, { to: pickWorn ? upgradeTo(pick.row, wornHere, props.plus) : undefined, from: wornHere?.tier })} obtainNote={props.obtainNote} />
       <Typography variant="caption" sx={{ color: 'text.secondary' }}>{reasonsText(cell, pick)}</Typography>
       {bow !== undefined && (
         <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="bis-bow-alone">
@@ -371,7 +371,7 @@ function Card({ cell, props, open, onToggle, move }: { cell: BisCell; props: Bis
       label={cellLabel(cell.cell)}
       score={pick?.score}
       differs={pick !== undefined && !pickWorn}
-      upgrade={pickWorn && upgradeTo(pick.row, worn?.tier, props.plus) !== undefined}
+      upgrade={pickWorn && upgradeTo(pick.row, worn, props.plus) !== undefined}
       worn={worn !== undefined}
       open={open}
       onToggle={onToggle}

@@ -66,7 +66,7 @@ function hasteWords(item: PetSheetItem, mode: PetMode): string | undefined {
 }
 
 /** The slider's rank when the pet wears this copy below it. */
-const petUpgrade = (cand: PetSheetItem['cand'], worn: PetSheetWorn | undefined, plus: number): number | undefined => (cand.onPet ? upgradeTo(cand.row, worn?.tier, plus) : undefined)
+const petUpgrade = (cand: PetSheetItem['cand'], worn: PetSheetWorn | undefined, plus: number): number | undefined => (cand.onPet ? upgradeTo(cand.row, worn, plus) : undefined)
 
 /**
  * On your pet, Lore, owned (with its place in the hover), and the pets' own notes: your class, deity, you wear it. The
@@ -95,7 +95,7 @@ function WornLines({ worn, plus, same, known, slot, elsewhere }: { worn: PetShee
     return (
       <>
         <Typography variant="caption" sx={{ color: 'success.main' }}>Your pet already wears this.</Typography>
-        <UpgradeLine row={worn?.item?.cand.row} from={worn?.tier} plus={plus} />
+        <UpgradeLine row={worn?.item?.cand.row} worn={worn} plus={plus} />
       </>
     )
   }

@@ -10,7 +10,7 @@ import { petSheet, type PetSheet } from '../src/shared/pets/petSheet'
 import { buildBisSheet, cellScore, type BisOptions, type BisSheet } from '../src/shared/planner/bisSheet'
 import type { GearRow } from '../src/shared/planner/gear'
 import { scaleGearRow } from '../src/shared/planner/gearScale'
-import { countedState, markOwnRank, upgradeTo, wornRanks, type WornRanks } from '../src/shared/planner/ownRank'
+import { countedState, markOwnRank, mergedSince, upgradeTo, wornRanks, type WornRanks } from '../src/shared/planner/ownRank'
 import { BOARD_STATS, uniformBoard } from '../src/shared/planner/tierChips'
 import { conversionsFor, deriveChips, type TierModel } from '../src/shared/planner/tierWeights'
 import type { PlanSlotId } from '../src/shared/planner/types'
@@ -49,11 +49,22 @@ test('the rank a copy is read at: its own only above the slider with the switch 
 })
 
 test('can be upgraded: only below the slider, and never an item that cannot be leveled', () => {
-  assert.equal(upgradeTo({}, 3, 7), 7)
-  assert.equal(upgradeTo({}, undefined, 7), 7, 'no +N is +0')
-  assert.equal(upgradeTo({}, 7, 7), undefined)
-  assert.equal(upgradeTo({}, 10, 7), undefined)
-  assert.equal(upgradeTo({ notUpgradeable: true }, undefined, 7), undefined)
+  assert.equal(upgradeTo({}, { tier: 3 }, 7), 7)
+  assert.equal(upgradeTo({}, {}, 7), 7, 'no +N is +0')
+  assert.equal(upgradeTo({}, { tier: 7 }, 7), undefined)
+  assert.equal(upgradeTo({}, { tier: 10 }, 7), undefined)
+  assert.equal(upgradeTo({ notUpgradeable: true }, {}, 7), undefined)
+})
+
+test('an item the log merged higher since its rank was read is never called upgradeable', () => {
+  const merged = (tier: number, lastAt: number) => ({ belt: { key: 'belt', name: 'Belt', tier, merges: 1, firstAt: lastAt, lastAt } })
+  // the owner's pet: Belt +10 in its last check, a +11 made after it, which may be the one it wears
+  assert.equal(mergedSince(merged(11, 200), 'Belt +10', 10, 100), true)
+  assert.equal(upgradeTo({}, { tier: 10, mergedSince: true }, 11), undefined)
+  assert.equal(mergedSince(merged(11, 50), 'Belt +10', 10, 100), false, 'made before the check, which still saw +10')
+  assert.equal(mergedSince(merged(3, 200), 'Belt +10', 10, 100), false, 'a lower copy climbing says nothing')
+  assert.equal(mergedSince(null, 'Belt +10', 10, 100), false)
+  assert.equal(mergedSince(merged(11, 200), 'Belt +10', 10, null), false)
 })
 
 test('a worn item above the slider is chosen, scored and totalled at the rank it shows', () => {
@@ -108,8 +119,8 @@ test('the switch is off by default and is stored', () => {
 // ---- the pets' sheet ------------------------------------------------------------------------
 
 const petRows = (rows: GearRow[]): GearRow[] => rows.map((r) => ({ ...r, classes: ['WAR'] as never }))
-function pets(rows: GearRow[], items: { slot: string; name: string }[], slider: number, keepRank: boolean): PetSheet {
-  return petSheet({ rows, state: at(slider), worn: petWornRows({ ts: 1, items }, gearByKey(rows)), storage: [], rule: { pairs: [['WAR', 'BST']] as never[], mine: ['WAR'] as never[] }, slots: 2, mode: 'tank', ctx: { baseHit: 40, dw: 0.55, cleave: 0.25 }, admit: () => true, excluded: new Set(), keepRank })
+function pets(rows: GearRow[], items: { slot: string; name: string }[], slider: number, keepRank: boolean, worn = petWornRows({ ts: 1, items }, gearByKey(rows))): PetSheet {
+  return petSheet({ rows, state: at(slider), worn, storage: [], rule: { pairs: [['WAR', 'BST']] as never[], mine: ['WAR'] as never[] }, slots: 2, mode: 'tank', ctx: { baseHit: 40, dw: 0.55, cleave: 0.25 }, admit: () => true, excluded: new Set(), keepRank })
 }
 
 test("the pet's item above the slider: the same rule, chosen and scored at its own rank", () => {
@@ -126,6 +137,14 @@ test("the pet's item above the slider: the same rule, chosen and scored at its o
 test("the pet's two copies at two ranks each keep their own, and the lower one can be upgraded", () => {
   const rows = petRows([row('Band', ['FINGER'], { AC: 20 })])
   const s = pets(rows, [{ slot: 'Fingers', name: 'Band +3' }, { slot: 'Fingers', name: 'Band +10' }], 5, true)
-  const seen = s.cards.map((c) => [c.worn?.tier, c.pick?.cand.row.ownRank, upgradeTo(c.pick!.cand.row, c.worn?.tier, 5)])
+  const seen = s.cards.map((c) => [c.worn?.tier, c.pick?.cand.row.ownRank, upgradeTo(c.pick!.cand.row, c.worn, 5)])
   assert.deepEqual(seen.sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0)), [[3, undefined, 5], [10, 10, undefined]])
+})
+
+test("the pet's sheet carries the mark from its rows to the card", () => {
+  const rows = petRows([row('Belt', ['WAIST'], { AC: 20 }, LORE)])
+  const worn = petWornRows({ ts: 1, items: [{ slot: 'Waist', name: 'Belt +10' }] }, gearByKey(rows))
+  const card = (marked: boolean): PetSheet['cards'][number] => pets(rows, [], 11, false, marked ? worn.map((w) => ({ ...w, mergedSince: true as const })) : worn).cards[0]
+  assert.equal(upgradeTo(card(false).pick!.cand.row, card(false).worn, 11), 11)
+  assert.equal(upgradeTo(card(true).pick!.cand.row, card(true).worn, 11), undefined)
 })
