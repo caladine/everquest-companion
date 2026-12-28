@@ -26,7 +26,9 @@ The words of one rank on the Special tab, `-current` for the rank held and `-nex
 | `aa-special-iksar-*` | 1 of 3: hit point regeneration 2, base AC 5 | 4 and 10 |
 | `aa-special-completionist-current` | 0 of 3: melee damage up 1%; "completing all Class Reincarnations" | none |
 
-## The owner's window after the Kunark patch (Warrior, Monk, Shaman, level 24, 2026-12-28)
+## The owner's window after the Kunark patch (Warrior, Monk, Shaman, 2026-12-28)
+
+The character's level is not in the pictures: the log has 24 at 23:14 and 55 at 23:46, a loadout swap between. They were saved from 23:36 on.
 
 File names start with `aa-2026-12-28-`. Each has one ability picked; `-next` is the rank after the one held. The list above the words also
 shows the cost of the next rank of every row in view.
