@@ -21,13 +21,24 @@ import { shootWindow } from './windowShot.mjs'
 
 const ZONES = ['dreadlands', 'commons', 'befallen', 'qeynos', 'ecommons', 'freportw', 'cabeast', 'newsebexp'] as const
 const PACK = 'Community-Edition'
-const SQUARE = [
-  'L -5000, -5000, 0, 5000, -5000, 0, 0, 0, 0',
-  'L 5000, -5000, 0, 5000, 5000, 0, 0, 0, 0',
-  'L 5000, 5000, 0, -5000, 5000, 0, 0, 0, 0',
-  'L -5000, 5000, 0, -5000, -5000, 0, 0, 0, 0',
-  ''
-].join('\r\n')
+/** A machine without the game (CI) gets a plain box per zone, of the real map's extent (x from, x to, y from, y to, as the
+ *  map files write them, rounded out). One size for all left Dreadlands' ports off the map and drew South Qeynos so small
+ *  that its pins lay on each other. */
+const EXTENTS: Record<(typeof ZONES)[number], readonly [number, number, number, number]> = {
+  dreadlands: [-10400, 6200, -3600, 3000],
+  commons: [-4300, 1800, -1300, 1200],
+  befallen: [-200, 300, -100, 1100],
+  qeynos: [-1100, 700, -700, 600],
+  ecommons: [-5300, 1700, -2000, 3200],
+  freportw: [-800, 1700, -1700, 800],
+  cabeast: [-1400, 1200, -1400, 1100],
+  newsebexp: [-600, 400, -700, 900]
+}
+function plainBox(zone: (typeof ZONES)[number]): string {
+  const [x0, x1, y0, y1] = EXTENTS[zone]
+  const wall = (ax: number, ay: number, bx: number, by: number): string => `L ${String(ax)}, ${String(ay)}, 0, ${String(bx)}, ${String(by)}, 0, 0, 0, 0`
+  return [wall(x0, y0, x1, y0), wall(x1, y0, x1, y1), wall(x1, y1, x0, y1), wall(x0, y1, x0, y0), ''].join('\r\n')
+}
 
 const id = (testId: string): string => `[data-testid="${testId}"]`
 const GENERATE = id('maps-generate')
@@ -39,7 +50,7 @@ function stageOwnMaps(installDir: string): string {
   for (const zone of ZONES) {
     const own = [`${zone}.txt`, `${zone}_1.txt`, `${zone}_2.txt`].filter((f) => real !== null && existsSync(join(real, f)))
     for (const f of own) copyFileSync(join(real ?? '', f), join(maps, f))
-    if (own.length === 0) writeFileSync(join(maps, `${zone}.txt`), SQUARE, 'latin1')
+    if (own.length === 0) writeFileSync(join(maps, `${zone}.txt`), plainBox(zone), 'latin1')
   }
   return maps
 }
