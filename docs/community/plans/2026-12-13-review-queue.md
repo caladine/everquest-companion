@@ -87,7 +87,8 @@ Not asked again since the middle of December. Look in [requirements](../requirem
 
 - Unbound abilities, rank 4: Cascade and Wrath (40%) come from the wiki and Alacrity (12%, granted for 0 points) from
   `shared/aaOfficial.ts` since 2026-12-25. Still `?`, because no list has printed them: rank 4 of Boon, Strikethrough, Lethality,
-  Versatility and Destruction, and rank 3 of Companion. The lists of 2026-12-27 and 12-28 (WAR/MNK/SHM) print none of them. The General and Archetype AAs of
+  Versatility and Destruction, and rank 3 of Companion. The lists of 2026-12-27 and 12-28 (WAR/MNK/SHM, and WAR/WIZ at level 49) print none of them; Destruction needs a Wizard loadout
+  of level 50 or more. The General and Archetype AAs of
   the same words (Strikethrough, Healing Boon) are other AAs; what the owner's logs prove of them was filled on 2026-12-28.
 - **Quest data:** a kept override's prerequisites never follow a quest page's redirect (`questPack.ts settleOverridden`). `questSpawn.ts` reads "not required to spawn Stanos" as a spawn. No shipped
   data was wrong.

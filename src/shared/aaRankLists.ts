@@ -22,19 +22,29 @@ export function padRankLists(text: string, from: number, ranks: number): string 
 /** One item of a list with its `?` filled; a list that writes `%` on each item (`3%/6%/?/?`) keeps that. */
 function filledItem(parts: readonly string[], at: number, value: number): string {
   const each = parts.slice(0, -1).some((p) => p.includes('%'))
-  return parts[at].replace('?', each && !parts[at].includes('%') ? `${String(value)}%` : String(value))
+  return parts[at].replace(/\?|\d+(?:\.\d+)?/, each && !parts[at].includes('%') ? `${String(value)}%` : String(value))
+}
+
+/** One rank's value for `withRankValue`. */
+export interface RankValue {
+  rank: number
+  value: number | readonly number[]
+  was?: number
 }
 
 /** The Description with one rank's `?` filled in its effect lists of `ranks` values: `value` in each, or an array's
  *  numbers one a list, in the text's order. Null when no such list holds a `?` there (stated already), and when an
- *  array does not have one number for each list that does. Used by a correction's `valueAt` (aaOfficial.ts). */
-export function withRankValue(text: string, ranks: number, rank: number, value: number | readonly number[]): string | null {
-  const at = text.search(/Requirements:|\bRequires\b/)
-  const body = at < 0 ? text : text.slice(0, at)
+ *  array does not have one number for each list that does. `was` is an old value the game no longer prints: a list that
+ *  still states it there counts as open. Used by a correction's `valueAt` (aaOfficial.ts). */
+export function withRankValue(text: string, ranks: number, at: RankValue): string | null {
+  const { rank, value, was } = at
+  const open = (item: string): boolean => item.includes('?') || (was !== undefined && item.replace('%', '').trim() === String(was))
+  const end = text.search(/Requirements:|\bRequires\b/)
+  const body = end < 0 ? text : text.slice(0, end)
   let lists = 0
   const filled = body.replace(RANK_LIST, (list) => {
     const parts = list.split('/')
-    if (parts.length !== ranks || rank > ranks || !parts[rank - 1].includes('?')) return list
+    if (parts.length !== ranks || rank > ranks || !open(parts[rank - 1])) return list
     const v = typeof value === 'number' ? value : value[lists]
     lists++
     return v === undefined ? list : parts.map((p, i) => (i === rank - 1 ? filledItem(parts, i, v) : p)).join('/')

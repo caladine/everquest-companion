@@ -291,7 +291,7 @@ test("UNBOUND VALUES: the ranks the owner's lists print are filled, every other 
   // Its level (the log's grant at 55) is the first text mark, the list's 12% the second, since the page has the rank (2026-12-24).
   assert.deepEqual(aaMarks(row('Unbound Alacrity', 'Monk'), 'text').map((m) => m.date), ['2026-12-09', '2026-12-08'])
   assert.match(values('Unbound Companion', 'Magician'), /^2\/4\/(\?|\d+)\/(\?|\d+)$/, 'the page fills its own ?')
-  for (const [name, cls, want] of [['Unbound Boon', 'Cleric', '2/4/6/?'], ['Unbound Strikethrough', 'Ranger', '10/20/30/?'], ['Unbound Lethality', 'Rogue', '10/15/20/?'], ['Unbound Versatility', 'Bard', '5/10/15/?'], ['Unbound Destruction', 'Wizard', '2/4/6/?']] as const) assert.equal(values(name, cls), want, name)
+  for (const [name, cls, want] of [['Unbound Boon', 'Cleric', '2/4/6/?'], ['Unbound Strikethrough', 'Ranger', '10/20/30/?'], ['Unbound Lethality', 'Rogue', '10/15/20/?'], ['Unbound Versatility', 'Bard', '5/10/15/?'], ['Unbound Destruction', 'Wizard', '2/4/5/?']] as const) assert.equal(values(name, cls), want, name)
   // The page states a value: it stands, nothing is marked.
   const page: AaTableRow[] = [{ section: 'class', class: 'Monk', name: 'Unbound Alacrity', ranks: 4, cost: '0', text: 'by 3/6/10/15%. Requirements: Level 12/30/50/55.' }]
   assert.deepEqual(applyAaCorrections(page).find((x) => x.name === 'Unbound Alacrity'), page[0])
@@ -387,8 +387,9 @@ test('KUNARK: a raise the wiki has caught up with changes nothing; a part-way wi
 test("UNBOUND DESTRUCTION (Daybreak's 2026-12-15 notes): rank 4 granted automatically, at no cost, at level 55", () => {
   const r = row('Unbound Destruction', 'Wizard')
   // The page stated the notes from rev 215559 (`0/0/0/0`) until 2026-12-24, when it priced rank 4 at 5: the notes win again.
-  assert.deepEqual([r.ranks, r.cost, aaRankCosts(r), fields(r), aaMarks(r, 'cost')[0].date], [4, '0/0/0/0', [0, 0, 0, 0], ['cost'], '2026-12-15'])
-  assert.match(r.text, /by 2\/4\/6\/\?%\. Requirements: Level 12\/30\/50\/55\.$/, "rank 4's value unknown, its level 55")
+  assert.deepEqual([r.ranks, r.cost, aaRankCosts(r), fields(r), aaMarks(r, 'cost')[0].date], [4, '0/0/0/0', [0, 0, 0, 0], ['text', 'cost'], '2026-12-15'])
+  // Rank 3 is 5% since the Kunark patch (the owner's lists, 2026-12-08 to 12-28), over the page's 6%.
+  assert.match(r.text, /by 2\/4\/5\/\?%\. Requirements: Level 12\/30\/50\/55\.$/, "rank 4's value unknown, its level 55")
   const at = (level: number): number => aaGrantedRank(r, { level, classes: ['WIZ'] }, () => 0)
   assert.deepEqual([at(11), at(12), at(49), at(50), at(54), at(55)], [0, 1, 2, 3, 3, 4])
   assert.equal(aaGrantedRank(r, { level: 55, classes: ['WAR'] }, () => 0), 0, 'a Wizard row')
@@ -414,6 +415,7 @@ const FILLED: readonly (readonly [name: string, cls: string | undefined, values:
   ['Ambidexterity', undefined, '+32% +32%', '9/12'],
   ['Burst of Power', undefined, '+7% +11% +15% +15% +15% +15% +15% +15% ? ? ? ?', '3/6/9/11/13/15/17/19/?/?/?/?'],
   ['Double Riposte', undefined, '5% 10% 15% 20% 25% 30%', '3/6/9/3/3/3'],
+  ['Exodus', undefined, '', '6/6/?/?'],
   ['Finishing Blow', undefined, '100% 200% 300% 400% ? ?', '2/4/6/8/?/12'],
   ['Fury of Magic', undefined, '+2% +4% +7% +10% +12% ?', '1/2/3/4/6/?'],
   ['Healing Adept', undefined, '+2% +5% +10% +13% ? ?', '2/4/6/8/?/?'],
@@ -456,11 +458,13 @@ test("COMBAT FURY rank 6 (the owner's window, 2026-12-28): level 53 over the pag
 })
 
 test('withRankValue: one number for each list with a `?`, or nothing; withRankLevel sets a rank\'s own sentence', () => {
-  assert.equal(withRankValue('deal 1/?% to level 5/?. Requirements: Level 1/?.', 2, 2, [3, 7]), 'deal 1/3% to level 5/7. Requirements: Level 1/?.')
-  assert.equal(withRankValue('deal 1/?% to level 5/?.', 2, 2, [3]), null, 'too few numbers')
-  assert.equal(withRankValue('deal 1/?% to level 5/6.', 2, 2, [3, 7]), null, 'the page filled one list: which number is left is not guessed')
-  assert.equal(withRankValue('by 1/2%.', 2, 2, 3), null, 'stated already')
-  assert.equal(withRankValue('a 3%/?/? chance', 3, 2, 6), 'a 3%/6%/? chance')
+  assert.equal(withRankValue('deal 1/?% to level 5/?. Requirements: Level 1/?.', 2, { rank: 2, value: [3, 7] }), 'deal 1/3% to level 5/7. Requirements: Level 1/?.')
+  assert.equal(withRankValue('deal 1/?% to level 5/?.', 2, { rank: 2, value: [3] }), null, 'too few numbers')
+  assert.equal(withRankValue('deal 1/?% to level 5/6.', 2, { rank: 2, value: [3, 7] }), null, 'the page filled one list: which number is left is not guessed')
+  assert.equal(withRankValue('by 1/2%.', 2, { rank: 2, value: 3 }), null, 'stated already')
+  assert.equal(withRankValue('by 2/4/6/?%.', 4, { rank: 3, value: 5, was: 6 }), 'by 2/4/5/?%.', 'an old value the page still states')
+  assert.equal(withRankValue('by 2/4/7/?%.', 4, { rank: 3, value: 5, was: 6 }), null, 'another value: the page changed, it stands')
+  assert.equal(withRankValue('a 3%/?/? chance', 3, { rank: 2, value: 6 }), 'a 3%/6%/? chance')
   const note = 'by 1/2%. Requirements: Level 1. Rank 2 Increases it by 2%. Requirements: Level 55.'
   assert.equal(withRankLevel(note, 2, 2, 53), 'by 1/2%. Requirements: Level 1. Rank 2 Increases it by 2%. Requirements: Level 53.')
   assert.equal(withRankLevel(note, 2, 2, 55), null)

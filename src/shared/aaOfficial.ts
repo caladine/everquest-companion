@@ -17,7 +17,7 @@
 
 import { AA_TABLE, type AaTableRow } from './aaTable.generated'
 import { aaFold } from './aaLogMatch'
-import { padRankLists, withRankLevel, withRankValue } from './aaRankLists'
+import { padRankLists, withRankLevel, withRankValue, type RankValue } from './aaRankLists'
 import { classAbbrForDisplayName } from './spellLevels'
 import type { ClassAbbr } from './classCombo'
 
@@ -55,9 +55,10 @@ export interface AaCorrection {
   /** With `ranks`: the level one new rank needs, set in the Description's `Requirements: Level` list
    *  (a cost-0 rank with a level is granted, aaGranted.ts). */
   levelAt?: { rank: number; level: number }
-  /** One rank's effect value, as the game printed it, where the Description's list says `?`: one number for
+  /** One rank's effect value, as the game printed it, where the Description's list says `?`, or `was`, a value a
+   *  patch changed and the page still states: one number for
    *  each list that says `?` there, in the text's order (Finishing Blow: damage, level, health). */
-  valueAt?: { rank: number; value: number | readonly number[] }
+  valueAt?: RankValue
   /** Cuts the rank count: the game sells no rank past it (Turn Summoned, 2026-12-01). */
   maxRanks?: number
   cost?: string
@@ -246,6 +247,7 @@ const altList = (date: string): AaSource => ({ by: 'game', date, where: "the own
  * 7/15 at 3, Rabid Bear 1/4 at 6, Virulent Paralysis 1/3 at 5.
  */
 const LISTED_COSTS: readonly (readonly [name: string, cls: string | undefined, rank: number, cost: number, date: string])[] = [
+  ['Exodus', undefined, 2, 6, '2026-12-28'],
   ['Innate Eminence', undefined, 8, 3, '2026-12-28'],
   ['Rabid Bear', 'Shaman', 2, 6, '2026-12-28'],
   ['Virulent Paralysis', 'Shaman', 2, 5, '2026-12-28']
@@ -492,6 +494,10 @@ const ENTRIES: readonly AaCorrection[] = [
   // Retired 2026-12-28: Living Shield's cut to 2 ranks (0/2 in the window of 2026-12-08). The owner's window now shows
   // 0/3, as the page says. The page of 2026-12-24 against the window of 2026-12-08: the new Kunark AAs need level 51 in the Next Rank panel (the page moved Distant Strike to 55).
   { name: 'Distant Strike', class: 'Monk', source: WINDOW_1208, tip: "The game's AA window gives the new Kunark AAs level 51.", ranks: 1, levelAt: { rank: 1, level: 51 } },
+  // Unbound Destruction's rank 3: 6% before the Kunark patch (the list of 2026-11-25), 5% since. Three lists (2026-12-08 at level 33,
+  // 12-12, and 12-28 at level 49) print 4% then 5%, both at 0: rank 2 is held (level 30, the log's grant) and rank 3 (level 50) is next.
+  // Rank 4 costs 5 in the list for each Unbound AA seen, so the 5% block is not rank 4; its value was never printed.
+  { name: 'Unbound Destruction', class: 'Wizard', source: altList('2026-12-28'), tip: "The game's /alt list gives Unbound Destruction rank 3 as 5, not 6.", valueAt: { rank: 3, value: 5, was: 6 } },
   // Unbound Destruction's rank 4: back 2026-12-25, the page's cost went from 0 to 5 (the window's `Cost per Level: 5`,
   // which the grants never charged); the notes say it is granted.
   { name: 'Unbound Destruction', class: 'Wizard', source: NOTES_1215, tip: "Daybreak's 2026-12-15 notes: rank 4 is granted automatically, at no cost.", ranks: 4, costAt: { rank: 4, cost: 0 }, levelAt: { rank: 4, level: 55 } },
@@ -563,7 +569,7 @@ const FIELD_CHANGES: readonly (readonly [AaField, FieldChange])[] = [
     return text === null ? null : { text }
   }],
   ['text', (row, c) => {
-    const text = c.valueAt === undefined ? null : withRankValue(row.text, row.ranks, c.valueAt.rank, c.valueAt.value)
+    const text = c.valueAt === undefined ? null : withRankValue(row.text, row.ranks, c.valueAt)
     return text === null ? null : { text }
   }],
   // A row the game added and the wiki now has, but with no description of its own (2026-12-14: Planar

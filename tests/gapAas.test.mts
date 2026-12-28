@@ -102,8 +102,8 @@ test('each row says what the page says, what it should say, and the evidence wit
 
 test("the 2026-12-24 page against the game: rank 4's price, and a level are rows", () => {
   const says = (name: string): string[][] => (ROWS.get(name)?.aaFix?.issues ?? []).map((i) => [i.field, i.says, i.should])
-  assert.deepEqual(says('Unbound Destruction'), [['cost', 'cost 0/0/0/5', 'cost 0/0/0/0']])
-  assert.match(ROWS.get('Unbound Destruction')?.aaFix?.issues[0].evidence[0] ?? '', /^Daybreak's 2026-12-15 notes: https:/)
+  assert.deepEqual(says('Unbound Destruction'), [['text', 'a Description without it', "the Description gives rank 3's value, 5"], ['cost', 'cost 0/0/0/5', 'cost 0/0/0/0']])
+  assert.match(ROWS.get('Unbound Destruction')?.aaFix?.issues[1].evidence[0] ?? '', /^Daybreak's 2026-12-15 notes: https:/)
   assert.equal(ROWS.get('Living Shield'), undefined, "the owner's window shows 0/3 since 2026-12-28, as the page says")
   assert.deepEqual(says('Distant Strike'), [['text', 'Level 55', 'Level 51']])
   assert.deepEqual(ROWS.get('Distant Strike')?.aaFix?.issues[0].evidence, ["the owner's AA window (screenshots), 2026-12-08"])
