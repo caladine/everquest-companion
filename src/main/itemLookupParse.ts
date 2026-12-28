@@ -825,10 +825,11 @@ function loreQuestFlags(statsBlock: string | undefined, stats: ItemStatBlock | u
   }
 }
 
-/** `|lucy_img_ID` → File:Item <id>.png. A bare integer (a pasted bidi mark aside) or nothing at all. */
+/** `|lucy_img_ID` → File:Item <id>.png: an integer (a pasted bidi mark aside), or nothing at all. One stray letter after it is
+ *  dropped: Wurm Egg's page says `969a`, and the wiki's data pack reads 969. */
 function parseIconId(iconRaw: string | null): number | undefined {
-  const id = stripFormatChars(iconRaw ?? '')
-  return /^\d+$/.test(id) ? Number(id) : undefined
+  const id = /^(\d+)[a-z]?$/i.exec(stripFormatChars(iconRaw ?? ''))
+  return id === null ? undefined : Number(id[1])
 }
 
 /**

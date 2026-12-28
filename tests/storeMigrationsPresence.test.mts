@@ -118,7 +118,7 @@ test('an EXISTING cursor-ring blob is repaired field by field, never replaced wh
     movesPerSecond: 60
   })
 
-  // A stroke wider than the radius is a filled dot, not a ring. A colour the user DID choose
+  // A stroke over half the ring is kept as picked: the drawing caps it (2026-12-28). A colour the user DID choose
   // comes through untouched beside it.
   const fat = migrateStoreData({
     [SCHEMA_VERSION_KEY]: 4,
@@ -127,7 +127,7 @@ test('an EXISTING cursor-ring blob is repaired field by field, never replaced wh
   assert.deepEqual(fat.data['cursorRing'], {
     enabled: false,
     sizePx: 20,
-    thicknessPx: 10,
+    thicknessPx: 12,
     colorHex: '#ff8800',
     shape: 'diamond',
     offsetXPx: 0,

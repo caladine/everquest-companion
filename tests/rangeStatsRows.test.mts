@@ -339,6 +339,14 @@ test('a loadout swap shows two runs, never one fabricated span', () => {
   assert.equal(heroes[3].sub, '3 dings · 1 class swap')
 })
 
+test('a reincarnation is not counted as a class swap, and two swaps are "class swaps" (2026-12-28)', () => {
+  const run = (level: number, reincarnated?: true) => ({ fromLevel: level, toLevel: level, startTs: T0, endTs: T0, ...(reincarnated ? { reincarnated } : {}) })
+  const sub = (levelRuns: RangeStats['levelRuns']): string | undefined => rangeHeroes(stats({ levelUps: levelRuns.map((r) => ({ ts: T0, level: r.toLevel })), levelRuns }))[3].sub
+  assert.equal(sub([run(50), run(2, true)]), '2 dings · 1 reincarnation')
+  assert.equal(sub([run(50), run(2, true), run(40), run(12), run(9)]), '5 dings · 3 class swaps · 1 reincarnation')
+  assert.equal(sub([run(50)]), '1 ding')
+})
+
 // ---------------------------------------------------------------- the chip row
 
 test('active/idle text, and the idle rule stated literally', () => {

@@ -103,6 +103,7 @@ import {
 } from '@mui/material'
 import {
   cappedRowCount,
+  cappedRowsNote,
   filterRespawnCandidates,
   orderRespawnRows,
   respawnCandidateNote,
@@ -275,6 +276,7 @@ function ClocksPanel({
   rows,
   nowMs,
   elsewhere,
+  capNote,
   zoneName,
   onConfirmSighting,
   onUnwatch,
@@ -286,6 +288,8 @@ function ClocksPanel({
   nowMs: number
   /** How many clocks the scope is hiding. Stated, never silently dropped. */
   elsewhere: number
+  /** The line under a list that is at its cap (`cappedRowsNote`). */
+  capNote: string | null
   zoneName: string
   /** The zones with tiers (`respawnSnapTieredZones`): a clock in one wears its tier chip. */
   tiered: ReadonlySet<string>
@@ -324,6 +328,11 @@ function ClocksPanel({
           tier={respawnRowTier(row.zone, tiered)}
         />
       ))}
+      {capNote !== null && (
+        <Typography variant="body2" data-testid="respawn-cap-note" sx={{ color: 'text.secondary' }}>
+          {capNote}
+        </Typography>
+      )}
     </Stack>
   )
 }
@@ -558,6 +567,7 @@ export default function TimersView({
             rows={rows}
             nowMs={nowMs}
             elsewhere={scope === 'zone' ? snap.rows.length - hereRows.length : 0}
+            capNote={scope === 'all' ? cappedRowsNote(snap.rows.length - hereRows.length) : null}
             zoneName={zoneName}
             onConfirmSighting={confirmSighting}
             onUnwatch={unwatch}

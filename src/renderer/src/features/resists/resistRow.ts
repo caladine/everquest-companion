@@ -145,6 +145,15 @@ export function resistedText(empirical: { total: number; resisted: number }): st
 export const LEVEL_UNKNOWN_TEXT = 'level unknown'
 
 /**
+ * The count beside a label's word. While the word is only `likely`, the casts seen with no level known are said too:
+ * a mob that read `level unknown · 12 of 12 resisted` read `1 of 1 resisted` once one more cast had a level.
+ */
+export function labelCountText(empirical: { total: number; resisted: number }, unknown: { total: number; resisted: number }, isProvisional: boolean): string {
+  const count = resistedText(empirical)
+  return isProvisional && unknown.total > 0 ? `${count} · ${LEVEL_UNKNOWN_TEXT} ${String(unknown.resisted)} of ${String(unknown.total)}` : count
+}
+
+/**
  * Every observation behind this number was cast by a pet or another creature (owner review).
  *
  * It is a caveat rather than an exclusion because the switch that excludes them is the user's

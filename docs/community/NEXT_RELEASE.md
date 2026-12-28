@@ -3,4 +3,13 @@
 What players should read about work merged after 0.1.89. The release skill (step 1.4) uses these lines, then empties the list.
 Rewrite them for players then. Keep the thanks.
 
-(nothing yet)
+- Leveling: a reincarnation in the picked range is now called that, not a class swap.
+- Wiki Gaps, All characters: a turn-in another of your characters made says whose it was.
+- Best in slot keeps a stat cap of 510 you typed, also after a reincarnation.
+- Resist labels: when only a few casts have a known level, the full count stays beside them.
+- The Quests overlay remembers which quests you folded when you switch character.
+- Timers: a list that stops at 60 clocks from other zones says that more may be running.
+- Factions: a standing is no longer called exact when part of your archived log's faction lines is missing.
+- Combat timeline: a time no longer reads 0:60.
+- Wurm Egg has its icon.
+- The smallest cursor ring keeps the thickness you picked.
