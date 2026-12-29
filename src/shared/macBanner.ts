@@ -5,7 +5,7 @@
 
 import { isStaleVersion } from './update'
 
-/** The last version with the banner. It must be the number of the release of 2026-12-29 (RELEASING.md, "The Mac test build"). */
+/** The last version with the banner. It must be the number of the release of 2026-12-29 (RELEASING.md, "The experimental Mac build"). */
 export const LAST_VERSION_WITH_MAC_BANNER = '0.1.91'
 
 /** `mac`: is this a Mac? An unknown version ('' until main has said it) shows nothing. */

@@ -1,9 +1,9 @@
-// macBuild.test.mts: the Mac test build (docs/community/plans/2026-12-22-linux-mac.md). Two promises are kept here: it is
-// told apart from the builds players have, and nothing about it can reach a Windows or Linux release.
+// macBuild.test.mts: the Mac build (docs/community/plans/2026-12-22-linux-mac.md). It is told apart from the
+// Windows and Linux builds, and changes nothing in them. How its files reach a release: macRelease.test.mts.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { macMenuTemplate } from '../src/main/macMenu'
 import { MAC_POINTER_MS, startMacWatcher } from '../src/main/macWatcher'
 import { WATCHER_HEARTBEAT_MS, WATCHER_STALE_MS, WATCHER_STOP_MESSAGE, encodeHoverZones, parsePresenceLine } from '../src/main/presenceProtocol'
@@ -36,25 +36,6 @@ test('the Mac package carries no update feed and asks for no certificate', () =>
   assert.match(mac, /^ {2}publish: null$/m)
   assert.match(mac, /^ {2}identity: '-'$/m)
   assert.match(mac, /^ {2}hardenedRuntime: false$/m, 'on, macOS refuses Electron`s own libraries in an ad hoc app')
-})
-
-// ---- the workflow
-
-test('the Mac workflow starts by hand only, cannot write, and holds no secret', () => {
-  const yml = read('.github/workflows/community-mac.yml')
-  assert.match(yml, /^on:\n {2}workflow_dispatch:\n {4}inputs:\n/m)
-  assert.equal(/^ {2}(push|pull_request\w*|schedule|workflow_run|workflow_call|release):/m.test(yml), false)
-  assert.match(yml, /^permissions: \{\}$/m)
-  assert.match(yml, /^ {4}permissions:\n {6}contents: read\n(?! {6})/m)
-  assert.equal(/secrets\.|: write|gh release/.test(yml.replace(/^#.*$/gm, '')), false)
-})
-
-test('no other workflow and no release script knows of a Mac file', () => {
-  const files = [
-    ...readdirSync(new URL('../.github/workflows', import.meta.url)).filter((f) => f !== 'community-mac.yml').map((f) => `.github/workflows/${f}`),
-    ...['release-complete.sh', 'publish-release.sh', 'publish-linux.sh', 'verify-release.sh', 'release-gate.sh', 'release-tag.sh'].map((f) => `scripts/community/${f}`)
-  ]
-  for (const file of files) assert.equal(/community-mac|\.dmg|-mac-|dist:mac/.test(read(file)), false, file)
 })
 
 // ---- the icon

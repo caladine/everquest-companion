@@ -15,8 +15,8 @@ export function updatesOffWords(why: UpdateStatus['disabledWhy']): { line: strin
   if (why === 'mac') {
     return {
       line: 'no automatic updates',
-      tip: 'This Mac test build cannot update itself. Install new builds by hand.',
-      chip: 'Mac test build - no automatic updates'
+      tip: 'The Mac app cannot update itself. Install new versions by hand.',
+      chip: 'Mac: no automatic updates'
     }
   }
   return { line: 'updates off (dev)', tip: 'Only the installed app auto-updates.', chip: 'dev build - updates off' }
