@@ -45,3 +45,5 @@ Rewrite them for players then. Keep the thanks.
   update still renames your file, so a shortcut to the old name must be made again, once.
 - Linux: closing the app with an update waiting installs it and leaves the app closed.
 - Linux: the app also starts through XWayland when it was started with `--appimage-extract-and-run`, and comes back after putting a log back.
+- Damage meter: a pet's damage no longer disappears from a fight when the pet speaks before the app knows whose it is, for example after /pet back off.
+- Damage meter: a group mate's pet no longer gets the damage an older pet with the same name did. Your archived logs are read again once for both.
