@@ -78,6 +78,21 @@ overlays below. The general window rules (click-through, the minimum size, hidin
 - The X11 relaunch marker (`EQ_X11_RELAUNCH_AT`, a time) is deleted as soon as it is read. An environment variable set for
   good is inherited by everything the app starts, the updater's start of the new build included: that start has no
   arguments, and with the old marker it ran on Wayland, centred every overlay and saved their places as 0,0 (issue #62).
+- The updater's start of the new build (`AppImageUpdater.doInstall`) has NO arguments and the old build's environment, whoever
+  started the old build. A menu entry's own `--ozone-platform=x11` is lost there, so that start always relaunches once. Under
+  0.1.90 it went to Wayland only when the old build was itself an update's start (it carried the marker): two updates by the
+  button with no start from the menu between them. The second reporter of issue #62 gave the switch and still lost the places.
+- Gear Lever copies the AppImage to `~/AppImages/<desktop entry name, lower case, _ for spaces>.appimage` and writes its own
+  menu entry with the arguments of the entry inside our file (`--ozone-platform=x11 %U`). That name has no version, so an
+  update replaces the file in place and nothing is renamed. Gear Lever keeps showing the version it first added
+  (`X-AppImage-Version` in its entry). Read from its source, `src/providers/AppImageProvider.py`, 2026-12-29; not tried.
+- Issue #62's resize trouble (edges that stop answering) has no proven cause. What is known: an overlay's lock AT OPEN picks
+  one of two resize paths for its whole life (managed: the window manager takes the outer 5 px and the page 1 px; opened
+  locked: the page takes all 6), so two starts can differ; Reset reopens every overlay unlocked. The smoke drags each edge
+  once, under KWin on X11 with no XWayland, scale 1, never after a lock and unlock of a managed window.
+- On XWayland the X server knows the pointer only while it is over an X11 window. A locked overlay lets the pointer through,
+  so over the bare desktop or a Wayland app `QueryPointer` is stale and the pin may never show (not tried; issue #62 said
+  pinned overlays in the top left corner could not be moved).
 - Test with `linux-smoke.mts --kwin`, which drags the packaged app under KWin. The e2e step sends the page's messages itself and
   never sees the window manager.
 
