@@ -38,6 +38,9 @@
 //                  carries none, and My log would leave out play whose level only a /who tells.
 //  10  2026-12-29  each finished Dungeon Crawl's `gains` (crawl_gains.rs: motes, loot, coin, experience, deaths): an archive
 //                  folded before carries runs with none, and "Best for motes" would leave all of that history out.
+//      2026-12-29  and in the same epoch: a pet sentence with no owner (`Sorry, Master... calming down.`) keeps the pet's damage, and a group
+//                  mate's pet no longer takes the fights an older pet of its name had (combat/ingest.rs
+//                  `pet_sentence`, rekey.rs): an archive folded before lacks that damage or credits it to the mate.
 
 import type { Segment } from './segment'
 

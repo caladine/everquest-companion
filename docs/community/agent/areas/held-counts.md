@@ -82,7 +82,7 @@ Asks and rulings: [owned-items.md](../../requirements/owned-items.md).
 - The table is a section of its own, not a ledger filter: the ledger shows loot events in a window of time. Its words say
   where a number came from, with no jargon (owner: "what the heck does looted less handed in mean").
 - Weekly raid tasks are counted from the tasks' own lines, because Kunark's print no "given" line. An "updated" line is not a
-  finished task where the raid updates once per boss (Veeshan's Peak: 3).
+  finished task where the raid updates once per boss (Veeshan's Peak and the Chardok Royals: 3 each).
 - Void motes given in archived months appear only after that segment is read again. A dev build keeps the released version, so
   test on a refreshed history (Preferences > Log archive > Refresh).
 - Reading the currency window: OCR finds the rows and names, the number comes only from the game font on a crop of the

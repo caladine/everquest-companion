@@ -26,6 +26,11 @@ pub const SUMMON_INFER_WINDOW_MS: i64 = 10 * 60_000;
 /// A pet cannot act before its summon has finished casting. The shortest summon is longer.
 pub const SUMMON_INFER_MIN_MS: i64 = 2_000;
 
+/// A pet name that has not acted for this long is a new pet when it acts again. The game draws pet
+/// names from a short list: on the owner's log, 2026-12-29, all 27 names that came back to a group
+/// mate's pet did so 45 hours to 113 days later, and three of the older ones were the owner's pets.
+const SAME_PET_MS: i64 = 24 * 60 * 60_000;
+
 /// The summons waiting for a pet, and when each unowned pet name was first seen.
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct SummonWatch {
@@ -40,6 +45,10 @@ pub struct SummonWatch {
     /// petKey → when a summoned-pet name first acted with no bind. A name already fighting before
     /// a summon was cast is not that summon's pet.
     first_unbound: HashMap<String, i64>,
+    /// petKey → (start, last act) of the stretch the name is acting unowned in, with no break of
+    /// `SAME_PET_MS`.
+    #[serde(default)]
+    acting: HashMap<String, (i64, i64)>,
     /// The line being folded allows several summoned pets per owner (`petcap::several_pets`). Set
     /// before every line; the line's time, so `reset` leaves it alone.
     several_pets: bool,
@@ -50,6 +59,7 @@ impl SummonWatch {
         self.waiting.clear();
         self.own_waiting = None;
         self.first_unbound.clear();
+        self.acting.clear();
     }
 
     /// The line now being folded was written on or after Rulers of Kunark's launch instant.
@@ -113,16 +123,28 @@ impl SummonWatch {
     /// The bind on this name ended. The next pet with this name is a new one.
     pub fn forget_pet(&mut self, pet_key: &str) {
         self.first_unbound.remove(pet_key);
+        self.acting.remove(pet_key);
     }
 
     /// A summoned-pet name acted with no bind, whatever it swung at. The first such moment is kept.
     pub fn note_unbound(&mut self, pet_key: &str, ts: i64) -> i64 {
+        let stretch = self.acting.entry(pet_key.to_string()).or_insert((ts, ts));
+        if ts.saturating_sub(stretch.1) > SAME_PET_MS {
+            stretch.0 = ts;
+        }
+        stretch.1 = ts;
         *self.first_unbound.entry(pet_key.to_string()).or_insert(ts)
     }
 
     /// When this name first acted with no owner, if it has since its last bind or death.
     pub fn first_seen(&self, pet_key: &str) -> Option<i64> {
         self.first_unbound.get(pet_key).copied()
+    }
+
+    /// When the stretch this name is acting unowned in began: from when its rows can be the pet that
+    /// has just named its leader.
+    pub fn acting_since(&self, pet_key: &str) -> Option<i64> {
+        self.acting.get(pet_key).map(|stretch| stretch.0)
     }
 
     /// `You begin casting <a pet summon>.`

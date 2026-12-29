@@ -10,6 +10,7 @@ use super::aggregate::{
 };
 use super::state::EngineState;
 use crate::jsmap::JsMap;
+use eqlog::names::is_summoned_pet_name;
 
 impl Agg {
     /// Move the `from` row to `to`: re-keyed and re-named when `to` has no row here, summed into it when
@@ -42,6 +43,10 @@ impl EngineState {
     /// moves to `to` in the zone session, the open fight and every finished one, and in the CLOSED
     /// zone stays from `since` on: when this pet first acted with no owner (`SummonWatch`).
     ///
+    /// Somebody else's summoned pet takes only the finished fights from `since` on, for the same
+    /// reason. Yours takes them all: on the owner's log the older pets of a name you claim were
+    /// yours as well, wherever the log shows whose they were (2026-12-29).
+    ///
     /// A stay before `since` is left alone, because summoned-pet names come round and that row
     /// was another pet's. `None` is a pet never seen acting unowned, which has no closed stay.
     pub fn rekey_other(&mut self, name_key: &str, to: &SourceRef, why: &str, since: Option<i64>) {
@@ -62,7 +67,12 @@ impl EngineState {
             return;
         }
         self.others.forget(name_key);
-        self.move_recorded(&id, to);
+        let from = if to.kind == SourceKind::AllyPet && is_summoned_pet_name(name_key) {
+            since.unwrap_or(i64::MAX)
+        } else {
+            i64::MIN
+        };
+        self.move_recorded(&id, to, from);
         let ts = self.last_activity_ts;
         self.log_lazy(ts, "charm", "info", || {
             format!(
@@ -104,9 +114,10 @@ impl EngineState {
         }
     }
 
-    /// Move the row `from_id` to `to` in the zone session, the open fight and every finished one.
+    /// Move the row `from_id` to `to` in the zone session, the open fight and every finished one that
+    /// ended at `since` or later.
     /// The same id with another name is a rename. True when the zone session had the row.
-    pub fn move_recorded(&mut self, from_id: &str, to: &SourceRef) -> bool {
+    pub fn move_recorded(&mut self, from_id: &str, to: &SourceRef, since: i64) -> bool {
         let moved = self.zone_agg.move_out(from_id, to);
         if let Some(enc) = self.current.as_mut() {
             if enc.agg.move_out(from_id, to) {
@@ -114,7 +125,8 @@ impl EngineState {
             }
         }
         for enc in &mut self.history {
-            if enc.agg.move_out(from_id, to) {
+            // The last line booked by anyone: a pet can swing after the fight's last hit of ours.
+            if enc.last_ts.max(enc.span_end_ts) >= since && enc.agg.move_out(from_id, to) {
                 enc.summary = None;
             }
         }
@@ -149,7 +161,7 @@ impl EngineState {
         let from = super::routing::ally_pet_source(guess);
         // A guessed row is this owner's and this pet's by its id, so every stay holding it moves.
         self.move_in_closed_stays(&from.id, to, Some(i64::MIN));
-        if self.move_recorded(&from.id, to) {
+        if self.move_recorded(&from.id, to, i64::MIN) {
             let ts = self.last_activity_ts;
             self.log_lazy(ts, "charm", "info", || {
                 format!("➜ {}: the guess is settled - now {}", from.name, to.name)

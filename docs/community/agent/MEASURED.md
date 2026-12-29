@@ -967,7 +967,8 @@ The achievements export names them as the 7th target of `Conqueror of Veeshan's 
 - `You have been given: Void-Touched Potential` prints once per weekly task `Potential of the Void - <boss> - Weekly`, 3 in every week from 2026-08-18.
 - **A use has no line of its own.** It prints the ordinary `You have successfully merged two items together to create a new item: <Item> +N`, so a use can only be guessed from single steps seconds apart at a high tier.
 - **No line says a Kunark void mote was given** (whole log, 2026-12-16). An old raid's task prints `has been updated` and the given line in the same second (48 of 48). A Kunark one (`Fragment of the Void - <raid> - Weekly`) prints the update alone (6 of 6), and no loot, parcel or currency line names the mote. So the app counts raid tasks done (`shared/weeklyRaids.ts`).
-  `Veeshans Guardians` updates once a dragon (Nexona, Hoshkar, Phara Dar); Karnor's Castle, Skyfire and Sebilis once.
+  `Veeshans Guardians` updates once a dragon (Nexona, Hoshkar, Phara Dar), `Chardok Royals` once a royal (Dec 24: Prince, Overking, Queen, each in the second it died); Karnor's Castle, Skyfire and Sebilis once.
+- **A void mote can come without a raid:** `Void-Touched Potential has been placed in your inventory!` right after a login (Dec 20 and 21, 2026), as a claim prints. It is no raid task. The most tasks done in one week is 3 (19 weeks of one log), and no fourth was ever assigned. Another app's notes say every raid pays one mote and three a week is the cap: the week of Dec 15 fits (three Kunark tasks, 3 Potentials and 2 Fragments accounted for), but no line proves it. An `/outputfile inventory` right before and right after one Kunark raid would.
 - Not seen: which of the two motes a Kunark task gives, and the steps of the other Kunark raids.
 
 ## Loot and coin lines
