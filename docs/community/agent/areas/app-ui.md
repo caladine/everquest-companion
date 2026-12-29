@@ -99,7 +99,8 @@ Asks: [back-navigation.md](../../requirements/back-navigation.md). Mechanism: th
 
 - A tab is unmounted on every tab switch, so its state is gone unless it is one of these:
   - `useHistoryState` and `useHistoryScroll`: an open page or row, a sub-tab, a scroll place. Only Back and Forward bring
-    it back.
+    it back. A tab's own sub-tabs also open where they were left, by any door, until a restart: the start value is a
+    module variable that holds the last one (`levelingSection.ts`; Loot, Maps, Alt. Adv., Plane of Sky, Macros > Reference).
   - `useFilterState`: a search, switch or pick. Kept on every arrival, unless the link brings its own.
   - A stored field, for a lasting choice.
 - A restart starts every search fresh (owner: "on a restart of the app, it should NOT be retaining search criteria").

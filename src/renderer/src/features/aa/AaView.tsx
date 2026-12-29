@@ -6,7 +6,7 @@
 // The table is shared/aaOfficial.ts `AA_ROWS`; ranks are shared/aaRanks.ts through useAaRanks (log,
 // grants, the player's picks); the combo's view of them is shared/aaBoard.ts through useAaBoard.
 
-import { type JSX, useCallback, useDeferredValue, useMemo } from 'react'
+import { type JSX, useCallback, useDeferredValue, useEffect, useMemo } from 'react'
 import { Box, Chip, IconButton, InputAdornment, Stack, Tab, TextField, Typography } from '@mui/material'
 import { SECTION_ROW_SX, SectionTabs } from '../../components/SectionTabs'
 import SearchIcon from '@mui/icons-material/Search'
@@ -45,6 +45,9 @@ function sanitizeAaSort(raw: unknown): AaSort {
 }
 
 type AaTabId = 'summary' | AaSection
+
+/** The sub-tab last open this session: the view unmounts on every tab switch (leveling/levelingSection.ts's way). */
+let lastTab: AaTabId = 'summary'
 
 const SECTIONS: readonly { id: AaSection; label: string }[] = [
   { id: 'general', label: 'General' },
@@ -305,7 +308,10 @@ export interface AaLinksProps {
 function AaView({ onGo, onOpenTradeskill }: AaLinksProps): JSX.Element {
   const s = useAaBoard()
   // The sub-tab, scope, search, level cap and open row ride the history entry a link leaves (lib/viewHistory.ts).
-  const [tab, setTab] = useHistoryState<AaTabId>('aa', 'tab', 'summary')
+  const [tab, setTab] = useHistoryState<AaTabId>('aa', 'tab', () => lastTab)
+  useEffect(() => {
+    lastTab = tab
+  }, [tab])
   const [scope, setScope] = useFilterState<AaScope>('aa', 'scope', 'usable')
   const [query, setQuery] = useFilterState('aa', 'query', '')
   // the box echoes `query` at once; every count and list reads this (AGENTS.md's search rule)
