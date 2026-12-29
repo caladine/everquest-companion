@@ -179,15 +179,7 @@ tale); lifecycle liveness must never read member presence as hostile presence.
 Incoming-on-members (mobs hitting your group) stays OUT of scope for G2 —
 sources first, one wave at a time.
 
-- **G1 — the module**: shapes swept from corpus, roster module + deltas +
-  tests (join/leave/confirm/instance/stale/epoch), no UI. Ships dark.
-- **G2 — scope filtering**: meters + overlays consume the snapshot; scope
-  chip + persistence; Group default with the no-roster fallback (JOS-229 later
-  moved that default to Everyone — see §2); e2e coverage
-  via the E2 fixture-append driver (write join lines into the tailed fixture,
-  assert the allowlist engages live).
-- **G3 — roster popover + user edits** (provenance ladder, add/remove).
+All three parts are built: the roster module, the scope filter on the meters and overlays, and the roster popover with the player's own
+edits. The default scope went from Group to Everyone (JOS-229, see §2). In force today: `docs/community/agent/areas/combat.md`.
 
-G1 must not start until the in-flight combat parse fix lands (its verdict
-table may add verb shapes the sweep should include); G2 depends on e2e wave
-E2 only for its e2e, not for shipping.
+`classify()` and the files named above now live in `engine/crates/fold/src/combat/`.

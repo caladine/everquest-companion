@@ -252,10 +252,6 @@
   "content": "These quest pieces drop off [[a lizard crusader|lizard crusaders]] and [[A lizard ritualist]] in [[Cazic Thule]] and are used for the [[Darkforge Armor Quests]] for Shadow Knights. The decayed armor itself has no stats.\n\n* [[Decayed Left Boot]]\n* [[Decayed Right Boot]]\n* [[Decayed Left Bracer]]\n* [[Decayed Right Bracer]]\n* [[Decayed Chainmail]]\n* [[Decayed Breastplate]]\n* [[Decayed Left Gauntlet]]\n* [[Decayed Right Gauntlet]]\n* [[Decayed Left Legplate]]\n* [[Decayed Right Legplate]]\n* [[Decayed Left Vambrace]]\n* [[Decayed Right Vambrace]]\n* [[Decayed Visor]]\n* [[Decayed Helm]]\n\n[[Category: Armor Sets]]"
  },
  {
-  "title": "Decaying Liver",
-  "content": ""
- },
- {
   "title": "Divine Strength",
   "content": "{{Velious Era}}\n\n{{Spellpage|\n\n| spellname = Divine Strength\n| spellicon = K\n| description = Fills your target with a divine strength, increasing their hit points for 50.0 mins.  Stacks with every other hp buff '''except''' the [[Ranger]]s' [[Strength of Nature]]. Upgrade from [[Divine Glory]].\n\n| classes = \n\n* [[Paladin]] - Level 60\n\n| slots = \n\n{{SpellSlotRow | 4 | Increase Max Hitpoints by 200 }}\n\n| skill = [[Skill Alteration | Alteration]]\n\n| mana = 75\n| range = 100\n| casting_time = 5.00\n| fizzle_time = 2.25\n| recast_time = 2.25\n| duration = 50 minutes\n| target_type = Single\n| spell_type = Beneficial\n| resist = Unresistable\n\n| msg_cast_on_you = You begin to radiate with divine strength.\n| msg_cast_on_other = Someone  begins to radiate with divine strength.\n| msg_wears_off = Your divine strength fades.\n\n| where_to_obtain = \n* Velious Level 50+ Mob Drop\n\n[[Cobalt Scar]]\n* [[Kelorek'Dar]]\n\n[[Icewell Keep]]\n* [[Dain Frostreaver IV]]\n\n[[Plane of Growth]]\n* [[Ail the Elder]]\n* [[Prince Thirneg]]\n* [[Treah Greenroot]]\n* [[Undogo Digolo]]\n\n[[Western Wastes]]\n* [[Harla Dar]]\n\n}}"
  },
@@ -378,6 +374,10 @@
  {
   "title": "Heart of Draz Nurakk",
   "content": ""
+ },
+ {
+  "title": "Heart of Zordak Ragefire",
+  "content": "{{Kunark Era}}\n\n<onlyinclude>{{Itempage\n|notes       = Made by combining the [[Swirling Pearl]] and the [[Pearlescent Seal]] in the [[Impure Heart of Zordak Ragefire]]. Given to [[Omat Vastsea]].\n|itemname    = Zordak Ragefire's Heart\n|lucy_img_ID = 1003\n|statsblock  = \nNo Trade, Quest<br>\nSize: MEDIUM  WT: 1.0<br>\nClass: ALL<br>\nRace: ALL<br>\n|relatedquests = \n\n* [[Cleric Epic Quest]]\n}}</onlyinclude>\n\n[[Category:Quest Items]]"
  },
  {
   "title": "High Quality Bear Pelt",
@@ -712,10 +712,6 @@
   "content": "The Ringmail Armor Set consists of 12 pieces (with one bracer) for 72 AC.\n\nMedium ringmail is found on certain mobs such as gnolls in [[Splitpaw Lair]], dark elves in [[Mistmoore Castle]] and orcs in [[Highpass Hold]]. Ringmail is heavier than the vendor purchased [[Chainmail / Iron Armor Set]] and [[Banded Armor Set]] equivalents and has inferior AC to Banded. It can be worn by members who are one of both the following races and classes:\n\nClasses: [[WAR]], [[CLR]], [[PAL]], [[RNG]], [[SHD]], [[BRD]], [[ROG]], [[SHM]].\n\nRaces: ALL\n\n{{Gear Set\n|Ringmail Boots\n|Ringmail Bracelet\n|Ringmail Cape\n|Ringmail Coat\n|Ringmail Coif\n|Ringmail Gloves\n|Ringmail Mantle\n|Ringmail Neckguard\n|Ringmail Pants\n|Ringmail Skirt\n|Ringmail Sleeves\n|Ringmail Visor\n}}\n\n[[Category:Armor Sets]]"
  },
  {
-  "title": "Robe of Invocation",
-  "content": "{{Kunark Era}}\n\n<onlyinclude>{{Itempage\n|notes       = This item's clicky effect is a mid-level 784 damage magic nuke. With a 14 second cast time, it can put out 56 DPS. Compare to [[Vermilion Robe of Torrefaction]], [[Shissar Elementalist's Staff]], [[Vermilion Orb of Torrefaction]], [[Sage's Robe]] or [[Solist's Icy Wand]].\n|itemname    = Solist's Robe of Invocation\n|lucy_img_ID = 838\n|statsblock  = \nMAGIC ITEM  NO DROP<br>\nSlot: CHEST<br>\nAC: 14<br>\nSTA: +10  INT: +13  MANA: +70<br>\nSV FIRE: +3  SV COLD: +3  SV MAGIC: +3<br>\nEffect:  [[Rend]] (Must Equip, Casting Time: 14.0) at Level 50<br>\nWT: 3.5  Size: MEDIUM<br>\nClass: WIZ<br>\nRace: ALL<br>\n|dropsfrom = \n\n[[Veeshan's Peak]]\n\n* [[Xygoz]]\n\n}}</onlyinclude>\n\n[[Category:Wizard Equipment]]\n[[Category:Chest]]\n[[Category:Veeshan's Peak]]"
- },
- {
   "title": "Rowyl`s Metal Armguards",
   "content": "{{Velious Era}}\n\n\n<onlyinclude>{{Itempage\n|notes       = \n|itemname    = Rowyl's Metal Armguards\n|lucy_img_ID = 546\n|statsblock  = \nMAGIC ITEM  LORE ITEM  NO DROP<br>\nSlot: ARMS<br>\nAC: 45<br>\nSTR: +5  WIS: +15  MANA: +75<br>\nSV FIRE: +15  SV DISEASE: +15  SV COLD: +15  SV MAGIC: +15  SV POISON: +15<br>\nWT: 7.0  Size: TINY<br>\nClass: DRU<br>\nRace: ALL<br>\n|dropsfrom = \n\n[[Temple of Veeshan]]\n\n* [[Vulak`Aerr]]\n\n}}</onlyinclude>\n\n\n[[Category:Druid Equipment]]\n[[Category:Arms]]\n[[Category:Temple of Veeshan]]\n[[Category:Fashion: Velious Plate 1]]\n[[Category:Fashion: Palm Leaf]]"
  },
@@ -742,10 +738,6 @@
  {
   "title": "Scarlet Stone",
   "content": "<onlyinclude>{{Itempage\n|notes       = \n|itemname    = A Scarlet Stone\n|lucy_img_ID = 964\n|statsblock  = \nLORE ITEM<br>\nWT: 0.1  Size: TINY<br>\nClass: ALL<br>\nRace: ALL<br>\n|dropsfrom = \n\n[[Firiona Vie]]\n* [[a drolvarg scavenger]]\n** Dropped twice 2015/07/04: Called \"A Scarlet Stone\" which identifies as \"Sulfur Stone\"\n|relatedquests = \n\n* [[Monk Shackle Quests|Shackle of Bronze]]\n\n}}</onlyinclude>\n\n\n[[Category:Firiona Vie]]\n\n[[Category:Quest Items]]"
- },
- {
-  "title": "Scent Gland",
-  "content": ""
  },
  {
   "title": "Scribbled Prisoner's Note",
@@ -1092,10 +1084,6 @@
   "content": "{{Classic Era}}\n\n<onlyinclude>{{Itempage\n|itemname       = Treasure Hunter`s Satchel\n|lucy_img_ID    = 691\n|statsblock     = \nSize: SMALL  WT: 0.4<br>\nWeight Reduction: 100%  Capacity: 10  Size Capacity: GIANT<br>\nClass: ALL<br>\nRace: ALL<br>\n|merchant_value = 142p 8g 5s 7c\n|notes          = \n|dropsfrom      = \n\n[[Emerald Jungle]]\n\n* [[Severilous]]\n\n[[Nagafen's Lair]]\n\n* [[Lord Nagafen]]\n\n[[Skyfire Mountains]]\n\n* [[Talendor]]\n\n[[Timorous Deep]]\n\n* [[Faydedar]] \n\n[[Western Wastes]]\n\n* [[Melalafen]]\n\n}}</onlyinclude>\n\n[[Category:Containers]]\n\n[[Category:Emerald Jungle]]\n[[Category:Nagafen's Lair]]\n[[Category:Timorous Deep]]\n[[Category:Western Wastes]]"
  },
  {
-  "title": "Troll Raider's Head",
-  "content": ""
- },
- {
   "title": "Ulia Yovar's Head",
   "content": ""
  },
@@ -1105,7 +1093,7 @@
  },
  {
   "title": "Upheaval",
-  "content": "{{Classic Era}}\n{{Spellpagesmart|\n\n| spellname = Upheaval\n| spellicon = 161\n| description = Causes the earth to tremble around you, causing between 648 and 728 (Level 59) damage to all nearby enemies.\n\n| Table = {{{Table|0}}}\n| TableLevel = {{{TableLevel|}}}\n\n| classes = \n\n* [[Druid]] - Level 48\n* [[Cleric]] - Level 52\n\n| slots = \n\n{{SpellSlotRowSmart | 1 | Decrease Hitpoints by 618 (L48) to 688 (L55) | simple = {{#ifeq:{{{Table|0}}}|0|0|1}} }}\n{{SpellSlotRowSmart | 2 | Hits up to 8 targets | simple = {{#ifeq:{{{Table|0}}}|0|0|1}} }}\n\n| skill = [[Skill Evocation | Evocation]]\n\n| mana = 625\n| range =  \n| casting_time = 5.00\n| fizzle_time = 2.50\n| recast_time = 24.00\n| duration = Instant\n| target_type = PB AE\n| spell_type = Detrimental\n| resist = Magic (0)\n\n| msg_cast_on_you = You feel the ground scream and heave.\n| msg_cast_on_other = Someone  is mauled by the moving ground.\n| msg_wears_off =  \n\n| where_to_obtain =\n[[Old Sebilis]]\n* [[Dar Ghoul Knight]]\n* [[Froglok Dar Knight]]\n* [[Krup Ghoul Knight]] \n<ul>\n<li>[[Kunark Spells Quests]]</li>\n</ul>\n}}"
+  "content": "{{Classic Era}}\n{{Spellpagesmart|\n\n| spellname = Upheaval\n| spellicon = 161\n| description = Causes the earth to tremble around you, causing between 648 and 728 (Level 59) damage to all nearby enemies.\n\n| Table = {{{Table|0}}}\n| TableLevel = {{{TableLevel|}}}\n\n| classes = \n\n* [[Druid]] - Level 48\n* [[Cleric]] - Level 52\n\n| slots = \n\n{{SpellSlotRowSmart | 1 | Decrease Hitpoints by 618 (L48) to 688 (L55) | simple = {{#ifeq:{{{Table|0}}}|0|0|1}} }}\n{{SpellSlotRowSmart | 2 | Hits up to 8 targets | simple = {{#ifeq:{{{Table|0}}}|0|0|1}} }}\n\n| skill = [[Skill Evocation | Evocation]]\n\n| mana = 625\n| range =  \n| casting_time = 5.00\n| fizzle_time = 2.50\n| recast_time = 24.00\n| duration = Instant\n| target_type = PB AE\n| spell_type = Detrimental\n| resist = Magic (0)\n\n| msg_cast_on_you = You feel the ground scream and heave.\n| msg_cast_on_other = Someone  is mauled by the moving ground.\n| msg_wears_off =  \n\n| where_to_obtain =\n[[Old Sebilis]]\n* [[Dar Ghoul Knight]]\n* [[Froglok Dar Knight]]\n* [[Krup Ghoul Knight]] \n<ul>\n<li>[[Kunark Spells Quests]]</li>\n<li>[[Plane of Sky]] (level 50+ spell loot)</li>\n</ul>\n}}"
  },
  {
   "title": "Velishoul's Tome Pg.109",

@@ -1,8 +1,23 @@
 import { createTheme, alpha, type Components, type PaletteOptions, type Theme } from '@mui/material/styles'
 import { POPUP_MODIFIERS } from '../lib/popupBounds'
 // Relative, not `@shared/*`: a node test imports this file (tests/goodBad.test.mts).
-import { GOOD_BAD_COLORBLIND, GOOD_BAD_STANDARD, goodBadVars } from '../../../shared/goodBad'
+import { GOOD_BAD_COLORBLIND, GOOD_BAD_STANDARD, UPGRADE_COLOR, goodBadVars } from '../../../shared/goodBad'
 import { UI_FONT_STACK } from '../../../shared/uiFont'
+
+// `upgrade`: an item already equipped that can go up in rank (Best in slot; shared/goodBad.ts `UPGRADE_COLOR`).
+declare module '@mui/material/styles' {
+  interface Palette {
+    upgrade: Palette['primary']
+  }
+  interface PaletteOptions {
+    upgrade?: PaletteOptions['primary']
+  }
+}
+declare module '@mui/material/Chip' {
+  interface ChipPropsColorOverrides {
+    upgrade: true
+  }
+}
 
 // Dark theme with an EQ-ish parchment/gold accent.
 //
@@ -27,6 +42,9 @@ const COLORBLIND_PALETTE: PaletteOptions = {
   warning: { main: GOOD_BAD_COLORBLIND.warn }
 }
 
+/** MUI fills in light, dark and contrastText for its own tokens only; a token of ours asks for them. */
+const augment = createTheme({ palette: { mode: 'dark' } }).palette.augmentColor
+
 function basePalette(colorblind: boolean): Theme {
   return createTheme({
     palette: {
@@ -34,6 +52,7 @@ function basePalette(colorblind: boolean): Theme {
       background: { default: '#0f1115', paper: '#171a21' },
       primary: { main: '#d9b25f' }, // muted gold
       secondary: { main: '#6fb3d2' },
+      upgrade: augment({ color: { main: colorblind ? UPGRADE_COLOR.colorblind : UPGRADE_COLOR.standard }, name: 'upgrade' }),
       ...(colorblind ? COLORBLIND_PALETTE : STANDARD_PALETTE)
     },
     shape: { borderRadius: 8 },
@@ -78,7 +97,7 @@ const base = basePalette(false)
  * runs in Electron/Chromium. Do not "restore" them for Firefox parity — doing so
  * silently disables everything below.
  */
-const SCROLLBAR_SIZE = 12
+const SCROLLBAR_SIZE = 12 // popupBounds.ts PAGE_GUTTER is the same number: hover cards stop short of the bar
 const THUMB_INSET = 3 // 12 - 2*3 => a 6px visible thumb, 3px clear on each side
 
 const scrollbars = {

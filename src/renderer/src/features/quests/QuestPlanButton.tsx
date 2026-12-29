@@ -2,7 +2,7 @@
 // words, wherever a quest can join the plan without opening it: a browse row (owner, relayed
 // 2026-12-02), a next-in-chain box after a final step, the "All done" list, a quest-first node and
 // its panel. It never opens the quest. Explicit add / remove, held while progress is still loading
-// (a click before main answers could be lost or inverted: BRANCH_NOTES "Quests tab", Traps). The plan
+// (a click before main answers could be lost or inverted: areas/quests.md). The plan
 // and the writes come through `QuestPlanContext`, provided once by QuestsView.
 
 import { createContext, type JSX, useContext } from 'react'

@@ -10,6 +10,9 @@
 // - Keyboard (when `onStep` is given): the grip takes focus; Left and Right step `RESIZE_STEP_PX`, Enter does
 //   what a double-click does.
 //
+// THE EDGE STAYS IN VIEW (owner, 2026-12-27: "they need to be able to find the edge to shrunk it"): a column that grows
+// past its panel's right side scrolls the panel along, so the grip is there to grab again when the button comes up.
+//
 // A VISIBLE GRIP, NOT A BARE HOT ZONE (fork decision, kaltinril 2026-08-15: "i can't resize columns": the mechanism
 // worked; an invisible 8px strip nobody could find did not). A thin bar in the divider colour at every header's right
 // edge, the primary colour under the pointer or on focus; the box around it is the target.
@@ -17,6 +20,7 @@
 import { useEffect, useRef, type JSX, type MouseEvent as ReactMouseEvent } from 'react'
 import { Box } from '@mui/material'
 import { RESIZE_STEP_PX } from './columnResize'
+import { sideScrollBox } from './useElementWidth'
 
 /** One clause (the tooltip diet): the two gestures. */
 export const RESIZE_HINT = 'Drag to resize, double-click to fit'
@@ -55,6 +59,27 @@ const GRIP_SX = {
   '&:hover::after, &:focus-visible::after': { bgcolor: 'primary.main', width: '3px' }
 } as const
 
+/** How long after the last move its width may still be on its way to the page. */
+const SETTLE_MS = 100
+
+/** Scrolls the panel sideways as the grip's column grows, so its edge never leaves the view; answers the way to stop. */
+function followEdge(grip: HTMLElement): () => void {
+  const box = sideScrollBox(grip)
+  const head = grip.parentElement
+  if (box === null || head === null) return () => undefined
+  const width = head.getBoundingClientRect().width
+  const ro = new ResizeObserver(() => {
+    // the observer also calls once for the press itself: a click on a half-hidden grip moves nothing
+    if (head.getBoundingClientRect().width === width) return
+    const over = grip.getBoundingClientRect().right - (box.getBoundingClientRect().left + box.clientLeft + box.clientWidth)
+    if (over > 0) box.scrollLeft += Math.ceil(over)
+  })
+  ro.observe(head)
+  return () => {
+    setTimeout(() => ro.disconnect(), SETTLE_MS)
+  }
+}
+
 export function ColumnResizeGrip({ col, label, testId = 'col-resize', onDragStart, onDoubleClick, onStep, onReset, title = RESIZE_HINT }: ColumnResizeGripProps): JSX.Element {
   // THE DRAG IN FLIGHT, so an unmount mid-drag can end it. The two document listeners a drag installs used to be
   // removed only by `mouseup`; a header that unmounted with the button still down (the table re-keyed under a
@@ -78,8 +103,11 @@ export function ColumnResizeGrip({ col, label, testId = 'col-resize', onDragStar
       onKeyDown={(e) => {
         if (onStep === undefined) return
         const dx = e.key === 'ArrowLeft' ? -RESIZE_STEP_PX : e.key === 'ArrowRight' ? RESIZE_STEP_PX : 0
-        if (dx !== 0) onStep(e.currentTarget, dx)
-        else if (e.key === 'Enter' && onReset !== undefined) onReset(e.currentTarget)
+        if (dx !== 0) {
+          const stop = followEdge(e.currentTarget)
+          onStep(e.currentTarget, dx)
+          stop()
+        } else if (e.key === 'Enter' && onReset !== undefined) onReset(e.currentTarget)
         else return
         e.preventDefault()
         e.stopPropagation()
@@ -90,11 +118,13 @@ export function ColumnResizeGrip({ col, label, testId = 'col-resize', onDragStar
         e.stopPropagation()
         const move = onDragStart(e.currentTarget)
         if (move === null) return
+        const stopFollowing = followEdge(e.currentTarget)
         const startX = e.clientX
         const onMove = (ev: MouseEvent): void => move(ev.clientX - startX)
         const up = (): void => {
           document.removeEventListener('mousemove', onMove)
           document.removeEventListener('mouseup', up)
+          stopFollowing()
           active.current = null
         }
         active.current?.()

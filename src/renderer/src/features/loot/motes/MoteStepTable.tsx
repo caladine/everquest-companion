@@ -4,7 +4,7 @@
 
 import { fmtCount } from '../../../../../shared/fmtCount'
 import { useState, type JSX, type ReactNode } from 'react'
-import { Button, Menu, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { Box, Button, Menu, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import { CONDENSE_TOP, countWith, gradeWorks, MOTE_GRADES, moteItemName, moteSteps, planHeld, stepKey, stepTotals, voidSavings, type CalcStep, type MoteQuery, type MoteStep, type MoteTable, type StepHeld } from '@shared/moteCalc'
 import { heldCounts, moteQuery, type MoteCalcState } from '@shared/moteCalcState'
@@ -15,6 +15,27 @@ import { FamilyToggle } from './MoteHoldings'
 import { setMoteCalc, useMoteCalc, useMoteFeed } from './moteStore'
 
 export const COUNT_SX = { fontSize: 22, fontWeight: 700, lineHeight: 1.2, color: 'primary.main', fontVariantNumeric: 'tabular-nums' } as const
+
+/**
+ * One count and its word, on a grid of fixed places: number under number and word under word down the whole column,
+ * "or" before a second way (owner, 2026-12-27: "things do not line up (the orange numbers)").
+ */
+export function CountLine({ n, word, or = false }: { n: string; word: string; or?: boolean }): JSX.Element {
+  const small = { color: 'text.secondary', textAlign: 'left' } as const
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: '14px minmax(28px, auto) 60px', columnGap: 0.5, alignItems: 'baseline', justifyContent: 'end' }}>
+      <Typography component="span" variant="caption" sx={small}>
+        {or ? 'or' : ''}
+      </Typography>
+      <Box component="span" data-testid="mote-number" sx={{ ...COUNT_SX, textAlign: 'right' }}>
+        {n}
+      </Box>
+      <Typography component="span" variant="caption" data-testid="mote-word" sx={small}>
+        {word}
+      </Typography>
+    </Box>
+  )
+}
 
 export function Note({ children, tone = 'text.secondary' }: { children: ReactNode; tone?: string }): JSX.Element {
   return (
@@ -110,8 +131,8 @@ function plainNote(r: NoMoteStep, s: MoteCalcState, table: MoteTable, q: MoteQue
   return r.half === true ? halfNote(s.kind, null) : ''
 }
 
-/** A step no mote does: spare copies, a void mote, the Beyond fragment. */
-export function PlainCells({ r, note }: { r: NoMoteStep; note: string }): JSX.Element {
+/** A step no mote does: spare copies, a void mote, the Beyond fragment. `worded`: the column's other counts carry their word. */
+export function PlainCells({ r, note, worded = false }: { r: NoMoteStep; note: string; worded?: boolean }): JSX.Element {
   const copies = r.kind === 'copies'
   return (
     <>
@@ -122,7 +143,7 @@ export function PlainCells({ r, note }: { r: NoMoteStep; note: string }): JSX.El
         {note !== '' && <Note>{note}</Note>}
       </TableCell>
       <TableCell align="right" sx={COUNT_SX}>
-        {copies ? '' : '1'}
+        {copies ? '' : worded ? <CountLine n="1" word="" /> : '1'}
       </TableCell>
       <TableCell align="right">{copies && <Note tone="success.main">covered</Note>}</TableCell>
     </>
@@ -199,7 +220,7 @@ export function StepTableFrame({ s, totals, children }: { s: MoteCalcState; tota
     <Paper variant="outlined" sx={{ p: 1.5, minWidth: 0 }}>
       <Stack spacing={1}>
         <TableControls s={s} />
-        <Table size="small" data-testid="mote-steps" sx={{ '& td': { verticalAlign: 'top' }, '& td, & th': { px: 1 }, '& th': { whiteSpace: 'nowrap' } }}>
+        <Table size="small" data-testid="mote-steps" sx={{ '& td': { verticalAlign: 'baseline' }, '& td, & th': { px: 1 }, '& th': { whiteSpace: 'nowrap' } }}>
           <TableHead>
             <TableRow>
               <TableCell>Step</TableCell>

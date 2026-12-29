@@ -9,7 +9,7 @@
  * cost, then the Description and, on some rows, the hotkey shared by the class reincarnations.
  * A row that does not fit is named in `skipped`, never guessed at.
  */
-import { tableRows } from './classWiki'
+import { tableRows, withoutClassesCell } from './classWiki'
 import { aaCells, rankedCells } from './generalAas'
 
 export type AaSection = 'general' | 'archetype' | 'class' | 'special'
@@ -73,7 +73,7 @@ function bodyRows(body: string): string[][] {
 
 /** The rows of a four-cell table into `scan`. */
 function readPlain(scan: AaTableScan, body: string, at: { section: AaSection; class?: string }): void {
-  for (const cells of bodyRows(body)) {
+  for (const cells of bodyRows(body).map(withoutClassesCell)) {
     const fault = plainFault(cells)
     const where = at.class === undefined ? at.section : `${at.class} class`
     if (fault !== null) scan.skipped.push(`${where}: ${nameOf(cells)}: ${fault}`)

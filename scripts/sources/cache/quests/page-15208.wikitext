@@ -209,7 +209,10 @@ It sends you to another room. Keep talking to the spirit there until you have th
 
 [[Ooglyn]] is an ogre on the island in [[Erud's Crossing]], at {{Loc|Erud's Crossing|-919, 1638}}. If she isn't up, she takes about 2 hours to come back. Give her the [[Opaque Gem]] and follow her to the bottom of the ocean, at {{Loc|Erud's Crossing|-1600, 4200}}. If you lose her, go there on your own.
 
-'''Stay on the sea floor at that spot.''' Sharks usually leave you alone there. You don't have to talk to anyone. Several people arrive and ask you to follow them. '''It is a trick. If you leave, you have to start over.''' They come in this order: Watch for a killer shark that patrols near the people you talk to underwater. It can't be rooted, strips your buffs and sees invisible, so bring friends to kill it or keep well away.
+'''Stay on the sea floor at that spot.''' Sharks usually leave you alone there. You don't have to talk to anyone. Several people arrive and ask you to follow them. '''It is a trick. If you leave, you have to start over.'''
+<small>Watch for a killer shark that patrols near the people you talk to underwater. It can't be rooted, strips your buffs and sees invisible, so bring friends to kill it or keep well away.</small>
+
+They come in this order:
 
 # Srafen the Soaked and Dillon the Drowned
 # Froham the Forgotten

@@ -126,9 +126,11 @@ test("a row's dates and kinds are its sources'; a second source joins the same i
 test("KUNARK (2026-12-08): each new row and each raised top was a row, until the page stated it (rev 215559)", () => {
   // The page states every new row (each class row under its own class), every raised top and the window's prices.
   // Living Shield and Distant Strike are rows again since the 2026-12-24 page (the test above).
-  for (const name of ['Energetic Attunement', 'Innate Enlightenment', 'Strikethrough', 'Rabid Bear', 'Virulent Paralysis', 'Technique of Master Wu', 'Planar Power', 'Radiant Cure', 'Purify Body', 'Improved Mend', 'First Aid', 'Burst of Power', 'Area Taunt']) {
+  for (const name of ['Energetic Attunement', 'Innate Enlightenment', 'Strikethrough', 'Rabid Bear', 'Virulent Paralysis', 'Technique of Master Wu', 'Planar Power', 'Radiant Cure', 'Purify Body', 'Improved Mend', 'First Aid', 'Area Taunt']) {
     assert.equal(ROWS.get(name), undefined, name)
   }
+  // Burst of Power is a row again until the page states ranks 6 and 7's prices (the owner's log, 2026-12-28).
+  assert.deepEqual(fieldsOf(ROWS.get('Burst of Power')), ['cost'])
   // A new row the page lacks, in the page's own layout (Rabid Bear as it was until rev 215559).
   const bear = { section: 'class' as const, class: 'Warrior/Monk/Shaman', name: 'Rabid Bear', ranks: 4, cost: '5/?/?/?', text: 'Rabid Bear I, when activated, x. Feral Bite I deals 285 damage. Ability Timer(s): 3. Requirements: Level 51/?/?/?.' }
   const row = aaGapRows([], [], [{ name: 'Rabid Bear', class: 'Warrior/Monk/Shaman', source: { by: 'game', date: '2026-12-08', where: "the owner's /alternateadv list (10:05:24 and 10:33:29)" }, tip: "In the game's /alt list and AA window, not the wiki: Rabid Bear.", add: bear, onPage: /Requirements:/i }])[0]

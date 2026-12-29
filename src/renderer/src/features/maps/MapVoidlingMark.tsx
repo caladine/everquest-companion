@@ -6,11 +6,11 @@
 import { useMemo, type JSX } from 'react'
 import { Box, Typography } from '@mui/material'
 import type { ZoneShort } from '@shared/maps'
+import { voidlingMarker } from '@shared/mapMarkers'
 import { voidlingDay, voidlingSummary } from '@shared/voidlings'
 import { Tooltip } from '../../lib/Tooltip'
 import { VoidlingGlyph } from '../../lib/VoidlingGlyph'
 import type { JumpTarget } from './crossZone'
-import { mapFromLoc } from './mapGeometry'
 import { onActivateKey } from './mapPinChrome'
 import type { MapViewport } from './useMapViewport'
 import { useVoidlingsByStem } from './useVoidlings'
@@ -22,7 +22,7 @@ const GO_ZOOM = 2.5
 export function MapVoidlingMark({ zone, vp, onJump }: { zone: ZoneShort; vp: MapViewport; onJump: (to: JumpTarget) => void }): JSX.Element | null {
   const spot = useVoidlingsByStem().get(zone)
   const { toScreen } = vp
-  const on = useMemo(() => (spot?.loc === undefined ? null : mapFromLoc({ ns: spot.loc[0], ew: spot.loc[1], z: spot.loc[2] })), [spot])
+  const on = useMemo(() => (voidlingMarker(spot)), [spot])
   const at = on === null ? null : toScreen(on.x, on.y)
   if (spot === undefined) return null
   // With a /loc, the badge takes you to it (owner, 2026-12-12: "should go to it on the map and zoom in slightly").

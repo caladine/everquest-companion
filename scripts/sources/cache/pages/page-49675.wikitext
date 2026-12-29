@@ -2053,6 +2053,8 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 </div>
 
 = Ranger AAs =
+'''[[Alternate Advancement#Archetype AAs|Archetype AAs]]''' include: Ambidexterity, Double Riposte, Entrap, Finishing Blow, Healing Adept, Healing Gift, Innate Camouflage, Point Blank Fire.
+
 All AAs are available at [[Alternate Advancement]], the class AAs listed here are updated automatically from there.
 {{#lsth:Alternate Advancement|Ranger Class AAs}}
 
@@ -2076,94 +2078,117 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 ! Level
 ! Skill
 ! Cap at 50
+! Cap Above 50
 |-
 | 1
 | [[1 Hand Blunt]]
 |250
+| 265
 |-
 | 1
 | [[Piercing|1 Hand Piercing]]
 |250
+| 265
 |-
 | 1
 | [[1 Hand Slashing]]
 |250
+| 265
 |-
 | 1
 | [[2 Hand Blunt]]
 |250
+| 265
 |-
 | 1
 | [[2H Piercing|2 Hand Piercing]]
 |250
+| 265
 |-
 | 1
 | [[2 Hand Slashing]]
 |250
+| 265
 |-
 | 1
 | [[Archery]]
 |270
+| 285
 |-
 | 1
 | [[Defense]]
 |220
+| 235
 |-
 |1
 | [[Dual Wield]]
 |210
+| 230
 |-
 | 1
 | [[Hand to Hand]]
 |210
+| 210
 |-
 | 1
 | [[Kick]]
 |
+| 250
 |-
 | 1
 | [[Offense]]
 |210
+| 235
 |-
 |1
 | [[Taunt]]
 |170
+| 185
 |-
 | 1
 | [[Throwing]]
 |250
+| 265
 |-
 | 1
 | [[Strategy]]
 |
+| 250
 |-
 | 10
 | [[Disarm]]
 | ?
+| 280
 |-
 | 10 
 | [[Dodge]]
 |205
+| 230
 |-
 | 10
 | [[Parry]]
 |205
+| 230
 |-
 | 15
 | [[Block]]
 |180
+| 205
 |-
 | 20
 | [[Double Attack]]
 |225
+| 235
 |-
 | 20
 | [[Riposte]]
 |155
+| 180
 |-
 | 46
 | [[Skill Triple Attack|Triple Attack]]
 |100
+| 175
 |}
 
 == Casting Skills ==
@@ -2179,43 +2204,43 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 | No
 | [[Abjuration]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Alteration]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Conjuration]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Divination]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Evocation]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Channelling]]
 | 200
-| 200
+| 210
 |-
 | 1
 | No
 | [[Meditate]]
 | 235
-| 252
+| 275
 |}
 
 == Miscellaneous Skills ==
@@ -2230,13 +2255,13 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 | No
 | [[Athletics]]
 | ?
-| ?
+| 250
 |-
 | 1
 | No
 | [[Strategy]]
 | ?
-| ?
+| 250
 |-	
 | 1
 | No
@@ -2266,13 +2291,13 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 | No
 | [[Alcohol Tolerance]]
 | 255
-| 255
+| 300
 |-
 | 1
 | No
 | [[Beg]]
 | 200
-| 200
+| 275
 |-
 | 1
 | No
@@ -2290,7 +2315,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 | No
 | [[Swimming]]
 | 200
-| 200
+| 275
 |}
 
 = Reincarnation =

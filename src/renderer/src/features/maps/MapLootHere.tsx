@@ -4,8 +4,8 @@
 //
 // IT LIVES IN THE SIDEBAR, beside the mob list, because the two answer one question from two ends ("what is here")
 // and point at each other: a mob in a loot row opens that mob's card and rings its pin, and the mob list carries the
-// upgrade marker. The travel row above the map cannot take it: its height is set by its fold alone (BRANCH_NOTES,
-// Maps), and a list there would move the map.
+// upgrade marker. The travel row above the map cannot take it: its height is set by its fold alone (docs
+// areas/maps.md), and a list there would move the map.
 //
 // Each row: the item (the app's item card on hover, the Loot tab on click), its gain or why it is listed, its slot,
 // and the mobs that drop it here. The sidebar's search box narrows these rows too (item and mob names).

@@ -12,7 +12,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { POPUP_EDGE, POPUP_MODIFIERS, placeInside, popupMaxHeight, type PlaceInsideOptions } from '../src/renderer/src/lib/popupBounds'
+import { PAGE_GUTTER, POPUP_EDGE, POPUP_MODIFIERS, POPUP_PADDING, placeInside, popupMaxHeight, type PlaceInsideOptions } from '../src/renderer/src/lib/popupBounds'
 
 const VIEW = { width: 1000, height: 800 }
 const BELOW: PlaceInsideOptions = { prefer: 'below', gap: 4, edge: 8 }
@@ -92,11 +92,15 @@ test('the modifiers flip, slide on both axes with the edge gap, cap the height a
   const byName = new Map(POPUP_MODIFIERS.map((m) => [m.name, m]))
   const flip = byName.get('flip') as { enabled: boolean; options: Record<string, unknown> }
   assert.equal(flip.enabled, true)
-  assert.deepEqual(flip.options, { padding: POPUP_EDGE, rootBoundary: 'viewport' })
+  assert.deepEqual(flip.options, { padding: POPUP_PADDING, rootBoundary: 'viewport' })
   const po = byName.get('preventOverflow') as { enabled: boolean; options: Record<string, unknown> }
   assert.equal(po.enabled, true)
-  assert.deepEqual(po.options, { mainAxis: true, altAxis: true, padding: POPUP_EDGE, rootBoundary: 'viewport' })
+  assert.deepEqual(po.options, { mainAxis: true, altAxis: true, padding: POPUP_PADDING, rootBoundary: 'viewport' })
   assert.equal(POPUP_EDGE, 8)
+  // The page ends where its scrollbar's strip begins, so the right gap counts the strip too.
+  assert.deepEqual(POPUP_PADDING, { top: 8, right: PAGE_GUTTER + 8, bottom: 8, left: 8 })
+  const bars = readFileSync(join(import.meta.dirname, '../src/renderer/src/theme/theme.ts'), 'utf8')
+  assert.equal(Number(/const SCROLLBAR_SIZE = (\d+)/.exec(bars)?.[1]), PAGE_GUTTER, 'the theme and the popups agree on the strip')
   const fit = byName.get('eqFitViewportHeight') as { phase: string; fn: unknown }
   assert.equal(fit.phase, 'beforeRead', 'the cap must land before popperOffsets, flip and preventOverflow read the size')
   assert.equal(typeof fit.fn, 'function')

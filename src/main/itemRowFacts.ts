@@ -10,12 +10,13 @@ import { itemBaseName, itemTierFromName, statLabel, type ItemStatBlock } from '.
 import { isClassAbbr } from '../shared/classCombo'
 import { scaleStatBlock, upgradeStateForTier, withPenaltyRule } from '../shared/itemUpgrade'
 import { withUpgradeRule } from '../shared/itemNotUpgradeable'
-import { mergeItemSources, sourceItemKey } from '../shared/itemSources'
+import { mergeItemSources, sourceItemKey, type ItemSource } from '../shared/itemSources'
 import { scrollSpellName } from '../shared/scrollSpell'
 import { tradeskillOf, type Tradeskill } from '../shared/tradeskills'
 import { zoneEntryFor } from '../shared/zones'
 import poskyJson from '../renderer/src/data/eqlegends/posky.json'
 import { committedSources } from './committedItemSources'
+import { cleanupFactsOf } from './itemCleanupFacts'
 import { heldKnowledge, itemDbRecords, itemMarks } from './itemLookup'
 import { itemKey } from './itemsDb'
 import { loadSpellDb } from './data/spellDb'
@@ -123,11 +124,13 @@ function otherUse(name: string, k: Omit<ItemKnowledge, 'cached'>, rewardOf: read
   return rewardOf.length > 0 ? 'Quest reward' : undefined
 }
 
-function dropsOf(name: string, k: Omit<ItemKnowledge, 'cached'> | null): ItemRowDrop[] {
+function sourcesOf(name: string, k: Omit<ItemKnowledge, 'cached'> | null): ItemSource[] {
   const keys = new Set([sourceItemKey(name), ...(k?.page === undefined ? [] : [sourceItemKey(k.page)])])
   const catalog = [...keys].flatMap((key) => committedSources().get(key) ?? [])
-  return mergeItemSources(catalog, k?.dropsFrom).map((s) => ({ mob: s.mob, ...(s.zones[0] === undefined ? {} : { zone: s.zones[0] }) }))
+  return mergeItemSources(catalog, k?.dropsFrom)
 }
+
+const dropOf = (s: ItemSource): ItemRowDrop => ({ mob: s.mob, ...(s.zones[0] === undefined ? {} : { zone: s.zones[0] }) })
 
 const isQuestFlag = (flag: string): boolean => /^quest(?: item)?$/i.test(flag)
 
@@ -146,6 +149,12 @@ function materialOf(key: string, record: Omit<ItemKnowledge, 'cached'> | null): 
 const merchantValueOf = (record: Omit<ItemKnowledge, 'cached'> | null): Pick<ItemRowFacts, 'merchantValue'> =>
   record?.merchantValue === undefined ? {} : { merchantValue: record.merchantValue }
 
+/** What the page itself adds: its note, and the facts Cleanup judges by. Nothing without a page. */
+function pageOnly(base: string, record: Omit<ItemKnowledge, 'cached'> | null, sources: readonly ItemSource[], rewardOf: readonly string[]): Pick<ItemRowFacts, 'note' | 'cleanup'> {
+  if (record === null) return {}
+  return { ...(record.summary === undefined ? {} : { note: record.summary }), cleanup: cleanupFactsOf(base, record, sources, rewardOf) }
+}
+
 /** One name's facts. */
 function factsOf(name: string): ItemRowFacts {
   const base = itemBaseName(name)
@@ -154,6 +163,7 @@ function factsOf(name: string): ItemRowFacts {
   const facts = blockFacts(record === null ? undefined : blockAt(name, record))
   // Most Kunark scrolls have no item page: the spell's own page answers for them.
   const scroll = record === null && knownScroll(base)
+  const sources = sourcesOf(base, record)
   const other = record === null ? undefined : otherUse(name, record, sides.rewardOf)
   return {
     page: record !== null || scroll,
@@ -161,11 +171,11 @@ function factsOf(name: string): ItemRowFacts {
     ...(facts.slot === undefined && facts.flags.some(isQuestFlag) ? { questItem: true as const } : {}),
     ...materialOf(itemKey(base), record),
     ...(scroll ? { other: 'Spell scroll' } : other === undefined ? {} : { other }),
-    ...(record?.summary === undefined ? {} : { note: record.summary }),
     ...facts,
     eras: itemMarks([base])[base]?.eras ?? [],
-    drops: dropsOf(base, record),
-    ...merchantValueOf(record)
+    drops: sources.map(dropOf),
+    ...merchantValueOf(record),
+    ...pageOnly(base, record, sources, sides.rewardOf)
   }
 }
 

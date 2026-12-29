@@ -6,8 +6,8 @@ done without the other.
 
 [Back to the plan](README.md) · Needs: phase 2 · Touches the game folder: no
 
-Both pieces carry more uncertainty than the earlier phases. Each begins with a step that finds
-out whether the rest is possible, and the plan accepts "no" as an answer.
+Built. The rules in force are in `docs/community/agent/areas/log-archive.md`: where it and this file differ, it is right. The step
+numbers are kept because the code cites them; the build notes (files touched, how to undo) were removed on 2026-12-27.
 
 ## The two engine files
 
@@ -56,12 +56,9 @@ says needs the owner's agreement.
   leaves buckets for other keys alone.
 - **Needs**: step 5.1 answered yes, and the owner's agreement, because this writes to a file
   whose format belongs to the creator.
-- **Touches**: one new file in `src/main/`; one call before the attach.
-- **After this step**: resist history and learned messages continue across a rotation.
 - **Check**: a launch test on fixture files: the copied bucket is still there after the engine
   has written the file. The file's version number is checked first, and an unknown version is
   left alone.
-- **Undo**: revert the commit. Copied buckets stay in the file and are harmless.
 
 Agreement (owner, 2026-10-04): build it. What is best for the player decides it.
 
@@ -99,12 +96,6 @@ As built (2026-10-04), in `main/logArchive/engineBuckets.ts`:
 - **Call sites:** the rotation (`rotateNow`) and the launch check (`recoverLogArchiveAtLaunch`),
   both in `main/logArchive/actions.ts`. The plan named one call site; the read at the archive is
   the second, for the reason in the first bullet.
-- **Tests** (`tests/logArchiveBuckets.test.mts`, fixture files): the copy survives the engine
-  rewriting the file and holds only the archived share; a second launch does not copy again; an
-  unknown version is left alone at the archive, at launch and with the switch off; the switch off
-  takes the keys out and keeps the stashes, and turning it on again adds them back; an
-  unsealed segment waits; a restored segment is taken out; nothing is kept when the log was not
-  moved or for a second archive in one run; the wait ends at a write, or after its limit.
 
 ## Refreshing totals after a parser fix
 
@@ -116,10 +107,6 @@ every line, so the totals can be recomputed.
 
 - **Does**: the panel shows, for each segment, the app version that captured it, and marks
   segments captured by an older engine build.
-- **Touches**: the panel only. The fields are recorded since step 1.1.
-- **After this step**: a player can see which history predates a parser fix. Nothing is
-  recomputed. An older segment is as correct as it was on the day it was captured.
-- **Undo**: revert the commit.
 
 ### 5.4 Trial: fold an archive with a second engine
 
@@ -131,10 +118,6 @@ every line, so the totals can be recomputed.
   - The engine finds the client's spell table relative to the log's folder, so a log in a temp
     folder is folded without it.
   - A full fold of the measured 250 MB log took 55 seconds.
-- **Touches**: one new file in `src/main/`, reachable only from owner tools.
-- **After this step**: a written answer, recorded here: does the second fold produce the same
-  totals as the segment, given the same engine build?
-- **Undo**: delete the file.
 
 Finding (2026-10-04, measured): **yes. Given the same engine build, a second fold of the archive
 produces the totals the segment stored, in every module.**
@@ -181,11 +164,8 @@ So step 5.5 can be built.
   background, writes the new totals to a new segment file, confirms it reads back, and swaps it
   for the old one. The old file is kept until the next launch.
 - **Needs**: step 5.4 to have worked.
-- **Touches**: the file from 5.4; the panel.
-- **After this step**: a parser fix reaches archived history when the player asks for it.
 - **Check**: on a fixture, a segment captured with a snapshot that lacks one event kind gains
   it after the refresh.
-- **Undo**: the old segment file is restored from its kept copy.
 
 As built (2026-10-04):
 
@@ -207,10 +187,5 @@ As built (2026-10-04):
   `tests/logArchiveRefold.test.mts` cover the refusals and a failed or short refold leaving the
   file untouched.
 
-## When this phase is done
-
-| Question | Answer |
-|---|---|
-| What changed for players? | Resist history continues across a rotation, and archived history can be brought up to date. |
-| Can work stop after any single step? | Yes. Steps 5.1 and 5.4 produce findings only. |
-| What if 5.1 or 5.4 says no? | The plan stops there for that piece, and the README's list of losses is updated. |
+Since 2026-10-18 a refresh also runs by itself after an update that changes a reading: each archive is stamped with an epoch
+(`shared/logArchive/rereadEpoch.ts`), so it runs once per raise and not once per launch.

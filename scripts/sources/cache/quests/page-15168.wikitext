@@ -21,6 +21,8 @@
 
 == Reward ==
 
+You receive all three blades from completing this quest.
+
 * [[Jagged Blade of War]] (two-handed)
 * [[Blade of Tactics]] (one-handed, blue)
 * [[Blade of Strategy]] (one-handed, red)
@@ -133,7 +135,7 @@ These steps assume you already have the items from [[#Items You Can Get Any Time
 
 '''Stage 5: Jagged Blade of War'''
 <ul>
-<li data-eql-persist="step-combine-both-hilts-and-both-blades-in-the-red">Combine both hilts and both blades in the [[Red Scabbard]] to make the '''[[Jagged Blade of War]]'''</li>
+<li data-eql-persist="step-combine-both-hilts-and-both-blades-in-the-red">Combine both hilts and both blades in the [[Red Scabbard]] to receive the '''[[Jagged Blade of War]]''', '''[[Blade of Tactics]]''' and '''[[Blade of Strategy]]''' (all three at once, no further combining needed)</li>
 </ul>
 {{End}}
 
@@ -206,7 +208,7 @@ Hail [[Kargek Redblade]], ask '''Tell me about that scabbard''', then '''What fa
 
 === Stage 5: Jagged Blade of War ===
 
-Put the [[Jeweled Dragon Head Hilt]], [[Finely Crafted Dragon Head Hilt]], [[Ancient Sword Blade]] and [[Ancient Blade]] in the [[Red Scabbard]] and combine them to make the '''[[Jagged Blade of War]]'''!
+Put the [[Jeweled Dragon Head Hilt]], [[Finely Crafted Dragon Head Hilt]], [[Ancient Sword Blade]] and [[Ancient Blade]] in the [[Red Scabbard]] and combine them. You receive all three blades: the '''[[Jagged Blade of War]]''', the '''[[Blade of Tactics]]''' and the '''[[Blade of Strategy]]'''. No further combining is needed.
 
 == Full Dialogue ==
 

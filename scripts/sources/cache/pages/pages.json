@@ -31,6 +31,8 @@
 {"pageid":17072,"title":"UNKNOWN"},
 {"pageid":17236,"title":"Plane of Mischief Armor"},
 {"pageid":32027,"title":"Shadowed Weapons"},
+{"pageid":32034,"title":"Legionnaire Scale Armor"},
+{"pageid":32035,"title":"Scaled Hierophant Armor"},
 {"pageid":32045,"title":"Greenmist Armor"},
 {"pageid":32053,"title":"Tarnished Weapons"},
 {"pageid":32141,"title":"Shiverback-Hide Armor"},
@@ -92,6 +94,7 @@
 {"pageid":34140,"title":"Surefall Glade"},
 {"pageid":34141,"title":"Halas"},
 {"pageid":34162,"title":"The Hole"},
+{"pageid":34191,"title":"Plane of Sky"},
 {"pageid":34225,"title":"The Temple of Solusek Ro"},
 {"pageid":34226,"title":"Freeport"},
 {"pageid":34276,"title":"Neriak"},
@@ -807,5 +810,8 @@
 {"pageid":74500,"title":"Greater Vocaration: Earth Summon"},
 {"pageid":74502,"title":"Greater Vocaration: Water Summon"},
 {"pageid":74523,"title":"Truesilver Mail"},
-{"pageid":74561,"title":"Epic 1.0 Combined Route"}
+{"pageid":74561,"title":"Epic 1.0 Combined Route"},
+{"pageid":74668,"title":"Kunark Class Armor by Zones"},
+{"pageid":74693,"title":"Peasant woman"},
+{"pageid":74750,"title":"Planar Class Armor by Zones"}
 ]

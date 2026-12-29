@@ -42,6 +42,13 @@ test('a withdrawn spell answers too, after the live ones', () => {
   assert.equal(iconOf('Old Ward'), 77)
 })
 
+test("the Echo draws the Dirge's icon, which is its own in the client, until the dataset places it", () => {
+  const dirge = spell("Denon's Desperate Dirge", 100)
+  assert.equal(spellIconIndex({ spells: [dirge] })("Denon's Desperate Echo"), 100)
+  assert.equal(spellIconIndex({ spells: [dirge, spell("Denon's Desperate Echo", 7)] })("Denon's Desperate Echo"), 7)
+  assert.equal(spellIconIndex({ spells: [] })("Denon's Desperate Echo"), undefined)
+})
+
 // ---- THE SLIM TABLE (owner, 2026-12-21: "slimmer and smarter and more efficient for performance and
 // space"). The buff timer overlay asks main for `spellIconTable` instead of the whole dataset and
 // indexes it with `spellIconLookup`; both paths fold through one rule, so they must answer alike.

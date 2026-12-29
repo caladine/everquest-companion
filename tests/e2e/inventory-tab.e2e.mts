@@ -149,7 +149,7 @@ async function stepFilters(p: Page): Promise<void> {
   const inBank = await settle(async () => ((await countOf(p, bankOn)) === 1 ? text(p, COUNT) : ''), (t) => t !== '', { timeoutMs: 15_000 })
   const banked = Number(/^(\d+) of /.exec(inBank)?.[1] ?? '0')
   check('…and the bank ones of them', banked >= 1 && banked <= noUseRows && (await rowOf(p, NO_USE_ITEM).count()) === 1, inBank)
-  check('the pressed buttons say so', (await p.$$eval(`${VIEW} [aria-pressed="true"]`, (els) => els.length)) === 2)
+  check('the pressed buttons say so', (await p.$$eval(`${VIEW} [aria-pressed="true"]:not([data-testid^="inventory-mode-"])`, (els) => els.length)) === 2)
   await p.click(at('inventory-clear-filters'))
   check('Clear filters lists everything again', (await counted(p, `${String(ALL)} of ${String(ALL)}`)).startsWith(String(ALL)))
   await p.fill(at('inventory-search'), 'phara dar')
@@ -332,8 +332,8 @@ async function drag(p: Page, col: string, dx: number): Promise<void> {
 
 /**
  * THE COLUMNS RESIZE (owner, 2026-12-17, the tab at a very wide window: "allow users to adjust column widths if they want
- * to"): a grip on every header; a drag on Used for widens it and the Item takes the rest; the Item's own edge widens
- * Used for; the widths survive a reload; a double-click puts a column back to its fit; an arrow key on a focused grip
+ * to"): a grip on every header; a drag on Used for widens it, the Item's own edge narrows the Item, and no other
+ * column moves (owner, 2026-12-27: the edge follows the mouse); the widths survive a reload; a double-click puts a column back to its fit; an arrow key on a focused grip
  * steps 8 px; the Columns picker's "Reset column widths" puts every one back, with no sideways scroll.
  */
 async function stepResize(p: Page): Promise<void> {
@@ -349,11 +349,11 @@ async function stepResize(p: Page): Promise<void> {
   const use1 = await settle(() => colWidth(p, 'use'), (w) => Math.abs(w - (use0 + 200)) <= 2, { timeoutMs: 5_000 })
   const name1 = await colWidth(p, 'name')
   check('a drag on Used for widens it by the move', Math.abs(use1 - (use0 + 200)) <= 2, `${String(use0)} → ${String(use1)}`)
-  check('…and the Item takes the rest', Math.abs(name0 - name1 - (use1 - use0)) <= 2, `${String(name0)} → ${String(name1)}`)
+  check('…and the Item keeps its width', Math.abs(name1 - name0) <= 2, `${String(name0)} → ${String(name1)}`)
   await drag(p, 'name', -300)
-  const use2 = await settle(() => colWidth(p, 'use'), (w) => w > use1 + 250, { timeoutMs: 5_000 })
-  const name2 = await colWidth(p, 'name')
-  check("the Item's edge dragged left makes it narrower and Used for wider", use2 > use1 + 250 && name2 < name1 - 250, `Item ${String(name1)} → ${String(name2)}, Used for ${String(use1)} → ${String(use2)}`)
+  const name2 = await settle(() => colWidth(p, 'name'), (w) => Math.abs(w - (name1 - 300)) <= 2, { timeoutMs: 5_000 })
+  const use2 = await colWidth(p, 'use')
+  check("the Item's edge dragged left narrows it by the move and leaves Used for alone", Math.abs(name2 - (name1 - 300)) <= 2 && Math.abs(use2 - use1) <= 2, `Item ${String(name1)} → ${String(name2)}, Used for ${String(use1)} → ${String(use2)}`)
   const dragged = await widths(p)
   console.log(`2300 dragged: ${dragged.heads}; over ${String(dragged.over)}; stored ${String(await storedWidths(p))}`)
   check('still no sideways scroll', dragged.over <= 0, String(dragged.over))

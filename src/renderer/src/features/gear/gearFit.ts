@@ -7,7 +7,7 @@
 // app's font), up to its kind's maximum (`gearHeaders.columnMaxPx`), and never under its header floor
 // (`gearHeaders.headerMinPx`). The Item column takes what the others leave and never less than its own
 // fit; a pane narrower than the sum scrolls the table sideways in its own box. A width the user dragged
-// or fitted still wins (`gearHeaders.statedColumnPx`), inside the same max.
+// or fitted still wins (`gearHeaders.statedColumnPx`), up to a little less than the panel (owner, 2026-12-27).
 
 import type { GearDerivedOpts } from '@shared/planner/gearScale'
 import type { FitColumn, FitMetrics } from '../../lib/columnFit'

@@ -53,7 +53,7 @@ You don't need to be on a step of the quest to get these, so gather them wheneve
 | A ravener || [[Kaesora]] || 1
 |-
 | <ul style="margin-top:0; margin-bottom:0;"><li data-eql-persist="anytime-power-of-earth">[[Power of Earth]]</li></ul>
-| [[a fairy guard]] || [[Lesser Faydark]] || 1
+| [[a fairy guard]] or [[a faerie guard]]|| [[Lesser Faydark]] || 1
 |-
 | <ul style="margin-top:0; margin-bottom:0;"><li data-eql-persist="anytime-the-four-torn-pages-of-mastery-a-shovel-and-a-broom">The four Torn Pages of Mastery, [[A Shovel]] and [[A Broom]]</li></ul>
 | The magicians || [[Najena]] || 1

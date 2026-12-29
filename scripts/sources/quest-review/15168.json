@@ -493,11 +493,11 @@
     ]
   },
   "page": "Warrior Epic Quest",
-  "pageRev": 224090,
+  "pageRev": 224682,
   "pageid": 15168,
   "reason": "missing",
-  "reviewedAt": "2026-12-25",
-  "rulesHash": "4d9e537062af",
+  "reviewedAt": "2026-12-28",
+  "rulesHash": "3866be3f69ae",
   "validation": {
     "ok": true,
     "unmatched": [],

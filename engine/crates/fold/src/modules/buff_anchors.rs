@@ -248,6 +248,15 @@ impl CastAnchors {
         caster_trusted(caster) || self.externals.contains(&caster_key(caster))
     }
 
+    /// The learner's caster key for a name a line stated outright, or `None` for a caster whose work
+    /// is not drawn: [`CastAnchors::trusted`]'s answer without a cast line to hang it on.
+    pub fn trusted_caster(&self, name: &str) -> Option<String> {
+        if caster_trusted(name) {
+            return Some(SELF_CASTER.to_string());
+        }
+        self.trusted(name).then(|| caster_key(name))
+    }
+
     /// `<Name> begins casting <S>.` — recorded ONLY for a caster on the externals allowlist. An
     /// anchor from anybody else is the stranger's-buff case the gate exists to refuse.
     pub fn note_other_cast(&mut self, caster: &str, spell: &str, ts: i64) {

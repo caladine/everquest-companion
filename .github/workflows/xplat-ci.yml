@@ -1,15 +1,16 @@
-# Cross-platform tests (beta): the engine, typecheck and unit suite on Linux and macOS, the e2e
+# Cross-platform tests (beta): the engine, typecheck and unit suite on Linux, the e2e
 # suite on Linux under a virtual display, and the Linux AppImage (phase 1, a workflow artifact only). Phase 0 of the Linux and Mac plan
 # (docs/community/plans/2026-12-22-linux-mac.md; owner, 2026-12-22: "I wouldn't mind a native Linux
-# or Mac build", "Queue it all and do it all").
+# or Mac build", "Queue it all and do it all"). No Mac job since 2026-12-28 (owner: "Turn it off"): there is no Mac
+# version, and a run whose Mac job got no runner was marked failed.
 #
 # INFORMATIONAL ONLY. It publishes nothing: the one package it builds (the Linux AppImage) is kept as
 # a workflow artifact for 7 days, never attached to a release. No release step reads it:
 # community-release.yml, publish-release.sh, release-gate.sh and verify-release.sh never look at
-# this workflow, and every job is `continue-on-error`, so a red Linux or macOS job leaves the run
+# this workflow, and every job is `continue-on-error`, so a red Linux job leaves the run
 # green and can never hold a Windows release back. Read the JOBS, not the run's tick: a failed job
-# shows a red cross inside a green run. Known Linux and macOS reds are listed in the plan
-# ("Known Linux and Mac test reds"); a red not on that list is new (RELEASING.md, "Cross-platform
+# shows a red cross inside a green run. Known Linux reds are listed in the plan
+# ("Known Linux test reds"); a red not on that list is new (RELEASING.md, "Cross-platform
 # tests (beta)").
 #
 # WHEN IT RUNS: by hand (`gh workflow run xplat-ci.yml --repo kaltinril/everquest-companion --ref
@@ -56,18 +57,10 @@ jobs:
   # The engine's cargo tests, typecheck and the unit suite. Each step after the install runs even
   # when an earlier one failed, so one run reports every red.
   unit:
-    name: Engine, typecheck and unit tests (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Engine, typecheck and unit tests (ubuntu-latest)
+    runs-on: ubuntu-latest
     continue-on-error: true
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        # macOS on an Intel image since 2026-12-22: the first run's macos-latest (Apple Silicon) job
-        # waited 15 minutes for a runner and never started. Intel images are taken by the queue at
-        # once and test the same code; the Mac build itself is on hold (owner, Q35). Back to
-        # macos-latest when Mac work starts (an Apple Silicon engine is what most players need).
-        os: [ubuntu-latest, macos-15-intel]
     permissions:
       contents: read
     steps:

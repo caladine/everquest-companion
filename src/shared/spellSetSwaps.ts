@@ -4,7 +4,7 @@
 // older rung, the same on one dimmed line): "use your best choic ebecause i don't understand your
 // question, perhaps highlight the spell that's being recommended to change i dunno". So the diff reads
 // as changes, one a row, "your spell → suggested spell", the incoming spell the highlighted one:
-//   1. an older rung with its newer rung ("Minor Healing → Healing Light", newer rank);
+//   1. an older rung with its newer rung ("Minor Healing → Healing Light", newer spell);
 //   2. what is only in yours with what is only in the suggestion, the suggestion's order (best first):
 //      "Resist Cold → Chloroplast";
 //   3. what is left of one side: "add Celestial Healing" or "drop Resist Poison". Only one side can
@@ -30,6 +30,8 @@ export interface SpellSwap<G> {
   out?: string
   /** The suggested gem that comes in; absent on `drop`. */
   in?: G
+  /** On an `upgrade`: what the change is for, in a few words (`swapGainWords`, spellSwapGain.ts). */
+  gain?: string
 }
 
 export interface SpellSwapList<G> {
@@ -78,10 +80,12 @@ export function swapsFromPairs<G extends { name: string }>(pairs: readonly Spell
   return { swaps, same: kept }
 }
 
-/** The line over the swaps: "To match the suggestion, change 3 spells in Gamma Heals:". */
-export function swapsHeader(setName: string, changes: number): string {
-  if (changes === 0) return `${setName} already matches the suggestion.`
-  return `To match the suggestion, change ${String(changes)} ${changes === 1 ? 'spell' : 'spells'} in ${setName}:`
+/**
+ * The fold over the swaps: "Compare with Gamma Heals (3 different)". It says what a press does (owner, 2026-12-27:
+ * "8 to change is confusing, maybe "see recommended comparison" or "See comparison"").
+ */
+export function changesLabel(setName: string, changes: number): string {
+  return changes === 0 ? `${setName} already matches` : `Compare with ${setName} (${String(changes)} different)`
 }
 
 /** The collapsed line of what both hold: "4 spells already match". */

@@ -94,87 +94,87 @@ General AAs are available to all classes, regardless of level or selection. Thes
 Every class in EQL has Archetype AAs, some classes have more than others. The Archetype tab will show you all of the Archetype AAs available to your currently chosen class combo.
 
 {| class="wikitable sortable"
-! Name !! Ranks !! Cost !! Description
+! Name !! Classes !! Ranks !! Cost !! Description
 |-
-| Acrobatics || 3 || 3/6/9 || This passive ability reduces the damage that you take from falling by increasing the effectiveness of your safe fall skill by 10/20/30%. Requirements: Level 1.
+| Acrobatics || BRD, MNK, ROG || 3 || 3/6/9 || This passive ability reduces the damage that you take from falling by increasing the effectiveness of your safe fall skill by 10/20/30%. Requirements: Level 1.
 |-
-| Ambidexterity || 2 || 9/12 || This passive ability increases your chance to successfully dual wield by 32%.<br>Rank 2: Allows your offhand weapon to utilize 20% of its minimum damage bonus.<br>Requirements: Level 1/51.
+| Ambidexterity || BRD, BST, MNK, RNG, ROG, WAR || 2 || 9/12 || This passive ability increases your chance to successfully dual wield by 32%.<br>Rank 2: Allows your offhand weapon to utilize 20% of its minimum damage bonus.<br>Requirements: Level 1/51.
 |-
-| Burst of Power || 12 || 3/6/9/11/13<br><small>Ranks 1–5</small><br>19 <small>(Rank 8)</small> || ''Ranks 1–3''<br>This passive ability increases your flurry chance (up to two extra attacks after a primary slot triple attack) by 7/11/15%. Requirements: Level 46.
+| Burst of Power || BER, WAR || 12 || 3/6/9/11/13<br><small>Ranks 1–5</small><br>19 <small>(Rank 8)</small> || ''Ranks 1–3''<br>This passive ability increases your flurry chance (up to two extra attacks after a primary slot triple attack) by 7/11/15%. Requirements: Level 46.
 |-
-| Companion's Discipline || 1 || 2 || This passive ability allows you to give your pet advanced commands. Hotkeys for these commands can be created using the pet control window. Hold and Greater Hold - /pet hold -or- /pet ghold. When your pet is in the hold state, your pet will only attack something when you tell it to, and your pet will continue to attack anything on its hate list after that point. Once the encounter is finished, your pet will automatically go back to a held state. If your pet is never told to exclusively attack anything, your pet will never attack anything, even if something is attacking it. The greater hold state forces your pet to not add anything to its hatelist unless specifically added by you. You can add a target to your pet's hatelist with either /pet attack or /pet qattack. Requirements: Level 1.
+| Companion's Discipline || ? || 1 || 2 || This passive ability allows you to give your pet advanced commands. Hotkeys for these commands can be created using the pet control window. Hold and Greater Hold - /pet hold -or- /pet ghold. When your pet is in the hold state, your pet will only attack something when you tell it to, and your pet will continue to attack anything on its hate list after that point. Once the encounter is finished, your pet will automatically go back to a held state. If your pet is never told to exclusively attack anything, your pet will never attack anything, even if something is attacking it. The greater hold state forces your pet to not add anything to its hatelist unless specifically added by you. You can add a target to your pet's hatelist with either /pet attack or /pet qattack. Requirements: Level 1.
 |-
-| Critical Affliction || 6 || 3/6/9/12/15/18 || This passive ability increases the chance your damage over time spells will deal critical damage at each 6 second interval they are active by 3/6/9%. Requirements: Level 1.<br>''Rank 6''<br>Increases the critical damage chance by 18%. Requirements: Level 55.
+| Critical Affliction || ? || 6 || 3/6/9/12/15/18 || This passive ability increases the chance your damage over time spells will deal critical damage at each 6 second interval they are active by 3/6/9%. Requirements: Level 1.<br>''Rank 6''<br>Increases the critical damage chance by 18%. Requirements: Level 55.
 |-
-| Destructive Cascade || 3 || 2/4/6 || This passive ability increases the damage dealt by your critical damage over time spells by 125/150/175%. Requires Critical Affliction rank 1/2/3. Requirements: Level 1.
+| Destructive Cascade || ? || 3 || 2/4/6 || This passive ability increases the damage dealt by your critical damage over time spells by 125/150/175%. Requires Critical Affliction rank 1/2/3. Requirements: Level 1.
 |-
-| Destructive Fury || 3 || 2/4/6 || This passive ability increases the damage dealt by your critical direct damage spells by 30/60/100%. Requirements: Level 1, Fury of Magic at Level 1.
+| Destructive Fury || ? || 3 || 2/4/6 || This passive ability increases the damage dealt by your critical direct damage spells by 30/60/100%. Requirements: Level 1, Fury of Magic at Level 1.
 |-
-| Double Riposte || 6 || 3/6/9/3/?/? || This passive ability grants you a 5%/10%/15%/?/?/30% chance to perform a double riposte. Requirements: Level 15.<br>''Rank 6''<br>Grants a 30% chance to perform a double riposte. Requirements: Level 54.
+| Double Riposte || BER, BRD, BST, MNK, PAL, RNG, ROG, SHD, WAR || 6 || 3/6/9/3/3/3 || This passive ability grants you a 5%/10%/15%/?/?/30% chance to perform a double riposte. Requirements: Level 15.<br>''Rank 6''<br>Grants a 30% chance to perform a double riposte. Requirements: Level 54.
 |-
-| Entrap || 1 ||  || Ability Timer(s): 4.
+| Entrap || DRU, RNG || 1 ||  || Ability Timer(s): 4.
 |-
-| Exodus || 1 || 6 || Ability Activation ID: 43 - Refresh Time: 1:12:00 - Ability Timer(s): 106. This ability, when activated, teleports all group members within a 100 foot radius to a relatively safe location in your current zone with a 0.1 second cast time. Requirements: Level 10.
+| Exodus || DRU, WIZ || 4 || 6/?/?/? || Ability Activation ID: 43 - Refresh Time: 1:12:00 - Ability Timer(s): 106. This ability, when activated, teleports all group members within a 100 foot radius to a relatively safe location in your current zone with a 0.1 second cast time. Requirements: Level 10.
 |-
-| Finishing Blow || 6 || 2/4/6/8<br><small>Ranks 1–4</small> || ''Ranks 1–3''<br>This passive ability grants your critical melee attacks a 100% chance to deal 100/200/300% damage to level 50/53/55 and lower NPC targets with 10/12/15% or less health. Requirements: Level 1.<br>''Rank 6''<br>Grants your critical melee attacks a 100% chance to deal 600% damage to level 60 and lower NPC targets with 15% or less health. Requirements: Level 55.
+| Finishing Blow || BER, BRD, BST, MNK, PAL, RNG, ROG, SHD, WAR || 6 || 2/4/6/8/?/12 || ''Ranks 1–3''<br>This passive ability grants your critical melee attacks a 100% chance to deal 100/200/300% damage to level 50/53/55 and lower NPC targets with 10/12/15% or less health. Requirements: Level 1.<br>''Rank 6''<br>Grants your critical melee attacks a 100% chance to deal 600% damage to level 60 and lower NPC targets with 15% or less health. Requirements: Level 55.
 |-
-| Fury of Magic || 6 || 1/2/3/4/6<br><small>Ranks 1–5</small> || ''Ranks 1–4''<br>This passive ability increases your chance to land a critical hit with your direct damage spells by 2/4/7/10%. Requirements: Level 1.<br>''Rank 6''<br>Increases your chance to land a critical hit with your direct damage spells by 14%. Requirements: Level 53.
+| Fury of Magic || ? || 6 || 1/2/3/4/6<br><small>Ranks 1–5</small> || ''Ranks 1–4''<br>This passive ability increases your chance to land a critical hit with your direct damage spells by 2/4/7/10%. Requirements: Level 1.<br>''Rank 6''<br>Increases your chance to land a critical hit with your direct damage spells by 14%. Requirements: Level 53.
 |-
-| Healing Adept || 6 || 2/4/6/8<br><small>Ranks 1–4</small> || ''Ranks 1–3''<br>This passive ability increases the effectiveness of your instant-duration healing spells by 2/5/10%. Requirements: Level 1.<br>''Rank 6''<br>Increases the effectiveness of your instant-duration healing spells by 19%. Requirements: Level 54.
+| Healing Adept || BST, CLR, DRU, PAL, RNG, SHM || 6 || 2/4/6/8<br><small>Ranks 1–4</small> || ''Ranks 1–3''<br>This passive ability increases the effectiveness of your instant-duration healing spells by 2/5/10%. Requirements: Level 1.<br>''Rank 6''<br>Increases the effectiveness of your instant-duration healing spells by 19%. Requirements: Level 54.
 |-
-| Healing Boon || 6 || 3/6/9/12/?/? || This passive ability increased chance that your heal-over-time spells will exceptionally heal their target by 3/6/10/?/?/?%. An exceptional heal does double healing value of the spell for that 6 second interval. Requirements: Level 1.
+| Healing Boon || CLR, DRU, PAL, SHM || 6 || 3/6/9/12/?/? || This passive ability increased chance that your heal-over-time spells will exceptionally heal their target by 3/6/10/?/?/?%. An exceptional heal does double healing value of the spell for that 6 second interval. Requirements: Level 1.
 |-
-| Healing Gift || 6 || 2/4/6/8/?/12 || ''Ranks 1–3''<br>This passive ability grants your instant-duration healing spells a 3%/6%/10% chance to score an exceptional heal. An exceptional heal doubles the healing value of the spell. Requirements: Level 1.
+| Healing Gift || BST, CLR, DRU, PAL, RNG, SHM || 6 || 2/4/6/8/?/12 || ''Ranks 1–3''<br>This passive ability grants your instant-duration healing spells a 3%/6%/10% chance to score an exceptional heal. An exceptional heal doubles the healing value of the spell. Requirements: Level 1.
 |-
-| Improved Bash || 1 || 6 || This passive ability allows you to use your bash skill to be used without a shield, and will always use the base AC from among equipped weapons or shields. The Improved Bash AA can now utilize the best item (weapon or shield) from the primary, secondary, or Any slots. Requirements: Level 1.
+| Improved Bash || PAL, SHD, WAR || 1 || 6 || This passive ability allows you to use your bash skill to be used without a shield, and will always use the base AC from among equipped weapons or shields. The Improved Bash AA can now utilize the best item (weapon or shield) from the primary, secondary, or Any slots. Requirements: Level 1.
 |-
-| Innate Camouflage || 1 || 5 || Ability Activation ID: 80 - Refresh Time: 0:00:07 - Ability Timer(s): 103. This ability, when activated, grants you standard invisibility for up to 20 minutes. Requirements: Level 40.<br>
+| Innate Camouflage || DRU, RNG || 1 || 5 || Ability Activation ID: 80 - Refresh Time: 0:00:07 - Ability Timer(s): 103. This ability, when activated, grants you standard invisibility for up to 20 minutes. Requirements: Level 40.<br>
 Can wear off in under 20 minutes, but is instant-cast and has only a 7-second cooldown.
 |-
 |-
-| Innate Enlightenment || 5 || 5/?/?/?/? || Those who have meditated extensively find themselves able to expand their capacity of both Insight and Intellect. This passive ability increases the maximum that your wisdom and intelligence can be raised to by 10 points. Requirements: Level 51/?/?/?/?.
+| Innate Enlightenment || ENC, ? || 5 || 5/?/?/?/? || Those who have meditated extensively find themselves able to expand their capacity of both Insight and Intellect. This passive ability increases the maximum that your wisdom and intelligence can be raised to by 10 points. Requirements: Level 51/?/?/?/?.
 |-
-| Innate Invis to Undead || 1 || 3 || Ability Activation ID: 37 - Refresh Time: 0:00:07 - Ability Timer(s): 53. This ability, when activated, renders you invisible to most undead creatures for up to 27 minutes. Requirements: Level 40.
+| Innate Invis to Undead || CLR, NEC || 1 || 3 || Ability Activation ID: 37 - Refresh Time: 0:00:07 - Ability Timer(s): 53. This ability, when activated, renders you invisible to most undead creatures for up to 27 minutes. Requirements: Level 40.
 |-
-| Intimidation || 1 || 0 || This passive ability causes successful uses of your intimidate skill to trigger Intimidation I which causes a level 70 or lower target to run away in fear for 0:00:18. Requirements: Level 1.
+| Intimidation || BER, BRD, MNK, ROG, WAR || 1 || 0 || This passive ability causes successful uses of your intimidate skill to trigger Intimidation I which causes a level 70 or lower target to run away in fear for 0:00:18. Requirements: Level 1.
 |-
-| Mass Group Buff || 1 || 9 || Ability Activation ID: 35 - Refresh Time: 1:12:00 - Ability Timer(s): 1. This ability, when activated, doubles the mana cost of your next spell or ability that can be affected by the Mass Group Buff and causes it to land on all allies within the spell's radius. Requirements: Level 50.
+| Mass Group Buff || ? || 1 || 9 || Ability Activation ID: 35 - Refresh Time: 1:12:00 - Ability Timer(s): 1. This ability, when activated, doubles the mana cost of your next spell or ability that can be affected by the Mass Group Buff and causes it to land on all allies within the spell's radius. Requirements: Level 50.
 |-
-| Master of All || 1 || 10 || This passive ability allows you to increase all your specializations. Specialized schools of magic benefit from a reduction in mana cost and fizzle chance. Requirements: Level 20.
+| Master of All || ENC, ? || 1 || 10 || This passive ability allows you to increase all your specializations. Specialized schools of magic benefit from a reduction in mana cost and fizzle chance. Requirements: Level 20.
 |-
-| Mastery of the Past || 6 || 2/4/6/8/?/? || This passive ability makes it impossible for you to fizzle level 20/40/52/53/?/? or lower spells. Requirements: Level 1. Rank 4: Level 53.
+| Mastery of the Past || ? || 6 || 2/4/6/8/?/? || This passive ability makes it impossible for you to fizzle level 20/40/52/53/?/? or lower spells. Requirements: Level 1. Rank 4: Level 53.
 |-
-| Mend Companion || 4 || 5/6/7/8 || Ability Activation ID: 58 - Refresh Time: 0:10:00 - Ability Timer(s): 104. Mend Companion I, when activated, instantly heals your pet for 5000 health. Requirements: Level 39.
+| Mend Companion || BST, MAG, NEC || 4 || 5/6/7/8 || Ability Activation ID: 58 - Refresh Time: 0:10:00 - Ability Timer(s): 104. Mend Companion I, when activated, instantly heals your pet for 5000 health. Requirements: Level 39.
 |-
-| Mental Clarity || 8 || 2/3/4/5/6/7/?/? || This passive ability increases your mana regeneration by 1 points per rank. Requirements: Level 1.
+| Mental Clarity || ? || 8 || 2/3/4/5/6/7/?/? || This passive ability increases your mana regeneration by 1 points per rank. Requirements: Level 1.
 |-
-| Mnemonic Retention || 6 || 1/1/2/2/3/3 || This passive ability increases the capacity of your spell casting window allowing you to memorize 1/2/3/4/5/6 additional spell. Requirements: Level 1.
+| Mnemonic Retention || ? || 6 || 1/1/2/2/3/3 || This passive ability increases the capacity of your spell casting window allowing you to memorize 1/2/3/4/5/6 additional spell. Requirements: Level 1.
 |-
-| Persistent Casting || 6 || 1/2/3/4/5/6 || This passive ability grants you a 11% chance (per rank) to regain your concentration and complete a spell cast when stunned. Requirements: Level 1.
+| Persistent Casting || ? || 6 || 1/2/3/4/5/6 || This passive ability grants you a 11% chance (per rank) to regain your concentration and complete a spell cast when stunned. Requirements: Level 1.
 |-
-| Pet Affinity || 1 || 2 || Allows your pet to benefit from group beneficial spells and songs. Requirements: level 1.<br>NOTE: This AA is ''not'' required for Quick Buff to affect your pet for single-target spells. This AA ''is'' required for "group" spells to affect your pet. Requirements: Level 1.
+| Pet Affinity || ENC, ? || 1 || 2 || Allows your pet to benefit from group beneficial spells and songs. Requirements: level 1.<br>NOTE: This AA is ''not'' required for Quick Buff to affect your pet for single-target spells. This AA ''is'' required for "group" spells to affect your pet. Requirements: Level 1.
 |-
-| Physical Enhancement || 1 || 3 || This passive ability increases your melee avoidance by 2% and your armor class soft cap by 2%. Requirements: Level 1.
+| Physical Enhancement || ? || 1 || 3 || This passive ability increases your melee avoidance by 2% and your armor class soft cap by 2%. Requirements: Level 1.
 |-
-| Point Blank Fire || 1 || 0 || This toggleable ability causes your auto attacks to prefer your ranged weapons, even in melee range. Additionally allows for double and triple attacks from ranged attacks regardless of toggle state. Rangers, Rogues, Monks and Berserkers get it automatically. Requirements: Level 1
+| Point Blank Fire || BER, MNK, RNG, ROG || 1 || 0 || This toggleable ability causes your auto attacks to prefer your ranged weapons, even in melee range. Additionally allows for double and triple attacks from ranged attacks regardless of toggle state. Rangers, Rogues, Monks and Berserkers get it automatically. Requirements: Level 1
 |-
-| Quick Damage || 4 || 3/6/9/12 || This passive ability reduces the base cast time of direct damage spells that have an initial cast time of 3 seconds or more by 2/5/10/15%. Requirements: Level 1.<br>''Rank 4''<br>Reduces the base cast time by 15%. Requirements: Level 51.
+| Quick Damage || ? || 4 || 3/6/9/12 || This passive ability reduces the base cast time of direct damage spells that have an initial cast time of 3 seconds or more by 2/5/10/15%. Requirements: Level 1.<br>''Rank 4''<br>Reduces the base cast time by 15%. Requirements: Level 51.
 |-
-| Radiant Cure || 3 || 2/?/? || Ability Activation ID: 153 - Refresh Time: 0:03:00 - Ability Timer(s): 8. This ability, when activated, cures all group members within a 100 foot radius of 9 poison, disease, and curse counters and has a 95% chance to remove 1 detrimental effect. Requirements: Level 51/?/?.
+| Radiant Cure || CLR, DRU, SHM || 3 || 2/?/? || Ability Activation ID: 153 - Refresh Time: 0:03:00 - Ability Timer(s): 8. This ability, when activated, cures all group members within a 100 foot radius of 9 poison, disease, and curse counters and has a 95% chance to remove 1 detrimental effect. Requirements: Level 51/?/?.
 |-
-| Rampage || 4 || 5/4/5/? || Ability Activation ID: 109 - Refresh Time: 0:10:00 - Ability Timer(s): 81. This ability, when activated, performs a single primary slot combat round on all creatures within a 40 foot radius. The cooldown for this ability is reduced by 1 minute each time Frenzy or Cleave is used. The reduction is only 40 seconds if the player is in Berserker Stance.<br>Rank 2: two primary slot combat rounds, refresh 0:09:00.<br>Rank 3: Level 50, refresh 0:08:30.<br>Rank 4: Level 55, refresh 0:08:00.<br>Requirements: Level 30.<br><br>''Rank 2''<br>Available at level 40 to Warriors and Berserkers. [https://www.everquestlegends.com/patch-notes/eql-update-notes-10-22-2026 October 22, 2026 patch notes]
+| Rampage || BER, WAR || 4 || 5/4/5/? || Ability Activation ID: 109 - Refresh Time: 0:10:00 - Ability Timer(s): 81. This ability, when activated, performs a single primary slot combat round on all creatures within a 40 foot radius. The cooldown for this ability is reduced by 1 minute each time Frenzy or Cleave is used. The reduction is only 40 seconds if the player is in Berserker Stance.<br>Rank 2: two primary slot combat rounds, refresh 0:09:00.<br>Rank 3: Level 50, refresh 0:08:30.<br>Rank 4: Level 55, refresh 0:08:00.<br>Requirements: Level 30.<br><br>''Rank 2''<br>Available at level 40 to Warriors and Berserkers. [https://www.everquestlegends.com/patch-notes/eql-update-notes-10-22-2026 October 22, 2026 patch notes]
 |-
-| Spell Casting Deftness || 3 || 2/4/6 || This passive ability reduces the cast time of beneficial spells that have a duration and an initial cast time of at least 3 seconds by 10/25/50%. Requirements: level 1. Requirements: Level 1.
+| Spell Casting Deftness || ? || 3 || 2/4/6 || This passive ability reduces the cast time of beneficial spells that have a duration and an initial cast time of at least 3 seconds by 10/25/50%. Requirements: level 1. Requirements: Level 1.
 |-
-| Spell Casting Mastery || 3 || 2/4/6 || This passive ability reduces the mana cost of all spells by 2/5/10%. Requirements: Level 1.
+| Spell Casting Mastery || ENC, ? || 3 || 2/4/6 || This passive ability reduces the mana cost of all spells by 2/5/10%. Requirements: Level 1.
 |-
-| Spell Casting Reinforcement || 4 || 2/4/6/8 || This passive ability increases the duration of beneficial spells that you cast by 5/15/30/50%. Spells that grant invulnerability and combat abilities are exempt from this extension. Requirements: Level 1.
+| Spell Casting Reinforcement || ? || 4 || 2/4/6/8 || This passive ability increases the duration of beneficial spells that you cast by 5/15/30/50%. Spells that grant invulnerability and combat abilities are exempt from this extension. Requirements: Level 1.
 |-
-| Spell Casting Subtlety || 4 || 2/4/6/8 || Ability Activation ID: 25 - Refresh Time: 0:00:01 - Ability Timer(s): 0. This toggleable ability reduces the amount of hate generated by your attacks and spells by 5/10/20/43%. Requirements: Level 1. Rank 4: Level 51.
+| Spell Casting Subtlety || ENC, ? || 4 || 2/4/6/8 || Ability Activation ID: 25 - Refresh Time: 0:00:01 - Ability Timer(s): 0. This toggleable ability reduces the amount of hate generated by your attacks and spells by 5/10/20/43%. Requirements: Level 1. Rank 4: Level 51.
 |-
-| Strikethrough || 3 || 2/3/? || This passive ability increases the chance you will strike through your opponent's active defenses, such as dodge, block, parry, and riposte by 10/15/?%. Requirements: Level 51/53/?.
+| Strikethrough || BER, WAR || 3 || 2/3/? || This passive ability increases the chance you will strike through your opponent's active defenses, such as dodge, block, parry, and riposte by 10/15/?%. Requirements: Level 51/53/?.
 |-
-| Thief's Intuition || 4 || 3/6/9/15 || This passive ability reduces the reuse time of your Sense Traps and Disarm Traps skills by 1/3/5/5 seconds.<br><br>Final rank: grants a chance to innately sense traps when near them. This passive chance is only half as effective as your active Sense Trap skill. Requirements: Level 1.
+| Thief's Intuition || BRD, ROG || 4 || 3/6/9/15 || This passive ability reduces the reuse time of your Sense Traps and Disarm Traps skills by 1/3/5/5 seconds.<br><br>Final rank: grants a chance to innately sense traps when near them. This passive chance is only half as effective as your active Sense Trap skill. Requirements: Level 1.
 |}
 
 == Class AAs ==

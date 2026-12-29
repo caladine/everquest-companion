@@ -120,6 +120,7 @@
 
 import type { ClassAbbr } from '../classCombo'
 import type { ConBand } from '../conBands'
+import type { ArrowShare } from './bisArrows'
 import { isRecommendable, type GearRow } from './gear'
 import { unusableReasons } from './usability'
 import type { EquipSlot } from './types'
@@ -304,6 +305,8 @@ export interface PlanCorpora {
    * I go after".
    */
   questSources?: (key: string) => readonly QuestSource[]
+  /** the arrow a bow's ratio is counted with (`bisArrows.bestArrow`), the same one the owned bars were scored with; absent counts the bow alone */
+  arrow?: ArrowShare
   /** an item of a release the tab's Era menu leaves out (`plannerData.leftOutHere`); absent while every box is ticked */
   leftOut?: (row: GearRow) => boolean
   /**
@@ -911,7 +914,7 @@ export function candidatePool(scope: PlanScope, corpora: PlanCorpora): PlanCandi
   const out: PlanCandidate[] = []
   const policy = ROLE_WEAPON_POLICY[scope.role]
   const roleCtx = { classes: scope.classes, manaStat: scope.manaStat, survivability: scope.survivability }
-  const value = roleValuer(scope.role, roleCtx)
+  const value = roleValuer(scope.role, { ...roleCtx, arrow: corpora.arrow })
   const era = eraViewOf(scope.eraOnly)
   for (const row of corpora.gear) {
     if (!eligible(row, scope, corpora)) continue

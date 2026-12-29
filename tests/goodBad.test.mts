@@ -19,6 +19,7 @@ import {
   GOOD_BAD_COLORBLIND_LIGHT,
   GOOD_BAD_STANDARD,
   GOOD_BAD_VAR,
+  UPGRADE_COLOR,
   goodBadPalette,
   goodBadTint,
   goodBadVar,
@@ -57,7 +58,9 @@ test('the standard look is the theme exactly as it was: same palette, nothing on
     }
   })
   // JSON drops the palette's helper functions, which are new objects per theme; every colour stays.
-  assert.equal(JSON.stringify(themeFor(false).palette), JSON.stringify(before.palette))
+  // `upgrade` is a token of its own added beside them (Malkil, 2026-12-28), tested below.
+  const { upgrade: _new, ...rest } = themeFor(false).palette
+  assert.equal(JSON.stringify(rest), JSON.stringify(before.palette))
   assert.equal(themeFor(false).palette.error.main, '#f44336', "MUI's own dark red, untouched")
   assert.equal(themeFor(false).palette.error.light, '#e57373')
   assert.equal(themeFor(false).palette.error.dark, '#d32f2f')
@@ -102,6 +105,21 @@ test('red-green safe: good is blue, bad is orange, and no colorblind colour is g
     }
   }
   assert.notEqual(GOOD_BAD_COLORBLIND.bad, GOOD_BAD_COLORBLIND.warn, 'bad and caution stay apart')
+})
+
+test('"can be upgraded" has a colour of its own in both looks: purple, readable, never the amber of a better item', () => {
+  for (const colorblind of [false, true]) {
+    const { palette } = themeFor(colorblind)
+    const { main, contrastText } = palette.upgrade
+    assert.equal(main, colorblind ? UPGRADE_COLOR.colorblind : UPGRADE_COLOR.standard)
+    assert.ok(contrastText !== '', 'MUI draws a chip in it')
+    assert.ok(hue(main) >= 250 && hue(main) <= 335, `${main} is purple (${hue(main).toFixed(0)})`)
+    for (const other of ['warning', 'success', 'error', 'primary', 'secondary'] as const) {
+      const gap = Math.abs(hue(main) - hue(palette[other].main))
+      assert.ok(Math.min(gap, 360 - gap) >= 30, `apart from ${other}`)
+    }
+    for (const ground of ['#0f1115', '#171a21']) assert.ok(contrastRatio(main, ground) >= 4.5, `${main} on ${ground}`)
+  }
 })
 
 test('every colorblind colour passes WCAG AA for text on both dark grounds', () => {
@@ -241,6 +259,7 @@ const AMBER = new Map([
   ['features/macros/GameFileSend.tsx: Discard', 'Undo brings the changes back'],
   ['features/macros/GameFileSend.tsx: Restore', 'the current file is kept as the last copy'],
   ['features/macros/LayoutsMenu.tsx: Reset', 'Undo brings the old buttons back'],
+  ['features/maps/PackLevelPanel.tsx: Clear all', 'Undo brings back what Towns and single zones had of their own'],
   ['features/maps/world/WorldLineSettings.tsx: Reset to style defaults', "the line looks go to the map style's own"],
   ['features/overview/OverviewCustomize.tsx: Reset', 'the cards go to the default page; added widgets are kept, turned off'],
   ['features/preferences/CursorDrawingGrid.tsx: Clear', 'Cancel keeps the old drawing'],
@@ -249,7 +268,8 @@ const AMBER = new Map([
   ['features/preferences/HotkeyField.tsx: Forget …', 'one key press sets it again'],
   ['features/profiles/ClassComboEditor.tsx: Reset to detected', 'goes back to what the log says; picked again in a few clicks'],
   ['features/quests/QuestStepsParts.tsx: Clear', 'a tick on a step the page no longer has'],
-  ['features/spells/SpellSetRestore.tsx: Restore', 'the app keeps a copy of the file first']
+  ['features/spells/SpellSetRestore.tsx: Restore', 'the app keeps a copy of the file first'],
+  ['features/spells/SuggestedSwap.tsx: Remove', 'a pick that is not used now; Swap picks it again']
 ])
 
 /** PLAIN (no colour of its own), by reason. A new button that deletes or resets is red, amber, or named here. */
@@ -274,6 +294,7 @@ const PLAIN = new Map([
       'features/achievements/AchievementsView.tsx: Clear checked ( / )',
       'features/leveling/RangeStatsPanel.tsx: Clear selection',
       'features/macros/ButtonSelection.tsx: Clear',
+      'features/maps/PackPickPanel.tsx: Remove …',
       'features/maps/world/WorldFilters.tsx: Clear all',
       'features/maps/world/WorldFilters.tsx: Clear the search',
       'features/maps/world/WorldSide.tsx: Clear filters',
@@ -288,6 +309,7 @@ const PLAIN = new Map([
       'features/combat/ScopeStatus.tsx: Remove …',
       'features/gaps/GapRecipePanel.tsx: Remove …',
       'features/gear/BisParts.tsx: Remove from wish list / Add to wishlist',
+      'features/maps/PackLevelPanel.tsx: Clear the own choices of …',
       'features/loot/motes/MoteTargetPanel.tsx: Forget this item',
       'features/loot/motes/MoteTargetPanel.tsx: Remove these copies',
       'features/quests/QuestPlanParts.tsx: Remove … from the plan',

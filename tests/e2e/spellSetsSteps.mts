@@ -17,7 +17,8 @@ import { SPELL_SET_OVERLAY_RANKS_KEY } from '../../src/shared/spellSetOverlay'
 import { ARTIFACTS, check, countOf, note, picturesWanted, settle } from './appHarness.mjs'
 import { resizeMainWindow } from './appWindow.mjs'
 import { chipOn } from './chips.mjs'
-import { expectShownWhole } from './layoutGuards.mjs'
+import { expectNoBrokenWords, expectShownWhole } from './layoutGuards.mjs'
+import { expectNoSidewaysScroll } from './pageGuards.mjs'
 import { FIXTURE_SETS } from './spellSetsFixture.mjs'
 
 /** Where pictures go: EQ_E2E_SHOT_DIR when set, else this run's artifacts folder. */
@@ -73,6 +74,15 @@ export function attrs(page: Page, sel: string, attr: string): Promise<string[]> 
 
 const GEM = '[data-testid="spell-suggest-gem"]'
 
+/** Open or shut one of the pane's folds, and wait for what it holds. */
+export async function setFold(page: Page, toggle: string, holds: string, open: boolean): Promise<boolean> {
+  const now = (await countOf(page, holds)) > 0
+  if (now !== open) await page.click(`[data-testid="${toggle}"]`)
+  return (await settle(() => countOf(page, holds), (n) => n > 0 === open, { timeoutMs: 10_000 })) > 0 === open
+}
+
+const OPTIONS = '[data-testid="spell-suggest-options-panel"]'
+
 /**
  * STEP 1: Spells > Spell sets mounts with its three panes: the suggested set first, the reference
  * ("Newest version of each spell line") on its own "Spell lines" pane (owner, 2026-12-01: "way too
@@ -95,7 +105,14 @@ export async function stepLinesTab(app: ElectronApplication, page: Page): Promis
     panes.join('|')
   )
   // Level 50, typed: the log names none, and the suggested set is shared with Fill and the overlay.
+  // The classes and level are one line; Change opens their boxes (owner, 2026-12-27).
+  await settle(() => countOf(page, '[data-testid="spell-lines-change"]'), (n) => n === 1, { timeoutMs: 20_000 })
+  check('1. the classes and level are one line, their boxes shut', await setFold(page, 'spell-lines-change', '[data-testid="spell-lines-level"]', false))
+  await setFold(page, 'spell-lines-change', '[data-testid="spell-lines-level"]', true)
   await page.fill('[data-testid="spell-lines-level"]', '50')
+  await setFold(page, 'spell-lines-change', '[data-testid="spell-lines-level"]', false)
+  const who = await page.$eval('[data-testid="spell-lines-who"]', (el) => el.textContent ?? '').catch(() => '')
+  check('1. Change sets the level, and the line says it', who === 'CLR · level 50', who)
   const suggest = await settle(() => countOf(page, '[data-testid="spell-suggest"]'), (n) => n === 1, { timeoutMs: 20_000 })
   check('1. the Suggested set pane holds the suggested set', suggest === 1)
   check('1. …and no longer the reference list under it', (await countOf(page, '[data-testid="spell-lines-heading"]')) === 0)
@@ -143,23 +160,27 @@ async function stepUndead(app: ElectronApplication, page: Page): Promise<void> {
   const plain = await suggested(page, 'damage')
   check('2. Combat reaches a list of gems', plain.length > 0, plain.join(', '))
   const box = '[data-testid="spell-suggest-undead"]'
-  check('2. the Undead filter is there, off by default', (await chipOn(page, box)) === false)
+  const on = '[data-testid="spell-suggest-on-undead"]'
+  check('2. Options opens', await setFold(page, 'spell-suggest-options', OPTIONS, true))
+  check('2. the Undead filter is there, off by default', (await chipOn(page, box)) === false && (await countOf(page, on)) === 0)
   await page.click(box)
   const undead = await settle(() => attrs(page, GEM, 'data-spell'), (g) => g.join('|') !== plain.join('|'), { timeoutMs: 10_000 })
   check('2. Undead on changes the Cleric 50 combat list', undead.join('|') !== plain.join('|'), `off: ${plain.join(', ')} | on: ${undead.join(', ')}`)
   await reveal(page, '[data-testid="spell-suggest"]')
   await shoot(app, page, '2-suggested-damage-undead')
-  await page.click(box)
+  await setFold(page, 'spell-suggest-options', OPTIONS, false)
+  check('2. with Options shut, a chip still says Undead is on', (await countOf(page, on)) === 1)
+  // By keyboard: the chip is a real control.
+  await page.focus(on)
+  await page.keyboard.press('Enter')
   const back = await settle(() => attrs(page, GEM, 'data-spell'), (g) => g.join('|') === plain.join('|'), { timeoutMs: 10_000 })
   check('2. …and off again puts the plain list back', back.join('|') === plain.join('|'))
 }
 
-/** STEP 2c: Show ranks sits beside Copy as text and writes the setting the overlay shares. */
+/** STEP 2c: Show ranks, under Options, writes the setting the overlay shares; off, a chip says so. */
 async function stepShowRanks(page: Page): Promise<void> {
-  const beside = await page
-    .$eval('[data-testid="spell-suggest-show-ranks"]', (el) => el.parentElement?.querySelector('[data-testid="spell-suggest-copy"]') !== null)
-    .catch(() => false)
-  check('2. Show ranks sits beside Copy as text', beside)
+  check('2. Copy as text sits with the set\'s name', (await countOf(page, '[data-testid="spell-suggest-copy"]')) === 1)
+  await setFold(page, 'spell-suggest-options', OPTIONS, true)
   const box = '[data-testid="spell-suggest-show-ranks"] input'
   check('2. Show ranks is on by default', await page.isChecked(box).catch(() => false))
   // Not Copy as text itself: it would write the owner's clipboard.
@@ -170,6 +191,15 @@ async function stepShowRanks(page: Page): Promise<void> {
     { timeoutMs: 5_000 }
   )
   check('2. Show ranks off stores the shared setting (off)', stored === 'off', String(stored))
+  // Hide missing (owner, 2026-12-27): no spellbook is exported here, so it hides nothing and says so.
+  await page.click('[data-testid="spell-suggest-hide-missing"]')
+  const waits = await settle(() => page.$eval('[data-testid="spell-suggest-hide-missing-waits"]', (el) => el.textContent ?? '').catch(() => ''), (t) => t !== '', { timeoutMs: 5_000 })
+  check('2. Hide missing with no spellbook read says nothing is hidden', waits.includes('nothing is hidden') && waits.includes('/outputfile spellbook'), waits)
+  await setFold(page, 'spell-suggest-options', OPTIONS, false)
+  check('2. …a chip says it is on, and a press takes it off', (await countOf(page, '[data-testid="spell-suggest-on-hide-missing"]')) === 1)
+  await page.click('[data-testid="spell-suggest-on-hide-missing"]')
+  await settle(() => countOf(page, '[data-testid="spell-suggest-hide-missing-waits"]'), (n) => n === 0, { timeoutMs: 5_000 })
+  check('2. …and a chip says the ranks are hidden', (await countOf(page, '[data-testid="spell-suggest-on-ranks"]')) === 1)
 }
 
 const SWAP = '[data-testid="spell-suggest-swap"]'
@@ -204,12 +234,26 @@ function swapsSeen(page: Page): Promise<SwapSeen[]> {
  */
 async function stepCompare(app: ElectronApplication, page: Page): Promise<void> {
   await suggested(page, 'heal')
-  const box = await settle(() => countOf(page, '[data-testid="spell-suggest-save"]'), (n) => n === 1, { timeoutMs: 15_000 })
-  check('2. the Suggested pane has the save box once the file\'s sets are read', box === 1)
+  const box = await settle(() => countOf(page, '[data-testid="spell-suggest-save-new"]'), (n) => n === 1, { timeoutMs: 15_000 })
+  check('2. the Suggested pane can save once the file\'s sets are read', box === 1)
   if (box !== 1) return
   const name = await page.$eval('[data-testid="spell-suggest-save-name"]', (el) => (el as HTMLInputElement).value).catch(() => '')
   check('2. …its name prefilled from the classes and kind', name === 'CL:Heal', name)
   check('2. …with Save as new set and Overwrite', (await countOf(page, '[data-testid="spell-suggest-save-new"]')) === 1 && (await countOf(page, '[data-testid="spell-suggest-overwrite"]')) === 1)
+  // Owner, 2026-12-27: the name is editable before saving, in a box that shows a full default name.
+  await page.fill('[data-testid="spell-suggest-save-name"]', 'WR/MK/SH:Combat')
+  const fits = await page.$eval('[data-testid="spell-suggest-save-name"]', (el) => el.scrollWidth <= el.clientWidth && (el as HTMLInputElement).value === 'WR/MK/SH:Combat').catch(() => false)
+  check('2. …the name can be typed, and a full 15-character one shows whole', fits)
+  await page.fill('[data-testid="spell-suggest-save-name"]', 'CL:Heal')
+  const label = await settle(() => page.$eval('[data-testid="spell-suggest-fold-changes"]', (el) => el.textContent ?? '').catch(() => ''), (s) => s !== '', { timeoutMs: 15_000 })
+  check('2. a fold over the list counts the changes to the closest saved set', /^Compare with Gamma Heals \(\d+ different\)$/.test(label), label)
+  check('2. …shut at first', (await countOf(page, '[data-testid="spell-suggest-compare"]')) === 0)
+  // By keyboard, and the focus stays on the fold.
+  await page.focus('[data-testid="spell-suggest-fold-changes"]')
+  await page.keyboard.press('Enter')
+  await settle(() => countOf(page, '[data-testid="spell-suggest-compare"]'), (n) => n === 1, { timeoutMs: 5_000 })
+  const focus = await page.evaluate(() => `${document.activeElement?.getAttribute('data-testid') ?? ''} ${document.activeElement?.getAttribute('aria-expanded') ?? ''}`)
+  check('2. …Enter opens it and the focus stays on it', focus === 'spell-suggest-fold-changes true', focus)
   const shown = await settle(
     () => page.$eval('[data-testid="spell-suggest-compare"] [role="combobox"]', (el) => el.textContent ?? '').catch(() => ''),
     (t) => t !== '',
@@ -225,11 +269,19 @@ async function stepCompare(app: ElectronApplication, page: Page): Promise<void> 
   const named = [...outs, ...rows.map((r) => r.in).filter((s) => s !== '')]
   check('2. …and no spell on two rows', new Set(named).size === named.length, brief)
   check('2. an older rung of the heal line is listed first, as an upgrade to its newer rung', rows[0]?.kind === 'upgrade' && rows[0].in !== '', brief)
-  const header = await page.$eval('[data-testid="spell-suggest-swaps-header"]', (el) => el.textContent ?? '').catch(() => '')
-  check('2. the header says how many spells to change in which set', /^To match the suggestion, change \d+ spells? in Gamma Heals:$/.test(header), header)
+  check('2. …and the fold counted those rows', label.endsWith(`(${String(rows.length)} different)`), label)
+  // The spell that goes has its icon and its card, like the one that comes in (owner, 2026-12-27).
+  const out = page.locator(`${SWAP}[data-kind="upgrade"] [data-testid="spell-suggest-swap-out"]`).first()
+  await out.hover()
+  const card = await settle(() => countOf(page, '[role="tooltip"]'), (n) => n > 0, { timeoutMs: 5_000 })
+  check('2. …the spell that goes opens its card on hover', card > 0)
+  await page.mouse.move(0, 0)
+  const gain = await page.$eval(`${SWAP}[data-kind="upgrade"] [data-testid="spell-suggest-swap-gain"]`, (el) => el.textContent ?? '').catch(() => '')
+  check('2. …and an upgrade says what it is for', gain !== '', gain)
   check('2. one-click "Overwrite Gamma Heals" is offered', (await page.$eval('[data-testid="spell-suggest-closest-overwrite"]', (el) => el.textContent ?? '').catch(() => '')).includes('Gamma Heals'))
   await reveal(page, '[data-testid="spell-suggest"]')
   await shoot(app, page, '2-suggested-save-diff')
+  await setFold(page, 'spell-suggest-fold-changes', '[data-testid="spell-suggest-compare"]', false)
 }
 
 /**
@@ -244,10 +296,12 @@ async function stepMerged(app: ElectronApplication, page: Page): Promise<void> {
   const rows = await countOf(page, '[data-testid="buff-stat-row"]')
   check('2. …and add up at least one stat', rows > 0, `${String(rows)} rows`)
   check('2. Buffs: the stacking line says how sure it is', (await countOf(page, '[data-testid="spell-suggest-certainty"]')) === 1)
+  await setFold(page, 'spell-suggest-options', OPTIONS, true)
   check('2. Buffs: Simulate upgrade is there', (await countOf(page, '[data-testid="spell-suggest-tier"]')) === 1)
   const zero = await page.$eval('[data-testid="spell-suggest-tier-label"]', (el) => el.textContent ?? '').catch(() => '')
   check('2. …and at 0 it says "your ranks", not "base ranks"', zero === 'your ranks', zero)
   check('2. Buffs: the group strip is there', (await countOf(page, '[data-testid="loadout-party"]')) === 1)
+  await setFold(page, 'spell-suggest-options', OPTIONS, false)
   await reveal(page, '[data-testid="spell-suggest"]')
   await shoot(app, page, 'merged-buffs')
   await suggested(page, 'damage')
@@ -257,9 +311,20 @@ async function stepMerged(app: ElectronApplication, page: Page): Promise<void> {
     { timeoutMs: 10_000 }
   )
   check('2. Combat: a gem shows its figures (dmg · dps · mana)', figures.some((t) => /\d+ dmg · \d+ dps · \d+ mana/.test(t)), figures.slice(0, 2).join(' | '))
+  const gems = await countOf(page, GEM)
+  check('2. every row shows its spell level (owner, 2026-12-27)', (await countOf(page, `${GEM} [data-testid="spell-suggest-level"]`)) === gems && gems > 0, `${String(gems)} rows`)
+  await page.locator('[data-testid="spell-suggest-details-toggle"]').first().click()
+  const detail = await settle(() => page.$eval('[data-testid="spell-suggest-details"]', (el) => el.textContent ?? '').catch(() => ''), (s) => s !== '', { timeoutMs: 5_000 })
+  check('2. a row opens on its spell line, next rank and where to get it', ['Spell line', 'Next rank', 'Where to get it'].every((w) => detail.includes(w)), detail)
+  await page.locator('[data-testid="spell-suggest-details-toggle"]').first().click()
   check('2. Combat: no totals panel beside a cast set', (await countOf(page, '[data-testid="buff-stats"]')) === 0)
   await reveal(page, '[data-testid="spell-suggest"]')
   await shoot(app, page, 'merged-combat')
+  for (const width of [900, 1280]) {
+    await resizeMainWindow(app, page, { width, height: 1000 })
+    await expectNoBrokenWords(page, '[data-testid="spell-suggest"]', `the suggested set at ${String(width)} px`)
+    await expectNoSidewaysScroll(page, ['[data-testid="spell-suggest"]'], `the suggested set at ${String(width)} px`)
+  }
 }
 
 /** STEP 2: the Suggested set. Returns the Heals names for the spell table Fill will read. */

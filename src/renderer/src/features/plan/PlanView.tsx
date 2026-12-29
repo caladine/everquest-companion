@@ -356,10 +356,10 @@ export default function PlanView({ onOpenLoot, onOpenMapZone, onOpenMob }: PlanV
   // switching role re-reads what you have rather than merely re-sorting what you might get. The
   // wish list goes to the ROUTE and not the corpora (planData's header): a wish click re-cuts the
   // brackets, never re-scores the corpus.
-  const corpora = usePlanCorpora(rows, ownership.map, { role, classes: classes.classes, manaStat, survivability, era })
   const god = usePlanDeity()
   const deity = god.deity
-  const ownedUps = useOwnedUpgrades(rows, ownership.map, { role, classes: classes.classes, manaStat, survivability, deity })
+  const corpora = usePlanCorpora(rows, ownership.map, { role, classes: classes.classes, manaStat, survivability, era, deity })
+  const ownedUps = useOwnedUpgrades(rows, ownership.map, { role, classes: classes.classes, manaStat, survivability, deity }, corpora.arrow)
   const picks = useMemo(
     () => ({ classes: classes.classes, manaStat, role, reach, era, survivability, deity }),
     [classes.classes, manaStat, role, reach, era, survivability, deity]

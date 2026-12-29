@@ -9,49 +9,55 @@
 // docs/community/audits/2026-12-06-mote-drop-rates.md (the owner's and Malkil's logs and archives, 47k D0 and
 // 46k D4 kills): each difficulty has its own mote tier, D0 Infinitesimal, D1 Minor, D2 Lesser, D3 plain, D4
 // Major, and the tiers above Major drop only at D4. A tier's chance counts a mob's kills, and its drops, ONLY at
-// its own difficulty, open world or a Dungeon Crawl at that difficulty (`POTENTIAL_DROP_KINDS`): the strays a
-// tier below or above (Major at D3, a tenth of D4's rate) are left out of both sides. An ordinary item drops at
+// its own difficulty (`POTENTIAL_DROP_KINDS`), wherever the mob died: open world, a private instance, a Dungeon
+// Crawl (all three print the plain zone name) or a raid instance (`- Group` / `- Solo`, `isRaidZoneLine`): the
+// strays a tier below or above (Major at D3, a tenth of D4's rate) are left out of both sides. An ordinary item drops at
 // every difficulty, so its chance counts every kill of the mob (Bone Chips from a decaying skeleton: 47% in
 // both players' logs). PURE, relative imports (the shared house rule) so the node test runner loads it.
 
 import { isPotentialItem } from './currencyLedger'
-import { TIER_SUFFIX, zoneKind } from './levelingGuide'
+import { TIER_SUFFIX } from './levelingGuide'
+import { isRaidZoneLine } from './lootPlace'
 import { killsInZone } from './zoneTallies'
 
-/** A difficulty, open world or Dungeon Crawl: `D4` is "X 4 (Refined)", `DC-D4` a crawl at 4. */
-export type DropKind = 'D0' | 'D1' | 'D2' | 'D3' | 'D4' | 'DC-D0' | 'DC-D1' | 'DC-D2' | 'DC-D3' | 'DC-D4'
+/**
+ * A difficulty, and whether it is a raid instance: `D4` is "X 4 (Refined)" (a Dungeon Crawl at 4 prints the same),
+ * `Raid-D4` is "X - Group 4 (Refined)".
+ */
+export type DropKind = 'D0' | 'D1' | 'D2' | 'D3' | 'D4' | 'Raid-D0' | 'Raid-D1' | 'Raid-D2' | 'Raid-D3' | 'Raid-D4'
 
 /** The drop kind of a zone line as printed. */
 export function dropKindOfZone(zone: string): DropKind {
-  // the leveling guide's own suffix rule ("Befallen 4 (Refined)" is 4; a crawl's " - Solo 3 (Fused)" 3; none is 0)
+  // the leveling guide's own suffix rule ("Befallen 4 (Refined)" is 4; a raid's " - Solo 3 (Fused)" 3; none is 0)
   const d = `D${TIER_SUFFIX.exec(zone)?.[1] ?? '0'}`
-  return (zoneKind(zone) === 'DC' ? `DC-${d}` : d) as DropKind
+  return (isRaidZoneLine(zone) ? `Raid-${d}` : d) as DropKind
 }
 
-const AT = (d: 0 | 1 | 2 | 3 | 4): readonly DropKind[] => [`D${String(d)}`, `DC-D${String(d)}`] as DropKind[]
+const AT = (d: 0 | 1 | 2 | 3 | 4): readonly DropKind[] => [`D${String(d)}`, `Raid-D${String(d)}`] as DropKind[]
 const ABOVE_MAJOR = AT(4)
 
 /**
  * The one difficulty each tier counts at, keyed `Mote:Major` / `Fragment:plain` (owner: "MAJOR = D4,
- * infinitesimal = D0, etc"); a crawl at that difficulty counts too. A tier missing here (Infinite: never seen)
- * counts where Superior does. The audit's per-1,000-kill rates are in the comments.
+ * infinitesimal = D0, etc"); a raid instance at that difficulty counts too: motes and fragments do drop there (the
+ * owner's logs, Aug 12 to Dec 27: 263 motes and 23 fragments at their own difficulty). A tier missing here
+ * (Infinite: never seen) counts where Superior does. The audit's per-1,000-kill rates are in the comments.
  */
 export const POTENTIAL_DROP_KINDS: Readonly<Record<string, readonly DropKind[]>> = {
-  // D0 18.9, DC-D0 40.7 (strays: D1 1.7, D4 2.7 from low-level mobs)
+  // D0 18.9, Raid-D0 40.7 (strays: D1 1.7, D4 2.7 from low-level mobs)
   'Mote:Infinitesimal': AT(0),
-  // D1 23.2, DC-D1 39.9
+  // D1 23.2, Raid-D1 39.9
   'Mote:Minor': AT(1),
-  // D2 20.4, DC-D2 57.5
+  // D2 20.4, Raid-D2 57.5
   'Mote:Lesser': AT(2),
-  // D3 20.0, DC-D3 98.1
+  // D3 20.0, Raid-D3 98.1
   'Mote:plain': AT(3),
-  // D4 49.7, DC-D4 85.7 (D3 4.3 left out by the owner's word; D2 and D0 one drop each)
+  // D4 49.7, Raid-D4 85.7 (D3 4.3 left out by the owner's word; D2 and D0 one drop each)
   'Mote:Major': ABOVE_MAJOR,
-  // D4 4.3, DC-D4 15.2
+  // D4 4.3, Raid-D4 15.2
   'Mote:Greater': ABOVE_MAJOR,
-  // D4 0.6 (29 drops), DC-D4 4.8
+  // D4 0.6 (29 drops), Raid-D4 4.8
   'Mote:Superior': ABOVE_MAJOR,
-  // 1-2 drops each, all D4 or DC-D4
+  // 1-2 drops each, all D4 or Raid-D4
   'Mote:Grand': ABOVE_MAJOR,
   'Mote:Ascendant': ABOVE_MAJOR,
   // Fragments by the same rule. Measured: Infinitesimal 0.5 per 1,000 at D0; Minor 0.1 per 1,000, seen at D0
@@ -65,6 +71,13 @@ export const POTENTIAL_DROP_KINDS: Readonly<Record<string, readonly DropKind[]>>
   'Fragment:Superior': ABOVE_MAJOR,
   'Fragment:Grand': ABOVE_MAJOR
 }
+
+/**
+ * The highest grade a player can go and farm: Major, at D4, where 5% of kills drop the mote (the rates above). Greater
+ * and up drop there too, at a tenth of that and less. Owner, 2026-12-27: "the highest guaranteed drop is fragment or
+ * mote of major potential. greater and others CAN drop from mobs but they are rare chance."
+ */
+export const SURE_DROP_TOP_TIER = 'Major'
 
 const POTENTIAL = /^(mote|fragment) of (?:([a-z]+) )?potential$/i
 

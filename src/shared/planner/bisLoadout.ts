@@ -221,6 +221,11 @@ export function namedBeforeAny(order: readonly PlanSlotId[], lists: readonly Sco
   return { choice: out, from }
 }
 
+/** Would the item give less haste in the other cell? Haste is out of `base`, and a second copy of a worn item may be at a lower rank there (`ownRank.ts`). */
+const losesHaste = (from: Scored | undefined, to: Scored | undefined): boolean => from !== undefined && to !== undefined && to.haste < from.haste
+
+const baseOf = (x: Scored, y: Scored | undefined): number => x.base + (y?.base ?? 0)
+
 /** The indices that put cell i's item in cell j and j's (if any) in i, when j lists it first and the trade costs nothing. */
 function tradeOf(lists: readonly Scored[][], out: readonly number[], i: number, j: number): [number, number] | undefined {
   const x = lists[i][out[i]]
@@ -229,6 +234,8 @@ function tradeOf(lists: readonly Scored[][], out: readonly number[], i: number, 
   if (xAt < 0 || (y !== undefined && xAt >= out[j])) return undefined
   const yAt = y === undefined ? -1 : lists[i].findIndex((s) => s.key === y.key)
   if (y !== undefined && yAt < 0) return undefined
-  const before = x.base + (y?.base ?? 0)
-  return lists[j][xAt].base + (yAt >= 0 ? lists[i][yAt].base : 0) < before - 1e-6 ? undefined : [xAt, yAt]
+  const xThere = lists[j][xAt]
+  const yThere = lists[i][yAt] as Scored | undefined
+  if (losesHaste(x, xThere) || losesHaste(y, yThere)) return undefined
+  return baseOf(xThere, yThere) < baseOf(x, y) - 1e-6 ? undefined : [xAt, yAt]
 }

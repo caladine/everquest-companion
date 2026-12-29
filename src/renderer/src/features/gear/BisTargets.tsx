@@ -47,7 +47,8 @@ const WITH_BUFFS_TITLE =
 export interface BisTargetsProps {
   rows: readonly TotalsRow[]
   /** the slider's tier the totals are at */
-  plus: number
+  /** as the headers say it: "+7", or "+7 or higher" while a worn item keeps a higher rank */
+  tier: string
   prefs: BisPrefs
   setPrefs: (p: BisPrefs) => void
   setup: TierSetup
@@ -55,6 +56,8 @@ export interface BisTargetsProps {
   statCap: StatCap
   /** the rows are for "Hit my targets" (`bisAimText.aimRows`): the column edits the aims, not the caps */
   aiming: boolean
+  /** the skill mods the scores count (`bisText.modTotalsText`), a line under the table */
+  mods?: string
 }
 
 type SetTarget = (chip: TotalsRow['chip'], v: number | undefined) => void
@@ -82,7 +85,7 @@ function TargetInput({ row, onSet }: { row: TotalsRow; onSet: SetTarget }): JSX.
   )
 }
 
-function Toolbar({ prefs, setPrefs, setup, statCap: inForce }: Omit<BisTargetsProps, 'rows' | 'plus' | 'aiming'>): JSX.Element {
+function Toolbar({ prefs, setPrefs, setup, statCap: inForce }: Omit<BisTargetsProps, 'rows' | 'tier' | 'aiming' | 'mods'>): JSX.Element {
   const typed = statCapFor(prefs, inForce.value)
   const [cap, setCap] = useState(String(typed))
   useEffect(() => setCap(String(typed)), [typed])
@@ -182,7 +185,7 @@ function AimCell({ row, onSet }: { row: TotalsRow; onSet: SetTarget }): JSX.Elem
 /** Best with buffs: amber past a cap; aiming for a target, green once it is reached. */
 const withBuffsColour = (r: TotalsRow): string | undefined => (r.aim?.reached === true ? 'success.main' : r.withBuffsWhy === undefined ? undefined : 'warning.main')
 
-export default function BisTargets({ rows, plus, prefs, setPrefs, setup, statCap, aiming }: BisTargetsProps): JSX.Element {
+export default function BisTargets({ rows, tier, prefs, setPrefs, setup, statCap, aiming, mods }: BisTargetsProps): JSX.Element {
   const onSet: SetTarget = (chip, v) => setPrefs(aiming ? withAims(prefs, { [chip]: v }) : withCaps(prefs, setup, { [chip]: v }))
   const targets = aiming || prefs.targets
   const sort = useColumnSort(TABLE_SORT_KEYS.bisTotals, SORT)
@@ -194,7 +197,7 @@ export default function BisTargets({ rows, plus, prefs, setPrefs, setup, statCap
       {aiming ? <AimBar prefs={prefs} setPrefs={setPrefs} statCap={statCap.value} /> : <Toolbar prefs={prefs} setPrefs={setPrefs} setup={setup} statCap={statCap} />}
       {/* ITS OWN SIDEWAYS SCROLL (owner, 2026-12-12, the whole Best in slot page shifted left at a wide window): in Hit
           my targets the target inputs make the table wider than a 1000-1100 px window's view; it scrolls in this box,
-          never the page (WORKFLOW.md, "Tables fit their content, up to a max"). */}
+          never the page (STYLE_GUIDE.md, "Tables fit their content, up to a max"). */}
       <Box sx={{ overflowX: 'auto', maxWidth: '100%' }} data-testid="bis-totals-scroll">
         <Table size="small" data-testid="bis-totals" sx={{ maxWidth: 1080 }}>
           <TableHead>
@@ -206,10 +209,10 @@ export default function BisTargets({ rows, plus, prefs, setPrefs, setup, statCap
                 Tier
               </SortHeadCell>
               <SortHeadCell col="worn" state={sort} align="right" testid="bis-totals-sort-worn">
-                {`Worn (+${String(plus)})`}
+                {`Worn (${tier})`}
               </SortHeadCell>
               <SortHeadCell col="best" state={sort} align="right" testid="bis-totals-sort-best">
-                {`Best in slot (+${String(plus)})`}
+                {`Best in slot (${tier})`}
               </SortHeadCell>
               <SortHeadCell col="outside" state={sort} align="right" testid="bis-totals-sort-outside">
                 {prefs.countBuffs ? 'Race, AAs, buffs' : 'Race, AAs'}
@@ -240,6 +243,7 @@ export default function BisTargets({ rows, plus, prefs, setPrefs, setup, statCap
           </TableBody>
         </Table>
       </Box>
+      {mods !== undefined && <Typography variant="caption" sx={{ color: 'text.secondary', maxWidth: 1080 }} data-testid="bis-totals-mods">{mods}</Typography>}
     </Stack>
   )
 }

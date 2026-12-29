@@ -79,6 +79,9 @@ export const CAUTION_SHAPES: readonly Shape[] = [
   { name: 'fails', re: /\b(?:quest|event|war|turn[- ]?ins?|hand[- ]?ins?|trigger)\s+(?:will|to|would|may)\s+(?:\w+\s+)?fail\b|\byou will fail\b|\bquest will not be given\b/i },
   { name: 'fails', re: /\b(?:will|do|does)\s+not\s+work\b|\b(?:won't|don't|doesn't)\s+work\b/i },
   { name: 'fails', re: /\b(?:will|does|can|is) NOT\b|\b(?:WILL|CAN)(?: ?NOT)\b/, not: /\b(?:attack|aggro|assist|able to see|be confused|need|true|as good|multiquested|MQ'?d?)\b/i },
+  // the player's own classes: "You must have Shaman in your class build. Without it, the quest NPCs will reply but won't move your quest forward."
+  { name: 'fails', re: /\b[Yy]ou(?:'ll)? (?:must|need to|have to) (?:have|be) (?:an? )?[A-Z][\w ]+ (?:in|as one of) your (?:class build|classes|loadout|class loadout)\b/ },
+  { name: 'fails', re: /\b(?:won't|will not|doesn't|does not) (?:move|advance)\b[^.]*\bquest\b/i },
   { name: 'attacks', re: /\b(?:will|may|might)\s+(?:\w+\s+){0,2}(?:attack|aggro)\b(?! (?:on )?(?:him|her|it|them|each|the|and|if provoked|[A-Z]))|\battacks? you\b|\b(?:immediately|and) attacks\b(?! [A-Z])|\b(?:get|be) attacked\b(?! by)/i, not: /\bnone of\b|\bunless\b|\bnot (?:\w+ )?(?:attack|aggro)\b/i },
   { name: 'wrong one', re: /\bnot (?:to )?be confused with\b|\bconfused with\b|\bwrong (?:items?|npc|mobs?|ones?|golem|version|person|catman|mug|name|character)\b|\bnot the right\b|\b(?:loot|giv(?:e|ing)|click|hand|are|you want)\b[^.]{0,30}\b(?:right|correct) (?:item|one|npc|mob)s?\b|\bwill not take the\b/i, not: /\bif you choose\b|\brefuses to allow\b|\bwould be the wrong\b/i },
   { name: 'wrong one', re: /\b(?:[Ll]oot|[Gg]iv(?:e|ing)|[Cc]lick|[Hh]and|you want|get)\b[^.]{0,30}\bNOT /, not: /\bwill reward you\b/ },

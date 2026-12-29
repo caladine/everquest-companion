@@ -26,10 +26,12 @@ import { equipSlotOf, isAnyCell } from '@shared/planner/types'
 import { weaponSkillGap } from '@shared/planner/meleeModel'
 import { handSwingRow, handsWeaponLabel } from '@shared/planner/handsWeapon'
 import { skillModParts, type SkillModBoard, type SkillModPart } from '@shared/planner/bisSkillMods'
+import { bowArrowHint, bowText } from './bisBowText'
 import { budgetText, capsLine, compareHints, compareRows, hasteNote, mainHandText, offHandText, plusNote, weaponSkillText, type CompareRow, type Tone } from './bisText'
 import { wornName, type WornCell } from './gearCompare'
 import { pastTargetText } from './bisAimText'
 import { CompareLine, CompareTable, SourceLine } from './BisParts'
+import { UpgradeLine, ownRankHead } from './WornRank'
 import { statsWithWorn, wornLine } from '@shared/planner/wornEffect'
 
 export type { WornCell } from './gearCompare'
@@ -121,6 +123,7 @@ function compareNotes({ cell, wornRow, model }: Pick<BisCompareProps, 'cell' | '
   const past = (name: string, terms: CellScore['terms']): string | undefined => (cell.aim === undefined ? undefined : pastTargetText(name, terms))
   return [
     untrainedNote(cell, model),
+    ...bowNotes(cell, wornRow, model),
     pick === undefined ? undefined : past(pick.row.name, picked?.terms ?? []),
     wornRow === undefined ? undefined : past(wornRow.name, wornScore?.terms ?? []),
     pick === undefined ? undefined : hasteNote(statsWithWorn(pick.row).HASTE, pick.hasteCounted, cell.otherHaste),
@@ -128,6 +131,16 @@ function compareNotes({ cell, wornRow, model }: Pick<BisCompareProps, 'cell' | '
     pick === undefined ? undefined : wornEffectNote(pick.row, pick.wornElsewhere === true),
     wornRow === undefined ? undefined : wornEffectNote(wornRow, false)
   ].filter((n): n is string => n !== undefined)
+}
+
+/** Each bow's own stats under the RANGE table, whose ratio row counts the arrow with them (`bisArrows.ts`). */
+function bowNotes(cell: BisCell, wornRow: GearRow | undefined, model: TierModel): string[] {
+  if (cell.cell !== 'RANGE') return []
+  const note = (row: GearRow | undefined): string[] => {
+    const own = row === undefined ? undefined : bowText(row, model.arrow)?.own
+    return row === undefined || own === undefined ? [] : [`${row.name}. ${own}`]
+  }
+  return [...note(cell.pick?.row), ...note(wornRow)]
 }
 
 /** An item's worn effect under the table: its stats are in the rows above, or count once when another pick gives the same effect. */
@@ -147,6 +160,7 @@ function untrainedNote(cell: BisCell, model: TierModel): string | undefined {
 
 /** Under the table when a hand's ratio is compared: why it is worth what it is in this hand (eqlwiki's Dual Wield model). */
 function ratioHint(rows: readonly CompareRow[], cell: BisCell['cell'], model: TierModel): string[] {
+  if (cell === 'RANGE' && model.arrow !== undefined && rows.some((r) => r.chip === 'RATIO_RANGED')) return [bowArrowHint(model.arrow)]
   if (!rows.some((r) => r.chip === 'RATIO_1H' || r.chip === 'RATIO_2H')) return []
   const hand = equipSlotOf(cell)
   if (hand === 'SECONDARY') return [offHandText(modelOffHand(model))]
@@ -203,6 +217,12 @@ function Details({ lines }: { lines: readonly { text: string; colour: string }[]
   )
 }
 
+/** Which tier the numbers are at: the slider's (`plusNote`), or a side's own rank kept above it. */
+function tierLine({ cell, worn, plus, amplified }: BisCompareProps): string {
+  const own = ownRankHead({ plus, amplified, best: cell.pick?.row, worn: worn?.row })
+  return own === undefined ? plusNote(plus, worn, amplified) : `${own}.`
+}
+
 export default function BisCompare(props: BisCompareProps): JSX.Element {
   const { cell, worn } = props
   const pick = cell.pick
@@ -210,11 +230,12 @@ export default function BisCompare(props: BisCompareProps): JSX.Element {
   const details = [
     ...(m.same ? [] : m.hints.map((h) => ({ text: h, colour: 'text.secondary' }))),
     ...(m.budget === undefined ? [] : [{ text: m.budget.text, colour: TONE_COLOUR[m.budget.tone] }]),
-    { text: plusNote(props.plus, worn, props.amplified), colour: 'text.disabled' }
+    { text: tierLine(props), colour: 'text.disabled' }
   ]
   return (
     <Stack spacing={0.5} sx={{ p: 0.5, minWidth: 260, maxWidth: 380 }} data-testid="bis-compare">
       <WornPart worn={worn} score={m.wornScore?.score} same={m.same} fromHands={props.fromHands} />
+      {m.same && worn !== undefined && <UpgradeLine row={worn.row} worn={worn} plus={props.plus} />}
       {pick !== undefined && <CompareLine label={props.label ?? 'Best:'} name={pick.row.name} score={pick.score} />}
       {m.rows.length > 0 && !m.same && <CompareTable rows={m.rows} head={(props.label ?? 'Best:').replace(/:$/, '')} />}
       {m.caps !== undefined && (

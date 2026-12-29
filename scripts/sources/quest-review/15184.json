@@ -1343,10 +1343,10 @@
     ]
   },
   "page": "Monk Shackle Quests",
-  "pageRev": 224422,
+  "pageRev": 224512,
   "pageid": 15184,
   "reason": "prose",
-  "reviewedAt": "2026-12-26",
+  "reviewedAt": "2026-12-27",
   "rulesHash": "ec92802bf33c",
   "validation": {
     "ok": true,
@@ -1378,8 +1378,7 @@
       "npc \"Rinmark\": not in our data",
       "npc \"an iksar spectre\": not in our data",
       "npc \"a tome keeper\": not in our data",
-      "zone \"the Karana plains\": not in our data",
-      "note \"De-pop and pop happens at 6am and 8pm game time\": not the page's words (happens, game), dropped"
+      "zone \"the Karana plains\": not in our data"
     ]
   },
   "verdict": "override",

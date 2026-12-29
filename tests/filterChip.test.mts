@@ -42,13 +42,16 @@ const ALLOWED = new Map([
   ['features/buffs/UnknownSourceSwitch.tsx', 'what the engine tracks'],
   ['features/chat/ChatNoiseDialog.tsx', 'a noise rule on or off'],
   ['features/chat/ChatView.tsx', 'the profanity mask'],
+  ['features/gear/WornRank.tsx', 'what the Best in slot sheets are worked out from: a worn item\'s own rank'],
   ['features/gear/BisView.tsx', 'what the sheet is worked out from: my buffs, Ambidexterity'],
+  ['features/inventory/CleanupSettings.tsx', 'what Cleanup always keeps'],
+  ['features/maps/PackKinds.tsx', 'what the in-game maps hold: saved, and written by the next Generate'],
   ['features/overview/BazaarSearchForm.tsx', 'a widget\'s saved settings'],
   ['features/pets/PetsPlan.tsx', 'how off-hand swings are counted'],
   ['features/quests/QuestEpicKeepFold.tsx', 'the epic keep warnings'],
   ['features/quests/QuestNodePanel.tsx', 'a step done by hand'],
   ['features/spells/SpellOfferWants.tsx', 'which offers are told, in the Event log or as an alert'],
-  ['features/spells/SuggestedSpellSet.tsx', 'ranks in the copied text and on the overlay']
+  ['features/spells/SuggestedOptions.tsx', 'ranks in the copied text and on the overlay']
 ])
 
 // A chip whose fill follows a state is a pressed filter (FilterChip) or a pressed view (ViewToggle), unless it is here.

@@ -23,6 +23,8 @@ import { type JSX } from 'react'
 import { Box, Typography } from '@mui/material'
 import type { CareOf } from '@shared/factionKills'
 import { factionNameKey } from '@shared/outputs/factions'
+import { sameFaction } from '@shared/quests/questFactionNames'
+import { factionSquash } from '@shared/quests/questMarks'
 import { TagChip } from '../../lib/TagChip'
 import { caredLosses } from './factionCare'
 import type { FactionQuestRef, ReceiptHit } from './factionQuests'
@@ -70,7 +72,7 @@ function hitTitle(h: ReceiptHit, marked: boolean, links: ReceiptLinks, free: str
   const click = marked ? 'click: I care about this faction again' : "click: mark don't care"
   const raisable = links.raisable
   if (free !== null) return `costs you nothing: ${free} - ${click}`
-  if (h.up || raisable === undefined || raisable.has(h.key)) return click
+  if (h.up || raisable === undefined || raisable.has(factionSquash(h.name))) return click
   return `no quest on record raises ${h.name} - ${click}`
 }
 
@@ -138,7 +140,7 @@ export function HitList({ hits, selfKey, links }: { hits: readonly LineHit[]; se
       {hits.map((h, i) => (
         <Box component="span" key={`${h.key}:${String(i)}`}>
           {i > 0 && ', '}
-          <HitChip hit={h} self={h.key === selfKey} links={links} />
+          <HitChip hit={h} self={selfKey !== undefined && sameFaction(h.name, selfKey)} links={links} />
         </Box>
       ))}
     </>

@@ -9,7 +9,7 @@
 //! empty reply is a check too (the pet wears nothing), so it replaces an older list.
 //!
 //! It also keeps when the game first said `Your pet's will is not sufficient to command its weapon.`
-//! (the pet tried a weapon proc above its level; MEASURED.md "Malkil's pets") since the newest check
+//! (the pet tried a weapon proc above its level; MEASURED.md "The second player's pets") since the newest check
 //! or summon: the Pets tab then says the proc cannot fire for certain (owner, 2026-12-06). Only the
 //! first such line after each check or summon is kept, so a fight's dozens of them move nothing.
 

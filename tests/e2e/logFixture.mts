@@ -289,8 +289,10 @@ export function writeAchievementsDump(installDir: string, fixture: string): stri
   return at
 }
 
-/** The real EQ install, if this machine has one — the only source of map packs. */
+/** The real EQ install, if this machine has one — the only source of map packs. `EQC_E2E_NO_INSTALL=1` answers as a
+ *  machine without the game does, so a spec red only on CI can be run here the way CI runs it. */
 export function realEqRoot(): string | null {
+  if (process.env.EQC_E2E_NO_INSTALL === '1') return null
   // The FS half of discovery only: no `reg query` subprocesses in a test harness.
   return discoverEqRoot({ hasLogs: rootHasLogs, extraCandidates: () => [], fixedDrives })
 }

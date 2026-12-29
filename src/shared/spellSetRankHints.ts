@@ -38,9 +38,9 @@ export interface UpgradeHint {
 
 const VERB: Readonly<Record<HintSide, string>> = { damage: 'hits harder', heal: 'heals more', buff: 'gives more' }
 
-/** "Older Frost Shock at rank IV hits harder: upgrade Ice Shock". */
-export function upgradeHintText(gem: string, hint: UpgradeHint): string {
-  return `Older ${hint.older} at rank ${romanRank(hint.rank)} ${VERB[hint.side]}: upgrade ${gem}`
+/** "Older Frost Shock at rank IV hits harder: upgrade Ice Shock"; a gem the player is proved to lack comes first ("get Ice Shock, then upgrade it"). */
+export function upgradeHintText(gem: string, hint: UpgradeHint, missing = false): string {
+  return `Older ${hint.older} at rank ${romanRank(hint.rank)} ${VERB[hint.side]}: ${missing ? `get ${gem}, then upgrade it` : `upgrade ${gem}`}`
 }
 
 /** Names are matched case folded: the game's spell file and the wiki do not always agree on case. */

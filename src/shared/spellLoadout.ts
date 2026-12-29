@@ -54,6 +54,7 @@ import { parseHpLine, parseManaLine, type HpLine } from './spellMetrics'
 import { statAtRank } from './spellScale'
 import { baseLevelOf } from './spellRankLevel'
 import { levelCapNow } from './eraScope'
+import { CLASS_FACTS } from './planner/roleWeights'
 import {
   conflictComponents,
   spellsConflict,
@@ -127,11 +128,27 @@ export const DEFAULT_STAT_WEIGHTS: StatWeights = {
   // numbers in a table that is already round.
   HASTE: 3,
   HASTE_V2: 3,
-  MOVEMENT_SPEED: 0.5,
+  // Run speed ranks low (owner, 2026-12-27: "runspeed is really low on the importance list"). At 0.5 a 55% Spirit of
+  // Wolf (27.5) outranked every resist buff (45 points, 22.5); at 0.1 it is the last buff of a set, and still one.
+  MOVEMENT_SPEED: 0.1,
   SPELL_HASTE: 2,
   // A weapon proc states no magnitude, so this is the whole score of a proc buff: enough to be a
   // recommendation, and the same for every proc, so two that contest fall to the newer one.
   MELEE_PROC: 30
+}
+
+/**
+ * THE WEIGHTS FOR ONE CHARACTER'S CLASSES (owner, 2026-12-27, on a Monk / Shaman / Warrior handed Unfailing
+ * Reverence, CHA +68: "Charisma is useless honestly i feel personally"). The default table, less what does nothing for
+ * these classes, by the gear planner's own class facts (`CLASS_FACTS`, planner/roleWeights.ts): CHA counts only for a
+ * Bard or an Enchanter, whose charm, mez and lull it resolves. For everybody else it is merchant prices, and no buff
+ * gem is spent on those. With no class known, the default table as it is.
+ */
+const NO_CHARISMA_WEIGHTS: StatWeights = { ...DEFAULT_STAT_WEIGHTS, CHA: 0 }
+
+export function buffWeights(classes: readonly ClassAbbr[]): StatWeights {
+  if (classes.length === 0 || classes.some((c) => CLASS_FACTS[c].charisma)) return DEFAULT_STAT_WEIGHTS
+  return NO_CHARISMA_WEIGHTS
 }
 
 /**
@@ -426,7 +443,7 @@ function candidate(s: UnlockSpell, parts: CandidateParts): LoadoutCandidate {
  * the spell is first gained, and Grim Aura's `5 (L1) to 10 (L10)` is 10 on a level-44 caster.
  * Then every point stat is lifted to the spell's rank; a percent has no measured rate and stays.
  */
-function grantsOf(s: UnlockSpell, level: number, tier: number): SpellStatGrant[] {
+export function grantsOf(s: UnlockSpell, level: number, tier: number): SpellStatGrant[] {
   const stated = s.recourse?.grants ?? s.grants ?? []
   const read = stated.map((g) => {
     const amount = g.ramp === undefined ? g.amount : rampAt(g.ramp, level)
@@ -498,6 +515,16 @@ function conflicts(a: LoadoutCandidate, b: LoadoutCandidate, levels: LoadoutRule
   if (stacksAsSeen(a, b)) return false
   // Two proc buffs never contest through the proc itself: `procLadder` settled that by line.
   return grantsShareASlot(a.grants, b.grants).some((key) => key !== 'MELEE_PROC')
+}
+
+/**
+ * Do two buffs contest, asked of one pair outside a solve (a buff the player picked, `spellSetOverrides.ts`)? The
+ * solve's own rules, the weapon-proc one included: how the verdict was reached, or null when they stand together.
+ */
+export function buffContest(a: LoadoutCandidate, b: LoadoutCandidate, rules: LoadoutRules): 'exact' | 'flagged' | null {
+  if (grantsProc(a) && grantsProc(b) && (a.line ?? a.name) === (b.line ?? b.name)) return 'exact'
+  if (!conflicts(withoutProc(a), withoutProc(b), rules)) return null
+  return seenBlocks(a, b, rules) || (a.view !== undefined && b.view !== undefined) ? 'exact' : 'flagged'
 }
 
 /** The best subset of one component, by exhaustive search. Exact, and only for a small one. */
@@ -624,6 +651,10 @@ const PROC_EFFECT = 85
 
 const grantsProc = (c: LoadoutCandidate): boolean => c.grants.some((g) => g.key === 'MELEE_PROC')
 
+/** The candidate as the stacking search reads it: a proc buff without its proc effect (`procLadder`). */
+const withoutProc = (c: LoadoutCandidate): LoadoutCandidate =>
+  c.view === undefined || !grantsProc(c) ? c : { ...c, view: withoutEffect(c.view, PROC_EFFECT) }
+
 /**
  * WEAPON-PROC BUFFS CONTEST BY SPELL LINE, NOT BY EFFECT. The game's patch notes of 2026-06-09 and
  * 2026-06-11: the Paladin, Shadow Knight and Ranger combat innates all stack with each other, with
@@ -646,7 +677,7 @@ function procLadder(candidates: readonly LoadoutCandidate[]): {
     const winner = top.get(c.line ?? c.name)
     if (winner === undefined) {
       top.set(c.line ?? c.name, c)
-      solve.push(c.view === undefined ? c : { ...c, view: withoutEffect(c.view, PROC_EFFECT) })
+      solve.push(withoutProc(c))
     } else {
       outranked.push({ name: c.name, score: c.score, beatenBy: winner.name, loses: [], certainty: 'exact' })
     }

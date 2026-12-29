@@ -21,7 +21,7 @@ Everquest Legends features an In-Game Marketplace, where a variety of In-Game it
 |This weighted trunk will hold 50 items.  It provides no weight reductions, weights 50 stones, and is fairly heavy!  Your character may be weighed down after purchasing it.  Any contents in the Trunk will be considerably heavier.  Perfect for the adventurer who banks frequently.  This item cannot be traded, and is bound to the character you purchased it on.
 |}
 
-== Cosmetics ==
+== Cosmetics: Ornamentaion Tokens ==
 
 {| class="wikitable"
 |+
@@ -40,6 +40,19 @@ Everquest Legends features an In-Game Marketplace, where a variety of In-Game it
 |[[File:item_5864.png|link=]] [[Weapon Ornamentation Token]]
 |[[File:Iridium_18x18.png|link=]] 750
 |This token can be merged into a weapon to copy its appearance into the form of a Weapon Ornamentation Exaltation.  This does not destroy the item you are copying the appearance from.  Primary and Secondary only Weapons can be used in either hand.  This also applies to other items, such as Shields and Symbols.  The Token and the generated Ornamentation cannot be traded, and can only be used on the character you purchase the Token on.
+|}
+
+== Cosmetics: Pet Illusions ==
+
+{| class="wikitable"
+|+
+!Item
+!Iridium Cost
+!Description
+|-
+|[[File:item_909.png|link=]] [[Petamorph Wand: Murderbee]]
+|[[File:Iridium_18x18.png|link=]] 250
+|This item will change your pet into a Murderbee from the Plane of Sky.
 |}
 
 == Items ==
@@ -83,6 +96,22 @@ Everquest Legends features an In-Game Marketplace, where a variety of In-Game it
 |[[File:item_3204.png|link=]] [[Potion of Amnesia]]
 |[[File:Iridium_18x18.png|link=]] 1000
 |Using this item will allow you to change your character's current name.  Once you change your name the change is permanent.  This Token cannot be traded and is bound to the character you have purchased it on.
+|-
+|[[File:item_6217.png|link=]] [[Token of Reincarnation]]
+|[[File:Iridium_18x18.png|link=]] 500
+|Each token will allow you to perform a reincarnation.  This Token cannot be traded and is bound to the character you have purchased it on.
+|-
+|[[File:item_2843.png|link=]] Expedient Delivery Vouchers (5)
+|[[File:Iridium_18x18.png|link=]] 250
+|Expedient Delivery Vouchers allows items purchased through the Auction House to be sent directly to your character rather than delivered through the parcel system.  These Vouchers cannot be traded and are bound to the character on which they are purchased.
+|-
+|[[File:item_2843.png|link=]] Expedient Delivery Vouchers (15)
+|[[File:Iridium_18x18.png|link=]] 500
+|Expedient Delivery Vouchers allows items purchased through the Auction House to be sent directly to your character rather than delivered through the parcel system.  These Vouchers cannot be traded and are bound to the character on which they are purchased.
+|-
+|[[File:item_2843.png|link=]] Expedient Delivery Vouchers (40)
+|[[File:Iridium_18x18.png|link=]] 1000
+|Expedient Delivery Vouchers allows items purchased through the Auction House to be sent directly to your character rather than delivered through the parcel system.  These Vouchers cannot be traded and are bound to the character on which they are purchased.
 |}
 
 == Slots ==
@@ -128,9 +157,19 @@ Everquest Legends features an In-Game Marketplace, where a variety of In-Game it
 |1 Slot
 |[[File:Iridium_18x18.png|link=]] 500
 |Expands your Loadout Slots by 1. Current slots can be viewed by accessing the Loadout Tab on your Inventory panel.  This purchase applies to your account, and can be used by any character on your account.  A maximum of 16 Loadout Slots can be purchased through the marketplace per account.
+|-
+|[[File:item_867.png|link=]] Auction House Slots (25)
+|25 Slots
+|[[File:Iridium_18x18.png|link=]] 500
+|Expands your Auction House by 25 slots.  Your current Auction House listings can be viewed at an Auction House NPC in any starting city.  This purchase applies to all characters on your account.  A maximum of 200 Auction House Slots can be purchased in the in-game shop.
+|-
+|[[File:item_7574.png|link=]] Alias Slot
+|1 Slot
+|[[File:Iridium_18x18.png|link=]] 1000
+|Expands your Aliases by 1 slot.  Current slots can be viewed at character select.  This purchase applies to your account, and can be used on any character on your account.  A maximum of 6 Aliases can be purchased through the marketplace per account.
 |}
 
-== Tokens ==
+== Unlocks: Tokens ==
 
 {| class="wikitable"
 |+
@@ -160,7 +199,4 @@ Some items were available only for a limited time, though may be made available 
 !Iridium Cost
 !Description
 |-
-|[[File:item_909.png|link=]] [[Petamorph Wand: Murderbee]]
-|[[File:Iridium_18x18.png|link=]] 0 (Free)
-|Available FREE for a limited time! This item will change your pet into a Murderbee from the Plane of Sky. (Was available September 4-7, 2026.)
 |}

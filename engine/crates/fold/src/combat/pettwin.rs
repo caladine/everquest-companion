@@ -2,7 +2,7 @@
 //!
 //! Summoned pets are named from a small table, so a group mate's pet can carry your live pet's
 //! name. The log names a pet by name only, so the two cannot be told apart line by line; this model
-//! keeps what the log CAN tie and nothing more (BRANCH_NOTES "Pet crediting", the twin bullets):
+//! keeps what the log CAN tie and nothing more (docs/community/agent/areas/combat.md, "Whose pet it is"):
 //!
 //! - A twin starts on `<Pet> says, 'My leader is <Other>.'` while `<Pet>` is your live summoned pet.
 //!   Your pet stays yours (pet-rules rule 5); the line records a second pet of that name, owned by

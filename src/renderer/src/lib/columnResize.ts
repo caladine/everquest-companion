@@ -4,21 +4,23 @@
 //
 // THE RULE, for every table sized through `columnFit.ts` (FitColGroup + fitTableSx):
 //   1. Nothing stored is today's fit, exactly: a table nobody dragged draws as it did.
-//   2. A drag on a column's right edge sets THAT column's width, inside `userBounds` (its header floor up to
-//      `USER_MAX_PX`); the flex column (the name) still takes what the others leave, so the table keeps filling its
-//      pane. Past the flex column's own fit the table scrolls sideways in its box, as any table wider than its pane.
-//   3. The flex column states no width, so its own edge moves the column to its right: dragging the Item's edge left
-//      by 100 px makes the next column 100 px wider, and the Item takes the rest as before. It stops where the flex
-//      column reaches its fit. A flex column with nothing to its right has no edge to drag.
+//   2. THE GRABBED EDGE FOLLOWS THE MOUSE, AND ONLY THAT COLUMN CHANGES (owner, 2026-12-27, the Loot tab beside the Gear
+//      tab: "column resizing is..... weird.....seems to work correctly on the gear tab"). The first drag gives every
+//      drawn column the width it is drawn at (`ALL_STATED`), so none gives or takes the room; the columns to the right
+//      move along. Until then the flex column (the name) takes what the others leave, and a column right of it grew at
+//      its LEFT edge while the grabbed one stood still.
+//   3. After a drag the table is as wide as its columns: wider than its panel it scrolls sideways in its box, narrower it
+//      leaves the rest of the panel empty. A width stays inside `userBounds` (its header floor up to a little less than
+//      the table's panel), the flex column's too.
 //   4. A double-click on an edge (or Enter on it) forgets that column's width: it is back to its fit. Every table has
-//      a way to forget them all ("Reset column widths").
+//      a way to forget them all ("Reset column widths"), which is the way back to rule 1.
 //   5. The widths are stored per table, by column id (`TABLE_WIDTH_KEYS`), and survive a restart; a column the table
 //      no longer draws is ignored, never an error.
 //
 // PURE AND NODE-TESTABLE (`tests/columnResize.test.mts`). The DOM half is `ColumnResizeGrip.tsx` (the grip, shared
 // with the Gear tab) and `useColumnResize.tsx` (the store and the header cells' grips).
 
-import { clampToBounds, type ColumnBounds } from './columnFit'
+import { ALL_STATED, clampToBounds, type ColumnBounds } from './columnFit'
 
 /** The widths a user dragged, px by column id. */
 export type UserWidths = Readonly<Record<string, number>>
@@ -41,7 +43,10 @@ export const TABLE_WIDTH_KEYS = {
   petsStorage: 'eq.pets.storage.widths',
   petsWish: 'eq.pets.wish.widths',
   voidMotes: 'eq.gear.motes.widths',
-  spellbook: 'eq.spells.book.widths'
+  spellbook: 'eq.spells.book.widths',
+  spellSetAdvice: 'eq.spells.setAdvice.widths',
+  spellUpgrades: 'eq.spells.upgrades.widths',
+  spellTiers: 'eq.spells.tiers.widths'
 } as const
 
 /** A stored map, or `null` when nothing usable is stored: non-numbers and non-positive widths drop, the rest round. */
@@ -63,51 +68,43 @@ export function withUserWidth(user: UserWidths | null, id: string, px: number): 
 export function withoutUserWidth(user: UserWidths | null, id: string): UserWidths | null {
   if (user?.[id] === undefined) return user
   const { [id]: _gone, ...rest } = user
-  return Object.keys(rest).length === 0 ? null : rest
+  return Object.keys(rest).every((k) => k === ALL_STATED) ? null : rest
 }
 
-/** What a gesture on one table works from: its columns in draw order, which one is flex, and each one's bounds. */
+/** What a gesture on one table works from: its columns in draw order, and each one's bounds. */
 export interface ResizeTable {
   ids: readonly string[]
-  flex?: string
   bounds: Readonly<Record<string, ColumnBounds>>
-  /** the flex column's fit: its own edge stops there (the table's floor keeps it at least that wide) */
-  flexMin: number
 }
 
-/**
- * The column a grip on `id` sizes: the column itself, or for the flex column the one to its right (rule 3). `null`:
- * the flex column is the last one, and its edge is the table's.
- */
-export function gripTarget(table: ResizeTable, id: string): string | null {
-  if (id !== table.flex) return id
-  return table.ids[table.ids.indexOf(id) + 1] ?? null
-}
-
-/** One gesture on a column's edge: the column, the px moved since it began, and each column's drawn width then. */
+/** One gesture on a column's edge: the column, the px moved since it began, and every column's drawn width then. */
 export interface EdgeMove {
   id: string
   dx: number
-  /** the drawn widths when the gesture began (the flex column's and its neighbour's for a flex edge) */
   start: Readonly<Record<string, number>>
 }
 
-/** The map after a gesture on a column's edge (the file header's rules 2 and 3). */
-export function resizeColumn(user: UserWidths | null, table: ResizeTable, { id, dx, start }: EdgeMove): UserWidths | null {
-  const target = gripTarget(table, id)
-  if (target === null) return user
-  const bounds = table.bounds[target]
-  const from = start[target]
-  if (bounds === undefined || from === undefined) return user
-  if (target === id) return withUserWidth(user, id, clampToBounds(from + dx, bounds))
-  // The flex column's edge: its neighbour takes the move the other way, and the flex column stops at its fit.
-  const flexFrom = start[id] ?? table.flexMin
-  const move = Math.max(dx, Math.min(0, table.flexMin - flexFrom))
-  return withUserWidth(user, target, clampToBounds(from - move, bounds))
+/**
+ * The width a gesture stores. A column drawn at the panel's limit whose stored width is wider keeps the stored one until
+ * the gesture makes it narrower than the limit: a press, or a pull further out, in a small window loses nothing.
+ */
+export function draggedPx(px: number, bounds: ColumnBounds, stored: number | undefined): number {
+  const w = clampToBounds(px, bounds)
+  return stored !== undefined && stored > bounds.max && w >= bounds.max ? stored : w
 }
 
-/** A double-click (or Enter) on `id`'s edge: the column that edge sizes goes back to its fit. */
-export function resetColumn(user: UserWidths | null, table: ResizeTable, id: string): UserWidths | null {
-  const target = gripTarget(table, id)
-  return target === null ? user : withoutUserWidth(user, target)
+/**
+ * The map after a gesture on a column's edge (the file header's rule 2): that column at its new width, every other drawn
+ * one as it was. A width stored before stays as stored, wider than the panel or not.
+ */
+export function resizeColumn(user: UserWidths | null, table: ResizeTable, { id, dx, start }: EdgeMove): UserWidths | null {
+  const bounds = table.bounds[id]
+  const from = start[id]
+  if (bounds === undefined || from === undefined) return user
+  const out: Record<string, number> = { ...(user ?? {}), [ALL_STATED]: 1 }
+  for (const c of table.ids) if (out[c] === undefined && start[c] !== undefined) out[c] = Math.round(start[c])
+  return withUserWidth(out, id, draggedPx(from + dx, bounds, user?.[id]))
 }
+
+/** A double-click (or Enter) on `id`'s edge: that column goes back to its fit. */
+export const resetColumn = withoutUserWidth

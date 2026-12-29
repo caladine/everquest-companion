@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-26T22:01:59.478Z",
+  "scrapedAt": "2026-12-28T19:52:36.436Z",
   "source": "eqlwiki.com — Category:Quests + quest subcategories + recentchanges delta (scripts/scrape-delta.mts)",
   "quests": [
     {
@@ -2618,7 +2618,7 @@
         "Lingering Axefall",
         "Impervious Bloodbeast",
         "Mardic Crimsonsteel",
-        "Berserker's Image",
+        "Berserker`s Image",
         "Treanik Ireblade",
         "Praklion of the Cauldron",
         "Enraged Imp",
@@ -2647,7 +2647,18 @@
         "McArik-Crafted Bandage",
         "Medal of Mirages",
         "Sealed Note for Mardic",
-        "Axe of Lost Souls"
+        "Axe of Lost Souls",
+        "Image Essence",
+        "Medal of Strategy",
+        "Note for Treanik",
+        "Treanik's Tarnished Axe",
+        "Bone Trinket",
+        "Medal of Fervid Rage",
+        "Medal of Hunting",
+        "McArik Reagent Satchel",
+        "Bag of Image Essence Dust",
+        "Medal of Mastery",
+        "Maniac's Garbled Tome"
       ],
       "coin": "1000 platinum"
     },
@@ -5779,7 +5790,14 @@
         "Orb of Frozen Water",
         "Orb of Clear Water",
         "Shimmering Pearl*",
-        "Heart of Zordak Ragefire"
+        "Swirling Pearl",
+        "Zordak's Box of Bindings",
+        "Assembled Pearlescent Shard",
+        "Pearlescent Seal",
+        "Impure Heart of Zordak Ragefire",
+        "Zordak Ragefire's Heart",
+        "Orb of Vapor",
+        "Orb of the Triumvirate"
       ]
     },
     {
@@ -7646,10 +7664,10 @@
         "Sarnak Whelp Head",
         "Tome Binder",
         "Magically Locked Tome",
+        "Shovel",
         "Misscribed Gate",
         "Misscribed Lifetap",
         "Scroll in a Bottle",
-        "Shovel",
         "Chalp Diagram",
         "Coin",
         "Charasis Tome",
@@ -7670,6 +7688,8 @@
         "Greenish Metal Shard",
         "Rile's Shattered Blade",
         "Mirror of Self-loathing",
+        "Piece of Parchment",
+        "Quill",
         "Cracked Mirror of Self-Loathing",
         "Greenmist Design Pattern",
         "Greenmist Khukri Blade",
@@ -19289,7 +19309,7 @@
         {
           "name": "Primordial Malice",
           "up": false,
-          "amount": -100
+          "amount": -800
         }
       ]
     },
@@ -20986,19 +21006,23 @@
       "factions": [
         {
           "name": "Wolves of the North",
-          "up": true
+          "up": true,
+          "amount": 5
         },
         {
           "name": "Shamen of Justice",
-          "up": true
+          "up": true,
+          "amount": 5
         },
         {
           "name": "Merchants of Halas",
-          "up": true
+          "up": true,
+          "amount": 5
         },
         {
           "name": "Steel Warriors",
-          "up": true
+          "up": true,
+          "amount": 5
         },
         {
           "name": "Freeport Militia",
@@ -24466,12 +24490,14 @@
         }
       ],
       "requiredItems": [
+        "Head of Sir Edwin Motte",
         "Flowing Black Robe",
         "Manisi Herb",
         "Black Silk Cape",
         "Wind Rune Neza",
         "Eye of Innoruuk",
         "Slime Blood of Cazic-Thule",
+        "Symbol of the Apprentice",
         "Rolling Stone Moss",
         "Scaled Symbol of the Serpent",
         "Symbol of Insanity",
@@ -32473,7 +32499,9 @@
         "Head Housekeeper's Log",
         "Crusades of the High Scale",
         "Icon of the High Scale",
+        "Sparkling Gem",
         "Opaque Gem",
+        "Broken Arrow",
         "Small Gem",
         "Engraved Ring",
         "Neh`Ashiir's Diary",

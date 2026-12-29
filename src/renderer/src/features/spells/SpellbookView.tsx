@@ -263,7 +263,7 @@ export default function SpellbookView(): JSX.Element {
   const everyRow = useMemo(() => corpus.map((e) => e.row), [corpus])
   const cols = useSpellbookColumns()
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.spellbook)
-  const fit = useColumnFit(cols.fitCols, everyRow, SPELL_FIT_METRICS, widths.user)
+  const fit = useColumnFit(cols.fitCols, everyRow, SPELL_FIT_METRICS, widths)
   // THE SCREENFUL MOUNTS AFTER THE SHELL HAS PAINTED (the lag sweep, 2026-10-11). The open was one
   // 62-93 ms task, nearly all of it the first screenful's styling; in a transition React slices the
   // row render between tasks and the commit is the rows alone. Mount-only - afterwards a
@@ -299,7 +299,7 @@ export default function SpellbookView(): JSX.Element {
       ) : (
         <TableContainer ref={scrollRef} sx={{ flexGrow: 1, minHeight: 0 }}>
           <ColumnResizeScope widths={widths} cols={cols.fitCols} ids={cols.shown} flex={cols.flex} fit={fit} metrics={SPELL_FIT_METRICS} resetInMenu testId="spellbook">
-            <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid="spellbook-table">
+            <Table ref={widths.tableRef} size="small" stickyHeader sx={fitTableSx(fit)} data-testid="spellbook-table">
               <FitColGroup ids={cols.shown} fit={fit} flex={cols.flex} />
               <TableHead>
                 <TableRow>

@@ -18,7 +18,6 @@ import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { byPage, graphTurnIn, killPlanFactions, plannerItems, plannerSideFor, plannerSides, refTurnIn, type PlannerTarget, type PlanSide, type PlanTurnIn } from '@shared/factionPlanner'
 import { factionKillRows } from '@shared/factionKills'
-import { factionNameKey } from '@shared/outputs/factions'
 import { questLoggedHits, toMaxCostWords, toMaxPerNote, type ToMaxInput } from '@shared/quests/questFactionToMax'
 import { questCountKey } from '@shared/quests/questEvidence'
 import { questConWhen } from '@shared/quests/questFactionCon'
@@ -42,7 +41,7 @@ import FactionPlannerCard from './FactionPlannerCard'
 import { PlannerMobMap, PlannerNpcMap } from './FactionPlannerMap'
 import FactionPlannerPick from './FactionPlannerPick'
 import type { RowDerived } from './factionDerive'
-import { factionWorkIndex, type FactionQuestRef } from './factionQuests'
+import { factionWorkFor, type FactionQuestRef } from './factionQuests'
 import type { FactionRowVm } from './useFactionRows'
 import { killsOf, type RaiseContext } from './useFactionKills'
 
@@ -123,7 +122,7 @@ function BuyBox({ turnIn, count, evidence }: { turnIn: PlanTurnIn; count: number
 
 /** The Factions tab's quest line for the clicked quest (the Ways line's own row). */
 function refOf(target: PlannerTarget): FactionQuestRef | undefined {
-  return byPage(factionWorkIndex().get(factionNameKey(target.faction))?.raise, target.page)
+  return byPage(factionWorkFor(target.faction)?.raise, target.page)
 }
 
 /** Where the clicked faction's change per turn-in comes from (the logged hit, a player report, or the page's); '' when

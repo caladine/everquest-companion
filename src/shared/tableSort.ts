@@ -55,6 +55,8 @@ export const TABLE_SORT_KEYS = {
   skills: 'eq.skills.sort',
   spellTiers: 'eq.spells.tiers.sort',
   spellUpgrades: 'eq.spells.upgrades.sort',
+  // the Suggested set's mote advice (fork #57, 2026-12-27)
+  spellSetAdvice: 'eq.spells.setAdvice.sort',
   tradeskillHistory: 'eq.tradeskills.history.sort',
   tradeskillRecipes: 'eq.tradeskills.recipes.sort',
   tradeskillGather: 'eq.tradeskills.gather.sort',
@@ -81,7 +83,8 @@ export const TABLE_SORT_KEYS = {
   // the Maps tab's Voidlings list (2026-12-08)
   mapsVoidlings: 'eq.maps.voidlings.sort',
   // the Inventory tab (2026-12-16)
-  inventory: 'eq.inventory.sort'
+  inventory: 'eq.inventory.sort',
+  inventoryCleanup: 'eq.inventory.cleanup.sort'
 } as const
 
 /** The natural first direction: the named (text) columns ascending, everything else descending. */

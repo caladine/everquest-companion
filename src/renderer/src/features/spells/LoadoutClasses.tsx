@@ -86,6 +86,23 @@ export function useLoadoutClasses(): LoadoutClassesState {
   return { combo, shown, detected, offer, set, adopt }
 }
 
+/** Today's detected trio, one press away, while the tab is pinned to another; nothing when they agree. */
+export function ClassOffer({ state }: { state: LoadoutClassesState }): JSX.Element | null {
+  if (state.offer === null) return null
+  return (
+    <Chip
+      size="small"
+      color="warning"
+      variant="outlined"
+      label={`detected: ${state.offer.map(classDisplayName).join(', ')}`}
+      data-testid="loadout-class-offer"
+      title="What the app currently infers you are running. Click to read the loadout for it."
+      onClick={state.adopt}
+      sx={{ flexShrink: 0 }}
+    />
+  )
+}
+
 /** The picker and its offer chip - the Spellbook's pair, in this tab's words. */
 export default function LoadoutClasses({ state }: { state: LoadoutClassesState }): JSX.Element {
   return (
@@ -101,18 +118,7 @@ export default function LoadoutClasses({ state }: { state: LoadoutClassesState }
         minWidth={320}
         testId="loadout-classes"
       />
-      {state.offer !== null && (
-        <Chip
-          size="small"
-          color="warning"
-          variant="outlined"
-          label={`detected: ${state.offer.map(classDisplayName).join(', ')}`}
-          data-testid="loadout-class-offer"
-          title="What the app currently infers you are running. Click to read the loadout for it."
-          onClick={state.adopt}
-          sx={{ flexShrink: 0 }}
-        />
-      )}
+      <ClassOffer state={state} />
     </Stack>
   )
 }

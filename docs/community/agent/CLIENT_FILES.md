@@ -1,17 +1,15 @@
 # The game client's data files: backups and the patch check
 
-What to do when a game patch changes the client's data files, and where the local backups are.
-Opened 2026-12-08 (the Rulers of Kunark patch), from the owner's word: "we should always be getting a
-backup of this locally too" and, on the client's message table, "if we can get real data from
-eqstr_us.txt why not?".
+What to do when a game patch changes the client's data files, and where the local backups are (owner: "we should
+always be getting a backup of this locally too"). The checklist is the `patch-check` skill, which also reads the
+official patch notes.
 
 ## The files are never in the repo
 
 `spells_us.txt` and the other client files are Daybreak's and the player's. The app ships no copy
-and reads the player's own install (owner, 2026-11-23: "dont shipt spells_us"; requirements
-`fix-spells-us-column-shift.md`). The app's parse is cached per install in
+and reads the player's own install (owner: "dont shipt spells_us"). The app's parse is cached per install in
 `%APPDATA%\everquest-companion-dev\spell-resist-cache.json` (keyed on the file's size and mtime, so
-a patched file re-parses by itself). Nothing in this page changes that: the backups are local only.
+a patched file re-parses by itself). The backups are local only.
 
 ## Local backups
 
@@ -24,12 +22,12 @@ it. `--list` lists the snapshots. Overrides: `EQ_DIR` (the install), `EQ_CLIENT_
 backup root).
 
 The files: `spells_us.txt`, `spells_us_str.txt`, `dbstr_us.txt`, `eqstr_us.txt`, `eqlsstr_us.txt`,
-`Resources/Collection*.txt`, `Resources/ZoneNames.txt`, `Resources/requirements.txt` (a numeric requirement table no reader takes; changed 2026-12-08), `Resources/Faction/*.txt`,
-`Resources/Achievements/*.txt`, and since 2026-12-15 the class tables `Resources/basedata.txt`,
+`Resources/Collection*.txt`, `Resources/ZoneNames.txt`, `Resources/requirements.txt` (a numeric requirement table no reader takes), `Resources/Faction/*.txt`,
+`Resources/Achievements/*.txt`, and the class tables `Resources/basedata.txt`,
 `Resources/ACMitigation.txt` and `Resources/skillcaps.txt` (below). About 56 MB raw, a few MB gzipped.
 
-The class tables (all three dated 2026-05-11 / 2026-06-19 in the install; columns read from the data and checked in
-MEASURED.md "Class pools and AC soft caps"):
+The class tables (dated 2026-05-11 and 2026-06-19 in the install; the columns were worked out from
+the data; checks in MEASURED.md, "Class pools and AC soft caps"):
 - `basedata.txt`, no header: `level ^ class ^ HP ^ mana ^ endurance ^ a ^ b ^ HP per STA ^ mana per point ^
   endurance factor`, 16 classes x levels 1 to 130, the class number in `spells_us.txt`'s class-column order (1 WAR
   ... 16 BER). READ by the app (`shared/classPools.ts`, `main/ipc/classPools.ts`): Best in slot's HP and Mana a
@@ -44,9 +42,8 @@ MEASURED.md "Class pools and AC soft caps"):
 from the wiki's mobs (`maps/zoneBands`), never from this file. The game's Zone Guide window
 (`uifiles/*/EQUI_ZoneGuideWnd.xml`, Min/Max Level columns) takes its levels from no client file found.
 
-The first snapshot is `2026-12-08_0307` (the Kunark client: spells files of 2026-12-07 17:53,
-`eqstr_us.txt` of 2026-12-08 03:07). Nothing earlier was kept: the 2026-12-08 spell diff below ran
-against the app's saved parse instead.
+A snapshot is named after the newest file's modified time, its build time, which can be a day before the launcher
+brought it. The first one is `2026-12-08_0307` (the Kunark client); nothing earlier was kept.
 
 ## The patch check, in order
 
@@ -70,28 +67,16 @@ before the release after a patch.
    --nocapture` runs every player dot of the installed files through the parser and the buff model and
    fails on a dot that newly gets no timer (or one that newly does: take it off `KNOWN_SILENT`).
 5. **Message tables** (`eqstr_us.txt`, `eqlsstr_us.txt`): every added or changed id is a candidate
-   log line. Grep the engine (`engine/crates/eqlog/src/parse/`) and `src/` for each that the app
+   log line. Grep the engine (`engine/crates/eqlog/src/`) and `src/` for each that the app
    should read. The client's text is the line's text with `%1..%9` filled; the log adds only the
-   `[timestamp] ` prefix. Build parsers from it rather than waiting for a logged line (owner,
-   2026-12-08), and mark them "built from the client text, unconfirmed by a log line".
+   `[timestamp] ` prefix. Build parsers from it rather than waiting for a logged line (owner:
+   "if we can get real data from eqstr_us.txt why not?"), and mark them "built from the client text, unconfirmed by a log line".
 6. **Write it down**: the results go in that patch's plan page (`plans/<date>-patch-check.md`), with
    the owner's wiki edits as their own list.
 
-## History
+## Known layouts
 
-- 2026-12-01: layout 191 fields, shift 18 (`plans/2026-12-01-patch-check.md`).
-- 2026-12-08 (Kunark): same layout. Results and changes in `plans/2026-12-08-patch-check.md`,
-  section "Client files (2026-12-08)".
-- 2026-12-08 08:00: a second client update the same morning, caught by the backups (`2026-12-08_0307` ->
-  `2026-12-08_0800`): Word of Redemption's heal 7500 -> 2500, nothing else.
-- 2026-12-09 16:40 (snapshot `2026-12-09_1640`): Torment of Argli, the +11 Fragment text, Cabilis faction ranges
-  (`plans/2026-12-10-patch-check.md`).
-- 2026-12-15 patch: notes read 2026-12-14 evening, client not yet patched (launcher "All files are up to date" at
-  18:56, snapshot unchanged). Notes-only work and the rows the client diff must settle:
-  `plans/2026-12-15-patch-check.md`. Today's client still prints `You being to feel healed by the snail.`
-  (`spells_us_str.txt` 74066), the baseline for the notes' spelling and grammar fixes.
-- 2026-12-15 17:49 (launcher; snapshot `2026-12-14_1438`, the files' own build time): layout 192 fields, shift 19
-  (one column right before the slots; no reader change), the four Kunark teleports renamed (ids 1736-1739), Sacrifice
-  and Source-column strings in `eqstr_us.txt`, `spells_us_str.txt` unchanged (`plans/2026-12-15-patch-check.md`,
-  "The patched client"). The snapshot's name comes from the newest file's mtime, which can be a day before the
-  launcher ran.
+What a patch changed is in its plan page, `plans/<date>-patch-check.md`.
+
+- The `spells_us.txt` layout by date, and the sign of a new shift: [MEASURED.md](MEASURED.md), "The client's spell file, names and icons".
+- One patch day can bring two client updates (2026-12-08), so take a snapshot again before calling a patch checked.

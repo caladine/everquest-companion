@@ -33,6 +33,7 @@ import { useNamedOnly, usePlaceMode, type ZonePlace } from './zonePlace'
 import type { PinnedCard } from './MapMobCard'
 import { paneHiddenCounts, useHideUnnamed, type PaneHiddenCounts } from './paneHidden'
 import type { PlaceMode } from '@shared/zonePlace'
+import { withServices, type MapService, type ServicePins } from './mapServices'
 import type { MobPlaces } from '@shared/mobPlace'
 import {
   filterPaneRows,
@@ -423,14 +424,19 @@ export interface PaneOverlay {
   openCard: (card: PinnedCard) => void
   /** A card is pinned open: the pins drop their browser tooltip (MapMobPins.tsx). */
   cardOpen: boolean
+  /** The rows drawn as a banker's coin or a parcel vendor's envelope (mapServices.ts). */
+  services: ReadonlyMap<string, MapService>
 }
 
-export function paneOverlay(pane: ZonePaneState): PaneOverlay | null {
-  if (!pane.open) return null
+/** With the sidebar closed only the services switched on are drawn. */
+export function paneOverlay(pane: ZonePaneState, services: ServicePins): PaneOverlay | null {
+  if (!pane.open && services.pins.length === 0) return null
+  const selected = pane.open || services.kinds.has(pane.selectedId ?? '')
   return {
-    pins: pane.pins,
-    selectedId: pane.selectedId,
-    selectedAt: pane.selectedAt,
+    pins: withServices(pane.open ? pane.pins : [], services),
+    services: services.kinds,
+    selectedId: selected ? pane.selectedId : null,
+    selectedAt: selected ? pane.selectedAt : null,
     wishes: pane.wishes,
     mark: pane.mark,
     tracked: pane.track.ids,

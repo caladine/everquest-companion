@@ -11,7 +11,7 @@ import { useDeferredValue, useMemo, type JSX, type ReactNode } from 'react'
 import { Box, Button, Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
 import { CLASS_ABBRS, type ClassAbbr } from '@shared/classCombo'
 import { isAmplified } from '@shared/itemUpgrade'
-import { bisAdmits, type BisSheet } from '@shared/planner/bisSheet'
+import { bisAdmits, wornBySheet, type BisSheet } from '@shared/planner/bisSheet'
 import type { BisHidden } from '@shared/planner/bisHidden'
 import { deityLabel } from '@shared/planner/deity'
 import { FilterChip } from '../../components/FilterChip'
@@ -35,6 +35,7 @@ import { useBisWishes } from './useBisWishes'
 import { ExcludedChip } from './BisExcluded'
 import { LockedChip } from './BisLocked'
 import BisTargets from './BisTargets'
+import { modTotalsText } from './bisModText'
 import { AimPresets, AimSummary, ModeToggle } from './BisAims'
 import BisStartFrom from './BisStartFrom'
 import { clampLevel, clampSpellHaste, typedLevel, typedNumber, withCleared, withPasted, withSplit, type BisPrefs } from './bisPrefs'
@@ -43,6 +44,7 @@ import { useLockedItems, type LockedItems } from './lockedItems'
 import { type GearClasses } from './gearData'
 import TierBoard from './TierBoard'
 import UpgradeSlider from './UpgradeSlider'
+import { KEPT_RANK_NOTE, KeepRankSwitch, UPGRADE_LEGEND } from './WornRank'
 import { useBisPrefs } from './useBisData'
 import { useBisInputs, useBisSheet } from './useBisSheet'
 import { levelCapNow } from '@shared/eraScope'
@@ -366,7 +368,12 @@ export default function BisView({ onOpenLoot }: BisViewProps = {}): JSX.Element 
         setup={setup}
         reach={reach}
         ambi={ambi}
-        upgrade={<UpgradeSlider state={upgrade.state} onChange={upgrade.set} testId="bis" compact note={LIKE_FOR_LIKE} />}
+        upgrade={
+          <Group>
+            <UpgradeSlider state={upgrade.state} onChange={upgrade.set} testId="bis" compact note={prefs.keepRank ? KEPT_RANK_NOTE : LIKE_FOR_LIKE} />
+            <KeepRankSwitch on={prefs.keepRank} onChange={(keepRank) => setPrefs({ ...prefs, keepRank })} testId="bis-keep-rank" />
+          </Group>
+        }
       />
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 440px) minmax(0, 1fr)' }, alignItems: 'start' }}>
         <TierBoard
@@ -414,11 +421,11 @@ export default function BisView({ onOpenLoot }: BisViewProps = {}): JSX.Element 
             sheet={sheet} worn={worn.cells} model={model} setup={ranked} classes={classes.classes} owned={owned} collected={collected} wishes={wishes} excluded={excluded} locks={locks} plus={plus.full} amplified={isAmplified(plus)} hasteRoom={hasteRoom} level={prefs.level} obtainNote={obtainNote} onOpenLoot={onOpenLoot} />
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             {sheet.aim !== undefined && "A card's score is what its item adds towards your targets on top of the other slots: 100 is one stat of your top tier from nothing to its target. "}
-            Hover a slot to compare its best item with what you wear and see where it drops; click it for the next five. Drag a card onto another, or use its swap button, to trade the two items between slots both fit (an Any slot takes anything). The lock keeps an item in its slot and the sheet fills the rest around it; a locked card does not swap. An amber card means the best item is not what you wear. A stat past your cap counts less, so a card's score is what the item adds to this loadout. Haste does not stack: a slot is credited only for haste above what your other slots give. Weapon ratios count only in Primary, Secondary and Range, never in an Any slot; Primary and a two-hander add the damage bonus, Secondary counts by your dual wield chance (eqlwiki's Dual Wield model). An item is placed once unless you hold more copies (a Lore item always once); the second ring, ear or wrist gets the next best.
+            Hover a slot to compare its best item with what you wear and see where it drops; click it for the next five. Drag a card onto another, or use its swap button, to trade the two items between slots both fit (an Any slot takes anything). The lock keeps an item in its slot and the sheet fills the rest around it; a locked card does not swap. An amber card means the best item is not what you wear. {UPGRADE_LEGEND} A stat past your cap counts less, so a card's score is what the item adds to this loadout. Haste does not stack: a slot is credited only for haste above what your other slots give. Weapon ratios count only in Primary, Secondary and Range, never in an Any slot; Primary and a two-hander add the damage bonus, Secondary counts by your dual wield chance (eqlwiki's Dual Wield model). An item is placed once unless you hold more copies (a Lore item always once); the second ring, ear or wrist gets the next best.
           </Typography>
         </Stack>
       </Box>
-      <BisTargets rows={totals} plus={plus.full} prefs={prefs} setPrefs={setPrefs} setup={setup} statCap={statCap} aiming={aims !== null} />
+      <BisTargets rows={totals} tier={`+${String(plus.full)}${worn.ranks === undefined ? '' : ' or higher'}`} prefs={prefs} setPrefs={setPrefs} setup={setup} statCap={statCap} aiming={aims !== null} mods={aims === null ? modTotalsText({ best: wornBySheet(sheet), worn: worn.rows, cells: sheet.cells }, { setup, units: model.units, conv: model.conv }) : undefined} />
     </Box>
   )
 }

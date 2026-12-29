@@ -1,5 +1,5 @@
 // Per-character renderer state keyed off the engine's `character` snapshot goes through the alias group
-// (BRANCH_NOTES "Character aliases"): the alias and the original name give one key, the primary's, and
+// (agent/areas/engine-and-log.md, "A character is a server"): the alias and the original name give one key, the primary's, and
 // state an alias saved under its own name before that still reads.
 
 import { test } from 'node:test'
@@ -76,7 +76,8 @@ test('alias keys: every per-character key off the character snapshot goes throug
     'features/pets/usePetSockets.ts',
     'features/maps/useMoveSpeeds.ts',
     'components/ExportsMenu.tsx',
-    'features/quests/questItemLogCharacter.ts'
+    'features/quests/questItemLogCharacter.ts',
+    'features/leveling/guide/useGuideRun.ts'
   ]) {
     const s = src(p)
     assert.match(s, /useAliasAware\(/, p)

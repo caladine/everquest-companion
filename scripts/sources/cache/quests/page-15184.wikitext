@@ -529,12 +529,12 @@ After earning the [[Shackle of Steel]], find '''Veltar''' on the roof of the rui
 
 === Trial of Patience ===
 # Find [[An Iksar Master|an Iksar master]] on the mountain just north of the chessboard in [[Timorous Deep]] (-5061, 2799, 290). Ask about the ''trial of patience''.
-# Wait through both name changes, first to '''Grandmaster Rinmark''' and then to '''Master Rinmark'''. Hold your attack during both stages.
-# When the name changes to '''Rinmark''' alone, attack promptly. Defeat him and loot the '''Mark of Patience'''. If he despawns, start the trial again with the Iksar master.
+# Wait through both name changes, first to '''Grandmaster Rinmark''' and then to '''Master Rinmark'''. Hold your attack during both stages. Takes about 1 minute per name change.
+# When the name changes to '''Rinmark''' alone (Level 40), attack promptly. Defeat him and loot the '''Mark of Patience'''. If he despawns, start the trial again with the Iksar master.
 
 === Trial of Agility ===
 # At the Court of Pain in [[Cabilis|East Cabilis]], ask [[Grand Master Glox]] (426, -10, 9) about the ''trial of agility''. When ready to fight alone, say ''I am ready''.
-# He teleports you to a locked room. Hail '''Master Glox''' inside, then defeat him.
+# He teleports you to a locked room. Hail '''Master Glox''' inside, then defeat him (Level 40).
 # Loot the '''Mark of Agility''' and the '''Potion of Escape''' before leaving. Use the potion to reach the [[Field of Bone]].
 
 === Trial of Peace of Mind ===
@@ -556,7 +556,8 @@ After earning the [[Shackle of Steel]], find '''Veltar''' on the roof of the rui
 * '''Solid Black Tome''' — Bring the '''Frozen Soulstone''' to [[Prime Hierophant Vek]]. Search the yeti caves in the [[Dreadlands]].
 
 === Return to Veltar ===
-Give Veltar the '''Mark of Patience''', '''Mark of Agility''' and '''Mark of Clarity''' together in the [[Dreadlands]] (394, -4383, 43).
+Give Veltar the '''Mark of Patience''', '''Mark of Agility''' and '''Mark of Clarity''' together in the [[Dreadlands]] (394, -4383, 43) - Near Tomar's Terrorfields entrance.
+Use Levitate to reach him from the hill beside the ruins.
 
 You receive the {{:Shackle of Tynnonium}}.
 

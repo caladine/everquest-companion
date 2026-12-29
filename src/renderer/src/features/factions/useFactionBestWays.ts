@@ -10,10 +10,9 @@ import { useMemo } from 'react'
 import { factionKillRows } from '@shared/factionKills'
 import { factionWaysWithLog, waysBeforeFilters, wikiMobKeys } from '@shared/factionLogWays'
 import type { FactionWay, WayQuestIn } from '@shared/factionWays'
-import { factionNameKey } from '@shared/outputs/factions'
 import type { RowDerived } from './factionDerive'
 import { quickWins, type QuickWin } from './factionBestWays'
-import { factionWorkIndex } from './factionQuests'
+import { factionWorkFor } from './factionQuests'
 import { killsOf, logKillsOf, wayRankOf, type RaiseContext } from './useFactionKills'
 import type { FactionRowVm } from './useFactionRows'
 
@@ -42,7 +41,7 @@ export function waysFor(raise: WaysContext, faction: string, toMax: number, ques
 
 /** How many ways the faction has before any filter (quests, the wiki's mobs, the log's own); 0: none is known. */
 export function waysTotalFor(raise: Pick<RaiseContext, 'index' | 'log'>, faction: string): number {
-  const quests = factionWorkIndex().get(factionNameKey(faction))?.raise.length ?? 0
+  const quests = factionWorkFor(faction)?.raise.length ?? 0
   return waysBeforeFilters({ quests, wikiMobs: wikiMobsOf(raise, faction), log: logKillsOf(raise.log, faction) })
 }
 

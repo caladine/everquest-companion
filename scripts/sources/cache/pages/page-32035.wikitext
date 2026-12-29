@@ -1,0 +1,18 @@
+[[File:Scaledhierophant.png|350px|right|thumb|Scaled Hierophant Armor]]
+{{Kunark Era}}
+
+A planar armor set for [[Shaman]]s. Drops in the [[Plane of Hate]] from spite golems. Introduced with Rulers of Kunark.
+A full set (one bracer) gives:
+
+{{Gear Set
+|Scaled Hierophant Cloak
+|Scaled Hierophant Helm
+|Scaled Hierophant Breastplate
+|Scaled Hierophant Bracers
+|Scaled Hierophant Greaves
+|Scaled Hierophant Vambraces
+|Scaled Hierophant Gauntlets
+|Scaled Hierophant Boots
+}}
+
+[[Category: Armor Sets]]

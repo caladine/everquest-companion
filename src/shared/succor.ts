@@ -21,6 +21,7 @@
 // Pure, relative imports.
 
 import { resolveZone } from './zoneTravel'
+import { mapFromLoc } from './mapLoc'
 import type { ZoneShort } from './maps'
 import type { MapSpot } from './zoneTravel'
 import json from './succorPoints.json'
@@ -238,7 +239,8 @@ export function succorPointOf(zone: ZoneShort): SuccorPoint | undefined {
 
 /** The point on the zone's map (map-file coordinates): x = -east-west, y = -north-south (`mapFromLoc`). */
 export function succorSpot(p: SuccorPoint): MapSpot {
-  return { x: -p.loc[1], y: -p.loc[0] }
+  const { x, y } = mapFromLoc({ ns: p.loc[0], ew: p.loc[1], z: 0 })
+  return { x, y }
 }
 
 /** The point's words for a hover or a step: "by the zone line to Field of Bone", or '' when the wiki gives none. A

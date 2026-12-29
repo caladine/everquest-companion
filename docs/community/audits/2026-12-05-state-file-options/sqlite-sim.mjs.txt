@@ -39,7 +39,7 @@ for (const mode of ['WAL']) {
     if (mode === 'WAL') written += walSize() - w0;
   };
   // Launch: the attached bucket restated (delete + insert every row), as the engine re-derives it.
-  const own = 'drywrought_oggok';
+  const own = '<name>_<server>';
   let w0 = walSize();
   t = performance.now();
   commit(() => {

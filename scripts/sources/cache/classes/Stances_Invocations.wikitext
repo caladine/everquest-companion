@@ -4,6 +4,7 @@ EverQuest Legends introduces melee Stances and magic Invocations that consume En
 ** It has been hinted that future Stances, Invocations and Artes introduced in expansions may have unlock requirements. 
 * Stances and Invocations have a 6 second reuse timer.
 ** Stance reuse timers are separate from Invocation reuse timers.
+** Stances can be added to macros: ''/doability Ranged Stance''
 * Stances and Invocations have largely replaced the [[Disciplines]] used in Everquest.
 ** However, some melee classes have new abilities that are considered Disciplines - such as [[Rogue]] poisons.
 
@@ -70,7 +71,9 @@ Bonus damage from critical hits and similar effects do not cost endurance.<secti
 
 When below 25% endurance, the chance to hit bonus is reduced based on the remaining percent of endurance.
 
-Bonus damage from critical hits and similar effects do not cost endurance.<section end="Ranged" />
+Bonus damage from critical hits and similar effects do not cost endurance.
+
+Point Blank Fire allows double and triple ranged attacks with or without this stance.<section end="Ranged" />
 | BER&nbsp;MNK&nbsp;RNG<br>ROG
 | {{Classic Short}}
 |-

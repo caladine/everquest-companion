@@ -11,7 +11,8 @@
 //   3. It is never squeezed below that: the table states the sum as its `minWidth`, so a pane narrower than
 //      the columns scrolls the TABLE sideways inside its own box, never the page.
 //   4. A width the user dragged wins (owner, 2026-12-17: "allow users to adjust column widths if they want to"),
-//      never under the header's floor and up to `USER_MAX_PX`, wider than any kind's fit max (`userBounds`).
+//      never under the header's floor and up to a little less than the table's panel (`dragMaxPx`, owner, 2026-12-27).
+//      A panel made narrower holds the drawn width to that; the stored one stays, and comes back with the room.
 // One column may be the FLEX column (usually the name): it states no width and takes what the others leave,
 // never less than its own fit.
 //
@@ -123,11 +124,18 @@ export const HEADER_MAX_PX = 200
 /** How many of a column's longest texts are measured, per column (see the file header). */
 export const SAMPLE = 40
 
-/** The widths of a table's columns, by id, and their sum: the table's `minWidth`. */
+/**
+ * The widths of a table's columns, by id, and their sum: the table's `minWidth`. `pixels`: the player dragged an edge
+ * (`ALL_STATED`), so every column states its width, the flex one too, and the table is exactly their sum.
+ */
 export interface FitWidths {
   widths: Readonly<Record<string, number>>
   total: number
+  pixels?: true
 }
+
+/** The mark a drag leaves in a stored width map: every column was given a width then, not only the one dragged. */
+export const ALL_STATED = '*'
 
 const piecesOf = (c: FitCell): readonly FitPiece[] => (typeof c === 'string' ? [{ text: c }] : c)
 const lengthOf = (c: FitCell): number => piecesOf(c).reduce((n, p) => n + p.text.length, 0)
@@ -225,11 +233,18 @@ function coverPx<R>(col: FitColumn<R>, cells: readonly FitCell[], measure: Measu
 }
 
 /**
- * THE WIDEST A USER MAY DRAG A COLUMN, px (owner, 2026-12-17, the Inventory at a very wide window: "allow users to
- * adjust column widths if they want to"). Past every kind's fit max (a name's 280): the fit is what the app chooses,
- * this is the room a player may give a column on purpose, a Used for with every tag on one line among them.
+ * THE WIDEST A PLAYER MAY DRAG A COLUMN: a little less than the visible width of the table's panel (owner, 2026-12-27:
+ * "Limit to width of the inner panel / window"; "Slightly less then the panel because they need to be able to find the
+ * edge to shrunk it"). One rule for every table with draggable columns, the Gear table's too. It replaces the flat
+ * 900 px of 2026-12-17 and, for the player's own drag only, Gear's maximum per kind of 2026-12-12; what the app
+ * chooses by itself (the fit) keeps `FIT_MAX_PX`.
  */
-export const USER_MAX_PX = 900
+export const EDGE_ROOM_PX = 32
+
+/** That limit in px for a panel's visible width (its scrollbar not counted); none until the panel is measured (0). */
+export function dragMaxPx(pane: number): number {
+  return pane > 0 ? Math.floor(pane) - EDGE_ROOM_PX : Number.POSITIVE_INFINITY
+}
 
 /** A column's legal dragged width, px. */
 export interface ColumnBounds {
@@ -237,15 +252,17 @@ export interface ColumnBounds {
   max: number
 }
 
+/** The bounds of a dragged width: the column's floor up to `dragMaxPx`. A floor wider than the panel still wins. */
+export function dragBounds(floor: number, pane: number): ColumnBounds {
+  return { min: floor, max: Math.max(floor, dragMaxPx(pane)) }
+}
+
 /**
- * The bounds a dragged width is held in: never under the header's floor (its longest word, or its whole label when
- * short: `headerFloorPx`), the column's own `min` or `FIT_MIN_PX`; never over `USER_MAX_PX` (or the column's fit
- * max, when that is wider).
+ * The bounds of a fitted table's column: its floor is the header's (its longest word, or its whole label when short:
+ * `headerFloorPx`), the column's own `min` or `FIT_MIN_PX`.
  */
-export function userBounds<R>(col: FitColumn<R>, measure: Measure, m: FitMetrics = MUI_TABLE_METRICS): ColumnBounds {
-  const max = Math.max(USER_MAX_PX, col.max ?? FIT_MAX_PX[col.kind])
-  const min = Math.min(max, Math.max(FIT_MIN_PX, col.min ?? 0, Math.ceil(headerFloorPx(col, measure, m))))
-  return { min, max }
+export function userBounds<R>(col: FitColumn<R>, measure: Measure, m: FitMetrics = MUI_TABLE_METRICS, pane = 0): ColumnBounds {
+  return dragBounds(Math.max(FIT_MIN_PX, col.min ?? 0, Math.ceil(headerFloorPx(col, measure, m))), pane)
 }
 
 /** A width held inside its bounds, in whole px. */
@@ -259,6 +276,8 @@ export interface FitOptions {
   metrics?: FitMetrics
   /** a width map the user dragged: a column it names takes that width (inside `userBounds`) instead of its fit */
   user?: Readonly<Record<string, number>> | null
+  /** the table's panel, its visible width in px: what holds a dragged width (`dragMaxPx`); 0 until measured */
+  pane?: number
 }
 
 /** Every column's fit over `rows`, and their sum. */
@@ -269,11 +288,11 @@ export function fitColumns<R>(cols: readonly FitColumn<R>[], rows: FitRows<R>, m
   let total = 0
   for (const c of cols) {
     const mine = user?.[c.id]
-    const w = mine === undefined ? fitColumnPx(c, rows, measure, m) : clampToBounds(mine, userBounds(c, measure, m))
+    const w = mine === undefined ? fitColumnPx(c, rows, measure, m) : clampToBounds(mine, userBounds(c, measure, m, opts.pane))
     widths[c.id] = w
     total += w
   }
-  return { widths, total }
+  return { widths, total, ...(user?.[ALL_STATED] === undefined ? {} : { pixels: true as const }) }
 }
 
 /**
@@ -298,7 +317,7 @@ export const ROOM_MARGIN_PX = 8
  */
 export function growIntoRoom(fit: FitWidths, whole: Readonly<Record<string, number>>, pane: number, order: readonly string[]): FitWidths {
   let spare = pane - ROOM_MARGIN_PX - fit.total
-  if (pane <= 0 || spare <= 0) return fit
+  if (fit.pixels === true || pane <= 0 || spare <= 0) return fit
   const widths: Record<string, number> = { ...fit.widths }
   let grown = 0
   for (const id of order) {
@@ -324,7 +343,7 @@ export function growIntoRoom(fit: FitWidths, whole: Readonly<Record<string, numb
 export function flexGivesWay(fit: FitWidths, flex: string, pane: number, floor: number): FitWidths {
   const over = fit.total - (pane - ROOM_MARGIN_PX)
   const have = fit.widths[flex]
-  if (pane <= 0 || over <= 0 || have === undefined || have <= floor) return fit
+  if (fit.pixels === true || pane <= 0 || over <= 0 || have === undefined || have <= floor) return fit
   const give = Math.min(over, have - floor)
   return { widths: { ...fit.widths, [flex]: have - give }, total: fit.total - give }
 }

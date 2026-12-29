@@ -2,7 +2,7 @@
 
 The Alt. Advancement tab's level filter reads each AA's level from the wiki's text (`aaStartLevel`
 in `shared/aaBoard.ts`). The owner's rule (2026-11-26): fix the wiki when a row is found wrong; the
-app does not override it. This file is the list to fix and to check.
+app does not override it. This file is the list to fix and to check, and what counts as proof.
 
 ## What the log can and cannot prove
 
@@ -43,13 +43,10 @@ Unbound Drain 1 (11, wiki 12), Unbound Drain 2 (29, wiki 30), Unbound Destructio
 Harm Touch 6 (25, wiki 26), Harm Touch 7 (30, wiki 31), Harm Touch 10 (45, wiki 46). Each one's ding
 to the wiki's level is the next line, one second later. Not to be filed as wiki errors.
 
-## How it was built
+## The method
 
-All of the owner's logs (`Logs/companion-archive/eqlog_Drywrought_oggok_*.log.gz` and the live
-log), read in time order: 263 purchase lines (193 paid), 99 AAs. Each purchase took the latest ding
-or own `/who` level, with a second's level lines read before its purchase lines; each AA name matched
-a row of `AA_ROWS` (`shared/aaOfficial.ts`) and that rank's level came from `aaRequirements`
-(`shared/aaGranted.ts`). The one-off script was not kept; the rule above is all it did.
+Every purchase line in the owner's logs up to 2026-11-26 (263, of which 193 paid, 99 AAs), in time order. Each took the level of the latest ding or own `/who` row, and that rank's
+wiki level from `aaRequirements` (`shared/aaGranted.ts`).
 
 ## Open
 

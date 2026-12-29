@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-26T22:01:59.478Z",
+  "scrapedAt": "2026-12-28T19:52:36.436Z",
   "schema": 3,
   "count": 2137,
   "withEffects": 2125,
@@ -47281,8 +47281,8 @@
     {
       "name": "Voice of the Berserker",
       "eraTag": "Kunark",
-      "durationText": "18.7 minutes @L59 to 20.5 minutes @L65",
-      "durationMs": 1230000,
+      "durationText": "Permanent",
+      "durationMs": null,
       "castTimeMs": 1000,
       "recastMs": 30000,
       "targetType": "Self",

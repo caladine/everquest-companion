@@ -14,7 +14,7 @@ import { journalPath } from './src/main/dataServer/stateJournal'
 
 const [dumpDir, workDir, which = 'both'] = process.argv.slice(2)
 const LOG = { headBytes: 65536, headSha256: 'a63fa7385665c6f5eb716d324f0af462ddd63b1172c96bd8c320a58550ff3842', firstStamp: '2026-11-20 20:25:03' }
-const ID = 'drywrought_oggok'
+const ID = '<name>_<server>'
 
 interface Dump {
   ts: number
@@ -31,8 +31,8 @@ function savedOf(d: Dump): SavedGaps {
   return {
     v: SAVED_GAPS_VERSION,
     character: ID,
-    name: 'Drywrought',
-    server: 'oggok',
+    name: '<Name>',
+    server: '<server>',
     savedAt: new Date(d.ts).toISOString(),
     log: LOG,
     modules: { gaps: { seq, state: gaps }, loot: { seq, state: d.loot.state }, kills: { seq, state: d.kills.state } },

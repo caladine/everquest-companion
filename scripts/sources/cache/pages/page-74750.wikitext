@@ -1,0 +1,247 @@
+This page can be used as a checklist for all the Planar Armor pieces if you're working on Collections.  It lists all the armor pieces needed by class and what drops them, so you can determine where to put your effort when trying to finish the collections.
+
+= [[Plane of Fear]] = 
+
+== Midnight Clad ==
+These items can also drop from the [[Classic Planar Armor: Group 2]] mobs - but farming [[phoboplasm]]s in non-Raid Plane of Fear instances is the best way to get a full set.{{CheckboxList}}
+* [[Midnight Clad Armbands]]
+* [[Midnight Clad Fistwraps]]
+* [[Midnight Clad Footwraps]]
+* [[Midnight Clad Headband]]
+* [[Midnight Clad Leggings]]
+* [[Midnight Clad Straps]]
+* [[Midnight Clad Wristbands]]
+{{End}}
+
+== Greenmist Armor ==
+These items drop from [[a nightmare|nightmares]].{{CheckboxList}}
+* [[Greenmist Boots]]
+* [[Greenmist Bracer]]
+* [[Greenmist Breastplate]]
+* [[Greenmist Greaves]]
+* [[Greenmist Helm]]
+* [[Greenmist Mask]]
+* [[Greenmist Vambraces]]
+{{End}}
+
+== Chest Armor ==
+=== Group 1 ===
+Drops from [[a glare lord]] and [[a tentacle tormentor]].{{CheckboxList}}
+* Beastlord - [[Anthemion Jerkin]]
+* Berserker - [[Shadow Rage Tunic]]
+* Cleric - [[Ethereal Mist Chestplate]]
+* Druid - [[Vermiculated Tunic]]
+* Monk - [[Shiverback-Hide Jerkin]]
+* Paladin - [[Valorium Chestplate]]
+* Ranger - [[Thorny Vine Chestplate]]
+* Shaman - [[Rune Etched Chestplate]]
+{{End}}
+
+=== Group 2 ===
+Drops from [[amygdalan knight]] and [[amygdalan warrior]].{{CheckboxList}}
+* Bard - [[Imbrued Platemail Breastplate]]
+* Enchanter - [[Insidious Robe]]
+* Magician - [[Apothic Robe]]
+* Necromancer - [[Blighted Robe]]
+* Rogue - [[Woven Shadow Chestplate]]
+* Shadow Knight - [[Umbral Platemail Breastplate]]
+* Warrior - [[Indicolite Breastplate]]
+* Wizard - [[Carmine Robe]]
+{{End}}
+
+== Hand Armor ==
+=== Group 1 ===
+Drops from [[a scareling]] and [[a shiverback]].{{CheckboxList}}
+* Beastlord - [[Anthemion Gloves]]
+* Berserker - [[Shadow Rage Gloves]]
+* Cleric - [[Ethereal Mist Gauntlets]]
+* Druid - [[Vermiculated Gloves]]
+* Monk - [[Shiverback-Hide Gloves]]
+* Paladin - [[Valorium Gauntlets]]
+* Ranger - [[Thorny Vine Gauntlets]]
+* Shaman - [[Rune Etched Gauntlets]]
+{{End}}
+
+=== Group 2 ===
+Drops from [[a frightfinger]], [[a turmoil toad]], and [[a worry wraith]].{{CheckboxList}}
+* Bard - [[Imbrued Platemail Gauntlets]]
+* Enchanter - [[Insidious Gloves]]
+* Magician - [[Apothic Gloves]]
+* Necromancer - [[Blighted Gloves]]
+* Rogue - [[Woven Shadow Gauntlets]]
+* Shadow Knight - [[Umbral Platemail Gauntlets]]
+* Warrior - [[Indicolite Gauntlets]]
+* Wizard - [[Carmine Gloves]]
+{{End}}
+
+== Feet Armor ==
+=== Group 1 ===
+Drops from [[a boogeyman]] and [[a phantasm]].{{CheckboxList}}
+* Beastlord - [[Anthemion Boots]]
+* Berserker - [[Shadow Rage Boots]]
+* Cleric - [[Ethereal Mist Boots]]
+* Druid - [[Vermiculated Boots]]
+* Monk - [[Shiverback-Hide Boots]]
+* Paladin - [[Valorium Boots]]
+* Ranger - [[Thorny Vine Boots]]
+* Shaman - [[Rune Etched Boots]]
+{{End}}
+
+=== Group 2 ===
+Drops from [[a gorgon]] and [[a nightmare]]. Keep in mind, [[Greenmist Armor]] also drops from [[a nightmare]].{{CheckboxList}}
+* Bard - [[Imbrued Platemail Boots]]
+* Enchanter - [[Insidious Slippers]]
+* Magician - [[Apothic Boots]]
+* Necromancer - [[Blighted Boots]]
+* Rogue - [[Woven Shadow Boots]]
+* Shadow Knight - [[Umbral Platemail Boots]]
+* Warrior - [[Indicolite Boots]]
+* Wizard - [[Carmine Boots]]
+{{End}}
+
+== Wrist Armor ==
+=== Group 1 ===
+Drops from [[a decrepit warder]] and [[a samhain]]. Additionally, they drop in [[Plane of Hate]] from [[an abhorrent]] and [[a scorn banshee]].{{CheckboxList}}
+* Beastlord - [[Anthemion Wristguard]]
+* Berserker - [[Shadow Rage Wristguard]]
+* Cleric - [[Ethereal Mist Bracers]]
+* Druid - [[Vermiculated Bracelet]]
+* Monk - [[Shiverback-Hide Wristbands]]
+* Paladin - [[Valorium Bracers]]
+* Ranger - [[Thorny Vine Bracer]]
+* Shaman - [[Rune Etched Bracer]]
+{{End}}
+
+=== Group 2 ===
+Drops from [[a fetid fiend]] and [[a spinechiller spider]]. Additionally, they drop in [[Plane of Hate]] from [[a kiraikuei]], [[a loathing lich]], and [[a revultant rat]]. Kiraikuei also drop the [[Legionnaire Scale Armor]].{{CheckboxList}}
+* Bard - [[Imbrued Platemail Bracer]]
+* Enchanter - [[Insidious Manacle]]
+* Magician - [[Apothic Warband]]
+* Necromancer - [[Blighted Armband]]
+* Rogue - [[Woven Shadow Bracer]]
+* Shadow Knight - [[Umbral Platemail Bracer]]
+* Warrior - [[Indicolite Bracer]]
+* Wizard - [[Carmine Trinket]]
+{{End}}
+
+= [[Plane of Hate]] =
+
+== Mini-Bosses ==
+Some of the Plane of Hate mini-bosses are very reliable sources of armor drops. Every kill they drop 2 items from the following class armor sets.  The individual items are still listed alongside all the other drops, but its worth keeping these targets in mind as you are working on collecting armor sets.
+
+* [[Avatar of Abhorrence]] - Rogue [[Woven Shadow Armor]]
+* [[Coercer T`vala]] - Enchanter [[Insidious Armor]]
+* [[Grandmaster R`Tal]] - Warrior [[Indicolite Armor]], also rarely drops [[Legionnaire Scale Armor]]
+* [[High Priest M`kari]] - Cleric [[Ethereal Mist Armor]]
+* [[Magi P`Tasa]] - Magician [[Apothic Armor]]
+* [[Master of Spite]] - Shaman [[Rune Etched Armor]], but does '''not''' seem to drop [[Scaled Hierophant Armor]]
+* [[Mistress of Scorn]] - Bard [[Imbrued Armor]]
+
+== Lustrous Russet ==
+These items can also drop from the [[Classic Planar Armor: Group 1]] mobs - but farming [[a haunted chest|haunted chests]] in non-Raid Plane of Hate instances is the best way to get a full set.{{CheckboxList}}
+* [[Lustrous Russet Boots]]
+* [[Lustrous Russet Bracer]]
+* [[Lustrous Russet Breastplate]]
+* [[Lustrous Russet Gauntlets]]
+* [[Lustrous Russet Greaves]]
+* [[Lustrous Russet Helm]]
+* [[Lustrous Russet Vambraces]]
+{{End}}
+
+== Legionnaire Scale Armor ==
+These items drop from [[a kiraikuei|kiraikueis]] and from [[Grandmaster R`Tal]].{{CheckboxList}}
+* [[Legionnaire Scale Boots]]
+* [[Legionnaire Scale Bracers]]
+* [[Legionnaire Scale Breastplate]]
+* [[Legionnaire Scale Gauntlets]]
+* [[Legionnaire Scale Greaves]]
+* [[Legionnaire Scale Helm]]
+* [[Legionnaire Scale Pauldron]]
+* [[Legionnaire Scale Vambraces]]
+{{End}}
+
+== Scaled Hierophant Armor ==
+These items drop from [[a spite golem|spite golems]].{{CheckboxList}}
+* [[Scaled Hierophant Boots]]
+* [[Scaled Hierophant Bracers]]
+* [[Scaled Hierophant Breastplate]]
+* [[Scaled Hierophant Cloak]]
+* [[Scaled Hierophant Gauntlets]]
+* [[Scaled Hierophant Greaves]]
+* [[Scaled Hierophant Helm]]
+* [[Scaled Hierophant Vambraces]]
+{{End}}
+
+== Arms Armor ==
+=== Group 1 ===
+Drops from [[a forsaken revenant|female revenants]] and [[an ire ghast]].{{CheckboxList}}
+* Beastlord - [[Anthemion Armbands]]
+* Berserker - [[Shadow Rage Sleeves]]
+* Cleric - [[Ethereal Mist Vambraces]]
+* Druid - [[Vermiculated Armplates]]
+* Monk - [[Shiverback-Hide Armbands]]
+* Paladin - [[Valorium Vambraces]]
+* Ranger - [[Thorny Vine Vambraces]]
+* Shaman - [[Rune Etched Vambraces]]
+{{End}}
+
+=== Group 2 ===
+Drops from [[a forsaken revenant|male revenants]] and [[an ashenbone drake]].{{CheckboxList}}
+* Bard - [[Imbrued Platemail Vambraces]]
+* Enchanter - [[Insidious Sleeves]]
+* Magician - [[Apothic Sleeves]]
+* Necromancer - [[Blighted Sleeves]]
+* Rogue - [[Woven Shadow Vambraces]]
+* Shadow Knight - [[Umbral Platemail Vambraces]]
+* Warrior - [[Indicolite Vambraces]]
+* Wizard - [[Carmine Sleeves]]
+{{End}}
+
+== Head Armor ==
+=== Group 1 ===
+Drops from [[Cleric of Innoruuk]].{{CheckboxList}}
+* Beastlord - [[Anthemion Skullcap]]
+* Berserker - [[Shadow Rage Helm]]
+* Cleric - [[Ethereal Mist Helm]]
+* Druid - [[Vermiculated Crown]]
+* Paladin - [[Valorium Helmet]]
+* Ranger - [[Thorny Vine Helm]]
+* Shaman - [[Rune Etched Helm]]
+{{End}}
+
+=== Group 2 ===
+Drops from [[a spite golem]]. The golems also drop the [[Scaled Hierophant Armor]].{{CheckboxList}}
+* Bard - [[Imbrued Platemail Helm]]
+* Enchanter - [[Insidious Halo]]
+* Magician - [[Apothic Crown]]
+* Necromancer - [[Blighted Skullcap]]
+* Rogue - [[Woven Shadow Helm]]
+* Shadow Knight - [[Umbral Platemail Helm]]
+* Warrior - [[Indicolite Helm]]
+* Wizard - [[Carmine Turban]]
+{{End}}
+
+== Legs Armor ==
+=== Group 1 ===
+Drops from [[an elite dragoon|male elite dragoons]], [[Innoruuk's Chosen|male Innoruuk's Chosen]], [[a Disciple of Innoruuk]], and [[a Knight of Innoruuk]].{{CheckboxList}}
+* Beastlord - [[Anthemion Leggings]]
+* Berserker - [[Shadow Rage Leggings]]
+* Cleric - [[Ethereal Mist Greaves]]
+* Druid - [[Vermiculated Leggings]]
+* Monk - [[Shiverback-Hide Leggings]]
+* Paladin - [[Valorium Greaves]]
+* Ranger - [[Thorny Vine Greaves]]
+* Shaman - [[Rune Etched Greaves]]
+{{End}}
+
+=== Group 2 ===
+Drops from [[an elite dragoon|female elite dragoons]], [[Innoruuk's Chosen|female Innoruuk's Chosen]], [[an Agent of Innoruuk]], [[a Champion of Innoruuk]], and [[a Sage of Innoruuk]].{{CheckboxList}}
+* Bard - [[Imbrued Platemail Greaves]]
+* Enchanter - [[Insidious Pantaloons]]
+* Magician - [[Apothic Kilt]]
+* Necromancer - [[Blighted Trousers]]
+* Rogue - [[Woven Shadow Greaves]]
+* Shadow Knight - [[Umbral Platemail Greaves]]
+* Warrior - [[Indicolite Greaves]]
+* Wizard - [[Carmine Pants]]
+{{End}}

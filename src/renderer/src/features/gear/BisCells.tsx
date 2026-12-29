@@ -24,7 +24,7 @@ import { useMemo, useState, type JSX, type MouseEvent } from 'react'
 import { Button, Stack, Typography } from '@mui/material'
 import LockIcon from '@mui/icons-material/Lock'
 import type { ClassAbbr } from '@shared/classCombo'
-import type { BisCell, BisSheet } from '@shared/planner/bisSheet'
+import type { BisCell, BisPick, BisSheet } from '@shared/planner/bisSheet'
 import type { ObtainNote } from '@shared/planner/bisObtainable'
 import { fitsCell, isLoreRow } from '@shared/planner/bisSheet'
 import { lockable, type BisLocks } from '@shared/planner/bisLocks'
@@ -37,11 +37,15 @@ import BisCompare, { type WornCell } from './BisCompare'
 import { handsSwingWorn } from './gearCompare'
 import { ItemLine, NextBestList, NextBestRow, SheetCard, SheetGrid, SwapMenu, useSheetCardMin, type CardMove, type ItemDoors, type LockDoor } from './BisParts'
 import { CardTags, marksOf, nameBadges, ownedTag, replacedTag, type CardTag, type LootedItem } from './BisTags'
+import { rankTags } from './WornRank'
+import { upgradeTo } from '@shared/planner/ownRank'
 import { placeLabel, useItemPlaceOf } from '../../lib/mobPlaces'
 import { useLootedItem } from '../../lib/lootedByYou'
 import { swapTargets } from '@shared/planner/bisArrange'
-import { arrowText, cellLabel, hasteNote, skillModLabel, skillModNote, termText, weaponSkillText } from './bisText'
-import { skillModParts, withoutSkillMods } from '@shared/planner/bisSkillMods'
+import { bowText } from './bisBowText'
+import { SKILL_MOD_UNITS, placeText } from './bisModText'
+import { arrowText, cellLabel, hasteNote, skillModBlockText, skillModLabel, skillModNote, termText, weaponSkillText } from './bisText'
+import { skillModBlocks, skillModParts, withoutSkillMods } from '@shared/planner/bisSkillMods'
 import type { SkillMod } from '@shared/planner/skillMod'
 import { weaponSkillGap } from '@shared/planner/meleeModel'
 import { isAnyCell } from '@shared/planner/types'
@@ -103,16 +107,30 @@ function reasonsText(cell: BisCell, pick: NonNullable<BisCell['pick']>): string 
 
 /**
  * What a pick's or a runner-up's skill mods count as (owner, 2026-12-14: *"i don't see what the skill mod is doing"*):
- * `Block 3% ≈ +1 AC (est.)`, the Plan hover's full sentence as its hover. Nothing when none counts.
+ * `Block 3% ≈ +1 AC, +0.4 score (est.)`, the Plan hover's full sentence as its hover.
  */
 function modLabel(mods: readonly SkillMod[] | undefined, props: Pick<BisCellsProps, 'setup' | 'model'>): string | undefined {
   return skillModLabel(skillModParts(mods, { setup: props.setup, units: props.model.units, conv: props.model.conv }))
 }
 
+/** The item's combat mods that count nothing here, and why (Malkil, 2026-12-27); targets count none, whatever the board. */
+function modBlocked(row: GearRow, cell: BisCell, props: Pick<BisCellsProps, 'setup' | 'model'>): string | undefined {
+  if (cell.cell === 'AMMO' || cell.aim !== undefined) return undefined
+  return skillModBlockText(skillModBlocks(row.skillMods, { setup: props.setup, units: props.model.units, conv: props.model.conv }))
+}
+
+function ModBlockedLine({ text }: { text: string | undefined }): JSX.Element | null {
+  if (text === undefined) return null
+  return <Typography variant="caption" sx={{ color: 'text.disabled' }} data-testid="bis-skill-mod-blocked">{text}</Typography>
+}
+
 function SkillModLine({ mods, label }: { mods: readonly SkillMod[] | undefined; label: string | undefined }): JSX.Element | null {
   if (label === undefined) return null
-  return <Typography variant="caption" title={skillModNote(mods)} sx={{ color: 'text.disabled' }} data-testid="bis-skill-mod-estimate">{label}</Typography>
+  return <Typography variant="caption" title={`${skillModNote(mods) ?? ''}. ${SKILL_MOD_UNITS}`} sx={{ color: 'text.secondary' }} data-testid="bis-skill-mod-estimate">{label}</Typography>
 }
+
+/** A bow in RANGE, its own stats and the ratio with the sheet's arrow (`bowText`); null for anything else, or in another cell. */
+const bowIn = (row: GearRow, cell: PlanSlotId, model: TierModel): ReturnType<typeof bowText> => (cell === 'RANGE' ? bowText(row, model.arrow) : undefined)
 
 const KIND_LABEL = { '1h': 'one-hander', '2h': 'two-hander', ranged: 'ranged' } as const
 
@@ -143,13 +161,14 @@ function levelTags(row: GearRow, kept: { worn: boolean; held: boolean }, obtainN
   return note === null ? [] : [OBTAIN_TAGS[note]]
 }
 
-function Tags({ cell, owned, collected, worn, obtainNote }: { cell: BisCell; owned: ReadonlyMap<string, number>; collected?: ReadonlySet<string>; worn: boolean; obtainNote?: (row: GearRow) => ObtainNote | null }): JSX.Element | null {
+function Tags({ cell, owned, collected, worn, rank, obtainNote }: { cell: BisCell; rank: CardTag[]; owned: ReadonlyMap<string, number>; collected?: ReadonlySet<string>; worn: boolean; obtainNote?: (row: GearRow) => ObtainNote | null }): JSX.Element | null {
   const looted = useLootedItem()
   const row = cell.pick?.row
   if (row === undefined) return null
   const kind = weaponKindOf(row.skill)
   const tags: CardTag[] = []
   if (worn) tags.push({ label: 'worn', color: 'success' })
+  tags.push(...rank)
   if (isLoreRow(row)) tags.push({ label: 'Lore', color: 'warning' })
   const held = (owned.get(row.key) ?? 0) > 0
   if (!worn && held) tags.push(heldTag(collected, row.key))
@@ -163,6 +182,9 @@ function Tags({ cell, owned, collected, worn, obtainNote }: { cell: BisCell; own
   return <CardTags tags={tags} item={row} placeAt={placeAt} />
 }
 
+/** The rows under a card: the next five, then the best item with a skill mod when it is further down (`BisCell.modItem`). */
+const shownNext = (cell: BisCell): BisPick[] => [...cell.runnersUp, ...(cell.modItem === undefined || cell.modItem.listed ? [] : [cell.modItem.pick])]
+
 /**
  * "Lock worn" (owner, 2026-12-14: *"if their item isn't in the top 5 comparison to lock, a "lock worn" button"*): the item
  * worn here, known to the item data, is neither the pick nor one of the next five, so no lock of theirs reaches it.
@@ -170,7 +192,7 @@ function Tags({ cell, owned, collected, worn, obtainNote }: { cell: BisCell; own
 function LockWorn({ cell, worn, locks }: { cell: BisCell; worn: WornCell | undefined; locks: SheetLocks | undefined }): JSX.Element | null {
   const row = worn?.row
   if (locks === undefined || row === undefined || !lockable(cell.cell) || !fitsCell(row, cell.cell)) return null
-  if (cell.pick?.row.key === row.key || cell.runnersUp.some((r) => r.row.key === row.key)) return null
+  if (cell.pick?.row.key === row.key || shownNext(cell).some((r) => r.row.key === row.key)) return null
   return (
     <Button
       size="small"
@@ -211,16 +233,46 @@ function UnmetLock({ cell, locks }: { cell: BisCell; locks: SheetLocks | undefin
   )
 }
 
+/** The ratio a Next best row is ranked by first, a bow's own beside it when an arrow is counted. */
+function RatioNote({ pick, cell, model }: { pick: BisPick; cell: PlanSlotId; model: TierModel }): JSX.Element | null {
+  if (pick.damageFirst === undefined) return null
+  const alone = model.arrow === undefined ? undefined : bowIn(pick.row, cell, model)
+  return (
+    <Typography variant="caption" sx={{ color: 'info.main', fontVariantNumeric: 'tabular-nums' }} data-testid="bis-next-ratio">
+      {`ratio ${pick.damageFirst.toFixed(2)}${alone === undefined ? '' : ` (bow alone ${alone.ownRatio})`}`}
+    </Typography>
+  )
+}
+
+/** A Next best row's notes: replaced, untrained, its ratio (a bow's own beside it), its skill mod, and its place when it is shown for the mod. */
+function nextNotes(r: BisPick, cell: BisCell, props: BisCellsProps): JSX.Element | null {
+  const warn = skillWarning(r.row, cell.cell, props.model)
+  const estimate = modLabel(r.skillMods, props)
+  const blocked = modBlocked(r.row, cell, props)
+  const replaced = replacedTag(r.row)
+  if (replaced === null && [warn, r.damageFirst, estimate, blocked].every((x) => x === undefined)) return null
+  return (
+    <>
+      {replaced !== null && (
+        <Typography variant="caption" title={replaced.title} sx={{ color: 'warning.main' }} data-testid={replaced.testId}>{replaced.label}</Typography>
+      )}
+      {warn !== undefined && (
+        <Typography variant="caption" title={warn} sx={{ color: 'warning.main' }} data-testid="bis-skill-warning">untrained</Typography>
+      )}
+      <RatioNote pick={r} cell={cell.cell} model={props.model} />
+      <SkillModLine mods={r.skillMods} label={estimate} />
+      <ModBlockedLine text={blocked} />
+      {cell.modItem?.pick === r && <Typography variant="caption" sx={{ color: 'text.disabled' }} data-testid="bis-mod-place">{placeText(cell.modItem.place, cell.modItem.of)}</Typography>}
+    </>
+  )
+}
+
 /** The next five, the worn one marked, each with its own hover against what is worn. */
 function NextBest({ cell, worn, props, onInner }: { cell: BisCell; worn: WornCell | undefined; props: BisCellsProps; onInner: (on: boolean) => void }): JSX.Element {
   const looted = useLootedItem()
   return (
     <NextBestList empty={cell.runnersUp.length === 0} onInner={onInner}>
-      {cell.runnersUp.map((r) => {
-        const warn = skillWarning(r.row, cell.cell, props.model)
-        const estimate = modLabel(r.skillMods, props)
-        const replaced = replacedTag(r.row)
-        return (
+      {shownNext(cell).map((r) => (
           <NextBestRow
             key={r.row.key}
             row={r.row}
@@ -230,23 +282,9 @@ function NextBest({ cell, worn, props, onInner }: { cell: BisCell; worn: WornCel
             doors={props}
             lock={lockOf(cell.cell, r.row, props.locks)}
             compare={<BisCompare cell={{ ...cell, pick: { ...r, reasons: [] } }} worn={worn} fromHands={handsSwingWorn(cell.cell, (at) => props.worn.get(at))} model={props.model} setup={props.setup} classes={props.classes} plus={props.plus} amplified={props.amplified} hasteRoom={props.hasteRoom} level={props.level} label="Next best:" />}
-            notes={
-              (warn !== undefined || r.damageFirst !== undefined || estimate !== undefined || replaced !== null) && (
-              <>
-                {replaced !== null && (
-                  <Typography variant="caption" title={replaced.title} sx={{ color: 'warning.main' }} data-testid={replaced.testId}>{replaced.label}</Typography>
-                )}
-                {warn !== undefined && (
-                  <Typography variant="caption" title={warn} sx={{ color: 'warning.main' }} data-testid="bis-skill-warning">untrained</Typography>
-                )}
-                {r.damageFirst !== undefined && <Typography variant="caption" sx={{ color: 'info.main', fontVariantNumeric: 'tabular-nums' }}>{`ratio ${r.damageFirst.toFixed(2)}`}</Typography>}
-                <SkillModLine mods={r.skillMods} label={estimate} />
-              </>
-              )
-            }
+            notes={nextNotes(r, cell, props)}
           />
-        )
-      })}
+      ))}
       <LockWorn cell={cell} worn={worn} locks={props.locks} />
     </NextBestList>
   )
@@ -262,6 +300,7 @@ function emptyCellText(cell: BisCell): string {
 /** The card's item half: the pick with its icon, tags and why, or why the cell is empty. */
 function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsProps; pickWorn: boolean }): JSX.Element {
   const pick = cell.pick
+  const wornHere = props.worn.get(cell.cell)
   if (pick === undefined) {
     return (
       <>
@@ -274,6 +313,7 @@ function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsPro
   }
   const note = hasteNote(statsWithWorn(pick.row).HASTE, pick.hasteCounted, cell.otherHaste)
   const untrained = skillWarning(pick.row, cell.cell, props.model)
+  const bow = bowIn(pick.row, cell.cell, props.model)
   const worn = wornLine(pick.row.worn)
   return (
     <>
@@ -284,10 +324,18 @@ function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsPro
           {untrained}
         </Typography>
       )}
-      <Tags cell={cell} owned={props.owned} collected={props.collected} worn={pickWorn} obtainNote={props.obtainNote} />
+      <Tags cell={cell} owned={props.owned} collected={props.collected} worn={pickWorn} rank={rankTags(pick.row, { to: pickWorn ? upgradeTo(pick.row, wornHere, props.plus) : undefined, from: wornHere?.tier })} obtainNote={props.obtainNote} />
       <Typography variant="caption" sx={{ color: 'text.secondary' }}>{reasonsText(cell, pick)}</Typography>
+      {bow !== undefined && (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="bis-bow-alone">
+          {bow.own}
+          <br />
+          {bow.joined}
+        </Typography>
+      )}
       {note !== undefined && <Typography variant="caption" sx={{ color: 'text.disabled' }}>{note}</Typography>}
       <SkillModLine mods={pick.skillMods} label={modLabel(pick.skillMods, props)} />
+      <ModBlockedLine text={modBlocked(pick.row, cell, props)} />
       {worn !== undefined && (
         <Typography variant="caption" sx={{ color: 'text.disabled' }} data-testid="bis-worn-effect">
           {pick.wornElsewhere === true ? `${worn} (another pick gives it: counted once)` : worn}
@@ -323,6 +371,7 @@ function Card({ cell, props, open, onToggle, move }: { cell: BisCell; props: Bis
       label={cellLabel(cell.cell)}
       score={pick?.score}
       differs={pick !== undefined && !pickWorn}
+      upgrade={pickWorn && upgradeTo(pick.row, worn, props.plus) !== undefined}
       worn={worn !== undefined}
       open={open}
       onToggle={onToggle}
@@ -377,7 +426,7 @@ export default function BisCells(props: BisCellsProps): JSX.Element {
     () =>
       sheet.cells.map((c) => {
         const at = worn.get(c.cell)
-        const rows = c.runnersUp.map((r) => ({ name: r.row.name, mark: isWorn(r.row, at) ? 'worn' : undefined, badge: badgeText(r.row, looted), place: placeLabel(placeOf(r.row)), score: r.score.toFixed(1) }))
+        const rows = shownNext(c).map((r) => ({ name: r.row.name, mark: isWorn(r.row, at) ? 'worn' : undefined, badge: badgeText(r.row, looted), place: placeLabel(placeOf(r.row)), score: r.score.toFixed(1) }))
         return { head: c.pick === undefined ? [] : [c.pick.row.name], rows, buttons }
       }),
     [sheet.cells, worn, buttons, placeOf, looted]

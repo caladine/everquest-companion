@@ -134,7 +134,7 @@ test('a druid port stated as `Teleport target: dreadlands` is offered: Zephyr: C
 
 test('Courier`s Potion lands in The Overthere: the wiki has no page for its spell, the client has (owner, 2026-12-17)', () => {
   const p = zonePorts().filter((x) => x.item === 'Courier`s Potion')
-  assert.deepEqual(p.map((x) => [x.zone, x.via, x.at]), [['overthere', 'item', { x: -3394, y: -2675 }]])
+  assert.deepEqual(p.map((x) => [x.zone, x.via, x.at]), [['overthere', 'item', { x: -3394, y: -2675, z: -131 }]])
 })
 
 test('the port potions are item ports, used up: their spells are NPC-only, the potions are real (2026-12-04)', () => {

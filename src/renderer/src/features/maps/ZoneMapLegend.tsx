@@ -12,13 +12,18 @@ import { diamondStyle, ringStyle, teardropStyle } from './mapPinChrome'
 import type { LayerMask } from './mapGeometry'
 import { TRACK_COLOR } from './mapTrack'
 import type { TimerPin } from './respawnPins'
+import { ServiceGlyph } from './MapServiceChips'
 import type { PaneOverlay } from './useMapPane'
 import { useVoidlingsByStem } from './useVoidlings'
+import { PortGlyph, usePortsOnMap } from './MapPortMarks'
 import { SuccorGlyph, useSuccorOnMap } from './MapSuccorMark'
 
 /** Which marks are on the map now. */
 export interface ZoneMarks {
   mobs: boolean
+  banker: boolean
+  parcel: boolean
+  construct: boolean
   wished: boolean
   crawled: boolean
   links: boolean
@@ -44,15 +49,17 @@ export function useZoneMarks({ points, layers, linkFor, pane, tracked, timers, l
     const shown = points.map((p) => layers[p.layer] && p.layer !== 2 ? (linkFor(p.display) === null ? 'label' : 'link') : 'off')
     return { labels: shown.includes('label'), links: shown.includes('link') }
   }, [points, layers, linkFor])
-  const [pins, wishes, crawled] = [pane?.pins, pane?.wishes, pane?.crawled]
+  const [pins, wishes, crawled, services] = [pane?.pins, pane?.wishes, pane?.crawled, pane?.services]
   const mobs = useMemo(() => {
-    let [wished, killed] = [false, false]
+    let [mob, wished, killed] = [false, false, false]
     for (const { row } of pins ?? []) {
+      mob ||= services?.has(row.id) !== true
       wished ||= wishes?.has(row.id) === true
       killed ||= crawled?.has(mobKey(row.name)) === true
     }
-    return { mobs: (pins?.length ?? 0) > 0, wished, crawled: killed }
-  }, [pins, wishes, crawled])
+    const kinds = [...(services?.values() ?? [])]
+    return { mobs: mob, wished, crawled: killed, banker: kinds.includes('banker'), parcel: kinds.includes('parcel'), construct: kinds.includes('construct') }
+  }, [pins, wishes, crawled, services])
   return { ...text, ...mobs, tracked, timers: timers.some((t) => t.pins.length > 0), loc }
 }
 
@@ -60,11 +67,15 @@ export function ZoneMapLegend({ zone, bounds, marks }: { zone: ZoneShort; bounds
   const { palette } = useTheme()
   const voidling = useVoidlingsByStem().get(zone)?.loc !== undefined
   const succor = useSuccorOnMap(zone, bounds) !== null
-  const { mobs, wished, crawled, links, labels, tracked, timers, loc } = marks
+  const ports = usePortsOnMap(zone, bounds).length > 0
+  const { mobs, banker, parcel, construct, wished, crawled, links, labels, tracked, timers, loc } = marks
   const rows = useMemo<LegendRow[]>(() => {
     const row = (on: boolean, key: string, icon: JSX.Element, text: string): LegendRow[] => (on ? [{ key, icon, text }] : [])
     return [
       ...row(mobs, 'mob', <span style={teardropStyle(palette.warning.main)} />, 'Named mob (wiki spot)'),
+      ...row(banker, 'banker', <ServiceGlyph service="banker" />, 'Banker'),
+      ...row(parcel, 'parcel', <ServiceGlyph service="parcel" />, 'Parcels and Auction House'),
+      ...row(construct, 'construct', <ServiceGlyph service="construct" />, 'Constructed Potential: trades motes up a tier'),
       ...row(wished, 'wished', <span style={teardropStyle(palette.success.main)} />, 'Drops something on your wish list'),
       ...row(crawled, 'crawled', <span style={{ ...teardropStyle(palette.warning.main), opacity: 0.3 }} />, 'Killed this visit'),
       ...row(timers, 'timer', <span style={diamondStyle(palette.error.main)} />, 'Respawn timer'),
@@ -72,9 +83,10 @@ export function ZoneMapLegend({ zone, bounds, marks }: { zone: ZoneShort; bounds
       ...row(loc, 'loc', <span style={{ color: palette.info.main, fontSize: 20, lineHeight: '20px' }}>⌖</span>, 'Your last /loc'),
       ...row(voidling, 'voidling', <VoidlingGlyph size={18} />, 'Raid voidling'),
       ...row(succor, 'succor', <SuccorGlyph />, 'Succor point: Pick Difficulty, Succor and Evacuate put you here (wiki)'),
+      ...row(ports, 'port', <PortGlyph />, 'Port landing, hover for the spell'),
       ...row(labels, 'label', <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#d7a24a', boxShadow: '0 0 0 1px rgba(255,255,255,0.92)' }} />, 'Map label, hover for its name'),
       ...row(links, 'link', <span style={{ color: 'rgb(255,0,0)', fontSize: 11, fontWeight: 700 }}>to…</span>, 'Zone line, click to open that map')
     ]
-  }, [palette, mobs, wished, crawled, links, labels, tracked, timers, loc, voidling, succor])
+  }, [palette, mobs, banker, parcel, construct, wished, crawled, links, labels, tracked, timers, loc, voidling, succor, ports])
   return <MapLegend map="zone" rows={rows} sx={{ bottom: 8, right: 8, maxWidth: 230, maxHeight: 'calc(100% - 16px)' }} />
 }

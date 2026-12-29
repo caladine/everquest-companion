@@ -34,7 +34,7 @@ import { questPieceSteps, questRootStep } from './questRootStep'
 import { questLinkOneOf } from './questOneOf'
 import { questMarkSwap, questSwapSteps } from './questSwap'
 import { questEndAfter, questEndSplit, questTreeEnd, syntheticRoot } from './questTreeRoot'
-import { placePrereqs } from './questPrereqPlace'
+import { placePrereqs, placeSameHandIns } from './questPrereqPlace'
 import { isShortcutId, questGetsItself, questWithShortcuts } from './questShortcut'
 import type { QuestDetail, QuestFactionGate, QuestSayLine, QuestStep } from './types'
 
@@ -562,6 +562,7 @@ function dropIfLed(p: TNode, t: TNode): void {
 export function questTemplate(q: QuestEntry, detail: QuestDetail | undefined, ctx: TemplateCtx): TNode {
   const root = stepTemplate(q, detail, ctx)
   placePrereqs(root, q, detail, ctx)
+  placeSameHandIns(root, q.page, ctx)
   // a step yielding several items: one node per item, or one for all with the switch on (owner 2026-12-06)
   splitYields(root, ctx.combine === true)
   return root

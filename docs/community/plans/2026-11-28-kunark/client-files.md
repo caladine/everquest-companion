@@ -146,8 +146,6 @@ unknown (item 17).
   36787^28 `Teleport to Tomar's Terrorfields`. The short name still comes from the zone line.
 - `eqstr_us.txt` 15600-15605 and nearby: raid lines (`You receive no experience/loot for defeating
   this creature as you are in a raid.`) are older; not Kunark.
-</content>
-</invoke>
 
 ## Edition items and achievements (added 2026-12-02)
 

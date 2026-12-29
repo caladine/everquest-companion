@@ -37,10 +37,10 @@ For the chest item, see [[The Lost Circle|the Robe of the Whistling Fists quest]
 = Walkthrough =
 
 == Marthor and Gandan Tailfist ==
-# Buy four [[Trog Brew]] from [[Klok Poklon]] on the second floor of the Tink n' Babble in [[Cabilis#Map|East Cabilis]] (913, -85).
-# Find '''Marthor''' in the sewers under West Cabilis. Give him the four brews, then hand him the [[Shackle of Tynnonium]]. He returns the shackle and directs you to Gandan Tailfist.
+# '''*OPTIONAL*''' Buy four [[Trog Brew]] from [[Klok Poklon]] on the second floor of the Tink n' Babble in [[Cabilis#Map|East Cabilis]] (913, -85).
+# '''*OPTIONAL*''' Find '''Marthor''' in the sewers under West Cabilis. Give him the four brews, then hand him the [[Shackle of Tynnonium]]. He returns the shackle and directs you to Gandan Tailfist. *** Marthor is inaccessible right now but you can skip this step.
 # In [[Howling Stones]] (Charasis), hail '''Gandan Tailfist''' at (300, -25, -176) to receive a '''Flayed Skin Tome'''.
-# Give Gandan the shackle. He returns it along with a '''Satchel of Flayed Skin'''.
+# Give Gandan Tailfist the [[Shackle of Tynnonium]]. He returns it along with a '''Satchel of Flayed Skin'''.
 
 '''Finding Marthor.''' The Legends walkthrough gives (-348, 116). The older Monkly Business guide gives (-348, -116), past the forbidden scribe. Use <code>/tar Marthor</code> to check for him. One player pulled Marthor with a pet, then used mez and memory blur before handing in the brews.
 
@@ -53,7 +53,7 @@ In the [[Plane of Fear]], tell [[Cazic-Thule (God)|Cazic-Thule]] ''“Gandan has
 Find [[Annaelia Wylassi]] in [[The Feerrott]] at (-2419, 2797), near the portal to the Plane of Fear. Give her all four items together to receive the '''Resonant Bone Chips'''.
 
 * [[Human Blood]]
-* [[Jade Inlaid Coffin]] from a vendor
+* [[Jade Inlaid Coffin]] from a vendor (Key Master in Sky sells it)
 * [[Vial of Clear Mana]], made with the Enchanter spell [[Clarify Mana]]
 * [[Essence Emerald]], obtained with the Necromancer spell [[Sacrifice]]
 
@@ -64,14 +64,14 @@ Find [[Annaelia Wylassi]] in [[The Feerrott]] at (-2419, 2797), near the portal 
 # Give him the Thin Flute, then kill him and loot the '''[[Ancient Thin Flute]]'''. This is the flute that goes in the satchel.
 
 == Faintly Glowing Fist ==
-'''This hand-in consumes the Shackle of Tynnonium.''' Check that you have the Satchel of Flayed Skin from Gandan before proceeding.
+'''This hand-in consumes the [[Shackle of Tynnonium]].''' Check that you have the '''Satchel of Flayed Skin''' from Gandan before proceeding.
 
-# In the crypt in [[Old Sebilis]], find '''a fallen monk''' in the small room near the [[Crypt Caretaker]] spawn. He should con indifferent.
-# Give him the shackle. He turns into '''a fallen iksar master'''.
+# In the crypt in [[Old Sebilis]], find [[a fallen monk]] in the small room near the [[Crypt Caretaker]] spawn. He should con indifferent.
+# Give him the [[Shackle of Tynnonium]]. He turns into [[a fallen iksar master]].
 # Kill the master and loot the '''Faintly Glowing Fist'''.
 
 == Thule Touched Bones ==
-Buy a '''[[Crusader's Coffin]]''' from [[A mortician|a mortician]] upstairs near the Necromancer guild in West Cabilis (160, 665). Keep it for Crusader Vragor. The [[Jade Inlaid Coffin]] is for Annaelia Wylassi.
+Buy a '''[[Crusader's Coffin]]''' from [[A mortician|a mortician]] upstairs near the Necromancer guild in West Cabilis (160, 665). Keep it for Crusader Vragor.
 
 === Collect six Illegible Scrolls ===
 Check the Lore tab on each [[Illegible Scroll]]. You need one copy of each ''Vok Na Zov'' scroll, I through VI. Scrolls with the lore ''Oracle Scroll'' do not count.
@@ -104,7 +104,7 @@ Check the Lore tab on each [[Illegible Scroll]]. You need one copy of each ''Vok
 # Give him the Stupendous Tome and the Crusader's Coffin to spawn '''Zhaoku''', a level 59 creature resembling a large raptor, at (2230, -1925, -350).
 # Kill Zhaoku and loot the '''Thule Touched Bones'''.
 
-'''Player experience.''' A level 55 Cleric/Enchanter/Magician defeated Zhaoku in an instance to avoid competition for the spawn. An instance requirement has not been confirmed.
+'''Player experience.''' A level 55 Cleric/Enchanter/Magician defeated Zhaoku in an instance to avoid competition for the spawn. An instance requirement has not been confirmed. Spawned in public D0 on Rivervale 12/27/2026
 
 == Return to Cazic-Thule ==
 # Place the '''Resonant Bone Chips''', '''Ancient Thin Flute''', '''Faintly Glowing Fist''' and '''Thule Touched Bones''' in the '''Satchel of Flayed Skin'''. Click '''Combine''' to receive the '''Satchel of Cazic-Thule'''.

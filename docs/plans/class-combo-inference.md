@@ -1,6 +1,7 @@
 # Class-combo inference — design
 
-Status: DESIGN ONLY (no source touched). Author: planning agent, 2026-08-03.
+Status: BUILT. Author: planning agent, 2026-08-03. The module now runs in the engine: `engine/crates/fold/src/modules/combo.rs` and
+`combo/` (evidence, score, intervals, levels). Read the `src/main/modules/combo*.ts` paths below as those files.
 Everything below is grounded in the REAL log (`eqlog_Primitive_freeport.txt`,
 1,108,373 lines at time of writing), the real `src/main/data/spells.json`, and
 eqlwiki.com. Verbatim log evidence is quoted; every unverified claim is labeled
@@ -820,132 +821,20 @@ Formatting goes through `lib/formatDate` (user-local) and the existing
 
 ## 10. Wave plan
 
-Four agents, disjoint file ownership, run as two sequential pairs (Waves 1–2 can
-run in parallel; 3 depends on both; 4 depends on 3). Every wave ends with
-`npm run typecheck` + `npm run lint` + `npm test`; Waves 3–4 add `npm run test:e2e`.
+Built. The build steps were removed on 2026-12-27; git has them. What the tests hold (`tests/comboWindows.test.mts`, `tests/classTables.test.mts`):
 
-Ratchet rule: no wave may ADD a ratchet entry (integrator's call only). New files
-must be lint-clean under `complexity 12` / `max-depth 3` / `max-lines 400` /
-`max-lines-per-function 100` / `max-params 4` — hence the four-file split in §5.1.
-
-### Wave 1 — evidence intake (parser + fixtures)
-
-Owns: `src/main/log/parseCasts.ts` (or a new `parseWho.ts`), `src/shared/logEvents.ts`,
-`tests/extract-combo-fixtures.mjs`, `tests/comboParse.test.mts`.
-
-1. New event `SelfWhoEvent { kind:'selfWho'; level:number; classes:string[]; race?:string; zone?:string }`.
-   Regex must key on the **tailed character's name** (from `ParserConfig`), not a
-   constant, and tolerate the guild-tag / ` AFK ` / `* RIP *` variants. Real
-   shape and the two trailing spaces are in §2/A1.
-2. New event `SkillUpEvent { kind:'skillUp'; skill:string; value?:number }` for
-   `You have become better at <Skill>! (<n>)`. Real line quoted in §2/B3.
-   Full-log skill histogram is in §2/B3 — 40+ distinct skills.
-3. Extend `tests/fixture-scrub.mjs` ONLY if needed: the self-`/who` carve-out
-   already exists and must keep working with the runtime name.
-4. Extract fixtures (see §11).
-
-Verification: `comboParse.test.mts` asserts the 11 real self-`/who` rows parse to
-their exact combos and the skill-up line parses; a full-log replay asserts the
-`selfWho` count is `>= 11` (a floor, not an equality — the log grows).
-
-### Wave 2 — class knowledge (scraper + data)
-
-Owns: `scripts/scrape-classes.ts`, `package.json` (`scrape:classes` script),
-`src/main/data/classes.json` (**stub committed FIRST**),
-`src/main/data/spellClasses.ts`, `tests/classTables.test.mts`.
-
-1. Commit the stub `classes.json` before anything imports it.
-2. Write the scraper per §6, etiquette-compliant, ~20 cached requests.
-3. `spellClasses.ts`: pure parse of `spells.json`'s `classes` string →
-   `Map<canonKey, Set<ClassAbbr>>`.
-
-Verification: `classTables.test.mts` (no Electron, never skips) pins the measured
-invariants from §2/C1 — BER/MNK/WAR have zero spells, ROG has nine, ENC has 184
-exclusives, `Minor Healing` resolves to exactly `{BST,CLR,DRU,PAL,RNG,SHM}` —
-plus `berserker → {BER}` and `unyielding → {BER,MNK,ROG,WAR}` from the class
-table. Assertions on the live wiki are forbidden; assert on the committed JSON.
-
-### Wave 3 — the module (depends on 1 + 2)
-
-Owns: `src/shared/classCombo.ts`, `src/shared/comboIndex.ts`,
-`src/main/modules/combo.ts`, `comboEvidence.ts`, `comboScore.ts`,
-`comboIntervals.ts`, `src/main/pipeline.ts` (one register line + comment),
-`src/main/storeMigrations.ts` (v2→v3), `src/main/store.ts` (accessors),
-`src/main/ipc/` (the two correction channels), `src/preload/`,
-`tests/comboWindows.test.mts`, `tests/storeMigrations.test.mts` (append only).
-
-Verification — golden windows are the law:
-- **CW1** (`cw1-who-anchored.log`): the Jul 28 span containing four `/who` rows.
-  Assert the module reproduces `[7 CLR/BER]`, `[7 PAL/ENC]`, `[10 PAL/ROG/ENC]`,
-  `[17 PAL/MNK/ENC]` with `provenance:'who'` and confidence 1.0, and that
-  `expectedSlots` follows the row arity (2 then 3).
-- **CW2** (`cw2-loadout-swap-aug2.log`): the Jul 31 → Aug 3 span. Assert exactly
-  two intervals; the earlier resolves `{ENC,PAL}` + MNK; the later resolves
-  `{PAL,ROG,BER}`; every slot in the later interval is `provenance:'inferred'`;
-  the boundary carries `startLo <= 2026-07-31T16:19` and `startHi >= 2026-08-02T02:13`
-  (the honest 33.9 h window) and `startReason:'levelDrop'`.
-- **CW3** (`cw3-ambiguous-clr-pal.log`): a `{CLR,PAL}`-only span. Assert the slot
-  is AMBIGUOUS with both candidates and confidence `0.6/2`, and that the module
-  does NOT resolve it to PAL.
-- **CW4** (`cw4-stray-cast.log`): the Aug 2 window containing the lone
-  `Chaos Flux`. Assert ENC is NOT admitted (the `sustain >= 2` rule).
-- **Full-log replay** (`skip: !existsSync(LOG)`), invariants only per the
-  frozen-numbers rule: intervals are time-ordered and non-overlapping; they
-  partition the observation stream losslessly; every interval has
-  `slots.length === expectedSlots`; `startLo <= startTs <= startHi`; at least one
-  interval boundary exists (the Aug 2 swap); no interval claims more than 3
-  resolved classes; the final interval's resolved set is a superset of `{BER}`.
-- **Migration**: v2→v3 fixtures per §7.
-
-### Wave 4 — UI (depends on 3)
-
-Owns: `src/renderer/src/features/profiles/ClassCombo*.tsx`,
-`features/overview/*` (card mount), `features/bosses/BossView.tsx` (section
-header only), `features/leveling/LevelingView.tsx` (annotation only — **must not
-touch `levelSeries.ts`**), `tests/e2e/combat-dashboard.e2e.mts` (or a new e2e
-spec).
-
-Verification: a headless e2e assertion that the combo card mounts, shows a
-non-empty combo or an honest empty state, and that the editor opens. Per the
-fixed-height rule, the interval list gets an explicit height + its own
-`overflow:auto`.
-
----
-
-## 11. Fixtures to extract
-
-New `tests/extract-combo-fixtures.mjs`, routed through `scrubKeep` like every
-other extractor (never a hand-copied span). It keeps: self-`/who` rows (already
-scrub-exempt), `You have gained a level!`, `You begin casting/singing`,
-`You assume a … stance.`, `You begin reciting the … invocation.`,
-`You coat your blades …`, `You have become better at …!`.
-
-| fixture | real span | proves |
-|---|---|---|
-| `cw1-who-anchored.log` | Jul 28 14:00 → 20:45 (log lines ~180400–250200) | four `/who` rows, 2→3 slot transition, the Jul 28 Backstab + Frenzy |
-| `cw2-loadout-swap-aug2.log` | Jul 31 16:00 → Aug 3 (lines ~669500–end) | the unlogged swap, MNK→ROG/BER shift, 33.9 h boundary |
-| `cw3-ambiguous-clr-pal.log` | Jul 28 14:11 ±30 min | `{CLR,PAL}` unresolvability |
-| `cw4-stray-cast.log` | Aug 2 18:00 → 21:00 | the lone `Chaos Flux` must not admit ENC |
-
-All four are inside the post-launch epoch except `cw1`'s left edge — verify each
-extracted span sits at/after `LAUNCH_MS` so the epoch reset does not fire
-mid-fixture (or include it deliberately and assert the wipe).
-
-Privacy: the extractor inherits the shared scrub, so third-party `/who` rows and
-all chat are dropped; only Primitive's own rows survive, which is the documented
-carve-out. **The chat lines quoted in this document are from the live log and must
-NOT be copied into any fixture** — they are cited here as research evidence only.
-
----
+- BER, MNK and WAR have no spells, ROG has nine, ENC has 184 no other class has, and `Minor Healing` belongs to exactly
+  `{BST,CLR,DRU,PAL,RNG,SHM}`. `berserker` names `{BER}`; `unyielding` names `{BER,MNK,ROG,WAR}`. Assert on the committed JSON,
+  never on the live wiki.
+- `cw1-who-anchored.log`: four `/who` rows of Jul 28, and the step from 2 to 3 slots.
+- `cw2-loadout-swap-aug2.log`: the swap no line states. Two intervals; the boundary keeps its honest width of 33.9 h
+  (`startLo` 2026-07-31T16:19, `startHi` 2026-08-02T02:13).
+- `cw3-ambiguous-clr-pal.log`: a `{CLR,PAL}` stretch stays ambiguous and is never settled as PAL.
+- `cw4-stray-cast.log`: one lone `Chaos Flux` must not admit ENC (`sustain >= 2`).
+- On a whole log: intervals are in time order, do not overlap, and none claims more than three classes.
 
 ## 12. Open questions for the owner
 
-1. **Is the current loadout PAL/ROG/BER?** The model says yes with high
-   confidence; the last `/who` (Jul 31) says `PAL/MNK/ENC`. A single `/who` typed
-   in game would turn Wave 3's headline inference into an observation and give
-   CW2 a ground-truth assertion. Worth asking before Wave 3 starts.
-2. **Does a newly-slotted class start at 10?** The wiki does not say; the log is
-   consistent with it. Only affects a display hint, not the model.
-3. Should a low-confidence interval shorter than ~15 min be shown at all, or
-   folded into its neighbour with a marker? (Design says show it; the Jul 28
-   rogue excursions are real and interesting.)
+1. Does a newly slotted class start at 10? The wiki does not say; the log agrees with it. Only a display hint depends on it.
+2. Should a low-confidence interval under about 15 minutes be shown, or folded into its neighbour with a marker? The design shows it:
+   the short rogue stretches of Jul 28 are real.

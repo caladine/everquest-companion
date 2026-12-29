@@ -36,7 +36,7 @@ const LINES = [
 const until = (page: Page, sel: string, min = 1): Promise<number> => settle(() => countOf(page, sel), (n) => n >= min, { timeoutMs: 30_000 })
 
 /** Let fonts, lazy lists and charts finish before the picture. The font wait is capped: under Xvfb `page.screenshot`'s own
- *  wait for fonts was seen to hang (plan, "Known Linux and Mac test reds"). */
+ *  wait for fonts was seen to hang (plan, "Known Linux test reds"). */
 async function quiet(page: Page): Promise<void> {
   await page.evaluate(() => Promise.race([document.fonts.ready.then(() => undefined), new Promise<void>((r) => setTimeout(r, 5000))]))
   await page.waitForTimeout(800)

@@ -3640,6 +3640,8 @@ Starting Cities can have multiple vendors for class spells - they all sell the s
 </div>
 
 = Magician AAs =
+'''[[Alternate Advancement#Archetype AAs|Archetype AAs]]''' include: Mend Companion.
+
 All AAs are available at [[Alternate Advancement]], the class AAs listed here are updated automatically from there.
 {{#lsth:Alternate Advancement|Magician Class AAs}}
 
@@ -3666,43 +3668,43 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 | No
 | [[Abjuration]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Alteration]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Channelling]]
 | 200
-| 200
+| 210
 |-
 | 1
 | No
 | [[Conjuration]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Divination]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Evocation]]
 | 235
-| 235
+| 270
 |-
 | 1
 | No
 | [[Meditate]]
 | 235
-| 252
+| 300
 |-
 | 20
 | No
@@ -3723,31 +3725,31 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 | No
 | [[1 Hand Blunt]]
 | 110
-| 110
+| 210
 |-
 | 1
 | No
 | [[2 Hand Blunt]]
 | 110
-| 110
+| 210
 |-
 | 1
 | No
 | [[Bind Wound]]
 | 100
-| 100
+| 300
 |-
 | 1
 | No
 | [[Defense]]
 | 145
-| 145
+| 215
 |-
 | 1
 | No
 | [[Hand to Hand]]
 | 75
-| 75
+| 165
 |-
 | 1
 | No
@@ -3759,19 +3761,19 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 | No
 |[[Skill Piercing|1 Hand Piercing]]
 | 110
-| 110
+| 210
 |-
 | 1
 | No
 | [[Throwing]]
 | 75
-| 75
+| 265
 |-
 | 20
 | Yes
 | [[Dodge]]
 | 75
-| 75
+| 180
 |}
 
 ==Miscellaneous Skills==
@@ -3786,25 +3788,25 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 |No
 |[[Athletics]]
 |?
-|?
+|250
 |-
 |1
 |No
 |[[Strategy]]
 |?
-|?
+|200
 |-
 | 1
 | No
 | [[Alcohol Tolerance]]
 | 200
-| 200
+| 300
 |-
 | 1
 | No
 | [[Beg]]
 | 200
-| 200
+| 275
 |-
 | 1
 | No
@@ -3822,7 +3824,7 @@ All AAs are available at [[Alternate Advancement]], the class AAs listed here ar
 | No
 | [[Swimming]]
 | 200</td>
-| 200</td>
+| 275</td>
 |}
 
 = Reincarnation =

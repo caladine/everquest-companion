@@ -1,4 +1,4 @@
-Malkil's AA window on RNG/WIZ/MAG, relayed by the owner 2026-12-01 (screenshots beside this file:
+A second player's AA window on RNG/WIZ/MAG, relayed by the owner 2026-12-01 (screenshots beside this file:
 malkil-rng-wiz-mag-2026-12-01-{general-1,general-2,archetype-1,archetype-2,class,class-turn-summoned,special-1,special-2}.png).
 Transcribed by hand. Columns: tab | title | Cur/Max | cost (Special tab only; blank = blank) | timer (blank = none).
 

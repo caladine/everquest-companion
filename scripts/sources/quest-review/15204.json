@@ -1,6 +1,6 @@
 {
   "by": "owner",
-  "note": "Written by an agent, 2026-12-18, not by the owner: the AI override read at 210870 kept. The 2026-12-18 re-read lost the parchment and quill bought from Visar Glolith and the amiable Crusaders of Greenmist standing, which the page still states (loss --base=main_community). Penkeeper kill: the checklist says Droga Jail or Frontier Mountains; the story says the slave caves of the Frontier Mountains. Read as Frontier Mountains. Enslaved iksar hand-in: the checklist says in Droga Jail; the story puts him in the same cave as the penkeeper, in the Frontier Mountains. Read as Frontier Mountains. Loremaster kill: the checklist names Grand Lorekeeper Kino Shai`din; the story names Grand LoreMaster Di`Korr. Tracker Azeal: the section says Firiona Vie, but the story adds 'In EQL, It's now Tomar's Terrorfields' with Tracker Azaeal at (-2571, -1559, -3). Glowing Skull: the page names three skeletons (Greater Scalebone, Lesser Charbone Skeleton, Lesser Icebone Skeleton); the step carries Greater Scalebone only. Forest giant: the page gives the giant spawn at (-960, +1090) and no zone beyond the Warsliks Wood section; the spawn is needed only if the knight is not at Cabilis. Forest Giant Sapling kill and the swim for the Scroll in a Bottle: the page names no zone for the sapling; the swim is in the zone's northwest corner. Visar Glolith does not stock the parchment and quill (wiki note of 2026-12-17). The page suggests Xylania Rainsparkle in Tox Forest, faction unknown (Heretics or an Erudin faction). The buy line says 'a parchment' and 'quill'; the give step names 'Piece of Parchment' and 'Quill'. Dalnir Grand Forge links to Always Works; the page gives no zone for the forge, so the two forge combines carry none. Crusaders of Greenmist faction in the infobox reads '(amiable?)': the required standing is uncertain.",
+  "note": "2026-12-28, by an agent: Lord Qyzar's step says the line the checklist now gives. Before: Written by an agent, 2026-12-18, not by the owner: the AI override read at 210870 kept. The 2026-12-18 re-read lost the parchment and quill bought from Visar Glolith and the amiable Crusaders of Greenmist standing, which the page still states (loss --base=main_community). Penkeeper kill: the checklist says Droga Jail or Frontier Mountains; the story says the slave caves of the Frontier Mountains. Read as Frontier Mountains. Enslaved iksar hand-in: the checklist says in Droga Jail; the story puts him in the same cave as the penkeeper, in the Frontier Mountains. Read as Frontier Mountains. Loremaster kill: the checklist names Grand Lorekeeper Kino Shai`din; the story names Grand LoreMaster Di`Korr. Tracker Azeal: the section says Firiona Vie, but the story adds 'In EQL, It's now Tomar's Terrorfields' with Tracker Azaeal at (-2571, -1559, -3). Glowing Skull: the page names three skeletons (Greater Scalebone, Lesser Charbone Skeleton, Lesser Icebone Skeleton); the step carries Greater Scalebone only. Forest giant: the page gives the giant spawn at (-960, +1090) and no zone beyond the Warsliks Wood section; the spawn is needed only if the knight is not at Cabilis. Forest Giant Sapling kill and the swim for the Scroll in a Bottle: the page names no zone for the sapling; the swim is in the zone's northwest corner. Visar Glolith does not stock the parchment and quill (wiki note of 2026-12-17). The page suggests Xylania Rainsparkle in Tox Forest, faction unknown (Heretics or an Erudin faction). The buy line says 'a parchment' and 'quill'; the give step names 'Piece of Parchment' and 'Quill'. Dalnir Grand Forge links to Always Works; the page gives no zone for the forge, so the two forge combines carry none. Crusaders of Greenmist faction in the infobox reads '(amiable?)': the required standing is uncertain.",
   "override": {
     "factionGates": [
       {
@@ -357,6 +357,7 @@
         "npc": "Lord Qyzar",
         "order": 14,
         "part": "Crusader's Test of the Zealot",
+        "say": "The year is 371 ag and the name of our father is Rile",
         "text": "Talk to Lord Qyzar"
       },
       {
@@ -1095,11 +1096,11 @@
     ]
   },
   "page": "Crusader's Tests",
-  "pageRev": 215636,
+  "pageRev": 224811,
   "pageid": 15204,
   "reason": "missing",
-  "reviewedAt": "2026-12-19",
-  "rulesHash": "f32d4f8effbe",
+  "reviewedAt": "2026-12-28",
+  "rulesHash": "80da14cb570c",
   "validation": {
     "ok": true,
     "unmatched": [],

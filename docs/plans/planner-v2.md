@@ -1,6 +1,8 @@
 # Planner v2 — owner feedback round, 2026-08-05
 
-Status: DESIGN, waves not started. Author: planning session (Fable), 2026-08-05.
+Status: BUILT, except the research loop of §4 (never commissioned) and grouping by bard instrument (V11: the data is there, nothing
+reads it). JOS-326 later removed the sets and the board, and with them V2's pinning per set, V7 and V8; the class filter, the grouping,
+the exclusions and the explainer stand. Author: planning session (Fable), 2026-08-05.
 Builds ON `exaltation-planner.md` (rules R1–R6, decisions D1–D8, the shipped
 v0.4.0 planner) — read that first; nothing there is restated except where this
 round OVERTURNS it. Constrained by `AGENTS.md` as usual: 400-line ceiling, one
@@ -52,30 +54,6 @@ dump, and the module grows a collapsible teacher for the exaltation rules.
 | V9 | **Exclusions are knowledge, not heuristics**: a committed curated list (additive layer §4) seeds `summoned` and `gm-event` flags; the `Summoned:` name prefix is the only automatic rule (it is the item's own name, not an inference). GM-event-ness lives in the wiki item's NOTES prose (owner, 2026-08-05: no category page exists) — so a **post-processing pass at scrape time** flags pages whose notes match GM-event phrasing into a GENERATED candidate list, reviewed by hand once and committed to the additive layer (flag mechanically, admit by hand — law 12's shape). Excluded items are dropped from the DONOR index only — they stay in item lookup | 8 name-prefix hits are safe; the notes text is the item's own page (a boundary canonicalization, not a guess); everything the text pass misses is hand-named as spotted |
 | V10 | The **explainer** is a collapsible card above the browser rendering R1–R6 from `rules.ts` exports (never restating numbers), dismissed state persisted, re-opened from a permanent `?` in the toolbar | Teaching the system was always §5's intent; dismiss-without-loss is the owner's explicit ask |
 | V11 | Bard instrument grouping is **deferred to the additive layer**: no instrument field exists (measured: 9 incidental mentions, all tradeskill components). When the layer carries `instrument: wind \| string \| brass \| percussion \| singing`, V4's grouping model picks it up as one more axis for free | Building the axis now with no data would render empty groups; the grouping model is designed so the data's arrival is the whole diff |
-
-## 3. Waves (post-v0.6.1; order is dependency order, not priority)
-
-- **W-A (trust, small, ships first)**: V1 era fix + test; V9 `Summoned:`
-  prefix exclusion + the additive-layer file stub with the first curated
-  entries (BL epic, Ragebringer already covered by V1; GM list starts empty);
-  R7 verification note in `exaltation-planner.md` §1.
-- **W-B (class binding)**: V3 extraction commit, then V2 in the planner —
-  binding semantics in `usePlans.ts` (a `classesProvenance` field per set),
-  the disagree-chip, `ClassPickerDialog` replaced by the shared autocomplete.
-- **W-C (grouping engine)**: V4 model + V5 focus families. Rewrites
-  `flatten()`/`groupByEffect()`; `EffectFilterBar` gains the group-by
-  control; per-socket defaults: focus → family, everything else → effect.
-  The 400-line ceiling WILL bite `EffectBrowser.tsx` — plan the split
-  (grouping model → `plannerGroups.ts`) before writing, not after.
-- **W-D (one-liners)**: V6 fields through `effectIndex.ts` → `PlannerDonor`
-  → a muted second line… no — SAME 44px row, appended muted inline text after
-  the effect name (windowing law); truncated with title-attr overflow.
-- **W-E (inventory)**: V7 rename + join table + auto-fill + instructions
-  card + manual override precedence.
-- **W-F (host view)**: V8 socket pane + browser filter presets.
-- **W-G (explainer)**: V10.
-- **W-H (additive layer, owner-gated)**: §4 built out — only on the owner's
-  explicit go.
 
 ## 4. The additive item-knowledge layer (and the agentic research loop)
 

@@ -4,7 +4,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildFactionWorkIndex, type FactionQuestRef } from '../src/renderer/src/features/factions/factionQuests'
+import { buildFactionWorkIndex, factionWorkFor, type FactionQuestRef } from '../src/renderer/src/features/factions/factionQuests'
 import { rankRaises } from '../src/renderer/src/features/factions/factionRepeatRank'
 import {
   DIALOGUE_MIN,
@@ -107,7 +107,7 @@ test('itemRates pools drops over the kills of the mobs that dropped the item; +N
 test("the real catalog: Series C Black Boxes outranks Minotaur Horns for Eldritch Collective", () => {
   const details = ((detailsJson as { details?: unknown }).details ?? detailsJson) as Record<string, { steps?: QuestStep[] }>
   const stepsOf = (page: string): QuestStep[] | undefined => details[page]?.steps
-  const work = buildFactionWorkIndex((questsJson as QuestData).quests).get('eldritch collective')
+  const work = factionWorkFor('eldritch collective', buildFactionWorkIndex((questsJson as QuestData).quests))
   assert.ok(work)
   const raise = work.raise
   // the owner's log, Aug 12 to Dec 6: 22 Minotaur Horns from 281 minotaur slaver kills

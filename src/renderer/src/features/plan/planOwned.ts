@@ -38,6 +38,7 @@ import {
   wornHeldOutside,
   type OwnedHaste,
   type OwnedWorn,
+  type PlanCorpora,
   type PlanScope
 } from '../../../../shared/planner/progressionPlan'
 import { statsWithWorn } from '../../../../shared/planner/wornEffect'
@@ -181,7 +182,7 @@ export interface OwnedSide {
 export function ownedSide(
   keys: Pick<OwnedKeys, 'worn' | 'wornAny' | 'wornCopies' | 'wornFacts'>,
   byKey: ReadonlyMap<string, GearRow>,
-  scope: Pick<PlanScope, 'role' | 'classes' | 'manaStat' | 'survivability'>
+  scope: Pick<PlanScope, 'role' | 'classes' | 'manaStat' | 'survivability'> & Pick<PlanCorpora, 'arrow'>
 ): OwnedSide {
   const rows: WornRow[] = []
   const haste: OwnedHaste[] = []
@@ -224,10 +225,10 @@ interface WornRow {
 function barsOf(
   rows: readonly WornRow[],
   haste: readonly OwnedHaste[],
-  scope: Pick<PlanScope, 'role' | 'classes' | 'manaStat' | 'survivability'>
+  scope: Pick<PlanScope, 'role' | 'classes' | 'manaStat' | 'survivability'> & Pick<PlanCorpora, 'arrow'>
 ): Map<EquipSlot, number> {
   const tops = new Map<EquipSlot, number[]>()
-  const ctx = { classes: scope.classes, manaStat: scope.manaStat, survivability: scope.survivability }
+  const ctx = { classes: scope.classes, manaStat: scope.manaStat, survivability: scope.survivability, arrow: scope.arrow }
   const scoreIn = (row: GearRow, slot: EquipSlot): number => roleValue(statsWithWorn(row), scope.role, { ...ctx, slot, ownedHaste: ownedHasteOutside(haste, slot), skillMods: row.skillMods, skill: row.skill })
   for (const { row, copies } of rows) {
     for (const slot of row.slots) {
@@ -322,8 +323,8 @@ function upgradeOf(keys: OwnedKeys, key: string, name: string, slot: EquipSlot):
  * A DONOR HELD ONLY AS A MELTED EXALTATION IS NOT ADVISED (hunt 2026-12-11): it is held, so the route
  * does not send you to farm it, but there is no copy to put on (`OwnedKeys.meltedOnly`).
  *
- * NOR A TEMPORARY ITEM OR A CLASS: NONE ROW, held or not (owner, 2026-11-25, BRANCH_NOTES "Temporary
- * items" and "Class: NONE"): gone at the next camp, or worn by nobody; `bisAdmits` drops both always
+ * NOR A TEMPORARY ITEM OR A CLASS: NONE ROW, held or not (owner, 2026-11-25, agent/areas/gear.md,
+ * "Rules of the game"): gone at the next camp, or worn by nobody; `bisAdmits` drops both always
  * and the route skips both. NOT `isRecommendable` whole: its unobtainable gate does not apply to a
  * copy you hold (an owned item is owned).
  *
@@ -336,7 +337,7 @@ export function ownedUpgrades(
   keys: OwnedKeys,
   byKey: ReadonlyMap<string, GearRow>,
   side: OwnedSide,
-  scope: Pick<PlanScope, 'role' | 'classes' | 'manaStat' | 'survivability' | 'deity'>
+  scope: Pick<PlanScope, 'role' | 'classes' | 'manaStat' | 'survivability' | 'deity'> & Pick<PlanCorpora, 'arrow'>
 ): OwnedUpgrade[] {
   const out: { up: OwnedUpgrade; score: number }[] = []
   for (const key of keys.held) {
@@ -375,9 +376,9 @@ function bestClearedSlot(
   row: GearRow,
   slots: readonly EquipSlot[],
   side: OwnedSide,
-  scope: Pick<PlanScope, 'role' | 'classes' | 'manaStat' | 'survivability'>
+  scope: Pick<PlanScope, 'role' | 'classes' | 'manaStat' | 'survivability'> & Pick<PlanCorpora, 'arrow'>
 ): { slot: EquipSlot; score: number } | undefined {
-  const ctx = { classes: scope.classes, manaStat: scope.manaStat, survivability: scope.survivability }
+  const ctx = { classes: scope.classes, manaStat: scope.manaStat, survivability: scope.survivability, arrow: scope.arrow }
   const policy = ROLE_WEAPON_POLICY[scope.role]
   let best: { slot: EquipSlot; score: number } | undefined
   for (const slot of slots) {

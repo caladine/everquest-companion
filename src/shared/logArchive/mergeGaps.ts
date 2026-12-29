@@ -134,6 +134,8 @@ interface Snap {
   mobCons?: MobCon[]
   /** The player's own pets by name (gaps.rs `own_pets`): a kill by one is the player's (owner, 2026-10-22). */
   ownPets?: string[]
+  /** The NPCs the client named a banker, by mob key (gaps_roles.rs). */
+  bankers?: string[]
 }
 
 /** The fold's own caps (gaps.rs `CAP_PER_DOMAIN`, gaps_details.rs `LIST_CAP` and `SAMPLES`). */
@@ -497,6 +499,8 @@ function withSpeakerName(r: Row): Row | null {
   return speaker === undefined ? r : speaker === null ? null : { ...r, name: speaker }
 }
 
+const unionOf = (a: readonly string[] = [], b: readonly string[] = []): string[] => [...new Set([...a, ...b])].sort()
+
 /**
  * `older` then `newer`, a row on both sides added together; null when either is not a gaps state.
  * `join` says whether the two are one character's (the archive merge, the default) or two
@@ -513,5 +517,5 @@ export function mergeGaps(older: unknown, newer: unknown, join: GapsJoin = 'oneC
     out.set(k, had === undefined ? { ...r } : mergeRow(had, r, join))
   }
   const { rows, counted } = served(out.values())
-  return { rows, ...perDomain(older, newer, counted), killFactions: mergeKillFactions(older, newer), mobLocs: mergeMobLocs(older, newer), mobSpecials: mergeMobSpecials(older, newer), mobCoin: mergeMobCoin(older, newer), mobCons: joinMobCons(older.mobCons, newer.mobCons), ownPets: [...new Set([...(older.ownPets ?? []), ...(newer.ownPets ?? [])])].sort() }
+  return { rows, ...perDomain(older, newer, counted), killFactions: mergeKillFactions(older, newer), mobLocs: mergeMobLocs(older, newer), mobSpecials: mergeMobSpecials(older, newer), mobCoin: mergeMobCoin(older, newer), mobCons: joinMobCons(older.mobCons, newer.mobCons), ownPets: unionOf(older.ownPets, newer.ownPets), bankers: unionOf(older.bankers, newer.bankers) }
 }

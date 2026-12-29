@@ -420,7 +420,7 @@ function GuideHeatmap(props: HeatProps): JSX.Element {
       <Typography variant="caption" sx={{ color: 'text.disabled' }}>
         {props.runHours !== undefined && `${props.timeLabel === 'real' ? 'Real' : 'Active'} time beneath each rate is your recorded time in that zone and level band, including unfinished levels. Either totals solo and group time; the rate still shows the better side. ` }
         Shade: against the best zone in that range. {'★'} Solid gold: the best in the range, its zone name in gold.
-        D0 to D4 is the difficulty (D0 the default, open world or instance), DC a Dungeon Crawl; all rank together. S / G
+        D0 to D4 is the difficulty (D0 the default; open world, instance or Dungeon Crawl), Raid a raid instance; all rank together. S / G
         badge: the side the number is (gold = solo, blue = group, as in the switch); under Either each cell shows its better
         side, never solo and group mixed, and the hover gives both. Rate picks the visits behind each number: your best
         visit, a typical one, or every visit pooled. A zone ranks once it passes the

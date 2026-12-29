@@ -24,7 +24,7 @@ import {
 import { CONSIDER_FACTION_COLOR, CONSIDER_FACTION_LABEL } from '@shared/considerFaction'
 import { rulesOf } from '@shared/unlocks/unlockGraph'
 import { FACTION_TIER_FLOORS, factionTier } from './factionTiers'
-import { factionWorkIndex, type FactionWork } from './factionQuests'
+import { factionWorkFor, factionWorkIndex, type FactionWork } from './factionQuests'
 import { factionEvidenceStore } from './factionEvidenceStore'
 import { kept, type Kept } from '../../lib/kept'
 import { heldProgressNow } from '../posky/progressStore'
@@ -165,7 +165,7 @@ function toRowVm(r: FactionStanding, joins: RowJoins): FactionRowVm {
       ? { value: r.standing, drift: 0, exact: true }
       : applyEvidence(r.standing, cap, ev, joins.windowComplete)
   const tier = factionTier(live.value)
-  const w = joins.work.get(key) ?? null
+  const w = factionWorkFor(r.name, joins.work) ?? null
   return {
     id: r.id,
     name: r.name,

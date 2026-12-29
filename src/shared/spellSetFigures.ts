@@ -5,8 +5,9 @@
 // or, under Simulate upgrade, the same tables read at least at that rank. Split out of
 // spellSetSuggest.ts at its line ceiling. Pure. Tests: tests/spellSetBuffSide.test.mts.
 
-import { TAB_ORDER, type BestSpellTab, type BestSpellsTable } from './bestSpells'
+import { TAB_LABEL, TAB_ORDER, type BestSpellTab, type BestSpellsTable } from './bestSpells'
 import type { SpellMetrics } from './spellMetrics'
+import { withoutRank } from './spellSetRankHints'
 
 /** A cast gem's figures at the rank it is read at: damage or healing, per second, and mana. */
 export interface GemFigures {
@@ -48,4 +49,20 @@ export function gemFiguresText(f: GemFigures): string {
   return f.heal
     ? `${n(f.amount)} heal · ${n(f.perSec)} hps · ${n(f.mana)} mana`
     : `${n(f.amount)} dmg · ${n(f.perSec)} dps · ${n(f.mana)} mana`
+}
+
+const TABLE_JOB: Readonly<Record<BestSpellTab, string>> = { dd: 'Direct damage', dot: 'DoT', aoe: 'Area damage', heal: 'Heal', hot: 'Heal over time' }
+
+/** A gem's job in plain words, off its `why`: "DD #1, rank III seen" is "Direct damage"; a buff's stats stay. */
+export function gemJobText(g: { why: string; rank?: number }): string {
+  const why = withoutRank(g.why, g.rank ?? 0)
+  if (why === 'Malo') return 'Lower resists'
+  const tab = TAB_ORDER.find((t) => why.startsWith(`${TAB_LABEL[t]} #`))
+  return tab === undefined ? why : why.replace(/^\S+ #\d+/, TABLE_JOB[tab])
+}
+
+/** Where the table that picked a cast gem ranks it: 1 for "DD #1"; undefined for a role or a buff. */
+export function gemPlace(g: { why: string }): number | undefined {
+  const at = /^\S+ #(\d+)/.exec(g.why)
+  return at === null ? undefined : Number(at[1])
 }

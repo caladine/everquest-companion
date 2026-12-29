@@ -66,6 +66,9 @@
 // you are in it, and the title says `Instance · paused` while you are out of it and `Instance · ended`
 // once removed, until the next instance starts.
 //
+// THE `Run` FILTER (rookie6256, fork issue #58) is the same kind of slice: the reincarnation run the
+// Leveling tab's Guide tracks, every zone, to the first ding at the level cap (overlay/xpRun.tsx).
+//
 // MUI-FREE, plain divs and inline styles, like every file in this bundle.
 
 import { type JSX, useMemo, useRef } from 'react'
@@ -80,14 +83,10 @@ import type {
 import {
   availableSlices,
   newestSessionMark,
-  resolveSlice,
-  resolveSliceId,
-  sliceLabel,
   type SliceId,
   type Timeslice
 } from '@shared/timeslice'
 import { attributeSales } from '@shared/coinAttribution'
-import type { InstanceRead } from '@shared/instanceSlice'
 import { LOG_CLOCK_MODULE, NO_LOG_CLOCK, sameButLastTs, withLogClock, type LogClockSnap } from '@shared/progressionSettle'
 import { toggleXpRow, XP_ROW_IDS, xpRowVisible, type XpRowId } from '@shared/xpOverlay'
 import { toggleRateBasis, type RateBasis } from '@shared/rateBasis'
@@ -104,14 +103,15 @@ import { dataBounds } from '../features/leveling/zoneBands'
 // The two definitions of the two hours, imported and never re-worded (JOS-249 / JOS-261).
 import { BASIS_TITLE } from '../features/leveling/rangeStatsRows'
 import { OverlayHeader, type OverlayHeaderAction } from './OverlayHeader'
-import type { OverlaySelectRow } from './OverlaySelect'
 import { FOOTER_ROW, OverlayContent } from './overlayScale'
 import { TextScaleStepper } from './TextScaleStepper'
 import { useOverlayModule } from './useOverlayModule'
 import { type OverlayChrome, useOverlayChrome } from './useOverlayChrome'
-import { xpOverlayView, type XpOverlayRow } from './xpRows'
+import { xpOverlayView, type XpOverlayRow, type XpOverlayView } from './xpRows'
 import { useMoteTable } from '../features/loot/motes/moteTableLoad'
-import { NoInstanceLine, pickedXpSlice, useXpInstance, xpTitle } from './xpInstance'
+import { NoInstanceLine, useXpInstance, xpTitle } from './xpInstance'
+import { NoRunLine, useXpRun } from './xpRun'
+import { sliceRows, useXpSlice, type XpSliceScope } from './xpSlice'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
 
 /** This window's accent — a cool blue, deliberately none of the three already in use (damage
@@ -161,13 +161,15 @@ export function useSlowClock(): number {
 }
 
 /** One printed row: label · number · unit, with the dim detail pushed to the right edge.
- *  NO HOVER (JOS-358) — see the file header: what a row can say, it says in the open. */
-function XpRowLine({ row }: { row: XpOverlayRow }): JSX.Element {
+ *  NO HOVER (JOS-358) — see the file header: what a row can say, it says in the open.
+ *  `wrap` (the Run filter, whose details are the run's totals): in a narrow window the detail takes a
+ *  line of its own instead of being cut. */
+function XpRowLine({ row, wrap }: { row: XpOverlayRow; wrap: boolean }): JSX.Element {
   return (
     <div
       data-testid={`xp-row-${row.id}`}
       data-row={row.row}
-      style={{ display: 'flex', alignItems: 'baseline', gap: 5, padding: '2px 2px' }}
+      style={{ display: 'flex', alignItems: 'baseline', gap: 5, padding: '2px 2px', ...(wrap ? { flexWrap: 'wrap', whiteSpace: 'nowrap' } : {}) }}
     >
       <span
         style={{
@@ -195,7 +197,7 @@ function XpRowLine({ row }: { row: XpOverlayRow }): JSX.Element {
       {row.unit !== '' && <span style={{ fontSize: 9, color: 'rgba(255,255,255,0.5)' }}>{row.unit}</span>}
       <span style={{ flexGrow: 1 }} />
       {row.detail !== '' && (
-        <span style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.42)', whiteSpace: 'nowrap' }}>{row.detail}</span>
+        <span style={{ marginLeft: 'auto', fontSize: 9.5, color: 'rgba(255,255,255,0.42)', whiteSpace: 'nowrap' }}>{row.detail}</span>
       )}
     </div>
   )
@@ -438,66 +440,6 @@ function XpFooter({
 }
 
 /**
- * The slice picker's rows: every slice THIS record can define, worded as the tab words them.
- *
- * The membership in force is passed in rather than defaulted, so the two zone rows are worded with
- * the same clause the span line under the numbers will use — a picker that read `every tier` while
- * the window measured one would be the caption drift this whole option is about, inside the control
- * that sets it.
- */
-function sliceRows(
-  snap: ProgressionSnap,
-  ids: SliceId[],
-  bounds: ReturnType<typeof dataBounds>,
-  scope: { zoneScope: ZoneScope; sessionMark: number | null; instance: InstanceRead | null; instanceOn: boolean }
-): OverlaySelectRow[] {
-  const { zoneScope, sessionMark, instance } = scope
-  return ids.map((id) => ({
-    value: id,
-    label: sliceLabel(id),
-    rate: '',
-    // The disambiguation line the popup already draws: the slice's own sentence-form wording, so
-    // 'Zone' says which zone and 'Session' says what a session is measured from. The instance is
-    // read only while its filter is picked, so off it the row says what it measures.
-    timing:
-      id === 'instance' && !scope.instanceOn
-        ? 'the newest instance, until you are removed'
-        : resolveSlice({ snap, bounds, id, zoneScope, sessionMark, instance }).caption,
-    live: false
-  }))
-}
-
-
-/**
- * WHICH STRETCH THIS WINDOW IS ON, out of its own persisted config: the slice pick degraded to what
- * the record can define, and the zone membership applied to it.
- *
- * Its own hook so the component stays inside the measured complexity ceiling, and so the two knobs
- * that describe ONE scope are read in one place — a window resolving its slice here and its
- * membership somewhere else is how a caption ends up describing numbers it did not measure.
- */
-function useXpSlice(
-  prog: ProgressionSnap,
-  bounds: ReturnType<typeof dataBounds>,
-  config: OverlayConfig | null,
-  scope: { zoneScope: ZoneScope; sessionMark: number | null; instance: InstanceRead | null }
-): { id: SliceId; slice: Timeslice } {
-  const { zoneScope, sessionMark, instance } = scope
-  // ABSENT means `zoneSession` — and `resolveSliceId` then degrades it to `All` on a record that
-  // cannot define one, which is the same fallback the tab's control performs. The SLICE is still
-  // this window's own persisted knob (shared/types.ts states why); the MEMBERSHIP is not, since
-  // JOS-332 — it arrives as an argument, out of the one selection main holds for every window.
-  // `instance` is always offered here (it reads `no instance` with none), so it never degrades.
-  const picked = pickedXpSlice(config)
-  const id = picked === 'instance' ? picked : resolveSliceId(picked, prog, bounds, sessionMark)
-  const slice = useMemo(
-    () => resolveSlice({ snap: prog, bounds, id, zoneScope, sessionMark, instance }),
-    [prog, bounds, id, zoneScope, sessionMark, instance]
-  )
-  return { id, slice }
-}
-
-/**
  * THE TITLE-BAR "NEW SESSION" (fork #16, a Reddit comment the owner filed 2026-12-02: "I would enjoy
  * being able to have a button that says start new session or log. Fresh so I can start tracking my
  * motes/xp from that point. With out having to start a fresh log then relog").
@@ -519,6 +461,35 @@ function useXpNewSession(id: SliceId, patch: (p: Partial<OverlayConfig>) => void
       }, () => undefined)
     }
   }
+}
+
+/** The rows, and the ONE SPAN they are all measured over under them. */
+function XpBody({ view, slice }: { view: XpOverlayView; slice: Timeslice }): JSX.Element {
+  // Every row switched off is a STATE the user chose, and it says so rather than leaving a blank
+  // box that reads as a broken window.
+  if (view.rows.length === 0) {
+    return (
+      <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.5)', padding: '8px 2px' }}>
+        No rows selected - unpin this window and pick some.
+      </div>
+    )
+  }
+  return (
+    <>
+      {view.rows.map((r) => <XpRowLine key={r.id} row={r} wrap={slice.id === 'run'} />)}
+      {/* ONE SPAN FOR THE WHOLE WINDOW, stated once rather than repeated on every row — a rate
+          that never stated its span lets one drop in five minutes read as a confident 12/hr. It
+          is also owner ruling 2 (JOS-288): the time spent in the current scope so far, which is
+          the very denominator the rates above divided by, so the two cannot disagree. No hover
+          (JOS-358): the caption names the stretch and the marker says when it cannot be divided by. */}
+      <div data-testid="xp-span" style={{ fontSize: 9, color: 'rgba(255,255,255,0.38)', padding: '3px 2px 0' }}>
+        {slice.caption} · {view.span}
+        {/* JUST ARRIVED, SAID ONCE, exactly where the span it is about is printed: four em-dashes with
+            no explanation on a window this small read as a broken window. */}
+        {!view.measurable && !view.partial && <span data-testid="xp-too-short"> · too short to rate</span>}
+      </div>
+    </>
+  )
 }
 
 export default function XpOverlay(): JSX.Element {
@@ -549,14 +520,17 @@ export default function XpOverlay(): JSX.Element {
   const { marks } = useSessionMarks(window.eqOverlay)
   const sessionMark = newestSessionMark(marks)
   const available = useMemo(
-    () => availableSlices(prog, bounds, sessionMark, { instance: true }),
+    () => availableSlices(prog, bounds, sessionMark, { instance: true, run: true }),
     [prog, bounds, sessionMark]
   )
   // The Instance filter's instance, read only while that filter is picked (overlay/xpInstance.tsx).
-  const { on: instanceOn, instance, none: noInstance } = useXpInstance(prog, config)
+  const { instance, none: noInstance } = useXpInstance(prog, config)
+  // The Run filter's run, the Guide's own, read only while that filter is picked (overlay/xpRun.tsx).
+  const { run, none: noRun } = useXpRun(who.character, prog.lastTs, config)
   // The scope both knobs describe, resolved together (see `useXpSlice`) — so the caption and every
   // number below travel with the same slice AND the same membership by construction.
-  const { id, slice } = useXpSlice(prog, bounds, config, { zoneScope, sessionMark, instance })
+  const scope: XpSliceScope = { zoneScope, sessionMark, instance, run }
+  const { id, slice } = useXpSlice(prog, bounds, config, scope)
   const newSession = useXpNewSession(id, patch)
   // Merchant sales credited to where their items dropped (shared/coinAttribution.ts). The move
   // touches the coin columns only, and only the coin row reads them, so with that row off the
@@ -565,8 +539,8 @@ export default function XpOverlay(): JSX.Element {
   const snap = useMemo(() => (coinOn ? attributeSales(prog, loot) : prog), [coinOn, prog, loot])
   const moteTable = useMoteTable(xpRowVisible('motes', visible), window.eqOverlay.lookupItem)
   const view = useMemo(
-    () => xpOverlayView({ snap, loot, slice, visible, level: who.level, basis, moteTable }),
-    [snap, loot, slice, visible, who.level, basis, moteTable]
+    () => xpOverlayView({ snap, loot, slice, visible, level: who.level, basis, moteTable, run }),
+    [snap, loot, slice, visible, who.level, basis, moteTable, run]
   )
 
   return (
@@ -594,47 +568,18 @@ export default function XpOverlay(): JSX.Element {
           click-through window still has to be able to answer. */}
       <OverlayHeader
         tag="XP"
-        title={xpTitle(id, instance)}
+        title={xpTitle(id, instance, run)}
         titleColor={ACCENT}
         tail={view.level === null ? undefined : `lvl ${view.level}${view.levelCue ? ` ${view.levelCue}` : ''}`}
         tailTitle={view.levelTitle}
         iconAccentBg={ACCENT_BG}
-        select={{ rows: sliceRows(prog, available, bounds, { zoneScope, sessionMark, instance, instanceOn }), value: id, onChange: (v) => patch({ xpSlice: v as SliceId }), accent: ACCENT }}
+        select={{ rows: sliceRows(prog, available, bounds, { ...scope, picked: id }), value: id, onChange: (v) => patch({ xpSlice: v as SliceId }), accent: ACCENT }}
         action={newSession}
         chrome={{ locked, hovering, dragRegion, noDrag, toggleLock, capture }}
       />
 
       <OverlayContent textScale={textScale} testId="xp-rows" locked={locked} capture={capture}>
-        {noInstance ? (
-          <NoInstanceLine />
-        ) : view.rows.length === 0 ? (
-          // Every row switched off is a STATE the user chose, and it says so rather than leaving a
-          // blank box that reads as a broken window.
-          <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.5)', padding: '8px 2px' }}>
-            No rows selected - unpin this window and pick some.
-          </div>
-        ) : (
-          view.rows.map((r) => <XpRowLine key={r.id} row={r} />)
-        )}
-        {/* ONE SPAN FOR THE WHOLE WINDOW, stated once rather than repeated on every row — a rate
-            that never stated its span lets one drop in five minutes read as a confident 12/hr. It
-            is also owner ruling 2 (JOS-288): the time spent in the current scope so far, which is
-            the very denominator the rates above divided by, so the two cannot disagree. */}
-        {view.rows.length > 0 && !noInstance && (
-          <div
-            data-testid="xp-span"
-            // WHAT THAT SPAN IS used to ride a hover here (JOS-249/JOS-288). JOS-358 takes it: the
-            // caption already names the stretch and the `· too short to rate` marker below already
-            // says when it cannot be divided by, both in the open.
-            style={{ fontSize: 9, color: 'rgba(255,255,255,0.38)', padding: '3px 2px 0' }}
-          >
-            {slice.caption} · {view.span}
-            {/* JUST ARRIVED, SAID ONCE. Four em-dashes with no explanation on a window this small
-                read as a broken window; the rows carry the reason on hover and this carries it in
-                the open, exactly where the span it is about is printed. */}
-            {!view.measurable && <span data-testid="xp-too-short"> · too short to rate</span>}
-          </div>
-        )}
+        {noInstance ? <NoInstanceLine /> : noRun !== null ? <NoRunLine why={noRun} /> : <XpBody view={view} slice={slice} />}
       </OverlayContent>
 
       {!locked && (

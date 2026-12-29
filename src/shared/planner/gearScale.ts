@@ -275,7 +275,7 @@ function roleContext(opts: GearDerivedOpts, skill: string | undefined): RoleCont
   return {
     ownedHaste: opts.ignoreHaste === true ? Number.POSITIVE_INFINITY : opts.ownedHaste,
     classes: opts.classes,
-    ...(opts.tier === undefined ? {} : { manaStat: manaStatOf(opts.tier.model.conv) }),
+    ...(opts.tier === undefined ? {} : { manaStat: manaStatOf(opts.tier.model.conv), arrow: opts.tier.model.arrow }),
     ...(skill === undefined ? {} : { skill })
   }
 }

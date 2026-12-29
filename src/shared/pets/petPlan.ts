@@ -173,6 +173,8 @@ export interface PetWornRow {
   slot: EquipSlot | null
   label: string
   candidate: PetCandidate | null
+  /** the log has merged this item higher since the check (`planner/ownRank.ts` `mergedSince`) */
+  mergedSince?: true
 }
 
 /**

@@ -43,6 +43,8 @@ test('each kind of warning is known by its own words', () => {
     ['Marda does not accept the note.', 'lost'],
     ['You will have to start the entire quest over.', 'lost'],
     ['Otherwise the turn-in will fail.', 'fails'],
+    ['You must have Druid in your class build.', 'fails'],
+    ["Without it, the guards will talk but won't move your quest forward.", 'fails'],
     ['Upon handing him the note he will attack you.', 'attacks'],
     ['Not to be confused with the Cured Hide of the north.', 'wrong one'],
     ['Be careful of the wolves by the gate.', 'careful'],
@@ -60,6 +62,7 @@ test('a line that only sounds like one is none: not needed, a tale, a question, 
     'Will he attack you?',
     'You will lose faction with the Guards of Qeynos.',
     'He will not attack you.',
+    'You must have a rope in your bag.',
     'Give the pelt to Mira Tanner.',
     'He says "do not give this to anyone" and walks off.'
   ]

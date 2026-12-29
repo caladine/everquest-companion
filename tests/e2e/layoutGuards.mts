@@ -24,7 +24,7 @@
  * point), and a long path or URL-like word (one containing `/ \ : .` and over 25 characters).
  *
  * The page does no named helpers: the test loader wraps them in `__name`, which the page does not
- * have (BRANCH_NOTES, e2e traps). Run from any spec that has a screen open:
+ * have (agent/WORKFLOW.md). Run from any spec that has a screen open:
  * `await expectNoBrokenWords(page, '[data-testid="bis-view"]', 'Best in slot cards')`.
  */
 import type { Page } from 'playwright-core'

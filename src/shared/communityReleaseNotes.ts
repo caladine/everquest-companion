@@ -28,6 +28,225 @@ export interface CommunityRelease {
 
 export const COMMUNITY_RELEASE_NOTES: readonly CommunityRelease[] = [
   {
+    "version": "0.1.90",
+    "date": "2026-12-28",
+    "title": "Best in slot at your items' own ranks, dark maps for the game's map window, clearer map labels",
+    "groups": [
+      {
+        "heading": "Best in slot (ideas by Malkil)",
+        "items": [
+          {
+            "text": "Your worn best item can show at its own rank: turn on \"Keep higher ranks\" in Best in slot or in Pets' Best in slot. Before, an item you wore above the slider's rank was drawn at the slider's rank."
+          },
+          {
+            "text": "A purple card means you already wear the best item, but at a lower rank than the slider, so you can upgrade it."
+          }
+        ]
+      },
+      {
+        "heading": "Maps",
+        "items": [
+          {
+            "text": "Cartographer can make dark maps for the game's map window: pick Dark under \"Map background in game\". They are a second set, Community-Edition-Dark, and your light set is left alone (asked for by Malkil)."
+          },
+          {
+            "text": "The lines from map labels to their spots now lean apart, so crowded towns are easier to read. Press Regenerate maps to get them."
+          }
+        ]
+      },
+      {
+        "heading": "Fixes",
+        "items": [
+          {
+            "text": "Bazaar: a Parcels window picture with only one sale in it is read (reported by Malkil)."
+          },
+          {
+            "text": "Alternate Advancement: Burst of Power shows its real rank, and more ranks have prices."
+          },
+          {
+            "text": "Factions: quests are listed for factions the wiki spells another way, like King Ak`Anon and Opal Darkbriar."
+          },
+          {
+            "text": "Macros: hotbar buttons for 11 more Kunark AAs are named."
+          },
+          {
+            "text": "Quests: Crusader's Tests says what to tell Lord Qyzar."
+          },
+          {
+            "text": "A hover card at the right edge of the window no longer reaches past the page."
+          },
+          {
+            "text": "Linux: 0.1.88 and 0.1.89 first came out without their Linux files, so checking for updates failed. Both have them now, and later releases add them automatically (thanks to rookie6256, #61)."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "Dark maps are new and have not been tried in the game's own map window yet. Tell us how they look."
+          },
+          {
+            "text": "Cartographer: names can overlap in busy towns when the whole zone is in view."
+          },
+          {
+            "text": "Constructed Potential is marked in New Sebilis Expedition only; its other places are not known yet."
+          },
+          {
+            "text": "The Leveling guide's Developer's route ends on December 23."
+          },
+          {
+            "text": "A Defense skill mod on gear is still scored from an estimate: it has not been measured in game yet."
+          },
+          {
+            "text": "A worn amplified item can score above its own Best in slot pick on the card."
+          },
+          {
+            "text": "The smallest XP and Quests overlays cut off the text size buttons."
+          },
+          {
+            "text": "Linux: overlay dragging is tested on KDE only. Reading numbers from a screenshot can get digits wrong, and the natural voice is not available."
+          },
+          {
+            "text": "There is no Mac build yet."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "0.1.89",
+    "date": "2026-12-28",
+    "title": "Inventory Cleanup, your own maps for the game's map window, simpler spell sets",
+    "groups": [
+      {
+        "heading": "Inventory",
+        "items": [
+          {
+            "text": "Cleanup, beside List, shows which items are safe to get rid of and why, which stacks to combine and what to check first. The app never sells, moves or destroys anything (idea by Darathar, #59)."
+          },
+          {
+            "text": "Type any item in \"Can I dump this?\" to get an answer for it, held or not."
+          },
+          {
+            "text": "Keep now covers an item at every +N."
+          }
+        ]
+      },
+      {
+        "heading": "Maps",
+        "items": [
+          {
+            "text": "The new Cartographer tab (beta) makes map files for the game's own map window. You choose what they show, for all zones, for towns or for one zone. They go in their own folder, so the game's maps are never changed."
+          },
+          {
+            "text": "Zone map: Bankers and Parcel vendors can be switched on, and the Constructed Potential in New Sebilis Expedition has a mark."
+          },
+          {
+            "text": "The words beside a Succor or port mark no longer cover the NPC pins next to them."
+          }
+        ]
+      },
+      {
+        "heading": "Spells",
+        "items": [
+          {
+            "text": "Suggested spell sets are simpler: your spells come right under the set's name and save buttons. Nothing was removed; rare settings are under Options."
+          },
+          {
+            "text": "Swap puts your own spell in a set, and Exclude drops one so the next best takes its place (thanks to SatoriGaming, #57)."
+          },
+          {
+            "text": "An older spell keeps its gem when the newer one does less, like Spirit of Bih`Li over Spirit of Scale. Charisma buffs are suggested only for Bards and Enchanters."
+          },
+          {
+            "text": "Upgrade costs are given in the motes you hold or need to get, not in points."
+          },
+          {
+            "text": "\"Hide missing\" suggests only spells in your exported spellbook."
+          },
+          {
+            "text": "The Upgrades tab has spell icons."
+          }
+        ]
+      },
+      {
+        "heading": "Best in slot",
+        "items": [
+          {
+            "text": "A bow is ranked with the arrow it fires, so a fast bow can beat a harder hitting slow one (thanks to Malkil)."
+          },
+          {
+            "text": "A skill mod says how much of the score it is, and the best item with one is always listed with its place (thanks to Malkil)."
+          }
+        ]
+      },
+      {
+        "heading": "Quests, from Malkil's reports",
+        "items": [
+          {
+            "text": "Shaman Epic: warns that hand-ins need Shaman in your loadout, names the Ancient Journal and the Report Information pages again, and has Lord Ghiosk as a kill step again."
+          },
+          {
+            "text": "Magician Epic: the Broom of Trilon and Shovel of Ponz steps link to their quests again."
+          }
+        ]
+      },
+      {
+        "heading": "Also",
+        "items": [
+          {
+            "text": "Tradeskills: a tool you get back from each combine, like a File or a Smithy Hammer, is counted once in shopping lists, plans and costs. 1,000 arrows no longer ask for 1,000 Files (reported by a player in game, #60)."
+          },
+          {
+            "text": "XP overlay: Run shows experience, AAs, motes and time since your reincarnation, across every zone (thanks to rookie6256, #58). A run now starts at the reincarnation itself."
+          },
+          {
+            "text": "Buffs: Denon's Desperate Echo shows a 12-second countdown on each mob your Dirge hits (thanks to skulldugger and Jburk95, #17)."
+          },
+          {
+            "text": "Collections: a piece you loot straight into your collection counts at once."
+          },
+          {
+            "text": "Tables: a dragged column edge follows the mouse, and a column can be nearly as wide as its panel."
+          },
+          {
+            "text": "Leveling guide: raid instances now say Raid, not DC."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "Cartographer: names can overlap in busy towns when the whole zone is in view."
+          },
+          {
+            "text": "Constructed Potential is marked in New Sebilis Expedition only; its other places are not known yet."
+          },
+          {
+            "text": "The Leveling guide's Developer's route ends on December 23."
+          },
+          {
+            "text": "A Defense skill mod on gear is still scored from an estimate: it has not been measured in game yet."
+          },
+          {
+            "text": "A worn amplified item can score above its own Best in slot pick on the card."
+          },
+          {
+            "text": "The smallest XP and Quests overlays cut off the text size buttons."
+          },
+          {
+            "text": "Linux: overlay dragging is tested on KDE only. Reading numbers from a screenshot can get digits wrong, and the natural voice is not available."
+          },
+          {
+            "text": "There is no Mac build yet."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.88",
     "date": "2026-12-26",
     "title": "Motes and fragments planned together, 12-hour chat times, clicks through pinned overlays on Linux",

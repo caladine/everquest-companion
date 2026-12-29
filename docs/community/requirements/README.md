@@ -6,6 +6,9 @@ is added the moment it arrives, before any code. Before changing a feature, read
 the change against every row. The ask text is never rewritten or deleted without the owner's word;
 only the status and notes change. A file named after a retired branch is that feature's list.
 
+A row from Malkil is acted on by default; only facts overrule it, and the owner is shown them
+(`../agent/WORKFLOW.md`, "Owner rulings that shape work", 2026-12-27).
+
 Status words used in the files (the wording varies; these are the meanings):
 
 - **planned / open / waiting**: not built. "waiting" names who or what it waits on.
@@ -76,6 +79,7 @@ folder of its own (a cross-cutting, engine, main-process, build or documentation
 | leveling-zones.md | Leveling guide and zones | `leveling` |
 | licensing.md | Licence questions | - |
 | log-archive.md | Log archive | `preferences` |
+| log-parsing.md | How the engine reads a log line (the parser and the fold) | - (engine) |
 | loot-currencies.md | Loot tab Currencies section: the currency window, tokens, void motes; no log guess for motes | `loot` |
 | loot-epic-items.md | Loot tab epic chip (which epic takes a looted item) and the Only epic items switch | `loot` |
 | loot-era-filter.md | Loot tab era filter and era chip (Kunark items apart from classic ones) | `loot` |
@@ -120,6 +124,7 @@ folder of its own (a cross-cutting, engine, main-process, build or documentation
 | test-hygiene.md | Test census floors | - (tests) |
 | test-neutering.md | Tests that stopped testing | - (tests) |
 | timers-clear-all.md | Timers: Clear all | `timers` |
+| ui-consistency.md | One look across the app: tab bars, title rows, toolbars, controls, blank areas | - (cross-cutting) |
 | unlocks-tab.md | Unlocks tab | `unlocks` |
 | unreleased-gate.md | The UNRELEASED gate | - (shell) |
 | voidlings.md | Maps: where the voidlings are (log and wiki), the wiki export | `maps` |

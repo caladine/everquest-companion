@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { UnlockSpell } from '../src/shared/levelUnlocks'
 import { pairSavedWithSuggested, type SpellSetPair } from '../src/shared/spellSetSuggest'
-import { sameLine, swapsFromPairs, swapsHeader, type SpellSwap } from '../src/shared/spellSetSwaps'
+import { sameLine, swapsFromPairs, changesLabel, type SpellSwap } from '../src/shared/spellSetSwaps'
 
 const gem = (name: string, level = 1): { name: string; level: number } => ({ name, level })
 const brief = (s: SpellSwap<{ name: string }>): string => `${s.kind}: ${s.out ?? '-'} → ${s.in?.name ?? '-'}`
@@ -33,7 +33,7 @@ test("swaps: the owner's Gamma Heals (three older rungs of one line) against the
   assert.deepEqual(same, [])
   const named = swaps.flatMap((s) => [s.out, s.in?.name]).filter((n) => n !== undefined)
   assert.equal(new Set(named).size, named.length, 'Healing Light is the upgrade target once, not named again on the other older rungs')
-  assert.equal(swapsHeader('Gamma Heals', swaps.length), 'To match the suggestion, change 5 spells in Gamma Heals:')
+  assert.equal(changesLabel('Gamma Heals', swaps.length), 'Compare with Gamma Heals (5 different)')
 })
 
 test('swaps: plain pairs take the suggestion in its order (best first); the rest are drops', () => {
@@ -77,8 +77,8 @@ test('swaps: a set that matches has no rows; the header says so', () => {
   const { swaps, same } = swapsFromPairs(p.pairs)
   assert.deepEqual(swaps, [])
   assert.deepEqual(same.map((g) => g.name), ['Snare', 'Gate'])
-  assert.equal(swapsHeader('Utility', 0), 'Utility already matches the suggestion.')
-  assert.equal(swapsHeader('Utility', 1), 'To match the suggestion, change 1 spell in Utility:')
+  assert.equal(changesLabel('Utility', 0), 'Utility already matches')
+  assert.equal(changesLabel('Utility', 1), 'Compare with Utility (1 different)')
 })
 
 test('the collapsed line of what both hold', () => {

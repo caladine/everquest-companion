@@ -47,7 +47,7 @@
 ** Talk to [[Lord Gikzic]] and acquire 1 [[Page of a Tome]]
 ** Kill [[Froglok Raider]]s in [[Swamp of No Hope]]
 *** Loot 1 [[Tome Binder]]
-*** Loot 9 [[Page of a Tome]] (pages One through Nine)
+*** Loot 9 [[Page of a Tome]] (pages One through Nine) - These can be bought on the auction house, check lore tab for page number
 ** Combine all pages in the binder to get [[Magically Locked Tome]]
 ** Turn in [[Magically Locked Tome]] and [[Knave's Khukri]] to [[Lord Gikzic]]
 ** Receive [[Squire's Khukri]]
@@ -59,11 +59,11 @@
 ** Receive [[Knight's Khukri]]
 
 * '''Crusader's Test of the Zealot'''
-** Talk to [[Lord Qyzar]]
-** Talk to [[an iksar knight]] in [[Warsliks Wood]]
+** Talk to [[Lord Qyzar]] saying "The year is 371 ag and the name of our father is Rile"
+** Buy a [[Shovel]]
+** Talk to [[an iksar knight]] in [[Warsliks Wood]] saying "Chalp diagram"
 ** Kill [[a Forest Giant Sapling]] for [[Misscribed Gate]] and [[Misscribed Lifetap]]
 ** Pick up Groundspawn [[Scroll in a Bottle]]
-** Buy a [[Shovel]]
 ** Turn in [[Misscribed Gate]], [[Misscribed Lifetap]], [[Scroll in a Bottle]], and [[Shovel]] to [[an iksar knight]] to get [[Chalp Diagram]]
 ** Turn in [[Chalp Diagram]] and [[Knight's Khukri]] to [[Lord Qyzar]]
 ** Receive [[Zealot's Khukri]]
@@ -118,9 +118,11 @@
 ** Kill [[a Alchemist`s Acolyte]] in Chardok's Lower Caves and loot [[Greenish Metal Shard]]
 ** Pickup [[Rile's Shattered Blade]] in [[Karnor's Castle]]
 ** Kill [[Drusella Sathir]] in [[Howling Stones]] and loot [[Mirror of Self-loathing]]
+*** The [[Mirror of Self-loathing|Mirror of Self-Loathing]] was also observed dropping from Drusella Sathir in [[Karnor's Castle]] (Group expedition).
+** Buy a [[Piece of Parchment]] and [[Quill]].
 ** Go to Dalnir's Forge Room and clear the room until [[a tormented tradesman]] spawns
 ** Give [[Mirror of Self-loathing]] to [[a tormented tradesman]] to receive [[Cracked Mirror of Self-Loathing]] and spawn [[Haggle Baron Dalnir]]
-** Give Piece of Parchment, Quill and [[Rile's Shattered Blade]] to [[Haggle Baron Dalnir]] to receive [[Greenmist Design Pattern]]
+** Give [[Piece of Parchment]], [[Quill]], and [[Rile's Shattered Blade]] to [[Haggle Baron Dalnir]] to receive [[Greenmist Design Pattern]]
 ** In the [[Always Works|Dalnir Grand Forge]] combine [[Greenmist Design Pattern]], [[Chunk of Tynnonium]], [[Hammer of 1406]], and [[Notes from the Greenmist Tome]] to receive [[Greenmist Khukri Blade]]
 ** In the Dalnir Grand Forge combine [[Lord of Pain's Khukri]], [[Greenish Metal Shard]], [[Greenmist Khukri Blade]], [[Notes from the Greenmist Tome]], and [[Hammer of 1406]] to forge [[Greenmist]]
 {{End}}
@@ -615,6 +617,7 @@ Return to [[Cabilis]] and hand the [[Chunk of Tynnonium]] to [[Hierophant Oxyn]]
  
 '''Acquire the following items:'''
 
+* Buy a [[Piece of Parchment]] and [[Quill]].
 * Kill [[Weaponsmith Ko`Zirr]] in Lake of Ill Omen. He's down the hall from the chancellor's room along with 3 imperial escorts.
 ** Loot [[Hammer of 1406]].
 * Kill [[An Apprentice Herbalist]] or [[An Alchemist%60s Acolyte]] in Chardok lower caves.

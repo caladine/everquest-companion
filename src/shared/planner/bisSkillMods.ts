@@ -87,6 +87,29 @@ export function skillModParts(mods: readonly SkillMod[] | undefined, board: Skil
   return out
 }
 
+/** A combat mod that counts nothing on this board, and the chip whose lane is why (`null`: these classes have no use for it). */
+export interface SkillModBlock {
+  mod: SkillMod
+  chip: ScoredChip | null
+}
+
+/** The mods `skillModParts` leaves out, with why. A mod no stat stands in for (a tradeskill's) is not listed. */
+export function skillModBlocks(mods: readonly SkillMod[] | undefined, board: SkillModBoard): SkillModBlock[] {
+  const off = (chip: ScoredChip): boolean => laneOf(board.setup.board, chip) === 'Off'
+  const out: SkillModBlock[] = []
+  for (const mod of mods ?? []) {
+    const worth = skillModWorth(mod)
+    if (worth === undefined || worth.points === 0) continue
+    if (off('SKILL_MOD')) out.push({ mod, chip: 'SKILL_MOD' })
+    else if (!servesFocus(worth.focuses, board.setup)) out.push({ mod, chip: worth.focuses?.includes('range') === true ? 'RATIO_RANGED' : 'MANA' })
+    else if (skillModAtC(mod, board) === 0) {
+      const chip = worth.standIn === 'manaStat' ? 'MANA' : worth.standIn
+      out.push({ mod, chip: off(chip) ? chip : null })
+    }
+  }
+  return out
+}
+
 /** The Skill mods chip's share of a score: the points and the mods that earned them; undefined when none count. */
 export interface SkillModShare {
   /** the mods' points with the chip in C (the stand-ins' lanes alone) */

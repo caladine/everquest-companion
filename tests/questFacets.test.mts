@@ -120,13 +120,11 @@ test('JOS-129 — Bard Test of Brass is in the data, and the facets file it unde
 })
 
 test('LAW 1 — a quest with no resolvable dropper names NO boss, and keeps the island it states', () => {
-  // MEASURED over the committed files, re-measured 2026-08-22: ZERO quests resolve no boss now.
-  // The old two — the Azarack pair — gained a real dropper when the Protector of Sky page began
-  // listing Azarack Skin/Blood (wiki edit 2026-08-21), so the case that proved the two axes are
-  // independent has left the committed data. The LAW is still enforced on a synthetic row below;
-  // this count is the tripwire that says which world the suite is measuring.
-  const bossless = ALL.filter((q) => questBosses(q).length === 0)
-  assert.equal(bossless.length, 0, `boss-less quests: ${bossless.length}`)
+  // The wiki decides how many there are: none from 2026-08-21, then the Azarack pair again on 2026-12-27, when an
+  // edit emptied the Protector of Sky page's loot list. So the law is read off every such row, not a count.
+  for (const q of ALL.filter((x) => questBosses(x).length === 0))
+    assert.ok(q.items.every((it) => it.droppers.length === 0), 'a quest with a dropper names its boss')
+  assert.ok(ALL.filter((q) => questBosses(q).length > 0).length > ALL.length * 0.9, 'nearly every quest resolves a boss')
   // The synthetic no-dropper quest: an island stated in words, an item no Sky page lists.
   // (Large Sky Lapis until the 2026-09-27 top-up, when the Eye of Veeshan page began listing it.)
   const synthetic = {

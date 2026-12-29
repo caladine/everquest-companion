@@ -447,7 +447,7 @@ export default function GapsTable({
   const figures = entries[0]?.kind === 'row' && entries[0].row.domain === 'figure'
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.gaps)
   const fitCols = figures ? FIGURE_FIT : GAP_FIT
-  const fit = useColumnFit(fitCols, entries, MUI_TABLE_METRICS, widths.user)
+  const fit = useColumnFit(fitCols, entries, MUI_TABLE_METRICS, widths)
   if (entries.length === 0) {
     return (
       <Typography variant="body2" sx={{ color: 'text.secondary', py: 2 }} data-testid="gaps-empty">
@@ -464,7 +464,7 @@ export default function GapsTable({
       {openedRow !== undefined && <DetailsPane row={openedRow} actions={{ pageText, pageEra, needed, done, onDone, onPlayer, seenBy, holding }} />}
       <Box ref={scrollRef} sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain' }} data-testid="gaps-scroll">
         <ColumnResizeScope widths={widths} cols={fitCols} ids={GAP_IDS} flex="name" fit={fit} testId="gaps">
-          <Table size="small" stickyHeader sx={fitTableSx(fit)} data-testid="gaps-table">
+          <Table ref={widths.tableRef} size="small" stickyHeader sx={fitTableSx(fit)} data-testid="gaps-table">
             <FitColGroup ids={GAP_IDS} fit={fit} flex="name" />
             <SortHeader sort={sort} onSort={onSort} nameLead={nameLead} figures={figures} />
             <TableBody>

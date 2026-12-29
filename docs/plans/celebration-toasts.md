@@ -1,6 +1,6 @@
 # Celebration toasts — transient top-center overlay alerts
 
-Status: DESIGN. Author: planning session (Fable), 2026-08-04. Owner-requested.
+Status: BUILT. Author: planning session (Fable), 2026-08-04. Owner-requested.
 Constrained by AGENTS.md: overlay laws (MUI-free bundle, persisted bounds win,
 click-through when locked), celebrations law (live transitions only — the law
 is replay-vs-live, not first-vs-every), Electron trust boundary (one

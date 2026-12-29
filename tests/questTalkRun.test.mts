@@ -16,10 +16,10 @@ import { questCountKey } from '../src/shared/quests/questEvidence'
 import { hydrateQuestPack, type QuestPackFiles } from '../src/shared/quests/questPackCodec'
 import { questNodeSays } from '../src/shared/quests/questSay'
 import { questStepsWithAfterGives } from '../src/shared/quests/questSayChain'
-import type { QuestSayLine, QuestStep } from '../src/shared/quests/types'
+import type { QuestDetail, QuestSayLine, QuestStep } from '../src/shared/quests/types'
 import { questAboutShort, questAboutTime, questTakesLines, questWaitMinutes } from '../src/shared/quests/questWaitTime'
 import { questOverlayWarnLine } from '../src/shared/quests/questOverlayView'
-import { applyQuestObservations, questObservationRetired, type QuestObservationFile } from '../scripts/sources/questObservations'
+import { applyQuestObservations, packQuestTalks, questObservationRetired, type QuestObservationFile } from '../scripts/sources/questObservations'
 import type { QuestEntry } from '../src/shared/types'
 import { step } from './questsGraphFixtures.mts'
 import { boxOf, comesAfter, noEvidence, smallGraph } from './questSmallGraph.mts'
@@ -189,4 +189,20 @@ test('an owner observation survives a new wiki revision and retires once the pag
   const r = applyQuestObservations([{ ...FILE, observations: [{ ...FILE.observations[0], step: { npc: 'Nobody Here' } }] }], moved, () => '')
   assert.deepEqual(r.unmatched, ['Shaman Epic Quest: Nobody Here'])
   assert.equal((moved['Shaman Epic Quest'] as { observed?: unknown[] }).observed?.length, 1)
+})
+
+test('a talk a player told us of goes before the step it names, optional, until the page has it; its step gone: left out and said', () => {
+  const talks = [{ before: { npc: 'Vera', item: 'Spade' }, add: { npc: 'Vera', text: 'Talk to Vera for the Spade quest' }, source: 'a player', retireWhen: 'talk to vera' }]
+  const file: QuestObservationFile = { pageId: 7, page: 'Staff', observations: [], talks }
+  const give = (id: string, npc: string, item: string, order: number): QuestStep => ({ id, order, part: 'Earth', kind: 'give', npc, text: `Give ${npc} it`, gives: [{ item: 'Ore' }], receives: [item] })
+  const details = (): Record<string, QuestDetail> => ({ Staff: { pageId: 7, steps: [give('a', 'Tib', 'Spade', 0), give('b', 'Vera', 'Spade', 1)] } })
+  const added = details()
+  assert.deepEqual(packQuestTalks(added, [file], () => 'the page'), { retired: [], unmatched: [] })
+  assert.deepEqual(added.Staff.steps?.map((s) => [s.order, s.kind, s.npc, s.part, s.story === true]), [[0, 'give', 'Tib', 'Earth', false], [1, 'talk', 'Vera', 'Earth', true], [2, 'give', 'Vera', 'Earth', false]])
+  const said = details()
+  assert.equal(packQuestTalks(said, [file], () => 'First, talk to Vera.').retired.length, 1)
+  assert.equal(said.Staff.steps?.length, 2)
+  const gone: Record<string, QuestDetail> = { Staff: { pageId: 7, steps: [give('a', 'Tib', 'Spade', 0)] } }
+  assert.deepEqual(packQuestTalks(gone, [file], () => '').unmatched, ['Staff: Talk to Vera for the Spade quest'])
+  assert.equal(gone.Staff.steps?.length, 1)
 })

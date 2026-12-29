@@ -9,7 +9,7 @@
 // this build understands. The DEFAULTS ARE THE POLICY and each is a decision worth pinning:
 //
 //   enabled: true       opt-OUT — the owner's call, taken over the integrator's opt-in
-//                       recommendation and recorded in docs/plans/usage-analytics.md T1.
+//                       recommendation. (Analytics was removed 2026-11-20.)
 //   noticeShown: false  and this is what makes opt-out honest. It is a NETWORK GATE, not a UI
 //                       flag: `telemetryFlushEnabled` requires it, so nothing can ever be
 //                       transmitted before the first-run notice has rendered. An UPGRADING user

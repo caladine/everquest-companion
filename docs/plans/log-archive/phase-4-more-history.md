@@ -11,9 +11,7 @@ earlier.
 
 Each step has the same shape:
 
-- **Touches**: one new merge file in `src/shared/`, one line in the merge lookup.
 - **Check**: unit tests, and the module added to the split-log test of step 1.6.
-- **Undo**: remove the line from the lookup. The module goes back to showing the live log only.
 
 Until a module's step lands, that module shows what the live log holds, as it does today.
 
@@ -23,7 +21,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
 
 - **Does**: merges the `consider` module's own-loot index (mob, item, count, last seen), and the
   separate served read for a single mob's drops.
-- **After this step**: the Mobs page shows drops from archived logs.
 - **As built** (2026-10-03): the own-loot index is published in no snapshot, so the single-mob
   read rebuilds the archived part from each segment's `loot` rows (every loot but a destroy, with a
   source), under every spelling the mob answers to, and joins it to the served list
@@ -33,7 +30,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
 ### 4.2 Item tiers
 
 - **Does**: merges the highest upgrade seen per item. The higher value wins.
-- **After this step**: gear and planner surfaces keep the tiers learned from archived logs.
 - **As built** (2026-10-03): exact on both fixtures. A tier-less "held" sighting that only
   updates an existing row's name and time is not published by a live log that has no row yet;
   no fixture holds one.
@@ -42,7 +38,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
 
 - **Does**: merges class unlocks (the earliest sighting wins) and the raw turn-in rows for
   trades that did not match a Plane of Sky quest. Matched turn-ins are already stored.
-- **After this step**: an unlock seen only in an archived log is still shown.
 - **As built** (2026-10-03): exact. A trade whose offers are in the archive and whose "complete
   the trade" line is in the live log is lost: the open offer group is not published.
 
@@ -50,7 +45,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
 
 - **Does**: merges the learned gaps per mob, keeping the engine's own limits (the six most
   recent gaps per mob, the 800 most recent mobs).
-- **After this step**: respawn timers keep what they learned.
 - **As built** (2026-10-03): the module publishes clock rows only for watched mobs (at most 60)
   and the 40 most recently killed mobs, not its 800-mob history, so an archive gives back the
   gaps of mobs that were watched when it was captured. An archived clock is shown only for a mob
@@ -63,7 +57,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
   caps the engine applies, so the merged series is never longer than a live one could be. The
   charts already tell the player when a range reaches history that was dropped; that wording is
   reused.
-- **After this step**: XP and kill-rate charts continue across a rotation.
 - **Note**: this is the largest merge after loot, and the one most tied to the engine's own
   shape. If the split-log test cannot be made to pass with a short list of allowed differences,
   the step is left out and the charts start fresh after a rotation.
@@ -76,8 +69,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
 
 - **Does**: merges the duration samples per spell from the `buffs` module. Live bars and active
   buffs are not merged; they belong to the present.
-- **After this step**: buff bars keep their learned lengths instead of falling back to the
-  database value.
 - **Left out** (2026-10-03). The `buffs` snapshot publishes per-spell summaries (`n`, median,
   quartiles, min, max, the estimate and its source), not the duration samples. The estimate is
   the larger of the database floor and the longest of the five most recent samples per evidence
@@ -98,8 +89,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
 - **Does**: adds archived fight summaries to the history list served by `serveCombatSnapshot`.
   Archived fights are marked as archived, and are listed after the live ones in time order.
 - **Depends on**: ruling 0.4.
-- **Touches**: `src/main/dataServer/serveShim.ts` (a few lines), one merge file.
-- **After this step**: the fight picker lists fights from archived logs.
 - **As built** (2026-10-04): capture now also asks `combat.snapshot` for every fight (a page size
   no log reaches) inside the same before/after pair as the modules, and stores the summaries as the
   segment's optional `fights` field. The open fight is kept as finished; the whole-zone row is not
@@ -122,7 +111,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
   and the same limit, and adds their number to the corpus count.
 - **Note**: the matching rule lives in the engine. This step writes it a second time, so the
   test pins both to the same fixture and fails if they drift.
-- **After this step**: searching finds archived fights.
 - **As built** (2026-10-04): `shared/logArchive/searchFights.ts` restates the parts of
   `engine/crates/engined/src/search.rs` that sit around the scorer: the haystack (name, plus the
   zone when it has one), the order (score, then newer first, then id), the empty-query answer and
@@ -140,8 +128,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
 
 - **Does**: an archived fight opens to its summary with a line saying the full breakdown is in
   the archive, and the archive's name.
-- **Touches**: the combat drill-down in the renderer.
-- **After this step**: no dead end when a player clicks an archived fight.
 - **Should follow**: step 4.7. Without it there is nothing to open.
 - **As built** (2026-10-04): the meter body shows `ArchivedFightPane.tsx` for an archived
   selection: the fight's name, zone, start, rate, total and length, and the line "This fight is
@@ -156,8 +142,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
 
 - **Does**: merges the `observedSpellRanks` module, the highest rank of each spell line this
   character was seen to merge or cast.
-- **After this step**: rank chips and the spell upgrade plan keep a rank learned in an archived log.
-  The game prints a rank only when a spell is merged or cast, so no `/outputfile` gives it back.
 - **As built** (2026-10-08): every rank takes the higher side, merges add, the first instant is the
   earlier and the last the later. Exact on a new split fixture (`la3-gems-run.log`, cut after line
   10), which also holds the spell set and class-loadout snapshots.
@@ -165,7 +149,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
 ### 4.11 Spell sets
 
 - **Does**: merges the `spellSets` module's named sets, each name's latest definition.
-- **After this step**: the spell set names on the Leveling tab keep sets saved in archived logs.
 - **As built** (2026-10-08): a name both sides defined takes the later definition. The memorized
   gems are the live log's alone, because the module records presence only and a gem forgotten in
   the live log before the live log saw it go in leaves nothing to remove it from. Two named
@@ -176,8 +159,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
 ### 4.12 Class-loadout history
 
 - **Does**: merges the `combo` module's loadout intervals (Profiles).
-- **After this step**: the loadout history continues across a rotation, and a correction placed
-  over archived time takes effect there.
 - **As built** (2026-10-08): at the cut, the archive's open interval and the live log's first are
   joined when both state the same loadout outright and no level went down, else the archived one
   is closed where the live one begins. Ids are renumbered over the whole list. The engine applies
@@ -202,8 +183,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
 
 - **Does**: keeps the learned respawn gaps of every mob the fold remembered, not only the watched
   ones, so a mob watched for the first time after a rotation starts from what the archive learned.
-- **Touches**: `main/logArchive/respawnHistory.ts` (new), the capture, the refresh's second engine,
-  `mergeRespawn.ts withHistoryRows`, and an optional `respawnHistory` field on the segment.
 - **As built** (2026-10-08): the fold keeps up to 800 mobs with their gaps but publishes a clock
   row only for a watched mob (4.4). The watch list is a define, and the fold re-cuts its rows from
   the history it holds when the list changes, with no refold. So the capture, inside its
@@ -237,8 +216,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
 
 - **Does**: keeps an archived log's faction lines in a small ledger beside its segment, so the
   Factions tab can still correct a stale `/outputfile faction` dump with lines that were archived.
-- **Touches**: `shared/factionLedger.ts` (new, byte-identical on `faction-tab`, which reads it),
-  `main/logArchive/factionLedgerFile.ts` (new), `rotate.ts finishFromMoved`, and Refresh.
 - **As built** (2026-10-08): written as `<segment id>.factions.json` while the moved log still exists
   (so the lines written during the move are in it too), and again on Refresh from the compressed
   archive. A run of identical cap lines for one faction is kept as one entry at its last time. A
@@ -256,10 +233,6 @@ Until a module's step lands, that module shows what the live log holds, as it do
   complete while that stretch's lines are left out. The refresh at launch writes a missing ledger,
   so this lasts until the next launch at most.
 
-## When this phase is done
+## Later modules
 
-| Question | Answer |
-|---|---|
-| What changed for players? | Every history surface continues across a rotation. |
-| Can work stop after any single step? | Yes. Each step adds one module's history and nothing else. |
-| What is still not covered? | Nothing by a merge rule: resist history and learned messages are kept by step 5.2 (see 4.13). The buff countdown bars restart from the database (see 4.6). |
+Every history module added since has its own `merge*.ts` in `shared/logArchive/`; `mergeRules.ts` is the list.
