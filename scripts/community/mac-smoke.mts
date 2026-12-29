@@ -1,6 +1,6 @@
 /**
  * mac-smoke.mts: start the PACKAGED Mac app and check that it works, not only that it was built. The Mac half of
- * linux-smoke.mts, run by .github/workflows/community-mac.yml. NEVER RUN YET: expect to fix this script first.
+ * linux-smoke.mts, run by .github/workflows/community-mac.yml. First green on 2026-12-29, Apple Silicon.
  *
  *   node --import tsx scripts/community/mac-smoke.mts "<...>/EQ Legends Companion CE.app" [--shots <folder>]
  *

@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { MAX_ASKS, MAX_HOURS, decide, main, mayAskAgain, neverGotMachine } from '../scripts/community/retry-mac.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8').replace(/\r\n/g, '\n')
@@ -36,11 +37,11 @@ test('the Mac run starts after a green Windows release or by hand, for both chip
   assert.equal(/^concurrency:|^ {4}concurrency:/m.test(yml), false, 'a chip waiting for a machine must not block a retry')
 })
 
-test('only the Mac publish job can write, and it runs no npm and nothing of the app', () => {
+test('only the Mac publish job can write to the release, and it runs no npm and nothing of the app', () => {
   const yml = read(CHIP)
   assert.match(yml, /^on:\n {2}workflow_call:\n/m)
   for (const file of [RUN, CHIP]) assert.match(read(file), /^permissions: \{\}$/m)
-  const [build, publish] = yml.slice(yml.indexOf('\n  build:\n')).split('\n  publish:\n')
+  const [build, publish] = yml.slice(yml.indexOf('\n  build:\n')).split(/\n {2}(?:publish|retry):\n/)
   assert.match(build, /^ {4}permissions:\n {6}contents: read\n(?! {6})/m)
   assert.equal(/secrets\.|GH_TOKEN|: write/.test(build), false)
   assert.match(publish, /^ {4}needs: build\n {4}if: \$\{\{ inputs\.publish && inputs\.tag != '' \}\}$/m)
@@ -62,7 +63,7 @@ test('the Mac build is of the release`s tag, checked before it is used, and neve
   assert.ok(at('"$TAG" = "community-$version"') < at('run: npm ci'))
   assert.ok(at('mac-smoke.mts') < at('actions/upload-artifact@'))
   for (const line of yml.split('\n').filter((l) => !l.startsWith('#') && l.includes('${{'))) {
-    assert.match(line, /^\s+(TAG|CHIP|PUBLISH|WINDOWS_SHA|GH_TOKEN|ref|if|runs-on|name|group): /, line)
+    assert.match(line, /^\s+(TAG|CHIP|PUBLISH|WINDOWS_SHA|COMMIT|ASK|SINCE|GH_TOKEN|ref|if|runs-on|name|group): /, line)
   }
 })
 
@@ -77,7 +78,7 @@ test('nothing in the Windows or Linux release names Mac, so nothing can wait for
     ...readdirSync(join(ROOT, '.github/workflows')).filter((f) => !f.startsWith('community-mac')).map((f) => `.github/workflows/${f}`),
     ...['publish-release.sh', 'publish-linux.sh', 'verify-release.sh', 'release-gate.sh', 'release-tag.sh'].map((f) => `scripts/community/${f}`)
   ]
-  for (const file of files) assert.equal(/community-mac|publish-mac|\.dmg|-mac-|dist:mac/.test(read(file)), false, file)
+  for (const file of files) assert.equal(/community-mac|publish-mac|retry-mac|\.dmg|-mac-|dist:mac/.test(read(file)), false, file)
 })
 
 test('the Mac publisher leaves the notes, Latest and every other platform`s file alone', () => {
@@ -262,4 +263,89 @@ test('the release check reports Mac files and counts none of them', (t) => {
   // Windows missing still fails, Mac files or not.
   rmSync(join(gh.dir, 'assets', exe))
   assert.equal(gh.run('release-complete.sh', '--tag', TAG, '--staged').status, 1)
+})
+
+// ---- asking again when GitHub had no Mac
+
+interface Real {
+  job: { id: number; name: string; status: string; conclusion: string; created_at: string; runner_id: number; steps: unknown[] }
+  annotations: { annotation_level: string; message: string }[]
+}
+const real = JSON.parse(read('tests/fixtures/mac-jobs.json')) as Record<'noMachineIntel' | 'noMachineArm' | 'green' | 'cancelledByPerson' | 'realFailure', Real>
+const asked = (r: Real): number => Date.parse(r.job.created_at) / 1000
+
+/** Run the retry as the job does, on one real job named as this chip's; what it would start, if anything. */
+async function retry(r: Real, over: Record<string, string> = {}, minutes = 15, files: string[] = []): Promise<{ sent: unknown[]; why: string }> {
+  const sent: unknown[] = []
+  const chip = over.CHIP ?? 'x64'
+  const env = { TAG, CHIP: chip, COMMIT: 'abc123', ASK: '', SINCE: '', GITHUB_RUN_ID: '7', GITHUB_RUN_ATTEMPT: '1', GITHUB_REF_NAME: 'main_community', ...over }
+  const api = async (method: string, path: string, body?: unknown): Promise<unknown> => {
+    if (method === 'POST') return void sent.push([path, body])
+    if (path.startsWith('/actions/runs/7/attempts/1/jobs')) return { jobs: [{ ...real.green.job, name: 'other / Build and start' }, { ...r.job, name: `${chip} / Build and start` }] }
+    if (path === `/check-runs/${String(r.job.id)}/annotations`) return r.annotations
+    assert.equal(path, `/releases/tags/${TAG}`)
+    return { assets: files.map((name) => ({ name, state: 'uploaded' })) }
+  }
+  const now = asked(r) + minutes * 60
+  const wait = async (): Promise<void> => undefined
+  const { why } = await decide(api, env, now, wait)
+  await main(env, api, now, wait)
+  return { sent, why }
+}
+
+test('only a job no machine ever took counts, among the real ones of 2026-12-29', () => {
+  const counts = (r: Real): boolean => neverGotMachine(r.job, r.annotations)
+  assert.equal(counts(real.noMachineIntel), true)
+  assert.equal(counts(real.noMachineArm), true)
+  assert.equal(counts(real.green), false)
+  assert.equal(counts(real.realFailure), false)
+  // Cancelled in the queue: the same job but for the words.
+  const { job } = real.cancelledByPerson
+  assert.deepEqual([job.conclusion, job.runner_id, job.steps.length], [real.noMachineIntel.job.conclusion, real.noMachineIntel.job.runner_id, 0])
+  assert.equal(counts(real.cancelledByPerson), false)
+  assert.equal(neverGotMachine(job, []), false, 'no reason given: not retried')
+})
+
+test('it asks again for that chip alone, with the same tag, commit and publish choice', async () => {
+  const start = String(asked(real.noMachineIntel))
+  const { sent } = await retry(real.noMachineIntel)
+  const inputs = { tag: TAG, chip: 'intel', publish: 'true', commit: 'abc123', ask: '2', since: start }
+  assert.deepEqual(sent, [['/actions/workflows/community-mac.yml/dispatches', { ref: 'main_community', inputs }]])
+  const later = await retry(real.noMachineArm, { CHIP: 'arm64', ASK: '5', SINCE: start })
+  assert.deepEqual((later.sent[0] as [string, { inputs: unknown }])[1].inputs, { ...inputs, chip: 'apple-silicon', ask: '6' })
+})
+
+test('it never asks again after a real failure, a cancel, or when the files are there', async () => {
+  for (const r of [real.realFailure, real.cancelledByPerson, real.green]) assert.deepEqual((await retry(r)).sent, [])
+  const done = await retry(real.noMachineIntel, {}, 15, [macFile('x64', 'dmg'), macFile('x64', 'zip')])
+  assert.deepEqual(done.sent, [])
+  assert.match(done.why, /already has/)
+  assert.equal((await retry(real.noMachineIntel, {}, 15, [macFile('x64', 'dmg')])).sent.length, 1, 'half a pair is not done')
+  assert.deepEqual((await retry(real.noMachineIntel, { TAG: '' })).sent, [], 'a plain test build')
+})
+
+test('it stops for good after so many asks or hours', async () => {
+  const first = asked(real.noMachineIntel)
+  assert.equal(mayAskAgain(MAX_ASKS - 1, first, first + 60), true)
+  assert.equal(mayAskAgain(MAX_ASKS, first, first + 60), false)
+  assert.equal(mayAskAgain(1, first, first + MAX_HOURS * 3600), false)
+  assert.deepEqual((await retry(real.noMachineIntel, { ASK: String(MAX_ASKS), SINCE: String(first) })).sent, [])
+  assert.deepEqual((await retry(real.noMachineIntel, { ASK: '3', SINCE: String(first - MAX_HOURS * 3600) })).sent, [])
+  for (const over of [{ ASK: 'x' }, { ASK: '0' }, { SINCE: 'x' }]) assert.deepEqual((await retry(real.noMachineIntel, over)).sent, [], JSON.stringify(over))
+})
+
+test('the retry job can start a workflow and nothing else, runs no npm, and holds no Mac', () => {
+  const yml = read(CHIP)
+  const job = yml.slice(yml.indexOf('\n  retry:\n'))
+  assert.match(job, /^ {4}needs: build\n {4}if: \$\{\{ always\(\) && inputs\.publish && inputs\.tag != '' && needs\.build\.result != 'success' \}\}\n {4}runs-on: ubuntu-latest$/m)
+  assert.match(job, /^ {4}permissions:\n {6}contents: read\n {6}checks: read\n {6}actions: write\n(?! {6})/m)
+  assert.equal(/npm |npx |sleep/.test(job), false)
+  assert.match(job, /ref: \$\{\{ github\.sha \}\}/)
+  assert.equal(/^import .* from '(?!node:)/m.test(read('scripts/community/retry-mac.mjs')), false, 'Node alone')
+  // GitHub refuses the whole run when a called job asks for more than the caller allows.
+  assert.match(read(RUN), /^ {4}permissions:\n {6}contents: write\n {6}actions: write\n {6}checks: read\n(?! {6})/m)
+  // The name the script looks the job up by, and the inputs it sends.
+  assert.match(yml, /^ {2}build:\n {4}name: Build and start$/m)
+  assert.match(read(RUN), /^ {4}name: \$\{\{ matrix\.chip \}\}$/m)
+  for (const input of ['tag', 'chip', 'publish', 'commit', 'ask', 'since']) assert.match(read(RUN), new RegExp(`^ {6}${input}:\\n {8}description:`, 'm'))
 })

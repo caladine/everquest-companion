@@ -206,7 +206,8 @@ Then run the last check (section 6).
      the next version, or mark it Latest without Linux (Linux players' update check then fails until a release has the files). Never finish
      silently.
 - **The Mac run is red.** The release is not held back. Read the log (`gh run list --repo kaltinril/everquest-companion --workflow community-mac.yml --limit 3`,
-  then `gh run view <id> --log-failed`). A machine or download that failed: run it again with
+  then `gh run view <id> --log-failed`). "The job was not acquired by Runner": GitHub had no Mac free, and it
+  asks again by itself for up to 6 hours, in new runs titled `(..., ask N)`; leave it. After that, or when a download failed, run it again with
   `gh workflow run community-mac.yml --repo kaltinril/everquest-companion --ref main_community -f tag="community-$v" -f chip=both -f publish=true` (or
   `chip=intel`, `chip=apple-silicon`); it never replaces a published app file. A fault in the app or script: the next version fixes it. Tell the owner either way.
 - **After publishing, before promoting** (a red verify job, or the agent's own test failed): no install has it. Leave it unpromoted, tell the owner, and fix
@@ -229,7 +230,7 @@ Each `MISSING` line names what is not there; fix it (section 5) or tell the owne
 for a few minutes: run it again. A release left not Latest (the owner said to hold it, its test failed, or Linux is still red) is not done: report it as
 "staged, not done", with the reason.
 
-Its `info:` lines say which Mac files are there. Report them too: both chips, one, or none yet and why. Missing ones do not make the release incomplete.
+Its `info:` lines say which Mac files are there. Report them too: both chips, one, or none yet and why (often: still asking GitHub for a Mac). Missing ones do not make the release incomplete.
 
 Tell the owner the release URL (`https://github.com/kaltinril/everquest-companion/releases/latest` once promoted) and the run URL. The record of
 releases is GitHub itself (`gh release list --repo kaltinril/everquest-companion`); nothing goes to an agent's private memory. The issues this release
