@@ -14,8 +14,9 @@ const row = (name: string, cls?: string): AaRow => {
 }
 
 test('the slash list in the text gives one value a rank, signed by its verb', () => {
-  // Ranks 5 and 6 (the Kunark patch's, aaOfficial.ts) have no value yet: `?`, never guessed.
-  assert.deepEqual(aaEffect(row('Combat Fury')).values, ['+1%', '+2%', '+3%', '+5%', '?', '?'])
+  // Ranks 5 and 6 from the owner's list; Combat Agility's 5 to 8 were never printed: `?`, never guessed.
+  assert.deepEqual(aaEffect(row('Combat Fury')).values, ['+1%', '+2%', '+3%', '+5%', '+7%', '+10%'])
+  assert.deepEqual(aaEffect(row('Combat Agility')).values?.slice(0, 5), ['+2%', '+5%', '+10%', '+13%', '?'])
   assert.deepEqual(aaEffect(row('Packrat')).values?.slice(0, 2), ['-5%', '-10%'], 'reduces is a minus')
   assert.deepEqual(aaEffect(row('Innate Regeneration')).values, ['+1', '+2', '+3', '+4', '+5', '+6', '+7'], 'point(s) carry no unit')
   assert.deepEqual(aaEffect(row("Thief's Intuition")).values, ['-1 s', '-3 s', '-5 s', '-5 s'], 'seconds')
@@ -57,7 +58,7 @@ test('an AA not started shows what rank 1 gives; the next rank is offered below 
   const fury = aaEffect(row('Combat Fury'))
   assert.deepEqual(aaEffectLine(fury, 0, 4), { label: 'Melee crit chance', now: null, first: '+1%', next: '+1%' })
   assert.deepEqual(aaEffectLine(fury, 4, 4), { label: 'Melee crit chance', now: '+5%', first: null, next: null })
-  assert.equal(aaEffectValue(fury, 5), '?', 'a Kunark rank no source values yet')
+  assert.equal(aaEffectValue(aaEffect(row('Natural Durability')), 6), '?', 'a rank no source values yet')
   assert.equal(aaEffectValue(fury, 7), null)
 })
 

@@ -635,12 +635,25 @@ Cost per Level: <n>
 - No rank number. An unowned AA prints rank 1. One partly bought prints a block for the rank held and one for the next. A maxed one prints one block. The id never changes.
 - **It follows the loadout in force and includes AAs not owned.** It ignores level: a level-1 character sees level-50 AAs. So a fresh character's list cannot show an AA's top rank.
 - **Trap: a list taken soon after a purchase can be out of date until a swap or a zone,** and can print a rank the game does not sell. Right after a rank-3 purchase Pottery Mastery printed ranks 2 and 3 back to back and a "rank 4" at cost 20 about
-  seventy blocks later; after a swap it was one block, 3/3. So the same id twice in one run is not a new run. Every run measured opens on `#1` Innate Eminence.
+  seventy blocks later; after a swap it was one block, 3/3. Again on 2026-12-28 23:44, seconds after buying the top rank: Circular Breathing 7, 8 and a "9" at cost 10, Combat Fury
+  7%, 10% and "227%" at cost 40; the window shows 8 and 6 as the last ranks. Why it printed them is not proven. So the same id twice in one run is not a new run. Every run measured opens on `#1` Innate Eminence.
+- **For the Unbound AAs and Rampage the number of blocks goes with the character's level, held ranks included.** With all four ranks held, Unbound Wrath printed 10, 20, 30 and 40% at level 22
+  (2026-12-27), 20, 30 and 40% at 49 (12-28 23:49) and 40% alone at 55 (12-12 12:19): the rank the level allows (12/30/50/55), then each held rank above it. Rampage's four ranks printed 4, 3
+  and 1 blocks in the same runs. The list of 12-28 23:44 lacks 12 blocks that the one of 23:26 had: ranks 1 to 3 of Unbound Cascade, Wrath and Alacrity, and three of Rampage, which is what a run at
+  55 prints. No `/who` stands beside it; the nearest says 55, two minutes later. Bought ranks of other AAs (Combat Fury 5) print the same at every level.
+- **Unbound Destruction rank 3 is 5% since the Kunark patch** (6% in the list of 2026-11-25; the page still says 6): the lists of 2026-12-08 (level 33), 12-12 and 12-28 (level 49) print 4% then 5%, both
+  at cost 0, with rank 2 held. A rank 4 block of an Unbound AA costs 5. Rank 4 has not been printed: it needs a Wizard loadout at 50 or more.
 - It prints no requirements, no timer, and for an activated rank neither its passive half nor its refresh.
 - `Class Reincarnation: <class>` rows (#26000 to #26044) print Thrash's text as their description since at least 2026-12-06: the game's mistake, never data.
 - Since the Kunark patch a maxed AA prints its top rank and a new rank above it.
 - **Ranks can print the same flurry percent:** Burst of Power's ranks 3 to 8 all say "by 15%" and differ in the double attack part and the price. Ranks 1 to 8 cost 3, 6, 9, 11, 13, 15, 17, 19: rank 6 at 15 (2026-12-17) and rank 7 at 17 (2026-12-23) from
-  the purchase lines, the pair 17 / 19 in the list of 2026-12-27. The page leaves 6 and 7 at `?`.
+  the purchase lines, the pair 17 / 19 in the list of 2026-12-27. The page leaves 6 and 7 at `?`. Double attack: 3, 6, 9, 9, 9% at ranks 4 to 8; ranks 7 and 8
+  add a 2 and 5% chance of an extra attack with 2-handed weapons.
+- **Kunark ranks the page left at `?`, from the owner's lists, purchase lines and window (2026-12-08 to 12-28)** are in `shared/aaOfficial.ts` with a date each. Read, but with
+  no field of the table to hold them: Technique of Master Wu's first strike 20/40/60/80% (then one sure strike and 25% at rank 5); Virulent Paralysis rank 2 (id 171, refresh
+  0:02:00, 1:36, resist modifier 20); Rabid Bear rank 2 (id 50, refresh 0:32:00: "Reduces the reuse time of this ability by 4 minutes", else rank 1's words).
+- Levels in the Next Rank panel, 2026-12-28 (`../plans/2026-11-25-aa-window/`, `aa-2026-12-28-*-next.png`): Burst of Power 8 at 53, Circular Breathing 8 at 54, Combat Fury 6 at 53 (the page says 55), Finishing Blow 4 at 51, First Aid 7 at 51,
+  Healing Boon 4 at 51, Healing Gift 4 at 52, Mental Clarity 5 at 51, Rabid Bear 2 at 53, Virulent Paralysis 2 at 53.
 - A pair prints the lower rank first: all 270 readable pairs of 39 runs (2026-08 to 2026-12-27). One pair did not, Natural Durability on 2026-12-08 (13.25% before 12%), so code must not rely on the order.
 
 ### The window

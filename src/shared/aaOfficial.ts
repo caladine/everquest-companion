@@ -17,7 +17,7 @@
 
 import { AA_TABLE, type AaTableRow } from './aaTable.generated'
 import { aaFold } from './aaLogMatch'
-import { padRankLists, withRankLevel, withRankValue } from './aaRankLists'
+import { padRankLists, withRankLevel, withRankValue, type RankValue } from './aaRankLists'
 import { classAbbrForDisplayName } from './spellLevels'
 import type { ClassAbbr } from './classCombo'
 
@@ -55,8 +55,10 @@ export interface AaCorrection {
   /** With `ranks`: the level one new rank needs, set in the Description's `Requirements: Level` list
    *  (a cost-0 rank with a level is granted, aaGranted.ts). */
   levelAt?: { rank: number; level: number }
-  /** One rank's effect value, as the game printed it, where the Description's list says `?`. */
-  valueAt?: { rank: number; value: number }
+  /** One rank's effect value, as the game printed it, where the Description's list says `?`, or `was`, a value a
+   *  patch changed and the page still states: one number for
+   *  each list that says `?` there, in the text's order (Finishing Blow: damage, level, health). */
+  valueAt?: RankValue
   /** Cuts the rank count: the game sells no rank past it (Turn Summoned, 2026-12-01). */
   maxRanks?: number
   cost?: string
@@ -117,6 +119,32 @@ const UNBOUND_VALUES: readonly (readonly [name: string, cls: string, rank: numbe
 const NOTES_1215: AaSource = notes('2026-12-15', 'eql-update-notes-12-15-2026')
 /** The owner's AA window, General, Archetype and Class tabs on WAR/MNK/SHM (screenshots, owner, 2026-12-08). */
 const WINDOW_1208: AaSource = { by: 'game', date: '2026-12-08', where: "the owner's AA window (screenshots)" }
+/** The same window on 2026-12-28 (WAR/MNK/SHM), ten AAs picked in turn with the Next Rank panel open. */
+const WINDOW_1228: AaSource = { by: 'game', date: '2026-12-28', where: "the owner's AA window (screenshots)" }
+/**
+ * The level one rank needs, from that window's Next Rank panel (never the Current Rank one). The page gives a level per
+ * row, or another one (Combat Fury 6: 55). First Aid 7: the page says it too, in a sentence the level list is not read from. The panels' prices and values are
+ * those of the lists below.
+ */
+const NEXT_RANK_LEVELS: readonly (readonly [name: string, cls: string | undefined, rank: number, level: number])[] = [
+  ['Burst of Power', undefined, 8, 53],
+  ['Circular Breathing', undefined, 8, 54],
+  ['Combat Fury', undefined, 6, 53],
+  ['Finishing Blow', undefined, 4, 51],
+  ['First Aid', undefined, 7, 51],
+  ['Healing Boon', undefined, 4, 51],
+  ['Healing Gift', undefined, 4, 52],
+  ['Mental Clarity', undefined, 5, 51],
+  ['Rabid Bear', 'Shaman', 2, 53],
+  ['Virulent Paralysis', 'Shaman', 2, 53]
+]
+
+const nextRankLevels = (): AaCorrection[] =>
+  NEXT_RANK_LEVELS.map(([name, cls, rank, level]) => ({
+    name, ...(cls === undefined ? {} : { class: cls }), source: WINDOW_1228, ranks: rank, levelAt: { rank, level },
+    tip: `The game's AA window gives ${name} rank ${String(rank)} at level ${String(level)}.`
+  }))
+
 const MALKIL_RWM_1201: AaSource = { by: 'game', date: '2026-12-01', where: "a Ranger/Wizard/Magician's AA window (Malkil, relayed by the owner)" }
 /**
  * Malkil's window, Class tab, on RNG/WIZ/MAG: Cur/Max of each class AA (plans/2026-11-25-aa-window/malkil-rng-wiz-mag-2026-12-01-class.png).
@@ -185,14 +213,100 @@ const KUNARK_RAISES: readonly (readonly [string, string | undefined, number, num
  *  what the grant charged. */
 const GRANT_55: AaSource = { by: 'game', date: '2026-12-09', where: "the owner's log at the level-55 ding (\"You have improved Unbound Alacrity 4 at a cost of 0 ability points.\")" }
 
-/** The owner's log, two purchases: `You have improved Burst of Power 6 at a cost of 15 ability points.` (2026-12-17
- *  23:20:46) and `... 7 at a cost of 17 ...` (2026-12-23 22:03:33). The page leaves both prices at `?`. */
-const BURST_COSTS: readonly (readonly [rank: number, cost: number, date: string])[] = [[6, 15, '2026-12-17'], [7, 17, '2026-12-23']]
+/**
+ * A RANK'S PRICE THE PAGE LEAVES AT `?`, from the owner's purchase lines (`You have improved Strikethrough 3 at a cost of
+ * 4 ability points.`): the line names the rank and the price, so nothing else is needed.
+ */
+const BOUGHT_COSTS: readonly (readonly [name: string, cls: string | undefined, rank: number, cost: number, date: string])[] = [
+  ['Burst of Power', undefined, 6, 15, '2026-12-17'],
+  ['Burst of Power', undefined, 7, 17, '2026-12-23'],
+  ['Circular Breathing', undefined, 7, 8, '2026-12-23'],
+  ['Circular Breathing', undefined, 8, 9, '2026-12-28'],
+  ['Combat Fury', undefined, 6, 9, '2026-12-28'],
+  ['Rampage', undefined, 4, 5, '2026-12-12'],
+  ['Strikethrough', undefined, 3, 4, '2026-12-09'],
+  ['Technique of Master Wu', 'Monk', 3, 6, '2026-12-13'],
+  ['Technique of Master Wu', 'Monk', 4, 8, '2026-12-15'],
+  ['Technique of Master Wu', 'Monk', 5, 10, '2026-12-15']
+]
 
-const burstCosts = (): AaCorrection[] =>
-  BURST_COSTS.map(([rank, cost, date]) => ({
-    name: 'Burst of Power', source: { by: 'game', date, where: `the owner's log ("You have improved Burst of Power ${String(rank)} at a cost of ${String(cost)} ability points.")` },
-    ranks: 12, costAt: { rank, cost }, tip: `The game's log shows Burst of Power rank ${String(rank)} costing ${String(cost)} points.`
+const boughtCosts = (): AaCorrection[] =>
+  BOUGHT_COSTS.map(([name, cls, rank, cost, date]) => ({
+    name, ...(cls === undefined ? {} : { class: cls }), source: { by: 'game', date, where: `the owner's log ("You have improved ${name} ${String(rank)} at a cost of ${String(cost)} ability points.")` },
+    ranks: rank, costAt: { rank, cost }, tip: `The game's log shows ${name} rank ${String(rank)} costing ${String(cost)} points.`
+  }))
+
+/** The owner's `/alt list` runs whose blocks the two tables below read, by the day of the run. The two of 2026-12-27
+ *  21:35 and 2026-12-28 23:26 print the same 156 blocks. */
+const altList = (date: string): AaSource => ({ by: 'game', date, where: "the owner's /alternateadv list" })
+
+/**
+ * The price of the rank after the one held: a partly bought AA prints two blocks, held then next, and the purchase
+ * lines name the held rank. Each pair stood in a run at least a zone after that purchase (a list right after one can
+ * be stale: MEASURED.md). The owner's window of 2026-12-28 shows the same held ranks and next prices: Innate Eminence
+ * 7/15 at 3, Rabid Bear 1/4 at 6, Virulent Paralysis 1/3 at 5.
+ */
+const LISTED_COSTS: readonly (readonly [name: string, cls: string | undefined, rank: number, cost: number, date: string])[] = [
+  ['Exodus', undefined, 2, 6, '2026-12-28'],
+  ['Innate Eminence', undefined, 8, 3, '2026-12-28'],
+  ['Rabid Bear', 'Shaman', 2, 6, '2026-12-28'],
+  ['Virulent Paralysis', 'Shaman', 2, 5, '2026-12-28']
+]
+
+const listedCosts = (): AaCorrection[] =>
+  LISTED_COSTS.map(([name, cls, rank, cost, date]) => ({
+    name, ...(cls === undefined ? {} : { class: cls }), source: altList(date), ranks: rank, costAt: { rank, cost },
+    tip: `The game's /alt list shows ${name} rank ${String(rank)} costing ${String(cost)} points.`
+  }))
+
+/**
+ * A RANK'S VALUE THE PAGE LEAVES AT `?` (2026-12-28), read from the owner's lists. A block has no rank number, so each
+ * rank here is fixed by the purchase lines (the block of the rank held, or the next one beside it) and by the page's
+ * price for it. A rank never printed stays `?`, also between two known ones (Natural Durability 6: ranks 5 to 7 were
+ * bought between two lists). Theft of Life was not owned: one block, 3% at 3, and the page gives ranks 2 and 3 as 6%
+ * at 6 and 10% at 9, so it is rank 1's. The owner's window of 2026-12-28 confirms the held ranks of Circular Breathing
+ * (7/8), Combat Agility (3/8), Combat Fury (5/6, with 7% and 10%), Combat Stability (3/8) and Innate Eminence (7/15).
+ */
+const LISTED_VALUES: readonly (readonly [name: string, cls: string | undefined, rank: number, value: number | readonly number[], date: string])[] = [
+  ['Circular Breathing', undefined, 5, 5, '2026-12-12'],
+  ['Circular Breathing', undefined, 6, 6, '2026-12-13'],
+  ['Circular Breathing', undefined, 7, 7, '2026-12-28'],
+  ['Circular Breathing', undefined, 8, 8, '2026-12-28'],
+  ['Combat Agility', undefined, 4, 13, '2026-12-28'],
+  ['Combat Fury', undefined, 5, 7, '2026-12-28'],
+  ['Combat Fury', undefined, 6, 10, '2026-12-28'],
+  ['Combat Stability', undefined, 4, 13, '2026-12-28'],
+  ['Innate Eminence', undefined, 6, 12, '2026-12-09'],
+  ['Innate Eminence', undefined, 7, 14, '2026-12-28'],
+  ['Innate Eminence', undefined, 8, 16, '2026-12-28'],
+  ['Innate Spell Resistance', undefined, 6, 12, '2026-12-28'],
+  ['Natural Durability', undefined, 5, 13.25, '2026-12-10'],
+  ['Natural Durability', undefined, 7, 15.75, '2026-12-28'],
+  ['Planar Power', undefined, 5, 25, '2026-12-28'],
+  // Ranks 3 to 8 all print 15%; what they add is double attack, which the page's text does not list.
+  ['Burst of Power', undefined, 4, 15, '2026-12-13'],
+  ['Burst of Power', undefined, 5, 15, '2026-12-14'],
+  ['Burst of Power', undefined, 6, 15, '2026-12-15'],
+  ['Burst of Power', undefined, 7, 15, '2026-12-28'],
+  ['Burst of Power', undefined, 8, 15, '2026-12-28'],
+  ['Double Riposte', undefined, 4, 20, '2026-12-09'],
+  ['Double Riposte', undefined, 5, 25, '2026-12-10'],
+  ['Finishing Blow', undefined, 4, [400, 56, 15], '2026-12-28'],
+  ['Fury of Magic', undefined, 5, 12, '2026-12-28'],
+  ['Healing Adept', undefined, 4, 13, '2026-12-28'],
+  ['Healing Boon', undefined, 4, 12, '2026-12-28'],
+  ['Healing Gift', undefined, 4, 12, '2026-12-28'],
+  ['Strikethrough', undefined, 3, 20, '2026-12-28'],
+  ['Theft of Life', 'Necromancer', 1, 3, '2026-12-08']
+]
+
+/** A correction's value in words: `20`, or `400, 56, 15` for a rank with a number in several lists. */
+export const aaValueText = (value: number | readonly number[]): string => (typeof value === 'number' ? String(value) : value.join(', '))
+
+const listedValues = (): AaCorrection[] =>
+  LISTED_VALUES.map(([name, cls, rank, value, date]) => ({
+    name, ...(cls === undefined ? {} : { class: cls }), source: altList(date), valueAt: { rank, value },
+    tip: `The game's /alt list gives ${name} rank ${String(rank)} as ${aaValueText(value)}.`
   }))
 
 const kunarkRaises = (): AaCorrection[] =>
@@ -372,12 +486,18 @@ const ENTRIES: readonly AaCorrection[] = [
   ...malkilClassTab(),
   ...windowTimers(),
   ...kunarkRaises(),
-  ...burstCosts(),
+  ...boughtCosts(),
+  ...listedCosts(),
+  ...listedValues(),
+  ...nextRankLevels(),
   ...KUNARK_ROWS,
-  // The page of 2026-12-24 against the owner's window of 2026-12-08: Living Shield is 0/2 there (the page: 3 ranks),
-  // and the new Kunark AAs need level 51 in the Next Rank panel (the page moved Distant Strike to 55).
-  { name: 'Living Shield', class: 'Warrior', source: WINDOW_1208, tip: "The game's AA window shows Living Shield at 0/2, rank 1 costing 2.", maxRanks: 2, cost: '2/?' },
+  // Retired 2026-12-28: Living Shield's cut to 2 ranks (0/2 in the window of 2026-12-08). The owner's window now shows
+  // 0/3, as the page says. The page of 2026-12-24 against the window of 2026-12-08: the new Kunark AAs need level 51 in the Next Rank panel (the page moved Distant Strike to 55).
   { name: 'Distant Strike', class: 'Monk', source: WINDOW_1208, tip: "The game's AA window gives the new Kunark AAs level 51.", ranks: 1, levelAt: { rank: 1, level: 51 } },
+  // Unbound Destruction's rank 3: 6% before the Kunark patch (the list of 2026-11-25), 5% since. Three lists (2026-12-08 at level 33,
+  // 12-12, and 12-28 at level 49) print 4% then 5%, both at 0: rank 2 is held (level 30, the log's grant) and rank 3 (level 50) is next.
+  // Rank 4 costs 5 in the list for each Unbound AA seen, so the 5% block is not rank 4; its value was never printed.
+  { name: 'Unbound Destruction', class: 'Wizard', source: altList('2026-12-28'), tip: "The game's /alt list gives Unbound Destruction rank 3 as 5, not 6.", valueAt: { rank: 3, value: 5, was: 6 } },
   // Unbound Destruction's rank 4: back 2026-12-25, the page's cost went from 0 to 5 (the window's `Cost per Level: 5`,
   // which the grants never charged); the notes say it is granted.
   { name: 'Unbound Destruction', class: 'Wizard', source: NOTES_1215, tip: "Daybreak's 2026-12-15 notes: rank 4 is granted automatically, at no cost.", ranks: 4, costAt: { rank: 4, cost: 0 }, levelAt: { rank: 4, level: 55 } },
@@ -449,7 +569,7 @@ const FIELD_CHANGES: readonly (readonly [AaField, FieldChange])[] = [
     return text === null ? null : { text }
   }],
   ['text', (row, c) => {
-    const text = c.valueAt === undefined ? null : withRankValue(row.text, row.ranks, c.valueAt.rank, c.valueAt.value)
+    const text = c.valueAt === undefined ? null : withRankValue(row.text, row.ranks, c.valueAt)
     return text === null ? null : { text }
   }],
   // A row the game added and the wiki now has, but with no description of its own (2026-12-14: Planar
