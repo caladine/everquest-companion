@@ -152,7 +152,8 @@ export interface ProgressionSnap {
   /** the reincarnation token's task lines, and `given` for the token itself, by second */
   tokenTs?: number[]
   tokenStep?: string[]
-  /** each `You have been given: Void-Touched Potential` (a weekly raid task's void mote; engine since 2026-12-06) */
+  /** each Void-Touched Potential that arrived: a weekly raid task's (`You have been given: ...`), and a claimed one
+   *  (`... has been placed in your inventory!`), which `gotVia` tells apart (engine since 2026-12-06) */
   voidTs?: number[]
   /** the weekly raid tasks' lines (`Potential of the Void - <boss> - Weekly`, Kunark's `Fragment of the Void - ...`),
    *  step `assigned` or `updated`; index-aligned (engine since 2026-12-16; read through shared/weeklyRaids.ts) */

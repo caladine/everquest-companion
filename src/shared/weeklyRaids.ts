@@ -10,7 +10,12 @@
 // (`STEPS`). Once done, further updates count for nothing until the game assigns it again. A `given` line within the
 // same second or two as a task done is that task's, so the old raids are one each, and Kunark's stay one each should
 // the game print the line again.
+//
+// A VOID MOTE THAT IS NO RAID'S (owner's log, Dec 20 and 21, 2026): `Void-Touched Potential has been placed in your
+// inventory!`, two claimed after a login with no raid that day, made the week read 5 of 3. `voidTs` holds them, and the
+// `got*` columns say how each came: only one the game gave (`given`) is a task's.
 
+import { VOID_MOTE } from './currencyWindow'
 import { TOKEN_JOIN_MS } from './levelingGuideToken'
 import type { ProgressionSnap } from './progressionTypes'
 
@@ -18,9 +23,20 @@ import type { ProgressionSnap } from './progressionTypes'
  *  Nexona, Hoshkar, Phara Dar). Any other raid is taken as one. */
 const STEPS: Readonly<Record<string, number>> = { 'Fragment of the Void - Veeshans Guardians - Weekly': 3 }
 
+type RaidColumns = Pick<ProgressionSnap, 'voidTs' | 'raidTs' | 'raidTask' | 'raidStep' | 'gotTs' | 'gotItem' | 'gotVia'>
+
+/** The void motes a raid task gave: `voidTs` without those that came another way (a claim, a parcel). */
+function givenMotes(p: RaidColumns | null | undefined): number[] {
+  const how = new Map<number, string[]>()
+  ;(p?.gotTs ?? []).forEach((ts, i) => {
+    if (p?.gotItem?.[i] === VOID_MOTE) how.set(ts, [...(how.get(ts) ?? []), p.gotVia?.[i] ?? 'given'])
+  })
+  return (p?.voidTs ?? []).filter((ts) => how.get(ts)?.includes('given') ?? true)
+}
+
 /** Each weekly raid task done, epoch ms, time order. */
-export function weeklyRaidsDone(p: Pick<ProgressionSnap, 'voidTs' | 'raidTs' | 'raidTask' | 'raidStep'> | null | undefined): number[] {
-  const given = p?.voidTs ?? []
+export function weeklyRaidsDone(p: RaidColumns | null | undefined): number[] {
+  const given = givenMotes(p)
   const updates = new Map<string, number>()
   const done: number[] = []
   ;(p?.raidTs ?? []).forEach((ts, i) => {

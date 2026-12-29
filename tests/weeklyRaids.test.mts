@@ -74,6 +74,12 @@ test('a Kunark task that prints the given line again still counts once', () => {
   assert.equal(inWeekOf(both, 'Dec 16 2026 23:00:00'), 3)
 })
 
+test('the owner, Dec 20: a claimed void mote is no raid task', () => {
+  const mote = 'Void-Touched Potential'
+  assert.deepEqual(weeklyRaidsDone({ voidTs: [5, 9], gotTs: [5, 9], gotItem: [mote, mote], gotVia: ['given', 'inventory'] }), [5])
+  assert.deepEqual(weeklyRaidsDone({ voidTs: [5], gotTs: [5], gotItem: ['Fine Steel Dagger'], gotVia: ['inventory'] }), [5], 'another item placed in that second')
+})
+
 test('a given line with no task lines counts (a log read before the columns); more updates of a done task do not', () => {
   assert.deepEqual(weeklyRaidsDone({ voidTs: [5] }), [5])
   assert.deepEqual(weeklyRaidsDone(null), [])
