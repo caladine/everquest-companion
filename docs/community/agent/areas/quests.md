@@ -240,8 +240,9 @@ A player sells what the app does not ask for, so a count that is too low costs t
 
 - It is optional reading in the side panel, never a main view (owner: "Guide needs to be optional they can read ... just not
   the primary thing"). Whether it is open is page state, so Back brings it back; where it is docked is a view choice.
-- Wiki text is never shown without `WikiCredit`. The licence is CC BY-SA 4.0 and the shown text stays under it
-  (licenses/LICENSING.md).
+- Wiki text is never shown without `WikiCredit`. Text from before the wiki's notice of 2026-12-24 is
+  CC BY-SA 4.0, later text CC BY-NC-SA 4.0, and the shown text stays under them (licenses/LICENSING.md). The page's revision
+  decides which the credit names (`mayHoldNewWikiText`, `shared/wiki.ts`).
 - Wiki text anywhere in the app goes through `shared/wikiText/`, `lib/WikiTextView.tsx` and `lib/WikiCredit.tsx` (owner:
   "reusable classes, methods, and modules"). A tab adds only its own links. A template we have words for goes in `MAKERS`;
   any other says nothing, never `{{...}}`.

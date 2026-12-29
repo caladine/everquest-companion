@@ -267,14 +267,15 @@ and [`resources/wiki-images/manifest.json`](resources/wiki-images/manifest.json)
 source URL, byte length and SHA-256 of every file it ships. Neither wiki is affiliated with this
 app. The same credit is in the app itself, under **Preferences**, then **Thanks**.
 
-The text of the **EverQuest Legends Wiki** (eqlwiki.com) is licensed
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as its
-[About page](https://eqlwiki.com/index.php?title=Project:About) states; the item, mob, spell
+The text of the **EverQuest Legends Wiki** (eqlwiki.com) written before December 24, 2026 is licensed
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and what was written since is licensed
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (noncommercial use only), as its
+[copyright page](https://eqlwiki.com/EQLWiki:Copyrights) states; the item, mob, spell
 and quest data this app builds from it is credited to that wiki. A few item fields the scrape lacks
 are filled from the wiki's own **Eye of Zomm** data pack
 ([Maergoth/EQL-EOZ](https://github.com/Maergoth/EQL-EOZ), its `dataset` branch). The Quests tab's
-**Wiki guide** shows quest pages' own text under that license, with the page, its revision, its
-contributors and the license named on every page shown.
+**Wiki guide** shows quest pages' own text under those licenses, with the page, its revision, its
+contributors and its license or licenses named on every page shown.
 
 The **Tradeskills** section builds on two guides written by players, copied into the app at
 build time and checked again at every release (`scripts/community/guides-pull.mts`):

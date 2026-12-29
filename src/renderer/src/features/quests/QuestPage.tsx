@@ -17,6 +17,7 @@ import { questStepsProvenance } from '@shared/quests/questPageView'
 import { questSayLinesHeard } from '@shared/quests/questTalk'
 import { questOutOfEra } from '@shared/questEra'
 import { eraNow } from '@shared/eraScope'
+import { wikiLicenceText } from '@shared/wiki'
 import { useMetVersion } from '../../lib/useMetInLog'
 import type { QuestTabData } from './questData'
 import type { QuestLinks } from './questPlaces'
@@ -141,7 +142,7 @@ function PageFoot({ detail, page }: { detail: QuestDetail | undefined; page: str
         </Box>
       )}
       {prov.foot !== '' && <span data-testid="quests-source-foot">{prov.foot} </span>}
-      Quest text from eqlwiki, CC BY-SA 4.0
+      Quest text from eqlwiki, {wikiLicenceText(detail?.pageRev)}
       <QuestViewOnWiki page={page} lead testId="quests-view-wiki" />
       . Zone levels are the typical band of the zone&apos;s mobs.
     </Typography>

@@ -15,7 +15,7 @@
 # WHERE: one asset, `wiki-cache.tar.gz`, on the release tagged `wiki-cache`, a PRE-RELEASE created
 # with `--latest=false` like the voice packs (voice-pack.mts): the updater reads only the release
 # marked Latest, so this release never reaches an install. Each push replaces the asset (--clobber).
-# The page text is eqlwiki's, CC BY-SA 4.0; the release notes credit it.
+# The page text is eqlwiki's, CC BY-SA 4.0 and, for edits since 2026-12-24, CC BY-NC-SA 4.0; the release notes credit it.
 #
 # Run from the main clone (a worktree's caches are junctions to the main clone's). Needs `gh` logged in.
 
@@ -55,7 +55,7 @@ case "$cmd" in
     if ! gh release view "$tag" --repo "$repo_slug" >/dev/null 2>&1; then
       notes="The wiki page caches the data scripts need to run a delta (scripts/community/wiki-cache.sh). Not an app build: nothing to install.
 
-Page text from eqlwiki.com (EverQuest Legends wiki), CC BY-SA 4.0, by its editors."
+Page text from eqlwiki.com (EverQuest Legends wiki), by its editors: CC BY-SA 4.0, edits since Dec 24, 2026 CC BY-NC-SA 4.0 (noncommercial)."
       gh release create "$tag" --repo "$repo_slug" --prerelease --latest=false \
         --title "Wiki page caches (for the data scripts, not an app build)" --notes "$notes" \
         "$tmp/$asset" || die "release create failed"

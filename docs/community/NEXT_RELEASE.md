@@ -49,3 +49,4 @@ Rewrite them for players then. Keep the thanks.
 - Damage meter: a group mate's pet no longer gets the damage an older pet with the same name did. Your archived logs are read again once for both.
 - Loot, Currencies: a Void-Touched Potential you claimed no longer counts as a raid task, so the week can't read 5 of 3.
 - Loot, Currencies: the Chardok Royals raid task counts when the third royal dies, not after the first.
+- Quests, Wiki guide and Thanks: the wiki credit names the wiki's new license for text written since Dec 24, 2026 (CC BY-NC-SA 4.0). Older text stays CC BY-SA 4.0.

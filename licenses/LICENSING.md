@@ -33,11 +33,14 @@ files (`src/renderer/src/assets/fonts/OFL-*.txt`) and are emitted into every bui
 
 The Quests tab's Wiki guide shows the text of quest pages from the EverQuest Legends Wiki
 (eqlwiki.com), copied into every build from the repo's cached pages. That text is not the fork's
-code and neither code license above covers it: it is under the wiki's own license,
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as the wiki's
-[About page](https://eqlwiki.com/EQLWiki:About) states, and it stays under that license when the app
-shows it. Each page is shown with its credit: the page title linking to the page, the revision shown,
-"eqlwiki contributors" linking to the page's history, the license, and a note that the text was
+code and neither code license above covers it: it is under the wiki's own licenses, as the wiki's
+[copyright page](https://eqlwiki.com/EQLWiki:Copyrights) states, and it stays under them when the app
+shows it. Text written before the wiki's notice of December 24, 2026 (20:45:45 UTC) is
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Text written since is
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): noncommercial use only. A page
+edited since the notice can hold both, and its credit names both. Each page is shown with its credit:
+the page title linking to the page, the revision shown, "eqlwiki contributors" linking to the page's
+history, the license or licenses, and a note that the text was
 converted from wikitext for display (images and wiki templates left out, tables and lists
 simplified).
 

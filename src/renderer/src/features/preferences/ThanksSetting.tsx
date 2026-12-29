@@ -28,7 +28,7 @@ import { Link, Stack, Typography } from '@mui/material'
 import FavoriteIcon from '@mui/icons-material/Favorite'
 import { GUIDE_CREDITS, guideCreditLine } from '@shared/guideCredits'
 import { SOURCE_CREDITS } from '@shared/sourceCredits'
-import { EQLWIKI_TEXT_LICENCE } from '@shared/wiki'
+import { EQLWIKI_TEXT_LICENCE, wikiLicenceText } from '@shared/wiki'
 import type { PrefSection } from './PreferencesView'
 
 /** One credited source: who they are, what of theirs is in the app, and where to find them. */
@@ -61,12 +61,11 @@ export const IMAGE_CREDITS: readonly Credit[] = [
     host: 'eqlwiki.com',
     url: 'https://eqlwiki.com/',
     what: "the item icons throughout loot, inventory and the planner - and the item, spell and quest knowledge behind them (a few item fields from the wiki's own Eye of Zomm data pack), and the quest pages' own text in the Quests tab's Wiki guide",
-    // The wiki's About page: "all original text on EQL Wiki is licensed under Creative Commons
-    // Attribution-ShareAlike 4.0 International", reused "with credit and attribution". One
-    // constant for every credit of the wiki's text (shared/wiki.ts; the Wiki guide's credit line too).
+    // Both licences, and the wiki's page that states them. One place for every credit of the wiki's text
+    // (shared/wiki.ts; the Wiki guide's credit line too).
     licence: {
-      text: `${EQLWIKI_TEXT_LICENCE.credit} text is licensed ${EQLWIKI_TEXT_LICENCE.short} (${EQLWIKI_TEXT_LICENCE.name})`,
-      url: EQLWIKI_TEXT_LICENCE.about
+      text: `${EQLWIKI_TEXT_LICENCE.credit} text is licensed ${wikiLicenceText(undefined)}`,
+      url: EQLWIKI_TEXT_LICENCE.terms
     }
   }
 ]
