@@ -9,7 +9,7 @@ import { overlayMovesItself, overlayWindowType, windowsKnowTheirPlace } from '..
 test('an overlay is a utility window on Linux only', () => {
   assert.equal(overlayWindowType('linux'), 'utility')
   assert.equal(overlayWindowType('win32'), 'toolbar', 'Windows needs it to stay out of Alt-Tab')
-  assert.equal(overlayWindowType('darwin'), 'toolbar')
+  assert.equal(overlayWindowType('darwin'), 'panel', 'macOS has no toolbar type')
 })
 
 test('the overlay windows are created with it', () => {

@@ -872,6 +872,8 @@ export function createOverlayWindow(kind: OverlayKind): void {
     // the main app while playing must never take the overlays down with it.
     // Linux gets another type: KDE will not resize a toolbar (issue #49).
     type: overlayWindowType(),
+    // Mac only (Electron ignores it elsewhere): the first click on an overlay behind the game presses its button.
+    acceptFirstMouse: true,
     // A transparent window can't have a native background; element rgba does the
     // translucency (per-element alpha beats window-level setOpacity). Opaque, it is the SAME
     // RGB the page already paints, so the meter simply loses its see-through and keeps its

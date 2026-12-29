@@ -36,7 +36,7 @@ import './crashGuards'
 // baselines, the page-era table), before any module that could read one. See data/corpusFiles.ts.
 import './data/corpusAssets'
 import { E2E } from './e2e'
-import { app, BrowserWindow, protocol, session } from 'electron'
+import { app, protocol, session } from 'electron'
 import { IPC } from '../shared/ipc'
 import { errorLogPath, flushErrorLogSync, logError, logInfo } from './errorLog'
 import { flushKnowledgeCaches } from './knowledgeCache'
@@ -75,7 +75,8 @@ import { STORE_OPEN_START_MS, STORE_READY_MS, flushSettingsStore, getOverlayConf
 import { topmostStats } from './topmost'
 // The notification-area icon and the close interceptor (JOS-139). Its own module beside windows.ts
 // for the reason stated in its header; the composition root only decides WHEN it is armed.
-import { installCloseToTray } from './tray'
+import { installCloseToTray, requestQuit, restoreMainWindow } from './tray'
+import { installMacApp } from './macApp'
 // The overlays' two independent-mode flags, made to agree before any window can read either of
 // them (JOS-408). See storeOverlayIndependent.ts for why it runs here and nowhere else.
 import { reconcileOverlayIndependentOnce } from './storeOverlayIndependent'
@@ -440,9 +441,7 @@ if (!gotSingleInstanceLock) {
     // is a mechanism, the switch is a policy) — the same one-way dependency the IPC setter keeps.
     if (getPerfHudPrefs().enabled) startPerfSampler()
 
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
-    })
+    if (process.platform === 'darwin') installMacApp(getMainWindow, { open: restoreMainWindow, quit: requestQuit })
   })
 }
 
@@ -596,7 +595,6 @@ app.on('window-all-closed', () => {
   // and never rejecting, and `finally` so that nothing about it can leave a windowless process.
   void saveGapsOnLeaving().finally(() => {
     teardownAfterWindowsClosed()
-    if (process.platform === 'darwin') return
     if (startedAgain && !installsOnQuit()) relaunchApp()
     app.quit()
   })

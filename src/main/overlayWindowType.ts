@@ -3,11 +3,13 @@
 // Windows: 'toolbar' is WS_EX_TOOLWINDOW, which keeps an overlay out of Alt-Tab. Linux: the same word becomes
 // _NET_WM_WINDOW_TYPE_TOOLBAR, and KDE's window manager never lets a toolbar be resized (KWin `X11Window::isResizable`), so
 // no border could be dragged (issue #49). 'utility' is the X11 type for a small floating palette: resizable, and KWin's
-// task switcher passes over it too.
+// task switcher passes over it too. Mac: 'panel' floats over a full-screen app and shows on every desktop (Electron's own
+// words; not tried by us), and 'toolbar' is no type there.
 
 import { runningOzonePlatform } from '../shared/linuxLaunch'
 
-export function overlayWindowType(platform: string = process.platform): 'toolbar' | 'utility' {
+export function overlayWindowType(platform: string = process.platform): 'toolbar' | 'utility' | 'panel' {
+  if (platform === 'darwin') return 'panel'
   return platform === 'linux' ? 'utility' : 'toolbar'
 }
 
