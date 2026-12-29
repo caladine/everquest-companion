@@ -19,8 +19,10 @@
 //   build/tray.ico        the notification-area icon (src/main/tray.ts). Windows asks for the size
 //                         the display needs (16 px at 100%, 20 at 125%, 24 at 150%, 32 at 200%)
 //                         and takes that frame, instead of a 16 px picture blurred up.
-//   build/tray.png        the same mark at 48 px for the Linux and Mac tray: only Windows reads an .ico
+//   build/tray.png        the same mark at 48 px for the Linux tray: only Windows reads an .ico
 //                         (fork issue #53: the tray failed and the window had no icon on Linux).
+//   build/icon.icns       the Mac app and its dmg (electron-builder.yml `mac.icon`), 16 to 1024 px.
+//   build/tray-mac.png    the Mac menu bar icon, 36 px, drawn at 18 (src/main/trayImageMac.ts).
 //   site/assets/icon.png  the landing page's top bar mark, 64 px (drawn at 24, sharp at 2x).
 //   site/assets/favicon.ico  the landing page's browser tab icon.
 //
@@ -52,6 +54,20 @@ const MARK: keyof typeof MARKS = 'compass'
 const APP_SIZES = [256, 128, 64, 48, 40, 32, 24, 20, 16]
 const TRAY_SIZES = [48, 40, 32, 24, 20, 16]
 const FAVICON_SIZES = [48, 32, 16]
+/** The frames of a Mac .icns: Apple's four-letter type, and the pixels it holds (a PNG each). */
+const ICNS_FRAMES = [
+  ['icp4', 16],
+  ['ic11', 32], // 16 at 2x
+  ['icp5', 32],
+  ['ic12', 64], // 32 at 2x
+  ['ic07', 128],
+  ['ic13', 256], // 128 at 2x
+  ['ic08', 256],
+  ['ic14', 512], // 256 at 2x
+  ['ic09', 512],
+  ['ic10', 1024] // 512 at 2x
+] as const
+const TRAY_MAC_SIZE = 36
 /** Frames this size and under are stored as bitmaps (see the header). */
 const BITMAP_UP_TO = 48
 
@@ -154,6 +170,17 @@ function icoFile(frames: readonly Raster[]): Buffer {
   return Buffer.concat([header, ...entries, ...images])
 }
 
+/** A Mac .icns: `icns`, the file's length, then type, length and PNG per frame (lengths big-endian, headers included). */
+function icnsFile(entries: readonly { type: string; png: Buffer }[]): Buffer {
+  const chunk = (type: string, body: Buffer): Buffer => {
+    const header = Buffer.alloc(8)
+    header.write(type, 0, 'latin1')
+    header.writeUInt32BE(body.length + 8, 4)
+    return Buffer.concat([header, body])
+  }
+  return chunk('icns', Buffer.concat(entries.map((e) => chunk(e.type, e.png))))
+}
+
 function write(rel: string, bytes: Buffer, note: string): void {
   const path = join(root, rel)
   mkdirSync(dirname(path), { recursive: true })
@@ -161,7 +188,7 @@ function write(rel: string, bytes: Buffer, note: string): void {
   console.log(`wrote ${rel} (${String(bytes.length)} bytes, ${note})`)
 }
 
-const all = [...new Set([...APP_SIZES, ...TRAY_SIZES, ...FAVICON_SIZES, 64])]
+const all = [...new Set([...APP_SIZES, ...TRAY_SIZES, ...FAVICON_SIZES, 64, TRAY_MAC_SIZE, ...ICNS_FRAMES.map(([, size]) => size)])]
 const frames = await rasterise(all)
 /** The frame of `size` px; every size asked for above was rendered or rasterise threw. */
 function frame(size: number): Raster {
@@ -177,5 +204,7 @@ write('build/icon.png', master, '256x256')
 write('build/icon.ico', icoFile(pick(APP_SIZES)), `frames ${APP_SIZES.join('/')}`)
 write('build/tray.ico', icoFile(pick(TRAY_SIZES)), `frames ${TRAY_SIZES.join('/')}`)
 write('build/tray.png', frame(48).png, '48x48')
+write('build/icon.icns', icnsFile(ICNS_FRAMES.map(([type, size]) => ({ type, png: frame(size).png }))), 'Mac, 16 to 1024')
+write('build/tray-mac.png', frame(TRAY_MAC_SIZE).png, '36x36')
 write('site/assets/icon.png', frame(64).png, '64x64')
 write('site/assets/favicon.ico', icoFile(pick(FAVICON_SIZES)), `frames ${FAVICON_SIZES.join('/')}`)
