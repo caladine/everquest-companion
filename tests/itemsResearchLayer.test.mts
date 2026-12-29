@@ -373,14 +373,11 @@ test('the slot table is exactly the pages whose slot line the scrape could not k
   for (const [key, slots] of derived) {
     assert.deepEqual(filed.get(key), slots, `${key}: the filed slots disagree with the page`)
   }
-  assert.ok(filed.size >= 3, `only ${filed.size} slot entries`)
-
-  // The report's own item, pinned by name: this is the fact JOS-67 shipped, and an entry that
-  // quietly evaporates from the data is worse than one never filed (the RULED_UNFARMABLE idiom).
-  assert.deepEqual(filed.get('golem metal wand'), ['PRIMARY', 'SECONDARY'])
+  // No floor: an entry leaves when its page gains a `Slot:` key, as the report's own item (the Golem Metal Wand)
+  // did in the 2026-12-29 delta. The next test holds the fact JOS-67 shipped, whichever side states it.
 })
 
-test('the curated slots reach the planner index — the wand can be socketed again', () => {
+test('the slots reach the planner index — the wand can be socketed again', () => {
   // The end-to-end claim the report is about: the layer is worthless if the builder ignores it.
   const index = buildPlannerIndex(file)
   const wand = index.donors.filter((d) => d.key === 'golem metal wand')

@@ -65,6 +65,9 @@ import { KUNARK_LAUNCH } from '../../src/shared/planner/statCaps'
 
 const TOGGLE = '[data-testid="direction-toggle"]'
 
+/** All of the ordered pet's damage while it is yours: before the order and after it. */
+const PET_OWN_DAMAGE = PET_UNBOUND_DAMAGE + PET_BOUND_DAMAGE
+
 /**
  * A toggle-button group's selected index, 1-based — the CONDITION a click on one produces.
  *
@@ -612,13 +615,12 @@ export async function stepPetNeverAsked(page: Page, log: FixtureLog): Promise<vo
   const bound = await settle(() => snapshot(page), (s) => petOf(s) !== undefined, { timeoutMs: 20_000 })
   const row = petOf(bound)
   if (!check('one pet command puts the pet on the meter', !!row, row ? row.name : 'still no pet row')) return
-  // A TELL BINDS FORWARD, NOT BACKWARD (measured, JOS-49): the row is the ONE hit that landed
-  // after the tell, and the three that came before it stay unattributed. That is the honest cost
-  // of ordering late, and it is why the instruction is "order it when you summon it".
+  // The three hits before the order move onto the row with the one after it: the pet's own sentence
+  // no longer drops them (2026-12-29; nothing a pet swung is dropped, owner 2026-10-28).
   check(
-    '…and the row is what it did AFTER the order — a tell does not reach backwards',
-    row?.total === PET_BOUND_DAMAGE,
-    `${String(row?.total ?? 0)} of ${String(PET_BOUND_DAMAGE)} (unbound ${String(PET_UNBOUND_DAMAGE)} stays invisible)`
+    '…and the row holds what it did before the order too — nothing it swung is dropped',
+    row?.total === PET_OWN_DAMAGE,
+    `${String(row?.total ?? 0)} of ${String(PET_OWN_DAMAGE)} (${String(PET_UNBOUND_DAMAGE)} before the order + ${String(PET_BOUND_DAMAGE)} after)`
   )
 }
 
@@ -756,14 +758,14 @@ export async function stepPetAnswersWhoLeads(page: Page, log: FixtureLog): Promi
   if (Date.now() >= KUNARK_LAUNCH.getTime()) {
     check(
       'from Rulers of Kunark the first pet stays yours beside its successor — several pets at once',
-      held === String(PET_BOUND_DAMAGE + PET_RETIRED_DAMAGE),
-      `${held} of ${String(PET_BOUND_DAMAGE + PET_RETIRED_DAMAGE)}`
+      held === String(PET_OWN_DAMAGE + PET_RETIRED_DAMAGE),
+      `${held} of ${String(PET_OWN_DAMAGE + PET_RETIRED_DAMAGE)}`
     )
     return
   }
   check(
-    `the retired pet keeps its ${String(PET_BOUND_DAMAGE)} and earns nothing more — one pet at a time`,
-    held === String(PET_BOUND_DAMAGE),
+    `the retired pet keeps its ${String(PET_OWN_DAMAGE)} and earns nothing more — one pet at a time`,
+    held === String(PET_OWN_DAMAGE),
     `${held} (the ${String(PET_RETIRED_DAMAGE)} it swung after the succession is not yours)`
   )
 }
