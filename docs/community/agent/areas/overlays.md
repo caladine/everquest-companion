@@ -81,7 +81,7 @@ overlays below. The general window rules (click-through, the minimum size, hidin
 - The updater's start of the new build (`AppImageUpdater.doInstall`) has NO arguments and the old build's environment, whoever
   started the old build. A menu entry's own `--ozone-platform=x11` is lost there, so that start always relaunches once. Under
   0.1.90 it went to Wayland only when the old build was itself an update's start (it carried the marker): two updates by the
-  button with no start from the menu between them. The second reporter of issue #62 gave the switch and still lost the places.
+  button with no start from the menu between them. The reporter of issue #62 gave the switch and still lost the places; whether that happened there is not known.
 - Gear Lever copies the AppImage to `~/AppImages/<desktop entry name, lower case, _ for spaces>.appimage` and writes its own
   menu entry with the arguments of the entry inside our file (`--ozone-platform=x11 %U`). That name has no version, so an
   update replaces the file in place and nothing is renamed. Gear Lever keeps showing the version it first added
