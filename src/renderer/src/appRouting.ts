@@ -20,8 +20,8 @@ import type { ZoneShort } from '@shared/maps'
 // map and never on the World map the nav row opens.
 import { arriveAtZone } from './features/maps/zoneArrival'
 import type { MapFocus } from './features/maps/mapFocus'
-// Which Maps view an arrival opens on (World is the landing view; `openWorldMap` parks it over an older park).
-import { parkMapsView } from './features/maps/mapsSubView'
+// Which Maps view an arrival opens on (the last one of the session; `openWorldMap` asks for World over it).
+import { setLastMapsView } from './features/maps/mapsSubView'
 // A World map step opens the Quests tab's plan with that step's panel (features/quests/questStepPark.ts).
 import { parkQuestStep } from './features/quests/questStepPark'
 // The Gear tab's search box is remembered session state (gear/areaMemory.ts); `openGearSearch`
@@ -209,7 +209,7 @@ export interface AppRouting {
    * THE ZONE LINK: the Maps tab on the Zone view, on the zone another surface named (the Gear tab's Zone
    * cells first, user ask 2026-08-17; now every zone name in every tab). Not a focus/nonce pair: which zone
    * the viewer shows is persisted machine-local state with pin semantics (features/maps/zoneFollow.ts,
-   * JOS-97), and a cross-view zone link IS a pick, so `arriveAtZone` writes it and parks the Zone view
+   * JOS-97), and a cross-view zone link IS a pick, so `arriveAtZone` writes it and asks for the Zone view
    * (features/maps/zoneArrival.ts) and the remount reads both back. ANCHORED (owner, 2026-12-04: zone links
    * go to "the ZONE tab instead for that zone"; Back returns to where the player came from): the tab shows
    * "Back to <tab>" (MapBack.tsx) and the mouse Back returns. The only door onto Maps that lands on the
@@ -226,7 +226,7 @@ export interface AppRouting {
   openMapAt: (focus: MapFocus) => void
   /**
    * The Maps tab's World view, ANCHORED (the Quests plan page's "World map": the plan's route on the map,
-   * Back to the plan). World is the landing view anyway; this parks it so a zone parked before is not used.
+   * Back to the plan). Asked for by name, since the tab opens on the view it was left on.
    */
   openWorldMap: () => void
   /** The Maps tab's Where to level view, ANCHORED (Leveling's "Where to level" tab, owner 2026-12-09). */
@@ -392,11 +392,11 @@ export function useAppRouting(view: View, setView: (v: View) => void): AppRoutin
     [linkTo]
   )
   const openWorldMap = useCallback(() => {
-    parkMapsView('world')
+    setLastMapsView('world')
     linkTo('maps', true)
   }, [linkTo])
   const openWhereToLevel = useCallback(() => {
-    parkMapsView('advice')
+    setLastMapsView('advice')
     linkTo('maps', true)
   }, [linkTo])
   const openViewBack = useCallback((v: View) => linkTo(v, true), [linkTo])

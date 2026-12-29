@@ -2,8 +2,8 @@
 // previously went to the MAPS root tab to go to the ZONE tab instead for that zone. I clicked on Northern Karana
 // from a faction item in the factions tab and it took me to the world map.").
 //
-// The arrival itself (the pick, the mob to ring, the Zone view parked), then the scans that keep every zone link
-// on it: no tab writes a zone pick or switches to Maps by hand (the Factions and Achievements tabs did, parked no
+// The arrival itself (the pick, the mob to ring, the Zone view asked for), then the scans that keep every zone link
+// on it: no tab writes a zone pick or switches to Maps by hand (the Factions and Achievements tabs did, asked for no
 // view, and landed on the World map), and the router's every door onto Maps either arrives at a zone or asks for
 // the World map out loud. Last, the Quests NPC panel's "Show on map": the NPC's own pin, else the zone.
 // Pure modules and source text only, so this suite never skips.
@@ -15,7 +15,7 @@ import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { arriveAtZone } from '../src/renderer/src/features/maps/zoneArrival'
 import { resetMapFocus, takeMapFocus } from '../src/renderer/src/features/maps/mapFocus'
-import { parkMapsView, takeMapsView } from '../src/renderer/src/features/maps/mapsSubView'
+import { lastMapsView, setLastMapsView } from '../src/renderer/src/features/maps/mapsSubView'
 import { loadZoneSelection, type ZoneStore } from '../src/renderer/src/features/maps/zoneFollow'
 import { questNpcPin } from '../src/renderer/src/features/quests/questNpcPin'
 import questNpcs from '../src/renderer/src/data/eqlegends/questNpcs.json' with { type: 'json' }
@@ -29,14 +29,14 @@ function store(): ZoneStore {
 
 // ---- the arrival --------------------------------------------------------------------------------
 
-test('a zone link pins that zone and parks the Zone view, once', () => {
+test('a zone link pins that zone and asks for the Zone view, which stays the remembered one', () => {
   resetMapFocus()
-  takeMapsView()
+  assert.equal(lastMapsView(), 'world', 'the first view of a session')
   const s = store()
   arriveAtZone('northkarana', s)
   assert.deepEqual(loadZoneSelection(s), { zone: 'northkarana', mode: 'pinned' })
-  assert.equal(takeMapsView(), 'map')
-  assert.equal(takeMapsView(), 'world', 'the park is one-shot: the next plain visit lands on the World map')
+  assert.equal(lastMapsView(), 'map')
+  assert.equal(lastMapsView(), 'map', 'it is the remembered view: the next plain visit opens it too')
   assert.equal(takeMapFocus(), null, 'a bare zone carries no mob to ring')
 })
 
@@ -46,13 +46,14 @@ test('a link that carries a mob rings it on that zone, on the Zone view', () => 
   arriveAtZone({ zone: 'freportn', page: 'Amber (Merchant)' }, s)
   assert.deepEqual(loadZoneSelection(s), { zone: 'freportn', mode: 'pinned' })
   assert.deepEqual(takeMapFocus(), { zone: 'freportn', page: 'Amber (Merchant)' })
-  assert.equal(takeMapsView(), 'map')
+  assert.equal(lastMapsView(), 'map')
 })
 
-test('a zone link replaces a World view parked before it', () => {
-  parkMapsView('world')
+test('a zone link replaces the view the tab was left on', () => {
+  setLastMapsView('cartographer')
+  assert.equal(lastMapsView(), 'cartographer', 'a plain visit opens the view the tab was left on')
   arriveAtZone('qey2hh1', store())
-  assert.equal(takeMapsView(), 'map')
+  assert.equal(lastMapsView(), 'map')
 })
 
 // ---- the scans ----------------------------------------------------------------------------------
@@ -79,17 +80,19 @@ function callers(names: readonly string[]): string[] {
   return [...new Set(out)].sort()
 }
 
-test('only the one arrival writes a zone pick, parks a mob to ring or parks the Zone view', () => {
-  assert.deepEqual(callers(['saveZoneSelection', 'parkMapFocus', 'parkMapsView']), [
+test('only the one arrival writes a zone pick, parks a mob to ring or asks for the Zone view', () => {
+  assert.deepEqual(callers(['saveZoneSelection', 'parkMapFocus', 'setLastMapsView']), [
     // `openWorldMap`: the one door that asks for the World map
-    'src/renderer/src/appRouting.ts: parkMapsView',
+    'src/renderer/src/appRouting.ts: setLastMapsView',
+    // the Maps tab remembering the view on screen
+    'src/renderer/src/features/maps/MapsTabs.tsx: setLastMapsView',
     // the Maps tab's own toolbar pick, on screen
     'src/renderer/src/features/maps/MapsView.tsx: saveZoneSelection',
     'src/renderer/src/features/maps/mapFocus.ts: parkMapFocus',
-    'src/renderer/src/features/maps/mapsSubView.ts: parkMapsView',
+    'src/renderer/src/features/maps/mapsSubView.ts: setLastMapsView',
     'src/renderer/src/features/maps/zoneArrival.ts: parkMapFocus',
-    'src/renderer/src/features/maps/zoneArrival.ts: parkMapsView',
     'src/renderer/src/features/maps/zoneArrival.ts: saveZoneSelection',
+    'src/renderer/src/features/maps/zoneArrival.ts: setLastMapsView',
     'src/renderer/src/features/maps/zoneFollow.ts: saveZoneSelection'
   ])
 })
@@ -125,9 +128,9 @@ test('every router door onto Maps arrives at a zone, anchored, or asks for the W
     assert.match(body(name), /arriveAtZone\(/, name)
     assert.match(body(name), /linkTo\('maps', true\)/, `${name} is anchored: Back returns to where the link was`)
   }
-  assert.match(body('openWorldMap'), /parkMapsView\('world'\)/)
+  assert.match(body('openWorldMap'), /setLastMapsView\('world'\)/)
   // Leveling's "Where to level" tab (owner, 2026-12-09) names the view it wants, as the World map door does
-  assert.match(body('openWhereToLevel'), /parkMapsView\('advice'\)/)
+  assert.match(body('openWhereToLevel'), /setLastMapsView\('advice'\)/)
   const doors = routing.match(/linkTo\('maps'/g)?.length ?? 0
   assert.equal(doors, 4, 'a new door onto Maps goes through arriveAtZone or names the view it wants')
   assert.doesNotMatch(routing, /openMapZoneBack/, 'one zone opener, not two')

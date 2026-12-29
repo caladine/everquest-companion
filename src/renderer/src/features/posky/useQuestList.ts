@@ -46,6 +46,9 @@ export type { SortKey }
  */
 export type TabKey = 'quests' | 'ready' | 'targets' | 'cleanup' | 'classes' | 'ignored'
 
+/** The sub-tab last open this session: the view unmounts on every tab switch (leveling/levelingSection.ts's way). */
+let lastTab: TabKey = 'quests'
+
 // How many Accordions to render before the "show more" cap kicks in. Exported because the LIST'S
 // FOOTER has to know it too (PoskyView.ListFooter): once "show all" is on there is no cap left to
 // compare against, so "is this list even long enough to be worth an off switch" is asked of this.
@@ -532,7 +535,10 @@ export function useQuestList(quests: QuestProgress[]): QuestListState {
   const questFavorites = useQuestFavorites()
   const questIgnored = useQuestIgnored()
   // The tab, the search and the two unstored switches ride the history entry a link leaves (lib/viewHistory.ts).
-  const [tab, setTab] = useHistoryState<TabKey>('posky', 'tab', 'quests')
+  const [tab, setTab] = useHistoryState<TabKey>('posky', 'tab', () => lastTab)
+  useEffect(() => {
+    lastTab = tab
+  }, [tab])
   const [selectedClasses, setSelectedClasses] = useStoredNames(SELECTED_CLASSES_KEY)
   const [islands, setIslands] = useStoredNames(ISLANDS_KEY)
   const [bosses, setBosses] = useStoredNames(BOSSES_KEY)

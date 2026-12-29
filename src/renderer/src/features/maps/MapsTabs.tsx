@@ -1,4 +1,4 @@
-// maps/MapsTabs — the Maps tab's views: the World map (the landing view), one zone's map, the advice, and
+// maps/MapsTabs — the Maps tab's views: the World map (a session's first view), one zone's map, the advice, and
 // the pointer to the leveling guide; never two at once.
 //
 // Owner, minutes after the advice panel landed (2026-09-12): *"do you see how the map is now so
@@ -10,8 +10,8 @@
 // individual ZONE maps would be its own tab that we can 'jump' to"). It is lazily loaded (its own chunk:
 // world/WorldMapView.tsx). A zone picked there jumps to the Zone view on that zone, and the Zone view then
 // shows "World map" to go back (always; the mouse's Back too after a jump from the World map). An
-// arrival that names a zone (another tab's "Show on map") parks 'map' (mapsSubView.ts) and lands on the
-// zone's map as it always did.
+// arrival that names a zone (another tab's "Show on map") asks for 'map' (mapsSubView.ts) and lands on the
+// zone's map as it always did. Any other arrival opens the view the tab was left on this session.
 //
 // ── ITS OWN COMPONENT FOR THE COMPLEXITY BAR, NOT FOR REUSE ──────────────────────────────────
 //
@@ -33,7 +33,7 @@
 // falls back to the arrival's view (`firstView`). MapZoneHistory.tsx is kept, unmounted; shared/zoneHistory.ts
 // still feeds the Leveling Stats range table (zoneExtras).
 
-import { Suspense, useState, type JSX, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type JSX, type ReactNode } from 'react'
 import { lazyView } from '../../lazyTab'
 import { Box, Button, CircularProgress, Stack, Tab } from '@mui/material'
 import { BETA_MARK_SX } from '../../components/navSx'
@@ -46,7 +46,7 @@ import { saveTravelEra, useTravelEra } from './useMapData'
 import MapZoneAdvice from './MapZoneAdvice'
 import { setLevelingSection } from '../leveling/levelingSection'
 import MapVoidlings from './MapVoidlings'
-import { takeMapsView, type MapsTab } from './mapsSubView'
+import { lastMapsView, setLastMapsView, type MapsTab } from './mapsSubView'
 
 /** Beta (owner, 2026-12-27): the menu's quiet "(beta)" after the tab's name. */
 const CARTOGRAPHER_LABEL = (
@@ -81,11 +81,10 @@ interface Parked {
 
 const TABS: readonly MapsTab[] = ['world', 'map', 'advice', 'voidlings', 'cartographer']
 
-/** The view a Back (or Forward) brought this tab back to (lib/viewHistory.ts), else the arrival's (mapsSubView.ts). */
+/** The view a Back (or Forward) brought this tab back to (lib/viewHistory.ts), else the last or asked-for one (mapsSubView.ts). */
 function firstView(back: Partial<Parked> | undefined): Parked {
-  const asked = takeMapsView()
   const tab = TABS.find((t) => t === back?.tab)
-  return tab === undefined ? { tab: asked, fromWorld: false } : { tab, fromWorld: back?.fromWorld === true }
+  return tab === undefined ? { tab: lastMapsView(), fromWorld: false } : { tab, fromWorld: back?.fromWorld === true }
 }
 
 /** The Era chip for the world, zone and voidling views; Where to level has its own, with its own choice (owner, 2026-12-09). */
@@ -103,6 +102,9 @@ export default function MapsTabs({ onPick, onOpenLeveling, onOpenStep, onOpenLoo
   const [fromWorld, setFromWorld] = useState(first.fromWorld)
   // a link out keeps the view on the history entry, so a Back from another tab (a mob's page) comes back to it
   useViewPart('maps', 'view', (): Parked => ({ tab, fromWorld }))
+  useEffect(() => {
+    setLastMapsView(tab)
+  }, [tab])
   const toWorld = (): boolean => {
     if (tab !== 'map' || !fromWorld) return false
     setTab('world')

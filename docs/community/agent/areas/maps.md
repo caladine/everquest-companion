@@ -104,7 +104,8 @@ raid-targets in [requirements](../../requirements/). Measured facts: [MEASURED.m
 
 ## The World map
 
-- World is the landing view. Every link that names a zone goes through the router's `openMapZone` or `openMapAt` and opens the Zone
+- World is a session's first view; after that the menu opens the view the tab was left on or last linked to
+  (`mapsSubView.ts`; owner, 2026-12-28). Every link that names a zone goes through the router's `openMapZone` or `openMapAt` and opens the Zone
   view; one that switched tabs by itself landed on World, and the owner reported it. `tests/zoneLinkOpener.test.mts` lists every caller.
 - A click on a bubble picks the zone; the panel's name or a double click opens its map (owner: "A single click showing the side panel is
   fine").
