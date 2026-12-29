@@ -158,6 +158,7 @@ import {
   shouldRearmStagedBuild,
   shouldRetryCheck
 } from '../shared/update'
+import { updaterOffReason } from '../shared/selfUpdate'
 import { logError, logInfo, logWarn } from './errorLog'
 import {
   UPDATER_LIBRARY_SOURCE,
@@ -670,15 +671,17 @@ export function initUpdater(
 
   // A packaged TEST build updates too (since test.20): its electron-builder.yml points the feed
   // at the fork's own releases, never the creator's, so the official app can never replace it.
-  if (!app.isPackaged) {
+  // A Mac build cannot install an update (selfUpdate.ts), so its updater is never started either.
+  const off = updaterOffReason(app.isPackaged, process.platform)
+  if (off !== null) {
     // Say so in the status itself: without the flag the chip renders "not checked yet"
     // forever (dev never checks), which reads as a broken updater rather than an absent one.
     // No checkedAt — a stamp inherited from the store would claim a check this process
     // never made.
-    lastStatus = { state: 'idle', disabled: true, autoUpdateOff }
+    lastStatus = { state: 'idle', disabled: true, ...(off === 'mac' ? { disabledWhy: off } : {}), autoUpdateOff }
     ipcMain.handle(IPC.installUpdate, noInstallInDev)
     ipcMain.handle(IPC.checkForUpdates, () => lastStatus)
-    logInfo('[everquest-companion] Auto-update disabled (dev / not packaged).')
+    logInfo(`[everquest-companion] Auto-update disabled (${off === 'mac' ? 'unsigned Mac build' : 'dev / not packaged'}).`)
     return
   }
 

@@ -1,91 +1,71 @@
-# Build the UNSIGNED Mac test app and start it. BY HAND ONLY, and it publishes nothing: the dmg and zip are files of the
-# run, gone after two weeks, for somebody with a Mac to try (docs/community/plans/2026-12-22-linux-mac.md).
+# Add the EXPERIMENTAL MAC files to a community release. IT STARTS BY ITSELF when a community-release.yml run (the
+# Windows release) ends in success, for that run's tag, and publishes. RELEASING.md, "The experimental Mac build".
+# NEVER RUN YET (2026-12-29): take this line out after the first green run.
 #
-#   gh workflow run community-mac.yml --repo kaltinril/everquest-companion --ref main_community -f chip=apple-silicon
+# By hand, to retry a release (chip: apple-silicon, intel or both):
+#   gh workflow run community-mac.yml --repo kaltinril/everquest-companion --ref main_community \
+#     -f tag=community-<version> -f chip=both -f publish=true      (without publish: build and start test only)
+# A plain test build of any branch that has this file, for no release:
+#   gh workflow run community-mac.yml --repo kaltinril/everquest-companion --ref <branch>
+# Its files belong to the run and are gone after two weeks. GitHub starts a workflow by hand only once its file is on the default branch.
 #
-# GitHub offers a workflow by hand only once this file is on the default branch. From then on `--ref <branch>` builds any
-# branch that also has it.
+# IT CANNOT HOLD WINDOWS, LINUX OR LATEST BACK. They do not know this workflow and never wait for it: this is a run of
+# its own, after the Windows one. A red run here means only that a Mac file is missing from the release.
 #
-# IT CANNOT HOLD A RELEASE BACK. No release workflow or script names it, it never runs by itself, and it has no secret and
-# no token that can write. A red run here says something about the Mac build and nothing about Windows or Linux.
+# THE TWO CHIPS DO NOT WAIT FOR EACH OTHER. Each is one call of community-mac-chip.yml, which builds, starts and then
+# publishes that chip alone. A chip that fails, or that GitHub finds no machine for, publishes nothing; the other one does.
 #
-# Each chip on its own machine: the engine is a native program, built for the chip it is built on.
+# `workflow_run` always runs main_community's copy of this file, so the release is named by TAG: the finished run's, or the
+# one typed. community-mac-chip.yml checks it before using it.
 
 name: community-mac
-run-name: Mac test build (${{ inputs.chip }})
+run-name: community-mac ${{ inputs.tag || github.event.workflow_run.head_branch || github.ref_name }}
 
 on:
+  workflow_run:
+    workflows: [community-release]
+    types: [completed]
   workflow_dispatch:
     inputs:
+      tag:
+        description: 'The published release, community-x.y.z (empty: a test build of the branch)'
+        type: string
+        default: ''
       chip:
         description: 'Which Mac to build for'
         type: choice
-        options: [apple-silicon, intel, both]
-        default: apple-silicon
+        options: [both, apple-silicon, intel]
+        default: both
+      publish:
+        description: 'Add the files to the release (off: build and test only)'
+        type: boolean
+        default: false
 
 permissions: {}
 
-concurrency:
-  group: community-mac-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  build:
-    name: Build and start (${{ matrix.arch }})
+  chip:
+    name: ${{ matrix.chip }}
+    # After a Windows release: only a green one, started by a tag pushed to this repository.
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository) }}
     strategy:
       fail-fast: false
       matrix:
         include: >-
-          ${{ fromJSON(inputs.chip == 'both'
-          && '[{"os":"macos-15","arch":"arm64"},{"os":"macos-15-intel","arch":"x86_64"}]'
-          || inputs.chip == 'intel' && '[{"os":"macos-15-intel","arch":"x86_64"}]'
-          || '[{"os":"macos-15","arch":"arm64"}]') }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+          ${{ fromJSON(inputs.chip == 'intel' && '[{"os":"macos-15-intel","chip":"x64"}]'
+          || inputs.chip == 'apple-silicon' && '[{"os":"macos-15","chip":"arm64"}]'
+          || '[{"os":"macos-15","chip":"arm64"},{"os":"macos-15-intel","chip":"x64"}]') }}
+    # The most any job in the called file may have. Its build job takes read only; its publish job takes both.
     permissions:
-      contents: read
-    env:
-      # Never look for a certificate: the build is sealed ad hoc (electron-builder.yml `mac.identity`).
-      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      ARCH: ${{ matrix.arch }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7 (v7.1.0)
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npm run deps:electron
-      - name: Build the dmg and zip
-        run: |
-          npm run build
-          npm run build:engine
-          npx electron-builder --mac --publish never
-      - name: Check what was packed
-        shell: bash
-        run: |
-          set -euo pipefail
-          app=$(find "$PWD/release" -maxdepth 3 -name 'EQ Legends Companion CE.app' -type d | head -1)
-          [ -n "$app" ] || { echo "STOP: no app was packed" >&2; exit 1; }
-          echo "APP=$app" >> "$GITHUB_ENV"
-          engine="$app/Contents/Resources/engine/engined"
-          [ -x "$engine" ] || { echo "STOP: the engine is not in the app, or cannot be started" >&2; exit 1; }
-          [ "$(lipo -archs "$engine")" = "$ARCH" ] || { echo "STOP: the engine is for $(lipo -archs "$engine"), not $ARCH" >&2; exit 1; }
-          [ "$(lipo -archs "$app/Contents/MacOS/EQ Legends Companion CE")" = "$ARCH" ] || { echo "STOP: the app is for another chip" >&2; exit 1; }
-          [ ! -e "$app/Contents/Resources/app-update.yml" ] || { echo "STOP: the app carries an update feed" >&2; exit 1; }
-          codesign --verify --deep --strict --verbose=2 "$app"
-          codesign --display --verbose=2 "$app" 2>&1 | grep 'Signature=adhoc'
-      - name: Start the packaged app
-        run: node --import tsx scripts/community/mac-smoke.mts "$APP" --shots mac-shots
-      # Kept when the start failed too: a Mac owner can learn more from the files than from the log.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7 (v7.0.2)
-        if: ${{ !cancelled() }}
-        with:
-          name: mac-test-build-${{ matrix.arch }}
-          path: |
-            release/*/*.dmg
-            release/*/*.zip
-            mac-shots/*.png
-          if-no-files-found: error
-          retention-days: 14
+      contents: write
+      actions: read
+    uses: ./.github/workflows/community-mac-chip.yml
+    with:
+      os: ${{ matrix.os }}
+      chip: ${{ matrix.chip }}
+      tag: ${{ inputs.tag || github.event.workflow_run.head_branch || '' }}
+      windows-sha: ${{ github.event.workflow_run.head_sha || '' }}
+      publish: ${{ github.event_name == 'workflow_run' || inputs.publish == true }}

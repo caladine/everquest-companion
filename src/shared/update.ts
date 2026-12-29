@@ -8,6 +8,7 @@
 // The effectful half (electron-updater wiring, IPC, persistence) lives in
 // src/main/updater.ts; the chip lives in components/UpdateChip.tsx.
 
+import { updatesOffWords } from './selfUpdate'
 import type { UpdateStatus } from './types'
 
 // ---------------------------------------------------------------- cadence
@@ -921,8 +922,8 @@ export function updatePrefsChip(
   ui: UpdateChipState,
   cooldown: boolean
 ): UpdatePrefsChip {
-  // Dev build: the updater is off, so "up to date" would be a claim no check ever made.
-  if (status.disabled) return { label: 'dev build - updates off', color: 'default' }
+  // Dev or Mac build: the updater is off, so "up to date" would be a claim no check ever made.
+  if (status.disabled) return { label: updatesOffWords(status.disabledWhy).chip, color: 'default' }
   const resting = status.state === 'idle' || (ui.kind === 'quiet' && status.state === 'ready')
   if (!resting) return PREFS_CHIP[status.state]
   // A check cut short reached no verdict, so none of the resting labels below is its to claim.

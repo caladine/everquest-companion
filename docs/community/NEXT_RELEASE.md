@@ -45,6 +45,8 @@ Rewrite them for players then. Keep the thanks.
   update still renames your file, so a shortcut to the old name must be made again, once.
 - Linux: closing the app with an update waiting installs it and leaves the app closed.
 - Linux: the app also starts through XWayland when it was started with `--appimage-extract-and-run`, and comes back after putting a log back.
+- Mac: there is now an experimental Mac download on the release page, one file for Apple Silicon and one for Intel. No GitHub account is needed. It is unsigned, so macOS blocks it until you
+  choose Open Anyway, and you update it by hand. We have never tried it on a real Mac: please report problems. Steps: https://github.com/kaltinril/everquest-companion/blob/main_community/docs/INSTALL-MAC.md
 - Dungeon Crawls: Crawl runs on Overview has a new view, Best for motes. It compares your own finished crawls by motes and fragments per run and per
   hour, for each zone and tier. Pick a grade to count only that one.
 - Dungeon Crawls: when a crawl is done, the Crawl runs window and the crawl overlay say what it gave: time, motes, fragments, coin, kill XP, AA, loot and deaths.

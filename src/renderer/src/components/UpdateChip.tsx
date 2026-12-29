@@ -5,6 +5,7 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import NewReleasesIcon from '@mui/icons-material/NewReleases'
 import type { UpdateStatus } from '@shared/types'
 import { checkEarnsCooldown, readyChipTip, updateChipLine, updateChipState } from '@shared/update'
+import { updatesOffWords } from '@shared/selfUpdate'
 import { formatAge } from '../lib/formatDate'
 import { hostPlatform, versionLabel } from '../lib/hostPlatform'
 
@@ -212,11 +213,12 @@ function DownloadingChip({ percent }: { percent: number }): JSX.Element {
 }
 
 /**
- * Dev build: the updater is OFF, and the line says so. Without this the dev app showed
+ * Dev build, or a Mac build that cannot update itself: the updater is OFF, and the line says so. Without this the dev app showed
  * "not checked yet" forever — a truthful but misleading state that reads as a broken
  * production updater. Static text, not a button: clicking would no-op.
  */
-function DisabledChip({ version, notes }: { version: string; notes: JSX.Element | null }): JSX.Element {
+function DisabledChip({ version, why, notes }: { version: string; why: UpdateStatus['disabledWhy']; notes: JSX.Element | null }): JSX.Element {
+  const words = updatesOffWords(why)
   return (
     <VersionRow
       notes={notes}
@@ -224,10 +226,10 @@ function DisabledChip({ version, notes }: { version: string; notes: JSX.Element 
         <Typography
           data-testid="update-chip-disabled"
           variant="caption"
-          title="Only the installed app auto-updates."
+          title={words.tip}
           sx={{ display: 'block', color: 'text.disabled', lineHeight: 1.4, cursor: 'default' }}
         >
-          {version ? `v${version} · ` : ''}updates off (dev)
+          {version ? `v${version} · ` : ''}{words.line}
         </Typography>
       }
     />
@@ -420,7 +422,7 @@ export function UpdateChip({ onWhatsNew, rail = false }: { onWhatsNew: () => voi
   // those two states carry it.
   const notes = <NotesButton onOpen={onWhatsNew} />
 
-  if (ui.kind === 'quiet' && ui.disabled) return <DisabledChip version={version} notes={notes} />
+  if (ui.kind === 'quiet' && ui.disabled) return <DisabledChip version={version} why={status.disabledWhy} notes={notes} />
 
   // Working / quiet. The cooldown window ALSO disables re-checking — no spinner, no extra
   // chrome, the button just won't fire again for a few seconds. One click's answer is valid
