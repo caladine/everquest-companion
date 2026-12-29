@@ -5,7 +5,8 @@
  *   node --import tsx scripts/community/mac-smoke.mts "<...>/EQ Legends Companion CE.app" [--shots <folder>] [--arch x64]
  *
  * `--arch x64`: the Intel app on an Apple Silicon Mac, translated by Rosetta. The same checks, and two more: the app and
- * its engine really run as Intel programs. That is not a real Intel Mac.
+ * its engine really run as Intel programs. Every wait may take five times as long: the first start is translated as it
+ * runs, and took over two minutes (2026-12-29). That is not a real Intel Mac.
  *
  * It runs as a player's copy does, on a throwaway home folder that holds a CrossOver bottle with a staged log. macOS may
  * still hand the app the real settings folder whatever HOME says, so it starts only on a build machine (CI=true).
@@ -26,6 +27,7 @@ const args = process.argv.slice(2)
 const bundle = args[0]
 const shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : undefined
 const underRosetta = args.includes('--arch') && args[args.indexOf('--arch') + 1] === 'x64'
+const patience = underRosetta ? 5 : 1
 if (process.platform !== 'darwin' || !bundle || process.env.CI !== 'true') {
   console.error('usage (on a Mac build machine, CI=true): node --import tsx scripts/community/mac-smoke.mts <the .app> [--shots <folder>]')
   process.exit(2)
@@ -38,7 +40,7 @@ function check(name: string, ok: boolean, detail = ''): void {
 }
 
 async function until(ask: () => boolean | Promise<boolean>, ms: number): Promise<boolean> {
-  const end = performance.now() + ms
+  const end = performance.now() + ms * patience
   while (performance.now() < end) {
     if (await ask()) return true
     await new Promise((r) => setTimeout(r, 200))
@@ -72,7 +74,12 @@ for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !DROPPE
 env.HOME = home
 
 const programs = join(resolve(bundle), 'Contents', 'MacOS')
-const app = await electron.launch({ executablePath: join(programs, readdirSync(programs)[0]), args: ['--mute-audio'], cwd: home, env, timeout: 120_000 })
+const launchedAt = performance.now()
+const app = await electron.launch({ executablePath: join(programs, readdirSync(programs)[0]), args: ['--mute-audio'], cwd: home, env, timeout: 120_000 * patience }).catch((err: unknown) => {
+  shoot('0-did-not-start')
+  throw err
+})
+console.log(`  the app answered after ${String(Math.round((performance.now() - launchedAt) / 1000))} s`)
 let said = ''
 const child = app.process()
 child.stdout?.on('data', (d: Buffer) => (said += d.toString()))
@@ -150,7 +157,7 @@ try {
 } catch (err) {
   check('no step threw', false, String(err))
 } finally {
-  await Promise.race([app.close().catch(() => undefined), new Promise((r) => setTimeout(r, 15_000))])
+  await Promise.race([app.close().catch(() => undefined), new Promise((r) => setTimeout(r, 15_000 * patience))])
   child.kill('SIGKILL')
 }
 check('quitting takes the engine with it', await until(() => !engineRuns(), 10_000))
