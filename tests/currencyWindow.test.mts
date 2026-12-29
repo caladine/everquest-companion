@@ -118,6 +118,14 @@ test('the void estimate says its sum in the hover, the week under the name', () 
   assert.equal(currencyHint(r), 'Your export had 1, plus 1 given since. Spending one prints nothing.')
 })
 
+test('a claimed void mote after a Kunark task: the hover still asks for a new export once the task is newer', () => {
+  // the claim (T + 2 h) is in voidGiven and in no task; the silent task (T + 4 h) came after the export
+  const r = row({ exported: { 'void-touched potential': 1 }, exportAt: T + 3 * H, voidGiven: [T + 2 * H], raidsDone: [T + 4 * H] }, VOID_MOTE)
+  assert.ok(r)
+  assert.deepEqual([r.note, r.count, r.acquired, r.acquiredAtLeast], ['Raid tasks this week: 1 of 3', 1, 1, true])
+  assert.equal(currencyHint(r), '1 raid task done since this export. Run /outputfile inventory in game to count its motes.')
+})
+
 test('Kunark raid tasks print no given line: both void motes say the week in tasks, and an older export says to run a new one', () => {
   // the owner's Dec 15: three tasks done, the export of 21:57 before the third, no given line
   const x = { exported: { 'void-touched potential': 2, 'void fragment of the beyond': 2 }, exportAt: T + 3 * H, voidGiven: [T - 14 * 24 * H], raidsDone: [T - 14 * 24 * H, T + H, T + 2 * H, T + 4 * H] }

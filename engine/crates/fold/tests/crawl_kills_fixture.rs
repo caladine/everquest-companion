@@ -66,6 +66,20 @@ fn the_guards_kills_make_up_the_37_and_the_npc_pet_does_not_count() {
         (7 * 60 + 14) * 1000,
         "zone line 20:19:22 to completion 20:26:36"
     );
+    // What it gave, counted by hand from the log's lines.
+    let gains = &run["gains"];
+    assert_eq!(
+        gains["potential"],
+        serde_json::json!([
+            { "n": "Mote of Potential", "c": 2 },
+            { "n": "Fragment of Major Potential", "c": 4 }
+        ])
+    );
+    let numbers = ["copper", "kept", "sold", "aa", "deaths", "xpUnstated"];
+    assert_eq!(
+        numbers.map(|k| gains[k].as_i64()),
+        [1055, 20, 9, 1, 0, 0].map(Some)
+    );
     // You are back in the hub, whose zone line shares the instance's base name.
     assert_eq!(state["live"]["inside"], false);
     assert_eq!(state["live"]["count"], 37);

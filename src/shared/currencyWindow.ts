@@ -115,7 +115,7 @@ export interface CurrencyInputs {
   exported: Readonly<Record<string, number>> | null
   /** when the export was written, epoch ms */
   exportAt?: number
-  /** each `You have been given: Void-Touched Potential`, epoch ms */
+  /** each Void-Touched Potential the log shows arriving, a claimed one too, epoch ms */
   voidGiven: readonly number[]
   /** each weekly raid task done (shared/weeklyRaids.ts `weeklyRaidsDone`), epoch ms */
   raidsDone: readonly number[]
@@ -214,8 +214,8 @@ function raidWeek(x: CurrencyInputs): { note: string; hint?: string } {
   const week = x.raidsDone.filter((t) => t >= x.weekStart).length
   const note = `Raid tasks this week: ${String(week)} of ${String(VOID_MOTES_PER_WEEK)}`
   const at = x.exportAt
-  const silent = x.exported === null || at === undefined ? 0 : x.raidsDone.filter((t) => t > at).length - x.voidGiven.filter((t) => t > at).length
-  if (silent <= 0) return { note }
+  const silent = x.exported === null || at === undefined ? 0 : x.raidsDone.filter((t) => t > at && !x.voidGiven.includes(t)).length
+  if (silent === 0) return { note }
   return { note, hint: `${String(silent)} raid task${silent === 1 ? '' : 's'} done since this export. Run /outputfile inventory in game to count ${silent === 1 ? 'its' : 'their'} motes.` }
 }
 
@@ -223,7 +223,7 @@ function raidWeek(x: CurrencyInputs): { note: string; hint?: string } {
 function voidMoteRow(c: CurrencyItem, x: CurrencyInputs, key: Key): CurrencyRow {
   const { note: weekLine, hint: stale } = raidWeek(x)
   const acquired = x.voidGiven.length
-  const more = x.raidsDone.length > acquired ? { acquiredAtLeast: true } : {}
+  const more = x.raidsDone.some((t) => !x.voidGiven.includes(t)) ? { acquiredAtLeast: true } : {}
   if (x.exported === null) return { ...c, count: null, source: 'unknown', note: weekLine, acquired, ...more }
   const held = x.exported[key(c.item)] ?? 0
   const since = x.exportAt === undefined ? 0 : x.voidGiven.filter((t) => t > (x.exportAt ?? 0)).length

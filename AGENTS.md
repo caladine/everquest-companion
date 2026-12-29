@@ -280,8 +280,8 @@ always-mounted detectors.
   are built from wiki page titles (`shared/wiki.ts`), and an unchecked `openExternal` would let one ask
   Windows to run `file:///…exe`. Widen it on purpose or not at all. An entry is a host plus an optional
   path: write the narrowest that serves the link (owner, JOS-263). Today: the wiki hosts whole, because
-  a wiki path is a title we cannot predict; the two repos' paths on github.com; and the one licence
-  deed on creativecommons.org. The path is matched by segment (`…-companion-evil` is not inside
+  a wiki path is a title we cannot predict; the two repos' paths on github.com; and the two
+  licence deeds of the wiki's text on creativecommons.org. The path is matched by segment (`…-companion-evil` is not inside
   `…-companion`) on the normalised URL, so `..` and `%2e%2e` are resolved before the check.
 - **All permissions are denied** for every session (`hardenSession`); this app needs none. The pure
   policy is in `src/main/security.ts`, pinned by `tests/security.test.mts`, which never skips.

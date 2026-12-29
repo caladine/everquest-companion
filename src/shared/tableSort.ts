@@ -78,6 +78,8 @@ export const TABLE_SORT_KEYS = {
   questEpicKeep: 'eq.quests.epicKeep.sort',
   // the Dungeon Crawl past runs (2026-12-04)
   crawlRuns: 'eq.overview.crawlRuns.sort',
+  // the same runs by zone and tier, for motes (2026-12-29)
+  crawlPlaces: 'eq.overview.crawlPlaces.sort',
   // the Chat tab's messages (2026-12-06)
   chat: 'eq.chat.sort',
   // the Maps tab's Voidlings list (2026-12-08)

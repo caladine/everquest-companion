@@ -27,7 +27,9 @@ pub struct OtherCombatants {
     shapes: HashMap<String, bool>,
     /// Names a stronger model has claimed as a pet — yours, somebody else's, or self-declared. The
     /// pet models are authoritative for pet attribution, so once one speaks this ladder never books
-    /// the name again and any row it already booked is retracted. Permanent for the session.
+    /// the name again and any row it already booked is retracted. Permanent for the session. A name
+    /// from the game's summoned-pet table is the exception: its unclaimed damage is recorded, and
+    /// kept, as "owner unknown" (`recordable_attacker`, `pet_sentence`).
     pets: HashSet<String>,
     /// Names that have landed damage ON YOU while shaped like a player.
     ///
