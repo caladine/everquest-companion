@@ -44,7 +44,7 @@ export const AA_EFFECT_DEFS: Readonly<Record<string, AaEffectDef>> = {
   'Combat Stability': ['defense', 'AC soft cap'],
   'Crafting Mastery': ['trade', 'Tradeskills past 200'],
   'Fear Resistance': ['resists', 'Fear resist'],
-  'First Aid': ['health', 'Bind wound to', '80/90/100/100/100/100/?/?', '%'],
+  'First Aid': ['health', 'Bind wound to', '80/90/100/100/100/100/100/?', '%'],
   Foraging: ['trade', 'Forage cap', '+50'],
   'Full Potential': ['utility', 'Storage slots', '+130'],
   'Gather Party': ['utility', 'Party ports to you', ON],
@@ -63,7 +63,7 @@ export const AA_EFFECT_DEFS: Readonly<Record<string, AaEffectDef>> = {
   'Widened Perception': ['utility', 'Loadout slots', '+1'],
   // Archetype
   Acrobatics: ['utility', 'Safe fall'],
-  Ambidexterity: ['offense', 'Dual wield chance', '+32/?', '%'],
+  Ambidexterity: ['offense', 'Dual wield chance', '+32/+32', '%'],
   'Burst of Power': ['offense', 'Flurry chance'],
   "Companion's Discipline": ['pet', 'Pet hold and greater hold', ON],
   'Critical Affliction': ['casting', 'DoT crit chance'],

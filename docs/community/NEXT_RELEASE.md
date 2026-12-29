@@ -37,3 +37,5 @@ Rewrite them for players then. Keep the thanks.
 - Best in slot and Gear: Ambidexterity rank 2 gives the off hand 20% of the damage bonus.
 - Best in slot: when a hand is left empty although the weapon you wear is better today, the card says so and why. Turn on Keep higher ranks to count
   what you wear at its own rank.
+- Maps opens on the sub tab you left it on, for example the Cartographer. So do Alt. Adv., Plane of Sky and Macros > Reference.
+- Alt. Adv.: many question marks are now real numbers, such as Strikethrough rank 3 (20% for 4 points) and Combat Fury rank 6 (10% for 9 points, from level 53).
