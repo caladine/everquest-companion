@@ -140,6 +140,12 @@ owner's log (1.4 million lines), so nobody has to earn them again:
 - The 100% mark is for the owner's own characters only (`CRAWL_MARK_DEVS`), to gather data. Owner: "We want to accurately
   calculate the number of mobs in a DC that are required to complete it". A crawl needs its count and its named, so the
   count at completion is too high when the named came last. Nobody else sees it, and it has no setting.
+- What a run gave (`crawl_gains.rs`, measured in MEASURED.md "What a Dungeon Crawl gives"): counted from the zone line to the
+  completion, only while `PlaceTrack` says you stand in that instance. After it, only the Reward Chest and corpses of mobs slain
+  before the end. Coin is corpse coin plus auto-sold loot, never a vendor's.
+- When the log cannot say whether a stretch was in the instance, the run has no `gains` and every screen says unknown. Never 0.
+- Item names are kept for the newest finished run and the live one only. All other runs keep numbers.
+- Best for motes (`shared/crawlMotes.ts`) ranks places with 3 or more runs and leaves out runs from before the chest patch.
 - Open: the total of rares is not in the log, and a con-rare mob the catalog does not place in the zone is not listed.
 
 ## Copy

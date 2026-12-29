@@ -168,6 +168,11 @@ export function formatSkillRate(n: number): string {
   return `${formatSmall(n)}/hr`
 }
 
+/** An hourly rate in a column whose heading says what it counts: '3.20', '12.4'. */
+export function formatPerHour(n: number): string {
+  return formatSmall(n)
+}
+
 /** PLATINUM per hour: '1.25 pp/hr'. */
 export function formatPlatRate(n: number): string {
   return `${formatSmall(n)} pp/hr`

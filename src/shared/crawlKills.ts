@@ -11,6 +11,7 @@
 //
 // Pure, relative imports; tests/crawlKills.test.mts.
 
+import { gainedMotes, type CrawlGains } from './crawlGains'
 import { afterKunarkLaunch } from './planner/statCaps'
 import { sortByColumn, type ColumnSort } from './tableSort'
 import { zoneBaseName } from './zones'
@@ -52,6 +53,8 @@ export interface CrawlRun {
   petsExcluded: number
   /** Each counted kill, on the live run only (the copies in `runs` drop it). */
   kills?: CrawlKill[]
+  /** What it gave you; absent when the log does not settle it (shared/crawlGains.ts). */
+  gains?: CrawlGains
 }
 
 /** The newest run, and whether you stand in its instance now. */
@@ -332,6 +335,11 @@ export function crawlStatus(snap: CrawlKillsSnap, now?: number): CrawlStatus | n
   }
 }
 
+/** The newest finished run: what the "Last crawl" summary shows. */
+export function lastCrawl(runs: readonly CrawlRun[]): CrawlRun | null {
+  return runs.filter((r) => r.doneTs !== undefined).at(-1) ?? null
+}
+
 /** One completed run as the past-runs table shows it. */
 export interface CrawlRunRow {
   key: string
@@ -344,6 +352,9 @@ export interface CrawlRunRow {
   doneTs: number
   /** The fastest finished run of its zone and tier (`crawlBest`). */
   best: boolean
+  /** Motes looted in it; null when unknown. */
+  motes: number | null
+  gains: CrawlGains | null
 }
 
 /** Completed runs, newest first, each with the count its zone needs and its zone's best marked. */
@@ -366,20 +377,22 @@ export function crawlRunRows(runs: readonly CrawlRun[]): CrawlRunRow[] {
       needed: needs.get(side) ?? null,
       durationMs: r.doneTs - r.startTs,
       doneTs: r.doneTs,
-      best: bests.get(r.zone) === r.doneTs
+      best: bests.get(r.zone) === r.doneTs,
+      motes: r.gains === undefined ? null : gainedMotes(r.gains),
+      gains: r.gains ?? null
     })
   }
   return rows.reverse()
 }
 
-export type CrawlRunSortKey = 'zone' | 'tier' | 'instance' | 'kills' | 'durationMs' | 'doneTs'
+export type CrawlRunSortKey = 'zone' | 'tier' | 'instance' | 'kills' | 'motes' | 'durationMs' | 'doneTs'
 
-export const CRAWL_RUN_SORT_KEYS: readonly CrawlRunSortKey[] = ['zone', 'tier', 'instance', 'kills', 'durationMs', 'doneTs']
+export const CRAWL_RUN_SORT_KEYS: readonly CrawlRunSortKey[] = ['zone', 'tier', 'instance', 'kills', 'motes', 'durationMs', 'doneTs']
 
 /** The past-runs table's sort (`tableSort.ts` rule): one column, either way; ties newest first;
  *  no sort keeps the rows newest first. */
 export function sortCrawlRunRows(rows: readonly CrawlRunRow[], sort: ColumnSort<CrawlRunSortKey> | null): CrawlRunRow[] {
-  return sortByColumn(rows, sort, (r, key) => (key === 'instance' ? r.instance : r[key]), (r) => -r.doneTs)
+  return sortByColumn(rows, sort, (r, key) => r[key], (r) => -r.doneTs)
 }
 
 /** A snapshot this module can read, or the empty one. */

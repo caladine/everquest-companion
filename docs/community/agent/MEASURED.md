@@ -797,6 +797,23 @@ From 95 finished crawls in the owner's logs, 2026-08-12 to 2026-12-03 (engine `c
 - **The number is nearly fixed per zone line, not exact.** New Sebilis Expedition 4 needed 37 in 32 of 39 runs (36 to 39). Longer runs ended on a named that is not always up; the short ones follow a death of the player's. So the app shows the most common count and the spread.
 - Since Kunark the Plane of Hate needs a lower share of its kills (patch notes), so its old counts no longer hold there.
 
+### What a Dungeon Crawl gives
+
+From 126 finished crawls in the owner's logs, 2026-08-12 to 2026-12-28. Measure again: run `parity --snapshots` on a log and read `gains` in `crawlKills`.
+
+- **The 2026-11-10 patch moved the reward chest from motes to fragments.** Per run:
+
+  | Runs finished | Runs | Motes from the chest | Fragments from the chest | Motes from corpses |
+  | --- | --- | --- | --- | --- |
+  | before Nov 10 | 13 | 6.69 | 0 | 10.54 |
+  | Nov 10 to Dec 8 | 86 | 0.69 | 3.95 | 3.57 |
+  | after Dec 8 | 27 | 0.81 | 3.78 | 4.15 |
+
+- The chest is opened 0 to 283 seconds after the completion line, and always before leaving.
+- `You gained reward experience from the Dungeon Crawl!` carries no amount, so a run's XP is its kill XP only. 2,331 kills printed no amount either.
+- Mobs can be killed after the end: 13 motes came from those corpses. They are not the run's.
+- An unfinished private instance reads like a Normal instance that is no crawl, so abandoned runs cannot be listed.
+
 ### Dungeon Crawl rares
 
 - The in-game tracker shows the percent and the rares killed. None of it reaches the log. The only sign of a rare is the con: `<mob> - a rare creature - <faction> -- ...`.

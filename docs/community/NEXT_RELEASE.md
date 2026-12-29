@@ -45,3 +45,7 @@ Rewrite them for players then. Keep the thanks.
   update still renames your file, so a shortcut to the old name must be made again, once.
 - Linux: closing the app with an update waiting installs it and leaves the app closed.
 - Linux: the app also starts through XWayland when it was started with `--appimage-extract-and-run`, and comes back after putting a log back.
+- Dungeon Crawls: Crawl runs on Overview has a new view, Best for motes. It compares your own finished crawls by motes and fragments per run and per
+  hour, for each zone and tier. Pick a grade to count only that one.
+- Dungeon Crawls: when a crawl is done, the Crawl runs window and the crawl overlay say what it gave: time, motes, fragments, coin, kill XP, AA, loot and deaths.
+- The first start after this update reads your archived logs once more in the background, so older crawls get their motes too. This takes a minute or two.

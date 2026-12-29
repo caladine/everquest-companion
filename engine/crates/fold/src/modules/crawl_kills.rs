@@ -26,7 +26,9 @@
 //!   slain name, who got it), for the Dungeon Crawl 100% mark (owner, 2026-12-08: "We want to
 //!   accurately calculate the number of mobs in a DC that are required to complete it";
 //!   `shared/crawlMark.ts`). The copy in `runs` drops them, so the runs list stays small.
+//! - What a run gave (motes, loot, coin, experience, deaths) is `crawl_gains.rs`, on the run as `gains`.
 
+use super::crawl_gains::{Bounds, GainTrack, Gains};
 use super::crawl_kills_rules::{classify, Credit, Ctx, Pets, Verdict};
 use super::gaps_players::Players;
 use crate::event::{Event, Kind};
@@ -121,6 +123,9 @@ pub struct Run {
     /// Each counted kill, on the live run and the stay only (`KILLS_CAP`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     kills: Vec<Kill>,
+    /// What it gave; absent when the log does not settle it (`crawl_gains.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    gains: Option<Gains>,
     #[serde(skip_serializing_if = "crate::persist::output_only", default)]
     away_since: Option<i64>,
 }
@@ -132,6 +137,7 @@ impl Run {
             instance,
             evidence,
             start_ts: ts,
+            gains: Some(Gains::default()),
             ..Run::default()
         }
     }
@@ -155,6 +161,13 @@ impl Run {
         true
     }
 
+    fn bounds(&self) -> Bounds {
+        Bounds {
+            start: self.start_ts,
+            done: self.done_ts,
+        }
+    }
+
     /// Done, and `ts` is past the completion's own second.
     fn closed_at(&self, ts: i64) -> bool {
         self.done_ts.is_some_and(|done| ts / 1000 != done / 1000)
@@ -174,6 +187,7 @@ pub struct CrawlKillsModule {
     pending: Vec<Evidence>,
     pets: Pets,
     players: Players,
+    track: GainTrack,
     seq: i64,
     announce: crate::announce::Announce,
 }
@@ -183,6 +197,7 @@ impl CrawlKillsModule {
     pub fn new(me: Option<&str>) -> Self {
         CrawlKillsModule {
             me: me.map(id_key).unwrap_or_default(),
+            track: GainTrack::new(me),
             ..Self::default()
         }
     }
@@ -195,10 +210,65 @@ impl CrawlKillsModule {
         self.pending.clear();
         self.pets.clear();
         self.players.clear();
+        self.track.clear();
     }
 
-    /// A zone line: resume, start or leave a run. True when the published state moved.
+    /// The finished run's copy in `runs` gains what the run gained after its completion line.
+    fn sync_gains(&mut self) {
+        let done = self.run.as_ref().filter(|r| r.done_ts.is_some());
+        if let (Some(run), Some(last)) = (done, self.runs.last_mut()) {
+            last.gains.clone_from(&run.gains);
+        }
+    }
+
+    /// The lines that say where you are, for `gains`. True when the published state moved.
+    fn on_track(&mut self, ev: &Event) -> bool {
+        let inside = self.inside;
+        let run = if inside {
+            &mut self.run
+        } else {
+            &mut self.stay
+        };
+        self.track.track(ev, run.as_mut().map(|r| &mut r.gains)) && inside
+    }
+
+    /// Loot, coin, experience, an ability point or your death. True when the published state moved.
+    fn on_gain(&mut self, ev: &Event) -> bool {
+        let inside = self.inside;
+        let Some(run) = (if inside {
+            &mut self.run
+        } else {
+            &mut self.stay
+        })
+        .as_mut() else {
+            return false;
+        };
+        let moved = self.track.take(ev, run.bounds(), &mut run.gains);
+        if moved && inside {
+            self.sync_gains();
+        }
+        moved && inside
+    }
+
+    /// A zone line, for the run and for its gains. True when the published state moved.
     fn on_zone(&mut self, ts: i64, line: &str) -> bool {
+        let was_inside = self.inside;
+        let ending = if was_inside {
+            &mut self.run
+        } else {
+            &mut self.stay
+        };
+        let corrected = self
+            .track
+            .leave(ts, line, ending.as_mut().map(|r| &mut r.gains));
+        let moved = self.step(ts, line);
+        let beginning = if self.inside { &self.run } else { &self.stay };
+        self.track.enter(beginning.as_ref().map(|r| &r.gains));
+        moved || (corrected && was_inside)
+    }
+
+    /// Resume, start or leave a run.
+    fn step(&mut self, ts: i64, line: &str) -> bool {
         self.pets.zoned();
         self.pending.retain(|e| ts - e.ts <= EVIDENCE_MS);
         let was_inside = self.inside;
@@ -266,7 +336,11 @@ impl CrawlKillsModule {
         let Some(run) = self.run.as_mut().filter(|r| r.done_ts.is_none()) else {
             return false;
         };
+        self.track.on_done(run.bounds(), &mut run.gains);
         run.done_ts = Some(ts);
+        if let Some(gains) = self.runs.last_mut().and_then(|r| r.gains.as_mut()) {
+            gains.drop_items();
+        }
         self.runs.push(Run {
             kills: Vec::new(),
             ..run.clone()
@@ -279,6 +353,10 @@ impl CrawlKillsModule {
 
     fn on_death(&mut self, ev: &Event) -> bool {
         let ts = ev.ts();
+        if let Some(run) = self.run.as_ref().filter(|_| self.inside) {
+            self.track
+                .slain(ts, ev.str("name").unwrap_or_default(), run.bounds());
+        }
         let target = if self.inside {
             self.run.as_mut()
         } else {
@@ -404,6 +482,7 @@ impl EqModule for CrawlKillsModule {
 
     fn on_event(&mut self, ev: &Event, _live: bool) {
         self.seq = ev.seq();
+        let tracked = self.on_track(ev);
         let changed = match ev.kind_of() {
             Kind::Epoch => {
                 self.clear();
@@ -434,9 +513,12 @@ impl EqModule for CrawlKillsModule {
                 false
             }
             Kind::Unknown | Kind::SelfWho => self.on_line(ev),
+            Kind::Loot | Kind::Coin | Kind::ExpGain | Kind::AaGain | Kind::PlayerDeath => {
+                self.on_gain(ev)
+            }
             _ => false,
         };
-        if changed {
+        if changed || tracked {
             self.announce.changed(self.seq);
         }
     }

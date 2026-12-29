@@ -55,6 +55,24 @@ fn copper_in(text: &str) -> Option<i64> {
     total
 }
 
+/// The copper a coin line, or a loot line that sold its item on the spot, brought in.
+pub(super) fn copper_of(ev: &Event) -> Option<i64> {
+    match ev.kind_of() {
+        // Only the clause before `from`: a merchant's name or the item sold follows it.
+        Kind::Coin => copper_in(
+            message_text_of(ev.raw())
+                .split(" from ")
+                .next()
+                .unwrap_or_default(),
+        ),
+        Kind::Loot if ev.str("disposition") == Some("sold") => ev
+            .raw()
+            .split_once(" sold it for ")
+            .and_then(|(_, price)| copper_in(price)),
+        _ => None,
+    }
+}
+
 /// The item a merchant sale was for: `... from Klok Nylsi for the Brownie Brain(s).` -> `Brownie Brain`.
 fn sold_item(ev: &Event) -> String {
     if ev.str("source") != Some("vendor") {
@@ -74,23 +92,10 @@ fn sold_item(ev: &Event) -> String {
 impl Ledger {
     /// Folds one event. True when a column moved.
     pub fn fold(&mut self, ev: &Event) -> bool {
-        let copper = match ev.kind_of() {
-            // Only the clause before `from`: a merchant's name or the item sold follows it.
-            Kind::Coin => copper_in(
-                message_text_of(ev.raw())
-                    .split(" from ")
-                    .next()
-                    .unwrap_or_default(),
-            ),
-            Kind::Loot if ev.str("disposition") == Some("sold") => ev
-                .raw()
-                .split_once(" sold it for ")
-                .and_then(|(_, price)| copper_in(price)),
-            Kind::PlayerDeath => {
-                return self.push_death(ev.ts(), ev.str("killer").unwrap_or_default())
-            }
-            _ => return false,
-        };
+        if ev.kind_of() == Kind::PlayerDeath {
+            return self.push_death(ev.ts(), ev.str("killer").unwrap_or_default());
+        }
+        let copper = copper_of(ev);
         match copper {
             Some(c) if c > 0 => {
                 self.coin_ts.push(ev.ts());
