@@ -57,7 +57,7 @@
 // This replaced the two-card pair and its base-to-base swap lines.
 
 import { ITEM_MERGE_MAX_TIER } from '../../../../shared/itemStats'
-import { isAmplified, percentLabel, withAmplification, type ItemUpgradeState } from '../../../../shared/itemUpgrade'
+import { isAmplified, percentLabel, upgradeStateForTier, withAmplification, type ItemUpgradeState } from '../../../../shared/itemUpgrade'
 import { GEAR_PERCENT_STAT_KEYS, GEAR_STAT_KEYS, isGearStatKey, type GearRow, type GearStatKey, type GearStats } from '../../../../shared/planner/gear'
 import { gearRatio, scaleGearRow } from '../../../../shared/planner/gearScale'
 import { countedState, markOwnAmplified, markOwnRank, type WornRank } from '../../../../shared/planner/ownRank'
@@ -134,6 +134,8 @@ export interface WornCell extends WornRank {
   leftOut?: { item: string; adds: string }
   /** the Best in slot sheet only: its Worn socket was emptied, so `row` is without the item's own worn effect: what that would add */
   emptied?: string
+  /** the Best in slot sheet only: a one-hand weapon's own ratio at the rank the copy has, whatever the slider says (`bisHandsText.wornBetterText`) */
+  ratioToday?: number
   row?: GearRow
 }
 
@@ -180,7 +182,14 @@ export function sheetWornCell(host: PlannerInventoryHost, byKey: ReadonlyMap<str
   const leftOut = movableWorn(host, byKey)
   const emptied = host.wornSocket === null && host.slot !== 'AMMO' ? wornStatsWords(byKey.get(host.key)?.worn?.stats ?? {}) : ''
   const row = markOwnAmplified(markOwnRank(read.row, state, host.tier, keepRank), state, read.amplified === true)
-  return { ...read, ...(leftOut === undefined ? {} : { leftOut }), ...(emptied === '' ? { row } : { emptied, row: { ...row, ownEmptied: true } }) }
+  return { ...read, ...ratioToday(own, byKey), ...(leftOut === undefined ? {} : { leftOut }), ...(emptied === '' ? { row } : { emptied, row: { ...row, ownEmptied: true } }) }
+}
+
+/** `WornCell.ratioToday`, for a one-hand weapon (one worn in Hands too) the item data knows. */
+function ratioToday(host: PlannerInventoryHost, byKey: ReadonlyMap<string, GearRow>): Pick<WornCell, 'ratioToday'> {
+  if (gearHandedness(byKey.get(host.key)?.skill) !== '1h') return {}
+  const ratio = gearRatio(wornCell(host, byKey, upgradeStateForTier(host.tier)).row?.stats ?? {})
+  return ratio === undefined ? {} : { ratioToday: ratio }
 }
 
 /** The card's and the hover's line for a worn effect the sheet does not count: another item's exaltation, or its own that was taken out. */
@@ -316,7 +325,7 @@ const ratioText = (v: number): string => v.toFixed(2)
 export function bothHandsRow(item: GearStats, main: GearStats | undefined, off: GearStats | undefined, offHand: OffHand | undefined): StatPair | undefined {
   if (offHand === undefined) return undefined
   const swing = (s: GearStats | undefined): Swing | undefined => (s === undefined ? undefined : { dmg: s.DMG, delay: s.DELAY })
-  const worn = handsRatio({ main: swing(main), off: swing(off) }, '1h', offHand.level, offHand.weight)
+  const worn = handsRatio({ main: swing(main), off: swing(off) }, '1h', offHand.level, offHand)
   if (!(worn.off > 0)) return undefined
   const mine = handsRatio({ main: swing(item) }, '2h', offHand.level)
   const diff = writtenDiffText(mine.total, worn.total, { places: 2 })
@@ -334,7 +343,7 @@ export function bothHandsRow(item: GearStats, main: GearStats | undefined, off: 
 /** The row's hover: what each side adds up to, then which off-hand chance was used and where it came from (`offHandText`). */
 function bothHandsTitle(worn: ReturnType<typeof handsRatio>, mine: ReturnType<typeof handsRatio>, offHand: OffHand): string {
   const side = (h: ReturnType<typeof handsRatio>): string => `${ratioText(h.main)} + ${ratioText(h.bonus)} damage bonus`
-  return `Damage per delay of both hands (eqlwiki's Dual Wield model). Worn: main hand ${side(worn)}, off hand ${ratioText(worn.offPlain)} x ${String(Math.round(offHand.weight * 100))}% = ${ratioText(worn.off)}. This item: ${side(mine)}. ${offHandText(offHand)}`
+  return `Damage per delay of both hands (eqlwiki's Dual Wield model). Worn: main hand ${side(worn)}, off hand ${worn.offBonus > 0 ? `(${ratioText(worn.offPlain)} + ${ratioText(worn.offBonus)} damage bonus)` : ratioText(worn.offPlain)} x ${String(Math.round(offHand.weight * 100))}% = ${ratioText(worn.off)}. This item: ${side(mine)}. ${offHandText(offHand)}`
 }
 
 /** One place the dump says is worn (or bare), with the copy in it read at the slider. */

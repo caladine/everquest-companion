@@ -24,8 +24,9 @@ import { cellValues, itemBudget, modelOffHand, type TierModel } from '@shared/pl
 import { sourceMob, sourceText } from '@shared/planner/sourceText'
 import { equipSlotOf, isAnyCell } from '@shared/planner/types'
 import { weaponSkillGap } from '@shared/planner/meleeModel'
-import { handSwingRow, handsWeaponLabel } from '@shared/planner/handsWeapon'
+import { handSwingRow, handsWeaponLabel, isHandSwing } from '@shared/planner/handsWeapon'
 import { skillModParts, type SkillModBoard, type SkillModPart } from '@shared/planner/bisSkillMods'
+import { handsNotes, shownPick } from './bisHandsText'
 import { bowArrowHint, bowText } from './bisBowText'
 import { budgetText, capsLine, compareHints, compareRows, hasteNote, mainHandText, offHandText, plusNote, weaponSkillText, type CompareRow, type Tone } from './bisText'
 import { leftOutText, wornName, type WornCell } from './gearCompare'
@@ -54,6 +55,8 @@ export interface BisCompareProps {
   label?: string
   /** a bare hand swings the weapon worn in Hands (Celestial Fists; `gearCompare.handsSwingWorn`): that worn copy, the worn side then its swing */
   fromHands?: WornCell
+  /** why the hand is left empty though the weapon worn in it is better today (`bisHandsText.wornBetterText`) */
+  wornBetter?: string
 }
 
 const TONE_COLOUR: Readonly<Record<Tone, string>> = { good: 'success.main', warn: 'warning.main', plain: 'text.secondary' }
@@ -104,7 +107,7 @@ function tableRows({ cell, model, setup, classes }: Pick<BisCompareProps, 'cell'
 
 function compareModel({ cell, worn, model, setup, classes, hasteRoom, level, label, fromHands }: BisCompareProps): CompareModel {
   const pick = cell.pick
-  const wornRow = worn?.row ?? (fromHands?.row === undefined ? undefined : handSwingRow(fromHands.row))
+  const wornRow = worn !== undefined ? worn.row : fromHands?.row === undefined ? undefined : handSwingRow(fromHands.row)
   const wornScore = wornRow === undefined ? undefined : cellScore(wornRow, cell.cell, cell, { model, setup, classes, hasteRoom })
   const same = pick !== undefined && wornRow?.key === pick.row.key
   const rows = tableRows({ cell, model, setup, classes }, wornRow)
@@ -114,7 +117,7 @@ function compareModel({ cell, worn, model, setup, classes, hasteRoom, level, lab
   const notes = compareNotes({ cell, wornRow: shownWorn, model }, picked, same ? undefined : wornScore)
   const caps = capsOf(cell, label, picked, shownWorn === undefined ? undefined : { row: shownWorn, score: wornScore })
   const hints = [...compareHints(rows, model.conv, level), ...ratioHint(rows, cell.cell, model)]
-  return { wornScore, same, rows, hints, notes, caps, budget: pick === undefined ? undefined : budgetText(itemBudget(pick.row, model)) }
+  return { wornScore, same, rows, hints, notes, caps, budget: pick === undefined || isHandSwing(pick.row) ? undefined : budgetText(itemBudget(pick.row, model)) }
 }
 
 /** The lines under the table: an untrained weapon, targets the items run past, haste that does not count (either item's). */
@@ -124,6 +127,7 @@ function compareNotes({ cell, wornRow, model }: Pick<BisCompareProps, 'cell' | '
   return [
     untrainedNote(cell, model),
     ...bowNotes(cell, wornRow, model),
+    ...handsNotes(cell.cell, pick?.row, wornRow),
     pick === undefined ? undefined : past(pick.row.name, picked?.terms ?? []),
     wornRow === undefined ? undefined : past(wornRow.name, wornScore?.terms ?? []),
     pick === undefined ? undefined : hasteNote(statsWithWorn(pick.row).HASTE, pick.hasteCounted, cell.otherHaste),
@@ -170,6 +174,15 @@ function ratioHint(rows: readonly CompareRow[], cell: BisCell['cell'], model: Ti
 /** The worn line: the copy in the place (name, tier, Amplification), or that the place is bare. The Gear tab's hover names the place in `label`. */
 export function WornPart({ worn, score, same, label = 'Worn:', fromHands }: { worn: WornCell | undefined; score?: number; same: boolean; label?: string; fromHands?: WornCell }): JSX.Element {
   // A bare hand swings the weapon worn in Hands (Celestial Fists; planner/handsWeapon.ts): say so, since its numbers fill the Worn column.
+  // Beside a pick (`score`) that swing is the worn side, named and scored like any other.
+  if (worn === undefined && fromHands !== undefined && score !== undefined) {
+    return (
+      <>
+        <CompareLine label={label} name={handsWeaponLabel(wornName(fromHands))} score={score} />
+        <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="compare-worn-empty">This hand is empty, so it swings the weapon in Hands (from your last /outputfile inventory).</Typography>
+      </>
+    )
+  }
   const swings = fromHands === undefined ? '' : `: it swings ${handsWeaponLabel(wornName(fromHands))}`
   if (worn === undefined) return <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="compare-worn-empty">{label === 'Worn:' ? 'Nothing worn here' : `${label} nothing worn there`}{swings} (from your last /outputfile inventory).</Typography>
   return (
@@ -196,6 +209,12 @@ export function LeftOutLine({ worn }: { worn: WornCell | undefined }): JSX.Eleme
   const text = worn === undefined ? undefined : leftOutText(worn)
   if (text === undefined) return null
   return <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="bis-left-out">{text}</Typography>
+}
+
+/** The empty hand's why, on its card and in its hover, while the weapon worn there is the better one today. */
+export function WornBetterLine({ text }: { text: string | undefined }): JSX.Element | null {
+  if (text === undefined) return null
+  return <Typography variant="caption" sx={{ color: 'warning.main' }} data-testid="bis-worn-better">{text}</Typography>
 }
 
 /** Behind the Details toggle: how the numbers were worked out. Closed each time the hover opens. */
@@ -226,12 +245,14 @@ function Details({ lines }: { lines: readonly { text: string; colour: string }[]
 }
 
 /** Which tier the numbers are at: the slider's (`plusNote`), or a side's own rank kept above it. */
-function tierLine({ cell, worn, plus, amplified }: BisCompareProps): string {
-  const own = ownRankHead({ plus, amplified, best: cell.pick?.row, worn: worn?.row })
-  return own === undefined ? plusNote(plus, worn, amplified) : `${own}.`
+function tierLine({ cell, worn, plus, amplified, fromHands }: BisCompareProps): string {
+  const own = ownRankHead({ plus, amplified, best: cell.pick?.row, worn: (worn ?? fromHands)?.row })
+  return own === undefined ? plusNote(plus, worn ?? fromHands, amplified) : `${own}.`
 }
 
-export default function BisCompare(props: BisCompareProps): JSX.Element {
+/** The hover. A hand left empty is compared by what swings there, the weapon in Hands as the sheet scored it (`shownPick`). */
+export default function BisCompare(asked: BisCompareProps): JSX.Element {
+  const props = { ...asked, cell: { ...asked.cell, pick: shownPick(asked.cell) } }
   const { cell, worn } = props
   const pick = cell.pick
   const m = compareModel(props)
@@ -246,6 +267,7 @@ export default function BisCompare(props: BisCompareProps): JSX.Element {
       {m.same && worn !== undefined && <UpgradeLine row={worn.row} worn={worn} plus={props.plus} />}
       {pick !== undefined && <CompareLine label={props.label ?? 'Best:'} name={pick.row.name} score={pick.score} />}
       {m.rows.length > 0 && !m.same && <CompareTable rows={m.rows} head={(props.label ?? 'Best:').replace(/:$/, '')} />}
+      <WornBetterLine text={props.wornBetter} />
       {m.caps !== undefined && (
         <Typography variant="caption" title={m.caps.title} sx={{ color: 'text.secondary' }} data-testid="bis-compare-caps">{m.caps.text}</Typography>
       )}

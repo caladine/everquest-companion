@@ -1,7 +1,12 @@
 // gear/bisWeaponText.ts: THE HANDS IN WORDS on the Best in slot tab: the damage bonus, the off hand's weight, the untrained
 // weapon (eqlwiki's working model, `planner/meleeModel.ts`). Pure; `bisText.ts` re-exports it.
 
-import { BENCHMARK_HIT, BONUS_FROM_LEVEL, HAND_MODIFIER, type OffHand, type WeaponSkillGap } from '../../../../shared/planner/meleeModel'
+import { AMBIDEXTERITY_2_BONUS, BENCHMARK_HIT, BONUS_FROM_LEVEL, HAND_MODIFIER, type OffHand, type WeaponSkillGap } from '../../../../shared/planner/meleeModel'
+
+/** A weapon's own numbers as its item window says them: `DMG 22, delay 26, ratio 0.85`; undefined when it states no DMG or delay. */
+export function weaponNumbers({ DMG, DELAY }: { readonly DMG?: number; readonly DELAY?: number }): string | undefined {
+  return !DMG || !DELAY ? undefined : `DMG ${String(DMG)}, delay ${String(DELAY)}, ratio ${(DMG / DELAY).toFixed(2)}`
+}
 
 /** What the damage bonus adds to a ratio at `level` for a weapon of DMG at most the level and delay at most 50: `hand x level^2 / 4000 / 2`. */
 function bonusShare(hand: '1h' | '2h', level: number): string {
@@ -24,12 +29,13 @@ const SKILL_SOURCE_TEXT: Readonly<Record<OffHand['source'], string>> = {
 /** How much the off hand counts and why: `Off hand counts 52%: dual wield 210/400 at level 50 (eqlwiki Skill Dual Wield), ...`. */
 export function offHandText(o: OffHand): string {
   if (o.weight === 0) return 'Off hand counts nothing: no picked class dual wields (eqlwiki Skill Dual Wield).'
-  const ambi = o.ambidexterity ? ' x 1.32 Ambidexterity' : ''
+  const ambi = o.ambidexterity > 0 ? ' x 1.32 Ambidexterity' : ''
   const who = o.from === null ? ', no class picked so a 210 cap is assumed' : ''
   const attacks = o.attacksFromLog ? ', double and triple attack from your log' : ''
   const lost = o.roundFactor < 0.995 ? `, and it never triple attacks (x ${o.roundFactor.toFixed(2)}${attacks})` : ''
   const skill = o.source === 'log' ? `Dual Wield ${String(o.skill)} from your log, /400${ambi}` : `dual wield ${String(o.skill)}/400${ambi} at level ${String(o.level)} (${SKILL_SOURCE_TEXT[o.source]}${who})`
-  return `Off hand counts ${String(Math.round(o.weight * 100))}%: ${skill}. It gets no damage bonus${lost}.`
+  const bonus = o.bonusShare > 0 ? `Ambidexterity rank 2 gives it ${String(Math.round(AMBIDEXTERITY_2_BONUS * 100))}% of the damage bonus` : 'It gets no damage bonus'
+  return `Off hand counts ${String(Math.round(o.weight * 100))}%: ${skill}. ${bonus}${lost}.`
 }
 
 /** The untrained-weapon warning (`meleeModel.weaponSkillGap`): it changes no score. */

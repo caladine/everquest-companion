@@ -8,6 +8,7 @@ import type { OffHand } from '../../../../shared/planner/meleeModel'
 import { planSlotLabel, type PlanSlotId } from '../../../../shared/planner/types'
 import type { CapRules } from '../../../../shared/planner/bisCaps'
 import { notCountedText, type OutsideStats } from '../../../../shared/planner/statOutside'
+import { gearRatio } from '../../../../shared/planner/gearScale'
 import { aimLabel } from '../../../../shared/planner/aimStats'
 import { countedAmount, isAttribute, type Attribute, type StatCap } from '../../../../shared/planner/statCaps'
 import { ITEM_MERGE_MAX_TIER } from '../../../../shared/itemStats'
@@ -52,13 +53,18 @@ export function shortLabel(chip: ScoredChip): string {
 /** A term's or a row's short name: the Mana chip in the lower lane, which counts its attribute alone, is `WIS inside Mana`. */
 const countedLabel = (chip: ScoredChip, attributeOnly: boolean | undefined): string => (attributeOnly === true && isManaChip(chip) ? `${manaAttribute(chip)} inside Mana` : shortLabel(chip))
 
-/** A ratio's parts in a reason: `(0.55 + 0.25 damage bonus)` in the main hand, `(0.55 x 52% off hand)` in the off hand; a bow's says it counts the arrow (`bisBowText.ts` has its own ratio). */
-function ratioParts(term: Pick<TierTerm, 'ratio'>): string {
-  const r = term.ratio
-  if (r === undefined) return ''
-  if (r.arrow > 0) return ' with the arrow'
-  if (r.weight < 1) return ` (${r.plain.toFixed(2)} x ${String(Math.round(r.weight * 100))}% off hand)`
-  return r.bonus > 0 ? ` (${r.plain.toFixed(2)} + ${r.bonus.toFixed(2)} damage bonus)` : ''
+/**
+ * A RATIO LEADS WITH THE ITEM WINDOW'S OWN NUMBER, then what it counts as (owner, 2026-12-28, a card's 1.94 beside the game's
+ * 1.636: "why does the app show the wrong ratios?"), as `STR +17, counts 8` does: `0.55, counts 0.80 (+0.25 damage bonus)`
+ * in the main hand, `0.55, counts 0.29 (off hand at 52%)` in the off hand; a bow's says it counts the arrow. A ratio that
+ * counts as it is, or one with no parts known, stands alone.
+ */
+function ratioText({ value, ratio: r }: Pick<TierTerm, 'value' | 'ratio'>): string {
+  const [own, counts] = [(r?.plain ?? value).toFixed(2), value.toFixed(2)]
+  if (r === undefined || own === counts) return counts
+  if (r.arrow > 0) return `${own}, counts ${counts} with the arrow`
+  const why = [...(r.bonus > 0 ? [`+${r.bonus.toFixed(2)} damage bonus`] : []), ...(r.weight < 1 ? [`off hand at ${String(Math.round(r.weight * 100))}%`] : [])]
+  return `${own}, counts ${counts}${why.length === 0 ? '' : ` (${why.join(', ')})`}`
 }
 
 /**
@@ -109,7 +115,7 @@ export function skillModBlockText(blocks: readonly SkillModBlock[]): string | un
   return blocks.map((b) => `${modName(b)} not counted: ${b.chip === null ? 'your classes have no use for it' : `${shortLabel(b.chip)} is Unassigned`}`).join('; ')
 }
 
-/** One reason in a cell: `HP +69 (STA 7)`, `Mana +248 (INT 15)` (only the attribute that gives mana, `TierTerm.mana`; `WIS inside Mana +90 (WIS 15)` for a Mana chip in the lower lane), `DEX +9`, `1H ratio 0.80 (0.55 + 0.25 damage bonus)`. */
+/** One reason in a cell: `HP +69 (STA 7)`, `Mana +248 (INT 15)` (only the attribute that gives mana, `TierTerm.mana`; `WIS inside Mana +90 (WIS 15)` for a Mana chip in the lower lane), `DEX +9`, `1H ratio 0.55, counts 0.80 (+0.25 damage bonus)`. */
 export function termText(row: Pick<GearRow, 'stats'>, term: Pick<TierTerm, 'chip' | 'stat' | 'value' | 'ratio' | 'counted' | 'mods' | 'attributeOnly' | 'mana'>): string {
   return `${statedText(row, term)}${term.counted === undefined ? '' : `, counts ${String(Math.round(term.counted))}`}`
 }
@@ -120,8 +126,8 @@ function statedText(row: Pick<GearRow, 'stats'>, term: Pick<TierTerm, 'chip' | '
   if (term.chip === 'SKILL_MOD') return `${skillModsText(term.mods)}${term.mods?.every((m) => isSkillModMeasured(m.skill)) === true ? '' : ' (estimate)'}`
   // A target's stat stands on its own: `STA +15`, not the HP it gives.
   if (term.stat !== undefined) return `${aimLabel(term.stat)} ${chipValueText(term.chip, term.value)}`
+  if (isRatioChip(term.chip)) return `${countedLabel(term.chip, undefined)} ${ratioText(term)}`
   const base = `${countedLabel(term.chip, term.attributeOnly)} ${chipValueText(term.chip, term.value)}`
-  if (isRatioChip(term.chip)) return `${base}${ratioParts(term)}`
   const { STA } = row.stats
   if (term.chip === 'HP' && STA !== undefined && STA !== 0) return `${base} (STA ${String(STA)})`
   const parts = manaParts(row.stats, term.chip, term.mana)
@@ -296,6 +302,9 @@ export function skillModRows(best: readonly SkillModPart[], worn: readonly Skill
   })
 }
 
+/** The ratio row's hover: its two numbers. */
+const RATIO_ROW_TITLE = 'What the ratio counts as in this slot; own: the ratio in the item window.'
+
 /**
  * The stats on the board (not Unassigned) that either item states, best lane first. Haste reads the
  * percent each would COUNT in this loadout; ratios are left to `ratioShown`, the caller's
@@ -324,6 +333,11 @@ export function compareRows(
     if (v === undefined) return '-'
     const value = chipValueText(chip, v)
     if (item === undefined) return value
+    // The counted ratio, which the Diff is of; the item window's own beside it when it is another number.
+    if (isRatioChip(chip)) {
+      const own = gearRatio(item.stats)?.toFixed(2)
+      return own === undefined || own === value ? value : `${value} (own ${own})`
+    }
     // termText is the one place the annotation is worded; what it adds after the plain value is the suffix
     const full = termText(item, { chip, value: v, mana: items.mana })
     const plain = `${shortLabel(chip)} ${value}`
@@ -335,11 +349,12 @@ export function compareRows(
     const eps = isRatioChip(chip) ? 0.005 : 0.05
     return {
       chip,
-      label: countedLabel(chip, chip === low),
+      label: isRatioChip(chip) ? `${shortLabel(chip)}, counts` : countedLabel(chip, chip === low),
       best: cell(items.best, chip, bestOf(chip)),
       worn: cell(items.worn, chip, wornOf(chip)),
       diff: chipDiffText(chip, b, w),
-      ahead: Math.abs(b - w) < eps ? 'same' : b > w ? 'best' : 'worn'
+      ahead: Math.abs(b - w) < eps ? 'same' : b > w ? 'best' : 'worn',
+      ...(isRatioChip(chip) ? { title: RATIO_ROW_TITLE } : {})
     }
   })
   const mods = items.mods === undefined || setup.board.SKILL_MOD === 'Off' ? [] : skillModRows(items.mods.best, items.mods.worn)

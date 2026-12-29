@@ -41,7 +41,7 @@ import type { GearRow, GearStats } from './gear'
 import { castsFromBoth, manaStatOf, oneMana, startingMana } from './manaStat'
 import type { ManaStat } from './roleWeights'
 import { gearRatio } from './gearScale'
-import { DUAL_WIELD_CAPS, MELEE_REFERENCE_LEVEL, mainHandRatio, offHandWeight, type LoggedSkills, type OffHand } from './meleeModel'
+import { DUAL_WIELD_CAPS, MELEE_REFERENCE_LEVEL, mainHandRatio, offHandBonus, offHandWeight, type Ambidexterity, type LoggedSkills, type OffHand } from './meleeModel'
 import { skillModShare } from './bisSkillMods'
 import type { SkillMod } from './skillMod'
 import { gearHandedness, hasteCredit, isRangedWeapon } from './roleWeights'
@@ -247,11 +247,11 @@ export function levelBand(item: TierItem): LevelBand | undefined {
   return level <= 50 ? 'lvl 36-50' : 'lvl 51+'
 }
 
-/** What the hands are scored at: the board's level, its classes, whether the character has Ambidexterity, and its logged skills. */
+/** What the hands are scored at: the board's level, its classes, the Ambidexterity rank the character has, and its logged skills. */
 export interface MeleeSetup {
   level: number
   classes: readonly ClassAbbr[]
-  ambidexterity: boolean
+  ambidexterity: Ambidexterity
   /** Dual Wield, Double Attack, Triple Attack and the weapon skills as the log stated them (largest); absent = the cap tables */
   skills?: LoggedSkills
 }
@@ -334,7 +334,7 @@ function budgetKey(item: TierItem): string | undefined {
 /** `buildTierModel`'s last argument: the era gate alone (the original shape), or it with Ambidexterity. */
 export type TierModelOptions =
   | ((row: TierItem) => boolean)
-  | { admit?: (row: TierItem) => boolean; ambidexterity?: boolean; skills?: LoggedSkills; pools?: ClassPoolTable }
+  | { admit?: (row: TierItem) => boolean; ambidexterity?: Ambidexterity; skills?: LoggedSkills; pools?: ClassPoolTable }
 
 /** `deriveChips`, each item worked out once. */
 function valuesAt(conv: Conversions, level: number, arrow: ArrowShare | undefined): TierModel['valuesOf'] {
@@ -390,7 +390,7 @@ export function buildTierModel(all: readonly TierItem[], classes: readonly Class
   const admit = opts.admit
   const rows = admit === undefined ? all : all.filter(admit)
   const conv = conversionsFor(classes, level, opts.pools)
-  const melee: MeleeSetup = { level, classes, ambidexterity: opts.ambidexterity === true, ...(opts.skills === undefined ? {} : { skills: opts.skills }) }
+  const melee: MeleeSetup = { level, classes, ambidexterity: opts.ambidexterity ?? false, ...(opts.skills === undefined ? {} : { skills: opts.skills }) }
   // With both mana stats the units and budgets are measured with each item's larger one, so both sides share one Mana unit.
   // The best arrow the classes fire stands until the sheet, Gear or the Plan names its own (`withArrow`).
   const arrow = bestArrow(rows, classes)
@@ -481,7 +481,7 @@ export function modelOffHand(model: Pick<TierModel, 'melee'>): OffHand {
 export interface RatioParts {
   /** DMG / delay */
   plain: number
-  /** the wiki damage bonus's share: bonus / (2 x delay); 0 in the off hand; on a bow, its own elemental damage's share */
+  /** the wiki damage bonus's share: bonus / (2 x delay); in the off hand 20% of it at Ambidexterity rank 2, else 0; on a bow, its own elemental damage's share */
   bonus: number
   /** a bow's: what the arrow it fires adds (`bisArrows.arrowRatio`); 0 on anything else */
   arrow: number
@@ -497,9 +497,10 @@ export function cellRatio(item: TierItem, chip: RatioChip, ctx: Pick<TierContext
   if (plain === undefined || stated === undefined) return undefined
   const weight = ratioWeight(chip, ctx.slot, ctx.classes, ctx.model.melee)
   if (weight === 0) return undefined
-  const offHand = ctx.slot !== undefined && equipSlotOf(ctx.slot) === 'SECONDARY'
   const arrow = arrowRatio(item, ctx.model.arrow)
-  const bonus = offHand ? 0 : chip === 'RATIO_RANGED' ? bowElementalRatio(item) : stated - plain
+  const main = chip === 'RATIO_RANGED' ? bowElementalRatio(item) : stated - plain
+  const { classes, model } = ctx
+  const bonus = ctx.slot !== undefined && equipSlotOf(ctx.slot) === 'SECONDARY' ? offHandBonus(main, offHandWeight(classes, model.melee.level, model.melee.ambidexterity, model.melee.skills)) : main
   return { plain, bonus, arrow, weight, value: weight * (plain + bonus + arrow) }
 }
 

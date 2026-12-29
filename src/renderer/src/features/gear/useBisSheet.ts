@@ -72,7 +72,7 @@ export function useBisInputs(prefs: BisPrefs) {
   const ambi = useAmbidexterity(prefs.ambidexterity)
   // The character's logged skills (largest stated) beat the cap tables for Dual Wield, Double and Triple Attack.
   const skills = useLoggedSkills()
-  const model = useTierModel(rows, classes.classes, prefs.level, { ambidexterity: ambi.on, skills })
+  const model = useTierModel(rows, classes.classes, prefs.level, { ambidexterity: ambi.rank, skills })
   // The attribute cap: hard 510, or the soft cap the log's reincarnations and the AA ranks give (owner, 2026-11-25).
   const statCap = useReincarnationCap()
   const statCaps = useMemo(() => attributeCaps(statCap), [statCap])

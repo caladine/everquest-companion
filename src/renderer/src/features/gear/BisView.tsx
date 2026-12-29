@@ -59,8 +59,9 @@ const OBTAINABLE_TITLE =
   'Only items whose source is within your level reach; crafted, owned and unknown-level items always count.'
 const MARGIN_TITLE = `Levels above it a source may still be (0 to ${String(OBTAINABLE_MARGIN_MAX)}).`
 const LIKE_FOR_LIKE = 'Every item, worn ones too, is scored at this tier, so the comparison is like for like.'
-const AMBI_TITLE = 'The Ambidexterity AA raises your dual wield chance by 32% (eqlwiki), so an off-hand weapon counts more.'
+const AMBI_TITLE = 'The Ambidexterity AA raises your dual wield chance by 32% (eqlwiki), so an off-hand weapon counts more. Ticked here it counts as rank 1.'
 const AMBI_FROM_AAS = 'Always on, because your AA ranks show it: 32% more dual wield chance (eqlwiki), so an off-hand weapon counts more.'
+const AMBI_2_FROM_AAS = 'Always on, because your AA ranks show rank 2: 32% more dual wield chance, and 20% of the damage bonus in the off hand.'
 
 const BUFFS_TITLE =
   'The buffs Spells > Spell sets suggests that you can cast now fill your stat caps before gear does.'
@@ -79,12 +80,12 @@ function BuffsBox({ prefs, setPrefs }: { prefs: BisPrefs; setPrefs: (p: BisPrefs
 }
 
 /** "Ambidexterity" ("I have Ambidexterity" until 2026-12-13): checked and fixed when the AA ranks show it, else the player's own box. */
-function AmbidexterityBox({ prefs, setPrefs, ambi }: { prefs: BisPrefs; setPrefs: (p: BisPrefs) => void; ambi: { on: boolean; fromAas: boolean } }): JSX.Element {
+function AmbidexterityBox({ prefs, setPrefs, ambi }: { prefs: BisPrefs; setPrefs: (p: BisPrefs) => void; ambi: { rank: number; fromAas: boolean } }): JSX.Element {
   return (
     <FormControlLabel
-      control={<Switch checked={ambi.on} disabled={ambi.fromAas} onChange={(e) => setPrefs({ ...prefs, ambidexterity: e.target.checked })} data-testid="bis-ambidexterity" />}
+      control={<Switch checked={ambi.rank > 0} disabled={ambi.fromAas} onChange={(e) => setPrefs({ ...prefs, ambidexterity: e.target.checked })} data-testid="bis-ambidexterity" />}
       label="Ambidexterity"
-      title={ambi.fromAas ? AMBI_FROM_AAS : AMBI_TITLE}
+      title={!ambi.fromAas ? AMBI_TITLE : ambi.rank >= 2 ? AMBI_2_FROM_AAS : AMBI_FROM_AAS}
       sx={{ mr: 0 }}
     />
   )
@@ -231,7 +232,7 @@ function ObtainableControls({ prefs, setPrefs, reach }: { prefs: BisPrefs; setPr
  * the level and Obtainable, then the character's own numbers and the upgrade slider. The item filters are a row of their
  * own beside the summary line and its hidden counts (`Filters`).
  */
-function Controls({ prefs, setPrefs, classes, setup, reach, ambi, upgrade }: { prefs: BisPrefs; setPrefs: (p: BisPrefs) => void; classes: GearClasses; setup: TierSetup; reach: ObtainableReach; ambi: { on: boolean; fromAas: boolean }; upgrade: ReactNode }): JSX.Element {
+function Controls({ prefs, setPrefs, classes, setup, reach, ambi, upgrade }: { prefs: BisPrefs; setPrefs: (p: BisPrefs) => void; classes: GearClasses; setup: TierSetup; reach: ObtainableReach; ambi: { rank: number; fromAas: boolean }; upgrade: ReactNode }): JSX.Element {
   return (
     <Stack direction="row" useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }} data-testid="bis-controls">
       <Group testId="bis-start-group">

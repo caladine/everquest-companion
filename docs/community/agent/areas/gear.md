@@ -31,6 +31,12 @@ One helper holds each rule; call it, never copy it.
   `shared/planner/handsWeapon.ts`. It reads the item's weapon block, not the name; today only Celestial Fists fits, and
   `handsWeapon.test.mts` fails on a second one, which is a new fact to check. The swing carries no stats, effects or flags,
   so nothing counts twice. An item that replaces the Hands weapon also takes its swing out of each bare hand.
+  - An empty hand's cell carries the swing with its score (`BisCell.swingsFromHands`); a card or hover reads it with
+    `bisHandsText.shownPick`, never the pick alone, or the hover compares with nothing. The total holds the same points.
+  - HANDS shows the fists' DMG, delay and ratio as words. Their ratio has no row and no points there, because it swings in the hands.
+  - **When the worn weapon is better today, the empty hand's card and hover say so** (`bisHandsText.wornBetterText`, owner,
+    2026-12-29): both ratios with the rank each is read at, then "turn on Keep higher ranks", or keep the weapon until the fists are
+    raised when that switch would not change the pick. Guard: `tests/bisWornBetter.test.mts`.
 - **A bow's ratio** = (its damage + the arrow's damage + half the arrow's elemental damage) / the bow's delay (Malkil).
 - **Worn haste does not stack:** the highest counts, once for the whole loadout.
 - **A socketed item is usable only by the classes both items allow; no class in common means the game refuses the
@@ -100,8 +106,11 @@ One helper holds each rule; call it, never copy it.
 - The wiki's page text `Dmg Bon` is the bonus at the viewer's level. It is shown, never scored; the model works out its own.
 - Not used, unconfirmed: the wiki takes 2 x DMG as the average hit, while the owner's log averages about 5 x DMG a punch
   (17,236 hits). That would make the damage bonus matter less.
-- Off hand: weight = Dual Wield skill / 400 (x 1.32 with Ambidexterity, at most 1). It gets no damage bonus and no triple
-  attack. Above level 50 only the owner's level 55 skill window is measured (`MEASURED_AT_55`); the rest is the 50 cap.
+- **A ratio is shown as the game shows it first, then what it counts as**: "1H ratio 1.64, counts 1.94 (+0.30 damage bonus)"
+  (`bisText.ratioText`; owner, 2026-12-28: "why does the app show the wrong ratios?"). In a hover the cell reads "1.94 (own 1.64)".
+- Off hand: weight = Dual Wield skill / 400 (x 1.32 with Ambidexterity, at most 1). It gets no triple attack, and no damage bonus
+  below Ambidexterity rank 2, which gives it 20% of the bonus (`meleeModel.offHandBonus`, the AA's own text). Not proven: that the
+  text's "minimum damage bonus" is the main hand's bonus. The board's own tick knows no rank and reads as rank 1. Above level 50 only the owner's level 55 skill window is measured (`MEASURED_AT_55`); the rest is the 50 cap.
 - The character's logged skills beat the tables. The engine keeps the largest level ever stated for a skill (owner: "keep
   the largest and never re-read").
 - A weapon whose logged skill is under half the best weapon skill gets a warning, not a lower score: the wiki has no

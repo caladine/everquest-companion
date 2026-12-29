@@ -5,6 +5,7 @@
 
 import { arrowRatio, bowElementalRatio, isBow, type ArrowShare } from '../../../../shared/planner/bisArrows'
 import type { GearRow } from '../../../../shared/planner/gear'
+import { weaponNumbers } from './bisWeaponText'
 
 /**
  * A BOW'S TWO FACTS ON THE RANGE CARD (Malkil, 2026-12-27: *"Don't forget to show individual item stats on the Best in Slot
@@ -13,9 +14,9 @@ import type { GearRow } from '../../../../shared/planner/gear'
  */
 export function bowText(row: Pick<GearRow, 'stats' | 'skill' | 'elementalDmg'>, arrow: ArrowShare | undefined): { own: string; ownRatio: string; joined: string } | undefined {
   const { DMG, DELAY } = row.stats
-  if (!isBow(row) || !DMG || !DELAY) return undefined
+  const own = weaponNumbers(row.stats)
+  if (!isBow(row) || !DMG || !DELAY || own === undefined) return undefined
   const ratio = DMG / DELAY
-  const own = `DMG ${String(DMG)}, delay ${String(DELAY)}, ratio ${ratio.toFixed(2)}`
   const joined = arrow === undefined ? 'No arrow to count with it.' : `With ${arrow.name}: ratio ${(ratio + bowElementalRatio(row) + arrowRatio(row, arrow)).toFixed(2)}`
   return { own: `Bow alone: ${own}`, ownRatio: ratio.toFixed(2), joined }
 }

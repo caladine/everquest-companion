@@ -8,14 +8,14 @@
 // PRIMARY and SECONDARY as one more candidate, scored there by the sheet's own cell scorer. A hand that takes the swing
 // is a hand left empty. The better loadout wins, the damage-first ratio counted (`rankedWorth`); a tie keeps the one
 // without, so a real weapon is never traded for the same ratio. The swing is never read back as a pick: the hand reads
-// empty (`offSwing`), and its card says what swings there (`markHandSwings`).
+// empty (`offSwing`), and its card and hover show what swings there, as the sheet scored it (`markHandSwings`).
 //
 // PURE, type-only imports of the sheet (it imports this), relative value imports (the shared/planner house rule).
 
 import type { BisCell } from './bisSheet'
 import type { Scored } from './bisLoadout'
 import type { GearRow } from './gear'
-import { effectiveHands, handSwingRow, handsWeaponLabel, isHandsWeapon } from './handsWeapon'
+import { effectiveHands, handSwingRow, isHandsWeapon } from './handsWeapon'
 import type { PlanSlotId } from './types'
 
 /** The lists to search again with the Hands weapon swinging in an empty hand, and which entries are its swing. */
@@ -104,11 +104,34 @@ export function offSwing<T extends ChoiceLike>(chosen: T, variant: HandsVariant,
   }
 }
 
-/** Marks each empty, open hand that swings the weapon its HANDS pick is (`BisCell.swingsFromHands`), however the sheet was arranged. */
-export function markHandSwings(byCell: ReadonlyMap<PlanSlotId, BisCell>): void {
+/**
+ * Gives each empty, open hand that swings the weapon its HANDS pick is that swing, read by the sheet as a pick there
+ * (`BisCell.swingsFromHands`), however the sheet was arranged. The weapon block alone, so HANDS and a hand share no stat.
+ */
+export function markHandSwings(byCell: ReadonlyMap<PlanSlotId, BisCell>, read: (row: GearRow, at: BisCell) => BisCell['swingsFromHands']): void {
   const [primary, secondary, hands] = (['PRIMARY', 'SECONDARY', 'HANDS'] as const).map((c) => byCell.get(c))
   const eff = effectiveHands({ primary: primary?.pick?.row, secondary: secondary?.pick?.row, hands: hands?.pick?.row })
-  const name = hands?.pick === undefined ? '' : handsWeaponLabel(hands.pick.row.name)
-  if (primary !== undefined && eff.primary.from === 'hands') primary.swingsFromHands = name
-  if (secondary !== undefined && eff.secondary.from === 'hands') secondary.swingsFromHands = name
+  if (hands?.pick === undefined) return
+  const swing = handSwingRow(hands.pick.row)
+  if (primary !== undefined && eff.primary.from === 'hands') primary.swingsFromHands = read(swing, primary)
+  if (secondary !== undefined && eff.secondary.from === 'hands') secondary.swingsFromHands = read(swing, secondary)
+}
+
+/**
+ * What moving picks (`from` to `to`, choices into `lists`) does to the empty hands' swings: the Hands weapon moved out of HANDS swings
+ * in neither, so the total loses what they scored there.
+ */
+export function swingsMoved({ order, lists }: Pick<HandsLists, 'order' | 'lists'>, [from, to]: readonly [readonly number[], readonly number[]], score: (row: GearRow, cell: PlanSlotId) => number): number {
+  const worth = (choice: readonly number[]): number => {
+    const rowIn = (cell: PlanSlotId): GearRow | undefined => {
+      const i = order.indexOf(cell)
+      return choice[i] >= 0 ? lists[i][choice[i]].row : undefined
+    }
+    const hands = rowIn('HANDS')
+    if (hands === undefined) return 0
+    const eff = effectiveHands({ primary: rowIn('PRIMARY'), secondary: rowIn('SECONDARY'), hands })
+    const swing = handSwingRow(hands)
+    return (eff.primary.from === 'hands' ? score(swing, 'PRIMARY') : 0) + (eff.secondary.from === 'hands' ? score(swing, 'SECONDARY') : 0)
+  }
+  return worth(to) - worth(from)
 }
