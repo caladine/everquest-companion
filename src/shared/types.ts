@@ -1190,6 +1190,8 @@ export interface UpdateStatus {
    *  so instead of showing an eternally-stale "not checked yet" that reads as a broken
    *  updater — dev is the only place that state can persist. */
   disabled?: boolean
+  /** Set with `disabled` when the cause is not a dev run: the Mac build cannot update itself (selfUpdate.ts). */
+  disabledWhy?: 'mac'
   /** The user switched "Update automatically" off: only the manual check runs. */
   autoUpdateOff?: boolean
   /** A newer version an earlier download left on disk and nothing has installed yet. Remembered

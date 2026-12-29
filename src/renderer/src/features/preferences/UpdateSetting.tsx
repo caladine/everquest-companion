@@ -29,6 +29,7 @@ import {
   updateChipState,
   updatePrefsChip
 } from '@shared/update'
+import { updatesOffWords } from '@shared/selfUpdate'
 import { formatDateTime } from '../../lib/formatDate'
 import { recordPref, usePrefsSeed } from './prefsHydration'
 
@@ -280,7 +281,13 @@ export function UpdateSetting({
         cooldown={cooldown}
         onCheck={() => void checkNow()}
       />
-      <AutoUpdateSwitch status={status} version={version} ui={ui} />
+      {status.disabledWhy === 'mac' ? (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          {updatesOffWords('mac').tip}
+        </Typography>
+      ) : (
+        <AutoUpdateSwitch status={status} version={version} ui={ui} />
+      )}
     </Stack>
   )
 }
