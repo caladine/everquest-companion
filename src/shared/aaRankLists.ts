@@ -19,30 +19,60 @@ export function padRankLists(text: string, from: number, ranks: number): string 
   return at < 0 ? padded : padded + text.slice(at)
 }
 
-/** The Description with one rank's `?` filled in its effect list of `ranks` values; null when no such list
- *  holds a `?` there (stated already). Used by a correction's `valueAt` (aaOfficial.ts). */
-export function withRankValue(text: string, ranks: number, rank: number, value: number): string | null {
-  const at = text.search(/Requirements:|\bRequires\b/)
-  const body = at < 0 ? text : text.slice(0, at)
+/** One item of a list with its `?` filled; a list that writes `%` on each item (`3%/6%/?/?`) keeps that. */
+function filledItem(parts: readonly string[], at: number, value: number): string {
+  const each = parts.slice(0, -1).some((p) => p.includes('%'))
+  return parts[at].replace(/\?|\d+(?:\.\d+)?/, each && !parts[at].includes('%') ? `${String(value)}%` : String(value))
+}
+
+/** One rank's value for `withRankValue`. */
+export interface RankValue {
+  rank: number
+  value: number | readonly number[]
+  was?: number
+}
+
+/** The Description with one rank's `?` filled in its effect lists of `ranks` values: `value` in each, or an array's
+ *  numbers one a list, in the text's order. Null when no such list holds a `?` there (stated already), and when an
+ *  array does not have one number for each list that does. `was` is an old value the game no longer prints: a list that
+ *  still states it there counts as open. Used by a correction's `valueAt` (aaOfficial.ts). */
+export function withRankValue(text: string, ranks: number, at: RankValue): string | null {
+  const { rank, value, was } = at
+  const open = (item: string): boolean => item.includes('?') || (was !== undefined && item.replace('%', '').trim() === String(was))
+  const end = text.search(/Requirements:|\bRequires\b/)
+  const body = end < 0 ? text : text.slice(0, end)
+  let lists = 0
   const filled = body.replace(RANK_LIST, (list) => {
     const parts = list.split('/')
-    if (parts.length !== ranks || rank > ranks || !parts[rank - 1].includes('?')) return list
-    return parts.map((p, i) => (i === rank - 1 ? p.replace('?', String(value)) : p)).join('/')
+    if (parts.length !== ranks || rank > ranks || !open(parts[rank - 1])) return list
+    const v = typeof value === 'number' ? value : value[lists]
+    lists++
+    return v === undefined ? list : parts.map((p, i) => (i === rank - 1 ? filledItem(parts, i, v) : p)).join('/')
   })
-  return filled === body ? null : filled + text.slice(body.length)
+  if (lists === 0 || (typeof value !== 'number' && value.length !== lists)) return null
+  return filled + text.slice(body.length)
 }
 
 /** The Description's `Requirements: Level <list>`: one level for every rank, or one a rank (`12/30/50`, `51/?/?`). */
 const LEVELS = /(Requirements:\s*Level\s+)((?:\d+|\?)(?:\s*\/\s*(?:\d+|\?))*)/i
 
+/** The text with the level in one rank's own sentence replaced. */
+const withNoteLevel = (text: string, rank: number, level: number): string =>
+  text.replace(RANK_NOTE, (s, n: string) => (Number(n) === rank ? s.replace(/((?:Requires\s+level|Requirements:\s*Level)\s+)\d+/i, `$1${String(level)}`) : s))
+
 /** The Description with one rank's level set in its level list, `?` for any rank between; null when it
- *  states that level already or states no level list. Used by a correction's `levelAt` (aaOfficial.ts) and
+ *  states that level already or states no level list. A rank with a sentence of its own (`splitRankNotes`)
+ *  has its level there, so that one is set. Used by a correction's `levelAt` (aaOfficial.ts) and
  *  by the wiki's own `Rank 4 Granted at level 55` label (scripts/sources/generalAas.ts `rankText`). */
 export function withRankLevel(text: string, ranks: number, rank: number, level: number): string | null {
+  const own = splitRankNotes(text).levels.get(rank)
+  if (own !== undefined) return own === level ? null : withNoteLevel(text, rank, level)
   const m = LEVELS.exec(text)
   if (m === null) return null
   const listed = m[2].split('/').map((v) => v.trim())
-  const levels = listed.length === 1 ? Array.from({ length: ranks }, () => listed[0]) : listed
+  // One level for every rank, and this one needs more: the page's single level cannot hold for the ranks after it.
+  const later = listed.length === 1 && level > Number(listed[0]) ? '?' : listed[0]
+  const levels = listed.length === 1 ? Array.from({ length: ranks }, (_, i) => (i < rank ? listed[0] : later)) : listed
   if (levels[rank - 1] === String(level)) return null
   while (levels.length < rank) levels.push('?')
   levels[rank - 1] = String(level)
