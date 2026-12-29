@@ -1,7 +1,13 @@
-# One Mac chip: build it on its own kind of machine, start it, then add it to the release, or ask again when there was no machine. Only community-mac.yml calls
+# One Mac chip: build it, start it, then add it to the release, or ask again when there was no machine. Only community-mac.yml calls
 # this file, once per chip; its header says when and why.
 #
-# Each chip on its own machine: the engine is a native program, built for the chip it is built on.
+# Both chips are built on an Apple Silicon Mac. For Intel (x64) the native parts are swapped for x64 ones: the engine is
+# compiled for x86_64, npm's binary package is the x64 one, and electron-builder takes Intel's Electron. The app then starts
+# under Rosetta, and mac-smoke.mts `--arch x64` checks that app and engine really ran as Intel programs. The steps marked
+# "Intel:" run for x64 only.
+#
+# With a tag, this file is main_community's and everything it builds and runs is the tag's. The Intel steps need nothing new
+# from the tag; an older mac-smoke.mts only leaves out the `--arch` checks.
 #
 # Least privilege: the build job, which runs the whole dependency tree and the app, has a read-only token; the job that can
 # write to the release, and the one that can start a workflow, run no npm and nothing from the app. Every input reaches scripts as an env var, never pasted into a `run:`.
@@ -92,10 +98,36 @@ jobs:
       - run: npm ci
       - run: npm run deps:electron
       - name: Build the dmg and zip
+        if: ${{ inputs.chip != 'x64' }}
         run: |
           npm run build
           npm run build:engine
           npx electron-builder --mac --publish never
+      - name: 'Intel: build the engine for x86_64'
+        if: ${{ inputs.chip == 'x64' }}
+        shell: bash
+        working-directory: engine
+        run: |
+          set -euo pipefail
+          rustup target add x86_64-apple-darwin
+          cargo build --release -p engined --target x86_64-apple-darwin
+          # Where electron-builder.yml takes the engine from.
+          mkdir -p target/release
+          cp target/x86_64-apple-darwin/release/engined target/release/engined
+      # npm installed this machine's binary package. The x64 one comes from the same lock file, checksum and all.
+      - name: 'Intel: build the dmg and zip'
+        if: ${{ inputs.chip == 'x64' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build
+          intel="$RUNNER_TEMP/intel"
+          mkdir "$intel"
+          cp package.json package-lock.json .npmrc "$intel/"
+          (cd "$intel" && npm ci --omit=dev --cpu=x64 --os=darwin)
+          rm -rf node_modules/@koromix/koffi-darwin-arm64
+          cp -R "$intel/node_modules/@koromix/koffi-darwin-x64" node_modules/@koromix/
+          npx electron-builder --mac --x64 --publish never
       - name: Check what was packed
         shell: bash
         run: |
@@ -112,7 +144,31 @@ jobs:
           [ ! -e "$app/Contents/Resources/app-update.yml" ] || { echo "STOP: the app carries an update feed" >&2; exit 1; }
           codesign --verify --deep --strict --verbose=2 "$app"
           codesign --display --verbose=2 "$app" 2>&1 | grep 'Signature=adhoc'
+      - name: 'Intel: every program in the app is an Intel one'
+        if: ${{ inputs.chip == 'x64' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r -d '' f; do
+            file -b "$f" | grep -q 'Mach-O' || continue
+            count=$((count + 1))
+            [ "$(lipo -archs "$f")" = x86_64 ] || { echo "STOP: $f is for $(lipo -archs "$f")" >&2; exit 1; }
+          done < <(find "$APP" -type f -print0)
+          [ "$count" -gt 5 ] || { echo "STOP: only $count programs found; the check looked in the wrong place" >&2; exit 1; }
+          echo "$count programs, all x86_64"
+      - name: 'Intel: Rosetta is there'
+        if: ${{ inputs.chip == 'x64' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if arch -x86_64 /usr/bin/true 2>/dev/null; then echo "Rosetta was already installed"; else softwareupdate --install-rosetta --agree-to-license; fi
+          echo "This Mac is $(uname -m); translated programs see $(arch -x86_64 uname -m)"
+      - name: 'Intel: start the packaged app under Rosetta'
+        if: ${{ inputs.chip == 'x64' }}
+        run: node --import tsx scripts/community/mac-smoke.mts "$APP" --shots mac-shots --arch x64
       - name: Start the packaged app
+        if: ${{ inputs.chip != 'x64' }}
         run: node --import tsx scripts/community/mac-smoke.mts "$APP" --shots mac-shots
       # Kept when the start failed too: a Mac owner can learn more from the files than from the log. The job is red
       # then, so nothing publishes them. `overwrite`: a repeated run brings its own.

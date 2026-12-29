@@ -30,7 +30,7 @@ test('the Mac run starts after a green Windows release or by hand, for both chip
   assert.match(yml, /workflow_run\.conclusion == 'success' &&\n +github\.event\.workflow_run\.event == 'push' &&\n +github\.event\.workflow_run\.head_repository\.full_name == github\.repository/)
   assert.match(yml, /^ {6}publish:\n(?: {8}.*\n)* {8}default: false$/m, 'by hand it adds nothing unless asked')
   assert.match(yml, /^ {6}fail-fast: false$/m)
-  assert.match(yml, /\|\| '\[\{"os":"macos-15","chip":"arm64"\},\{"os":"macos-15-intel","chip":"x64"\}\]'\) \}\}$/m, 'both, unless one is asked for')
+  assert.match(yml, /\|\| '\[\{"os":"macos-15","chip":"arm64"\},\{"os":"macos-15","chip":"x64"\}\]'\) \}\}$/m, 'both, unless one is asked for')
   // Building and publishing are one call per chip. As two matrix jobs here, publishing would wait for both builds.
   assert.match(yml, /^ {4}uses: \.\/\.github\/workflows\/community-mac-chip\.yml$/m)
   assert.equal(yml.match(/^ {2}\w+:\n {4}name:/gm)?.length, 1)
@@ -65,6 +65,22 @@ test('the Mac build is of the release`s tag, checked before it is used, and neve
   for (const line of yml.split('\n').filter((l) => !l.startsWith('#') && l.includes('${{'))) {
     assert.match(line, /^\s+(TAG|CHIP|PUBLISH|WINDOWS_SHA|COMMIT|ASK|SINCE|GH_TOKEN|ref|if|runs-on|name|group): /, line)
   }
+})
+
+test('the Intel app is built on Apple Silicon from Intel parts, and must prove it ran as an Intel program', () => {
+  assert.equal(/macos-\d+-intel/.test(code(RUN) + code(CHIP)), false, 'GitHub has none to give (2026-12-29)')
+  const steps = read(CHIP).split(/\n {6}(?=- )/)
+  const intel = steps.filter((s) => s.startsWith("- name: 'Intel: "))
+  assert.equal(intel.length, 5)
+  for (const s of intel) assert.match(s, /^ {8}if: \$\{\{ inputs\.chip == 'x64' \}\}$/m)
+  // Every other step that builds or starts is Apple Silicon's alone, as it was.
+  const own = steps.filter((s) => s.includes("if: ${{ inputs.chip != 'x64' }}"))
+  assert.deepEqual(own.map((s) => /name: (.*)/.exec(s)?.[1]), ['Build the dmg and zip', 'Start the packaged app'])
+  const all = intel.join('\n')
+  for (const part of ['--target x86_64-apple-darwin', 'npm ci --omit=dev --cpu=x64 --os=darwin', '--mac --x64 --publish never', 'mac-smoke.mts "$APP" --shots mac-shots --arch x64']) assert.ok(all.includes(part), part)
+  // The package whose binary is swapped is the one koffi has, for both chips.
+  const lock = read('package-lock.json')
+  for (const chip of ['arm64', 'x64']) assert.ok(lock.includes(`"node_modules/@koromix/koffi-darwin-${chip}"`))
 })
 
 test('the Mac workflows pin the same actions as the Linux one', () => {

@@ -2,7 +2,10 @@
  * mac-smoke.mts: start the PACKAGED Mac app and check that it works, not only that it was built. The Mac half of
  * linux-smoke.mts, run by .github/workflows/community-mac.yml. First green on 2026-12-29, Apple Silicon.
  *
- *   node --import tsx scripts/community/mac-smoke.mts "<...>/EQ Legends Companion CE.app" [--shots <folder>]
+ *   node --import tsx scripts/community/mac-smoke.mts "<...>/EQ Legends Companion CE.app" [--shots <folder>] [--arch x64]
+ *
+ * `--arch x64`: the Intel app on an Apple Silicon Mac, translated by Rosetta. The same checks, and two more: the app and
+ * its engine really run as Intel programs. That is not a real Intel Mac.
  *
  * It runs as a player's copy does, on a throwaway home folder that holds a CrossOver bottle with a staged log. macOS may
  * still hand the app the real settings folder whatever HOME says, so it starts only on a build machine (CI=true).
@@ -22,6 +25,7 @@ const GAME = 'drive_c/users/Public/Daybreak Game Company/Installed Games/EverQue
 const args = process.argv.slice(2)
 const bundle = args[0]
 const shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : undefined
+const underRosetta = args.includes('--arch') && args[args.indexOf('--arch') + 1] === 'x64'
 if (process.platform !== 'darwin' || !bundle || process.env.CI !== 'true') {
   console.error('usage (on a Mac build machine, CI=true): node --import tsx scripts/community/mac-smoke.mts <the .app> [--shots <folder>]')
   process.exit(2)
@@ -43,6 +47,12 @@ async function until(ask: () => boolean | Promise<boolean>, ms: number): Promise
 }
 
 const engineRuns = (): boolean => spawnSync('pgrep', ['-x', 'engined']).status === 0
+
+/** Is this process an Intel program that Rosetta translates? The kernel's own flag for it (P_TRANSLATED, sys/proc.h). */
+function translated(pid: number): boolean {
+  const flags = spawnSync('ps', ['-o', 'flags=', '-p', String(pid)], { encoding: 'utf8' }).stdout.trim()
+  return (parseInt(flags, 16) & 0x20000) !== 0
+}
 
 /** A picture of the screen, for a person to look at; no check rests on it. */
 function shoot(name: string): void {
@@ -83,11 +93,13 @@ interface Bridge {
 try {
   const facts = await app.evaluate(({ app, Menu }) => ({
     packaged: app.isPackaged,
+    arch: process.arch,
+    rosetta: app.runningUnderARM64Translation,
     version: app.getVersion(),
     data: app.getPath('userData'),
     menus: Menu.getApplicationMenu()?.items.map((i) => i.label) ?? []
   }))
-  check('it is the packaged app', facts.packaged, `${facts.version}, ${process.arch}, settings in ${facts.data}`)
+  check('it is the packaged app', facts.packaged, `${facts.version}, ${facts.arch}, settings in ${facts.data}`)
   let page: Page | null = null
   await until(async () => (page = await mainPage()) !== null, 60_000)
   check('the main window opens', page !== null)
@@ -96,6 +108,12 @@ try {
   const text = (): Promise<string> => main.evaluate(() => document.body.innerText).catch(() => '')
   check('the log inside the CrossOver bottle is found and shown', await until(async () => (await text()).includes('Primitive'), 60_000))
   check('the packaged engine is running', engineRuns())
+  if (underRosetta) {
+    check('the app runs as an Intel program under Rosetta', facts.arch === 'x64' && facts.rosetta && translated(child.pid ?? 0), `process.arch ${facts.arch}, translated ${String(facts.rosetta)}`)
+    const engine = Number(spawnSync('pgrep', ['-x', 'engined'], { encoding: 'utf8' }).stdout.trim().split('\n')[0])
+    // This script's own Node is an Apple Silicon program: the flag must be off for it, or it says nothing.
+    check('so does the engine', translated(engine) && !translated(process.pid), `pid ${String(engine)}; this script, for comparison: ${process.arch}, translated ${String(translated(process.pid))}`)
+  }
   check('the app has its own menu', facts.menus.includes('Window'), facts.menus.join(', '))
   const errors = join(facts.data, 'errors.log')
   check('the menu bar icon loads', !existsSync(errors) || !readFileSync(errors, 'utf8').includes('[main:tray]'))

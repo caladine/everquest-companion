@@ -248,11 +248,14 @@ tonight's release"). Unsigned, updated by hand, and never tried on a real Mac by
 What works and what is left: [the plan](plans/2026-12-22-linux-mac.md).
 
 `.github/workflows/community-mac.yml` starts by itself when a `community-release.yml` run ends in success, beside the Linux one. For Apple
-Silicon and for Intel, each on its own machine, `community-mac-chip.yml`:
+Silicon and for Intel, each in its own job, `community-mac-chip.yml`:
 
 1. checks the tag as the Linux workflow does, builds the dmg and zip from it, checks what was packed and starts the app
    (`scripts/community/mac-smoke.mts`);
 2. runs `scripts/community/publish-mac.sh`, which adds that chip's two files and writes `SHA256SUMS-mac.txt` for every Mac file on the release.
+
+**Both chips are built on Apple Silicon machines,** because GitHub's Intel Mac took none of our jobs on 2026-12-28 and 29. The Intel app starts under
+Rosetta, and the smoke test checks that app and engine ran as Intel programs. No real Intel Mac has run it.
 
 **Nothing waits for it.** Windows, Linux and marking the release Latest neither know it nor fail with it (`tests/macRelease.test.mts`).
 `release-complete.sh` prints the Mac files as `info:` lines, never as a fault. The files may arrive after the release is Latest.
