@@ -110,7 +110,8 @@ test('the cache folder comes from app-update.yml under LOCALAPPDATA, and a hosti
 
 test('initUpdater clears pending only in a packaged build, before any check is scheduled', () => {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'main', 'updater.ts'), 'utf8')
-  const packagedGuard = src.indexOf('if (!app.isPackaged) {')
+  // updaterOffReason answers 'dev' for every unpackaged run (tests/macBuild.test.mts), and the guard returns.
+  const packagedGuard = src.search(/const off = updaterOffReason\(app\.isPackaged, process\.platform\)\r?\n {2}if \(off !== null\) \{[^}]*\}[^]*?\n {4}return\r?\n {2}\}/)
   const call = src.indexOf('clearInstalledPending(currentVersion)')
   assert.ok(packagedGuard > 0 && call > packagedGuard, 'the cleanup runs after the dev guard')
   const configured = src.indexOf('autoUpdater.autoDownload = false')
