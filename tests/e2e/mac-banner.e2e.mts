@@ -2,7 +2,8 @@
  * Headless Electron spec for the Mac build's "Experimental" banner (owner, 2026-12-29).
  *
  * This machine is no Mac. First the window as it is: no banner. Then the page is loaded again with a Mac's user agent,
- * which is all the renderer reads (lib/hostPlatform.ts), so nothing in the product knows of this test.
+ * which is all the renderer reads (lib/hostPlatform.ts), and main is made to answer with a version that has the banner
+ * (shared/macBanner.ts), then with the next one. Nothing in the product knows of this test.
  *
  * Run: `npm run test:e2e -- mac-banner`. `EQ_E2E_SHOTS=<folder>` keeps pictures.
  */
@@ -27,6 +28,12 @@ async function main(): Promise<void> {
     await shootWindow(app, page, 'mac-banner-0-not-a-mac')
 
     // Text, not a function: tsx adds a helper to a function that the page does not have.
+    const answerVersion = (version: string): Promise<void> =>
+      app.evaluate(({ ipcMain }, v) => {
+        ipcMain.removeHandler('app:getVersion')
+        ipcMain.handle('app:getVersion', () => v)
+      }, version)
+    await answerVersion('0.1.91')
     await page.addInitScript({ content: `Object.defineProperty(navigator, 'userAgent', { get: () => ${JSON.stringify(MAC)} })` })
     await page.reload()
     await page.waitForSelector('[data-testid="nav-overview"]', { timeout: 60_000 })
@@ -53,6 +60,13 @@ async function main(): Promise<void> {
     await expectNoBrokenWords(page, BANNER, 'the Mac banner at 900 px')
     await expectNoSidewaysScroll(page, ['[data-testid="app-content"]'], 'the page under the Mac banner')
     await shootWindow(app, page, 'mac-banner-2-900')
+
+    await answerVersion('0.1.92')
+    await page.reload()
+    await page.waitForSelector('[data-testid="nav-overview"]', { timeout: 60_000 })
+    // The sidebar names the version once main has answered, so by then the banner would be there too.
+    const named = await settle(() => page.evaluate(() => document.body.innerText.includes('0.1.92')), (v) => v, { timeoutMs: 20_000 })
+    check('the next version has no banner on a Mac', named && (await countOf(page, BANNER)) === 0)
   } catch (err) {
     check('the spec ran to completion', false, String(err))
   } finally {

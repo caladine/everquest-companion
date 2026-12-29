@@ -15,6 +15,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron, type Page } from 'playwright-core'
+import { showsMacBanner } from '../../src/shared/macBanner'
 
 const ROOT = resolve(import.meta.dirname, '..', '..')
 const GAME = 'drive_c/users/Public/Daybreak Game Company/Installed Games/EverQuest Legends'
@@ -100,11 +101,16 @@ try {
   check('the menu bar icon loads', !existsSync(errors) || !readFileSync(errors, 'utf8').includes('[main:tray]'))
   const update = await main.evaluate(() => (window as unknown as { eq: Bridge }).eq.getUpdateStatus())
   check('no update is offered', update.disabled === true && update.disabledWhy === 'mac', JSON.stringify(update))
-  const banner = await main.evaluate(() => {
+  // Up to the last version that has it, and gone after that (src/shared/macBanner.ts).
+  const due = showsMacBanner(true, facts.version)
+  const readBanner = (): Promise<{ words: string; link: string }> => main.evaluate(() => {
     const el = document.querySelector('[data-testid="mac-experimental-banner"]')
     return { words: el?.textContent ?? '', link: el?.querySelector('a')?.href ?? '' }
   })
-  check('the Experimental banner shows, with its link', banner.words.startsWith('Experimental:') && banner.link.endsWith('/everquest-companion/issues'), banner.words)
+  await until(async () => (await readBanner()).words !== '' === due, 10_000)
+  const banner = await readBanner()
+  const right = due ? banner.words.startsWith('Experimental:') && banner.link.endsWith('/everquest-companion/issues') : banner.words === ''
+  check(due ? 'the Experimental banner shows, with its link' : `no Experimental banner in ${facts.version}`, right, banner.words)
   shoot('1-main-window')
 
   await main.evaluate(() => (window as unknown as { eq: Bridge }).eq.toggleOverlay('fight'))
