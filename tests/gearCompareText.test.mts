@@ -192,6 +192,12 @@ test("the owner's case: Bo Staff +11 against Wu's Fist +11 amplified (36/22) and
   assert.match(both.title ?? '', /^Damage per delay of both hands \(eqlwiki's Dual Wield model\)\. Worn: main hand 1\.64 \+ 0\.30 damage bonus, off hand 1\.50 x 59% = 0\.88\. This item: 2\.51 \+ 0\.67 damage bonus\. Off hand counts 59%: dual wield 252\/400 at level 55 \(measured in game at level 55\)/)
 })
 
+test('Both hands: Ambidexterity rank 2 gives the off hand its 20% of the damage bonus, and the hover says so', () => {
+  const two = bothHandsRow({ DMG: 88, DELAY: 35 }, { DMG: 36, DELAY: 22 }, { DMG: 32, DELAY: 22 }, offHandWeight(['WAR', 'MNK', 'SHM'], 55, 2))
+  assert.equal(two?.worn, '3.12')
+  assert.match(two?.title ?? '', /off hand \(1\.45 \+ 0\.06 damage bonus\) x 78% = 1\.18\./)
+})
+
 test('Both hands: red when the pair out-swings the two-hander, and only when the off hand counts', () => {
   const pair = { DMG: 36, DELAY: 22 }
   // A weaker two-hander (66/35 = 1.89 + 0.50 bonus = 2.38) loses to the pair's 2.82.

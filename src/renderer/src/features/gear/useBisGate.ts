@@ -70,7 +70,7 @@ export interface TierScoring {
  */
 export function useTierScoring(rows: readonly GearRow[], classes: readonly ClassAbbr[], state: ItemUpgradeState, map: GearOwnershipMap | null): TierScoring {
   const [prefs] = useState<BisPrefs>(readBisPrefs)
-  const ambidexterity = useAmbidexterity(prefs.ambidexterity).on
+  const ambidexterity = useAmbidexterity(prefs.ambidexterity).rank
   const skills = useLoggedSkills()
   const anySide = useTierModel(rows, classes, prefs.level, { ambidexterity, skills })
   // Classes that cast from both INT and WIS: the one the Best in slot sheet found to give the mana (`manaSide.ts`).

@@ -31,5 +31,11 @@ Rewrite them for players then. Keep the thanks.
 - Gear hover and Character tab: the 12 AC of a socketed Salvaged Golem Plating now counts.
 - Gear hover and Character tab: from +3, an item whose stats already show its worn effect (Ragebringer's 40 ATK) no longer counts it twice.
 - Best in slot: a worn item whose own worn exaltation was taken out is scored without that effect as the pick too, and the card says so.
+- Best in slot: when a hand is left empty for Celestial Fists, the hover compares with the fists. Before, it compared with nothing and showed a loss.
+- Best in slot: Celestial Fists show their damage, delay and ratio in the Hands slot.
+- Best in slot: a weapon's ratio is shown as the game shows it, then what it counts as with the damage bonus or in the off hand.
+- Best in slot and Gear: Ambidexterity rank 2 gives the off hand 20% of the damage bonus.
+- Best in slot: when a hand is left empty although the weapon you wear is better today, the card says so and why. Turn on Keep higher ranks to count
+  what you wear at its own rank.
 - Maps opens on the sub tab you left it on, for example the Cartographer. So do Alt. Adv., Plane of Sky and Macros > Reference.
 - Alt. Adv.: many question marks are now real numbers, such as Strikethrough rank 3 (20% for 4 points) and Combat Fury rank 6 (10% for 9 points, from level 53).
