@@ -13,7 +13,7 @@ Reporting needs a free GitHub account; downloading does not.
    - **Apple M1 or newer:** the file ending in `-mac-arm64.dmg`
    - **Intel:** the file ending in `-mac-x64.dmg`
 
-   If a file is missing, its build failed for that release. Look at an
+   If a file is missing, it may still be on its way: it can come some hours after the release. If it is not there the next day, look at an
    [older release](https://github.com/kaltinril/everquest-companion/releases), or wait for the next one.
 2. Open the dmg and drag the app to **Applications**.
 3. Open the app. macOS blocks it, because it is not signed with a paid Apple certificate. Close that message.

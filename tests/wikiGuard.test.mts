@@ -88,6 +88,7 @@ const OTHER_HOSTS = [
   'scripts/community/patch-notes-check.mjs', // the game's patch notes
   'scripts/community/publish-release.sh', // GitHub release files
   'scripts/community/release-complete.sh', // GitHub release files
+  'scripts/community/retry-mac.mjs', // GitHub's own API
   'scripts/community/wsl-linux-test.sh', // nodejs.org, rustup
   'scripts/fetch-packs.mts', // the voice pack
   'scripts/sandbox/installer-lib.ps1', // the app under test, on this machine (127.0.0.1)

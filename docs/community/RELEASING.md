@@ -260,9 +260,20 @@ Silicon and for Intel, each on its own machine, `community-mac-chip.yml`:
 | What goes wrong | What the release gets |
 | --- | --- |
 | A chip does not build, or its app does not start | Nothing for that chip; the other is published. The run is red. Its files stay on the run for 14 days, for a look |
-| GitHub has no machine for a chip | Nothing for that chip, once GitHub gives up (a day at most); the other does not wait |
+| GitHub has no machine for a chip | Nothing yet: that chip asks again by itself (below); the other does not wait |
+| Somebody cancels a run | Nothing more for the chips that were not done, and no asking again |
 | Adding files stops halfway | What was added stays. Run it again: it adds what is missing |
 | The same chip runs twice | The published files stay, and the checksum file is written again to match them |
+
+**No Mac free: it asks again.** GitHub drops a job that no machine took within about 15 minutes ("The job was not acquired by Runner of type
+hosted even after multiple attempts"; both chips, 2026-12-29). The run is then red, and a small job in it (`scripts/community/retry-mac.mjs`) starts a
+new run for that chip alone, with the same tag, commit check and publish choice, titled `community-mac community-<version> (intel, ask 2)`.
+
+- It stops after 24 asks or 6 hours, whichever comes first. There is no pause between asks: the 15 minutes in GitHub's queue are the pause.
+- **Only that case.** A failed build, check or start is not tried again, and neither is a run somebody cancelled. **To stop it, cancel the run that is
+  waiting.** It also stops when the release already has that chip's files.
+- **Only a release build** (a tag, with publish). A test build is started again by hand.
+- When it gives up, the last run carries a warning. Start it by hand.
 
 **By hand,** to retry, or to only build and test (leave out `publish=true`):
 

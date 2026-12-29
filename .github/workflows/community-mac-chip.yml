@@ -1,10 +1,10 @@
-# One Mac chip: build it on its own kind of machine, start it, then add it to the release. Only community-mac.yml calls
+# One Mac chip: build it on its own kind of machine, start it, then add it to the release, or ask again when there was no machine. Only community-mac.yml calls
 # this file, once per chip; its header says when and why.
 #
 # Each chip on its own machine: the engine is a native program, built for the chip it is built on.
 #
 # Least privilege: the build job, which runs the whole dependency tree and the app, has a read-only token; the job that can
-# write runs no npm and nothing from the app. Every input reaches scripts as an env var, never pasted into a `run:`.
+# write to the release, and the one that can start a workflow, run no npm and nothing from the app. Every input reaches scripts as an env var, never pasted into a `run:`.
 
 name: community-mac-chip
 
@@ -30,6 +30,14 @@ on:
       publish:
         type: boolean
         default: false
+      ask:
+        description: 'How many times a machine was asked for, counting this one (empty: 1)'
+        type: string
+        default: ''
+      since:
+        description: 'When the first was asked for, in seconds (empty: now)'
+        type: string
+        default: ''
 
 permissions: {}
 
@@ -149,3 +157,32 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/community/publish-mac.sh --tag "$TAG" --chip "$CHIP" --dir mac-files --publish
+
+  # No Mac was free: start a new run for this chip (retry-mac.mjs decides, and says why not). It holds no machine while it
+  # waits: GitHub's queue does the waiting. `always()`: a job nobody took counts as cancelled.
+  retry:
+    name: Ask again if there was no Mac
+    needs: build
+    if: ${{ always() && inputs.publish && inputs.tag != '' && needs.build.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+      actions: write
+    steps:
+      # The workflow's own commit, not the tag: a fault in the script can then be fixed for a release already out.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/community/retry-mac.mjs
+          sparse-checkout-cone-mode: false
+      - name: Look at why, and ask again
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT: ${{ inputs.windows-sha }}
+          ASK: ${{ inputs.ask }}
+          SINCE: ${{ inputs.since }}
+        run: node scripts/community/retry-mac.mjs
