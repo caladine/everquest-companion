@@ -180,8 +180,8 @@ A release the owner took back (0.1.86) keeps its tag and is named in `WITHDRAWN`
   KDE's window manager, an overlay dragged by its edges) and kept 7 days as the artifact `appimage-linux`
   (`gh run download <id> --repo kaltinril/everquest-companion -n appimage-linux`).
 
-There is no Mac job (owner, 2026-12-28). The Mac test build has a workflow of its own, `community-mac.yml`, started by hand:
-it is no part of a release and never holds one up ([the plan](plans/2026-12-22-linux-mac.md)).
+There is no Mac job (owner, 2026-12-28). The Mac test build has a workflow of its own, `community-mac.yml`, started by hand and
+never run yet: it is no part of a release and never holds one up ([the plan](plans/2026-12-22-linux-mac.md)).
 
 It runs on a push to `main_community` that touches the app, engine, tests, protocol, build files or the workflow,
 and by hand (`gh workflow run xplat-ci.yml --repo kaltinril/everquest-companion --ref main_community`); never on a
