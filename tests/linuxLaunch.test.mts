@@ -60,6 +60,34 @@ test('a marker inherited from an older start does not keep the app on Wayland', 
   assert.equal(relaunchedJustNow({}, NOW), false)
 })
 
+// Issue #62, the reporter's setup: an AppImage manager's menu entry starts the file with `--ozone-platform=x11 %U`
+// (the arguments of the desktop entry inside our AppImage), in a folder of its own, under a name with no version.
+test('a menu entry that gives the switch itself: one start, and one extra start after an update', () => {
+  const NOW = 1_800_000_000_000
+  const FILE = '/home/player/AppImages/eq_legends_companion_ce.appimage'
+  const PROGRAM = '/tmp/.mount_eqXYZ/everquest-companion-ce'
+  const session = { ...WAYLAND, APPIMAGE: FILE, DESKTOPINTEGRATION: '1' }
+  const ask = (argv: string[], env: Record<string, string>): boolean => needsX11Relaunch({ platform: 'linux', argv, env, e2e: false, now: NOW })
+
+  // The menu entry. `%U` is dropped by the desktop; typed in a terminal it arrives as a word, and changes nothing.
+  for (const argv of [[PROGRAM, '--ozone-platform=x11'], [PROGRAM, '--ozone-platform=x11', '%U'], [PROGRAM, '--ozone-platform=x11', '']]) {
+    assert.equal(ask(argv, session), false, 'no second start')
+    assert.equal(runningOzonePlatform(argv, session), 'x11')
+    // A restart from inside the app keeps the player's own arguments.
+    assert.deepEqual(appImageRelaunch('linux', argv, session), { execPath: FILE, args: argv.slice(1) })
+  }
+
+  // The updater's start: the file alone, with the environment of the build that was running. That build may itself
+  // have been started by an update, and then it carries 0.1.90's marker.
+  for (const old of [session, { ...session, EQ_X11_RELAUNCHED: '1' }]) {
+    assert.equal(ask([PROGRAM], old), true, 'back to X11')
+    const again = [PROGRAM, ...x11RelaunchArgs([PROGRAM])]
+    assert.deepEqual(again.filter((a) => a.includes('ozone-platform')), ['--ozone-platform=x11'], 'the switch once')
+    assert.equal(ask(again, { ...old, EQ_X11_RELAUNCH_AT: String(NOW) }), false, 'and no third start')
+    assert.equal(ask(again, old), false, 'the switch alone stops it too')
+  }
+})
+
 test('the launcher deletes both markers before it starts anything', () => {
   const src = readFileSync(new URL('../src/main/linuxLaunch.ts', import.meta.url), 'utf8')
   const body = src.slice(src.indexOf('export function applyLinuxLaunch'))

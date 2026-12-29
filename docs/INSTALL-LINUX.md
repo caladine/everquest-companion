@@ -33,6 +33,10 @@ keeps its name and its place, so a shortcut or menu entry you made keeps working
 a version in its name (0.1.90 or older) is replaced once by `everquest-companion-ce-x86_64.AppImage` in the same
 folder, and a shortcut to the old name must be made again.
 
+**With Gear Lever** (or another AppImage manager that gives the file a name of its own, with no version in it) nothing
+is renamed: the update replaces the file where the manager keeps it, and its menu entry and arguments stay as they
+are. The manager goes on showing the version it first added. Preferences in the app shows the version that runs.
+
 ## Overlays
 
 - Run the game **windowed or borderless**. An overlay cannot sit on top of a game that has the whole
