@@ -121,6 +121,14 @@ try {
     })
   check('an overlay opens, visible and on top', await until(overlaySeen, 20_000))
   shoot('2-overlay')
+
+  // Asked again once the app has been left alone: the first pictures of 2026-12-29 showed "No EverQuest logs found yet" and
+  // no banner seconds after the checks above had passed. A slow screen is behind the page; an app that loses its log is a fault.
+  await new Promise((r) => setTimeout(r, 15_000))
+  const later = await text()
+  check('the log is still shown 15 s later', later.includes('Primitive') && !later.includes('No EverQuest logs found yet'), later.replaceAll('\n', ' | ').slice(0, 300))
+  check(due ? 'the Experimental banner is still there' : 'still no Experimental banner', (await readBanner()).words !== '' === due)
+  shoot('3-settled')
 } catch (err) {
   check('no step threw', false, String(err))
 } finally {
