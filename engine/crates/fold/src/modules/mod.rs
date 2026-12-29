@@ -78,6 +78,7 @@ pub mod crafting_spans;
 #[cfg(test)]
 mod crafting_tests;
 /// `crawlKills`: the Dungeon Crawl kill counter, its runs and the rules for which kills count.
+pub mod crawl_gains;
 pub mod crawl_kills;
 pub mod crawl_kills_rules;
 /// `petIdle`: your pet's last swing in your fight, for the pet idle alert.

@@ -1,0 +1,91 @@
+# Build the UNSIGNED Mac test app and start it. BY HAND ONLY, and it publishes nothing: the dmg and zip are files of the
+# run, gone after two weeks, for somebody with a Mac to try (docs/community/plans/2026-12-22-linux-mac.md).
+#
+#   gh workflow run community-mac.yml --repo kaltinril/everquest-companion --ref main_community -f chip=apple-silicon
+#
+# GitHub offers a workflow by hand only once this file is on the default branch. From then on `--ref <branch>` builds any
+# branch that also has it.
+#
+# IT CANNOT HOLD A RELEASE BACK. No release workflow or script names it, it never runs by itself, and it has no secret and
+# no token that can write. A red run here says something about the Mac build and nothing about Windows or Linux.
+#
+# Each chip on its own machine: the engine is a native program, built for the chip it is built on.
+
+name: community-mac
+run-name: Mac test build (${{ inputs.chip }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      chip:
+        description: 'Which Mac to build for'
+        type: choice
+        options: [apple-silicon, intel, both]
+        default: apple-silicon
+
+permissions: {}
+
+concurrency:
+  group: community-mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and start (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include: >-
+          ${{ fromJSON(inputs.chip == 'both'
+          && '[{"os":"macos-15","arch":"arm64"},{"os":"macos-15-intel","arch":"x86_64"}]'
+          || inputs.chip == 'intel' && '[{"os":"macos-15-intel","arch":"x86_64"}]'
+          || '[{"os":"macos-15","arch":"arm64"}]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      # Never look for a certificate: the build is sealed ad hoc (electron-builder.yml `mac.identity`).
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7 (v7.1.0)
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run deps:electron
+      - name: Build the dmg and zip
+        run: |
+          npm run build
+          npm run build:engine
+          npx electron-builder --mac --publish never
+      - name: Check what was packed
+        shell: bash
+        run: |
+          set -euo pipefail
+          app=$(find "$PWD/release" -maxdepth 3 -name 'EQ Legends Companion CE.app' -type d | head -1)
+          [ -n "$app" ] || { echo "STOP: no app was packed" >&2; exit 1; }
+          echo "APP=$app" >> "$GITHUB_ENV"
+          engine="$app/Contents/Resources/engine/engined"
+          [ -x "$engine" ] || { echo "STOP: the engine is not in the app, or cannot be started" >&2; exit 1; }
+          [ "$(lipo -archs "$engine")" = "$ARCH" ] || { echo "STOP: the engine is for $(lipo -archs "$engine"), not $ARCH" >&2; exit 1; }
+          [ "$(lipo -archs "$app/Contents/MacOS/EQ Legends Companion CE")" = "$ARCH" ] || { echo "STOP: the app is for another chip" >&2; exit 1; }
+          [ ! -e "$app/Contents/Resources/app-update.yml" ] || { echo "STOP: the app carries an update feed" >&2; exit 1; }
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign --display --verbose=2 "$app" 2>&1 | grep 'Signature=adhoc'
+      - name: Start the packaged app
+        run: node --import tsx scripts/community/mac-smoke.mts "$APP" --shots mac-shots
+      # Kept when the start failed too: a Mac owner can learn more from the files than from the log.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7 (v7.0.2)
+        if: ${{ !cancelled() }}
+        with:
+          name: mac-test-build-${{ matrix.arch }}
+          path: |
+            release/*/*.dmg
+            release/*/*.zip
+            mac-shots/*.png
+          if-no-files-found: error
+          retention-days: 14

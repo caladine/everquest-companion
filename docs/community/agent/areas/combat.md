@@ -74,6 +74,11 @@ Counts are in [MEASURED.md](../MEASURED.md).
   `Pet (X) - Owner (guessed)`; how the guess is made is in pet-rules.md. A leader line or a claim settles it and moves the
   earlier damage, also in a closed zone stay, but only from the pet's first unowned action: an older stay's row was
   another pet's.
+- A pet sentence that names no owner (`Sorry, Master... calming down.`) keeps that row. It used to delete it, and on the
+  owner's log to Dec 28 that lost 1.3 million damage in the finished fights.
+- A group mate's leader line or guess takes finished fights only from the pet's current stretch (no break of 24 hours,
+  `SAME_PET_MS`). Your own claim takes them all. Do not bound yours by your last summon cast: tried on 2026-12-29, it
+  took 880,000 damage off your row, most of it by pets that first acted soon after your own summon.
 - Only a melee line shows that an ally's pet has a twin. A pet's lifetap prints `X hit X ... by Lifebite`, and read as a
   twin it stopped all credit for good.
 - A player's hit on your charmed pet's name is on a hostile twin: nobody can hurt a group mate's pet. Outside the group
@@ -140,6 +145,12 @@ owner's log (1.4 million lines), so nobody has to earn them again:
 - The 100% mark is for the owner's own characters only (`CRAWL_MARK_DEVS`), to gather data. Owner: "We want to accurately
   calculate the number of mobs in a DC that are required to complete it". A crawl needs its count and its named, so the
   count at completion is too high when the named came last. Nobody else sees it, and it has no setting.
+- What a run gave (`crawl_gains.rs`, measured in MEASURED.md "What a Dungeon Crawl gives"): counted from the zone line to the
+  completion, only while `PlaceTrack` says you stand in that instance. After it, only the Reward Chest and corpses of mobs slain
+  before the end. Coin is corpse coin plus auto-sold loot, never a vendor's.
+- When the log cannot say whether a stretch was in the instance, the run has no `gains` and every screen says unknown. Never 0.
+- Item names are kept for the newest finished run and the live one only. All other runs keep numbers.
+- Best for motes (`shared/crawlMotes.ts`) ranks places with 3 or more runs and leaves out runs from before the chest patch.
 - Open: the total of rares is not in the log, and a con-rare mob the catalog does not place in the zone is not listed.
 
 ## Copy

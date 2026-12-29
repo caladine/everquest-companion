@@ -103,6 +103,7 @@ test('each table keeps its sort under its own fixed key (a rename forgets every 
     petsExaltWish: 'eq.pets.exaltWish.sort',
     questEpicKeep: 'eq.quests.epicKeep.sort',
     crawlRuns: 'eq.overview.crawlRuns.sort',
+    crawlPlaces: 'eq.overview.crawlPlaces.sort',
     mapsVoidlings: 'eq.maps.voidlings.sort',
     inventory: 'eq.inventory.sort',
     inventoryCleanup: 'eq.inventory.cleanup.sort'

@@ -797,6 +797,23 @@ From 95 finished crawls in the owner's logs, 2026-08-12 to 2026-12-03 (engine `c
 - **The number is nearly fixed per zone line, not exact.** New Sebilis Expedition 4 needed 37 in 32 of 39 runs (36 to 39). Longer runs ended on a named that is not always up; the short ones follow a death of the player's. So the app shows the most common count and the spread.
 - Since Kunark the Plane of Hate needs a lower share of its kills (patch notes), so its old counts no longer hold there.
 
+### What a Dungeon Crawl gives
+
+From 126 finished crawls in the owner's logs, 2026-08-12 to 2026-12-28. Measure again: run `parity --snapshots` on a log and read `gains` in `crawlKills`.
+
+- **The 2026-11-10 patch moved the reward chest from motes to fragments.** Per run:
+
+  | Runs finished | Runs | Motes from the chest | Fragments from the chest | Motes from corpses |
+  | --- | --- | --- | --- | --- |
+  | before Nov 10 | 13 | 6.69 | 0 | 10.54 |
+  | Nov 10 to Dec 8 | 86 | 0.69 | 3.95 | 3.57 |
+  | after Dec 8 | 27 | 0.81 | 3.78 | 4.15 |
+
+- The chest is opened 0 to 283 seconds after the completion line, and always before leaving.
+- `You gained reward experience from the Dungeon Crawl!` carries no amount, so a run's XP is its kill XP only. 2,331 kills printed no amount either.
+- Mobs can be killed after the end: 13 motes came from those corpses. They are not the run's.
+- An unfinished private instance reads like a Normal instance that is no crawl, so abandoned runs cannot be listed.
+
 ### Dungeon Crawl rares
 
 - The in-game tracker shows the percent and the rares killed. None of it reaches the log. The only sign of a rare is the con: `<mob> - a rare creature - <faction> -- ...`.
@@ -950,7 +967,8 @@ The achievements export names them as the 7th target of `Conqueror of Veeshan's 
 - `You have been given: Void-Touched Potential` prints once per weekly task `Potential of the Void - <boss> - Weekly`, 3 in every week from 2026-08-18.
 - **A use has no line of its own.** It prints the ordinary `You have successfully merged two items together to create a new item: <Item> +N`, so a use can only be guessed from single steps seconds apart at a high tier.
 - **No line says a Kunark void mote was given** (whole log, 2026-12-16). An old raid's task prints `has been updated` and the given line in the same second (48 of 48). A Kunark one (`Fragment of the Void - <raid> - Weekly`) prints the update alone (6 of 6), and no loot, parcel or currency line names the mote. So the app counts raid tasks done (`shared/weeklyRaids.ts`).
-  `Veeshans Guardians` updates once a dragon (Nexona, Hoshkar, Phara Dar); Karnor's Castle, Skyfire and Sebilis once.
+  `Veeshans Guardians` updates once a dragon (Nexona, Hoshkar, Phara Dar), `Chardok Royals` once a royal (Dec 24: Prince, Overking, Queen, each in the second it died); Karnor's Castle, Skyfire and Sebilis once.
+- **A void mote can come without a raid:** `Void-Touched Potential has been placed in your inventory!` right after a login (Dec 20 and 21, 2026), as a claim prints. It is no raid task. The most tasks done in one week is 3 (19 weeks of one log), and no fourth was ever assigned. Another app's notes say every raid pays one mote and three a week is the cap: the week of Dec 15 fits (three Kunark tasks, 3 Potentials and 2 Fragments accounted for), but no line proves it. An `/outputfile inventory` right before and right after one Kunark raid would.
 - Not seen: which of the two motes a Kunark task gives, and the steps of the other Kunark raids.
 
 ## Loot and coin lines

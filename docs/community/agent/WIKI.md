@@ -286,7 +286,7 @@ The counts are from October to December 2026: they say which form is common, not
 | Items | `scripts/sources/cache/items/` | no (~30 MB) | `scrape:items`, the delta |
 | Mobs | `scripts/sources/cache/mobs/` | no | `scrape:mobs`, the delta |
 | Spells | `scripts/sources/cache/spells/` | yes | `scrape:spells` (revid-checked), the delta |
-| Quests | `scripts/sources/cache/quests/` | yes; its text also ships as the Quests tab's Wiki guide (`scripts/vite/questGuidePlugin.ts`, CC BY-SA 4.0, credited per page) | `scrape:quests`, the delta |
+| Quests | `scripts/sources/cache/quests/` | yes; its text also ships as the Quests tab's Wiki guide (`scripts/vite/questGuidePlugin.ts`, credited per page: CC BY-SA 4.0, and CC BY-NC-SA 4.0 for edits since 2026-12-24) | `scrape:quests`, the delta |
 | Classes | `scripts/sources/cache/classes/` | yes | `scrape:classes` |
 | Era verdicts | `scripts/sources/cache/page-era/` | yes | `scrape:page-era` |
 | Drop groups | `scripts/sources/cache/drop-groups/pages.json` | yes | `scrape-drop-groups.ts` |

@@ -165,7 +165,7 @@ pub(crate) fn settle_left_row(st: &mut EngineState, pet_key: &str, to: &SourceRe
         return;
     };
     st.move_in_closed_stays(&from.id, to, Some(since));
-    if st.move_recorded(&from.id, to) {
+    if st.move_recorded(&from.id, to, i64::MIN) {
         let ts = st.last_activity_ts;
         st.log_lazy(ts, "pet", "info", || {
             format!("➜ {}: the survivor is {}", from.name, to.name)
