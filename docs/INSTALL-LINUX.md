@@ -12,7 +12,8 @@ may not start it.
 
 1. Open the [releases](https://github.com/kaltinril/everquest-companion/releases) and find the newest
    one with a **Linux (beta)** section. Under **Assets**, download
-   `everquest-companion-ce-<version>-x86_64.AppImage`. Not every release has one.
+   `everquest-companion-ce-x86_64.AppImage`. Not every release has one. (Up to 0.1.90 the file had the version in
+   its name.)
 2. Make it executable: right-click the file, **Properties**, allow running it as a program. Or in a
    terminal: `chmod +x everquest-companion-ce-*.AppImage`
 3. Put it in a folder you own, such as `~/Applications`, and open it. There is nothing to install.
@@ -27,7 +28,10 @@ Ubuntu 24.04), or start the file with `--appimage-extract-and-run`.
 Wine prefix, often under a hidden folder such as `~/.local/share/Steam/steamapps/compatdata`; press
 **Ctrl+H** in the folder window to show hidden folders.
 
-**Updates** come by themselves when a release has a Linux file, and are applied when you close the app.
+**Updates** come by themselves when a release has a Linux file, and are applied when you close the app. The file
+keeps its name and its place, so a shortcut or menu entry you made keeps working. One exception: a file that still has
+a version in its name (0.1.90 or older) is replaced once by `everquest-companion-ce-x86_64.AppImage` in the same
+folder, and a shortcut to the old name must be made again.
 
 ## Overlays
 

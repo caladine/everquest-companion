@@ -25,7 +25,7 @@ set -euo pipefail
 # the pinned channel `test` (electron-builder.yml), with -linux or -mac after it on those systems.
 platforms='
 Windows|everquest-companion-ce-Setup-@V@.exe|test.yml|SHA256SUMS.txt|everquest-companion-ce-Setup-@V@.exe.blockmap
-Linux|everquest-companion-ce-@V@-x86_64.AppImage|test-linux.yml|SHA256SUMS-linux.txt|
+Linux|everquest-companion-ce-x86_64.AppImage|test-linux.yml|SHA256SUMS-linux.txt|
 '
 
 repo_slug=kaltinril/everquest-companion

@@ -17,11 +17,14 @@
 // window, and a saver that came back with it would have forgotten what it last wrote and re-write
 // it on the first event.
 
-import { setWindowBounds } from './store'
-import { createWindowStateSaver, windowStateOf, type WindowLike } from './windowState'
+import { windowsKnowTheirPlace } from './overlayWindowType'
+import { getWindowBounds, setWindowBounds } from './store'
+import { createWindowStateSaver, keepRememberedPlace, windowStateOf, type WindowLike } from './windowState'
 import type { Rect } from './displayFit'
 
-const saver = createWindowStateSaver(setWindowBounds)
+const saver = createWindowStateSaver((state) => {
+  setWindowBounds(windowsKnowTheirPlace() ? state : keepRememberedPlace(state, getWindowBounds()))
+})
 
 /**
  * Declare the rectangle the APP is applying to the window right now (and the maximized state it is

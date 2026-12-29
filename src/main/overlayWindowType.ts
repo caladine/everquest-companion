@@ -5,7 +5,7 @@
 // no border could be dragged (issue #49). 'utility' is the X11 type for a small floating palette: resizable, and KWin's
 // task switcher passes over it too.
 
-import { ozoneOnCommandLine, wantedOzonePlatform } from '../shared/linuxLaunch'
+import { runningOzonePlatform } from '../shared/linuxLaunch'
 
 export function overlayWindowType(platform: string = process.platform): 'toolbar' | 'utility' {
   return platform === 'linux' ? 'utility' : 'toolbar'
@@ -23,5 +23,15 @@ export function overlayMovesItself(openedLocked: boolean, platform: string = pro
   return platform === 'linux' && onX11 && openedLocked
 }
 
-/** A player may keep native Wayland, where every window is the desktop's (shared/linuxLaunch.ts). */
-const runsOnX11 = (): boolean => (ozoneOnCommandLine(process.argv) ?? wantedOzonePlatform(process.env)) === 'x11'
+/** The platform this process really runs on. A player may keep native Wayland, and a start that could not be relaunched
+ *  is one too (shared/linuxLaunch.ts); there every window is the desktop's. */
+const runsOnX11 = (): boolean => runningOzonePlatform(process.argv, process.env) === 'x11'
+
+/**
+ * Can a window say where it is on the screen, and be put somewhere? Not on native Wayland: the desktop places every
+ * window, and its `getBounds()` holds no real position. What is read there is never written down as the player's choice
+ * (issue #62: an update started the app on Wayland, and every saved overlay place was lost).
+ */
+export function windowsKnowTheirPlace(platform: string = process.platform, onX11 = runsOnX11()): boolean {
+  return platform !== 'linux' || onX11
+}

@@ -4,12 +4,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
+  RELAUNCH_FRESH_MS,
+  appImageRelaunch,
+  appImageRunsExtracted,
+  exitsAfterInstall,
   linuxChromiumSwitches,
   needsX11Relaunch,
   ozoneOnCommandLine,
+  relaunchedJustNow,
+  runningOzonePlatform,
   wantedOzonePlatform,
+  waylandSession,
   x11RelaunchArgs
 } from '../src/shared/linuxLaunch'
 
@@ -31,11 +39,93 @@ test('a Wayland session started without the switch starts again under X11, once'
   assert.equal(needsX11Relaunch({ platform: 'linux', argv: ARGV, env: WAYLAND, e2e: false }), true)
   assert.deepEqual(x11RelaunchArgs(ARGV), ['--some-flag', '--ozone-platform=x11'])
   // The second start carries the marker and the switch: either one stops a loop.
-  assert.equal(needsX11Relaunch({ platform: 'linux', argv: ARGV, env: { ...WAYLAND, EQ_X11_RELAUNCHED: '1' }, e2e: false }), false)
+  const NOW = 1_800_000_000_000
+  const marked = { ...WAYLAND, EQ_X11_RELAUNCH_AT: String(NOW - 1_500) }
+  assert.equal(needsX11Relaunch({ platform: 'linux', argv: ARGV, env: marked, e2e: false, now: NOW }), false)
   assert.equal(
     needsX11Relaunch({ platform: 'linux', argv: [...ARGV, '--ozone-platform=x11'], env: WAYLAND, e2e: false }),
     false
   )
+})
+
+// Issue #62. The updater starts the new build with the old build's environment and no arguments.
+test('a marker inherited from an older start does not keep the app on Wayland', () => {
+  const NOW = 1_800_000_000_000
+  const ask = (env: Record<string, string>): boolean => needsX11Relaunch({ platform: 'linux', argv: ARGV, env: { ...WAYLAND, ...env }, e2e: false, now: NOW })
+  assert.equal(ask({ EQ_X11_RELAUNCHED: '1' }), true, "0.1.90's marker, passed on by its updater")
+  assert.equal(ask({ EQ_X11_RELAUNCH_AT: String(NOW - RELAUNCH_FRESH_MS - 1) }), true, 'a marker from an hour-old start')
+  assert.equal(ask({ EQ_X11_RELAUNCH_AT: 'soon' }), true)
+  assert.equal(ask({ EQ_X11_RELAUNCH_AT: '' }), true)
+  assert.equal(relaunchedJustNow({ EQ_X11_RELAUNCH_AT: String(NOW) }, NOW), true)
+  assert.equal(relaunchedJustNow({}, NOW), false)
+})
+
+test('the launcher deletes both markers before it starts anything', () => {
+  const src = readFileSync(new URL('../src/main/linuxLaunch.ts', import.meta.url), 'utf8')
+  const body = src.slice(src.indexOf('export function applyLinuxLaunch'))
+  const deleted = body.indexOf('Reflect.deleteProperty(process.env, RELAUNCH_ENV)')
+  assert.ok(deleted > 0 && body.includes('Reflect.deleteProperty(process.env, LEGACY_RELAUNCH_ENV)'))
+  assert.ok(deleted < body.indexOf('app.relaunch('), 'before the relaunch, so only the relaunch sets it again')
+  assert.ok(body.indexOf('exitsAfterInstall(') < deleted, 'the install-only start exits first')
+})
+
+test('a Wayland session is known by either variable', () => {
+  assert.equal(waylandSession({ WAYLAND_DISPLAY: 'wayland-0' }), true)
+  assert.equal(waylandSession({ XDG_SESSION_TYPE: 'Wayland' }), true)
+  assert.equal(waylandSession({ XDG_SESSION_TYPE: 'x11', DISPLAY: ':0' }), false)
+  assert.equal(waylandSession({}), false)
+  assert.equal(needsX11Relaunch({ platform: 'linux', argv: ARGV, env: { XDG_SESSION_TYPE: 'wayland' }, e2e: false }), true)
+})
+
+test('the platform the process runs on is the switch, else what the session gives', () => {
+  assert.equal(runningOzonePlatform([...ARGV, '--ozone-platform=x11'], WAYLAND), 'x11')
+  assert.equal(runningOzonePlatform(ARGV, WAYLAND), 'wayland', 'no switch on Wayland: Electron picks Wayland, whatever is wanted')
+  assert.equal(runningOzonePlatform(ARGV, { DISPLAY: ':0' }), 'x11')
+  assert.equal(runningOzonePlatform([...ARGV, '--ozone-platform=wayland'], { DISPLAY: ':0' }), 'wayland')
+})
+
+test('an AppImage started unpacked says so to every start it makes', () => {
+  assert.equal(appImageRunsExtracted({ APPDIR: '/tmp/appimage_extracted_0123abcd' }), true)
+  assert.equal(appImageRunsExtracted({ APPDIR: '/var/tmp/appimage_extracted_0123abcd/' }), true)
+  assert.equal(appImageRunsExtracted({ APPDIR: '/tmp/.mount_everquAbCdEf' }), false)
+  assert.equal(appImageRunsExtracted({}), false)
+})
+
+test('a start made only to put an update in place exits, on Linux alone', () => {
+  assert.equal(exitsAfterInstall('linux', { APPIMAGE_EXIT_AFTER_INSTALL: 'true' }), true)
+  assert.equal(exitsAfterInstall('linux', { APPIMAGE_SILENT_INSTALL: 'true' }), false, 'the update button sets this one: that start stays')
+  assert.equal(exitsAfterInstall('linux', {}), false)
+  assert.equal(exitsAfterInstall('win32', { APPIMAGE_EXIT_AFTER_INSTALL: 'true' }), false)
+  assert.equal(exitsAfterInstall('darwin', { APPIMAGE_EXIT_AFTER_INSTALL: 'true' }), false)
+})
+
+test('an AppImage restarts its file; everything else is left to Electron', () => {
+  const env = { APPIMAGE: '/home/p/Applications/eqc.AppImage' }
+  assert.deepEqual(appImageRelaunch('linux', [...ARGV, '--ozone-platform=x11'], env), {
+    execPath: '/home/p/Applications/eqc.AppImage',
+    args: ['--some-flag', '--ozone-platform=x11']
+  })
+  assert.equal(appImageRelaunch('linux', ARGV, {}), undefined)
+  assert.equal(appImageRelaunch('win32', ARGV, env), undefined)
+  assert.equal(appImageRelaunch('darwin', ARGV, env), undefined)
+})
+
+test('no restart of the app goes around the helper', () => {
+  for (const file of ['../src/main/index.ts', '../src/main/logArchive/actions.ts']) {
+    const src = readFileSync(new URL(file, import.meta.url), 'utf8')
+    assert.equal(/\bapp\.relaunch\(/.test(src.replace(/^\s*(\/\/|\*).*$/gm, '')), false, file)
+    assert.match(src, /\brelaunchApp\(\)/)
+  }
+})
+
+// The file name the updater is given decides whether it renames the player's file (electron-builder.yml).
+test('the AppImage has no version in its name, and the release scripts name the same file', () => {
+  const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const name = /^appImage:[\s\S]*?^ {2}artifactName: (\S+)/m.exec(read('../electron-builder.yml'))?.[1].replace('${ext}', 'AppImage')
+  assert.equal(name, 'everquest-companion-ce-x86_64.AppImage')
+  assert.equal(/\d+\.\d+\.\d+/.test(name), false, "electron-updater's own test for a version in the name")
+  assert.match(read('../scripts/community/publish-linux.sh'), new RegExp(`^image="${name.replace(/\./g, '\\.')}"$`, 'm'))
+  assert.match(read('../scripts/community/release-complete.sh'), new RegExp(`^Linux\\|${name.replace(/\./g, '\\.')}\\|`, 'm'))
 })
 
 test('no relaunch on X11, under e2e, or when the player asks for Wayland', () => {
@@ -75,6 +165,7 @@ function configuredLaunchArgs(env: NodeJS.ProcessEnv = {}, platform: NodeJS.Plat
       ELECTRON_CLI_ARGS: undefined,
       EQ_OZONE_PLATFORM: undefined,
       EQ_X11_RELAUNCHED: undefined,
+      EQ_X11_RELAUNCH_AT: undefined,
       EQ_E2E: undefined,
       ...env
     }
@@ -104,7 +195,7 @@ test('dev config preserves explicit ozone flags and the native Wayland opt-out',
 
 test('dev config leaves non-Wayland sessions, other platforms, builds, and e2e alone', () => {
   for (const env of [
-    { WAYLAND_DISPLAY: '' },
+    { WAYLAND_DISPLAY: '', XDG_SESSION_TYPE: 'x11' },
     { NODE_ENV_ELECTRON_VITE: 'production' },
     { NODE_ENV_ELECTRON_VITE: undefined },
     { EQ_E2E: '1' }
