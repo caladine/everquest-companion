@@ -180,8 +180,7 @@ A release the owner took back (0.1.86) keeps its tag and is named in `WITHDRAWN`
   KDE's window manager, an overlay dragged by its edges) and kept 7 days as the artifact `appimage-linux`
   (`gh run download <id> --repo kaltinril/everquest-companion -n appimage-linux`).
 
-There is no Mac job (owner, 2026-12-28). The Mac test build has a workflow of its own, `community-mac.yml`, started by hand and
-never run yet: it is no part of a release and never holds one up ([the plan](plans/2026-12-22-linux-mac.md)).
+There is no Mac job here (owner, 2026-12-28). The Mac files have workflows of their own: "The experimental Mac build" below.
 
 It runs on a push to `main_community` that touches the app, engine, tests, protocol, build files or the workflow,
 and by hand (`gh workflow run xplat-ci.yml --repo kaltinril/everquest-companion --ref main_community`); never on a
@@ -239,8 +238,49 @@ refused ("already has"): what to do then is the owner's call.
 
 **The check over all platforms** is `scripts/community/release-complete.sh --tag community-<version>`: Latest, every
 platform's files, checksums, and each update feed at the URL the app reads (`--staged` before promoting). Its table is
-the one list of the platforms we ship. A by-hand `verify-release.sh` stops at "exactly the five assets" once
+the one list of the platforms a release must have (Mac is not one). A by-hand `verify-release.sh` stops at "exactly the five assets" once
 the Linux files are there; it belongs before them. Players' page: [INSTALL-LINUX.md](../INSTALL-LINUX.md).
+
+## The experimental Mac build
+
+**Every release from 0.1.91 on also builds for Mac** (owner, 2026-12-29: "Fix it so windows Linux and Mac build going forward with
+tonight's release"). Unsigned, updated by hand, and never tried on a real Mac by us. Players' page: [INSTALL-MAC.md](../INSTALL-MAC.md).
+What works and what is left: [the plan](plans/2026-12-22-linux-mac.md).
+
+`.github/workflows/community-mac.yml` starts by itself when a `community-release.yml` run ends in success, beside the Linux one. For Apple
+Silicon and for Intel, each on its own machine, `community-mac-chip.yml`:
+
+1. checks the tag as the Linux workflow does, builds the dmg and zip from it, checks what was packed and starts the app
+   (`scripts/community/mac-smoke.mts`);
+2. runs `scripts/community/publish-mac.sh`, which adds that chip's two files and writes `SHA256SUMS-mac.txt` for every Mac file on the release.
+
+**Nothing waits for it.** Windows, Linux and marking the release Latest neither know it nor fail with it (`tests/macRelease.test.mts`).
+`release-complete.sh` prints the Mac files as `info:` lines, never as a fault. The files may arrive after the release is Latest.
+
+| What goes wrong | What the release gets |
+| --- | --- |
+| A chip does not build, or its app does not start | Nothing for that chip; the other is published. The run is red. Its files stay on the run for 14 days, for a look |
+| GitHub has no machine for a chip | Nothing for that chip, once GitHub gives up (a day at most); the other does not wait |
+| Adding files stops halfway | What was added stays. Run it again: it adds what is missing |
+| The same chip runs twice | The published files stay, and the checksum file is written again to match them |
+
+**By hand,** to retry, or to only build and test (leave out `publish=true`):
+
+```
+gh workflow run community-mac.yml --repo kaltinril/everquest-companion --ref main_community \
+  -f tag=community-<version> -f chip=both -f publish=true
+```
+
+`chip` is `both`, `apple-silicon` or `intel`. Without a tag it builds the branch named by `--ref`, for no release. A run uses the tag's own code and
+`publish-mac.sh`, so a fault in those is fixed by the next version. A release older than 0.1.91 has no Mac build. Files on a run need a GitHub
+account to download; files on a release do not.
+
+**There is no Mac update feed, on purpose:** the app cannot update itself unsigned. The Windows and Linux updaters ask only for `test.yml` and
+`test-linux.yml` and the file named there, so Mac files on a release mean nothing to them.
+
+**The Experimental banner ends by version.** `LAST_VERSION_WITH_MAC_BANNER` in `src/shared/macBanner.ts` is `0.1.91`: that release shows it, every
+later one does not (owner: "tonight's release [...] will have the banner. But tomorrow nights release will not"). **If the release of 2026-12-29 gets
+another number, change the constant to it before the tag.** Once a release without the banner is out, delete its code (the plan, "What is left").
 
 ## Code signing
 

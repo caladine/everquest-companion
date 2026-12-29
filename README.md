@@ -139,6 +139,10 @@ you play.
 **Requires 64-bit Windows 10 or 11.** Windows 8.1 and older cannot run it: the installer checks
 and stops with a message.
 
+**Not on Windows?** The same releases page has a [Linux beta](docs/INSTALL-LINUX.md) and an
+[experimental Mac app](docs/INSTALL-MAC.md), which we have never tried on a real Mac. The steps
+below are for Windows.
+
 1. Download the newest `everquest-companion-ce-Setup-<version>.exe` from this repo's
    [**Releases**](https://github.com/kaltinril/everquest-companion/releases/latest) page.
 2. Keep it and run it. The app is new and not code-signed yet, so your browser and Windows warn
@@ -173,6 +177,7 @@ the original app and its folder are never changed.
 ## Updates
 
 The app updates itself in the background from this repo's Releases page, and from nowhere else.
+The Mac app does not: download each new version by hand.
 When a new version has downloaded, a **Restart to update** button appears at the bottom of the left
 menu. Click it to update now, or the update installs the next time you quit the app (if the app
 closes to the tray, use **Quit** on the tray icon). To stay on the version you have, turn off
