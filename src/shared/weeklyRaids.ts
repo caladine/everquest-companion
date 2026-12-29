@@ -20,8 +20,12 @@ import { TOKEN_JOIN_MS } from './levelingGuideToken'
 import type { ProgressionSnap } from './progressionTypes'
 
 /** Updates a task takes when it is more than one: Veeshan's Peak's counts each of its three dragons (Dec 15, 2026:
- *  Nexona, Hoshkar, Phara Dar). Any other raid is taken as one. */
-const STEPS: Readonly<Record<string, number>> = { 'Fragment of the Void - Veeshans Guardians - Weekly': 3 }
+ *  Nexona, Hoshkar, Phara Dar), the Chardok Royals' each royal (Dec 24: the Prince, the Overking, the Queen). Any other
+ *  raid is taken as one. */
+const STEPS: Readonly<Record<string, number>> = {
+  'Fragment of the Void - Veeshans Guardians - Weekly': 3,
+  'Fragment of the Void - Chardok Royals - Weekly': 3
+}
 
 type RaidColumns = Pick<ProgressionSnap, 'voidTs' | 'raidTs' | 'raidTask' | 'raidStep' | 'gotTs' | 'gotItem' | 'gotVia'>
 

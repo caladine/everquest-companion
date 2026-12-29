@@ -69,6 +69,13 @@ test("Veeshan's Peak is one task: not done after one or two dragons, done at the
   assert.equal(until('[Tue Dec 15 19:40:02 2026]'), 1, 'and Phara Dar')
 })
 
+test('the Chardok Royals are one task: done at the third royal (Dec 24)', () => {
+  const task = 'Fragment of the Void - Chardok Royals - Weekly'
+  const royals = { raidTs: [1, 2, 3, 4], raidTask: [task, task, task, task], raidStep: ['assigned', 'updated', 'updated', 'updated'] }
+  const until = (n: number): number[] => weeklyRaidsDone({ raidTs: royals.raidTs.slice(0, n), raidTask: royals.raidTask, raidStep: royals.raidStep })
+  assert.deepEqual([until(2), until(3), until(4)], [[], [], [4]])
+})
+
 test('a Kunark task that prints the given line again still counts once', () => {
   const both = `${LOG}\n[Tue Dec 15 22:35:09 2026] You have been given: Void-Touched Potential`
   assert.equal(inWeekOf(both, 'Dec 16 2026 23:00:00'), 3)
