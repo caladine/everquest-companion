@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { overlayMovesItself, overlayWindowType } from '../src/main/overlayWindowType'
+import { overlayMovesItself, overlayWindowType, windowsKnowTheirPlace } from '../src/main/overlayWindowType'
 
 test('an overlay is a utility window on Linux only', () => {
   assert.equal(overlayWindowType('linux'), 'utility')
@@ -25,4 +25,20 @@ test('only an overlay opened locked on Linux moves itself', () => {
   assert.equal(overlayMovesItself(true, 'linux', false), false, 'on native Wayland too')
   assert.equal(overlayMovesItself(true, 'win32', true), false)
   assert.equal(overlayMovesItself(true, 'darwin', true), false)
+})
+
+// Issue #62: on native Wayland a window's rectangle holds no real position, so it is never saved.
+test('only a native Wayland window does not know its place', () => {
+  assert.equal(windowsKnowTheirPlace('linux', true), true)
+  assert.equal(windowsKnowTheirPlace('linux', false), false)
+  assert.equal(windowsKnowTheirPlace('win32', false), true)
+  assert.equal(windowsKnowTheirPlace('darwin', false), true)
+})
+
+test('nothing is written down for an overlay that does not know its place', () => {
+  const src = readFileSync(new URL('../src/main/overlayBounds.ts', import.meta.url), 'utf8')
+  const save = src.slice(src.indexOf('const save = '), src.indexOf("if (process.platform !== 'linux')"))
+  assert.ok(save.indexOf('!windowsKnowTheirPlace()') > 0 && save.indexOf('!windowsKnowTheirPlace()') < save.indexOf('setOverlayConfig('))
+  const grow = src.slice(src.indexOf('export function restoreOverlayGrowBounds'), src.indexOf('export function markAppliedBounds'))
+  assert.ok(grow.indexOf('!windowsKnowTheirPlace()') > 0 && grow.indexOf('!windowsKnowTheirPlace()') < grow.indexOf('setOverlayConfig('))
 })

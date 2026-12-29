@@ -39,3 +39,9 @@ Rewrite them for players then. Keep the thanks.
   what you wear at its own rank.
 - Maps opens on the sub tab you left it on, for example the Cartographer. So do Alt. Adv., Plane of Sky and Macros > Reference.
 - Alt. Adv.: many question marks are now real numbers, such as Strikethrough rank 3 (20% for 4 points) and Combat Fury rank 6 (10% for 9 points, from level 53).
+- Linux: after an update the overlays stay where you put them. Before, an update could start the app as a Wayland window: the overlays
+  landed in the middle of the screen and their places were lost. Thanks to rookie6256 for the report (issue #62).
+- Linux: the app file is now `everquest-companion-ce-x86_64.AppImage`, with no version in its name, and updates keep that name. This one
+  update still renames your file, so a shortcut to the old name must be made again, once.
+- Linux: closing the app with an update waiting installs it and leaves the app closed.
+- Linux: the app also starts through XWayland when it was started with `--appimage-extract-and-run`, and comes back after putting a log back.

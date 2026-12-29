@@ -72,6 +72,12 @@ overlays below. The general window rules (click-through, the minimum size, hidin
 - An overlay opened unlocked is managed and goes under a full-screen game, also when it is locked later.
 - A locked overlay takes clicks on its right edge only while its list overflows. With a list that does scroll, a click there
   still takes the keyboard from the game; why is not known.
+- On native Wayland (`EQ_OZONE_PLATFORM=wayland`, or a start that was not relaunched) a window cannot place itself and
+  `getBounds()` holds no real position. So no overlay place or size is saved there, the main window saves its size only, and no
+  overlay moves itself (`windowsKnowTheirPlace`, `runningOzonePlatform`). Ask what the process runs on, never what is wanted.
+- The X11 relaunch marker (`EQ_X11_RELAUNCH_AT`, a time) is deleted as soon as it is read. An environment variable set for
+  good is inherited by everything the app starts, the updater's start of the new build included: that start has no
+  arguments, and with the old marker it ran on Wayland, centred every overlay and saved their places as 0,0 (issue #62).
 - Test with `linux-smoke.mts --kwin`, which drags the packaged app under KWin. The e2e step sends the page's messages itself and
   never sees the window manager.
 

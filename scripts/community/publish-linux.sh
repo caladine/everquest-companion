@@ -33,7 +33,8 @@ fail() { echo "STOP: $*" >&2; exit 1; }
 [[ "$tag" =~ ^community-[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "--tag must be community-x.y.z, got '$tag'"
 [ -d "$dir" ] || fail "--dir '$dir' is not a folder"
 version=${tag#community-}
-image="everquest-companion-ce-$version-x86_64.AppImage"
+# No version in the name: electron-builder.yml `appImage.artifactName` says why.
+image="everquest-companion-ce-x86_64.AppImage"
 sums=SHA256SUMS-linux.txt
 
 # 1. The files.

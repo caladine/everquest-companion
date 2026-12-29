@@ -329,4 +329,9 @@ linux:
 
 appImage:
   # No spaces: an update feed carries this bare file name, like the Windows installer's.
-  artifactName: everquest-companion-ce-${version}-x86_64.${ext}
+  # NO VERSION IN IT. electron-updater puts an update beside the running file under the update's own name when the
+  # running file's name holds a version (x.y.z), and deletes the old file: every update then broke the player's
+  # shortcut, menu entry or script. A name with no version is kept (AppImageUpdater.js `doInstall`). A player still on
+  # `...-0.1.90-x86_64.AppImage` is renamed once more, to this name, and never again. publish-linux.sh,
+  # release-complete.sh and tests/xplatCi.test.mts name the same file.
+  artifactName: everquest-companion-ce-x86_64.${ext}

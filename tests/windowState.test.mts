@@ -34,7 +34,8 @@ import {
   windowStateOf,
   type ArmTimer,
   type WindowBounds,
-  type WindowLike
+  type WindowLike,
+  keepRememberedPlace
 } from '../src/main/windowState'
 
 /** A window that answers exactly what this module asks of one. */
@@ -242,4 +243,11 @@ test('a move after a write arms the debounce again', () => {
   assert.equal(timer.armed(), 2)
   timer.fire()
   assert.deepEqual(writes, [CHOSEN, { ...CHOSEN, y: 400 }])
+})
+
+// Issue #62: on native Wayland the window's position is not a real one, so the remembered place is kept.
+test('a window that cannot say where it is keeps its remembered place and takes the new size', () => {
+  const now = { x: 0, y: 0, width: 1500, height: 900, maximized: true }
+  assert.deepEqual(keepRememberedPlace(now, { x: 2600, y: 40, width: 1280, height: 860 }), { x: 2600, y: 40, width: 1500, height: 900, maximized: true })
+  assert.deepEqual(keepRememberedPlace(now, undefined), now, 'nothing remembered: nothing to lose')
 })

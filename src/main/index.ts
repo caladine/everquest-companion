@@ -42,7 +42,7 @@ import { errorLogPath, flushErrorLogSync, logError, logInfo } from './errorLog'
 import { flushKnowledgeCaches } from './knowledgeCache'
 import { registerAppSchemes } from './appSchemes'
 import { applyGraphicsCompatibilityFlags, applyGraphicsSafeMode } from './graphics'
-import { applyLinuxLaunch } from './linuxLaunch'
+import { applyLinuxLaunch, relaunchApp } from './linuxLaunch'
 import { installImageCacheProtocol } from './imageCache'
 // The install root, for the `eqimg://spell/<id>` route - see the `eqRoot` option below.
 import { effectiveEqRoot } from './log/config'
@@ -597,7 +597,7 @@ app.on('window-all-closed', () => {
   void saveGapsOnLeaving().finally(() => {
     teardownAfterWindowsClosed()
     if (process.platform === 'darwin') return
-    if (startedAgain && !installsOnQuit()) app.relaunch()
+    if (startedAgain && !installsOnQuit()) relaunchApp()
     app.quit()
   })
 })

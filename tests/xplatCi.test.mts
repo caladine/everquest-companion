@@ -95,7 +95,7 @@ test('the release skill promotes only a release with every platform on it, and e
 
   const check = read('scripts', 'community', 'release-complete.sh')
   assert.match(check, /^Windows\|everquest-companion-ce-Setup-@V@\.exe\|test\.yml\|SHA256SUMS\.txt\|/m)
-  assert.match(check, /^Linux\|everquest-companion-ce-@V@-x86_64\.AppImage\|test-linux\.yml\|SHA256SUMS-linux\.txt\|/m)
+  assert.match(check, /^Linux\|everquest-companion-ce-x86_64\.AppImage\|test-linux\.yml\|SHA256SUMS-linux\.txt\|/m)
   assert.equal(/gh release|gh workflow|--method|-X /.test(check), false, 'it only reads')
 
   // release-tag.sh finds the Linux run by the title the workflow gives it.
