@@ -1,4 +1,4 @@
-{"scrapedAt":"2026-12-28T19:52:38.231Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1273,"pages":[
+{"scrapedAt":"2026-12-29T23:24:03.038Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1276,"pages":[
 {"title":"A froglok tuk warrior (Swamp of No Hope)","categories":[]},
 {"title":"A goblin aggressor","categories":["Lake of Ill Omen","EoZ"]},
 {"title":"A nisch mas mender","categories":[]},
@@ -1074,6 +1074,7 @@
 {"title":"Spirit of Keshuval Summon","categories":["Summoned Pet","Beastlord Pet"]},
 {"title":"Spirit of Khaliz Summon","categories":["Summoned Pet","Beastlord Pet"]},
 {"title":"Spirit of Sharik Summon","categories":["Summoned Pet","Beastlord Pet"]},
+{"title":"Spirit of the Howler Summon","categories":["Summoned Pet","Shaman Pet"]},
 {"title":"Spirit of Yekan Summon","categories":["Summoned Pet","Beastlord Pet"]},
 {"title":"Spirit Weaver's Armor","categories":["Armor Sets"]},
 {"title":"Spirocs of Timorous","categories":[]},
@@ -1083,6 +1084,7 @@
 {"title":"Sporali","categories":[]},
 {"title":"Stances & Invocations","categories":["Character"]},
 {"title":"Starting Faction Standings","categories":["Guides","Factions"]},
+{"title":"Stat weights","categories":[]},
 {"title":"Statistics","categories":["Guides","Character"]},
 {"title":"Steam Deck Controller Layouts","categories":[]},
 {"title":"Steamfont Mountains","categories":["Zones","Loc Mapped"]},
@@ -1271,5 +1273,6 @@
 {"title":"Zone Connection World","categories":[]},
 {"title":"Zone short names","categories":[]},
 {"title":"Zone Spawn Timers","categories":["Technical"]},
-{"title":"Zones","categories":[]}
+{"title":"Zones","categories":[]},
+{"title":"Zumaik`s Animation Summon","categories":["Summoned Pet","Enchanter Pet"]}
 ]}

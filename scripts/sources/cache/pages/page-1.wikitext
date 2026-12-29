@@ -115,7 +115,7 @@
 <div class="eql-card-links eql-card-link-columns">
 <div class="eql-card-link-col">
 <span class="eql-card-link">[[Clickies]]</span>
-<span class="eql-card-link">[[Equipment By Class|By Class]]</span>
+<span class="eql-card-link">[[Equipment By Class|Gear Finder]]</span>
 <span class="eql-card-link">[[Exaltations]]</span>
 <span class="eql-card-link">[[Focus_Effects|Focus Effects]]</span>
 </div>

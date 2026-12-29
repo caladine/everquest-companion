@@ -47,8 +47,8 @@ There are a number of different ways to gain haste, and the way they interact wi
 | 31-50    || 75%
 |Gain 1% max per level after 30
 |-
-| 51-60    || 85%
-|Gain 1% max per level after 50
+| 51-55    || 85%
+|Static Cap
 |}
 
 = Haste Items and Buffs =
@@ -630,6 +630,15 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>Quest [[Monk Epic Quest]]</td>
     <td>Quest Giver [[Tomekeeper Danl]]</td>
   </tr>
+  <tr>
+    <td>{{:Pawbuster Bandana}}</td>
+    <td>28%</td>
+    <td>AC 4 SV MAGIC 12 SV DISEASE 12 <b>Effect:</b> [[Augmentation]]<br>
+     Wt: 0.1 [[Warrior|WAR]] [[Monk|MNK]] [[Rogue|ROG]] [[Beastlord|BST]] [[Berserker|BER]]</td>
+    <td>[[Karnor's Castle]]</td>
+    <td>[[Enraged Pawbuster]]</td>
+    <td></td>
+  </tr>
   <tr> 
     <td>{{:Sphinxian Circlet}}</td>
     <td>35%</td>
@@ -640,6 +649,15 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>Quest item used in [[Rogue Plane of Sky Tests|Rogue Test of Trickery]]</td>
   </tr>
   <tr>
+    <td>{{:Initiate Symbol of Tunare}}</td>
+    <td>35% (L49)</td>
+    <td>AC 3 WIS 1 MANA 3 <b>Effect:</b> [[Haste]]<br>
+     Wt: 0.1 [[Cleric|CLR]] [[Druid|DRU]]</td>
+    <td></td>
+    <td>Quest [[Tunare Symbol Quests]]</td>
+    <td>Scales with caster level</td>
+  </tr>
+  <tr>
     <td>{{:Celestial Fists}}</td>
     <td>40%</td>
     <td>AC 15 STR 20 DEX 10 STA 10 AGI 10 HP 100 <b>Effect:</b> [[Celestial Tranquility]]<br>
@@ -647,6 +665,24 @@ There are a number of different ways to gain haste, and the way they interact wi
      <td>[[Erudin]]</td>
     <td>Quest [[Monk Epic Quest]]</td>
     <td>Quest Giver [[Tomekeeper Danl]]</td>
+  </tr>
+  <tr>
+    <td>{{:Sandals of Alacrity}}</td>
+    <td>40%</td>
+    <td>AC 6 STR 10 AGI 10 HP 20 <b>Effect:</b> [[Alacrity]]<br>
+     Wt: 0.5 [[Monk|MNK]]</td>
+    <td>[[Plane of Sky]]</td>
+    <td>Quest [[Plane of Sky#Monk Tests|Monk Test of Speed]]</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>{{:Bracelet of the Spirits}}</td>
+    <td>40%</td>
+    <td>AC 5 STR 5 DEX 5 WIS 5 AGI 5 MANA 50 <b>Effect:</b> [[Alacrity]] (2 Charges)<br>
+     Wt: 1.0 [[Shaman|SHM]]</td>
+    <td>[[Plane of Sky]]</td>
+    <td>Quest [[Plane of Sky#Shaman Tests|Shaman Test of Health]]</td>
+    <td></td>
   </tr>
   <tr> 
     <td>{{:Lute of the Howler}}</td>
@@ -683,6 +719,24 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>[[Plane of Sky]]</td>
     <td>Quest [[Ranger Plane of Sky Tests|Ranger Test of Defense]]</td>
     <td></td>
+  </tr>
+  <tr>
+    <td>{{:Wand of Swiftness}}</td>
+    <td>60%</td>
+    <td><b>Effect:</b> [[Swift Like the Wind]] (4 Charges)<br>
+     Wt: 1.0 [[Enchanter|ENC]]</td>
+    <td>[[Plane of Hate]]</td>
+    <td>[[a forsaken revenant]] / [[Coercer T`vala]]</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>{{:Staff of the Serpent}}</td>
+    <td>75%</td>
+    <td>STR 5 STA 10 CHA 15 INT 20 HP 40 MANA 60 SV ALL 10 <b>Effect:</b> [[Speed of the Shissar]]<br>
+     Wt: 1.0 [[Enchanter|ENC]]</td>
+    <td></td>
+    <td>Quest [[Enchanter Epic Quest]]</td>
+    <td>Level Required: 50</td>
   </tr>
 </table>
 
@@ -866,6 +920,15 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>Level Required: 30</td>
   </tr>
   <tr>
+    <td>{{:Skycleaver}}</td>
+    <td>31%</td>
+    <td>Primary 2H Slashing Dmg: 30 Atk Delay: 35 <b>Effect:</b> [[Haste]]<br>
+     STA 5 DEX 10 SV DISEASE 5 Wt: 8.0 [[Berserker|BER]]</td>
+    <td>[[Plane of Sky]]</td>
+    <td>Quest [[Plane of Sky#Berserker Tests|Berserker Test of Sharpness]]</td>
+    <td>Level Required: 30</td>
+  </tr>
+  <tr>
     <td>{{:Singing Short Sword}}</td>
     <td>55%</td>
     <td>Primary Secondary 1H Slashing Dmg: 16 Atk Delay: 26 <b>Effect:</b> [[Dance of the Blade]]<br>
@@ -962,8 +1025,15 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td>Self Only</td>
   </tr>
   <tr> 
+    <td>25%</td>
+    <td>[[Cleric|CLR]]/56</td>
+    <td>[[Yaulp V]]</td>
+    <td>Permanent</td>
+    <td>Self Only</td>
+  </tr>
+  <tr> 
     <td>22%(L29) - 28%(L52)</td>
-    <td>[[Enchanter|ENC]]/29</td>
+    <td>[[Enchanter|ENC]]/28</td>
     <td>[[Augmentation]]</td>
     <td>27 minutes</td>
     <td></td>
@@ -977,14 +1047,14 @@ There are a number of different ways to gain haste, and the way they interact wi
   </tr>
   <tr> 
     <td>28%(L16) - 30%(L20)</td>
-    <td>[[Shaman|SHM]]/29 [[Enchanter|ENC]]/16</td>
+    <td>[[Shaman|SHM]]/26 [[Enchanter|ENC]]/15</td>
     <td>[[Quickness]]</td>
     <td>11 minutes</td>
     <td></td>
   </tr>
   <tr> 
     <td>34%(L24) - 40%(L36)</td>
-    <td>[[Shaman|SHM]]/44 [[Enchanter|ENC]]/24</td>
+    <td>[[Shaman|SHM]]/42 [[Enchanter|ENC]]/21 [[Beastlord|BST]]/60</td>
     <td>[[Alacrity]]</td>
     <td>11 minutes</td>
     <td></td>
@@ -1046,7 +1116,7 @@ There are a number of different ways to gain haste, and the way they interact wi
     <td></td>
   </tr>
   <tr> 
-    <td>66%</td>
+    <td>75%</td>
     <td>[[Enchanter|ENC]] Epic</td>
     <td>[[Speed of the Shissar]]</td>
     <td>30 minutes</td>

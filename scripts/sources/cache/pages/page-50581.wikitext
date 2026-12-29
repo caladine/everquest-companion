@@ -533,13 +533,13 @@ Druid pets do not have a reagent required to summon.
 | 65%
 |-
 | style="text-align:center;"|'''55'''
-| [[Zumaik`s Animation|Zumaik's Animation]]
+| [[Zumaik`s Animation Summon|Zumaik's Animation]]
 | 41 
-| ??
-| ??
-| 28?
-| +??
-| ??%
+| 2580
+| 21
+| 28
+| +11
+| 71%
 |}
 ==== Reagents ====
 Enchanter pets all require [[Tiny Dagger|Tiny Daggers]] to summon.
@@ -1363,14 +1363,14 @@ When used with [[Invoke Death]], the focus provides +10 STR/STA/AGI, which grant
 | +11
 | 55%
 |-
-| style="text-align:center;"|'''45'''
+| style="text-align:center;"|'''55'''
 | [[Spirit of the Howler]]
 | 39
-| ???
-| ??
-| 28?
-| +??
-| ??%
+| 3155
+| 20
+| 28
+| +11
+| 65%
 |}
 ==== Reagents ====
 Shaman pets do not require a reagent to summon.

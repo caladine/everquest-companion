@@ -31,7 +31,7 @@ This spell is cast by NPCs only.
 | fizzle_time = 0.00
 | recast_time = 0.00
 | duration = 30 minutes
-| target_type = Single
+| target_type = Group
 | spell_type = Beneficial
 | resist = Unresistable
 

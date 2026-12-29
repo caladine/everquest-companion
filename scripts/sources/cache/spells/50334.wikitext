@@ -1,15 +1,9 @@
-{{Spellpage|
+{{Kunark Era}}
+{{Spellpagesmart|
 
 | spellname = Spirit of the Howler
-| spellicon = L
+| spellicon = 38
 | description = Summons a companion from the spirit world in the form of a great wolf.
-Max Pet Level 39
-Max HP 2050
-HP Regen/tick 30
-Max hit 52*
-Max Kick 24
-Abilities Double Attack, Riposte, Shield
-
 
 | classes = 
 
@@ -17,7 +11,7 @@ Abilities Double Attack, Riposte, Shield
 
 | slots = 
 
-{{SpellSlotRow | 1 | Summon Pet: SpiritWolf237 }}
+{{SpellSlotRow | 1 | Summon Pet: Level 39 [[Spirit_of_the_Howler_Summon|Spirit Wolf]] }}
 
 | skill = [[Skill Conjuration | Conjuration]]
 
@@ -28,7 +22,7 @@ Abilities Double Attack, Riposte, Shield
 | recast_time = 24.00
 | duration = Instant
 | target_type = Self
-| spell_type = Beneficial
+| spell_type = Pet
 | resist = Unresistable
 
 | msg_cast_on_you = You summon a howling spirit.

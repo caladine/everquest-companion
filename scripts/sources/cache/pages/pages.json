@@ -370,6 +370,7 @@
 {"pageid":48588,"title":"Skill Alchemy"},
 {"pageid":48589,"title":"Skill Baking"},
 {"pageid":48590,"title":"Skill Blacksmithing"},
+{"pageid":48594,"title":"Skill Pottery"},
 {"pageid":48598,"title":"Skill Throwing"},
 {"pageid":48599,"title":"Skill Bind Wound"},
 {"pageid":48600,"title":"Skill Alcohol Tolerance"},
@@ -813,5 +814,8 @@
 {"pageid":74561,"title":"Epic 1.0 Combined Route"},
 {"pageid":74668,"title":"Kunark Class Armor by Zones"},
 {"pageid":74693,"title":"Peasant woman"},
-{"pageid":74750,"title":"Planar Class Armor by Zones"}
+{"pageid":74750,"title":"Planar Class Armor by Zones"},
+{"pageid":74764,"title":"Spirit of the Howler Summon"},
+{"pageid":74765,"title":"Zumaik`s Animation Summon"},
+{"pageid":74773,"title":"Stat weights"}
 ]

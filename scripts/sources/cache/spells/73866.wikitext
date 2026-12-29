@@ -1,4 +1,4 @@
-<noinclude>{{Kunark Era}}</noinclude>{{Spellpagesmart|
+<noinclude>{{Luclin Era}}</noinclude>{{Spellpagesmart|
 
 | spellname = Battlecry of the Vah Shir
 | spellicon = 72

@@ -578,7 +578,7 @@ Dual Wield Score =
     + Offhand Score
 </pre>
 
-The secondary hand receives no Main Hand Damage Bonus under the current working model.
+The secondary hand receives no Main Hand Damage Bonus, except that [[Alternate Advancement|Ambidexterity]] rank 2 gives it 20% of the minimum damage bonus.
 
 Because the Main Hand Damage Bonus itself depends on weapon damage and delay, the calculator tests both possible arrangements:
 
@@ -878,7 +878,6 @@ The highest-value remaining melee tests are:
 # '''High-DMG weapons''' — test weapons whose listed damage exceeds character level to verify the <code>max(Level, Damage)</code> portion.
 # '''Delay above 50''' — test multiple 2H weapons above 50 delay while also recording weapon DMG to determine why the 70-delay observation differs from the simplest capped-delay prediction.
 # '''Damage Bonus activation level''' — test several weapons immediately below and above level 28.
-# '''Offhand Damage Bonus''' — verify directly that an ordinary secondary-hand attack receives no Damage Bonus on Legends.
 # '''Damage multiplier''' — parse large samples against a controlled target to determine whether Legends uses the inherited <code>maxExtra</code> progression.
 # '''Damage caps''' — test very high-DMG weapons at low levels to determine whether inherited class-specific weapon caps apply.
 # '''Archery and Throwing''' — confirm whether their historical Main Hand Damage Bonus behavior remains present.
@@ -923,11 +922,13 @@ Levels 56-59: maxExtra = 265<br>
 Levels 60-60: maxExtra = 285<br>
 <br>
 <span style="border:1px solid #cccccc; padding: 5px;">
-Weapon Damage * ((Backstab Skill * 0.02) + 2) * 2 * maxExtra = Max Backstab Damage
+Backstab Dmg * ((Backstab Skill * 0.02) + 2) * 2 * maxExtra = Max Backstab Damage
 </span>
 <br><br>
+Backstab Dmg is the weapon's Backstab value, not its DMG.
+
 Example:<br>
-15 Weapon Damage * ((225 Backstab Skill * 0.02) + 2) = 97 Weapon Damage rounded down. 97 Weapon Damage * 2 * 2.85 maxExtra = 552.9 Max Backstab Damage. This is 553 damage rounded up.
+15 Backstab Dmg * ((225 Backstab Skill * 0.02) + 2) = 97 rounded down. 97 * 2 * 2.85 maxExtra = 552.9 Max Backstab Damage. This is 553 damage rounded up.
 
 == NPC max melee damage formula (rough estimate) ==
 

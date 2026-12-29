@@ -31,8 +31,6 @@
 
 | mobs_raise = 
 
-* [[a racnar]] <span class='fmz'>(Veeshan's Peak)</span>
-* [[guardian wurm]] <span class='fmz'>(Veeshan's Peak)</span>
 * {{VeliousGray| [[Esorpa of the Ring]]}} <span class='fmz'>(Western Wastes)</span>
 * [[Faydedar]]  <span class='fmz'>(Timorous Deep)</span>
 * [[Gorenaire]]  <span class='fmz'>(Dreadlands)</span>

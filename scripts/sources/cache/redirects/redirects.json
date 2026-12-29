@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-28T19:52:36.439Z",
+ "updatedAt": "2026-12-29T23:23:58.430Z",
  "redirects": [
   {
    "from": "1 Hand Blunt",
@@ -8580,6 +8580,10 @@
   {
    "from": "Heartsbane drake",
    "to": "A heartsbane drake"
+  },
+  {
+   "from": "Heartsting Venom Sac",
+   "to": "Heartsting Venom Sack"
   },
   {
    "from": "Hedge Maze",
