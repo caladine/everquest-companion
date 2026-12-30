@@ -55,6 +55,7 @@ import { stopOverlayPointerWatch, watchOverlayPointer } from './overlayPointerWa
 // the whole feature is one `will-move` listener over pure geometry. It is handed the registry
 // below rather than importing it back out of here; see that file's header.
 import { installOverlaySnap } from './overlaySnapDrag'
+import { installOverlayTaskbar } from './overlayTaskbar'
 // WHERE A WINDOW MAY GO ON THE SCREENS THAT EXIST NOW (JOS-187). The `screen` module is not
 // consulted here any more: both questions this file asks of it — where an overlay opens, where the
 // main window opens — are decided in windowPlacement.ts over the pure geometry in displayFit.ts,
@@ -943,6 +944,7 @@ export function createOverlayWindow(kind: OverlayKind): void {
   // listener's first line returns and this window drags exactly as it always has. A snapped
   // rectangle IS the user's own, so it is persisted like any other move (overlayBounds.ts).
   installOverlaySnap(w, kind, overlayWindows, getMainWindow)
+  installOverlayTaskbar(w, locked) // Linux: `skipTaskbar` above does nothing there
 
   w.on('closed', () => {
     overlayWindows[kind] = null

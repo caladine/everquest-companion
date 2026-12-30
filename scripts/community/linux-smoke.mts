@@ -226,11 +226,16 @@ async function kwinSteps(main: Page): Promise<void> {
   }
   const type = run('xprop', ['-id', meter, '_NET_WM_WINDOW_TYPE'])
   check('it is not a toolbar window, which KDE never resizes', type.includes('_NET_WM_WINDOW_TYPE_') && !type.includes('TOOLBAR'), type.trim())
+  // Electron's `skipTaskbar` does nothing on Linux: the app asks the window manager itself (main/overlayTaskbar.ts).
+  const offTaskbar = (): boolean => ['_NET_WM_STATE_SKIP_TASKBAR', '_NET_WM_STATE_SKIP_PAGER'].every((state) => run('xprop', ['-id', meter, '_NET_WM_STATE']).includes(state))
+  check('it is kept out of the taskbar and the pager', await until(offTaskbar, 5_000), run('xprop', ['-id', meter, '_NET_WM_STATE']).trim())
   await dragEdges(meter, [0, 2, 4, 5])
   shoot('4-resized-under-kwin')
   const left = await dragHeader(meter)
   const again = await reopenMeter(main)
   const at = (): Rect => windowRect(again ?? '0')
+  const againOff = (): boolean => again !== null && run('xprop', ['-id', again, '_NET_WM_STATE']).includes('_NET_WM_STATE_SKIP_TASKBAR')
+  check('opened again, it is out of the taskbar again', await until(againOff, 5_000))
   check('opened again, it has the size and place it was left with', await until(() => same(at(), left), 10_000), `${show(left)} -> ${show(at())}`)
   await lockedSteps(main)
 }

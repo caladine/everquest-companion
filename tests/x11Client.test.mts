@@ -164,6 +164,35 @@ test('giving a window the keyboard has no answer of its own, and the next questi
   )
 })
 
+test('a state is asked of the window manager through the root, and the next question still gets its reply', async () => {
+  const sent: Buffer[] = []
+  await withServer(
+    (opcode, message) => {
+      if (opcode === 25) {
+        sent.push(Buffer.from(message))
+        return null
+      }
+      const out = reply()
+      out.writeInt16LE(17, 18)
+      return out
+    },
+    async (c) => {
+      await c.addState(0x400005, 77, [81, 82])
+      assert.equal((await c.pointer())?.y, 17)
+      assert.equal(sent.length, 1)
+      const m = sent[0]
+      assert.equal(m.length, 44, 'SendEvent is 11 words')
+      assert.equal(m.readUInt8(1), 0, 'not propagated')
+      assert.equal(m.readUInt32LE(4), ROOT)
+      assert.equal(m.readUInt32LE(8), 0x180000, 'SubstructureNotify and SubstructureRedirect')
+      assert.deepEqual([m.readUInt8(12), m.readUInt8(13)], [33, 32], 'a ClientMessage of 32-bit data')
+      assert.equal(m.readUInt32LE(16), 0x400005)
+      assert.equal(m.readUInt32LE(20), 77)
+      assert.deepEqual([24, 28, 32, 36, 40].map((at) => m.readUInt32LE(at)), [1, 81, 82, 1, 0], 'add, the two states, from an application')
+    }
+  )
+})
+
 test('a server that goes away answers null from then on, at once', async () => {
   await withServer(
     () => null,

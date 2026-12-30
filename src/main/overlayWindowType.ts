@@ -25,6 +25,14 @@ export function overlayMovesItself(openedLocked: boolean, platform: string = pro
   return platform === 'linux' && onX11 && openedLocked
 }
 
+/**
+ * Is this overlay a window the X11 window manager manages? One opened unlocked, on X11. Such a window is listed in the
+ * desktop's taskbar unless it is asked not to be (overlayTaskbar.ts).
+ */
+export function windowManagerManages(openedLocked: boolean, platform: string = process.platform, onX11 = runsOnX11()): boolean {
+  return platform === 'linux' && onX11 && !openedLocked
+}
+
 /** The platform this process really runs on. A player may keep native Wayland, and a start that could not be relaunched
  *  is one too (shared/linuxLaunch.ts); there every window is the desktop's. */
 const runsOnX11 = (): boolean => runningOzonePlatform(process.argv, process.env) === 'x11'
