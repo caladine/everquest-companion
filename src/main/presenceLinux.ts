@@ -16,6 +16,7 @@
 import { cmdlineIsGame } from './macros/gameRunningProc'
 import { makeHover } from './presenceHover'
 import { EQ_CLIENT_EXES, type PresenceWorkerInit } from './presenceProtocol'
+import { HOLD_AGAIN_MS } from '../shared/overlayMouseHold'
 import type { X11Client } from './x11Client'
 
 /** The pointer look, while a locked overlay or the cursor ring needs it. */
@@ -60,7 +61,7 @@ const oneLine = (s: string): string => s.replace(/[\r\n\0]/g, ' ')
 
 export function linuxPresence(init: PresenceWorkerInit, deps: LinuxPresenceDeps): LinuxPresence {
   const { say } = deps
-  const hover = makeHover(say)
+  const hover = makeHover(say, { ms: HOLD_AGAIN_MS, now: deps.now })
   let x: X11Client | null = null
   let nextConnect = 0
   let nextRun = 0
@@ -108,8 +109,7 @@ export function linuxPresence(init: PresenceWorkerInit, deps: LinuxPresenceDeps)
       lastCursor = showing
       say(`C|${showing ? '1' : '0'}`)
     }
-    // A lost pointer is over none of our windows, whatever its last known place says.
-    if (hover.active()) hover.test(showing && at?.lost !== true)
+    if (hover.active()) hover.test(showing)
   }
 
   async function text(c: X11Client, window: number, name: string): Promise<string> {

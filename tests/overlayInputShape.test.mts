@@ -6,10 +6,12 @@
 import { test, beforeEach, afterEach, mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
+import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import type { BrowserWindow, Rectangle } from 'electron'
 import type { OverlayKind } from '../src/shared/types'
-import type { X11Client, XPointer, XRect, XShapeEvents } from '../src/main/x11Client'
+import type { X11Client, XRect } from '../src/main/x11Client'
+import { PIXEL, Server, settle, type Shape } from './xShapeServer.mjs'
 
 /** What the stand-ins for the app's own modules answer from. */
 interface Desk {
@@ -49,81 +51,13 @@ Object.defineProperty(process, 'platform', { value: 'linux' })
 process.argv = [...real.argv, '--ozone-platform=x11']
 process.once('exit', () => Object.defineProperty(process, 'platform', { value: real.platform }))
 
-const { InputShaper, SHAPE_RETRY_MS, lockTakesMouse, overlayInput } = await import('../src/main/overlayInputShape')
+const { InputShaper, SHAPE_ANSWERS, SHAPE_CALM_MS, SHAPE_PAUSE_MS, SHAPE_RETRY_MS, lockTakesMouse, overlayInput } = await import('../src/main/overlayInputShape')
 const { refreshOverlayInput, setOverlayMarkZones } = await import('../src/main/overlayHover')
 const { hotZoneStyle, overlayHotZones, overlayLockZone } = await import('../src/main/overlayHotZone')
 const { inLockBox, overlayLockBox } = await import('../src/shared/overlayLockBox')
-const { linuxPresence } = await import('../src/main/presenceLinux')
-const { encodeHoverZones } = await import('../src/main/presenceProtocol')
 const { OVERLAY_KINDS } = await import('../src/shared/types')
 
-type Shape = XRect | 'nowhere' | 'whole'
-/** What Electron's `setIgnoreMouseEvents(true)` leaves. */
-const PIXEL: XRect = { x: 0, y: 0, width: 1, height: 1 }
 const LOCK: XRect = { x: 200, y: 4, width: 28, height: 28 }
-
-/** An X server with SHAPE: it keeps each window's input shape, and tells every change of a watched one a moment later. */
-class Server {
-  readonly shapes = new Map<number, Shape>()
-  /** How often OUR client set one. */
-  ours = 0
-  connects = 0
-  up = true
-  hasShape = true
-  pointer: XPointer | null = { x: 5, y: 5 }
-  private readonly watched = new Set<number>()
-  private events: XShapeEvents | null = null
-
-  readonly connect = (): Promise<X11Client | null> => {
-    this.connects += 1
-    if (!this.up) return Promise.resolve(null)
-    const none = (): Promise<null> => Promise.resolve(null)
-    let alive = true
-    return Promise.resolve({
-      root: 1,
-      alive: () => alive && this.up,
-      atom: () => Promise.resolve(0),
-      property: none,
-      bounds: none,
-      pointer: () => Promise.resolve(this.pointer),
-      cursorDrawn: () => Promise.resolve(true),
-      focus: () => Promise.resolve(),
-      addState: () => Promise.resolve(),
-      shape: (events) => {
-        if (!this.hasShape) return Promise.resolve(null)
-        this.events = events
-        const mine = (window: number, shape: Shape): void => {
-          this.ours += 1
-          this.put(window, shape)
-        }
-        return Promise.resolve({
-          watch: (window: number) => void this.watched.add(window),
-          takeMouseIn: mine,
-          takeMouse: (window: number) => mine(window, 'whole')
-        })
-      },
-      close: () => (alive = false)
-    })
-  }
-
-  /** Set a shape, as anybody may. */
-  put(window: number, shape: Shape): void {
-    this.shapes.set(window, shape)
-    const box = shape === 'whole' ? null : shape === 'nowhere' ? { x: 0, y: 0, width: 0, height: 0 } : shape
-    const { events } = this
-    if (this.watched.has(window)) queueMicrotask(() => events?.changed(window, box))
-  }
-
-  /** The connection goes away, and with it who was watched. */
-  drop(): void {
-    this.up = false
-    this.watched.clear()
-    this.events?.ended()
-    this.events = null
-  }
-}
-
-const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 
 test('the lock is shaped again after Electron and after anyone else, and our own change starts nothing', async () => {
   const s = new Server()
@@ -204,7 +138,7 @@ test('with no SHAPE nothing is set, and it is not asked for again', async () => 
   await settle()
   assert.deepEqual(s.shapes.get(7), PIXEL)
   assert.equal(s.connects, 1)
-  assert.equal(shaper.lostSince()(), false, 'nothing is known of the pointer')
+  assert.equal(shaper.live(), false)
 })
 
 test('a refused or lost connection is asked for again after a wait, and the locks are shaped then', async () => {
@@ -238,21 +172,81 @@ test('a refused or lost connection is asked for again after a wait, and the lock
   }
 })
 
-test('the watch of a window holding the mouse hears of a pointer that is over no X11 window', async () => {
+test('somebody who answers every change is not answered for ever: click-through for a while, said once, then the lock again', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] })
+  try {
+    const s = new Server()
+    const said: string[] = []
+    let clock = 0
+    const shaper = new InputShaper(s.connect, (text) => said.push(text), () => clock)
+    const pass = async (ms: number): Promise<void> => {
+      for (let left = ms; left > 0; left -= SHAPE_CALM_MS) {
+        clock += SHAPE_CALM_MS
+        mock.timers.tick(SHAPE_CALM_MS)
+        await settle()
+      }
+    }
+    shaper.set(7, LOCK)
+    await settle()
+    // The other one sets its own shape whenever the lock's is there, up to a bound that ends a test without the cap.
+    let fighting = true
+    let rounds = 0
+    const put = s.put.bind(s)
+    s.put = (window, shape) => {
+      put(window, shape)
+      if (fighting && typeof shape === 'object' && shape.x === LOCK.x && rounds++ < 500) queueMicrotask(() => put(window, 'whole'))
+    }
+    put(7, 'whole')
+    await settle()
+    assert.ok(rounds <= SHAPE_ANSWERS, `${String(rounds)} answers`)
+    assert.equal(s.shapes.get(7), 'nowhere', 'the game keeps its clicks')
+
+    put(7, 'whole')
+    await pass(SHAPE_CALM_MS)
+    assert.equal(s.shapes.get(7), 'nowhere', 'and gets them back when it is set again')
+    shaper.set(7, LOCK)
+    await settle()
+    assert.equal(s.shapes.get(7), 'nowhere', 'also when Electron was just answered')
+    shaper.set(7, 'whole')
+    assert.equal(s.shapes.get(7), 'whole', 'an unlock is an unlock')
+    shaper.set(7, LOCK)
+
+    await pass(SHAPE_PAUSE_MS)
+    assert.equal(s.shapes.get(7), 'nowhere', 'still fought over')
+    fighting = false
+    await pass(SHAPE_PAUSE_MS + SHAPE_CALM_MS)
+    assert.deepEqual(s.shapes.get(7), LOCK)
+    assert.equal(said.filter((t) => t.includes('keeps changing')).length, 1)
+  } finally {
+    mock.timers.reset()
+  }
+})
+
+test('it says when its shapes come and when they go, each once', async () => {
   const s = new Server()
   const shaper = new InputShaper(s.connect, () => undefined)
+  const live: boolean[] = []
+  shaper.onLive = () => live.push(shaper.live())
+  shaper.set(7, LOCK)
+  assert.equal(shaper.live(), false)
+  await settle()
+  s.drop()
+  assert.deepEqual(live, [true, false])
+  shaper.forget(7)
+})
+
+test('foreign changes that are spread out are all answered', async () => {
+  const s = new Server()
+  let clock = 0
+  const shaper = new InputShaper(s.connect, () => undefined, () => clock)
   shaper.set(7, LOCK)
   await settle()
-  const lost = shaper.lostSince()
-  assert.equal(lost(), false)
-  await settle()
-  assert.equal(lost(), false)
-  await settle()
-  s.pointer = { x: 210, y: 10, lost: true } // its last place is still in the lock
-  lost()
-  await settle()
-  assert.equal(lost(), true)
-  assert.equal(shaper.lostSince()(), false, 'the next watch starts without the old answer')
+  for (let i = 0; i < SHAPE_ANSWERS * 3; i++) {
+    clock += 100
+    s.put(7, PIXEL)
+    await settle()
+    assert.deepEqual(s.shapes.get(7), LOCK)
+  }
 })
 
 // ---------------------------------------------------------------- the part, and the overlay's states
@@ -355,9 +349,10 @@ test('parked, hidden, or drawing nothing on purpose, it takes none', () => {
   assert.equal(last(), 'nowhere', 'and none when its part cannot be worked out')
 })
 
-test('unlocked, or holding the mouse, it is whole; before its mouse mode is set nothing is said', () => {
+test('unlocked it is whole; before its mouse mode is set nothing is said', () => {
   overlay()
   desk.has = true
+  desk.locked = false
   refreshOverlayInput('fight')
   assert.equal(last(), 'whole')
   desk.has = null
@@ -376,23 +371,7 @@ test('the part is said again when the window changes size or is shown', () => {
   assert.equal(wanted.length, said + 1)
 })
 
-// ------------------------------------------------------------------------------- the watcher's hover
-
-test('a pointer over no X11 window is inside no zone, whatever its last place was', async () => {
-  const s = new Server()
-  const said: string[] = []
-  const p = linuxPresence(
-    { eqRootWithSep: '/eq/', runningPollMs: 5_000, tickMs: 1, foregroundEveryTicks: 1, watchCursor: false },
-    { say: (line) => said.push(line), connect: s.connect, gameRunning: () => Promise.resolve(false), cmdline: () => Promise.resolve(''), now: () => 0 }
-  )
-  p.receive(encodeHoverZones('fight', [{ x: 0, y: 0, width: 10, height: 10 }]))
-  const hovers = async (): Promise<string[]> => {
-    said.length = 0
-    await p.tick()
-    return said.filter((l) => l.startsWith('V|'))
-  }
-  assert.deepEqual(await hovers(), ['V|fight|1'])
-  s.pointer = { x: 5, y: 5, lost: true }
-  assert.deepEqual(await hovers(), ['V|fight|0'])
-  p.stop()
+test('a new zoom of the main window, which can reach an overlay, places the locks again', () => {
+  const ipc = readFileSync(new URL('../src/main/ipc/uiScale.ts', import.meta.url), 'utf8')
+  assert.match(ipc, /applyMainWindowScale\(next\)[\s\S]*refreshOverlayHover\(\)\s+refreshOverlayInput\(\)/)
 })

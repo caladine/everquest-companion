@@ -182,8 +182,8 @@ async function stepLockSpot(app: ElectronApplication, o: Page, kind: string): Pr
   const at = await o.locator(UNLOCK).boundingBox({ timeout: 2_000 }).catch(() => null)
   const fits = at !== null && at.x >= zone.x && at.y >= zone.y && at.x + at.width <= zone.x + zone.width && at.y + at.height <= zone.y + zone.height
   check(`${kind}: the lock lies whole in that spot`, fits, `lock ${JSON.stringify(at)}, spot ${JSON.stringify(zone)}`)
-  // The lists hold the mouse over their whole window once they have it (main/overlayHotZone.ts, 'window').
-  if (kind !== 'events' && kind !== 'buffs' && kind !== 'debuffs') await stepLeavesLock(o, kind, size)
+  await stepLeavesLock(o, kind, size)
+  if (kind === 'fight' || kind === 'events' || kind === 'mapPins' || kind === 'statLine') await stepRestsOnLock(o, kind, at)
   await setConfig(o, { locked: false })
 }
 
@@ -192,6 +192,19 @@ async function stepLeavesLock(o: Page, kind: string, size: { w: number; h: numbe
   await o.mouse.move(size.w / 3, kind === 'statLine' ? size.h / 2 : size.h - 20)
   const left = await settle(() => countOf(o, UNLOCK), (n) => n === 0, { timeoutMs: 5_000 })
   check(`${kind}: it goes when the pointer leaves for the rest of the window`, left === 0)
+}
+
+/** A leave may never be told, so the lock goes when the pointer rests; one that does rest there still unlocks with its first press. */
+async function stepRestsOnLock(o: Page, kind: string, at: Zone | null): Promise<void> {
+  if (at === null) return
+  await o.mouse.move(at.x + at.width / 2, at.y + at.height / 2)
+  const back = await settle(() => countOf(o, UNLOCK), (n) => n === 1, { timeoutMs: 5_000 })
+  const gone = await settle(() => countOf(o, UNLOCK), (n) => n === 0, { timeoutMs: 8_000 })
+  check(`${kind}: it goes too when nothing is heard of the mouse for a while`, back === 1 && gone === 0)
+  await o.mouse.down()
+  await o.mouse.up()
+  const open = await settle(() => o.evaluate(() => (window as unknown as { eqOverlay: { getConfig: () => Promise<{ locked: boolean }> } }).eqOverlay.getConfig()), (c) => !c.locked, { timeoutMs: 5_000 })
+  check(`${kind}: the first press on the lock's place unlocks`, !open.locked)
 }
 
 /** A real press on A+ where it stands in the smallest window (a locator's click would first scroll a cut-off button into view). */

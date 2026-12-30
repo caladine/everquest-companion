@@ -32,7 +32,6 @@
 import { screen, type BrowserWindow } from 'electron'
 import { IPC } from '../shared/ipc'
 import { E2E } from './e2e'
-import { overlayInput } from './overlayInputShape'
 import {
   overlayShouldWatch,
   pointerWatchKeys,
@@ -87,17 +86,6 @@ function cursorPoint(): WatchPoint | null {
   }
 }
 
-const NOWHERE: WatchPoint = { x: -Infinity, y: -Infinity }
-
-/**
- * The same, for one watch. On XWayland a pointer that went to the bare desktop or a Wayland window leaves its last place
- * behind, often inside this window: once the X server says the pointer is over none of its windows, it is nowhere.
- */
-function cursorOfWatch(): () => WatchPoint | null {
-  const lost = overlayInput.lostSince()
-  return () => (lost() ? NOWHERE : cursorPoint())
-}
-
 /** The window's rectangle, or null once it is gone. */
 function windowRect(w: BrowserWindow): WatchRect | null {
   return w.isDestroyed() ? null : w.getBounds()
@@ -142,7 +130,7 @@ export function watchOverlayPointer(kind: OverlayKind, w: BrowserWindow, ignore:
   startPointerWatch(kind, {
     rect,
     confirm: () => windowRect(w),
-    cursor: cursorOfWatch(),
+    cursor: cursorPoint,
     exit: () => sendPointerExit(kind, w)
   })
 }

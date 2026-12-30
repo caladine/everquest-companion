@@ -273,35 +273,6 @@ test('no SHAPE, or one from before input shapes, is no way to shape', async () =
   await withServer(() => reply(), async (c) => assert.equal(await c.shape(events), null))
 })
 
-test('over no window, XWayland has lost the pointer; on a real X server it is over the bare root', async () => {
-  for (const xwayland of [true, false]) {
-    let child = 0
-    let asked = 0
-    await withServer(
-      (opcode) => {
-        const out = reply()
-        if (opcode === 98) {
-          asked += 1
-          out.writeUInt8(xwayland ? 1 : 0, 8)
-          return out
-        }
-        out.writeUInt32LE(child, 12)
-        out.writeInt16LE(7, 16)
-        out.writeInt16LE(9, 18)
-        return out
-      },
-      async (c) => {
-        const none = xwayland ? { x: 7, y: 9, lost: true } : { x: 7, y: 9 }
-        assert.deepEqual(await c.pointer(), none)
-        assert.deepEqual(await c.pointer(), none)
-        child = 0x400005
-        assert.deepEqual(await c.pointer(), { x: 7, y: 9 })
-        assert.equal(asked, 1, 'asked once per connection')
-      }
-    )
-  }
-})
-
 test('a server that goes away answers null from then on, at once', async () => {
   await withServer(
     () => null,

@@ -41,7 +41,8 @@
 //   4. MAIN ONLY EVER OPENS THE DOOR. On an ENTER main calls `setOverlayIgnoreMouse(kind, false)`
 //      and tells the window; on a LEAVE it only tells the window, and the RENDERER decides whether
 //      the mouse goes back (`useOverlayChrome`'s named reasons — the open selector popup is the
-//      case that would otherwise be dropped out from under the user's hand).
+//      case that would otherwise be dropped out from under the user's hand). LINUX UNDER X11 IS THE EXCEPTION (issue #62): the page may
+//      never hear of the leave there, so main closes too, and a clock ends every hold (overlayMouseHold.ts).
 //   5. `getBounds()` IS NOT ON A TICK. It is read when something about the overlays changed, which
 //      is what `refreshOverlayHover` is called on; the worker holds the rectangle.
 
@@ -53,18 +54,21 @@ import {
   CHROME_STRIP_PX,
   hotZoneStyle,
   overlayHotZones,
+  overlayHotZonesBesideLock,
   overlayLockZone,
   overlayWantsHoverZones,
   type HotZonePage,
   type ZoneRect
 } from './overlayHotZone'
 import { lockTakesMouse, overlayInput, type MousePart } from './overlayInputShape'
+import { MouseHolds } from './overlayMouseHold'
 import { clearHoverZones, setHoverZones, subscribeHoverTransitions } from './presence'
 import { dipToPhysical } from './screenPixels'
 import { getOverlayConfig } from './store'
 import { getOverlayWindow, overlayHasMouse, overlaysParked, overlayStripIdle, setOverlayIgnoreMouse } from './windows'
 import { getOverlayTextSize } from './storeOverlayTextSize'
 import { effectiveOverlayTextScale } from '../shared/overlayTextScale'
+import { HOLD_QUIET_MS, type MouseHold } from '../shared/overlayMouseHold'
 import { OVERLAY_KINDS, type OverlayKind } from '../shared/types'
 
 /**
@@ -197,15 +201,56 @@ function claimOf(kind: OverlayKind, w: BrowserWindow | null): { bounds: ZoneRect
 function zonesFor(kind: OverlayKind, w: BrowserWindow | null): ZoneRect[] {
   const claim = claimOf(kind, w)
   if (claim === null) return []
-  return [...overlayHotZones(kind, claim.bounds, claim.page), ...markZonesOn(kind, claim.bounds, claim.page.zoom)].map(toPhysical)
+  const zones = takesMouse(kind) && overlayInput.live() ? overlayHotZonesBesideLock : overlayHotZones
+  return [...zones(kind, claim.bounds, claim.page), ...markZonesOn(kind, claim.bounds, claim.page.zoom)].map(toPhysical)
 }
 
-/** Where a window that is not holding the mouse still takes it: its lock, in physical pixels of the window itself. */
-function restingPart(kind: OverlayKind, w: BrowserWindow): MousePart {
+/** Does this kind's lock take the mouse by itself here? A test run has no window to shape. */
+const takesMouse = (kind: OverlayKind): boolean => !E2E && lockTakesMouse(kind)
+
+/** Which of those overlays are open past their lock now (overlayMouseHold.ts). */
+const holds = new MouseHolds((kind, open, quiet) => {
+  if (overlayInput.live()) refreshOverlayInput(kind)
+  else setOverlayIgnoreMouse(kind, !open)
+  if (quiet) letGo(kind)
+})
+
+/** The pointer counts as gone: the page puts away its lock, its menu and its tooltips. */
+function letGo(kind: OverlayKind): void {
+  const w = getOverlayWindow(kind)
+  if (w && !w.isDestroyed()) w.webContents.send(IPC.onOverlayPointerExit, kind)
+}
+
+/** What the page of a locked overlay says it holds the mouse for. */
+export function setOverlayMouseHold(kind: OverlayKind, hold: unknown): void {
+  if (!(OVERLAY_KINDS as string[]).includes(kind) || typeof hold !== 'string' || !Object.hasOwn(HOLD_QUIET_MS, hold)) return
+  if (takesMouse(kind) && claimOf(kind, getOverlayWindow(kind)) !== null) holds.page(kind, hold as MouseHold)
+}
+
+// The shapes came, or went with the X server's connection and may lie whole on a window: every locked overlay starts again from
+// Electron's one pixel.
+overlayInput.onLive = () => {
+  for (const kind of OVERLAY_KINDS) {
+    if (!takesMouse(kind) || !getOverlayConfig(kind).locked || overlayHasMouse(kind) === null) continue
+    if (holds.release(kind)) letGo(kind)
+    setOverlayIgnoreMouse(kind, true)
+  }
+  refreshOverlayHover()
+}
+
+/** Where a LOCKED window takes the mouse, in physical pixels of the window itself: its lock, or all of it while it is held. */
+function lockedPart(kind: OverlayKind, w: BrowserWindow): MousePart {
   const claim = claimOf(kind, w)
-  const lock = claim === null ? null : overlayLockZone(kind, claim.bounds, claim.page)
-  if (claim === null || lock === null) return 'nowhere'
-  const [at, zone] = [toPhysical(claim.bounds), toPhysical(lock)]
+  if (claim === null) {
+    holds.release(kind)
+    return 'nowhere'
+  }
+  const at = toPhysical(claim.bounds)
+  // Not 'whole', which is Electron's to change: this one is ours, and set again when it is changed.
+  if (holds.isOpen(kind)) return { x: 0, y: 0, width: Math.round(at.width), height: Math.round(at.height) }
+  const lock = overlayLockZone(kind, claim.bounds, claim.page)
+  if (lock === null) return 'nowhere'
+  const zone = toPhysical(lock)
   return { x: Math.round(zone.x - at.x), y: Math.round(zone.y - at.y), width: Math.round(zone.width), height: Math.round(zone.height) }
 }
 
@@ -224,21 +269,31 @@ function inputWindow(kind: OverlayKind, w: BrowserWindow): number {
   return id
 }
 
+/** The part for the state it is in. LOCKED AND WHOLE WITH NO HOLD IS NO STATE: nothing would end it, so it is ended here. */
+function partNow(kind: OverlayKind, w: BrowserWindow, has: boolean): MousePart {
+  if (!getOverlayConfig(kind).locked) {
+    holds.release(kind)
+    return has ? 'whole' : 'nowhere'
+  }
+  const part = lockedPart(kind, w)
+  if (has && !holds.isOpen(kind)) setOverlayIgnoreMouse(kind, true)
+  return part
+}
+
 /**
  * Linux under X11: say again which part of an overlay takes the mouse (overlayInputShape.ts). Called after EVERY
  * `setIgnoreMouseEvents`, which puts Electron's own shape back; with no kind, for all of them (the screens changed).
  */
 export function refreshOverlayInput(only?: OverlayKind): void {
-  if (E2E) return
   for (const kind of only === undefined ? OVERLAY_KINDS : [only]) {
-    if (!lockTakesMouse(kind)) continue
+    if (!takesMouse(kind)) continue
     const w = getOverlayWindow(kind)
     const has = overlayHasMouse(kind)
     // A window whose mouse mode was never set is not shown yet.
     if (w === null || w.isDestroyed() || has === null) continue
     let part: MousePart = 'nowhere'
     try {
-      part = has ? 'whole' : restingPart(kind, w)
+      part = partNow(kind, w, has)
     } catch (err) {
       // A part that cannot be worked out is no part: never the last one, which may lie on an overlay hidden since.
       logError('main:overlayInput', err)
@@ -289,8 +344,16 @@ function onTransition(key: string, inside: boolean): void {
   const w = getOverlayWindow(kind)
   if (!w || w.isDestroyed()) return
   pushedInside[kind] = inside
-  if (inside) setOverlayIgnoreMouse(kind, false)
+  if (takesMouse(kind)) turnHold(kind, inside)
+  else if (inside) setOverlayIgnoreMouse(kind, false)
   w.webContents.send(IPC.onOverlayHover, { kind, inside })
+}
+
+/** Linux under X11: main opens AND closes, because the page may never see the pointer leave. */
+function turnHold(kind: OverlayKind, inside: boolean): void {
+  if (!inside) holds.leave(kind)
+  // An edge that was on its way when the overlay was unlocked or hidden opens nothing.
+  else if (claimOf(kind, getOverlayWindow(kind)) !== null) holds.enter(kind)
 }
 
 const probe: HoverProbe | null = E2E

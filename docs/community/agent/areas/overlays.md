@@ -120,23 +120,35 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   desktop (`xwl_window_set_input_region`, there from 24.1): test with a new Xwayland or the bug is not there.
   0.1.91 did not change it. Which window is under the reporter's overlays, and why it is new to them, is not known.
 - So on X11 a locked overlay takes the mouse over its lock by itself: main sets the window's input shape to that spot
-  (`overlayInputShape.ts`, SHAPE through `x11Client.ts`), the page gets real mouse events there (`useLockSensor.ts`, capture reason
-  `lock`) and takes the rest of the window while the pointer is in. The watcher's hover stays, for the rest of the title bar,
-  the scroll grip and the map's pins over X11 windows.
-  - Tried by hand on KWin 6.8.4 with Xwayland 24.1.15: 30 of 30 over the desktop, a Wayland and an X11 window. The built code
-    was not run there yet.
+  (`overlayInputShape.ts`, SHAPE through `x11Client.ts`), and the page gets real mouse events there (`useLockedMouse.ts`, capture reason
+  `lock`). WHILE LOCKED THE LOCK NEVER OPENS MORE THAN ITSELF. The watcher's hover opens the rest over X11 windows (title bar, lists,
+  scroll grip, the map's pins), and its zones leave the lock's spot out.
+  - NOTHING SAYS FOR SURE THAT THE POINTER LEFT. Measured 2026-12-30 on KWin 6.8.4 with Xwayland 24.1.15, with an earlier build that
+    opened the whole window from the lock: leaving for the desktop slowly was seen 0 of 5 times, fast 3 of 5 (Wayland window 2 of 5),
+    and after 30 fast crossings the overlay took every click. `QueryPointer` keeps the last place inside, and its child stays OUR
+    window (when it goes well it is another one, 0x200001 there, not 0). The page got `mousemove` and `mouseout` at the edge but no
+    `mouseleave`; or main said "outside", and the page, still holding a reason from a DOM enter, never let go. So do not ask
+    `QueryPointer` whether the pointer left, and do not wait for the page. Over X11 windows leaving was always seen.
+  - So every whole-window hold ends by itself (`overlayMouseHold.ts`, times in `src/shared/overlayMouseHold.ts`): 2 s without a new place
+    of the pointer or a mouse event in the page; 5 s for an open menu or Zone & loot's interact mode. A menu is not closed by
+    the pointer leaving the title bar, its list lies below it. Only the watcher (a pointer that MOVED in a zone) or interact mode opens;
+    the page can only keep open or let go. A movement after the end opens it again.
+  - While shapes work, opening and closing is the shape alone, and `setIgnoreMouseEvents` stays at "ignore". With no SHAPE or no
+    connection the same holds drive `setIgnoreMouseEvents`. A locked overlay that has the mouse with no hold is put back.
+  - The page has the same clock (`lockedMouse.ts`): what it shows for the pointer goes after 2 s at rest. The browser sends moves of its
+    own at the old place, so only a changed place counts. A press on the lock's place unlocks though no lock is drawn there.
+  - Unlocking passed there (desktop and Wayland window 20 of 20, X11 14 of 14). Leaving, as it is now, was not run there yet.
   - The spot is one box, `overlayLockBox` (`src/shared/`), read by main and the page. Move a lock, or add a control beside it, and
     it must follow; e2e `overlay-footer-fit` measures every kind's lock against it.
   - Electron sets its own shape at every `setIgnoreMouseEvents(true)` (1 x 1), `setBounds` (the same bounds too) and
     `setOpacity`, and once within 5 s for no known reason; hiding and showing a window left ALL of it taking the mouse. So
     ours is set again after every such call, at `show` and `resize`, and whenever ShapeNotify tells of a shape that is not ours.
-    That compare is also what stops it answering its own change.
+    That compare is also what stops it answering its own change. More than 20 answers in a second on one window is a fight: the
+    lock is given up for 5 s, the window made click-through every 250 ms meanwhile, and then the lock is tried again.
   - An overlay not seen (parked, hidden by the key, Map pins hidden with the game map) has an empty input shape: no click at all.
     With no SHAPE or no connection Electron's 1 x 1 stays: the lock is dead over a Wayland window, the game keeps its clicks.
-  - The toast, the alert banner and the con card are left out: they rest locked by design and have no lock to reach.
-  - `XPointer.lost`: on XWayland `QueryPointer` names no child window once the pointer left every X11 window, while its place stays
-    the old one. The watcher then says "outside", and the 200 ms watch of an overlay holding the mouse ends. From Xwayland's source,
-    not seen running. On a real X server no child is the bare root, and the place is right.
+  - The toast, the alert banner and the con card are left out: they rest locked by design. So the banner's move button and × still do
+    not answer over the bare desktop or a Wayland window.
 - The way out on every system is a row's lock, or "Unlock all overlays", in the Overlay menu and on the Overlays page
   (`overlayLock.ts`): they ask nothing of the pointer. An overlay opened locked could be dragged after such an unlock over the
   bare XWayland desktop (0.1.91 in WSL, by the same IPC message); its resize and a second lock were not tried there.

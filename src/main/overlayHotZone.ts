@@ -199,6 +199,33 @@ export function overlayLockZone(kind: OverlayKind, bounds: ZoneRect, page: HotZo
   return right > left && bottom > top ? { x: left, y: top, width: right - left, height: bottom - top } : null
 }
 
+/** `rect` without `hole`: up to four rectangles, the full rows above and below it and what is left beside it. */
+export function without(rect: ZoneRect, hole: ZoneRect): ZoneRect[] {
+  const [right, bottom] = [rect.x + rect.width, rect.y + rect.height]
+  const left = Math.max(rect.x, hole.x)
+  const top = Math.max(rect.y, hole.y)
+  const holeRight = Math.min(right, hole.x + hole.width)
+  const holeBottom = Math.min(bottom, hole.y + hole.height)
+  if (holeRight <= left || holeBottom <= top) return [rect]
+  return [
+    { x: rect.x, y: rect.y, width: rect.width, height: top - rect.y },
+    { x: rect.x, y: holeBottom, width: rect.width, height: bottom - holeBottom },
+    { x: rect.x, y: top, width: left - rect.x, height: holeBottom - top },
+    { x: holeRight, y: top, width: right - holeRight, height: holeBottom - top }
+  ].filter((r) => r.width > 0 && r.height > 0)
+}
+
+/**
+ * The hot zones of an overlay whose lock takes the mouse by itself (Linux under X11): without the lock, so a pointer that
+ * the X server still sees there after it left never opens the window. The stat line is a lock and nothing beside it.
+ */
+export function overlayHotZonesBesideLock(kind: OverlayKind, bounds: ZoneRect, page: HotZonePage = {}): ZoneRect[] {
+  const lock = overlayLockZone(kind, bounds, page)
+  if (hotZoneStyle(kind) === 'tail') return []
+  const zones = overlayHotZones(kind, bounds, page)
+  return lock === null ? zones : zones.flatMap((z) => without(z, lock))
+}
+
 /**
  * Is this overlay one the hit test should be running for RIGHT NOW? PURE, so "no zones and
  * therefore no sampler" is a property a unit test holds rather than a claim about a call graph.

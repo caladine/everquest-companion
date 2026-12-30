@@ -1,8 +1,8 @@
 // shared/overlayLockBox.ts - where a LOCKED overlay draws its lock, in the page's own pixels (issue #62).
 //
 // On Linux under X11 this is the one part of a locked overlay that takes the mouse: main gives the window an input shape
-// of it (main/overlayInputShape.ts), and the page takes the rest of the window while the pointer is in it
-// (overlay/useLockSensor.ts). Both read it here. tests/e2e/overlay-footer-fit.e2e.mts measures the real locks against it.
+// of it (main/overlayInputShape.ts), and the page shows the lock while the pointer is in it
+// (overlay/lockedMouse.ts). Both read it here. tests/e2e/overlay-footer-fit.e2e.mts measures the real locks against it.
 
 import type { OverlayKind } from './types'
 
@@ -32,6 +32,13 @@ export function overlayLockBox(kind: OverlayKind): LockBox {
   if (kind === 'statLine') return { right: 1, top: 0, width: LOCK_PX + 2 * SLACK_PX, height: Infinity }
   const beside = TWO_CONTROLS.includes(kind) ? LOCK_PX + GAP_PX : 0
   return { right: HEADER_RIGHT - SLACK_PX, top: HEADER_TOP - SLACK_PX, width: LOCK_PX + beside + 2 * SLACK_PX, height: LOCK_PX + 2 * SLACK_PX }
+}
+
+/** The lock itself in that box, without the slack or the camera beside it: where a press unlocks though no lock is drawn. */
+export function overlayLockSpot(kind: OverlayKind): LockBox {
+  const box = overlayLockBox(kind)
+  const right = box.right + box.width - SLACK_PX - LOCK_PX
+  return kind === 'statLine' ? { ...box, right, width: LOCK_PX } : { right, top: HEADER_TOP, width: LOCK_PX, height: LOCK_PX }
 }
 
 /** Is a point of the page in the box? */

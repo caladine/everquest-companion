@@ -973,7 +973,7 @@ export function createOverlayWindow(kind: OverlayKind): void {
 
 /** An overlay's page: the dev server's, else the bundled file; at creation and on a failed load's retry. */
 function loadOverlayPage(w: Electron.BrowserWindow, kind: OverlayKind, selfMoved: boolean): void {
-  const search = `kind=${kind}${selfMoved ? '&selfMoved=1' : ''}${lockTakesMouse(kind) ? '&lockTakesMouse=1' : ''}`
+  const search = `kind=${kind}${selfMoved ? '&selfMoved=1' : ''}${!E2E && lockTakesMouse(kind) ? '&lockTakesMouse=1' : ''}`
   const rendererUrl = devRendererUrl()
   if (rendererUrl) {
     void w.loadURL(`${rendererUrl}/overlay.html?${search}`)

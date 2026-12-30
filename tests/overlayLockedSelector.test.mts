@@ -100,8 +100,10 @@ test('THE PIN IS REVEALED BY A HIT TEST, and it is scoped to the chrome — not 
   // MAIN ONLY EVER OPENS THE DOOR. A main-side release on the way out of the strip would close the
   // selector popup the user is reaching into — the exact defect the named reasons exist for.
   const hover = src('../src/main/overlayHover.ts')
-  assert.match(hover, /if \(inside\) setOverlayIgnoreMouse\(kind, false\)/)
-  assert.equal((hover.match(/setOverlayIgnoreMouse\(/g) ?? []).length, 2, 'one call, one import')
+  assert.match(hover, /else if \(inside\) setOverlayIgnoreMouse\(kind, false\)/)
+  // Linux under X11 alone is closed from main too: there the page may never hear of the leave (issue #62).
+  assert.match(hover, /if \(takesMouse\(kind\)\) turnHold\(kind, inside\)/)
+  assert.equal((hover.match(/setOverlayIgnoreMouse\(/g) ?? []).length, 5, 'the comment, this call, and three for the locked overlays under X11')
 })
 
 test('NO NEW CHANNEL: the capture flip rides the existing fine-grained pass-through', () => {
@@ -119,7 +121,7 @@ test('CAPTURE IS A SET OF NAMED REASONS, released independently', () => {
   // window can hold — nothing else in the renderer can fire while the window is ignoring the mouse.
   assert.match(
     chrome,
-    /export type CaptureReason = 'sensor' \| 'lock' \| 'window' \| 'selector' \| 'popup' \| 'scroll'/
+    /export type CaptureReason = 'sensor' \| 'lock' \| 'window' \| 'selector' \| 'popup' \| 'scroll' \| 'interact'/
   )
   // The union, not a boolean: the popup is `position: fixed` and therefore not inside the header
   // row, so moving into the open list fires the row's mouseleave. A single boolean would drop

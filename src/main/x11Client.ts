@@ -88,14 +88,6 @@ export interface XProperty {
   value: Buffer
 }
 
-/** Where the pointer is. `lost`: the place is an old one, because the pointer is over no X11 window and this is XWayland,
- *  which hears of the pointer only over its own windows. */
-export interface XPointer {
-  x: number
-  y: number
-  lost?: true
-}
-
 /** Told what happens to the windows an `XShape` watches. */
 export interface XShapeEvents {
   /** A window's input shape was set, by anyone, us included: the box around it now, or null for the whole window. */
@@ -122,7 +114,7 @@ export interface X11Client {
   property(window: number, atom: number, maxBytes?: number): Promise<XProperty | null>
   /** The window's rectangle on the root, or null when it is gone. */
   bounds(window: number): Promise<XRect | null>
-  pointer(): Promise<XPointer | null>
+  pointer(): Promise<{ x: number; y: number } | null>
   /** Is a pointer drawn? A game hides it with an empty picture. Null when the server cannot say. */
   cursorDrawn(): Promise<boolean | null>
   /** Give a window the keyboard. Resolves once the server has done it, or refused. */
@@ -304,9 +296,6 @@ async function startShape(wire: Wire, events: XShapeEvents): Promise<XShape | nu
 function client(wire: Wire, root: number): X11Client {
   const atoms = new Map<string, number>()
   let xfixes: Promise<number | null> | null = null
-  let xwayland: Promise<boolean> | null = null
-  /** XWayland says so itself, by an extension of that name (since 23.1). */
-  const onXwayland = (): Promise<boolean> => (xwayland ??= wire.ask(named(98, 'XWAYLAND')).then((found) => found?.readUInt8(8) === 1))
   return {
     root,
     alive: () => wire.open,
@@ -333,10 +322,7 @@ function client(wire: Wire, root: number): X11Client {
     },
     async pointer() {
       const reply = await wire.ask(request(38, 0, [root]))
-      if (reply === null) return null
-      const at = { x: reply.readInt16LE(16), y: reply.readInt16LE(18) }
-      // Over no window at all: on a real X server that is the bare root, and the place is right.
-      return reply.readUInt32LE(12) === 0 && (await onXwayland()) ? { ...at, lost: true } : at
+      return reply === null ? null : { x: reply.readInt16LE(16), y: reply.readInt16LE(18) }
     },
     async cursorDrawn() {
       const major = await (xfixes ??= startXfixes(wire))
