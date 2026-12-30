@@ -1,6 +1,6 @@
 # Add the EXPERIMENTAL MAC files to a community release. IT STARTS BY ITSELF when a community-release.yml run (the
 # Windows release) ends in success, for that run's tag, and publishes. RELEASING.md, "The experimental Mac build".
-# Apple Silicon built and started green on 2026-12-29. Intel, adding files to a release and the retry have NEVER RUN YET: take
+# Both chips built and started green on 2026-12-29. Adding files to a release and the retry have NEVER RUN YET: take
 # each out of this line after its first green run.
 #
 # By hand, to retry a release (chip: apple-silicon, intel or both):
