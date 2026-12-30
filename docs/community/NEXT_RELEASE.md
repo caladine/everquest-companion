@@ -15,4 +15,4 @@ Rewrite them for players then. Keep the thanks.
 - Spell sets: your pet summon takes a Combat gem only when one is left over. Otherwise it is under "left out", and it is now first in the Pet set. A class with a pet and no pet buff has a Pet set too. A spell you put in place of the pet in Combat is no longer used when the pet has no gem.
 - Spell sets: Combat's "left out" also names the best cure of each kind that has no gem, so you can swap it in.
 - Spell sets: a level 40 shaman's pet summon is in the lists again.
-- Spell sets: "Next motes" now puts the upgrade that gives you the most first and says it in real numbers, like "Talisman of Kragg +11 HP". A gain of 1 point comes after every bigger one, however cheap it is. A buff counts every stat your classes use, and damage, weapon procs, healing, buffs and debuffs each have their own list.
+- Spell sets: "Next motes" now puts the best real gain for its cost first and says it in real numbers, like "Talisman of Kragg +11 HP". A gain of 1 point comes after every bigger one, however cheap it is. A buff counts every stat your classes use, and damage, weapon procs, healing, buffs and debuffs each have their own list.
