@@ -108,9 +108,11 @@ Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../
 - The Upgrades tab reads a spell at the level it is gained, the set at the set's level, so their figures can differ. The
   Upgrades tab still shows no bigger stat for a ranked buff.
 - Open: `spellLoadout.ts` still has its own `DEFAULT_STAT_WEIGHTS` instead of the Plan's `roleWeights`.
-- Open, the owner decides (fork #64): Combat has no role for a short weapon proc buff (Spirit of the Puma, Call of Fire, Boon of the
-  Garou). As the last role it gets no gem at 50 and up for a shaman with the game's spell file, whose 14 are full; as a role before the damage shield it takes the
-  gem of the last DoT kind.
+- Built, awaiting the owner's OK, not a ruling (fork #64): `spellCombatProc.ts` gives one short weapon proc buff (Spirit of the Puma,
+  Call of Fire, Boon of the Garou) a Combat gem after the order is settled. A free gem, else the lowest area damage spell's in the set;
+  never a DoT's or a role's, so the DoT ruling stands. No area spell to take: the set does not move. `SuggestedSet.left` names what has
+  no gem and why. A set of pure casters (with no class that has disciplines) gets none, unless a group-mate it can be cast on melees.
+  The game's spell file makes Call of Fire permanent, so with it the spell is in Permanent, not Combat.
 
 The screen:
 

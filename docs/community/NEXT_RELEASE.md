@@ -8,3 +8,4 @@ Rewrite them for players then. Keep the thanks.
 - Combat: your damage over time keeps counting as yours while you are charmed or feared.
 - Linux: an overlay no longer shows as "DPS Overlay" in the taskbar.
 - Spell sets: the suggested Buffs no longer offer Scale of Wolf or Spirit of Scale, which drop as soon as you attack or cast. They are under "left out" with that reason, and a shaman from 22 to 35 gets Spirit of Wolf instead. Thanks to LeBigNasty.
+- Spell sets: the suggested Combat set now has a gem for a short weapon proc buff, like Spirit of the Puma. When the set is full it takes the gem of an area damage spell, and "left out" says which one. Thanks to LeBigNasty.
