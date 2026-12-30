@@ -53,13 +53,16 @@ import {
   CHROME_STRIP_PX,
   hotZoneStyle,
   overlayHotZones,
+  overlayLockZone,
   overlayWantsHoverZones,
+  type HotZonePage,
   type ZoneRect
 } from './overlayHotZone'
+import { lockTakesMouse, overlayInput, type MousePart } from './overlayInputShape'
 import { clearHoverZones, setHoverZones, subscribeHoverTransitions } from './presence'
 import { dipToPhysical } from './screenPixels'
 import { getOverlayConfig } from './store'
-import { getOverlayWindow, overlaysParked, overlayStripIdle, setOverlayIgnoreMouse } from './windows'
+import { getOverlayWindow, overlayHasMouse, overlaysParked, overlayStripIdle, setOverlayIgnoreMouse } from './windows'
 import { getOverlayTextSize } from './storeOverlayTextSize'
 import { effectiveOverlayTextScale } from '../shared/overlayTextScale'
 import { OVERLAY_KINDS, type OverlayKind } from '../shared/types'
@@ -85,6 +88,8 @@ interface HoverProbe {
   /** The kinds whose page says its list overflows. A hidden e2e window publishes no zones, so this
    *  is how a spec sees the grip come and go. */
   scrolling: () => string[]
+  /** Where a locked window of this size takes the mouse by itself on Linux under X11, to measure the drawn lock against. */
+  lockZone: (kind: OverlayKind, width: number, height: number) => ZoneRect | null
 }
 
 /**
@@ -129,6 +134,7 @@ export function setOverlayMarkZones(kind: OverlayKind, rects: unknown, hidden = 
   else hiddenKinds.delete(kind)
   markZones[kind] = Array.isArray(rects) ? rects.filter(finiteRect).slice(0, MAX_MARK_ZONES) : []
   refreshOverlayHover()
+  refreshOverlayInput(kind)
 }
 
 /** The window's mark zones moved onto the screen, the way `overlayHotZones` places its strip. */
@@ -164,9 +170,9 @@ function toPhysical(rect: ZoneRect): ZoneRect {
   }
 }
 
-/** The zones this kind currently wants watched, in physical px — empty when it wants none. */
-function zonesFor(kind: OverlayKind, w: BrowserWindow | null): ZoneRect[] {
-  if (!w || w.isDestroyed()) return []
+/** What this kind's zones are measured from, or null when it wants the mouse nowhere. */
+function claimOf(kind: OverlayKind, w: BrowserWindow | null): { bounds: ZoneRect; page: HotZonePage & { zoom: number } } | null {
+  if (!w || w.isDestroyed()) return null
   const want = overlayWantsHoverZones({
     locked: getOverlayConfig(kind).locked,
     alive: true,
@@ -178,14 +184,67 @@ function zonesFor(kind: OverlayKind, w: BrowserWindow | null): ZoneRect[] {
     // ruling. There is no `eqFocused` argument to pass any more, on purpose.
     parked: overlaysParked()
   })
-  if (!want || hiddenKinds.has(kind)) return []
+  if (!want || hiddenKinds.has(kind)) return null
   // The alert banner's button column exists only while a line is on screen: an empty strip claims nothing.
-  if (hotZoneStyle(kind) === 'close' && overlayStripIdle(kind)) return []
+  if (hotZoneStyle(kind) === 'close' && overlayStripIdle(kind)) return null
   // The page's own zoom, so a CSS-px strip is a DIP strip — overlayHotZone.ts's `zoom` note.
-  const bounds = w.getBounds()
   const zoom = w.webContents.getZoomFactor()
   const textScale = effectiveOverlayTextScale(getOverlayTextSize(), getOverlayConfig(kind).textScale)
-  return [...overlayHotZones(kind, bounds, { zoom, textScale, scrolls: scrollingKinds.has(kind) }), ...markZonesOn(kind, bounds, zoom)].map(toPhysical)
+  return { bounds: w.getBounds(), page: { zoom, textScale, scrolls: scrollingKinds.has(kind) } }
+}
+
+/** The zones this kind currently wants watched, in physical px — empty when it wants none. */
+function zonesFor(kind: OverlayKind, w: BrowserWindow | null): ZoneRect[] {
+  const claim = claimOf(kind, w)
+  if (claim === null) return []
+  return [...overlayHotZones(kind, claim.bounds, claim.page), ...markZonesOn(kind, claim.bounds, claim.page.zoom)].map(toPhysical)
+}
+
+/** Where a window that is not holding the mouse still takes it: its lock, in physical pixels of the window itself. */
+function restingPart(kind: OverlayKind, w: BrowserWindow): MousePart {
+  const claim = claimOf(kind, w)
+  const lock = claim === null ? null : overlayLockZone(kind, claim.bounds, claim.page)
+  if (claim === null || lock === null) return 'nowhere'
+  const [at, zone] = [toPhysical(claim.bounds), toPhysical(lock)]
+  return { x: Math.round(zone.x - at.x), y: Math.round(zone.y - at.y), width: Math.round(zone.width), height: Math.round(zone.height) }
+}
+
+/** The X11 window of each overlay whose lock takes the mouse by itself. */
+const inputWindows = new WeakMap<BrowserWindow, number>()
+
+function inputWindow(kind: OverlayKind, w: BrowserWindow): number {
+  const known = inputWindows.get(w)
+  if (known !== undefined) return known
+  const id = w.getNativeWindowHandle().readUInt32LE(0)
+  inputWindows.set(w, id)
+  // The lock's place is counted from the left, so it moves with the width; a shown window can come back taking every click.
+  w.on('resize', () => refreshOverlayInput(kind))
+  w.on('show', () => refreshOverlayInput(kind))
+  w.on('closed', () => overlayInput.forget(id))
+  return id
+}
+
+/**
+ * Linux under X11: say again which part of an overlay takes the mouse (overlayInputShape.ts). Called after EVERY
+ * `setIgnoreMouseEvents`, which puts Electron's own shape back; with no kind, for all of them (the screens changed).
+ */
+export function refreshOverlayInput(only?: OverlayKind): void {
+  if (E2E) return
+  for (const kind of only === undefined ? OVERLAY_KINDS : [only]) {
+    if (!lockTakesMouse(kind)) continue
+    const w = getOverlayWindow(kind)
+    const has = overlayHasMouse(kind)
+    // A window whose mouse mode was never set is not shown yet.
+    if (w === null || w.isDestroyed() || has === null) continue
+    let part: MousePart = 'nowhere'
+    try {
+      part = has ? 'whole' : restingPart(kind, w)
+    } catch (err) {
+      // A part that cannot be worked out is no part: never the last one, which may lie on an overlay hidden since.
+      logError('main:overlayInput', err)
+    }
+    overlayInput.set(inputWindow(kind, w), part)
+  }
 }
 
 /**
@@ -243,7 +302,8 @@ const probe: HoverProbe | null = E2E
       pushed: () => ({ ...pushedInside }),
       stripPx: CHROME_STRIP_PX,
       bannerColumnPx: (textScale) => overlayHotZones('alertBanner', { x: 0, y: 0, width: 4000, height: 100 }, { textScale })[0].width,
-      scrolling: () => [...scrollingKinds]
+      scrolling: () => [...scrollingKinds],
+      lockZone: (kind, width, height) => overlayLockZone(kind, { x: 0, y: 0, width, height })
     }
   : null
 

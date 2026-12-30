@@ -64,6 +64,9 @@ const KIND: OverlayKind = readKind()
 /** Main's word that this window moves itself (main/overlayWindowType.ts): Linux, opened locked. */
 const SELF_MOVED = new URLSearchParams(window.location.search).get('selfMoved') === '1'
 
+/** Main's word that this window takes the mouse over its lock while locked (main/overlayInputShape.ts): Linux on X11. */
+const LOCK_TAKES_MOUSE = new URLSearchParams(window.location.search).get('lockTakesMouse') === '1'
+
 /** What this window reads, reported to main so it is sent only those cursors (moduleCursors.ts). */
 const watchModule = createModuleWatch()
 
@@ -430,6 +433,9 @@ const overlayApi = {
 
   /** No desktop moves this window: a drag on its header is the page's to answer (overlay/dragRegion.ts). */
   selfMoved: SELF_MOVED,
+
+  /** Locked, this window gets real mouse events over its lock (overlay/useLockSensor.ts). */
+  lockTakesMouse: LOCK_TAKES_MOUSE,
 
   /** A drag on this overlay's own edges or, when it moves itself, its header; Linux (overlay/ResizeEdges.tsx, issue #49). */
   resizeStep: (step: OverlayResizeStep): void => ipcRenderer.send(IPC.overlayResize, KIND, step),

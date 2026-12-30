@@ -114,11 +114,12 @@ test('NO NEW CHANNEL: the capture flip rides the existing fine-grained pass-thro
 
 test('CAPTURE IS A SET OF NAMED REASONS, released independently', () => {
   const chrome = src('../src/renderer/src/overlay/useOverlayChrome.ts')
-  // FIVE since JOS-370: 'sensor' is main's hot-zone answer, and it is the FIRST reason a pinned
+  // 'lock' (issue #62) is the page's own answer over its lock, on Linux under X11 only.
+  // FIVE others since JOS-370: 'sensor' is main's hot-zone answer, and it is the FIRST reason a pinned
   // window can hold — nothing else in the renderer can fire while the window is ignoring the mouse.
   assert.match(
     chrome,
-    /export type CaptureReason = 'sensor' \| 'window' \| 'selector' \| 'popup' \| 'scroll'/
+    /export type CaptureReason = 'sensor' \| 'lock' \| 'window' \| 'selector' \| 'popup' \| 'scroll'/
   )
   // The union, not a boolean: the popup is `position: fixed` and therefore not inside the header
   // row, so moving into the open list fires the row's mouseleave. A single boolean would drop

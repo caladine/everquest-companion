@@ -32,6 +32,7 @@ import {
 } from '@shared/overlayBgAlpha'
 import { DRAG, NO_DRAG } from './dragRegion'
 import { onOverlayPointerExit, overlayPointerExited } from './pointerExit'
+import { useLockSensor } from './useLockSensor'
 
 /**
  * WHY A LOCKED OVERLAY EVER CAPTURES THE MOUSE, and why the reason has a NAME.
@@ -62,6 +63,8 @@ import { onOverlayPointerExit, overlayPointerExited } from './pointerExit'
  *                window is ignoring the mouse — and it is deliberately the coarsest: main knows a
  *                rectangle, the four reasons below know the DOM. It is released the moment the
  *                cursor leaves that rectangle, and by then a finer reason is usually holding.
+ *   'lock'     — the page saw the pointer over its own lock (useLockSensor.ts). Linux on X11 only, where a
+ *                locked window takes the mouse there by itself, so it can come before 'sensor' or without it.
  *   'window'   — the pointer is anywhere over the overlay. The whole-window sensor the event log
  *                and the buff/debuff timers use: everything is capturable while hovered.
  *   'selector' — the pointer is over the SELECTOR ROW specifically (P3). The meters use this
@@ -74,7 +77,7 @@ import { onOverlayPointerExit, overlayPointerExited } from './pointerExit'
  *                not ignoring the mouse, so scrolling and click-through cannot both be true of the
  *                same pixel, and this is the smallest patch of pixels that buys the scroll.
  */
-export type CaptureReason = 'sensor' | 'window' | 'selector' | 'popup' | 'scroll'
+export type CaptureReason = 'sensor' | 'lock' | 'window' | 'selector' | 'popup' | 'scroll'
 
 export interface OverlayChrome {
   /**
@@ -295,6 +298,8 @@ export function useOverlayChrome(): OverlayChrome {
   const captureRef = useRef(capture)
   captureRef.current = capture
   useEffect(() => window.eqOverlay.onHover((inside) => captureRef.current('sensor', inside)), [])
+  const overLock = useRef((inside: boolean) => captureRef.current('lock', inside))
+  useLockSensor(locked, overLock)
 
   const toggleLock = (): void => {
     const next = !locked

@@ -72,6 +72,7 @@ import { resolvedGraphics } from './graphics'
 // `assertTopmost`; the cursor ring's four raises go through `raiseTopmost` and stay unconditional,
 // for the reason stated in that module's header and restated at each ring call below.
 import { assertTopmost, raiseTopmost } from './topmost'
+import { lockTakesMouse } from './overlayInputShape'
 import { getOverlayConfig, getWindowBounds, setOverlayConfig } from './store'
 // WHAT THE MAIN WINDOW REMEMBERS ABOUT ITSELF, and when that is written (JOS-248). The policy is
 // pure and node-tested in windowState.ts; the store handle between it and this file is
@@ -631,7 +632,13 @@ export function setOverlayIgnoreMouse(kind: OverlayKind, ignore: boolean, idle: 
   watchOverlayPointer(kind, w, effective)
   // The click-through state is an input to which rectangles are worth watching, and this is the one
   // place it changes — so it is the one place that has to say so (JOS-370).
-  overlayHoverStale?.()
+  overlayHoverStale?.(kind)
+}
+
+/** Does this overlay hold the mouse over its whole window, by the last call above? Null before the first one. */
+export function overlayHasMouse(kind: OverlayKind): boolean | null {
+  const ignore = overlayDesiredIgnore[kind]
+  return ignore === undefined ? null : !(ignore || overlaysInvisible())
 }
 
 // ---- "the hot zones may have moved" — the one signal out of this file (JOS-370) ----------------
@@ -642,10 +649,10 @@ export function setOverlayIgnoreMouse(kind: OverlayKind, ignore: boolean, idle: 
 // ring; a callback the composition root installs leaves the dependency graph a tree, and it also
 // makes the whole feature absent rather than inert when nobody has wired it — which is what the
 // e2e harness and every unit test that loads this module actually get.
-let overlayHoverStale: (() => void) | null = null
+let overlayHoverStale: ((kind?: OverlayKind) => void) | null = null
 
-/** Install the "re-derive the hot zones" hook. One owner; `initOverlayHover` is it. */
-export function onOverlayHoverStale(cb: () => void): void {
+/** Install the "re-derive the hot zones" hook, told the kind whose mouse mode was just set. One owner; `initPresenceEffects` is it. */
+export function onOverlayHoverStale(cb: (kind?: OverlayKind) => void): void {
   overlayHoverStale = cb
 }
 
@@ -966,7 +973,7 @@ export function createOverlayWindow(kind: OverlayKind): void {
 
 /** An overlay's page: the dev server's, else the bundled file; at creation and on a failed load's retry. */
 function loadOverlayPage(w: Electron.BrowserWindow, kind: OverlayKind, selfMoved: boolean): void {
-  const search = `kind=${kind}${selfMoved ? '&selfMoved=1' : ''}`
+  const search = `kind=${kind}${selfMoved ? '&selfMoved=1' : ''}${lockTakesMouse(kind) ? '&lockTakesMouse=1' : ''}`
   const rendererUrl = devRendererUrl()
   if (rendererUrl) {
     void w.loadURL(`${rendererUrl}/overlay.html?${search}`)

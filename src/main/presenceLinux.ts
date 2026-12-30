@@ -108,7 +108,8 @@ export function linuxPresence(init: PresenceWorkerInit, deps: LinuxPresenceDeps)
       lastCursor = showing
       say(`C|${showing ? '1' : '0'}`)
     }
-    if (hover.active()) hover.test(showing)
+    // A lost pointer is over none of our windows, whatever its last known place says.
+    if (hover.active()) hover.test(showing && at?.lost !== true)
   }
 
   async function text(c: X11Client, window: number, name: string): Promise<string> {

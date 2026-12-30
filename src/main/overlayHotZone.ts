@@ -47,6 +47,7 @@
 // the physical pixels the watcher speaks happens once, at the Electron boundary (overlayHover.ts).
 
 import { isStripKind } from './overlayLayout'
+import { overlayLockBox } from '../shared/overlayLockBox'
 import type { OverlayKind } from '../shared/types'
 
 /** A rectangle in the same coordinates the window reported. `Electron.Rectangle` satisfies it. */
@@ -178,6 +179,24 @@ export function overlayHotZones(kind: OverlayKind, bounds: ZoneRect, page: HotZo
     })
   }
   return zones
+}
+
+/**
+ * The part of those rectangles the LOCK is drawn in: what a locked overlay takes the mouse in by itself on Linux under X11
+ * (overlayInputShape.ts). Cut out of the first of them, so it never takes a click a hover would not. Null for a kind
+ * with no lock to reach.
+ */
+export function overlayLockZone(kind: OverlayKind, bounds: ZoneRect, page: HotZonePage = {}): ZoneRect | null {
+  const style = hotZoneStyle(kind)
+  if (style === 'none' || style === 'close') return null
+  const within = overlayHotZones(kind, bounds, page)[0]
+  const scale = page.zoom !== undefined && page.zoom > 0 ? page.zoom : 1
+  const box = overlayLockBox(kind)
+  const right = within.x + within.width - Math.round(box.right * scale)
+  const left = Math.max(within.x, right - Math.round(box.width * scale))
+  const top = within.y + Math.round(box.top * scale)
+  const bottom = Math.min(within.y + within.height, top + Math.round(box.height * scale))
+  return right > left && bottom > top ? { x: left, y: top, width: right - left, height: bottom - top } : null
 }
 
 /**

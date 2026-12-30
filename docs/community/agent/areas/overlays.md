@@ -114,16 +114,32 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   (0.1.91 under KWin 5.27 on Xvfb, `xrandr --fb`, 2026-12-30). Known and left: a monitor change in the 600 ms before a drag is
   saved puts the overlay back where it was stored. The app cannot tell a player's drag from the desktop moving the window.
 - On XWayland the X server knows the pointer only while it is over an X11 window. A locked overlay lets the pointer through,
-  so over the bare desktop or a native Wayland window `QueryPointer` is stale, the pin never shows and a click goes through (issue
-  #62). Seen 2026-12-30 in WSL, KWin 5.27 as a Wayland desktop with Xwayland 26.1, both 0.1.90 and 0.1.91: dead over the desktop
+  so over the bare desktop or a native Wayland window `QueryPointer` is stale and the watcher's hover never comes (issue #62). Seen 2026-12-30 in WSL, KWin 5.27 as a Wayland desktop with Xwayland 26.1, both 0.1.90 and 0.1.91: dead over the desktop
   and over a Wayland window, right over a full-screen X11 window (the game under Wine) and over the app's own main window.
   With Xwayland 23.2 (Ubuntu 24.04) it works over the desktop, because that one does not pass the X input shape on to the
   desktop (`xwl_window_set_input_region`, there from 24.1): test with a new Xwayland or the bug is not there.
   0.1.91 did not change it. Which window is under the reporter's overlays, and why it is new to them, is not known.
+- So on X11 a locked overlay takes the mouse over its lock by itself: main sets the window's input shape to that spot
+  (`overlayInputShape.ts`, SHAPE through `x11Client.ts`), the page gets real mouse events there (`useLockSensor.ts`, capture reason
+  `lock`) and takes the rest of the window while the pointer is in. The watcher's hover stays, for the rest of the title bar,
+  the scroll grip and the map's pins over X11 windows.
+  - Tried by hand on KWin 6.8.4 with Xwayland 24.1.15: 30 of 30 over the desktop, a Wayland and an X11 window. The built code
+    was not run there yet.
+  - The spot is one box, `overlayLockBox` (`src/shared/`), read by main and the page. Move a lock, or add a control beside it, and
+    it must follow; e2e `overlay-footer-fit` measures every kind's lock against it.
+  - Electron sets its own shape at every `setIgnoreMouseEvents(true)` (1 x 1), `setBounds` (the same bounds too) and
+    `setOpacity`, and once within 5 s for no known reason; hiding and showing a window left ALL of it taking the mouse. So
+    ours is set again after every such call, at `show` and `resize`, and whenever ShapeNotify tells of a shape that is not ours.
+    That compare is also what stops it answering its own change.
+  - An overlay not seen (parked, hidden by the key, Map pins hidden with the game map) has an empty input shape: no click at all.
+    With no SHAPE or no connection Electron's 1 x 1 stays: the lock is dead over a Wayland window, the game keeps its clicks.
+  - The toast, the alert banner and the con card are left out: they rest locked by design and have no lock to reach.
+  - `XPointer.lost`: on XWayland `QueryPointer` names no child window once the pointer left every X11 window, while its place stays
+    the old one. The watcher then says "outside", and the 200 ms watch of an overlay holding the mouse ends. From Xwayland's source,
+    not seen running. On a real X server no child is the bare root, and the place is right.
 - The way out on every system is a row's lock, or "Unlock all overlays", in the Overlay menu and on the Overlays page
   (`overlayLock.ts`): they ask nothing of the pointer. An overlay opened locked could be dragged after such an unlock over the
-  bare XWayland desktop (0.1.91 in WSL, by the same IPC message); its resize and a second lock were not tried there. A real cure, not tried: while locked, give the window an input shape of its hot zones instead of
-  Electron's 1 x 1 (SHAPE through `x11Client.ts`). Electron puts its own back at every size, state or opacity change.
+  bare XWayland desktop (0.1.91 in WSL, by the same IPC message); its resize and a second lock were not tried there.
 - Test with `linux-smoke.mts --kwin`, which drags the packaged app under KWin. The e2e step sends the page's messages itself and
   never sees the window manager.
 
