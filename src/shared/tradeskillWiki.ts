@@ -77,7 +77,9 @@ export function wikiLinkLabel(recipe: Pick<BookRecipe, 'item' | 'page'>): string
  * Summoned"), and no recipe in the book makes it, whatever its era: the one case where a material
  * the wiki says is made carries no recipe button.
  */
-export function craftedWithoutRecipe(index: Pick<BookIndex, 'byItem'>, ingredient: Pick<BookIngredient, 'key' | 'sources'>): boolean {
+export function craftedWithoutRecipe(index: Pick<BookIndex, 'byItem'>, ingredient: Pick<BookIngredient, 'key' | 'sources' | 'members'>): boolean {
+  // A kind of item ("Skin") is made by no one recipe: each item it can be answers for itself.
+  if (ingredient.members !== undefined) return false
   return (ingredient.sources ?? []).some((word) => /crafted/i.test(word)) && !index.byItem.has(ingredient.key)
 }
 

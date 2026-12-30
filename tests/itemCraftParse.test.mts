@@ -179,3 +179,69 @@ test('COMMITTED DATA: every page the parser used to drop a recipe from has it no
   // The pages that state only a no-skill word keep it as their note (nothing to read).
   assert.equal(items.get('jeweled skull')?.craftedBy, undefined)
 })
+
+// ---- the third layout, slash trivials and unlinked rows (2026-12-30) ------------------------------
+
+const names = (field: string): string[] => parseCraftRecipes(field).recipes.flatMap((r) => r.ingredients.map((i) => `${String(i.qty ?? 1)} ${i.name}`))
+const trivialOf = (words: string): number | undefined => parseCraftRecipes(`* [[Alchemy]] (Trivial: ${words})`).recipes[0].trivial
+
+test('materials written as links alone, joined by `+` or one a line, are materials; a repeated one is counted; "yields 5" is the yield', () => {
+  assert.deepEqual(parseCraftRecipes('* [[Skill Alchemy|Alchemy]] (Trivial: 302, yields 5)\n** [[Comfrey]] + [[Arnworth]] + [[Small Vial]] x 5').recipes, [
+    { tradeskill: 'Alchemy', ingredients: [{ name: 'Comfrey' }, { name: 'Arnworth' }, { name: 'Small Vial', qty: 5 }], trivial: 302, yieldQty: 5 }
+  ])
+  assert.deepEqual(names('* [[Alchemy]] (Trivial: 176)\n** [[Heliotrope]] + [[Heliotrope]] + [[Heliotrope]]'), ['3 Heliotrope'])
+  assert.deepEqual(names('* [[Skill Brewing|Brewing]] (Trivial: 135)\n** In [[Brewing Barrel]]:\n** [[Kiola Nut]]\n** [[Water Flask]] x2'), ['1 Kiola Nut', '2 Water Flask'])
+})
+
+test('a line of links that states what the item makes, or prose around a link, is no material', () => {
+  // Ant's Potion: under a bare tradeskill line, the two potions it is made into.
+  assert.deepEqual(names("* [[Alchemy]]\n** [[5 Dose Ant's Potion]]\n** [[10 Dose Ant's Potion]]"), [])
+  assert.deepEqual(names('* [[Alchemy]] (Trivial: 20)\n** [[Word of Souls]] (Trivial: 140)\n** Combine 5 [[Vial]] in a bag'), [])
+})
+
+test('a trivial is read with a remark that leaves it as stated, and never when the page doubts or bounds it', () => {
+  assert.deepEqual(['15, no fail', '96 confirmed June 4 2020', '302, yields 5'].map(trivialOf), [15, 96, 302])
+  assert.deepEqual(['302?', '<=61', '>= 146', '21 or 27?', '115/17', '56, 31', '0 - 171'].map(trivialOf), Array(7).fill(undefined))
+})
+
+test("three trivials are one per nock, in the nock row's order: the recipe takes its own first nock's; with no such row it takes none", () => {
+  const arrow = (row: string): number | undefined => parseCraftRecipes(`* [[Fletching]] (Trivial: 16 / 36 / 56)\n:: 1 x [[Arrowheads]] - Bought\n:: 1 x ${row} - Bought`).recipes[0].trivial
+  assert.equal(arrow('[[Large Groove Nocks]] / [[Medium Groove Nocks]] / [[Small Groove Nocks]]'), 16)
+  assert.equal(arrow('[[Large Groove Nocks]] / [[Medium Groove Nocks]]'), undefined)
+  assert.equal(arrow('[[Large Groove Nocks]]'), undefined)
+})
+
+test('a material with no link: an item keeps its name, a kind carries the items its page says work, and only those', () => {
+  const rows = (body: string): unknown => parseCraftRecipes(`* [[Baking]] (Trivial: 31)\n${body}`).recipes[0].ingredients
+  assert.deepEqual(rows(':: {{SmIcon|775}} 1 x Red Roughy - Fished (Western Wastes)'), [{ name: 'Red Roughy', qty: 1, sources: ['Fished (Western Wastes)'] }])
+  assert.deepEqual(rows(':: {{SmIcon|969}} 1 x Egg of any kind'), [{ name: 'Egg of any kind', qty: 1, anyOf: [] }])
+  // Words with no count name no material.
+  assert.deepEqual(rows(':: One of the following'), [])
+  const vial = [
+    ':: 1 x Skin (See below) - Crafted, Dropped',
+    '* These work (Confirmed in EQ Legends):', '** [[Puma Skin]]', '** [[Tiger Skin]]',
+    '* This works in place of the skin:', "** [[Crow's Special Brew]]",
+    '* These might work (Need Confirmed in EQ Legends):', '** [[Bear Skin]]',
+    '* Confirmed to NOT work', '** [[Gnoll Scalp]]'
+  ]
+  assert.deepEqual(rows(vial.join('\n')), [{ name: 'Skin', qty: 1, sources: ['Crafted', 'Dropped'], anyOf: ['Puma Skin', 'Tiger Skin', "Crow's Special Brew"] }])
+})
+
+test('COMMITTED DATA: the pages these shapes left blank have their materials and trivials', () => {
+  const items = buildItemDbIndex(itemsJson as unknown as ItemDbFile)
+  const first = (page: string) => {
+    const made = items.get(page.toLowerCase())?.craftedBy?.[0]
+    assert.ok(made, page)
+    return made
+  }
+  assert.deepEqual(first('Tumpy Tonic').ingredients.map((i) => i.name), ['Kiola Nut', 'Water Flask'])
+  assert.ok(first('Vegetable Roughy').ingredients.some((i) => i.name === 'Red Roughy' && i.anyOf === undefined))
+  for (const page of ['CLASS 1 Wood Point Arrow', 'CLASS 2 Wood Point Arrow', 'CLASS 1 Bone Point Arrow', 'CLASS 2 Bone Point Arrow']) assert.ok(first(page).trivial !== undefined, page)
+  // Every kind's listed items are items of ours, and no kind's own name is one.
+  const kinds = [...new Set(items.values())].flatMap((e) => (e.craftedBy ?? []).flatMap((r) => r.ingredients)).filter((i) => i.anyOf !== undefined)
+  assert.ok(kinds.length >= 4)
+  for (const kind of kinds) {
+    assert.equal(items.has(kind.name.toLowerCase()), false, kind.name)
+    for (const member of kind.anyOf ?? []) assert.ok(items.has(member.toLowerCase()), member)
+  }
+})

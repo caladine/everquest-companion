@@ -66,10 +66,10 @@ function packRow(r: QuestItemSourceRow, t: ItemTables): Cell[] {
   return trimmed([SOURCE.id(r.kind), fromTable(r.kind, t).id(r.from), t.zones.id(r.zone), t.words.id(r.level), packLoc(r.loc), t.words.id(r.detail), r.outOfEra ? 1 : 0, WITNESS.id(r.witness), t.words.id(r.eraTag), t.zones.idsOf(r.zones)])
 }
 
-/** `[tradeskill, container, trivial, ingredients]`. */
+/** `[tradeskill, container, trivial, ingredients, kinds]`, the last only when the recipe has one. */
 function packRecipe(r: QuestItemRecipe | undefined, t: ItemTables): Cell {
   if (r === undefined) return 0
-  return [t.words.id(r.tradeskill), t.words.id(r.container), r.trivial ?? null, packNeeds(r.ingredients, t.items)]
+  return [t.words.id(r.tradeskill), t.words.id(r.container), r.trivial ?? null, packNeeds(r.ingredients, t.items), ...(r.kinds === undefined ? [] : [t.words.idsOf(r.kinds)])]
 }
 
 /** A kind's total as `kind, n`, flat. */
@@ -117,7 +117,8 @@ function unpackRecipe(c: Cell | undefined, n: ItemNames): QuestItemRecipe | unde
     ['tradeskill', nameOf(n.words, r[0])],
     ['container', nameOf(n.words, r[1])],
     ['trivial', num(r[2])],
-    ['ingredients', unpackNeeds(r[3], n.items) ?? []]
+    ['ingredients', unpackNeeds(r[3], n.items) ?? []],
+    ['kinds', namesOf(n.words, r[4])]
   ])
 }
 

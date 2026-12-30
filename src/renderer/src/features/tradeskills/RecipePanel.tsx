@@ -48,6 +48,7 @@ import { CanMakeChip, StateChip } from './RecipeTable'
 import { NoticeChip, RecipeYou } from './RecipeYou'
 import { ItemLabel, MobLink, RecipeTextLink, ZoneList, useDoors } from './tradeskillLinks'
 import { RecipeWish } from './RecipeWish'
+import { MaterialKind } from './MaterialKind'
 import { SellerTravelProvider } from './sellerTravel'
 import { GuideDifferences, WikiGapLine, WikiPageLink } from './WikiGap'
 
@@ -119,9 +120,13 @@ export function OpenToggle({ open, name, onToggle }: { open: boolean; name: stri
  * guide's source note, and the leveling guide's tips. `own` is the guide's line for this very
  * recipe, when the materials themselves are the guide's. Where to buy it is the Buy at cell beside
  * (MaterialBuy.tsx): the player's last purchase, the wiki's merchants and a guide line that names a
- * merchant are drawn there, not here.
+ * merchant are drawn there, not here. A kind of item ("Skin") says which items work instead.
  */
 export function WhereCell({ ingredient, own }: { ingredient: BookIngredient; own?: GuideMaterialLine }): JSX.Element {
+  return ingredient.members === undefined ? <ItemWhere ingredient={ingredient} own={own} /> : <MaterialKind members={ingredient.members} />
+}
+
+function ItemWhere({ ingredient, own }: { ingredient: BookIngredient; own?: GuideMaterialLine }): JSX.Element {
   const origin = useMaterialOrigin(ingredient)
   const words = origin.verdict.words
   const guide = useGuideSource(ingredient.key, own)
@@ -183,7 +188,7 @@ function MaterialRow({ ingredient, trail, own }: { ingredient: BookIngredient; t
           ) : (
             <Box sx={{ width: OPEN_COL, flexShrink: 0 }} />
           )}
-          <ItemLabel name={ingredient.name} recipe={{ key: ingredient.key }} />
+          {ingredient.members === undefined ? <ItemLabel name={ingredient.name} recipe={{ key: ingredient.key }} /> : <Typography variant="body2" sx={{ pl: `${String(NAME_INDENT - OPEN_COL)}px` }}>{ingredient.name}</Typography>}
           <GuideTail line={own} />
         </Box>
         <Typography variant="body2" align="right" sx={NUMBER_SX} data-testid="tradeskill-material-need">

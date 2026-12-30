@@ -102,16 +102,23 @@ function makerOf(ctx: RouteCtx, material: RecipeMaterial, parent: BookRecipe): B
 function tryCover(ctx: RouteCtx, stock: Stock, recipe: BookRecipe, combines: number): Cover | null {
   const left = new Map<string, number>()
   const fromAbove: string[] = []
+  const heldNow = (key: string, name: string): number | null => left.get(key) ?? stock.left.get(key) ?? stock.base(key, name)
   /** Takes a material for `runs` combines: the shortfall, or null when nothing states a count. */
   const spend = (material: RecipeMaterial, runs: number): number | null => {
-    const { key, name, qty } = material.ingredient
-    const have = left.get(key) ?? stock.left.get(key) ?? stock.base(key, name)
-    if (have === null) return null
-    if (stock.made.has(key) && !fromAbove.includes(name)) fromAbove.push(name)
-    if (material.tool) return have > 0 ? 0 : 1
-    const need = Math.max(1, qty ?? 1) * runs
-    left.set(key, Math.max(0, have - need))
-    return Math.max(0, need - have)
+    const { ingredient, tool } = material
+    // A kind of item is drawn from the items it can be, so no copy is counted for it and for itself.
+    const items = ingredient.members ?? [ingredient]
+    if (items.length === 0) return null
+    let need = tool ? 1 : Math.max(1, ingredient.qty ?? 1) * runs
+    for (const { key, name } of items) {
+      const have = heldNow(key, name)
+      if (have === null) return null
+      const used = Math.min(have, need)
+      if ((used > 0 || items.length === 1) && stock.made.has(key) && !fromAbove.includes(name)) fromAbove.push(name)
+      if (!tool) left.set(key, have - used)
+      need -= used
+    }
+    return need
   }
   const premakes: Premake[] = []
   for (const material of recipeMaterials(ctx.facts.guides, recipe)) {

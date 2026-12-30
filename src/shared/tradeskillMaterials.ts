@@ -20,11 +20,12 @@ import type { OwnershipIndex } from './planner/ownership'
 import { dumpHeld, recipeOrder, subRecipes, type BookIndex, type BookIngredient, type BookRecipe } from './tradeskillBook'
 import { guideMaterialsFor, locatedSource, type GuideIndex, type GuideSource } from './tradeskillGuide'
 import { haveNow, type CraftBook } from './tradeskillHistory'
+import { kindHeld, type KindMember } from './tradeskillKinds'
 import { enchantedFrom, lastPaid } from './tradeskillMoney'
 import { returnedOnSuccess } from './tradeskillTools'
 
-/** How many of a material the player holds, by its item key and name; null when nothing says. */
-export type HaveLookup = (key: string, name: string) => number | null
+/** How many of a material the player holds, by its item key and name (and a kind's items); null when nothing says. */
+export type HaveLookup = (key: string, name: string, members?: readonly KindMember[]) => number | null
 
 /** The inventory dump as the section holds it (`tradeskillData.HeldState` fits). */
 export interface HeldFacts {
@@ -34,10 +35,11 @@ export interface HeldFacts {
 
 /** The Have cell's own count for any material: the dump's, or the log's depot line when it is newer. */
 export function haveLookup(held: HeldFacts, craft: Pick<CraftBook, 'depot'>): HaveLookup {
-  return (key, name) => {
+  const one = (key: string, name: string): number | null => {
     const dump = dumpHeld(held.index, name, held.dumpedAt)
     return haveNow(dump, craft.depot.get(key))?.count ?? null
   }
+  return (key, name, members) => (members === undefined ? one(key, name) : kindHeld(members, one))
 }
 
 export interface MaterialFacts {
@@ -52,7 +54,7 @@ export interface RecipeMaterial {
   ingredient: BookIngredient
   /** The combine gives it back: one is enough however many combines. */
   tool: boolean
-  /** The name is a wiki item's own, so it gets the item link; a guide's loose spelling does not. */
+  /** The name is a wiki item's own, so it gets the item link; a guide's loose spelling and a kind of item do not. */
   linked: boolean
   /** The recipe guide's source for it, when the list itself is the guide's. */
   guide?: GuideSource
@@ -64,7 +66,7 @@ export interface RecipeMaterial {
  */
 export function recipeMaterials(guides: GuideIndex, recipe: BookRecipe): RecipeMaterial[] {
   if (recipe.ingredients.length > 0) {
-    return recipe.ingredients.map((ingredient) => ({ ingredient, tool: returnedOnSuccess(ingredient), linked: true }))
+    return recipe.ingredients.map((ingredient) => ({ ingredient, tool: returnedOnSuccess(ingredient), linked: ingredient.members === undefined }))
   }
   return guideMaterialsFor(guides, recipe).map((line) => ({
     ingredient: { name: line.wikiName ?? line.name, key: line.key, ...(line.qty === undefined ? {} : { qty: line.qty }) },
@@ -133,7 +135,7 @@ export interface OnHand {
 /** How many combines one material covers, as held and with its plain bars counted in. */
 function covers(facts: Pick<MaterialFacts, 'index' | 'have'>, material: RecipeMaterial): { now: number; withBars: number; bar: string | null } | null {
   const { ingredient } = material
-  const have = facts.have(ingredient.key, ingredient.name)
+  const have = facts.have(ingredient.key, ingredient.name, ingredient.members)
   if (have === null) return null
   if (material.tool) return { now: have > 0 ? Infinity : 0, withBars: have > 0 ? Infinity : 0, bar: null }
   const qty = Math.max(1, ingredient.qty ?? 1)
@@ -188,6 +190,8 @@ export interface NeedLine {
   /** The made or enchanted materials this one goes into; empty when the recipe itself takes it. */
   into: string[]
   sources: string[]
+  /** A kind of item, not one: the items that work. */
+  members?: readonly KindMember[]
   guide?: GuideSource
   /** The bar a spell enchants into it, when that is how the player gets it. */
   bar?: string
@@ -234,11 +238,12 @@ function lineFor(w: Walk, material: RecipeMaterial): NeedLine {
     linked: material.linked,
     tool: material.tool,
     need: 0,
-    have: w.facts.have(ingredient.key, ingredient.name),
+    have: w.facts.have(ingredient.key, ingredient.name, ingredient.members),
     short: 0,
     action: 'buy',
     into: [],
     sources: ingredient.sources ?? [],
+    ...(ingredient.members === undefined ? {} : { members: ingredient.members }),
     ...(material.guide === undefined ? {} : { guide: material.guide }),
     ...(bar === null ? {} : { bar })
   }

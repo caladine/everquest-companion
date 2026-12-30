@@ -99,7 +99,8 @@ export function withoutMadeVia(line: string): string {
 /** One items.json recipe, the fields this reads (`ItemCraftRecipe`). */
 export interface Recipe {
   container?: string
-  ingredients: readonly { name: string; qty?: number }[]
+  /** `anyOf`: a kind of item (`Egg of any kind`), which is no need: nothing can hold it. */
+  ingredients: readonly { name: string; qty?: number; anyOf?: readonly string[] }[]
 }
 
 export interface RecipeSource {
@@ -114,7 +115,7 @@ export function recipeNeeds(result: string, src: RecipeSource): QuestItemNeed[] 
   const recipes = src.recipesOf(result).filter((r) => r.ingredients.length > 0)
   if (recipes.length !== 1) return undefined
   const sum = new Map<string, { item: string; count: number }>()
-  for (const i of recipes[0].ingredients) {
+  for (const i of recipes[0].ingredients.filter((g) => g.anyOf === undefined)) {
     const prev = sum.get(titleKey(i.name))
     sum.set(titleKey(i.name), { item: prev?.item ?? i.name, count: (prev?.count ?? 0) + (i.qty ?? 1) })
   }
