@@ -63,7 +63,7 @@
 ** Buy a [[Shovel]]
 ** Talk to [[an iksar knight]] in [[Warsliks Wood]] saying "Chalp diagram"
 ** Kill [[a Forest Giant Sapling]] for [[Misscribed Gate]] and [[Misscribed Lifetap]]
-** Pick up Groundspawn [[Scroll in a Bottle]]
+** Pick up Groundspawn [[Scroll in a Bottle]] (5 minute respawn)
 ** Turn in [[Misscribed Gate]], [[Misscribed Lifetap]], [[Scroll in a Bottle]], and [[Shovel]] to [[an iksar knight]] to get [[Chalp Diagram]]
 ** Turn in [[Chalp Diagram]] and [[Knight's Khukri]] to [[Lord Qyzar]]
 ** Receive [[Zealot's Khukri]]

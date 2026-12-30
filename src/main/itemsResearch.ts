@@ -66,7 +66,7 @@
 //
 //     `Shield of Hatred` STAYS UNFILED under the same ruling: "Possibly a GM Event item?" is a
 //     question, and the layer files no guesses.
-//   * slots × 3 — JOS-67, and the first table that repairs a PARSE gap rather than adding knowledge
+//   * slots × 2 (3 until the 2026-12-29 delta, when the Golem Metal Wand's page gained its `Slot:` key) — JOS-67, and the first table that repairs a PARSE gap rather than adding knowledge
 //     the wiki never carried. `shared/itemStats.ts applySlot` fills `stats.slot` only from a
 //     `Slot:` KEY, and three committed pages write their slot line with NO key at all
 //     ("…Race: ALL\n\nPrimary Secondary"), so the scrape files that line under `flags` and the item

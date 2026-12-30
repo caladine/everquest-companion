@@ -89,7 +89,7 @@ test('the committed data: real items carry their worn effect read off the commit
   // Swamp Leather Leggings state the effect's level (18): the ramp's top; the sleeves state none: its low end.
   assert.deepEqual(by('Swamp Leather Leggings')?.worn?.stats, { SV_POISON: 20 })
   assert.deepEqual(by('Swamp Leather Sleeves')?.worn?.stats, { SV_POISON: 16 })
-  assert.deepEqual(by('Kerasian Axe of Ire')?.worn, { name: 'Rage of Keras' }, 'not on the spell list: counts nothing')
+  assert.deepEqual(by('Kerasian Axe of Ire')?.worn?.stats ?? {}, {}, 'a second attack speed, or no spell page at all: counts nothing')
   assert.equal(index.stats.wornStatRows, index.rows.filter((r) => Object.keys(r.worn?.stats ?? {}).length > 0).length)
   assert.ok(index.stats.wornStatRows >= 20, `only ${String(index.stats.wornStatRows)} rows with worn stats`)
 })

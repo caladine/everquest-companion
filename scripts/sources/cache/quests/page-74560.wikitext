@@ -59,9 +59,9 @@ Find [[Annaelia Wylassi]] in [[The Feerrott]] at (-2419, 2797), near the portal 
 
 == Ancient Thin Flute ==
 # Kill [[An Iksar Bandit|iksar bandits]] in the [[Field of Bone]] until you have '''First Half of Torn Note''' and '''Second Half of Torn Note'''.
-# Find [[Master Raska]] in East Cabilis. Ask ''“Who is Gandan Tailfist?”'' and hand in both halves of the note to receive a '''Thin Flute'''.
+# Find [[Master Raska]] in East Cabilis. Ask ''“Who is Gandan Tailfist?”'' and hand in both halves of the note to receive a '''Thin Flute''' (Also called Ancient thin Flute).
 # Find [[Brother Balatin]] in the [[Dreadlands]] near (975, 9055). His placeholder is a [[plaguebone skeleton]].
-# Give him the Thin Flute, then kill him and loot the '''[[Ancient Thin Flute]]'''. This is the flute that goes in the satchel.
+# Give him the Thin Flute, then kill him (Level 61) and loot the '''[[Ancient Thin Flute]]'''. This is the flute that goes in the satchel.
 
 == Faintly Glowing Fist ==
 '''This hand-in consumes the [[Shackle of Tynnonium]].''' Check that you have the '''Satchel of Flayed Skin''' from Gandan before proceeding.
@@ -101,7 +101,7 @@ Check the Lore tab on each [[Illegible Scroll]]. You need one copy of each ''Vok
 
 === Spawn Zhaoku ===
 # In [[Trakanon's Teeth]], hail '''Crusader Vragor''' at (-2800, 2785, -337). Answer ''“no”'', then ''“yes”''.
-# Give him the Stupendous Tome and the Crusader's Coffin to spawn '''Zhaoku''', a level 59 creature resembling a large raptor, at (2230, -1925, -350).
+# Give him the Stupendous Tome and the Crusader's Coffin to spawn '''Zhaoku''', a level 59 creature resembling a large raptor, at (-2280, -1815, -350).
 # Kill Zhaoku and loot the '''Thule Touched Bones'''.
 
 '''Player experience.''' A level 55 Cleric/Enchanter/Magician defeated Zhaoku in an instance to avoid competition for the spawn. An instance requirement has not been confirmed. Spawned in public D0 on Rivervale 12/27/2026

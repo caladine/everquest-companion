@@ -123,7 +123,7 @@ export const PET_SECOND_TARGET = 'a greater kobold'
 /** Every line `playPetPull` writes — stated so the caller asserts a number, not a hope. */
 export const PET_PULL_LINES = 6
 
-/** Σ of the pet's UNBOUND hits. Nothing in the app may ever show this number. */
+/** Σ of the pet's hits before its order: on no row until the tell, which moves them onto the pet's. */
 export const PET_UNBOUND_DAMAGE = 21 + 52 + 46
 
 /** Play an unbound pet fighting beside you, and leave the fight open. Returns lines written. */
@@ -143,8 +143,7 @@ export function playPetPull(log: FixtureLog): number {
 /** Every line `playPetOrder` writes. */
 export const PET_ORDER_LINES = 2
 
-/** The one hit the pet lands AFTER its tell — and therefore the whole of its meter row, because
- *  a tell binds FORWARD from its own timestamp and never reaches back (measured, JOS-49). */
+/** The one hit the pet lands AFTER its tell. */
 export const PET_BOUND_DAMAGE = 63
 
 /**

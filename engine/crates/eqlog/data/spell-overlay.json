@@ -1221,16 +1221,8 @@
       "spells": [
         "Frost Dagger"
       ],
-      "field": "msgCastOnYou",
-      "from": "You stagger as spirits of frost slam against you.",
-      "to": "You stagger as a dagger of frost slams into you."
-    },
-    {
-      "spells": [
-        "Frost Dagger"
-      ],
       "field": "msgCastOnOther",
-      "from": "Someone staggers as spirits of frost slam against them.",
+      "from": "Soandso staggers as a dagger of frost slams into them.",
       "to": "Someone staggers as a dagger of frost slams into them."
     },
     {

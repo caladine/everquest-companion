@@ -54,7 +54,7 @@ You say, 'medallions'
 * The [[Medallion of the Kunzar]] drops from the [[froglok forager]] in [[Trakanon's Teeth]].
 * The [[Medallion of the Nathsar]] drops from the [[froglok hunter]] in [[Trakanon's Teeth]].
 
-There is usually multiple of each spawned and running around the zone.
+There is usually multiple of each spawned and running around the zone.  In EQL there are everywhere in the NW corner of the zone.  You won't need track.
 
 Turn in these two medallions to [[Emperor Ganak]] and you should get the [[Trakanon Idol]], which will get you into Old Sebilis, where you can find [[Trakanon]].
 

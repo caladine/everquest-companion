@@ -117,7 +117,7 @@ You don't need to be on a step of the quest to get these, so gather them wheneve
 |-
 | [[Magi P`Tasa]] || [[Plane of Hate]] || 56 || 29,543 || Upstairs
 |-
-| [[Slixin Klex]] || [[Burning Woods]] || 50 || About 12,000 || Comes back in 22 minutes
+| [[Slixin Klex]] || [[Burning Woods]] || 50 || About 12,000 || Respawn is 16 minutes
 |-
 | [[Captain Rottgrime]] || [[Karnor's Castle]] || 50 || 28,750 || Summons. Can be snared
 |-

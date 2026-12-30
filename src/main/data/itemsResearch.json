@@ -104,12 +104,6 @@
     "source": "eqlwiki.com/Gnome Sandwich — |notes: \"GM item occasionally handed out.\"",
     "checkedAt": "2026-08-06"
   },
-  "golem metal wand": {
-    "slots": ["PRIMARY", "SECONDARY"],
-    "note": "the page states its slot on an unkeyed stats-block line, so the scrape files it under flags and its Pillage Enchantment click was hidden from the effect browser (feedback 01KZCGXY8WC6YCD8W44W7EAS5H)",
-    "source": "eqlwiki.com/Golem Metal Wand — stats block: \"Attunable\\n\\nCharges: Unlimited\\n\\nEffect: [[Pillage Enchantment]] (Any Slot, Casting Time: 1.5)\\n\\nWT: 0.1 Size: TINY\\n\\nClass: ALL\\n\\nRace: ALL\\n\\nPrimary Secondary\"",
-    "checkedAt": "2026-08-06"
-  },
   "gypsy lute": {
     "instrument": "string",
     "source": "eqlwiki.com/Gypsy Lute — |focus_effect: \"String Resonance 11\"",

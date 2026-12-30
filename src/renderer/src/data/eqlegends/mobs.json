@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-28T19:52:36.436Z",
+  "scrapedAt": "2026-12-29T23:23:58.426Z",
   "source": "eqlwiki.com — Category:NPCs/Named Mobs/Merchants/Raid Encounters ∪ embeddedin Template:Namedmobpage/MerchantPage, filtered to pages opening a mob template + recentchanges delta (scripts/scrape-delta.mts)",
   "mobs": [
     {
@@ -8279,13 +8279,7 @@
         "Karnor's Castle"
       ],
       "drops": [
-        "Donal's Gauntlets of Mourning",
-        "Flayed Skin Cap",
-        "Flayed Skin Bracers",
-        "Flayed Skin Boots",
-        "Flayed Skin Leggings",
-        "Flayed Skin Sleeves",
-        "Flayed Skin Tunic"
+        "Donal's Gauntlets of Mourning"
       ],
       "loc": [
         {
@@ -8300,12 +8294,6 @@
         }
       ],
       "outOfEra": true,
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-"
-      ],
       "image": "npc_a_construct.png",
       "class": "Warrior"
     },
@@ -10029,6 +10017,7 @@
     },
     {
       "page": "A cursed hand",
+      "eraTag": "Kunark",
       "name": "a cursed hand",
       "level": "44 - 48",
       "zones": [
@@ -10036,15 +10025,7 @@
       ],
       "drops": [
         "Donal's Gauntlets of Mourning",
-        "Fine Steel Morning Star",
-        "Fire Opal",
-        "Ring of the Construct",
-        "Flayed Skin Boots",
-        "Flayed Skin Bracers",
-        "Flayed Skin Cap",
-        "Flayed Skin Leggings",
-        "Flayed Skin Sleeves",
-        "Flayed Skin Tunic"
+        "Ring of the Construct"
       ],
       "loc": [
         {
@@ -10063,12 +10044,7 @@
           "pct": 25
         }
       ],
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-"
-      ],
+      "outOfEra": true,
       "image": "npc_a_cursed_hand.png",
       "class": "Warrior",
       "raidZones": [
@@ -13852,11 +13828,7 @@
         "Karnor's Castle"
       ],
       "drops": [
-        "Singing Steel Boots",
-        "Flayed Skin Bracers",
-        "Flayed Skin Cap",
-        "Flayed Skin Leggings",
-        "Flayed Skin Tunic"
+        "Singing Steel Boots"
       ],
       "loc": [
         {
@@ -13870,13 +13842,14 @@
         }
       ],
       "factions": [
-        "Venril Sathir"
+        "Venril Sathir",
+        "Pack of Tomar"
       ],
       "factionAmounts": [
-        "-30"
+        "-3",
+        "5"
       ],
       "image": "npc_a_drolvarg_bodyguard.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -13903,13 +13876,14 @@
       ],
       "outOfEra": true,
       "factions": [
-        "Venril Sathir"
+        "Venril Sathir",
+        "Pack of Tomar"
       ],
       "factionAmounts": [
-        "-30"
+        "-3",
+        "5"
       ],
       "image": "npc_a_drolvarg_captain.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -14112,10 +14086,7 @@
         "Karnor's Castle"
       ],
       "drops": [
-        "Metal Pipe",
-        "A Metal Pipe",
-        "Flayed Skin Bracers",
-        "Flayed Skin Cap"
+        "Metal Pipe"
       ],
       "loc": [
         {
@@ -14127,10 +14098,12 @@
       ],
       "outOfEra": true,
       "factions": [
-        "Venril Sathir"
+        "Venril Sathir",
+        "Pack of Tomar"
       ],
       "factionAmounts": [
-        "-30"
+        "-3",
+        "5"
       ],
       "image": "npc_a_drolvarg_pawbuster.png",
       "relatedQuests": [
@@ -14299,13 +14272,6 @@
         "Singing Steel Boots",
         "Elder Spiritist's Vambraces",
         "Howling Harpoon",
-        "Fine Steel Dagger",
-        "Flayed Skin Cap",
-        "Flayed Skin Tunic",
-        "Flayed Skin Sleeves",
-        "Flayed Skin Bracers",
-        "Flayed Skin Leggings",
-        "Flayed Skin Boots",
         "Ringed Mace of the Ykesha"
       ],
       "loc": [
@@ -14337,10 +14303,12 @@
       ],
       "outOfEra": true,
       "factions": [
-        "Venril Sathir"
+        "Venril Sathir",
+        "Pack of Tomar"
       ],
       "factionAmounts": [
-        "-30"
+        "-3",
+        "5"
       ],
       "image": "npc_a_drolvarg_sentry.png",
       "class": "Warrior",
@@ -15804,7 +15772,8 @@
       "image": "npc_a_fallen_iksar_master.png",
       "relatedQuests": [
         "Whistling Fists Quest"
-      ]
+      ],
+      "class": "Monk"
     },
     {
       "page": "A fallen monk",
@@ -15825,7 +15794,8 @@
       "image": "npc_a_fallen_monk.png",
       "relatedQuests": [
         "Whistling Fists Quest"
-      ]
+      ],
+      "class": "Monk"
     },
     {
       "page": "A Fallen Noble",
@@ -17109,12 +17079,12 @@
         }
       ],
       "outOfEra": true,
-      "otherNames": [
-        "Fire sprite"
-      ],
       "image": "npc_a_fire_sprite.png",
       "relatedQuests": [
         "Monk Epic Quest"
+      ],
+      "otherNames": [
+        "Fire sprite"
       ],
       "noImage": true,
       "class": "Warrior"
@@ -29254,7 +29224,6 @@
       "relatedQuests": [
         "Crusader's Tests"
       ],
-      "noImage": true,
       "class": "Warrior",
       "categoryZones": [
         "Temple of Droga"
@@ -30873,6 +30842,11 @@
         {
           "ns": 350,
           "ew": 350
+        },
+        {
+          "ns": 195,
+          "ew": -375,
+          "z": 5
         }
       ],
       "factions": [
@@ -48649,18 +48623,6 @@
         "Veeshan's Peak"
       ],
       "outOfEra": true,
-      "factions": [
-        "Ring of Scale",
-        "League of Antonican Bards",
-        "Mayong Mistmoore",
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-5",
-        "5",
-        "5",
-        "5"
-      ],
       "image": "npc_a_racnar.png",
       "class": "Warrior"
     },
@@ -88942,8 +88904,9 @@
       ],
       "loc": [
         {
-          "ns": -1,
-          "ew": -263
+          "ns": -383,
+          "ew": 101,
+          "z": 53
         }
       ],
       "factions": [
@@ -103412,10 +103375,7 @@
         "Jarsath Scale Helm",
         "Cobalt Boots",
         "Nature's Wrath",
-        "Sionachie's Partisan",
-        "Fire Emerald",
-        "Nilitim's Grimoire Pg. 36",
-        "Words of Incarceration"
+        "Sionachie's Partisan"
       ],
       "loc": [
         {
@@ -103425,12 +103385,6 @@
         }
       ],
       "outOfEra": true,
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-20"
-      ],
       "image": "npc_caller_of_sathir.png",
       "relatedQuests": [
         "Summoner Arte Quest"
@@ -104890,7 +104844,6 @@
       "relatedQuests": [
         "Shadow Knight Epic Quest"
       ],
-      "noImage": true,
       "class": "Paladin"
     },
     {
@@ -112769,19 +112722,7 @@
         }
       ],
       "outOfEra": true,
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-30"
-      ],
       "image": "npc_construct_of_sathir.png",
-      "commonDrops": [
-        "Fire Emerald"
-      ],
-      "commonRarity": [
-        "Uncommon"
-      ],
       "class": "Shadow Knight"
     },
     {
@@ -118692,13 +118633,7 @@
         "Karnor's Castle"
       ],
       "drops": [
-        "Singing Steel Gauntlets",
-        "Fine Steel Great Staff",
-        "Rune of Infraction",
-        "Onyx",
-        "Bone Chips",
-        "Flayed Skin Leggings",
-        "Flayed Skin Boots"
+        "Singing Steel Gauntlets"
       ],
       "loc": [
         {
@@ -118720,47 +118655,7 @@
         "Karnor's Castle"
       ],
       "drops": [
-        "Rune of Embrace",
-        "Bone Chips",
-        "Singing Steel Gauntlets",
-        "Jasper",
-        "Onyx",
-        "Peridot",
-        "Star Ruby",
-        "Diamond",
-        "Flayed Skin Cap",
-        "Flayed Skin Tunic",
-        "Flayed Skin Sleeves",
-        "Flayed Skin Bracers",
-        "Flayed Skin Leggings",
-        "Flayed Skin Boots",
-        "Faded Salil's Writ Page",
-        "Salil's Writ Pg. 153 (Left)",
-        "Salil's Writ Pg. 174 (Left)",
-        "Salil's Writ Pg. 174 (Right)",
-        "Salil's Writ Pg. 282 (Left)",
-        "Salil's Writ Pg. 288 (Left)",
-        "Rune of Al'Kabor",
-        "Rune of the Helix",
-        "Rune of Petrification",
-        "Rune of Tyranny",
-        "Rune of Paralysis",
-        "Rune of Conception",
-        "Rune of Infraction",
-        "Glove of Rallos Zek",
-        "Flame of Vox",
-        "Words of Collection (Azia)",
-        "Words of the Suffering",
-        "Words of Descrying",
-        "Words of Seizure",
-        "Words of Disillusionment",
-        "Words of Projection",
-        "Words of the Spectre",
-        "Words of Bidding",
-        "Words of Collection (Beza)",
-        "Words of Convocation",
-        "Words of Cazic-Thule",
-        "Fine Steel Great Staff"
+        "Singing Steel Gauntlets"
       ],
       "loc": [
         {
@@ -118815,14 +118710,7 @@
         }
       ],
       "outOfEra": true,
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-"
-      ],
       "image": "npc_decayed_prisoner.png",
-      "noImage": true,
       "class": "Warrior",
       "raidZones": [
         "Karnor's Castle"
@@ -118837,27 +118725,10 @@
         "Karnor's Castle"
       ],
       "drops": [
-        "Fine Steel Great Staff",
-        "Jasper",
-        "Flayed Skin Bracers",
-        "Flayed Skin Boots",
-        "Faded Salil's Writ Page",
-        "Bone Chips",
-        "Nilitim's Grimoire Pg. 35",
-        "Flayed Skin Leggings",
-        "Flayed Skin Sleeves",
-        "Flayed Skin Tunic",
         "Singing Steel Gauntlets"
       ],
       "outOfEra": true,
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-30"
-      ],
       "image": "npc_decayed_soldier.png",
-      "noImage": true,
       "class": "Warrior",
       "raidZones": [
         "Karnor's Castle"
@@ -166542,20 +166413,6 @@
         "Spell: Wind of Tashanian"
       ],
       "outOfEra": true,
-      "factions": [
-        "Minions of Scale",
-        "Ring of Scale",
-        "League of Antonican Bards",
-        "Mayong Mistmoore",
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-30",
-        "-30",
-        "+",
-        "+",
-        "+"
-      ],
       "image": "npc_guardian_wurm.png",
       "noImage": true,
       "class": "Warrior"
@@ -168443,13 +168300,7 @@
       "drops": [
         "Elder Spiritist's Vambraces",
         "Elder Spiritist's Gauntlets",
-        "Donal's Gauntlets of Mourning",
-        "Flayed Skin Sleeves",
-        "Flayed Skin Boots",
-        "Flayed Skin Bracers",
-        "Flayed Skin Cap",
-        "Flayed Skin Leggings",
-        "Flayed Skin Tunic"
+        "Donal's Gauntlets of Mourning"
       ],
       "loc": [
         {
@@ -168460,15 +168311,14 @@
       ],
       "outOfEra": true,
       "factions": [
-        "Venril Sathir"
+        "Venril Sathir",
+        "Pack of Tomar"
       ],
       "factionAmounts": [
-        "-"
+        "-3",
+        "5"
       ],
       "image": "npc_hangnail.png",
-      "commonDrops": [
-        "Fine Steel Morning Star"
-      ],
       "class": "Warrior"
     },
     {
@@ -173855,6 +173705,13 @@
       ],
       "drops": [
         "Bloodbeast Tooth"
+      ],
+      "loc": [
+        {
+          "ns": 786,
+          "ew": 2550,
+          "z": 155
+        }
       ],
       "outOfEra": true,
       "image": "npc_impervious_bloodbeast.png"
@@ -184972,6 +184829,12 @@
       "zones": [
         "Lake of Ill Omen"
       ],
+      "loc": [
+        {
+          "ns": -100,
+          "ew": -3400
+        }
+      ],
       "outOfEra": true,
       "image": "npc_keras_mcarik.png",
       "relatedQuests": [
@@ -189269,15 +189132,14 @@
         {
           "ns": -174,
           "ew": -504
+        },
+        {
+          "ns": 0,
+          "ew": -540,
+          "z": 18
         }
       ],
       "outOfEra": true,
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-30"
-      ],
       "image": "npc_knight_of_sathir.png",
       "class": "Shadowknight"
     },
@@ -198389,6 +198251,23 @@
       "class": "Warrior"
     },
     {
+      "page": "Lingering Axefall",
+      "eraTag": "Kunark",
+      "name": "Lingering Axefall",
+      "zones": [
+        "Lake of Ill Omen"
+      ],
+      "loc": [
+        {
+          "ns": 75,
+          "ew": 2470,
+          "z": 200
+        }
+      ],
+      "outOfEra": true,
+      "image": "npc_lingering_axefall.png"
+    },
+    {
       "page": "Linnleu Brackmar",
       "name": "Linnleu Brackmar",
       "level": "50",
@@ -206898,6 +206777,7 @@
         {
           "ns": 389,
           "ew": 459,
+          "z": -310,
           "pct": 100
         }
       ],
@@ -244953,14 +244833,7 @@
         "Bone Amulet of Blade Turning"
       ],
       "outOfEra": true,
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-30"
-      ],
       "image": "npc_sentry_of_sathir.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -250673,12 +250546,6 @@
         "Band of Eternal Flame"
       ],
       "outOfEra": true,
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-20"
-      ],
       "image": "npc_skeletal_berserker.png",
       "noImage": true,
       "class": "Warrior"
@@ -250906,23 +250773,8 @@
         "Karnor's Castle"
       ],
       "drops": [
-        "Fine Steel Long Sword",
-        "Fine Steel Two Handed Sword",
-        "Fine Steel Great Staff",
-        "Fine Steel Spear",
-        "Onyx",
-        "Flayed Skin Bracers",
         "Deathwatch Sword",
-        "Flayed Skin Cap",
-        "Singing Steel Gauntlets",
-        "Truesilver Mail Boots",
-        "Truesilver Mail Bracelets",
-        "Truesilver Mail Pants",
-        "Truesilver Mail Sleeves",
-        "Flayed Skin Boots",
-        "Flayed Skin Sleeves",
-        "Flayed Skin Tunic",
-        "Flayed Skin Leggings"
+        "Singing Steel Gauntlets"
       ],
       "loc": [
         {
@@ -250953,15 +250805,12 @@
       ],
       "outOfEra": true,
       "factions": [
-        "Horde of Xalgoz",
-        "Venril Sathir"
+        "Horde of Xalgoz"
       ],
       "factionAmounts": [
-        "-",
         "-"
       ],
       "image": "npc_skeletal_guardian.png",
-      "noImage": true,
       "class": "Warrior",
       "raidZones": [
         "Karnor's Castle"
@@ -251083,10 +250932,6 @@
       "zones": [
         "Karnor's Castle"
       ],
-      "drops": [
-        "Bone Chips",
-        "Flayed Skin Sleeves"
-      ],
       "loc": [
         {
           "ns": -148,
@@ -251095,14 +250940,7 @@
         }
       ],
       "outOfEra": true,
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-"
-      ],
       "image": "Id4590.png",
-      "noImage": true,
       "class": "Warrior",
       "raidZones": [
         "Karnor's Castle"
@@ -251218,9 +251056,7 @@
         "Deepwater Gauntlets",
         "Jarsath Trident",
         "Jarsath Scale Gauntlets",
-        "Locustlure",
-        "Bone Chips",
-        "Salil's Writ Pg. 174 (Left)"
+        "Locustlure"
       ],
       "loc": [
         {
@@ -251231,7 +251067,6 @@
       ],
       "outOfEra": true,
       "image": "npc_skeletal_scryer.png",
-      "noImage": true,
       "class": "Wizard"
     },
     {
@@ -251339,15 +251174,11 @@
         "Karnor's Castle"
       ],
       "drops": [
-        "Bone Chips",
-        "Flayed Skin Tunic",
-        "Fine Steel Great Staff",
         "Singing Steel Gauntlets",
         "Flayed Skin Boots"
       ],
       "outOfEra": true,
       "image": "npc_skeletal_watcher.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -254292,22 +254123,7 @@
       ],
       "drops": [
         "Howling Harpoon",
-        "Opal Bracelet",
-        "Star Ruby",
-        "Backpack",
-        "Springwood Club",
-        "Pearl Necklace",
-        "Jasper",
-        "Onyx",
-        "Peridot",
-        "Fire Opal",
-        "Fire Emerald",
-        "Sapphire",
-        "Diamond",
-        "Emerald Ring",
-        "Mithril Amulet",
-        "Bone Chips",
-        "Crystallized Sulfur"
+        "Springwood Club"
       ],
       "loc": [
         {
@@ -254323,7 +254139,6 @@
       ],
       "outOfEra": true,
       "image": "npc_spectral_caller.png",
-      "noImage": true,
       "class": "Shaman",
       "raidZones": [
         "Karnor's Castle"
@@ -254448,19 +254263,10 @@
         "Karnor's Castle"
       ],
       "drops": [
-        "Howling Harpoon",
-        "Springwood Club",
-        "Backpack"
+        "Howling Harpoon"
       ],
       "outOfEra": true,
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-"
-      ],
       "image": "npc_spectral_curate.png",
-      "noImage": true,
       "class": "Cleric",
       "raidZones": [
         "Karnor's Castle"
@@ -254632,14 +254438,7 @@
         }
       ],
       "outOfEra": true,
-      "factions": [
-        "Venril Sathir"
-      ],
-      "factionAmounts": [
-        "-30"
-      ],
       "image": "npc_spectral_knight.png",
-      "noImage": true,
       "class": "Warrior",
       "raidZones": [
         "Karnor's Castle"
@@ -254740,20 +254539,7 @@
       "drops": [
         "Blackjack",
         "Blood Fork",
-        "Pearl Necklace",
-        "Jasper",
-        "Onyx",
-        "Peridot",
-        "Star Ruby",
-        "Fire Emerald",
-        "Sapphire",
-        "Emerald Ring",
-        "Opal Bracelet",
-        "Mithril Amulet",
-        "Sword Breaker",
-        "Fire Opal",
-        "Bone Chips",
-        "Crystallized Sulfur"
+        "Sword Breaker"
       ],
       "loc": [
         {
@@ -254774,7 +254560,6 @@
       ],
       "outOfEra": true,
       "image": "npc_spectral_protector.png",
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -261736,6 +261521,11 @@
           "ew": -7480,
           "z": 3,
           "pct": 100
+        },
+        {
+          "ns": -2184,
+          "ew": -6255,
+          "z": 101
         }
       ],
       "factions": [
@@ -268041,7 +267831,6 @@
       "relatedQuests": [
         "Monk Epic Quest"
       ],
-      "noImage": true,
       "class": "Warrior"
     },
     {
@@ -269461,35 +269250,6 @@
       "zones": [
         "Old Sebilis"
       ],
-      "drops": [
-        "Manna Robe",
-        "Poisoned Mantle",
-        "Cloak of Piety",
-        "Cobalt Breastplate",
-        "Blood Ember Breastplate",
-        "Jaundiced Bone Breastplate",
-        "Tolan's Darkwood Breastplate",
-        "Deepwater Breastplate",
-        "Mrylokar's Breastplate",
-        "Singing Steel Breastplate",
-        "Donal's Chestplate of Mourning",
-        "Elder Spiritist's Breastplate",
-        "Undead Dragongut Strings",
-        "Spell: Acumen",
-        "Spell: Aegis of Ro",
-        "Spell: Enforced Reverence",
-        "Spell: Enlightenment",
-        "Spell: Flaming Sword of Xuzl",
-        "Spell: Mala",
-        "Spell: Pox of Bertoxxulous",
-        "Spell: Regrowth of the Grove",
-        "Spell: Spirit of Oak",
-        "Spell: Tigir's Insects",
-        "Spell: Tunare's Request",
-        "Spell: Wind of Tishanian",
-        "Undead Dragon Sinew",
-        "Ton Po's Bo Stick of Understanding"
-      ],
       "loc": [
         {
           "ns": -2133,
@@ -269506,6 +269266,9 @@
         "10"
       ],
       "image": "npc_trakanon.jpg",
+      "notices": [
+        "delete"
+      ],
       "relatedQuests": [
         "Bard Epic Quest",
         "Rune of Scale Quest",
@@ -269931,7 +269694,8 @@
         }
       ],
       "outOfEra": true,
-      "image": "npc_translocator_srathus.png"
+      "image": "npc_translocator_srathus.png",
+      "class": "Wizard"
     },
     {
       "page": "Translocator Tradil",
@@ -269964,8 +269728,8 @@
       ],
       "loc": [
         {
-          "ns": 493,
-          "ew": -205
+          "ns": 394,
+          "ew": -151
         }
       ],
       "factions": [
@@ -280618,11 +280382,13 @@
       "loc": [
         {
           "ns": 411,
-          "ew": -812
+          "ew": -810,
+          "z": -53
         },
         {
           "ns": 411,
-          "ew": -812
+          "ew": -810,
+          "z": -53
         }
       ],
       "outOfEra": true,
@@ -289462,6 +289228,7 @@
         {
           "ns": 160,
           "ew": 226,
+          "z": 273,
           "pct": 5
         }
       ],
