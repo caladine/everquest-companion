@@ -11,15 +11,19 @@
 //   * A BUFF is worth every stat it gives, by the weights the set was built with (`buffWeights`): Avatar is
 //     credited with all of its stats, and Charisma counts only for the classes that use it.
 //   * A DEBUFF is worth the points it takes off the enemy, as `spellWholeWorth.ts` reads one.
-//   * A SHORT WEAPON PROC BUFF (Spirit of the Puma) is worth its length and its proc. The owner (2026-12-30) takes
-//     Puma to XI because the proc's damage steps up and "it also increases the duration, so you're not having to
-//     manage casing it every minute". A rank adds a tenth of the base length; the proc is cast at half the buff's
-//     rank, so it steps at every second one. What a proc's step is worth differs by proc, so none is priced: each
-//     such buff's rank counts alike and the cost sets their order. Only a buff recast in the fight (1 to 20
-//     minutes, Combat's own band): for one kept up anyway, more minutes are no gain.
+//   * A SHORT WEAPON PROC BUFF (Spirit of the Puma) lasts longer with every rank, and its proc is cast at half the
+//     buff's rank, so it is stronger at every second one. The owner (2026-12-30) takes Puma to XI for both: "you're
+//     not having to manage casing it every minute". Both are said in words: no seconds, because his log has VIII at
+//     about 175 s where the reported tenth a rank gives 108. No worth is put on them either, so each such buff's rank
+//     counts alike and the cost sets their order. Which buffs these are is Combat's own rule (`isShortProcBuff`):
+//     for a buff kept up anyway, more minutes are no gain.
 //   * DAMAGE and HEALING are what one cast does to one target, every tick counted.
 //   * THE ORDER READS THE GAIN BEFORE ROUNDING (`perRank`): the rates are straight lines, so every rank adds the
 //     same. What is SHOWN is the game's rounded figure, which some ranks do not move at all.
+//   * A SMALL GAIN COMES AFTER EVERY BIGGER ONE, however cheap (`gainTier`). By cost alone the complaint came back
+//     with ranks as players hold them: a first rank costs 1 and the eighth 128, so with the big buffs at VII a +1
+//     Magic resist and Inner Fire's +1 HP stood over Kragg's +11 HP. Small is 1 point in all as shown, so +1 to
+//     three stats is not. A rank that shows nothing comes last.
 //
 // NOT COUNTED: "HP when cast" (the same health as the buff's HP, given once), and what no rank is measured to
 // move: a percent (haste, a slow), a regen, the proc of a long buff (docs/community/agent/MEASURED.md, "What a rank adds").
@@ -30,7 +34,8 @@ import type { ClassAbbr } from './classCombo'
 import type { UnlockSpell } from './levelUnlocks'
 import { spellMetricsForLevel } from './bestSpells'
 import { spellMaxRankNow } from './eraScope'
-import { buffKeepFloorMs } from './spellSetBuffSide'
+import { isShortProcBuff } from './spellCombatRoles'
+import type { StackSpellView } from './spellStack'
 import { buffWeights, DEFAULT_STAT_WEIGHTS, grantsOf, landsOnPet, type StatWeights } from './spellLoadout'
 import { regenLasts } from './spellMetrics'
 import { SPELL_STAT_RANK_PERCENT, statAtRank } from './spellScale'
@@ -41,11 +46,12 @@ import { SPELL_MOTE_MAX_RANK, type UpgradeCategory } from './spellUpgrade'
 
 export type GainKind = 'damage' | 'proc' | 'heal' | 'buff' | 'debuff'
 
-/** One thing a rank adds, as the game rounds it: "+11 HP", "+39 dmg", "-2 Magic resist" (off an enemy). */
+/** One thing a rank adds, as the game rounds it: "+11 HP", "+39 dmg", "-2 Magic resist" (off an enemy), "lasts longer". */
 export interface StatGain {
-  /** "HP", "STR"; "dmg" and "heal" for a cast; "sec" and "proc rank" for a short proc buff */
+  /** "HP", "STR"; "dmg" and "heal" for a cast; for a short proc buff the words themselves */
   label: string
-  amount: number
+  /** absent where the app claims the gain and no number for it */
+  amount?: number
 }
 
 /** A spell's figures at each rank, for a spell whose figures ranks are measured to move. */
@@ -53,12 +59,19 @@ export interface RankLadder {
   kind: GainKind
   /** what `values` are, in the gem rows' words: "dmg", "heal", or the buff's weightiest stat ("HP") */
   measure: string
-  /** that figure at each rank, 0 to today's top */
+  /** that figure at each rank, 0 to today's top; empty where there is no number to claim */
   values: number[]
   /** everything this rank adds over the one before it; empty when rounding hides it */
   gainsAt: (rank: number) => StatGain[]
   /** what one rank is worth before rounding, on this kind's own scale */
   perRank: number
+}
+
+/** Who a spell is read for. `views` are the client's rows the set was built with, for a buff's length. */
+export interface RankAt {
+  level: number
+  classes: readonly ClassAbbr[]
+  views?: ReadonlyMap<string, StackSpellView>
 }
 
 const TICK_MS = 6000
@@ -134,36 +147,47 @@ function statLadder(s: UnlockSpell, level: number, classes: readonly ClassAbbr[]
   }
 }
 
-/** A weapon proc buff recast in the fight: its base length and its proc's rank (see the header). */
-function procLadder(s: UnlockSpell, level: number): RankLadder | null {
-  const ms = s.durationMs ?? 0
-  if (s.proc !== true || s.permanent === true || !(ms > 0 && regenLasts(ms / TICK_MS) && ms < buffKeepFloorMs(level))) return null
-  const values = spellbookLadder(s).map((r) => ((r.durationTicks ?? 0) * TICK_MS) / 1000)
-  const figures = [
-    { label: 'sec', at: (rank: number) => values[rank] },
-    // An odd rank's proc is not measured: the step is claimed at the even one.
-    { label: 'proc rank', at: (rank: number) => Math.floor(rank / 2) }
-  ]
-  return { kind: 'proc', measure: 'sec', values, gainsAt: (rank) => shownGains(figures, rank), perRank: 1 }
+/** A weapon proc buff recast in the fight: longer at every rank, and a stronger proc at every second (see the header). */
+function procLadder(s: UnlockSpell, at: RankAt): RankLadder | null {
+  if (!isShortProcBuff(s, at)) return null
+  // An odd rank's proc is not measured: the step is claimed at the even one.
+  const gainsAt = (rank: number): StatGain[] => [{ label: 'lasts longer' }, ...(rank % 2 === 0 ? [{ label: 'stronger proc' }] : [])]
+  return { kind: 'proc', measure: '', values: [], gainsAt, perRank: 1 }
 }
 
 /** The spell at each rank, or null when no rank is measured to give these classes more. */
-export function rankLadder(s: UnlockSpell, level: number, classes: readonly ClassAbbr[]): RankLadder | null {
+export function rankLadder(s: UnlockSpell, at: RankAt): RankLadder | null {
+  const { level, classes } = at
   // A buff is its stats, whatever else its page totals; every other kind is what it casts first.
-  if (s.upgradeCategory === 'buff' || s.recourse !== undefined) return procLadder(s, level) ?? statLadder(s, level, classes)
+  if (s.upgradeCategory === 'buff' || s.recourse !== undefined) return procLadder(s, at) ?? statLadder(s, level, classes)
   return castLadder(s, level) ?? statLadder(s, level, classes)
 }
 
 /** The stats that grow with rank and do nothing for these classes ("CHA"), when a spell has no others. */
-export function uselessGrowth(s: UnlockSpell, level: number, classes: readonly ClassAbbr[]): string[] {
-  if (s.upgradeCategory !== 'buff' || rankLadder(s, level, classes) !== null) return []
-  const weights = weightsFor(s, classes)
-  return [...new Set(growing(s, level).filter((g) => g.amount > 0 && weights[g.key] === 0).map((g) => spellStatLabel(g.key)))]
+export function uselessGrowth(s: UnlockSpell, at: RankAt): string[] {
+  if (s.upgradeCategory !== 'buff' || rankLadder(s, at) !== null) return []
+  const weights = weightsFor(s, at.classes)
+  return [...new Set(growing(s, at.level).filter((g) => g.amount > 0 && weights[g.key] === 0).map((g) => spellStatLabel(g.key)))]
 }
 
-/** "+3 STR, +3 DEX", the weightiest first; past `max`, "+3 STR, +3 DEX and 2 more". '' for nothing. */
+/** The most points a small gain comes to. */
+const SMALL_POINTS = 1
+
+/** The points a rank shows in all, a growing penalty taken off a buff; one with no number is no small one. */
+function shownPoints(kind: GainKind, gains: readonly StatGain[]): number {
+  if (gains.some((g) => g.amount === undefined)) return Number.POSITIVE_INFINITY
+  return gains.reduce((sum, g) => sum + (kind === 'debuff' ? Math.abs(g.amount ?? 0) : (g.amount ?? 0)), 0)
+}
+
+/** Where a rank stands before its cost is asked: 0 a real gain, 1 a small one, 2 one that shows nothing. */
+export function gainTier(kind: GainKind, gains: readonly StatGain[]): 0 | 1 | 2 {
+  if (gains.length === 0) return 2
+  return shownPoints(kind, gains) > SMALL_POINTS ? 0 : 1
+}
+
+/** "+3 STR, +3 DEX", the weightiest first; past `max`, "+3 STR, +3 DEX and 2 more"; "lasts longer". '' for nothing. */
 export function gainsText(gains: readonly StatGain[], max = gains.length): string {
-  const words = gains.slice(0, max).map((g) => `${g.amount > 0 ? '+' : '-'}${String(Math.abs(g.amount))} ${g.label}`)
+  const words = gains.slice(0, max).map((g) => (g.amount === undefined ? g.label : `${g.amount > 0 ? '+' : '-'}${String(Math.abs(g.amount))} ${g.label}`))
   const rest = gains.length - words.length
   return `${words.join(', ')}${rest > 0 ? ` and ${String(rest)} more` : ''}`
 }

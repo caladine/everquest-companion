@@ -12,6 +12,7 @@ import type { ElectronApplication, Page } from 'playwright-core'
 import { check, countOf, note, settle } from './appHarness.mjs'
 import { resizeMainWindow } from './appWindow.mjs'
 import { expectNoBrokenWords } from './layoutGuards.mjs'
+import type { FixtureLog } from './logFixture.mjs'
 import { expectNoSidewaysScroll } from './pageGuards.mjs'
 import { attrs, reveal, setFold, shoot } from './spellSetsSteps.mjs'
 
@@ -197,12 +198,24 @@ async function expectCostShown(page: Page, where: string): Promise<void> {
   check(`8. the motes column shows whole, ${where}`, over <= 1 && over >= -2000, `${String(Math.round(over))} px past its box`)
 }
 
+/** Ranks as a player holds them: the big buffs cast at VII, the small ones never. The +1s still come after the big gains. */
+async function stepMixedRanks(app: ElectronApplication, page: Page, log: FixtureLog): Promise<void> {
+  for (const name of ['Talisman of Kragg', 'Infusion of Spirit', 'Strength', 'Riotous Health']) log.appendAt(new Date(), `You begin casting ${name} VII.`)
+  const kragg = '[data-testid="spell-advice-row"][data-spell="Talisman of Kragg"]'
+  const row = await settle(() => page.$eval(kragg, (el) => el.textContent ?? '').catch(() => ''), (t) => t.includes('VIII'), { timeoutMs: 15_000 })
+  check('8. a cast at VII moves the row to its next rank', row.includes('VII to VIII'), row)
+  const { line, rows, gains } = await openMotes(page, 'buff')
+  const small = gains.findIndex((g) => /^[+-]1 [^,]*$/.test(g))
+  check('8. mixed ranks: no gain of 1 point leads, and none stands over Talisman of Kragg', !/ [+-]1 [^,]*$/.test(line) && (small === -1 || small > rows.indexOf('Talisman of Kragg')), `${line} | ${rows.map((r, i) => `${r} ${gains[i]}`).join(', ')}`)
+  await shoot(app, page, '8-next-motes-buffs-55-mixed')
+}
+
 /**
  * STEP 8: the owner's own case (2026-12-30: "Inner fire adds so little, why is it recommended for upgrade first?"), a
  * Warrior / Shaman / Monk at 55. The window is loaded again for the classes, so this is the spec's last step.
  */
-export async function stepMotesOrder(app: ElectronApplication, page: Page, classPinKey: string): Promise<void> {
-  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify(['WAR', 'SHM', 'MNK'])), classPinKey)
+export async function stepMotesOrder(app: ElectronApplication, page: Page, on: { classPinKey: string; log: FixtureLog }): Promise<void> {
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify(['WAR', 'SHM', 'MNK'])), on.classPinKey)
   // The widths step 2g dragged are let go, so the table is seen as it opens.
   await page.evaluate((k) => localStorage.removeItem(k), 'eq.spells.setAdvice.widths')
   await page.reload()
@@ -222,6 +235,7 @@ export async function stepMotesOrder(app: ElectronApplication, page: Page, class
     await expectCostShown(page, `Buffs at ${String(width)} px`)
     await shoot(app, page, `8-next-motes-buffs-55-${String(width)}`)
   }
+  await stepMixedRanks(app, page, on.log)
   const combat = await openMotes(page, 'damage')
   check('8. Combat ranks each kind apart, damage first, and its line says so', combat.line.startsWith('Next motes for damage: ') && combat.kinds[0] === 'damage' && combat.kinds.length > 1, `${combat.line} | ${combat.kinds.join(', ')}`)
   for (const width of [900, 1280]) {

@@ -24,9 +24,8 @@
 // Pure: no React, no Electron. Tests: tests/spellSetAdvice.test.mts.
 
 import type { UnlockSpell } from './levelUnlocks'
-import type { ClassAbbr } from './classCombo'
 import { spellMaxRankNow } from './eraScope'
-import { gainsText, rankLadder, uselessGrowth, type GainKind, type RankLadder, type StatGain } from './spellRankGain'
+import { gainsText, gainTier, rankLadder, uselessGrowth, type GainKind, type RankAt, type RankLadder, type StatGain } from './spellRankGain'
 import type { ObservedSpellRanksSnap } from './spellRanks'
 import { observedRankRow } from './spellRanks'
 import { spellbookRow } from './spellbook'
@@ -42,8 +41,8 @@ export interface AdviceRung {
   /** mote points for this rank alone; 0 for the one the Kunark raid ingredient buys (`raid`) */
   motes: number
   raid?: true
-  /** the spell's main figure at this rank (`AdviceGain.measure`) */
-  value: number
+  /** the spell's main figure at this rank (`AdviceGain.measure`); absent where the gain is words */
+  value?: number
   /** what this rank really adds over the one before it; empty when rounding hides it */
   gains: StatGain[]
 }
@@ -61,7 +60,7 @@ export interface AdviceGain {
   kind: GainKind
   /** what `from` and `value` are, in the gem rows' words: "dmg", "heal", or the weightiest stat ("STR") */
   measure: string
-  from: number
+  from?: number
   /** the next rank; `rungs` holds it and every later one */
   next: AdviceRung
   /** what the rank is worth before rounding, per mote point: the ranking within the kind */
@@ -82,31 +81,31 @@ export interface SetAdvice {
   /** the app has seen none of the player's spells, so it cannot say which are missing */
   blind: boolean
   needs: { name: string; unseen?: true; need: MoteDownNeed }[]
-  /** kind by kind, the set's own first; in each, best gain per mote point first */
+  /** kind by kind, the set's own first; in each, best gain per mote point first, the small ones after (`gainTier`) */
   next: AdviceGain[]
   flat: AdviceFlat[]
 }
 
+const valueAt = (ladder: RankLadder, rank: number): { value?: number } => (ladder.values.length === 0 ? {} : { value: ladder.values[rank] })
+
 /** Every rank past `rank`, with its cost and what it adds. */
 function rungsPast(rank: number, ladder: RankLadder): AdviceRung[] {
-  return ladder.values.slice(rank + 1).map((value, i) => {
+  return Array.from({ length: spellMaxRankNow() - rank }, (_, i) => {
     const at = rank + 1 + i
-    return { rank: at, motes: motesToReach(at), ...(rankNeedsRaidIngredient(at) ? { raid: true as const } : {}), value, gains: ladder.gainsAt(at) }
+    return { rank: at, motes: motesToReach(at), ...(rankNeedsRaidIngredient(at) ? { raid: true as const } : {}), ...valueAt(ladder, at), gains: ladder.gainsAt(at) }
   })
 }
 
 /** Who the set is for: what a buff is worth depends on the classes. */
-interface AdviseAt {
-  level: number
+interface AdviseAt extends RankAt {
   ranks: ObservedSpellRanksSnap | null
-  classes: readonly ClassAbbr[]
 }
 
 const sentence = (words: string): string => (words === '' ? '' : ` It ${words}.`)
 
 /** Why no rank is worth motes here: nothing measured moves, or only a stat these classes do not use. */
 function noGainWords(s: UnlockSpell, rank: number, at: AdviseAt): string {
-  const useless = uselessGrowth(s, at.level, at.classes)
+  const useless = uselessGrowth(s, at)
   const why = useless.length > 0 ? `Only ${useless.join(' and ')} grows, no use to your classes.` : `No measured gain${s.upgradeCategory === 'pet' ? ' for a pet' : ' in its numbers'}.`
   return `${why}${sentence(tierGainWords(spellbookRow(s, rank).payoff))}`
 }
@@ -117,7 +116,7 @@ function adviseOn(s: UnlockSpell, at: AdviseAt): { gain: AdviceGain } | { flat: 
   const flat = (words: string): { flat: AdviceFlat } => ({ flat: { name: s.name, words } })
   if (rank >= spellMaxRankNow()) return flat(`At rank ${romanRank(rank)}, the top.`)
   if (motesToReach(rank + 1) === 0) return flat(`At rank ${romanRank(rank)}: motes take it no further.`)
-  const ladder = rankLadder(s, at.level, at.classes)
+  const ladder = rankLadder(s, at)
   const rungs = ladder === null ? [] : rungsPast(rank, ladder)
   if (ladder === null || !rungs.some((r) => r.gains.length > 0)) return flat(noGainWords(s, rank, at))
   const next = rungs[0]
@@ -128,13 +127,15 @@ function adviseOn(s: UnlockSpell, at: AdviseAt): { gain: AdviceGain } | { flat: 
       rankSeen: observedRankRow(at.ranks, s.name) !== undefined,
       kind: ladder.kind,
       measure: ladder.measure,
-      from: ladder.values[rank],
+      ...(ladder.values.length === 0 ? {} : { from: ladder.values[rank] }),
       next,
       perMote: ladder.perRank / next.motes,
       rungs
     }
   }
 }
+
+const tierOf = (g: Pick<AdviceGain, 'kind' | 'next'>): number => gainTier(g.kind, g.next.gains)
 
 /** The kinds in the order a set shows them: its own first. */
 function kindOrder(set: SuggestPaneKind | undefined): readonly GainKind[] {
@@ -176,7 +177,7 @@ export function adviseSet(
     else out.flat.push({ ...said.flat, ...mark })
   }
   const order = kindOrder(at.kind)
-  out.next.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.perMote - a.perMote || a.name.localeCompare(b.name))
+  out.next.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || tierOf(a) - tierOf(b) || b.perMote - a.perMote || a.name.localeCompare(b.name))
   return out
 }
 
@@ -187,7 +188,7 @@ export function kindsOf(next: readonly Pick<AdviceGain, 'kind'>[]): GainKind[] {
 
 /** What the next rank shows, all its figures together: the Gain column's sort. */
 export function gainSize(g: Pick<AdviceGain, 'next'>): number {
-  return g.next.gains.reduce((sum, x) => sum + Math.abs(x.amount), 0)
+  return g.next.gains.reduce((sum, x) => sum + Math.abs(x.amount ?? 0), 0)
 }
 
 /**
@@ -255,12 +256,14 @@ const LABEL_STATS = 2
 /**
  * The fold of what motes buy: "Next motes: Talisman of Kragg +11 HP", a spell the player has when that is known. A
  * set of several kinds has no one answer, so the line says which kind it answers for: "Next motes for damage: ...".
+ * With nothing but small gains left it names none of them: a +1 is not presented as a good buy.
  */
 export function nextMotesLabel(a: Pick<SetAdvice, 'next' | 'flat'>, exported: boolean): string {
   const { now, later } = motesSplit(a, exported)
-  const best = now.next.find((g) => g.unseen !== true) ?? now.next.at(0)
-  if (best === undefined) return `Next motes: no measured gain${later.next.length > 0 ? ' on the spells you have' : ''}`
+  if (now.next.length === 0) return `Next motes: no measured gain${later.next.length > 0 ? ' on the spells you have' : ''}`
+  const real = now.next.filter((g) => tierOf(g) === 0)
+  const best = real.find((g) => g.unseen !== true) ?? real.at(0)
+  if (best === undefined) return `Next motes: only small gains left${later.next.some((g) => tierOf(g) === 0) ? ' on the spells you have' : ''}`
   const what = kindsOf(now.next).length > 1 ? `Next motes for ${KIND_WORD[best.kind]}` : 'Next motes'
-  const gain = nextGainText(best, LABEL_STATS)
-  return `${what}: ${best.name}${best.next.gains.length > 0 ? ' ' : ', '}${gain}${best.unseen === true ? ` (${unseenTag(exported)})` : ''}`
+  return `${what}: ${best.name} ${nextGainText(best, LABEL_STATS)}${best.unseen === true ? ` (${unseenTag(exported)})` : ''}`
 }

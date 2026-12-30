@@ -9,8 +9,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { buildLevelUnlocks } from '../src/main/data/levelUnlocks'
 import type { UnlockSpell } from '../src/shared/levelUnlocks'
+import { isShortProcBuff } from '../src/shared/spellCombatRoles'
 import { liftedUnlocks } from '../src/shared/spellEra'
-import { gainsText, rankLadder, uselessGrowth, type RankLadder } from '../src/shared/spellRankGain'
+import type { StackSpellView } from '../src/shared/spellStack'
+import { gainsText, gainTier, rankLadder, uselessGrowth, type RankLadder } from '../src/shared/spellRankGain'
 
 const REAL = liftedUnlocks(buildLevelUnlocks())
 const WSM = ['WAR', 'SHM', 'MNK'] as never
@@ -20,7 +22,7 @@ const spell = (name: string): UnlockSpell => {
   return s
 }
 const ladder = (name: string, level = 60, classes: never = WSM): RankLadder => {
-  const l = rankLadder(spell(name), level, classes)
+  const l = rankLadder(spell(name), { level, classes })
   assert.ok(l, name)
   return l
 }
@@ -50,34 +52,51 @@ test('a page that states its health twice counts it once', () => {
 
 test('a stat of no use to the classes counts for nothing, and is named when it is all there is', () => {
   const s = made([stat('HASTE', 20, true), stat('CHA', 60)])
-  assert.equal(rankLadder(s, 50, WSM), null)
-  assert.deepEqual(uselessGrowth(s, 50, WSM), ['CHA'])
-  assert.deepEqual(uselessGrowth(s, 50, ['ENC'] as never), [])
-  near(rankLadder(s, 50, ['ENC'] as never)?.perRank ?? 0, 60 * 0.25 * 0.03, 'an Enchanter uses it')
+  assert.equal(rankLadder(s, { level: 50, classes: WSM }), null)
+  assert.deepEqual(uselessGrowth(s, { level: 50, classes: WSM }), ['CHA'])
+  assert.deepEqual(uselessGrowth(s, { level: 50, classes: ['ENC'] as never }), [])
+  near(rankLadder(s, { level: 50, classes: ['ENC'] as never })?.perRank ?? 0, 60 * 0.25 * 0.03, 'an Enchanter uses it')
 })
 
 test('a penalty that grows is taken off, and shown', () => {
-  const l = rankLadder(made([stat('STR', 100), stat('AC', -20)]), 50, WSM)
+  const l = rankLadder(made([stat('STR', 100), stat('AC', -20)]), { level: 50, classes: WSM })
   near(l?.perRank ?? 0, (100 - 40) * 0.03, 'STR less AC')
   assert.equal(gainsText(l?.gainsAt(1) ?? []), '+3 STR, -1 AC')
-  assert.equal(rankLadder(made([stat('STR', 10), stat('AC', -20)]), 50, WSM), null, 'worse with every rank')
+  assert.equal(rankLadder(made([stat('STR', 10), stat('AC', -20)]), { level: 50, classes: WSM }), null, 'worse with every rank')
 })
 
 test('a percent, a regen kept up and a weapon proc claim nothing', () => {
-  assert.equal(rankLadder(made([stat('HASTE', 40, true)]), 50, WSM), null)
-  assert.equal(rankLadder(made([], { proc: true }), 50, WSM), null)
-  for (const name of ['Regeneration', 'Chloroplast', 'Regrowth']) assert.equal(rankLadder(spell(name), 60, WSM), null, name)
+  assert.equal(rankLadder(made([stat('HASTE', 40, true)]), { level: 50, classes: WSM }), null)
+  assert.equal(rankLadder(made([], { proc: true }), { level: 50, classes: WSM }), null)
+  for (const name of ['Regeneration', 'Chloroplast', 'Regrowth']) assert.equal(rankLadder(spell(name), { level: 60, classes: WSM }), null, name)
 })
 
-test('a short weapon proc buff gains length at every rank and a proc rank at every second; a long or permanent one nothing', () => {
+test('a short weapon proc buff lasts longer at every rank and its proc is stronger at every second, with no number; a long or permanent one nothing', () => {
   const l = ladder('Spirit of the Puma', 55)
   assert.equal(l.kind, 'proc')
-  assert.deepEqual([l.values[0], l.values[10]], [60, 120], 'a tenth of the base a rank')
-  assert.equal(gainsText(l.gainsAt(1)), '+6 sec')
-  assert.equal(gainsText(l.gainsAt(2)), '+6 sec, +1 proc rank')
-  for (const name of ['Shroud of Death', 'Instrument of Nife']) assert.notEqual(rankLadder(spell(name), 60, WSM)?.kind, 'proc', name)
-  assert.equal(rankLadder(made([], { proc: true, durationMs: 36 * 60_000 }), 50, WSM), null)
-  assert.equal(rankLadder(made([stat('HASTE', 40, true)], { durationMs: 60_000 }), 50, WSM), null, 'length alone is claimed for a proc buff only')
+  assert.deepEqual(l.values, [], 'the seconds are not known: the owner\'s log has VIII at about 175')
+  assert.equal(gainsText(l.gainsAt(1)), 'lasts longer')
+  assert.equal(gainsText(l.gainsAt(2)), 'lasts longer, stronger proc')
+  for (const name of ['Shroud of Death', 'Instrument of Nife']) assert.notEqual(rankLadder(spell(name), { level: 60, classes: WSM })?.kind, 'proc', name)
+  assert.equal(rankLadder(made([], { proc: true, durationMs: 36 * 60_000 }), { level: 50, classes: WSM }), null)
+  assert.equal(rankLadder(made([stat('HASTE', 40, true)], { durationMs: 60_000 }), { level: 50, classes: WSM }), null, 'length alone is claimed for a proc buff only')
+})
+
+test('which proc buffs are short is Combat\'s own rule, the client\'s length before the page\'s', () => {
+  const s = made([], { proc: true, durationMs: 60_000 })
+  const permanent = new Map([[s.name, { buffDurationFormula: 50, buffDuration: 0 } as StackSpellView]])
+  const paged = { level: 55, classes: WSM }
+  const client = { ...paged, views: permanent }
+  assert.deepEqual([isShortProcBuff(s, paged), rankLadder(s, paged)?.kind], [true, 'proc'])
+  assert.deepEqual([isShortProcBuff(s, client), rankLadder(s, client)], [false, null])
+})
+
+test('a gain of 1 point in all is small; two stats of 1, a penalty of an enemy\'s and words are not', () => {
+  const of = (...amounts: number[]): { label: string; amount: number }[] => amounts.map((amount) => ({ label: 'STR', amount }))
+  assert.deepEqual([gainTier('buff', of(1)), gainTier('buff', of(1, 1)), gainTier('buff', of(2)), gainTier('buff', [])], [1, 0, 0, 2])
+  assert.equal(gainTier('buff', of(2, -1)), 1, 'what a penalty takes back is no gain')
+  assert.deepEqual([gainTier('debuff', of(-1)), gainTier('debuff', of(-1, -1))], [1, 0])
+  assert.equal(gainTier('proc', [{ label: 'lasts longer' }]), 0)
 })
 
 test('a debuff is the points it takes off the enemy, each alike', () => {

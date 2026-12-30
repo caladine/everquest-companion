@@ -151,7 +151,48 @@ const buffs = (names: string[], ranks: Record<string, number> = {}): ReturnType<
 test('the owner\'s Buffs at 55: Talisman of Kragg leads with its 11 HP, and Inner Fire with its 1 HP does not', () => {
   const a = buffs(['Inner Fire', 'Guardian', 'Dexterity', 'Riotous Health', 'Talisman of Kragg', 'Resist Magic'])
   assert.equal(nextMotesLabel(a, false), 'Next motes: Talisman of Kragg +11 HP')
-  assert.deepEqual(a.next.map((n) => n.name), ['Talisman of Kragg', 'Riotous Health', 'Guardian', 'Resist Magic', 'Dexterity', 'Inner Fire'])
+  assert.deepEqual(a.next.map((n) => n.name), ['Talisman of Kragg', 'Riotous Health', 'Dexterity', 'Guardian', 'Resist Magic', 'Inner Fire'])
+})
+
+// By cost alone the complaint came back: the eighth rank costs 128 and a first rank 1, so three +1s stood over Kragg.
+const MIXED = ['Resist Magic', 'Inner Fire', 'Guardian', 'Talisman of Kragg', 'Infusion of Spirit', 'Riotous Health']
+const BIG = ['Talisman of Kragg', 'Infusion of Spirit', 'Riotous Health']
+const SMALL = ['Guardian', 'Resist Magic', 'Inner Fire']
+const at = (names: readonly string[], rank: number): Record<string, number> => Object.fromEntries(names.map((n) => [n, rank]))
+
+test('mixed ranks, big buffs at VII and small ones at base: a +1 comes after every bigger gain, however cheap', () => {
+  const a = buffs(MIXED, at(BIG, 7))
+  assert.equal(nextMotesLabel(a, false), 'Next motes: Talisman of Kragg +11 HP')
+  assert.deepEqual(a.next.map((n) => n.name), ['Talisman of Kragg', 'Infusion of Spirit', ...SMALL, 'Riotous Health'])
+  assert.deepEqual(a.next.map((n) => [n.next.motes, nextGainText(n, 1)]).slice(-1), [[128, '+1 STA']], 'a big buff whose next rank shows +1 is small too')
+})
+
+test('all at VII: the biggest real gain leads and Inner Fire is last', () => {
+  const a = buffs(MIXED, at(MIXED, 7))
+  assert.equal(nextMotesLabel(a, false), 'Next motes: Talisman of Kragg +11 HP')
+  assert.equal(a.next.at(-1)?.name, 'Inner Fire')
+})
+
+test('one at X: it leaves the list, and the next real gain leads', () => {
+  const a = buffs(MIXED, { 'Talisman of Kragg': 10 })
+  assert.equal(nextMotesLabel(a, false), 'Next motes: Infusion of Spirit +2 STR, +1 STA and 1 more')
+  assert.ok(!a.next.some((n) => n.name === 'Talisman of Kragg'))
+  assert.deepEqual(a.next.slice(-3).map((n) => n.name), SMALL)
+})
+
+test('+1 to several stats is more than 1 point, so it is not put last', () => {
+  const stat = (key: string, amount: number): unknown => ({ key, amount, percent: false, line: '' })
+  const buff = (name: string, grants: unknown[]): UnlockSpell => ({ name, at: [{ cls: 'SHM', level: 10 }], upgradeCategory: 'buff', mana: 50, castTimeMs: 3000, grants }) as UnlockSpell
+  const spells = [buff('One', [stat('STR', 34)]), buff('Three', ['STR', 'STA', 'AGI'].map((k) => stat(k, 20)))]
+  const a = adviseSet([gem('One'), gem('Three')], { spells, level: 50, ranks: held({ Three: 7 }), classes: OWNER, kind: 'buff' })
+  assert.deepEqual(a.next.map((n) => n.name), ['Three', 'One'])
+})
+
+test('a set with only small gains left says so and names none as a good buy', () => {
+  assert.equal(nextMotesLabel(buffs(SMALL), false), 'Next motes: only small gains left')
+  const a = adviseSet([gem('Inner Fire', { seen: true }), gem('Talisman of Kragg', { seen: false })], { spells: REAL.spells, level: 55, ranks: null, classes: OWNER, kind: 'buff' })
+  assert.equal(nextMotesLabel(a, true), 'Next motes: only small gains left on the spells you have')
+  assert.equal(nextMotesLabel(a, false), 'Next motes: Talisman of Kragg +11 HP (not seen)', 'a real gain not seen yet before a small one')
 })
 
 test('a suggested Buffs set never leads with a small rounded-up gain, at any level asked', () => {
@@ -169,7 +210,7 @@ test('a rank already bought makes the next one dearer: a cheaper spell passes it
 test('a rank that rounding hides says so, with the first one that shows', () => {
   const a = buffs(['Spirit of Bih`Li'])
   assert.equal(nextGainText(a.next[0]), 'no change until II')
-  assert.equal(nextMotesLabel(a, false), 'Next motes: Spirit of Bih`Li, no change until II')
+  assert.equal(nextMotesLabel(a, false), 'Next motes: only small gains left')
 })
 
 test('a Combat set ranks damage, healing and debuffs apart, its own kind first, and the line says which it answers', () => {
@@ -188,7 +229,7 @@ test('Spirit of the Puma is offered motes up to X; the step to XI is the raid in
   const puma = (rank: number): ReturnType<typeof adviseSet> =>
     adviseSet([gem('Spirit of the Puma')], { spells: REAL.spells, level: 55, ranks: held({ 'Spirit of the Puma': rank }), classes: OWNER, kind: 'damage' })
   assert.deepEqual(puma(9).next[0].rungs.map((r) => [r.rank, r.motes, r.raid === true]), [[10, 512, false], [11, 0, true]])
-  assert.equal(nextMotesLabel(puma(9), false), 'Next motes: Spirit of the Puma +6 sec, +1 proc rank')
+  assert.equal(nextMotesLabel(puma(9), false), 'Next motes: Spirit of the Puma lasts longer, stronger proc')
   assert.deepEqual([puma(10).next, puma(10).flat[0].words], [[], 'At rank X: motes take it no further.'])
 })
 

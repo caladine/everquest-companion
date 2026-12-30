@@ -232,16 +232,21 @@ function shieldPerHit(s: UnlockSpell, view: StackSpellView | undefined, level: n
 }
 
 /** Whether a buff lasts long enough to keep up in a fight and too short for the Buffs set, cast at the level. */
-function lastsAFight(s: UnlockSpell, at: CombatRolesAt): boolean {
+function lastsAFight(s: UnlockSpell, at: Pick<CombatRolesAt, 'level' | 'views'>): boolean {
   const view = at.views?.get(s.name)
   const client = view === undefined ? undefined : { formula: view.buffDurationFormula, value: view.buffDuration }
   const ms = durationMsAt(client, s.durationMs, at.level)
   return ms !== undefined && ms >= SHIELD_MIN_MS && ms < buffKeepFloorMs(at.level)
 }
 
+/** A weapon proc buff recast in the fight (Spirit of the Puma): Combat's proc gem and the mote advice both ask here. */
+export function isShortProcBuff(s: UnlockSpell, at: Pick<CombatRolesAt, 'level' | 'views'>): boolean {
+  return s.proc === true && s.spellType !== 'Detrimental' && s.targetType !== 'Pet' && lastsAFight(s, at)
+}
+
 /** A weapon proc buff the Buff set leaves out as short (Spirit of the Puma, fork #64), or undefined. */
 function procRole(s: UnlockSpell, pick: LineRefPick, at: CombatRolesAt): RoleHit | undefined {
-  if (s.proc !== true || s.spellType === 'Detrimental' || s.targetType === 'Pet' || !lastsAFight(s, at)) return undefined
+  if (!isShortProcBuff(s, at)) return undefined
   return { role: 'proc', worth: pick.gainedAt }
 }
 

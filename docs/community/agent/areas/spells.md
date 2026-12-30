@@ -107,7 +107,10 @@ Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../
   every buff stat 3%, so a percent ranks by rounding alone: 20 HP to 21 beat 365 to 376. The order reads the gain before rounding, per mote
   point; the screen shows the rounded one. Damage, short weapon procs, healing, buffs and debuffs have no common number and are never compared.
   - A stat another gem takes away can only come from a player's own pick: the solver keeps only buffs that stack.
-  - Length counts only for a weapon proc buff recast in the fight (1 to 20 minutes), never for a long buff.
+  - A gain that shows 1 point in all stands after every bigger one (`gainTier`), whatever it costs. A first rank costs 1 point and the
+    eighth 128, so by cost alone every +1 leads as soon as the big buffs are upgraded. Test an order at mixed ranks, not only at base.
+  - Length counts only for a weapon proc buff recast in the fight, never for a long buff. Which ones: `isShortProcBuff`, Combat's own rule.
+    It is said without seconds: the owner's log has Spirit of the Puma VIII at about 175 s, and a tenth of the base a rank gives 108.
   - A regen kept up claims no gain: its rate is in doubt (MEASURED.md, "What a rank adds").
   - Trap: five pages (Temperance, Blessing of Aegolism, ...) state the health on cast as a second HP line. The ranking counts it once; the set
     builder's score still counts both.

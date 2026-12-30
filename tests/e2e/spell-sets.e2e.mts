@@ -80,7 +80,7 @@ async function main(): Promise<void> {
       if (sent) await stepRestore(app, page, charFile.path, charFile.bytes)
       await stepOverlay(app, page)
       await stepBuffsPointer(page)
-      await stepMotesOrder(app, page, CLASS_PIN_KEY)
+      await stepMotesOrder(app, page, { classPinKey: CLASS_PIN_KEY, log: staged })
     }
     check('no renderer console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '))
   } catch (err) {

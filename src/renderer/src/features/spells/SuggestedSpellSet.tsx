@@ -165,7 +165,7 @@ export default function SuggestedSpellSet({ classes, who, edit, none }: Suggeste
     const { spells } = moteDownFor(data, classes, level, { moteDown, ranks: query.ranks }).data
     return { kind: set.kind, names: set.gems.map((g) => g.name), spells, classes, level, excluded: set.excluded }
   }, [set, data, classes, level, moteDown, query.ranks])
-  const at = useMemo((): AdviceAt => ({ data, classes, level, ranks: query.ranks ?? null, exported, motes, gems: set?.gems }), [data, classes, level, query.ranks, exported, motes, set])
+  const at = useMemo((): AdviceAt => ({ data, classes, level, ranks: query.ranks ?? null, exported, motes, gems: set?.gems, views: query.views }), [data, classes, level, query.ranks, query.views, exported, motes, set])
   const options = { undead: query.undead === true, group, ranks: ranksShown, exported }
   const excluded = useExcluded(query, kind)
   return (
