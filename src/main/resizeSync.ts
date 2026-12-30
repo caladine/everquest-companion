@@ -11,7 +11,8 @@
 // IT NEVER KEEPS A WINDOW AWAY. The work starts when the window is made, long before its first paint. A showing waits at
 // most `SHOW_WAIT_MS` for it, and with no X server, or a slow one, the window is shown with its counter, as before.
 //
-// XWAYLAND ONLY. On a plain X11 desktop, on native Wayland, on Windows and on a Mac nothing is asked and nothing waits.
+// KDE WITH XWAYLAND ONLY. Nobody showed the trouble on another desktop, where a player would get the trailing picture alone.
+// There, on a plain X11 desktop, on native Wayland, on Windows and on a Mac nothing is changed and nothing waits.
 
 import type { BrowserWindow } from 'electron'
 import { logInfo } from './errorLog'
@@ -30,10 +31,22 @@ const COUNTER = '_NET_WM_SYNC_REQUEST_COUNTER'
 
 type Env = Readonly<Record<string, string | undefined>>
 
+/** Is this a KDE session? Either variable will do, so one that is missing does not turn the fix off. */
+function onKde(env: Env): boolean {
+  const desktops = (env.XDG_CURRENT_DESKTOP ?? '').split(':').map((d) => d.trim().toUpperCase())
+  return desktops.includes('KDE') || env.KDE_FULL_SESSION?.trim().toLowerCase() === 'true'
+}
+
+/** Why the counter is left alone on a Linux desktop under X11, or null when it may be deleted. */
+export function whyKept(env: Env): string | null {
+  const keep = env[KEEP_SYNC_ENV]?.trim() ?? ''
+  if (keep !== '' && keep !== '0') return `${KEEP_SYNC_ENV} is set`
+  return onKde(env) ? null : 'this desktop is not KDE'
+}
+
 /** May the counter be deleted here? Whether the server is an XWayland is asked of the server itself. */
 export function dropsResizeSync(platform: string = process.platform, onX11 = runsOnX11(), env: Env = process.env): boolean {
-  const keep = env[KEEP_SYNC_ENV]?.trim() ?? ''
-  return platform === 'linux' && onX11 && (keep === '' || keep === '0')
+  return platform === 'linux' && onX11 && whyKept(env) === null
 }
 
 interface Waiting {
@@ -131,19 +144,24 @@ export class ResizeSync {
   }
 }
 
-const resizeSync = new ResizeSync(
-  () => connectX11(process.env),
-  (text) => logInfo('[everquest-companion]', text)
-)
+const say = (text: string): void => logInfo('[everquest-companion]', text)
+const resizeSync = new ResizeSync(() => connectX11(process.env), say)
+let toldOff = false
 
 const idOf = (w: BrowserWindow): number => w.getNativeWindowHandle().readUInt32LE(0)
 
 /** Call right after a window the desktop manages, and lets the player resize, is made. */
 export function dropResizeSync(w: BrowserWindow): void {
-  if (dropsResizeSync()) resizeSync.drop(idOf(w))
+  if (dropsResizeSync()) {
+    resizeSync.drop(idOf(w))
+    return
+  }
+  if (toldOff || process.platform !== 'linux' || !runsOnX11()) return
+  toldOff = true
+  say(`fast resize: off, ${whyKept(process.env) ?? ''}`)
 }
 
-/** Every call that may show such a window for the first time goes through here. At once everywhere but on XWayland. */
+/** Every call that may show such a window for the first time goes through here. At once everywhere but on KDE with XWayland. */
 export function beforeFirstShow(w: BrowserWindow, show: () => void): void {
   if (!dropsResizeSync()) {
     show()

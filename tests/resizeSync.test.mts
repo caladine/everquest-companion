@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { ResizeSync, SHOW_WAIT_MS, dropsResizeSync } from '../src/main/resizeSync'
+import { ResizeSync, SHOW_WAIT_MS, dropsResizeSync, whyKept } from '../src/main/resizeSync'
 import type { X11Client } from '../src/main/x11Client'
 
 const WINDOW = 0x2a00001
@@ -153,12 +153,24 @@ test('a plain X11 server is left alone, and asked only once', async () => {
 })
 
 test('only on Linux, only on X11, and not with the off switch', () => {
-  assert.equal(dropsResizeSync('linux', true, {}), true)
-  assert.equal(dropsResizeSync('linux', true, { EQ_KEEP_RESIZE_SYNC: '0' }), true)
-  assert.equal(dropsResizeSync('linux', true, { EQ_KEEP_RESIZE_SYNC: '1' }), false)
-  assert.equal(dropsResizeSync('linux', false, {}), false, 'native Wayland')
-  assert.equal(dropsResizeSync('win32', true, {}), false)
-  assert.equal(dropsResizeSync('darwin', true, {}), false)
+  const kde = { XDG_CURRENT_DESKTOP: 'KDE' }
+  assert.equal(dropsResizeSync('linux', true, kde), true)
+  assert.equal(dropsResizeSync('linux', true, { ...kde, EQ_KEEP_RESIZE_SYNC: '0' }), true)
+  assert.equal(dropsResizeSync('linux', true, { ...kde, EQ_KEEP_RESIZE_SYNC: '1' }), false)
+  assert.match(whyKept({ ...kde, EQ_KEEP_RESIZE_SYNC: '1' }) ?? '', /EQ_KEEP_RESIZE_SYNC/)
+  assert.equal(dropsResizeSync('linux', false, kde), false, 'native Wayland')
+  assert.equal(dropsResizeSync('win32', true, kde), false)
+  assert.equal(dropsResizeSync('darwin', true, kde), false)
+})
+
+test('only on KDE, by either of the variables its session sets', () => {
+  const on = (env: Record<string, string>): boolean => dropsResizeSync('linux', true, env)
+  for (const list of ['KDE', 'kde', 'Bazzite:KDE', 'KDE:Plasma']) assert.equal(on({ XDG_CURRENT_DESKTOP: list }), true, list)
+  for (const list of ['ubuntu:GNOME', 'XFCE', 'NOTKDE', '']) assert.equal(on({ XDG_CURRENT_DESKTOP: list }), false, list)
+  assert.equal(on({}), false, 'unset')
+  assert.equal(on({ KDE_FULL_SESSION: 'true' }), true)
+  assert.equal(on({ KDE_FULL_SESSION: 'false' }), false)
+  assert.match(whyKept({ XDG_CURRENT_DESKTOP: 'ubuntu:GNOME' }) ?? '', /not KDE/)
 })
 
 test('every call that shows the main window or an overlay goes through the wait', () => {
