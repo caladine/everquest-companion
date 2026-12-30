@@ -17,6 +17,7 @@ import {
   chipLabel,
   isManaChip,
   isRatioChip,
+  isSplitResist,
   tierWeight,
   type Tier,
   type TierChip,
@@ -96,6 +97,41 @@ function BoardChip({ chip, setup, faded, note, onOpen }: { chip: TierChip; setup
   )
 }
 
+/** The joined Resists chip with its Split button attached: two players asked for single resists with the board's
+ *  "Split resists" button on screen under it (issues #39 and #65). Beside the chip, not in it: a button holds no button. */
+function ResistsChip({ onSplit, children }: { onSplit: () => void; children: JSX.Element }): JSX.Element {
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'stretch', '& > :first-of-type': { borderTopRightRadius: 0, borderBottomRightRadius: 0 } }}>
+      {children}
+      <Box
+        component="button"
+        type="button"
+        data-testid="bis-chip-split"
+        aria-label="Split resists"
+        title="Give fire, cold, magic, disease and poison a tier each"
+        onClick={onSplit}
+        sx={{
+          cursor: 'pointer',
+          font: 'inherit',
+          fontSize: 12,
+          px: 0.75,
+          py: 0,
+          bgcolor: 'transparent',
+          color: 'primary.main',
+          border: '1px solid #454b5b',
+          borderLeft: 0,
+          borderTopRightRadius: 4,
+          borderBottomRightRadius: 4,
+          '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
+          '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.light' }
+        }}
+      >
+        Split
+      </Box>
+    </Box>
+  )
+}
+
 function Lane({ tier, props, onOpen }: { tier: Tier; props: TierBoardProps; onOpen: (el: HTMLElement, chip: TierChip) => void }): JSX.Element {
   const [over, setOver] = useState(false)
   const { setup } = props
@@ -121,9 +157,10 @@ function Lane({ tier, props, onOpen }: { tier: Tier; props: TierBoardProps; onOp
         }}
         sx={{ bgcolor: over ? '#24261e' : LANE_TRAY, boxShadow: over ? 'inset 0 0 0 2px #d9b25f' : 'none', display: 'flex', flexWrap: 'wrap', alignContent: 'flex-start', gap: 0.5, p: 0.75, minWidth: 0 }}
       >
-        {chips.map((c) => (
-          <BoardChip key={c} chip={c} setup={setup} faded={!props.stated.has(c)} note={noManaText(c, props.model.conv)} onOpen={onOpen} />
-        ))}
+        {chips.map((c) => {
+          const chip = <BoardChip key={c} chip={c} setup={setup} faded={!props.stated.has(c)} note={noManaText(c, props.model.conv)} onOpen={onOpen} />
+          return c === 'RESISTS' ? <ResistsChip key={c} onSplit={props.onSplit}>{chip}</ResistsChip> : chip
+        })}
       </Box>
     </Box>
   )
@@ -152,7 +189,7 @@ function ChipMenu({ chip, anchor, props, onClose }: { chip: TierChip; anchor: HT
                 props.onLane(chip, t)
                 onClose()
               }}
-              sx={{ minWidth: 0, flex: 1, bgcolor: LANE_COLOUR[t], color: t === 'Off' ? '#e7e3d8' : LANE_INK, fontWeight: 700, outline: props.setup.board[chip] === t ? '2px solid #fff' : 'none', '&:hover': { bgcolor: LANE_COLOUR[t], opacity: 0.85 } }}
+              sx={{ minWidth: 0, flex: t === 'Off' ? '0 0 auto' : 1, px: t === 'Off' ? 1 : undefined, fontSize: t === 'Off' ? 11 : undefined, bgcolor: LANE_COLOUR[t], color: t === 'Off' ? '#e7e3d8' : LANE_INK, fontWeight: 700, outline: props.setup.board[chip] === t ? '2px solid #fff' : 'none', '&:hover': { bgcolor: LANE_COLOUR[t], opacity: 0.85 } }}
             >
               {laneTitle(t)}
             </Button>
@@ -160,6 +197,21 @@ function ChipMenu({ chip, anchor, props, onClose }: { chip: TierChip; anchor: HT
         </Stack>
         {hint !== undefined && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{hint}</Typography>}
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>{unitText(chip, chipUnit(props.model.units, chip))}</Typography>
+        {(chip === 'RESISTS' || isSplitResist(chip)) && (
+          <Button
+            size="small"
+            variant="outlined"
+            data-testid="bis-menu-split"
+            title={chip === 'RESISTS' ? 'Each gets its own tier, starting in this one' : 'Resists goes to the highest tier any of the five is in'}
+            onClick={() => {
+              props.onSplit()
+              onClose()
+            }}
+            sx={{ alignSelf: 'flex-start' }}
+          >
+            {chip === 'RESISTS' ? 'Split into 5 resists' : 'Join the 5 resists'}
+          </Button>
+        )}
         {!isRatioChip(chip) && chip !== 'SKILL_MOD' && (
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <TextField
