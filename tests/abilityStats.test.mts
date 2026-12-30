@@ -24,12 +24,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   abilityExpandable,
+  skillStatParts,
   skillStatText,
   abilityMultiAttack,
   abilityRiposte,
   lanesForAbility
 } from '../src/renderer/src/features/combat/abilityStats'
-import type { FlatSkill } from '../src/renderer/src/features/combat/dashboardData'
+import { groupSlay, type FlatSkill, type SkillRow } from '../src/renderer/src/features/combat/dashboardData'
+import { groupLabels, groupSpellComponents } from '../src/renderer/src/features/combat/skillGroups'
 import type {
   CategoryView,
   DamageCategory,
@@ -256,9 +258,36 @@ test('A DOT BAR SAYS HOW MANY TICKS: a tick size alone read as one tick', () => 
   assert.equal(skillStatText(dot({ hits: 6, min: 39, max: 39 })), '6 ticks · 39dmg each')
   assert.equal(skillStatText(dot({ hits: 6, min: 20, max: 39 }), '~'), '~6 ticks · 20 - 39dmg')
   assert.equal(skillStatText(dot({ hits: 1, min: 39, max: 39 })), '1 tick · 39dmg')
-  // A group mixes ticks with direct hits, so it names no count; its parts do.
-  assert.equal(skillStatText({ ...dot({ hits: 6, min: 39, max: 39 }), children: [{}] }), '39dmg')
   // Everything else reads as before.
   assert.equal(skillStatText(row('Melee', 'melee', { hits: 88, misses: 12, min: 3, max: 145 })), '12% miss · 3 - 145dmg')
   assert.equal(skillStatText(row('Nuke', 'spell', { hits: 5, min: 80, max: 80 })), '80dmg')
+})
+
+test('A MERGED DOT ROW COUNTS ITS TICKS ALONE, and says its direct hits apart from them', () => {
+  // One spell, two lines in the log: `You hit X for 58 ... by Envenomed Bolt` and the ticks of `Envenomed Bolt X`.
+  const merged = (parts: SkillRow[]): SkillRow => groupSpellComponents(parts)[0]
+  const ticks = row('Envenomed Bolt X', 'dot', { hits: 9, total: 12_000, min: 1_200, max: 1_600 })
+  const hit = row('Envenomed Bolt', 'spell', { hits: 2, total: 116, min: 58, max: 58 })
+  const one = merged([ticks, hit])
+  assert.equal(one.children?.length, 2, 'the two parts share a row')
+  assert.equal(skillStatText(one), '9 ticks · 1.2k - 1.6kdmg · 2 hits 58dmg')
+  assert.equal(skillStatText(one, '~'), '~9 ticks · 1.2k - 1.6kdmg · ~2 hits 58dmg')
+  assert.deepEqual(skillStatParts(one), { ticks: '9 ticks', rest: '1.2k - 1.6kdmg · 2 hits 58dmg' }, 'the count stands apart')
+  // Ticks count even where the direct hit is the bigger part.
+  assert.equal(skillStatText(merged([row('Blast', 'spell', { hits: 1, total: 900, min: 900, max: 900 }), row('Blast II', 'dot', { hits: 3, total: 30, min: 10, max: 10 })])), '3 ticks · 10dmg each · 1 hit 900dmg')
+  // Two players' ranks of one DoT: every tick, and no hit when none landed.
+  const odium = row('Odium X', 'dot', { hits: 5, total: 7_000, min: 1_400, max: 1_500 })
+  const other = row('Odium IX', 'dot', { hits: 4, total: 1_800, min: 414, max: 458 })
+  assert.equal(skillStatText(merged([odium, other])), '9 ticks · 414 - 1.5kdmg')
+  assert.equal(skillStatText(merged([ticks, row('Envenomed Bolt', 'spell', { hits: 0, total: 0, resists: 2, max: 0 })])), '9 ticks · 1.2k - 1.6kdmg')
+  // No tick landed: the row reads as any spell does.
+  assert.equal(skillStatText(merged([row('Odium X', 'dot', { hits: 0, total: 0, resists: 1, max: 0 }), row('Odium', 'spell', { hits: 1, total: 58, min: 58, max: 58 })])), '58dmg')
+})
+
+test('A GROUP OF DIFFERENT SKILLS READS AS BEFORE', () => {
+  const [slay] = groupSlay([
+    row('Bash', 'slay', { hits: 2, total: 500, min: 200, max: 300 }),
+    row('Kick', 'slay', { hits: 1, total: 150, min: 150, max: 150 })
+  ])
+  assert.equal(skillStatText(slay) + groupLabels(slay).face, '150 - 300dmg · 2 skills')
 })
