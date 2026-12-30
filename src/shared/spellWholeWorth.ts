@@ -17,7 +17,9 @@
 // hint to upgrade it (spellSetRankHints.ts).
 //
 // WORTH: a buff's is the buff solver's own score under the classes' weights (`buffWeights`, spellLoadout.ts), every
-// effect counted. A debuff's is every point it takes off the enemy. Any other kind, and a spell whose page states no
+// effect counted. One that the first attack or cast ends (`UnlockSpell.fragile`) is worth nothing, because it cannot be
+// kept up: Scale of Wolf (70%) does not replace Spirit of Wolf (55%) (fork #64). A debuff's is every point it takes off
+// the enemy. Any other kind, and a spell whose page states no
 // effect this can read, has none: then the line's own order decides, as before.
 //
 // Pure. Tests: tests/spellWholeWorth.test.mts.
@@ -30,6 +32,7 @@ import { rampAt } from './spellStats'
 /** A spell's worth as a whole at base rank, cast at `level` for these classes; undefined when it cannot be read. */
 export function wholeWorth(s: UnlockSpell, classes: readonly ClassAbbr[], level: number): number | undefined {
   if (s.upgradeCategory === 'buff') {
+    if (s.fragile === true) return 0
     const grants = grantsOf(s, level, 0)
     return grants.length === 0 ? undefined : scoreGrants(grants, buffWeights(classes))
   }

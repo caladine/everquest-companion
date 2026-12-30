@@ -79,3 +79,51 @@ test('the owner\'s case: at 55 with "Mote up higher spells" the malo gem is not 
 test('kinds with no worth to read keep the line\'s order: a newer nuke replaces the older one', () => {
   assert.equal(wholeWorth(spell('Ice Strike'), ['SHM'], 60), undefined)
 })
+
+// A BUFF THAT BREAKS ON THE FIRST ATTACK OR CAST (fork #64): "for shm it was recommended a spirit of the wolf line that
+// drops on combat". The game's own words for Scale of Wolf: "Any attack, or spell cast by your target will break the
+// enchantment."
+
+test('fragile is read off the page, for Scale of Wolf and Spirit of Scale only', () => {
+  assert.deepEqual(REAL.spells.filter((s) => s.fragile === true).map((s) => s.name).sort(), ['Scale of Wolf', 'Spirit of Scale'])
+  assert.equal(wholeWorth(spell('Scale of Wolf'), ['SHM'], 30), 0)
+})
+
+test('Scale of Wolf does not replace Spirit of Wolf: both are listed, and Spirit of Bih`Li still replaces both', () => {
+  for (const [cls, level] of [['SHM', 22], ['SHM', 35], ['DRU', 26], ['DRU', 34]] as const) {
+    const at = listed([cls], level)
+    assert.ok(at.has('Spirit of Wolf') && at.has('Scale of Wolf'), `${cls} ${String(level)}`)
+  }
+  const at36 = listed(['SHM'], 36)
+  assert.ok(at36.has('Spirit of Bih`Li') && !at36.has('Spirit of Wolf') && !at36.has('Scale of Wolf'))
+})
+
+test('Spirit of Cheetah (48 seconds) is no version of Spirit of Wolf for a shaman, as for a druid', () => {
+  assert.ok(!(spell('Spirit of Cheetah').replaces ?? []).some((r) => r.name === 'Spirit of Wolf'))
+  assert.ok(listed(['SHM'], 21).has('Spirit of Wolf'))
+})
+
+test('the suggested Buffs give Spirit of Wolf, never a run speed buff that breaks, and say why it is left out', () => {
+  for (const classes of [['SHM'], ['SHM', 'WAR'], MSW] as ClassAbbr[][]) {
+    for (const level of [21, 22, 26, 30, 35]) {
+      const buffs = gems(classes, level, 'buff')
+      assert.ok(buffs.includes('Spirit of Wolf'), `${classes.join('/')} ${String(level)}: ${buffs.join(', ')}`)
+    }
+  }
+  for (const cls of ['SHM', 'DRU'] as const) {
+    for (let level = 20; level <= 60; level++) {
+      for (const moteDown of [false, true]) {
+        const buffs = gems([cls], level, 'buff', moteDown)
+        assert.ok(!buffs.includes('Scale of Wolf') && !buffs.includes('Spirit of Scale'), `${cls} ${String(level)}: ${buffs.join(', ')}`)
+      }
+    }
+  }
+  const left = suggestSpellSet(REAL, ['SHM'], 30, { kind: 'buff' }).buffs?.left.find((r) => r.name === 'Scale of Wolf')
+  assert.equal(left?.reason, 'breaks when you attack or cast')
+})
+
+test('a group-mate\'s run speed on you is Spirit of Wolf too', () => {
+  const s = suggestSpellSet(REAL, ['WAR'], 30, { kind: 'buff', party: [{ name: 'Mate', classes: ['SHM'] }] })
+  const names = s.buffs?.group.flatMap((g) => g.gems.map((x) => x.name)) ?? []
+  assert.ok(names.includes('Spirit of Wolf') && !names.includes('Scale of Wolf'), names.join(', '))
+})

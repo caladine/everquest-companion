@@ -25,6 +25,7 @@
 //      gem only when one is left after them.
 //   3. DAMAGE ROUNDS 2 AND ON - the rest of `combatSet`'s breadth-first picks, as before; a kind
 //      round 1 had no room for leads them, and a second DoT of a placed kind waits its turn.
+//      A SHORT WEAPON PROC BUFF (fork #64) is laid over the finished order: spellCombatProc.ts.
 //   4. THE OTHER CURES - one cure gem sits in step 2 (poison first, then disease, then curse);
 //      the other kinds come only after every damage pick.
 //
@@ -79,9 +80,12 @@ import { durationMsAt, regenLasts, ticksOf } from './spellMetrics'
 // The Buff set's floor (one copy): a shield it keeps is not a Combat gem.
 import { buffKeepFloorMs } from './spellSetBuffSide'
 
-export type CombatRole = 'slow' | 'malo' | 'cripple' | 'dispel' | 'cure' | 'haste' | 'regen' | 'heal' | 'pet' | 'ds'
+export type CombatRole = 'slow' | 'malo' | 'cripple' | 'dispel' | 'cure' | 'haste' | 'regen' | 'heal' | 'pet' | 'ds' | 'proc'
 
-/** The roles in gem order (step 2 above); the damage shield last, outside the room the others keep. */
+/**
+ * The roles in gem order (step 2 above); the damage shield last, outside the room the others keep. `proc` is not
+ * here: a weapon proc buff takes its gem after the order is settled (spellCombatProc.ts).
+ */
 export const COMBAT_ROLE_ORDER: readonly CombatRole[] = ['slow', 'malo', 'cripple', 'dispel', 'cure', 'haste', 'regen', 'heal', 'pet', 'ds']
 
 const ROLE_WORD: Readonly<Record<CombatRole, string>> = {
@@ -94,7 +98,8 @@ const ROLE_WORD: Readonly<Record<CombatRole, string>> = {
   regen: 'Regen',
   heal: 'Heal',
   pet: 'Pet',
-  ds: 'Damage shield'
+  ds: 'Damage shield',
+  proc: 'Weapon proc'
 }
 
 /** The cure kinds in the order the one step-2 cure gem prefers them, with the gem's words. */
@@ -128,6 +133,8 @@ export interface CombatRoles {
   first: RoleGem[]
   low: RoleGem[]
   later: RoleGem[]
+  /** The short weapon proc buffs, newest first: `spellCombatProc.ts` finds one of them a gem. */
+  procs: RoleGem[]
 }
 
 /**
@@ -224,15 +231,27 @@ function shieldPerHit(s: UnlockSpell, view: StackSpellView | undefined, level: n
   return g.ramp === undefined ? g.amount : rampAt(g.ramp, level)
 }
 
+/** Whether a buff lasts long enough to keep up in a fight and too short for the Buffs set, cast at the level. */
+function lastsAFight(s: UnlockSpell, at: CombatRolesAt): boolean {
+  const view = at.views?.get(s.name)
+  const client = view === undefined ? undefined : { formula: view.buffDurationFormula, value: view.buffDuration }
+  const ms = durationMsAt(client, s.durationMs, at.level)
+  return ms !== undefined && ms >= SHIELD_MIN_MS && ms < buffKeepFloorMs(at.level)
+}
+
+/** A weapon proc buff the Buff set leaves out as short (Spirit of the Puma, fork #64), or undefined. */
+function procRole(s: UnlockSpell, pick: LineRefPick, at: CombatRolesAt): RoleHit | undefined {
+  if (s.proc !== true || s.spellType === 'Detrimental' || s.targetType === 'Pet' || !lastsAFight(s, at)) return undefined
+  return { role: 'proc', worth: pick.gainedAt }
+}
+
 /** A damage shield the Buff set leaves out as short (the block at the top), or undefined. */
 function shieldRole(s: UnlockSpell, pick: LineRefPick, at: CombatRolesAt): RoleHit | undefined {
   if (s.spellType === 'Detrimental' || s.targetType === 'Pet') return undefined
   const view = at.views?.get(s.name)
   const perHit = shieldPerHit(s, view, at.level)
   if (perHit === undefined || perHit <= 0) return undefined
-  const client = view === undefined ? undefined : { formula: view.buffDurationFormula, value: view.buffDuration }
-  const ms = durationMsAt(client, s.durationMs, at.level)
-  if (ms === undefined || ms < SHIELD_MIN_MS || ms >= buffKeepFloorMs(at.level)) return undefined
+  if (!lastsAFight(s, at)) return undefined
   return { role: 'ds', worth: perHit * 1000 + pick.gainedAt, why: `Damage shield, ${String(Math.round(perHit))} per hit` }
 }
 
@@ -242,7 +261,7 @@ function roleOf(s: UnlockSpell, pick: LineRefPick, tables: Tables, at: CombatRol
   if (/cancel magic|dispel/i.test(pick.line ?? '') && cat !== 'nuke' && cat !== 'dot') return { role: 'dispel', worth: pick.gainedAt }
   if (cat === 'debuff') return debuffRole(s)
   if (cat === 'heal' || cat === 'hot' || cat === 'pet') return castRole(s, pick, tables)
-  return helpRole(s) ?? shieldRole(s, pick, at)
+  return helpRole(s) ?? shieldRole(s, pick, at) ?? procRole(s, pick, at)
 }
 
 function gemOf(pick: LineRefPick, r: RoleHit): RoleGem {
@@ -304,14 +323,15 @@ export function combatRoles(
   const first: RoleGem[] = []
   const low: RoleGem[] = []
   const later: RoleGem[] = []
+  const rankedOf = (role: CombatRole): Candidate[] => [...(cands.get(role) ?? [])].sort((a, b) => a.cure - b.cure || b.worth - a.worth || a.gem.name.localeCompare(b.gem.name))
   for (const role of COMBAT_ROLE_ORDER) {
-    const ranked = [...(cands.get(role) ?? [])].sort((a, b) => a.cure - b.cure || b.worth - a.worth || a.gem.name.localeCompare(b.gem.name))
+    const ranked = rankedOf(role)
     if (ranked.length === 0) continue
     if (role === 'ds') low.push(ranked[0].gem)
     else first.push(ranked[0].gem)
     if (role === 'cure') later.push(...otherCures(ranked))
   }
-  return { first, low, later }
+  return { first, low, later, procs: rankedOf('proc').map((c) => c.gem) }
 }
 
 // ---- the DoT kinds (step 1) ----------------------------------------------------------------------

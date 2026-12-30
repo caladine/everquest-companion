@@ -75,7 +75,9 @@ test('the gem count trims, and `more` says how many did not fit', () => {
   const fullCombat = suggestSpellSet(REAL, ['CLR', 'SHM'] as never, 50, { kind: 'damage', gems: 99 })
   const threeCombat = suggestSpellSet(REAL, ['CLR', 'SHM'] as never, 50, { kind: 'damage', gems: 3 })
   assert.equal(threeCombat.gems.length, 3)
-  assert.equal(threeCombat.more, fullCombat.gems.length - 3)
+  // The area spell that gave its gem to a weapon proc buff is named under "left out", not counted here.
+  assert.equal(threeCombat.left?.length, 1)
+  assert.equal(threeCombat.more, fullCombat.gems.length - 3 - 1)
 })
 
 test('damage spends breadth first: the best DD, DoT and AE before any second pick', () => {
