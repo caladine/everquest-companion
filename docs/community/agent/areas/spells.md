@@ -118,7 +118,9 @@ Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../
   The game's spell file makes Call of Fire permanent, so with it the spell is in Permanent, not Combat.
 - `SuggestedSet.left` names, with why, the pet, the best cure of each kind, the proc buff and the best area spell when they have no gem. `more`
   does not count them again.
-- Open: the newest summon can be one that lasts seconds (Rage of Zomm, Magician 55: the client's effect 152). The catalog does not say so.
+- **A summon that lasts seconds or one fight is not the pet** (`SHORT_SUMMONS` in `spellPetSummon.ts`: four names, each with its evidence). It is
+  not in the Pet set, does not show the Pet chip, and has a Combat gem only after the pet. After a patch or a wiki delta that adds summons, check
+  the new ones: effect 152 in `spells_us.txt`, or "until it or the target dies" in `dbstr_us.txt`.
 
 The screen:
 

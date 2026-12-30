@@ -127,6 +127,23 @@ test('one class at a low level has gems to spare: the pet has one and nothing is
   }
 })
 
+test('a short summon has a gem only after the pet and everything else, and is never one to summon before the fight', () => {
+  const at = (cls: ClassAbbr, level: number): { gems: string[]; left: string[] } => {
+    const s = suggestSpellSet(liftedUnlocks(REAL), [cls], level, { kind: 'damage' })
+    return { gems: s.gems.map((g) => `${g.name}: ${g.why}`), left: (s.left ?? []).map((r) => `${r.name}: ${r.reason ?? ''}`) }
+  }
+  const NO_GEM = 'short summon, no free gem'
+  // The Magician's last gem is the lasting pet's, so the short ones are named.
+  assert.equal(at('MAG', 55).gems.at(-1), 'Vocarate: Water: Pet')
+  assert.deepEqual(at('MAG', 55).left, [`Rage of Zomm: ${NO_GEM}`])
+  assert.equal(at('MAG', 56).gems.at(-1), 'Vocarate: Water: Pet')
+  assert.deepEqual(at('MAG', 56).left, [`Dyzil\`s Deafening Decoy: ${NO_GEM}`, `Rage of Zomm: ${NO_GEM}`])
+  assert.deepEqual(at('WIZ', 60).left, [`Flaming Sword of Xuzl: ${NO_GEM}`])
+  // A Cleric at 55 has gems to spare.
+  assert.equal(at('CLR', 55).gems.at(-1), 'Unswerving Hammer: Short summon')
+  assert.deepEqual(at('CLR', 55).left, [])
+})
+
 test('casters only: left out with why, unless a group-mate it can be cast on melees', () => {
   const alone = combat(['WIZ', 'NEC', 'SHM'], 50)
   assert.ok(!alone.gems.includes(PUMA))

@@ -79,7 +79,7 @@ import { NO_POOL, placeLast, stillLeft, type CombatLeftOut, type CombatPool } fr
 import { DEFAULT_STAT_WEIGHTS, buffWeights, loadoutCandidates } from './spellLoadout'
 import { partyCandidates, type PartyMember } from './spellParty'
 import { suggestBuffSide, type BuffSideResult, type SuggestedBuffSide } from './spellSetBuffSide'
-import { newestSummon } from './spellPetSummon'
+import { listedSummons } from './spellPetSummon'
 import { UPGRADE_CATEGORY_LABEL } from './spellUpgrade'
 import { SPELL_SET_GEMS } from './spellSetsFile'
 import { forwardLadder } from './spellRungs'
@@ -390,9 +390,9 @@ function rankedBeats(
   return out
 }
 
-/** The Pet set's first gem: the summon, where the classes have one. No buff, so the solve never sees it. */
+/** The Pet set's first gem: the newest lasting summon, where the classes have one. No buff, so the solve never sees it. */
 function summonGem(spells: readonly UnlockSpell[], ctx: PickContext): SuggestedGem[] {
-  const pick = newestSummon(spells, ctx.rows)
+  const pick = listedSummons(spells, ctx.rows).lasting.at(0)
   if (pick === undefined) return []
   const { name, iconId, gainedAt: level, loweredAt, classes } = pick
   return [{ name, ...(iconId === undefined ? {} : { iconId }), level, ...(loweredAt === undefined ? {} : { loweredAt }), ...lineOf(name, ctx), classes, why: UPGRADE_CATEGORY_LABEL.pet }]

@@ -9,7 +9,7 @@ import { test } from 'node:test'
 import { buildLevelUnlocks } from '../src/main/data/levelUnlocks'
 import { CLASS_ABBRS } from '../src/shared/classCombo'
 import { liftedUnlocks } from '../src/shared/spellEra'
-import { hasPetSpells, isPetSummon } from '../src/shared/spellPetSummon'
+import { hasPetSpells, isPetSummon, SHORT_SUMMONS } from '../src/shared/spellPetSummon'
 import { hasPetBuffs } from '../src/shared/spellSetBuffSide'
 import { suggestSpellSet } from '../src/shared/spellSetSuggest'
 
@@ -36,6 +36,23 @@ test('a class with a summon and no pet buff has a Pet set of the summon alone', 
   const s = suggestSpellSet(REAL, ['SHM'], 32, { kind: 'pet' })
   assert.deepEqual(s.gems.map((g) => g.name), ['Companion Spirit'])
   assert.equal(s.buffs?.read.total, 0, 'no buff, so the pane draws no totals and no stacking line')
+})
+
+test('every short summon on the list is a pet summon in the catalog, by that exact name', () => {
+  for (const name of SHORT_SUMMONS) assert.ok(REAL.spells.some((s) => s.name === name && isPetSummon(s)), name)
+})
+
+test('a short summon is never the pet: the newest lasting one is, and Wizard and Cleric have no Pet set', () => {
+  const petSet = (cls: 'MAG' | 'WIZ' | 'CLR', level: number): string[] => suggestSpellSet(REAL, [cls], level, { kind: 'pet' }).gems.map((g) => g.name)
+  assert.equal(petSet('MAG', 55)[0], 'Vocarate: Water')
+  assert.equal(petSet('MAG', 56)[0], 'Vocarate: Water')
+  for (const [cls, level] of [['MAG', 55], ['MAG', 56], ['MAG', 60], ['WIZ', 60], ['CLR', 55]] as const) {
+    assert.deepEqual(petSet(cls, level).filter((n) => SHORT_SUMMONS.has(n)), [], `${cls} ${String(level)}`)
+  }
+  for (const [cls, level] of [['WIZ', 60], ['CLR', 55]] as const) {
+    assert.deepEqual(petSet(cls, level), [])
+    assert.equal(hasPetSpells(REAL.spells, [cls], level), false)
+  }
 })
 
 test('the Pet chip shows exactly when the Pet set has a spell, every class at every level', () => {

@@ -30,7 +30,7 @@
 //      the other kinds come only after every damage pick.
 //   5. THE PET - a summon takes a gem only when everything above has one (owner, 2026-12-30: "See the
 //      pet spell to me is useless, unless it dies why would I waste a spell slot?"; until then it was
-//      a step 2 role). Steps 4 and 5 are named under "left out" when they have no gem.
+//      a step 2 role). A summon that lasts one fight comes after the pet. Steps 4 and 5 are named under "left out" when they have no gem.
 //
 // NOTHING NEW IS CLASSIFIED HERE. Only a spell the Lines tab lists is offered (the newest rung of
 // its line for the classes at the level, `spellLineRef.ts`). The role reads what the catalog already
@@ -46,7 +46,7 @@
 //   HASTE    a HASTE grant on a non-pet target               best: the most haste
 //   REGEN    a heal over time lasting a minute or more       best: the HoT table's order, else newest
 //   HEAL     a direct heal                                   best: the heal table's order, else newest
-//   PET      a pet summon (`spellPetSummon.ts`)              best: the newest
+//   PET      a pet summon (`spellPetSummon.ts`)              best: the newest that lasts, then the short ones
 //   DS       a damage shield lasting 1 to 20 minutes         best: the most per hit, then newest
 //
 // THE DAMAGE SHIELD (owner, 2026-12-01). Since the Buff set keeps only what lasts 20 minutes at the
@@ -80,15 +80,15 @@ import type { StackSpellView } from './spellStack'
 import { calcSpellValue } from './spellCalc'
 // The regen rule's minute is spellMetrics' (one copy); an unknown length lasts, as it does there.
 import { durationMsAt, regenLasts, ticksOf } from './spellMetrics'
-import { newestSummon } from './spellPetSummon'
+import { listedSummons } from './spellPetSummon'
 // The Buff set's floor (one copy): a shield it keeps is not a Combat gem.
 import { buffKeepFloorMs } from './spellSetBuffSide'
 
-export type CombatRole = 'slow' | 'malo' | 'cripple' | 'dispel' | 'cure' | 'haste' | 'regen' | 'heal' | 'pet' | 'ds' | 'proc'
+export type CombatRole = 'slow' | 'malo' | 'cripple' | 'dispel' | 'cure' | 'haste' | 'regen' | 'heal' | 'pet' | 'summon' | 'ds' | 'proc'
 
 /**
- * The roles in gem order (step 2 above); the damage shield last, outside the room the others keep. `proc` and `pet` are
- * not here: they take their gem after the order is settled (spellCombatProc.ts).
+ * The roles in gem order (step 2 above); the damage shield last, outside the room the others keep. `proc`, `pet` and `summon`
+ * are not here: they take their gem after the order is settled (spellCombatProc.ts).
  */
 export const COMBAT_ROLE_ORDER: readonly CombatRole[] = ['slow', 'malo', 'cripple', 'dispel', 'cure', 'haste', 'regen', 'heal', 'ds']
 
@@ -102,6 +102,7 @@ const ROLE_WORD: Readonly<Record<CombatRole, string>> = {
   regen: 'Regen',
   heal: 'Heal',
   pet: 'Pet',
+  summon: 'Short summon',
   ds: 'Damage shield',
   proc: 'Weapon proc'
 }
@@ -139,7 +140,7 @@ export interface CombatRoles {
   later: RoleGem[]
   /** The short weapon proc buffs, newest first: `spellCombatProc.ts` finds one of them a gem. */
   procs: RoleGem[]
-  /** The pet summon, or none (step 5). */
+  /** The pet summon if any, then the short summons (step 5). */
   pet: RoleGem[]
 }
 
@@ -337,8 +338,9 @@ export function combatRoles(
     else first.push(ranked[0].gem)
     if (role === 'cure') later.push(...otherCures(ranked))
   }
-  const summon = newestSummon(spells, rows)
-  return { first, low, later, procs: rankedOf('proc').map((c) => c.gem), pet: summon === undefined ? [] : [gemOf(summon, { role: 'pet', worth: 0 })] }
+  const { lasting, short } = listedSummons(spells, rows)
+  const pet = [...lasting.slice(0, 1).map((p) => gemOf(p, { role: 'pet', worth: 0 })), ...short.map((p) => gemOf(p, { role: 'summon', worth: 0 }))]
+  return { first, low, later, procs: rankedOf('proc').map((c) => c.gem), pet }
 }
 
 // ---- the DoT kinds (step 1) ----------------------------------------------------------------------

@@ -16,7 +16,7 @@
 // One gem at most, for the newest of the lines.
 //
 // THE PET COMES LAST (owner, 2026-12-30: "See the pet spell to me is useless, unless it dies why would I waste a spell
-// slot?"): the summon takes a gem only when one is left after everything else, the other cures and the proc buff too.
+// slot?"): the summon takes a gem only when one is left after everything else, the other cures and the proc buff too. A summon that lasts seconds or one fight (`SHORT_SUMMONS`) comes after the pet.
 //
 // WHAT IS NAMED UNDER "LEFT OUT", each with why: a proc buff with no gem, the best area spell that gave way to one, the
 // pet summon, and the best cure of each kind that has no gem (owner, 2026-12-30: "it's ok to not match mine but it should
@@ -35,6 +35,7 @@
 import type { ClassAbbr } from './classCombo'
 import type { UnlockSpell } from './levelUnlocks'
 import { CLASS_FACTS, isPureCaster } from './planner/roleWeights'
+import { SHORT_SUMMONS } from './spellPetSummon'
 import { landsOnOthers, type PartyMember } from './spellParty'
 import type { SuggestedLeftOut } from './spellSetBuffSide'
 import type { SuggestedGem } from './spellSetSuggest'
@@ -49,7 +50,7 @@ export interface CombatPool {
   area?: string
   /** the best cure of each kind: named under "left out" when it has no gem */
   cures: readonly SuggestedGem[]
-  /** the pet summon, or none */
+  /** the pet summon if any, then the short summons */
   pet: SuggestedGem[]
 }
 
@@ -112,9 +113,11 @@ export function placeLast(ranked: SuggestedGem[], pool: CombatPool, at: Omit<Pro
   const proc = placeProc(ranked, { ...at, ...pool })
   const all = [...proc.all, ...pool.pet]
   const past = new Set(all.slice(at.gemCount).map((g) => g.name))
-  const pet = pool.pet.filter((g) => past.has(g.name)).map((g) => leftOut(g.name, 'summon it before the fight'))
+  const out = pool.pet.filter((g) => past.has(g.name))
+  const pet = out.filter((g) => !SHORT_SUMMONS.has(g.name)).map((g) => leftOut(g.name, 'summon it before the fight'))
+  const short = out.filter((g) => SHORT_SUMMONS.has(g.name)).map((g) => leftOut(g.name, 'short summon, no free gem'))
   const cures = pool.cures.filter((g) => past.has(g.name)).map((g) => leftOut(g.name, `${g.why.toLowerCase()}: no free gem, swap it in when you need it`))
-  return { all, left: [...pet, ...cures, ...proc.left] }
+  return { all, left: [...pet, ...cures, ...short, ...proc.left] }
 }
 
 /** The left-out list less what the finished set holds, the player's own picks laid over it; absent when empty. */
