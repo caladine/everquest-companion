@@ -54,7 +54,7 @@ This is the only rule for notes; other files point here.
     `%LOCALAPPDATA%\everquest-companion-client-files` (the client file backups a patch is compared with).
   - **The gitignored wiki caches** (`scripts/sources/cache/{items,mobs,rendered,eoz}`) come from the `wiki-cache` GitHub
     pre-release. `wiki-delta.sh` pulls them when they are missing or another PC pushed newer ones, and pushes them after
-    every delta (`scripts/community/wiki-cache.sh sync`; `gh auth login` first). Rebuilding them from the wiki costs about 800 requests.
+    every delta that read them (`scripts/community/wiki-cache.sh`; `gh auth login` first; DATA_REFRESH.md, "Where the caches are"). Rebuilding them from the wiki costs about 800 requests.
 - **Node 24 only.** Under Node 22, tsx loads the ESM graph twice, so a class or the spell database exists in two copies:
   hundreds of false failures, `instanceof` errors ("identical name but a different prototype"), and a TAP summary (`# pass`)
   where Node 24 prints `ℹ pass`; `known-reds.sh` then stops "without naming a failing test". Never "fix" those tests.
@@ -175,7 +175,7 @@ This is the only rule for notes; other files point here.
   4. `git worktree remove <wt>`, `git worktree prune`, delete the empty folder Windows sometimes leaves behind, then
      `git branch -d <name>` (RULES.md rule 18).
 
-  If the wiki caches were emptied, `wiki-cache.sh pull` puts them back.
+  If the wiki caches were emptied, `wiki-cache.sh pull` puts them back (from the main clone).
 - **A dependency change needs its own `node_modules`, and that one still leaks.** A worktree under `.claude/worktrees/` sits
   inside the main clone, so a module missing from its own install is resolved from the main clone's, by tsc and vite alike:
   four icons MUI 9 had removed typechecked clean against MUI 7's copies. After a bump, run `npx tsc --noEmit -p

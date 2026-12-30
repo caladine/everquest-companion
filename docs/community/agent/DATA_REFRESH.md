@@ -364,9 +364,17 @@ New wiki content turns the census tests red. A refresh is not finished until the
 
 - Which cache lies where, and which are committed: [WIKI.md](WIKI.md), "The caches".
 - Gitignored: `scripts/sources/cache/{items,mobs,rendered,eoz}` in the main clone. A delta keeps them current through its junctions.
-- They are also one archive on the `wiki-cache` GitHub pre-release (`--latest=false`, so no install sees it). `wiki-delta.sh` pulls it when
-  this clone has none and pushes it when it merges or stops for `--no-merge`. **It does not push when it stops for moved overrides:** run
-  the push by hand then. `bash scripts/community/wiki-cache.sh pull|push|status` from the main clone.
+- They are also one archive on the `wiki-cache` GitHub pre-release (`--latest=false`, so no install sees it). `bash scripts/community/wiki-cache.sh
+  pull|push|sync|status`, from the main clone only (`status` anywhere).
+  - `wiki-delta.sh` starts with `sync`: it pulls when this clone has none, or when another PC pushed since.
+  - It pushes once on every way out after the delta itself succeeded: a merge, `--no-merge`, the stop for moved overrides, a red gate, a
+    failed check, an interrupt. Never after a dry run or a delta that failed, which leaves the caches half written. When the upload fails
+    the run goes on and ends with `!! THE WIKI CACHES WERE NOT UPLOADED`: run the push by hand.
+  - A pull unpacks beside the caches and swaps them in only when the archive holds items and mobs; any failure puts the old ones back.
+  - The main clone's `.git/wiki-cache-stamp` holds the upload time of the archive these caches are. `.git/wiki-cache-unpushed` is there from
+    the start of a delta to the next push or pull. With it there and a newer upload on the release, `sync` stops and so does the delta:
+    either copy lacks pages the other has. `pull --force` takes the release's, `push` keeps these. Caches changed by a full scrape or by
+    hand leave no such mark: push them by hand.
 
 ## Other scrapers
 
