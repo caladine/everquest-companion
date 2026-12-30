@@ -45,7 +45,7 @@ const SHAMAN_TRIO = ['SHM', 'WAR', 'MNK'] as never
 const GROUP: PartyMember[] = [{ name: 'Bob', classes: ['SHM'] }]
 const petNames = new Set(REAL.spells.filter((s) => /^(summoned )?pet$/i.test(s.targetType?.trim() ?? '')).map((s) => s.name))
 
-test('the chips: Buffs, Permanent when the classes have one, Heals, Combat, then Pet only when the classes have a pet buff', () => {
+test('the chips: Buffs, Permanent when the classes have one, Heals, Combat, then Pet only when the classes have a pet summon or buff', () => {
   assert.deepEqual(SUGGEST_PANE_KINDS.map((k) => k.label), ['Buffs', 'Permanent', 'Heals', 'Combat', 'Pet'])
   assert.deepEqual(suggestPaneKinds(false).map((k) => k.kind), ['buff', 'heal', 'damage'])
   assert.deepEqual(suggestPaneKinds(true, true).map((k) => k.kind), ['buff', 'permanent', 'heal', 'damage', 'pet'])
@@ -59,7 +59,8 @@ test('pet: a necromancer trio at 22 gets pet buffs as their own set, and never a
   const pet = suggestSpellSet(REAL, NEC_TRIO, 22, { kind: 'pet' })
   assert.equal(pet.label, 'Pet')
   assert.ok(pet.gems.length > 0, 'a pet buff to suggest')
-  for (const g of pet.gems) assert.ok(petNames.has(g.name), `${g.name} lands on a pet`)
+  // The summon is first (spellPetSummon.test.mts); the rest land on the pet.
+  for (const g of pet.gems.slice(1)) assert.ok(petNames.has(g.name), `${g.name} lands on a pet`)
   const buffs = suggestSpellSet(REAL, NEC_TRIO, 22, { kind: 'buff' })
   for (const g of buffs.gems) assert.ok(!petNames.has(g.name), `${g.name} is not a pet buff`)
   assert.ok(pet.buffs !== undefined, 'the pet set carries its stacking tally and totals')

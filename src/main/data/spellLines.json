@@ -9494,10 +9494,6 @@
       "level": 37
      },
      {
-      "name": "Summon Companion",
-      "level": 40
-     },
-     {
       "name": "Guardian Spirit",
       "level": 41
      },
@@ -9824,6 +9820,18 @@
      {
       "name": "Talisman of the Rhino",
       "level": 58
+     }
+    ],
+    "ladder": true
+   },
+   {
+    "id": "summon-companion",
+    "name": "Summon Companion",
+    "category": "pet",
+    "members": [
+     {
+      "name": "Summon Companion",
+      "level": 40
      }
     ],
     "ladder": true

@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { UnlockSpell } from '../src/shared/levelUnlocks'
-import { pairSavedWithSuggested, type SpellSetPair } from '../src/shared/spellSetSuggest'
+import { pairSavedWithSuggested, type SpellSetPair } from '../src/shared/spellSetPairing'
 import { sameLine, swapsFromPairs, changesLabel, type SpellSwap } from '../src/shared/spellSetSwaps'
 
 const gem = (name: string, level = 1): { name: string; level: number } => ({ name, level })

@@ -32,6 +32,7 @@
 import type { ClassAbbr } from './classCombo'
 import type { UnlockSpell } from './levelUnlocks'
 import { baseLevelOf, lowestGain } from './spellRankLevel'
+import { isPetSummon } from './spellPetSummon'
 import type { ObservedSpellRanksSnap } from './spellRanks'
 import { buffWhy, type BuffSideResult } from './spellSetBuffSide'
 import { buffContest, type LoadoutCandidate } from './spellLoadout'
@@ -343,7 +344,9 @@ export function placePicks(gems: SuggestedGem[], q: PlaceQuery): PlacedSet {
   const { side } = q
   if (side === null) return { ...placed, blocked: new Set() }
   const standing = [...placed.gems.map((g) => ({ name: g.name })), ...standingBeside(q, side)]
-  const judged = placed.gems.map((g) => (g.pickedOver === undefined ? g : { ...g, ...contestsOf(g, standing, side) }))
+  // A pet summon is no buff: it stacks with nothing and the totals never read it.
+  const summons = new Set(q.spells.filter(isPetSummon).map((s) => s.name))
+  const judged = placed.gems.map((g) => (g.pickedOver === undefined || summons.has(g.name) ? g : { ...g, ...contestsOf(g, standing, side) }))
   // A pick is counted and what it does not stack with is not; of two picks that contest, the first gem is counted.
   const blocked = new Set<string>()
   const said = judged.map((g): SuggestedGem => {

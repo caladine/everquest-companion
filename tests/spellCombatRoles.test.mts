@@ -6,14 +6,14 @@
 //
 // THE CLAIM UNDER TEST: the Combat set is damage round 1 (the best DD, the best DoT of each kind,
 // the best AE), then one gem per role in the order slow, malo, cripple, dispel, cure, haste, regen,
-// heal, pet (skipping what the classes cannot cast), then the later damage rounds, then the other
-// cure kinds. The DoT kinds take only the room the roles leave, so a class with many damage spells
+// heal (skipping what the classes cannot cast), then the later damage rounds, then the other
+// cure kinds, then the pet summon (owner, 2026-12-30). The DoT kinds take only the room the roles leave, so a class with many damage spells
 // still gets every role before any later damage pick. Checked against the owner's own WAR/SHM/MNK
 // sets at 50 and 33.
 //
 // THE DAMAGE SHIELD (owner, 2026-12-01: "damage sheilds can be combat but lower priority"): the
 // shields the Buff set leaves out as short (under 20 minutes at the level) are the last role, after
-// the pet, and take a gem only when round 1 and every other role have theirs.
+// the heal, and take a gem only when round 1 and every other role have theirs.
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -71,8 +71,7 @@ test("the owner's WAR/SHM/MNK at 50, catalog alone: one DoT per kind, the roles 
       'Shock of Venom: DD #1',
       'Envenomed Bolt: DoT #1, poison',
       'Plague: DoT #2, disease',
-      // The area spell's gem, Gale of Poison (spellCombatProc.ts).
-      'Spirit of the Puma: Weapon proc',
+      'Gale of Poison: AOE #1',
       "Togor's Insects: Slow",
       'Malosi: Malo',
       'Incapacitate: Cripple',
@@ -81,8 +80,9 @@ test("the owner's WAR/SHM/MNK at 50, catalog alone: one DoT per kind, the roles 
       'Alacrity: Haste',
       'Chloroplast: Regen',
       "Kragg's Salve: Heal",
-      'Frenzied Spirit: Pet',
-      'Blizzard Blast: DD #2'
+      'Blizzard Blast: DD #2',
+      // Before a third nuke; the pet has no gem (spellCombatProc.ts).
+      'Spirit of the Puma: Weapon proc'
     ]
   )
 })
@@ -101,8 +101,7 @@ test('Odium is a DoT wherever the client row is read: in the DoT table, the curs
       'Envenomed Bolt: DoT #1, poison',
       'Odium: DoT #2, curse',
       'Plague: DoT #3, disease',
-      // The area spell's gem, Gale of Poison (spellCombatProc.ts).
-      'Spirit of the Puma: Weapon proc',
+      'Gale of Poison: AOE #1',
       "Togor's Insects: Slow",
       'Malosi: Malo',
       'Incapacitate: Cripple',
@@ -111,9 +110,21 @@ test('Odium is a DoT wherever the client row is read: in the DoT table, the curs
       'Alacrity: Haste',
       'Chloroplast: Regen',
       "Kragg's Salve: Heal",
-      'Frenzied Spirit: Pet'
+      'Spirit of the Puma: Weapon proc'
     ]
   )
+})
+
+test("the owner's WAR/SHM/MNK at 55 (2026-12-30): what they run, with the pet and the cures that have no gem named", () => {
+  const s = suggestSpellSet(liftedUnlocks(withOdiumRow()), ['WAR', 'SHM', 'MNK'] as never, 55, { kind: 'damage' })
+  assert.deepEqual(
+    s.gems.map((g) => g.name),
+    [
+      'Shock of Venom', 'Envenomed Bolt', 'Odium', 'Plague', 'Torrent of Poison', "Turgur's Insects", 'Malosi', 'Cripple',
+      'Annul Magic', 'Counteract Poison', 'Alacrity', 'Regrowth', "Kragg's Salve", 'Spirit of the Puma'
+    ]
+  )
+  assert.deepEqual(s.left?.map((r) => r.name), ['Spirit of the Howler', 'Abolish Disease', 'Remove Curse'])
 })
 
 test("the owner's WAR/SHM/MNK at 33: a disease and a poison DoT, the strongest malo and the cripple", () => {
@@ -124,7 +135,7 @@ test("the owner's WAR/SHM/MNK at 33: a disease and a poison DoT, the strongest m
   )
   assert.deepEqual(
     gems.filter((g) => !g.why.includes('#')).map((g) => g.name),
-    ["Tagar's Insects", 'Malaisement', 'Listless Power', 'Cancel Magic', 'Counteract Poison', 'Quickness', 'Regeneration', 'Greater Healing', 'Companion Spirit']
+    ["Tagar's Insects", 'Malaisement', 'Listless Power', 'Cancel Magic', 'Counteract Poison', 'Quickness', 'Regeneration', 'Greater Healing', 'Counteract Disease']
   )
 })
 
@@ -148,7 +159,7 @@ for (const [label, data] of [
     // The roles are one block straight after round 1, and none was crowded out.
     const roles = gems.filter(isRole)
     assert.deepEqual(gems.slice(firstRole, firstRole + roles.length), roles)
-    for (const why of ['Slow', 'Malo', 'Cripple', 'Cure poison', 'Heal', 'Pet']) assert.ok(roles.some((g) => g.why === why), `${why} is in the set`)
+    for (const why of ['Slow', 'Malo', 'Cripple', 'Cure poison', 'Heal']) assert.ok(roles.some((g) => g.why === why), `${why} is in the set`)
   })
 }
 
@@ -188,7 +199,7 @@ test('no role for a blind, a short heal over time, a pet buff or a damage spell 
     spell('Bug Slow', { grants: [grant('HASTE', -30)] })
   ]
   const rows = new Map([row('Flash', 'debuff'), row('Snare HoT', 'hot'), row('Pet Haste', 'buff'), row('Bug Slow', 'debuff')])
-  assert.deepEqual(combatRoles(spells, rows, { heal: [], hot: [] }, { ...AT50, taken: new Set(['Bug Slow']) }), { first: [], low: [], later: [], procs: [] })
+  assert.deepEqual(combatRoles(spells, rows, { heal: [], hot: [] }, { ...AT50, taken: new Set(['Bug Slow']) }), { first: [], low: [], later: [], procs: [], pet: [] })
 })
 
 test("the regen rule's minute is spellMetrics' one copy: a minute or more, or no known length, is a regen", () => {
@@ -250,10 +261,12 @@ test('a druid at 50: Legacy of Spike, its best shield, is the last role, after t
   assert.ok(!buffs.includes('Legacy of Spike'), 'a shield is in one set, not both')
 })
 
-test('a magician at 50: Shield of Lava straight after the pet', () => {
+test('a magician at 50, gems to spare: Shield of Lava straight after the heal, the pet after everything', () => {
   const gems = combat(['MAG'], 50)
-  const pet = gems.findIndex((g) => g.why === 'Pet')
-  assert.equal(`${gems[pet + 1]?.name}: ${gems[pet + 1]?.why}`, 'Shield of Lava: Damage shield, 25 per hit')
+  const heal = gems.findIndex((g) => g.why === 'Heal')
+  assert.equal(`${gems[heal + 1]?.name}: ${gems[heal + 1]?.why}`, 'Shield of Lava: Damage shield, 25 per hit')
+  assert.ok(gems.length < 14)
+  assert.equal(gems.at(-1)?.why, 'Pet')
 })
 
 test('no shield gem without a short shield: a necromancer (Banshee Aura is permanent, a Buff), a cleric (Divine Barrier lasts 18 s), a shaman', () => {
@@ -269,11 +282,11 @@ test('the shield takes no room from round 1 or the roles: with no gem left it is
     { gem: 'Curse', tab: 'dot', place: 2, kind: 'curse' as const },
     { gem: 'DD2', tab: 'dd', place: 2 }
   ]
-  const roles = { first: ['Slow', 'Pet'], low: ['DS'], later: [] }
-  assert.deepEqual(combatGemOrder(damage, roles), ['DD1', 'Poison1', 'Curse', 'Slow', 'Pet', 'DS', 'DD2'])
+  const roles = { first: ['Slow', 'Heal'], low: ['DS'], later: [] }
+  assert.deepEqual(combatGemOrder(damage, roles), ['DD1', 'Poison1', 'Curse', 'Slow', 'Heal', 'DS', 'DD2'])
   // Five gems: both DoT kinds and both roles keep theirs; the shield is past the count.
-  assert.deepEqual(combatGemOrder(damage, roles, 5).slice(0, 5), ['DD1', 'Poison1', 'Curse', 'Slow', 'Pet'])
-  assert.deepEqual(combatGemOrder(damage, roles, 6).slice(0, 6), ['DD1', 'Poison1', 'Curse', 'Slow', 'Pet', 'DS'])
+  assert.deepEqual(combatGemOrder(damage, roles, 5).slice(0, 5), ['DD1', 'Poison1', 'Curse', 'Slow', 'Heal'])
+  assert.deepEqual(combatGemOrder(damage, roles, 6).slice(0, 6), ['DD1', 'Poison1', 'Curse', 'Slow', 'Heal', 'DS'])
 })
 
 test("which shields are Combat's: under the Buff set's 20 minutes and a minute or more; the most per hit at the level, then the newest", () => {
@@ -340,9 +353,9 @@ test('every pet summon is filed as a pet, however the wiki words it', () => {
   for (const name of WORDED_PETS) assert.equal(rows.get(name), 'pet', name)
 })
 
-test("a monk / necromancer / shaman's Combat set at 60 takes Emissary of Thule, not Spirit of the Howler", () => {
+test("a monk / necromancer / shaman's summon at 60 is Emissary of Thule, not Spirit of the Howler", () => {
   // The app reads the era marks at today's era (`useLevelUnlocks`): the wiki tags both spells Kunark.
-  const picks = combatOf(liftedUnlocks(REAL), ['MNK', 'NEC', 'SHM'], 60)
-  assert.deepEqual(picks.filter((g) => g.why === 'Pet').map((g) => g.name), ['Emissary of Thule'])
-  assert.ok(!picks.some((g) => g.name === 'Spirit of the Howler'))
+  const s = suggestSpellSet(liftedUnlocks(REAL), ['MNK', 'NEC', 'SHM'] as never, 60, { kind: 'damage' })
+  const named = [...s.gems, ...(s.left ?? [])].map((g) => g.name)
+  assert.ok(named.includes('Emissary of Thule') && !named.includes('Spirit of the Howler'))
 })

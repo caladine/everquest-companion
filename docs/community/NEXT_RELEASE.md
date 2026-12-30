@@ -8,4 +8,7 @@ Rewrite them for players then. Keep the thanks.
 - Combat: your damage over time keeps counting as yours while you are charmed or feared, when the same spell of yours ticked on that mob in the 13 seconds before.
 - Linux on X11: an overlay no longer shows as "DPS Overlay" in the taskbar. On native Wayland it still can.
 - Spell sets: the suggested Buffs no longer offer Scale of Wolf or Spirit of Scale, which drop as soon as you attack or cast. They are under "left out" with that reason, and a shaman from 22 to 35 gets Spirit of Wolf instead. Thanks to LeBigNasty.
-- Spell sets: the suggested Combat set now has a gem for a short weapon proc buff, like Spirit of the Puma. When the set is full it takes the gem of an area damage spell, and "left out" says which one. Thanks to LeBigNasty.
+- Spell sets: the suggested Combat set now has a gem for a short weapon proc buff, like Spirit of the Puma. It comes before a second nuke or area spell. An area spell gives up its gem only when there is no other to give, and "left out" says so. Thanks to LeBigNasty.
+- Spell sets: your pet summon takes a Combat gem only when one is left over. Otherwise it is under "left out", and it is now first in the Pet set. A class with a pet and no pet buff has a Pet set too.
+- Spell sets: Combat's "left out" also names the best cure of each kind that has no gem, so you can swap it in.
+- Spell sets: a level 40 shaman's pet summon is in the lists again.

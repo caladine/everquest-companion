@@ -11,15 +11,17 @@
 //   BUFFS   - `loadoutCandidates` + `buildLoadout` (`spellSetBuffSide.ts`): the best subset of buffs
 //   PET       that can all stand at once under the game's stacking rules (the player's own spell
 //             file when it answered), best score first. Pet buffs are their own set (Pet): they sit
-//             on the pet, not on the bar's owner.
+//             on the pet, not on the bar's owner. The pet's summon is listed before them, outside the
+//             solve (`spellPetSummon.ts`).
 //   PERMANENT - the buffs that last until death or a zone (Yaulp, Rage, Shielding, the coats; fork
 //             #15): the Buffs solve, split, so Buffs spends its gems on timed buffs.
 //   HEALS   - `bestSpellsAt` (the Leveling tab's ranking) spent by `combatSet` over heal and HoT,
 //   COMBAT    and over DD, DoT and AE: the best of each table before any second pick. Combat's first
 //             damage round holds the best DoT of each kind (poison, disease, curse ...), then the
-//             other jobs a fight needs (slow, malo, cripple, dispel, cure, haste, regen, heal, pet,
+//             other jobs a fight needs (slow, malo, cripple, dispel, cure, haste, regen, heal,
 //             then a damage shield if a gem is left; `spellCombatRoles.ts` holds the rule). A short
-//             weapon proc buff takes a free gem, else an area spell's (`spellCombatProc.ts`).
+//             weapon proc buff ranks before a second nuke, and the pet summon takes only a gem
+//             nothing else wants (`spellCombatProc.ts`).
 //
 // Two things are added, both from the Lines tab:
 //
@@ -32,7 +34,7 @@
 //
 // The compare (a saved set against the Lines tab) walks the shipped ladders forward: a saved gem
 // whose line has a newer rung you can memorize is named with it ("Healing -> Greater Healing").
-// `pairSavedWithSuggested` lays a saved set beside the suggestion (owner, 2026-11-30): the same
+// `pairSavedWithSuggested` (`spellSetPairing.ts`) lays a saved set beside the suggestion (owner, 2026-11-30): the same
 // spell across from each other whatever its gem, an older rung across from its newer one, and what
 // only one side has on its own row.
 //
@@ -73,17 +75,19 @@ import {
 } from './bestSpells'
 import { COMBAT_TABLES, combatSet } from './spellCombatSet'
 import { combatGemOrder, combatRoles, dotKind, type RoleGem } from './spellCombatRoles'
-import { NO_PROCS, placeProc, stillLeft, type CombatLeftOut, type ProcPool } from './spellCombatProc'
+import { NO_POOL, placeLast, stillLeft, type CombatLeftOut, type CombatPool } from './spellCombatProc'
 import { DEFAULT_STAT_WEIGHTS, buffWeights, loadoutCandidates } from './spellLoadout'
 import { partyCandidates, type PartyMember } from './spellParty'
 import { suggestBuffSide, type BuffSideResult, type SuggestedBuffSide } from './spellSetBuffSide'
-import { SPELL_SET_GEMS, spellSetRows, type SpellSetFiles } from './spellSetsFile'
+import { newestSummon } from './spellPetSummon'
+import { UPGRADE_CATEGORY_LABEL } from './spellUpgrade'
+import { SPELL_SET_GEMS } from './spellSetsFile'
 import { forwardLadder } from './spellRungs'
 import { gainWords } from './spellRankLevel'
 import type { StackSpellView } from './spellStack'
 import type { SeenConflicts } from './buffConflictsSeen'
 import type { ObservedSpellRanksSnap } from './spellRanks'
-import { parseSpellRank, romanRank, spellLineKey } from './spellLines'
+import { romanRank } from './spellLines'
 import {
   buffBeats,
   castBeats,
@@ -124,8 +128,8 @@ export const SUGGEST_KINDS: readonly { kind: SuggestKind; label: string }[] = [
 
 /**
  * The Spell sets tab's chips: Buffs, Permanent (the buffs that last until death or a zone, fork #15;
- * `spellSetBuffSide.ts` holds the split), Heals, Combat, then Pet, the buffs that land on your pet
- * (the Loadout tab's Pet pane, owner 2026-11-15). Permanent and Pet are the tab's own: the overlay
+ * `spellSetBuffSide.ts` holds the split), Heals, Combat, then Pet, your pet's summon and the buffs that
+ * land on it (the Loadout tab's Pet pane, owner 2026-11-15; the summon, owner 2026-12-30). Permanent and Pet are the tab's own: the overlay
  * offers the three, so `SuggestKind` (its stored pick) stays three.
  */
 export type SuggestPaneKind = SuggestKind | 'permanent' | 'pet'
@@ -141,8 +145,8 @@ export const SUGGEST_PANE_KINDS: readonly { kind: SuggestPaneKind; label: string
 ]
 
 /**
- * The chips to draw: Pet only when the classes have a pet buff (`hasPetBuffs`), as the Loadout's Pet
- * tab was; Permanent only when they have a permanent buff of their own (`hasPermanentBuffs`).
+ * The chips to draw: Pet only when the classes have a pet summon or a pet buff (`hasPetSpells`);
+ * Permanent only when they have a permanent buff of their own (`hasPermanentBuffs`).
  */
 export function suggestPaneKinds(pet: boolean, permanent = false): readonly { kind: SuggestPaneKind; label: string }[] {
   return SUGGEST_PANE_KINDS.filter((k) => (k.kind !== 'pet' || pet) && (k.kind !== 'permanent' || permanent))
@@ -197,7 +201,7 @@ export interface SuggestedSet extends CombatLeftOut {
   /** Best first, at most `gemCount`. */
   gems: SuggestedGem[]
   gemCount: number
-  /** How many more the ranking had past the gem count. */
+  /** How many more the ranking had past the gem count, less what `left` names. */
   more: number
   /** How many gems were not seen among the player's spells; absent when none are known. */
   unseen?: number
@@ -310,7 +314,7 @@ function suggestCasts(
   classes: readonly ClassAbbr[],
   level: number,
   ctx: CastContext & { simulate: number }
-): { all: SuggestedGem[]; figured: Figured; pool: ProcPool } {
+): { all: SuggestedGem[]; figured: Figured; pool: CombatPool } {
   const picked = pickCasts(spells, classes, level, ctx)
   // Simulate upgrade moves the figures only: the picks stay what the ranks the log saw give.
   const figureTabs = ctx.simulate > 0 ? rankedTables(spells, classes, level, ctx) : picked.tabs
@@ -323,7 +327,7 @@ function pickCasts(
   classes: readonly ClassAbbr[],
   level: number,
   ctx: CastContext
-): { gems: SuggestedGem[]; tabs: Readonly<Record<BestSpellTab, BestSpellsTable>>; pool: ProcPool } {
+): { gems: SuggestedGem[]; tabs: Readonly<Record<BestSpellTab, BestSpellsTable>>; pool: CombatPool } {
   const tabs = rankedTables(spells, classes, level, { ranks: ctx.ranks, undead: ctx.undead })
   const only = admitOnly(ctx.undead)
   const hints = hintsByNewer(castBeats(tabs, ctx.which, ctx, only))
@@ -347,7 +351,7 @@ function pickCasts(
       p.rank
     )
   }))
-  if (!ctx.roles) return { gems, tabs, pool: NO_PROCS }
+  if (!ctx.roles) return { gems, tabs, pool: NO_POOL }
   // Combat: the other jobs a fight needs, after the first damage round (spellCombatRoles.ts).
   const names = (t: BestSpellTab): string[] => tabs[t].shown.map((r) => r.name)
   const at = { taken: new Set(gems.map((g) => g.name)), level, ...(ctx.views === undefined ? {} : { views: ctx.views }) }
@@ -355,7 +359,16 @@ function pickCasts(
   const strip = ({ role: _role, ...g }: RoleGem): SuggestedGem => g
   const placed = set.picks.map((p, i) => ({ gem: gems[i], tab: p.tab, place: p.place, ...(kinds[i] === undefined ? {} : { kind: kinds[i] }) }))
   const order = { first: roles.first.map(strip), low: roles.low.map(strip), later: roles.later.map(strip) }
-  return { gems: combatGemOrder(placed, order, ctx.gems), tabs, pool: { procs: roles.procs.map(strip), area: new Set(set.picks.filter((p) => p.tab === 'aoe').map((p) => p.name)) } }
+  // What a weapon proc buff may take a gem from, and what is named when it has none (spellCombatProc.ts).
+  const extra = set.picks.filter((p) => p.tab === 'aoe' || (p.tab === 'dd' && p.place > 1))
+  const pool: CombatPool = {
+    procs: roles.procs.map(strip),
+    gives: new Set([...extra, ...roles.later].map((g) => g.name)),
+    area: set.picks.find((p) => p.tab === 'aoe' && p.place === 1)?.name,
+    cures: [...roles.first.filter((g) => g.role === 'cure'), ...roles.later].map(strip),
+    pet: roles.pet.map(strip)
+  }
+  return { gems: combatGemOrder(placed, order, ctx.gems), tabs, pool }
 }
 
 /** Older rung (case folded) -> its hint against the newer listed rung, for each one the log saw beat it. */
@@ -377,13 +390,21 @@ function rankedBeats(
   return out
 }
 
+/** The Pet set's first gem: the summon, where the classes have one. No buff, so the solve never sees it. */
+function summonGem(spells: readonly UnlockSpell[], ctx: PickContext): SuggestedGem[] {
+  const pick = newestSummon(spells, ctx.rows)
+  if (pick === undefined) return []
+  const { name, iconId, gainedAt: level, loweredAt, classes } = pick
+  return [{ name, ...(iconId === undefined ? {} : { iconId }), level, ...(loweredAt === undefined ? {} : { loweredAt }), ...lineOf(name, ctx), classes, why: UPGRADE_CATEGORY_LABEL.pet }]
+}
+
 /** Every gem the kind's ranking has, best first, and the buff side's extras on Buffs and Pet. */
 function pickAll(
   spells: readonly UnlockSpell[],
   classes: readonly ClassAbbr[],
   level: number,
   query: SuggestQuery & { gems: number }
-): { side: BuffSideResult | null; all: SuggestedGem[]; figured: Figured; pool: ProcPool } {
+): { side: BuffSideResult | null; all: SuggestedGem[]; figured: Figured; pool: CombatPool } {
   const { kind } = query
   // An excluded spell is no candidate: the lines, tables and roles below never see it. Nor is a missing one, with "Hide missing".
   const excluded = outOfSolve(query, kind)
@@ -392,7 +413,8 @@ function pickAll(
   const simulate = query.simulate ?? 0
   if (isBuffKind(kind)) {
     const side = suggestBuffSide(spells, classes, level, { ...ctx, side: kind === 'buff' ? 'self' : kind, views: query.views, party: query.party, simulate, seen: query.seen, excluded })
-    return { side, all: side.gems, figured: (gems) => gems, pool: NO_PROCS }
+    const all = kind === 'pet' ? [...summonGem(own, ctx), ...side.gems] : side.gems
+    return { side, all, figured: (gems) => gems, pool: NO_POOL }
   }
   const casts = suggestCasts(own, classes, level, {
     ...ctx,
@@ -424,8 +446,10 @@ export function suggestSpellSet(
   const picked = pickAll(moted.data.spells, classes, level, { ...query, gems: gemCount, ranks: moted.ranks })
   const { side, pool } = picked
   const at = { kind, overrides: query.overrides ?? {}, spells: moted.data.spells, classes, level, ranks: moted.ranks, gemCount, side }
-  const { all, left } = placeProc(withNeeds(picked.all, moted.needs), { ...at, procs: withNeeds(pool.procs, moted.needs), area: pool.area, party: query.party, picked: (gems) => placePicks(gems, at).gems })
-  const more = Math.max(0, all.length - gemCount)
+  const last: CombatPool = { ...pool, procs: withNeeds(pool.procs, moted.needs), pet: withNeeds(pool.pet, moted.needs) }
+  const { all, left } = placeLast(withNeeds(picked.all, moted.needs), last, { ...at, party: query.party, picked: (gems) => placePicks(gems, at).gems })
+  // What is named under "left out" is not counted again.
+  const more = all.slice(gemCount).filter((g) => !left.some((r) => r.name === g.name)).length
   const placed = placePicks(all.slice(0, gemCount), at)
   const shown = placed.gems.some((g) => g.pickedOver !== undefined) ? withNeeds(picked.figured(placed.gems), moted.needs) : placed.gems
   const names = shown.map((g) => g.name)
@@ -517,156 +541,6 @@ export function compareSavedSet(
     })
   }
   return { older, current }
-}
-
-// =================================================================================================
-// A SAVED SET BESIDE THE SUGGESTION
-// =================================================================================================
-//
-// Owner, 2026-11-30: "yes compare set vs suggested (the positioning doesn't matter). so if you have
-// spell A, spell C, spell B, spell K and the suggestion is spell B, spell C, Spell K, Spell D it
-// should try to put the same spells across from each other or something, and dim them or something
-// so they are more obvious which ones are different". Gem order is ignored; spells are matched.
-
-/**
- * One row of the side by side. `same`: the spell is in both. `older`: your gem is an older rung of
- * the suggested gem's line (upgrade to it). `yours`: only in your set. `suggested`: only in the
- * suggestion.
- */
-export type SpellSetPairKind = 'same' | 'older' | 'yours' | 'suggested'
-
-export interface SpellSetPair<G> {
-  kind: SpellSetPairKind
-  /** Your gem, as the file names it; absent on a `suggested` row. */
-  saved?: string
-  /** The suggested gem; absent on a `yours` row. */
-  suggested?: G
-  /**
-   * The newer rung that replaces your gem at this level (`compareSavedSet`): on an `older` row the
-   * suggested gem itself; on a `yours` row a rung the suggestion did not pick.
-   */
-  older?: OlderGem
-}
-
-export interface SpellSetPairing<G> {
-  /** Matched rows first (same, then older rungs, in suggestion order), then yours, then suggested. */
-  pairs: SpellSetPair<G>[]
-  /** Rows matched across: `same` plus `older`. */
-  matched: number
-  /** Of those, older rungs. */
-  older: number
-  yours: number
-  suggested: number
-  /** Gems in the suggestion. */
-  total: number
-}
-
-const APOSTROPHES = /[`'’]/g
-/** A name as the same spell: case, outer spaces and apostrophes folded (rank suffix kept). */
-const sameKey = (name: string): string => fold(name.trim().replace(APOSTROPHES, ''))
-
-/**
- * Pair a saved set's gems with the suggestion's, the same spell across from each other. Matched in
- * three passes, each over what the earlier ones left: (1) the same spell, case and apostrophes
- * folded; (2) an older rung `compareSavedSet` finds whose newer rung is a suggested gem; (3) the same
- * name once a rank suffix ("Clarity II") is folded: an older row when your rank is the lower, else
- * the same. A suggested gem is paired at most once, so of two older rungs of one line only the first
- * is matched and the other is yours alone, still naming its newer rung.
- */
-export function pairSavedWithSuggested<G extends { name: string; level: number }>(
-  saved: readonly string[],
-  suggested: readonly G[],
-  spells: readonly UnlockSpell[],
-  at: { classes: readonly ClassAbbr[]; level: number; cap?: number; ranks?: ObservedSpellRanksSnap | null }
-): SpellSetPairing<G> {
-  const olderOf = new Map(compareSavedSet(saved, spells, at).older.map((o) => [fold(o.have), o] as const))
-  const mate = new Array<number>(saved.length).fill(-1)
-  const kindOf = new Array<SpellSetPairKind>(saved.length).fill('yours')
-  const taken = new Set<number>()
-  const claim = (i: number, match: (g: G) => boolean, kind: (g: G) => SpellSetPairKind): void => {
-    if (mate[i] !== -1) return
-    const j = suggested.findIndex((g, k) => !taken.has(k) && match(g))
-    if (j === -1) return
-    mate[i] = j
-    kindOf[i] = kind(suggested[j])
-    taken.add(j)
-  }
-  saved.forEach((name, i) => claim(i, (g) => sameKey(g.name) === sameKey(name), () => 'same'))
-  saved.forEach((name, i) => {
-    const o = olderOf.get(fold(name))
-    if (o !== undefined) claim(i, (g) => sameKey(g.name) === sameKey(o.newest), () => 'older')
-  })
-  saved.forEach((name, i) =>
-    claim(
-      i,
-      (g) => spellLineKey(g.name) === spellLineKey(name),
-      (g) => (parseSpellRank(name).rank < parseSpellRank(g.name).rank ? 'older' : 'same')
-    )
-  )
-  const rowOf = (i: number): SpellSetPair<G> => {
-    const j = mate[i]
-    const o = olderOf.get(fold(saved[i]))
-    if (j === -1) return { kind: 'yours', saved: saved[i], ...(o === undefined ? {} : { older: o }) }
-    const g = suggested[j]
-    if (kindOf[i] === 'same') return { kind: 'same', saved: saved[i], suggested: g }
-    const older = o !== undefined && sameKey(o.newest) === sameKey(g.name) ? o : { have: saved[i], newest: g.name, newestLevel: g.level }
-    return { kind: 'older', saved: saved[i], suggested: g, older }
-  }
-  const bySuggestion = (kind: SpellSetPairKind): SpellSetPair<G>[] =>
-    saved
-      .map((_, i) => i)
-      .filter((i) => mate[i] !== -1 && kindOf[i] === kind)
-      .sort((a, b) => mate[a] - mate[b])
-      .map(rowOf)
-  const same = bySuggestion('same')
-  const older = bySuggestion('older')
-  const yours = saved.map((_, i) => i).filter((i) => mate[i] === -1).map(rowOf)
-  const theirs = suggested.flatMap((g, j): SpellSetPair<G>[] => (taken.has(j) ? [] : [{ kind: 'suggested', suggested: g }]))
-  return {
-    pairs: [...same, ...older, ...yours, ...theirs],
-    matched: same.length + older.length,
-    older: older.length,
-    yours: yours.length,
-    suggested: theirs.length,
-    total: suggested.length
-  }
-}
-
-/**
- * "7 of 14 the same; 2 older rungs of a suggested spell; 3 only in yours; 5 only in the suggestion".
- * An older rung is matched across but not counted as the same: it wants the upgrade.
- */
-export function pairingSummary(p: Pick<SpellSetPairing<unknown>, 'matched' | 'older' | 'yours' | 'suggested' | 'total'>): string {
-  const olderPart = p.older > 0 ? `; ${String(p.older)} ${p.older === 1 ? 'older rung' : 'older rungs'} of a suggested spell` : ''
-  return `${String(p.matched - p.older)} of ${String(p.total)} the same${olderPart}; ${String(p.yours)} only in yours; ${String(p.suggested)} only in the suggestion`
-}
-
-/** One saved set to pick for the compare: its label and its spells by name. */
-export interface SavedSetChoice {
-  key: string
-  label: string
-  /** The set's own name, without the character. */
-  name: string
-  spells: string[]
-}
-
-/**
- * Every saved set across the character files, the player's own character's first, for the
- * compare picker. Labels carry the character when more than one file has sets.
- */
-export function savedSetChoices(reply: SpellSetFiles | null, me?: string): SavedSetChoice[] {
-  if (reply === null) return []
-  const mine = (c: string): number => (c.toLowerCase() === me?.toLowerCase() ? 0 : 1)
-  const files = [...reply.files].sort((a, b) => mine(a.character) - mine(b.character))
-  const many = files.length > 1
-  return files.flatMap((f) =>
-    spellSetRows(f, reply.names).map((r) => ({
-      key: `${f.file}|${String(r.slot)}`,
-      label: many ? `${f.character} (loadout ${String(f.loadout)}): ${r.name}` : r.name,
-      name: r.name,
-      spells: r.spells
-    }))
-  )
 }
 
 /**

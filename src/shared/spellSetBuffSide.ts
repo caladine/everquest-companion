@@ -6,7 +6,8 @@
 // had that the suggested set did not is here, in the suggestion's own terms:
 //
 //   * THE PET SIDE (owner, 2026-11-15: "move all pet buffs to a pet chip/tab"). A `Pet` or `Summoned
-//     Pet` target buff sits in the pet's slots, so it is solved apart and contests only pet buffs.
+//     Pet` target buff sits in the pet's slots, so it is solved apart and contests only pet buffs. The
+//     pet's summon, which the Pet set lists first, is no buff and is not in this solve (spellPetSummon.ts).
 //   * THE GROUP (Garrett, 2026-09-26: buff stacking that "take[s] into account group members"). The
 //     pool is your buffs plus what each group-mate can put on you (`partyCandidates`); your gems are
 //     the kept buffs you cast, and what a group-mate keeps up on you is listed by caster after them.
@@ -359,7 +360,7 @@ export function hasPermanentBuffs(
   )
 }
 
-/** Whether these classes have a buff that lands on a pet at this level: the Pet chip shows when so. */
+/** Whether these classes have a buff that lands on a pet at this level (the Pet chip also counts a summon: `hasPetSpells`). */
 export function hasPetBuffs(spells: readonly UnlockSpell[], classes: readonly ClassAbbr[], level: number): boolean {
   if (classes.length === 0) return false
   return loadoutCandidates(spells, classes, DEFAULT_STAT_WEIGHTS, { level }).some((c) => c.pet === true)

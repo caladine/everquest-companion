@@ -34,7 +34,8 @@ export function WithTotals({
   grouped: boolean
   children: ReactNode
 }): JSX.Element {
-  if (set.buffs === undefined || set.gems.length + set.buffs.group.length === 0) return <>{children}</>
+  // A Pet set of the summon alone holds no buff, so there is nothing to add up.
+  if (set.buffs === undefined || set.buffs.read.total === 0 || set.gems.length + set.buffs.group.length === 0) return <>{children}</>
   return (
     <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
       <Box sx={{ flex: '1 1 560px', minWidth: 0 }}>{children}</Box>
@@ -128,7 +129,7 @@ function GroupBlocks({
 
 /**
  * Every buff that lost its slot, what beat it and what it would have given; closed until asked for. On Combat, the
- * weapon proc buff or the area spell that has no gem.
+ * pet summon, the cures and the weapon proc buff or area spell that have no gem (spellCombatProc.ts).
  */
 export function LeftOut({ left, paint }: { left: readonly SuggestedLeftOut[]; paint: (caster: string) => string }): JSX.Element | null {
   // Open or closed outlives the pane and the tab (spellSetsViewPicks.ts).
@@ -163,7 +164,7 @@ export function BuffSideDetails({
 }): JSX.Element {
   return (
     <>
-      <StackingLine side={side} />
+      {side.read.total > 0 && <StackingLine side={side} />}
       <GroupBlocks group={side.group} paint={paint} rows={rows} />
       <LeftOut left={side.left} paint={paint} />
     </>
