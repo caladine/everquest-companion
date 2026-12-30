@@ -415,6 +415,15 @@ For a page that states none: the wiki's formula at the viewer's level and the dr
 - **Tags:** `(Double Bow Shot)` is one tag (87,359 lines, 108,261 with others beside it), and so is `Twincast` (860, `Critical Twincast` 168). `(Wild Rampage)` (19) is
   read as Wild and Rampage on purpose, so it counts as a rampage.
 
+**Your ticks while you are not in control** (2026-12-30, the owner's whole history from Aug 12, 44,904 own ticks). Between `You lose control of
+yourself!` and `You have control of yourself again.` your ticks print as `<mob> has taken N damage by <spell>.`, with no `from your`.
+
+- 167 ticks had no caster in those stretches; 66 of them (67 with one after a death while feared) came at most 13 s after your own tick of that spell on that mob name.
+- While in control there were about 5,400 ticks with no caster (strangers'), and none came that soon after one of yours. So the rule takes no
+  stranger's damage in this history.
+- 9 of 150 stretches never print their end. No own tick prints inside one, so the next `from your` ends it.
+- All 44,904 own ticks are in the right fight on the meter, by count and damage. A row with one tick is common (14.5%) and true.
+
 ### BiS sheet research
 
 Sourced, not measured by us (2026-11-24), for the Best in slot sheet. Code: TAKP/EQMacEmu (github.com/EQMacEmu/Server: `zone/client_mods.cpp`, `attack.cpp`, `mob.cpp`,

@@ -24,6 +24,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   abilityExpandable,
+  skillStatText,
   abilityMultiAttack,
   abilityRiposte,
   lanesForAbility
@@ -248,4 +249,16 @@ test('THE OVERLAY DRILL NO LONGER PERSISTS A CATEGORY — the store normalizer r
   const block = /next\.drill\s*=[\s\S]{0,200}/.exec(store)?.[0] ?? ''
   assert.match(block, /entityId/, 'the drill normalizer still rebuilds the entityId')
   assert.doesNotMatch(block, /category/, 'the drill normalizer no longer carries a damage type (level 3 is gone)')
+})
+
+test('A DOT BAR SAYS HOW MANY TICKS: a tick size alone read as one tick', () => {
+  const dot = (o: Partial<FlatSkill>): FlatSkill => row('Affliction II', 'dot', o)
+  assert.equal(skillStatText(dot({ hits: 6, min: 39, max: 39 })), '6 ticks · 39dmg each')
+  assert.equal(skillStatText(dot({ hits: 6, min: 20, max: 39 }), '~'), '~6 ticks · 20 - 39dmg')
+  assert.equal(skillStatText(dot({ hits: 1, min: 39, max: 39 })), '1 tick · 39dmg')
+  // A group mixes ticks with direct hits, so it names no count; its parts do.
+  assert.equal(skillStatText({ ...dot({ hits: 6, min: 39, max: 39 }), children: [{}] }), '39dmg')
+  // Everything else reads as before.
+  assert.equal(skillStatText(row('Melee', 'melee', { hits: 88, misses: 12, min: 3, max: 145 })), '12% miss · 3 - 145dmg')
+  assert.equal(skillStatText(row('Nuke', 'spell', { hits: 5, min: 80, max: 80 })), '80dmg')
 })

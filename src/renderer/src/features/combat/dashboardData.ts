@@ -380,7 +380,9 @@ export function buildDpsSeries(tl: TimelineView, live = false): DpsSeries {
 // ── Damage by mob ──────────────────────────────────────────────────────────────────
 
 export interface MobRow {
-  /** raw defender name as the world model labelled it (twins already disambiguated). */
+  /** which mobs the row stands for: every mob of one name (`mobKey`). A click drills by it. */
+  key: string
+  /** the row as shown: one mob's own label, or `a gnoll x4` for several of one name. */
   target: string
   total: number
   hits: number
@@ -397,6 +399,8 @@ export interface MobRow {
 
 export interface MobBreakdown {
   rows: MobRow[]
+  /** how many mobs the rows stand for: more than the rows when some share a name. */
+  mobs: number
   /** event-derived outgoing total across all mobs. */
   total: number
   /** the ring was downsampled and/or truncated → every number above wears `~`. */
@@ -437,26 +441,59 @@ function preferredLabel(shown: string, next: string): string {
   return !startsLower(shown) && startsLower(next) ? next : shown
 }
 
+/** The world model's number for a later mob of a name: `a gnoll (190)`. */
+const MOB_NUMBER = / \(\d+\)$/
+
+/**
+ * MOBS OF ONE NAME SHARE A ROW. The log names a mob and never says which one, so the engine books
+ * every line on the oldest living mob of that name: of four gnolls ticking at once the first showed
+ * nearly every tick and the last showed one (a player's report, 2026-12-30). The sum is known, the
+ * split is not, so only the sum is shown.
+ */
+export function mobKey(target: string): string {
+  return target.toLowerCase().replace(MOB_NUMBER, '')
+}
+
+/** The names seen for one row, and what to call it. */
+class MobLabel {
+  private readonly seen = new Set<string>()
+  private name = ''
+
+  add(target: string): void {
+    this.seen.add(target.toLowerCase())
+    this.name = this.name === '' ? target : preferredLabel(this.name, target)
+  }
+
+  get count(): number {
+    return this.seen.size
+  }
+
+  get text(): string {
+    return this.count > 1 ? `${this.name.replace(MOB_NUMBER, '')} x${this.count}` : this.name
+  }
+}
+
 /**
  * Group OUTGOING instants (you + pet) by defender. One pass; misses/resists fold into the
  * same row as damage-free counters (law 8 — they're first-class but carry no amount).
- * Rows are keyed case-insensitively (see the fold above) and labelled with the best spelling
- * seen; everything downstream — sort, bar pct, share, sampling scale — is unchanged.
+ * Rows are keyed by `mobKey` and labelled with the best spelling seen.
  */
 export function groupByTarget(tl: TimelineView): MobBreakdown {
   const scale = sampleScale(tl)
   const byTarget = new Map<string, MobRow>()
+  const labels = new Map<string, MobLabel>()
   let total = 0
   for (const e of tl.events) {
     if (e.kind === 'enemy') continue
     const name = e.target ?? UNKNOWN_TARGET
-    const key = name.toLowerCase()
+    const key = mobKey(name)
     let row = byTarget.get(key)
+    const label = labels.get(key) ?? new MobLabel()
+    label.add(name)
     if (!row) {
-      row = { target: name, total: 0, hits: 0, crits: 0, misses: 0, resists: 0, pct: 0, share: 0 }
+      labels.set(key, label)
+      row = { key, target: name, total: 0, hits: 0, crits: 0, misses: 0, resists: 0, pct: 0, share: 0 }
       byTarget.set(key, row)
-    } else {
-      row.target = preferredLabel(row.target, name)
     }
     if (e.outcome === 'miss') row.misses += 1
     else if (e.outcome === 'resist') row.resists += 1
@@ -468,7 +505,13 @@ export function groupByTarget(tl: TimelineView): MobBreakdown {
     }
   }
   const rows = [...byTarget.values()]
+  let mobs = 0
   for (const r of rows) {
+    const label = labels.get(r.key)
+    if (label) {
+      r.target = label.text
+      mobs += label.count
+    }
     r.total *= scale
     r.hits = Math.round(r.hits * scale)
     r.crits = Math.round(r.crits * scale)
@@ -482,10 +525,12 @@ export function groupByTarget(tl: TimelineView): MobBreakdown {
     r.pct = (r.total / max) * 100
     r.share = total > 0 ? (r.total / total) * 100 : 0
   }
-  return { rows, total, estimated: isApproximate(tl) }
+  return { rows, mobs, total, estimated: isApproximate(tl) }
 }
 
 export interface TargetDetail {
+  /** the row this was opened from, as it is shown (`MobRow.target`). */
+  label: string
   /** flat, ranked skill/spell rows for the damage landed on this one mob (slay grouped). */
   rows: SkillRow[]
   total: number
@@ -498,7 +543,7 @@ export interface TargetDetail {
 }
 
 /**
- * The level-2 flat skill list for ONE mob: every lane you and your pet landed on it,
+ * The level-2 flat skill list for ONE mob row: every lane you and your pet landed on it,
  * grouped by (lane, category). You + pet are COMBINED here — the ring's per-event `kind`
  * could split them, but the panel exists to answer "what killed this mob", and a combined
  * list keeps the row set short; the header labels the combination.
@@ -560,15 +605,17 @@ function scaleSkillRows(rows: FlatSkill[], scale: number): void {
 
 export function skillsForTarget(tl: TimelineView, target: string): TargetDetail {
   const scale = sampleScale(tl)
-  // Same case fold as `groupByTarget`: a folded row is ONE mob, so drilling it must collect
-  // every spelling EQ used for it — otherwise the drill would show a subset of the row it was
-  // opened from. Matching is symmetric, so a drill persisted under either spelling resolves.
-  const want = target.toLowerCase()
+  // Same key as `groupByTarget`: otherwise the drill would show a subset of the row it was opened
+  // from. A drill remembered under any spelling or number of the name resolves.
+  const want = mobKey(target)
+  const label = new MobLabel()
   const byLane = new Map<string, FlatSkill>()
   const t: TargetTotals = { total: 0, hits: 0, crits: 0, misses: 0, resists: 0 }
   for (const e of tl.events) {
     if (e.kind === 'enemy') continue
-    if ((e.target ?? UNKNOWN_TARGET).toLowerCase() !== want) continue
+    const name = e.target ?? UNKNOWN_TARGET
+    if (mobKey(name) !== want) continue
+    label.add(name)
     const key = `${e.category}|${e.lane}`
     let row = byLane.get(key)
     if (!row) {
@@ -584,6 +631,7 @@ export function skillsForTarget(tl: TimelineView, target: string): TargetDetail 
   const max = Math.max(1, ...rows.map((r) => r.total))
   for (const r of rows) r.pct = (r.total / max) * 100
   return {
+    label: label.text || target,
     // Same grouping as the source drill — the per-mob list is the same flat list, filtered to one
     // defender, so it must not regrow the per-weapon slay duplicates NOR the two-shapes-of-one-
     // spell duplicates (JOS-244). Grouping runs AFTER the sample scaling above, so a downsampled

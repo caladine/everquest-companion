@@ -15,6 +15,15 @@ Counts are in [MEASURED.md](../MEASURED.md).
 - The Group scope hides rows of kind `other`, so an unclaimed pet shows under Everyone until it is tied to a group
   member.
 
+## Damage over time on the meter
+
+- A DoT bar says its ticks and their size (`6 ticks · 39dmg each`, `abilityStats.skillStatText`, the tab and the overlay alike). The size
+  alone read as one tick to a player, and a DoT row that never crit has nothing to open.
+- "Damage by mob" has one row per mob name ("a goblin slavedriver x4", `dashboardData.mobKey`), not one per mob. The engine books every
+  line on the oldest living mob of a name, so a split between them is made up; the sum is right. Do not split them again.
+- While you are charmed or feared the log prints your ticks with no caster. `feardots.rs` keeps them yours only when your own tick of that
+  spell was on that mob name at most 13 s before (counts: MEASURED.md, "Your ticks while you are not in control").
+
 ## What DPS divides by
 
 - One key for every damage meter, `eq.combat.dpsMode`: Fight (the default), Active or Both.

@@ -19,7 +19,8 @@ import { type JSX, type ReactNode, useMemo } from 'react'
 import type { OverlayDrill, CharacterSnap } from '@shared/types'
 import { type DamageCategory, type SegmentView, type SourceView } from '@shared/combat'
 import { bothCells, formatNum as fmt, formatRate } from '../lib/formatRate'
-import { type FlatSkill, type SkillRow } from '../features/combat/dashboardData'
+import { skillStatText } from '../features/combat/abilityStats'
+import { type SkillRow } from '../features/combat/dashboardData'
 import { groupedPanel, laneDps, meterPanel, type MeterPanel, type OwnRow, type PetRow } from '../features/combat/petRows'
 import { useDpsMode, usePetLayout, usePetPack } from '../features/combat/useCombatPrefs'
 import { DPS_ROWS_TAG, dpsClock, type DpsMode } from '../../../shared/meterDpsMode'
@@ -177,9 +178,8 @@ export type Drill = OverlayDrill
 // (colors, bar geometry, the crumb), because this bundle has no MUI theme to read them from.
 
 /**
- * The overlay's per-skill stat run, embedded INSIDE the bar after the name — identical form to
- * the main view's bars (features/combat/combatShared.tsx skillStatText):
- *   `12% miss · 3 - 145dmg`
+ * The overlay's per-skill stat run, embedded INSIDE the bar after the name: the main view's own
+ * (features/combat/abilityStats.ts skillStatText), `12% miss · 3 - 145dmg`.
  * Density here comes from carrying FEWER stats, never from compressing labels (`12%m` / `145/3`
  * are unreadable in a glance-and-forget overlay). The counts the main view puts one click down in
  * its expanded readout USED TO live in this row's hover title; since JOS-358 they live on the
@@ -187,19 +187,12 @@ export type Drill = OverlayDrill
  * hover, and in locked (click-through) mode no way to collapse either.
  * The row TOTAL is not here — it owns the right end of the bar.
  */
-function skillStat(s: FlatSkill): string {
+function skillStat(s: SkillRow): string {
   // A lane with no damage line of its own — an effect proc counted from its landing emotes, or a
   // spell that only ever resisted. `landEvidence` is the ONE spelling of that row (see its
   // header): the main view's bar renders the identical string, and neither surface manufactures
   // a 100% resist rate out of resists alone.
-  if (s.hits === 0) return landEvidence(s).text
-  const misses = s.misses ?? 0
-  const swings = s.hits + misses
-  const parts: string[] = []
-  if (misses > 0 && swings > 0) parts.push(`${Math.round((misses / swings) * 100)}% miss`)
-  const min = s.min ?? 0
-  parts.push(min > 0 && min !== s.max ? `${fmt(min)} - ${fmt(s.max)}dmg` : `${fmt(s.max)}dmg`)
-  return parts.join(' · ')
+  return s.hits === 0 ? landEvidence(s).text : skillStatText(s)
 }
 
 // WHAT JOS-358 DELETED HERE, so nobody re-derives it from the comments above. Three builders lived

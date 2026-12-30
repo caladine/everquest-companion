@@ -21,6 +21,7 @@
 
 import type { DamageCategory, RoundLaneView, SourceView } from '@shared/combat'
 import { flurryText } from './multiAttackRows'
+import { formatNum } from '../../lib/formatRate'
 import type { FlatSkill } from './dashboardData'
 
 /**
@@ -192,6 +193,31 @@ function riposteSharePct(source: SourceView, damage: number): number {
     // eslint-disable-next-line eqc/no-domain-munging -- JOS-459 cutover ledger item 3: no served view source answers this yet, so the renderer still derives CategoryView. Becomes a view descriptor when the source lands.
     .reduce((n, c) => n + c.total, 0)
   return base > 0 ? (damage / base) * 100 : 0
+}
+
+/**
+ * The stats inside a skill's bar, for the Combat tab and the overlay: `12% miss · 3 - 145dmg`, and for
+ * damage over time `6 ticks · 39dmg each`. The tick count is there because a DoT row often has nothing
+ * to open, and "39dmg" alone read as one tick (a player's report, 2026-12-30). A group row's hits mix
+ * ticks with direct hits, so it names no count; its parts do. `a` is the `~` of an estimated list; the
+ * smallest and largest hit are seen, never estimated.
+ */
+export function skillStatText(s: FlatSkill & { children?: unknown[] }, a = ''): string {
+  const misses = s.misses ?? 0
+  const swings = s.hits + misses
+  const parts: string[] = []
+  if (misses > 0 && swings > 0) parts.push(`${a}${Math.round((misses / swings) * 100)}% miss`)
+  const ticks = s.category === 'dot' && !s.children?.length
+  if (ticks) parts.push(`${a}${s.hits} tick${s.hits === 1 ? '' : 's'}`)
+  parts.push(hitSizeText(s, ticks && s.hits > 1))
+  return parts.join(' · ')
+}
+
+/** `3 - 145dmg`, or the one size every hit had: `39dmg`, and `39dmg each` where the hits are counted beside it. */
+function hitSizeText(s: FlatSkill, counted: boolean): string {
+  const min = s.min ?? 0
+  if (min > 0 && min !== s.max) return `${formatNum(min)} - ${formatNum(s.max)}dmg`
+  return `${formatNum(s.max)}dmg${counted ? ' each' : ''}`
 }
 
 /**

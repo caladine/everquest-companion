@@ -22,6 +22,7 @@ use crate::combat::encounter::{
     CoatSlot, Encounter, MarkerRaw, TimelineRaw, ZoneSession, ZoneSessionClose, FALLBACK_IDLE_MS,
     MARKER_CAP, RECENT_CAP, TIMELINE_CAP,
 };
+use crate::combat::feardots::FearDots;
 use crate::combat::others::{OtherCombatants, SpecialAttacks};
 use crate::combat::owntally::CastCarry;
 use crate::combat::petnudge::PetNudgeState;
@@ -216,6 +217,9 @@ pub struct EngineState {
     /// Your cast lines while no fight was open, for the fight they open (`owntally.rs`).
     #[serde(default)]
     pub cast_carry: CastCarry,
+    /// Your damage over time while you are charmed or feared (`feardots.rs`).
+    #[serde(default)]
+    pub fear_dots: FearDots,
 }
 
 impl Default for EngineState {
@@ -272,6 +276,7 @@ impl EngineState {
             recaps: DeathRecaps::default(),
             swings: SwingTrack::default(),
             cast_carry: CastCarry::default(),
+            fear_dots: FearDots::default(),
         }
     }
 

@@ -41,10 +41,12 @@
 //      2026-12-29  and in the same epoch: a pet sentence with no owner (`Sorry, Master... calming down.`) keeps the pet's damage, and a group
 //                  mate's pet no longer takes the fights an older pet of its name had (combat/ingest.rs
 //                  `pet_sentence`, rekey.rs): an archive folded before lacks that damage or credits it to the mate.
+//  11  2026-12-30  your damage over time ticks while you are charmed or feared, which the log prints with no caster
+//                  (combat/feardots.rs): an archive folded before lacks that damage.
 
 import type { Segment } from './segment'
 
-export const ARCHIVE_REREAD_EPOCH = 10
+export const ARCHIVE_REREAD_EPOCH = 11
 
 /** The epoch an archive was folded at: 0 for one written before the epoch existed. */
 export function segmentEpoch(s: Pick<Segment, 'producedBy'>): number {

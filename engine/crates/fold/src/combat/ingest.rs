@@ -57,6 +57,7 @@ pub fn ingest_event(st: &mut EngineState, ev: &Event) {
     // The three deadline models age out on the LOG clock, driven from the event stream and from the
     // snapshot — whichever observes the deadline first acts. The nudge sweep is ungated by
     // `hydrating` because a model that can only be armed live sweeps for nothing in a replay.
+    st.fear_dots.read_line(ev);
     st.sweep_charm(ev.ts());
     st.sweep_ally(ev.ts());
     st.pet_nudge.sweep(ev.ts());
@@ -606,8 +607,9 @@ fn ingest_combat(st: &mut EngineState, ev: &Event) -> bool {
 /// old one.
 fn ingest_damage(st: &mut EngineState, ev: &Event) {
     // Caster-less other-player DoTs (`attacker: null`) are not our fight, and the raw line is what
-    // the ring keeps: there is nothing else to say about a line nobody owns.
-    let Some(attacker) = ev.str(Key::Attacker) else {
+    // the ring keeps: there is nothing else to say about a line nobody owns. Yours read the same
+    // while you are charmed or feared (`feardots.rs`).
+    let Some(attacker) = ev.str(Key::Attacker).or_else(|| feared_caster(st, ev)) else {
         // …except a hit on YOU that names no source (lava, a fall): damage taken all the same.
         if id_key_ref(ev.str(Key::Target).unwrap_or_default()) == "you" {
             let modifiers = ev.arr_str(Key::Modifiers);
@@ -625,6 +627,9 @@ fn ingest_damage(st: &mut EngineState, ev: &Event) {
     let modifiers = ev.arr_str(Key::Modifiers);
     swing::note(st, ev, &modifiers);
     let dmg = to_damage_event(st, ev, attacker, &modifiers);
+    if ev.str(Key::Attacker).is_some() {
+        st.fear_dots.note_own(&dmg);
+    }
     deathrecap::note_hit(st, &dmg);
     // The origin verdict names the LANE, so it is reached before `route()` folds the hit — and
     // exactly once, because it CONSUMES the cast claim. Asking twice would take two claims off one
@@ -658,6 +663,14 @@ fn ingest_damage(st: &mut EngineState, ev: &Event) {
         0
     };
     fold_damage_analytics(st, &dmg, delta, &at, origin);
+}
+
+/// "You" for a tick with no caster that is yours all the same.
+fn feared_caster(st: &mut EngineState, ev: &Event) -> Option<&'static str> {
+    let dot = ev.str(Key::Dtype) == Some("dot");
+    let target = ev.str(Key::Target).unwrap_or_default();
+    let spell = ev.str(Key::Skill).unwrap_or_default();
+    (dot && st.fear_dots.claims(ev.ts(), target, spell)).then_some("You")
 }
 
 /// Where one of your spell effects came from, decided before the line is routed because the answer
