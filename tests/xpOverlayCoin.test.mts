@@ -45,12 +45,12 @@ test('the coin row states platinum per hour and the total received', () => {
   assert.ok(coin, 'drawn by default')
   assert.equal(coin.label, 'Coin')
   assert.match(`${coin.value} ${coin.unit}`, /pp\/hr$/)
-  assert.equal(coin.detail, '5pp 1sp')
+  assert.equal(coin.total, '5pp 1sp')
 })
 
 test('no coin in the slice is a measured zero, and the row can be switched off', () => {
   const s = snap([], [])
-  assert.equal(view(s).rows.find((r) => r.id === 'coin')?.detail, '0cp')
+  assert.equal(view(s).rows.find((r) => r.id === 'coin')?.total, '0cp')
   const off = toggleXpRow('coin', undefined)
   assert.deepEqual(off, ['xp', 'eta', 'motes'])
   assert.equal(view(s, off).rows.some((r) => r.row === 'coin'), false)
