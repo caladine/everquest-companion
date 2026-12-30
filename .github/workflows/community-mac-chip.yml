@@ -6,8 +6,8 @@
 # under Rosetta, and mac-smoke.mts `--arch x64` checks that app and engine really ran as Intel programs. The steps marked
 # "Intel:" run for x64 only.
 #
-# With a tag, this file is main_community's and everything it builds and runs is the tag's. The Intel steps need nothing new
-# from the tag; an older mac-smoke.mts only leaves out the `--arch` checks.
+# With a tag, this file is main_community's and everything it builds and runs is the tag's. The Intel job needs
+# a mac-smoke.mts that knows `--arch` in the tag: an older one gives up on the slow start under Rosetta, and the job is red.
 #
 # Least privilege: the build job, which runs the whole dependency tree and the app, has a read-only token; the job that can
 # write to the release, and the one that can start a workflow, run no npm and nothing from the app. Every input reaches scripts as an env var, never pasted into a `run:`.
