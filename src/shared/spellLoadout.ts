@@ -462,7 +462,7 @@ function newest(c: LoadoutCandidate): number {
 }
 
 /** The catalog's `Pet` and `Summoned Pet` targets (owner, 2026-11-15, on Strengthen Death). */
-function landsOnPet(s: UnlockSpell): boolean {
+export function landsOnPet(s: UnlockSpell): boolean {
   const target = s.targetType?.trim().toLowerCase()
   return target === 'pet' || target === 'summoned pet'
 }

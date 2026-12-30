@@ -171,6 +171,67 @@ async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
   await setFold(page, 'spell-suggest-fold-missing', '[data-testid="spell-advice-missing"]', false).catch(() => undefined)
 }
 
+/** The fold's line and the table's rows once a set's chip is pressed with "Next motes" open. */
+async function openMotes(page: Page, kind: string): Promise<{ line: string; rows: string[]; gains: string[]; kinds: string[] }> {
+  const shown = (): Promise<string[]> => attrs(page, '[data-testid="spell-suggest-list"]', 'data-kind')
+  await settle(() => countOf(page, `[data-testid="spell-suggest-${kind}"]`), (n) => n === 1, { timeoutMs: 15_000 })
+  // A press on the chip that is already on lets it go, so the set step 7 left open is not pressed again.
+  if ((await settle(shown, (k) => k.length > 0, { timeoutMs: 5_000 }))[0] !== kind) await page.click(`[data-testid="spell-suggest-${kind}"]`)
+  await settle(shown, (k) => k[0] === kind, { timeoutMs: 15_000 })
+  await setFold(page, 'spell-suggest-fold-advice', '[data-testid="spell-advice-details"]', true)
+  const rows = await settle(() => attrs(page, '[data-testid="spell-advice-row"]', 'data-spell'), (n) => n.length > 0, { timeoutMs: 10_000 })
+  return {
+    line: await page.$eval('[data-testid="spell-suggest-fold-advice"]', (el) => el.textContent ?? ''),
+    rows,
+    gains: await page.$$eval('[data-testid="spell-advice-gain"]', (els) => els.map((el) => el.textContent ?? '')),
+    kinds: await attrs(page, '[data-testid="spell-advice-kind"]', 'data-kind')
+  }
+}
+
+/** The cost is the last column: it is read without scrolling the table sideways. */
+async function expectCostShown(page: Page, where: string): Promise<void> {
+  const over = await page.$eval('[data-testid="spell-advice-table"]', (t) => {
+    const box = t.parentElement?.closest('div')
+    return box === null || box === undefined ? -1 : t.getBoundingClientRect().right - box.getBoundingClientRect().right
+  })
+  check(`8. the motes column shows whole, ${where}`, over <= 1 && over >= -2000, `${String(Math.round(over))} px past its box`)
+}
+
+/**
+ * STEP 8: the owner's own case (2026-12-30: "Inner fire adds so little, why is it recommended for upgrade first?"), a
+ * Warrior / Shaman / Monk at 55. The window is loaded again for the classes, so this is the spec's last step.
+ */
+export async function stepMotesOrder(app: ElectronApplication, page: Page, classPinKey: string): Promise<void> {
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify(['WAR', 'SHM', 'MNK'])), classPinKey)
+  // The widths step 2g dragged are let go, so the table is seen as it opens.
+  await page.evaluate((k) => localStorage.removeItem(k), 'eq.spells.setAdvice.widths')
+  await page.reload()
+  await page.waitForSelector('[data-testid="nav-overview"]', { timeout: 60_000 })
+  await page.click('[data-testid="nav-spells"]')
+  await page.click('[data-testid="tab-spellLines"]')
+  await page.click('[data-testid="spell-lines-pane-lines"]')
+  await setFold(page, 'spell-lines-change', '[data-testid="spell-lines-level"]', true)
+  await page.fill('[data-testid="spell-lines-level"]', '55')
+  await setFold(page, 'spell-lines-change', '[data-testid="spell-lines-level"]', false)
+  const buffs = await openMotes(page, 'buff')
+  check('8. Buffs at 55: Talisman of Kragg leads, its gain in HP', buffs.line.startsWith('Next motes: Talisman of Kragg +11 HP') && buffs.rows[0] === 'Talisman of Kragg', `${buffs.line} | ${buffs.rows.join(', ')}`)
+  check('8. …every gain is in real numbers, never a percent, and one kind needs no heading', buffs.gains.every((g) => !g.includes('%')) && buffs.kinds.length === 0, buffs.gains.join(' | '))
+  for (const width of [900, 1280]) {
+    await resizeMainWindow(app, page, { width, height: 1000 })
+    await expectNoSidewaysScroll(page, ['[data-testid="spell-suggest"]'], `next motes, Buffs at ${String(width)} px`)
+    await expectCostShown(page, `Buffs at ${String(width)} px`)
+    await shoot(app, page, `8-next-motes-buffs-55-${String(width)}`)
+  }
+  const combat = await openMotes(page, 'damage')
+  check('8. Combat ranks each kind apart, damage first, and its line says so', combat.line.startsWith('Next motes for damage: ') && combat.kinds[0] === 'damage' && combat.kinds.length > 1, `${combat.line} | ${combat.kinds.join(', ')}`)
+  for (const width of [900, 1280]) {
+    await resizeMainWindow(app, page, { width, height: 1000 })
+    await expectNoBrokenWords(page, '[data-testid="spell-advice-table"]', `the motes table of a Combat set at ${String(width)} px`)
+    await expectCostShown(page, `Combat at ${String(width)} px`)
+    await shoot(app, page, `8-next-motes-combat-55-${String(width)}`)
+  }
+}
+
 /** Both, on the Heals set the caller has open. */
 export async function stepPicksAndAdvice(app: ElectronApplication, page: Page): Promise<void> {
   await page.click('[data-testid="spell-suggest-heal"]')

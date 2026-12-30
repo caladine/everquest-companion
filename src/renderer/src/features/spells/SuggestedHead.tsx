@@ -84,7 +84,7 @@ function Folds({ folds }: { folds: readonly Fold[] }): JSX.Element {
 /** The row and the folds, with the saving parts when there is a character file to save into. */
 function Frame({ p, actions, notes, changes }: { p: SuggestedHeadProps; actions?: ReactNode; notes?: ReactNode; changes?: Fold }): JSX.Element {
   const { set, at } = p
-  const advice = useMemo(() => adviseSet(set.gems, { spells: at.data.spells, level: at.level, ranks: at.ranks }), [set.gems, at.data.spells, at.level, at.ranks])
+  const advice = useMemo(() => adviseSet(set.gems, { spells: at.data.spells, level: at.level, ranks: at.ranks, classes: at.classes, kind: set.kind }), [set.gems, set.kind, at.data.spells, at.level, at.ranks, at.classes])
   const some = set.gems.length > 0
   const missing = missingLabel(advice, at.exported)
   const blurb = BLURB[set.kind]
