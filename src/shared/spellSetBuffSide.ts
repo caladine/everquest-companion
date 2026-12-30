@@ -22,7 +22,7 @@
 //
 // THE BUFF SET IS WHAT YOU PUT UP AND KEEP (owner, 2026-12-01, on the WAR/MNK/SHM set at 50: "these
 // suggestions are showing buffs are that are not as long lived and are more like combat buffs to
-// me"; "form of the bear is also sort of, useless bedcause it only gives 1 hp or whatever"). Two
+// me"; "form of the bear is also sort of, useless bedcause it only gives 1 hp or whatever"). Three
 // rules, Buffs only (the Pet set and the shared candidate pool are untouched), each buff it drops
 // listed under "left out" with its reason:
 //
@@ -40,6 +40,8 @@
 //     Enchanter's elemental and race illusions), the spells whose purpose is the stats 46 to 300
 //     (the wolf forms, Lich, Call of Bones). No value floor for every buff could do it: Agility (22)
 //     and the resist buffs (20) score below Form of the Bear and the owner keeps them.
+//   * FRAGILE (fork #64): a buff the first attack or cast ends (Scale of Wolf, Spirit of Scale). Casting the
+//     next buff of the set would already end it.
 //
 // THE PERMANENT SET (fork #15, TrukkD 2026-12-02: "a new Suggested Set called "Permanent Buffs" ...
 // all the permanent buffs that are usually cast only after a death. Spells like the Damage Shields,
@@ -178,6 +180,7 @@ function notKeptUp(c: LoadoutCandidate, s: UnlockSpell | undefined, level: numbe
   const client = c.view === undefined ? undefined : { formula: c.view.buffDurationFormula, value: c.view.buffDuration }
   const ms = durationMsAt(client, s?.durationMs, level)
   if (ms !== undefined && ms < buffKeepFloorMs(level)) return `short: ${minutesText(ms)} min`
+  if (s?.fragile === true) return 'breaks when you attack or cast'
   if (isIllusion(c, s) && c.score < ILLUSION_MIN_WORTH) return `illusion, small: ${buffWhy(c.grants)}`
   return undefined
 }

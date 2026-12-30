@@ -71,7 +71,8 @@ test("the owner's WAR/SHM/MNK at 50, catalog alone: one DoT per kind, the roles 
       'Shock of Venom: DD #1',
       'Envenomed Bolt: DoT #1, poison',
       'Plague: DoT #2, disease',
-      'Gale of Poison: AOE #1',
+      // The area spell's gem, Gale of Poison (spellCombatProc.ts).
+      'Spirit of the Puma: Weapon proc',
       "Togor's Insects: Slow",
       'Malosi: Malo',
       'Incapacitate: Cripple',
@@ -100,7 +101,8 @@ test('Odium is a DoT wherever the client row is read: in the DoT table, the curs
       'Envenomed Bolt: DoT #1, poison',
       'Odium: DoT #2, curse',
       'Plague: DoT #3, disease',
-      'Gale of Poison: AOE #1',
+      // The area spell's gem, Gale of Poison (spellCombatProc.ts).
+      'Spirit of the Puma: Weapon proc',
       "Togor's Insects: Slow",
       'Malosi: Malo',
       'Incapacitate: Cripple',
@@ -186,7 +188,7 @@ test('no role for a blind, a short heal over time, a pet buff or a damage spell 
     spell('Bug Slow', { grants: [grant('HASTE', -30)] })
   ]
   const rows = new Map([row('Flash', 'debuff'), row('Snare HoT', 'hot'), row('Pet Haste', 'buff'), row('Bug Slow', 'debuff')])
-  assert.deepEqual(combatRoles(spells, rows, { heal: [], hot: [] }, { ...AT50, taken: new Set(['Bug Slow']) }), { first: [], low: [], later: [] })
+  assert.deepEqual(combatRoles(spells, rows, { heal: [], hot: [] }, { ...AT50, taken: new Set(['Bug Slow']) }), { first: [], low: [], later: [], procs: [] })
 })
 
 test("the regen rule's minute is spellMetrics' one copy: a minute or more, or no known length, is a regen", () => {

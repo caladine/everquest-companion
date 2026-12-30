@@ -18,7 +18,8 @@
 //   COMBAT    and over DD, DoT and AE: the best of each table before any second pick. Combat's first
 //             damage round holds the best DoT of each kind (poison, disease, curse ...), then the
 //             other jobs a fight needs (slow, malo, cripple, dispel, cure, haste, regen, heal, pet,
-//             then a damage shield if a gem is left; `spellCombatRoles.ts` holds the rule).
+//             then a damage shield if a gem is left; `spellCombatRoles.ts` holds the rule). A short
+//             weapon proc buff takes a free gem, else an area spell's (`spellCombatProc.ts`).
 //
 // Two things are added, both from the Lines tab:
 //
@@ -72,6 +73,7 @@ import {
 } from './bestSpells'
 import { COMBAT_TABLES, combatSet } from './spellCombatSet'
 import { combatGemOrder, combatRoles, dotKind, type RoleGem } from './spellCombatRoles'
+import { NO_PROCS, placeProc, stillLeft, type CombatLeftOut, type ProcPool } from './spellCombatProc'
 import { DEFAULT_STAT_WEIGHTS, buffWeights, loadoutCandidates } from './spellLoadout'
 import { partyCandidates, type PartyMember } from './spellParty'
 import { suggestBuffSide, type BuffSideResult, type SuggestedBuffSide } from './spellSetBuffSide'
@@ -189,7 +191,7 @@ export interface SuggestedGem {
   stackUnknown?: true
 }
 
-export interface SuggestedSet {
+export interface SuggestedSet extends CombatLeftOut {
   kind: SuggestPaneKind
   label: string
   /** Best first, at most `gemCount`. */
@@ -308,12 +310,12 @@ function suggestCasts(
   classes: readonly ClassAbbr[],
   level: number,
   ctx: CastContext & { simulate: number }
-): { all: SuggestedGem[]; figured: Figured } {
+): { all: SuggestedGem[]; figured: Figured; pool: ProcPool } {
   const picked = pickCasts(spells, classes, level, ctx)
   // Simulate upgrade moves the figures only: the picks stay what the ranks the log saw give.
   const figureTabs = ctx.simulate > 0 ? rankedTables(spells, classes, level, ctx) : picked.tabs
   const figured: Figured = (gems) => withFigures(gems, figureTabs)
-  return { all: figured(picked.gems), figured }
+  return { all: figured(picked.gems), figured, pool: picked.pool }
 }
 
 function pickCasts(
@@ -321,7 +323,7 @@ function pickCasts(
   classes: readonly ClassAbbr[],
   level: number,
   ctx: CastContext
-): { gems: SuggestedGem[]; tabs: Readonly<Record<BestSpellTab, BestSpellsTable>> } {
+): { gems: SuggestedGem[]; tabs: Readonly<Record<BestSpellTab, BestSpellsTable>>; pool: ProcPool } {
   const tabs = rankedTables(spells, classes, level, { ranks: ctx.ranks, undead: ctx.undead })
   const only = admitOnly(ctx.undead)
   const hints = hintsByNewer(castBeats(tabs, ctx.which, ctx, only))
@@ -345,7 +347,7 @@ function pickCasts(
       p.rank
     )
   }))
-  if (!ctx.roles) return { gems, tabs }
+  if (!ctx.roles) return { gems, tabs, pool: NO_PROCS }
   // Combat: the other jobs a fight needs, after the first damage round (spellCombatRoles.ts).
   const names = (t: BestSpellTab): string[] => tabs[t].shown.map((r) => r.name)
   const at = { taken: new Set(gems.map((g) => g.name)), level, ...(ctx.views === undefined ? {} : { views: ctx.views }) }
@@ -353,7 +355,7 @@ function pickCasts(
   const strip = ({ role: _role, ...g }: RoleGem): SuggestedGem => g
   const placed = set.picks.map((p, i) => ({ gem: gems[i], tab: p.tab, place: p.place, ...(kinds[i] === undefined ? {} : { kind: kinds[i] }) }))
   const order = { first: roles.first.map(strip), low: roles.low.map(strip), later: roles.later.map(strip) }
-  return { gems: combatGemOrder(placed, order, ctx.gems), tabs }
+  return { gems: combatGemOrder(placed, order, ctx.gems), tabs, pool: { procs: roles.procs.map(strip), area: new Set(set.picks.filter((p) => p.tab === 'aoe').map((p) => p.name)) } }
 }
 
 /** Older rung (case folded) -> its hint against the newer listed rung, for each one the log saw beat it. */
@@ -381,7 +383,7 @@ function pickAll(
   classes: readonly ClassAbbr[],
   level: number,
   query: SuggestQuery & { gems: number }
-): { side: BuffSideResult | null; all: SuggestedGem[]; figured: Figured } {
+): { side: BuffSideResult | null; all: SuggestedGem[]; figured: Figured; pool: ProcPool } {
   const { kind } = query
   // An excluded spell is no candidate: the lines, tables and roles below never see it. Nor is a missing one, with "Hide missing".
   const excluded = outOfSolve(query, kind)
@@ -390,7 +392,7 @@ function pickAll(
   const simulate = query.simulate ?? 0
   if (isBuffKind(kind)) {
     const side = suggestBuffSide(spells, classes, level, { ...ctx, side: kind === 'buff' ? 'self' : kind, views: query.views, party: query.party, simulate, seen: query.seen, excluded })
-    return { side, all: side.gems, figured: (gems) => gems }
+    return { side, all: side.gems, figured: (gems) => gems, pool: NO_PROCS }
   }
   const casts = suggestCasts(own, classes, level, {
     ...ctx,
@@ -414,23 +416,22 @@ export function suggestSpellSet(
   level: number,
   query: SuggestQuery
 ): SuggestedSet {
-  const { kind } = query
+  const { kind, known } = query
   const gemCount = query.gems ?? SPELL_SET_GEMS
   const label = SUGGEST_PANE_KINDS.find((k) => k.kind === kind)?.label ?? kind
   if (classes.length === 0) return { kind, label, gems: [], gemCount, more: 0 }
   const moted = moteDownFor(data, classes, level, query)
   const picked = pickAll(moted.data.spells, classes, level, { ...query, gems: gemCount, ranks: moted.ranks })
-  const { side } = picked
-  const all = withNeeds(picked.all, moted.needs)
-  const more = Math.max(0, all.length - gemCount)
+  const { side, pool } = picked
   const at = { kind, overrides: query.overrides ?? {}, spells: moted.data.spells, classes, level, ranks: moted.ranks, gemCount, side }
+  const { all, left } = placeProc(withNeeds(picked.all, moted.needs), { ...at, procs: withNeeds(pool.procs, moted.needs), area: pool.area, party: query.party, picked: (gems) => placePicks(gems, at).gems })
+  const more = Math.max(0, all.length - gemCount)
   const placed = placePicks(all.slice(0, gemCount), at)
   const shown = placed.gems.some((g) => g.pickedOver !== undefined) ? withNeeds(picked.figured(placed.gems), moted.needs) : placed.gems
   const names = shown.map((g) => g.name)
   const buffs = side === null ? {} : { buffs: { ...side.side, left: side.side.left.filter((r) => !names.includes(r.name)), totals: side.totalsFor(names, placed.blocked) } }
   const kept = excludedNow(query.overrides, kind, at)
-  const rest = { ...buffs, ...(placed.ignored.length === 0 ? {} : { ignored: placed.ignored }), ...(kept.length === 0 ? {} : { excluded: kept }) }
-  const { known } = query
+  const rest = { ...buffs, ...stillLeft(left, names), ...(placed.ignored.length === 0 ? {} : { ignored: placed.ignored }), ...(kept.length === 0 ? {} : { excluded: kept }) }
   if (known === undefined || known === null) return { kind, label, gems: shown, gemCount, more, ...rest }
   const gems = shown.map((g) => ({ ...g, seen: isKnown(g.name, known) }))
   return { kind, label, gems, gemCount, more, unseen: gems.filter((g) => !g.seen).length, ...rest }

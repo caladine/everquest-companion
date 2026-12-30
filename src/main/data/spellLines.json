@@ -8885,6 +8885,18 @@
     "ladder": true
    },
    {
+    "id": "cheetah-line",
+    "name": "Spirit of Cheetah",
+    "category": "movement",
+    "members": [
+     {
+      "name": "Spirit of Cheetah",
+      "level": 21
+     }
+    ],
+    "ladder": true
+   },
+   {
     "id": "cripple",
     "name": "Cripple line (STR/AGI/AC debuff)",
     "category": "stat-debuff",
@@ -9708,10 +9720,6 @@
      {
       "name": "Spirit of Wolf",
       "level": 9
-     },
-     {
-      "name": "Spirit of Cheetah",
-      "level": 21
      },
      {
       "name": "Scale of Wolf",

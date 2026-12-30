@@ -77,6 +77,11 @@ Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../
 - **A newer buff or debuff replaces an older one only when it is worth at least as much as a whole**, both at base rank
   (`spellWholeWorth.ts`, owner 2026-12-27: Spirit of Bih`Li keeps its gem from Spirit of Scale). Otherwise both stay listed. Kinds with
   no readable worth keep the line's order.
+- **A buff that breaks on the first attack or cast is worth nothing** (`UnlockSpell.fragile`, the page's `Make Fragile`, the client's
+  effect 94: Scale of Wolf, Spirit of Scale). It takes no Buffs gem and replaces no other spell (fork #64).
+- A short sprint is not a version of a long buff: a line in `spellLines.json` that says so hides the long one everywhere (Spirit of
+  Cheetah did it to a shaman's Spirit of Wolf). Fix it in `CORRECTIONS` of `scripts/gen-spell-lines.ts`, never by hand. A general
+  "a short buff replaces no long one" rule was tried and is too broad: it moved Yaulp, Lich, Augmentation and Strengthen.
 - Buff weights go by class (`buffWeights`): Charisma counts only for a Bard or an Enchanter. A pet's buffs keep the default table.
 - A spell's cost in motes is always `spellMotes.ts` over the Mote calculator's `mixPlan`. What to get is never above Major
   (`SURE_DROP_TOP_TIER`).
@@ -103,6 +108,11 @@ Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../
 - The Upgrades tab reads a spell at the level it is gained, the set at the set's level, so their figures can differ. The
   Upgrades tab still shows no bigger stat for a ranked buff.
 - Open: `spellLoadout.ts` still has its own `DEFAULT_STAT_WEIGHTS` instead of the Plan's `roleWeights`.
+- The gem choice is the app's, not an owner ruling (fork #64): `spellCombatProc.ts` gives one short weapon proc buff (Spirit of the Puma,
+  Call of Fire, Boon of the Garou) a Combat gem after the order is settled. A free gem, else the lowest area damage spell's in the set;
+  never a DoT's or a role's, so the DoT ruling stands. No area spell to take: the set does not move. `SuggestedSet.left` names what has
+  no gem and why. A set of pure casters (with no class that has disciplines) gets none, unless a group-mate it can be cast on melees.
+  The game's spell file makes Call of Fire permanent, so with it the spell is in Permanent, not Combat.
 
 The screen:
 
