@@ -101,7 +101,6 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   not proven: the reporter was still on 0.1.90 and on native Wayland, where a window opened locked cannot resize itself. They
   said it starts on unpinning, also stops from the taskbar's own Resize, and gets better 5 to 10 minutes after the start; the last
   is not explained. Next: ask them for 0.1.91's result, and whether the process runs with `--ozone-platform=x11`.
-- `skipTaskbar` does nothing on Linux (Electron 45.5.0 has only Windows code for it): an overlay opened unlocked sits in the KDE taskbar.
 - A screen that changes size leaves the stored place alone and the overlay goes back when the screen does, managed or not
   (0.1.91 under KWin 5.27 on Xvfb, `xrandr --fb`, 2026-12-30). Known and left: a monitor change in the 600 ms before a drag is
   saved puts the overlay back where it was stored. The app cannot tell a player's drag from the desktop moving the window.
