@@ -3,7 +3,7 @@
 What players should read about work merged after 0.1.91. The release skill (step 1.4) uses these lines, then empties the list.
 Rewrite them for players then. Keep the thanks.
 
-- Combat: a damage over time bar now says how many ticks landed, like "6 ticks · 39dmg each", in the Combat tab and the overlay. Thanks to Sillis and Malkil.
-- Combat: in "Damage by mob", mobs with the same name share one row, like "a goblin slavedriver x4". The log never says which of them was hit, so the old split between them was a guess.
-- Combat: your damage over time keeps counting as yours while you are charmed or feared.
-- Linux: an overlay no longer shows as "DPS Overlay" in the taskbar.
+- Combat: every bar with damage over time now says how many ticks landed, like "6 ticks · 39dmg each", in the Combat tab and the overlay. A spell that also hits when it lands says those hits after the ticks. Thanks to Sillis and Malkil.
+- Combat: in "Damage by mob", mobs with the same name share one row, like "a goblin slavedriver x4". The log never says which of them was hit, so the old split between them was a guess. The number counts only the mobs the fight can prove, so it can be low after a lull of 20 seconds, and a row shows no number when it proves one.
+- Combat: your damage over time keeps counting as yours while you are charmed or feared, when the same spell of yours ticked on that mob in the 13 seconds before.
+- Linux on X11: an overlay no longer shows as "DPS Overlay" in the taskbar. On native Wayland it still can.
