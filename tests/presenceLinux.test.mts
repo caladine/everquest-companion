@@ -65,6 +65,8 @@ class Desk {
       bounds: (window) => Promise.resolve(window in this.windows ? { x: 10, y: 20, width: 1920, height: 1080 } : null),
       pointer: () => Promise.resolve(this.pointer),
       cursorDrawn: () => Promise.resolve(this.drawn),
+      focus: () => Promise.resolve(),
+      addState: () => Promise.resolve(),
       close: () => undefined
     }
   }

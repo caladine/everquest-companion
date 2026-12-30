@@ -100,6 +100,8 @@ export interface X11Client {
   cursorDrawn(): Promise<boolean | null>
   /** Give a window the keyboard. Resolves once the server has done it, or refused. */
   focus(window: number): Promise<void>
+  /** Ask the window manager to add up to two states to a window it manages; `type` is the `_NET_WM_STATE` atom. No answer comes back. */
+  addState(window: number, type: number, states: readonly number[]): Promise<void>
   close(): void
 }
 
@@ -273,6 +275,12 @@ function client(wire: Wire, root: number): X11Client {
     },
     async focus(window) {
       wire.tell(request(42, 2, [window, 0])) // SetInputFocus; back to its parent when it goes; now
+      await wire.ask(request(43, 0, [])) // GetInputFocus: its answer says the other is done
+    },
+    async addState(window, type, states) {
+      // SendEvent to the root, for whoever redirects it (the window manager): a ClientMessage of 32-bit data,
+      // `_NET_WM_STATE` add (1), the atoms, source 1 (an application).
+      wire.tell(request(25, 0, [root, 0x180000, 33 | (32 << 8), window, type, 1, states[0] ?? 0, states[1] ?? 0, 1, 0]))
       await wire.ask(request(43, 0, [])) // GetInputFocus: its answer says the other is done
     },
     close: () => wire.end()
