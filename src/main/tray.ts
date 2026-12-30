@@ -64,6 +64,7 @@ import { devRendererUrl } from './devRendererUrl'
 import { E2E } from './e2e'
 import { logError } from './errorLog'
 import { createMacTray } from './macApp'
+import { beforeFirstShow } from './resizeSync'
 import { getCloseToTray, setCloseToTray } from './storeCloseToTray'
 import { raiseTopmost } from './topmost'
 import { WEB_PREFERENCES, getMainWindow, sendToMain } from './windows'
@@ -140,8 +141,10 @@ export function restoreMainWindow(): void {
   const w = getMainWindow()
   if (!w) return
   if (w.isMinimized()) w.restore()
-  w.show()
-  w.focus()
+  beforeFirstShow(w, () => {
+    w.show()
+    w.focus()
+  })
 }
 
 /**

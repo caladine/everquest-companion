@@ -33,7 +33,7 @@ import { installBackButton } from './appBack'
 import { devRendererUrl } from './devRendererUrl'
 import { E2E } from './e2e'
 import { logError, logInfo } from './errorLog'
-import { overlayMovesItself, overlayWindowType } from './overlayWindowType'
+import { overlayMovesItself, overlayWindowType, windowManagerManages } from './overlayWindowType'
 import { OVERLAY_TITLE, isStripKind, opaqueStripRests, overlayDefaultSize, overlayResizes, overlaySizeLimits } from './overlayLayout'
 // WHERE AN OVERLAY IS, HOW TALL IT IS, AND WHICH OF THAT IS WRITTEN DOWN (JOS-187 + JOS-386). Its
 // own module for the reason overlaySnapDrag.ts and OVERLAY_TITLE are: this file is at the
@@ -80,6 +80,7 @@ import { getOverlayConfig, getWindowBounds, setOverlayConfig } from './store'
 import { declareWindowPlacement, flushWindowState, rememberWindowState } from './windowMemory'
 import { DEFAULT_MAIN_WINDOW_SIZE } from './windowState'
 import { setWindowSeen } from './windowSeen'
+import { beforeFirstShow, dropResizeSync } from './resizeSync'
 // The main window's text size (JOS-123). Its own module because store.ts is at the 400-code-line
 // ceiling — see the banner there.
 import { getUiScale } from './uiScale'
@@ -422,6 +423,7 @@ export function createMainWindow(): void {
       zoomFactor: getUiScale()
     }
   })
+  dropResizeSync(mainWindow)
 
   // E2E: never show (and therefore never focus) the window — the harness drives it
   // entirely through the renderer's DOM while the user is playing.
@@ -434,9 +436,11 @@ export function createMainWindow(): void {
   // window was CONSTRUCTED at its normal bounds, so the restore button lands back where the user
   // left it rather than on some fresh default.
   mainWindow.on('ready-to-show', () => {
-    if (E2E) return
-    if (stored?.maximized === true) mainWindow?.maximize()
-    mainWindow?.show()
+    if (E2E || mainWindow === null) return
+    beforeFirstShow(mainWindow, () => {
+      if (stored?.maximized === true) mainWindow?.maximize()
+      mainWindow?.show()
+    })
   })
 
   // Frameless title bar (Task #23): push maximize state so the React max/restore
@@ -689,9 +693,20 @@ function applyOpaqueStripVisibility(kind: OverlayKind, idle: boolean): void {
   // remembered capture state on the way back, which re-runs this with the same `idle` — so a card
   // still alive brings its strip up the moment the game is back.
   if (idle || E2E || overlaysInvisible() || w.isVisible()) return
-  w.showInactive()
-  assertTopmost(w)
-  raiseCursorRing()
+  showOverlay(w, () => {
+    if (opaqueStripResting(kind) || overlaysInvisible()) return
+    w.showInactive()
+    assertTopmost(w)
+    raiseCursorRing()
+  })
+}
+
+/** Show an overlay, on XWayland a moment later the first time (resizeSync.ts). Overlays hidden in that moment stay hidden. */
+function showOverlay(w: BrowserWindow, show: () => void): void {
+  const hiddenBefore = overlaysHiddenNow
+  beforeFirstShow(w, () => {
+    if (overlaysHiddenNow !== true || hiddenBefore === true) show()
+  })
 }
 
 // ---- `setFocusable` IS NOT AN ATTRIBUTE WRITE, IT MOVES THE FOREGROUND (JOS-199) --------------
@@ -808,7 +823,7 @@ export function reconcileOverlayDisplays(): void {
 export function createOverlayWindow(kind: OverlayKind): void {
   const existing = overlayWindows[kind]
   if (existing && !existing.isDestroyed()) {
-    if (!E2E) existing.show()
+    if (!E2E) showOverlay(existing, () => existing.show())
     return
   }
   // OPAQUE-OVERLAY COMPATIBILITY MODE (JOS-40; automatic under Wine since JOS-31). Read here, at
@@ -896,6 +911,7 @@ export function createOverlayWindow(kind: OverlayKind): void {
     webPreferences: WEB_PREFERENCES(join(__dirname, '../preload/overlay.js'))
   })
   overlayWindows[kind] = w
+  if (overlayResizes(kind) && windowManagerManages(locked)) dropResizeSync(w)
   // A new window has asked for nothing: what the last one asked for is not its answer.
   overlayDesiredIgnore[kind] = undefined
   overlayDesiredIdle[kind] = undefined
@@ -930,15 +946,17 @@ export function createOverlayWindow(kind: OverlayKind): void {
       replayMouseMode(kind)
       return
     }
-    // showInactive so opening the overlay never steals focus from the game.
-    w.showInactive()
-    // A window born while the overlays are PARKED (JOS-427) is born invisible the same way its
-    // siblings are — the user opened it from the Companion menu, and it appears when they land
-    // back in the game, exactly as the already-open ones will.
-    setWindowSeen(w, !overlaysInvisible())
-    assertTopmost(w)
-    replayMouseMode(kind)
-    raiseCursorRing()
+    showOverlay(w, () => {
+      // showInactive so opening the overlay never steals focus from the game.
+      w.showInactive()
+      // A window born while the overlays are PARKED (JOS-427) is born invisible the same way its
+      // siblings are — the user opened it from the Companion menu, and it appears when they land
+      // back in the game, exactly as the already-open ones will.
+      setWindowSeen(w, !overlaysInvisible())
+      assertTopmost(w)
+      replayMouseMode(kind)
+      raiseCursorRing()
+    })
   })
 
   // Hand the window to ./overlayBounds.ts, which persists where the USER leaves it (never one of
@@ -1184,13 +1202,15 @@ export function setOverlaysHidden(hidden: boolean): void {
     // An OPAQUE strip with nothing queued must not come back as a solid rectangle: its
     // visibility belongs to its queue, and the next card brings it up (JOS-40).
     if (opaqueStripResting(kind)) continue
-    w.showInactive()
-    // A gate restore can land while presence has the overlays PARKED (JOS-427) — the user may be
-    // alt-tabbed away while a character-switch fold ends. The show must come up at the park's
-    // opacity, or the restore itself would flash five windows over whatever they switched to.
-    setWindowSeen(w, !overlaysInvisible())
-    assertTopmost(w)
-    applyOverlayLocked(kind, getOverlayConfig(kind).locked)
+    showOverlay(w, () => {
+      w.showInactive()
+      // A gate restore can land while presence has the overlays PARKED (JOS-427) — the user may be
+      // alt-tabbed away while a character-switch fold ends. The show must come up at the park's
+      // opacity, or the restore itself would flash five windows over whatever they switched to.
+      setWindowSeen(w, !overlaysInvisible())
+      assertTopmost(w)
+      applyOverlayLocked(kind, getOverlayConfig(kind).locked)
+    })
   }
   // Overlays re-asserting always-on-top just raised them ABOVE the ring (same 'screen-saver'
   // level; the most recent assertion wins). Put the ring back on top, or the circle slides

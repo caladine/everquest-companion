@@ -69,6 +69,7 @@ import { removedPackIds } from './storeSoundPacks'
 import { scheduleResistWarm } from './resist/warm'
 import { onSpellTableLoaded } from './resist/spellTable'
 import { pushAppKnowledge } from './dataServer/definePush'
+import { beforeFirstShow } from './resizeSync'
 import { startTailing, stopSession } from './session'
 import { STORE_OPEN_START_MS, STORE_READY_MS, flushSettingsStore, getOverlayConfig, getPerfHudPrefs } from './store'
 // The z-order guard's tally, read once at quit (JOS-368; see `logTopmostSavings`).
@@ -229,8 +230,10 @@ if (!gotSingleInstanceLock) {
     // second launch is the user asking for the APP, so the overlays parking is correct.
     logInfo('[everquest-companion] presence: second-instance raise (app relaunched)')
     if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.show()
-    mainWindow.focus()
+    beforeFirstShow(mainWindow, () => {
+      mainWindow.show()
+      mainWindow.focus()
+    })
   })
 
   void app.whenReady().then(() => {

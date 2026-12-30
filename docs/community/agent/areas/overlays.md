@@ -110,6 +110,19 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   left fast 4 of 10). So it is not our code or the log's size. The dead seconds were not seen. Likely, not proven: Chromium 156
   keeps only the first size after a resize sync request, and KWin 6 waits up to 10 seconds for the answer; Electron 46's Chromium
   changed that. The run that would compare Electron 46 was not finished, and KWin 6 was not tried.
+  2026-12-30, KWin 6.8.4 with Xwayland 24.1.15: that is it for the short stops. KWin sends `_NET_WM_SYNC_REQUEST` at each step and drops
+  the pointer's moves until the answer comes, for up to 10 s. Fast drags that followed the pointer all the way: 3 to 7 of 15; with
+  `_NET_WM_SYNC_REQUEST_COUNTER` deleted before the window was first shown, 15 of 15, and the 10 s dead time behind a frozen
+  page was gone. The reporter's own 5 seconds are not proven to be this.
+- So on XWayland we delete that counter from every window the desktop resizes, the main window and an overlay opened unlocked
+  (`resizeSync.ts`). KWin reads it only when it starts to manage a window, at the map: later is too late, and Electron never puts it
+  back. KWin does not look at WM_PROTOCOLS for it, so that stays whole.
+  - Any new call that can be a window's first `show` goes through `beforeFirstShow` (`showOverlay` in windows.ts). It runs at once
+    everywhere else, waits at most 300 ms on XWayland, and then shows the window as before. Guard: `tests/resizeSync.test.mts`.
+  - The price: during a fast drag the picture trails the window (black strips), and is right again after letting go.
+  - `EQ_KEEP_RESIZE_SYNC=1` turns it off. The console output says `fast resize: on (XWayland)` when it worked. `KWIN_X11_NO_SYNC_REQUEST=1` is
+    KWin's own switch for all its windows. A plain X11 desktop (no XWAYLAND extension) and native Wayland are unchanged.
+  - Our own build of it was not run on KWin yet (2026-12-30): the numbers above are from the trial, not from this code.
 - A screen that changes size leaves the stored place alone and the overlay goes back when the screen does, managed or not
   (0.1.91 under KWin 5.27 on Xvfb, `xrandr --fb`, 2026-12-30). Known and left: a monitor change in the 600 ms before a drag is
   saved puts the overlay back where it was stored. The app cannot tell a player's drag from the desktop moving the window.

@@ -35,6 +35,7 @@ import { fitOverlayHeight, refitStripsForTextScale, restoreOverlayGrowBounds } f
 import { setOverlayMouseHold, setOverlayScrolls } from '../overlayHover'
 import { giveKeyboard } from '../overlayKeyboard'
 import { stepOverlayResize } from '../overlayResize'
+import { beforeFirstShow } from '../resizeSync'
 import {
   getMainWindow,
   getOverlayWindow,
@@ -244,8 +245,10 @@ function onFocusViewAsk(focus: AppFocus): void {
     noteOwnWindowRaise()
     logInfo(`[everquest-companion] presence: focusView raise -> ${focus.view} (overlay deep link)`)
     if (w.isMinimized()) w.restore()
-    w.show()
-    w.focus()
+    beforeFirstShow(w, () => {
+      w.show()
+      w.focus()
+    })
   }
   w.webContents.send(IPC.onFocusView, sanitizeFocus(focus))
 }
