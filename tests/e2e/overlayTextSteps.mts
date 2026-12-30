@@ -64,6 +64,29 @@ const pinBox = (overlay: Page): Promise<PinBox | null> =>
 
 const near = (a: number, b: number, by: number): boolean => Math.abs(a - b) <= by
 
+/** How long the mark must stand still to count as placed. */
+const STILL_MS = 1_500
+
+/**
+ * The mark once it stands still. It is drawn at once, placed by the extent the Maps tab wrote, and moves when the zone's
+ * own map has loaded and states its bounds (`overlayExtent`). Read before that, the move looked like the text size's doing
+ * (2026-12-30, red three times in three on a PC with a map pack).
+ */
+async function stillPin(overlay: Page): Promise<PinBox | null> {
+  let last: PinBox | null = null
+  let since = Date.now()
+  return settle(
+    async () => {
+      const now = await pinBox(overlay)
+      if (now === null || last === null || !near(now.x, last.x, 0.1) || !near(now.y, last.y, 0.1)) since = Date.now()
+      last = now
+      return now
+    },
+    (b) => b !== null && Date.now() - since >= STILL_MS,
+    { timeoutMs: 20_000 }
+  )
+}
+
 /** The Map pins overlay: A+ is there and fits, a tracked name grows, and its mark does not move. The log stands in South Ro. */
 export async function stepMapPinsTextSize(app: ElectronApplication, page: Page): Promise<void> {
   await page.evaluate(() => (window as unknown as { eq: { toggleOverlay: (k: string) => Promise<boolean> } }).eq.toggleOverlay('mapPins'))
@@ -76,7 +99,7 @@ export async function stepMapPinsTextSize(app: ElectronApplication, page: Page):
       JSON.stringify({ points: [{ zone: 'sro', id: 'e2e', kind: 'label', name: 'A place to go', pins: [{ x: -300, y: 700 }] }], extents: { sro: { minX: -1000, maxX: 1000, minY: -1000, maxY: 1500 } } })
     )
   })
-  const at100 = await settle(() => pinBox(overlay), (b) => b !== null, { timeoutMs: 20_000 })
+  const at100 = await stillPin(overlay)
   if (!check('a tracked point is drawn with its name', at100 !== null) || at100 === null) return
   const buttons = await overlay.evaluate(() => {
     const f = document.querySelector('[data-testid="map-pins-footer"]')
