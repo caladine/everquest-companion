@@ -12,6 +12,7 @@ import { getScopeSelection, setScopeSelection } from '../scopeSelection'
 import { getSessionMarks, pressNewSession } from '../sessionMarks'
 import { getOverlayConfig, setOverlayConfig } from '../store'
 import { forgetConCardCloses } from '../conCard'
+import { askOverlayLocked, overlayLockMap, pushOverlayLocks, unlockOverlays } from '../overlayLock'
 import { raiseOverlays, resetOverlays } from '../overlayReset'
 import { getOverlaySnap, setOverlaySnap } from '../storeOverlaySnap'
 import { getOverlayTextSize, setOverlayTextSize } from '../storeOverlayTextSize'
@@ -31,16 +32,14 @@ interface RendererErrorPayload {
   name?: string
 }
 import { fitOverlayHeight, refitStripsForTextScale, restoreOverlayGrowBounds } from '../overlayBounds'
-import { setOverlayScrolls } from '../overlayHover'
+import { setOverlayMouseHold, setOverlayScrolls } from '../overlayHover'
 import { giveKeyboard } from '../overlayKeyboard'
 import { stepOverlayResize } from '../overlayResize'
 import {
-  applyOverlayLocked,
   getMainWindow,
   getOverlayWindow,
   isOverlayOpen,
   overlayStateMap,
-  pushBannerLock,
   sendToEveryWindow,
   sendToMain,
   sendToOverlay,
@@ -280,9 +279,12 @@ export function registerWindowIpc(): void {
     // A reset puts each kind's own size and alpha back; Preferences and its prefs cache must hear it.
     broadcastOverlayTextScales()
     broadcastOverlayBgAlphas()
+    pushOverlayLocks()
     return open
   })
   ipcMain.handle(IPC.overlayRaise, () => raiseOverlays())
+  ipcMain.handle(IPC.overlayUnlockAll, () => unlockOverlays())
+  ipcMain.handle(IPC.overlayGetLocks, () => overlayLockMap())
   ipcMain.handle(IPC.overlayGetConfig, (_e, kind: OverlayKind) => getOverlayConfig(kind))
   ipcMain.handle(IPC.overlaySetConfig, (_e, kind: OverlayKind, patch: Partial<OverlayConfig>) => {
     // TEXT SCALE AND BACKGROUND ALPHA ARE ROUTED, NOT FANNED OUT (JOS-405, JOS-407).
@@ -335,11 +337,8 @@ export function registerWindowIpc(): void {
   // (which patches its own state first), so nothing had to tell it. The celebration toast is
   // driven from PREFERENCES as well — "Move it" is in the main window — and a toast overlay
   // that never heard about the change would keep rendering as though it were still locked.
-  ipcMain.on(IPC.overlaySetLocked, (_e, kind: OverlayKind, locked: boolean) => {
-    const next = setOverlayConfig(kind, { locked })
-    applyOverlayLocked(kind, locked)
-    sendToOverlay(kind, IPC.onOverlayConfig, { kind, config: next })
-    if (kind === 'alertBanner') pushBannerLock()
+  ipcMain.on(IPC.overlaySetLocked, (e, kind: OverlayKind, locked: boolean) => {
+    askOverlayLocked(e.sender, kind, locked)
   })
   // Fine-grained pass-through toggle: the meters' hover sensor (locked mode), and the toast
   // overlay's queue transitions (empty ⇒ pass everything through; a card on screen ⇒ capture).
@@ -350,6 +349,7 @@ export function registerWindowIpc(): void {
     setOverlayIgnoreMouse(kind, ignore, typeof idle === 'boolean' ? idle : ignore)
   })
   ipcMain.on(IPC.overlaySetScrolls, (_e, kind: OverlayKind, scrolls: unknown) => setOverlayScrolls(kind, scrolls))
+  ipcMain.on(IPC.overlayMouseHold, (_e, kind: OverlayKind, hold: unknown) => setOverlayMouseHold(kind, hold))
   ipcMain.on(IPC.overlayClose, (_e, kind: OverlayKind) => setOverlayOpen(kind, false))
   // "What I drew is this tall" (JOS-386). ONLY the height moves, only for a kind whose height is
   // its content's, and never into the store as a chosen size — all three of those rules live in

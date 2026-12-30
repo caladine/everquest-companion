@@ -73,6 +73,7 @@ test('the title bar menu keeps its rows and its action rows, now from the shared
   for (const id of ['close-to-tray', 'raise', 'reset']) {
     assert.ok(LIST.includes(`data-testid={\`\${p.testid}-${id}\`}`), `${id} row`)
   }
+  assert.match(LIST, /<UnlockAllRow key="unlock-all" testid=\{p\.testid\} \/>/, 'unlock all, in both places (issue #62)')
 })
 
 test('rows sit a little in from their group header; headers and actions stay flush', () => {

@@ -89,6 +89,7 @@ import {
   initOverlayHover,
   overlayHoverNeeded,
   refreshOverlayHover,
+  refreshOverlayInput,
   stopOverlayHover
 } from './overlayHover'
 import { cursorWatchNeeded, presenceNeeded } from '../shared/presencePrefs'
@@ -475,7 +476,9 @@ let refreshingForOverlays = false
  * its own) and so may the rectangles.
  */
 export function initPresenceEffects(): void {
-  onOverlayHoverStale(() => {
+  onOverlayHoverStale((kind) => {
+    // First and always: it calls nothing back, and Electron has just put its own input shape on the window.
+    refreshOverlayInput(kind)
     if (refreshingForOverlays) return
     refreshingForOverlays = true
     try {

@@ -287,6 +287,12 @@ export const IPC = {
   overlayReset: 'overlay:reset',
   // renderer(main app) -> main: raise every open overlay above other windows (overlayReset.ts).
   overlayRaise: 'overlay:raise',
+  // renderer(main app) -> main: unlock every open overlay (overlayLock.ts). Returns the kinds unlocked.
+  overlayUnlockAll: 'overlay:unlockAll',
+  // renderer(main app) -> main: which overlays are locked, a map by kind (overlayLock.ts).
+  overlayGetLocks: 'overlay:getLocks',
+  // main -> renderer(main app): that map again, after a lock changed anywhere, on the overlay itself included.
+  onOverlayLocks: 'overlay:locks',
   // renderer(main app) -> main: re-fit every open overlay to the screens, then raise them (overlayRecover.ts).
   overlayRecover: 'overlay:recover',
   // renderer(main app) -> main: every action's hotkey (main/hotkeys.ts). Returns HotkeyState.
@@ -312,6 +318,8 @@ export const IPC = {
   // renderer(overlay) -> main: this overlay's list is (not) longer than its window, so the pinned
   // scroll grip has something to scroll (main/overlayHotZone.ts, fork issue #55). Args: kind, boolean.
   overlaySetScrolls: 'overlay:setScrolls',
+  /** overlay -> main, Linux under X11: what a locked overlay holds the mouse for past its lock (shared/overlayMouseHold.ts) */
+  overlayMouseHold: 'overlay:mouseHold',
   // renderer(overlay) -> main: close the overlay from its own close button. Arg: kind.
   overlayClose: 'overlay:close',
   // renderer(overlay) -> main: "what I drew is this tall - make the window fit it" (JOS-386).

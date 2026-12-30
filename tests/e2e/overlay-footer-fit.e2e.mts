@@ -10,6 +10,10 @@
  * AND THE TITLE BAR'S BUTTONS STAY CLEAR (2026-12-28): there too, no text and no other control's box may meet the box of
  * Lock, Close or the button between them, and each takes the pointer (XP's level text and the Map pins chips lay over them).
  *
+ * AND A LOCKED WINDOW'S LOCK IS WHERE THE MOUSE IS TAKEN FOR IT (issue #62): on Linux under X11 a locked overlay takes the
+ * mouse over that spot alone (main/overlayInputShape.ts), so the real lock is measured against it, at the opening size. The page is
+ * loaded as it is there; the X server's half has no window here.
+ *
  * Run: `npm run test:e2e -- overlay-footer-fit`. `EQ_E2E_SHOTS=<folder>` keeps pictures of the XP, Quests and Map pins windows.
  */
 import type { ElectronApplication, Page } from 'playwright-core'
@@ -146,6 +150,63 @@ async function stepWhole(app: ElectronApplication, o: Page, what: string, shot?:
   await settle(() => sizeSaid(o), (s) => s === '100', { timeoutMs: 8_000 })
 }
 
+const UNLOCK = 'button[aria-label="Unlock (interactive)"]'
+
+interface Zone {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** The kind's lock, locked: the page's own sensor shows it, and it lies whole in the part of the window that takes the mouse. */
+async function stepLockSpot(app: ElectronApplication, o: Page, kind: string): Promise<void> {
+  await setConfig(o, { locked: true })
+  const win = await app.browserWindow(o)
+  await win.evaluate((w) => w.loadURL(`${w.webContents.getURL()}&lockTakesMouse=1`))
+  const size = await settle(() => o.evaluate(() => ({ ready: (window as unknown as { eqOverlay?: { lockTakesMouse: boolean } }).eqOverlay?.lockTakesMouse === true && document.querySelector('#overlay-root')?.firstElementChild != null, w: window.innerWidth, h: window.innerHeight })), (s) => s.ready, { timeoutMs: 20_000 })
+  const zone = await app.evaluate((_e, a) => (globalThis as unknown as { __eqOverlayHover?: { lockZone: (k: string, w: number, h: number) => Zone | null } }).__eqOverlayHover?.lockZone(a.kind, a.w, a.h) ?? null, { kind, w: size.w, h: size.h })
+  if (!check(`${kind}: main names where its lock takes the mouse`, zone !== null) || zone === null) return
+  const mid = { x: zone.x + zone.width / 2, y: zone.y + zone.height / 2 }
+  const shown = await settle(
+    async () => {
+      // The page may not know yet that it is locked, and hears of the pointer only when it moves.
+      await o.mouse.move(mid.x + 1, mid.y)
+      await o.mouse.move(mid.x, mid.y)
+      return countOf(o, UNLOCK)
+    },
+    (n) => n === 1,
+    { timeoutMs: 20_000 }
+  )
+  check(`${kind}: locked, the pointer over that spot shows the lock`, shown === 1)
+  const at = await o.locator(UNLOCK).boundingBox({ timeout: 2_000 }).catch(() => null)
+  const fits = at !== null && at.x >= zone.x && at.y >= zone.y && at.x + at.width <= zone.x + zone.width && at.y + at.height <= zone.y + zone.height
+  check(`${kind}: the lock lies whole in that spot`, fits, `lock ${JSON.stringify(at)}, spot ${JSON.stringify(zone)}`)
+  await stepLeavesLock(o, kind, size)
+  if (kind === 'fight' || kind === 'events' || kind === 'mapPins' || kind === 'statLine') await stepRestsOnLock(o, kind, at)
+  await setConfig(o, { locked: false })
+}
+
+/** From the lock into the rest of the window, which is the game's. */
+async function stepLeavesLock(o: Page, kind: string, size: { w: number; h: number }): Promise<void> {
+  await o.mouse.move(size.w / 3, kind === 'statLine' ? size.h / 2 : size.h - 20)
+  const left = await settle(() => countOf(o, UNLOCK), (n) => n === 0, { timeoutMs: 5_000 })
+  check(`${kind}: it goes when the pointer leaves for the rest of the window`, left === 0)
+}
+
+/** A leave may never be told, so the lock goes when the pointer rests; one that does rest there still unlocks with its first press. */
+async function stepRestsOnLock(o: Page, kind: string, at: Zone | null): Promise<void> {
+  if (at === null) return
+  await o.mouse.move(at.x + at.width / 2, at.y + at.height / 2)
+  const back = await settle(() => countOf(o, UNLOCK), (n) => n === 1, { timeoutMs: 5_000 })
+  const gone = await settle(() => countOf(o, UNLOCK), (n) => n === 0, { timeoutMs: 8_000 })
+  check(`${kind}: it goes too when nothing is heard of the mouse for a while`, back === 1 && gone === 0)
+  await o.mouse.down()
+  await o.mouse.up()
+  const open = await settle(() => o.evaluate(() => (window as unknown as { eqOverlay: { getConfig: () => Promise<{ locked: boolean }> } }).eqOverlay.getConfig()), (c) => !c.locked, { timeoutMs: 5_000 })
+  check(`${kind}: the first press on the lock's place unlocks`, !open.locked)
+}
+
 /** A real press on A+ where it stands in the smallest window (a locator's click would first scroll a cut-off button into view). */
 async function stepPress(o: Page, what: string): Promise<void> {
   const box = await o.locator('button[aria-label^="Larger text"]').boundingBox()
@@ -225,11 +286,16 @@ async function main(): Promise<void> {
       else if (kind === 'quests') await stepQuests(app, page, o)
       else if (kind === 'mapPins') await stepMapPins(app, o)
       else await stepWhole(app, o, kind)
+      await resize(app, o, 380, 320)
+      await stepLockSpot(app, o, kind)
       await toggle(kind)
     }
     await toggle('statLine')
     const line = await overlayWindow(app, 'statLine')
-    if (check('statLine: the overlay opens', line !== null) && line !== null) await stepStatLine(app, line)
+    if (check('statLine: the overlay opens', line !== null) && line !== null) {
+      await stepStatLine(app, line)
+      await stepLockSpot(app, line, 'statLine')
+    }
   } catch (err) {
     check('the spec ran to completion', false, String(err))
   } finally {

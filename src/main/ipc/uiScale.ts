@@ -18,6 +18,7 @@
 
 import { ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc'
+import { refreshOverlayHover, refreshOverlayInput } from '../overlayHover'
 import { getUiScale, setUiScale } from '../uiScale'
 import { applyMainWindowScale } from '../windows'
 
@@ -26,6 +27,9 @@ export function registerUiScaleIpc(): void {
   ipcMain.handle(IPC.uiScaleSet, (_e, value: unknown) => {
     const next = setUiScale(value)
     applyMainWindowScale(next)
+    // Chromium keeps a zoom per host, so this one can reach a locked overlay too (overlayHotZone.ts): its zones move with it.
+    refreshOverlayHover()
+    refreshOverlayInput()
     return next
   })
 }

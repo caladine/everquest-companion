@@ -84,6 +84,7 @@ class Desk {
         return Promise.resolve(v === null ? null : { format: 8, value: v })
       },
       bounds: (window) => Promise.resolve(window in this.windows ? { x: 10, y: 20, width: 1920, height: 1080 } : null),
+      shape: () => Promise.resolve(null),
       pointer: () => Promise.resolve(this.pointer),
       cursorDrawn: () => (this.broken ? Promise.reject(new RangeError('/home/pat/secret')) : Promise.resolve(this.drawn)),
       focus: () => Promise.resolve(),

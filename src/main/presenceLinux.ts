@@ -17,6 +17,7 @@ import { cmdlineIsGame } from './macros/gameRunningProc'
 import { makeHover } from './presenceHover'
 import { linuxPresenceLog, type LinuxPresenceLog } from './presenceLinuxLog'
 import { encodeNote, EQ_CLIENT_EXES, type PresenceWorkerInit } from './presenceProtocol'
+import { HOLD_AGAIN_MS } from '../shared/overlayMouseHold'
 import type { X11Client } from './x11Client'
 
 /** The pointer look, while a locked overlay or the cursor ring needs it. */
@@ -132,7 +133,7 @@ async function guarded(log: LinuxPresenceLog, name: string, look: () => Promise<
 
 export function linuxPresence(init: PresenceWorkerInit, deps: LinuxPresenceDeps): LinuxPresence {
   const { say } = deps
-  const hover = makeHover(say)
+  const hover = makeHover(say, { ms: HOLD_AGAIN_MS, now: deps.now })
   const log = linuxPresenceLog((text) => say(encodeNote(text)), deps.now)
   const server = serverLink(deps, log)
   let nextRun = 0
