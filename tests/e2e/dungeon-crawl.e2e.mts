@@ -77,18 +77,6 @@ async function stepLive(page: Page, overlay: Page | null, log: ReturnType<typeof
   }
 }
 
-/** Pick a grade and see that the list took it. On a busy PC a click as fast as this one can land while the menu is still
- *  opening, which picks nothing (two runs of the full suite, 2026-12-29); a second pick is what a player would do. */
-async function pickGrade(page: Page, grade: string): Promise<void> {
-  const LIST = '[data-testid="crawl-motes-grade"] [role="combobox"]'
-  for (let tries = 1; tries <= 3; tries += 1) {
-    if ((await countOf(page, '[role="option"]')) === 0) await page.click(LIST)
-    await page.click(`[role="option"]:has-text("${grade}")`)
-    if ((await settle(() => textOf(page, LIST), (t) => t.includes(grade), { timeoutMs: 3_000 })).includes(grade)) return
-  }
-  check(`the grade list takes ${grade}`, false)
-}
-
 /** The live crawl finishes: the overlay says what it gave, and the dialog leads with it. */
 async function stepGains(page: Page, overlay: Page | null, app: Parameters<typeof overlayWindow>[0], log: ReturnType<typeof stageFixture>): Promise<void> {
   log.append(
@@ -112,10 +100,15 @@ async function stepGains(page: Page, overlay: Page | null, app: Parameters<typeo
   check('Best for motes lists the zone and tier', rows === 1, String(rows))
   check('a place with too few runs is marked', (await countOf(page, '[data-testid="crawl-motes-row"][data-few="true"]')) === 1)
   check('its columns sort', (await countOf(page, '[data-testid="crawl-motes-sort-motesPerHour"]')) === 1)
-  await pickGrade(page, 'Major')
-  const major = await settle(() => textOf(page, '[data-testid="crawl-motes-row"]'), (t) => t.includes('0.0'), { timeoutMs: 10_000 })
-  check('picking Major leaves out the plain motes of the fixture run', major.includes('0.0'), major)
-  await pickGrade(page, 'All grades')
+  await page.click('[data-testid="crawl-motes-grade"] [role="combobox"]')
+  await page.click('[role="option"]:has-text("Major")')
+  // The fixture run gave 2 plain motes and no Major one, the live run 1 Major. The live run counts only when it lasted a
+  // second: the log has whole seconds, and on a fast PC it starts and ends in the same one. So 0 over 1 run, or 1 over 2.
+  const leftOut = (t: string): boolean => /Refined(10\.0|20\.5)/.test(t)
+  const major = await settle(() => textOf(page, '[data-testid="crawl-motes-row"]'), leftOut, { timeoutMs: 10_000 })
+  check('picking Major leaves out the plain motes of the fixture run', leftOut(major), major)
+  await page.click('[data-testid="crawl-motes-grade"] [role="combobox"]')
+  await page.click('[role="option"]:has-text("All grades")')
   await expectNoBrokenWords(page, DIALOG, 'Best for motes')
   await shootWindow(app, page, 'crawl-motes')
   await page.setViewportSize({ width: 900, height: 600 })
