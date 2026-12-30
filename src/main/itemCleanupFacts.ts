@@ -5,6 +5,7 @@
 import type { ItemKnowledge, MobData } from '../shared/types'
 import { isNamedMob, isRaidZone, type CleanupItemFacts } from '../shared/cleanup/itemFacts'
 import type { ItemSource } from '../shared/itemSources'
+import { lineItems } from '../shared/tradeskillKinds'
 import { readCorpus } from './data/corpusFiles'
 import { itemDbRecords } from './itemLookup'
 import { itemKey } from './itemsDb'
@@ -45,10 +46,10 @@ const words = (name: string): string[] => name.toLowerCase().split(' ')
 const headOf = (w: readonly string[]): string => w.slice(0, 2).join(' ')
 const tailOf = (w: readonly string[]): string => w.slice(-2).join(' ')
 
-/** Every item some recipe takes. */
+/** Every item some recipe takes, or can take for a kind of item. */
 function ingredientKeys(): ReadonlySet<string> {
   const crafts = Object.values(itemDbRecords()).flatMap((r) => r.craftedBy ?? [])
-  return new Set(crafts.flatMap((c) => c.ingredients.map((i) => itemKey(i.name))))
+  return new Set(crafts.flatMap((c) => c.ingredients.flatMap(lineItems).map(itemKey)))
 }
 
 /** Its own page gives it a recipe, or a quest that takes it. */

@@ -11,6 +11,7 @@ import { eraEvidenceOf } from './planner/eraEvidence'
 import type { EraDerivation } from '../shared/planner/era'
 import { tradeskillOf } from '../shared/tradeskills'
 import type { WikiItemName } from '../shared/tradeskillGuide'
+import { kindKey, kindName } from '../shared/tradeskillKinds'
 import { summonIndex, type SummonSpellRow } from '../shared/tradeskillSpells'
 import {
   TRADESKILL_BOOK_VERSION,
@@ -21,7 +22,7 @@ import {
   type BookWorn,
   type TradeskillBookPayload
 } from '../shared/tradeskillBook'
-import type { ItemCraftRecipe } from '../shared/types'
+import type { ItemCraftIngredient, ItemCraftRecipe } from '../shared/types'
 
 type ItemIndex = ReadonlyMap<string, ItemDbEntry>
 
@@ -71,11 +72,17 @@ interface BuildDeps {
   derivations: ReadonlyMap<string, EraDerivation>
 }
 
+/** A material keyed to its own record; a kind of item is keyed to none, and the items its page lists are. */
+function bookIngredient({ anyOf, ...line }: ItemCraftIngredient, index: ItemIndex): BookIngredient {
+  if (anyOf === undefined) return { ...line, key: wornKey(line.name, index) }
+  return { ...line, name: kindName(line.name), key: kindKey(line.name), members: anyOf.map((name) => ({ name, key: wornKey(name, index) })) }
+}
+
 function bookRecipe(entry: ItemDbEntry, recipe: ItemCraftRecipe, nth: number, deps: BuildDeps): BookRecipe {
   const { index, derivations } = deps
   const item = entry.name ?? entry.page
   const tradeskill = tradeskillOf(recipe.tradeskill)
-  const ingredients: BookIngredient[] = recipe.ingredients.map((i) => ({ ...i, key: wornKey(i.name, index) }))
+  const ingredients = recipe.ingredients.map((i) => bookIngredient(i, index))
   return {
     // By page, not by name: several pages share one in-game name (a bow's Linen, Hemp and Silk pages).
     id: `${itemKey(entry.page)}#${String(nth)}`,

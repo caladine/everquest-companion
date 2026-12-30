@@ -121,8 +121,11 @@ export interface XpOverlayRow {
   value: string
   /** small suffix on the value's baseline; '' when the value stands alone. */
   unit: string
-  /** dim trailing context — 'to 44', '12×'. '' when there is none. */
+  /** dim trailing context — 'to 44', 'none here'. '' when there is none. */
   detail: string
+  /** What the slice holds in all, for the Total column (fork issue #63, xpTotalRow.tsx): '12', '5pp 1sp'. Absent on a
+   *  row that has none; a figure that is a RATE never goes here. */
+  total?: string
   /** true ⇒ the row wears `AA_EST`. Only ever the AA wait — see the header. */
   inferred: boolean
 }
@@ -408,14 +411,15 @@ function moteRows(
     const r = split(rate(pickRate(read, m.perHourActive, m.perHourWall), formatDropRate))
     // THE COUNT IS NEVER GATED, only the rate. "3 looted in Befallen this session" is a fact about
     // the log that a short stretch does not make less true; "3.00 drops/hr" over ninety seconds is
-    // the extrapolation. So the detail and the hover keep stating what was observed.
+    // the extrapolation. So the total keeps stating what was observed.
     return {
       id: `${fragment ? 'fragment' : 'mote'}-${m.key}`,
       row: 'motes',
       label: fragment ? `${m.tier} frag` : m.tier,
       value: r.value,
       unit: r.unit || 'drops/hr',
-      detail: `${m.drops.toLocaleString()}×`,
+      detail: '',
+      total: m.drops.toLocaleString(),
       inferred: false
     }
   }
@@ -432,12 +436,14 @@ function moteRows(
  */
 function potencyRow(rows: readonly MoteRateRow[], table: MoteTable, read: BasisRead): XpOverlayRow | null {
   let sum = 0
+  let points = 0 // the total: count times points, over exactly the rows the rate sums
   let valued = 0
   let unrated = false
   for (const m of rows) {
     const pts = moteItemPoints(table, m.item)
     if (pts === undefined) continue
     valued++
+    points += m.drops * pts
     const r = pickRate(read, m.perHourActive, m.perHourWall)
     if (r == null) unrated = true
     else sum += r * pts
@@ -449,8 +455,9 @@ function potencyRow(rows: readonly MoteRateRow[], table: MoteTable, read: BasisR
     row: 'motes',
     label: 'Potency',
     value: unrated ? NONE : sum.toFixed(1),
-    unit: unrated ? '' : 'pts/hr',
-    detail: left > 0 ? `item pts, ${String(left)} type${left === 1 ? '' : 's'} left out` : 'item pts',
+    unit: 'item pts/hr',
+    detail: left > 0 ? `${String(left)} type${left === 1 ? '' : 's'} left out` : '',
+    total: points.toLocaleString(),
     inferred: false
   }
 }
@@ -466,7 +473,8 @@ function coinRow(stats: RangeStats, read: BasisRead, partial: boolean): XpOverla
     label: 'Coin',
     value: r.value,
     unit: r.unit || 'pp/hr',
-    detail: partial ? PARTIAL : coinText(stats.coinCopper),
+    detail: '',
+    total: partial ? PARTIAL : coinText(stats.coinCopper),
     inferred: false
   }
 }

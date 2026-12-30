@@ -168,6 +168,8 @@ cache, and the re-parse would undo a later refresh.
 - **items.json, a fix that may touch more fields:** put the trunk's parser beside the new one for the run only
   (`git show origin/main_community:src/main/itemLookupParse.ts > src/main/__oldItemLookupParse.ts`; delete it before the gate). Re-parse every
   cached page with both and list each page whose parse differs in any field. Only the fields the fix means to move may appear.
+  Give that old parser to the script as `--old src/main/__oldItemLookupParse.ts`: a record then takes the field wherever its stored value is
+  the old parse's, even when its banner or name has moved since the cache.
 - **mobs.json:** the same by hand. A new field goes after the record's last parser field; from then on the delta folds it.
 - Spawn facts (`placeholders`, `respawn`, `despawn`; `sources/mobSpawnFacts.ts`):
   `npx tsx scripts/gen-mob-spawn.mts <main clone>/scripts/sources/cache/items <main clone>/scripts/sources/cache/mobs`, then

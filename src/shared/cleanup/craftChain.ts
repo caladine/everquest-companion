@@ -47,11 +47,11 @@ function addRecipe(by: Map<string, ChainSkill>, r: BookRecipe): void {
   by.set(at, had)
 }
 
-/** The recipes that take each material, by its key. */
+/** The recipes that take each material, by its key; a kind of item is taken by every item it can be. */
 function takers(book: Pick<BookIndex, 'byId'>): Map<string, BookRecipe[]> {
   const out = new Map<string, BookRecipe[]>()
   for (const r of book.byId.values()) {
-    for (const key of new Set(r.ingredients.flatMap((i) => [i.key, sourceItemKey(i.name)]))) {
+    for (const key of new Set(r.ingredients.flatMap((i) => i.members ?? [i]).flatMap((i) => [i.key, sourceItemKey(i.name)]))) {
       const list = out.get(key)
       if (list === undefined) out.set(key, [r])
       else list.push(r)
