@@ -23,7 +23,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { groupByTarget, skillsForTarget } from '../src/renderer/src/features/combat/dashboardData'
-import type { DamageCategory, TimelineEvent, TimelineView } from '../src/shared/combat'
+import type { DamageCategory, SourceKind, TimelineEvent, TimelineView } from '../src/shared/combat'
 
 /** The reported spawn, as the damage lines spell it (mid-sentence: the mob's TRUE name). */
 const MOB = 'a zol ghoul knight (230)'
@@ -37,7 +37,7 @@ const NAMED = 'The Hand of Veeshan'
 function ev(
   target: string,
   amount: number,
-  opts: { lane?: string; category?: DamageCategory; outcome?: 'hit' | 'miss' | 'resist'; t?: number } = {}
+  opts: { lane?: string; category?: DamageCategory; outcome?: 'hit' | 'miss' | 'resist'; t?: number; kind?: SourceKind } = {}
 ): TimelineEvent {
   return {
     t: opts.t ?? 0,
@@ -45,7 +45,7 @@ function ev(
     category: opts.category ?? 'melee',
     amount,
     crit: false,
-    kind: 'you',
+    kind: opts.kind ?? 'you',
     outcome: opts.outcome ?? 'hit',
     target
   }
@@ -122,6 +122,43 @@ test('mobs of one name share a row, because the log never says which of them was
   const detail = skillsForTarget({ ...TL, events: booked }, rows[0].key)
   assert.equal(detail.hits, 18, 'the row opens on all it stands for')
   assert.equal(detail.label, rows[0].target)
+})
+
+/** What a fight of these events calls its one row, its mob count, and what the opened row is called. */
+function named(events: TimelineEvent[]): [string, number, string] {
+  const tl = { ...TL, events }
+  const { rows, mobs, total } = groupByTarget(tl)
+  assert.equal(rows.length, 1)
+  assert.equal(total, events.reduce((n, e) => n + e.amount, 0), 'the total never depends on the count')
+  return [rows[0].target, mobs, skillsForTarget(tl, rows[0].key).label]
+}
+
+test('a new number is another mob only when the last one was hit under 20 s before', () => {
+  // Phara Dar, 2026-12-14: nobody hit her for 22 s, she never died, and the engine numbered her again.
+  const at = (gap: number): TimelineEvent[] => [ev('Phara Dar (6)', 100, { t: 113_000 }), ev('Phara Dar (7)', 50, { t: 113_000 + gap })]
+  assert.deepEqual(named(at(22_000)), ['Phara Dar', 1, 'Phara Dar'])
+  assert.deepEqual(named(at(20_000)), ['Phara Dar', 1, 'Phara Dar'])
+  assert.deepEqual(named(at(19_000)), ['Phara Dar x2', 2, 'Phara Dar x2'])
+  // One lull among four mobs: three are proven.
+  const four = [0, 5, 40, 45].map((s, i) => ev(`a ghoul (${i + 41})`, 10, { t: s * 1000 }))
+  assert.deepEqual(named(four), ['a ghoul x3', 3, 'a ghoul x3'])
+})
+
+test('the bare name before the number is the same mob, until a hit of ours landed on it', () => {
+  // Overking Bathezid, 2026-12-18: six misses under the bare name, then the first hit numbered him.
+  const swings = Array.from({ length: 6 }, () => ev('Overking Bathezid', 0, { outcome: 'miss', t: 8_000 }))
+  const king = ev('Overking Bathezid (7)', 90, { t: 8_000 })
+  assert.deepEqual(named([...swings, king]), ['Overking Bathezid', 1, 'Overking Bathezid'])
+  // A stranger's hit is booked under the bare name too.
+  assert.deepEqual(named([ev('a rock golem', 40, { kind: 'other' }), ev('a rock golem (98)', 90)]), ['a rock golem', 1, 'a rock golem'])
+  // The first mob of a name has no number: your hit on it makes it a mob of its own.
+  assert.deepEqual(named([ev('a rock golem', 40), ev('a rock golem (2)', 90)]), ['a rock golem x2', 2, 'a rock golem x2'])
+})
+
+test('a player is never numbered', () => {
+  assert.deepEqual(named([ev('Revilus (3)', 30, { t: 116_000 }), ev('Revilus', 0, { outcome: 'miss', t: 118_000 })]), ['Revilus', 1, 'Revilus'])
+  assert.deepEqual(named([ev('Revilus (3)', 30), ev('Revilus (4)', 30)]), ['Revilus', 1, 'Revilus'])
+  assert.deepEqual(named([ev('Revilus (3)', 30)]), ['Revilus', 1, 'Revilus'])
 })
 
 test('one mob keeps its own number, and a proper name its capital', () => {

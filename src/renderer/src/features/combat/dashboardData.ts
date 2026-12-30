@@ -24,6 +24,7 @@
 // tests (tests/combatPerMobGhosts.test.mts), which resolve no `@shared/*` alias for values.
 import { LIVE_FIGHT } from '../../../../shared/fightSelection'
 import { abilityMultiAttack, abilityRiposte, type AbilityMulti, type AbilityRiposte } from './abilityStats'
+import { mobKey, MobLabel, UNKNOWN_TARGET } from './mobLabel'
 import { groupSpellComponents, mergeGroup, rankRows } from './skillGroups'
 import type {
   DamageCategory,
@@ -382,7 +383,7 @@ export function buildDpsSeries(tl: TimelineView, live = false): DpsSeries {
 export interface MobRow {
   /** which mobs the row stands for: every mob of one name (`mobKey`). A click drills by it. */
   key: string
-  /** the row as shown: one mob's own label, or `a gnoll x4` for several of one name. */
+  /** the row as shown: one mob's own label, `a gnoll x4` for several proven, or `a gnoll` when the number is not known (`MobLabel`). */
   target: string
   total: number
   hits: number
@@ -399,78 +400,12 @@ export interface MobRow {
 
 export interface MobBreakdown {
   rows: MobRow[]
-  /** how many mobs the rows stand for: more than the rows when some share a name. */
+  /** how many mobs the rows prove (`MobLabel`): more than the rows when some share a name, never more than there were. */
   mobs: number
   /** event-derived outgoing total across all mobs. */
   total: number
   /** the ring was downsampled and/or truncated → every number above wears `~`. */
   estimated: boolean
-}
-
-/** Unnamed defender fallback — kept visible rather than silently dropped. */
-const UNKNOWN_TARGET = 'unknown target'
-
-/**
- * CASE FOLD (law 2 — names are dirty; key case-insensitively, display raw).
- *
- * EQ capitalizes an article-led mob name at SENTENCE START and leaves it lowercase
- * mid-sentence, so one spawn reaches the ring under two spellings:
- *   "A zol ghoul knight resisted your Smite!"          ← sentence-initial
- *   "You slash a zol ghoul knight for 118 points…"     ← mid-sentence, the TRUE name
- * Keying the panel by the raw string therefore split one mob into two rows — the reported
- * symptom being a phantom "0 · 0%" row holding a single resist.
- *
- * The engine now keeps an instance's display casing stable, and this fold is STILL required:
- * ring events are immutable once written, so a fight whose FIRST sighting of a mob is a
- * sentence-initial line (a pull that opens on a resist) has already stamped the capitalized
- * string into the ring before any mid-sentence line exists to correct it.
- *
- * The lowercase-INITIAL variant wins the label because that is the spawn's real name — the
- * capital is punctuation, not identity. A mob only ever seen capitalized keeps its capital
- * (proper names like "The Hand of Veeshan" are exactly that case), so the rule only ever
- * relabels a row once BOTH spellings have been seen.
- */
-function startsLower(name: string): boolean {
-  const c = name.charAt(0)
-  return c !== '' && c === c.toLowerCase() && c !== c.toUpperCase()
-}
-
-/** The display name for a row that has now been seen as both `shown` and `next`. */
-function preferredLabel(shown: string, next: string): string {
-  if (shown === next) return shown
-  return !startsLower(shown) && startsLower(next) ? next : shown
-}
-
-/** The world model's number for a later mob of a name: `a gnoll (190)`. */
-const MOB_NUMBER = / \(\d+\)$/
-
-/**
- * MOBS OF ONE NAME SHARE A ROW. The log names a mob and never says which one, so the engine books
- * every line on the oldest living mob of that name: of four gnolls ticking at once the first showed
- * nearly every tick and the last showed one (a player's report, 2026-12-30). The sum is known, the
- * split is not, so only the sum is shown.
- */
-export function mobKey(target: string): string {
-  return target.toLowerCase().replace(MOB_NUMBER, '')
-}
-
-/** The names seen for one row, and what to call it. */
-class MobLabel {
-  private readonly seen = new Set<string>()
-  private name = ''
-
-  add(target: string): void {
-    this.seen.add(target.toLowerCase())
-    this.name = this.name === '' ? target : preferredLabel(this.name, target)
-  }
-
-  get count(): number {
-    return this.seen.size
-  }
-
-  get text(): string {
-    return this.count > 1 ? `${this.name.replace(MOB_NUMBER, '')} x${this.count}` : this.name
-  }
 }
 
 /**
@@ -489,7 +424,7 @@ export function groupByTarget(tl: TimelineView): MobBreakdown {
     const key = mobKey(name)
     let row = byTarget.get(key)
     const label = labels.get(key) ?? new MobLabel()
-    label.add(name)
+    label.add(e)
     if (!row) {
       labels.set(key, label)
       row = { key, target: name, total: 0, hits: 0, crits: 0, misses: 0, resists: 0, pct: 0, share: 0 }
@@ -615,7 +550,7 @@ export function skillsForTarget(tl: TimelineView, target: string): TargetDetail 
     if (e.kind === 'enemy') continue
     const name = e.target ?? UNKNOWN_TARGET
     if (mobKey(name) !== want) continue
-    label.add(name)
+    label.add(e)
     const key = `${e.category}|${e.lane}`
     let row = byLane.get(key)
     if (!row) {

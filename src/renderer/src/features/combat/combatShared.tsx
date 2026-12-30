@@ -12,7 +12,8 @@ import { laneDps } from './petRows'
 import type { ProcAnnotation } from './procRows'
 import { landEvidence } from './landEvidence'
 import { useAbilityExpand } from './abilityExpand'
-import { abilityExpandable, skillStatText, type AbilityMulti } from './abilityStats'
+import { abilityExpandable, skillStatParts, skillStatText, type AbilityMulti } from './abilityStats'
+import { TickLabel } from './TickLabel'
 import { groupLabels } from './skillGroups'
 import type { FlatSkill, SkillRow } from './dashboardData'
 import { Tooltip } from '../../lib/Tooltip'
@@ -337,6 +338,36 @@ function skillInline(s: SkillRow, a: string, land: ReturnType<typeof landEvidenc
 }
 
 /**
+ * A row's name end: name, resist rate, stats, and how many rows a group stands for. A row with ticks
+ * goes through `TickLabel`, so a narrow bar keeps the count.
+ */
+function SkillLabel({ s, a, compact, head }: { s: SkillRow; a: string; compact?: boolean; head: ReactNode }): React.JSX.Element {
+  const { ticks, rest } = skillStatParts(s, a)
+  // A group row says how many rows it stands for, so the merge is visible from the row itself and the
+  // expansion is obviously worth a click (skillGroups.groupLabels picks the noun: a spell group's parts
+  // are message SHAPES, not abilities).
+  const face = groupLabels(s).face
+  if (ticks && !compact) {
+    return (
+      <TickLabel
+        name={head}
+        ticks={<InlineStats>{ticks}</InlineStats>}
+        rest={<InlineStats>{`· ${rest}${face}`}</InlineStats>}
+      />
+    )
+  }
+  return (
+    <>
+      {head}
+      <InlineStats>
+        {skillInline(s, a, landEvidence(s, a), compact)}
+        {face}
+      </InlineStats>
+    </>
+  )
+}
+
+/**
  * One flat skill/spell row, colored by its parent category (fill + left stripe). Layout:
  * `<name> <embedded labeled stats> ………… <total>` — the stats live INSIDE the bar next to the
  * name (dimmed), and the right end is the total and nothing else, so a column of these reads
@@ -415,23 +446,23 @@ export function SkillBar({
         selected={open}
         onClick={expandable ? toggle : undefined}
         name={
-          <>
-            <SkillName name={s.name} category={s.category} plain={nested} />
-            {land.resistPct !== undefined && (
-              <Tooltip title={`${resists} resisted, ${land.landed} landed - ${Math.round(100 - land.resistPct)}% landed. ${land.hint}`}>
-                <Typography component="span" variant="caption" sx={{ ml: 0.75, color: RESIST_COLOR }}>
-                  {Math.round(land.resistPct)}% resist
-                </Typography>
-              </Tooltip>
-            )}
-            <InlineStats>
-              {skillInline(s, a, land, compact)}
-              {/* A group row says how many rows it stands for, so the merge is visible from the
-                  row itself and the expansion is obviously worth a click (skillGroups.groupLabels
-                  picks the noun: a spell group's parts are message SHAPES, not abilities). */}
-              {groupLabels(s).face}
-            </InlineStats>
-          </>
+          <SkillLabel
+            s={s}
+            a={a}
+            compact={compact}
+            head={
+              <>
+                <SkillName name={s.name} category={s.category} plain={nested} />
+                {land.resistPct !== undefined && (
+                  <Tooltip title={`${resists} resisted, ${land.landed} landed - ${Math.round(100 - land.resistPct)}% landed. ${land.hint}`}>
+                    <Typography component="span" variant="caption" sx={{ ml: 0.75, color: RESIST_COLOR }}>
+                      {Math.round(land.resistPct)}% resist
+                    </Typography>
+                  </Tooltip>
+                )}
+              </>
+            }
+          />
         }
         adorn={proc ? <ProcTag proc={proc} /> : undefined}
         right={skillRight(s, a, { activeSec, compact, both })}

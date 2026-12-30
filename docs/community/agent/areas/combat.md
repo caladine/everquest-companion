@@ -17,10 +17,18 @@ Counts are in [MEASURED.md](../MEASURED.md).
 
 ## Damage over time on the meter
 
-- A DoT bar says its ticks and their size (`6 ticks · 39dmg each`, `abilityStats.skillStatText`, the tab and the overlay alike). The size
-  alone read as one tick to a player, and a DoT row that never crit has nothing to open.
-- "Damage by mob" has one row per mob name ("a goblin slavedriver x4", `dashboardData.mobKey`), not one per mob. The engine books every
+- Every bar that holds ticks says how many and their size (`6 ticks · 39dmg each`), in the tab, the mob drill and the overlay, from one
+  function (`abilityStats.skillStatParts`). The size alone read as one tick to a player, and the overlay opens no row.
+- One spell is one row, its ticks and its direct hit together (`skillGroups`). Only the ticks are counted as ticks, and the direct
+  hits follow them: `37 ticks · 540 - 1.9kdmg · 6 hits 67 - 74dmg`. `TickLabel` keeps the count whole in a narrow bar.
+- "Damage by mob" has one row per mob name ("a goblin slavedriver x4", `mobLabel.mobKey`), not one per mob. The engine books every
   line on the oldest living mob of a name, so a split between them is made up; the sum is right. Do not split them again.
+- The engine's numbers are not a count of mobs, so `mobLabel.MobLabel` counts only what they prove; the header and Copy use the same
+  count. It can be low, never high.
+  - Misses, resists and strangers' hits before the engine follows a mob carry its bare name, then the same mob gets its number.
+  - A mob unseen for 20 s (`PRESENCE_GONE_MS`) is numbered again without a death. A second number after such a lull proves nothing,
+    even when there was a death: the fight's view holds no death lines.
+  - A one-word name can be a player, so it never gets a number.
 - While you are charmed or feared the log prints your ticks with no caster. `feardots.rs` keeps them yours only when your own tick of that
   spell was on that mob name at most 13 s before (counts: MEASURED.md, "Your ticks while you are not in control").
 
