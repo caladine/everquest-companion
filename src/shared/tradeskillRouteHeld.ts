@@ -104,8 +104,8 @@ function tryCover(ctx: RouteCtx, stock: Stock, recipe: BookRecipe, combines: num
   const fromAbove: string[] = []
   /** Takes a material for `runs` combines: the shortfall, or null when nothing states a count. */
   const spend = (material: RecipeMaterial, runs: number): number | null => {
-    const { key, name, qty } = material.ingredient
-    const have = left.get(key) ?? stock.left.get(key) ?? stock.base(key, name)
+    const { key, name, qty, members } = material.ingredient
+    const have = left.get(key) ?? stock.left.get(key) ?? stock.base(key, name, members)
     if (have === null) return null
     if (stock.made.has(key) && !fromAbove.includes(name)) fromAbove.push(name)
     if (material.tool) return have > 0 ? 0 : 1

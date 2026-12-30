@@ -145,7 +145,7 @@ function noteMaterial(check: BuyCheck, material: RecipeMaterial, trail: readonly
   const { facts } = check.ctx
   const { ingredient } = material
   // A tool already in the bags needs no trip.
-  if (material.tool && (facts.have(ingredient.key, ingredient.name) ?? 0) > 0) return
+  if (material.tool && (facts.have(ingredient.key, ingredient.name, ingredient.members) ?? 0) > 0) return
   if (spellBar(facts.index, ingredient) !== null) {
     out.enchant.push(ingredient.name)
     return

@@ -64,7 +64,7 @@ const SMALL: QuestPackFiles = {
         { kind: 'groundSpawn' }
       ],
       counts: { dropped: 9, questReward: 3 },
-      recipe: { tradeskill: 'Tailoring', container: 'Sewing Kit', trivial: 0, ingredients: [{ item: 'Thread', count: 2 }, { item: 'Cloth' }] },
+      recipe: { tradeskill: 'Tailoring', container: 'Sewing Kit', trivial: 0, ingredients: [{ item: 'Thread', count: 2 }, { item: 'Cloth' }], kinds: ['Egg of any kind'] },
       flags: ['NO DROP']
     },
     'Old Coin': { sources: [] },

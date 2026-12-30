@@ -709,6 +709,11 @@ export interface ItemCraftIngredient {
   qty?: number
   /** where the ingredient comes from, verbatim ("Bought", "Dropped", "Crafted", …) */
   sources?: string[]
+  /**
+   * Set when the line names a KIND of item, not one ("Egg of any kind", "Skin (See below)"): `name` is then no
+   * item's name, and these are the items the page says work, empty when it lists none.
+   */
+  anyOf?: string[]
 }
 
 /** One way this item is itself player-crafted (item page `|playercrafted`). */

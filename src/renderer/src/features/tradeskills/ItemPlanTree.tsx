@@ -61,7 +61,7 @@ function LeafWhere({ node }: { node: PlanNode }): JSX.Element {
   const why = closedText(node)
   return (
     <Box sx={{ minWidth: 0 }}>
-      {node.linked && <WhereCell ingredient={node.ingredient} own={node.guide ?? undefined} />}
+      {(node.linked || node.ingredient.members !== undefined) && <WhereCell ingredient={node.ingredient} own={node.guide ?? undefined} />}
       {!node.linked && node.guide !== null && !guideSells(node.guide.source) && <GuideSourceLine source={node.guide.source} />}
       {why !== '' && (
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} data-testid="tradeskill-plan-closed">
@@ -106,7 +106,7 @@ function NodeRow({ node, depth, controls }: { node: PlanNode; depth: number; con
         <Typography variant="body2" align="right" sx={NUMBER_SX}>
           {node.qty}
         </Typography>
-        {node.linked ? <Have ingredient={node.ingredient} line={MATERIAL_LINE} /> : <span />}
+        {node.linked || node.ingredient.members !== undefined ? <Have ingredient={node.ingredient} line={MATERIAL_LINE} /> : <span />}
         <Box sx={WHERE_SX}>
           {node.made === null ? <LeafWhere node={node} /> : <MadeWhere node={node} />}
         </Box>
