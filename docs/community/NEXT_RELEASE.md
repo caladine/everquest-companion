@@ -17,4 +17,4 @@ Rewrite them for players then. Keep the thanks.
 - Spell sets: Combat's "left out" also names the best cure of each kind that has no gem, so you can swap it in.
 - Spell sets: a level 40 shaman's pet summon is in the lists again.
 - Spell sets: "Next motes" now puts the best real gain for its cost first and says it in real numbers, like "Talisman of Kragg +11 HP". A gain of 1 point comes after every bigger one, however cheap it is. A buff counts every stat your classes use, and damage, weapon procs, healing, buffs and debuffs each have their own list.
-- Best in slot: the Resists stat on the tier board now has a Split button on it, so fire, cold, magic, disease and poison can each have their own tier. The same choice is in its menu. Thanks to Surfn1080 and rkm262.
+- Best in slot: the Resists stat on the tier board now has a Split button on it, so fire, cold, magic, disease and poison can each have their own tier. "Join resists" under the board puts them back together. Click any stat for its options, such as a cap. Thanks to Surfn1080 and rkm262.

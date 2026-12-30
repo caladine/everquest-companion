@@ -7,6 +7,7 @@
 
 import { useState, type DragEvent, type JSX } from 'react'
 import { Box, Button, Popover, Stack, TextField, ToggleButton, Typography } from '@mui/material'
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import { TOGGLE_SX, ViewToggle } from '../../components/ViewToggle'
 import {
   TIERS,
@@ -50,10 +51,32 @@ export interface TierBoardProps {
 
 const FAMILY_BG = { weapon: '#3a2f22', resist: '#22313a', pool: '#2b2540', plain: '#2e3240' } as const
 const DRAG_TYPE = 'text/plain'
+const SPLIT_HINT = 'Give fire, cold, magic, disease and poison a tier each'
+const JOIN_HINT = 'Resists goes to the highest tier any of the five is in'
 
 function laneTitle(t: Tier): string {
   return t === 'Off' ? 'Unassigned' : t
 }
+
+/** The tab that hangs from a chip's bottom right corner under the pointer or the keyboard: a chip looks like a thing
+ *  to drag, and the owner never knew it opened a menu (2026-12-30). Part of the chip, so a press on it opens the menu;
+ *  at the bottom it covers neither the next chip nor Resists' Split. Takes no room, so nothing moves. */
+const MENU_TAB_SX = {
+  position: 'absolute',
+  top: '100%',
+  right: 3,
+  zIndex: 1,
+  width: 16,
+  height: 12,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  bgcolor: 'primary.main',
+  color: 'primary.contrastText',
+  borderRadius: '0 0 4px 4px',
+  opacity: 0,
+  pointerEvents: 'none'
+} as const
 
 function BoardChip({ chip, setup, faded, note, onOpen }: { chip: TierChip; setup: TierSetup; faded: boolean; note?: string; onOpen: (el: HTMLElement, chip: TierChip) => void }): JSX.Element {
   const off = setup.board[chip] === 'Off'
@@ -65,7 +88,7 @@ function BoardChip({ chip, setup, faded, note, onOpen }: { chip: TierChip; setup
       tabIndex={0}
       draggable
       data-testid={`bis-chip-${chip}`}
-      title={note ?? (faded ? 'No item you could wear states this' : undefined)}
+      title={note ?? (faded ? 'No item you could wear states this' : 'Drag to another tier, or click for its options')}
       onDragStart={(e: DragEvent) => e.dataTransfer.setData(DRAG_TYPE, chip)}
       onClick={(e) => onOpen(e.currentTarget, chip)}
       onKeyDown={(e) => {
@@ -75,6 +98,7 @@ function BoardChip({ chip, setup, faded, note, onOpen }: { chip: TierChip; setup
         }
       }}
       sx={{
+        position: 'relative',
         cursor: 'grab',
         userSelect: 'none',
         borderRadius: 0.5,
@@ -88,11 +112,15 @@ function BoardChip({ chip, setup, faded, note, onOpen }: { chip: TierChip; setup
         borderStyle: faded ? 'dashed' : 'solid',
         opacity: faded ? 0.45 : 1,
         '&:hover': { borderColor: 'primary.main' },
+        '&:hover > [data-menu-tab], &:focus-visible > [data-menu-tab]': { opacity: 1, pointerEvents: 'auto', cursor: 'pointer' },
         '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.light' }
       }}
     >
       {chipLabel(chip)}
       {cap !== undefined && <Box component="span" sx={{ ml: 0.5, fontSize: 10, color: 'primary.main' }}>cap {cap}</Box>}
+      <Box component="span" aria-hidden data-menu-tab sx={MENU_TAB_SX}>
+        <ArrowDropDownIcon sx={{ fontSize: 16 }} />
+      </Box>
     </Box>
   )
 }
@@ -108,7 +136,7 @@ function ResistsChip({ onSplit, children }: { onSplit: () => void; children: JSX
         type="button"
         data-testid="bis-chip-split"
         aria-label="Split resists"
-        title="Give fire, cold, magic, disease and poison a tier each"
+        title={SPLIT_HINT}
         onClick={onSplit}
         sx={{
           cursor: 'pointer',
@@ -202,7 +230,7 @@ function ChipMenu({ chip, anchor, props, onClose }: { chip: TierChip; anchor: HT
             size="small"
             variant="outlined"
             data-testid="bis-menu-split"
-            title={chip === 'RESISTS' ? 'Each gets its own tier, starting in this one' : 'Resists goes to the highest tier any of the five is in'}
+            title={chip === 'RESISTS' ? SPLIT_HINT : JOIN_HINT}
             onClick={() => {
               props.onSplit()
               onClose()
@@ -270,8 +298,9 @@ export default function TierBoard(props: TierBoardProps): JSX.Element {
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>Each tier counts</Typography>
         <ViewToggle label="Each tier counts" value={setup.step} options={STEP_OPTIONS} onChange={props.onStep} />
-        <ToggleButton size="small" value="split" selected={setup.split} onChange={props.onSplit} data-testid="bis-split" sx={TOGGLE_SX}>
-          Split resists
+        {/* Says what a press does, so it is never drawn lit: a lit "Join resists" would read as joined. */}
+        <ToggleButton size="small" value="split" selected={false} title={setup.split ? JOIN_HINT : SPLIT_HINT} onChange={props.onSplit} data-testid="bis-split" sx={TOGGLE_SX}>
+          {setup.split ? 'Join resists' : 'Split resists'}
         </ToggleButton>
         <Button size="small" variant="outlined" color="warning" onClick={props.onClear} data-testid="bis-clear" sx={{ py: 0.25 }}>
           Clear tiers
