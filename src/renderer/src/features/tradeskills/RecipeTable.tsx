@@ -133,8 +133,14 @@ function Material({ ingredient, first }: { ingredient: BookIngredient; first: bo
     <>
       {!first && ', '}
       {qtyPrefix(ingredient)}
-      <ItemIcon name={ingredient.name} size={14} inline hold={false} sx={{ mr: 0.25 }} />
-      <ItemLink name={ingredient.name} recipe={{ key: ingredient.key }} />
+      {/* A kind of item ("Skin") is no item: its words, with no icon and no link. */}
+      {ingredient.members !== undefined && ingredient.name}
+      {ingredient.members === undefined && (
+        <>
+          <ItemIcon name={ingredient.name} size={14} inline hold={false} sx={{ mr: 0.25 }} />
+          <ItemLink name={ingredient.name} recipe={{ key: ingredient.key }} />
+        </>
+      )}
     </>
   )
 }
