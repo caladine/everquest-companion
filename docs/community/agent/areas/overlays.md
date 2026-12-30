@@ -90,6 +90,12 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   one of two resize paths for its whole life (managed: the window manager takes the outer 5 px and the page 1 px; opened
   locked: the page takes all 6), so two starts can differ; Reset reopens every overlay unlocked. The smoke drags each edge
   once, under KWin on X11 with no XWayland, scale 1, never after a lock and unlock of a managed window.
+  2026-12-30, 0.1.91 under KWin on X11: 111 of 112 drags were right in every lock state, after an unlock too. The edges die and
+  drags stop part-way when the main process is held 700 ms of every second (17 of 48), not at 300 ms (1 of 40). The likely cause,
+  not proven: the reporter was still on 0.1.90 and on native Wayland, where a window opened locked cannot resize itself. They
+  said it starts on unpinning, also stops from the taskbar's own Resize, and gets better 5 to 10 minutes after the start; the last
+  is not explained. Next: ask them for 0.1.91's result, and whether the process runs with `--ozone-platform=x11`.
+- `skipTaskbar` does nothing on Linux (Electron 45.5.0 has only Windows code for it): an overlay opened unlocked sits in the KDE taskbar.
 - On XWayland the X server knows the pointer only while it is over an X11 window. A locked overlay lets the pointer through,
   so over the bare desktop or a Wayland app `QueryPointer` is stale and the pin may never show (not tried; issue #62 said
   pinned overlays in the top left corner could not be moved).
