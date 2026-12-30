@@ -155,7 +155,7 @@ function useDrillState(panel: MeterPanel, tl: TimelineView | null, drill: Drill 
     [tl, targetName]
   )
   const source = crumbOf(panel)
-  const target = targetDetail && targetName ? { crumb: targetName, parent: null, isTarget: true } : null
+  const target = targetDetail && targetName ? { crumb: targetDetail.label, parent: null, isTarget: true } : null
   return { targetName, targetDetail, crumb: source ?? target }
 }
 
@@ -195,7 +195,7 @@ function DamageRows({
   setDrill: (drill: Drill | null) => void
 }): React.JSX.Element {
   if (panel.level === 1 && d.targetDetail && d.targetName) {
-    return <TargetSkillBars target={d.targetName} detail={d.targetDetail} seg={seg} />
+    return <TargetSkillBars target={d.targetDetail.label} detail={d.targetDetail} seg={seg} />
   }
   return (
     <MeterRows
@@ -479,7 +479,7 @@ export function SegmentBody({
       return formatDrillText(seg, panel.subject, panel.pets, { selfLabel, total: head.total, dps: head.dps, members: panel.members, clock: meterClock(seg, mode, dpsMode) })
     }
     return d.targetDetail && d.targetName
-      ? formatTargetText(seg, d.targetName, d.targetDetail)
+      ? formatTargetText(seg, d.targetDetail.label, d.targetDetail)
       : // The rows and headline ON SCREEN: scoped, the pet folded in when the layout nests it, and
         // each pet under its owner when the layout groups them.
         formatSegmentText(seg, mode === 'in' ? 'in' : 'out', selfLabel, { rows: panel.sources, groups: panel.groups, ...head, dpsMode })

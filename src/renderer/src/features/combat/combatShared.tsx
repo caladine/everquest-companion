@@ -12,7 +12,7 @@ import { laneDps } from './petRows'
 import type { ProcAnnotation } from './procRows'
 import { landEvidence } from './landEvidence'
 import { useAbilityExpand } from './abilityExpand'
-import { abilityExpandable, type AbilityMulti } from './abilityStats'
+import { abilityExpandable, skillStatText, type AbilityMulti } from './abilityStats'
 import { groupLabels } from './skillGroups'
 import type { FlatSkill, SkillRow } from './dashboardData'
 import { Tooltip } from '../../lib/Tooltip'
@@ -148,32 +148,6 @@ export function SkillName({
     </>
   )
 }
-
-/**
- * The per-skill stat summary that rides INSIDE the bar, after the skill name:
- *   `12% miss · 3 - 145dmg`
- * Deliberately just the two stats that can't be read off the bar itself: the miss rate and the
- * damage RANGE. Counts (hits/crits/resists) live one click down in the expanded readout — a bar
- * carrying five numbers stops being scannable. Both values are labeled (`% miss`, `dmg`); no
- * positional codes, because there is no column header in the middle of a colored row.
- * Omissions: no avoided swings → no miss rate; a lane whose smallest hit equals its largest
- * (a single hit, or a fixed-damage proc) collapses to just `145dmg`.
- * Miss rate is misses ÷ (hits + misses) for THIS lane. The row's TOTAL is deliberately not
- * here — it owns the right end of every bar so the list stays scannable as a ranked column.
- * `a` is the `~` estimate prefix the event-derived list wears on a downsampled ring; observed
- * max/min are NOT prefixed (they are not scaled estimates — they're an observed lower/upper
- * bound, which the panel's `~ N of M events` chip spells out).
- */
-export function skillStatText(s: FlatSkill, a = ''): string {
-  const misses = s.misses ?? 0
-  const swings = s.hits + misses
-  const parts: string[] = []
-  if (misses > 0 && swings > 0) parts.push(`${a}${Math.round((misses / swings) * 100)}% miss`)
-  const min = s.min ?? 0
-  parts.push(min > 0 && min !== s.max ? `${fmt(min)} - ${fmt(s.max)}dmg` : `${fmt(s.max)}dmg`)
-  return parts.join(' · ')
-}
-
 
 /**
  * The three figures that only exist once a lane has LANDED A HIT: the average, the crit rate and

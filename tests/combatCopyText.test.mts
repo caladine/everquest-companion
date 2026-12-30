@@ -218,11 +218,12 @@ const TARGET: TargetDetail = {
 
 const MOBS: MobBreakdown = {
   rows: [
-    { target: 'a deadly black widow (7)', total: 24000, hits: 210, crits: 22, misses: 40, resists: 1, pct: 100, share: 53 },
-    { target: 'a deadly black widow (8)', total: 16000, hits: 150, crits: 14, misses: 28, resists: 0, pct: 66.7, share: 35.4 },
-    { target: 'a vampire bat', total: 4000, hits: 40, crits: 3, misses: 9, resists: 0, pct: 16.7, share: 8.8 },
-    { target: 'a zol ghoul knight', total: 1230, hits: 12, crits: 0, misses: 2, resists: 0, pct: 5.1, share: 2.7 }
+    { key: 'a deadly black widow (7)', target: 'a deadly black widow (7)', total: 24000, hits: 210, crits: 22, misses: 40, resists: 1, pct: 100, share: 53 },
+    { key: 'a deadly black widow (8)', target: 'a deadly black widow (8)', total: 16000, hits: 150, crits: 14, misses: 28, resists: 0, pct: 66.7, share: 35.4 },
+    { key: 'a vampire bat', target: 'a vampire bat', total: 4000, hits: 40, crits: 3, misses: 9, resists: 0, pct: 16.7, share: 8.8 },
+    { key: 'a zol ghoul knight', target: 'a zol ghoul knight', total: 1230, hits: 12, crits: 0, misses: 2, resists: 0, pct: 5.1, share: 2.7 }
   ],
+  mobs: 4,
   total: 45230,
   estimated: false
 }
