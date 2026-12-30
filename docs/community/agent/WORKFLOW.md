@@ -49,10 +49,12 @@ This is the only rule for notes; other files point here.
   two commit guards (Branch work, "No attribution line").
   - The owner's game logs, character files and both companion settings folders move between PCs as one zip whose README
     says how to restore it. The copy keeps whichever file is newer, so check the character `.ini` files: a first login on
-    the new PC writes fresh default ones that are newer than the real ones.
+    the new PC writes fresh default ones that are newer than the real ones. Also in it, because nothing else has them:
+    `%LOCALAPPDATA%\everquest-companion-dev-route` (the leveling route's counted history) and
+    `%LOCALAPPDATA%\everquest-companion-client-files` (the client file backups a patch is compared with).
   - **The gitignored wiki caches** (`scripts/sources/cache/{items,mobs,rendered,eoz}`) come from the `wiki-cache` GitHub
-    pre-release. `wiki-delta.sh` pulls them when they are missing and pushes them after every delta
-    (`scripts/community/wiki-cache.sh`; `gh auth login` first). Rebuilding them from the wiki costs about 800 requests.
+    pre-release. `wiki-delta.sh` pulls them when they are missing or another PC pushed newer ones, and pushes them after
+    every delta (`scripts/community/wiki-cache.sh sync`; `gh auth login` first). Rebuilding them from the wiki costs about 800 requests.
 - **Node 24 only.** Under Node 22, tsx loads the ESM graph twice, so a class or the spell database exists in two copies:
   hundreds of false failures, `instanceof` errors ("identical name but a different prototype"), and a TAP summary (`# pass`)
   where Node 24 prints `ℹ pass`; `known-reds.sh` then stops "without naming a failing test". Never "fix" those tests.

@@ -76,10 +76,10 @@ unset ELECTRON_RUN_AS_NODE
 npx tsx scripts/community/wiki-key-check.mts || die "no usable wiki API key: nothing was started"
 
 # --- the page caches ----------------------------------------------------------------------------
-# A new PC has none of the gitignored caches: fetch them from the wiki-cache release first (2026-12-20).
-if [ -z "$(ls -A scripts/sources/cache/items 2>/dev/null)" ] || [ -z "$(ls -A scripts/sources/cache/mobs 2>/dev/null)" ]; then
-  [ "$dry" = 1 ] || bash scripts/community/wiki-cache.sh pull --force || true
-fi
+# A new PC has none of the gitignored caches, and one that comes back has old ones: take the wiki-cache
+# release's when they are missing or another PC pushed since. A release that cannot be read stops the
+# delta: this run's push would put old caches over newer ones.
+[ "$dry" = 1 ] || bash scripts/community/wiki-cache.sh sync || die "the wiki-cache release could not be read (gh auth status, the network), so these caches may be old"
 [ -n "$(ls -A scripts/sources/cache/items 2>/dev/null)" ] && [ -n "$(ls -A scripts/sources/cache/mobs 2>/dev/null)" ] || die "the item and mob caches are missing from this clone and the wiki-cache release (DATA_REFRESH.md, caches)"
 [ -d scripts/sources/cache/rendered ] || mkdir -p scripts/sources/cache/rendered
 [ -d scripts/sources/cache/eoz ] || mkdir -p scripts/sources/cache/eoz
