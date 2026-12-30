@@ -39,6 +39,11 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   Overlays page. The owner wants it in the sidebar as well as the menu, with rows indented under their headers.
 - The page embeds the Preferences cards instead of linking to them: size and transparency are one card for all overlays, so a
   link per row would always lead to the same place. It is drawn even with no character.
+- Each row has the overlay's own lock (`LockButton`, words in `overlayLockView`), with its pictures: the picture is what a press
+  does, so a locked row shows the open padlock and the word "Locked". Closed overlay: disabled, says to turn it on. Con card: no
+  button, it rests locked and is moved from Preferences. The list follows main's push (`IPC.onOverlayLocks`), so every change of
+  a lock must go through `setOverlayLocked`.
+- Left and right arrows walk a row's buttons (`walkRow`). Tab closes a menu, so before 2026-12-30 star and reset had no keyboard.
 - One star list for the menu and the page. "Favorites only" and the folds are kept per place; Preferences shares the page's.
 
 ## Moving, sizing and saving
@@ -97,16 +102,28 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   locked: the page takes all 6), so two starts can differ; Reset reopens every overlay unlocked. The smoke drags each edge
   once, under KWin on X11 with no XWayland, scale 1, never after a lock and unlock of a managed window.
   2026-12-30, 0.1.91 under KWin on X11: 111 of 112 drags were right in every lock state, after an unlock too. The edges die and
-  drags stop part-way when the main process is held 700 ms of every second (17 of 48), not at 300 ms (1 of 40). The likely cause,
-  not proven: the reporter was still on 0.1.90 and on native Wayland, where a window opened locked cannot resize itself. They
-  said it starts on unpinning, also stops from the taskbar's own Resize, and gets better 5 to 10 minutes after the start; the last
-  is not explained. Next: ask them for 0.1.91's result, and whether the process runs with `--ozone-platform=x11`.
+  drags stop part-way when the main process is held 700 ms of every second (17 of 48), not at 300 ms (1 of 40). The reporter
+  then ran 0.1.91 with `--ozone-platform=x11`: the lock no longer answered, and the main window's edges stop part-way too, fast
+  drags sooner, and answer again after about 5 seconds.
+  2026-12-30, main window under KWin 5.27 on Wayland with Xwayland 26.1: slow drags went the whole way 10 of 10, fast and back and
+  forth ones often stopped short, and a bare Electron 45.5.0 window with none of our code did the same (right edge fast 7 of 10,
+  left fast 4 of 10). So it is not our code or the log's size. The dead seconds were not seen. Likely, not proven: Chromium 156
+  keeps only the first size after a resize sync request, and KWin 6 waits up to 10 seconds for the answer; Electron 46's Chromium
+  changed that. The run that would compare Electron 46 was not finished, and KWin 6 was not tried.
 - A screen that changes size leaves the stored place alone and the overlay goes back when the screen does, managed or not
   (0.1.91 under KWin 5.27 on Xvfb, `xrandr --fb`, 2026-12-30). Known and left: a monitor change in the 600 ms before a drag is
   saved puts the overlay back where it was stored. The app cannot tell a player's drag from the desktop moving the window.
 - On XWayland the X server knows the pointer only while it is over an X11 window. A locked overlay lets the pointer through,
-  so over the bare desktop or a Wayland app `QueryPointer` is stale and the pin may never show (not tried; issue #62 said
-  pinned overlays in the top left corner could not be moved).
+  so over the bare desktop or a native Wayland window `QueryPointer` is stale, the pin never shows and a click goes through (issue
+  #62). Seen 2026-12-30 in WSL, KWin 5.27 as a Wayland desktop with Xwayland 26.1, both 0.1.90 and 0.1.91: dead over the desktop
+  and over a Wayland window, right over a full-screen X11 window (the game under Wine) and over the app's own main window.
+  With Xwayland 23.2 (Ubuntu 24.04) it works over the desktop, because that one does not pass the X input shape on to the
+  desktop (`xwl_window_set_input_region`, there from 24.1): test with a new Xwayland or the bug is not there.
+  0.1.91 did not change it. Which window is under the reporter's overlays, and why it is new to them, is not known.
+- The way out on every system is a row's lock, or "Unlock all overlays", in the Overlay menu and on the Overlays page
+  (`overlayLock.ts`): they ask nothing of the pointer. An overlay opened locked could be dragged after such an unlock over the
+  bare XWayland desktop (0.1.91 in WSL, by the same IPC message); its resize and a second lock were not tried there. A real cure, not tried: while locked, give the window an input shape of its hot zones instead of
+  Electron's 1 x 1 (SHAPE through `x11Client.ts`). Electron puts its own back at every size, state or opacity change.
 - Test with `linux-smoke.mts --kwin`, which drags the packaged app under KWin. The e2e step sends the page's messages itself and
   never sees the window manager.
 
