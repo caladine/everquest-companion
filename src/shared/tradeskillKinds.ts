@@ -31,6 +31,11 @@ export function kindName(name: string): string {
   return /\bany\b/i.test(name) ? name : `${name} (any of several)`
 }
 
+/** The items a recipe's stored line takes: the one it names, or every item its page says works for a kind. */
+export function lineItems(line: { name: string; anyOf?: readonly string[] }): readonly string[] {
+  return line.anyOf ?? [line.name]
+}
+
 /** How many of a kind are held: every listed item's count together; null when the page lists none, or one's count is unknown. */
 export function kindHeld(members: readonly KindMember[], one: (key: string, name: string) => number | null): number | null {
   if (members.length === 0) return null

@@ -5,6 +5,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import itemsJson from '../src/main/data/items.json' with { type: 'json' }
 import { buildItemDbIndex, type ItemDbFile } from '../src/main/itemsDb'
+import { cleanupFactsOf } from '../src/main/itemCleanupFacts'
+import { itemRowFacts } from '../src/main/itemRowFacts'
 import { buildTradeskillBook } from '../src/main/tradeskillBook'
 import { indexBook, recipeForItem, recipeLadder, skillRecipes, type BookRecipe } from '../src/shared/tradeskillBook'
 import { kindHeld } from '../src/shared/tradeskillKinds'
@@ -13,9 +15,11 @@ import { noCostText } from '../src/shared/tradeskillMoney'
 import { planTree } from '../src/shared/tradeskillPlan'
 import { gatherFor, gatherTotalText, planHave, planPrice } from '../src/shared/tradeskillPlanGather'
 import { HAVE_UNKNOWN_TEXT, haveUnknownText, shoppingCopyText, shoppingList } from '../src/shared/tradeskillShopping'
+import { craftChain } from '../src/shared/cleanup/craftChain'
+import { buildRoute } from '../src/shared/tradeskillRoute'
 import { craftedWithoutRecipe } from '../src/shared/tradeskillWiki'
 import { ing, recipe, SEP_12 } from './tradeskillFixtures.mts'
-import { ownerHeld, ownerIndex, ownerShopping } from './tradeskillRouteFixtures.mts'
+import { ownerFacts, ownerHeld, ownerIndex, ownerShopping } from './tradeskillRouteFixtures.mts'
 
 const VIAL = recipe('Vial', {
   tradeskill: 'Pottery',
@@ -81,4 +85,41 @@ test('COMMITTED DATA: a kind matches no item in the book, and its recipe is foun
 
 test('a kind the page calls Crafted is no gap in the data: no one recipe could make it', () => {
   assert.equal(craftedWithoutRecipe(ownerIndex([VIAL]), VIAL.ingredients[0]), false)
+})
+
+test('the held-only route: a skin counted toward "Skin" is taken off that skin, for a recipe that names it and for another kind that lists it', () => {
+  const puma = { name: 'Puma Skin', key: 'puma skin' }
+  const tiger = { name: 'Tiger Skin', key: 'tiger skin' }
+  const pot = (name: string, trivial: number, ingredient: BookRecipe['ingredients'][number]): BookRecipe => recipe(name, { tradeskill: 'Pottery', trivial, ingredients: [ingredient] })
+  const skin = (members: (typeof puma)[]): BookRecipe['ingredients'][number] => ({ name: 'Skin (any of several)', key: 'any:skin', qty: 1, members })
+  const steps = (held: Record<string, number>, ...recipes: BookRecipe[]): string[] =>
+    buildRoute(ownerFacts({ index: ownerIndex(recipes), held: ownerHeld(held) }), { tradeskill: 'Pottery', level: 0, goal: 'cheapest', heldOnly: true })
+      .groups.flatMap((g) => g.steps)
+      .map((s) => `${s.name}: ${s.handText}`)
+  // The vial takes both Puma Skins, so nothing is left for the recipe that names one.
+  assert.deepEqual(steps({ 'Puma Skin': 2 }, pot('Any Vial', 10, skin([puma, tiger])), pot('Puma Cup', 20, ing('Puma Skin'))), ['Any Vial: Your held materials cover 2 combines.'])
+  // The other way round: the cup took them, so the vial has the Tiger Skin alone.
+  assert.deepEqual(steps({ 'Puma Skin': 2, 'Tiger Skin': 1 }, pot('Puma Cup', 10, ing('Puma Skin')), pot('Any Vial', 20, skin([puma, tiger]))), [
+    'Puma Cup: Your held materials cover 2 combines.',
+    'Any Vial: Your held materials cover 1 combine, after what the steps above use.'
+  ])
+  // Two recipes whose pages list different skins for the same word do not share a count.
+  assert.deepEqual(steps({ 'Tiger Skin': 3 }, pot('Puma Vial', 10, skin([puma])), pot('Any Vial', 20, skin([puma, tiger]))), ['Any Vial: Your held materials cover 3 combines.'])
+})
+
+test('COMMITTED DATA: an item that works for a kind counts as used by the recipe, on the item rows and in the cleanup chain', () => {
+  const index = indexBook(buildTradeskillBook(buildItemDbIndex(itemsJson as unknown as ItemDbFile), new Map()))
+  const chain = craftChain(index)
+  const uses = [...index.byId.values()].flatMap((r) => r.ingredients.flatMap((i) => (i.members ?? []).map((m) => ({ recipe: r, item: m.name }))))
+  assert.ok(uses.length > 0)
+  const facts = itemRowFacts(uses.map((u) => u.item))
+  for (const { recipe: r, item } of uses) {
+    assert.ok(facts[item]?.recipes.includes(r.item), `${item}: ${r.item}`)
+    assert.ok(chain.of(item).direct.has(r.item.toLowerCase()), `${item} in the chain of ${r.item}`)
+  }
+})
+
+test('COMMITTED DATA: cleanup reads an item that works for a kind as one with a use, for a name like it', () => {
+  // Giant Polar Bear Skin's one use is the Unfired Poison Vial's skin.
+  assert.equal(cleanupFactsOf('Giant Polar Hide', { name: 'Giant Polar Hide', page: 'Giant Polar Hide' } as Parameters<typeof cleanupFactsOf>[1], [], []).like, 'Giant Polar Bear Skin')
 })

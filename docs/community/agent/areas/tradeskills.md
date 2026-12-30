@@ -93,7 +93,8 @@ The lines, their order and how often each was seen: MEASURED.md, "Tradeskills, f
 - **A kind of item is no item** (`src/shared/tradeskillKinds.ts`): `Skin (See below)` in the three Unfired Poison Vials, `Egg of
   any kind` in Noodles. The parser stores `anyOf`, the items the page lists as working (`[]` when none). The book gives
   it a key no item has (`any:skin`) and `members`. Drawn as plain text; Have is the members' sum, blank when there are none;
-  no price, merchant or drops. A new screen that draws an ingredient must check `members`. The quest pack keeps a kind
+  no price, merchant or drops. A new screen that draws an ingredient must check `members`. The Inventory rows and cleanup count each
+  listed item as used by the recipe (`lineItems`), and the held-only route takes the copies off the item itself. The quest pack keeps a kind
   out of a step's needs (nothing can hold it) and names it in the recipe's `kinds`.
 - After any change to the recipe parser: parse every crafted record's cached page again and compare. Only the pages you
   meant to change may differ. Then `npm run gen:data-weight` and `npm run build:quest-pack`.

@@ -8,7 +8,7 @@
 //   npx tsx scripts/community/items-new-field.mts --fields replaces,replacedBy --cache <main clone>/scripts/sources/cache/items [--dry-run]
 //
 // `--old <module>` is for a parser FIX to a field the records already hold. The module is the parser before the fix
-// (`git show`n beside the new one, DATA_REFRESH.md, "a fix that may touch more fields"). A record then takes the named
+// (from `git show`, put beside the new one, DATA_REFRESH.md, "a fix that may touch more fields"). A record then takes the named
 // fields where the OLD parse gives exactly the fields it holds, whatever its other fields: a record whose recipe is
 // newer than the cache is kept, and one that differs only in its banner or its item name still gets the fix.
 //
