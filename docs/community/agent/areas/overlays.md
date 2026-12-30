@@ -64,6 +64,10 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   of stillness. Closing the window or changing its text size saves at once; a monitor change and the Recover key do not, because
   the desktop itself moves windows off a lost screen.
 - An overlay is a `utility` window. As a `toolbar` KWin refuses to resize it; with no type it shows in Alt-Tab.
+- `skipTaskbar` does nothing on Linux (Electron 45.5.0: `SetSkipTaskbar` has Windows code only), so an overlay opened unlocked
+  stood in KDE's taskbar as "DPS Overlay". `overlayTaskbar.ts` asks the window manager itself (`_NET_WM_STATE` add, skip
+  taskbar and pager) at every `show`, because hiding a window drops the state. An overlay opened locked is in no taskbar.
+  Seen under KWin 5.27 on X11 with the smoke; not tried on a Plasma 6 Wayland desktop. On native Wayland nothing is asked.
 - Electron keeps the outer 5 px of a frameless window for the window manager. The page's own edges are the fallback. 10 px was
   asked for and does not fit.
 - An overlay opened locked is a window nobody manages, for life. That is on purpose: KWin puts every window it manages under an
@@ -75,6 +79,8 @@ overlays below. The general window rules (click-through, the minimum size, hidin
 - On native Wayland (`EQ_OZONE_PLATFORM=wayland`, or a start that was not relaunched) a window cannot place itself and
   `getBounds()` holds no real position. So no overlay place or size is saved there, the main window saves its size only, and no
   overlay moves itself (`windowsKnowTheirPlace`, `runningOzonePlatform`). Ask what the process runs on, never what is wanted.
+- On native Wayland the page's edges take only the right and the bottom (`gripMovesOrigin`): `setBounds` changes the size
+  there and never the place, so a drag by the top or left grew the window on the other side. Not tried on a Wayland desktop.
 - The X11 relaunch marker (`EQ_X11_RELAUNCH_AT`, a time) is deleted as soon as it is read. An environment variable set for
   good is inherited by everything the app starts, the updater's start of the new build included: that start has no
   arguments, and with the old marker it ran on Wayland, centred every overlay and saved their places as 0,0 (issue #62).
@@ -96,6 +102,9 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   said it starts on unpinning, also stops from the taskbar's own Resize, and gets better 5 to 10 minutes after the start; the last
   is not explained. Next: ask them for 0.1.91's result, and whether the process runs with `--ozone-platform=x11`.
 - `skipTaskbar` does nothing on Linux (Electron 45.5.0 has only Windows code for it): an overlay opened unlocked sits in the KDE taskbar.
+- A screen that changes size leaves the stored place alone and the overlay goes back when the screen does, managed or not
+  (0.1.91 under KWin 5.27 on Xvfb, `xrandr --fb`, 2026-12-30). Known and left: a monitor change in the 600 ms before a drag is
+  saved puts the overlay back where it was stored. The app cannot tell a player's drag from the desktop moving the window.
 - On XWayland the X server knows the pointer only while it is over an X11 window. A locked overlay lets the pointer through,
   so over the bare desktop or a Wayland app `QueryPointer` is stale and the pin may never show (not tried; issue #62 said
   pinned overlays in the top left corner could not be moved).
