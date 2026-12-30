@@ -80,7 +80,7 @@ Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../
 - **A buff that breaks on the first attack or cast is worth nothing** (`UnlockSpell.fragile`, the page's `Make Fragile`, the client's
   effect 94: Scale of Wolf, Spirit of Scale). It takes no Buffs gem and replaces no other spell (fork #64).
 - A short sprint is not a version of a long buff: a line in `spellLines.json` that says so hides the long one everywhere (Spirit of
-  Cheetah did it to a shaman's Spirit of Wolf). Fix it in `CORRECTIONS` of `scripts/gen-spell-lines.ts`, never by hand. A general
+  Cheetah did it to a shaman's Spirit of Wolf; Summon Companion did it to a shaman's pet summon at 40). Fix it in `CORRECTIONS` of `scripts/gen-spell-lines.ts`, never by hand. A general
   "a short buff replaces no long one" rule was tried and is too broad: it moved Yaulp, Lich, Augmentation and Strengthen.
 - Buff weights go by class (`buffWeights`): Charisma counts only for a Bard or an Enchanter. A pet's buffs keep the default table.
 - A spell's cost in motes is always `spellMotes.ts` over the Mote calculator's `mixPlan`. What to get is never above Major
@@ -120,11 +120,19 @@ Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../
 - The Upgrades tab reads a spell at the level it is gained, the set at the set's level, so their figures can differ. The
   Upgrades tab still shows no bigger stat for a ranked buff.
 - Open: `spellLoadout.ts` still has its own `DEFAULT_STAT_WEIGHTS` instead of the Plan's `roleWeights`.
-- The gem choice is the app's, not an owner ruling (fork #64): `spellCombatProc.ts` gives one short weapon proc buff (Spirit of the Puma,
-  Call of Fire, Boon of the Garou) a Combat gem after the order is settled. A free gem, else the lowest area damage spell's in the set;
-  never a DoT's or a role's, so the DoT ruling stands. No area spell to take: the set does not move. `SuggestedSet.left` names what has
-  no gem and why. A set of pure casters (with no class that has disciplines) gets none, unless a group-mate it can be cast on melees.
+- **The pet summon has no fixed Combat gem** (owner, 2026-12-30: "unless it dies why would I waste a spell slot?"). It takes one only
+  when one is left after everything else, for every class. It is the Pet set's first gem (`spellPetSummon.ts`), outside the pet buffs' solve,
+  totals and left-out list. The Pet chip shows for a summon or a pet buff (`hasPetSpells`).
+- One short weapon proc buff (Spirit of the Puma, Call of Fire, Boon of the Garou) gets a Combat gem after the order is settled
+  (`spellCombatProc.ts`, fork #64): a free one, else the lowest in the set that is a second nuke, an area spell or a second cure. Never the
+  best nuke's, a DoT's or a role's, so the DoT ruling stands. None to take: the set does not move.
+  A set of pure casters (with no class that has disciplines) gets none, unless a group-mate it can be cast on melees.
   The game's spell file makes Call of Fire permanent, so with it the spell is in Permanent, not Combat.
+- `SuggestedSet.left` names, with why, the pet, the best cure of each kind, the proc buff and the best area spell when they have no gem. `more`
+  does not count them again.
+- **A summon that lasts seconds or one fight is not the pet** (`SHORT_SUMMONS` in `spellPetSummon.ts`: four names, each with its evidence). It is
+  not in the Pet set, does not show the Pet chip, and has a Combat gem only after the pet. After a patch or a wiki delta that adds summons, check
+  the new ones: effect 152 in `spells_us.txt`, or "until it or the target dies" in `dbstr_us.txt`.
 
 The screen:
 

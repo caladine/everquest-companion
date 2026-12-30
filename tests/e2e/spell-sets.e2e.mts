@@ -25,6 +25,8 @@
  *   5. Copies > Restore this copy on the first copy: the file is the original again.
  *   6. The Spell set overlay opens and its footer's Rank button is the tab's Show ranks setting.
  *   7. The Buffs tab's pointer chip (header row) opens Spells > Spell sets on the Suggested pane with Buffs picked.
+ *   8. Warrior / Shaman / Monk 55: the pet summon is under Combat's "left out" and first in the Pet set; a Shaman at 32
+ *      has a Pet set of the summon alone.
  *
  * THE GAME CHECK IS REAL: the send and the restore ask main's own process scan (macros/gameRunning.ts)
  * whether EverQuest runs; there is no test seam. With the game open on this PC they refuse, and
@@ -41,7 +43,7 @@ import { mainWindow } from './appWindow.mjs'
 import { launchOnFixture, stageFixture } from './logFixture.mjs'
 import { writeCharacterFile, writeSpellTable } from './spellSetsFixture.mjs'
 import { shots, stepBuffsPointer, stepLinesTab, stepSavedSets, stepSuggested } from './spellSetsSteps.mjs'
-import { stepMotesOrder, stepPicksAndAdvice } from './spellSetsPickSteps.mjs'
+import { stepMotesOrder, stepPetSummon, stepPicksAndAdvice } from './spellSetsPickSteps.mjs'
 import { guardFolder, stepEditAndSend, stepOverlay, stepRestore } from './spellSetsWriteSteps.mjs'
 
 /** The Loadout pin the Spell sets tab reads (LoadoutClasses.tsx, the single pin it falls back to). */
@@ -63,7 +65,8 @@ async function main(): Promise<void> {
     })
     page.on('pageerror', (e) => consoleErrors.push(String(e)))
     await page.waitForSelector('[data-testid="nav-overview"]', { timeout: 60_000 })
-    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify(['CLR'])), CLASS_PIN_KEY)
+    const pin = (classes: readonly string[]): Promise<void> => (page as Page).evaluate(([k, v]) => localStorage.setItem(k, v), [CLASS_PIN_KEY, JSON.stringify(classes)] as const)
+    await pin(['CLR'])
     await app.evaluate(({ BrowserWindow }) => {
       for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().includes('index.html')) w.setContentSize(1280, 1000)
     })
@@ -81,6 +84,7 @@ async function main(): Promise<void> {
       await stepOverlay(app, page)
       await stepBuffsPointer(page)
       await stepMotesOrder(app, page, { classPinKey: CLASS_PIN_KEY, log: staged })
+      await stepPetSummon(app, page, pin)
     }
     check('no renderer console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '))
   } catch (err) {

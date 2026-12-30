@@ -14,10 +14,10 @@
 // diff named a newer rung again on every other older rung of its line ("older rung: Healing Light
 // replaces it" twice beside the ↑ row); here those older rungs are plain swaps.
 //
-// Built on `pairSavedWithSuggested` (spellSetSuggest.ts), which matches the same spell and the older
+// Built on `pairSavedWithSuggested` (spellSetPairing.ts), which matches the same spell and the older
 // rungs. Pure: no React. Tests: tests/spellSetSwaps.test.mts.
 
-import type { SpellSetPair } from './spellSetSuggest'
+import type { SpellSetPair } from './spellSetPairing'
 import { foldName } from './spellKey'
 
 /** `upgrade`: an older rung to its newer rung. `swap`: one spell for another. `add` / `drop`: one side only. */

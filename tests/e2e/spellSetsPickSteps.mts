@@ -11,6 +11,7 @@
 import type { ElectronApplication, Page } from 'playwright-core'
 import { check, countOf, note, settle } from './appHarness.mjs'
 import { resizeMainWindow } from './appWindow.mjs'
+import { chipOn } from './chips.mjs'
 import { expectNoBrokenWords } from './layoutGuards.mjs'
 import type { FixtureLog } from './logFixture.mjs'
 import { expectNoSidewaysScroll } from './pageGuards.mjs'
@@ -212,7 +213,7 @@ async function stepMixedRanks(app: ElectronApplication, page: Page, log: Fixture
 
 /**
  * STEP 8: the owner's own case (2026-12-30: "Inner fire adds so little, why is it recommended for upgrade first?"), a
- * Warrior / Shaman / Monk at 55. The window is loaded again for the classes, so this is the spec's last step.
+ * Warrior / Shaman / Monk at 55. The window is loaded again for the classes.
  */
 export async function stepMotesOrder(app: ElectronApplication, page: Page, on: { classPinKey: string; log: FixtureLog }): Promise<void> {
   await page.evaluate((k) => localStorage.setItem(k, JSON.stringify(['WAR', 'SHM', 'MNK'])), on.classPinKey)
@@ -244,6 +245,58 @@ export async function stepMotesOrder(app: ElectronApplication, page: Page, on: {
     await expectCostShown(page, `Combat at ${String(width)} px`)
     await shoot(app, page, `8-next-motes-combat-55-${String(width)}`)
   }
+}
+
+/**
+ * STEP 9: a set of Warrior, Shaman and Monk at 55 (owner, 2026-12-30): the pet is under Combat's "left out", not in a gem,
+ * and first in the Pet set. `pin` puts the classes where the Spell sets tab reads them when it opens.
+ */
+export async function stepPetSummon(app: ElectronApplication, page: Page, pin: (classes: readonly string[]) => Promise<void>): Promise<void> {
+  const open = async (classes: readonly string[], level: string): Promise<void> => {
+    await page.click('[data-testid="nav-overview"]')
+    await settle(() => countOf(page, '[data-testid="spell-lines-view"]'), (n) => n === 0, { timeoutMs: 15_000 })
+    await pin(classes)
+    await page.click('[data-testid="nav-spells"]')
+    await page.click('[data-testid="tab-spellLines"]')
+    await settle(() => countOf(page, '[data-testid="spell-suggest"]'), (n) => n === 1, { timeoutMs: 15_000 })
+    await setFold(page, 'spell-lines-change', '[data-testid="spell-lines-level"]', true)
+    await page.fill('[data-testid="spell-lines-level"]', level)
+    await setFold(page, 'spell-lines-change', '[data-testid="spell-lines-level"]', false)
+  }
+  const show = async (kind: string): Promise<string[]> => {
+    // A click on the kind that is on would turn it off, and the pick outlives the tab.
+    const button = `[data-testid="spell-suggest-${kind}"]`
+    if ((await chipOn(page, button)) !== true) await page.click(button)
+    await settle(() => attrs(page, '[data-testid="spell-suggest-list"]', 'data-kind'), (k) => k[0] === kind, { timeoutMs: 15_000 })
+    return names(page)
+  }
+  const picture = async (name: string): Promise<void> => {
+    for (const width of [900, 1280]) {
+      await resizeMainWindow(app, page, { width, height: 1000 })
+      await expectNoSidewaysScroll(page, ['[data-testid="spell-suggest"]'], `${name} at ${String(width)} px`)
+      await expectNoBrokenWords(page, '[data-testid="spell-suggest"]', `${name} at ${String(width)} px`)
+      // The mouse off the rows, so no hover card covers them, and the end of the list in view.
+      await page.mouse.move(2, 2)
+      await page.evaluate(() => document.querySelector('[data-testid="spell-suggest"]')?.scrollIntoView({ block: 'end' }))
+      await settle(() => countOf(page, '[role="tooltip"]'), (n) => n === 0, { timeoutMs: 5_000 })
+      await shoot(app, page, `9-${name}-${String(width)}`)
+    }
+  }
+  await open(['WAR', 'SHM', 'MNK'], '55')
+  const combat = await show('damage')
+  const row = '[data-testid="spell-suggest-left-out"] [data-testid="loadout-rejected"]'
+  check('9. Combat has a "left out" list', await setFold(page, 'spell-suggest-left-out-toggle', row, true))
+  const left = await attrs(page, row, 'data-spell')
+  await picture('combat-left-out')
+  const pet = await show('pet')
+  check('9. the first spell of the Pet set is the one Combat left out', pet.length > 1 && left.includes(pet[0]) && !combat.includes(pet[0]), `${pet.join(', ')} | left out: ${left.join(', ')}`)
+  check('9. …with the pet buffs\' totals and stacking line as before', (await countOf(page, '[data-testid="buff-stats"]')) === 1 && (await countOf(page, '[data-testid="spell-suggest-certainty"]')) === 1)
+  await picture('pet-set')
+  // A shaman at 32 has a summon and no pet buff: the chip is there, and nothing about buffs is drawn.
+  await open(['SHM'], '32')
+  const alone = await show('pet')
+  check('9. a summon with no pet buff: the Pet set is the summon alone, with no totals or stacking line', alone.length === 1 && (await countOf(page, '[data-testid="buff-stats"]')) === 0 && (await countOf(page, '[data-testid="spell-suggest-certainty"]')) === 0, alone.join(', '))
+  await picture('pet-alone')
 }
 
 /** Both, on the Heals set the caller has open. */

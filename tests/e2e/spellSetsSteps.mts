@@ -142,8 +142,8 @@ async function stepChips(page: Page): Promise<string[]> {
     els.map((el) => `${el.getAttribute('data-testid') ?? ''}=${(el.textContent ?? '').trim()}`)
   )
   // Fork #15 (2026-12-02): Permanent sits after Buffs when the classes have a permanent buff of
-  // their own; a cleric at 50 has Yaulp, so it shows. A cleric has no pet buff, so no Pet chip
-  // (it shows for classes that have one). The `damage` kind is the Combat set (owner, 2026-11-30):
+  // their own; a cleric at 50 has Yaulp, so it shows. A cleric has no lasting pet summon and no
+  // pet buff, so no Pet chip (it shows for classes that have either). The `damage` kind is the Combat set (owner, 2026-11-30):
   // its id stays, its word is Combat.
   const want = ['spell-suggest-buff=Buffs', 'spell-suggest-permanent=Permanent', 'spell-suggest-heal=Heals', 'spell-suggest-damage=Combat']
   check('2. a cleric\'s Suggested set has exactly Buffs / Permanent / Heals / Combat, in that order', chips.join('|') === want.join('|'), chips.join(', '))

@@ -16,10 +16,10 @@
 //      all the highest ones you have from different lines, like i do (disease, poison, curse)").
 //      A kind is one of poison, disease, curse, fire, cold, magic (`dotKind` below); one gem each,
 //      the newest rung only (`combatSet`'s one-gem-per-line rule already chose the rows). The kinds
-//      take only the gems the roles leave: a combo with five kinds keeps its heal and pet, and the
+//      take only the gems the roles leave: a combo with five kinds keeps its heal, and the
 //      kinds whose best DoT ranks lower lead step 3 instead.
 //   2. THE ROLES, in this order, one gem each: slow, malo, cripple, dispel, cure, haste, regen,
-//      heal, pet, then the damage shield. A role the classes cannot cast at the level is skipped.
+//      heal, then the damage shield. A role the classes cannot cast at the level is skipped.
 //      The damage shield is the lowest (owner, 2026-12-01: "damage sheilds can be combat but lower
 //      priority"): it takes no room from round 1's DoT kinds or any role above it, so it holds a
 //      gem only when one is left after them.
@@ -28,6 +28,9 @@
 //      A SHORT WEAPON PROC BUFF (fork #64) is laid over the finished order: spellCombatProc.ts.
 //   4. THE OTHER CURES - one cure gem sits in step 2 (poison first, then disease, then curse);
 //      the other kinds come only after every damage pick.
+//   5. THE PET - a summon takes a gem only when everything above has one (owner, 2026-12-30: "See the
+//      pet spell to me is useless, unless it dies why would I waste a spell slot?"; until then it was
+//      a step 2 role). A summon that lasts one fight comes after the pet. Steps 4 and 5 are named under "left out" when they have no gem.
 //
 // NOTHING NEW IS CLASSIFIED HERE. Only a spell the Lines tab lists is offered (the newest rung of
 // its line for the classes at the level, `spellLineRef.ts`). The role reads what the catalog already
@@ -43,7 +46,7 @@
 //   HASTE    a HASTE grant on a non-pet target               best: the most haste
 //   REGEN    a heal over time lasting a minute or more       best: the HoT table's order, else newest
 //   HEAL     a direct heal                                   best: the heal table's order, else newest
-//   PET      a pet summon (not a spell cast on the pet)      best: the newest
+//   PET      a pet summon (`spellPetSummon.ts`)              best: the newest that lasts, then the short ones
 //   DS       a damage shield lasting 1 to 20 minutes         best: the most per hit, then newest
 //
 // THE DAMAGE SHIELD (owner, 2026-12-01). Since the Buff set keeps only what lasts 20 minutes at the
@@ -77,16 +80,17 @@ import type { StackSpellView } from './spellStack'
 import { calcSpellValue } from './spellCalc'
 // The regen rule's minute is spellMetrics' (one copy); an unknown length lasts, as it does there.
 import { durationMsAt, regenLasts, ticksOf } from './spellMetrics'
+import { listedSummons } from './spellPetSummon'
 // The Buff set's floor (one copy): a shield it keeps is not a Combat gem.
 import { buffKeepFloorMs } from './spellSetBuffSide'
 
-export type CombatRole = 'slow' | 'malo' | 'cripple' | 'dispel' | 'cure' | 'haste' | 'regen' | 'heal' | 'pet' | 'ds' | 'proc'
+export type CombatRole = 'slow' | 'malo' | 'cripple' | 'dispel' | 'cure' | 'haste' | 'regen' | 'heal' | 'pet' | 'summon' | 'ds' | 'proc'
 
 /**
- * The roles in gem order (step 2 above); the damage shield last, outside the room the others keep. `proc` is not
- * here: a weapon proc buff takes its gem after the order is settled (spellCombatProc.ts).
+ * The roles in gem order (step 2 above); the damage shield last, outside the room the others keep. `proc`, `pet` and `summon`
+ * are not here: they take their gem after the order is settled (spellCombatProc.ts).
  */
-export const COMBAT_ROLE_ORDER: readonly CombatRole[] = ['slow', 'malo', 'cripple', 'dispel', 'cure', 'haste', 'regen', 'heal', 'pet', 'ds']
+export const COMBAT_ROLE_ORDER: readonly CombatRole[] = ['slow', 'malo', 'cripple', 'dispel', 'cure', 'haste', 'regen', 'heal', 'ds']
 
 const ROLE_WORD: Readonly<Record<CombatRole, string>> = {
   slow: 'Slow',
@@ -98,6 +102,7 @@ const ROLE_WORD: Readonly<Record<CombatRole, string>> = {
   regen: 'Regen',
   heal: 'Heal',
   pet: 'Pet',
+  summon: 'Short summon',
   ds: 'Damage shield',
   proc: 'Weapon proc'
 }
@@ -135,6 +140,8 @@ export interface CombatRoles {
   later: RoleGem[]
   /** The short weapon proc buffs, newest first: `spellCombatProc.ts` finds one of them a gem. */
   procs: RoleGem[]
+  /** The pet summon if any, then the short summons (step 5). */
+  pet: RoleGem[]
 }
 
 /**
@@ -193,12 +200,11 @@ interface Tables {
   hot: readonly string[]
 }
 
-/** A heal, a regen or a pet summon by the classifier's category; undefined for any other category. */
+/** A heal or a regen by the classifier's category; undefined for any other category. */
 function castRole(s: UnlockSpell, pick: LineRefPick, tables: Tables): RoleHit | undefined {
   const cat = pick.category
   if (cat === 'heal') return { role: 'heal', worth: tableWorth(tables.heal, s.name, pick.gainedAt) }
   if (cat === 'hot' && regenLasts(ticksOf(s.durationMs))) return { role: 'regen', worth: tableWorth(tables.hot, s.name, pick.gainedAt) }
-  if (cat === 'pet' && s.targetType !== 'Pet') return { role: 'pet', worth: pick.gainedAt }
   return undefined
 }
 
@@ -265,7 +271,8 @@ function roleOf(s: UnlockSpell, pick: LineRefPick, tables: Tables, at: CombatRol
   const cat = pick.category
   if (/cancel magic|dispel/i.test(pick.line ?? '') && cat !== 'nuke' && cat !== 'dot') return { role: 'dispel', worth: pick.gainedAt }
   if (cat === 'debuff') return debuffRole(s)
-  if (cat === 'heal' || cat === 'hot' || cat === 'pet') return castRole(s, pick, tables)
+  if (cat === 'pet') return undefined
+  if (cat === 'heal' || cat === 'hot') return castRole(s, pick, tables)
   return helpRole(s) ?? shieldRole(s, pick, at) ?? procRole(s, pick, at)
 }
 
@@ -336,7 +343,9 @@ export function combatRoles(
     else first.push(ranked[0].gem)
     if (role === 'cure') later.push(...otherCures(ranked))
   }
-  return { first, low, later, procs: rankedOf('proc').map((c) => c.gem) }
+  const { lasting, short } = listedSummons(spells, rows)
+  const pet = [...lasting.slice(0, 1).map((p) => gemOf(p, { role: 'pet', worth: 0 })), ...short.map((p) => gemOf(p, { role: 'summon', worth: 0 }))]
+  return { first, low, later, procs: rankedOf('proc').map((c) => c.gem), pet }
 }
 
 // ---- the DoT kinds (step 1) ----------------------------------------------------------------------
@@ -409,7 +418,7 @@ function round1Marks<T>(damage: readonly DamageSlot<T>[], dotRoom: number): { fi
  *
  * THE ROLES STILL FIT (owner, 2026-11-30: "You can't switch spell sets in combat."). With `gems`
  * given, round 1 takes only the DoT kinds that leave room for every step-2 role gem; a kind that
- * does not fit leads the later rounds. So a combo with five DoT kinds keeps its heal and pet, and
+ * does not fit leads the later rounds. So a combo with five DoT kinds keeps its heal, and
  * the kinds it keeps are the ones whose best DoT ranks highest. Without `gems`, every kind is placed.
  */
 export function combatGemOrder<T>(

@@ -90,9 +90,9 @@ test('not seen is not "missing": only an exported spellbook changes the words, a
   assert.equal(missingLabel({ unseen: [], blind: false }, true), null, 'nothing to say')
   assert.deepEqual([unseenTag(false), unseenTag(true)], ['not seen', 'missing'])
   assert.equal(unseenWords(true), 'Missing from your exported spellbook')
-  const book = spellbookOwnedKeys({ names: ['Bane of Nife', 'Emissary of Thule'] })
+  const book = spellbookOwnedKeys({ names: ['Bane of Nife', 'Celerity'] })
   const withBook = suggestSpellSet(REAL, MNS, 60, { kind: 'damage', known: knownSpells({ book }) })
-  assert.ok(!adviseSet(withBook.gems, { spells: REAL.spells, level: 60, ranks: null, classes: MNS }).unseen.includes('Emissary of Thule'))
+  assert.ok(!adviseSet(withBook.gems, { spells: REAL.spells, level: 60, ranks: null, classes: MNS }).unseen.includes('Celerity'))
   assert.deepEqual(withBook.gems.map((g) => g.name), plain.gems.map((g) => g.name), 'evidence moves the marks, never the picks')
 })
 
@@ -106,12 +106,14 @@ test('knowing nothing of the player is said as that, not as fourteen missing spe
 
 test('a gem above the level names the rank it needs, and its next motes count from the rank held', () => {
   const ranks = held({ 'Emissary of Thule': 2 })
-  const set = suggestSpellSet(REAL, MNS, 55, { kind: 'damage', moteDown: true, ranks })
+  const set = suggestSpellSet(REAL, MNS, 55, { kind: 'pet', moteDown: true, ranks })
   const a = adviseSet(set.gems, { spells: REAL.spells, level: 55, ranks, classes: MNS })
   const pet = a.needs.find((n) => n.name === 'Emissary of Thule')
   assert.deepEqual(pet?.need, { rank: 8, level: 55, motes: 252, from: 2 })
-  assert.match(nextMotesLabel(a, false), /^Next motes for damage: \S.* \+\d+ dmg$/)
-  for (const n of a.next) assert.equal(n.rank, 0, `${n.name}: the rank it must reach is not one it has`)
+  const combat = suggestSpellSet(REAL, MNS, 55, { kind: 'damage', moteDown: true, ranks })
+  const c = adviseSet(combat.gems, { spells: REAL.spells, level: 55, ranks, classes: MNS })
+  assert.match(nextMotesLabel(c, false), /^Next motes for damage: \S.* \+\d+ dmg$/)
+  for (const n of [...a.next, ...c.next]) assert.equal(n.rank, 0, `${n.name}: the rank it must reach is not one it has`)
 })
 
 test('an exported spellbook: the summary names the best spell the player has, and the missing ones wait in their own group', () => {
@@ -222,7 +224,14 @@ test('a Combat set ranks damage, healing and debuffs apart, its own kind first, 
     const per = a.next.filter((n) => n.kind === kind).map((n) => n.perMote)
     assert.deepEqual(per, [...per].sort((x, y) => y - x), kind)
   }
-  assert.match(nextMotesLabel(a, false), /^Next motes for damage: Envenomed Bolt \+\d+ dmg$/)
+  // The set keeps its area spell beside the Puma, and that one gains the most.
+  assert.match(nextMotesLabel(a, false), /^Next motes for damage: Torrent of Poison \+\d+ dmg$/)
+  // The pet has no gem here: what motes do for it is said in the Pet set.
+  const forPet = (kind: 'damage' | 'pet'): string[] => {
+    const gems = suggestSpellSet(REAL, OWNER, 55, { kind }).gems
+    return adviseSet(gems, { spells: REAL.spells, level: 55, ranks: null, classes: OWNER, kind }).flat.filter((f) => f.words.includes('for a pet')).map((f) => f.name)
+  }
+  assert.deepEqual([forPet('damage'), forPet('pet')], [[], ['Spirit of the Howler']])
 })
 
 test('Spirit of the Puma is offered motes up to X; the step to XI is the raid ingredient\'s, never motes', () => {
