@@ -35,7 +35,7 @@ export function windowManagerManages(openedLocked: boolean, platform: string = p
 
 /** The platform this process really runs on. A player may keep native Wayland, and a start that could not be relaunched
  *  is one too (shared/linuxLaunch.ts); there every window is the desktop's. */
-const runsOnX11 = (): boolean => runningOzonePlatform(process.argv, process.env) === 'x11'
+export const runsOnX11 = (): boolean => runningOzonePlatform(process.argv, process.env) === 'x11'
 
 /**
  * Can a window say where it is on the screen, and be put somewhere? Not on native Wayland: the desktop places every

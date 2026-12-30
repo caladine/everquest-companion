@@ -32,6 +32,7 @@ import type { AlertBannerPayload } from '../shared/alertBanner'
 import type { ConCardPayload } from '../shared/conCard'
 import type { LogReadReport } from '../shared/logReadReport'
 import type { OverlayResizeStep } from '../shared/overlayResize'
+import type { MouseHold } from '../shared/overlayMouseHold'
 import type { SpellIconTable } from '../shared/spellIconIndex'
 
 export type { CombatSnapshot, SnapshotOpts, OverlayConfig, OverlayDrill, OverlayKind, MobKnowledge }
@@ -63,6 +64,9 @@ const KIND: OverlayKind = readKind()
 
 /** Main's word that this window moves itself (main/overlayWindowType.ts): Linux, opened locked. */
 const SELF_MOVED = new URLSearchParams(window.location.search).get('selfMoved') === '1'
+
+/** Main's word that this window takes the mouse over its lock while locked (main/overlayInputShape.ts): Linux on X11. */
+const LOCK_TAKES_MOUSE = new URLSearchParams(window.location.search).get('lockTakesMouse') === '1'
 
 /** What this window reads, reported to main so it is sent only those cursors (moduleCursors.ts). */
 const watchModule = createModuleWatch()
@@ -294,6 +298,8 @@ const overlayApi = {
       : ipcRenderer.send(IPC.overlaySetIgnoreMouse, KIND, ignore, idle),
   /** This window's list is (not) longer than the window: pinned, only a list that scrolls takes clicks at its edge. */
   setScrolls: (scrolls: boolean): void => ipcRenderer.send(IPC.overlaySetScrolls, KIND, scrolls),
+  /** Linux under X11, locked: what the whole window is held for, said again while the mouse is used (overlay/lockedMouse.ts). */
+  mouseHold: (hold: MouseHold): void => ipcRenderer.send(IPC.overlayMouseHold, KIND, hold),
   /**
    * "THE CURSOR IS NO LONGER OVER YOU" (JOS-381) — the one leave signal that does not come from
    * this window.
@@ -430,6 +436,9 @@ const overlayApi = {
 
   /** No desktop moves this window: a drag on its header is the page's to answer (overlay/dragRegion.ts). */
   selfMoved: SELF_MOVED,
+
+  /** Locked, this window gets real mouse events over its lock (overlay/useLockedMouse.ts). */
+  lockTakesMouse: LOCK_TAKES_MOUSE,
 
   /** A drag on this overlay's own edges or, when it moves itself, its header; Linux (overlay/ResizeEdges.tsx, issue #49). */
   resizeStep: (step: OverlayResizeStep): void => ipcRenderer.send(IPC.overlayResize, KIND, step),

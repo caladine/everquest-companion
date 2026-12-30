@@ -318,6 +318,8 @@ export const IPC = {
   // renderer(overlay) -> main: this overlay's list is (not) longer than its window, so the pinned
   // scroll grip has something to scroll (main/overlayHotZone.ts, fork issue #55). Args: kind, boolean.
   overlaySetScrolls: 'overlay:setScrolls',
+  /** overlay -> main, Linux under X11: what a locked overlay holds the mouse for past its lock (shared/overlayMouseHold.ts) */
+  overlayMouseHold: 'overlay:mouseHold',
   // renderer(overlay) -> main: close the overlay from its own close button. Arg: kind.
   overlayClose: 'overlay:close',
   // renderer(overlay) -> main: "what I drew is this tall - make the window fit it" (JOS-386).

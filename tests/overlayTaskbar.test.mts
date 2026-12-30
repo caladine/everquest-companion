@@ -31,6 +31,7 @@ function server(takesAt: number, known: Record<string, number> = ATOMS): { x: X1
       asks.push({ window, type, states: [...states] })
       return Promise.resolve()
     },
+    shape: none,
     close: () => undefined
   }
   return { x, asks }

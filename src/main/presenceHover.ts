@@ -18,7 +18,12 @@ export interface HoverPoint {
  * whether each key's answer moved. It owns no timer — the loop calls it — and it says something
  * only on an EDGE, like every other block in this file.
  */
-export function makeHover(say: (line: string) => void): {
+export function makeHover(
+  say: (line: string) => void,
+  /** Linux: a zone is entered only by a pointer that MOVED, and named again every `ms` while it moves in it. On a Wayland
+   *  desktop the last place can lie in a zone long after the pointer left (shared/overlayMouseHold.ts). */
+  again?: { ms: number; now: () => number }
+): {
   /** The cursor, written by the loop's ONE read per tick and shared with the ring's own block. */
   readonly point: HoverPoint
   /** Is anything being watched at all? False means there is no hit test in the loop. */
@@ -34,10 +39,22 @@ export function makeHover(say: (line: string) => void): {
   const insideNow = new Map<string, boolean>()
   const point: HoverPoint = { x: Number.NaN, y: Number.NaN }
 
+  /** Linux: when each key was last named, and the place before this one. */
+  const named = new Map<string, number>()
+  const last: HoverPoint = { x: Number.NaN, y: Number.NaN }
+
   function setInside(key: string, inside: boolean): void {
     if (insideNow.get(key) === inside) return
     insideNow.set(key, inside)
     say(encodeHoverTransition(key, inside))
+  }
+
+  function nameAgain(key: string, a: { ms: number; now: () => number }): void {
+    const now = a.now()
+    if (insideNow.get(key) === true && now - (named.get(key) ?? -Infinity) < a.ms) return
+    named.set(key, now)
+    insideNow.set(key, true)
+    say(encodeHoverTransition(key, true))
   }
 
   /**
@@ -53,8 +70,13 @@ export function makeHover(say: (line: string) => void): {
    */
   function test(showing: boolean): void {
     if (!Number.isFinite(point.x)) return
+    const moved = point.x !== last.x || point.y !== last.y
+    last.x = point.x
+    last.y = point.y
     for (const [key, rects] of zones) {
-      setInside(key, showing && rects.some((z) => pointInHoverZone(point.x, point.y, z)))
+      const inside = showing && rects.some((z) => pointInHoverZone(point.x, point.y, z))
+      if (again === undefined || !inside) setInside(key, inside)
+      else if (moved) nameAgain(key, again)
     }
   }
 

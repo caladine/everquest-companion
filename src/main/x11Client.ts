@@ -1,6 +1,7 @@
 // x11Client.ts — the few X11 questions the Linux presence watcher asks, over the X server's own
-// socket (Linux and Mac plan, phase 2). No window is created, moved or written to; the one
-// thing it changes is which window has the keyboard (overlayKeyboard.ts).
+// socket (Linux and Mac plan, phase 2). No window is created or moved. What it changes: which window has
+// the keyboard (overlayKeyboard.ts), a window's taskbar state (overlayTaskbar.ts), and which part of our own
+// overlays takes the mouse (overlayInputShape.ts).
 //
 // WHY NOT libX11 THROUGH koffi. Xlib's default error handler ends the whole process when a window
 // disappears between two questions, and a native library would have to be packaged for it. The wire
@@ -87,6 +88,24 @@ export interface XProperty {
   value: Buffer
 }
 
+/** Told what happens to the windows an `XShape` watches. */
+export interface XShapeEvents {
+  /** A window's input shape was set, by anyone, us included: the box around it now, or null for the whole window. */
+  changed(window: number, box: XRect | null): void
+  /** The connection is gone, and nothing more will be heard. */
+  ended(): void
+}
+
+/** The SHAPE extension: which part of a window takes the mouse. No call here has an answer. */
+export interface XShape {
+  /** Hear of every change of this window's input shape. */
+  watch(window: number): void
+  /** The window takes the mouse in this rectangle of its own pixels only, or nowhere. */
+  takeMouseIn(window: number, part: XRect | 'nowhere'): void
+  /** The whole window takes the mouse again. */
+  takeMouse(window: number): void
+}
+
 export interface X11Client {
   readonly root: number
   /** False once the server went away; every later question answers null. */
@@ -102,6 +121,8 @@ export interface X11Client {
   focus(window: number): Promise<void>
   /** Ask the window manager to add up to two states to a window it manages; `type` is the `_NET_WM_STATE` atom. No answer comes back. */
   addState(window: number, type: number, states: readonly number[]): Promise<void>
+  /** Turn the SHAPE extension on, once per connection; null when the server has none that can shape input. */
+  shape(events: XShapeEvents): Promise<XShape | null>
   close(): void
 }
 
@@ -133,6 +154,9 @@ class Wire {
   private sequence = 0
   private setup: ((answer: Buffer | null) => void) | null = null
   open = true
+  /** Who hears the events that were asked for, and that the connection ended. */
+  heard: ((event: Buffer) => void) | null = null
+  over: (() => void) | null = null
 
   constructor(private readonly socket: Socket) {
     socket.on('data', (chunk: Buffer) => {
@@ -152,6 +176,7 @@ class Wire {
     this.setup = null
     for (const done of this.waiting.values()) done(null)
     this.waiting.clear()
+    this.over?.()
   }
 
   hello(auth: XAuth | null): Promise<Buffer | null> {
@@ -214,7 +239,10 @@ class Wire {
       return
     }
     const kind = message.readUInt8(0)
-    if (kind > 1) return // an event: none were asked for
+    if (kind > 1) {
+      this.heard?.(message)
+      return
+    }
     const seq = message.readUInt16LE(2)
     const done = this.waiting.get(seq)
     this.waiting.delete(seq)
@@ -235,6 +263,34 @@ async function startXfixes(wire: Wire): Promise<number | null> {
   if (found?.readUInt8(8) !== 1) return null
   const major = found.readUInt8(9)
   return (await wire.ask(request(major, 0, [4, 0]))) === null ? null : major
+}
+
+const SHAPE_INPUT = 2
+
+/** Two 16-bit numbers as one 32-bit word. */
+const pair = (low: number, high: number): number => (low & 0xffff) | ((high & 0xffff) << 16)
+
+/** Turn on SHAPE (input shapes came with its version 1.1) and pass its events on. */
+async function startShape(wire: Wire, events: XShapeEvents): Promise<XShape | null> {
+  wire.over = () => events.ended()
+  const found = await wire.ask(named(98, 'SHAPE'))
+  if (found?.readUInt8(8) !== 1) return null
+  const [major, notify] = [found.readUInt8(9), found.readUInt8(10)]
+  const version = await wire.ask(request(major, 0, []))
+  if (version === null || version.readUInt16LE(8) * 100 + version.readUInt16LE(10) < 101) return null
+  wire.heard = (event) => {
+    if (event.readUInt8(0) !== notify || event.readUInt8(1) !== SHAPE_INPUT) return
+    const box = { x: event.readInt16LE(8), y: event.readInt16LE(10), width: event.readUInt16LE(12), height: event.readUInt16LE(14) }
+    events.changed(event.readUInt32LE(4), event.readUInt8(20) === 0 ? null : box)
+  }
+  return {
+    watch: (window) => wire.tell(request(major, 6, [window, 1])),
+    takeMouseIn(window, part) {
+      const rects = part === 'nowhere' ? [] : [pair(part.x, part.y), pair(part.width, part.height)]
+      wire.tell(request(major, 1, [SHAPE_INPUT << 8, window, 0, ...rects])) // ShapeRectangles, set
+    },
+    takeMouse: (window) => wire.tell(request(major, 2, [SHAPE_INPUT << 8, window, 0, 0])) // ShapeMask, set to none
+  }
 }
 
 function client(wire: Wire, root: number): X11Client {
@@ -283,6 +339,7 @@ function client(wire: Wire, root: number): X11Client {
       wire.tell(request(25, 0, [root, 0x180000, 33 | (32 << 8), window, type, 1, states[0] ?? 0, states[1] ?? 0, 1, 0]))
       await wire.ask(request(43, 0, [])) // GetInputFocus: its answer says the other is done
     },
+    shape: (events) => startShape(wire, events),
     close: () => wire.end()
   }
 }

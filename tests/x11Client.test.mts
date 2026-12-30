@@ -151,6 +151,7 @@ test('giving a window the keyboard has no answer of its own, and the next questi
       asked.push(opcode)
       if (opcode === 42) return message.readUInt32LE(4) === 5 ? null : 'error'
       const out = reply()
+      out.writeUInt32LE(5, 12) // over a window
       out.writeInt16LE(17, 18)
       return out
     },
@@ -191,6 +192,85 @@ test('a state is asked of the window manager through the root, and the next ques
       assert.deepEqual([24, 28, 32, 36, 40].map((at) => m.readUInt32LE(at)), [1, 81, 82, 1, 0], 'add, the two states, from an application')
     }
   )
+})
+
+const SHAPE = { major: 129, notify: 64 }
+
+/** The answers to "is there such an extension" and to SHAPE's version. */
+function shapeAnswer(opcode: number, message: Buffer, minorVersion = 1): Buffer | null {
+  const out = reply()
+  if (opcode === 98) {
+    const name = message.toString('latin1', 8, 8 + message.readUInt16LE(4))
+    out.writeUInt8(name === 'SHAPE' ? 1 : 0, 8)
+    out.writeUInt8(SHAPE.major, 9)
+    out.writeUInt8(SHAPE.notify, 10)
+    return out
+  }
+  if (opcode === SHAPE.major && message.readUInt8(1) === 0) {
+    out.writeUInt16LE(1, 8)
+    out.writeUInt16LE(minorVersion, 10)
+    return out
+  }
+  return null
+}
+
+/** A ShapeNotify: kind 2 is the input shape. */
+function shapeNotify(kind: number, window: number, shaped: boolean): Buffer {
+  const out = Buffer.alloc(32)
+  out.writeUInt8(SHAPE.notify, 0)
+  out.writeUInt8(kind, 1)
+  out.writeUInt32LE(window, 4)
+  out.writeInt16LE(347, 8)
+  out.writeInt16LE(4, 10)
+  out.writeUInt16LE(28, 12)
+  out.writeUInt16LE(29, 14)
+  out.writeUInt8(shaped ? 1 : 0, 20)
+  return out
+}
+
+test('an input shape goes out as SHAPE requests, its changes come back, and other answers still find their way', async () => {
+  const sent: Buffer[] = []
+  const heard: unknown[] = []
+  await withServer(
+    (opcode, message) => {
+      const answer = shapeAnswer(opcode, message)
+      if (answer !== null) return answer
+      if (opcode !== SHAPE.major) {
+        const out = reply()
+        out.writeUInt32LE(5, 12)
+        out.writeInt16LE(17, 18)
+        return out
+      }
+      sent.push(Buffer.from(message))
+      if (message.readUInt8(1) === 1) return shapeNotify(sent.length === 2 ? 2 : 0, 0x400005, true) // the third is of the drawn shape
+      return message.readUInt8(1) === 2 ? shapeNotify(2, 0x400005, false) : null
+    },
+    async (c) => {
+      const shape = await c.shape({ changed: (window, box) => heard.push([window, box]), ended: () => heard.push('ended') })
+      assert.ok(shape)
+      shape.watch(0x400005)
+      shape.takeMouseIn(0x400005, { x: 347, y: 4, width: 28, height: 29 })
+      shape.takeMouseIn(0x400005, 'nowhere')
+      shape.takeMouse(0x400005)
+      assert.equal((await c.pointer())?.y, 17)
+      const words = (b: Buffer): number[] => Array.from({ length: b.length / 4 - 1 }, (_, i) => b.readUInt32LE(4 + i * 4))
+      assert.deepEqual(sent.map((b) => [b.readUInt8(1), b.readUInt16LE(2), ...words(b)]), [
+        [6, 3, 0x400005, 1], // ShapeSelectInput
+        [1, 6, 0x0200, 0x400005, 0, 347 | (4 << 16), 28 | (29 << 16)], // ShapeRectangles: set, input, unsorted, one rectangle
+        [1, 4, 0x0200, 0x400005, 0], // no rectangle: nothing
+        [2, 5, 0x0200, 0x400005, 0, 0] // ShapeMask: set, input, none
+      ])
+      assert.deepEqual(heard, [[0x400005, { x: 347, y: 4, width: 28, height: 29 }], [0x400005, null]])
+      c.close()
+      assert.equal(heard[2], 'ended')
+    }
+  )
+})
+
+test('no SHAPE, or one from before input shapes, is no way to shape', async () => {
+  const events = { changed: () => undefined, ended: () => undefined }
+  await withServer((opcode, message) => shapeAnswer(opcode, message, 0), async (c) => assert.equal(await c.shape(events), null))
+  await withServer(() => reply(), async (c) => assert.equal(await c.shape(events), null))
 })
 
 test('a server that goes away answers null from then on, at once', async () => {
