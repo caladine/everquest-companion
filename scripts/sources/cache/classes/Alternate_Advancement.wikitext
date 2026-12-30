@@ -100,7 +100,7 @@ Every class in EQL has Archetype AAs, some classes have more than others. The Ar
 |-
 | Ambidexterity || BRD, BST, MNK, RNG, ROG, WAR || 2 || 9/12 || This passive ability increases your chance to successfully dual wield by 32%.<br>Rank 2: Allows your offhand weapon to utilize 20% of its minimum damage bonus.<br>Requirements: Level 1/51.
 |-
-| Burst of Power || BER, WAR || 12 || 3/6/9/11/13<br><small>Ranks 1–5</small><br>19 <small>(Rank 8)</small> || ''Ranks 1–3''<br>This passive ability increases your flurry chance (up to two extra attacks after a primary slot triple attack) by 7/11/15%. Requirements: Level 46.
+| Burst of Power || BER, WAR || 12 || 3/6/9/11/13/15/17/19/21</small> || ''Ranks 1–3''<br>This passive ability increases your flurry chance (up to two extra attacks after a primary slot triple attack) by 7/11/15%. Requirements: Level 46.<br> ''Ranks 4+''<br>This passive ability increases your double attack chance by 4/5/6/7/8/9%, gives your double attacks a 5/8% chance to perform an extra attack with 2-handed weapons, and increases your flurry chance (up to two extra attacks after a primary slot triple attack) by 15%
 |-
 | Companion's Discipline || ? || 1 || 2 || This passive ability allows you to give your pet advanced commands. Hotkeys for these commands can be created using the pet control window. Hold and Greater Hold - /pet hold -or- /pet ghold. When your pet is in the hold state, your pet will only attack something when you tell it to, and your pet will continue to attack anything on its hate list after that point. Once the encounter is finished, your pet will automatically go back to a held state. If your pet is never told to exclusively attack anything, your pet will never attack anything, even if something is attacking it. The greater hold state forces your pet to not add anything to its hatelist unless specifically added by you. You can add a target to your pet's hatelist with either /pet attack or /pet qattack. Requirements: Level 1.
 |-
@@ -322,7 +322,7 @@ Every class gets access to a unique Class AA list. The full set of Class AAs ava
 |-
 | Turn Summoned || 3 || 3/6/? || Ability Activation ID: 559 - Refresh Time: 0:05:00 - Ability Timer(s): 112. Turn Summoned I, when activated, deals 400/800/? damage to your elemental target and has a 5% chance to trigger Infusion of Elemental Light I which critically deals 32000 damage. Requirements: Level 45. Rank 2 requires level 59 so not reachable for now.
 |-
-| Unbound Companion || 4 || 0 || This passive ability increases the chance that your pet will land a critical hit by 2/4/?/8%. Requirements: Level 12/30/50/55.
+| Unbound Companion || 4 || 0 || This passive ability increases the chance that your pet will land a critical hit by 2/4/6/8%. Requirements: Level 12/30/50/55.
 |}
 
 === Monk Class AAs ===

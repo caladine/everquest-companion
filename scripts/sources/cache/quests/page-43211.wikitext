@@ -15,6 +15,7 @@ Race: ALL<br>
 * [[Myconid Priest]]
 * [[myconid reaver]]
 * [[myconid warrior]]
+* [[Myconid Spore King]]
 
 Also is a ground spawn at the pixie camp in [[Lesser Faydark]] (#2 on the map).
 

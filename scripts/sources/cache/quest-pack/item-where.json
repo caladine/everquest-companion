@@ -1,6 +1,6 @@
 {
 "note": "Vendor rows (|soldby) and ground-spawn sentences of the item pages, extracted from the item cache by scripts/build-quest-pack.mts. soldBy rows are [vendor, zone, area, y, x, z]. Do not edit: re-run the script where the item cache exists.",
-"pages": 12023,
+"pages": 12027,
 "soldBy": {
 "A Bowyers Guide": [["Klok Gogon","East Cabilis","",143,-204],["Fugla","The Feerrott","",975,1267],["Jessica Winter","Firiona Vie","",-3426,3310],["Winsa Tanner","East Freeport","",38,-539],["Timor Strongbranch","North Freeport","",-104,-57],["Merchant Sylnis","Greater Faydark","",-409,-519],["Sojan the Sleepless","Iceclad Ocean","",4539,1269],["Dianax C`Luzz","Neriak Commons","",-147,-1064],["Klok Nylsi","New Sebilis Expedition","",238,-131],["Tonsia","Surefall Glade","",125,-111],["Gerb Jinklebelly","Rivervale","",-211,-77],["Argash","Thurgadin","",-203,-298]],
 "A Mancatcher Crown": [["Weaponsmith Grugl","East Cabilis","",-432,-33]],
@@ -1216,7 +1216,7 @@
 "Utensil Parts": [["Rylin Coil","Ak'Anon","",1469,-190]],
 "Vaashar's Sweet Revenge": [["Urazun Thranon","Butcherblock Mountains","",2794,-883],["Klok Sweetzie","East Cabilis","",551,159],["Praps Gemshard","Crystal Caverns","",-250,370,-424],["Klok F`tshai","Dreadlands","",780,9140],["Parthar","East Commonlands","",-119,240],["Ymik","Kael Drakkel","",-1740,1932],["Bim Buskin","Misty Thicket","",905,-2345],["Tin Merchant XI","The Overthere","",2663,2548],["Uma Sweetcookie","Rivervale","",-182,-151],["Chef Kollof","Skyshrine","",142,-474],["Finkel Rardobaen","Steamfont Mountains","",-1515,-1844],["Chef Stead","Stonebrunt Mountains","",1348,-490],["Perkins Doughbeard","Thurgadin","",-279,134],["Quana Rainsparkle","Toxxulia Forest","",2171,-1111]],
 "Vaashar's Sweet Treats": [["Urazun Thranon","Butcherblock Mountains","",2794,-883],["Klok Sweetzie","East Cabilis","",551,159],["Praps Gemshard","Crystal Caverns","",-250,370,-424],["Parthar","East Commonlands","",-119,240],["Ran Brownloe","West Freeport","",-243,-710],["Sissia","Halas","",368,-329],["Bim Buskin","Misty Thicket","",905,-2345],["Tin Merchant XI","The Overthere","",2663,2548],["Chrislin Baker","Western Plains of Karana","",1048,-1989],["Uma Sweetcookie","Rivervale","",-182,-151],["Chef Kollof","Skyshrine","",142,-474],["Finkel Rardobaen","Steamfont Mountains","",-1515,-1844],["Chef Stead","Stonebrunt Mountains","",1348,-490],["Perkins Doughbeard","Thurgadin","",-279,134],["Quana Rainsparkle","Toxxulia Forest","",2171,-1111]],
-"Valerian Root": [["Klok Scaleroot","West Cabilis","",407,511],["Klok Greyscale","West Cabilis","",389,525],["Marlyn McMerin","Firiona Vie","",-3813,1669],["Blergagg","Grobb","",417,-427],["Dargon","Halas","",354,356],["Clork","Innothule Swamp","",1165,549],["Garakbar","Oggok","",287,-389],["Hulda","Thurgadin","",-294,133]],
+"Valerian Root": [["Klok Scaleroot","Cabilis","",407,511],["Klok Greyscale","Cabilis","",389,525],["Marlyn McMerin","Firiona Vie","",-3813,1669],["Blergagg","Grobb","",417,-427],["Dargon","Halas","",354,356],["Clork","Innothule Swamp","",1165,549],["Garakbar","Oggok","",287,-389],["Hulda","Thurgadin","",-294,133]],
 "Vasty Deep Ale": [["Geoard BlueHawk","Erudin","",-1175,-331],["Cleonae Kalen","Ocean of Tears","",503,-9253]],
 "Veeshan's Key (Purchased)": [["Key Master","Plane of Sky","",1384,601]],
 "Velium Bar": [["Talem Tucter","Thurgadin","",-334,-71]],

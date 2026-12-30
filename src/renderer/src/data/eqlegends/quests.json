@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-29T23:23:58.426Z",
+  "scrapedAt": "2026-12-30T22:56:00.448Z",
   "source": "eqlwiki.com — Category:Quests + quest subcategories + recentchanges delta (scripts/scrape-delta.mts)",
   "quests": [
     {
@@ -32650,7 +32650,13 @@
         "Dai Nozok skull canopic",
         "Ton Warrior Totem",
         "Piece of Totem",
-        "Iksar Skull"
+        "Iksar Skull",
+        "Pouch of Dust",
+        "Gorge Moss",
+        "Sponge Mushroom",
+        "Firiona Drixie Dust",
+        "Stoneleer Emerald Plume",
+        "Sarnak Dragoon Helm"
       ],
       "expReward": true
     },

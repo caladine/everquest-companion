@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-29T23:23:58.430Z",
+ "updatedAt": "2026-12-30T22:56:00.464Z",
  "redirects": [
   {
    "from": "1 Hand Blunt",
@@ -452,6 +452,10 @@
   {
    "from": "A crystal spider",
    "to": "A Crystal Spider"
+  },
+  {
+   "from": "A crystaline cloud",
+   "to": "A crystalline cloud"
   },
   {
    "from": "A crystaline sentinel",
@@ -2090,12 +2094,24 @@
    "to": "A Maid"
   },
   {
+   "from": "A man-eating creeper",
+   "to": "Man eating creeper"
+  },
+  {
    "from": "A man-eating fern",
    "to": "Man eating fern"
   },
   {
    "from": "A man-eating plant",
    "to": "Man Eating Plant"
+  },
+  {
+   "from": "A man-eating shrub",
+   "to": "Man Eating Shrub"
+  },
+  {
+   "from": "A man-eating vine",
+   "to": "Man Eating Vine"
   },
   {
    "from": "A Mandible",
@@ -2874,6 +2890,10 @@
    "to": "A Shriveled Mummy"
   },
   {
+   "from": "A shy kly imprecator",
+   "to": "A Kly Imprecator"
+  },
+  {
    "from": "A silvermist wolf",
    "to": "A Silvermist Wolf"
   },
@@ -2956,6 +2976,10 @@
   {
    "from": "A sleeping ogre",
    "to": "A Sleeping Ogre"
+  },
+  {
+   "from": "A sly kly imprecator",
+   "to": "A Kly Imprecator"
   },
   {
    "from": "A smuggler",
@@ -3372,6 +3396,10 @@
   {
    "from": "A Wraith",
    "to": "A wraith"
+  },
+  {
+   "from": "A wry kly imprecator",
+   "to": "A Kly Imprecator"
   },
   {
    "from": "A wulfare lonewolf",
@@ -5366,6 +5394,10 @@
    "to": "Skill Channeling"
   },
   {
+   "from": "Chant Rock",
+   "to": "A Chant Rock"
+  },
+  {
    "from": "Chapter I, The Scatter Sky",
    "to": "Chapter I, The Shatter Sky"
   },
@@ -7002,6 +7034,10 @@
    "to": "Erollisi Bloodthorn"
   },
   {
+   "from": "Erollisi man-trap",
+   "to": "Erollisi Mantrap"
+  },
+  {
    "from": "Erollisi mantrap",
    "to": "Erollisi Mantrap"
   },
@@ -7611,7 +7647,7 @@
   },
   {
    "from": "Froglok repairer",
-   "to": "Froglok Repairer"
+   "to": ":Froglok repairer (Old Sebilis)"
   },
   {
    "from": "Froglok shin knight",
@@ -17435,6 +17471,10 @@
   },
   {
    "from": "Whirl till you hurl",
+   "to": "Whirl Till You Hurl"
+  },
+  {
+   "from": "Whirl Until You Hurl",
    "to": "Whirl Till You Hurl"
   },
   {

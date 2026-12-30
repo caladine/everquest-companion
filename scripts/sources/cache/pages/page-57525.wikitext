@@ -727,7 +727,7 @@ Bards '''MUST''' turn off songs in order to start Disciplines, failure to do so 
 
 == Artes ==
 
-Artes are a new type of ability being added in the ''Rulers of Kunark'' expansion. Not much is known about them yet, except that they need to be unlocked and while using an Arte both your Stance and Invocation are suppressed. This section is currently based on pre-release details and will need cleaned up once the expansion launches and more in-game details can be verified.
+Artes are a new type of ability added in the ''Rulers of Kunark'' expansion. They need to be unlocked and while using an Arte both your Stance and Invocation are suppressed.
 
 The books that start the quests for these Artes can be found at [[a forbidden scribe]] in [[Cabilis]].
 

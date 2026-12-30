@@ -163,7 +163,7 @@ This is a relay race between four runners:
 
 # [[Konia Swiftfoot]] is in a guard tower in [[Western Plains of Karana]], at {{Loc|Western Plains of Karana|-526, -2439}}. Say '''I would like to participate''', then '''I am ready'''.
 # [[Fajio Knejo]] is on the safe side of the wall in [[Misty Thicket]], at {{Loc|Misty Thicket|-130, -54}}.
-# [[Andad Filla]] is by the [[Innothule Swamp]] zone line in [[Southern Desert of Ro]], near -3045, 1211.
+# [[Andad Filla]] is by the [[Innothule Swamp]] zone line in [[Southern Desert of Ro]], near {{Loc|Southern Desert of Ro|-3045, 1211}}.
 # [[Misty Tekcihta]] is by the entrance to the [[Arena]] in [[Lake Rathetear]], at {{Loc|Lake Rathetear|2430, 2580}}.
 
 Take the [[Proof of Speed]] back to Konia for the '''[[Maestro's Symphony Page 24 Top|top half of page 24]]'''.
@@ -172,7 +172,9 @@ Take the [[Proof of Speed]] back to Konia for the '''[[Maestro's Symphony Page 2
 
 '''The doll'''
 
-[[Baenar Swiftsong]] is in [[Southern Karana]] at {{Loc|South Karana|-13, 94}}. Ask him '''What doll?''' for the invoice. [[Marfen Binkdirple]] is a gnome merchant in [[Solusek's Eye]], at {{Loc|Solusek's Eye|-306, -1072}}. He trades it for the [[Mechanical Doll]].
+[[Baenar Swiftsong]] is in [[Southern Karana]] at {{Loc|South Karana|-13, 94}}. Ask him '''What doll?''' for the invoice. 
+
+[[Marfen Binkdirple]] is a gnome merchant in [[Solusek's Eye]], at {{Loc|Solusek's Eye|-306, -1072}}. Give him the invoice for the [[Mechanical Doll]].
 
 [[Serra]] is a child's ghost in the [[The Estate of Unrest|Estate of Unrest]], in the underwater passage next to a gnomish spelunker. After someone gives her the doll, she takes 30 minutes to come back.
 
