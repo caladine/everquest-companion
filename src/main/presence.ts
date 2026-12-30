@@ -305,7 +305,7 @@ function toDip(rect: ScreenRect): ScreenRect {
   return eqBoundsInDip(rect, (r) => physicalToDip(r))
 }
 
-function applyRecord(rec: PresenceRecord): void {
+function applyRecord(rec: Exclude<PresenceRecord, { t: 'note' }>): void {
   // The heartbeat is LIVENESS, not an observation. It says the loop is turning, which is exactly
   // what `noteSignal` already recorded; it deliberately does not set `observed`, because a beat
   // is not a look at the world and must never be the reason auto-hide starts acting.
@@ -446,6 +446,11 @@ function pumpMessage(chunk: unknown): void {
   for (const line of chunk.split('\n')) {
     const rec = parsePresenceLine(line)
     if (!rec) continue
+    // A note is for the reader of the dev log: no sign of life, and no fact about the world.
+    if (rec.t === 'note') {
+      logInfo('[everquest-companion]', `presence watcher: ${rec.text}`)
+      continue
+    }
     // KEPT, NOT LOGGED HERE. The thread ends a moment later and the `'exit'` handler is the one
     // place that knows the code and the lifetime, so the reason waits there for its sentence.
     if (rec.t === 'exit') lastExitReason = rec.reason

@@ -152,6 +152,14 @@ overlays below. The general window rules (click-through, the minimum size, hidin
 - The way out on every system is a row's lock, or "Unlock all overlays", in the Overlay menu and on the Overlays page
   (`overlayLock.ts`): they ask nothing of the pointer. An overlay opened locked could be dragged after such an unlock over the
   bare XWayland desktop (0.1.91 in WSL, by the same IPC message); its resize and a second lock were not tried there.
+- The Linux watcher says what it can see in the app's console output, never in errors.log: `presence watcher: ...`
+  (`presenceLinuxLog.ts`). X server connected, no connection or lost, with the reason; while a locked overlay waits, whether
+  the pointer can be read and that it has not moved for 30 s; whether the cursor is drawn; a look that failed. Each is said
+  when it changes, a pointer or cursor reading only after it lasted 5 s, and at most 6 lines per topic in 10 minutes. No
+  window title, name, path or position goes into it.
+- With no X server the watcher asks every 30 s. A connection that was live is asked for again after 1 s, then 2, 4, up to 30
+  (`serverLink`, `presenceLinux.ts`); one that lasted 30 s starts from 1 s again. A throw in one look is caught and logged:
+  uncaught it ended the thread, and main had to start a new one. Not run on a real KDE desktop.
 - Test with `linux-smoke.mts --kwin`, which drags the packaged app under KWin. The e2e step sends the page's messages itself and
   never sees the window manager.
 
