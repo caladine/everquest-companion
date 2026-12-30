@@ -19,6 +19,7 @@ import { combineCost, unitCopper, type BoughtRow, type SoldRow } from './craftin
 import { sourceItemKey } from './itemSources'
 import { subRecipes, type BookIndex, type BookIngredient, type BookRecipe } from './tradeskillBook'
 import type { CraftBook } from './tradeskillHistory'
+import { kindNames, noPriceText } from './tradeskillKinds'
 import { returnedOnSuccess } from './tradeskillTools'
 
 /**
@@ -68,6 +69,8 @@ export interface RecipeMoney {
   parts: CostPart[]
   /** Materials with no price: never bought, and no recipe of their own that could be costed. */
   unpriced: string[]
+  /** Of `unpriced`, the kinds of item, which have no one price (tradeskillKinds.ts). */
+  kinds: string[]
   /** Materials left out of the cost because a made combine gives them back (tradeskillTools.ts). */
   returned: string[]
   /** An enchanted material's bar, by the material's name: "Enchanted Gold Bar" to "Gold Bar". */
@@ -180,6 +183,7 @@ function costOf(c: Costing, recipe: BookRecipe, trail: readonly string[]): Recip
     perCombine: cost.perCombine,
     parts: cost.perCombine === null ? [] : parts,
     unpriced: cost.unpriced,
+    kinds: kindNames(consumed),
     returned: recipe.ingredients.filter(returnedOnSuccess).map((i) => i.name),
     bars: barsOf(consumed),
     sale,
@@ -234,11 +238,11 @@ export function costPartsText(money: RecipeMoney): string {
  */
 export function noCostText(money: RecipeMoney): string {
   if (money.perCombine !== null || money.unpriced.length === 0) return ''
-  const names = money.unpriced.map((name) => {
+  const names = money.unpriced.filter((name) => !money.kinds.includes(name)).map((name) => {
     const bar = money.bars[name]
     return bar === undefined ? name : `${bar} (the bar a spell enchants into ${name})`
   })
-  return `No cost stated: your log shows no purchase of ${names.join(', ')}.`
+  return noPriceText('No cost stated', names.length === 0 ? '' : `your log shows no purchase of ${names.join(', ')}`, money.kinds)
 }
 
 /** A sale this close to the materials' cost reads as the same: one part in a hundred. */

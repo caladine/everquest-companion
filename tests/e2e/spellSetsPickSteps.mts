@@ -13,6 +13,7 @@ import { check, countOf, note, settle } from './appHarness.mjs'
 import { resizeMainWindow } from './appWindow.mjs'
 import { chipOn } from './chips.mjs'
 import { expectNoBrokenWords } from './layoutGuards.mjs'
+import type { FixtureLog } from './logFixture.mjs'
 import { expectNoSidewaysScroll } from './pageGuards.mjs'
 import { attrs, reveal, setFold, shoot } from './spellSetsSteps.mjs'
 
@@ -172,8 +173,82 @@ async function stepAdvice(app: ElectronApplication, page: Page): Promise<void> {
   await setFold(page, 'spell-suggest-fold-missing', '[data-testid="spell-advice-missing"]', false).catch(() => undefined)
 }
 
+/** The fold's line and the table's rows once a set's chip is pressed with "Next motes" open. */
+async function openMotes(page: Page, kind: string): Promise<{ line: string; rows: string[]; gains: string[]; kinds: string[] }> {
+  const shown = (): Promise<string[]> => attrs(page, '[data-testid="spell-suggest-list"]', 'data-kind')
+  await settle(() => countOf(page, `[data-testid="spell-suggest-${kind}"]`), (n) => n === 1, { timeoutMs: 15_000 })
+  // A press on the chip that is already on lets it go, so the set step 7 left open is not pressed again.
+  if ((await settle(shown, (k) => k.length > 0, { timeoutMs: 5_000 }))[0] !== kind) await page.click(`[data-testid="spell-suggest-${kind}"]`)
+  await settle(shown, (k) => k[0] === kind, { timeoutMs: 15_000 })
+  await setFold(page, 'spell-suggest-fold-advice', '[data-testid="spell-advice-details"]', true)
+  const rows = await settle(() => attrs(page, '[data-testid="spell-advice-row"]', 'data-spell'), (n) => n.length > 0, { timeoutMs: 10_000 })
+  return {
+    line: await page.$eval('[data-testid="spell-suggest-fold-advice"]', (el) => el.textContent ?? ''),
+    rows,
+    gains: await page.$$eval('[data-testid="spell-advice-gain"]', (els) => els.map((el) => el.textContent ?? '')),
+    kinds: await attrs(page, '[data-testid="spell-advice-kind"]', 'data-kind')
+  }
+}
+
+/** The cost is the last column: it is read without scrolling the table sideways. */
+async function expectCostShown(page: Page, where: string): Promise<void> {
+  const over = await page.$eval('[data-testid="spell-advice-table"]', (t) => {
+    const box = t.parentElement?.closest('div')
+    return box === null || box === undefined ? -1 : t.getBoundingClientRect().right - box.getBoundingClientRect().right
+  })
+  check(`8. the motes column shows whole, ${where}`, over <= 1 && over >= -2000, `${String(Math.round(over))} px past its box`)
+}
+
+/** Ranks as a player holds them: the big buffs cast at VII, the small ones never. The +1s still come after the big gains. */
+async function stepMixedRanks(app: ElectronApplication, page: Page, log: FixtureLog): Promise<void> {
+  for (const name of ['Talisman of Kragg', 'Infusion of Spirit', 'Strength', 'Riotous Health']) log.appendAt(new Date(), `You begin casting ${name} VII.`)
+  const kragg = '[data-testid="spell-advice-row"][data-spell="Talisman of Kragg"]'
+  const row = await settle(() => page.$eval(kragg, (el) => el.textContent ?? '').catch(() => ''), (t) => t.includes('VIII'), { timeoutMs: 15_000 })
+  check('8. a cast at VII moves the row to its next rank', row.includes('VII to VIII'), row)
+  const { line, rows, gains } = await openMotes(page, 'buff')
+  const small = gains.findIndex((g) => /^[+-]1 [^,]*$/.test(g))
+  check('8. mixed ranks: no gain of 1 point leads, and none stands over Talisman of Kragg', !/ [+-]1 [^,]*$/.test(line) && (small === -1 || small > rows.indexOf('Talisman of Kragg')), `${line} | ${rows.map((r, i) => `${r} ${gains[i]}`).join(', ')}`)
+  await shoot(app, page, '8-next-motes-buffs-55-mixed')
+}
+
 /**
- * STEP 8: a set of Warrior, Shaman and Monk at 55 (owner, 2026-12-30): the pet is under Combat's "left out", not in a gem,
+ * STEP 8: the owner's own case (2026-12-30: "Inner fire adds so little, why is it recommended for upgrade first?"), a
+ * Warrior / Shaman / Monk at 55. The window is loaded again for the classes.
+ */
+export async function stepMotesOrder(app: ElectronApplication, page: Page, on: { classPinKey: string; log: FixtureLog }): Promise<void> {
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify(['WAR', 'SHM', 'MNK'])), on.classPinKey)
+  // The widths step 2g dragged are let go, so the table is seen as it opens.
+  await page.evaluate((k) => localStorage.removeItem(k), 'eq.spells.setAdvice.widths')
+  await page.reload()
+  await page.waitForSelector('[data-testid="nav-overview"]', { timeout: 60_000 })
+  await page.click('[data-testid="nav-spells"]')
+  await page.click('[data-testid="tab-spellLines"]')
+  await page.click('[data-testid="spell-lines-pane-lines"]')
+  await setFold(page, 'spell-lines-change', '[data-testid="spell-lines-level"]', true)
+  await page.fill('[data-testid="spell-lines-level"]', '55')
+  await setFold(page, 'spell-lines-change', '[data-testid="spell-lines-level"]', false)
+  const buffs = await openMotes(page, 'buff')
+  check('8. Buffs at 55: Talisman of Kragg leads, its gain in HP', buffs.line.startsWith('Next motes: Talisman of Kragg +11 HP') && buffs.rows[0] === 'Talisman of Kragg', `${buffs.line} | ${buffs.rows.join(', ')}`)
+  check('8. …every gain is in real numbers, never a percent, and one kind needs no heading', buffs.gains.every((g) => !g.includes('%')) && buffs.kinds.length === 0, buffs.gains.join(' | '))
+  for (const width of [900, 1280]) {
+    await resizeMainWindow(app, page, { width, height: 1000 })
+    await expectNoSidewaysScroll(page, ['[data-testid="spell-suggest"]'], `next motes, Buffs at ${String(width)} px`)
+    await expectCostShown(page, `Buffs at ${String(width)} px`)
+    await shoot(app, page, `8-next-motes-buffs-55-${String(width)}`)
+  }
+  await stepMixedRanks(app, page, on.log)
+  const combat = await openMotes(page, 'damage')
+  check('8. Combat ranks each kind apart, damage first, and its line says so', combat.line.startsWith('Next motes for damage: ') && combat.kinds[0] === 'damage' && combat.kinds.length > 1, `${combat.line} | ${combat.kinds.join(', ')}`)
+  for (const width of [900, 1280]) {
+    await resizeMainWindow(app, page, { width, height: 1000 })
+    await expectNoBrokenWords(page, '[data-testid="spell-advice-table"]', `the motes table of a Combat set at ${String(width)} px`)
+    await expectCostShown(page, `Combat at ${String(width)} px`)
+    await shoot(app, page, `8-next-motes-combat-55-${String(width)}`)
+  }
+}
+
+/**
+ * STEP 9: a set of Warrior, Shaman and Monk at 55 (owner, 2026-12-30): the pet is under Combat's "left out", not in a gem,
  * and first in the Pet set. `pin` puts the classes where the Spell sets tab reads them when it opens.
  */
 export async function stepPetSummon(app: ElectronApplication, page: Page, pin: (classes: readonly string[]) => Promise<void>): Promise<void> {
@@ -204,23 +279,23 @@ export async function stepPetSummon(app: ElectronApplication, page: Page, pin: (
       await page.mouse.move(2, 2)
       await page.evaluate(() => document.querySelector('[data-testid="spell-suggest"]')?.scrollIntoView({ block: 'end' }))
       await settle(() => countOf(page, '[role="tooltip"]'), (n) => n === 0, { timeoutMs: 5_000 })
-      await shoot(app, page, `8-${name}-${String(width)}`)
+      await shoot(app, page, `9-${name}-${String(width)}`)
     }
   }
   await open(['WAR', 'SHM', 'MNK'], '55')
   const combat = await show('damage')
   const row = '[data-testid="spell-suggest-left-out"] [data-testid="loadout-rejected"]'
-  check('8. Combat has a "left out" list', await setFold(page, 'spell-suggest-left-out-toggle', row, true))
+  check('9. Combat has a "left out" list', await setFold(page, 'spell-suggest-left-out-toggle', row, true))
   const left = await attrs(page, row, 'data-spell')
   await picture('combat-left-out')
   const pet = await show('pet')
-  check('8. the first spell of the Pet set is the one Combat left out', pet.length > 1 && left.includes(pet[0]) && !combat.includes(pet[0]), `${pet.join(', ')} | left out: ${left.join(', ')}`)
-  check('8. …with the pet buffs\' totals and stacking line as before', (await countOf(page, '[data-testid="buff-stats"]')) === 1 && (await countOf(page, '[data-testid="spell-suggest-certainty"]')) === 1)
+  check('9. the first spell of the Pet set is the one Combat left out', pet.length > 1 && left.includes(pet[0]) && !combat.includes(pet[0]), `${pet.join(', ')} | left out: ${left.join(', ')}`)
+  check('9. …with the pet buffs\' totals and stacking line as before', (await countOf(page, '[data-testid="buff-stats"]')) === 1 && (await countOf(page, '[data-testid="spell-suggest-certainty"]')) === 1)
   await picture('pet-set')
   // A shaman at 32 has a summon and no pet buff: the chip is there, and nothing about buffs is drawn.
   await open(['SHM'], '32')
   const alone = await show('pet')
-  check('8. a summon with no pet buff: the Pet set is the summon alone, with no totals or stacking line', alone.length === 1 && (await countOf(page, '[data-testid="buff-stats"]')) === 0 && (await countOf(page, '[data-testid="spell-suggest-certainty"]')) === 0, alone.join(', '))
+  check('9. a summon with no pet buff: the Pet set is the summon alone, with no totals or stacking line', alone.length === 1 && (await countOf(page, '[data-testid="buff-stats"]')) === 0 && (await countOf(page, '[data-testid="spell-suggest-certainty"]')) === 0, alone.join(', '))
   await picture('pet-alone')
 }
 

@@ -153,7 +153,7 @@ export interface PlanNode {
   /** The item key: the wiki item's, or the guide's spelling's when it names no wiki item. */
   key: string
   name: string
-  /** False for a guide's spelling that names no wiki item: drawn as plain text. */
+  /** False for a guide's spelling that names no wiki item, and for a kind of item: drawn as plain text. */
   linked: boolean
   /** How many one combine takes; 1 when the source states no count. */
   qty: number
@@ -189,7 +189,7 @@ function wikiLine(ingredient: BookIngredient): Line {
   return {
     key: ingredient.key,
     name: ingredient.name,
-    linked: true,
+    linked: ingredient.members === undefined,
     qty: ingredient.qty ?? 1,
     returned: returnedOnSuccess(ingredient),
     ingredient,

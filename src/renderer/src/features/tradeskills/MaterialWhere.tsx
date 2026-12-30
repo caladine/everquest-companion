@@ -21,6 +21,7 @@ import { Box, Chip, Typography } from '@mui/material'
 import { dumpHeld, type BookIngredient } from '@shared/tradeskillBook'
 import { GUIDE_TIP, guideTipTitle, locatedSource, tipsFor, type GuideMaterialLine, type GuideSource } from '@shared/tradeskillGuide'
 import { depotTip, haveNow } from '@shared/tradeskillHistory'
+import { kindHeld, type KindMember } from '@shared/tradeskillKinds'
 import { lastPaid, ppText } from '@shared/tradeskillMoney'
 import { needQty } from '@shared/tradeskillPicked'
 import { CopyLoc } from '../../components/CopyLoc'
@@ -155,12 +156,33 @@ export function GuideSourceLine({ source }: { source: GuideSource }): JSX.Elemen
   )
 }
 
+/** The Have cell of a kind of item: its listed items' counts together, blank when the page lists none. */
+function KindHave({ members, need, line }: { members: readonly KindMember[]; need: number; line?: number }): JSX.Element {
+  const { held, craft } = useFacts()
+  const count = kindHeld(members, (key, name) => haveNow(dumpHeld(held.index, name, held.dumpedAt), craft.depot.get(key))?.count ?? null)
+  if (count === null) return <span />
+  return (
+    <Typography
+      variant="body2"
+      align="right"
+      sx={{ color: count >= need ? 'success.main' : 'text.secondary', lineHeight: line === undefined ? undefined : `${String(line)}px` }}
+      data-testid="tradeskill-material-have"
+    >
+      {count}
+    </Typography>
+  )
+}
+
 /**
  * The Have cell: the inventory dump's count, or the log's depot count when that line is newer
  * than the dump, marked and dated. Blank when neither has said what is held. `line` is the
  * height of the row's first line, where the row sets one (the picked recipe's grid).
  */
 export function Have({ ingredient, line }: { ingredient: BookIngredient; line?: number }): JSX.Element {
+  return ingredient.members === undefined ? <ItemHave ingredient={ingredient} line={line} /> : <KindHave members={ingredient.members} need={needQty(ingredient)} line={line} />
+}
+
+function ItemHave({ ingredient, line }: { ingredient: BookIngredient; line?: number }): JSX.Element {
   const { held, craft } = useFacts()
   const dump = dumpHeld(held.index, ingredient.name, held.dumpedAt)
   const have = haveNow(dump, craft.depot.get(ingredient.key))

@@ -15,9 +15,9 @@ import { NO_NEXT_STEP_TEXT, NO_STEP_RECIPE_TEXT } from '@shared/tradeskillRoute'
 import { containerText, type RouteFacts, type RouteStep } from '@shared/tradeskillRouteStep'
 import {
   COMBINES_MAX,
-  HAVE_UNKNOWN_TEXT,
   asCombines,
   haveFromText,
+  haveUnknownText,
   intoText,
   shoppingCopyText,
   shoppingList,
@@ -35,6 +35,7 @@ import { formatDate } from '../../lib/formatDate'
 import { mergeItemSources, sourcesFor } from '../../lib/itemSources'
 import { useMetVersion } from '../../lib/useMetInLog'
 import { useFacts } from './benchFacts'
+import { MaterialKind } from './MaterialKind'
 import { SpellMadeLine } from './MaterialOrigin'
 import { GuideSourceLine, PaidLine } from './MaterialWhere'
 import { useCombines } from './routeMemory'
@@ -105,6 +106,7 @@ function WhereCell({ line }: { line: ShoppingLine }): JSX.Element {
   if (where.kind === 'guide') return <GuideSourceLine source={where.source} />
   if (where.kind === 'spell') return <SpellMadeLine spells={where.spells} />
   if (where.kind === 'found') return <FoundLine where={where} />
+  if (where.kind === 'anyOf') return <MaterialKind members={where.members} />
   return (
     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} data-testid="tradeskill-shopping-where">
       {whereText(where)}
@@ -151,7 +153,7 @@ const SHOP_SORT: ColumnSortSpec<ShopCol> = {
 }
 
 /** The Where column by the kind of fact it shows, strongest first: bought, the guide, a spell, drops, then the rest. */
-const WHERE_ORDER: Readonly<Record<ShoppingWhere['kind'], number>> = { paid: 0, guide: 1, spell: 2, found: 3, made: 4, enchant: 5, words: 6, none: 7 }
+const WHERE_ORDER: Readonly<Record<ShoppingWhere['kind'], number>> = { paid: 0, guide: 1, spell: 2, found: 3, made: 4, enchant: 5, words: 6, anyOf: 7, none: 8 }
 
 function shopValue(line: ShoppingLine, key: ShopCol): SortValue {
   if (key === 'material') return line.name
@@ -278,7 +280,7 @@ function ListBody({ list }: { list: ShoppingList }): JSX.Element {
       <HaveFrom />
       {!list.haveKnown && (
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} data-testid="tradeskill-shopping-have-unknown">
-          {HAVE_UNKNOWN_TEXT}
+          {haveUnknownText(list)}
         </Typography>
       )}
       <Typography variant="body2" sx={{ mt: 0.75, fontWeight: 600 }} data-testid="tradeskill-shopping-total">

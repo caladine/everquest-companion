@@ -431,21 +431,19 @@ function guideNames(file: TradeskillGuidesFile): { steps: string[]; recipes: str
 const linked = (guides: GuideIndex, names: readonly string[]): number => names.filter((n) => wikiNameOf(guides, n) !== null).length
 
 test('the committed guides: names that are wiki items resolve to them, counted as floors', (t) => {
-  const { guides, book, file } = committed()
+  const { guides, file } = committed()
   const names = guideNames(file)
   const steps = linked(guides, names.steps)
   const recipes = linked(guides, names.recipes)
   const materials = linked(guides, names.materials)
-  const filled = [...book.byId.values()].filter((r) => guideMaterialsFor(guides, r).length > 0).length
   t.diagnostic(`leveling steps and alternates: ${String(steps)} of ${String(names.steps.length)} name a wiki item exactly`)
   t.diagnostic(`recipe guide: ${String(recipes)} of ${String(names.recipes.length)} recipes and ${String(materials)} of ${String(names.materials.length)} materials name a wiki item exactly`)
-  t.diagnostic(`wiki recipes with no materials that the guide fills: ${String(filled)}; materials the guide places at a merchant: ${String(guides.located.size)}`)
-  // Measured 2026-11-20: 46 of 73 steps, 61 of 68 recipes, 174 of 189 materials, 2 filled, 66 placed.
-  // (19 filled until the item parser read the wiki's `**:` ingredient rows: 17 of them were on the wiki all along.)
+  t.diagnostic(`materials the guide places at a merchant: ${String(guides.located.size)}`)
+  // Measured 2026-11-20: 46 of 73 steps, 61 of 68 recipes, 174 of 189 materials, 66 placed.
+  // No floor on the recipes the guide fills: the item parser has read every one of them off the wiki since 2026-12-30.
   assertCorpusFloor(steps, 46, 'leveling steps that name a wiki item')
   assertCorpusFloor(recipes, 61, 'guide recipes that name a wiki item')
   assertCorpusFloor(materials, 174, 'guide materials that name a wiki item')
-  assertCorpusFloor(filled, 2, 'wiki recipes the guide fills')
   assertCorpusFloor(guides.located.size, 66, 'materials placed at a merchant')
   assert.ok(Object.values(guides.payload.names).every((name) => name.trim() !== ''), 'a guide name resolved to nothing')
   // The three alias rows link on the committed data (owner, via the coordinator, 2026-12-05).
@@ -470,10 +468,11 @@ test('the committed route places any level: the steps before the mark are done a
 test('the committed guides: a recipe the wiki has no materials for gets the guide list, plain text all the way', (t) => {
   const { guides, book } = committed()
   const tonic = [...book.byId.values()].find((r) => r.item === 'Tumpy Tonic' && r.tradeskill === 'Brewing')
-  if (tonic === undefined || tonic.ingredients.length > 0) {
-    t.diagnostic('the wiki now lists Tumpy Tonic with materials, or not at all: the example did not run')
+  if (tonic === undefined) {
+    t.diagnostic('the wiki no longer lists Tumpy Tonic: the example did not run')
   } else {
-    assert.ok(guideMaterialsFor(guides, tonic).length > 0, 'the guide lists what a Tumpy Tonic takes')
+    // The wiki lists its materials (the parser reads them since 2026-12-30), so the rule is asked of the recipe without them.
+    assert.ok(guideMaterialsFor(guides, { ...tonic, ingredients: [] }).length > 0, 'the guide lists what a Tumpy Tonic takes')
   }
   assert.ok([...guides.located.values()].some((s) => s.merchant !== undefined && s.loc !== undefined), 'the guide places a material at a merchant with a loc')
   // The pull refuses markup; the screens draw these strings as text. Nothing here may look like a tag.

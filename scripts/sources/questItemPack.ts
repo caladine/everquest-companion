@@ -146,12 +146,17 @@ function namedItems(src: ItemPackSources): Named {
   return n
 }
 
+/** A recipe's materials that are items: a kind of item (`Egg of any kind`) is none, so it gets no record of its own. */
+const materialsOf = (r: ItemCraftRecipe | undefined): ItemCraftRecipe['ingredients'] => (r?.ingredients ?? []).filter((i) => i.anyOf === undefined)
+
 function recipeOf(r: ItemCraftRecipe): QuestItemRecipe {
+  const kinds = r.ingredients.filter((i) => i.anyOf !== undefined).map((i) => i.name)
   return {
     ...(r.tradeskill ? { tradeskill: r.tradeskill } : {}),
     ...(r.container ? { container: r.container } : {}),
     ...(r.trivial === undefined ? {} : { trivial: r.trivial }),
-    ingredients: r.ingredients.map((i) => (i.qty !== undefined && i.qty > 1 ? { item: i.name, count: i.qty } : { item: i.name }))
+    ingredients: materialsOf(r).map((i) => (i.qty !== undefined && i.qty > 1 ? { item: i.name, count: i.qty } : { item: i.name })),
+    ...(kinds.length === 0 ? {} : { kinds })
   }
 }
 
@@ -474,7 +479,7 @@ export function buildQuestItems(src: ItemPackSources): QuestItemIndex {
   const named = namedItems(src)
   // One level down: what the items a player is sent for are made of.
   for (const name of [...named.usedBy.keys()].filter((k) => !named.rewardOnly.has(k))) {
-    for (const ing of findItem(src.items, src.names, name)?.craftedBy?.[0]?.ingredients ?? []) note(named, ing.name)
+    for (const ing of materialsOf(findItem(src.items, src.names, name)?.craftedBy?.[0])) note(named, ing.name)
   }
   const out: QuestItemIndex = {}
   for (const name of [...named.usedBy.keys()].sort(byCodeUnit)) {

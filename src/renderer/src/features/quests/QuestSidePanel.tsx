@@ -139,12 +139,15 @@ function RecipeLines({ name, p }: { name: string; p: QuestSidePanelProps }): JSX
         <QuestRecipeDoor item={name} skill={recipe.tradeskill} links={p.links} />
       </Stack>
       <Box component="ul" sx={{ m: 0, pl: 2 }}>
-        {recipe.ingredients.length === 0 && <li>Ingredients not listed.</li>}
+        {recipe.ingredients.length === 0 && recipe.kinds === undefined && <li>Ingredients not listed.</li>}
         {recipe.ingredients.map((g) => (
           <li key={g.item}>
             {g.count !== undefined && g.count > 1 ? `${String(g.count)}× ` : ''}
             <NameLink text={g.item} onOpen={() => p.links.onOpenItem(g.item)} />
           </li>
+        ))}
+        {(recipe.kinds ?? []).map((kind) => (
+          <li key={kind}>{kind}</li>
         ))}
       </Box>
     </>

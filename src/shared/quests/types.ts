@@ -321,6 +321,8 @@ export interface QuestItemRecipe {
   container?: string
   trivial?: number
   ingredients: QuestItemNeed[]
+  /** Materials that are a kind of item, not one (`Egg of any kind`): said as the page's words, never held, linked or opened. */
+  kinds?: string[]
 }
 
 /** What the tab knows about one item a quest names. */

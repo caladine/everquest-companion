@@ -16,11 +16,12 @@ import { FAIL_CHANCE_UNKNOWN } from './tradeskillChance'
 import type { OwnershipIndex } from './planner/ownership'
 import { dumpHeld, type BookRecipe } from './tradeskillBook'
 import { haveNow, type CraftBook } from './tradeskillHistory'
+import { kindHeld, kindNames, noPriceText } from './tradeskillKinds'
 import { lastPaid, ppText } from './tradeskillMoney'
 import type { PlanNode, PlanRecipe } from './tradeskillPlan'
 
 /** How many of a material the player holds; null when nothing has said (no dump, no depot line, no wiki item). */
-export type PlanHave = (node: Pick<PlanNode, 'key' | 'name' | 'linked'>) => number | null
+export type PlanHave = (node: Pick<PlanNode, 'key' | 'name' | 'linked'> & Partial<Pick<PlanNode, 'ingredient'>>) => number | null
 
 /** The inventory dump as the section holds it. */
 export interface PlanHolding {
@@ -31,13 +32,18 @@ export interface PlanHolding {
 
 /**
  * The count the recipe panel's Have cell shows (`tradeskillHistory.haveNow`): the dump's, or the
- * log's depot count when that line is newer. A guide's spelling that names no wiki item has none.
+ * log's depot count when that line is newer. A guide's spelling that names no wiki item has none; a
+ * kind of item has its listed items' counts together.
  */
 export function planHave(held: PlanHolding, craft: CraftBook): PlanHave {
+  const one = (key: string, name: string): number | null => {
+    const dump = dumpHeld(held.index, name, held.dumpedAt)
+    return haveNow(dump, craft.depot.get(key))?.count ?? null
+  }
   return (node) => {
-    if (!node.linked) return null
-    const dump = dumpHeld(held.index, node.name, held.dumpedAt)
-    return haveNow(dump, craft.depot.get(node.key))?.count ?? null
+    const members = node.ingredient?.members
+    if (members !== undefined) return kindHeld(members, one)
+    return node.linked ? one(node.key, node.name) : null
   }
 }
 
@@ -213,9 +219,11 @@ const UNPRICED_NAMES = 6
 export function gatherTotalText(gather: Gather): string {
   if (gather.leaves.length === 0) return ''
   if (gather.unpriced.length > 0) {
-    const more = gather.unpriced.length - UNPRICED_NAMES
-    const names = gather.unpriced.slice(0, UNPRICED_NAMES).join(', ') + (more > 0 ? ` and ${String(more)} more` : '')
-    return `No total: your log shows no purchase of ${names}.`
+    const kinds = kindNames(gather.leaves.filter((line) => line.toGet > 0).map((line) => line.node.ingredient))
+    const plain = gather.unpriced.filter((name) => !kinds.includes(name))
+    const more = plain.length - UNPRICED_NAMES
+    const names = plain.slice(0, UNPRICED_NAMES).join(', ') + (more > 0 ? ` and ${String(more)} more` : '')
+    return noPriceText('No total', names === '' ? '' : `your log shows no purchase of ${names}`, kinds)
   }
   if (gather.leaves.every((line) => line.toGet === 0)) return 'You hold everything on this list.'
   return `Total for what is still to get: ${ppText(gather.total ?? 0)}, at the price your log shows you last paid for each.`

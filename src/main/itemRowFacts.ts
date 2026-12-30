@@ -12,6 +12,7 @@ import { scaleStatBlock, upgradeStateForTier, withPenaltyRule } from '../shared/
 import { withUpgradeRule } from '../shared/itemNotUpgradeable'
 import { mergeItemSources, sourceItemKey, type ItemSource } from '../shared/itemSources'
 import { scrollSpellName } from '../shared/scrollSpell'
+import { lineItems } from '../shared/tradeskillKinds'
 import { tradeskillOf, type Tradeskill } from '../shared/tradeskills'
 import { zoneEntryFor } from '../shared/zones'
 import poskyJson from '../renderer/src/data/eqlegends/posky.json'
@@ -31,14 +32,14 @@ interface Made {
 
 let USED_IN: Map<string, Made[]> | null = null
 
-/** Each ingredient any page's recipe names -> what it makes. An item's own page often lists no recipe (Enchanted
+/** Each ingredient any page's recipe names, or lists as working for a kind of item -> what it makes. An item's own page often lists no recipe (Enchanted
  *  Silver Bar, Small Brick of Unrefined Ore) while the pages of what it makes do. Built on first ask. */
 function usedIn(): Map<string, Made[]> {
   if (USED_IN !== null) return USED_IN
   const out = new Map<string, Made[]>()
   for (const record of Object.values(itemDbRecords())) {
     const recipe = record.name ?? record.page
-    const named = (record.craftedBy ?? []).flatMap((craft) => craft.ingredients.map((ing) => ({ key: itemKey(ing.name), tradeskill: tradeskillOf(craft.tradeskill) })))
+    const named = (record.craftedBy ?? []).flatMap((craft) => craft.ingredients.flatMap(lineItems).map((item) => ({ key: itemKey(item), tradeskill: tradeskillOf(craft.tradeskill) })))
     for (const { key, tradeskill } of named) {
       const list = out.get(key) ?? []
       if (!list.some((m) => m.recipe === recipe)) list.push({ recipe, ...(tradeskill === undefined ? {} : { tradeskill }) })

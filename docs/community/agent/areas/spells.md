@@ -103,6 +103,18 @@ Asks: [spell-sets.md](../../requirements/spell-sets.md), [spell-upgrades.md](../
   An exclusion goes in before the solve. A pick that cannot stand stays stored and says why. Best in slot does not read picks.
 - Excluding a spell excludes that spell, not its line. An older one of the line came next for 78 of 150 suggested spells; the
   owner decides if that should widen. Names are matched without apostrophes: the catalog has "Turgur's Insects" twice.
+- **Next motes ranks by the real gain, never by percent** (`spellRankGain.ts`; owner: "Inner fire adds so little"). Every nuke gains 6% and
+  every buff stat 3%, so a percent ranks by rounding alone: 20 HP to 21 beat 365 to 376. The order reads the gain before rounding, per mote
+  point; the screen shows the rounded one. Damage, short weapon procs, healing, buffs and debuffs have no common number and are never compared.
+  - A stat another gem takes away can only come from a player's own pick: the solver keeps only buffs that stack.
+  - A gain that shows 1 point in all stands after every bigger one (`gainTier`), whatever it costs. A first rank costs 1 point and the
+    eighth 128, so by cost alone every +1 leads as soon as the big buffs are upgraded. Test an order at mixed ranks, not only at base.
+  - Length counts only for a weapon proc buff recast in the fight, never for a long buff. Which ones: `isShortProcBuff`, Combat's own rule.
+    It is said without seconds: the owner's log has Spirit of the Puma VIII at about 175 s, and a tenth of the base a rank gives 108.
+  - A regen kept up claims no gain: its rate is in doubt (MEASURED.md, "What a rank adds").
+  - Trap: five pages (Temperance, Blessing of Aegolism, ...) state the health on cast as a second HP line. The ranking counts it once; the set
+    builder's score still counts both.
+- Open: Spells > Upgrades (`spellUpgradePlan.ts`) still ranks by percent per mote, in one list of damage and healing.
 - Upgrade advice never names a rank to stop at (none is measured) and never advises motes on a spell the export proves the
   player lacks.
 - The Upgrades tab reads a spell at the level it is gained, the set at the set's level, so their figures can differ. The

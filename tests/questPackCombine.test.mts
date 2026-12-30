@@ -93,6 +93,11 @@ test("a recipe's needs: ingredients summed by name, its container when that is a
   assert.equal(recipeNeeds('Unknown', SRC), undefined)
 })
 
+test('a material that is a kind of item (`Egg of any kind`) is no need: nothing can hold it, so it would keep the step open', () => {
+  const src: RecipeSource = { recipesOf: () => [{ ingredients: [{ name: 'Cup of Flour', qty: 1 }, { name: 'Egg of any kind', qty: 1, anyOf: [] }] }], isItem: () => true }
+  assert.deepEqual(recipeNeeds('Noodles', src), [{ item: 'Cup of Flour' }])
+})
+
 test("a combine step takes its result's one recipe when its line's ingredients are in it; a line naming another keeps its own", () => {
   const [tome, other, own, plain] = withRecipeNeeds([
     step({ text: 'Combine all pages in the binder to get Magically Locked Tome', needs: [{ item: 'A Page of A Tome' }], receives: ['Magically Locked Tome'] }),
