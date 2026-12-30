@@ -3,8 +3,9 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { classIsGame, FOREGROUND_MS, linuxPresence, NOBODY_LOOKS, POINTER_MS, X_RETRY_MS, type LinuxPresence } from '../src/main/presenceLinux'
-import { encodeHoverZones, foregroundSide, parsePresenceLine, type PresenceRecord } from '../src/main/presenceProtocol'
+import { classIsGame, FOREGROUND_MS, linuxPresence, NOBODY_LOOKS, POINTER_MS, X_LOST_RETRY_MS, X_RETRY_MS, type LinuxPresence } from '../src/main/presenceLinux'
+import { NOTE_LIMIT, NOTE_SETTLE_MS, NOTE_WINDOW_MS, POINTER_STILL_MS } from '../src/main/presenceLinuxLog'
+import { encodeHoverZones, encodeNote, foregroundSide, parsePresenceLine, type PresenceRecord } from '../src/main/presenceProtocol'
 import { byCorners } from '../src/shared/screenCorners'
 import { secretsAreSafe } from '../src/shared/secretBackend'
 import { setWindowSeen } from '../src/main/windowSeen'
@@ -32,15 +33,35 @@ class Desk {
   windows: Record<number, Win> = {}
   commands: Record<number, string> = {}
   active: number | null = 0
-  pointer = { x: 0, y: 0 }
+  pointer: { x: number; y: number } | null = { x: 0, y: 0 }
   drawn: boolean | null = true
   running: boolean | Error = true
   up = true
   connects = 0
+  /** When each connection was asked for. */
+  asked: number[] = []
+  /** Connections open now. */
+  open = 0
+  /** Every new connection ends as soon as it is made. */
+  dying = false
+  /** The cursor question throws. */
+  broken = false
+  private ended: ((reason: string) => void) | null = null
   clock = 0
   lines: string[] = []
 
-  private client(): X11Client {
+  /** The live connection goes away, as when XWayland restarts. */
+  drop(reason = 'the server closed it'): void {
+    const tell = this.ended
+    this.ended = null
+    if (tell === null) return
+    this.open -= 1
+    tell(reason)
+  }
+
+  private client(ended: (reason: string) => void): X11Client {
+    this.ended = ended
+    this.open += 1
     const names = ['', '_NET_ACTIVE_WINDOW', '_NET_WM_PID', 'WM_CLASS', '_NET_WM_NAME', 'WM_NAME']
     const u32 = (n: number): Buffer => {
       const b = Buffer.alloc(4)
@@ -49,7 +70,7 @@ class Desk {
     }
     return {
       root: 1,
-      alive: () => this.up,
+      alive: () => this.up && this.ended === ended,
       atom: (name) => Promise.resolve(names.indexOf(name)),
       property: (window, atom) => {
         const w = this.windows[window]
@@ -64,10 +85,14 @@ class Desk {
       },
       bounds: (window) => Promise.resolve(window in this.windows ? { x: 10, y: 20, width: 1920, height: 1080 } : null),
       pointer: () => Promise.resolve(this.pointer),
-      cursorDrawn: () => Promise.resolve(this.drawn),
+      cursorDrawn: () => (this.broken ? Promise.reject(new RangeError('/home/pat/secret')) : Promise.resolve(this.drawn)),
       focus: () => Promise.resolve(),
       addState: () => Promise.resolve(),
-      close: () => undefined
+      close: () => {
+        if (this.ended !== ended) return
+        this.ended = null
+        this.open -= 1
+      }
     }
   }
 
@@ -76,9 +101,13 @@ class Desk {
       { eqRootWithSep: `${ROOT}\\`, runningPollMs: 5_000, tickMs: 1, foregroundEveryTicks: 1, watchCursor },
       {
         say: (line) => this.lines.push(line),
-        connect: () => {
+        connect: (ended) => {
           this.connects += 1
-          return Promise.resolve(this.up ? this.client() : null)
+          this.asked.push(this.clock)
+          if (!this.up) ended('ENOENT')
+          const made = this.up ? this.client(ended) : null
+          if (this.dying) this.drop()
+          return Promise.resolve(made)
         },
         gameRunning: () => (this.running instanceof Error ? Promise.reject(this.running) : Promise.resolve(this.running)),
         cmdline: (pid) => (pid in this.commands ? Promise.resolve(this.commands[pid]) : Promise.reject(new Error('gone'))),
@@ -87,14 +116,26 @@ class Desk {
     )
   }
 
-  /** Run `n` turns and hand back what was said, heartbeats left out. */
+  /** Turns until this much time has passed. */
+  async pass(p: LinuxPresence, ms: number): Promise<void> {
+    for (const end = this.clock + ms; this.clock < end; this.clock += p.period()) await p.tick()
+  }
+
+  /** The notes for the dev log since the last call. */
+  notes(): string[] {
+    const all = this.lines.filter((l) => l.startsWith('N|')).map((l) => l.slice(2))
+    return all.slice(this.read, (this.read = all.length))
+  }
+  private read = 0
+
+  /** Run `n` turns and hand back what was said, heartbeats and notes for the log left out. */
   async turns(p: LinuxPresence, n = 1): Promise<PresenceRecord[]> {
     const from = this.lines.length
     for (let i = 0; i < n; i++) {
       await p.tick()
       this.clock += p.period()
     }
-    return this.lines.slice(from).filter((l) => l !== 'H').map((l) => {
+    return this.lines.slice(from).filter((l) => l !== 'H' && !l.startsWith('N|')).map((l) => {
       const rec = parsePresenceLine(l)
       assert.ok(rec, `main can read "${l}"`)
       return rec
@@ -216,6 +257,152 @@ test('after a stop nothing more is said', async () => {
   p.stop()
   await turn
   assert.deepEqual(d.lines, [])
+})
+
+const ZONE = encodeHoverZones('fight', [{ x: 100, y: 100, width: 50, height: 20 }])
+
+test('no X server: asked every 30 s, and said once', async () => {
+  const d = new Desk()
+  d.up = false
+  const p = d.watch()
+  await d.pass(p, X_RETRY_MS * 4)
+  assert.ok(d.asked.length >= 4 && d.asked.length <= 5, String(d.asked.length))
+  for (let i = 1; i < d.asked.length; i++) assert.ok(d.asked[i] - d.asked[i - 1] >= X_RETRY_MS)
+  assert.deepEqual(d.notes(), ['X server: no connection (ENOENT)'])
+})
+
+test('a lost connection is asked for again after a second, and the loss and the return are said', async () => {
+  const d = new Desk()
+  const p = d.watch()
+  await d.pass(p, 5_000)
+  assert.deepEqual(d.notes(), ['X server: connected'])
+  d.drop('no answer in 2 s')
+  const lostAt = d.clock
+  await d.pass(p, 3_000)
+  assert.equal(d.connects, 2)
+  const waited = d.asked[1] - lostAt
+  assert.ok(waited >= X_LOST_RETRY_MS && waited <= X_LOST_RETRY_MS + 2 * FOREGROUND_MS, String(waited))
+  assert.deepEqual(d.notes(), ['X server: connection lost (no answer in 2 s)', 'X server: connected'])
+  assert.equal(d.open, 1)
+  p.stop()
+  assert.equal(d.open, 0, 'closed with the watcher')
+})
+
+test('connections that die at once are asked for ever more slowly, up to 30 s, and do not fill the log', async () => {
+  const d = new Desk()
+  const p = d.watch()
+  d.dying = true
+  await d.pass(p, NOTE_WINDOW_MS - 60_000)
+  const gaps = d.asked.slice(1).map((at, i) => at - d.asked[i])
+  for (const [i, least] of [1, 2, 4, 8, 16, 30, 30].entries()) assert.ok(gaps[i] >= least * 1_000 && gaps[i] <= least * 1_000 + 2 * FOREGROUND_MS, `${String(i)}: ${String(gaps[i])}`)
+  assert.equal(d.open, 0, 'none is left open')
+  assert.equal(d.notes().length, NOTE_LIMIT)
+  d.dying = false
+  await d.pass(p, NOTE_WINDOW_MS)
+  const late = d.notes()
+  assert.match(late.at(-1) ?? '', /^X server: connected \(\d+ earlier changes not logged\)$/, 'the state it ended in is still said')
+  d.drop()
+  const lostAt = d.clock
+  await d.pass(p, 3_000)
+  assert.ok((d.asked.at(-1) ?? 0) - lostAt <= X_LOST_RETRY_MS + 2 * FOREGROUND_MS, 'one that lasted starts from a second again')
+})
+
+test('a server that stays away after a loss is asked for ever more slowly', async () => {
+  const d = new Desk()
+  const p = d.watch()
+  await d.pass(p, 1_000)
+  d.up = false
+  d.drop()
+  await d.pass(p, 100_000)
+  assert.ok(d.asked.length >= 7 && d.asked.length <= 9, String(d.asked.length))
+  assert.deepEqual(d.notes(), ['X server: connected', 'X server: connection lost (the server closed it)', 'X server: no connection (ENOENT)'])
+})
+
+test('a stop while a connection is being made closes it', async () => {
+  const d = new Desk()
+  const p = d.watch()
+  const turn = p.tick()
+  while (d.connects === 0) await Promise.resolve()
+  p.stop()
+  await turn
+  assert.equal(d.open, 0)
+  assert.deepEqual(d.notes(), [])
+})
+
+test('the pointer is logged only while a locked overlay waits: readable or not, and a long rest once', async () => {
+  const d = new Desk()
+  const p = d.watch()
+  await d.pass(p, 60_000)
+  assert.deepEqual(d.notes(), ['X server: connected'])
+  p.receive(ZONE)
+  await d.pass(p, NOTE_SETTLE_MS + 1_000)
+  assert.deepEqual(d.notes(), ['pointer: can be read', 'cursor: drawn'])
+  await d.pass(p, POINTER_STILL_MS * 10)
+  assert.deepEqual(d.notes(), ['pointer: has not moved for 30 s'], 'an idle player is one line')
+  d.pointer = { x: 5, y: 5 }
+  await d.pass(p, 1_000)
+  assert.deepEqual(d.notes(), ['pointer: moves again'])
+  d.pointer = null
+  await d.pass(p, 1_000)
+  d.pointer = { x: 6, y: 5 }
+  await d.pass(p, NOTE_SETTLE_MS * 2)
+  assert.deepEqual(d.notes(), [], 'a short failure is no line')
+  d.pointer = null
+  await d.pass(p, NOTE_SETTLE_MS * 2)
+  assert.deepEqual(d.notes(), ['pointer: cannot be read'])
+  p.receive('Z|fight')
+  await d.pass(p, POINTER_STILL_MS * 2)
+  assert.deepEqual(d.notes(), [])
+})
+
+test('a player who rests and moves all evening does not fill the log', async () => {
+  const d = new Desk()
+  const p = d.watch()
+  p.receive(ZONE)
+  await d.pass(p, 10_000)
+  d.notes()
+  for (let i = 1; i <= 14; i++) {
+    await d.pass(p, POINTER_STILL_MS + 10_000)
+    d.pointer = { x: i, y: 0 }
+  }
+  assert.equal(d.notes().length, NOTE_LIMIT)
+})
+
+test('a mouselook turn is no line; a cursor that stays hidden is', async () => {
+  const d = new Desk()
+  const p = d.watch()
+  p.receive(ZONE)
+  await d.pass(p, 10_000)
+  d.notes()
+  const cursor = (): string[] => d.notes().filter((n) => n.startsWith('cursor'))
+  for (let i = 0; i < 6; i++) {
+    d.drawn = i % 2 === 1
+    await d.pass(p, 2_000)
+  }
+  assert.deepEqual(cursor(), [])
+  d.drawn = false
+  await d.pass(p, 10_000)
+  assert.deepEqual(cursor(), ['cursor: not drawn, so it is over no overlay'])
+  d.drawn = null
+  await d.pass(p, 10_000)
+  assert.deepEqual(cursor(), ['cursor: the X server cannot say, taken as drawn'])
+})
+
+test('a look that throws does not reject the turn, is said once by its kind, and leaves the other looks alone', async () => {
+  const d = new Desk()
+  d.windows = { 1: { wmClass: 'eqgame.exe\0eqgame.exe\0', title: 'EverQuest' } }
+  d.active = 1
+  d.broken = true
+  const p = d.watch()
+  p.receive(ZONE)
+  assert.equal(side((await d.turns(p, 1)).find((r) => r.t === 'fg')), 'eq')
+  await d.pass(p, 5_000)
+  assert.deepEqual(d.notes(), ['X server: connected', 'the pointer look failed (RangeError)'])
+})
+
+test('a note crosses to main as one bounded line', () => {
+  assert.deepEqual(parsePresenceLine(encodeNote('X server: lost (a|b\nR|0)')), { t: 'note', text: 'X server: lost (a|b R|0)' })
+  assert.ok(encodeNote('x'.repeat(999)).length < 210)
 })
 
 test('a rectangle is converted by its corners', () => {

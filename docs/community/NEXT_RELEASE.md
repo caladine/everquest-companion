@@ -16,3 +16,4 @@ Rewrite them for players then. Keep the thanks.
 - Spell sets: Combat's "left out" also names the best cure of each kind that has no gem, so you can swap it in.
 - Spell sets: a level 40 shaman's pet summon is in the lists again.
 - Spell sets: "Next motes" now puts the best real gain for its cost first and says it in real numbers, like "Talisman of Kragg +11 HP". A gain of 1 point comes after every bigger one, however cheap it is. A buff counts every stat your classes use, and damage, weapon procs, healing, buffs and debuffs each have their own list.
+- Linux: when the app loses its connection to the desktop (the X server), it tries again after 1 second. If that keeps failing it waits longer each time, up to 30 seconds. A locked overlay needs that connection to show its unlock button. The app's console output now says when the connection is lost or the mouse position cannot be read. This helps us look into issue #62; it is not a fix for it.

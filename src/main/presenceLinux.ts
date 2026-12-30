@@ -15,7 +15,8 @@
 
 import { cmdlineIsGame } from './macros/gameRunningProc'
 import { makeHover } from './presenceHover'
-import { EQ_CLIENT_EXES, type PresenceWorkerInit } from './presenceProtocol'
+import { linuxPresenceLog, type LinuxPresenceLog } from './presenceLinuxLog'
+import { encodeNote, EQ_CLIENT_EXES, type PresenceWorkerInit } from './presenceProtocol'
 import type { X11Client } from './x11Client'
 
 /** The pointer look, while a locked overlay or the cursor ring needs it. */
@@ -24,8 +25,11 @@ export const POINTER_MS = 30
 export const FOREGROUND_MS = 160
 /** Empty looks in a row before "nothing in front" reads as "another app". */
 export const NOBODY_LOOKS = 3
-/** How long to wait before asking for the X server again. */
+/** How long to wait before asking for the X server again when none ever answered, and the longest wait after a loss. */
 export const X_RETRY_MS = 30_000
+/** The first wait after a live connection is lost. Each loss or refusal after it doubles the wait; a connection that
+ *  lasted X_RETRY_MS starts here again. */
+export const X_LOST_RETRY_MS = 1_000
 /** The process id said for an app the X server cannot name. Never 0: main reads that as "in between". */
 const OTHER_APP = -1
 /** The path said for the game's window, whatever launcher started it: main knows it by this name. */
@@ -33,7 +37,8 @@ const GAME_EXE = [...EQ_CLIENT_EXES][0]
 
 export interface LinuxPresenceDeps {
   say: (line: string) => void
-  connect: () => Promise<X11Client | null>
+  /** `ended` hears once why there is no connection, or why a live one went away. */
+  connect: (ended: (reason: string) => void) => Promise<X11Client | null>
   /** Is the game running? Rejects when the process list cannot be read. */
   gameRunning: (eqRoot: string) => Promise<boolean>
   /** One process's command line; rejects when it is gone. */
@@ -58,11 +63,78 @@ export function classIsGame(value: string): boolean {
 
 const oneLine = (s: string): string => s.replace(/[\r\n\0]/g, ' ')
 
+interface ServerLink {
+  /** The live connection, or null while there is none; asks for a new one when its wait is over. */
+  get: () => Promise<X11Client | null>
+  stop: () => void
+}
+
+function serverLink(deps: LinuxPresenceDeps, log: LinuxPresenceLog): ServerLink {
+  let x: X11Client | null = null
+  let stopped = false
+  let nextConnect = 0
+  let connectedAt = 0
+  let everConnected = false
+  let retryMs = X_RETRY_MS
+  let endReason = ''
+
+  function wait(): void {
+    nextConnect = deps.now() + retryMs
+    retryMs = Math.min(retryMs * 2, X_RETRY_MS)
+  }
+
+  async function connect(): Promise<X11Client | null> {
+    endReason = 'no reason given'
+    x = await deps.connect((reason) => (endReason = reason)).catch(() => null)
+    if (stopped) {
+      x?.close()
+      return null
+    }
+    if (x === null) {
+      log.refused(endReason)
+      wait()
+      return null
+    }
+    log.connected()
+    connectedAt = deps.now()
+    if (!everConnected) retryMs = X_LOST_RETRY_MS
+    everConnected = true
+    return x
+  }
+
+  return {
+    async get() {
+      if (x?.alive() === true) return x
+      if (x !== null) {
+        x = null
+        log.lost(endReason)
+        if (deps.now() - connectedAt >= X_RETRY_MS) retryMs = X_LOST_RETRY_MS
+        wait()
+      }
+      return deps.now() < nextConnect ? null : connect()
+    },
+    stop() {
+      stopped = true
+      x?.close()
+    }
+  }
+}
+
+/** One look, on its own: a throw here would end the thread, and must not cost the turn its other looks. */
+async function guarded(log: LinuxPresenceLog, name: string, look: () => Promise<void>): Promise<void> {
+  try {
+    await look()
+    log.look(name, null)
+  } catch (err) {
+    log.look(name, err)
+  }
+}
+
 export function linuxPresence(init: PresenceWorkerInit, deps: LinuxPresenceDeps): LinuxPresence {
   const { say } = deps
   const hover = makeHover(say)
-  let x: X11Client | null = null
-  let nextConnect = 0
+  const log = linuxPresenceLog((text) => say(encodeNote(text)), deps.now)
+  const server = serverLink(deps, log)
   let nextRun = 0
   let nextLook = 0
   let busy = false
@@ -74,16 +146,6 @@ export function linuxPresence(init: PresenceWorkerInit, deps: LinuxPresenceDeps)
   let nobody = 0
 
   const watching = (): boolean => init.watchCursor || hover.active()
-
-  async function server(): Promise<X11Client | null> {
-    if (x?.alive() === true) return x
-    x = null
-    if (deps.now() < nextConnect) return null
-    nextConnect = deps.now() + X_RETRY_MS
-    x = await deps.connect().catch(() => null)
-    if (stopped) x?.close()
-    return stopped ? null : x
-  }
 
   async function runningLook(): Promise<void> {
     if (deps.now() < nextRun) return
@@ -101,6 +163,11 @@ export function linuxPresence(init: PresenceWorkerInit, deps: LinuxPresenceDeps)
   async function pointerLook(c: X11Client): Promise<void> {
     const [at, drawn] = await Promise.all([c.pointer(), c.cursorDrawn()])
     if (stopped) return
+    if (c.alive()) {
+      // A lost server answers null to everything: that is said once, as the loss.
+      if (hover.active()) log.pointer(at)
+      log.cursor(drawn)
+    }
     hover.point.x = at?.x ?? Number.NaN
     hover.point.y = at?.y ?? Number.NaN
     const showing = drawn ?? true
@@ -155,11 +222,14 @@ export function linuxPresence(init: PresenceWorkerInit, deps: LinuxPresenceDeps)
       if (busy || stopped) return
       busy = true
       try {
-        await runningLook()
-        const c = await server()
-        if (c === null) return
-        if (watching()) await pointerLook(c)
-        await frontLook(c)
+        await guarded(log, 'running', runningLook)
+        const c = await server.get()
+        if (!hover.active()) log.unwatched()
+        if (c !== null) {
+          if (watching()) await guarded(log, 'pointer', () => pointerLook(c))
+          await guarded(log, 'front window', () => frontLook(c))
+        }
+        if (!stopped) log.flush()
       } finally {
         busy = false
       }
@@ -168,7 +238,7 @@ export function linuxPresence(init: PresenceWorkerInit, deps: LinuxPresenceDeps)
     receive: (line) => hover.apply(line),
     stop() {
       stopped = true
-      x?.close()
+      server.stop()
     }
   }
 }

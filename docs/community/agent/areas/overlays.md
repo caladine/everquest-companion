@@ -107,6 +107,14 @@ overlays below. The general window rules (click-through, the minimum size, hidin
 - On XWayland the X server knows the pointer only while it is over an X11 window. A locked overlay lets the pointer through,
   so over the bare desktop or a Wayland app `QueryPointer` is stale and the pin may never show (not tried; issue #62 said
   pinned overlays in the top left corner could not be moved).
+- The Linux watcher says what it can see in the app's console output, never in errors.log: `presence watcher: ...`
+  (`presenceLinuxLog.ts`). X server connected, no connection or lost, with the reason; while a locked overlay waits, whether
+  the pointer can be read and that it has not moved for 30 s; whether the cursor is drawn; a look that failed. Each is said
+  when it changes, a pointer or cursor reading only after it lasted 5 s, and at most 6 lines per topic in 10 minutes. No
+  window title, name, path or position goes into it.
+- With no X server the watcher asks every 30 s. A connection that was live is asked for again after 1 s, then 2, 4, up to 30
+  (`serverLink`, `presenceLinux.ts`); one that lasted 30 s starts from 1 s again. A throw in one look is caught and logged:
+  uncaught it ended the thread, and main had to start a new one. Not run on a real KDE desktop.
 - Test with `linux-smoke.mts --kwin`, which drags the packaged app under KWin. The e2e step sends the page's messages itself and
   never sees the window manager.
 

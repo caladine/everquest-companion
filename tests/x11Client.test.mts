@@ -32,7 +32,7 @@ function reply(extra: Buffer = Buffer.alloc(0)): Buffer {
 }
 
 /** A stand-in server; `null` from `answer` says nothing at all. Bytes go out in small pieces. */
-async function withServer(answer: Answer, run: (c: X11Client, socket: Socket) => Promise<void>): Promise<void> {
+async function withServer(answer: Answer, run: (c: X11Client, socket: Socket) => Promise<void>, ended?: (reason: string) => void): Promise<void> {
   const server = createServer((socket) => {
     let pending = Buffer.alloc(0)
     let ready = false
@@ -67,7 +67,7 @@ async function withServer(answer: Answer, run: (c: X11Client, socket: Socket) =>
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const socket = createConnection((server.address() as AddressInfo).port, '127.0.0.1')
   await new Promise<void>((resolve) => socket.once('connect', () => resolve()))
-  const client = await connectOn(socket, null)
+  const client = await connectOn(socket, null, ended)
   assert.ok(client)
   try {
     await run(client, socket)
@@ -204,6 +204,47 @@ test('a server that goes away answers null from then on, at once', async () => {
       assert.equal(await c.pointer(), null)
     }
   )
+})
+
+test('why a connection ended is told once, and our own close is not told', async () => {
+  const why: string[] = []
+  await withServer(() => null, async (c, socket) => {
+    const asked = c.pointer()
+    socket.destroy()
+    await asked
+  }, (r) => why.push(r))
+  assert.deepEqual(why, ['the server closed it'])
+  await withServer(() => null, async () => undefined, (r) => why.push(r))
+  assert.equal(why.length, 1)
+})
+
+test('a server that never answers is given up after 2 s, and says so', async () => {
+  const why: string[] = []
+  await withServer(() => null, async (c) => {
+    assert.equal(await c.pointer(), null)
+    assert.equal(c.alive(), false)
+  }, (r) => why.push(r))
+  assert.deepEqual(why, ['no answer in 2 s'])
+})
+
+test('a refused or unreadable setup says why and leaves no socket open', async () => {
+  const words = Buffer.from('No\nprotocol specified\0\0')
+  const refused = Buffer.concat([Buffer.from([0, 21, 11, 0, 0, 0, 6, 0]), words, Buffer.alloc(24 - words.length)])
+  const short = Buffer.from([1, 0, 11, 0, 0, 0, 0, 0])
+  for (const [answer, reason] of [[refused, 'the server refused: No protocol specified'], [short, 'its setup answer cannot be read']] as const) {
+    const server = createServer((s) => {
+      s.on('error', () => undefined)
+      s.once('data', () => s.write(answer))
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const socket = createConnection((server.address() as AddressInfo).port, '127.0.0.1')
+    await new Promise<void>((resolve) => socket.once('connect', () => resolve()))
+    const why: string[] = []
+    assert.equal(await connectOn(socket, null, (r) => why.push(r)), null)
+    assert.deepEqual(why, [reason])
+    assert.equal(socket.destroyed, true)
+    server.close()
+  }
 })
 
 test('a hidden cursor is a picture with nothing drawn in it', () => {
