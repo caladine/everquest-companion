@@ -7,3 +7,5 @@ Rewrite them for players then. Keep the thanks.
 - Combat: in "Damage by mob", mobs with the same name share one row, like "a goblin slavedriver x4". The log never says which of them was hit, so the old split between them was a guess. The number counts only the mobs the fight can prove, so it can be low after a lull of 20 seconds, and a row shows no number when it proves one.
 - Combat: your damage over time keeps counting as yours while you are charmed or feared, when the same spell of yours ticked on that mob in the 13 seconds before.
 - Linux on X11: an overlay no longer shows as "DPS Overlay" in the taskbar. On native Wayland it still can.
+- Tradeskills: about 100 recipes that showed no materials now list them, nearly all of them Alchemy, and 42 more recipes show their trivial. The high Alchemy distillates also say they make 5.
+- Tradeskills: a recipe that takes any of several items says so. The three Unfired Poison Vials list the skins that work and count all the ones you hold together. Noodles asks for an egg of any kind.
