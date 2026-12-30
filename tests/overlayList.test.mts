@@ -16,7 +16,8 @@ import {
   onWords,
   readFolds,
   readStoredIds,
-  toggledIds
+  toggledIds,
+  unlockWords
 } from '../src/shared/overlayList'
 
 const KINDS: OverlayKind[] = ['fight', 'overall', 'buffs', 'xp', 'events']
@@ -78,4 +79,19 @@ test('the menu and the page draw these rules, each with its own place', () => {
   assert.match(list, /data-testid=\{`\$\{props\.testid\}-star-\$\{kind\}`\}/)
   assert.match(src('../src/renderer/src/components/useOverlayList.ts'), /useRawPref\(OVERLAY_FAVORITES_KEY\)/)
   assert.match(src('../src/renderer/src/features/preferences/OverlayListSetting.tsx'), /useOverlayList\('page'\)/)
+})
+
+test('Unlock all says when to use it, and then what it did', () => {
+  assert.match(unlockWords(null), /does not answer/)
+  assert.equal(unlockWords(0), 'No open overlay was locked')
+  assert.equal(unlockWords(1), 'Unlocked 1 overlay')
+  assert.equal(unlockWords(3), 'Unlocked 3 overlays')
+})
+
+test('Unlock all leaves the pop-up cards alone, and every other lock goes the same way', () => {
+  const src = (rel: string): string => readFileSync(new URL(rel, import.meta.url), 'utf8')
+  const lock = src('../src/main/overlayLock.ts')
+  assert.match(lock, /!isStripKind\(k\) && isOverlayOpen\(k\) && getOverlayConfig\(k\)\.locked/, 'the toast, banner and con card rest locked')
+  assert.match(lock, /for \(const kind of locked\) setOverlayLocked\(kind, false\)/)
+  assert.match(src('../src/main/ipc/windowControls.ts'), /IPC\.overlaySetLocked[\s\S]{0,80}setOverlayLocked\(kind, locked\)/)
 })

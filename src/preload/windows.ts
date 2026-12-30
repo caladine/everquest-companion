@@ -61,6 +61,8 @@ export const windowsApi = {
   resetOverlays: (kinds?: OverlayKind[]): Promise<OverlayKind[]> => ipcRenderer.invoke(IPC.overlayReset, kinds),
   /** Raise every open overlay above other windows; resolves to the kinds raised. */
   raiseOverlays: (): Promise<OverlayKind[]> => ipcRenderer.invoke(IPC.overlayRaise),
+  /** Unlock every open overlay that is locked; resolves to the kinds unlocked. */
+  unlockOverlays: (): Promise<OverlayKind[]> => ipcRenderer.invoke(IPC.overlayUnlockAll),
   /** Every open overlay back on a screen that exists, then raised (main/overlayRecover.ts). */
   recoverOverlays: (): Promise<void> => ipcRenderer.invoke(IPC.overlayRecover),
   /** Every action's hotkey as main holds it (main/hotkeys.ts). */

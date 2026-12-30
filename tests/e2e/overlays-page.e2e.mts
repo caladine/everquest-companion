@@ -37,7 +37,7 @@ async function stepOpenPage(page: Page): Promise<void> {
   for (const id of ['overlays-page-show', 'overlays-page-look', 'overlays-page-rules']) {
     check(`the ${id} block mounts behind the Preferences gate`, (await countOf(page, `[data-testid="prefs-section-${id}"]`)) === 1)
   }
-  for (const id of ['raise', 'reset', 'close-to-tray']) {
+  for (const id of ['raise', 'unlock-all', 'reset', 'close-to-tray']) {
     check(`the page carries the ${id} action`, (await countOf(page, `[data-testid="overlays-page-list-${id}"]`)) === 1)
   }
 }
@@ -62,11 +62,40 @@ async function stepToggle(page: Page, app: Parameters<typeof overlayWindow>[0]):
   check('a second click closes it again', !off)
 }
 
+/** The way out of a lock whose own button does not answer (fork issue #62): the main window unlocks the overlay, its page
+ *  hears it, and the window takes the mouse again. */
+async function stepUnlockAll(page: Page, app: Parameters<typeof overlayWindow>[0]): Promise<void> {
+  const row = '[data-testid="overlays-page-list-unlock-all"]'
+  await page.click(row)
+  check('with nothing locked, Unlock all says so', /No open overlay was locked/.test(await settle(() => page.innerText(row), (t) => /was locked/.test(t), { timeoutMs: 5_000 })))
+  await page.click(ROW)
+  const overlay = await overlayWindow(app, 'xp')
+  if (overlay === null) {
+    check('the XP overlay opens to be locked', false)
+    return
+  }
+  const isLocked = (): Promise<boolean> =>
+    overlay.evaluate(async () => (await (window as unknown as { eqOverlay: { getConfig: () => Promise<{ locked: boolean }> } }).eqOverlay.getConfig()).locked)
+  const lockButton = '[aria-label="Lock (click-through)"]'
+  await overlay.waitForSelector(lockButton, { timeout: 20_000 })
+  await overlay.click(lockButton)
+  check('its own button locks it', await settle(isLocked, (v) => v, { timeoutMs: 5_000 }))
+  check('…and a locked overlay shows no button with the pointer elsewhere', (await settle(() => countOf(overlay, lockButton), (n) => n === 0, { timeoutMs: 5_000 })) === 0)
+  await page.click(row)
+  check('Unlock all overlays unlocks it', !(await settle(isLocked, (v) => !v, { timeoutMs: 5_000 })))
+  check('…its page draws its controls again', (await settle(() => countOf(overlay, lockButton), (n) => n === 1, { timeoutMs: 5_000 })) === 1)
+  const ignored = await app.evaluate(() => (globalThis as unknown as { __eqOverlayPointerWatch: { applied: () => Record<string, boolean> } }).__eqOverlayPointerWatch.applied().xp)
+  check('…and its window takes the mouse', !ignored)
+  check('the row says how many it unlocked', /Unlocked 1 overlay/.test(await page.innerText(row)))
+  await page.click(ROW)
+  await settle(() => checked(page, ROW), (v) => !v, { timeoutMs: 10_000 })
+}
+
 async function stepTitleMenu(page: Page): Promise<void> {
   await page.click('[aria-label="Floating DPS overlays"]')
   const menu = await settle(() => countOf(page, '[data-testid="overlay-menu-xp"]'), (n) => n === 1, { timeoutMs: 10_000 })
   check('the title bar menu still lists the overlays', menu === 1)
-  for (const id of ['raise', 'reset', 'close-to-tray']) {
+  for (const id of ['raise', 'unlock-all', 'reset', 'close-to-tray']) {
     check(`…and its ${id} row`, (await countOf(page, `[data-testid="overlay-menu-${id}"]`)) === 1)
   }
   await page.keyboard.press('Escape')
@@ -121,6 +150,7 @@ async function main(): Promise<void> {
     await stepOpenPage(page)
     await stepIndent(page)
     await stepToggle(page, app)
+    await stepUnlockAll(page, app)
     await stepTitleMenu(page)
     await stepFavorites(page)
     await stepCombatLink(page)

@@ -18,7 +18,7 @@ import type { CloseToTrayPrefs } from '@shared/closeToTray'
 // The ONE kind-label map (JOS-405). This menu's wording is what it says, because this menu is
 // where a user meets the window in the first place.
 import { OVERLAY_KIND_LABEL } from '@shared/overlayLabels'
-import { hiddenWords, onWords, overlayListView, type OverlayListGroup, type OverlayListView } from '@shared/overlayList'
+import { hiddenWords, onWords, overlayListView, unlockWords, type OverlayListGroup, type OverlayListView } from '@shared/overlayList'
 import type { OverlayReset } from './OverlayResetDialog'
 import type { OverlayListState } from './useOverlayList'
 import { GROUP_HEADING_TEXT_SX } from './navSx'
@@ -273,9 +273,26 @@ export interface OverlayActionProps {
   testid: string
 }
 
+/** Every locked overlay unlocked from here: on some Linux desktops an overlay's own lock button never answers (fork
+ *  issue #62). It says what it did, because the overlays may be hidden or behind the game at that moment. */
+function UnlockAllRow({ testid }: { testid: string }): JSX.Element {
+  const [done, setDone] = useState<number | null>(null)
+  return (
+    <MenuItem
+      dense
+      data-testid={`${testid}-unlock-all`}
+      onClick={() => {
+        void window.eq.unlockOverlays().then((kinds) => setDone(kinds.length))
+      }}
+    >
+      <ListItemText primary="Unlock all overlays" secondary={unlockWords(done)} />
+    </MenuItem>
+  )
+}
+
 /**
  * The rows under the groups, flat for the same reason as `overlayToggleItems`: keep running in the
- * tray, bring overlays to front, reset all. Shared by the title bar's menu and the Overlays page.
+ * tray, bring overlays to front, unlock all, reset all. Shared by the title bar's menu and the Overlays page.
  */
 export function overlayActionItems(p: OverlayActionProps): JSX.Element[] {
   return [
@@ -313,6 +330,7 @@ export function overlayActionItems(p: OverlayActionProps): JSX.Element[] {
     >
       <ListItemText primary="Bring overlays to front" secondary="For overlays hidden behind the game after a screenshot or alt-tab" />
     </MenuItem>,
+    <UnlockAllRow key="unlock-all" testid={p.testid} />,
     <MenuItem
       key="reset-all"
       dense

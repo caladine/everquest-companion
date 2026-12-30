@@ -82,3 +82,10 @@ export const onWords = (on: number, of: number): string => (on === 0 ? 'none on'
 
 /** What favorites only leaves out, for the line under it: "not favorites, 2 of them on". */
 export const hiddenWords = (hiddenOn: number): string => (hiddenOn === 0 ? 'not favorites' : `not favorites, ${String(hiddenOn)} of them on`)
+
+/** What "Unlock all overlays" says under its name: when to use it, then how many it unlocked. */
+export const unlockWords = (unlocked: number | null): string => {
+  if (unlocked === null) return 'For a locked overlay whose own lock button does not answer the mouse'
+  if (unlocked === 0) return 'No open overlay was locked'
+  return `Unlocked ${String(unlocked)} ${unlocked === 1 ? 'overlay' : 'overlays'}`
+}

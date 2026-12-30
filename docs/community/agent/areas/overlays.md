@@ -105,8 +105,15 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   (0.1.91 under KWin 5.27 on Xvfb, `xrandr --fb`, 2026-12-30). Known and left: a monitor change in the 600 ms before a drag is
   saved puts the overlay back where it was stored. The app cannot tell a player's drag from the desktop moving the window.
 - On XWayland the X server knows the pointer only while it is over an X11 window. A locked overlay lets the pointer through,
-  so over the bare desktop or a Wayland app `QueryPointer` is stale and the pin may never show (not tried; issue #62 said
-  pinned overlays in the top left corner could not be moved).
+  so over the bare desktop or a native Wayland window `QueryPointer` is stale, the pin never shows and a click goes through (issue
+  #62). Seen 2026-12-30 in WSL, KWin 5.27 as a Wayland desktop with Xwayland 26.1, both 0.1.90 and 0.1.91: dead over the desktop
+  and over a Wayland window, right over a full-screen X11 window (the game under Wine) and over the app's own main window.
+  With Xwayland 23.2 (Ubuntu 24.04) it works over the desktop, because that one does not pass the X input shape on to the
+  desktop (`xwl_window_set_input_region`, there from 24.1): test with a new Xwayland or the bug is not there.
+  0.1.91 did not change it. Which window is under the reporter's overlays, and why it is new to them, is not known.
+- The way out on every system is "Unlock all overlays" in the Overlay menu and on the Overlays page (`overlayLock.ts`): it asks
+  nothing of the pointer. A real cure, not tried: while locked, give the window an input shape of its hot zones instead of
+  Electron's 1 x 1 (SHAPE through `x11Client.ts`). Electron puts its own back at every size, state or opacity change.
 - Test with `linux-smoke.mts --kwin`, which drags the packaged app under KWin. The e2e step sends the page's messages itself and
   never sees the window manager.
 
