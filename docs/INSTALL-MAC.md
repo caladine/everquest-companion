@@ -1,7 +1,7 @@
 # Installing EQ Legends Companion CE on a Mac (experimental)
 
 The Mac app is an experiment. **We have never tried it on a real Mac**, only on GitHub's build machines, so it may not work
-for you. Please [report Mac issues](https://github.com/kaltinril/everquest-companion/issues), and tell us your Mac and macOS version.
+for you. Those are all Apple Silicon: the Intel app was only started there, through Apple's translator. Please [report Mac issues](https://github.com/kaltinril/everquest-companion/issues), and tell us your Mac and macOS version.
 Reporting needs a free GitHub account; downloading does not.
 
 **You need** macOS 13 or newer, and EverQuest Legends running through CrossOver or another Wine app.

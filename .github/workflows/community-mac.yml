@@ -1,6 +1,6 @@
 # Add the EXPERIMENTAL MAC files to a community release. IT STARTS BY ITSELF when a community-release.yml run (the
 # Windows release) ends in success, for that run's tag, and publishes. RELEASING.md, "The experimental Mac build".
-# Apple Silicon built and started green on 2026-12-29. Intel, adding files to a release and the retry have NEVER RUN YET: take
+# Both chips built and started green on 2026-12-29. Adding files to a release and the retry have NEVER RUN YET: take
 # each out of this line after its first green run.
 #
 # By hand, to retry a release (chip: apple-silicon, intel or both):
@@ -15,6 +15,9 @@
 #
 # THE TWO CHIPS DO NOT WAIT FOR EACH OTHER. Each is one call of community-mac-chip.yml, which builds, starts and then
 # publishes that chip alone. A chip that fails publishes nothing; the other one does.
+#
+# BOTH ARE BUILT ON APPLE SILICON (`macos-15`). GitHub's Intel Mac, `macos-15-intel`, took none of the jobs asked of it on
+# 2026-12-28 and 29. The Intel app is then started under Rosetta, Apple's translator: no real Intel Mac has run it.
 #
 # NO MACHINE FREE: GitHub drops a job that no Mac took within about 15 minutes. For a release the chip then asks again by
 # itself, as a new run of this file for that chip, for at most 6 hours (scripts/community/retry-mac.mjs has the limits and why).
@@ -73,9 +76,9 @@ jobs:
       fail-fast: false
       matrix:
         include: >-
-          ${{ fromJSON(inputs.chip == 'intel' && '[{"os":"macos-15-intel","chip":"x64"}]'
+          ${{ fromJSON(inputs.chip == 'intel' && '[{"os":"macos-15","chip":"x64"}]'
           || inputs.chip == 'apple-silicon' && '[{"os":"macos-15","chip":"arm64"}]'
-          || '[{"os":"macos-15","chip":"arm64"},{"os":"macos-15-intel","chip":"x64"}]') }}
+          || '[{"os":"macos-15","chip":"arm64"},{"os":"macos-15","chip":"x64"}]') }}
     # The most any job in the called file may have. Each takes its own part: the build job only reads.
     permissions:
       contents: write
