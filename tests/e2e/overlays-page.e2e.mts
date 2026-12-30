@@ -15,6 +15,7 @@ import type { Page } from 'playwright-core'
 import { buildIfStale, check, countOf, dumpArtifacts, failures, reportRun, settle } from './appHarness.mjs'
 import { mainWindow, overlayWindow } from './appWindow.mjs'
 import { launchOnFixture } from './logFixture.mjs'
+import { shootWindow } from './windowShot.mjs'
 
 const NAV = '[data-testid="nav-overlays"]'
 const VIEW = '[data-testid="overlays-view"]'
@@ -91,6 +92,80 @@ async function stepUnlockAll(page: Page, app: Parameters<typeof overlayWindow>[0
   await settle(() => checked(page, ROW), (v) => !v, { timeoutMs: 10_000 })
 }
 
+interface OverlayBridge {
+  eqOverlay: { getConfig: () => Promise<{ locked: boolean }> }
+}
+
+/**
+ * A ROW'S OWN LOCK (owner, 2026-12-30: "Can we add an unlock to the main application next to each overlay option in tht drop
+ * down so he can unlock it"). With the menu open: it shows the lock, follows the overlay's own button, changes only the
+ * lock, and the keyboard reaches it.
+ */
+async function stepRowLock(page: Page, app: Parameters<typeof overlayWindow>[0]): Promise<void> {
+  const menuRow = '[data-testid="overlay-menu-xp"]'
+  const lock = '[data-testid="overlay-menu-lock-xp"]'
+  const named = (want: string): Promise<boolean> =>
+    settle(() => page.getAttribute(lock, 'aria-label'), (n) => n?.startsWith(want) === true, { timeoutMs: 5_000 }).then((n) => n?.startsWith(want) === true)
+  const menuOpen = async (): Promise<boolean> => (await countOf(page, menuRow)) === 1
+  await page.click('[aria-label="Floating DPS overlays"]')
+  await page.waitForSelector(lock, { timeout: 10_000 })
+  check("a closed overlay's lock cannot be pressed", await page.isDisabled(lock))
+  await page.click(`${lock} >> xpath=..`)
+  check('…and a press on it does not turn the overlay on', !(await checked(page, menuRow)))
+  check('the con card has no lock in its row', (await countOf(page, '[data-testid="overlay-menu-conCard"]')) === 1 && (await countOf(page, '[data-testid="overlay-menu-lock-conCard"]')) === 0)
+
+  await page.click(menuRow)
+  const overlay = await overlayWindow(app, 'xp')
+  if (overlay === null) {
+    check('the XP overlay opens from the menu', false)
+    return
+  }
+  const isLocked = (want: boolean): Promise<boolean> =>
+    settle(() => overlay.evaluate(async () => (await (window as unknown as OverlayBridge).eqOverlay.getConfig()).locked), (v) => v === want, { timeoutMs: 5_000 }).then((v) => v === want)
+  const ownLock = '[aria-label="Lock (click-through)"]'
+  await overlay.waitForSelector(ownLock, { timeout: 20_000 })
+  check('open and unlocked, the row offers Lock', (await named('Lock ')) && !(await page.isDisabled(lock)))
+  await overlay.click(ownLock)
+  check("the row follows the overlay's own button while the menu is open", (await named('Unlock ')) && (await menuOpen()))
+  check('…and says Locked in words', /Locked/.test(await page.innerText(menuRow)))
+
+  const second = '[data-testid="overlay-menu-fight"]'
+  await page.click(second)
+  await settle(() => checked(page, second), (v) => v, { timeoutMs: 10_000 })
+  await shootWindow(app, page, 'overlay-menu-locks')
+
+  await page.click(lock)
+  check('its Unlock unlocks the overlay', (await isLocked(false)) && (await named('Lock ')))
+  check("…the overlay draws its own button again", (await settle(() => countOf(overlay, ownLock), (n) => n === 1, { timeoutMs: 5_000 })) === 1)
+  check('…the overlay stays on and the menu stays open', (await checked(page, menuRow)) && (await menuOpen()))
+  await page.click(lock)
+  check('pressed again it locks', (await isLocked(true)) && (await named('Unlock ')))
+
+  await page.focus(menuRow)
+  await page.keyboard.press('ArrowRight')
+  const focused = (): Promise<string | null> => page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? null)
+  check('the right arrow goes from the row to its lock', (await focused()) === 'overlay-menu-lock-xp', String(await focused()))
+  await page.keyboard.press('Enter')
+  check('…Enter there unlocks, and leaves the overlay on', (await isLocked(false)) && (await checked(page, menuRow)))
+  await page.keyboard.press('Space')
+  check('…Space locks it once, not twice', (await isLocked(true)) && (await named('Unlock ')) && (await checked(page, menuRow)))
+  await page.keyboard.press('ArrowLeft')
+  check('the left arrow goes back to the row', (await focused()) === 'overlay-menu-xp')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowDown')
+  const after = await focused()
+  check('the down arrow goes on to the next row', after !== null && !after.includes('-lock-') && after !== 'overlay-menu-xp', String(after))
+  await page.click(lock)
+  await isLocked(false)
+  await page.click(second)
+  await page.click(menuRow)
+  await settle(() => checked(page, menuRow), (v) => !v, { timeoutMs: 10_000 })
+  await page.keyboard.press('Escape')
+  await settle(() => countOf(page, menuRow), (n) => n === 0, { timeoutMs: 10_000 })
+  check("the page's rows carry the lock too", (await countOf(page, '[data-testid="overlays-page-list-lock-xp"]')) === 1)
+  await shootWindow(app, page, 'overlays-page-locks')
+}
+
 async function stepTitleMenu(page: Page): Promise<void> {
   await page.click('[aria-label="Floating DPS overlays"]')
   const menu = await settle(() => countOf(page, '[data-testid="overlay-menu-xp"]'), (n) => n === 1, { timeoutMs: 10_000 })
@@ -151,6 +226,7 @@ async function main(): Promise<void> {
     await stepIndent(page)
     await stepToggle(page, app)
     await stepUnlockAll(page, app)
+    await stepRowLock(page, app)
     await stepTitleMenu(page)
     await stepFavorites(page)
     await stepCombatLink(page)

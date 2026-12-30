@@ -61,6 +61,11 @@ export const windowsApi = {
   resetOverlays: (kinds?: OverlayKind[]): Promise<OverlayKind[]> => ipcRenderer.invoke(IPC.overlayReset, kinds),
   /** Raise every open overlay above other windows; resolves to the kinds raised. */
   raiseOverlays: (): Promise<OverlayKind[]> => ipcRenderer.invoke(IPC.overlayRaise),
+  /** Which overlays are locked, by kind; and the map again whenever one changes, from any window. */
+  getOverlayLocks: (): Promise<Record<OverlayKind, boolean>> => ipcRenderer.invoke(IPC.overlayGetLocks),
+  onOverlayLocks: push<Record<OverlayKind, boolean>>(IPC.onOverlayLocks),
+  /** Lock or unlock one overlay from the app window, as its own button does. */
+  setOverlayLocked: (kind: OverlayKind, locked: boolean): void => ipcRenderer.send(IPC.overlaySetLocked, kind, locked),
   /** Unlock every open overlay that is locked; resolves to the kinds unlocked. */
   unlockOverlays: (): Promise<OverlayKind[]> => ipcRenderer.invoke(IPC.overlayUnlockAll),
   /** Every open overlay back on a screen that exists, then raised (main/overlayRecover.ts). */

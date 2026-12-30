@@ -12,6 +12,7 @@
 
 import type { OverlayKind } from './types'
 import { OVERLAY_CATEGORY_ORDER, groupByCategory, type OverlayCategory } from './overlayCategories'
+import { OVERLAY_KIND_LABEL, OVERLAY_STRIP_KINDS } from './overlayLabels'
 
 /** Where a list is drawn, for what it keeps of its own. Preferences and the Overlays page share `page`. */
 export type OverlayListPlace = 'menu' | 'page'
@@ -82,6 +83,24 @@ export const onWords = (on: number, of: number): string => (on === 0 ? 'none on'
 
 /** What favorites only leaves out, for the line under it: "not favorites, 2 of them on". */
 export const hiddenWords = (hiddenOn: number): string => (hiddenOn === 0 ? 'not favorites' : `not favorites, ${String(hiddenOn)} of them on`)
+
+/** One row's lock button: what it is called, what its hover says, and whether it can be pressed. Null for a pop-up card,
+ *  which rests locked and is moved from Preferences, and until the locks are known. A closed overlay's cannot be pressed. */
+export interface OverlayLockView {
+  locked: boolean
+  name: string
+  title: string
+  disabled: boolean
+}
+
+export function overlayLockView(kind: OverlayKind, open: boolean, locks: Readonly<Record<OverlayKind, boolean>> | null): OverlayLockView | null {
+  if (locks === null || OVERLAY_STRIP_KINDS.includes(kind)) return null
+  const locked = locks[kind]
+  const verb = locked ? 'Unlock' : 'Lock'
+  const name = `${verb} ${OVERLAY_KIND_LABEL[kind]}`
+  if (!open) return { locked, name, title: `Turn it on to ${verb.toLowerCase()} it`, disabled: true }
+  return { locked, name, title: locked ? 'Unlock (interactive)' : 'Lock (click-through)', disabled: false }
+}
 
 /** What "Unlock all overlays" says under its name: when to use it, then how many it unlocked. */
 export const unlockWords = (unlocked: number | null): string => {

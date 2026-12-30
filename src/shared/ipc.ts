@@ -289,6 +289,10 @@ export const IPC = {
   overlayRaise: 'overlay:raise',
   // renderer(main app) -> main: unlock every open overlay (overlayLock.ts). Returns the kinds unlocked.
   overlayUnlockAll: 'overlay:unlockAll',
+  // renderer(main app) -> main: which overlays are locked, a map by kind (overlayLock.ts).
+  overlayGetLocks: 'overlay:getLocks',
+  // main -> renderer(main app): that map again, after a lock changed anywhere, on the overlay itself included.
+  onOverlayLocks: 'overlay:locks',
   // renderer(main app) -> main: re-fit every open overlay to the screens, then raise them (overlayRecover.ts).
   overlayRecover: 'overlay:recover',
   // renderer(main app) -> main: every action's hotkey (main/hotkeys.ts). Returns HotkeyState.
