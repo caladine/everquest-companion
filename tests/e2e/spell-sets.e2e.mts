@@ -41,7 +41,7 @@ import { mainWindow } from './appWindow.mjs'
 import { launchOnFixture, stageFixture } from './logFixture.mjs'
 import { writeCharacterFile, writeSpellTable } from './spellSetsFixture.mjs'
 import { shots, stepBuffsPointer, stepLinesTab, stepSavedSets, stepSuggested } from './spellSetsSteps.mjs'
-import { stepPicksAndAdvice } from './spellSetsPickSteps.mjs'
+import { stepMotesOrder, stepPicksAndAdvice } from './spellSetsPickSteps.mjs'
 import { guardFolder, stepEditAndSend, stepOverlay, stepRestore } from './spellSetsWriteSteps.mjs'
 
 /** The Loadout pin the Spell sets tab reads (LoadoutClasses.tsx, the single pin it falls back to). */
@@ -80,6 +80,7 @@ async function main(): Promise<void> {
       if (sent) await stepRestore(app, page, charFile.path, charFile.bytes)
       await stepOverlay(app, page)
       await stepBuffsPointer(page)
+      await stepMotesOrder(app, page, { classPinKey: CLASS_PIN_KEY, log: staged })
     }
     check('no renderer console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '))
   } catch (err) {
