@@ -1,6 +1,6 @@
 {
  "source": "eqlwiki.com — |respawn_time on every page in the committed mob catalog",
- "scrapedAt": "2026-12-21",
+ "scrapedAt": "2026-12-30",
  "rows": [
   {
    "key": "a bandit",
@@ -352,9 +352,9 @@
   },
   {
    "key": "a reanimated hand",
-   "page": "A reanimated hand (Lower Guk)",
-   "text": "9.5 mins",
-   "seconds": 570
+   "page": "A reanimated hand (Unrest)",
+   "text": "7:30",
+   "seconds": 450
   },
   {
    "key": "a reflective soul",
@@ -593,6 +593,12 @@
    "text": "Triggered"
   },
   {
+   "key": "a tottering ape",
+   "page": "A tottering ape",
+   "text": "About 5 minutes",
+   "seconds": 300
+  },
+  {
    "key": "a treant",
    "page": "A Treant",
    "text": "4 min (South Karana) - 6 min 30 sec (West Karana)"
@@ -822,6 +828,11 @@
    "seconds": 720
   },
   {
+   "key": "arisen commander",
+   "page": "Arisen Commander",
+   "text": "?"
+  },
+  {
    "key": "arisen thaumaturgist",
    "page": "Arisen Thaumaturgist",
    "text": "4:30",
@@ -843,11 +854,6 @@
    "page": "Atdehim Sqonci",
    "text": "4 minutes 24 seconds",
    "seconds": 264
-  },
-  {
-   "key": "atrox protector",
-   "page": "Atrox Protector",
-   "text": "?"
   },
   {
    "key": "avatar of fear",
@@ -1344,18 +1350,6 @@
    "seconds": 400
   },
   {
-   "key": "drusella sathir",
-   "page": "Drusella Sathir",
-   "text": "24 hours",
-   "seconds": 86400
-  },
-  {
-   "key": "druushk",
-   "page": "Druushk",
-   "text": "7 days +/- 8(?) hours",
-   "seconds": 604800
-  },
-  {
    "key": "dyrna nlith",
    "page": "Dyrna Nlith",
    "text": "3 Minutes",
@@ -1621,6 +1615,12 @@
    "page": "Glynn Smeltpot",
    "text": "400 sec",
    "seconds": 400
+  },
+  {
+   "key": "gnashing kobold",
+   "page": "Gnashing Kobold",
+   "text": "5:00",
+   "seconds": 300
   },
   {
    "key": "goblin drunkard",
@@ -2113,6 +2113,12 @@
    "seconds": 7200
   },
   {
+   "key": "keeper of the tombs",
+   "page": "Keeper of the Tombs",
+   "text": "~20 minutes",
+   "seconds": 1200
+  },
+  {
    "key": "keljemor",
    "page": "Keljemor",
    "text": "33 minutes",
@@ -2471,7 +2477,7 @@
   },
   {
    "key": "otumar",
-   "page": "Otumar (Erudin)",
+   "page": "Otumar (Paineel)",
    "text": "?"
   },
   {
@@ -2637,7 +2643,7 @@
   },
   {
    "key": "seneschal aldikar",
-   "page": "Seneschal Aldikar (Great Divide)",
+   "page": "Seneschal Aldikar (Icewell Keep)",
    "text": "?"
   },
   {
@@ -2715,12 +2721,6 @@
    "page": "Siltria Marwind",
    "text": "6:40 min",
    "seconds": 400
-  },
-  {
-   "key": "silverwing",
-   "page": "Silverwing",
-   "text": "7 days +/- 8(?) hours",
-   "seconds": 604800
   },
   {
    "key": "singe",
@@ -2997,8 +2997,7 @@
   {
    "key": "trakanon",
    "page": "Trakanon",
-   "text": "3 Days (+/- 8 hours)",
-   "seconds": 259200
+   "text": "Raid Instance"
   },
   {
    "key": "troll mercenary",
@@ -3211,8 +3210,7 @@
   {
    "key": "xygoz",
    "page": "Xygoz",
-   "text": "7 days +/- 8(?) hours",
-   "seconds": 604800
+   "text": "Never"
   },
   {
    "key": "ymmeln",
