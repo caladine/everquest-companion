@@ -7,3 +7,4 @@ Rewrite them for players then. Keep the thanks.
 - Combat: in "Damage by mob", mobs with the same name share one row, like "a goblin slavedriver x4". The log never says which of them was hit, so the old split between them was a guess.
 - Combat: your damage over time keeps counting as yours while you are charmed or feared.
 - Linux: an overlay no longer shows as "DPS Overlay" in the taskbar.
+- Spell sets: the suggested Buffs no longer offer Scale of Wolf or Spirit of Scale, which drop as soon as you attack or cast. They are under "left out" with that reason, and a shaman from 22 to 35 gets Spirit of Wolf instead. Thanks to LeBigNasty.
