@@ -7,3 +7,4 @@ Rewrite them for players then. Keep the thanks.
 - Combat: in "Damage by mob", mobs with the same name share one row, like "a goblin slavedriver x4". The log never says which of them was hit, so the old split between them was a guess. The number counts only the mobs the fight can prove, so it can be low after a lull of 20 seconds, and a row shows no number when it proves one.
 - Combat: your damage over time keeps counting as yours while you are charmed or feared, when the same spell of yours ticked on that mob in the 13 seconds before.
 - Linux on X11: an overlay no longer shows as "DPS Overlay" in the taskbar. On native Wayland it still can.
+- XP overlay: each mote and fragment row now shows how many you looted in a column headed "Total", beside the drops per hour, for Session, Zone, Run and every other choice. Potency and coin show their totals there too. Thanks to LeBigNasty.

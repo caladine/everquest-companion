@@ -71,7 +71,7 @@
 //
 // MUI-FREE, plain divs and inline styles, like every file in this bundle.
 
-import { type JSX, useMemo, useRef } from 'react'
+import { Fragment, type JSX, useMemo, useRef } from 'react'
 import { useTicker } from '../lib/useSecondsClock'
 import type {
   CharacterSnap,
@@ -113,6 +113,7 @@ import { useMoteTable } from '../features/loot/motes/moteTableLoad'
 import { NoInstanceLine, useXpInstance, xpTitle } from './xpInstance'
 import { NoRunLine, useXpRun } from './xpRun'
 import { sliceRows, useXpSlice, type XpSliceScope } from './xpSlice'
+import { XP_LABEL, XpTotalHeading, XpTotalRow } from './xpTotalRow'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
 
 /** This window's accent — a cool blue, deliberately none of the three already in use (damage
@@ -161,7 +162,7 @@ export function useSlowClock(): number {
   return useTicker(TICK_MS, true, false)
 }
 
-/** One printed row: label · number · unit, with the dim detail pushed to the right edge.
+/** One printed row with no total (those are `XpTotalRow`): label · number · unit, with the dim detail pushed to the right edge.
  *  NO HOVER (JOS-358) — see the file header: what a row can say, it says in the open.
  *  `wrap` (the Run filter, whose details are the run's totals): in a narrow window the detail takes a
  *  line of its own instead of being cut. */
@@ -173,14 +174,7 @@ function XpRowLine({ row, wrap }: { row: XpOverlayRow; wrap: boolean }): JSX.Ele
       style={{ display: 'flex', alignItems: 'baseline', gap: 5, padding: '2px 2px', ...(wrap ? { flexWrap: 'wrap', whiteSpace: 'nowrap' } : {}) }}
     >
       <span
-        style={{
-          fontSize: 9,
-          letterSpacing: 0.4,
-          textTransform: 'uppercase',
-          color: 'rgba(255,255,255,0.45)',
-          flexShrink: 0,
-          minWidth: 54
-        }}
+        style={{ ...XP_LABEL, flexShrink: 0, minWidth: 54 }}
       >
         {row.label}
       </span>
@@ -485,9 +479,16 @@ function XpBody({ view, slice }: { view: XpOverlayView; slice: Timeslice }): JSX
       </div>
     )
   }
+  // One heading, over the first row with a total; the rows with none all come before it (xpRows.ts).
+  const firstTotal = view.rows.find((r) => r.total !== undefined)?.id
   return (
     <>
-      {view.rows.map((r) => <XpRowLine key={r.id} row={r} wrap={slice.id === 'run'} />)}
+      {view.rows.map((r) => (
+        <Fragment key={r.id}>
+          {r.id === firstTotal && <XpTotalHeading />}
+          {r.total === undefined ? <XpRowLine row={r} wrap={slice.id === 'run'} /> : <XpTotalRow row={r} accent={ACCENT} />}
+        </Fragment>
+      ))}
       {/* ONE SPAN FOR THE WHOLE WINDOW, stated once rather than repeated on every row — a rate
           that never stated its span lets one drop in five minutes read as a confident 12/hr. It
           is also owner ruling 2 (JOS-288): the time spent in the current scope so far, which is
