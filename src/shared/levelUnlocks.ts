@@ -98,6 +98,13 @@ export interface UnlockSpell {
    * `true` or ABSENT, never false - law 1, like every other verdict on this row.
    */
   roots?: true
+  /**
+   * AN ATTACK OR A SPELL CAST BY WHOEVER WEARS IT ENDS THE BUFF (fork #64): the page's `Make Fragile`, the
+   * client's effect 94. The game's own words for Scale of Wolf: "Any attack, or spell cast by your target
+   * will break the enchantment." So it is never a buff to keep up, and it does not replace one that is
+   * (`spellWholeWorth.ts`, `spellSetBuffSide.ts`). Scale of Wolf and Spirit of Scale today. `true` or absent.
+   */
+  fragile?: true
   /** the (class, level) pairs `shared/spellLevels.ts` read out of the wiki's bullet list (lowered by
    *  the player's rank from Rulers of Kunark, `spellRankLevel.ts`) */
   at: SpellClassLevel[]

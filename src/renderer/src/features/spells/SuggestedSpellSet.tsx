@@ -36,7 +36,7 @@ import { FoldToggle } from '../../lib/FoldToggle'
 import { paintOf } from './partyPaint'
 import { setSpellSetsView, useSpellSetsView } from './spellSetsViewPicks'
 import type { AdviceAt } from './SuggestedAdvice'
-import { BuffSideDetails, WithTotals } from './SuggestedBuffSide'
+import { BuffSideDetails, LeftOut, WithTotals } from './SuggestedBuffSide'
 import { GemRow, GemRows } from './SuggestedGemRow'
 import SuggestedHead from './SuggestedHead'
 import { HideMissingWaits, OptionsOn, OptionsPanel } from './SuggestedOptions'
@@ -96,6 +96,7 @@ function SuggestedList({ set, swap, at, showRanks, paint }: ListProps): JSX.Elem
         </Typography>
       )}
       {details}
+      {set.left !== undefined && <LeftOut left={set.left} paint={paint} />}
     </Box>
   )
 }

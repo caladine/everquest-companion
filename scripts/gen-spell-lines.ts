@@ -125,6 +125,8 @@ const SET_LINE_IDS: ReadonlySet<string> = new Set([
  *   * `split`: members moved to a line of their own. BST filed Spirit of the Shrew and Pack Shrew
  *     (30% movement plus Ultravision) as rungs above Spirit of Wolf (30% to 55% by level), so the
  *     ladder said Shrew replaces SoW. DRU, RNG and SHM keep them apart; BST now does too.
+ *     SHM filed Spirit of Cheetah (75%, but for 48 seconds) as the rung above Spirit of Wolf (36 minutes), so
+ *     from 21 on no list showed a shaman Spirit of Wolf (fork #64). DRU keeps it apart; SHM now does too.
  */
 interface LineCorrection {
   /** the line's own name, where the correction leaves the research's name wrong */
@@ -135,7 +137,10 @@ interface LineCorrection {
 }
 
 const CORRECTIONS: Readonly<Record<string, Readonly<Record<string, LineCorrection>>>> = {
-  Shaman: { cannibalize: { rename: { "McMerin's Feast": 'Cannibalize II' } } },
+  Shaman: {
+    cannibalize: { rename: { "McMerin's Feast": 'Cannibalize II' } },
+    'speed-sow': { split: { id: 'cheetah-line', name: 'Spirit of Cheetah', members: ['Spirit of Cheetah'] } }
+  },
   Wizard: {
     'wiz-dd-cold': { add: [{ name: 'Blast of Cold', level: 1 }] },
     'wiz-dd-magic': { add: [{ name: "Garrison's Mighty Mana Shock", level: 18 }] }

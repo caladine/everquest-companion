@@ -220,7 +220,7 @@ test('fragments of potential get their own rows after the motes, never added to 
   ]
   const rows = view(snap, events).rows.filter((r) => r.row === 'motes')
   assert.deepEqual(rows.map((r) => r.label), ['Major', 'Major frag'], 'motes first, though fewer')
-  assert.deepEqual(rows.map((r) => r.detail), ['1×', '2×'])
+  assert.deepEqual(rows.map((r) => r.total), ['1', '2'])
   assert.deepEqual(rows.map((r) => r.id), ['mote-mote of major potential', 'fragment-fragment of major potential'])
   // Fragments alone are something to show, so the 'none here' line stays away.
   const only = view(snap, events.slice(0, 2)).rows.filter((r) => r.row === 'motes')
@@ -247,9 +247,9 @@ test('the ZONE half of a slice reaches the motes too — instance noise and all'
   ]
   const zoned = view(snap, events, 'zone').rows.filter((r) => r.row === 'motes')
   assert.equal(zoned.length, 1)
-  assert.equal(zoned[0].detail, '1×', 'the drop in the other zone is not in this slice')
+  assert.equal(zoned[0].total, '1', 'the drop in the other zone is not in this slice')
   const all = view(snap, events, 'all').rows.filter((r) => r.row === 'motes')
-  assert.equal(all[0].detail, '2×')
+  assert.equal(all[0].total, '2')
 })
 
 // ---------------------------------------------------------------------------------------
@@ -447,8 +447,8 @@ test('SESSION is a narrower stretch than ALL, and every number follows it', () =
   assert.equal(session.span, 'over 20m elapsed')
   assert.notEqual(all.span, session.span)
   // The drop from before the logout is outside this session, so the mote row counts one.
-  assert.equal(session.rows.find((r) => r.row === 'motes')?.detail, '1×')
-  assert.equal(all.rows.find((r) => r.row === 'motes')?.detail, '2×')
+  assert.equal(session.rows.find((r) => r.row === 'motes')?.total, '1')
+  assert.equal(all.rows.find((r) => r.row === 'motes')?.total, '2')
 })
 
 /**
@@ -485,8 +485,8 @@ test('Zone + Session measures the CAMP this session, not everything since the lo
     loot('Mote of Minor Potential', 15 * MIN, 'Plane of Sky'),
     loot('Mote of Minor Potential', 5 * MIN, 'Befallen')
   ]
-  assert.equal(view(snap, events, 'session').rows.find((r) => r.row === 'motes')?.detail, '2×')
-  assert.equal(view(snap, events, 'zoneSession').rows.find((r) => r.row === 'motes')?.detail, '1×')
+  assert.equal(view(snap, events, 'session').rows.find((r) => r.row === 'motes')?.total, '2')
+  assert.equal(view(snap, events, 'zoneSession').rows.find((r) => r.row === 'motes')?.total, '1')
 })
 
 
@@ -527,11 +527,55 @@ test('Potency sums each mote and fragment rate times its item points, off the it
   // One of each over the farming hour: 1/hr each, so the sum is the three windows' points.
   const want = MOTE_TABLE.m[3].item + MOTE_TABLE.m[4].item + MOTE_TABLE.f[4].item
   assert.equal(row.value, want.toFixed(1))
-  assert.equal(row.unit, 'pts/hr')
-  assert.equal(row.detail, 'item pts')
+  assert.equal(row.unit, 'item pts/hr')
+  assert.equal(row.detail, '')
+  assert.equal(row.total, String(want), 'one of each, so the total is the same sum')
   // A type the table has no grade for (no such item today: a later grade the item data lacks) is left out and said;
   // no table, no row (never a guess).
   const withVoid = xpOverlayView({ snap, loot: [...events, loot('Mote of Transcendent Potential', 10 * MIN, zone)], slice: resolveSlice({ snap, bounds, id: 'all' }), visible: undefined, moteTable: MOTE_TABLE })
-  assert.equal(withVoid.rows.find((r) => r.id === 'mote-potency')?.detail, 'item pts, 1 type left out')
+  assert.equal(withVoid.rows.find((r) => r.id === 'mote-potency')?.detail, '1 type left out')
   assert.equal(view(snap, events).rows.some((r) => r.id === 'mote-potency'), false)
+})
+
+// ---------------------------------------------------------------------------------------
+// THE TOTAL COLUMN (LeBigNasty, fork issue #63)
+// ---------------------------------------------------------------------------------------
+
+const ZONE_63 = 'Nagafen’s Lair - Solo 4 (Refined)'
+const LOOT_63 = [
+  loot('Mote of Lesser Potential', 3 * MIN, ZONE_63, 1200),
+  loot('Mote of Major Potential', 2 * MIN, ZONE_63),
+  loot('Fragment of Major Potential', MIN, ZONE_63, 2)
+]
+/** `mins`: the stretch is the last that many minutes. */
+function moteView(events: LootEvent[], mins: number): ReturnType<typeof xpOverlayView> {
+  const snap = farming({ pct: 1, zone: ZONE_63 })
+  const slice = resolveSlice({ snap, bounds: dataBounds(snap, []), id: 'all' })
+  const range = { ...slice.range, t0: T0 - mins * MIN }
+  return xpOverlayView({ snap, loot: events, slice: { ...slice, range }, visible: undefined, moteTable: MOTE_TABLE })
+}
+const totals = (v: ReturnType<typeof xpOverlayView>): [string, string][] => v.rows.flatMap((r) => (r.total === undefined ? [] : [[r.label, r.total] as [string, string]]))
+
+test('every mote, fragment, Potency and coin row states its total, and no row above them does', () => {
+  const v = moteView(LOOT_63, 60)
+  const points = 1200 * MOTE_TABLE.m[2].item + MOTE_TABLE.m[4].item + 2 * MOTE_TABLE.f[4].item
+  assert.deepEqual(totals(v), [['Lesser', '1,200'], ['Major', '1'], ['Major frag', '2'], ['Potency', points.toLocaleString()], ['Coin', '0cp']])
+  const first = v.rows.findIndex((r) => r.total !== undefined)
+  assert.ok(first > 0 && v.rows.slice(first).every((r) => r.total !== undefined), 'the heading stands over totals only')
+  assert.equal(v.rows.find((r) => r.id === 'aa')?.total, undefined, 'the AA figure at the right is a rate')
+})
+
+test('a type Potency cannot value is out of its total too, and the row says so', () => {
+  const known = moteView(LOOT_63, 60).rows.find((r) => r.id === 'mote-potency')
+  const more = moteView([...LOOT_63, loot('Mote of Transcendent Potential', MIN, ZONE_63)], 60).rows.find((r) => r.id === 'mote-potency')
+  assert.equal(more?.total, known?.total)
+  assert.equal(more?.detail, '1 type left out')
+})
+
+test('a stretch too short to rate withholds every rate and no total', () => {
+  const long = moteView(LOOT_63, 60)
+  const short = moteView(LOOT_63, 4)
+  assert.equal(short.measurable, false)
+  assert.deepEqual(totals(short), totals(long))
+  for (const r of short.rows.filter((x) => x.total !== undefined)) assert.equal(r.value, NONE, r.label)
 })

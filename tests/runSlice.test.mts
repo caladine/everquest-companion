@@ -63,7 +63,7 @@ function viewOf(run: RunRead, snap: ProgressionSnap, basis: 'elapsed' | 'active'
   const slice = resolveSlice({ snap, bounds: { lo: at(-90), hi: snap.lastTs }, id: 'run', run })
   return xpOverlayView({ snap, loot: LOOT, slice, visible: undefined, basis, run })
 }
-const row = (v: XpOverlayView, id: string): { label: string; value: string; unit: string; detail: string } => {
+const row = (v: XpOverlayView, id: string): { label: string; value: string; unit: string; detail: string; total?: string } => {
   const r = v.rows.find((x) => x.id === id)
   assert.ok(r, `no ${id} row in ${v.rows.map((x) => x.id).join(', ')}`)
   return r
@@ -129,7 +129,7 @@ test('time, totals and rates stop at the cap ding, in both hours', () => {
   assert.equal(row(v, 'run-time').unit, 'elapsed')
   assert.equal(row(v, 'xp').detail, 'level 2 to 55')
   assert.equal(row(v, 'aa').detail, '3 pts', 'the gains before the start and after the cap are out')
-  assert.equal(row(v, 'mote-mote of minor potential').detail, '3×', 'both zones, inside the run only')
+  assert.equal(row(v, 'mote-mote of minor potential').total, '3', 'both zones, inside the run only')
   assert.ok(!v.rows.some((r) => r.id === 'eta'), 'nothing is next on a finished run')
   assert.equal(v.partial, false)
   const active = viewOf(run, snap, 'active')
@@ -157,9 +157,9 @@ test('a run whose older history was trimmed says partial, with no time and no ra
   assert.equal(row(v, 'run-time').value, 'partial')
   assert.equal(row(v, 'run-time').detail, '')
   for (const id of ['xp', 'aa', 'mote-mote of minor potential', 'coin']) assert.equal(row(v, id).value, NONE, id)
-  assert.equal(row(v, 'coin').detail, 'partial')
+  assert.equal(row(v, 'coin').total, 'partial')
   // The loot ledger, the dings and the AA gains are never trimmed: their totals are whole.
-  assert.equal(row(v, 'mote-mote of minor potential').detail, '3×')
+  assert.equal(row(v, 'mote-mote of minor potential').total, '3')
   assert.equal(row(v, 'aa').detail, '3 pts')
 })
 
@@ -170,7 +170,7 @@ test('a trim before the run, or of coin alone, marks no more than it cut', () =>
   assert.equal(coin.partial, false)
   assert.equal(row(coin, 'run-time').value, '2h 50m')
   assert.equal(row(coin, 'coin').value, NONE)
-  assert.equal(row(coin, 'coin').detail, 'partial')
+  assert.equal(row(coin, 'coin').total, 'partial')
 })
 
 test('dings the progression snapshot does not hold make the run partial too', () => {

@@ -152,6 +152,9 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   against the reincarnation. Known limit: reincarnate, swap back to an old loadout before any level, and the new run shows until
   class detection catches up.
 - A run cut at the engine's 20,000 loot times loses its active time and every rate, not its mote counts.
+- The Total column (`xpTotalRow.tsx`) holds totals only, never a rate, and rows without one stay above its heading: the AA row's
+  right-hand figure is points per hour. A total is never withheld, only a rate. In a narrow window the unit goes first, then the
+  name is cut, then the figures move under the name, last the total under the rate. The owner chose the column over a per hour / total switch: do not add one.
 
 ## Stat line
 

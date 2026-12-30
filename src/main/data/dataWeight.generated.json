@@ -3,55 +3,55 @@
     {
       "file": "src/main/data/items.json",
       "bytes": 10375672,
-      "parseMs": 110.9,
+      "parseMs": 76.6,
       "heapMb": 24.1
     },
     {
       "file": "src/main/data/messageOverlay.baseline.json",
       "bytes": 410455,
-      "parseMs": 2.4,
+      "parseMs": 1.2,
       "heapMb": 0.7
     },
     {
       "file": "src/main/data/observedDrops.json",
       "bytes": 1010889,
-      "parseMs": 6,
+      "parseMs": 4.4,
       "heapMb": 3
     },
     {
       "file": "src/main/data/pageEra.json",
       "bytes": 244228,
-      "parseMs": 2.9,
+      "parseMs": 2.8,
       "heapMb": 0.7
     },
     {
       "file": "src/main/data/resistBaseline.json",
       "bytes": 397432,
-      "parseMs": 3.4,
+      "parseMs": 2.7,
       "heapMb": 1.7
     },
     {
       "file": "src/main/data/spellLines.json",
-      "bytes": 192038,
-      "parseMs": 0.8,
+      "bytes": 192178,
+      "parseMs": 0.7,
       "heapMb": 0.2
     },
     {
       "file": "src/main/data/spells.json",
       "bytes": 1416061,
-      "parseMs": 6.9,
+      "parseMs": 4.4,
       "heapMb": 1.6
     },
     {
       "file": "src/main/data/wikiTitles.json",
       "bytes": 621646,
-      "parseMs": 3.2,
+      "parseMs": 2,
       "heapMb": 1.2
     },
     {
       "file": "src/renderer/src/data/eqlegends/mobs.json",
       "bytes": 6183056,
-      "parseMs": 31.7,
+      "parseMs": 30.1,
       "heapMb": 9.6
     }
   ],
