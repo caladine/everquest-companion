@@ -63,7 +63,6 @@ the offline generators, the quest pack and the byte ledger; `data-diff.mts` and 
      expected. Clear every other red on the delta branch alongside the review: each prints as its lane reports it (`RED so far (<lane>): ...`), so hand
      each to a parallel helper, told the delta branch, the red and what may change.
   3. `known-reds.sh` once there, then merge from the main clone as below.
-  4. This stop does not upload the caches: `bash scripts/community/wiki-cache.sh push` from the main clone.
 - **The gate goes red:** new wiki content turns the census tests red. A red that only moves with the wiki is rewritten so the next delta keeps it green, not
   re-pinned (DATA_REFRESH.md, "Expect new reds, and clear them", its first bullet). The script keeps the branch and its junctions and stops before
   merging. Clear the reds there, commit, run `known-reds.sh` there again, merge from the main clone, then remove the worktree and branch in the order
@@ -94,6 +93,11 @@ the offline generators, the quest pack and the byte ledger; `data-diff.mts` and 
 - `the item and mob caches are missing`: this clone has no `scripts/sources/cache/{items,mobs}` (gitignored, DATA_REFRESH.md "Where the caches are") and
   the pull from the `wiki-cache` release failed. `gh auth login`, then `bash scripts/community/wiki-cache.sh pull`. Without them the text of the read
   pages is lost.
+- `the page caches could not be checked against the wiki-cache release`: the `wiki-cache:` line above it says why. `never pushed, and the release has
+  moved too` means another PC ran a delta while this one held an unpushed one: ask the owner, then `wiki-cache.sh pull --force` (the release's) or `push`
+  (these).
+- `!! THE WIKI CACHES WERE NOT UPLOADED` at the end: the data is fine; run `bash scripts/community/wiki-cache.sh push` from the main clone, or the next PC
+  works from old pages.
 - A delta refused for age (over 90 days since the stamp) means a full scrape, the owner's decision (DATA_REFRESH.md, "When").
 - `no usable wiki API key`, or a `WikiKeyError` part way: see "The API key" above.
 - A run that stopped after the work tree was made prints `ledger: N line(s) ... kept in <file>`: its wiki requests are safe there and the next run carries

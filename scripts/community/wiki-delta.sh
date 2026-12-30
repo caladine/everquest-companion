@@ -16,8 +16,12 @@
 #                                                        #   (a release-prep branch: DATA_REFRESH.md, "One release-prep branch")
 #   bash scripts/community/wiki-delta.sh --all-pages     # also read every article no cache holds (rare)
 #   bash scripts/community/wiki-delta.sh --push          # push main_community to origin after the merge
-# The gitignored page caches come from and go back to the wiki-cache release (wiki-cache.sh).
 #   bash scripts/community/wiki-delta.sh --extra="A Title|Another"   # hand-named pages (scrape-delta --extra)
+#
+# The gitignored page caches come from the wiki-cache release (wiki-cache.sh) and go back to it once on every way
+# out after the delta itself succeeded, a stop, a red gate or an interrupt included: the next PC needs them whatever
+# became of the data. Never after a dry run or a delta that failed, which leaves them half written. A failed upload
+# is a loud note, not a failure.
 #
 # Runs from the MAIN clone's root, on main_community, with a clean tree. Node 24 is found on PATH or
 # under %APPDATA%/nvm. The dev app can stay up (nothing here touches out/ or the engine).
@@ -45,7 +49,7 @@ for a in "$@"; do
     --push) push=1 ;;
     --all-pages) allpages="--all-pages" ;;
     --extra=*) extra="$a" ;;
-    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
     *) echo "unknown flag: $a" >&2; exit 2 ;;
   esac
 done
@@ -79,7 +83,7 @@ npx tsx scripts/community/wiki-key-check.mts || die "no usable wiki API key: not
 # A new PC has none of the gitignored caches, and one that comes back has old ones: take the wiki-cache
 # release's when they are missing or another PC pushed since. A release that cannot be read stops the
 # delta: this run's push would put old caches over newer ones.
-[ "$dry" = 1 ] || bash scripts/community/wiki-cache.sh sync || die "the wiki-cache release could not be read (gh auth status, the network), so these caches may be old"
+[ "$dry" = 1 ] || bash scripts/community/wiki-cache.sh sync || die "the page caches could not be checked against the wiki-cache release (the wiki-cache line above says why; else gh auth status, the network)"
 [ -n "$(ls -A scripts/sources/cache/items 2>/dev/null)" ] && [ -n "$(ls -A scripts/sources/cache/mobs 2>/dev/null)" ] || die "the item and mob caches are missing from this clone and the wiki-cache release (DATA_REFRESH.md, caches)"
 [ -d scripts/sources/cache/rendered ] || mkdir -p scripts/sources/cache/rendered
 [ -d scripts/sources/cache/eoz ] || mkdir -p scripts/sources/cache/eoz
@@ -118,9 +122,21 @@ ledger=docs/community/wiki-usage/ledger.jsonl
 # --- 3. the work tree, caches junctioned in -----------------------------------------------------
 say "work tree $wt on $branch"
 git worktree add -b "$branch" "$wt" main_community >/dev/null || die "worktree add failed"
-# From here every way out saves the run's ledger lines (wiki-delta-ledger.sh): die, a red gate, an interrupt.
+# From here every way out saves the run's ledger lines (wiki-delta-ledger.sh) and uploads caches the delta
+# refreshed: die, a red gate, an interrupt.
 . "$repo/scripts/community/wiki-delta-ledger.sh"
-trap save_ledger EXIT
+caches_to_push=0
+# The caches the delta refreshed, to GitHub for the next PC: once, whoever calls it first. A failed upload never
+# fails the run.
+push_caches() {
+  [ "$caches_to_push" = 1 ] || return 0
+  caches_to_push=0
+  say "wiki caches to the wiki-cache release"
+  (cd "$repo" && bash scripts/community/wiki-cache.sh push) && return 0
+  printf '\n!! %s\n' "THE WIKI CACHES WERE NOT UPLOADED: GitHub's copy is a delta behind, and another PC would work from old pages." \
+    "Run from the main clone: bash scripts/community/wiki-cache.sh push" | tee -a "$log" >&2
+}
+trap 'save_ledger; push_caches' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
@@ -139,13 +155,6 @@ powershell -NoProfile -Command "
 for p in node_modules scripts/sources/cache/items scripts/sources/cache/mobs scripts/sources/cache/rendered scripts/sources/cache/eoz; do
   [ -d "$wt/$p" ] || die "junction missing: $wt/$p"
 done
-
-# The caches the delta just refreshed, to GitHub for the next PC. A failed upload never fails the run.
-push_caches() {
-  [ "$dry" = 1 ] && return 0
-  say "wiki caches to the wiki-cache release"
-  (cd "$repo" && bash scripts/community/wiki-cache.sh push) || echo "(cache upload failed; run: bash scripts/community/wiki-cache.sh push)" >&2
-}
 
 cleanup_tree() {
   save_ledger   # the tree's ledger goes with it
@@ -172,7 +181,10 @@ stamped() { run npx tsx scripts/gen-stamped.mts "$@"; }
 say "pack import (before the delta)"
 stamped scripts/eoz-import.mts || { cleanup_tree; die "the pack import failed; branch $branch kept for a look"; }
 say "delta --titles-from-compare $allpages $extra"
+# Until they are pushed, a sync must not take the release's copy over them (wiki-cache.sh, NEVER PUSHED).
+: > "$(git rev-parse --path-format=absolute --git-common-dir)/wiki-cache-unpushed"
 run npx tsx scripts/scrape-delta.mts --titles-from-compare --quest-pack-after $allpages $extra || { cleanup_tree; die "the delta failed; branch $branch kept for a look"; }
+caches_to_push=1   # whole again: below, only the release compare may still write there, a newer pack
 say "pack import (after the delta)"
 stamped scripts/eoz-import.mts || { cleanup_tree; die "the pack import after the delta failed; branch $branch kept for a look"; }
 say "wiki page titles (src/main/data/wikiTitles.json, offline: the pack's and the committed data's)"
@@ -271,6 +283,7 @@ if [ "$stop" = 1 ] && [ "$changed" = 1 ]; then
   fi
 fi
 
+[ "$stop" = 0 ] || push_caches   # before the closing words, so they stay last
 if [ "$merge" = 1 ] && [ "$stop" = 1 ]; then
   echo
   echo "Stopped before the gate: $moved quest override(s) moved (listed above). Their tests stay red until the quest review reads them."
@@ -284,7 +297,6 @@ if [ "$merge" = 1 ] && [ "$stop" = 1 ]; then
 fi
 
 if [ "$merge" = 0 ]; then
-  push_caches
   echo
   echo "Stopped before the gate and merge (--no-merge). Branch $branch in $wt, junctions in place."
   [ "$changed" = 1 ] && echo "The data's full gate is running in the background (log above)."
