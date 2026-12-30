@@ -57,6 +57,7 @@
  *      (owner, 2026-12-28; bisExaltSteps.mts).
  *  22. the cards' columns stay when the slider moves, Keep higher ranks turns or a card opens (owner, 2026-12-28;
  *      cardColumnSteps.mts, the Pet Den's sheet too).
+ *  23. the Resists chip splits from the chip itself and from its menu (issues #39, #65; bisSplitSteps.mts).
  *
  * Runs on the committed `Primitive_freeport-Inventory.txt` dump, as gear.e2e.mts does, for a pinned
  * WAR/MNK/SHM at +11.
@@ -72,6 +73,7 @@ import { launchOnFixture, stageFixture } from './logFixture.mjs'
 import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { cardBoxes, expectAlignedCards, type CardBox, expectNoForcedSidewaysScroll, expectNoSidewaysScroll } from './pageGuards.mjs'
 import { AIMS_WIDTHS, cardWidth, namesAtNarrowestCard, resizeContent, stepHitTargetsAt } from './bisPackedSteps.mjs'
+import { stepSplitResists } from './bisSplitSteps.mjs'
 import { stepSwap, stepSwapKept, type Swapped } from './bisSwapSteps.mjs'
 import { hoverDetails, stepSkillModHover } from './bisHoverSteps.mjs'
 import { stepLock, stepLockKept, type Locked } from './bisLockSteps.mjs'
@@ -154,6 +156,7 @@ async function stepFirstRun(page: Page): Promise<void> {
   check('most cells have an item', (await countOf(page, CELL_ITEM)) >= 18, String(await countOf(page, CELL_ITEM)))
   check('the worn items come from the staged dump', (await countOf(page, WORN)) > 0)
 
+  await stepSplitResists(page, (name) => shoot(page, name))
   await page.click(CHIP_AGI, { timeout: 15_000 })
   check('a chip opens its menu', await until(async () => (await countOf(page, '[data-testid="bis-chip-menu"]')) === 1, 10_000))
   await page.click('[data-testid="bis-menu-Off"]', { timeout: 15_000 })

@@ -7,6 +7,7 @@
 
 import { useState, type DragEvent, type JSX } from 'react'
 import { Box, Button, Popover, Stack, TextField, ToggleButton, Typography } from '@mui/material'
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import { TOGGLE_SX, ViewToggle } from '../../components/ViewToggle'
 import {
   TIERS,
@@ -17,6 +18,7 @@ import {
   chipLabel,
   isManaChip,
   isRatioChip,
+  isSplitResist,
   tierWeight,
   type Tier,
   type TierChip,
@@ -49,10 +51,32 @@ export interface TierBoardProps {
 
 const FAMILY_BG = { weapon: '#3a2f22', resist: '#22313a', pool: '#2b2540', plain: '#2e3240' } as const
 const DRAG_TYPE = 'text/plain'
+const SPLIT_HINT = 'Give fire, cold, magic, disease and poison a tier each'
+const JOIN_HINT = 'Resists goes to the highest tier any of the five is in'
 
 function laneTitle(t: Tier): string {
   return t === 'Off' ? 'Unassigned' : t
 }
+
+/** The tab that hangs from a chip's bottom right corner under the pointer or the keyboard: a chip looks like a thing
+ *  to drag, and the owner never knew it opened a menu (2026-12-30). Part of the chip, so a press on it opens the menu;
+ *  at the bottom it covers neither the next chip nor Resists' Split. Takes no room, so nothing moves. */
+const MENU_TAB_SX = {
+  position: 'absolute',
+  top: '100%',
+  right: 3,
+  zIndex: 1,
+  width: 16,
+  height: 12,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  bgcolor: 'primary.main',
+  color: 'primary.contrastText',
+  borderRadius: '0 0 4px 4px',
+  opacity: 0,
+  pointerEvents: 'none'
+} as const
 
 function BoardChip({ chip, setup, faded, note, onOpen }: { chip: TierChip; setup: TierSetup; faded: boolean; note?: string; onOpen: (el: HTMLElement, chip: TierChip) => void }): JSX.Element {
   const off = setup.board[chip] === 'Off'
@@ -64,7 +88,7 @@ function BoardChip({ chip, setup, faded, note, onOpen }: { chip: TierChip; setup
       tabIndex={0}
       draggable
       data-testid={`bis-chip-${chip}`}
-      title={note ?? (faded ? 'No item you could wear states this' : undefined)}
+      title={note ?? (faded ? 'No item you could wear states this' : 'Drag to another tier, or click for its options')}
       onDragStart={(e: DragEvent) => e.dataTransfer.setData(DRAG_TYPE, chip)}
       onClick={(e) => onOpen(e.currentTarget, chip)}
       onKeyDown={(e) => {
@@ -74,6 +98,7 @@ function BoardChip({ chip, setup, faded, note, onOpen }: { chip: TierChip; setup
         }
       }}
       sx={{
+        position: 'relative',
         cursor: 'grab',
         userSelect: 'none',
         borderRadius: 0.5,
@@ -87,11 +112,50 @@ function BoardChip({ chip, setup, faded, note, onOpen }: { chip: TierChip; setup
         borderStyle: faded ? 'dashed' : 'solid',
         opacity: faded ? 0.45 : 1,
         '&:hover': { borderColor: 'primary.main' },
+        '&:hover > [data-menu-tab], &:focus-visible > [data-menu-tab]': { opacity: 1, pointerEvents: 'auto', cursor: 'pointer' },
         '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.light' }
       }}
     >
       {chipLabel(chip)}
       {cap !== undefined && <Box component="span" sx={{ ml: 0.5, fontSize: 10, color: 'primary.main' }}>cap {cap}</Box>}
+      <Box component="span" aria-hidden data-menu-tab sx={MENU_TAB_SX}>
+        <ArrowDropDownIcon sx={{ fontSize: 16 }} />
+      </Box>
+    </Box>
+  )
+}
+
+/** The joined Resists chip with its Split button attached: two players asked for single resists with the board's
+ *  "Split resists" button on screen under it (issues #39 and #65). Beside the chip, not in it: a button holds no button. */
+function ResistsChip({ onSplit, children }: { onSplit: () => void; children: JSX.Element }): JSX.Element {
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'stretch', '& > :first-of-type': { borderTopRightRadius: 0, borderBottomRightRadius: 0 } }}>
+      {children}
+      <Box
+        component="button"
+        type="button"
+        data-testid="bis-chip-split"
+        aria-label="Split resists"
+        title={SPLIT_HINT}
+        onClick={onSplit}
+        sx={{
+          cursor: 'pointer',
+          font: 'inherit',
+          fontSize: 12,
+          px: 0.75,
+          py: 0,
+          bgcolor: 'transparent',
+          color: 'primary.main',
+          border: '1px solid #454b5b',
+          borderLeft: 0,
+          borderTopRightRadius: 4,
+          borderBottomRightRadius: 4,
+          '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
+          '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.light' }
+        }}
+      >
+        Split
+      </Box>
     </Box>
   )
 }
@@ -121,9 +185,10 @@ function Lane({ tier, props, onOpen }: { tier: Tier; props: TierBoardProps; onOp
         }}
         sx={{ bgcolor: over ? '#24261e' : LANE_TRAY, boxShadow: over ? 'inset 0 0 0 2px #d9b25f' : 'none', display: 'flex', flexWrap: 'wrap', alignContent: 'flex-start', gap: 0.5, p: 0.75, minWidth: 0 }}
       >
-        {chips.map((c) => (
-          <BoardChip key={c} chip={c} setup={setup} faded={!props.stated.has(c)} note={noManaText(c, props.model.conv)} onOpen={onOpen} />
-        ))}
+        {chips.map((c) => {
+          const chip = <BoardChip key={c} chip={c} setup={setup} faded={!props.stated.has(c)} note={noManaText(c, props.model.conv)} onOpen={onOpen} />
+          return c === 'RESISTS' ? <ResistsChip key={c} onSplit={props.onSplit}>{chip}</ResistsChip> : chip
+        })}
       </Box>
     </Box>
   )
@@ -152,7 +217,7 @@ function ChipMenu({ chip, anchor, props, onClose }: { chip: TierChip; anchor: HT
                 props.onLane(chip, t)
                 onClose()
               }}
-              sx={{ minWidth: 0, flex: 1, bgcolor: LANE_COLOUR[t], color: t === 'Off' ? '#e7e3d8' : LANE_INK, fontWeight: 700, outline: props.setup.board[chip] === t ? '2px solid #fff' : 'none', '&:hover': { bgcolor: LANE_COLOUR[t], opacity: 0.85 } }}
+              sx={{ minWidth: 0, flex: t === 'Off' ? '0 0 auto' : 1, px: t === 'Off' ? 1 : undefined, fontSize: t === 'Off' ? 11 : undefined, bgcolor: LANE_COLOUR[t], color: t === 'Off' ? '#e7e3d8' : LANE_INK, fontWeight: 700, outline: props.setup.board[chip] === t ? '2px solid #fff' : 'none', '&:hover': { bgcolor: LANE_COLOUR[t], opacity: 0.85 } }}
             >
               {laneTitle(t)}
             </Button>
@@ -160,6 +225,21 @@ function ChipMenu({ chip, anchor, props, onClose }: { chip: TierChip; anchor: HT
         </Stack>
         {hint !== undefined && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{hint}</Typography>}
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>{unitText(chip, chipUnit(props.model.units, chip))}</Typography>
+        {(chip === 'RESISTS' || isSplitResist(chip)) && (
+          <Button
+            size="small"
+            variant="outlined"
+            data-testid="bis-menu-split"
+            title={chip === 'RESISTS' ? SPLIT_HINT : JOIN_HINT}
+            onClick={() => {
+              props.onSplit()
+              onClose()
+            }}
+            sx={{ alignSelf: 'flex-start' }}
+          >
+            {chip === 'RESISTS' ? 'Split into 5 resists' : 'Join the 5 resists'}
+          </Button>
+        )}
         {!isRatioChip(chip) && chip !== 'SKILL_MOD' && (
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <TextField
@@ -218,8 +298,9 @@ export default function TierBoard(props: TierBoardProps): JSX.Element {
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>Each tier counts</Typography>
         <ViewToggle label="Each tier counts" value={setup.step} options={STEP_OPTIONS} onChange={props.onStep} />
-        <ToggleButton size="small" value="split" selected={setup.split} onChange={props.onSplit} data-testid="bis-split" sx={TOGGLE_SX}>
-          Split resists
+        {/* Says what a press does, so it is never drawn lit: a lit "Join resists" would read as joined. */}
+        <ToggleButton size="small" value="split" selected={false} title={setup.split ? JOIN_HINT : SPLIT_HINT} onChange={props.onSplit} data-testid="bis-split" sx={TOGGLE_SX}>
+          {setup.split ? 'Join resists' : 'Split resists'}
         </ToggleButton>
         <Button size="small" variant="outlined" color="warning" onClick={props.onClear} data-testid="bis-clear" sx={{ py: 0.25 }}>
           Clear tiers
