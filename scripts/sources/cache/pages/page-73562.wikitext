@@ -154,13 +154,13 @@ These are required or useful components, but they are not ordinary mob-farming t
 {{CheckboxList}}
 * '''Magician — [[Orb of Mastery]] | Words of Magi'kot'''
 ** Kill [[A bloodthirsty ghoul]].
-** Loot [[Torn Page of Magi`kot pg. 3]].
+*** Loot [[Torn Page of Magi`kot pg. 3]].
 
 * '''Enchanter — [[Staff of the Serpent]] | Jeb's Seal components'''
 ** Charm [[A ghoul scribe]].
-** Use the quest's ink-vial step to obtain [[Ink of the Dark]].
+*** Give it the [[Empty Ink Vial]] to obtain [[Ink of the Dark]].
 ** Kill [[the ghoul arch magus]].
-** Loot 2x [[Shining Metallic Robes]] Need one for Rogue too.
+*** Loot [[Shining Metallic Robes]] (Need one for Rogue too).
 
 * '''Monk — [[Celestial Fists]] | Robe of the Lost Circle subquest'''
 ** Kill [[Raster of Guk]].
@@ -169,7 +169,8 @@ These are required or useful components, but they are not ordinary mob-farming t
 
 * '''Rogue — [[Ragebringer]] | Jagged Diamond Dagger (optional)'''
 ** Kill [[The froglok king]] on the live side.
-** Loot [[Mithril Two-Handed Sword]].
+*** Loot [[Mithril Two-Handed Sword]].
+** Loot [[Shining Metallic Robes]] (Need one for Enchanter too; See above)
 ** This is one of the four weapons required if the Jagged Diamond Dagger does not drop from Renux.
 {{End}}
 
@@ -359,7 +360,7 @@ These are required or useful components, but they are not ordinary mob-farming t
 ** Give the [[Bucket of Water]] to [[Joshua]] at (-245, -710) in the back of the bakery. 
 ** Receive: [[Bucket of Pure Water]]
 {{End}}
-=== [[Western Plains of Karana]] ===
+=== [[Western Plains of Karana|West Karana]] ===
 {{CheckboxList}}
 * '''Bard — [[Singing Short Sword]] | Started - Maestro's Symphony Page 24 Bottom'''
 ** Talk to [[Konia Swiftfoot]]

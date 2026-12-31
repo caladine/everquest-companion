@@ -1,5 +1,5 @@
 {
-  "scrapedAt": "2026-12-29T23:23:58.426Z",
+  "scrapedAt": "2026-12-30T22:56:00.448Z",
   "schema": 3,
   "count": 2142,
   "withEffects": 2127,
@@ -29179,7 +29179,7 @@
     },
     {
       "name": "Moonfire",
-      "eraTag": "Kunark",
+      "eraTag": "Luclin",
       "durationText": "Instant",
       "durationMs": null,
       "castTimeMs": 6350,
@@ -48440,7 +48440,10 @@
             "vendor": "Atvo Siro"
           }
         ]
-      }
+      },
+      "otherNames": [
+        "Whirl Until You Hurl"
+      ]
     },
     {
       "name": "Whirlbolt",

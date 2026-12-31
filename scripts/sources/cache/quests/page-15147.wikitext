@@ -183,6 +183,33 @@ You need to kill [[Overseer Dlubish]] in Nurga or Droga and get the [[Dai Nozok 
 
 Turn in both skulls and your Cudgel of the Prophet to Hierophant Zand and you will get {{:Iron Cudgel of the Channeler}}.
 
+
+== Skull Quest No. 6 ==
+
+{{CheckboxList}}
+*Loot [[Pouch of Dust]] from [[A sarnak partisan]] in Frontier Mountains
+*Forage [[Gorge Moss]] in Gorge of King Xorbb
+*Forage [[Sponge Mushroom]] in Mines of Nurga
+**Combine in an alchemy bag to create [[Opal Slush]]
+*Loot [[Firiona Drixie Dust]] from drixie in Tomar's Terrorfields
+*Loot [[Stoneleer Emerald Plume]] from [[a stoneleer cockatrice]] in The Overthere
+*Loot [[Chant Rock]] (with item lore Slate Chant Rock, not the other kinds) from [[a goblin stonechanter]] in Mines of Nurga
+**Combine in an alchemy bag to create [[Dristilate]]
+***Combine [[Opal Slush]] and [[Dristilate]] in an alchemy bag to create [[Potion of Swirling Liquid]]
+*Give [[Potion of Swirling Liquid]] to [[a coerced channeler]] in Crypt of Dalnir to receive [[Iksar Skull]]
+
+*Loot [[Iksar Skull]] (Skull of Digalis) from an iksar slave at -2171, 1632, 433 in Frontier Mountains
+*Give [[Iksar Skull]] (Skull of Digalis) to [[Atheling Plague]] in Burning Woods. This spawns Clerk Doval
+*Kill Clerk Doval and loot [[Iksar Skull]] from his body
+
+*Loot [[Sarnak Dragoon Helm]] from [[a sarnak dragoon]] in Lake of Ill Omen
+*Give [[Sarnak Dragoon Helm]] to [[Klok Sargin]] in Lake of Ill Omen. This spawns [[Bruiser Noz]]
+*Kill [[Bruiser Noz]] and loot [[Iksar Skull]] from his body
+
+*Give all 3 Iksar Skulls and [[Iron Cudgel of the Channeler]] to [[Hierophant Dexl]]
+
+You receive [[Iron Cudgel of the Hierophant]]
+
 [[Category:Quests]]
 [[Category:East Cabilis]]
 [[Category:Shaman Quests]]

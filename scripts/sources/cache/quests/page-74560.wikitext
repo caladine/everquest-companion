@@ -45,7 +45,7 @@ For the chest item, see [[The Lost Circle|the Robe of the Whistling Fists quest]
 '''Finding Marthor.''' The Legends walkthrough gives (-348, 116). The older Monkly Business guide gives (-348, -116), past the forbidden scribe. Use <code>/tar Marthor</code> to check for him. One player pulled Marthor with a pet, then used mez and memory blur before handing in the brews.
 
 == The second tome ==
-In the [[Plane of Fear]], tell [[Cazic-Thule (God)|Cazic-Thule]] ''“Gandan has failed in his task.”'' He gives you a second '''Flayed Skin Tome'''. Keep both tomes separate from the four relics you will combine in the satchel.
+In the [[Plane of Fear]], tell [[Cazic-Thule (God)|Cazic-Thule]] ''“Gandan '''Tailfist''' has failed in his task.”'' He gives you a second '''Flayed Skin Tome'''. Keep both tomes separate from the four relics you will combine in the satchel.
 
 '''Reported approach.''' A Cleric/Monk/Ranger used [[Skill Feign Death|Feign Death]] behind Cazic-Thule, activated [[Skill Sneak|Sneak]], then stood up to speak to him. The same player used a raid instance for both visits and approached from behind for the final hand-in. Whether this step requires a Monk or a raid instance is unconfirmed.
 

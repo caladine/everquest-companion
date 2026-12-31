@@ -134,8 +134,8 @@ These steps assume you already have the items from [[#Items You Can Get Any Time
 
 '''Stage 2: Test of Illusion'''
 <ul>
-<li data-eql-persist="step-show-modani-quloni-in-the-overthere-jebs-seal-say-i">Show [[Modani Qu`Loni]] in [[The Overthere]] [[Jeb's Seal]], say '''I need a sack''' and receive an [[Enchanters Sack]]</li>
 <li data-eql-persist="step-give-the-head-of-a-prince-to-joren-nobleheart-in">Give the [[Head of a Prince]] to [[Joren Nobleheart]] in [[Felwithe|Southern Felwithe]] and receive the [[Chalice of Kings]]</li>
+<li data-eql-persist="step-show-modani-quloni-in-the-overthere-jebs-seal-say-i">Show [[Modani Qu`Loni]] in [[The Overthere]] [[Jeb's Seal]], say '''I need a sack''' and receive an [[Enchanters Sack]]</li>
 <li data-eql-persist="step-combine-the-chalice-of-kings-xolion-rod-innoruuks">Combine the [[Chalice of Kings]], [[Xolion Rod]], [[Innoruuk's Word]] and [[Snow Blossoms]] in the sack</li>
 <li data-eql-persist="step-give-the-sack-to-modani-quloni-and-receive-the-1st">Give the sack to [[Modani Qu`Loni]] and receive the '''[[1st Piece of Staff]]'''</li>
 </ul>

@@ -466,9 +466,10 @@ Keep going and come back before the stop shown.
 <ul>
 <li data-eql-persist="G3">'''Magician:''' Kill [[a bloodthirsty ghoul]] (1072, -1073). Loot [[Torn Page of Magi`kot pg. 3]].</li>
 <li data-eql-persist="G18a">'''Magician:''' Loot a [[Gargoyle Eye]] (for the Shovel).</li>
-<li data-eql-persist="E2">'''Enchanter:''' Charm [[a ghoul scribe]] (538, -711) and give it the Vial. Receive [[Ink of the Dark]].</li>
+<li data-eql-persist="E2">'''Enchanter:''' Charm [[a ghoul scribe]] (538, -711) and give it the [[Empty Ink Vial]]. Receive [[Ink of the Dark]].</li>
 <li data-eql-persist="E2b">'''Enchanter / Rogue:''' Kill [[the ghoul arch magi]] (1184, -832). Loot [[Shining Metallic Robes]] '''x2''' (one Enchanter, one Rogue backup). The drop rate is very low in EQL.</li>
 </ul>
+
 === 34. [[Kaladim]] ===
 '''Travel:''' Port to [[Butcherblock Mountains]] (druid), then [[Kaladim]].
 <ul>
@@ -501,8 +502,9 @@ Keep going and come back before the stop shown.
 <li data-eql-persist="G8">'''Magician:''' Kill [[A Fairy Guard|a fairy guard]] or a [[A Faerie Guard (Lesser Faydark)|faerie guard]] (1094, 3618). Loot [[Power of Earth]].</li>
 <li data-eql-persist="D23c">'''Druid:''' Kill the [[corrupted brownie]] (0, 0). Loot [[Green Heartwood Branch]].</li>
 <li data-eql-persist="D23d">'''Druid:''' Give [[Kedge Cave Crystals]], [[Ocean of Tears Seavines]] and [[Green Heartwood Branch]] to the [[Pained Unicorn]] (1307, -1218). Receive [[Gleaming Unicorn Horn]].</li>
-<li data-eql-persist="L3d">'''Beastlord:''' [[Scout Rauntiq]] (192, -1894): Seal, kill the spirit (-267, -1649), return the totem. Receive [[Wrapped Wolf Totem]].</li>
+<li data-eql-persist="L3d">'''Beastlord:''' Give the [[Official Seal of the Khati Sha]] to [[Scout Rauntiq]] (192, -1894): Kill the spirit (-267, -1649), return the totem. Receive [[Wrapped Wolf Totem]].</li>
 </ul>
+
 === 39. [[Mistmoore Castle]] ===
 '''Travel:''' Zone line from [[Lesser Faydark]].
 <ul>
@@ -539,9 +541,10 @@ Keep going and come back before the stop shown.
 === 44. [[Lake Rathetear]] ===
 '''Travel:''' '''Gate''' to [[Lake Rathetear]].
 <ul>
-<li data-eql-persist="N5">'''Necromancer:''' Give the [[Twisted Symbol of the Apprentice|Twisted Symbol]] and Moss to [[Emkel Kabae]] (250, -1500). Receive [[Symbol of the Serpent]].</li>
+<li data-eql-persist="N5">'''Necromancer:''' Give the [[Twisted Symbol of the Apprentice|Twisted Symbol]] and [[Rolling Stone Moss]] to [[Emkel Kabae]] (250, -1500). Receive [[Symbol of the Serpent]].</li>
 <li data-eql-persist="T5">'''Rogue:''' Give [[Combined Parchment]], 100pp and 2 '''unstacked''' [[Bottle of Milk|Bottles of Milk]] to [[Eldreth]] (2623, -551). Receive [[Scribbled Parchment]].</li>
 </ul>
+
 === 45. [[Southern Karana|South Karana]] ===
 '''Travel:''' Zone line from [[Lake Rathetear]].
 <ul>
@@ -580,8 +583,9 @@ Keep going and come back before the stop shown.
 '''Travel:''' Zone line from [[Everfrost Peaks]].
 <ul>
 <li data-eql-persist="W5">'''Warrior:''' Kill goblin wizards. Loot [[Heart of Frost]].</li>
-<li data-eql-persist="L3b">'''Beastlord:''' [[Scout Saoirse]] (-231, -26): Seal, kill the [[The Icebound Spirit|Icebound Spirit]] (ice giant fortress), return the totem. Receive [[Wrapped Ice Bear Totem]].</li>
+<li data-eql-persist="L3b">'''Beastlord:''' [[Scout Saoirse]] (-231, -26): Seal, kill the [[The Icebound Spirit|Icebound Spirit]] (polar bear caves; will run towards you), return the totem. Receive [[Wrapped Ice Bear Totem]].</li>
 </ul>
+
 === 51. [[Ak'Anon]] ===
 '''Travel:''' Port to [[Steamfont Mountains]] (druid), then [[Ak'Anon]].
 <ul>
@@ -591,18 +595,19 @@ Keep going and come back before the stop shown.
 === 52. [[Erudin]] ===
 '''Travel:''' Port to [[Toxxulia Forest]] (druid or wizard), then [[Erudin]].
 <ul>
-<li data-eql-persist="Z1">'''Wizard:''' Give [[Note to Camin]] to [[Camin]] (Vasty Deep Inn), hail him, then give him 1,000pp.</li>
+<li data-eql-persist="Z1">'''Wizard:''' Give [[Note to Camin]] to [[Camin]] (-1158,-9,84) (Vasty Deep Inn, upstairs), hail him, then give him 1,000pp.</li>
 <li data-eql-persist="Z3">'''Wizard:''' Give [[Ro's Breath]] to [[Camin]] (Vasty Deep Inn). He returns it with the charge gone.</li>
 <li data-eql-persist="P7">'''Paladin:''' [[Reklon Gnallen]] (-724, -89) Do in one visit: Give [[Tainted Darksteel Breastplate]] + [[Pure Crystal]]; Give [[Tainted Darksteel Sword]] + [[Bucket of Pure Water]]; then give both of the received Gleaming pieces and [[Gleaming Crested Shield]]. Receive [[Mark of Atonement]].</li>
 <li data-eql-persist="M6">'''Monk:''' Give [[Immortals]] to [[Tomekeeper Danl]] in the library (-1093, -243, 68). Not while feigned. Receive [[Danl's Reference]].</li>
-<li data-eql-persist="E5">'''Enchanter:''' Hail [[Stofo Olan]] (Vasty Deep Inn, upstairs; you must be level 50), then give Stofo the [[Ink of the Dark]], [[Mechanical Pen]] and [[White Paper]]. Receive [[Copy of Notes]].</li>
+<li data-eql-persist="E5">'''Enchanter:''' Hail [[Stofo Olan]] (-1109,-69,84) (Vasty Deep Inn, upstairs; you must be level 50), then give Stofo the [[Ink of the Dark]], [[Mechanical Pen]] and [[White Paper]]. Receive [[Copy of Notes]].</li>
 </ul>
 
 === 53. [[West Commonlands]] ===
 '''Travel:''' Port to [[West Commonlands]] (druid or wizard).
 <ul>
-<li data-eql-persist="G4">'''Magician:''' Give all three pages to [[Jahsohn Ak`sot]] (1067, 3216, by the Kithicor line). Receive [[Words of Magi`kot]].</li>
+<li data-eql-persist="G4">'''Magician:''' Give all three Torn Pages of Magi`kot to [[Jahsohn Ak`sot]] (1067, 3216) - roams near Kithicor. Receive [[Words of Magi`kot]].</li>
 </ul>
+
 === 54. [[Plane of Sky]] ===
 '''Travel:''' [[East Commonlands]], then [[Freeport]], then orb in the East Freeport bay.
 <ul>
@@ -623,37 +628,41 @@ Keep going and come back before the stop shown.
 '''Travel:''' Port to [[Stonebrunt Mountains]] (druid or wizard).
 <ul>
 <li data-eql-persist="X7b">'''Berserker:''' Kill the [[Gnashing Kobold]] (1885, 2340). Loot [[Gnashing Kobold Paw]].</li>
-<li data-eql-persist="L3e">'''Beastlord:''' [[Scout Skogsra]] (3642, -3532): Seal, kill the spirit atop the waterfall (levitate), return the totem. Receive [[Wrapped Watcher Totem]].</li>
+<li data-eql-persist="L3e">'''Beastlord:''' [[Scout Skogsra]] (3642, -3532): Give Seal, kill the spirit atop the waterfall (levitate), return the totem. Receive [[Wrapped Watcher Totem]].</li>
 </ul>
+
 === 56. [[Swamp of No Hope]] ===
-'''Travel:''' Port to [[Dreadlands]] (druid or wizard), then [[Tomar's Terrorfields]], then [[Swamp of No Hope]].
+'''Travel:''' Port to [[Dreadlands]] (druid or wizard), then [[Tomar's Terrorfields]], then [[Swamp of No Hope]] (or Timorous Deep Portal Room; Cabilis; Swamp).
 <ul>
 <li data-eql-persist="N6">'''Necromancer:''' Give [[Symbol of the Serpent]] to [[Ssessthrass]] (3796, 1596), then give back the [[Scaled Symbol of the Serpent]] with the [[Manisi Herb]]. Receive [[Refined Manisi Herb]].</li>
 <li data-eql-persist="D24a">'''Druid:''' Kill [[Ulump Pujluk]] (-111, -1760). Loot [[Froglok Essence]].</li>
 <li data-eql-persist="L3f">'''Beastlord:''' [[Scout ODyer]] (-3654, 2324): Seal, kill the spirit (-2900, 2187), return the totem. Receive [[Wrapped Alligator Totem]].</li>
 </ul>
+
 === 57. [[Emerald Jungle]] ===
 '''Travel:''' Port to [[Emerald Jungle]].
 <ul>
-<li data-eql-persist="H7">'''Shaman:''' [[Spirit Sentinel]] by City of Mist (1235, 285): give [[Sparkling Gem]], then the [[Black Dire Pelt]] for [[Black Fur Boots]] and the booklet. Combine the 6 reports and hand the booklet in. Then give the 3 books to the '''pond''' Sentinel ~(3685, -640), not this one.</li>
-<li data-eql-persist="D24c">'''Druid:''' Kill the [[corrupted gorilla]] (northern plateau). Loot [[Green Tree Bark]].</li>
-<li data-eql-persist="X7a">'''Berserker:''' Kill the [[Disease-Ridden Gorilla]] (placeholder: [[a tottering ape]], about 2590, 3386). Loot [[Decaying Liver]].</li>
+<li data-eql-persist="H7">'''Shaman:''' [[Spirit Sentinel]] by City of Mist (1235, 285): give [[Sparkling Gem]], then the [[Black Dire Pelt]] for [[Black Fur Boots]] and follow dialog for the booklet. Combine the 6 reports ([[Personal Diary Page]], [[Crier's Scroll]], [[Merchant's Letter]], [[Written Announcement]], [[Priest's Diary Page]], [[Student's Log]]) and hand the booklet in. Then give the 3 books ([[Historic Article]], [[Head Housekeeper's Log]], [[Crusades of the High Scale]]) to the '''pond''' Sentinel ~(3685, -640), not this one.</li>
+<li data-eql-persist="D24c">'''Druid:''' Kill the [[corrupted gorilla]] (northern plateau) - same area as Berserker mob. Loot [[Green Tree Bark]].</li>
+<li data-eql-persist="X7a">'''Berserker:''' Kill the [[Disease-Ridden Gorilla]] - PH: [[a tottering ape]] ~(2590, 3386). Loot [[Decaying Liver]].</li>
 <li data-eql-persist="L3a">'''Beastlord:''' [[Scout Vyrak]] (248, 4204): Seal, kill the spirit (-568, 4053), return the totem. Receive [[Wrapped Gorilla Totem]].</li>
 </ul>
 
 === 58. [[Field of Bone]] ===
 '''Travel:''' Zone line from [[Emerald Jungle]].
 <ul>
-<li data-eql-persist="L4">'''Beastlord:''' Combine the six wrapped totems in the [[Carved Wooden Chest]] to make the [[Sealed Box of Totems]]. Give it to [[Elder Animist Dumu]] and receive the [[Seal of Elder Dumu]].</li>
+<li data-eql-persist="L4">'''Beastlord:''' Combine the six wrapped totems in the [[Carved Wooden Chest]] to make the [[Sealed Box of Totems]]. Give it to [[Elder Animist Dumu]] (3305, 2068) and receive the [[Seal of Elder Dumu]].</li>
 </ul>
+
 === 59. [[Timorous Deep]] ===
 '''Travel:''' Translocator to [[Timorous Deep]].
 <ul>
-<li data-eql-persist="D10">'''Druid / Ranger:''' Give [[Receipt]] to [[Alrik Farsight]]. Receive [[Ancient Pattern]].</li>
+<li data-eql-persist="D10">'''Druid / Ranger:''' Give [[Receipt]] to [[Alrik Farsight]] (-6361, 2831). Receive [[Ancient Pattern]].</li>
 <li data-eql-persist="R8">'''Ranger (second set):''' Take a second [[Crushed Pot]] from [[Alrik Farsight]].</li>
 <li data-eql-persist="L5">'''Beastlord:''' Give the [[Seal of Elder Dumu]] to [[Scout Shmoj]] (-8974, 2978) and receive the [[Black Silk Sack]]. Kill the six [[Draz Nurakk`s Image|Draz Nurakk's Images]], loot six [[Shards of Broken Glass]], combine them in the sack to make the [[Sack of Broken Glass]] and give it to [[Scout Shmoj]].</li>
 <li data-eql-persist="C5">'''Cleric:''' Give the [[Blood Soaked Plasmatic Priest Robe]] to [[Omat Vastsea]] for the [[Orb of Frozen Water]], then at once give the [[Lord Gimblox's Signet Ring]] to [[Natasha Whitewater]]. Receive the second [[Ornate Sea Shell]].</li>
 </ul>
+
 === 60. [[Field of Bone]] ===
 '''Travel:''' Translocator to [[Field of Bone]].
 <ul>
@@ -662,9 +671,10 @@ Keep going and come back before the stop shown.
 === 61. [[Cabilis]] ===
 '''Travel:''' Zone line from [[Field of Bone]].
 <ul>
-<li data-eql-persist="E7">'''Enchanter:''' Kill [[Vessel Drozlin]] (591, -826; spawns every 2-7 days). Loot [[Xolion Rod]].</li>
+<li data-eql-persist="E7">'''Enchanter:''' Kill [[Vessel Drozlin]] (591, -826) - spawns every 2-7 days. Loot [[Xolion Rod]].</li>
 <li data-eql-persist="L7">'''Beastlord:''' Give the note to [[Librarian Zimor]] (958, 296). Receive [[Zimor's Receipt]].</li>
 </ul>
+
 === 62. [[Lake of Ill Omen]] ===
 '''Travel:''' Zone line from [[Cabilis]].
 <ul>

@@ -1,7 +1,7 @@
 {
   "source": "eqlwiki.com via the wiki's GitHub data pack (Maergoth/EQL-EOZ, branch dataset, `lootSets`; scripts/eoz-import.mts)",
-  "packVersion": "wiki-20261229T163938Z",
-  "packBuiltAt": "2026-12-29T16:39:38+00:00",
+  "packVersion": "wiki-20261230T173347Z",
+  "packBuiltAt": "2026-12-30T17:33:47+00:00",
   "sets": {
     "Anthemion Armor": {"items":["Anthemion Armbands","Anthemion Boots","Anthemion Gloves","Anthemion Jerkin","Anthemion Leggings","Anthemion Skullcap","Anthemion Wristguard"],"rev":201614},
     "Apothic Armor": {"items":["Apothic Boots","Apothic Crown","Apothic Gloves","Apothic Kilt","Apothic Robe","Apothic Sleeves","Apothic Warband"],"rev":174272},
@@ -156,7 +156,6 @@
     "Matchless Dragon Armor Set": {"items":["Matchless Dragonhide Belt","Matchless Dragonhide Breastplate","Matchless Dragonhide Gauntlets","Matchless Dragonhorn Boots","Matchless Dragonhorn Bracers","Matchless Dragonleg Breeches","Matchless Dragonskin Mask","Matchless Dragonskull Helm","Matchless Dragonspine Vambraces","Matchless Dragonwing Cloak","Matchless Dragonwing Mantle"],"rev":156922},
     "Melodic Armor": {"items":["Melodic Boots","Melodic Bracer","Melodic Breastplate","Melodic Gauntlets","Melodic Greaves","Melodic Helm","Melodic Vambraces"],"rev":156904},
     "Mesh Armor Set": {"items":["Mesh Armbands","Mesh Bracers","Mesh Cape","Mesh Gauntlets","Mesh Girth","Mesh Gorget","Mesh Helm","Mesh Leggings","Mesh Mantle","Mesh Mask","Mesh Tunic"],"rev":157188},
-    "Midnight Clad Armor": {"items":["Midnight Clad Armbands","Midnight Clad Fistwraps","Midnight Clad Footwraps","Midnight Clad Headband","Midnight Clad Leggings","Midnight Clad Straps","Midnight Clad Wristbands"],"rev":201631},
     "Mischievous Dazzler Armor": {"items":["Mischievous Dazzler Bracer","Mischievous Dazzler Crown","Mischievous Dazzler Gloves","Mischievous Dazzler Leggings","Mischievous Dazzler Robe","Mischievous Dazzler Shoes","Mischievous Dazzler Sleeves"],"rev":156908},
     "Monk Kael Armor Quests": {"items":["Fist of the Golden Star","Golden Star Arm Wraps","Golden Star Chest Wraps","Golden Star Headband","Golden Star Pants","Golden Star Slippers","Golden Star Wrist Wraps"],"rev":156838},
     "Monk Skyshrine Armor Quests": {"items":["Fist of the White Lotus","White Lotus Arm Wraps","White Lotus Chest Wraps","White Lotus Headband","White Lotus Pants","White Lotus Slippers","White Lotus Wrist Wraps"],"rev":157008},
@@ -258,7 +257,6 @@
     "Tier'Dal Chainmail Tunic": {"items":[],"incomplete":true,"possibleItems":["Tier'Dal Chainmail Tunic"],"rev":204631},
     "Tigeraptor Armor": {"items":["Tigeraptor Belt","Tigeraptor Boots","Tigeraptor Cloak","Tigeraptor Gloves","Tigeraptor Gorget","Tigeraptor Leggings","Tigeraptor Mask","Tigeraptor Shoulderpads","Tigeraptor Skullcap","Tigeraptor Sleeves","Tigeraptor Tunic","Tigeraptor Wristbands"],"rev":156995},
     "Tizmak Armor": {"items":["Cured Tizmak Gloves","Cured Tizmak Surcoat","Tizmak Leggings","Tizmak Sleeves","Tizmak Tunic"],"rev":156993},
-    "Tolan's Darkwood Armor": {"items":["Tolan's Darkwood Boots","Tolan's Darkwood Bracer","Tolan's Darkwood Breastplate","Tolan's Darkwood Gauntlets","Tolan's Darkwood Greaves","Tolan's Darkwood Helm","Tolan's Darkwood Vambraces"],"rev":158141},
     "Totemic Armor Quests": {"items":["Totemic Boots","Totemic Bracers","Totemic Breastplate","Totemic Cloak","Totemic Gauntlets","Totemic Greaves","Totemic Helm","Totemic Vambraces"],"rev":181228},
     "Trooper Scale Armor": {"items":["Trooper Scale Boots","Trooper Scale Bracers","Trooper Scale Breastplate","Trooper Scale Gauntlets","Trooper Scale Greaves","Trooper Scale Helm","Trooper Scale Pauldron","Trooper Scale Vambraces"],"rev":156970},
     "Truesilver Mail": {"items":["Truesilver Mail Boots","Truesilver Mail Bracelets","Truesilver Mail Coif","Truesilver Mail Gloves","Truesilver Mail Pants","Truesilver Mail Shirt","Truesilver Mail Sleeves"],"rev":219918},

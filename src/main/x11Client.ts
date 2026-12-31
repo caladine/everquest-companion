@@ -1,7 +1,7 @@
 // x11Client.ts — the few X11 questions the Linux presence watcher asks, over the X server's own
 // socket (Linux and Mac plan, phase 2). No window is created or moved. What it changes: which window has
-// the keyboard (overlayKeyboard.ts), a window's taskbar state (overlayTaskbar.ts), and which part of our own
-// overlays takes the mouse (overlayInputShape.ts).
+// the keyboard (overlayKeyboard.ts), a window's taskbar state (overlayTaskbar.ts), which part of our own
+// overlays takes the mouse (overlayInputShape.ts), and our windows' resize counter (resizeSync.ts).
 //
 // WHY NOT libX11 THROUGH koffi. Xlib's default error handler ends the whole process when a window
 // disappears between two questions, and a native library would have to be packaged for it. The wire
@@ -112,6 +112,10 @@ export interface X11Client {
   alive(): boolean
   atom(name: string): Promise<number>
   property(window: number, atom: number, maxBytes?: number): Promise<XProperty | null>
+  /** Delete a window's property. Resolves once the server has done it, or refused. */
+  deleteProperty(window: number, atom: number): Promise<void>
+  /** Does the server have this extension? Null when it gave no answer. */
+  hasExtension(name: string): Promise<boolean | null>
   /** The window's rectangle on the root, or null when it is gone. */
   bounds(window: number): Promise<XRect | null>
   pointer(): Promise<{ x: number; y: number } | null>
@@ -329,6 +333,14 @@ function client(wire: Wire, root: number): X11Client {
       if (reply === null || reply.readUInt32LE(8) === 0) return null
       const format = reply.readUInt8(1)
       return { format, value: reply.subarray(32, 32 + (reply.readUInt32LE(16) * format) / 8) }
+    },
+    async deleteProperty(window, atom) {
+      wire.tell(request(19, 0, [window, atom]))
+      await wire.ask(request(43, 0, [])) // GetInputFocus: its answer says the other is done
+    },
+    async hasExtension(name) {
+      const found = await wire.ask(named(98, name))
+      return found === null ? null : found.readUInt8(8) === 1
     },
     async bounds(window) {
       const [size, at] = await Promise.all([

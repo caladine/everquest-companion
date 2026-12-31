@@ -26,6 +26,8 @@ function server(takesAt: number, known: Record<string, number> = ATOMS): { x: X1
     bounds: none,
     pointer: none,
     cursorDrawn: none,
+    deleteProperty: () => Promise.resolve(),
+    hasExtension: () => Promise.resolve(false),
     focus: () => Promise.resolve(),
     addState: (window, type, states) => {
       asks.push({ window, type, states: [...states] })

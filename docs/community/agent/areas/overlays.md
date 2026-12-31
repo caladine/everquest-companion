@@ -110,6 +110,22 @@ overlays below. The general window rules (click-through, the minimum size, hidin
   left fast 4 of 10). So it is not our code or the log's size. The dead seconds were not seen. Likely, not proven: Chromium 156
   keeps only the first size after a resize sync request, and KWin 6 waits up to 10 seconds for the answer; Electron 46's Chromium
   changed that. The run that would compare Electron 46 was not finished, and KWin 6 was not tried.
+  2026-12-30, KWin 6.8.4 with Xwayland 24.1.15: that is it for the short stops. KWin sends `_NET_WM_SYNC_REQUEST` at each step and drops
+  the pointer's moves until the answer comes, for up to 10 s. Fast drags that followed the pointer all the way: 3 to 7 of 15; with
+  `_NET_WM_SYNC_REQUEST_COUNTER` deleted before the window was first shown, 15 of 15, and the 10 s dead time behind a frozen
+  page was gone. The reporter's own 5 seconds are not proven to be this.
+- So on KDE with XWayland we delete that counter from every window the desktop resizes, the main window and an overlay opened unlocked
+  (`resizeSync.ts`). KWin reads it only when it starts to manage a window, at the map: later is too late, and Electron never puts it
+  back. KWin does not look at WM_PROTOCOLS for it, so that stays whole.
+  - Any new call that can be a window's first `show` goes through `beforeFirstShow` (`showOverlay` in windows.ts). It runs at once
+    everywhere else, waits at most 300 ms there, and then shows the window as before. Guard: `tests/resizeSync.test.mts`.
+  - The price: during a fast drag the picture trails the window (black strips), and is right again after letting go.
+  - `EQ_KEEP_RESIZE_SYNC=1` turns it off. The console output says `fast resize: on (XWayland)` when it worked. `KWIN_X11_NO_SYNC_REQUEST=1` is
+    KWin's own switch for all its windows. A plain X11 desktop (no XWAYLAND extension) and native Wayland are unchanged.
+  - KDE only: `XDG_CURRENT_DESKTOP` lists KDE, or `KDE_FULL_SESSION` is true. Nobody showed the trouble on GNOME or another desktop,
+    and there a player would get only the trailing picture. The console output then says `fast resize: off` and why.
+  - Our build 39a8ad321 passed in a KWin 6.8.4 container (2026-12-31): fast right and bottom drags 5 of 5 each on the main window and on an
+    unlocked overlay (15 of 15 each a commit earlier); with it off, 10 of 40 and 3 of 10. Not tried: a real GPU, a scale other than 100%.
 - A screen that changes size leaves the stored place alone and the overlay goes back when the screen does, managed or not
   (0.1.91 under KWin 5.27 on Xvfb, `xrandr --fb`, 2026-12-30). Known and left: a monitor change in the 600 ms before a drag is
   saved puts the overlay back where it was stored. The app cannot tell a player's drag from the desktop moving the window.
@@ -137,7 +153,7 @@ overlays below. The general window rules (click-through, the minimum size, hidin
     connection the same holds drive `setIgnoreMouseEvents`. A locked overlay that has the mouse with no hold is put back.
   - The page has the same clock (`lockedMouse.ts`): what it shows for the pointer goes after 2 s at rest. The browser sends moves of its
     own at the old place, so only a changed place counts. A press on the lock's place unlocks though no lock is drawn there.
-  - Unlocking passed there (desktop and Wayland window 20 of 20, X11 14 of 14). Leaving, as it is now, was not run there yet.
+  - Unlocking passed there (desktop and Wayland window 20 of 20, X11 14 of 14). Leaving, as it is now, passed too: 80 of 80, 79 of 80, 80 of 80.
   - The spot is one box, `overlayLockBox` (`src/shared/`), read by main and the page. Move a lock, or add a control beside it, and
     it must follow; e2e `overlay-footer-fit` measures every kind's lock against it.
   - Electron sets its own shape at every `setIgnoreMouseEvents(true)` (1 x 1), `setBounds` (the same bounds too) and
