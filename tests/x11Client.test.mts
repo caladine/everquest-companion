@@ -338,3 +338,43 @@ test('a hidden cursor is a picture with nothing drawn in it', () => {
   assert.equal(pictureIsDrawn(picture([0, 0, 0])), false)
   assert.equal(pictureIsDrawn(picture([0, 0, 200])), true)
 })
+
+test('a property is deleted, and the call ends only when the server has done it (issue #62)', async () => {
+  const seen: Buffer[] = []
+  let done = false
+  await withServer(
+    (opcode, message) => {
+      seen.push(Buffer.from(message))
+      if (opcode !== 43) return null
+      assert.equal(done, false)
+      return reply()
+    },
+    async (c) => {
+      await c.deleteProperty(0x2a00001, 0x1c3)
+      done = true
+    }
+  )
+  assert.equal(seen[0].toString('hex'), '130003000100a002c3010000', 'DeleteProperty: 19, 3 words, the window, the atom')
+  assert.deepEqual(seen.map((m) => m.readUInt8(0)), [19, 43])
+})
+
+test('an extension is there, is not there, or nobody says', async () => {
+  const names: string[] = []
+  await withServer(
+    (opcode, message) => {
+      assert.equal(opcode, 98)
+      const name = message.toString('latin1', 8, 8 + message.readUInt16LE(4))
+      names.push(name)
+      if (name === 'BROKEN') return 'error'
+      const out = reply()
+      out.writeUInt8(name === 'XWAYLAND' ? 1 : 0, 8)
+      return out
+    },
+    async (c) => {
+      assert.equal(await c.hasExtension('XWAYLAND'), true)
+      assert.equal(await c.hasExtension('NONE'), false)
+      assert.equal(await c.hasExtension('BROKEN'), null)
+    }
+  )
+  assert.deepEqual(names, ['XWAYLAND', 'NONE', 'BROKEN'])
+})

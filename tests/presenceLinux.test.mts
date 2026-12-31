@@ -87,6 +87,8 @@ class Desk {
       shape: () => Promise.resolve(null),
       pointer: () => Promise.resolve(this.pointer),
       cursorDrawn: () => (this.broken ? Promise.reject(new RangeError('/home/pat/secret')) : Promise.resolve(this.drawn)),
+      deleteProperty: () => Promise.resolve(),
+      hasExtension: () => Promise.resolve(false),
       focus: () => Promise.resolve(),
       addState: () => Promise.resolve(),
       close: () => {

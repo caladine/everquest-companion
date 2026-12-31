@@ -32,6 +32,8 @@ export class Server {
       bounds: none,
       pointer: () => Promise.resolve(this.pointer),
       cursorDrawn: () => Promise.resolve(true),
+      deleteProperty: () => Promise.resolve(),
+      hasExtension: () => Promise.resolve(false),
       focus: () => Promise.resolve(),
       addState: () => Promise.resolve(),
       shape: (events) => {
