@@ -28,6 +28,119 @@ export interface CommunityRelease {
 
 export const COMMUNITY_RELEASE_NOTES: readonly CommunityRelease[] = [
   {
+    "version": "0.1.92",
+    "date": "2026-12-31",
+    "title": "locked overlays unlock on Linux, damage over time counts its ticks, and mote totals",
+    "groups": [
+      {
+        "heading": "Overlays",
+        "items": [
+          {
+            "text": "Every overlay now has its own lock button in the Overlay menu and on the Overlays page, plus \"Unlock all overlays\". Use them if the lock on the overlay itself doesn't answer (thanks to rookie6256, #62)."
+          }
+        ]
+      },
+      {
+        "heading": "Linux",
+        "items": [
+          {
+            "text": "The lock on a locked overlay now also works when the desktop or a Wayland window, such as a browser, is behind it. Clicks anywhere else on the overlay still go through."
+          },
+          {
+            "text": "On a KDE Wayland desktop, dragging a window's edge fast should no longer stop short. While you drag, the picture can lag behind and show black strips; it is right again when you let go."
+          },
+          {
+            "text": "A locked overlay's buttons hide when the mouse rests for 2 seconds. Move it to see them again. An open menu there, and the Zone & loot overlay's hotkey, wait 5 seconds."
+          },
+          {
+            "text": "On X11, \"DPS Overlay\" no longer shows in the taskbar."
+          },
+          {
+            "text": "If the app loses its connection to the desktop, it tries again sooner."
+          }
+        ]
+      },
+      {
+        "heading": "Damage meter",
+        "items": [
+          {
+            "text": "Damage over time now says how many ticks landed, like \"6 ticks · 39dmg each\". A spell that also hits when it lands says those hits after the ticks (thanks to Sillis and Malkil)."
+          },
+          {
+            "text": "Damage by mob: mobs with the same name share one row, like \"a goblin slavedriver x4\", because the log never says which one was hit. The number can be low after a lull in the fight."
+          },
+          {
+            "text": "Your damage over time keeps counting as yours while you are charmed or feared, if the same spell was already ticking on that mob."
+          }
+        ]
+      },
+      {
+        "heading": "XP overlay",
+        "items": [
+          {
+            "text": "A new \"Total\" column shows how many of each mote and fragment you looted, beside the drops per hour. Potency and coin have totals too (thanks to LeBigNasty, #63)."
+          }
+        ]
+      },
+      {
+        "heading": "Spell sets",
+        "items": [
+          {
+            "text": "Next motes puts the biggest real gain for its cost first and says it in numbers, like \"Talisman of Kragg +11 HP\". Gains of 1 point come last. Damage, weapon procs, healing, buffs and debuffs each have their own list."
+          },
+          {
+            "text": "Combat now has a gem for a short weapon proc buff, like Spirit of the Puma, before a second nuke or area spell (thanks to LeBigNasty, #64)."
+          },
+          {
+            "text": "Your pet summon takes a Combat gem only when one is left over, and is first in the Pet set."
+          },
+          {
+            "text": "Buffs no longer suggest Scale of Wolf or Spirit of Scale, which drop as soon as you attack or cast."
+          },
+          {
+            "text": "\"Left out\" also names the best cure of each kind, so you can swap one in."
+          },
+          {
+            "text": "A level 40 shaman's pet summon is in the lists again."
+          }
+        ]
+      },
+      {
+        "heading": "Best in slot",
+        "items": [
+          {
+            "text": "Resists has a Split button on it, so fire, cold, magic, disease and poison can each have their own tier. \"Join resists\" under the board puts them back together (thanks to Surfn1080 and rkm262, #65)."
+          },
+          {
+            "text": "Point at any stat to see that it has a menu: its tier, what it does, and a cap."
+          }
+        ]
+      },
+      {
+        "heading": "Tradeskills",
+        "items": [
+          {
+            "text": "About 100 recipes that showed no materials now list them, nearly all Alchemy, and 42 show their trivial. 36 distillates now say one combine makes 5."
+          },
+          {
+            "text": "A recipe that takes any of several items says so and counts all the ones you hold, such as the skins for the Unfired Poison Vials."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "Linux: over the desktop or a Wayland window, the × and move buttons on a locked alert banner still don't answer."
+          },
+          {
+            "text": "Linux: one player's window edges stopped answering for about 5 seconds after a fast drag. We could not make that happen by itself, so we can't say it is fixed (#62)."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.91",
     "date": "2026-12-30",
     "title": "An experimental Mac app, which crawls give the most motes, and Linux overlays that stay put",
