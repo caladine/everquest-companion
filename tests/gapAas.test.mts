@@ -129,8 +129,10 @@ test("KUNARK (2026-12-08): each new row and each raised top was a row, until the
   for (const name of ['Energetic Attunement', 'Innate Enlightenment', 'Radiant Cure', 'Purify Body', 'Improved Mend', 'Area Taunt']) {
     assert.equal(ROWS.get(name), undefined, name)
   }
-  // Rows again until the page states what the owner's logs prove (2026-12-28): a price, then a line a value, then rank 8's level.
-  assert.deepEqual(fieldsOf(ROWS.get('Burst of Power')), ['cost', 'text', 'text', 'text', 'text', 'text', 'text'])
+  // Rows again until the page states what the owner's logs prove (2026-12-28): a line a value, then rank 8's level. The page
+  // took its prices on 2026-12-30, and may take the lines one by one.
+  const burst = fieldsOf(ROWS.get('Burst of Power'))
+  assert.ok(burst.length <= 6 && burst.every((f) => f === 'text'), burst.join(', '))
   assert.deepEqual((ROWS.get('Strikethrough')?.aaFix?.issues ?? []).map((i) => [i.field, i.says, i.should]), [['cost', 'cost 2/3/?', 'cost 2/3/4'], ['text', 'a Description without it', "the Description gives rank 3's value, 20"]])
   assert.equal(ROWS.get('Finishing Blow')?.aaFix?.issues[0].should, "the Description gives rank 4's value, 400, 56, 15")
   // A rank with its own sentence: the level there (the owner's window, 2026-12-28).

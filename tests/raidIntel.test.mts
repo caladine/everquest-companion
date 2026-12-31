@@ -27,9 +27,9 @@ const byItem = questsByItem(quests)
 
 test('every roster target finds its catalog page (quote and case folded: Magi P`tasa is the page Magi P`Tasa)', () => {
   const missing = roster.filter((t) => catalogRowFor(t, catalog) === undefined).map((t) => t.name)
-  // Drolvarg Looters: a name of the game's own raid list with no wiki page yet (2026-12-12); one Karnor's Castle
-  // mini (2026-12-14; Watch Captain Troveg got its page 2026-12-17) has none yet either
-  assert.deepEqual(missing, ['Praesidium Protector', 'Drolvarg Looters'])
+  // Drolvarg Looters: a name of the game's own raid list with no wiki page yet (2026-12-12). It may get one: Praesidium
+  // Protector did on 2026-12-30.
+  assert.deepEqual(missing.filter((n) => n !== 'Drolvarg Looters'), [])
   assert.equal(catalogRowFor({ name: 'Magi P`tasa', match: [] }, catalog)?.page, 'Magi P`Tasa')
 })
 
