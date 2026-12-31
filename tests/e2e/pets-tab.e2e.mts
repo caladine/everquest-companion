@@ -44,6 +44,7 @@ import { buildIfStale, check, countOf, dumpArtifacts, failures, reportRun, settl
 import { mainWindow } from './appWindow.mjs'
 import { launchOnFixture, stageFixture, type FixtureLog } from './logFixture.mjs'
 import { expectNoBrokenWords } from './layoutGuards.mjs'
+import { stepColumnsKept } from './cardColumnSteps.mjs'
 import { expectAlignedCards, expectNamesOnOneLine, expectNoSidewaysScroll } from './pageGuards.mjs'
 import { eraChip, setEraRow } from './eraFilterSteps.mjs'
 import { clearPicks, pickIn } from './gearFilterSteps.mjs'
@@ -279,6 +280,12 @@ async function stepBestInSlot(p: Page): Promise<void> {
   await expectAlignedCards(p, BIS, 'Pet Den, Best in slot with a card open', { open: openKey })
   await expectNamesOnOneLine(p, BIS, 'Pet Den, Best in slot with a card open')
   await stepBisWidths(p)
+  if (APP !== null) {
+    await p.click(`${BIS_CARD} >> nth=0`, { position: { x: 12, y: 8 } })
+    await stepColumnsKept(APP, p, { name: 'Pet Den', root: BIS, slider: '[data-testid="pets-bis-tier-slider"]', keep: '[data-testid="pets-bis-keep-rank"] input' }, (name) => shoot(p, name))
+    await p.click(`${BIS_CARD} >> nth=0`, { position: { x: 12, y: 8 } })
+    await settle(() => countOf(p, `${BIS} [data-testid="bis-next-row"]`), (c) => c > 0, { timeoutMs: 8_000 })
+  }
   // No name breaks mid-word, the card open, at the window's width and at the narrowest card (owner, 2026-12-12).
   await expectNoBrokenWords(p, VIEW, 'Pet Den, Best in slot open')
   await p.evaluate((q) => { const g = document.querySelector<HTMLElement>(q); if (g !== null) g.style.gridTemplateColumns = 'repeat(auto-fill, 220px)' }, `${BIS} [data-testid="bis-cells"]`)

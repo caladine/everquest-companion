@@ -119,7 +119,7 @@ const NO_KEYS: ReadonlySet<string> = new Set()
 /**
  * The items an open step of the Quests tab plan still needs more of (held under needed), by the pack's item key. The
  * plan's graph is the World map's (`useRouteGraph`'s plan slot, built once per plan and evidence); the quest data is
- * the session's one load, which the World map (the Maps tab's landing view) has usually already made.
+ * the session's one load, which the World map (the Maps tab's first view) has usually already made.
  */
 function useQuestNeeds(): ReadonlySet<string> {
   const data = useQuestData()

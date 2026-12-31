@@ -291,10 +291,23 @@ export function readQuestOverlayKnobs(raw: { sort?: unknown; ready?: unknown; fo
   return { sort: readQuestOverlaySort(raw?.sort), ready: raw?.ready !== false, focus: raw?.focus === true, status: raw?.status !== false, here: raw?.here === true, collapsed: pageList(raw?.collapsed), revealed: pageList(raw?.revealed) }
 }
 
-/** A remembered page list less the pages that left the plan (`plan`: the tree's quest pages); the same
- *  list when nothing left, so the caller can skip the write. */
-export function prunedPages(list: readonly string[], plan: ReadonlySet<string>): readonly string[] {
-  const kept = list.filter((p) => plan.has(p))
+/** The planned quests one payload held, and whose plan it was. */
+export interface QuestPlanPages {
+  character: string | undefined
+  pages: ReadonlySet<string>
+}
+
+/** The pages that left the plan between two payloads. None across a character switch, or after a payload still loading
+ *  (null): the other character's quests have not left their plan, so what is folded in it stays folded. */
+export function pagesLeftPlan(before: QuestPlanPages | null, now: QuestPlanPages | null): string[] {
+  if (before === null || now === null || before.character !== now.character) return []
+  return [...before.pages].filter((p) => !now.pages.has(p))
+}
+
+/** A remembered page list less the pages that left the plan (`pagesLeftPlan`); the same list when it
+ *  holds none of them, so the caller can skip the write. */
+export function prunedPages(list: readonly string[], left: readonly string[]): readonly string[] {
+  const kept = list.filter((p) => !left.includes(p))
   return kept.length === list.length ? list : kept
 }
 

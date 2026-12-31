@@ -23,9 +23,6 @@ area's own file already lists as open is not repeated here.
 - The spell page's ladder base carries no magnitudes.
 - Factions: `Obtain <Item>` lines link nowhere. `loadFactionsNow` has no timing seam.
 - The Sky Ready tab's checkbox has no e2e.
-- **Lettered icon ids:** Wurm Egg's page says `|lucy_img_ID = 969a`, and the wiki has a separate `Item_969a.png`. It is the only one.
-  The parser takes digits only (`itemLookupParse.ts`), so the item has no icon. Fix: accept `<digits><letters>` and load the file as
-  written.
 - **Backlog: the autumn clock change can run log time backwards** (owner: "backlog, worst case it screws stuff up for an hour").
   `engine/crates/eqlog/src/timestamp.rs` maps both passes through the repeated 01:00 to 01:59 hour to the first instant, so a line
   of the second pass sorts an hour early. A fix needs a parser that remembers the line before, which the one-line-at-a-time design

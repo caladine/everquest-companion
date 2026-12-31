@@ -12,7 +12,8 @@ import { laneDps } from './petRows'
 import type { ProcAnnotation } from './procRows'
 import { landEvidence } from './landEvidence'
 import { useAbilityExpand } from './abilityExpand'
-import { abilityExpandable, type AbilityMulti } from './abilityStats'
+import { abilityExpandable, skillStatParts, skillStatText, type AbilityMulti } from './abilityStats'
+import { TickLabel } from './TickLabel'
 import { groupLabels } from './skillGroups'
 import type { FlatSkill, SkillRow } from './dashboardData'
 import { Tooltip } from '../../lib/Tooltip'
@@ -148,32 +149,6 @@ export function SkillName({
     </>
   )
 }
-
-/**
- * The per-skill stat summary that rides INSIDE the bar, after the skill name:
- *   `12% miss · 3 - 145dmg`
- * Deliberately just the two stats that can't be read off the bar itself: the miss rate and the
- * damage RANGE. Counts (hits/crits/resists) live one click down in the expanded readout — a bar
- * carrying five numbers stops being scannable. Both values are labeled (`% miss`, `dmg`); no
- * positional codes, because there is no column header in the middle of a colored row.
- * Omissions: no avoided swings → no miss rate; a lane whose smallest hit equals its largest
- * (a single hit, or a fixed-damage proc) collapses to just `145dmg`.
- * Miss rate is misses ÷ (hits + misses) for THIS lane. The row's TOTAL is deliberately not
- * here — it owns the right end of every bar so the list stays scannable as a ranked column.
- * `a` is the `~` estimate prefix the event-derived list wears on a downsampled ring; observed
- * max/min are NOT prefixed (they are not scaled estimates — they're an observed lower/upper
- * bound, which the panel's `~ N of M events` chip spells out).
- */
-export function skillStatText(s: FlatSkill, a = ''): string {
-  const misses = s.misses ?? 0
-  const swings = s.hits + misses
-  const parts: string[] = []
-  if (misses > 0 && swings > 0) parts.push(`${a}${Math.round((misses / swings) * 100)}% miss`)
-  const min = s.min ?? 0
-  parts.push(min > 0 && min !== s.max ? `${fmt(min)} - ${fmt(s.max)}dmg` : `${fmt(s.max)}dmg`)
-  return parts.join(' · ')
-}
-
 
 /**
  * The three figures that only exist once a lane has LANDED A HIT: the average, the crit rate and
@@ -363,6 +338,36 @@ function skillInline(s: SkillRow, a: string, land: ReturnType<typeof landEvidenc
 }
 
 /**
+ * A row's name end: name, resist rate, stats, and how many rows a group stands for. A row with ticks
+ * goes through `TickLabel`, so a narrow bar keeps the count.
+ */
+function SkillLabel({ s, a, compact, head }: { s: SkillRow; a: string; compact?: boolean; head: ReactNode }): React.JSX.Element {
+  const { ticks, rest } = skillStatParts(s, a)
+  // A group row says how many rows it stands for, so the merge is visible from the row itself and the
+  // expansion is obviously worth a click (skillGroups.groupLabels picks the noun: a spell group's parts
+  // are message SHAPES, not abilities).
+  const face = groupLabels(s).face
+  if (ticks && !compact) {
+    return (
+      <TickLabel
+        name={head}
+        ticks={<InlineStats>{ticks}</InlineStats>}
+        rest={<InlineStats>{`· ${rest}${face}`}</InlineStats>}
+      />
+    )
+  }
+  return (
+    <>
+      {head}
+      <InlineStats>
+        {skillInline(s, a, landEvidence(s, a), compact)}
+        {face}
+      </InlineStats>
+    </>
+  )
+}
+
+/**
  * One flat skill/spell row, colored by its parent category (fill + left stripe). Layout:
  * `<name> <embedded labeled stats> ………… <total>` — the stats live INSIDE the bar next to the
  * name (dimmed), and the right end is the total and nothing else, so a column of these reads
@@ -441,23 +446,23 @@ export function SkillBar({
         selected={open}
         onClick={expandable ? toggle : undefined}
         name={
-          <>
-            <SkillName name={s.name} category={s.category} plain={nested} />
-            {land.resistPct !== undefined && (
-              <Tooltip title={`${resists} resisted, ${land.landed} landed - ${Math.round(100 - land.resistPct)}% landed. ${land.hint}`}>
-                <Typography component="span" variant="caption" sx={{ ml: 0.75, color: RESIST_COLOR }}>
-                  {Math.round(land.resistPct)}% resist
-                </Typography>
-              </Tooltip>
-            )}
-            <InlineStats>
-              {skillInline(s, a, land, compact)}
-              {/* A group row says how many rows it stands for, so the merge is visible from the
-                  row itself and the expansion is obviously worth a click (skillGroups.groupLabels
-                  picks the noun: a spell group's parts are message SHAPES, not abilities). */}
-              {groupLabels(s).face}
-            </InlineStats>
-          </>
+          <SkillLabel
+            s={s}
+            a={a}
+            compact={compact}
+            head={
+              <>
+                <SkillName name={s.name} category={s.category} plain={nested} />
+                {land.resistPct !== undefined && (
+                  <Tooltip title={`${resists} resisted, ${land.landed} landed - ${Math.round(100 - land.resistPct)}% landed. ${land.hint}`}>
+                    <Typography component="span" variant="caption" sx={{ ml: 0.75, color: RESIST_COLOR }}>
+                      {Math.round(land.resistPct)}% resist
+                    </Typography>
+                  </Tooltip>
+                )}
+              </>
+            }
+          />
         }
         adorn={proc ? <ProcTag proc={proc} /> : undefined}
         right={skillRight(s, a, { activeSec, compact, both })}

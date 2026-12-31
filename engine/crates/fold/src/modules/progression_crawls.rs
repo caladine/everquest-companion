@@ -21,6 +21,10 @@
 //! been given: X`), `inventory` (`X has been placed in your inventory!`), `parcel` (a parcel delivery, with its
 //! count) and `bought` (an item bought with a currency). `spendTs`/`spendCurrency`/`spendAmount`: what such a buy
 //! cost (`You receive Bixie Stinger from Klok Lagnoz for the 1 Token of Reclamation.`), a currency going out.
+//!
+//! `selfWhoTs`/`selfWhoLevel`: the level each of the character's own `/who` rows states. A class loadout swap prints
+//! nothing, so between two dings this is the one line that says which level was being played; the Leveling guide files
+//! gold and motes by it (`shared/levelingGuideSpans.ts`).
 
 use super::gaps::quests::task_of;
 use super::progression::cap_drop;
@@ -42,6 +46,8 @@ const RAID_CAP: usize = 4_000;
 /// Arrivals without a corpse run a few hundred over months.
 const GOT_CAP: usize = 4_000;
 const SPEND_CAP: usize = 4_000;
+/// The owner's log holds about 500 in five months.
+const WHO_CAP: usize = 4_000;
 /// The arrival kinds `got*` keeps (a combine is the crafting module's, an overflow a duplicate of a delivery).
 const GOT_VIAS: [&str; 4] = ["given", "inventory", "parcel", "bought"];
 
@@ -73,6 +79,10 @@ pub struct Crawls {
     spend_currency: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     spend_amount: Vec<i64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    self_who_ts: Vec<i64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    self_who_level: Vec<i64>,
     #[serde(skip_serializing_if = "crate::persist::output_only", default)]
     dropped_crawl: bool,
     #[serde(skip_serializing_if = "crate::persist::output_only", default)]
@@ -100,9 +110,20 @@ impl Crawls {
                 self.void_ts.push(ev.ts());
                 true
             }
+            Kind::SelfWho => self.push_who(ev),
             Kind::Unknown => self.push_raid(ev.ts(), message_text_of(ev.raw())),
             _ => false,
         }
+    }
+
+    /// The level the character's own `/who` row states. True when a column moved.
+    fn push_who(&mut self, ev: &Event) -> bool {
+        let Some(level) = ev.int("level").filter(|l| *l > 0) else {
+            return false;
+        };
+        self.self_who_ts.push(ev.ts());
+        self.self_who_level.push(level);
+        true
     }
 
     /// A weekly raid task's line. True when a column moved.
@@ -174,7 +195,10 @@ impl Crawls {
         self.spend_ts.drain(0..s);
         self.spend_currency.drain(0..s);
         self.spend_amount.drain(0..s);
-        (c + t + v + r + g + s) as i64
+        let w = cap_drop(WHO_CAP, self.self_who_ts.len());
+        self.self_who_ts.drain(0..w);
+        self.self_who_level.drain(0..w);
+        (c + t + v + r + g + s + w) as i64
     }
 
     /// The oldest instant both columns are still complete from, once either has dropped.

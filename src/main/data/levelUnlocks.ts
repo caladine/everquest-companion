@@ -449,12 +449,14 @@ function recourseRows(spells: readonly SpellRow[]): Map<string, SpellRow> {
 const RECOURSE = ' Recourse'
 
 /**
- * What the buff set reads beyond the stat lines (owner, 2026-11-15): a weapon proc, and the buff a
+ * What the buff set reads beyond the stat lines (owner, 2026-11-15): a weapon proc, a buff that breaks
+ * on the first attack or cast (fork #64), and the buff a
  * debuff's recourse puts on its caster. The owner's log shows both recourses landing: `You feel
  * your strength grow.` after Siphon Strength, `Hatred fuels your arms.` after Shroud of Hate.
  */
 function writeBuffExtras(spell: UnlockSpell, s: SpellRow, recourse: SpellRow | undefined): void {
   if ((s.effects ?? []).some((line) => /^Add (?:Melee )?Proc:/.test(line.trim()))) spell.proc = true
+  if ((s.effects ?? []).some((line) => line.trim().toLowerCase() === 'make fragile')) spell.fragile = true
   const grants = spellStatGrants(recourse?.effects, LEVEL_ANY)
   if (recourse !== undefined && grants.length > 0) spell.recourse = { name: recourse.name, grants }
 }

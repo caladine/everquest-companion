@@ -72,16 +72,40 @@ export function wikiRevisionUrl(rev: number | undefined | null): string | undefi
 }
 
 /**
- * The licence of the wiki's text, as its About page states it (EQLWiki:About, rev 158969, read
+ * The licence of the wiki's text written before the notice of 2026-12-24 (EQLWiki:About, rev 158969, read
  * 2026-12-05): "all original text on EQL Wiki is licensed under Creative Commons Attribution–ShareAlike
  * 4.0 International License (CC BY‑SA 4.0) ... reused under the same license with credit and
- * attribution ... keep your reuse under CC BY‑SA 4.0 and credit EverQuest Legends Wiki". `deed` is on
- * main's link allowlist (security.ts), scoped to that one licence.
+ * attribution ... keep your reuse under CC BY‑SA 4.0 and credit EverQuest Legends Wiki". `terms` is the wiki's
+ * page on both licences. Each `deed` is on main's link allowlist (security.ts), scoped to that licence.
  */
 export const EQLWIKI_TEXT_LICENCE = {
   short: 'CC BY-SA 4.0',
   name: 'Creative Commons Attribution-ShareAlike 4.0 International',
   deed: 'https://creativecommons.org/licenses/by-sa/4.0/',
   credit: 'EverQuest Legends Wiki',
-  about: 'https://eqlwiki.com/EQLWiki:About'
+  terms: 'https://eqlwiki.com/EQLWiki:Copyrights'
 } as const
+
+/** The licence of what was written on the wiki since its notice of 2026-12-24 20:45:45 UTC ("Earlier contributions
+ *  keep their original terms"). A page edited since then holds text under both. */
+export const EQLWIKI_NEW_TEXT_LICENCE = {
+  short: 'CC BY-NC-SA 4.0',
+  name: 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International',
+  deed: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+  since: 'Dec 24, 2026'
+} as const
+
+/** A revision our data held on 2026-12-23, the day before the notice. Revision numbers rise across the whole wiki, so a
+ *  page at this one or below is all earlier text. */
+const LAST_REV_BEFORE_NOTICE = 222734
+
+/** True when the page may hold text under the new licence: its revision is later, or not known. */
+export function mayHoldNewWikiText(rev: number | undefined | null): boolean {
+  return rev === undefined || rev === null || !(rev <= LAST_REV_BEFORE_NOTICE)
+}
+
+/** The licence or licences of a page's text at `rev`, in one short phrase. */
+export function wikiLicenceText(rev: number | undefined | null): string {
+  const { short, since } = EQLWIKI_NEW_TEXT_LICENCE
+  return mayHoldNewWikiText(rev) ? `${EQLWIKI_TEXT_LICENCE.short}, edits since ${since} ${short}` : EQLWIKI_TEXT_LICENCE.short
+}

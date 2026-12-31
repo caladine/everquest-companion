@@ -198,7 +198,7 @@ async function stepThinRow(page: Page): Promise<void> {
   }
   const count = await textOf(page, '[data-testid^="resist-count-"]')
   // textOf trims, so the span's leading space before the dot is gone here
-  check('a fitted axis carries its count', /^· \d+ of \d+ resisted$/.test(count), count)
+  check('a fitted axis carries its count', /^· \d+ of \d+ resisted( · level unknown \d+ of \d+)?$/.test(count), count)
   const likely = await page.evaluate(() =>
     [...document.querySelectorAll('[data-testid^="resist-tag-"]')].find((el) => (el.textContent ?? '').startsWith('likely '))?.getAttribute('data-testid') ?? ''
   )

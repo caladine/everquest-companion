@@ -53,6 +53,11 @@
  *  19. A ranger's bow is ranked with its arrow, its own stats beside it (Malkil, 2026-12-27; bisBowSteps.mts).
  *  20. A worn pick below the slider is purple; Keep higher ranks gives one above it a "+N" badge (Malkil, 2026-12-28;
  *      bisRankSteps.mts).
+ *  21. another item's exaltation in a worn item counts on neither side, and the card, its hover and the totals say so
+ *      (owner, 2026-12-28; bisExaltSteps.mts).
+ *  22. the cards' columns stay when the slider moves, Keep higher ranks turns or a card opens (owner, 2026-12-28;
+ *      cardColumnSteps.mts, the Pet Den's sheet too).
+ *  23. the Resists chip splits from the chip itself and from its menu (issues #39, #65; bisSplitSteps.mts).
  *
  * Runs on the committed `Primitive_freeport-Inventory.txt` dump, as gear.e2e.mts does, for a pinned
  * WAR/MNK/SHM at +11.
@@ -68,12 +73,15 @@ import { launchOnFixture, stageFixture } from './logFixture.mjs'
 import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { cardBoxes, expectAlignedCards, type CardBox, expectNoForcedSidewaysScroll, expectNoSidewaysScroll } from './pageGuards.mjs'
 import { AIMS_WIDTHS, cardWidth, namesAtNarrowestCard, resizeContent, stepHitTargetsAt } from './bisPackedSteps.mjs'
+import { stepSplitResists } from './bisSplitSteps.mjs'
 import { stepSwap, stepSwapKept, type Swapped } from './bisSwapSteps.mjs'
 import { hoverDetails, stepSkillModHover } from './bisHoverSteps.mjs'
 import { stepLock, stepLockKept, type Locked } from './bisLockSteps.mjs'
 import { stepTradeable } from './bisTradeSteps.mjs'
 import { stepBow } from './bisBowSteps.mjs'
 import { stepKeepRank } from './bisRankSteps.mjs'
+import { stepColumnsKept } from './cardColumnSteps.mjs'
+import { socketRing, stepLeftOut } from './bisExaltSteps.mjs'
 import { stepManaChips, stepManaHighest } from './bisManaSteps.mjs'
 import { stepLockTipOverHover } from './bisTipSteps.mjs'
 
@@ -148,6 +156,7 @@ async function stepFirstRun(page: Page): Promise<void> {
   check('most cells have an item', (await countOf(page, CELL_ITEM)) >= 18, String(await countOf(page, CELL_ITEM)))
   check('the worn items come from the staged dump', (await countOf(page, WORN)) > 0)
 
+  await stepSplitResists(page, (name) => shoot(page, name))
   await page.click(CHIP_AGI, { timeout: 15_000 })
   check('a chip opens its menu', await until(async () => (await countOf(page, '[data-testid="bis-chip-menu"]')) === 1, 10_000))
   await page.click('[data-testid="bis-menu-Off"]', { timeout: 15_000 })
@@ -291,7 +300,7 @@ async function stepPacked(page: Page): Promise<void> {
     await page.mouse.move(5, 5)
     await page.evaluate(() => document.querySelector('[data-testid="bis-cells"]')?.scrollIntoView({ block: 'start' }))
     const shut = await expectAlignedCards(page, VIEW, `Best in slot at ${String(w)} px, all closed`)
-    // Columns as wide as the longest name needs (owner, 2026-12-13): one at 1000 and 1280 px beside the tier board.
+    // One least card width whatever is listed (BisParts.tsx SHEET_CARD_MIN): one column at 1000 and 1280 px beside the tier board.
     const cols = new Set(shut.map((b) => b.left)).size
     if (w >= 1600) check(`[${String(w)} px] the cards fill more than one column`, cols > 1, String(cols))
     else console.log(`  info [${String(w)} px] ${String(cols)} card column(s)`)
@@ -509,6 +518,7 @@ async function main(): Promise<void> {
   buildIfStale()
   const userData = makeUserData()
   const log = stageFixture('e2e-planner.log', { inventory: DUMP_FIXTURE })
+  socketRing(log.installDir, DUMP_FIXTURE)
   // A `/outputfile spellbook` export holding the shaman's Strength (SHM 46, STR +67), beside the executable as the
   // player's own would be. My buffs counts only the suggested buffs the character can cast now (spellSetUsable.ts):
   // with no export none counts, and the STR hover never says `Buffs:`. `stepBuffs` removes it again, so every later
@@ -527,6 +537,8 @@ async function main(): Promise<void> {
       await stepLockTipOverHover(page)
       await stepBuffs(page, () => rmSync(book, { force: true }))
       await stepKeepRank(page)
+      await stepLeftOut(page, shoot)
+      if (APP !== null) await stepColumnsKept(APP, page, { name: 'Gear', root: VIEW, slider: '[data-testid="bis-tier-slider"]', keep: '[data-testid="bis-keep-rank"] input', filter: '[data-testid="bis-owned"]' }, (name) => shoot(page, name))
       await stepManaChips(page, shoot)
       await stepManaHighest(page, shoot, openTab)
       await stepBow(page, shoot, openTab)

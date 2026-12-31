@@ -4,7 +4,7 @@
 // the Gear tab's lock), the tags (BisTags.tsx), the next-best rows, and the hover's lines and compare table. What an item
 // is worth and what the words say is each sheet's own.
 
-import { createContext, useContext, useEffect, useMemo, useState, type DOMAttributes, type DragEvent, type JSX, type MouseEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type DOMAttributes, type DragEvent, type JSX, type MouseEvent, type ReactNode } from 'react'
 import { Box, IconButton, Link, Menu, MenuItem, Stack, Typography } from '@mui/material'
 import { alpha, type Theme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add'
@@ -19,13 +19,11 @@ import { ItemIcon } from '../../lib/ItemIcon'
 import { LootedByYou, useLootedWhere } from '../../lib/lootedByYou'
 import { ItemPlaceChip, MobPlaceChips, useItemPlaceOf } from '../../lib/mobPlaces'
 import { AlignedGrid } from '../../lib/AlignedGrid'
-import { useMeasure } from '../../lib/useColumnFit'
 import { CARD_TIP_SX, Tooltip } from '../../lib/Tooltip'
 import { HoverQuiet, QuietSlot, useQuietHover, type QuietHover } from '../../lib/quietHover'
 import { ExcludeButton } from './BisExcluded'
 import type { ExcludedItems } from './excludedItems'
 import type { BisWishes } from './useBisWishes'
-import { SHEET_CARD_FLOOR, sheetCardMin, type CardLines } from './sheetCardWidth'
 import type { CardTag } from './BisTags'
 
 /** The hover's own surface: SOLID, not the theme's paper (the owner's screenshot showed the cards behind bleeding through). */
@@ -154,7 +152,7 @@ export function NextBestList({ label = 'Next best', empty, onInner, children }: 
  * best, can we compare that hovred next best item to what i'm wearing?"*). `mark` is the word a worn row
  * carries, `notes` the small words on the line under the name ("ratio 1.47", "untrained", "owned"). `badges`: card
  * tags said after the name in the mark's place (the "$" and the "?", `BisTags.nameBadges`), then the item's place chip
- * (Raid / Dungeon Crawl loot, `ItemPlaceChip`); sheetCardWidth.ts counts them with the name.
+ * (Raid / Dungeon Crawl loot, `ItemPlaceChip`).
  */
 export function NextBestRow({ row, mark, badges = [], score, compare, notes, doors, lock }: { row: GearRow; mark?: string; badges?: readonly CardTag[]; score: number; compare: JSX.Element; notes?: ReactNode; doors: ItemDoors; lock?: LockDoor }): JSX.Element {
   const on = mark !== undefined
@@ -173,14 +171,13 @@ export function NextBestRow({ row, mark, badges = [], score, compare, notes, doo
         <HoverQuiet.Provider value={hover.quiet}>
           {/* On the name's line, however many lines of notes are under it. */}
           <Box sx={{ alignSelf: 'flex-start', display: 'flex', flexShrink: 0 }}><ItemIcon name={row.name} /></Box>
-          {/* ONE LINE PER ROW (owner, 2026-12-12, names broken letter by letter, "Shiss / ar / Fangs": "we need to make
-              sure this type of thing NEVER happens again!"; 2026-12-16, a name with its Raid chip wrapped to three lines):
-              the name never wraps, never breaks inside a word, and ellipsises (its whole text on hover) only past the card's
-              width, which is worked out to hold it (sheetCardWidth.ts); its marks and place chip never leave its line. The
-              notes sit on a line of their own under it. */}
+          {/* NEVER BROKEN INSIDE A WORD (owner, 2026-12-12, "Shiss / ar / Fangs": "we need to make sure this type of thing
+              NEVER happens again!"). The name has the row's whole width: its marks and place chip go under it when they do not
+              fit beside it, so they never squeeze it (2026-12-16, a name with its Raid chip wrapped to three lines), and only
+              a name longer than that wraps, at a space. The notes sit on a line of their own. */}
           <Box sx={{ flex: 1, minWidth: 0 }} data-testid="bis-next-name">
-            <Typography variant="caption" component="div" sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
-              <Box component="span" title={row.name} data-testid="bis-next-name-text" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{row.name}</Box>
+            <Typography variant="caption" component="div" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', minWidth: 0 }}>
+              <Box component="span" data-testid="bis-next-name-text">{row.name}</Box>
               <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0, whiteSpace: 'nowrap' }}>
                 {on && <Box component="span" sx={{ ml: 0.5, color: 'success.main', fontWeight: 700 }}>{mark}</Box>}
                 {badges.map((badge) => (
@@ -451,27 +448,26 @@ export function SheetCard({ cell, label, score, differs, upgrade = false, worn, 
 }
 
 /**
- * The least card width for these cards' names (gear/sheetCardWidth.ts; owner, 2026-12-13, names squeezed onto three
- * lines beside the + and Exclude buttons): worked out once per change of the cards, in the theme's font, no DOM reads.
+ * THE LEAST CARD WIDTH, px, ONE NUMBER FOR EVERY SHEET: the columns follow the room there is, never the items listed (owner,
+ * 2026-12-28, "why does turning on keep higher ranks make this change to larger widths": it was worked out from the names).
+ * Wide enough for the names (owner, 2026-12-13, squeezed to two and three lines at 220 px): of the 7,103 item names that can be
+ * worn, 95% sit on one line on a card beside the icon and three buttons and 94% in a Next best row (two buttons: 98% and 97%).
  */
-export function useSheetCardMin(lines: readonly CardLines[]): number {
-  const measure = useMeasure()
-  return useMemo(() => sheetCardMin(lines, measure), [lines, measure])
-}
+const SHEET_CARD_MIN = 360
 
 /**
  * The cards' grid, one card open at a time. ALIGNED ROWS (owner, 2026-12-13, on the packed grid's staggered tops:
  * "ewwww ugly", "no longer aligned"), and THE OPEN CARD PUSHES ONLY ITS OWN COLUMN (2026-12-12, an open card's row
  * stretched its neighbours tall and empty: "some sort of stretch panel grid"): lib/AlignedGrid.tsx. Cards at least
- * `min` px wide (`useSheetCardMin`, never under 220).
+ * `SHEET_CARD_MIN` px wide.
  */
-export function SheetGrid<T>({ cards, keyOf, card, min = SHEET_CARD_FLOOR }: { cards: readonly T[]; keyOf: (c: T) => string; card: (c: T, open: boolean, onToggle: () => void) => JSX.Element; min?: number }): JSX.Element {
+export function SheetGrid<T>({ cards, keyOf, card }: { cards: readonly T[]; keyOf: (c: T) => string; card: (c: T, open: boolean, onToggle: () => void) => JSX.Element }): JSX.Element {
   const [open, setOpen] = useState<string | null>(null)
   const items = cards.map((c) => {
     const key = keyOf(c)
     return { key, node: card(c, open === key, () => setOpen(open === key ? null : key)) }
   })
-  return <AlignedGrid items={items} min={min} held={open} testId="bis-cells" />
+  return <AlignedGrid items={items} min={SHEET_CARD_MIN} held={open} testId="bis-cells" />
 }
 
 // ---- the hover --------------------------------------------------------------------------------

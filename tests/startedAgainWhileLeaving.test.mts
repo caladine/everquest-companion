@@ -15,7 +15,7 @@ test('a second launch while the last window is gone is remembered, and the app r
   const second = index.slice(index.indexOf("app.on('second-instance'"))
   assert.match(second, /if \(windowsClosed\) \{\s*startedAgain = true\s*return\s*\}\s*const mainWindow = getMainWindow\(\)/)
   const closed = index.slice(index.indexOf("app.on('window-all-closed'"))
-  assert.match(closed, /if \(startedAgain && !installsOnQuit\(\)\) app\.relaunch\(\)\s*app\.quit\(\)/)
+  assert.match(closed, /if \(startedAgain && !installsOnQuit\(\)\) relaunchApp\(\)\s*app\.quit\(\)/)
 })
 
 test('never beside an update being installed on quit: the installer closes whatever is running', () => {

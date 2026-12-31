@@ -6,18 +6,24 @@
  * crawl_kills tests (a real run: 35 yours + 2 guards = 37) and tests/crawlKills.test.mts. This
  * proves what only the real app can: the engine's crawlKills module reaches the Dungeon Crawl
  * overlay and the Overview's zone strip, a crawl started live moves both, and the past-runs dialog
- * opens on the finished run.
+ * opens on the finished run. What a run gave (owner, 2026-12-29) is pinned in crawl_kills_tests.rs and
+ * tests/crawlGains.test.mts; here it reaches the dialog's summary, "Best for motes" and the overlay.
  *
  * Run: `npm run test:e2e -- dungeon-crawl` (or node --import tsx this file).
  */
 import type { Page } from 'playwright-core'
 import { buildIfStale, check, countOf, dumpArtifacts, failures, reportRun, settle } from './appHarness.mjs'
 import { mainWindow, overlayWindow } from './appWindow.mjs'
+import { expectNoBrokenWords } from './layoutGuards.mjs'
 import { launchOnFixture, stageFixture } from './logFixture.mjs'
+import { expectNoSidewaysScroll } from './pageGuards.mjs'
+import { shootWindow } from './windowShot.mjs'
 
 interface Bridge {
   toggleOverlay: (k: string) => Promise<boolean>
 }
+
+const DIALOG = '[role="dialog"]'
 
 const textOf = (p: Page, sel: string): Promise<string> => p.$eval(sel, (el) => el.textContent ?? '').catch(() => '')
 
@@ -71,6 +77,45 @@ async function stepLive(page: Page, overlay: Page | null, log: ReturnType<typeof
   }
 }
 
+/** The live crawl finishes: the overlay says what it gave, and the dialog leads with it. */
+async function stepGains(page: Page, overlay: Page | null, app: Parameters<typeof overlayWindow>[0], log: ReturnType<typeof stageFixture>): Promise<void> {
+  log.append(
+    "You looted a Mote of Major Potential from a spiderling's corpse and stored it in your currency",
+    'You have completed the Dungeon Crawl and earned reward loot!',
+    'You have slain Abomination of Ro!',
+    'You looted 4 Fragment of Major Potential from Reward Chest and stored it in your currency'
+  )
+  if (overlay) {
+    const said = await settle(() => textOf(overlay, '[data-testid="crawl-overlay-gains"]'), (t) => t.includes('4 fragments'), { timeoutMs: 30_000 })
+    check('the overlay says what the finished crawl gave', said.startsWith('1 mote · 4 fragments'), said)
+    await shootWindow(app, overlay, 'crawl-overlay')
+  }
+  await page.click('[data-testid="crawl-strip"]')
+  const last = await settle(() => textOf(page, '[data-testid="crawl-last-fragments"]'), (t) => t.includes('4 Major'), { timeoutMs: 10_000 })
+  check('the dialog leads with the crawl just finished', last.includes('4 Major'), last)
+  check('it lists both runs', (await countOf(page, '[data-testid="crawl-runs-row"]')) === 2)
+  await shootWindow(app, page, 'crawl-runs')
+  await page.click('[data-testid="crawl-view-motes"]')
+  const rows = await settle(() => countOf(page, '[data-testid="crawl-motes-row"]'), (n) => n === 1, { timeoutMs: 10_000 })
+  check('Best for motes lists the zone and tier', rows === 1, String(rows))
+  check('a place with too few runs is marked', (await countOf(page, '[data-testid="crawl-motes-row"][data-few="true"]')) === 1)
+  check('its columns sort', (await countOf(page, '[data-testid="crawl-motes-sort-motesPerHour"]')) === 1)
+  await page.click('[data-testid="crawl-motes-grade"] [role="combobox"]')
+  await page.click('[role="option"]:has-text("Major")')
+  // The fixture run gave 2 plain motes and no Major one, the live run 1 Major. The live run counts only when it lasted a
+  // second: the log has whole seconds, and on a fast PC it starts and ends in the same one. So 0 over 1 run, or 1 over 2.
+  const leftOut = (t: string): boolean => /Refined(10\.0|20\.5)/.test(t)
+  const major = await settle(() => textOf(page, '[data-testid="crawl-motes-row"]'), leftOut, { timeoutMs: 10_000 })
+  check('picking Major leaves out the plain motes of the fixture run', leftOut(major), major)
+  await page.click('[data-testid="crawl-motes-grade"] [role="combobox"]')
+  await page.click('[role="option"]:has-text("All grades")')
+  await expectNoBrokenWords(page, DIALOG, 'Best for motes')
+  await shootWindow(app, page, 'crawl-motes')
+  await page.setViewportSize({ width: 900, height: 600 })
+  await expectNoBrokenWords(page, DIALOG, 'Best for motes at 900 px')
+  await expectNoSidewaysScroll(page, [`${DIALOG} .MuiDialogContent-root`], 'Best for motes at 900 px')
+}
+
 async function main(): Promise<void> {
   buildIfStale()
   const log = stageFixture('dc-sebilis-guard-kills.log')
@@ -87,6 +132,7 @@ async function main(): Promise<void> {
       if (m.type() === 'error') consoleErrors.push(`crawl overlay: ${m.text()}`)
     })
     await stepLive(page, overlay, log)
+    await stepGains(page, overlay, app, log)
     check('no renderer console errors in either window', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '))
   } catch (err) {
     check('the spec ran to completion', false, String(err))

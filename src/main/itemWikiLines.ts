@@ -17,8 +17,10 @@ export function firstLink(s: string): { page: string; label: string } | null {
 }
 
 /** `(Trivial: 56)` — stated on the recipe line in `|recipes`, on the tradeskill line in
- *  `|playercrafted`. Absent on plenty of pages, so it stays optional everywhere. */
-export const TRIVIAL_RE = /\(\s*Trivial:\s*(\d+)\s*\)/i
+ *  `|playercrafted`. Absent on plenty of pages, so it stays optional everywhere. A remark that leaves the
+ *  number as stated may follow it (`302, yields 5`, `15, no fail`, `96 confirmed June 4 2020`); a number
+ *  the page doubts or bounds (`302?`, `<=61`, `21 or 27?`, `115/17`) is no trivial. */
+export const TRIVIAL_RE = /\(\s*Trivial:\s*(\d+)(?:\s*,\s*(?:yields\s+\d+|no[- ]fail)|\s+confirmed\b[^()?]*)?\s*\)/i
 
 /** Split a field into trimmed, non-empty lines (the bullet lists are line-oriented). */
 export function bulletLines(block: string): string[] {

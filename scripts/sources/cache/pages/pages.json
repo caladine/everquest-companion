@@ -30,6 +30,7 @@
 {"pageid":16514,"title":"Does Not Exist"},
 {"pageid":17072,"title":"UNKNOWN"},
 {"pageid":17236,"title":"Plane of Mischief Armor"},
+{"pageid":32001,"title":"Tolan's Darkwood Armor"},
 {"pageid":32027,"title":"Shadowed Weapons"},
 {"pageid":32034,"title":"Legionnaire Scale Armor"},
 {"pageid":32035,"title":"Scaled Hierophant Armor"},
@@ -50,6 +51,7 @@
 {"pageid":32227,"title":"Ratmen Velium Weapons"},
 {"pageid":32414,"title":"Small Chainmail Belt"},
 {"pageid":34051,"title":"Cabilis"},
+{"pageid":34052,"title":"Dreadlands"},
 {"pageid":34054,"title":"Swamp of No Hope"},
 {"pageid":34055,"title":"Lake of Ill Omen"},
 {"pageid":34056,"title":"Firiona Vie"},
@@ -79,6 +81,7 @@
 {"pageid":34080,"title":"Steamfont Mountains"},
 {"pageid":34083,"title":"Eastern Plains of Karana"},
 {"pageid":34086,"title":"Lesser Faydark"},
+{"pageid":34087,"title":"Befallen"},
 {"pageid":34091,"title":"Innothule Swamp"},
 {"pageid":34095,"title":"East Commonlands"},
 {"pageid":34096,"title":"Nektulos Forest"},
@@ -370,6 +373,7 @@
 {"pageid":48588,"title":"Skill Alchemy"},
 {"pageid":48589,"title":"Skill Baking"},
 {"pageid":48590,"title":"Skill Blacksmithing"},
+{"pageid":48594,"title":"Skill Pottery"},
 {"pageid":48598,"title":"Skill Throwing"},
 {"pageid":48599,"title":"Skill Bind Wound"},
 {"pageid":48600,"title":"Skill Alcohol Tolerance"},
@@ -812,6 +816,8 @@
 {"pageid":74523,"title":"Truesilver Mail"},
 {"pageid":74561,"title":"Epic 1.0 Combined Route"},
 {"pageid":74668,"title":"Kunark Class Armor by Zones"},
-{"pageid":74693,"title":"Peasant woman"},
-{"pageid":74750,"title":"Planar Class Armor by Zones"}
+{"pageid":74750,"title":"Planar Class Armor by Zones"},
+{"pageid":74764,"title":"Spirit of the Howler Summon"},
+{"pageid":74765,"title":"Zumaik`s Animation Summon"},
+{"pageid":74773,"title":"Stat weights"}
 ]

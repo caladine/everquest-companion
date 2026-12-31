@@ -28,6 +28,294 @@ export interface CommunityRelease {
 
 export const COMMUNITY_RELEASE_NOTES: readonly CommunityRelease[] = [
   {
+    "version": "0.1.92",
+    "date": "2026-12-31",
+    "title": "locked overlays unlock on Linux, damage over time counts its ticks, and mote totals",
+    "groups": [
+      {
+        "heading": "Overlays",
+        "items": [
+          {
+            "text": "Every overlay now has its own lock button in the Overlay menu and on the Overlays page, plus \"Unlock all overlays\". Use them if the lock on the overlay itself doesn't answer (thanks to rookie6256, #62)."
+          }
+        ]
+      },
+      {
+        "heading": "Linux",
+        "items": [
+          {
+            "text": "The lock on a locked overlay now also works when the desktop or a Wayland window, such as a browser, is behind it. Clicks anywhere else on the overlay still go through."
+          },
+          {
+            "text": "On a KDE Wayland desktop, dragging a window's edge fast should no longer stop short. While you drag, the picture can lag behind and show black strips; it is right again when you let go."
+          },
+          {
+            "text": "A locked overlay's buttons hide when the mouse rests for 2 seconds. Move it to see them again. An open menu there, and the Zone & loot overlay's hotkey, wait 5 seconds."
+          },
+          {
+            "text": "On X11, \"DPS Overlay\" no longer shows in the taskbar."
+          },
+          {
+            "text": "If the app loses its connection to the desktop, it tries again sooner."
+          }
+        ]
+      },
+      {
+        "heading": "Damage meter",
+        "items": [
+          {
+            "text": "Damage over time now says how many ticks landed, like \"6 ticks · 39dmg each\". A spell that also hits when it lands says those hits after the ticks (thanks to Sillis and Malkil)."
+          },
+          {
+            "text": "Damage by mob: mobs with the same name share one row, like \"a goblin slavedriver x4\", because the log never says which one was hit. The number can be low after a lull in the fight."
+          },
+          {
+            "text": "Your damage over time keeps counting as yours while you are charmed or feared, if the same spell was already ticking on that mob."
+          }
+        ]
+      },
+      {
+        "heading": "XP overlay",
+        "items": [
+          {
+            "text": "A new \"Total\" column shows how many of each mote and fragment you looted, beside the drops per hour. Potency and coin have totals too (thanks to LeBigNasty, #63)."
+          }
+        ]
+      },
+      {
+        "heading": "Spell sets",
+        "items": [
+          {
+            "text": "Next motes puts the biggest real gain for its cost first and says it in numbers, like \"Talisman of Kragg +11 HP\". Gains of 1 point come last. Damage, weapon procs, healing, buffs and debuffs each have their own list."
+          },
+          {
+            "text": "Combat now has a gem for a short weapon proc buff, like Spirit of the Puma, before a second nuke or area spell (thanks to LeBigNasty, #64)."
+          },
+          {
+            "text": "Your pet summon takes a Combat gem only when one is left over, and is first in the Pet set."
+          },
+          {
+            "text": "Buffs no longer suggest Scale of Wolf or Spirit of Scale, which drop as soon as you attack or cast."
+          },
+          {
+            "text": "\"Left out\" also names the best cure of each kind, so you can swap one in."
+          },
+          {
+            "text": "A level 40 shaman's pet summon is in the lists again."
+          }
+        ]
+      },
+      {
+        "heading": "Best in slot",
+        "items": [
+          {
+            "text": "Resists has a Split button on it, so fire, cold, magic, disease and poison can each have their own tier. \"Join resists\" under the board puts them back together (thanks to Surfn1080 and rkm262, #65)."
+          },
+          {
+            "text": "Point at any stat to see that it has a menu: its tier, what it does, and a cap."
+          }
+        ]
+      },
+      {
+        "heading": "Tradeskills",
+        "items": [
+          {
+            "text": "About 100 recipes that showed no materials now list them, nearly all Alchemy, and 42 show their trivial. 36 distillates now say one combine makes 5."
+          },
+          {
+            "text": "A recipe that takes any of several items says so and counts all the ones you hold, such as the skins for the Unfired Poison Vials."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "Linux: over the desktop or a Wayland window, the × and move buttons on a locked alert banner still don't answer."
+          },
+          {
+            "text": "Linux: one player's window edges stopped answering for about 5 seconds after a fast drag. We could not make that happen by itself, so we can't say it is fixed (#62)."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "0.1.91",
+    "date": "2026-12-30",
+    "title": "An experimental Mac app, which crawls give the most motes, and Linux overlays that stay put",
+    "groups": [
+      {
+        "heading": "Mac (experimental)",
+        "items": [
+          {
+            "text": "There is now a Mac download on the release page, one for Apple Silicon and one for Intel. No GitHub account is needed. We don't have a Mac to test with, so please report problems."
+          },
+          {
+            "text": "It is unsigned, so macOS blocks it until you choose Open Anyway, and you update it by hand. Steps: https://github.com/kaltinril/everquest-companion/blob/main_community/docs/INSTALL-MAC.md"
+          },
+          {
+            "text": "The Mac files are added a while after the Windows and Linux ones."
+          }
+        ]
+      },
+      {
+        "heading": "Linux",
+        "items": [
+          {
+            "text": "After an update the overlays stay where you put them. Before, an update could move them to the middle of the screen and lose their places (thanks to rookie6256, #62)."
+          },
+          {
+            "text": "The app file is now everquest-companion-ce-x86_64.AppImage and keeps that name. This update renames your file once, so make a shortcut to the old name again. With Gear Lever your shortcut should keep working."
+          },
+          {
+            "text": "Closing the app with an update waiting installs it and leaves the app closed."
+          }
+        ]
+      },
+      {
+        "heading": "Dungeon Crawls",
+        "items": [
+          {
+            "text": "Crawl runs on Overview has a new view, Best for motes: your own finished crawls by motes and fragments per run and per hour, for each zone and tier."
+          },
+          {
+            "text": "When a crawl is done, the Crawl runs window and the crawl overlay say what it gave: time, motes, fragments, coin, kill XP, AA, loot and deaths."
+          }
+        ]
+      },
+      {
+        "heading": "Damage meter",
+        "items": [
+          {
+            "text": "A pet's damage no longer disappears from a fight when the pet speaks before the app knows whose it is."
+          },
+          {
+            "text": "A group mate's pet no longer gets the damage an older pet with the same name did."
+          },
+          {
+            "text": "The first start after this update reads your archived logs once more in the background, for the older crawls' motes and the older fights' pet damage. This takes a minute or two."
+          }
+        ]
+      },
+      {
+        "heading": "Best in slot and Gear",
+        "items": [
+          {
+            "text": "The cards keep their number of columns when you filter or move the slider."
+          },
+          {
+            "text": "An exaltation from another item is no longer counted when items are compared, since you can move it. The card says what is left out."
+          },
+          {
+            "text": "Celestial Fists show their damage, delay and ratio, and an empty hand is compared with them."
+          },
+          {
+            "text": "When a hand is left empty although the weapon you wear is better today, the card says so and why."
+          },
+          {
+            "text": "A worn item with its Amplification slot filled scores the same as the worn item and as the pick."
+          },
+          {
+            "text": "Ambidexterity rank 2 gives the off hand 20% of the damage bonus."
+          },
+          {
+            "text": "A stat cap of 510 you typed is kept, also after a reincarnation."
+          },
+          {
+            "text": "The 12 AC of a socketed Salvaged Golem Plating counts, and from +3 Ragebringer's 40 ATK is no longer counted twice."
+          }
+        ]
+      },
+      {
+        "heading": "Maps",
+        "items": [
+          {
+            "text": "Cartographer: names spread out better in busy towns. Merchants start off on town maps; to turn them on, pick Towns under \"Applies to\". Press Regenerate maps to get the new maps in game."
+          },
+          {
+            "text": "Cartographer: one Light / Dark choice, \"Map background in game\"."
+          },
+          {
+            "text": "Maps, Alt. Adv., Plane of Sky and Macros > Reference open on the sub tab you left them on."
+          }
+        ]
+      },
+      {
+        "heading": "Leveling and Alt. Adv.",
+        "items": [
+          {
+            "text": "Gold and motes are counted at the level your log shows, also after a loadout swap. After a swap, type /who."
+          },
+          {
+            "text": "A reincarnation in the picked range is called that, not a class swap."
+          },
+          {
+            "text": "The Developer's route runs to December 29."
+          },
+          {
+            "text": "Many AA question marks are now real numbers, such as Strikethrough rank 3 and Combat Fury rank 6."
+          }
+        ]
+      },
+      {
+        "heading": "Fixes",
+        "items": [
+          {
+            "text": "If the main window crashes twice in a minute, the app says alert sounds are off and offers Reload."
+          },
+          {
+            "text": "Alerts: a working Windows voice is no longer called \"not set up\" when Windows is slow to list voices."
+          },
+          {
+            "text": "Currencies: a Void-Touched Potential you claimed no longer counts as a raid task, and the Chardok Royals task counts when the third royal dies."
+          },
+          {
+            "text": "The Quests overlay remembers which quests you folded when you switch character."
+          },
+          {
+            "text": "Wiki Gaps, All characters: a turn-in by another of your characters says whose it was."
+          },
+          {
+            "text": "Timers: a list that stops at 60 clocks from other zones says that more may be running."
+          },
+          {
+            "text": "Factions: a standing is no longer called exact when part of your archived log is missing."
+          },
+          {
+            "text": "Resist labels keep the full count when only a few casts have a known level."
+          },
+          {
+            "text": "The smallest overlays keep A- / A+ whole, and nothing covers Lock and Close."
+          },
+          {
+            "text": "The combat timeline no longer reads 0:60, Wurm Egg has its icon, and the smallest cursor ring keeps the thickness you picked."
+          }
+        ]
+      },
+      {
+        "heading": "Known issues",
+        "items": [
+          {
+            "text": "Mac: the app can't tell whether the game is running, so overlays don't hide by themselves, there is no cursor ring, and it can't write to game files. The Intel version has never run on a real Intel Mac."
+          },
+          {
+            "text": "Linux: overlay edges stopped resizing for one player, and we don't know why yet (#62). Overlay dragging is tested on KDE only, reading numbers from a screenshot can get digits wrong, and the natural voice is not available."
+          },
+          {
+            "text": "Cartographer: names still overlap in the biggest towns when the whole zone is in view."
+          },
+          {
+            "text": "Constructed Potential is marked in New Sebilis Expedition only; its other places are not known yet."
+          },
+          {
+            "text": "A Defense skill mod on gear is still scored from an estimate: it has not been measured in game yet."
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.1.90",
     "date": "2026-12-28",
     "title": "Best in slot at your items' own ranks, dark maps for the game's map window, clearer map labels",

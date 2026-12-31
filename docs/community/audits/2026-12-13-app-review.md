@@ -6,7 +6,8 @@ Seven read-only reviewers over the whole app, 25 findings. Every confirmed one i
 
 1. **The main window's page does more than its screen.** It plays the only alert sounds and speech, runs the respawn alert watcher, and
    publishes what the Quests, Wiki Gaps, Slayer, Spell set and Sky overlays show. A page that dies is loaded again, and a death over a minute
-   later gets a reload of its own (`windowErrors.ts`). Two deaths within a minute still leave it dead, with nothing on screen saying so.
+   later gets a reload of its own (`windowErrors.ts`). A second death within a minute asks the player: Reload or Quit (`pageDied.ts`). Until
+   they answer there is no alert sound.
    Direction: move alert sound to its own window or to main.
 2. **Four hand-kept copies of "read the whole state, follow the changes, read it again":** `lib/moduleStore.ts`,
    `overlay/useOverlayModule.ts`, `useWholeSnapshot` in BuffsOverlay and `useEventFeed` in EventLogOverlay, plus the world count in

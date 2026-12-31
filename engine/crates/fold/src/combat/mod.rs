@@ -25,6 +25,7 @@ mod checkpoint;
 pub mod collate;
 pub mod deathrecap;
 pub mod encounter;
+pub mod feardots;
 pub mod healing;
 pub mod healorigin;
 pub mod ingest;

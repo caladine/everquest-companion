@@ -8,7 +8,6 @@
 import { useMemo, type JSX } from 'react'
 import { lootedPlaces } from '@shared/droppedBy'
 import { perObject } from '@shared/gapMemo'
-import { PLACE_LABEL } from '@shared/lootPlace'
 import { itemPlace, mobPlaces, seenPlacesByMob, type ItemPlace, type MobPlaces } from '@shared/mobPlace'
 import { mobKey, raidFactsOf, type RaidFacts } from '@shared/planner/itemSupply'
 import { seenOrSeed } from '@shared/sightingsSeed'
@@ -41,9 +40,6 @@ export function MobPlaceChips({ mob, fontSize }: { mob: string; fontSize?: numbe
   const at = useMobPlaces()(mob)
   return <PlaceChips places={at.places} titles={at.titles} openGuess={at.openGuess} fontSize={fontSize} />
 }
-
-/** The place chip's word, for the card width (gear/sheetCardWidth.ts); undefined with no chip. */
-export const placeLabel = (at: ItemPlace | null): string | undefined => (at === null ? undefined : PLACE_LABEL[at.place])
 
 /** The item a place chip is for: its name (the player's own loot of it) and its droppers. */
 export interface PlacedItem {

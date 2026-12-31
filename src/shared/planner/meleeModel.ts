@@ -9,6 +9,9 @@
 //     Legends values. Cited as [GM].
 //   * eqlwiki "Alternate Advancement": Ambidexterity *"increases your chance to successfully dual
 //     wield by 32%"*. Cited as [AA].
+//   * The game's own AA text (`/alt list`, aaTable.generated.ts), Ambidexterity: *"Rank 2: Allows your offhand weapon to
+//     utilize 20% of its minimum damage bonus."* Cited as [AA2]. NOT PROVEN: that its "minimum damage bonus" is the
+//     window's Dmg Bon, the bonus the main hand gets, is our reading.
 //   * MEASURED IN GAME, the owner's Skills window, level 55 WAR/MNK/SHM trio (2026-12-12): Dual Wield
 //     252/252, Double Attack 250/250, Triple Attack 175/175. Cited as [55]. Where the wiki states a
 //     value it is kept; [55] fills levels the wiki leaves open (`MEASURED_AT_55`).
@@ -17,7 +20,7 @@
 //
 // THE WIKI'S SCORE [DW], which this file reduces to a per-hand ratio:
 //   main hand  = (2 x DMG + damage bonus) / delay x (1 + pDA + pDA x pTA)
-//   off hand   = dual wield chance x (2 x DMG) / delay x (1 + pDA)
+//   off hand   = dual wield chance x (2 x DMG) / delay x (1 + pDA)      (+ 20% of the bonus at Ambidexterity 2, [AA2])
 //   two-hander = (2 x DMG + its damage bonus) / delay x (1 + pDA + pDA x pTA)
 // Divided through by 2 x the main hand's round multiplier, the main hand and the two-hander read
 // `DMG/delay + bonus/(2 x delay)` and the off hand reads `weight x DMG/delay`, where the weight is the
@@ -84,8 +87,8 @@ export const BENCHMARK_HIT = 2
 /**
  * [DW]/[GM] "Working Legends Damage Bonus Model", unrounded as the wiki's calculator uses it:
  * `Hand Modifier x max(Level, DMG) x (min(Delay, 50) / 40) x (Level / 100)`, 0 below level 28.
- * Only the main hand and a two-hander get it; the off hand never does [DW]: *"The ordinary
- * secondary-hand attack receives no damage bonus."*
+ * The main hand and a two-hander get it whole; the off hand does not [DW]: *"The ordinary
+ * secondary-hand attack receives no damage bonus."* Ambidexterity rank 2 gives it a share (`offHandBonusShare`).
  */
 export function wikiDamageBonus(level: number, dmg: number, delay: number, hand: Hand): number {
   if (level < BONUS_FROM_LEVEL || !(delay > 0)) return 0
@@ -167,6 +170,17 @@ export const DUAL_WIELD_DIVISOR = 400
 
 /** [AA] "increases your chance to successfully dual wield by 32%"; [DW] models it as x 1.32. */
 export const AMBIDEXTERITY_FACTOR = 1.32
+
+/** [AA2] rank 2 lets the off hand use 20% of the damage bonus. */
+export const AMBIDEXTERITY_2_BONUS = 0.2
+
+/** The Ambidexterity rank held, 0 to 2; `true` is held with the rank unknown (the board's own tick), read as rank 1. */
+export type Ambidexterity = boolean | number
+
+const ambidexterityRank = (a: Ambidexterity): number => (typeof a === 'number' ? a : a ? 1 : 0)
+
+/** The part of the damage bonus an off-hand weapon gets: none below rank 2. */
+const offHandBonusShare = (rank: number): number => (rank >= 2 ? AMBIDEXTERITY_2_BONUS : 0)
 
 /** [DW] caps are stated "through level 50"; above it the wiki's later caps are historical, so the 50 cap is used and labelled. */
 export const CAP_STATED_TO = 50
@@ -270,7 +284,10 @@ export interface OffHand {
   /** the class whose cap it is; null when no class is picked (a 210 cap stands in) */
   from: ClassAbbr | null
   level: number
-  ambidexterity: boolean
+  /** the rank held (0 none) */
+  ambidexterity: number
+  /** the part of the damage bonus an off-hand hit gets: 0.2 at Ambidexterity rank 2, else 0 (`offHandBonus`) */
+  bonusShare: number
   /** the off hand's round multiplier over the main hand's (`offHandRoundFactor`) */
   roundFactor: number
   /** where the dual wield skill comes from: the character's log, the wiki (through 50), the owner's level-55 Skills window, or the wiki's 50 cap carried past 50 */
@@ -287,7 +304,8 @@ const STAND_IN: ClassAbbr = 'WAR'
  * by any selected class. Class caps are not added together." Double attack likewise takes the best
  * picked class.
  */
-export function offHandWeight(classes: readonly ClassAbbr[] | undefined, level: number, ambidexterity = false, logged?: LoggedSkills): OffHand {
+export function offHandWeight(classes: readonly ClassAbbr[] | undefined, level: number, ambi: Ambidexterity = false, logged?: LoggedSkills): OffHand {
+  const ambidexterity = ambidexterityRank(ambi)
   const picked = classes ?? []
   const pool = picked.length === 0 ? [STAND_IN] : picked
   let from: ClassAbbr | null = null
@@ -301,15 +319,18 @@ export function offHandWeight(classes: readonly ClassAbbr[] | undefined, level: 
   }
   const roundFactor = offHandRoundFactor(pool, level, logged)
   const attacksFromLog = loggedSkill(logged, 'Double Attack', 'Triple Attack') !== undefined
-  const base = { level, ambidexterity, roundFactor, attacksFromLog }
+  const base = { level, ambidexterity, bonusShare: offHandBonusShare(ambidexterity), roundFactor, attacksFromLog }
   // No picked class dual wields: the log's Dual Wield (a skill the class list does not grant) is not read.
   if (skill === 0 || from === null) return { ...base, weight: 0, chance: 0, skill: 0, from: null, source: level > CAP_STATED_TO ? 'unconfirmed' : 'wiki' }
   const fromLog = loggedSkill(logged, 'Dual Wield')
   const used = fromLog ?? skill
   const source = fromLog !== undefined ? 'log' : dualWieldSource(from, level)
-  const chance = Math.min(1, (used / DUAL_WIELD_DIVISOR) * (ambidexterity ? AMBIDEXTERITY_FACTOR : 1))
+  const chance = Math.min(1, (used / DUAL_WIELD_DIVISOR) * (ambidexterity > 0 ? AMBIDEXTERITY_FACTOR : 1))
   return { ...base, weight: chance * roundFactor, chance, skill: used, from: picked.length === 0 ? null : from, source }
 }
+
+/** What the damage bonus adds to an off-hand ratio before its weight: its share of `mainBonus`, what the same weapon gets in the main hand. */
+export const offHandBonus = (mainBonus: number, offHand: Pick<OffHand, 'bonusShare'>): number => mainBonus * offHand.bonusShare
 
 // ---- both hands at once -------------------------------------------------------------------------
 
@@ -327,25 +348,28 @@ export interface HandsRatio {
   bonus: number
   /** the off hand's DMG / delay before its weight; 0 when it holds no weapon */
   offPlain: number
-  /** the off hand's share: `offPlain x` the weight given */
+  /** the off hand's part of the damage bonus before its weight (`offHandBonus`); 0 below Ambidexterity rank 2 */
+  offBonus: number
+  /** the off hand's share: `(offPlain + offBonus) x` its weight */
   off: number
   total: number
 }
 
+const NO_SWING = { plain: 0, bonus: 0 }
+const NO_OFF_HAND = { weight: 0, bonusShare: 0 }
+
 /**
  * WHAT A PAIR OF HANDS SWINGS FOR, by the header's reduction of [DW]: the main hand's DMG/delay with its
- * damage bonus (`mainHandRatio`, `hand` its kind), plus the off hand's DMG/delay x `offWeight` (an
- * `offHandWeight(...).weight`; the off hand never gets the bonus). A two-hander is `hand` '2h' and no off
- * hand (`offWeight` then unused). Comparable across the two because both are in the main hand's units.
+ * damage bonus (`mainHandRatio`, `hand` its kind), plus the off hand's DMG/delay, with its part of the bonus, x its
+ * weight (`offHand`, an `offHandWeight(...)`; absent, it does not swing). A two-hander is `hand` '2h' and no off hand. Comparable across the two because both are in the main hand's units.
  */
-export function handsRatio({ main, off }: { main?: Swing | undefined; off?: Swing | undefined }, hand: Hand, level: number, offWeight = 0): HandsRatio {
-  const m = mainHandRatio(main?.dmg, main?.delay, hand, level)
-  const o = mainHandRatio(off?.dmg, off?.delay, '1h', 0)
-  const offPlain = o?.plain ?? 0
-  const share = offWeight * offPlain
-  const plain = m?.plain ?? 0
-  const bonus = m?.bonus ?? 0
-  return { main: plain, bonus, offPlain, off: share, total: plain + bonus + share }
+export function handsRatio({ main, off }: { main?: Swing | undefined; off?: Swing | undefined }, hand: Hand, level: number, offHand: Pick<OffHand, 'weight' | 'bonusShare'> = NO_OFF_HAND): HandsRatio {
+  const { plain, bonus } = mainHandRatio(main?.dmg, main?.delay, hand, level) ?? NO_SWING
+  const o = mainHandRatio(off?.dmg, off?.delay, '1h', level) ?? NO_SWING
+  const offPlain = o.plain
+  const offBonus = offHandBonus(o.bonus, offHand)
+  const share = offHand.weight * (offPlain + offBonus)
+  return { main: plain, bonus, offPlain, offBonus, off: share, total: plain + bonus + share }
 }
 
 // ---- the weapon's own skill ---------------------------------------------------------------------

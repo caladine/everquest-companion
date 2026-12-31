@@ -59,6 +59,11 @@ export interface BisPrefs {
   targets: boolean
   /** the attribute cap the "attributes at cap" fill uses: 510 published, raised by reincarnation AAs (no published numbers) */
   statCap: number
+  /**
+   * The player typed `statCap`; false = follow the cap in force. Its own field because 510 is also what an untouched box stores: after
+   * a reincarnation a typed 510 read as untouched. A store written before it reads any number but 510 as typed.
+   */
+  statCapTyped: boolean
   /** the spell haste percent the character reliably has; item haste counts only up to the cap less this */
   spellHaste: number
   /**
@@ -108,7 +113,7 @@ export const LEGENDS_STAT_CAP = ATTRIBUTE_HARD_CAP
  * The board as a new player gets it. The level is the cap, 55 (Rulers of Kunark; Kunark plan item 6).
  */
 export function defaultBisPrefs(): BisPrefs {
-  return { preset: 'classes', board: null, step: DEFAULT_STEP, split: false, caps: {}, level: LEVEL_CAP, era: true, owned: false, list: null, targets: false, statCap: LEGENDS_STAT_CAP, spellHaste: 0, obtainable: false, obtainableMargin: OBTAINABLE_MARGIN, ambidexterity: false, countBuffs: true, mode: 'tier', aims: {}, arrangement: null, deityOn: true, keepRank: false }
+  return { preset: 'classes', board: null, step: DEFAULT_STEP, split: false, caps: {}, level: LEVEL_CAP, era: true, owned: false, list: null, targets: false, statCap: LEGENDS_STAT_CAP, statCapTyped: false, spellHaste: 0, obtainable: false, obtainableMargin: OBTAINABLE_MARGIN, ambidexterity: false, countBuffs: true, mode: 'tier', aims: {}, arrangement: null, deityOn: true, keepRank: false }
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -174,6 +179,14 @@ export function clampSpellHaste(n: number): number {
   return Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 0
 }
 
+/** The stored stat cap and whether the player typed it. */
+function sanitizeStatCap(raw: Record<string, unknown>): Pick<BisPrefs, 'statCap' | 'statCapTyped'> {
+  const { statCap: n, statCapTyped: typed } = raw
+  if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0) return { statCap: LEGENDS_STAT_CAP, statCapTyped: false }
+  const statCap = Math.round(n)
+  return { statCap, statCapTyped: typeof typed === 'boolean' ? typed : statCap !== LEGENDS_STAT_CAP }
+}
+
 /** Whatever the store held, as a usable choice: every field checked, anything odd its default. */
 export function sanitizeBisPrefs(raw: unknown): BisPrefs {
   const defaults = defaultBisPrefs()
@@ -191,7 +204,7 @@ export function sanitizeBisPrefs(raw: unknown): BisPrefs {
     owned: raw.owned === true,
     list: typeof raw.list === 'string' && raw.list.trim() !== '' ? raw.list : null,
     targets: raw.targets === true,
-    statCap: typeof raw.statCap === 'number' && Number.isFinite(raw.statCap) && raw.statCap > 0 ? Math.round(raw.statCap) : LEGENDS_STAT_CAP,
+    ...sanitizeStatCap(raw),
     spellHaste: typeof raw.spellHaste === 'number' ? clampSpellHaste(raw.spellHaste) : 0,
     obtainable: raw.obtainable === true,
     obtainableMargin: clampObtainableMargin(raw.obtainableMargin),
@@ -230,7 +243,11 @@ function resistTargets(split: boolean, value: number): Partial<Record<'RESISTS' 
 }
 
 /** The attribute cap the fills use: the number the player typed, else the one in force. */
-export const statCapFor = (prefs: Pick<BisPrefs, 'statCap'>, inForce: number): number => (prefs.statCap === LEGENDS_STAT_CAP ? inForce : prefs.statCap)
+export const statCapFor = (prefs: Pick<BisPrefs, 'statCap' | 'statCapTyped'>, inForce: number): number => (prefs.statCapTyped ? prefs.statCap : inForce)
+
+/** What the "Your stat cap" box keeps: only a number other than the cap in force, so an untouched box follows the next reincarnation by itself. */
+export const keptStatCap = (cap: number, inForce: number): Pick<BisPrefs, 'statCap' | 'statCapTyped'> =>
+  cap === inForce ? { statCap: LEGENDS_STAT_CAP, statCapTyped: false } : { statCap: cap, statCapTyped: true }
 
 // ---- "Hit my targets" ----------------------------------------------------------------------------
 

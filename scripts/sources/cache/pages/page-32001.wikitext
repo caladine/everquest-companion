@@ -1,0 +1,15 @@
+{{Kunark Era}}
+[[File:Tolans_Darkwood_Armor.png|thumb|[[Wood Elf]] in Tolan's Darkwood Armor set.|left]]
+This is the [[Ranger]] class armor set from Kunark. As with the other class sets, the breastplate drops from [[Trakanon]], the leggings from [[Venril Sathir]], and the remaining pieces from various high level creatures throughout the continent of Kunark.
+
+{{Gear Set
+|Tolan's Darkwood Helm
+|Tolan's Darkwood Breastplate
+|Tolan's Darkwood Vambraces
+|Tolan's Darkwood Bracer
+|Tolan's Darkwood Gauntlets
+|Tolan's Darkwood Greaves
+|Tolan's Darkwood Boots
+}}
+
+[[Category: Armor Sets]]

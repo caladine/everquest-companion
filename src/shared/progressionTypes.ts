@@ -152,7 +152,8 @@ export interface ProgressionSnap {
   /** the reincarnation token's task lines, and `given` for the token itself, by second */
   tokenTs?: number[]
   tokenStep?: string[]
-  /** each `You have been given: Void-Touched Potential` (a weekly raid task's void mote; engine since 2026-12-06) */
+  /** each Void-Touched Potential that arrived: a weekly raid task's (`You have been given: ...`), and a claimed one
+   *  (`... has been placed in your inventory!`), which `gotVia` tells apart (engine since 2026-12-06) */
   voidTs?: number[]
   /** the weekly raid tasks' lines (`Potential of the Void - <boss> - Weekly`, Kunark's `Fragment of the Void - ...`),
    *  step `assigned` or `updated`; index-aligned (engine since 2026-12-16; read through shared/weeklyRaids.ts) */
@@ -171,6 +172,10 @@ export interface ProgressionSnap {
   spendTs?: number[]
   spendCurrency?: string[]
   spendAmount?: number[]
+  /** the level each of the character's own `/who` rows states (engine since 2026-12-28): a loadout swap prints
+   *  nothing, so this is the one line between dings that says which level is being played */
+  selfWhoTs?: number[]
+  selfWhoLevel?: number[]
 
   // --- coin received and your deaths, capped like the columns above. Optional so a snapshot
   // built without them (a test literal, the delta reducer) reads as none. ---

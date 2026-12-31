@@ -23,6 +23,7 @@ async function pickLook(page: Page, look: 'light' | 'dark'): Promise<boolean> {
 export async function stepDarkSet(page: Page, maps: string, generate: (page: Page) => Promise<string>): Promise<void> {
   const light = bytesOf(join(maps, LIGHT))
   check('the Dark choice turns the preview dark', await pickLook(page, 'dark'))
+  check('it is the page\'s only Light / Dark choice', (await page.getByRole('button', { name: 'Dark', exact: true }).count()) === 1)
   check('and makes nothing before the press', !existsSync(join(maps, DARK)) && (await settle(() => page.locator(id('maps-pack-status')).getAttribute('data-state'), (v) => v === 'none')) === 'none')
   await generate(page)
   const made = existsSync(join(maps, DARK)) ? readdirSync(join(maps, DARK)).filter((f) => f.endsWith('.txt')) : []

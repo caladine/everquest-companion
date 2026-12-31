@@ -112,6 +112,20 @@ test('interact mode waits for a pointer that has not come in yet', async (t) => 
   host.unmount()
 })
 
+test('Zone & loot interact mode also ends when nothing is heard of the mouse, and does not take it back (issue #62)', async (t) => {
+  const { useZoneInteract } = await import('../src/renderer/src/overlay/useZoneInteract')
+  const { overlayQuiet } = await import('../src/renderer/src/overlay/pointerExit')
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const captured: string[] = []
+  const host = mountHook(() => useZoneInteract({ locked: true, capture: (reason, on) => void captured.push(`${reason} ${String(on)}`) }))
+  host.act(() => hotkey())
+  host.act(() => overlayQuiet())
+  t.mock.timers.tick(10_000)
+  assert.equal(host.render().interact, false)
+  assert.deepEqual(captured, ['interact true', 'interact false'])
+  host.unmount()
+})
+
 test('an open header list closes when the pointer leaves the overlay', async (t) => {
   const { useCloseOnPointerExit } = await import('../src/renderer/src/overlay/OverlayHeader')
   const { overlayPointerExited } = await import('../src/renderer/src/overlay/pointerExit')

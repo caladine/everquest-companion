@@ -3,14 +3,14 @@
 // hook) hands the whole window the mouse and the overlay draws a border and a banner. The hotkey
 // again, or the mouse leaving for 2 s after it came in, pins it again.
 //
-// It holds the chrome's 'window' capture reason (the whole-window one; this kind's own sensor is the
-// header strip, so nothing else here holds it). Main's leave watch drops every reason once the
+// It holds a capture reason of its own, 'interact'. Main's leave watch drops every reason once the
 // pointer is outside, so while the 2 s run the reason is taken again: that is how a pointer that
 // comes back in time still finds the window listening, and one that has not come in yet is waited for.
-// Bounded: it stops when the 2 s are up, or at the hotkey.
+// Bounded: it stops when the 2 s are up, or at the hotkey. On Linux under X11 the page may not be told that the pointer left, so there it
+// also ends once nothing was heard of the mouse for a while (shared/overlayMouseHold.ts), come in or not.
 
 import { useEffect, useRef, useState } from 'react'
-import { onOverlayPointerExit } from './pointerExit'
+import { onOverlayPointerExit, onOverlayQuiet } from './pointerExit'
 import type { OverlayChrome } from './useOverlayChrome'
 
 /** How long the pointer may be away before interact mode ends (owner: "for 2 s"). */
@@ -33,7 +33,7 @@ export function useZoneInteract(chrome: Pick<OverlayChrome, 'locked' | 'capture'
     entered.current = false
     stopTimer()
     setInteract(next)
-    chromeRef.current.capture('window', next)
+    chromeRef.current.capture('interact', next)
   }
   const setRef = useRef(set)
   setRef.current = set
@@ -59,10 +59,18 @@ export function useZoneInteract(chrome: Pick<OverlayChrome, 'locked' | 'capture'
       onOverlayPointerExit(() => {
         if (!on.current) return
         setTimeout(() => {
-          if (on.current) chromeRef.current.capture('window', true)
+          if (on.current) chromeRef.current.capture('interact', true)
         }, 0)
         // The 2 s are for a pointer that left: one that has not come in yet keeps the mode on.
         if (entered.current) timer.current ??= setTimeout(() => setRef.current(false), INTERACT_LEAVE_MS)
+      }),
+    []
+  )
+
+  useEffect(
+    () =>
+      onOverlayQuiet(() => {
+        if (on.current) setRef.current(false)
       }),
     []
   )

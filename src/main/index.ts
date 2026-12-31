@@ -36,13 +36,13 @@ import './crashGuards'
 // baselines, the page-era table), before any module that could read one. See data/corpusFiles.ts.
 import './data/corpusAssets'
 import { E2E } from './e2e'
-import { app, BrowserWindow, protocol, session } from 'electron'
+import { app, protocol, session } from 'electron'
 import { IPC } from '../shared/ipc'
 import { errorLogPath, flushErrorLogSync, logError, logInfo } from './errorLog'
 import { flushKnowledgeCaches } from './knowledgeCache'
 import { registerAppSchemes } from './appSchemes'
 import { applyGraphicsCompatibilityFlags, applyGraphicsSafeMode } from './graphics'
-import { applyLinuxLaunch } from './linuxLaunch'
+import { applyLinuxLaunch, relaunchApp } from './linuxLaunch'
 import { installImageCacheProtocol } from './imageCache'
 // The install root, for the `eqimg://spell/<id>` route - see the `eqRoot` option below.
 import { effectiveEqRoot } from './log/config'
@@ -69,13 +69,15 @@ import { removedPackIds } from './storeSoundPacks'
 import { scheduleResistWarm } from './resist/warm'
 import { onSpellTableLoaded } from './resist/spellTable'
 import { pushAppKnowledge } from './dataServer/definePush'
+import { beforeFirstShow } from './resizeSync'
 import { startTailing, stopSession } from './session'
 import { STORE_OPEN_START_MS, STORE_READY_MS, flushSettingsStore, getOverlayConfig, getPerfHudPrefs } from './store'
 // The z-order guard's tally, read once at quit (JOS-368; see `logTopmostSavings`).
 import { topmostStats } from './topmost'
 // The notification-area icon and the close interceptor (JOS-139). Its own module beside windows.ts
 // for the reason stated in its header; the composition root only decides WHEN it is armed.
-import { installCloseToTray } from './tray'
+import { installCloseToTray, requestQuit, restoreMainWindow } from './tray'
+import { installMacApp } from './macApp'
 // The overlays' two independent-mode flags, made to agree before any window can read either of
 // them (JOS-408). See storeOverlayIndependent.ts for why it runs here and nowhere else.
 import { reconcileOverlayIndependentOnce } from './storeOverlayIndependent'
@@ -228,8 +230,10 @@ if (!gotSingleInstanceLock) {
     // second launch is the user asking for the APP, so the overlays parking is correct.
     logInfo('[everquest-companion] presence: second-instance raise (app relaunched)')
     if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.show()
-    mainWindow.focus()
+    beforeFirstShow(mainWindow, () => {
+      mainWindow.show()
+      mainWindow.focus()
+    })
   })
 
   void app.whenReady().then(() => {
@@ -440,9 +444,7 @@ if (!gotSingleInstanceLock) {
     // is a mechanism, the switch is a policy) — the same one-way dependency the IPC setter keeps.
     if (getPerfHudPrefs().enabled) startPerfSampler()
 
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
-    })
+    if (process.platform === 'darwin') installMacApp(getMainWindow, { open: restoreMainWindow, quit: requestQuit })
   })
 }
 
@@ -596,8 +598,7 @@ app.on('window-all-closed', () => {
   // and never rejecting, and `finally` so that nothing about it can leave a windowless process.
   void saveGapsOnLeaving().finally(() => {
     teardownAfterWindowsClosed()
-    if (process.platform === 'darwin') return
-    if (startedAgain && !installsOnQuit()) app.relaunch()
+    if (startedAgain && !installsOnQuit()) relaunchApp()
     app.quit()
   })
 })

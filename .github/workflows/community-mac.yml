@@ -1,0 +1,95 @@
+# Add the EXPERIMENTAL MAC files to a community release. IT STARTS BY ITSELF when a community-release.yml run (the
+# Windows release) ends in success, for that run's tag, and publishes. RELEASING.md, "The experimental Mac build".
+# Both chips built and started green on 2026-12-29. Adding files to a release and the retry have NEVER RUN YET: take
+# each out of this line after its first green run.
+#
+# By hand, to retry a release (chip: apple-silicon, intel or both):
+#   gh workflow run community-mac.yml --repo kaltinril/everquest-companion --ref main_community \
+#     -f tag=community-<version> -f chip=both -f publish=true      (without publish: build and start test only)
+# A plain test build of any branch that has this file, for no release:
+#   gh workflow run community-mac.yml --repo kaltinril/everquest-companion --ref <branch>
+# Its files belong to the run and are gone after two weeks. GitHub starts a workflow by hand only once its file is on the default branch.
+#
+# IT CANNOT HOLD WINDOWS, LINUX OR LATEST BACK. They do not know this workflow and never wait for it: this is a run of
+# its own, after the Windows one. A red run here means only that a Mac file is missing from the release.
+#
+# THE TWO CHIPS DO NOT WAIT FOR EACH OTHER. Each is one call of community-mac-chip.yml, which builds, starts and then
+# publishes that chip alone. A chip that fails publishes nothing; the other one does.
+#
+# BOTH ARE BUILT ON APPLE SILICON (`macos-15`). GitHub's Intel Mac, `macos-15-intel`, took none of the jobs asked of it on
+# 2026-12-28 and 29. The Intel app is then started under Rosetta, Apple's translator: no real Intel Mac has run it.
+#
+# NO MACHINE FREE: GitHub drops a job that no Mac took within about 15 minutes. For a release the chip then asks again by
+# itself, as a new run of this file for that chip, for at most 6 hours (scripts/community/retry-mac.mjs has the limits and why).
+# To stop it, cancel the run that is waiting. A plain test build, or one without publish, does not ask again: start it again by hand.
+#
+# `workflow_run` always runs main_community's copy of this file, so the release is named by TAG: the finished run's, or the
+# one typed. community-mac-chip.yml checks it before using it.
+
+name: community-mac
+run-name: community-mac ${{ inputs.tag || github.event.workflow_run.head_branch || github.ref_name }} ${{ inputs.ask && format('({0}, ask {1})', inputs.chip, inputs.ask) || '' }}
+
+on:
+  workflow_run:
+    workflows: [community-release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The published release, community-x.y.z (empty: a test build of the branch)'
+        type: string
+        default: ''
+      chip:
+        description: 'Which Mac to build for'
+        type: choice
+        options: [both, apple-silicon, intel]
+        default: both
+      publish:
+        description: 'Add the files to the release (off: build and test only)'
+        type: boolean
+        default: false
+      # The three below are filled in by the retry (retry-mac.mjs). By hand, leave them empty.
+      commit:
+        description: 'Leave empty (retry: the commit the Windows run built)'
+        type: string
+        default: ''
+      ask:
+        description: 'Leave empty (retry: how many times a machine was asked for)'
+        type: string
+        default: ''
+      since:
+        description: 'Leave empty (retry: when the first was asked for)'
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  chip:
+    name: ${{ matrix.chip }}
+    # After a Windows release: only a green one, started by a tag pushed to this repository.
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: >-
+          ${{ fromJSON(inputs.chip == 'intel' && '[{"os":"macos-15","chip":"x64"}]'
+          || inputs.chip == 'apple-silicon' && '[{"os":"macos-15","chip":"arm64"}]'
+          || '[{"os":"macos-15","chip":"arm64"},{"os":"macos-15","chip":"x64"}]') }}
+    # The most any job in the called file may have. Each takes its own part: the build job only reads.
+    permissions:
+      contents: write
+      actions: write
+      checks: read
+    uses: ./.github/workflows/community-mac-chip.yml
+    with:
+      os: ${{ matrix.os }}
+      chip: ${{ matrix.chip }}
+      tag: ${{ inputs.tag || github.event.workflow_run.head_branch || '' }}
+      windows-sha: ${{ github.event.workflow_run.head_sha || inputs.commit || '' }}
+      publish: ${{ github.event_name == 'workflow_run' || inputs.publish == true }}
+      ask: ${{ inputs.ask || '' }}
+      since: ${{ inputs.since || '' }}

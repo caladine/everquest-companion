@@ -212,10 +212,7 @@ function Drawn({ map, preview, choices, level, lit, marks }: PackPreviewProps & 
   const vp = useMapViewport({ bounds: useMemo(() => withNameRoom(map.bounds), [map]), id: map.zone, hostRef })
   const [layers, setLayers] = useState<readonly boolean[]>(ALL_LAYERS)
   const [all, setAll] = useState(false)
-  // the set's own map window, until the player turns it to see the set on the other
   const look = usePackLook()
-  const [ground, setGround] = useState<MapLook>(look)
-  useEffect(() => setGround(look), [look])
   const [read, setRead] = useState<number | null>(null)
   const drawing = preview.withLit
   useEffect(() => setRead(null), [drawing])
@@ -234,7 +231,7 @@ function Drawn({ map, preview, choices, level, lit, marks }: PackPreviewProps & 
             <FitScreenIcon fontSize="small" />
           </IconButton>
         </Stack>
-        <Box sx={FRAME_SX}>{drawing !== null && <PackMap map={map} drawing={drawing} vp={vp} hostRef={hostRef} layers={layers} look={look} ground={ground} all={all} lit={lit} read={read} onRead={setRead} />}</Box>
+        <Box sx={FRAME_SX}>{drawing !== null && <PackMap map={map} drawing={drawing} vp={vp} hostRef={hostRef} layers={layers} look={look} all={all} lit={lit} read={read} onRead={setRead} />}</Box>
         <CrowdStrip preview={preview} choices={choices} level={level} marks={marks} />
       </Box>
       <Box sx={{ order: 2, display: 'grid', gap: 1 }}>
@@ -264,19 +261,9 @@ function Drawn({ map, preview, choices, level, lit, marks }: PackPreviewProps & 
               { value: 'all', label: 'All, as in game', title: 'Every name, also where they overlap, as the game prints them' }
             ]}
           />
-          <ViewToggle
-            label="Ground"
-            value={ground}
-            onChange={setGround}
-            testId="maps-pack-ground"
-            options={[
-              { value: 'light', label: 'Light' },
-              { value: 'dark', label: 'Dark' }
-            ]}
-          />
         </Stack>
         <Typography variant="caption" sx={{ color: 'text.secondary', px: 1 }}>
-          These change only the preview. It is the app&apos;s own drawing of the map files, not a picture of the game: text size and ground differ with your game skin.
+          These change only the preview. For a light or dark map, use &quot;Map background in game&quot;. It is the app&apos;s own drawing of the map files, not a picture of the game: text size and ground differ with your game skin.
         </Typography>
       </Box>
     </>

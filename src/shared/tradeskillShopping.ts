@@ -15,6 +15,7 @@ import type { EraAsk } from './eraView'
 import type { ItemSource } from './itemSources'
 import { materialDrops, type BookRecipe, type BookSpell, type MaterialDrops } from './tradeskillBook'
 import { locatedSource, type GuideSource } from './tradeskillGuide'
+import { KIND_UNLISTED_TEXT, kindNames, kindText, noPriceText, type KindMember } from './tradeskillKinds'
 import { expandMaterials, type MaterialFacts, type NeedLine } from './tradeskillMaterials'
 import { lastPaid, ppText, type LastPaid } from './tradeskillMoney'
 import { spellMadeText } from './tradeskillSpells'
@@ -35,6 +36,8 @@ export type ShoppingWhere =
   | { kind: 'made'; recipe: BookRecipe; combines: number }
   | { kind: 'enchant'; bar: string }
   | { kind: 'words'; text: string }
+  /** A kind of item, not one: the items that work, empty when the page lists none. */
+  | { kind: 'anyOf'; members: readonly KindMember[] }
   | { kind: 'none' }
 
 export interface ShoppingLine extends NeedLine {
@@ -93,6 +96,7 @@ function boughtWhere(facts: ShoppingFacts, line: NeedLine): ShoppingWhere {
 }
 
 function whereOf(facts: ShoppingFacts, line: NeedLine): ShoppingWhere {
+  if (line.members !== undefined) return { kind: 'anyOf', members: line.members }
   if (line.bar !== undefined) return { kind: 'enchant', bar: line.bar }
   if (line.action === 'make' && line.made !== undefined) return { kind: 'made', recipe: line.made.recipe, combines: line.made.combines }
   return boughtWhere(facts, line)
@@ -183,6 +187,8 @@ export function whereText(where: ShoppingWhere): string {
       return enchantWords(where.bar)
     case 'words':
       return `Wiki: ${where.text}.`
+    case 'anyOf':
+      return kindText(where.members)
     case 'none':
       return ''
   }
@@ -192,7 +198,11 @@ export function whereText(where: ShoppingWhere): string {
 export function totalText(list: ShoppingList): string {
   if (list.lines.length === 0) return ''
   if (list.covered) return `Nothing to buy: you hold everything for ${String(list.combines)} ${list.combines === 1 ? 'combine' : 'combines'}.`
-  if (list.total === null) return `No total: your log has no price for ${list.unpriced.join(', ')}.`
+  if (list.total === null) {
+    const kinds = kindNames(list.lines.filter((line) => line.short > 0))
+    const plain = list.unpriced.filter((name) => !kinds.includes(name)).join(', ')
+    return noPriceText('No total', plain === '' ? '' : `your log has no price for ${plain}`, kinds)
+  }
   if (list.total === 0) return 'Nothing to buy from a merchant.'
   return `To buy, at the prices you last paid: ${ppText(list.total)}.`
 }
@@ -207,6 +217,14 @@ export function haveFromText(dumped: string | null, logInUse: boolean): string {
 }
 
 export const HAVE_UNKNOWN_TEXT = 'A blank Have is not known: there is no inventory dump to count it from, so its To buy is the full need.'
+
+/** The note under a list with a blank Have: the dump is not to blame when only a kind of item is unknown. */
+export function haveUnknownText(list: Pick<ShoppingList, 'lines'>): string {
+  const blank = list.lines.filter((line) => line.have === null)
+  if (blank.length === 0) return ''
+  if (blank.some((line) => line.members === undefined || line.members.length > 0)) return HAVE_UNKNOWN_TEXT
+  return `The Have of ${kindNames(blank).join(' and ')} is not known. ${KIND_UNLISTED_TEXT}`
+}
 
 function headLine(list: ShoppingList): string {
   const { recipe } = list
@@ -229,7 +247,7 @@ function copyLine(line: ShoppingLine): string {
 /** The list as plain text for the clipboard: a head line, a line per material, the total. */
 export function shoppingCopyText(list: ShoppingList): string {
   const lines = [headLine(list), ...list.lines.map(copyLine)]
-  if (!list.haveKnown) lines.push(HAVE_UNKNOWN_TEXT)
+  if (!list.haveKnown) lines.push(haveUnknownText(list))
   const total = totalText(list)
   if (total !== '') lines.push(total)
   return lines.join('\n')

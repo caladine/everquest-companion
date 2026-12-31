@@ -14,7 +14,11 @@ const port = parentPort
 const presence = linuxPresence(workerData as PresenceWorkerInit, {
   say: (line) => port?.postMessage(line),
   // Kept on native Wayland by the player: this app's windows are not X11 ones, so X11 positions do not fit them.
-  connect: () => (wantedOzonePlatform(process.env) === 'x11' ? connectX11(process.env) : Promise.resolve(null)),
+  connect: (ended) => {
+    if (wantedOzonePlatform(process.env) === 'x11') return connectX11(process.env, ended)
+    ended('not asked: the app was started for native Wayland')
+    return Promise.resolve(null)
+  },
   gameRunning: (root) => isGameRunningProc(root),
   cmdline: (pid) => readFile(`/proc/${String(pid)}/cmdline`, 'utf8'),
   now: () => performance.now()

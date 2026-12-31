@@ -72,6 +72,9 @@ export function handsWeaponLabel(name: string): string {
 /** What the key of a hand's swing of the Hands weapon ends with: never an item's own key. */
 export const HAND_SWING_KEY = '#hand-swing'
 
+/** Is this row a hand's swing of the Hands weapon (`handSwingRow`), not an item? */
+export const isHandSwing = (row: Pick<GearRow, 'key'>): boolean => row.key.endsWith(HAND_SWING_KEY)
+
 /**
  * THE HANDS WEAPON AS A HAND SWINGS IT, for a scorer that reads a row in a hand (the Best in slot sheet's
  * cells, its worn compare): the weapon block alone (skill, DMG, delay), worn in either hand. Its stats, worn

@@ -25,7 +25,8 @@ import {
   withoutPick,
   type SpellSetOverrides
 } from '../src/shared/spellSetOverrides'
-import { pairSavedWithSuggested, SUGGEST_PANE_KINDS, suggestSpellSet, suggestedSetText, type SuggestedSet } from '../src/shared/spellSetSuggest'
+import { pairSavedWithSuggested } from '../src/shared/spellSetPairing'
+import { SUGGEST_PANE_KINDS, suggestSpellSet, suggestedSetText, type SuggestedSet } from '../src/shared/spellSetSuggest'
 import type { ObservedSpellRanksSnap } from '../src/shared/spellRanks'
 
 const REAL = liftedUnlocks(buildLevelUnlocks())
@@ -44,17 +45,20 @@ test('with no picks every kind is what it was, field for field', () => {
 })
 
 test('a pick takes the one gem, in its place, and the rest of the set does not move', () => {
-  const plain = suggestSpellSet(REAL, MNS, 60, { kind: 'damage' })
+  const plain = suggestSpellSet(REAL, MNS, 60, { kind: 'pet' })
   const at = names(plain).indexOf('Emissary of Thule')
   assert.ok(at >= 0)
   const ranks: ObservedSpellRanksSnap = { 'spirit of the howler': { key: 'spirit of the howler', name: 'Spirit of the Howler', rank: 7, merges: 0, firstAt: 0, lastAt: 0 } }
-  const mine = suggestSpellSet(REAL, MNS, 60, { kind: 'damage', ranks, overrides: pick('damage', 'Emissary of Thule', 'Spirit of the Howler') })
+  const mine = suggestSpellSet(REAL, MNS, 60, { kind: 'pet', ranks, overrides: pick('pet', 'Emissary of Thule', 'Spirit of the Howler') })
   assert.deepEqual(names(mine), names(plain).with(at, 'Spirit of the Howler'))
   const g = mine.gems[at]
   assert.equal(g.pickedOver, 'Emissary of Thule')
   assert.equal(g.why, 'Pet summon, rank VII seen')
   assert.equal(g.level, 55)
   assert.equal(mine.ignored, undefined)
+  // A summon is no buff: there is nothing it could fail to stack with.
+  assert.equal(contestText(g), '')
+  assert.deepEqual(mine.buffs, plain.buffs)
   assert.match(suggestedSetText(mine, MNS, 60), /Spirit of the Howler \(rank VII\) .*\(your pick for Emissary of Thule\)/)
 })
 
@@ -74,14 +78,14 @@ test('a pick that cannot stand is named with its reason and the set is the sugge
     assert.deepEqual(names(s), names(suggestSpellSet(REAL, classes, 55, { kind: 'damage' })))
     return (s.ignored ?? []).map(ignoredPickText)
   }
-  const pet = plain.gems.find((g) => g.why === 'Pet')?.name ?? ''
-  assert.deepEqual(why(pick('damage', pet, 'Emissary of Thule')), [`Your pick Emissary of Thule (for ${pet}) is not used: needs level 59.`])
-  assert.deepEqual(why(pick('damage', pet, 'Emissary of Thule'), ['MNK', 'SHM', 'WAR'] as never), [
-    `Your pick Emissary of Thule (for ${pet}) is not used: none of these classes casts it.`
+  const heal = plain.gems.find((g) => g.why === 'Heal')?.name ?? ''
+  assert.deepEqual(why(pick('damage', heal, 'Emissary of Thule')), [`Your pick Emissary of Thule (for ${heal}) is not used: needs level 59.`])
+  assert.deepEqual(why(pick('damage', heal, 'Emissary of Thule'), ['MNK', 'SHM', 'WAR'] as never), [
+    `Your pick Emissary of Thule (for ${heal}) is not used: none of these classes casts it.`
   ])
-  assert.deepEqual(why(pick('damage', pet, 'No Such Spell')), [`Your pick no such spell (for ${pet}) is not used: the app does not know this spell.`])
+  assert.deepEqual(why(pick('damage', heal, 'No Such Spell')), [`Your pick no such spell (for ${heal}) is not used: the app does not know this spell.`])
   assert.deepEqual(why(pick('damage', 'Lifetap', 'Gate')), ['Your pick Gate (for Lifetap) is not used: Lifetap is not suggested now.'])
-  assert.deepEqual(why(pick('damage', pet, names(plain)[0])), [`Your pick ${names(plain)[0]} (for ${pet}) is not used: it is in the set already.`])
+  assert.deepEqual(why(pick('damage', heal, names(plain)[0])), [`Your pick ${names(plain)[0]} (for ${heal}) is not used: it is in the set already.`])
 })
 
 test('the picks are per kind, undo takes one away, and they survive the store (lowercase marks)', () => {
@@ -148,7 +152,7 @@ test('a spell the app reads no stats from says it cannot tell', () => {
 })
 
 test('the choices: the same job first, newest first, castable now, the set marked', () => {
-  const set = names(suggestSpellSet(REAL, MNS, 60, { kind: 'damage' }))
+  const set = names(suggestSpellSet(REAL, MNS, 60, { kind: 'pet' }))
   const list = pickChoices(REAL.spells, { classes: MNS, level: 60 }, 'Emissary of Thule', set)
   assert.equal(list[0].name, 'Emissary of Thule')
   assert.equal(list[0].inSet, true)

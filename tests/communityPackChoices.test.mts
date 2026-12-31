@@ -10,9 +10,10 @@ import { PACK_FOLDER, PACK_MARK_FILE } from '../src/main/maps/packFolder'
 import { packStatus } from '../src/main/maps/packStatus'
 import { parseMapText } from '../src/main/maps/parseMap'
 import { nodeGameFileIo, type GameFileIo } from '../src/main/macros/gameFileSend'
-import { PACK_SYMBOLS_KEY, isDefaultChoices, loadPackKinds, loadPackNarrow, loadPackPicks, loadPackSymbols, packChoiceKey, resetPackChoices, savePackKind, savePackNarrow, savePackPicks, savePackSymbols, undoPackMix } from '../src/renderer/src/features/maps/packChoices'
+import { PACK_LEVELS_KEY, PACK_SYMBOLS_KEY, isDefaultChoices, loadPackKinds, loadPackLevels, loadPackNarrow, loadPackPicks, loadPackSymbols, packChoiceKey, resetPackChoices, savePackKind, savePackNarrow, savePackPicks, savePackSymbols, undoPackMix } from '../src/renderer/src/features/maps/packChoices'
 import { CROWDED, mobMarkerKinds, packKey, packMarkers } from '../src/renderer/src/features/maps/packMarkers'
 import { packCrowded, packKept, packLeftOut, packRefused, packStale, packSummary, packTrouble } from '../src/renderer/src/features/maps/packWords'
+import { START_LEVELS } from '../src/shared/packLevels'
 import { DEFAULT_KINDS, MARKER_KINDS, PACK_STYLES, noCounts, portLandings, symbolReach, voidlingMarker, type MapMarker, type MarkerKind, type PackMade } from '../src/shared/mapMarkers'
 import { contrastRatio } from '../src/shared/quests/questLegend'
 import type { VoidlingSpot } from '../src/shared/voidlings'
@@ -85,7 +86,7 @@ test('the choices are kept, reset, and fall back to the default when what is sto
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), removeItem: (k: string) => kept.delete(k) } })
   try {
     for (const bad of ['', 'yes', '{"on":', 'null']) for (const k of MARKER_KINDS) kept.set(packChoiceKey(k), bad)
-    assert.ok(isDefaultChoices({ kinds: loadPackKinds(), symbols: loadPackSymbols() }), 'unreadable is the default')
+    assert.ok(isDefaultChoices({ kinds: loadPackKinds(), symbols: loadPackSymbols(), levels: loadPackLevels() }), 'unreadable is the default')
     kept.clear()
     kept.set(packChoiceKey('merchant'), '0')
     kept.set(packChoiceKey('guard'), '1')
@@ -96,13 +97,13 @@ test('the choices are kept, reset, and fall back to the default when what is sto
     savePackKind('voidling', false)
     savePackKind('guard', true)
     savePackSymbols(false)
-    assert.deepEqual([...kept], [[packChoiceKey('voidling'), '0'], [packChoiceKey('guard'), '1'], [PACK_SYMBOLS_KEY, '0']])
+    assert.deepEqual([...kept], [[PACK_LEVELS_KEY, JSON.stringify(START_LEVELS)], [packChoiceKey('voidling'), '0'], [packChoiceKey('guard'), '1'], [PACK_SYMBOLS_KEY, '0']])
     savePackNarrow({ questClasses: ['MNK'], questScope: 'shared' })
     savePackPicks([{ type: 'npc', page: 'Boss', name: 'Boss' }])
     const mix = loadPackKinds()
     resetPackChoices()
-    assert.deepEqual([...kept.keys()], ['eq.maps.pack.picks'], 'the defaults store nothing, and the picks stay the player\'s')
-    assert.ok(isDefaultChoices({ kinds: loadPackKinds(), symbols: loadPackSymbols() }))
+    assert.deepEqual([...kept.keys()], [PACK_LEVELS_KEY, 'eq.maps.pack.picks'], 'the default kinds store nothing, and the picks stay the player\'s')
+    assert.ok(isDefaultChoices({ kinds: loadPackKinds(), symbols: loadPackSymbols(), levels: loadPackLevels() }))
     assert.deepEqual(loadPackPicks().map((p) => p.page), ['Boss'])
     undoPackMix()
     assert.deepEqual([loadPackKinds(), loadPackSymbols(), loadPackNarrow()], [mix, false, { questClasses: ['MNK'], questScope: 'shared', gmClasses: [] }], 'Undo brings the whole mix back')

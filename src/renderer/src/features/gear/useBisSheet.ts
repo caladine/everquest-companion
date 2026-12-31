@@ -15,7 +15,7 @@ import { higherMana, manaTotals } from '@shared/planner/manaStat'
 import { arrangementApplies, placementOf, type BisArrangement } from '@shared/planner/bisArrange'
 import { keepWornInPlace } from '@shared/planner/bisWornSide'
 import type { GearRow } from '@shared/planner/gear'
-import { countedState, markOwnRank, mergedSince, wornRanks, type WornRanks } from '@shared/planner/ownRank'
+import { mergedSince, wornRanks, type WornRanks } from '@shared/planner/ownRank'
 import type { BisLocks } from '@shared/planner/bisLocks'
 import type { OutsideStats } from '@shared/planner/statOutside'
 import { attributeCaps, itemHasteRoom, type StatCaps } from '@shared/planner/statCaps'
@@ -31,7 +31,7 @@ import { activeSetup, type BisPrefs } from './bisPrefs'
 import { loadoutTotals, totalsRows } from './bisText'
 import { collectionOnlyKeys } from './gearOwnership'
 import { useGearClasses, useGearCompare, useGearIndex, useGearOwnership, useUpgradeState } from './gearData'
-import { wornCell } from './gearCompare'
+import { sheetWornCell } from './gearCompare'
 import type { ManaSides } from './bisManaText'
 import { keepManaSide } from './manaSide'
 import { scaleAll } from './gearFilter'
@@ -47,9 +47,8 @@ function useWorn(compare: ReturnType<typeof useGearCompare>, state: ItemUpgradeS
     const cells = new Map<PlanSlotId, WornCell>()
     const rows: GearRow[] = []
     for (const [cell, host] of compare.equipped) {
-      // At the slider's state, as the candidates are, with its own Amplification (gearCompare.ts `wornCell`).
-      const read = wornCell(host, compare.byKey, countedState(state, host.tier, keepRank))
-      const worn = read.row === undefined ? read : { ...read, row: markOwnRank(read.row, state, host.tier, keepRank) }
+      // At the slider's state, as the candidates are, with its own Amplification and without another item's exaltation (gearCompare.ts `sheetWornCell`).
+      const worn = sheetWornCell(host, compare.byKey, state, keepRank)
       if (mergedSince(tiers, host.name, host.tier, compare.exportedAt)) worn.mergedSince = true
       // What is worn gives its stats, except in Ammo (owner, 2026-12-13: "all ammo slot items give no stats when in ammo").
       if (worn.row !== undefined && cell !== 'AMMO') rows.push(worn.row)
@@ -73,7 +72,7 @@ export function useBisInputs(prefs: BisPrefs) {
   const ambi = useAmbidexterity(prefs.ambidexterity)
   // The character's logged skills (largest stated) beat the cap tables for Dual Wield, Double and Triple Attack.
   const skills = useLoggedSkills()
-  const model = useTierModel(rows, classes.classes, prefs.level, { ambidexterity: ambi.on, skills })
+  const model = useTierModel(rows, classes.classes, prefs.level, { ambidexterity: ambi.rank, skills })
   // The attribute cap: hard 510, or the soft cap the log's reincarnations and the AA ranks give (owner, 2026-11-25).
   const statCap = useReincarnationCap()
   const statCaps = useMemo(() => attributeCaps(statCap), [statCap])

@@ -22,11 +22,11 @@
 // 2026-12-06). Merchant sales are never coin rows: they are the kept loot they paid for.
 //
 // LEVELS ARE THE DING (Part A's design law). Gold and motes are filed at the level the player WAS
-// at: the previous ding's level while the next ding is one higher. A stretch that ends in a LOWER
-// ding (a loadout swap or a reincarnation) is split at the reincarnation, or, from the cap, at the
-// latest of the first stated percent, the last login and one level of stated percent back from the
-// lower ding (levelingGuideSpans.ts `splitAt`: a swap prints nothing, and the cap can state a percent); any other such
-// stretch is at no known level and left out. Never zoneHistory's stated-level series (the Befallen-at-44 report).
+// at, by what the log proves (levelingGuideSpans.ts: dings, your own `/who` rows, reincarnations, one
+// level of percents, the cap's lines with none). A loadout swap prints nothing, so two dings one apart
+// can hold hours on another loadout: those are filed at its level, and count in no ding's level or
+// hours. Time at no known level is left out and reported (`unknownHours`). Never zoneHistory's
+// stated-level series (the Befallen-at-44 report).
 //
 // BASE RATE: a climb's levels times its penalty's multiplier, with each XP sample inside an XP event
 // divided by the event's boost. The penalty is reincarnationPenalty.ts's rule: 10% x the highest
@@ -84,6 +84,10 @@ export interface GuideLogInput {
    *  a stretch's level needs the logins and percents up to its next ding (scripts/community/devRouteLib.mts
    *  joins the pieces first). */
   window?: { from: number; to: number }
+  /** The developer's route's running total (scripts/community/devRouteCount.mts): only what falls in this span
+   *  is counted, each thing once by its own instant: a ding (its whole stretch with it) after `from` up to
+   *  `to`, and an active gap by its end, coin and loot from `from` until before `to`. Nothing is trimmed. */
+  count?: { from: number; to: number }
 }
 
 /** A climb's key: the reincarnation that started it, or `pre` for the time before the first. */
@@ -109,6 +113,8 @@ export interface GuideLog {
   /** `(with a bonus)` lines outside every known XP event: left as recorded, flagged in the UI */
   unknownBonus: { lines: number; first: number | null }
   activeHours: number
+  /** of those, the hours at no known level: in no gold or mote row */
+  unknownHours: number
   /** per level row (same zone, ding and mode), the experience lines it was measured from: one per
    *  kill that paid the player XP, solo or party (the leveling advisor's kills; levelingAdvisor.ts) */
   kills: readonly LevelKillRow[]
@@ -273,6 +279,8 @@ interface Timed {
   boost: XpBoosts
   /** per XP line, earned where the player stood (`ownXp`) */
   own: readonly boolean[]
+  /** the level being played at an instant, or null (levelingGuideSpans.ts) */
+  levelAt: (t: number) => number | null
 }
 
 /** A visit's key: `<visit start>#<mode>|<zone>`; `byVisit` shares are split per visit. */
@@ -282,23 +290,30 @@ const unvisit = (k: Key): [number, Key] => {
   return [Number(k.slice(0, i)), k.slice(i + 1)]
 }
 
-function gatherShares(o: { snap: ProgressionSnap; w: Where; timed: Timed; t0: number; t1: number; byVisit?: boolean }): Map<Key, Share> {
-  const { snap, w, t0, t1 } = o
+/** What a ding's stretch gathered at the level being gained. Another loadout's lines and time in it are not
+ *  the ding's; a line at no known level counts in the ding's total and in no zone. */
+function gatherShares(o: { snap: ProgressionSnap; w: Where; timed: Timed; t0: number; ding: LevelEvent; byVisit?: boolean }): Map<Key, Share> {
+  const { snap, w, t0 } = o
+  const t1 = o.ding.ts
+  // the ding's own second still belongs to the level it ends
+  const levelAt = (ts: number): number | null => o.timed.levelAt(Math.min(ts, t1 - 1))
   const { gaps, gapTs } = o.timed
   const m = new Map<Key, Share>()
   const by = (k: Key, visit: number): Key => (o.byVisit === true ? visitKey(visit, k) : k)
   for (let i = lastAtOrBefore(snap.expTs, t0) + 1; i < snap.expTs.length && snap.expTs[i] <= t1; i++) {
     const ts = snap.expTs[i]
     const zone = w.zone(ts)
-    if (zone === null) continue
+    const level = levelAt(ts)
+    if (zone === null || (level !== null && level !== o.ding.level - 1)) continue
     // Earned elsewhere: part of the level, credited to no zone (`ELSEWHERE`, skipped by levelRows).
-    const s = shareOf(m, o.timed.own[i] ? by(keyOf(zone, (snap.expFlag[i] & 2) !== 0 ? 'G' : 'S'), w.visitStart(ts)) : ELSEWHERE)
+    const s = shareOf(m, o.timed.own[i] && level !== null ? by(keyOf(zone, (snap.expFlag[i] & 2) !== 0 ? 'G' : 'S'), w.visitStart(ts)) : ELSEWHERE)
     s.n++
     const pct = snap.expPct[i] >= 0 ? snap.expPct[i] : 0
     s.pct += pct
     s.pctBase += pct / o.timed.boost.factor(ts, snap.expFlag[i])
   }
   for (let i = lastAtOrBefore(gapTs, t0) + 1; i < gaps.length && gaps[i].ts <= t1; i++) {
+    if (levelAt(gaps[i].ts) !== o.ding.level - 1) continue
     shareOf(m, by(keyOf(gaps[i].zone, gaps[i].mode), gaps[i].visit)).ms += gaps[i].ms
   }
   return m
@@ -367,11 +382,12 @@ function levelRows(
   const byVisit: LevelAcc = new Map()
   let measured = 0
   const win = input.window
+  const span = input.count
   const inWindow = (t0: number, t1: number): boolean =>
-    win === undefined || (t1 >= win.from && t1 <= win.to && t0 >= win.from)
+    (win === undefined || (t1 >= win.from && t1 <= win.to && t0 >= win.from)) && (span === undefined || (t1 > span.from && t1 <= span.to))
   for (const { t0, ding } of measuredDings(input.dings, reinc)) {
     if (!inWindow(t0, ding.ts)) continue
-    const split = splitLevel(gatherShares({ snap: input.snap, w, timed, t0, t1: ding.ts }))
+    const split = splitLevel(gatherShares({ snap: input.snap, w, timed, t0, ding }))
     if (split === null) unstated++
     // A level earned wholly elsewhere, or with no stated percent, ranks no zone (none is invented).
     const parts = (split ?? []).filter((p) => p[0] !== ELSEWHERE)
@@ -383,7 +399,7 @@ function levelRows(
     const level = (raw: number, evBase: number): number => (input.rate === 'raw' ? raw : evBase * factor)
     addParts(acc, parts, ding.level, level)
     // the same level split over visits: the same stated percents, keyed by visit too
-    addParts(byVisit, splitLevel(gatherShares({ snap: input.snap, w, timed, t0, t1: ding.ts, byVisit: true })) ?? [], ding.level, level)
+    addParts(byVisit, splitLevel(gatherShares({ snap: input.snap, w, timed, t0, ding, byVisit: true })) ?? [], ding.level, level)
   }
   const rows = [...acc.values()].map(([zone, d, mode, lv, h]): LevelRow => [zone, d, mode, lv, h])
   const kills = [...acc.values()].map(([zone, d, mode, , , , n]): LevelKillRow => [zone, d, mode, n])
@@ -462,21 +478,25 @@ function addKept(book: GoldBook, prices: KeptPrices, ev: LootEvent): void {
   for (const row of rows) row[5] += value / 1000
 }
 
+/** An active gap's end, a coin line or a loot inside `GuideLogInput.count`. */
+const inCount = ({ count }: GuideLogInput, t: number): boolean => count === undefined || (t >= count.from && t < count.to)
+
 function farmRows(
   input: GuideLogInput,
   w: Where,
   gaps: readonly Gap[],
-  spans: readonly LevelSpan[]
+  levelAt: (t: number) => number | null
 ): { gold: GoldRow[]; motes: MoteRow[]; visits: FarmVisitRow[] } {
   const { snap } = input
   const win = input.window
-  const inWin = (t: number): boolean => win === undefined || (t >= win.from && t <= win.to)
+  const inWin = (t: number): boolean => (win === undefined || (t >= win.from && t <= win.to)) && inCount(input, t)
   // "Since": loot outside the window is left out; prices still come from every instant sale
   const loot = input.loot.filter((ev) => inWin(ev.ts))
-  const book = new GoldBook(w, levelLookup(spans))
+  const book = new GoldBook(w, levelAt)
   // ONE RULE with "Since" on or off (and under a run): a gap's time goes to the level at its end.
   // A window only trims the gaps at its edges (guideFromLog), it never re-splits them at dings.
   for (const g of gaps) {
+    if (!inWin(g.ts)) continue
     const level = book.levelAt(g.ts)
     if (level === null || w.zone(g.ts) === null) continue
     book.cell(g.zone, level, g.mode)[3] += g.ms / HOUR
@@ -514,8 +534,9 @@ export function guideFromLog(input: GuideLogInput): GuideLog {
     return ms > 0 ? [{ ...g, ts, ms, mode: w.mode(ts) }] : []
   })
   const boost = xpBoosts(snap)
-  const lv = levelRows(input, w, { gaps, gapTs: gaps.map((g) => g.ts), boost, own }, { reinc, book: penaltyBook(found) })
-  const { gold, motes, visits } = farmRows(input, w, gaps, levelSpans(input.dings, reinc, snap))
+  const levelAt = levelLookup(levelSpans(input.dings, reinc, snap))
+  const lv = levelRows(input, w, { gaps, gapTs: gaps.map((g) => g.ts), boost, own, levelAt }, { reinc, book: penaltyBook(found) })
+  const { gold, motes, visits } = farmRows(input, w, gaps, levelAt)
   const from = Math.max(floorOf(snap, 'exp'), win?.from ?? -Infinity)
   const start = lastAtOrBefore(snap.expTs, from - 1) + 1
   const end = lastAtOrBefore(snap.expTs, win?.to ?? Infinity) + 1
@@ -532,6 +553,7 @@ export function guideFromLog(input: GuideLogInput): GuideLog {
     levelsUnstated: unstated,
     kills: lv.kills,
     activeHours: gaps.reduce((a, g) => a + g.ms, 0) / HOUR,
+    unknownHours: gaps.reduce((a, g) => a + (levelAt(g.ts) === null && inCount(input, g.ts) ? g.ms : 0), 0) / HOUR,
     unknownBonus: { lines: scopedBoost.unknown, first: scopedBoost.unknownFirst }
   }
 }

@@ -31,6 +31,12 @@ One helper holds each rule; call it, never copy it.
   `shared/planner/handsWeapon.ts`. It reads the item's weapon block, not the name; today only Celestial Fists fits, and
   `handsWeapon.test.mts` fails on a second one, which is a new fact to check. The swing carries no stats, effects or flags,
   so nothing counts twice. An item that replaces the Hands weapon also takes its swing out of each bare hand.
+  - An empty hand's cell carries the swing with its score (`BisCell.swingsFromHands`); a card or hover reads it with
+    `bisHandsText.shownPick`, never the pick alone, or the hover compares with nothing. The total holds the same points.
+  - HANDS shows the fists' DMG, delay and ratio as words. Their ratio has no row and no points there, because it swings in the hands.
+  - **When the worn weapon is better today, the empty hand's card and hover say so** (`bisHandsText.wornBetterText`, owner,
+    2026-12-29): both ratios with the rank each is read at, then "turn on Keep higher ranks", or keep the weapon until the fists are
+    raised when that switch would not change the pick. Guard: `tests/bisWornBetter.test.mts`.
 - **A bow's ratio** = (its damage + the arrow's damage + half the arrow's elemental damage) / the bow's delay (Malkil).
 - **Worn haste does not stack:** the highest counts, once for the whole loadout.
 - **A socketed item is usable only by the classes both items allow; no class in common means the game refuses the
@@ -100,8 +106,11 @@ One helper holds each rule; call it, never copy it.
 - The wiki's page text `Dmg Bon` is the bonus at the viewer's level. It is shown, never scored; the model works out its own.
 - Not used, unconfirmed: the wiki takes 2 x DMG as the average hit, while the owner's log averages about 5 x DMG a punch
   (17,236 hits). That would make the damage bonus matter less.
-- Off hand: weight = Dual Wield skill / 400 (x 1.32 with Ambidexterity, at most 1). It gets no damage bonus and no triple
-  attack. Above level 50 only the owner's level 55 skill window is measured (`MEASURED_AT_55`); the rest is the 50 cap.
+- **A ratio is shown as the game shows it first, then what it counts as**: "1H ratio 1.64, counts 1.94 (+0.30 damage bonus)"
+  (`bisText.ratioText`; owner, 2026-12-28: "why does the app show the wrong ratios?"). In a hover the cell reads "1.94 (own 1.64)".
+- Off hand: weight = Dual Wield skill / 400 (x 1.32 with Ambidexterity, at most 1). It gets no triple attack, and no damage bonus
+  below Ambidexterity rank 2, which gives it 20% of the bonus (`meleeModel.offHandBonus`, the AA's own text). Not proven: that the
+  text's "minimum damage bonus" is the main hand's bonus. The board's own tick knows no rank and reads as rank 1. Above level 50 only the owner's level 55 skill window is measured (`MEASURED_AT_55`); the rest is the 50 cap.
 - The character's logged skills beat the tables. The engine keeps the largest level ever stated for a skill (owner: "keep
   the largest and never re-read").
 - A weapon whose logged skill is under half the best weapon skill gets a warning, not a lower score: the wiki has no
@@ -148,8 +157,8 @@ One helper holds each rule; call it, never copy it.
 - Nobody knows where to get it = "?" (`sourceText.sourceUnknown`), and the player's own loot of it takes the "?" away.
 - Class pins are per character. The old machine-wide key is read as the fallback (`'*'`) only while the new key is absent.
 - `eq.gear.hiddenCols`: absent means the player never chose (Source and Classes hidden); a stored empty list means show all.
-- Open: with every toolbar control shown, the Owned toggle ends about 60 px past the content at 1280 px. The owner decides whether
-  the toolbar wraps. `gearColumnSteps.mts` hides one control before its width check, so no test sees it.
+- The toolbar wraps (`GearFilterBar.tsx`, since 2026-12-11), so with every control shown nothing ends past the content.
+  `gearColumnSteps.mts` still hides one control before its width check, so no test measures the full toolbar.
 
 ## Best in slot: scoring
 
@@ -223,7 +232,18 @@ One rule for this sheet and the Pet Den's, `shared/planner/ownRank.ts` (Malkil, 
   search, the scores, the totals and the worn side alike (`GearRow.ownRank` marks the row). Never show a rank the score was not worked out at.
 - Each worn cell reads its own copy. In a cell where it is not worn, a worn item keeps its rank only while no more copies are held than
   worn; otherwise the bag's copy would borrow it. So one item can score differently in two cells: compare `Scored` per cell, never by key.
-- Its own rank brings its own Amplification and Worn socket (`gearCompare.wornCell`).
+- Its own rank brings its own Amplification (`gearCompare.sheetWornCell`).
+- **A worn +11 with its Amplification slot filled is read amplified as a pick too**, whatever the switch and the Amplified box say
+  (`GearRow.ownAmplified`): what is worn counts its own slot, and an amplification cannot be moved. So the Worn line and the
+  pick of one item in one cell always read the same, and it can hold a slot against an item read un-amplified. To compare both
+  amplified, tick the box.
+- **An item is compared for itself: another item's exaltation in its Worn socket counts on neither side** (owner, 2026-12-28), because
+  it can be moved to whatever replaces the item. The worn copy is read with its own worn effect, in the scores, the totals, the caps, haste,
+  targets and the Zone page's upgrades. The card, the hover and a line under the totals say what is left out (`WornCell.leftOut`).
+  An amplification, another item's too, cannot be moved, so it stays counted. The Gear hover and the Character tab show what is really worn.
+- **An emptied Worn socket: the pick in that place reads that very copy, without its own worn effect** (`GearRow.ownEmptied`, ownRank.ts
+  rule 4). The card and the hover say so. The item's own exaltation in its own socket reads as the item itself (`gearCompare.ownSocket`).
+- Look up a socketed exaltation with `wornEffect.exaltationRecord`: a few items are listed only as "<name> (Exaltation)".
 - The Zone page's upgrades follow the switch, because they read this sheet. The Gear table and BEST stay at the slider.
 - "Can be upgraded" (purple) is judged only for a pick worn in that very cell, so it never meets amber.
 - **Never say it when the log has merged that item higher since the export or the pet's check was read** (`mergedSince`, from the `itemTiers`
@@ -247,8 +267,12 @@ One rule for this sheet and the Pet Den's, `shared/planner/ownRank.ts` (Malkil, 
 
 - Shared pieces with the Pet Den's sheet are in `gear/BisParts.tsx`; change them there.
 - **Names never break inside a word** (owner: "NEVER happens again!"). The name column has no `minWidth: 0` and no
-  `overflowWrap: 'anywhere'`; the least card width is worked out from the names, the badges and the buttons
-  (`sheetCardWidth.ts`). Something new on a row must be counted there.
+  `overflowWrap: 'anywhere'`; a long name wraps at a space, and a Next best row's marks and place chip go under a name they do
+  not fit beside.
+- **The number of columns follows the room there is, never the items, switches, slider or filters** (owner, 2026-12-28, "why does turning
+  on keep higher ranks make this change to larger widths"). One least card width for both sheets, `SHEET_CARD_MIN` in `BisParts.tsx`,
+  with the share of item names it holds on one line; measure again before changing it. It was once worked out from the listed names:
+  do not go back. Guard: e2e `cardColumnSteps.mts`.
 - **Cards line up in rows** (owner, on staggered tops: "ewwww ugly", and on a stretched empty row before that). An open card
   hangs over the rows below instead of stretching its row (`lib/AlignedGrid.tsx`). Packed columns were tried and refused.
 - The page must not scroll sideways: a wide table scrolls in its own box. An `overflow: hidden` box still scrolls on a drag

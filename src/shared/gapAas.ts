@@ -12,9 +12,10 @@
 import { plural } from './plural'
 import type { GapKind, GapRow } from './gaps'
 import { AA_TABLE, type AaSection, type AaTableRow } from './aaTable.generated'
-import { AA_CORRECTIONS, correctionAgrees, correctionTarget, withCorrection, type AaCorrection, type AaField, type AaRow, type AaSource } from './aaOfficial'
+import { AA_CORRECTIONS, aaValueText, correctionAgrees, correctionTarget, withCorrection, type AaCorrection, type AaField, type AaRow, type AaSource } from './aaOfficial'
 import { aaFold, aaLogAas, aaLogMatch, type LogAa } from './aaLogMatch'
 import { aaLedger, type AaAbilityRow } from './aaLedger'
+import { splitRankNotes } from './aaRankLists'
 import { aaKey } from './aaRanks'
 import type { AASpendLike } from './aa'
 
@@ -88,15 +89,20 @@ export function aaRowWikitext(row: AaRow, isNew: boolean): string {
 /** The Description's `Ability Timer(s): <n>` number, as the page writes it. */
 const timerOf = (text: string): string => /Ability Timer\(s\):\s*(\d+)/i.exec(text)?.[1] ?? '?'
 
-/** The Description's `Requirements: Level` list, as the page writes it. */
-const levelsOf = (text: string): string => /Requirements:\s*(Level\s+[\d?]+(?:\s*\/\s*[\d?]+)*)/i.exec(text)?.[1] ?? 'no level'
+/** The level the page states: a rank's own sentence when it has one, else the `Requirements: Level` list as written. */
+const levelsOf = (text: string, rank: number): string => {
+  const own = splitRankNotes(text).levels.get(rank)
+  return own === undefined ? levelList(text) : `rank ${String(rank)} at Level ${String(own)}`
+}
+
+const levelList = (text: string): string => /Requirements:\s*(Level\s+[\d?]+(?:\s*\/\s*[\d?]+)*)/i.exec(text)?.[1] ?? 'no level'
 
 const said = (row: AaTableRow, field: AaField, c?: AaCorrection): string =>
-  field === 'text' && c?.levelAt !== undefined ? levelsOf(row.text) : ({ row: 'no row', name: row.name, ranks: plural(row.ranks, 'rank'), cost: `cost ${row.cost}`, text: 'a Description without it', hk: 'a hotkey cell without it', timer: `ability timer ${timerOf(row.text)}`, removed: 'the AA as current', header: 'the header' })[field]
+  field === 'text' && c?.levelAt !== undefined ? levelsOf(row.text, c.levelAt.rank) : ({ row: 'no row', name: row.name, ranks: plural(row.ranks, 'rank'), cost: `cost ${row.cost}`, text: 'a Description without it', hk: 'a hotkey cell without it', timer: `ability timer ${timerOf(row.text)}`, removed: 'the AA as current', header: 'the header' })[field]
 
 /** What the corrected Description should say: the level list, a rank's value, or the words added. */
 const textShould = (row: AaRow, c?: AaCorrection): string =>
-  c?.levelAt !== undefined ? levelsOf(row.text) : c?.valueAt === undefined ? `the Description adds "${c?.append ?? ''}"` : `the Description gives rank ${String(c.valueAt.rank)}'s value, ${String(c.valueAt.value)}`
+  c?.levelAt !== undefined ? levelsOf(row.text, c.levelAt.rank) : c?.valueAt === undefined ? `the Description adds "${c?.append ?? ''}"` : `the Description gives rank ${String(c.valueAt.rank)}'s value, ${aaValueText(c.valueAt.value)}`
 
 /** What the corrected row should say of one field. */
 function should(row: AaRow, field: AaField, c?: AaCorrection): string {

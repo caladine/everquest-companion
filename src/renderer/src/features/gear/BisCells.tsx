@@ -29,20 +29,21 @@ import type { ObtainNote } from '@shared/planner/bisObtainable'
 import { fitsCell, isLoreRow } from '@shared/planner/bisSheet'
 import { lockable, type BisLocks } from '@shared/planner/bisLocks'
 import type { GearRow } from '@shared/planner/gear'
+import { gearRatio } from '@shared/planner/gearScale'
 import type { TierSetup } from '@shared/planner/tierChips'
 import { REVAMP_ERA_TAGS, weaponKindOf, type TierModel } from '@shared/planner/tierWeights'
 import type { PlanSlotId } from '@shared/planner/types'
 import { ownedNote } from '@shared/owned'
-import BisCompare, { type WornCell } from './BisCompare'
+import BisCompare, { LeftOutLine, WornBetterLine, type WornCell } from './BisCompare'
 import { handsSwingWorn } from './gearCompare'
-import { ItemLine, NextBestList, NextBestRow, SheetCard, SheetGrid, SwapMenu, useSheetCardMin, type CardMove, type ItemDoors, type LockDoor } from './BisParts'
-import { CardTags, marksOf, nameBadges, ownedTag, replacedTag, type CardTag, type LootedItem } from './BisTags'
+import { ItemLine, NextBestList, NextBestRow, SheetCard, SheetGrid, SwapMenu, type CardMove, type ItemDoors, type LockDoor } from './BisParts'
+import { CardTags, marksOf, nameBadges, ownedTag, replacedTag, type CardTag } from './BisTags'
 import { rankTags } from './WornRank'
 import { upgradeTo } from '@shared/planner/ownRank'
-import { placeLabel, useItemPlaceOf } from '../../lib/mobPlaces'
 import { useLootedItem } from '../../lib/lootedByYou'
 import { swapTargets } from '@shared/planner/bisArrange'
 import { bowText } from './bisBowText'
+import { handSwingText, handsWeaponText, shownPick, wornBetterText } from './bisHandsText'
 import { SKILL_MOD_UNITS, placeText } from './bisModText'
 import { arrowText, cellLabel, hasteNote, skillModBlockText, skillModLabel, skillModNote, termText, weaponSkillText } from './bisText'
 import { skillModBlocks, skillModParts, withoutSkillMods } from '@shared/planner/bisSkillMods'
@@ -233,13 +234,21 @@ function UnmetLock({ cell, locks }: { cell: BisCell; locks: SheetLocks | undefin
   )
 }
 
+/** A weapon worn in Hands, on its HANDS card and Next best row: its own DMG, delay and ratio, which an empty hand swings. */
+function HandsWeaponLine({ row, cell }: { row: GearRow; cell: PlanSlotId }): JSX.Element | null {
+  const text = cell === 'HANDS' ? handsWeaponText(row) : undefined
+  return text === undefined ? null : <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="bis-hands-weapon">{text}</Typography>
+}
+
 /** The ratio a Next best row is ranked by first, a bow's own beside it when an arrow is counted. */
 function RatioNote({ pick, cell, model }: { pick: BisPick; cell: PlanSlotId; model: TierModel }): JSX.Element | null {
   if (pick.damageFirst === undefined) return null
   const alone = model.arrow === undefined ? undefined : bowIn(pick.row, cell, model)
+  const [own, counts] = [gearRatio(pick.row.stats)?.toFixed(2), pick.damageFirst.toFixed(2)]
+  const said = alone !== undefined ? `ratio ${counts} (bow alone ${alone.ownRatio})` : own === undefined || own === counts ? `ratio ${counts}` : `ratio ${own}, counts ${counts}`
   return (
     <Typography variant="caption" sx={{ color: 'info.main', fontVariantNumeric: 'tabular-nums' }} data-testid="bis-next-ratio">
-      {`ratio ${pick.damageFirst.toFixed(2)}${alone === undefined ? '' : ` (bow alone ${alone.ownRatio})`}`}
+      {said}
     </Typography>
   )
 }
@@ -250,7 +259,8 @@ function nextNotes(r: BisPick, cell: BisCell, props: BisCellsProps): JSX.Element
   const estimate = modLabel(r.skillMods, props)
   const blocked = modBlocked(r.row, cell, props)
   const replaced = replacedTag(r.row)
-  if (replaced === null && [warn, r.damageFirst, estimate, blocked].every((x) => x === undefined)) return null
+  const fists = cell.cell === 'HANDS' ? handsWeaponText(r.row) : undefined
+  if (replaced === null && [warn, r.damageFirst, estimate, blocked, fists].every((x) => x === undefined)) return null
   return (
     <>
       {replaced !== null && (
@@ -260,6 +270,7 @@ function nextNotes(r: BisPick, cell: BisCell, props: BisCellsProps): JSX.Element
         <Typography variant="caption" title={warn} sx={{ color: 'warning.main' }} data-testid="bis-skill-warning">untrained</Typography>
       )}
       <RatioNote pick={r} cell={cell.cell} model={props.model} />
+      <HandsWeaponLine row={r.row} cell={cell.cell} />
       <SkillModLine mods={r.skillMods} label={estimate} />
       <ModBlockedLine text={blocked} />
       {cell.modItem?.pick === r && <Typography variant="caption" sx={{ color: 'text.disabled' }} data-testid="bis-mod-place">{placeText(cell.modItem.place, cell.modItem.of)}</Typography>}
@@ -293,24 +304,56 @@ function NextBest({ cell, worn, props, onInner }: { cell: BisCell; worn: WornCel
 /** Why a cell is empty: closed by a two-hander, a hand swinging the weapon worn in Hands (Celestial Fists), or nothing helps. */
 function emptyCellText(cell: BisCell): string {
   if (cell.closedByTwoHander === true) return 'Closed: the two-hander in Primary scores more than a one-hander and an offhand.'
-  if (cell.swingsFromHands !== undefined) return `Left empty: ${cell.swingsFromHands} swings here, with its own DMG and delay.`
+  if (cell.swingsFromHands !== undefined) return handSwingText(cell.swingsFromHands.row)
   return 'Nothing you could wear here adds to your board.'
+}
+
+/** Why the hand is empty though the weapon worn there is better today; nothing about one the player excluded. */
+function wornBetter(cell: BisCell, props: BisCellsProps): string | undefined {
+  const worn = props.worn.get(cell.cell)
+  if (cell.pick !== undefined || props.excluded.keys.has(worn?.row?.key ?? '')) return undefined
+  return wornBetterText({ swing: cell.swingsFromHands?.row, worn, hands: props.worn.get('HANDS'), plus: props.plus })
+}
+
+/** An empty hand's swing of the weapon in Hands, said as a weapon in the hand is: why it is here, and that damage comes first. */
+function SwingLines({ swing }: { swing: NonNullable<BisCell['swingsFromHands']> }): JSX.Element {
+  return (
+    <>
+      <Typography variant="caption" sx={{ color: 'text.secondary' }} data-testid="bis-hand-swing">{swing.reasons.map((t) => termText(swing.row, t)).join('  ·  ')}</Typography>
+      <DamageFirstLine ratio={swing.damageFirst} />
+    </>
+  )
+}
+
+/** The ratio a weapon is ranked by first, as it counts in its slot (the reason line above says it from the item's own). */
+function DamageFirstLine({ ratio }: { ratio: number | undefined }): JSX.Element | null {
+  if (ratio === undefined) return null
+  return (
+    <Typography variant="caption" sx={{ color: 'info.main' }} data-testid="bis-damage-first">
+      {`Damage first: ratio counts ${ratio.toFixed(2)} (weapon ratio is your top-tier stat, so stats only break a tie)`}
+    </Typography>
+  )
+}
+
+/** The card of a cell left empty: why, and for a hand the weapon in Hands swings in, that swing. */
+function EmptyBody({ cell, props }: { cell: BisCell; props: BisCellsProps }): JSX.Element {
+  return (
+    <>
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {emptyCellText(cell)}
+      </Typography>
+      <WornBetterLine text={wornBetter(cell, props)} />
+      {cell.swingsFromHands !== undefined && <SwingLines swing={cell.swingsFromHands} />}
+      <UnmetLock cell={cell} locks={props.locks} />
+    </>
+  )
 }
 
 /** The card's item half: the pick with its icon, tags and why, or why the cell is empty. */
 function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsProps; pickWorn: boolean }): JSX.Element {
   const pick = cell.pick
   const wornHere = props.worn.get(cell.cell)
-  if (pick === undefined) {
-    return (
-      <>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {emptyCellText(cell)}
-        </Typography>
-        <UnmetLock cell={cell} locks={props.locks} />
-      </>
-    )
-  }
+  if (pick === undefined) return <EmptyBody cell={cell} props={props} />
   const note = hasteNote(statsWithWorn(pick.row).HASTE, pick.hasteCounted, cell.otherHaste)
   const untrained = skillWarning(pick.row, cell.cell, props.model)
   const bow = bowIn(pick.row, cell.cell, props.model)
@@ -333,6 +376,7 @@ function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsPro
           {bow.joined}
         </Typography>
       )}
+      <HandsWeaponLine row={pick.row} cell={cell.cell} />
       {note !== undefined && <Typography variant="caption" sx={{ color: 'text.disabled' }}>{note}</Typography>}
       <SkillModLine mods={pick.skillMods} label={modLabel(pick.skillMods, props)} />
       <ModBlockedLine text={modBlocked(pick.row, cell, props)} />
@@ -341,6 +385,7 @@ function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsPro
           {pick.wornElsewhere === true ? `${worn} (another pick gives it: counted once)` : worn}
         </Typography>
       )}
+      {pickWorn && <LeftOutLine worn={wornHere} />}
       {cell.keptForHaste !== undefined && (
         <Typography variant="caption" sx={{ color: 'info.main' }} data-testid="bis-kept-for-haste" title="While Haste is in a tier the sheet always keeps one good haste item: at least three quarters of the best haste that can count.">
           {`Kept for its haste: ${String(Math.round(cell.keptForHaste))}%`}
@@ -351,11 +396,7 @@ function CardBody({ cell, props, pickWorn }: { cell: BisCell; props: BisCellsPro
           {arrowText(pick.row)}
         </Typography>
       )}
-      {pick.damageFirst !== undefined && (
-        <Typography variant="caption" sx={{ color: 'info.main' }} data-testid="bis-damage-first">
-          {`Damage first: ratio ${pick.damageFirst.toFixed(2)} (weapon ratio is your top-tier stat, so stats only break a tie)`}
-        </Typography>
-      )}
+      <DamageFirstLine ratio={pick.damageFirst} />
     </>
   )
 }
@@ -369,13 +410,13 @@ function Card({ cell, props, open, onToggle, move }: { cell: BisCell; props: Bis
     <SheetCard
       cell={cell.cell}
       label={cellLabel(cell.cell)}
-      score={pick?.score}
+      score={shownPick(cell)?.score}
       differs={pick !== undefined && !pickWorn}
       upgrade={pickWorn && upgradeTo(pick.row, worn, props.plus) !== undefined}
       worn={worn !== undefined}
       open={open}
       onToggle={onToggle}
-      compare={<BisCompare cell={cell} worn={worn} fromHands={fromHands} model={props.model} setup={props.setup} classes={props.classes} plus={props.plus} amplified={props.amplified} hasteRoom={props.hasteRoom} level={props.level} />}
+      compare={<BisCompare cell={cell} worn={worn} fromHands={fromHands} model={props.model} setup={props.setup} classes={props.classes} plus={props.plus} amplified={props.amplified} hasteRoom={props.hasteRoom} level={props.level} wornBetter={wornBetter(cell, props)} />}
       next={(onInner) => <NextBest cell={cell} worn={worn} props={props} onInner={onInner} />}
       move={move}
     >
@@ -409,28 +450,7 @@ function useMoves(sheet: BisSheet, onSwap: BisCellsProps['onSwap']): (cell: BisC
   }
 }
 
-/** The Next best marks as the width measure reads them ("$ ?"); undefined when there are none. */
-function badgeText(row: GearRow, looted: LootedItem): string | undefined {
-  const text = nameBadges(row, looted).map((t) => t.label).join(' ')
-  return text === '' ? undefined : text
-}
-
 export default function BisCells(props: BisCellsProps): JSX.Element {
-  const { sheet, worn } = props
-  const moveOf = useMoves(sheet, props.onSwap)
-  const buttons = props.locks === undefined ? 2 : 3
-  const placeOf = useItemPlaceOf()
-  const looted = useLootedItem()
-  // What each card draws on a line of its own, for the cards' least width (BisParts.tsx `useSheetCardMin`).
-  const lines = useMemo(
-    () =>
-      sheet.cells.map((c) => {
-        const at = worn.get(c.cell)
-        const rows = shownNext(c).map((r) => ({ name: r.row.name, mark: isWorn(r.row, at) ? 'worn' : undefined, badge: badgeText(r.row, looted), place: placeLabel(placeOf(r.row)), score: r.score.toFixed(1) }))
-        return { head: c.pick === undefined ? [] : [c.pick.row.name], rows, buttons }
-      }),
-    [sheet.cells, worn, buttons, placeOf, looted]
-  )
-  const min = useSheetCardMin(lines)
-  return <SheetGrid min={min} cards={props.sheet.cells} keyOf={(c) => c.cell} card={(cell, open, onToggle) => <Card key={cell.cell} cell={cell} props={props} open={open} onToggle={onToggle} move={moveOf(cell)} />} />
+  const moveOf = useMoves(props.sheet, props.onSwap)
+  return <SheetGrid cards={props.sheet.cells} keyOf={(c) => c.cell} card={(cell, open, onToggle) => <Card key={cell.cell} cell={cell} props={props} open={open} onToggle={onToggle} move={moveOf(cell)} />} />
 }

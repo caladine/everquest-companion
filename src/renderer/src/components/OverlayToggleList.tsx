@@ -6,7 +6,7 @@
 // Config → Overlays page (owner, 2026-11-28) draws the rows and the actions both. The groups come
 // from shared/overlayCategories.ts.
 
-import { type JSX, useEffect, useState } from 'react'
+import { type JSX, type KeyboardEvent, useEffect, useState } from 'react'
 import { Box, Checkbox, Divider, IconButton, ListItemText, MenuItem } from '@mui/material'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import StarIcon from '@mui/icons-material/Star'
@@ -18,7 +18,7 @@ import type { CloseToTrayPrefs } from '@shared/closeToTray'
 // The ONE kind-label map (JOS-405). This menu's wording is what it says, because this menu is
 // where a user meets the window in the first place.
 import { OVERLAY_KIND_LABEL } from '@shared/overlayLabels'
-import { hiddenWords, onWords, overlayListView, type OverlayListGroup, type OverlayListView } from '@shared/overlayList'
+import { hiddenWords, onWords, overlayListView, overlayLockView, unlockWords, type OverlayListGroup, type OverlayListView } from '@shared/overlayList'
 import type { OverlayReset } from './OverlayResetDialog'
 import type { OverlayListState } from './useOverlayList'
 import { GROUP_HEADING_TEXT_SX } from './navSx'
@@ -129,16 +129,65 @@ function StarButton({ kind, props }: { kind: OverlayKind; props: OverlayTogglePr
   )
 }
 
-/** One overlay's row: its checkbox toggles the window, the star marks a favorite, the reset button resets just it. */
+/** The lock's place in a row, kept where there is no button, so the stars stay under each other. */
+const LOCK_PX = 26
+const LOCK_SX = { p: 0, width: LOCK_PX, height: LOCK_PX, fontSize: 13, color: 'text.primary', flexShrink: 0 } as const
+
+/** The overlay's own lock, with its pictures and words (OverlayHeader.tsx), for when the one on the overlay cannot be reached
+ *  or does not answer (owner, 2026-12-30: "add an unlock to the main application next to each overlay option"). */
+function LockButton({ kind, open, props }: { kind: OverlayKind; open: boolean; props: OverlayToggleProps }): JSX.Element {
+  const lock = overlayLockView(kind, open, props.list.locks)
+  if (lock === null) return <Box component="span" sx={{ width: LOCK_PX, flexShrink: 0 }} />
+  return (
+    <>
+      {lock.locked && open && (
+        <Box component="span" sx={{ color: 'primary.main', fontSize: 11, flexShrink: 0 }}>Locked</Box>
+      )}
+      {/* the span: a disabled button takes no mouse, so it would show no hover and its press would toggle the row */}
+      <Box component="span" title={lock.title} onClick={(e) => e.stopPropagation()} sx={{ flexShrink: 0, display: 'inline-flex' }}>
+        <IconButton
+          size="small"
+          aria-label={lock.name}
+          disabled={lock.disabled}
+          data-testid={`${props.testid}-lock-${kind}`}
+          sx={{ ...LOCK_SX, ...(lock.locked && open ? { bgcolor: 'rgba(217,178,95,0.2)' } : {}), '&.Mui-disabled': { color: 'text.primary', opacity: 0.35 } }}
+          onClick={() => window.eq.setOverlayLocked(kind, !lock.locked)}
+        >
+          <span aria-hidden>{lock.locked ? '🔓' : '📌'}</span>
+        </IconButton>
+      </Box>
+    </>
+  )
+}
+
+/** Left and right walk a row's own buttons: Tab closes a menu, so they had no way in from the keyboard. Up and down go on
+ *  from the row, whichever of its buttons has the focus. */
+function walkRow(e: KeyboardEvent<HTMLElement>): void {
+  const row = e.currentTarget
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    if (e.target !== row) row.focus()
+    return
+  }
+  const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+  if (step === 0) return
+  const stops = [row, ...row.querySelectorAll<HTMLElement>('button:not(:disabled)')]
+  const next = stops[stops.indexOf(e.target as HTMLElement) + step]
+  e.preventDefault()
+  next?.focus()
+}
+
+/** One overlay's row: its checkbox toggles the window, the lock button locks and unlocks it, the star marks a favorite,
+ *  the reset button resets just it. */
 function OverlayRow({ kind, secondary, open, props }: { kind: OverlayKind; secondary: string; open: boolean; props: OverlayToggleProps }): JSX.Element {
   const name = OVERLAY_KIND_LABEL[kind]
   return (
-    <MenuItem dense data-testid={`${props.testid}-${kind}`} sx={ROW_SX} onClick={() => { props.onToggle(kind) }}>
+    <MenuItem dense data-testid={`${props.testid}-${kind}`} sx={ROW_SX} onClick={() => { props.onToggle(kind) }} onKeyDown={walkRow}>
       <Checkbox size="small" edge="start" checked={open} tabIndex={-1} disableRipple sx={{ p: 0.5 }} />
       <Box component="span" sx={ROW_TEXT_SX}>
         <Box component="span" sx={{ flexShrink: 0, fontSize: 14 }}>{name}</Box>
         <Box component="span" title={secondary} sx={DESCRIPTION_SX}>{secondary}</Box>
       </Box>
+      <LockButton kind={kind} open={open} props={props} />
       <StarButton kind={kind} props={props} />
       <IconButton
         size="small"
@@ -273,9 +322,26 @@ export interface OverlayActionProps {
   testid: string
 }
 
+/** Every locked overlay unlocked from here: on some Linux desktops an overlay's own lock button never answers (fork
+ *  issue #62). It says what it did, because the overlays may be hidden or behind the game at that moment. */
+function UnlockAllRow({ testid }: { testid: string }): JSX.Element {
+  const [done, setDone] = useState<number | null>(null)
+  return (
+    <MenuItem
+      dense
+      data-testid={`${testid}-unlock-all`}
+      onClick={() => {
+        void window.eq.unlockOverlays().then((kinds) => setDone(kinds.length))
+      }}
+    >
+      <ListItemText primary="Unlock all overlays" secondary={unlockWords(done)} />
+    </MenuItem>
+  )
+}
+
 /**
  * The rows under the groups, flat for the same reason as `overlayToggleItems`: keep running in the
- * tray, bring overlays to front, reset all. Shared by the title bar's menu and the Overlays page.
+ * tray, bring overlays to front, unlock all, reset all. Shared by the title bar's menu and the Overlays page.
  */
 export function overlayActionItems(p: OverlayActionProps): JSX.Element[] {
   return [
@@ -313,6 +379,7 @@ export function overlayActionItems(p: OverlayActionProps): JSX.Element[] {
     >
       <ListItemText primary="Bring overlays to front" secondary="For overlays hidden behind the game after a screenshot or alt-tab" />
     </MenuItem>,
+    <UnlockAllRow key="unlock-all" testid={p.testid} />,
     <MenuItem
       key="reset-all"
       dense

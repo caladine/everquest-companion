@@ -329,4 +329,40 @@ linux:
 
 appImage:
   # No spaces: an update feed carries this bare file name, like the Windows installer's.
-  artifactName: everquest-companion-ce-${version}-x86_64.${ext}
+  # NO VERSION IN IT. electron-updater puts an update beside the running file under the update's own name when the
+  # running file's name holds a version (x.y.z), and deletes the old file: every update then broke the player's
+  # shortcut, menu entry or script. A name with no version is kept (AppImageUpdater.js `doInstall`). A player still on
+  # `...-0.1.90-x86_64.AppImage` is renamed once more, to this name, and never again. publish-linux.sh,
+  # release-complete.sh and tests/xplatCi.test.mts name the same file.
+  artifactName: everquest-companion-ce-x86_64.${ext}
+
+# THE MAC BUILD (started 2026-12-29, not released, never run on a Mac by us: docs/community/plans/2026-12-22-linux-mac.md).
+# `npm run dist:mac` on a Mac, or .github/workflows/community-mac.yml by hand. electron-builder refuses to make it anywhere
+# else. No `arch`: each build is for the Mac it runs on, because the engine is built there for that chip alone.
+mac:
+  target:
+    - dmg
+    - zip
+  icon: build/icon.icns
+  category: public.app-category.role-playing-games
+  # The app is named after this (`appInfo.productFilename`); without it the Dock and the folder say "... TEST".
+  executableName: EQ Legends Companion CE
+  # No spaces, and the chip in the name: the two builds sit side by side.
+  artifactName: everquest-companion-ce-${version}-mac-${arch}.${ext}
+  # NOT SIGNED BY ANYONE. "-" seals the app with no certificate (ad hoc): Apple Silicon runs no program without at least
+  # that. It proves no maker, so macOS still blocks the download until the player allows it. The hardened runtime must
+  # stay off with it, or macOS refuses Electron's own libraries. A paid certificate is the owner's decision (the plan).
+  identity: '-'
+  hardenedRuntime: false
+  notarize: false
+  # NO UPDATE FEED. macOS updates only an app signed with a certificate, so no app-update.yml is written, and the app says
+  # it cannot update itself (src/shared/selfUpdate.ts).
+  publish: null
+  extendInfo:
+    # macOS 14 and later asks before an app reads another app's folder, as Whisky's bottles are.
+    NSAppDataUsageDescription: EQ Legends Companion CE reads the EverQuest Legends log and settings inside your CrossOver or Whisky bottle.
+  extraResources:
+    - from: engine/target/release
+      to: engine
+      filter:
+        - engined

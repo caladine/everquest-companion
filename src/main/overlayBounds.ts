@@ -106,6 +106,7 @@ import {
   stripLayoutBounds,
   unheldStripBounds
 } from './overlayLayout'
+import { windowsKnowTheirPlace } from './overlayWindowType'
 import { getOverlayConfig, setOverlayConfig } from './store'
 import { getOverlayTextSize } from './storeOverlayTextSize'
 import { effectiveOverlayTextScale } from '../shared/overlayTextScale'
@@ -162,7 +163,8 @@ const LINUX_STILL_MS = 600
 export function installOverlayBounds(kind: OverlayKind, w: BrowserWindow): void {
   overlayWindows.set(kind, w)
   const save = (scale = stripTextScale(kind)): void => {
-    if (w.isDestroyed()) return
+    // On native Wayland a window does not know where it is: nothing read there is the player's choice (issue #62).
+    if (w.isDestroyed() || !windowsKnowTheirPlace()) return
     const dropped = w.getBounds()
     const applied = appliedBounds.get(kind)
     if (applied && sameSpot(applied, dropped)) return
@@ -221,7 +223,7 @@ export function installOverlayBounds(kind: OverlayKind, w: BrowserWindow): void 
  */
 export function restoreOverlayGrowBounds(kind: OverlayKind): void {
   const w = overlayWindows.get(kind)
-  if (!w || w.isDestroyed() || !fitsHeightToContent(kind)) return
+  if (!w || w.isDestroyed() || !fitsHeightToContent(kind) || !windowsKnowTheirPlace()) return
   setOverlayConfig(kind, { bounds: storedOverlayBounds(kind, w.getBounds()) })
 }
 

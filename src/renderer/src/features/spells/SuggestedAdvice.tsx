@@ -11,7 +11,7 @@
 // of the player's own go in, then what to get, by the Mote calculator's own plan (shared/spellMotes.ts).
 //
 // SHORT UNTIL ASKED (same day: "it is not obvious how to minimize the giant mote upgrade info"): the table draws its
-// best five with "Show all N spells" (ShowAllButton, the app's cap for a long list), the spells no rank improves sit
+// best five, or the best three of each kind, with "Show all N spells" (ShowAllButton), the spells no rank improves sit
 // behind one line, and each fold's panel has its own Close at its foot (SuggestedHead.tsx).
 
 import { Fragment, type JSX, type ReactNode, useMemo, useState } from 'react'
@@ -22,8 +22,9 @@ import type { LevelUnlockData } from '@shared/levelUnlocks'
 import { moteDownInputs } from '@shared/spellMoteDown'
 import { rankMotesWords, spellMotesWords, type SpellMoteInputs } from '@shared/spellMotes'
 import type { ObservedSpellRanksSnap } from '@shared/spellRanks'
-import { adviseSet, gainText, motesSplit, unseenWords, type AdviceFlat, type AdviceGain, type AdviceRung, type MotesSplit, type SetAdvice } from '@shared/spellSetAdvice'
-import { moteDownText, type SuggestedGem } from '@shared/spellSetSuggest'
+import { gainsText, type GainKind } from '@shared/spellRankGain'
+import { adviseSet, gainsByKind, gainSize, kindsOf, motesSplit, nextGainText, unseenWords, type AdviceFlat, type AdviceGain, type AdviceRung, type MotesSplit, type SetAdvice } from '@shared/spellSetAdvice'
+import { moteDownText, type SuggestedGem, type SuggestQuery } from '@shared/spellSetSuggest'
 import { findUnlockSpell, spellNameKey, spellSourceOfSpell, spellSourceText } from '@shared/spellSource'
 import { judgedVendorRowsBySpell } from '@shared/spellVendorStock'
 import { SPELL_VENDORS_MODULE, type SpellVendorsSnap } from '@shared/spellVendors'
@@ -35,6 +36,7 @@ import { TABLE_WIDTH_KEYS } from '../../lib/columnResize'
 import { FitColGroup, fitTableSx } from '../../lib/FitColGroup'
 import { FoldToggle } from '../../lib/FoldToggle'
 import { GameCommand } from '../../lib/GameCommand'
+import InfoTip from '../../lib/InfoTip'
 import { SortHeadCell } from '../../lib/SortHeadCell'
 import { useMotesLink } from '../../lib/motesLink'
 import { SpellTooltip } from '../../lib/SpellCard'
@@ -43,7 +45,7 @@ import { useColumnFit } from '../../lib/useColumnFit'
 import { ColumnResizeScope, useColumnWidths } from '../../lib/useColumnResize'
 import { useModule } from '../../lib/useModule'
 import { useColumnSort, type ColumnSortSpec } from '../../lib/useTableSort'
-import { romanRank, whole } from './spellbookFormat'
+import { romanRank, UNSTATED, whole } from './spellbookFormat'
 import { SPELL_FIT_METRICS } from './SpellbookRow'
 import { UnseenChip } from './UnseenChip'
 import { setSpellSetsView, useSpellSetsView } from './spellSetsViewPicks'
@@ -56,6 +58,10 @@ export interface AdviceAt {
   ranks: ObservedSpellRanksSnap | null
   /** an exported spellbook was read, so a spell it lacks is missing and not just unseen */
   exported: boolean
+  /** the set on screen, for a row's own next rank: a stat another gem takes away is no gain */
+  gems?: readonly SuggestedGem[]
+  /** the game's rows the set was built with, for a buff's length; absent when it was built without */
+  views?: SuggestQuery['views']
   /** the Mote calculator's table and the player's counts, to say a cost in motes (useSpellMotes.ts); null until read */
   motes: SpellMoteInputs | null
 }
@@ -166,24 +172,29 @@ function Needs({ needs, at }: { needs: SetAdvice['needs']; at: AdviceAt }): JSX.
 type Col = 'spell' | 'rank' | 'figure' | 'gain' | 'motes'
 const COLS: readonly Col[] = ['spell', 'rank', 'figure', 'gain', 'motes']
 
-/** Opens in the advice's own order: the best gain per mote point first, as Spells > Upgrades does. */
+/** Opens in the advice's own order: the best gain for its cost first. */
 const SORT: ColumnSortSpec<Col> = { keys: COLS, initial: null, natural: namesUpNumbersDown<Col>(['spell']) }
 
 function sortValue(g: AdviceGain, col: Col): SortValue {
   if (col === 'spell') return g.name
   if (col === 'rank') return g.rank
   if (col === 'figure') return g.from
-  return col === 'gain' ? g.next.gain : g.next.motes
+  return col === 'gain' ? gainSize(g) : g.next.motes
 }
 
 const rankText = (g: AdviceGain): string => `${g.rank > 0 ? romanRank(g.rank) : 'base'} to ${romanRank(g.next.rank)}`
-const figureText = (g: AdviceGain): string => `${whole(g.from)} to ${whole(g.next.value)} ${g.measure}`
+
+/** "365 to 376 HP", a buff's weightiest stat; "15 ATK" where the next rank leaves it; "-" for a gain in words. */
+const figureText = (g: AdviceGain): string => (g.from === undefined || g.next.value === undefined ? UNSTATED : `${whole(g.from)}${whole(g.from) === whole(g.next.value) ? '' : ` to ${whole(g.next.value)}`} ${g.measure}`)
+
+/** The row names two stats of a many-stat spell; its "Next rank" lists them all. */
+const rowGain = (g: AdviceGain): string => nextGainText(g, 2)
 
 /** The next rank's cost in motes: the player's own that go in, then what to get. */
 const nextMotes = (g: AdviceGain, motes: SpellMoteInputs | null): string => spellMotesWords(motes, g.rank, g.next.rank, g.next.motes)
 
 /**
- * A long spell name takes two lines, so the cost still shows at a 900 px window. The motes are the column that takes
+ * A long spell name, figure or gain takes two lines, so the cost still shows at a 900 px window. The motes are the column that takes
  * the room the others leave: one line in a wide window, and in a narrow one they wrap at their words in the little
  * width the column is sure of (its `max`), never off the panel's edge.
  */
@@ -191,22 +202,22 @@ function fitColumns(motes: SpellMoteInputs | null): readonly FitColumn<AdviceGai
   return [
     { id: 'spell', label: 'Spell', kind: 'name', sortable: true, weight: 500, max: 168, cell: (g) => g.name },
     { id: 'rank', label: 'Next rank', kind: 'text', sortable: true, extra: 20, cell: rankText },
-    { id: 'figure', label: 'Figure', kind: 'text', sortable: true, cell: figureText },
-    { id: 'gain', label: 'Gain', kind: 'number', sortable: true, cell: (g) => gainText(g.next.gain) },
+    { id: 'figure', label: 'Figure', kind: 'text', sortable: true, max: 116, cell: figureText },
+    { id: 'gain', label: 'Gain', kind: 'text', sortable: true, max: 100, cell: rowGain },
     { id: 'motes', label: 'Motes', kind: 'text', sortable: true, max: 104, cell: (g) => nextMotes(g, motes) }
   ]
 }
 
 const costText = (r: AdviceRung, motes: SpellMoteInputs | null): string => (r.raid === true ? RAID_ITEM_TIER_TEXT : rankMotesWords(motes, r.rank, r.motes))
 
-/** One rank of a spell: "VIII · 8 Major motes or 4 Major fragments · 402 · +4.2%". */
+/** One rank of a spell: "VIII · 8 Major motes or 4 Major fragments · 402 · +12 HP". */
 function Rung({ r, motes }: { r: AdviceRung; motes: SpellMoteInputs | null }): JSX.Element {
   return (
     <Box component="span" sx={{ display: 'grid', gridTemplateColumns: 'subgrid', gridColumn: '1 / -1' }} data-testid="spell-advice-rung">
       <span>{romanRank(r.rank)}</span>
       <span>{costText(r, motes)}</span>
-      <span>{whole(r.value)}</span>
-      <span>{gainText(r.gain)}</span>
+      <span>{r.value === undefined ? '' : whole(r.value)}</span>
+      <span>{r.gains.length === 0 ? 'no change' : gainsText(r.gains)}</span>
     </Box>
   )
 }
@@ -214,7 +225,7 @@ function Rung({ r, motes }: { r: AdviceRung; motes: SpellMoteInputs | null }): J
 /** Every rank left of a spell, lined up: each rank's own cost, as what to get for it. */
 function Rungs({ rungs, motes }: { rungs: readonly AdviceRung[]; motes: SpellMoteInputs | null }): JSX.Element {
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, max-content)', columnGap: 2, pl: 2, fontSize: 13, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, max-content) minmax(0, 1fr)', columnGap: 2, pl: 2, fontSize: 13, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
       {rungs.map((r) => (
         <Rung key={r.rank} r={r} motes={motes} />
       ))}
@@ -233,7 +244,7 @@ function GainRow({ g, motes, open, onToggle }: { g: AdviceGain; motes: SpellMote
           <FoldToggle label={rankText(g)} open={open} onToggle={onToggle} testId="spell-advice-ranks" title="Every rank left, what it costs and what it adds" />
         </TableCell>
         <TableCell>{figureText(g)}</TableCell>
-        <TableCell align="right">{gainText(g.next.gain)}</TableCell>
+        <TableCell data-testid="spell-advice-gain">{rowGain(g)}</TableCell>
         <TableCell data-testid="spell-advice-motes">{nextMotes(g, motes)}</TableCell>
       </TableRow>
       {open && (
@@ -247,21 +258,38 @@ function GainRow({ g, motes, open, onToggle }: { g: AdviceGain; motes: SpellMote
   )
 }
 
-/** The rows the table draws until "Show all" is pressed. */
+/** The rows the table draws until "Show all" is pressed: of the one kind, or of each kind when there are several. */
 const NEXT_SHOWN = 5
+const NEXT_SHOWN_EACH = 3
+
+const KIND_HEAD: Readonly<Record<GainKind, string>> = { damage: 'Damage', proc: 'Weapon procs', heal: 'Healing', buff: 'Buffs', debuff: 'Debuffs' }
+
+/** A kind's heading inside the table. */
+function KindRow({ kind }: { kind: GainKind }): JSX.Element {
+  return (
+    <TableRow data-testid="spell-advice-kind" data-kind={kind}>
+      <TableCell colSpan={COLS.length} sx={{ borderBottom: 0, pb: 0 }}>
+        <Typography variant="overline" sx={{ color: 'text.secondary' }}>
+          {KIND_HEAD[kind]}
+        </Typography>
+      </TableCell>
+    </TableRow>
+  )
+}
 
 /** What the next motes buy, per gem. A spell proved missing is not in it (`motesSplit`), so an unseen one here is "not seen". */
 function NextMotes({ next, motes }: { next: readonly AdviceGain[]; motes: SpellMoteInputs | null }): JSX.Element {
   const sort = useColumnSort(TABLE_SORT_KEYS.spellSetAdvice, SORT)
-  const sorted = useMemo(() => sortByColumn(next, sort.sort, sortValue, (g) => g.name), [next, sort.sort])
   const [all, setAll] = useState(false)
-  const rows = all ? sorted : sorted.slice(0, NEXT_SHOWN)
+  const several = kindsOf(next).length > 1
+  const cap = several ? NEXT_SHOWN_EACH : NEXT_SHOWN
+  const { groups, short } = useMemo(() => gainsByKind(sortByColumn(next, sort.sort, sortValue, (g) => g.name), { kinds: kindsOf(next), cap, all }), [next, sort.sort, all, cap])
   const cols = useMemo(() => fitColumns(motes), [motes])
   const widths = useColumnWidths(TABLE_WIDTH_KEYS.spellSetAdvice)
   const fit = useColumnFit(cols, next, SPELL_FIT_METRICS, widths)
   const [open, setOpen] = useState<string | null>(null)
-  const head = (col: Col, label: string, right = false): JSX.Element => (
-    <SortHeadCell col={col} state={sort} align={right ? 'right' : 'left'} testid={`spell-advice-sort-${col}`}>
+  const head = (col: Col, label: string): JSX.Element => (
+    <SortHeadCell col={col} state={sort} testid={`spell-advice-sort-${col}`}>
       {label}
     </SortHeadCell>
   )
@@ -276,25 +304,30 @@ function NextMotes({ next, motes }: { next: readonly AdviceGain[]; motes: SpellM
                 {head('spell', 'Spell')}
                 {head('rank', 'Next rank')}
                 {head('figure', 'Figure')}
-                {head('gain', 'Gain', true)}
+                {head('gain', 'Gain')}
                 {head('motes', 'Motes')}
               </TableRow>
             </TableHead>
             <TableBody>
-              {rows.map((g) => (
-                <GainRow key={g.name} g={g} motes={motes} open={open === g.name} onToggle={() => setOpen(open === g.name ? null : g.name)} />
+              {groups.map(({ kind, rows }) => (
+                <Fragment key={kind}>
+                  {several && <KindRow kind={kind} />}
+                  {rows.map((g) => (
+                    <GainRow key={g.name} g={g} motes={motes} open={open === g.name} onToggle={() => setOpen(open === g.name ? null : g.name)} />
+                  ))}
+                </Fragment>
               ))}
             </TableBody>
           </Table>
         </ColumnResizeScope>
       </Box>
-      <ShowAllButton all={all} total={sorted.length} cap={NEXT_SHOWN} noun="spells" less={`Show the first ${String(NEXT_SHOWN)}`} onToggle={() => setAll(!all)} testId="spell-advice-show-all" />
+      <ShowAllButton all={all} total={next.length} cap={short} noun="spells" less="Show fewer" onToggle={() => setAll(!all)} testId="spell-advice-show-all" />
     </Stack>
   )
 }
 
-/** The next rank in words: "base to I: 650 to 689 dmg, +6.0%; use 1 Minor mote you hold". */
-const nextRankText = (g: AdviceGain, motes: SpellMoteInputs | null): string => `${rankText(g)}: ${figureText(g)}, ${gainText(g.next.gain)}; ${nextMotes(g, motes)}`
+/** The next rank in words: "base to I: +39 dmg (650 to 689 dmg); use 1 Minor mote you hold". */
+const nextRankText = (g: AdviceGain, motes: SpellMoteInputs | null): string => `${rankText(g)}: ${nextGainText(g)}${g.from === undefined ? '' : ` (${figureText(g)})`}; ${nextMotes(g, motes)}`
 
 /** The spells an exported spellbook proves missing: what motes would buy once they are scribed. */
 function Later({ later, motes }: { later: MotesSplit['later']; motes: SpellMoteInputs | null }): JSX.Element | null {
@@ -348,6 +381,9 @@ export function MissingPanel({ advice, at }: { advice: SetAdvice; at: AdviceAt }
   )
 }
 
+/** How to read the table: what comes last, what a cast's number is, and why no Greater mote is named. */
+const ORDER_TIP = 'Gains of 1 point come last. A cast counts one target and every tick. Motes to get stop at Major, the best sure drop.'
+
 /** The motes fold: what to upgrade first, what the next points buy, and what they do not move. */
 export function MotesPanel({ advice, at }: { advice: SetAdvice; at: AdviceAt }): JSX.Element {
   const openUpgrades = useSpellUpgradesLink()
@@ -362,9 +398,12 @@ export function MotesPanel({ advice, at }: { advice: SetAdvice; at: AdviceAt }):
       )}
       {now.next.length > 0 && (
         <Block title="What the next motes buy" testId="spell-advice-next">
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Best gain for its cost first. Each rank costs twice the last. Motes to get are Major or smaller: those drop for sure, Major at D4.
-          </Typography>
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }} data-testid="spell-advice-order">
+              Best gain for its cost first.
+            </Typography>
+            <InfoTip title={ORDER_TIP} label={ORDER_TIP} />
+          </Stack>
           <CountsHint motes={at.motes} />
           <NextMotes next={now.next} motes={at.motes} />
           {now.next.some((n) => !n.rankSeen) && (
@@ -385,10 +424,10 @@ export function MotesPanel({ advice, at }: { advice: SetAdvice; at: AdviceAt }):
   )
 }
 
-/** One gem's next rank on its row: "base to I: 650 to 689 dmg, +6.0%; use 1 Minor mote you hold", and every later rank on a click. */
+/** One gem's next rank on its row: "base to I: +39 dmg (650 to 689 dmg); use 1 Minor mote you hold", and every later rank on a click. */
 export function NextRank({ gem, at }: { gem: SuggestedGem; at: AdviceAt }): JSX.Element {
   const [open, setOpen] = useState(false)
-  const { next, flat } = useMemo(() => adviseSet([gem], { spells: at.data.spells, level: at.level, ranks: at.ranks }), [gem, at])
+  const { next, flat } = useMemo(() => adviseSet([gem], { spells: at.data.spells, level: at.level, ranks: at.ranks, classes: at.classes, views: at.views, among: at.gems }), [gem, at])
   const g = next.at(0)
   if (g === undefined) return <>{flat.at(0)?.words ?? 'Not known'}</>
   return (

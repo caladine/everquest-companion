@@ -32,6 +32,8 @@ import {
 } from '@shared/overlayBgAlpha'
 import { DRAG, NO_DRAG } from './dragRegion'
 import { onOverlayPointerExit, overlayPointerExited } from './pointerExit'
+import { countsWhileLocked, holdFor, type LockedMouse } from './lockedMouse'
+import { useLockedMouse } from './useLockedMouse'
 
 /**
  * WHY A LOCKED OVERLAY EVER CAPTURES THE MOUSE, and why the reason has a NAME.
@@ -62,6 +64,8 @@ import { onOverlayPointerExit, overlayPointerExited } from './pointerExit'
  *                window is ignoring the mouse — and it is deliberately the coarsest: main knows a
  *                rectangle, the four reasons below know the DOM. It is released the moment the
  *                cursor leaves that rectangle, and by then a finer reason is usually holding.
+ *   'lock'     — the page saw the pointer over its own lock (useLockedMouse.ts). Linux on X11 only, where a
+ *                locked window takes the mouse there by itself, so it can come before 'sensor' or without it.
  *   'window'   — the pointer is anywhere over the overlay. The whole-window sensor the event log
  *                and the buff/debuff timers use: everything is capturable while hovered.
  *   'selector' — the pointer is over the SELECTOR ROW specifically (P3). The meters use this
@@ -73,8 +77,12 @@ import { onOverlayPointerExit, overlayPointerExited } from './pointerExit'
  *                the narrowest of the five: a wheel notch is only delivered to a window that is
  *                not ignoring the mouse, so scrolling and click-through cannot both be true of the
  *                same pixel, and this is the smallest patch of pixels that buys the scroll.
+ *   'interact' — Zone & loot's interact mode: the whole window, asked for by a key (useZoneInteract.ts).
+ *
+ * On Linux under X11 a leave may never reach the page, so there only main's word, the lock, an open list and interact mode
+ * count, each ends by itself, and main is told what they are for instead of being asked for the mouse (lockedMouse.ts).
  */
-export type CaptureReason = 'sensor' | 'window' | 'selector' | 'popup' | 'scroll'
+export type CaptureReason = 'sensor' | 'lock' | 'window' | 'selector' | 'popup' | 'scroll' | 'interact'
 
 export interface OverlayChrome {
   /**
@@ -134,6 +142,9 @@ export interface OverlayChrome {
   noDrag: React.CSSProperties
 }
 
+/** Linux under X11: from the lock to the title bar the mouse is away for a moment. The controls stay for it. */
+const HIDE_AFTER_MS = 120
+
 export function useOverlayChrome(): OverlayChrome {
   const [cfg, setCfg] = useState<OverlayConfig | null>(null)
   /**
@@ -155,6 +166,9 @@ export function useOverlayChrome(): OverlayChrome {
   const reasonsRef = useRef<Set<CaptureReason>>(new Set())
   /** The state main is actually in, so a redundant IPC send can never happen. */
   const capturedRef = useRef(false)
+  /** Linux under X11, while locked: the page's own mouse events (lockedMouse.ts). */
+  const mouse = useRef<LockedMouse | null>(null)
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   // Hydrate from the persisted config and stay subscribed to main's echo. The first snapshot
   // renders against whatever this resolves to.
@@ -199,6 +213,7 @@ export function useOverlayChrome(): OverlayChrome {
   useEffect(() => {
     reasonsRef.current.clear()
     capturedRef.current = !locked
+    clearTimeout(hideTimer.current)
     setHovering(false)
   }, [locked])
 
@@ -232,10 +247,15 @@ export function useOverlayChrome(): OverlayChrome {
   /** Push the union of the live reasons to main, once, and only when it actually changed. */
   const applyCapture = (): void => {
     const want = reasonsRef.current.size > 0
+    const byItself = window.eqOverlay.lockTakesMouse
+    // What it is held for can change while it is held, so this is not behind the return.
+    if (byItself) mouse.current?.setHold(holdFor(reasonsRef.current))
     if (capturedRef.current === want) return
     capturedRef.current = want
-    setHovering(want)
-    window.eqOverlay.setIgnoreMouse(!want)
+    clearTimeout(hideTimer.current)
+    if (want || !byItself) setHovering(want)
+    else hideTimer.current = setTimeout(() => setHovering(false), HIDE_AFTER_MS)
+    if (!byItself) window.eqOverlay.setIgnoreMouse(!want)
     // THE THIRD LEAVE SIGNAL (JOS-358). The last named reason letting go is this window saying
     // nothing here needs the mouse any more — and it is the moment a PINNED overlay stops being
     // able to observe a leave for itself, because main is about to start ignoring mouse events
@@ -274,6 +294,7 @@ export function useOverlayChrome(): OverlayChrome {
     // Interactive windows already own the mouse — a sensor firing there must not send anything,
     // or the first hover would "capture" a window that was never ignoring events.
     if (!locked) return
+    if (window.eqOverlay.lockTakesMouse && !countsWhileLocked(reason)) return
     if (active) reasonsRef.current.add(reason)
     else reasonsRef.current.delete(reason)
     applyCapture()
@@ -294,7 +315,14 @@ export function useOverlayChrome(): OverlayChrome {
    */
   const captureRef = useRef(capture)
   captureRef.current = capture
-  useEffect(() => window.eqOverlay.onHover((inside) => captureRef.current('sensor', inside)), [])
+  useEffect(() => window.eqOverlay.onHover((inside) => {
+    captureRef.current('sensor', inside)
+    if (inside) mouse.current?.active()
+  }), [])
+  useLockedMouse(locked, mouse, {
+    over: (inside) => captureRef.current('lock', inside),
+    unlock: () => toggleLock()
+  })
 
   const toggleLock = (): void => {
     const next = !locked

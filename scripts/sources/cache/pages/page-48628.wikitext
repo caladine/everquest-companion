@@ -4,7 +4,7 @@ Dual Wield is the combat skill that allows a character to make attacks with an e
 
 <div id="eql-dual-wield-calculator"></div>
 
-The calculator provides a target-neutral comparison between two one-handed weapons and one two-handed weapon.
+The calculator starts at '''level 55''', the [https://www.everquestlegends.com/news/eql-rulers-of-kunark-live Rulers of Kunark level cap]. Enter your level and select up to three classes to compare two one-handed weapons with a two-hander. Leave skill fields blank for the modeled caps, or enter the actual skills from your character sheet.
 
 It is a '''normalized weapon comparison''', not a complete average-DPS simulator. Its result is most useful when comparing weapons on the same character against the same target when the relevant weapon skills are similarly trained.
 
@@ -92,7 +92,7 @@ STR, ATK, Offense, weapon skill, and target mitigation affect the variable weapo
 Under the ordinary EverQuest hand model used by the calculator:
 
 * An eligible primary-hand attack receives the weapon's damage bonus.
-* The ordinary secondary-hand attack receives no damage bonus.
+* The ordinary secondary-hand attack receives no damage bonus in this calculator; on Legends, [[Alternate Advancement|Ambidexterity]] rank 2 gives it 20% of the minimum damage bonus.
 * A two-handed primary weapon receives its own damage bonus.
 * Damage bonus is applied per eligible primary-hand hit.
 
@@ -329,47 +329,29 @@ The calculator recognizes the following classes as Dual Wield-granting classes:
 
 On a three-class character, the calculator uses the highest applicable Dual Wield cap supplied by any selected class. Class caps are not added together.
 
-The current working level-50 cap model is:
+=== Level 55 skill estimates ===
 
-{| class="eoTable2" style="width:70%"
+These are '''modeled caps'''. The last two columns give the chance of an offhand attack at level 55, first without and then with [[#Ambidexterity|Ambidexterity]]. Use your trained skill if it differs.
+
+{| class="eoTable2"
+! Class !! Growth through 50 !! At 50 !! At 55 !! Offhand !! With Ambidexterity
 |-
-! Class
-! Working per-level formula
-! Modeled cap through level 50
-! Status
+| [[Bard]] || Level × 5 + 5 || 210 || 210 || 52.50% || 69.30%
 |-
-| style="text-align:left"| '''[[Bard]]'''
-| <code>(Level × 5) + 5</code>
-| 210
-| Working model
+| [[Beastlord]] || Level × 5 + 5 || 210 || 210 || 52.50% || 69.30%
 |-
-| style="text-align:left"| '''[[Beastlord]]'''
-| <code>(Level × 5) + 5</code>
-| 210
-| Working model
+| [[Monk]] || Level × 7 + 5 || 252 || 252 || 63.00% || 83.16%
 |-
-| style="text-align:left"| '''[[Monk]]'''
-| <code>(Level × 7) + 5</code>
-| 252
-| Supported by observed caps of 89 at level 12 and 96 at level 13
+| [[Ranger]] || Level × 5 + 5 || 210 || 235 || 58.75% || 77.55%
 |-
-| style="text-align:left"| '''[[Ranger]]'''
-| <code>(Level × 5) + 5</code>
-| 210
-| Working model
+| [[Rogue]] || Level × 6 + 5 || 210 || 235 || 58.75% || 77.55%
 |-
-| style="text-align:left"| '''[[Rogue]]'''
-| <code>(Level × 6) + 5</code>
-| 210
-| Working model
-|-
-| style="text-align:left"| '''[[Warrior]]'''
-| <code>(Level × 5) + 5</code>
-| 210
-| Working model
+| [[Warrior]] || Level × 5 + 5 || 210 || 235 || 58.75% || 77.55%
 |}
 
-The class-specific cap is applied after the per-level calculation.
+Through level 50, use the lower of the growth formula and the cap in the '''At 50''' column. From 51 through 55, the model adds five points per level for Ranger, Rogue and Warrior. The other three caps stay flat.
+
+A level 55 Rogue with a trained skill of 225 gets a modeled '''56.25%''' chance (225 ÷ 400). Leaving the skill blank uses 235 instead. A Rogue who also has Monk uses the higher Monk cap of 252. The calculator also uses character level for Double Attack and primary-hand damage bonus. The '''50''' in the damage bonus formula limits weapon delay.
 
 For example, the observed Monk progression is:
 
@@ -535,18 +517,9 @@ EverQuest Legends multiclassing also differs from historical EverQuest.
 
 The calculator therefore assumes the character already possesses Dual Wield and focuses on the applicable skill cap.
 
-=== Post-Level-50 Skill Caps ===
+=== Skill caps above level 50 ===
 
-Historical EverQuest sources commonly list later caps such as:
-
-* Bard: 210
-* Beastlord: 210
-* Monk: 252
-* Ranger: 240
-* Rogue: 245
-* Warrior: 240
-
-These should not be treated as confirmed future Legends caps. They should be retested if the Legends level cap increases.
+The calculator projects the [[#Level 55 skill estimates|level 55 values]] from historical progression. Direct in-game readings at levels 51–55 would help verify those caps. The level sweep stops at 55 for current characters. Manually entering a higher level shows a projection beyond Kunark.
 
 === Empty-Hand and Primary-Slot Requirements ===
 

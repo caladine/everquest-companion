@@ -19,7 +19,7 @@ import { Box, Button, Stack, Table, TableBody, TableCell, TableHead, TableRow, T
 import type { BoardStat, TierSetup } from '@shared/planner/tierChips'
 import { statCapCaption, type StatCap } from '@shared/reincarnationCap'
 import { AimBar, AimNote } from './BisAims'
-import { CAPPED_ATTRIBUTES, LEGENDS_STAT_CAP, statCapFor, tankResistTargets, typedTarget, withAims, withCaps, type BisPrefs } from './bisPrefs'
+import { CAPPED_ATTRIBUTES, keptStatCap, statCapFor, tankResistTargets, typedTarget, withAims, withCaps, type BisPrefs } from './bisPrefs'
 import { DIFF_COLOUR } from './BisParts'
 import { LANE_COLOUR, LANE_INK, type TotalsRow } from './bisText'
 import { namesUpNumbersDown, sortByColumn, TABLE_SORT_KEYS, type SortValue } from '@shared/tableSort'
@@ -58,6 +58,8 @@ export interface BisTargetsProps {
   aiming: boolean
   /** the skill mods the scores count (`bisText.modTotalsText`), a line under the table */
   mods?: string
+  /** the exaltations the Worn column leaves out (`gearCompare.leftOutTotals`), a line under the table */
+  leftOut?: string
 }
 
 type SetTarget = (chip: TotalsRow['chip'], v: number | undefined) => void
@@ -85,14 +87,13 @@ function TargetInput({ row, onSet }: { row: TotalsRow; onSet: SetTarget }): JSX.
   )
 }
 
-function Toolbar({ prefs, setPrefs, setup, statCap: inForce }: Omit<BisTargetsProps, 'rows' | 'tier' | 'aiming' | 'mods'>): JSX.Element {
+function Toolbar({ prefs, setPrefs, setup, statCap: inForce }: Omit<BisTargetsProps, 'rows' | 'tier' | 'aiming' | 'mods' | 'leftOut'>): JSX.Element {
   const typed = statCapFor(prefs, inForce.value)
   const [cap, setCap] = useState(String(typed))
   useEffect(() => setCap(String(typed)), [typed])
   const set = (change: Partial<Record<BoardStat, number | undefined>>): void => setPrefs(withCaps(prefs, setup, change))
   const statCap = Number(cap) > 0 ? Math.round(Number(cap)) : inForce.value
-  // Only a number the player changed is kept, so the cap follows the next reincarnation by itself.
-  const kept = statCap === inForce.value ? LEGENDS_STAT_CAP : statCap
+  const kept = keptStatCap(statCap, inForce.value)
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap data-testid="bis-targets-bar">
       <Button size="small" variant={prefs.targets ? 'contained' : 'outlined'} onClick={() => setPrefs({ ...prefs, targets: !prefs.targets })} data-testid="bis-targets-toggle">
@@ -108,11 +109,11 @@ function Toolbar({ prefs, setPrefs, setup, statCap: inForce }: Omit<BisTargetsPr
             label="Your stat cap"
             value={cap}
             onChange={(e) => setCap(e.target.value)}
-            onBlur={() => setPrefs({ ...prefs, statCap: kept })}
+            onBlur={() => setPrefs({ ...prefs, ...kept })}
             slotProps={{ htmlInput: { inputMode: 'numeric', 'data-testid': 'bis-stat-cap' } }}
             sx={{ width: 120 }}
           />
-          <Button size="small" variant="outlined" onClick={() => setPrefs({ ...withCaps(prefs, setup, Object.fromEntries(CAPPED_ATTRIBUTES.map((c) => [c, statCap]))), statCap: kept })} data-testid="bis-targets-attrs">
+          <Button size="small" variant="outlined" onClick={() => setPrefs({ ...withCaps(prefs, setup, Object.fromEntries(CAPPED_ATTRIBUTES.map((c) => [c, statCap]))), ...kept })} data-testid="bis-targets-attrs">
             Attributes to the cap
           </Button>
           <Button size="small" color="warning" onClick={() => set(Object.fromEntries(Object.keys(prefs.caps).map((c) => [c, undefined])))} data-testid="bis-targets-clear">
@@ -185,7 +186,7 @@ function AimCell({ row, onSet }: { row: TotalsRow; onSet: SetTarget }): JSX.Elem
 /** Best with buffs: amber past a cap; aiming for a target, green once it is reached. */
 const withBuffsColour = (r: TotalsRow): string | undefined => (r.aim?.reached === true ? 'success.main' : r.withBuffsWhy === undefined ? undefined : 'warning.main')
 
-export default function BisTargets({ rows, tier, prefs, setPrefs, setup, statCap, aiming, mods }: BisTargetsProps): JSX.Element {
+export default function BisTargets({ rows, tier, prefs, setPrefs, setup, statCap, aiming, mods, leftOut }: BisTargetsProps): JSX.Element {
   const onSet: SetTarget = (chip, v) => setPrefs(aiming ? withAims(prefs, { [chip]: v }) : withCaps(prefs, setup, { [chip]: v }))
   const targets = aiming || prefs.targets
   const sort = useColumnSort(TABLE_SORT_KEYS.bisTotals, SORT)
@@ -243,6 +244,7 @@ export default function BisTargets({ rows, tier, prefs, setPrefs, setup, statCap
           </TableBody>
         </Table>
       </Box>
+      {leftOut !== undefined && <Typography variant="caption" sx={{ color: 'text.secondary', maxWidth: 1080 }} data-testid="bis-totals-left-out">{leftOut}</Typography>}
       {mods !== undefined && <Typography variant="caption" sx={{ color: 'text.secondary', maxWidth: 1080 }} data-testid="bis-totals-mods">{mods}</Typography>}
     </Stack>
   )

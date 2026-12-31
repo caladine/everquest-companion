@@ -127,7 +127,9 @@ test("the tab's untick hides what the app-wide untick hides, over every gear row
   assert.deepEqual([...tab].filter((k) => !app.has(k)), [], 'nothing more')
   // A Classic banner over Kunark drops: the page names its release, as the Loot tab's era chip reads it.
   const only = [...app].filter((k) => !tab.has(k))
-  assert.ok(only.length <= 5, only.join(', '))
+  const banner = new Map(shown.map((r) => [r.key, r.eraTag]))
+  assert.deepEqual(only.filter((k) => banner.get(k) !== 'Classic'), [], 'only a Classic banner makes the two differ')
+  assert.ok(only.length < tab.size / 50, only.join(', '))
 })
 
 test('the Mobs tab: the roster and a search leave the release out, and a drop of it folds', () => {

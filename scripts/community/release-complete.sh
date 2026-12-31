@@ -18,14 +18,17 @@
 # The other checks: verify-release.sh is the Windows workflow's last job, for a release that has only its
 # five Windows files and is not Latest yet (it downloads them and checks the sha512); publish-linux.sh
 # does the same for the Linux files as it adds them. This one downloads no app file.
+#
+# The experimental Mac files are reported in "info:" lines only: they come from a run of their own that nothing
+# waits for, so missing ones are no fault and never change the last line or the exit code.
 set -euo pipefail
 
-# THE PLATFORMS WE SHIP, and the only list of them: name | app file | update feed | checksum file | other
-# files (space separated). A Mac build is one more line. @V@ is the version. Feed names are electron-updater's:
-# the pinned channel `test` (electron-builder.yml), with -linux or -mac after it on those systems.
+# THE PLATFORMS A RELEASE MUST HAVE, and the only list of them: name | app file | update feed | checksum file | other
+# files (space separated). Mac is not one while it is experimental (section 3 below). @V@ is the version. Feed names are
+# electron-updater's: the pinned channel `test` (electron-builder.yml), with -linux after it on Linux.
 platforms='
 Windows|everquest-companion-ce-Setup-@V@.exe|test.yml|SHA256SUMS.txt|everquest-companion-ce-Setup-@V@.exe.blockmap
-Linux|everquest-companion-ce-@V@-x86_64.AppImage|test-linux.yml|SHA256SUMS-linux.txt|
+Linux|everquest-companion-ce-x86_64.AppImage|test-linux.yml|SHA256SUMS-linux.txt|
 '
 
 repo_slug=kaltinril/everquest-companion
@@ -94,6 +97,23 @@ while IFS='|' read -r platform app feed sums other; do
   fi
   [ "$faults" -ne "$before" ] || echo "ok: $platform: $app, its checksum, and $feed_base$feed"
 done <<<"${platforms//@V@/$version}"
+
+# 3. The experimental Mac files, for information. Nothing here may count as a fault or stop the script.
+mac_sums=SHA256SUMS-mac.txt
+fetch "https://github.com/$repo_slug/releases/download/$tag/$mac_sums" 2>/dev/null || : >"$work/file"
+for chip in 'Apple Silicon|arm64' 'Intel|x64'; do
+  for ext in dmg zip; do
+    name="everquest-companion-ce-$version-mac-${chip#*|}.$ext"
+    line=$(grep "^${name//./\\.} uploaded " <<<"$assets" || true)
+    if [ -z "$line" ]; then
+      echo "info: Mac (${chip%|*}): $name is not on $tag"
+    elif grep -qxF "${line##* sha256:}  $name" "$work/file"; then
+      echo "info: Mac (${chip%|*}): $name and its checksum"
+    else
+      echo "info: Mac (${chip%|*}): $name is on $tag, but $mac_sums does not match it"
+    fi
+  done
+done
 
 echo
 if [ "$faults" -ne 0 ]; then

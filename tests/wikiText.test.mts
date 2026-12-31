@@ -15,7 +15,7 @@ import { expandTemplate } from '../src/shared/wikiText/wikiTextTemplates.ts'
 import { wikiTextCredit, WIKI_TEXT_CHANGED } from '../src/shared/wikiText/wikiTextCredit.ts'
 import { wikiTextLinkSite, wikiTextOpenUrl } from '../src/shared/wikiText/wikiTextLinks.ts'
 import type { WikiBlock, WikiList, WikiRun } from '../src/shared/wikiText/wikiTextTypes.ts'
-import { EQLWIKI_TEXT_LICENCE } from '../src/shared/wiki.ts'
+import { EQLWIKI_TEXT_LICENCE, wikiLicenceText } from '../src/shared/wiki.ts'
 import { allowedExternalUrl } from '../src/main/security.ts'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -275,10 +275,22 @@ test('the credit names the page, its revision, its writers and the licence, each
   assert.equal(c.historyUrl, 'https://eqlwiki.com/index.php?title=Zimel%27s_Blades_(SoulFire)&action=history')
   assert.equal(c.changed, WIKI_TEXT_CHANGED)
   assert.deepEqual([c.licence.short, c.licence.deed, c.licence.credit], ['CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/', 'EverQuest Legends Wiki'])
-  for (const url of [c.pageUrl, c.revUrl, c.historyUrl, EQLWIKI_TEXT_LICENCE.deed, EQLWIKI_TEXT_LICENCE.about]) assert.equal(allowedExternalUrl(url ?? ''), url, url)
+  for (const url of [c.pageUrl, c.revUrl, c.historyUrl, EQLWIKI_TEXT_LICENCE.deed, EQLWIKI_TEXT_LICENCE.terms]) assert.equal(allowedExternalUrl(url ?? ''), url, url)
   // no revision, no revision link; the note is the screen's own when it gives one
   const bare = wikiTextCredit('The Fiery Avenger', undefined, 'Shown as is.')
   assert.deepEqual([bare.rev, bare.revUrl, bare.changed], [undefined, undefined, 'Shown as is.'])
+})
+
+test('a page edited since the notice of 2026-12-24 names both licences, an older one only the first', () => {
+  assert.equal(wikiTextCredit('A', 222734).newLicence, undefined)
+  assert.equal(wikiLicenceText(222734), 'CC BY-SA 4.0')
+  for (const rev of [222735, undefined]) {
+    const c = wikiTextCredit('A', rev)
+    assert.equal(c.licence.short, 'CC BY-SA 4.0')
+    assert.equal(c.newLicence?.short, 'CC BY-NC-SA 4.0')
+    assert.equal(allowedExternalUrl(c.newLicence?.deed ?? ''), 'https://creativecommons.org/licenses/by-nc-sa/4.0/')
+    assert.equal(wikiLicenceText(rev), 'CC BY-SA 4.0, edits since Dec 24, 2026 CC BY-NC-SA 4.0')
+  }
 })
 
 test('an outside link opens only where main would open it; any other names its site', () => {

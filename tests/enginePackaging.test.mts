@@ -108,8 +108,8 @@ function topLevelBlock(key: string): string {
 }
 
 /** The electron-builder platform key for a Node platform. */
-type BuilderPlatform = 'win' | 'linux'
-const HOST_BUILDER_PLATFORM: BuilderPlatform = process.platform === 'win32' ? 'win' : 'linux'
+type BuilderPlatform = 'win' | 'linux' | 'mac'
+const HOST_BUILDER_PLATFORM: BuilderPlatform = process.platform === 'win32' ? 'win' : process.platform === 'darwin' ? 'mac' : 'linux'
 
 /** A platform's engine `extraResources` matcher, as the three fields that decide everything below.
  *  Per platform since 2026-12-22 (the Linux plan, phase 1): the file name differs (`engined.exe`
@@ -154,6 +154,7 @@ test('EACH PLATFORM ships its own engine name at the same address, and the top l
   // was, and the Linux one must name the binary cargo writes there.
   assert.deepEqual(engineMatcher('win'), { from: 'engine/target/release', to: 'engine', filter: 'engined.exe' })
   assert.deepEqual(engineMatcher('linux'), { from: 'engine/target/release', to: 'engine', filter: 'engined' })
+  assert.deepEqual(engineMatcher('mac'), { from: 'engine/target/release', to: 'engine', filter: 'engined' })
   // A top-level engine matcher would be ADDED to every platform's, shipping a name that platform
   // never runs (and, on Linux, a missing source warning).
   assert.equal(
@@ -307,7 +308,7 @@ test('BOTH dist scripts build the engine BEFORE packaging', () => {
   // additionally asserts cargo actually left a binary behind (scripts/build-engine.mts).
   const scripts = JSON.parse(packageJson) as { scripts: Record<string, string> }
   assert.match(scripts.scripts['build:engine'], /build-engine\.mts/)
-  for (const name of ['dist', 'dist:dir', 'dist:linux']) {
+  for (const name of ['dist', 'dist:dir', 'dist:linux', 'dist:mac']) {
     const script = scripts.scripts[name]
     assert.ok(script.includes('build:engine'), `${name} must build the engine`)
     assert.ok(

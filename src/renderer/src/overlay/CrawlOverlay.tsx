@@ -9,12 +9,15 @@
 // (JOS-358, tests/overlayTooltipPolicy.test.mts), so the hover lives on the main window's line.
 // Under it, the zone's rares with this run's ticks (CrawlRaresList.tsx, owner 2026-12-08).
 // A run still going shows its clock, and every run the best time of its zone and tier, from the
-// finished runs (competitor plan W6, owner 2026-12-22; shared/crawlKills.ts crawlBest).
+// finished runs (competitor plan W6, owner 2026-12-22; shared/crawlKills.ts crawlBest). A finished run says what it gave
+// (owner, 2026-12-29; shared/crawlGains.ts).
 //
 // MUI-FREE, plain divs and inline styles, like every file in this bundle.
 
 import { type JSX, useMemo } from 'react'
 import { CRAWL_KILLS_MODULE, EMPTY_CRAWL_KILLS, asCrawlKillsSnap, type CrawlKillsSnap, type CrawlRun, type CrawlStatus } from '@shared/crawlKills'
+import { gainShortLines } from '@shared/crawlGains'
+import { coinText } from '../features/leveling/rangeStatsRows'
 import { useCrawlStatus } from '../lib/useCrawlStatus'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
 import { goodBadVar } from '../../../shared/goodBad'
@@ -60,6 +63,13 @@ function CrawlBody({ s, run }: { s: CrawlStatus; run: CrawlRun }): JSX.Element {
           {s.bestLine}
         </div>
       )}
+      {s.done &&
+        run.gains !== undefined &&
+        gainShortLines(run.gains, coinText).map((line) => (
+          <div key={line} data-testid="crawl-overlay-gains" style={{ fontSize: 10.5, color: '#f2f2f2' }}>
+            {line}
+          </div>
+        ))}
       {s.lines.map((line) => (
         <div key={line} data-testid="crawl-overlay-breakdown" style={{ fontSize: 10, color: DIM }}>
           {line}

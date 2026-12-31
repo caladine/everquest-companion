@@ -42,6 +42,7 @@ export const TABLE_WIDTH_KEYS = {
   petsPlan: 'eq.pets.plan.widths',
   petsStorage: 'eq.pets.storage.widths',
   petsWish: 'eq.pets.wish.widths',
+  crawlPlaces: 'eq.overview.crawlPlaces.widths',
   voidMotes: 'eq.gear.motes.widths',
   spellbook: 'eq.spells.book.widths',
   spellSetAdvice: 'eq.spells.setAdvice.widths',

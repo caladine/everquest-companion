@@ -49,10 +49,12 @@ This is the only rule for notes; other files point here.
   two commit guards (Branch work, "No attribution line").
   - The owner's game logs, character files and both companion settings folders move between PCs as one zip whose README
     says how to restore it. The copy keeps whichever file is newer, so check the character `.ini` files: a first login on
-    the new PC writes fresh default ones that are newer than the real ones.
+    the new PC writes fresh default ones that are newer than the real ones. Also in it, because nothing else has them:
+    `%LOCALAPPDATA%\everquest-companion-dev-route` (the leveling route's counted history) and
+    `%LOCALAPPDATA%\everquest-companion-client-files` (the client file backups a patch is compared with).
   - **The gitignored wiki caches** (`scripts/sources/cache/{items,mobs,rendered,eoz}`) come from the `wiki-cache` GitHub
-    pre-release. `wiki-delta.sh` pulls them when they are missing and pushes them after every delta
-    (`scripts/community/wiki-cache.sh`; `gh auth login` first). Rebuilding them from the wiki costs about 800 requests.
+    pre-release. `wiki-delta.sh` pulls them when they are missing or another PC pushed newer ones, and pushes them after
+    every delta that read them (`scripts/community/wiki-cache.sh`; `gh auth login` first; DATA_REFRESH.md, "Where the caches are"). Rebuilding them from the wiki costs about 800 requests.
 - **Node 24 only.** Under Node 22, tsx loads the ESM graph twice, so a class or the spell database exists in two copies:
   hundreds of false failures, `instanceof` errors ("identical name but a different prototype"), and a TAP summary (`# pass`)
   where Node 24 prints `ℹ pass`; `known-reds.sh` then stops "without naming a failing test". Never "fix" those tests.
@@ -173,7 +175,7 @@ This is the only rule for notes; other files point here.
   4. `git worktree remove <wt>`, `git worktree prune`, delete the empty folder Windows sometimes leaves behind, then
      `git branch -d <name>` (RULES.md rule 18).
 
-  If the wiki caches were emptied, `wiki-cache.sh pull` puts them back.
+  If the wiki caches were emptied, `wiki-cache.sh pull` puts them back (from the main clone).
 - **A dependency change needs its own `node_modules`, and that one still leaks.** A worktree under `.claude/worktrees/` sits
   inside the main clone, so a module missing from its own install is resolved from the main clone's, by tsc and vite alike:
   four icons MUI 9 had removed typechecked clean against MUI 7's copies. After a bump, run `npx tsc --noEmit -p
@@ -414,9 +416,6 @@ This is the only rule for notes; other files point here.
   nothing on the owner's desktop. `quests.e2e.mts` with `EQ_E2E_SHOTS` set can hit the runner's 300 s cap.
 - **Known e2e reds/flakes.** No red. Flaky under parallel load and green alone: `engine-boots`, `sky-cleanup`, and at times
   `maps`, `engine-absent`, `sky-achievements`, `sky-reward-inference`.
-  - `character-switch-storm` failed about 3 runs in 5 even alone ("ZERO module deltas reached the renderer ... 1 or 4 while
-    folding"; 2026-11-23): it asserts that no engine push lands in a 1.6 s window while eight attaches re-fold big logs. A flake
-    of the spec or a standing defect. Open.
   - `copy` on a locked workstation: the OS clipboard reads back empty, so the spec skips its two round-trip checks and a green
     run proves less. Rerun it unlocked.
   - A baseline needs a worktree of its own at the older commit with its own `engine/target` (release profile only: 0.6 GB, a few

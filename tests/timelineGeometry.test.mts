@@ -28,6 +28,7 @@ import assert from 'node:assert/strict'
 import {
   MIN_LANE_H,
   MIN_PLOT_W,
+  fmtClock,
   timelineMetrics,
   type WrapSize
 } from '../src/renderer/src/features/combat/timelineGeometry'
@@ -203,4 +204,14 @@ test('a fight with no markers and no stances still gets a whole-number lane bloc
   assert.equal(m.laneTop, 0)
   assert.equal(m.plotH, m.laneH * 4)
   assert.equal(m.svgH, m.totalH + 8)
+})
+
+test('the zoomed clock never prints a sixtieth second (2026-12-28)', () => {
+  assert.equal(fmtClock(59_700), '1:00.0')
+  assert.equal(fmtClock(119_500), '2:00.0')
+  assert.equal(fmtClock(59_400), '0:59')
+  assert.equal(fmtClock(9_970), '0:10')
+  assert.equal(fmtClock(61_300), '1:01.3')
+  assert.equal(fmtClock(0), '0:00.0')
+  for (let ms = 0; ms <= 180_000; ms += 10) assert.doesNotMatch(fmtClock(ms), /:60/, String(ms))
 })

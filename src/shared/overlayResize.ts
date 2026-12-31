@@ -37,6 +37,12 @@ export function overlayResized(from: Rect, edge: OverlayGrip, by: { dx: number; 
   return { x: west ? from.x + from.width - width : from.x, y: north ? from.y + from.height - height : from.y, width, height }
 }
 
+/** Does a drag by this grip move the window's top left corner? A window that cannot place itself (native Wayland) only
+ *  grows to the right and down, so there such a drag would pull the wrong side. */
+export function gripMovesOrigin(edge: OverlayGrip): boolean {
+  return edge === 'move' || edge.includes('n') || edge.includes('w')
+}
+
 /** The page's message, or null when it is not one (renderer input). */
 export function readOverlayResizeStep(raw: unknown): OverlayResizeStep | null {
   if (typeof raw !== 'object' || raw === null) return null

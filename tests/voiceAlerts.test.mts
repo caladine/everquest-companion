@@ -395,9 +395,10 @@ test('every gap the UI can render has a note, and the unloadable one names its r
   for (const gap of gaps) assert.ok(!SPEECH_SETUP_NOTES[gap].includes('—'), gap)
 })
 
-test('the inventory gap is unchanged — it still answers only what asking can answer', () => {
+test('the inventory gap answers only what asking can answer: an empty Windows list may just be late', () => {
   assert.equal(speechSetupGap('kokoro', []), 'engine-not-installed')
-  assert.equal(speechSetupGap('system', []), 'no-voices')
+  assert.equal(speechSetupGap('system', []), null)
+  assert.equal(speechSetupGap('system', [], true), 'no-voices', 'speaking failed too: that is proof')
   // THE REPORTER'S OWN STATE: a downloaded pack lists its voices, so nothing is missing and the
   // inventory has nothing to say. That is why the fault has to come from having TRIED.
   assert.equal(speechSetupGap('kokoro', [{ id: 'af_heart' }]), null)

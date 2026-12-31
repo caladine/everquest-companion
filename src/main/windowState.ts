@@ -122,6 +122,14 @@ export function windowStateOf(w: WindowLike): WindowBounds | null {
 }
 
 /**
+ * What is written down for a window that cannot say where it is (native Wayland on Linux, issue #62): its size and
+ * maximized state, at the place already remembered. With nothing remembered there is no place to lose.
+ */
+export function keepRememberedPlace(state: WindowBounds, remembered: WindowBounds | undefined): WindowBounds {
+  return remembered ? { ...state, x: remembered.x, y: remembered.y } : state
+}
+
+/**
  * Do two states describe the same window position, to within `slackPx`?
  *
  * TWO CALLERS, TWO SLACKS, and the difference is deliberate. The debounced saver compares EXACTLY

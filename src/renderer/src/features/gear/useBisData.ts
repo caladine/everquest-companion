@@ -28,7 +28,7 @@ import { sourceItemKey, sourcesFor } from '../../lib/itemSources'
 import { kept, type Kept } from '../../lib/kept'
 import { useModule } from '../../lib/useModule'
 import { aaRankOf } from '@shared/aaRanks'
-import type { LoggedSkills } from '@shared/planner/meleeModel'
+import type { Ambidexterity, LoggedSkills } from '@shared/planner/meleeModel'
 import { SKILLS_MODULE, loggedSkillsOf, type SkillsSnap } from '@shared/skills'
 import { useAaRanks } from '../aa/useAaRanks'
 import { poskyItemDrops, questSourcesOf, zoneProfiles } from '../plan/planData'
@@ -51,7 +51,7 @@ export function useBisPrefs(): [BisPrefs, (next: BisPrefs) => void] {
  * tab's era toggle says, so the meaning of "S" does not move when the player shows old items. HP and
  * Mana a point read the install's basedata.txt once main has answered (`useClassPools`).
  */
-export function useTierModel(rows: readonly GearRow[], classes: readonly ClassAbbr[], level: number, melee: { ambidexterity?: boolean; skills?: LoggedSkills } = {}): TierModel {
+export function useTierModel(rows: readonly GearRow[], classes: readonly ClassAbbr[], level: number, melee: { ambidexterity?: Ambidexterity; skills?: LoggedSkills } = {}): TierModel {
   const { eraHidden } = useEraHidden()
   const pools = useClassPools()
   const key = classes.join(' ')
@@ -82,15 +82,15 @@ export function useLoggedSkills(): LoggedSkills | undefined {
 const AMBIDEXTERITY_AA = 'Ambidexterity'
 
 /**
- * DOES THE CHARACTER HAVE AMBIDEXTERITY (dual wield chance x 1.32, `meleeModel.ts`)? The Alt.
+ * WHICH RANK OF AMBIDEXTERITY THE CHARACTER HAS (dual wield chance x 1.32; at 2 a fifth of the damage bonus in the off hand, `meleeModel.ts`). The Alt.
  * Advancement tab's ranks first (the log's `/alt list`, purchases, uses, or the player's own pick
- * there); when they show no rank, the board's own "Ambidexterity" box. `fromAas` says the
+ * there); when they show no rank, the board's own "Ambidexterity" box, which knows no rank and reads as rank 1. `fromAas` says the
  * ranks decided it, so the box can say so instead of asking.
  */
-export function useAmbidexterity(pref: boolean): { on: boolean; fromAas: boolean } {
+export function useAmbidexterity(pref: boolean): { rank: number; fromAas: boolean } {
   const { ranked } = useAaRanks()
-  const fromAas = aaRankOf(ranked, AMBIDEXTERITY_AA) > 0
-  return { on: fromAas || pref, fromAas }
+  const held = aaRankOf(ranked, AMBIDEXTERITY_AA)
+  return { rank: held > 0 ? held : pref ? 1 : 0, fromAas: held > 0 }
 }
 
 /** The Obtainable filter's gate (undefined while it is off), the card's note, and the reach in use. */

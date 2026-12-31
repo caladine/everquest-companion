@@ -19,4 +19,9 @@ This page supplies manual categories to the Spell Level Slider. Most spells are 
 # Examples (remove the # and replace the title to activate one):
 # Some Unusual Elixir = hot
 # An Unusual Enchantment = charm_mez
+Two-Handed Bash = buff
+Unrighteous Bash = buff
+Rage of Keras = buff
+Performance Resonance 8 = buff
+Nem Ankh's Mark = debuff
 </pre>

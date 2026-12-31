@@ -71,7 +71,7 @@
 //
 // MUI-FREE, plain divs and inline styles, like every file in this bundle.
 
-import { type JSX, useMemo, useRef } from 'react'
+import { Fragment, type JSX, useMemo, useRef } from 'react'
 import { useTicker } from '../lib/useSecondsClock'
 import type {
   CharacterSnap,
@@ -103,6 +103,7 @@ import { dataBounds } from '../features/leveling/zoneBands'
 // The two definitions of the two hours, imported and never re-worded (JOS-249 / JOS-261).
 import { BASIS_TITLE } from '../features/leveling/rangeStatsRows'
 import { OverlayHeader, type OverlayHeaderAction } from './OverlayHeader'
+import { useToolsRowRoom } from './OverlaySegments'
 import { FOOTER_ROW, OverlayContent } from './overlayScale'
 import { TextScaleStepper } from './TextScaleStepper'
 import { useOverlayModule } from './useOverlayModule'
@@ -112,6 +113,7 @@ import { useMoteTable } from '../features/loot/motes/moteTableLoad'
 import { NoInstanceLine, useXpInstance, xpTitle } from './xpInstance'
 import { NoRunLine, useXpRun } from './xpRun'
 import { sliceRows, useXpSlice, type XpSliceScope } from './xpSlice'
+import { XP_LABEL, XpTotalHeading, XpTotalRow } from './xpTotalRow'
 import { OVERLAY_FONT } from '../../../shared/overlayFont'
 
 /** This window's accent — a cool blue, deliberately none of the three already in use (damage
@@ -160,7 +162,7 @@ export function useSlowClock(): number {
   return useTicker(TICK_MS, true, false)
 }
 
-/** One printed row: label · number · unit, with the dim detail pushed to the right edge.
+/** One printed row with no total (those are `XpTotalRow`): label · number · unit, with the dim detail pushed to the right edge.
  *  NO HOVER (JOS-358) — see the file header: what a row can say, it says in the open.
  *  `wrap` (the Run filter, whose details are the run's totals): in a narrow window the detail takes a
  *  line of its own instead of being cut. */
@@ -172,14 +174,7 @@ function XpRowLine({ row, wrap }: { row: XpOverlayRow; wrap: boolean }): JSX.Ele
       style={{ display: 'flex', alignItems: 'baseline', gap: 5, padding: '2px 2px', ...(wrap ? { flexWrap: 'wrap', whiteSpace: 'nowrap' } : {}) }}
     >
       <span
-        style={{
-          fontSize: 9,
-          letterSpacing: 0.4,
-          textTransform: 'uppercase',
-          color: 'rgba(255,255,255,0.45)',
-          flexShrink: 0,
-          minWidth: 54
-        }}
+        style={{ ...XP_LABEL, flexShrink: 0, minWidth: 54 }}
       >
         {row.label}
       </span>
@@ -341,6 +336,9 @@ function TierToggle({
   )
 }
 
+/** Does the slice name a zone whose tiers can be told apart: the tier button is drawn. */
+const hasTiers = (slice: Timeslice): slice is Timeslice & { zoneName: string } => slice.zoneName !== null && slice.id !== 'instance'
+
 /**
  * Footer — interactive mode only: the bg-alpha slider, the ROW CHECKLIST, the ZONE MEMBERSHIP and
  * DENOMINATOR toggles, and the text size.
@@ -360,6 +358,7 @@ function XpFooter({
   patch,
   setZoneScope,
   setBasis,
+  roomy,
   noDrag
 }: {
   bgAlpha: number
@@ -373,6 +372,8 @@ function XpFooter({
   /** The app-wide setters (`useScopeSelection`) — NOT `patch`: these two move every window. */
   setZoneScope: (next: ZoneScope) => void
   setBasis: (next: RateBasis) => void
+  /** the window has the height for the row, tier and basis buttons (`useToolsRowRoom`); without it, only the slider and A− / A+ */
+  roomy: boolean
   noDrag: React.CSSProperties
 }): JSX.Element {
   return (
@@ -398,42 +399,46 @@ function XpFooter({
         }}
         style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 20, accentColor: ACCENT, height: 4 }}
       />
-      {/* THE WHOLE OF THE CONFIGURABILITY (owner scope). Each press writes the SAME persisted
-          per-kind config the alpha slider beside it writes, so the window remembers its rows the
-          way it remembers its position. */}
-      {XP_ROW_IDS.map((id) => (
-        <RowToggle
-          key={id}
-          id={id}
-          on={xpRowVisible(id, visible)}
-          onClick={() => {
-            patch({ xpRows: toggleXpRow(id, visible) })
-          }}
-          noDrag={noDrag}
-        />
-      ))}
-      {/* WHICH TIERS, beside WHICH ROWS — but through the APP-WIDE selection, not this window's
-          config (JOS-332): pressing it moves the Leveling tab's toggle too, which is the whole
-          point of the ticket. Drawn only while the slice names a zone (the `ZoneScopeBar` rule, in
-          a floating window). */}
-      {slice.zoneName !== null && slice.id !== 'instance' && (
-        <TierToggle
-          scope={slice.zoneScope}
-          zoneName={slice.zoneName}
-          onClick={() => {
-            setZoneScope(toggleZoneScope(slice.zoneScope))
-          }}
-          noDrag={noDrag}
-        />
+      {roomy && (
+        <>
+          {/* THE WHOLE OF THE CONFIGURABILITY (owner scope). Each press writes the SAME persisted
+              per-kind config the alpha slider beside it writes, so the window remembers its rows the
+              way it remembers its position. */}
+          {XP_ROW_IDS.map((id) => (
+            <RowToggle
+              key={id}
+              id={id}
+              on={xpRowVisible(id, visible)}
+              onClick={() => {
+                patch({ xpRows: toggleXpRow(id, visible) })
+              }}
+              noDrag={noDrag}
+            />
+          ))}
+          {/* WHICH TIERS, beside WHICH ROWS — but through the APP-WIDE selection, not this window's
+              config (JOS-332): pressing it moves the Leveling tab's toggle too, which is the whole
+              point of the ticket. Drawn only while the slice names a zone (the `ZoneScopeBar` rule, in
+              a floating window). */}
+          {hasTiers(slice) && (
+            <TierToggle
+              scope={slice.zoneScope}
+              zoneName={slice.zoneName}
+              onClick={() => {
+                setZoneScope(toggleZoneScope(slice.zoneScope))
+              }}
+              noDrag={noDrag}
+            />
+          )}
+          {/* WHICH HOUR, beside WHICH ROWS — the same app-wide selection, the same one press. */}
+          <BasisToggle
+            basis={basis}
+            onClick={() => {
+              setBasis(toggleRateBasis(basis))
+            }}
+            noDrag={noDrag}
+          />
+        </>
       )}
-      {/* WHICH HOUR, beside WHICH ROWS — the same app-wide selection, the same one press. */}
-      <BasisToggle
-        basis={basis}
-        onClick={() => {
-          setBasis(toggleRateBasis(basis))
-        }}
-        noDrag={noDrag}
-      />
       <TextScaleStepper textScale={textScale} patch={patch} noDrag={noDrag} />
     </div>
   )
@@ -474,9 +479,16 @@ function XpBody({ view, slice }: { view: XpOverlayView; slice: Timeslice }): JSX
       </div>
     )
   }
+  // One heading, over the first row with a total; the rows with none all come before it (xpRows.ts).
+  const firstTotal = view.rows.find((r) => r.total !== undefined)?.id
   return (
     <>
-      {view.rows.map((r) => <XpRowLine key={r.id} row={r} wrap={slice.id === 'run'} />)}
+      {view.rows.map((r) => (
+        <Fragment key={r.id}>
+          {r.id === firstTotal && <XpTotalHeading />}
+          {r.total === undefined ? <XpRowLine row={r} wrap={slice.id === 'run'} /> : <XpTotalRow row={r} accent={ACCENT} />}
+        </Fragment>
+      ))}
       {/* ONE SPAN FOR THE WHOLE WINDOW, stated once rather than repeated on every row — a rate
           that never stated its span lets one drop in five minutes read as a confident 12/hr. It
           is also owner ruling 2 (JOS-288): the time spent in the current scope so far, which is
@@ -543,8 +555,12 @@ export default function XpOverlay(): JSX.Element {
     [snap, loot, slice, visible, who.level, basis, moteTable, run]
   )
 
+  const shell = useRef<HTMLDivElement>(null)
+  const roomy = useToolsRowRoom(shell, !locked, String(hasTiers(slice)))
+
   return (
     <div
+      ref={shell}
       data-testid="xp-overlay"
       style={{
         // 100%, NOT 100vw/100vh — a viewport unit inside the scaled content pane resolves against
@@ -592,6 +608,7 @@ export default function XpOverlay(): JSX.Element {
           patch={patch}
           setZoneScope={setZoneScope}
           setBasis={setBasis}
+          roomy={roomy}
           noDrag={noDrag}
         />
       )}

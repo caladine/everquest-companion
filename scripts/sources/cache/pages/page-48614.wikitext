@@ -3,11 +3,11 @@
 
 == Classes ==
 
-*[[Ranger]] (Max 270)
-*[[Warrior]] (Max 240)
-*[[Rogue]] (Max 240)
-*[[Shadow Knight]] (Max 75)
-*[[Paladin]] (Max 75)
+*[[Ranger]] (Max 285)
+*[[Warrior]] (Max 265)
+*[[Rogue]] (Max 265)
+*[[Shadow Knight]] (Max 235)
+*[[Paladin]] (Max 235)
 
 == Archery and Stats ==
 

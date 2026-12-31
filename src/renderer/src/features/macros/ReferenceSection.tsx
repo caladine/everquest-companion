@@ -2,18 +2,22 @@
 // the commands players put in macros, and every activated AA with its Activation ID. Click a row to
 // copy it. The same lists sit under each macro's command lines (Finders.tsx) to put straight in.
 
-import { type JSX, useMemo, useState } from 'react'
+import { type JSX, useEffect, useMemo, useState } from 'react'
 import { Box, List, ListItem, Paper, Stack, Tab, Typography } from '@mui/material'
 import { FilterChip } from '../../components/FilterChip'
 import { SectionTabs } from '../../components/SectionTabs'
 import { type AaActivation, activationWho, aaActivations, findActivations } from '@shared/macros/aaActivations'
 import { type CommandGroup, MACRO_COMMANDS, MACRO_RULES, type MacroCommand, SOURCE_TEXT, findCommands } from '@shared/macros/commands'
 import { SearchField } from '../../lib/SearchField'
+import { useHistoryState } from '../../lib/useViewHistory'
 import { MONO_SX, Quiet } from './macroParts'
 import { useMacroUi } from './macroUi'
 import { AaRows, CommandRows, GroupChips } from './referenceParts'
 
 type Part = 'commands' | 'aas' | 'rules'
+
+/** The list last open this session: the view unmounts on every tab switch (leveling/levelingSection.ts's way). */
+let lastPart: Part = 'commands'
 
 const COPY_TITLE = 'Copy it'
 
@@ -124,7 +128,10 @@ function Aas(): JSX.Element {
 }
 
 export function ReferenceSection(): JSX.Element {
-  const [part, setPart] = useState<Part>('commands')
+  const [part, setPart] = useHistoryState<Part>('macros', 'referencePart', () => lastPart)
+  useEffect(() => {
+    lastPart = part
+  }, [part])
   return (
     <Box sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain' }} data-testid="macro-reference">
       <Paper variant="outlined" sx={{ p: 1.5, maxWidth: 900 }}>

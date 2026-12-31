@@ -453,7 +453,7 @@ export function formatTargetText(seg: SegmentView, target: string, detail: Targe
 export function formatMobsText(seg: SegmentView, mobs: MobBreakdown, limit?: number): string {
   const a = mobs.estimated ? '~' : ''
   const shown = limit != null ? mobs.rows.slice(0, limit) : mobs.rows
-  const out = [subjectLine('Damage by mob', seg), `${count(mobs.rows.length, 'mob')} · ${a}${formatNum(mobs.total)}`]
+  const out = [subjectLine('Damage by mob', seg), `${count(mobs.mobs, 'mob')} · ${a}${formatNum(mobs.total)}`]
   if (shown.length === 0) {
     out.push('Nothing landed on anything yet.')
     return out.join('\n')

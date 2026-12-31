@@ -415,6 +415,15 @@ For a page that states none: the wiki's formula at the viewer's level and the dr
 - **Tags:** `(Double Bow Shot)` is one tag (87,359 lines, 108,261 with others beside it), and so is `Twincast` (860, `Critical Twincast` 168). `(Wild Rampage)` (19) is
   read as Wild and Rampage on purpose, so it counts as a rampage.
 
+**Your ticks while you are not in control** (2026-12-30, the owner's whole history from Aug 12, 44,904 own ticks). Between `You lose control of
+yourself!` and `You have control of yourself again.` your ticks print as `<mob> has taken N damage by <spell>.`, with no `from your`.
+
+- 167 ticks had no caster in those stretches; 66 of them (67 with one after a death while feared) came at most 13 s after your own tick of that spell on that mob name.
+- While in control there were about 5,400 ticks with no caster (strangers'), and none came that soon after one of yours. So the rule takes no
+  stranger's damage in this history.
+- 9 of 150 stretches never print their end. No own tick prints inside one, so the next `from your` ends it.
+- All 44,904 own ticks are in the right fight on the meter, by count and damage. A row with one tick is common (14.5%) and true.
+
 ### BiS sheet research
 
 Sourced, not measured by us (2026-11-24), for the Best in slot sheet. Code: TAKP/EQMacEmu (github.com/EQMacEmu/Server: `zone/client_mods.cpp`, `attack.cpp`, `mob.cpp`,
@@ -635,12 +644,25 @@ Cost per Level: <n>
 - No rank number. An unowned AA prints rank 1. One partly bought prints a block for the rank held and one for the next. A maxed one prints one block. The id never changes.
 - **It follows the loadout in force and includes AAs not owned.** It ignores level: a level-1 character sees level-50 AAs. So a fresh character's list cannot show an AA's top rank.
 - **Trap: a list taken soon after a purchase can be out of date until a swap or a zone,** and can print a rank the game does not sell. Right after a rank-3 purchase Pottery Mastery printed ranks 2 and 3 back to back and a "rank 4" at cost 20 about
-  seventy blocks later; after a swap it was one block, 3/3. So the same id twice in one run is not a new run. Every run measured opens on `#1` Innate Eminence.
+  seventy blocks later; after a swap it was one block, 3/3. Again on 2026-12-28 23:44, seconds after buying the top rank: Circular Breathing 7, 8 and a "9" at cost 10, Combat Fury
+  7%, 10% and "227%" at cost 40; the window shows 8 and 6 as the last ranks. Why it printed them is not proven. So the same id twice in one run is not a new run. Every run measured opens on `#1` Innate Eminence.
+- **For the Unbound AAs and Rampage the number of blocks goes with the character's level, held ranks included.** With all four ranks held, Unbound Wrath printed 10, 20, 30 and 40% at level 22
+  (2026-12-27), 20, 30 and 40% at 49 (12-28 23:49) and 40% alone at 55 (12-12 12:19): the rank the level allows (12/30/50/55), then each held rank above it. Rampage's four ranks printed 4, 3
+  and 1 blocks in the same runs. The list of 12-28 23:44 lacks 12 blocks that the one of 23:26 had: ranks 1 to 3 of Unbound Cascade, Wrath and Alacrity, and three of Rampage, which is what a run at
+  55 prints. No `/who` stands beside it; the nearest says 55, two minutes later. Bought ranks of other AAs (Combat Fury 5) print the same at every level.
+- **Unbound Destruction rank 3 is 5% since the Kunark patch** (6% in the list of 2026-11-25; the page still says 6): the lists of 2026-12-08 (level 33), 12-12 and 12-28 (level 49) print 4% then 5%, both
+  at cost 0, with rank 2 held. A rank 4 block of an Unbound AA costs 5. Rank 4 has not been printed: it needs a Wizard loadout at 50 or more.
 - It prints no requirements, no timer, and for an activated rank neither its passive half nor its refresh.
 - `Class Reincarnation: <class>` rows (#26000 to #26044) print Thrash's text as their description since at least 2026-12-06: the game's mistake, never data.
 - Since the Kunark patch a maxed AA prints its top rank and a new rank above it.
 - **Ranks can print the same flurry percent:** Burst of Power's ranks 3 to 8 all say "by 15%" and differ in the double attack part and the price. Ranks 1 to 8 cost 3, 6, 9, 11, 13, 15, 17, 19: rank 6 at 15 (2026-12-17) and rank 7 at 17 (2026-12-23) from
-  the purchase lines, the pair 17 / 19 in the list of 2026-12-27. The page leaves 6 and 7 at `?`.
+  the purchase lines, the pair 17 / 19 in the list of 2026-12-27. The page leaves 6 and 7 at `?`. Double attack: 3, 6, 9, 9, 9% at ranks 4 to 8; ranks 7 and 8
+  add a 2 and 5% chance of an extra attack with 2-handed weapons.
+- **Kunark ranks the page left at `?`, from the owner's lists, purchase lines and window (2026-12-08 to 12-28)** are in `shared/aaOfficial.ts` with a date each. Read, but with
+  no field of the table to hold them: Technique of Master Wu's first strike 20/40/60/80% (then one sure strike and 25% at rank 5); Virulent Paralysis rank 2 (id 171, refresh
+  0:02:00, 1:36, resist modifier 20); Rabid Bear rank 2 (id 50, refresh 0:32:00: "Reduces the reuse time of this ability by 4 minutes", else rank 1's words).
+- Levels in the Next Rank panel, 2026-12-28 (`../plans/2026-11-25-aa-window/`, `aa-2026-12-28-*-next.png`): Burst of Power 8 at 53, Circular Breathing 8 at 54, Combat Fury 6 at 53 (the page says 55), Finishing Blow 4 at 51, First Aid 7 at 51,
+  Healing Boon 4 at 51, Healing Gift 4 at 52, Mental Clarity 5 at 51, Rabid Bear 2 at 53, Virulent Paralysis 2 at 53.
 - A pair prints the lower rank first: all 270 readable pairs of 39 runs (2026-08 to 2026-12-27). One pair did not, Natural Durability on 2026-12-08 (13.25% before 12%), so code must not rely on the order.
 
 ### The window
@@ -783,6 +805,23 @@ From 95 finished crawls in the owner's logs, 2026-08-12 to 2026-12-03 (engine `c
 - **What counts:** kills by you, your pet, the group and the entrance guards (New Sebilis: Trooper Axyl, Trooper Kraer, Trooper Loxra, Crusader Graez, each with a `<guard> pet`). NPC pets (`a spiderling pet`, `Flaming Wraith pet`) do not.
 - **The number is nearly fixed per zone line, not exact.** New Sebilis Expedition 4 needed 37 in 32 of 39 runs (36 to 39). Longer runs ended on a named that is not always up; the short ones follow a death of the player's. So the app shows the most common count and the spread.
 - Since Kunark the Plane of Hate needs a lower share of its kills (patch notes), so its old counts no longer hold there.
+
+### What a Dungeon Crawl gives
+
+From 126 finished crawls in the owner's logs, 2026-08-12 to 2026-12-28. Measure again: run `parity --snapshots` on a log and read `gains` in `crawlKills`.
+
+- **The 2026-11-10 patch moved the reward chest from motes to fragments.** Per run:
+
+  | Runs finished | Runs | Motes from the chest | Fragments from the chest | Motes from corpses |
+  | --- | --- | --- | --- | --- |
+  | before Nov 10 | 13 | 6.69 | 0 | 10.54 |
+  | Nov 10 to Dec 8 | 86 | 0.69 | 3.95 | 3.57 |
+  | after Dec 8 | 27 | 0.81 | 3.78 | 4.15 |
+
+- The chest is opened 0 to 283 seconds after the completion line, and always before leaving.
+- `You gained reward experience from the Dungeon Crawl!` carries no amount, so a run's XP is its kill XP only. 2,331 kills printed no amount either.
+- Mobs can be killed after the end: 13 motes came from those corpses. They are not the run's.
+- An unfinished private instance reads like a Normal instance that is no crawl, so abandoned runs cannot be listed.
 
 ### Dungeon Crawl rares
 
@@ -937,7 +976,8 @@ The achievements export names them as the 7th target of `Conqueror of Veeshan's 
 - `You have been given: Void-Touched Potential` prints once per weekly task `Potential of the Void - <boss> - Weekly`, 3 in every week from 2026-08-18.
 - **A use has no line of its own.** It prints the ordinary `You have successfully merged two items together to create a new item: <Item> +N`, so a use can only be guessed from single steps seconds apart at a high tier.
 - **No line says a Kunark void mote was given** (whole log, 2026-12-16). An old raid's task prints `has been updated` and the given line in the same second (48 of 48). A Kunark one (`Fragment of the Void - <raid> - Weekly`) prints the update alone (6 of 6), and no loot, parcel or currency line names the mote. So the app counts raid tasks done (`shared/weeklyRaids.ts`).
-  `Veeshans Guardians` updates once a dragon (Nexona, Hoshkar, Phara Dar); Karnor's Castle, Skyfire and Sebilis once.
+  `Veeshans Guardians` updates once a dragon (Nexona, Hoshkar, Phara Dar), `Chardok Royals` once a royal (Dec 24: Prince, Overking, Queen, each in the second it died); Karnor's Castle, Skyfire and Sebilis once.
+- **A void mote can come without a raid:** `Void-Touched Potential has been placed in your inventory!` right after a login (Dec 20 and 21, 2026), as a claim prints. It is no raid task. The most tasks done in one week is 3 (19 weeks of one log), and no fourth was ever assigned. Another app's notes say every raid pays one mote and three a week is the cap: the week of Dec 15 fits (three Kunark tasks, 3 Potentials and 2 Fragments accounted for), but no line proves it. An `/outputfile inventory` right before and right after one Kunark raid would.
 - Not seen: which of the two motes a Kunark task gives, and the steps of the other Kunark raids.
 
 ## Loot and coin lines

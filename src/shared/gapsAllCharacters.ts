@@ -20,6 +20,7 @@
 
 import { eligibleSegments } from './logArchive/eligible'
 import { mergeGaps } from './logArchive/mergeGaps'
+import { questFactsOf } from './itemQuestFacts'
 import { mergeKills } from './logArchive/mergeKills'
 import { mergeLoot } from './logArchive/mergeLoot'
 import { mergeModule } from './logArchive/mergeRules'
@@ -307,6 +308,19 @@ function cutGaps(c: CharacterInputs, cut: { stamp: string; ms: number } | null):
 }
 
 /**
+ * Another character's rows with its name on their turn-ins. A row the attached character has no turn-in for keeps
+ * another's (the item page says who takes the item), and without the name that count read as the player's own.
+ */
+function withTurnInsBy(g: GapsSnap, by: string): GapsSnap {
+  const rows = g.rows.map((r) => {
+    const facts = questFactsOf(r)
+    if (facts?.turnedInTo === undefined) return r
+    return { ...r, questFacts: { ...facts, turnedInTo: facts.turnedInTo.map((t) => ({ ...t, by })) } }
+  })
+  return { ...g, rows }
+}
+
+/**
  * A snapshot's rows with their tallies emptied: joined once more as the newest side it adds nothing
  * and re-states each row's served fields, which `mergeGaps.ts mergeRow` takes from the newer side
  * (`itemsSold`, `greeting`, `role`, `questFacts`). Only the rows the join still serves: one past a
@@ -361,8 +375,9 @@ export function joinCharacters(inputs: readonly CharacterInputs[], cut: { stamp:
   let kills: KillsSnap | null = null
   const seenBy = new Map<string, string[]>()
   const cuts: (GapsSnap | null)[] = []
-  for (const c of inputs) {
-    const cutG = cutGaps(c, cut)
+  for (const [i, c] of inputs.entries()) {
+    const read = cutGaps(c, cut)
+    const cutG = i === 0 || read === null ? read : withTurnInsBy(read, c.label)
     cuts.push(cutG)
     if (cutG !== null) noteSeen(seenBy, cutG.rows, c.label)
     gaps = joinStep(gaps, cutG, acrossCharacters)

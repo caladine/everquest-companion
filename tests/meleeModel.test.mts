@@ -192,8 +192,13 @@ test('Best in slot: the stronger one-hander goes in the main hand, the off hand 
 
 test('the why line and the board hint say it plainly', () => {
   const stats = { DMG: 11, DELAY: 20 }
-  assert.equal(termText({ stats }, { chip: 'RATIO_1H', value: 0.8, ratio: { plain: 0.55, bonus: 0.25, weight: 1, value: 0.8 } }), '1H ratio 0.80 (0.55 + 0.25 damage bonus)')
-  assert.equal(termText({ stats }, { chip: 'RATIO_1H', value: 0.2855, ratio: { plain: 0.55, bonus: 0, weight: 0.519, value: 0.2855 } }), '1H ratio 0.29 (0.55 x 52% off hand)')
+  assert.equal(termText({ stats }, { chip: 'RATIO_1H', value: 0.8, ratio: { plain: 0.55, bonus: 0.25, arrow: 0, weight: 1, value: 0.8 } }), '1H ratio 0.55, counts 0.80 (+0.25 damage bonus)')
+  assert.equal(termText({ stats }, { chip: 'RATIO_1H', value: 0.2855, ratio: { plain: 0.55, bonus: 0, arrow: 0, weight: 0.519, value: 0.2855 } }), '1H ratio 0.55, counts 0.29 (off hand at 52%)')
+  // Ambidexterity rank 2: the off hand's own share of the bonus.
+  assert.equal(termText({ stats }, { chip: 'RATIO_1H', value: 1.1748, ratio: { plain: 32 / 22, bonus: 0.0605, arrow: 0, weight: 0.7753, value: 1.1748 } }), '1H ratio 1.45, counts 1.17 (+0.06 damage bonus, off hand at 78%)')
+  // Nothing added or taken: the item's own ratio alone, as its window says it.
+  assert.equal(termText({ stats }, { chip: 'RATIO_1H', value: 0.55, ratio: { plain: 0.55, bonus: 0, arrow: 0, weight: 1, value: 0.55 } }), '1H ratio 0.55')
+  assert.equal(termText({ stats }, { chip: 'RATIO_RANGED', value: 0.53, ratio: { plain: 0.3, bonus: 0, arrow: 0.23, weight: 1, value: 0.53 } }), 'Ranged ratio 0.30, counts 0.53 with the arrow')
   const hint = chipHint('RATIO_1H', conversionsFor(['WAR'], 50), 50, offHandWeight(['WAR'], 50)) ?? ''
   assert.match(hint, /\+0\.25 to a 1H ratio, \+0\.34 to a 2H/)
   assert.match(hint, /Off hand counts 52%/)
@@ -259,9 +264,10 @@ test('untrained weapon skill: a warning for 2H Blunt 10 beside Hand to Hand 285,
 })
 
 test('both hands in the main hand`s units: the owner`s Wu`s Fists (36/22 main, 33/22 off) against Bo Staff of Trorsmang +11 (88/35), monk at 55', () => {
-  const w = offHandWeight(['WAR', 'MNK', 'SHM'], 55).weight
+  const o = offHandWeight(['WAR', 'MNK', 'SHM'], 55)
+  const w = o.weight
   near(w, 0.63 * 0.9363, 0.001, '252/400 x the round factor')
-  const pair = handsRatio({ main: { dmg: 36, delay: 22 }, off: { dmg: 33, delay: 22 } }, '1h', 55, w)
+  const pair = handsRatio({ main: { dmg: 36, delay: 22 }, off: { dmg: 33, delay: 22 } }, '1h', 55, o)
   near(pair.main, 36 / 22, 1e-9)
   near(pair.bonus, 13.31 / 44, 1e-9, 'the main hand`s bonus')
   near(pair.offPlain, 1.5, 1e-9)
@@ -273,6 +279,31 @@ test('both hands in the main hand`s units: the owner`s Wu`s Fists (36/22 main, 3
   // The pair's break-even two-hander at delay 35 is ~2.07 plain (the test above, at +10): 2.51 clears it.
   assert.ok(staff.total > pair.total)
   // No dual wield (weight 0) or nothing in the off hand: the main hand alone.
-  assert.equal(handsRatio({ main: { dmg: 36, delay: 22 }, off: { dmg: 33, delay: 22 } }, '1h', 55, 0).total, handsRatio({ main: { dmg: 36, delay: 22 } }, '1h', 55, w).total)
-  assert.equal(handsRatio({}, '1h', 55, w).total, 0)
+  assert.equal(handsRatio({ main: { dmg: 36, delay: 22 }, off: { dmg: 33, delay: 22 } }, '1h', 55, offHandWeight(['CLR'], 55)).total, handsRatio({ main: { dmg: 36, delay: 22 } }, '1h', 55, o).total)
+  assert.equal(handsRatio({}, '1h', 55, o).total, 0)
+})
+
+// ---- Ambidexterity rank 2 (owner, 2026-12-28: "why does the app show the wrong ratios?", with 2/2 held) ----
+
+test('Ambidexterity rank 2: the off hand counts 20% of its damage bonus, rank 1 and the plain tick none', () => {
+  const trio: ClassAbbr[] = ['WAR', 'MNK', 'SHM']
+  const [none, tick, one, two] = ([false, true, 1, 2] as const).map((a) => offHandWeight(trio, 55, a))
+  assert.deepEqual([none, tick, one, two].map((o) => o.bonusShare), [0, 0, 0, 0.2])
+  assert.deepEqual(tick, one, 'the tick knows no rank: rank 1')
+  assert.equal(two.weight, one.weight, 'the chance is the same')
+  near(two.weight, 0.779, 0.001)
+  // The owner's off hand, Wu's Fist of Mastery +10 (32/22): 1.455 + 20% of 0.3025, then the 78%.
+  const wu = weapon("Wu's Fist of Mastery", 'Hand to Hand', [32, 22], ['PRIMARY', 'SECONDARY'])
+  const off = (ambidexterity: number): ReturnType<typeof cellRatio> => cellRatio(wu, 'RATIO_1H', { model: buildTierModel([wu], trio, 55, { ambidexterity }), slot: 'SECONDARY', classes: trio })
+  near(off(2)?.bonus ?? 0, 0.2 * (13.31 / 44), 1e-9)
+  near(off(2)?.value ?? 0, two.weight * (32 / 22 + 0.0605), 1e-9)
+  assert.equal(off(1)?.bonus, 0)
+  near(off(1)?.value ?? 0, 1.133, 0.001, "the owner's card before: 1.13")
+  // The main hand does not change, and Both hands adds the same share.
+  const main = (ambidexterity: number): number => cellRatio(wu, 'RATIO_1H', { model: buildTierModel([wu], trio, 55, { ambidexterity }), slot: 'PRIMARY', classes: trio })?.value ?? 0
+  assert.equal(main(2), main(1))
+  const pair = handsRatio({ main: { dmg: 36, delay: 22 }, off: { dmg: 32, delay: 22 } }, '1h', 55, two)
+  near(pair.off, off(2)?.value ?? 0, 1e-9)
+  assert.match(offHandText(two), /Ambidexterity rank 2 gives it 20% of the damage bonus/)
+  assert.match(offHandText(one), /It gets no damage bonus/)
 })

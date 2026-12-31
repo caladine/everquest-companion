@@ -139,6 +139,10 @@ you play.
 **Requires 64-bit Windows 10 or 11.** Windows 8.1 and older cannot run it: the installer checks
 and stops with a message.
 
+**Not on Windows?** The same releases page has a [Linux beta](docs/INSTALL-LINUX.md) and an
+[experimental Mac app](docs/INSTALL-MAC.md), which we have never tried on a real Mac. The steps
+below are for Windows.
+
 1. Download the newest `everquest-companion-ce-Setup-<version>.exe` from this repo's
    [**Releases**](https://github.com/kaltinril/everquest-companion/releases/latest) page.
 2. Keep it and run it. The app is new and not code-signed yet, so your browser and Windows warn
@@ -173,6 +177,7 @@ the original app and its folder are never changed.
 ## Updates
 
 The app updates itself in the background from this repo's Releases page, and from nowhere else.
+The Mac app does not: download each new version by hand.
 When a new version has downloaded, a **Restart to update** button appears at the bottom of the left
 menu. Click it to update now, or the update installs the next time you quit the app (if the app
 closes to the tray, use **Quit** on the tray icon). To stay on the version you have, turn off
@@ -213,11 +218,14 @@ project. What it does ask the network for:
   choose to install. These come from GitHub (and, for the spoken-alert voice, a Microsoft runtime
   download when your PC does not already have it).
 
-[`.github/SECURITY.md`](.github/SECURITY.md) in this repo was written for the original app. It does not describe this build.
+[`.github/SECURITY.md`](.github/SECURITY.md) says how to report a security hole privately. The rest of that page was written for the original
+app and does not describe this build everywhere.
 
 ## Reporting a problem
 
-Open an issue on [**this repo's Issues page**](https://github.com/kaltinril/everquest-companion/issues).
+Found a security hole? Use the [private report form](https://github.com/kaltinril/everquest-companion/security/advisories/new), not an issue.
+
+For anything else, open an issue on [**this repo's Issues page**](https://github.com/kaltinril/everquest-companion/issues).
 The **Open GitHub issue** row in the app's menu opens the page for a new one.
 
 ## Development
@@ -264,14 +272,15 @@ and [`resources/wiki-images/manifest.json`](resources/wiki-images/manifest.json)
 source URL, byte length and SHA-256 of every file it ships. Neither wiki is affiliated with this
 app. The same credit is in the app itself, under **Preferences**, then **Thanks**.
 
-The text of the **EverQuest Legends Wiki** (eqlwiki.com) is licensed
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as its
-[About page](https://eqlwiki.com/index.php?title=Project:About) states; the item, mob, spell
+The text of the **EverQuest Legends Wiki** (eqlwiki.com) written before December 24, 2026 is licensed
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and what was written since is licensed
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (noncommercial use only), as its
+[copyright page](https://eqlwiki.com/EQLWiki:Copyrights) states; the item, mob, spell
 and quest data this app builds from it is credited to that wiki. A few item fields the scrape lacks
 are filled from the wiki's own **Eye of Zomm** data pack
 ([Maergoth/EQL-EOZ](https://github.com/Maergoth/EQL-EOZ), its `dataset` branch). The Quests tab's
-**Wiki guide** shows quest pages' own text under that license, with the page, its revision, its
-contributors and the license named on every page shown.
+**Wiki guide** shows quest pages' own text under those licenses, with the page, its revision, its
+contributors and its license or licenses named on every page shown.
 
 The **Tradeskills** section builds on two guides written by players, copied into the app at
 build time and checked again at every release (`scripts/community/guides-pull.mts`):

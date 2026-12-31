@@ -18,7 +18,7 @@ function Out({ href, children, testId, title }: { href: string | undefined; chil
 }
 
 export function WikiCredit({ credit, testId = 'wiki-credit' }: { credit: WikiTextCredit; testId?: string }): JSX.Element {
-  const { licence } = credit
+  const { licence, newLicence } = credit
   return (
     <Typography variant="caption" component="div" data-testid={testId} sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.5 }}>
       From <Out href={credit.pageUrl} testId={`${testId}-page`}>{credit.title}</Out> on the {licence.credit} (eqlwiki.com)
@@ -32,6 +32,12 @@ export function WikiCredit({ credit, testId = 'wiki-credit' }: { credit: WikiTex
       <Out href={credit.historyUrl} testId={`${testId}-history`} title="Who wrote this page">eqlwiki contributors</Out>
       {', licensed '}
       <Out href={licence.deed} testId={`${testId}-licence`} title={licence.name}>{licence.short}</Out>
+      {newLicence !== undefined && (
+        <>
+          {`, edits since ${newLicence.since} `}
+          <Out href={newLicence.deed} testId={`${testId}-new-licence`} title={newLicence.name}>{newLicence.short}</Out>
+        </>
+      )}
       {`. ${credit.changed}`}
     </Typography>
   )

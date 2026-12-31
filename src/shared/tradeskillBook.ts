@@ -12,14 +12,17 @@ import { ownedCount, ownershipRowsFor, type OwnershipIndex } from './planner/own
 import type { SkillRow } from './skills'
 import type { SpellClassLevel } from './spellLevels'
 import type { GuidePayload } from './tradeskillGuide'
+import type { KindMember } from './tradeskillKinds'
 import { TRADESKILLS, tradeskillOf, type Tradeskill } from './tradeskills'
 import type { ItemCraftIngredient, ItemDropSource, ItemSoldBy } from './types'
 
 export const TRADESKILL_BOOK_VERSION = 1
 
 /** A recipe's material, with the item database's key for it (aliases resolved in main). */
-export interface BookIngredient extends ItemCraftIngredient {
+export interface BookIngredient extends Omit<ItemCraftIngredient, 'anyOf'> {
   key: string
+  /** Set for a KIND of item, not one: the items the page says work, empty when it lists none (tradeskillKinds.ts). */
+  members?: KindMember[]
   /** The line says nothing, and other recipes of the tradeskill or a guide give it back (tradeskillTools.ts). */
   returned?: boolean
 }
@@ -243,7 +246,7 @@ function stateOf(recipe: BookRecipe, level: number, next: BookRecipe | null): La
 function matches(recipe: BookRecipe, needle: string): boolean {
   if (needle === '') return true
   if (recipe.item.toLowerCase().includes(needle)) return true
-  return recipe.ingredients.some((i) => i.name.toLowerCase().includes(needle))
+  return recipe.ingredients.some((i) => [i, ...(i.members ?? [])].some((named) => named.name.toLowerCase().includes(needle)))
 }
 
 /** Where the table opens: the next recipe's line, else the first recipe above the level. */
@@ -299,7 +302,7 @@ export function pickedRecipe(ladder: Ladder, id: string | null): BookRecipe | nu
 
 function usesItem(recipe: BookRecipe, key: string): boolean {
   // The material's own key is its record's; the recipe may spell it the way a redirect does.
-  return recipe.ingredients.some((i) => i.key === key || sourceItemKey(i.name) === key)
+  return recipe.ingredients.some((i) => [i, ...(i.members ?? [])].some((named) => named.key === key || sourceItemKey(named.name) === key))
 }
 
 /**

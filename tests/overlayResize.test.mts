@@ -4,8 +4,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { BrowserWindow } from 'electron'
-import { overlayResized, readOverlayResizeStep } from '../src/shared/overlayResize'
-import { stepOverlayResize } from '../src/main/overlayResize'
+import { gripMovesOrigin, overlayResized, readOverlayResizeStep } from '../src/shared/overlayResize'
+import { overlayResizer, stepOverlayResize } from '../src/main/overlayResize'
 import { overlayResizes, overlaySizeLimits } from '../src/main/overlayLayout'
 
 const FROM = { x: 100, y: 100, width: 300, height: 200 }
@@ -71,4 +71,35 @@ test('the toast moves and never resizes; a locked overlay does neither', () => {
   stepOverlayResize(locked.w, 'fight', true, { phase: 'start', edge: 'move' })
   stepOverlayResize(locked.w, 'fight', true, { phase: 'move', dx: 50, dy: 0 })
   assert.deepEqual(locked.at(), FROM)
+})
+
+// Native Wayland: `setBounds` changes a window's size and never its place, so the top and left edges would pull the wrong side.
+test('where a window cannot place itself, only the right and bottom edges resize it', () => {
+  const step = overlayResizer(() => false)
+  assert.deepEqual(['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw', 'move'].filter((e) => !gripMovesOrigin(e as 'n')), ['s', 'e', 'se'])
+  for (const edge of ['w', 'n', 'nw', 'ne', 'sw', 'move']) {
+    const { w, at } = selfMovedWindow()
+    step(w, 'fight', false, { phase: 'start', edge })
+    step(w, 'fight', false, { phase: 'move', dx: -40, dy: -40 })
+    assert.deepEqual(at(), FROM, `${edge} is refused`)
+  }
+  const { w, at } = selfMovedWindow()
+  step(w, 'fight', false, { phase: 'start', edge: 'se' })
+  step(w, 'fight', false, { phase: 'move', dx: 40, dy: 30 })
+  assert.deepEqual(at(), { ...FROM, width: 340, height: 230 })
+  // a refused start also ends the drag before it: its moves must not go on resizing
+  step(w, 'fight', false, { phase: 'start', edge: 'w' })
+  step(w, 'fight', false, { phase: 'move', dx: 90, dy: 90 })
+  assert.deepEqual(at(), { ...FROM, width: 340, height: 230 })
+})
+
+test('where a window can place itself, every edge and the header still work', () => {
+  const step = overlayResizer(() => true)
+  const { w, at } = selfMovedWindow()
+  step(w, 'fight', false, { phase: 'start', edge: 'nw' })
+  step(w, 'fight', false, { phase: 'move', dx: -20, dy: -10 })
+  assert.deepEqual(at(), { x: 80, y: 90, width: 320, height: 210 })
+  step(w, 'fight', false, { phase: 'start', edge: 'move' })
+  step(w, 'fight', false, { phase: 'move', dx: 5, dy: 5 })
+  assert.deepEqual(at(), { x: 85, y: 95, width: 320, height: 210 })
 })

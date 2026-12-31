@@ -26,6 +26,7 @@ import { Bar, CopyButton, DashCard, KIND_COLOR, QuietNote, RESIST_COLOR, SkillBa
 import { formatMobsText } from './copyText'
 import { groupByTarget, skillsForTarget, type Drill, type MobBreakdown, type TargetDetail } from './dashboardData'
 import { DpsOverTime } from './DpsOverTime'
+import { mobKey } from './mobLabel'
 import { modeLanes } from './petRows'
 import { useDpsMode } from './useCombatPrefs'
 import { dpsClock } from '../../../../shared/meterDpsMode'
@@ -71,7 +72,7 @@ function MobCardStats({ seg, mobs }: { seg: SegmentView; mobs: MobBreakdown | nu
   return (
     <Stack direction="row" spacing={0.5} sx={{ alignItems: 'baseline', minWidth: 0 }}>
       <Typography variant="caption" sx={{ color: 'text.secondary' }} noWrap>
-        {mobs.rows.length} mob{mobs.rows.length === 1 ? '' : 's'} · {a}
+        {mobs.mobs} mob{mobs.mobs === 1 ? '' : 's'} · {a}
         {fmt(mobs.total)}
       </Typography>
       {/* Copies the ranked rows as they are LISTED here — the card's own cap included, so
@@ -100,14 +101,14 @@ function MobRows({
     <Box sx={{ overflow: 'auto', flexGrow: 1, minHeight: 0 }}>
       {rows.map((m, i) => (
         <Bar
-          key={m.target}
+          key={m.key}
           color={KIND_COLOR.enemy}
           pct={m.pct}
           rank={i + 1}
-          selected={selected === m.target}
+          selected={selected === m.key}
           onClick={
             setDrill
-              ? () => setDrill(selected === m.target ? null : { kind: 'target', target: m.target })
+              ? () => setDrill(selected === m.key ? null : { kind: 'target', target: m.key })
               : undefined
           }
           name={
@@ -155,7 +156,7 @@ export function MobDamageCard({
 }): React.JSX.Element {
   const mobs = useMemo(() => (tl ? groupByTarget(tl) : null), [tl])
   const rows = mobs ? mobs.rows.slice(0, MOB_ROWS) : []
-  const selected = drill?.kind === 'target' ? drill.target : null
+  const selected = drill?.kind === 'target' ? mobKey(drill.target) : null
 
   return (
     <DashCard title="Damage by mob" right={<MobCardStats seg={seg} mobs={mobs} />} fill testId="dash-panel">

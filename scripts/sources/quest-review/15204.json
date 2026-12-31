@@ -1096,11 +1096,11 @@
     ]
   },
   "page": "Crusader's Tests",
-  "pageRev": 224811,
+  "pageRev": 224865,
   "pageid": 15204,
   "reason": "missing",
-  "reviewedAt": "2026-12-28",
-  "rulesHash": "80da14cb570c",
+  "reviewedAt": "2026-12-29",
+  "rulesHash": "35a4d081cbae",
   "validation": {
     "ok": true,
     "unmatched": [],

@@ -19,7 +19,8 @@ import { addSet, diffWorkingCopy, draftsAsSets, draftsOf, freeSetName, type Spel
 import { similarSets, type SpellSetFile } from './spellSetsFile'
 import type { ClassAbbr } from './classCombo'
 import type { UnlockSpell } from './levelUnlocks'
-import { compareSavedSet, type SavedSetChoice } from './spellSetSuggest'
+import type { SavedSetChoice } from './spellSetPairing'
+import { compareSavedSet } from './spellSetSuggest'
 
 /** Undo steps kept per file. */
 export const STAGE_UNDO_MAX = 100

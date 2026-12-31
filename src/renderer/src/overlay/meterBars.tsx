@@ -15,11 +15,14 @@
 // no component library — every pixel here is plain React + inline styles. Do not import
 // @mui/* into this bundle. petRows/dashboardData/landEvidence are pure TS and import legally.
 
-import { type JSX, type ReactNode, useMemo } from 'react'
+import { type CSSProperties, type JSX, type ReactNode, useMemo } from 'react'
 import type { OverlayDrill, CharacterSnap } from '@shared/types'
 import { type DamageCategory, type SegmentView, type SourceView } from '@shared/combat'
 import { bothCells, formatNum as fmt, formatRate, formatShare } from '../lib/formatRate'
-import { type FlatSkill, type SkillRow } from '../features/combat/dashboardData'
+import { skillStatParts } from '../features/combat/abilityStats'
+import { TickLabel } from '../features/combat/TickLabel'
+import { groupLabels } from '../features/combat/skillGroups'
+import { type SkillRow } from '../features/combat/dashboardData'
 import { groupedPanel, laneDps, meterPanel, type MeterPanel, type OwnRow, type PetRow } from '../features/combat/petRows'
 import { useDpsMode, usePetLayout, usePetPack } from '../features/combat/useCombatPrefs'
 import { DPS_ROWS_TAG, dpsClock, type DpsMode } from '../../../shared/meterDpsMode'
@@ -177,9 +180,8 @@ export type Drill = OverlayDrill
 // (colors, bar geometry, the crumb), because this bundle has no MUI theme to read them from.
 
 /**
- * The overlay's per-skill stat run, embedded INSIDE the bar after the name — identical form to
- * the main view's bars (features/combat/combatShared.tsx skillStatText):
- *   `12% miss · 3 - 145dmg`
+ * The overlay's per-skill stat run, embedded INSIDE the bar after the name: the main view's own
+ * (features/combat/abilityStats.ts skillStatParts), `12% miss · 3 - 145dmg`, `6 ticks · 39dmg each`.
  * Density here comes from carrying FEWER stats, never from compressing labels (`12%m` / `145/3`
  * are unreadable in a glance-and-forget overlay). The counts the main view puts one click down in
  * its expanded readout USED TO live in this row's hover title; since JOS-358 they live on the
@@ -187,19 +189,12 @@ export type Drill = OverlayDrill
  * hover, and in locked (click-through) mode no way to collapse either.
  * The row TOTAL is not here — it owns the right end of the bar.
  */
-function skillStat(s: FlatSkill): string {
+function skillStat(s: SkillRow): { ticks: string; rest: string } {
   // A lane with no damage line of its own — an effect proc counted from its landing emotes, or a
   // spell that only ever resisted. `landEvidence` is the ONE spelling of that row (see its
   // header): the main view's bar renders the identical string, and neither surface manufactures
   // a 100% resist rate out of resists alone.
-  if (s.hits === 0) return landEvidence(s).text
-  const misses = s.misses ?? 0
-  const swings = s.hits + misses
-  const parts: string[] = []
-  if (misses > 0 && swings > 0) parts.push(`${Math.round((misses / swings) * 100)}% miss`)
-  const min = s.min ?? 0
-  parts.push(min > 0 && min !== s.max ? `${fmt(min)} - ${fmt(s.max)}dmg` : `${fmt(s.max)}dmg`)
-  return parts.join(' · ')
+  return s.hits === 0 ? { ticks: '', rest: landEvidence(s).text } : skillStatParts(s)
 }
 
 // WHAT JOS-358 DELETED HERE, so nobody re-derives it from the comments above. Three builders lived
@@ -210,6 +205,42 @@ function skillStat(s: FlatSkill): string {
 // Combat tab builds all three from `petRows`/`abilityStats` on a surface that can actually print
 // them, and `landEvidence` (the damage-less row's honest sentence) still speaks ON the bar through
 // `skillStat` above.
+
+const DIM: CSSProperties = { color: 'rgba(255,255,255,0.62)', fontWeight: 400 }
+
+/**
+ * A lane's name end. A row with ticks says them and then its direct hits, so it needs no part count, and
+ * `TickLabel` keeps the count in a narrow window.
+ */
+function skillLabel(s: SkillRow): JSX.Element {
+  const { ticks, rest } = skillStat(s)
+  if (ticks) {
+    return (
+      <TickLabel
+        name={s.name}
+        ticks={<span style={{ ...DIM, marginLeft: 6 }}>{ticks}</span>}
+        rest={<span style={{ ...DIM, marginLeft: 4 }}>· {rest}</span>}
+      />
+    )
+  }
+  return (
+    <>
+      {s.name}
+      {/* A lone Slay Undead proc flattens into a row named after its weapon skill, so
+          without this tag it is a duplicate of the plain melee row. The category has
+          to be readable from the ROW; the overlay has no legend to fall back on.
+          A GROUP row is already named "Slay Undead" — tagging it would stutter — and
+          instead says how many weapon skills it merges. */}
+      {s.category === 'slay' && !s.children && (
+        <span style={{ color: CAT_COLOR.slay, fontWeight: 600 }}> · Slay Undead</span>
+      )}
+      <span style={DIM}>{groupLabels(s).face}</span>
+      {/* Labeled stats ride inside the bar, dimmed against the name; the right end
+          of every row stays the total alone so the list scans as a ranking. */}
+      <span style={{ ...DIM, marginLeft: 6 }}>{rest}</span>
+    </>
+  )
+}
 
 /** ONE skill/spell lane of the drilled source — category-colored, stats inside the bar, and its
  *  OWN rate at the right end beside its total (petRows.laneDps; owner ruling 2026-08-05). Every
@@ -223,25 +254,7 @@ function SkillLine({ s, activeSec, all, both }: { s: SkillRow; activeSec: number
       color={CAT_COLOR[s.category]}
       accent={CAT_COLOR[s.category]}
       pct={s.pct}
-      label={
-        <>
-          {s.name}
-          {/* A lone Slay Undead proc flattens into a row named after its weapon skill, so
-              without this tag it is a duplicate of the plain melee row. The category has
-              to be readable from the ROW; the overlay has no legend to fall back on.
-              A GROUP row is already named "Slay Undead" — tagging it would stutter — and
-              instead says how many weapon skills it merges; the split is in its title. */}
-          {s.category === 'slay' && !s.children && (
-            <span style={{ color: CAT_COLOR.slay, fontWeight: 600 }}> · Slay Undead</span>
-          )}
-          {s.children && s.children.length > 0 && (
-            <span style={{ color: 'rgba(255,255,255,0.62)', fontWeight: 400 }}> · {s.children.length} skills</span>
-          )}
-          {/* Labeled stats ride inside the bar, dimmed against the name; the right end
-              of every row stays the total alone so the list scans as a ranking. */}
-          <span style={{ marginLeft: 6, color: 'rgba(255,255,255,0.62)', fontWeight: 400 }}>{skillStat(s)}</span>
-        </>
-      }
+      label={skillLabel(s)}
       // In Both a lane prints its fight figure in the FIGHT column and leaves ACTIVE blank: it has no
       // clock of its own (agent/areas/combat.md).
       right={both ? <BothCols cells={bothCells(rate, null, s.total)} share={share} /> : `${formatRate(rate)} · ${fmt(s.total)} · ${share}`}

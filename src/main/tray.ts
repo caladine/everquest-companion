@@ -63,6 +63,8 @@ import {
 import { devRendererUrl } from './devRendererUrl'
 import { E2E } from './e2e'
 import { logError } from './errorLog'
+import { createMacTray } from './macApp'
+import { beforeFirstShow } from './resizeSync'
 import { getCloseToTray, setCloseToTray } from './storeCloseToTray'
 import { raiseTopmost } from './topmost'
 import { WEB_PREFERENCES, getMainWindow, sendToMain } from './windows'
@@ -134,13 +136,15 @@ export function hideMainWindowToTray(e: Electron.Event): boolean {
  * `restore()` first, because a window can be minimized AND hidden (minimize, then close), and
  * `show()` on its own would put a minimized window back in the taskbar rather than on the screen.
  */
-function restoreMainWindow(): void {
+export function restoreMainWindow(): void {
   dismissTrayNotice()
   const w = getMainWindow()
   if (!w) return
   if (w.isMinimized()) w.restore()
-  w.show()
-  w.focus()
+  beforeFirstShow(w, () => {
+    w.show()
+    w.focus()
+  })
 }
 
 /**
@@ -156,7 +160,7 @@ function restoreMainWindow(): void {
  * The popover is destroyed first: an open BrowserWindow, however small, is a window, and
  * `window-all-closed` does not fire while one is up.
  */
-function requestQuit(): void {
+export function requestQuit(): void {
   quitting = true
   destroyTrayNotice()
   const w = getMainWindow()
@@ -378,9 +382,11 @@ export function installCloseToTray(): void {
   })
   if (E2E) return
   try {
-    tray = new Tray(process.platform === 'win32' ? trayIconAsset : trayPngAsset)
+    if (process.platform === 'darwin') tray = createMacTray()
+    else tray = new Tray(process.platform === 'win32' ? trayIconAsset : trayPngAsset)
     tray.setToolTip('EQ Legends Companion CE')
-    tray.on('click', restoreMainWindow)
+    // On a Mac a click opens the menu, and would open the window behind it as well.
+    if (process.platform !== 'darwin') tray.on('click', restoreMainWindow)
     syncTrayMenu(getCloseToTray())
   } catch (err) {
     tray = null

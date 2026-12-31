@@ -1,8 +1,8 @@
 {
-  "scrapedAt": "2026-12-28T19:52:36.436Z",
+  "scrapedAt": "2026-12-30T22:56:00.448Z",
   "schema": 3,
-  "count": 2137,
-  "withEffects": 2125,
+  "count": 2142,
+  "withEffects": 2127,
   "spells": [
     {
       "name": "Aanya's Animation",
@@ -2459,7 +2459,7 @@
     },
     {
       "name": "Battlecry of the Vah Shir",
-      "eraTag": "Kunark",
+      "eraTag": "Luclin",
       "durationText": "18 Sec",
       "durationMs": 18000,
       "castTimeMs": 3000,
@@ -9704,8 +9704,8 @@
     {
       "name": "Dance of the Blade",
       "eraTag": "Kunark",
-      "durationText": "2.5 minutes",
-      "durationMs": 150000,
+      "durationText": "3:00 (4:30)",
+      "durationMs": 180000,
       "castTimeMs": 0,
       "recastMs": 0,
       "targetType": "Group v2",
@@ -17706,8 +17706,8 @@
       "targetType": "Single",
       "spellType": "Direct Damage",
       "classes": "* Beastlord - Level 23",
-      "msgCastOnYou": "You stagger as spirits of frost slam against you.",
-      "msgCastOnOther": "Someone staggers as spirits of frost slam against them.",
+      "msgCastOnYou": "You stagger as a dagger of frost slams into you.",
+      "msgCastOnOther": "Soandso staggers as a dagger of frost slams into them.",
       "illusion": false,
       "mana": 68,
       "effects": [
@@ -29179,7 +29179,7 @@
     },
     {
       "name": "Moonfire",
-      "eraTag": "Kunark",
+      "eraTag": "Luclin",
       "durationText": "Instant",
       "durationMs": null,
       "castTimeMs": 6350,
@@ -29808,6 +29808,22 @@
           }
         ]
       }
+    },
+    {
+      "name": "Nem Ankh's Mark",
+      "eraTag": "Epics",
+      "durationText": "0:18",
+      "durationMs": 18000,
+      "castTimeMs": 0,
+      "targetType": "PB AE",
+      "classes": "No eligible class",
+      "msgCastOnYou": "Your skin gleams with a pure aura.",
+      "msgCastOnOther": "Soandso's skin gleams with a pure aura.",
+      "msgWearsOff": "The aura fades.",
+      "illusion": false,
+      "effects": [
+        "Heals attackers for 27% of their primary weapon delay per melee hit"
+      ]
     },
     {
       "name": "Neurotoxic Poison",
@@ -31103,6 +31119,16 @@
       "eraTag": "Kunark",
       "durationMs": null,
       "recastMs": 0,
+      "illusion": false
+    },
+    {
+      "name": "Performance Resonance 8",
+      "eraTag": "Epics",
+      "durationText": "2:45:00 (4:07:30)",
+      "durationMs": 9900000,
+      "castTimeMs": 0,
+      "targetType": "Self",
+      "classes": "No eligible class",
       "illusion": false
     },
     {
@@ -32568,6 +32594,22 @@
         "Increase AGI by 52",
         "Increase STR by 51",
         "Increase DEX by 52"
+      ]
+    },
+    {
+      "name": "Rage of Keras",
+      "eraTag": "EpicQuests",
+      "durationText": "7:30 (11:12)",
+      "durationMs": 450000,
+      "castTimeMs": 0,
+      "targetType": "Self",
+      "classes": "No eligible class",
+      "msgCastOnYou": "The rage of Keras kindles your spirit.",
+      "msgCastOnOther": "Soandso's body is filled with the rage of Keras.",
+      "msgWearsOff": "The rage of Keras leaves you.",
+      "illusion": false,
+      "effects": [
+        "Increase Additional Attack Speed by 10%"
       ]
     },
     {
@@ -39453,7 +39495,7 @@
       "durationMs": 1800000,
       "castTimeMs": 0,
       "recastMs": 0,
-      "targetType": "Single",
+      "targetType": "Group",
       "spellType": "Beneficial",
       "classes": "This spell is cast by NPCs only.",
       "msgCastOnYou": "Your body pulses with the spirit of the Shissar.",
@@ -40129,19 +40171,20 @@
     },
     {
       "name": "Spirit of the Howler",
+      "eraTag": "Kunark",
       "durationText": "Instant",
       "durationMs": null,
       "castTimeMs": 12000,
       "recastMs": 24000,
       "targetType": "Self",
-      "spellType": "Beneficial",
+      "spellType": "Pet",
       "classes": "* Shaman - Level 55",
       "msgCastOnYou": "You summon a howling spirit.",
       "msgCastOnOther": "Someone summons a howling spirit.",
       "illusion": false,
       "mana": 650,
       "effects": [
-        "Summon Pet: SpiritWolf237"
+        "Summon Pet: Level 39 Spirit Wolf"
       ],
       "obtain": {
         "drop": true
@@ -46431,6 +46474,16 @@
       "instrumentEnhanced": "Yes"
     },
     {
+      "name": "Two-Handed Bash",
+      "eraTag": "Epics",
+      "durationText": "Permanent",
+      "durationMs": null,
+      "castTimeMs": 0,
+      "targetType": "Self",
+      "classes": "No eligible class",
+      "illusion": false
+    },
+    {
       "name": "Uleen's Animation",
       "eraTag": "Classic",
       "durationText": "Instant",
@@ -46516,6 +46569,16 @@
           }
         ]
       }
+    },
+    {
+      "name": "Unrighteous Bash",
+      "eraTag": "Classic",
+      "durationText": "Permanent",
+      "durationMs": null,
+      "castTimeMs": 0,
+      "targetType": "Self",
+      "classes": "No eligible class",
+      "illusion": false
     },
     {
       "name": "Unswerving Hammer",
@@ -47643,7 +47706,7 @@
     },
     {
       "name": "Warsong of the Vah Shir",
-      "eraTag": "Kunark",
+      "eraTag": "Luclin",
       "durationText": "18 Sec",
       "durationMs": 18000,
       "castTimeMs": 3000,
@@ -48377,7 +48440,10 @@
             "vendor": "Atvo Siro"
           }
         ]
-      }
+      },
+      "otherNames": [
+        "Whirl Until You Hurl"
+      ]
     },
     {
       "name": "Whirlbolt",
@@ -49865,12 +49931,12 @@
       "castTimeMs": 12000,
       "recastMs": 24000,
       "targetType": "Self",
-      "spellType": "Beneficial",
+      "spellType": "Pet",
       "classes": "* Enchanter - Level 55",
       "illusion": false,
       "mana": 350,
       "effects": [
-        "Summon Pet: Animation13"
+        "Summon Pet: Level 41 Animation"
       ],
       "obtain": {
         "drop": true

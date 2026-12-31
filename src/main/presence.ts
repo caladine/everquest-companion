@@ -40,6 +40,7 @@
 
 import { join } from 'path'
 import { Worker } from 'node:worker_threads'
+import { screen } from 'electron'
 import { E2E } from './e2e'
 import { logError, logInfo } from './errorLog'
 import { effectiveEqRoot } from './log/config'
@@ -78,6 +79,7 @@ import type { PresenceState, ScreenRect } from '../shared/presencePrefs'
 import { mainWindowFocused } from './windows'
 import { raiseBuriedOverlays } from './overlayBuried'
 import { physicalToDip } from './screenPixels'
+import { startMacWatcher, type PresenceWatcher } from './macWatcher'
 
 // ------------------------------------------------------------------ the watcher thread itself
 
@@ -91,13 +93,13 @@ const RUNNING_POLL_MS = 5000
  * since voice alerts shipped.
  */
 const WORKER_PATH = join(__dirname, process.platform === 'linux' ? 'presenceWorkerLinux.js' : 'presenceWorker.js')
-/** Where a watcher exists: Windows, and Linux since the Linux and Mac plan's phase 2. Not yet on a Mac. */
-const WATCHER_PLATFORMS: readonly string[] = ['win32', 'linux']
+/** Where a watcher exists. The Mac one only follows the pointer for locked overlays (macWatcher.ts). */
+const WATCHER_PLATFORMS: readonly string[] = ['win32', 'linux', 'darwin']
 
 type Listener = (state: PresenceState) => void
 
 const listeners = new Set<Listener>()
-let watcher: Worker | null = null
+let watcher: PresenceWatcher | null = null
 /**
  * AN OVERLAY-INITIATED RAISE OF THE COMPANION WINDOW IS STILL EVERQUEST (JOS-427, owner ruling
  * 2026-08-19). Set by `noteOwnWindowRaise` (the `focusView` deep link — a con card or toast click
@@ -303,7 +305,7 @@ function toDip(rect: ScreenRect): ScreenRect {
   return eqBoundsInDip(rect, (r) => physicalToDip(r))
 }
 
-function applyRecord(rec: PresenceRecord): void {
+function applyRecord(rec: Exclude<PresenceRecord, { t: 'note' }>): void {
   // The heartbeat is LIVENESS, not an observation. It says the loop is turning, which is exactly
   // what `noteSignal` already recorded; it deliberately does not set `observed`, because a beat
   // is not a look at the world and must never be the reason auto-hide starts acting.
@@ -444,6 +446,11 @@ function pumpMessage(chunk: unknown): void {
   for (const line of chunk.split('\n')) {
     const rec = parsePresenceLine(line)
     if (!rec) continue
+    // A note is for the reader of the dev log: no sign of life, and no fact about the world.
+    if (rec.t === 'note') {
+      logInfo('[everquest-companion]', `presence watcher: ${rec.text}`)
+      continue
+    }
     // KEPT, NOT LOGGED HERE. The thread ends a moment later and the `'exit'` handler is the one
     // place that knows the code and the lifetime, so the reason waits there for its sentence.
     if (rec.t === 'exit') lastExitReason = rec.reason
@@ -502,7 +509,7 @@ function resetPresence(): void {
  * never read the stop message either, and a watcher we cannot end is a watcher we must stop
  * REPLACING. See `LOST_WATCHER_LIMIT`.
  */
-function retire(w: Worker, wedged = false): void {
+function retire(w: PresenceWatcher, wedged = false): void {
   w.removeAllListeners()
   w.on('error', (err: unknown) => logError('main:presence', { message: 'retired presence watcher', err }))
   if (wedged) {
@@ -626,7 +633,7 @@ function scheduleRestart(): void {
  * and the store's exemplar now carries what the watcher last reported and how long it was quiet
  * before it went.
  */
-function handleWatcherGone(w: Worker, code: number | null): void {
+function handleWatcherGone(w: PresenceWatcher, code: number | null): void {
   if (watcher !== w) return
   watcher = null
   clearStaleWatchdog()
@@ -659,9 +666,9 @@ function startWatcher(): void {
     ...watcherCadence(watchCursor),
     watchCursor
   }
-  let w: Worker
+  let w: PresenceWatcher
   try {
-    w = new Worker(WORKER_PATH, { workerData: init })
+    w = process.platform === 'darwin' ? startMacWatcher(() => screen.getCursorScreenPoint()) : new Worker(WORKER_PATH, { workerData: init })
   } catch (err) {
     // A start that throws is as much a failure as an exit, and it is the one most likely to be
     // transient (a machine momentarily out of thread handles). Back off and try again — and fall

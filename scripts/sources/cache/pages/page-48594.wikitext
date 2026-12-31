@@ -1,0 +1,686 @@
+<div style="float:left; margin-right: 20px;">__TOC__</div>
+
+== Basics ==
+
+Pottery is produced in two stages. In the first stage you combine the appropriate sketch and a flask of water with clay and other materials on a  [[pottery wheel]]. You then take the unfired result and combine it with firing sheets in the [[kiln]] to make a finished product. Remember, firing sheets go in the kiln and everything else goes on the [[pottery wheel]]. At least for lower-level recipes, and where only skill-ups are desired, it may be more effective to focus exclusively on the [[pottery wheel]]. Higher level results may be profitable, so check each recipe before skipping the firing step, or destroying the non-sellable results.
+
+== Quick Leveling Guide ==
+'''Intelligence or Wisdom, whichever is higher governs your chance to gain skill increases.'''
+
+For more detailed info see [[Skill_Pottery#Leveling_Guide|below]].
+
+<table class="eoTable2" style="width: 70%; height: 16em;">
+   <tr> 
+     <th rowspan="2">Item</th>
+     <th colspan="4">Ingredients</th>
+     <th rowspan="2">Trivial</th>
+     <th rowspan="2">Era</th>
+   </tr>
+   <tr> 
+     <th>Sketch</th>
+     <th>Clay</th>
+     <th>Water</th>
+     <th>Other</th>
+   </tr>
+
+  <tr> 
+    <td>[[Clay/water mixture]] '''(Conversion)'''</td>
+    <td></td>
+    <td>[[Small Block of Clay]]</td>
+    <td></td>
+    <td>[[Water Flask]]</td>
+    <td>26</td>
+    <td>{{Era Short | Velious}}</td>
+  </tr>
+  <tr> 
+    <td>Pre-Velious: [[Block of Clay]] '''(Conversion)'''</td>
+    <td></td>
+    <td>[[Large Block of Clay]]</td>
+    <td></td>
+    <td>[[Water Flask]]</td>
+    <td>21</td>
+    <td>{{Era Short | Classic}}</td>
+  </tr>
+  <tr> 
+    <td>[[Unfired Medium Container]]</td>
+    <td>[[Medium Jar Sketch]]</td>
+    <td>[[Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td></td>
+    <td>36</td>
+    <td>{{Era Short | Classic}}</td>
+  </tr>
+   <tr> 
+    <td>[[Unfired Large Container]]</td>
+    <td>[[Large Jar Sketch]]</td>
+    <td>[[Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td></td>
+    <td>41</td>
+    <td>{{Era Short | Classic}}</td>
+  </tr>
+  <tr> 
+    <td>[[Unfired Small Bowl]]</td>
+    <td>[[Bowl Sketch]]</td>
+    <td>[[Small Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td></td>
+    <td>102</td>
+    <td>{{Era Short | Classic}}</td>
+  </tr>
+  <tr> 
+    <td>[[Unfired Medium Bowl]]</td>
+    <td>[[Medium Bowl Sketch]]</td>
+    <td>[[Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td></td>
+    <td>122</td>
+    <td>{{Era Short | Classic}}</td>
+  </tr>
+  <tr> 
+    <td>[[Unfired Large Bowl]]</td>
+    <td>[[Large Bowl Sketch]]</td>
+    <td>[[Large Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td>[[Glass Shard]]</td>
+    <td>148</td>
+    <td>{{Era Short | Classic}}</td>
+  </tr>
+  <tr> 
+    <td>[[Unfired Poison Vial]] </td>
+    <td>[[Vial Sketch]]</td>
+    <td>[[Small Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td>Pelt/Skin*</td>
+    <td>148</td>
+    <td>{{Era Short | Classic}}</td>
+  </tr>
+  <tr> 
+    <td>[[Unfired Lined Poison Vial]] </td>
+    <td>[[Lined Vial Sketch]]</td>
+    <td>[[Small Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td>Pelt/Skin*</td>
+    <td>168</td>
+    <td>{{Era Short | Classic}}</td>
+  </tr>
+  <tr> 
+    <td>[[Unfired Sealed Poison Vial]]</td>
+    <td>[[Sealed Vial Sketch]]</td>
+    <td>[[Small Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td>Pelt/Skin*</td>
+    <td>188</td>
+    <td>{{Era Short | Classic}}</td>
+  </tr>
+</table>
+
+== Pottery Recipes ==
+
+=== Basic ===
+
+{| class="eoTable3 sortable"  style="white-space: nowrap;"
+! Item                  || Clay                          || Sketch                    || Water           || Other           || Firing Sheet             || Wheel Trivial || Kiln Trivial
+|-
+| [[Clay/water mixture]] '''(Conversion)''' || [[Small Block of Clay]]  ||   || [[Water Flask]] ||    ||    ||  26  || 
+|-
+| [[Small Block of Clay]] '''(Conversion)''' || [[Block of Clay]]                ||   || [[Water Flask]] ||    ||    ||  21  || 
+|-
+| [[Block of Clay]] '''(Conversion)'''       || [[Small Block of Clay]] '''x3''' ||   || [[Water Flask]] ||    ||    ||  21  || 
+|-
+| [[Block of Clay]] '''(Conversion)'''       || [[Large Block of Clay]]          ||   || [[Water Flask]] ||    ||    ||  21  || 
+|-
+| [[Large Block of Clay]] '''(Conversion)''' || [[Block of clay]] '''x3'''       ||   || [[Water Flask]] ||    ||    ||  21  || 
+
+|-
+| [[Skewers]]           || [[Block of Clay]]          || [[Skewers Sketch]]        || [[Water Flask]] ||                 || [[Quality Firing Sheet]] || 21            || 17
+|-
+| [[Small Clay Jar]]    || [[Block of Clay]]          || [[Small Jar Sketch]]      || [[Water Flask]] ||                 || [[Quality Firing Sheet]] || 31            || 17
+|-
+| [[Ceramic Lining]]    || [[Small Block of Clay]]    || [[Ceramic Lining Sketch]] || [[Water Flask]] ||                 || [[Quality Firing Sheet]] || 36            || 17
+|-
+| [[Medium Clay Jar]]   || [[Block of Clay]]          || [[Medium Jar Sketch]]     || [[Water Flask]] ||                 || [[Quality Firing Sheet]] || 36            || 17
+|-
+| [[Cake Round]]        || [[Block of Clay]]          || [[Cake Round Sketch]]     || [[Water Flask]] || [[Glass Shard]] || [[High Quality Firing Sheet]] || 37 || 17
+|-
+| [[Large Clay Jar]]    || [[Block of Clay]]          || [[Large Jar Sketch]]      || [[Water Flask]] ||                 || [[Quality Firing Sheet]] || 41            || 17
+|-
+| [[Pot]]               || [[Large Block of Clay]]    || [[Pot Sketch]]            || [[Water Flask]] || [[Metal Bits]]  || [[High Quality Firing Sheet]] || 56 || 17
+|-
+| [[Smoker]]            || [[Large Block of Clay]]    || [[Smoker Sketch]]         || [[Water Flask]] ||                 || [[High Quality Firing Sheet]] '''x2''' || 82 || 17
+|-
+| [[Animal Shaped Cookie Cutter]]    || [[Small Block of Clay]] || [[Animal Template]]    || [[Water Flask]] ||          || [[High Quality Firing Sheet]] || 102 || 17
+|-
+| [[Barbarian Shaped Cookie Cutter]] || [[Small Block of Clay]] || [[Barbarian Template]] || [[Water Flask]] ||          || [[High Quality Firing Sheet]] || 102 || 17
+|-
+| [[Gnome Shaped Cookie Cutter]]     || [[Small Block of Clay]] || [[Gnome Template]]     || [[Water Flask]] ||          || [[High Quality Firing Sheet]] || 102 || 17
+|-
+| [[Troll Shaped Cookie Cutter]]     || [[Small Block of Clay]] || [[Troll Template]]     || [[Water Flask]] ||          || [[High Quality Firing Sheet]] || 102 || 17
+|-
+| [[Small Bowl]]          || [[Small Block of Clay]]    || [[Bowl Sketch]]        || [[Water Flask]] ||                  || [[High Quality Firing Sheet]] || 102 || 17
+|- 
+| [[Pie Tin]]             || [[Block of Clay]] '''x2''' || [[Pie Tin Sketch]]     || [[Water Flask]] ||                  || [[High Quality Firing Sheet]] || 115 || 17
+|-
+| [[Medium Bowl]]         || [[Block of Clay]]          || [[Medium Bowl Sketch]] || [[Water Flask]] ||                  || [[High Quality Firing Sheet]] '''x2''' || 122 || 17
+|-
+| [[Muffin Tin]]          || [[Block of Clay]]          || [[Muffin Tin Sketch]]  || [[Water Flask]] || [[Metal Bits]]   || [[High Quality Firing Sheet]] || 122 || 17
+|-
+| [[Mixing Bowl]]         || [[Large Block of Clay]]  '''x2''' || [[Large Bowl Sketch]]  || [[Water Flask]] ||                  || [[Firing Sheet]]              || 128 || 17
+|-
+| [[Small Wisdom Deity]]     || [[Large Block of Clay]] || [[Small Deity Sketch]] || [[Water Flask]] || [[Sand of Ro]]   || [[High Quality Firing Sheet]] || 135 || 17
+|-
+| [[Small Resisting Deity]]  || [[Small Block of Clay]] || [[Small Deity Sketch]] || [[Water Flask]] || [[Wolf's Eye Agate]] || [[High Quality Firing Sheet]] || 122 || 17
+|-
+| [[Small Protection Deity]] || [[Block of Clay]]       || [[Small Deity Sketch]] || [[Water Flask]] || [[Carnelian]]    || [[Firing Sheet]] || 68? || 17
+|-
+| [[Large Bowl]]         || [[Large Block of Clay]]     || [[Large Bowl Sketch]]  || [[Water Flask]] || [[Glass Shard]]  || [[High Quality Firing Sheet]] || 148 || 17
+|-
+| [[Poison Vial]]        || [[Small Block of Clay]]     || [[Vial Sketch]]        || [[Water Flask]] || Pelt/Skin/Brew*  || [[High Quality Firing Sheet]] || 148 || 17
+|-
+| [[Lined Poison Vial]]  || [[Small Block of Clay]]     || [[Lined Vial Sketch]]  || [[Water Flask]] || Pelt/Skin/Brew*  || [[High Quality Firing Sheet]] || 168 || 17
+|-
+| [[Sealed Poison Vial]] || [[Small Block of Clay]]     || [[Sealed Vial Sketch]] || [[Water Flask]] || Pelt/Skin/Brew*  || [[High Quality Firing Sheet]] || 188 || 17
+|-
+| [[Velium Vial]] (Makes [[Vial of Velium Vapors|Thurg Port Pot]])|| [[Small Brick of Velium]]   || [[Crystalline Silk]] '''x3'''  ||  || [[Glass Shard]] '''x2''' || [[High Quality Firing Sheet]] || 122 || 122 (Can-Fail)
+|-
+| [[Blank Rune]] ([[Unfired Rune|Unfired]] is tradeable for [[Coldain Prayer Shawl|shawl]]) || [[Enchanted Velium Powder]] ||  || [[Water Flask]] ||  || [[High Quality Firing Sheet]] || 162 || 15 (No-Fail)
+|}
+
+'''*Note:''' The '''''only''''' other Pelts and Skins that work are;
+:*[[Zombie Skin]] '''(Stacking)'''
+:*[[Low Quality Wolf Skin]], [[Medium Quality Wolf Skin]], [[Mist Wolf Pelt]], [[White Wolf Skin]], [[Black Wolf Skin]]
+:*[[Low Quality Cat Pelt]], [[Medium Quality Cat Pelt]]
+:*[[Low Quality Bear Skin]], [[Medium Quality Bear Skin]], [[Thick Grizzly Bear Skin]].
+:*[[Crows Special Brew]] '''(Special and Stacking)''' see [[Crow]]'s page about obtaining it.
+
+=== Deity Idols ===
+
+'''Idol Components'''
+<table class="eoTable2" style="white-space: nowrap;">
+   <tr style="font-size: 87%;">
+      <th>Item</th>
+      <th>Parts</th>
+      <th>Created With</th>
+      <th>Trivial or Level</th>
+      <th>Classes needed</th>
+   </tr>
+  <tr>
+    <td>[[White Lead]]</td>
+    <td>[[Lead Sulphide]], [[Limestone]]</td>
+    <td>[[Mortar and Pestle]]</td>
+    <td>[[Poison Making]] ?</td>
+    <td>[[Rogue]]</td>
+  </tr>
+  <tr>
+    <td>[[Large Block of Magic Clay]]</td>
+    <td>[[Large Block of Clay]]</td>
+    <td>Spell: [[Enchant Clay]]</td>
+    <td>Level 8</td>
+    <td>[[Enchanter]]</td>
+  </tr>
+  <tr>
+    <td>[[Vial of Clear Mana]]</td>
+    <td>[[Emerald]], [[Poison Vial]]</td>
+    <td>Spell: [[Clarify Mana]]</td>
+    <td>Level 29 </td>
+    <td>[[Enchanter]]</td>
+  </tr>
+  <tr>
+    <td>[[Imbued Gems|Imbued Gem]]</td>
+    <td>[[Imbued Gems|Unimbued Gem]]</td>
+    <td>[[Imbued Gems|Imbue Spell]]</td>
+    <td>Level 29</td>
+    <td>[[Imbued Gems|See Chart]]</td>
+  </tr>
+  <tr>
+    <td>[[Divine Crystalline Glaze]]</td>
+    <td>[[White Lead]], [[Iron Oxide]], [[Permafrost Crystals]], [[Water Flask]]</td>
+    <td>[[Glaze Mortar]]</td>
+    <td>Non Tradeskill</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>[[Unfired Idol]]</td>
+    <td>[[Imbued Gems|Imbued Gem]], [[Large Block of Magic Clay]], [[Vial of Clear Mana]], [[Idol Sketch]], [[Sculpting Tools]]</td>
+    <td>[[Pottery Wheel]]</td>
+    <td>[[Pottery]] 255</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>Fired Idol</td>
+    <td>[[Unfired Idol]], [[High Quality Firing Sheet]], [[Divine Crystalline Glaze]]</td>
+    <td>[[Kiln]]</td>
+    <td>[[Pottery]] 242 to 248</td>
+    <td></td>
+  </tr>
+</table>
+
+'''Fired Idols'''
+<table class="eoTable2 sortable" style="white-space: nowrap;">
+   <tr style="font-size: 87%;">
+      <th>Item</th>
+      <th>[[Imbued Gems|Imbued Gem]]</th>
+      <th>Triv</th>
+      <th>STR</th>
+      <th>STA</th>
+      <th>DEX</th>
+      <th>AGI</th>
+      <th>INT</th>
+      <th>WIS</th>
+      <th>CHA</th>
+      <th>Resists</th>
+      <th>Slots</th>
+   </tr>
+  <tr>
+    <td>{{:Idol of Bertoxxulous}}</td>
+    <td>[[Imbued Black Sapphire|Black Sapphire]]</td>
+    <td>282</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>3</td>
+    <td>3</td>
+    <td></td>
+    <td>2DR</td>
+    <td>P/S/R</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Brell Serilis}}</td>
+    <td>[[Imbued Ruby|Ruby]]</td>
+    <td>282</td>
+    <td>3</td>
+    <td>4</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>P/S</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Cazic Thule}}</td>
+    <td>[[Imbued Amber|Amber]]</td>
+    <td>248</td>
+    <td>2</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>3</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>P/S</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Erollisi Marr}}</td>
+    <td>[[Imbued Rose Quartz|Rose Quartz]]</td>
+    <td>255</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>3</td>
+    <td>3</td>
+    <td></td>
+    <td>P/S/R</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Fizzlethorpe Bristlebane}}</td>
+    <td>[[Imbued Peridot|Peridot]]</td>
+    <td>248</td>
+    <td></td>
+    <td></td>
+    <td>3</td>
+    <td>4</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>P/S/R</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Innoruuk}}</td>
+    <td>[[Imbued Sapphire|Sapphire]]</td>
+    <td>282</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>4</td>
+    <td></td>
+    <td></td>
+    <td>3MR</td>
+    <td>P/S</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Karana}}</td>
+    <td>[[Imbued Plains Pebble|Plains Pebble]]</td>
+    <td>242</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>3</td>
+    <td></td>
+    <td>2MR</td>
+    <td>P/S</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Mithaniel Marr}}</td>
+    <td>[[Imbued Diamond|Diamond]]</td>
+    <td>288</td>
+    <td></td>
+    <td>10</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>P/S/R</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Prexus}}</td>
+    <td>[[Imbued Black Pearl|Black Pearl]]</td>
+    <td>255</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>2</td>
+    <td>3</td>
+    <td></td>
+    <td>P/S/R</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Quellious}}</td>
+    <td>[[Imbued Topaz|Topaz]]</td>
+    <td>252</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>2</td>
+    <td>3</td>
+    <td></td>
+    <td>P/S</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Rallos Zek}}</td>
+    <td>[[Imbued Jade|Jade]]</td>
+    <td>248</td>
+    <td>5</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>P/S/R</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Rodcet Nife}}</td>
+    <td>[[Imbued Opal|Opal]]</td>
+    <td>255</td>
+    <td></td>
+    <td>2</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>3</td>
+    <td></td>
+    <td></td>
+    <td>P/S</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Solusek Ro}}</td>
+    <td>[[Imbued Fire Opal|Fire Opal]]</td>
+    <td>262</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>4</td>
+    <td></td>
+    <td></td>
+    <td>2FR</td>
+    <td>P/S/R</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of the Tribunal}}</td>
+    <td>[[Imbued Ivory|Ivory]]</td>
+    <td>252</td>
+    <td>2</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>3</td>
+    <td></td>
+    <td></td>
+    <td>P/S/R</td>
+  </tr>
+  <tr>
+    <td>{{:Idol of Tunare}}</td>
+    <td>[[Imbued Emerald|Emerald]]</td>
+    <td>282</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td>3</td>
+    <td></td>
+    <td>2DR 2PR</td>
+    <td>P/S/R</td>
+  </tr>
+</table>
+
+== Leveling Guide ==
+
+[[File:Kiln_and_PotteryWheel.png|right|Kiln (left) and Pottery Wheel (right) in Kelethin.|300px]]
+
+* '''0 to 21:''' [[Block of Clay]]
+* '''21 to 36:''' [[Unfired Medium Container]]
+* '''36 to 41:''' [[Unfired Large Container]]
+* '''41 to 102:''' [[Unfired Small Bowl]]
+* '''102 to 122:''' [[Unfired Medium Bowl]]
+* '''122 to 148:''' [[Unfired Large Bowl]] or [[Unfired Poison Vial]] // [[Poison Vial]]
+* '''122 to 168:''' [[Unfired Lined Poison Vial]] // [[Lined Poison Vial]]
+* '''122 to 188:''' [[Unfired Sealed Poison Vial]] // [[Sealed Poison Vial]]
+* '''188 to 250:''' [[Unfired Idol]] // Fired Idol
+
+=== Step 1 Jar and bowls ===
+
+'''During this stage it is best to just discard your combines because they cannot be sold unless fired.'''<br>
+Since firing sheets do not stack it is very time consuming to fire and in most cases the firing step is trivial.<br>
+If you plan on needing any '''Mana Vials''' for [[Tailoring]] or Pottery Idols skip Large Bowls.
+
+<table class="eoTable2" style="width: 70%;">
+   <tr> 
+     <th rowspan="2">Item</th>
+     <th colspan="4">Ingredients</th>
+     <th rowspan="2">Trivial</th>
+   </tr>
+   <tr> 
+     <th>Sketch</th>
+     <th>Clay</th>
+     <th>Water</th>
+     <th>Other</th>
+   </tr>
+  <tr> 
+    <td>[[Unfired Medium Container]]</td>
+    <td>[[Medium Jar Sketch]]</td>
+    <td>[[Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td></td>
+    <td>36</td>
+  </tr>
+  <tr> 
+    <td>[[Unfired Small Bowl]]</td>
+    <td>[[Bowl Sketch]]</td>
+    <td>[[Small Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td></td>
+    <td>102</td>
+  </tr>
+  <tr> 
+    <td>[[Unfired Medium Bowl]]</td>
+    <td>[[Medium Bowl Sketch]]</td>
+    <td>[[Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td></td>
+    <td>122</td>
+  </tr>
+  <tr> 
+    <td>[[Unfired Large Bowl]]</td>
+    <td>[[Large Bowl Sketch]]</td>
+    <td>[[Large Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td>[[Glass Shard]]</td>
+    <td>148</td>
+  </tr>
+</table>
+
+=== Step 2 Poison Vials ===
+
+At this point it may be important for you to recoup your losses some by firing the combines with a [[High Quality Firing Sheet]].  <br>
+These will also be useful to you if you plan on [[Poison Making]] or getting [[Tailoring]] above 131.
+
+<table class="eoTable2" style="width: 70%;">
+   <tr> 
+     <th rowspan="2">Item</th>
+     <th colspan="4">Ingredients</th>
+     <th rowspan="2">Trivial</th>
+   </tr>
+   <tr> 
+     <th>Sketch</th>
+     <th>Clay</th>
+     <th>Water</th>
+     <th>Other</th>
+   </tr>
+  <tr> 
+    <td>[[Unfired Poison Vial]] </td>
+    <td>[[Vial Sketch]]</td>
+    <td>[[Small Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td>Pelt/Skin/Brew</td>
+    <td>148</td>
+  </tr>
+  <tr> 
+    <td>[[Unfired Lined Poison Vial]] </td>
+    <td>[[Lined Vial Sketch]]</td>
+    <td>[[Small Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td>Pelt/Skin/Brew</td>
+    <td>168</td>
+  </tr>
+  <tr> 
+    <td>[[Unfired Sealed Poison Vial]]</td>
+    <td>[[Sealed Vial Sketch]]</td>
+    <td>[[Small Block of Clay]]</td>
+    <td>[[Water Flask]]</td>
+    <td>Pelt/Skin/Brew</td>
+    <td>188</td>
+  </tr>
+</table>
+
+=== Step 3 Deity Idols ===
+
+Firstly find yourself some [[Sculpting Tools]] sold by most pottery vendors.
+
+'''Enchanter Step'''
+Take any [[Poison Vial]]s you have saved and an equal amount of [[Emerald]]s to an enchanter to create [[Vial of Clear Mana]]s.<br>
+While you have the enchanter you may also wish to have them create an equal amount of [[Large Block of Magic Clay|Magic Clay]].<br>
+
+'''Imbuer Step'''
+The last thing you will need is to choose an [[Imbued Gems|Imbued Gem]], [[Imbued Amber]] for [[Cazic Thule]] is the least expensive option.<br>
+Once you settle on the gem/deity you will need to find a 29+ Cleric/Druid/Shaman/Wizard that worships that deity to imbue the gem.<br>
+
+'''Unfired Step'''
+Combine the [[Imbued Gems|Imbued Gem]], [[Large Block of Magic Clay]], [[Vial of Clear Mana]], [[Idol Sketch]], [[Sculpting Tools]] on a [[Pottery Wheel]] (Trivial 255).
+
+*Note: On EQ Legends, creating an [[Unfired Idol (Tunare)]] trivial is 282. This is the only unfired idol I have tested this on, though. I also have not tested to see what firing trivial is.
+*[[Unfired Idol (Cazic-Thule)]] trivial is 248 (confirmed on EQL). Firing [[Idol of Cazic-Thule]] is trivial at 15.
+
+'''Firing // Rogue Step'''
+If you decide to fire your idols you will need a rogue to craft up some [[White Lead]] so that you can make [[Divine Crystalline Glaze]].<br>
+The Glaze is made with [[White Lead]], [[Iron Oxide]], [[Permafrost Crystals]], [[Water Flask]] in a [[Glaze Mortar]].<br>
+Lastly combine the [[Unfired Idol]], [[High Quality Firing Sheet]], [[Divine Crystalline Glaze]] in a [[Kiln]] (Trivial 242 to 248)
+
+== Pottery Guides ==
+
+=== Where to Potter Around ===
+
+;'''[[Freeport]]'''
+
+:'''North Freeport''' the [[Pottery Wheel]] is behind the red building across from Jade Tiger at (-150, 40) (#16 on Map).
+:* [[Kyrin Steelbone]] sells '''clay''' in Groflah's Forge across the zone (#4 on Map).
+:* [[Winoyn]] sells '''sketches''' adjacent to the bank near the wheel (#19 on Map).
+:* [[Bran Greenglade]] sells [[Water Flask]] adjacent to the bank (#18 on Map).
+
+:'''West Freeport''' there are 2 [[Pottery Wheel]]s at (-224, -669) and (-227, -336). There is a [[Kiln]] at (156, -462).
+:* [[Gurb Smithson]] sells [[Glass Shard]]s and '''clay''' (#8 on Map).
+:* [[Jynsa Smithson]] sells '''sketches''' (#8 on Map).
+:* [[Water Flask]]s must be bought in an adjacent zone.
+
+;'''[[Highpass Hold]]'''
+
+:The [[Pottery Wheel]] and [[Kiln]] are inside the Greyeagle Store. 
+:*[[Winn Greenbane]]  (-364, -124) sells [[Glass Shard]]s and '''clay'''.
+:*[[Min Greyeagle]] (197, 461) sells '''sketches'''.
+:*[[Maigin Greyeagle]] (179, 483) sells [[Water Flask]].
+
+;'''[[Thurgadin]]'''
+
+:The [[Pottery Wheel]] and [[Kiln]] next to each other at the bank '''but the wheel is almost always in use.'''
+:*[[Gilthan Brittleblade]] sells [[Glass Shard]]s and '''clay'''. (Bank)
+:*[[Brina Snowfox]] sells '''sketches'''. (Bank)
+:*[[Perkins Doughbeard]] sells [[Water Flask]]s. (Bank)
+
+;'''[[Oggok]]'''
+
+:The [[Pottery Wheel]] and [[Kiln]] are inside the first set of caves (#4 on Map).
+:*Next to the Wheel/Kiln are [[Helgara Dirtcarver]] and [[Kerplooe Dirtcarver]] that sell clay, water, and sketches.
+
+;'''[[Kelethin]]'''
+
+:The [[Pottery Wheel]] and [[Kiln]] are on platform #20, a little off the beaten path
+:*[[Merchant Nildar]] Sells '''sketches'''. (location #2 at the northern lift)
+:*[[Merchant Legweien]] Sells [[Glass Shard]]s and '''clay'''. (location #8 lower - just north of PoD lift platform)
+:*[[Merchant Kwein]] sells [[Water Flask]]s. (PoD Lift, location #11)
+
+;'''[[Rivervale]]'''
+:The [[Pottery Wheel]] and [[Marta Claytoe]] are at -160, -90, #14 on the map.
+:* [[Bodbin Gimple]] near the druid guild sells '''clay'''. 
+:*[[Daleen Leafsway]] at the vegetable stand near the druid guild sells [[Water Flask]].
+:The [[Kiln]] is somewhat remote, at 395,-467, #1 on map.
+:[[Glass Shard]] is sold in Misty Thicket, by [[Topper Drodo]] just outside of Rivervale.
+
+=== A Guide to Pottery by Etienne ===
+
+Pottery is a unique trade skill in a number of ways. First of all, pottery seems to be the only trade skill aimed at enhancing another trade skill. Most of the goods you'll manufacture with this skill will only be of interest to bakers. Second of all, it is the only trade skill, to the best of my knowledge, that requires you to make two skill attempts in order to manufacture goods. Third, it’s incredibly easy to raise. Finally, you can make a good profit off this skill just selling goods to vendors though you'll have to have a high skill level before this is possible.
+
+To start with, first verify that everything you need to practice pottery is readily available. That means you'll need to find a [[pottery wheel]], kiln, and vendors to buy sketches, clay, and firing sheets from. When I first started practicing pottery I was using a [[pottery wheel]] and kiln in South Qeynos, buying my clay and firing sheets in West Karana, and was getting my sketches from a barbarian shaman who was making frequent trips between Halas and Qeynos. Trust me when I say it was a very frustrating period for me and I eventually just relocated to Halas, where I paid higher prices for raw materials and received lower prices for finished goods, just to have all of my pottery needs met in one small area. You'll eventually also want glass shards and bits of metal for more advanced pottery but you can worry about that when the time comes.
+
+Next you'll want to spend a practice point on pottery just to get it started. Once you start practicing you'll find that pottery raises fairly easily and I certainly wouldn't spend more than 1 practice point on it. Certainly not before trying it a few times just to see what sort of raises you get on your own. Buy the basic pottery book for the instructions and "recipes."
+
+The actual practice of pottery is a two-stage process. First you place a sketch, a flask of water, don't use the globes of water some casters can summon or the pods of water that woodsy types can forage for, the appropriate amount of clay, and any necessary extras like glass shards on a pottery wheel and click combine. If you're successful you'll be rewarded with an unfired product that you can then place in a kiln with the appropriate type of firing sheet(s) and combine to get your end product. When practicing keep working with an item until the pottery wheel returns the message that the item is trivial for someone of your skill level to make but ignore the kiln if it tells you that an item is trivial. It is harder to turn something out on the [[pottery wheel]] than it is to put it in the kiln to harden. The kiln will tell you something is trivial to make long before it’s trivial to make on the [[pottery wheel]].
+
+Clay, firing sheets, and some sketches don't stack so when buying trade supplies you may find yourself pressed for space. Because of this I recommend that you don't buy firing sheets until you actually have unfired products ready to put in the kiln. Otherwise you'll probably wind up dragging around excess firing sheets that are filling inventory slots that could be better used carrying clay.
+
+What to make? The first few items in the pottery book, skewers, ceramic linings, and clay jars, are good starts. After those, however, there's a sharp increase in prices. I've never made a pot because I can't find a pot sketch but it also calls for metal bits and a smith friend has told me that they cost around 7 gp to make. Smoker and cookie cutter sketches are expensive as well, running in the 5 to 6 gp range. As you can see, at this point failures become very costly and you may want to jump ahead to more difficult but cheaper items. Pie tins actually turn a tidy profit when successful. It costs me slightly under 2 gp to make a pie tin and I can sell it to a merchant for slightly over 5 gp for a profit of 3 gp and mind you I'm dealing with merchants who give me bad prices because they don't like me. Cake rounds are slightly more expensive to make since they require glass shards but they also return a profit. Beyond that, I don't know the profit potential of the larger bowls because I haven't tried them yet and probably won't until pie tins and cake rounds become trivial. I suspect some of them will be quite profitable too, especially mixing bowls which may actually have a player market now that the baker's recipe for clump of dough has been fixed.
+
+Now if you'll excuse me, my cookies are about ready and they're always best straight out of the oven. (I like to bite the heads off the troll shaped ones.)
+
+{{Navbox Tradeskill}}
+
+[[Category:Skills]]
+[[Category:Tradeskills]]

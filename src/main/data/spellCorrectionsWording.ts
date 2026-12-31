@@ -40,12 +40,10 @@ export const WORDING_CORRECTIONS: readonly SpellCorrection[] = [
     from: "Someone 's skin freezes.",
     to: "Someone 's skin is rent by massive shards of deadly ice.",
     evidence: '984 + 860 lines, 983 + 858 of them after an Ice Comet cast. The siblings keep the wiki`s sentence.' },
-  { spells: ['Frost Dagger'], field: 'msgCastOnYou', attribution: 'cast',
-    from: 'You stagger as spirits of frost slam against you.',
-    to: 'You stagger as a dagger of frost slams into you.',
-    evidence: '370 + 379 lines, 370 + 378 after a Frost Dagger cast (0-1 s). The wiki`s sentence stays with Blast of Frost, Frost Strike and their siblings.' },
+  // Frost Dagger: the wiki took the game's wording in the 2026-12-29 delta, so its msgCastOnYou entry is retired. The other
+  // sentence came with the subject `Soandso`, which the table does not key on, so only the subject is left to correct.
   { spells: ['Frost Dagger'], field: 'msgCastOnOther', attribution: 'cast',
-    from: 'Someone staggers as spirits of frost slam against them.',
+    from: 'Soandso staggers as a dagger of frost slams into them.',
     to: 'Someone staggers as a dagger of frost slams into them.',
     evidence: '1,362 + 1,761 lines, 1,361 + 1,754 after a Frost Dagger cast (0-1 s).' },
   { spells: ['Frost Shard'], field: 'msgCastOnYou', attribution: 'cast',

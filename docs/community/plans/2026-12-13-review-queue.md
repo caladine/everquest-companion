@@ -64,8 +64,7 @@ In order of value to a Legends player:
 
 ## 4. The width of Best in slot cards
 
-A card is as wide as the longest item name needs, so a 2226 px window shows 3 columns; it was 6. Room for about 85 to 90% of the names (272 px) gives about 5, with a rare long name wrapping
-at a space. The number is `NAME_CAP` in `src/renderer/src/features/gear/sheetCardWidth.ts`. **Question: 3 wide columns, or about 5?**
+Answered 2026-12-28: one fixed least width, 360 px, so the columns follow the window only (bis-sheet.md, the row of that day).
 
 ## 5. Questions for the owner
 
@@ -86,8 +85,11 @@ Not asked again since the middle of December. Look in [requirements](../requirem
 
 ## 6. Open work
 
-- **The Alternate Advancement table shows `?` at rank 4 of the Unbound abilities.** The owner's `/alt list` prints 40% (Cascade), 40% (Wrath) and 12% (Alacrity), and a cost of 5, where the
-  log shows the rank granted for 0 points. Fill the table, and say "free" or 5?
+- Unbound abilities, rank 4: Cascade and Wrath (40%) come from the wiki and Alacrity (12%, granted for 0 points) from
+  `shared/aaOfficial.ts` since 2026-12-25. Still `?`, because no list has printed them: rank 4 of Boon, Strikethrough, Lethality,
+  Versatility and Destruction, and rank 3 of Companion. The lists of 2026-12-27 and 12-28 (WAR/MNK/SHM, and WAR/WIZ at level 49) print none of them; Destruction needs a Wizard loadout
+  of level 50 or more. The General and Archetype AAs of
+  the same words (Strikethrough, Healing Boon) are other AAs; what the owner's logs prove of them was filled on 2026-12-28.
 - **Quest data:** a kept override's prerequisites never follow a quest page's redirect (`questPack.ts settleOverridden`). `questSpawn.ts` reads "not required to spawn Stanos" as a spawn. No shipped
   data was wrong.
 - **`release-tag.sh` watches the wrong run when a tag is moved:** it takes the newest run by the tag's name. It should pick by the tagged commit (`headSha`).

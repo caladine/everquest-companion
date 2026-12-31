@@ -15,7 +15,7 @@ import { GEAR_STAT_KEYS, type GearRow, type GearStatKey, type GearStats } from '
 import type { EquipSlot } from './types'
 import { arrowRatio, type ArrowShare } from './bisArrows'
 import { gearEffectiveHp, gearEffectiveRatio, gearRatio } from './gearScale'
-import { MELEE_REFERENCE_LEVEL, offHandWeight } from './meleeModel'
+import { MELEE_REFERENCE_LEVEL, offHandBonus, offHandWeight, type Ambidexterity } from './meleeModel'
 // The skill vocabulary is NOT restated here — `weaponType.ts` measured it and folded it, and one
 // fold is what keeps the Gear tab's weapon filter and this policy answering the same question.
 import { gearHandedness, WEAPON_CATEGORY_MEMBERS, weaponTypeOf } from './weaponType'
@@ -579,8 +579,8 @@ export interface RoleContext {
   /** the level the damage bonus and the dual wield cap read (`meleeModel.ts`); absent is `MELEE_REFERENCE_LEVEL` 50. The
    *  plan route's pool is scored once for every bracket, so it reads the default */
   level?: number
-  /** the character has the Ambidexterity AA (dual wield chance x 1.32); absent is no */
-  ambidexterity?: boolean
+  /** the Ambidexterity AA's rank (dual wield chance x 1.32, a fifth of the damage bonus at 2); absent is none */
+  ambidexterity?: Ambidexterity
   /** the arrow a bow's ratio is counted with (`bisArrows.bestArrow`), as on the Best in slot sheet; absent counts the bow alone */
   arrow?: ArrowShare
 }
@@ -619,7 +619,7 @@ const WEAPON_SLOTS: ReadonlySet<EquipSlot> = new Set<EquipSlot>(['PRIMARY', 'SEC
  * melee ratio. A row whose skill names no weapon kind keeps the slot-only reading.
  *
  * HOW MUCH, BY THE WIKI'S MODEL (2026-12-12, `meleeModel.ts`): in SECONDARY the plain DMG/delay times
- * the off hand's weight (no damage bonus, the off hand's dual wield chance and its lost triple
+ * the off hand's weight (a fifth of the damage bonus at Ambidexterity rank 2, else none; the off hand's dual wield chance and its lost triple
  * attacks), and nothing when no picked class dual wields; anywhere else the main-hand ratio with the
  * wiki's damage bonus for the weapon's hand (none for a bow or a row of no known hand). A bow counts the arrow it
  * fires, over the bow's delay (Malkil, 2026-12-27; `bisArrows.ts`).
@@ -631,8 +631,11 @@ function slotRatio(stats: GearStats, at: RoleAt, scorer: Pick<Scorer, 'classes' 
   if (kind !== null && !ratioCounts(RATIO_CHIP_OF[kind], slot, scorer.classes)) return undefined
   if (slot === 'SECONDARY') {
     const plain = gearRatio(stats)
-    const weight = offHandWeight(scorer.classes, scorer.level, scorer.ambidexterity).weight
-    return plain === undefined || weight === 0 ? undefined : plain * weight
+    const off = offHandWeight(scorer.classes, scorer.level, scorer.ambidexterity)
+    if (plain === undefined || off.weight === 0) return undefined
+    // The main hand's bonus for a one-hander, of which the off hand gets its share (none below Ambidexterity rank 2).
+    const main = (gearEffectiveRatio(stats, kind === '1h' ? kind : null, scorer.level) ?? plain) - plain
+    return (plain + offHandBonus(main, off)) * off.weight
   }
   const own = gearEffectiveRatio(stats, kind === '1h' || kind === '2h' ? kind : null, scorer.level)
   return own === undefined ? undefined : own + arrowRatio({ stats, skill: at.skill }, scorer.arrow)
@@ -695,7 +698,7 @@ interface Scorer {
   classes: readonly ClassAbbr[] | undefined
   /** the level and Ambidexterity the hands are read at (`slotRatio`) */
   level: number
-  ambidexterity: boolean
+  ambidexterity: Ambidexterity
   /** what a bow fires (`slotRatio`) */
   arrow: ArrowShare | undefined
 }
@@ -703,7 +706,7 @@ interface Scorer {
 function scorerOf(role: GearRole, ctx: Pick<RoleContext, 'classes' | 'manaStat' | 'survivability' | 'level' | 'ambidexterity' | 'arrow'>): Scorer {
   const weights = focusWeights(role, ctx.survivability)
   const keys = (Object.keys(weights.stats) as GearStatKey[]).filter((key) => key !== 'HASTE')
-  return { role, weights, gate: liveGate(ctx.classes ?? [], ctx.manaStat), keys, classes: ctx.classes, level: ctx.level ?? MELEE_REFERENCE_LEVEL, ambidexterity: ctx.ambidexterity === true, arrow: ctx.arrow }
+  return { role, weights, gate: liveGate(ctx.classes ?? [], ctx.manaStat), keys, classes: ctx.classes, level: ctx.level ?? MELEE_REFERENCE_LEVEL, ambidexterity: ctx.ambidexterity ?? false, arrow: ctx.arrow }
 }
 
 function valueOf(stats: GearStats, scorer: Scorer, at: RoleAt): number {

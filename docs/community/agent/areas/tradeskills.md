@@ -84,6 +84,18 @@ The lines, their order and how often each was seen: MEASURED.md, "Tradeskills, f
   quantity follows; else `:*See [[Patchwork Armor]]` becomes a material. A line with a link opens a recipe only when the
   link is a tradeskill. A "no skill" combine is a recipe only when a yield, a container or a material follows it.
   Before calling a recipe "none on the wiki", open its cached page.
+- Also read since 2026-12-30: materials as links alone on a `**` line, joined by `+` or one a line (`[[A]] + [[B]] x 5`,
+  nearly all Alchemy); `(Trivial: 302, yields 5)`; a material with no link (`1 x Red Roughy`). A trivial the page doubts or
+  bounds (`302?`, `<=61`, `115/17`, about 45) stays blank. `(Trivial: 16 / 36 / 56)` on four arrows is one per nock
+  (Large, Medium, Small); the recipe holds the Large nock, so it takes the first. The wiki's Fletching chart disagrees
+  with three of those pages on the small nock.
+- Still keep only their first item: about 45 rows of linked alternatives (`[[A]] or [[B]]`).
+- **A kind of item is no item** (`src/shared/tradeskillKinds.ts`): `Skin (See below)` in the three Unfired Poison Vials, `Egg of
+  any kind` in Noodles. The parser stores `anyOf`, the items the page lists as working (`[]` when none). The book gives
+  it a key no item has (`any:skin`) and `members`. Drawn as plain text; Have is the members' sum, blank when there are none;
+  no price, merchant or drops. A new screen that draws an ingredient must check `members`. The Inventory rows and cleanup count each
+  listed item as used by the recipe (`lineItems`), and the held-only route takes the copies off the item itself. The quest pack keeps a kind
+  out of a step's needs (nothing can hold it) and names it in the recipe's `kinds`.
 - After any change to the recipe parser: parse every crafted record's cached page again and compare. Only the pages you
   meant to change may differ. Then `npm run gen:data-weight` and `npm run build:quest-pack`.
 - A quest item that gains a recipe can change how its quest is read: [quest-data.md](quest-data.md), "Reading a page".
@@ -92,8 +104,8 @@ The lines, their order and how often each was seen: MEASURED.md, "Tradeskills, f
 - Era: a made item is out of era, over its own banner, when every recipe needs a material that only drops and only in
   unopened zones (`eraDerive.recipeDropWall`). Do not widen this to foraged or bought materials: Clump of Dough lists every
   kind of egg as an alternative, and Fine Plate molds are sold.
-- Gaps in the wiki's recipes, to compare after a refresh or a parser change: 711 of 2,505 recipes (2,471 pages) lack
-  their materials or their trivial, 340 of them the materials (2026-12-27). Count over `items.json`, once per `page`: each
+- Gaps in the wiki's recipes, to compare after a refresh or a parser change: 604 of 2,504 recipes lack
+  their materials or their trivial, 237 of them the materials (2026-12-30; 709 and 340 before that day's parser fix). Count over `items.json`, once per `page`: each
   `craftedBy` entry with no `ingredients` or no `trivial`. A jump means the parser lost rows.
 - Wrong on the wiki, left as it is: Mass Imbue Ivory's page summons Imbued Amber, so Imbued Amber lists that spell;
   Clump of Dough lists every egg as its own material, so its cost and "can make" want them all.

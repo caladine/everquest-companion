@@ -3,7 +3,8 @@
  * went to the MAPS root tab to go to the ZONE tab instead for that zone. I clicked on Northern Karana from a
  * faction item in the factions tab and it took me to the world map.").
  *
- * WIRING ONLY (WORKFLOW.md, "What belongs in e2e"): the nav row opens Maps on the World view; a quest's zone on
+ * WIRING ONLY (WORKFLOW.md, "What belongs in e2e"): the first press of the nav row opens Maps on the World view, a later
+ * one on the sub tab it was left on or last linked to (and so do the other tabs whose sub tabs forgot); a quest's zone on
  * an opened Factions row opens Maps on the Zone view with that zone, with a "Back to Factions" that returns to
  * the tab; the Achievements tab's map button does the same with a "Back to Achievements"; no renderer console
  * error on the way. Which calls may write the zone pick and park the view, and that every router door onto Maps
@@ -50,6 +51,29 @@ async function stepNavRow(page: Page): Promise<void> {
   await page.click(sel('nav-maps'), { timeout: 30_000 })
   const at = await settle(() => mapsState(page), (s) => s.worldTab, { timeoutMs: 30_000 })
   check('the nav row opens Maps on the World view, with no Back', at.worldTab && at.back === '', JSON.stringify(at))
+}
+
+/**
+ * A sub tab picked, another tab opened, and the menu's row pressed again: the same sub tab (owner, 2026-12-28: "maps tab
+ * doesn't remember which sub tab i was on when i click back on maps"). `inside` opens the section the sub tabs are in.
+ */
+async function stepSubTabKept(page: Page, name: string, [nav, tab, inside]: readonly [nav: string, tab: string, inside?: string]): Promise<void> {
+  await page.click(sel(nav), { timeout: 30_000 })
+  if (inside !== undefined) await page.click(sel(inside), { timeout: 30_000 })
+  await page.click(sel(tab), { timeout: 30_000 })
+  await page.click(sel('nav-overview'), { timeout: 30_000 })
+  await page.waitForSelector(sel(tab), { state: 'detached', timeout: 30_000 })
+  await page.click(sel(nav), { timeout: 30_000 })
+  await page.waitForSelector(sel(tab), { timeout: 30_000 })
+  const kept = await page.getAttribute(sel(tab), 'aria-selected')
+  check(`${name} opens again on the sub tab it was left on`, kept === 'true', `${tab} aria-selected=${String(kept)}`)
+}
+
+/** The zone link was the last view of Maps, so the menu's row opens the Zone view, now with no Back. */
+async function stepLinkKept(page: Page): Promise<void> {
+  await page.click(sel('nav-maps'), { timeout: 30_000 })
+  const at = await settle(() => mapsState(page), (s) => s.zoneTab, { timeoutMs: 30_000 })
+  check('after a zone link the nav row opens Maps on the Zone view, with no Back', at.zoneTab && at.back === '', JSON.stringify(at))
 }
 
 /** Arrived from a zone link: the Zone view, on `zone`, with a Back naming `from`. Then the Back. */
@@ -143,9 +167,14 @@ async function main(): Promise<void> {
       page.on('pageerror', (e) => errors.push(String(e)))
       await page.waitForSelector(sel('nav-overview'), { timeout: 60_000 })
       await stepNavRow(page)
+      // the zone link below must go to the Zone view over a remembered Cartographer
+      await stepSubTabKept(page, 'Maps', ['nav-maps', 'maps-tab-cartographer'])
       await stepFactions(page)
-      await stepNavRow(page)
+      await stepLinkKept(page)
       await stepAchievements(page)
+      await stepSubTabKept(page, 'Alt. Adv.', ['nav-aa', 'aa-tab-general'])
+      await stepSubTabKept(page, 'Plane of Sky', ['nav-posky', 'posky-tab-classes'])
+      await stepSubTabKept(page, 'Macros > Reference', ['nav-macros', 'macro-ref-tab-rules', 'macros-tab-reference'])
       check('no renderer console errors', errors.length === 0, errors.slice(0, 3).join(' | '))
       if (failures.length) await dumpArtifacts(page, 'zone-links-FAIL')
     } finally {

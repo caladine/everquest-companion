@@ -8885,6 +8885,18 @@
     "ladder": true
    },
    {
+    "id": "cheetah-line",
+    "name": "Spirit of Cheetah",
+    "category": "movement",
+    "members": [
+     {
+      "name": "Spirit of Cheetah",
+      "level": 21
+     }
+    ],
+    "ladder": true
+   },
+   {
     "id": "cripple",
     "name": "Cripple line (STR/AGI/AC debuff)",
     "category": "stat-debuff",
@@ -9482,10 +9494,6 @@
       "level": 37
      },
      {
-      "name": "Summon Companion",
-      "level": 40
-     },
-     {
       "name": "Guardian Spirit",
       "level": 41
      },
@@ -9710,10 +9718,6 @@
       "level": 9
      },
      {
-      "name": "Spirit of Cheetah",
-      "level": 21
-     },
-     {
       "name": "Scale of Wolf",
       "level": 22
      },
@@ -9816,6 +9820,18 @@
      {
       "name": "Talisman of the Rhino",
       "level": 58
+     }
+    ],
+    "ladder": true
+   },
+   {
+    "id": "summon-companion",
+    "name": "Summon Companion",
+    "category": "pet",
+    "members": [
+     {
+      "name": "Summon Companion",
+      "level": 40
      }
     ],
     "ladder": true

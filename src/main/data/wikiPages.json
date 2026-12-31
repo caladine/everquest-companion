@@ -1,4 +1,4 @@
-{"scrapedAt":"2026-12-28T19:52:38.231Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1273,"pages":[
+{"scrapedAt":"2026-12-30T22:56:12.741Z","source":"eqlwiki.com ns0 pages no other DB keys (scripts/sources/deltaAllPages.ts)","count":1273,"pages":[
 {"title":"A froglok tuk warrior (Swamp of No Hope)","categories":[]},
 {"title":"A goblin aggressor","categories":["Lake of Ill Omen","EoZ"]},
 {"title":"A nisch mas mender","categories":[]},
@@ -61,7 +61,7 @@
 {"title":"Beastlord-Cleric-Rogue","categories":["Beastlord Build","Cleric Build","Rogue Build","Build Guides"]},
 {"title":"Beastlord-Druid-Paladin","categories":[]},
 {"title":"Beastlord-Necromancer-Shaman","categories":["Build Guides","Beastlord Build","Necromancer Build","Shaman Build"]},
-{"title":"Befallen","categories":["Zones","Loc Mapped"]},
+{"title":"Befallen","categories":["Zones","Loc Mapped","EoZ"]},
 {"title":"Befallen Inhabitants","categories":[]},
 {"title":"Belly Caster","categories":["Guides","Technical","Game Mechanics"]},
 {"title":"Berserker","categories":[]},
@@ -688,7 +688,6 @@
 {"title":"Monster Races","categories":["Technical","Lore"]},
 {"title":"Monster Summoning I Summon","categories":["Summoned Pet","Magician Pet"]},
 {"title":"Monster Summoning II Summon","categories":["Summoned Pet","Magician Pet"]},
-{"title":"Mortiferous Protector (Raid)","categories":["Karnor's Castle","Raid Encounters"]},
 {"title":"Mosquito Carcass","categories":[]},
 {"title":"Mote corpse rows","categories":[]},
 {"title":"Mote Guide","categories":["Guides"]},
@@ -768,7 +767,6 @@
 {"title":"Patch notes May 31 2026","categories":[]},
 {"title":"Patchwork Armor Set","categories":["Armor Sets"]},
 {"title":"Peace Keepers","categories":[]},
-{"title":"Peasant woman","categories":["NPCs"]},
 {"title":"Peerless Dragon Armor","categories":["Armor Sets"]},
 {"title":"Peerless Dragon Armor Set","categories":["Armor Sets"]},
 {"title":"Pendril's Animation Summon","categories":["Summoned Pet","Enchanter Pet"]},
@@ -807,7 +805,6 @@
 {"title":"Popular Quests by Reward","categories":["Guides"]},
 {"title":"Potion of Marr","categories":[]},
 {"title":"Pottery Wheel","categories":["Tradeskill Containers"]},
-{"title":"Praesidium Protector","categories":["Karnor's Castle","Raid Encounters"]},
 {"title":"Prexus","categories":["Lore","Deity"]},
 {"title":"Prexuz","categories":[]},
 {"title":"Priceless Velium Weapons","categories":["Armor Sets"]},
@@ -1074,6 +1071,7 @@
 {"title":"Spirit of Keshuval Summon","categories":["Summoned Pet","Beastlord Pet"]},
 {"title":"Spirit of Khaliz Summon","categories":["Summoned Pet","Beastlord Pet"]},
 {"title":"Spirit of Sharik Summon","categories":["Summoned Pet","Beastlord Pet"]},
+{"title":"Spirit of the Howler Summon","categories":["Summoned Pet","Shaman Pet"]},
 {"title":"Spirit of Yekan Summon","categories":["Summoned Pet","Beastlord Pet"]},
 {"title":"Spirit Weaver's Armor","categories":["Armor Sets"]},
 {"title":"Spirocs of Timorous","categories":[]},
@@ -1083,6 +1081,7 @@
 {"title":"Sporali","categories":[]},
 {"title":"Stances & Invocations","categories":["Character"]},
 {"title":"Starting Faction Standings","categories":["Guides","Factions"]},
+{"title":"Stat weights","categories":[]},
 {"title":"Statistics","categories":["Guides","Character"]},
 {"title":"Steam Deck Controller Layouts","categories":[]},
 {"title":"Steamfont Mountains","categories":["Zones","Loc Mapped"]},
@@ -1271,5 +1270,6 @@
 {"title":"Zone Connection World","categories":[]},
 {"title":"Zone short names","categories":[]},
 {"title":"Zone Spawn Timers","categories":["Technical"]},
-{"title":"Zones","categories":[]}
+{"title":"Zones","categories":[]},
+{"title":"Zumaik`s Animation Summon","categories":["Summoned Pet","Enchanter Pet"]}
 ]}

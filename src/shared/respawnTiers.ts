@@ -29,6 +29,7 @@
 // Pure, like respawn.ts; tests/respawnTiers.test.mts, tests/respawnTabTiers.test.mts.
 
 import {
+  cappedRowCount,
   RESPAWN_LINGER_MS,
   orderRespawnRows,
   respawnReading,
@@ -302,7 +303,7 @@ export function respawnTierEmptyText(view: RespawnTierView, zone: string): strin
   if (view.tracked === 0) return 'No clocks running - watch a mob on the Timers tab.'
   const where = zone.length > 0 ? zone.replace(INSTANCE_TAG_RE, '') : 'this zone'
   const mobs = `Tracking ${String(view.tracked)} ${view.tracked === 1 ? 'mob' : 'mobs'}, none killed in ${where} yet`
-  return view.elsewhere > 0 ? `${mobs} - ${String(view.elsewhere)} running elsewhere.` : `${mobs}.`
+  return view.elsewhere > 0 ? `${mobs} - ${cappedRowCount(view.elsewhere, view.elsewhere)} running elsewhere.` : `${mobs}.`
 }
 
 /**

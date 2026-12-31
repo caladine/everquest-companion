@@ -84,6 +84,8 @@ export type PresenceRecord =
   // 2026-10-20, the overlays missing after Paint). A sighting, not a state: main re-raises.
   | { t: 'buried' }
   | { t: 'beat' }
+  // `N` — what the Linux watcher says about itself (presenceLinuxLog.ts). For the dev log only.
+  | { t: 'note'; text: string }
   | { t: 'exit'; reason: string }
 
 /** A finite integer from one protocol field, or null when the field is not one. */
@@ -151,6 +153,11 @@ function parseHover(parts: string[]): PresenceRecord | null {
   return { t: 'hover', key, inside }
 }
 
+/** `N|<text>`, on one line and of a bounded length. */
+export function encodeNote(text: string): string {
+  return `N|${text.replace(/[^\x20-\x7e]+/g, ' ').slice(0, 200)}`
+}
+
 /**
  * Decode one line. Returns null for anything that is not a well-formed record, which is the only
  * correct answer for a channel that can also carry a stray blank line or a message from a build
@@ -167,6 +174,7 @@ export function parsePresenceLine(line: string): PresenceRecord | null {
   if (parts[0] === 'F') return parseForeground(parts)
   if (parts[0] === 'X') return parseExit(parts)
   if (parts[0] === 'V') return parseHover(parts)
+  if (parts[0] === 'N') return { t: 'note', text: trimmed.slice(2) }
   const flag = boolField(parts[1])
   if (flag === null) return null
   if (parts[0] === 'R') return { t: 'run', running: flag }

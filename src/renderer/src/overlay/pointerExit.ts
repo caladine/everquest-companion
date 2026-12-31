@@ -132,6 +132,22 @@ export function overlayPointerExited(): void {
   }
 }
 
+/** Who ends something of its own first when the mouse went quiet, or it would hold on through the exit. */
+const quietListeners = new Set<() => void>()
+
+export function onOverlayQuiet(fn: () => void): () => void {
+  quietListeners.add(fn)
+  return () => {
+    quietListeners.delete(fn)
+  }
+}
+
+/** Nothing was heard of the mouse for a while on a page that may never be told of a leave (lockedMouse.ts): it left. */
+export function overlayQuiet(): void {
+  for (const fn of [...quietListeners]) fn()
+  overlayPointerExited()
+}
+
 let installed = false
 
 /**

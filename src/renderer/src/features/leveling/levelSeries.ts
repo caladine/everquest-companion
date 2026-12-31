@@ -108,6 +108,9 @@ export function breakCounts(segments: readonly LevelSegment[]): LevelBreaks {
   return { swaps, reincarnations }
 }
 
+/** When each reincarnation's first new level was logged: what `rangeStats` tells a reset from a class swap by. */
+export const resetTimes = (segments: readonly LevelSegment[]): number[] => segments.flatMap((s) => (s.reincarnated ? [s.points[0].ts] : []))
+
 /**
  * '349 level-ups logged · peak 50 · 16 class swaps', or with reincarnations the shorter
  * '349 level-ups · peak 50 · 16 swaps · 5 reincarnations': measured in the app on a second player's

@@ -86,7 +86,7 @@ const EXPECTED: Record<string, readonly string[]> = {
   gaps: ['folded', 'open'],
   aa: ['maxLevel', 'open', 'query', 'scope', 'summarySort', 'tab'],
   buffs: ['conflictsOpen', 'query'],
-  macros: ['besideSpot', 'libraryQuery', 'libraryTags', 'macro', 'spot'],
+  macros: ['besideSpot', 'libraryQuery', 'libraryTags', 'macro', 'referencePart', 'spot'],
   alerts: ['query'],
   preferences: ['query']
 }

@@ -7,6 +7,7 @@ import type { OverlayKind } from '../shared/types'
 import { overlayResetPatch, resetKinds } from '../shared/overlayReset'
 import { logInfo } from './errorLog'
 import { DEFAULT_OVERLAY_CONFIG, setOverlayConfig } from './store'
+import { beforeFirstShow } from './resizeSync'
 import { raiseTopmost } from './topmost'
 import { setWindowSeen } from './windowSeen'
 import { getOverlayWindow, isOverlayOpen, opaqueStripResting, overlaysParked, pushBannerLock, raiseCursorRing, setOverlaysUserHidden } from './windows'
@@ -40,9 +41,11 @@ export function raiseOverlays(): OverlayKind[] {
     // A resting opaque strip stays hidden: shown, it is a solid rectangle over the game until its
     // next card. That card brings it up, on top (windows.ts applyOpaqueStripVisibility).
     if (!w.isVisible() && opaqueStripResting(kind)) continue
-    if (!w.isVisible()) w.showInactive()
-    if (!overlaysParked()) setWindowSeen(w, true)
-    raiseTopmost(w)
+    beforeFirstShow(w, () => {
+      if (!w.isVisible()) w.showInactive()
+      if (!overlaysParked()) setWindowSeen(w, true)
+      raiseTopmost(w)
+    })
   }
   raiseCursorRing()
   logInfo('[everquest-companion]', `overlays raised: ${raised.join(', ') || 'none open'}`)

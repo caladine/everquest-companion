@@ -41,6 +41,7 @@ import {
 } from '../src/shared/presencePrefs'
 // PresenceState is NOT re-exported from shared/types.ts — see the note at its foot.
 import type { PresenceState } from '../src/shared/presencePrefs'
+import { ringGeometry } from '../src/shared/cursorRingShape'
 
 const EQ_ROOT = 'C:\\Users\\Public\\Daybreak Game Company\\Installed Games\\EverQuest Legends'
 
@@ -498,8 +499,12 @@ test('ring prefs are clamped, rounded, and never silently re-intended', () => {
   assert.equal(normalizeCursorRing({ sizePx: 5 }).sizePx, 20, 'below the floor clamps up')
   assert.equal(normalizeCursorRing({ sizePx: 5000 }).sizePx, 200, 'above the cap clamps down')
   assert.equal(normalizeCursorRing({ thicknessPx: 0 }).thicknessPx, 1)
-  // A stroke wider than the radius is a filled dot, not a ring.
-  assert.equal(normalizeCursorRing({ sizePx: 20, thicknessPx: 12 }).thicknessPx, 10)
+  // A stroke wider than the radius is a filled dot, not a ring: the DRAWING caps it, and the number picked is kept,
+  // so shrinking the ring to its smallest and growing it again gives the same stroke back (2026-12-28).
+  const small = normalizeCursorRing({ sizePx: 20, thicknessPx: 12 })
+  assert.equal(small.thicknessPx, 12)
+  assert.equal(ringGeometry(small).strokePx, 10)
+  assert.equal(ringGeometry(normalizeCursorRing({ ...small, sizePx: 44 })).strokePx, 12)
   for (const junk of [undefined, null, 7, 'x', []]) {
     assert.deepEqual(normalizeCursorRing(junk), DEFAULT_CURSOR_RING)
   }

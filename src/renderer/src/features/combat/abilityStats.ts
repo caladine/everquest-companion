@@ -21,6 +21,7 @@
 
 import type { DamageCategory, RoundLaneView, SourceView } from '@shared/combat'
 import { flurryText } from './multiAttackRows'
+import { formatNum } from '../../lib/formatRate'
 import type { FlatSkill } from './dashboardData'
 
 /**
@@ -192,6 +193,67 @@ function riposteSharePct(source: SourceView, damage: number): number {
     // eslint-disable-next-line eqc/no-domain-munging -- JOS-459 cutover ledger item 3: no served view source answers this yet, so the renderer still derives CategoryView. Becomes a view descriptor when the source lands.
     .reduce((n, c) => n + c.total, 0)
   return base > 0 ? (damage / base) * 100 : 0
+}
+
+/** Damage lines counted together: how many, and the smallest and largest of them (0 when none). */
+interface HitSpan {
+  hits: number
+  min: number
+  max: number
+}
+
+function addSpan(to: HitSpan, s: FlatSkill): void {
+  if (s.hits <= 0) return
+  to.hits += s.hits
+  const min = s.min ?? 0
+  if (min > 0 && (to.min === 0 || min < to.min)) to.min = min
+  to.max = Math.max(to.max, s.max)
+}
+
+/** A row's ticks apart from its direct hits: a merged DoT row holds both, and only a `dot` part ticks. */
+function tickSplit(s: FlatSkill & { children?: FlatSkill[] }): { ticks: HitSpan; direct: HitSpan } {
+  const ticks: HitSpan = { hits: 0, min: 0, max: 0 }
+  const direct: HitSpan = { hits: 0, min: 0, max: 0 }
+  for (const part of s.children?.length ? s.children : [s]) addSpan(part.category === 'dot' ? ticks : direct, part)
+  return { ticks, direct }
+}
+
+const counted = (n: number, noun: string, a: string): string => `${a}${n} ${noun}${n === 1 ? '' : 's'}`
+
+/**
+ * The stats inside a skill's bar, for the Combat tab and the overlay: `12% miss · 3 - 145dmg`, and for any
+ * row that holds ticks `6 ticks · 39dmg each`, with the direct hits of the same spell after them:
+ * `6 ticks · 1.2k - 1.6kdmg · 2 hits 58dmg`. The count is there because the overlay opens no row and
+ * "39dmg" alone read as one tick (a player's report, 2026-12-30). It stands apart in `ticks` ('' for a
+ * row with none) so a narrow bar can cut `rest` and keep it (`TickLabel`). `a` is the `~` of an estimated
+ * list; the smallest and largest hit are seen, never estimated.
+ */
+export function skillStatParts(s: FlatSkill & { children?: FlatSkill[] }, a = ''): { ticks: string; rest: string } {
+  const { ticks, direct } = tickSplit(s)
+  if (ticks.hits > 0) {
+    const rest = [hitSizeText(ticks, ticks.hits > 1)]
+    if (direct.hits > 0) rest.push(`${counted(direct.hits, 'hit', a)} ${hitSizeText(direct, false)}`)
+    return { ticks: counted(ticks.hits, 'tick', a), rest: rest.join(' · ') }
+  }
+  const misses = s.misses ?? 0
+  const swings = s.hits + misses
+  const parts: string[] = []
+  if (misses > 0 && swings > 0) parts.push(`${a}${Math.round((misses / swings) * 100)}% miss`)
+  parts.push(hitSizeText(s, false))
+  return { ticks: '', rest: parts.join(' · ') }
+}
+
+/** `skillStatParts` as one run of text. */
+export function skillStatText(s: FlatSkill & { children?: FlatSkill[] }, a = ''): string {
+  const { ticks, rest } = skillStatParts(s, a)
+  return ticks ? `${ticks} · ${rest}` : rest
+}
+
+/** `3 - 145dmg`, or the one size every hit had: `39dmg`, and `39dmg each` where the hits are counted beside it. */
+function hitSizeText(s: { min?: number; max: number }, each: boolean): string {
+  const min = s.min ?? 0
+  if (min > 0 && min !== s.max) return `${formatNum(min)} - ${formatNum(s.max)}dmg`
+  return `${formatNum(s.max)}dmg${each ? ' each' : ''}`
 }
 
 /**

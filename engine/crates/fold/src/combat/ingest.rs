@@ -43,7 +43,7 @@ use crate::combat::state::EngineState;
 use crate::combat::swing;
 use crate::event::{Event, Key, Kind};
 use crate::modules::combo::evidence::who_classes;
-use eqlog::names::{id_key, id_key_ref, spell_canon_key};
+use eqlog::names::{id_key, id_key_ref, is_summoned_pet_name, spell_canon_key};
 use std::borrow::Cow;
 
 /// Fold one canonical event into the state machine.
@@ -57,6 +57,7 @@ pub fn ingest_event(st: &mut EngineState, ev: &Event) {
     // The three deadline models age out on the LOG clock, driven from the event stream and from the
     // snapshot — whichever observes the deadline first acts. The nudge sweep is ungated by
     // `hydrating` because a model that can only be armed live sweeps for nothing in a replay.
+    st.fear_dots.read_line(ev);
     st.sweep_charm(ev.ts());
     st.sweep_ally(ev.ts());
     st.pet_nudge.sweep(ev.ts());
@@ -191,14 +192,9 @@ fn ingest_world(st: &mut EngineState, ev: &Event) -> bool {
             // A `says` line is broadcast and proves nothing about WHOSE pet the speaker is. What it
             // does prove is that the speaker is somebody's pet, which no other rung of the
             // record-everything ladder can establish: EQ spells a summoned pet's name with the same
-            // grammar it gives people, so without this a raid's strangers' pets keep rows of their
-            // own.
+            // grammar it gives people.
             if let Some(name) = ev.str(Key::Name) {
-                let why = format!(
-                    "said a pet sentence ({})",
-                    ev.str(Key::Say).unwrap_or_default()
-                );
-                st.retract_other(&id_key(name), &why);
+                pet_sentence(st, &id_key(name), ev.str(Key::Say).unwrap_or_default());
             }
             true
         }
@@ -296,6 +292,17 @@ fn ingest_charm(st: &mut EngineState, ev: &Event) {
     });
 }
 
+/// A pet said something to its master, unnamed. A name from the game's summoned-pet table keeps its
+/// row: the meter already shows it as "owner unknown", and a claim or a leader line moves it. Any
+/// other name's row was booked as a person's, and goes.
+fn pet_sentence(st: &mut EngineState, key: &str, say: &str) {
+    if is_summoned_pet_name(key) {
+        st.others.note_pet(key);
+    } else {
+        st.retract_other(key, &format!("said a pet sentence ({say})"));
+    }
+}
+
 /// The speaker just named somebody its leader, which settles what it IS whether or not the ally model
 /// goes on to bind it: a row recorded under its name as another player moves to the ally-pet row the
 /// bind credits (owner, 2026-10-22: Malkil's Jeber), and is dropped as before when there is no bind.
@@ -310,7 +317,7 @@ fn ally_pet_leader(st: &mut EngineState, ev: &Event) {
     // A summon guess about this pet, as it stood before the line: the line replaces it.
     let guess = st.ally.bind_of(&id_key(pet)).cloned();
     // Read before the bind, which spends it.
-    let since = st.ally.watch.first_seen(&id_key(pet));
+    let since = st.ally.watch.acting_since(&id_key(pet));
     let bound = ingest_ally_pet_leader(st, ev);
     let why = format!(
         "named {} its leader",
@@ -600,8 +607,9 @@ fn ingest_combat(st: &mut EngineState, ev: &Event) -> bool {
 /// old one.
 fn ingest_damage(st: &mut EngineState, ev: &Event) {
     // Caster-less other-player DoTs (`attacker: null`) are not our fight, and the raw line is what
-    // the ring keeps: there is nothing else to say about a line nobody owns.
-    let Some(attacker) = ev.str(Key::Attacker) else {
+    // the ring keeps: there is nothing else to say about a line nobody owns. Yours read the same
+    // while you are charmed or feared (`feardots.rs`).
+    let Some(attacker) = ev.str(Key::Attacker).or_else(|| feared_caster(st, ev)) else {
         // …except a hit on YOU that names no source (lava, a fall): damage taken all the same.
         if id_key_ref(ev.str(Key::Target).unwrap_or_default()) == "you" {
             let modifiers = ev.arr_str(Key::Modifiers);
@@ -619,6 +627,9 @@ fn ingest_damage(st: &mut EngineState, ev: &Event) {
     let modifiers = ev.arr_str(Key::Modifiers);
     swing::note(st, ev, &modifiers);
     let dmg = to_damage_event(st, ev, attacker, &modifiers);
+    if ev.str(Key::Attacker).is_some() {
+        st.fear_dots.note_own(&dmg);
+    }
     deathrecap::note_hit(st, &dmg);
     // The origin verdict names the LANE, so it is reached before `route()` folds the hit — and
     // exactly once, because it CONSUMES the cast claim. Asking twice would take two claims off one
@@ -652,6 +663,14 @@ fn ingest_damage(st: &mut EngineState, ev: &Event) {
         0
     };
     fold_damage_analytics(st, &dmg, delta, &at, origin);
+}
+
+/// "You" for a tick with no caster that is yours all the same.
+fn feared_caster(st: &mut EngineState, ev: &Event) -> Option<&'static str> {
+    let dot = ev.str(Key::Dtype) == Some("dot");
+    let target = ev.str(Key::Target).unwrap_or_default();
+    let spell = ev.str(Key::Skill).unwrap_or_default();
+    (dot && st.fear_dots.claims(ev.ts(), target, spell)).then_some("You")
 }
 
 /// Where one of your spell effects came from, decided before the line is routed because the answer

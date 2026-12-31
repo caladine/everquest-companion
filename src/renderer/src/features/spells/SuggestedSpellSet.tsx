@@ -3,7 +3,7 @@
 // The owner (2026-11-29): "he wants to be able to say 'givve me the best Reincarnate buff set' or
 // something and it give me the best for his level", "and also he wants it to recommend so he can
 // manually pick it". On the Suggested pane, for its classes and level: pick Buffs, Permanent, Heals, Combat
-// or Pet (Pet and Permanent when the classes have such a buff) and the best spells for the gems a set holds
+// or Pet (Permanent when the classes have such a buff, Pet when they have a pet summon or a buff for one) and the best spells for the gems a set holds
 // are listed, best first. A save is staged with the Saved Set Workbench's edits; nothing reaches the game
 // without Send.
 //
@@ -28,7 +28,8 @@ import { Alert, Box, Stack, Typography } from '@mui/material'
 import type { ClassAbbr } from '@shared/classCombo'
 import type { UnlockSpell } from '@shared/levelUnlocks'
 import { moteDownFor } from '@shared/spellMoteDown'
-import { hasPermanentBuffs, hasPetBuffs } from '@shared/spellSetBuffSide'
+import { hasPetSpells } from '@shared/spellPetSummon'
+import { hasPermanentBuffs } from '@shared/spellSetBuffSide'
 import { outOfSolve, type ExcludedTest } from '@shared/spellSetOverrides'
 import { isBuffKind, suggestSpellSet, suggestPaneKinds, type SuggestPaneKind, type SuggestQuery, type SuggestedSet } from '@shared/spellSetSuggest'
 import { ViewToggle } from '../../components/ViewToggle'
@@ -36,7 +37,7 @@ import { FoldToggle } from '../../lib/FoldToggle'
 import { paintOf } from './partyPaint'
 import { setSpellSetsView, useSpellSetsView } from './spellSetsViewPicks'
 import type { AdviceAt } from './SuggestedAdvice'
-import { BuffSideDetails, WithTotals } from './SuggestedBuffSide'
+import { BuffSideDetails, LeftOut, WithTotals } from './SuggestedBuffSide'
 import { GemRow, GemRows } from './SuggestedGemRow'
 import SuggestedHead from './SuggestedHead'
 import { HideMissingWaits, OptionsOn, OptionsPanel } from './SuggestedOptions'
@@ -96,12 +97,13 @@ function SuggestedList({ set, swap, at, showRanks, paint }: ListProps): JSX.Elem
         </Typography>
       )}
       {details}
+      {set.left !== undefined && <LeftOut left={set.left} paint={paint} />}
     </Box>
   )
 }
 
 const KIND_TITLE: Partial<Record<SuggestPaneKind, string>> = {
-  pet: 'The buffs that land on your pet, solved apart from yours.',
+  pet: 'Your pet summon, then the buffs that land on your pet, solved apart from yours.',
   permanent: 'The buffs that last until you die or zone (Yaulp, Shielding, the coats ...), kept out of Buffs so its gems go to timed buffs.'
 }
 
@@ -110,7 +112,7 @@ function useKindNow(
   picked: SuggestPaneKind | null,
   { spells, classes, level, views }: { spells: readonly UnlockSpell[]; classes: readonly ClassAbbr[]; level: number; views: SuggestQuery['views'] }
 ): { kind: SuggestPaneKind | null; hasPet: boolean; hasPermanent: boolean } {
-  const hasPet = useMemo(() => hasPetBuffs(spells, classes, level), [spells, classes, level])
+  const hasPet = useMemo(() => hasPetSpells(spells, classes, level), [spells, classes, level])
   const hasPermanent = useMemo(() => hasPermanentBuffs(spells, classes, level, views), [spells, classes, level, views])
   const gone = (picked === 'pet' && !hasPet) || (picked === 'permanent' && !hasPermanent)
   return { kind: gone ? null : picked, hasPet, hasPermanent }
@@ -164,7 +166,7 @@ export default function SuggestedSpellSet({ classes, who, edit, none }: Suggeste
     const { spells } = moteDownFor(data, classes, level, { moteDown, ranks: query.ranks }).data
     return { kind: set.kind, names: set.gems.map((g) => g.name), spells, classes, level, excluded: set.excluded }
   }, [set, data, classes, level, moteDown, query.ranks])
-  const at = useMemo((): AdviceAt => ({ data, classes, level, ranks: query.ranks ?? null, exported, motes }), [data, classes, level, query.ranks, exported, motes])
+  const at = useMemo((): AdviceAt => ({ data, classes, level, ranks: query.ranks ?? null, exported, motes, gems: set?.gems, views: query.views }), [data, classes, level, query.ranks, query.views, exported, motes, set])
   const options = { undead: query.undead === true, group, ranks: ranksShown, exported }
   const excluded = useExcluded(query, kind)
   return (

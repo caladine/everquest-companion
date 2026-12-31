@@ -13,7 +13,7 @@
 // The pack is main's (main/zoneLootPack.ts); what is shown of it is shared/zoneLootView.ts; the
 // rows are zoneLootRows.tsx. MUI-free, like every file in this bundle.
 
-import { type JSX, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { type JSX, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { resolvedClasses, type ComboSnap } from '@shared/classCombo'
 import type { KillsSnap } from '@shared/kills'
 import { EMPTY_RESPAWN_SNAP, canonRespawnKey, type RespawnSnap } from '@shared/respawn'
@@ -33,6 +33,7 @@ import { useSecondsClock } from '../lib/useSecondsClock'
 import { BgFooter } from './BgFooter'
 import { CopyNote } from './CopyNote'
 import { OverlayHeader } from './OverlayHeader'
+import { OverlayBody, useToolsRowRoom } from './OverlaySegments'
 import { OverlayContent, ScaledContent } from './overlayScale'
 import { type OverlayChrome, useOverlayChrome } from './useOverlayChrome'
 import { useOverlayModule } from './useOverlayModule'
@@ -347,20 +348,25 @@ export default function ZoneLootOverlay(): JSX.Element {
   const view = useMemo(() => zoneLootView(pack, cfg, asked, { reveal: list.reveal, seen: live.seen }), [pack, cfg, asked, list.reveal, live.seen])
   const env: RowEnv = { cfg, write, list, filter: asked, now, zone, myLevel: levelOf(who), live }
   const ctx = rowCtx({ filter: asked, cfg, lens, live, wish, list, levelsOf })
+  const tools = !locked || interact.interact
+  const body = useRef<HTMLDivElement>(null)
+  const toolsRoom = useToolsRowRoom(body, tools, `${String(textScale)} ${String(interact.interact)}`)
 
   return (
     <div data-testid="zone-loot-overlay" data-interact={interact.interact ? 'on' : undefined} onMouseEnter={interact.onEnter} style={rootStyle(bgAlpha, locked, interact.interact)}>
       <Header zone={zone} shown={view.shown} chrome={chrome} />
-      {/* Words to read, so they take the player's text size like the list under them. */}
-      <ScaledContent textScale={textScale}>
-        {interact.interact && <InteractBanner />}
-        <EventStrip line={list.line} />
-      </ScaledContent>
-      {(!locked || interact.interact) && <ZoneLootTools cfg={cfg} write={write} filter={filter} onFilter={setFilter} outOfEra={view.outOfEra} noDrag={noDrag} />}
-      <OverlayContent textScale={textScale} testId="zone-loot-list" locked={locked && !interact.interact} capture={capture}>
-        <ListBody view={view} env={env} ctx={ctx} pack={pack} />
-      </OverlayContent>
-      {list.note !== null && <CopyNote text={list.note} testId="zone-loot-note" textScale={textScale} />}
+      <OverlayBody box={body}>
+        {/* Words to read, so they take the player's text size like the list under them. */}
+        <ScaledContent textScale={textScale}>
+          {interact.interact && <InteractBanner />}
+          <EventStrip line={list.line} />
+        </ScaledContent>
+        {tools && toolsRoom && <ZoneLootTools cfg={cfg} write={write} filter={filter} onFilter={setFilter} outOfEra={view.outOfEra} noDrag={noDrag} />}
+        <OverlayContent textScale={textScale} testId="zone-loot-list" locked={locked && !interact.interact} capture={capture}>
+          <ListBody view={view} env={env} ctx={ctx} pack={pack} />
+        </OverlayContent>
+        {list.note !== null && <CopyNote text={list.note} testId="zone-loot-note" textScale={textScale} />}
+      </OverlayBody>
       {!locked && <BgFooter accent={ACCENT} bgAlpha={bgAlpha} textScale={textScale} patch={patch} noDrag={noDrag} />}
     </div>
   )

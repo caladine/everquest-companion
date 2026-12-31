@@ -14,7 +14,7 @@
 
 import { type JSX, type ReactNode } from 'react'
 import { Box, Button, Chip, Stack, Typography } from '@mui/material'
-import type { GroupGems, SuggestedBuffSide } from '@shared/spellSetBuffSide'
+import type { GroupGems, SuggestedBuffSide, SuggestedLeftOut } from '@shared/spellSetBuffSide'
 import type { SuggestedSet } from '@shared/spellSetSuggest'
 import BuffStatsPanel from './BuffStatsPanel'
 import { RejectRow, TINY_CHIP } from './LoadoutRows'
@@ -34,7 +34,8 @@ export function WithTotals({
   grouped: boolean
   children: ReactNode
 }): JSX.Element {
-  if (set.buffs === undefined || set.gems.length + set.buffs.group.length === 0) return <>{children}</>
+  // A Pet set of the summon alone holds no buff, so there is nothing to add up.
+  if (set.buffs === undefined || set.buffs.read.total === 0 || set.gems.length + set.buffs.group.length === 0) return <>{children}</>
   return (
     <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
       <Box sx={{ flex: '1 1 560px', minWidth: 0 }}>{children}</Box>
@@ -126,20 +127,23 @@ function GroupBlocks({
   )
 }
 
-/** Every buff that lost its slot, what beat it and what it would have given; closed until asked for. */
-function LeftOut({ side, paint }: { side: SuggestedBuffSide; paint: (caster: string) => string }): JSX.Element | null {
+/**
+ * Every buff that lost its slot, what beat it and what it would have given; closed until asked for. On Combat, the
+ * pet summon, the cures and the weapon proc buff or area spell that have no gem (spellCombatProc.ts).
+ */
+export function LeftOut({ left, paint }: { left: readonly SuggestedLeftOut[]; paint: (caster: string) => string }): JSX.Element | null {
   // Open or closed outlives the pane and the tab (spellSetsViewPicks.ts).
   const open = useSpellSetsView().leftOut
   const setOpen = (next: boolean): void => setSpellSetsView({ leftOut: next })
-  if (side.left.length === 0) return null
+  if (left.length === 0) return null
   return (
     <Box sx={{ mt: 1 }} data-testid="spell-suggest-left-out">
       <Button size="small" data-testid="spell-suggest-left-out-toggle" onClick={() => setOpen(!open)}>
-        {`${open ? 'Hide' : 'Show'} left out, and why (${String(side.left.length)})`}
+        {`${open ? 'Hide' : 'Show'} left out, and why (${String(left.length)})`}
       </Button>
       {open && (
         <Stack>
-          {side.left.map((r) => (
+          {left.map((r) => (
             <RejectRow key={r.name} r={r} casters={(r.casters ?? []).map((name) => ({ name, paint: paint(name) }))} />
           ))}
         </Stack>
@@ -160,9 +164,9 @@ export function BuffSideDetails({
 }): JSX.Element {
   return (
     <>
-      <StackingLine side={side} />
+      {side.read.total > 0 && <StackingLine side={side} />}
       <GroupBlocks group={side.group} paint={paint} rows={rows} />
-      <LeftOut side={side} paint={paint} />
+      <LeftOut left={side.left} paint={paint} />
     </>
   )
 }

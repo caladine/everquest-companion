@@ -34,6 +34,7 @@ import { liveLogName } from './refold'
 import { ledgerFileName } from '../../shared/factionLedger'
 import { FACTION_LINES_PART, parseFactionLines, type FactionLines } from '../../shared/factionLogEngine'
 import { logInfo } from '../errorLog'
+import { relaunchApp } from '../linuxLaunch'
 import { pushWorldChanged } from '../dataServer/serveDeltas'
 import type { RespawnRow } from '../../shared/respawn'
 import { lacksLearned, refreshSegment, sweepRefreshLeftovers } from './refresh'
@@ -505,7 +506,7 @@ export function restoreNow(id: string): Promise<LogArchiveReply> {
     // The engine is following a short log that just became a long one; only a fresh launch folds
     // it from the start. The card told the player the app restarts.
     setTimeout(() => {
-      app.relaunch()
+      relaunchApp()
       app.exit(0)
     }, 1500).unref()
     return reply(true, `Your log is back in one piece.${copied} The app restarts now to read it.`)

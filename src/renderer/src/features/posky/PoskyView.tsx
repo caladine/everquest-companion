@@ -325,6 +325,8 @@ function useQuestAnchor(
 
   useEffect(() => {
     if (!quest) return
+    // a link to a quest opens the quest list, whatever sub-tab the last visit left
+    list.setTab('quests')
     setPending({ key: quest, nonce })
     onConsumed?.()
     // The NONCE is the trigger, by the standing contract: the same quest asked for twice must

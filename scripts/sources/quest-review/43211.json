@@ -3,11 +3,11 @@
   "models": [
     "haiku"
   ],
-  "note": "Item page, not a quest walkthrough: the only step is the Alchemy recipe that yields Black Extract; no quest on this page uses it. The recipe names two containers, Medicine Bag and Reinforced Medicine Bag, without saying which one the combine needs.",
+  "note": "The recipe names two containers, Medicine Bag and Reinforced Medicine Bag, with no word on which one a combine uses or whether either will do; the step lists the three ingredients only. The ingredient lines give sources (Crafted, Bought, Foraged, Dropped, Summoned, Quested) that are not written as steps; the page does not say which source the player should use. Drop sources (Old Sebilis, the myconid mobs, the ground spawn in Lesser Faydark) are listed as where the item comes from, not as steps; none is written as a quest step.",
   "override": {
     "steps": [
       {
-        "id": "c77a0988",
+        "id": "d2d6da79",
         "kind": "craft",
         "needs": [
           {
@@ -20,28 +20,29 @@
             "item": "Charcoal"
           }
         ],
-        "note": "Alchemy, Trivial: 36",
+        "note": "Alchemy (Trivial: 36)",
         "order": 0,
         "part": "recipes",
         "receives": [
           "Black Extract"
         ],
-        "text": "Combine Empty Vial, Water Flask and Charcoal in Medicine Bag or Reinforced Medicine Bag (Alchemy)"
+        "text": "Combine Empty Vial, Water Flask and Charcoal"
       }
     ]
   },
   "page": "Blue Slumber Fungus",
-  "pageRev": 210621,
+  "pageRev": 225263,
   "pageid": 43211,
   "reading": {
     "factionGates": [],
     "handIns": [],
     "page": "Blue Slumber Fungus",
-    "pageRev": 210621,
+    "pageRev": 225263,
     "prereqQuests": [],
     "problems": [
-      "Item page, not a quest walkthrough: the only step is the Alchemy recipe that yields Black Extract; no quest on this page uses it.",
-      "The recipe names two containers, Medicine Bag and Reinforced Medicine Bag, without saying which one the combine needs."
+      "The recipe names two containers, Medicine Bag and Reinforced Medicine Bag, with no word on which one a combine uses or whether either will do; the step lists the three ingredients only.",
+      "The ingredient lines give sources (Crafted, Bought, Foraged, Dropped, Summoned, Quested) that are not written as steps; the page does not say which source the player should use.",
+      "Drop sources (Old Sebilis, the myconid mobs, the ground spawn in Lesser Faydark) are listed as where the item comes from, not as steps; none is written as a quest step."
     ],
     "steps": [
       {
@@ -57,17 +58,18 @@
             "item": "Charcoal"
           }
         ],
-        "note": "Alchemy, Trivial: 36",
+        "note": "Alchemy (Trivial: 36)",
         "part": "recipes",
         "receives": [
           "Black Extract"
         ],
-        "text": "Combine Empty Vial, Water Flask and Charcoal in Medicine Bag or Reinforced Medicine Bag (Alchemy)"
+        "text": "Combine Empty Vial, Water Flask and Charcoal"
       }
-    ]
+    ],
+    "wikiFix": "Add a Recipe section that names the container used (Medicine Bag or Reinforced Medicine Bag) as a needed item, and say which ingredient sources the player should use."
   },
-  "reason": "prose",
-  "reviewedAt": "2026-12-17",
+  "reason": "missing",
+  "reviewedAt": "2026-12-30",
   "rulesHash": "e12969f1024d",
   "signals": [
     "unaccountedItems",
@@ -79,5 +81,5 @@
     "unresolved": []
   },
   "verdict": "override",
-  "wikiFix": "Add a Checklist section ({{CheckboxList}}): one line per step, each naming its NPC and the items handed over (\"Give [[Item]] to [[NPC]]\")."
+  "wikiFix": "Add a Recipe section that names the container used (Medicine Bag or Reinforced Medicine Bag) as a needed item, and say which ingredient sources the player should use."
 }

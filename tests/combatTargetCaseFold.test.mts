@@ -23,13 +23,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { groupByTarget, skillsForTarget } from '../src/renderer/src/features/combat/dashboardData'
-import type { DamageCategory, TimelineEvent, TimelineView } from '../src/shared/combat'
+import type { DamageCategory, SourceKind, TimelineEvent, TimelineView } from '../src/shared/combat'
 
 /** The reported spawn, as the damage lines spell it (mid-sentence: the mob's TRUE name). */
 const MOB = 'a zol ghoul knight (230)'
 /** The same spawn, as EQ spells it at the start of a sentence. */
 const MOB_CAPS = 'A zol ghoul knight (230)'
-/** A genuinely different spawn of the same kind — the fold must never swallow it. */
+/** Another mob of the same name: it shares the row, for the log cannot tell the two apart. */
 const TWIN = 'a zol ghoul knight (229)'
 /** A proper-named mob: its capital is its NAME, not a sentence artifact. */
 const NAMED = 'The Hand of Veeshan'
@@ -37,7 +37,7 @@ const NAMED = 'The Hand of Veeshan'
 function ev(
   target: string,
   amount: number,
-  opts: { lane?: string; category?: DamageCategory; outcome?: 'hit' | 'miss' | 'resist'; t?: number } = {}
+  opts: { lane?: string; category?: DamageCategory; outcome?: 'hit' | 'miss' | 'resist'; t?: number; kind?: SourceKind } = {}
 ): TimelineEvent {
   return {
     t: opts.t ?? 0,
@@ -45,7 +45,7 @@ function ev(
     category: opts.category ?? 'melee',
     amount,
     crit: false,
-    kind: 'you',
+    kind: opts.kind ?? 'you',
     outcome: opts.outcome ?? 'hit',
     target
   }
@@ -89,17 +89,16 @@ test('per-mob rows fold case-variants of ONE spawn into ONE row', () => {
   const { rows, total, estimated } = groupByTarget(TL)
   assert.equal(estimated, false, 'a hand-built exact view claims nothing')
 
-  // THE ASSERTION THE BUG FAILED: three mobs were fought, so three rows — not four.
-  assert.equal(rows.length, 3, 'the two spellings are one mob')
+  assert.equal(rows.length, 2, 'one row for the knights, one for the Hand')
   assert.ok(
     !rows.some((r) => r.target === MOB_CAPS),
     'the sentence-initial spelling must never surface as its own row'
   )
 
-  const knight = rows.find((r) => r.target === MOB)
-  assert.ok(knight, `the folded row is labelled with the mid-sentence name (${MOB})`)
-  assert.equal(knight.total, 650, 'damage from both spellings sums onto the one row')
-  assert.equal(knight.hits, 4)
+  const knight = rows.find((r) => r.target === 'a zol ghoul knight x2')
+  assert.ok(knight, 'the row is labelled with the mid-sentence name and how many share it')
+  assert.equal(knight.total, 1050, 'both spellings and the twin: 650 + 400')
+  assert.equal(knight.hits, 5)
   assert.equal(knight.resists, 1, 'the opening resist counts on the mob that resisted')
   assert.equal(knight.misses, 1)
 
@@ -108,20 +107,64 @@ test('per-mob rows fold case-variants of ONE spawn into ONE row', () => {
   assert.equal(total, 1550, '650 + 400 + 500 — the fold moves damage between rows, never out')
 })
 
-test('the fold is by NAME, not by shape: a real twin and a proper name are untouched', () => {
-  const { rows } = groupByTarget(TL)
-  const targets = rows.map((r) => r.target).sort()
-  assert.deepEqual(targets, [MOB, TWIN, NAMED].sort(), 'exactly the three spawns, spelled as fought')
+test('mobs of one name share a row, because the log never says which of them was hit', () => {
+  // Four slavedrivers with a DoT on each. The engine books every tick on the oldest one alive, so
+  // the numbered labels carry 12, 3, 2 and 1 ticks where the truth was 3, 4, 5 and 6.
+  const booked = [12, 3, 2, 1].flatMap((n, i) =>
+    Array.from({ length: n }, () => ev(`a goblin slavedriver${i === 0 ? '' : ` (${i + 1})`}`, 30, { lane: 'Greenmist', category: 'dot' }))
+  )
+  const { rows, mobs } = groupByTarget({ ...TL, events: booked })
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].target, 'a goblin slavedriver x4')
+  assert.equal(rows[0].hits, 18, 'the one number that is known')
+  assert.equal(mobs, 4)
 
-  // (229) differs from (230) by its INSTANCE, not its casing — folding by lowercase key must
-  // still tell them apart.
-  const twin = rows.find((r) => r.target === TWIN)
-  assert.ok(twin)
-  assert.equal(twin.total, 400, 'the twin keeps its own damage')
+  const detail = skillsForTarget({ ...TL, events: booked }, rows[0].key)
+  assert.equal(detail.hits, 18, 'the row opens on all it stands for')
+  assert.equal(detail.label, rows[0].target)
+})
 
-  // "The Hand of Veeshan" was only ever seen capitalized; that IS its name. Nothing to prefer,
-  // so nothing is lowercased — the fold relabels only when it has seen a lowercase variant.
-  assert.ok(rows.some((r) => r.target === NAMED), 'a proper name keeps its capital')
+/** What a fight of these events calls its one row, its mob count, and what the opened row is called. */
+function named(events: TimelineEvent[]): [string, number, string] {
+  const tl = { ...TL, events }
+  const { rows, mobs, total } = groupByTarget(tl)
+  assert.equal(rows.length, 1)
+  assert.equal(total, events.reduce((n, e) => n + e.amount, 0), 'the total never depends on the count')
+  return [rows[0].target, mobs, skillsForTarget(tl, rows[0].key).label]
+}
+
+test('a new number is another mob only when the last one was hit under 20 s before', () => {
+  // Phara Dar, 2026-12-14: nobody hit her for 22 s, she never died, and the engine numbered her again.
+  const at = (gap: number): TimelineEvent[] => [ev('Phara Dar (6)', 100, { t: 113_000 }), ev('Phara Dar (7)', 50, { t: 113_000 + gap })]
+  assert.deepEqual(named(at(22_000)), ['Phara Dar', 1, 'Phara Dar'])
+  assert.deepEqual(named(at(20_000)), ['Phara Dar', 1, 'Phara Dar'])
+  assert.deepEqual(named(at(19_000)), ['Phara Dar x2', 2, 'Phara Dar x2'])
+  // One lull among four mobs: three are proven.
+  const four = [0, 5, 40, 45].map((s, i) => ev(`a ghoul (${i + 41})`, 10, { t: s * 1000 }))
+  assert.deepEqual(named(four), ['a ghoul x3', 3, 'a ghoul x3'])
+})
+
+test('the bare name before the number is the same mob, until a hit of ours landed on it', () => {
+  // Overking Bathezid, 2026-12-18: six misses under the bare name, then the first hit numbered him.
+  const swings = Array.from({ length: 6 }, () => ev('Overking Bathezid', 0, { outcome: 'miss', t: 8_000 }))
+  const king = ev('Overking Bathezid (7)', 90, { t: 8_000 })
+  assert.deepEqual(named([...swings, king]), ['Overking Bathezid', 1, 'Overking Bathezid'])
+  // A stranger's hit is booked under the bare name too.
+  assert.deepEqual(named([ev('a rock golem', 40, { kind: 'other' }), ev('a rock golem (98)', 90)]), ['a rock golem', 1, 'a rock golem'])
+  // The first mob of a name has no number: your hit on it makes it a mob of its own.
+  assert.deepEqual(named([ev('a rock golem', 40), ev('a rock golem (2)', 90)]), ['a rock golem x2', 2, 'a rock golem x2'])
+})
+
+test('a player is never numbered', () => {
+  assert.deepEqual(named([ev('Revilus (3)', 30, { t: 116_000 }), ev('Revilus', 0, { outcome: 'miss', t: 118_000 })]), ['Revilus', 1, 'Revilus'])
+  assert.deepEqual(named([ev('Revilus (3)', 30), ev('Revilus (4)', 30)]), ['Revilus', 1, 'Revilus'])
+  assert.deepEqual(named([ev('Revilus (3)', 30)]), ['Revilus', 1, 'Revilus'])
+})
+
+test('one mob keeps its own number, and a proper name its capital', () => {
+  const { rows, mobs } = groupByTarget({ ...TL, events: EVENTS.filter((e) => e.target !== TWIN) })
+  assert.deepEqual(rows.map((r) => r.target).sort(), [NAMED, MOB].sort())
+  assert.equal(mobs, 2)
 })
 
 test('the folded row still ranks honestly — pct and share are identities, not constants', () => {
@@ -141,7 +184,7 @@ test('the folded row still ranks honestly — pct and share are identities, not 
 })
 
 test('drilling the folded row returns the UNION of both spellings', () => {
-  const detail = skillsForTarget(TL, MOB)
+  const detail = skillsForTarget({ ...TL, events: EVENTS.filter((e) => e.target !== TWIN) }, MOB)
   assert.equal(detail.total, 650, 'the drill total matches the row it was opened from')
   assert.equal(detail.hits, 4)
   assert.equal(detail.resists, 1)
@@ -172,8 +215,8 @@ test('the drill is case-insensitive from EITHER spelling', () => {
   assert.equal(fromUpper.total, fromLower.total)
   assert.equal(fromUpper.resists, fromLower.resists)
 
-  // …and it still isolates ONE mob: the twin's 400 never leaks in.
-  assert.equal(skillsForTarget(TL, TWIN).total, 400)
+  // A drill remembered under the twin's number opens the row they share; another name stays out.
+  assert.equal(skillsForTarget(TL, TWIN).total, 1050)
   assert.equal(skillsForTarget(TL, NAMED).total, 500)
 })
 
@@ -183,7 +226,7 @@ test('an unknown-target instant still gets its own visible row', () => {
     events: [...EVENTS, { ...ev(MOB, 25, { t: 6_500 }), target: undefined }]
   }
   const { rows } = groupByTarget(tl)
-  assert.equal(rows.length, 4)
+  assert.equal(rows.length, 3)
   const unknown = rows.find((r) => r.target === 'unknown target')
   assert.ok(unknown, 'the unnamed-defender fallback is kept visible, not folded away')
   assert.equal(unknown.total, 25)

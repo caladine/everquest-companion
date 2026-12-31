@@ -1,20 +1,17 @@
-// maps/mapsSubView.ts — which of the Maps tab's views an arrival asks for (owner, 2026-12-04: "the map would be
-// the main page they go to, and individual ZONE maps would be its own tab that we can 'jump' to"). The tab
-// lands on World; a link that names a zone parks 'map' (zoneArrival.ts, behind `openMapZone` and `openMapAt`)
-// so it lands on that zone's map. One slot, taken once as the tab mounts (`mapFocus.ts`'s way).
+// maps/mapsSubView.ts — which of the Maps tab's views it opens on: the one it was left on this session (the view
+// unmounts on every tab switch; owner, 2026-12-28: "maps tab doesn't remember which sub tab i was on when i click back
+// on maps"), or the one a link asked for. The leveling/levelingSection.ts shape, so a link can name a view before the
+// tab is loaded. World is the first view of a session (owner, 2026-12-04: "the map would be the main page they go to,
+// and individual ZONE maps would be its own tab that we can 'jump' to"); a link that names a zone asks for 'map'
+// (zoneArrival.ts, behind `openMapZone` and `openMapAt`).
 
 export type MapsTab = 'world' | 'map' | 'advice' | 'voidlings' | 'cartographer'
 
-let pending: MapsTab | null = null
+let last: MapsTab = 'world'
 
-/** Park the view the next Maps mount opens on; the newest replaces any not taken. */
-export function parkMapsView(tab: MapsTab): void {
-  pending = tab
-}
+export const lastMapsView = (): MapsTab => last
 
-/** The parked view, handed over once; World when nothing was parked. */
-export function takeMapsView(): MapsTab {
-  const tab = pending ?? 'world'
-  pending = null
-  return tab
+/** Remember a view: the one on screen, or one a link is about to open the tab on. */
+export function setLastMapsView(tab: MapsTab): void {
+  last = tab
 }

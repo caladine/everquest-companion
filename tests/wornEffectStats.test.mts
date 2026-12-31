@@ -89,7 +89,7 @@ test('the committed data: real items carry their worn effect read off the commit
   // Swamp Leather Leggings state the effect's level (18): the ramp's top; the sleeves state none: its low end.
   assert.deepEqual(by('Swamp Leather Leggings')?.worn?.stats, { SV_POISON: 20 })
   assert.deepEqual(by('Swamp Leather Sleeves')?.worn?.stats, { SV_POISON: 16 })
-  assert.deepEqual(by('Kerasian Axe of Ire')?.worn, { name: 'Rage of Keras' }, 'not on the spell list: counts nothing')
+  assert.deepEqual(by('Kerasian Axe of Ire')?.worn?.stats ?? {}, {}, 'a second attack speed, or no spell page at all: counts nothing')
   assert.equal(index.stats.wornStatRows, index.rows.filter((r) => Object.keys(r.worn?.stats ?? {}).length > 0).length)
   assert.ok(index.stats.wornStatRows >= 20, `only ${String(index.stats.wornStatRows)} rows with worn stats`)
 })
@@ -129,6 +129,13 @@ test('Character tab: a worn exaltation counts on the item it is socketed in; an 
   const rage = block({ stats: [{ key: 'ATTACK', value: '+40' }, { key: 'HASTE', value: '40%' }], effects: [{ kind: 'worn', name: 'Seething Fury' }] })
   assert.deepEqual(sheetWornEffect(rage, undefined, () => undefined, linesOf)?.stats, { AC: 9 })
   assert.deepEqual(sheetWornEffect(host, { name: 'Ragebringer' }, () => rage, linesOf)?.stats, { HASTE: 40, AC: 9, ATTACK: 40 })
+})
+
+test("Character tab: an item's own exaltation in its own Worn socket adds only what its stats do not show", () => {
+  const rage = block({ stats: [{ key: 'ATTACK', value: '+40' }, { key: 'HASTE', value: '40%' }], effects: [{ kind: 'worn', name: 'Seething Fury' }] })
+  const own = sheetWornEffect(rage, { name: 'Ragebringer' }, () => rage, linesOf)
+  assert.deepEqual(own, { name: 'Seething Fury', stats: { AC: 9 }, exaltation: 'Ragebringer' })
+  assert.equal(sumGear([{ block: rage, item: 'Ragebringer', wornEffect: own }]).stats.find((s) => s.label === 'Attack')?.total, 40)
 })
 
 test('Character tab: a spell the list lacks counts nothing and says so; Ammo counts nothing', () => {

@@ -47,6 +47,7 @@
 // the physical pixels the watcher speaks happens once, at the Electron boundary (overlayHover.ts).
 
 import { isStripKind } from './overlayLayout'
+import { overlayLockBox } from '../shared/overlayLockBox'
 import type { OverlayKind } from '../shared/types'
 
 /** A rectangle in the same coordinates the window reported. `Electron.Rectangle` satisfies it. */
@@ -178,6 +179,51 @@ export function overlayHotZones(kind: OverlayKind, bounds: ZoneRect, page: HotZo
     })
   }
   return zones
+}
+
+/**
+ * The part of those rectangles the LOCK is drawn in: what a locked overlay takes the mouse in by itself on Linux under X11
+ * (overlayInputShape.ts). Cut out of the first of them, so it never takes a click a hover would not. Null for a kind
+ * with no lock to reach.
+ */
+export function overlayLockZone(kind: OverlayKind, bounds: ZoneRect, page: HotZonePage = {}): ZoneRect | null {
+  const style = hotZoneStyle(kind)
+  if (style === 'none' || style === 'close') return null
+  const within = overlayHotZones(kind, bounds, page)[0]
+  const scale = page.zoom !== undefined && page.zoom > 0 ? page.zoom : 1
+  const box = overlayLockBox(kind)
+  const right = within.x + within.width - Math.round(box.right * scale)
+  const left = Math.max(within.x, right - Math.round(box.width * scale))
+  const top = within.y + Math.round(box.top * scale)
+  const bottom = Math.min(within.y + within.height, top + Math.round(box.height * scale))
+  return right > left && bottom > top ? { x: left, y: top, width: right - left, height: bottom - top } : null
+}
+
+/** `rect` without `hole`: up to four rectangles, the full rows above and below it and what is left beside it. */
+export function without(rect: ZoneRect, hole: ZoneRect): ZoneRect[] {
+  const [right, bottom] = [rect.x + rect.width, rect.y + rect.height]
+  const left = Math.max(rect.x, hole.x)
+  const top = Math.max(rect.y, hole.y)
+  const holeRight = Math.min(right, hole.x + hole.width)
+  const holeBottom = Math.min(bottom, hole.y + hole.height)
+  if (holeRight <= left || holeBottom <= top) return [rect]
+  return [
+    { x: rect.x, y: rect.y, width: rect.width, height: top - rect.y },
+    { x: rect.x, y: holeBottom, width: rect.width, height: bottom - holeBottom },
+    { x: rect.x, y: top, width: left - rect.x, height: holeBottom - top },
+    { x: holeRight, y: top, width: right - holeRight, height: holeBottom - top }
+  ].filter((r) => r.width > 0 && r.height > 0)
+}
+
+/**
+ * The hot zones of an overlay whose lock takes the mouse by itself (Linux under X11): without the lock, so a pointer that
+ * the X server still sees there after it left never opens the window. The stat line is a lock and nothing beside it.
+ */
+export function overlayHotZonesBesideLock(kind: OverlayKind, bounds: ZoneRect, page: HotZonePage = {}): ZoneRect[] {
+  const lock = overlayLockZone(kind, bounds, page)
+  if (hotZoneStyle(kind) === 'tail') return []
+  const zones = overlayHotZones(kind, bounds, page)
+  return lock === null ? zones : zones.flatMap((z) => without(z, lock))
 }
 
 /**

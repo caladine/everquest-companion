@@ -3,6 +3,10 @@ use crate::event::Event;
 use crate::EqModule;
 use serde_json::{json, Value};
 
+// What a run gave (crawl_gains.rs).
+#[path = "crawl_gains_tests.rs"]
+mod gains;
+
 struct Feed {
     m: CrawlKillsModule,
     seq: i64,

@@ -82,8 +82,10 @@ export const EXTERNAL_LINK_ALLOWLIST: readonly ExternalLinkRule[] = [
   // live, scoped exactly like the original's.
   { host: 'github.com', pathPrefix: '/kaltinril/everquest-companion' },
   // The licence the wiki's text is under, linked from every credit line shown with that text
-  // (shared/wiki.ts EQLWIKI_TEXT_LICENCE, owner and Malkil 2026-12-05): that one deed, not the host.
-  { host: 'creativecommons.org', pathPrefix: '/licenses/by-sa/4.0' }
+  // (shared/wiki.ts EQLWIKI_TEXT_LICENCE, owner and Malkil 2026-12-05), and the one its newer text is under
+  // (EQLWIKI_NEW_TEXT_LICENCE, 2026-12-24): those two deeds, not the host.
+  { host: 'creativecommons.org', pathPrefix: '/licenses/by-sa/4.0' },
+  { host: 'creativecommons.org', pathPrefix: '/licenses/by-nc-sa/4.0' }
 ]
 
 /** Every rule for a host: one host may carry several scoped subtrees (github.com does). */

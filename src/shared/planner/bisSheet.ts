@@ -31,7 +31,7 @@ import { countedBeside, manaPair, othersHaste, restOfEach, wornPart, wornRepeatC
 import { chooseLoadout, namedBeforeAny, searchOrder, type Scored } from './bisLoadout'
 import type { BisLocks } from './bisLocks'
 import { lockedLists, markLocked, onLists } from './bisLockSearch'
-import { handsVariant, markHandSwings, offSwing, rankedWorth } from './bisHandsWeapon'
+import { handsVariant, markHandSwings, offSwing, rankedWorth, swingsMoved } from './bisHandsWeapon'
 import { planByMana, type ManaVerdict } from './bisMana'
 import { byScore, modItemOf } from './bisModItem'
 import { PAIRS } from './bisPairs'
@@ -92,7 +92,7 @@ export interface BisOptions {
    */
   locked?: BisLocks
   /**
-   * The worn copies above the slider, each read at its own rank (Malkil, 2026-12-28; `ownRank.ts`): `rows` are at the
+   * The worn copies above the slider, or amplified, each read as its own (Malkil, 2026-12-28; `ownRank.ts`): `rows` are at the
    * slider's, and a cell reads its worn item from here, so the choice, the scores and the totals all use the rank shown.
    * Absent = every item at the slider.
    */
@@ -136,8 +136,8 @@ export interface BisCell {
   aim?: AimRest
   /** SECONDARY left empty because a two-hander sits in PRIMARY */
   closedByTwoHander?: true
-  /** an empty hand that swings the weapon in HANDS, its label (`Celestial Fists (Hands)`; `bisHandsWeapon.markHandSwings`) */
-  swingsFromHands?: string
+  /** an empty hand that swings the weapon in HANDS: that swing (`handSwingRow`, named `Celestial Fists (Hands)`) scored in this hand as `total` counts it (`bisHandsWeapon.markHandSwings`) */
+  swingsFromHands?: BisPick & { reasons: TierTerm[] }
   /** the haste percent its item is kept for: the one item holding the loadout's haste, and it would lose the slot without it (`hasteFloor`) */
   keptForHaste?: number
   /** AMMO holds the best arrow because RANGE holds a bow; runners-up are the next arrows */
@@ -291,7 +291,7 @@ export const DAMAGE_FIRST = 1_000_000
 /**
  * The ratio an item is ranked by first in this cell (two places), or 0 when no S ratio chip counts there.
  * It is the ratio AS IT COUNTS IN THE CELL (`tierWeights.cellRatio`, the wiki's model, 2026-12-12): the
- * main hand's and a two-hander's with their damage bonus, an off-hand one-hander's plain ratio times the
+ * main hand's and a two-hander's with their damage bonus, an off-hand one-hander's times the
  * off hand's weight; a bow's with the arrow the sheet puts in Ammo (`armed`). So the search's two-hander variant weighs the 2H's ratio against the main hand's
  * plus the weighted off hand's, and the assignment tries both one-handers in either hand (`bisSearch.ts`).
  */
@@ -308,7 +308,7 @@ export function damageFirst(row: GearRow, cell: PlanSlotId, opts: Pick<BisOption
 /** How many cells but Ammo the player locked this item in. */
 const locksOn = (key: string, opts: Pick<BisOptions, 'locked'>): number => Object.entries(opts.locked ?? {}).filter(([cell, k]) => cell !== 'AMMO' && k === key).length
 
-/** The row a cell reads for an item: the slider's, or its worn copy's at its own rank (`ownRank.rowInCell`). */
+/** The row a cell reads for an item: the slider's, or its worn copy's own (`ownRank.rowInCell`). */
 const readIn = (row: GearRow, cell: PlanSlotId, opts: Pick<BisOptions, 'held' | 'locked' | 'wornRanks'>): GearRow => rowInCell(row, cell, opts.wornRanks, (key) => Math.max(opts.held?.get(key) ?? 0, locksOn(key, opts)))
 
 /** Every admitted row in one cell, scored and sorted best-first: damage first where it applies, then the score. */
@@ -502,10 +502,14 @@ function readCell(cell: PlanSlotId, list: readonly Scored[], index: number, { ot
   const runnersUp = scored.slice(0, RUNNERS_UP)
   const base = { cell, runnersUp, ...modItemOf(cell, { list, taken, aim, picked: picked?.key, runnersUp }, read), otherHaste, ...(rest === undefined ? {} : { rest }), ...(aim === undefined ? {} : { aim }) }
   if (picked === undefined) return base
-  const c = cellScore(wornRepeat === true ? withoutWorn(picked.row) : picked.row, cell, base, opts)
+  return { ...base, pick: pickIn(picked.row, base, opts, { prio: picked.prio, wornRepeat }) }
+}
+
+/** An item as its card in `at` reads it: its score beside the rest, and why. */
+function pickIn(row: GearRow, at: BisCell, opts: BisOptions, { prio, wornRepeat }: { prio: number; wornRepeat?: boolean }): NonNullable<BisCell['pick']> {
+  const c = cellScore(wornRepeat === true ? withoutWorn(row) : row, at.cell, at, opts)
   const reasons = c.terms.filter((t) => t.points > 0).slice(0, REASONS)
-  const pick = { row: picked.row, score: c.score, hasteCounted: c.hasteCounted, reasons, ...(picked.prio > 0 ? { damageFirst: picked.prio } : {}), ...modsOf(c.terms), ...(wornRepeat === true ? { wornElsewhere: true as const } : {}) }
-  return { ...base, pick }
+  return { row, score: c.score, hasteCounted: c.hasteCounted, reasons, ...(prio > 0 ? { damageFirst: prio } : {}), ...modsOf(c.terms), ...(wornRepeat === true ? { wornElsewhere: true as const } : {}) }
 }
 
 /**
@@ -711,14 +715,15 @@ export function readBisSheet(plan: BisPlan, placed?: BisPlacement): BisSheet {
   if (totals.HASTE !== undefined) totals.HASTE = underCap(totals.HASTE, itemHasteCap(opts))
   markKeptForHaste(byCell, candidates.hasteFloor, opts)
   markLocked(byCell, opts.locked)
-  markHandSwings(byCell)
+  markHandSwings(byCell, (row, at) => pickIn(row, at, opts, { prio: damageFirst(row, at.cell, opts) }))
   const secondary = byCell.get('SECONDARY')
   if (secondary !== undefined && gearHandedness(byCell.get('PRIMARY')?.pick?.row.skill) === '2h') secondary.closedByTwoHander = true
   const cellsOut = PLAN_SLOTS.map((cell) => byCell.get(cell) ?? { cell, runnersUp: [], otherHaste: 0 })
   const aim = chosen.aimed === undefined ? {} : { aim: aimReadings(chosen.aimed.aims, chosen.aimed.gear) }
-  const arranged = moved === undefined ? {} : { arranged: { delta: round3(moved.delta) } }
+  const delta = moved === undefined ? 0 : moved.delta + (chosen.aimed === undefined ? swingsMoved(candidates, [chosen.choice, moved.choice], (row, cell) => cellScore(row, cell, { otherHaste: 0 }, opts).score) : 0)
+  const arranged = moved === undefined ? {} : { arranged: { delta: round3(delta) } }
   const mana = plan.mana === undefined ? {} : { mana: plan.mana }
-  return { cells: cellsOut, total: round3(chosen.worth + (moved?.delta ?? 0)), totals, filled: cellsOut.filter((c) => c.pick !== undefined).length, ...aim, ...arranged, ...mana }
+  return { cells: cellsOut, total: round3(chosen.worth + delta), totals, filled: cellsOut.filter((c) => c.pick !== undefined).length, ...aim, ...arranged, ...mana }
 }
 
 /** Every cell read back around the items the loadout (or the player's rearrangement of it) puts in the others, and the totals they add up to. */

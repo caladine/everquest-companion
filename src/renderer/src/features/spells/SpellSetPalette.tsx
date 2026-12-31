@@ -15,7 +15,8 @@ import type { ClassAbbr } from '@shared/classCombo'
 import type { SpellIdRow } from '@shared/macros/spellIds'
 import { spellCanonKey } from '@shared/spellKey'
 import { spellLineReference } from '@shared/spellLineRef'
-import { hasPermanentBuffs, hasPetBuffs } from '@shared/spellSetBuffSide'
+import { hasPetSpells } from '@shared/spellPetSummon'
+import { hasPermanentBuffs } from '@shared/spellSetBuffSide'
 import { addSet, fillSet, suggestedIds, suggestedSetName, type SpellSetDraft } from '@shared/spellSetsEdit'
 import { paletteFromReference, paletteWithMore, type PaletteSpell } from '@shared/spellSetStage'
 import { isBuffKind, suggestPaneKinds, suggestSpellSet, type SuggestPaneKind } from '@shared/spellSetSuggest'
@@ -126,7 +127,7 @@ function PaletteChip({ p, id, has, onPick }: { p: PaletteSpell; id: number | nul
 function usePaletteSpells(source: PaletteSource, classes: readonly ClassAbbr[], search: string, iconOf: (name: string) => number | undefined) {
   const kind: SuggestPaneKind | null = source === 'all' ? null : source
   const { data, level, cap, query } = useSpellSetSuggestInputs(classes, isBuffKind(kind))
-  const hasPet = useMemo(() => hasPetBuffs(data.spells, classes, level), [data.spells, classes, level])
+  const hasPet = useMemo(() => hasPetSpells(data.spells, classes, level), [data.spells, classes, level])
   const hasPermanent = useMemo(() => hasPermanentBuffs(data.spells, classes, level, query.views), [data.spells, classes, level, query.views])
   const usable = (kind === 'pet' && !hasPet) || (kind === 'permanent' && !hasPermanent) ? 'buff' : kind
   const suggested = useMemo(
