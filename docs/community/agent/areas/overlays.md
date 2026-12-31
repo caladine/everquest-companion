@@ -124,7 +124,8 @@ overlays below. The general window rules (click-through, the minimum size, hidin
     KWin's own switch for all its windows. A plain X11 desktop (no XWAYLAND extension) and native Wayland are unchanged.
   - KDE only: `XDG_CURRENT_DESKTOP` lists KDE, or `KDE_FULL_SESSION` is true. Nobody showed the trouble on GNOME or another desktop,
     and there a player would get only the trailing picture. The console output then says `fast resize: off` and why.
-  - Our own build of it was not run on KWin yet (2026-12-30): the numbers above are from the trial, not from this code.
+  - Our build 39a8ad321 passed in a KWin 6.8.4 container (2026-12-31): fast right and bottom drags 5 of 5 each on the main window and on an
+    unlocked overlay (15 of 15 each a commit earlier); with it off, 10 of 40 and 3 of 10. Not tried: a real GPU, a scale other than 100%.
 - A screen that changes size leaves the stored place alone and the overlay goes back when the screen does, managed or not
   (0.1.91 under KWin 5.27 on Xvfb, `xrandr --fb`, 2026-12-30). Known and left: a monitor change in the 600 ms before a drag is
   saved puts the overlay back where it was stored. The app cannot tell a player's drag from the desktop moving the window.
@@ -152,7 +153,7 @@ overlays below. The general window rules (click-through, the minimum size, hidin
     connection the same holds drive `setIgnoreMouseEvents`. A locked overlay that has the mouse with no hold is put back.
   - The page has the same clock (`lockedMouse.ts`): what it shows for the pointer goes after 2 s at rest. The browser sends moves of its
     own at the old place, so only a changed place counts. A press on the lock's place unlocks though no lock is drawn there.
-  - Unlocking passed there (desktop and Wayland window 20 of 20, X11 14 of 14). Leaving, as it is now, was not run there yet.
+  - Unlocking passed there (desktop and Wayland window 20 of 20, X11 14 of 14). Leaving, as it is now, passed too: 80 of 80, 79 of 80, 80 of 80.
   - The spot is one box, `overlayLockBox` (`src/shared/`), read by main and the page. Move a lock, or add a control beside it, and
     it must follow; e2e `overlay-footer-fit` measures every kind's lock against it.
   - Electron sets its own shape at every `setIgnoreMouseEvents(true)` (1 x 1), `setBounds` (the same bounds too) and
